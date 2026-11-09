@@ -2,7 +2,8 @@
 
 The fundamental theory of N: one core, the center placed, with two sides. GRH is the whole book
 (what always happens); TOE is every partial cut of it (physics, economics). An N module, pinned
-to N with Nix.
+to N with Nix. It is the core of the math modules ([GRH](https://github.com/near-research-org/GRH),
+[PvsNP](https://github.com/near-research-org/PvsNP)) and of the physics core, [ToE](https://github.com/near-research-org/ToE).
 
 ## N module
 
@@ -26,10 +27,11 @@ side; the TOE side and the growing-time rules (R-rules) are open.
 
 ## Rules
 
-- This repository is `AGENTS.md`, the N module, `flake.nix` and `src/`. The module is the source:
-  write and check math in N first; Lean is a later cross-check, generated from N once N's compiler
-  exists. `src/` holds the work in progress and its history.
+- This repository is `AGENTS.md`, the N modules, `flake.nix` and `src/` (work in progress and history).
+  The modules are the source: state and check them in N first.
+- This is a **core**: the only place its downstream modules' assumptions (rules of space, logic,
+  imports, axioms) may be added. Keep them few and named.
 - **Finished** means a tagged release that N's kernel checks with no open targets. `main` is work
   in progress. Other modules depend only on tags.
-- N is pinned in `flake.lock`; move to a newer N with `nix flake update n`.
-- Don't claim an open problem is proved. End every status line honestly.
+- N is pinned in `flake.lock`; move with `nix flake update`.
+- Don't claim an open problem is proved, or a result derived, before N's kernel checks it.
