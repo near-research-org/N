@@ -6,10 +6,10 @@
       },
       "locked": {
         "dir": "src/nix",
-        "lastModified": 1794191858,
-        "narHash": "sha256-t5ovSy0CGhtEUcfeuDSDMkqm3bx1FjV4/Y7PuUhT1dE=",
+        "lastModified": 1794192054,
+        "narHash": "sha256-5cvRpAtcRYxax33IWoTI6Jt8l+DpEZnpSvYEzi+oyBs=",
         "ref": "refs/heads/main",
-        "rev": "a82e812adce494ae06abe1e5db18c62d50dd8e19",
+        "rev": "3d91b16ad475c5913afac8a0f15087e57534a643",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/near-research-org/fundamental-theory-of-n"
