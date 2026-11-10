@@ -31,10 +31,26 @@
       "declaration": "generalized_riemann_hypothesis",
       "dependencies": [
         "RHBridge",
-        "Statements"
+        "Statements",
+        {
+          "repo": "math/Progress",
+          "module": "ArithmeticTwistedAnalytic"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ArithmeticTwistedReflection"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ArithmeticTwistedLedger"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ArithmeticTwistedGRH"
+        }
       ],
-      "frontier": "Character-weighted cancellation, followed by a general L-function analytic bridge.",
-      "ftn_connection": "FTN spin is proved equal to Moebius; finite character-weighted readings are identified.",
+      "frontier": "Uniform signed phase-correlation bound for actual FTN character-weighted spins. Analytic continuation, primitive/imprimitive reflection and the GRH reduction are proved.",
+      "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound.",
       "sources": [
         "math/GRH/Statements.lean"
       ]
@@ -50,9 +66,25 @@
       "declaration": "cook_levin",
       "dependencies": [
         "Definitions",
-        "SAT"
+        "SAT",
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityParser"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityCertificates"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexitySearch"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityVerifier"
+        }
       ],
-      "frontier": "Construct a polynomial verifier and a polynomial reduction for every NP language.",
+      "frontier": "Prove polynomial TM2 running time of the verified SAT checker; construct the bounded-computation tableau reduction for NP hardness.",
       "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law.",
       "sources": [
         "math/PvsNP/Definitions.lean"
@@ -141,9 +173,21 @@
       "declaration": "Benchmarks.birch_swinnerton_dyer",
       "dependencies": [
         "BSDRankSupport",
-        "BSDDefinitions"
+        "BSDDefinitions",
+        {
+          "repo": "math/Progress",
+          "module": "GeometryBSD"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "GeometryBSDCounts"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "GeometryBSDNonzero"
+        }
       ],
-      "frontier": "Construct the entire Euler-product continuation and identify its finite order at 1 with the rational-point rank.",
+      "frontier": "Construct the actual entire Euler continuation and identify its order at one with rational-point rank. Uniqueness, nonzero value at four and finite analytic order are proved.",
       "ftn_connection": "No elliptic-curve point group or L-series bridge derived from FTN.",
       "sources": [
         "https://github.com/lean-dojo/LeanMillenniumPrizeProblems/blob/603053dc267cf3efe422f438eb78098c0ececd6f/Problems/BirchSwinnertonDyer/Millennium.lean"
@@ -213,9 +257,13 @@
       "module": "Collatz",
       "declaration": "Benchmarks.collatz",
       "dependencies": [
-        "NumberTheoryStatements"
+        "NumberTheoryStatements",
+        {
+          "repo": "math/Progress",
+          "module": "ArithmeticBirths"
+        }
       ],
-      "frontier": "Prove termination at 1 for every positive start of the 3n+1 map.",
+      "frontier": "Prove termination for starts n mod 4 = 3; equivalence to full Collatz is proved.",
       "ftn_connection": "No descent or termination bridge from FTN.",
       "sources": [
         "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Wikipedia/CollatzConjecture.lean"
@@ -227,7 +275,7 @@
       "domain": "math",
       "family": "hodge",
       "statement_status": "formalized",
-      "frontier": "Show every rational Hodge class lies in the rational span of the constructed algebraic cycle classes.",
+      "frontier": "For remaining nonzero codimensions up to the positive variety dimension, construct a finite rational combination of actual cycle components for each Hodge class. Codimension zero, dimension zero and above-dimension vanishing are proved.",
       "ftn_connection": "No FTN-to-variety/cohomology interpretation. The dedicated HodgeConjecture project supplies the mathematical statement and prerequisites; upstream semantic review remains in progress.",
       "sources": [
         "https://github.com/paul-lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Statement.lean",
@@ -237,7 +285,15 @@
       "module": "Hodge",
       "declaration": "Benchmarks.hodge",
       "dependencies": [
-        "HodgeDefinitions"
+        "HodgeDefinitions",
+        {
+          "repo": "math/Progress",
+          "module": "GeometryHodgeCertificates"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "GeometryHodgeCases"
+        }
       ],
       "external_library": "hodge"
     },

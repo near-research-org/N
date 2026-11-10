@@ -1,6 +1,6 @@
 {
-  "started_at_utc": "2026-11-10T00:58:29.437863+00:00",
-  "finished_at_utc": "2026-11-10T00:59:57.453313+00:00",
+  "started_at_utc": "2026-11-10T01:20:28.819906+00:00",
+  "finished_at_utc": "2026-11-10T01:27:57.667403+00:00",
   "command": "python3 check.py",
   "exit_code": 1,
   "status": "open",
@@ -8,13 +8,14 @@
   "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
   "source_hashes": {
     "FTN.lean": "f5feacfd6d4a8c97e47a868d0a1680e5573acd0316dcbe4bd02c870adefb0c69",
-    "check.py": "bdd268379fcd265a1d7f2788f978b0a7cc83ba68219b584a29a197247fdd0cfd",
-    "benchmarks/math.json": "aafc63c5ee027e978255a9c4d252d5b061a1c2358295db385690c32191333fdf",
-    "benchmarks/observations.py": "6b84e6e7728b4e0010704cfd24da392d07109d6ff1e41ff0a70b987dd33db7e8",
-    "benchmarks/hodge_library.py": "bd2ab558de6f40b6a00fc98356772639b349bbcceb0d15bb6ba226b67bf26cca",
-    "benchmarks/empirical-contract.json": "01d896c06bf7848446328c33edc4c1561a88f8b5b0671e77236c9d936e1a28ca"
+    "check.py": "246b77cc4e6c8169c91de2797de6639cfd27a746f558d2c38e4fd03c848a8f41",
+    "benchmarks/math.json": "b374d6371f75614937848fa20ee1360718014aa66043aa1bf926c1f796248b26",
+    "benchmarks/derivations.py": "0c8a6ad0cc6ca17499802c02ee452c1fe417f6e85d087cbde1e45c278fc2c5c9",
+    "benchmarks/observations.py": "2c64aef90a6d1ffc90be1c12f4403a98c74abf25819947278bfb3e79e3d0fb87",
+    "benchmarks/hodge_library.py": "d5294436f64812c41d4a3a39e96f16046ba5906e0a40bcdac510e2251052e4b9",
+    "benchmarks/empirical-contract.json": "284fdf2cd79f53cd042ad1ed637d05c338d84c7c830996dcd582ce63c055614c"
   },
-  "accepted_support_modules": 14,
+  "accepted_unique_modules": 56,
   "accepted_axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -32,14 +33,14 @@
       "id": "grh",
       "name": "Dirichlet generalized Riemann Hypothesis",
       "status": "open",
-      "frontier": "Character-weighted cancellation, followed by a general L-function analytic bridge.",
-      "ftn_connection": "FTN spin is proved equal to Moebius; finite character-weighted readings are identified."
+      "frontier": "Uniform signed phase-correlation bound for actual FTN character-weighted spins. Analytic continuation, primitive/imprimitive reflection and the GRH reduction are proved.",
+      "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound."
     },
     {
       "id": "cook-levin",
       "name": "Cook–Levin theorem (known theorem; formalization control)",
       "status": "open",
-      "frontier": "Construct a polynomial verifier and a polynomial reduction for every NP language.",
+      "frontier": "Prove polynomial TM2 running time of the verified SAT checker; construct the bounded-computation tableau reduction for NP hardness.",
       "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law."
     },
     {
@@ -74,7 +75,7 @@
       "id": "bsd",
       "name": "Birch–Swinnerton-Dyer: rank and analytic continuation",
       "status": "open",
-      "frontier": "Construct the entire Euler-product continuation and identify its finite order at 1 with the rational-point rank.",
+      "frontier": "Construct the actual entire Euler continuation and identify its order at one with rational-point rank. Uniqueness, nonzero value at four and finite analytic order are proved.",
       "ftn_connection": "No elliptic-curve point group or L-series bridge derived from FTN."
     },
     {
@@ -102,14 +103,14 @@
       "id": "collatz",
       "name": "Collatz conjecture",
       "status": "open",
-      "frontier": "Prove termination at 1 for every positive start of the 3n+1 map.",
+      "frontier": "Prove termination for starts n mod 4 = 3; equivalence to full Collatz is proved.",
       "ftn_connection": "No descent or termination bridge from FTN."
     },
     {
       "id": "hodge",
       "name": "Hodge conjecture",
       "status": "open",
-      "frontier": "Show every rational Hodge class lies in the rational span of the constructed algebraic cycle classes.",
+      "frontier": "For remaining nonzero codimensions up to the positive variety dimension, construct a finite rational combination of actual cycle components for each Hodge class. Codimension zero, dimension zero and above-dimension vanishing are proved.",
       "ftn_connection": "No FTN-to-variety/cohomology interpretation. The dedicated HodgeConjecture project supplies the mathematical statement and prerequisites; upstream semantic review remains in progress."
     },
     {
@@ -135,10 +136,298 @@
       "yang-mills"
     ]
   },
+  "derivations": {
+    "statuses": {
+      "checked": 42,
+      "open": 4
+    },
+    "records": [
+      {
+        "module": "ArithmeticFiniteDrift",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact positive drift tally(S,k∏p²)=k∏(p−1)², impossibility of any fixed-prefix sublinear power bound, and actual birth5 increasing uncorrected squared tally. Frozen-prefix obstruction is not a counterexample to the growing FTN history."
+      },
+      {
+        "module": "ArithmeticBirths",
+        "role": "derived",
+        "status": "checked",
+        "description": "Bertrand and Dirichlet coverage for actual clock births, arbitrarily large even birth sums, twin residue constraint, and proved reduction of full Collatz to starts3mod4."
+      },
+      {
+        "module": "ArithmeticTwistedAnalytic",
+        "role": "derived",
+        "status": "checked",
+        "description": "Mellin–Abel continuation for every Dirichlet character proves FTN twisted cancellation excludes zeros in the right half of the critical strip."
+      },
+      {
+        "module": "ArithmeticTwistedReflection",
+        "role": "derived",
+        "status": "checked",
+        "description": "Functional-equation reflection for primitive characters and Euler-factor reduction for imprimitive characters prove full GRH from right-half-strip nonvanishing."
+      },
+      {
+        "module": "ArithmeticTwistedLedger",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact complex signed-correlation ledger and diagonal bound; correlation estimate gives right-half-strip nonvanishing. Coefficients and partial sums are proved literal FTN tick-spin character readings."
+      },
+      {
+        "module": "ArithmeticTwistedGRH",
+        "role": "derived",
+        "status": "checked",
+        "description": "Complete conditional reduction of Dirichlet GRH to signed phase-correlation cancellation of the actual FTN sequence; no analytic or reflection bridge remains open."
+      },
+      {
+        "module": "ComplexityParser",
+        "role": "derived",
+        "status": "checked",
+        "description": "Executable parser for the existing prefix SAT encoding; complete/sound with exact suffix, encoding injective."
+      },
+      {
+        "module": "ComplexityCertificates",
+        "role": "derived",
+        "status": "checked",
+        "description": "Finite assignment certificates of length at most the actual input length, equivalent to the original satisfiability semantics."
+      },
+      {
+        "module": "ComplexitySearch",
+        "role": "derived",
+        "status": "checked",
+        "description": "Sound and complete executable reference search with exactly 2^variableBound assignments; no polynomial-time or lower-bound claim."
+      },
+      {
+        "module": "ComplexityVerifier",
+        "role": "derived",
+        "status": "checked",
+        "description": "Executable word/certificate verifier; malformed words rejected; proved soundness, completeness and linear witness bound. Also a total reference SAT decider."
+      },
+      {
+        "module": "ComplexityFrontier",
+        "role": "open_bridge",
+        "status": "open",
+        "description": "SAT membership in NP now stops only at Polytime certificateEncoding.encode satVerifier; the other InNP obligation is proved."
+      },
+      {
+        "module": "ComplexityMachineCost",
+        "role": "derived",
+        "status": "checked",
+        "description": "Counted evaluation and list lookup erase to the verified evaluator; source evaluation steps bounded by encoded formula length."
+      },
+      {
+        "module": "ComplexityMachineParserCost",
+        "role": "derived",
+        "status": "checked",
+        "description": "Counted parser agrees with the existing parser and uses at most input length plus one recursive calls, including malformed input."
+      },
+      {
+        "module": "ComplexityMachineVerifierCost",
+        "role": "derived",
+        "status": "checked",
+        "description": "Combined counted verifier erases to satVerifier; source steps bounded by three times encoded pair length plus two."
+      },
+      {
+        "module": "ComplexityMachineSimulation",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual finite-alphabet bounded TM2 simulation, if constructed, implies polynomial time. Source counts are not assumed to be TM2 steps."
+      },
+      {
+        "module": "ComplexityMachineFrontier",
+        "role": "open_bridge",
+        "status": "open",
+        "description": "Construct actual finite machine control, stacks and bounded simulation with output-only halt cleanup. No simulation supplied as an axiom."
+      },
+      {
+        "module": "GeometryHistory",
+        "role": "derived",
+        "status": "checked",
+        "description": "Existence and uniqueness of current FTN histories at each fixed character/tick; countability across finite ticks and narrowly scoped obstructions to literal fixed-history encodings. Does not rule out limits or richer interpretations."
+      },
+      {
+        "module": "GeometryNSProgress",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact nonzero constant periodic solutions, zero finite-energy R3 solution, exclusion of nonzero uniform R3 data by decay, and proof that a smooth spatially uniform zero-pressure solution cannot evolve in time. Universal targets reduced to remaining data; mathematical PDE proofs, not FTN-derived empirical claims."
+      },
+      {
+        "module": "GeometryBSD",
+        "role": "derived",
+        "status": "checked",
+        "description": "Uniqueness of the actual entire Euler-product continuation; uniqueness and finiteness criterion for order, and a derivative-certificate characterization of the existing rank clause. Does not prove existence or rank equality."
+      },
+      {
+        "module": "GeometryNSShear",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact nonconstant decaying sinusoidal shear solution of the existing periodic Navier–Stokes benchmark: PDE, smoothness, periodicity, admissible datum and nonconstancy. Mathematical solution family, not a derivation of fluid dynamics from FTN."
+      },
+      {
+        "module": "GeometryBSDCounts",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual finite-ring Weierstrass point count lies between 1 and q²+1, yielding q−q²≤a≤q for the existing Frobenius trace. Mathematical support for controlling the actual Euler product."
+      },
+      {
+        "module": "GeometryBSDNonzero",
+        "role": "derived",
+        "status": "checked",
+        "description": "Proves the actual Euler continuation nonzero at4, hence finite analytic order at1, using finite-field point counts and summable denominator deviations. Reduces BSD to continuation existence and equality of algebraic rank with that uniquely fixed order."
+      },
+      {
+        "module": "GeometryBSDFrontier",
+        "role": "open_bridge",
+        "status": "open",
+        "description": "Unconditional existing BSD target after proved uniqueness/nonvanishing/finite-order reductions: still requires the actual entire continuation and identification of algebraic with analytic rank. No assumed open conjecture."
+      },
+      {
+        "module": "GeometryHodgeCertificates",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual algebraic-cycle-span membership is equivalent to an explicit finite rational coefficient certificate using the constructed cycle-component classes. No arbitrary interpretation map is assumed."
+      },
+      {
+        "module": "GeometryHodgeCases",
+        "role": "derived",
+        "status": "checked",
+        "description": "Proves the actual Hodge target in codimension zero, all degrees for zero-dimensional varieties, and degrees above dimension. Supplies nonzero actual cycle certificate as a nonvacuity control. Uses exact pinned upstream Other prerequisites."
+      },
+      {
+        "module": "GeometryHodgeFrontier",
+        "role": "open_bridge",
+        "status": "open",
+        "description": "Original unconditional Hodge target after closing proved cases; remaining positive codimension within positive dimension requires a finite rational certificate of actual algebraic cycle classes."
+      },
+      {
+        "module": "Time",
+        "role": "derived",
+        "status": "checked",
+        "description": "The old modular clocks and births are proved equal to current FTN circular clocks and executable births."
+      },
+      {
+        "module": "Space",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact finite unit-quaternion composition preserves norm; raw tickSpin at four is zero, so it cannot be the old unit-turn reading at every tick."
+      },
+      {
+        "module": "Force",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "The old mirror cancellation and Adler locking threshold are checked."
+      },
+      {
+        "module": "Hierarchy",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "The exact counts and room comparisons of the old combinatorial hierarchy are checked."
+      },
+      {
+        "module": "Kinematics",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Proves old constant-total-speed circle argument, perpendicular drift, time-dilation rate and exact muon numeric comparison."
+      },
+      {
+        "module": "ClockReadout",
+        "role": "derived",
+        "status": "checked",
+        "description": "Constructs an explicit cos-squared candidate readout from FTN.ball, then proves normalized periodic endpoint and complement laws admit different readouts. This is not a port of the prime-stick numerical experiment."
+      },
+      {
+        "module": "PhaseLocking",
+        "role": "derived",
+        "status": "checked",
+        "description": "The literal angular phases of already-born FTN clocks two and three have fixed detuning and cannot satisfy the old nonzero-coupling Adler evolution."
+      },
+      {
+        "module": "ModelCalculations",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact circular g-factor table and anomaly residuals; arbitrary g>1 fits an exponent; exact radiation angular integral and amplitude-square quadrupole scaling."
+      },
+      {
+        "module": "Handedness",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "For all admissible draw streams, the old q>1 boundary branch forces every birth to retain the initial hand. The q=1 control changes that boundary rule."
+      },
+      {
+        "module": "SharedFrame",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact old chsh.py probabilities give normalized joint table, correlation minus cosine, zero marginal and CHSH score 2sqrt2. Universal zero marginal requires fair first outcomes."
+      },
+      {
+        "module": "Replay",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Executable exact-rational replay of old-model muon lifetime, g-factor table, anomaly residuals and quadrupole coefficient; printed by Lean #eval. Rational g calculation is proved equal to the real-valued model."
+      },
+      {
+        "module": "CompositionStatistics",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact accumulated-vector and finite-ensemble square ledgers expose the cross correlation required for root-n mean-square scaling; coherent directions give quadratic accumulation."
+      },
+      {
+        "module": "ClockReadoutStrong",
+        "role": "derived",
+        "status": "checked",
+        "description": "Two different normalized clock readouts satisfy the same reference endpoints, half-turn complement and exact least positive period one. The competitor is a convex mixture of fundamental and third harmonics."
+      },
+      {
+        "module": "MeasurementMixtures",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Reviewable candidate law: affine preparation mixtures on the complex unit disk plus reflection symmetry and endpoint outcomes uniquely select (1+Re z)/2 and the clock cos-squared formula. The previously ambiguous cubic readout violates this mixture requirement."
+      },
+      {
+        "module": "MarketModel",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Actual round024 quote, budget-settlement and pooling formulas; proved accounting identities and a counterexample to inferring future price accuracy from public mean learning alone. No claim that this cost stream is an FTN trace."
+      },
+      {
+        "module": "DataStatistics",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Lean executable replacement of all eight preserved data-check scripts, covering16 original scored rows. Numerical postdictions of the prior economic model are not predictions derived from FTN. Exact arithmetic lemmas are audited separately from Float evaluation."
+      },
+      {
+        "module": "ParticlesEndpoints",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Ports actual guarded rotating-string endpoint velocity, Lorentz factor, energy and angular momentum. Proves speed below c, balance, guard defect and scale covariance."
+      },
+      {
+        "module": "ParticlesHadron",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact hyperfine and baryon formulas, calibration identities, mass/coupling scaling, and kernel-checked failures for charm and bottom splitting."
+      },
+      {
+        "module": "ParticlesGeometry",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Proves Y mass-spin-slope relation and incompatibility of the old simultaneous mass/slope targets; arbitrary classical spin is possible at fixed tension. Charge-weighted proton/neutron radii and calibration relation are checked."
+      },
+      {
+        "module": "ParticlesReplay",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Fresh executable Lean evaluation of8 simple meson splitting rows and8 baryon rows, using exact rational input values. Matches the original scalar formulas without rerunning fits or simulations."
+      }
+    ]
+  },
   "hodge_library": {
     "status": "checked",
-    "modules": 258,
-    "statement_key": "75023ca1da75541da4ddbd5f2fda8aa796c301f6b701e2b9a32cf976256c4f2d"
+    "modules": 318,
+    "statement_key": "75023ca1da75541da4ddbd5f2fda8aa796c301f6b701e2b9a32cf976256c4f2d",
+    "roots": [
+      "HodgeConjecture.Statement",
+      "Other.AlgebraicGeometry.Hodge.DimensionZero"
+    ]
   },
   "observations": {
     "physics": {
@@ -148,7 +437,10 @@
         "ftn_predictions": 0,
         "missing_interpretation": 373,
         "ftn_refutations": 0,
-        "preserved_exploratory_rows": 117
+        "preserved_exploratory_rows": 117,
+        "lean_modules_checked": 18,
+        "lean_bridges_open": 0,
+        "lean_build_errors": 0
       }
     },
     "economics": {
@@ -159,22 +451,25 @@
         "ftn_predictions": 0,
         "missing_interpretation": 16,
         "ftn_refutations": 0,
-        "data_failures": 0
+        "data_failures": 0,
+        "calculation_engine": "Lean",
+        "lean_modules_checked": 2,
+        "lean_bridges_open": 0,
+        "lean_build_errors": 0
       }
     }
   },
   "gate_controls": {
-    "command": "python3 -m unittest discover -s tests -v",
     "tests": 6,
     "failures": 0,
-    "result": "passed",
     "log": ".build/gate-controls.log"
   },
   "scope_notes": [
-    "Open targets retained no compiled proof artifacts.",
-    "The 373 physics rows have no derived FTN prediction; frozen prior-model predictions were re-scored, not simulated again.",
-    "All eight economics data checks were executed; their prior economic assumptions are not FTN derivations.",
-    "The 117 historical ToE exploratory rows overlap the catalogue and are not added to the observation count.",
-    "A failed proof does not establish that an inference rule must change."
+    "FTN inference rule unchanged. MeasurementMixtures is a conditional, non-adopted candidate awaiting user decision.",
+    "All8 economics data checks execute in Lean; all16 verdicts and64 statistics match the old Python reference.",
+    "18 physics modules checked;16 particle scalar comparisons replayed in Lean. Full nonlinear fits, radial solver and other numerical jobs remain unported.",
+    "No conditional model output is silently promoted to a prediction derived from FTN.",
+    "13 original mathematical targets remain open; Yang-Mills statement incomplete.",
+    "Ongoing research goal remains active; this is a verified progress checkpoint."
   ]
 }

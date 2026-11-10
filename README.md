@@ -14,6 +14,9 @@ python3 check.py
 This checks the shared Lean foundation, proved diagnostic lemmas, independent
 mathematical targets, and the strict full-system observation gate. It writes
 `.build/report.json`, raw Lean errors, and `.build/observations/`.
+The run also compiles `math/Progress` and the actual model calculations under
+`physics/Lean` and `economics/Lean`, recording their distinct proof scopes in
+`.build/derivations.json`. All eight economics data checks execute in Lean.
 
 After a full run, `python3 benchmarks/export_report.py .build/report` exports
 a searchable HTML report and a self-contained JSON report. The committed
@@ -43,6 +46,7 @@ python3 check.py --only grh
 python3 check.py --only millennium
 python3 check.py --only number-theory
 python3 check.py --only diagnostics
+python3 check.py --only derivations
 python3 check.py --foundation-only
 python3 check.py --math-only
 python3 -m unittest discover -s tests -v
@@ -58,7 +62,7 @@ Each has its own proof attempt; this is not a claim of logical independence.
 
 | Family | Selected target | What FTN currently contributes |
 | --- | --- | --- |
-| Riemann | **Dirichlet GRH**, with ordinary RH retained as a separate diagnostic | Exact Möbius reading of spin; an analytic bridge from the force bound to ordinary RH |
+| Riemann | **Dirichlet GRH**, with ordinary RH retained as a separate diagnostic | Exact Möbius reading; complete analytic and reflection bridge from character-weighted signed-correlation bounds to GRH |
 | P versus NP | P ≠ NP | No verified machine/cost interpretation yet |
 | Navier–Stokes | **Unforced 3D global smoothness**, on R3 and independently on the torus, without surgery | No fluid fields or PDE limit derived from FTN yet |
 | Poincaré | **Smooth dimension four** | No smooth manifold or diffeomorphism construction from FTN yet |
@@ -68,11 +72,21 @@ Each has its own proof attempt; this is not a claim of logical independence.
 | Goldbach | Every even integer greater than two is a sum of two primes | Proved equivalent to additive coverage by FTN clock births |
 | Twin primes | Infinitely many primes two apart | Proved equivalent to infinitely many paired FTN births |
 | Legendre | A prime between each pair of consecutive positive squares | Proved equivalent to a bound on gaps between FTN births |
-| Collatz | Every positive start reaches one | No descent/termination argument from FTN yet |
+| Collatz | Every positive start reaches one | Proved reduction to starts congruent to three modulo four; termination there remains open |
 
 **Cook–Levin** (SAT is NP-complete) is an additional known-theorem control for
 the computational interpretation. An unfinished formalization of Cook–Levin
 is not evidence for a new law of computation. It is distinct from P ≠ NP.
+The actual SAT encoding now has a proved parser, finite linear-size certificates,
+an executable correct verifier and explicit source-operation bounds. Compiling
+that algorithm to a polynomial-time finite-alphabet TM2 remains open; source
+operations are not silently counted as machine steps.
+
+BSD now has proved uniqueness, nonvanishing at four and finite analytic order
+for its requested continuation. Existence and rank equality remain open.
+Navier–Stokes has exact constant and nonconstant decaying shear solutions under
+the benchmark definitions. These cases have zero nonlinear transport and do
+not resolve general smoothness.
 
 For Navier–Stokes the runner does not accept “smooth existence or breakdown”:
 that aggregate can be proved by classical case analysis without resolving which
@@ -121,7 +135,10 @@ target. A red theorem alone does not establish that an inference rule must chang
 
 The full run validates all **373 physics catalogue entries**, freshly scores
 an empty FTN prediction set, and separately re-scores the frozen prior model.
-It also executes all **8 economics data checks (16 rows)**. No derived physical
+It also executes the Lean replacement of all **8 economics data checks (16 rows)**.
+The port matches all 64 original numerical statistics and all 16 verdicts,
+including five model mismatches; provenance is in `economics/Lean/data-migration.json`.
+No derived physical
 or economic measurement map currently connects these observations to FTN, so
 the strict status is **missing interpretation**, not an empirical refutation.
 
@@ -137,6 +154,17 @@ substitute for a derivation. The report includes older model comparisons only
 as context. The current empty prediction mapping is explicit in
 `benchmarks/observations.py`; adding a real predictor requires implementing and
 auditing its Lean derivation and evaluator, not changing a status label.
+
+The existing physics calculations are being migrated, rather than treated as
+absent. `physics/Lean/manifest.json` identifies proved model calculations,
+executable replays, direct FTN readings and exact missing premises. These include
+moving-clock kinematics, the shared-frame CHSH model, magnetic factors and
+radiation coefficients. The full numerical suite is not yet completely ported.
+`benchmarks/physics-provenance.json` traces all 117 prior rows and 52 numerical
+jobs. It identifies supplied randomness, fitted readouts, measurement resets
+and interaction laws separately. Lean proves that literal FTN clock phases
+cannot satisfy the old nonzero-coupling locking equation; this leaves a different
+physical reading or an explicitly reviewed theory change to investigate.
 
 ## Layout and preservation
 

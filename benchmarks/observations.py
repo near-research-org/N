@@ -74,45 +74,50 @@ def physics(root, output):
             "report": str(output / "physics.json")}
 
 
-def economics(root, output):
+def economics(root, output, derivations):
     suite = root / "economics/FTE/src/fundamental-theorem-of-economics/suite"
     checks = sorted(suite.glob("*/check.py"))
-    rows, failures, runs = [], [], []
-    for script in checks:
-        process = subprocess.run([sys.executable, "-I", str(script)], cwd=suite,
-                                 capture_output=True, text=True, timeout=60)
-        log = output / "economics-logs" / (script.parent.name + ".txt")
-        log.parent.mkdir(parents=True, exist_ok=True)
-        log.write_text(process.stdout + process.stderr)
-        parsed = []
-        for line in process.stdout.splitlines():
-            if line.startswith("ROW "):
-                cells = line[4:].split(" | ", 2)
-                if len(cells) != 3:
-                    raise ValueError(f"Malformed observation row from {script}")
-                parsed.append(cells)
-        if process.returncode or not parsed:
-            failures.append({"check": script.parent.name, "exit_code": process.returncode,
-                             "log": str(log)})
-        runs.append({"check": script.parent.name, "exit_code": process.returncode,
-                     "rows": len(parsed), "log": str(log), "source_sha256": digest(script)})
-        for label, old_verdict, statistic in parsed:
-            rows.append({
-                "id": label.split()[0], "check": script.parent.name, "quantity": label,
-                "status": "missing_interpretation", "ftn_prediction": None,
-                "observed_statistic_and_prior_comparison": statistic,
-                "prior_model_verdict": old_verdict,
-                "frontier": "Derive agents, goods, prices/wealth, the sampling clock and their observable dynamics from the full FTN state; then predict this statistic without fitted inputs.",
-            })
+    candidates = [r for r in (derivations or {}).get("records", [])
+                  if r["module"] == "DataStatistics" and r["manifest"].startswith("economics/")]
+    if len(candidates) != 1 or candidates[0]["status"] != "checked":
+        raise ValueError("The Lean economics data calculator has not passed compilation")
+    calculator = candidates[0]
+    execution = calculator.get("evaluation_result")
+    if not execution or execution["exit_code"]:
+        raise ValueError("The Lean economics data calculator has not completed successfully")
+    parsed = []
+    for line in execution["stdout"].splitlines():
+        if line.startswith("{"):
+            parsed.append(json.loads(line))
+        elif line.strip() and "axioms" not in line:
+            raise ValueError(f"Unexpected Lean economics output: {line}")
+    expected = set(calculator["observations"])
+    if len(parsed) != len(expected) or {r["id"] for r in parsed} != expected:
+        raise ValueError("Lean economics output does not cover the expected observation IDs exactly")
+    groups = {p.parent.name[:2]:p.parent.name for p in checks}
+    rows = [{
+        "id": item["id"], "check": groups[item["id"][:2]],
+        "quantity": item["id"] + " " + groups[item["id"][:2]][3:].replace("-", " "),
+        "status": "missing_interpretation", "ftn_prediction": None,
+        "calculation_engine": "Lean",
+        "statistics": item["statistics"],
+        "observed_statistic_and_prior_comparison": json.dumps(item["statistics"], sort_keys=True),
+        "prior_model_verdict": item["prior_model_verdict"],
+        "frontier": "Derive the proof-machine costs, evolving bank and market settlement from FTN. The existing model and data calculations are now executable Lean, not absent formulas.",
+    } for item in parsed]
+    log = output / "economics-lean.txt"
+    log.write_text(execution["stdout"] + execution["stderr"])
     report = {
-        "status": "build_error" if failures or not checks else "missing_interpretation",
-        "scope": "full-system",
+        "status": "missing_interpretation", "scope": "full-system",
         "summary": {"datasets": len(checks), "rows": len(rows), "ftn_predictions": 0,
                     "missing_interpretation": len(rows), "ftn_refutations": 0,
-                    "data_failures": len(failures)},
-        "rows": rows, "runs": runs, "failures": failures,
+                    "data_failures": 0, "calculation_engine": "Lean"},
+        "rows": rows, "runs": [{"engine": "Lean", "source": calculator["source"],
+                                  "source_sha256": calculator["sha256"], "exit_code": 0,
+                                  "datasets": len(checks), "rows": len(rows), "log": str(log)}],
+        "failures": [],
         "prior_model_comparison": {
-            "provenance": "Fresh execution of the eight preserved FTE data checks; their assumed economic model is not an FTN derivation",
+            "provenance": "Fresh execution of the Lean port of all eight preserved FTE data checks. Model assumptions remain distinct from FTN derivations.",
             "verdicts": dict(Counter(row["prior_model_verdict"] for row in rows)),
         },
         "data_hashes": {str(p.relative_to(root)): digest(p) for p in sorted(suite.glob("*/data/*")) if p.is_file()},
@@ -122,12 +127,29 @@ def economics(root, output):
             "report": str(output / "economics.json")}
 
 
-def evaluate(root, build):
+def evaluate(root, build, derivations=None):
     output = build / "observations"
     results = {}
     for name, run in (("physics", physics), ("economics", economics)):
         try:
-            results[name] = run(root, output)
+            results[name] = run(root, output, derivations) if name == "economics" else run(root, output)
+            if derivations is not None:
+                records = [r for r in derivations["records"]
+                           if r["manifest"].startswith(name + "/")]
+                detail_path = Path(results[name]["report"])
+                detail = json.loads(detail_path.read_text())
+                detail["lean_derivations"] = records
+                detail["derivation_scope"] = (
+                    "Existing model formulas are being ported and checked. Conditional model "
+                    "proofs and executable data calculations are distinguished from predictions "
+                    "proved from FTN. Unported rows are remaining implementation work, not "
+                    "scientific evidence against FTN.")
+                detail["summary"]["lean_modules_checked"] = sum(
+                    r["status"] in ("checked", "proved") for r in records)
+                detail["summary"]["lean_bridges_open"] = sum(r["status"] == "open" for r in records)
+                detail["summary"]["lean_build_errors"] = sum(r["status"] == "build_error" for r in records)
+                results[name]["summary"] = detail["summary"]
+                write(detail_path, detail)
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             results[name] = {"status": "build_error", "summary": {"error": str(exc)}}
     return results

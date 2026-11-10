@@ -122,6 +122,8 @@ def compile_file(lean, paths, repo, module, target=False, declaration=None):
             "exit_code": process.returncode, "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
             "errors": errors, "admissions": admissions, "unexpected_axioms": bad_axioms,
             "axiom_audits": audits,
+            "information": [m for m in messages if m.get("severity") == "information"
+                            and "axioms" not in m.get("data", "")],
             "error_recovery_axioms": recovery_axioms,
             "other_output": other_output, "stderr": process.stderr, "log": str(log)}
 
@@ -133,7 +135,7 @@ def main():
         "navier-stokes": {"navier-stokes-r3", "navier-stokes-torus"},
         "number-theory": {"collatz", "goldbach", "twin-primes", "legendre"},
         "millennium": {t["id"] for t in registry if t.get("family")},
-        "diagnostics": set(),
+        "diagnostics": set(), "derivations": set(),
     }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mathlib")
@@ -157,7 +159,9 @@ def main():
               "results": [], "targets": []}
 
     def run(repo, module, target=False, extra=(), declaration=None):
-        result = compile_file(lean, [BUILD, *extra, *dependencies], repo, module, target, declaration)
+        shared = [ROOT / p / ".build" for p in ("math/Progress", "math/GRH", "math/PvsNP",
+                                                "math/Millennium", "math/NumberTheory")]
+        result = compile_file(lean, [BUILD, *extra, *shared, *dependencies], repo, module, target, declaration)
         report["results"].append(result)
         print(f"{repo.name}/{module}: {result['status'].upper()}", flush=True)
         for message in result["errors"]:
@@ -193,12 +197,14 @@ def main():
                         hodge_ready = library["status"] == "checked"
                         external_paths.append(path)
                     ready = hodge_ready
-                for module in target["dependencies"]:
+                for dependency in target["dependencies"]:
                     if not ready:
                         break
-                    key = (target["repo"], module)
+                    dependency_repo = ROOT / dependency["repo"] if isinstance(dependency, dict) else repo
+                    module = dependency["module"] if isinstance(dependency, dict) else dependency
+                    key = (str(dependency_repo), module)
                     if key not in checked:
-                        checked[key] = run(repo, module, extra=[repo / ".build", *external_paths])
+                        checked[key] = run(dependency_repo, module, extra=[repo / ".build", *external_paths])
                     if not checked[key]:
                         ready = False
                         break
@@ -211,11 +217,16 @@ def main():
                     result["status"] = "build_error"
                     result["reason"] = "A required definition/bridge failed to compile"
             report["targets"].append(result)
+    if core_ok and ((not args.foundation_only and args.only in (None, "derivations"))
+                    or args.with_observations):
+        from benchmarks.derivations import evaluate as derive
+        report["derivations"] = derive(ROOT, BUILD, lean, version, dependencies,
+                                       compile_file, report["results"])
     include_observations = args.with_observations or (
         not args.math_only and not args.only and not args.foundation_only)
     if include_observations and core_ok:
         from benchmarks.observations import evaluate
-        report["observations"] = evaluate(ROOT, BUILD)
+        report["observations"] = evaluate(ROOT, BUILD, report.get("derivations"))
         for domain, result in report["observations"].items():
             print(f"{domain}: {result['summary']}", flush=True)
     report["coverage"] = {
@@ -225,8 +236,10 @@ def main():
     }
     report["status"] = ("build_error" if any(r["status"] == "build_error" for r in report["results"])
                         or any(r["status"] == "build_error" for r in report["targets"])
+                        or report.get("derivations", {}).get("status") == "build_error"
                         or any(r["status"] == "build_error" for r in report.get("observations", {}).values())
                         else "open" if any(r["status"] in ("open", "statement_incomplete") for r in report["targets"])
+                        or report.get("derivations", {}).get("status") == "open"
                         or any(r["status"] != "proved" for r in report.get("observations", {}).values())
                         else "checked")
     report["finished_at_utc"] = datetime.now(timezone.utc).isoformat()

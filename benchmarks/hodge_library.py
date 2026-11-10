@@ -8,13 +8,14 @@ import re
 import subprocess
 
 FLAGS = ["-DautoImplicit=false", "-DrelaxedAutoImplicit=false"]
+DEFAULT_ROOTS = ("HodgeConjecture.Statement", "Other.AlgebraicGeometry.Hodge.DimensionZero")
 
 
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def dependency_graph(source):
+def dependency_graph(source, roots=DEFAULT_ROOTS):
     graph = {}
 
     def visit(module):
@@ -22,11 +23,12 @@ def dependency_graph(source):
             return
         path = source / (module.replace(".", "/") + ".lean")
         imports = re.findall(r"^(?:public )?import ([\w.]+)", path.read_text(), re.M)
-        graph[module] = [x for x in imports if x.startswith("HodgeConjecture.")]
+        graph[module] = [x for x in imports if x.startswith(("HodgeConjecture.", "Other."))]
         for dep in graph[module]:
             visit(dep)
 
-    visit("HodgeConjecture.Statement")
+    for root in roots:
+        visit(root)
     return graph
 
 
@@ -45,11 +47,13 @@ def source_keys(source, graph, version, pin):
     return keys
 
 
-def build_library(lean, version, paths, root, build, pin, workers=4):
+def build_library(lean, version, paths, root, build, pin, workers=4, roots=DEFAULT_ROOTS):
+    # The primary statement remains part of every build and keeps its own key.
+    roots = tuple(dict.fromkeys(("HodgeConjecture.Statement", *roots)))
     source = root / "third_party/hodge"
     output = build / "third_party/hodge"
     output.mkdir(parents=True, exist_ok=True)
-    graph = dependency_graph(source)
+    graph = dependency_graph(source, roots)
     keys = source_keys(source, graph, version, pin)
     env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, [output, *paths])),
                ELAN_TOOLCHAIN=(root / "lean-toolchain").read_text().strip())
@@ -119,6 +123,7 @@ def build_library(lean, version, paths, root, build, pin, workers=4):
                         print(f"Hodge statement dependencies checked: {len(done)}/{len(graph)}", flush=True)
     report = {"status": "build_error" if failed or pending else "checked",
               "modules": len(graph), "failed": sorted(failed), "blocked": sorted(pending),
+              "roots": list(roots),
               "statement_key": keys["HodgeConjecture.Statement"], "results": results}
     (output / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     return report, output

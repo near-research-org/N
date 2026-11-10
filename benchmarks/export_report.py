@@ -26,6 +26,17 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     (args.output / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n")
     counts = dict(Counter(t["status"] for t in report["targets"]))
+    derivation_rows = []
+    for record in report.get("derivations", {}).get("records", []):
+        evidence = "\n".join(m.get("data", "") for m in record.get("information", []))
+        evidence += "\n" + "\n".join(m.get("data", "") for m in record.get("errors", []))
+        execution = record.get("evaluation_result")
+        if execution:
+            evidence += "\n" + execution["stdout"]
+        details = f'<details><summary>Lean evidence</summary><pre>{escape(evidence.strip())}</pre></details>' if evidence.strip() else ""
+        derivation_rows.append(f'<tr><td>{escape(record["module"])}</td><td>{escape(record["status"])}<br>{escape(record["role"])}</td>'
+                               f'<td>{escape(record.get("description", ""))}{details}</td>'
+                               f'<td>{escape(record.get("missing_premise", ""))}</td></tr>')
     math_rows = []
     for target in report["targets"]:
         errors = "\n\n".join(e["data"] for e in target.get("errors", []))
@@ -62,8 +73,9 @@ td:first-child{{width:22%}}pre{{white-space:pre-wrap;font-size:13px}}a{{color:#1
 <p><strong>Mathematical target statuses:</strong> {escape(counts)}</p>
 <p class="note">Open proofs are not proofs that an inference rule must change. Missing interpretation means FTN has no derived prediction for that observation; it does not mean the observation refutes FTN. Successful compilation does not by itself certify an informal problem's formalization.</p>
 <h2>Next useful questions</h2><p>For RH, control the signed correlation sum Σ F(n−1)s(n) of the actual birth-generated sequence. The exact square ledger and a linear force bound are proved; the required cancellation estimate is open. Coherent unit increments show that the ledger alone cannot establish it.</p>
-<p>For physics and economics, derive a full-state measurement map and its dynamics. The next raw spin is fixed by the tick and births; the accumulated force does not determine it. Stored quaternion spin coordinates commute. These are concrete properties to examine when constructing a physical interaction interpretation, while preserving the arithmetic reading used by the RH proof.</p>
+<p>The complete analytic bridge from signed phase-correlation bounds to Dirichlet GRH is now proved. Physics model calculations have been ported into Lean, exposing specific supplied choices: cross-correlation statistics, interacting phases, measurement resets and coupling strengths. Economics now executes all eight data calculations in Lean; public-mean pricing and budget conservation still require a cost-evolution law to imply predictive accuracy. These are distinct proof obligations, not a single experimentally established defect.</p>
 <h2>Independent mathematical targets</h2><table><thead><tr><th>Target</th><th>Status</th><th>Remaining work</th><th>Connection to FTN</th></tr></thead><tbody>{"".join(math_rows)}</tbody></table>
+<h2>Proof progress and live Lean calculations</h2><p>Derived entries include proved mathematical consequences and diagnostics. Conditional-model entries establish mathematics of the stated model; their physical or economic identification is not silently assumed.</p><table><thead><tr><th>Module</th><th>Status and scope</th><th>Progress</th><th>Remaining premise</th></tr></thead><tbody>{"".join(derivation_rows)}</tbody></table>
 <h2>Observations</h2><p>These rows register the observations awaiting predictions derived from the full-system theory. The JSON includes separately labelled prior-model comparisons; the prior physics model was re-scored, not simulated again. The 117 exploratory ToE snapshot rows overlap the physics catalogue and are not counted as additional independent observations.</p>
 <label>Filter observations <input id="filter" type="search" placeholder="quark, mass, wealth…"></label>
 {"".join(empirical)}<p><a href="report.json">Complete machine-readable report</a></p>
