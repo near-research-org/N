@@ -56,6 +56,50 @@ theorem abs_A_sub_Ab_le : ∃ K : ℝ, 0 ≤ K ∧ ∀ t : ℝ, 1 ≤ t → |A t
   have hs := Real.sqrt_nonneg t
   nlinarith [mul_nonneg (abs_nonneg C) hs, abs_nonneg C]
 
+open Filter Asymptotics in
+theorem isBigO_rpow_mono {p q : ℝ} (h : p ≤ q) :
+    (fun t : ℝ => t ^ p) =O[atTop] (fun t : ℝ => t ^ q) := by
+  refine IsBigO.of_bound 1 ?_
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
+  have ht0 : (0 : ℝ) ≤ t := by linarith
+  rw [Real.norm_of_nonneg (Real.rpow_nonneg ht0 _), Real.norm_of_nonneg (Real.rpow_nonneg ht0 _),
+    one_mul]
+  exact Real.rpow_le_rpow_of_exponent_le ht h
+
+open Filter Asymptotics in
+/-- Later lifts' share of the total grows no faster than `t^(3/2)`. -/
+theorem A_sub_Ab_isBigO : (fun t : ℝ => A t - Ab t) =O[atTop] (fun t : ℝ => t ^ (3 / 2 : ℝ)) := by
+  obtain ⟨K, hK, hKt⟩ := abs_A_sub_Ab_le
+  refine IsBigO.of_bound K ?_
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
+  have ht0 : (0 : ℝ) ≤ t := by linarith
+  rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg ht0 _)]
+  exact hKt t ht
+
+open Filter Asymptotics in
+/-- The births' total grows no faster than `t^2` (plain counting). -/
+theorem Ab_isBigO_sq : (fun t : ℝ => Ab t) =O[atTop] (fun t : ℝ => t ^ (2 : ℝ)) := by
+  have hA : (fun t : ℝ => A t) =O[atTop] (fun t : ℝ => t ^ (2 : ℝ)) := by
+    refine IsBigO.of_bound (Real.log 4 + 5) ?_
+    filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
+    have ht0 : (0 : ℝ) ≤ t := by linarith
+    rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg ht0 _), Real.rpow_two]
+    exact abs_A_le ht
+  have hd := A_sub_Ab_isBigO.trans (isBigO_rpow_mono (by norm_num : (3 / 2 : ℝ) ≤ 2))
+  have := hA.sub hd
+  simpa using this
+
+open Filter Asymptotics in
+/-- **Growth of the births' total gives growth of the product's.** -/
+theorem totalGrowth_of_birthGrowth
+    (h : ∀ δ : ℝ, 0 < δ → (fun t : ℝ => Ab t) =O[atTop] (fun t : ℝ => t ^ (3 / 2 + δ))) :
+    TotalGrowth := by
+  intro δ hδ
+  have hd := A_sub_Ab_isBigO.trans (isBigO_rpow_mono (by linarith : (3 / 2 : ℝ) ≤ 3 / 2 + δ))
+  have := (h δ hδ).add hd
+  simpa using this
+
+
 /-- **The births' total law gives the product's.** -/
 theorem totalLaw_of_birthTotalLaw (h : BirthTotalLaw) : TotalLaw := by
   obtain ⟨C, hC⟩ := h

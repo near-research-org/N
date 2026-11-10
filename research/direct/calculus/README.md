@@ -53,3 +53,23 @@ total over t^(3/2) stays between −0.92 and −0.71 up to 10⁷.
 
 Build order: `127-boom-bust` chain, `TotalLaw`, `BirthTotal`; then with
 `research/direct/births` and `research/direct/epsilon`: `Calculus`, `RHTotal`.
+
+## The failing theorem, with no "for all": the growth of the births' total
+
+`RHGrowth.lean` (standard axioms only):
+
+- `N.birthTotal t`: the births' power minus the time, added up over continuous
+  time from 1 to t.
+- `N.growth f`: the power of the time that f grows like.
+- `RH_of_growth`: `growth birthTotal ≤ 3/2` gives Mathlib's `RiemannHypothesis`.
+
+The target `riemann_hypothesis : RiemannHypothesis` in that file is Mathlib's
+statement (declared in `Mathlib.NumberTheory.LSeries.RiemannZeta`). Compiling
+it gives exactly one error, the unsolved goal
+
+    ⊢ N.growth N.birthTotal ≤ 3 / 2
+
+and no `sorry`, `admit` or added axiom appears anywhere in the chain. This
+supersedes the `∃ C, ∀ t` form in `RHTotal.lean`, which is kept and still
+implies RH (`TotalLaw.lean` now proves the growth form, `RH_of_totalGrowth`,
+and derives the constant form from it).

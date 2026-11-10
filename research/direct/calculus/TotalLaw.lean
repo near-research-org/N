@@ -171,22 +171,20 @@ lemma M₂_eq_mellin (s : ℂ) : M₂ s = (s + 1) * mellin Fa (-(s + 1)) := by
   simp_rw [this]
   rw [setIntegral_indicator measurableSet_Ioi, inter_eq_right.mpr (Ioi_subset_Ioi zero_le_one)]
 
-/-- Under the law on the total, its transform is analytic on `Re s > 1/2`. -/
-theorem M₂_differentiableAt (hL : TotalLaw) {s : ℂ} (hs : 1 / 2 < s.re) :
+/-- If the total grows no faster than `t^a`, its transform is analytic wherever `a < Re s + 1`. -/
+theorem M₂_differentiableAt_of_isBigO {a : ℝ}
+    (hA : (fun t : ℝ => A t) =O[atTop] (fun t : ℝ => t ^ a)) {s : ℂ} (ha : a < s.re + 1) :
     DifferentiableAt ℂ M₂ s := by
-  obtain ⟨C, hC⟩ := hL
   have hloc : LocallyIntegrableOn Fa (Ioi 0) := by
     have h3 : LocallyIntegrable (fun t : ℝ => (A t : ℂ)) volume :=
       (Complex.continuous_ofReal.comp continuous_A).locallyIntegrable
     exact (h3.indicator measurableSet_Ioi).locallyIntegrableOn _
-  have htop : Fa =O[atTop] (fun t : ℝ => t ^ (-(-(3 / 2 : ℝ)))) := by
+  have htop : Fa =O[atTop] (fun t : ℝ => t ^ (-(-a))) := by
     simp only [neg_neg]
-    refine IsBigO.of_bound |C| ?_
-    filter_upwards [eventually_gt_atTop (1 : ℝ)] with t ht
-    have ht0 : (0 : ℝ) ≤ t := by linarith
-    simp only [Fa, indicator_of_mem (show t ∈ Ioi (1 : ℝ) from ht)]
-    rw [Complex.norm_real, Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg ht0 _)]
-    exact (hC t ht.le).trans (mul_le_mul_of_nonneg_right (le_abs_self C) (Real.rpow_nonneg ht0 _))
+    have hE : (fun t : ℝ => (A t : ℂ)) =O[atTop] (fun t : ℝ => t ^ a) := isBigO_ofReal_left.mpr hA
+    refine hE.congr' ?_ EventuallyEq.rfl
+    filter_upwards [eventually_gt_atTop 1] with t ht
+    simp [Fa, indicator_of_mem (show t ∈ Ioi (1 : ℝ) from ht)]
   have hbot : Fa =O[𝓝[>] 0] (fun t : ℝ => t ^ (-(-s.re - 2))) := by
     refine (isBigO_zero _ _).congr' ?_ EventuallyEq.rfl
     filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with t ht
@@ -200,11 +198,32 @@ theorem M₂_differentiableAt (hL : TotalLaw) {s : ℂ} (hs : 1 / 2 < s.re) :
     DifferentiableAt.comp (g := mellin Fa) s hm hinner
   exact (by fun_prop : DifferentiableAt ℂ (fun z : ℂ => z + 1) s).mul hcomp
 
+/-- **The law on the total, as growth:** the total grows no faster than `t^(3/2 + δ)`, for every
+`δ > 0`. -/
+def TotalGrowth : Prop :=
+  ∀ δ : ℝ, 0 < δ → (fun t : ℝ => A t) =O[atTop] (fun t : ℝ => t ^ (3 / 2 + δ))
+
+theorem totalGrowth_of_totalLaw (hL : TotalLaw) : TotalGrowth := by
+  obtain ⟨C, hC⟩ := hL
+  intro δ hδ
+  refine IsBigO.of_bound |C| ?_
+  filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
+  have ht0 : (0 : ℝ) ≤ t := by linarith
+  rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg ht0 _)]
+  calc |A t| ≤ C * t ^ (3 / 2 : ℝ) := hC t ht
+    _ ≤ |C| * t ^ (3 / 2 : ℝ) := mul_le_mul_of_nonneg_right (le_abs_self C) (Real.rpow_nonneg ht0 _)
+    _ ≤ |C| * t ^ (3 / 2 + δ) := mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_le ht (by linarith)) (abs_nonneg C)
+
+theorem M₂_differentiableAt (hL : TotalGrowth) {s : ℂ} (hs : 1 / 2 < s.re) :
+    DifferentiableAt ℂ M₂ s :=
+  M₂_differentiableAt_of_isBigO (hL ((s.re - 1 / 2) / 2) (by linarith)) (by linarith)
+
 /-- The same as `Φ`, built from the total. -/
 def Φ₂ (s : ℂ) : ℂ := s + s * (s - 1) * M₂ s
 
 /-- **The law on the total ⇒ ζ has no zero with real part above 1/2.** -/
-theorem zeroFree_of_total (hL : TotalLaw) : ∀ s : ℂ, 1 / 2 < s.re → riemannZeta s ≠ 0 := by
+theorem zeroFree_of_total (hL : TotalGrowth) : ∀ s : ℂ, 1 / 2 < s.re → riemannZeta s ≠ 0 := by
   set H : Set ℂ := {s | 1 / 2 < s.re}
   have hHo : IsOpen H := Complex.continuous_re.isOpen_preimage _ isOpen_Ioi
   have hΦ : ∀ s : ℂ, 1 / 2 < s.re → AnalyticAt ℂ Φ₂ s := by
@@ -233,10 +252,15 @@ theorem zeroFree_of_total (hL : TotalLaw) : ∀ s : ℂ, 1 / 2 < s.re → rieman
     (show (2 : ℂ) ∈ H by simp [H]; norm_num) hev hs
 
 /-- **The law on the total ⇒ the Riemann Hypothesis.** -/
-theorem RH_of_total (hL : TotalLaw) : RiemannHypothesis := RH_of_zeroFree (zeroFree_of_total hL)
+theorem RH_of_totalGrowth (hL : TotalGrowth) : RiemannHypothesis :=
+  RH_of_zeroFree (zeroFree_of_total hL)
+
+theorem RH_of_total (hL : TotalLaw) : RiemannHypothesis :=
+  RH_of_totalGrowth (totalGrowth_of_totalLaw hL)
 
 end
 end N.BoomBust
 
 #print axioms N.BoomBust.M_eq_total
 #print axioms N.BoomBust.RH_of_total
+#print axioms N.BoomBust.RH_of_totalGrowth
