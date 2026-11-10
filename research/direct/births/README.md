@@ -36,3 +36,18 @@ in `research/direct/epsilon/Epsilon.lean`) and the growth rate written δ:
     IntegrableOn (fun u => ((θ (ε ^ u) − ε ^ u) / ε ^ (u / 2)) ^ 2 * ε ^ (−2 * δ * u)) (Set.Ioi 0)
 
 No `e` appears in the statement. Build needs `Epsilon` (and so `MuPNT`) as well.
+
+## Named in FTN's terms: the births' product and its height
+
+`BirthProduct.lean` (standard axioms only):
+
+- `N.birthProduct t`: every ball born by tick t (`N.births t`), multiplied.
+- `N.birthHeight t`: the power of ε that equals the births' product.
+- `birthProduct_eq`: `birthProduct t = ε ^ birthHeight t`.
+- `birthHeight_eq_theta`: the height is the sum over the balls born of the
+  height of each period (what the earlier files call θ).
+- `birthAt_iff_height`: the births' law stated with these and ε only.
+
+Its RH target fails with exactly one goal, for every δ > 0:
+
+    IntegrableOn (fun u => ((birthHeight ⌊ε ^ u⌋₊ − ε ^ u) / ε ^ (u / 2)) ^ 2 * ε ^ (−2 * δ * u)) (Set.Ioi 0)
