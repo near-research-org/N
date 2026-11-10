@@ -107,7 +107,9 @@ def evaluate(root, build, lean, version, dependencies, compile_file, existing=()
             source = root / entry["source"] if "source" in entry else (
                 root / entry["repo"] if "repo" in entry else manifest.parent) / (entry["module"] + ".lean")
             try:
-                result = compile_source(source, entry["role"] == "open_bridge", entry.get("declaration"))
+                if entry["role"] == "open_bridge":
+                    raise ValueError("Extra open targets are not allowed in derivation manifests; unresolved goals belong in the original unconditional mathematical objectives.")
+                result = compile_source(source, False, entry.get("declaration"))
                 record.update(result)
                 if entry.get("evaluation") and result["status"] in ("checked", "proved"):
                     specification = entry["evaluation"]

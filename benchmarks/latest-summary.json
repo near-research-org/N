@@ -1,6 +1,6 @@
 {
   "started_at_utc": "2026-11-10T02:17:30.808761+00:00",
-  "finished_at_utc": "2026-11-10T02:42:40.718892+00:00",
+  "finished_at_utc": "2026-11-10T02:56:37.457597+00:00",
   "command": "python3 check.py, with additional targeted validations listed separately",
   "validation_runs": [
     {
@@ -83,6 +83,30 @@
       ],
       "scope": "Original14 objectives retain their unconditional proof attempts and proved reductions. No extra open diagnostic target remains. Unused auxiliary conjecture definitions and duplicate BSD/Hodge attempts removed.",
       "exit_code": 1
+    },
+    {
+      "command": "Targeted original RH/GRH/PvsNP proof attempts and 19 gate controls",
+      "modules": [
+        "RH",
+        "GRH",
+        "PvsNP"
+      ],
+      "exit_code": 1,
+      "scope": "All three original proofs checked to exactly one remaining mathematical goal each; no usable proof artifacts. Supporting derivation manifests now reject extra open targets. Prior unchanged model outputs retained from their recorded runs."
+    },
+    {
+      "command": "Fresh compilation of actual finite-machine generator components",
+      "modules": [
+        "ComplexityGeneratorEmit",
+        "ComplexityGeneratorCopyEmit",
+        "ComplexityGeneratorVariableProgram",
+        "ComplexityGeneratorVariable",
+        "ComplexityGeneratorMultiply"
+      ],
+      "started_at_utc": "2026-11-10T02:54:49.025884+00:00",
+      "finished_at_utc": "2026-11-10T02:55:14.107595+00:00",
+      "exit_code": 0,
+      "scope": "Five checked support modules; actual variable serializer has original PolytimeFunction witness and 4n+10 bound. Full CookLevin generator remains unresolved; no extra target added."
     }
   ],
   "exit_code": 1,
@@ -92,14 +116,14 @@
   "source_hashes": {
     "FTN.lean": "f5feacfd6d4a8c97e47a868d0a1680e5573acd0316dcbe4bd02c870adefb0c69",
     "check.py": "246b77cc4e6c8169c91de2797de6639cfd27a746f558d2c38e4fd03c848a8f41",
-    "benchmarks/math.json": "fa5e62c8a12e89c6d90db586d23a56f74cc5165f6d41c5b6efcced5c78c7222f",
-    "benchmarks/derivations.py": "850ce237af43235d22805e3a254ce181b813388b1a48cac2f3df78805174fe68",
+    "benchmarks/math.json": "9382ba48e2ac224771562e10eb01b9ef9ed6bb919562e1c494c935dbcb3ce2d1",
+    "benchmarks/derivations.py": "c08e83abb2922e03bfdef7e4050eda98b359734f49023e4001a75e024997832f",
     "benchmarks/observations.py": "83d25870e272f8914f0bd5933a5c9b79e75cbb967593ae44186556928f25c8d0",
     "benchmarks/hodge_library.py": "d5294436f64812c41d4a3a39e96f16046ba5906e0a40bcdac510e2251052e4b9",
     "benchmarks/empirical-contract.json": "a6f381c89c93a438d6ad9f8bdf632754d75a7eebbe03b99fcbb998d4be31e6e3",
     "benchmarks/export_report.py": "0f5936c6c508684a8ea38eb89958613c6844b2c8a0a15eb1a4806894aa1701c2"
   },
-  "accepted_unique_modules": 185,
+  "accepted_unique_modules": 190,
   "accepted_axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -110,14 +134,14 @@
       "id": "rh",
       "name": "Riemann Hypothesis",
       "status": "open",
-      "frontier": "Uniform O(n^(1/2+epsilon)) cancellation of tickForce, for every epsilon > 0.",
+      "frontier": "Prove a uniform-in-horizon bound for the actual FTN force for each 0 < epsilon < 1/2. The exponent cases epsilon >= 1/2 and zero horizon are closed inside the original unconditional proof.",
       "ftn_connection": "Proved analytic bridge from the FTN force bound to RH."
     },
     {
       "id": "grh",
       "name": "Dirichlet generalized Riemann Hypothesis",
       "status": "open",
-      "frontier": "Uniform signed phase-correlation bound for actual FTN character-weighted spins. Analytic continuation, primitive/imprimitive reflection and the GRH reduction are proved.",
+      "frontier": "Bound the actual signed character-weighted correlation for each fixed character and 0 < epsilon < 1/2. The large-exponent cases are closed; all analytic continuation/reflection steps remain proved.",
       "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound."
     },
     {
@@ -131,7 +155,7 @@
       "id": "pvsnp",
       "name": "P is not equal to NP",
       "status": "open",
-      "frontier": "Exhibit a language in NP and rule out every polynomial-time decider.",
+      "frontier": "SAT is a verified NP language. Under the negated target P=NP, the proof extracts an actual finite-alphabet polynomial-time SAT decider; the remaining task is a lower bound contradicting that decider.",
       "ftn_connection": "No FTN machine/cost interpretation yet; importing FTN is not a complexity-theoretic bridge."
     },
     {
@@ -222,7 +246,7 @@
   },
   "derivations": {
     "statuses": {
-      "checked": 171
+      "checked": 176
     },
     "records": [
       {
@@ -1250,6 +1274,36 @@
         "role": "conditional_model",
         "status": "checked",
         "description": "Executes ten source higher-premise cases after real bank certification; proves reported cost does not change the checker result and proves accepted replay derivability."
+      },
+      {
+        "module": "ComplexityGeneratorEmit",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual fixed-literal TM2 output code, preserving all unrelated stacks, with one proved macrotransition; literals are fixed by the program."
+      },
+      {
+        "module": "ComplexityGeneratorCopyEmit",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual preserving copy/emission and restoration routine, exact output and scratch cleanup in 2n+2 transitions."
+      },
+      {
+        "module": "ComplexityGeneratorVariableProgram",
+        "role": "derived",
+        "status": "checked",
+        "description": "Concrete finite four-stack serializer program with prefix, copy, restore, cleanup, reverse and halt phases."
+      },
+      {
+        "module": "ComplexityGeneratorVariable",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual finite-alphabet polynomial-time machine outputs the original unary variable formula for input length, with exact cleanup and a 4n+10 transition bound."
+      },
+      {
+        "module": "ComplexityGeneratorMultiply",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual multiplication-loop instructions and proved preserving inner-factor emission in 2n+2 transitions; full nested multiplication execution is not claimed."
       }
     ]
   },
@@ -1295,9 +1349,9 @@
     }
   },
   "gate_controls": {
-    "tests": 18,
+    "tests": 19,
     "failures": 0,
-    "log": ".build/further-gate-controls.log"
+    "log": ".build/original-targets-controls.log"
   },
   "scope_notes": [
     "FTN inference rule unchanged. Only Isomorphism changes may be proposed for adoption; no external physical or economic law has been added.",
@@ -1310,7 +1364,8 @@
     "The old particle interpretation identifies proton/neutron and rho/omega, so its existing parameters cannot match both masses in either pair. The old W model selects3 colours conditional on supplied channels/coupling; phase composition and charge conservation do not select this representation.",
     "Original targets remain13 open and Yang–Mills statement-incomplete. Conditional model calculations are not relabelled as FTN predictions. This is a verified progress checkpoint in the ongoing research goal.",
     "Proved phase-blindness: arbitrary characters can give different stored phases while equal-length histories have identical time/spin/force. Later arithmetic updates ignore phase. Phase-dependent observables are not covered by this equality.",
-    "No extra open diagnostic targets remain. Original objectives are unconditional proof attempts that stop at their actual unresolved Lean goals; every supporting derivation record is checked.",
-    "Cook–Levin now has a concrete correct SAT formula and polynomial output-size bound. Its original unconditional proof fails only at the actual polynomial-time generator obligation."
+    "No extra conjectures or open diagnostic targets. Derivation manifests reject open_bridge entries; original mathematical objectives remain unconditional proof attempts.",
+    "Original RH and GRH attempts close epsilon >= 1/2 and show one remaining goal each with 0 < epsilon < 1/2. P versus NP now uses checked SAT membership to expose an actual hypothetical polynomial-time SAT decider; its lower-bound goal remains open.",
+    "The variable-formula serializer now has an actual finite-alphabet PolytimeFunction witness with a 4n+10 transition bound. Full Cook–Levin formula generation remains open; multiplication support proves only its stated component operations."
   ]
 }

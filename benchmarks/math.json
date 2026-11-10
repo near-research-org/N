@@ -14,7 +14,7 @@
         "RHBridge",
         "Statements"
       ],
-      "frontier": "Uniform O(n^(1/2+epsilon)) cancellation of tickForce, for every epsilon > 0.",
+      "frontier": "Prove a uniform-in-horizon bound for the actual FTN force for each 0 < epsilon < 1/2. The exponent cases epsilon >= 1/2 and zero horizon are closed inside the original unconditional proof.",
       "ftn_connection": "Proved analytic bridge from the FTN force bound to RH.",
       "sources": [
         "math/GRH/RHBridge.lean"
@@ -49,7 +49,7 @@
           "module": "ArithmeticTwistedGRH"
         }
       ],
-      "frontier": "Uniform signed phase-correlation bound for actual FTN character-weighted spins. Analytic continuation, primitive/imprimitive reflection and the GRH reduction are proved.",
+      "frontier": "Bound the actual signed character-weighted correlation for each fixed character and 0 < epsilon < 1/2. The large-exponent cases are closed; all analytic continuation/reflection steps remain proved.",
       "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound.",
       "sources": [
         "math/GRH/Statements.lean"
@@ -292,9 +292,94 @@
       "module": "PvsNP",
       "declaration": "p_ne_np",
       "dependencies": [
-        "Definitions"
+        "Definitions",
+        "SAT",
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityParser"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityCertificates"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexitySearch"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityVerifier"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineCost"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineParserCost"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineVerifierCost"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineSimulation"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMProgram"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMTransfer"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMClear"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMChunks"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMCleanup"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMVariable"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMInitialization"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMFormula"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMTime"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMCandidate"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMMalformed"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMValid"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMCorrectness"
+        }
       ],
-      "frontier": "Exhibit a language in NP and rule out every polynomial-time decider.",
+      "frontier": "SAT is a verified NP language. Under the negated target P=NP, the proof extracts an actual finite-alphabet polynomial-time SAT decider; the remaining task is a lower bound contradicting that decider.",
       "ftn_connection": "No FTN machine/cost interpretation yet; importing FTN is not a complexity-theoretic bridge.",
       "sources": [
         "math/PvsNP/Definitions.lean"

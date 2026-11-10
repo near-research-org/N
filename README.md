@@ -91,7 +91,14 @@ with compiler soundness and completeness, fresh intermediate assignments,
 and both directions of the accepting-tableau equivalence proved. The exact
 remaining obligation is a uniform polynomial-time TM2 program that produces
 this serialized formula. Polynomial output size alone does not discharge
-that running-time obligation. P ≠ NP remains open independently.
+that running-time obligation. The variable-encoding component now has an
+actual finite-alphabet machine with a proved `4n + 10` transition bound,
+including output reversal and cleanup; the complete generator is still open.
+P ≠ NP remains open independently. Its proof
+now uses the checked SAT verifier to obtain a concrete hypothetical
+polynomial-time SAT decider from equality of the classes. The unresolved goal
+is a lower bound against that machine, with finite alphabets and runtime
+explicit.
 
 BSD now has proved uniqueness, nonvanishing at four and finite analytic order
 for its requested continuation. Existence and rank equality remain open.
@@ -132,6 +139,9 @@ is made. A direct dyadic identity
 also gives `|tickForce(n)| ≤ floor(n/4)+1`. Neither result supplies the
 `O(n^(1/2+ε))` bound required for RH. The one-step signed term can be positive,
 already at tick five.
+The original RH and GRH proof attempts discharge all exponents `ε ≥ 1/2`;
+their remaining goals explicitly restrict `ε` to `0 < ε < 1/2` and positive
+horizons. These are unresolved steps inside the original proofs.
 A separate proof shows that coherent unit increments satisfy the same
 algebraic ledger while accumulating linearly. The ledger alone is therefore
 not the required cancellation theorem.
