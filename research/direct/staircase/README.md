@@ -1,0 +1,47 @@
+# The spin as a sum of projections, and the staircase of arrows
+
+Direct derivation from Pedro's discussion on 2026-11-10. `FTN.lean` and
+`math/GRH/RH.lean` are unchanged. No RH proof or new bound is claimed.
+
+## Lean-checked (standard axioms only)
+
+`SpinProjection.lean`
+- `spin_eq_sum_ball`, `spin_eq_sum_cos`: at every tick n ≥ 1 the spin is the sum
+  of `ball n a = e^(iτ·a/n)`, equivalently of cos(τ·a/n), over the earlier ticks
+  a < n that share no home ball with n (`a.Coprime n`).
+- `walk_eq_sum_ball`: the walk is the total of those arrows up to the reach.
+- `lap_sum`: a ball's whole lap sums to zero.
+
+`Staircase.lean`
+- `staircase_eq`: the number of arrows a/n in (0, x] is Σ ⌊m·x⌋ · walk(T/m).
+- `deviation_eq_sawtooth`: staircase minus the straight line is
+  −Σ walk(T/m) · frac(m·x).
+- `wave_one`: τ · ∫₀¹ deviation · sin(τx) dx = walk(T).
+
+`RHStaircase.lean` is a copy of `math/GRH/RH.lean` with `wave_one` applied. It is
+expected to fail with exactly one unsolved goal, for 0 < ε < 1/2:
+
+    ∃ C, ∀ n ≥ 1, |τ · ∫₀¹ deviation n x · sin(τ·x) dx| ≤ C · n^(1/2 + ε)
+
+This is the same inequality as the open goal in `RH.lean`, restated; `wave_one`
+is an equality, so the gap is unchanged in strength.
+
+These identities are classical (Ramanujan sums, Farey fractions, Franel 1924).
+What is new is that they are checked against FTN's own definitions.
+
+## Numerics (floating point or exact at finite reach; not proofs)
+
+- `spin_projection.py` → `results.txt`: the identity for n ≤ 3000; the walk as a
+  total of arrows to reach 4000; turning the clocks by a sin or cos law breaks
+  the births; the log-clock projection at the first zero heights.
+- `three_values.py`: why the total is only ever +1, −1 or 0.
+- `staircase.py` → `staircase-results.txt`: sawtooth and sine-wave identities;
+  mean-square deviation ≈ 0.2 × reach up to reach 20000.
+- `cross_ball.py` → `cross-ball-results.txt`: each ball's own wobble against the
+  whole staircase's.
+
+## Build
+
+Compile in order with the pinned Mathlib and a built `FTN.olean` on `LEAN_PATH`:
+`SpinProjection.lean`, `Staircase.lean`, then (with `RHBridge` and `Statements`
+from `math/GRH`) `RHStaircase.lean`.
