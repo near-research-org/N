@@ -1,5 +1,5 @@
 """Numerical evidence (not proof) for the failing theorem:
-   total over time from 1 of (births' height - t)^2 / t^(2 + 2 delta)  is finite, for every delta > 0.
+   total over time from 1 of (births' power - t)^2 / t^(2 + 2 delta)  is finite, for every delta > 0.
 Partial totals up to T. If the theorem holds they level off for each delta > 0; at delta = 0 they may keep growing."""
 import math
 N = 10**7

@@ -1,4 +1,4 @@
-"""The total of the error over continuous time: integral from 1 to x of (height(t) - t) dt, over x^(3/2).
+"""The total of the error over continuous time: integral from 1 to x of (power(t) - t) dt, over x^(3/2).
 'product' counts every lift; 'births' counts first lifts only."""
 import math
 N = 10**7
@@ -13,7 +13,7 @@ lo = [9, 9]; hi = [-9, -9]
 marks = {10**k for k in range(2, 8)}
 for n in range(1, N):
     psi += lam[n]; th += first[n]
-    # on [n, n+1): height is constant, t runs: integral of (h - t) = h - (n + 1/2)
+    # on [n, n+1): the power is constant, t runs: integral of (h - t) = h - (n + 1/2)
     Apsi += psi - (n + 0.5); Ath += th - (n + 0.5)
     x = n + 1
     if x >= 100:

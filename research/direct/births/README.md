@@ -44,8 +44,8 @@ No `e` appears in the statement. Build needs `Epsilon` (and so `MuPNT`) as well.
 - `N.birthProduct t`: every ball born by tick t (`N.births t`), multiplied.
 - `N.birthPower t`: the power of ε that equals the births' product.
 - `birthProduct_eq`: `birthProduct t = ε ^ birthPower t`.
-- `birthPower_eq_theta`: the height is the sum over the balls born of the
-  height of each period (what the earlier files call θ).
+- `birthPower_eq_theta`: the power is the sum over the balls born of the
+  power of each period (what the earlier files call θ).
 - `birthAt_iff_power`: the births' law stated with these and ε only.
 
 Its RH target fails with exactly one goal, for every δ > 0:
