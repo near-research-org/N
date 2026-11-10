@@ -22,8 +22,8 @@ theorem walk_eq_sum_Ioc' (t : ℕ) : (walk t : ℝ) = ∑ m ∈ Ioc 0 t, ((μ m 
   simp only [mem_Icc, mem_Ioc]
   omega
 
-/-- **The product's height is the force, summed over every tick within reach.** The height of the
-product at tick `t` is the sum, over every tick `m ≤ t`, of the height of `m` times the force at
+/-- **The product's power is the force, summed over every tick within reach.** The power of the
+product at tick `t` is the sum, over every tick `m ≤ t`, of the power of `m` times the force at
 the shrunken reach `t / m`. -/
 theorem log_product_eq_force (t : ℕ) :
     Real.log (product t) = ∑ m ∈ Ioc 0 t, Real.log m * (walk (t / m) : ℝ) := by

@@ -5,7 +5,7 @@ import BirthProduct
 # The births' product law
 
 The law stated the way `FTN.lean` states `ProductLaw`, for the births alone and with ε:
-the births' product at tick `t` stays between `ε^(t − C·t^θ)` and `ε^(t + C·t^θ)`.
+the births' product at tick `t` stays between `ε^(t − C·t^(1/2+δ))` and `ε^(t + C·t^(1/2+δ))`.
 No logarithm and no other clock appears. Proved here: this law gives the Riemann Hypothesis.
 `FTN.lean` is unchanged; standard axioms only.
 -/
@@ -14,21 +14,21 @@ namespace N
 
 open MeasureTheory Set
 
-/-- **The births' product law.** For every `θ > 1/2`, the births' product at tick `t` stays between
-`ε^(t − C·t^θ)` and `ε^(t + C·t^θ)`. -/
-def BirthProductLaw : Prop := ∀ θ : ℝ, 1 / 2 < θ → ∃ C : ℝ, ∀ t : ℕ, 1 ≤ t →
-    ε ^ ((t : ℝ) - C * (t : ℝ) ^ θ) ≤ birthProduct t ∧
-      (birthProduct t : ℝ) ≤ ε ^ ((t : ℝ) + C * (t : ℝ) ^ θ)
+/-- **The births' product law.** For every allowance `δ > 0` above the root, the births' product at
+tick `t` stays between `ε^(t − C·t^(1/2 + δ))` and `ε^(t + C·t^(1/2 + δ))`. -/
+def BirthProductLaw : Prop := ∀ δ : ℝ, 0 < δ → ∃ C : ℝ, ∀ t : ℕ, 1 ≤ t →
+    ε ^ ((t : ℝ) - C * (t : ℝ) ^ (1 / 2 + δ)) ≤ birthProduct t ∧
+      (birthProduct t : ℝ) ≤ ε ^ ((t : ℝ) + C * (t : ℝ) ^ (1 / 2 + δ))
 
-/-- The births' product within `ε^(t ± a)` is the births' height within `t ± a`. -/
+/-- The births' product within `ε^(t ± a)` is the births' power within `t ± a`. -/
 theorem birthProduct_bounds_iff (t : ℕ) (a : ℝ) :
     (ε ^ ((t : ℝ) - a) ≤ birthProduct t ∧ (birthProduct t : ℝ) ≤ ε ^ ((t : ℝ) + a)) ↔
       |Chebyshev.theta t - t| ≤ a := by
   have hpos : (0 : ℝ) < birthProduct t := by exact_mod_cast birthProduct_pos t
   rw [eps_rpow, eps_rpow, ← Real.le_log_iff_exp_le hpos, ← Real.log_le_iff_le_exp hpos,
-    ← birthHeight_eq_theta, abs_le]
-  have hlog : Real.log (birthProduct t) = birthHeight t := by
-    unfold birthHeight Real.logb; rw [log_eps, div_one]
+    ← birthPower_eq_theta, abs_le]
+  have hlog : Real.log (birthProduct t) = birthPower t := by
+    unfold birthPower Real.logb; rw [log_eps, div_one]
   rw [hlog]
   constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
 
@@ -59,7 +59,8 @@ theorem birthLaw_of_birthProductLaw (h : BirthProductLaw) : BirthLaw := by
   have hθ1 : 1 / 2 < θ := by rw [hθ]; linarith
   have hθ2 : θ < 1 / 2 + δ := by rw [hθ]; linarith [min_le_left δ (1 / 2)]
   have hθ0 : 0 ≤ θ := by linarith
-  obtain ⟨C, hC⟩ := h θ hθ1
+  obtain ⟨C, hC⟩ := h (θ - 1 / 2) (by linarith)
+  rw [show (1 : ℝ) / 2 + (θ - 1 / 2) = θ by ring] at hC
   have hbound : ∀ t : ℝ, 1 ≤ t → |Chebyshev.theta t - t| ≤ (|C| + 1) * t ^ θ := by
     intro t ht
     have ht0 : (0 : ℝ) ≤ t := by linarith
@@ -92,8 +93,8 @@ end N
 No hypothesis of RH or another open conjecture is supplied. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
   apply N.RH_of_birthProductLaw
-  intro θ hθ
-  -- Missing: one constant C for this θ that holds the births' product between the two powers of ε
+  intro δ hδ
+  -- Missing: one constant C for this δ that holds the births' product between the two powers of ε
   -- at every tick.
   done
 

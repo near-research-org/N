@@ -57,10 +57,10 @@ theorem total_turn : total (fun x => Real.cos (τ * x)) 0 1 = 0 := by
   rw [intervalIntegral.integral_comp_mul_left (fun y => Real.cos y) hτ, integral_cos]
   simp [τ, Real.sin_two_pi]
 
-/-- **The births' law is one total being finite.** The squared error of the births' height against
+/-- **The births' law is one total being finite.** The squared error of the births' power against
 the time, discounted by the time to the power `2 + 2δ`, added up over all time from 1. -/
 theorem birthAt_iff_total (δ : ℝ) : BirthAt δ ↔
-    TotalFinite (fun t : ℝ => (birthHeight ⌊t⌋₊ - t) ^ 2 / t ^ (2 + 2 * δ)) 1 := by
+    TotalFinite (fun t : ℝ => (birthPower ⌊t⌋₊ - t) ^ 2 / t ^ (2 + 2 * δ)) 1 := by
   unfold TotalFinite
   have h := energy_clock_change' (fun t => Chebyshev.theta t - t) δ
   have hB : BirthAt δ ↔ IntegrableOn
@@ -68,7 +68,7 @@ theorem birthAt_iff_total (δ : ℝ) : BirthAt δ ↔
   rw [hB]
   refine integrableOn_congr_fun (fun t ht => ?_) measurableSet_Ioi
   have ht0 : (0 : ℝ) < t := lt_trans one_pos ht
-  rw [birthHeight_eq_theta, ← Chebyshev.theta_eq_theta_coe_floor,
+  rw [birthPower_eq_theta, ← Chebyshev.theta_eq_theta_coe_floor,
     show (-2 * (1 / 2 + δ) - 1 : ℝ) = -(2 + 2 * δ) by ring, Real.rpow_neg ht0.le, div_eq_mul_inv]
 
 end N

@@ -3,7 +3,7 @@ import TotalLaw
 /-!
 # The births' total
 
-The law on the total, for the births alone: the births' error (their height minus the time), added
+The law on the total, for the births alone: the births' error (their power minus the time), added
 up over continuous time from 1 to `t`, stays within `C · t^(3/2)`. Later lifts add at most a
 `t^(3/2)` share to the total, so this law gives the product's, and with it the Riemann Hypothesis.
 Standard axioms only.
@@ -15,7 +15,7 @@ open MeasureTheory Set
 
 noncomputable section
 
-/-- The births' error: their height minus the time. -/
+/-- The births' error: their power minus the time. -/
 def Eb (t : ℝ) : ℝ := Chebyshev.theta t - t
 
 lemma intervalIntegrable_Eb (a b : ℝ) : IntervalIntegrable Eb volume a b :=

@@ -14,7 +14,7 @@ Written 2026-11-10. Proposal; `FTN.lean` is unchanged. No RH proof is claimed.
 
 Its RH target fails with exactly one goal, for every δ > 0:
 
-    TotalFinite (fun t => (birthHeight ⌊t⌋₊ − t) ^ 2 / t ^ (2 + 2 * δ)) 1
+    TotalFinite (fun t => (birthPower ⌊t⌋₊ − t) ^ 2 / t ^ (2 + 2 * δ)) 1
 
 ## Numerical evidence (not proof)
 
@@ -24,7 +24,7 @@ growth per factor of 10 in T shrinks (0.0017 at δ = 0.25, 0.145 at δ = 0.1);
 at δ = 0 the total keeps growing by about 3 per factor of 10.
 
 `total_error.py` → `total-error-results.txt`: the plain total of the error,
-∫₁ˣ (height − t) dt, divided by x^(3/2). It stays between −0.92 and −0.71 for
+∫₁ˣ (power − t) dt, divided by x^(3/2). It stays between −0.92 and −0.71 for
 the births and between −0.20 and +0.02 for the full product up to 10⁷. That
 single-power form is classical but is not connected to RH in Lean here.
 
@@ -44,7 +44,7 @@ Build needs `research/direct/births` and `research/direct/epsilon` first.
 
 `RHTotal.lean` is the RH target. It fails with exactly one goal:
 
-    ∃ C, ∀ t ≥ 1, |total (fun x => birthHeight ⌊x⌋₊ − x) 1 t| ≤ C * t ^ (3/2)
+    ∃ C, ∀ t ≥ 1, |total (fun x => birthPower ⌊x⌋₊ − x) 1 t| ≤ C * t ^ (3/2)
 
 There is no δ and no discount. `Calculus.lean` now holds only the definitions
 and the earlier `birthAt_iff_total`; its δ-form target is superseded by this.

@@ -3,7 +3,7 @@ import Energy
 /-!
 # The total of the error
 
-`A t` is the error `E` (the product's height minus the time) added up over continuous time from 1
+`A t` is the error `E` (the product's power minus the time) added up over continuous time from 1
 to `t`. The law: `|A t| ≤ C · t^(3/2)`. Proved here: that law gives the Riemann Hypothesis.
 The step that trades the total for the rate is done across the jumps at the lifts, using the
 right-hand rate. Standard axioms only.

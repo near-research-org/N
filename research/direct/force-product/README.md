@@ -7,8 +7,8 @@ same object as the spin force (the total of the spins)?
 
 `ForceProduct.lean` (standard axioms only):
 
-- `log_product_eq_force`: the height of the product at tick t is the sum, over
-  every tick m ≤ t, of the height of m times the force at reach t / m.
+- `log_product_eq_force`: the power of the product at tick t is the sum, over
+  every tick m ≤ t, of the power of m times the force at reach t / m.
 - `product_eq_prod_force`: `product t = ∏ m ≤ t, m ^ walk (t / m)`.
 
 `force_product.py` → `force-product-results.txt`: the same identity in exact
@@ -17,5 +17,5 @@ example product(4) = 12 = 3¹ · 4¹.
 
 So the product is the spin force read at every shrunken reach at once. This is
 the same shape as the staircase identity in `research/direct/staircase`
-(sawtooth weights there, heights here). It is an exact link, not a bound: it
+(sawtooth weights there, powers here). It is an exact link, not a bound: it
 does not by itself narrow the open goal.
