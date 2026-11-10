@@ -19,6 +19,23 @@ open Filter Asymptotics
 /-- **The growth of `f`:** the power of the time that `f` grows like. -/
 noncomputable def growth (f : ℝ → ℝ) : ℝ := sInf {p : ℝ | f =O[atTop] (fun t : ℝ => t ^ p)}
 
+/-- A power of the time is a power of ε: `t^p = ε^(p · u)`, where `u` is the power of ε that equals
+the time `t`. -/
+theorem time_rpow_eq_eps {t : ℝ} (ht : 0 < t) (p : ℝ) : t ^ p = ε ^ (p * Real.logb ε t) := by
+  have hlog : Real.logb ε t = Real.log t := by unfold Real.logb; rw [log_eps, div_one]
+  rw [eps_rpow, hlog, Real.rpow_def_of_pos ht, mul_comm]
+
+/-- **Growth, in ε.** The growth of `f` is the least `p` such that `f` at time `ε^u` stays within
+a constant times `ε^(p · u)`. -/
+theorem growth_eq_eps (f : ℝ → ℝ) :
+    growth f = sInf {p : ℝ | f =O[atTop] (fun t : ℝ => ε ^ (p * Real.logb ε t))} := by
+  unfold growth
+  congr 1
+  ext p
+  refine isBigO_congr EventuallyEq.rfl ?_
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
+  exact time_rpow_eq_eps ht p
+
 /-- **The births' total:** the births' power minus the time, added up from time 1 to time `t`. -/
 noncomputable def birthTotal (t : ℝ) : ℝ := total (fun x : ℝ => birthPower ⌊x⌋₊ - x) 1 t
 
@@ -52,3 +69,4 @@ theorem riemann_hypothesis : RiemannHypothesis := by
   done
 
 #print axioms N.RH_of_growth
+#print axioms N.growth_eq_eps
