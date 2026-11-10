@@ -1,0 +1,12 @@
+(1) leptons: (m_e + m_mu + m_tau)/(sum of roots)^2 = 0.666664; equal split predicts 2/3 = 0.666667
+    tau mass from the electron and muon with the equal split: 1776.97 MeV (measured 1776.93 +- 0.09)
+    fitted: A^2 = 313.85 MeV, rotating share r = 1.41421 (sqrt 2 = 1.41421), phase delta = 2.31662 rad (2/9 = 0.22222)
+(2) quark triplets (running masses), same quantity (2/3 if they shared one spin):
+    u-d-s  0.5667
+    c-b-t  0.6692
+    s-c-b  0.4584
+    u-c-t  0.8488
+    d-s-b  0.7313
+(3) neutrinos (normal order, splittings 7.42e-5 and 2.51e-3 eV^2), lightest mass from the equal split:
+    all roots positive: no solution
+    lightest root negative: m1 = 0.360 meV, sum = 59.1 meV (cosmology: < 120 meV)

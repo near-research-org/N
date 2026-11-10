@@ -1,0 +1,502 @@
+{
+ "sha256": "7d332a1ea9bd2d175fad9c0226c0a54b7986705be84c30ec9d5806a3797b4bd6",
+ "lemmas": [
+  {
+   "name": "mm.mudivsum.s504",
+   "source": "mudivsum",
+   "statement": "|- ( ( x e. RR+ /\\ 1 <_ x ) -> sum_ k e. ( 1 ... ( |_ ` x ) ) sum_ n e. { y e. NN | y || k } ( mmu ` n ) = 1 )",
+   "hypotheses": [],
+   "steps": 95,
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle())), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), csu(crab(wbr(cv(Sy), cv(Sk), cdvds()), Sy, cn()), cfv(cv(Sn), cmu()), Sn), Sk), c1()))"
+  },
+  {
+   "name": "mm.mudivsum.s503",
+   "source": "mudivsum",
+   "statement": "|- ( ( x e. RR+ /\\ 1 <_ x ) -> sum_ k e. ( 1 ... ( |_ ` x ) ) sum_ n e. { y e. NN | y || k } ( ( mmu ` n ) x. 1 ) = 1 )",
+   "hypotheses": [],
+   "steps": 51,
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle())), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), csu(crab(wbr(cv(Sy), cv(Sk), cdvds()), Sy, cn()), co(cfv(cv(Sn), cmu()), c1(), cmul()), Sn), Sk), c1()))"
+  },
+  {
+   "name": "mm.mudivsum.s322",
+   "source": "mudivsum",
+   "statement": "|- ( T. -> ( x e. RR+ |-> ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( x / n ) - ( |_ ` ( x / n ) ) ) x. ( mmu ` n ) ) / x ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 262,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, crp(), co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(co(cv(Sx), cv(Sn), cdiv()), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cmin()), cfv(cv(Sn), cmu()), cmul()), Sn), cv(Sx), cdiv())), co1()))"
+  },
+  {
+   "name": "mm.mulogsum.s333",
+   "source": "mulogsum",
+   "statement": "|- ( T. -> ( x e. RR+ |-> ( 1 - sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( mmu ` n ) / n ) x. ( log ` ( x / n ) ) ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 308,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, crp(), co(c1(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cfv(co(cv(Sx), cv(Sn), cdiv()), clog()), cmul()), Sn), cmin())), co1()))"
+  },
+  {
+   "name": "mm.mulogsum.s284",
+   "source": "mulogsum",
+   "statement": "|- ( ( x e. RR+ /\\ 1 <_ x ) -> sum_ k e. ( 1 ... ( |_ ` x ) ) sum_ n e. { y e. NN | y || k } ( ( mmu ` n ) x. ( 1 / k ) ) = 1 )",
+   "hypotheses": [],
+   "steps": 67,
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle())), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), csu(crab(wbr(cv(Sy), cv(Sk), cdvds()), Sy, cn()), co(cfv(cv(Sn), cmu()), co(c1(), cv(Sk), cdiv()), cmul()), Sn), Sk), c1()))"
+  },
+  {
+   "name": "mm.mulogsum.s328",
+   "source": "mulogsum",
+   "statement": "|- ( ( x e. RR+ /\\ 1 <_ x ) -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( mmu ` n ) / n ) x. sum_ m e. ( 1 ... ( |_ ` ( x / n ) ) ) ( 1 / m ) ) = 1 )",
+   "hypotheses": [],
+   "steps": 214,
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle())), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), csu(co(c1(), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cfz()), co(c1(), cv(Sm), cdiv()), Sm), cmul()), Sn), c1()))"
+  },
+  {
+   "name": "mm.mulog2sum.s70",
+   "source": "mulog2sum",
+   "statement": "|- ( ( y e. RR+ |-> ( sum_ m e. ( 1 ... ( |_ ` y ) ) ( ( log ` m ) / m ) - ( ( ( log ` y ) ^ 2 ) / 2 ) ) ) ~~>r z -> ( x e. RR+ |-> ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( mmu ` n ) / n ) x. ( ( log ` ( x / n ) ) ^ 2 ) ) - ( 2 x. ( log ` x ) ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 37,
+   "n1": "wi(wbr(cmpt(Sy, crp(), co(csu(co(c1(), cfv(cv(Sy), cfl()), cfz()), co(cfv(cv(Sm), clog()), cv(Sm), cdiv()), Sm), co(co(cfv(cv(Sy), clog()), c2(), cexp()), c2(), cdiv()), cmin())), cv(Sz), crli()), wcel(cmpt(Sx, crp(), co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), co(cfv(co(cv(Sx), cv(Sn), cdiv()), clog()), c2(), cexp()), cmul()), Sn), co(c2(), cfv(cv(Sx), clog()), cmul()), cmin())), co1()))"
+  },
+  {
+   "name": "mm.vmadivsum.s282",
+   "source": "vmadivsum",
+   "statement": "|- ( x e. RR -> ( psi ` x ) = sum_ n e. ( 1 ... ( |_ ` x ) ) ( Lam ` n ) )",
+   "hypotheses": [],
+   "steps": 2,
+   "n1": "wi(wcel(cv(Sx), cr()), wceq(cfv(cv(Sx), cchp()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), cfv(cv(Sn), cvma()), Sn)))"
+  },
+  {
+   "name": "mm.vmadivsum.s283",
+   "source": "vmadivsum",
+   "statement": "|- ( x e. RR+ -> ( psi ` x ) = sum_ n e. ( 1 ... ( |_ ` x ) ) ( Lam ` n ) )",
+   "hypotheses": [],
+   "steps": 20,
+   "n1": "wi(wcel(cv(Sx), crp()), wceq(cfv(cv(Sx), cchp()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), cfv(cv(Sn), cvma()), Sn)))"
+  },
+  {
+   "name": "mm.vmadivsum.s275",
+   "source": "vmadivsum",
+   "statement": "|- ( x e. RR+ -> ( log ` ( ! ` ( |_ ` x ) ) ) = sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( |_ ` ( x / n ) ) ) )",
+   "hypotheses": [],
+   "steps": 32,
+   "n1": "wi(wcel(cv(Sx), crp()), wceq(cfv(cfv(cfv(cv(Sx), cfl()), cfa()), clog()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cmul()), Sn)))"
+  },
+  {
+   "name": "mm.rplogsum.s357",
+   "source": "rplogsum",
+   "statement": "|- ( ph -> ( x e. RR+ |-> sum_ p e. ( ( 1 ... ( |_ ` x ) ) i^i T ) ( ( ( Lam ` p ) - if ( p e. Prime , ( log ` p ) , 0 ) ) / p ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 151,
+   "n1": "wi(Ph, wcel(cmpt(Sx, crp(), csu(cin(co(c1(), cfv(cv(Sx), cfl()), cfz()), T), co(co(cfv(cv(Sp), cvma()), cif(wcel(cv(Sp), cprime()), cfv(cv(Sp), clog()), cc0()), cmin()), cv(Sp), cdiv()), Sp)), co1()))"
+  },
+  {
+   "name": "mm.rplogsum.s353",
+   "source": "rplogsum",
+   "statement": "|- ( ( ph /\\ x e. RR+ ) -> sum_ p e. ( 1 ... ( |_ ` x ) ) ( ( ( Lam ` p ) - if ( p e. Prime , ( log ` p ) , 0 ) ) / p ) <_ 2 )",
+   "hypotheses": [],
+   "steps": 39,
+   "n1": "wi(wa(Ph, wcel(cv(Sx), crp())), wbr(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sp), cvma()), cif(wcel(cv(Sp), cprime()), cfv(cv(Sp), clog()), cc0()), cmin()), cv(Sp), cdiv()), Sp), c2(), cle()))"
+  },
+  {
+   "name": "mm.rplogsum.s352",
+   "source": "rplogsum",
+   "statement": "|- ( ( |_ ` x ) e. ZZ -> sum_ p e. ( 1 ... ( |_ ` x ) ) ( ( ( Lam ` p ) - if ( p e. Prime , ( log ` p ) , 0 ) ) / p ) <_ 2 )",
+   "hypotheses": [],
+   "steps": 4,
+   "n1": "wi(wcel(cfv(cv(Sx), cfl()), cz()), wbr(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sp), cvma()), cif(wcel(cv(Sp), cprime()), cfv(cv(Sp), clog()), cc0()), cmin()), cv(Sp), cdiv()), Sp), c2(), cle()))"
+  },
+  {
+   "name": "mm.chebbnd2.s181",
+   "source": "chebbnd2",
+   "statement": "|- ( T. -> ( x e. ( 2 [,) +oo ) |-> ( ( theta ` x ) / x ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 60,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, co(c2(), cpnf(), cico()), co(cfv(cv(Sx), ccht()), cv(Sx), cdiv())), co1()))"
+  },
+  {
+   "name": "mm.chebbnd2.s239",
+   "source": "chebbnd2",
+   "statement": "|- ( T. -> ( x e. ( 2 [,) +oo ) |-> ( 1 / ( ( theta ` x ) / ( ( ppi ` x ) x. ( log ` x ) ) ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 123,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, co(c2(), cpnf(), cico()), co(c1(), co(cfv(cv(Sx), ccht()), co(cfv(cv(Sx), cppi()), cfv(cv(Sx), clog()), cmul()), cdiv()), cdiv())), co1()))"
+  },
+  {
+   "name": "mm.chebbnd2.s241",
+   "source": "chebbnd2",
+   "statement": "|- ( T. -> ( ( x e. ( 2 [,) +oo ) |-> ( ( theta ` x ) / x ) ) oF x. ( x e. ( 2 [,) +oo ) |-> ( 1 / ( ( theta ` x ) / ( ( ppi ` x ) x. ( log ` x ) ) ) ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 164,
+   "n1": "wi(wtru(), wcel(co(cmpt(Sx, co(c2(), cpnf(), cico()), co(cfv(cv(Sx), ccht()), cv(Sx), cdiv())), cmpt(Sx, co(c2(), cpnf(), cico()), co(c1(), co(cfv(cv(Sx), ccht()), co(cfv(cv(Sx), cppi()), cfv(cv(Sx), clog()), cmul()), cdiv()), cdiv())), cof(cmul())), co1()))"
+  },
+  {
+   "name": "mm.selberg.s203",
+   "source": "selberg",
+   "statement": "|- ( ( x / d ) e. RR -> ( psi ` ( x / d ) ) = sum_ m e. ( 1 ... ( |_ ` ( x / d ) ) ) ( Lam ` m ) )",
+   "hypotheses": [],
+   "steps": 7,
+   "n1": "wi(wcel(co(cv(Sx), cv(Sd), cdiv()), cr()), wceq(cfv(co(cv(Sx), cv(Sd), cdiv()), cchp()), csu(co(c1(), cfv(co(cv(Sx), cv(Sd), cdiv()), cfl()), cfz()), cfv(cv(Sm), cvma()), Sm)))"
+  },
+  {
+   "name": "mm.selberg.s204",
+   "source": "selberg",
+   "statement": "|- ( ( x e. RR+ /\\ d e. ( 1 ... ( |_ ` x ) ) ) -> ( psi ` ( x / d ) ) = sum_ m e. ( 1 ... ( |_ ` ( x / d ) ) ) ( Lam ` m ) )",
+   "hypotheses": [],
+   "steps": 42,
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wcel(cv(Sd), co(c1(), cfv(cv(Sx), cfl()), cfz()))), wceq(cfv(co(cv(Sx), cv(Sd), cdiv()), cchp()), csu(co(c1(), cfv(co(cv(Sx), cv(Sd), cdiv()), cfl()), cfz()), cfv(cv(Sm), cvma()), Sm)))"
+  },
+  {
+   "name": "mm.selberg.s152",
+   "source": "selberg",
+   "statement": "|- sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) = sum_ d e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` d ) x. ( psi ` ( x / d ) ) )",
+   "hypotheses": [],
+   "steps": 36,
+   "n1": "wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), Sn), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sd), cvma()), cfv(co(cv(Sx), cv(Sd), cdiv()), cchp()), cmul()), Sd))"
+  },
+  {
+   "name": "mm.selberg2.s193",
+   "source": "selberg2",
+   "statement": "|- ( x e. RR+ -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( ( log ` n ) + ( psi ` ( x / n ) ) ) ) = sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( Lam ` n ) x. ( log ` n ) ) + ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) )",
+   "hypotheses": [],
+   "steps": 60,
+   "n1": "wi(wcel(cv(Sx), crp()), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), co(cfv(cv(Sn), clog()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), caddc()), cmul()), Sn), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cvma()), cfv(cv(Sn), clog()), cmul()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), caddc()), Sn)))"
+  },
+  {
+   "name": "mm.selberg2.s196",
+   "source": "selberg2",
+   "statement": "|- ( x e. RR+ -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( ( log ` n ) + ( psi ` ( x / n ) ) ) ) = ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( log ` n ) ) + sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) )",
+   "hypotheses": [],
+   "steps": 72,
+   "n1": "wi(wcel(cv(Sx), crp()), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), co(cfv(cv(Sn), clog()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), caddc()), cmul()), Sn), co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(cv(Sn), clog()), cmul()), Sn), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), Sn), caddc())))"
+  },
+  {
+   "name": "mm.selberg2.s195",
+   "source": "selberg2",
+   "statement": "|- ( x e. RR+ -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( Lam ` n ) x. ( log ` n ) ) + ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) = ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( log ` n ) ) + sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) )",
+   "hypotheses": [],
+   "steps": 57,
+   "n1": "wi(wcel(cv(Sx), crp()), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cvma()), cfv(cv(Sn), clog()), cmul()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), caddc()), Sn), co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(cv(Sn), clog()), cmul()), Sn), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), Sn), caddc())))"
+  },
+  {
+   "name": "mm.selberg3.s206",
+   "source": "selberg3",
+   "statement": "|- ( T. -> ( x e. ( 1 (,) +oo ) |-> ( ( ( ( ( psi ` x ) x. ( log ` x ) ) + sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) / x ) - ( 2 x. ( log ` x ) ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 85,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, co(c1(), cpnf(), cioo()), co(co(co(co(cfv(cv(Sx), cchp()), cfv(cv(Sx), clog()), cmul()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), Sn), caddc()), cv(Sx), cdiv()), co(c2(), cfv(cv(Sx), clog()), cmul()), cmin())), co1()))"
+  },
+  {
+   "name": "mm.selberg3.s213",
+   "source": "selberg3",
+   "statement": "|- ( T. -> ( x e. ( 1 (,) +oo ) |-> ( ( ( ( ( ( psi ` x ) x. ( log ` x ) ) + sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) / x ) - ( 2 x. ( log ` x ) ) ) + ( ( ( ( 2 / ( log ` x ) ) x. sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) x. ( log ` n ) ) ) - sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( psi ` ( x / n ) ) ) ) / x ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 156,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, co(c1(), cpnf(), cioo()), co(co(co(co(co(cfv(cv(Sx), cchp()), cfv(cv(Sx), clog()), cmul()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), Sn), caddc()), cv(Sx), cdiv()), co(c2(), cfv(cv(Sx), clog()), cmul()), cmin()), co(co(co(co(c2(), cfv(cv(Sx), clog()), cdiv()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), cfv(cv(Sn), clog()), cmul()), Sn), cmul()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), cmul()), Sn), cmin()), cv(Sx), cdiv()), caddc())), co1()))"
+  },
+  {
+   "name": "mm.selberg4.s257",
+   "source": "selberg4",
+   "statement": "|- ( ( ( T. /\\ x e. ( 1 (,) +oo ) ) /\\ m e. ( 1 ... ( |_ ` x ) ) ) -> ( psi ` ( x / m ) ) = sum_ n e. ( 1 ... ( |_ ` ( x / m ) ) ) ( Lam ` n ) )",
+   "hypotheses": [],
+   "steps": 47,
+   "n1": "wi(wa(wa(wtru(), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wcel(cv(Sm), co(c1(), cfv(cv(Sx), cfl()), cfz()))), wceq(cfv(co(cv(Sx), cv(Sm), cdiv()), cchp()), csu(co(c1(), cfv(co(cv(Sx), cv(Sm), cdiv()), cfl()), cfz()), cfv(cv(Sn), cvma()), Sn)))"
+  },
+  {
+   "name": "mm.selberg4.s258",
+   "source": "selberg4",
+   "statement": "|- ( ( ( T. /\\ x e. ( 1 (,) +oo ) ) /\\ m e. ( 1 ... ( |_ ` x ) ) ) -> ( ( psi ` ( x / m ) ) x. ( ( Lam ` m ) x. ( log ` m ) ) ) = ( sum_ n e. ( 1 ... ( |_ ` ( x / m ) ) ) ( Lam ` n ) x. ( ( Lam ` m ) x. ( log ` m ) ) ) )",
+   "hypotheses": [],
+   "steps": 55,
+   "n1": "wi(wa(wa(wtru(), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wcel(cv(Sm), co(c1(), cfv(cv(Sx), cfl()), cfz()))), wceq(co(cfv(co(cv(Sx), cv(Sm), cdiv()), cchp()), co(cfv(cv(Sm), cvma()), cfv(cv(Sm), clog()), cmul()), cmul()), co(csu(co(c1(), cfv(co(cv(Sx), cv(Sm), cdiv()), cfl()), cfz()), cfv(cv(Sn), cvma()), Sn), co(cfv(cv(Sm), cvma()), cfv(cv(Sm), clog()), cmul()), cmul())))"
+  },
+  {
+   "name": "mm.selberg4.s265",
+   "source": "selberg4",
+   "statement": "|- ( ( ( T. /\\ x e. ( 1 (,) +oo ) ) /\\ m e. ( 1 ... ( |_ ` x ) ) ) -> ( ( psi ` ( x / m ) ) x. ( ( Lam ` m ) x. ( log ` m ) ) ) = sum_ n e. ( 1 ... ( |_ ` ( x / m ) ) ) ( ( Lam ` n ) x. ( ( Lam ` m ) x. ( log ` m ) ) ) )",
+   "hypotheses": [],
+   "steps": 89,
+   "n1": "wi(wa(wa(wtru(), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wcel(cv(Sm), co(c1(), cfv(cv(Sx), cfl()), cfz()))), wceq(co(cfv(co(cv(Sx), cv(Sm), cdiv()), cchp()), co(cfv(cv(Sm), cvma()), cfv(cv(Sm), clog()), cmul()), cmul()), csu(co(c1(), cfv(co(cv(Sx), cv(Sm), cdiv()), cfl()), cfz()), co(cfv(cv(Sn), cvma()), co(cfv(cv(Sm), cvma()), cfv(cv(Sm), clog()), cmul()), cmul()), Sn)))"
+  },
+  {
+   "name": "mm.selberg34r.s388",
+   "source": "selberg34r",
+   "statement": "|- ( ( ( T. /\\ x e. ( 1 (,) +oo ) ) /\\ n e. ( 1 ... ( |_ ` x ) ) ) -> ( ( R ` ( x / n ) ) x. sum_ m e. { y e. NN | y || n } ( ( Lam ` m ) x. ( Lam ` ( n / m ) ) ) ) = sum_ m e. { y e. NN | y || n } ( ( R ` ( x / n ) ) x. ( ( Lam ` m ) x. ( Lam ` ( n / m ) ) ) ) )",
+   "hypotheses": [
+    "R = ( a e. RR+ |-> ( ( psi ` a ) - a ) )"
+   ],
+   "steps": 118,
+   "n1": "wi(wa(wa(wtru(), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wcel(cv(Sn), co(c1(), cfv(cv(Sx), cfl()), cfz()))), wceq(co(cfv(co(cv(Sx), cv(Sn), cdiv()), R), csu(crab(wbr(cv(Sy), cv(Sn), cdvds()), Sy, cn()), co(cfv(cv(Sm), cvma()), cfv(co(cv(Sn), cv(Sm), cdiv()), cvma()), cmul()), Sm), cmul()), csu(crab(wbr(cv(Sy), cv(Sn), cdvds()), Sy, cn()), co(cfv(co(cv(Sx), cv(Sn), cdiv()), R), co(cfv(cv(Sm), cvma()), cfv(co(cv(Sn), cv(Sm), cdiv()), cvma()), cmul()), cmul()), Sm)))"
+  },
+  {
+   "name": "mm.selberg34r.s486",
+   "source": "selberg34r",
+   "statement": "|- ( ( ( T. /\\ x e. ( 1 (,) +oo ) ) /\\ m e. ( 1 ... ( |_ ` x ) ) ) -> ( ( Lam ` m ) x. sum_ k e. ( 1 ... ( |_ ` ( x / m ) ) ) ( ( Lam ` k ) x. ( R ` ( ( x / m ) / k ) ) ) ) = sum_ k e. ( 1 ... ( |_ ` ( x / m ) ) ) ( ( Lam ` m ) x. ( ( Lam ` k ) x. ( R ` ( ( x / m ) / k ) ) ) ) )",
+   "hypotheses": [
+    "R = ( a e. RR+ |-> ( ( psi ` a ) - a ) )"
+   ],
+   "steps": 108,
+   "n1": "wi(wa(wa(wtru(), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wcel(cv(Sm), co(c1(), cfv(cv(Sx), cfl()), cfz()))), wceq(co(cfv(cv(Sm), cvma()), csu(co(c1(), cfv(co(cv(Sx), cv(Sm), cdiv()), cfl()), cfz()), co(cfv(cv(Sk), cvma()), cfv(co(co(cv(Sx), cv(Sm), cdiv()), cv(Sk), cdiv()), R), cmul()), Sk), cmul()), csu(co(c1(), cfv(co(cv(Sx), cv(Sm), cdiv()), cfl()), cfz()), co(cfv(cv(Sm), cvma()), co(cfv(cv(Sk), cvma()), cfv(co(co(cv(Sx), cv(Sm), cdiv()), cv(Sk), cdiv()), R), cmul()), cmul()), Sk)))"
+  },
+  {
+   "name": "mm.selberg34r.s550",
+   "source": "selberg34r",
+   "statement": "|- ( T. -> ( x e. ( 1 (,) +oo ) |-> ( ( ( 2 x. ( ( R ` x ) x. ( log ` x ) ) ) - ( ( 2 / ( log ` x ) ) x. sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( R ` ( x / n ) ) x. ( sum_ m e. { y e. NN | y || n } ( ( Lam ` m ) x. ( Lam ` ( n / m ) ) ) - ( ( Lam ` n ) x. ( log ` n ) ) ) ) ) ) / x ) ) e. O(1) )",
+   "hypotheses": [
+    "R = ( a e. RR+ |-> ( ( psi ` a ) - a ) )"
+   ],
+   "steps": 461,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, co(c1(), cpnf(), cioo()), co(co(co(c2(), co(cfv(cv(Sx), R), cfv(cv(Sx), clog()), cmul()), cmul()), co(co(c2(), cfv(cv(Sx), clog()), cdiv()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(co(cv(Sx), cv(Sn), cdiv()), R), co(csu(crab(wbr(cv(Sy), cv(Sn), cdvds()), Sy, cn()), co(cfv(cv(Sm), cvma()), cfv(co(cv(Sn), cv(Sm), cdiv()), cvma()), cmul()), Sm), co(cfv(cv(Sn), cvma()), cfv(cv(Sn), clog()), cmul()), cmin()), cmul()), Sn), cmul()), cmin()), cv(Sx), cdiv())), co1()))"
+  },
+  {
+   "name": "mm.pntrsumo1.s948",
+   "source": "pntrsumo1",
+   "statement": "|- ( T. -> ( x e. RR+ |-> ( ( ( psi ` x ) + 1 ) / x ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 117,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, crp(), co(co(cfv(cv(Sx), cchp()), c1(), caddc()), cv(Sx), cdiv())), co1()))"
+  },
+  {
+   "name": "mm.pntrsumo1.s947",
+   "source": "pntrsumo1",
+   "statement": "|- ( T. -> ( x e. RR+ |-> ( ( ( psi ` x ) / x ) + ( 1 / x ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 88,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, crp(), co(co(cfv(cv(Sx), cchp()), cv(Sx), cdiv()), co(c1(), cv(Sx), cdiv()), caddc())), co1()))"
+  },
+  {
+   "name": "mm.pntrsumo1.s1011",
+   "source": "pntrsumo1",
+   "statement": "|- ( T. -> ( x e. RR+ |-> ( ( ( psi ` x ) + 1 ) / ( ( |_ ` x ) + 1 ) ) ) e. O(1) )",
+   "hypotheses": [],
+   "steps": 217,
+   "n1": "wi(wtru(), wcel(cmpt(Sx, crp(), co(co(cfv(cv(Sx), cchp()), c1(), caddc()), co(cfv(cv(Sx), cfl()), c1(), caddc()), cdiv())), co1()))"
+  },
+  {
+   "name": "mm.pntrlog2bnd.s362",
+   "source": "pntrlog2bnd",
+   "statement": "|- ( ( ( ( A e. RR /\\ 1 <_ A ) /\\ x e. ( 1 (,) +oo ) ) /\\ ( ( y e. RR /\\ 1 <_ y ) /\\ x < y ) ) -> ( ( ( abs ` ( R ` x ) ) x. ( log ` x ) ) - ( ( 2 / ( log ` x ) ) x. sum_ n e. ( 1 ... ( |_ ` ( x / A ) ) ) ( ( abs ` ( R ` ( x / n ) ) ) x. ( log ` n ) ) ) ) <_ ( ( ( psi ` y ) + y ) x. ( log ` y ) ) )",
+   "hypotheses": [
+    "R = ( a e. RR+ |-> ( ( psi ` a ) - a ) )"
+   ],
+   "steps": 273,
+   "n1": "wi(wa(wa(wa(wcel(A, cr()), wbr(c1(), A, cle())), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wa(wa(wcel(cv(Sy), cr()), wbr(c1(), cv(Sy), cle())), wbr(cv(Sx), cv(Sy), clt()))), wbr(co(co(cfv(cfv(cv(Sx), R), cabs()), cfv(cv(Sx), clog()), cmul()), co(co(c2(), cfv(cv(Sx), clog()), cdiv()), csu(co(c1(), cfv(co(cv(Sx), A, cdiv()), cfl()), cfz()), co(cfv(cfv(co(cv(Sx), cv(Sn), cdiv()), R), cabs()), cfv(cv(Sn), clog()), cmul()), Sn), cmul()), cmin()), co(co(cfv(cv(Sy), cchp()), cv(Sy), caddc()), cfv(cv(Sy), clog()), cmul()), cle()))"
+  },
+  {
+   "name": "mm.pntrlog2bnd.s393",
+   "source": "pntrlog2bnd",
+   "statement": "|- ( ( ( ( A e. RR /\\ 1 <_ A ) /\\ x e. ( 1 (,) +oo ) ) /\\ ( ( y e. RR /\\ 1 <_ y ) /\\ x < y ) ) -> ( ( ( ( abs ` ( R ` x ) ) x. ( log ` x ) ) - ( ( 2 / ( log ` x ) ) x. sum_ n e. ( 1 ... ( |_ ` ( x / A ) ) ) ( ( abs ` ( R ` ( x / n ) ) ) x. ( log ` n ) ) ) ) / x ) <_ ( ( ( psi ` y ) + y ) x. ( log ` y ) ) )",
+   "hypotheses": [
+    "R = ( a e. RR+ |-> ( ( psi ` a ) - a ) )"
+   ],
+   "steps": 319,
+   "n1": "wi(wa(wa(wa(wcel(A, cr()), wbr(c1(), A, cle())), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wa(wa(wcel(cv(Sy), cr()), wbr(c1(), cv(Sy), cle())), wbr(cv(Sx), cv(Sy), clt()))), wbr(co(co(co(cfv(cfv(cv(Sx), R), cabs()), cfv(cv(Sx), clog()), cmul()), co(co(c2(), cfv(cv(Sx), clog()), cdiv()), csu(co(c1(), cfv(co(cv(Sx), A, cdiv()), cfl()), cfz()), co(cfv(cfv(co(cv(Sx), cv(Sn), cdiv()), R), cabs()), cfv(cv(Sn), clog()), cmul()), Sn), cmul()), cmin()), cv(Sx), cdiv()), co(co(cfv(cv(Sy), cchp()), cv(Sy), caddc()), cfv(cv(Sy), clog()), cmul()), cle()))"
+  },
+  {
+   "name": "mm.pntrlog2bnd.s363",
+   "source": "pntrlog2bnd",
+   "statement": "|- ( ( ( ( A e. RR /\\ 1 <_ A ) /\\ x e. ( 1 (,) +oo ) ) /\\ ( ( y e. RR /\\ 1 <_ y ) /\\ x < y ) ) -> ( ( ( ( abs ` ( R ` x ) ) x. ( log ` x ) ) - ( ( 2 / ( log ` x ) ) x. sum_ n e. ( 1 ... ( |_ ` ( x / A ) ) ) ( ( abs ` ( R ` ( x / n ) ) ) x. ( log ` n ) ) ) ) / x ) <_ ( ( ( ( psi ` y ) + y ) x. ( log ` y ) ) / x ) )",
+   "hypotheses": [
+    "R = ( a e. RR+ |-> ( ( psi ` a ) - a ) )"
+   ],
+   "steps": 274,
+   "n1": "wi(wa(wa(wa(wcel(A, cr()), wbr(c1(), A, cle())), wcel(cv(Sx), co(c1(), cpnf(), cioo()))), wa(wa(wcel(cv(Sy), cr()), wbr(c1(), cv(Sy), cle())), wbr(cv(Sx), cv(Sy), clt()))), wbr(co(co(co(cfv(cfv(cv(Sx), R), cabs()), cfv(cv(Sx), clog()), cmul()), co(co(c2(), cfv(cv(Sx), clog()), cdiv()), csu(co(c1(), cfv(co(cv(Sx), A, cdiv()), cfl()), cfz()), co(cfv(cfv(co(cv(Sx), cv(Sn), cdiv()), R), cabs()), cfv(cv(Sn), clog()), cmul()), Sn), cmul()), cmin()), cv(Sx), cdiv()), co(co(co(cfv(cv(Sy), cchp()), cv(Sy), caddc()), cfv(cv(Sy), clog()), cmul()), cv(Sx), cdiv()), cle()))"
+  },
+  {
+   "name": "mm.dchrmusum.s91",
+   "source": "dchrmusum",
+   "statement": "|- ( ph -> ( E. c e. ( 0 [,) +oo ) ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ~~> t /\\ A. y e. ( 1 [,) +oo ) ( abs ` ( ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ` ( |_ ` y ) ) - t ) ) <_ ( c / y ) ) -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( mmu ` n ) / n ) ) ) e. O(1) ) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )",
+    "G = ( DChr ` N )",
+    "D = ( Base ` G )",
+    ".1. = ( 0g ` G )",
+    "( ph -> X e. D )",
+    "( ph -> X =/= .1. )"
+   ],
+   "steps": 81,
+   "n1": "wi(Ph, wi(wrex(wa(wbr(cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1()), cv(St), cli()), wral(wbr(cfv(co(cfv(cfv(cv(Sy), cfl()), cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1())), cv(St), cmin()), cabs()), co(cv(Sc), cv(Sy), cdiv()), cle()), Sy, co(c1(), cpnf(), cico()))), Sc, co(cc0(), cpnf(), cico())), wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cmul()), Sn)), co1())))"
+  },
+  {
+   "name": "mm.dchrmusum.s90",
+   "source": "dchrmusum",
+   "statement": "|- ( ( ph /\\ ( c e. ( 0 [,) +oo ) /\\ ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ~~> t /\\ A. y e. ( 1 [,) +oo ) ( abs ` ( ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ` ( |_ ` y ) ) - t ) ) <_ ( c / y ) ) ) ) -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( mmu ` n ) / n ) ) ) e. O(1) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )",
+    "G = ( DChr ` N )",
+    "D = ( Base ` G )",
+    ".1. = ( 0g ` G )",
+    "( ph -> X e. D )",
+    "( ph -> X =/= .1. )"
+   ],
+   "steps": 59,
+   "n1": "wi(wa(Ph, wa(wcel(cv(Sc), co(cc0(), cpnf(), cico())), wa(wbr(cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1()), cv(St), cli()), wral(wbr(cfv(co(cfv(cfv(cv(Sy), cfl()), cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1())), cv(St), cmin()), cabs()), co(cv(Sc), cv(Sy), cdiv()), cle()), Sy, co(c1(), cpnf(), cico()))))), wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cmul()), Sn)), co1()))"
+  },
+  {
+   "name": "mm.dchrmusum.s92",
+   "source": "dchrmusum",
+   "statement": "|- ( ph -> ( E. t E. c e. ( 0 [,) +oo ) ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ~~> t /\\ A. y e. ( 1 [,) +oo ) ( abs ` ( ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ` ( |_ ` y ) ) - t ) ) <_ ( c / y ) ) -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( mmu ` n ) / n ) ) ) e. O(1) ) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )",
+    "G = ( DChr ` N )",
+    "D = ( Base ` G )",
+    ".1. = ( 0g ` G )",
+    "( ph -> X e. D )",
+    "( ph -> X =/= .1. )"
+   ],
+   "steps": 85,
+   "n1": "wi(Ph, wi(wex(wrex(wa(wbr(cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1()), cv(St), cli()), wral(wbr(cfv(co(cfv(cfv(cv(Sy), cfl()), cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1())), cv(St), cmin()), cabs()), co(cv(Sc), cv(Sy), cdiv()), cle()), Sy, co(c1(), cpnf(), cico()))), Sc, co(cc0(), cpnf(), cico())), St), wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cmul()), Sn)), co1())))"
+  },
+  {
+   "name": "mm.dchrvmasum.s91",
+   "source": "dchrvmasum",
+   "statement": "|- ( ph -> ( E. c e. ( 0 [,) +oo ) ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ~~> t /\\ A. y e. ( 1 [,) +oo ) ( abs ` ( ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ` ( |_ ` y ) ) - t ) ) <_ ( c / y ) ) -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( Lam ` n ) / n ) ) ) e. O(1) ) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )",
+    "G = ( DChr ` N )",
+    "D = ( Base ` G )",
+    ".1. = ( 0g ` G )",
+    "( ph -> X e. D )",
+    "( ph -> X =/= .1. )"
+   ],
+   "steps": 81,
+   "n1": "wi(Ph, wi(wrex(wa(wbr(cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1()), cv(St), cli()), wral(wbr(cfv(co(cfv(cfv(cv(Sy), cfl()), cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1())), cv(St), cmin()), cabs()), co(cv(Sc), cv(Sy), cdiv()), cle()), Sy, co(c1(), cpnf(), cico()))), Sc, co(cc0(), cpnf(), cico())), wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cvma()), cv(Sn), cdiv()), cmul()), Sn)), co1())))"
+  },
+  {
+   "name": "mm.dchrvmasum.s90",
+   "source": "dchrvmasum",
+   "statement": "|- ( ( ph /\\ ( c e. ( 0 [,) +oo ) /\\ ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ~~> t /\\ A. y e. ( 1 [,) +oo ) ( abs ` ( ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ` ( |_ ` y ) ) - t ) ) <_ ( c / y ) ) ) ) -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( Lam ` n ) / n ) ) ) e. O(1) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )",
+    "G = ( DChr ` N )",
+    "D = ( Base ` G )",
+    ".1. = ( 0g ` G )",
+    "( ph -> X e. D )",
+    "( ph -> X =/= .1. )"
+   ],
+   "steps": 59,
+   "n1": "wi(wa(Ph, wa(wcel(cv(Sc), co(cc0(), cpnf(), cico())), wa(wbr(cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1()), cv(St), cli()), wral(wbr(cfv(co(cfv(cfv(cv(Sy), cfl()), cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1())), cv(St), cmin()), cabs()), co(cv(Sc), cv(Sy), cdiv()), cle()), Sy, co(c1(), cpnf(), cico()))))), wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cvma()), cv(Sn), cdiv()), cmul()), Sn)), co1()))"
+  },
+  {
+   "name": "mm.dchrvmasum.s92",
+   "source": "dchrvmasum",
+   "statement": "|- ( ph -> ( E. t E. c e. ( 0 [,) +oo ) ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ~~> t /\\ A. y e. ( 1 [,) +oo ) ( abs ` ( ( seq 1 ( + , ( a e. NN |-> ( ( X ` ( L ` a ) ) / a ) ) ) ` ( |_ ` y ) ) - t ) ) <_ ( c / y ) ) -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( Lam ` n ) / n ) ) ) e. O(1) ) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )",
+    "G = ( DChr ` N )",
+    "D = ( Base ` G )",
+    ".1. = ( 0g ` G )",
+    "( ph -> X e. D )",
+    "( ph -> X =/= .1. )"
+   ],
+   "steps": 85,
+   "n1": "wi(Ph, wi(wex(wrex(wa(wbr(cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1()), cv(St), cli()), wral(wbr(cfv(co(cfv(cfv(cv(Sy), cfl()), cseq(caddc(), cmpt(Sa, cn(), co(cfv(cfv(cv(Sa), L), X), cv(Sa), cdiv())), c1())), cv(St), cmin()), cabs()), co(cv(Sc), cv(Sy), cdiv()), cle()), Sy, co(c1(), cpnf(), cico()))), Sc, co(cc0(), cpnf(), cico())), St), wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cvma()), cv(Sn), cdiv()), cmul()), Sn)), co1())))"
+  },
+  {
+   "name": "mm.rpvmasum.s120",
+   "source": "rpvmasum",
+   "statement": "|- ( ph -> { y e. ( ( Base ` ( DChr ` N ) ) \\ { ( 0g ` ( DChr ` N ) ) } ) | sum_ m e. NN ( ( y ` ( L ` m ) ) / m ) = 0 } = (/) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )"
+   ],
+   "steps": 61,
+   "n1": "wi(Ph, wceq(crab(wceq(csu(cn(), co(cfv(cfv(cv(Sm), L), cv(Sy)), cv(Sm), cdiv()), Sm), cc0()), Sy, cdif(cfv(cfv(N, cdchr()), cbs()), csn(cfv(cfv(N, cdchr()), c0g())))), c0()))"
+  },
+  {
+   "name": "mm.rpvmasum.s123",
+   "source": "rpvmasum",
+   "statement": "|- ( ph -> ( # ` { y e. ( ( Base ` ( DChr ` N ) ) \\ { ( 0g ` ( DChr ` N ) ) } ) | sum_ m e. NN ( ( y ` ( L ` m ) ) / m ) = 0 } ) = 0 )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )"
+   ],
+   "steps": 72,
+   "n1": "wi(Ph, wceq(cfv(crab(wceq(csu(cn(), co(cfv(cfv(cv(Sm), L), cv(Sy)), cv(Sm), cdiv()), Sm), cc0()), Sy, cdif(cfv(cfv(N, cdchr()), cbs()), csn(cfv(cfv(N, cdchr()), c0g())))), chash()), cc0()))"
+  },
+  {
+   "name": "mm.rpvmasum.s121",
+   "source": "rpvmasum",
+   "statement": "|- ( ph -> ( # ` { y e. ( ( Base ` ( DChr ` N ) ) \\ { ( 0g ` ( DChr ` N ) ) } ) | sum_ m e. NN ( ( y ` ( L ` m ) ) / m ) = 0 } ) = ( # ` (/) ) )",
+   "hypotheses": [
+    "Z = ( Z/nZ ` N )",
+    "L = ( ZRHom ` Z )",
+    "( ph -> N e. NN )"
+   ],
+   "steps": 64,
+   "n1": "wi(Ph, wceq(cfv(crab(wceq(csu(cn(), co(cfv(cfv(cv(Sm), L), cv(Sy)), cv(Sm), cdiv()), Sm), cc0()), Sy, cdif(cfv(cfv(N, cdchr()), cbs()), csn(cfv(cfv(N, cdchr()), c0g())))), chash()), cfv(c0(), chash())))"
+  },
+  {
+   "name": "mm.musumsum.s39",
+   "source": "musumsum",
+   "statement": "|- ( m e. NN -> sum_ k e. { n e. NN | n || m } ( mmu ` k ) = if ( m = 1 , 1 , 0 ) )",
+   "hypotheses": [],
+   "steps": 2,
+   "n1": "wi(wcel(cv(Sm), cn()), wceq(csu(crab(wbr(cv(Sn), cv(Sm), cdvds()), Sn, cn()), cfv(cv(Sk), cmu()), Sk), cif(wceq(cv(Sm), c1()), c1(), cc0())))"
+  },
+  {
+   "name": "mm.musumsum.s40",
+   "source": "musumsum",
+   "statement": "|- ( ( ph /\\ m e. A ) -> sum_ k e. { n e. NN | n || m } ( mmu ` k ) = if ( m = 1 , 1 , 0 ) )",
+   "hypotheses": [
+    "( ph -> A C_ NN )"
+   ],
+   "steps": 24,
+   "n1": "wi(wa(Ph, wcel(cv(Sm), A)), wceq(csu(crab(wbr(cv(Sn), cv(Sm), cdvds()), Sn, cn()), cfv(cv(Sk), cmu()), Sk), cif(wceq(cv(Sm), c1()), c1(), cc0())))"
+  },
+  {
+   "name": "mm.musumsum.s90",
+   "source": "musumsum",
+   "statement": "|- ( ( ph /\\ m e. A ) -> sum_ k e. { n e. NN | n || m } ( ( mmu ` k ) x. B ) = if ( m e. { 1 } , B , 0 ) )",
+   "hypotheses": [
+    "( ph -> A C_ NN )",
+    "( ( ph /\\ m e. A ) -> B e. CC )"
+   ],
+   "steps": 87,
+   "n1": "wi(wa(Ph, wcel(cv(Sm), A)), wceq(csu(crab(wbr(cv(Sn), cv(Sm), cdvds()), Sn, cn()), co(cfv(cv(Sk), cmu()), B, cmul()), Sk), cif(wcel(cv(Sm), csn(c1())), B, cc0())))"
+  },
+  {
+   "name": "mm.muinv.s324",
+   "source": "muinv",
+   "statement": "|- ( ( ph /\\ m e. NN ) -> sum_ j e. { x e. NN | x || m } ( ( mmu ` j ) x. ( G ` ( m / j ) ) ) = ( F ` m ) )",
+   "hypotheses": [
+    "( ph -> F : NN --> CC )",
+    "( ph -> G = ( n e. NN |-> sum_ k e. { x e. NN | x || n } ( F ` k ) ) )"
+   ],
+   "steps": 316,
+   "n1": "wi(wa(Ph, wcel(cv(Sm), cn())), wceq(csu(crab(wbr(cv(Sx), cv(Sm), cdvds()), Sx, cn()), co(cfv(cv(Sj), cmu()), cfv(co(cv(Sm), cv(Sj), cdiv()), G), cmul()), Sj), cfv(cv(Sm), F)))"
+  },
+  {
+   "name": "mm.muinv.s325",
+   "source": "muinv",
+   "statement": "|- ( ph -> ( m e. NN |-> sum_ j e. { x e. NN | x || m } ( ( mmu ` j ) x. ( G ` ( m / j ) ) ) ) = ( m e. NN |-> ( F ` m ) ) )",
+   "hypotheses": [
+    "( ph -> F : NN --> CC )",
+    "( ph -> G = ( n e. NN |-> sum_ k e. { x e. NN | x || n } ( F ` k ) ) )"
+   ],
+   "steps": 318,
+   "n1": "wi(Ph, wceq(cmpt(Sm, cn(), csu(crab(wbr(cv(Sx), cv(Sm), cdvds()), Sx, cn()), co(cfv(cv(Sj), cmu()), cfv(co(cv(Sm), cv(Sj), cdiv()), G), cmul()), Sj)), cmpt(Sm, cn(), cfv(cv(Sm), F))))"
+  },
+  {
+   "name": "mm.muinv.s206",
+   "source": "muinv",
+   "statement": "|- ( ( m / k ) e. NN -> sum_ j e. { x e. NN | x || ( m / k ) } ( mmu ` j ) = if ( ( m / k ) = 1 , 1 , 0 ) )",
+   "hypotheses": [],
+   "steps": 5,
+   "n1": "wi(wcel(co(cv(Sm), cv(Sk), cdiv()), cn()), wceq(csu(crab(wbr(cv(Sx), co(cv(Sm), cv(Sk), cdiv()), cdvds()), Sx, cn()), cfv(cv(Sj), cmu()), Sj), cif(wceq(co(cv(Sm), cv(Sk), cdiv()), c1()), c1(), cc0())))"
+  }
+ ]
+}

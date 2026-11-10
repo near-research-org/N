@@ -1,0 +1,1 @@
+{"modules": ["Space"], "roots": ["N.Space.lengths_multiply","N.Space.turn_keeps_direction","N.Space.turn_keeps_length","N.Space.no_origin","N.Space.cross_right_angles","N.Space.cross_length"]}

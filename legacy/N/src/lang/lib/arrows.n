@@ -1,0 +1,271 @@
+-- Arrows (S3) and homecoming depth (S1): every tick but home has balanced arrows over its divisors.
+--
+-- A divisor of a flower is a sub-placement of its petals (the births that come home at it, with depth).
+-- dsg(N) lists the arrows of N's divisors that have an arrow:
+--   the lone center has one divisor, itself, with arrow pos;
+--   adding a new birth Y doubles the divisors: the old ones, and the old ones with Y merged in, whose
+--   arrows Y flips (S3: merging composes arrows, and a birth's arrow flips);
+--   adding a birth that is already there makes the new divisors come home twice deep: no arrow (S1).
+-- The theorem: dsg(N) is balanced (its arrows cancel in pairs) unless N is home.
+-- Classically this is: the sum of μ(d) over the divisors d of n is 1 at n = 1 and 0 otherwise.
+module arrows
+uses logic placement
+mark pos neg signs balanced in notin
+function fl dsg
+
+-- S3: fl(S) flips every arrow of S.
+rule fl.nil (space): |- eq(fl(()), ())
+rule fl.pos (space): |- eq(fl((Ss... pos)), (fl((Ss...))* neg))
+rule fl.neg (space): |- eq(fl((Ss... neg)), (fl((Ss...))* pos))
+
+-- signs(S): every petal of S is an arrow.
+rule signs.nil (library): |- signs(())
+rule signs.pos (library): signs((Ss...)) |- signs((Ss... pos))
+rule signs.neg (library): signs((Ss...)) |- signs((Ss... neg))
+rule signs.induct (library): P[()], [P[(Ss...)] |- P[(Ss... pos)]], [P[(Ss...)] |- P[(Ss... neg)]], signs(Z) |- P[Z] fresh Ss
+
+-- balanced(S): the arrows of S cancel in pairs.
+rule bal.nil (library): |- balanced(())
+rule bal.pair (library): balanced((Ss...)) |- balanced((Ss... pos neg))
+
+-- balanced is generated exactly by bal.nil and bal.pair
+inductive balanced by bal.nil, bal.pair
+
+-- membership of a birth among petals
+rule in.here (library): |- in(Y, (Xs... Y))
+rule in.nil (library): |- not(in(Y, ()))
+rule in.decide (library): |- or(in(Y, X), notin(Y, X))
+
+-- the divisors' arrows
+rule dsg.one (space): |- eq(dsg(()), (pos))
+rule dsg.new (space): notin(Y, (Xs...)) |- eq(dsg((Xs... Y)), (dsg((Xs...))* fl(dsg((Xs...)))*))
+rule dsg.again (time): in(Y, (Xs...)) |- eq(dsg((Xs... Y)), dsg((Xs...)))
+
+-- ---- a placement merged with its flip is balanced ----
+theorem bal.base: |- balanced((fl(())*))
+proof
+  1: bal.nil {}
+  2: fl.nil {}
+  3: eq.symm {A := fl(()); B := ()} (2)
+  4: eq.subst {A := (); B := fl(()); P := balanced((_*))} (3, 1)
+qed
+
+theorem bal.step.pos: balanced((Ss... fl((Ss...))*)) |- balanced((Ss... pos fl((Ss... pos))*))
+proof
+  1: bal.pair {Ss := {Ss... fl((Ss...))*}} (h1)
+  2: fl.pos {Ss := {Ss...}}
+  3: eq.symm {A := fl((Ss... pos)); B := (fl((Ss...))* neg)} (2)
+  4: eq.subst {A := (fl((Ss...))* neg); B := fl((Ss... pos)); P := balanced((Ss... pos _*))} (3, 1)
+qed
+
+theorem bal.step.neg: balanced((Ss... fl((Ss...))*)) |- balanced((Ss... neg fl((Ss... neg))*))
+proof
+  1: bal.pair {Ss := {Ss... fl((Ss...))*}} (h1)
+  2: fl.neg {Ss := {Ss...}}
+  3: eq.symm {A := fl((Ss... neg)); B := (fl((Ss...))* pos)} (2)
+  4: eq.subst {A := (fl((Ss...))* pos); B := fl((Ss... neg)); P := balanced((Ss... neg _*))} (3, 1)
+qed
+
+theorem bal.flip: signs(Z) |- balanced((Z* fl(Z)*))
+proof
+  1: bal.base {}
+  2: signs.induct {P := balanced((_* fl(_)*)); Ss := {Ss...}; Z := Z} (1, bal.step.pos, bal.step.neg, h1)
+qed
+
+-- ---- a placement merged with its flip is still all arrows ----
+theorem sg.base: |- signs((fl(())*))
+proof
+  1: signs.nil {}
+  2: fl.nil {}
+  3: eq.symm {A := fl(()); B := ()} (2)
+  4: eq.subst {A := (); B := fl(()); P := signs((_*))} (3, 1)
+qed
+
+theorem sg.step.pos: signs((Ss... fl((Ss...))*)) |- signs((Ss... pos fl((Ss... pos))*))
+proof
+  1: signs.pos {Ss := {Ss... fl((Ss...))*}} (h1)
+  2: signs.neg {Ss := {Ss... fl((Ss...))* pos}} (1)
+  3: fl.pos {Ss := {Ss...}}
+  4: eq.symm {A := fl((Ss... pos)); B := (fl((Ss...))* neg)} (3)
+  5: eq.subst {A := (fl((Ss...))* neg); B := fl((Ss... pos)); P := signs((Ss... pos _*))} (4, 2)
+qed
+
+theorem sg.step.neg: signs((Ss... fl((Ss...))*)) |- signs((Ss... neg fl((Ss... neg))*))
+proof
+  1: signs.neg {Ss := {Ss... fl((Ss...))*}} (h1)
+  2: signs.pos {Ss := {Ss... fl((Ss...))* neg}} (1)
+  3: fl.neg {Ss := {Ss...}}
+  4: eq.symm {A := fl((Ss... neg)); B := (fl((Ss...))* pos)} (3)
+  5: eq.subst {A := (fl((Ss...))* pos); B := fl((Ss... neg)); P := signs((Ss... neg _*))} (4, 2)
+qed
+
+theorem sg.merge: signs(D) |- signs((D* fl(D)*))
+proof
+  1: sg.base {}
+  2: signs.induct {P := signs((_* fl(_)*)); Ss := {Ss...}; Z := D} (1, sg.step.pos, sg.step.neg, h1)
+qed
+
+-- ---- every dsg is all arrows ----
+theorem sg.case.again: in(Y, (Xs...)), signs(dsg((Xs...))) |- signs(dsg((Xs... Y)))
+proof
+  1: dsg.again {Y := Y; Xs := {Xs...}} (h1)
+  2: eq.symm {A := dsg((Xs... Y)); B := dsg((Xs...))} (1)
+  3: eq.subst {A := dsg((Xs...)); B := dsg((Xs... Y)); P := signs(_)} (2, h2)
+qed
+
+theorem sg.case.new: notin(Y, (Xs...)), signs(dsg((Xs...))) |- signs(dsg((Xs... Y)))
+proof
+  1: sg.merge {D := dsg((Xs...))} (h2)
+  2: dsg.new {Y := Y; Xs := {Xs...}} (h1)
+  3: eq.symm {A := dsg((Xs... Y)); B := (dsg((Xs...))* fl(dsg((Xs...)))*)} (2)
+  4: eq.subst {A := (dsg((Xs...))* fl(dsg((Xs...)))*); B := dsg((Xs... Y)); P := signs(_)} (3, 1)
+qed
+
+theorem sg.step: signs(dsg(Y)), signs(dsg((Xs...))) |- signs(dsg((Xs... Y)))
+proof
+  1: in.decide {Y := Y; X := (Xs...)}
+  2: or.elim {A := in(Y, (Xs...)); B := notin(Y, (Xs...)); C := signs(dsg((Xs... Y)))} (1, sg.case.again[h2], sg.case.new[h2])
+qed
+
+theorem sg.all: |- signs(dsg(Z))
+proof
+  1: signs.nil {}
+  2: signs.pos {Ss := {}} (1)
+  3: dsg.one {}
+  4: eq.symm {A := dsg(()); B := (pos)} (3)
+  5: eq.subst {A := (pos); B := dsg(()); P := signs(_)} (4, 2)
+  6: petal.induct {P := signs(dsg(_)); Y := Y; Xs := {Xs...}; Z := Z} (5, sg.step)
+qed
+
+-- ---- the theorem: every tick but home has balanced arrows over its divisors ----
+theorem main.new: notin(Y, (Xs...)) |- or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))
+proof
+  1: sg.all {Z := (Xs...)}
+  2: bal.flip {Z := dsg((Xs...))} (1)
+  3: dsg.new {Y := Y; Xs := {Xs...}} (h1)
+  4: eq.symm {A := dsg((Xs... Y)); B := (dsg((Xs...))* fl(dsg((Xs...)))*)} (3)
+  5: eq.subst {A := (dsg((Xs...))* fl(dsg((Xs...)))*); B := dsg((Xs... Y)); P := balanced(_)} (4, 2)
+  6: or.r {A := eq((Xs... Y), ()); B := balanced(dsg((Xs... Y)))} (5)
+qed
+
+theorem main.again.empty: eq((Xs...), ()), in(Y, (Xs...)) |- or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))
+proof
+  1: eq.subst {A := (Xs...); B := (); P := in(Y, _)} (h1, h2)
+  2: in.nil {Y := Y}
+  3: absurd {A := in(Y, ()); B := or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))} (1, 2)
+qed
+
+theorem main.again.bal: balanced(dsg((Xs...))), in(Y, (Xs...)) |- or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))
+proof
+  1: dsg.again {Y := Y; Xs := {Xs...}} (h2)
+  2: eq.symm {A := dsg((Xs... Y)); B := dsg((Xs...))} (1)
+  3: eq.subst {A := dsg((Xs...)); B := dsg((Xs... Y)); P := balanced(_)} (2, h1)
+  4: or.r {A := eq((Xs... Y), ()); B := balanced(dsg((Xs... Y)))} (3)
+qed
+
+theorem main.again: in(Y, (Xs...)), or(eq((Xs...), ()), balanced(dsg((Xs...)))) |- or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))
+proof
+  1: or.elim {A := eq((Xs...), ()); B := balanced(dsg((Xs...))); C := or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))} (h2, main.again.empty[h1], main.again.bal[h1])
+qed
+
+theorem main.step: or(eq(Y, ()), balanced(dsg(Y))), or(eq((Xs...), ()), balanced(dsg((Xs...)))) |- or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))
+proof
+  1: in.decide {Y := Y; X := (Xs...)}
+  2: or.elim {A := in(Y, (Xs...)); B := notin(Y, (Xs...)); C := or(eq((Xs... Y), ()), balanced(dsg((Xs... Y))))} (1, main.again[h2], main.new)
+qed
+
+-- Every tick but home has balanced arrows over its divisors.
+theorem tick.balance: |- or(eq(Z, ()), balanced(dsg(Z)))
+proof
+  1: eq.refl {A := ()}
+  2: or.l {A := eq((), ()); B := balanced(dsg(()))} (1)
+  3: petal.induct {P := or(eq(_, ()), balanced(dsg(_))); Y := Y; Xs := {Xs...}; Z := Z} (2, main.step)
+qed
+
+-- ---- merging balanced placements keeps them balanced ----
+theorem bal.union.c1: balanced(X) |- balanced((X* ()*))
+proof
+  1: splice.id {X := X}
+  2: eq.symm {A := (X*); B := X} (1)
+  3: eq.subst {A := X; B := (X*); P := balanced(_)} (2, h1)
+qed
+
+theorem bal.union.c2: balanced((Ssc2...)), balanced((X* Ssc2...)), balanced(X) |- balanced((X* Ssc2... pos neg))
+proof
+  1: bal.pair {Ss := {X* Ssc2...}} (h2)
+qed
+
+theorem bal.union: balanced(X), balanced(Y) |- balanced((X* Y*))
+proof
+  1: balanced.induct {Ind := balanced((X* _*)); Z1 := Y; Ssc2 := {Ssc2...}} (h2, bal.union.c1[h1], bal.union.c2[h1])
+qed
+
+-- ---- removing a pair keeps balance; removing a balanced part keeps balance ----
+theorem drop.c1.t: eq((), (Z* pos neg)) |- balanced(Z)
+proof
+  1: petal.not.home {X := pos; Xs := {Z* neg}}
+  2: eq.symm {A := (); B := (Z* pos neg)} (h1)
+  3: absurd {A := eq((Z* pos neg), ()); B := balanced(Z)} (2, 1)
+qed
+
+theorem drop.c1: |- all(imp(eq((), (_* pos neg)), balanced(_)))
+proof
+  1: ded {A := eq((), (Z* pos neg)); B := balanced(Z)} (drop.c1.t)
+  2: all.intro {P := imp(eq((), (_* pos neg)), balanced(_)); X := Z} (1)
+qed
+
+theorem drop.c2.t: eq((Ssc2... pos neg), (Z* pos neg)), balanced((Ssc2...)) |- balanced(Z)
+proof
+  1: petal.cancel {Xs := {Ssc2... pos}; Zs := {Z* pos}; Y := neg} (h1)
+  2: petal.cancel {Xs := {Ssc2...}; Zs := {Z*}; Y := pos} (1)
+  3: splice.id {X := Z}
+  4: eq.trans {A := (Ssc2...); B := (Z*); C := Z} (2, 3)
+  5: eq.subst {A := (Ssc2...); B := Z; P := balanced(_)} (4, h2)
+qed
+
+theorem drop.c2: balanced((Ssc2...)), all(imp(eq((Ssc2...), (_* pos neg)), balanced(_))) |- all(imp(eq((Ssc2... pos neg), (_* pos neg)), balanced(_)))
+proof
+  1: ded {A := eq((Ssc2... pos neg), (Z* pos neg)); B := balanced(Z)} (drop.c2.t[h1])
+  2: all.intro {P := imp(eq((Ssc2... pos neg), (_* pos neg)), balanced(_)); X := Z} (1)
+qed
+
+theorem bal.drop: balanced((Zs... pos neg)) |- balanced((Zs...))
+proof
+  1: balanced.induct {Ind := all(imp(eq(_1, (_0* pos neg)), balanced(_0))); Z1 := (Zs... pos neg); Ssc2 := {Ssc2...}} (h1, drop.c1, drop.c2)
+  2: all.elim {P := imp(eq((Zs... pos neg), (_* pos neg)), balanced(_)); T := (Zs...)} (1)
+  3: eq.refl {A := (Zs... pos neg)}
+  4: mp {A := eq((Zs... pos neg), (Zs... pos neg)); B := balanced((Zs...))} (3, 2)
+qed
+
+theorem cancel.c1.t: balanced((Z*)) |- balanced(Z)
+proof
+  1: splice.id {X := Z}
+  2: eq.subst {A := (Z*); B := Z; P := balanced(_)} (1, h1)
+qed
+
+theorem cancel.c1: |- all(imp(balanced((_*)), balanced(_)))
+proof
+  1: ded {A := balanced((Z*)); B := balanced(Z)} (cancel.c1.t)
+  2: all.intro {P := imp(balanced((_*)), balanced(_)); X := Z} (1)
+qed
+
+theorem cancel.c2.t: balanced((Ssc2... pos neg Z*)), all(imp(balanced((Ssc2... _*)), balanced(_))) |- balanced(Z)
+proof
+  1: bal.drop {Zs := {Ssc2... Z*}} (h1)
+  2: all.elim {P := imp(balanced((Ssc2... _*)), balanced(_)); T := Z} (h2)
+  3: mp {A := balanced((Ssc2... Z*)); B := balanced(Z)} (1, 2)
+qed
+
+theorem cancel.c2: balanced((Ssc2...)), all(imp(balanced((Ssc2... _*)), balanced(_))) |- all(imp(balanced((Ssc2... pos neg _*)), balanced(_)))
+proof
+  1: ded {A := balanced((Ssc2... pos neg Z*)); B := balanced(Z)} (cancel.c2.t[h2])
+  2: all.intro {P := imp(balanced((Ssc2... pos neg _*)), balanced(_)); X := Z} (1)
+qed
+
+-- Taking a balanced part out of a balanced placement leaves it balanced.
+theorem bal.cancel: balanced((A* B*)), balanced(A) |- balanced(B)
+proof
+  1: balanced.induct {Ind := all(imp(balanced((_1* _0*)), balanced(_0))); Z1 := A; Ssc2 := {Ssc2...}} (h2, cancel.c1, cancel.c2)
+  2: all.elim {P := imp(balanced((A* _*)), balanced(_)); T := B} (1)
+  3: mp {A := balanced((A* B*)); B := balanced(B)} (h1, 2)
+qed

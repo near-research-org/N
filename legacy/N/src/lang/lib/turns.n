@@ -1,0 +1,474 @@
+-- Arithmetic of turns, for every clock (S1). A clock of period Q is in a state ck(R, Q): R clicks remain until it
+-- next comes home (R is a tick: () is one click). click: one click; it(N, S): N clicks (N a tick: () is one).
+-- Proved here for every Q, by induction along the ticks:
+--   it.comm       clicking and counting clicks commute
+--   it.add        n + m clicks are n clicks, then m clicks
+--   home.from     from home, Q clicks bring the clock home (classically: Q = 0 mod Q)
+--   home.every    from any state the clock reaches, Q clicks bring it back (every residue: Q + k = k mod Q)
+--   walk.home     a clock stepping D clicks at a time is home again after Q steps (Q D = 0 mod Q)
+-- With times.next.left and times.comm for the counting library.
+module turns
+uses nat_thm
+mark ck
+function click it walk
+
+rule click.down (time): |- eq(click(ck((R), Q)), ck(R, Q))
+rule click.home (time): |- eq(click(ck((), Q)), ck(Q, Q))
+rule it.one (library): |- eq(it((), S), click(S))
+rule it.next (library): |- eq(it((N), S), click(it(N, S)))
+rule walk.one (library): |- eq(walk(D, (), S), it(D, S))
+rule walk.next (library): |- eq(walk(D, (N), S), it(D, walk(D, N, S)))
+
+-- ---- multiplication commutes (counting library) ----
+theorem times.next.left.base: |- eq(times((A), ()), plus(times(A, ()), ()))
+proof
+  1: times.one {A := (A)}
+  2: times.one {A := A}
+  3: plus.one {A := A}
+  4: eq.refl {A := plus(times(A, ()), ())}
+  5: eq.subst {A := times(A, ()); B := A; P := eq(plus(times(A, ()), ()), plus(_, ()))} (2, 4)
+  6: eq.trans {A := plus(times(A, ()), ()); B := plus(A, ()); C := (A)} (5, 3)
+  7: eq.symm {A := plus(times(A, ()), ()); B := (A)} (6)
+  8: eq.trans {A := times((A), ()); B := (A); C := plus(times(A, ()), ())} (1, 7)
+qed
+
+theorem times.next.left.step: eq(times((A), T), plus(times(A, T), T)), tick(T), tick(A) |- eq(times((A), (T)), plus(times(A, (T)), (T)))
+proof
+  1: times.next {A := (A); B := T}
+  2: eq.subst {A := times((A), T); B := plus(times(A, T), T); P := eq(times((A), (T)), plus(_, (A)))} (h1, 1)
+  3: tick.next {T := A} (h3)
+  4: plus.assoc {A := times(A, T); B := T; Z := (A)} (3)
+  5: eq.trans {A := times((A), (T)); B := plus(plus(times(A, T), T), (A)); C := plus(times(A, T), plus(T, (A)))} (2, 4)
+  6: plus.next {A := T; B := A}
+  7: eq.subst {A := plus(T, (A)); B := (plus(T, A)); P := eq(times((A), (T)), plus(times(A, T), _))} (6, 5)
+  8: plus.comm {A := T; Z := A} (h2, h3)
+  9: eq.subst {A := plus(T, A); B := plus(A, T); P := eq(times((A), (T)), plus(times(A, T), (_)))} (8, 7)
+  10: times.next {A := A; B := T}
+  11: eq.refl {A := plus(times(A, (T)), (T))}
+  12: eq.subst {A := times(A, (T)); B := plus(times(A, T), A); P := eq(plus(times(A, (T)), (T)), plus(_, (T)))} (10, 11)
+  13: tick.next {T := T} (h2)
+  14: plus.assoc {A := times(A, T); B := A; Z := (T)} (13)
+  15: eq.trans {A := plus(times(A, (T)), (T)); B := plus(plus(times(A, T), A), (T)); C := plus(times(A, T), plus(A, (T)))} (12, 14)
+  16: plus.next {A := A; B := T}
+  17: eq.subst {A := plus(A, (T)); B := (plus(A, T)); P := eq(plus(times(A, (T)), (T)), plus(times(A, T), _))} (16, 15)
+  18: eq.symm {A := plus(times(A, (T)), (T)); B := plus(times(A, T), (plus(A, T)))} (17)
+  19: eq.trans {A := times((A), (T)); B := plus(times(A, T), (plus(A, T))); C := plus(times(A, (T)), (T))} (9, 18)
+qed
+
+theorem times.next.left: tick(A), tick(Z) |- eq(times((A), Z), plus(times(A, Z), Z))
+proof
+  1: times.next.left.base {A := A}
+  2: tick.induct {P := eq(times((A), _), plus(times(A, _), _)); T := T; Z := Z} (1, times.next.left.step[h1], h2)
+qed
+
+theorem times.comm.base: tick(A) |- eq(times(A, ()), times((), A))
+proof
+  1: times.one {A := A}
+  2: times.one.left {Z := A} (h1)
+  3: eq.symm {A := times((), A); B := A} (2)
+  4: eq.trans {A := times(A, ()); B := A; C := times((), A)} (1, 3)
+qed
+
+theorem times.comm.step: eq(times(A, T), times(T, A)), tick(T), tick(A) |- eq(times(A, (T)), times((T), A))
+proof
+  1: times.next {A := A; B := T}
+  2: eq.subst {A := times(A, T); B := times(T, A); P := eq(times(A, (T)), plus(_, A))} (h1, 1)
+  3: times.next.left {A := T; Z := A} (h2, h3)
+  4: eq.symm {A := times((T), A); B := plus(times(T, A), A)} (3)
+  5: eq.trans {A := times(A, (T)); B := plus(times(T, A), A); C := times((T), A)} (2, 4)
+qed
+
+theorem times.comm: tick(A), tick(Z) |- eq(times(A, Z), times(Z, A))
+proof
+  1: times.comm.base {A := A} (h1)
+  2: tick.induct {P := eq(times(A, _), times(_, A)); T := T; Z := Z} (1, times.comm.step[h1], h2)
+qed
+
+-- ---- clicks ----
+theorem it.comm.base: |- eq(click(it((), S)), it((), click(S)))
+proof
+  1: it.one {S := S}
+  2: eq.refl {A := click(it((), S))}
+  3: eq.subst {A := it((), S); B := click(S); P := eq(click(it((), S)), click(_))} (1, 2)
+  4: it.one {S := click(S)}
+  5: eq.symm {A := it((), click(S)); B := click(click(S))} (4)
+  6: eq.trans {A := click(it((), S)); B := click(click(S)); C := it((), click(S))} (3, 5)
+qed
+
+theorem it.comm.step: eq(click(it(T, S)), it(T, click(S))), tick(T) |- eq(click(it((T), S)), it((T), click(S)))
+proof
+  1: it.next {N := T; S := S}
+  2: eq.refl {A := click(it((T), S))}
+  3: eq.subst {A := it((T), S); B := click(it(T, S)); P := eq(click(it((T), S)), click(_))} (1, 2)
+  4: eq.subst {A := click(it(T, S)); B := it(T, click(S)); P := eq(click(it((T), S)), click(_))} (h1, 3)
+  5: it.next {N := T; S := click(S)}
+  6: eq.symm {A := it((T), click(S)); B := click(it(T, click(S)))} (5)
+  7: eq.trans {A := click(it((T), S)); B := click(it(T, click(S))); C := it((T), click(S))} (4, 6)
+qed
+
+theorem it.comm: tick(N) |- eq(click(it(N, S)), it(N, click(S)))
+proof
+  1: it.comm.base {S := S}
+  2: tick.induct {P := eq(click(it(_, S)), it(_, click(S))); T := T; Z := N} (1, it.comm.step, h1)
+qed
+
+theorem it.add.base: |- eq(it(plus(M, ()), S), it((), it(M, S)))
+proof
+  1: plus.one {A := M}
+  2: eq.refl {A := it(plus(M, ()), S)}
+  3: eq.subst {A := plus(M, ()); B := (M); P := eq(it(plus(M, ()), S), it(_, S))} (1, 2)
+  4: it.next {N := M; S := S}
+  5: eq.trans {A := it(plus(M, ()), S); B := it((M), S); C := click(it(M, S))} (3, 4)
+  6: it.one {S := it(M, S)}
+  7: eq.symm {A := it((), it(M, S)); B := click(it(M, S))} (6)
+  8: eq.trans {A := it(plus(M, ()), S); B := click(it(M, S)); C := it((), it(M, S))} (5, 7)
+qed
+
+theorem it.add.step: eq(it(plus(M, T), S), it(T, it(M, S))), tick(T) |- eq(it(plus(M, (T)), S), it((T), it(M, S)))
+proof
+  1: plus.next {A := M; B := T}
+  2: eq.refl {A := it(plus(M, (T)), S)}
+  3: eq.subst {A := plus(M, (T)); B := (plus(M, T)); P := eq(it(plus(M, (T)), S), it(_, S))} (1, 2)
+  4: it.next {N := plus(M, T); S := S}
+  5: eq.trans {A := it(plus(M, (T)), S); B := it((plus(M, T)), S); C := click(it(plus(M, T), S))} (3, 4)
+  6: eq.subst {A := it(plus(M, T), S); B := it(T, it(M, S)); P := eq(it(plus(M, (T)), S), click(_))} (h1, 5)
+  7: it.next {N := T; S := it(M, S)}
+  8: eq.symm {A := it((T), it(M, S)); B := click(it(T, it(M, S)))} (7)
+  9: eq.trans {A := it(plus(M, (T)), S); B := click(it(T, it(M, S))); C := it((T), it(M, S))} (6, 8)
+qed
+
+theorem it.add: tick(N) |- eq(it(plus(M, N), S), it(N, it(M, S)))
+proof
+  1: it.add.base {M := M; S := S}
+  2: tick.induct {P := eq(it(plus(M, _), S), it(_, it(M, S))); T := T; Z := N} (1, it.add.step, h1)
+qed
+
+-- ---- home every Q clicks ----
+theorem home.from.base: |- eq(it((), ck((), Q)), ck(Q, Q))
+proof
+  1: it.one {S := ck((), Q)}
+  2: click.home {Q := Q}
+  3: eq.trans {A := it((), ck((), Q)); B := click(ck((), Q)); C := ck(Q, Q)} (1, 2)
+qed
+
+theorem home.from.step: eq(it(T, ck(T, Q)), ck(Q, Q)), tick(T) |- eq(it((T), ck((T), Q)), ck(Q, Q))
+proof
+  1: it.next {N := T; S := ck((T), Q)}
+  2: it.comm {N := T; S := ck((T), Q)} (h2)
+  3: eq.trans {A := it((T), ck((T), Q)); B := click(it(T, ck((T), Q))); C := it(T, click(ck((T), Q)))} (1, 2)
+  4: click.down {R := T; Q := Q}
+  5: eq.subst {A := click(ck((T), Q)); B := ck(T, Q); P := eq(it((T), ck((T), Q)), it(T, _))} (4, 3)
+  6: eq.trans {A := it((T), ck((T), Q)); B := it(T, ck(T, Q)); C := ck(Q, Q)} (5, h1)
+qed
+
+-- R clicks from a state with R to go reach home
+theorem home.reach: tick(R) |- eq(it(R, ck(R, Q)), ck(Q, Q))
+proof
+  1: home.from.base {Q := Q}
+  2: tick.induct {P := eq(it(_, ck(_, Q)), ck(Q, Q)); T := T; Z := R} (1, home.from.step, h1)
+qed
+
+-- from home, Q clicks bring the clock home
+theorem home.from: tick(Q) |- eq(it(Q, ck(Q, Q)), ck(Q, Q))
+proof
+  1: home.reach {R := Q; Q := Q} (h1)
+qed
+
+-- from any state the clock reaches (K clicks after home), Q clicks bring it back
+theorem home.every: tick(K), tick(Q) |- eq(it(Q, it(K, ck(Q, Q))), it(K, ck(Q, Q)))
+proof
+  1: it.add {M := K; N := Q; S := ck(Q, Q)} (h2)
+  2: eq.symm {A := it(plus(K, Q), ck(Q, Q)); B := it(Q, it(K, ck(Q, Q)))} (1)
+  3: plus.comm {A := K; Z := Q} (h1, h2)
+  4: eq.subst {A := plus(K, Q); B := plus(Q, K); P := eq(it(Q, it(K, ck(Q, Q))), it(_, ck(Q, Q)))} (3, 2)
+  5: it.add {M := Q; N := K; S := ck(Q, Q)} (h1)
+  6: eq.trans {A := it(Q, it(K, ck(Q, Q))); B := it(plus(Q, K), ck(Q, Q)); C := it(K, it(Q, ck(Q, Q)))} (4, 5)
+  7: home.from {Q := Q} (h2)
+  8: eq.subst {A := it(Q, ck(Q, Q)); B := ck(Q, Q); P := eq(it(Q, it(K, ck(Q, Q))), it(K, _))} (7, 6)
+qed
+
+-- ---- Q steps of D clicks ----
+theorem rounds.base: tick(Q) |- eq(it(times(Q, ()), ck(Q, Q)), ck(Q, Q))
+proof
+  1: times.one {A := Q}
+  2: eq.refl {A := it(times(Q, ()), ck(Q, Q))}
+  3: eq.subst {A := times(Q, ()); B := Q; P := eq(it(times(Q, ()), ck(Q, Q)), it(_, ck(Q, Q)))} (1, 2)
+  4: home.from {Q := Q} (h1)
+  5: eq.trans {A := it(times(Q, ()), ck(Q, Q)); B := it(Q, ck(Q, Q)); C := ck(Q, Q)} (3, 4)
+qed
+
+theorem rounds.step: eq(it(times(Q, T), ck(Q, Q)), ck(Q, Q)), tick(T), tick(Q) |- eq(it(times(Q, (T)), ck(Q, Q)), ck(Q, Q))
+proof
+  1: times.next {A := Q; B := T}
+  2: eq.refl {A := it(times(Q, (T)), ck(Q, Q))}
+  3: eq.subst {A := times(Q, (T)); B := plus(times(Q, T), Q); P := eq(it(times(Q, (T)), ck(Q, Q)), it(_, ck(Q, Q)))} (1, 2)
+  4: it.add {M := times(Q, T); N := Q; S := ck(Q, Q)} (h3)
+  5: eq.trans {A := it(times(Q, (T)), ck(Q, Q)); B := it(plus(times(Q, T), Q), ck(Q, Q)); C := it(Q, it(times(Q, T), ck(Q, Q)))} (3, 4)
+  6: eq.subst {A := it(times(Q, T), ck(Q, Q)); B := ck(Q, Q); P := eq(it(times(Q, (T)), ck(Q, Q)), it(Q, _))} (h1, 5)
+  7: home.from {Q := Q} (h3)
+  8: eq.trans {A := it(times(Q, (T)), ck(Q, Q)); B := it(Q, ck(Q, Q)); C := ck(Q, Q)} (6, 7)
+qed
+
+-- D rounds of Q clicks bring the clock home
+theorem rounds: tick(D), tick(Q) |- eq(it(times(Q, D), ck(Q, Q)), ck(Q, Q))
+proof
+  1: rounds.base {Q := Q} (h2)
+  2: tick.induct {P := eq(it(times(Q, _), ck(Q, Q)), ck(Q, Q)); T := T; Z := D} (1, rounds.step[h2], h1)
+qed
+
+theorem walk.clicks.base: |- eq(walk(D, (), S), it(times(D, ()), S))
+proof
+  1: walk.one {D := D; S := S}
+  2: times.one {A := D}
+  3: eq.symm {A := times(D, ()); B := D} (2)
+  4: eq.subst {A := D; B := times(D, ()); P := eq(walk(D, (), S), it(_, S))} (3, 1)
+qed
+
+theorem walk.clicks.step: eq(walk(D, T, S), it(times(D, T), S)), tick(T), tick(D) |- eq(walk(D, (T), S), it(times(D, (T)), S))
+proof
+  1: walk.next {D := D; N := T; S := S}
+  2: eq.subst {A := walk(D, T, S); B := it(times(D, T), S); P := eq(walk(D, (T), S), it(D, _))} (h1, 1)
+  3: it.add {M := times(D, T); N := D; S := S} (h3)
+  4: eq.symm {A := it(plus(times(D, T), D), S); B := it(D, it(times(D, T), S))} (3)
+  5: eq.trans {A := walk(D, (T), S); B := it(D, it(times(D, T), S)); C := it(plus(times(D, T), D), S)} (2, 4)
+  6: times.next {A := D; B := T}
+  7: eq.symm {A := times(D, (T)); B := plus(times(D, T), D)} (6)
+  8: eq.subst {A := plus(times(D, T), D); B := times(D, (T)); P := eq(walk(D, (T), S), it(_, S))} (7, 5)
+qed
+
+-- a walk of N steps of D clicks is D N clicks
+theorem walk.clicks: tick(D), tick(N) |- eq(walk(D, N, S), it(times(D, N), S))
+proof
+  1: walk.clicks.base {D := D; S := S}
+  2: tick.induct {P := eq(walk(D, _, S), it(times(D, _), S)); T := T; Z := N} (1, walk.clicks.step[h1], h2)
+qed
+
+-- a clock stepping D clicks at a time is home again after Q steps: Q D = 0 (mod Q), for every Q and D
+theorem walk.home: tick(D), tick(Q) |- eq(walk(D, Q, ck(Q, Q)), ck(Q, Q))
+proof
+  1: walk.clicks {D := D; N := Q; S := ck(Q, Q)} (h1, h2)
+  2: times.comm {A := D; Z := Q} (h1, h2)
+  3: eq.subst {A := times(D, Q); B := times(Q, D); P := eq(walk(D, Q, ck(Q, Q)), it(_, ck(Q, Q)))} (2, 1)
+  4: rounds {D := D; Q := Q} (h1, h2)
+  5: eq.trans {A := walk(D, Q, ck(Q, Q)); B := it(times(Q, D), ck(Q, Q)); C := ck(Q, Q)} (3, 4)
+qed
+
+-- ---- orthogonality for every clock: a walk's Q stops cancel ----
+-- stq(Q, S): S is a state of the Q-clock (reached from home by clicks). pt(S): an arrow at the turn S.
+-- orb(D, N, S): the N stops of a walk of D clicks from S. trn(D, X): every point of X turned by D clicks.
+-- oc(Q, X): every point of X is a state of the Q-clock.
+-- The law of turning, once for every clock (turn.cancel): points of the Q-clock that are unchanged when all are
+-- turned by D clicks, where D clicks from home do not reach home, cancel (sum of w^pos is 0 when w^D != 1).
+mark pt stq oc nullt
+function orb trn
+
+rule stq.home (time): |- stq(Q, ck(Q, Q))
+rule stq.click (time): stq(Q, S) |- stq(Q, click(S))
+rule orb.one (library): |- eq(orb(D, (), S), (pt(walk(D, (), S))))
+rule orb.next (library): |- eq(orb(D, (N), S), (orb(D, N, S)* pt(walk(D, (N), S))))
+rule trn.nil (time): |- eq(trn(D, ()), ())
+rule trn.add (time): |- eq(trn(D, (Ss... pt(X))), (trn(D, (Ss...))* pt(it(D, X))))
+rule oc.nil (library): |- oc(Q, ())
+rule oc.add (library): oc(Q, (Ss...)), stq(Q, S) |- oc(Q, (Ss... pt(S)))
+rule turn.cancel (space): oc(Q, X), eq(trn(D, X), X), not(eq(it(D, ck(Q, Q)), ck(Q, Q))) |- nullt(X)
+
+theorem stq.it.step: stq(Q, it(T, S)), tick(T) |- stq(Q, it((T), S))
+proof
+  1: stq.click {Q := Q; S := it(T, S)} (h1)
+  2: it.next {N := T; S := S}
+  3: eq.symm {A := it((T), S); B := click(it(T, S))} (2)
+  4: eq.subst {A := click(it(T, S)); B := it((T), S); P := stq(Q, _)} (3, 1)
+qed
+
+theorem stq.it: stq(Q, S), tick(N) |- stq(Q, it(N, S))
+proof
+  1: stq.click {Q := Q; S := S} (h1)
+  2: it.one {S := S}
+  3: eq.symm {A := it((), S); B := click(S)} (2)
+  4: eq.subst {A := click(S); B := it((), S); P := stq(Q, _)} (3, 1)
+  5: tick.induct {P := stq(Q, it(_, S)); T := T; Z := N} (4, stq.it.step, h2)
+qed
+
+theorem stq.walk.step: stq(Q, walk(D, T, S)), tick(T), tick(D) |- stq(Q, walk(D, (T), S))
+proof
+  1: stq.it {Q := Q; S := walk(D, T, S); N := D} (h1, h3)
+  2: walk.next {D := D; N := T; S := S}
+  3: eq.symm {A := walk(D, (T), S); B := it(D, walk(D, T, S))} (2)
+  4: eq.subst {A := it(D, walk(D, T, S)); B := walk(D, (T), S); P := stq(Q, _)} (3, 1)
+qed
+
+theorem stq.walk: stq(Q, S), tick(D), tick(N) |- stq(Q, walk(D, N, S))
+proof
+  1: stq.it {Q := Q; S := S; N := D} (h1, h2)
+  2: walk.one {D := D; S := S}
+  3: eq.symm {A := walk(D, (), S); B := it(D, S)} (2)
+  4: eq.subst {A := it(D, S); B := walk(D, (), S); P := stq(Q, _)} (3, 1)
+  5: tick.induct {P := stq(Q, walk(D, _, S)); T := T; Z := N} (4, stq.walk.step[h2], h3)
+qed
+
+theorem oc.orb.step: oc(Q, orb(D, T, S)), tick(T), stq(Q, S), tick(D) |- oc(Q, orb(D, (T), S))
+proof
+  1: splice.id {X := orb(D, T, S)}
+  2: eq.symm {A := (orb(D, T, S)*); B := orb(D, T, S)} (1)
+  3: eq.subst {A := orb(D, T, S); B := (orb(D, T, S)*); P := oc(Q, _)} (2, h1)
+  4: tick.next {T := T} (h2)
+  5: stq.walk {Q := Q; S := S; D := D; N := (T)} (h3, h4, 4)
+  6: oc.add {Q := Q; Ss := {orb(D, T, S)*}; S := walk(D, (T), S)} (3, 5)
+  7: orb.next {D := D; N := T; S := S}
+  8: eq.symm {A := orb(D, (T), S); B := (orb(D, T, S)* pt(walk(D, (T), S)))} (7)
+  9: eq.subst {A := (orb(D, T, S)* pt(walk(D, (T), S))); B := orb(D, (T), S); P := oc(Q, _)} (8, 6)
+qed
+
+theorem oc.orb: stq(Q, S), tick(D), tick(N) |- oc(Q, orb(D, N, S))
+proof
+  1: oc.nil {Q := Q}
+  2: tick.one {}
+  3: stq.walk {Q := Q; S := S; D := D; N := ()} (h1, h2, 2)
+  4: oc.add {Q := Q; Ss := {}; S := walk(D, (), S)} (1, 3)
+  5: orb.one {D := D; S := S}
+  6: eq.symm {A := orb(D, (), S); B := (pt(walk(D, (), S)))} (5)
+  7: eq.subst {A := (pt(walk(D, (), S))); B := orb(D, (), S); P := oc(Q, _)} (6, 4)
+  8: tick.induct {P := oc(Q, orb(D, _, S)); T := T; Z := N} (7, oc.orb.step[h1, h2], h3)
+qed
+
+theorem walk.shift.base: |- eq(walk(D, (), it(D, S)), it(D, walk(D, (), S)))
+proof
+  1: walk.one {D := D; S := it(D, S)}
+  2: walk.one {D := D; S := S}
+  3: eq.refl {A := it(D, walk(D, (), S))}
+  4: eq.subst {A := walk(D, (), S); B := it(D, S); P := eq(it(D, walk(D, (), S)), it(D, _))} (2, 3)
+  5: eq.symm {A := it(D, walk(D, (), S)); B := it(D, it(D, S))} (4)
+  6: eq.trans {A := walk(D, (), it(D, S)); B := it(D, it(D, S)); C := it(D, walk(D, (), S))} (1, 5)
+qed
+
+theorem walk.shift.step: eq(walk(D, T, it(D, S)), it(D, walk(D, T, S))), tick(T) |- eq(walk(D, (T), it(D, S)), it(D, walk(D, (T), S)))
+proof
+  1: walk.next {D := D; N := T; S := it(D, S)}
+  2: eq.subst {A := walk(D, T, it(D, S)); B := it(D, walk(D, T, S)); P := eq(walk(D, (T), it(D, S)), it(D, _))} (h1, 1)
+  3: walk.next {D := D; N := T; S := S}
+  4: eq.refl {A := it(D, walk(D, (T), S))}
+  5: eq.subst {A := walk(D, (T), S); B := it(D, walk(D, T, S)); P := eq(it(D, walk(D, (T), S)), it(D, _))} (3, 4)
+  6: eq.symm {A := it(D, walk(D, (T), S)); B := it(D, it(D, walk(D, T, S)))} (5)
+  7: eq.trans {A := walk(D, (T), it(D, S)); B := it(D, it(D, walk(D, T, S))); C := it(D, walk(D, (T), S))} (2, 6)
+qed
+
+-- a walk from one step on is the walk shifted by one step
+theorem walk.shift: tick(N) |- eq(walk(D, N, it(D, S)), it(D, walk(D, N, S)))
+proof
+  1: walk.shift.base {D := D; S := S}
+  2: tick.induct {P := eq(walk(D, _, it(D, S)), it(D, walk(D, _, S))); T := T; Z := N} (1, walk.shift.step, h1)
+qed
+
+theorem trn.orb.base: |- eq(trn(D, orb(D, (), S)), orb(D, (), it(D, S)))
+proof
+  1: orb.one {D := D; S := S}
+  2: eq.refl {A := trn(D, orb(D, (), S))}
+  3: eq.subst {A := orb(D, (), S); B := (pt(walk(D, (), S))); P := eq(trn(D, orb(D, (), S)), trn(D, _))} (1, 2)
+  4: trn.add {D := D; Ss := {}; X := walk(D, (), S)}
+  5: eq.trans {A := trn(D, orb(D, (), S)); B := trn(D, (pt(walk(D, (), S)))); C := (trn(D, ())* pt(it(D, walk(D, (), S))))} (3, 4)
+  6: trn.nil {D := D}
+  7: eq.subst {A := trn(D, ()); B := (); P := eq(trn(D, orb(D, (), S)), (_* pt(it(D, walk(D, (), S)))))} (6, 5)
+  8: walk.shift.base {D := D; S := S}
+  9: eq.symm {A := walk(D, (), it(D, S)); B := it(D, walk(D, (), S))} (8)
+  10: eq.subst {A := it(D, walk(D, (), S)); B := walk(D, (), it(D, S)); P := eq(trn(D, orb(D, (), S)), (pt(_)))} (9, 7)
+  11: orb.one {D := D; S := it(D, S)}
+  12: eq.symm {A := orb(D, (), it(D, S)); B := (pt(walk(D, (), it(D, S))))} (11)
+  13: eq.trans {A := trn(D, orb(D, (), S)); B := (pt(walk(D, (), it(D, S)))); C := orb(D, (), it(D, S))} (10, 12)
+qed
+
+theorem trn.orb.step: eq(trn(D, orb(D, T, S)), orb(D, T, it(D, S))), tick(T) |- eq(trn(D, orb(D, (T), S)), orb(D, (T), it(D, S)))
+proof
+  1: orb.next {D := D; N := T; S := S}
+  2: eq.refl {A := trn(D, orb(D, (T), S))}
+  3: eq.subst {A := orb(D, (T), S); B := (orb(D, T, S)* pt(walk(D, (T), S))); P := eq(trn(D, orb(D, (T), S)), trn(D, _))} (1, 2)
+  4: trn.add {D := D; Ss := {orb(D, T, S)*}; X := walk(D, (T), S)}
+  5: eq.trans {A := trn(D, orb(D, (T), S)); B := trn(D, (orb(D, T, S)* pt(walk(D, (T), S)))); C := (trn(D, (orb(D, T, S)*))* pt(it(D, walk(D, (T), S))))} (3, 4)
+  6: splice.id {X := orb(D, T, S)}
+  7: eq.subst {A := (orb(D, T, S)*); B := orb(D, T, S); P := eq(trn(D, orb(D, (T), S)), (trn(D, _)* pt(it(D, walk(D, (T), S)))))} (6, 5)
+  8: eq.subst {A := trn(D, orb(D, T, S)); B := orb(D, T, it(D, S)); P := eq(trn(D, orb(D, (T), S)), (_* pt(it(D, walk(D, (T), S)))))} (h1, 7)
+  9: tick.next {T := T} (h2)
+  10: walk.shift {N := (T); D := D; S := S} (9)
+  11: eq.symm {A := walk(D, (T), it(D, S)); B := it(D, walk(D, (T), S))} (10)
+  12: eq.subst {A := it(D, walk(D, (T), S)); B := walk(D, (T), it(D, S)); P := eq(trn(D, orb(D, (T), S)), (orb(D, T, it(D, S))* pt(_)))} (11, 8)
+  13: orb.next {D := D; N := T; S := it(D, S)}
+  14: eq.symm {A := orb(D, (T), it(D, S)); B := (orb(D, T, it(D, S))* pt(walk(D, (T), it(D, S))))} (13)
+  15: eq.trans {A := trn(D, orb(D, (T), S)); B := (orb(D, T, it(D, S))* pt(walk(D, (T), it(D, S)))); C := orb(D, (T), it(D, S))} (12, 14)
+qed
+
+-- turning a walk's stops by one step gives the walk from one step on
+theorem trn.orb: tick(N) |- eq(trn(D, orb(D, N, S)), orb(D, N, it(D, S)))
+proof
+  1: trn.orb.base {D := D; S := S}
+  2: tick.induct {P := eq(trn(D, orb(D, _, S)), orb(D, _, it(D, S))); T := T; Z := N} (1, trn.orb.step, h1)
+qed
+
+theorem orb.front.base: |- eq(orb(D, (()), S), (pt(walk(D, (), S)) orb(D, (), it(D, S))*))
+proof
+  1: orb.next {D := D; N := (); S := S}
+  2: orb.one {D := D; S := S}
+  3: eq.subst {A := orb(D, (), S); B := (pt(walk(D, (), S))); P := eq(orb(D, (()), S), (_* pt(walk(D, (()), S))))} (2, 1)
+  4: walk.next {D := D; N := (); S := S}
+  5: walk.shift.base {D := D; S := S}
+  6: eq.symm {A := walk(D, (), it(D, S)); B := it(D, walk(D, (), S))} (5)
+  7: eq.trans {A := walk(D, (()), S); B := it(D, walk(D, (), S)); C := walk(D, (), it(D, S))} (4, 6)
+  8: eq.subst {A := walk(D, (()), S); B := walk(D, (), it(D, S)); P := eq(orb(D, (()), S), (pt(walk(D, (), S)) pt(_)))} (7, 3)
+  9: orb.one {D := D; S := it(D, S)}
+  10: eq.symm {A := orb(D, (), it(D, S)); B := (pt(walk(D, (), it(D, S))))} (9)
+  11: eq.subst {A := (pt(walk(D, (), it(D, S)))); B := orb(D, (), it(D, S)); P := eq(orb(D, (()), S), (pt(walk(D, (), S)) _*))} (10, 8)
+qed
+
+theorem orb.front.step: eq(orb(D, (T), S), (pt(walk(D, (), S)) orb(D, T, it(D, S))*)), tick(T) |- eq(orb(D, ((T)), S), (pt(walk(D, (), S)) orb(D, (T), it(D, S))*))
+proof
+  1: orb.next {D := D; N := (T); S := S}
+  2: eq.subst {A := orb(D, (T), S); B := (pt(walk(D, (), S)) orb(D, T, it(D, S))*); P := eq(orb(D, ((T)), S), (_* pt(walk(D, ((T)), S))))} (h1, 1)
+  3: walk.next {D := D; N := (T); S := S}
+  4: tick.next {T := T} (h2)
+  5: walk.shift {N := (T); D := D; S := S} (4)
+  6: eq.symm {A := walk(D, (T), it(D, S)); B := it(D, walk(D, (T), S))} (5)
+  7: eq.trans {A := walk(D, ((T)), S); B := it(D, walk(D, (T), S)); C := walk(D, (T), it(D, S))} (3, 6)
+  8: eq.subst {A := walk(D, ((T)), S); B := walk(D, (T), it(D, S)); P := eq(orb(D, ((T)), S), (pt(walk(D, (), S)) orb(D, T, it(D, S))* pt(_)))} (7, 2)
+  9: orb.next {D := D; N := T; S := it(D, S)}
+  10: eq.symm {A := orb(D, (T), it(D, S)); B := (orb(D, T, it(D, S))* pt(walk(D, (T), it(D, S))))} (9)
+  11: eq.subst {A := (orb(D, T, it(D, S))* pt(walk(D, (T), it(D, S)))); B := orb(D, (T), it(D, S)); P := eq(orb(D, ((T)), S), (pt(walk(D, (), S)) _*))} (10, 8)
+qed
+
+-- a walk of N + 1 stops is its first stop, then the walk of N stops from one step on
+theorem orb.front: tick(N) |- eq(orb(D, (N), S), (pt(walk(D, (), S)) orb(D, N, it(D, S))*))
+proof
+  1: orb.front.base {D := D; S := S}
+  2: tick.induct {P := eq(orb(D, (_), S), (pt(walk(D, (), S)) orb(D, _, it(D, S))*)); T := T; Z := N} (1, orb.front.step, h1)
+qed
+
+-- the Q stops of a walk from home are unchanged when every stop is turned by D clicks
+theorem orb.invariant: tick(D), tick(Q) |- eq(trn(D, orb(D, Q, ck(Q, Q))), orb(D, Q, ck(Q, Q)))
+proof
+  1: orb.next {D := D; N := Q; S := ck(Q, Q)}
+  2: orb.front {N := Q; D := D; S := ck(Q, Q)} (h2)
+  3: eq.symm {A := orb(D, (Q), ck(Q, Q)); B := (orb(D, Q, ck(Q, Q))* pt(walk(D, (Q), ck(Q, Q))))} (1)
+  4: eq.trans {A := (orb(D, Q, ck(Q, Q))* pt(walk(D, (Q), ck(Q, Q)))); B := orb(D, (Q), ck(Q, Q)); C := (pt(walk(D, (), ck(Q, Q))) orb(D, Q, it(D, ck(Q, Q)))*)} (3, 2)
+  5: walk.next {D := D; N := Q; S := ck(Q, Q)}
+  6: walk.home {D := D; Q := Q} (h1, h2)
+  7: eq.subst {A := walk(D, Q, ck(Q, Q)); B := ck(Q, Q); P := eq(walk(D, (Q), ck(Q, Q)), it(D, _))} (6, 5)
+  8: walk.one {D := D; S := ck(Q, Q)}
+  9: eq.symm {A := walk(D, (), ck(Q, Q)); B := it(D, ck(Q, Q))} (8)
+  10: eq.trans {A := walk(D, (Q), ck(Q, Q)); B := it(D, ck(Q, Q)); C := walk(D, (), ck(Q, Q))} (7, 9)
+  11: eq.subst {A := walk(D, (Q), ck(Q, Q)); B := walk(D, (), ck(Q, Q)); P := eq((orb(D, Q, ck(Q, Q))* pt(_)), (pt(walk(D, (), ck(Q, Q))) orb(D, Q, it(D, ck(Q, Q)))*))} (10, 4)
+  12: petal.cancel {Xs := {orb(D, Q, ck(Q, Q))*}; Y := pt(walk(D, (), ck(Q, Q))); Zs := {orb(D, Q, it(D, ck(Q, Q)))*}} (11)
+  13: splice.id {X := orb(D, Q, ck(Q, Q))}
+  14: eq.subst {A := (orb(D, Q, ck(Q, Q))*); B := orb(D, Q, ck(Q, Q)); P := eq(_, (orb(D, Q, it(D, ck(Q, Q)))*))} (13, 12)
+  15: splice.id {X := orb(D, Q, it(D, ck(Q, Q)))}
+  16: eq.subst {A := (orb(D, Q, it(D, ck(Q, Q)))*); B := orb(D, Q, it(D, ck(Q, Q))); P := eq(orb(D, Q, ck(Q, Q)), _)} (15, 14)
+  17: trn.orb {N := Q; D := D; S := ck(Q, Q)} (h2)
+  18: eq.symm {A := orb(D, Q, ck(Q, Q)); B := orb(D, Q, it(D, ck(Q, Q)))} (16)
+  19: eq.trans {A := trn(D, orb(D, Q, ck(Q, Q))); B := orb(D, Q, it(D, ck(Q, Q))); C := orb(D, Q, ck(Q, Q))} (17, 18)
+qed
+
+-- orthogonality for every clock Q and every step D that is not a whole turn: the walk's Q stops cancel.
+-- Classically: sum over a = 1..Q of w^(a D) = 0 when w^D != 1.
+theorem orth: tick(D), tick(Q), not(eq(it(D, ck(Q, Q)), ck(Q, Q))) |- nullt(orb(D, Q, ck(Q, Q)))
+proof
+  1: stq.home {Q := Q}
+  2: oc.orb {Q := Q; S := ck(Q, Q); D := D; N := Q} (1, h1, h2)
+  3: orb.invariant {D := D; Q := Q} (h1, h2)
+  4: turn.cancel {Q := Q; X := orb(D, Q, ck(Q, Q)); D := D} (2, 3, h3)
+qed

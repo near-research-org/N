@@ -1,0 +1,4 @@
+quark loop radius 0.643 fm; nucleons start to touch at 1.286 fm
+(1) range of the nuclear force: 1.29 fm  (the pion's reach hbar/(m_pi c) = 1.41 fm; measured effective range of the deuteron pull 1.75 fm)
+(2) nuclei packed with nucleons touching: radius = 1.29 fm x A^(1/3)  (measured: 1.2 fm for charge, 1.25 for matter)
+(3) depth the slowing must reach to bind the deuteron at 2.2246 MeV with this range: 78.2 MeV (4.2% of the two nucleons' quark spin energy, 1842 MeV)

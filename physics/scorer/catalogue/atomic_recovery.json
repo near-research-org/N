@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "description": "Two two-electron helium benchmarks with independently calculated references: a dynamic-polarizability zero and a metastable-state ionization threshold. These do not establish general atomic or chemical recovery.",
+  "entries": [
+    {
+      "id": "atomic.helium4_tuneout_henson2022",
+      "area": "atomic",
+      "part": "C",
+      "quantity": "Helium-4 2^3S1 tune-out frequency f_TO(-1,0), between 2^3P and 3^3P manifolds",
+      "value": 725736700,
+      "uncertainty": 260,
+      "statistical": 40,
+      "systematic": 260,
+      "units": "MHz",
+      "source": {
+        "citation": "B. M. Henson et al., Science 376, 199-203 (2022), doi:10.1126/science.abk2502",
+        "year": 2022,
+        "url": "https://arxiv.org/html/2107.00149v4",
+        "locator": "Tables S1 and S3, experimental total; Secs. S2.3 and S4"
+      },
+      "tests": "Correlated two-electron dynamic polarizability including relativistic, QED and retardation corrections.",
+      "reference": {
+        "value": 725736252,
+        "uncertainty": 9,
+        "status": "derived",
+        "source": {
+          "citation": "B. M. Henson et al., Science 376, 199-203 (2022), supplementary material",
+          "year": 2022,
+          "url": "https://arxiv.org/html/2107.00149v4",
+          "locator": "Table S3 grand total and Sec. S5 theoretical methods"
+        },
+        "input_ids": [
+          "em.alpha_zero",
+          "particle.electron.mass",
+          "particle.alpha.mass",
+          "particle.alpha.charge_radius"
+        ],
+        "nuisance_inputs": [
+          "Helium-4 nuclear mass and finite-size correction, source snapshot",
+          "External atomic constants, source snapshot"
+        ],
+        "note": "Published Hylleraas-basis calculation, not a fitted tune-out value. Frozen 2022 constants: Table S3 includes finite nuclear mass and a 5 MHz nuclear-size contribution. Nuclear mass and radius are supplied inputs, not predictions. The source's external Rydberg calibration maps to the alpha/electron-mass roles through R_inf=alpha^2*m_e*c/(2h), avoiding a third scale input. Canonical IDs do not replace source constants."
+      },
+      "correlated_with": [
+        "atomic.helium4_triplet_ionization_clausen2025",
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.electron.mass",
+        "particle.alpha.charge_radius"
+      ],
+      "likelihood_group": "atomic.helium_reference_shared_constants",
+      "physical_domain": {
+        "minimum": 0
+      },
+      "note": "Linear polarization perpendicular to propagation and magnetic field. Measurement extraction conditions on the predicted positive tensor-polarizability sign, not the predicted frequency. Keep the published rounded 260 MHz total from Tables S1/S3; 40(stat),260(syst) are also published, so do not add the rounded components again. Shared constants have no imported covariance: marginal pull only."
+    },
+    {
+      "id": "atomic.helium4_triplet_ionization_clausen2025",
+      "area": "atomic",
+      "part": "C",
+      "quantity": "Helium-4 metastable (1s)(2s) 2^3S1 ionization frequency E_I/h",
+      "value": 1152842742.7082,
+      "uncertainty": null,
+      "statistical": 0.0055,
+      "systematic": 0.0025,
+      "units": "MHz",
+      "source": {
+        "citation": "G. Clausen et al., Phys. Rev. A 111, 012817 (2025)",
+        "year": 2025,
+        "url": "https://arxiv.org/html/2501.02983v1",
+        "locator": "Abstract, Tables 1 and 3, Sec. III.3 and Appendix A; doi:10.1103/PhysRevA.111.012817"
+      },
+      "tests": "Independent metastable ionization threshold from a correlated two-electron bound-state QED calculation.",
+      "reference": {
+        "value": 1152842742.231,
+        "uncertainty": 0.052,
+        "status": "derived",
+        "source": {
+          "citation": "V. Patkos, V. A. Yerokhin and K. Pachucki, Phys. Rev. A 103, 042809 (2021)",
+          "year": 2021,
+          "url": "https://arxiv.org/html/2103.01037v2",
+          "locator": "Table VI, 2^3S total; positive ionization frequency is minus the tabulated bound-state energy"
+        },
+        "input_ids": [
+          "em.alpha_zero",
+          "particle.electron.mass",
+          "particle.alpha.mass",
+          "particle.alpha.charge_radius"
+        ],
+        "source_constants": {
+          "inverse_alpha": {
+            "value": 137.035999206,
+            "uncertainty": 0.000000011
+          },
+          "rydberg_frequency_Hz": {
+            "value": 3289841960250800,
+            "uncertainty": 6400
+          },
+          "nuclear_to_electron_mass_ratio": {
+            "value": 7294.29954142,
+            "uncertainty": 0.00000024
+          },
+          "alpha_particle_charge_radius_fm": {
+            "value": 1.67824,
+            "uncertainty": 0.00083
+          }
+        },
+        "nuisance_inputs": [
+          "External helium-4 nuclear mass ratio",
+          "Alpha-particle charge radius from muonic-helium spectroscopy"
+        ],
+        "note": "NRQED calculation through m alpha^7 with estimated higher orders; Table VI source constants retained. The 2025 datum was not fitted. Nuclear mass and radius are supplied inputs. The external Rydberg calibration maps to the alpha/electron-mass roles through R_inf=alpha^2*m_e*c/(2h), not an additional independent scale. Canonical IDs do not substitute catalogue constants."
+      },
+      "correlated_with": [
+        "atomic.helium4_tuneout_henson2022",
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.electron.mass",
+        "particle.alpha.charge_radius"
+      ],
+      "likelihood_group": "atomic.helium_reference_shared_constants",
+      "physical_domain": {
+        "minimum": 0
+      },
+      "reported_discrepancy_sigma": 9,
+      "subsequent_check": {
+        "citation": "G. W. F. Drake and A. T. Bondy, arXiv:2606.00814v1 (2026)",
+        "year": 2026,
+        "url": "https://arxiv.org/abs/2606.00814v1",
+        "note": "Confirms the roughly nine-sigma discrepancy using improved Rydberg theory and measured transitions. It is not an independent 2^3S prediction or an additional catalogue observation."
+      },
+      "note": "Rydberg-series extrapolation uses external Rydberg/mass constants, a measured 2^3P-2^3S centroid and low-n theoretical ionization energies to constrain quantum defects. Table 1 adds systematic components linearly. No combined Gaussian experimental uncertainty is published, so it remains null: the harness must return partial without a pull. The source reports nine-sigma disagreement with the 2021 calculation."
+    }
+  ]
+}

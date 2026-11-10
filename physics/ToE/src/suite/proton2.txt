@@ -1,0 +1,7 @@
+(1) quark mass = its share of the Y: 307 MeV (put in before: 313); loop radius 0.643 fm
+    proton radius, quark + diquark with the neutron's d = 1.022 fm: 0.873 fm (0.8409)
+    with nothing fitted: Y positions 0.677 fm; quark + diquark at the string's own length 0.655 fm: 0.746 fm, neutron r^2 -0.048 fm^2 (-0.116)
+(2) electric energy, proton minus neutron: 1.01 MeV  (own shells 0.37, pairs 0.64; <1/r> = 1.331/fm)
+    (lattice QCD + QED: electricity makes the proton heavier by 0.58 +- 0.16 MeV)
+    with the measured quark masses (d - u = 2.54 MeV, taken one-for-one): m_n - m_p = 1.53 MeV (measured 1.293)
+    d - u needed for 1.293 MeV: 2.31 MeV

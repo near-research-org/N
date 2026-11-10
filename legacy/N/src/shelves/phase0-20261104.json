@@ -1,0 +1,950 @@
+{
+  "source_worktree": "/Users/pedroantoniovillanuevajuarez/Developer/Near/N-resume-20261103",
+  "base": "f7c8668882de7c1c8555e0ef4a725d99c114e5c2",
+  "branch": "refs/heads/shelf/phase0-20261104-n-resume-ignored",
+  "commit": "bbfde26ee3ce4c71fbb102a59b50153156b9e3a0",
+  "files": [
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/artin-source/main.tex",
+      "bytes": 2586,
+      "sha256": "a005133f33ccf0d2795cf3761466c5b83172e61d8ca10ae3de7e58e486c8b7fa"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/artin-source/provenance.json",
+      "bytes": 1407,
+      "sha256": "b67225943e545170f3912e1c53b5169b5828833c531c782244f83b0d50b551d5"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/artin-source/sections/08-type-ii.tex",
+      "bytes": 25322,
+      "sha256": "97b1d9b0456a5951a25bbd9ee297da2c275a9c63e202aef139ad63e2c834794e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/artin-source/sections/10-whittaker-calculation.tex",
+      "bytes": 23337,
+      "sha256": "79aee3e5e987775bf3d3fe834f5ec38c3a7775a7fa044c9891d7925abe31291a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/artin-source/sections/11-sieve.tex",
+      "bytes": 10757,
+      "sha256": "e205e3b0098cad9dd3a0ede5ac5ef8f462e91ad0c90e84badc2f71352a125441"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/artin-source/sections/12-construction.tex",
+      "bytes": 32157,
+      "sha256": "9ab6c36980a0a20c2b9ff9460e0ba299f0c8e9c6e40b486acdfef294adde486a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/calibration-coherent-block-build.log",
+      "bytes": 251,
+      "sha256": "3417a67178d5c9747016546ceb35d2f87f395dde67f53744daf78c17afc3f37a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/calibration-coherent-block-verification.json",
+      "bytes": 1283,
+      "sha256": "bba790b2c8c2306789d9c5beca35349d8f9f51ab1daa7ea5cacb06e9fe6463cd"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/calibration-shift-build.log",
+      "bytes": 520,
+      "sha256": "455be72d1dab4e1ffb928e514986c9771d7fde31dad3859e1dfca218d0b01fcf"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/calibration-shift-verification.json",
+      "bytes": 1767,
+      "sha256": "329060dc98ec92f7e81a22db3e3608455897f040234d52bdb90cf4eb292d4f13"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/calibration-two-spin-build.log",
+      "bytes": 591,
+      "sha256": "b18dd442d0e5b93e23dde4920403353b1f9d87802d63212deaa2bca8df717c07"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/calibration-two-spin-verification.json",
+      "bytes": 3773,
+      "sha256": "aad37126968adb397c022df30e888bb37f9c20f5bc402b624f51b4b7a5dd2b1a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-antichain-prompt.txt",
+      "bytes": 1301,
+      "sha256": "e98749af5004352ae9a63a97ad9680287178c4933be53d22bb773f401cd7fd54"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-antichain.json",
+      "bytes": 7120,
+      "sha256": "2b934dd8c015a26068fbaa84242d7c37f84d58a5bff4ff3911533298db15d178"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-bilinear-prompt.txt",
+      "bytes": 1046,
+      "sha256": "87065cbca719caba8326d7a49cf396b309d4f2133bd6f6bbf6e042f264a18f02"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-bilinear.json",
+      "bytes": 5525,
+      "sha256": "426d40c682067f858124ad49cefec4a46f5faa31a21a401b4e06fa8e4a95bab7"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-bilinear.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-common-prime-prompt.txt",
+      "bytes": 1591,
+      "sha256": "08f378584b84249fb657e7de636189e5da6c0cfcee47cf73ccdd7355689c102f"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-common-prime.json",
+      "bytes": 6759,
+      "sha256": "6dc1552478a387cf1a1d1ab5de46d111d05179cd908dea242ea651da0526bbbf"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-correction-prompt.txt",
+      "bytes": 757,
+      "sha256": "44e8e6a4dd8d4f6fe2403e061481a6918b8a0b507c93eceaf5ad516c77a23215"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-correction.json",
+      "bytes": 3886,
+      "sha256": "d7699d6d3f32ff0bc6b1574c9f3e550a1d4d31bf4453771a3ced12389da885c9"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-mixed-review-prompt.txt",
+      "bytes": 1518,
+      "sha256": "d6f0c765e387bc64ebc3db4c4ee029bcacb42ddf1813a9bbfefcaf00e8915126"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-mixed-review.json",
+      "bytes": 6234,
+      "sha256": "dc32b12b316cbad08e5e9ac06bc937bb62079e37c213d2a549ed6062d13cc7d9"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-multivariable-prompt.txt",
+      "bytes": 1842,
+      "sha256": "fbef6beed3b9caf55b049b8a410fd4ce1d94675b8bd22d1d4b159ca8943c3218"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-multivariable.json",
+      "bytes": 6628,
+      "sha256": "acc8c28927be0bf73ed2bbc97721ddcb2faa7a640847d2d03403edaefb2b72ab"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-multivariable.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy-final.json",
+      "bytes": 7480,
+      "sha256": "71b4e0da24b46cbb8220d820c9d6c9d3e847b9c09d810d6dafe1aecb1fbdef1f"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy-final.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy-prompt.txt",
+      "bytes": 2058,
+      "sha256": "75beda38133c174e99a44cbb3805146097ce81370f0ae46496d4f7a1c0dfb3b4"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy-source-prompt.txt",
+      "bytes": 740,
+      "sha256": "feeb796d69dc611b533c70d45ac607dcbe3cec21788fb492381055762091779c"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy-source.json",
+      "bytes": 1858,
+      "sha256": "c16f7b117ca690f51e9025535ca76256793938219b807047844cc5491700dbb6"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy-source.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy.json",
+      "bytes": 7546,
+      "sha256": "75382ab0402ee36bb8085eac3eae36a7f93d877e25c3a34829e4c77a742480d7"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-pre-cauchy.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-quantitative-prompt.txt",
+      "bytes": 1408,
+      "sha256": "000da603ab488c19125d2716bb1a8cfed6ccd44de4c47e1f323dbc7a96600324"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-quantitative.json",
+      "bytes": 7533,
+      "sha256": "95f570465d7b2f02816305679f48e8b25fa4e50c7dc825ec5fd55f9ae92479a6"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resonance-correction-prompt.txt",
+      "bytes": 1534,
+      "sha256": "e397e056cd4f81cd14cefb5dc822e1cc597da9500fb911b9c5ead5c53502bdaf"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resonance-correction.json",
+      "bytes": 7407,
+      "sha256": "b3fc1a23dace49cc772443c470d7b57706b851063e09fd748416a2a71e7ce808"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resonance-correction.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resonance-prompt.txt",
+      "bytes": 2367,
+      "sha256": "967c2119e8dbc795b1016bb1de842d24b8353409138a89d6977bd1f3dadcd879"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resonance.json",
+      "bytes": 7073,
+      "sha256": "5f5491b6c0de7a370bc1b084938b7a29c849980edf494d28ca1740cb3c84d7b3"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resonance.stderr",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resume-prompt.txt",
+      "bytes": 1974,
+      "sha256": "2c32134b8ba0c7c10f6e968ad5f62d18c479d89b30468725a601351e1ae43070"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/claude-resume.json",
+      "bytes": 7326,
+      "sha256": "4a499928e14d2b3a48d4347b720d43f800e47ae46868d611a89675ac4fbf26f3"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-build.log",
+      "bytes": 526,
+      "sha256": "75d77825004dfdccb146c2d20ee1dcdf63fce9cf4e2153da7eb61060124d3863"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-roundtrip/export.log",
+      "bytes": 2449,
+      "sha256": "f6af8f6b715c8e0352211c8c72b20a656fef08483337204885a71de52ee0e251"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-roundtrip/pack.log",
+      "bytes": 10035,
+      "sha256": "c2b0ef229803149cf6373277f514079997fed5ea43d5722c570844782a9de5b0"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-roundtrip/source-storage.json",
+      "bytes": 603,
+      "sha256": "d56115dd6a5265e2e6638a9bfcce1b824571949691a634cb99cc52bd6770a963"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-roundtrip/storage.json",
+      "bytes": 200,
+      "sha256": "dbb0d5968ee2762f01937358e132bf99c4fd35c1e71336547bc352dca987c0a8"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-verification/decoded-compression.json",
+      "bytes": 254,
+      "sha256": "979637dce5ddb5e95f700c4b277e7cee4d2aa583eb61fa1bbab978dfff3ffe5b"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-verification/environment.json",
+      "bytes": 317,
+      "sha256": "97e29f4ec73c7bd3c2a8c46d02ce80484e1a46ad69e532bcc86cff58e87c6823"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-verification/kernel.json",
+      "bytes": 2938,
+      "sha256": "c6eb8a39d998fb7e7e233cdd015805747c94ae87ccffe6c506cee21e94cb5300"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-verification/verification.json",
+      "bytes": 4263,
+      "sha256": "7eead0126e63734867c09ac7462c1103139c5721ea7390bb121e0c1c248429d6"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-verification-run.log",
+      "bytes": 9495,
+      "sha256": "b7c809645a484672fd087f1e8b13f4e519f8ac6bec822b181fd0443d8b02e75f"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-cutoff-verification.json",
+      "bytes": 732,
+      "sha256": "4fe3da6fed31cc19a7211e4d4745bed814aaca665e74870a61bfb7efe96e5ae4"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-restored.json",
+      "bytes": 1068,
+      "sha256": "76136f926f894ab44c5b98097ad76907b62f0f7e9ca07dc41615788ac333e105"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-block-restored.log",
+      "bytes": 541,
+      "sha256": "4e00b8cbd1b7e17c84477ca3861fdb7bdf40a7f724a0c4263e55e749b8847797"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-build.log",
+      "bytes": 910,
+      "sha256": "42667c8cc2ec73579552788e8e52c0f7d5ea4aceaedc1b6d8b297b2939164baa"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-roundtrip/export.log",
+      "bytes": 2619,
+      "sha256": "2d42e675d31e1ef038834054e6f92e21f6ddfad2febe5d86376af7a8ed5674f7"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-roundtrip/pack.log",
+      "bytes": 8157,
+      "sha256": "28de0167a68b56d16ee9e036c7a26a4494697aeedb68c5697e81ed6a186373af"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-roundtrip/repack.log",
+      "bytes": 8587,
+      "sha256": "ba27730a3702e03ea01781db196b06dd944aec86fcda22381516768fbca2f429"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-roundtrip/source-storage.json",
+      "bytes": 469,
+      "sha256": "073afbf0b53a6b4d243a249723bfaff9941fef07267bad12a5b47dfc0be02d12"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-roundtrip/storage.json",
+      "bytes": 200,
+      "sha256": "6e77df04cea3be1b66ace6476fcdb4ed4f8360bbde65d30b1657dca303dee788"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-verification/compression.json",
+      "bytes": 705,
+      "sha256": "737f9841275fb92e67c99f30777505c42e321729f76a794ffeb0caba1e197950"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-verification/environment.json",
+      "bytes": 330,
+      "sha256": "b27565c6c014657a5524990d1210e400890a35a0cd71a8ff93b0626c38243a41"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-verification/kernel.json",
+      "bytes": 2951,
+      "sha256": "4ece61c4724f584c4db17741174212db045c4e2197deb927e21d01f5e763da1f"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-verification/verification.json",
+      "bytes": 4289,
+      "sha256": "b11cd4c50165eb6b51a2df91bcde70de17ce6a3c504a935c87f7158e62ce1f5f"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-verification.json",
+      "bytes": 4099,
+      "sha256": "b54ae23ec1b7cd7193a4bf0dd41645e3e224d1cea28fe92f6335f8744a73d4b6"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/common-frequency-count-verify.log",
+      "bytes": 8875,
+      "sha256": "8bea21d805fe787f23ec514e7d86b8be0b83609be04391a8916f0c18fd6af53d"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/compiler-build.json",
+      "bytes": 574,
+      "sha256": "0083cb9898271991997dace05886bb5204cc0584950f96cc67dfd2f3e6ef6658"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/compiler-env.json",
+      "bytes": 2573,
+      "sha256": "d563b49e26d1af6815f16b79911143930f4d6d57be3f64b44ad3faa398a234e4"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/OAI08.command.json",
+      "bytes": 516,
+      "sha256": "cb9d950dc8842a932c3fda0781433d072ddff65535b2f65f9a842e61cfe43e8e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/OAI08.lean",
+      "bytes": 2822,
+      "sha256": "548167706449b93cacbc3483801c10af33169d30e11a34560f178b2fdb6b9780"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/OAI08.log",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/OAI08.result.json",
+      "bytes": 68,
+      "sha256": "fd5f3aa8efd288ca48eea4d233abcdbb809bd3420417a903d2dd710f3764a55e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartIV.command.json",
+      "bytes": 518,
+      "sha256": "9c71996608e226bce13e1af360255d200553a50549cd2229426059fca650d939"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartIV.deps.log",
+      "bytes": 7102,
+      "sha256": "5bfad8699eb9736048be0a3d21ed90f7fea977f391dd0243b015c9f9459a956e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartIV.lean",
+      "bytes": 2529145,
+      "sha256": "060dcce2bc90f1d97df2f9dcbe4f0e04c1bb55213440db35810ef7b49ceac1b8"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartIV.log",
+      "bytes": 19049,
+      "sha256": "b722713eec9213350a5268440bd99e9a659e6b7bf0ae98a0668f04070d15e49d"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartIV.result.json",
+      "bytes": 71,
+      "sha256": "ba1b4a64458ae3f7ebdf4479659bdd107797da4d2f8f64071597a94f3d8e7fd5"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartsI_III.command.json",
+      "bytes": 526,
+      "sha256": "9154b52ca35dd9e00fabb6f29e4808216df5fcac765d920437841de4de26986d"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartsI_III.deps.log",
+      "bytes": 2793,
+      "sha256": "497b320682e23bbbbc3651e6a43c383e19a3a1694d29524e5cdc00af0a8b2214"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartsI_III.lean",
+      "bytes": 1835269,
+      "sha256": "09325a31b65b92b2af397e484c0f3adcc21fe62ef0c39f8b02432b89baff572c"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartsI_III.log",
+      "bytes": 17237,
+      "sha256": "cb466f8257c59d2634194842e798fd4ee886ae7d9745760272177add02c56eb2"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/PartsI_III.result.json",
+      "bytes": 73,
+      "sha256": "3f4b97c78d4deab6394a600db30f66020260370fd649a3a77747e705c7231ed0"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/SignatureAudit.command.json",
+      "bytes": 534,
+      "sha256": "fab77091427abed6f502c198ec4bdf5772b96f09eae2f9274107059091cfc792"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/SignatureAudit.deps.log",
+      "bytes": 306,
+      "sha256": "712976b993b7b39a2278a59d1d306f49fc2be4757378eb257004d4828f003892"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/SignatureAudit.lean",
+      "bytes": 2163,
+      "sha256": "fe730696e8aad37e62fc15d7ac9eb94c12ef0c8cada7755f51a30272290f3801"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/SignatureAudit.log",
+      "bytes": 1286,
+      "sha256": "12c6c667cc2a25e144756a2951961959e22d9273c1793675eba8641f3abb7076"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/SignatureAudit.result.json",
+      "bytes": 83,
+      "sha256": "0d6028ebca7c1529556a3d6d5259490dbea68d3272ae8a882e894a7debe68bc8"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/environment.before-relocation.json",
+      "bytes": 2879,
+      "sha256": "f47d05d9bfcb1fc19332ebc726a0234af5d420b649e5604e5e7997fcf03f15ee"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/environment.json",
+      "bytes": 2935,
+      "sha256": "5aadb805f2d3c3f718d0840dd0e7f48d6b9de7c56af73e801d17de300ccdf4db"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/provenance.json",
+      "bytes": 2206006,
+      "sha256": "4735b6717d9d5a04df20d09572fa1eedffa0c248cf2cdf7c355b45fa1465b00b"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/relocation.json",
+      "bytes": 2998,
+      "sha256": "b65d786af25546e737945121b0e3df816afcaae30c5d9506ffba0c0bc9a552ea"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/replay.py",
+      "bytes": 1538,
+      "sha256": "d4fc0ea691d8f24a9cf6d5ac18478150f41ff84620b0df446c48ebd01f7ffc4e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-import/result.json",
+      "bytes": 41304,
+      "sha256": "047255e0cb54dec0d8e9379c9546888a9fbcba3e8bd58c5cc8f40e304f200329"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-build.json",
+      "bytes": 609,
+      "sha256": "bede9f60248f096d185272fae1ad27dcde96127fa88369b0149bb5170a6b2ab4"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-build.log",
+      "bytes": 262,
+      "sha256": "07c338de9e0ed020c6f2d9cb927d78cf78034dd23ceb1a979801b09fa0335c42"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-env.json",
+      "bytes": 3093,
+      "sha256": "331feb7e99b7afedc96fe5bab3f9da7ae5335d514e6fc1cf884dcde7a1afbf85"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-export.log",
+      "bytes": 3194,
+      "sha256": "ed97710024b2b4394ad95e1267c096fbf27bf98166826604f54e719542a5bedd"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-pack.log",
+      "bytes": 20017,
+      "sha256": "406a27881dd33ea5fb7ab917d8e2f9687d796c4da9c19eb841faa5717012aa7d"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-roundtrip/export-command.json",
+      "bytes": 746,
+      "sha256": "15c80da143712c0b774ac6edd2998dcc27642c0b9815d2e75037e937cd23981b"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-roundtrip/export-compression.json",
+      "bytes": 318,
+      "sha256": "958adce8367c1c4af5c73e2e517bd0c5d43baf9ed35c6a2ef1611a1171f6a38a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-roundtrip/pack-command.json",
+      "bytes": 546,
+      "sha256": "73c9fc21ee0dc0ca43a31048c18d7e723caf84bbfc0c4f7613d178d6325cebdc"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-roundtrip/source-storage.json",
+      "bytes": 464,
+      "sha256": "cb7290c11fba566c61e2ffc847407d01144ac5056074fce1793bc4c372a38d77"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-roundtrip/storage.json",
+      "bytes": 774,
+      "sha256": "8ce803f3b0402a0251c85d8cecf814c5f8ca7d6e265324d18c1cde24333a9162"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-roundtrip/verification.json",
+      "bytes": 39,
+      "sha256": "33173380c05f9eb0c27266973873cba589efa5268bbfae07a09cc6a3888a7f4e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verification/decoded.receipt.json",
+      "bytes": 93,
+      "sha256": "a528b482318bb463150c7ee581161fccdebb554f5585944ec2c52fb4e9a4c333"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verification/verification.json",
+      "bytes": 20,
+      "sha256": "df5df6a6a7c9395b035226697e6c41cc0ed0096ce8ec62b76a0a198339dffc09"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verification-500m/decoded-compression.json",
+      "bytes": 367,
+      "sha256": "ec3d6a28287afba4cf9f4c9dc18971e1c80f196661cbe09b83d4abf901cc0d38"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verification-500m/environment.json",
+      "bytes": 298,
+      "sha256": "1f902253f86f89f72aa5e488e69b1d09b7d58acd05cafc61a40dff2c9a7cc280"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verification-500m/kernel.json",
+      "bytes": 2920,
+      "sha256": "36bcf4c4a7661f1435d943994a8264fc0d70acdab9906fd8fdc9f29be907447c"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verification-500m/verification.json",
+      "bytes": 4226,
+      "sha256": "39d6ec983ebb1f6e0b3e3c3e71e74f1621e671e87f0cf99c011f6ff47dcd2914"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verify-500m.log",
+      "bytes": 14227,
+      "sha256": "23d1301057c3f16318e5da791cdd6aab9003e8c1ac3f6d250710c5e7b969bd8a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verify-command.json",
+      "bytes": 461,
+      "sha256": "7cddfdf8c1fa87c4c45017e8eeff1c75a5f426a6752e63bf6f788dc7409effcc"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/liu-mertens-verify.log",
+      "bytes": 1380,
+      "sha256": "4dbccc1f2a389d953ce664b303000ed1702aaca61003df220791ee9fcaccf943"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/local-ring-results-audit.json",
+      "bytes": 1193,
+      "sha256": "49cfafcecd8bde2cf6fa48d297fd2d63829bb6530ee2ef7cb6470699e0da0dcd"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mertens-target/decoded.receipt.json",
+      "bytes": 205777,
+      "sha256": "ae5d83f407055d83e6730346ac35ea62231430742a1b6a9c723598b4b5b79dd3"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mertens-target/environment.json",
+      "bytes": 296,
+      "sha256": "59a1dcfeda1f800589019050c1b0b17c933748044d8655f756cc403f8e4ae6e5"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mertens-target/kernel.json",
+      "bytes": 2915,
+      "sha256": "21cfc9fe72cf2b09d384bcef8f12ca282d1aa3c1a4b9c00578c6f5c96c6729ee"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mertens-target/verification.json",
+      "bytes": 4184,
+      "sha256": "11d7c142d2b19df26a04223821cde8869c452de00ef7af09321468adc09f0ca1"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mertens-target.log",
+      "bytes": 7466,
+      "sha256": "692336daa56af7a52d6d4aef29dfcd049fa9e597b7d54ec477c3a2789e4cc5f9"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mixed-spin-build.log",
+      "bytes": 321,
+      "sha256": "697df545181ea02f332542e783dab910438191956e6ed5503fc0962f8a0f0f21"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mixed-spin-roundtrip/decoded.receipt.json",
+      "bytes": 30313,
+      "sha256": "a289191e623fa9ec94c376d08208d03792b30ef0f1c830ceca4a1590e752cc5e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mixed-spin-roundtrip/environment.json",
+      "bytes": 297,
+      "sha256": "fbd0814ddc89351fab874610323bd6f1fd6d66e5954638bb7b86c4630e485577"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mixed-spin-roundtrip/kernel.json",
+      "bytes": 2919,
+      "sha256": "8f69f6ad30560905b2d78fb9ffa7b630d87486bc66e46db6ecddf226344261b9"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mixed-spin-roundtrip/verification.json",
+      "bytes": 4188,
+      "sha256": "e10a667b2d830846d73e18413c3501fc6c54486a3037f19b18a5125a6123be28"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/mixed-spin-roundtrip.log",
+      "bytes": 1774,
+      "sha256": "6e4df8437845ef4d5063bdd207dc23064093db4f1062733047ebfdbd459f8cca"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-build.log",
+      "bytes": 569,
+      "sha256": "21c0d484812558aa4cfed76f541d191edb42e438d5f826983c9195ac0330aa20"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-roundtrip/decoded.receipt.json",
+      "bytes": 390520,
+      "sha256": "2842b0ef4792573df8cd4e9d198a0dab63b59e2e42dcba1ff6b71e4dfdeabb02"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-roundtrip/environment.json",
+      "bytes": 308,
+      "sha256": "e8e807e96dfe6425adca6da22077118d6a4fa629dd45a7ff9918bb49ae32858e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-roundtrip/kernel.json",
+      "bytes": 2930,
+      "sha256": "5f6466534f14d10cfe60669cbba9462ac77fb751d548a14b0d911c8b8c49d7c8"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-roundtrip/verification.json",
+      "bytes": 4211,
+      "sha256": "75e899334155854d9410ed3ae95db09604b3028d0bea18d9ddc9767005193acb"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-roundtrip.log",
+      "bytes": 4947,
+      "sha256": "8bd5992d2559fc817b9279b983fcb23548c1bdaa83b7ac3dadecefdd7c089b7a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/monotone-spin-verification.json",
+      "bytes": 922,
+      "sha256": "b141a28ae55e604a1ac6db2c863a4a08b7b21145dc55a1f8553a11dee256ff2c"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-cross-terms.json",
+      "bytes": 2253,
+      "sha256": "906e7135aef1b288e9ece3c2a8ad65c552c747f734b204ead79fd4b9586626cb"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-cross-terms.log",
+      "bytes": 631,
+      "sha256": "c307f59390164240e67eea511cc35e2c16144ba8a246caf5f40bc48e3dfb57c0"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-cross-terms.n",
+      "bytes": 151,
+      "sha256": "42f6a4b975c551547be93f5b718ad9aa023c22eaf54df3b36ecdda96b9ebcecd"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-build.log",
+      "bytes": 557,
+      "sha256": "ecc7ff4b9c82cd9b185f172ac08735737dc91483c2fede34d537b2febe7adbfc"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-roundtrip/export.log",
+      "bytes": 1420,
+      "sha256": "5f68f036b8888cafb48233b936219da8da8fd0e40fbec700882ff41100e0ec67"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-roundtrip/pack.log",
+      "bytes": 3607,
+      "sha256": "b3b0f74dc67b1ececc1df48a2e8d49356f9e30527dd72b9bfb53ed4ae681fd9b"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-roundtrip/source-storage.json",
+      "bytes": 606,
+      "sha256": "cd60f8689b6e0de6dc5d037883d2ea55a9ce5fa4527549c38e9ff0d536db44fa"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-roundtrip/storage.json",
+      "bytes": 126,
+      "sha256": "cf39162177c35e10a560e24c36238e206b9782f0193af90137f43828781ce7fe"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification/decoded-compression.json",
+      "bytes": 255,
+      "sha256": "fc7e179b6484aaa34b450fcca8029c7a3e3054190b18306350ec87ad09fb148f"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification/decoded.receipt.json",
+      "bytes": 796778,
+      "sha256": "6be498e2dd6c7d4f2fb9c2705f4e722c1452c14d1ff85f4bd5144cd7c1ea3ad1"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification/environment.json",
+      "bytes": 320,
+      "sha256": "af0d54fcb3ceb09d285ddf2cbc6cd0abc15ef4ecd2ac771d47a02c61133bb22e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification/kernel.json",
+      "bytes": 2942,
+      "sha256": "1c6b56aacc140d7e88765ab0da27f176f06e4851cb7c0b486bfa70ad6835b871"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification/verification.json",
+      "bytes": 4269,
+      "sha256": "008a94fcb16659d83fa482d0b000f3a655a12328e24b555fdbb4fb7cfa5a8d80"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification-run.log",
+      "bytes": 4619,
+      "sha256": "1b66eedec6870cddbca5a1f0d963d4737b6dce5598ed8c21bf06bdec5d930128"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/multi-variable-sextic-verification.json",
+      "bytes": 3738,
+      "sha256": "d07d58b447b7cf8438d0ffa6c1ed9669b6c0c82a6f74a4abbfbd53382fd6a0b0"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-build.log",
+      "bytes": 365,
+      "sha256": "b311b92e5a799fddf19636acab4cf3326f8b064290e8d12a58662b05dae75089"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-roundtrip/decoded.receipt.json",
+      "bytes": 241930,
+      "sha256": "0103ec062cdb7b7bb258f1ee634da8adf6d10313f46b22484f2bcd95a30a5b17"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-roundtrip/environment.json",
+      "bytes": 304,
+      "sha256": "649e03721a77e1302990cd5b6cca3bd4d66cfbe3c48ec24f0e454489582623bd"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-roundtrip/kernel.json",
+      "bytes": 2926,
+      "sha256": "794b14c4a29ba086f8575a3d7323076967ee89613ef8c08a55e54410f68f3d3d"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-roundtrip/verification.json",
+      "bytes": 4203,
+      "sha256": "2a012df8c5beb13676cd2f625bb96776fc783e63be5594e8e3ff6b7b2b006baa"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-roundtrip.log",
+      "bytes": 3073,
+      "sha256": "08092d212183774b94fbe83ae9e8c33d958dc7da11cb659fe4e3237f2668d5d3"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/prime-cutoff-verification.json",
+      "bytes": 1441,
+      "sha256": "83cfc638dd6eac6ac0fba71cfeec7ff80c327fef7d19af114aefd91265f8c97a"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rh-endpoint-restored.json",
+      "bytes": 8034,
+      "sha256": "0ac7a2e82e1003be04357d7f22d4fcb7b7ce5d8e6f0a070acbf17f8276f3e9bd"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/root-parity-audit.json",
+      "bytes": 402,
+      "sha256": "d3332b59307f94db2ef3478088f2f414f4e0ee927f3e5f620f797e9099cf6959"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/root-parity-audit.log",
+      "bytes": 78,
+      "sha256": "d672bd6e3d07943a44456ffd4d8e1229fe9bb9f63bfb8bec188c3a2e0f843926"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-detector-contour-build.json",
+      "bytes": 876,
+      "sha256": "37bc3ab064111165bc5f81c98f16a0e536cbbfc47ee467ebe1580672685051da"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-detector-contour-build.log",
+      "bytes": 465,
+      "sha256": "eafca4d0f43d02783866eb0e0d0e035f7f2c14203d6c1dc908659f5d0b0c8f42"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-detector-euler-build.json",
+      "bytes": 4209,
+      "sha256": "ebce0d0cd128a47ec7bdfbbdc3cd7a832ca6f7d569f73ef83fc193b5ef12463d"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-detector-euler-build.log",
+      "bytes": 1276,
+      "sha256": "b82a928776a9ab8424c919ae8cd94ed968de3227b4f563e8e219cacec2f5f285"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-detector-signal-build.log",
+      "bytes": 1622,
+      "sha256": "28cdf301ec80c1e0fdb879d2efe303ce5d05e5d7dfe7fffa6201e2b439fd0abc"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-prime-correlation-build.log",
+      "bytes": 730,
+      "sha256": "08f3c9ed20385402e6baa0c7964e9ef641b0447742db36b36c27fadba5c1a872"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/rough-sieve-budget-build.log",
+      "bytes": 980,
+      "sha256": "37ebcbf7a57e999aa628f2ab5cb4892d83391f1bfdafaf54802dd78977fee62e"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-gram-build.log",
+      "bytes": 174,
+      "sha256": "a5f2e937ff5791c6472319391f027c7d3769cedf44fe3a489f8f0faf79671eed"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-gram-roundtrip/decoded.receipt.json",
+      "bytes": 59197,
+      "sha256": "94b22d712635d0f4d3f55c5f25843d376fe05ed74bbc7d0346b33d4759eee838"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-gram-roundtrip/environment.json",
+      "bytes": 294,
+      "sha256": "fd35319ec51d002b3830dbf33d271e18d95978b67067b3d44e2989987b427202"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-gram-roundtrip/kernel.json",
+      "bytes": 2916,
+      "sha256": "968b0a8716a6804ee138f8439c7cedb7f4ae371d2294e9d906239478d2fb02b5"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-gram-roundtrip/verification.json",
+      "bytes": 4182,
+      "sha256": "eb8124351819ef3bf381f05d38749bea9f2265880242549cbbbdedc254de2903"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-gram-roundtrip.log",
+      "bytes": 1853,
+      "sha256": "6ab5f5d6d4364fef4756714ef21fe624657b58868a4ff8264e62412e05f82775"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-restored/decoded.receipt.json",
+      "bytes": 28457,
+      "sha256": "6e8e8a055b4dc98084f466fabae1570c32752ca86a219b6e87cdd0a239878404"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-restored/environment.json",
+      "bytes": 301,
+      "sha256": "787d5ae798fe53918e4f4ac6f155d13098656b28dff67c54e5250a2a5ee198a5"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-restored/kernel.json",
+      "bytes": 2923,
+      "sha256": "e202b9e0210e807c84a440a000d3bbdc5af90a2b7a597b0a15f5f48768a1154b"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-restored/verification.json",
+      "bytes": 4196,
+      "sha256": "633bbff5569b7794fd1f7ede9548f6d8f3e111a7e74fa36a3d6dfd37431fdeb7"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/spin-restored.log",
+      "bytes": 1477,
+      "sha256": "98a068364a701dfd5c9bedf2a359ce25a0159d918fbea8904141c074f6585062"
+    },
+    {
+      "path": "theories/mathematics/fundamental-theorem-of-mathematics/FTM/.build/workflow-recovery.json",
+      "bytes": 3842,
+      "sha256": "f65a64f5fe1b8587f80cfaed348cb3d1c136f88b0c0d86965bfa0415d4d6f705"
+    }
+  ],
+  "ignored_total": 99539,
+  "format": "n.phase0-preservation.v1",
+  "local_date": "2026-11-04",
+  "history_shelves": [
+    {
+      "source": "n-history-extraction.git",
+      "source_branch": "main",
+      "branch": "shelf/phase0-20261104-history-main",
+      "commit": "d70e66488bea983770d125d7c413ff826524b8d1"
+    },
+    {
+      "source": "n-history-extraction.git",
+      "source_branch": "hypertui-app",
+      "branch": "shelf/phase0-20261104-hypertui-app",
+      "commit": "915e8a1bc6bd94615df2e6fcb8d04b4fba2c3f91"
+    },
+    {
+      "source": "n-history-extraction.git",
+      "source_branch": "hypertui-extraction-map",
+      "branch": "shelf/phase0-20261104-extraction-map",
+      "commit": "6efb1076371db4b8482b994512b963270a26c59d"
+    }
+  ],
+  "main_preservation_commits": {
+    "claude_n1": "053530250",
+    "codex_rh": "d0f34ccef"
+  },
+  "takeover": {
+    "session": "b1359fa4-9c50-407a-a95d-219e37568235",
+    "user_authorized_before_session_finished": true,
+    "local_session_stopped": true,
+    "cloud_check_kept_running": true
+  },
+  "removed_worktrees": [
+    "/Users/pedroantoniovillanuevajuarez/Developer/Near/N-resume-20261103",
+    "/Users/pedroantoniovillanuevajuarez/Developer/Archive/n1-precompiler-20261103-90fe35c/held-filtered-worktree"
+  ],
+  "removal_approval": "Pedro explicitly confirmed: Remove both retired worktrees",
+  "retained_dependency": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice",
+  "remote_verified_refs": {
+    "refs/heads/main": "ca143822c3ae913feb1b411427a53b208b65788f",
+    "refs/heads/shelf/phase0-20261104-extraction-map": "6efb1076371db4b8482b994512b963270a26c59d",
+    "refs/heads/shelf/phase0-20261104-history-main": "d70e66488bea983770d125d7c413ff826524b8d1",
+    "refs/heads/shelf/phase0-20261104-hypertui-app": "915e8a1bc6bd94615df2e6fcb8d04b4fba2c3f91",
+    "refs/heads/shelf/phase0-20261104-n-resume-ignored": "bbfde26ee3ce4c71fbb102a59b50153156b9e3a0"
+  },
+  "phase0_status": "Preservation and approved worktree removal complete; dependency-clone removal deferred until independent build and separate approval"
+}

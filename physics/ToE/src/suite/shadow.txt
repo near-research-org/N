@@ -1,0 +1,3 @@
+b = 0.5: captured   b = 12: escaped
+capture below b = 5.5073 GM/c^2;  Einstein 5.1962;  ratio 1.0599
+circular light orbit: 4 GM/c^2 (Einstein 3 GM/c^2)

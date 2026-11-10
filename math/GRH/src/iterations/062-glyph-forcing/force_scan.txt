@@ -1,0 +1,8 @@
+base W_0, S = 0.9: new glyph q ∈ (1.05, 2.460); λ without it = -6.62e-03
+   positive for q in: [(np.float64(2.0032), np.float64(2.0314))]
+base W_0, S = 1.0: new glyph q ∈ (1.05, 2.718); λ without it = -3.04e-02
+   positive for q in: [(np.float64(2.0027), np.float64(2.0027))]
+base W_1, S = 1.2: new glyph q ∈ (2.05, 3.320); λ without it = -6.45e-04
+   positive for q in: [(np.float64(3.001), np.float64(3.0042))]
+base W_1, S = 1.25: new glyph q ∈ (2.05, 3.490); λ without it = -9.07e-03
+   positive for q in: nowhere

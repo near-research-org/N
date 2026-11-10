@@ -1,0 +1,12 @@
+atoms
+  helium ground state, wave mechanics with screening Z_eff = 27/16: -77.49 eV (measured -79.01)
+  positronium ground state (reduced mass m/2, whole turns per orbit): -6.803 eV (measured -6.80)
+  muonic hydrogen 2p - 1s (reduced mass 95.0 MeV): 1.896 keV (measured 1.899 keV)
+stars
+  white dwarf limit (Pauli put in, mu_e = 2): 1.434 solar masses (heaviest white dwarfs ~1.35; type Ia ~1.4)
+heat radiation
+  Stefan-Boltzmann constant from locked spins E = hbar omega with Bose counting put in: 5.6704e-08 W m^-2 K^-4 (5.6704e-8)
+weak decays
+  neutron lifetime from a short-range interaction of strength G_F (G_F, V_ud, g_A put in): 880.6 s (878.4 +- 0.5 bottle, 887.7 beam)
+hydrogen lines
+  Balmer alpha from whole turns per orbit (reduced mass): 656.47 nm in vacuum (measured 656.47 nm vacuum, 656.28 nm air)

@@ -1,0 +1,42 @@
+sieve 18.2 s
+
+== C2 rotations: P_N(w) = sum z^Omega at roots of unity vs Selberg-Delange N (log N)^(w-1) G(w)/Gamma(w)
+  k=2 N=   1000000: |P_N(w)|=       530.0  |main|=         0.0  P/main=1.617-502169614251552.750j  |P|/sqrtN=     0.53
+  k=2 N=  10000000: |P_N(w)|=       842.0  |main|=         0.0  P/main=1.620-108587599291355.125j  |P|/sqrtN=     0.27
+  k=2 N= 100000000: |P_N(w)|=      3884.0  |main|=         0.0  P/main=1.504-65423120561946.516j  |P|/sqrtN=     0.39
+  k=2: counts of Omega mod k minus N/k at N=100000000: [-1942.  1942.]  scale N/(log N)^(1-cos(2pi/k)) = 294705.8
+  k=3 N=   1000000: |P_N(w)|=     33084.3  |main|=     33270.0  P/main=0.944-0.314j  |P|/sqrtN=    33.08
+  k=3 N=  10000000: |P_N(w)|=    266187.8  |main|=    264017.8  P/main=0.971-0.272j  |P|/sqrtN=    84.18
+  k=3 N= 100000000: |P_N(w)|=   2196733.0  |main|=   2160953.0  P/main=0.989-0.237j  |P|/sqrtN=   219.67
+  k=3: counts of Omega mod k minus N/k at N=100000000: [  217746.7 -1363060.3  1145313.7]  scale N/(log N)^(1-cos(2pi/k)) = 1264857.2
+  k=4 N=   1000000: |P_N(w)|=    101493.4  |main|=    112571.8  P/main=0.893-0.121j  |P|/sqrtN=   101.49
+  k=4 N=  10000000: |P_N(w)|=    886299.2  |main|=    964901.3  P/main=0.912-0.109j  |P|/sqrtN=   280.27
+  k=4 N= 100000000: |P_N(w)|=   7862606.3  |main|=   8442886.2  P/main=0.926-0.098j  |P|/sqrtN=   786.26
+  k=4: counts of Omega mod k minus N/k at N=100000000: [-1532356. -3619803.  1530414.  3621745.]  scale N/(log N)^(1-cos(2pi/k)) = 5428681.0
+  k=6 N=   1000000: |P_N(w)|=    284366.8  |main|=    300714.8  P/main=0.946-0.012j  |P|/sqrtN=   284.37
+  k=6 N=  10000000: |P_N(w)|=   2653738.2  |main|=   2784078.1  P/main=0.953-0.012j  |P|/sqrtN=   839.19
+  k=6 N= 100000000: |P_N(w)|=  24975339.6  |main|=  26042666.2  P/main=0.959-0.012j  |P|/sqrtN=  2497.53
+  k=6: counts of Omega mod k minus N/k at N=100000000: [-8037996.7 -6240575.7  3158539.3  8255743.3  4877515.3 -2013225.7]  scale N/(log N)^(1-cos(2pi/k)) = 23299530.1
+
+== C4 half-glyph walks W_S(N) = sum (-1)^{Omega_S(n)}
+  primes=3mod4      : W(N)/sqrtN at N=10^k: [0.126, 0.06, 0.025, 0.008, 0.004, 0.001]  max|W|/sqrtx over x in[100,N]: 0.497, max|W| = 27
+  odd-index primes  : W(N)/sqrtN at N=10^k: [0.0, 0.22, 0.234, 0.182, 0.147, 0.12]  max|W|/sqrtx over x in[100,N]: 0.552, max|W| = 1788
+  random half       : W(N)/sqrtN at N=10^k: [1.518, 0.74, 0.746, 0.276, -0.264, -0.256]  max|W|/sqrtx over x in[100,N]: 2.146, max|W| = 4035
+  lambda (all)      : L(N)/sqrtN: [-0.443, -0.94, -0.911, -0.53, -0.266, -0.388]  max|L|/sqrtx: 1.298
+  check (-1)^{Omega_3mod4(n)} == chi4(odd part of n) for n<= 1000000 : True
+
+== C3 class dilation: sum_{d<=N squarefree} L(N/d) == 1
+  holds at 3029 cutoffs: True
+  N=1000000: short=-26043  long=17532  -Q(U)L(U)=8512  sum=1  (each / N^(3/4): -0.824 0.554 0.269)
+  N=10000000: short=-143150  long=100779  -Q(U)L(U)=42372  sum=1  (each / N^(3/4): -0.805 0.567 0.238)
+  N=100000000: short=-831737  long=259936  -Q(U)L(U)=571802  sum=1  (each / N^(3/4): -0.832 0.260 0.572)
+
+== C5 block entropy of directions (bits per step), N = 100000000
+  k= 1: H_k/k = 1.000000   patterns seen 2/2   finite-sample cap log2(n)/k=26.575
+  k= 2: H_k/k = 1.000000   patterns seen 4/4   finite-sample cap log2(n)/k=13.288
+  k= 4: H_k/k = 1.000000   patterns seen 16/16   finite-sample cap log2(n)/k=6.644
+  k= 8: H_k/k = 1.000000   patterns seen 256/256   finite-sample cap log2(n)/k=3.322
+  k=12: H_k/k = 0.999998   patterns seen 4096/4096   finite-sample cap log2(n)/k=2.215
+  k=16: H_k/k = 0.999971   patterns seen 65536/65536   finite-sample cap log2(n)/k=1.661
+  k=20: H_k/k = 0.999622   patterns seen 1048576/1048576   finite-sample cap log2(n)/k=1.329
+done 33.5 s

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "scope": "Explicit library targets in the preserved root Lake workspace; not every optional upstream test, example, or heavy verification target.",
+  "targets": [
+    "@mathlib/Mathlib",
+    "@PrimeCert/PrimeCert",
+    "@leancert/LeanCert",
+    "@PrimeNumberTheoremAnd/PrimeNumberTheoremAnd",
+    "@PrimeNumberTheoremAnd/PrimeNumberTheoremAndZetaFive",
+    "@PrimeNumberTheoremAnd/PrimeNumberTheoremAndCatalan",
+    "@PrimeNumberTheoremAnd/PrimeNumberTheoremAndSiegelZeros",
+    "@PrimeNumberTheoremAnd/PrimeNumberTheoremAndErdos970",
+    "@StrongPNT/StrongPNTErdos970",
+    "@/+OAI.NumberTheory.DirichletL.Nonvanishing",
+    "@/+OAI.NumberTheory.TwoPointCorrelations.FinalMain",
+    "@/NativeFrontier"
+  ],
+  "excluded_unpreserved_root_targets": ["PNTProof", "UpstreamAxioms", "ComparatorChallenges"],
+  "separate_heavy_verification_targets": ["@leancert/Li2Verified", "@leancert/BKLNWVerified"],
+  "axioms_policy": "Compilation is not a proof audit. Preserve and report the original declaration axiom sets; upstream sorryAx must be visible and cannot count as a standard-axioms theorem."
+}

@@ -1,0 +1,881 @@
+{
+  "schema_version": 1,
+  "description": "Pinned Part A CKM, neutrino mixing and Planck parameter summaries.",
+  "entries": [
+    {
+      "id": "ckm.lambda",
+      "area": "flavour",
+      "part": "A",
+      "quantity": "CKM Wolfenstein lambda",
+      "value": 0.22501,
+      "uncertainty": {
+        "minus": 0.00068,
+        "plus": 0.00068
+      },
+      "units": "1",
+      "source": {
+        "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+        "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+      },
+      "kind": "measurement",
+      "tests": "Quark mixing and CP violation in the three-generation CKM fit.",
+      "reference": {
+        "value": 0.22501,
+        "uncertainty": {
+          "minus": 0.00068,
+          "plus": 0.00068
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians.",
+        "source": {
+          "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+          "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+        },
+        "input_ids": [
+          "ckm.lambda"
+        ]
+      },
+      "correlated_with": [
+        "ckm.A",
+        "ckm.rho_bar",
+        "ckm.eta_bar"
+      ],
+      "likelihood_group": "ckmfitter_pdg2025",
+      "note": "Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians."
+    },
+    {
+      "id": "ckm.A",
+      "area": "flavour",
+      "part": "A",
+      "quantity": "CKM Wolfenstein A",
+      "value": 0.826,
+      "uncertainty": {
+        "minus": 0.015,
+        "plus": 0.016
+      },
+      "units": "1",
+      "source": {
+        "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+        "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+      },
+      "kind": "measurement",
+      "tests": "Quark mixing and CP violation in the three-generation CKM fit.",
+      "reference": {
+        "value": 0.826,
+        "uncertainty": {
+          "minus": 0.015,
+          "plus": 0.016
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians.",
+        "source": {
+          "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+          "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+        },
+        "input_ids": [
+          "ckm.A"
+        ]
+      },
+      "correlated_with": [
+        "ckm.lambda",
+        "ckm.rho_bar",
+        "ckm.eta_bar"
+      ],
+      "likelihood_group": "ckmfitter_pdg2025",
+      "note": "Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians."
+    },
+    {
+      "id": "ckm.rho_bar",
+      "area": "flavour",
+      "part": "A",
+      "quantity": "CKM Wolfenstein rho-bar",
+      "value": 0.1591,
+      "uncertainty": {
+        "minus": 0.0094,
+        "plus": 0.0094
+      },
+      "units": "1",
+      "source": {
+        "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+        "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+      },
+      "kind": "measurement",
+      "tests": "Quark mixing and CP violation in the three-generation CKM fit.",
+      "reference": {
+        "value": 0.1591,
+        "uncertainty": {
+          "minus": 0.0094,
+          "plus": 0.0094
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians.",
+        "source": {
+          "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+          "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+        },
+        "input_ids": [
+          "ckm.rho_bar"
+        ]
+      },
+      "correlated_with": [
+        "ckm.lambda",
+        "ckm.A",
+        "ckm.eta_bar"
+      ],
+      "likelihood_group": "ckmfitter_pdg2025",
+      "note": "Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians."
+    },
+    {
+      "id": "ckm.eta_bar",
+      "area": "flavour",
+      "part": "A",
+      "quantity": "CKM Wolfenstein eta-bar",
+      "value": 0.3523,
+      "uncertainty": {
+        "minus": 0.0071,
+        "plus": 0.0073
+      },
+      "units": "1",
+      "source": {
+        "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+        "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+      },
+      "kind": "measurement",
+      "tests": "Quark mixing and CP violation in the three-generation CKM fit.",
+      "reference": {
+        "value": 0.3523,
+        "uncertainty": {
+          "minus": 0.0071,
+          "plus": 0.0073
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians.",
+        "source": {
+          "citation": "A. Ceccucci, Z. Ligeti and Y. Sakai, CKM Quark-Mixing Matrix, PDG 2025 update",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-ckm-matrix.pdf",
+          "locator": "Section 12.4, Eq. (12.26), PDF page 12; CKMfitter-method global fit"
+        },
+        "input_ids": [
+          "ckm.eta_bar"
+        ]
+      },
+      "correlated_with": [
+        "ckm.lambda",
+        "ckm.A",
+        "ckm.rho_bar"
+      ],
+      "likelihood_group": "ckmfitter_pdg2025",
+      "note": "Pinned PDG 2025 global fit using the CKMfitter method; four independent Wolfenstein coordinates encode the three mixing angles and one CP phase. Asymmetric fit intervals are retained; joint likelihood and theory-error treatment are not represented by independent Gaussians."
+    },
+    {
+      "id": "pmns.no.theta12",
+      "area": "neutrinos",
+      "part": "A",
+      "quantity": "PMNS theta12 (normal ordering)",
+      "value": 33.68,
+      "uncertainty": {
+        "minus": 0.7,
+        "plus": 0.73
+      },
+      "units": "deg",
+      "source": {
+        "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+        "year": 2024,
+        "url": "https://arxiv.org/pdf/2410.05380",
+        "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+      },
+      "kind": "measurement",
+      "tests": "Three-flavour neutrino oscillations conditional on normal mass ordering.",
+      "reference": {
+        "value": 33.68,
+        "uncertainty": {
+          "minus": 0.7,
+          "plus": 0.73
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations.",
+        "source": {
+          "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+          "year": 2024,
+          "url": "https://arxiv.org/pdf/2410.05380",
+          "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+        },
+        "input_ids": [
+          "pmns.no.theta12"
+        ]
+      },
+      "correlated_with": [
+        "pmns.no.theta23",
+        "pmns.no.theta13",
+        "pmns.no.delta_cp",
+        "pmns.no.delta_m21_squared",
+        "pmns.no.delta_m31_squared"
+      ],
+      "likelihood_group": "nufit60_ic24_sk_no",
+      "note": "NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations."
+    },
+    {
+      "id": "pmns.no.theta23",
+      "area": "neutrinos",
+      "part": "A",
+      "quantity": "PMNS theta23 (normal ordering)",
+      "value": 43.3,
+      "uncertainty": {
+        "minus": 0.8,
+        "plus": 1.0
+      },
+      "units": "deg",
+      "source": {
+        "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+        "year": 2024,
+        "url": "https://arxiv.org/pdf/2410.05380",
+        "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+      },
+      "kind": "measurement",
+      "tests": "Three-flavour neutrino oscillations conditional on normal mass ordering.",
+      "reference": {
+        "value": 43.3,
+        "uncertainty": {
+          "minus": 0.8,
+          "plus": 1.0
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations.",
+        "source": {
+          "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+          "year": 2024,
+          "url": "https://arxiv.org/pdf/2410.05380",
+          "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+        },
+        "input_ids": [
+          "pmns.no.theta23"
+        ]
+      },
+      "correlated_with": [
+        "pmns.no.theta12",
+        "pmns.no.theta13",
+        "pmns.no.delta_cp",
+        "pmns.no.delta_m21_squared",
+        "pmns.no.delta_m31_squared"
+      ],
+      "likelihood_group": "nufit60_ic24_sk_no",
+      "note": "NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations."
+    },
+    {
+      "id": "pmns.no.theta13",
+      "area": "neutrinos",
+      "part": "A",
+      "quantity": "PMNS theta13 (normal ordering)",
+      "value": 8.56,
+      "uncertainty": {
+        "minus": 0.11,
+        "plus": 0.11
+      },
+      "units": "deg",
+      "source": {
+        "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+        "year": 2024,
+        "url": "https://arxiv.org/pdf/2410.05380",
+        "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+      },
+      "kind": "measurement",
+      "tests": "Three-flavour neutrino oscillations conditional on normal mass ordering.",
+      "reference": {
+        "value": 8.56,
+        "uncertainty": {
+          "minus": 0.11,
+          "plus": 0.11
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations.",
+        "source": {
+          "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+          "year": 2024,
+          "url": "https://arxiv.org/pdf/2410.05380",
+          "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+        },
+        "input_ids": [
+          "pmns.no.theta13"
+        ]
+      },
+      "correlated_with": [
+        "pmns.no.theta12",
+        "pmns.no.theta23",
+        "pmns.no.delta_cp",
+        "pmns.no.delta_m21_squared",
+        "pmns.no.delta_m31_squared"
+      ],
+      "likelihood_group": "nufit60_ic24_sk_no",
+      "note": "NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations."
+    },
+    {
+      "id": "pmns.no.delta_cp",
+      "area": "neutrinos",
+      "part": "A",
+      "quantity": "PMNS Dirac CP phase (normal ordering)",
+      "value": 212.0,
+      "uncertainty": {
+        "minus": 41.0,
+        "plus": 26.0
+      },
+      "units": "deg",
+      "source": {
+        "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+        "year": 2024,
+        "url": "https://arxiv.org/pdf/2410.05380",
+        "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+      },
+      "kind": "measurement",
+      "tests": "Three-flavour neutrino oscillations conditional on normal mass ordering.",
+      "reference": {
+        "value": 212.0,
+        "uncertainty": {
+          "minus": 41.0,
+          "plus": 26.0
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations.",
+        "source": {
+          "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+          "year": 2024,
+          "url": "https://arxiv.org/pdf/2410.05380",
+          "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+        },
+        "input_ids": [
+          "pmns.no.delta_cp"
+        ]
+      },
+      "correlated_with": [
+        "pmns.no.theta12",
+        "pmns.no.theta23",
+        "pmns.no.theta13",
+        "pmns.no.delta_m21_squared",
+        "pmns.no.delta_m31_squared"
+      ],
+      "likelihood_group": "nufit60_ic24_sk_no",
+      "note": "NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations. Phase is periodic modulo 360 degrees and strongly non-Gaussian.",
+      "period": 360.0
+    },
+    {
+      "id": "pmns.no.delta_m21_squared",
+      "area": "neutrinos",
+      "part": "A",
+      "quantity": "Neutrino mass-squared difference m2^2 - m1^2 (NO)",
+      "value": 7.49e-05,
+      "uncertainty": {
+        "minus": 1.9e-06,
+        "plus": 1.9e-06
+      },
+      "units": "eV^2",
+      "source": {
+        "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+        "year": 2024,
+        "url": "https://arxiv.org/pdf/2410.05380",
+        "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+      },
+      "kind": "measurement",
+      "tests": "Three-flavour neutrino oscillations conditional on normal mass ordering.",
+      "reference": {
+        "value": 7.49e-05,
+        "uncertainty": {
+          "minus": 1.9e-06,
+          "plus": 1.9e-06
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations.",
+        "source": {
+          "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+          "year": 2024,
+          "url": "https://arxiv.org/pdf/2410.05380",
+          "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+        },
+        "input_ids": [
+          "pmns.no.delta_m21_squared"
+        ]
+      },
+      "correlated_with": [
+        "pmns.no.theta12",
+        "pmns.no.theta23",
+        "pmns.no.theta13",
+        "pmns.no.delta_cp",
+        "pmns.no.delta_m31_squared"
+      ],
+      "likelihood_group": "nufit60_ic24_sk_no",
+      "note": "NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations."
+    },
+    {
+      "id": "pmns.no.delta_m31_squared",
+      "area": "neutrinos",
+      "part": "A",
+      "quantity": "Neutrino mass-squared difference m3^2 - m1^2 (NO)",
+      "value": 0.002513,
+      "uncertainty": {
+        "minus": 1.9e-05,
+        "plus": 2.1e-05
+      },
+      "units": "eV^2",
+      "source": {
+        "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+        "year": 2024,
+        "url": "https://arxiv.org/pdf/2410.05380",
+        "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+      },
+      "kind": "measurement",
+      "tests": "Three-flavour neutrino oscillations conditional on normal mass ordering.",
+      "reference": {
+        "value": 0.002513,
+        "uncertainty": {
+          "minus": 1.9e-05,
+          "plus": 2.1e-05
+        },
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations.",
+        "source": {
+          "citation": "I. Esteban et al., NuFit-6.0, JHEP 12 (2024) 216, arXiv:2410.05380",
+          "year": 2024,
+          "url": "https://arxiv.org/pdf/2410.05380",
+          "locator": "Table 1 (PDF page 8), IC24 with SK atmospheric data, Normal Ordering"
+        },
+        "input_ids": [
+          "pmns.no.delta_m31_squared"
+        ]
+      },
+      "correlated_with": [
+        "pmns.no.theta12",
+        "pmns.no.theta23",
+        "pmns.no.theta13",
+        "pmns.no.delta_cp",
+        "pmns.no.delta_m21_squared"
+      ],
+      "likelihood_group": "nufit60_ic24_sk_no",
+      "note": "NuFIT 6.0 (2024), IC24 with SK atmospheric data; normal ordering, local best fit. Intervals are profiled one-sigma intervals, not a joint Gaussian likelihood. Absolute neutrino masses and Majorana phases are not determined by oscillations."
+    },
+    {
+      "id": "cosmology.omega_b_h2",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Physical baryon density Omega_b h^2",
+      "value": 0.02237,
+      "uncertainty": 0.00015,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 0.02237,
+        "uncertainty": 0.00015,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.omega_b_h2"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements."
+    },
+    {
+      "id": "cosmology.omega_c_h2",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Physical cold dark matter density Omega_c h^2",
+      "value": 0.12,
+      "uncertainty": 0.0012,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 0.12,
+        "uncertainty": 0.0012,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.omega_c_h2"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements."
+    },
+    {
+      "id": "cosmology.theta_mc_100",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "100 times CosmoMC approximate acoustic angle theta_MC",
+      "value": 1.04092,
+      "uncertainty": 0.00031,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 1.04092,
+        "uncertainty": 0.00031,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements. theta_MC is the CosmoMC approximation, not the exact theta_star.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.theta_mc_100"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements. theta_MC is the CosmoMC approximation, not the exact theta_star."
+    },
+    {
+      "id": "cosmology.tau",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Reionization Thomson optical depth tau",
+      "value": 0.0544,
+      "uncertainty": 0.0073,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 0.0544,
+        "uncertainty": 0.0073,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.tau"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements."
+    },
+    {
+      "id": "cosmology.A_s",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Primordial scalar amplitude A_s at k=0.05 Mpc^-1",
+      "value": 2.1e-09,
+      "uncertainty": 3e-11,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 2.1e-09,
+        "uncertainty": 3e-11,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements. Source tabulates 10^9 A_s = 2.100 +/- 0.030; converted by 10^-9.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.A_s"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements. Source tabulates 10^9 A_s = 2.100 +/- 0.030; converted by 10^-9."
+    },
+    {
+      "id": "cosmology.n_s",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Primordial scalar spectral index at k=0.05 Mpc^-1",
+      "value": 0.9649,
+      "uncertainty": 0.0042,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 0.9649,
+        "uncertainty": 0.0042,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.n_s"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements."
+    },
+    {
+      "id": "cosmology.H0_planck",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Hubble constant inferred from Planck base-LambdaCDM",
+      "value": 67.36,
+      "uncertainty": 0.54,
+      "units": "km/s/Mpc",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 67.36,
+        "uncertainty": 0.54,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.omega_b_h2",
+          "cosmology.omega_c_h2",
+          "cosmology.theta_mc_100",
+          "cosmology.tau",
+          "cosmology.A_s",
+          "cosmology.n_s"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.omega_lambda",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements."
+    },
+    {
+      "id": "cosmology.omega_lambda",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Dark energy density parameter Omega_Lambda",
+      "value": 0.6847,
+      "uncertainty": 0.0073,
+      "units": "1",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 0.6847,
+        "uncertainty": 0.0073,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Table 2 (PDF page 16), TT,TE,EE+lowE+lensing, 68% limits"
+        },
+        "input_ids": [
+          "cosmology.omega_b_h2",
+          "cosmology.omega_c_h2",
+          "cosmology.theta_mc_100",
+          "cosmology.tau",
+          "cosmology.A_s",
+          "cosmology.n_s"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements."
+    },
+    {
+      "id": "cosmology.lambda",
+      "area": "cosmology",
+      "part": "A",
+      "quantity": "Cosmological constant Lambda in natural units",
+      "value": 4.24e-66,
+      "uncertainty": 1.1e-67,
+      "units": "eV^2",
+      "source": {
+        "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+        "year": 2020,
+        "url": "https://arxiv.org/pdf/1807.06209v4",
+        "locator": "Section 3.2 (PDF page 17), paragraph following Eq. (15)"
+      },
+      "kind": "measurement",
+      "tests": "Parameters inferred from CMB data conditional on flat six-parameter LambdaCDM.",
+      "reference": {
+        "value": 4.24e-66,
+        "uncertainty": 1.1e-67,
+        "status": "input",
+        "note": "The observation is a fitted parameter summary, not an independent prediction. Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements. Source unit retained: natural units with hbar=c=1.",
+        "source": {
+          "citation": "Planck Collaboration, Planck 2018 results VI, A&A 641 (2020) A6, arXiv:1807.06209v4",
+          "year": 2020,
+          "url": "https://arxiv.org/pdf/1807.06209v4",
+          "locator": "Section 3.2 (PDF page 17), paragraph following Eq. (15)"
+        },
+        "input_ids": [
+          "cosmology.omega_b_h2",
+          "cosmology.omega_c_h2",
+          "cosmology.theta_mc_100",
+          "cosmology.tau",
+          "cosmology.A_s",
+          "cosmology.n_s"
+        ]
+      },
+      "correlated_with": [
+        "cosmology.omega_b_h2",
+        "cosmology.omega_c_h2",
+        "cosmology.theta_mc_100",
+        "cosmology.tau",
+        "cosmology.A_s",
+        "cosmology.n_s",
+        "cosmology.H0_planck",
+        "cosmology.omega_lambda"
+      ],
+      "likelihood_group": "planck2018_base_plik_ttteee_lowe_lensing",
+      "note": "Planck 2018 baseline Plik TT,TE,EE+lowE+lensing; spatially flat base-LambdaCDM, sum of neutrino masses fixed to 0.06 eV. These posterior summaries cannot replace the CMB likelihood or be applied as model-independent measurements. Source unit retained: natural units with hbar=c=1."
+    }
+  ],
+  "covariance_groups": []
+}

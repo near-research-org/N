@@ -1,0 +1,7 @@
+tau up to  500: fraction of times back within eps:  eps 0.5: 0.0000  eps 0.3: 0.0000  eps 0.2: 0.0000  eps 0.1: 0.0000
+tau up to 1500: fraction of times back within eps:  eps 0.5: 0.0000  eps 0.3: 0.0000  eps 0.2: 0.0000  eps 0.1: 0.0000
+tau up to 3000: fraction of times back within eps:  eps 0.5: 0.0000  eps 0.3: 0.0000  eps 0.2: 0.0000  eps 0.1: 0.0000
+uv run -q --with mpmath python -B recurrence.py  289.44s user 0.38s system 99% cpu 4:50.15 total
+tee recurrence.txt  0.00s user 0.00s system 0% cpu 4:50.15 total
+
+[exited with code 0]

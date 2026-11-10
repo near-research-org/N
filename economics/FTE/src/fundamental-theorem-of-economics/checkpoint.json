@@ -1,0 +1,13 @@
+{
+  "slug": "fundamental-theorem-of-economics",
+  "emoji": "💰",
+  "thread_name": "💰 The Fundamental Theorem of Economics",
+  "name_status": "picked",
+  "phase": "paused",
+  "goal_version": 2,
+  "goal_sha256": "da3d3809d21c113a600a7f71aaf382fe22d796a587e9b0222cc3ec9868f22121",
+  "iteration": 0,
+  "frontier": {"backward": "B-1: relationship between entropy, wealth and intelligence (UD-14)", "forward": "moved to ~/Documents/Research/n-app"},
+  "pending_questions": [],
+  "sessions": {"claude": "632eceac-36ce-5e3c-9eb0-b8b39bc86d5b", "ccr": "session_01Nu2zFcGLYUDEYyveKchYoS"}
+}

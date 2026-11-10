@@ -1,0 +1,4 @@
+electricity, bare at the electron's loop, Q = m_e: the jiggle supplies 0.0192 of the needed 0.0360 (53%)
+electricity, bare at pair creation, Q = 2 m_e: the jiggle supplies 0.0615 of the needed 0.0360 (171%)
+gravity: needed -0.49%; a random composition of N = 2^254 spins spreads by 1/(2 sqrt N) = 3e-39: far too small
+gravity's correction is the same as the proton being 2.28 MeV heavier than the hierarchy's nucleon, so it is the proton-mass blocker

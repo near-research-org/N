@@ -1,0 +1,1 @@
+{"modules": ["NWeilBridge"], "roots": ["NWeilBridge.pair_explicit_formula", "NWeilBridge.zero_prime_quadratic_eq", "NWeilBridge.zero_prime_nonneg_iff", "NWeilBridge.square_real_integral", "NWeilBridge.square_im_zero", "NWeilBridge.square_eq_primeQuadratic"]}

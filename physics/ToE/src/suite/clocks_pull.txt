@@ -1,0 +1,5 @@
+1. ring of light held by a hoop: radiation pressure +0.1592, hoop -0.1592; weight (rho + 2p, 2D) = 1.0000 E
+   light alone would weigh 2.0 E in 2D (2 E in 3D): the hold removes exactly the extra
+3. GPS: clocks faster by 45.7 μs/day from height, slower by 7.2 from speed: net +38.5 μs/day (built into GPS: +38.6)
+   Pound-Rebka: g h / c^2 = 2.455e-15 (measured 2.46e-15 +- 0.25e-15, 1960; 1% in 1965)
+   Double Pulsar Einstein delay: height change plus speed change around the orbit, as GR: ratio 1 (measured 1.00012 +- 0.00025)

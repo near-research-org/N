@@ -1,0 +1,4 @@
+periastron turn / Einstein, for mass ratios eta = 0, 0.16 (1:0.25), 0.25 (equal)
+Pedro's pull only        1.0006  1.0006  1.0006
++ spin term              1.0006  1.0806  1.1256
++ spin term + speed term 1.0006  1.0006  1.0006

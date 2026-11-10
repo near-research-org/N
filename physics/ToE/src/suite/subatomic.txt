@@ -1,0 +1,8 @@
+(1) baryon Regge lines (spin vs mass^2): nucleon slope 0.99, Delta slope 0.92; quark-diquark string 1/(2 pi sigma) = 0.88
+(2) proton from the string at spin 1/2 with no offset: 0.752 GeV (measured 0.938; the measured line's offset is -0.34)
+(3) proton size: quarks at the string ends sit 0.33 fm out (measured charge radius 0.841 fm)
+(4) magnetic moments (nuclear magnetons): proton 3.000 (2.793), neutron -2.000 (-1.913), ratio -0.667 (-0.685)
+(5) charmonium (c quark pair, Cornell pull + whole-turns): 2S - 1S = 702 MeV (psi(2S) - J/psi = 589 MeV)
+(6) tau -> e nu nu from the muon by 1/m^5: 1633 fs (measured: 290.3 fs / 0.1782 = 1629 fs)
+(7) hydrogen: Bohr ground level -13.6059 eV (-13.6); n = 2 fine structure from moving clocks 10.950 GHz (10.969 measured; Dirac 10.950)
+    Lamb shift (2S1/2 above 2P1/2 by 1.058 GHz): not produced

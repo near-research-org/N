@@ -1,0 +1,15 @@
+fit: sigma = 0.151 GeV^2 (slope 1/(2 pi sigma) = 1.06), offset a = 0.83; rms mass error 49 MeV over 26 mesons
+quark   from mesons (GeV)   Standard Model: running mass   pole / constituent
+  u, d    0.277                 0.0022 / 0.0047          ~0.31-0.34
+  s       0.395                  0.093          ~0.48-0.50
+  c       1.519                  1.273          1.67
+  b       4.754                  4.183          4.78
+worst mesons:
+  bb-bar J=1     measured 9.460  model 9.604
+  bn-bar J=1     measured 5.325  model 5.220
+  cc-bar J=1     measured 3.097  model 3.180
+  bn-bar J=2     measured 5.737  model 5.658
+
+inside mass minus running mass: n: +0.273, s: +0.301, c: +0.246, b: +0.571 GeV
+one shared amount: sigma = 0.131, a = 1.23, delta = 0.423 GeV; rms 158 MeV (3 numbers instead of 6)
+shared amount tied to the pull, delta = sqrt(sigma/2): sigma = 0.152, a = 0.72, delta = 0.275; rms 183 MeV (2 numbers)

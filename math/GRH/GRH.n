@@ -1,0 +1,7 @@
+-- GRH in N. This module is the entry point: it loads GRH's statements from N's standard library
+-- and checks everything they rest on with N's kernel.
+--   lib/rh.n    RH in Littlewood's form, written natively (target rh.littlewood).
+--   lib/near.n  the finite-clock face of the balance law: per clock, GRH strength (targets).
+-- Targets are stated, not proved. Neither RH nor GRH is claimed.
+module GRH
+uses FTN rh near

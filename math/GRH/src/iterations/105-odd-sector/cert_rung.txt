@@ -1,0 +1,11 @@
+a = [0.549306144334054845697622618461262852323745278911374725867 +/- 4.88e-58]
+T = 100, c_T = [1.78703080937061151476856954452127100397884178163184800194 +/- 6.04e-57]; blocks: 64 even, 63 odd orders < 127; Gauss 40 x 100
+quadrature error per entry <= [6.51878699363635618964394442948510374510273569592912179872e-21 +/- 2.51e-78]; tails ||E_even|| <= [1.89648163295320867301565250742881029413507625676754821239e-28 +/- 2.28e-85], ||E_odd|| <= [8.76930118729967578843079897092929211214820968497176602104e-28 +/- 1.40e-85]
+(i')  odd:  63/63 leading minors of c_T I + K_PP - 0.014 I (minus 2rho, rho <= [4.10683581145910391693997722045830107356167025890278530313e-19 +/- 2.75e-76]) positive -> CERTIFIED: M_o >= [0.0139999999999999999999999991230698812700324211569201029071 +/- 3.39e-59]
+(i)   even: c_T I + K_PP - 0.0008 I (minus 2rho, rho <= [4.17202368147841489783376930262484253535047162908729599249e-19 +/- 4.14e-76]): 1 negative eigenvalue(s) by Jacobi's sign count -> CERTIFIED: lambda_2(M_e) >= [0.000799999999999999999999999810351836704679132698434749257118 +/- 4.43e-61]
+      M(1_I) = [-2.34081687808633079699158979720016120119947504584490491 +/- 1.93e-54]  ->  CERTIFIED: M_e has a negative direction, so exactly one
+(ii') odd:  2<a, M_o^-1 a> <= [0.999452419808498977775118092620783240010122331405811868521 +/- 2.75e-59]  (||a_Q||^2 in [+/- 9.65e-58])  ->  CERTIFIED: <= 1
+      even: c_T I + K_PP + 0.0008 I: 1 negative eigenvalue(s) -> lowest eigenvalue of the block < -0.0008: yes
+(ii)  even: 1 + 2<a, M_T,e^-1 a> in [-3.7229530992e-8 +/- 4.83e-19]  (a_P^T X^-1 a_P = [-0.500000018614765496 +/- 2.41e-19]; ||a_Q||^2 in [+/- 2.79e-56])
+      -> CERTIFIED: Q_T,e >= 0, hence the even sector of Weil's form is >= 0
+THEOREM: at L^2 = 3 Weil's form is positive semidefinite on both sectors: the first-birth rung holds.

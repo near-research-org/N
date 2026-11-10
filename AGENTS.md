@@ -1,37 +1,30 @@
-# FTN
+# FTN: the theory and science repository
 
-The fundamental theory of N: one core, the center placed, with two sides. GRH is the whole book
-(what always happens); TOE is every partial cut of it (physics, economics). An N module, pinned
-to N with Nix. It is the core of the math modules ([GRH](https://github.com/near-research-org/GRH),
-[PvsNP](https://github.com/near-research-org/PvsNP)) and of the physics core, [ToE](https://github.com/near-research-org/ToE).
+Pedro consolidated the theory and its benchmarks here on 2026-11-09.
+N1 is the separate AI model repository. This file supersedes historical
+multi-repository and N-first/Bend-first workflow instructions.
 
-## N module
+- `FTN.lean` is the only active definition of N, in the namespace `N`.
+- `math/GRH` contains unconditional RH and GRH targets and derived mathematics.
+- `math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
+- `physics/ToE` is the physics model; `physics/SM`, `physics/GR` and
+  `physics/Cosmology` hold its domains. `physics/scorer` owns observations.
+- `economics/FTE` contains economics, with the other economics domains beside it.
+- `legacy/N` preserves former implementations and tools; `legacy/FTN` preserves
+  the old root adapters. Historical code is not another authoritative theory.
+- No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target
+  pass. Final benchmark theorems are unconditional. Keep open proofs red.
+- `python3 check.py` checks the shared theory and math targets. Exit 1 means
+  mathematical goals remain open; exit 2 means setup/build failure.
+- A failed proof does not by itself prove an inference rule is insufficient.
+  Distinguish missing proofs, missing interpretations and false predictions.
+- Physics/economics scripts remain prior model calculations until proved linked
+  to FTN. Moving them here does not establish that link. Do not label their
+  fitted inputs or older matches as new predictions from FTN.
+- For the current RH work use full-system checks only. Do not add subsystem work.
+- Keep edits to scientific formulas distinct from path/infrastructure migration.
+- `history/consolidation-sources.json` records every imported source snapshot.
+  Preserve history and uncommitted work; do not delete the old local checkouts.
 
-[`FTN.n`](FTN.n) loads the core (placement, logic), the rules of space S1–S2 (time), the
-kernel-checked balance results (arrows, universe) and the movie (play), all from N's standard
-library. Check it (N's kernel, through N's flake):
-
-```sh
-nix flake check
-```
-
-## Status
-
-The base results are checked by N's kernel; no release yet. The open clause sits on the GRH
-side; the TOE side and the growing-time rules (R-rules) are open.
-
-## src/
-
-`FTN.md` (the two sides), `GOAL.md` (the current work and its phase order), `PLAN.md`,
-`BENCHMARK.md` (the open-problem scoreboard) and `FTM.md` (the older gear notation).
-
-## Rules
-
-- This repository is `AGENTS.md`, the N modules, `flake.nix` and `src/` (work in progress and history).
-  The modules are the source: state and check them in N first.
-- This is a **core**: the only place its downstream modules' assumptions (rules of space, logic,
-  imports, axioms) may be added. Keep them few and named.
-- **Finished** means a tagged release that N's kernel checks with no open targets. `main` is work
-  in progress. Other modules depend only on tags.
-- N is pinned in `flake.lock`; move with `nix flake update`.
-- Don't claim an open problem is proved, or a result derived, before N's kernel checks it.
+Status: one shared Lean foundation; mathematical proofs open; empirical model
+integration into FTN remains unfinished. No RH or P-versus-NP proof is claimed.

@@ -1,0 +1,12 @@
+L^2 2.00 with birth 2: M eigenvalues -1.2858e+00, +5.8222e-01; lowest state positive: True (min/max +0.341); 2 a M^-1 a = -1.001201; full min +1.329e-03
+L^2 2.00 space only  : M eigenvalues -1.2858e+00, +5.8222e-01; lowest state positive: True (min/max +0.341); 2 a M^-1 a = -1.001201; full min +1.329e-03
+L^2 2.27 with birth 2: M eigenvalues -1.5884e+00, +1.8773e-01; lowest state positive: True (min/max +0.468); 2 a M^-1 a = -1.000099; full min +1.182e-04
+L^2 2.27 space only  : M eigenvalues -1.4822e+00, +4.1389e-01; lowest state positive: True (min/max +0.345); 2 a M^-1 a = -1.000016; full min +1.764e-05
+L^2 2.40 with birth 2: M eigenvalues -1.7207e+00, +9.4067e-02; lowest state positive: True (min/max +0.488); 2 a M^-1 a = -1.000026; full min +3.114e-05
+L^2 2.40 space only  : M eigenvalues -1.5604e+00, +3.4794e-01; lowest state positive: True (min/max +0.347); 2 a M^-1 a = -0.995923; full min -4.126e-03
+L^2 2.60 with birth 2: M eigenvalues -1.8969e+00, +2.8364e-02; lowest state positive: True (min/max +0.469); 2 a M^-1 a = -1.000003; full min +3.305e-06
+L^2 2.60 space only  : M eigenvalues -1.6656e+00, +2.6013e-01; lowest state positive: True (min/max +0.349); 2 a M^-1 a = -0.977379; full min -1.892e-02
+L^2 2.80 with birth 2: M eigenvalues -2.0447e+00, +5.9096e-03; lowest state positive: True (min/max +0.447); 2 a M^-1 a = -1.000000; full min +4.493e-07
+L^2 2.80 space only  : M eigenvalues -1.7565e+00, +1.8514e-01; lowest state positive: True (min/max +0.351); 2 a M^-1 a = -0.930197; full min -4.328e-02
+L^2 3.00 with birth 2: M eigenvalues -2.1704e+00, +9.5216e-04; lowest state positive: True (min/max +0.454); 2 a M^-1 a = -1.000000; full min +5.634e-08
+L^2 3.00 space only  : M eigenvalues -1.8363e+00, +1.2001e-01; lowest state positive: True (min/max +0.352); 2 a M^-1 a = -0.815960; full min -7.399e-02

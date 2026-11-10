@@ -1,0 +1,760 @@
+{
+  "schema_version": 1,
+  "description": "Selected Part A fundamental constants, structure observables and couplings; correlated fit summaries are not independent tests.",
+  "source_snapshot_sha256": "4c30efae010fd48e234fd9fd3555cd842ab83cb5b37ce510d14726e40d7e26c3",
+  "entries": [
+    {
+      "id": "gravity.newton_constant",
+      "area": "gravity",
+      "part": "A",
+      "quantity": "Newtonian constant of gravitation",
+      "value": 6.6743e-11,
+      "uncertainty": 1.5e-15,
+      "units": "m^3 kg^-1 s^-2",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: Newtonian constant of gravitation"
+      },
+      "tests": "Absolute gravitational coupling",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied.",
+      "correlated_with": [],
+      "reference": {
+        "value": 6.6743e-11,
+        "uncertainty": 1.5e-15,
+        "status": "input",
+        "note": "Measured calibration input (or a re-expression of the same fitted inputs); matching it is not a predictive test.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: Newtonian constant of gravitation"
+        },
+        "input_ids": [
+          "gravity.newton_constant"
+        ]
+      }
+    },
+    {
+      "id": "em.alpha_zero",
+      "area": "EM",
+      "part": "A",
+      "quantity": "fine-structure constant",
+      "value": 0.0072973525643,
+      "uncertainty": 1.1e-12,
+      "units": "1",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: fine-structure constant"
+      },
+      "tests": "Electromagnetic coupling in the zero-momentum limit",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": 0.0072973525643,
+        "uncertainty": 1.1e-12,
+        "status": "input",
+        "note": "Measured calibration input (or a re-expression of the same fitted inputs); matching it is not a predictive test.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: fine-structure constant"
+        },
+        "input_ids": [
+          "em.alpha_zero"
+        ]
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "weak.fermi_constant",
+      "area": "weak",
+      "part": "A",
+      "quantity": "Fermi coupling constant",
+      "value": 1.1663787e-05,
+      "uncertainty": 6e-12,
+      "units": "GeV^-2",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: Fermi coupling constant"
+      },
+      "tests": "Low-energy charged-current strength inferred from muon decay",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Inferred from the muon lifetime within the electroweak/QED decay calculation.",
+      "correlated_with": [
+        "higgs.vev_fermi",
+        "particle.muon.lifetime",
+        "particle.muon.mass",
+        "particle.electron.mass"
+      ],
+      "reference": {
+        "value": 1.1663787e-05,
+        "uncertainty": 6e-12,
+        "status": "input",
+        "note": "Measured calibration input (or a re-expression of the same fitted inputs); matching it is not a predictive test.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: Fermi coupling constant"
+        },
+        "input_ids": [
+          "weak.fermi_constant"
+        ]
+      },
+      "likelihood_group": "fermi_muon_decay"
+    },
+    {
+      "id": "atomic.rydberg_constant",
+      "area": "atomic",
+      "part": "A",
+      "quantity": "Rydberg constant",
+      "value": 10973731.568157,
+      "uncertainty": 1.2e-05,
+      "units": "m^-1",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: Rydberg constant"
+      },
+      "tests": "The atomic energy scale in hydrogenic spectroscopy",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. R_inf = alpha^2 m_e c/(2h); the same CODATA adjustment is not an independent test of this identity. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": 10973731.568157,
+        "uncertainty": 1.2e-05,
+        "status": "input",
+        "note": "Measured calibration input (or a re-expression of the same fitted inputs); matching it is not a predictive test.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: Rydberg constant"
+        },
+        "input_ids": [
+          "em.alpha_zero",
+          "particle.electron.mass"
+        ]
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.proton.charge_radius",
+      "area": "particles",
+      "part": "A",
+      "quantity": "proton rms charge radius",
+      "value": 0.84075,
+      "uncertainty": 0.00064,
+      "units": "fm",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: proton rms charge radius"
+      },
+      "tests": "Proton charge distribution",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Converted from metres using 1 fm = 10^-15 m. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: proton rms charge radius"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.deuteron.charge_radius",
+      "area": "nuclear",
+      "part": "A",
+      "quantity": "deuteron rms charge radius",
+      "value": 2.12778,
+      "uncertainty": 0.00027,
+      "units": "fm",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: deuteron rms charge radius"
+      },
+      "tests": "Deuteron charge distribution",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Converted from metres using 1 fm = 10^-15 m. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: deuteron rms charge radius"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.alpha.charge_radius",
+      "area": "nuclear",
+      "part": "A",
+      "quantity": "alpha particle rms charge radius",
+      "value": 1.6785,
+      "uncertainty": 0.0021,
+      "units": "fm",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: alpha particle rms charge radius"
+      },
+      "tests": "Helium-4 nucleus charge distribution",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Converted from metres using 1 fm = 10^-15 m. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: alpha particle rms charge radius"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.proton.magnetic_moment",
+      "area": "particles",
+      "part": "A",
+      "quantity": "proton magnetic moment",
+      "value": 2.79284734463,
+      "uncertainty": 8.2e-10,
+      "units": "mu_N",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: proton mag. mom. to nuclear magneton ratio"
+      },
+      "tests": "Proton magnetic response and quark dynamics",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: proton mag. mom. to nuclear magneton ratio"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.neutron.magnetic_moment",
+      "area": "particles",
+      "part": "A",
+      "quantity": "neutron magnetic moment",
+      "value": -1.91304276,
+      "uncertainty": 4.5e-07,
+      "units": "mu_N",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: neutron mag. mom. to nuclear magneton ratio"
+      },
+      "tests": "Neutron magnetic response and quark dynamics",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: neutron mag. mom. to nuclear magneton ratio"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.deuteron.magnetic_moment",
+      "area": "nuclear",
+      "part": "A",
+      "quantity": "deuteron magnetic moment",
+      "value": 0.8574382335,
+      "uncertainty": 2.2e-09,
+      "units": "mu_N",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: deuteron mag. mom. to nuclear magneton ratio"
+      },
+      "tests": "Nuclear spin and electromagnetic currents in deuterium",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: deuteron mag. mom. to nuclear magneton ratio"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.triton.magnetic_moment",
+      "area": "nuclear",
+      "part": "A",
+      "quantity": "triton magnetic moment",
+      "value": 2.978962465,
+      "uncertainty": 5.9e-09,
+      "units": "mu_N",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: triton mag. mom. to nuclear magneton ratio"
+      },
+      "tests": "Nuclear spin and electromagnetic currents in tritium",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.helion.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: triton mag. mom. to nuclear magneton ratio"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "particle.helion.magnetic_moment",
+      "area": "nuclear",
+      "part": "A",
+      "quantity": "helion magnetic moment",
+      "value": -2.1276253498,
+      "uncertainty": 1.7e-09,
+      "units": "mu_N",
+      "source": {
+        "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+        "year": 2022,
+        "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+        "locator": "Row: helion mag. mom. to nuclear magneton ratio"
+      },
+      "tests": "Nuclear spin and electromagnetic currents in helium-3",
+      "kind": "measurement",
+      "note": "CODATA adjusted value, not an independent raw measurement. Published combined standard uncertainty; no stat/sys split supplied. Shared adjustment/input data may correlate these rows; the joint CODATA covariance is not yet ingested.",
+      "correlated_with": [
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "particle.proton.charge_radius",
+        "particle.deuteron.charge_radius",
+        "particle.alpha.charge_radius",
+        "particle.proton.magnetic_moment",
+        "particle.neutron.magnetic_moment",
+        "particle.deuteron.magnetic_moment",
+        "particle.triton.magnetic_moment",
+        "particle.electron.mass",
+        "particle.muon.mass",
+        "particle.proton.mass",
+        "particle.neutron.mass"
+      ],
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "note": "No uncertainty-qualified SM/nuclear calculation is implemented here; the measurement is not used as its own prediction.",
+        "source": {
+          "citation": "CODATA 2022 adjustment, NIST SRD 121 (released May 2024)",
+          "year": 2022,
+          "url": "https://physics.nist.gov/cuu/Constants/Table/allascii.txt",
+          "locator": "Row: helion mag. mom. to nuclear magneton ratio"
+        },
+        "input_ids": []
+      },
+      "likelihood_group": "codata_2022_adjustment"
+    },
+    {
+      "id": "higgs.vev_fermi",
+      "area": "weak",
+      "part": "A",
+      "quantity": "Fermi-definition electroweak vacuum value v",
+      "value": 246.21965079413738,
+      "uncertainty": 6.332925595969921e-05,
+      "units": "GeV",
+      "source": {
+        "citation": "PDG 2025, Axions and Other Similar Particles; CODATA 2022 G_F",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-axions.pdf",
+        "locator": "p. 1, v_EW = (sqrt(2) G_F)^(-1/2)"
+      },
+      "tests": "Electroweak symmetry-breaking scale expressed through G_F",
+      "kind": "measurement",
+      "likelihood_group": "fermi_muon_decay",
+      "correlated_with": [
+        "weak.fermi_constant",
+        "particle.muon.lifetime",
+        "particle.muon.mass",
+        "particle.electron.mass"
+      ],
+      "note": "Re-expression of CODATA G_F, not an additional measured parameter. v=(sqrt(2)G_F)^(-1/2); first-order uncertainty u(v)=v*u(G_F)/(2G_F). This Fermi convention is not a separate gauge-dependent loop-level Higgs-field expectation value.",
+      "reference": {
+        "value": 246.21965079413738,
+        "uncertainty": 6.332925595969921e-05,
+        "status": "input",
+        "input_ids": [
+          "weak.fermi_constant"
+        ],
+        "source": {
+          "citation": "PDG 2025, Axions and Other Similar Particles; CODATA 2022 G_F",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-axions.pdf",
+          "locator": "p. 1, v_EW = (sqrt(2) G_F)^(-1/2)"
+        },
+        "note": "Uses the same G_F input and cannot be scored independently from it."
+      }
+    },
+    {
+      "id": "strong.alpha_s_mz",
+      "area": "strong",
+      "part": "A",
+      "quantity": "Strong coupling alpha_s(m_Z^2), MSbar world average",
+      "value": 0.118,
+      "uncertainty": 0.0009,
+      "units": "1",
+      "kind": "measurement",
+      "source": {
+        "citation": "PDG 2025, Quantum Chromodynamics, revised August 2025",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-qcd.pdf",
+        "locator": "Eq. (9.25), p. 42"
+      },
+      "tests": "Strength of QCD at the Z mass",
+      "correlated_with": [
+        "weak.sin2theta_msbar_mz",
+        "em.delta_alpha_had5_mz"
+      ],
+      "likelihood_group": "pdg_alpha_s_world_average",
+      "note": "PDG average includes lattice (FLAG) and non-lattice inputs, including electroweak data. The published error includes theory and averaging choices; a Gaussian marginal is diagnostic only.",
+      "reference": {
+        "value": 0.118,
+        "uncertainty": 0.0009,
+        "status": "input",
+        "input_ids": [
+          "strong.alpha_s_mz"
+        ],
+        "source": {
+          "citation": "PDG 2025, Quantum Chromodynamics, revised August 2025",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-qcd.pdf",
+          "locator": "Eq. (9.25), p. 42"
+        },
+        "note": "The running coupling needs a measured boundary condition; this number is fitted."
+      }
+    },
+    {
+      "id": "weak.sin2theta_msbar_mz",
+      "area": "weak",
+      "part": "A",
+      "quantity": "Weak mixing sin^2(theta_hat_W) at m_Z in the PDG MSbar convention",
+      "value": 0.23122,
+      "uncertainty": 6e-05,
+      "units": "1",
+      "kind": "measurement",
+      "source": {
+        "citation": "PDG 2025, Electroweak Model and Constraints on New Physics (PDF updated 15 April 2026)",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf",
+        "locator": "Table 10.2, p. 23; MS scheme, s_hat_Z^2"
+      },
+      "tests": "Relative electroweak gauge couplings at the Z mass",
+      "likelihood_group": "pdg_electroweak_fit",
+      "correlated_with": [
+        "weak.z.mass",
+        "weak.w.mass",
+        "higgs.mass",
+        "particle.top.mass_direct",
+        "strong.alpha_s_mz",
+        "weak.fermi_constant",
+        "em.alpha_zero",
+        "em.delta_alpha_had5_mz"
+      ],
+      "note": "Two-loop SM inference from the measured inputs specified in Table 10.2's caption and Table 10.5; not a direct effective-angle measurement or the global-fit result column. The quoted value is preserved from that source's inputs, not recomputed using later PDG catalogue values. The top-mass input includes an MC-to-pole interpretation uncertainty; the canonical direct-mass dependency ID does not assert exact scheme equivalence. Its joint input covariance is not ingested.",
+      "reference": {
+        "value": 0.23122,
+        "uncertainty": 6e-05,
+        "status": "input",
+        "input_ids": [
+          "weak.z.mass",
+          "em.alpha_zero",
+          "weak.fermi_constant",
+          "higgs.mass",
+          "particle.top.mass_direct",
+          "strong.alpha_s_mz",
+          "em.delta_alpha_had5_mz"
+        ],
+        "source": {
+          "citation": "PDG 2025, Electroweak Model and Constraints on New Physics (PDF updated 15 April 2026)",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf",
+          "locator": "Table 10.2, p. 23; MS scheme, s_hat_Z^2"
+        },
+        "note": "Same input-based parameter inference as the catalogue value; not an independent prediction."
+      }
+    },
+    {
+      "id": "em.delta_alpha_had5_mz",
+      "area": "EM",
+      "part": "A",
+      "quantity": "Five-flavour hadronic contribution Delta_alpha_had^(5)(m_Z^2)",
+      "value": 0.02758,
+      "uncertainty": 0.0001,
+      "units": "1",
+      "kind": "measurement",
+      "source": {
+        "citation": "PDG 2025, Electroweak Model and Constraints on New Physics (PDF updated 15 April 2026)",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf",
+        "locator": "Table 10.5, p. 33, experimental-input column; footnote (4)"
+      },
+      "tests": "Hadronic vacuum polarization in the running electromagnetic coupling",
+      "likelihood_group": "pdg_electroweak_fit",
+      "correlated_with": [
+        "weak.sin2theta_msbar_mz",
+        "strong.alpha_s_mz"
+      ],
+      "note": "Empirical hadronic input to the electroweak calculation, rescaled for alpha_s dependence as noted by PDG. This is distinct from alpha(0) and is not a new fundamental SM Lagrangian parameter. The same hadronic data can also enter magnetic-moment reference calculations; their joint correlations require a likelihood adapter.",
+      "reference": {
+        "value": 0.02758,
+        "uncertainty": 0.0001,
+        "status": "input",
+        "input_ids": [
+          "em.delta_alpha_had5_mz"
+        ],
+        "source": {
+          "citation": "PDG 2025, Electroweak Model and Constraints on New Physics (PDF updated 15 April 2026)",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf",
+          "locator": "Table 10.5, p. 33, experimental-input column; footnote (4)"
+        },
+        "note": "Empirical hadronic calibration used by the reference's precision electroweak calculation."
+      }
+    },
+    {
+      "id": "strong.theta_qcd_abs",
+      "area": "strong",
+      "part": "A",
+      "quantity": "Magnitude of the physical strong-CP angle theta_bar",
+      "value": 1e-10,
+      "uncertainty": null,
+      "units": "rad",
+      "kind": "upper_limit",
+      "source": {
+        "citation": "PDG 2025, Axions and Other Similar Particles",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-axions.pdf",
+        "locator": "Sec. 89.2.1, p. 1"
+      },
+      "physical_domain": {
+        "minimum": 0
+      },
+      "tests": "Suppression of CP violation in strong interactions",
+      "correlated_with": [],
+      "likelihood_group": "neutron_edm_to_strong_theta",
+      "note": "Order-of-magnitude model-dependent bound inferred from neutron EDM, not a Gaussian measurement or a precise confidence boundary. PDG quotes |theta_bar| less than approximately 10^-10 using hadronic matrix elements. No confidence level is assigned to this rounded inferred bound. Any neutron-EDM row added later must be correlated with this entry.",
+      "reference": {
+        "value": 0.0,
+        "uncertainty": 0.0,
+        "status": "input",
+        "input_ids": [
+          "strong.theta_qcd_abs"
+        ],
+        "source": {
+          "citation": "PDG 2025, Axions and Other Similar Particles",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-axions.pdf",
+          "locator": "Sec. 89.2.1, p. 1"
+        },
+        "note": "The SM permits theta_bar as a free parameter; choosing zero is an input, not an explanation of the bound."
+      }
+    }
+  ]
+}

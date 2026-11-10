@@ -1,0 +1,43 @@
+-- Logic as rules over placements. imp(A, B) is "A, therefore B". These are rules of reasoning,
+-- not rules of space; every theorem records that it used them.
+module logic
+mark imp not all or
+
+rule mp (logic): A, imp(A, B) |- B
+rule ax1 (logic): |- imp(A, imp(B, A))
+rule ax2 (logic): |- imp(imp(A, imp(B, C)), imp(imp(A, B), imp(A, C)))
+rule ax3 (logic): |- imp(imp(not(A), not(B)), imp(B, A))
+
+-- all(P): P holds whatever fills its hole. Introduced only for a variable nothing else mentions.
+rule all.intro (logic): P[X] |- all(P) fresh X
+rule all.elim (logic): all(P) |- P[T]
+
+-- or, by cases. A case is a checked theorem: [A |- C] is discharged by a theorem with hypothesis A
+-- (and, after it, lines of the current proof as extra hypotheses).
+rule or.l (logic): A |- or(A, B)
+rule or.r (logic): B |- or(A, B)
+rule or.elim (logic): or(A, B), [A |- C], [B |- C] |- C
+rule absurd (logic): A, not(A) |- B
+-- The deduction rule: a checked theorem A |- B (with lines of this proof as extra hypotheses) gives
+-- imp(A, B). Classical excluded middle.
+rule ded (logic): [A |- B] |- imp(A, B)
+rule lem (logic): |- or(A, not(A))
+
+theorem id: |- imp(A, A)
+proof
+  1: ax2 {A := A; B := imp(A, A); C := A}
+  2: ax1 {A := A; B := imp(A, A)}
+  3: mp {A := imp(A, imp(imp(A, A), A)); B := imp(imp(A, imp(A, A)), imp(A, A))} (2, 1)
+  4: ax1 {A := A; B := A}
+  5: mp {A := imp(A, imp(A, A)); B := imp(A, A)} (4, 3)
+qed
+
+-- a syllogism: from A => B and B => C, A => C
+theorem syl: imp(A, B), imp(B, C) |- imp(A, C)
+proof
+  1: ax1 {A := imp(B, C); B := A}
+  2: mp {A := imp(B, C); B := imp(A, imp(B, C))} (h2, 1)
+  3: ax2 {A := A; B := B; C := C}
+  4: mp {A := imp(A, imp(B, C)); B := imp(imp(A, B), imp(A, C))} (2, 3)
+  5: mp {A := imp(A, B); B := imp(A, C)} (h1, 4)
+qed

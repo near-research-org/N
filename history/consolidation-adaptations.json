@@ -1,0 +1,172 @@
+[
+  {
+    "path": "legacy/N/AGENTS.md",
+    "before": "cdbc77141581576ae49cdcc5806fde61037292cda4cf57b7b496fa1b0596d4b5",
+    "after": "7e6270653fa936bd63d1993754f0752be4483f636402be8ba4db6d3ff6058406"
+  },
+  {
+    "path": "physics/scorer/GAPS.md",
+    "before": "338a224807569e6fe444fa7ef48f055682a4173d93dc33d5a1a05c713bcb1c25",
+    "after": "370e9df9080ca938bfe7607abad112ee593821880d61c83deb82f7e49658114c"
+  },
+  {
+    "path": "physics/scorer/GOAL-CHECKER.md",
+    "before": "7c64a19bd00c51d9825e1bcf73ae40b1a8191064461eed5734e0d87f39aa11c7",
+    "after": "59242a6f71e5db3842ab3c26042de28ae65bb2466d84d7b838e00125859c52e9"
+  },
+  {
+    "path": "physics/scorer/GOAL-COVERAGE.md",
+    "before": "240921ecaa31e5ec1961664a9c59b3b7b78ca5067f628821cce322900482e844",
+    "after": "81dcc3f8b04d2b9412068b45acd67c35c52d6be26fdc32101af475c764561168"
+  },
+  {
+    "path": "physics/scorer/README.md",
+    "before": "ba1983b2ce0d6af9deda020693c48865d16caeeb204fece1f778f3a68ce3adba",
+    "after": "efadde882d580d997d796614c90d82ef99c2dfec91182b0b26e419a141b2d4cd"
+  },
+  {
+    "path": "physics/scorer/cosmology/README.md",
+    "before": "723a96a3fbe889c3d968348f96395a27405dc7d4250209522d0470b4dcce8b27",
+    "after": "b720dae582a3703204a41b9aebeb7e8a481b8f30e7c00cd9764d0e354568d6d2"
+  },
+  {
+    "path": "physics/scorer/cosmology/cloud/README.md",
+    "before": "b86dc1585f7c112130ab36aab224acc5a0c1fbe36fec096d775a553b3f42ce4c",
+    "after": "f545ae086b8488387e22ba39352bd756ed3abbe5bc1f4250b50c35acbeab0a90"
+  },
+  {
+    "path": "physics/scorer/cosmology/cloud/job.sh",
+    "before": "44ef3a5efe4fcc01015b737f1657e6465fdcc10cb5c1fb86cfd9449f3131b08e",
+    "after": "fb02fdecc40d29737d93923ff9676c3aab0dfa0ef83e556de501735ec2852052"
+  },
+  {
+    "path": "physics/scorer/cosmology/cloud/nix/cosmology.nix",
+    "before": "5fe3de0403840cb1ed5456eac1fbac35afae96bc1de2b9ec93e2ce0374503763",
+    "after": "0e6527cca1559416bf26f937d9d52a7b612d3b2a3645f38869baa800516ea1db"
+  },
+  {
+    "path": "physics/scorer/cosmology/cloud/nix/flake.nix",
+    "before": "b9b26fc49d49238cf29b81e2bd98b207b8cd1f482717706b2a6d8739fee6c02b",
+    "after": "70e09010803c67d7a0b629e380c4494023736f8e7c60890bc2a05121a50d74fa"
+  },
+  {
+    "path": "physics/scorer/cosmology/cloud/prepare.py",
+    "before": "b2aad676a95196490d514b21998d8538a1230674733693963564589d80f149d9",
+    "after": "d047b92dfb5723921525ab679f4b11df432829475a01a3fa7425890c249a49a2"
+  },
+  {
+    "path": "physics/scorer/cosmology/run.py",
+    "before": "829fec3a1de8023cfb1686aea6136ba19232c08dcdaba777e9d34695908f61b7",
+    "after": "90cbc10a85a9a4017a032d812d4f8641f27ecc65e93b1bc9a6338d44ec7ee42a"
+  },
+  {
+    "path": "physics/scorer/run.py",
+    "before": "2540babebd6c67ff7e96a51943c8e4f6fad375662f8915aecfd50856860c54f5",
+    "after": "b74f1dbbf1595a458d4134099bd751626397ff3223e31d3f1c91d5a136e471f0"
+  },
+  {
+    "path": "physics/scorer/scripts/import_layer_recovery.py",
+    "before": "cdc87cdd8fe9a6ad67324cf9b83b803a2f3b432464b59ef9513008aa13de2b3b",
+    "after": "4a0ebc23ca21a82b2645b6c6d7c4f973b4b0970c944ef1648b7f5a4c4a3a80c6"
+  },
+  {
+    "path": "physics/scorer/scripts/import_nuclear_recovery.py",
+    "before": "03dfc28d4fd1b938e72a97b197c73e31ce69e116845caa24473834c5ea571f06",
+    "after": "f3e990afcb59752d386f9b726ce60b9839fe51e60205a644d37a74c9ac345af0"
+  },
+  {
+    "path": "physics/scorer/scripts/import_pdg.py",
+    "before": "80167c90ac836a6c73487f8007924b1cc418dda8f7c9eb8bced60f3f5bedae6a",
+    "after": "0a6188acc806dff27df5ac2c47f43bec5216ddb966bcdb2daf8f1bdb56c93d7b"
+  },
+  {
+    "path": "math/GRH/AGENTS.md",
+    "before": "b2d18d8983ec81767fe2aecda0e19342eb98e8f9fa0a8f8e251f755cc62d8ccf",
+    "after": "6c8c308ff9ad9644fcfdda65c4cde8fa3e67411eeb8a0c0876ec7325b505afe4"
+  },
+  {
+    "path": "math/GRH/README.md",
+    "before": "05abed97cdca6ef5b7f915b951705f9c588abccd814c2b3030a16bb78ef5318f",
+    "after": "5a6438b3b68be1e44c34632c5f059219faeab48ccf0fd9bb7b36ccaa07172888"
+  },
+  {
+    "path": "math/GRH/check.sh",
+    "before": "40701473424df1ea9c7e1b1b5de26123930fe7b20cc29e3ff4ea4ae81e1e89d9",
+    "after": "b002a0fd341e799aee3e9d02725fcd17e7205983b721ff98e07b3fbaac76b58a"
+  },
+  {
+    "path": "math/GRH/src/iterations/093-ftm/build.sh",
+    "before": "856ed7bdb22dfbec96e1f6faa357c089f7e79ed9a6d939ac70cadeec5218e4c5",
+    "after": "ca7d8a6d349811975c423b12fdb5a20cd298665568b6b74c40017fa8c9881ec2"
+  },
+  {
+    "path": "math/PvsNP/AGENTS.md",
+    "before": "495268756a1850ebfc1efb5006e48d66e1bf6ce89dfa7d32e46103aea9e41336",
+    "after": "499254c079ccb4d828f53c80411ee06a159669923adc0751743393cb5cc6bea0"
+  },
+  {
+    "path": "math/PvsNP/README.md",
+    "before": "982dd31326df879dad5e0e7bb3d2d3d621a69f41a87fd816ee7e1298577aacb0",
+    "after": "71b5cfe3da5bfe9f1b790c184071536ed5b09c53583d1580ac73794f478b6c63"
+  },
+  {
+    "path": "math/PvsNP/check.sh",
+    "before": "c89a495959842718a921c4d8a39d1d64a7db13c60507c8594220577f749dff21",
+    "after": "9504ad99046a48e219e91fa8444b039ba5a6f3823820b4d6100f00ef344b422a"
+  },
+  {
+    "path": "physics/ToE/AGENTS.md",
+    "before": "12dc00bfd37177d6e92b57ee6eec4c0f70498651453aa843f8556e37f701ecca",
+    "after": "f4f7b227ec497ae0218a6838fd134ca49fe49dc9ed25fd4695361c3d1f54e2ba"
+  },
+  {
+    "path": "physics/ToE/src/suite/run.py",
+    "before": "ad629cd87becd7eed7c01df6d2ea8f58426951afd4dcc6bbc2e673bbb1a4e008",
+    "after": "8b324af8201dd485cdd5b8a1b02fb4862ed9a6e84a7c0618fb94f3ebe65aebf3"
+  },
+  {
+    "path": "physics/ToE/src/suite/to_checker.py",
+    "before": "e9cf37342275c5e211873547dd8cd2ec052137054acc42b6cfc4c15c92910e3f",
+    "after": "9016756f4b4d14d1a27075bd54234cbef883795aa616d7b3fb6413ff524966c2"
+  },
+  {
+    "path": "physics/SM/AGENTS.md",
+    "before": "c08cbee26aedc5a8babe37b14ccc53b1160522e1fca32a51fac4b3ec1c1478d5",
+    "after": "4982296ee383188501ca8a1783a66f9bbf881a1394db17c96ee39da6a8f24ef2"
+  },
+  {
+    "path": "physics/GR/AGENTS.md",
+    "before": "cbdd07f715df7983c27d27e6f917209840bff0fb6e387e22408c1eef701e1838",
+    "after": "70d06c6605479b94b53b20a04c9ae2d2b0338a62fa3ce47da7ec75be880b4a52"
+  },
+  {
+    "path": "physics/Cosmology/AGENTS.md",
+    "before": "3d085ce9faa125f82a1deb5c071e03d627c62c3b08629aa0f12f4e053f9a7b15",
+    "after": "b6896482f9f0e774fd383537374fd797ea63eb9bb01c5024c9beb3bb55d02cef"
+  },
+  {
+    "path": "economics/FTE/AGENTS.md",
+    "before": "a0407c2d445f39246529fec8f9821d33fd79bf983b23efeb2e5d693e449ff003",
+    "after": "4bf25a7cef7d9b9f045de20b8565495c6802f4d0ab199658de07d748db291497"
+  },
+  {
+    "path": "economics/GE/AGENTS.md",
+    "before": "5b2a98343df8b00089cbe0c844a615c9932d72a053e7f6086c0655ff4210d7ba",
+    "after": "e00599ebb0cf38377d1ef19db3611573803a08602d26a75539b8aa894e99030e"
+  },
+  {
+    "path": "economics/GameTheory/AGENTS.md",
+    "before": "8ef1de17f74ea4423f297e0585fb6db41e9f8b692babb68d6ca40fee2011466b",
+    "after": "7748939de8d7b6752fa3ce0dd6d670b05152070745f1ee093a71085458c71bc5"
+  },
+  {
+    "path": "economics/AssetPricing/AGENTS.md",
+    "before": "3289545bc4d6d63c0aa64adf1efebc77fa8643b19d19b8db71a40506541a6d71",
+    "after": "623aa698b7b2327554eac43e8bf6bd6f8665a6eced474af5d37fcc613fecf0f2"
+  },
+  {
+    "path": "economics/SocialChoice/AGENTS.md",
+    "before": "032462f13bf6a7986f879370d20bf9623d9354526b1c6e0ac0e88377f3b6fed4",
+    "after": "dc48a41a7f3ce54624e497024c0335a6a4829e6d7512806454ed15eba4561b5d"
+  }
+]

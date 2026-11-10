@@ -1,0 +1,226 @@
+-- Step 1 (GRH/src/iterations/092): growing as one motion on every clock, respecting ticking and growing.
+-- A state of the Q-clock reached by N clicks from home is it(N, ck(Q, Q)). Growing by P sends it to the state
+-- reached by N·P clicks: it(times(N, P), ck(Q, Q)). The same definition on every clock at once.
+--   grow.add      respects ticking: growing A + B clicks is growing A, then growing B   (+)
+--   grow.mult     respects growing: growing by P, then by R, is growing by P·R          (×)
+--   grow.home     home stays home on every clock
+--   grow.collapse growing by P sends every state of P's own clock home
+--   grow.levels   it agrees across clocks: the Q-clock sits inside the Q·M clock (lib/sieve.n1 scale.it), and
+--                 growing commutes with that placement
+--   grow.well     growing is well defined on clock states
+--   grow.unit     symmetry off its own clock: where the growth P has an inverse K on the clock (P·K clicks are
+--                 one click), growing by P keeps different states different
+-- That an inverse exists exactly when P does not come home on the clock (Bezout) is set.mm's (cncongr1, 092's
+-- receipt); natively it is not yet in N1.
+module grow
+uses sieve
+
+theorem grow.add: tick(A), tick(B), tick(P) |- eq(it(times(plus(A, B), P), S), it(times(B, P), it(times(A, P), S)))
+proof
+  1: dist {X := A; Y := B; A := P} (h1, h2, h3)
+  2: times.tick {A := B; Z := P} (h2, h3)
+  3: it.add {M := times(A, P); N := times(B, P); S := S} (2)
+  4: eq.symm {A := times(plus(A, B), P); B := plus(times(A, P), times(B, P))} (1)
+  5: eq.subst {A := plus(times(A, P), times(B, P)); B := times(plus(A, B), P); P := eq(it(_, S), it(times(B, P), it(times(A, P), S)))} (4, 3)
+qed
+
+theorem grow.mult: tick(N), tick(P), tick(R) |- eq(it(times(times(N, P), R), S), it(times(N, times(P, R)), S))
+proof
+  1: times.assoc {K := N; A := P; M := R} (h1, h2, h3)
+  2: eq.refl {A := it(times(times(N, P), R), S)}
+  3: eq.subst {A := times(times(N, P), R); B := times(N, times(P, R)); P := eq(it(times(times(N, P), R), S), it(_, S))} (1, 2)
+qed
+
+theorem grow.home: tick(Q), tick(P) |- eq(it(times(Q, P), ck(Q, Q)), ck(Q, Q))
+proof
+  1: rounds {D := P; Q := Q} (h2, h1)
+qed
+
+theorem grow.collapse: tick(N), tick(P) |- eq(it(times(N, P), ck(P, P)), ck(P, P))
+proof
+  1: times.comm {A := N; Z := P} (h1, h2)
+  2: rounds {D := N; Q := P} (h1, h2)
+  3: eq.symm {A := times(N, P); B := times(P, N)} (1)
+  4: eq.subst {A := times(P, N); B := times(N, P); P := eq(it(_, ck(P, P)), ck(P, P))} (3, 2)
+qed
+
+theorem grow.levels: nf(Q, S), tick(N), tick(P), tick(M) |- eq(sc(M, it(times(N, P), S)), it(times(times(N, P), M), sc(M, S)))
+proof
+  1: times.tick {A := N; Z := P} (h2, h3)
+  2: scale.it {Q := Q; S := S; N := times(N, P); M := M} (h1, 1, h4)
+qed
+
+-- ---- growing is well defined on states, and is a symmetry where the growth has an inverse ----
+theorem it.swap: tick(A), tick(B) |- eq(it(A, it(B, S)), it(B, it(A, S)))
+proof
+  1: it.add {M := B; N := A; S := S} (h1)
+  2: it.add {M := A; N := B; S := S} (h2)
+  3: plus.comm {A := B; Z := A} (h2, h1)
+  4: eq.subst {A := plus(B, A); B := plus(A, B); P := eq(it(_, S), it(A, it(B, S)))} (3, 1)
+  5: eq.symm {A := it(plus(A, B), S); B := it(A, it(B, S))} (4)
+  6: eq.trans {A := it(A, it(B, S)); B := it(plus(A, B), S); C := it(B, it(A, S))} (5, 2)
+qed
+
+theorem grow.well.step: eq(it(times(A, T), S), it(times(B, T), S)), tick(T), eq(it(A, S), it(B, S)), tick(A), tick(B) |- eq(it(times(A, (T)), S), it(times(B, (T)), S))
+proof
+  1: times.next {A := A; B := T}
+  2: times.tick {A := A; Z := T} (h4, h2)
+  3: it.add {M := times(A, T); N := A; S := S} (h4)
+  4: eq.subst {A := it(times(A, T), S); B := it(times(B, T), S); P := eq(it(plus(times(A, T), A), S), it(A, _))} (h1, 3)
+  5: times.tick {A := B; Z := T} (h5, h2)
+  6: it.swap {A := A; B := times(B, T); S := S} (h4, 5)
+  7: eq.trans {A := it(plus(times(A, T), A), S); B := it(A, it(times(B, T), S)); C := it(times(B, T), it(A, S))} (4, 6)
+  8: eq.subst {A := it(A, S); B := it(B, S); P := eq(it(plus(times(A, T), A), S), it(times(B, T), _))} (h3, 7)
+  9: it.add {M := B; N := times(B, T); S := S} (5)
+  10: eq.symm {A := it(plus(B, times(B, T)), S); B := it(times(B, T), it(B, S))} (9)
+  11: eq.trans {A := it(plus(times(A, T), A), S); B := it(times(B, T), it(B, S)); C := it(plus(B, times(B, T)), S)} (8, 10)
+  12: plus.comm {A := B; Z := times(B, T)} (h5, 5)
+  13: eq.subst {A := plus(B, times(B, T)); B := plus(times(B, T), B); P := eq(it(plus(times(A, T), A), S), it(_, S))} (12, 11)
+  14: times.next {A := B; B := T}
+  15: eq.symm {A := times(B, (T)); B := plus(times(B, T), B)} (14)
+  16: eq.subst {A := plus(times(B, T), B); B := times(B, (T)); P := eq(it(plus(times(A, T), A), S), it(_, S))} (15, 13)
+  17: eq.symm {A := times(A, (T)); B := plus(times(A, T), A)} (1)
+  18: eq.subst {A := plus(times(A, T), A); B := times(A, (T)); P := eq(it(_, S), it(times(B, (T)), S))} (17, 16)
+qed
+
+-- growing is well defined on clock states: equal states grow to equal states
+theorem grow.well: eq(it(A, S), it(B, S)), tick(A), tick(B), tick(K) |- eq(it(times(A, K), S), it(times(B, K), S))
+proof
+  1: times.one {A := A}
+  2: times.one {A := B}
+  3: eq.symm {A := times(A, ()); B := A} (1)
+  4: eq.subst {A := A; B := times(A, ()); P := eq(it(_, S), it(B, S))} (3, h1)
+  5: eq.symm {A := times(B, ()); B := B} (2)
+  6: eq.subst {A := B; B := times(B, ()); P := eq(it(times(A, ()), S), it(_, S))} (5, 4)
+  7: tick.induct {P := eq(it(times(A, _), S), it(times(B, _), S)); T := T; Z := K} (6, grow.well.step[h1, h2, h3], h4)
+qed
+
+-- growing by a growth whose state is one click reads every state back unchanged
+theorem grow.by.one: eq(it(X, S), it((), S)), tick(X), tick(N) |- eq(it(times(N, X), S), it(N, S))
+proof
+  1: times.comm {A := N; Z := X} (h3, h2)
+  2: tick.one {}
+  3: grow.well {A := X; B := (); K := N; S := S} (h1, h2, 2, h3)
+  4: times.one.left {Z := N} (h3)
+  5: eq.subst {A := times((), N); B := N; P := eq(it(times(X, N), S), it(_, S))} (4, 3)
+  6: eq.symm {A := times(N, X); B := times(X, N)} (1)
+  7: eq.subst {A := times(X, N); B := times(N, X); P := eq(it(_, S), it(N, S))} (6, 5)
+qed
+
+-- symmetry off its own clock: where growing by P has an inverse K (P·K clicks are one click), growing by P
+-- loses nothing: different states stay different
+theorem grow.unit: eq(it(times(P, K), S), it((), S)), eq(it(times(N, P), S), it(times(N2, P), S)), tick(N), tick(N2), tick(P), tick(K) |- eq(it(N, S), it(N2, S))
+proof
+  1: times.tick {A := N; Z := P} (h3, h5)
+  2: times.tick {A := N2; Z := P} (h4, h5)
+  3: grow.well {A := times(N, P); B := times(N2, P); K := K; S := S} (h2, 1, 2, h6)
+  4: times.assoc {K := N; A := P; M := K} (h3, h5, h6)
+  5: times.assoc {K := N2; A := P; M := K} (h4, h5, h6)
+  6: eq.subst {A := times(times(N, P), K); B := times(N, times(P, K)); P := eq(it(_, S), it(times(times(N2, P), K), S))} (4, 3)
+  7: eq.subst {A := times(times(N2, P), K); B := times(N2, times(P, K)); P := eq(it(times(N, times(P, K)), S), it(_, S))} (5, 6)
+  8: times.tick {A := P; Z := K} (h5, h6)
+  9: grow.by.one {X := times(P, K); S := S; N := N} (h1, 8, h3)
+  10: grow.by.one {X := times(P, K); S := S; N := N2} (h1, 8, h4)
+  11: eq.symm {A := it(times(N, times(P, K)), S); B := it(N, S)} (9)
+  12: eq.trans {A := it(N, S); B := it(times(N, times(P, K)), S); C := it(times(N2, times(P, K)), S)} (11, 7)
+  13: eq.trans {A := it(N, S); B := it(times(N2, times(P, K)), S); C := it(N2, S)} (12, 10)
+qed
+
+-- ---- the orbit of a birth (step 1, W1) ----
+-- A point supported at the birth P: home on P's own clock, any state S off it. Growing by P keeps the P-part
+-- home (grow.collapse). Off P's clock, where P has an inverse K, growing by P and then by K returns every
+-- state (orbit.return): up to invertible growths, growing by P brings the point back to itself. Its orbit
+-- closes after growth P, so its length is log P (set.mm vmappw); growth P^k runs it k times (grow.mult).
+theorem orbit.return: eq(it(times(P, K), S), it((), S)), tick(N), tick(P), tick(K) |- eq(it(times(times(N, P), K), S), it(N, S))
+proof
+  1: times.assoc {K := N; A := P; M := K} (h2, h3, h4)
+  2: times.tick {A := P; Z := K} (h3, h4)
+  3: grow.by.one {X := times(P, K); S := S; N := N} (h1, 2, h2)
+  4: eq.symm {A := times(times(N, P), K); B := times(N, times(P, K))} (1)
+  5: eq.subst {A := times(N, times(P, K)); B := times(times(N, P), K); P := eq(it(_, S), it(N, S))} (4, 3)
+qed
+
+-- the P-part: growing a point that is home on P's clock by any growth keeps it home
+theorem orbit.home.part: tick(N), tick(P) |- eq(it(times(times(P, N), P), ck(P, P)), ck(P, P))
+proof
+  1: times.tick {A := P; Z := N} (h2, h1)
+  2: grow.collapse {N := times(P, N); P := P} (1, h2)
+qed
+
+-- ---- idea 4 (GRH/src/iterations/107): the section "equal up to invertible growth" ----
+-- On the Q-clock, S = it(N, H) and S2 = it(N2, H) are the same point of the square's quotient when growing S by a
+-- unit U (a growth with an inverse V: U·V clicks are one click) gives S2. These theorems make that relation an
+-- equivalence and show the units are closed under products, so the quotient (all clocks, up to growing by
+-- fractions) is defined natively; its fixed points under growing by a birth are orbit.return.
+
+-- one click is a unit (its own inverse)
+theorem unit.one: |- eq(it(times((), ()), S), it((), S))
+proof
+  1: times.one {A := ()}
+  2: eq.refl {A := it(times((), ()), S)}
+  3: eq.subst {A := times((), ()); B := (); P := eq(it(times((), ()), S), it(_, S))} (1, 2)
+qed
+
+-- reflexive: growing by one click changes nothing
+theorem same.refl: |- eq(it(times(N, ()), S), it(N, S))
+proof
+  1: times.one {A := N}
+  2: eq.refl {A := it(times(N, ()), S)}
+  3: eq.subst {A := times(N, ()); B := N; P := eq(it(times(N, ()), S), it(_, S))} (1, 2)
+qed
+
+-- the inverse of a unit is a unit
+theorem unit.inv: eq(it(times(U, V), S), it((), S)), tick(U), tick(V) |- eq(it(times(V, U), S), it((), S))
+proof
+  1: times.comm {A := U; Z := V} (h2, h3)
+  2: eq.subst {A := times(U, V); B := times(V, U); P := eq(it(_, S), it((), S))} (1, h1)
+qed
+
+-- symmetric: if growing N by the unit U gives N2, growing N2 by its inverse V gives N back
+theorem same.symm: eq(it(times(U, V), S), it((), S)), eq(it(times(N, U), S), it(N2, S)), tick(N), tick(N2), tick(U), tick(V) |- eq(it(times(N2, V), S), it(N, S))
+proof
+  1: times.tick {A := N; Z := U} (h3, h5)
+  2: grow.well {A := times(N, U); B := N2; K := V; S := S} (h2, 1, h4, h6)
+  3: times.assoc {K := N; A := U; M := V} (h3, h5, h6)
+  4: eq.subst {A := times(times(N, U), V); B := times(N, times(U, V)); P := eq(it(_, S), it(times(N2, V), S))} (3, 2)
+  5: times.tick {A := U; Z := V} (h5, h6)
+  6: grow.by.one {X := times(U, V); S := S; N := N} (h1, 5, h3)
+  7: eq.symm {A := it(times(N, times(U, V)), S); B := it(times(N2, V), S)} (4)
+  8: eq.trans {A := it(times(N2, V), S); B := it(times(N, times(U, V)), S); C := it(N, S)} (7, 6)
+qed
+
+-- transitive: growing by U1 then by U2 is growing by U1·U2
+theorem same.trans: eq(it(times(N, U1), S), it(N2, S)), eq(it(times(N2, U2), S), it(N3, S)), tick(N), tick(N2), tick(U1), tick(U2) |- eq(it(times(N, times(U1, U2)), S), it(N3, S))
+proof
+  1: times.tick {A := N; Z := U1} (h3, h5)
+  2: grow.well {A := times(N, U1); B := N2; K := U2; S := S} (h1, 1, h4, h6)
+  3: eq.trans {A := it(times(times(N, U1), U2), S); B := it(times(N2, U2), S); C := it(N3, S)} (2, h2)
+  4: times.assoc {K := N; A := U1; M := U2} (h3, h5, h6)
+  5: eq.subst {A := times(times(N, U1), U2); B := times(N, times(U1, U2)); P := eq(it(_, S), it(N3, S))} (4, 3)
+qed
+
+-- units are closed under products: (U1·U2)·(V1·V2) is one click when U1·V1 and U2·V2 are
+theorem unit.mult: eq(it(times(U1, V1), S), it((), S)), eq(it(times(U2, V2), S), it((), S)), tick(U1), tick(V1), tick(U2), tick(V2) |- eq(it(times(times(U1, U2), times(V1, V2)), S), it((), S))
+proof
+  1: times.tick {A := U1; Z := U2} (h3, h5)
+  2: times.tick {A := V1; Z := V2} (h4, h6)
+  3: times.tick {A := U1; Z := V1} (h3, h4)
+  4: times.tick {A := U2; Z := V2} (h5, h6)
+  5: times.assoc {K := U1; A := U2; M := times(V1, V2)} (h3, h5, 2)
+  6: times.assoc {K := U2; A := V1; M := V2} (h5, h4, h6)
+  7: eq.symm {A := times(times(U2, V1), V2); B := times(U2, times(V1, V2))} (6)
+  8: times.comm {A := U2; Z := V1} (h5, h4)
+  9: eq.refl {A := times(times(U1, U2), times(V1, V2))}
+  10: eq.subst {A := times(times(U1, U2), times(V1, V2)); B := times(U1, times(U2, times(V1, V2))); P := eq(times(times(U1, U2), times(V1, V2)), _)} (5, 9)
+  11: eq.subst {A := times(U2, times(V1, V2)); B := times(times(U2, V1), V2); P := eq(times(times(U1, U2), times(V1, V2)), times(U1, _))} (7, 10)
+  12: eq.subst {A := times(U2, V1); B := times(V1, U2); P := eq(times(times(U1, U2), times(V1, V2)), times(U1, times(_, V2)))} (8, 11)
+  13: times.assoc {K := V1; A := U2; M := V2} (h4, h5, h6)
+  14: eq.subst {A := times(times(V1, U2), V2); B := times(V1, times(U2, V2)); P := eq(times(times(U1, U2), times(V1, V2)), times(U1, _))} (13, 12)
+  15: times.assoc {K := U1; A := V1; M := times(U2, V2)} (h3, h4, 4)
+  16: eq.symm {A := times(times(U1, V1), times(U2, V2)); B := times(U1, times(V1, times(U2, V2)))} (15)
+  17: eq.trans {A := times(times(U1, U2), times(V1, V2)); B := times(U1, times(V1, times(U2, V2))); C := times(times(U1, V1), times(U2, V2))} (14, 16)
+  18: grow.by.one {X := times(U2, V2); S := S; N := times(U1, V1)} (h2, 4, 3)
+  19: eq.trans {A := it(times(times(U1, V1), times(U2, V2)), S); B := it(times(U1, V1), S); C := it((), S)} (18, h1)
+  20: eq.symm {A := times(times(U1, U2), times(V1, V2)); B := times(times(U1, V1), times(U2, V2))} (17)
+  21: eq.subst {A := times(times(U1, V1), times(U2, V2)); B := times(times(U1, U2), times(V1, V2)); P := eq(it(_, S), it((), S))} (20, 19)
+qed

@@ -1,0 +1,34 @@
+# Cook–Levin and P versus NP
+
+Both independent Lean targets import `../../FTN.lean`:
+
+- `CookLevin.lean`: SAT is NP-complete under polynomial-time many-one reductions.
+  This is a known theorem whose proof in this repository is unfinished.
+- `PvsNP.lean`: the conjecture P ≠ NP. It does not assume Cook–Levin or any
+  other unfinished theorem here.
+
+```sh
+bash check.sh
+```
+
+`Definitions.lean` uses the pinned Mathlib's step-counted Turing machines.
+Every stack alphabet is finite, the program is fixed across inputs, and
+time and certificate length are polynomial in the explicit input encoding.
+`SAT.lean` uses a binary prefix encoding of formulas, with unary variable
+indices; the formula and all indices count toward the input size.
+
+The missing Cook–Levin work is a polynomial SAT verifier and a polynomial
+reduction encoding each accepting computation as a satisfiable formula.
+For P ≠ NP the missing mathematical result is a verified separation of the
+language classes. The current FTN clock has no proved interpretation of
+programs, inputs and computational cost. The import is a shared foundation,
+not a claim that this interpretation already exists.
+
+The problem statement follows [Cook's official description](https://www.claymath.org/wp-content/uploads/2022/06/pvsnp.pdf).
+Neither a hardcoded time label nor an arbitrary Boolean predicate is used
+as evidence of efficient computation.
+
+Exit 1 means open proof obligations, not success. Exit 2 means a build/setup
+problem. The `.n` and Nix entries preserve the former empty module.
+
+Status: definitions checked; both unconditional proof attempts open.

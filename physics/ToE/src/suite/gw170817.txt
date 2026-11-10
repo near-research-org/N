@@ -1,0 +1,3 @@
+light travel time: 130 million years
+arrival, instantaneous: 130 million years before the light;  measured: gravity 1.7 s before the light
+strain at 100 Hz, instantaneous tidal change: 6e-96;  travelling wave: 9e-23;  measured: ~1e-22

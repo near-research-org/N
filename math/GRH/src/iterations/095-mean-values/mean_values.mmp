@@ -1,0 +1,38 @@
+# The chord of a turn: | 1 - e^(iA) |^2 = 2 - 2 cos A.  (095, chord law from set.mm's real analysis)
+theorem mvchord
+  hyp mvchord.1 |- ( ph -> A e. RR )
+  assert |- ( ph -> ( ( abs ` ( 1 - ( exp ` ( _i x. A ) ) ) ) ^ 2 ) = ( 2 - ( 2 x. ( cos ` A ) ) ) )
+  a1: recnd h1
+  a2: ax-icn
+  a3: a1i a2
+  a4: mulcld a3 a1
+  a5: efcld a4
+  a6: 1cnd
+  a7: sqabssub
+  a8: syl2anc a6 a5 a7
+  b1: abs1
+  b2: oveq1i b1
+  b3: sq1
+  b4: eqtri b2 b3
+  b5: a1i b4
+  c1: absefi
+  c2: syl h1 c1
+  c3: oveq1d c2
+  c4: a1i b3
+  c5: eqtrd c3 c4
+  d1: oveq12d b5 c5
+  d2: 1p1e2
+  d3: a1i d2
+  d4: eqtrd d1 d3
+  e1: cjcld a5
+  e2: mullidd e1
+  e3: fveq2d e2
+  e4: recjd a5
+  e5: recosval
+  e6: syl h1 e5
+  e7: eqcomd e6
+  e8: 3eqtrd e3 e4 e7
+  e9: oveq2d e8 |- ( ph -> ( 2 x. ( Re ` ( 1 x. ( * ` ( exp ` ( _i x. A ) ) ) ) ) ) = ( 2 x. ( cos ` A ) ) )
+  f1: oveq12d d4 e9
+  f2: eqtrd a8 f1
+qed

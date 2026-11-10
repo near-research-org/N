@@ -1,0 +1,4 @@
+-- P vs NP in N. Cook-Levin: SAT is NP-complete, so P = NP asks whether SAT is in P.
+-- Nothing is stated in N yet. P vs NP is open and is not claimed.
+module PvsNP
+uses FTN

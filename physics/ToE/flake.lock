@@ -1,0 +1,70 @@
+{
+  "nodes": {
+    "ftn": {
+      "inputs": {
+        "n": [
+          "n"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794192067,
+        "narHash": "sha256-aUVloDaL8zWNQPpBAFo6w8JA9LdbmSwTm8FahmX/ZTQ=",
+        "ref": "refs/heads/main",
+        "rev": "50de66845683b1d6d90464ecf621f1c3b2954b9d",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/near-research-org/FTN"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/near-research-org/FTN"
+      }
+    },
+    "n": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "dir": "src/nix",
+        "lastModified": 1794192054,
+        "narHash": "sha256-5cvRpAtcRYxax33IWoTI6Jt8l+DpEZnpSvYEzi+oyBs=",
+        "ref": "refs/heads/main",
+        "rev": "3d91b16ad475c5913afac8a0f15087e57534a643",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/near-research-org/fundamental-theory-of-n"
+      },
+      "original": {
+        "dir": "src/nix",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/near-research-org/fundamental-theory-of-n"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1793735720,
+        "narHash": "sha256-smoxPKrzAhdGuFd2LLnG4m8P6IrZuW95DVyzjnlab7w=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9d3b8db48266c17be0b5f9c6360c3ecfbac3d1f5",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9d3b8db48266c17be0b5f9c6360c3ecfbac3d1f5",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "ftn": "ftn",
+        "n": "n"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}

@@ -1,0 +1,28 @@
+{
+  "modules": [
+    "Foundation.FirstOrder.Incompleteness.First",
+    "Foundation.FirstOrder.Incompleteness.Second",
+    "Foundation.FirstOrder.Incompleteness.Tarski",
+    "Foundation.FirstOrder.Incompleteness.Church"
+  ],
+  "roots": [
+    "FFL.FirstOrder.Arithmetic.undefinability_of_truth",
+    "FFL.FirstOrder.Arithmetic.not_exists_tarski_predicate",
+    "FFL.FirstOrder.Arithmetic.incomplete_of_halting_problem",
+    "FFL.FirstOrder.Arithmetic.uncomputable_theory_of_sigma1Sound",
+    "FFL.FirstOrder.Arithmetic.uncomputable_theory_of_consistent",
+    "FFL.FirstOrder.Arithmetic.undecidability_first_order_logic",
+    "FFL.FirstOrder.Arithmetic.sigma_one_completeness",
+    "FFL.FirstOrder.Arithmetic.sigma_one_completeness_iff",
+    "FFL.FirstOrder.Arithmetic.diagonal",
+    "FFL.FirstOrder.Arithmetic.rePred_weak_representation",
+    "FFL.FirstOrder.Arithmetic.rePred_iff_sigma1",
+    "FFL.FirstOrder.Arithmetic.computablePred_iff_delta1",
+    "FFL.FirstOrder.Arithmetic.computable_iff_sigma1",
+    "FFL.FirstOrder.Arithmetic.incomplete_of_RE",
+    "FFL.FirstOrder.Arithmetic.incomplete_GR_of_RE",
+    "FFL.FirstOrder.Arithmetic.exists_true_but_unprovable_sentence_of_RE_of_consistent",
+    "FFL.FirstOrder.Arithmetic.craig_consistent_unprovable_of_RE",
+    "FFL.FirstOrder.Arithmetic.inconsistent_independent"
+  ]
+}

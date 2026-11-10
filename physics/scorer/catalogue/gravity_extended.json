@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "gravity.llr.dotG_over_G_2021",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Local temporal derivative of Newtonian gravitational coupling, dotG/G0",
+      "value": -5e-15,
+      "uncertainty": 9.6e-15,
+      "units": "yr^-1",
+      "source": {
+        "citation": "Biskupek, Müller and Torre, Benefit of New High-Precision LLR Data for the Determination of Relativistic Parameters, Universe 7, 34 (2021)",
+        "year": 2021,
+        "url": "https://www.mdpi.com/2218-1997/7/2/34",
+        "locator": "Table 1; sections 2 and 4.2; DOI 10.3390/universe7020034"
+      },
+      "tests": "Constancy of local gravitational coupling in lunar dynamics.",
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Biskupek, Müller and Torre, Benefit of New High-Precision LLR Data for the Determination of Relativistic Parameters, Universe 7, 34 (2021)",
+          "year": 2021,
+          "url": "https://www.mdpi.com/2218-1997/7/2/34",
+          "locator": "Table 1; sections 2 and 4.2; DOI 10.3390/universe7020034"
+        },
+        "note": "Standard GR assumes constant G; the derivative is exactly zero, independent of its fitted magnitude."
+      },
+      "correlated_with": [],
+      "likelihood_group": "gravity.llr2021.relativistic_fit",
+      "nuisance_inputs": [
+        "lunar-core rotation fixed to the standard solution",
+        "fitted lunar initial state, station coordinates and tidal parameters"
+      ],
+      "note": "Table 1 separate linear fit to 1970–2020 ranging data, with the quadratic derivative not simultaneously estimated. Published Gauss–Markov fit uncertainty is used as the diagnostic standard-error scale. The lunar-core rotation is fixed because of strong correlations. A joint linear/quadratic fit gives different errors; it is not a second independent measurement. Joint likelihood is unavailable, so exclude from summed chi-square."
+    },
+    {
+      "id": "gravity.eht.sgra_shadow_deviation_vlti_2022",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Sgr A* shadow deviation delta = d_shadow/(6 sqrt(3) theta_g) - 1",
+      "value": -0.08,
+      "uncertainty": null,
+      "units": "1",
+      "source": {
+        "citation": "Event Horizon Telescope Collaboration, First Sagittarius A* Event Horizon Telescope Results. VI: Testing the Black Hole Metric, ApJL 930, L17 (2022)",
+        "year": 2022,
+        "url": "https://arxiv.org/pdf/2311.09484",
+        "locator": "Equation (1), Table 2 eht-imaging / VLT(I) / GRMHD, sections 3.5 and 5; DOI 10.3847/2041-8213/ac6756"
+      },
+      "tests": "Strong-field black-hole shadow geometry conditional on stellar-orbit and emission calibration.",
+      "confidence_level": 0.68,
+      "reported_interval": {
+        "minimum": -0.17,
+        "maximum": 0.01,
+        "kind": "Bayesian credible interval"
+      },
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Event Horizon Telescope Collaboration, First Sagittarius A* Event Horizon Telescope Results. VI: Testing the Black Hole Metric, ApJL 930, L17 (2022)",
+          "year": 2022,
+          "url": "https://arxiv.org/pdf/2311.09484",
+          "locator": "Equation (1), Table 2 eht-imaging / VLT(I) / GRMHD, sections 3.5 and 5; DOI 10.3847/2041-8213/ac6756"
+        },
+        "predicted_range": {
+          "minimum": -0.075,
+          "maximum": 0
+        },
+        "note": "Kerr predicts a range over spin and inclination; zero is Schwarzschild only. No scalar nuisance-marginalized reference is supplied."
+      },
+      "correlated_with": [
+        "gravity.s2.schwarzschild_precession"
+      ],
+      "likelihood_group": "gravity.eht_sgra2017_vlti",
+      "nuisance_inputs": [
+        "VLT(I) stellar mass/distance prior",
+        "GRMHD shadow-to-ring calibration",
+        "eht-imaging reconstruction",
+        "black-hole spin and viewing inclination"
+      ],
+      "note": "One fiducial Table 2 posterior: delta=-0.08 with +/-0.09 at 68% credibility. This quantile interval is preserved separately; a posterior standard deviation is not supplied, so uncertainty remains null. The VLT stellar-orbit prior overlaps S2 data. Alternative reconstructions and priors are not independent measurements."
+    },
+    {
+      "id": "gravity.gwtc3.graviton_mass_bound_2025",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Graviton mass in the modified-dispersion propagation test",
+      "kind": "upper_limit",
+      "value": 2.42e-23,
+      "uncertainty": null,
+      "units": "eV/c^2",
+      "physical_domain": {
+        "minimum": 0
+      },
+      "confidence_level": 0.9,
+      "interval_type": "Bayesian credible upper bound",
+      "source": {
+        "citation": "LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration, Tests of General Relativity with GWTC-3, Phys. Rev. D 112, 084080 (2025)",
+        "year": 2025,
+        "url": "https://arxiv.org/html/2112.06861v3",
+        "locator": "Section VI, Table VII, 43-event combined bound; corrected v3; DOI 10.1103/PhysRevD.112.084080"
+      },
+      "tests": "Frequency-dependent gravitational-wave propagation, conditional on the waveform and dispersion model.",
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration, Tests of General Relativity with GWTC-3, Phys. Rev. D 112, 084080 (2025)",
+          "year": 2025,
+          "url": "https://arxiv.org/html/2112.06861v3",
+          "locator": "Section VI, Table VII, 43-event combined bound; corrected v3; DOI 10.1103/PhysRevD.112.084080"
+        },
+        "note": "Massless tensor-wave propagation in GR corresponds to zero graviton mass in this dispersion parameterization."
+      },
+      "correlated_with": [],
+      "likelihood_group": "gravity.gwtc3.dispersion",
+      "nuisance_inputs": [
+        "compact-binary waveform parameters",
+        "detector calibration",
+        "source distance and cosmological propagation"
+      ],
+      "note": "Corrected 2025 publication/v3: joint posterior from 43 GWTC-3 events, 90% credibility. This replaces the legacy draft bound 1.27e-23 eV/c^2. A bound is not a Gaussian measurement. Assumes a common dispersion parameter; does not substitute for a waveform calculation in a complete modified-gravity theory."
+    }
+  ]
+}

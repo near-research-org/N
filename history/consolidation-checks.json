@@ -1,0 +1,63 @@
+{
+  "date": "2026-11-09",
+  "source_files_preserved": 1966,
+  "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+  "foundation_sha256": "08f5294f2a2372e12cd9600421f8992a50d463176c4f9c65cf25fb2c2396a97d",
+  "benchmark_exit_code": 1,
+  "benchmarks": [
+    {
+      "module": "FTN",
+      "status": "checked",
+      "sha256": "08f5294f2a2372e12cd9600421f8992a50d463176c4f9c65cf25fb2c2396a97d"
+    },
+    {
+      "module": "Checks",
+      "status": "checked",
+      "sha256": "d15bba0fb27164eeea29730449fd63a04fb6b6d2395a75588158a09a874e0709"
+    },
+    {
+      "module": "RHBridge",
+      "status": "checked",
+      "sha256": "7ca33ee0f5dace16e98123f9768844d49d6441d7eec78b3df4dc3249c6320b3e"
+    },
+    {
+      "module": "Statements",
+      "status": "checked",
+      "sha256": "a3c54a13cf48cba6f547588cc49194c3652c6b2666cdb13cb5e900b467c007ca"
+    },
+    {
+      "module": "RH",
+      "status": "open",
+      "sha256": "685744f30a1bc459486e5952c02428ddc4bc53b3b6301cd33e57df131a4c34ed"
+    },
+    {
+      "module": "GRH",
+      "status": "open",
+      "sha256": "4c8c5282bdcf7597d1e384b9bd44c96be1ff9f2fd3d9770a99e94090ae62031b"
+    },
+    {
+      "module": "Definitions",
+      "status": "checked",
+      "sha256": "eec80944f95275b2ab41cf247fccf0274ccdc5c375e4551d0c1c765bd2dede31"
+    },
+    {
+      "module": "SAT",
+      "status": "checked",
+      "sha256": "6f1ddefa124055336ecff2457accd20ad74aa1214ba7159348190258d201131c"
+    },
+    {
+      "module": "CookLevin",
+      "status": "open",
+      "sha256": "d1a4faeec8f1955641c1da2ab5c3d701baa15bc23fbaf3a68028369307ece9bf"
+    },
+    {
+      "module": "PvsNP",
+      "status": "open",
+      "sha256": "701631770c739e74f2e5623e4556130264984a6b526228278ed96e84ec1143a9"
+    }
+  ],
+  "python_syntax": "Passed with Python 3.12",
+  "physics_catalogue_entries": 373,
+  "scope": "Math proof gate, source preservation, Python syntax and relocated paths. No new physics or economics predictions were tested.",
+  "archive_status": "Recorded separately after remote verification."
+}

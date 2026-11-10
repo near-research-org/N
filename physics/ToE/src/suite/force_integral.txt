@@ -1,0 +1,28 @@
+1. even background (800000 spins) on a spin at the centre of its own reach: net 2.9e-16 (exactly cancels)
+   outward average (the pull to the edge): 2 pi G rho (c age)^2 = 6.09e+16 vs c^2 = 8.99e+16 (ratio 0.68)
+2. a clump at distance d, the background around the spin still centred on it:
+   d = 0.1: pull 99.495
+   d = 0.2: pull 25.022
+   d = 0.4: pull 6.243
+   falls as d^-1.997 (1/d^2 is -2)
+3. the switch: two spins' rhythms differ by D; their coupling falls as (r0/r)^3 (the magnet rule).
+   r = 0.8: coupling 7.81, locked  , averaged projection +0.998
+   r = 1.0: coupling 4.00, locked  , averaged projection +0.992
+   r = 1.2: coupling 2.31, locked  , averaged projection +0.976
+   r = 1.4: coupling 1.46, locked  , averaged projection +0.939
+   r = 1.5: coupling 1.19, locked  , averaged projection +0.907
+   r = 1.6: coupling 0.98, locked  , averaged projection +0.859
+   r = 1.8: coupling 0.69, locked  , averaged projection +0.684
+   r = 2.2: coupling 0.38, unlocked, averaged projection -0.001
+   r = 3.0: coupling 0.15, unlocked, averaged projection -0.001
+   the force switches off at r = r0 (2 K0/D)^(1/3) = 2.00: a step, not a slow fade
+3b. with the far universe's jiggle shaking the phase (noise strength T):
+   r = 1.6: averaged projection +0.7562
+   r = 1.8: averaged projection +0.4728
+   r = 2.0: averaged projection +0.2214
+   r = 2.2: averaged projection +0.1321
+   r = 2.4: averaged projection +0.1011
+   r = 2.7: averaged projection +0.0544
+   r = 3.0: averaged projection +0.0305
+   r = 3.5: averaged projection +0.0256
+   beyond the switch the projection falls roughly as e^(-r/0.67) (in units of r0): a smooth tail, like the measured one

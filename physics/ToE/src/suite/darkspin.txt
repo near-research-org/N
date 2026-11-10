@@ -1,0 +1,5 @@
+1. 10 kpc: visible 161 + dark spins 151 -> 221 km/s (measured ~230)
+1. 20 kpc: visible 114 + dark spins 172 -> 207 km/s (measured ~215)
+1. 25 kpc: visible 102 + dark spins 176 -> 204 km/s (measured ~200)
+   halo M200 = 1.0e12 Msun, R200 = 212 kpc, concentration 12 (put in, from Gaia)
+2. clusters: visible share of the mass 0.157 if they hold the cosmic mix; measured (gas ~0.12-0.13 + stars ~0.015) ~0.14, ratio 0.89 (some gas is pushed out, as simulations show)

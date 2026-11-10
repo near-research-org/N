@@ -1,0 +1,22 @@
+T=10000, grid spacing 0.5 (20000 points), N1=729, N2=43, N1*N2/T = 3.13
+  E|M|^2k|S|^2k/(E|M|^2k E|S|^2k), k=1: 1.034
+  E|M|^2k|S|^2k/(E|M|^2k E|S|^2k), k=2: 1.008
+  E|M|^2k|S|^2k/(E|M|^2k E|S|^2k), k=3: 0.812
+  E|M|^2=0.6143 E|S|^2=1.0008 E|S|^4=2.244
+  p=0.1: joint 234 / indep 200 = 1.17
+  p=0.03: joint 11 / indep 18 = 0.61
+  p=0.01: joint 0 / indep 2 = 0.00
+  p=0.003: joint 0 / indep 0.18 = 0.00
+  p=0.001: joint 0 / indep 0.02 = 0.00
+  worst-split thresholds V1=13.0, V2=4.31: #M=0, #S=453, joint=0; max|M|^2=5.87, max|M|^2 on S-large set=2.89
+T=100000, grid spacing 0.5 (200000 points), N1=3786, N2=110, N1*N2/T = 4.16
+  E|M|^2k|S|^2k/(E|M|^2k E|S|^2k), k=1: 0.988
+  E|M|^2k|S|^2k/(E|M|^2k E|S|^2k), k=2: 0.882
+  E|M|^2k|S|^2k/(E|M|^2k E|S|^2k), k=3: 0.612
+  E|M|^2=0.6110 E|S|^2=1.0000 E|S|^4=2.717
+  p=0.1: joint 1924 / indep 2e+03 = 0.96
+  p=0.03: joint 139 / indep 180 = 0.77
+  p=0.01: joint 11 / indep 20 = 0.55
+  p=0.003: joint 0 / indep 1.8 = 0.00
+  p=0.001: joint 0 / indep 0.2 = 0.00
+  worst-split thresholds V1=24.6, V2=6.21: #M=0, #S=2232, joint=0; max|M|^2=10.16, max|M|^2 on S-large set=4.18

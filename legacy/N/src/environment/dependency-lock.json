@@ -1,0 +1,765 @@
+{
+  "schema": 1,
+  "lean": "leanprover/lean4:v4.34.1",
+  "openai": {
+    "remote": "https://github.com/openai/math",
+    "commit": "4eaee87548250b2682affda7d05d947c05554bae",
+    "repository_source_prefix": "lean/",
+    "source_tree": "lean/OAI",
+    "local_source_root": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice",
+    "source_files_checked": 4463,
+    "unchanged_source_files": 4463,
+    "overrides": [],
+    "full_original_file_hash_audit": {
+      "commit": "5c2b428595992bf17a18ad789658b5759a242f0a",
+      "path": "rh/provenance/dependency-lock.json"
+    },
+    "restore": "Restore lean/OAI from this exact commit; all 4463 preserved-environment OAI source files matched that pin."
+  },
+  "anthropic": {
+    "remote": "https://github.com/anthropics/formal-math",
+    "commit": "16a5ce41304fcdaea4e0be7c132e1c361dc26da5",
+    "source_prefix": "zeta23/",
+    "preserved_source_subtree": "upstream/openai-slice/Zeta23",
+    "original_port_manifest": {
+      "commit": "5c2b428595992bf17a18ad789658b5759a242f0a",
+      "path": "rh/upstream/openai-slice/anthropic-source-manifest.json"
+    }
+  },
+  "packages": [
+    {
+      "name": "BibtexQuery",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/BibtexQuery",
+      "remote": "https://github.com/dupuisf/BibtexQuery",
+      "commit": "4d8616fd4870d0a3453d845770833eac7951fe1c",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "Cli",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/Cli",
+      "remote": "https://github.com/leanprover/lean4-cli",
+      "commit": "e92c9f15fdfacc8536f31cfb3b7ad26c3c8cd204",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "LeanArchitect",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/LeanArchitect",
+      "remote": "https://github.com/hanwenzhu/LeanArchitect.git",
+      "commit": "468e8f58fb4ad6e6ad672a08da6d0d0531e95a97",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "LeanSearchClient",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/LeanSearchClient",
+      "remote": "https://github.com/leanprover-community/LeanSearchClient",
+      "commit": "ddf04cf3949fa556442341e87d47f9f6e6074707",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "MD4Lean",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/MD4Lean",
+      "remote": "https://github.com/acmepjz/md4lean",
+      "commit": "31907cc18f48a95384f99cee5582c00fb39e0f67",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "PrimeCert",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/PrimeCert",
+      "remote": "https://github.com/b-mehta/PrimeCert.git",
+      "commit": "0803c2f6bd289c09704c7d352bb8fcf770cbb9b2",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "PrimeNumberTheoremAnd",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/PrimeNumberTheoremAnd",
+      "remote": "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd.git",
+      "commit": "c39a751132c88b6e8080b74c74023fd95b3d8be0",
+      "preserved_overrides": [
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/Consequences.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/OrdinaryZetaContinuation.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/OrdinaryZetaZeroFree.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/Wiener.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/WienerBounds.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/WienerFourier.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Catalan/WienerLimits.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Auxiliary.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Consequences.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Defs.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/EulerMaclaurin.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Fourier.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/HadamardSupport.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Mathlib/Algebra/Notation/Support.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Mathlib/Analysis/Asymptotics/Asymptotics.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Mathlib/Analysis/SpecialFunctions/Log/Basic.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/MellinCalculus.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/MertensClassical.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Rectangle.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/ResidueCalcOnRectangles.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/SmoothExistence.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Sobolev.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Tactic/AdditiveCombination.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/Wiener.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/ZetaBounds.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Erdos970/ZetaConj.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Fourier.lean",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/IEANTN/Mertens.lean",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/PerronFormula.lean",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/CartanBounds.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/Counting.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/DivisorBasics.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/DivisorLimits.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/DivisorProducts.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/Exponential.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/Factorization.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/Growth.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/HadamardSupport.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/ProductBounds.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/Products.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/Summability.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SmoothExistence.lean",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Sobolev.lean",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/Wiener.lean",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/ZetaFive.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/ZetaFive/Consequences.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/ZetaFive/Fourier.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/ZetaFive/SmoothExistence.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/ZetaFive/Sobolev.lean",
+          "status": "??"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/ZetaFive/Wiener.lean",
+          "status": "??"
+        },
+        {
+          "path": "lakefile.toml",
+          "status": " M"
+        },
+        {
+          "path": "lean-toolchain",
+          "status": " M"
+        },
+        {
+          "path": "PrimeNumberTheoremAnd/SiegelZeros/NOTICE.md",
+          "status": "??"
+        }
+      ],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "Qq",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/Qq",
+      "remote": "https://github.com/leanprover-community/quote4",
+      "commit": "6a489d9af5d0c47e5b259e2e8bcdfc1811b5a259",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "StrongPNT",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/StrongPNT",
+      "remote": "https://github.com/math-inc/strongpnt.git",
+      "commit": "2f5835c322314f55f1026ec2f139d704b7c45c69",
+      "preserved_overrides": [
+        {
+          "path": "StrongPNT/Erdos970.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/PNT1_ComplexAnalysis.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/PNT2_LogDerivative.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/PNT3_RiemannZeta.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/PNT4_ZeroFreeRegion.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/PNT5_Strong.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/Z0.lean",
+          "status": "??"
+        },
+        {
+          "path": "StrongPNT/Erdos970/ZetaZeroFree.lean",
+          "status": "??"
+        },
+        {
+          "path": "lakefile.toml",
+          "status": " M"
+        },
+        {
+          "path": "lean-toolchain",
+          "status": " M"
+        }
+      ],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "UnicodeBasic",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/UnicodeBasic",
+      "remote": "https://github.com/fgdorais/lean4-unicode-basic",
+      "commit": "0e569d08b6443ce0908d356884c765397253e2f0",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "aesop",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/aesop",
+      "remote": "https://github.com/leanprover-community/aesop",
+      "commit": "355695d523e41d0554926416cba2a2b3544fbbc9",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "batteries",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/batteries",
+      "remote": "https://github.com/leanprover-community/batteries",
+      "commit": "f2effa3d803fda822b1f97b806c47cf2adfbcbc2",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "checkdecls",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/checkdecls",
+      "remote": "https://github.com/PatrickMassot/checkdecls.git",
+      "commit": "3d425859e73fcfbef85b9638c2a91708ef4a22d4",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "doc-gen4",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/doc-gen4",
+      "remote": "https://github.com/leanprover/doc-gen4.git",
+      "commit": "953c8992d174b4e56955e01e101d46668c68f2bb",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "importGraph",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/importGraph",
+      "remote": "https://github.com/leanprover-community/import-graph",
+      "commit": "e928b72544873815af278d38681b31c0293588e3",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "leancert",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/leancert",
+      "remote": "https://github.com/alerad/leancert.git",
+      "commit": "7f91b6eb3567437f6cfac03ed279706603ee22f4",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "leansqlite",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/leansqlite",
+      "remote": "https://github.com/leanprover/leansqlite",
+      "commit": "f9cdb9eacb5c8b8ecc02ee9fd9e568d7d28c1416",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "mathlib",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/mathlib",
+      "remote": "https://github.com/leanprover-community/mathlib4.git",
+      "commit": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "plausible",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/plausible",
+      "remote": "https://github.com/leanprover-community/plausible",
+      "commit": "118aa17ee84656b8bd727fef7c458ee8c833385c",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "proofwidgets",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/proofwidgets",
+      "remote": "https://github.com/leanprover-community/ProofWidgets4",
+      "commit": "106ff4fafc74ef4ac99d81dbf3ab399118f497a5",
+      "preserved_overrides": [],
+      "other_worktree_changes": []
+    },
+    {
+      "name": "rellich-kondrachov",
+      "source_path": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-01/goal-hello-hard-task-continue-on/work/frontier-upstream/openai-slice/.lake/packages/rellich-kondrachov",
+      "remote": "https://github.com/abenenson/rellich-kondrachov.git",
+      "commit": "70f85d4c1bf99c6e7d61e8be4daa6f3664d08d23",
+      "preserved_overrides": [
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/H1.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/Approximation.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/ArzelaAscoli.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/Compactness.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/FrechetKolmogorov.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/Kernels.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/Smoothing.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/Transfer.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/L2Compactness/TranslationIntegral.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/Rellich.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/Translation.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/TranslationEstimate.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/TranslationEstimateH1.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/Analysis/FunctionalSpaces/Sobolev/Euclidean/TranslationEstimateL2.lean",
+          "status": " M"
+        },
+        {
+          "path": "RellichKondrachov/MeasureTheory/Function/LpSpace/Restrict.lean",
+          "status": " M"
+        }
+      ],
+      "other_worktree_changes": []
+    }
+  ],
+  "pinned_OAI_import_closure_modules": 4463,
+  "local_import_modules": [
+    "ChallengeDeps",
+    "EtaSeries",
+    "Frontier",
+    "Frontier.Correlations",
+    "Frontier.HardyZ",
+    "Frontier.Jacobian",
+    "Frontier.MontgomeryConstant",
+    "Frontier.PrimeBridges",
+    "Frontier.PrimorialLimit",
+    "Frontier.ZeroBridges",
+    "NativeApplications",
+    "NativeApplications.Correlations",
+    "NativeApplications.PrimeLimit",
+    "NativeApplications.QuasiRH",
+    "NativeFrontier",
+    "NativeProportion",
+    "ProofConstruction",
+    "ProofConstruction.AllSyntax",
+    "ProofConstruction.Arithmetic",
+    "ProofConstruction.ArithmeticIdentities",
+    "ProofConstruction.Completion",
+    "ProofConstruction.Context",
+    "ProofConstruction.Evaluation",
+    "ProofConstruction.Examples",
+    "ProofConstruction.Faithfulness",
+    "ProofConstruction.FloorExamples",
+    "ProofConstruction.PhaseLaws",
+    "ProofConstruction.PowerLaws",
+    "ProofConstruction.Presentation",
+    "ProofConstruction.PrimeArithmetic",
+    "ProofConstruction.PrimeFoundation",
+    "ProofConstruction.PrimeIso",
+    "ProofConstruction.RationalNormalization",
+    "ProofConstruction.Transport",
+    "ProofConstruction.ZeroBoundary",
+    "RHSerialization",
+    "RHSerialization.Coordinates",
+    "RHSerialization.EtaBounds",
+    "RHSerialization.EtaFactor",
+    "RHSerialization.EtaIdentity",
+    "RHSerialization.FinalCandidate",
+    "RHSerialization.FinalDisplay",
+    "RHSerialization.NativeArithmetic",
+    "RHSerialization.NativeConjecture",
+    "RHSerialization.NativeDisplay",
+    "RHSerialization.NativeEta",
+    "RHSerialization.NativeNaturals",
+    "RHSerialization.NativePhase",
+    "RHStrip",
+    "Solution",
+    "Zeta23.Analytic.RectangleLogDeriv",
+    "Zeta23.Analytic.Stirling",
+    "Zeta23.Assembly",
+    "Zeta23.Assembly.Certificate",
+    "Zeta23.Assembly.CertificateC3",
+    "Zeta23.Assembly.Inputs",
+    "Zeta23.Assembly.SeamMult",
+    "Zeta23.Chebyshev",
+    "Zeta23.Defs",
+    "Zeta23.Defs.Counting",
+    "Zeta23.Defs.LeafIntegrals",
+    "Zeta23.Defs.Profile",
+    "Zeta23.ExplicitFormula",
+    "Zeta23.ExplicitFormula.Bridge",
+    "Zeta23.Final",
+    "Zeta23.FinalMult",
+    "Zeta23.FromPNTPlus.Auxiliary",
+    "Zeta23.FromPNTPlus.EulerMaclaurin",
+    "Zeta23.FromPNTPlus.Fourier",
+    "Zeta23.FromPNTPlus.Mathlib.Analysis.SpecialFunctions.Log.Basic",
+    "Zeta23.FromPNTPlus.Mertens",
+    "Zeta23.FromPNTPlus.Rectangle",
+    "Zeta23.FromPNTPlus.ResidueCalcOnRectangles",
+    "Zeta23.FromPNTPlus.Sobolev",
+    "Zeta23.FromPNTPlus.StrongPNTPrefix",
+    "Zeta23.FromPNTPlus.Tactic.AdditiveCombination",
+    "Zeta23.FromPNTPlus.ZetaBounds",
+    "Zeta23.FromPNTPlus.ZetaConj",
+    "Zeta23.GammaFacts",
+    "Zeta23.GammaFacts.Complete",
+    "Zeta23.GammaFacts.IntMu",
+    "Zeta23.GammaFacts.Mu",
+    "Zeta23.GammaFacts.Series",
+    "Zeta23.GammaFacts.StirlingVert",
+    "Zeta23.Hypotheses",
+    "Zeta23.Hypotheses.GzGp",
+    "Zeta23.LinAlg",
+    "Zeta23.LinAlg.HermitianPosPart",
+    "Zeta23.LinAlg.Inertia",
+    "Zeta23.LinAlg.PosIndex",
+    "Zeta23.LinAlg.RankTrace",
+    "Zeta23.LinAlg.Sylvester",
+    "Zeta23.LinAlg.VonNeumann",
+    "Zeta23.LinAlg.Weyl",
+    "Zeta23.MV",
+    "Zeta23.MV.Duality",
+    "Zeta23.MV.Eigen",
+    "Zeta23.MV.EigenIdentity",
+    "Zeta23.MV.Final",
+    "Zeta23.MV.Quadratic",
+    "Zeta23.MV.Spacing",
+    "Zeta23.Main",
+    "Zeta23.PiFacts",
+    "Zeta23.Poisson",
+    "Zeta23.Poisson.PaperFT",
+    "Zeta23.Prelude.InstancePriorities",
+    "Zeta23.PrimeSideA",
+    "Zeta23.PrimeSideA.Basic",
+    "Zeta23.PrimeSideA.Bridge",
+    "Zeta23.PrimeSideA.CrossMuP",
+    "Zeta23.PrimeSideA.CrossMuPCore",
+    "Zeta23.PrimeSideA.Defs",
+    "Zeta23.PrimeSideA.Ends",
+    "Zeta23.PrimeSideA.EndsCore",
+    "Zeta23.PrimeSideA.EndsE1",
+    "Zeta23.PrimeSideA.EndsE2",
+    "Zeta23.PrimeSideA.EndsNu",
+    "Zeta23.PrimeSideA.EndsWeighted",
+    "Zeta23.PrimeSideA.MuMu",
+    "Zeta23.PrimeSideB",
+    "Zeta23.PrimeSideB.Concrete",
+    "Zeta23.PrimeSideB.Final",
+    "Zeta23.PrimeSideB.PP",
+    "Zeta23.PrimeSideB.PPKernel",
+    "Zeta23.PrimeSideB.PPOffDiag",
+    "Zeta23.PrimeSideB.Traces",
+    "Zeta23.PrimeSideTemp",
+    "Zeta23.RvM.Backlund",
+    "Zeta23.RvM.BacklundDefs",
+    "Zeta23.RvM.CountByIntegral",
+    "Zeta23.RvM.Defs",
+    "Zeta23.RvM.Fold",
+    "Zeta23.RvM.GammaSide",
+    "Zeta23.RvM.Halving",
+    "Zeta23.RvM.LocalCount",
+    "Zeta23.RvM.MainTerm",
+    "Zeta23.RvM.NcountWindow",
+    "Zeta23.RvM.ReZeroCount",
+    "Zeta23.RvM.Statement",
+    "Zeta23.RvM.ZetaGrowth",
+    "Zeta23.Statement",
+    "Zeta23.Statement.Seam",
+    "Zeta23.Statement.SeamClosed",
+    "Zeta23.Tail",
+    "Zeta23.Tail.Basic",
+    "Zeta23.Tail.Count",
+    "Zeta23.Tail.Grid",
+    "Zeta23.Tail.Package",
+    "Zeta23.Tail.RankOne",
+    "Zeta23.Taper",
+    "Zeta23.Taper.Basic",
+    "Zeta23.Taper.Decay",
+    "Zeta23.Taper.Fourier",
+    "Zeta23.Taper.Norms",
+    "Zeta23.Taper.Params",
+    "Zeta23.Taper.Strip",
+    "Zeta23.ThmD.AssemblyD",
+    "Zeta23.ThmD.BridgeD",
+    "Zeta23.ThmD.Concrete",
+    "Zeta23.ThmD.Endgame",
+    "Zeta23.ThmD.Final",
+    "Zeta23.ThmD.Functional",
+    "Zeta23.ThmD.Limit",
+    "Zeta23.ThmD.Mult",
+    "Zeta23.ThmD.PP",
+    "Zeta23.ThmD.ParamsD",
+    "Zeta23.ThmD.PsiC",
+    "Zeta23.ThmD.Traces",
+    "Zeta23.ThmD.Window",
+    "Zeta23.ThmD.WindowCore",
+    "Zeta23.ThmD.WindowLocalHyps",
+    "Zeta23.ThmD.ZeroSideD",
+    "Zeta23.ThmDE.Concrete",
+    "Zeta23.ThmDE.Endgame",
+    "Zeta23.ThmDE.Final",
+    "Zeta23.ThmDE.Limit",
+    "Zeta23.ThmDE.Mult",
+    "Zeta23.ThmDE.PP",
+    "Zeta23.ThmDE.Traces",
+    "Zeta23.ThmDE.TracesHyp",
+    "Zeta23.ThmDE.ZeroSide",
+    "Zeta23.ThmE.AssemblyQ",
+    "Zeta23.ThmE.BacklundChi",
+    "Zeta23.ThmE.ChebCoprime",
+    "Zeta23.ThmE.ContourChi",
+    "Zeta23.ThmE.CountByIntegralChi",
+    "Zeta23.ThmE.CrossMuPChi",
+    "Zeta23.ThmE.EFLitChi",
+    "Zeta23.ThmE.Final",
+    "Zeta23.ThmE.FoldChi",
+    "Zeta23.ThmE.FullLineChi",
+    "Zeta23.ThmE.FullLineChiAssembly",
+    "Zeta23.ThmE.FullLineChiFold",
+    "Zeta23.ThmE.FullLineChiProof",
+    "Zeta23.ThmE.GammaFactsChiProof",
+    "Zeta23.ThmE.GammaSideChi",
+    "Zeta23.ThmE.GzGpChi",
+    "Zeta23.ThmE.HorizontalChi",
+    "Zeta23.ThmE.Hypotheses",
+    "Zeta23.ThmE.IntMuChi",
+    "Zeta23.ThmE.LGrowth",
+    "Zeta23.ThmE.LandauChi",
+    "Zeta23.ThmE.LocalCountChi",
+    "Zeta23.ThmE.Main",
+    "Zeta23.ThmE.MainChi",
+    "Zeta23.ThmE.MainTermChi",
+    "Zeta23.ThmE.MuMuChi",
+    "Zeta23.ThmE.Mult",
+    "Zeta23.ThmE.PPChi",
+    "Zeta23.ThmE.PrimeSideChi",
+    "Zeta23.ThmE.ReZeroCountChi",
+    "Zeta23.ThmE.RvMChi",
+    "Zeta23.ThmE.RvMChiDefs",
+    "Zeta23.ThmE.SeamL",
+    "Zeta23.ThmE.Statement",
+    "Zeta23.ThmE.TracesChi",
+    "Zeta23.ThmE.TracesHypChi",
+    "Zeta23.ThmE.VerticalLineChi",
+    "Zeta23.TracesBoundsE",
+    "Zeta23.Unconditional",
+    "Zeta23.WeilEF.Contour",
+    "Zeta23.WeilEF.FullLine",
+    "Zeta23.WeilEF.FullLineAssembly",
+    "Zeta23.WeilEF.GammaRBracket",
+    "Zeta23.WeilEF.GoodHeights",
+    "Zeta23.WeilEF.Horizontal",
+    "Zeta23.WeilEF.Landau",
+    "Zeta23.WeilEF.Main",
+    "Zeta23.WeilEF.VerticalLine",
+    "Zeta23.WeilEF.XiLogDeriv",
+    "Zeta23.WeilEF.ZeroSumLimit",
+    "Zeta23.WeilEF.ZeroSummability",
+    "Zeta23.WeilEF.ZeroSummabilityGen",
+    "Zeta23.ZeroSide",
+    "Zeta23.ZeroSide.Final",
+    "Zeta23.ZeroSide.Mult",
+    "Zeta23.ZeroSide.RankTraceMult",
+    "Zeta23.ZetaReflect"
+  ],
+  "package_overlay_policy": "Keep each modified package source/config overlay set intact: the restored package lakefiles explicitly declare their added roots and module globs. Original patches are redundant with these exact files and remain in the archive commit.",
+  "archive_commit": "5c2b428595992bf17a18ad789658b5759a242f0a"
+}

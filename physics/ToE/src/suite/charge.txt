@@ -1,0 +1,14 @@
+(1) winding (charge) on a sphere around the particles:
+    outward                      +1.0024
+    inward                       -1.0024
+    outward, heavily disturbed   +1.0024
+    two outward inside           +1.0031
+    one out + one in inside      +0.0064
+(2) energy against separation d:
+     d     flux: like (++)   unlike (+-)      alignment: unlike (+-)
+      1          27.031           6.946               223.15
+      2          22.704          11.219               209.79
+      3          20.456          13.372               193.64
+      4          19.095          14.586               176.06
+      5          18.165          15.302               157.71
+      6          17.455          15.704               139.00
