@@ -74,6 +74,5 @@ supersedes the `∃ C, ∀ t` form in `RHTotal.lean`, which is kept and still
 implies RH (`TotalLaw.lean` now proves the growth form, `RH_of_totalGrowth`,
 and derives the constant form from it).
 
-`growth_eq_eps` (in `RHGrowth.lean`): growth is a statement about powers of ε.
-With u the power of ε that equals the time, `growth f` is the least p such that
-f at time ε^u stays within a constant times ε^(p·u).
+Time in the failing goal is t only: ball 1 at time t is ε^(i·τ·t). The earlier
+log-clock rewriting of growth was removed.
