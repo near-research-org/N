@@ -1,0 +1,28 @@
+# The gap on the births alone
+
+Written 2026-11-10. `FTN.lean` is unchanged. No RH proof is claimed.
+
+The product's wobble counts every lift: first lifts (births), second lifts,
+third lifts. Numerically the births grow like the time, second lifts like its
+root, third lifts like its cube root.
+
+`Births.lean` (standard axioms only):
+
+- `abs_wobble_sub_birthWobble_le`: later lifts move the wobble by at most 2u.
+- `wobbleAt_iff_birthAt`: for every decay, the product's wobble has finite
+  energy exactly when the births' own wobble does. Later lifts are harmless.
+- `RH_of_spinLaw`: the product's law gives RH. This is the energy leg of
+  `math/GRH/src/iterations/127-boom-bust` and `093-ftm`, compiled unchanged
+  against the current `FTN.lean`.
+- `RH_of_birthLaw`: the births' law alone gives RH.
+
+`RHBirths.lean` is the RH target through it. It is expected to fail with
+exactly one goal, for every ε > 0:
+
+    IntegrableOn (fun u => N.birthWobble u ^ 2 * Real.exp (-2 * ε * u)) (Set.Ioi 0)
+
+`N.birthWobble u` is (weighted count of births up to e^u − e^u) / e^(u/2).
+Still equivalent in strength to RH.
+
+Build order: `BoomReflect`, `NoZero`, `Mellin`, `Final`, `Energy` from
+`127-boom-bust`, then `Births.lean`, then `RHBirths.lean`.
