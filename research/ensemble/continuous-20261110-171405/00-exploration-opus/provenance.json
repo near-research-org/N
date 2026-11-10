@@ -1,0 +1,64 @@
+{
+  "job": "00-exploration-opus",
+  "phase": "exploration",
+  "requested_model": "claude-opus-5-5",
+  "actual_models": [
+    "claude-opus-5-5"
+  ],
+  "model_verified": true,
+  "effort": "medium",
+  "outcome": "completed_unverified",
+  "started_at": "2026-11-10T17:06:59.333800+00:00",
+  "finished_at": "2026-11-10T17:13:41.084105+00:00",
+  "prompt_sha256": "2d867434f791a288eb910faa4e5de712daf23e1b0364cad88841a20d64da61a7",
+  "status": "research_not_accepted_theory",
+  "review_status": "Model claims require claim-specific verification. Publication is not endorsement.",
+  "files": [
+    {
+      "path": "outputs/exp0_identity_check.txt",
+      "sha256": "343f2c6a54ee0a77314f26a53bd093a153d76c3b15a5f9488a5367d5d7e63499"
+    },
+    {
+      "path": "outputs/exp1_uniform_trace.txt",
+      "sha256": "a962733ff93e5245f2b49a8de3b1a89f2c7038fced40181641e60a92bf55bff1"
+    },
+    {
+      "path": "outputs/exp2_partA.txt",
+      "sha256": "69a236758e112c3804b226787dc831f65e58040e2b15cca921deeacd4a7891f9"
+    },
+    {
+      "path": "outputs/exp2_partB.txt",
+      "sha256": "05182860e72ae0fc627400f56f7ea2a5ee69a9765d111e60c0eb8f8ae758672b"
+    },
+    {
+      "path": "outputs/exp3_drift_profile.txt",
+      "sha256": "b17dde566b40cf17c2cdbcd6858d96629a41f0036145114f47904a7bd9ca198f"
+    },
+    {
+      "path": "research.md",
+      "sha256": "7d433354533186260b7c9359eacb44cf7703680d4fd993ff997c83c4546fb09a"
+    },
+    {
+      "path": "scripts/exp0_identity_check.py",
+      "sha256": "ee58a20af9e728e8897cac2733bb26ae3dbbad21a69c192ba899e421dee0da77"
+    },
+    {
+      "path": "scripts/exp1_uniform_trace.py",
+      "sha256": "8e792bd74d52f10cc915dd5672a989e67b965ef32b31be7f60bc7ccf4c278e73"
+    },
+    {
+      "path": "scripts/exp2_arithmetic_angle.py",
+      "sha256": "cdaf6a181365ea646890b58435aee85b4907aa9b8b8b343f02bca0346eae7831"
+    },
+    {
+      "path": "scripts/exp3_drift_profile.py",
+      "sha256": "ab68dd5f4f17704e05a374b3c871127198583e8dd79329098ea3816107976b3d"
+    },
+    {
+      "path": "scripts/tracecore.py",
+      "sha256": "11641225ee31977cd653f477b4fd21fc7a44fb0d057eff3c117d2e7cd602aed0"
+    }
+  ],
+  "source_revision": null,
+  "scope": "Hypotheses and numerical evidence are not assumed premises of FTN proofs."
+}
