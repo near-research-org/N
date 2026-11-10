@@ -46,7 +46,7 @@
       "import_paths": [
         "math/Millennium/.build"
       ],
-      "description": "Exact nonconstant decaying sinusoidal shear solution of the existing periodic Navier\u2013Stokes benchmark: PDE, smoothness, periodicity, admissible datum and nonconstancy. Mathematical solution family, not a derivation of fluid dynamics from FTN.",
+      "description": "Exact nonconstant decaying sinusoidal shear solution of the existing periodic Navier–Stokes benchmark: PDE, smoothness, periodicity, admissible datum and nonconstancy. Mathematical solution family, not a derivation of fluid dynamics from FTN.",
       "targets": [
         "navier-stokes-torus"
       ]
@@ -58,7 +58,7 @@
       "import_paths": [
         "math/Millennium/.build"
       ],
-      "description": "Actual finite-ring Weierstrass point count lies between 1 and q\u00b2+1, yielding q\u2212q\u00b2\u2264a\u2264q for the existing Frobenius trace. Mathematical support for controlling the actual Euler product.",
+      "description": "Actual finite-ring Weierstrass point count lies between 1 and q²+1, yielding q−q²≤a≤q for the existing Frobenius trace. Mathematical support for controlling the actual Euler product.",
       "targets": [
         "bsd"
       ]
@@ -72,19 +72,6 @@
         "math/Progress/.build"
       ],
       "description": "Proves the actual Euler continuation nonzero at4, hence finite analytic order at1, using finite-field point counts and summable denominator deviations. Reduces BSD to continuation existence and equality of algebraic rank with that uniquely fixed order.",
-      "targets": [
-        "bsd"
-      ]
-    },
-    {
-      "module": "GeometryBSDFrontier",
-      "role": "open_bridge",
-      "declaration": "Benchmarks.BSD.bsd_after_finite_order",
-      "import_paths": [
-        "math/Millennium/.build",
-        "math/Progress/.build"
-      ],
-      "description": "Unconditional existing BSD target after proved uniqueness/nonvanishing/finite-order reductions: still requires the actual entire continuation and identification of algebraic with analytic rank. No assumed open conjecture.",
       "targets": [
         "bsd"
       ]
@@ -113,20 +100,6 @@
         ".build/third_party/hodge"
       ],
       "description": "Proves the actual Hodge target in codimension zero, all degrees for zero-dimensional varieties, and degrees above dimension. Supplies nonzero actual cycle certificate as a nonvacuity control. Uses exact pinned upstream Other prerequisites.",
-      "targets": [
-        "hodge"
-      ]
-    },
-    {
-      "module": "GeometryHodgeFrontier",
-      "role": "open_bridge",
-      "declaration": "Benchmarks.hodge_progress",
-      "import_paths": [
-        "math/Millennium/.build",
-        "math/Progress/.build",
-        ".build/third_party/hodge"
-      ],
-      "description": "Original unconditional Hodge target after closing proved cases; remaining positive codimension within positive dimension requires a finite rational certificate of actual algebraic cycle classes.",
       "targets": [
         "hodge"
       ]

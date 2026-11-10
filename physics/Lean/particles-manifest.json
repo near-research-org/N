@@ -107,8 +107,7 @@
     "scope": "Scalar calculations only; no fitted parameter rerun or subsystem simulation."
   },
   "remaining_migration": [
-    "The26-meson nonlinear fit and its root finder are not translated or rerun.",
-    "The radial eigenproblem is now migrated in particle-spectrum-manifest.json; the size-dependent hyperfine fit and nuclear liquid-drop fit remain unported.",
+    "The separate size-dependent radius minimization and hyperfine power fit at the end of hadrons.py remain unported; they are distinct from the completed spectrum.py radial and spin-correction pipeline.",
     "No physical mass scale, quantum spin spectrum or force coefficient has been selected from N.Isomorphism."
   ],
   "concrete_results": {
@@ -117,5 +116,12 @@
     "bottom_split_model_GeV": 0.001917623540099704,
     "bottom_split_observed_GeV": 0.0616,
     "scope": "These are the simple old magnet kernel with its original calibration; improved kernels and FTN are not refuted by this comparison."
+  },
+  "followup_ports": {
+    "rotating_meson_and_full_spectrum_fits": "physics/Lean/particle-fit-manifest.json",
+    "radial_operator_and_solver": "physics/Lean/particle-spectrum-manifest.json",
+    "nuclear_liquid_drop_fit": "physics/Lean/nuclear-fit-manifest.json",
+    "colour_charge_and_cross_product_algebra": "physics/Lean/particle-algebra-manifest.json",
+    "scope": "The later ports include the original 26-meson nonlinear fit/root finder, full spectrum fits and nuclear liquid-drop fit. Their fitted inputs and conditional physical interpretations remain explicit."
   }
 }

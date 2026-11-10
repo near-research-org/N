@@ -37,7 +37,7 @@
       "observations": [
         "Hadron masses: heavy pairs and heavy-light sectors"
       ],
-      "missing_premise": "The offset is selected by measured training values. Bounds/clipping and the full multivariable optimizer are separate; this does not select an energy zero from FTN.",
+      "missing_premise": "The offset is selected by measured training values. The full bounded optimizer now executes under particle-fit-manifest.json; its Float convergence is not kernel-certified, and no energy zero is selected from FTN.",
       "source_sha256": "6addfce70607b95b25bbbab6ad0b8c81091c4d9678110bda5986247c672a17e0",
       "upstream_hashes": {
         "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
@@ -79,7 +79,7 @@
       "observations": [
         "Hadron masses: heavy pairs and heavy-light sectors"
       ],
-      "missing_premise": "This is calculation migration and validation. The original fitted spectrum is not reproduced: its optimizer/full-precision fitted parameters and rotating light sector remain to migrate.",
+      "missing_premise": "This module retains the original initializer calculation as a solver check. Fresh full nonlinear fits and rotating-light/baryon outputs are now provided by particle-fit-manifest.json; they remain calibrated model evaluations, not FTN predictions.",
       "source_sha256": "7e189fdccc40a18e8a464cd6d06cbb41611f93a50b8f7754ac7506c69772ccde",
       "upstream_hashes": {
         "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
@@ -114,8 +114,11 @@
   },
   "unresolved": [
     "Derive a physical Hamiltonian, particle identification, mass scale and couplings from FTN.",
-    "Replace the full nonlinear fitted-parameter optimizer and rotating light sector; current run is deliberately at source initializer values.",
     "Kernel-certify the Float Sturm/inverse-iteration computation and its roundoff, and prove any claimed continuum approximation.",
     "For the observed pion/kaon/light pseudoscalar and axial sectors the original suite already lacks its claimed force/hand dynamics."
-  ]
+  ],
+  "followup_ports": {
+    "full_fitted_spectrum": "physics/Lean/particle-fit-manifest.json",
+    "scope": "The later port runs the original heavy-pair, heavy-light, rotating-light and baryon fitting objectives and catalogue output. This manifest retains the earlier initializer validation and exact operator results."
+  }
 }

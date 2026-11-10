@@ -17,8 +17,13 @@ time and certificate length are polynomial in the explicit input encoding.
 `SAT.lean` uses a binary prefix encoding of formulas, with unary variable
 indices; the formula and all indices count toward the input size.
 
-The missing Cook–Levin work is a polynomial SAT verifier and a polynomial
-reduction encoding each accepting computation as a satisfiable formula.
+SAT membership in NP is proved using an explicit finite-alphabet verifier,
+including malformed inputs and an actual linear transition bound. The
+reduction now constructs a concrete formula with proved soundness and
+completeness: it is satisfiable exactly when the original verifier accepts
+an allowed certificate. The remaining Cook–Levin obligation is an actual
+uniform polynomial-time TM2 program producing that serialized formula;
+polynomial output size does not establish this running-time result.
 For P ≠ NP the missing mathematical result is a verified separation of the
 language classes. The current FTN clock has no proved interpretation of
 programs, inputs and computational cost. The import is a shared foundation,

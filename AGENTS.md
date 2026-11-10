@@ -22,6 +22,8 @@ multi-repository and N-first/Bend-first workflow instructions.
   the old root adapters. Historical code is not another authoritative theory.
 - No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target
   pass. Final benchmark theorems are unconditional. Keep open proofs red.
+- Do not add new conjectures or extra open diagnostic targets. Work on proofs
+  and calculations for the existing objectives; report unresolved steps there.
 - `python3 check.py --with-observations` checks the shared theory, math targets,
   and strict empirical gate. Exit 1 means proof/statement/interpretation gaps;
   exit 2 means setup/build failure. No invalid proxy may count as a Millennium target.

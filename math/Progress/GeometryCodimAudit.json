@@ -1,0 +1,54 @@
+{
+  "scope": "Pinned Hodge library audit for additional genuine codimension-one or top-dimensional cases",
+  "repository": "https://github.com/paul-lez/HodgeConjecture",
+  "revision": "2ead713179628a3c738197d5996f51c8a9c886ac",
+  "status": "no_additional_proved_case_found",
+  "searched_trees": [
+    "HodgeConjecture",
+    "Other"
+  ],
+  "lean_files_reviewed_by_search": 447,
+  "source_hashes": {
+    "HodgeConjecture/Variants.lean": "d0f7be8199a18cf36c5970bf3ba382c1968536cbd7045a7eff5460334a528f50",
+    "Other/AlgebraicGeometry/Cycle/BorelMooreClass.lean": "0dccc82f39e40fc540b619d3dfb7f5963f798ec9a82b0b429a5319734e4e3ad8",
+    "Other/AlgebraicGeometry/Cycle/PointClass.lean": "dd8c896c477276518712dbb3f526a42db8fb837c145b95cc6b8479e92147c88b",
+    "Other/AlgebraicGeometry/Cycle/Component/PointClassNormalization.lean": "55222ada9327281cb721c3f6f6082b32bba81f4221c7fc19b9c01000b8559e79",
+    "Other/AlgebraicGeometry/Hodge/CodimensionZeroComparison.lean": "dad304dea46a7539911cd0e4c14595945dcb4dc698feb3cd348883474ebaf93e",
+    "Other/AlgebraicGeometry/Hodge/CodimensionZeroNonvanishing.lean": "4aa9c26070a3ca687f1de9d47f23ba4586c5b6ddc23de914996743ff9693cf42",
+    "Other/AlgebraicGeometry/Hodge/DimensionZero.lean": "8da41d9e2bfab11fbe5ff929e7d33bd0b769e434cce54c8439813e0ccf5ca98b"
+  },
+  "codimension_one": {
+    "declaration": "LefschetzOneOne",
+    "kind": "def Prop, not theorem",
+    "source": "HodgeConjecture/Variants.lean:45",
+    "explicit_upstream_scope": "This file states (but does not prove!) special cases.",
+    "findings": [
+      "The mathematical known-case description is not a Lean proof term.",
+      "No Picard/first-Chern-class/exponential-sequence bridge to the actual cycle-class map was found in these trees."
+    ],
+    "remaining_work": "Construct and prove the appropriate line-bundle/divisor-to-cohomology argument, including comparison with the existing cycle-component class map."
+  },
+  "top_codimension": {
+    "available": [
+      "Constructed normalized zero-dimensional component classes.",
+      "span_maximalCodimensionSupportedGenerator_eq_top in supported cohomology.",
+      "Unconditional pointCycleClassOnCycles and rationalPointCycleClassOnCycles with exact finite-sum evaluation formulas."
+    ],
+    "source": "Other/AlgebraicGeometry/Cycle/BorelMooreClass.lean and PointClass.lean",
+    "not_available": [
+      "A proved surjectivity/spanning theorem for the point-class map into ordinary top rational cohomology.",
+      "A proved nonzero ordinary top class after forgetting point support in positive dimension.",
+      "An ordinary top-cohomology rank-one/duality theorem sufficient for that spanning step."
+    ],
+    "remaining_work": "Prove the supported point generator survives the support-forgetting map and spans ordinary top cohomology, with the required comparison to the target cycle classes.",
+    "guard": "Supported nonvanishing is not ordinary nonvanishing. No injectivity/surjectivity of support-forgetting has been silently assumed."
+  },
+  "existing_cases_retained": [
+    "codimension zero",
+    "dimension zero",
+    "codimension strictly above dimension"
+  ],
+  "new_lean_case_added": false,
+  "reason": "No existing proved case could be applied honestly; definitions or supported-class theorems were not promoted to full Hodge cases.",
+  "not_a_theory_failure": "This identifies missing formal geometric proofs, not a contradiction of FTN or proof that Isomorphism must change."
+}

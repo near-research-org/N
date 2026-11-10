@@ -4,16 +4,16 @@ import FTN
 Only the import, scope notes and axiom audit changed. -/
 
 /-!
-# The exact feedback ledger and the force-bound target
+# The exact feedback ledger
 
 Write sₙ = spin n and Fₙ = walk n. The rule says Fₙ₊₁ = Fₙ + sₙ₊₁.
 Its signed feedback is Fₙ sₙ₊₁: positive when the next spin reinforces the
 existing force, negative when it opposes it. No independence is assumed.
 
 The exact identity F_N² = ∑ sₙ² + 2 ∑ Fₙ₋₁ sₙ isolates the missing estimate.
-This file is a reduction toolbox, not a list of independent conjectures.
-The historical block diagnostics remain in the GRH iteration tree. The diagonal is at most N. `FeedbackBound` asks for a bound on the remaining
-signed sum. It is a conjecture (a Prop), not a new rule or an axiom.
+This file contains proved identities and counterexamples only. The diagonal is
+at most N; the remaining signed estimate appears directly as an unresolved
+goal in the original unconditional RH/GRH proof attempts.
 -/
 
 namespace N
@@ -66,76 +66,6 @@ theorem spinSquares_le (n : ℕ) : spinSquares n ≤ (n : ℤ) := by
       nlinarith [h.1, h.2]
     _ = n := by simp
 
-/-- A fixed exponent's feedback estimate, on the actual birth-generated run. -/
-def FeedbackAt (ε : ℝ) : Prop :=
-  ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, 1 ≤ n →
-    (feedback n : ℝ) ≤ C * (n : ℝ) ^ (1 + 2 * ε)
-
-def ForceAt (ε : ℝ) : Prop :=
-  ∃ C : ℝ, 0 ≤ C ∧ ∀ n : ℕ, 1 ≤ n →
-    |(walk n : ℝ)| ≤ C * (n : ℝ) ^ (1 / 2 + ε)
-
-/-- The full conjecture. Both signs of feedback must be retained. -/
-def FeedbackBound : Prop := ∀ ε : ℝ, 0 < ε → FeedbackAt ε
-
-def ForceBound : Prop := ∀ ε : ℝ, 0 < ε → ForceAt ε
-
-theorem forceAt_of_feedbackAt {ε : ℝ} (hε : 0 ≤ ε) (h : FeedbackAt ε) : ForceAt ε := by
-  obtain ⟨C, hC, hf⟩ := h
-  refine ⟨C + 1, by linarith, fun n hn => ?_⟩
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) < n := lt_of_lt_of_le zero_lt_one hn1
-  have he : (walk n : ℝ) ^ 2 = (spinSquares n : ℝ) + 2 * (feedback n : ℝ) := by
-    exact_mod_cast force_square_ledger n
-  have hd : (spinSquares n : ℝ) ≤ n := by exact_mod_cast spinSquares_le n
-  have hp : (n : ℝ) ≤ (n : ℝ) ^ (1 + 2 * ε) := by
-    simpa using Real.rpow_le_rpow_of_exponent_le hn1 (show (1 : ℝ) ≤ 1 + 2 * ε by linarith)
-  have hs : (n : ℝ) ^ (1 + 2 * ε) = ((n : ℝ) ^ (1 / 2 + ε)) ^ 2 := by
-    rw [pow_two, ← Real.rpow_add hn0]
-    congr 1
-    ring
-  have hbound := hf n hn
-  rw [hs] at hp hbound
-  have hy : 0 ≤ (n : ℝ) ^ (1 / 2 + ε) := Real.rpow_nonneg hn0.le _
-  have hi : (walk n : ℝ) ^ 2 ≤ (1 + 2 * C) * ((n : ℝ) ^ (1 / 2 + ε)) ^ 2 := by
-    nlinarith
-  have hc : 1 + 2 * C ≤ (C + 1) ^ 2 := by nlinarith [sq_nonneg C]
-  have hsquare : (walk n : ℝ) ^ 2 ≤ ((C + 1) * (n : ℝ) ^ (1 / 2 + ε)) ^ 2 := by
-    calc
-      _ ≤ (1 + 2 * C) * ((n : ℝ) ^ (1 / 2 + ε)) ^ 2 := hi
-      _ ≤ (C + 1) ^ 2 * ((n : ℝ) ^ (1 / 2 + ε)) ^ 2 :=
-        mul_le_mul_of_nonneg_right hc (sq_nonneg _)
-      _ = _ := by ring
-  exact abs_le_of_sq_le_sq hsquare (mul_nonneg (by linarith) hy)
-
-theorem feedbackAt_of_forceAt {ε : ℝ} (h : ForceAt ε) : FeedbackAt ε := by
-  obtain ⟨C, hC, hf⟩ := h
-  refine ⟨C ^ 2 / 2, by positivity, fun n hn => ?_⟩
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-  have he : (walk n : ℝ) ^ 2 = (spinSquares n : ℝ) + 2 * (feedback n : ℝ) := by
-    exact_mod_cast force_square_ledger n
-  have hd : (0 : ℝ) ≤ spinSquares n := by exact_mod_cast spinSquares_nonneg n
-  have hb := pow_le_pow_left₀ (abs_nonneg (walk n : ℝ)) (hf n hn) 2
-  rw [sq_abs, mul_pow] at hb
-  have hs : (n : ℝ) ^ (1 + 2 * ε) = ((n : ℝ) ^ (1 / 2 + ε)) ^ 2 := by
-    rw [pow_two, ← Real.rpow_add hn0]
-    congr 1
-    ring
-  rw [hs]
-  nlinarith
-
-theorem feedbackAt_iff_forceAt {ε : ℝ} (hε : 0 ≤ ε) : FeedbackAt ε ↔ ForceAt ε :=
-  ⟨forceAt_of_feedbackAt hε, feedbackAt_of_forceAt⟩
-
-theorem forceBound_of_feedbackBound (h : FeedbackBound) : ForceBound :=
-  fun ε hε => forceAt_of_feedbackAt hε.le (h ε hε)
-
-theorem feedbackBound_of_forceBound (h : ForceBound) : FeedbackBound :=
-  fun ε hε => feedbackAt_of_forceAt (h ε hε)
-
-theorem feedbackBound_iff_forceBound : FeedbackBound ↔ ForceBound :=
-  ⟨forceBound_of_feedbackBound, feedbackBound_of_forceBound⟩
-
 theorem abs_walk_le (n : ℕ) : |walk n| ≤ (n : ℤ) := by
   calc
     |walk n| ≤ ∑ k ∈ Icc 1 n, |spin k| := Finset.abs_sum_le_sum_abs _ _
@@ -145,19 +75,6 @@ theorem abs_walk_le (n : ℕ) : |walk n| ≤ (n : ℤ) := by
       rw [spin_eq_moebius k (mem_Icc.mp hk).1]
       exact ArithmeticFunction.abs_moebius_le_one
     _ = n := by simp
-
-/-- Baseline supplied by the rule alone: force at most N, feedback O(N²). -/
-theorem feedbackAt_half : FeedbackAt (1 / 2) := by
-  apply feedbackAt_of_forceAt
-  refine ⟨1, by norm_num, fun n _ => ?_⟩
-  have h : |(walk n : ℝ)| ≤ n := by exact_mod_cast abs_walk_le n
-  convert h using 1 <;> norm_num
-
-theorem feedbackAt_mono {ε η : ℝ} (hεη : ε ≤ η) (h : FeedbackAt ε) : FeedbackAt η := by
-  obtain ⟨C, hC, hbound⟩ := h
-  refine ⟨C, hC, fun n hn => ?_⟩
-  exact (hbound n hn).trans (mul_le_mul_of_nonneg_left
-    (Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast hn) (by linarith)) hC)
 
 /-- The fixed-reach birth insertion process ends at the same force as the tick run. -/
 theorem tally_bornBy_eq_walk (n : ℕ) : tally (bornBy n) n = walk n := by
@@ -222,8 +139,6 @@ theorem force_square_outgrows_diagonal : walk 5 ^ 2 > walk 4 ^ 2 + spin 5 ^ 2 :=
 #print axioms force_square_step
 #print axioms force_square_ledger
 #print axioms spinSquares_le
-#print axioms feedbackBound_iff_forceBound
-#print axioms feedbackAt_half
 #print axioms tally_bornBy_eq_walk
 #print axioms birth_square_defect
 #print axioms positive_feedback_at_five
@@ -232,6 +147,4 @@ theorem force_square_outgrows_diagonal : walk 5 ^ 2 > walk 4 ^ 2 + spin 5 ^ 2 :=
 end N
 
 #print axioms N.force_square_ledger
-#print axioms N.feedbackBound_iff_forceBound
-#print axioms N.feedbackAt_half
 #print axioms N.positive_feedback_at_five

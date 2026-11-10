@@ -1,34 +1,88 @@
 {
-  "started_at_utc": "2026-11-10T01:51:01.308599+00:00",
-  "finished_at_utc": "2026-11-10T02:03:43.022142+00:00",
-  "command": "python3 check.py, followed by targeted correction and integration",
+  "started_at_utc": "2026-11-10T02:17:30.808761+00:00",
+  "finished_at_utc": "2026-11-10T02:42:40.718892+00:00",
+  "command": "python3 check.py, with additional targeted validations listed separately",
   "validation_runs": [
     {
       "command": "python3 check.py",
-      "exit_code": 2,
-      "finished_at_utc": "2026-11-10T02:01:04.875045+00:00",
-      "resolved_issue": "ParticlesReplay lacked stable row IDs required by the new JSON collector."
-    },
-    {
-      "command": "Targeted compilation, particle replay and report integration",
       "exit_code": 1,
-      "modules": [
-        "ComplexityCertificates",
-        "ComplexityTMProgram",
-        "ComplexityTMValid",
-        "ParticlesReplay",
-        "IsomorphismProjection"
-      ],
-      "scope": "Three comment-only status updates rechecked; particle JSON identifiers corrected and all16 rows rerun; new Isomorphism arithmetic projection compiled. Prior unaffected proofs and numerical outputs retained from the full run."
+      "finished_at_utc": "2026-11-10T02:34:06.460340+00:00"
     },
     {
-      "command": "Recompile three PNT dependencies after trailing-whitespace cleanup",
-      "exit_code": 0,
+      "command": "Fresh compiler validation of final SAT formula and updated CookLevin target",
+      "evidence": ".build/complexity-formula-validation.json",
+      "started_at_utc": "2026-11-10T02:36:42.936511+00:00",
+      "finished_at_utc": "2026-11-10T02:37:49.722889+00:00",
       "modules": [
-        "ArithmeticCancellationPNTFourier",
-        "ArithmeticCancellationPNTWiener",
-        "ArithmeticCancellationPNTConsequences"
-      ]
+        "ComplexityReductionCompleteTrace",
+        "ComplexityReductionCompleteStorage",
+        "ComplexityReductionComplete",
+        "ComplexityReductionCompleteAssignments",
+        "ComplexityReductionFormulaTransition",
+        "ComplexityReductionCompleteTransition",
+        "ComplexityReductionCompleteTableauStorage",
+        "ComplexityReductionFormulaCore",
+        "ComplexityReductionCompleteCore",
+        "ComplexityReductionCompleteRun",
+        "ComplexityReductionFormulaInputEndpoint",
+        "ComplexityReductionFormulaInputGates",
+        "ComplexityReductionFormulaInputShape",
+        "ComplexityReductionFormulaInput",
+        "ComplexityReductionFormula",
+        "ComplexityReductionFormulaSize",
+        "ComplexityReductionFormulaCoreSize",
+        "ComplexityReductionFormulaPolynomial"
+      ],
+      "target_status": "open",
+      "scope": "All18 sources freshly checked by the assigned compiler task; hashes, artifacts and axiom audits independently verified at integration. The original target now fails only at uniform polynomial-time formula generation."
+    },
+    {
+      "command": "Targeted compilation and evaluation of additional manifests",
+      "manifests": [
+        "math/Progress/arithmetic-harmonic-manifest.json",
+        "math/Progress/isomorphism-phase-manifest.json",
+        "physics/Lean/gravity-observation-manifest.json",
+        "math/Progress/complexity-formula-manifest.json",
+        "economics/Lean/market-higher-order-manifest.json"
+      ],
+      "modules": [
+        "ArithmeticCharacterHarmonic",
+        "IsomorphismPhaseBlindness",
+        "GravityStrongField",
+        "GravityRadiationConstraint",
+        "GravityObservationData",
+        "ComplexityReductionCompleteTrace",
+        "ComplexityReductionCompleteStorage",
+        "ComplexityReductionComplete",
+        "ComplexityReductionCompleteAssignments",
+        "ComplexityReductionFormulaTransition",
+        "ComplexityReductionCompleteTransition",
+        "ComplexityReductionCompleteTableauStorage",
+        "ComplexityReductionFormulaCore",
+        "ComplexityReductionCompleteCore",
+        "ComplexityReductionCompleteRun",
+        "ComplexityReductionFormulaInputEndpoint",
+        "ComplexityReductionFormulaInputGates",
+        "ComplexityReductionFormulaInputShape",
+        "ComplexityReductionFormulaInput",
+        "ComplexityReductionFormula",
+        "ComplexityReductionFormulaSize",
+        "ComplexityReductionFormulaCoreSize",
+        "ComplexityReductionFormulaPolynomial",
+        "MarketHigherOrder",
+        "MarketHigherOrderReplay"
+      ],
+      "exit_code": 1,
+      "scope": "New sources and local prerequisites freshly checked; all earlier accepted source hashes and artifacts verified unchanged. Narrative metadata and observations refreshed without relabelling earlier numerical output as a new run."
+    },
+    {
+      "command": "Remove extra conjecture targets and recheck affected proved modules",
+      "modules": [
+        "FeedbackLedger",
+        "ArithmeticCancellationPNT"
+      ],
+      "scope": "Original14 objectives retain their unconditional proof attempts and proved reductions. No extra open diagnostic target remains. Unused auxiliary conjecture definitions and duplicate BSD/Hodge attempts removed.",
+      "exit_code": 1
     }
   ],
   "exit_code": 1,
@@ -38,14 +92,14 @@
   "source_hashes": {
     "FTN.lean": "f5feacfd6d4a8c97e47a868d0a1680e5573acd0316dcbe4bd02c870adefb0c69",
     "check.py": "246b77cc4e6c8169c91de2797de6639cfd27a746f558d2c38e4fd03c848a8f41",
-    "benchmarks/math.json": "959b340b563e6c0000e4e1efeeb231723621c5b2668b891b07eaa01687e0e638",
-    "benchmarks/derivations.py": "156bac45732495f2ab1a1f927289d3d57402d6aef43673245fa0fee2602b7e4d",
-    "benchmarks/observations.py": "51011e033c6cfe552580c6d795ad1a6cd5521d563ce558be25c4ab812a6b1533",
+    "benchmarks/math.json": "fa5e62c8a12e89c6d90db586d23a56f74cc5165f6d41c5b6efcced5c78c7222f",
+    "benchmarks/derivations.py": "850ce237af43235d22805e3a254ce181b813388b1a48cac2f3df78805174fe68",
+    "benchmarks/observations.py": "83d25870e272f8914f0bd5933a5c9b79e75cbb967593ae44186556928f25c8d0",
     "benchmarks/hodge_library.py": "d5294436f64812c41d4a3a39e96f16046ba5906e0a40bcdac510e2251052e4b9",
-    "benchmarks/empirical-contract.json": "a035e3c18d4bb3089ae9310333cf155901355b1f9fdd8ad41910cf37724f41fa",
-    "benchmarks/export_report.py": "cf145f1eb3c7a7e9a87965cce1e65d1482fc71f2181100e4b3ef27ebe506e8fd"
+    "benchmarks/empirical-contract.json": "a6f381c89c93a438d6ad9f8bdf632754d75a7eebbe03b99fcbb998d4be31e6e3",
+    "benchmarks/export_report.py": "0f5936c6c508684a8ea38eb89958613c6844b2c8a0a15eb1a4806894aa1701c2"
   },
-  "accepted_unique_modules": 107,
+  "accepted_unique_modules": 185,
   "accepted_axioms": [
     "Classical.choice",
     "Quot.sound",
@@ -70,7 +124,7 @@
       "id": "cook-levin",
       "name": "Cook–Levin theorem (known theorem; formalization control)",
       "status": "open",
-      "frontier": "Construct and verify a polynomial-time bounded-computation tableau reduction from every NP language to SAT. SAT membership, finite-alphabet verifier correctness and actual transition bounds are proved.",
+      "frontier": "Construct and verify a finite-alphabet TM2 program generating the explicit verifierReduction in polynomially many actual transitions. Its full accepting-tableau semantic equivalence and serialized polynomial output size are proved; SAT membership in NP is proved.",
       "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law."
     },
     {
@@ -168,8 +222,7 @@
   },
   "derivations": {
     "statuses": {
-      "checked": 93,
-      "open": 2
+      "checked": 171
     },
     "records": [
       {
@@ -243,6 +296,30 @@
         "role": "derived",
         "status": "checked",
         "description": "Unconditional actual FTN force=o(n), signed correlation=o(n²), and eventual births in every fixed relative-width interval. RH still needs power1/2+epsilon; Legendre needs shrinking relative width."
+      },
+      {
+        "module": "ArithmeticCharacterRealImag",
+        "role": "derived",
+        "status": "checked",
+        "description": "Coefficient conjugation and real/imaginary projections carry continuous L-series extensions to the corresponding real coefficient series."
+      },
+      {
+        "module": "ArithmeticCharacterTauberian",
+        "role": "derived",
+        "status": "checked",
+        "description": "Bounded signed real coefficients with a continuous L-series extension to Re≥1 have zero mean. Positivity is obtained by adding1, then removed exactly."
+      },
+      {
+        "module": "ArithmeticCharacterInverse",
+        "role": "derived",
+        "status": "checked",
+        "description": "For each Dirichlet character, reciprocal L has a continuous extension to Re≥1 equal to the actual FTN coefficient L-series on Re>1, including the principal pole at1."
+      },
+      {
+        "module": "ArithmeticCharacterCancellation",
+        "role": "derived",
+        "status": "checked",
+        "description": "Unconditional actual FTN character-weighted force=o(n) and signed phase correlation=o(n²), individually for every fixed nonzero modulus and character. No average or independence assumption. No RH-strength power bound claimed."
       },
       {
         "module": "ArithmeticFiniteDrift",
@@ -327,6 +404,96 @@
         "role": "derived",
         "status": "checked",
         "description": "Actual finite-alphabet bounded TM2 simulation, if constructed, implies polynomial time. Source counts are not assumed to be TM2 steps."
+      },
+      {
+        "module": "ComplexityReductionBoolean",
+        "role": "derived",
+        "status": "checked",
+        "description": "Concrete Boolean gadgets with exact semantics and polynomial encoded bounds, including unary variable indices."
+      },
+      {
+        "module": "ComplexityReductionFiniteGates",
+        "role": "derived",
+        "status": "checked",
+        "description": "Constructive finite control and symbol truth tables, one-hot decoding and encoded-size bounds."
+      },
+      {
+        "module": "ComplexityReductionCells",
+        "role": "derived",
+        "status": "checked",
+        "description": "Bounded local copy/push/pop constraints exactly match actual list stacks, with the necessary overflow guard."
+      },
+      {
+        "module": "ComplexityReductionPacked",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact packed stack decoding and canonical empty-suffix characterization."
+      },
+      {
+        "module": "ComplexityReductionStackGates",
+        "role": "derived",
+        "status": "checked",
+        "description": "Concrete SAT copy/push/pop formulas with both-direction semantics and actual encoded-size bounds."
+      },
+      {
+        "module": "ComplexityReductionIndices",
+        "role": "derived",
+        "status": "checked",
+        "description": "Collision-free local cell numbering and constructive Boolean assignments."
+      },
+      {
+        "module": "ComplexityReductionRows",
+        "role": "derived",
+        "status": "checked",
+        "description": "Arbitrary satisfying row assignments decode to actual bounded stack lists; polynomial serialized formula size."
+      },
+      {
+        "module": "ComplexityReductionPacking",
+        "role": "derived",
+        "status": "checked",
+        "description": "Whole-tableau row/field/symbol allocation with injective indices, constructive assignments, decoding and polynomial size."
+      },
+      {
+        "module": "ComplexityReductionBounds",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual arbitrary TM2 statement execution gives a linear stack-height allocation bound."
+      },
+      {
+        "module": "ComplexityReductionTableau",
+        "role": "derived",
+        "status": "checked",
+        "description": "Fixed-horizon finite tableau equivalent in both directions to original bounded TM2 execution; all padded rows bounded."
+      },
+      {
+        "module": "ComplexityReductionNP",
+        "role": "derived",
+        "status": "checked",
+        "description": "Original arbitrary NP membership equivalent to accepting verifier tableaux with uniform polynomial time and stack bounds."
+      },
+      {
+        "module": "ComplexityReductionPrimitives",
+        "role": "derived",
+        "status": "checked",
+        "description": "Concrete full-state formulas for every TM2 primitive, with exact register, stack and label semantics."
+      },
+      {
+        "module": "ComplexityReductionStatement",
+        "role": "derived",
+        "status": "checked",
+        "description": "Concrete recursive compiler for every original TM2 statement; satisfaction implies its exact actual execution. Completeness not claimed."
+      },
+      {
+        "module": "ComplexityReductionConfigurations",
+        "role": "derived",
+        "status": "checked",
+        "description": "Complete configuration validity formula decodes arbitrary satisfying assignments to unique actual bounded TM2 configurations; vocabulary constructed from original finite alphabets."
+      },
+      {
+        "module": "ComplexityReductionPrimitiveBounds",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual serialized-size polynomial bounds for every full TM2 primitive, including register updates, branches, reads and all untouched stacks."
       },
       {
         "module": "ComplexityTMProgram",
@@ -419,6 +586,96 @@
         "description": "Former open bounded-simulation frontier now has a proved concrete witness."
       },
       {
+        "module": "GeometryHigherStretching",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact cubic gradient stretching depends only on symmetric strain; pointwise absolute and one-sided compression bounds retain coefficient one."
+      },
+      {
+        "module": "GeometryHigherEstimate",
+        "role": "derived",
+        "status": "checked",
+        "description": "Integrates the actual cubic term under an explicit spatial compression bound. Such a bound is not inferred from kinetic energy."
+      },
+      {
+        "module": "GeometryHigherControl",
+        "role": "derived",
+        "status": "checked",
+        "description": "Proved variable-rate integrating-factor comparison on closed time intervals: Y′+νD≤2KY gives Y(t)≤Y(a)exp(2∫K), with continuity and positivity requirements explicit. No solution continuation claimed."
+      },
+      {
+        "module": "GeometryHigherLocal",
+        "role": "derived",
+        "status": "checked",
+        "description": "Faithful local-time restriction of the actual periodic Navier–Stokes equations on an open time domain, with a proved adapter from the original global target."
+      },
+      {
+        "module": "GeometryHigherBalanceDerivatives",
+        "role": "derived",
+        "status": "checked",
+        "description": "Directional derivatives commute, preserve smoothness and periodicity, and preserve incompressibility."
+      },
+      {
+        "module": "GeometryHigherBalanceLaplacian",
+        "role": "derived",
+        "status": "checked",
+        "description": "Proves derivative–Laplacian commutation from ordinary smoothness."
+      },
+      {
+        "module": "GeometryHigherBalanceLaplacianProperties",
+        "role": "derived",
+        "status": "checked",
+        "description": "The Laplacian of a smooth periodic incompressible field remains smooth, periodic and incompressible."
+      },
+      {
+        "module": "GeometryHigherBalanceIBP",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual periodic cross integration by parts, with boundary terms cancelled by periodicity."
+      },
+      {
+        "module": "GeometryHigherBalanceTransport",
+        "role": "derived",
+        "status": "checked",
+        "description": "Differentiated nonlinear convection splits into transport and cubic stretching; integrated transport cancels by incompressibility and periodicity."
+      },
+      {
+        "module": "GeometryHigherBalanceStatic",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact instantaneous balance for the actual periodic PDE: gradient pairing plus viscous Laplacian dissipation equals minus cubic stretching."
+      },
+      {
+        "module": "GeometryHigherBalanceHessian",
+        "role": "derived",
+        "status": "checked",
+        "description": "Proves equality of integrated squared Laplacian and full squared Hessian for every smooth periodic field."
+      },
+      {
+        "module": "GeometryHigherTimeMixed",
+        "role": "derived",
+        "status": "checked",
+        "description": "Derives mixed space-time derivative commutation and spatial smoothness of actual acceleration on any open time domain."
+      },
+      {
+        "module": "GeometryHigherTimeIntegral",
+        "role": "derived",
+        "status": "checked",
+        "description": "Proves differentiation under the compact spatial integral for smooth fields on an open time domain."
+      },
+      {
+        "module": "GeometryHigherTimeEnergy",
+        "role": "derived",
+        "status": "checked",
+        "description": "Derives the actual time derivative of periodic gradient energy from joint smoothness; the derivative interchange is proved."
+      },
+      {
+        "module": "GeometryHigherNSBound",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual local periodic NS gradient-energy identity retains nonlinear stretching and full Hessian dissipation. A specified one-sided compression bound gives Y(t) ≤ Y(a) exp(2∫K); global existence, a terminal-time uniform rate bound, and continuation remain open."
+      },
+      {
         "module": "GeometryHistory",
         "role": "derived",
         "status": "checked",
@@ -455,12 +712,6 @@
         "description": "Proves the actual Euler continuation nonzero at4, hence finite analytic order at1, using finite-field point counts and summable denominator deviations. Reduces BSD to continuation existence and equality of algebraic rank with that uniquely fixed order."
       },
       {
-        "module": "GeometryBSDFrontier",
-        "role": "open_bridge",
-        "status": "open",
-        "description": "Unconditional existing BSD target after proved uniqueness/nonvanishing/finite-order reductions: still requires the actual entire continuation and identification of algebraic with analytic rank. No assumed open conjecture."
-      },
-      {
         "module": "GeometryHodgeCertificates",
         "role": "derived",
         "status": "checked",
@@ -471,12 +722,6 @@
         "role": "derived",
         "status": "checked",
         "description": "Proves the actual Hodge target in codimension zero, all degrees for zero-dimensional varieties, and degrees above dimension. Supplies nonzero actual cycle certificate as a nonvacuity control. Uses exact pinned upstream Other prerequisites."
-      },
-      {
-        "module": "GeometryHodgeFrontier",
-        "role": "open_bridge",
-        "status": "open",
-        "description": "Original unconditional Hodge target after closing proved cases; remaining positive codimension within positive dimension requires a finite rational certificate of actual algebraic cycle classes."
       },
       {
         "module": "GeometryNonlinearPointwise",
@@ -531,6 +776,12 @@
         "role": "derived",
         "status": "checked",
         "description": "Explicit smooth periodic divergence-free fields have cell energy ≤4 while derivatives and nonlinear transport exceed arbitrary bounds. Refutes an energy-only bound across admissible data, not global regularity for one datum or a single trajectory."
+      },
+      {
+        "module": "IsomorphismProjection",
+        "role": "derived",
+        "status": "checked",
+        "description": "Every reachable entry equals its arithmetic tick/spin/walk/phase frame; all horizons exist; the stored-force bound is equivalent to the exact complex-norm tickForce bound used by RH. An Isomorphism-only change must preserve this proved correspondence to retain the arithmetic interpretation."
       },
       {
         "module": "Time",
@@ -629,6 +880,18 @@
         "description": "Lean executable replacement of all eight preserved data-check scripts, covering16 original scored rows. Numerical postdictions of the prior economic model are not predictions derived from FTN. Exact arithmetic lemmas are audited separately from Float evaluation."
       },
       {
+        "module": "CosmologyBackgroundModel",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact isotropic pull expectation, shell-energy/Friedmann identity, conserved energy for constant vacuum, positive energy injection for k/t^2 vacuum, log-scale derivative, and incompatibility of positive-matter constant-vacuum dynamics with coasting at two distinct scales."
+      },
+      {
+        "module": "CosmologyBackgroundData",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Executable full-universe background solver with unchanged 200001-point log-scale grid, cumulative trapezoids, initial corrections and interpolation. Runs all three original content cases and all 1580 selected supernova observations, producing 21 statistics in 3 JSON rows."
+      },
+      {
         "module": "CosmologyModel",
         "role": "conditional_model",
         "status": "checked",
@@ -645,6 +908,90 @@
         "role": "conditional_model",
         "status": "checked",
         "description": "Live Lean execution of all 1580 selected Pantheon+ rows for coasting, matter-only and fitted flat LCDM backgrounds, plus the original age, CMB and light-element calculations. Includes kernel-checked weighted least-squares identities; emits 9 JSON rows with 22 numerical statistics."
+      },
+      {
+        "module": "NuclearFitModel",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact liquid-drop response is affine in four coefficients. Normal equations imply global minimum, equality only along null design directions, and uniqueness for injective design. The fitted volume intercept forces zero mean training residual."
+      },
+      {
+        "module": "NuclearFitData",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Live Lean fit on the original nine training nuclei, 17 conditional holdout predictions and nine explicitly excluded light-nucleus extrapolations; all35 catalogue rows plus a fit summary are emitted."
+      },
+      {
+        "module": "ParticleAlgebraCayley",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact source Cayley–Dickson multiplication: polynomial norm identities in dimensions 1, 2, 4 and 8, explicit nonassociativity at 8 and a nonzero-norm zero divisor at 16. The dimension-two product exactly contains the current FTN clock composition and norm."
+      },
+      {
+        "module": "ParticleAlgebraCross",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact orthogonality and squared-length identities for the source imaginary quaternion and octonion products; an explicit pure orthogonal sedenion pair disproves the analogous fifteen-dimensional identity (zero versus four)."
+      },
+      {
+        "module": "ParticleAlgebraColor",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact 120-degree diagonal quaternion: cyclic axis action, cube -1, order six, and return indices precisely equal to current FTN clock Home 6. The Chinese-remainder split and all eight old particle-label rows are checked; a symmetric two-colour state disproves selecting the antitriplet from center triality alone."
+      },
+      {
+        "module": "ParticleAlgebraSlots",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact signed eight-state creation and annihilation matrices satisfy the canonical anticommutation relations. Sector counts are 1,3,3,1; every second-quantized complex 3x3 matrix preserves occupation charge. The exact rational charge table is executable. Every n-slot phase action built from actual FTN clocks is unit norm and respects composition."
+      },
+      {
+        "module": "ParticleAlgebraWeak",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact bare charge counts 2 and 11/3 and certified historical W/hadron-ratio bands. Under the retained channel counts and correction input, the W interval selects exactly three colours among all natural colour counts. Executable replay gives W=0.108397, Ruds=2.127324 and Rudscb=3.830066."
+      },
+      {
+        "module": "ParticleAlgebraReachability",
+        "role": "derived",
+        "status": "checked",
+        "description": "The old colour-model diagonal turn cannot literally equal any spin or force field in any reachable current Isomorphism history: its imaginary component is nonzero, whereas those fields are central integers."
+      },
+      {
+        "module": "ParticleFitOptimizer",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Bounded nonlinear least-squares engine with exact supplied objective/bounds. Uses scaled active-set projected LM and finite differences instead of SciPy TRF; reports actual stopping diagnostics."
+      },
+      {
+        "module": "ParticleFitData",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Literal original radial/baryon observations and training selections."
+      },
+      {
+        "module": "ParticleFitRotating",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Full26-meson six-parameter fit plus both original shared-shift alternatives, root bracketing and13 rotating-light catalogue outputs. Proves the model cannot split rho/omega inputs."
+      },
+      {
+        "module": "ParticleFitRadial",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Original heavy-pair and heavy-light fitting objectives, initializers and box bounds, using the checked1500-point radial operator and unchanged spin corrections."
+      },
+      {
+        "module": "ParticleFitBaryon",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Original six-parameter baryon fit and all29 catalogue outputs. Proves proton/neutron predictions are identical and cannot both have absolute error below0.65MeV at source central values."
+      },
+      {
+        "module": "ParticleFitRun",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Live Lean fitting and replay of all78 existing spectrum outputs and six fit summaries. All training flags preserved; no frozen external prediction values are loaded."
       },
       {
         "module": "ParticleSpectrumOperator",
@@ -737,10 +1084,172 @@
         "description": "Ports actual search rule-table initialization, proves one inspection per supplied rule and proves family/depth cannot recover even this cost across valid banks."
       },
       {
-        "module": "IsomorphismProjection",
+        "module": "MarketOperationalChecker",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Executable concrete ordinary first-order proof checker with general accepted-run soundness, checked-receipt bank conservativity and exact selected-source-operation counts."
+      },
+      {
+        "module": "MarketOperationalClock",
         "role": "derived",
         "status": "checked",
-        "description": "Every reachable entry equals its arithmetic tick/spin/walk/phase frame; all horizons exist; the stored-force bound is equivalent to the exact complex-norm tickForce bound used by RH. An Isomorphism-only change must preserve this proved correspondence to retain the arithmetic interpretation."
+        "description": "Attaches an actual FTN history to the work computed by the source checker and proves its length equals the source-operation recurrence. Reuses GeometryHistory and IsomorphismProjection; this clocks external machine state, not a recovered machine-state encoding."
+      },
+      {
+        "module": "MarketOperationalReplay",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Executes eight actual source-checker cases and emits acceptance and operation counts; compared against the unmodified original Python kernel."
+      },
+      {
+        "module": "ArithmeticCharacterHarmonic",
+        "role": "derived",
+        "status": "checked",
+        "description": "The actual signed harmonic partial sums sum_{k=1}^n tickSpin(k)/k are bounded in absolute value by 1 and converge to 0. Proved using the audited PNT closure and the exact Mobius divisor identity, with no character averaging or independence premise."
+      },
+      {
+        "module": "IsomorphismPhaseBlindness",
+        "role": "derived",
+        "status": "checked",
+        "description": "Equal-length reachable histories across arbitrary characters and moduli have identical time/spin/stored-force lists and identical next arithmetic updates. A concrete pair of reachable length-two histories has different character readings but the same arithmetic projection."
+      },
+      {
+        "module": "GravityStrongField",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Exact global minimum of r*exp(alpha/r) at r=alpha and source capture scale 2e. Positive clock rate and its squared metric-time term are distinguished. A proved family shares the first two weak-field coefficients but differs at finite potential."
+      },
+      {
+        "module": "GravityRadiationConstraint",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Explicit complex response family has the same static amplitude two but different finite-frequency powers. Proves its norm-square response and that the original Einstein quadrupole coefficient determines amplitude magnitude two, not sign."
+      },
+      {
+        "module": "GravityObservationData",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Live Lean execution of all original strong-field scalar clock/capture comparisons, 20001-point radiation angular quadrature, quadrupole coefficient and the two orbital-decay formula comparisons. Nine JSON rows and 36 statistics; recorded observations and physical parameters remain supplied inputs."
+      },
+      {
+        "module": "ComplexityReductionCompleteTrace",
+        "role": "derived",
+        "status": "checked",
+        "description": "Actual statement execution constructs scratch configurations with exact slot count and bounded stack height."
+      },
+      {
+        "module": "ComplexityReductionCompleteStorage",
+        "role": "derived",
+        "status": "checked",
+        "description": "Explicit input/output and fresh intermediate slot storage, preserving contents and configuration properties."
+      },
+      {
+        "module": "ComplexityReductionComplete",
+        "role": "derived",
+        "status": "checked",
+        "description": "Completeness of the concrete recursive TM2 statement compiler using its explicit execution witnesses."
+      },
+      {
+        "module": "ComplexityReductionCompleteAssignments",
+        "role": "derived",
+        "status": "checked",
+        "description": "Constructive shared Boolean assignments represent every configuration with collision-free polynomially bounded addresses."
+      },
+      {
+        "module": "ComplexityReductionFormulaTransition",
+        "role": "derived",
+        "status": "checked",
+        "description": "Concrete halted/live transition formula follows the original TM2 program, with finite scratch allocation."
+      },
+      {
+        "module": "ComplexityReductionCompleteTransition",
+        "role": "derived",
+        "status": "checked",
+        "description": "Both directions of the complete label-dispatched macrostep formula with concrete intermediate witnesses."
+      },
+      {
+        "module": "ComplexityReductionCompleteTableauStorage",
+        "role": "derived",
+        "status": "checked",
+        "description": "Disjoint primary and per-transition scratch storage with finite bounds, including zero-step and zero-scratch cases."
+      },
+      {
+        "module": "ComplexityReductionFormulaCore",
+        "role": "derived",
+        "status": "checked",
+        "description": "Every satisfying tableau-core assignment decodes to actual bounded configurations and genuine transitions."
+      },
+      {
+        "module": "ComplexityReductionCompleteCore",
+        "role": "derived",
+        "status": "checked",
+        "description": "Every bounded actual run constructively supplies one shared assignment satisfying the entire tableau core."
+      },
+      {
+        "module": "ComplexityReductionCompleteRun",
+        "role": "derived",
+        "status": "checked",
+        "description": "Constructs one satisfying finite assignment for every bounded actual statement execution and its exact endpoints."
+      },
+      {
+        "module": "ComplexityReductionFormulaInputEndpoint",
+        "role": "derived",
+        "status": "checked",
+        "description": "Exact cleaned endpoint configuration formula and actual encoded-size bound."
+      },
+      {
+        "module": "ComplexityReductionFormulaInputGates",
+        "role": "derived",
+        "status": "checked",
+        "description": "Local fixed-prefix and bounded-certificate choices without certificate enumeration."
+      },
+      {
+        "module": "ComplexityReductionFormulaInputShape",
+        "role": "derived",
+        "status": "checked",
+        "description": "Bounded cell constraints exactly characterize the original tagged input plus an allowed certificate."
+      },
+      {
+        "module": "ComplexityReductionFormulaInput",
+        "role": "derived",
+        "status": "checked",
+        "description": "Complete original verifier initial-state formula, with both-direction legality and polynomial encoded-size bound."
+      },
+      {
+        "module": "ComplexityReductionFormula",
+        "role": "derived",
+        "status": "checked",
+        "description": "Explicit serialized SAT reduction has both semantic directions for every original NP verifier; no time bound assumed."
+      },
+      {
+        "module": "ComplexityReductionFormulaSize",
+        "role": "derived",
+        "status": "checked",
+        "description": "Polynomial serialized statement size includes every branch, local constraint and unary variable address."
+      },
+      {
+        "module": "ComplexityReductionFormulaCoreSize",
+        "role": "derived",
+        "status": "checked",
+        "description": "Polynomial size of the complete packed tableau core, including all variable addresses."
+      },
+      {
+        "module": "ComplexityReductionFormulaPolynomial",
+        "role": "derived",
+        "status": "checked",
+        "description": "Explicit natural-coefficient polynomial bounds the complete serialized reduction output; actual generation runtime remains open."
+      },
+      {
+        "module": "MarketHigherOrder",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Implements the actual source theorem-premise matcher, certifies receipt proofs with the existing executable checker, and proves deduction/case-analysis preservation with extra-hypothesis discharge."
+      },
+      {
+        "module": "MarketHigherOrderReplay",
+        "role": "conditional_model",
+        "status": "checked",
+        "description": "Executes ten source higher-premise cases after real bank certification; proves reported cost does not change the checker result and proves accepted replay derivability."
       }
     ]
   },
@@ -762,9 +1271,9 @@
         "missing_interpretation": 373,
         "ftn_refutations": 0,
         "preserved_exploratory_rows": 117,
-        "live_lean_model_rows": 61,
-        "catalogue_rows_with_live_model_calculation": 36,
-        "lean_modules_checked": 29,
+        "live_lean_model_rows": 193,
+        "catalogue_rows_with_live_model_calculation": 113,
+        "lean_modules_checked": 48,
         "lean_bridges_open": 0,
         "lean_build_errors": 0
       }
@@ -779,25 +1288,29 @@
         "ftn_refutations": 0,
         "data_failures": 0,
         "calculation_engine": "Lean",
-        "lean_modules_checked": 5,
+        "lean_modules_checked": 10,
         "lean_bridges_open": 0,
         "lean_build_errors": 0
       }
     }
   },
   "gate_controls": {
-    "tests": 11,
+    "tests": 18,
     "failures": 0,
-    "log": ".build/continued-gate-controls.log"
+    "log": ".build/further-gate-controls.log"
   },
   "scope_notes": [
-    "FTN inference rule unchanged. Only Isomorphism changes may be proposed for adoption; the external detector-law proposal was rejected and not adopted.",
-    "Current clocks derive chosen-channel energy fractions, not physical detector frequencies. History-selected quaternion conjugation is proved inert on reachable stored spin/force.",
-    "Unconditional actual force=o(n) is checked; it is not the RH square-root bound. General periodic NS energy cancellation is checked; global smoothness remains open.",
-    "SAT membership in NP now has a concrete finite-alphabet machine, exact output correctness for every input and 160n+17 actual TM2 transitions. Cook-Levin hardness remains open.",
-    "Live Lean evaluates all 8 economics checks, 36 radial-spectrum cases at unfitted source initializers, 16 scalar hadron comparisons, and cosmology over 1580 selected Pantheon+ observations. Conditional inputs and remaining unported work are explicit.",
-    "IsomorphismProjection proves every reachable stored frame and the exact equivalence between reachable-force bounds and the arithmetic bound used by RH.",
-    "13 original mathematical targets remain open; Yang-Mills statement incomplete. No conditional numerical output is promoted to an FTN prediction.",
-    "Ongoing research goal remains active; this is a verified progress checkpoint."
+    "FTN inference rule unchanged. Only Isomorphism changes may be proposed for adoption; no external physical or economic law has been added.",
+    "For every fixed Dirichlet character the actual weighted FTN force is o(n), and signed correlation o(n²), without averaging over characters. A square-root power bound remains open.",
+    "Periodic local NS gradient-energy balance is proved, with full Hessian dissipation and a conditional accumulated-strain bound. Global existence/continuation is not proved.",
+    "All original spectrum fits run in Lean, preserving objectives and inputs with a documented alternative optimizer. Rotating fits report step-tolerance termination, not certified optimality; all26 original mesons enter the objective irrespective of catalogue training flags.",
+    "The original nuclear model fit runs in Lean:9 training nuclei,17 eligible holdouts,9 explicitly excluded light nuclei. Normal-equation identities are proved separately from numerical evaluations.",
+    "Both existing cosmology calculations run in Lean over the1580 selected Pantheon+ observations. Background contents, expansion law and calibration remain supplied model choices.",
+    "The actual first-order source checker has proved acceptance soundness, conservative receipt reuse and exact selected operation counts. FTN clocks those computed counts; a state-preserving interpretation is still missing.",
+    "The old particle interpretation identifies proton/neutron and rho/omega, so its existing parameters cannot match both masses in either pair. The old W model selects3 colours conditional on supplied channels/coupling; phase composition and charge conservation do not select this representation.",
+    "Original targets remain13 open and Yang–Mills statement-incomplete. Conditional model calculations are not relabelled as FTN predictions. This is a verified progress checkpoint in the ongoing research goal.",
+    "Proved phase-blindness: arbitrary characters can give different stored phases while equal-length histories have identical time/spin/force. Later arithmetic updates ignore phase. Phase-dependent observables are not covered by this equality.",
+    "No extra open diagnostic targets remain. Original objectives are unconditional proof attempts that stop at their actual unresolved Lean goals; every supporting derivation record is checked.",
+    "Cook–Levin now has a concrete correct SAT formula and polynomial output-size bound. Its original unconditional proof fails only at the actual polynomial-time generator obligation."
   ]
 }

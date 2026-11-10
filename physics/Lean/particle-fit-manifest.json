@@ -1,0 +1,1320 @@
+{
+  "scope": "Complete live Lean migration of spectrum.py fitting and catalogue output, plus original reduced quark fits. Same equations, data, objective and bounds; documented alternative optimizer. No new isolated-system experiment or FTN inference-rule change.",
+  "modules": [
+    {
+      "repo": "physics/Lean",
+      "module": "ParticleFitOptimizer",
+      "role": "conditional_model",
+      "declaration": "Physics.ParticleFit.Optimizer.clipReal_distance",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Bounded nonlinear least-squares engine with exact supplied objective/bounds. Uses scaled active-set projected LM and finite differences instead of SciPy TRF; reports actual stopping diagnostics.",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/spectrum.py",
+        "physics/ToE/src/suite/quarks.py"
+      ],
+      "observations": [
+        "Hadron masses: heavy pairs, heavy-light, rotating light lines and baryons"
+      ],
+      "missing_premise": "Exact clipping mathematics is proved. Float numerical convergence/global optimality is not; fitted observations remain inputs.",
+      "source_sha256": "7cce1546852fb0ade3ec7358a846b09eaa20fa71eb23989618ffd28fa5bdd2c1",
+      "upstream_hashes": {
+        "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b",
+        "physics/ToE/src/suite/quarks.py": "f34f72ac806ccb64676ef55bd3222ad24b1d39e6e141be50e32a3b45c56650ad"
+      }
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "ParticleFitData",
+      "role": "conditional_model",
+      "declaration": "Physics.ParticleFit.Data.data_counts",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Literal original radial/baryon observations and training selections.",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/spectrum.py"
+      ],
+      "observations": [
+        "Hadron masses: heavy pairs, heavy-light, rotating light lines and baryons"
+      ],
+      "missing_premise": "Measured masses, model flavour tuples and spin assignments are supplied.",
+      "source_sha256": "4b8cc729dd0ecfb6bc2e4f9bb347fed4d27d322ef052414ff42129d8ca667b45",
+      "upstream_hashes": {
+        "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
+      }
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "ParticleFitRotating",
+      "role": "conditional_model",
+      "declaration": "Physics.ParticleFit.Rotating.common_rho_omega_cannot_match",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Full26-meson six-parameter fit plus both original shared-shift alternatives, root bracketing and13 rotating-light catalogue outputs. Proves the model cannot split rho/omega inputs.",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/quarks.py",
+        "physics/ToE/src/suite/spectrum.py"
+      ],
+      "observations": [
+        "Hadron masses: heavy pairs, heavy-light, rotating light lines and baryons"
+      ],
+      "missing_premise": "Tension, offset and masses are fitted. The shared flavour/spin reading cannot distinguish rho and omega; supplied quantum spin labels remain unexplained.",
+      "source_sha256": "5a4b35e42f6585ba55f10375a400111a8ec9c6c659af79e1500cfb3ce6d51ca9",
+      "upstream_hashes": {
+        "physics/ToE/src/suite/quarks.py": "f34f72ac806ccb64676ef55bd3222ad24b1d39e6e141be50e32a3b45c56650ad",
+        "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
+      }
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "ParticleFitRadial",
+      "role": "conditional_model",
+      "declaration": "Physics.ParticleFit.Radial.training_counts",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Original heavy-pair and heavy-light fitting objectives, initializers and box bounds, using the checked1500-point radial operator and unchanged spin corrections.",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/spectrum.py"
+      ],
+      "observations": [
+        "Hadron masses: heavy pairs, heavy-light, rotating light lines and baryons"
+      ],
+      "missing_premise": "The Hamiltonian, input units, training choices, smearing and couplings are supplied rather than selected by FTN.",
+      "source_sha256": "b1ab38cf1b386e0737d5e940e90fde918b20b3c023e2f1643931586a4d54792b",
+      "upstream_hashes": {
+        "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
+      }
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "ParticleFitBaryon",
+      "role": "conditional_model",
+      "declaration": "Physics.ParticleFit.Baryon.nucleon_unavoidable_error",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Original six-parameter baryon fit and all29 catalogue outputs. Proves proton/neutron predictions are identical and cannot both have absolute error below0.65MeV at source central values.",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/spectrum.py"
+      ],
+      "observations": [
+        "Hadron masses: heavy pairs, heavy-light, rotating light lines and baryons"
+      ],
+      "missing_premise": "The old up/down-degenerate flavour reading omits the distinctions needed for isospin splittings. No change of optimizer or shared fitted parameters repairs that degeneracy.",
+      "source_sha256": "7346c875637f9fdff9b54dfa8cae8355fd7fa5d10fb590caaf11e22d1766771f",
+      "upstream_hashes": {
+        "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
+      }
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "ParticleFitRun",
+      "role": "conditional_model",
+      "declaration": "Physics.ParticleFit.Run.row",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Live Lean fitting and replay of all78 existing spectrum outputs and six fit summaries. All training flags preserved; no frozen external prediction values are loaded.",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/spectrum.py",
+        "physics/ToE/src/suite/quarks.py"
+      ],
+      "observations": [
+        "Hadron masses: heavy pairs, heavy-light, rotating light lines and baryons"
+      ],
+      "missing_premise": "These are fresh fitted-model calculations, not new FTN predictions. Rotating fits stop on step tolerance and honestly retain converged=false.",
+      "source_sha256": "85c7e0a8a45479879a1bc7c11d87fcfd36803d7d6a1f744f893f63dc81539bd3",
+      "upstream_hashes": {
+        "physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b",
+        "physics/ToE/src/suite/quarks.py": "f34f72ac806ccb64676ef55bd3222ad24b1d39e6e141be50e32a3b45c56650ad"
+      },
+      "evaluation": {
+        "args": [],
+        "format": "json_lines",
+        "timeout_seconds": 600,
+        "expected_rows": 84
+      }
+    }
+  ],
+  "validation_file": "physics/Lean/particle-fit-validation.json",
+  "validation_sha256": "41aa16a5326a8e2d96ee195e2fe45c2fd0746fb2143107a3c162ddc6418a144d",
+  "output_catalogue_ids": [
+    "pdg.s091m",
+    "pdg.m026m",
+    "pdg.m070m",
+    "pdg.m056m",
+    "pdg.m055m",
+    "pdg.m144m",
+    "pdg.m057m",
+    "pdg.m059m",
+    "pdg.m071m",
+    "pdg.m053m",
+    "pdg.m171m",
+    "pdg.m049m",
+    "pdg.m076m",
+    "pdg.m077m",
+    "pdg.m078m",
+    "pdg.m052m",
+    "pdg.m079m",
+    "pdg.m080m",
+    "pdg.m081m",
+    "pdg.m048m",
+    "pdg.m047m",
+    "pdg.s031m",
+    "pdg.s032m",
+    "pdg.m061m",
+    "pdg.m062m",
+    "pdg.s034m",
+    "pdg.s074m",
+    "pdg.m172m",
+    "pdg.m173m",
+    "pdg.m121m",
+    "pdg.m148m",
+    "pdg.s041m",
+    "pdg.s042m",
+    "pdg.s085m",
+    "pdg.s086m",
+    "pdg.s087m",
+    "pdg.m009m0",
+    "pdg.m001m",
+    "pdg.m004m",
+    "pdg.m018m1",
+    "pdg.m018m2",
+    "pdg.m012m0",
+    "pdg.m005m",
+    "pdg.m022m1",
+    "pdg.m022m4",
+    "pdg.m015m",
+    "pdg.m016m",
+    "pdg.m060m",
+    "pdg.m035m",
+    "particle.proton.mass",
+    "particle.neutron.mass",
+    "pdg.s018m",
+    "pdg.s019m",
+    "pdg.s021m",
+    "pdg.s020m",
+    "pdg.b043m_plus",
+    "pdg.b043m0",
+    "pdg.b043m_minus",
+    "pdg.s023m",
+    "pdg.s022m",
+    "pdg.b049m0",
+    "pdg.b049m_minus",
+    "pdg.s024m",
+    "pdg.s033m",
+    "pdg.b104m_plus_plus",
+    "pdg.b104m_plus",
+    "pdg.b104m0",
+    "pdg.b115m_plus_plus",
+    "pdg.b115m_plus",
+    "pdg.b115m0",
+    "pdg.s045m",
+    "pdg.s048m",
+    "pdg.s047m",
+    "pdg.s068m",
+    "pdg.s040m",
+    "pdg.s069m_minus",
+    "pdg.s070m0",
+    "pdg.s063m"
+  ],
+  "migration_completed": [
+    "All78 spectrum.py output IDs and all training flags",
+    "Heavy-pair, heavy-light, rotating-light and baryon fits",
+    "Original26-meson fit and both shared-shift alternatives"
+  ],
+  "remaining_proof_obligations": [
+    "Select the physical Hamiltonian, flavour/spin reading, units and couplings from FTN.",
+    "Kernel-certify Float solver/optimizer error bounds and any claimed continuum limit.",
+    "The original pipeline leaves light pseudoscalar/axial sectors open and identifies several physically distinct isospin partners."
+  ],
+  "row_input_ledger": [
+    {
+      "id": "pdg.s091m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 6274.47,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m026m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 2984.1,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m070m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3096.9,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m056m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3415.5,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m055m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3510.7,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m144m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3525.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 0,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m057m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3556.2,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 2
+      }
+    },
+    {
+      "id": "pdg.m059m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3637.8,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 2,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m071m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3686.1,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 2,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m053m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 3773.7,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "c",
+        "radial_index": 1,
+        "orbital_L": 2,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m171m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 9398.7,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m049m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 9460.4,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m076m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 9859.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m077m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 9892.8,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m078m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 9912.2,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 2
+      }
+    },
+    {
+      "id": "pdg.m052m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 10023.4,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 2,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m079m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 10232.5,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 2,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m080m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 10255.5,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 2,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m081m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 10268.7,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 2,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 2
+      }
+    },
+    {
+      "id": "pdg.m048m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 10355.1,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 3,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m047m",
+      "sector": "heavy_pairs",
+      "observed_MeV": 10579.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "b",
+        "radial_index": 4,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.s031m",
+      "sector": "heavy_light",
+      "observed_MeV": 1869.66,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.s032m",
+      "sector": "heavy_light",
+      "observed_MeV": 1864.84,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m061m",
+      "sector": "heavy_light",
+      "observed_MeV": 2006.86,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m062m",
+      "sector": "heavy_light",
+      "observed_MeV": 2010.27,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.s034m",
+      "sector": "heavy_light",
+      "observed_MeV": 1968.35,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.s074m",
+      "sector": "heavy_light",
+      "observed_MeV": 2112.2,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m172m",
+      "sector": "heavy_light",
+      "observed_MeV": 2317.8,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.m173m",
+      "sector": "heavy_light",
+      "observed_MeV": 2459.5,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m121m",
+      "sector": "heavy_light",
+      "observed_MeV": 2535.1,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 0,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m148m",
+      "sector": "heavy_light",
+      "observed_MeV": 2569.1,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "c",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 1,
+        "total_spin_S": 1,
+        "total_J": 2
+      }
+    },
+    {
+      "id": "pdg.s041m",
+      "sector": "heavy_light",
+      "observed_MeV": 5279.41,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.s042m",
+      "sector": "heavy_light",
+      "observed_MeV": 5279.72,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.s085m",
+      "sector": "heavy_light",
+      "observed_MeV": 5324.75,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "n",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.s086m",
+      "sector": "heavy_light",
+      "observed_MeV": 5366.93,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 0,
+        "total_J": 0
+      }
+    },
+    {
+      "id": "pdg.s087m",
+      "sector": "heavy_light",
+      "observed_MeV": 5415.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "b",
+        "second_flavour": "s",
+        "radial_index": 1,
+        "orbital_L": 0,
+        "total_spin_S": 1,
+        "total_J": 1
+      }
+    },
+    {
+      "id": "pdg.m009m0",
+      "sector": "rotating_light",
+      "observed_MeV": 775.26,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "n",
+        "spin": 1
+      }
+    },
+    {
+      "id": "pdg.m001m",
+      "sector": "rotating_light",
+      "observed_MeV": 782.66,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "n",
+        "spin": 1
+      }
+    },
+    {
+      "id": "pdg.m004m",
+      "sector": "rotating_light",
+      "observed_MeV": 1019.46,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "s",
+        "second_flavour": "s",
+        "spin": 1
+      }
+    },
+    {
+      "id": "pdg.m018m1",
+      "sector": "rotating_light",
+      "observed_MeV": 891.88,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "s",
+        "spin": 1
+      }
+    },
+    {
+      "id": "pdg.m018m2",
+      "sector": "rotating_light",
+      "observed_MeV": 895.56,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "s",
+        "spin": 1
+      }
+    },
+    {
+      "id": "pdg.m012m0",
+      "sector": "rotating_light",
+      "observed_MeV": 1318.2,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "n",
+        "spin": 2
+      }
+    },
+    {
+      "id": "pdg.m005m",
+      "sector": "rotating_light",
+      "observed_MeV": 1275.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "n",
+        "spin": 2
+      }
+    },
+    {
+      "id": "pdg.m022m1",
+      "sector": "rotating_light",
+      "observed_MeV": 1427.3,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "s",
+        "spin": 2
+      }
+    },
+    {
+      "id": "pdg.m022m4",
+      "sector": "rotating_light",
+      "observed_MeV": 1432.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "s",
+        "spin": 2
+      }
+    },
+    {
+      "id": "pdg.m015m",
+      "sector": "rotating_light",
+      "observed_MeV": 1688.8,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "n",
+        "spin": 3
+      }
+    },
+    {
+      "id": "pdg.m016m",
+      "sector": "rotating_light",
+      "observed_MeV": 2018.4,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "n",
+        "spin": 4
+      }
+    },
+    {
+      "id": "pdg.m060m",
+      "sector": "rotating_light",
+      "observed_MeV": 1778.9,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "s",
+        "spin": 3
+      }
+    },
+    {
+      "id": "pdg.m035m",
+      "sector": "rotating_light",
+      "observed_MeV": 2048.2,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "first_flavour": "n",
+        "second_flavour": "s",
+        "spin": 4
+      }
+    },
+    {
+      "id": "particle.proton.mass",
+      "sector": "baryons",
+      "observed_MeV": 938.27,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnn",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "particle.neutron.mass",
+      "sector": "baryons",
+      "observed_MeV": 939.57,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnn",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s018m",
+      "sector": "baryons",
+      "observed_MeV": 1115.68,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s019m",
+      "sector": "baryons",
+      "observed_MeV": 1189.37,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s021m",
+      "sector": "baryons",
+      "observed_MeV": 1192.64,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s020m",
+      "sector": "baryons",
+      "observed_MeV": 1197.45,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.b043m_plus",
+      "sector": "baryons",
+      "observed_MeV": 1382.8,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.b043m0",
+      "sector": "baryons",
+      "observed_MeV": 1383.7,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.b043m_minus",
+      "sector": "baryons",
+      "observed_MeV": 1387.2,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nns",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.s023m",
+      "sector": "baryons",
+      "observed_MeV": 1314.86,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ssn",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s022m",
+      "sector": "baryons",
+      "observed_MeV": 1321.71,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ssn",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.b049m0",
+      "sector": "baryons",
+      "observed_MeV": 1531.8,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ssn",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.b049m_minus",
+      "sector": "baryons",
+      "observed_MeV": 1535,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ssn",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.s024m",
+      "sector": "baryons",
+      "observed_MeV": 1672.45,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "flavour_tuple": "sss",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.s033m",
+      "sector": "baryons",
+      "observed_MeV": 2286.46,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.b104m_plus_plus",
+      "sector": "baryons",
+      "observed_MeV": 2453.97,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.b104m_plus",
+      "sector": "baryons",
+      "observed_MeV": 2452.65,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.b104m0",
+      "sector": "baryons",
+      "observed_MeV": 2453.75,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.b115m_plus_plus",
+      "sector": "baryons",
+      "observed_MeV": 2518.41,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.b115m_plus",
+      "sector": "baryons",
+      "observed_MeV": 2517.4,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.b115m0",
+      "sector": "baryons",
+      "observed_MeV": 2518.48,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnc",
+        "total_spin": 1.5
+      }
+    },
+    {
+      "id": "pdg.s045m",
+      "sector": "baryons",
+      "observed_MeV": 2467.79,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nsc0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s048m",
+      "sector": "baryons",
+      "observed_MeV": 2470.44,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nsc0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s047m",
+      "sector": "baryons",
+      "observed_MeV": 2695.2,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ssc",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s068m",
+      "sector": "baryons",
+      "observed_MeV": 3621.6,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ccn",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s040m",
+      "sector": "baryons",
+      "observed_MeV": 5619.6,
+      "original_training_flag": true,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nnb0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s069m_minus",
+      "sector": "baryons",
+      "observed_MeV": 5797,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nsb0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s070m0",
+      "sector": "baryons",
+      "observed_MeV": 5791.9,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "nsb0",
+        "total_spin": 0.5
+      }
+    },
+    {
+      "id": "pdg.s063m",
+      "sector": "baryons",
+      "observed_MeV": 6045.8,
+      "original_training_flag": false,
+      "supplied_model_inputs": {
+        "flavour_tuple": "ssb",
+        "total_spin": 0.5
+      }
+    }
+  ],
+  "original_open_rows": [
+    {
+      "id": "pdg.s010m",
+      "supplied_model_inputs": [
+        "n",
+        "s",
+        1,
+        0,
+        0,
+        0
+      ],
+      "observed_MeV": 493.68,
+      "reason": "Original spectrum.py emits no prediction: light pseudoscalar or axial sector left open."
+    },
+    {
+      "id": "pdg.s011m",
+      "supplied_model_inputs": [
+        "n",
+        "s",
+        1,
+        0,
+        0,
+        0
+      ],
+      "observed_MeV": 497.61,
+      "reason": "Original spectrum.py emits no prediction: light pseudoscalar or axial sector left open."
+    },
+    {
+      "id": "pdg.m011m",
+      "supplied_model_inputs": [
+        "n",
+        "n",
+        1,
+        1,
+        0,
+        1
+      ],
+      "observed_MeV": 1229.5,
+      "reason": "Original spectrum.py emits no prediction: light pseudoscalar or axial sector left open."
+    },
+    {
+      "id": "pdg.m008m",
+      "supplied_model_inputs": [
+        "n",
+        "n",
+        1,
+        1,
+        1,
+        1
+      ],
+      "observed_MeV": 1281.8,
+      "reason": "Original spectrum.py emits no prediction: light pseudoscalar or axial sector left open."
+    },
+    {
+      "id": "pdg.m028mx",
+      "supplied_model_inputs": [
+        "n",
+        "s",
+        1,
+        1,
+        0,
+        1
+      ],
+      "observed_MeV": 1255.8,
+      "reason": "Original spectrum.py emits no prediction: light pseudoscalar or axial sector left open."
+    },
+    {
+      "id": "pdg.m064m",
+      "supplied_model_inputs": [
+        "n",
+        "s",
+        1,
+        1,
+        1,
+        1
+      ],
+      "observed_MeV": 1402.5,
+      "reason": "Original spectrum.py emits no prediction: light pseudoscalar or axial sector left open."
+    }
+  ],
+  "training_ledger": {
+    "heavy_pairs": {
+      "training_ids": [
+        "pdg.m026m",
+        "pdg.m070m",
+        "pdg.m057m",
+        "pdg.m049m",
+        "pdg.m078m",
+        "pdg.m052m"
+      ],
+      "objective": "sum squared relative mass residuals",
+      "free_parameters": [
+        "m_c",
+        "m_b",
+        "alpha_s",
+        "sigma",
+        "smear",
+        "C"
+      ]
+    },
+    "heavy_light": {
+      "training_ids": [
+        "pdg.m062m",
+        "pdg.s074m",
+        "pdg.s085m"
+      ],
+      "objective": "sum squared relative mass residuals",
+      "free_parameters": [
+        "m_n",
+        "m_s",
+        "C"
+      ],
+      "inherited_fit": "heavy_pairs"
+    },
+    "rotating_light": {
+      "training_data": "All 26 flavour/spin/rounded-mass rows in ParticleFitRotating.data, inherited exactly from quarks.py. The 13 spectrum output flags are the original source flags, not a complete independent holdout partition.",
+      "objective": "sum squared absolute mass residuals in GeV",
+      "free_parameters": [
+        "sigma",
+        "spin_offset",
+        "m_n",
+        "m_s",
+        "m_c",
+        "m_b"
+      ]
+    },
+    "baryons": {
+      "training_ids": [
+        "particle.proton.mass",
+        "pdg.b043m0",
+        "pdg.s018m",
+        "pdg.s024m",
+        "pdg.s033m",
+        "pdg.s040m"
+      ],
+      "objective": "sum squared relative mass residuals",
+      "free_parameters": [
+        "m_n",
+        "m_s",
+        "m_c",
+        "m_b",
+        "kappa",
+        "C"
+      ]
+    }
+  }
+}

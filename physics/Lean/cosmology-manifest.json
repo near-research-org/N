@@ -103,7 +103,11 @@
     "Explain which physical observation selects a clock reading and the meaning of cosmic time. The current FTN admits a logarithmic reading with age stretching, while its literal clock reading does not stretch.",
     "Derive or replace the conditional coasting expansion and propagation laws from FTN before treating fitted cosmology outputs as FTN predictions.",
     "The old coasting CMB and light-element calculations still disagree with their recorded observational targets; reproducing those calculations in Lean does not repair them.",
-    "The full lock_cosmology.py background integration and its supplied matter, radiation, vacuum and flatness choices are not yet ported. This change proves its density-equality formula only.",
+    "The full lock_cosmology.py solver is now ported in cosmology-background-manifest.json. Its matter, radiation, vacuum, flatness and propagation choices still require a derivation from FTN.",
     "Certify numerical integration, optimization and rounding if proof-level error bounds are needed; current comparison thresholds are empirical implementation checks."
-  ]
+  ],
+  "followup_ports": {
+    "full_background_integration": "physics/Lean/cosmology-background-manifest.json",
+    "scope": "The later port executes all three original matter/radiation/vacuum cases on the original log-scale grid and Pantheon+ selection, and proves exact shell-energy and flatness diagnostics. It does not identify either expansion model with FTN."
+  }
 }

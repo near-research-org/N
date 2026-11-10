@@ -150,9 +150,133 @@
         {
           "repo": "math/Progress",
           "module": "ComplexityTMCorrectness"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCells"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionBoolean"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionStackGates"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFiniteGates"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionPrimitives"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionStatement"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionBounds"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCompleteTrace"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCompleteStorage"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionComplete"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionTableau"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaTransition"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCompleteTransition"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionPacked"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionRows"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionConfigurations"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionPacking"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionPrimitiveBounds"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCompleteAssignments"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCompleteTableauStorage"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaCore"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionCompleteCore"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaInputEndpoint"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionNP"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaInputGates"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaInputShape"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaInput"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormula"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaSize"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaCoreSize"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityReductionFormulaPolynomial"
         }
       ],
-      "frontier": "Construct and verify a polynomial-time bounded-computation tableau reduction from every NP language to SAT. SAT membership, finite-alphabet verifier correctness and actual transition bounds are proved.",
+      "frontier": "Construct and verify a finite-alphabet TM2 program generating the explicit verifierReduction in polynomially many actual transitions. Its full accepting-tableau semantic equivalence and serialized polynomial output size are proved; SAT membership in NP is proved.",
       "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law.",
       "sources": [
         "math/PvsNP/Definitions.lean"

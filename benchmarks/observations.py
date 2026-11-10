@@ -21,6 +21,29 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
+def catalogue_comparison(model, entry):
+    """Compare stated model units only; neither a fit nor a residual is an FTN prediction."""
+    result = dict(model)
+    calculation = model["calculation"]
+    if calculation.get("status") == "outside_model_domain":
+        result["comparison_status"] = "outside_model_domain"
+        return result
+    predicted = None
+    if "prediction_MeV" in calculation and entry.get("units") == "MeV":
+        predicted = calculation["prediction_MeV"]
+    elif "model_value" in calculation and calculation.get("units") == entry.get("units"):
+        predicted = calculation["model_value"]
+    observed = entry.get("value")
+    if isinstance(predicted, (int, float)) and isinstance(observed, (int, float)):
+        difference = predicted - observed
+        result["catalogue_comparison"] = {
+            "difference": difference, "units": entry["units"],
+            "relative_difference": difference / abs(observed) if observed else None,
+            "scope": "Numerical model difference, without model-error or covariance assumptions; not an uncertainty-weighted significance or FTN verdict.",
+        }
+    return result
+
+
 def physics(root, output, derivations=None):
     scorer = root / "physics/scorer"
     sys.path.insert(0, str(scorer))
@@ -52,7 +75,7 @@ def physics(root, output, derivations=None):
                             ("value", "uncertainty", "units", "kind", "source", "note")},
             "status": "missing_interpretation", "ftn_prediction": None,
             "legacy_model_prediction": prior_predictions.get(entry["id"]),
-            "live_lean_model_calculations": [m for m in live_models
+            "live_lean_model_calculations": [catalogue_comparison(m, entry) for m in live_models
                                              if m["calculation"].get("id") == entry["id"]],
             "frontier": contract["physics"]["frontier_by_area"].get(
                 entry["area"], contract["physics"]["default_frontier"]),

@@ -17,10 +17,11 @@ mathematical targets, and the strict full-system observation gate. It writes
 The run also compiles `math/Progress` and the actual model calculations under
 `physics/Lean` and `economics/Lean`, recording their distinct proof scopes in
 `.build/derivations.json`. All eight economics data checks execute in Lean.
-The live physics calculations also include 36 radial-spectrum cases at the
-source model's unfitted initializer and the cosmology calculation over all
-1,580 selected Pantheon+ observations. Their conditional scope is recorded
-beside their numerical results.
+Live Lean calculations also fit the original hadron spectrum and nuclear
+binding models, execute both cosmology calculations over the selected Pantheon+
+observations, and run the ordinary proof-checker fragment used by the economics
+models. Reports separate exact proofs, numerical evaluations and supplied
+physical inputs; none of these fits is labelled a prediction derived from FTN.
 
 After a full run, `python3 benchmarks/export_report.py .build/report` exports
 a searchable HTML report and a self-contained JSON report. The committed
@@ -67,7 +68,7 @@ Each has its own proof attempt; this is not a claim of logical independence.
 | Family | Selected target | What FTN currently contributes |
 | --- | --- | --- |
 | Riemann | **Dirichlet GRH**, with ordinary RH retained as a separate diagnostic | Exact Möbius reading; complete analytic and reflection bridge from character-weighted signed-correlation bounds to GRH |
-| P versus NP | P ≠ NP | No verified machine/cost interpretation yet |
+| P versus NP | P ≠ NP | Verified SAT machine and bounded-tableau components; the lower bound and FTN machine-state interpretation remain open |
 | Navier–Stokes | **Unforced 3D global smoothness**, on R3 and independently on the torus, without surgery | No fluid fields or PDE limit derived from FTN yet |
 | Poincaré | **Smooth dimension four** | No smooth manifold or diffeomorphism construction from FTN yet |
 | BSD | Rational-curve rank statement, including analytic continuation and finite rank | No elliptic-curve/L-series interpretation yet |
@@ -85,15 +86,22 @@ The actual SAT encoding now has a proved parser, linear-size certificates and
 an explicit finite-alphabet TM2 verifier. Correctness covers valid and malformed
 inputs, with at most `160 * inputLength + 17` actual machine transitions and
 exact output-only halting. This proves SAT membership in NP. Cook–Levin's
-remaining obligation is the polynomial-time bounded-computation tableau
-reduction establishing NP-hardness; P ≠ NP remains open.
+reduction now constructs a concrete SAT formula for each original NP input,
+with compiler soundness and completeness, fresh intermediate assignments,
+and both directions of the accepting-tableau equivalence proved. The exact
+remaining obligation is a uniform polynomial-time TM2 program that produces
+this serialized formula. Polynomial output size alone does not discharge
+that running-time obligation. P ≠ NP remains open independently.
 
 BSD now has proved uniqueness, nonvanishing at four and finite analytic order
 for its requested continuation. Existence and rank equality remain open.
-Navier–Stokes now has the general periodic nonlinear energy identity and
-monotonicity, with justified integration and differentiation at the initial
-time. This holds for already-smooth solutions and does not construct a global
-solution. Explicit admissible fields with bounded kinetic energy and
+Navier–Stokes has the periodic kinetic-energy identity and the actual local
+gradient-energy balance, including nonlinear stretching and full Hessian
+dissipation. A specified bound `K(t)` on compressive strain yields
+`Y(t) ≤ Y(a) exp(2 ∫ₐᵗ K(s) ds)` for gradient energy. Integration and differentiation
+are proved for already-smooth solutions; a uniform rate bound up to a possible
+terminal time and solution continuation remain open. Explicit admissible fields
+with bounded kinetic energy and
 arbitrarily large gradients show why an energy-only estimate across data
 cannot supply the remaining regularity bound; this is not a blow-up example.
 
@@ -117,7 +125,10 @@ F_N^2=\sum_{n=1}^{N}s_n^2+2\sum_{n=1}^{N}F_{n-1}s_n.
 
 The diagonal is at most N. The missing cancellation is in the signed second
 sum. The integrated, audited prime-number-theorem proof now gives
-`tickForce(n) = o(n)` and signed feedback `= o(n²)`. A direct dyadic identity
+`tickForce(n) = o(n)` and signed feedback `= o(n²)`. This now also holds for
+each fixed Dirichlet-character-weighted force and its signed correlation,
+without an averaging or independence assumption; no uniform-in-modulus claim
+is made. A direct dyadic identity
 also gives `|tickForce(n)| ≤ floor(n/4)+1`. Neither result supplies the
 `O(n^(1/2+ε))` bound required for RH. The one-step signed term can be positive,
 already at tick five.
@@ -125,10 +136,18 @@ A separate proof shows that coherent unit increments satisfy the same
 algebraic ledger while accumulating linearly. The ledger alone is therefore
 not the required cancellation theorem.
 
+The actual harmonic sums `Σ tickSpin(k)/k` are also proved bounded by one
+and convergent to zero.
+
 Here “feedback” names a correlation term. In `Isomorphism.next`, the next spin
 is fixed by the tick and births; the previous force is used to accumulate the
 next force, not to choose the next spin. This is the concrete part of the rule
 to inspect when looking for a physical interaction interpretation.
+`IsomorphismPhaseBlindness` now proves this across different characters:
+equal-length reachable histories have identical time/spin/force lists and
+next arithmetic updates, even when their stored phases differ. This identifies
+an unused feedback channel in the current constructor. It does not apply to
+character-weighted sums or other observables that explicitly read the phase.
 
 `math/Diagnostics/StructuralDiagnostics.lean` proves that all spin coordinates
 stored by the present `Isomorphism` rule are integer quaternions and commute.
@@ -157,14 +176,14 @@ only homecomings gives one, so the sampling mechanism matters.
 
 ## Physics and economics
 
-The full run validates all **373 physics catalogue entries**, freshly scores
-an empty FTN prediction set, and separately re-scores the frozen prior model.
+The full run validates the physics catalogue, freshly scores the current
+FTN prediction set, and separately re-scores the frozen prior model.
 It also executes the Lean replacement of all **8 economics data checks (16 rows)**.
 The port matches all 64 original numerical statistics and all 16 verdicts,
 including five model mismatches; provenance is in `economics/Lean/data-migration.json`.
-No derived physical
-or economic measurement map currently connects these observations to FTN, so
-the strict status is **missing interpretation**, not an empirical refutation.
+The strict gate still has no accepted FTN-derived physical or economic
+predictions. Its status is **missing interpretation**. Specific failures of
+the old model are recorded separately and are not refutations of FTN.
 
 The **117 prior ToE exploratory rows** are preserved as a historical snapshot.
 They overlap the catalogue and include qualitative/model-internal claims; they
@@ -190,15 +209,46 @@ and interaction laws separately. Lean proves that literal FTN clock phases
 cannot satisfy the old nonzero-coupling locking equation; this leaves a different
 physical reading or an explicitly reviewed theory change to investigate.
 
-`physics/Lean/particle-spectrum-manifest.json` records the port of the radial
-Hamiltonian, spin corrections and all 36 heavy-pair/heavy-light cases. It
-matches the previous solver at the stated initial parameters; the original
-nonlinear fit and rotating light sector remain to migrate.
-`physics/Lean/cosmology-manifest.json` records the live cosmology calculation,
-its fitted inputs and numerical parity tolerances. The original coasting CMB
-and light-element disagreements remain. A logarithmic-time reading of the
-unchanged FTN clocks produces inverse-age frequency mathematically; the
-physical reading and expansion law still require derivation.
+`physics/Lean/particle-fit-manifest.json` extends the checked radial operator
+with fresh heavy-pair, heavy-light, rotating-light and baryon fits and all
+78 original spectrum outputs. The equations, training choices and bounds are
+retained; the alternative optimizer reports its stopping diagnostics, including
+`converged=false` for the rotating fits. Exact proofs show that the old
+reading identifies proton with neutron and rho with omega, so fitting cannot
+recover those splittings. The mass scale, Hamiltonian and spin labels remain
+supplied. The separate size-dependent fit in `hadrons.py` is still unported.
+
+`physics/Lean/particle-algebra-manifest.json` replaces sampled algebra checks
+with exact norm, cross-product, colour-twist and fermion-operator proofs.
+FTN clock composition permits every slot count; triality alone does not choose
+the antisymmetric colour representation. Within the old weak-decay model and
+its supplied channels/coupling, the recorded W interval selects three colours.
+Selecting that physical representation from `Isomorphism` remains the gap.
+
+`physics/Lean/nuclear-fit-manifest.json` records the original liquid-drop fit,
+its holdouts and explicitly excluded light-nucleus extrapolations. Exact
+normal-equation theorems accompany the numerical fit; the binding law and
+coefficients are not derived from FTN.
+
+`physics/Lean/cosmology-manifest.json` and
+`physics/Lean/cosmology-background-manifest.json` cover the original coasting
+calculation and the full matter/radiation/vacuum background integration.
+The supplied total-matter-plus-constant-vacuum case fits the recorded global
+targets much better than visible matter alone. The old coasting CMB and
+light-element disagreements remain. Exact proofs distinguish conserved energy
+from the separately selected zero-energy/flatness condition, and show that an
+age-varying vacuum term injects energy. A logarithmic reading of FTN clocks
+gives inverse-age frequency, but physical time, cosmic contents and the
+expansion law still require derivation. Numerical parity checks do not certify
+integration or optimization error bounds.
+
+`physics/Lean/gravity-observation-manifest.json` executes the preserved
+strong-field clock/shadow and scalar orbital-decay comparisons. Exact proofs
+identify two gaps in the old arguments: matching weak-field coefficients
+does not select the full strong-field law, and a static force factor does not
+select the finite-frequency radiation response. The conditional optical
+capture minimum is proved exactly. Physical parameters, timing calibrations
+and the interaction law remain inputs; no new evolution simulation is added.
 
 `economics/Lean/market-dynamics-manifest.json` connects every old unary tick
 index to an allowed FTN history, then shows why that index alone is not a cost
@@ -206,6 +256,14 @@ model. Bank contents change actual rule-inspection work. The original market
 also globally blocks a target after a budget-censored timeout, even when
 another trader can afford it. A separately proved retry-policy correction is
 a model diagnostic; no N1 policy or FTN inference rule has been changed.
+
+`economics/Lean/market-operational-manifest.json` adds an executable ordinary
+first-order checker, accepted-proof soundness and conservative reuse of checked
+receipts. Exact selected source-operation counts agree with the original
+kernel; receipt reuse reduces the demonstrated count from seven to one.
+FTN supplies a history of that work length. Recovering and evolving the proof
+machine's state from FTN itself remains open, as do the full kernel/scheduler
+and interpretations of hardware time, prices and economic observations.
 
 ## Layout and preservation
 

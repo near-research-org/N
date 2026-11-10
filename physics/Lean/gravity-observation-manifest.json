@@ -1,0 +1,144 @@
+{
+  "scope": "Preserved strongfield.py and radiation.py scalar benchmarks, exact conditional model calculations and explicit constraint diagnostics. No subsystem evolution simulation, new physical law or FTN edit.",
+  "modules": [
+    {
+      "repo": "physics/Lean",
+      "module": "GravityStrongField",
+      "role": "conditional_model",
+      "declaration": "Physics.GravityStrongField.weak_field_does_not_select_continuation",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "source_sha256": "15614a6d9186853c6027f3a76f310b4d864c5dcffe4fc460a539dfa9ceb11596",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/strongfield.py"
+      ],
+      "upstream_hashes": {
+        "physics/ToE/src/suite/strongfield.py": "8702c1e8ade62462616612d58570d661a9dfc107a1f8617edb5294566461cf86"
+      },
+      "description": "Exact global minimum of r*exp(alpha/r) at r=alpha and source capture scale 2e. Positive clock rate and its squared metric-time term are distinguished. A proved family shares the first two weak-field coefficients but differs at finite potential.",
+      "missing_premise": "FTN must identify physical clock time, gravitational potential and the full exponential clock/index law. Matching weak-field coefficients does not select that continuation. Positive lapse alone is not a global causal/event-horizon theorem.",
+      "observations": [
+        "Strong-field clock-rate calculation",
+        "Sgr A* shadow deviation"
+      ]
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "GravityRadiationConstraint",
+      "role": "conditional_model",
+      "declaration": "Physics.GravityRadiationConstraint.static_pull_does_not_select_radiated_power",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "source_sha256": "266be065dd74ad74c3424911cd5ba7d102ed18cb73270574479a20d66dc5d562",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/radiation.py"
+      ],
+      "upstream_hashes": {
+        "physics/ToE/src/suite/radiation.py": "e83d3cad6175013c5033448c5e965cc8f84844306d3f4224b09123e9e007260c"
+      },
+      "description": "Explicit complex response family has the same static amplitude two but different finite-frequency powers. Proves its norm-square response and that the original Einstein quadrupole coefficient determines amplitude magnitude two, not sign.",
+      "missing_premise": "The old static pull factor must be linked to the actual radiative frequency response through Isomorphism. This mathematical counterexample demonstrates underdetermination by static normalization alone; no alternative physical interaction is adopted.",
+      "observations": [
+        "Quadrupole radiation coefficient",
+        "Hulse-Taylor orbital decay",
+        "Double Pulsar orbital decay"
+      ]
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "GravityObservationData",
+      "role": "conditional_model",
+      "declaration": "Physics.GravityObservationData.periodDerivative",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "source_sha256": "e586b144c70611c36143ee80ce9384ed33cecf3996a952cbb3578df8b749c3a9",
+      "upstream_scripts": [
+        "physics/ToE/src/suite/strongfield.py",
+        "physics/ToE/src/suite/radiation.py"
+      ],
+      "upstream_hashes": {
+        "physics/ToE/src/suite/strongfield.py": "8702c1e8ade62462616612d58570d661a9dfc107a1f8617edb5294566461cf86",
+        "physics/ToE/src/suite/radiation.py": "e83d3cad6175013c5033448c5e965cc8f84844306d3f4224b09123e9e007260c"
+      },
+      "description": "Live Lean execution of all original strong-field scalar clock/capture comparisons, 20001-point radiation angular quadrature, quadrupole coefficient and the two orbital-decay formula comparisons. Nine JSON rows and 36 statistics; recorded observations and physical parameters remain supplied inputs.",
+      "missing_premise": "Exponential clock/index law, quadrupole amplitude coupling, gravitational constant, solar mass, binary periods/eccentricities/masses and source observations remain inputs. Float optimization/quadrature are validated numerically without kernel-certified error bounds.",
+      "observations": [
+        "Sgr A* shadow deviation",
+        "Normalized Larmor radiation coefficient",
+        "Hulse-Taylor orbital decay",
+        "Double Pulsar orbital decay"
+      ],
+      "evaluation": {
+        "args": [],
+        "format": "json_lines",
+        "expected_rows": 9
+      }
+    }
+  ],
+  "validation": {
+    "details": "physics/Lean/GravityObservationData-validation.json",
+    "json_rows": 9,
+    "numerical_statistics": 36,
+    "all_parity_thresholds_pass": true,
+    "exactly_equal_statistics": 28,
+    "maximum_absolute_difference": 1.3494596764473954e-06,
+    "numerical_adaptations": [
+      "60 golden-section iterations on the identical [0.5, 10] capture-impact objective replace the scipy bounded optimizer. The radius tolerance is 2e-6; impact-parameter tolerance is 2e-12.",
+      "The kink-power integral retains all 20001 angular grid points and the same trapezoidal rule. Sequential Float summation replaces the NumPy reduction; tolerance 1e-13."
+    ],
+    "tolerance_scope": "Empirical cross-implementation agreement thresholds, not certified integration errors or observational uncertainties. Orbital period derivatives and dimensional residuals use absolute tolerance 1e-24; supplied measurement constants must match exactly."
+  },
+  "current_model_results": {
+    "strongfield_capture": {
+      "analytic_2e": 5.43656365691809,
+      "capture_impact": 5.43656365691809,
+      "capture_ratio": 1.0462671635960652,
+      "deviation": 0.0462671635960652,
+      "deviation_minus_recorded": 0.1262671635960652,
+      "minimizing_radius": 2.000000011344199,
+      "recorded_eht_delta": -0.08,
+      "recorded_eht_uncertainty": 0.09,
+      "residual_in_recorded_sigma": 1.4029684844007246,
+      "schwarzschild_impact": 5.196152422706632
+    },
+    "radiation_normalized_kink": {
+      "analytic_two_thirds": 0.6666666666666666,
+      "power": 0.6666666666666685,
+      "quadrature_residual": 1.887379141862766e-15
+    },
+    "radiation_hulse_taylor": {
+      "calculated_minus_measured": -4.6940632453830076e-15,
+      "measured": -2.398e-12,
+      "measured_over_calculated": 0.9980463333567143,
+      "period_derivative": -2.402694063245383e-12,
+      "residual_in_recorded_sigma": -1.1735158113457518,
+      "uncertainty": 4e-15
+    },
+    "radiation_double_pulsar": {
+      "calculated_minus_measured": 4.611648392898395e-17,
+      "measured": -1.24792e-12,
+      "measured_over_calculated": 1.000036956045429,
+      "period_derivative": -1.247873883516071e-12,
+      "residual_in_recorded_sigma": 0.5912369734485122,
+      "uncertainty": 7.8e-17
+    }
+  },
+  "observational_comparison_scope": "Residuals are calculated-minus-recorded divided by the old script error only. They do not include a new nuisance fit, theoretical uncertainty, emission calibration or joint timing covariance; the supplied binary masses and corrected period changes are not independent FTN predictions. No combined significance or fresh measurement claim is made.",
+  "exact_diagnostics": [
+    "The optical objective has its global positive-radius minimum at alpha, giving 2e for alpha=2. The original numerical optimizer result is mathematically confirmed conditional on its refractive-index choice.",
+    "The source prints exp(-2u) as a clock expression but separately evaluates clock rate exp(-u); the former is the square of the latter. The Lean model keeps the distinction explicit.",
+    "First and second weak-field derivatives do not select a finite-potential clock law. exp(b*u+d*u^3) has value 1, derivative b and second derivative b^2 at zero for every d, but different values at u=1.",
+    "Static amplitude two does not force the original finite-frequency power enhancement. Two explicit mathematical responses agree statically while their radiative coefficients are 1/45 and 1/90. Additional dynamics must select the response.",
+    "These are failures of specific inference steps from weaker constraints, not proofs that the current Isomorphism cannot derive a suitable physical reading."
+  ],
+  "unresolved": [
+    "Derive the potential/clock/index identification and full strong-field continuation through Isomorphism before treating the shadow calculation as an FTN prediction.",
+    "Derive the radiative response and quadrupole coupling through the same rule; carrying a static factor into a frequency-dependent amplitude requires a real argument.",
+    "Build a global causal geometry if an event-horizon claim is intended; positivity of the supplied clock rate is the only corresponding exact result here.",
+    "Certify numerical error bounds or repeat parameter inference if higher-precision or changed-gravity likelihoods are claimed.",
+    "double_pulsar.py tidal-ring evolution and g_factor.py kicked-loop evolution were inspected but not run or migrated in this task; no subsystem simulations were added."
+  ]
+}

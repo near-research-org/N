@@ -11,6 +11,28 @@ def escape(value):
     return html.escape(str(value))
 
 
+def research_frontiers(report):
+    """Describe only results actually accepted by the exported run."""
+    checked = {r["module"] for r in report.get("derivations", {}).get("records", [])
+               if r["status"] in ("checked", "proved")}
+    notes = []
+    if "ArithmeticCharacterCancellation" in checked:
+        notes.append("For each fixed Dirichlet character, the actual FTN character-weighted force is proved o(n), and its signed correlation is o(n²). The square-root-scale estimate remains open; zero mean alone does not imply a fixed power saving.")
+    if "IsomorphismPhaseBlindness" in checked:
+        notes.append("Different stored character phases can coexist with identical time/spin/force histories. The current Isomorphism constructor never uses phase to update its arithmetic fields. This isolates an unused feedback channel; phase-dependent observables remain possible.")
+    if {"ParticleFitRotating", "ParticleFitBaryon"} <= checked:
+        notes.append("The fitted particle model identifies proton/neutron and rho/omega inputs, making both masses in either pair impossible to match exactly. This diagnoses omitted distinctions in that interpretation; it does not establish a defect in FTN.")
+    if {"ParticleAlgebraWeak", "ParticleAlgebraSlots", "ParticleAlgebraColor"} <= checked:
+        notes.append("The old W-width model selects three colours, while phase composition and charge conservation alone do not select that representation. Its channel counts and coupling remain supplied inputs.")
+    if {"MarketOperationalChecker", "MarketOperationalClock"} <= checked:
+        notes.append("Economics checks actual source certificates and operation counts, but its machine state has not been recovered from FTN history. FTN currently supplies a clock for the computed work.")
+    if {"GravityStrongField", "GravityRadiationConstraint"} <= checked:
+        notes.append("The old gravity arguments need two further selections: weak-field coefficients do not fix a strong-field continuation, and a static force factor does not fix the finite-frequency radiation response. The conditional scalar observations run with their supplied parameters and calibrations.")
+    if not notes:
+        notes.append("Consult the target goals and each checked module's remaining premise below; this report contains no verified result for the later diagnostic summaries.")
+    return "".join(f"<p>{escape(note)}</p>" for note in notes)
+
+
 def model_calculation(item):
     calculation = item["calculation"]
     if "prediction_MeV" in calculation:
@@ -18,10 +40,26 @@ def model_calculation(item):
     elif "prediction_GeV" in calculation:
         result = (f'{calculation["prediction_GeV"]:.6g} GeV; '
                   f'observed {calculation["measured_GeV"]:.6g} GeV')
+    elif "model_value" in calculation:
+        result = (f'{calculation["model_value"]:.6g} {calculation.get("units", "")}; '
+                  f'observed {calculation["observed_value"]:.6g}')
     else:
         result = json.dumps(calculation.get("statistics", calculation), sort_keys=True)
+    training = ""
+    for key in ("training", "train"):
+        if key in calculation:
+            training = f'<br>Source training flag: {"yes" if calculation[key] else "no"}'
+            break
+    comparison = ""
+    if "catalogue_comparison" in item:
+        data = item["catalogue_comparison"]
+        difference = f'{data["difference"]:+.6g} {data["units"]}'
+        if data["relative_difference"] is not None:
+            difference += f' ({data["relative_difference"]:+.3%})'
+        comparison = f'<br>Difference from catalogue: {escape(difference)}'
     return (f'<strong>{escape(item["module"])}</strong>: {escape(result)}'
             f'<br>{escape(calculation.get("status", item["scope"]))}'
+            f'{training}{comparison}'
             f'<details><summary>Calculation and scope</summary><pre>{escape(json.dumps(calculation, indent=2))}</pre>'
             f'<p>{escape(item.get("missing_premise", ""))}</p></details>')
 
@@ -100,11 +138,11 @@ td:first-child{{width:22%}}pre{{white-space:pre-wrap;font-size:13px}}a{{color:#1
 </style><h1>FTN benchmark report</h1><p>Exported {escape(report["exported_at_utc"])}</p>
 <p><strong>Mathematical target statuses:</strong> {escape(counts)}</p>
 <p class="note">Open proofs are not proofs that an inference rule must change. Missing interpretation means FTN has no derived prediction for that observation; it does not mean the observation refutes FTN. Successful compilation does not by itself certify an informal problem's formalization.</p>
-<h2>Next useful questions</h2><p>For RH, control the signed correlation sum Σ F(n−1)s(n) of the actual birth-generated sequence. The unchanged rule now has a proved sublinear force estimate F(n)=o(n). The required square-root-scale estimate remains open; sublinear growth alone does not imply it.</p>
-<p>The complete analytic bridge from signed phase-correlation bounds to Dirichlet GRH is proved. In physics, current FTN clocks give cos² as a two-channel energy fraction, but the observed detector counts and interaction dynamics remain unconnected. Economics exposes bank-dependent work and a concrete timeout-cache policy failure. These are distinct obligations. Any proposed change to the theory must be inside Isomorphism and preserve its arithmetic projection.</p>
+<h2>Next useful questions</h2>{research_frontiers(report)}
+<p>These are distinct obligations. Any proposed theory change must be inside Isomorphism; applying its new properties to the existing arithmetic targets requires a proved connection to their original sequences.</p>
 <h2>Independent mathematical targets</h2><table><thead><tr><th>Target</th><th>Status</th><th>Remaining work</th><th>Connection to FTN</th></tr></thead><tbody>{"".join(math_rows)}</tbody></table>
 <h2>Proof progress and live Lean calculations</h2><p>Derived entries include proved mathematical consequences and diagnostics. Conditional-model entries establish mathematics of the stated model; their physical or economic identification is not silently assumed.</p><table><thead><tr><th>Module</th><th>Status and scope</th><th>Progress</th><th>Remaining premise</th></tr></thead><tbody>{"".join(derivation_rows)}</tbody></table>
-<h2>Observations</h2><p>Live Lean calculations are displayed beside the data where their catalogue identifiers match. Their model choices and fitted or unfitted inputs remain explicit. Frozen prior-model comparisons are separately preserved in JSON. The 117 exploratory ToE snapshot rows overlap the physics catalogue and are not counted as additional independent observations.</p>
+<h2>Observations</h2><p>Live Lean calculations are displayed beside the data where their catalogue identifiers match. Their model choices and fitted or unfitted inputs remain explicit. Source training flags do not by themselves establish an independent holdout: the rotating sector's original fit uses all 26 source mesons. Nuclear entries below A=12 are labelled outside the model domain. Frozen prior-model comparisons are separately preserved in JSON. The 117 exploratory ToE snapshot rows overlap the physics catalogue and are not counted as additional independent observations.</p>
 <label>Filter observations <input id="filter" type="search" placeholder="quark, mass, wealth…"></label>
 {"".join(empirical)}<p><a href="report.json">Complete machine-readable report</a></p>
 <script>document.querySelector('#filter').addEventListener('input', e => {{ const q=e.target.value.toLowerCase(); document.querySelectorAll('.observation').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(q)); }});</script></html>'''
