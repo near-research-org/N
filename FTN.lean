@@ -449,9 +449,10 @@ theorem log_product (t : ℕ) : Real.log (product t) = Chebyshev.psi t := by
   exact Finset.sum_congr (by ext n; simp [Finset.mem_Icc, Finset.mem_Ioc]; omega) fun n _ => log_lift n
 
 /-- **The law.** Time adds and the spins compose. Everything the spins have composed by time `t`
-is `ε ^ t`: for every θ > 1/2 it stays between `ε ^ (t − C·t^θ)` and `ε ^ (t + C·t^θ)`.
-Here ε is written `Real.exp 1`; `research/direct/epsilon` defines ε from the spins and proves the
-two are equal. Notation: `research/NOTATION.md`. -/
+is `ε ^ t`, with ε's exponent off by no more than `ε ^ (½ × t's own number)`. A base's own number
+is the power of ε that equals it. Here ε is written `Real.exp 1`, and "no more than" is spelled out
+below as: for every power above ½ there is a constant. `research/direct/epsilon` defines ε from the
+spins and proves the two are equal. Notation: `research/NOTATION.md`. -/
 def ProductLaw : Prop := ∀ θ : ℝ, 1 / 2 < θ → ∃ C : ℝ, ∀ t : ℕ, 1 ≤ t →
     Real.exp (t - C * (t : ℝ) ^ θ) ≤ product t ∧ (product t : ℝ) ≤ Real.exp (t + C * (t : ℝ) ^ θ)
 
