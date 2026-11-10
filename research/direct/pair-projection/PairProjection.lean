@@ -87,12 +87,5 @@ theorem RH_of_pairProjectionLaw (h : PairProjectionLaw) : RiemannHypothesis := b
 
 end N
 
-/-- Unconditional RH. The failed goal is the continuous pair law. No hypothesis of RH or another
-open conjecture is supplied. -/
-theorem riemann_hypothesis : RiemannHypothesis := by
-  apply N.RH_of_pairProjectionLaw
-  unfold N.PairProjectionLaw
-  done
-
 #print axioms N.pairProjection_eq
 #print axioms N.RH_of_pairProjectionLaw

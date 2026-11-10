@@ -21,3 +21,18 @@ the law. No +1, −1, 0 and no 1/2 appear in the statement.
 
 Build order: `math/GRH/RHBridge`, `Statements`,
 `research/direct/staircase/SpinProjection`, then `PairProjection`.
+
+## The gap, both sides as integrals
+
+`GapFTN.lean` follows `research/NOTATION.md`: a distance is an integral, and
+t·τ is the integral of spinning at τ.
+
+- `timeSpun t`: the distance time has spun by t, the integral of τ up to t.
+  `timeSpun_eq`: it is t·τ.
+- `PairSpinLaw`: the pair projection is no further than the distance time has
+  spun (with any room above the first power).
+- `RH_of_pairSpinLaw`: it gives the Riemann Hypothesis.
+
+`GapFTN.lean` holds the current target `riemann_hypothesis : RiemannHypothesis`;
+it fails with exactly one goal, `PairSpinLaw`. `PairProjection.lean` now holds
+only definitions and proofs.

@@ -48,11 +48,13 @@ base of every spin and p dividing the time. `p ^τ t` is notation for that.
 
 ## The gap
 
-The law is defined in `FTN.lean` itself (`N.ProductLaw`):
+> The pairs spin no further than time does.
 
-> The spins composed by time t are ε at time t, off in t by no more than ε at
-> half the log clock's distance: ε ^ (½ · own t).
+Left: the integral, over every two readings of the spins, of the projection of
+one on the other. Right: the distance time has spun by t, which is t·τ, the
+integral of τ up to t.
 
-`research/direct/ftn-law/RHLaw.lean` is `riemann_hypothesis :
-RiemannHypothesis` (Mathlib's statement). It fails with exactly one goal, that
-law. `RH_of_productLaw` proves the law gives RH, standard axioms only.
+In Lean: `research/direct/pair-projection/GapFTN.lean`. `riemann_hypothesis :
+RiemannHypothesis` (Mathlib's statement) fails with exactly one goal,
+`N.PairSpinLaw`. `RH_of_pairSpinLaw` proves the law gives RH, standard axioms
+only. The same gap is also stated in `FTN.lean` as `N.ProductLaw`.
