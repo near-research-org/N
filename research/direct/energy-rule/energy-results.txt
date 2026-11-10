@@ -1,0 +1,9 @@
+   time      force   count      pairs    pairs/time  force^2/count |  births  composites
+      100        1       61         -30   -0.30000      0.01639 |      25       26
+     1000        2      608        -302   -0.30200      0.00658 |     168      170
+    10000      -23     6083       -2777   -0.27770      0.08696 |    1229     1206
+   100000      -48    60794      -29245   -0.29245      0.03790 |    9592     9544
+  1000000      212   607926     -281491   -0.28149      0.07393 |   78498    78710
+ 10000000     1037  6079291    -2501961   -0.25020      0.17689 |  664579   665616
+pairs/time over times 100..10000000: lowest -0.31169 (at 231), highest -0.14500 (at 200); -3/pi^2 = -0.30396
+largest force^2/count: 0.52459 at time 199  (attraction is positive only when this exceeds 1)
