@@ -66,3 +66,22 @@ constant and no bound at each tick, so it is weaker in form than the goal in
 `math/GRH/RH.lean`; 093 proves the two are equivalent.
 
 Build order adds `WalkLawBridge.lean` (after `RHBridge`) and `RHContinuous.lean`.
+
+## The gap narrowed to the attraction between pairs
+
+`Alignment.lean` (standard axioms only):
+
+- `walk_sq`: `walk n ^ 2 = count n + 2 * pairs n`. The squared force is the
+  number of nonzero spins plus twice the sum, over pairs of ticks, of the
+  product of their spins.
+- `swayAt_iff_alignment`: the count's share of the sway's energy is finite for
+  every ε > 0, so `SwayAt ε` holds exactly when the pairs' share is finite.
+- `neg_half_le_alignment`: the pairs per unit time are never below −1/2.
+- `swayAt_iff_attraction`: so only the positive part can carry infinite energy.
+
+`RHContinuous.lean` now fails with exactly this goal, for 0 < ε ≤ 1/2:
+
+    IntegrableOn (fun u => N.attraction u * Real.exp (-2 * ε * u)) (Set.Ioi 0)
+
+`N.attraction u` is max(pairs at time e^u / e^u, 0). Still equivalent to RH.
+Build order adds `Alignment.lean` after `WalkLawBridge.lean`.
