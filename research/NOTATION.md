@@ -44,10 +44,18 @@ base of every spin and p dividing the time. `p ^τ t` is notation for that.
 
 ## The gap
 
-`research/direct/ftn-proper/RHGap.lean` is `riemann_hypothesis :
-RiemannHypothesis` (Mathlib's statement). It fails with exactly one goal:
+Item 14, in Lean (`research/direct/ftn-proper/RHGap.lean`):
 
-    ⊢ ∃ C, ∀ t, 0 < t → |birthIntegral t| ≤ C * ε ^ (3/2 * own t)
+- `birthProduct_eq_eps`: every spin born by tick t, composed, is
+  ε ^ (t + excess t).
+- `excess t`: how far the births' product is from ε ^ t, in ε's exponent.
+- `RH_of_excess`: if the excess grows no faster than ε ^ (1/2 × t's own
+  number), Mathlib's `RiemannHypothesis` follows (standard axioms only).
 
-`birthIntegral t` is the integral up to t of (the births' power minus the
-time). `RH_of_birthIntegralLaw` proves this gives RH, standard axioms only.
+`riemann_hypothesis : RiemannHypothesis` in that file fails with exactly one
+goal:
+
+    ⊢ growth excess ≤ 1 / 2
+
+The integral form (`BirthIntegralLaw` in `FTNCalculus.lean`) is kept and also
+gives RH.
