@@ -65,15 +65,6 @@ theorem birthAt_iff_height (δ : ℝ) : BirthAt δ ↔ MeasureTheory.IntegrableO
 
 end N
 
-/-- Unconditional RH through the births' product. The failed goal is the energy of the births'
-height against the time. No hypothesis of RH or another open conjecture is supplied. -/
-theorem riemann_hypothesis : RiemannHypothesis := by
-  apply N.RH_of_birthLaw
-  intro δ hδ
-  rw [N.birthAt_iff_height]
-  -- Missing: for every δ > 0, the births' height stays close enough to the time that this is finite.
-  done
-
 #print axioms N.birthProduct_eq
 #print axioms N.birthHeight_eq_theta
 #print axioms N.birthAt_iff_height

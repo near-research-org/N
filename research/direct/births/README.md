@@ -51,3 +51,17 @@ No `e` appears in the statement. Build needs `Epsilon` (and so `MuPNT`) as well.
 Its RH target fails with exactly one goal, for every δ > 0:
 
     IntegrableOn (fun u => ((birthHeight ⌊ε ^ u⌋₊ − ε ^ u) / ε ^ (u / 2)) ^ 2 * ε ^ (−2 * δ * u)) (Set.Ioi 0)
+
+## The failing theorem, in FTN's notation only
+
+`BirthProductLaw.lean` states the law the way `FTN.lean` states `ProductLaw`,
+for the births alone and with ε:
+
+    def BirthProductLaw : Prop := ∀ θ, 1/2 < θ → ∃ C, ∀ t : ℕ, 1 ≤ t →
+        ε ^ (t − C * t ^ θ) ≤ birthProduct t ∧ birthProduct t ≤ ε ^ (t + C * t ^ θ)
+
+`RH_of_birthProductLaw` proves this gives RH (standard axioms only). The RH
+target in this file fails with exactly that goal for a given θ > 1/2. Nothing
+in the failing statement is outside FTN: ticks, the births' product (from
+`N.births`), and ε (defined from the births). `BirthProduct.lean` now holds
+only the definitions; its earlier log-clock target was superseded by this one.
