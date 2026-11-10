@@ -45,3 +45,24 @@ What is new is that they are checked against FTN's own definitions.
 Compile in order with the pinned Mathlib and a built `FTN.olean` on `LEAN_PATH`:
 `SpinProjection.lean`, `Staircase.lean`, then (with `RHBridge` and `Statements`
 from `math/GRH`) `RHStaircase.lean`.
+
+## The gap in continuous form
+
+`WalkLawBridge.lean` extracts the energy leg unchanged from
+`math/GRH/src/iterations/093-ftm/RH.lean` and proves, against the current
+`FTN.lean` and `RHBridge.lean`, standard axioms only:
+
+- `N.RH_of_walkLaw`: FTN's own continuous law `N.WalkLaw` gives RH.
+- `N.swayAt_of_half_lt`: the law holds for every ε > 1/2.
+
+`RHContinuous.lean` is the RH target stated through it. It is expected to fail
+with exactly one unsolved goal, for 0 < ε ≤ 1/2:
+
+    IntegrableOn (fun u => N.sway u ^ 2 * Real.exp (-2 * ε * u)) (Set.Ioi 0)
+
+Here `N.sway u` is the walk at time e^u divided by the root e^(u/2). This goal
+asks only that an integral over continuous log-time is finite. It needs no
+constant and no bound at each tick, so it is weaker in form than the goal in
+`math/GRH/RH.lean`; 093 proves the two are equivalent.
+
+Build order adds `WalkLawBridge.lean` (after `RHBridge`) and `RHContinuous.lean`.
