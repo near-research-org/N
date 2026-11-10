@@ -232,15 +232,15 @@
       "imports_paths": [
         "physics/Lean/.build"
       ],
-      "description": "Reviewable candidate law: affine preparation mixtures on the complex unit disk plus reflection symmetry and endpoint outcomes uniquely select (1+Re z)/2 and the clock cos-squared formula. The previously ambiguous cubic readout violates this mixture requirement.",
+      "description": "Conditional diagnostic: affine preparation mixtures, reflection symmetry and endpoint outcomes select (1+Re z)/2. This extra-law approach is not adopted; theory-change proposals must be inside Isomorphism.",
       "upstream_scripts": [
         "physics/ToE/src/suite/chsh.py"
       ],
       "observations": [
         "Single-spin cos-squared law"
       ],
-      "missing_premise": "Candidate NOT adopted: interpreting randomized preparations as convex complex coordinates, probability preservation of those mixtures, axis-reflection symmetry and reference outcomes have not been derived from FTN.Isomorphism. This theorem does not supply interacting dynamics, first-result fairness or CHSH reset.",
-      "proposal_status": "not_adopted_pending_user_decision",
+      "missing_premise": "No external measurement law is authorized for adoption. The stated mixture/readout hypotheses remain conditional mathematics; actual detector events, their sampling and interaction dynamics must be derived through Isomorphism.",
+      "proposal_status": "diagnostic_only_external_laws_excluded_by_user",
       "source_sha256": "79a6c4e98eebfa483c866bf912d5122f5dd6445351d17e194b0775122871b8e5"
     }
   ],

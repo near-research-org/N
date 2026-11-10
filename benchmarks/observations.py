@@ -21,7 +21,7 @@ def write(path, value):
     path.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
 
 
-def physics(root, output):
+def physics(root, output, derivations=None):
     scorer = root / "physics/scorer"
     sys.path.insert(0, str(scorer))
     try:
@@ -31,10 +31,19 @@ def physics(root, output):
         # FTN.lean. Passing {} deliberately keeps every missing value visible.
         strict = score(catalogue, {})
         prior_path = root / "physics/ToE/src/predictions.json"
-        prior = score(catalogue, read_json(prior_path))
+        prior_predictions = read_json(prior_path)
+        prior = score(catalogue, prior_predictions)
     finally:
         sys.path.pop(0)
     contract = json.loads((root / "benchmarks/empirical-contract.json").read_text())
+    live_models = []
+    for record in (derivations or {}).get("records", []):
+        if not record["manifest"].startswith("physics/") or record["status"] not in ("checked", "proved"):
+            continue
+        for row in record.get("evaluation_result", {}).get("rows", []):
+            live_models.append({"module": record["module"], "scope": record["role"],
+                                "source_sha256": record["sha256"], "calculation": row,
+                                "missing_premise": record.get("missing_premise", record.get("frontier", ""))})
     rows = []
     for entry in catalogue["entries"]:
         rows.append({
@@ -42,6 +51,9 @@ def physics(root, output):
             "observation": {k: entry.get(k) for k in
                             ("value", "uncertainty", "units", "kind", "source", "note")},
             "status": "missing_interpretation", "ftn_prediction": None,
+            "legacy_model_prediction": prior_predictions.get(entry["id"]),
+            "live_lean_model_calculations": [m for m in live_models
+                                             if m["calculation"].get("id") == entry["id"]],
             "frontier": contract["physics"]["frontier_by_area"].get(
                 entry["area"], contract["physics"]["default_frontier"]),
         })
@@ -55,8 +67,11 @@ def physics(root, output):
         "status": "missing_interpretation", "scope": "full-system",
         "summary": {"catalogue_rows": len(rows), "ftn_predictions": 0,
                     "missing_interpretation": len(rows), "ftn_refutations": 0,
-                    "preserved_exploratory_rows": len(exploratory)},
+                    "preserved_exploratory_rows": len(exploratory),
+                    "live_lean_model_rows": len(live_models),
+                    "catalogue_rows_with_live_model_calculation": sum(bool(r["live_lean_model_calculations"]) for r in rows)},
         "rows": rows,
+        "live_model_calculations": live_models,
         "strict_scorer": strict,
         "prior_model_comparison": {
             "provenance": "Fresh scoring of frozen prior-model predictions; not a fresh model simulation or an FTN derivation",
@@ -132,7 +147,7 @@ def evaluate(root, build, derivations=None):
     results = {}
     for name, run in (("physics", physics), ("economics", economics)):
         try:
-            results[name] = run(root, output, derivations) if name == "economics" else run(root, output)
+            results[name] = run(root, output, derivations)
             if derivations is not None:
                 records = [r for r in derivations["records"]
                            if r["manifest"].startswith(name + "/")]

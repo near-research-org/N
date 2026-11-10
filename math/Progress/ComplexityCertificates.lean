@@ -79,8 +79,8 @@ theorem Formula.satisfiable_iff_bounded_certificate (f : Formula) :
     exact ⟨assignmentOfCertificate certificate, h⟩
 
 /-- Finite certificates for the exact SAT language already used by Cook–Levin.
-The remaining step is a uniform step-counted implementation of the parser and
-checker, followed by the bounded-machine tableau reduction for NP hardness. -/
+ComplexityTMCorrectness supplies the uniform step-counted parser/checker.
+The bounded-machine tableau reduction for NP hardness remains open. -/
 theorem sat_iff_bounded_certificate (word : Word) :
     word ∈ SAT ↔ ∃ f : Formula, ∃ certificate : Word,
       f.encode = word ∧ certificate.length ≤ word.length ∧

@@ -15,7 +15,8 @@ theorem row_count : rows.length = 16 := by decide
 def floatOfRat (q : ℚ) : Float := q.num.toFloat / q.den.toFloat
 
 def render (row : String × ℚ × ℚ) : Json :=
-  Json.mkObj [("quantity", toJson row.1),
+  Json.mkObj [("id", toJson ("simple_hadron." ++ row.1)),
+    ("quantity", toJson row.1),
     ("status", toJson ("conditional_model_calculation" : String)),
     ("prediction_GeV", toJson (floatOfRat row.2.1)),
     ("measured_GeV", toJson (floatOfRat row.2.2)),

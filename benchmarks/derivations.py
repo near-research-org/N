@@ -5,10 +5,41 @@ entry retains its scope, provenance, axiom audit and any executable output.
 """
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import re
 import subprocess
+
+
+def evaluation_rows(stdout):
+    """Keep Lean's axiom-print diagnostics separate from executable JSON rows."""
+    rows = []
+    identifiers = set()
+    def finite_float(value):
+        result = float(value)
+        if not math.isfinite(result):
+            raise ValueError("Non-finite number in Lean evaluation")
+        return result
+
+    def invalid_constant(value):
+        raise ValueError(f"Non-JSON constant in Lean evaluation: {value}")
+
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line or re.fullmatch(r"'.+' (?:depends on axioms: \[.*\]|does not depend on any axioms)", line):
+            continue
+        row = json.loads(line, parse_float=finite_float, parse_constant=invalid_constant)
+        if not isinstance(row, dict):
+            raise ValueError("A Lean evaluation row must be a JSON object")
+        identifier = row.get("id")
+        if not isinstance(identifier, str) or not identifier or identifier in identifiers:
+            raise ValueError("Lean evaluation rows need distinct, nonempty string IDs")
+        identifiers.add(identifier)
+        rows.append(row)
+    if not rows:
+        raise ValueError("The Lean JSON-lines evaluator emitted no data rows")
+    return rows
 
 
 def evaluate(root, build, lean, version, dependencies, compile_file, existing=()):
@@ -16,6 +47,7 @@ def evaluate(root, build, lean, version, dependencies, compile_file, existing=()
     manifests += [p for p in (root / "physics/Lean/manifest.json",
                               root / "economics/Lean/manifest.json") if p.exists()]
     manifests += sorted((root / "physics/Lean").glob("*-manifest.json"))
+    manifests += sorted((root / "economics/Lean").glob("*-manifest.json"))
     directories = [root / p for p in ("math/GRH", "math/PvsNP", "math/Millennium",
                     "math/Progress", "math/Diagnostics", "math/NumberTheory", "physics/Lean",
                     "physics/Lean/Existing", "economics/Lean")]
@@ -44,7 +76,7 @@ def evaluate(root, build, lean, version, dependencies, compile_file, existing=()
         visiting.add(source)
         imports = re.findall(r"^(?:public )?import ([\w.]+)", source.read_text(), re.M)
         for module in imports:
-            if module in ("FTN", "Mathlib", "Lean", "Std") or module.startswith(("Mathlib.", "Lean.", "Std.")):
+            if module in ("FTN", "Mathlib", "Lean", "Std", "Batteries") or module.startswith(("Mathlib.", "Lean.", "Std.", "Batteries.")):
                 continue
             if module.startswith(("HodgeConjecture.", "Other.")):
                 if not hodge_checked:
@@ -87,6 +119,11 @@ def evaluate(root, build, lean, version, dependencies, compile_file, existing=()
                                                     "stdout": run.stdout, "stderr": run.stderr}
                     if run.returncode:
                         record["status"] = "build_error"
+                    elif specification.get("format") == "json_lines":
+                        rows = evaluation_rows(run.stdout)
+                        if "expected_rows" in specification and len(rows) != specification["expected_rows"]:
+                            raise ValueError(f"Expected {specification['expected_rows']} evaluation rows, got {len(rows)}")
+                        record["evaluation_result"]["rows"] = rows
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 visiting.clear()
                 record.update(status="build_error", errors=[{"data": str(exc)}])

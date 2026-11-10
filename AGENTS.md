@@ -5,6 +5,9 @@ N1 is the separate AI model repository. This file supersedes historical
 multi-repository and N-first/Bend-first workflow instructions.
 
 - `FTN.lean` is the only active definition of N, in the namespace `N`.
+- Proposed theory changes must be changes to `Isomorphism` itself. Use RQI
+  for a concrete proposal before adoption; do not add an external detector or
+  economic law as a substitute. Continue derivations from the unchanged rule.
 - `math/GRH` contains unconditional RH and GRH targets and derived mathematics.
 - `math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
 - `math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in

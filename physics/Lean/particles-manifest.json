@@ -88,13 +88,14 @@
         "Baryon masses"
       ],
       "missing_premise": "This replays the calibrated old model. Neither these parameter values nor its force/spin law is claimed as derived from FTN.",
-      "source_sha256": "e8d4a63d5315013c077ee4bc206dc0b1ed9db21c7acc2415d994cb8a9f8260aa",
+      "source_sha256": "ee51b213e5cf1c870cabfc936b3c6ec0d4c7436a3c1ac10b9cac39fe4dd1878c",
       "upstream_hashes": {
         "physics/ToE/src/suite/hadrons.py": "14050c8ddf3359e3018f63f29d5b5d3943c96fcb251283c3bcbaaa9b535d0761"
       },
       "evaluation": {
         "args": [],
-        "format": "json_lines"
+        "format": "json_lines",
+        "expected_rows": 16
       }
     }
   ],
@@ -107,7 +108,7 @@
   },
   "remaining_migration": [
     "The26-meson nonlinear fit and its root finder are not translated or rerun.",
-    "The hadron radial eigenproblem, size-dependent hyperfine fit and nuclear liquid-drop fit remain unported.",
+    "The radial eigenproblem is now migrated in particle-spectrum-manifest.json; the size-dependent hyperfine fit and nuclear liquid-drop fit remain unported.",
     "No physical mass scale, quantum spin spectrum or force coefficient has been selected from N.Isomorphism."
   ],
   "concrete_results": {

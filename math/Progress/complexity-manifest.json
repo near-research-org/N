@@ -72,21 +72,6 @@
       ]
     },
     {
-      "module": "ComplexityFrontier",
-      "role": "open_bridge",
-      "declaration": "Complexity.sat_in_np",
-      "import_paths": [
-        ".build",
-        "math/PvsNP/.build",
-        "math/Progress/.build"
-      ],
-      "description": "SAT membership in NP now stops only at Polytime certificateEncoding.encode satVerifier; the other InNP obligation is proved.",
-      "targets": [
-        "cook-levin",
-        "pvsnp"
-      ]
-    },
-    {
       "module": "ComplexityMachineCost",
       "role": "derived",
       "declaration": "Complexity.Formula.evalCount_steps",
@@ -125,18 +110,8 @@
         "cook-levin",
         "pvsnp"
       ]
-    },
-    {
-      "module": "ComplexityMachineFrontier",
-      "role": "open_bridge",
-      "declaration": "Complexity.satVerifier_stack_simulation",
-      "description": "Construct actual finite machine control, stacks and bounded simulation with output-only halt cleanup. No simulation supplied as an axiom.",
-      "targets": [
-        "cook-levin",
-        "pvsnp"
-      ]
     }
   ],
   "scope": "These prove computational mathematics about the exact existing benchmark, not a new FTN program/cost interpretation. Cook\u2013Levin hardness still requires the polynomial bounded-computation tableau reduction; P != NP still requires a lower bound against every polynomial-time decider.",
-  "verified": "All support modules checked by check.compile_file; ComplexityFrontier open with exactly one genuine unsolved goal, no usable compiled artifact."
+  "verified": "All source-verifier and source-count support modules checked. The concrete machine and former open frontier declarations are now proved in complexity-tm-manifest.json."
 }

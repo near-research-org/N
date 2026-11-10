@@ -7,10 +7,10 @@
     "default_frontier": "Derive a physical measurement map, units and dynamics from the full FTN state before predicting this quantity.",
     "frontier_by_area": {
       "particles": "Derive particle content, mass scale and quantum spin selection. The classical Y allows every positive spin, so spin one-half is an input; the old simultaneous mass/slope targets conflict within that particular model.",
-      "strong": "Select the interaction kernel and parameters. Lean reproduces the old calibrated charm/bottom splitting failures; nonlinear fits and radial eigenproblems remain additional migration work.",
-      "quantum": "Select the physical readout and measurement update. Lean constructs cos-squared and an alternative with the same least period and clock constraints; the supplied shared-frame reset gives CHSH correlations, but is not derived from Isomorphism.",
+      "strong": "The radial solver and all 36 heavy-pair/heavy-light cases now execute in Lean at the source initializer. Derive the interaction kernel, mass scale and couplings from FTN; the nonlinear fit and rotating light sector remain migration work.",
+      "quantum": "Current FTN clocks derive cos-squared as the chosen two-channel energy fraction. Derive the physical channels, detector events and their sampling through Isomorphism; energy fractions alone are not event frequencies. The shared-frame reset remains a supplied model choice.",
       "gravity": "Derive metric/geometry, physical time and the equations for trajectories and waves; the integer accumulated force is not yet a spacetime field.",
-      "cosmology": "Derive the spacetime expansion and matter/radiation observables; cosmological fit parameters are not FTN predictions.",
+      "cosmology": "The original cosmology calculation over 1580 selected Pantheon+ rows now executes in Lean, retaining fitted inputs and its CMB/light-element disagreements. A logarithmic clock reading gives inverse-age frequency; derive why physical time selects it and derive the expansion/propagation law.",
       "relativity": "The old constant-total-speed circle model now yields time dilation in Lean. Derive its speed constraint, spatial reading and fixed physical loop length from FTN; a single circle norm alone does not force these.",
       "weak": "Derive chirality selection and weak interaction strength. The old handedness sampler hardcodes an absorbing boundary for exponent greater than one; Lean proves that all-left outcome for every draw stream.",
       "EM": "Derive electromagnetic charges, fields and couplings.",
@@ -18,5 +18,6 @@
       "atomic_structure": "Derive electron/nuclear states and their interacting Hamiltonian, with an energy scale.",
       "nuclear": "Derive nucleon states and binding dynamics with a physical energy scale."
     }
-  }
+  },
+  "theory_change_constraint": "Only changes inside Isomorphism may be proposed for adoption; no external physical or economic assumption may be promoted to an FTN law."
 }

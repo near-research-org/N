@@ -1,0 +1,253 @@
+{
+  "repository": "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd",
+  "upstream_baseline_revision": "c39a751132c88b6e8080b74c74023fd95b3d8be0",
+  "provenance_note": "Inputs are previously locally adapted namespaced Erdos970 sources, including uncommitted adaptations; the baseline revision does not identify their exact bytes. Exact adapted-source hashes below do. Every integrated proof is compiled from source under the FTN Mathlib pin.",
+  "license": "Apache-2.0",
+  "license_copy": "math/Progress/ArithmeticCancellationPNT-LICENSE.txt",
+  "source_compiler": "leanprover/lean4:v4.34.1",
+  "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+  "files": [
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTAsymptotics.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Mathlib/Analysis/Asymptotics/Asymptotics.lean",
+      "adapted_source_sha256": "ed6a6f94e8ffa4e044348a1c42962ebb929955c9082643139205ce369141d321",
+      "integration_sha256": "c3fae8435b1db3b0628d3dbd06802b35eb826c00273aef9a0a9a2a45c9056810",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTConsequences.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Consequences.lean",
+      "adapted_source_sha256": "98ee935f8b00b09fa1535b448679444dbbcf621f496e0a46ff4bdadc02f7986e",
+      "integration_sha256": "5eae911fb546ba0453fa4e5cdc86a154bf81e476f15bd0b9ec6665563ef3b0b2",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit.",
+        "Truncated after M_isLittleO'.",
+        "Removed trailing whitespace; proof text and statements unchanged."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTDefs.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Defs.lean",
+      "adapted_source_sha256": "eee486ed4274d4b35446dc149f871ef7e5492d0c4b7ae5412b37b8f9b44b4975",
+      "integration_sha256": "819f320ee672e69803c3842f95c4b46ec27b45278cea408aeca3810f3082e3d7",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTFourier.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Fourier.lean",
+      "adapted_source_sha256": "a21d6432f41a3cada598dba1ad9ceae6a48819be7cb99b06de65ab15c7b66fda",
+      "integration_sha256": "4ba5d49d57b2c7175c0b3b31a467094af7fb09482e4cee452c07be0efeb83d10",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit.",
+        "Removed trailing whitespace; proof text and statements unchanged."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTLog.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Mathlib/Analysis/SpecialFunctions/Log/Basic.lean",
+      "adapted_source_sha256": "7a92a2aebfed9eaedaabdb4089cde4af4f85137d816790d68cc46b5cad56fbb1",
+      "integration_sha256": "a2bcd2b8936555b9a45ea6885d0e0429172159fde823ed198a011af8488f5c64",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTSmooth.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/SmoothExistence.lean",
+      "adapted_source_sha256": "358de0d82ac0575776c34dd6e66092f16580f8844f1843c6521e4e30a107a93b",
+      "integration_sha256": "062a24fb0d1bfa8bd59f17586a63bb4d4dd2a4ca7f9889241ce6361b5b65773a",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTSobolev.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Sobolev.lean",
+      "adapted_source_sha256": "7eb6ec9ffffd0bfd8447e38b56dbeede8e7c5e2cefd71c0b47210c02d8223165",
+      "integration_sha256": "5a1e2776faea928c74442e6dcebbf9a3632dcb11e4ef41acd445be60670b9df6",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTSupport.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Mathlib/Algebra/Notation/Support.lean",
+      "adapted_source_sha256": "cae01d85a685b04574a3e7e973493583bdbde5d3fabd2b4dab07f88df49a00f1",
+      "integration_sha256": "6345b911fd46e60089f55dc45638382554c9374ae7aeb5d14fe25711b9ffc724",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit."
+      ]
+    },
+    {
+      "destination": "math/Progress/ArithmeticCancellationPNTWiener.lean",
+      "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Wiener.lean",
+      "adapted_source_sha256": "f2fe424c422598a1ca2c63ac1035472115bfc749440c2a90d019ededf033c2fc",
+      "integration_sha256": "7159ae4e3088e8b31953b3c35d0afc56b8ebf27e748c617bdf5424973db6d6f9",
+      "changes": [
+        "Replaced project import names with local ArithmeticCancellationPNT module names.",
+        "Added provenance header and a principal axiom audit.",
+        "Truncated after WeakPNT.",
+        "Removed trailing whitespace; proof text and statements unchanged."
+      ]
+    }
+  ],
+  "new_transfer_module": "math/Progress/ArithmeticCancellationPNT.lean",
+  "compile_order": [
+    {
+      "module": "ArithmeticCancellationPNTSupport",
+      "declaration": "Erdos970.Function.support_id",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTAsymptotics",
+      "declaration": "Erdos970.Asymptotics.isLittleO_const_id_atTop2",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTLog",
+      "declaration": "Erdos970.Real.tendsto_pow_log_div_pow_atTop",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTSobolev",
+      "declaration": "Erdos970.W21_approximation",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTSmooth",
+      "declaration": "Erdos970.SmoothExistence",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTFourier",
+      "declaration": "Erdos970.fourierIntegral_self_add_deriv_deriv",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTDefs",
+      "declaration": "Erdos970.M",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTWiener",
+      "declaration": "Erdos970.WeakPNT",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNTConsequences",
+      "declaration": "Erdos970.M_isLittleO",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    },
+    {
+      "module": "ArithmeticCancellationPNT",
+      "declaration": "Benchmarks.Arithmetic.Cancellation.feedback_div_square_tendsto_zero",
+      "role": "derived",
+      "import_paths": [
+        ".build",
+        "math/Progress/.build",
+        "math/Diagnostics/.build"
+      ],
+      "targets": [
+        "rh",
+        "legendre"
+      ]
+    }
+  ],
+  "prerequisites": [
+    "FTN",
+    "math/Diagnostics/FeedbackLedger"
+  ]
+}

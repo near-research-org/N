@@ -17,6 +17,10 @@ mathematical targets, and the strict full-system observation gate. It writes
 The run also compiles `math/Progress` and the actual model calculations under
 `physics/Lean` and `economics/Lean`, recording their distinct proof scopes in
 `.build/derivations.json`. All eight economics data checks execute in Lean.
+The live physics calculations also include 36 radial-spectrum cases at the
+source model's unfitted initializer and the cosmology calculation over all
+1,580 selected Pantheon+ observations. Their conditional scope is recorded
+beside their numerical results.
 
 After a full run, `python3 benchmarks/export_report.py .build/report` exports
 a searchable HTML report and a self-contained JSON report. The committed
@@ -77,16 +81,21 @@ Each has its own proof attempt; this is not a claim of logical independence.
 **Cook–Levin** (SAT is NP-complete) is an additional known-theorem control for
 the computational interpretation. An unfinished formalization of Cook–Levin
 is not evidence for a new law of computation. It is distinct from P ≠ NP.
-The actual SAT encoding now has a proved parser, finite linear-size certificates,
-an executable correct verifier and explicit source-operation bounds. Compiling
-that algorithm to a polynomial-time finite-alphabet TM2 remains open; source
-operations are not silently counted as machine steps.
+The actual SAT encoding now has a proved parser, linear-size certificates and
+an explicit finite-alphabet TM2 verifier. Correctness covers valid and malformed
+inputs, with at most `160 * inputLength + 17` actual machine transitions and
+exact output-only halting. This proves SAT membership in NP. Cook–Levin's
+remaining obligation is the polynomial-time bounded-computation tableau
+reduction establishing NP-hardness; P ≠ NP remains open.
 
 BSD now has proved uniqueness, nonvanishing at four and finite analytic order
 for its requested continuation. Existence and rank equality remain open.
-Navier–Stokes has exact constant and nonconstant decaying shear solutions under
-the benchmark definitions. These cases have zero nonlinear transport and do
-not resolve general smoothness.
+Navier–Stokes now has the general periodic nonlinear energy identity and
+monotonicity, with justified integration and differentiation at the initial
+time. This holds for already-smooth solutions and does not construct a global
+solution. Explicit admissible fields with bounded kinetic energy and
+arbitrarily large gradients show why an energy-only estimate across data
+cannot supply the remaining regularity bound; this is not a blow-up example.
 
 For Navier–Stokes the runner does not accept “smooth existence or breakdown”:
 that aggregate can be proved by classical case analysis without resolving which
@@ -107,8 +116,11 @@ F_N^2=\sum_{n=1}^{N}s_n^2+2\sum_{n=1}^{N}F_{n-1}s_n.
 \]
 
 The diagonal is at most N. The missing cancellation is in the signed second
-sum. The currently proved baseline is only quadratic for that sum and linear
-for the force. The one-step signed term can be positive, already at tick five.
+sum. The integrated, audited prime-number-theorem proof now gives
+`tickForce(n) = o(n)` and signed feedback `= o(n²)`. A direct dyadic identity
+also gives `|tickForce(n)| ≤ floor(n/4)+1`. Neither result supplies the
+`O(n^(1/2+ε))` bound required for RH. The one-step signed term can be positive,
+already at tick five.
 A separate proof shows that coherent unit increments satisfy the same
 algebraic ledger while accumulating linearly. The ledger alone is therefore
 not the required cancellation theorem.
@@ -130,6 +142,18 @@ For cross-disciplinary evidence, first derive a physical or economic observable
 and its dynamics from the full FTN state. A proposed richer rule must preserve
 the proved arithmetic interpretation if it is to help prove the existing RH
 target. A red theorem alone does not establish that an inference rule must change.
+
+Theory changes are restricted to `Isomorphism`, by user direction. The
+`IsomorphismProjection` check proves that each reachable stored frame has
+the stated arithmetic spin and force, and that bounds on the actual stored
+force are equivalent to the RH target's arithmetic bound. Future transition
+changes must preserve this link even if the separate arithmetic definitions
+remain unchanged. The conditional `MeasurementMixtures` calculation is retained as an unadopted
+diagnostic, not as an additional law. New direct readout proofs derive the
+chosen channels' cos² energy fraction and distinguish coherent amplitude
+mixing from averaging energies. They do not yet derive physical detector
+events. Uniform full-period sampling gives mean energy one half; sampling
+only homecomings gives one, so the sampling mechanism matters.
 
 ## Physics and economics
 
@@ -165,6 +189,23 @@ jobs. It identifies supplied randomness, fitted readouts, measurement resets
 and interaction laws separately. Lean proves that literal FTN clock phases
 cannot satisfy the old nonzero-coupling locking equation; this leaves a different
 physical reading or an explicitly reviewed theory change to investigate.
+
+`physics/Lean/particle-spectrum-manifest.json` records the port of the radial
+Hamiltonian, spin corrections and all 36 heavy-pair/heavy-light cases. It
+matches the previous solver at the stated initial parameters; the original
+nonlinear fit and rotating light sector remain to migrate.
+`physics/Lean/cosmology-manifest.json` records the live cosmology calculation,
+its fitted inputs and numerical parity tolerances. The original coasting CMB
+and light-element disagreements remain. A logarithmic-time reading of the
+unchanged FTN clocks produces inverse-age frequency mathematically; the
+physical reading and expansion law still require derivation.
+
+`economics/Lean/market-dynamics-manifest.json` connects every old unary tick
+index to an allowed FTN history, then shows why that index alone is not a cost
+model. Bank contents change actual rule-inspection work. The original market
+also globally blocks a target after a budget-censored timeout, even when
+another trader can afford it. A separately proved retry-policy correction is
+a model diagnostic; no N1 policy or FTN inference rule has been changed.
 
 ## Layout and preservation
 

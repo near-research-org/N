@@ -82,9 +82,77 @@
         {
           "repo": "math/Progress",
           "module": "ComplexityVerifier"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineCost"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineParserCost"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineVerifierCost"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityMachineSimulation"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMProgram"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMTransfer"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMClear"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMChunks"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMCleanup"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMVariable"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMInitialization"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMFormula"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMTime"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMCandidate"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMMalformed"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMValid"
+        },
+        {
+          "repo": "math/Progress",
+          "module": "ComplexityTMCorrectness"
         }
       ],
-      "frontier": "Prove polynomial TM2 running time of the verified SAT checker; construct the bounded-computation tableau reduction for NP hardness.",
+      "frontier": "Construct and verify a polynomial-time bounded-computation tableau reduction from every NP language to SAT. SAT membership, finite-alphabet verifier correctness and actual transition bounds are proved.",
       "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law.",
       "sources": [
         "math/PvsNP/Definitions.lean"
