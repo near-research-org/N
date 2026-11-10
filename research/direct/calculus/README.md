@@ -90,3 +90,7 @@ and `N.birthIntegral` (earlier called rate, total, TotalFinite, birthTotal in
 the sections above). The failing goal in `RHGrowth.lean` reads
 
     ⊢ N.growth N.birthIntegral ≤ 3 / 2
+
+`N.birthIntegral` now starts at time 0. `birthIntegral_eq_Ab` proves that starting
+at 0 or at 1 differs only by a constant (the part before the first tick), so the
+growth and the bridge to RH are unchanged.
