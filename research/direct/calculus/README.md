@@ -94,3 +94,32 @@ the sections above). The failing goal in `RHGrowth.lean` reads
 `N.birthIntegral` now starts at time 0. `birthIntegral_eq_Ab` proves that starting
 at 0 or at 1 differs only by a constant (the part before the first tick), so the
 growth and the bridge to RH are unchanged.
+
+## Limits, derivatives and integrals defined in FTN (2026-11-10, latest)
+
+`Calculus.lean` no longer renames the standard objects. It defines, from the
+same limit ε is defined by:
+
+- `N.limit s`: what the readings s 0, s 1, s 2, … settle to (`eps_eq_limit`:
+  ε is the limit of the root of the product).
+- `N.derivative f t`: the limit of the change of f over a shrinking step.
+- `N.integral f a b`: the limit of the sums of f over finer and finer steps.
+
+Proved: `derivative_eq` (it is the standard derivative where that exists),
+`derivative_eps`, `integral_eps` (ε is its own derivative and integral),
+`integral_eq` (it is the standard integral for a difference of two rising
+readings) and `integral_birth` (so for the births' power minus the time).
+The earlier δ-discount theorem `birthAt_iff_total` was dropped from this file.
+
+## The failing theorem, for any time t
+
+`RHIntegral.lean` is the current target. `N.birthIntegral t` is FTN's integral
+from 0 to t of (the births' power minus the time); `N.timePower t` is the power
+of ε equal to the time. It fails with exactly one goal:
+
+    ⊢ ∃ C, ∀ t, 0 < t → |birthIntegral t| ≤ C * ε ^ (3/2 * timePower t)
+
+`RH_of_birthIntegralLaw` proves this gives Mathlib's `RiemannHypothesis`
+(standard axioms only). No limit at infinity appears in the statement. The
+growth form in `RHGrowth.lean` and the constant form in `RHTotal.lean` remain
+and also give RH.

@@ -44,18 +44,17 @@ theorem growth_eq (f : ℝ → ℝ) :
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
   exact eps_pow_timePower ht p
 
-/-- **The births' integral:** the births' power minus the time, integrated from time 0 to time `t`. -/
+/-- **The births' integral:** the births' power minus the time, integrated from time 0 to time `t`.
+The integral is FTN's own: the limit of the sums over finer and finer steps. -/
 noncomputable def birthIntegral (t : ℝ) : ℝ := N.integral (fun x : ℝ => birthPower ⌊x⌋₊ - x) 0 t
 
-theorem birthError_eq : (fun x : ℝ => birthPower ⌊x⌋₊ - x) = BoomBust.Eb := by
-  funext x
-  simp only [BoomBust.Eb]
-  rw [birthPower_eq_theta, ← Chebyshev.theta_eq_theta_coe_floor]
+/-- The part of the births' integral before the first tick. -/
+noncomputable def birthStart : ℝ := ∫ x in (0 : ℝ)..1, BoomBust.Eb x
 
-/-- Starting at 0 or at 1 differs by a constant: the part before the first tick. -/
-theorem birthIntegral_eq_Ab (t : ℝ) : birthIntegral t = birthIntegral 1 + BoomBust.Ab t := by
-  unfold birthIntegral BoomBust.Ab N.integral
-  rw [birthError_eq]
+/-- From time 0 on, the births' integral is its start plus the integral from 1. -/
+theorem birthIntegral_eq_Ab {t : ℝ} (ht : 0 ≤ t) : birthIntegral t = birthStart + BoomBust.Ab t := by
+  unfold birthIntegral birthStart BoomBust.Ab
+  rw [integral_birth ht]
   exact (intervalIntegral.integral_add_adjacent_intervals
     (BoomBust.intervalIntegrable_Eb 0 1) (BoomBust.intervalIntegrable_Eb 1 t)).symm
 
@@ -66,28 +65,29 @@ theorem RH_of_growth (h : growth birthIntegral ≤ 3 / 2) : RiemannHypothesis :=
   apply BoomBust.totalGrowth_of_birthGrowth
   intro δ hδ
   rw [growth_eq] at h
-  have hconst : ∀ q : ℝ, 0 ≤ q → (fun _ : ℝ => birthIntegral 1) =O[atTop] (fun t : ℝ => t ^ q) := by
+  have hconst : ∀ q : ℝ, 0 ≤ q → (fun _ : ℝ => birthStart) =O[atTop] (fun t : ℝ => t ^ q) := by
     intro q hq
-    refine IsBigO.of_bound |birthIntegral 1| ?_
+    refine IsBigO.of_bound |birthStart| ?_
     filter_upwards [eventually_ge_atTop (1 : ℝ)] with t ht
     have ht0 : (0 : ℝ) ≤ t := by linarith
     rw [Real.norm_eq_abs, Real.norm_of_nonneg (Real.rpow_nonneg ht0 _)]
     exact le_mul_of_one_le_right (abs_nonneg _) (Real.one_le_rpow ht hq)
-  have hsplit : birthIntegral = fun t => birthIntegral 1 + BoomBust.Ab t := funext birthIntegral_eq_Ab
+  have hev : birthIntegral =ᶠ[atTop] fun t => birthStart + BoomBust.Ab t := by
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    exact birthIntegral_eq_Ab ht
   have hne : {p : ℝ | birthIntegral =O[atTop] (fun t : ℝ => t ^ p)}.Nonempty := by
     refine ⟨2, ?_⟩
     show birthIntegral =O[atTop] (fun t : ℝ => t ^ (2 : ℝ))
-    rw [hsplit]
-    exact (hconst 2 (by norm_num)).add BoomBust.Ab_isBigO_sq
+    exact ((hconst 2 (by norm_num)).add BoomBust.Ab_isBigO_sq).congr' hev.symm EventuallyEq.rfl
   obtain ⟨p, hp, hlt⟩ := exists_lt_of_csInf_lt hne
     (lt_of_le_of_lt h (by linarith : (3 / 2 : ℝ) < 3 / 2 + δ))
   have hp' : birthIntegral =O[atTop] (fun t : ℝ => t ^ (3 / 2 + δ)) :=
     (show birthIntegral =O[atTop] (fun t : ℝ => t ^ p) from hp).trans
       (BoomBust.isBigO_rpow_mono hlt.le)
-  have hAb : (fun t : ℝ => BoomBust.Ab t) = fun t => birthIntegral t - birthIntegral 1 := by
-    funext t; rw [birthIntegral_eq_Ab t]; ring
-  rw [hAb]
-  exact hp'.sub (hconst _ (by linarith))
+  have hAb : (fun t : ℝ => birthIntegral t - birthStart) =ᶠ[atTop] fun t => BoomBust.Ab t := by
+    filter_upwards [eventually_ge_atTop (0 : ℝ)] with t ht
+    rw [birthIntegral_eq_Ab ht]; ring
+  exact (hp'.sub (hconst _ (by linarith))).congr' hAb EventuallyEq.rfl
 
 end N
 
