@@ -5,10 +5,12 @@ Configure a built, pinned Mathlib with --mathlib PATH, or run `lake update`
 and `lake exe cache get` first. No N/Bend runtime or GRH build cache is used.
 """
 import argparse
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -59,7 +61,7 @@ def environment(mathlib=None):
     return lean, version, paths
 
 
-def compile_file(lean, paths, repo, module, target=False):
+def compile_file(lean, paths, repo, module, target=False, declaration=None):
     source = repo / (module + ".lean")
     outdir = repo / ".build"
     outdir.mkdir(exist_ok=True)
@@ -85,9 +87,13 @@ def compile_file(lean, paths, repo, module, target=False):
     warnings = [m for m in messages if m.get("severity") == "warning"]
     admissions = [m for m in warnings if "sorry" in m.get("data", "")]
     bad_axioms = []
-    import re
+    audits = {}
     for m in messages:
         data = m.get("data", "")
+        for name, block in re.findall(r"'([^']+)' depends on axioms:\s*\[([^]]*)\]", data, re.S):
+            audits[name] = [a.strip() for a in block.split(",") if a.strip()]
+        for name in re.findall(r"'([^']+)' does not depend on any axioms", data):
+            audits[name] = []
         for block in re.findall(r"depends on axioms:.*?\[([^]]*)\]", data, re.S):
             bad_axioms.extend(a.strip() for a in block.split(",")
                               if a.strip() and a.strip() not in ALLOWED_AXIOMS)
@@ -106,21 +112,37 @@ def compile_file(lean, paths, repo, module, target=False):
         status = "open"
     else:
         status = "build_error"
+    if declaration and declaration not in audits:
+        status = "build_error"
+        other_output.append(f"Missing axiom audit for target {declaration}")
     if status not in ("checked", "proved"):
         for suffix in (".olean", ".olean.server", ".olean.private", ".ilean"):
             (outdir / (module + suffix)).unlink(missing_ok=True)
     return {"module": module, "source": str(source), "status": status,
             "exit_code": process.returncode, "sha256": hashlib.sha256(source.read_bytes()).hexdigest(),
             "errors": errors, "admissions": admissions, "unexpected_axioms": bad_axioms,
+            "axiom_audits": audits,
             "error_recovery_axioms": recovery_axioms,
             "other_output": other_output, "stderr": process.stderr, "log": str(log)}
 
 
 def main():
+    registry = json.loads((ROOT / "benchmarks/math.json").read_text())["targets"]
+    groups = {
+        "grh-suite": {"rh", "grh"}, "complexity": {"pvsnp", "cook-levin"},
+        "navier-stokes": {"navier-stokes-r3", "navier-stokes-torus"},
+        "number-theory": {"collatz", "goldbach", "twin-primes", "legendre"},
+        "millennium": {t["id"] for t in registry if t.get("family")},
+        "diagnostics": set(),
+    }
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mathlib")
     parser.add_argument("--foundation-only", action="store_true")
-    parser.add_argument("--only", choices=["rh", "grh", "grh-suite", "pvsnp", "cook-levin", "complexity"])
+    parser.add_argument("--only", choices=sorted({t["id"] for t in registry} | groups.keys()))
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--with-observations", action="store_true",
+                        help="Also evaluate the strict full-system physics/economics gate")
+    scope.add_argument("--math-only", action="store_true", help="Omit the empirical gate from the default full run")
     args = parser.parse_args()
     try:
         lean, version, dependencies = environment(args.mathlib)
@@ -128,11 +150,14 @@ def main():
         print(f"SETUP ERROR: {exc}", file=sys.stderr)
         return 2
     report = {"lean": version, "mathlib_revision": PIN,
+              "started_at_utc": datetime.now(timezone.utc).isoformat(),
+              "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              "registry_sha256": hashlib.sha256((ROOT / "benchmarks/math.json").read_bytes()).hexdigest(),
               "foundation_sha256": hashlib.sha256((ROOT / "FTN.lean").read_bytes()).hexdigest(),
-              "results": []}
+              "results": [], "targets": []}
 
-    def run(repo, module, target=False, extra=()):
-        result = compile_file(lean, [BUILD, *extra, *dependencies], repo, module, target)
+    def run(repo, module, target=False, extra=(), declaration=None):
+        result = compile_file(lean, [BUILD, *extra, *dependencies], repo, module, target, declaration)
         report["results"].append(result)
         print(f"{repo.name}/{module}: {result['status'].upper()}", flush=True)
         for message in result["errors"]:
@@ -143,22 +168,68 @@ def main():
     if core_ok:
         core_ok = run(ROOT, "Checks")
     if core_ok and not args.foundation_only:
-        grh = ROOT / "math/GRH"
-        pnp = ROOT / "math/PvsNP"
-        if args.only in (None, "rh", "grh", "grh-suite"):
-            if run(grh, "RHBridge") and run(grh, "Statements", extra=[grh / ".build"]):
-                if args.only in (None, "rh", "grh-suite"):
-                    run(grh, "RH", target=True, extra=[grh / ".build"])
-                if args.only in (None, "grh", "grh-suite"):
-                    run(grh, "GRH", target=True, extra=[grh / ".build"])
-        if args.only in (None, "pvsnp", "cook-levin", "complexity") and run(pnp, "Definitions"):
-            if args.only in (None, "cook-levin", "complexity") and run(pnp, "SAT", extra=[pnp / ".build"]):
-                run(pnp, "CookLevin", target=True, extra=[pnp / ".build"])
-            if args.only in (None, "pvsnp", "complexity"):
-                run(pnp, "PvsNP", target=True, extra=[pnp / ".build"])
+        if args.only in (None, "diagnostics"):
+            for module in ("FeedbackLedger", "StructuralDiagnostics"):
+                run(ROOT / "math/Diagnostics", module)
+        selected = groups.get(args.only, {args.only}) if args.only else {t["id"] for t in registry}
+        checked = {}
+        external_paths = []
+        hodge_ready = None
+        for target in registry:
+            if target["id"] not in selected:
+                continue
+            result = dict(target)
+            if target["statement_status"] == "incomplete":
+                result["status"] = "statement_incomplete"
+                print(f"{target['id']}: STATEMENT_INCOMPLETE — {target['frontier']}", flush=True)
+            else:
+                repo = ROOT / target["repo"]
+                ready = True
+                if target.get("external_library") == "hodge":
+                    from benchmarks.hodge_library import build_library
+                    if hodge_ready is None:
+                        library, path = build_library(lean, version, dependencies, ROOT, BUILD, PIN)
+                        report["hodge_library"] = library
+                        hodge_ready = library["status"] == "checked"
+                        external_paths.append(path)
+                    ready = hodge_ready
+                for module in target["dependencies"]:
+                    if not ready:
+                        break
+                    key = (target["repo"], module)
+                    if key not in checked:
+                        checked[key] = run(repo, module, extra=[repo / ".build", *external_paths])
+                    if not checked[key]:
+                        ready = False
+                        break
+                if ready:
+                    run(repo, target["module"], target=True, extra=[repo / ".build", *external_paths],
+                        declaration=target["declaration"])
+                    result.update({k: report["results"][-1][k] for k in
+                                   ("status", "errors", "axiom_audits", "sha256", "log")})
+                else:
+                    result["status"] = "build_error"
+                    result["reason"] = "A required definition/bridge failed to compile"
+            report["targets"].append(result)
+    include_observations = args.with_observations or (
+        not args.math_only and not args.only and not args.foundation_only)
+    if include_observations and core_ok:
+        from benchmarks.observations import evaluate
+        report["observations"] = evaluate(ROOT, BUILD)
+        for domain, result in report["observations"].items():
+            print(f"{domain}: {result['summary']}", flush=True)
+    report["coverage"] = {
+        "selected_targets": len(report["targets"]),
+        "millennium_families": sorted({t["family"] for t in report["targets"] if t.get("family")}),
+        "statement_incomplete": [t["id"] for t in report["targets"] if t["status"] == "statement_incomplete"],
+    }
     report["status"] = ("build_error" if any(r["status"] == "build_error" for r in report["results"])
-                        else "open" if any(r["status"] == "open" for r in report["results"])
+                        or any(r["status"] == "build_error" for r in report["targets"])
+                        or any(r["status"] == "build_error" for r in report.get("observations", {}).values())
+                        else "open" if any(r["status"] in ("open", "statement_incomplete") for r in report["targets"])
+                        or any(r["status"] != "proved" for r in report.get("observations", {}).values())
                         else "checked")
+    report["finished_at_utc"] = datetime.now(timezone.utc).isoformat()
     (BUILD / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     return {"checked": 0, "open": 1, "build_error": 2}[report["status"]]
 

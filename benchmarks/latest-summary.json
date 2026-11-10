@@ -1,0 +1,180 @@
+{
+  "started_at_utc": "2026-11-10T00:58:29.437863+00:00",
+  "finished_at_utc": "2026-11-10T00:59:57.453313+00:00",
+  "command": "python3 check.py",
+  "exit_code": 1,
+  "status": "open",
+  "lean": "Lean (version 4.34.1, arm64-apple-darwin24.6.0, commit 5045d0056413266e57c625dcd7c365b10e377c52, Release)",
+  "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+  "source_hashes": {
+    "FTN.lean": "f5feacfd6d4a8c97e47a868d0a1680e5573acd0316dcbe4bd02c870adefb0c69",
+    "check.py": "bdd268379fcd265a1d7f2788f978b0a7cc83ba68219b584a29a197247fdd0cfd",
+    "benchmarks/math.json": "aafc63c5ee027e978255a9c4d252d5b061a1c2358295db385690c32191333fdf",
+    "benchmarks/observations.py": "6b84e6e7728b4e0010704cfd24da392d07109d6ff1e41ff0a70b987dd33db7e8",
+    "benchmarks/hodge_library.py": "bd2ab558de6f40b6a00fc98356772639b349bbcceb0d15bb6ba226b67bf26cca",
+    "benchmarks/empirical-contract.json": "01d896c06bf7848446328c33edc4c1561a88f8b5b0671e77236c9d936e1a28ca"
+  },
+  "accepted_support_modules": 14,
+  "accepted_axioms": [
+    "Classical.choice",
+    "Quot.sound",
+    "propext"
+  ],
+  "targets": [
+    {
+      "id": "rh",
+      "name": "Riemann Hypothesis",
+      "status": "open",
+      "frontier": "Uniform O(n^(1/2+epsilon)) cancellation of tickForce, for every epsilon > 0.",
+      "ftn_connection": "Proved analytic bridge from the FTN force bound to RH."
+    },
+    {
+      "id": "grh",
+      "name": "Dirichlet generalized Riemann Hypothesis",
+      "status": "open",
+      "frontier": "Character-weighted cancellation, followed by a general L-function analytic bridge.",
+      "ftn_connection": "FTN spin is proved equal to Moebius; finite character-weighted readings are identified."
+    },
+    {
+      "id": "cook-levin",
+      "name": "Cook–Levin theorem (known theorem; formalization control)",
+      "status": "open",
+      "frontier": "Construct a polynomial verifier and a polynomial reduction for every NP language.",
+      "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law."
+    },
+    {
+      "id": "pvsnp",
+      "name": "P is not equal to NP",
+      "status": "open",
+      "frontier": "Exhibit a language in NP and rule out every polynomial-time decider.",
+      "ftn_connection": "No FTN machine/cost interpretation yet; importing FTN is not a complexity-theoretic bridge."
+    },
+    {
+      "id": "navier-stokes-r3",
+      "name": "Unforced 3D Navier–Stokes global smoothness on R3",
+      "status": "open",
+      "frontier": "Construct globally smooth velocity and pressure with bounded energy for every admissible datum. No surgery.",
+      "ftn_connection": "No velocity/pressure/viscosity interpretation or PDE limit derived from FTN."
+    },
+    {
+      "id": "navier-stokes-torus",
+      "name": "Unforced 3D Navier–Stokes global smoothness on the torus",
+      "status": "open",
+      "frontier": "Construct globally smooth periodic velocity and pressure for every admissible datum. No surgery.",
+      "ftn_connection": "No velocity/pressure/viscosity interpretation or PDE limit derived from FTN."
+    },
+    {
+      "id": "poincare-4",
+      "name": "Smooth four-dimensional Poincaré conjecture",
+      "status": "open",
+      "frontier": "Construct a diffeomorphism from the given homotopy equivalence to S4.",
+      "ftn_connection": "No smooth manifold, differentiable structure, or equivalence derived from FTN."
+    },
+    {
+      "id": "bsd",
+      "name": "Birch–Swinnerton-Dyer: rank and analytic continuation",
+      "status": "open",
+      "frontier": "Construct the entire Euler-product continuation and identify its finite order at 1 with the rational-point rank.",
+      "ftn_connection": "No elliptic-curve point group or L-series bridge derived from FTN."
+    },
+    {
+      "id": "goldbach",
+      "name": "Binary Goldbach conjecture",
+      "status": "open",
+      "frontier": "Prove every even n > 2 is a sum of two clock births.",
+      "ftn_connection": "Proved equivalent to the conventional prime formulation."
+    },
+    {
+      "id": "twin-primes",
+      "name": "Twin prime conjecture",
+      "status": "open",
+      "frontier": "Prove infinitely many pairs of births two ticks apart.",
+      "ftn_connection": "Proved equivalent to the conventional prime formulation."
+    },
+    {
+      "id": "legendre",
+      "name": "Legendre conjecture",
+      "status": "open",
+      "frontier": "Prove a birth occurs strictly between every pair of consecutive positive squares.",
+      "ftn_connection": "Proved equivalent to the conventional prime formulation."
+    },
+    {
+      "id": "collatz",
+      "name": "Collatz conjecture",
+      "status": "open",
+      "frontier": "Prove termination at 1 for every positive start of the 3n+1 map.",
+      "ftn_connection": "No descent or termination bridge from FTN."
+    },
+    {
+      "id": "hodge",
+      "name": "Hodge conjecture",
+      "status": "open",
+      "frontier": "Show every rational Hodge class lies in the rational span of the constructed algebraic cycle classes.",
+      "ftn_connection": "No FTN-to-variety/cohomology interpretation. The dedicated HodgeConjecture project supplies the mathematical statement and prerequisites; upstream semantic review remains in progress."
+    },
+    {
+      "id": "yang-mills",
+      "name": "Quantum Yang–Mills existence and mass gap",
+      "status": "statement_incomplete",
+      "frontier": "Construct the actual 4D continuum quantum field theory for each compact simple gauge group, with its Yang–Mills dynamics, vacuum and translation-generated Hamiltonian, before proving a positive spectral gap. Reviewed upstream abstractions do not yet enforce these links.",
+      "ftn_connection": "No proved FTN interpretation; no placeholder predicate or invalid proxy is accepted as the problem."
+    }
+  ],
+  "coverage": {
+    "selected_targets": 14,
+    "millennium_families": [
+      "bsd",
+      "hodge",
+      "navier-stokes",
+      "p-vs-np",
+      "poincare",
+      "riemann",
+      "yang-mills"
+    ],
+    "statement_incomplete": [
+      "yang-mills"
+    ]
+  },
+  "hodge_library": {
+    "status": "checked",
+    "modules": 258,
+    "statement_key": "75023ca1da75541da4ddbd5f2fda8aa796c301f6b701e2b9a32cf976256c4f2d"
+  },
+  "observations": {
+    "physics": {
+      "status": "missing_interpretation",
+      "summary": {
+        "catalogue_rows": 373,
+        "ftn_predictions": 0,
+        "missing_interpretation": 373,
+        "ftn_refutations": 0,
+        "preserved_exploratory_rows": 117
+      }
+    },
+    "economics": {
+      "status": "missing_interpretation",
+      "summary": {
+        "datasets": 8,
+        "rows": 16,
+        "ftn_predictions": 0,
+        "missing_interpretation": 16,
+        "ftn_refutations": 0,
+        "data_failures": 0
+      }
+    }
+  },
+  "gate_controls": {
+    "command": "python3 -m unittest discover -s tests -v",
+    "tests": 6,
+    "failures": 0,
+    "result": "passed",
+    "log": ".build/gate-controls.log"
+  },
+  "scope_notes": [
+    "Open targets retained no compiled proof artifacts.",
+    "The 373 physics rows have no derived FTN prediction; frozen prior-model predictions were re-scored, not simulated again.",
+    "All eight economics data checks were executed; their prior economic assumptions are not FTN derivations.",
+    "The 117 historical ToE exploratory rows overlap the catalogue and are not added to the observation count.",
+    "A failed proof does not establish that an inference rule must change."
+  ]
+}

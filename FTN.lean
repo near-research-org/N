@@ -8,7 +8,7 @@ retained so existing proofs use the same declarations. Mathematics imports
 Mathlib as its foundation; no new axioms or admitted proofs are introduced.
 
 `Isomorphism` is the current transition rule. The clock, births, spin and
-walk below define its state. Benchmark claims belong in their own repos.
+walk below define its state. Benchmark claims belong under `math/`.
 The executable readings at the end are proved equal to these definitions.
 -/
 

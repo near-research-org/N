@@ -1,0 +1,19 @@
+{
+  "verified_at_utc": "2026-11-10T00:55:46.492418+00:00",
+  "active": [
+    {
+      "repository": "near-research-org/FTN",
+      "role": "Shared theory and science benchmarks",
+      "url": "https://github.com/near-research-org/FTN",
+      "archived": false
+    },
+    {
+      "repository": "near-research-org/N1",
+      "previous_name": "near-research-org/N",
+      "role": "AI model and continual learner",
+      "url": "https://github.com/near-research-org/N1",
+      "archived": false
+    }
+  ],
+  "archived_repository_manifest": "archived-repositories.json"
+}

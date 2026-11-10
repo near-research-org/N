@@ -1,77 +1,159 @@
 # FTN
 
-One repository for the theory and its mathematical, physical and economic
-benchmarks. **N1 remains the separate AI model and continual learner.**
+One repository for the theory and its mathematics, physics and economics
+benchmarks. **[N1](https://github.com/near-research-org/N1) remains the separate
+AI model and continual learner.**
+`FTN.lean` is the authoritative definition of N; it has no empirical fit parameters.
 
-```text
-FTN.lean                     shared definition of N
-math/GRH/                    RH and generalized RH
-math/PvsNP/                  Cook–Levin and P versus NP
-physics/ToE/                 physics model
-physics/{SM,GR,Cosmology}/    physics domains
-physics/scorer/              observation catalogue and scoring
-economics/FTE/              economics model and observations
-economics/{GE,GameTheory,AssetPricing,SocialChoice}/
-legacy/                      previous implementations and tooling
-history/                     source snapshots and migration records
-```
-
-## Run the mathematical benchmarks
+## Run the suite
 
 ```sh
 python3 check.py
 ```
 
-The first run needs a built Mathlib at the revision pinned in `lakefile.toml`.
-Use `lake update` and `lake exe cache get`, or reuse a built checkout:
+This checks the shared Lean foundation, proved diagnostic lemmas, independent
+mathematical targets, and the strict full-system observation gate. It writes
+`.build/report.json`, raw Lean errors, and `.build/observations/`.
+
+After a full run, `python3 benchmarks/export_report.py .build/report` exports
+a searchable HTML report and a self-contained JSON report. The committed
+`benchmarks/latest-summary.json` records the last validated full run.
+
+Exit **0** means all selected checks succeeded, **1** means an open proof,
+statement or interpretation, and **2** means an infrastructure/build error.
+An open target never retains a usable compiled proof. The gate rejects admitted
+proofs and target dependencies on nonstandard axioms. Standard Lean/Mathlib
+axioms (`propext`, `Classical.choice`, `Quot.sound`) are reported explicitly.
+
+A first run needs Lean from `lean-toolchain` and a built Mathlib at the exact
+revision in `lakefile.toml`. Use `lake update` and `lake exe cache get`, or:
 
 ```sh
-python3 check.py --mathlib /path/to/mathlib
+python3 check.py --mathlib /path/to/built/mathlib
 ```
 
-The gate recompiles FTN, definitions and proved bridges before each independent
-benchmark. Exit **0** means all selected checks succeeded, **1** means open
-mathematical proofs, and **2** means setup/build failure. Reports and raw Lean
-errors are in `.build/`. Failed targets retain no proof artifact.
+The Hodge statement has a substantial library of mathematical prerequisites.
+Its first build takes longer; subsequent runs check source/dependency hashes
+before reusing compiled prerequisites. The main targets and FTN are recompiled.
 
-| Target | Unconditional statement | Current gap |
+Useful selections:
+
+```sh
+python3 check.py --only grh
+python3 check.py --only millennium
+python3 check.py --only number-theory
+python3 check.py --only diagnostics
+python3 check.py --foundation-only
+python3 check.py --math-only
+python3 -m unittest discover -s tests -v
+```
+
+## Mathematical targets
+
+The registry is `benchmarks/math.json`. Targets do not assume one another.
+Proved reductions are allowed; an unproved conjecture is never a premise for a
+passing benchmark. Quantification over admissible input data is part of the
+problem, not a supplied solution.
+Each has its own proof attempt; this is not a claim of logical independence.
+
+| Family | Selected target | What FTN currently contributes |
 | --- | --- | --- |
-| RH | Riemann Hypothesis | Uniform cancellation bound on the FTN force |
-| GRH | Dirichlet GRH for every nonzero modulus | Character-weighted cancellation and the analytic argument |
-| Cook–Levin | SAT is NP-complete | Formal verifier and computation-to-SAT reduction |
-| P versus NP | P ≠ NP | A proved language separation; FTN's program/cost interpretation is not constructed |
+| Riemann | **Dirichlet GRH**, with ordinary RH retained as a separate diagnostic | Exact Möbius reading of spin; an analytic bridge from the force bound to ordinary RH |
+| P versus NP | P ≠ NP | No verified machine/cost interpretation yet |
+| Navier–Stokes | **Unforced 3D global smoothness**, on R3 and independently on the torus, without surgery | No fluid fields or PDE limit derived from FTN yet |
+| Poincaré | **Smooth dimension four** | No smooth manifold or diffeomorphism construction from FTN yet |
+| BSD | Rational-curve rank statement, including analytic continuation and finite rank | No elliptic-curve/L-series interpretation yet |
+| Hodge | Rational Hodge classes spanned by actual algebraic cycle classes | Dedicated upstream mathematical statement; no FTN/cohomology bridge |
+| Yang–Mills | 4D quantum existence and positive mass gap for every compact simple gauge group | **Statement incomplete**; no invalid proxy or abstract gapped toy system is counted |
+| Goldbach | Every even integer greater than two is a sum of two primes | Proved equivalent to additive coverage by FTN clock births |
+| Twin primes | Infinitely many primes two apart | Proved equivalent to infinitely many paired FTN births |
+| Legendre | A prime between each pair of consecutive positive squares | Proved equivalent to a bound on gaps between FTN births |
+| Collatz | Every positive start reaches one | No descent/termination argument from FTN yet |
 
-Cook–Levin is a known theorem with an unfinished formalization here. The open
-P-versus-NP conjecture is a separate target. None assumes the other.
+**Cook–Levin** (SAT is NP-complete) is an additional known-theorem control for
+the computational interpretation. An unfinished formalization of Cook–Levin
+is not evidence for a new law of computation. It is distinct from P ≠ NP.
 
-`--foundation-only` checks FTN alone; `--only rh`, `--only grh`,
-`--only cook-levin`, and `--only pvsnp` select a target. The `N` namespace
-preserves existing theorem names. `tickBirths`, `tickSpin` and `tickForce`
-are executable readings proved equal to the mathematical definitions.
-`Run.lean` emits those exact finite readings.
+For Navier–Stokes the runner does not accept “smooth existence or breakdown”:
+that aggregate can be proved by classical case analysis without resolving which
+alternative holds. A proof of an actual unforced breakdown would need its own
+explicit counterexample and target; no such result is claimed here.
+
+`benchmarks/upstream-sources.json` pins statement provenance and adaptations.
+The Hodge dependency has its own source manifest under `third_party/hodge/`.
+Upstream statements remain subject to mathematical review; successful type
+checking alone does not establish fidelity to an informal problem.
+
+## What the diagnostic proofs say
+
+`math/Diagnostics/FeedbackLedger.lean` proves the exact identity
+
+\[
+F_N^2=\sum_{n=1}^{N}s_n^2+2\sum_{n=1}^{N}F_{n-1}s_n.
+\]
+
+The diagonal is at most N. The missing cancellation is in the signed second
+sum. The currently proved baseline is only quadratic for that sum and linear
+for the force. The one-step signed term can be positive, already at tick five.
+A separate proof shows that coherent unit increments satisfy the same
+algebraic ledger while accumulating linearly. The ledger alone is therefore
+not the required cancellation theorem.
+
+Here “feedback” names a correlation term. In `Isomorphism.next`, the next spin
+is fixed by the tick and births; the previous force is used to accumulate the
+next force, not to choose the next spin. This is the concrete part of the rule
+to inspect when looking for a physical interaction interpretation.
+
+`math/Diagnostics/StructuralDiagnostics.lean` proves that all spin coordinates
+stored by the present `Isomorphism` rule are integer quaternions and commute.
+The raw spin, read literally as a real number, cannot equal one half. These
+facts rule out those **literal identifications** with quantum spin; they do not
+rule out an emergent physical interpretation with different observables.
+
+For the arithmetic gap, the next useful estimate concerns signed correlations
+of the actual birth-generated sequence, using more than the ledger identity.
+For cross-disciplinary evidence, first derive a physical or economic observable
+and its dynamics from the full FTN state. A proposed richer rule must preserve
+the proved arithmetic interpretation if it is to help prove the existing RH
+target. A red theorem alone does not establish that an inference rule must change.
 
 ## Physics and economics
 
-ToE is the common physics model, with its domains in the same repository.
-Its existing suite is `physics/ToE/src/suite/run.py`; the scorer now defaults
-to `physics/ToE/src/predictions.json` and needs no sibling N or ToE checkout.
-The economics suite is `economics/FTE/src/fundamental-theorem-of-economics/suite/run.py`.
-The physics Python sources require Python 3.12 or newer; numerical scripts
-also use NumPy and SciPy.
+The full run validates all **373 physics catalogue entries**, freshly scores
+an empty FTN prediction set, and separately re-scores the frozen prior model.
+It also executes all **8 economics data checks (16 rows)**. No derived physical
+or economic measurement map currently connects these observations to FTN, so
+the strict status is **missing interpretation**, not an empirical refutation.
 
-These are preserved prior model calculations, not yet predictions derived from
-`FTN.lean`. Extra assumptions, measured inputs and missing interpretations stay
-visible. The consolidation does not prove that a physical formula follows
-from FTN. Current RH-focused runs exclude subsystem work.
+The **117 prior ToE exploratory rows** are preserved as a historical snapshot.
+They overlap the catalogue and include qualitative/model-internal claims; they
+are not added to its count or presented as a new simulation. The old ToE
+numerical simulation is not run by the strict gate. Its entry point remains
+`physics/ToE/src/suite/run.py` and requires Python 3.12, NumPy and SciPy.
 
-## Preservation
+`benchmarks/empirical-contract.json` records the missing measurement structures.
+A numeric match in an older model, a fitted constant, or a JSON label cannot
+substitute for a derivation. The report includes older model comparisons only
+as context. The current empty prediction mapping is explicit in
+`benchmarks/observations.py`; adding a real predictor requires implementing and
+auditing its Lean derivation and evaluator, not changing a status label.
 
-The superseded repositories are archived after publication of this tree.
-`history/consolidation-sources.json` records their original heads, complete
-working-tree snapshot commits and file hashes. Unpushed commits are reachable
-from the archive snapshot branches. The old checkouts are retained locally.
-The former N kernels are under `legacy/N`; they are historical implementations,
-not a second authority for the theory. Old `.n` and Nix adapters are preserved.
+## Layout and preservation
 
-Status: shared Lean foundation checked; RH, GRH, Cook–Levin formalization and
-P ≠ NP proof attempts remain open. Physics/economics-to-FTN derivations remain open.
+```text
+FTN.lean                    shared definition of N
+math/                       targets, proved bridges and diagnostics
+benchmarks/                 registry, provenance and observation gate
+third_party/hodge/          pinned mathematical prerequisites for Hodge
+physics/{ToE,SM,GR,Cosmology,scorer}/
+economics/{FTE,GE,GameTheory,AssetPricing,SocialChoice}/
+legacy/                     previous implementations and tooling
+history/                    preservation and archive records
+```
+
+All twelve superseded science repositories are archived. Their complete local
+working states and unpushed commits were preserved on snapshot branches before
+archiving. `history/archived-repositories.json` records the verified result;
+`history/consolidation-sources.json` identifies every imported source file.
+The old local checkouts remain available. FTN and the separate N1 project stay
+active.
