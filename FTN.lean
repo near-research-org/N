@@ -448,13 +448,21 @@ theorem log_product (t : ℕ) : Real.log (product t) = Chebyshev.psi t := by
   rw [Nat.floor_natCast, Nat.cast_prod, Real.log_prod (fun n _ => by exact_mod_cast (lift_pos n).ne')]
   exact Finset.sum_congr (by ext n; simp [Finset.mem_Icc, Finset.mem_Ioc]; omega) fun n _ => log_lift n
 
-/-- **The law.** Time adds and the spins compose. Everything the spins have composed by time `t`
-is `ε ^ t`, with ε's exponent off by no more than `ε ^ (½ × t's own number)`. A base's own number
-is the power of ε that equals it. Here ε is written `Real.exp 1`, and "no more than" is spelled out
-below as: for every power above ½ there is a constant. `research/direct/epsilon` defines ε from the
-spins and proves the two are equal. Notation: `research/NOTATION.md`. -/
-def ProductLaw : Prop := ∀ θ : ℝ, 1 / 2 < θ → ∃ C : ℝ, ∀ t : ℕ, 1 ≤ t →
-    Real.exp (t - C * (t : ℝ) ^ θ) ≤ product t ∧ (product t : ℝ) ≤ Real.exp (t + C * (t : ℝ) ^ θ)
+/-- **ε: the base of time.** What everything the spins have composed settles to, per unit of time:
+the `t`-th root of the product, as time goes on. -/
+noncomputable def ε : ℝ := Filter.limUnder Filter.atTop (fun t : ℕ => (product t : ℝ) ^ (1 / (t : ℝ)))
+
+/-- **A base's own number:** the power of ε that equals it. -/
+noncomputable def own (b : ℝ) : ℝ := Real.logb ε b
+
+/-- **The law.** Time adds and the spins compose. Everything the spins have composed by time `t` is
+`ε ^ t`, with ε's exponent off by no more than `ε ^ (½ × t's own number)`.
+
+Spelled out: `own (product t) − t` is how far ε's exponent is off at time `t`. The law says the
+least `a` for which that stays within a constant times `ε ^ (a × own t)` is at most ½. -/
+def ProductLaw : Prop :=
+  sInf {a : ℝ | Asymptotics.IsBigO Filter.atTop (fun t : ℕ => own (product t) - t)
+    (fun t : ℕ => ε ^ (a * own t))} ≤ 1 / 2
 
 /-- The product within `e^(t ± a)` is the weighted count within `t ± a`. -/
 theorem product_bounds_iff (t : ℕ) (a : ℝ) :

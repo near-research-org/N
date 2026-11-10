@@ -4,8 +4,8 @@ import MuPNT
 /-!
 # ε: the base of growth, built from the births
 
-Proposal. `FTN.lean` is unchanged. Here `ε` is a constant, defined from FTN's own product with
-no exponential in the definition: the limit of the `t`-th root of the product of the lifts.
+`ε` is defined in `FTN.lean` from FTN's own product, with no exponential in the definition: the
+limit of the `t`-th root of the product of the lifts. This file proves facts about it.
 The growth rate that `FTN.lean` calls `ε` is written `δ` here.
 
 Proved: the limit exists and `ε` is the usual base (`ε_eq`); `ε` is the only base that is its own
@@ -16,9 +16,6 @@ Standard axioms only; the limit uses the prime number theorem from `MuPNT`.
 namespace N
 
 open Filter Topology
-
-/-- **ε, from the births.** The limit of the `t`-th root of the product of all lifts up to `t`. -/
-noncomputable def ε : ℝ := limUnder atTop (fun t : ℕ => (product t : ℝ) ^ (1 / (t : ℝ)))
 
 /-- The `t`-th root of the product tends to the base of the exponential. -/
 theorem tendsto_root_product :

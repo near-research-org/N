@@ -44,18 +44,12 @@ base of every spin and p dividing the time. `p ^τ t` is notation for that.
 
 ## The gap
 
-Item 14, in Lean (`research/direct/ftn-proper/RHGap.lean`):
+The law is defined in `FTN.lean` itself (`N.ProductLaw`), with ε and own
+numbers and nothing else:
 
-- `birthProduct_eq_eps`: every spin born by tick t, composed, is
-  ε ^ (t + excess t).
-- `excess t`: how far the births' product is from ε ^ t, in ε's exponent.
-- `RH_of_excess`: if the excess grows no faster than ε ^ (1/2 × t's own
-  number), Mathlib's `RiemannHypothesis` follows (standard axioms only).
+> Everything the spins have composed by time t is ε ^ t, with ε's exponent off
+> by no more than ε ^ (½ × t's own number).
 
-`riemann_hypothesis : RiemannHypothesis` in that file fails with exactly one
-goal:
-
-    ⊢ growth excess ≤ 1 / 2
-
-The integral form (`BirthIntegralLaw` in `FTNCalculus.lean`) is kept and also
-gives RH.
+`research/direct/ftn-law/RHLaw.lean` is `riemann_hypothesis :
+RiemannHypothesis` (Mathlib's statement). It fails with exactly one goal, that
+law. `RH_of_productLaw` proves the law gives RH, standard axioms only.

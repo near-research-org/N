@@ -32,9 +32,6 @@ theorem spin_one_eq_eps (t : ℝ) : (1 ^τ t) = (ε : ℂ) ^ (Complex.I * τ * t
 /-- At a tick, spin `p` is at the origin exactly when `p` divides the tick. -/
 theorem spin_origin {p : ℕ} (hp : 0 < p) (n : ℕ) : (p ^τ (n : ℝ)) = 1 ↔ p ∣ n := home_iff hp n
 
-/-- **A base's own number:** the power of ε that equals it. -/
-noncomputable def own (b : ℝ) : ℝ := Real.logb ε b
-
 theorem own_eq_log (b : ℝ) : own b = Real.log b := by unfold own Real.logb; rw [log_eps, div_one]
 
 theorem eps_own {b : ℝ} (hb : 0 < b) : ε ^ own b = b := by

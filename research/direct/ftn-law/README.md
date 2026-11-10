@@ -1,19 +1,46 @@
 # The gap in FTN.lean's own terms
 
-Written 2026-11-10. `FTN.lean` is unchanged, and nothing is defined here.
+Written 2026-11-10. This changes `FTN.lean` itself, at Pedro's instruction.
 
-`N.ProductLaw` is the law as `FTN.lean` itself states it (line 453):
+## What changed in FTN.lean
 
-    def ProductLaw : Prop := ∀ θ : ℝ, 1 / 2 < θ → ∃ C : ℝ, ∀ t : ℕ, 1 ≤ t →
-        Real.exp (t - C * (t : ℝ) ^ θ) ≤ product t ∧ (product t : ℝ) ≤ Real.exp (t + C * (t : ℝ) ^ θ)
+Added, right after the product:
 
-`ProductLawBridge.lean` proves, against the current `FTN.lean`, standard axioms
-only: `spinLaw_of_productLaw` and `RH_of_productLaw : ProductLaw →
-RiemannHypothesis`.
+- `N.ε`: the base of time. The limit of the t-th root of the product.
+- `N.own b`: a base's own number, the power of ε that equals it.
+
+Changed:
+
+- `N.ProductLaw` no longer uses θ, C or `Real.exp`. It now reads: the least a
+  for which `own (product t) − t` stays within a constant times
+  `ε ^ (a * own t)` is at most 1/2. In words: everything the spins have
+  composed by time t is ε ^ t, with ε's exponent off by no more than
+  ε ^ (½ × t's own number).
+
+Nothing else in `FTN.lean` changed. `product_bounds_iff` and the other laws are
+as before.
+
+## Proved (standard axioms only)
+
+`ProductLawBridge.lean`: `spinLaw_of_productLaw` and
+`RH_of_productLaw : ProductLaw → RiemannHypothesis`, for the new definition.
 
 `RHLaw.lean` is `riemann_hypothesis : RiemannHypothesis` (Mathlib's statement).
-It fails with exactly one goal, which is `N.ProductLaw` unfolded. Every name in
-that goal is `FTN.lean`'s own: `product`, the tick `t`, and the exponential.
+It fails with exactly one goal, `N.ProductLaw` unfolded:
 
-Build order: `127-boom-bust` chain, `research/direct/births/Births`, then
-`ProductLawBridge`, `RHLaw`.
+    ⊢ sInf {a | (fun t => own (product t) − t) =O[atTop] fun t => ε ^ (a * own t)} ≤ 1 / 2
+
+## Knock-on effects
+
+- `research/direct/epsilon/Epsilon.lean` and
+  `research/direct/ftn-proper/FTNCalculus.lean` no longer define ε and `own`;
+  they use `FTN.lean`'s. Both recompile.
+- `math/GRH/src/iterations/093-ftm/RH.lean` (historical) uses the old shape of
+  `ProductLaw` in `spinLaw_of_productLaw` and `productLaw_iff_law`; those two
+  no longer match and have not been updated.
+- `.build/FTN.olean` in the repo is from before this change; `check.py`
+  rebuilds it.
+
+Build order: `127-boom-bust` chain, `research/direct/births/Births`,
+`research/direct/epsilon/Epsilon` (needs `MuPNT`), then `ProductLawBridge`,
+`RHLaw`.
