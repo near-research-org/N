@@ -1,0 +1,18 @@
+I’ll inspect the local sources, develop a mechanism that goes beyond the earlier angle-averaging attempts, and save the mathematical argument and reproducible checks in `research.md`. I’ll keep `repo/` unchanged and separate any useful identities from the unresolved RH bound.
+
+
+I’m exploring a continuous feedback system on the divisor lattice whose equilibrium is exactly the FTN spin vector. Its coordinates change through coupling to other coordinates. The first obstruction is clear: every finite system has stable eigenvalues, but some perturbations grow before decaying. I’ll check whether controlling its cumulative output adds anything beyond the missing Möbius bound.
+
+
+The reciprocal version gives a positive definite interaction matrix, \(C_{ij}=\lfloor N/\mathrm{lcm}(i,j)\rfloor\), with Möbius spins as its unique equilibrium. Its feedback energy decreases. I also derived an obstruction for the causal version: the absolute accumulated response is at least order \(N/\log^2 N\), so a proof that ignores cancellation over time cannot reach the RH scale. I’m documenting both results and the remaining susceptibility bound.
+
+
+Saved [research.md](/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-09/please-look-at-the-grh-recent/outputs/research-continuous-20261110-171405/jobs/02-exploration-astra/work/research.md).
+
+- Constructed continuous reciprocal feedback with decreasing energy and exact Möbius equilibrium, using \(C_{ij}=\lfloor N/\mathrm{lcm}(i,j)\rfloor\).
+- Derived a paper obstruction: the causal alternative has absolute response at least order \(N/\log^2N\).
+- Identified the missing susceptibility estimate, exactly equivalent to FTN’s all-scale force bound.
+
+Reproducible scripts, results, and validation are saved. Exact coefficient checks covered 32,768 integers; execution stayed below one second and 30 MB.
+
+No RH proof is claimed. `repo/` remains unchanged.
