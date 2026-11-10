@@ -29,3 +29,27 @@ the births and between −0.20 and +0.02 for the full product up to 10⁷. That
 single-power form is classical but is not connected to RH in Lean here.
 
 Build needs `research/direct/births` and `research/direct/epsilon` first.
+
+## The gap with no discount: the births' total (2026-11-10, later)
+
+`TotalLaw.lean`, `BirthTotal.lean`, `RHTotal.lean` (standard axioms only):
+
+- `M_eq_total`: for Re s > 1, the transform of the error is (s + 1) times the
+  transform of its total. The total is traded for the rate across the jumps at
+  the lifts, using the right-hand rate.
+- `RH_of_total`: if the product's error, added up from 1 to t, stays within
+  C·t^(3/2), the Riemann Hypothesis follows.
+- `abs_A_sub_Ab_le`: later lifts add at most a t^(3/2) share to the total.
+- `RH_of_birthTotal`, `N.RH_of_birthTotalLaw`: the same from the births alone.
+
+`RHTotal.lean` is the RH target. It fails with exactly one goal:
+
+    ∃ C, ∀ t ≥ 1, |total (fun x => birthHeight ⌊x⌋₊ − x) 1 t| ≤ C * t ^ (3/2)
+
+There is no δ and no discount. `Calculus.lean` now holds only the definitions
+and the earlier `birthAt_iff_total`; its δ-form target is superseded by this.
+Numerics for this exact quantity are in `total-error-results.txt`: the births'
+total over t^(3/2) stays between −0.92 and −0.71 up to 10⁷.
+
+Build order: `127-boom-bust` chain, `TotalLaw`, `BirthTotal`; then with
+`research/direct/births` and `research/direct/epsilon`: `Calculus`, `RHTotal`.

@@ -73,15 +73,6 @@ theorem birthAt_iff_total (δ : ℝ) : BirthAt δ ↔
 
 end N
 
-/-- Unconditional RH. The failed goal is that one total over continuous time is finite. No
-hypothesis of RH or another open conjecture is supplied. -/
-theorem riemann_hypothesis : RiemannHypothesis := by
-  apply N.RH_of_birthLaw
-  intro δ hδ
-  rw [N.birthAt_iff_total]
-  -- Missing: this total is finite, for every δ > 0.
-  done
-
 #print axioms N.total_rate
 #print axioms N.rate_total
 #print axioms N.total_eps
