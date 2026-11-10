@@ -26,3 +26,13 @@ Still equivalent in strength to RH.
 
 Build order: `BoomReflect`, `NoZero`, `Mellin`, `Final`, `Energy` from
 `127-boom-bust`, then `Births.lean`, then `RHBirths.lean`.
+
+## In powers of ε
+
+`BirthsEps.lean` states the same law with ε (the base, defined from the births
+in `research/direct/epsilon/Epsilon.lean`) and the growth rate written δ:
+`birthAt_iff_eps`. Its RH target fails with exactly one goal, for every δ > 0:
+
+    IntegrableOn (fun u => ((θ (ε ^ u) − ε ^ u) / ε ^ (u / 2)) ^ 2 * ε ^ (−2 * δ * u)) (Set.Ioi 0)
+
+No `e` appears in the statement. Build needs `Epsilon` (and so `MuPNT`) as well.
