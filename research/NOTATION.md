@@ -12,6 +12,10 @@ Agreed with Pedro on 2026-11-10. The Lean that follows it is
      times the thing itself.
 5. **Integral**: how much has built up from the start to time t. The distance.
    It is the opposite of the derivative. t·τ is the integral of spinning at τ.
+5a. **Two clocks**, both ε spinning:
+   - the tick clock, ε ^ (t·τ): the number next to τ is t;
+   - the log clock, ε ^ (own t · τ): the number next to τ is own t. It is the
+     distance the log clock has gone when the tick clock is at t.
 6. **ε**: the base of time. 1 is not prime, so spin 1 is ε.
    - ε ^ (t·τ): the spin of time itself, at time t.
    - Every base has its own number: the power of ε that equals it. For ε it is 1.
@@ -44,11 +48,10 @@ base of every spin and p dividing the time. `p ^τ t` is notation for that.
 
 ## The gap
 
-The law is defined in `FTN.lean` itself (`N.ProductLaw`), with ε and own
-numbers and nothing else:
+The law is defined in `FTN.lean` itself (`N.ProductLaw`):
 
-> Everything the spins have composed by time t is ε ^ t, with ε's exponent off
-> by no more than ε ^ (½ × t's own number).
+> The spins composed by time t are ε at time t, off in t by no more than ε at
+> half the log clock's distance: ε ^ (½ · own t).
 
 `research/direct/ftn-law/RHLaw.lean` is `riemann_hypothesis :
 RiemannHypothesis` (Mathlib's statement). It fails with exactly one goal, that

@@ -452,14 +452,18 @@ theorem log_product (t : ℕ) : Real.log (product t) = Chebyshev.psi t := by
 the `t`-th root of the product, as time goes on. -/
 noncomputable def ε : ℝ := Filter.limUnder Filter.atTop (fun t : ℕ => (product t : ℝ) ^ (1 / (t : ℝ)))
 
-/-- **A base's own number:** the power of ε that equals it. -/
+/-- **A base's own number:** the number next to τ, with base ε, that gives it. It is a distance:
+how far the log clock has gone. When the tick clock is at `t`, the log clock is at `own t`. -/
 noncomputable def own (b : ℝ) : ℝ := Real.logb ε b
 
-/-- **The law.** Time adds and the spins compose. Everything the spins have composed by time `t` is
-`ε ^ t`, with ε's exponent off by no more than `ε ^ (½ × t's own number)`.
+/-- **The log clock:** ε spinning with `own t` next to τ, where the tick clock has `t` next to τ. -/
+noncomputable def logClock (t : ℝ) : ℂ := Complex.exp (Complex.I * τ * own t)
 
-Spelled out: `own (product t) − t` is how far ε's exponent is off at time `t`. The law says the
-least `a` for which that stays within a constant times `ε ^ (a × own t)` is at most ½. -/
+/-- **The law.** Time adds and the spins compose. The spins composed by time `t` are ε at time `t`,
+off in `t` by no more than ε at half the log clock's distance: `ε ^ (½ · own t)`.
+
+Spelled out: `own (product t) − t` is how far off in `t` the composed spins are. The law says the
+least `a` for which that stays within a constant times `ε ^ (a · own t)` is at most ½. -/
 def ProductLaw : Prop :=
   sInf {a : ℝ | Asymptotics.IsBigO Filter.atTop (fun t : ℕ => own (product t) - t)
     (fun t : ℕ => ε ^ (a * own t))} ≤ 1 / 2
