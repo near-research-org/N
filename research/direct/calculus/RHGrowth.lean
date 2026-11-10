@@ -3,11 +3,11 @@ import Calculus
 import BirthTotal
 
 /-!
-# The failing theorem: the growth of the births' total
+# The failing theorem: the growth of the births' integral
 
-Stated with FTN's names only, and with no "for all" in it: `growth birthTotal ≤ 3/2`.
+Stated with FTN's names only, and with no "for all" in it: `growth birthIntegral ≤ 3/2`.
 
-* `N.birthTotal t`: the births' power minus the time, added up over continuous time from 1 to `t`.
+* `N.birthIntegral t`: the births' power minus the time, added up over continuous time from 1 to `t`.
 * `N.timePower t`: the power of ε that equals the time `t`.
 * `N.growth f`: the least `p` such that `f` at time `t` stays within a constant times
   ε raised to `p` times the time's power. Only ε is raised to a power.
@@ -44,37 +44,37 @@ theorem growth_eq (f : ℝ → ℝ) :
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
   exact eps_pow_timePower ht p
 
-/-- **The births' total:** the births' power minus the time, added up from time 1 to time `t`. -/
-noncomputable def birthTotal (t : ℝ) : ℝ := total (fun x : ℝ => birthPower ⌊x⌋₊ - x) 1 t
+/-- **The births' integral:** the births' power minus the time, added up from time 1 to time `t`. -/
+noncomputable def birthIntegral (t : ℝ) : ℝ := N.integral (fun x : ℝ => birthPower ⌊x⌋₊ - x) 1 t
 
-theorem birthTotal_eq_Ab : birthTotal = BoomBust.Ab := by
+theorem birthIntegral_eq_Ab : birthIntegral = BoomBust.Ab := by
   funext t
-  unfold birthTotal BoomBust.Ab total
+  unfold birthIntegral BoomBust.Ab N.integral
   refine intervalIntegral.integral_congr fun x _ => ?_
   simp only [BoomBust.Eb]
   rw [birthPower_eq_theta, ← Chebyshev.theta_eq_theta_coe_floor]
 
-/-- **If the births' total grows no faster than the time to the power 3/2, the Riemann Hypothesis
+/-- **If the births' integral grows no faster than the time to the power 3/2, the Riemann Hypothesis
 follows.** -/
-theorem RH_of_growth (h : growth birthTotal ≤ 3 / 2) : RiemannHypothesis := by
+theorem RH_of_growth (h : growth birthIntegral ≤ 3 / 2) : RiemannHypothesis := by
   apply BoomBust.RH_of_totalGrowth
   apply BoomBust.totalGrowth_of_birthGrowth
   intro δ hδ
   rw [growth_eq] at h
-  have hne : {p : ℝ | birthTotal =O[atTop] (fun t : ℝ => t ^ p)}.Nonempty :=
-    ⟨2, by rw [birthTotal_eq_Ab]; exact BoomBust.Ab_isBigO_sq⟩
+  have hne : {p : ℝ | birthIntegral =O[atTop] (fun t : ℝ => t ^ p)}.Nonempty :=
+    ⟨2, by rw [birthIntegral_eq_Ab]; exact BoomBust.Ab_isBigO_sq⟩
   obtain ⟨p, hp, hlt⟩ := exists_lt_of_csInf_lt hne (lt_of_le_of_lt h (by linarith : (3 / 2 : ℝ) < 3 / 2 + δ))
-  have hp' : birthTotal =O[atTop] (fun t : ℝ => t ^ p) := hp
-  rw [birthTotal_eq_Ab] at hp'
+  have hp' : birthIntegral =O[atTop] (fun t : ℝ => t ^ p) := hp
+  rw [birthIntegral_eq_Ab] at hp'
   exact hp'.trans (BoomBust.isBigO_rpow_mono hlt.le)
 
 end N
 
-/-- Unconditional RH. The failed goal is the growth of the births' total. No hypothesis of RH or
+/-- Unconditional RH. The failed goal is the growth of the births' integral. No hypothesis of RH or
 another open conjecture is supplied. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
   apply N.RH_of_growth
-  -- Missing: the births' total grows no faster than the time to the power 3/2.
+  -- Missing: the births' integral grows no faster than the time to the power 3/2.
   done
 
 #print axioms N.RH_of_growth

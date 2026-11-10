@@ -82,3 +82,11 @@ log-clock rewriting of growth was removed.
 least p such that f at time t stays within a constant times
 ε ^ (p * timePower t). The failing goal is unchanged in form:
 `N.growth N.birthTotal ≤ 3 / 2`.
+
+## Names (2026-11-10, later)
+
+The FTN-level names are now `N.derivative`, `N.integral`, `N.IntegralFinite`
+and `N.birthIntegral` (earlier called rate, total, TotalFinite, birthTotal in
+the sections above). The failing goal in `RHGrowth.lean` reads
+
+    ⊢ N.growth N.birthIntegral ≤ 3 / 2

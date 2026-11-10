@@ -2,13 +2,13 @@ import FTN
 import BirthProduct
 
 /-!
-# Calculus in ε: the rate and the total
+# Calculus in ε: the derivative and the integral
 
 Proposal. `FTN.lean` is unchanged. Two operations over continuous time, named for FTN:
 
-* `rate f t`: how fast `f` is changing at time `t` (the derivative).
-* `total f a b`: `f` added up over continuous time from `a` to `b` (the integral).
-* `TotalFinite f a`: the total of `f` from `a` over all later time is finite.
+* `N.derivative f t`: how fast `f` is changing at time `t` (the derivative).
+* `N.integral f a b`: `f` added up over continuous time from `a` to `b` (the integral).
+* `IntegralFinite f a`: the total of `f` from `a` over all later time is finite.
 
 Proved: they undo each other; ε is its own rate and its own total; a whole turn of τ totals zero;
 and the births' law is a statement that one total is finite. Standard axioms only.
@@ -18,50 +18,50 @@ namespace N
 
 open MeasureTheory
 
-/-- **The rate:** how fast `f` is changing at time `t`. -/
-noncomputable def rate (f : ℝ → ℝ) (t : ℝ) : ℝ := deriv f t
+/-- **The derivative:** how fast `f` is changing at time `t`. -/
+noncomputable def derivative (f : ℝ → ℝ) (t : ℝ) : ℝ := deriv f t
 
-/-- **The total:** `f` added up over continuous time from `a` to `b`. -/
-noncomputable def total (f : ℝ → ℝ) (a b : ℝ) : ℝ := ∫ t in a..b, f t
+/-- **The integral:** `f` added up over continuous time from `a` to `b`. -/
+noncomputable def integral (f : ℝ → ℝ) (a b : ℝ) : ℝ := ∫ t in a..b, f t
 
 /-- The total of `f` from `a` over all later time is finite. -/
-def TotalFinite (f : ℝ → ℝ) (a : ℝ) : Prop := IntegrableOn f (Set.Ioi a)
+def IntegralFinite (f : ℝ → ℝ) (a : ℝ) : Prop := IntegrableOn f (Set.Ioi a)
 
 /-- **ε is its own rate.** -/
-theorem rate_eps (t : ℝ) : rate (fun t => ε ^ t) t = ε ^ t := (eps_hasDerivAt t).deriv
+theorem derivative_eps (t : ℝ) : N.derivative (fun t => ε ^ t) t = ε ^ t := (eps_hasDerivAt t).deriv
 
 /-- **ε is its own total:** adding `ε^t` up from `a` to `b` gives `ε^b − ε^a`. -/
-theorem total_eps (a b : ℝ) : total (fun t => ε ^ t) a b = ε ^ b - ε ^ a := by
-  unfold total
+theorem integral_eps (a b : ℝ) : N.integral (fun t => ε ^ t) a b = ε ^ b - ε ^ a := by
+  unfold N.integral
   simp only [eps_rpow]
   exact integral_exp
 
 /-- **The total of the rate is the change.** -/
-theorem total_rate {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (a b : ℝ) :
-    total (rate f) a b = f b - f a := by
-  unfold total rate
+theorem integral_derivative {f : ℝ → ℝ} (hf : ContDiff ℝ 1 f) (a b : ℝ) :
+    N.integral (N.derivative f) a b = f b - f a := by
+  unfold N.integral N.derivative
   exact intervalIntegral.integral_deriv_eq_sub
     (fun x _ => (hf.differentiable (by norm_num)).differentiableAt)
     ((hf.continuous_deriv (by norm_num)).intervalIntegrable a b)
 
 /-- **The rate of the total is the thing itself.** -/
-theorem rate_total {f : ℝ → ℝ} (hf : Continuous f) (a t : ℝ) :
-    rate (fun x => total f a x) t = f t := by
-  unfold rate total
+theorem derivative_integral {f : ℝ → ℝ} (hf : Continuous f) (a t : ℝ) :
+    N.derivative (fun x => N.integral f a x) t = f t := by
+  unfold N.derivative N.integral
   exact hf.deriv_integral f a t
 
 /-- **A whole turn totals zero.** The projection of a turning arrow, added up over one turn. -/
-theorem total_turn : total (fun x => Real.cos (τ * x)) 0 1 = 0 := by
-  unfold total
+theorem integral_turn : N.integral (fun x => Real.cos (τ * x)) 0 1 = 0 := by
+  unfold N.integral
   have hτ : τ ≠ 0 := by unfold τ; positivity
   rw [intervalIntegral.integral_comp_mul_left (fun y => Real.cos y) hτ, integral_cos]
   simp [τ, Real.sin_two_pi]
 
 /-- **The births' law is one total being finite.** The squared error of the births' power against
 the time, discounted by the time to the power `2 + 2δ`, added up over all time from 1. -/
-theorem birthAt_iff_total (δ : ℝ) : BirthAt δ ↔
-    TotalFinite (fun t : ℝ => (birthPower ⌊t⌋₊ - t) ^ 2 / t ^ (2 + 2 * δ)) 1 := by
-  unfold TotalFinite
+theorem birthAt_iff_integral (δ : ℝ) : BirthAt δ ↔
+    IntegralFinite (fun t : ℝ => (birthPower ⌊t⌋₊ - t) ^ 2 / t ^ (2 + 2 * δ)) 1 := by
+  unfold IntegralFinite
   have h := energy_clock_change' (fun t => Chebyshev.theta t - t) δ
   have hB : BirthAt δ ↔ IntegrableOn
       (fun t : ℝ => (Chebyshev.theta t - t) ^ 2 * t ^ (-2 * (1 / 2 + δ) - 1)) (Set.Ioi 1) := h.symm
@@ -73,8 +73,8 @@ theorem birthAt_iff_total (δ : ℝ) : BirthAt δ ↔
 
 end N
 
-#print axioms N.total_rate
-#print axioms N.rate_total
-#print axioms N.total_eps
-#print axioms N.total_turn
-#print axioms N.birthAt_iff_total
+#print axioms N.integral_derivative
+#print axioms N.derivative_integral
+#print axioms N.integral_eps
+#print axioms N.integral_turn
+#print axioms N.birthAt_iff_integral
