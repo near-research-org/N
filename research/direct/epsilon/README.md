@@ -19,3 +19,16 @@ from `math/GRH/src/iterations/093-ftm/MuPNT.lean`):
 `root_of_product.py` → `root-results.txt`: the root of the product numerically.
 
 Build needs `MuPNT` and the PrimeNumberTheoremAnd library on `LEAN_PATH`.
+
+## Does the whole slow down? (supernova check)
+
+`slowing_vs_supernovae.py` → `slowing-results.txt`, run as
+`python3 slowing_vs_supernovae.py physics/ToE/src/suite/data/pantheon_plus.dat`.
+Same 1580 Pantheon+ rows and diagonal-error fit as `physics/ToE/src/suite/cosmology.py`;
+it reproduces that script's 773 (coasting) and 1331 (matter only).
+
+Growth laws size ~ age^n: n = 1 (the whole keeps pace) gives χ² 773; slowing
+(n < 1) is worse; the best single power is n ≈ 1.39 with χ² 686, against 681
+for the standard model with dark energy. Size ~ number of balls (t/ln t at an
+age of 2^128 ticks) gives 780. This is a fit of assumed growth laws, not a
+prediction derived from FTN.
