@@ -76,3 +76,9 @@ and derives the constant form from it).
 
 Time in the failing goal is t only: ball 1 at time t is ε^(i·τ·t). The earlier
 log-clock rewriting of growth was removed.
+
+`RHGrowth.lean` now defines growth with ε as the only thing raised to a power:
+`N.timePower t` is the power of ε that equals the time, and `N.growth f` is the
+least p such that f at time t stays within a constant times
+ε ^ (p * timePower t). The failing goal is unchanged in form:
+`N.growth N.birthTotal ≤ 3 / 2`.
