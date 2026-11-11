@@ -115,6 +115,13 @@
       "log_sha256": "66fd8764c0729384402af91001491cc2ca209a0b05bfce650c10b054c77046a5",
       "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRateSpecifiedInitialData.lean",
       "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRateSpecifiedInitialData.olean"
+    },
+    {
+      "module": "FTNContinuationUniqueness",
+      "source_sha256": "fa5f25277037a9d3d887d745bb5ee14e312406d281023bb89dbd4fb106310e2e",
+      "log_sha256": "243a42240cb6067dd14ff5bd6e23bcd3516a12cc16cced9e63bb4eb8262b2672",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationUniqueness.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationUniqueness.olean"
     }
   ]
 }

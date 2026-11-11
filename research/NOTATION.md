@@ -12,6 +12,18 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Continuation-step proposal REJECTED (latest explicit RQI): do not add a
+continuation step as an FTN calculus concept. The integral remains distance
+from zero to the chosen endpoint; the derivative remains its established
+rate. State the PDE obligation directly as the existence of one two-input,
+two-output construction on the required input range, matching the starting
+integral and satisfying the accepted rate table. The conventional analytic
+continuation terminology in proof files describes a mathematical equivalence;
+it is not a newly accepted FTN operation or an interpretation of the next
+isomorphism. Do not ask for this step proposal again under a new name.
+This rejection does not approve the separate pending starting-integral
+construction, nor revoke the accepted independent inputs and rate table.
+
 Complete starting-integral proposal submitted for review (NOT ADOPTED):
 For a fixed first input epsilon^(x tau), construct paired source and integral
 position distances, each starting at epsilon^tau. Per epsilon input turn,

@@ -181,3 +181,18 @@ The endpoint exists unconditionally for the initial data. Nothing here proves
 that the PDE construction continues across the whole required region. Its
 existence there remains RH-equivalent. Domain and continuation meanings also
 remain pending native review. No N.Isomorphism change or new axiom was made.
+
+Uniqueness verified; continuation-step presentation rejected:
+FTNContinuationUniqueness proves that two regular solutions with the same
+initial data agree on a connected open common range containing the initial
+segment's accumulation point. In particular, a solution on a larger such
+range automatically agrees with a solution on the smaller range. This is
+uniqueness conditional on existence, not a proof of existence. The equality
+is also verified for both output distances at separate FTN power inputs.
+
+The user rejected adding a continuation-step concept to FTN. The earlier
+FTNContinuationStep file and joining lemmas remain closed mathematical audits
+only; they are not a native operation or the next-isomorphism interpretation.
+Present the current gap directly as a single two-input construction matching
+the starting integral and obeying the accepted rate table on the required
+input range. Existing integral and derivative meanings are unchanged.
