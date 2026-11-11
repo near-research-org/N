@@ -321,3 +321,18 @@ Still open. The gap is open and RH is not proved. FTN.lean is unchanged. No
 notation, syntax or macro is added. The power-form presentation, including
 second derivatives written as powers, has not been reviewed by Pedro, and no
 PDE is part of FTN until he accepts it.
+
+Update, 2026-11-11, at Pedro's request: the headline is now two equalities.
+FTN has never defined a second derivative, so FTNGap.Gap is now the pair of
+first-derivative equalities of FTNGapPDE.RatePairPDE,
+eps^(a tau) = eps^(d tau) and eps^(c tau) = eps^((-b) tau), on the same range
+0 < t, tau*t <= 1/2, 0 <= u. FTNGap.RH_iff_gap is FTNRangeGap.RH_iff_ratePairGap.
+GapFTN.lean's unconditional target stops at exactly this goal (GapFTN.log).
+The same facts hold for it: FTNGap.equalities_of_exists_below,
+equalities_of_not_exists_above, edge_of_not_equalities, equalities_of_half_lt,
+equalities_neg and gap_of_integral_exists. The one-equation form with second
+derivatives is kept as FTNGap.RH_iff_oneEquationGap; the statements above
+about "the PDE" (any function in place of the sway, any value for a missing
+integral, the u = 0 cut, the 3/8 cut) are about that form. Only FTNGap.lean,
+GapFTN.lean and the text changed; FTNGap.lean was recompiled with exit 0 and
+standard axioms. This update was not put through a separate review round.

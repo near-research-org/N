@@ -26,30 +26,33 @@ import FTNSelectedIntegral
 import FTNReferenceRemainder
 
 /-!
-# The RH target, reduced to one PDE on one integral of FTN.lean's sway
+# The RH target, reduced to two equalities on one integral of FTN.lean's sway
 
 The final unconditional target below uses FTNGap.RH_iff_gap. Its single open
-obligation is one PDE, displayed in the power form, for one quantity: the first
-part of the integral of the sway over the log clock (FTNSwayPDE.swayIntegral):
+obligation is a pair of equalities between first derivatives, displayed in
+the power form, for the two parts ε^(v·τ), ε^(w·τ) of the integral of the
+sway over the log clock (FTNSwayPDE.swayIntegral):
 
-    second derivative, changing t:  ε^(g·τ)
-    second derivative, changing u:  ε^(h·τ)
-    ε^((g + h)·τ) = ε^(0·τ)
+                  ε^(v·τ)     ε^(w·τ)
+    changing t:   ε^(a·τ)     ε^(b·τ)
+    changing u:   ε^(c·τ)     ε^(d·τ)
 
-together with the requirement that this first part is twice continuously
-differentiable near the pair. It must hold at every pair with 0 < t,
-τ·t ≤ 1/2 (τ the number 2π) and 0 ≤ u. The claim is an equation; three
-orderings remain, only to say where t and u range.
+    ε^(a·τ) = ε^(d·τ)         ε^(c·τ) = ε^((-b)·τ)
+
+The four derivatives are one joint derivative of the two parts at the pair.
+The equalities must hold at every pair with 0 < t, τ·t ≤ 1/2 (τ the number
+2π) and 0 ≤ u. Three orderings remain, only to say where t and u range.
 
 What this is and is not. The statement is about the integral itself: nothing
-is extended and no other function appears. But the PDE is not the hard part.
-If the integral exists at some smaller t it obeys the PDE at t (FTNGap.pde_of_exists_below);
-the PDE can fail only at the one value of t where existence starts
-(FTNGap.edge_of_not_pde). So this goal is the same statement as "the integral
-exists for every positive t" (FTNGap.RH_iff_integral_exists). It is all of
-RH, not a smaller piece, and none of the pair-projection calculations below
-reduces it. Plain-language statement:
-research/direct/continuation-audit/FTN-gap-PDE.txt.
+is extended and no other function appears. But the equalities are not the
+hard part. If the integral exists at some smaller t it obeys them at t
+(FTNGap.equalities_of_exists_below); they can fail only at the one value of
+t where existence starts (FTNGap.edge_of_not_equalities). So this goal is the
+same statement as "the integral exists for every positive t"
+(FTNGap.RH_iff_integral_exists). It is all of RH, not a smaller piece, and
+none of the pair-projection calculations below reduces it. The same gap as
+one equation with second derivatives is FTNGap.RH_iff_oneEquationGap.
+Plain-language statement: research/direct/continuation-audit/FTN-gap-PDE.txt.
 
 The earlier target, FTNDirectPDE.RH_iff_direct_PDE, wrapped the real and
 imaginary parts of a complex variable in power expressions. It is the same
@@ -598,13 +601,14 @@ theorem pairSpinLaw_iff_selected_integral : N.PairSpinLaw ↔
 end WrittenGap
 end FTNNative
 
-/-- Unconditional RH. The open obligation is FTNGap.Gap: the first part of
-the integral of FTN.lean's sway is twice continuously differentiable and its two second
-derivatives add to ε^(0·τ), at every pair with 0 < t, τ·t ≤ 1/2 and 0 ≤ u.
-This is the same statement as: the integral exists for every positive t. -/
+/-- Unconditional RH. The open obligation is FTNGap.Gap: the two parts of the
+integral of FTN.lean's sway have a joint derivative obeying the two equalities
+ε^(a·τ) = ε^(d·τ) and ε^(c·τ) = ε^((-b)·τ), at every pair with 0 < t,
+τ·t ≤ 1/2 and 0 ≤ u. This is the same statement as: the integral exists for
+every positive t. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
   apply FTNGap.RH_iff_gap.mpr
-  unfold FTNGap.Gap FTNGapPDE.PDE
+  unfold FTNGap.Gap FTNGapPDE.RatePairPDE
   done
 
 #print axioms N.RH_of_pairSpinLaw

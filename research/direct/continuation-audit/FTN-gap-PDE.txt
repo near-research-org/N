@@ -1,29 +1,31 @@
-THE RH GAP AS ONE PDE
+THE RH GAP AS TWO EQUALITIES BETWEEN DERIVATIVES
 2026-11-11. Lean checks the formal statements (files at the end). The plain
 words here are a translation of them; Lean does not check a translation.
 Not yet reviewed by Pedro. RH is not proved.
 
-The PDE line and the derivative lines are written only in the power form.
-That alone does not make them FTN syntax: the PDE line is the ordinary
-equation g + h = 0 with each side placed next to τ, second derivatives
-written as powers have never been reviewed, and no PDE is part of FTN until
-you accept it. The PDE line has no decay and no two variables multiplied.
-The integral it is about has both and is not written in FTN syntax: see
-"WHAT IS NOT WRITTEN IN FTN SYNTAX" near the end.
+The two equalities and the derivative table are written only in the power
+form. That alone does not make them FTN syntax: they are the ordinary
+equations a = d and c = −b with each side placed next to τ. A table of first
+derivatives was accepted before, with two letters; this one writes four
+letters and two equalities, and no PDE is part of FTN until you accept it.
+The equalities have no decay and no two variables multiplied. The integral
+they are about has both and is not written in FTN syntax: see "WHAT IS NOT
+WRITTEN IN FTN SYNTAX" near the end.
 
 READ THIS FIRST
 
-   The PDE below is a true way to state the gap. Lean proves that RH holds
-   exactly when the integral of section 2 obeys it on the range of section 5.
+   The two equalities below are a true way to state the gap. Lean proves
+   that RH holds exactly when the integral of section 2 obeys them on the
+   range of section 5.
 
-   But the PDE is not where the difficulty is. t is one of the two variables
+   But the equalities are not where the difficulty is. t is one of the two variables
    (section 1). "The integral exists at t" means that what it adds up, with
    the signs dropped, has a finite total. If the integral exists at a smaller
-   t, it obeys the PDE at t. Lean proves that with no assumption, and proves
-   the same with any function at all put in place of the sway (the plain
-   number 1 is one example). So the equation does not test the spins. If RH
-   were false, Lean's PDE would still hold at every t more than zero but one
-   (section 6).
+   t, it obeys the equalities at t. Lean proves that with no assumption. For
+   the one-equation form (7c) Lean also proves it with any function at all
+   put in place of the sway, the plain number 1 for example, so that
+   equation does not test the spins. If RH were false, the equalities would
+   still hold in Lean at every t more than zero but one (section 6).
 
    What is not known is whether the integral exists for every t more than
    zero. That is the whole gap. It is all of RH, not a smaller piece of it.
@@ -70,33 +72,36 @@ READ THIS FIRST
    gives a different v.
 
    The same integral, with ball 1 turned back one more quarter turn before it
-   is read, gives a second distance, ε^(w·τ). The PDE needs only ε^(v·τ).
+   is read, gives a second distance, ε^(w·τ). The two equalities use both.
 
-3. ITS SECOND DERIVATIVES
+3. THEIR DERIVATIVES
 
    The derivative of v: how fast v changes when one variable changes and the
-   other is held. Take the derivative of that derivative, changing the same
-   variable again. That is the second derivative. Written as powers:
+   other is held. The same for w. That gives four derivatives. Written as
+   powers:
 
-       changing t, u held:   ε^(g·τ)
-       changing u, t held:   ε^(h·τ)
+                        ε^(v·τ)     ε^(w·τ)
+          changing t:   ε^(a·τ)     ε^(b·τ)
+          changing u:   ε^(c·τ)     ε^(d·τ)
 
-   Lean's statement also says: near that t and u, v changes smoothly enough
-   for both of these to exist and to change continuously (twice continuously
-   differentiable in t and u together).
+   Only first derivatives are used. Lean's statement asks for one joint
+   derivative at that t and u: v and w change together when t and u change
+   together. That asks a little more than four separate derivatives.
 
-4. THE PDE
+4. THE TWO EQUALITIES
 
-       ε^((g + h)·τ) = ε^(0·τ)
+       ε^(a·τ) = ε^(d·τ)
+       ε^(c·τ) = ε^((-b)·τ)
 
-   In words: at one t and u, the two second derivatives of v add to zero
-   turns. t and u are not written in this line. They are where g and h are
-   taken.
+   In words: v changes with t exactly as w changes with u; and v changes
+   with u as w changes with t, reversed. t and u are not written in these
+   lines. They are where a, b, c and d are taken. Both equalities must hold
+   together.
 
 5. THE GAP
 
-   The integral obeys the PDE, with the smoothness of section 3, at every t
-   and u with
+   The integral obeys the two equalities, with the joint derivative of
+   section 3, at every t and u with
 
        t more than zero,
        t at most 1/(4π), about 0.08,
@@ -113,30 +118,30 @@ READ THIS FIRST
 
    Proved, with no assumption:
 
-   - Where t is more than 1/(4π), the integral exists and obeys the PDE.
-   - If the integral exists at some smaller t, it obeys the PDE at t, for
-     every u. The same holds with any function in place of the sway, for
-     example the plain number 1.
+   - Where t is more than 1/(4π), the integral exists and obeys the two
+     equalities.
+   - If the integral exists at some smaller t, it obeys the two equalities
+     at t, for every u.
    - Below the edge where the integral stops existing, Lean reads the
-     integral as zero. Its PDE there reads 0 + 0 = 0 and holds for that
+     integral as zero. Its equalities there read 0 = 0 and hold for that
      reason only.
-   - So the PDE can fail at only one value of t: that edge. The edge is the
-     same for every u. If RH were false, Lean's PDE would still hold at
-     every t more than zero except that one.
-   - If the integral obeys the PDE at u, it obeys it at the reversed turn.
-   - If the integral exists for every t more than zero, the PDE holds on the
-     whole range. No zeta and no RH are used for this step.
+   - So the equalities can fail at only one value of t: that edge. The edge
+     is the same for every u.
+   - If the integral obeys the equalities at u, it obeys them at the
+     reversed turn.
+   - If the integral exists for every t more than zero, the equalities hold
+     on the whole range. No zeta and no RH are used for this step.
 
    Not known:
 
    - Whether the integral exists for every t more than zero.
 
-   So closing the gap never means showing that g and h cancel. It means
-   showing that the integral exists.
+   So closing the gap never means showing that the derivatives match. It
+   means showing that the integral exists.
 
 7. THE SAME GAP, WRITTEN OTHER WAYS
 
-   Forms a to d are proved to hold exactly when RH holds. Form e is the
+   Forms a to c are proved to hold exactly when RH holds. Form d is the
    same, given one outside theorem.
 
    a. With no derivative: the integral exists for every t more than zero.
@@ -147,44 +152,40 @@ READ THIS FIRST
 
    b. With one first derivative: with u zero, that is ε^(u·τ) = ε^(0·τ),
       v has a derivative in t at every t of the range in section 5. No
-      second derivative, no equation. Like form (d), Lean's proof of this
-      uses its reading of an integral that does not exist as zero.
+      equation. Lean's proof of this uses its reading of an integral that
+      does not exist as zero.
 
-   c. With the first derivatives of both distances, at every t and u of the
-      range in section 5. These are the two equations you were shown before,
-      written out with four letters. Section 4 replaces them by one.
+   c. With one equation, for v alone, using second derivatives. A second
+      derivative is the derivative of a derivative, changing the same
+      variable again:
 
-                        ε^(v·τ)     ε^(w·τ)
-          changing t:   ε^(a·τ)     ε^(b·τ)
-          changing u:   ε^(c·τ)     ε^(d·τ)
+          changing t twice, u held:   ε^(g·τ)
+          changing u twice, t held:   ε^(h·τ)
 
-          ε^(a·τ) = ε^(d·τ)         ε^(c·τ) = ε^((-b)·τ)
+          ε^((g + h)·τ) = ε^(0·τ)
 
-      Lean's statement asks for one joint derivative at the pair: the two
-      distances change together when t and u change together. That asks
-      more than four separate one-variable derivatives at the pair. It does
-      not make the gap bigger: by form (b), one first derivative is already
-      the same gap.
+      on the same range as section 5, with v twice continuously
+      differentiable near the pair. FTN has never defined a second
+      derivative, so the gap is stated with section 4 instead.
+      For this form Lean also proves: it holds with any function in place
+      of the sway wherever that integral exists at a smaller t; if RH were
+      false it would still hold at every t more than zero except the edge;
+      taken at every u, forward and reversed, its equivalence with RH holds
+      whatever value is given to an integral that does not exist; and with
+      u zero only it is still equivalent to RH, but that last cut rests on
+      Lean's reading of a missing integral as zero and only detects the
+      edge, so it is form (a) again.
 
-   d. The PDE of section 4 with u zero only, same range of t. Lean's proof
-      of this cut rests on its reading of an integral that does not exist as
-      zero. It only detects the edge of section 6, so it is form (a) again.
-      The gap in section 5 keeps more than that one line. Taken at every u,
-      forward and reversed, Lean proves that the equivalence with RH holds
-      whatever value is given to an integral that does not exist. The cut
-      from every u to u zero or forward is proved only for Lean's own value
-      (zero where the integral does not exist), which is the same at u and
-      at the reversed turn.
-
-   e. On a shorter range of t: t at most 3/(16π), about 0.06, in place of
-      1/(4π). This one is not proved inside FTN. It uses one theorem from
-      outside: zeta has no zero with real part above 7/8. That is not a
-      textbook theorem. It is far stronger than the published mathematics
-      the rest of this work relies on, so if that library is right it is
-      itself a major new result. It is stated as a Lean theorem in the
-      upstream library that math/GRH (048-littlewood) already uses, and Lean
-      reports only its standard axioms for it, but its proof was not read
-      here. Treat this cut as conditional on that library.
+   d. On a shorter range of t: t at most 3/(16π), about 0.06, in place of
+      1/(4π), for the one-equation form (c). This one is not proved inside
+      FTN. It uses one theorem from outside: zeta has no zero with real part
+      above 7/8. That is not a textbook theorem. It is far stronger than the
+      published mathematics the rest of this work relies on, so if that
+      library is right it is itself a major new result. It is stated as a
+      Lean theorem in the upstream library that math/GRH (048-littlewood)
+      already uses, and Lean reports only its standard axioms for it, but
+      its proof was not read here. Treat this cut as conditional on that
+      library.
       The main statement does not use that theorem. One of its two
       directions, RH gives the gap, does use general lemmas from another
       part of the same library, through the existing proof in math/GRH that
@@ -194,9 +195,10 @@ READ THIS FIRST
 WHAT IS NOT WRITTEN IN FTN SYNTAX
 
    Written in the power form: ε^(u·τ), ε^(v·τ), ε^(w·τ), the derivatives,
-   and the PDE line. Of these, a variable in a power, an integral's result
-   in a power and first derivatives in a table were accepted before. Second
-   derivatives as powers and the PDE line were not reviewed (item 8). In
+   and the two equalities. Of these, a variable in a power, an integral's
+   result in a power and first derivatives in a table were accepted before.
+   The four-letter table and the two written equalities were not reviewed
+   (item 8). In
    Lean, u is kept as a plain number; ε^(u·τ) is this text's way to say that
    u counts turns. Everything else is ordinary mathematics said in words:
 
@@ -217,8 +219,8 @@ WHAT IS NOT WRITTEN IN FTN SYNTAX
    3. Two variable amounts multiplied, twice: u with the log-clock amount,
       and t with the log-clock amount. The first product is how many turns
       ball 1 has turned back. Written as a power it would be the form you
-      rejected. Here both products are inside the integral only; the PDE
-      line and the derivative lines have none.
+      rejected. Here both products are inside the integral only; the two
+      equalities and the derivative table have none.
    4. An amount multiplied by a direction, for each thing added.
    5. t is not turns, and τ is counted as the number 2π in the decay and in
       the range of t. The presentation you accepted had both variables in
@@ -228,20 +230,21 @@ WHAT IS NOT WRITTEN IN FTN SYNTAX
       only integral in section 2 is the one over the log clock.
    7. The projection toward the origin, and the quarter turn before the
       second reading. The meaning is in NOTATION.md; no written form is.
-   8. Second derivatives written as powers were never reviewed; only first
-      derivatives in a table were, and there both variables were powers.
-      Here t is not. No PDE is part of FTN until you accept it. The
-      smoothness in section 3 has no FTN form.
+   8. The table you accepted had two letters and both variables in powers.
+      Here there are four letters and two written equalities, and t is not
+      in a power. Second derivatives as powers (form 7c) were never
+      reviewed. No PDE is part of FTN until you accept it. The joint
+      derivative of section 3 has no FTN form.
    9. The range in section 5 uses orderings. FTN has no accepted way to
       write an ordering.
   10. Where the integral does not exist, Lean gives ε^(v·τ) and ε^(w·τ) the
-      value zero. At a t below the edge, Lean's PDE reads 0 + 0 = 0 and
-      holds for that reason only. Forms 7b and 7d depend on that reading.
-      Form 7a involves no such reading.
+      value zero. At a t below the edge, the equalities read 0 = 0 and hold
+      for that reason only. Form 7b and the u-zero cut in 7c depend on that
+      reading. Form 7a involves no such reading.
   11. "The integral exists" says that a total is finite. It is not an
       equality. You asked for equalities only, with no bound under another
-      name. The PDE line is an equality, but section 6 shows that all of its
-      content is this finiteness.
+      name. The two lines of section 4 are equalities, but section 6 shows
+      that all of their content is this finiteness.
   12. Ball 1 turns back, and a projection toward the origin can read
       negative. NOTATION.md records that you did not want negative
       directions brought into the equations and were unsure they were
@@ -254,29 +257,27 @@ LEAN
    research/direct/continuation-audit/
 
      FTNGap.lean            Gap (section 5) and RH_iff_gap; section 6 as
-                            pde_of_half_lt, pde_of_exists_below,
-                            pde_of_not_exists_above, edge_of_not_pde,
-                            gap_of_integral_exists; forms 7a, 7b, 7d;
-                            RH_iff_gap_any_convention
-     FTNGapPDE.lean         sections 3 and 4, and form 7c, in the power form
+                            equalities_of_half_lt, equalities_of_exists_below,
+                            equalities_of_not_exists_above,
+                            edge_of_not_equalities, equalities_neg,
+                            gap_of_integral_exists; forms 7a, 7b, 7c
+     FTNGapPDE.lean         sections 3 and 4 (RatesAt, RatePairPDE) and the
+                            one equation of 7c (PDE), in the power form
      FTNSwayPDE.lean        the integral, and its exact link to the statement
                             checked earlier
      FTNProjectionParts.lean   section 2: v and w as projection readings
-     FTNLaplaceGap.lean     the PDE on every t more than zero gives RH (the
-                            two-way statement is RH_iff_laplaceGap in
-                            FTNRangeGap.lean)
-     FTNSelfGap.lean        under RH the integral itself obeys the pair form
+     FTNSelfGap.lean        under RH the integral itself obeys the two
+                            equalities at every t more than zero
      FTNSelfGapConvergence.lean   under RH the integral exists
-     FTNSolvedRegion.lean, FTNSpinSymmetry.lean, FTNLaplaceSymmetry.lean
+     FTNSolvedRegion.lean, FTNSpinSymmetry.lean
                             the proved range and the reversed turn
-     FTNRangeGap.lean       the range of section 5; form 7c
+     FTNRangeGap.lean       the range of section 5, for both forms
      FTNExistenceGap.lean   form 7a
-     FTNNarrowing.lean      the edge; form 7a on a sequence; forms 7b, 7d
-     FTNGapContent.lean     any function in place of the sway; what holds
-                            if RH were false
-     FTNGapConvention.lean  the equivalence, taken at every u, for any value
-                            given to an integral that does not exist
-     FTNSevenEighths.lean   form 7e. Needs three extra package directories
+     FTNNarrowing.lean      the edge; form 7a on a sequence; form 7b; the
+                            u-zero cut of 7c
+     FTNLaplaceGap.lean, FTNLaplaceSymmetry.lean, FTNGapContent.lean,
+     FTNGapConvention.lean  form 7c and what Lean proves about it
+     FTNSevenEighths.lean   form 7d. Needs three extra package directories
                             on the search path; not used by anything else.
 
    research/direct/pair-projection/GapFTN.lean ends at exactly the gap of
