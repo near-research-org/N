@@ -1,9 +1,7 @@
 import FTNDistanceEquality
-import FTNPDEProvisional
 import FTNSharedTimeComposition
 
-/-! Executable examples for research/NOTATION.md. The partial-derivative
-examples remain explicitly agent-proposed, not user-verified. -/
+/-! Executable examples for the accepted syntax in research/NOTATION.md. -/
 
 open FTNNative
 open scoped FTNSurfaceSyntax FTNDistanceEquality
@@ -30,22 +28,3 @@ example (t : ℝ) : ε^((2t + 3t)·τ) = ε^((5t)·τ) := by
   ring
 
 example : (ε^(-τ)).epsilonAmount = -1 := epsilon_reverse_amount
-
-section ProvisionalPDE
-open scoped FTNPDEProvisional
-
-example (a b : ℝ) : ∂[a] (ε^((a b)·τ)) = b :=
-  FTNPDEProvisional.product_partial_first a b
-
-example (a b : ℝ) : ∂[b] (∂[a] (ε^((a b)·τ))) = 1 :=
-  FTNPDEProvisional.product_mixed_partial a b
-
-example (p : PrimeBase) (a : ℝ) : ∂[a] (ε^((p a)·τ)) = (p.val : ℝ) :=
-  FTNPDEProvisional.prime_normalized_rate p a
-
-example (a b : ℝ) :
-    ε^((∫ _ in (0 : ℝ)..a, ∫ _ in (0 : ℝ)..b, (1 : ℝ))·τ) = ε^((a b)·τ) := by
-  have h := FTNPDEProvisional.product_iterated_accumulation a b
-  exact congrArg Expression.epsilonAmount h
-
-end ProvisionalPDE
