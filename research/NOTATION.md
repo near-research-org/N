@@ -12,6 +12,12 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Latest scope clarification: the active goal is to peel away the syntax needed
+to state the existing RH gap faithfully in FTN. Do not pursue extra cancellation
+lemmas or a stronger proof as a substitute. New notation requires acceptance.
+The compiled prime-rescaling calculation remains scratch research and is not
+adopted into the active interface.
+
 Pedro requires explicit acceptance before adding any PDE notation or equation
 to FTN. The previously provisional partial-derivative interface is withdrawn
 and removed from the active syntax examples. Earlier permission to investigate
@@ -178,6 +184,27 @@ A checked example removes the pair associated with returns 11 and 13 using
 its partner associated with returns 15 and 13 at endpoint 20 and cutoff 100.
 This strictly removes terms in that example, not necessarily at every stage.
 No complete inequality-free reformulation of the RH obligation is claimed.
+
+## Syntax peeling of the saved RH obligation
+
+`FTNGapSyntaxPeeling.lean` proves an exact reformulation of the saved
+`PairProjectionLaw` obligation. Its one initial reference per prime can be
+chosen in whole epsilon turns. Each finite stage lists its positive completed
+returns directly. This removes the initial nonnegativity comparison and both
+endpoint-range comparisons from the statement without adding any surface
+operator or changing the integral, cutoff, or quantifier dependencies.
+
+One backend comparison remains: the integral's distance against the reference
+distance. The expression for their difference already uses accepted coefficient
+arithmetic. A claim that its coefficient is nonnegative is equivalent to the
+old comparison; it is not a new equality-only characterization. The user has
+been asked whether that sign decomposition is acceptable or only equalities
+may be used. No new sign predicate or notation has been adopted.
+
+Scratch verification also checks why setting the difference to zero or testing
+its angular origin does not preserve the claim. The former requires equal
+distances; the latter cannot distinguish positive and negative complete turns.
+Do not restart extra proof development while this syntax choice is unresolved.
 
 ## Quick reference
 
