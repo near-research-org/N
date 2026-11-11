@@ -218,3 +218,20 @@ note prevents declaring a plain tally to be an integral distance; it does
 not invalidate the established calculus or make choosing an integrand a new
 written symbol. Continue mathematical source verification using the existing
 notation and ask only about concrete departures from the confirmed rules.
+
+Fresh unconditional-gap verification, requested before presentation:
+Rebuilt the current FTN core and the complete continuation-audit import closure
+of FTNDirectPDE in a separate build directory. External dependency oleans were
+retained from the pinned environment; this is not a rebuild of all mathlib or
+all repository benchmarks. Source hashes and each exit code are recorded in
+direct-pde-verification.json.
+
+FTNDirectPDECertificate checks both directions with exact types and no extra
+hypotheses: the direct PDE existence statement implies RH, and RH implies that
+statement. Both depend only on propext, Classical.choice and Quot.sound. The
+actual unconditional theorem in GapFTN was then compiled against the fresh
+modules and had exactly one error: the unsolved PDE construction goal.
+There was no missing import or additional mathematical proof obligation.
+This proves the exact unconditional reduction, not the open existence claim
+and not RH itself. It does not certify an abbreviated display that omits the
+specified initial data, input range, or joint differentiability requirement.

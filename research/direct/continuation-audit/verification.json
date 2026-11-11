@@ -129,6 +129,13 @@
       "log_sha256": "4986dfa690326dd7d552b05409371bf51635c3133798861e60fabe102675f50e",
       "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNDirectPDE.lean",
       "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNDirectPDE.olean"
+    },
+    {
+      "module": "FTNDirectPDECertificate",
+      "source_sha256": "9cc51ec549e4643af74fc3d4bb37a67501cf40dc79023e107a989de24c1fa413",
+      "log_sha256": "64089fe3475ef122ec3981dd672845afc73f20860ea5bcf009b8b8f9906f08d3",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/direct-pde-verification/FTNDirectPDECertificate.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/direct-pde-verification/FTNDirectPDECertificate.olean"
     }
   ],
   "unconditional_target": {
@@ -140,5 +147,6 @@
     "error_count": 1,
     "expected_open_goal": "Existence of a distance-respecting two-input construction with RateSpecifiedData and RatesAt throughout the required input range.",
     "rh_proved": false
-  }
+  },
+  "fresh_direct_pde_verification": "direct-pde-verification.json"
 }
