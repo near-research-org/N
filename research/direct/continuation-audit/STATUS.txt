@@ -54,9 +54,31 @@ turn birth count into one of the two independent spectral input coordinates.
 
 The real-argument version explicitly reads completed-turn counts. It is a
 held discrete reading, not a newly proved smooth trajectory. The presentation
-with four named readings, epsilon^(d tau) = epsilon^((a - 2b + c) tau), is
-under user review. No new operator or surface notation is installed.
+with four named readings, epsilon^(d tau) = epsilon^((a - 2b + c) tau), was
+not accepted. Source and location must be visible; tally outputs remain plain
+numbers, not integral-distance expressions. No new operator is installed.
 
 Remaining native-construction issue is the transform applied to the proved
 birth source, plus the region and continuation language. Proving the birth
 recurrence does not by itself resolve these or prove RH.
+
+Presentation correction:
+The accepted layout uses labeled source/location lines and plain integer
+tallies. Earlier locations explicitly count the displayed prime's completed
+turns. The named birthDistance definition in the older audit is a numerical
+encoding only; it has not established the user's continuous integral for an
+arbitrary finite spin set. The direct continuous fixed-origin projection and
+the tally differ in the supplied example. No new interpolation is adopted.
+
+Located-reading check:
+FTNBirthPresentationAudit implements tallyAtWholeTurns with an explicit
+finite spin source and a base-retaining power expression as the location.
+It returns a plain integer. birth_step_at_locations proves the update with
+all read sites explicit, including the prime-turn divisions. This theorem
+uses backend arithmetic; it does not adopt an unapproved subtraction glyph.
+The supplied 2/3-at-10 example is checked. Equal epsilon-normalized distance
+is also proved NOT to imply equal completed-turn tallies in different bases.
+Finally, the direct origin-projection integral is zero for spin 2's five
+full turns, whereas the finite-set tally is two. This distinguishes these
+particular constructions; it is not an impossibility theorem for another
+properly specified integral representation.

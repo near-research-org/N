@@ -55,10 +55,17 @@
     },
     {
       "module": "FTNBirthSource",
-      "source_sha256": "abc3dfe05043ea9c4a52649e249f248ce933e7ea1b6929b76a12eba54a434cad",
+      "source_sha256": "33ff28a1d261e6f7173d0d4c331c9cb64799033df403992f3da708789467f498",
       "log_sha256": "18e58c4379a8715bdae5f73ef8eb90bcc24f4f8653643559011c439af9437554",
       "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNBirthSource.lean",
       "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNBirthSource.olean"
+    },
+    {
+      "module": "FTNBirthPresentationAudit",
+      "source_sha256": "cfe1b5883a83c555a31ebdfe823ec9d022819005e3cc4dc7559adc567196f4e2",
+      "log_sha256": "e6484ec8d75fb041abd4dd22bf766afcd9cd9da84819ce2f9af45a3fda3b392a",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNBirthPresentationAudit.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNBirthPresentationAudit.olean"
     }
   ]
 }

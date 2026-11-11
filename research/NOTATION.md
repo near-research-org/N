@@ -12,6 +12,27 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Latest birth-reading presentation decision (2026-11-10): source and location
+may be stated on a labeled line outside the power. A tally result stays a
+plain integer until an appropriate integral interpretation is proved and
+accepted. For example, “with spin 2, at ε^(10·τ): 2” describes a discrete
+reading; it does NOT authorize replacing the result by ε^(2·τ). Multiple
+sources are listed as “with spins 2, 3, 5”.
+
+Earlier read locations must retain how they are obtained: for example,
+“with spin 2, at the whole turns of 3^((10/3)·τ): 1”, then the next location
+uses those three completed turns, “at the whole turns of 3^((3/3)·τ): 1”.
+Counting whole turns in the displayed base is different from normalizing
+the distance to epsilon and then counting epsilon turns. Distance equality
+alone does not permit substituting one of those readings for the other.
+
+The four-letter birth presentation ε^(d·τ) = ε^((a - 2b + c)·τ) is NOT
+accepted. It hides the source and locations and encodes the tally as a
+claimed distance. Binary subtraction in this proposed birth equation also
+remains unapproved; the separately accepted signed rate-table entries are
+not blanket permission for it. Retain the arithmetic birth_update theorem
+as a backend result, not as an adopted native integral or equation.
+
 Latest presentation decisions (2026-11-10): Pedro accepts the separate-power
 rate table syntax: first-input variation gives `ε^(a·τ)` and `ε^(b·τ)`;
 second-input variation gives `ε^((-b)·τ)` and `ε^(a·τ)`. The letters a and b

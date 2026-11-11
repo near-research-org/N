@@ -32,10 +32,13 @@ theorem recurrence_unique (T : Finset ℕ → ℕ → ℤ)
       rw [hstep S p hs hprime hp n, N.birth_update hs hprime hp,
         ih hs n, ih hs (n / p), ih hs (n / p ^ 2)]
 
+/-- Historical numeric encoding of a tally. This does not establish that
+the tally is the user's continuous integral or approve it as surface syntax. -/
 noncomputable def birthDistance (S : Finset ℕ) (n : ℕ) : Expression :=
   ε^(((N.tally S n : ℤ) : ℝ)·τ)
 
-/-- The finite birth equation in the accepted coefficient arithmetic.
+/-- Backend numerical re-expression of the finite birth equation.
+Its displayed subtraction and tally-to-distance encoding are not approved.
 The factor 2 is numerical scaling, not multiplication of two variable
 coefficients. The three readings still use natural-number reach. -/
 theorem birth_distance_step {S : Finset ℕ} (hS : ∀ q ∈ S, q.Prime)
@@ -115,7 +118,7 @@ theorem transform_eq_any_birth_recurrence (T : Finset ℕ → ℕ → ℤ)
     (fun _ hp => (N.mem_bornBy.mp hp).2)]
 
 /-- Review-only spelling with names for the four actual readings. No new
-operator is installed; the user is reviewing this presentation. -/
+operator is installed; this presentation was not accepted. -/
 theorem named_birth_step {S : Finset ℕ} (hS : ∀ q ∈ S, q.Prime)
     {p : ℕ} (hp : p.Prime) (hnew : p ∉ S) (n : ℕ)
     (a b c d : ℝ)
