@@ -94,6 +94,27 @@
       "log_sha256": "217a43f0127f300aadcb3aa19c100008ff5cc9fa5b9ed9c7d9b3a3ab66b191ab",
       "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNFiniteInitialData.lean",
       "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNFiniteInitialData.olean"
+    },
+    {
+      "module": "FTNReadLocationIntegral",
+      "source_sha256": "a3c5e2418403f10aee260861dd2f73e3767c39abf1fc03127fb7264b8c95b59b",
+      "log_sha256": "c225fa9b3f546ddfb8fe4252437179064f573deba2df767dc8f4cc9227eeeb74",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationIntegral.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationIntegral.olean"
+    },
+    {
+      "module": "FTNReadLocationRates",
+      "source_sha256": "8c1d518658a6ce8133224fbf1fe7d05649364fe35e0b34c77b16a0167159a12e",
+      "log_sha256": "4960b8016fb76adfda1b3af2fb829df1509111910401f27ba20cf8961d32dd93",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationRates.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationRates.olean"
+    },
+    {
+      "module": "FTNRateSpecifiedInitialData",
+      "source_sha256": "dbfc572279e3dfb0bb5888eebf0a08bdc87d8a7b52d0a10ce95284d467c9c4f6",
+      "log_sha256": "66fd8764c0729384402af91001491cc2ca209a0b05bfce650c10b054c77046a5",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRateSpecifiedInitialData.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRateSpecifiedInitialData.olean"
     }
   ]
 }

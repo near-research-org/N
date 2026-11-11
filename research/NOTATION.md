@@ -12,6 +12,21 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Complete starting-integral proposal submitted for review (NOT ADOPTED):
+For a fixed first input epsilon^(x tau), construct paired source and integral
+position distances, each starting at epsilon^tau. Per epsilon input turn,
+the source rate is its current distance. The position rate is the actual
+constant-rate integral of the negative current position, from zero to the
+fixed first input. At each position, the plain tally is read at the completed
+epsilon turns of its paired source location, with births through that location.
+The proposed initial output integrates those readings as signed unit rates
+over one epsilon turn. Its endpoint at zero is the continuous extension of
+integral distances from successive finite birth stages. This proposal uses
+contextual declarations and separate existing powers, without scalar variable
+products in the presentation. It has been verified, not accepted by the user.
+The entire construction, including the rate/reading/endpoint meanings, is the
+current RQI; growth-map promotion alone is no longer the question.
+
 Presentation responsibility (latest review): the user does not need to judge
 backend mathematics. The agent must verify it and ask only about concrete
 FTN meanings and notation, with inputs, rates, read locations and outputs

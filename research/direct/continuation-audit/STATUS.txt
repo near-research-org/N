@@ -149,3 +149,35 @@ read-location use is contemplated; the shrinking-factor use, products, and
 unbounded integral are not approved. Show a complete proposed construction
 before another syntax question. The user should judge FTN meanings and
 notation, not implementation mathematics; verification is the agent's job.
+
+Read-location construction (PROPOSED, not adopted):
+FTNReadLocationIntegral absorbs both explicit integral multipliers into the
+source-reading location. The resulting initialDistance is an actual integral
+of the plain integer birth tally over one epsilon turn. RH_iff_reading_data
+proves exact equivalence with the same full-region continuation criterion.
+
+FTNReadLocationRates specifies the source and integration-position curves
+through rates per epsilon input turn. Both start at one epsilon turn. The
+source has its own current distance as rate; the position's rate is the
+actual constant-rate integral of minus its current distance from zero to the
+fixed first input. The source-position relation, uniqueness, finite cutoff
+readings, actual integrability for first input greater than one, and continuity
+of the integral at the zero endpoint are proved. No raw tally is asserted to
+equal the physical-spin integral. Signed integer readings are proposed as
+signed numbers of unit rates for this particular integral.
+
+FTNRateSpecifiedInitialData states the construction using arbitrary curves
+satisfying those rate specifications and their explicit source-location
+pairing. It proves that every such construction produces the same integral
+distance, then proves RH_iff_rate_specified_data. The construction interface
+and final initial-data statement have no explicit exp, log, coefficient
+product, variable power, or unbounded integral; those functions occur only
+in proofs that the specification has a unique realization. This separation
+is not approval: the full native construction was submitted for review.
+
+One positive cutoff uses one finite birth stage. Passing to the zero endpoint
+still involves arbitrarily advanced finite stages and analytic continuity.
+The endpoint exists unconditionally for the initial data. Nothing here proves
+that the PDE construction continues across the whole required region. Its
+existence there remains RH-equivalent. Domain and continuation meanings also
+remain pending native review. No N.Isomorphism change or new axiom was made.

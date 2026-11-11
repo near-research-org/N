@@ -1,0 +1,4 @@
+/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationIntegral.lean:40:27: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationIntegral.lean:46:22: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+'FTNReadLocationIntegral.initial_distance_eq' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNReadLocationIntegral.RH_iff_reading_data' depends on axioms: [propext, Classical.choice, Quot.sound]
