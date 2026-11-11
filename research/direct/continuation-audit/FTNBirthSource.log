@@ -1,0 +1,7 @@
+'FTNBirthSource.recurrence_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNBirthSource.birth_distance_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNBirthSource.held_birth_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNBirthSource.transform_eq_any_birth_recurrence' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNBirthSource.named_birth_step' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNBirthSource.RH_iff_birth_source_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNBirthSource.RH_iff_core_birth_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]
