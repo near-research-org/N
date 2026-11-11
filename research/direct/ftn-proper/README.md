@@ -1,11 +1,12 @@
-> **Current work (2026-11-10):** the accepted two-distance-input and rate
-> presentation now has a checked Cauchy–Riemann continuation criterion
-> equivalent to RH. Its initial data has been reduced to one real integral
-> on a short segment with the second input and output zero. See the
-> [continuation checkpoint](../continuation-audit/STATUS.txt).
-> The native integral construction and continuation language remain unfinished.
-> The [older comparison checkpoint](../pair-projection/checkpoint/STATUS.txt)
-> remains a preserved, open proof route; it is no longer the only allowed target.
+> **Current work (2026-11-10):** the unconditional target in
+> `../pair-projection/GapFTN.lean` now invokes the checked direct PDE criterion
+> in `../continuation-audit/FTNDirectPDE.lean`. It has exactly one open existence
+> obligation: the two-output construction with its specified starting integral
+> and accepted rate table. No continuation-step operation is part of FTN.
+> See the [current verification status](../continuation-audit/STATUS.txt).
+> The full starting-integral presentation remains under development; the
+> integral and derivative notation themselves are already specified.
+> The older comparison target is preserved in Git at `b04e95b`.
 
 > **Syntax calibration in progress.** Follow [the syntax specification](../../NOTATION.md).
 > Pedro confirmed that `2^τ` is one full turn, during which ε makes two turns,
@@ -115,8 +116,8 @@ Its real-valued derivative and primitive selector, and the historical
 `research/NOTATION.md`. The user rejected the `own` and F/DF presentation;
 do not present these retained implementation names as accepted FTN notation.
 
-The current reduced inequality is in `research/direct/pair-projection/GapFTN.lean`.
-Its faithful expression in the user's FTN syntax remains open. Earlier forms under
+The historical reduced inequality is preserved in Git at `b04e95b`.
+The active `research/direct/pair-projection/GapFTN.lean` now uses the direct PDE. Earlier forms under
 `research/direct/calculus`, `births`, `staircase` and `energy-rule` remain as
 the record of how it was reached.
 

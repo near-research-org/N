@@ -850,3 +850,18 @@ A derived RH expression must expose its construction from the rule, not
 merely rename a counting formula. If that construction needs syntax not yet
 specified, present the concrete expression through RQI. No new assumptions
 may be used to make the unconditional theorem pass.
+
+## Source selection is not an integral-syntax question
+
+Latest correction: the user questions the repeated syntax approvals because
+the calculus is already documented. Choosing the specific rate for an integral
+is mathematical construction and verification work, not missing integral
+notation. The latest tally-as-rate RQI is withdrawn as a syntax-approval
+request; the response is not recorded as blanket approval of every proposed
+construction. Preserve the plain-tally versus actual-integral distinction,
+expose source and reading location, and prove the construction's role in the
+RH criterion. Do not ask the user to reapprove the definition of an integral.
+Only identify a syntax gap if an exact required expression or operation is
+absent from the confirmed specification or conflicts with an explicit design
+decision. The earlier growth and continuation rejections remain recorded;
+there is no new base, wrapper, or continuation-step operation in this revision.

@@ -122,6 +122,23 @@
       "log_sha256": "243a42240cb6067dd14ff5bd6e23bcd3516a12cc16cced9e63bb4eb8262b2672",
       "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationUniqueness.lean",
       "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationUniqueness.olean"
+    },
+    {
+      "module": "FTNDirectPDE",
+      "source_sha256": "4f382f8279ed499a2b2c62c141445f6c791be1b0b3e9cb542431863e3db7a479",
+      "log_sha256": "4986dfa690326dd7d552b05409371bf51635c3133798861e60fabe102675f50e",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNDirectPDE.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNDirectPDE.olean"
     }
-  ]
+  ],
+  "unconditional_target": {
+    "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/pair-projection/GapFTN.lean",
+    "source_sha256": "a0e6a15dc1e0bb3b7cadb54eabd8e6f3d3f4818ea849c2cdd7868ac08974d97e",
+    "log": "GapFTN.log",
+    "log_sha256": "6ee376f79c3398cc990dacb0dc47b2b924955939f48dbc7394e43b6ccd76c051",
+    "lean_exit": 1,
+    "error_count": 1,
+    "expected_open_goal": "Existence of a distance-respecting two-input construction with RateSpecifiedData and RatesAt throughout the required input range.",
+    "rh_proved": false
+  }
 }

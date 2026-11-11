@@ -196,3 +196,25 @@ only; they are not a native operation or the next-isomorphism interpretation.
 Present the current gap directly as a single two-input construction matching
 the starting integral and obeying the accepted rate table on the required
 input range. Existing integral and derivative meanings are unchanged.
+
+Direct PDE target (current):
+FTNDirectPDE.RH_iff_direct_PDE is checked without new axioms. It quantifies
+directly over the two independent input distances, with the specified initial
+integral and accepted rate table. The previously prescribed zero at the unit
+input was unnecessary for this equivalence and is absent from the problem.
+Joint differentiability remains explicit; two separate partial derivatives
+alone have not been substituted for it.
+
+The existing unconditional theorem in pair-projection/GapFTN.lean now invokes
+this criterion. Its current Lean run exits 1 with exactly one unsolved goal:
+existence of the distance-respecting field with RateSpecifiedData and RatesAt
+on the required range. All closed reduction proofs compile. No RH proof is
+claimed. The old comparison target remains at historical revision b04e95b;
+the old comparison manifest is marked accordingly.
+
+The tally-as-rate question was not a new integral-notation question. The user
+asked for the exact source of that supposed syntax issue. The relevant old
+note prevents declaring a plain tally to be an integral distance; it does
+not invalidate the established calculus or make choosing an integrand a new
+written symbol. Continue mathematical source verification using the existing
+notation and ask only about concrete departures from the confirmed rules.

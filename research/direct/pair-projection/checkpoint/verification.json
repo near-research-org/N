@@ -186,5 +186,7 @@
   "lean_toolchain": "leanprover/lean4:v4.34.1",
   "core_sha256": "f1dab390c201aff180034a216e15b0c830ec75d784d92f0b5df8801e04681186",
   "closed_bundle_result": "exit 0; no proof errors or sorryAx; 33 current-source modules",
-  "unconditional_target_result": "exit 1; exactly one unsolved comparison obligation"
+  "unconditional_target_result": "exit 1; exactly one unsolved comparison obligation",
+  "historical_source_revision": "b04e95b",
+  "scope_note": "The comparison-target hash and result describe this historical revision. Current GapFTN uses the direct PDE criterion; see ../../continuation-audit/verification.json."
 }

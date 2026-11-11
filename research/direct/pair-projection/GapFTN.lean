@@ -1,4 +1,5 @@
 import FTN
+import FTNDirectPDE
 import FTNCoefficients
 import FTNSpinCalculus
 import FTNBaseIntegral
@@ -24,7 +25,19 @@ import FTNSelectedIntegral
 import FTNReferenceRemainder
 
 /-!
-# The existing RH gap, calculated from FTN origin conditions
+# The RH target, now reduced to the direct FTN PDE problem
+
+The final unconditional target below now uses FTNDirectPDE.RH_iff_direct_PDE.
+Its single open obligation is existence of the two-input distance construction
+with the specified initial integral and accepted rate table. No continuation
+step operation or residual comparison is required by that target. The complete
+initial-integral and input-range presentations remain under user review; this
+mathematical reduction is not blanket adoption of new native meanings.
+
+The comparison derivations below are preserved historical calculations.
+Their earlier unconditional target is retained in Git at b04e95b.
+
+## Historical comparison route
 
 Current status: the final coefficient calculation and target below use
 FTNNative and the confirmed coefficient normalization. Earlier FTNExpressions
@@ -564,11 +577,11 @@ theorem pairSpinLaw_iff_selected_integral : N.PairSpinLaw ↔
 end WrittenGap
 end FTNNative
 
-/-- Unconditional RH. The only open obligation is the residual bound below. -/
+/-- Unconditional RH. The open obligation is the direct PDE construction.
+The starting-integral presentation is a checked proposal pending acceptance. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
-  apply N.RH_of_pairProjectionLaw
-  rw [FTNNative.ReferenceConstruction.pairProjectionLaw_iff_accumulation_comparison]
-  intro p
+  apply FTNDirectPDE.RH_iff_direct_PDE.mpr
+  unfold FTNDirectPDE.Problem
   done
 
 #print axioms N.RH_of_pairSpinLaw
