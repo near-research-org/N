@@ -12,6 +12,21 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Growth-map review decision (2026-11-10): keep the self-rate/exponential
+construction BACKEND-ONLY for now. Its rate unit is explicitly one epsilon
+input turn, its output is in epsilon units, and its output coefficient really
+is ordinary exponential growth. The user will judge promotion only after
+seeing the full equation in which the map occurs, with its occurrences
+marked. No exp/log operator, tau-free power, or exponential-valued native
+coefficient construction has been accepted by this review.
+
+The preview proves its direct connection to the Real.exp map used by N.sway
+and to the initial Mellin kernel. That scalar-map identity does not invoke
+N.epsilon's limit definition or the prime-number-theorem identification of
+N.epsilon with e. It does not identify the confirmed base-one epsilon symbol
+with that backend real constant. Other transform and continuation operations
+remain separately unresolved.
+
 Latest birth-reading presentation decision (2026-11-10): source and location
 may be stated on a labeled line outside the power. A tally result stays a
 plain integer until an appropriate integral interpretation is proved and

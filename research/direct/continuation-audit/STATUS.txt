@@ -102,3 +102,10 @@ existing initial Mellin integral. Only the self-rate specification is under
 review. The reciprocal rate, source multiplication, unbounded integral, and
 continuation region have not thereby become approved FTN constructions.
 This is a solved ingredient of initial data, not a new RH premise or proof.
+
+Latest growth-map review decision:
+Keep the construction backend-only. The user requests the full equation it
+serves, with the growth map marked, before any native-syntax promotion.
+Its occurrence is in the real initial-data integral, not in the CR rate
+relation. The direct same_scalar_map_as_sway proof uses N.sway's Real.exp
+definition and does not require N.epsilon_eq or a new completed infinity.
