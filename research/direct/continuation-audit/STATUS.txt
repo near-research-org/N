@@ -120,3 +120,16 @@ data. The final condition no longer needs an exception for that input pair.
 This is a backend simplification, not a proof of the remaining continuation.
 The user briefly questioned zero-tau notation and then explicitly withdrew
 that concern. Existing zero notation remains unchanged.
+
+Log-clock initial-data simplification:
+FTNLogClockInitialData proves the initial Mellin integral is exactly x times
+the Laplace integral of the finite birth tally read at exp(u), with factor
+exp(-x*u), over positive log-clock coordinate u. Source readings before u=0
+are zero. The first output's initial data therefore needs no separately
+written logarithm or reciprocal-rate construction. There are two uses of
+the same growth map: exp(u) locates the tally reading; exp(-x*u) supplies the
+integral factor. All multiplication and unbounded-integration semantics
+remain backend-only, and no source tally is relabeled as a raw spin integral.
+RH_iff_log_clock_data preserves the full RH equivalence with the unpunctured
+region and the proved zero output pair at the unit input.
+The growth map is still backend-only pending the user's post-equation review.
