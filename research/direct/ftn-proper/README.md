@@ -1,9 +1,11 @@
-> **Current saved checkpoint (2026-11-10):** the corrected coefficient syntax,
-> selected integral, and constructed-reference RH reduction are saved in
-> [the checkpoint status](../pair-projection/checkpoint/STATUS.txt) and
-> [the complete gap statement](../pair-projection/checkpoint/FTN-gap.txt).
-> The current obligation is one uniform comparison, not an unsolved PDE.
-> The older audits below retain their historical scope and terminology.
+> **Current work (2026-11-10):** the accepted two-distance-input and rate
+> presentation now has a checked Cauchy–Riemann continuation criterion
+> equivalent to RH. Its initial data has been reduced to one real integral
+> on a short segment with the second input and output zero. See the
+> [continuation checkpoint](../continuation-audit/STATUS.txt).
+> The native integral construction and continuation language remain unfinished.
+> The [older comparison checkpoint](../pair-projection/checkpoint/STATUS.txt)
+> remains a preserved, open proof route; it is no longer the only allowed target.
 
 > **Syntax calibration in progress.** Follow [the syntax specification](../../NOTATION.md).
 > Pedro confirmed that `2^τ` is one full turn, during which ε makes two turns,

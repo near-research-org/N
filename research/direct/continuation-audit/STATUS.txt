@@ -1,0 +1,43 @@
+FTN PDE CONTINUATION CHECKPOINT — 2026-11-10
+
+The current candidate is an existence/continuation problem for the accepted
+Cauchy–Riemann rate table. It is proved equivalent to RH and to the older
+pair-projection obligation. It is not the already-solved auxiliary mixed
+right-derivative equation, and it is not a proof of RH.
+
+Accepted presentation:
+- Two independent inputs: epsilon^(x tau), epsilon^(y tau), written using
+  the established power syntax in NOTATION.md.
+- Vary the first input: output rates epsilon^(a tau), epsilon^(b tau).
+- Vary the second input: output rates epsilon^(-b tau), epsilon^(a tau).
+- No product of a and b, no extra partial-derivative marker, no new base.
+
+Verified narrowing:
+FTNRealSliceData proves initial data is only needed with the second input
+zero and the first coefficient in the real segment (2,3). The second output
+there is zero. The remaining first output is the existing real integral
+distance; it is not freely chosen. The entire continuation criterion with
+this smaller initial-data requirement is equivalent to RH.
+
+Verified proposed continuation operation:
+FTNContinuationStep proves that two distance-respecting constructions on
+open input ranges can be joined when they agree on their overlap. The joined
+construction retains their values and the accepted rate table. User approval
+of this interpretation of continuation is pending. Existence of the next
+patch is not assumed or proved by the joining theorem.
+
+Still unfinished:
+- Native construction of the real initial integral (the backend uses Mellin).
+- Native description of the parameter region and continuation coverage.
+- User review of the proposed continuation meaning.
+The domain and differentiability in the Lean audits remain explicit backend
+mathematics. Their presence is not claimed to settle native syntax.
+
+Verification:
+Each source was compiled against the existing checked FTN/RH dependencies.
+The selected audit theorems depend only on propext, Classical.choice and
+Quot.sound; source hashes and logs are saved alongside this file.
+Use the pinned toolchain and the dependency search path recorded in
+verification.json. The audit files import one another by module name, so
+include this directory in LEAN_PATH when rebuilding here.
+No change to FTN.lean or the open unconditional RH target is made.

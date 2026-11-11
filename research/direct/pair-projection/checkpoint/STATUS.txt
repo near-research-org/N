@@ -1,3 +1,8 @@
+HISTORICAL COMPARISON CHECKPOINT — preserved, not the current sole route.
+The current PDE continuation audit is in ../../continuation-audit/STATUS.txt.
+The provisional partial-derivative spelling mentioned below was later rejected
+and withdrawn. See research/NOTATION.md for the authoritative design decisions.
+
 CURRENT CHECKPOINT — 2026-11-10
 
 The current RH obligation is a uniform inequality on an accumulated quantity.

@@ -1,0 +1,57 @@
+{
+  "toolchain": "leanprover/lean4:v4.34.1",
+  "status": "closed theorem audits only; no RH proof and no complete native formulation claimed",
+  "lean_path_file": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/original-equivalence/leanpath.txt",
+  "lean_path_prefix": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/normalization-guard",
+  "records": [
+    {
+      "module": "FTNOriginalGapEquivalence",
+      "source_sha256": "e8faa849868e88cac1ea41186ed229c98507febaa769f9a490ff307476201383",
+      "log_sha256": "b5a85de45f3bdb2bb7837a5200dd041ed026de2b901bc7b2129d7c54c33fd9c6",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNOriginalGapEquivalence.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNOriginalGapEquivalence.olean"
+    },
+    {
+      "module": "FTNInverseExtensionAudit",
+      "source_sha256": "0e477e4283699fd158104acf3d374432a227f3472e8992a975b998d61ab5e24b",
+      "log_sha256": "0cad4c74c33aeeb7a6373b76a96d878f7a0694f32d385ea74fb52ecea8577bb3",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNInverseExtensionAudit.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNInverseExtensionAudit.olean"
+    },
+    {
+      "module": "FTNContinuationPDEAudit",
+      "source_sha256": "4adfa1cf5455128c54ba33ed79168a8e92f1ebca9dbdf8745392bb8a56ae7497",
+      "log_sha256": "cebc28cbf06e8f6becec34e9c44086b81cf283359e6fb93d07d77d3834035a04",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationPDEAudit.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationPDEAudit.olean"
+    },
+    {
+      "module": "FTNCRRateTable",
+      "source_sha256": "b66838f7d682bad278a5b96db5409126dcd831b17d93b66c1b5b34d20ff7e803",
+      "log_sha256": "e7c2c0aba37392df5096807bdf656e9c3d87688398b333f6e98d23997160a591",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNCRRateTable.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNCRRateTable.olean"
+    },
+    {
+      "module": "FTNTwoInputPreview",
+      "source_sha256": "2467ed4f2cdd8fe0068940088c2cc1b1b5571a857dd3185977dad3c7f8b3bb8b",
+      "log_sha256": "16b1fd228bb497d5a0f1c0a4106c506d798dc1e9356cdabfef187e9dffbad618",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNTwoInputPreview.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNTwoInputPreview.olean"
+    },
+    {
+      "module": "FTNRealSliceData",
+      "source_sha256": "de74b26dd40e48df539a15f13cdb7051696ea8279cb324dd0a1ff6f57b35451a",
+      "log_sha256": "dca78450592065c101b9b5ab9ec7ce718843a5bfa183bd6e4d092175e4c11e65",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRealSliceData.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRealSliceData.olean"
+    },
+    {
+      "module": "FTNContinuationStep",
+      "source_sha256": "31b30fbb894beaae960506877d92c2ac89fa1cd29b2d52cc495fc33d8c91fec5",
+      "log_sha256": "3fd88db8713362a33d3ff944fcb7c2230c8b0c01120e9a09ca10e1f0114a8faf",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationStep.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNContinuationStep.olean"
+    }
+  ]
+}
