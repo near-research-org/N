@@ -12,6 +12,23 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Latest presentation decisions (2026-11-10): Pedro accepts the separate-power
+rate table syntax: first-input variation gives `ε^(a·τ)` and `ε^(b·τ)`;
+second-input variation gives `ε^((-b)·τ)` and `ε^(a·τ)`. The letters a and b
+name output rate values at the chosen point, not the input coordinates, and
+are never multiplied.
+
+In the following explicit RQI answer, Pedro accepts one FTN construction
+with two separate inputs `ε^(x·τ)` and `ε^(y·τ)` whose distances vary
+independently: change x holding y fixed for the first row, and change y
+holding x fixed for the second. These are two arguments, not two clocks;
+neither is a variable prime base and τ remains fixed. In the backend
+coordinate representation their distances supply the real and imaginary
+parts of the transform exponent. This accepts the two-input presentation,
+not a completed native definition of the integral transform, its domain,
+or its continuation. Those remaining structures still require explicit
+FTN interpretations and approval of any additional syntax.
+
 Latest correction: Pedro explicitly rejects `a b` as multiplication of two
 variable coefficients in `ε^((a b)·τ)`. Do not import ordinary multiplication
 as FTN composition. Composition must be traced to the established
@@ -19,7 +36,7 @@ origin-meeting/projection meanings. The earlier broad statement that real
 coefficient arithmetic permits arbitrary scalar juxtaposition is NOT authority
 for such a product. Previously confirmed base-conversion examples remain
 specific examples, not general permission to multiply arbitrary coefficients.
-The next proposal must expose the actual FTN composition used.
+Any proposal using composition must expose the actual FTN composition used.
 
 The latest explicit RQI answers reject the extra `∂[a] (expression)` symbol
 and confirm that the objection is to the symbol, not the mathematical meaning
