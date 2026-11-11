@@ -12,9 +12,16 @@ open FTNNative
 
 scoped notation "τ" => FTNNative.τ
 
-/-- Internal elaboration of juxtaposition inside a turn coefficient. Functions
-keep ordinary application; scalar heads multiply in real coefficient units. -/
+/-- Internal elaboration of confirmed base normalization and numeral scaling.
+Function application stays application. Juxtaposing arbitrary coefficient
+variables must not silently introduce ordinary multiplication as composition. -/
 syntax (name := coefficientApplication) "ftnCoefficientApply%" "(" term ")" "(" term ")" : term
+
+private partial def normalizationFactors (stx : Lean.TSyntax `term) : Array (Lean.TSyntax `term) :=
+  match stx with
+  | `(ftnCoefficientApply% ($head) ($arg)) => (normalizationFactors head).push arg
+  | `(($head)) => normalizationFactors head
+  | _ => #[stx]
 
 @[term_elab coefficientApplication]
 private def elabCoefficientApplication : Lean.Elab.Term.TermElab := fun stx expectedType => do
@@ -30,6 +37,13 @@ private def elabCoefficientApplication : Lean.Elab.Term.TermElab := fun stx expe
   if headType.isForall then
     Lean.Elab.Term.elabTerm (← `($f $x)) expectedType
   else
+    for factor in normalizationFactors f do
+      let factorExpr ← Lean.Elab.Term.elabTermAndSynthesize factor none
+      let factorType ← Lean.Meta.inferType factorExpr
+      let isPrime ← Lean.Meta.isDefEq factorType (Lean.mkConst ``FTNNative.PrimeBase)
+      unless isPrime || factor.raw.isOfKind ``Lean.Parser.Term.num do
+        Lean.throwErrorAt stx
+          "Juxtaposing variable coefficients is not FTN composition. Use the accepted origin/projection meaning; ordinary scalar multiplication is not inferred."
     Lean.Elab.Term.elabTerm (← `((($f : ℝ) * ($x : ℝ)))) expectedType
 
 private partial def coefficientSyntax (stx : Lean.Syntax) : Lean.MacroM Lean.Syntax := do

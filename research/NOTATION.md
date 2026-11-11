@@ -12,9 +12,41 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
-Latest scope clarification: the active goal is to peel away the syntax needed
-to state the existing RH gap faithfully in FTN. Do not pursue extra cancellation
-lemmas or a stronger proof as a substitute. New notation requires acceptance.
+Latest correction: Pedro explicitly rejects `a b` as multiplication of two
+variable coefficients in `ε^((a b)·τ)`. Do not import ordinary multiplication
+as FTN composition. Composition must be traced to the established
+origin-meeting/projection meanings. The earlier broad statement that real
+coefficient arithmetic permits arbitrary scalar juxtaposition is NOT authority
+for such a product. Previously confirmed base-conversion examples remain
+specific examples, not general permission to multiply arbitrary coefficients.
+The next proposal must expose the actual FTN composition used.
+
+The latest explicit RQI answers reject the extra `∂[a] (expression)` symbol
+and confirm that the objection is to the symbol, not the mathematical meaning
+of varying one coefficient while holding the others fixed. Do not adopt or
+restore the marker. Keep the power expressions unchanged; identify which
+coefficient varies in the surrounding declaration/context.
+
+The subsequent example `ε^((a b)·τ)` was rejected as not FTN syntax. Do not
+infer approval of two variable coefficients multiplied together from approval
+of partial-derivative meaning. The proposed contextual example/module has
+been withdrawn from the active interface pending clarification. Previously
+confirmed base-normalization forms such as `p^(t·τ)` and `ε^((p t)·τ)` are
+not reinterpreted by this unresolved design question.
+
+Confirmed by the latest request-input answer: use equalities/isomorphisms only.
+The intended result is an exact equivalence between RH and a native FTN
+statement. A sign test or renamed bound is not an acceptable replacement.
+The user permits explaining if this constraint requires additional concepts.
+The old pending sign-versus-equality question is resolved.
+
+Latest scope clarification (supersedes the earlier fixed-gap restriction):
+Pedro permits ANY verified route from FTN to RH, not only the preserved
+comparison obligation. The task is to formalize the needed mathematical
+structures in FTN's own language and design decisions, advancing the proof
+checkpoint by checkpoint. PDEs are a candidate missing structure, not merely
+a cosmetic preference. Keep the implication to RH checked; verify equivalence
+whenever equivalence is claimed. New notation still requires acceptance.
 The compiled prime-rescaling calculation remains scratch research and is not
 adopted into the active interface.
 
@@ -27,8 +59,9 @@ Latest direction (2026-11-10, after the compiled checkpoint): Pedro withdrew
 the `≤` escape hatch for the native formulation and requested a new goal
 investigating an equation-based formulation, possibly a PDE. Keep the old
 comparison theorem as a historical verified checkpoint, not the current
-surface-syntax proposal. No replacement equation is yet proved equivalent
-to that remaining RH obligation.
+surface-syntax proposal. A backend Cauchy-Riemann continuation criterion is
+now proved equivalent to RH and the original obligation, but its complete
+FTN-native presentation is not yet established or adopted.
 
 Terminology clarification: use **integral** and its resulting **tau-distance**.
 Pedro explicitly rejects “accumulated inputs” or a separate “accumulation”
@@ -197,14 +230,14 @@ operator or changing the integral, cutoff, or quantifier dependencies.
 One backend comparison remains: the integral's distance against the reference
 distance. The expression for their difference already uses accepted coefficient
 arithmetic. A claim that its coefficient is nonnegative is equivalent to the
-old comparison; it is not a new equality-only characterization. The user has
-been asked whether that sign decomposition is acceptable or only equalities
-may be used. No new sign predicate or notation has been adopted.
+old comparison; it is not a new equality-only characterization. The user explicitly selected equalities/isomorphisms only. Sign-of-difference
+assertions are excluded as a substitute for the comparison. No new sign
+predicate or notation has been adopted.
 
 Scratch verification also checks why setting the difference to zero or testing
 its angular origin does not preserve the claim. The former requires equal
 distances; the latter cannot distinguish positive and negative complete turns.
-Do not restart extra proof development while this syntax choice is unresolved.
+Do not restart extra proof development as a substitute for the syntax task.
 
 ## Quick reference
 
@@ -219,8 +252,8 @@ Do not restart extra proof development while this syntax choice is unresolved.
 
 An expression consists of a base, exponentiation, and a turn coefficient
 attached to `τ`. Bases are ε or primes. Coefficients are real and may use
-the confirmed arithmetic, including fractions, signs, sums, and scalar
-juxtaposition. Parentheses delimit the coefficient. A bare `τ` has
+the confirmed arithmetic, including fractions, signs, sums, and the specific
+base-normalization forms below. Arbitrary scalar juxtaposition is rejected. Parentheses delimit the coefficient. A bare `τ` has
 coefficient 1. The native integral result is an expression with its
 τ-distance coefficient; there is no extra integral wrapper. Origin and
 composition checks use backend predicates, since no separate surface
@@ -614,8 +647,12 @@ not ordinary equality of base-labelled records.
 Coefficient arithmetic accepts attached numeral spellings such as `2t`
 and `0t`, including `ε^((0t)·τ)` and `2^((2t)·τ)`. The numeral multiplies
 the real coefficient variable. Within the coefficient attached to `τ`,
-adjacent scalar terms also multiply: `ε^((p t)·τ)` and `ε^((p q t)·τ)`
-are accepted directly, including when `p` and `q` are prime-base variables.
+the confirmed base-normalization forms `ε^((p t)·τ)` and
+`ε^((p q t)·τ)` are accepted when `p` and `q` are prime-base variables.
+This is not permission to multiply arbitrary variable coefficients. The
+parser rejects `a b`, `p a b`, and `(f a) b` when `a`, `b`, and `f a` are
+ordinary scalar coefficients. Function application remains application;
+confirmed numeral scaling and prime-base normalization remain available.
 The shared-time spelling `p^((t/p)·τ)` is accepted directly too. Prime bases
 used as coefficient scalars supply their numerical base values.
 This interpretation is local to the coefficient, not a global change to
