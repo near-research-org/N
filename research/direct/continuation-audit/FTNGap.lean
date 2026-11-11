@@ -1,17 +1,24 @@
 import FTNGapConvention
+import FTNTurnPDE
 
 /-!
 # The RH gap: two equalities, in power form, on one integral of FTN.lean's sway
 
-`Gap` says that the two parts of the integral obey the two equalities of
-`FTNGapPDE.RatePairPDE`,
+`Gap` says that the integral obeys the two equalities of
+`FTNTurnPDE.QuarterTurnPDE`,
 
-    ε^(a·τ) = ε^(d·τ)        ε^(c·τ) = ε^((-b)·τ),
+    ε^(c·τ) = ε^(e·τ)        ε^(d·τ) = ε^(a·τ),
 
-where `ε^(a·τ)`, `ε^(b·τ)` are the derivatives of the two parts changing `t`
-and `ε^(c·τ)`, `ε^(d·τ)` their derivatives changing `u`, at every pair with
-`0 < t`, `τ·t ≤ 1/2` (τ the number 2π) and `0 ≤ u`. Only first derivatives
-are used. `RH_iff_gap` proves that RH holds exactly when `Gap` is true.
+at every pair with `0 < t`, `τ·t ≤ 1/2` (τ the number 2π) and `0 ≤ u`. The
+integral is read after ball 1 has turned back a further fraction of a turn:
+`ε^(v·τ)` at no further turn, `ε^(w·τ)` a quarter turn on, `ε^(x·τ)` three
+quarters on. `ε^(a·τ)` and `ε^(e·τ)` are the derivatives of `ε^(v·τ)` and
+`ε^(x·τ)` changing `t`; `ε^(c·τ)` and `ε^(d·τ)` are the derivatives of
+`ε^(v·τ)` and `ε^(w·τ)` changing `u`. In words: changing `u` gives the same
+derivative as changing `t`, read three quarters of a turn further on. Only
+first derivatives and turns of one handedness are used; no amount is
+reversed. The pair form with a reversed amount, `ε^(c·τ) = ε^((-b)·τ)`, is
+the same statement (`FTNTurnPDE.quarterTurnPDE_iff`, `RH_iff_ratePairGap`). `RH_iff_gap` proves that RH holds exactly when `Gap` is true.
 RH is not proved here.
 
 ## What the gap really asks
@@ -45,18 +52,28 @@ Hence `Gap` is the same statement as "the integral exists for every positive
   both only detect where the integral stops existing.
 -/
 namespace FTNGap
-open FTNSwayPDE FTNGapPDE FTNNarrowing
+open FTNSwayPDE FTNGapPDE FTNNarrowing FTNTurnPDE
 
 /-- **The gap.** The integral obeys the two equalities at every pair of the
 remaining range: `0 < t`, `τ·t ≤ 1/2`, `0 ≤ u`. -/
 def Gap : Prop :=
-  ∀ t u : ℝ, 0 < t → N.τ * t ≤ 1 / 2 → 0 ≤ u → RatePairPDE t u
+  ∀ t u : ℝ, 0 < t → N.τ * t ≤ 1 / 2 → 0 ≤ u → QuarterTurnPDE t u
+
+/-- The same gap in the pair form, with one reversed amount. -/
+theorem RH_iff_ratePairGap :
+    RiemannHypothesis ↔ ∀ t u : ℝ, 0 < t → N.τ * t ≤ 1 / 2 → 0 ≤ u → RatePairPDE t u :=
+  FTNRangeGap.RH_iff_ratePairGap
 
 /-- **RH holds exactly when the gap closes.** -/
 theorem RH_iff_gap : RiemannHypothesis ↔ Gap :=
-  FTNRangeGap.RH_iff_ratePairGap
+  RH_iff_ratePairGap.trans
+    ⟨fun h t u ht hle hu => (quarterTurnPDE_iff t u).mpr (h t u ht hle hu),
+     fun h t u ht hle hu => (quarterTurnPDE_iff t u).mp (h t u ht hle hu)⟩
 
-/-! ## The equalities are automatic away from one value of `t` -/
+/-! ## The equalities are automatic away from one value of `t`
+
+These are stated for the pair form `RatePairPDE`; by
+`FTNTurnPDE.quarterTurnPDE_iff` each holds for `QuarterTurnPDE` as well. -/
 
 /-- Unconditional. If the integral exists at some smaller `t'`, the two
 equalities hold at `(t, u)` for every `u`. -/
@@ -104,7 +121,8 @@ theorem equalities_neg {t u : ℝ} (h : RatePairPDE t u) : RatePairPDE t (-u) :=
 no use of RH or of zeta. -/
 theorem gap_of_integral_exists (h : ∀ t : ℝ, 0 < t → IntegralExists t) : Gap := by
   intro t u ht _ _
-  exact equalities_of_exists_below (h (t / 2) (by linarith)) (by linarith) u
+  exact (quarterTurnPDE_iff t u).mpr
+    (equalities_of_exists_below (h (t / 2) (by linarith)) (by linarith) u)
 
 /-! ## The one-equation form, with second derivatives -/
 

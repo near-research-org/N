@@ -336,3 +336,19 @@ about "the PDE" (any function in place of the sway, any value for a missing
 integral, the u = 0 cut, the 3/8 cut) are about that form. Only FTNGap.lean,
 GapFTN.lean and the text changed; FTNGap.lean was recompiled with exit 0 and
 standard axioms. This update was not put through a separate review round.
+
+Update, 2026-11-11, at Pedro's request: no reversed amount in the equalities.
+FTNTurnPDE.lean reads the integral after ball 1 has turned back a further
+fraction of a turn: no further turn (v), a quarter turn (w), three quarters
+(x). FTNGap.Gap is now FTNTurnPDE.QuarterTurnPDE on the same range:
+eps^(c tau) = eps^(e tau) and eps^(d tau) = eps^(a tau), where a and e are
+the derivatives of v and x changing t, and c and d the derivatives of v and w
+changing u. In words: changing u gives the same derivative as changing t,
+read three quarters of a turn further on. FTNTurnPDE.quarterTurnPDE_iff
+proves this is exactly the pair form with the reversed amount
+(FTNGap.RH_iff_ratePairGap); readAt_three_quarters shows the reversal is the
+half turn between the quarter and three-quarter readings. GapFTN.lean's
+target stops at this goal (GapFTN.log). FTNTurnPDE.lean and FTNGap.lean
+compile with exit 0 and standard axioms. Not put through a separate review
+round. The third reading and the five-letter table have not been reviewed by
+Pedro.

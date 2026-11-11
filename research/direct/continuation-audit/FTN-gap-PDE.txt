@@ -5,8 +5,8 @@ Not yet reviewed by Pedro. RH is not proved.
 
 The two equalities and the derivative table are written only in the power
 form. That alone does not make them FTN syntax: they are the ordinary
-equations a = d and c = −b with each side placed next to τ. A table of first
-derivatives was accepted before, with two letters; this one writes four
+equations c = e and d = a with each side placed next to τ. A table of first
+derivatives was accepted before, with two letters; this one writes five
 letters and two equalities, and no PDE is part of FTN until you accept it.
 The equalities have no decay and no two variables multiplied. The integral
 they are about has both and is not written in FTN syntax: see "WHAT IS NOT
@@ -71,37 +71,52 @@ READ THIS FIRST
    v is what this integral gives at t and u. Change t or u and the integral
    gives a different v.
 
-   The same integral, with ball 1 turned back one more quarter turn before it
-   is read, gives a second distance, ε^(w·τ). The two equalities use both.
+   The same integral can be read after ball 1 has turned back a further
+   fraction of a turn. No reverse turn is used, only fractions of a turn:
+
+       no further turn,       ε^(0·τ):       ε^(v·τ)
+       a quarter turn on,     ε^((1/4)·τ):   ε^(w·τ)
+       three quarters on,     ε^((3/4)·τ):   ε^(x·τ)
+
+   A whole turn on gives ε^(v·τ) again. The fraction is written on ε here;
+   on any other base it is the same fraction of that base's own turn.
 
 3. THEIR DERIVATIVES
 
    The derivative of v: how fast v changes when one variable changes and the
-   other is held. The same for w. That gives four derivatives. Written as
-   powers:
+   other is held. The same for w and x. Written as powers:
 
-                        ε^(v·τ)     ε^(w·τ)
-          changing t:   ε^(a·τ)     ε^(b·τ)
+                        ε^(v·τ)     ε^(w·τ)     ε^(x·τ)
+          changing t:   ε^(a·τ)     ε^(b·τ)     ε^(e·τ)
           changing u:   ε^(c·τ)     ε^(d·τ)
 
    Only first derivatives are used. Lean's statement asks for one joint
-   derivative at that t and u: v and w change together when t and u change
-   together. That asks a little more than four separate derivatives.
+   derivative of v and w at that t and u: they change together when t and u
+   change together. That asks a little more than separate derivatives.
 
 4. THE TWO EQUALITIES
 
-       ε^(a·τ) = ε^(d·τ)
-       ε^(c·τ) = ε^((-b)·τ)
+       ε^(c·τ) = ε^(e·τ)
+       ε^(d·τ) = ε^(a·τ)
 
-   In words: v changes with t exactly as w changes with u; and v changes
-   with u as w changes with t, reversed. t and u are not written in these
-   lines. They are where a, b, c and d are taken. Both equalities must hold
-   together.
+   In words, one rule: changing u gives the same derivative as changing t,
+   read three quarters of a turn further on.
+     - Three quarters on from ε^(v·τ) is ε^(x·τ): the first line.
+     - Three quarters on from ε^(w·τ) is a whole turn from ε^(v·τ), so it is
+       ε^(v·τ) again: the second line.
+   t and u are not written in these lines. They are where the derivatives
+   are taken. Both equalities must hold together.
+
+   Nothing is reversed in these lines. The reversal is a half turn: ε^(x·τ)
+   is ε^(w·τ) read a half turn further on, and in Lean x is w reversed. So
+   the same two equalities can be written with a reversed amount and no
+   third reading: ε^(a·τ) = ε^(d·τ) and ε^(c·τ) = ε^((-b)·τ). Lean proves
+   the two ways say the same thing.
 
 5. THE GAP
 
-   The integral obeys the two equalities, with the joint derivative of
-   section 3, at every t and u with
+   The integral obeys the two equalities of section 4, with the joint
+   derivative of section 3, at every t and u with
 
        t more than zero,
        t at most 1/(4π), about 0.08,
@@ -231,8 +246,8 @@ WHAT IS NOT WRITTEN IN FTN SYNTAX
    7. The projection toward the origin, and the quarter turn before the
       second reading. The meaning is in NOTATION.md; no written form is.
    8. The table you accepted had two letters and both variables in powers.
-      Here there are four letters and two written equalities, and t is not
-      in a power. Second derivatives as powers (form 7c) were never
+      Here there are five letters, a third reading and two written
+      equalities, and t is not in a power. Second derivatives as powers (form 7c) were never
       reviewed. No PDE is part of FTN until you accept it. The joint
       derivative of section 3 has no FTN form.
    9. The range in section 5 uses orderings. FTN has no accepted way to
@@ -247,10 +262,12 @@ WHAT IS NOT WRITTEN IN FTN SYNTAX
       that all of their content is this finiteness.
   12. Ball 1 turns back, and a projection toward the origin can read
       negative. NOTATION.md records that you did not want negative
-      directions brought into the equations and were unsure they were
-      needed. For ε^(v·τ) it makes no difference whether ball 1 turns back
-      or forward (Lean: FTNSpinSymmetry.part₁_neg). The negative readings of
-      the projection remain.
+      directions brought into the equations. The two equalities of section
+      4 now have no reversed amount: the reversal is written as a half turn
+      (the three-quarter reading against the quarter-turn reading). The
+      projection itself can still read negative, and the range "u zero or
+      forward" still leaves out the reverse u, which Lean proves adds
+      nothing (FTNGap.equalities_neg).
 
 LEAN
 
@@ -261,8 +278,11 @@ LEAN
                             equalities_of_not_exists_above,
                             edge_of_not_equalities, equalities_neg,
                             gap_of_integral_exists; forms 7a, 7b, 7c
-     FTNGapPDE.lean         sections 3 and 4 (RatesAt, RatePairPDE) and the
-                            one equation of 7c (PDE), in the power form
+     FTNTurnPDE.lean        sections 2 to 4: the three readings and the two
+                            equalities with no reversed amount
+                            (QuarterTurnPDE), and that they are the pair form
+     FTNGapPDE.lean         the pair form with a reversed amount (RatesAt,
+                            RatePairPDE) and the one equation of 7c (PDE)
      FTNSwayPDE.lean        the integral, and its exact link to the statement
                             checked earlier
      FTNProjectionParts.lean   section 2: v and w as projection readings

@@ -1,0 +1,4 @@
+'FTNTurnPDE.quarterTurnPDE_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNTurnPDE.readAt_three_quarters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNTurnPDE.readAt_quarter_add_three_quarters' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNTurnPDE.ball_own_turns' depends on axioms: [propext, Classical.choice, Quot.sound]

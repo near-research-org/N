@@ -30,18 +30,23 @@ import FTNReferenceRemainder
 
 The final unconditional target below uses FTNGap.RH_iff_gap. Its single open
 obligation is a pair of equalities between first derivatives, displayed in
-the power form, for the two parts ε^(v·τ), ε^(w·τ) of the integral of the
-sway over the log clock (FTNSwayPDE.swayIntegral):
+the power form, for the integral of the sway over the log clock
+(FTNSwayPDE.swayIntegral) read after ball 1 has turned back a further
+fraction of a turn:
 
-                  ε^(v·τ)     ε^(w·τ)
-    changing t:   ε^(a·τ)     ε^(b·τ)
+                  ε^(v·τ)     ε^(w·τ)     ε^(x·τ)
+    read at:      ε^(0·τ)     ε^((1/4)·τ) ε^((3/4)·τ)
+    changing t:   ε^(a·τ)     ε^(b·τ)     ε^(e·τ)
     changing u:   ε^(c·τ)     ε^(d·τ)
 
-    ε^(a·τ) = ε^(d·τ)         ε^(c·τ) = ε^((-b)·τ)
+    ε^(c·τ) = ε^(e·τ)         ε^(d·τ) = ε^(a·τ)
 
-The four derivatives are one joint derivative of the two parts at the pair.
-The equalities must hold at every pair with 0 < t, τ·t ≤ 1/2 (τ the number
-2π) and 0 ≤ u. Three orderings remain, only to say where t and u range.
+In words: changing u gives the same derivative as changing t, read three
+quarters of a turn further on. No amount is reversed. The first two readings
+have one joint derivative at the pair. The equalities must hold at every pair
+with 0 < t, τ·t ≤ 1/2 (τ the number 2π) and 0 ≤ u. Three orderings remain,
+only to say where t and u range. The same statement with a reversed amount
+and no third reading is FTNGap.RH_iff_ratePairGap.
 
 What this is and is not. The statement is about the integral itself: nothing
 is extended and no other function appears. But the equalities are not the
@@ -601,14 +606,13 @@ theorem pairSpinLaw_iff_selected_integral : N.PairSpinLaw ↔
 end WrittenGap
 end FTNNative
 
-/-- Unconditional RH. The open obligation is FTNGap.Gap: the two parts of the
-integral of FTN.lean's sway have a joint derivative obeying the two equalities
-ε^(a·τ) = ε^(d·τ) and ε^(c·τ) = ε^((-b)·τ), at every pair with 0 < t,
-τ·t ≤ 1/2 and 0 ≤ u. This is the same statement as: the integral exists for
-every positive t. -/
+/-- Unconditional RH. The open obligation is FTNGap.Gap: the readings of the
+integral of FTN.lean's sway obey ε^(c·τ) = ε^(e·τ) and ε^(d·τ) = ε^(a·τ), with
+a joint derivative of the first two, at every pair with 0 < t, τ·t ≤ 1/2 and
+0 ≤ u. This is the same statement as: the integral exists for every positive t. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
   apply FTNGap.RH_iff_gap.mpr
-  unfold FTNGap.Gap FTNGapPDE.RatePairPDE
+  unfold FTNGap.Gap FTNTurnPDE.QuarterTurnPDE
   done
 
 #print axioms N.RH_of_pairSpinLaw
