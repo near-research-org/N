@@ -133,3 +133,19 @@ remain backend-only, and no source tally is relabeled as a raw spin integral.
 RH_iff_log_clock_data preserves the full RH equivalence with the unpunctured
 region and the proved zero output pair at the unit input.
 The growth map is still backend-only pending the user's post-equation review.
+
+Finite-interval audit, not adopted notation:
+FTNFiniteInitialData proves that reciprocal substitution puts the same initial
+transform on the interval from zero to one, with the finite birth tally read
+at the whole turns of the reciprocal location. RH_iff_finite_data preserves
+the exact continuation equivalence. This does not make the source finite in
+aggregate: arbitrarily large finite birth sets occur near zero. The proof is
+an identity of total integrals; no new endpoint regularity or convergence
+claim is supplied by this module. The weighting and products remain explicit
+in its implementation and have not been adopted into FTN presentation.
+
+Latest user review: growth is not blanket-approved. At most its existing
+read-location use is contemplated; the shrinking-factor use, products, and
+unbounded integral are not approved. Show a complete proposed construction
+before another syntax question. The user should judge FTN meanings and
+notation, not implementation mathematics; verification is the agent's job.

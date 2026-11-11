@@ -12,6 +12,15 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Presentation responsibility (latest review): the user does not need to judge
+backend mathematics. The agent must verify it and ask only about concrete
+FTN meanings and notation, with inputs, rates, read locations and outputs
+visible. Do not request blanket promotion of an implementation ingredient.
+The growth-map decision remains conservative: its shrinking-factor use is
+not approved; at most its existing log-clock read-location use is under
+consideration. Before another syntax question, show how the complete initial
+data construction handles its products and integration range.
+
 Growth-map review decision (2026-11-10): keep the self-rate/exponential
 construction BACKEND-ONLY for now. Its rate unit is explicitly one epsilon
 input turn, its output is in epsilon units, and its output coefficient really
