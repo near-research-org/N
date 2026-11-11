@@ -73,6 +73,13 @@
       "log_sha256": "34d63e6a251ec0407e326bb73ba82c289cf93779fb0fc7ec7b84af7dc7e6d229",
       "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRateDefinedKernelPreview.lean",
       "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRateDefinedKernelPreview.olean"
+    },
+    {
+      "module": "FTNRemoveExcludedPoint",
+      "source_sha256": "a35e9efa84d72a88a3527c7449d56dfb7299ed00f3d986972fdab15baab6d67a",
+      "log_sha256": "999002ed5e84878d94ff294fcec5c047192f3cf178510c6ef28e2b9e81cc4a8d",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRemoveExcludedPoint.lean",
+      "checked_olean": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNRemoveExcludedPoint.olean"
     }
   ]
 }

@@ -109,3 +109,14 @@ serves, with the growth map marked, before any native-syntax promotion.
 Its occurrence is in the real initial-data integral, not in the CR rate
 relation. The direct same_scalar_map_as_sway proof uses N.sway's Real.exp
 definition and does not require N.epsilon_eq or a new completed infinity.
+
+Excluded-point removal, checked subsequently:
+FTNRemoveExcludedPoint proves that the old excluded input pair (first epsilon
+amount 1, second epsilon amount 0) can be filled with zero in both outputs.
+The zero fill is continuous by the known zeta residue and is holomorphic
+under RH on the whole right half-plane. RH_iff_full_continuation proves the
+exact equivalence with this unpunctured region and the same real initial
+data. The final condition no longer needs an exception for that input pair.
+This is a backend simplification, not a proof of the remaining continuation.
+The user briefly questioned zero-tau notation and then explicitly withdrew
+that concern. Existing zero notation remains unchanged.
