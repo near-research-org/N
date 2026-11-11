@@ -82,3 +82,23 @@ Finally, the direct origin-projection integral is zero for spin 2's five
 full turns, whereas the finite-set tally is two. This distinguishes these
 particular constructions; it is not an impossibility theorem for another
 properly specified integral representation.
+
+Rate-defined initial-kernel preview — NOT ADOPTED:
+The proposed self-rate distance function starts with epsilon amount one at
+zero input and has rate equal to its current epsilon amount. The input unit
+is one epsilon turn, not one turn of an arbitrary displayed prime. Lean
+verifies uniqueness, the conversion factor for a prime's own-turn input,
+and equality with the scalar exponential map already used by N.sway.
+
+The output coefficient really grows exponentially. A rate specification does
+not eliminate that mathematical operation; it only avoids a new written
+exp/log/power operator. The user has requested explicit clarification and the
+corrected specification is pending acceptance. FTNNative.epsilon (base one)
+and N.epsilon (the core real growth constant) remain distinct definitions.
+
+The preview also proves that this curve, a constant-rate integral, and a
+reciprocal-rate integral reproduce exactly the real-power factor in the
+existing initial Mellin integral. Only the self-rate specification is under
+review. The reciprocal rate, source multiplication, unbounded integral, and
+continuation region have not thereby become approved FTN constructions.
+This is a solved ingredient of initial data, not a new RH premise or proof.
