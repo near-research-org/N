@@ -1,4 +1,9 @@
-> **Current work (2026-11-10):** the unconditional target in
+> **Update (2026-11-11):** `../pair-projection/GapFTN.lean` now ends at `FTNGap.Gap`
+> (`../continuation-audit/FTNGap.lean`; plain statement in
+> `../continuation-audit/FTN-gap-PDE.txt`). The note below describes the
+> earlier target and is kept as history.
+>
+> **Earlier work (2026-11-10):** the unconditional target in
 > `../pair-projection/GapFTN.lean` now invokes the checked direct PDE criterion
 > in `../continuation-audit/FTNDirectPDE.lean`. It has exactly one open existence
 > obligation: the two-output construction with its specified starting integral
@@ -117,7 +122,7 @@ Its real-valued derivative and primitive selector, and the historical
 do not present these retained implementation names as accepted FTN notation.
 
 The historical reduced inequality is preserved in Git at `b04e95b`.
-The active `research/direct/pair-projection/GapFTN.lean` now uses the direct PDE. Earlier forms under
+The active `research/direct/pair-projection/GapFTN.lean` now ends at `FTNGap.Gap` (2026-11-11; it used the direct PDE before). Earlier forms under
 `research/direct/calculus`, `births`, `staircase` and `energy-rule` remain as
 the record of how it was reached.
 

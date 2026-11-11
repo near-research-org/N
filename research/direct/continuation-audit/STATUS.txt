@@ -235,3 +235,89 @@ There was no missing import or additional mathematical proof obligation.
 This proves the exact unconditional reduction, not the open existence claim
 and not RH itself. It does not certify an abbreviated display that omits the
 specified initial data, input range, or joint differentiability requirement.
+
+Correction, 2026-11-11 — the stated gap is now one PDE on one integral built
+from FTN.lean's own sway and ball 1:
+The direct PDE above was valid Lean, but its two variables were the real and
+imaginary parts of a complex variable placed next to tau, and its two results
+were functions still to be constructed. It could not be explained in FTN's
+terms. The replacement is stated on FTN.lean's own definitions, about one
+integral. Plain-language statement: FTN-gap-PDE.txt in this directory.
+
+What is stated.
+- FTNSwayPDE.lean. swayIntegral t u is the integral over the log clock, from
+  zero on with no end bound, of the sway (FTN.lean) times a decay times the
+  position of ball 1. u is a number of turns: ball 1 turns back u turns for
+  every turn of the log clock. t is NOT a number of turns: it sets the decay,
+  exp(-(tau*t*x)) with tau the number 2*pi. point_mul_integral proves that
+  the integral, multiplied by its backend point (1/2 + tau*t) + i*tau*u,
+  equals the existing checked transform exactly, with no convergence
+  hypothesis.
+- FTNGapPDE.lean. The PDE displayed in the power form, for the integral's first
+  part: second derivative changing t is eps^(g tau), changing u is
+  eps^(h tau), and eps^((g + h) tau) = eps^(0 tau), together with twice
+  continuous differentiability near the pair.
+- FTNGap.lean. Gap: the integral obeys that PDE at every pair with 0 < t,
+  tau*t <= 1/2 and 0 <= u. RH_iff_gap: RH holds exactly when Gap does.
+  GapFTN.lean's unconditional target stops at exactly this goal (GapFTN.log).
+
+What the gap really is. The written equation is never the hard part.
+- FTNGap.pde_of_exists_below: if the integral exists at a smaller t, the PDE
+  holds at the pair. FTNGapContent.anyLaplaceAt_of_exists_below: the same PDE
+  holds with any measurable function in place of the sway (for example the
+  constant 1, anyLaplaceAt_const_one), so the equation does not test the
+  spins.
+- FTNGap.pde_of_not_exists_above: where the integral fails at a larger t,
+  Lean's value zero makes the PDE hold for that reason only.
+- FTNGap.edge_of_not_pde, FTNGapContent.pde_all_but_one_t_of_not_RH: the PDE
+  can fail only at the one value of t where existence starts; if RH were
+  false it would still hold at every other t.
+- FTNGap.gap_of_integral_exists, RH_iff_integral_exists: Gap is the same
+  statement as "the integral exists for every positive t". That is the same
+  kind of statement as FTN.lean's own WalkLaw (lines 519-525), without the
+  square. Gap is all of RH, not a smaller piece of it.
+
+Narrowing, and what each cut rests on.
+- One equation for one quantity, on the integral itself (FTNLaplaceGap.lean,
+  FTNSelfGap.lean, FTNSelfGapConvergence.lean).
+- Range of t cut to 0 < tau*t <= 1/2 (FTNSolvedRegion.lean,
+  FTNLaplaceGap.laplaceAt_of_known) and of u to 0 <= u (FTNSpinSymmetry.lean,
+  FTNLaplaceSymmetry.lean). Taken over every u (both signs) the equivalence
+  does not depend on the value Lean gives a missing integral
+  (FTNGap.RH_iff_gap_any_convention, stated for all u); the cut to 0 <= u is
+  proved for Lean's own value only.
+- u = 0 alone is enough under Lean's zero convention
+  (FTNGap.RH_iff_zeroTurnGap). It is not the headline because that cut only
+  detects where the integral stops existing: it is the existence form again.
+- No derivative at all: the integral exists for every positive t, or just at
+  t = 1, 1/2, 1/3, ... (FTNGap.RH_iff_integral_exists, _seq). One first
+  derivative at u = 0, under Lean's zero convention only
+  (FTNGap.RH_iff_first_derivative).
+- FTNSevenEighths.lean cuts the range of t to tau*t <= 3/8. It rests on an
+  upstream theorem, OAI.riemannZeta_ne_zero_of_seven_eighths_lt_re, that
+  math/GRH/src/iterations/048-littlewood/Results.lean already uses. It is a
+  Lean theorem with standard axioms; its proof was not read here. A zero-free
+  half-plane above 7/8 is far beyond published results, so treat this cut as
+  conditional on that library. It needs
+  three extra package directories on the search path (rellich-kondrachov,
+  StrongPNT, leancert) and is not used by FTNGap or GapFTN.
+- Not possible with what is available: leaving out any value of t inside the
+  remaining range (FTNNarrowing.gap_off_set_iff says exactly when that would
+  be allowed).
+
+Verification. Sixteen new modules; every one compiles with exit 0 and every
+theorem depends only on propext, Classical.choice and Quot.sound. The proof
+files were written by separate agents and then recompiled and
+statement-checked by others; a second round of six reviewers attacked the
+final statement, the text and the narrowing, and every finding was checked
+again by another agent before it was acted on. A final round of four
+checkers then rebuilt everything from the repo sources and re-read the text.
+The hash records in the older verification JSON files predate this change.
+These modules were compiled against prebuilt dependency files kept outside
+the repository; rebuilding them needs those files or a rebuild of their
+sources (math/GRH and research/direct) first.
+
+Still open. The gap is open and RH is not proved. FTN.lean is unchanged. No
+notation, syntax or macro is added. The power-form presentation, including
+second derivatives written as powers, has not been reviewed by Pedro, and no
+PDE is part of FTN until he accepts it.

@@ -1,13 +1,17 @@
-/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/GapFTN.lean:472:37: warning: this tactic is never executed
+GapFTN.lean:493:37: warning: this tactic is never executed
 
 Note: This linter can be disabled with `set_option linter.unreachableTactic false`
-/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/GapFTN.lean:472:37: warning: Unused tactic linter: `ring` does nothing
+GapFTN.lean:493:37: warning: Unused tactic linter: `ring` does nothing
 
 Note: This linter can be disabled with `set_option linter.unusedTactic false`
-/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/GapFTN.lean:585:2: error: unsolved goals
-⊢ ∃ G,
-    FTNTwoInputPreview.RespectsDistance G ∧
-      FTNRateSpecifiedInitialData.RateSpecifiedData G ∧ ∀ (t u : ℝ), 1 / 2 < t → FTNDirectPDE.RatesAt G t u
+GapFTN.lean:608:2: error: unsolved goals
+⊢ ∀ (t u : ℝ),
+    0 < t →
+      N.τ * t ≤ 1 / 2 →
+        0 ≤ u →
+          ∃ g h,
+            FTNGapPDE.SecondRatesAt t u (FTNNative.ε ^ (g * FTNNative.τ)) (FTNNative.ε ^ (h * FTNNative.τ)) ∧
+              FTNNative.DistanceEq (FTNNative.ε ^ ((g + h) * FTNNative.τ)) (FTNNative.ε ^ (0 * FTNNative.τ))
 'N.RH_of_pairSpinLaw' depends on axioms: [propext, Classical.choice, Quot.sound]
 'N.timeSpun_eq_integral_tau' depends on axioms: [propext, Classical.choice, Quot.sound]
 'N.pairSpinLaw_iff_shared_integral' depends on axioms: [propext, Classical.choice, Quot.sound]

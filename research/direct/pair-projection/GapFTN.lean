@@ -1,5 +1,6 @@
 import FTN
 import FTNDirectPDE
+import FTNGap
 import FTNCoefficients
 import FTNSpinCalculus
 import FTNBaseIntegral
@@ -25,14 +26,34 @@ import FTNSelectedIntegral
 import FTNReferenceRemainder
 
 /-!
-# The RH target, now reduced to the direct FTN PDE problem
+# The RH target, reduced to one PDE on one integral of FTN.lean's sway
 
-The final unconditional target below now uses FTNDirectPDE.RH_iff_direct_PDE.
-Its single open obligation is existence of the two-input distance construction
-with the specified initial integral and accepted rate table. No continuation
-step operation or residual comparison is required by that target. The complete
-initial-integral and input-range presentations remain under user review; this
-mathematical reduction is not blanket adoption of new native meanings.
+The final unconditional target below uses FTNGap.RH_iff_gap. Its single open
+obligation is one PDE, displayed in the power form, for one quantity: the first
+part of the integral of the sway over the log clock (FTNSwayPDE.swayIntegral):
+
+    second derivative, changing t:  ε^(g·τ)
+    second derivative, changing u:  ε^(h·τ)
+    ε^((g + h)·τ) = ε^(0·τ)
+
+together with the requirement that this first part is twice continuously
+differentiable near the pair. It must hold at every pair with 0 < t,
+τ·t ≤ 1/2 (τ the number 2π) and 0 ≤ u. The claim is an equation; three
+orderings remain, only to say where t and u range.
+
+What this is and is not. The statement is about the integral itself: nothing
+is extended and no other function appears. But the PDE is not the hard part.
+If the integral exists at some smaller t it obeys the PDE at t (FTNGap.pde_of_exists_below);
+the PDE can fail only at the one value of t where existence starts
+(FTNGap.edge_of_not_pde). So this goal is the same statement as "the integral
+exists for every positive t" (FTNGap.RH_iff_integral_exists). It is all of
+RH, not a smaller piece, and none of the pair-projection calculations below
+reduces it. Plain-language statement:
+research/direct/continuation-audit/FTN-gap-PDE.txt.
+
+The earlier target, FTNDirectPDE.RH_iff_direct_PDE, wrapped the real and
+imaginary parts of a complex variable in power expressions. It is the same
+mathematics and remains proved, but it is no longer the stated gap.
 
 The comparison derivations below are preserved historical calculations.
 Their earlier unconditional target is retained in Git at b04e95b.
@@ -577,11 +598,13 @@ theorem pairSpinLaw_iff_selected_integral : N.PairSpinLaw ↔
 end WrittenGap
 end FTNNative
 
-/-- Unconditional RH. The open obligation is the direct PDE construction.
-The starting-integral presentation is a checked proposal pending acceptance. -/
+/-- Unconditional RH. The open obligation is FTNGap.Gap: the first part of
+the integral of FTN.lean's sway is twice continuously differentiable and its two second
+derivatives add to ε^(0·τ), at every pair with 0 < t, τ·t ≤ 1/2 and 0 ≤ u.
+This is the same statement as: the integral exists for every positive t. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
-  apply FTNDirectPDE.RH_iff_direct_PDE.mpr
-  unfold FTNDirectPDE.Problem
+  apply FTNGap.RH_iff_gap.mpr
+  unfold FTNGap.Gap FTNGapPDE.PDE
   done
 
 #print axioms N.RH_of_pairSpinLaw

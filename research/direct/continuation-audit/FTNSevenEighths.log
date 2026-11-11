@@ -1,0 +1,6 @@
+'OAI.riemannZeta_ne_zero_of_seven_eighths_lt_re' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSevenEighths.integralExists_of_three_eighths_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSevenEighths.laplaceAt_of_three_eighths_lt' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSevenEighths.RH_iff_gap_three_eighths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSevenEighths.RH_iff_zeroTurnGap_three_eighths' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSevenEighths.RH_iff_zeroTurn_continuous_three_eighths' depends on axioms: [propext, Classical.choice, Quot.sound]

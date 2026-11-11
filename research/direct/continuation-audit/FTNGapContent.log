@@ -1,0 +1,5 @@
+'FTNGapContent.gap_of_exists' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNGapContent.pde_all_but_one_t_of_not_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNGapContent.anyLaplaceAt_sway' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNGapContent.anyLaplaceAt_of_exists_below' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNGapContent.anyLaplaceAt_const_one' depends on axioms: [propext, Classical.choice, Quot.sound]

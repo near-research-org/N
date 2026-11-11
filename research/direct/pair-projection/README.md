@@ -1,4 +1,9 @@
-> **Current saved checkpoint (2026-11-10):** the corrected coefficient syntax,
+> **Update (2026-11-11):** `GapFTN.lean` now ends at `FTNGap.Gap`
+> (`../continuation-audit/FTNGap.lean`; plain statement in
+> `../continuation-audit/FTN-gap-PDE.txt`). The checkpoint note below is
+> kept as history.
+>
+> **Saved checkpoint (2026-11-10):** the corrected coefficient syntax,
 > selected integral, and constructed-reference RH reduction are saved in
 > [the checkpoint status](../pair-projection/checkpoint/STATUS.txt) and
 > [the complete gap statement](../pair-projection/checkpoint/FTN-gap.txt).

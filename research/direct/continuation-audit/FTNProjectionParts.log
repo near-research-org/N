@@ -1,0 +1,3 @@
+'FTNProjectionParts.part₁_eq_projection_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNProjectionParts.part₂_eq_projection_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNProjectionParts.point_two_readings' depends on axioms: [propext, Classical.choice, Quot.sound]

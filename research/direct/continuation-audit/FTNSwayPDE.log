@@ -1,0 +1,4 @@
+'FTNSwayPDE.point_mul_integral' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSwayPDE.RH_iff_extensionGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSwayPDE.RH_of_selfGap' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNSwayPDE.pdeAt_of_differentiableAt' depends on axioms: [propext, Classical.choice, Quot.sound]
