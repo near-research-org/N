@@ -1,0 +1,32 @@
+CURRENT CHECKPOINT — 2026-11-10
+
+The current RH obligation is a uniform inequality on an accumulated quantity.
+It is not itself a partial differential equation. The accumulation is defined
+from the selected contributions of the unchanged FTN rule; the reference is
+constructed by finite coefficient operations. Its initial amount is chosen
+once per prime, and must work at every subsequent stage and included return.
+The complete native statement and quantifier order are in FTN-gap.txt.
+
+What is available:
+- FTNCoefficientCalculus: derivative/integral identities for coefficients,
+  with regularity assumptions explicit, and base-change compatibility.
+- FTNPDEProvisional: verified partial-derivative and chain-rule identities;
+  its proposed partial-derivative surface notation is not user-verified.
+- MultiCalculus and FTNRuleCoordinates: verified auxiliary mixed-right-
+  derivative equations for the held-reading primitive and its pair product.
+- FTNSelectedIntegral: an exact selected integral representation of the
+  narrowed remainder, including a proved reparameterization from zero to t.
+- FTNReferenceRemainder: equivalence to the constructed reference comparison,
+  preserving the short-cycle and diagonal removals.
+
+A PDE formulation is not the missing theorem by itself: auxiliary PDEs
+already exist. The remaining mathematical work is a uniform cancellation
+estimate for the selected accumulated contributions. A PDE-based approach
+would need to derive that control, not just re-express the integral.
+
+Verification: the closed 33-source dependency bundle compiled on the pinned
+Lean toolchain with standard axioms only. The original unconditional RH
+statement still has exactly one unsolved obligation. verification.json
+records the checked source hashes; remaining-goal.txt records the goal.
+This is not a claim that every repository target or historical module passes.
+FTN.lean was not modified by this checkpoint.

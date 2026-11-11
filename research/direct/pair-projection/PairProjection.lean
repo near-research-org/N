@@ -3,24 +3,29 @@ import SpinProjection
 import Statements
 
 /-!
-# The pairs, continuous: every two arrows projected on each other
+# Finite projections of sampled return-cycle positions
 
-The arrows of reach `N` are `ε ^ (i·τ·a/n)` for ticks `a < n ≤ N` sharing no spin at the origin.
-Each is a continuous direction, not a sign. Proved here: add up, over every two arrows, the
-projection of one on the other (the cosine of the turn between them); the total is the force
-composed with itself. And if that total stays within time, the Riemann Hypothesis follows.
-No `+1, −1, 0` appears in the statement. Standard axioms only.
+The indices are pairs `(n, a)` with `a < n ≤ R` and `a.Coprime n`.
+The position `ball n a` is a sample of a continuous cycle; `n` need not
+be prime and is not the name of an additional prime spin. The finite sum
+of pairwise real projections equals the square of the accumulated scalar
+reading. Its stated growth bound implies the Riemann Hypothesis.
+
+These are finite sums, not native angular integrals. The multiplication
+used to calculate a real projection is not FTN origin-meeting composition.
+The identity proved here does not establish the conversation's claimed
+integral of two arbitrary prime spins. Standard axioms only.
 -/
 
 namespace N
 
 open Finset
 
-/-- The arrows of reach `N`: the pairs of ticks `(n, a)` with `a < n ≤ N` sharing no spin. -/
+/-- Samples indexed by positive cycle periods n and coprime positions a < n. -/
 def arrows (R : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
   (Icc 1 R).sigma fun n => (range n).filter fun a => a.Coprime n
 
-/-- **The force is the total of the arrows.** -/
+/-- The finite position sum equals the core's accumulated integer reading. -/
 theorem sum_arrows (R : ℕ) : ∑ p ∈ arrows R, ball p.1 (p.2 : ℝ) = ((walk R : ℤ) : ℂ) := by
   unfold arrows
   rw [Finset.sum_sigma]
@@ -45,7 +50,8 @@ noncomputable def pairProjection (R : ℕ) : ℝ :=
   ∑ p ∈ arrows R, ∑ q ∈ arrows R,
     Real.cos (τ * ((p.2 : ℝ) / p.1 - (q.2 : ℝ) / q.1))
 
-/-- **The pair projection is the force composed with itself.** -/
+/-- The pair projection is the square of the accumulated scalar reading. This ordinary
+multiplication is not the origin-meeting meaning of FTN composition. -/
 theorem pairProjection_eq (R : ℕ) : pairProjection R = ((walk R : ℤ) : ℝ) ^ 2 := by
   have hprod : (∑ p ∈ arrows R, ball p.1 (p.2 : ℝ)) *
       (starRingEnd ℂ) (∑ q ∈ arrows R, ball q.1 (q.2 : ℝ))
@@ -58,7 +64,8 @@ theorem pairProjection_eq (R : ℕ) : pairProjection R = ((walk R : ℤ) : ℝ) 
   rw [← hre]
   simp [sq]
 
-/-- **The pair law, continuous.** The pair projection stays within time. -/
+/-- The growth bound on the finite projection sum, with every positive
+exponent allowance and a constant independent of the endpoint. -/
 def PairProjectionLaw : Prop :=
   ∀ δ : ℝ, 0 < δ → ∃ C : ℝ, ∀ R : ℕ, 1 ≤ R → pairProjection R ≤ C * (R : ℝ) ^ (1 + δ)
 

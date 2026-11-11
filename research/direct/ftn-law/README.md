@@ -1,5 +1,10 @@
 # The gap in FTN.lean's own terms
 
+**Historical implementation record.** The user later rejected the invented
+`own` notation. This file records the earlier Lean change; it must not be read
+as evidence that its displayed law is in the user's accepted FTN syntax.
+See `research/NOTATION.md` for the corrected source of notation.
+
 Written 2026-11-10. This changes `FTN.lean` itself, at Pedro's instruction.
 
 ## What changed in FTN.lean

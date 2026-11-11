@@ -3,15 +3,21 @@ import BirthProduct
 import BirthTotal
 
 /-!
-# FTN proper: spins, own numbers, the derivative and the integral
+# Prime-spin notation and the existing real-valued calculus
 
-Proposal. `FTN.lean` is unchanged. Written to match `research/NOTATION.md`.
+`FTN.lean` is unchanged. The prime-position notation and base-ε identity below
+are proved against it. The remaining real-valued calculus is used by the existing
+RH reductions; it is not a verified implementation of the entire FTN syntax in
+`research/NOTATION.md`. In particular, the user rejected the name `own` and the
+F/DF presentation. Keeping those implementation names does not make them accepted
+FTN notation.
 
-* `p ^τ t`: spin `p` at time `t`.
-* `own b`: a base's own number, the power of ε that equals it. `own ε = 1`.
+* `spin' p t`: internal position of spin `p` at shared time `t`.
+* `own b`: the historical implementation name for the base-ε logarithm.
 * `derivative F t`: how fast `F` is changing at time `t`, read forward in time. The speed.
-* `integral f t`: how much has built up from the start to time `t` when `f` is the speed. The
-  distance. It is defined as the opposite of the derivative, with no sums and no steps.
+* `integral f t`: a zero-initial primitive when `IsIntegral` has a witness; it
+  defaults to zero otherwise. Physical distance or a proposed ε-integral must
+  be related to this function by a proof, not by its name.
 
 Standard axioms only.
 -/
@@ -20,17 +26,16 @@ namespace N
 
 open Set Filter Topology MeasureTheory
 
-/-- **`p ^τ t`: spin `p` at time `t`.** The base names the spin. -/
+/-- Internal position at shared time. No surface operator is installed. -/
 noncomputable def spin' (p : ℕ) (t : ℝ) : ℂ := ball p t
 
-@[inherit_doc] notation:75 p " ^τ " t => spin' p t
 
-/-- Spin 1 is ε: `1 ^τ t = ε ^ (i·τ·t)`. -/
-theorem spin_one_eq_eps (t : ℝ) : (1 ^τ t) = (ε : ℂ) ^ (Complex.I * τ * t) := by
+/-- The internal position of spin 1 uses the base-epsilon complex exponential. -/
+theorem spin_one_eq_eps (t : ℝ) : (spin' 1 t) = (ε : ℂ) ^ (Complex.I * τ * t) := by
   unfold spin'; rw [ball_eq_eps]; simp
 
 /-- At a tick, spin `p` is at the origin exactly when `p` divides the tick. -/
-theorem spin_origin {p : ℕ} (hp : 0 < p) (n : ℕ) : (p ^τ (n : ℝ)) = 1 ↔ p ∣ n := home_iff hp n
+theorem spin_origin {p : ℕ} (hp : 0 < p) (n : ℕ) : (spin' p (n : ℝ)) = 1 ↔ p ∣ n := home_iff hp n
 
 theorem own_eq_log (b : ℝ) : own b = Real.log b := by unfold own Real.logb; rw [log_eps, div_one]
 
@@ -68,11 +73,13 @@ theorem derivative_eps (t : ℝ) : derivative (fun t => ε ^ t) t = ε ^ t := by
   have h := derivative_base ε_pos 1 t
   simpa [own_eps] using h
 
-/-- `F` is the distance when `f` is the speed: it starts at 0 and changes at `f`. -/
+/-- A continuous zero-initial primitive with the specified right derivative at
+every nonnegative time. This is a condition on real-valued functions. -/
 def IsIntegral (F f : ℝ → ℝ) : Prop :=
   F 0 = 0 ∧ Continuous F ∧ ∀ t : ℝ, 0 ≤ t → HasDerivWithinAt F (f t) (Ioi t) t
 
-/-- **The integral:** how much has built up from the start to time `t` when `f` is the speed. -/
+/-- The existing real-valued primitive selector. When no `IsIntegral` witness
+exists, the value is defined to be zero; that branch is not a physical integral. -/
 noncomputable def integral (f : ℝ → ℝ) (t : ℝ) : ℝ := by
   classical exact if h : ∃ F, IsIntegral F f then (Classical.choose h) t else 0
 
@@ -111,7 +118,8 @@ theorem integral_const (c : ℝ) {t : ℝ} (ht : 0 ≤ t) : integral (fun _ => c
 theorem integral_spin {t : ℝ} (ht : 0 ≤ t) : integral (fun _ => τ) t = t * τ := by
   rw [integral_const τ ht, mul_comm]
 
-/-- **ε is its own integral:** by time `t`, `ε ^ t` has built up `ε ^ t`, counted from its start. -/
+/-- The zero-initial primitive of the real exponential. This is not the integral
+of the rotating position written `ε ^ (t·τ)` in the user's FTN syntax. -/
 theorem integral_eps {t : ℝ} (ht : 0 ≤ t) : integral (fun t => ε ^ t) t = ε ^ t - 1 := by
   refine integral_eq (F := fun t => ε ^ t - 1) ⟨by simp, ?_, fun x _ => ?_⟩ ht
   · simp only [eps_rpow]; fun_prop

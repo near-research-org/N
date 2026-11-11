@@ -3,27 +3,32 @@ import FTNCalculus
 import Statements
 
 /-!
-# FTN calculus in two variables, and the gap in it
+# Auxiliary real-valued two-variable calculus and the RH bound
 
-Extends `FTNCalculus` from one variable to two.
+Extends `FTNCalculus` from one variable to two real integration arguments.
+This does not implement FTN composition as simultaneous origin-meeting,
+and does not define independent prime-base coordinates. `spinAt` below is
+a derived scalar reading, not a continuous individual prime-spin position.
 
 * `partial₁ P s t`, `partial₂ P s t`: the derivative of `P` in one variable, the other held still.
 * `integral₂ f s t`: the integral of `f` over two variables, up to `s` in the first and `t` in the
   second.
-* `spinAt x`: the spin of the tick in progress at time `x`.
-* `force t`: the integral of the spins up to `t`.
+* `spinAt x`: the integer observation at `floor x + 1`, held across an interval.
+* `force t`: the integral of those held observations up to `t`.
 
-Proved: the two-variable integral of the spins is the force composed with itself,
-`integral₂ = force s · force t`; its two partial derivatives give back the spins (the differential
-equation it solves); and if that integral, on the diagonal, stays within time, the Riemann
-Hypothesis follows. Standard axioms only.
+Proved: the integral of the product of two derived scalar readings equals
+`force s · force t`. Its mixed derivative gives the same scalar product.
+This ordinary multiplication is distinct from origin-meeting. The specified
+diagonal growth bound implies the Riemann Hypothesis. Standard axioms only.
 -/
 
 namespace N
 
 open Set Filter Topology MeasureTheory
 
-/-- **The spin at time `x`:** the spin of the tick in progress. -/
+/-- The derived scalar reading assigned to the real interval containing `x`.
+Both the base family and the observations in `spin` use `floor x + 1`.
+This is not the origin rule evaluated at the actual continuous argument `x`. -/
 noncomputable def spinAt (x : ℝ) : ℝ := (spin (⌊x⌋₊ + 1) : ℝ)
 
 theorem measurable_spinAt : Measurable spinAt :=
@@ -51,7 +56,7 @@ theorem spinAt_rightCont {t : ℝ} (ht : 0 ≤ t) : ContinuousWithinAt spinAt (I
     simp only [spinAt, this]
   exact continuousWithinAt_const.congr_of_eventuallyEq hev rfl
 
-/-- The spins have an integral. -/
+/-- The interval-held observations have a primitive. -/
 theorem isIntegral_spinAt : IsIntegral (fun t => ∫ x in (0 : ℝ)..t, spinAt x) spinAt := by
   refine ⟨by simp, intervalIntegral.continuous_primitive intervalIntegrable_spinAt 0, fun t ht => ?_⟩
   exact (intervalIntegral.integral_hasDerivWithinAt_right (s := Ici t) (t := Ioi t)
@@ -59,7 +64,7 @@ theorem isIntegral_spinAt : IsIntegral (fun t => ∫ x in (0 : ℝ)..t, spinAt x
     (measurable_spinAt.stronglyMeasurable.stronglyMeasurableAtFilter) (spinAt_rightCont ht)).mono
     Ioi_subset_Ici_self
 
-/-- **The force:** the integral of the spins up to time `t`. -/
+/-- **The force:** the integral of the interval-held observations up to time `t`. -/
 noncomputable def force (t : ℝ) : ℝ := integral spinAt t
 
 theorem force_eq {t : ℝ} (ht : 0 ≤ t) : force t = ∫ x in (0 : ℝ)..t, spinAt x :=
@@ -104,7 +109,7 @@ noncomputable def partial₁ (P : ℝ → ℝ → ℝ) (s t : ℝ) : ℝ := deri
 /-- **The derivative in the second variable,** the first held still. -/
 noncomputable def partial₂ (P : ℝ → ℝ → ℝ) (s t : ℝ) : ℝ := derivative (fun x => P s x) t
 
-/-- **The two-variable integral of the spins is the force composed with itself.** -/
+/-- The integral of the product separates into the product of scalar primitives. -/
 theorem integral₂_spin {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
     integral₂ (fun a b => spinAt a * spinAt b) s t = force s * force t := by
   unfold integral₂
@@ -117,7 +122,7 @@ theorem integral₂_spin {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) :
 theorem hasDeriv_force {t : ℝ} (ht : 0 ≤ t) : HasDerivWithinAt force (spinAt t) (Ioi t) t :=
   (isIntegral_spinAt.2.2 t ht).congr (fun x hx => force_eq (ht.trans (le_of_lt hx))) (force_eq ht)
 
-/-- The derivative of the force is the spin. -/
+/-- The right derivative of the scalar primitive is the derived reading. -/
 theorem derivative_force {t : ℝ} (ht : 0 ≤ t) : derivative force t = spinAt t :=
   derivative_eq (hasDeriv_force ht)
 
@@ -128,13 +133,13 @@ theorem partial₁_pairs {s : ℝ} (hs : 0 ≤ s) (t : ℝ) :
   derivative_eq ((hasDeriv_force hs).mul_const (force t))
 
 /-- **The differential equation, second variable:** and the derivative of that in `t` is the two
-spins composed. -/
+derived readings multiplied. -/
 theorem partial₂_partial₁_pairs (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     partial₂ (fun s t => spinAt s * force t) s t = spinAt s * spinAt t :=
   derivative_eq ((hasDeriv_force ht).const_mul (spinAt s))
 
-/-- **The pair law, in two variables.** The integral of two spins composed, up to `t` in both
-variables, stays within time. -/
+/-- The diagonal bound on this auxiliary integral of derived scalar readings.
+This is not a definition of an integral of origin-meeting events. -/
 def PairIntegralLaw : Prop :=
   ∀ δ : ℝ, 0 < δ → ∃ C : ℝ, ∀ t : ℝ, 1 ≤ t →
     integral₂ (fun a b => spinAt a * spinAt b) t t ≤ C * t ^ (1 + δ)
