@@ -8,6 +8,10 @@ import FTN
 #print axioms N.tickBirths_eq_births
 #print axioms N.tickSpin_eq_spin
 #print axioms N.tickForce_eq_walk
+#print axioms FTN.seq_grown
+#print axioms FTN.distanceEq_iff_grown_eq
+#print axioms FTN.hasDerivAt_atom_epsilon_up_grown
+#print axioms FTN.hasDerivAt_epsilon_grown
 
 example : N.tickSpin 5 = -1 := by decide
 example : N.tickForce 5 = -2 := by decide

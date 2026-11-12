@@ -1,0 +1,51 @@
+-- Confirmed FTN 1-line laws and multi-line variable-scoped systems (all must hold with ✓)
+
+-- 1. Independent 1-line laws (delimited by blank/comment lines)
+2↑τ = ε↑(2·τ)
+
+3↑(2·τ) = ε↑(6·τ)
+
+p↑τ = ε↑(p·τ)
+
+p↑(t/p·τ) = ε↑(t·τ)
+
+p↑(t/p·τ) = q↑(t/q·τ)
+
+3↑τ = 2↑(3/2·τ)
+
+2↑(1/2·τ) = ε↑τ
+
+p↑(q·τ) = q↑(p·τ)
+
+ε↑τ ε↓τ = ε↑(0·τ)
+
+p↑(t·τ) p↓(t·τ) = ε↑(0·τ)
+
+p↑(t·τ) p↑(u·τ) = p↑(u·τ) p↑(t·τ)
+
+-- 2. Multi-line variable-scoped blocks
+2↑(t·τ) = ε↑(u·τ)
+2↑(u·τ) = ε↑(v·τ)
+2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)
+
+p↑(t·τ) = ε↑(u·τ)
+p↑(t·τ) = q↑(u/q·τ)
+
+p↑(t·τ) = ε↑(u·τ)
+q↑(u/q·τ) = ε↑(v·τ)
+r↑(v/r·τ) = p↑(t·τ)
+
+q↑(r·τ) = ε↑(u·τ)
+p↑(r·τ) = ε↑(v·τ)
+p↑(u·τ) = q↑(v·τ)
+
+ε↑(t·τ) ε↑(u·τ) = ε↑(v·τ)
+p↑(t·τ) p↑(u·τ) = p↑(v·τ)
+
+p↑(t·τ) = q↑(t·τ)
+p↑τ = q↑τ
+
+-- Reusing `t, u, v` in a fresh block after a blank line starts a fresh scope
+3↑(t·τ) = ε↑(u·τ)
+3↑(u·τ) = ε↑(v·τ)
+3↑(t·τ) 3↑(t·τ) 3↑(t·τ) = ε↑(v·τ)

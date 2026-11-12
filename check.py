@@ -2,7 +2,8 @@
 """Compile FTN and independent, unconditional benchmarks. Open proofs exit 1.
 
 Configure a built, pinned Mathlib with --mathlib PATH, or run `lake update`
-and `lake exe cache get` first. No N/Bend runtime or GRH build cache is used.
+and `lake exe cache get` first. `FTN.n` is checked and verified in sync with
+`FTN.lean` via Bend 2 before Lean compilation; no GRH build cache is used.
 """
 import argparse
 from datetime import datetime, timezone
@@ -14,6 +15,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parent
 BUILD = ROOT / ".build"
@@ -128,6 +130,61 @@ def compile_file(lean, paths, repo, module, target=False, declaration=None):
             "other_output": other_output, "stderr": process.stderr, "log": str(log)}
 
 
+def find_bend_binary():
+    selected = os.environ.get("FTN_BEND") or shutil.which("bend")
+    if not selected:
+        candidate = Path.home() / ".bend/bin/bend"
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            selected = str(candidate)
+    if not selected:
+        raise RuntimeError("Bend 2 is not installed; set FTN_BEND or install ~/.bend/bin/bend")
+    return selected
+
+
+def verify_ftn_transpile(root=ROOT, bend=None):
+    ftn_n = root / "FTN.n"
+    ftn_lean = root / "FTN.lean"
+    main_bend = root / "src/bend/main.bend"
+    for required in (ftn_n, ftn_lean, main_bend):
+        if not required.is_file():
+            return {"status": "build_error", "error": f"Missing required file: {required}"}
+    try:
+        bend_bin = bend or find_bend_binary()
+    except RuntimeError as exc:
+        return {"status": "build_error", "error": str(exc)}
+    with tempfile.TemporaryDirectory(prefix="bend-sync-") as tmp_dir:
+        tmp_out = Path(tmp_dir) / "FTN.lean"
+        proc = subprocess.run(
+            [bend_bin, str(main_bend), "transpile", str(ftn_n), str(tmp_out)],
+            cwd=root,
+            text=True,
+            capture_output=True,
+        )
+        if proc.returncode != 0 or not tmp_out.is_file():
+            return {
+                "status": "build_error",
+                "exit_code": proc.returncode,
+                "stdout": proc.stdout,
+                "stderr": proc.stderr,
+                "error": "Bend 2 FTN.n transpilation failed",
+            }
+        expected = tmp_out.read_bytes()
+    actual = ftn_lean.read_bytes()
+    if expected != actual:
+        return {
+            "status": "build_error",
+            "exit_code": 0,
+            "expected_sha256": hashlib.sha256(expected).hexdigest(),
+            "actual_sha256": hashlib.sha256(actual).hexdigest(),
+            "error": "FTN.lean is out of sync with FTN.n; regenerate via bend src/bend/main.bend transpile FTN.n FTN.lean",
+        }
+    return {
+        "status": "checked",
+        "ftn_n_sha256": hashlib.sha256(ftn_n.read_bytes()).hexdigest(),
+        "foundation_sha256": hashlib.sha256(actual).hexdigest(),
+    }
+
+
 def main():
     registry = json.loads((ROOT / "benchmarks/math.json").read_text())["targets"]
     groups = {
@@ -143,7 +200,7 @@ def main():
     parser.add_argument("--only", choices=sorted({t["id"] for t in registry} | groups.keys()))
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--with-observations", action="store_true",
-                        help="Also evaluate the strict full-system physics/economics gate")
+                       help="Also evaluate the strict full-system physics/economics gate")
     scope.add_argument("--math-only", action="store_true", help="Omit the empirical gate from the default full run")
     args = parser.parse_args()
     try:
@@ -151,12 +208,23 @@ def main():
     except (RuntimeError, OSError, subprocess.CalledProcessError) as exc:
         print(f"SETUP ERROR: {exc}", file=sys.stderr)
         return 2
+    bend_sync = verify_ftn_transpile(ROOT)
     report = {"lean": version, "mathlib_revision": PIN,
               "started_at_utc": datetime.now(timezone.utc).isoformat(),
               "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               "registry_sha256": hashlib.sha256((ROOT / "benchmarks/math.json").read_bytes()).hexdigest(),
+              "ftn_n_sha256": (hashlib.sha256((ROOT / "FTN.n").read_bytes()).hexdigest()
+                               if (ROOT / "FTN.n").is_file() else None),
               "foundation_sha256": hashlib.sha256((ROOT / "FTN.lean").read_bytes()).hexdigest(),
+              "bend_sync": bend_sync,
               "results": [], "targets": []}
+    print(f"FTN/FTN.n: {bend_sync['status'].upper()}", flush=True)
+    if bend_sync["status"] != "checked":
+        print(bend_sync.get("error", "Bend 2 sync error"), flush=True)
+        if bend_sync.get("stderr"):
+            print(bend_sync["stderr"].strip(), flush=True)
+        for suffix in (".olean", ".olean.server", ".olean.private", ".ilean"):
+            (BUILD / ("FTN" + suffix)).unlink(missing_ok=True)
 
     def run(repo, module, target=False, extra=(), declaration=None):
         shared = [ROOT / p / ".build" for p in ("math/Progress", "math/GRH", "math/PvsNP",
@@ -168,7 +236,7 @@ def main():
             print(message.get("data", message), flush=True)
         return result["status"] in ("checked", "proved")
 
-    core_ok = run(ROOT, "FTN")
+    core_ok = bend_sync["status"] == "checked" and run(ROOT, "FTN")
     if core_ok:
         core_ok = run(ROOT, "Checks")
     if core_ok and not args.foundation_only:
@@ -234,7 +302,8 @@ def main():
         "millennium_families": sorted({t["family"] for t in report["targets"] if t.get("family")}),
         "statement_incomplete": [t["id"] for t in report["targets"] if t["status"] == "statement_incomplete"],
     }
-    report["status"] = ("build_error" if any(r["status"] == "build_error" for r in report["results"])
+    report["status"] = ("build_error" if bend_sync["status"] != "checked"
+                        or any(r["status"] == "build_error" for r in report["results"])
                         or any(r["status"] == "build_error" for r in report["targets"])
                         or report.get("derivations", {}).get("status") == "build_error"
                         or any(r["status"] == "build_error" for r in report.get("observations", {}).values())
