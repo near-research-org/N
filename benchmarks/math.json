@@ -10,14 +10,13 @@
       "repo": "math/GRH",
       "module": "RH",
       "declaration": "riemann_hypothesis",
-      "dependencies": [
-        "RHBridge",
-        "Statements"
-      ],
-      "frontier": "Prove a uniform-in-horizon bound for the actual FTN force for each 0 < epsilon < 1/2. The exponent cases epsilon >= 1/2 and zero horizon are closed inside the original unconditional proof.",
-      "ftn_connection": "Proved analytic bridge from the FTN force bound to RH.",
+      "dependencies": [],
+      "frontier": "Prove that for every q : FTN.PrimeBase, the 1D finite-horizon FTN spin-walk accumulation J q U = ∫ u in (0 : ℝ)..U, (FTN.ruleDistance ⌊(ε↑(u·τ)).grown⌋₊).epsilonAmount * ((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown settles as U → ∞ (atTop) to ((ε↑(y₁·τ)) (ε↓(y₂·τ))).epsilonAmount for some y₁, y₂ : FTN.ForwardAmount.",
+      "ftn_connection": "FTN.lean is transpiled from FTN.n by Bend 2; RH.lean (importing only FTN) proves unconditional sufficiency of 1D finite-horizon FTN spin-walk convergence (rh_of_ftn_spin_horizon_convergence, eliminating ℂ from the open target), converse non-vacuity for all q : PrimeBase under the Mertens RH bound (ftn_spin_horizon_convergence_of_spin_bound), Abelian limit pins at q = 2 and q ≥ 3, and unconditional FTN prime-birth stabilization, full N.bornBy Euler-damping annihilation of the big-bang baseline, square-root prime-birth renewal, and harmonic-floor renewal convergence.",
       "sources": [
-        "math/GRH/RHBridge.lean"
+        "FTN.n",
+        "FTN.lean",
+        "math/GRH/RH.lean"
       ]
     },
     {

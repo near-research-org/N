@@ -139,6 +139,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   <button type="button" role="tab" id="tab-c" aria-controls="cstage" aria-selected="false" title="the walk in its cone">√t</button>
   <button type="button" role="tab" id="tab-p" aria-controls="pstage" aria-selected="false" title="N's spins against 1/ζ">1/ζ</button>
   <button type="button" role="tab" id="tab-r" aria-controls="rstage" aria-selected="false" title="the births at every spin speed">τ</button>
+  <button type="button" role="tab" id="tab-b" aria-controls="bstage" aria-selected="false" title="the walk squared, split into blocks">F²</button>
 </div>
 <div id="compare">
   <section class="panel on" id="zstage" role="tabpanel" aria-labelledby="tab-z">
@@ -168,6 +169,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
         <label for="r-range"><select id="r-range" aria-label="how far"><option value="1000">to 1k</option><option value="100000" selected>to 100k</option><option value="1000000">to 1M</option></select></label>
         <label for="r-view"><select id="r-view" aria-label="view"><option value="2" selected>2D</option><option value="3">3D</option></select></label></div></div>
     <div class="plot"><canvas id="rc"></canvas><div id="r3" style="position:absolute;inset:0;display:none"></div></div>
+  </section>
+  <section class="panel" id="bstage" role="tabpanel" aria-labelledby="tab-b">
+    <div class="ptop"><div class="hud"><p><span class="dim">F²</span><b id="b-f" class="num">0</b><span class="dim gap">E</span> <span id="b-e" class="num">0</span><span class="dim gap">2X</span> <span id="b-x" class="num">0</span></p></div>
+      <div class="pctl"><label for="b-range"><select id="b-range" aria-label="reach"><option value="step" selected>reach t</option><option value="1000">reach 1k</option><option value="100000">reach 100k</option><option value="1000000">reach 1M</option></select></label></div></div>
+    <div class="plot"><canvas id="bc"></canvas></div>
+    <div class="legend"><span class="plain" id="b-read"></span></div>
   </section>
 </div>
 </main>
@@ -861,9 +868,33 @@ function drawRidges3(src, R) {
   s.onload = () => { if (active === 'rstage' && $('r-view').value === '3') drawRidges(TAU); }; document.head.appendChild(s);
 }
 
+// --- the walk squared, by blocks (093 README, 2026-11-09). Cut ticks 1‥N into blocks of √N ticks; B is a block's own
+// sum of spins. Then F² = E + 2X exactly: E = Σ B² (what survives inside the blocks), X = Σ over pairs of blocks of
+// B·B (how the blocks line up). E and X both under N^(1+ε) would give RH; neither bound is proved.
+const bc = $('bc'), bstage = $('bstage');
+const fmtInt = v => Math.round(v).toLocaleString('en-US').replace('-', '−');
+function drawBlocks(tau) {
+  const { g, W, H } = fitCanvas(bc); if (!W || !H) return;
+  const box = plotBox(bstage, null, W, H);
+  const mode = $('b-range').value, inStep = mode === 'step', N = inStep ? Math.floor(tau + 1e-9) : +mode, R = inStep ? SX : N;
+  const w = Math.max(1, Math.floor(Math.sqrt(Math.max(N, 1)))), B = []; let E = 0, Xa = 0, top = 2;
+  for (let s = 0; s < N; s += w) { const e = Math.min(N, s + w), b = walkAt(e) - walkAt(s); B.push([s, e, b]); E += b * b; Xa += walkAt(s) * b; top = Math.max(top, Math.abs(b)); }
+  const F = walkAt(N), Ym = top * 1.2;
+  const X = v => box.L + (box.R - box.L) * v / R, Y = v => (box.T + box.B) / 2 - (box.B - box.T) / 2 * v / Ym;
+  gridAxes(g, box, X, Y, 0, R, -Ym, Ym);
+  g.strokeStyle = css('--dim'); g.lineWidth = 1; g.beginPath(); g.moveTo(box.L, Y(0)); g.lineTo(box.R, Y(0)); g.stroke();
+  const up = css('--n'), down = css('--z');
+  for (const [s, e, b] of B) { if (!b) continue; const x0 = X(s), x1 = X(e), gap = x1 - x0 > 4 ? 1 : 0;
+    g.fillStyle = b > 0 ? up : down; g.fillRect(x0 + gap, Math.min(Y(0), Y(b)), Math.max(1, x1 - x0 - 2 * gap), Math.abs(Y(b) - Y(0))); }
+  $('b-f').textContent = fmtInt(F * F); $('b-e').textContent = fmtInt(E); $('b-x').textContent = fmtInt(2 * Xa);
+  $('b-read').textContent = N < 1 ? 'Each bar is one block of √N ticks: the sum of its spins.'
+    : 'Reach ' + fmtInt(N) + ', blocks of ' + w + ' ticks. Walk F = ' + fmtInt(F) + '. E/N = ' + (E / N).toFixed(2) + ', X/N = ' + (Xa / N).toFixed(2).replace('-', '−')
+      + '. F² = E + 2X exactly. RH follows if E and X both stay under N^(1+ε); neither is proved.';
+}
+
 // --- the tabs: one comparison at a time, beside N ---
-const TABS = [['tab-z', 'zstage'], ['tab-s', 'sstage'], ['tab-c', 'cstage'], ['tab-p', 'pstage'], ['tab-r', 'rstage']];
-const DRAW = { zstage: drawZeta, sstage: drawStair, cstage: drawCone, pstage: drawSpins, rstage: drawRidges };
+const TABS = [['tab-z', 'zstage'], ['tab-s', 'sstage'], ['tab-c', 'cstage'], ['tab-p', 'pstage'], ['tab-r', 'rstage'], ['tab-b', 'bstage']];
+const DRAW = { zstage: drawZeta, sstage: drawStair, cstage: drawCone, pstage: drawSpins, rstage: drawRidges, bstage: drawBlocks };
 let active = 'zstage';
 function drawPanels(tau) { DRAW[active](tau); }
 function pick(id) {
@@ -921,6 +952,7 @@ $('n-view').addEventListener('change', () => {
   faceOrbits(); show(TAU);
 });
 $('c-range').addEventListener('change', () => drawCone(TAU));
+$('b-range').addEventListener('change', () => drawBlocks(TAU));
 ['p-sigma', 'p-height', 'p-range'].forEach(id => $(id).addEventListener('input', () => drawSpins(TAU)));
 ['r-src', 'r-range', 'r-view'].forEach(id => $(id).addEventListener('change', () => drawRidges(TAU)));
 

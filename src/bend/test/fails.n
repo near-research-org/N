@@ -1,0 +1,47 @@
+-- Syntactically valid FTN blocks that are mathematically FALSE or VACUOUS (all must fail with ✗)
+
+-- 1. False 1-line laws
+2↑τ = ε↑(3·τ)
+
+p↑(t·τ) = ε↑(t·τ)
+
+2↑τ = 2↓τ
+
+-- 2. Satisfiable premises with non-entailed conclusion
+2↑(t·τ) = ε↑(u·τ)
+2↑(u·τ) = ε↑(v·τ)
+2↑(t·τ) = ε↑(v·τ)
+
+-- 3. Invalid cancellation by potentially-zero `p - q` (fails at p = q = 2, t = 1)
+p↑(t·τ) = q↑(t·τ)
+ε↑(t·τ) = ε↑(0·τ)
+
+-- 4. Vacuous / unsatisfiable premises over PrimeBase & positive ForwardAmount
+2↑τ = ε↑(3·τ)
+5↑τ = ε↑(7·τ)
+
+ε↑(t·τ) = ε↑(0·τ)
+2↑(t·τ) = ε↑(0·τ)
+
+ε↑(t·τ) = ε↓(u·τ)
+2↑(t·τ) = 2↓(u·τ)
+
+2↑(t·τ) = ε↑(u·τ)
+3↑(t·τ) = ε↑(u·τ)
+5↑(t·τ) = ε↑(u·τ)
+
+p↑τ = ε↑(4·τ)
+p↑(2·τ) = ε↑(8·τ)
+
+p↑τ = ε↑τ
+p↑(t·τ) = ε↑(t·τ)
+
+ε↑(t·τ) ε↑(u·τ) = ε↑(v·τ)
+ε↑(v·τ) ε↑(x·τ) = ε↑(t·τ)
+ε↑(u·τ) = ε↓(x·τ)
+
+-- 5. Blank-line scope boundary breaks variable sharing between lines
+2↑(t·τ) = ε↑(u·τ)
+
+2↑(u·τ) = ε↑(v·τ)
+2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)

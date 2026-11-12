@@ -1,0 +1,87 @@
+-- =============================================================================
+-- FTN.n — Fundamental Theory of N (Confirmed Syntax & Scoped Laws)
+-- =============================================================================
+-- Checked and transpiled to FTN.lean by Bend 2 (`src/bend/main.bend`).
+-- Every 1-line law and contiguous multi-line scoped block in this file lives
+-- directly on the confirmed FTN syntax tree (`research/NOTATION.md`) and
+-- transpiles to an unconditionally proved theorem in `FTN.lean`.
+--
+-- Blank lines (and comment lines) delimit variable scopes: contiguous equation
+-- lines share their variables as a scoped system, while separated blocks are
+-- independent.
+--
+-- Classical PDEs, order inequalities, and improper scale integrals are NOT
+-- confirmed FTN syntax and do not appear here.
+-- =============================================================================
+
+-- 1. Base Normalization (`ε` is priorless unit base 1; prime `p` has period `p`)
+
+2↑τ = ε↑(2·τ)
+
+3↑τ = ε↑(3·τ)
+
+5↑τ = ε↑(5·τ)
+
+3↑(2·τ) = ε↑(6·τ)
+
+p↑τ = ε↑(p·τ)
+
+-- 2. Shared-Time Prime Projection & Fractional Ratios
+
+p↑(t/p·τ) = ε↑(t·τ)
+
+p↑(t/p·τ) = q↑(t/q·τ)
+
+3↑τ = 2↑(3/2·τ)
+
+2↑(1/2·τ) = ε↑τ
+
+2↑(3·τ) = 3↑(2·τ)
+
+p↑(q·τ) = q↑(p·τ)
+
+-- 3. Directed Reversal (`↓`) & Sequential Spin Juxtaposition
+
+ε↑τ ε↓τ = ε↑(0·τ)
+
+p↑τ p↓τ = ε↑(0·τ)
+
+ε↑(t·τ) ε↓(t·τ) = ε↑(0·τ)
+
+p↑(t·τ) p↓(t·τ) = ε↑(0·τ)
+
+p↑(t·τ) p↑(u·τ) = p↑(u·τ) p↑(t·τ)
+
+-- 4. Multi-Line Scoped Systems (Contiguous Lines Share Variable Scope)
+
+-- Stepwise spin-2 doubling (`u` names the first run; `v` names the second run)
+2↑(t·τ) = ε↑(u·τ)
+2↑(u·τ) = ε↑(v·τ)
+2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)
+
+-- Variable-prime base conversion (`u` names `p`'s forward distance)
+p↑(t·τ) = ε↑(u·τ)
+p↑(t·τ) = q↑(u/q·τ)
+
+-- Chained three-prime conversion (`p` -> `q` -> `r`)
+p↑(t·τ) = ε↑(u·τ)
+q↑(u/q·τ) = ε↑(v·τ)
+r↑(v/r·τ) = p↑(t·τ)
+
+-- Three-prime composition (`p`, `q`, `r` meeting through named distances `u`, `v`)
+q↑(r·τ) = ε↑(u·τ)
+p↑(r·τ) = ε↑(v·τ)
+p↑(u·τ) = q↑(v·τ)
+
+-- Distributive prime turn accumulation across sequential steps
+ε↑(t·τ) ε↑(u·τ) = ε↑(v·τ)
+p↑(t·τ) p↑(u·τ) = p↑(v·τ)
+
+-- Directed step-and-reverse recovery across primes
+p↑(t·τ) = ε↑(u·τ)
+q↑(x·τ) = ε↑(y·τ)
+ε↑(u·τ) ε↑(y·τ) q↓(x·τ) = p↑(t·τ)
+
+-- Shared positive forward rate equates prime periods
+p↑(t·τ) = q↑(t·τ)
+p↑τ = q↑τ

@@ -12,17 +12,97 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
+Confirmed `.n` surface syntax and multi-line variable scope (2026-11-11):
+- **Directed spin arrows (`↑` and `↓`):** Forward spin powers use `↑` (`b↑τ`,
+  `b↑(x·τ)`, `b↑(x/d·τ)`) and reverse spin powers use `↓` (`b↓τ`, `b↓(x·τ)`,
+  `b↓(x/d·τ)`). Caret `^`, unary/binary `-` and `+`, coefficient products
+  (`2t`, `2·t`, `p·t`, `q·r`, `a·b`, `p t`, `2 3`), inner parentheses inside
+  `↑(...)`/`↓(...)`, dot between spin powers (`2↑τ · 3↑τ`), jammed spin powers
+  without space (`2↑τ3↑τ`), inequalities/calculus (`≤`, `∂`, `∫`, `log`), and
+  English prefix tags (`at origin:`, `not at origin:`, `with spin ...`) are
+  banned in `.n` and rejected by the Bend 2 reader.
+- **Bases, positive forward amounts, and turn arguments:** Bases are `ε`
+  (base 1), prime numerals (`2, 3, 5, ...`), or prime letters
+  (`p, q, r : PrimeBase`). Turn-amount variable letters
+  (`t, u, v, x, y, a, b, c`) denote strictly positive forward amounts
+  (`ForwardAmount := {t : ℝ // 0 < t}`); denominator meta-letter `d` is not a
+  variable letter. Inside `↑(...)` and `↓(...)`, only `x·τ` or `x/d·τ` (plus
+  bare `b↑τ` and `b↓τ`) are allowed, where `x` is a nonnegative integer
+  numeral, a prime letter (`p, q, r`), or a forward variable
+  (`t, u, v, x, y, a, b, c`), and `d` is a positive integer numeral or a prime
+  letter (`p, q, r`).
+- **Sequential juxtaposition:** Space juxtaposes spin powers sequentially
+  left-to-right on either side of `=` (for example `p↑(t·τ) p↓(t·τ) = ε↑(0·τ)`
+  and `2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)`).
+- **Multi-line variable scope (systems of equations):** Blank lines (and
+  comment lines) delimit variable scopes; contiguous non-blank `.n` equation
+  lines form a single shared-variable block. Because both nesting powers inside
+  powers and writing coefficient products such as `p·t` are banned, naming an
+  intermediate forward amount (`u`, `v`, ...) in one equation and reusing that
+  letter in adjacent equations within the same block expresses multi-step
+  composition and base conversion:
+  ```
+  2↑(t·τ) = ε↑(u·τ)
+  2↑(u·τ) = ε↑(v·τ)
+  2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)
+  ```
+  and
+  ```
+  p↑(t·τ) = ε↑(u·τ)
+  p↑(t·τ) = q↑(u/q·τ)
+  ```
+  A single-line block `[E₁]` means `∀ <vars>, E₁`. A multi-line block
+  `[E₁, ..., Eₙ]` (`n ≥ 2`) treats `E₁, ..., E_{n-1}` as scoped hypotheses and
+  `Eₙ` as the implied equation (`∀ <shared vars in block>, E₁ → ... → Eₙ`).
+  Bend 2 checks both satisfiability of `E₁, ..., E_{n-1}` over `PrimeBase` and
+  positive `ForwardAmount` (rejecting vacuous/inconsistent premises) and
+  algebraic entailment, transpiling each checked block to an unconditional
+  Lean 4 theorem in `FTN.lean`.
+- **Smooth exponential growth is native (`ε↑(t·τ)` already is `e^t` and solves `y' = y`):**
+  Pedro clarified (2026-11-11) that the amount `t` in the exponent of `ε↑(t·τ)`
+  is the continuous, log-side turn quantity (`Expression.epsilonAmount`), while
+  the spin power `ε↑(t·τ)` itself *is* the grown quantity `e^t`
+  (`Expression.grown x = Real.exp x.epsilonAmount`). Thus `ε↑(3·τ)` already is
+  `e^3` (`20.0855...` is merely that same quantity written as a base-10
+  number): `(ε↑(0·τ)).grown = 1`, `(ε↑(t·τ)).grown = Real.exp t`,
+  `(ε↓(t·τ)).grown = (Real.exp t)⁻¹`, sequential juxtaposition multiplies grown
+  values `(x.seq y).grown = x.grown * y.grown`, `DistanceEq x y ↔ x.grown = y.grown`,
+  and `ε↑(t·τ)` directly solves the ODE `y' = y` in `FTN.lean`. Nothing is
+  missing for smooth 1D growth, and smooth growth was never an FTN gap.
+- **Bases stay strictly `ε` and primes; `ℂ`-free 1D spin-horizon RH reduction (2026-11-11):**
+  - **Bases stay `ε` and primes.** No arbitrary real or variable base is permitted.
+  - **One grown amount raised to another** is written with a prime base and a
+    fraction, `p↑(x/q·τ)`, chained through contiguous scoped lines when more
+    than one ratio is needed; nothing new is added to the `.n` grammar.
+  - **The 1D finite-horizon RH spin-walk reduction** (`math/GRH/RH.lean`)
+    eliminates `ℂ`, 2-input fields, improper `Ioi` domains, arbitrary variable
+    bases, and `x * u` products from the FTN target side using the Option B
+    sequential decay `((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown` (`q : PrimeBase`) on the
+    finite horizon `(0 : ℝ)..U`: `rh_of_ftn_spin_horizon_convergence` proves
+    unconditionally (via Fubini Laplace swap, differentiation under the integral
+    sign, the Analytic Identity Theorem, and `Nat.exists_infinite_primes`) that
+    if `J q U = ∫ u in (0 : ℝ)..U, (ruleDistance ⌊(ε↑(u·τ)).grown⌋₊).epsilonAmount * ((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown`
+    settles as `U → ∞` to `((ε↑(y₁·τ)) (ε↓(y₂·τ))).epsilonAmount` for some
+    `y₁, y₂ : ForwardAmount`, then `RiemannHypothesis` holds unconditionally.
+    Abelian Laplace boundary limits (`J_two_limit_eq_zero`,
+    `zeta_sigma_mul_J_limit_eq_one`) unconditionally pin any `q = 2` limit to
+    `0` (`DistanceEq (ε↑(y₁·τ)) (ε↑(y₂·τ))`) and any `q ≥ 3` limit via
+    `riemannZeta (σ_q) * (σ_q * L) = 1`, while
+    `ftn_spin_horizon_convergence_of_spin_bound` proves converse non-vacuity for
+    all `q : PrimeBase` (including `q = 2`) under the Mertens RH bound, alongside
+    proved FTN finite-horizon prime-birth stabilization, full `N.bornBy` Euler
+    damping + big-bang horizon annihilation (`tendsto_eulerDamping_mul_tallyHorizon_empty`),
+    square-root prime-birth renewal (`J_eq_tallyHorizon_sqrt_sub_two_sum`), and
+    harmonic-floor renewal convergence (`FTNDynamics`).
+
 Continuation-step proposal REJECTED (latest explicit RQI): do not add a
 continuation step as an FTN calculus concept. The integral remains distance
 from zero to the chosen endpoint; the derivative remains its established
-rate. State the PDE obligation directly as the existence of one two-input,
-two-output construction on the required input range, matching the starting
-integral and satisfying the accepted rate table. The conventional analytic
-continuation terminology in proof files describes a mathematical equivalence;
-it is not a newly accepted FTN operation or an interpretation of the next
-isomorphism. Do not ask for this step proposal again under a new name.
-This rejection does not approve the separate pending starting-integral
-construction, nor revoke the accepted independent inputs and rate table.
+rate. The conventional analytic continuation terminology in proof files
+describes a mathematical equivalence; it is not a newly accepted FTN
+operation or an interpretation of the next isomorphism. Do not ask for this
+step proposal again under a new name. This rejection does not approve the
+separate pending starting-integral construction.
 
 Complete starting-integral proposal submitted for review (NOT ADOPTED):
 For a fixed first input epsilon^(x tau), construct paired source and integral
@@ -43,25 +123,23 @@ Presentation responsibility (latest review): the user does not need to judge
 backend mathematics. The agent must verify it and ask only about concrete
 FTN meanings and notation, with inputs, rates, read locations and outputs
 visible. Do not request blanket promotion of an implementation ingredient.
-The growth-map decision remains conservative: its shrinking-factor use is
-not approved; at most its existing log-clock read-location use is under
-consideration. Before another syntax question, show how the complete initial
-data construction handles its products and integration range.
+Before another syntax question, show how the complete initial data construction
+handles its products and integration range.
 
-Growth-map review decision (2026-11-10): keep the self-rate/exponential
-construction BACKEND-ONLY for now. Its rate unit is explicitly one epsilon
-input turn, its output is in epsilon units, and its output coefficient really
-is ordinary exponential growth. The user will judge promotion only after
-seeing the full equation in which the map occurs, with its occurrences
-marked. No exp/log operator, tau-free power, or exponential-valued native
-coefficient construction has been accepted by this review.
-
-The preview proves its direct connection to the Real.exp map used by N.sway
-and to the initial Mellin kernel. That scalar-map identity does not invoke
-N.epsilon's limit definition or the prime-number-theorem identification of
-N.epsilon with e. It does not identify the confirmed base-one epsilon symbol
-with that backend real constant. Other transform and continuation operations
-remain separately unresolved.
+Smooth-growth clarification (2026-11-11, superseding the earlier 2026-11-10
+backend-only restriction): `ε` is the priorless unit base `e`, the exponent
+amount `t` in `ε↑(t·τ)` is the continuous log-side turn quantity, and the power
+`ε↑(t·τ)` itself is the grown value `e^t` (`Expression.grown` in `FTN.lean`),
+while `ε↓(t·τ)` is the reciprocal grown factor `(e^t)⁻¹`. Thus `ε↑(t·τ)`
+natively solves the self-rate ODE `y' = y` without any separate `exp(...)` or
+`log(...)` wrapper: the power itself is the exponential and sequential
+juxtaposition is log-side addition / grown-side multiplication. In the RH spin-horizon bridge (`math/GRH/RH.lean`), substituting
+`t = (ε↑(u·τ)).grown` on the finite 1D horizon `(0 : ℝ)..U` against the Option B
+decay juxtaposition `((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown` (`q : PrimeBase`)
+eliminates `ℂ`, improper `Ioi` domains, base-10 `t ^ (-(x + 1))`, and arbitrary
+real variable exponents `x * u` directly from the open FTN target, pushing all
+complex analysis strictly inside the proved theorem
+`rh_of_ftn_spin_horizon_convergence`.
 
 Latest birth-reading presentation decision (2026-11-10): source and location
 may be stated on a labeled line outside the power. A tally result stays a
@@ -80,26 +158,8 @@ alone does not permit substituting one of those readings for the other.
 The four-letter birth presentation ε^(d·τ) = ε^((a - 2b + c)·τ) is NOT
 accepted. It hides the source and locations and encodes the tally as a
 claimed distance. Binary subtraction in this proposed birth equation also
-remains unapproved; the separately accepted signed rate-table entries are
-not blanket permission for it. Retain the arithmetic birth_update theorem
-as a backend result, not as an adopted native integral or equation.
-
-Latest presentation decisions (2026-11-10): Pedro accepts the separate-power
-rate table syntax: first-input variation gives `ε^(a·τ)` and `ε^(b·τ)`;
-second-input variation gives `ε^((-b)·τ)` and `ε^(a·τ)`. The letters a and b
-name output rate values at the chosen point, not the input coordinates, and
-are never multiplied.
-
-In the following explicit RQI answer, Pedro accepts one FTN construction
-with two separate inputs `ε^(x·τ)` and `ε^(y·τ)` whose distances vary
-independently: change x holding y fixed for the first row, and change y
-holding x fixed for the second. These are two arguments, not two clocks;
-neither is a variable prime base and τ remains fixed. In the backend
-coordinate representation their distances supply the real and imaginary
-parts of the transform exponent. This accepts the two-input presentation,
-not a completed native definition of the integral transform, its domain,
-or its continuation. Those remaining structures still require explicit
-FTN interpretations and approval of any additional syntax.
+remains unapproved. Retain the arithmetic birth_update theorem as a backend
+result, not as an adopted native integral or equation.
 
 Latest correction: Pedro explicitly rejects `a b` as multiplication of two
 variable coefficients in `ε^((a b)·τ)`. Do not import ordinary multiplication
@@ -148,9 +208,7 @@ Latest direction (2026-11-10, after the compiled checkpoint): Pedro withdrew
 the `≤` escape hatch for the native formulation and requested a new goal
 investigating an equation-based formulation, possibly a PDE. Keep the old
 comparison theorem as a historical verified checkpoint, not the current
-surface-syntax proposal. A backend Cauchy-Riemann continuation criterion is
-now proved equivalent to RH and the original obligation, but its complete
-FTN-native presentation is not yet established or adopted.
+surface-syntax proposal.
 
 Terminology clarification: use **integral** and its resulting **tau-distance**.
 Pedro explicitly rejects “accumulated inputs” or a separate “accumulation”
@@ -332,21 +390,25 @@ Do not restart extra proof development as a substitute for the syntax task.
 
 | Form | Meaning | Status |
 |---|---|---|
-| `p^τ` | One complete turn of prime spin `p` | Confirmed |
-| `p^(t·τ)` | `t` turns in base `p` | Confirmed |
-| `ε^((p t)·τ)` | The same τ-distance in ε units | Confirmed |
-| `p^((t/p)·τ)` | Spin `p` at shared ε amount `t` | Confirmed |
-| `ε^(-τ)` | One reverse ε turn | Confirmed |
-| `2^τ = ε^(2·τ)` | Equal distance, with distinct spin identities | Confirmed |
+| `ε↑(t·τ)` | Continuous log-side turn `t`; the power itself is grown `e^t` (solves `y' = y`) | Confirmed |
+| `p↑τ` | One complete forward turn of prime spin `p` | Confirmed |
+| `p↑(t·τ)` | `t` forward turns in base `p` (`t > 0`, grown `e^(p·t)`) | Confirmed |
+| `p↑(t/p·τ) = ε↑(t·τ)` | Spin `p` at shared ε amount `t` | Confirmed |
+| `ε↓τ`, `p↓(t·τ)` | Reverse spin turns (replaces `-` inside turns; reciprocal grown `(e^t)⁻¹`) | Confirmed |
+| `2↑τ = ε↑(2·τ)` | Equal distance / equal grown value, with distinct spin identities | Confirmed |
+| `p↑(t·τ) p↓(t·τ) = ε↑(0·τ)` | Sequential left-to-right spin juxtaposition (multiplies grown values; `(ε↑(0·τ)).grown = 1`) | Confirmed |
+| Contiguous `.n` lines (blank-line delimited) | Shared-variable block (`E₁, ..., E_{n-1} ⊢ Eₙ`, checked for non-vacuity) | Confirmed |
 
-An expression consists of a base, exponentiation, and a turn coefficient
-attached to `τ`. Bases are ε or primes. Coefficients are real and may use
-the confirmed arithmetic, including fractions, signs, sums, and the specific
-base-normalization forms below. Arbitrary scalar juxtaposition is rejected. Parentheses delimit the coefficient. A bare `τ` has
-coefficient 1. The native integral result is an expression with its
-τ-distance coefficient; there is no extra integral wrapper. Origin and
-composition checks use backend predicates, since no separate surface
-symbol for composition has been adopted.
+An `.n` spin power consists of a base (`ε`, prime numeral, or `p, q, r`), a
+direction arrow (`↑` forward or `↓` reverse), and either bare `τ` or `(x·τ)` /
+`(x/d·τ)` where `x` is a nonnegative integer numeral, prime letter (`p, q, r`),
+or positive forward variable (`t, u, v, x, y, a, b, c`), and `d` is a positive
+integer numeral or prime letter (`p, q, r`). Space juxtaposes spin powers
+sequentially left-to-right. Blank lines delimit variable scopes across `.n`
+equations so contiguous lines form a shared-variable system of equations
+without coefficient products (`p·t`, `a·b`, `2t`) or nested powers. The native
+integral result is an expression with its τ-distance coefficient; there is no
+extra integral wrapper.
 
 For executable examples, import `FTNSyntaxExamples`. For new Lean work,
 import `FTNDistanceEquality`, open `FTNNative`, and open the scopes
@@ -444,9 +506,11 @@ prove that every proposed construction is preserved by the next step.
 - `p^(t·τ)` names prime spin `p`, with continuous coefficient `t` in that
   spin's turn units. `2^τ` means one complete turn of spin 2, at the origin.
 - `ε` is Pedro's **priorless version of e and base 1**, applicable across
-  the prime spins through the next-isomorphism rule. It is not defined here
-  as a completed infinite product and does not require a common return
-  period for every prime.
+  the prime spins through the next-isomorphism rule. In `ε↑(t·τ)`, the exponent
+  amount `t` is the continuous log-side turn quantity (`epsilonAmount`) and the
+  power `ε↑(t·τ)` itself is the grown quantity `e^t` (`Expression.grown`), solving
+  `y' = y` directly. It is not defined here as a completed infinite product and
+  does not require a common return period for every prime.
 - Coefficients are retained, including complete turns. A spin being at the
   origin does not erase the amount it has completed.
 - Negative coefficients indicate reverse turns: `ε^(-τ)` is one reverse turn.
@@ -663,8 +727,12 @@ For coefficient `2t`, the rate is 2 in that base's units; for `6t`, it is 6.
 Under normalization, `p^((2t)·τ)` has ε coefficient `2pt`, so its rate in ε
 units is `2p`. State which base's units are being used.
 
-These coefficient rates must not be confused with differentiating an
-ordinary complex-valued position or an ordinary real exponential.
+Distinguish the log-side turn-amount rate (`d/dt (epsilonAmount)`) from the
+grown-power rate (`d/dt (Expression.grown)`): on the log-side turn coordinate
+`(ε↑(t·τ)).epsilonAmount = t` has constant rate `1`, while on the grown power
+itself `(ε↑(t·τ)).grown = e^t` has self-rate `(ε↑(t·τ)).grown` (solving `y' = y`
+directly, and `(p↑(t·τ)).grown = e^(p·t)` has rate `p · (p↑(t·τ)).grown`).
+Neither reading should be conflated with differentiating a complex circle position.
 
 `FTNCoefficientCalculus.lean` checks the calculus connection for these
 coefficients. If the accumulated coefficient is continuous on an interval,
@@ -863,5 +931,6 @@ expose source and reading location, and prove the construction's role in the
 RH criterion. Do not ask the user to reapprove the definition of an integral.
 Only identify a syntax gap if an exact required expression or operation is
 absent from the confirmed specification or conflicts with an explicit design
-decision. The earlier growth and continuation rejections remain recorded;
-there is no new base, wrapper, or continuation-step operation in this revision.
+decision. The continuation-step rejection remains recorded, while smooth exponential
+growth is native to `ε↑(t·τ)` itself (`Expression.grown`) without any new base,
+wrapper, or continuation-step operation.
