@@ -1,0 +1,6 @@
+theorem f1b.qreel.q6.byn1: |- qreel((((((()))))), (), ck((((((()))))), (((((())))))), (tw(ck((((((()))))), (((((())))))), pos)))
+proof
+  s1: f2.tick.5.byn1
+  s2: tick.next {T := ((((()))))} (s1)
+  s3: qreel.one {Q := (((((())))))} (s2)
+qed

@@ -3,163 +3,64 @@ import ./FTN.bend as ftn
 import ./Read.bend as read
 
 # ==============================================================================
-# 1. Scoped Variable & Prime-Denominator Collectors on Checked FTN Blocks
+# 1. Lean 4 Minted Rotor Identifiers & Scoped `ForwardAmount` Binder Emission
 # ==============================================================================
 
-def Has.pvar_base(b: ftn.Base, id: Nat) -> Bool:
-  match b:
-    case ftn.PrimeVarB{v}:
-      Nat.is_eq(ftn.PVar.id(v), id)
-    case _:
-      False{}
+def Lean.mint_ident(id: Nat) -> String:
+  "s_" ++ Nat.show(id)
 
-def Has.pvar_atom(x: ftn.AmtAtom, id: Nat) -> Bool:
-  match x:
-    case ftn.PrimeAmt{v}:
-      Nat.is_eq(ftn.PVar.id(v), id)
-    case _:
-      False{}
+def Lean.mint_at(env: List<&2, Nat>, idx: Nat) -> Nat:
+  match env idx:
+    case Nil{} _:
+      1n
+    case Con{id, _} 0n:
+      id
+    case Con{_, rest} 1n+ip:
+      Lean.mint_at(rest, ip)
 
-def Has.pvar_denom(d: ftn.Denom, id: Nat) -> Bool:
-  match d:
-    case ftn.PrimeDen{v}:
-      Nat.is_eq(ftn.PVar.id(v), id)
-    case _:
-      False{}
-
-def Has.pvar_arg(arg: ftn.TurnArg, +id: Nat) -> Bool:
-  match arg:
-    case ftn.BareTau{}:
-      False{}
-    case ftn.AtomTau{x}:
-      Has.pvar_atom(x, id)
-    case ftn.FracTau{x, d}:
-      Has.pvar_atom(x, id) || Has.pvar_denom(d, id)
-
-def Has.pvar_power(p: ftn.Power, +id: Nat) -> Bool:
-  match p:
-    case ftn.Pow{b, _, g}:
-      Has.pvar_base(b, id) || Has.pvar_arg(g, id)
-
-def Has.pvar_chain(ps: List<&2, ftn.Power>, +id: Nat) -> Bool:
-  match ps:
+def Emit.binders_env(env: List<&2, Nat>) -> String:
+  match env:
     case Nil{}:
-      False{}
-    case Con{p, rest}:
-      Has.pvar_power(p, id) || Has.pvar_chain(rest, id)
-
-def Has.pvar_eq(s: ftn.EqStmt, +id: Nat) -> Bool:
-  match s:
-    case ftn.EqS{l, r}:
-      Has.pvar_chain(l, id) || Has.pvar_chain(r, id)
-
-def Has.pvar_eqs(es: List<&2, ftn.EqStmt>, +id: Nat) -> Bool:
-  match es:
-    case Nil{}:
-      False{}
-    case Con{e, rest}:
-      Has.pvar_eq(e, id) || Has.pvar_eqs(rest, id)
-
-def Has.svar_atom(x: ftn.AmtAtom, id: Nat) -> Bool:
-  match x:
-    case ftn.VarAmt{v}:
-      Nat.is_eq(ftn.SVar.id(v), id)
-    case _:
-      False{}
-
-def Has.svar_arg(arg: ftn.TurnArg, id: Nat) -> Bool:
-  match arg:
-    case ftn.BareTau{}:
-      False{}
-    case ftn.AtomTau{x}:
-      Has.svar_atom(x, id)
-    case ftn.FracTau{x, _}:
-      Has.svar_atom(x, id)
-
-def Has.svar_power(p: ftn.Power, id: Nat) -> Bool:
-  match p:
-    case ftn.Pow{_, _, g}:
-      Has.svar_arg(g, id)
-
-def Has.svar_chain(ps: List<&2, ftn.Power>, +id: Nat) -> Bool:
-  match ps:
-    case Nil{}:
-      False{}
-    case Con{p, rest}:
-      Has.svar_power(p, id) || Has.svar_chain(rest, id)
-
-def Has.svar_eq(s: ftn.EqStmt, +id: Nat) -> Bool:
-  match s:
-    case ftn.EqS{l, r}:
-      Has.svar_chain(l, id) || Has.svar_chain(r, id)
-
-def Has.svar_eqs(es: List<&2, ftn.EqStmt>, +id: Nat) -> Bool:
-  match es:
-    case Nil{}:
-      False{}
-    case Con{e, rest}:
-      Has.svar_eq(e, id) || Has.svar_eqs(rest, id)
-
-def Has.div_pvar_arg(arg: ftn.TurnArg, id: Nat) -> Bool:
-  match arg:
-    case ftn.FracTau{_, d}:
-      Has.pvar_denom(d, id)
-    case _:
-      False{}
-
-def Has.div_pvar_power(p: ftn.Power, id: Nat) -> Bool:
-  match p:
-    case ftn.Pow{_, _, g}:
-      Has.div_pvar_arg(g, id)
-
-def Has.div_pvar_chain(ps: List<&2, ftn.Power>, +id: Nat) -> Bool:
-  match ps:
-    case Nil{}:
-      False{}
-    case Con{p, rest}:
-      Has.div_pvar_power(p, id) || Has.div_pvar_chain(rest, id)
-
-def Has.div_pvar_eq(s: ftn.EqStmt, +id: Nat) -> Bool:
-  match s:
-    case ftn.EqS{l, r}:
-      Has.div_pvar_chain(l, id) || Has.div_pvar_chain(r, id)
-
-def Has.div_pvar_eqs(es: List<&2, ftn.EqStmt>, +id: Nat) -> Bool:
-  match es:
-    case Nil{}:
-      False{}
-    case Con{e, rest}:
-      Has.div_pvar_eq(e, id) || Has.div_pvar_eqs(rest, id)
-
-def Emit.binder_if(present: Bool, bstr: String) -> String:
-  Bool.pick(String, present, " " ++ bstr, "")
-
-def Emit.binders_eqs(+es: List<&2, ftn.EqStmt>) -> String:
-  Emit.binder_if(Has.pvar_eqs(es, 0n), "(p : PrimeBase)") ++
-  Emit.binder_if(Has.pvar_eqs(es, 1n), "(q : PrimeBase)") ++
-  Emit.binder_if(Has.pvar_eqs(es, 2n), "(r : PrimeBase)") ++
-  Emit.binder_if(Has.svar_eqs(es, 3n), "(t : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 4n), "(u : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 5n), "(v : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 6n), "(x : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 7n), "(y : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 8n), "(a : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 9n), "(b : ForwardAmount)") ++
-  Emit.binder_if(Has.svar_eqs(es, 10n), "(c : ForwardAmount)")
-
-def Emit.nz_if(+indent: String, present: Bool, +name: String) -> String:
-  Bool.pick(String, present,
-    indent ++ "have hnz_" ++ name ++ " : (" ++ name ++ ".val : ℝ) ≠ 0 := PrimeBase.cast_ne_zero " ++ name ++ "\n",
-    "")
-
-def Emit.pvar_nz_eqs(+indent: String, +es: List<&2, ftn.EqStmt>) -> String:
-  Emit.nz_if(indent, Has.div_pvar_eqs(es, 0n), "p") ++
-  Emit.nz_if(indent, Has.div_pvar_eqs(es, 1n), "q") ++
-  Emit.nz_if(indent, Has.div_pvar_eqs(es, 2n), "r")
+      ""
+    case Con{id, rest}:
+      " (" ++ Lean.mint_ident(id) ++ " : ForwardAmount)" ++ Emit.binders_env(rest)
 
 # ==============================================================================
-# 2. Lean 4 Term, Polynomial, Positivity, and Certificate Proof Generators
+# 2. Lean 4 3D + Time Spin-Force Printer, Polynomials & Compositional Proofs
 # ==============================================================================
+
+def Lean.show_axis(ax: ftn.Axis) -> String:
+  match ax:
+    case ftn.Ax0{}:
+      "Axis3D.ax0"
+    case ftn.Ax1{}:
+      "Axis3D.ax1"
+    case ftn.Ax2{}:
+      "Axis3D.ax2"
+
+def Lean.show_atom_real(a: ftn.Atom) -> String:
+  match a:
+    case ftn.Eps{}:
+      "(1 : ℝ)"
+    case ftn.Mint{id}:
+      Lean.mint_ident(id) ++ ".val"
+
+def Lean.show_step(s: ftn.Step3D) -> String:
+  match s:
+    case ftn.Step3D{ax1, ax2, lhs, rhs}:
+      "Step3D.mk " ++ Lean.show_axis(ax1) ++ " " ++ Lean.show_axis(ax2) ++ " " ++ Lean.show_atom_real(lhs) ++ " " ++ Lean.show_atom_real(rhs)
+
+def Lean.show_chain_list(ss: List<&2, ftn.Step3D>) -> String:
+  match ss:
+    case Nil{}:
+      "([] : List Step3D)"
+    case Con{s, rest}:
+      "[" ++ String.join(List.foldr(~&2, ~ftn.Step3D, ~List<&2, String>, ~(x => acc => Lean.show_step(x) <> acc), Con{s, rest}, Nil{}), ", ") ++ "]"
+
+def Lean.show_tick_eq(t: ftn.TickIso) -> String:
+  match t:
+    case ftn.TickIso{lhs, rhs}:
+      "evalChain3D " ++ Lean.show_chain_list(lhs) ++ " = evalChain3D " ++ Lean.show_chain_list(rhs)
 
 def Lean.sint_real(x: ftn.SInt) -> String:
   match x:
@@ -168,237 +69,89 @@ def Lean.sint_real(x: ftn.SInt) -> String:
     case ftn.NegS{n}:
       "(-(" ++ Nat.show(1n+n) ++ " : ℝ))"
 
-def Lean.var_real(id: Nat) -> String:
-  match id:
-    case 0n:
-      "(p.val : ℝ)"
-    case 1n+k1:
-      match k1:
-        case 0n:
-          "(q.val : ℝ)"
-        case 1n+k2:
-          match k2:
-            case 0n:
-              "(r.val : ℝ)"
-            case 1n+k3:
-              match k3:
-                case 0n:
-                  "t.val"
-                case 1n+k4:
-                  match k4:
-                    case 0n:
-                      "u.val"
-                    case 1n+k5:
-                      match k5:
-                        case 0n:
-                          "v.val"
-                        case 1n+k6:
-                          match k6:
-                            case 0n:
-                              "x.val"
-                            case 1n+k7:
-                              match k7:
-                                case 0n:
-                                  "y.val"
-                                case 1n+k8:
-                                  match k8:
-                                    case 0n:
-                                      "a.val"
-                                    case 1n+k9:
-                                      match k9:
-                                        case 0n:
-                                          "b.val"
-                                        case _:
-                                          "c.val"
+def Lean.var_real(env: List<&2, Nat>, idx: Nat) -> String:
+  Lean.mint_ident(Lean.mint_at(env, idx)) ++ ".val"
 
-def Lean.var_pos(id: Nat) -> String:
-  match id:
-    case 0n:
-      "(PrimeBase.cast_pos p)"
-    case 1n+k1:
-      match k1:
-        case 0n:
-          "(PrimeBase.cast_pos q)"
-        case 1n+k2:
-          match k2:
-            case 0n:
-              "(PrimeBase.cast_pos r)"
-            case 1n+k3:
-              match k3:
-                case 0n:
-                  "t.property"
-                case 1n+k4:
-                  match k4:
-                    case 0n:
-                      "u.property"
-                    case 1n+k5:
-                      match k5:
-                        case 0n:
-                          "v.property"
-                        case 1n+k6:
-                          match k6:
-                            case 0n:
-                              "x.property"
-                            case 1n+k7:
-                              match k7:
-                                case 0n:
-                                  "y.property"
-                                case 1n+k8:
-                                  match k8:
-                                    case 0n:
-                                      "a.property"
-                                    case 1n+k9:
-                                      match k9:
-                                        case 0n:
-                                          "b.property"
-                                        case _:
-                                          "c.property"
+def Lean.var_pos(env: List<&2, Nat>, idx: Nat) -> String:
+  Lean.mint_ident(Lean.mint_at(env, idx)) ++ ".property"
 
-def Lean.vars_real(vs: List<&2, Nat>) -> String:
+def Lean.vars_real(+env: List<&2, Nat>, vs: List<&2, Nat>) -> String:
   match vs:
     case Nil{}:
       "(1 : ℝ)"
     case Con{v, Nil{}}:
-      Lean.var_real(v)
+      Lean.var_real(env, v)
     case Con{v, Con{v2, rest}}:
-      "(" ++ Lean.var_real(v) ++ " * " ++ Lean.vars_real(Con{v2, rest}) ++ ")"
+      "(" ++ Lean.var_real(env, v) ++ " * " ++ Lean.vars_real(env, Con{v2, rest}) ++ ")"
 
-def Lean.vars_pos(vs: List<&2, Nat>) -> String:
+def Lean.vars_pos(+env: List<&2, Nat>, vs: List<&2, Nat>) -> String:
   match vs:
     case Nil{}:
       "(by norm_num : (0 : ℝ) < (1 : ℝ))"
     case Con{v, Nil{}}:
-      Lean.var_pos(v)
+      Lean.var_pos(env, v)
     case Con{v, Con{v2, rest}}:
-      "(mul_pos " ++ Lean.var_pos(v) ++ " " ++ Lean.vars_pos(Con{v2, rest}) ++ ")"
+      "(mul_pos " ++ Lean.var_pos(env, v) ++ " " ++ Lean.vars_pos(env, Con{v2, rest}) ++ ")"
 
-def Lean.mono_real(m: ftn.Mono) -> String:
+def Lean.mono_real(+env: List<&2, Nat>, m: ftn.Mono) -> String:
   match m:
     case ftn.M{c, Nil{}}:
       Lean.sint_real(c)
     case ftn.M{c, Con{v, rest}}:
-      "(" ++ Lean.sint_real(c) ++ " * " ++ Lean.vars_real(Con{v, rest}) ++ ")"
+      "(" ++ Lean.sint_real(c) ++ " * " ++ Lean.vars_real(env, Con{v, rest}) ++ ")"
 
-def Lean.mono_pos(m: ftn.Mono) -> String:
+def Lean.mono_pos(+env: List<&2, Nat>, m: ftn.Mono) -> String:
   match m:
     case ftn.M{ftn.Pos{k}, Nil{}}:
       "(by norm_num : (0 : ℝ) < (" ++ Nat.show(k) ++ " : ℝ))"
     case ftn.M{ftn.Pos{k}, Con{v, rest}}:
-      "(mul_pos (by norm_num : (0 : ℝ) < (" ++ Nat.show(k) ++ " : ℝ)) " ++ Lean.vars_pos(Con{v, rest}) ++ ")"
+      "(mul_pos (by norm_num : (0 : ℝ) < (" ++ Nat.show(k) ++ " : ℝ)) " ++ Lean.vars_pos(env, Con{v, rest}) ++ ")"
     case ftn.M{ftn.NegS{_}, _}:
       "(by norm_num : (0 : ℝ) < (1 : ℝ))"
 
-def Lean.poly_real(p: List<&2, ftn.Mono>) -> String:
+def Lean.poly_real(+env: List<&2, Nat>, p: List<&2, ftn.Mono>) -> String:
   match p:
     case Nil{}:
       "(0 : ℝ)"
     case Con{m, Nil{}}:
-      Lean.mono_real(m)
+      Lean.mono_real(env, m)
     case Con{m, Con{m2, rest}}:
-      "(" ++ Lean.mono_real(m) ++ " + " ++ Lean.poly_real(Con{m2, rest}) ++ ")"
+      "(" ++ Lean.mono_real(env, m) ++ " + " ++ Lean.poly_real(env, Con{m2, rest}) ++ ")"
 
-def Lean.poly_pos(p: List<&2, ftn.Mono>) -> String:
+def Lean.poly_pos(+env: List<&2, Nat>, p: List<&2, ftn.Mono>) -> String:
   match p:
     case Nil{}:
       "(by norm_num : (0 : ℝ) < (1 : ℝ))"
     case Con{m, Nil{}}:
-      Lean.mono_pos(m)
+      Lean.mono_pos(env, m)
     case Con{m, Con{m2, rest}}:
-      "(add_pos " ++ Lean.mono_pos(m) ++ " " ++ Lean.poly_pos(Con{m2, rest}) ++ ")"
+      "(add_pos " ++ Lean.mono_pos(env, m) ++ " " ++ Lean.poly_pos(env, Con{m2, rest}) ++ ")"
 
-def Lean.denom_real_rp(rp: ftn.RatPoly) -> String:
-  match rp:
-    case ftn.RP{_, dn, Nil{}}:
-      "(" ++ Nat.show(dn) ++ " : ℝ)"
-    case ftn.RP{_, dn, Con{v, rest}}:
-      "((" ++ Nat.show(dn) ++ " : ℝ) * " ++ Lean.vars_real(Con{v, rest}) ++ ")"
+def Lean.show_seg(+env: List<&2, Nat>, seg: ftn.Seg3D) -> String:
+  match seg:
+    case ftn.Seg3D{ax, poly}:
+      "(" ++ Lean.show_axis(ax) ++ ", " ++ Lean.poly_real(env, poly) ++ ")"
 
-def Lean.denom_pos_rp(rp: ftn.RatPoly) -> String:
-  match rp:
-    case ftn.RP{_, dn, Nil{}}:
-      "(by norm_num : (0 : ℝ) < (" ++ Nat.show(dn) ++ " : ℝ))"
-    case ftn.RP{_, dn, Con{v, rest}}:
-      "(mul_pos (by norm_num : (0 : ℝ) < (" ++ Nat.show(dn) ++ " : ℝ)) " ++ Lean.vars_pos(Con{v, rest}) ++ ")"
-
-def Lean.amt_atom_real(x: ftn.AmtAtom) -> String:
-  match x:
-    case ftn.NumAmt{n}:
-      "(" ++ Nat.show(n) ++ " : ℝ)"
-    case ftn.PrimeAmt{v}:
-      "(" ++ read.Show.pvar(v) ++ ".val : ℝ)"
-    case ftn.VarAmt{v}:
-      read.Show.svar(v) ++ ".val"
-
-def Lean.denom_atom_real(d: ftn.Denom) -> String:
-  match d:
-    case ftn.NatDen{n}:
-      "(" ++ Nat.show(n) ++ " : ℝ)"
-    case ftn.PrimeDen{v}:
-      "(" ++ read.Show.pvar(v) ++ ".val : ℝ)"
-
-def Lean.arg_real(g: ftn.TurnArg) -> String:
-  match g:
-    case ftn.BareTau{}:
-      "(1 : ℝ)"
-    case ftn.AtomTau{x}:
-      Lean.amt_atom_real(x)
-    case ftn.FracTau{x, d}:
-      "(" ++ Lean.amt_atom_real(x) ++ " / " ++ Lean.denom_atom_real(d) ++ ")"
-
-def Lean.prime_term(b: ftn.Base) -> String:
-  match b:
-    case ftn.PrimeLitB{p}:
-      "(⟨" ++ Nat.show(p) ++ ", by decide⟩ : PrimeBase)"
-    case ftn.PrimeVarB{v}:
-      read.Show.pvar(v)
-    case ftn.EpsB{}:
-      "(⟨2, by decide⟩ : PrimeBase)"
-
-def Lean.power_amount_proof(p: ftn.Power) -> String:
-  match p:
-    case ftn.Pow{ftn.EpsB{}, ftn.UpA{}, ftn.BareTau{}}:
-      "eps_tau_amount"
-    case ftn.Pow{ftn.EpsB{}, ftn.DownA{}, ftn.BareTau{}}:
-      "eps_down_tau_amount"
-    case ftn.Pow{ftn.EpsB{}, ftn.UpA{}, g}:
-      "(eps_pow_amount " ++ Lean.arg_real(g) ++ ")"
-    case ftn.Pow{ftn.EpsB{}, ftn.DownA{}, g}:
-      "(eps_down_pow_amount " ++ Lean.arg_real(g) ++ ")"
-    case ftn.Pow{b, ftn.UpA{}, ftn.BareTau{}}:
-      "(prime_tau_amount " ++ Lean.prime_term(b) ++ ")"
-    case ftn.Pow{b, ftn.DownA{}, ftn.BareTau{}}:
-      "(prime_down_tau_amount " ++ Lean.prime_term(b) ++ ")"
-    case ftn.Pow{b, ftn.UpA{}, g}:
-      "(prime_pow_amount " ++ Lean.prime_term(b) ++ " " ++ Lean.arg_real(g) ++ ")"
-    case ftn.Pow{b, ftn.DownA{}, g}:
-      "(prime_down_pow_amount " ++ Lean.prime_term(b) ++ " " ++ Lean.arg_real(g) ++ ")"
-
-def Lean.chain_amount_left(rest: List<&2, ftn.Power>, acc: String) -> String:
-  match rest:
+def Lean.show_segs_go(+env: List<&2, Nat>, segs: List<&2, ftn.Seg3D>) -> List<&2, String>:
+  match segs:
     case Nil{}:
-      acc
-    case Con{p, ps}:
-      Lean.chain_amount_left(ps, "(seq_amount_of " ++ acc ++ " " ++ Lean.power_amount_proof(p) ++ ")")
+      Nil{}
+    case Con{seg, rest}:
+      Lean.show_seg(env, seg) <> Lean.show_segs_go(env, rest)
 
-def Lean.chain_amount_proof(ps: List<&2, ftn.Power>) -> String:
-  match ps:
+def Lean.show_segs_list(+env: List<&2, Nat>, segs: List<&2, ftn.Seg3D>) -> String:
+  match segs:
     case Nil{}:
-      "eps_zero_amount"
-    case Con{p, rest}:
-      Lean.chain_amount_left(rest, Lean.power_amount_proof(p))
+      "([] : List (Axis3D × ℝ))"
+    case Con{seg, rest}:
+      "[" ++ String.join(Lean.show_segs_go(env, Con{seg, rest}), ", ") ++ "]"
 
-def Lean.single_eq_proof(+eq: ftn.EqStmt) -> String:
-  match eq:
-    case ftn.EqS{+lhs, +rhs}:
-      "distanceEq_of_amounts " ++ Lean.chain_amount_proof(lhs) ++ " " ++ Lean.chain_amount_proof(rhs) ++
-      " (by\n" ++ Emit.pvar_nz_eqs("    ", [ftn.EqS{lhs, rhs}]) ++ "    ftn_rat_eq)"
-
-def Lean.implication_type(premises: List<&2, ftn.EqStmt>, concl: ftn.EqStmt) -> String:
+def Lean.implication_type(premises: List<&2, ftn.TickIso>, concl: ftn.TickIso) -> String:
   match premises:
     case Nil{}:
-      read.Show.eq(concl)
+      Lean.show_tick_eq(concl)
     case Con{p, rest}:
-      "(" ++ read.Show.eq(p) ++ ") → " ++ Lean.implication_type(rest, concl)
+      "(" ++ Lean.show_tick_eq(p) ++ ") →\n    " ++ Lean.implication_type(rest, concl)
 
 def Lean.intro_names(m: Nat, +idx: Nat) -> String:
   match m:
@@ -407,84 +160,183 @@ def Lean.intro_names(m: Nat, +idx: Nat) -> String:
     case 1n+mp:
       " h_" ++ Nat.show(idx) ++ Lean.intro_names(mp, 1n+idx)
 
-def Lean.premise_clears(premises: List<&2, ftn.EqStmt>, +idx: Nat) -> String:
-  match premises:
-    case Nil{}:
-      ""
-    case Con{ftn.EqS{+lhs, +rhs}, rest}:
-      +rp = {ftn.EqStmt.diff_rat(ftn.EqS{lhs, rhs}) : ftn.RatPoly}
-      +p_poly = {ftn.RatPoly.num_of(rp) : List<&2, ftn.Mono>}
-      +d_str = {Lean.denom_real_rp(rp) : String}
-      "  have hp_" ++ Nat.show(idx) ++ " : " ++ Lean.poly_real(p_poly) ++ " = 0 :=\n" ++
-      "    cleared_eq_zero_of_distanceEq " ++ Lean.chain_amount_proof(lhs) ++ " " ++ Lean.chain_amount_proof(rhs) ++ "\n" ++
-      "      (d := " ++ d_str ++ ") (by ftn_rat_eq) h_" ++ Nat.show(idx) ++ "\n" ++
-      Lean.premise_clears(rest, 1n+idx)
-
-def Lean.comb_expr_go(ns: List<&2, List<&2, ftn.Mono>>, ps: List<&2, List<&2, ftn.Mono>>, acc: String) -> String:
+def Lean.comb_expr_go(ns: List<&2, List<&2, ftn.Mono>>, ps: List<&2, List<&2, ftn.Mono>>, +env: List<&2, Nat>, acc: String) -> String:
   match ns ps:
     case Con{n, nt} Con{p, pt}:
-      Lean.comb_expr_go(nt, pt, "(" ++ acc ++ " + " ++ Lean.poly_real(n) ++ " * " ++ Lean.poly_real(p) ++ ")")
+      Lean.comb_expr_go(nt, pt, env, "(" ++ acc ++ " + " ++ Lean.poly_real(env, n) ++ " * " ++ Lean.poly_real(env, p) ++ ")")
     case _ _:
       acc
 
-def Lean.comb_zero_go(ns: List<&2, List<&2, ftn.Mono>>, +idx: Nat, acc: String) -> String:
+def Lean.comb_zero_go(ns: List<&2, List<&2, ftn.Mono>>, +env: List<&2, Nat>, +idx: Nat, acc: String) -> String:
   match ns:
     case Nil{}:
       acc
     case Con{n, nt}:
-      Lean.comb_zero_go(nt, 1n+idx, "(comb_zero_step " ++ acc ++ " " ++ Lean.poly_real(n) ++ " hp_" ++ Nat.show(idx) ++ ")")
+      Lean.comb_zero_go(nt, env, 1n+idx, "(comb_zero_step " ++ acc ++ " " ++ Lean.poly_real(env, n) ++ " hp_" ++ Nat.show(idx) ++ ")")
 
-def Lean.multi_eq_proof(+premises: List<&2, ftn.EqStmt>, +concl: ftn.EqStmt, cert: ftn.Cert) -> String:
-  match concl cert:
-    case ftn.EqS{+clhs, +crhs} ftn.Cert{+w, +ns}:
-      +m = {List.length(&2, ftn.EqStmt, premises) : Nat}
-      +all_eqs = {List.append(&2, ftn.EqStmt, premises, [ftn.EqS{clhs, crhs}]) : List<&2, ftn.EqStmt>}
-      +ps_polys = {ftn.EqStmts.num_polys(premises) : List<&2, List<&2, ftn.Mono>>}
-      +crp = {ftn.EqStmt.diff_rat(ftn.EqS{clhs, crhs}) : ftn.RatPoly}
-      +q_poly = {ftn.RatPoly.num_of(crp) : List<&2, ftn.Mono>}
-      +w_str = {Lean.poly_real(w) : String}
-      +q_str = {Lean.poly_real(q_poly) : String}
-      +comb_rhs = {Lean.comb_expr_go(ns, ps_polys, "(0 : ℝ)") : String}
-      +comb_z = {Lean.comb_zero_go(ns, 1n, "(rfl : (0 : ℝ) = 0)") : String}
+def Lean.cert_zero_if(is_z: Bool, +env: List<&2, Nat>, +ps_polys: List<&2, List<&2, ftn.Mono>>, +q_poly: List<&2, ftn.Mono>, cert: ftn.Cert) -> String:
+  match is_z cert:
+    case True{} _:
+      "(rfl : (0 : ℝ) = (0 : ℝ))"
+    case False{} ftn.Cert{+w, +ns}:
+      +w_str = {Lean.poly_real(env, w) : String}
+      +q_str = {Lean.poly_real(env, q_poly) : String}
+      +comb_rhs = {Lean.comb_expr_go(ns, ps_polys, env, "(0 : ℝ)") : String}
+      +comb_z = {Lean.comb_zero_go(ns, env, 1n, "(rfl : (0 : ℝ) = 0)") : String}
+      "(zero_of_pos_mul_eq_zero " ++ Lean.poly_pos(env, w) ++ " ((by ring : " ++ w_str ++ " * " ++ q_str ++ " = " ++ comb_rhs ++ ").trans " ++ comb_z ++ "))"
+
+def Lean.cert_zero_proof(+env: List<&2, Nat>, +ps_polys: List<&2, List<&2, ftn.Mono>>, +q_poly: List<&2, ftn.Mono>, cert: ftn.Cert) -> String:
+  Lean.cert_zero_if(ftn.Poly.is_zero(q_poly), env, ps_polys, q_poly, cert)
+
+def Lean.trace_proof(trace: List<&2, ftn.SegTraceStep>, +env: List<&2, Nat>, +ps_polys: List<&2, List<&2, ftn.Mono>>) -> String:
+  match trace:
+    case Nil{}:
+      "evalChain3D_nil"
+    case Con{ftn.STStill{s}, rest}:
+      +s_str = {"(" ++ Lean.show_step(s) ++ ")" : String}
+      "(evalChain3D_cons_still " ++ s_str ++ " rfl " ++ Lean.trace_proof(rest, env, ps_polys) ++ ")"
+    case Con{ftn.STPush{s, ax, w_poly}, rest}:
+      +s_str = {"(" ++ Lean.show_step(s) ++ ")" : String}
+      +ax_str = {Lean.show_axis(ax) : String}
+      +w_str = {Lean.poly_real(env, w_poly) : String}
+      "(evalChain3D_cons_push " ++ s_str ++ " " ++ ax_str ++ " rfl (by ftn_step_ring : " ++ s_str ++ ".weight = " ++ w_str ++ ") " ++ Lean.trace_proof(rest, env, ps_polys) ++ ")"
+    case Con{ftn.STMerge{s, ax, u_poly, sum_poly}, rest}:
+      +s_str = {"(" ++ Lean.show_step(s) ++ ")" : String}
+      +ax_str = {Lean.show_axis(ax) : String}
+      +u_str = {Lean.poly_real(env, u_poly) : String}
+      +sum_str = {Lean.poly_real(env, sum_poly) : String}
+      "(evalChain3D_cons_merge_eq " ++ s_str ++ " " ++ ax_str ++ " rfl (by ftn_step_ring : " ++ s_str ++ ".weight + " ++ u_str ++ " = " ++ sum_str ++ ") " ++ Lean.trace_proof(rest, env, ps_polys) ++ ")"
+    case Con{ftn.STCancelRing{s, ax, u_poly}, rest}:
+      +s_str = {"(" ++ Lean.show_step(s) ++ ")" : String}
+      +ax_str = {Lean.show_axis(ax) : String}
+      +u_str = {Lean.poly_real(env, u_poly) : String}
+      "(evalChain3D_cons_merge_zero " ++ s_str ++ " " ++ ax_str ++ " rfl (by ftn_step_ring : " ++ s_str ++ ".weight + " ++ u_str ++ " = (0 : ℝ)) " ++ Lean.trace_proof(rest, env, ps_polys) ++ ")"
+    case Con{ftn.STCancelCert{s, ax, u_poly, +sum_poly, cert}, rest}:
+      +s_str = {"(" ++ Lean.show_step(s) ++ ")" : String}
+      +ax_str = {Lean.show_axis(ax) : String}
+      +u_str = {Lean.poly_real(env, u_poly) : String}
+      +sum_str = {Lean.poly_real(env, sum_poly) : String}
+      "(evalChain3D_cons_merge_zero_cert " ++ s_str ++ " " ++ ax_str ++ " rfl (by ftn_step_ring : " ++ s_str ++ ".weight + " ++ u_str ++ " = " ++ sum_str ++ ") " ++
+      Lean.cert_zero_proof(env, ps_polys, sum_poly, cert) ++ " " ++ Lean.trace_proof(rest, env, ps_polys) ++ ")"
+
+def Lean.pt4_str(pt_id: Nat) -> String:
+  match pt_id:
+    case 0n:
+      "((0 : ℝ), (0 : ℝ), (0 : ℝ))"
+    case 1n:
+      "((1 : ℝ), (0 : ℝ), (0 : ℝ))"
+    case 2n:
+      "((0 : ℝ), (1 : ℝ), (0 : ℝ))"
+    case _:
+      "((0 : ℝ), (0 : ℝ), (1 : ℝ))"
+
+def Lean.prem_reds_clears(prems: List<&2, ftn.TickIso>, preds: List<&2, ftn.PremRed>, +env: List<&2, Nat>, +idx: Nat) -> String:
+  match prems preds:
+    case Con{ftn.TickIso{lhs, rhs}, prest} Con{ftn.PremRed{ftn.ChainRed{+lsegs, ltrace}, ftn.ChainRed{+rsegs, rtrace}}, rest}:
+      +lsegs_str = {Lean.show_segs_list(env, lsegs) : String}
+      +rsegs_str = {Lean.show_segs_list(env, rsegs) : String}
+      "  have hl_" ++ Nat.show(idx) ++ " : evalChain3D " ++ Lean.show_chain_list(lhs) ++ " = evalSegs3D " ++ lsegs_str ++ " :=\n" ++
+      "    " ++ Lean.trace_proof(ltrace, env, Nil{}) ++ "\n" ++
+      "  have hr_" ++ Nat.show(idx) ++ " : evalChain3D " ++ Lean.show_chain_list(rhs) ++ " = evalSegs3D " ++ rsegs_str ++ " :=\n" ++
+      "    " ++ Lean.trace_proof(rtrace, env, Nil{}) ++ "\n" ++
+      "  have hseg_" ++ Nat.show(idx) ++ " : evalSegs3D " ++ lsegs_str ++ " = evalSegs3D " ++ rsegs_str ++ " :=\n" ++
+      "    hl_" ++ Nat.show(idx) ++ ".symm.trans (h_" ++ Nat.show(idx) ++ ".trans hr_" ++ Nat.show(idx) ++ ")\n" ++
+      Lean.prem_reds_clears(prest, rest, env, 1n+idx)
+    case _ _:
+      ""
+
+def Lean.prem_eq_one(pe: ftn.PremEq, +env: List<&2, Nat>, +k: Nat) -> String:
+  match pe:
+    case ftn.PEqSingleSame{pidx, ax, lp, rp, p}:
+      +p_str = {Lean.poly_real(env, p) : String}
+      "  have hp_" ++ Nat.show(k) ++ " : " ++ p_str ++ " = 0 :=\n" ++
+      "    evalSegs3D_single_sub_zero " ++ Lean.show_axis(ax) ++ " " ++ Lean.poly_real(env, lp) ++ " " ++ Lean.poly_real(env, rp) ++ " " ++ p_str ++ " (by ring) hseg_" ++ Nat.show(pidx) ++ "\n"
+    case ftn.PEqSingleLeft{pidx, ax, lp, p}:
+      +p_str = {Lean.poly_real(env, p) : String}
+      "  have hp_" ++ Nat.show(k) ++ " : " ++ p_str ++ " = 0 :=\n" ++
+      "    evalSegs3D_single_left_zero " ++ Lean.show_axis(ax) ++ " " ++ Lean.poly_real(env, lp) ++ " " ++ p_str ++ " (by ring) hseg_" ++ Nat.show(pidx) ++ "\n"
+    case ftn.PEqSingleRight{pidx, ax, rp, p}:
+      +p_str = {Lean.poly_real(env, p) : String}
+      "  have hp_" ++ Nat.show(k) ++ " : " ++ p_str ++ " = 0 :=\n" ++
+      "    evalSegs3D_single_right_zero " ++ Lean.show_axis(ax) ++ " " ++ Lean.poly_real(env, rp) ++ " " ++ p_str ++ " (by ring) hseg_" ++ Nat.show(pidx) ++ "\n"
+    case ftn.PEqPoint{pidx, pt_id, ax, lsegs, rsegs, p}:
+      +p_str = {Lean.poly_real(env, p) : String}
+      "  have hp_" ++ Nat.show(k) ++ " : " ++ p_str ++ " = 0 :=\n" ++
+      "    evalSegs3D_point_sub_zero " ++ Lean.show_segs_list(env, lsegs) ++ " " ++ Lean.show_segs_list(env, rsegs) ++ " " ++
+      Lean.show_axis(ax) ++ " " ++ Lean.pt4_str(pt_id) ++ " " ++ p_str ++ "\n" ++
+      "      (by ftn_step_ring) hseg_" ++ Nat.show(pidx) ++ "\n"
+
+def Lean.prem_eqs_clears(pes: List<&2, ftn.PremEq>, +env: List<&2, Nat>, +k: Nat) -> String:
+  match pes:
+    case Nil{}:
+      ""
+    case Con{pe, rest}:
+      Lean.prem_eq_one(pe, env, k) ++ Lean.prem_eqs_clears(rest, env, 1n+k)
+
+def Lean.seg_matches_proof(scs: List<&2, ftn.SegMatchCert>, +env: List<&2, Nat>, +ps_polys: List<&2, List<&2, ftn.Mono>>) -> String:
+  match scs:
+    case Nil{}:
+      "(rfl : evalSegs3D ([] : List (Axis3D × ℝ)) = evalSegs3D ([] : List (Axis3D × ℝ)))"
+    case Con{ftn.SegMatchCert{ax, lp, rp, +diff, cert}, rest}:
+      "(evalSegs3D_congr_cons " ++ Lean.show_axis(ax) ++ " " ++ Lean.poly_real(env, lp) ++ " " ++ Lean.poly_real(env, rp) ++ " " ++
+      Lean.poly_real(env, diff) ++ " (by ring) " ++ Lean.cert_zero_proof(env, ps_polys, diff, cert) ++ " " ++
+      Lean.seg_matches_proof(rest, env, ps_polys) ++ ")"
+
+def Lean.single_run_proof(+env: List<&2, Nat>, tick: ftn.TickIso, lred: ftn.ChainRed, rred: ftn.ChainRed) -> String:
+  match tick lred rred:
+    case ftn.TickIso{lhs, rhs} ftn.ChainRed{lsegs, ltrace} ftn.ChainRed{rsegs, rtrace}:
+      "by\n" ++
+      "  have hcl : evalChain3D " ++ Lean.show_chain_list(lhs) ++ " = evalSegs3D " ++ Lean.show_segs_list(env, lsegs) ++ " :=\n" ++
+      "    " ++ Lean.trace_proof(ltrace, env, Nil{}) ++ "\n" ++
+      "  have hcr : evalChain3D " ++ Lean.show_chain_list(rhs) ++ " = evalSegs3D " ++ Lean.show_segs_list(env, rsegs) ++ " :=\n" ++
+      "    " ++ Lean.trace_proof(rtrace, env, Nil{}) ++ "\n" ++
+      "  exact hcl.trans hcr.symm"
+
+def Lean.multi_run_proof(+env: List<&2, Nat>, +m: Nat, premises: List<&2, ftn.TickIso>, prem_reds: List<&2, ftn.PremRed>, +prem_eqs: List<&2, ftn.PremEq>, concl: ftn.TickIso, clhs_red: ftn.ChainRed, crhs_red: ftn.ChainRed, seg_certs: List<&2, ftn.SegMatchCert>) -> String:
+  match concl clhs_red crhs_red:
+    case ftn.TickIso{clhs, crhs} ftn.ChainRed{+clsegs, cltrace} ftn.ChainRed{+crsegs, crtrace}:
+      +ps_polys = {ftn.PremEqs.polys(prem_eqs) : List<&2, List<&2, ftn.Mono>>}
       "by\n" ++
       "  intro" ++ Lean.intro_names(m, 1n) ++ "\n" ++
-      Emit.pvar_nz_eqs("  ", all_eqs) ++
-      Lean.premise_clears(premises, 1n) ++
-      "  have hw : 0 < " ++ w_str ++ " := " ++ Lean.poly_pos(w) ++ "\n" ++
-      "  have hcomb : " ++ w_str ++ " * " ++ q_str ++ " = " ++ comb_rhs ++ " := by ring\n" ++
-      "  have hq : " ++ q_str ++ " = 0 := zero_of_pos_mul_eq_zero hw (hcomb.trans " ++ comb_z ++ ")\n" ++
-      "  exact distanceEq_of_cleared " ++ Lean.chain_amount_proof(clhs) ++ " " ++ Lean.chain_amount_proof(crhs) ++ "\n" ++
-      "    " ++ Lean.denom_pos_rp(crp) ++ " (by ftn_rat_eq) hq"
+      Lean.prem_reds_clears(premises, prem_reds, env, 1n) ++
+      Lean.prem_eqs_clears(prem_eqs, env, 1n) ++
+      "  have hcl : evalChain3D " ++ Lean.show_chain_list(clhs) ++ " = evalSegs3D " ++ Lean.show_segs_list(env, clsegs) ++ " :=\n" ++
+      "    " ++ Lean.trace_proof(cltrace, env, ps_polys) ++ "\n" ++
+      "  have hcr : evalChain3D " ++ Lean.show_chain_list(crhs) ++ " = evalSegs3D " ++ Lean.show_segs_list(env, crsegs) ++ " :=\n" ++
+      "    " ++ Lean.trace_proof(crtrace, env, ps_polys) ++ "\n" ++
+      "  have hcm : evalSegs3D " ++ Lean.show_segs_list(env, clsegs) ++ " = evalSegs3D " ++ Lean.show_segs_list(env, crsegs) ++ " :=\n" ++
+      "    " ++ Lean.seg_matches_proof(seg_certs, env, ps_polys) ++ "\n" ++
+      "  exact hcl.trans (hcm.trans hcr.symm)"
 
-def Emit.one_block(cb: ftn.CheckedBlock) -> String:
-  match cb:
-    case ftn.SingleOK{+ln, +eq}:
-      +tname = {"ftn_line_" ++ Nat.show(ln) : String}
-      "/-- Transpiled from `FTN.n` line " ++ Nat.show(ln) ++ ": `" ++ read.Show.eq(eq) ++ "` -/\n" ++
-      "theorem " ++ tname ++ Emit.binders_eqs([eq]) ++ " :\n    " ++ read.Show.eq(eq) ++ " :=\n  " ++
-      Lean.single_eq_proof(eq) ++ "\n" ++
+def Emit.one_run(cr: ftn.CheckedRun) -> String:
+  match cr:
+    case ftn.SingleRunOK{+rno, +env, +tick, lred, rred}:
+      +tname = {"ftn_run_" ++ Nat.show(rno) : String}
+      "/-- Transpiled 3D + Time run " ++ Nat.show(rno) ++ " from binary `FTN.n`: `" ++ read.Show.tick(tick) ++ "` -/\n" ++
+      "theorem " ++ tname ++ Emit.binders_env(env) ++ " :\n    " ++ Lean.show_tick_eq(tick) ++ " :=\n  " ++
+      Lean.single_run_proof(env, tick, lred, rred) ++ "\n" ++
       "#print axioms " ++ tname ++ "\n"
-    case ftn.MultiOK{+sln, +eln, +premises, +concl, cert}:
-      +tname = {"ftn_lines_" ++ Nat.show(sln) ++ "_" ++ Nat.show(eln) : String}
-      +all_eqs = {List.append(&2, ftn.EqStmt, premises, [concl]) : List<&2, ftn.EqStmt>}
-      "/-- Transpiled scoped block from `FTN.n` lines " ++ Nat.show(sln) ++ "-" ++ Nat.show(eln) ++
-      ": `" ++ read.Show.eq_list(premises) ++ " ⊢ " ++ read.Show.eq(concl) ++ "` -/\n" ++
-      "theorem " ++ tname ++ Emit.binders_eqs(all_eqs) ++ " :\n    " ++
+    case ftn.MultiRunOK{+rno, +env, +premises, prem_reds, prem_eqs, +concl, clhs_red, crhs_red, seg_certs}:
+      +tname = {"ftn_run_" ++ Nat.show(rno) : String}
+      +m = {List.length(&2, ftn.TickIso, premises) : Nat}
+      "/-- Transpiled 3D + Time causal run " ++ Nat.show(rno) ++ " from binary `FTN.n`: `" ++
+      read.Show.ticks(premises) ++ " ⊢ " ++ read.Show.tick(concl) ++ "` -/\n" ++
+      "theorem " ++ tname ++ Emit.binders_env(env) ++ " :\n    " ++
       Lean.implication_type(premises, concl) ++ " :=\n  " ++
-      Lean.multi_eq_proof(premises, concl, cert) ++ "\n" ++
+      Lean.multi_run_proof(env, m, premises, prem_reds, prem_eqs, concl, clhs_red, crhs_red, seg_certs) ++ "\n" ++
       "#print axioms " ++ tname ++ "\n"
 
-# Native Bend 2 parallel fork-join emitter over checked blocks
+# Native Bend 2 parallel fork-join emitter over checked 3D runs
 type EmitTree is Data:
-  ETLeaf{val: ftn.CheckedBlock}
+  ETLeaf{val: ftn.CheckedRun}
   ETNode{lo: EmitTree, hi: EmitTree}
 
-def EmitTree.from_blocks(bs: List<&2, ftn.CheckedBlock>) -> List<&2, EmitTree>:
-  match bs:
+def EmitTree.from_runs(rs: List<&2, ftn.CheckedRun>) -> List<&2, EmitTree>:
+  match rs:
     case Nil{}:
       Nil{}
-    case Con{b, rest}:
-      ETLeaf{b} <> EmitTree.from_blocks(rest)
+    case Con{r, rest}:
+      ETLeaf{r} <> EmitTree.from_runs(rest)
 
 def EmitTree.pair_pass(ts: List<&2, EmitTree>) -> List<&2, EmitTree>:
   match ts:
@@ -504,8 +356,8 @@ def EmitTree.merge_all(fuel: Nat, ts: List<&2, EmitTree>) -> List<&2, EmitTree>:
 
 def Emit.tree_par(t: EmitTree) -> String:
   match t:
-    case ETLeaf{b}:
-      Emit.one_block(b) ++ "\n"
+    case ETLeaf{r}:
+      Emit.one_run(r) ++ "\n"
     case ETNode{lo, hi}:
       s1 s2 = Emit.tree_par(lo) Emit.tree_par(hi)
       s1 ++ s2
@@ -518,9 +370,9 @@ def Emit.trees_par(ts: List<&2, EmitTree>) -> String:
       s1 s2 = Emit.tree_par(t) Emit.trees_par(rest)
       s1 ++ s2
 
-def Emit.blocks_par(+bs: List<&2, ftn.CheckedBlock>) -> String:
-  +n = {List.length(&2, ftn.CheckedBlock, bs) : Nat}
-  Emit.trees_par(EmitTree.merge_all(n, EmitTree.from_blocks(bs)))
+def Emit.runs_par(+rs: List<&2, ftn.CheckedRun>) -> String:
+  +n = {List.length(&2, ftn.CheckedRun, rs) : Nat}
+  Emit.trees_par(EmitTree.merge_all(n, EmitTree.from_runs(rs)))
 
 # ==============================================================================
 # 3. Deterministic Foundation Prelude (`namespace N` + Pure `namespace FTN`)
@@ -533,18 +385,20 @@ def Prelude.header() -> List<&2, String>:
     "import Mathlib",
     "",
     "/-!",
-    "# FTN: the shared definition of N and confirmed FTN syntax",
+    "# FTN: the shared definition of N and binary `N3D` v1 3D + Time spin syntax",
     "",
     "This file is deterministically generated by the total Bend 2 FTN kernel",
-    "(`src/bend/`) from `FTN.n`. Every 1-line law and multi-line scoped block in",
-    "`FTN.n` is parsed onto the FTN syntax tree, verified mechanically in Bend 2",
-    "(including exact premise satisfiability over primes and positive forward",
-    "amounts), and transpiled into an unconditionally proved Lean theorem below.",
+    "(`src/bend/`) from the binary `N3D` v1 file `FTN.n`. Every causal 3D + Time run",
+    "in `FTN.n` encodes only the 3 unsigned spatial axes `{0, 1, 2}` interacting in",
+    "pairs `(ax1, ax2)` with `ε` (`0`) and minted symbols (`>= 1`) — sense (`+1`,",
+    "`-1`, and `0` stillness) emerges purely from cyclic cross-interaction with zero",
+    "direction arrow bit, zero stored coordinates, zero `τ`, and zero numerals —",
+    "verified mechanically in Bend 2 and proved unconditionally in Lean below.",
     "",
     "Smooth 1D exponential growth is native to FTN spin powers via `Expression.grown`",
-    "(`ε↑(t·τ)` already is `e^t` and directly solves `y' = y`); no classical",
-    "multivariable partial differential equations, order inequalities on spin",
-    "expressions, or improper scale integrals exist in `FTN.n` or in this file.",
+    "(`ε↑t` and `ε↑ε` evaluate to `e^t` and `e^1`, directly solving `y' = y`);",
+    "no classical multivariable partial differential equations, order inequalities",
+    "on spin expressions, or improper scale integrals exist in `FTN.n` or here.",
     "-/",
     ""
   ]
@@ -975,7 +829,7 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
   [
     "namespace FTN",
     "",
-    "/-- Prime bases of FTN spin powers (`p, q, r` or prime numerals `2, 3, 5, ...`). -/",
+    "/-- Quarantined Lean-side prime subtype retained for downstream `N` / `RH.lean` bridges. -/",
     "abbrev PrimeBase := {p : ℕ // p.Prime}",
     "",
     "instance : CoeOut PrimeBase ℝ := ⟨fun p => (p.val : ℝ)⟩",
@@ -986,24 +840,28 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
     "theorem PrimeBase.cast_ne_zero (p : PrimeBase) : (p.val : ℝ) ≠ 0 :=",
     "  ne_of_gt (PrimeBase.cast_pos p)",
     "",
-    "/-- Strictly positive forward turn amounts (`t, u, v, x, y, a, b, c`). -/",
+    "/-- Strictly positive forward quantity (`{t : ℝ // 0 < t}`) representing any `.n` glyph. -/",
     "abbrev ForwardAmount := {t : ℝ // 0 < t}",
     "",
     "instance : CoeOut ForwardAmount ℝ := ⟨Subtype.val⟩",
     "",
-    "/-- Confirmed FTN bases: `ε` (base 1, priorless `e`) and prime bases `p`. -/",
+    "/-- FTN spin bases: `ε` (unit base `1`), emergent positive base glyphs `.var b`,",
+    "and Lean-side `PrimeBase` bridges `.prime p`. -/",
     "inductive Base where",
     "  | epsilon",
     "  | prime (p : PrimeBase)",
+    "  | var (b : ForwardAmount)",
     "",
-    "def Base.period : Base → ℕ",
+    "noncomputable def Base.period : Base → ℝ",
     "  | .epsilon => 1",
-    "  | .prime p => p.val",
+    "  | .prime p => (p.val : ℝ)",
+    "  | .var b => b.val",
     "",
     "theorem Base.period_pos (b : Base) : 0 < b.period := by",
     "  cases b with",
-    "  | epsilon => exact Nat.zero_lt_one",
-    "  | prime p => exact p.property.pos",
+    "  | epsilon => exact one_pos",
+    "  | prime p => exact PrimeBase.cast_pos p",
+    "  | var x => exact x.property",
     "",
     "/-- Spin direction: `↑` (`.up`, forward) and `↓` (`.down`, reverse). -/",
     "inductive Direction where",
@@ -1020,14 +878,14 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
     "structure SpinAmount where",
     "  turns : ℝ",
     "",
-    "/-- A single directed spin power `b↑(...)` or `b↓(...)`. -/",
+    "/-- A single directed spin power `b↑t` or `b↓t`. -/",
     "structure SpinPower where",
     "  base : Base",
     "  dir : Direction",
     "  turns : ℝ",
     "",
     "noncomputable def SpinPower.epsilonAmount (s : SpinPower) : ℝ :=",
-    "  (s.base.period : ℝ) * (s.dir.sign * s.turns)",
+    "  s.base.period * (s.dir.sign * s.turns)",
     "",
     "/-- An FTN expression is a left-to-right sequential chain of directed spin powers. -/",
     "structure Expression where",
@@ -1050,6 +908,10 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
     "  up : α → β → Expression",
     "  down : α → β → Expression",
     "",
+    "noncomputable instance : SpinArrow Base Base where",
+    "  up a b := ⟨[⟨a, .up, b.period⟩]⟩",
+    "  down a b := ⟨[⟨a, .down, b.period⟩]⟩",
+    "",
     "instance : SpinArrow Base SpinAmount where",
     "  up b a := ⟨[⟨b, .up, a.turns⟩]⟩",
     "  down b a := ⟨[⟨b, .down, a.turns⟩]⟩",
@@ -1065,6 +927,38 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
     "instance : SpinArrow PrimeBase SpinUnit where",
     "  up p _ := ⟨[⟨.prime p, .up, 1⟩]⟩",
     "  down p _ := ⟨[⟨.prime p, .down, 1⟩]⟩",
+    "",
+    "instance : SpinArrow Base ForwardAmount where",
+    "  up b t := ⟨[⟨b, .up, t.val⟩]⟩",
+    "  down b t := ⟨[⟨b, .down, t.val⟩]⟩",
+    "",
+    "noncomputable instance : SpinArrow ForwardAmount Base where",
+    "  up g b := ⟨[⟨.var g, .up, b.period⟩]⟩",
+    "  down g b := ⟨[⟨.var g, .down, b.period⟩]⟩",
+    "",
+    "noncomputable instance : SpinArrow PrimeBase Base where",
+    "  up p b := ⟨[⟨.prime p, .up, b.period⟩]⟩",
+    "  down p b := ⟨[⟨.prime p, .down, b.period⟩]⟩",
+    "",
+    "instance : SpinArrow Base PrimeBase where",
+    "  up b p := ⟨[⟨b, .up, (p.val : ℝ)⟩]⟩",
+    "  down b p := ⟨[⟨b, .down, (p.val : ℝ)⟩]⟩",
+    "",
+    "instance : SpinArrow ForwardAmount SpinUnit where",
+    "  up b _ := ⟨[⟨.var b, .up, 1⟩]⟩",
+    "  down b _ := ⟨[⟨.var b, .down, 1⟩]⟩",
+    "",
+    "instance : SpinArrow ForwardAmount ForwardAmount where",
+    "  up b t := ⟨[⟨.var b, .up, t.val⟩]⟩",
+    "  down b t := ⟨[⟨.var b, .down, t.val⟩]⟩",
+    "",
+    "instance : SpinArrow ForwardAmount SpinAmount where",
+    "  up b a := ⟨[⟨.var b, .up, a.turns⟩]⟩",
+    "  down b a := ⟨[⟨.var b, .down, a.turns⟩]⟩",
+    "",
+    "instance : SpinArrow PrimeBase ForwardAmount where",
+    "  up p t := ⟨[⟨.prime p, .up, t.val⟩]⟩",
+    "  down p t := ⟨[⟨.prime p, .down, t.val⟩]⟩",
     "",
     "noncomputable def Expression.epsilonAmount (e : Expression) : ℝ :=",
     "  (e.steps.map SpinPower.epsilonAmount).sum",
@@ -1093,11 +987,57 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
     "theorem eps_pow_amount (t : ℝ) : (SpinArrow.up ε (t * τ)).epsilonAmount = t := epsilon_amount t",
     "theorem eps_down_pow_amount (t : ℝ) : (SpinArrow.down ε (t * τ)).epsilonAmount = -t := epsilon_down_amount t",
     "",
+    "@[simp] theorem eps_eps_up_amount : (SpinArrow.up ε ε).epsilonAmount = (1 : ℝ) := by",
+    "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
+    "@[simp] theorem eps_eps_down_amount : (SpinArrow.down ε ε).epsilonAmount = -(1 : ℝ) := by",
+    "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
     "theorem eps_tau_amount : (SpinArrow.up ε τ).epsilonAmount = (1 : ℝ) := by",
     "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
     "",
     "theorem eps_down_tau_amount : (SpinArrow.down ε τ).epsilonAmount = -(1 : ℝ) := by",
     "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
+    "@[simp] theorem eps_glyph_up_amount (h : ForwardAmount) :",
+    "    (SpinArrow.up ε h).epsilonAmount = h.val := by",
+    "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
+    "@[simp] theorem eps_glyph_down_amount (h : ForwardAmount) :",
+    "    (SpinArrow.down ε h).epsilonAmount = -h.val := by",
+    "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
+    "@[simp] theorem var_eps_up_amount (g : ForwardAmount) :",
+    "    (SpinArrow.up g ε).epsilonAmount = g.val * (1 : ℝ) := by",
+    "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
+    "@[simp] theorem var_eps_down_amount (g : ForwardAmount) :",
+    "    (SpinArrow.down g ε).epsilonAmount = g.val * -(1 : ℝ) := by",
+    "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, ε, Base.period]",
+    "",
+    "@[simp] theorem var_tau_up_amount (g : ForwardAmount) :",
+    "    (SpinArrow.up g τ).epsilonAmount = g.val * (1 : ℝ) := by",
+    "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, Base.period]",
+    "",
+    "@[simp] theorem var_tau_down_amount (g : ForwardAmount) :",
+    "    (SpinArrow.down g τ).epsilonAmount = g.val * -(1 : ℝ) := by",
+    "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, Base.period]",
+    "",
+    "@[simp] theorem var_glyph_up_amount (g h : ForwardAmount) :",
+    "    (SpinArrow.up g h).epsilonAmount = g.val * h.val := by",
+    "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, Base.period]",
+    "",
+    "@[simp] theorem var_glyph_down_amount (g h : ForwardAmount) :",
+    "    (SpinArrow.down g h).epsilonAmount = g.val * (-h.val) := by",
+    "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, Base.period]",
+    "",
+    "@[simp] theorem var_spin_amount (g : ForwardAmount) (t : ℝ) :",
+    "    (SpinArrow.up g (t * τ)).epsilonAmount = g.val * t := by",
+    "  simp [SpinArrow.up, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, Base.period]",
+    "",
+    "@[simp] theorem var_down_spin_amount (g : ForwardAmount) (t : ℝ) :",
+    "    (SpinArrow.down g (t * τ)).epsilonAmount = g.val * (-t) := by",
+    "  simp [SpinArrow.down, Expression.epsilonAmount, SpinPower.epsilonAmount, Direction.sign, Base.period]",
     "",
     "theorem eps_zero_amount : (⟨[]⟩ : Expression).epsilonAmount = (0 : ℝ) := rfl",
     "",
@@ -1131,6 +1071,18 @@ def Prelude.ns_FTN_1() -> List<&2, String>:
     "    (ha : a.epsilonAmount = x) (hb : b.epsilonAmount = y) (hxy : x = y) :",
     "    DistanceEq a b :=",
     "  ha.trans (hxy.trans hb.symm)",
+    "",
+    "theorem poly_eq_zero_of_distanceEq {a b : Expression} {x y p : ℝ}",
+    "    (ha : a.epsilonAmount = x) (hb : b.epsilonAmount = y)",
+    "    (hid : x - y = p) (h : DistanceEq a b) : p = 0 := by",
+    "  rw [← hid]",
+    "  exact sub_eq_zero.mpr (ha.symm.trans (h.trans hb))",
+    "",
+    "theorem distanceEq_of_poly_eq_zero {a b : Expression} {x y q : ℝ}",
+    "    (ha : a.epsilonAmount = x) (hb : b.epsilonAmount = y)",
+    "    (hid : x - y = q) (hq : q = 0) :",
+    "    DistanceEq a b :=",
+    "  ha.trans ((sub_eq_zero.mp (hid.trans hq)).trans hb.symm)",
     "",
     "theorem cleared_eq_zero_of_distanceEq {a b : Expression} {x y d p : ℝ}",
     "    (ha : a.epsilonAmount = x) (hb : b.epsilonAmount = y)",
@@ -1286,13 +1238,13 @@ def Prelude.ns_FTN_2() -> List<&2, String>:
     "end DistanceEquality",
     "",
     "noncomputable def Base.epsilonCoordinates (b : Base) : ℝ ≃+ ℝ where",
-    "  toFun t := (b.period : ℝ) * t",
-    "  invFun t := t / (b.period : ℝ)",
+    "  toFun t := b.period * t",
+    "  invFun t := t / b.period",
     "  left_inv t := by",
-    "    have hb : (b.period : ℝ) ≠ 0 := by exact_mod_cast (b.period_pos.ne')",
+    "    have hb : b.period ≠ 0 := ne_of_gt b.period_pos",
     "    field_simp",
     "  right_inv t := by",
-    "    have hb : (b.period : ℝ) ≠ 0 := by exact_mod_cast (b.period_pos.ne')",
+    "    have hb : b.period ≠ 0 := ne_of_gt b.period_pos",
     "    field_simp",
     "  map_add' t u := mul_add _ _ _",
     "",
@@ -1300,30 +1252,29 @@ def Prelude.ns_FTN_2() -> List<&2, String>:
     "  a.epsilonCoordinates.trans b.epsilonCoordinates.symm",
     "",
     "theorem Base.changeTo_apply (a b : Base) (t : ℝ) :",
-    "    a.changeTo b t = (a.period : ℝ) * t / (b.period : ℝ) := rfl",
+    "    a.changeTo b t = a.period * t / b.period := rfl",
     "",
     "theorem Base.changeTo_roundtrip (a b : Base) (t : ℝ) :",
     "    b.changeTo a (a.changeTo b t) = t := by",
-    "  change ((b.period : ℝ) * ((a.period : ℝ) * t / (b.period : ℝ))) /",
-    "    (a.period : ℝ) = t",
-    "  have ha : (a.period : ℝ) ≠ 0 := by exact_mod_cast (a.period_pos.ne')",
-    "  have hb : (b.period : ℝ) ≠ 0 := by exact_mod_cast (b.period_pos.ne')",
+    "  change (b.period * (a.period * t / b.period)) / a.period = t",
+    "  have ha : a.period ≠ 0 := ne_of_gt a.period_pos",
+    "  have hb : b.period ≠ 0 := ne_of_gt b.period_pos",
     "  field_simp",
     "",
     "noncomputable def Expression.inBase (e : Expression) (b : Base) : Expression :=",
-    "  ⟨[⟨b, .up, e.epsilonAmount / (b.period : ℝ)⟩]⟩",
+    "  ⟨[⟨b, .up, e.epsilonAmount / b.period⟩]⟩",
     "",
     "theorem Expression.inBase_preserves_distance (e : Expression) (b : Base) :",
     "    DistanceEq e (e.inBase b) := by",
     "  simp only [DistanceEq, Expression.inBase, Expression.epsilonAmount, List.map_cons, List.map_nil,",
     "    List.sum_cons, List.sum_nil, add_zero, SpinPower.epsilonAmount, Direction.sign, one_mul]",
-    "  have hb : (b.period : ℝ) ≠ 0 := by exact_mod_cast (b.period_pos.ne')",
+    "  have hb : b.period ≠ 0 := ne_of_gt b.period_pos",
     "  field_simp",
     "",
     "theorem Base.changeTo_next (a b c : Base) (t : ℝ) :",
     "    b.changeTo c (a.changeTo b t) = a.changeTo c t := by",
     "  simp only [Base.changeTo_apply]",
-    "  have hb : (b.period : ℝ) ≠ 0 := by exact_mod_cast (b.period_pos.ne')",
+    "  have hb : b.period ≠ 0 := ne_of_gt b.period_pos",
     "  field_simp",
     "",
     "noncomputable def ruleStep (e : Expression) (n : ℕ) : Expression :=",
@@ -1373,7 +1324,7 @@ def Prelude.ns_FTN_2() -> List<&2, String>:
 
 def Prelude.ns_FTN_grown() -> List<&2, String>:
   [
-    "/-- Atomic single-step spin power `b↑(t·τ)` or `b↓(t·τ)`. -/",
+    "/-- Atomic single-step spin power `b↑t` or `b↓t`. -/",
     "def Expression.atom (b : Base) (d : Direction) (t : ℝ) : Expression :=",
     "  ⟨[⟨b, d, t⟩]⟩",
     "",
@@ -1414,14 +1365,44 @@ def Prelude.ns_FTN_grown() -> List<&2, String>:
     "@[simp] theorem epsilon_grown (t : ℝ) : (ε↑(t·τ)).grown = Real.exp t := by",
     "  simp [Expression.grown, epsilon_amount]",
     "",
+    "@[simp] theorem epsilon_glyph_grown (t : ForwardAmount) : (ε↑t).grown = Real.exp t.val := by",
+    "  simp [Expression.grown, eps_glyph_up_amount]",
+    "",
+    "@[simp] theorem epsilon_eps_grown : (ε↑ε).grown = Real.exp 1 := by",
+    "  simp [Expression.grown, eps_eps_up_amount]",
+    "",
+    "@[simp] theorem epsilon_down_eps_grown : (ε↓ε).grown = (Real.exp 1)⁻¹ := by",
+    "  simp [Expression.grown, eps_eps_down_amount, Real.exp_neg]",
+    "",
+    "@[simp] theorem var_eps_grown (b : ForwardAmount) : (b↑ε).grown = Real.exp b.val := by",
+    "  simp [Expression.grown, var_eps_up_amount, mul_one]",
+    "",
+    "@[simp] theorem var_down_eps_grown (b : ForwardAmount) : (b↓ε).grown = (Real.exp b.val)⁻¹ := by",
+    "  simp [Expression.grown, var_eps_down_amount, mul_neg, mul_one, Real.exp_neg]",
+    "",
     "@[simp] theorem epsilon_tau_grown : (ε↑τ).grown = Real.exp 1 := by",
     "  simp [Expression.grown, eps_tau_amount]",
     "",
     "@[simp] theorem epsilon_down_grown (t : ℝ) : (ε↓(t·τ)).grown = (Real.exp t)⁻¹ := by",
     "  simp [Expression.grown, epsilon_down_amount, Real.exp_neg]",
     "",
+    "@[simp] theorem epsilon_glyph_down_grown (t : ForwardAmount) : (ε↓t).grown = (Real.exp t.val)⁻¹ := by",
+    "  simp [Expression.grown, eps_glyph_down_amount, Real.exp_neg]",
+    "",
     "@[simp] theorem epsilon_down_tau_grown : (ε↓τ).grown = (Real.exp 1)⁻¹ := by",
     "  simp [Expression.grown, eps_down_tau_amount, Real.exp_neg]",
+    "",
+    "@[simp] theorem var_grown (b t : ForwardAmount) :",
+    "    (b↑t).grown = Real.exp (b.val * t.val) := by",
+    "  simp [Expression.grown, var_glyph_up_amount]",
+    "",
+    "@[simp] theorem var_down_grown (b t : ForwardAmount) :",
+    "    (b↓t).grown = (Real.exp (b.val * t.val))⁻¹ := by",
+    "  simp [Expression.grown, var_glyph_down_amount, mul_neg, Real.exp_neg]",
+    "",
+    "@[simp] theorem var_spin_grown (b : ForwardAmount) (t : ℝ) :",
+    "    (b↑(t·τ)).grown = Real.exp (b.val * t) := by",
+    "  simp [Expression.grown, var_spin_amount]",
     "",
     "@[simp] theorem prime_grown (p : PrimeBase) (t : ℝ) :",
     "    (p↑(t·τ)).grown = Real.exp ((p.val : ℝ) * t) := by",
@@ -1465,6 +1446,12 @@ def Prelude.ns_FTN_grown() -> List<&2, String>:
     "    convert ((hasDerivAt_id t).neg).exp using 1 <;> first | rfl | simp [Real.exp_neg]",
     "  simpa only [Expression.grown, epsilon_down_amount, Real.exp_neg] using h",
     "",
+    "/-- Emergent base spin `b↑(t·τ)` has grown rate `b` times its grown value (`y' = b · y`). -/",
+    "theorem hasDerivAt_var_grown (b : ForwardAmount) (t : ℝ) :",
+    "    HasDerivAt (fun s : ℝ => (b↑(s·τ)).grown) (b.val * (b↑(t·τ)).grown) t := by",
+    "  simpa only [var_spin_grown, id_eq, mul_one, mul_comm] using",
+    "    ((hasDerivAt_id t).const_mul b.val).exp",
+    "",
     "/-- Prime spin `p↑(t·τ)` has grown rate equal to its base `p` times its grown value (`y' = p · y`). -/",
     "theorem hasDerivAt_prime_grown (p : PrimeBase) (t : ℝ) :",
     "    HasDerivAt (fun s : ℝ => (p↑(s·τ)).grown) ((p.val : ℝ) * (p↑(t·τ)).grown) t := by",
@@ -1472,10 +1459,261 @@ def Prelude.ns_FTN_grown() -> List<&2, String>:
     "    ((hasDerivAt_id t).const_mul (p.val : ℝ)).exp",
     "",
     "end GrownReading",
+    ""
+  ]
+
+def Prelude.ns_FTN_3d() -> List<&2, String>:
+  [
+    "/-! ## Coordinate-Free 3D + Time Spin-Force Semantics (`N3D` v1, Unsigned Axes `{0, 1, 2}`) -/",
+    "",
+    "inductive Axis3D where",
+    "  | ax0 | ax1 | ax2",
+    "  deriving DecidableEq, Repr",
+    "",
+    "abbrev Axis := Axis3D",
+    "abbrev Axis3D.i : Axis3D := .ax0",
+    "abbrev Axis3D.j : Axis3D := .ax1",
+    "abbrev Axis3D.k : Axis3D := .ax2",
+    "",
+    "abbrev Space3D := ℝ × ℝ × ℝ",
+    "",
+    "def Axis3D.crossAxis : Axis3D → Axis3D → Option Axis3D",
+    "  | .ax0, .ax0 => none",
+    "  | .ax1, .ax1 => none",
+    "  | .ax2, .ax2 => none",
+    "  | .ax1, .ax2 => some .ax0",
+    "  | .ax2, .ax1 => some .ax0",
+    "  | .ax2, .ax0 => some .ax1",
+    "  | .ax0, .ax2 => some .ax1",
+    "  | .ax0, .ax1 => some .ax2",
+    "  | .ax1, .ax0 => some .ax2",
+    "",
+    "noncomputable def Axis3D.crossSign : Axis3D → Axis3D → ℝ",
+    "  | .ax0, .ax0 => 0",
+    "  | .ax1, .ax1 => 0",
+    "  | .ax2, .ax2 => 0",
+    "  | .ax1, .ax2 => 1",
+    "  | .ax2, .ax1 => -1",
+    "  | .ax2, .ax0 => 1",
+    "  | .ax0, .ax2 => -1",
+    "  | .ax0, .ax1 => 1",
+    "  | .ax1, .ax0 => -1",
+    "",
+    "theorem Axis3D.crossAxis_self (a : Axis3D) : Axis3D.crossAxis a a = none := by",
+    "  cases a <;> rfl",
+    "",
+    "theorem Axis3D.crossAxis_comm (a b : Axis3D) :",
+    "    Axis3D.crossAxis b a = Axis3D.crossAxis a b := by",
+    "  cases a <;> cases b <;> rfl",
+    "",
+    "theorem Axis3D.crossSign_self (a : Axis3D) : Axis3D.crossSign a a = 0 := by",
+    "  cases a <;> rfl",
+    "",
+    "theorem Axis3D.crossSign_anticomm (a b : Axis3D) :",
+    "    Axis3D.crossSign b a = -Axis3D.crossSign a b := by",
+    "  cases a <;> cases b <;> dsimp [Axis3D.crossSign] <;> ring",
+    "",
+    "noncomputable def Axis3D.step (ax : Axis3D) (w : ℝ) (p : ℝ × ℝ × ℝ) : ℝ × ℝ × ℝ :=",
+    "  match ax with",
+    "  | .ax0 => (p.1 + w * (1 + p.2.1 + p.2.2), p.2.1, p.2.2)",
+    "  | .ax1 => (p.1, p.2.1 + w * (1 + p.1 + p.2.2), p.2.2)",
+    "  | .ax2 => (p.1, p.2.1, p.2.2 + w * (1 + p.1 + p.2.1))",
+    "",
+    "theorem Axis3D.step_zero (ax : Axis3D) (p : ℝ × ℝ × ℝ) :",
+    "    Axis3D.step ax 0 p = p := by",
+    "  cases ax <;> ext <;> dsimp [Axis3D.step] <;> ring",
+    "",
+    "theorem Axis3D.step_add (ax : Axis3D) (w₁ w₂ : ℝ) (p : ℝ × ℝ × ℝ) :",
+    "    Axis3D.step ax w₂ (Axis3D.step ax w₁ p) = Axis3D.step ax (w₁ + w₂) p := by",
+    "  cases ax <;> ext <;> dsimp [Axis3D.step] <;> ring",
+    "",
+    "theorem Axis3D.step_ax0_ax1_noncomm {t u : ℝ} (ht : 0 < t) (hu : 0 < u) :",
+    "    Axis3D.step .ax1 u (Axis3D.step .ax0 t (0, 0, 0)) ≠",
+    "      Axis3D.step .ax0 t (Axis3D.step .ax1 u (0, 0, 0)) := by",
+    "  intro h",
+    "  have h1 : (Axis3D.step .ax1 u (Axis3D.step .ax0 t (0, 0, 0))).1 =",
+    "      (Axis3D.step .ax0 t (Axis3D.step .ax1 u (0, 0, 0))).1 := congrArg Prod.fst h",
+    "  dsimp [Axis3D.step] at h1",
+    "  have htu : 0 < t * u := mul_pos ht hu",
+    "  linarith",
+    "",
+    "theorem Axis3D.step_i_j_noncomm {t u : ℝ} (ht : 0 < t) (hu : 0 < u) :",
+    "    Axis3D.step .j u (Axis3D.step .i t (0, 0, 0)) ≠",
+    "      Axis3D.step .i t (Axis3D.step .j u (0, 0, 0)) :=",
+    "  Axis3D.step_ax0_ax1_noncomm ht hu",
+    "",
+    "noncomputable def Axis3D.proj : Axis3D → Space3D → ℝ",
+    "  | .ax0, p => p.1",
+    "  | .ax1, p => p.2.1",
+    "  | .ax2, p => p.2.2",
+    "",
+    "theorem Axis3D.proj_origin (ax : Axis3D) :",
+    "    Axis3D.proj ax (0, 0, 0) = 0 := by",
+    "  cases ax <;> rfl",
+    "",
+    "theorem Axis3D.proj_step_origin (ax : Axis3D) (w : ℝ) :",
+    "    Axis3D.proj ax (Axis3D.step ax w (0, 0, 0)) = w := by",
+    "  cases ax <;> simp [Axis3D.proj, Axis3D.step]",
+    "",
+    "structure Step3D where",
+    "  ax1 : Axis3D",
+    "  ax2 : Axis3D",
+    "  lhs : ℝ",
+    "  rhs : ℝ",
+    "",
+    "noncomputable def Step3D.weight (s : Step3D) : ℝ :=",
+    "  Axis3D.crossSign s.ax1 s.ax2 * (s.lhs * s.rhs)",
+    "",
+    "noncomputable def Step3D.apply (s : Step3D) (p : Space3D) : Space3D :=",
+    "  match Axis3D.crossAxis s.ax1 s.ax2 with",
+    "  | none => p",
+    "  | some ax => Axis3D.step ax s.weight p",
+    "",
+    "theorem Step3D.apply_still (s : Step3D) (hax : Axis3D.crossAxis s.ax1 s.ax2 = none) (p : Space3D) :",
+    "    Step3D.apply s p = p := by",
+    "  unfold Step3D.apply",
+    "  rw [hax]",
+    "",
+    "theorem Step3D.apply_some (s : Step3D) {ax : Axis3D}",
+    "    (hax : Axis3D.crossAxis s.ax1 s.ax2 = some ax) (p : Space3D) :",
+    "    Step3D.apply s p = Axis3D.step ax s.weight p := by",
+    "  unfold Step3D.apply",
+    "  rw [hax]",
+    "",
+    "noncomputable def evalChain3D : List Step3D → Space3D → Space3D",
+    "  | [], p => p",
+    "  | s :: rest, p => evalChain3D rest (Step3D.apply s p)",
+    "",
+    "noncomputable def evalSegs3D : List (Axis3D × ℝ) → Space3D → Space3D",
+    "  | [], p => p",
+    "  | seg :: rest, p => evalSegs3D rest (Axis3D.step seg.1 seg.2 p)",
+    "",
+    "elab \"ftn_step_ring\" : tactic => do",
+    "  try Lean.Elab.Tactic.evalTactic (← `(tactic| dsimp [Step3D.weight, Axis3D.crossSign, evalSegs3D, Axis3D.step, Axis3D.proj])) catch _ => pure ()",
+    "  unless (← Lean.Elab.Tactic.getGoals).isEmpty do",
+    "    Lean.Elab.Tactic.evalTactic (← `(tactic| ring))",
+    "",
+    "theorem evalChain3D_nil : evalChain3D [] = evalSegs3D [] := rfl",
+    "",
+    "theorem evalChain3D_cons_still (s : Step3D) {rest : List Step3D}",
+    "    {segs : List (Axis3D × ℝ)}",
+    "    (hax : Axis3D.crossAxis s.ax1 s.ax2 = none)",
+    "    (hrest : evalChain3D rest = evalSegs3D segs) :",
+    "    evalChain3D (s :: rest) = evalSegs3D segs := by",
+    "  funext p",
+    "  calc evalChain3D (s :: rest) p",
+    "      = evalChain3D rest (Step3D.apply s p) := rfl",
+    "    _ = evalChain3D rest p := by rw [Step3D.apply_still s hax]",
+    "    _ = evalSegs3D segs p := congrFun hrest p",
+    "",
+    "theorem evalChain3D_cons_push (s : Step3D) (ax : Axis3D) {rest : List Step3D}",
+    "    {w : ℝ} {segs : List (Axis3D × ℝ)}",
+    "    (hax : Axis3D.crossAxis s.ax1 s.ax2 = some ax)",
+    "    (hw : s.weight = w)",
+    "    (hrest : evalChain3D rest = evalSegs3D segs) :",
+    "    evalChain3D (s :: rest) = evalSegs3D ((ax, w) :: segs) := by",
+    "  funext p",
+    "  calc evalChain3D (s :: rest) p",
+    "      = evalChain3D rest (Step3D.apply s p) := rfl",
+    "    _ = evalChain3D rest (Axis3D.step ax w p) := by rw [Step3D.apply_some s hax, hw]",
+    "    _ = evalSegs3D ((ax, w) :: segs) p := congrFun hrest (Axis3D.step ax w p)",
+    "",
+    "theorem evalChain3D_cons_merge_eq (s : Step3D) (ax : Axis3D) {rest : List Step3D}",
+    "    {u w : ℝ} {tail : List (Axis3D × ℝ)}",
+    "    (hax : Axis3D.crossAxis s.ax1 s.ax2 = some ax)",
+    "    (hw : s.weight + u = w)",
+    "    (hrest : evalChain3D rest = evalSegs3D ((ax, u) :: tail)) :",
+    "    evalChain3D (s :: rest) = evalSegs3D ((ax, w) :: tail) := by",
+    "  funext p",
+    "  calc evalChain3D (s :: rest) p",
+    "      = evalChain3D rest (Step3D.apply s p) := rfl",
+    "    _ = evalChain3D rest (Axis3D.step ax s.weight p) := by rw [Step3D.apply_some s hax]",
+    "    _ = evalSegs3D ((ax, u) :: tail) (Axis3D.step ax s.weight p) :=",
+    "          congrFun hrest _",
+    "    _ = evalSegs3D tail (Axis3D.step ax u (Axis3D.step ax s.weight p)) := rfl",
+    "    _ = evalSegs3D tail (Axis3D.step ax (s.weight + u) p) := by",
+    "          rw [Axis3D.step_add]",
+    "    _ = evalSegs3D ((ax, w) :: tail) p := by",
+    "          simp only [evalSegs3D, hw]",
+    "",
+    "theorem evalChain3D_cons_merge_zero (s : Step3D) (ax : Axis3D) {rest : List Step3D}",
+    "    {u : ℝ} {tail : List (Axis3D × ℝ)}",
+    "    (hax : Axis3D.crossAxis s.ax1 s.ax2 = some ax)",
+    "    (hz : s.weight + u = 0)",
+    "    (hrest : evalChain3D rest = evalSegs3D ((ax, u) :: tail)) :",
+    "    evalChain3D (s :: rest) = evalSegs3D tail := by",
+    "  funext p",
+    "  calc evalChain3D (s :: rest) p",
+    "      = evalChain3D rest (Step3D.apply s p) := rfl",
+    "    _ = evalChain3D rest (Axis3D.step ax s.weight p) := by rw [Step3D.apply_some s hax]",
+    "    _ = evalSegs3D ((ax, u) :: tail) (Axis3D.step ax s.weight p) :=",
+    "          congrFun hrest _",
+    "    _ = evalSegs3D tail (Axis3D.step ax u (Axis3D.step ax s.weight p)) := rfl",
+    "    _ = evalSegs3D tail (Axis3D.step ax (s.weight + u) p) := by",
+    "          rw [Axis3D.step_add]",
+    "    _ = evalSegs3D tail p := by",
+    "          rw [hz, Axis3D.step_zero]",
+    "",
+    "theorem evalChain3D_cons_merge_zero_cert (s : Step3D) (ax : Axis3D) {rest : List Step3D}",
+    "    {u q : ℝ} {tail : List (Axis3D × ℝ)}",
+    "    (hax : Axis3D.crossAxis s.ax1 s.ax2 = some ax)",
+    "    (hq_eq : s.weight + u = q)",
+    "    (hq_zero : q = 0)",
+    "    (hrest : evalChain3D rest = evalSegs3D ((ax, u) :: tail)) :",
+    "    evalChain3D (s :: rest) = evalSegs3D tail :=",
+    "  evalChain3D_cons_merge_zero s ax hax (hq_eq.trans hq_zero) hrest",
+    "",
+    "theorem evalSegs3D_single_sub_zero (ax : Axis3D) (lw rw p : ℝ)",
+    "    (hp : lw - rw = p)",
+    "    (h : evalSegs3D [(ax, lw)] = evalSegs3D [(ax, rw)]) :",
+    "    p = 0 := by",
+    "  have h0 : Axis3D.proj ax (evalSegs3D [(ax, lw)] (0, 0, 0)) =",
+    "      Axis3D.proj ax (evalSegs3D [(ax, rw)] (0, 0, 0)) :=",
+    "    congrArg (Axis3D.proj ax) (congrFun h (0, 0, 0))",
+    "  simp only [evalSegs3D, Axis3D.proj_step_origin] at h0",
+    "  linarith",
+    "",
+    "theorem evalSegs3D_single_left_zero (ax : Axis3D) (lw p : ℝ)",
+    "    (hp : lw = p)",
+    "    (h : evalSegs3D [(ax, lw)] = evalSegs3D []) :",
+    "    p = 0 := by",
+    "  have h0 : Axis3D.proj ax (evalSegs3D [(ax, lw)] (0, 0, 0)) =",
+    "      Axis3D.proj ax (evalSegs3D [] (0, 0, 0)) :=",
+    "    congrArg (Axis3D.proj ax) (congrFun h (0, 0, 0))",
+    "  simp only [evalSegs3D, Axis3D.proj_step_origin, Axis3D.proj_origin] at h0",
+    "  linarith",
+    "",
+    "theorem evalSegs3D_single_right_zero (ax : Axis3D) (rw p : ℝ)",
+    "    (hp : -rw = p)",
+    "    (h : evalSegs3D [] = evalSegs3D [(ax, rw)]) :",
+    "    p = 0 := by",
+    "  have h0 : Axis3D.proj ax (evalSegs3D [] (0, 0, 0)) =",
+    "      Axis3D.proj ax (evalSegs3D [(ax, rw)] (0, 0, 0)) :=",
+    "    congrArg (Axis3D.proj ax) (congrFun h (0, 0, 0))",
+    "  simp only [evalSegs3D, Axis3D.proj_step_origin, Axis3D.proj_origin] at h0",
+    "  linarith",
+    "",
+    "theorem evalSegs3D_point_sub_zero (lsegs rsegs : List (Axis3D × ℝ))",
+    "    (ax : Axis3D) (pt : Space3D) (p : ℝ)",
+    "    (hp : Axis3D.proj ax (evalSegs3D lsegs pt) - Axis3D.proj ax (evalSegs3D rsegs pt) = p)",
+    "    (h : evalSegs3D lsegs = evalSegs3D rsegs) :",
+    "    p = 0 := by",
+    "  have h0 : Axis3D.proj ax (evalSegs3D lsegs pt) = Axis3D.proj ax (evalSegs3D rsegs pt) :=",
+    "    congrArg (Axis3D.proj ax) (congrFun h pt)",
+    "  linarith",
+    "",
+    "theorem evalSegs3D_congr_cons (ax : Axis3D) (lw rw q : ℝ)",
+    "    {ltail rtail : List (Axis3D × ℝ)}",
+    "    (hq_eq : lw - rw = q)",
+    "    (hq_zero : q = 0)",
+    "    (htail : evalSegs3D ltail = evalSegs3D rtail) :",
+    "    evalSegs3D ((ax, lw) :: ltail) = evalSegs3D ((ax, rw) :: rtail) := by",
+    "  have hw : lw = rw := by linarith",
+    "  funext p",
+    "  simp only [evalSegs3D, hw]",
+    "  exact congrFun htail (Axis3D.step ax rw p)",
     "",
     "/-! ## Statements & Scoped Systems Transpiled & Proved from `FTN.n` -/",
-    "",
-    "open scoped FTN.Syntax FTN.DistanceEquality",
     ""
   ]
 
@@ -1487,7 +1725,64 @@ def Emit.prelude() -> String:
   String.join(Prelude.ns_N_4(), "\n") ++ "\n" ++
   String.join(Prelude.ns_FTN_1(), "\n") ++ "\n" ++
   String.join(Prelude.ns_FTN_2(), "\n") ++ "\n" ++
-  String.join(Prelude.ns_FTN_grown(), "\n") ++ "\n"
+  String.join(Prelude.ns_FTN_grown(), "\n") ++ "\n" ++
+  String.join(Prelude.ns_FTN_3d(), "\n") ++ "\n"
 
-def Emit.lean_file(blocks: List<&2, ftn.CheckedBlock>) -> String:
-  Emit.prelude() ++ Emit.blocks_par(blocks) ++ "end FTN\n"
+def Emit.lean_file(runs: List<&2, ftn.CheckedRun>) -> String:
+  Emit.prelude() ++ Emit.runs_par(runs) ++ "end FTN\n"
+
+# ==============================================================================
+# 4. Domain Binary `.n` Importable Lean 4 Module Emission
+# ==============================================================================
+
+def Path.last_str(xs: List<&2, String>) -> String:
+  match xs:
+    case Nil{}:
+      "Domain"
+    case Con{h, Nil{}}:
+      h
+    case Con{_, Con{h2, rest}}:
+      Path.last_str(Con{h2, rest})
+
+def Path.first_dot(dots: List<&2, String>) -> String:
+  match dots:
+    case Nil{}:
+      "Domain"
+    case Con{name, _}:
+      name
+
+def Path.stem(path: String) -> String:
+  Path.first_dot(String.split(Path.last_str(String.split(path, '/')), '.'))
+
+def Path.capitalize(s: String) -> String:
+  match s:
+    case SNil{}:
+      "Domain"
+    case SCon{h, t}:
+      SCon{Char.to_upper(h), t}
+
+def Path.is_ftn(path: String) -> Bool:
+  String.eq(Path.stem(path), "FTN")
+
+def Emit.domain_header(+path: String, mod_name: String) -> String:
+  "-- AUTO-GENERATED BY BEND 2 FROM " ++ path ++ " — DO NOT EDIT MANUALLY.\n" ++
+  "import FTN\n\n" ++
+  "namespace " ++ mod_name ++ "\n" ++
+  "open FTN\n\n" ++
+  "/-! ## Domain Statements Transpiled & Proved from `" ++ path ++ "` -/\n\n"
+
+def Emit.domain_lean_file(+path: String, runs: List<&2, ftn.CheckedRun>) -> String:
+  +mod_name = {Path.capitalize(Path.stem(path)) : String}
+  Emit.domain_header(path, mod_name) ++ Emit.runs_par(runs) ++ "end " ++ mod_name ++ "\n"
+
+def Emit.lean_output_if(is_ftn: Bool, path: String, runs: List<&2, ftn.CheckedRun>) -> String:
+  match is_ftn:
+    case True{}:
+      Emit.lean_file(runs)
+    case False{}:
+      Emit.domain_lean_file(path, runs)
+
+def Emit.lean_output(+path: String, runs: List<&2, ftn.CheckedRun>) -> String:
+  Emit.lean_output_if(Path.is_ftn(path), path, runs)
+
+

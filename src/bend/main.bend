@@ -1,31 +1,66 @@
 import Base
+import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import bend-kit-files@0.2.0.0/files.bend as Fs
 import ./Read.bend as R
 import ./Emit.bend as E
 
-def read_done(r: File & Result<&1, &1, U32 & String, String>) -> IO(String):
-  (f, res) = r
-  do IO<String>:
-    File.close(f)
-    s : String <- IO.pass(String, res)
-    return s
+type ReadState is Type:
+  RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
 
-def read_sized(r: File & Result<&1, &1, U32 & String, U32>) -> IO(String):
+def read_chunk_got(got_zero: Bool, +rem_after: U32, f2: File, acc: Bytes.Bytes, chunk: Bytes.Bytes) -> ReadState:
+  match got_zero:
+    case True{}:
+      RS{True{}, f2, 0, acc}
+    case False{}:
+      RS{U32.is_eq(rem_after, 0), f2, rem_after, Bytes.append(acc, chunk)}
+
+def read_chunk_len(+rem: U32, f2: File, acc: Bytes.Bytes, clen: Bytes.Bytes & U32) -> IO(ReadState):
+  match clen:
+    case Tuple{chunk2, +got}:
+      IO.pure(ReadState, read_chunk_got(U32.is_eq(got, 0), (rem - U32.min(got, rem) : U32), f2, acc, chunk2))
+
+def read_chunk_res(+rem: U32, acc: Bytes.Bytes, pair: File & Result<&1, &1, U32 & String, Bytes.Bytes>) -> IO(ReadState):
+  match pair:
+    case Tuple{f2, Fail{_}}:
+      do IO<ReadState>:
+        File.close(f2)
+        IO.die(ReadState, 1, "cannot read input file")
+    case Tuple{f2, Done{chunk}}:
+      read_chunk_len(rem, f2, acc, Bytes.length(chunk))
+
+def read_chunks(fuel: Nat, st: ReadState) -> IO(Bytes.Bytes):
+  match fuel st:
+    case _ RS{True{}, f, _, acc}:
+      do IO<Bytes.Bytes>:
+        File.close(f)
+        return acc
+    case 0n RS{False{}, f, _, acc}:
+      do IO<Bytes.Bytes>:
+        File.close(f)
+        return acc
+    case 1n+fp RS{False{}, f, +rem, acc}:
+      do IO<Bytes.Bytes>:
+        pair : File & Result<&1, &1, U32 & String, Bytes.Bytes> <- Fs.read_bytes(f, rem)
+        st2 : ReadState <- read_chunk_res(rem, acc, pair)
+        out : Bytes.Bytes <- read_chunks(fp, st2)
+        return out
+
+def read_sized(r: File & Result<&1, &1, U32 & String, U32>) -> IO(Bytes.Bytes):
   (f, res) = r
   match res:
     case Fail{_}:
-      do IO<String>:
+      do IO<Bytes.Bytes>:
         File.close(f)
-        IO.die(String, 1, "cannot stat input file")
-    case Done{n}:
-      IO.bind(File & Result<&1, &1, U32 & String, String>, String, File.read(f, n), read_done)
+        IO.die(Bytes.Bytes, 1, "cannot stat input file")
+    case Done{+n}:
+      read_chunks(4096n, RS{U32.is_eq(n, 0), f, n, Bytes.new(0)})
 
-def read_all(path: String) -> IO(String):
-  do IO<String>:
+def read_all_bytes(path: String) -> IO(Bytes.Bytes):
+  do IO<Bytes.Bytes>:
     f : File <- IO.try(File, File.open(Fs.path.normalize(path), "r"))
     r : File & Result<&1, &1, U32 & String, U32> <- File.size(f)
-    s : String <- read_sized(r)
-    return s
+    b : Bytes.Bytes <- read_sized(r)
+    return b
 
 def write_done(r: File & Result<&1, &1, U32 & String, Unit>) -> IO(Unit):
   (f, res) = r
@@ -61,10 +96,10 @@ def emit_target(out_opt: Maybe<&2, String>, lean_src: String) -> IO(Unit):
     case Some{out_path}:
       write_all(out_path, lean_src)
 
-def report_transpile(s: R.Summary, out_opt: Maybe<&2, String>) -> IO(Unit):
+def report_transpile(path: String, s: R.Summary, out_opt: Maybe<&2, String>) -> IO(Unit):
   match s:
     case R.Sum{_, 1n+_, 0n, vs}:
-      emit_target(out_opt, E.Emit.lean_file(vs))
+      emit_target(out_opt, E.Emit.lean_output(path, vs))
     case R.Sum{_, 0n, 0n, _}:
       IO.die(Unit, 1, "cannot transpile empty FTN file")
     case R.Sum{txt, h, 1n+bp, _}:
@@ -74,13 +109,13 @@ def report_transpile(s: R.Summary, out_opt: Maybe<&2, String>) -> IO(Unit):
 
 def run_check(path: String) -> IO(Unit):
   do IO<Unit>:
-    src : String <- read_all(path)
-    report_check(R.Read.file(src))
+    raw : Bytes.Bytes <- read_all_bytes(path)
+    report_check(R.Read.bytes(raw))
 
-def run_transpile(path: String, out_opt: Maybe<&2, String>) -> IO(Unit):
+def run_transpile(+path: String, out_opt: Maybe<&2, String>) -> IO(Unit):
   do IO<Unit>:
-    src : String <- read_all(path)
-    report_transpile(R.Read.file(src), out_opt)
+    raw : Bytes.Bytes <- read_all_bytes(path)
+    report_transpile(path, R.Read.bytes(raw), out_opt)
 
 def dispatch_shorthand(is_flag: Bool, path: String) -> IO(Unit):
   match is_flag:

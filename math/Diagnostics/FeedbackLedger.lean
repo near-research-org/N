@@ -1,4 +1,5 @@
 import FTN
+import BoundariesTranspiled
 
 /- Ported from math/GRH/src/iterations/093-ftm/Feedback.lean.
 Only the import, scope notes and axiom audit changed. -/
@@ -144,7 +145,36 @@ theorem force_square_outgrows_diagonal : walk 5 ^ 2 > walk 4 ^ 2 + spin 5 ^ 2 :=
 #print axioms positive_feedback_at_five
 #print axioms force_square_outgrows_diagonal
 
+/-- Connection to transpiled binary N3D boundary step identity (`Boundaries.ftn_run_1`). -/
+theorem boundaries_step_identity :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1] :=
+  Boundaries.ftn_run_1
+
+/-- Connection to transpiled binary N3D opposite step cancellation (`Boundaries.ftn_run_2`). -/
+theorem boundaries_step_cancellation :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1, FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax1 1 1] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax0 1 1, FTN.Step3D.mk FTN.Axis3D.ax0 FTN.Axis3D.ax2 1 1] :=
+  Boundaries.ftn_run_2
+
+/-- Connection to transpiled binary N3D transverse phase neutrality (`Boundaries.ftn_run_5`). -/
+theorem boundaries_phase_neutrality (s_2 s_3 s_1 : FTN.ForwardAmount)
+    (h : FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax0 FTN.Axis3D.ax1 s_2.val s_3.val] =
+         FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax0 FTN.Axis3D.ax1 s_3.val s_2.val]) :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 s_1.val 1,
+                     FTN.Step3D.mk FTN.Axis3D.ax0 FTN.Axis3D.ax1 s_2.val s_3.val,
+                     FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax0 s_2.val s_3.val] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 s_1.val] :=
+  Boundaries.ftn_run_5 s_2 s_3 s_1 h
+
+#print axioms boundaries_step_identity
+#print axioms boundaries_step_cancellation
+#print axioms boundaries_phase_neutrality
+
 end N
 
 #print axioms N.force_square_ledger
 #print axioms N.positive_feedback_at_five
+#print axioms N.boundaries_step_identity
+#print axioms N.boundaries_step_cancellation
+#print axioms N.boundaries_phase_neutrality

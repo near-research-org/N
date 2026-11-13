@@ -41,8 +41,8 @@ def model_calculation(item):
         result = (f'{calculation["prediction_GeV"]:.6g} GeV; '
                   f'observed {calculation["measured_GeV"]:.6g} GeV')
     elif "model_value" in calculation:
-        result = (f'{calculation["model_value"]:.6g} {calculation.get("units", "")}; '
-                  f'observed {calculation["observed_value"]:.6g}')
+        observed_part = f'; observed {calculation["observed_value"]:.6g}' if "observed_value" in calculation else ""
+        result = f'{calculation["model_value"]:.6g} {calculation.get("units", "")}{observed_part}'
     else:
         result = json.dumps(calculation.get("statistics", calculation), sort_keys=True)
     training = ""

@@ -19,6 +19,7 @@
       "nuclear": "The original liquid-drop fit, holdouts and excluded light-nucleus extrapolations execute in Lean, with exact normal-equation consequences. Derive nuclear degrees of freedom, the binding law, geometry, pairing and physical scale from Isomorphism; fitted coefficients are empirical inputs and few-nucleon binding remains outside this model."
     },
     "model_manifests": [
+      "physics/Lean/physics-native-manifest.json",
       "physics/Lean/manifest.json",
       "physics/Lean/readout-derivation-manifest.json",
       "physics/Lean/particles-manifest.json",

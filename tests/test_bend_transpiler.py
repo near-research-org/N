@@ -1,7 +1,8 @@
-"""Controls for the Bend 2 FTN.n -> FTN.lean checker, transpiler, and sync gate."""
+"""Controls for the binary N3D v1 3D + Time FTN.n -> FTN.lean checker, transpiler, viewer, and sync gate."""
 import contextlib
 import io
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -11,6 +12,121 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check
+
+
+# ==============================================================================
+# Canonical N3D v1 Binary Encoder / Decoder Helper (~60 lines)
+# ==============================================================================
+N3D_MAGIC = b"\x89N3D\x01"
+DIR_TO_AXES = {
+    "+I": (1, 2),
+    "-I": (2, 1),
+    "+J": (2, 0),
+    "-J": (0, 2),
+    "+K": (0, 1),
+    "-K": (1, 0),
+}
+AXES_TO_DIR = {v: k for k, v in DIR_TO_AXES.items()}
+DIR_TO_TAG = DIR_TO_AXES
+
+
+def encode_varint(n: int) -> bytes:
+    if n < 0 or n > 0x0FFFFFFF:
+        raise ValueError(f"varint out of canonical 28-bit range: {n}")
+    out = bytearray()
+    while True:
+        chunk = n & 0x7F
+        n >>= 7
+        if n:
+            out.append(chunk | 0x80)
+        else:
+            out.append(chunk)
+            return bytes(out)
+
+
+def decode_varint(buf: bytes, pos: int = 0) -> tuple[int, int]:
+    val = 0
+    for shift_idx in range(4):
+        if pos + shift_idx >= len(buf):
+            raise ValueError("truncated varint")
+        b = buf[pos + shift_idx]
+        val |= (b & 0x7F) << (7 * shift_idx)
+        if (b & 0x80) == 0:
+            if shift_idx > 0 and b == 0:
+                raise ValueError("non-canonical overlong varint")
+            return val, pos + shift_idx + 1
+    raise ValueError(">4-byte overflow varint")
+
+
+def encode_n3d(runs: list) -> bytes:
+    if not runs:
+        raise ValueError("num_runs must be >= 1")
+    out = bytearray(N3D_MAGIC)
+    out.extend(encode_varint(len(runs)))
+    for ticks in runs:
+        if not ticks:
+            raise ValueError("num_ticks must be >= 1")
+        out.extend(encode_varint(len(ticks)))
+        for lhs, rhs in ticks:
+            if not lhs or not rhs:
+                raise ValueError("chain lengths must be >= 1")
+            for side in (lhs, rhs):
+                out.extend(encode_varint(len(side)))
+                for step in side:
+                    if len(step) == 3:
+                        d, l_atom, r_atom = step
+                        if d not in DIR_TO_AXES:
+                            raise ValueError(f"unknown direction {d}")
+                        ax1, ax2 = DIR_TO_AXES[d]
+                    elif len(step) == 4:
+                        ax1, ax2, l_atom, r_atom = step
+                    else:
+                        raise ValueError(f"invalid step tuple length: {len(step)}")
+                    if ax1 > 2 or ax2 > 2 or ax1 < 0 or ax2 < 0:
+                        raise ValueError(f"invalid axis: {ax1}, {ax2}")
+                    out.append(ax1)
+                    out.append(ax2)
+                    out.extend(encode_varint(l_atom))
+                    out.extend(encode_varint(r_atom))
+    return bytes(out)
+
+
+def decode_n3d(buf: bytes) -> list[list[tuple[list[tuple[int, int, int, int]], list[tuple[int, int, int, int]]]]]:
+    if len(buf) < 5 or buf[:5] != N3D_MAGIC:
+        raise ValueError("invalid N3D v1 magic/version")
+    num_runs, pos = decode_varint(buf, 5)
+    if num_runs < 1:
+        raise ValueError("num_runs must be >= 1")
+    runs = []
+    for _ in range(num_runs):
+        num_ticks, pos = decode_varint(buf, pos)
+        if num_ticks < 1:
+            raise ValueError("num_ticks must be >= 1")
+        ticks = []
+        for _ in range(num_ticks):
+            sides = []
+            for _ in range(2):
+                slen, pos = decode_varint(buf, pos)
+                if slen < 1:
+                    raise ValueError("chain length must be >= 1")
+                chain = []
+                for _ in range(slen):
+                    if pos + 1 >= len(buf):
+                        raise ValueError("invalid or truncated axis bytes")
+                    ax1 = buf[pos]
+                    ax2 = buf[pos + 1]
+                    if ax1 > 2 or ax2 > 2:
+                        raise ValueError(f"invalid axis: {ax1}, {ax2}")
+                    pos += 2
+                    l_atom, pos = decode_varint(buf, pos)
+                    r_atom, pos = decode_varint(buf, pos)
+                    chain.append((ax1, ax2, l_atom, r_atom))
+                sides.append(chain)
+            ticks.append((sides[0], sides[1]))
+        runs.append(ticks)
+    if pos != len(buf):
+        raise ValueError("trailing bytes after N3D stream")
+    return runs
 
 
 class BendTranspilerControls(unittest.TestCase):
@@ -26,19 +142,150 @@ class BendTranspilerControls(unittest.TestCase):
         shutil.copy2(self.root / "FTN.lean", sandbox / "FTN.lean")
         return sandbox
 
-    def test_repo_ftn_n_sync_and_no_classical_pde_in_ftn_lean(self):
+    def test_repo_ftn_n_is_binary_n3d_v1_non_utf8_and_synced_with_ftn_lean(self):
         sync = check.verify_ftn_transpile(self.root, self.bend)
         self.assertEqual(sync["status"], "checked")
         self.assertFalse((self.root / "RH.n").exists())
-        ftn_n = (self.root / "FTN.n").read_text(encoding="utf-8")
-        self.assertNotIn("^", ftn_n)
+
+        for rel_path, min_runs in (
+            ("FTN.n", 30),
+            ("src/bend/test/holds.n", 40),
+            ("src/bend/test/fails.n", 25),
+        ):
+            with self.subTest(rel_path=rel_path):
+                raw = (self.root / rel_path).read_bytes()
+                self.assertEqual(raw[:5], N3D_MAGIC)
+                with self.assertRaises(UnicodeDecodeError):
+                    raw.decode("utf-8")
+                decoded = decode_n3d(raw)
+                self.assertGreaterEqual(len(decoded), min_runs)
+                # Canonical minimal LEB128 round-trip & zero stored (x, y, z) coordinates
+                self.assertEqual(encode_n3d(decoded), raw)
+                for run in decoded:
+                    for lhs, rhs in run:
+                        for step in (*lhs, *rhs):
+                            self.assertEqual(len(step), 4)
+                            ax1, ax2, l_id, r_id = step
+                            self.assertIn(ax1, (0, 1, 2))
+                            self.assertIn(ax2, (0, 1, 2))
+                            self.assertIsInstance(l_id, int)
+                            self.assertIsInstance(r_id, int)
+                            self.assertGreaterEqual(l_id, 0)
+                            self.assertGreaterEqual(r_id, 0)
+
         ftn_lean = (self.root / "FTN.lean").read_text(encoding="utf-8")
         for forbidden in ("HasFDerivAt", "DifferentiableOn", "DifferentiableAt", "mellin", "∫"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, ftn_lean)
-        for required in ("def Expression.grown", "hasDerivAt_atom_epsilon_up_grown", "hasDerivAt_epsilon_grown"):
+        transpiled_marker = "/-! ## Statements & Scoped Systems Transpiled & Proved from `FTN.n` -/"
+        self.assertIn(transpiled_marker, ftn_lean)
+        transpiled_tail = ftn_lean.split(transpiled_marker, 1)[1]
+        self.assertNotIn("τ", transpiled_tail)
+        for required in (
+            "| var (b : ForwardAmount)",
+            "eps_eps_up_amount",
+            "eps_eps_down_amount",
+            "var_eps_up_amount",
+            "var_eps_down_amount",
+            "var_glyph_up_amount",
+            "var_glyph_down_amount",
+            "def Expression.grown",
+            "epsilon_eps_grown",
+            "var_eps_grown",
+            "hasDerivAt_atom_epsilon_up_grown",
+            "hasDerivAt_epsilon_grown",
+            "hasDerivAt_var_grown",
+            "inductive Axis3D where",
+            "noncomputable def Axis3D.step",
+            "theorem Axis3D.step_zero",
+            "theorem Axis3D.step_add",
+            "theorem Axis3D.step_i_j_noncomm",
+            "noncomputable def evalChain3D",
+        ):
             with self.subTest(required=required):
                 self.assertIn(required, ftn_lean)
+
+    def test_utf8_text_files_and_legacy_syntax_strictly_rejected(self):
+        main_bend = str(self.root / "src/bend/main.bend")
+        text_payloads = [
+            "",
+            "\n",
+            "-- comments only\n\n",
+            "α↑ε = ε↑α\n",
+            "α↑ε𝒩ε↑α\n",
+            "α↑τ = ε↑α\n",
+            "2↑ε = ε↑ε ε↑ε\n",
+            "0↑ε = ε↑ε\n",
+            "ε↑(0·τ) = ε↑(0·τ)\n",
+            '{"runs": []}\n',
+            "N3D\x01\x01\x01\x01\x00\x00\x00\x01\x00\x00\x00",
+            (self.root / "src/bend/test/unread.n").read_text(encoding="utf-8"),
+        ]
+        for text_case in text_payloads:
+            with self.subTest(text_case=repr(text_case[:32])):
+                with tempfile.TemporaryDirectory(prefix="ftn-text-") as tmp_dir:
+                    sandbox = self._sandbox_root(tmp_dir)
+                    n_file = sandbox / "FTN.n"
+                    n_file.write_bytes(text_case.encode("utf-8"))
+                    chk = subprocess.run(
+                        [self.bend, main_bend, "check", str(n_file)],
+                        cwd=self.root,
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertNotEqual(chk.returncode, 0)
+                    self.assertIn("?", chk.stdout)
+                    self.assertNotIn("✓", chk.stdout)
+                    self.assertNotIn("✗", chk.stdout)
+                    sync = check.verify_ftn_transpile(sandbox, self.bend)
+                    self.assertEqual(sync["status"], "build_error")
+                    self.assertNotEqual(sync["exit_code"], 0)
+
+    def test_binary_corruption_cases_strictly_rejected(self):
+        main_bend = str(self.root / "src/bend/main.bend")
+        valid_minimal = encode_n3d([[([("+I", 1, 0)], [("+I", 0, 1)])]])
+        corrupt_cases = [
+            ("empty_bytes", b""),
+            ("truncated_magic_1", b"\x89"),
+            ("truncated_magic_4", b"\x89N3D"),
+            ("header_only_eof", N3D_MAGIC),
+            ("bad_magic_byte0", b"\x88N3D\x01" + valid_minimal[5:]),
+            ("bad_magic_ascii", b"N3Dv\x01" + valid_minimal[5:]),
+            ("bad_version_0", b"\x89N3D\x00" + valid_minimal[5:]),
+            ("bad_version_2", b"\x89N3D\x02" + valid_minimal[5:]),
+            ("zero_runs", N3D_MAGIC + b"\x00"),
+            ("zero_ticks", N3D_MAGIC + b"\x01\x00"),
+            ("zero_lhs_len", N3D_MAGIC + b"\x01\x01\x00\x01\x00\x00\x00"),
+            ("zero_rhs_len", N3D_MAGIC + b"\x01\x01\x01\x00\x00\x00\x00"),
+            ("noncanonical_varint_zero", N3D_MAGIC + b"\x01\x01\x01\x00\x80\x00\x00\x01\x00\x00\x00"),
+            ("noncanonical_varint_one", N3D_MAGIC + b"\x81\x00" + valid_minimal[6:]),
+            ("noncanonical_varint_3byte", N3D_MAGIC + b"\x01\x01\x01\x00\x81\x80\x00\x00\x01\x00\x01\x00"),
+            ("overflow_5byte_varint", N3D_MAGIC + b"\x01\x01\x01\x00\x80\x80\x80\x80\x01\x00\x01\x00\x00\x00"),
+            ("truncated_multibyte_varint", N3D_MAGIC + b"\x01\x01\x01\x00\x81"),
+            ("dir_tag_6", N3D_MAGIC + b"\x01\x01\x01\x06\x00\x00\x01\x00\x00\x00"),
+            ("dir_tag_255", N3D_MAGIC + b"\x01\x01\x01\xff\x00\x00\x01\x00\x00\x00"),
+            ("truncated_step_record", valid_minimal[:-1]),
+            ("trailing_garbage_byte", valid_minimal + b"\x00"),
+        ]
+        for label, payload in corrupt_cases:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory(prefix="ftn-corrupt-") as tmp_dir:
+                    sandbox = self._sandbox_root(tmp_dir)
+                    n_file = sandbox / "FTN.n"
+                    n_file.write_bytes(payload)
+                    chk = subprocess.run(
+                        [self.bend, main_bend, "check", str(n_file)],
+                        cwd=self.root,
+                        text=True,
+                        capture_output=True,
+                    )
+                    self.assertNotEqual(chk.returncode, 0, msg=f"{label}: {chk.stdout}")
+                    self.assertIn("?", chk.stdout)
+                    self.assertNotIn("✓", chk.stdout)
+                    self.assertNotIn("✗", chk.stdout)
+                    sync = check.verify_ftn_transpile(sandbox, self.bend)
+                    self.assertEqual(sync["status"], "build_error")
+                    self.assertNotEqual(sync["exit_code"], 0)
 
     def test_manual_drift_in_ftn_lean_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="ftn-drift-") as tmp_dir:
@@ -51,95 +298,63 @@ class BendTranspilerControls(unittest.TestCase):
             self.assertEqual(sync["status"], "build_error")
             self.assertIn("out of sync", sync["error"])
 
-    def test_false_statement_in_ftn_n_blocks_transpilation(self):
-        false_or_vacuous_blocks = (
-            "2↑τ = ε↑(3·τ)\n",
-            "p↑(t·τ) = ε↑(t·τ)\n",
-            "2↑τ = 2↓τ\n",
-            "2↑(t·τ) = ε↑(u·τ)\n2↑(u·τ) = ε↑(v·τ)\n2↑(t·τ) = ε↑(v·τ)\n",
-            "p↑(t·τ) = q↑(t·τ)\nε↑(t·τ) = ε↑(0·τ)\n",
-            "2↑τ = ε↑(3·τ)\n5↑τ = ε↑(7·τ)\n",
-            "ε↑(t·τ) = ε↑(0·τ)\n2↑(t·τ) = ε↑(0·τ)\n",
-            "ε↑(t·τ) = ε↓(u·τ)\n2↑(t·τ) = 2↓(u·τ)\n",
-            "p↑τ = ε↑(4·τ)\np↑(2·τ) = ε↑(8·τ)\n",
-            "p↑τ q↑τ = ε↑(3·τ)\np↑(2·τ) q↑(2·τ) = ε↑(6·τ)\n",
-            "ε↑(t·τ) ε↑(u·τ) = ε↑(v·τ)\nε↑(v·τ) ε↑(x·τ) = ε↑(t·τ)\nε↑(u·τ) = ε↓(x·τ)\n",
-        )
-        for bad_block in false_or_vacuous_blocks:
-            with self.subTest(bad_block=bad_block.strip()):
+    def test_3d_noncommutativity_vacuous_and_scope_isolation_rejected(self):
+        main_bend = str(self.root / "src/bend/main.bend")
+        bad_runs = [
+            ("orth_noncomm_IJ", [[([("+I", 1, 2), ("+J", 3, 4)], [("+J", 3, 4), ("+I", 1, 2)])]]),
+            ("orth_noncomm_JK_unit", [[([("+J", 0, 0), ("+K", 0, 0)], [("+K", 0, 0), ("+J", 0, 0)])]]),
+            ("distinct_axis_I_vs_J", [[([("+I", 1, 0)], [("+J", 1, 0)])]]),
+            ("uncancelled_middle_J_blocks_I_merge", [[([("+I", 1, 0), ("+J", 2, 0), ("+I", 3, 0)], [("+I", 1, 0), ("+I", 3, 0)])]]),
+            ("vacuous_cross_axis_premise", [[([("+I", 1, 0)], [("+J", 2, 0)]), ([("+K", 3, 0)], [("+K", 4, 0)])]]),
+            ("vacuous_noncomm_premise", [[([("+I", 1, 2), ("+J", 3, 4)], [("+J", 3, 4), ("+I", 1, 2)]), ([("+K", 0, 0)], [("-K", 0, 0)])]]),
+            ("unconstrained_mint_eq_2", [[([("+I", 1, 0)], [("+I", 0, 0), ("+I", 0, 0)])]]),
+            ("sense_mismatch", [[([("+J", 1, 0)], [("-J", 1, 0)])]]),
+            ("vacuous_t_eq_2t", [[([("+I", 0, 1)], [("+I", 0, 1), ("+I", 0, 1)]), ([("+J", 2, 0)], [("+J", 3, 0)])]]),
+            ("vacuous_neg_square", [[([("+J", 1, 1)], [("-J", 0, 0)]), ([("+K", 0, 0)], [("-K", 0, 0)])]]),
+            ("contradictory_bases_2_and_3", [[
+                ([("+I", 1, 0)], [("+I", 0, 0), ("+I", 0, 0)]),
+                ([("+J", 1, 0)], [("+J", 0, 0), ("+J", 0, 0), ("+J", 0, 0)]),
+                ([("+K", 0, 0)], [("-K", 0, 0)]),
+            ]]),
+            ("vacuous_singular_sqrt2", [[
+                ([("+I", 1, 1)], [("+I", 0, 0), ("+I", 0, 0)]),
+                ([("+J", 1, 2), ("+J", 0, 5)], [("+J", 1, 3), ("+J", 0, 4), ("+J", 0, 0)]),
+                ([("+K", 0, 2), ("+K", 0, 2), ("+K", 1, 5)], [("+K", 0, 3), ("+K", 0, 3), ("+K", 1, 4)]),
+                ([("+I", 6, 0)], [("+I", 7, 0)]),
+            ]]),
+            ("vacuous_neg_sqrt2_witness", [[
+                ([("+I", 1, 1)], [("+I", 0, 0), ("+I", 0, 0)]),
+                ([("+J", 0, 0)], [("+J", 1, 0), ("+J", 0, 2)]),
+                ([("+K", 3, 0)], [("+K", 4, 0)]),
+            ]]),
+            ("contradictory_fractional_power", [[
+                ([("+I", 1, 1)], [("+I", 0, 2)]),
+                ([("+J", 1, 2)], [("+J", 0, 0), ("+J", 0, 0)]),
+                ([("+K", 1, 2)], [("+K", 0, 0), ("+K", 0, 0), ("+K", 0, 0)]),
+                ([("+I", 3, 0)], [("+I", 4, 0)]),
+            ]]),
+            # Cross-run scope isolation: Run 1 locks #1 = 2, Run 2 cannot inherit #1 = 2!
+            ("cross_run_scope_leak_blocked", [
+                [([("+I", 1, 0)], [("+I", 0, 0), ("+I", 0, 0)]), ([("+J", 1, 2)], [("+J", 0, 2), ("+J", 0, 2)])],
+                [([("+J", 1, 2)], [("+J", 0, 2), ("+J", 0, 2)])],
+            ]),
+        ]
+        for label, runs in bad_runs:
+            with self.subTest(case=label):
                 with tempfile.TemporaryDirectory(prefix="ftn-false-") as tmp_dir:
                     sandbox = self._sandbox_root(tmp_dir)
-                    (sandbox / "FTN.n").write_text(bad_block, encoding="utf-8")
-                    sync = check.verify_ftn_transpile(sandbox, self.bend)
-                    self.assertEqual(sync["status"], "build_error")
-                    self.assertNotEqual(sync["exit_code"], 0)
-
-    def test_blank_and_comment_lines_delimit_variable_scope(self):
-        main_bend = str(self.root / "src/bend/main.bend")
-        with tempfile.TemporaryDirectory(prefix="ftn-scope-") as tmp_dir:
-            work = Path(tmp_dir)
-            contiguous = work / "contiguous.n"
-            contiguous.write_text(
-                "2↑(t·τ) = ε↑(u·τ)\n2↑(u·τ) = ε↑(v·τ)\n2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)\n\n"
-                "3↑(t·τ) = ε↑(u·τ)\n3↑(u·τ) = ε↑(v·τ)\n3↑(t·τ) 3↑(t·τ) 3↑(t·τ) = ε↑(v·τ)\n",
-                encoding="utf-8",
-            )
-            ok_proc = subprocess.run(
-                [self.bend, main_bend, "check", str(contiguous)],
-                cwd=self.root,
-                text=True,
-                capture_output=True,
-            )
-            self.assertEqual(ok_proc.returncode, 0, msg=ok_proc.stdout + ok_proc.stderr)
-
-            for sep in ("\n\n", "\n-- comment delimiter breaks shared variable scope\n"):
-                with self.subTest(sep=repr(sep)):
-                    broken = work / "broken.n"
-                    broken.write_text(
-                        "2↑(t·τ) = ε↑(u·τ)" + sep + "2↑(u·τ) = ε↑(v·τ)\n2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)\n",
-                        encoding="utf-8",
-                    )
-                    bad_proc = subprocess.run(
-                        [self.bend, main_bend, "check", str(broken)],
+                    n_file = sandbox / "FTN.n"
+                    n_file.write_bytes(encode_n3d(runs))
+                    chk = subprocess.run(
+                        [self.bend, main_bend, "check", str(n_file)],
                         cwd=self.root,
                         text=True,
                         capture_output=True,
+                        timeout=12,
                     )
-                    self.assertEqual(bad_proc.returncode, 1, msg=bad_proc.stdout + bad_proc.stderr)
-
-    def test_rejected_non_ftn_syntax_blocks_transpilation(self):
-        for bad_line in (
-            "2^τ = ε^(2·τ)\n",
-            "4↑τ = ε↑(4·τ)\n",
-            "1↑τ = ε↑τ\n",
-            "0↑τ = ε↑(0·τ)\n",
-            "ε↑(-τ) = ε↓τ\n",
-            "ε↑((t - t)·τ) = ε↑(0·τ)\n",
-            "ε↑(t + u·τ) = ε↑(u + t·τ)\n",
-            "ε↑((a b)·τ) = ε↑((b a)·τ)\n",
-            "ε↑(a·b·τ) = ε↑(b·a·τ)\n",
-            "ε↑(2t·τ) = ε↑(t·τ) ε↑(t·τ)\n",
-            "ε↑(2·t·τ) = ε↑(t·τ) ε↑(t·τ)\n",
-            "ε↑(p·t·τ) = p↑(t·τ)\n",
-            "ε↑(q·r·τ) = q↑(r·τ)\n",
-            "ε↑((2 3)·τ) = ε↑(6·τ)\n",
-            "ε↑((t)·τ) = ε↑(t·τ)\n",
-            "ε↑(t/0·τ) = ε↑(0·τ)\n",
-            "ε↑(p/t·τ) = ε↑(p/t·τ)\n",
-            "ε↑(d·τ) = ε↑(d·τ)\n",
-            "2↑τ · 3↑τ = ε↑(5·τ)\n",
-            "2↑τ3↑τ = ε↑(5·τ)\n",
-            "∂[t] ε↑(t·τ) = ε↑τ\n",
-            "ε↑(t·τ) ≤ ε↑(u·τ)\n",
-            "at origin: 2↑(3·τ), 3↑(2·τ)\n",
-            "not at origin: ε↑(1/2·τ)\n",
-            "with spins 2, at ε↑(10·τ): 2\n",
-            "2↑(t·τ) = ε↑(u·τ)\n2↑(u·τ) = ε^(v·τ)\n2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)\n",
-        ):
-            with self.subTest(bad_line=bad_line.strip()):
-                with tempfile.TemporaryDirectory(prefix="ftn-syntax-") as tmp_dir:
-                    sandbox = self._sandbox_root(tmp_dir)
-                    (sandbox / "FTN.n").write_text(bad_line, encoding="utf-8")
+                    self.assertEqual(chk.returncode, 1, msg=f"{label}: {chk.stdout + chk.stderr}")
+                    self.assertIn("✗", chk.stdout)
+                    self.assertNotIn("?", chk.stdout)
                     sync = check.verify_ftn_transpile(sandbox, self.bend)
                     self.assertEqual(sync["status"], "build_error")
                     self.assertNotEqual(sync["exit_code"], 0)
@@ -166,14 +381,6 @@ class BendTranspilerControls(unittest.TestCase):
                 self.assertEqual(proc.returncode, 2, msg=proc.stdout + proc.stderr)
                 self.assertIn("usage:", proc.stderr)
 
-    def test_empty_ftn_n_is_rejected(self):
-        with tempfile.TemporaryDirectory(prefix="ftn-empty-") as tmp_dir:
-            sandbox = self._sandbox_root(tmp_dir)
-            (sandbox / "FTN.n").write_text("-- comments only\n\n", encoding="utf-8")
-            sync = check.verify_ftn_transpile(sandbox, self.bend)
-            self.assertEqual(sync["status"], "build_error")
-            self.assertNotEqual(sync["exit_code"], 0)
-
     def test_bend_kernel_check_script_passes(self):
         proc = subprocess.run(
             [str(self.root / "src/bend/check.sh")],
@@ -195,42 +402,107 @@ class BendTranspilerControls(unittest.TestCase):
                 rc = check.main()
             self.assertEqual(rc, 2)
 
-    def test_adversarial_accepted_ftn_n_statements_prove_in_lean(self):
+    def test_adversarial_3d_and_time_runs_prove_in_lean(self):
         lean, _, paths = check.environment()
-        edge_cases = "\n\n".join([
-            "p↑(t/p·τ) q↓(u/q·τ) 2↑(3/2·τ) = ε↑(t·τ) 3↑τ ε↓(u·τ)",
-            "ε↑(t·τ) ε↑(u·τ) ε↑(v·τ) ε↑(x·τ) ε↑(y·τ) ε↑(a·τ) ε↑(b·τ) ε↑(c·τ) = ε↑(c·τ) ε↑(b·τ) ε↑(a·τ) ε↑(y·τ) ε↑(x·τ) ε↑(v·τ) ε↑(u·τ) ε↑(t·τ)",
-            "2↑(t·τ) = ε↑(u·τ)\n2↑(u·τ) = ε↑(v·τ)\n2↑(t·τ) 2↑(t·τ) = ε↑(v·τ)",
-            "p↑(t·τ) = ε↑(u·τ)\np↑(t·τ) = q↑(u/q·τ)",
-            "q↑(r·τ) = ε↑(u·τ)\np↑(r·τ) = ε↑(v·τ)\np↑(u·τ) = q↑(v·τ)",
-            "p↑(t·τ) = ε↑(u·τ)\nq↑(t·τ) = ε↑(u·τ)\nq↑τ = 2↑τ\np↑(x·τ) = 2↑(x·τ)",
-            "p↑τ q↑τ = ε↑(16·τ)\np↑(2·τ) q↑(2·τ) = ε↑(32·τ)",
-            "p↑(q·τ) = ε↑(221·τ)\nq↑(p·τ) = ε↑(221·τ)",
-            "p↑(t·τ) = q↑(t·τ)\np↑τ = q↑τ",
-            "3↑(t·τ) = ε↑(u·τ) -- step 1\n3↑(u·τ) = ε↑(v·τ) -- step 2\n3↑(t·τ) 3↑(t·τ) 3↑(t·τ) = ε↑(v·τ)",
-        ]) + "\n"
+        holds_runs = decode_n3d((self.root / "src/bend/test/holds.n").read_bytes())
         with tempfile.TemporaryDirectory(prefix="ftn-edge-", dir=check.BUILD) as tmp_dir:
             work = Path(tmp_dir)
             n_path = work / "Edge.n"
             lean_path = work / "Edge.lean"
-            n_path.write_text(edge_cases, encoding="utf-8")
+            n_path.write_bytes(encode_n3d(holds_runs))
             proc = subprocess.run(
                 [self.bend, str(self.root / "src/bend/main.bend"), "transpile", str(n_path), str(lean_path)],
                 cwd=self.root,
                 text=True,
                 capture_output=True,
+                timeout=20,
             )
             self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
-            result = check.compile_file(lean, [*paths], work, "Edge", False)
+            result = check.compile_file(lean, [check.BUILD, *paths], work, "Edge", False)
             self.assertEqual(result["status"], "checked", msg=str(result["errors"]))
-            self.assertEqual(len(result["axiom_audits"]), 10)
+            self.assertEqual(len(result["axiom_audits"]), len(holds_runs))
             self.assertEqual(result["unexpected_axioms"], [])
+
+            # Also verify Lean-side 3D non-commutativity & groupoid laws directly against FTN.lean
+            model_lean = """import FTN
+open FTN
+
+example (ax : Axis3D) (p : Space3D) : Axis3D.step ax 0 p = p :=
+  Axis3D.step_zero ax p
+
+example (ax : Axis3D) (w₁ w₂ : ℝ) (p : Space3D) :
+    Axis3D.step ax w₂ (Axis3D.step ax w₁ p) = Axis3D.step ax (w₁ + w₂) p :=
+  Axis3D.step_add ax w₁ w₂ p
+
+example (t u : ForwardAmount) :
+    evalChain3D [Step3D.mk .ax1 .ax2 t.val 1, Step3D.mk .ax2 .ax0 u.val 1] (0, 0, 0) ≠
+      evalChain3D [Step3D.mk .ax2 .ax0 u.val 1, Step3D.mk .ax1 .ax2 t.val 1] (0, 0, 0) := by
+  simpa [evalChain3D, Step3D.apply, Step3D.weight, Axis3D.crossAxis, Axis3D.crossSign] using
+    Axis3D.step_i_j_noncomm t.property u.property
+"""
+            (work / "Model3DCheck.lean").write_text(model_lean, encoding="utf-8")
+            mres = check.compile_file(lean, [check.BUILD, *paths], work, "Model3DCheck", False)
+            self.assertEqual(mres["status"], "checked", msg=str(mres["errors"]))
+
+    def test_threejs_viewer_binary_preset_and_decoder(self):
+        viewer_path = self.root / "src/viewer/index.html"
+        self.assertTrue(viewer_path.is_file())
+        html = viewer_path.read_text(encoding="utf-8")
+        self.assertIn('"three":', html)
+        self.assertIn("OrbitControls", html)
+        self.assertIn("timeSlider", html)
+        m = re.search(r"FTN_N_PRESET\s*=\s*new\s+Uint8Array\(\[([0-9,\s]+)\]\)", html)
+        self.assertIsNotNone(m)
+        embedded_bytes = bytes(int(tok) for tok in re.findall(r"\d+", m.group(1)))
+        self.assertEqual(embedded_bytes, (self.root / "FTN.n").read_bytes())
+
+        node_bin = shutil.which("node")
+        if node_bin:
+            script = re.findall(r'<script type="module">(.*?)</script>', html, re.S)[0]
+            core_js = (
+                script.split("window.N3DViewer = {", 1)[0]
+                .replace('import * as THREE from "three";', "")
+                .replace('import { OrbitControls } from "three/addons/controls/OrbitControls.js";', "")
+            )
+            harness = core_js + """
+const runs = parseN3D(FTN_N_PRESET);
+if (runs.length !== 36) throw new Error("expected 36 runs");
+for (const run of runs) {
+  const w = solveRunWeights(run);
+  const tk = run.ticks[run.ticks.length - 1];
+  const l = evalChain3D(tk.lhs, w, [0, 0, 0]);
+  const r = evalChain3D(tk.rhs, w, [0, 0, 0]);
+  if (Math.hypot(l[0] - r[0], l[1] - r[1], l[2] - r[2]) > 1e-4) {
+    throw new Error("Run " + run.index + " unlocked");
+  }
+}
+"""
+            with tempfile.NamedTemporaryFile(suffix=".mjs", mode="w", encoding="utf-8") as tmp_js:
+                tmp_js.write(harness)
+                tmp_js.flush()
+                proc = subprocess.run([node_bin, tmp_js.name], text=True, capture_output=True, timeout=10)
+                self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
 
     def test_ftn_lean_surface_syntax_accepts_confirmed_and_rejects_unapproved(self):
         lean, _, paths = check.environment()
         valid_lean = """import FTN
 open FTN
 open scoped FTN.Syntax FTN.DistanceEquality
+
+theorem surface_priorless_spin (α β t : ForwardAmount) :
+    α↑t α↓t = β↑ε β↓ε := by
+  show DistanceEq _ _
+  change (Expression.seq (α↑t) (α↓t)).epsilonAmount =
+      (Expression.seq (β↑ε) (β↓ε)).epsilonAmount
+  rw [seq_epsilonAmount, seq_epsilonAmount]
+  simp [var_glyph_up_amount, var_glyph_down_amount, var_eps_up_amount, var_eps_down_amount]
+
+theorem surface_eps_sole_constant (α : ForwardAmount) :
+    α↑ε ε↑ε ε↓ε = ε↑α := by
+  show DistanceEq _ _
+  change (Expression.seq (Expression.seq (α↑ε) (ε↑ε)) (ε↓ε)).epsilonAmount = (ε↑α).epsilonAmount
+  rw [seq_epsilonAmount, seq_epsilonAmount]
+  simp [var_eps_up_amount, eps_eps_up_amount, eps_eps_down_amount, eps_glyph_up_amount]
 
 theorem surface_shared_time (p q : PrimeBase) (t : ForwardAmount) :
     p↑(t.val/p.val·τ) = q↑(t.val/q.val·τ) := by
@@ -276,6 +548,10 @@ open FTN
 open scoped FTN.Syntax
 
 example : (⟨[]⟩ : Expression).grown = 1 := by simp [Expression.grown, Expression.epsilonAmount]
+example : (ε↑ε).grown = Real.exp 1 := epsilon_eps_grown
+example : (ε↓ε).grown = (Real.exp 1)⁻¹ := epsilon_down_eps_grown
+example (b : ForwardAmount) : (b↑ε).grown = Real.exp b.val := var_eps_grown b
+example (b : ForwardAmount) : (b↓ε).grown = (Real.exp b.val)⁻¹ := var_down_eps_grown b
 example : (ε↑(0·τ)).grown = 1 := epsilon_zero_grown
 example : (ε↑(3·τ)).grown = Real.exp 3 := epsilon_grown 3
 example (t : ℝ) : (ε↑(t·τ)).grown = Real.exp t := epsilon_grown t

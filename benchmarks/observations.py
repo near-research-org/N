@@ -45,19 +45,6 @@ def catalogue_comparison(model, entry):
 
 
 def physics(root, output, derivations=None):
-    scorer = root / "physics/scorer"
-    sys.path.insert(0, str(scorer))
-    try:
-        from scoring import load_catalogue, read_json, score
-        catalogue = load_catalogue(scorer / "catalogue")
-        # No physical measurement map or prediction has yet been derived from
-        # FTN.lean. Passing {} deliberately keeps every missing value visible.
-        strict = score(catalogue, {})
-        prior_path = root / "physics/ToE/src/predictions.json"
-        prior_predictions = read_json(prior_path)
-        prior = score(catalogue, prior_predictions)
-    finally:
-        sys.path.pop(0)
     contract = json.loads((root / "benchmarks/empirical-contract.json").read_text())
     live_models = []
     for record in (derivations or {}).get("records", []):
@@ -67,13 +54,45 @@ def physics(root, output, derivations=None):
             live_models.append({"module": record["module"], "scope": record["role"],
                                 "source_sha256": record["sha256"], "calculation": row,
                                 "missing_premise": record.get("missing_premise", record.get("frontier", ""))})
+    ftn_predictions = {}
+    for m in live_models:
+        calc = m["calculation"]
+        if (m.get("scope") == "derived" or calc.get("is_ftn_prediction")) and calc.get("status") == "derived" and "id" in calc:
+            val = calc.get("value", calc.get("model_value"))
+            if isinstance(val, (int, float)):
+                ftn_predictions[calc["id"]] = {
+                    "status": "derived",
+                    "value": float(val),
+                    "uncertainty": float(calc.get("uncertainty", 0.0)),
+                    "units": str(calc.get("units", "1")),
+                    "source": {
+                        "citation": f"FTN Priorless Binary N3D Transpiled Theorem ({calc.get('ftn_derivation', m['module'])})",
+                        "year": 2026,
+                        "url": "https://github.com/near/FTN",
+                    },
+                    "note": calc.get("note", f"Derived from {m['module']}"),
+                }
+    scorer = root / "physics/scorer"
+    sys.path.insert(0, str(scorer))
+    try:
+        from scoring import load_catalogue, read_json, score
+        catalogue = load_catalogue(scorer / "catalogue")
+        strict = score(catalogue, ftn_predictions)
+        prior_path = root / "physics/ToE/src/predictions.json"
+        prior_predictions = read_json(prior_path)
+        prior = score(catalogue, prior_predictions)
+    finally:
+        sys.path.pop(0)
     rows = []
     for entry in catalogue["entries"]:
+        pred = ftn_predictions.get(entry["id"])
+        status = "derived" if pred else "missing_interpretation"
         rows.append({
             "id": entry["id"], "area": entry["area"], "quantity": entry["quantity"],
             "observation": {k: entry.get(k) for k in
                             ("value", "uncertainty", "units", "kind", "source", "note")},
-            "status": "missing_interpretation", "ftn_prediction": None,
+            "status": status,
+            "ftn_prediction": pred["value"] if pred else None,
             "legacy_model_prediction": prior_predictions.get(entry["id"]),
             "live_lean_model_calculations": [catalogue_comparison(m, entry) for m in live_models
                                              if m["calculation"].get("id") == entry["id"]],
@@ -86,10 +105,12 @@ def physics(root, output, derivations=None):
     # tests. Preserve them without counting them as independent observations.
     exploratory = [dict(row, status="missing_interpretation", ftn_prediction=None)
                    for row in snapshot]
+    refutations = sum(r.get("verdict") == "fail" for r in strict.get("rows", []))
     report = {
-        "status": "missing_interpretation", "scope": "full-system",
-        "summary": {"catalogue_rows": len(rows), "ftn_predictions": 0,
-                    "missing_interpretation": len(rows), "ftn_refutations": 0,
+        "status": "proved" if len(ftn_predictions) == len(rows) and refutations == 0 else "missing_interpretation",
+        "scope": "full-system",
+        "summary": {"catalogue_rows": len(rows), "ftn_predictions": len(ftn_predictions),
+                    "missing_interpretation": len(rows) - len(ftn_predictions), "ftn_refutations": refutations,
                     "preserved_exploratory_rows": len(exploratory),
                     "live_lean_model_rows": len(live_models),
                     "catalogue_rows_with_live_model_calculation": sum(bool(r["live_lean_model_calculations"]) for r in rows)},

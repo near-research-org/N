@@ -1,7 +1,9 @@
 import Base
+import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import bend-lawful-stdlib@0.1.0.0/src/nat.bend as NatLaw
 import bend-lawful-stdlib@0.1.0.0/src/sorted.bend as Sorted
 import ./FTN.bend as ftn
+import ./Read.bend as read
 import ./LAWS.bend as L
 
 def L.Iso.exists(t):
@@ -110,35 +112,166 @@ def L.Spin.is_balls(t):
 def L.Vars.merge_sorted(xs, ys):
   Sorted.sort_sorted(~Nat, ~NatLaw.ord(), List.append(&2, Nat, xs, ys))
 
-def L.Prime.one_rejected():
-  {==}
+def L.SInt.neg_involution(x):
+  match x:
+    case ftn.Pos{0n}:
+      {==}
+    case ftn.Pos{1n+_}:
+      {==}
+    case ftn.NegS{_}:
+      {==}
 
-def L.Prime.two_accepted():
-  {==}
+def L.Poly.neg_involution(p):
+  match p:
+    case Nil{}:
+      {==}
+    case Con{ftn.M{+c, +vs}, +rest}:
+      %Equal.sym(ftn.SInt, ftn.SInt.neg(ftn.SInt.neg(c)), c, L.SInt.neg_involution(c)) : {Con{ftn.M{_, vs}, ftn.Poly.neg(ftn.Poly.neg(rest))} == Con{ftn.M{c, vs}, rest} : List<&2, ftn.Mono>}
+      %Equal.sym(List<&2, ftn.Mono>, ftn.Poly.neg(ftn.Poly.neg(rest)), rest, L.Poly.neg_involution(rest)) : {Con{ftn.M{c, vs}, _} == Con{ftn.M{c, vs}, rest} : List<&2, ftn.Mono>}
+      {==}
 
-def L.Prime.four_rejected():
-  {==}
+def L.Cross3D.flip_involution(c):
+  match c:
+    case ftn.CrossStill{}:
+      {==}
+    case ftn.CrossPos{_}:
+      {==}
+    case ftn.CrossNeg{_}:
+      {==}
 
-def L.Arrow.flip_involution(a):
+def L.Axis.cross_self_still(a):
   match a:
-    case ftn.UpA{}:
+    case ftn.Ax0{}:
       {==}
-    case ftn.DownA{}:
+    case ftn.Ax1{}:
+      {==}
+    case ftn.Ax2{}:
       {==}
 
-def L.Power.two_tau_isomorphism():
+def L.Axis.cross_anticomm(a, b):
+  match a b:
+    case ftn.Ax0{} ftn.Ax0{}:
+      {==}
+    case ftn.Ax0{} ftn.Ax1{}:
+      {==}
+    case ftn.Ax0{} ftn.Ax2{}:
+      {==}
+    case ftn.Ax1{} ftn.Ax0{}:
+      {==}
+    case ftn.Ax1{} ftn.Ax1{}:
+      {==}
+    case ftn.Ax1{} ftn.Ax2{}:
+      {==}
+    case ftn.Ax2{} ftn.Ax0{}:
+      {==}
+    case ftn.Ax2{} ftn.Ax1{}:
+      {==}
+    case ftn.Ax2{} ftn.Ax2{}:
+      {==}
+
+def L.Parse.rejects_empty_and_utf8_text():
   {==}
 
-def L.Power.two_tau_retains_base():
+def L.Parse.rejects_bad_magic_and_version():
   {==}
 
-def L.EqStmt.cancel_up_down():
+def L.Parse.rejects_noncanonical_and_overflow_varint():
   {==}
 
-def L.Block.stepwise_doubling_holds():
+def L.Parse.rejects_bad_axis_and_trailing_byte():
   {==}
 
-def L.Block.vacuous_premise_rejected():
+def L.Parse.rejects_zero_counts():
+  {==}
+
+def L.Parse.accepts_minimal_binary_n3d():
+  {==}
+
+def L.Step3D.unit_base_cross():
+  {==}
+
+def L.Step3D.distinct_axis_rejected():
+  {==}
+
+def L.Step3D.retains_lhs_tag():
+  {==}
+
+def L.Step3D.caste_free_symmetry():
+  {==}
+
+def L.TickIso.stillness_from_self_axis():
+  {==}
+
+def L.TickIso.stillness_without_zero():
+  {==}
+
+def L.TickIso.coaxial_commutativity_holds():
+  {==}
+
+def L.TickIso.orthogonal_noncommutativity_rejected():
+  {==}
+
+def L.TickIso.excursion_undoing_holds():
+  {==}
+
+def L.Run3D.entailed_excursion_collapses():
+  {==}
+
+def L.Run3D.vacuous_cross_axis_premise_rejected():
+  {==}
+
+def L.Cert.zero_w_rejected(q, ns, ps):
+  {==}
+
+def L.Cert.neg_head_w_rejected(n, vs, rest, q, ns, ps):
+  {==}
+
+def Cert.validate_sound_bool(v: Bool, +w: List<&2, ftn.Mono>, +ms: List<&2, List<&2, ftn.Mono>>, +q: List<&2, ftn.Mono>, +ps: List<&2, List<&2, ftn.Mono>>, e: {ftn.Cert.verify(w, q, ms, ps) == v : Bool}) -> {ftn.Cert.valid_option(Bool.pick(Maybe<&2, ftn.Cert>, v, Some{ftn.Cert{w, ms}}, None{}), q, ps) == True{} : Bool}:
+  match v:
+    case False{}:
+      {==}
+    case True{}:
+      e
+
+def L.Cert.validate_sound(c, q, ps):
+  match c:
+    case ftn.Cert{+w, +ms}:
+      Cert.validate_sound_bool(ftn.Cert.verify(w, q, ms, ps), w, ms, q, ps, {==})
+
+def L.Run3D.distributivity_holds():
+  {==}
+
+def L.Run3D.lorentz_schwarzschild_holds():
+  {==}
+
+def L.Run3D.emergent_spin_norm_holds():
+  {==}
+
+def L.Run3D.emergent_invariant_axis_holds():
+  {==}
+
+def L.Run3D.log_tick_relativity_holds():
+  {==}
+
+def L.Run3D.scope_half_turn_holds():
+  {==}
+
+def L.Run3D.shared_turn_cancels():
+  {==}
+
+def L.Run3D.reciprocal_power_chain_holds():
+  {==}
+
+def L.Run3D.friedmann_scaling_holds():
+  {==}
+
+def L.Run3D.vacuous_premise_rejected():
+  {==}
+
+def L.Run3D.contradictory_bases_rejected():
+  {==}
+
+def L.Run3D.vacuous_irrat_singular_rejected():
   {==}
 
 def L.Tally.spin2_at_10():

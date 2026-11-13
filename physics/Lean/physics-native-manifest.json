@@ -1,0 +1,56 @@
+{
+  "scope": "Native FTN physics predictions derived from priorless binary N3D theorems via Lean 4 transpilation.",
+  "modules": [
+    {
+      "repo": "physics/Lean",
+      "module": "RelativityTranspiled",
+      "role": "derived",
+      "declaration": "Relativity.ftn_run_1",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "upstream_scripts": [
+        "physics/relativity.n"
+      ],
+      "description": "Transpiled from physics/relativity.n via Bend 2: Flat-3D log-tick-ratio relativity, Bondi k-factor Doppler product invariance and velocity-time partition beta^2 + (1/gamma)^2 = 1."
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "Cl3SpinTranspiled",
+      "role": "derived",
+      "declaration": "Cl3_spin.ftn_run_1",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "upstream_scripts": [
+        "physics/cl3_spin.n"
+      ],
+      "description": "Transpiled from physics/cl3_spin.n via Bend 2: 3-axis Cl3 multivector spin-force projections, orthogonal pair cancellation, and discrete null cone invariance."
+    },
+    {
+      "repo": "physics/Lean",
+      "module": "PhysicsRunner",
+      "role": "derived",
+      "declaration": "PhysicsRunner.native_prediction_count",
+      "imports_paths": [
+        "physics/Lean/.build"
+      ],
+      "description": "Minimal Lean executable wrapper emitting JSON lines for native FTN predictions derived strictly from priorless binary N3D theorems.",
+      "upstream_scripts": [
+        "physics/relativity.n",
+        "physics/cl3_spin.n"
+      ],
+      "observations": [
+        "relativity.ives_stilwell.botermann2014",
+        "gravity.microscope.eta_ti_pt",
+        "gravity.gw170817.absolute_speed_difference",
+        "gravity.cassini.gamma_minus_one"
+      ],
+      "evaluation": {
+        "args": [],
+        "format": "json_lines",
+        "expected_rows": 4
+      }
+    }
+  ]
+}

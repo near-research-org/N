@@ -12,7 +12,102 @@ specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
 
-Confirmed `.n` surface syntax and multi-line variable scope (2026-11-11):
+Binary `N3D` v1 3D + Time Spin-Force `.n` format — `.n` is NOT a text file! Coordinate-free 3D quaternion spin axes (`±I, ±J, ±K`), sole universal constant `ε` (`0`), binary minted symbols (`k >= 1`), causal time ticks (`0 .. T-1`), `𝒩` locks, faithful non-commutative 3D Lean 4 semantics, and Three.js 3D + Time viewer (2026-11-12, superseding flat 2D UTF-8 text `.n` surface grammars):
+
+- **`.n` is a raw binary 3D + Time spin-force file (`FTN.n`, `src/bend/test/holds.n`, `src/bend/test/fails.n`):**
+  - Flat 2D UTF-8 text files (`' '`, `'\n'`, `--` comments, ASCII/Unicode letters, equations) smuggle human page priors and are strictly rejected (`? binary N3D v1 format rejected`, exit code `1`).
+  - `src/bend/main.bend` reads raw bytes via `Fs.read_bytes` (`bend-kit-files@0.2.0.0/files.bend` + `bend-kit-bytes@0.3.2.0/bytes.bend`) and feeds them to the pure total `Bytes.Bytes` parser in `src/bend/Read.bend`.
+  - `src/bend/test/unread.n` is maintained as a UTF-8 text fixture (`α↑ε = ε↑α`, comments, numerals, JSON) to verify that text files are always rejected with `?` and exit code `1`.
+- **Coordinate-Free 3D Space + Time + Symbols ("kept by the spin force"):**
+  - **Zero stored `(x, y, z)` coordinates, zero spacing bytes (`' '`, `'\n'`), zero ASCII characters, zero numerals, zero `τ`!**
+  - **Symbols (`Atom`):**
+    - `0` (`Eps{}`) = `ε`, the **sole universal constant** (`val(ε) = 1`).
+    - `k >= 1` (`Mint{id: Nat}`, `id >= 1`) = **minted symbols** (pure binary symbol IDs — zero alphabets and zero variable castes).
+  - **3D Spatial Spin-Force Axes (`Axis3D` + `Sense`):**
+    - `Axis3D`: `AxisI{}` (`0`), `AxisJ{}` (`1`), `AxisK{}` (`2`) — the 3 open spatial quaternion spin axes.
+    - `Sense`: `Fwd{}` (`+`), `Rev{}` (`-`).
+    - `Step3D{lhs: Atom, axis: Axis3D, sense: Sense, rhs: Atom}`: rotor `lhs` acts along signed 3D spin-force direction `(axis, sense)` coupled to `rhs`. Spatial trajectory is held purely by these 3D spin-force steps, never stored coordinates.
+  - **Causal Time & `𝒩` Isomorph (`TickIso`, `Run3D`):**
+    - A binary `.n` file contains `R >= 1` isolated causal 3D + Time runs (`Run3D`). Minted symbol IDs are scoped strictly within a single `Run3D` and never leak across runs.
+    - Each `Run3D` is a causal sequence of `T >= 1` time ticks (`TickIso{lhs: List<&2, Step3D>, rhs: List<&2, Step3D>}`):
+      - Ticks `0 .. T-2` are prior causal `𝒩`-couplings evolving and constraining the minted symbols over time.
+      - Tick `T-1` is the target `𝒩`-lock verified to hold across the coupled 3D + Time run.
+- **Exact Binary Layout (`N3D` v1, `src/bend/Read.bend`):**
+  - **Magic + Version (5 bytes):** `[0x89, 0x4E, 0x33, 0x44, 0x01]` (`b"\x89N3D\x01"`). Byte `0x89` is an invalid UTF-8 leading byte, guaranteeing no valid UTF-8 text file ever starts with this header.
+  - **Canonical Unsigned LEB128 Varints (1..4 bytes):** Minimal canonical encoding is enforced — non-minimal overlong encodings (`[0x80, 0x00]`, `[0x81, 0x80, 0x00]`) and >4-byte overflow varints return `None{}`.
+  - **Stream Structure:**
+    - `num_runs` (`>= 1`; `0` rejected).
+    - Repeated `num_runs` times (`Run3D`):
+      - `num_ticks` (`>= 1`; `0` rejected).
+      - Repeated `num_ticks` times (`TickIso`):
+        - `lhs_len` (`>= 1`; `0` rejected), followed by `lhs_len` `Step3D` records.
+        - `rhs_len` (`>= 1`; `0` rejected), followed by `rhs_len` `Step3D` records.
+      - Each `Step3D` record:
+        - 1 byte `dir_tag`: `0 -> (+I)`, `1 -> (-I)`, `2 -> (+J)`, `3 -> (-J)`, `4 -> (+K)`, `5 -> (-K)`, `>= 6 -> None{}`.
+        - Canonical LEB128 `lhs_id` (`0 -> Eps{}`, `1+k -> Mint{1n+k}`).
+        - Canonical LEB128 `rhs_id` (`0 -> Eps{}`, `1+k -> Mint{1n+k}`).
+  - **EOF Exactness:** After decoding `num_runs` runs, cursor `pos` must equal `Bytes.len` exactly; any trailing bytes are rejected.
+- **True 3D Non-Commutative + Co-Axial Gear Semantics (`src/bend/FTN.bend`) & Faithful Lean 4 Model (`src/bend/Emit.bend` -> `FTN.lean`):**
+  - Along a **single** axis (`I`, `J`, or `K`), consecutive steps add/commute (`+val(lhs)*val(rhs)` for `Fwd`, `-val(lhs)*val(rhs)` for `Rev`) and opposite steps cancel to stillness (`0`), cascading merges when an intermediate orthogonal excursion vanishes (both identically and via premise `Cert`s, e.g. `(+I #1 ε) (+J #2 #3) (-J #2 #3) 𝒩 (+I ε #1)`).
+  - Across **different** axes (`I` vs `J` vs `K`), steps **do not commute** (`(+I #1 #2) (+J #3 #4) 𝒩 (+J #3 #4) (+I #1 #2)` and `(+I #1 ε) 𝒩 (+J #1 ε)` are rejected with `✗`; cross-axis premises like `(+I #1 ε) 𝒩 (+J #2 ε)` are rejected as vacuous `✗`).
+  - `FTN.lean` models 3D spin steps faithfully without erasing axes via `Axis3D` (`.i | .j | .k`) and `Axis3D.step : Axis3D → ℝ → Space3D → Space3D` on `Space3D := ℝ × ℝ × ℝ`, proving `Axis3D.step_zero`, `Axis3D.step_add`, and `Axis3D.step_i_j_noncomm` unconditionally, and emitting every `FTN.n` run as a zero-`sorry`, zero-custom-axiom theorem `ftn_run_<k> : ... evalChain3D lhs = evalChain3D rhs` while preserving quarantined Lean compatibility declarations (`namespace N`, `PrimeBase`, `ForwardAmount`, `Expression.grown`, `hasDerivAt_*`, `FTN.Syntax`).
+- **Three.js 3D + Time Interactive Viewer (`src/viewer/index.html`):**
+  - Self-contained HTML + Three.js ES-module viewer implementing the exact JavaScript `N3D` v1 `Uint8Array` decoder (`0x89 0x4E 0x33 0x44 0x01`, canonical minimal LEB128 varints, `dir_tag` `0..5`, exact EOF check).
+  - Embeds the exact `FTN.n` bytes as its default `Uint8Array` preset, supports drag-and-drop and file picker loading for any `.n` binary file, renders live coordinate-free LHS & RHS 3D spin-force rotor rigs along `±I, ±J, ±K`, and provides a causal Time (`t`) scrubber (`0 .. T-1`) + Play/Pause animation.
+
+Earlier flat-text priorless `.n` notes (2026-11-12, historical record superseded by binary `N3D` v1 above):
+- **Pure symmetric priorless `.n` grammar (`src/bend/Read.bend`):**
+  - Blank lines and `-- ...` comment lines delimit shared-variable blocks; inline `-- ...` comments strip to end-of-line.
+  - Each equation line has the exact form `Chain "=" Chain` (single `=`, non-empty LHS and RHS chains; relation separator factored via `Str.split_first_eq` / `Char.is_rel_sep`).
+  - `Chain ::= Power (" "+ Power)*` (space-separated spin powers).
+  - `Power ::= Atom Arrow Atom` (strictly 3 adjacent characters with NO whitespace, NO parentheses, NO `·`, NO `/`, NO `^`):
+    - `Atom  ::= "ε" | Glyph`
+    - `Arrow ::= "↑" | "↓"`
+  - **Valid `Glyph`:** Any single ASCII letter (`a`–`z`, `A`–`Z`) or non-reserved Unicode letter/symbol glyph (e.g. Greek `α`–`ω`, `Α`–`Ω` except `ε` and banned legacy `τ`, or geometric glyphs `◇, △, ○, □`), strictly rejecting all ASCII digits `0`–`9`, reserved `.n` primitives (`ε`, `↑`, `↓`, `=`), banned legacy `τ` (`U32 == 964`), all ASCII punctuation/operators (`! " # $ % & ' ( ) * + , - . / : ; < > ? @ [ \ ] ^ _ ` { | } ~`), banned math operators (`·, ×, ÷, ∂, ∫, ≤, ≥, ≠, ≅, ≇, →`), and multi-character identifiers/words (`module`, `uses`, `ab↑ε`, `ε↑ab`, `2t`, `at origin:`).
+- **Dropped priors from `.n`:**
+  1. **`τ` ripped out completely (`ε` is the sole constant in `.n`):** Pedro confirmed `τ` was a smuggled prior. Left-of-arrow and right-of-arrow are completely symmetric (`Pow{lhs: Atom, arrow: Arrow, rhs: Atom}`) with `val(ε) = 1`. Every `.n` line containing `τ` anywhere (`α↑τ = ε↑α`, `ε↑τ = ε↑ε`, `τ↑ε = ε↑τ`, `τ↑α = α↑τ`) is strictly rejected at parse time as unreadable legacy syntax.
+     - `ε↑ε` is the single unit step (`1 * 1 = 1`),
+     - `ε↑ε ε↓ε` is stillness/origin (`0`),
+     - `α↑ε = ε↑α` (`α * 1 = 1 * α`),
+     - `α↑ε = ε↑ε ε↑ε` defines an emergent two-tick gear `α` (`α = 2`),
+     - `x↑ε s↑s = ε↑ε` (`x + s² = 1`).
+  2. **No base-10 numerals (`0`–`9`):** Digits are banned everywhere in `.n`. Repetition is written by juxtaposition (`ε↑ε ε↑ε ε↑ε`); stillness/origin is written by undoing (`ε↑ε ε↓ε` or `α↑t α↓t`) without `0`.
+  3. **No `·`, `(`, `)`, or `/`:** Fractions, reciprocals, squares, roots, and power chains emerge purely from multi-line shared-variable scopes and `Atom ↑ Atom` bilinear spin pairing:
+     - Half-turn without `2`, `·`, `/`, `()`, or `τ`:
+       ```
+       α↑ε = ε↑ε ε↑ε
+       α↑t = ε↑ε
+       α↑t α↑t = α↑ε
+       ```
+     - Distributivity (`add + multiply` interaction):
+       ```
+       ε↑a ε↑b = ε↑s
+       c↑s = c↑a c↑b
+       ```
+     - Reciprocals, squares, and Lorentz-Schwarzschild relation `(1 - v²) g² = 1`:
+       ```
+       v↑v = ε↑x
+       g↑g = ε↑y
+       x↑ε s↑s = ε↑ε
+       s↑g = ε↑ε
+       x↑y ε↑ε = ε↑y
+       ```
+     - Multi-step inverse power chains (`a⁻¹, a⁻², a⁻³, a⁻⁴`) and multi-component Friedmann scaling:
+       ```
+       a↑i = ε↑ε
+       i↑i = ε↑s
+       i↑s = ε↑c
+       a↑c = ε↑s
+       ```
+  4. **No pre-assumed `Prime` (`PrimeBase` / `Prime.check`) and no variable castes in `.n`:** Any valid `Glyph` may appear in LHS position (`<glyph>↑<atom>`), RHS position (`<atom>↑<glyph>`), or both (`v↑v`, `α↑β = β↑α`). A base glyph is simply a positive spin base whose relation to `ε` emerges from the equations in scope.
+- **Unified caste-free semantics & verified Bend 2 solver (`src/bend/FTN.bend`, `LAWS.bend`, `PROOF.bend`):**
+  - Every distinct `Glyph` in a block denotes a strictly positive quantity (`ForwardAmount := {t : ℝ // 0 < t}` in Lean), with `val(ε) = 1`, `amount(a ↑ b) = +val(a) * val(b)`, and `amount(a ↓ b) = -val(a) * val(b)`. Every `.n` equation clears directly with zero denominators to a polynomial `P ∈ ℤ[glyphs]` of total degree `≤ 2`.
+  - Single-line block `[E₁]`: valid iff `P₁ == 0` in `ℤ[glyphs]`.
+  - Multi-line block `[E₁, ..., E_{n-1} ⊢ Eₙ]` (`n ≥ 2`): Bend 2 checks (A) positive satisfiability on `(0, ∞)^k` (rejecting all vacuous/inconsistent systems) and (B) an exact positive-multiplier polynomial certificate `(w, Q₁..Q_{n-1})` with `Poly.is_all_pos(w) = True` and `w * Pₙ = ∑ Qᵢ * Pᵢ` in `ℤ[glyphs]`, emitting an unconditional `0`-custom-axiom Lean 4 theorem via `Base.var` (`zero_of_pos_mul_eq_zero`, `mul_pos`, `add_pos`, and `ring`).
+- **Quarantined Lean bridge prelude (`src/bend/Emit.bend` -> `FTN.lean`):**
+  While `.n` and the Bend 2 kernel (`Read.bend`, `FTN.bend`, `LAWS.bend`, `PROOF.bend`) are completely free of `τ`, base-10 surface numerals, `PrimeBase`, `·`, `/`, `()`, `ℝ`, `Real.exp`, and `HasDerivAt`, the emitted Lean 4 prelude in `Emit.bend` provides `SpinArrow Base Base` (`ε↑ε`, `ε↓ε`) and `SpinArrow ForwardAmount Base` (`α↑ε`, `α↓ε`) alongside quarantined legacy Lean-side compatibility declarations (`PrimeBase`, `FTN.Syntax`, `Expression.grown`, `hasDerivAt_*`) required by downstream Lean verification (`Checks.lean`, `math/GRH/RH.lean`).
+
+Earlier confirmed `.n` surface syntax and multi-line variable scope notes (2026-11-11, historical record):
 - **Directed spin arrows (`↑` and `↓`):** Forward spin powers use `↑` (`b↑τ`,
   `b↑(x·τ)`, `b↑(x/d·τ)`) and reverse spin powers use `↓` (`b↓τ`, `b↓(x·τ)`,
   `b↓(x/d·τ)`). Caret `^`, unary/binary `-` and `+`, coefficient products

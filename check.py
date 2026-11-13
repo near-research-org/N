@@ -228,7 +228,7 @@ def main():
 
     def run(repo, module, target=False, extra=(), declaration=None):
         shared = [ROOT / p / ".build" for p in ("math/Progress", "math/GRH", "math/PvsNP",
-                                                "math/Millennium", "math/NumberTheory")]
+                                                "math/Millennium", "math/NumberTheory", "math/Diagnostics")]
         result = compile_file(lean, [BUILD, *extra, *shared, *dependencies], repo, module, target, declaration)
         report["results"].append(result)
         print(f"{repo.name}/{module}: {result['status'].upper()}", flush=True)

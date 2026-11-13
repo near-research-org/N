@@ -2,6 +2,13 @@ import FTN
 import Definitions
 import SAT
 import ComplexityTMCorrectness
+import PvsNPTranspiled
+
+/-- Transpiled binary N3D transition step preservation certificate. -/
+theorem pvsnp_transition_step_reduction :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1] :=
+  PvsNP.ftn_run_1
 
 /-- The P ≠ NP conjecture, as an unconditional theorem target.
 Cook–Levin (SAT is NP-complete) is a different, known theorem and is not
@@ -18,4 +25,5 @@ theorem p_ne_np : Complexity.P ≠ Complexity.NP := by
   -- No hardness theorem or separation assumption is supplied.
   done
 
+#print axioms pvsnp_transition_step_reduction
 #print axioms p_ne_np

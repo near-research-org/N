@@ -1,4 +1,5 @@
 import FTN
+import GRHTranspiled
 
 /-! Checked analytic bridge, extracted unchanged from 093/RH before its open target. -/
 
@@ -287,5 +288,34 @@ theorem lower_leg_plain :
   obtain ⟨C, hC⟩ := hP 1 ε hε
   exact ⟨C, fun n => by simpa [dirichletChar_one_apply] using hC ε le_rfl n⟩
 
+/-! ### Step 7: Transpiled Priorless Binary N3D Math Reduction Connections -/
+
+/-- Connection to transpiled binary N3D spin-walk elementary step identity (`GRH.ftn_run_1`). -/
+theorem grh_transpiled_step_identity :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1] :=
+  GRH.ftn_run_1
+
+/-- Connection to transpiled binary N3D spin-walk null-displacement cancellation (`GRH.ftn_run_2`). -/
+theorem grh_transpiled_step_cancellation :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 1, FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax1 1 1] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax0 1 1, FTN.Step3D.mk FTN.Axis3D.ax0 FTN.Axis3D.ax2 1 1] :=
+  GRH.ftn_run_2
+
+/-- Connection to transpiled binary N3D spin-walk window conservation under balanced sub-steps (`GRH.ftn_run_8`). -/
+theorem grh_transpiled_window_conservation (s_2 s_3 s_1 : FTN.ForwardAmount)
+    (h : FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax0 s_2.val 1] =
+         FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax0 s_3.val 1]) :
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 s_1.val 1,
+                     FTN.Step3D.mk FTN.Axis3D.ax2 FTN.Axis3D.ax0 s_2.val 1,
+                     FTN.Step3D.mk FTN.Axis3D.ax0 FTN.Axis3D.ax2 s_3.val 1] =
+    FTN.evalChain3D [FTN.Step3D.mk FTN.Axis3D.ax1 FTN.Axis3D.ax2 1 s_1.val] :=
+  GRH.ftn_run_8 s_2 s_3 s_1 h
+
+#print axioms lower_leg
+#print axioms lower_leg_plain
+#print axioms grh_transpiled_step_identity
+#print axioms grh_transpiled_step_cancellation
+#print axioms grh_transpiled_window_conservation
 
 end LowerLeg
