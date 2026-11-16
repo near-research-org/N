@@ -6,11 +6,121 @@ awaiting blanket user approval. Formalize the confirmed meanings, continue
 the unconditional RH proof, and use RQI for concrete unresolved expressions.
 Code and older assistant explanations do not override these rules.
 
+## Written notation update — 2026-11-16
+
+Pedro asked to record the changes below after comparing the ε/τ examples,
+their ordinary-math translations, and their circular-position reading.
+This is the latest convention for the written examples. The binary N3D
+implementation described later remains the executable representation;
+support for this written form has not been added to its reader or checker.
+
+### Symbols and presentation
+
+- Use **`≅`** for the written isomorphism relation. Pedro explicitly rejected
+  the assistant's substitution of script `𝒩` for this sign. Ordinary math
+  underneath a statement can use its usual `=`.
+- Retain **`ε`**, **`↑`** (forward), and **`↓`** (reverse).
+- Replace the **`τ` unit in these examples with radians**. One full turn is
+  **`2π rad`**; `π rad` is half a turn. Thus a coefficient of `t` full turns
+  is displayed as `t·2π rad`. The word `rad` labels the angular unit.
+- **Omit the explicit zero-turn term** from the new native statements.
+  Do not reinstate `ε↑(0·τ)` or an explicit zero-radian replacement as a
+  required identity token. This removes a written term, not the neutral
+  effect of cancellation or the number zero from ordinary mathematics.
+- **Do not insert coefficient arithmetic into the language.** In
+  particular, Pedro rejected `(a+b)` in a native coefficient. Earlier
+  restrictions on invented coefficient products still apply; the accepted
+  angular unit `2π rad` does not license arbitrary products of coefficients.
+- **There is no native derivative, partial-derivative, integral, or ODE
+  operator.** Do not add `∂`, `d/dt`, `∫`, or a new wrapper to the user's
+  statement. Calculus notation belongs in its ordinary-math translation.
+- Present **the user's statement or expression first, with the corresponding
+  ordinary math directly underneath**. Use actual examples. SymPy code,
+  a table, or a prose description is not a substitute for this presentation.
+
+### Full-turn isomorphism
+
+The corrected example compares one forward full turn with one reverse full
+turn. Pedro rejected replacing it with two reordered cancelling pairs.
+
+```text
+ε↑(2π rad) ≅ ε↓(2π rad)
+```
+
+\[
+e^{i2\pi}=e^{-i2\pi}=1.
+\]
+
+Here the comparison is of **final circular position**. It retains the
+opposite arrows and needs no explicit zero-turn expression. Equal final
+positions do not assert identical paths, signed angular distances, or
+growth values. In particular, do not generalize this to opposite arrows
+at every real turn amount: at one quarter-turn their positions are `i`
+and `-i`. This example does not redefine every use of `Isomorphism` in
+the executable theory as a comparison of circular positions.
+
+### ODE examples in ordinary math
+
+For the example making one full turn per unit of `t`:
+
+```text
+ε↑(t·2π rad)
+```
+
+\[
+z(t)=e^{2\pi i t},\qquad \frac{dz}{dt}=2\pi i\,z(t).
+\]
+
+```text
+ε↓(t·2π rad)
+```
+
+\[
+w(t)=e^{-2\pi i t},\qquad \frac{dw}{dt}=-2\pi i\,w(t).
+\]
+
+The parameter rate belongs to this example, not a newly imposed motion law.
+An ODE differentiates with respect to one independent variable. Its ordinary
+math can track several dependent quantities: the forward example has
+`dx/dt = -2π y` and `dy/dt = 2π x` when `z = x + i y`. Partial derivatives
+likewise belong only in the ordinary-math explanation, with the other
+independent variables held fixed.
+
+### Keep the mathematical reading explicit
+
+The circular examples above use **`e^(iθ)`**, not the earlier real growth
+reading **`e^t`**. Their ODEs are different. Replacing the unit label alone
+does not turn a real exponential into a complex circular position; the
+example must say which quantity its ordinary math describes.
+
+The earlier calculus discussion concerned real growth. There,
+`d(e^t)/dt = e^t` and an antiderivative is `e^t + C`. Choosing the accumulated
+value to be zero at `t = 0` gives `C = -e^0 = -1`; it is not the arbitrary
+constant for every initial condition. No native `C` token was introduced.
+A fixed prefixed spin multiplies the real grown value and does not by
+itself implement an additive integration constant.
+
+Likewise, the ordinary-base-2 correction was `2^t = e^(t ln 2)`, with
+derivative `(ln 2) 2^t`. The retained Lean growth bridge instead maps prime
+spin amount `t` to `e^(p t)`. These are different normalizations, not an
+identity between `2^t` and `e^(2t)`. No conversion for arbitrary prime-base
+radian expressions was established in the circular examples above.
+
+The earlier [SymPy experiment](direct/ftn-proper/SYMPY.md) is superseded as
+a syntax reference. Its permissive parser and tests do not validate this
+written convention. This update records the agreed presentation and the
+examples' meanings; it does not claim a compiler or proof-model migration.
+
+## Earlier scope and implementation checkpoints
+
 Scope clarification: Pedro explicitly confirmed that this goal includes
 deriving the remaining RH condition in FTN, not only finishing this syntax
 specification. Compiling the examples alone does not complete the goal.
 
 ## Current correction
+
+The following checkpoint describes the executable binary format. Its
+earlier textual conventions do not override the written update above.
 
 Binary `N3D` v1 3D + Time Spin-Force `.n` format — `.n` is NOT a text file! Coordinate-free 3D quaternion spin axes (`±I, ±J, ±K`), sole universal constant `ε` (`0`), binary minted symbols (`k >= 1`), causal time ticks (`0 .. T-1`), `𝒩` locks, faithful non-commutative 3D Lean 4 semantics, and Three.js 3D + Time viewer (2026-11-12, superseding flat 2D UTF-8 text `.n` surface grammars):
 

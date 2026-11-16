@@ -1,3 +1,9 @@
+> **Written notation update (2026-11-16):** The latest examples use `≅`,
+> radians, and no explicit zero-turn term. See the opening written-notation
+> update in [NOTATION.md](../../NOTATION.md). Calculus appears only in the
+> ordinary math underneath an expression. The implementations documented
+> below retain earlier conventions.
+
 > **Update (2026-11-11):** `../pair-projection/GapFTN.lean` now ends at `FTNGap.Gap`
 > (`../continuation-audit/FTNGap.lean`; plain statement in
 > `../continuation-audit/FTN-gap-PDE.txt`). The note below describes the
@@ -23,6 +29,13 @@
 > The remaining projection interpretation is tracked in the specification.
 > The confirmed shorthand `ε^τ` / `p^τ` now compiles. Expression multiplication
 > has been removed; no extra integral wrapper or composition dot is FTN syntax.
+
+## Superseded SymPy experiment
+
+[spin_sympy.py](spin_sympy.py) retains an earlier real-exponential experiment.
+It accepts coefficient expressions Pedro rejected and does not implement
+the radians/`≅` convention. Its passing tests are not evidence of current
+syntax fidelity. See [SYMPY.md](SYMPY.md) for its status.
 
 # Current confirmed semantics
 
