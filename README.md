@@ -3,7 +3,27 @@
 One repository for the theory and its mathematics, physics and economics
 benchmarks. **[N1](https://github.com/near-research-org/N1) remains the separate
 AI model and continual learner.**
-`FTN.lean` is the authoritative definition of N; it has no empirical fit parameters.
+
+## Canonical working version
+
+**Start with [N's canonical syntax](research/NOTATION.md)** or its
+[one-page guide](research/GIST.md). On 2026-11-16 Pedro made the newer notation
+developed with his mathematics collaborator the current working version:
+`ε`, `↑` / `↓`, `≅`, and no explicit zero-turn token. The latest correction
+uses `τ` for one full turn and spells out repeated terms instead of using
+numeric multipliers. Statements come first, with their ordinary-math
+translations, including radian conversions, directly underneath.
+
+Scopes can now constrain both amounts and bases. Subdivisions are defined
+through composition relative to `τ`. The [worked examples](research/EXAMPLES.md)
+run from arithmetic through partial differential equations, with each N
+statement followed by its stated ordinary-math interpretation.
+
+The earlier time-based N3D / 3D + Time version is set aside. Its specification
+is preserved in the [notation archive](research/NOTATION-HISTORY.md).
+`FTN.n`, `src/bend/`, and the generated `FTN.lean` retain that implementation;
+they have not been migrated to the canonical syntax. The suite and research
+status below describe this retained work.
 
 ## Run the suite
 
@@ -11,9 +31,10 @@ AI model and continual learner.**
 python3 check.py
 ```
 
-This checks the shared Lean foundation, proved diagnostic lemmas, independent
+This checks the retained Lean foundation, proved diagnostic lemmas, independent
 mathematical targets, and the strict full-system observation gate. It writes
 `.build/report.json`, raw Lean errors, and `.build/observations/`.
+It does not validate the new canonical syntax.
 The run also compiles `math/Progress` and the actual model calculations under
 `physics/Lean` and `economics/Lean`, recording their distinct proof scopes in
 `.build/derivations.json`. All eight economics data checks execute in Lean.
@@ -278,7 +299,10 @@ and interpretations of hardware time, prices and economic observations.
 ## Layout and preservation
 
 ```text
-FTN.lean                    shared definition of N
+research/NOTATION.md         canonical working syntax
+research/GIST.md             one-page guide to that syntax
+research/NOTATION-HISTORY.md archived notation and time-based model
+FTN.lean                    retained implementation's proof model
 math/                       targets, proved bridges and diagnostics
 benchmarks/                 registry, provenance and observation gate
 third_party/hodge/          pinned mathematical prerequisites for Hodge

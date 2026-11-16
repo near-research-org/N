@@ -4,8 +4,28 @@ Pedro consolidated the theory and its benchmarks here on 2026-11-09.
 N1 is the separate AI model repository. This file supersedes historical
 multi-repository and N-first/Bend-first workflow instructions.
 
-- `FTN.lean` is the only active definition of N, in the namespace `N`.
-- Proposed theory changes must be changes to `Isomorphism` itself. Use RQI
+- **Canonical working syntax:** start from `research/NOTATION.md`. On
+  2026-11-16 Pedro selected the newer notation developed with his mathematics
+  collaborator: `ε`, `↑` / `↓`, `≅`, and no explicit zero-turn token. The
+  latest correction uses `τ` for one full turn and writes repetitions out.
+  Do not use numeric multipliers such as `2·τ` or `2t`, repetition counts,
+  or ellipses to compress N terms. Radian conversions and numeric arithmetic
+  belong in the ordinary-math translation. This does not restore causal ticks.
+  Present the user's statement first and ordinary math directly underneath;
+  there are no native calculus operators or invented coefficient expressions.
+  Scopes now constrain both amounts and bases. Define subdivisions through
+  repeated terms, and distinguish accumulated amounts from circular endpoints.
+  `research/EXAMPLES.md` states its ordinary-math interpretations explicitly;
+  its real-exponential examples do not silently change the angular reading.
+- The earlier time-based N3D / 3D + Time version is set aside. Its ticks,
+  evolution rules, and historical task instructions must not be imported into
+  the current syntax work. `research/NOTATION-HISTORY.md` preserves the record.
+- `FTN.n` and `src/bend/` retain the executable N3D representation;
+  `FTN.lean` is its generated proof model, in the namespace `N`. Use those
+  files for claims about that implementation, not as a substitute for the
+  canonical syntax. No runtime migration has been completed.
+- For work on the retained proof model, proposed theory changes must be
+  changes to `Isomorphism` itself. Use RQI
   for a concrete proposal before adoption; do not add an external detector or
   economic law as a substitute. Continue derivations from the unchanged rule.
 - `math/GRH` contains unconditional RH and GRH targets and derived mathematics.
@@ -39,5 +59,6 @@ multi-repository and N-first/Bend-first workflow instructions.
 - `history/consolidation-sources.json` records every imported source snapshot.
   Preserve history and uncommitted work; do not delete the old local checkouts.
 
-Status: one shared Lean foundation; mathematical proofs open; empirical model
-integration into FTN remains unfinished. No RH or P-versus-NP proof is claimed.
+Status: the newer notation is canonical; the time-based implementation is
+retained as earlier work. Its mathematical proofs remain open and empirical
+model integration unfinished. No RH or P-versus-NP proof is claimed.

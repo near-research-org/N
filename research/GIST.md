@@ -1,51 +1,101 @@
-# N theory in one page
+# N in one page
 
-## The picture
+Start with the [canonical rules](NOTATION.md) and the
+[worked examples from arithmetic to PDEs](EXAMPLES.md). The previous
+time-based version is [archived](NOTATION-HISTORY.md).
 
-- Every prime is a **spin**.
-- `τ` is one full turn.
-- `ε` is the unit spin, the priorless base. One turn of `ε` is one **tick**,
-  the unit of time. All spins share that one time.
-- Spin `p` takes `p` ticks to complete one turn.
+## The notation
 
-## One kind of expression
+- `ε` is retained; a scoped symbol such as `A` can also name a base.
+- `↑` and `↓` retain the forward and reverse directions.
+- `≅` is the written isomorphism relation.
+- `τ` names one full turn in N. In ordinary mathematics that turn measures
+  `τ` radians, with `τ = 2π`.
+- Write repeated spin terms explicitly. Numeric multipliers and repetition
+  counts are not native shorthand; numbers can appear in the math underneath.
+- Omit the explicit zero-turn term. This does not remove zero from ordinary
+  mathematics or remove the neutral effect of cancellation.
+- A group of statements shares its symbols. Relations may determine a
+  symbol, constrain it, or leave it free. Subdivisions are defined through
+  repetition relative to the reference whole.
 
-Everything is a power: a base, a direction, and an amount of turns.
+## Define a half-turn
 
+Compare accumulated amounts:
+
+```text
+ε↑τ ≅ ε↑π ε↑π
 ```
-2↑(3·τ)      spin 2, forward, three turns
-ε↓(t·τ)      the unit spin, backward, t turns
+
+\[
+\tau=\pi+\pi,\qquad \pi=\frac{\tau}{2}.
+\]
+
+## Leave the base variable
+
+```text
+A↑τ ≅ A↑h A↑h
 ```
 
-The arrow says which way. The amount says how much.
+\[
+\tau=h+h,\qquad h=\frac{\tau}{2}.
+\]
 
-## The basic facts
+This common-base amount relation determines the subdivision, not the base.
+Other statements can constrain `A`.
 
+## One complete statement
+
+In a separate scope comparing **final circular positions**:
+
+```text
+ε↑τ ≅ ε↓τ
 ```
-p↑τ = ε↑(p·τ)             one turn of spin p lasts p ticks
-p↑(t/p·τ) = ε↑(t·τ)       where spin p is at shared time t
-2↑(1/2·τ) = ε↑τ           half a turn of spin 2 is one tick
-p↑(q·τ) = q↑(p·τ)         two spins measured against each other
+
+\[
+\tau=2\pi,\qquad e^{i\tau}=e^{-i\tau}=1.
+\]
+
+The forward and reverse full turns finish at the same circular position.
+Their paths and signed angular distances remain different. Do not infer
+equal accumulated amounts from equal endpoints.
+
+## A parameterized expression
+
+```text
+ε↑(t·τ)
 ```
 
-- **Origin:** a completed whole number of turns.
-- **Composition:** spins meeting at the origin. Spins 2 and 3 first meet
-  again at `2↑(3·τ)`, `3↑(2·τ)`, which is `ε↑(6·τ)`.
-- **Birth:** a tick where the earlier spins do not compose.
+\[
+z(t)=e^{i\tau t}.
+\]
 
-## Arithmetic
+`t` is a mathematical parameter here. It does not require the previous
+model's causal ticks or time-indexed runs.
 
-- **Adding** is powers one after another: `2↑τ 2↑(2·τ) = 2↑(3·τ)`.
-- **Multiplying** is the base: `2↑(t·τ) = ε↑(t·τ) ε↑(t·τ)`.
-- **Undoing** is the opposite arrow: `ε↑(t·τ) ε↓(t·τ) = ε↑(0·τ)`.
-- **Scope:** lines written together share their letters.
+## Repetition
 
-  ```
-  2↑(t·τ) = ε↑(u·τ)
-  2↑(u·τ) = ε↑(v·τ)
-  ```
+```text
+ε↑τ ε↑τ ε↑τ
+```
 
-## Calculus
+\[
+\text{Written angle: }\tau+\tau+\tau=3\tau=6\pi.
+\]
 
-- The **rate** of a spin is its base.
-- The **integral** is the distance from zero to the chosen point.
+## How to continue
+
+The worked guide separately declares a positive-real exponential
+interpretation. With amounts measured in reference wholes, `ε↑x` reads
+`e^x`, reverse terms read reciprocals, and concatenation reads multiplication.
+Taking logarithms reads the accumulated amount. Conventional base `A`
+converts by `A^x = e^(x ln A)`; no prime or frequency is assigned automatically.
+
+Put each statement first, with its ordinary-math translation directly
+underneath. Derivatives, integrals, and differential equations belong in
+that ordinary math; there are no native calculus operators. Do not insert
+numeric multipliers, coefficient arithmetic such as `(a+b)`, or an
+unconfirmed conversion.
+
+The N3D runtime and older proof code remain available as historical work.
+They have not been migrated to this canonical syntax.

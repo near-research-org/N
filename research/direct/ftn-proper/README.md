@@ -1,8 +1,9 @@
-> **Written notation update (2026-11-16):** The latest examples use `≅`,
-> radians, and no explicit zero-turn term. See the opening written-notation
-> update in [NOTATION.md](../../NOTATION.md). Calculus appears only in the
-> ordinary math underneath an expression. The implementations documented
-> below retain earlier conventions.
+> **Historical implementation (2026-11-16):** The canonical working version
+> is [NOTATION.md](../../NOTATION.md): `ε`, `↑` / `↓`, `≅`, a full-turn `τ`,
+> explicit repetition, and no zero-turn token. The time-based version is set
+> aside. The code and checkpoints below retain earlier conventions; they do not define or validate
+> the canonical syntax. Earlier syntax discussions are preserved in
+> [NOTATION-HISTORY.md](../../NOTATION-HISTORY.md).
 
 > **Update (2026-11-11):** `../pair-projection/GapFTN.lean` now ends at `FTNGap.Gap`
 > (`../continuation-audit/FTNGap.lean`; plain statement in
@@ -19,7 +20,8 @@
 > integral and derivative notation themselves are already specified.
 > The older comparison target is preserved in Git at `b04e95b`.
 
-> **Syntax calibration in progress.** Follow [the syntax specification](../../NOTATION.md).
+> **Historical syntax calibration (2026-11-11).** Follow
+> [the canonical specification](../../NOTATION.md) for current work.
 > Pedro confirmed that `2^τ` is one full turn, during which ε makes two turns,
 > and clarified that ε is a priorless version of e and base 1. The older
 > expression-to-position mapping documented below instead reads the coefficient
@@ -34,10 +36,10 @@
 
 [spin_sympy.py](spin_sympy.py) retains an earlier real-exponential experiment.
 It accepts coefficient expressions Pedro rejected and does not implement
-the radians/`≅` convention. Its passing tests are not evidence of current
-syntax fidelity. See [SYMPY.md](SYMPY.md) for its status.
+the canonical syntax restrictions and `≅` convention. Its passing tests are
+not evidence of current syntax fidelity. See [SYMPY.md](SYMPY.md) for its status.
 
-# Current confirmed semantics
+# Historical confirmed-semantics implementation
 
 `FTNConfirmedSyntax.lean` implements the confirmed coefficient convention in
 namespace `FTNNative`. It preserves the prime base when reading angular

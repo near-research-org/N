@@ -1,3 +1,9 @@
+> **Historical research (2026-11-16):** The canonical working syntax is
+> [NOTATION.md](../../NOTATION.md). The earlier time-based version and the
+> syntax-repair instructions below are set aside; they do not direct current
+> language work. See [the notation archive](../../NOTATION-HISTORY.md) for
+> the earlier specification and its unresolved interpretation questions.
+
 > **Update (2026-11-11):** `GapFTN.lean` now ends at `FTNGap.Gap`
 > (`../continuation-audit/FTNGap.lean`; plain statement in
 > `../continuation-audit/FTN-gap-PDE.txt`). The checkpoint note below is
@@ -10,7 +16,8 @@
 > The current obligation is one uniform comparison, not an unsolved PDE.
 > The older audits below retain their historical scope and terminology.
 
-> **Syntax calibration in progress.** Follow [the syntax specification](../../NOTATION.md).
+> **Historical syntax calibration (2026-11-11).** Follow
+> [the canonical specification](../../NOTATION.md) for current work.
 > Pedro confirmed that `2^τ` is one full turn, during which ε makes two turns,
 > and clarified that ε is a priorless version of e and base 1. The older
 > expression-to-position mapping documented below instead reads the coefficient
