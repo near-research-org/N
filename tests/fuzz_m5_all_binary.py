@@ -52,7 +52,7 @@ def run_bend_check(n_bytes: bytes) -> tuple[int, str]:
         tmp.write(n_bytes)
         tmp.flush()
         res = subprocess.run(
-            [BEND, MAIN_BEND, "check", tmp.name],
+            [BEND, MAIN_BEND, "legacy-check", tmp.name],
             cwd=str(ROOT),
             capture_output=True,
             text=True,
@@ -67,7 +67,7 @@ def run_bend_transpile(n_bytes: bytes) -> tuple[int, str, bool]:
         out_path = Path(tmp_dir) / "out.lean"
         in_path.write_bytes(n_bytes)
         res = subprocess.run(
-            [BEND, MAIN_BEND, "transpile", str(in_path), str(out_path)],
+            [BEND, MAIN_BEND, "legacy-transpile", str(in_path), str(out_path)],
             cwd=str(ROOT),
             capture_output=True,
             text=True,

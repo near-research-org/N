@@ -1,6 +1,8 @@
 # N: worked statements from arithmetic to partial differential equations
 
-These examples use the [canonical rules](NOTATION.md). Each numbered example
+These examples use the [canonical rules](NOTATION.md). Run their compiled
+acceptance checks with `python3 n.py examples`; see the
+[compiler guide](../src/canonical/README.md) for setup. Each numbered example
 has its own scope unless it says otherwise. The N statement comes first;
 its ordinary mathematics follows directly below it. Capital and lowercase
 letters are chosen for readability, not as a new native type system.

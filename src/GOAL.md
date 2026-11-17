@@ -1,8 +1,15 @@
-# Current work: one Lean theory, independent benchmarks
+# Current compiler work: canonical scoped N
 
-Decision: Pedro, 2026-11-09. FTN.lean owns N. N1 is the AI model.
+The active syntax is `../research/NOTATION.md`. The compiler accepts its
+scoped text form through Bend and translates it into explicit ordinary
+mathematics. `../research/EXAMPLES.md` supplies the arithmetic-through-PDE
+acceptance corpus. Usage and verification commands are in
+`canonical/README.md`.
+
+The following 2026-11-09 plan describes the retained proof model. It does
+not supersede the current syntax or require importing N3D ticks into it.
 The previous native-kernel-first plan is preserved in
-`history/2026-11-09/GOAL.md` and is superseded.
+`history/2026-11-09/GOAL.md`.
 
 1. Keep the executable rule and its mathematical specification in FTN.lean,
    with proofs that the finite readings implement the specification.

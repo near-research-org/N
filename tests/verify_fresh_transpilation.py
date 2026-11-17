@@ -40,7 +40,7 @@ def test_transpilation():
         expected_sha = sha256_bytes(expected_bytes)
 
         with tempfile.NamedTemporaryFile(suffix=".lean", delete=True) as tmp:
-            cmd = [BEND, MAIN_BEND, "transpile", n_rel, tmp.name]
+            cmd = [BEND, MAIN_BEND, "legacy-transpile", n_rel, tmp.name]
             res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
             if res.returncode != 0:
                 print(f"[FAIL] Transpilation failed for {n_rel} -> {lean_rel} with code {res.returncode}")

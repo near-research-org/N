@@ -4,14 +4,15 @@ set -eu
 cd "$(dirname "$0")"
 BEND="${BEND:-$HOME/.bend/bin/bend}"
 
-PURE="FTN.bend LAWS.bend PROOF.bend Read.bend Emit.bend"
+PURE="FTN.bend LAWS.bend PROOF.bend Read.bend Emit.bend Canonical.bend UnicodeLetters.bend"
 
-# 1. Soundness gates on Bend 2 kernel sources
+# 1. Soundness gates on historical kernel and canonical frontend sources
 ! grep -n '@unsafe' $PURE main.bend
 ! grep -nE 'def [A-Za-z0-9_.]+\?\(' $PURE main.bend
-! grep -n '^law ' FTN.bend PROOF.bend Read.bend Emit.bend main.bend
+! grep -n '^law ' FTN.bend PROOF.bend Read.bend Emit.bend Canonical.bend UnicodeLetters.bend main.bend
 ! grep -nE '\b(F32|File|Socket|Listener|Window|Audio|Chan)\.' $PURE
-! grep -n 'τ' FTN.bend LAWS.bend PROOF.bend Read.bend main.bend
+# The old binary kernel excludes tau. The canonical language requires it.
+! grep -n 'τ' FTN.bend LAWS.bend PROOF.bend Read.bend
 
 # 2. Binary N3D v1 magic & non-UTF-8 gate on .n corpus (and UTF-8 text fixture check)
 python3 - <<'PY'
@@ -48,24 +49,28 @@ case "$main_check" in
   "All terms check"*) ;;
   *) echo "$main_check" >&2; exit 1 ;;
 esac
+for module in Canonical.bend UnicodeLetters.bend; do
+  canonical_check="$("$BEND" "$module" --check-only | grep -v 'is available' | tr -d '\r')"
+  test "$canonical_check" = "All terms check."
+done
 
 # 5. Behavioral checks on binary holds.n, binary fails.n, and UTF-8 text unread.n
-"$BEND" main.bend test/holds.n
+"$BEND" main.bend legacy-check test/holds.n
 
-out="$("$BEND" main.bend test/fails.n || true)"
+out="$("$BEND" main.bend legacy-check test/fails.n || true)"
 printf '%s\n' "$out"
 test "$(printf '%s\n' "$out" | grep -c '^✗' || true)" -ge 1
 test "$(printf '%s\n' "$out" | grep -c '^✓' || true)" -eq 0
 test "$(printf '%s\n' "$out" | grep -c '^?' || true)" -eq 0
-! "$BEND" main.bend test/fails.n >/dev/null 2>&1
-! "$BEND" main.bend transpile test/fails.n >/dev/null 2>&1
+! "$BEND" main.bend legacy-check test/fails.n >/dev/null 2>&1
+! "$BEND" main.bend legacy-transpile test/fails.n >/dev/null 2>&1
 
-out="$("$BEND" main.bend test/unread.n || true)"
+out="$("$BEND" main.bend legacy-check test/unread.n || true)"
 printf '%s\n' "$out"
 test "$(printf '%s\n' "$out" | grep -c '^?' || true)" -ge 1
 test "$(printf '%s\n' "$out" | grep -c '^✓' || true)" -eq 0
 test "$(printf '%s\n' "$out" | grep -c '^✗' || true)" -eq 0
-! "$BEND" main.bend test/unread.n >/dev/null 2>&1
-! "$BEND" main.bend transpile test/unread.n >/dev/null 2>&1
+! "$BEND" main.bend legacy-check test/unread.n >/dev/null 2>&1
+! "$BEND" main.bend legacy-transpile test/unread.n >/dev/null 2>&1
 
-echo "Bend 2 FTN kernel & transpiler checks passed."
+echo "Bend 2 canonical frontend and legacy kernel checks passed."

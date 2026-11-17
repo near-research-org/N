@@ -28,7 +28,7 @@ def run_bend_check(n_bytes: bytes) -> tuple[int, str]:
         tmp.write(n_bytes)
         tmp.flush()
         res = subprocess.run(
-            [BEND, MAIN_BEND, "check", tmp.name],
+            [BEND, MAIN_BEND, "legacy-check", tmp.name],
             cwd=str(ROOT),
             capture_output=True,
             text=True,

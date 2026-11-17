@@ -142,6 +142,7 @@ def find_bend_binary():
 
 
 def verify_ftn_transpile(root=ROOT, bend=None):
+    """Check the retained binary proof model through its explicit legacy path."""
     ftn_n = root / "FTN.n"
     ftn_lean = root / "FTN.lean"
     main_bend = root / "src/bend/main.bend"
@@ -155,7 +156,7 @@ def verify_ftn_transpile(root=ROOT, bend=None):
     with tempfile.TemporaryDirectory(prefix="bend-sync-") as tmp_dir:
         tmp_out = Path(tmp_dir) / "FTN.lean"
         proc = subprocess.run(
-            [bend_bin, str(main_bend), "transpile", str(ftn_n), str(tmp_out)],
+            [bend_bin, str(main_bend), "legacy-transpile", str(ftn_n), str(tmp_out)],
             cwd=root,
             text=True,
             capture_output=True,
@@ -166,7 +167,7 @@ def verify_ftn_transpile(root=ROOT, bend=None):
                 "exit_code": proc.returncode,
                 "stdout": proc.stdout,
                 "stderr": proc.stderr,
-                "error": "Bend 2 FTN.n transpilation failed",
+                "error": "Legacy Bend 2 FTN.n transpilation failed",
             }
         expected = tmp_out.read_bytes()
     actual = ftn_lean.read_bytes()
@@ -176,7 +177,7 @@ def verify_ftn_transpile(root=ROOT, bend=None):
             "exit_code": 0,
             "expected_sha256": hashlib.sha256(expected).hexdigest(),
             "actual_sha256": hashlib.sha256(actual).hexdigest(),
-            "error": "FTN.lean is out of sync with FTN.n; regenerate via bend src/bend/main.bend transpile FTN.n FTN.lean",
+            "error": "FTN.lean is out of sync with FTN.n; regenerate via bend src/bend/main.bend legacy-transpile FTN.n FTN.lean",
         }
     return {
         "status": "checked",

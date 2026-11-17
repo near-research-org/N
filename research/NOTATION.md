@@ -65,9 +65,12 @@ derivatives, integrals, multivariable calculus, and differential equations.
 
 A displayed group of statements shares one scope. Every occurrence of a
 symbol within that group has the same assignment. A separate example starts
-a separate scope unless it explicitly continues an earlier one. This is a
-documentation convention; no new scope delimiter or parser grammar is being
-introduced here.
+a separate scope unless it explicitly continues an earlier one. In a source
+file, consecutive nonblank lines share a scope; blank lines separate scopes.
+No bracket or additional scope token is required. The
+[compiler guide](../src/canonical/README.md) specifies whitespace and symbol
+encoding. The current source grammar keeps one `≅` per comparison and also
+accepts standalone expressions for observations.
 
 Symbols may name amounts or bases. A symbol can remain a free parameter,
 become determined by the statements, or have several possible assignments.
@@ -236,11 +239,19 @@ that every mathematical function or PDE has already been encoded.
 
 ## Implementation status
 
-`FTN.n`, `src/bend/`, the generated `FTN.lean`, and the 3D + Time viewer
-retain the earlier implementation. They have not been migrated to this
-canonical syntax. Their existing checks concern that retained model.
+`src/bend/main.bend` now defaults to parsing the canonical UTF-8 syntax and
+emitting JSON IR. `n.py` invokes that frontend and the ordinary-mathematics
+backend in `src/canonical/`. The worked-example acceptance command derives
+expressions from that IR and checks their arithmetic and calculus. See the
+[compiler guide](../src/canonical/README.md) for commands, domains, and limits.
+
+`FTN.n`, the historical Bend kernel, generated `FTN.lean`, and the 3D + Time
+viewer retain the earlier model. Its explicit `legacy-check` and
+`legacy-transpile` commands preserve those artifacts; the canonical frontend
+does not automatically reinterpret the historical scientific proofs.
 
 The earlier [SymPy experiment](direct/ftn-proper/SYMPY.md) is also superseded
 as a syntax reference. Its permissive parser and passing tests do not
-validate this specification. Canonicalizing the working syntax does not
-claim that either implementation already supports it.
+validate this specification. The canonical backend and its tests are separate
+from that historical experiment. Symbolic verification is not a claim of
+general PDE solving or a replacement for kernel-checked mathematical proofs.

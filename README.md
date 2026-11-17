@@ -1,8 +1,6 @@
 # FTN
 
-One repository for the theory and its mathematics, physics and economics
-benchmarks. **[N1](https://github.com/near-research-org/N1) remains the separate
-AI model and continual learner.**
+One repository for N and its mathematics, physics and economics benchmarks.
 
 ## Canonical working version
 
@@ -21,9 +19,28 @@ statement followed by its stated ordinary-math interpretation.
 
 The earlier time-based N3D / 3D + Time version is set aside. Its specification
 is preserved in the [notation archive](research/NOTATION-HISTORY.md).
-`FTN.n`, `src/bend/`, and the generated `FTN.lean` retain that implementation;
-they have not been migrated to the canonical syntax. The suite and research
-status below describe this retained work.
+`FTN.n`, the historical Bend kernel modules, and generated `FTN.lean` retain
+that implementation behind explicit legacy commands. The suite and research
+status below describe this retained work. Preserved AI research also describes
+earlier implementations. N1 and the former standalone N checkout are retired.
+
+## Compile canonical N
+
+The [compiler guide](src/canonical/README.md) describes the Bend UTF-8
+frontend, shared scopes, explicit mathematical interpretations, and supported
+symbolic checks. `check` and `transpile` now use the canonical text syntax.
+
+```sh
+uv run --with sympy==1.14.0 python n.py compile example.n
+uv run --with sympy==1.14.0 python n.py solve example.n --input x
+uv run --with sympy==1.14.0 python n.py examples
+uv run --with sympy==1.14.0 python -m unittest discover -s tests -p 'test_canonical_*.py'
+```
+
+The examples command compiles the 32 documented scopes and checks their
+derived arithmetic and calculus, including the worked PDE solutions.
+Source syntax validation, symbolic mathematical verification, and the
+retained Lean proof suite have distinct success criteria.
 
 ## Run the suite
 
@@ -301,7 +318,11 @@ and interpretations of hardware time, prices and economic observations.
 ```text
 research/NOTATION.md         canonical working syntax
 research/GIST.md             one-page guide to that syntax
+research/EXAMPLES.md         arithmetic-through-PDE acceptance examples
 research/NOTATION-HISTORY.md archived notation and time-based model
+src/bend/Canonical.bend      canonical UTF-8 parser and JSON IR emitter
+src/canonical/              explicit mathematical translation and checks
+n.py                        canonical compiler and mathematics CLI
 FTN.lean                    retained implementation's proof model
 math/                       targets, proved bridges and diagnostics
 benchmarks/                 registry, provenance and observation gate
@@ -316,5 +337,7 @@ All twelve superseded science repositories are archived. Their complete local
 working states and unpushed commits were preserved on snapshot branches before
 archiving. `history/archived-repositories.json` records the verified result;
 `history/consolidation-sources.json` identifies every imported source file.
-The old local checkouts remain available. FTN and the separate N1 project stay
-active.
+On 2026-11-15, Pedro requested cleanup of the Near folder. The twelve retired
+local checkouts were moved intact to `~/.Trash/Near-retired-20261116-014223/`.
+Its `relocation.json` records the original paths, commits and local changes.
+The active checkouts in Near are FTN and hypertui.

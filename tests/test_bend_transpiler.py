@@ -1,4 +1,4 @@
-"""Controls for the binary N3D v1 3D + Time FTN.n -> FTN.lean checker, transpiler, viewer, and sync gate."""
+"""Legacy binary N3D controls, isolated from the canonical text compiler."""
 import contextlib
 import io
 from pathlib import Path
@@ -228,7 +228,7 @@ class BendTranspilerControls(unittest.TestCase):
                     n_file = sandbox / "FTN.n"
                     n_file.write_bytes(text_case.encode("utf-8"))
                     chk = subprocess.run(
-                        [self.bend, main_bend, "check", str(n_file)],
+                        [self.bend, main_bend, "legacy-check", str(n_file)],
                         cwd=self.root,
                         text=True,
                         capture_output=True,
@@ -274,7 +274,7 @@ class BendTranspilerControls(unittest.TestCase):
                     n_file = sandbox / "FTN.n"
                     n_file.write_bytes(payload)
                     chk = subprocess.run(
-                        [self.bend, main_bend, "check", str(n_file)],
+                        [self.bend, main_bend, "legacy-check", str(n_file)],
                         cwd=self.root,
                         text=True,
                         capture_output=True,
@@ -346,7 +346,7 @@ class BendTranspilerControls(unittest.TestCase):
                     n_file = sandbox / "FTN.n"
                     n_file.write_bytes(encode_n3d(runs))
                     chk = subprocess.run(
-                        [self.bend, main_bend, "check", str(n_file)],
+                        [self.bend, main_bend, "legacy-check", str(n_file)],
                         cwd=self.root,
                         text=True,
                         capture_output=True,
@@ -369,6 +369,10 @@ class BendTranspilerControls(unittest.TestCase):
             ["transpiler", ftn_n, "Out.lean"],
             ["check", ftn_n, "extra"],
             ["transpile", ftn_n, "Out.lean", "extra"],
+            ["legacy-check"],
+            ["legacy-transpile"],
+            ["legacy-check", ftn_n, "extra"],
+            ["legacy-transpile", ftn_n, "Out.lean", "extra"],
             ["--", "--help"],
         ):
             with self.subTest(bad_args=bad_args):
@@ -411,7 +415,7 @@ class BendTranspilerControls(unittest.TestCase):
             lean_path = work / "Edge.lean"
             n_path.write_bytes(encode_n3d(holds_runs))
             proc = subprocess.run(
-                [self.bend, str(self.root / "src/bend/main.bend"), "transpile", str(n_path), str(lean_path)],
+                [self.bend, str(self.root / "src/bend/main.bend"), "legacy-transpile", str(n_path), str(lean_path)],
                 cwd=self.root,
                 text=True,
                 capture_output=True,

@@ -1,5 +1,5 @@
 {
-  "verified_at_utc": "2026-11-10T00:55:46.492418+00:00",
+  "verified_at_utc": "2026-11-16T01:42:23Z",
   "active": [
     {
       "repository": "near-research-org/FTN",
@@ -8,10 +8,9 @@
       "archived": false
     },
     {
-      "repository": "near-research-org/N1",
-      "previous_name": "near-research-org/N",
-      "role": "AI model and continual learner",
-      "url": "https://github.com/near-research-org/N1",
+      "repository": "near-research-org/hypertui",
+      "role": "Application work in the Near folder",
+      "url": "https://github.com/near-research-org/hypertui",
       "archived": false
     }
   ],

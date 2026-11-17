@@ -9,8 +9,8 @@ This directory houses the formal specification, priorless binary N3D implementat
 Active FTN theory is strictly expressed in priorless binary `N3D` v1 format. The continual learner specification and floor proofs from N1 have been encoded into `research/ai/learner.n`:
 
 - **Binary Source of Truth**: `research/ai/learner.n` (162 bytes, magic `\x89N3D\x01`).
-- **Bend 2 Verification**: Checked by `bend src/bend/main.bend check research/ai/learner.n` (8/8 runs hold cleanly).
-- **Lean 4 Transpilation**: Transpiled by `bend src/bend/main.bend transpile research/ai/learner.n research/ai/Learner.lean`.
+- **Historical Bend 2 Verification**: Checked by `bend src/bend/main.bend legacy-check research/ai/learner.n` (8/8 runs hold cleanly).
+- **Historical Lean 4 Transpilation**: Transpiled by `bend src/bend/main.bend legacy-transpile research/ai/learner.n research/ai/Learner.lean`.
 - **Lean 4 Compilation**: Verified with zero `sorry` and zero custom axioms in `Learner.lean` and `LearnerModel.lean`.
 
 ### Learner Runs Formalized

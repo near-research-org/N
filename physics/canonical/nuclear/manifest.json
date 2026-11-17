@@ -1,0 +1,1720 @@
+{
+ "domain": "nuclear",
+ "rows": [
+  {
+   "id": "particle.deuteron.charge_radius",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "fm",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model exports no deuteron radius; its ball-of-touching-nucleons picture is declared open below A = 12."
+  },
+  {
+   "id": "particle.alpha.charge_radius",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "fm",
+   "formula": "r = sqrt(3/5) * r0 * A^(1/3) with r0 = 1.29 fm and A = 4: the rms radius of a uniform ball of touching nucleons",
+   "formula_source": "physics/ToE/src/suite/to_checker.py:65",
+   "steps": [
+    {
+     "source": "alpha_charge_radius.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "4",
+       "what": "mass number of the alpha particle (helium-4 nucleus)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9, to_checker.py:65), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "R"
+    }
+   ],
+   "value": 1.5861782822104424,
+   "prior_value": 1.5861782822104424,
+   "parity_relative_error": 0.0,
+   "missing": {
+    "idea": "rounding a computed number to a fixed number of decimals",
+    "why": "Not blocking; noted because the prior model computes the touching distance as 2 hbar c/m_q = 2*197.327/307 = 1.28552 fm (nuclear.py:8-9), prints it to two decimals and uses the printed 1.29 as a literal here (to_checker.py:65). The unrounded chain is writable in N (a quotient and a doubling) and gives 1.28552, hence a radius of 1.58067 fm instead of the exported 1.58618 fm. N cannot say 'the nearest hundredth': that needs a whole-number condition on an amount that is not written out. Written out as a scope with a whole-number letter and two 'at most' lines, the backend gave no answer in 80 s. So the rounded 1.29 is bound as a number the prior model chose.",
+    "smallest_change": "None if the rounded literal is accepted as an input, as here. To tie the row to its upstream calculation: the prior model keeps the unrounded value, or the solve metadata admits a whole-number domain (the backend has 'integer', the Lean emitter has --natural) so that 'a whole number of hundredths within half a hundredth' can be stated.",
+    "kind": "backend-or-metadata"
+   }
+  },
+  {
+   "id": "particle.deuteron.magnetic_moment",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "mu_N",
+   "formula": "mu(deuteron) = mu_p + mu_n = 3 - 2 = 1 (proton and neutron spins aligned, no orbital part); mu_u = (2/3)*(m_p/m_q), mu_d = (-1/3)*(m_p/m_q), m_p/m_q = 3 (each quark carries a third of the proton's mass, g = 2), mu_p = (4*mu_u - mu_d)/3 = 3, mu_n = (4*mu_d - mu_u)/3 = -2, in nuclear magnetons",
+   "formula_source": "physics/ToE/src/suite/to_checker.py:62 (the exported number); physics/ToE/src/suite/subatomic.py:23-26 (the magnet rule that gives the proton 3 and the neutron -2)",
+   "steps": [
+    {
+     "source": "magnetic_moments.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {},
+     "domains": {},
+     "output": "D"
+    }
+   ],
+   "value": 1.0,
+   "prior_value": 1.0,
+   "parity_relative_error": 0.0,
+   "missing": null,
+   "note": "No number is bound: the thirds and the whole numbers are written by repetition. Which moments cancel (the pairing-off argument) is the prior model's physical choice; the scope states only the resulting arithmetic."
+  },
+  {
+   "id": "particle.triton.magnetic_moment",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "mu_N",
+   "formula": "mu(triton) = mu_p = 3 (the two neutrons pair off, the proton's moment remains); mu_u = (2/3)*(m_p/m_q), mu_d = (-1/3)*(m_p/m_q), m_p/m_q = 3 (each quark carries a third of the proton's mass, g = 2), mu_p = (4*mu_u - mu_d)/3 = 3, mu_n = (4*mu_d - mu_u)/3 = -2, in nuclear magnetons",
+   "formula_source": "physics/ToE/src/suite/to_checker.py:63 (the exported number); physics/ToE/src/suite/subatomic.py:23-26 (the magnet rule that gives the proton 3 and the neutron -2)",
+   "steps": [
+    {
+     "source": "magnetic_moments.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {},
+     "domains": {},
+     "output": "t"
+    }
+   ],
+   "value": 3.0,
+   "prior_value": 3.0,
+   "parity_relative_error": 0.0,
+   "missing": null,
+   "note": "No number is bound: the thirds and the whole numbers are written by repetition. Which moments cancel (the pairing-off argument) is the prior model's physical choice; the scope states only the resulting arithmetic."
+  },
+  {
+   "id": "particle.helion.magnetic_moment",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "mu_N",
+   "formula": "mu(helion) = mu_n = -2 (the two protons pair off, the neutron's moment remains); mu_u = (2/3)*(m_p/m_q), mu_d = (-1/3)*(m_p/m_q), m_p/m_q = 3 (each quark carries a third of the proton's mass, g = 2), mu_p = (4*mu_u - mu_d)/3 = 3, mu_n = (4*mu_d - mu_u)/3 = -2, in nuclear magnetons",
+   "formula_source": "physics/ToE/src/suite/to_checker.py:64 (the exported number); physics/ToE/src/suite/subatomic.py:23-26 (the magnet rule that gives the proton 3 and the neutron -2)",
+   "steps": [
+    {
+     "source": "magnetic_moments.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {},
+     "domains": {},
+     "output": "h"
+    }
+   ],
+   "value": -2.0,
+   "prior_value": -2.0,
+   "parity_relative_error": 0.0,
+   "missing": null,
+   "note": "No number is bound: the thirds and the whole numbers are written by repetition. Which moments cancel (the pairing-off argument) is the prior model's physical choice; the scope states only the resulting arithmetic."
+  },
+  {
+   "id": "nuclear.deuteron_tensor_coupling_d2_code1971",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "kHz",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model gives only the sign of the deuteron's shape (prolate; THEORY.md:66, suite/run.py:142) with strength and range put in; it has no number for this coupling."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.h2",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N. The prior model's one deuteron calculation runs the other way (nuclear.py:13-17): it takes the measured 2.2246 MeV as given and finds, by numerical root search, the depth V0 at which k/tan(k R) + kappa = 0. That condition cannot be written in N: it needs the tangent of a real amount inside an ordinary equation."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.h3",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.he3",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.he4",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.li6",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.li7",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.be9",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.b10",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.b11",
+   "area": "nuclear",
+   "prior_status": "none",
+   "status": "no-prior-formula",
+   "units": "keV/nucleon",
+   "formula": null,
+   "formula_source": null,
+   "steps": [],
+   "value": null,
+   "prior_value": null,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "The prior model leaves nuclei below A = 12 open (nuclei.py:35): it prints what its drop formula would give but exports no prediction, so there is no prior formula to port. binding_per_nucleon.n does evaluate that formula for this nucleus too; the gap is in the prior model, not in N."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.c12",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "12",
+       "what": "mass number of C-12 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "6",
+       "what": "proton number of C-12 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 7578.791072423843,
+   "prior_value": 7578.791072423844,
+   "parity_relative_error": 1.2000524794544233e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.c13",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 2,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "13",
+       "what": "mass number of C-13 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "6",
+       "what": "proton number of C-13 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 7502.818030296463,
+   "prior_value": 7502.818030296463,
+   "parity_relative_error": 0.0,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 2 of binding_per_nucleon.n (odd mass number: no pairing term). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.n14",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 7447.933046459157,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.o16",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 7942.518234643374,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.o18",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "18",
+       "what": "mass number of O-18 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "8",
+       "what": "proton number of O-18 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8042.450083869767,
+   "prior_value": 8042.450083869765,
+   "parity_relative_error": 2.261735397269159e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ne20",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "20",
+       "what": "mass number of Ne-20 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "10",
+       "what": "proton number of Ne-20 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8176.842949393226,
+   "prior_value": 8176.842949393226,
+   "parity_relative_error": 0.0,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.na23",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 2,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "23",
+       "what": "mass number of Na-23 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "11",
+       "what": "proton number of Na-23 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8290.996896959723,
+   "prior_value": 8290.996896959723,
+   "parity_relative_error": 0.0,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 2 of binding_per_nucleon.n (odd mass number: no pairing term). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.mg24",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "24",
+       "what": "mass number of Mg-24 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "12",
+       "what": "proton number of Mg-24 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8332.829201117975,
+   "prior_value": 8332.829201117975,
+   "parity_relative_error": 0.0,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.al27",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 8429.791058054621,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.si28",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "28",
+       "what": "mass number of Si-28 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "14",
+       "what": "proton number of Si-28 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8437.528078796518,
+   "prior_value": 8437.52807879652,
+   "parity_relative_error": 2.1558321187895905e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.p31",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 2,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "31",
+       "what": "mass number of P-31 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "15",
+       "what": "proton number of P-31 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8521.302015401016,
+   "prior_value": 8521.302015401017,
+   "parity_relative_error": 2.1346378760643585e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 2 of binding_per_nucleon.n (odd mass number: no pairing term). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.s32",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "32",
+       "what": "mass number of S-32 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "16",
+       "what": "proton number of S-32 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8506.689337613892,
+   "prior_value": 8506.689337613894,
+   "parity_relative_error": 2.1383047286126458e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ar40",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "40",
+       "what": "mass number of Ar-40 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "18",
+       "what": "proton number of Ar-40 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8728.891714752475,
+   "prior_value": 8728.891714752475,
+   "parity_relative_error": 0.0,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ca40",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 8574.42268582558,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ca48",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "48",
+       "what": "mass number of Ca-48 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "20",
+       "what": "proton number of Ca-48 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8665.037290866878,
+   "prior_value": 8665.03729086688,
+   "parity_relative_error": 2.0992285924298412e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.fe56",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 8777.470666856598,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ni58",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "58",
+       "what": "mass number of Ni-58 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "28",
+       "what": "proton number of Ni-58 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8682.81776677434,
+   "prior_value": 8682.817766774344,
+   "parity_relative_error": 4.1898596801291817e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ni62",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "62",
+       "what": "mass number of Ni-62 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "28",
+       "what": "proton number of Ni-62 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8793.383962648979,
+   "prior_value": 8793.38396264898,
+   "parity_relative_error": 2.0685886244388347e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.zr90",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 8666.918752021038,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.mo100",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "100",
+       "what": "mass number of Mo-100 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "42",
+       "what": "proton number of Mo-100 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8618.405112162489,
+   "prior_value": 8618.40511216249,
+   "parity_relative_error": 2.1105870284269383e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.sn120",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 8485.896772756056,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.xe132",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "132",
+       "what": "mass number of Xe-132 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "54",
+       "what": "proton number of Xe-132 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 8396.558427683733,
+   "prior_value": 8396.558427683734,
+   "parity_relative_error": 2.1663511535256962e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.pb208",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 7833.245727159708,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.th232",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 1,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "232",
+       "what": "mass number of Th-232 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "90",
+       "what": "proton number of Th-232 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "p": {
+       "value": "8.739836526602337",
+       "what": "pairing strength a_P in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 8.74; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 7661.2190378026935,
+   "prior_value": 7661.219037802697,
+   "parity_relative_error": 4.748563889298636e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 1 of binding_per_nucleon.n (Z and N both even: pairing term added). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.u235",
+   "area": "nuclear",
+   "prior_status": "derived",
+   "status": "expressed",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine other nuclei",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:24-34",
+   "steps": [
+    {
+     "source": "binding_per_nucleon.n",
+     "scope": 2,
+     "interpretation": "real",
+     "bindings": {
+      "A": {
+       "value": "235",
+       "what": "mass number of U-235 (catalogue nuclide.A)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "Z": {
+       "value": "92",
+       "what": "proton number of U-235 (catalogue nuclide.Z)",
+       "provenance": "row-parameter",
+       "input_id": null
+      },
+      "v": {
+       "value": "15.058911706016742",
+       "what": "volume strength a_V in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.06; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "s": {
+       "value": "15.932176437993782",
+       "what": "surface strength a_S in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 15.93; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "x": {
+       "value": "20.78271049003831",
+       "what": "exclusion (asymmetry) strength a_A in MeV: least-squares fitted by the prior model on the measured binding energies of N-14, O-16, Al-27, Ca-40, Fe-56, Zr-90, Sn-120, Pb-208, U-238 (nuclei.py:30; nuclei.txt prints 20.78; this is the fit's full double, recovered by re-running it unchanged)",
+       "provenance": "prior-model-fitted",
+       "input_id": null
+      },
+      "q": {
+       "value": "1.43996",
+       "what": "e^2/(4 pi eps0) = alpha hbar c in MeV fm, the rounded literal in nuclei.py:24",
+       "provenance": "measured-not-in-catalogue",
+       "input_id": null
+      },
+      "r": {
+       "value": "1.29",
+       "what": "touching distance r0 of two nucleons in fm: the prior model's 2 hbar c/m_q = 2*197.327/307 = 1.28552 (nuclear.py:8-9), carried as the rounded literal 1.29",
+       "provenance": "prior-model-chosen",
+       "input_id": null
+      }
+     },
+     "domains": {},
+     "output": "y"
+    }
+   ],
+   "value": 7631.808927469275,
+   "prior_value": 7631.808927469277,
+   "parity_relative_error": 2.383431530890065e-16,
+   "missing": {
+    "idea": "saying 'the choice that fits a table of measurements best' (a least-squares fit)",
+    "why": "Not blocking; noted because this row's four strengths a_V, a_S, a_A, a_P are the result of the prior model's fit on nine measured nuclei (nuclei.py:30). A scope says that numbers exist which satisfy the equalities written in it. It cannot say that no other choice gives a smaller error, and it cannot apply one line to nine nuclei unless all nine are written out. So the strengths are bound here as four labelled fitted numbers. Because this fit is linear in the strengths, 'smallest error' is the same as four balance equations; binding_fit.n writes them out for the nine nuclei, and solved through N they give this row's value from the nine catalogue measurements within 6e-10 of the frozen prior value (binding_fit_check.json). The derivative that turns 'smallest' into those equations was taken outside N.",
+    "smallest_change": "Nothing new in N for a fit that is linear in its unknowns: derive its balance equations outside N and write them out (39 lines here). To state a fit as such: an ordinary-math directive beside the scope, given the way domains are, naming the letters to choose and the residual letters whose squares are summed, with the runner repeating a scope over a table of bindings.",
+    "kind": "backend-or-metadata"
+   },
+   "note": "The even/odd branch is chosen outside N from Z and N: scope 2 of binding_per_nucleon.n (odd mass number: no pairing term). The three scopes are the three branches of the prior formula. A real-reading scope cannot ask whether a whole number is even. With a whole-number domain on a helper letter (Z = k + k) the right branch is the one scope that solves, but n.py solve and this manifest do not offer that domain, and the backend answers 'unresolved', not 'inconsistent', for the two wrong branches."
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.u238",
+   "area": "nuclear",
+   "prior_status": "input",
+   "status": "input",
+   "units": "keV/nucleon",
+   "formula": "B/A [keV] = 1000*(a_V*A - a_S*A^(2/3) - a_C*Z*(Z-1)/A^(1/3) - a_A*(A-2Z)^2/A + d)/A with a_C = (3/5)*1.43996/1.29 MeV and d = +a_P/sqrt(A) when Z and N are both even, -a_P/sqrt(A) when both are odd, 0 for odd A; a_V, a_S, a_A, a_P are least-squares fitted on nine nuclei, this one among them",
+   "formula_source": "physics/ToE/src/suite/nuclei.py:29-30",
+   "steps": [],
+   "value": null,
+   "prior_value": 7618.8763567733995,
+   "parity_relative_error": null,
+   "missing": null,
+   "note": "One of the nine nuclei the four strengths are fitted on (nuclei.py:29), so the prior model marks it input and no steps are listed. The exported number is the fitted formula's value at this nucleus, not the measurement; binding_per_nucleon.n reproduces it with the same bound strengths (checked, not recorded as a step)."
+  }
+ ]
+}

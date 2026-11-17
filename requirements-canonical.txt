@@ -1,0 +1,2 @@
+# Ordinary-mathematics backend for the canonical Bend frontend.
+sympy==1.14.0

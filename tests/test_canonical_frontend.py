@@ -1,0 +1,152 @@
+"""Exercise the actual Bend text compiler, including rejected byte streams."""
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class CanonicalFrontendTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        bend = os.environ.get("BEND") or shutil.which("bend")
+        if not bend:
+            candidate = Path.home() / ".bend/bin/bend"
+            if candidate.exists():
+                bend = str(candidate)
+        if not bend:
+            raise unittest.SkipTest("Bend 2 is required")
+        cls.temp = tempfile.TemporaryDirectory(prefix="n-canonical-frontend-")
+        cls.binary = Path(cls.temp.name) / "n-compiler"
+        built = subprocess.run(
+            [bend, str(ROOT / "src/bend/main.bend"), "-o", str(cls.binary)],
+            cwd=ROOT, capture_output=True, text=True, timeout=120,
+        )
+        if built.returncode:
+            raise AssertionError(built.stdout + built.stderr)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temp.cleanup()
+
+    def run_source(self, source, command="transpile", output=None):
+        source_file = Path(self.temp.name) / "input.n"
+        source_file.write_bytes(source.encode("utf-8") if isinstance(source, str) else source)
+        args = [str(self.binary), command, str(source_file)]
+        if output is not None:
+            args.append(str(output))
+        return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=20)
+
+    def ir(self, source):
+        result = self.run_source(source)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        return json.loads(result.stdout)
+
+    def test_scopes_preserve_term_order_direction_and_line_numbers(self):
+        ir = self.ir("ε↑a ≅ ε↑τ ε↑τ\nA↓a ≅ ε↑c\n \t\nε↑(t·τ)\n")
+        self.assertEqual(ir["version"], 1)
+        self.assertEqual(len(ir["scopes"]), 2)
+        statements = ir["scopes"][0]["statements"]
+        self.assertEqual([v["line"] for v in statements], [1, 2])
+        self.assertEqual(statements[0]["rhs"], [
+            {"base": "ε", "direction": 1, "amount": "τ"},
+            {"base": "ε", "direction": 1, "amount": "τ"},
+        ])
+        self.assertEqual(statements[1]["lhs"][0]["direction"], -1)
+        expression = ir["scopes"][1]["statements"][0]
+        self.assertEqual(expression["line"], 4)
+        self.assertIsNone(expression["rhs"])
+        self.assertEqual(expression["lhs"], [
+            {"base": "ε", "direction": 1, "amount": "t", "unit": "τ"}
+        ])
+
+    def test_all_published_native_blocks_are_accepted(self):
+        for name in ("NOTATION.md", "EXAMPLES.md", "GIST.md"):
+            text = (ROOT / "research" / name).read_text()
+            blocks = re.findall(r"```text\n(.*?)\n```", text, re.S)
+            self.assertTrue(blocks)
+            with self.subTest(document=name):
+                ir = self.ir("\n\n".join(blocks))
+                self.assertEqual(len(ir["scopes"]), len(blocks))
+
+    def test_valid_unicode_letters_and_crlf(self):
+        ir = self.ir("α ↑ π ≅ ε ↓ τ\r\n\r\n𝔄↑文 ≅ é↑я\r\n")
+        self.assertEqual(ir["scopes"][1]["statements"][0]["lhs"][0]["base"], "𝔄")
+        self.assertEqual(ir["scopes"][1]["statements"][0]["rhs"][0]["amount"], "я")
+
+    def test_invalid_utf8_and_disallowed_native_syntax(self):
+        cases = [
+            b"", b" \n\t\n", b"\x89N3D\x01\x01", b"\xff", b"\xc0\xaf",
+            b"\xed\xa0\x80", b"\xf4\x90\x80\x80", b"\xe2\x86", b"\x80",
+            "ε↑τ ≅", "≅ ε↑τ", "ε↑τ ≅ ε↑τ ≅ ε↑τ", "ε↑τ = ε↑τ",
+            "ε↑0", "2↑τ", "ε↑(2·τ)", "ε↑(a+b)", "ε↑(a b)",
+            "ε↑(t·x)", "ε↑((t·τ))", "ε↑(t·τ", "ε↑τ)",
+            "ε↑τ + ε↑τ", "ε↑τ …", "ε↑τ\x00", "ε↑τ\nBAD",
+            "ab↑τ", "ε↑τ # comment", "∂↑x", "ε↑∫", "😀↑x", "ε↑½",
+            "ε↑τ\n\nε↑τ ≅", "ε↑τ\nε↑τ ≅ ε↑τ = ε↑τ",
+        ]
+        for source in cases:
+            with self.subTest(source=source):
+                result = self.run_source(source)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertNotIn('"version":1', result.stdout)
+
+    def test_rejection_does_not_overwrite_output(self):
+        output = Path(self.temp.name) / "output.json"
+        output.write_text("existing output")
+        result = self.run_source("ε↑τ ≅ ε↑τ ≅ ε↑τ", output=output)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(output.read_text(), "existing output")
+
+    def test_file_output_and_check_are_not_semantic_proofs(self):
+        # These contradictory constraints parse; semantic validation is separate.
+        source = "ε↑τ ≅ ε↑h ε↑h\nε↑τ ≅ ε↑h ε↑h ε↑h"
+        check = self.run_source(source, "check")
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("syntax valid", check.stdout)
+        self.assertIn("semantics not checked", check.stdout)
+        output = Path(self.temp.name) / "output.json"
+        result = self.run_source(source, output=output)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(len(json.loads(output.read_text())["scopes"][0]["statements"]), 2)
+
+    def test_round_trip_structural_ir(self):
+        original = self.ir("A↑τ ≅ ε↑x\nA↓(t·τ) ≅ f↑τ\n\nε↑q")
+        def side(terms):
+            return " ".join(
+                term["base"] + ("↑" if term["direction"] == 1 else "↓") +
+                (f'({term["amount"]}·τ)' if "unit" in term else term["amount"])
+                for term in terms
+            )
+        source = "\n\n".join("\n".join(
+            side(statement["lhs"]) +
+            (" ≅ " + side(statement["rhs"]) if statement["rhs"] is not None else "")
+            for statement in scope["statements"]
+        ) for scope in original["scopes"])
+        self.assertEqual(self.ir(source), original)
+
+    def test_binary_requires_explicit_legacy_command(self):
+        raw = (ROOT / "src/bend/test/holds.n").read_bytes()
+        self.assertNotEqual(self.run_source(raw, "check").returncode, 0)
+        legacy = self.run_source(raw, "legacy-check")
+        self.assertEqual(legacy.returncode, 0, legacy.stdout + legacy.stderr)
+        self.assertIn("hold", legacy.stdout)
+
+    def test_usage_errors(self):
+        for args in ([], ["check"], ["transpile"], ["legacy-check"], ["--unknown"],
+                     ["check", "a.n", "extra"], ["legacy-transpile", "a", "b", "c"]):
+            with self.subTest(args=args):
+                result = subprocess.run([str(self.binary), *args], cwd=ROOT, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -97,5 +97,6 @@ that ordinary math; there are no native calculus operators. Do not insert
 numeric multipliers, coefficient arithmetic such as `(a+b)`, or an
 unconfirmed conversion.
 
-The N3D runtime and older proof code remain available as historical work.
-They have not been migrated to this canonical syntax.
+The [canonical compiler](../src/canonical/README.md) reads this text syntax
+through Bend and checks the worked ordinary mathematics through its symbolic
+backend. N3D and the older proof code remain behind explicit legacy commands.

@@ -1,8 +1,9 @@
 # FTN: the theory and science repository
 
 Pedro consolidated the theory and its benchmarks here on 2026-11-09.
-N1 is the separate AI model repository. This file supersedes historical
-multi-repository and N-first/Bend-first workflow instructions.
+N1 and the former standalone N checkout are retired. This folder and
+`../hypertui` are the active Near checkouts. Preserved AI research describes
+earlier models. This file supersedes historical multi-repository instructions.
 
 - **Canonical working syntax:** start from `research/NOTATION.md`. On
   2026-11-16 Pedro selected the newer notation developed with his mathematics
@@ -20,10 +21,15 @@ multi-repository and N-first/Bend-first workflow instructions.
 - The earlier time-based N3D / 3D + Time version is set aside. Its ticks,
   evolution rules, and historical task instructions must not be imported into
   the current syntax work. `research/NOTATION-HISTORY.md` preserves the record.
-- `FTN.n` and `src/bend/` retain the executable N3D representation;
-  `FTN.lean` is its generated proof model, in the namespace `N`. Use those
-  files for claims about that implementation, not as a substitute for the
-  canonical syntax. No runtime migration has been completed.
+- `src/bend/main.bend` defaults to the canonical UTF-8 frontend and JSON IR.
+  `n.py` invokes that Bend frontend and the explicit ordinary-mathematics
+  backend in `src/canonical/`. See `src/canonical/README.md`; validate the
+  documented corpus with `python3 n.py examples` and the canonical tests.
+  A successful Bend `check` asserts syntax validity, not mathematical truth.
+- `FTN.n`, the historical Bend kernel modules, and generated `FTN.lean`
+  retain N3D. Access them through `legacy-check` / `legacy-transpile`.
+  Their namespace `N` and scientific proof targets remain historical;
+  the new compiler does not silently migrate their mathematical meaning.
 - For work on the retained proof model, proposed theory changes must be
   changes to `Isomorphism` itself. Use RQI
   for a concrete proposal before adoption; do not add an external detector or
@@ -57,7 +63,9 @@ multi-repository and N-first/Bend-first workflow instructions.
   scope. Do not introduce subsystem simulations into the empirical run.
 - Keep edits to scientific formulas distinct from path/infrastructure migration.
 - `history/consolidation-sources.json` records every imported source snapshot.
-  Preserve history and uncommitted work; do not delete the old local checkouts.
+  Pedro requested local cleanup on 2026-11-15. The retired checkouts are
+  preserved intact in `~/.Trash/Near-retired-20261116-014223/` with a relocation
+  manifest. Use the current checkout for work.
 
 Status: the newer notation is canonical; the time-based implementation is
 retained as earlier work. Its mathematical proofs remain open and empirical
