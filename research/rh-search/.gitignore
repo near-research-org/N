@@ -1,0 +1,4 @@
+.venv/
+numerics/data/
+lean/scratch/
+__pycache__/
