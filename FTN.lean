@@ -509,19 +509,228 @@ def SwayAt (ε : ℝ) : Prop :=
 `e^(−εu)`, `ε > 0`. -/
 def WalkLaw : Prop := ∀ ε : ℝ, 0 < ε → SwayAt ε
 
-/-- **The rule.** Time is the isomorphism: every ball turns, `e^(iτ·t/p)`, and each tick (ball 1
-home) appends one isomorph: (time, spin, force, phase). The spin is the product, over every ball
-born by this tick, of the arrow its turn carries (+1 away, −1 home, 0 home at its own lap count too).
-The force is the running sum of the spins. The phase is the clock's reading at this tick. -/
-inductive Isomorphism {q : ℕ} (χ : DirichletCharacter ℂ q) :
-    (isomorphs : List (ℕ × Quaternion ℝ × Quaternion ℝ × ℂ)) → Prop
-  | bigbang : Isomorphism χ []
-  | next (before : Isomorphism χ isomorphs) :
-      Isomorphism χ (isomorphs ++ [(isomorphs.length + 1,
-        ((spin (isomorphs.length + 1) : ℤ) : Quaternion ℝ),
-        (isomorphs.getD (isomorphs.length - 1) (0, 0, 0, 0)).2.2.1 +
-          ((spin (isomorphs.length + 1) : ℤ) : Quaternion ℝ),
-        χ ((isomorphs.length + 1 : ℕ) : ZMod q))])
+/-! ## Experimental force-driven Isomorphism
+
+This isolated worktree tests two completions of the old spin-force specification.
+The canonical arithmetic above remains a reference, not an input to this update.
+The dipole field and translational force come from ToE's arrow potential. The
+motion law, units, time stepping and numerical return tolerance are explicit
+choices; this is not an adopted physical law or a proof about continuous motion.
+-/
+namespace Isomorphism
+
+structure Vec where
+  x : Float := 0
+  y : Float := 0
+  z : Float := 0
+  deriving Inhabited, Repr
+
+namespace Vec
+
+def zero : Vec := ⟨0, 0, 0⟩
+def red : Vec := ⟨1, 0, 0⟩
+def green : Vec := ⟨0, 1, 0⟩
+def add (a b : Vec) : Vec := ⟨a.x+b.x, a.y+b.y, a.z+b.z⟩
+def sub (a b : Vec) : Vec := ⟨a.x-b.x, a.y-b.y, a.z-b.z⟩
+def scale (k : Float) (a : Vec) : Vec := ⟨k*a.x, k*a.y, k*a.z⟩
+def dot (a b : Vec) : Float := a.x*b.x+a.y*b.y+a.z*b.z
+def cross (a b : Vec) : Vec :=
+  ⟨a.y*b.z-a.z*b.y, a.z*b.x-a.x*b.z, a.x*b.y-a.y*b.x⟩
+def norm (a : Vec) : Float := Float.sqrt (dot a a)
+def finite (a : Vec) : Bool :=
+  !(a.x.isNaN || a.y.isNaN || a.z.isNaN || a.x.isInf || a.y.isInf || a.z.isInf)
+end Vec
+
+inductive Motion where
+  /-- Unit-spin rolling, matching the old compass/rolling wording. -/
+  | rolling
+  /-- Unit-mass dipole translation as well as spin precession. -/
+  | inertial
+  deriving Inhabited, Repr, BEq
+
+structure Config where
+  motion : Motion := .rolling
+  kappa : Float := 1
+  gamma : Float := 1
+  speed : Float := 1
+  substeps : Nat := 256
+  /-- Every center within this multiple of the present time contributes. -/
+  reachScale : Float := 1
+  /-- Abort near a singularity; never soften the force silently. -/
+  collisionEps : Float := 1e-12
+  /-- Numerical diagnostic only: this is not an exact home predicate. -/
+  homeTolerance : Float := 1e-8
+  deriving Inhabited, Repr
+
+structure Body where
+  label : Nat
+  pos : Vec
+  spin : Vec
+  velocity : Vec
+  /-- Count sampled home events, including birth; no divisibility oracle. -/
+  returns : Nat := 1
+  home : Bool := true
+  deriving Inhabited, Repr
+
+structure State where
+  tick : Nat := 0
+  bodies : Array Body := #[]
+  /-- Geometric direction convention from 093, carried separately from evolved spins. -/
+  lastBirthDirection : Vec := Vec.red
+  homes : Array Nat := #[]
+  born : Bool := false
+  spin : Int := 1
+  accumulated : Int := 0
+  deriving Inhabited, Repr
+
+def empty : State := {}
+
+/-- Full-population dipole field and translational force. The source potential is
+κ[si·sj - 3(si·n)(sj·n)]/r³. All fields use the same old state. -/
+def fields (cfg : Config) (time : Float) (bodies : Array Body) (i : Body) :
+    Except String (Vec × Vec) := do
+  let mut field := Vec.zero
+  let mut force := Vec.zero
+  for j in bodies do
+    if j.label != i.label then
+      let separation := Vec.sub i.pos j.pos
+      let r := separation.norm
+      if r.isNaN || r.isInf then
+        throw s!"non-finite separation at time {time} between {i.label} and {j.label}"
+      if r ≤ cfg.collisionEps then
+        throw s!"singular collision at time {time} between {i.label} and {j.label}: r={r}"
+      if r ≤ cfg.reachScale * time then
+        let n := Vec.scale (1/r) separation
+        let a := Vec.dot i.spin n
+        let b := Vec.dot j.spin n
+        let ab := Vec.dot i.spin j.spin
+        let r3 := r*r*r
+        field := Vec.add field (Vec.scale (cfg.kappa/r3)
+          (Vec.sub (Vec.scale (3*b) n) j.spin))
+        force := Vec.add force (Vec.scale (3*cfg.kappa/(r3*r))
+          (Vec.add (Vec.scale (ab-5*a*b) n)
+            (Vec.add (Vec.scale a j.spin) (Vec.scale b i.spin))))
+  return (field, force)
+
+/-- Exact frozen-field rotation and integrated unit-speed rolling arc.
+The axis is -γB, so the derivative convention is s' = γ(s × B).
+No clock label or imposed 2π/p frequency enters. -/
+def rotateAndRoll (s field : Vec) (gamma dt : Float) : Vec × Vec :=
+  let omega := Vec.scale (-gamma) field
+  let w := omega.norm
+  if w == 0 then (s, Vec.scale dt s) else
+    let axis := Vec.scale (1/w) omega
+    let par := Vec.scale (Vec.dot axis s) axis
+    let perp := Vec.sub s par
+    let cp := Vec.cross axis perp
+    let angle := w*dt
+    let sn := Float.sin angle
+    let co := Float.cos angle
+    let next := Vec.add par (Vec.add (Vec.scale co perp) (Vec.scale sn cp))
+    -- Stable 1-cos(angle), including small nonzero fields.
+    let halfSin := Float.sin (angle/2)
+    let arc := Vec.add (Vec.scale dt par)
+      (Vec.add (Vec.scale (sn/w) perp) (Vec.scale (2*halfSin*halfSin/w) cp))
+    (next, arc)
+
+/-- One synchronous substep. Inertial mode uses constant-acceleration position
+and explicit velocity updates; rolling mode integrates the frozen rotation arc.
+Neither numerical method is claimed to preserve the full-system energy. -/
+def substep (cfg : Config) (time dt : Float) (bodies : Array Body) :
+    Except String (Array Body) := do
+  let mut out := #[]
+  for i in bodies do
+    let (field, force) ← fields cfg time bodies i
+    let (nextSpin, arc) := rotateAndRoll i.spin field cfg.gamma dt
+    let (nextPos, nextVelocity) := match cfg.motion with
+      | .rolling =>
+        (Vec.add i.pos (Vec.scale cfg.speed arc), Vec.scale cfg.speed nextSpin)
+      | .inertial =>
+        (Vec.add i.pos (Vec.add (Vec.scale dt i.velocity)
+          (Vec.scale (dt*dt/2) force)), Vec.add i.velocity (Vec.scale dt force))
+    if !(nextSpin.finite && nextPos.finite && nextVelocity.finite) then
+      throw s!"non-finite update at time {time}, center {i.label}"
+    out := out.push { i with spin := nextSpin, pos := nextPos, velocity := nextVelocity }
+  return out
+
+/-- Sampled home readings. Deep home is tested by the actual accumulated
+return count, not by divisibility of the global tick. This continuation of the
+old depth reading is an explicit experimental choice. -/
+def bodyArrow (b : Body) : Int :=
+  if b.label == 1 || !b.home then 1
+  else if b.returns % b.label == 0 then 0 else -1
+
+/-- The actual candidate inference step: force → movement → home events → birth.
+The numerical home test excludes time's reference center 1 from the birth veto,
+as the original clock birth rule does. All centers, including 1, exert force. -/
+def evolve (cfg : Config) (state : State) : Except String State := do
+  if cfg.substeps == 0 then throw "substeps must be positive"
+  if cfg.homeTolerance < 0 || cfg.collisionEps < 0 then
+    throw "tolerances must be nonnegative"
+  let tick := state.tick+1
+  if state.tick == 0 then
+    let seed : Body := ⟨1, Vec.zero, Vec.red, Vec.scale cfg.speed Vec.red, 1, true⟩
+    return { tick := 1, bodies := #[seed], accumulated := 1 }
+  let dt := 1/cfg.substeps.toFloat
+  let mut bodies := state.bodies
+  for k in [:cfg.substeps] do
+    let time := state.tick.toFloat+k.toFloat*dt
+    bodies ← substep cfg time dt bodies
+  let mut homes := #[]
+  bodies := bodies.map fun b =>
+    let isHome := b.pos.norm ≤ cfg.homeTolerance
+    { b with home := isHome, returns := b.returns + if isHome then 1 else 0 }
+  for b in bodies do
+    if b.label != 1 && b.home then homes := homes.push b.label
+  let born := homes.isEmpty
+  let mut direction := state.lastBirthDirection
+  if born then
+    direction := Vec.cross Vec.green direction
+    bodies := bodies.push ⟨tick, Vec.zero, direction, Vec.scale cfg.speed direction, 1, true⟩
+    homes := homes.push tick
+  let spin := bodies.foldl (fun total b => total * bodyArrow b) 1
+  return { tick := tick, bodies := bodies, homes := homes, born := born, lastBirthDirection := direction, spin := spin, accumulated := state.accumulated+spin }
+
+/-- A successful inference advances the external sampling tick exactly once. -/
+def advance (cfg : Config) (state : State) : Except String State := do
+  let next ← evolve cfg state
+  return { next with tick := state.tick+1 }
+
+theorem advance_tick (cfg : Config) (state next : State)
+    (h : advance cfg state = .ok next) : next.tick = state.tick+1 := by
+  unfold advance at h
+  cases he : evolve cfg state with
+  | error message => simp [he] at h
+  | ok result =>
+    simp [he] at h
+    cases h
+    rfl
+
+/-- Executable full history, retaining successful states on failure. -/
+def run (cfg : Config) (ticks : Nat) : Array State × Option String := Id.run do
+  let mut history := #[]
+  let mut state := empty
+  for _ in [:ticks] do
+    match advance cfg state with
+    | .error message => return (history, some message)
+    | .ok next =>
+      history := history.push next
+      state := next
+  return (history, none)
+
+end Isomorphism
+
+/-- Experimental force-generated histories. A successful numerical inference
+step is required for every appended state. The Dirichlet character is a reading
+of the same state and supplies no force, period, prime list or Möbius sign. -/
+inductive Isomorphism {q : ℕ} (χ : DirichletCharacter ℂ q) (cfg : Isomorphism.Config) :
+    List (Isomorphism.State × ℂ) → Prop
+  | bigbang : Isomorphism χ cfg []
+  | next {history : List (Isomorphism.State × ℂ)} {state : Isomorphism.State}
+      (before : Isomorphism χ cfg history)
+      (step : Isomorphism.advance cfg
+        ((history.getLast?).map Prod.fst |>.getD Isomorphism.empty) = .ok state) :
+      Isomorphism χ cfg (history ++ [(state, χ (state.tick : ZMod q))])
 
 theorem NoBankruptcy : ∀ N : ℕ, ∃ time, N < time ∧ 2 ≤ time ∧
     ∀ d < time, 2 ≤ d → ¬ d ∣ time := by

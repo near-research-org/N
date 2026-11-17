@@ -1,5 +1,13 @@
 # FTN
 
+**Experimental worktree: force-generated clocks.** This checkout replaces
+`Isomorphism` with a numerical full-system spin-force candidate. The original
+arithmetic definitions are retained as reference statements; their identification
+with the candidate state fails. This version is not adopted on main.
+See `experiments/spin-force/RESULTS.txt` and reproduce the experiment with
+`python3 experiments/spin-force/run.py --mathlib /path/to/pinned/mathlib`.
+Exit 1 records the observed incompatibility; exit 2 indicates a build error.
+
 One repository for the theory and its mathematics, physics and economics
 benchmarks. **[N1](https://github.com/near-research-org/N1) remains the separate
 AI model and continual learner.**
