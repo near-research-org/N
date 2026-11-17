@@ -2,6 +2,8 @@
 
 One repository for N and its mathematics, physics and economics benchmarks.
 
+For a fresh checkout, follow [the cloud setup and verification commands](CLOUD.md).
+
 ## Canonical working version
 
 **Start with [N's canonical syntax](research/NOTATION.md)** or its

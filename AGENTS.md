@@ -1,8 +1,9 @@
 # FTN: the theory and science repository
 
 Pedro consolidated the theory and its benchmarks here on 2026-11-09.
-N1 and the former standalone N checkout are retired. This folder and
-`../hypertui` are the active Near checkouts. Preserved AI research describes
+N1 and the former standalone N checkout are retired. Start new cloud work
+from [CLOUD.md](CLOUD.md) on GitHub `main`. The application repository is
+`near-research-org/hypertui`. Preserved AI research describes
 earlier models. This file supersedes historical multi-repository instructions.
 
 - **Canonical working syntax:** start from `research/NOTATION.md`. On
