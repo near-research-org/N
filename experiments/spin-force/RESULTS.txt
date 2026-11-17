@@ -1,0 +1,126 @@
+FORCE-GENERATED CLOCKS: EXPERIMENTAL RESULT
+
+This completion of the old spin force fails to generate the original clock
+returns. The failure is earlier than the unresolved GRH estimate.
+
+WHAT WAS CHANGED
+
+Only the theory's Isomorphism block was replaced in this isolated worktree.
+It retains each center's position, spin direction, velocity and return count.
+Every center within the declared reach contributes to the next synchronous
+update. The force does not read a prime list, canonical spin, divisibility of
+the current tick, or prescribed angular speed 2*pi/p.
+
+The source potential is
+  U_ij = kappa [s_i.s_j - 3(s_i.n)(s_j.n)] / r^3.
+Its spin field is
+  B_i = kappa sum_{j != i} [3 n (n.s_j) - s_j] / r^3,
+and its translational force is
+  F_i = 3 kappa sum_{j != i}
+        [(s_i.s_j - 5ab)n + a s_j + b s_i] / r^4,
+  a=s_i.n, b=s_j.n.
+
+Two explicit completions were tested:
+  rolling:  s' = gamma s x B, x' = c s;
+  inertial: s' = gamma s x B, x' = v, v' = F (unit mass).
+These are choices completing an incomplete historical dynamics. The rolling
+mode uses the source's compass wording; the inertial mode uses its translational
+dipole force. No claim is made that either reproduces every old observation.
+
+Center 1 starts at the origin pointing along +x. Later births use the recorded
+green-cross-previous-direction convention, at the origin, after all existing
+centers have moved. Reach is time times reachScale. Default kappa, gamma and
+speed are one; the default step is 1/256. Collisions below 1e-12 abort rather
+than introducing a softened force. Spins rotate by the frozen field's actual
+magnitude; rolling integrates that rotation arc. The inertial position uses
+a constant-acceleration step. Neither method is claimed to conserve energy.
+
+The tested HOME reading is PHYSICAL RETURN TO THE BIRTH ORIGIN, within a
+declared numerical tolerance. Canonical FTN Home instead means phase closure.
+Identifying those readings is an experimental interpretation, not an existing
+theorem. Return counts are sampled at integer times; between-sample crossings
+are not counted. Deep-home uses the sampled return count modulo the center's
+birth label. That convention would reproduce the old depth reading if the
+required periodic returns actually held; they already fail before it helps.
+
+EXACT FIRST OBSTRUCTION
+
+ForceObstruction.lean proves the corresponding real initial-motion result.
+Before center 2 is inserted, the ENTIRE population is center 1. Any pair field
+summed over other present centers is zero. Thus torque is zero and nonzero
+straight rolling cannot return. With the stated initial direction and speed,
+the first center is at (1,0,0), not home, at the next requested clock reading.
+
+All seven axiom audits use standard Lean axioms only. This is an exact analytic
+result for the stated initial motion, not a refinement proof about Float
+execution. It does not assume that the center stays free after new births.
+
+If ticks themselves require that center's physical return, there is no second
+tick. To inspect the subsequent arithmetic, the executable deliberately keeps
+an EXTERNAL integer sampling schedule. It does not claim to derive time from
+the force. The obstruction is specific to this force-only positional reading;
+it does not rule out an intrinsic frame clock or another interpretation.
+
+LATER ARITHMETIC FAILURE UNDER EXTERNAL SAMPLING
+
+26 full-population runs reached sample 8. They varied rolling/inertial motion,
+kappa in {0, 0.25, 1, 4}, substeps in {64, 256, 1024}, and checked the default
+kappa with both 1e-8 and 1e-4 home tolerances. Zero coupling is a control.
+
+For the default rolling rule, at sample 4 center 2 misses home:
+  64 substeps:   distance 1.931009777643097
+  256 substeps:  distance 1.9334155904418013
+  1024 substeps: distance 1.9340041837936084
+The candidate therefore births center 4: births are [2,3,4] instead of [2,3].
+Its sampled spin is -1 instead of mu(4)=0, and accumulated spin is -2 instead
+of -1. Both home tolerances give the same result. This is numerical evidence
+well separated from the tested tolerances, not a certified continuum bound.
+
+All 26 numerical traces show their first birth/spin mismatch at sample 4.
+That count does not validate every trajectory: inertial kappa=1 and kappa=4
+are nonconvergent under refinement, and rolling kappa=4 is step-sensitive.
+The inertial high-coupling values are not used as physical counterexamples.
+No blow-up theorem is claimed. Maximum spin-norm error in all reported runs
+is about 1.3e-14; this alone says nothing about total energy conservation.
+
+WHERE THE EXISTING PROOFS STOP
+
+The unchanged canonical prime-birth and Mobius proofs still compile. They
+refer to their original prescribed clocks and cannot certify new motion.
+The existing IsomorphismProjection.reachable_entry was adapted to read the
+new state, at the fixed default rolling configuration. Its old-entry cases,
+tick counter and Dirichlet-character component are proved. Lean stops at:
+  state.spin = N.spin (history.length + 1)
+  state.accumulated = N.walk (history.length + 1)
+(The actual goals contain their quaternion casts.) These are substantive
+equalities, not type errors. The failed theorem has no retained proof artifact;
+Lean's recovery-only sorryAx is not accepted as a proof. No new conjecture or
+open benchmark was added. Downstream projection claims are not propagated.
+
+The original unconditional GRH target and its six supporting modules were
+also recompiled. The supporting modules pass; GRH remains open at the same
+character-weighted correlation bound for 0 < epsilon < 1/2. Those statements
+still concern canonical arithmetic; the new force state has already lost its
+proved connection to that arithmetic. No GRH progress is claimed.
+
+USEFUL NEXT QUESTION
+
+This experiment isolates a missing closed-turn mechanism in this completion:
+interaction between distinct centers supplies no initial self-sustaining loop,
+and its later torque does not supply the required prime-period returns.
+The next candidate should explain a clock's closed turn from its own frame
+geometry or self-dynamics, then establish how mutual interaction changes that
+frame while preserving the relevant return events. This is a proposed direction,
+not an adopted rule or an assumption in any proof. Prescribing the periods again
+would restore the arithmetic without deriving them from the force.
+
+REPRODUCTION
+
+  python3 experiments/spin-force/run.py --mathlib /path/to/pinned/mathlib
+  # Optional: --lean /path/to/lean4.34.1/bin/lean
+
+results.json records source hashes, all Lean diagnostics, scope distinctions,
+run configurations and first failures. Raw traces are written to
+experiments/spin-force/.build/trace.jsonl. Exit 1 means incompatibility found;
+exit 2 means an infrastructure/build failure. The main checkout and its paused
+uncommitted research files were not modified.
