@@ -130,7 +130,7 @@
     (return ""))
 
   (fn runtime_name bool ((text name))
-    (var text names " read write len byte slice join quote same form atom string append kind size at text fail decimal integer char add sub mul next letter concat same_file print is_blob read_blob write_blob ")
+    (var text names " read write len byte slice join quote same form atom string append kind size at text fail decimal integer char add sub mul next letter concat same_file print is_blob read_blob write_blob spawn send receive stop environment ")
     (var text key (join (join " " name) " "))
     (var int i 0)
     (while (le (add i (len key)) (len names))
@@ -173,6 +173,7 @@
         (return (join (join "(!" (emit_expr (at node 1))) ")"))))
     (var text prefix "n_")
     (if (runtime_name name) (do (set prefix "rt_")))
+    (if (process_operation name) (do (set prefix "n_process_public_")))
     (var text call (join (join prefix name) "("))
     (var int i 1)
     (while (lt i (size node))
@@ -262,10 +263,470 @@
         (set i (add i 1))))
     (return (join result ")")))
 
-  (fn emit_program text ((tree node))
-    (if (or (lt (size node) 2) (not (same (head node) "program")))
-      (do (expr (fail "Expected (program ...)."))))
-    (var text result "#include \"n_program.h\"\n\n")
+  (fn process_operation bool ((text name))
+    (return (or (same name "spawn") (or (same name "send")
+      (or (same name "receive") (or (same name "stop") (same name "environment")))))))
+
+  (fn requires_process_runtime bool ((tree node))
+    (if (eq (kind node) 0)
+      (do
+        (var text name (text node))
+        (if (and (ge (len name) 10) (same (slice name 0 10) "process_n_"))
+          (do (expr (fail "Reserved process runtime identifier."))))
+        (if (and (ge (len name) 11) (same (slice name 0 11) "process_os_"))
+          (do (expr (fail "Reserved process runtime identifier."))))
+        (if (and (ge (len name) 15) (same (slice name 0 15) "process_public_"))
+          (do (expr (fail "Reserved process runtime identifier."))))
+        (return false)))
+    (if (ne (kind node) 2) (do (return false)))
+    (if (eq (size node) 0) (do (return false)))
+    (var tree first (at node 0))
+    (var bool found (and (eq (kind first) 0) (process_operation (text first))))
+    (var int i 0)
+    (while (lt i (size node))
+      (do
+        (if (requires_process_runtime (at node i)) (do (set found true)))
+        (set i (add i 1))))
+    (return found))
+
+  ; This is ordinary N policy compiled into a program that uses process effects.
+  ; Only raw OS calls and byte storage use the portable host ABI.
+  (fn process_runtime_source text ()
+    (return "(program
+  (fn process_n_frame_limit int () (return 33554432))
+
+  (fn process_n_frame tree ((text status))
+    (return (append (form) (atom status))))
+
+  (fn process_public_spawn int ((tree argv))
+    (if (ne (kind argv) 2) (do (return 0)))
+    (var int count (size argv))
+    (if (or (eq count 0) (gt count 128)) (do (return 0)))
+    (var int bytes 0)
+    (var int i 0)
+    (while (lt i count)
+      (do
+        (var tree argument (at argv i))
+        (if (eq (kind argument) 2) (do (return 0)))
+        (var text value (text argument))
+        (if (and (eq i 0) (ne (byte value 0) 47)) (do (return 0)))
+        (var int length (len value))
+        (if (ge length (sub 65536 bytes)) (do (return 0)))
+        (set bytes (add bytes (add length 1)))
+        (set i (add i 1))))
+    (var int slot 0)
+    (while (lt slot (process_os_slots))
+      (do
+        (if (eq (process_os_handle slot) 0) (do (return (process_os_spawn argv slot))))
+        (set slot (add slot 1))))
+    (return 0))
+
+  (fn process_public_send bool ((int handle) (text bytes))
+    (var int length (len bytes))
+    (if (gt length (process_n_frame_limit)) (do (return false)))
+    (var int written (process_os_write handle bytes 0 length))
+    (if (eq length 0) (do (return (eq written 0))))
+    (var int offset 0)
+    (while (gt written 0)
+      (do
+        (set offset (add offset written))
+        (if (eq offset length) (do (return true)))
+        (set written (process_os_write handle bytes offset (sub length offset)))))
+    (return false))
+
+  (fn process_n_frame_status text ((int buffer) (int code) (int length) (bool oversize))
+    (if (eq code -2) (do (return \"error\")))
+    (if oversize (do (return \"oversize\")))
+    (if (and (eq code -1) (eq length 0)) (do (return \"eof\")))
+    (if (not (process_os_buffer_utf8 buffer)) (do (return \"error\")))
+    (return \"ok\"))
+
+  (fn process_public_receive tree ((int handle) (int delimiter))
+    (if (or (lt delimiter 0) (gt delimiter 255))
+      (do (return (process_n_frame \"error\"))))
+    (var int stream (process_os_reader handle))
+    (if (eq stream 0) (do (return (process_n_frame \"error\"))))
+    (var int limit (process_n_frame_limit))
+    (var int buffer (process_os_buffer_new limit))
+    (var bool oversize false)
+    (var int length 0)
+    (var int code (process_os_read_byte stream))
+    (while (and (ge code 0) (ne code delimiter))
+      (do
+        (if (eq length limit)
+          (do (set oversize true))
+          (do
+            (expr (process_os_buffer_push buffer code))
+            (set length (add length 1))))
+        (set code (process_os_read_byte stream))))
+    (var text status (process_n_frame_status buffer code length oversize))
+    (if (not (same status \"ok\"))
+      (do
+        (expr (process_os_buffer_drop buffer))
+        (return (process_n_frame status))))
+    (return (append (process_n_frame \"ok\") (string (process_os_buffer_text buffer)))))
+
+  (fn process_n_wait int ((int handle) (int attempts))
+    (var int i 0)
+    (while (lt i attempts)
+      (do
+        (var int result (process_os_poll handle))
+        (if (ne result 0) (do (return result)))
+        (expr (process_os_pause 10))
+        (set i (add i 1))))
+    (return 0))
+
+  (fn process_public_stop int ((int handle))
+    (if (not (process_os_close handle)) (do (return -1)))
+    (if (eq (process_n_wait handle 10) 0)
+      (do
+        (expr (process_os_signal handle false))
+        (expr (process_n_wait handle 50))))
+    (return (process_os_collect handle)))
+
+  (fn process_n_shutdown int ()
+    (var int slot 0)
+    (while (lt slot (process_os_slots))
+      (do
+        (var int handle (process_os_handle slot))
+        (if (gt handle 0) (do (expr (process_public_stop handle))))
+        (set slot (add slot 1))))
+    (return 0))
+
+  (fn process_public_environment text ((text name))
+    (return (process_os_getenv name)))
+)"))
+
+  (fn emit_process_abi text ()
+    (return "#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <time.h>
+
+enum { N_PROCESS_LIMIT = 16 };
+typedef struct {
+    NInt handle;
+    pid_t child;
+    int writer;
+    FILE *reader;
+} NProcess;
+
+static NProcess n_process_os_entries[N_PROCESS_LIMIT];
+static volatile sig_atomic_t n_process_os_groups[N_PROCESS_LIMIT];
+static NInt n_process_os_generation = 1;
+static pid_t n_process_os_owner;
+extern char **environ;
+
+_Static_assert(sizeof(pid_t) <= sizeof(sig_atomic_t), \"Process identifiers must fit sig_atomic_t.\");
+_Static_assert(sizeof(intptr_t) <= sizeof(NInt), \"Host handles must fit N integers.\");
+
+static NInt n_process_n_shutdown(void);
+
+static void n_process_os_cancel_set(sigset_t *set) {
+    sigemptyset(set);
+    sigaddset(set, SIGTERM);
+    sigaddset(set, SIGINT);
+    sigaddset(set, SIGHUP);
+}
+
+static void n_process_os_cancel_children(int reason) {
+    bool has_children = false;
+    for (size_t i = 0; i < N_PROCESS_LIMIT; ++i) {
+        sig_atomic_t group = n_process_os_groups[i];
+        if (group > 0) {
+            kill(-(pid_t)group, SIGTERM);
+            has_children = true;
+        }
+    }
+    if (has_children) {
+        const struct timespec grace = {0, 150000000};
+        nanosleep(&grace, NULL);
+    }
+    for (size_t i = 0; i < N_PROCESS_LIMIT; ++i) {
+        sig_atomic_t group = n_process_os_groups[i];
+        if (group > 0) kill(-(pid_t)group, SIGKILL);
+    }
+    _exit(128 + reason);
+}
+
+static NProcess *n_process_os_slot(NInt handle) {
+    if (handle <= 0) return NULL;
+    for (size_t i = 0; i < N_PROCESS_LIMIT; ++i)
+        if (n_process_os_entries[i].handle == handle) return &n_process_os_entries[i];
+    return NULL;
+}
+
+static NInt n_process_os_slots(void) {
+    return N_PROCESS_LIMIT;
+}
+
+static NInt n_process_os_handle(NInt slot) {
+    return n_process_os_entries[slot].handle;
+}
+
+static NInt n_process_os_pause(NInt milliseconds) {
+    struct timespec pause = {0, (long)milliseconds * 1000000};
+    return nanosleep(&pause, NULL);
+}
+
+static NInt n_process_os_poll(NInt handle) {
+    NProcess *process = n_process_os_slot(handle);
+    siginfo_t status = {0};
+    int waited;
+    do {
+        waited = waitid(P_PID, (id_t)process->child, &status, WEXITED | WNOWAIT | WNOHANG);
+    } while (waited < 0 && errno == EINTR);
+    return waited < 0 ? -1 : status.si_pid == process->child;
+}
+
+static bool n_process_os_close(NInt handle) {
+    NProcess *process = n_process_os_slot(handle);
+    if (!process) return false;
+    close(process->writer);
+    fclose(process->reader);
+    return true;
+}
+
+static bool n_process_os_signal(NInt handle, bool force) {
+    NProcess *process = n_process_os_slot(handle);
+    return kill(-process->child, force ? SIGKILL : SIGTERM) == 0;
+}
+
+static NInt n_process_os_collect(NInt handle) {
+    NProcess *process = n_process_os_slot(handle);
+    sigset_t signals, previous;
+    n_process_os_cancel_set(&signals);
+    if (sigprocmask(SIG_BLOCK, &signals, &previous) < 0) n_process_os_cancel_children(SIGTERM);
+    // Reap only after the last group signal, so the leader's ID cannot be recycled.
+    n_process_os_signal(handle, true);
+    int status, waited;
+    do {
+        waited = (int)waitpid(process->child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    n_process_os_groups[process - n_process_os_entries] = 0;
+    *process = (NProcess){0};
+    sigprocmask(SIG_SETMASK, &previous, NULL);
+    if (waited < 0) return -1;
+    if (WIFEXITED(status)) return WEXITSTATUS(status);
+    if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
+    return -1;
+}
+
+static void n_process_os_close_children(void) {
+    if (getpid() == n_process_os_owner) n_process_n_shutdown();
+}
+
+static bool n_process_os_setup(void) {
+    struct sigaction action = {.sa_handler = n_process_os_cancel_children};
+    struct sigaction previous_term, previous_int;
+    sigfillset(&action.sa_mask);
+    if (sigaction(SIGTERM, &action, &previous_term) < 0) return false;
+    if (sigaction(SIGINT, &action, &previous_int) < 0) {
+        sigaction(SIGTERM, &previous_term, NULL);
+        return false;
+    }
+    if (sigaction(SIGHUP, &action, NULL) < 0) {
+        sigaction(SIGINT, &previous_int, NULL);
+        sigaction(SIGTERM, &previous_term, NULL);
+        return false;
+    }
+    if (atexit(n_process_os_close_children) != 0) return false;
+    n_process_os_owner = getpid();
+    return true;
+}
+
+static void n_process_os_close_pipe(int ends[2]) {
+    close(ends[0]);
+    close(ends[1]);
+}
+
+static bool n_process_os_pipe(int ends[2]) {
+    if (pipe(ends) < 0) return false;
+    for (size_t i = 0; i < 2; ++i) {
+        int descriptor = ends[i];
+        if (descriptor < 3) {
+            int replacement = fcntl(descriptor, F_DUPFD_CLOEXEC, 3);
+            if (replacement < 0) {
+                n_process_os_close_pipe(ends);
+                return false;
+            }
+            close(descriptor);
+            ends[i] = replacement;
+        } else if (fcntl(descriptor, F_SETFD, FD_CLOEXEC) < 0) {
+            n_process_os_close_pipe(ends);
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool n_process_os_stdio(posix_spawn_file_actions_t *actions, int input[2], int output[2]) {
+    return posix_spawn_file_actions_adddup2(actions, input[0], STDIN_FILENO) == 0 &&
+        posix_spawn_file_actions_adddup2(actions, output[1], STDOUT_FILENO) == 0 &&
+        posix_spawn_file_actions_addclose(actions, input[0]) == 0 &&
+        posix_spawn_file_actions_addclose(actions, input[1]) == 0 &&
+        posix_spawn_file_actions_addclose(actions, output[0]) == 0 &&
+        posix_spawn_file_actions_addclose(actions, output[1]) == 0;
+}
+
+static bool n_process_os_start_child(pid_t *child, char **argv, int input[2], int output[2], sigset_t *child_mask) {
+    posix_spawn_file_actions_t actions;
+    if (posix_spawn_file_actions_init(&actions) != 0) return false;
+    posix_spawnattr_t attributes;
+    bool started = false;
+    if (posix_spawnattr_init(&attributes) == 0) {
+        started = n_process_os_stdio(&actions, input, output) &&
+            posix_spawnattr_setpgroup(&attributes, 0) == 0 &&
+            posix_spawnattr_setsigmask(&attributes, child_mask) == 0 &&
+            posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK) == 0 &&
+            posix_spawn(child, argv[0], &actions, &attributes, argv, environ) == 0;
+        posix_spawnattr_destroy(&attributes);
+    }
+    posix_spawn_file_actions_destroy(&actions);
+    return started;
+}
+
+static NInt n_process_os_spawn(NTree arguments, NInt slot_number) {
+    NInt count = rt_size(arguments);
+    if (n_process_os_generation == INT64_MAX) return 0;
+    NProcess *slot = &n_process_os_entries[slot_number];
+    if (n_process_os_owner == 0 && !n_process_os_setup()) return 0;
+
+    int input[2], output[2];
+    if (!n_process_os_pipe(input)) return 0;
+    if (!n_process_os_pipe(output)) {
+        n_process_os_close_pipe(input);
+        return 0;
+    }
+    FILE *reader = fdopen(output[0], \"rb\");
+    if (!reader) {
+        n_process_os_close_pipe(input);
+        n_process_os_close_pipe(output);
+        return 0;
+    }
+
+    sigset_t signals, previous;
+    n_process_os_cancel_set(&signals);
+    if (sigprocmask(SIG_BLOCK, &signals, &previous) < 0) {
+        n_process_os_close_pipe(input);
+        close(output[1]);
+        fclose(reader);
+        return 0;
+    }
+    char **argv = rt_allocate(((size_t)count + 1) * sizeof(*argv));
+    for (NInt i = 0; i < count; ++i) argv[i] = (char *)rt_text(rt_at(arguments, i));
+    argv[count] = NULL;
+    pid_t child;
+    bool started = n_process_os_start_child(&child, argv, input, output, &previous);
+    free(argv);
+    close(input[0]);
+    close(output[1]);
+    if (started) {
+        *slot = (NProcess){n_process_os_generation++, child, input[1], reader};
+        n_process_os_groups[slot - n_process_os_entries] = (sig_atomic_t)child;
+    }
+    sigprocmask(SIG_SETMASK, &previous, NULL);
+    if (!started) {
+        close(input[1]);
+        fclose(reader);
+        return 0;
+    }
+    return slot->handle;
+}
+
+static NInt n_process_os_write(NInt handle, NText payload, NInt offset, NInt remaining) {
+    int descriptor = STDOUT_FILENO;
+    if (handle == -1) {
+        if (offset == 0 && fflush(stdout) != 0) return -1;
+    } else {
+        NProcess *process = n_process_os_slot(handle);
+        if (!process) return -1;
+        descriptor = process->writer;
+    }
+    if (remaining == 0) return 0;
+
+    struct sigaction previous, ignored = {.sa_handler = SIG_IGN};
+    sigemptyset(&ignored.sa_mask);
+    if (sigaction(SIGPIPE, &ignored, &previous) < 0) return -1;
+    ssize_t written;
+    do {
+        written = write(descriptor, payload + offset, (size_t)remaining);
+    } while (written < 0 && errno == EINTR);
+    sigaction(SIGPIPE, &previous, NULL);
+    return (NInt)written;
+}
+
+static NInt n_process_os_reader(NInt handle) {
+    if (handle == -1) return (NInt)(intptr_t)stdin;
+    NProcess *process = n_process_os_slot(handle);
+    return process ? (NInt)(intptr_t)process->reader : 0;
+}
+
+static NInt n_process_os_read_byte(NInt stream) {
+    FILE *reader = (FILE *)(intptr_t)stream;
+    int byte = fgetc(reader);
+    if (byte != EOF) return byte;
+    return ferror(reader) ? -2 : -1;
+}
+
+typedef struct {
+    unsigned char *bytes;
+    size_t count;
+    size_t capacity;
+    size_t limit;
+} NProcessBuffer;
+
+static NInt n_process_os_buffer_new(NInt limit) {
+    NProcessBuffer *buffer = rt_allocate(sizeof(*buffer));
+    size_t capacity = limit < 255 ? (size_t)limit + 1 : 256;
+    *buffer = (NProcessBuffer){rt_allocate(capacity), 0, capacity, (size_t)limit};
+    return (NInt)(intptr_t)buffer;
+}
+
+static bool n_process_os_buffer_push(NInt handle, NInt byte) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    if (buffer->count == buffer->limit) return false;
+    if (buffer->count + 1 == buffer->capacity) {
+        size_t next = buffer->capacity * 2;
+        if (next > buffer->limit + 1) next = buffer->limit + 1;
+        unsigned char *grown = realloc(buffer->bytes, next);
+        if (!grown) rt_fail(\"Out of memory.\");
+        buffer->bytes = grown;
+        buffer->capacity = next;
+    }
+    buffer->bytes[buffer->count++] = (unsigned char)byte;
+    return true;
+}
+
+static bool n_process_os_buffer_utf8(NInt handle) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    return rt_source_utf8(buffer->bytes, buffer->count);
+}
+
+static bool n_process_os_buffer_drop(NInt handle) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    free(buffer->bytes);
+    free(buffer);
+    return true;
+}
+
+static NText n_process_os_buffer_text(NInt handle) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    unsigned char *bytes = buffer->bytes;
+    bytes[buffer->count] = 0;
+    free(buffer);
+    return (NText)bytes;
+}
+
+static NText n_process_os_getenv(NText name) {
+    const char *value = getenv(name);
+    return value ? value : \"\";
+}
+
+"))
+
+  (fn emit_functions text ((tree node))
+    (var text result "")
     (var int i 1)
     (while (lt i (size node))
       (do
@@ -279,6 +740,17 @@
         (var text body (join (join (signature fn) " {\n") (emit_body fn 4 "    ")))
         (set result (join (join result body) "}\n\n"))
         (set i (add i 1))))
+    (return result))
+
+  (fn emit_program text ((tree node))
+    (if (or (lt (size node) 2) (not (same (head node) "program")))
+      (do (expr (fail "Expected (program ...)."))))
+    (var text result "#include \"n_program.h\"\n\n")
+    (if (requires_process_runtime node)
+      (do
+        (set result (join result (emit_process_abi)))
+        (set result (join result (emit_functions (parse (process_runtime_source)))))))
+    (set result (join result (emit_functions node)))
     (return (join result "int main(int argc, char **argv) {\n    return (int)n_main(rt_args(argc, argv));\n}\n")))
 
   ; Canonical N uses line breaks for statements and blank lines for scopes.
@@ -1103,6 +1575,8 @@
     (return 0))
 
   (fn arm_call_expression text ((tree node) (tree ctx) (text name))
+    (if (process_operation name)
+      (do (expr (fail "Process effects require the portable C backend."))))
     (var tree types (arm_runtime_signature name))
     (var text symbol (join "_nrt_" name))
     (if (eq (size types) 0)
