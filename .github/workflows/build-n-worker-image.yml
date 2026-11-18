@@ -26,15 +26,16 @@ jobs:
           codex-result/bin/codex --version
           codex-result/bin/codex login --help | grep -- --device-auth
           nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --out-link image-result "$flake.image"
-          image="$(find -L image-result -maxdepth 1 -type f -name '*.raw')"
-          test -n "$image"
-          zstd -T2 -3 -o "$RUNNER_TEMP/n-worker.raw.zst" "$image"
-          (cd "$RUNNER_TEMP" && sha256sum n-worker.raw.zst > n-worker.raw.zst.sha256)
+          metadata=image-result/nix-support/image-info.json
+          jq -e '.boot_mode == "uefi" and .system == "x86_64-linux"' "$metadata"
+          image="$(jq -er .file "$metadata")"
+          cp --reflink=auto "$image" "$RUNNER_TEMP/n-worker.vhd"
+          (cd "$RUNNER_TEMP" && sha256sum n-worker.vhd > n-worker.vhd.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: n-worker-image
           path: |
-            ${{ runner.temp }}/n-worker.raw.zst
-            ${{ runner.temp }}/n-worker.raw.zst.sha256
+            ${{ runner.temp }}/n-worker.vhd
+            ${{ runner.temp }}/n-worker.vhd.sha256
           retention-days: 3
           compression-level: 0
