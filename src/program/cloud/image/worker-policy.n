@@ -71,6 +71,8 @@
     (return 0))
 
   (fn hypermedia_entry int ((tree out))
+    (var int deadline_seconds 120)
+    (var int observed_token_limit 20000)
     (expr (line out "      if [[ $# -ne 1 ]]; then"))
     (expr (line out "        echo \"Usage: n-hypertui-codex PROMPT\" >&2"))
     (expr (line out "        exit 2"))
@@ -78,6 +80,8 @@
     (expr (line out "      ${prepareState}"))
     (expr (line out "      export CODEX=${harness}/bin/n-codex"))
     (expr (line out "      export HYPERTUI_MCP=${provider}"))
+    (expr (line out "      export HYPERTUI_GUARDED_RUN=1"))
+    (expr (line out (join "      export HYPERTUI_GUARDED_TOKEN_LIMIT=" (decimal observed_token_limit))))
     (expr (line out "      unset HYPERTUI_PAGE_FILE HYPERTUI_CODEX_CONFIG_JSON HYPERTUI_INSTRUCTIONS"))
     (expr (line out "      HYPERTUI_RUNTIME_DIR=\"$(mktemp -d)\""))
     (expr (line out "      export HYPERTUI_RUNTIME_DIR"))
@@ -88,7 +92,8 @@
     (expr (line out "      if [[ ! -s \"$CODEX_HOME/models_cache.json\" ]]; then"))
     (expr (line out "        timeout 60s \"$CODEX\" debug models >/dev/null"))
     (expr (line out "      fi"))
-    (expr (line out "      ${tools}/bin/n-hypertui-codex-bridge \"$1\""))
+    (expr (line out (join "      flock --exclusive --nonblock --conflict-exit-code 75 \"${home}/.harness.lock\" timeout --signal=TERM --kill-after=5s "
+      (join (decimal deadline_seconds) "s ${tools}/bin/n-hypertui-codex-bridge \"$1\""))))
     (return 0))
 
   (fn codex_packages int ((tree out))
