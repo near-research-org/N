@@ -33,7 +33,11 @@ class AWSWorkerTests(unittest.TestCase):
 
     def test_worker_has_private_encrypted_defaults(self):
         worker = self.config["resource"]["aws_instance"]["worker"]
-        self.assertIs(worker["associate_public_ip_address"], False)
+        public_ip = self.config["variable"]["associate_public_ip_address"]
+        self.assertEqual(public_ip["type"], "bool")
+        self.assertIs(public_ip["default"], False)
+        self.assertIs(public_ip["nullable"], False)
+        self.assertEqual(worker["associate_public_ip_address"], "${var.associate_public_ip_address}")
         self.assertNotIn("key_name", worker)
         self.assertEqual(worker["lifecycle"]["precondition"][0]["condition"],
                          "${!data.aws_subnet.worker.assign_ipv6_address_on_creation}")

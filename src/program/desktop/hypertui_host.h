@@ -1,8 +1,16 @@
 #ifndef N_HYPERTUI_HOST_H
 #define N_HYPERTUI_HOST_H
 
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE
+#endif
+#ifndef _DEFAULT_SOURCE
+#define _DEFAULT_SOURCE
+#endif
+
 #include "n_program.h"
 #include "n_desktop.h"
+#include <sys/file.h>
 
 /* All model strings are borrowed from the immutable, Lean-extracted table. */
 static inline const NDesktopScreen *n_screen_at(NInt page) {
@@ -103,10 +111,68 @@ static inline NInt n_out_prefix(NText text, NInt bytes) {
     return 0;
 }
 
-static inline NInt n_flush(void) {
-    if (fflush(stdout) == EOF)
+static inline NInt n_finish_frame(bool framed) {
+    if ((framed && fputc(0, stdout) == EOF) || fflush(stdout) == EOF)
         rt_fail("Could not flush terminal output.");
     return 0;
+}
+
+/* The operator supplies the state path. Commands never take filesystem paths. */
+static inline NInt n_lock_state(NText path) {
+    if (!*path) return -1;
+    const char *slash = strrchr(path, '/');
+    if (*path != '/' || !slash[1]) rt_fail("Expected an absolute state file path.");
+    NText parent = rt_slice(path, 0, slash == path ? 1 : slash - path);
+    int directory = open(parent, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+    free((void *)parent);
+    if (directory < 0) rt_fail("Could not open the state directory.");
+    while (flock(directory, LOCK_EX) < 0)
+        if (errno != EINTR) rt_fail("Could not lock the state directory.");
+    return directory;
+}
+
+static inline NInt n_unlock_state(NInt directory) {
+    if (directory >= 0 && close((int)directory) != 0)
+        rt_fail("Could not release the state directory lock.");
+    return 0;
+}
+
+static inline void n_dispose_state(NTree node, bool owns_text) {
+    if (!node) return;
+    if (node->kind == 2) {
+        for (size_t i = 0; i < node->count; ++i)
+            n_dispose_state(node->items[i], owns_text);
+        free(node->items);
+    } else if (owns_text) {
+        free((void *)node->text);
+    }
+    free(node);
+}
+
+static NTree n_loaded_state;
+static struct NNode n_empty_state = { .kind = -1 };
+
+/* The returned tree remains available until the next read. */
+static inline NTree n_load_state(NText path) {
+    n_dispose_state(n_loaded_state, true);
+    n_loaded_state = NULL;
+    if (*path) {
+        struct stat info;
+        if (lstat(path, &info) == 0) {
+            if (!S_ISREG(info.st_mode)) rt_fail("The state file must be regular.");
+            n_loaded_state = rt_read_blob(path);
+        } else if (errno != ENOENT) {
+            rt_fail("Could not inspect the state file.");
+        }
+    }
+    return n_loaded_state ? n_loaded_state : &n_empty_state;
+}
+
+/* The N blob writer stages and atomically renames in the locked directory. */
+static inline bool n_store_state(NText path, NTree state) {
+    bool stored = rt_write_blob(path, state);
+    n_dispose_state(state, false);
+    return stored;
 }
 
 static char n_input_buffer[65536 + 1];

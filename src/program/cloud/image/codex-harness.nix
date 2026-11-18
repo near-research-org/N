@@ -1,28 +1,59 @@
-{ pkgs, codex, ... }:
+{ pkgs, codex, tools, bridge, ... }:
 
 let
   account = "n-codex";
   state = "/var/lib/n-codex";
   home = "${state}/home";
+  prepareState = ''
+    if [[ "$(id -un)" != "${account}" ]]; then
+      echo "Run this command as the n-codex service account." >&2
+      exit 1
+    fi
+    if ! mountpoint -q ${state} || [[ ! -w ${home} ]]; then
+      echo "The Codex state volume is not ready. Check n-codex-state.service." >&2
+      exit 1
+    fi
+    umask 077
+    export HOME=${home}
+    export CODEX_HOME="$HOME/.codex"
+    unset CODEX_ACCESS_TOKEN CODEX_API_KEY OPENAI_API_KEY
+  '';
   harness = pkgs.writeShellApplication {
     name = "n-codex";
     runtimeInputs = [ pkgs.bubblewrap pkgs.coreutils pkgs.ripgrep pkgs.util-linux ];
     text = ''
-      if [[ "$(id -un)" != "${account}" ]]; then
-        echo "Run this command as the n-codex service account." >&2
-        exit 1
-      fi
-      if ! mountpoint -q ${state} || [[ ! -w ${home} ]]; then
-        echo "The Codex state volume is not ready. Check n-codex-state.service." >&2
-        exit 1
-      fi
-      umask 077
-      export HOME=${home}
-      export CODEX_HOME="$HOME/.codex"
-      unset CODEX_ACCESS_TOKEN CODEX_API_KEY OPENAI_API_KEY
+      ${prepareState}
       exec ${codex}/bin/codex \
         -c 'cli_auth_credentials_store="file"' \
         -c 'forced_login_method="chatgpt"' "$@"
+    '';
+  };
+  provider = pkgs.writeShellScript "n-hypertui-mcp" ''
+    exec ${pkgs.python3}/bin/python3 ${./n-hypertui-mcp.py} \
+      --world-executable ${tools}/bin/hypertui --state ${home}/release.n
+  '';
+  hypertui = pkgs.writeShellApplication {
+    name = "n-hypertui-codex";
+    runtimeInputs = [ pkgs.coreutils pkgs.util-linux ];
+    text = ''
+      if [[ $# -ne 1 ]]; then
+        echo "Usage: n-hypertui-codex PROMPT" >&2
+        exit 2
+      fi
+      ${prepareState}
+      export CODEX=${harness}/bin/n-codex
+      export HYPERTUI_MCP=${provider}
+      unset HYPERTUI_PAGE_FILE HYPERTUI_CODEX_CONFIG_JSON HYPERTUI_INSTRUCTIONS
+      HYPERTUI_RUNTIME_DIR="$(mktemp -d)"
+      export HYPERTUI_RUNTIME_DIR
+      trap 'rm -rf -- "$HYPERTUI_RUNTIME_DIR"' EXIT
+      export HYPERTUI_WORK_DIR="$HYPERTUI_RUNTIME_DIR/work"
+      mkdir "$HYPERTUI_WORK_DIR"
+      cd "$HYPERTUI_WORK_DIR"
+      if [[ ! -s "$CODEX_HOME/models_cache.json" ]]; then
+        timeout 60s "$CODEX" debug models >/dev/null
+      fi
+      ${bridge}/bin/hypertui-codex "$1"
     '';
   };
 in
@@ -35,7 +66,7 @@ in
     inherit home;
   };
 
-  environment.systemPackages = [ harness ];
+  environment.systemPackages = [ harness hypertui ];
   environment.etc."codex/requirements.toml".text = ''
     allowed_sandbox_modes = ["read-only", "workspace-write"]
 

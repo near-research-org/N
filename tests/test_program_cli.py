@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import selectors
 import shutil
 import subprocess
 import sys
@@ -81,6 +82,65 @@ class StandaloneCLITests(unittest.TestCase):
                 copy.write_bytes(damaged)
                 self.assertNotEqual(self.cli("inspect", copy, check=False).returncode, 0)
                 self.assertEqual(copy.read_bytes(), damaged)
+
+    def test_modal_session_uses_selected_object_and_keeps_command_failures_local(self):
+        source = self.root / "hello source"
+        source.write_text('(program (fn main int ((tree args)) (return (print "hello"))))')
+        result = self.cli(input=(
+            'help\n'
+            'pack "hello source" -o "hello object.n"\n'
+            ':o "hello object.n"\n'
+            'help\n'
+            'open missing.n\n'
+            'edit /1/4/1/1 --text "missing close quote\n'
+            'edit /1/4/1/1 --text "hello from one session"\n'
+            'build -o "hello app"\n'
+            'run\n'
+            'close\n'
+            'inspect\n'
+            ':q\n'
+        ), check=False)
+        self.assertEqual(result.returncode, 2, result.stderr)
+        start, opened, _, opened_help, *_ = result.stdout.splitlines()
+        self.assertNotIn("inspect", start)
+        self.assertEqual(json.loads(opened)["kind"], "program")
+        self.assertIn("inspect", opened_help)
+        self.assertIn("run", opened_help)
+        self.assertEqual(result.stdout.splitlines()[-1], "hello from one session")
+        self.assertEqual(subprocess.check_output([str(self.root / "hello app")], text=True, timeout=5),
+                         "hello from one session\n")
+        self.assertIn("unclosed quote", result.stderr)
+        self.assertIn("N [object open] status=2\n", result.stderr)
+        self.assertIn("N [no object] status=2\n", result.stderr)
+
+    def test_modal_session_flushes_status_between_turns_with_piped_input(self):
+        self.pack_hello()
+
+        def read_line(stream):
+            with selectors.DefaultSelector() as selector:
+                selector.register(stream, selectors.EVENT_READ)
+                self.assertTrue(selector.select(timeout=10), "the session did not flush its response")
+                return stream.readline()
+
+        with subprocess.Popen(
+            [str(self.executable)], cwd=self.root, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, text=True,
+        ) as process:
+            try:
+                self.assertEqual(read_line(process.stderr), "N [no object] status=0\n")
+                process.stdin.write("open hello.n\n")
+                process.stdin.flush()
+                self.assertEqual(json.loads(read_line(process.stdout))["kind"], "program")
+                self.assertEqual(read_line(process.stderr), "N [object open] status=0\n")
+                process.stdin.write("run\n")
+                process.stdin.flush()
+                self.assertEqual(read_line(process.stdout), "hello\n")
+                self.assertEqual(read_line(process.stderr), "N [object open] status=0\n")
+                process.stdin.close()
+                self.assertEqual(process.wait(timeout=10), 0)
+            finally:
+                if process.poll() is None:
+                    process.kill()
 
     def test_multi_tier_outputs_and_binary_compiler_fixed_point(self):
         self.pack_hello()

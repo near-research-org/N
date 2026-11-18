@@ -17,14 +17,23 @@ mkdir -p .build/N-portable
 python3 n.py cli -o .build/N-portable/N
 cp programs/*.n .build/N-portable/
 cd .build/N-portable
-./N inspect count.n
-./N run count.n -- 10
+./N
 ```
 
 This directory contains the Apple Silicon command `N` and versioned binary
 `.n` objects. Native compilation lowers N directly to ARM64 assembly. The
 system assembler and linker turn it into a Mach-O executable using the runtime
 objects embedded in `N`.
+
+Running `N` by itself starts a session. Open a binary program once, then work
+on that selection until you open another program or close it. `help` lists the
+commands available in the current mode. The session also works through a pipe.
+
+```sh
+printf '%s\n' 'open count.n' 'inspect' 'run -- 10' 'close' 'quit' | ./N
+```
+
+Scripts can also call an operation directly.
 
 ```sh
 ./N pack /path/to/program-source -o program.n
@@ -196,8 +205,10 @@ nix build --no-write-lock-file "path:$PWD/.build/projects/n-workspace/image#pack
 The AWS configuration takes the regional AMI ID registered from that image,
 an existing subnet, and a security group. An instance profile can enable
 Session Manager when the subnet can reach its AWS endpoints. The worker uses
-encrypted gp3 storage, requires IMDSv2, and requests a private address. The
-provider checks the AMI and instance architecture and the subnet's IPv6 setting.
+encrypted gp3 storage and requires IMDSv2. For a subnet with an internet gateway
+and no private egress, set `associate_public_ip_address=true` and use a security
+group with no ingress and outbound HTTPS. The provider checks the AMI and
+instance architecture and the subnet's IPv6 setting.
 Image registration and cloud apply are separate operations.
 
 ### Codex on the AWS worker
@@ -217,19 +228,21 @@ sudo -u n-codex -- n-codex login status
 ```
 
 Complete device sign-in in your browser with a ChatGPT account that has Codex
-access. Codex refreshes the persisted login during use. To verify the harness
-from the same shell, run a read-only turn in an empty directory:
+access. Codex refreshes the persisted login during use. Run the agent from the
+same shell:
 
 ```sh
-smoke_dir="$(sudo -u n-codex -- mktemp -d)"
-sudo -u n-codex -- n-codex exec --json --ephemeral --sandbox read-only \
-  --cd "$smoke_dir" --skip-git-repo-check 'Reply with only the word READY.'
-sudo -u n-codex -- rmdir "$smoke_dir"
+sudo -u n-codex -- n-hypertui-codex 'Use HyperTUI to find the engineering release checklist, mark it reviewed if open, and report the resulting page and revision.'
 ```
 
-A successful run emits an `agent_message` with `READY` and a
-`turn.completed` event. If the wrapper reports that the volume is unavailable,
-check `sudo systemctl status n-codex-state.service` and the EC2 attachment.
+The bridge exposes a single `hyperTUI` tool. The N terminal holds the open page,
+derives its available commands from the persisted binary N object, and checks
+the expected revision before a write. The tool returns the resulting page.
+The worker keeps the release object's state on the encrypted volume alongside
+the Codex login. A fresh agent turn can read the committed revision.
+
+If the wrapper reports that the volume is unavailable, check
+`sudo systemctl status n-codex-state.service` and the EC2 attachment.
 
 ## Program forms
 

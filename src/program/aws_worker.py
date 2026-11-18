@@ -54,6 +54,15 @@ def emit_aws_worker(worker: dict, pins: dict, project_name: str) -> dict:
                 "default": None,
                 "description": "Optional existing IAM instance profile name for the worker.",
             },
+            "associate_public_ip_address": {
+                "type": "bool",
+                "default": False,
+                "nullable": False,
+                "description": (
+                    "Assign an IPv4 address for outbound access through an internet gateway. "
+                    "Use a security group with no inbound rules for an SSM-managed worker."
+                ),
+            },
         },
         "data": {
             "aws_subnet": {"worker": {"id": "${var.subnet_id}"}},
@@ -70,7 +79,7 @@ def emit_aws_worker(worker: dict, pins: dict, project_name: str) -> dict:
                     "subnet_id": "${data.aws_subnet.worker.id}",
                     "vpc_security_group_ids": ["${var.security_group_id}"],
                     "iam_instance_profile": "${var.iam_instance_profile}",
-                    "associate_public_ip_address": False,
+                    "associate_public_ip_address": "${var.associate_public_ip_address}",
                     "user_data": "${aws_ebs_volume.codex_state.id}",
                     "user_data_replace_on_change": True,
                     "metadata_options": {

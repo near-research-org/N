@@ -10,10 +10,15 @@
 
 extern int n_compiler_main(int argc, char **argv);
 
-enum { SOURCE_LIMIT = 1024 * 1024, INSPECTION_LIMIT = 24 * 1024 * 1024 };
+enum {
+    SOURCE_LIMIT = 1024 * 1024,
+    INSPECTION_LIMIT = 24 * 1024 * 1024,
+    COMMAND_LIMIT = 2 * SOURCE_LIMIT + 4096,
+};
 
 static const char usage[] =
     "Usage:\n"
+    "  N                   Start an interactive session on stdin and stdout\n"
     "  N pack INPUT|- -o FILE.n\n"
     "  N inspect FILE.n\n"
     "  N edit FILE.n /PATH (--atom VALUE | --text VALUE | --form VALUE)"
@@ -367,7 +372,7 @@ static int build_command(int argc, char **argv) {
     return build(argv[2], output, target, NULL);
 }
 
-int main(int argc, char **argv) {
+static int dispatch(int argc, char **argv) {
     if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
         fputs(usage, stdout);
         return 0;
@@ -383,4 +388,148 @@ int main(int argc, char **argv) {
     }
     fputs(usage, stderr);
     return 2;
+}
+
+static int session_error(const char *message) {
+    fprintf(stderr, "N: %s\n", message);
+    return 2;
+}
+
+static int split_command(char *line, char **argv) {
+    char *read = line;
+    char *write = line;
+    int argc = 1;
+    argv[0] = (char *)"N";
+    while (isspace((unsigned char)*read)) ++read;
+    while (*read) {
+        char quote = 0;
+        argv[argc++] = write;
+        while (*read && (quote || !isspace((unsigned char)*read))) {
+            char next = *read++;
+            if (next == quote) {
+                quote = 0;
+            } else if (!quote && (next == '\'' || next == '"')) {
+                quote = next;
+            } else if (next == '\\' && quote != '\'') {
+                if (!*read) return -1;
+                *write++ = *read++;
+            } else {
+                *write++ = next;
+            }
+        }
+        if (quote) return -1;
+        while (isspace((unsigned char)*read)) ++read;
+        *write++ = '\0';
+    }
+    argv[argc] = NULL;
+    return argc;
+}
+
+static int session_child(int argc, char **argv) {
+    // The operations can exit on failure. A child keeps the current selection
+    // live and prevents a compiled program from consuming session commands.
+    pid_t child = fork();
+    if (child < 0) system_error("start", "N command");
+    if (child == 0) {
+        int empty = open("/dev/null", O_RDONLY);
+        if (empty < 0 || dup2(empty, STDIN_FILENO) < 0)
+            system_error("redirect", "stdin");
+        if (empty != STDIN_FILENO) close(empty);
+        exit(dispatch(argc, argv));
+    }
+    return wait_child(child);
+}
+
+static void session_help(bool selected) {
+    puts("open FILE.n | pack INPUT -o FILE.n | help | quit");
+    if (selected)
+        puts("inspect | run [-- ARGS...] | close\n"
+             "edit /PATH (--atom VALUE | --text VALUE | --form VALUE)"
+             " [-o FILE.n] [--expect REVISION]\n"
+             "build -o OUTPUT [--target native|model|manifest]");
+}
+
+static int session_command(int argc, char **argv, char **selected) {
+    const char *command = argv[1];
+    if (strcmp(command, "help") == 0 && argc == 2) {
+        session_help(*selected != NULL);
+        return 0;
+    }
+    if (strcmp(command, "open") == 0) {
+        if (argc != 3) return session_error("open requires one .n file");
+        argv[1] = (char *)"inspect";
+        int status = session_child(argc, argv);
+        if (status == 0) {
+            char *path = strdup(argv[2]);
+            if (!path) system_error("remember", argv[2]);
+            free(*selected);
+            *selected = path;
+        }
+        return status;
+    }
+    if (strcmp(command, "pack") == 0) {
+        if (argc != 5 || strcmp(argv[3], "-o") != 0 || strcmp(argv[2], "-") == 0)
+            return session_error("pack requires a source file and -o FILE.n in a session");
+        return session_child(argc, argv);
+    }
+    if (!*selected) return session_error("open a .n object first, or enter help");
+    if (strcmp(command, "close") == 0 && argc == 2) {
+        free(*selected);
+        *selected = NULL;
+        return 0;
+    }
+    if (strcmp(command, "inspect") != 0 && strcmp(command, "edit") != 0 &&
+        strcmp(command, "build") != 0 && strcmp(command, "run") != 0)
+        return session_error("unknown command; enter help");
+    memmove(argv + 3, argv + 2, (size_t)(argc - 1) * sizeof(*argv));
+    argv[2] = *selected;
+    return session_child(argc + 1, argv);
+}
+
+static int session(void) {
+    char *selected = NULL;
+    char *line = NULL;
+    size_t capacity = 0;
+    int result = 0;
+    int status = 0;
+    for (;;) {
+        if (fflush(stdout) != 0) system_error("write", "stdout");
+        if (fprintf(stderr, "N [%s] status=%d\n", selected ? "object open" : "no object", status) < 0 ||
+            fflush(stderr) != 0) system_error("write", "stderr");
+        ssize_t length = getline(&line, &capacity, stdin);
+        if (length < 0) {
+            if (ferror(stdin)) system_error("read", "stdin");
+            break;
+        }
+        if (length > COMMAND_LIMIT || memchr(line, '\0', (size_t)length)) {
+            status = session_error("invalid or oversized command");
+            if (!result) result = status;
+            continue;
+        }
+        if (length && line[length - 1] == '\n') line[--length] = '\0';
+        char **argv = rt_allocate(((size_t)length / 2 + 4) * sizeof(*argv));
+        int argc = split_command(line, argv);
+        status = 0;
+        if (argc < 0) {
+            status = session_error("unclosed quote or escape in command");
+        } else if (argc > 1) {
+            if (*argv[1] == ':') ++argv[1];
+            if (strcmp(argv[1], "o") == 0) argv[1] = (char *)"open";
+            if (strcmp(argv[1], "q") == 0) argv[1] = (char *)"quit";
+            if (argc == 2 && strcmp(argv[1], "quit") == 0) {
+                free(argv);
+                break;
+            }
+            status = session_command(argc, argv, &selected);
+        }
+        if (status && !result) result = status;
+        free(argv);
+    }
+    free(line);
+    free(selected);
+    return result;
+}
+
+int main(int argc, char **argv) {
+    return argc == 1 ? session() : dispatch(argc, argv);
 }

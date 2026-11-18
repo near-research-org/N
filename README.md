@@ -46,8 +46,8 @@ retained Lean proof suite have distinct success criteria.
 
 ## Build and bootstrap native N
 
-The native [N command](src/program/README.md#the-n-command) inspects, edits, and
-builds binary `.n` objects. The foundation objects are stored in
+The native [N command](src/program/README.md#the-n-command) opens a session
+for inspecting, editing, and building binary `.n` objects. The foundation objects are stored in
 [`programs/`](programs/).
 
 ```sh
