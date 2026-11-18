@@ -185,7 +185,7 @@ The browser target can also be built on its own.
 python3 n.py build examples/workspace.n --target web --kind app -o .build/workspace.html
 ```
 
-The worker definition builds a UEFI NixOS disk image for `x86_64-linux`.
+The worker definition builds a UEFI NixOS VHD for `x86_64-linux`.
 The image builds and installs the self-hosted compiler and Linux HyperTUI from
 the emitted sources. On an x86-64 Linux Nix builder, build the disk with:
 

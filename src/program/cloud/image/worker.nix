@@ -14,7 +14,7 @@
 
   ec2.efi = true;
   virtualisation.amazon-init.enable = false;
-  amazonImage.format = "raw";
+  amazonImage.format = "vpc";
   image.baseName = "n-worker";
   virtualisation.diskSize = worker.rootMiB;
 
