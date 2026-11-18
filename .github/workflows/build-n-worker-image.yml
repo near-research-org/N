@@ -7,7 +7,7 @@ permissions:
 jobs:
   image:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Set up Nix and KVM
@@ -16,7 +16,7 @@ jobs:
           curl -fsSL https://nixos.org/nix/install | bash -s -- --daemon --yes
           sudo chgrp nixbld /dev/kvm
           sudo chmod g+rw /dev/kvm
-      - name: Build the pinned CLI and EC2 image
+      - name: Build and verify Codex, the HyperTUI bridge, and the EC2 image
         run: |
           . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
           mkdir -p "$RUNNER_TEMP/worker-image"
@@ -25,11 +25,16 @@ jobs:
           nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --out-link codex-result "$flake.codex"
           codex-result/bin/codex --version
           codex-result/bin/codex login --help | grep -- --device-auth
+          nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --out-link bridge-result "$flake.bridge"
+          bridge_status=0
+          bridge-result/bin/hypertui-codex > "$RUNNER_TEMP/bridge-usage.json" || bridge_status=$?
+          test "$bridge_status" -eq 1
+          jq -e '.type == "turn.failed" and .error.message == "Usage: hypertui-codex PROMPT"' "$RUNNER_TEMP/bridge-usage.json"
           nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --out-link image-result "$flake.image"
           metadata=image-result/nix-support/image-info.json
           jq -e '.boot_mode == "uefi" and .system == "x86_64-linux"' "$metadata"
           image="$(jq -er .file "$metadata")"
-          cp --reflink=auto "$image" "$RUNNER_TEMP/n-worker.vhd"
+          ln -s "$image" "$RUNNER_TEMP/n-worker.vhd"
           (cd "$RUNNER_TEMP" && sha256sum n-worker.vhd > n-worker.vhd.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
