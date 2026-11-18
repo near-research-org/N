@@ -161,6 +161,44 @@ base is accepted there. The circle reading rejects every base other than `ε`.
 A namespace given with `--namespace` is always nested under `NCanonical`. `tests/test_canonical_lean.py`
 transpiles all 32 documented examples and requires Lean to accept them.
 
+## Build a native executable
+
+```sh
+printf '%s\n' 'ε↑τ ≅ ε↑π ε↑π' 'ε↑π' > half.n
+python3 n.py native half.n --interpretation amount -o half
+./half π=1/2
+```
+
+The compiler written in N parses the confirmed notation and lowers expressions
+to C. Use `--compiler /path/to/n-compiler` to use the built compiler directly.
+The default invokes the same N implementation through the seed. Set
+`CC` or pass `--cc` to choose the host C compiler. The resulting executable
+runs without Bend, Lean, Python or the N source. On Apple Silicon the default
+compiler produces an ARM64 Mach-O. A failed build leaves any existing output
+at the requested path intact.
+
+Provide a finite value for each required symbol as `symbol=value`. A fraction
+such as `1/2`, a decimal, `e`, or `pi` is accepted. Use `2:x=3` for a binding
+specific to scope 2. `--help` on the executable lists its inputs. At build time
+`--bind` fixes a binding, `--scope` selects one scope, and domain flags such as
+`--positive` constrain the inputs. Amount-mode bases used only as labels need no
+value. Integer-domain checks use the exact binary64 safe-integer range.
+
+The program prints JSON observations and comparison residuals. Real comparisons
+use the difference of logarithms, amount comparisons use normalized turns,
+and circular comparisons use the difference modulo a turn. Observations return
+the real value, amount, or complex endpoint for the chosen interpretation.
+Exit 0 means all comparisons match within an absolute residual tolerance of
+`1e-12`, exit 1 means at least one fails that test, and exit 2 means invalid
+input or a numerical range error. These are numerical checks of supplied
+assignments. Use `solve` to look for assignments and `lean` to state exact
+mathematical obligations.
+
+The native compiler can also supply the ordinary IR to the Lean adapter.
+For example, `python3 n.py lean half.n --compiler /tmp/n-compiler -o Half.lean`.
+The bootstrap tests compare the N compiler's IR with the Bend path over the
+published examples. See the [bootstrap guide](../program/README.md).
+
 ## Historical implementation
 
 The original binary N3D kernel and generated Lean files remain historical

@@ -1,0 +1,143 @@
+; The terminal is a reader of the same immutable page table as AppKit/UIKit.
+; Each input line is one operation. Navigation, selection, and action arguments
+; are checked here before the shared table dispatches an advertised control.
+(program
+  (fn write_uri int ((int page))
+    (expr (out "hypertui://"))
+    (expr (out (bundle_id)))
+    (expr (out "/"))
+    (return (out (page_id page))))
+
+  (fn matches_uri bool ((text uri) (int page))
+    (if (not (begins uri "hypertui://")) (do (return false)))
+    (set uri (suffix uri 11))
+    (if (not (begins uri (bundle_id))) (do (return false)))
+    (set uri (suffix uri (len (bundle_id))))
+    (return (and (begins uri "/") (same (suffix uri 1) (page_id page)))))
+
+  ; Escape literal page strings before embedding them in Markdown headings,
+  ; paragraphs, or link labels. Headings and labels each occupy a single line.
+  (fn literal int ((text value) (bool inline))
+    (while (not (same value ""))
+      (do
+        (var int run (until value "\\[]`*_#<>~\n\t"))
+        (expr (out_prefix value run))
+        (set value (suffix value run))
+        (if (same value "") (do (return 0)))
+        (if (or (begins value "\n") (begins value "\t"))
+          (do
+            (if inline (do (expr (out " "))) (do (expr (out_prefix value 1)))))
+          (do
+            (expr (out "\\"))
+            (expr (out_prefix value 1))))
+        (set value (suffix value 1))))
+    (return 0))
+
+  (fn write_control int ((int page) (int index) (bool selected))
+    (var text id (control_id page index))
+    (expr (out "- "))
+    (if (is_link page index)
+      (do
+        (expr (out "["))
+        (expr (literal (control_label page index) true))
+        (expr (out "]("))
+        (expr (write_uri (destination page id true)))
+        (expr (out ")")))
+      (do
+        (if (or (same id "q") (same id "help"))
+          (do (expr (out "`:do "))) (do (expr (out "`:"))))
+        (expr (out id))
+        (expr (out "` "))
+        (expr (literal (control_label page index) true))
+        (expr (out " (no arguments)"))
+        (if (is_primary page index) (do (expr (out " · primary"))))))
+    (if selected (do (expr (out " ← selected"))))
+    (return (out "\n")))
+
+  (fn render int ((int page) (int selected))
+    (expr (out "# "))
+    (expr (literal (heading page) true))
+    (expr (out "\n\nURI: "))
+    (expr (write_uri page))
+    (expr (out "\n"))
+    (var int index 0)
+    (while (lt index (block_count page))
+      (do
+        (expr (out "\n"))
+        (expr (literal (block_at page index) false))
+        (expr (out "\n"))
+        (set index (add index 1))))
+    (if (gt (control_count page) 0)
+      (do
+        (expr (out "\n## Controls\n\n"))
+        (set index 0)
+        (while (lt index (control_count page))
+          (do
+            (expr (write_control page index (eq index selected)))
+            (set index (add index 1))))))
+    (return (out "\n")))
+
+  (fn open_uri int ((int page) (text uri))
+    (if (matches_uri uri page) (do (return page)))
+    (if (matches_uri uri (initial_page)) (do (return (initial_page))))
+    (var int index 0)
+    (while (lt index (control_count page))
+      (do
+        (if (is_link page index)
+          (do
+            (var int target (destination page (control_id page index) true))
+            (if (and (ge target 0) (matches_uri uri target)) (do (return target)))))
+        (set index (add index 1))))
+    (return -1))
+
+  (fn move_selection int ((text line) (int selected) (int count))
+    (if (eq count 0) (do (return 0)))
+    (if (same line "gg") (do (return 0)))
+    (if (same line "G") (do (return (sub count 1))))
+    (if (and (same line "k") (gt selected 0)) (do (return (sub selected 1))))
+    (if (and (same line "j") (lt selected (sub count 1))) (do (return (add selected 1))))
+    (return selected))
+
+  (fn follow int ((text line) (int page) (int selected))
+    (if (or (same line "") (same line "Enter"))
+      (do
+        (if (eq (control_count page) 0) (do (return -1)))
+        (return (destination page (control_id page selected) (is_link page selected)))))
+    (if (begins line ":o ") (do (return (open_uri page (suffix line 3)))))
+    (if (begins line ":o! ") (do (return (open_uri page (suffix line 4)))))
+    (if (begins line ":do ") (do (return (destination page (suffix line 4) false))))
+    (if (begins line ":") (do (return (destination page (suffix line 1) false))))
+    (return -1))
+
+  (fn main int ((tree args))
+    (if (ne (size args) 0) (do (return (fail "Usage: run HyperTUI, then enter one command per line."))))
+    (var int page (initial_page))
+    (var int selected 0)
+    (expr (render page selected))
+    (expr (out "Use :o URI to open a link. Type :help for keys or :q to quit.\n\n"))
+    (while true
+      (do
+        (expr (flush))
+        (var int status (read_line))
+        (if (eq status 0) (do (return 0)))
+        (if (lt status 0)
+          (do (expr (out "Error: expected one UTF-8 command of at most 65536 bytes.\n")))
+          (do
+            (var text line (input_line))
+            (if (same line ":q") (do (return 0)))
+            (if (same line ":help")
+              (do (expr (out "j/k move · gg/G first/last · Enter follows selection\n:o URI or :o! URI opens a page · :ACTION or :do ACTION runs an advertised action without arguments · :q quits\n")))
+              (do
+                (if (or (or (same line "j") (same line "k")) (or (same line "gg") (same line "G")))
+                  (do
+                    (set selected (move_selection line selected (control_count page)))
+                    (expr (render page selected)))
+                  (do
+                    (var int target (follow line page selected))
+                    (if (lt target 0)
+                      (do (expr (out "Error: unknown command, unavailable URI, or unadvertised action. Use :help.\n")))
+                      (do
+                        (set page target)
+                        (set selected 0)
+                        (expr (render page selected))))))))))))
+    (return 0)))

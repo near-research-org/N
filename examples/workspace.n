@@ -1,0 +1,13 @@
+(application "N Workspace" "dev.n.workspace" workspace
+  (page workspace "Workspace"
+    (text "Engineering workspace")
+    (text "Review the release checklist before handing off a build.")
+    (link release "Release checklist" release))
+  (page release "Release checklist"
+    (text "Review the build before marking this checklist complete.")
+    (text "Build the app.\nRun the smoke checks.")
+    (action review primary "Mark reviewed" reviewed)
+    (link home "Workspace" workspace))
+  (page reviewed "Review complete"
+    (text "The release checklist has been reviewed in this session.")
+    (link home "Workspace" workspace)))
