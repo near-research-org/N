@@ -1,11 +1,13 @@
 #define _DARWIN_C_SOURCE
 #define _DEFAULT_SOURCE
 #include "n_program.h"
-#include "n_embedded.h"
 #include "n_cli_sha256.h"
 
-#include <ctype.h>
+#ifndef N_INSPECT_ONLY
+#include "n_embedded.h"
 #include <sys/file.h>
+#endif
+#include <ctype.h>
 #include <sys/wait.h>
 
 extern int n_compiler_main(int argc, char **argv);
@@ -19,12 +21,17 @@ enum {
 static const char usage[] =
     "Usage:\n"
     "  N                   Start an interactive session on stdin and stdout\n"
+#ifndef N_INSPECT_ONLY
     "  N pack INPUT|- -o FILE.n\n"
+#endif
     "  N inspect FILE.n\n"
+#ifndef N_INSPECT_ONLY
     "  N edit FILE.n /PATH (--atom VALUE | --text VALUE | --form VALUE)"
     " [-o FILE.n] [--expect REVISION]\n"
     "  N build FILE.n -o OUTPUT [--target native|model|manifest]\n"
-    "  N run FILE.n [-- ARGS...]\n";
+    "  N run FILE.n [-- ARGS...]\n"
+#endif
+    ;
 
 typedef struct {
     unsigned char *bytes;
@@ -37,8 +44,6 @@ static const char *const scratch_files[] = {
     "input", "object", "report", "patch", "program.s", "executable",
     "runtime.o", "entry.o",
 };
-
-typedef enum { OBJECT, EXECUTABLE, INTERMEDIATE } OutputKind;
 
 static _Noreturn void error(const char *message) {
     fprintf(stderr, "N: %s\n", message);
@@ -115,7 +120,11 @@ static Bytes snapshot(const char *path, bool binary) {
         : read_file(path, limit);
     if (binary && (bytes.size < sizeof(rt_blob_magic) ||
                    memcmp(bytes.bytes, rt_blob_magic, sizeof(rt_blob_magic) - 1) != 0))
+#ifdef N_INSPECT_ONLY
+        error("expected a binary .n object");
+#else
         error("expected a binary .n object; use N pack to import source");
+#endif
     write_bytes(scratch_path("input"), bytes.bytes, bytes.size);
     return bytes;
 }
@@ -136,6 +145,9 @@ static void compile_object(char **arguments, int count) {
     int status = wait_child(child);
     if (status != 0) exit(status);
 }
+
+#ifndef N_INSPECT_ONLY
+typedef enum { OBJECT, EXECUTABLE, INTERMEDIATE } OutputKind;
 
 static int execute(char **arguments) {
     pid_t child = fork();
@@ -233,6 +245,7 @@ static int pack(const char *input, const char *output) {
     publish(object, output, NULL, OBJECT);
     return 0;
 }
+#endif
 
 static int inspect(const char *input) {
     make_scratch(NULL);
@@ -253,6 +266,7 @@ static int inspect(const char *input) {
     return 0;
 }
 
+#ifndef N_INSPECT_ONLY
 static void write_patch(const char *mode, const char *value) {
     const char *path = scratch_path("patch");
     size_t size = strlen(value);
@@ -371,21 +385,24 @@ static int build_command(int argc, char **argv) {
     if (!output) error("build requires -o OUTPUT");
     return build(argv[2], output, target, NULL);
 }
+#endif
 
 static int dispatch(int argc, char **argv) {
     if (argc == 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
         fputs(usage, stdout);
         return 0;
     }
+    if (argc == 3 && strcmp(argv[1], "inspect") == 0) return inspect(argv[2]);
+#ifndef N_INSPECT_ONLY
     if (argc == 5 && strcmp(argv[1], "pack") == 0 && strcmp(argv[3], "-o") == 0)
         return pack(argv[2], argv[4]);
     if (argc >= 3 && strcmp(argv[1], "build") == 0) return build_command(argc, argv);
-    if (argc == 3 && strcmp(argv[1], "inspect") == 0) return inspect(argv[2]);
     if (argc >= 6 && strcmp(argv[1], "edit") == 0) return edit(argc, argv);
     if (argc >= 3 && strcmp(argv[1], "run") == 0) {
         int first_argument = argc >= 4 && strcmp(argv[3], "--") == 0 ? 4 : 3;
         return build(argv[2], NULL, NULL, argv + first_argument - 1);
     }
+#endif
     fputs(usage, stderr);
     return 2;
 }
@@ -441,12 +458,17 @@ static int session_child(int argc, char **argv) {
 }
 
 static void session_help(bool selected) {
+#ifdef N_INSPECT_ONLY
+    puts("open FILE.n | help | quit");
+    if (selected) puts("inspect | close");
+#else
     puts("open FILE.n | pack INPUT -o FILE.n | help | quit");
     if (selected)
         puts("inspect | run [-- ARGS...] | close\n"
              "edit /PATH (--atom VALUE | --text VALUE | --form VALUE)"
              " [-o FILE.n] [--expect REVISION]\n"
              "build -o OUTPUT [--target native|model|manifest]");
+#endif
 }
 
 static int session_command(int argc, char **argv, char **selected) {
@@ -467,19 +489,24 @@ static int session_command(int argc, char **argv, char **selected) {
         }
         return status;
     }
+#ifndef N_INSPECT_ONLY
     if (strcmp(command, "pack") == 0) {
         if (argc != 5 || strcmp(argv[3], "-o") != 0 || strcmp(argv[2], "-") == 0)
             return session_error("pack requires a source file and -o FILE.n in a session");
         return session_child(argc, argv);
     }
+#endif
     if (!*selected) return session_error("open a .n object first, or enter help");
     if (strcmp(command, "close") == 0 && argc == 2) {
         free(*selected);
         *selected = NULL;
         return 0;
     }
-    if (strcmp(command, "inspect") != 0 && strcmp(command, "edit") != 0 &&
-        strcmp(command, "build") != 0 && strcmp(command, "run") != 0)
+    if (strcmp(command, "inspect") != 0
+#ifndef N_INSPECT_ONLY
+        && strcmp(command, "edit") != 0 && strcmp(command, "build") != 0 && strcmp(command, "run") != 0
+#endif
+    )
         return session_error("unknown command; enter help");
     memmove(argv + 3, argv + 2, (size_t)(argc - 1) * sizeof(*argv));
     argv[2] = *selected;

@@ -9,7 +9,8 @@ import re
 import shutil
 
 
-TEMPLATES = Path(__file__).with_name("cloud") / "image"
+PROGRAM = Path(__file__).parent
+TEMPLATES = PROGRAM / "cloud" / "image"
 SOURCES = (
     "compiler.n",
     "compiler.c",
@@ -40,6 +41,7 @@ def write_worker_image(directory: Path, worker: dict, pins: dict, compiler_sourc
     if type(root_gib) is not int or root_gib < 1:
         raise ValueError("The EC2 image root volume must have a positive whole GiB size.")
     sources = {name: (compiler_sources / name).read_bytes() for name in SOURCES}
+    sources.update({name: (PROGRAM / name).read_bytes() for name in ("n_cli.c", "n_cli_sha256.h")})
     if sha256(sources["compiler.n"]).hexdigest() != compiler_hash:
         raise ValueError("The staged N compiler source does not match its pinned digest.")
 
