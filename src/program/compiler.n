@@ -948,6 +948,13 @@
     (if (not (write_blob output object)) (do (return (fail "Could not write the N object."))))
     (return 0))
 
+  (fn inspect_kind text ((tree object))
+    (if (and (eq (kind object) 2) (gt (size object) 0))
+      (do
+        (var tree label (at object 0))
+        (if (eq (kind label) 0) (do (return (text label))))))
+    (return "tree"))
+
   (fn inspect_main int ((tree args))
     (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --inspect INPUT.n OUTPUT.json"))))
     (var text source (glyph args 1))
@@ -955,7 +962,7 @@
     (if (same_file source output) (do (return (fail "Output must differ from the N object."))))
     (var tree object (read_blob source))
     (var tree parts (append (form) (string "{\"kind\":")))
-    (expr (append parts (string (json_text (blob_kind object)))))
+    (expr (append parts (string (json_text_value (inspect_kind object) true))))
     (expr (append parts (string ",\"tree\":")))
     (expr (append_tree_json parts object))
     (if (not (write output (concat (append parts (string "}\n")))))

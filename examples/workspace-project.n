@@ -1,7 +1,7 @@
 (project "n-workspace"
   (application "workspace.n")
   (pins
-    (compiler-sha256 "68b8b1c7bef4c99f24f13348188e5957973254228b18bd227908833c3d03956d")
+    (compiler-sha256 "c8a789d6e9a4f9df5b16c8520eac8f2903145954203f04a2217416b81b0b1bef")
     (lean "leanprover/lean4:v4.34.1")
     (nixpkgs "9d3b8db48266c17be0b5f9c6360c3ecfbac3d1f5" "sha256-smoxPKrzAhdGuFd2LLnG4m8P6IrZuW95DVyzjnlab7w=")
     (aws-provider "6.62.0"))

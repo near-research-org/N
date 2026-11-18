@@ -8,6 +8,7 @@ from pathlib import Path
 import platform
 import selectors
 import shutil
+import struct
 import subprocess
 import sys
 import tempfile
@@ -82,6 +83,29 @@ class StandaloneCLITests(unittest.TestCase):
                 copy.write_bytes(damaged)
                 self.assertNotEqual(self.cli("inspect", copy, check=False).returncode, 0)
                 self.assertEqual(copy.read_bytes(), damaged)
+
+    def test_tagged_data_can_be_inspected_without_becoming_a_program(self):
+        def atom(value):
+            raw = value.encode("utf-8")
+            return struct.pack("<BI", 0, len(raw)) + raw
+
+        encoded = OBJECT_HEADER + struct.pack("<BI", 2, 3) + b"".join(
+            map(atom, ("release-state", "1", "reviewed"))
+        )
+        self.blob.write_bytes(encoded)
+        modal = self.cli(input="open hello.n\ninspect\nquit\n")
+        expected = {
+            "kind": "release-state",
+            "revision": hashlib.sha256(encoded).hexdigest(),
+            "tree": [{"atom": "release-state"}, {"atom": "1"}, {"atom": "reviewed"}],
+        }
+        self.assertEqual([json.loads(line) for line in modal.stdout.splitlines()], [expected, expected])
+        self.assertNotEqual(self.cli("edit", self.blob, "/2", "--atom", "pending", check=False).returncode, 0)
+        self.assertNotEqual(self.cli("run", self.blob, check=False).returncode, 0)
+        self.assertNotEqual(self.cli(
+            "pack", "-", "-o", self.root / "data.n", input="(release-state 1 reviewed)", check=False,
+        ).returncode, 0)
+        self.assertEqual(self.blob.read_bytes(), encoded)
 
     def test_modal_session_uses_selected_object_and_keeps_command_failures_local(self):
         source = self.root / "hello source"
