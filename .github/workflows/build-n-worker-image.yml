@@ -1,0 +1,40 @@
+name: Build N Codex worker image
+on:
+  push:
+    branches: [codex/n-worker-image-build]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Set up Nix and KVM
+        run: |
+          test -c /dev/kvm
+          curl -fsSL https://nixos.org/nix/install | bash -s -- --daemon --yes
+          sudo chgrp nixbld /dev/kvm
+          sudo chmod g+rw /dev/kvm
+      - name: Build the pinned CLI and EC2 image
+        run: |
+          . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+          mkdir -p "$RUNNER_TEMP/worker-image"
+          tar -xzf .ci/n-worker-image-input.tar.gz -C "$RUNNER_TEMP/worker-image"
+          flake="path:$RUNNER_TEMP/worker-image#packages.x86_64-linux"
+          nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --out-link codex-result "$flake.codex"
+          codex-result/bin/codex --version
+          codex-result/bin/codex login --help | grep -- --device-auth
+          nix --extra-experimental-features 'nix-command flakes' build --no-write-lock-file --out-link image-result "$flake.image"
+          image="$(find -L image-result -maxdepth 1 -type f -name '*.raw')"
+          test -n "$image"
+          zstd -T2 -3 -o "$RUNNER_TEMP/n-worker.raw.zst" "$image"
+          (cd "$RUNNER_TEMP" && sha256sum n-worker.raw.zst > n-worker.raw.zst.sha256)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: n-worker-image
+          path: |
+            ${{ runner.temp }}/n-worker.raw.zst
+            ${{ runner.temp }}/n-worker.raw.zst.sha256
+          retention-days: 3
+          compression-level: 0
