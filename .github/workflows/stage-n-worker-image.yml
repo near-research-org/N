@@ -13,7 +13,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          BUILD_RUN_ID: '44227286997'
+          BUILD_RUN_ID: '44223938459'
         run: |
           stop_at=$((SECONDS + 720))
           while (( SECONDS < stop_at )); do
@@ -31,7 +31,7 @@ jobs:
           gh run download "$BUILD_RUN_ID" --repo "$GH_REPO" --name n-worker-image --dir "$RUNNER_TEMP/stage"
       - name: Verify the disk and send it directly to S3
         env:
-          STAGE_PUT_URL: ${{ secrets.N_WORKER_STAGE_PUT_44227286997 }}
+          STAGE_PUT_URL: ${{ secrets.N_WORKER_STAGE_PUT_44223938459 }}
         run: |
           cd "$RUNNER_TEMP/stage"
           sha256sum --check n-worker.vhd.sha256
