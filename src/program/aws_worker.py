@@ -71,6 +71,8 @@ def emit_aws_worker(worker: dict, pins: dict, project_name: str) -> dict:
                     "vpc_security_group_ids": ["${var.security_group_id}"],
                     "iam_instance_profile": "${var.iam_instance_profile}",
                     "associate_public_ip_address": False,
+                    "user_data": "${aws_ebs_volume.codex_state.id}",
+                    "user_data_replace_on_change": True,
                     "metadata_options": {
                         "http_endpoint": "enabled",
                         "http_protocol_ipv6": "disabled",
@@ -100,14 +102,39 @@ def emit_aws_worker(worker: dict, pins: dict, project_name: str) -> dict:
                                 ),
                                 "error_message": f"The EC2 instance type must support the {architecture} architecture.",
                             },
+                            {
+                                "condition": '${data.aws_ec2_instance_type.worker.hypervisor == "nitro"}',
+                                "error_message": "The worker uses Nitro NVMe to identify its Codex state volume.",
+                            },
                         ],
                     },
                     "tags": {"Name": _literal(f"{project_name}-worker"), "ManagedBy": "N"},
+                },
+            },
+            "aws_ebs_volume": {
+                "codex_state": {
+                    "availability_zone": "${data.aws_subnet.worker.availability_zone}",
+                    "size": 4,
+                    "type": "gp3",
+                    "encrypted": True,
+                    "tags": {
+                        "Name": _literal(f"{project_name}-codex-state"),
+                        "ManagedBy": "N",
+                    },
+                },
+            },
+            "aws_volume_attachment": {
+                "codex_state": {
+                    "device_name": "/dev/sdf",
+                    "volume_id": "${aws_ebs_volume.codex_state.id}",
+                    "instance_id": "${aws_instance.worker.id}",
+                    "stop_instance_before_detaching": True,
                 },
             },
         },
         "output": {
             "instance_id": {"value": "${aws_instance.worker.id}"},
             "private_ip": {"value": "${aws_instance.worker.private_ip}"},
+            "codex_state_volume_id": {"value": "${aws_ebs_volume.codex_state.id}"},
         },
     }

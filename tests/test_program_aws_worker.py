@@ -16,7 +16,8 @@ class AWSWorkerTests(unittest.TestCase):
         self.assertEqual(self.config["provider"]["aws"], {"region": "us-east-1"})
         self.assertEqual(self.config["terraform"]["required_providers"]["aws"],
                          {"source": "hashicorp/aws", "version": "= 6.62.0"})
-        self.assertEqual(set(self.config["resource"]), {"aws_instance"})
+        self.assertEqual(set(self.config["resource"]),
+                         {"aws_instance", "aws_ebs_volume", "aws_volume_attachment"})
         self.assertEqual(set(self.config["resource"]["aws_instance"]), {"worker"})
         worker = self.config["resource"]["aws_instance"]["worker"]
         self.assertEqual(worker["ami"], "${data.aws_ami.worker.id}")
@@ -34,7 +35,6 @@ class AWSWorkerTests(unittest.TestCase):
         worker = self.config["resource"]["aws_instance"]["worker"]
         self.assertIs(worker["associate_public_ip_address"], False)
         self.assertNotIn("key_name", worker)
-        self.assertNotIn("user_data", worker)
         self.assertEqual(worker["lifecycle"]["precondition"][0]["condition"],
                          "${!data.aws_subnet.worker.assign_ipv6_address_on_creation}")
         self.assertEqual(worker["metadata_options"]["http_tokens"], "required")
@@ -42,6 +42,20 @@ class AWSWorkerTests(unittest.TestCase):
         self.assertEqual(worker["root_block_device"], {
             "volume_type": "gp3", "volume_size": 48,
             "encrypted": True, "delete_on_termination": True,
+        })
+
+    def test_codex_state_uses_a_separate_encrypted_volume(self):
+        resources = self.config["resource"]
+        volume = resources["aws_ebs_volume"]["codex_state"]
+        self.assertIs(volume["encrypted"], True)
+        self.assertEqual(volume["availability_zone"], "${data.aws_subnet.worker.availability_zone}")
+        worker = resources["aws_instance"]["worker"]
+        self.assertEqual(worker["user_data"], "${aws_ebs_volume.codex_state.id}")
+        self.assertEqual(resources["aws_volume_attachment"]["codex_state"], {
+            "device_name": "/dev/sdf",
+            "volume_id": "${aws_ebs_volume.codex_state.id}",
+            "instance_id": "${aws_instance.worker.id}",
+            "stop_instance_before_detaching": True,
         })
 
     def test_manifest_tags_do_not_become_terraform_expressions(self):
@@ -55,3 +69,4 @@ class AWSWorkerTests(unittest.TestCase):
         self.assertIn('${data.aws_ami.worker.architecture == "x86_64"}', conditions)
         self.assertIn('${contains(data.aws_ec2_instance_type.worker.supported_architectures, "x86_64")}',
                       conditions)
+        self.assertIn('${data.aws_ec2_instance_type.worker.hypervisor == "nitro"}', conditions)

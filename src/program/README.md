@@ -200,6 +200,37 @@ encrypted gp3 storage, requires IMDSv2, and requests a private address. The
 provider checks the AMI and instance architecture and the subnet's IPv6 setting.
 Image registration and cloud apply are separate operations.
 
+### Codex on the AWS worker
+
+The image pins the official Linux Codex CLI release by version and SHA-256.
+The AWS module attaches a separate encrypted EBS volume for Codex. EC2 user
+data carries the volume ID. The worker mounts that volume and keeps Codex
+state in a private home owned by the `n-codex` account. The same volume is
+reattached when the instance is replaced in the same subnet. The worker needs
+a Nitro instance and outbound access to OpenAI and Session Manager.
+
+On first use, open a Session Manager shell and run:
+
+```sh
+sudo -u n-codex -- n-codex login --device-auth
+sudo -u n-codex -- n-codex login status
+```
+
+Complete device sign-in in your browser with a ChatGPT account that has Codex
+access. Codex refreshes the persisted login during use. To verify the harness
+from the same shell, run a read-only turn in an empty directory:
+
+```sh
+smoke_dir="$(sudo -u n-codex -- mktemp -d)"
+sudo -u n-codex -- n-codex exec --json --ephemeral --sandbox read-only \
+  --cd "$smoke_dir" --skip-git-repo-check 'Reply with only the word READY.'
+sudo -u n-codex -- rmdir "$smoke_dir"
+```
+
+A successful run emits an `agent_message` with `READY` and a
+`turn.completed` event. If the wrapper reports that the volume is unavailable,
+check `sudo systemctl status n-codex-state.service` and the EC2 attachment.
+
 ## Program forms
 
 A program contains functions. `main` takes one `tree` containing the string

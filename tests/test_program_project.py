@@ -54,6 +54,9 @@ class ProjectBuildTests(unittest.TestCase):
                          receipt["applicationModelSha256"])
         self.assertEqual(hashlib.sha256((image / "compiler.n").read_bytes()).hexdigest(),
                          receipt["pins"]["compilerSha256"])
+        for name in ("codex-harness.nix", "worker-codex.nix"):
+            template = ROOT / "src/program/cloud/image" / name
+            self.assertEqual((image.parent / name).read_bytes(), template.read_bytes())
         plan = json.loads((self.output / "aws/main.tf.json").read_text(encoding="utf-8"))
         instance = plan["resource"]["aws_instance"]["worker"]
         self.assertEqual(instance["root_block_device"]["volume_size"], receipt["worker"]["rootGiB"])

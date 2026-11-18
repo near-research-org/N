@@ -9,8 +9,9 @@
       worker = builtins.fromJSON (builtins.readFile ./worker.json);
       pkgs = import nixpkgs { inherit (worker) system; };
       tools = pkgs.callPackage ./worker-tools.nix { };
+      codex = pkgs.callPackage ./worker-codex.nix { };
       configuration = nixpkgs.lib.nixosSystem {
-        specialArgs = { inherit worker tools; };
+        specialArgs = { inherit worker tools codex; };
         modules = [
           "${nixpkgs}/nixos/maintainers/scripts/ec2/amazon-image.nix"
           ./worker.nix
@@ -21,7 +22,7 @@
       nixosConfigurations.worker = configuration;
       packages.${worker.system} = {
         image = configuration.config.system.build.amazonImage;
-        inherit tools;
+        inherit tools codex;
         default = configuration.config.system.build.amazonImage;
       };
     };

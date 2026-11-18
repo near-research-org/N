@@ -6,11 +6,14 @@
   ...
 }:
 {
+  imports = [ ./codex-harness.nix ];
+
   nixpkgs.hostPlatform = worker.system;
   system.stateVersion = "26.05";
   system.nixos.versionSuffix = ".${builtins.substring 0 7 worker.pins.nixpkgsRev}";
 
   ec2.efi = true;
+  virtualisation.amazon-init.enable = false;
   amazonImage.format = "raw";
   image.baseName = "n-worker";
   virtualisation.diskSize = worker.rootMiB;

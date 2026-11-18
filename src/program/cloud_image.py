@@ -64,7 +64,7 @@ def write_worker_image(directory: Path, worker: dict, pins: dict, compiler_sourc
         (source_dir / name).write_bytes(content)
     flake = (TEMPLATES / "flake.nix").read_text(encoding="utf-8")
     (directory / "flake.nix").write_text(flake.replace("@NIXPKGS_REV@", revision), encoding="utf-8")
-    for name in ("worker.nix", "worker-tools.nix"):
+    for name in ("worker.nix", "worker-tools.nix", "worker-codex.nix", "codex-harness.nix"):
         shutil.copyfile(TEMPLATES / name, directory / name)
     for name, obj in (("flake.lock", lock), ("worker.json", worker_config)):
         (directory / name).write_text(json.dumps(obj, indent=2, sort_keys=True) + "\n", encoding="utf-8")
