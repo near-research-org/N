@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+: "${N_ROOT:?}" "${FTN_BEND:?}"
+entry=$1
+cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/n-bend
+mkdir -p "$cache"
+hash_files() {
+    if command -v sha256sum >/dev/null; then sha256sum "$@"
+    else shasum -a 256 "$@"
+    fi
+}
+key=$(hash_files "$FTN_BEND" "$N_ROOT/src/bin/n-build" "$N_ROOT"/src/bend/*.bend "$N_ROOT"/src/bend/*.c | hash_files)
+key=${key%% *}
+target="$cache/${entry%.bend}-$key"
+if [[ ! -x "$target" ]]; then
+    stage=$(mktemp -d "$cache/build.XXXXXXXX")
+    trap 'rm -rf "$stage"' EXIT
+    "$FTN_BEND" "$N_ROOT/src/bend/$entry" -o "$stage/entry.c" >&2
+    "${CC:-cc}" -O2 -std=gnu11 "$stage/entry.c" -lsqlite3 -lz -lm -pthread -o "$stage/entry"
+    mv -f "$stage/entry" "$target"
+fi
+printf '%s\n' "$target"
