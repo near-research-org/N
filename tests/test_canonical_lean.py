@@ -235,6 +235,13 @@ class CliTests(unittest.TestCase):
         self.assertIn("def Scope1.SolvesODE (times : Set ℝ) (trajectory : ℝ → ℝ)", out)
         self.assertIn("Scope1.Graph point (trajectory point) slope", out)
 
+    def test_lean_command_forwards_implicit_slope(self):
+        code, out, err = self.run_cli("lean", "example.n", "--input", "b", "--ode-slope", "b")
+        self.assertEqual(code, 0, err)
+        self.assertIn("def Scope1.SolvesODE", out)
+        self.assertIn("Scope1.Consistent slope", out)
+        self.assertNotIn("Scope1.Determines", out)
+
     def test_invalid_function_and_calculus_options_are_rejected(self):
         cases = [
             ("ε↑x ≅ ε↑y", ["--then", "z"], "not found"),
@@ -267,9 +274,17 @@ class CliTests(unittest.TestCase):
             ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--ode-state", "x", "--ode-time", "x"],
              "time must be distinct"),
             ("ε↑x ≅ ε↑y ε↑z", ["--input", "x", "--then", "y", "--then", "z", "--ode-state", "x"],
-             "exactly one --then slope"),
+             "one --then slope per --ode-state"),
             ("ε↑x ≅ ε↑y\n\nε↑t ≅ ε↑z", ["--input", "x", "--input", "t", "--then", "y",
-                                       "--ode-state", "x", "--ode-time", "t"], "requires a selected scope"),
+                                       "--ode-state", "x", "--ode-time", "t"], "a selected scope"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--ode-state", "x", "--ode-state", "x"],
+             "duplicate --ode-state"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--ode-slope", "x"],
+             "--ode-slope and --then cannot be combined"),
+            ("ε↑x ε↑y ≅ ε↑s", ["--input", "x", "--input", "y", "--input", "s",
+                                "--ode-state", "x", "--ode-state", "y", "--ode-slope", "s"],
+             "one --ode-slope per --ode-state"),
+            ("ε↑x", ["--input", "x", "--ode-slope", "x"], "a selected scope with a comparison"),
         ]
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Result.n"
@@ -301,6 +316,64 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_ode_systems_preserve_coordinate_order_and_check_implicit_slopes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Equation.n"
+            source.write_text("ε↑v ≅ ε↑p\nε↓y ≅ ε↑q\n", encoding="utf-8")
+            oscillator = lean.emit_source(source, namespace="Oscillator", reading="amount",
+                                           inputs=["y", "v"], results=["p", "q"], ode_state=["y", "v"])
+            self.assertIn("let (y, v) := trajectory point", oscillator)
+            source.write_text("ε↑s ≅ R↑τ\nR↑s ≅ ε↑τ\n", encoding="utf-8")
+            implicit = lean.emit_source(source, namespace="UnitSlope", inputs=["s"], ode_slope=["s"])
+            source.write_text("ε↑τ ≅ ε↑p\nε↑p ε↑p ≅ ε↑q\nε↑t ≅ ε↑y\nε↑y ε↑y ≅ ε↑v\n",
+                              encoding="utf-8")
+            pair = lean.emit_source(source, namespace="TimedPair", reading="amount",
+                                    inputs=["p", "q", "t", "y", "v"], ode_state=["y", "v"],
+                                    ode_slope=["p", "q"], ode_time=["t"])
+            self.assertIn("let (p, q) := slope", pair)
+            self.assertIn("Scope1.Consistent p q point v y", pair)
+        proof = """
+open NCanonical
+
+example : Oscillator.Scope1.SolvesIVP Set.univ 0 (1, 0)
+    (fun t => (Real.cos t, -Real.sin t)) := by
+  refine ⟨Set.mem_univ _, by simp, ?_⟩
+  intro t _
+  have graph : Oscillator.Scope1.Graph (-Real.sin t) (Real.cos t) (-Real.sin t, -Real.cos t) :=
+    ⟨rfl, rfl⟩
+  refine ⟨_, ⟨_, graph, ?_⟩, graph, ?_⟩
+  · rintro ⟨p, q⟩ facts
+    exact Prod.ext facts.line1.symm facts.line2.symm
+  · exact (Real.hasDerivAt_cos t).prodMk (Real.hasDerivAt_sin t).neg
+
+theorem unit_slope (s : ℝ) (hs : s ^ 2 = 1) : UnitSlope.Scope1.Consistent s := by
+  refine ⟨Real.exp s, Real.exp_pos _, by simp, ?_⟩
+  simp [Real.rpow_def_of_pos (Real.exp_pos s), ← pow_two, hs]
+
+example : UnitSlope.Scope1.SolvesIVP Set.univ 0 1 (fun t => 1 + t) := by
+  refine ⟨Set.mem_univ _, by simp, ?_⟩
+  intro t _
+  exact ⟨1, unit_slope 1 (by norm_num), by
+    simpa [Pi.add_def] using (hasDerivAt_const t (1 : ℝ)).add (hasDerivAt_id t)⟩
+
+example : UnitSlope.Scope1.SolvesIVP Set.univ 0 1 (fun t => 1 - t) := by
+  refine ⟨Set.mem_univ _, by simp, ?_⟩
+  intro t _
+  exact ⟨-1, unit_slope (-1) (by norm_num), by
+    simpa using (hasDerivAt_const t (1 : ℝ)).fun_sub (hasDerivAt_id t)⟩
+
+example : TimedPair.Scope1.SolvesIVP Set.univ 0 (0, 0) (fun t => (t, 2 * t)) := by
+  refine ⟨Set.mem_univ _, by simp, ?_⟩
+  intro t _
+  exact ⟨(1, 2), ⟨rfl, by norm_num, rfl, by ring⟩,
+    (hasDerivAt_id t).prodMk (hasDerivAt_const_mul 2)⟩
+"""
+        accepted, messages = lean.check_lean(
+            "\n".join([oscillator, implicit.removeprefix("import Mathlib\n"),
+                       pair.removeprefix("import Mathlib\n"), proof]), root=ROOT,
+        )
+        self.assertTrue(accepted, messages)
+
     def test_scalar_odes_certify_autonomous_and_time_dependent_ivps(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Equation.n"

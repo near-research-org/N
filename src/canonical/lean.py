@@ -33,7 +33,7 @@ def namespace_for(source):
 
 
 def emit_source(source, *, reading="real", namespace=None, inputs=(), results=(), bindings=None,
-                domains=None, shrink=(), differentiate=(), integrate=(), ode_state=(), ode_time=(),
+                domains=None, shrink=(), differentiate=(), integrate=(), ode_state=(), ode_slope=(), ode_time=(),
                 scope=None, bend=None, root=ROOT):
     """Ask Bend to read N source and write Lean to a private temporary path."""
     root = Path(root).resolve()
@@ -55,6 +55,8 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
         args.extend(("--integrate", symbol))
     for symbol in ode_state:
         args.extend(("--ode-state", symbol))
+    for symbol in ode_slope:
+        args.extend(("--ode-slope", symbol))
     for symbol in ode_time:
         args.extend(("--ode-time", symbol))
     for symbol, value in (bindings or {}).items():
