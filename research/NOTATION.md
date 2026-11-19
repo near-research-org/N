@@ -38,6 +38,9 @@ derivatives, integrals, multivariable calculus, and differential equations.
   For an open conjecture, place the question mark directly after the relation:
   **`≅?`**. Mark the goal only. Its givens and a proved conclusion display **`≅`**.
   Write `≅?` on the goal in an ordinary `.n` source file.
+  Generate the copyable chat text from the file with `python3 n.py chat FILE.n`.
+  The renderer preserves import order and scope breaks. If an amount has no
+  exact Unicode script spelling, it keeps the whole amount in `^{…}` or `_{…}`.
 - Retain **`ε`**, **`↑`** (forward), and **`↓`** (reverse). A scoped symbol
   such as `A` may occupy the base position; bases are not restricted to `ε`
   or to a predeclared list of primes.
