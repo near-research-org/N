@@ -208,6 +208,34 @@ mathematical function after the existence and uniqueness proof is supplied.
 A theorem for division can supply that proof for every pair of inputs with
 `b ≠ 0`.
 
+### Shrink a given input
+
+Given an amount `a` and a positive step `h`, save this scope as `Step.n`.
+The right side introduces the amount `b`.
+
+```text
+ε↑a ε↑h ≅ ε↑b
+```
+
+```sh
+bend src/bend/main.bend -- lean Step.n Step.lean \
+  --interpretation amount --input a --input h --positive h --then b --shrink h
+```
+
+`--shrink h` selects the given input that varies, with other inputs fixed.
+Bend emits `Scope1.Limit a target`, using Lean's right-hand neighborhood
+filter `𝓝[>] (0 : ℝ)` for shrinking positive steps. To prove the
+statement, exhibit a family that agrees with the uniquely determined
+scope result for all sufficiently small positive steps, then prove that
+the family tends to `target`. In this example the family is `h ↦ a + h`
+and the target is `a`. Lean's zero marks the boundary of the filter.
+No value of the scope at that boundary is needed.
+
+The same option works with a tuple of results. Use at most one `--shrink`
+input per invocation. Bend emits the limit statement and `limit_unique`
+in each selected scope containing both the shrinking input and a
+`--then` result. The theorem shows that two proved limits must agree.
+
 ## Historical implementation
 
 The original binary N3D kernel and generated Lean files remain historical

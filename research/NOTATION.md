@@ -168,6 +168,21 @@ always `x`. Use `--input x --then y --positive u --positive v` in the
 to state its graph and the exact uniqueness obligation. For each allowed
 input, a proof of that obligation gives the Lean function value.
 
+### Shrinking a given input
+
+Given an amount `a` and a positive step `h`, introduce `b` on the right:
+
+```text
+ε↑a ε↑h ≅ ε↑b
+```
+
+The accumulated amounts satisfy \(b=a+h\). Hold \(a\) fixed and let the
+positive step shrink. The output tends to \(a\). The
+[Lean transpiler](../src/canonical/README.md#shrink-a-given-input)
+selects this approach with `--shrink h`. The scope must determine exactly
+one output for every sufficiently small positive step. The same
+filter expresses both that requirement and the convergence of the output.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies

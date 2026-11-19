@@ -270,6 +270,11 @@ def matches(+key: String, +name: String, options: List<&2, Option>) -> Bool:
     case Con{Option{k, v}, rest}:
       {(String.eq(k, key) && String.eq(v, name)) || matches(key, name, rest) : Bool}
 
+def setting(+key: String, options: List<&2, Option>, default: String) -> String:
+  match options:
+    case Nil{}: default
+    case Con{Option{k, value}, rest}: Bool.pick(String, String.eq(k, key), value, setting(key, rest, default))
+
 def keep_name(keep: Bool, name: String, rest: List<&2, String>) -> List<&2, String>:
   match keep:
     case True{}: Con{name, rest}
@@ -369,6 +374,40 @@ def result_type(results: List<&2, String>) -> String:
     case Nil{}: ""
     case Con{_, rest}: C.join(" × ", "ℝ", result_type(rest))
 
+def without_input(names: List<&2, String>, +varying: String) -> List<&2, String>:
+  match names:
+    case Nil{}: Nil{}
+    case Con{+name, rest}:
+      keep_name(Bool.not(String.eq(name, varying)), name, without_input(rest, varying))
+
+# The family agrees with the uniquely determined result throughout the
+# approach. The graph may be undefined at the boundary or elsewhere.
+def limit_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type_text: String, +varying: String) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +fixed = without_input(inputs, varying)
+      +limit = C.join(" ", name ++ ".Limit", names_text(fixed))
+      +approach : String = "𝓝[>] (0 : ℝ)"
+      "open Filter Topology in\n" ++
+      "def " ++ name ++ ".Limit" ++ binders(fixed, False{}) ++ " (target : " ++ type_text ++ ") : Prop :=\n" ++
+      "  ∃ family : ℝ → " ++ type_text ++ ",\n" ++
+      "    (∀ᶠ " ++ ident(varying) ++ " in " ++ approach ++ ",\n" ++
+      "      " ++ C.join(" ", name ++ ".Determines", names_text(inputs)) ++ " ∧\n" ++
+      "      " ++ C.join(" ", name ++ ".Graph", names_text(inputs)) ++ " (family " ++ ident(varying) ++ ")) ∧\n" ++
+      "    Tendsto family (" ++ approach ++ ") (𝓝 target)\n\n" ++
+      "open Filter Topology in\n" ++
+      "theorem " ++ name ++ ".limit_unique" ++ binders(fixed, False{}) ++
+        " {leftLimit rightLimit : " ++ type_text ++ "}\n" ++
+      "    (leftProof : " ++ limit ++ " leftLimit) (rightProof : " ++ limit ++ " rightLimit) :\n" ++
+      "    leftLimit = rightLimit := by\n" ++
+      "  obtain ⟨firstFamily, firstGraph, firstLimit⟩ := leftProof\n" ++
+      "  obtain ⟨secondFamily, secondGraph, secondLimit⟩ := rightProof\n" ++
+      "  have same : firstFamily =ᶠ[" ++ approach ++ "] secondFamily := by\n" ++
+      "    filter_upwards [firstGraph, secondGraph] with " ++ ident(varying) ++ " firstFacts secondFacts\n" ++
+      "    exact firstFacts.1.unique firstFacts.2 secondFacts.2\n" ++
+      "  exact tendsto_nhds_unique_of_eventuallyEq firstLimit secondLimit same\n\n"
+
 def tuple_names(results: List<&2, String>) -> String:
   match results:
     case Nil{}: ""
@@ -398,13 +437,15 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
     case _:
       +inputs = filter_names(names, options, True{})
       +type_text = result_type(results)
+      +varying = setting("--shrink", options, "")
       "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
       " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
       "  " ++ String.trim(existential(internal_names(names, options),
         C.join(" ", name, names_text(names)))) ++ "\n\n" ++
       "def " ++ name ++ ".Determines" ++ binders(inputs, False{}) ++ " : Prop :=\n" ++
       "  ∃! result : " ++ type_text ++ ", " ++ C.join(" ", name ++ ".Graph", names_text(inputs)) ++
-        " result\n\n" ++ proof_output(name, inputs, type_text)
+        " result\n\n" ++ proof_output(name, inputs, type_text) ++
+      limit_text(List.contains(~String, ~String.eq, inputs, varying), name, inputs, type_text, varying)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
@@ -457,11 +498,6 @@ def validate_statements(statements: List<&2, C.Statement>, +reading: Reading) ->
     case Con{C.Statement{line, left, right}, rest}:
       Bool.pick(String, check_statement(left, right, reading), validate_statements(rest, reading),
         "line " ++ Nat.show(line) ++ " has no " ++ reading_name(reading) ++ " interpretation")
-
-def setting(+key: String, options: List<&2, Option>, default: String) -> String:
-  match options:
-    case Nil{}: default
-    case Con{Option{k, value}, rest}: Bool.pick(String, String.eq(k, key), value, setting(key, rest, default))
 
 def selected(+index: Nat, +selection: String) -> Bool:
   {String.is_empty(selection) || String.eq(Nat.show(index), selection) : Bool}
@@ -623,7 +659,8 @@ def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +ke
 def option_error(+key: String, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
   check_option({String.eq(key, "--scope") || String.eq(key, "--namespace") || String.eq(key, "--interpretation") : Bool},
     String.eq(key, "invalid"), String.starts_with(key, "--bind="),
-    {String.eq(key, "--input") || String.eq(key, "--then") || List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
+    {String.eq(key, "--input") || String.eq(key, "--then") || String.eq(key, "--shrink") ||
+      List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
     key, value, names, options)
 
 def result_option_error(invalid: Bool, duplicate: Bool, name: String) -> String:
@@ -638,13 +675,22 @@ def check_result_option(is_result: Bool, +name: String, options: List<&2, Option
     case True{}: result_option_error(matches("--input", name, options), matches("--then", name, rest), name)
     case False{}: ""
 
+def check_shrink_option(is_shrink: Bool, +name: String, options: List<&2, Option>,
+                        rest: List<&2, Option>) -> String:
+  match is_shrink:
+    case False{}: ""
+    case True{}:
+      C.join("\n", Bool.pick(String, matches("--input", name, options), "", "--shrink requires a given --input: " ++ name),
+        Bool.pick(String, String.is_empty(setting("--shrink", rest, "")), "", "only one --shrink input is allowed"))
+
 def option_errors(options: List<&2, Option>, +names: List<&2, String>, +all: List<&2, Option>) -> String:
   match options:
     case Nil{}: ""
     case Con{Option{+key, +value}, +rest}:
       C.join("\n", option_error(key, value, names, all),
         C.join("\n", check_result_option(String.eq(key, "--then"), value, all, rest),
-          option_errors(rest, names, all)))
+          C.join("\n", check_shrink_option(String.eq(key, "--shrink"), value, all, rest),
+            option_errors(rest, names, all))))
 
 def finish(error: Bool, message: String, +namespace: String, body: String) -> Output:
   match error:
@@ -678,10 +724,25 @@ def validate_result_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: S
         List.is_empty(&2, String, returned_names(options, collect(statements, False{}, Nil{}))), index),
         validate_result_scopes(rest, 1n+index, selection, options))
 
+def has_limit_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
+                    +options: List<&2, Option>, +varying: String) -> Bool:
+  match scopes:
+    case Nil{}: False{}
+    case Con{C.Scope{statements}, rest}:
+      +names = collect(statements, False{}, Nil{})
+      {(selected(index, selection) && List.contains(~String, ~String.eq, names, varying) &&
+        Bool.not(List.is_empty(&2, String, returned_names(options, names)))) ||
+        has_limit_scope(rest, 1n+index, selection, options, varying) : Bool}
+
+def validate_limit_scopes(+scopes: List<&2, C.Scope>, +selection: String, +options: List<&2, Option>) -> String:
+  +varying = setting("--shrink", options, "")
+  Bool.pick(String, {String.is_empty(varying) || has_limit_scope(scopes, 1n, selection, options, varying) : Bool},
+    "", "--shrink requires a selected scope containing both the given input and a --then result")
+
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
     C.join("\n", option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options),
-      validate_result_scopes(scopes, 1n, selection, options))),
+      C.join("\n", validate_result_scopes(scopes, 1n, selection, options), validate_limit_scopes(scopes, selection, options)))),
     full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
 
 def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
