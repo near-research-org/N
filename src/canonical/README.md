@@ -346,7 +346,14 @@ To emit Lean from an existing pair directly with Bend, use
 Typed scopes carry the source theorem's exact domains. Logical equivalence
 uses two directions. Conjunctions and disjunctions whose leaves have an
 existing comparison reading keep the order and grouping of those comparisons
-in the scope companion. A Lean definition such
+in the scope companion. An existential conclusion opens a local typed
+witness scope. The reader preserves its domain and translates the condition
+under that binder, including nested given and witness scopes. For example,
+`Function.Bijective f` unfolds to injectivity and surjectivity, which uses
+one preimage witness per target. When the original proof is available, the
+reconstructed existential has a kernel-checked `Scope1.proves_exists`.
+The typed importer handles predicates that yield supported comparisons.
+A Lean definition such
 as `def Goal : Prop := ∀ xs : List Nat, (17 :: xs).reverse.reverse = 17 :: xs`
 imports its statement. A regular `.n` file exports the statement. On a
 `.conjecture.n` file the compiler also requires a checked proof. Bend searches

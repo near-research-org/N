@@ -648,6 +648,43 @@ example : NCanonical.Unrestricted.Scope1.statement ↔ (∀ a x : ℝ, a ^ x = a
             self.assertFalse(checked)
             self.assertIn("reconstructed N scope differs", log)
 
+    def test_exists_round_trips_shared_and_dependent_witnesses(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "Witnesses.lean"
+            premise = "∀ {α : Type u}, ∃ f : α → α, Function.Bijective f ∧ ∀ x, f x = x"
+            source.write_text("import Mathlib\nuniverse u\ndef Labeling : Prop := " + premise +
+                              "\ntheorem witnessProof : Labeling.{u} := "
+                              "fun {α} => ⟨id, Function.bijective_id, fun _ => rfl⟩\n")
+            body, reading, metadata = lean.lean_to_n_bundle("witnessProof", source=source)
+            self.assertEqual(reading, "typed")
+            self.assertEqual(body.count("≅"), 3)
+            path = directory / "Labeling.conjecture.n"
+            n.write_lean_import(body, metadata, path)
+            emitted = lean.emit_source(path, namespace="Scoped")
+            result = source.read_text() + emitted.removeprefix("import Mathlib")
+            checked, log = lean.check_lean(result +
+                "\nexample : Labeling.{u} := NCanonical.Scoped.Scope1.proves_exists\n"
+                "example : NCanonical.Scoped.Scope1.statement.{u} = Labeling.{u} := rfl\n", root=ROOT)
+            self.assertTrue(checked, log)
+            library = directory / "Original.n"
+            n.write_lean_import(body, metadata, library)
+            goal_text, _, goal_metadata = lean.lean_to_n_bundle("Labeling", source=source)
+            n.write_lean_import(goal_text, goal_metadata, path)
+            routed = source.read_text() + lean.emit_source(path, namespace="Search").removeprefix("import Mathlib")
+            checked, log = lean.check_lean(routed +
+                "\nexample : Labeling.{u} := NCanonical.Search.Scope1.proves_exists\n", root=ROOT)
+            self.assertTrue(checked, log)
+            self.assertIn("N applied witnessProof", log)
+            # Keep the same domains and move the function outside the existential.
+            wrong = "∀ {α : Type u} (f : α → α), Function.Bijective f ∧ ∀ x, f x = x"
+            changed = result.replace(premise, wrong).replace(
+                "theorem witnessProof : Labeling.{u} := fun {α} => ⟨id, Function.bijective_id, fun _ => rfl⟩",
+                "def witnessProof : Prop := Labeling.{u}")
+            checked, log = lean.check_lean(changed, root=ROOT)
+            self.assertFalse(checked)
+            self.assertIn("reconstructed N scope differs", log)
+
     def test_typed_import_round_trips_universes_and_nested_function_applications(self):
         with tempfile.TemporaryDirectory() as temp:
             text, reading, metadata = lean.lean_to_n_bundle("List.reverse_reverse")

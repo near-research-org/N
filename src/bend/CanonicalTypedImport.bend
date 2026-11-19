@@ -1,9 +1,10 @@
 # Read the elaborated terms attached to a typed N equality scope.
 import Base
 import ./CanonicalWords.bend as Words
+import ./CanonicalAmounts.bend as Amounts
 
 type Scope is Data:
-  Comparison{source: String, proof_name: String, origin: String, levels: String, statement: String}
+  Comparison{source: String, proof_name: String, origin: String, levels: String, nodes: String, statement: String}
 
 type Stack is Data:
   Stack{values: List<&2, String>}
@@ -98,8 +99,15 @@ def constructor_at(ops: List<&2, Operation>, index: U32, stack: Stack) -> Stack:
 def constructor(+code: U32, stack: Stack) -> Stack:
   constructor_at(constructors(), (code - 65 : U32), stack)
 
-def read_token(token: String, stack: Stack) -> Stack:
+def reference(index: Maybe<&2, Nat>, limit: Nat, stack: Stack) -> Stack:
+  match index:
+    case Some{+n}: number_token(Nat.is_lt(n, limit), "node" ++ Nat.show(n), stack)
+    case None{}: Invalid{}
+
+def read_token(token: String, stack: Stack, limit: Nat) -> Stack:
   match token:
+    case SCon{Chr{35}, SCon{first, rest}}: reference(Amounts.decimal(SCon{first, rest}, Some{0n}), limit, stack)
+    case "l": apply_node("nExists", 5n, stack, Nil{})
     case "j": apply_node("nConjunction", 2n, stack, Nil{})
     case "k": apply_node("nDisjunction", 2n, stack, Nil{})
     case "i": apply_node("nEquivalence", 2n, stack, Nil{})
@@ -108,10 +116,10 @@ def read_token(token: String, stack: Stack) -> Stack:
     case SCon{Chr{code}, SNil{}}: constructor(code, stack)
     case _: Invalid{}
 
-def read_program(tokens: List<&2, String>, +stack: Stack) -> Stack:
+def read_program(tokens: List<&2, String>, +stack: Stack, +limit: Nat) -> Stack:
   match tokens:
     case Nil{}: stack
-    case Con{token, rest}: read_program(rest, read_token(token, stack))
+    case Con{token, rest}: read_program(rest, read_token(token, stack, limit), limit)
 
 def comparison_text(valid: Bool, equivalence: Bool, +left: String, +right: String) -> Maybe<&2, String>:
   match valid:
@@ -140,36 +148,59 @@ def compound(leaves: List<&2, String>) -> Maybe<&2, String>:
     case Con{first, rest}: combine(leaf(String.split(first, ',')), compound(rest))
     case _: None{}
 
-def scope_from_stack(source: Maybe<&2, String>, proof_name: String, stack: Stack) -> Maybe<&2, Scope>:
+def scope_from_stack(source: Maybe<&2, String>, proof_name: String, stack: Stack, nodes: String) -> Maybe<&2, Scope>:
   match source stack:
     case Some{text} Stack{Con{statement, Con{levels, Con{origin, Nil{}}}}}:
-      Some{Comparison{text, proof_name, origin, levels, statement}}
+      Some{Comparison{text, proof_name, origin, levels, nodes, statement}}
     case _ _: None{}
 
-def assemble(left: String, right: String, tokens: List<&2, String>, stack: Stack) -> Maybe<&2, Scope>:
+def assemble(left: String, right: String, tokens: List<&2, String>, stack: Stack, nodes: String) -> Maybe<&2, Scope>:
   match right:
-    case "and": scope_from_stack(compound(String.split(left, ';')), "proves_and", stack)
-    case "or": scope_from_stack(compound(String.split(left, ';')), "proves_or", stack)
+    case "exists": scope_from_stack(compound(String.split(left, ';')), "proves_exists", stack, nodes)
+    case "and": scope_from_stack(compound(String.split(left, ';')), "proves_and", stack, nodes)
+    case "or": scope_from_stack(compound(String.split(left, ';')), "proves_or", stack, nodes)
     case _:
       +iff = List.contains(~String, ~String.eq, tokens, "i")
-      scope_from_stack(checked_line(iff, left, right), Bool.pick(String, iff, "proves_iff", "proves_equality"), stack)
+      scope_from_stack(checked_line(iff, left, right), Bool.pick(String, iff, "proves_iff", "proves_equality"), stack, nodes)
 
-def read_program_scope(left: String, right: String, +tokens: List<&2, String>) -> Maybe<&2, Scope>:
-  assemble(left, right, tokens, read_program(tokens, Stack{Nil{}}))
+# Packed rows intern repeated Lean subterms. Emit each once, and allow a
+# reference only to a preceding node in this row.
+def node_line(result: Stack, index: Nat, lines: List<&2, String>) -> Maybe<&2, List<&2, String>>:
+  match result:
+    case Stack{Con{expr, Nil{}}}: Some{Con{"  let node" ++ Nat.show(index) ++ " : Expr := " ++ expr ++ "\n", lines}}
+    case _: None{}
+
+def packed_nodes(rows: List<&2, String>, +index: Nat, nodes: Maybe<&2, List<&2, String>>,
+                 left: String, right: String) -> Maybe<&2, Scope>:
+  match rows nodes:
+    case Con{root, Nil{}} Some{lines}:
+      +tokens = String.split(root, ' ')
+      assemble(left, right, tokens, read_program(tokens, Stack{Nil{}}, index),
+        String.join(List.reverse(&2, String, lines), ""))
+    case Con{node, rest} Some{lines}:
+      packed_nodes(rest, 1n+index, node_line(read_program(String.split(node, ' '), Stack{Nil{}}, index), index, lines),
+        left, right)
+    case _ _: None{}
+
+def read_program_scope(left: String, right: String, +program: String) -> Maybe<&2, Scope>:
+  match program:
+    case SCon{Chr{126}, packed}: packed_nodes(String.split(packed, '|'), 0n, Some{Nil{}}, left, right)
+    case _:
+      +tokens = String.split(program, ' ')
+      assemble(left, right, tokens, read_program(tokens, Stack{Nil{}}, 0n), "")
 
 def read(fields: List<&2, String>) -> Maybe<&2, Scope>:
   match fields:
-    case Con{_, Con{"typed", Con{left, Con{right, Con{program, _}}}}}:
-      read_program_scope(left, right, String.split(program, ' '))
+    case Con{_, Con{"typed", Con{left, Con{right, Con{program, _}}}}}: read_program_scope(left, right, program)
     case _: None{}
 
 def scope_source(scope: Scope) -> String:
   match scope:
-    case Comparison{text, _, _, _, _}: text
+    case Comparison{text, _, _, _, _, _}: text
 
 def declarations(scope: Scope) -> String:
   match scope:
-    case Comparison{_, proof_name, origin, levels, statement}:
+    case Comparison{_, proof_name, origin, levels, nodes, statement}:
       "open Lean Elab Command in\n" ++
       "set_option maxRecDepth 8192 in\n" ++
       "set_option maxHeartbeats 8000000 in\n" ++
@@ -179,8 +210,9 @@ def declarations(scope: Scope) -> String:
       "  let nEquality (u : Level) := mkApp3 (mkConst ``Eq [u])\n" ++
       "  let nEquivalence := mkApp2 (mkConst ``Iff)\n" ++
       "  let nConjunction := mkApp2 (mkConst ``And)\n" ++
+      "  let nExists (u : Level) (n : Name) (d b : Expr) (i : BinderInfo) := mkApp2 (mkConst ``Exists [u]) d (.lam n d b i)\n" ++
       "  let nDisjunction := mkApp2 (mkConst ``Or)\n" ++
-      "  let statement : Expr := " ++ statement ++ "\n" ++
+      nodes ++ "  let statement : Expr := " ++ statement ++ "\n" ++
       "  let here ← getCurrNamespace\n" ++
       "  liftTermElabM do\n" ++
       "    unless ← Meta.isProp statement do\n" ++

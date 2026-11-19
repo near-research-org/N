@@ -50,3 +50,26 @@ for module in LabelingData PrimeLabeling Factorial BlockCount GeneralModel Gener
   echo "Checking $module"
   lean -j 1 -R "$source_dir" -o "$build/$module.olean" "$source_dir/$module.lean"
 done
+
+# Exercise the production importer against both pinned theorem declarations.
+{
+  printf '%s\n' 'import Mathlib' 'import PrimeLabeling' 'import FoxMooney'
+  cat "$repo"/src/lean/{TypedExtract,NativeExtract,Extract}.lean
+  printf '%s\n' '#n_extract "PrimeLabeling.prime_labeling_eight"' \
+    '#n_extract "PrimeSquare.General.fox_mooney_conjecture_4_4"'
+} > "$build/ExtractLabelings.lean"
+lean "$build/ExtractLabelings.lean" > "$build/labelings.tsv"
+for theorem in PrimeLabeling.prime_labeling_eight PrimeSquare.General.fox_mooney_conjecture_4_4; do
+  name=${theorem##*.}
+  awk -F '\t' -v theorem="$theorem" '$1 == "NEXTRACT" && $2 == theorem {
+    sub(/^NEXTRACT\t/, ""); print; found++
+  } END { if (found != 1) exit 1 }' "$build/labelings.tsv" > "$build/$name.tsv"
+  "$bend" "$repo/src/bend/TypedMain.bend" -- from-lean "$build/$name.tsv" "$build/$name.n"
+  "$bend" "$repo/src/bend/TypedMain.bend" -- lean "$build/$name.n" "$build/$name.lean" "$name"
+  {
+    printf '%s\n' 'import PrimeLabeling' 'import FoxMooney'
+    cat "$build/$name.lean"
+    printf '#check NCanonical.%s.Scope1.proves_exists\n' "$name"
+  } > "$build/CheckImported.lean"
+  lean "$build/CheckImported.lean"
+done

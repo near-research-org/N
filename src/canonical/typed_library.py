@@ -116,21 +116,12 @@ def imported_scope(catalog, name):
             return preferred[0]
         record = db.execute("SELECT scope FROM rules WHERE name = ?", (name,)).fetchone()
         if record:
-            fields = zlib.decompress(record[0]).decode().split("\t")
-            if fields[4].startswith("~"):
-                nodes = fields[4][1:].split("|")
-                for index, node in enumerate(nodes):
+            row = zlib.decompress(record[0]).decode()
+            program = row.split("\t")[4]
+            if program.startswith("~"):
+                for index, node in enumerate(program[1:].split("|")):
                     for token in node.split():
                         if token.startswith("#") and (not token[1:].isdigit() or int(token[1:]) >= index):
                             raise ValueError(f"Invalid subterm reference in the stored scope for {name}.")
-                pending = list(reversed(nodes.pop().split()))
-                words = []
-                while pending:
-                    token = pending.pop()
-                    if token.startswith("#"):
-                        pending.extend(reversed(nodes[int(token[1:])].split()))
-                    else:
-                        words.append(token)
-                fields[4] = " ".join(words)
-            return "\t".join(fields)
+            return row
     return None

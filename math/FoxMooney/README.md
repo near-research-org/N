@@ -46,28 +46,25 @@ two labels sharing a prime must occupy nonadjacent vertices.
 
 ## Where Lean-to-N stops
 
-The importer rejects both final declarations. In 4.2 the conclusion directly
-binds a labeling function with `Exists`. In 4.4 the named predicate
-`RingHasLabeling` unfolds to the same form. The importer also rejects
-`∃ x : Nat, x = 1`, its real-valued counterpart, and
-`∃ f : Fin 2 → Fin 2, f = id`. The first gap already appears with a scalar
-witness. A typed equality about the value
-of an already-given function on `Fin 2` imports successfully.
+Both final theorem statements round-trip through the typed N importer.
+The witness in each is one labeling function. Its injectivity, surjectivity,
+and coprimality on adjacent vertices all refer to that same function. The
+surjectivity clause introduces a second witness for each target label. The
+build checks that the Lean kernel accepts the reconstructed proposition
+against the original theorem and reuses its proof.
 
-The next shared step is to bind the function, supply a witness with
-`Exists.intro`, and use a witness from a given existential proposition.
-The same function must occur in the bijection and in both endpoint labels
-of the adjacency condition. A standalone `Function.Bijective f` conclusion
-is also rejected. `Nat.Coprime a b` can already import as a typed equality
-through `Nat.gcd a b = 1`. Typed statement import preserves the proposition
-using the Lean-side term metadata. In this project the importer accepts the
-statements of `coprime_of_disjoint_factor_support`, `disjoint_iff`,
-`adj_iff`, and `ringEquiv_val`. It rejects `label_bijective` and
-`ring_hasLabeling_of_hasLabeling`. Reconstructing the original proof in
-plain N also requires the operations that produced its witnesses.
+The first shared gap in a native proof is constructing a labeling function
+by composing a known labeling with the inverse of an equivalence. In 4.2,
+`subsetLabel s` looks up `label (vertexEquiv.symm s)`. In 4.4,
+`ring_hasLabeling_of_hasLabeling` opens the given block labeling and
+supplies `f ∘ (ringEquiv p q).symm` as its ring labeling. The statements
+of `label_bijective` and `ring_hasLabeling_of_hasLabeling` import. The
+data-valued definitions `subsetLabel`, `vertexEquiv`, and `ringEquiv`
+are rejected. Rebuilding the proof in N requires the maps as values, their
+inverse laws, and the witness introductions and eliminations that use them.
 
-For 4.2 those include finite subsets and the mask-to-subset equivalence. For
-4.4 they include the four constructors of `Block p q`, case analysis on those
+Further dependencies for 4.2 include finite subsets and the mask-to-subset
+equivalence. For 4.4 they include the four constructors of `Block p q`, case analysis on those
 constructors, and transfer of a labeling across `ringEquiv`. The finite
 certificates in both developments rely on checked reduction of decidable
 propositions. Their Lean proof terms remain part of the verification package.
@@ -86,4 +83,6 @@ lake exe cache get
 If the exact Mathlib revision is already built in another Lake project, set
 `FOX_MOONEY_LAKE_PROJECT` to its path. The checker generates its Lean input
 from the three N sources and rebuilds the proof modules in a temporary directory.
-The final declarations print their axiom dependencies.
+The final declarations print their axiom dependencies. The checker then
+imports both theorem statements into typed N and verifies the Lean emitted
+from each against the rebuilt proof module.

@@ -63,24 +63,6 @@ private def caption (side : Expr) (fallback : String) : String :=
     | [] => fallback
   | _ => fallback
 
-private partial def pushComparison (tokens : Tokens) (type : Expr) : Tokens :=
-  match type with
-  | .forallE name domain body info =>
-    ((pushComparison (pushExpr (pushName tokens name) domain) body).push
-      (binderToken info)).push "W"
-  | .mdata _ inner => pushComparison tokens inner
-  | _ =>
-    let args := type.getAppArgs
-    match type.getAppFn with
-    | .const ``Iff [] => (args.foldl pushExpr tokens).push "i"
-    | .const ``And [] => (args.foldl pushComparison tokens).push "j"
-    | .const ``Or [] => (args.foldl pushComparison tokens).push "k"
-    | .const ``Eq [level] =>
-      if args.size == 3 then
-        (args.foldl pushExpr (pushLevel tokens level)).push "U"
-      else tokens.push "unsupported"
-    | _ => tokens.push "unsupported"
-
 private def conclusion (type : Expr) : Expr :=
   type.getForallBody.consumeMData
 
@@ -90,7 +72,12 @@ def addressable (name : Name) : Bool :=
 
 private partial def knownFormula (e : Expr) : Bool :=
   let result := e.consumeMData
-  if result.isAppOfArity ``And 2 || result.isAppOfArity ``Or 2 then
+  if let .forallE _ _ body _ := result then knownFormula body
+  else if result.isAppOfArity ``Exists 2 then
+    match result.getAppArgs[1]!.consumeMData with
+    | .lam _ _ body _ => knownFormula body
+    | _ => false
+  else if result.isAppOfArity ``And 2 || result.isAppOfArity ``Or 2 then
     result.getAppArgs.all knownFormula
   else result.isAppOfArity ``Eq 3 || result.isAppOfArity ``Iff 2
 
@@ -99,13 +86,19 @@ private def relationSupported (type : Expr) : Bool := knownFormula (conclusion t
 private partial def leafCaptions (e : Expr) (path : String) : List String :=
   let e := e.consumeMData
   let args := e.getAppArgs
-  if e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
+  if let .forallE _ _ body _ := e then leafCaptions body (path ++ "G")
+  else if e.isAppOfArity ``Exists 2 then
+    match args[1]!.consumeMData with
+    | .lam _ _ body _ => leafCaptions body (path ++ "Witness")
+    | _ => []
+  else if e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
     leafCaptions args[0]! (path ++ "L") ++ leafCaptions args[1]! (path ++ "R")
   else [String.intercalate "," [if e.isAppOfArity ``Iff 2 then "i" else "e",
     caption args[args.size - 2]! (path ++ "lhs"), caption args.back! (path ++ "rhs")]]
 
 private def captions (e : Expr) : String × String :=
-  if e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
+  if e.isAppOfArity ``Exists 2 then (String.intercalate ";" (leafCaptions e ""), "exists")
+  else if e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
     (String.intercalate ";" (leafCaptions e ""), if e.isAppOfArity ``And 2 then "and" else "or")
   else
     let args := e.getAppArgs
@@ -149,8 +142,9 @@ def searchFields (name : Name) (type : Expr) : String := Id.run do
   let domains := binderDomains type
   let result := conclusion type
   let tag := if result.isAppOfArity ``Iff 2 then "iff " else if result.isAppOfArity ``And 2 then "and "
-             else if result.isAppOfArity ``Or 2 then "or " else ""
-  let wrap := fun e => if tag.isEmpty then patternText e else tag ++ patternText e ++ " @"
+             else if result.isAppOfArity ``Or 2 then "or " else if result.isAppOfArity ``Exists 2 then "exists " else ""
+  let wrap := fun e => if tag.isEmpty then patternText e else
+    tag ++ patternText e ++ " @"
   let givens := domains.zipIdx.map fun (dom, i) =>
     patternText (dom.liftLooseBVars 0 (domains.length - i))
   return String.intercalate "\t" [headKey left, headKey right, wrap left,
@@ -161,16 +155,7 @@ elab "#n_search_value" name:str origin:str : command => liftTermElabM do
   let some value := info.value? | throwError "expected a reconstructed typed scope"
   IO.println ("NSEARCH\t" ++ searchFields origin.getString.toName value)
 
-def exportType (name : Name) (params : List Name) (type : Expr) : Option String := do
-  guard (relationSupported type)
-  let tokens := pushComparison (pushList pushName (pushName #[] name) params) type
-  guard (!tokens.contains "unsupported")
-  let (left, right) := captions (conclusion type)
-  return String.intercalate "\t" [name.toString, "typed", left, right,
-    String.intercalate " " tokens.toList, searchFields name type]
-
--- The bulk library interns repeated subterms. Expanding each reference gives
--- the same postfix program used for individual N scope files.
+-- Intern repeated subterms for both individual scope files and the bulk library.
 private structure Packed where
   seen : Std.HashMap Expr Nat := {}
   nodes : Array String := #[]
@@ -201,6 +186,12 @@ private partial def packComparison (e : Expr) : StateM Packed (Array String) := 
       let lhs ← packComparison args[0]!
       let rhs ← packComparison args[1]!
       return (lhs ++ rhs).push (if goal.isAppOfArity ``And 2 then "j" else "k")
+    if goal.isAppOfArity ``Exists 2 then
+      let .const _ [level] := goal.getAppFn | return #[]
+      let .lam name domain body info := goal.getAppArgs[1]!.consumeMData | return #[]
+      let d ← packExpr domain
+      let b ← packComparison body
+      return pushName (pushLevel #[] level) name ++ #[d] ++ b ++ #[binderToken info, "l"]
     let args ← goal.getAppArgs.mapM packExpr
     if goal.isAppOfArity ``Iff 2 then return args.push "i"
     let .const _ [level] := goal.getAppFn | return #[]
@@ -221,6 +212,16 @@ private partial def reduceScope (type : Expr) : MetaM (Option Expr) := do
       let some rhs ← reduceScope e.getAppArgs[1]! | return none
       let combined := mkApp2 e.getAppFn lhs rhs
       return if knownFormula combined then some combined else none
+    if e.isAppOfArity ``Exists 2 then
+      let domain := e.getAppArgs[0]!
+      let pred := e.getAppArgs[1]!.consumeMData
+      let (name, info) := match pred with
+        | .lam n _ _ i => (n, i)
+        | _ => (`witness, BinderInfo.default)
+      return ← withLocalDecl name info domain fun witness => do
+        let some body ← reduceScope (mkApp pred witness).headBeta | return none
+        let predicate := Expr.lam name domain (body.abstract #[witness]) info
+        return some (mkApp2 e.getAppFn domain predicate)
     let .const name _ := e.getAppFn | return none
     let some (.defnInfo _) := (← getEnv).find? name | return none
     let reduced ← whnf e
@@ -232,20 +233,27 @@ def representedType (type : Expr) : MetaM (Option Expr) := do
   if relationSupported type then return some type
   let head := (conclusion type).getAppFn
   let .const name _ := head | return none
-  unless name == ``And || name == ``Or || ((← getEnv).find? name).any (fun
+  unless name == ``And || name == ``Or || name == ``Exists || ((← getEnv).find? name).any (fun
     | .defnInfo _ => true | _ => false) do return none
   try
     withOptions (fun opts => maxHeartbeats.set opts 50000) do
       withCurrHeartbeats (reduceScope type)
   catch _ => return none
 
-def packedRow (info : ConstantInfo) (type : Expr) : String := Id.run do
+private def packedScope (name : Name) (params : List Name) (type : Expr) : String := Id.run do
   let (body, state) := (packComparison type).run {}
-  let preamble := pushList pushName (pushName #[] info.name) info.levelParams
+  let preamble := pushList pushName (pushName #[] name) params
   let root := String.intercalate " " (preamble ++ body).toList
   let program := "~" ++ String.intercalate "|" (state.nodes.push root).toList
   let (left, right) := captions (conclusion type)
-  return String.intercalate "\t" [info.name.toString, "typed", left, right, program, searchFields info.name type]
+  return String.intercalate "\t" [name.toString, "typed", left, right, program, searchFields name type]
+
+def packedRow (info : ConstantInfo) (type : Expr) : String :=
+  packedScope info.name info.levelParams type
+
+def exportType (name : Name) (params : List Name) (type : Expr) : Option String := do
+  guard (relationSupported type && !type.hasMVar && !type.hasFVar)
+  return packedScope name params type
 
 def exportDecl (info : ConstantInfo) : MetaM (Option String) := do
   let input := if info.type == mkSort .zero then info.value?.getD info.type else info.type

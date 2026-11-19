@@ -57,6 +57,7 @@ def certify (scopeName : Name) (required : Bool)
   let result := statement.getForallBody.consumeMData
   let proved := scopeName ++ (if result.isAppOfArity ``Iff 2 then `Scope1.proves_iff
     else if result.isAppOfArity ``And 2 then `Scope1.proves_and
+    else if result.isAppOfArity ``Exists 2 then `Scope1.proves_exists
     else if result.isAppOfArity ``Or 2 then `Scope1.proves_or else `Scope1.proves_equality)
   if (← getEnv).contains proved then return
   for plan in encoded.splitOn "|" do
