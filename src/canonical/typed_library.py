@@ -66,6 +66,11 @@ def scope_fields(path):
     return None
 
 
+def has_stored_scopes(db):
+    # The prototype search index only held patterns, so it cannot supply an N scope.
+    return db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='exact'").fetchone() is not None
+
+
 def candidates(source, fields, legacy):
     left, right = fields[:2]
     database = index_path(source.parent / ".n-lean-catalog")
@@ -79,6 +84,8 @@ def candidates(source, fields, legacy):
             yield tuple(metadata[2:])
     if database.is_file():
         with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+            if not has_stored_scopes(db):
+                return
             for lhs, rhs in dict.fromkeys(((left, right), (right, left))):
                 for a, b in dict.fromkeys(((lhs, rhs), (lhs, "*"), ("*", rhs), ("*", "*"))):
                     for (scope,) in db.execute(
@@ -102,6 +109,8 @@ def imported_scope(catalog, name):
     if not database.is_file():
         return None
     with closing(sqlite3.connect(database.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        if not has_stored_scopes(db):
+            return None
         preferred = db.execute("SELECT scope FROM exact WHERE name = ?", (name,)).fetchone()
         if preferred:
             return preferred[0]
