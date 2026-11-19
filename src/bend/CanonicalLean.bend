@@ -821,9 +821,12 @@ def import_power_rules(args: List<&2, Lemmas.Argument>, +bindings: List<&2, Lemm
       ", Real.rpow_add " ++ positive_argument(formal, bindings) ++ import_power_rules(rest, bindings)
     case Con{_, rest}: import_power_rules(rest, bindings)
 
+def order_normalization() -> String:
+  "not_lt, not_le, ← le_iff_lt_or_eq, ← le_iff_lt_or_eq', ← le_iff_eq_or_lt, ← le_iff_eq_or_lt', ← ne_iff_lt_or_gt"
+
 def import_normalization(args: List<&2, Lemmas.Argument>, bindings: List<&2, Lemmas.Binding>,
                          products: Bool) -> String:
-  "[not_lt, not_le, sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, add_neg_cancel, neg_add_cancel, add_neg_cancel_left, neg_add_cancel_left, add_zero, zero_add, pow_zero, pow_one, div_eq_mul_inv, one_mul, mul_one, Real.exp_add" ++
+  "[" ++ order_normalization() ++ ", sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, add_neg_cancel, neg_add_cancel, add_neg_cancel_left, neg_add_cancel_left, add_zero, zero_add, pow_zero, pow_one, div_eq_mul_inv, one_mul, mul_one, Real.exp_add" ++
     Bool.pick(String, products, ", inv_neg, add_mul, mul_add, neg_mul, mul_neg, inv_one, mul_zero, zero_mul, add_comm, add_left_comm", "") ++
     import_power_rules(args, bindings) ++ "]"
 
@@ -873,6 +876,7 @@ def comparison_value(comparison: Lemmas.Comparison, +reading: Reading) -> String
   match comparison:
     case Lemmas.Comparison{relation, C.Statement{_, left, right}}:
       ordinary_comparison(relation, value(reading, left), value(reading, right))
+    case Lemmas.Either{_, p, q}: "(" ++ comparison_value(p, reading) ++ " ∨ " ++ comparison_value(q, reading) ++ ")"
 
 def chain_steps(steps: List<&2, Backchain.Step>, +reading: Reading, +indent: String) -> String:
   match steps:
@@ -886,16 +890,15 @@ def chain_tactics(proof: Backchain.Proof, reading: Reading, +indent: String) -> 
   match proof:
     case Backchain.Proof{steps, Lemmas.Use{line, reverse}}:
       chain_steps(steps, reading, indent) ++ indent ++
-        "simpa only [not_lt, not_le, div_eq_mul_inv, one_mul, mul_one] using " ++ oriented_comparison(reverse, "line" ++ Nat.show(line)) ++ "\n\n"
+        "simpa only [" ++ order_normalization() ++ ", div_eq_mul_inv, one_mul, mul_one] using " ++
+        oriented_comparison(reverse, "line" ++ Nat.show(line)) ++ "\n\n"
 
 def render_application(application: Lemmas.Application, +name: String, +names: List<&2, String>,
                        +reading: Reading, assumptions: String, goal: C.Statement) -> String:
   match application:
-    case Lemmas.Application{Lemmas.NativeProof{source, steps},
-         Lemmas.Sequent{premises, Lemmas.Comparison{_, C.Statement{+line, left, right}}}, reverse, +bindings, evidence}:
+    case Lemmas.Application{Lemmas.NativeProof{source, +facts, C.Statement{+line, left, right}, steps}, reverse, +bindings, evidence}:
       +provider = name ++ ".Imported"
       +target = {C.Statement{line, left, right} : C.Statement}
-      +facts = Lemmas.statements(premises)
       +formals = sort_names(collect(Con{target, facts}, False{}, Nil{}))
       proof_declaration(provider, formals, reading,
         default_positivity(formals, Nil{}) ++ fields(facts, reading), target,
@@ -904,7 +907,7 @@ def render_application(application: Lemmas.Application, +name: String, +names: L
         "  -- N applied " ++ printable_filename(source) ++ "\n  exact " ++
         oriented(reverse, "(@" ++ declaration_name(provider, line) ++
           substituted_args(formals, bindings) ++ substituted_domains(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
-    case Lemmas.Application{Lemmas.LeanApplication{theorem_name, args}, _, reverse, bindings, evidence}:
+    case Lemmas.Application{Lemmas.LeanApplication{theorem_name, args}, reverse, bindings, evidence}:
       proof_declaration(name, names, reading, assumptions, goal,
         mathlib_tactic("  ", theorem_name, args, reverse, bindings, evidence, False{}))
 
@@ -917,13 +920,13 @@ def found_chain(found: Maybe<&2, Backchain.Proof>, +name: String, +names: List<&
 
 def render_native_plan(plan: Search.Plan, +name: String, +names: List<&2, String>,
                        bases: List<&2, String>, +reading: Reading, assumptions: String,
-                       +sequent: Lemmas.Sequent, library: List<&2, Lemmas.Candidate>) -> String:
-  match plan sequent:
-    case Search.Solved{steps} Lemmas.Sequent{_, Lemmas.Comparison{_, goal}}:
+                       premises: List<&2, Lemmas.Comparison>, +goal: C.Statement, library: List<&2, Lemmas.Candidate>) -> String:
+  match plan:
+    case Search.Solved{steps}:
       proof_declaration(name, names, reading, assumptions, goal,
         proof_normalize(reading, bases) ++ proof_steps(Search.Solved{steps}))
-    case Search.Unresolved{} Lemmas.Sequent{premises, Lemmas.Comparison{+relation, +goal}}:
-      found_chain(Backchain.prove(library, Lemmas.Comparison{relation, goal}, premises, String.eq(reading_name(reading), "amount")),
+    case Search.Unresolved{}:
+      found_chain(Backchain.prove(library, Lemmas.Comparison{Lemmas.Equal{}, goal}, premises, String.eq(reading_name(reading), "amount")),
         name, names, bases, reading, assumptions, goal)
 
 def render_search(application: Maybe<&2, Lemmas.Application>, name: String, names: List<&2, String>,
@@ -934,7 +937,7 @@ def render_search(application: Maybe<&2, Lemmas.Application>, name: String, name
       render_application(matched, name, names, reading, assumptions, goal)
     case None{} Lemmas.Sequent{+premises, Lemmas.Comparison{Lemmas.Equal{}, C.Statement{line, +left, +right}}}:
       render_native_plan(Search.plan(Lemmas.equalities(premises), left, right), name, names, bases, reading, assumptions,
-        Lemmas.Sequent{premises, Lemmas.Comparison{Lemmas.Equal{}, C.Statement{line, left, right}}}, library)
+        premises, C.Statement{line, left, right}, library)
     case _ _: ""
 
 def needs_lemma(goal: C.Statement) -> Bool:

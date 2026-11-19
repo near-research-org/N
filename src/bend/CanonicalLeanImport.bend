@@ -98,8 +98,23 @@ def read_relation(found: Char & Lemmas.Relation, encoded: String, line: Nat,
   match found:
     case (mark, rel): read_comparison(String.split(encoded, mark), line, rel, rest)
 
-def read_statement(+encoded: String, line: Nat, rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
-  read_relation(relation(encoded), encoded, line, rest)
+def join_alternatives(stack: Maybe<&2, List<&2, Lemmas.Comparison>>, line: Nat) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
+  match stack:
+    case Some{Con{right, Con{left, rest}}}: Some{Con{Lemmas.Either{line, left, right}, rest}}
+    case _: None{}
+
+def read_formula(tokens: List<&2, String>, +line: Nat, stack: Maybe<&2, List<&2, Lemmas.Comparison>>,
+                 rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
+  match tokens stack rest:
+    case Nil{} Some{Con{formula, Nil{}}} Some{tail}: Some{Con{formula, tail}}
+    case Con{"or", more} Some{items} Some{tail}:
+      read_formula(more, line, join_alternatives(Some{items}, line), Some{tail})
+    case Con{+atom, more} Some{items} Some{tail}:
+      read_formula(more, line, read_relation(relation(atom), atom, line, Some{items}), Some{tail})
+    case _ _ _: None{}
+
+def read_statement(encoded: String, line: Nat, rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
+  read_formula(String.split(encoded, ','), line, Some{Nil{}}, rest)
 
 def statements(encoded: List<&2, String>, +line: Nat) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
   match encoded:
@@ -193,10 +208,6 @@ def entries(rows: List<&2, String>) -> List<&2, Record>:
     case Nil{}: Nil{}
     case Con{row, rest}: prepend(decoded_entry(C.utf_go(row, C.UTF{True{}, 0, 0, 0, ""})), entries(rest))
 
-def numbered(comparison: Lemmas.Comparison, line: Nat) -> Lemmas.Comparison:
-  match comparison:
-    case Lemmas.Comparison{relation, C.Statement{_, a, b}}: Lemmas.Comparison{relation, C.Statement{line, a, b}}
-
 def direction(kind: Connective, +shared: List<&2, Lemmas.Comparison>, +left: Lemmas.Comparison,
               +right: Lemmas.Comparison, +first: Bool) -> Lemmas.Sequent:
   match kind:
@@ -204,9 +215,9 @@ def direction(kind: Connective, +shared: List<&2, Lemmas.Comparison>, +left: Lem
       +line = {1n+List.length(&2, Lemmas.Comparison, shared) : Nat}
       +given = Bool.pick(Lemmas.Comparison, first, left, right)
       +goal = Bool.pick(Lemmas.Comparison, first, right, left)
-      Lemmas.Sequent{List.append(&2, Lemmas.Comparison, shared, [numbered(given, line)]), numbered(goal, 1n+line)}
+      Lemmas.Sequent{List.append(&2, Lemmas.Comparison, shared, [Lemmas.numbered(given, line)]), Lemmas.numbered(goal, 1n+line)}
     case Conjunction{}:
-      Lemmas.Sequent{shared, numbered(Bool.pick(Lemmas.Comparison, first, left, right), 1n+List.length(&2, Lemmas.Comparison, shared))}
+      Lemmas.Sequent{shared, Lemmas.numbered(Bool.pick(Lemmas.Comparison, first, left, right), 1n+List.length(&2, Lemmas.Comparison, shared))}
 
 def projection(kind: Connective, first: Bool) -> List<&2, Lemmas.Argument>:
   match kind:

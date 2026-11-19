@@ -27,6 +27,10 @@ class MathlibCoverage(NamedTuple):
     reusable: int
     exact: int
     total: int
+    typed: int
+    environment_typed: int
+    public_typed: int
+    addressable: int
 
 
 ORDER_HEADER = "N order 1\n"
@@ -40,6 +44,14 @@ def namespace_for(source):
     if not stem or not stem[0].isalpha():
         stem = "Source" + stem
     return "NCanonical." + stem
+
+
+def typed_scope(source):
+    companion = Path(str(source) + ".scope")
+    if not companion.is_file():
+        return False
+    with companion.open(encoding="utf-8") as metadata:
+        return metadata.readline() == SCOPE_HEADER and metadata.readline().split("\t", 2)[1:2] == ["typed"]
 
 
 def emit_source(source, *, reading="real", namespace=None, inputs=(), results=(), bindings=None,
@@ -76,12 +88,19 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
     for symbol, facts in (domains or {}).items():
         for fact in facts:
             args.extend(("--" + fact, symbol))
+    typed = typed_scope(source)
+    if typed:
+        if any((inputs, results, bindings, domains, shrink, differentiate, integrate,
+                ode_state, ode_slope, ode_time, scope)) or reading != "real":
+            raise LeanEmitError("Typed scopes preserve their input domains and accept only a namespace override.")
+        args = [namespace] if namespace is not None else []
+    driver = root / "src/bend" / ("TypedMain.bend" if typed else "main.bend")
     executable = find_bend(bend)
     with tempfile.TemporaryDirectory(prefix="n-bend-lean-") as temp:
         output = Path(temp) / "Generated.lean"
         try:
             result = subprocess.run(
-                [executable, str(root / "src/bend/main.bend"), "--", "lean",
+                [executable, str(driver), "--", "lean",
                  str(source), str(output), *args],
                 cwd=root, capture_output=True, text=True, timeout=120, check=False,
             )
@@ -184,11 +203,12 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
     root = Path(root).resolve()
     lean, paths = lean_environment(root)
     existing = Path(source).read_text(encoding="utf-8") if source else "import Mathlib"
-    extractor = (root / "src/lean/Extract.lean").read_text(encoding="utf-8")
+    extractor = "\n".join((root / "src/lean" / file).read_text(encoding="utf-8")
+                          for file in ("TypedExtract.lean", "Extract.lean"))
     if declaration is None:
         command = "#n_extract_mathlib"
     else:
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9₀-₉_']*(?:\.[A-Za-z][A-Za-z0-9₀-₉_']*)*", declaration):
+        if not declaration or any(ord(c) < 32 or ord(c) == 127 for c in declaration):
             raise LeanEmitError("Use a qualified Lean declaration name.")
         command = "#n_extract " + json.dumps(declaration, ensure_ascii=False)
     with tempfile.TemporaryDirectory(prefix="n-lean-extract-") as temp:
@@ -208,9 +228,12 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
     counts = [line.removeprefix("NEXTRACT_COUNT\t") for line in data if line.startswith("NEXTRACT_COUNT\t")]
     exact = [line.removeprefix("NEXTRACT_EXACT\t") for line in data if line.startswith("NEXTRACT_EXACT\t")]
     origins = [m.groups() for line in data if (m := re.fullmatch(r"NEXTRACT_MATHLIB\t(\d+)\t(\d+)\t(\d+)", line))]
-    if declaration is None and len(counts) == len(exact) == len(origins) == 1:
-        return rows, int(counts[0]), int(exact[0]), MathlibCoverage(*map(int, origins[0]))
-    if declaration is not None and len(rows) == 1 and rows[0].split("\t", 1)[0] == declaration:
+    typed = [m.groups() for line in data if (m := re.fullmatch(r"NEXTRACT_TYPED\t(\d+)\t(\d+)\t(\d+)\t(\d+)", line))]
+    if declaration is None and len(counts) == len(exact) == len(origins) == len(typed) == 1:
+        environment_typed, mathlib_typed, public_typed, addressable = map(int, typed[0])
+        coverage = MathlibCoverage(*map(int, origins[0]), mathlib_typed, environment_typed, public_typed, addressable)
+        return rows, int(counts[0]), int(exact[0]), coverage
+    if declaration is not None and len(rows) == 1:
         return rows, 1, 1, None
     raise LeanEmitError("Lean did not produce the expected comparison records.")
 
@@ -233,19 +256,20 @@ def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
     """Extract the exact Lean type; have Bend render its supported N comparison."""
     root = Path(root).resolve()
     rows, _ = extract_comparisons(declaration, source=source, root=root)
+    reading = rows[0].split("\t", 2)[1]
+    driver = root / "src/bend" / ("TypedMain.bend" if reading == "typed" else "main.bend")
     with tempfile.TemporaryDirectory(prefix="n-lean-to-n-") as temp:
         record = Path(temp) / "statement.tsv"
         output = Path(temp) / "Statement.conjecture.n"
         record.write_text(rows[0] + "\n", encoding="utf-8")
         try:
-            result = subprocess.run([find_bend(bend), str(root / "src/bend/main.bend"), "--", "from-lean",
+            result = subprocess.run([find_bend(bend), str(driver), "--", "from-lean",
                                      str(record), str(output)], cwd=root, text=True,
                                     capture_output=True, timeout=120, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise CompilerUnavailable(f"Unable to run the Bend statement importer: {exc}") from exc
         if result.returncode or not output.is_file():
             raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
-        reading = rows[0].split("\t", 2)[1]
         companion = Path(str(output) + ".scope")
         metadata = companion.read_text(encoding="utf-8") if companion.is_file() else None
         return output.read_text(encoding="utf-8"), reading, metadata

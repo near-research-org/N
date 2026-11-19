@@ -246,17 +246,43 @@ comparisons.
 
 ### Bring a Lean statement into N
 
-The prototype reads elaborated Lean declaration types. Bend renders their
+The importer reads elaborated Lean declaration types. Bend renders their
 givens and conclusion as an N conjecture. It handles real equalities and
 equality premises involving signed sums and products of exponential factors.
 Sums and differences in an exponent become repeated forward and reverse spins.
 For a variable base or turn size, an exact import requires the Lean
 statement to already include its positivity premise. The command reports
-the N reading and rejects statements it cannot represent with their givens. For\nthe amount reading, the exporter has already erased the common base, so the\nimporter uses ε as the common base.
+the N reading. For the amount reading, the exporter has already erased the
+common base, so the importer uses ε as the common base.
 
 ```sh
 python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
 ```
+
+When an equality has other types or terms, the importer can keep the typed
+scope directly.
+
+```sh
+python3 n.py from-lean List.reverse_reverse -o Reverse.n
+python3 n.py lean Reverse.n -o Reverse.lean
+```
+
+This writes `ε ↑ reverse_lhs ≅ ε ↑ rhs`. The two names refer to the typed
+expressions in `Reverse.n.scope`. The companion records the binders, universe
+parameters, named definitions, and arguments. For this example, the left
+side applies `List.reverse` twice and the right side is the bound list.
+Keep the source and companion together. Bend reconstructs the type through
+the Lean backend. If the original declaration is available, Lean checks
+the type against it and also emits `Scope1.proves_equality` using that
+declaration. For locally defined statements whose names are absent, it emits
+`Scope1.statement` and checks the named references used in the type.
+
+To emit Lean from an existing pair directly with Bend, use
+`bend src/bend/TypedMain.bend -- lean Reverse.n Reverse.lean`.
+
+Typed scopes carry the source theorem's exact domains, including when a
+real expression has no positivity premise. Their types can be round-tripped
+without adding their domains or operations to the arithmetic searcher.
 
 An imported strict comparison introduces a fresh positive turn on the right.
 For example, Lean's `a < b` appears as `ε↑b ε↓a ≅ ε ↑ step1`. A weak comparison
@@ -273,7 +299,11 @@ Each keeps the shared givens. One adds `P` and concludes `Q`, and the other
 adds `Q` and concludes `P`. Bend can select either direction from the catalog.
 The Lean output combines their proofs into `Scope1.proves_iff`. For `P ∧ Q`,
 both scopes start from the same givens, and `Scope1.proves_and` combines their
-conclusions. Either conjunct can also serve as a catalog lemma.
+conclusions. Either conjunct can also serve as a catalog lemma. A disjunction
+whose alternatives are a strict comparison and equality of the same endpoints
+uses the existing weak-order scopes. Other disjunctions of supported
+comparisons retain their alternatives, and using a disjunctive given requires
+proving the goal in each case.
 
 A product introduces a base at the first factor's value and turns that base
 by the other factor. The result is a positive magnitude, so signed expressions
@@ -301,8 +331,9 @@ python3 n.py lean-library -o .n-lean-catalog
 python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
 ```
 
-The catalog reports exact and reusable coverage for the whole imported Lean
-environment and for declarations defined in Mathlib modules. For reuse, it
+The catalog reports arithmetic search coverage and the number of declarations
+eligible for typed equality import, for the whole imported Lean environment
+and for declarations defined in Mathlib modules. For reuse, it
 can specialize polymorphic lemmas to the reals and
 instantiate real parameters with positive N sizes. For a conjecture with givens such as
 `ε↑d ε↑i ≅ ε↑d ε↑j` and goal `ε↑i ≅ ε↑j`, Bend matches the imported
