@@ -295,9 +295,45 @@ def exportDecl (info : ConstantInfo) (specialize : Bool) : MetaM (Option String)
   withOptions (fun opts => maxHeartbeats.set opts 50000) do
     withCurrHeartbeats (translate info.name.toString type {} specialize)
 
+-- A signed amount observation denotes an actual real-valued function. The
+-- output may be zero or negative without introducing a zero-sized N turn.
+private def additiveDefinition (info : ConstantInfo) : MetaM (Option String) := do
+  let .defnInfo d := info | return none
+  unless d.safety == .safe && d.levelParams.isEmpty && d.type.isForall do return none
+  forallTelescope d.type fun xs result => do
+    unless result == realType && xs.size ≤ letters.size do return none
+    for x in xs do unless (← inferType x) == realType do return none
+    let value ← zetaReduce (mkAppN d.value xs).headBeta
+    let some terms ← signedSum atom value xs true | return none
+    let mut total := 0
+    let names := (letters.extract 0 xs.size).qsort (· < ·)
+    let mut tokens := #[]
+    let mut used := #[]
+    for t in terms do
+      if let some n := t.atom.toNat? then
+        total := total + n
+        if total > 65536 then return none
+        tokens := tokens.push t.render
+      else
+        let some index := (Array.range xs.size).find? (fun j => realLetter j == t.atom) | return none
+        let s := String.singleton names[index]!
+        used := used.push s
+        tokens := tokens.push ((if t.forward then "+" else "-") ++ s)
+    for c in names do
+      let n := String.singleton c
+      unless used.contains n do tokens := (tokens.push ("+" ++ n)).push ("-" ++ n)
+    if tokens.isEmpty then tokens := #["+1", "-1"]
+    return some (String.intercalate "\t" [info.name.toString, "observation", String.intercalate " " tokens.toList])
+
 elab "#n_extract" name:str : command => liftTermElabM do
   let n := name.getString.toName
   let some info := (← getEnv).find? n | throwError "Lean declaration {n} was not found"
+  if let some value ← additiveDefinition info then
+    IO.println ("NEXTRACT\t" ++ value)
+    return
+  if let some native ← NNativeExtract.exportDecl info then
+    IO.println ("NEXTRACT\t" ++ native)
+    return
   let arithmetic ← try exportDecl info false catch _ => pure none
   let found ← match arithmetic with
     | some row => pure (some row)

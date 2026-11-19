@@ -366,6 +366,105 @@ class ToolchainTests(unittest.TestCase):
         checked, messages = lean.check_lean(rebuilt, root=ROOT)
         self.assertTrue(checked, messages)
 
+    def test_native_declarations_survive_with_only_n_sources(self):
+        with tempfile.TemporaryDirectory() as temp:
+            base = Path(temp)
+            original = base / "Original.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "noncomputable def turnFraction : ℝ := 3 / 4\n"
+                "theorem nativeChain {α : Sort u} (a b c d : α) "
+                "(h : a = b) (i : c = b) (j : c = d) : a = d := (h.trans i.symm).trans j\n"
+                "def nativeFalse : Prop := ∀ {α : Type} (a b : α), a = b\n")
+            native = base / "native"
+            native.mkdir()
+            for target, filename, expected in (
+                ("turnFraction", "Fraction.n", "subdivision"),
+                ("nativeChain", "Chain.conjecture.n", "equality"),
+                ("nativeFalse", "False.conjecture.n", "equality"),
+            ):
+                source, reading, metadata = lean.lean_to_n_bundle(target, source=original)
+                self.assertEqual(reading, expected)
+                self.assertIsNone(metadata)
+                n.write_lean_import(source, metadata, native / filename)
+            self.assertEqual(sorted(p.suffix for p in native.iterdir()), [".n"] * 3)
+            self.assertEqual((native / "Fraction.n").read_text(),
+                "ε↑τ ε↑τ ε↑τ ≅ ε ↑ turnFraction ε ↑ turnFraction ε ↑ turnFraction ε ↑ turnFraction\n")
+            self.assertEqual(len((native / "Chain.conjecture.n").read_text().strip().split("\n\n")), 4)
+            self.assertNotIn("nativeChain", (native / "Chain.conjecture.n").read_text())
+            chain = lean.emit_source(native / "Chain.conjecture.n", namespace="NativeChain")
+            checked, log = lean.check_lean(chain + """
+example {α : Sort u} (a b c d : α) (h : a = b) (i : c = b) (j : c = d) : a = d :=
+  NCanonical.NativeChain.Scope4.proves_equality a b c d h i j
+""", root=ROOT)
+            self.assertTrue(checked, log)
+            fraction = lean.emit_source(native / "Fraction.n", namespace="NativeFraction")
+            checked, log = lean.check_lean(fraction + """
+example : NCanonical.NativeFraction.«NAmount.turnFraction» = (3 / 4 : ℝ) := by
+  norm_num [NCanonical.NativeFraction.«NAmount.turnFraction»]
+""", root=ROOT)
+            self.assertTrue(checked, log)
+            wrong = lean.emit_source(native / "False.conjecture.n")
+            self.assertNotIn("theorem Scope1.proves_equality", wrong)
+            checked, _ = lean.check_lean(wrong, root=ROOT)
+            self.assertFalse(checked)
+
+    def test_core_only_module_and_real_function_bodies(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            core = directory / "CoreOnly.lean"
+            core.write_text(
+                "theorem reverseChain {α : Sort u} (x y z : α) (h : x = y) (k : y = z) : z = x := "
+                "(h.trans k).symm\n")
+            source, reading, metadata = lean.lean_to_n_bundle("reverseChain", source=core)
+            self.assertEqual(reading, "equality")
+            self.assertIsNone(metadata)
+            proof = directory / "Chain.n"
+            n.write_lean_import(source, None, proof)
+            emitted = lean.emit_source(proof, namespace="Pure")
+            ok, log = lean.check_lean(emitted + """
+example {α : Sort u} (x y z : α) (h : x = y) (k : y = z) : z = x :=
+  NCanonical.Pure.Scope3.proves_equality x y z h k
+""", root=ROOT)
+            self.assertTrue(ok, log)
+            definitions = directory / "Offset.lean"
+            definitions.write_text("import Mathlib\ndef offset (x y : ℝ) := x + x - y + 3\n"
+                                   "def keepSecond (_x y : ℝ) := y\n")
+            for name, value in (("offset", "x + x - y + 3"), ("keepSecond", "y")):
+                source, reading, metadata = lean.lean_to_n_bundle(name, source=definitions)
+                self.assertEqual(reading, "observation")
+                self.assertIsNone(metadata)
+                native = directory / "Function.n"
+                n.write_lean_import(source, None, native)
+                emitted = lean.emit_source(native, namespace="Recovered")
+                ok, log = lean.check_lean(emitted + f"""
+example (x y : ℝ) : NCanonical.Recovered.Scope1.amountValue1 x y = {value} := by
+  unfold NCanonical.Recovered.Scope1.amountValue1
+  ring
+""", root=ROOT)
+                self.assertTrue(ok, log)
+
+    def test_positive_count_observation_checks_at_every_natural_index(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Counts.lean"
+            original.write_text("def sumSteps (x y : Nat) := x + y + 2\n"
+                                "def useRec (n : Nat) := Nat.rec (motive := fun _ => Nat) 0 (fun _ p => Nat.succ p) n\n")
+            body, reading, metadata = lean.lean_to_n_bundle("sumSteps", source=original)
+            self.assertEqual(reading, "observation")
+            self.assertIsNone(metadata)
+            native = directory / "Count.n"
+            n.write_lean_import(body, None, native)
+            emitted = lean.emit_source(native, namespace="Count")
+            checked, log = lean.check_lean(emitted + """
+example (x y : Nat) : NCanonical.Count.Scope1.countValue1 x y = x + y + 2 := by
+  unfold NCanonical.Count.Scope1.countValue1
+  omega
+""", root=ROOT)
+            self.assertTrue(checked, log)
+            with self.assertRaisesRegex(lean.LeanEmitError, "outside the N importer's supported fragment"):
+                lean.lean_to_n_bundle("useRec", source=original)
+
     def test_typed_fallback_preserves_unrestricted_real_power(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Outside.lean"
