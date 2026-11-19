@@ -319,6 +319,90 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_bend_selects_the_imported_rewrite_before_lean_checks_it(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            (temp / "Two.n").write_text("ε↑τ ε↑τ ≅ ε ↑ two\n", encoding="utf-8")
+            source = temp / "TwoMinusOne.proof.n"
+            source.write_text("ε ↑ two ε↓τ ≅ ε↑τ\n", encoding="utf-8")
+            generated = lean.emit_source(source)
+        self.assertIn("-- N selected line1 (reverse)", generated)
+        self.assertIn("-- Intermediate N goal: ε↑τ ε↑τ ε↓τ ≅ ε↑τ", generated)
+        self.assertIn("    rewrite [← line1]", generated)
+        self.assertNotIn("first |", generated.split("theorem Scope1.proves_line2", 1)[1])
+        accepted, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(accepted, messages)
+
+    def test_bend_fills_in_two_rewrites_for_a_telescoping_comparison(self):
+        lines = ("ε↑a ε↓b ≅ ε↑u", "ε↑b ε↓c ≅ ε↑v", "ε↑u ε↑v ≅ ε↑a ε↓c")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "Telescope.proof.n"
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            generated = lean.emit_source(path)
+            path.write_text(lines[0] + "\n" + lines[2] + "\n", encoding="utf-8")
+            incomplete = lean.emit_source(path)
+        proof = generated.split("theorem Scope1.proves_line3", 1)[1]
+        self.assertLess(proof.index("rewrite [← line1]"), proof.index("rewrite [← line2]"))
+        self.assertIn("-- Intermediate N goal: ε↑a ε↓b ε↑b ε↓c ≅ ε↑a ε↓c", proof)
+        self.assertNotIn("first |", proof)
+        self.assertNotIn("-- N selected", incomplete)
+        accepted, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(accepted, messages)
+        self.assertFalse(lean.check_lean(incomplete, root=ROOT)[0])
+
+    def test_bend_can_expand_all_four_edges_in_a_path_equality(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "RectanglePaths.proof.n"
+            path.write_text("\n".join((
+                "ε↑b ε↓a ≅ ε↑u", "ε↑d ε↓b ≅ ε↑v", "ε↑c ε↓a ≅ ε↑p",
+                "ε↑d ε↓c ≅ ε↑q", "ε↑u ε↑v ≅ ε↑p ε↑q",
+            )) + "\n", encoding="utf-8")
+            generated = lean.emit_source(path)
+        proof = generated.split("theorem Scope1.proves_line5", 1)[1]
+        self.assertEqual(proof.count("-- N selected"), 4)
+        self.assertNotIn("first |", proof)
+        accepted, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(accepted, messages)
+
+    def test_bend_reuses_a_rectangle_lemma_from_another_file(self):
+        example = ROOT / "research" / "canonical" / "proof-reuse"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            provider = temp / "RectanglePaths.proof.n"
+            provider.write_bytes((example / provider.name).read_bytes())
+            checked, messages = lean.check_lean(lean.emit_source(provider), root=ROOT)
+            self.assertTrue(checked, messages)
+
+            client = temp / "RenamedRectangle.proof.n"
+            source = (example / client.name).read_text(encoding="utf-8")
+            # This sibling has the right goal shape but omits an edge. It cannot
+            # supply a checked theorem even when the client itself has every edge.
+            (temp / "BrokenRectangle.proof.n").write_text(source.split("\n", 1)[1], encoding="utf-8")
+            client.write_text(source, encoding="utf-8")
+            for reading in ("real", "amount"):
+                with self.subTest(reading=reading):
+                    generated = lean.emit_source(client, reading=reading)
+                    proof = generated.split("theorem Scope1.proves_line5", 1)[1]
+                    self.assertIn("-- N applied RectanglePaths.proof.n", proof)
+                    self.assertIn("exact (@Scope1.Imported.proves_line5", proof)
+                    self.assertIn("line4 line3 (Eq.symm line2) line1)", proof)
+                    self.assertEqual(proof.split(":= by\n", 1)[1].count("  exact "), 1)
+                    self.assertNotIn("-- N selected", proof)
+                    checked, messages = lean.check_lean(generated, root=ROOT)
+                    self.assertTrue(checked, messages)
+
+            client.write_text(source.split("\n", 1)[1], encoding="utf-8")
+            incomplete = lean.emit_source(client)
+            self.assertNotIn("-- N applied", incomplete)
+            self.assertFalse(lean.check_lean(incomplete, root=ROOT)[0])
+
+    def test_native_search_stops_running_a_rewrite_that_reintroduces_its_symbol(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "CircularExpansion.proof.n"
+            path.write_text("ε↑a ε↑b ≅ ε↑a\nε↑a ≅ ε↑b\n", encoding="utf-8")
+            generated = lean.emit_source(path)
+        self.assertNotIn("-- N selected", generated)
+
     def test_automatic_imports_extend_the_scope_used_by_functions_and_derivatives(self):
         from src.canonical.math import solve_scope
 

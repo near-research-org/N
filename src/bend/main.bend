@@ -7,6 +7,7 @@ import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalWords.bend as Words
+import ./CanonicalLemmaSearch.bend as Lemmas
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -142,17 +143,83 @@ type Request is Data:
   TranspileN{output: Maybe<&2, String>}
   LeanN{output: Maybe<&2, String>, options: List<&2, L.Option>}
 
-def report_lean(result: L.Output, output: Maybe<&2, String>) -> IO(Unit):
-  match result:
-    case L.Generated{source}: emit_target(output, source)
-    case L.Invalid{message}: IO.die(Unit, 2, message)
+def keep_lean_imports(definitions: List<&2, Auto.Definition>, +lean: String) -> String:
+  match definitions:
+    case Nil{}: lean
+    case _:
+      Auto.lean_source("NCanonical.ImportedAmounts", definitions) ++
+        String.drop(lean, String.length("import Mathlib\n"))
 
-def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, path: String, request: Request) -> IO(Unit):
+def emit_scoped_lean(result: L.Output, definitions: List<&2, Auto.Definition>,
+                     output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case L.Invalid{message}: IO.die(Unit, 2, message)
+    case L.Generated{source}: emit_target(output, keep_lean_imports(definitions, source))
+
+def add_local_lemmas(requested: List<&2, String>, scopes: List<&2, C.Scope>,
+                     file: String, library: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+  match requested:
+    case Nil{}: Lemmas.from_scopes(scopes, file, library)
+    case _: library
+
+def add_proof_file(parsed: C.Compilation, file: String, library: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+  match parsed:
+    case C.Rejected{_}: library
+    case C.Compiled{+scopes, _, _}:
+      add_local_lemmas(Auto.requested_scopes(scopes, Nil{}), scopes, file, library)
+
+def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
+                    library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
+  match info:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}:
+      do IO<List<&2, Lemmas.Candidate>>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        return add_proof_file(Words.compile(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), file, library)
+    case _: IO.pure(List<&2, Lemmas.Candidate>, library)
+
+def proof_library(names: List<&2, String>, +directory: String, library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
+  match names:
+    case Nil{}: IO.pure(List<&2, Lemmas.Candidate>, library)
+    case Con{+name, rest}:
+      do IO<List<&2, Lemmas.Candidate>>:
+        info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(directory ++ name)
+        next : List<&2, Lemmas.Candidate> <- read_proof_file(info, directory ++ name, name, library)
+        proof_library(rest, directory, next)
+
+def sibling_proof_names(names: List<&2, String>, +entry: String) -> List<&2, String>:
+  match names:
+    case Nil{}: Nil{}
+    case Con{+name, rest}:
+      +siblings = sibling_proof_names(rest, entry)
+      Bool.pick(List<&2, String>, {String.ends_with(name, ".proof.n") && Bool.not(String.eq(name, entry)) : Bool},
+        Con{name, siblings}, siblings)
+
+def sibling_proofs(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String,
+                   entry: String) -> IO(List<&2, Lemmas.Candidate>):
+  match result:
+    case Fail{_}: IO.pure(List<&2, Lemmas.Candidate>, Nil{})
+    case Done{names}:
+      proof_library(List.sort(~String, ~String.is_ge, sibling_proof_names(names, entry)),
+        directory, Nil{})
+
+def emit_lean_request(prove: Bool, scopes: List<&2, C.Scope>, +path: String, options: List<&2, L.Option>,
+                      definitions: List<&2, Auto.Definition>, output: Maybe<&2, String>) -> IO(Unit):
+  match prove:
+    case False{}: emit_scoped_lean(L.emit_parsed(scopes, path, options, Nil{}), definitions, output)
+    case True{}:
+      +entry = L.filename(String.split(path, '/'))
+      +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
+      do IO<Unit>:
+        entries : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
+        library : List<&2, Lemmas.Candidate> <- sibling_proofs(entries, directory, entry)
+        emit_scoped_lean(L.emit_parsed(scopes, path, options, library), definitions, output)
+
+def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, +path: String, request: Request) -> IO(Unit):
   match request:
     case CheckN{}:
       IO.print("N syntax valid: " ++ Nat.show(scopes) ++ " scope(s), " ++ Nat.show(statements) ++ " statement/expression(s); semantics not checked")
     case TranspileN{output}: emit_target(output, C.document_json(document))
-    case LeanN{output, args}: report_lean(L.emit_parsed(document, path, args), output)
+    case LeanN{output, args}: emit_lean_request(String.ends_with(path, ".proof.n"), document, path, args, Nil{}, output)
 
 def read_export(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
@@ -215,28 +282,15 @@ type NamedN is Data:
   ClosedN{root: Auto.Definition}
   ScopedN{document: List<&2, C.Scope>, requested: List<&2, String>}
 
-def keep_lean_imports(definitions: List<&2, Auto.Definition>, +lean: String) -> String:
-  match definitions:
-    case Nil{}: lean
-    case _:
-      Auto.lean_source("NCanonical.ImportedAmounts", definitions) ++
-        String.drop(lean, String.length("import Mathlib\n"))
-
-def emit_scoped_lean(result: L.Output, definitions: List<&2, Auto.Definition>,
-                     output: Maybe<&2, String>) -> IO(Unit):
-  match result:
-    case L.Invalid{message}: IO.die(Unit, 2, message)
-    case L.Generated{source}: emit_target(output, keep_lean_imports(definitions, source))
-
 def report_scoped(linked: Result<&2, &2, String, List<&2, C.Scope>>,
-                  used: Result<&2, &2, String, List<&2, Auto.Definition>>, path: String, request: Request) -> IO(Unit):
+                  used: Result<&2, &2, String, List<&2, Auto.Definition>>, +path: String, request: Request) -> IO(Unit):
   match linked used request:
     case Fail{message} _ _: IO.die(Unit, 1, message)
     case _ Fail{message} _: IO.die(Unit, 1, message)
     case Done{_} Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
     case Done{scopes} Done{definitions} TranspileN{output}: emit_target(output, Auto.scope_json(scopes, definitions))
     case Done{scopes} Done{definitions} LeanN{output, options}:
-      emit_scoped_lean(L.emit_parsed(scopes, path, options), definitions, output)
+      emit_lean_request(String.ends_with(path, ".proof.n"), scopes, path, options, definitions, output)
 
 def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: String, request: Request) -> IO(Unit):
   match named:

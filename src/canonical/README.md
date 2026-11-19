@@ -219,6 +219,18 @@ an existing output file. Direct Bend emission is also available.
 bend src/bend/main.bend lean Rectangle.proof.n Rectangle.lean
 ```
 
+Bend searches backward from the final comparison. It can use a lemma from a
+sibling `*.proof.n` file when its conclusion matches the goal and its premises
+match the scope's givens under the same variable substitution. Equality may be
+used in either direction. The library currently uses self-contained scopes of
+`ε` comparisons that Bend can prove by local rewrites and signed cancellation.
+Lean checks the generated lemma and its application.
+
+The [rectangle example](../../research/canonical/proof-reuse) proves a path
+identity in one file and uses it in one theorem application in a second file
+with renamed variables and reordered givens. Removing one of the edge
+comparisons leaves the claim unproved.
+
 The [certificate sources](../../research/canonical/certificates) use the
 same N syntax as ordinary scopes. They carry the exact boundary algebra
 for the rectangular integral, affine pullback, and Green circulation
