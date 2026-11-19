@@ -5,7 +5,7 @@ import unittest
 import sympy as sp
 
 from src.canonical.compiler import compile_text
-from src.canonical.examples import configuration, source_examples, verify_examples
+from src.canonical.examples import calculus_residuals, configuration, source_examples, verify_examples
 from src.canonical.math import solve_scope
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +15,7 @@ class DocumentedExamples(unittest.TestCase):
     def test_entire_published_example_sequence(self):
         report = verify_examples(ROOT)
         failures = [row for row in report['examples'] if row['status'] != 'verified']
-        self.assertEqual(report['example_count'], 32)
+        self.assertEqual(report['example_count'], 35)
         self.assertEqual(failures, [])
         self.assertEqual(report['status'], 'verified')
 
@@ -38,6 +38,33 @@ class DocumentedExamples(unittest.TestCase):
         ir = compile_text('ε↑a ≅ ε↑τ ε↑τ\n\nε↑a ≅ ε↑τ ε↑τ ε↑τ\n', root=ROOT)
         values = [solve_scope(scope).solutions[0]['a'] for scope in ir['scopes']]
         self.assertEqual(values, [2, 3])
+
+    def test_changing_mixed_primitive_breaks_both_rectangle_integrals(self):
+        source = source_examples(ROOT/'research/EXAMPLES.md')[33]
+        changed = source.replace("P↑f ≅ ε↑m ε↑m", "P↑f ≅ ε↑m")
+        self.assertNotEqual(source, changed)
+        scope = compile_text(changed, root=ROOT)['scopes'][0]
+        inputs, assumptions = configuration(33)
+        result = solve_scope(scope, inputs=inputs, assumptions=assumptions)
+        self.assertEqual(result.status, 'solved')
+        outputs, = result.solutions
+        residuals = calculus_residuals(33, outputs, result.model.symbols)
+        self.assertNotEqual(sp.simplify(residuals['rectangle x then y']), 0)
+        self.assertNotEqual(sp.simplify(residuals['rectangle y then x']), 0)
+
+    def test_signed_area_weight_breaks_the_affine_pullback(self):
+        source = source_examples(ROOT/'research/EXAMPLES.md')[34]
+        changed = source.replace("ε↑f ε↑f ε↑f ε↑f ε↑f ε↑f", "ε↓f ε↓f ε↓f ε↓f ε↓f ε↓f")
+        self.assertNotEqual(source, changed)
+        scope = compile_text(changed, root=ROOT)['scopes'][0]
+        inputs, assumptions = configuration(34)
+        result = solve_scope(scope, inputs=inputs, assumptions=assumptions)
+        self.assertEqual(result.status, 'solved')
+        outputs, = result.solutions
+        residuals = calculus_residuals(34, outputs, result.model.symbols)
+        self.assertEqual(sp.simplify(residuals['Jacobian determinant']), 0)
+        self.assertNotEqual(sp.simplify(residuals['absolute determinant weight']), 0)
+        self.assertNotEqual(sp.simplify(residuals['affine change of variables']), 0)
 
     def test_integration_constant_is_added_to_the_value(self):
         # Source changed to shift the exponent: it cannot pass as e^x + C.

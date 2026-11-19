@@ -113,7 +113,7 @@ python3 n.py examples
 python3 -m unittest discover -s tests -p 'test_canonical_*.py'
 ```
 
-The acceptance command extracts all 32 native examples from the documentation,
+The acceptance command extracts all 35 native examples from the documentation,
 compiles them through Bend, and solves the generated equations with their
 stated independent variables and domains. It checks the resulting expressions
 against the documented mathematics. Derivatives, integrals, initial values,
@@ -167,7 +167,35 @@ reading `τ` in a base position has no Lean form and is rejected. The amount
 reading rejects mixed bases but never reads the common base, so a common `τ`
 base is accepted there. The circle reading rejects every base other than `ε`.
 A namespace given with `--namespace` is always nested under `NCanonical`. `tests/test_canonical_lean.py`
-transpiles all 32 documented examples and requires Lean to accept them.
+transpiles all 35 documented examples and requires Lean to accept them.
+
+### Prove a final comparison from N
+
+Write the given comparisons first and the claim as the final comparison
+in each selected scope of a source named `*.proof.n`. Use the real or amount
+reading. The standard `lean` command transpiles through Bend and writes the
+certificate after Lean checks it.
+
+```sh
+python3 n.py lean research/canonical/certificates/Rectangle.proof.n -o Rectangle.lean
+```
+
+The generated `ScopeK.proves_lineN` theorem takes the previous comparisons
+and any domain metadata as premises. Its conclusion is the final comparison,
+with the source line number in the theorem name. A failed check preserves
+an existing output file. Direct Bend emission is also available.
+
+```sh
+bend src/bend/main.bend lean Rectangle.proof.n Rectangle.lean
+```
+
+The [certificate sources](../../research/canonical/certificates) use the
+same N syntax as ordinary scopes. They carry the exact boundary algebra
+for the rectangular integral, affine pullback, and Green circulation
+examples, and the finite cancellation in the annular Möbius weight.
+The calculus examples also run separate symbolic integral checks in the
+acceptance suite. The certificate conclusions are the displayed N
+comparisons.
 
 ### Choose a view in Lean
 

@@ -223,18 +223,18 @@ def holes(statements: List<&2, C.Statement>) -> String:
     case Nil{}: ""
     case Con{_, rest}: C.join(", ", "?_", holes(rest))
 
-def base_lemmas(names: List<&2, String>) -> String:
+def base_lemmas(names: List<&2, String>, +prefix: String) -> String:
   match names:
     case Nil{}: ""
     case Con{name, rest}:
-      "Real.rpow_def_of_pos hS.pos_" ++ tag(name) ++ ", " ++ base_lemmas(rest)
+      "Real.rpow_def_of_pos " ++ prefix ++ "pos_" ++ tag(name) ++ ", " ++ base_lemmas(rest, prefix)
 
 def amount_proofs(statements: List<&2, C.Statement>, +bullet: String, +pad: String) -> String:
   match statements:
     case Nil{}: ""
     case Con{C.Statement{line, left, right}, rest}:
       bullet ++ "have hline := hS.line" ++ Nat.show(line) ++ "\n" ++
-      pad ++ "simp only [" ++ base_lemmas(sort_names(collect_terms(left, True{}, collect_terms(right, True{}, Nil{})))) ++
+      pad ++ "simp only [" ++ base_lemmas(sort_names(collect_terms(left, True{}, collect_terms(right, True{}, Nil{}))), "hS.") ++
       "← Real.exp_add, Real.exp_eq_exp] at hline\n" ++
       pad ++ "linear_combination hline\n" ++ amount_proofs(rest, bullet, pad)
 
@@ -688,6 +688,49 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       derivatives_text(name, inputs, type_text, option_names("--differentiate", options)) ++
       integral_text(List.contains(~String, ~String.eq, inputs, integrated), name, inputs, type_text, integrated)
 
+# Proof mode treats the earlier comparisons as hypotheses and the final one
+# as a goal. All proof search in the generated file is checked by the kernel.
+def proof_assumptions(lines: List<&2, String>) -> String:
+  match lines:
+    case Nil{}: ""
+    case Con{line, rest}:
+      +body = String.trim(line)
+      Bool.pick(String, String.is_empty(body), "", "\n    (" ++ body ++ ")") ++ proof_assumptions(rest)
+
+def proof_normalize(reading: Reading, bases: List<&2, String>) -> String:
+  match reading:
+    case RealReading{}:
+      "  try simp only [" ++ base_lemmas(bases, "") ++ "← Real.exp_add, Real.exp_eq_exp, one_mul, mul_one] at *\n"
+    case _: ""
+
+def prove_comparison(statements: List<&2, C.Statement>, +name: String, +names: List<&2, String>,
+                     +bases: List<&2, String>, +reading: Reading, +assumptions: String) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{line, left, right}, Nil{}}:
+      "set_option linter.unreachableTactic false in\n" ++
+      "set_option linter.unusedTactic false in\n" ++
+      "theorem " ++ name ++ ".proves_line" ++ Nat.show(line) ++ binders(names, True{}) ++
+      proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
+      value(reading, left) ++ " = " ++ value(reading, right) ++ " := by\n" ++
+      proof_normalize(reading, bases) ++
+      "  all_goals try subst_vars\n" ++
+      "  all_goals first | assumption | rfl | (ring; done) | (grobner; done) | nlinarith\n\n"
+    case Con{statement, rest}:
+      prove_comparison(rest, name, names, bases, reading, assumptions ++ fields([statement], reading))
+
+def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
+               +reading: Reading, +options: List<&2, Option>) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +lines = comparisons(statements)
+      +names = sort_names(collect(lines, False{}, Nil{}))
+      +bases = sort_names(collect(lines, True{}, Nil{}))
+      prove_comparison(lines, name, names, bases, reading,
+        Bool.pick(String, is_real(reading), default_positivity(bases, options), "") ++
+        metadata_fields(names, options))
+
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
     case Nil{}: ""
@@ -699,7 +742,7 @@ def source_abbrev(empty: Bool, name: String, statements: List<&2, C.Statement>) 
     case True{}: "abbrev " ++ name ++ ".source : String := \"" ++ source_literal(statements) ++ "\"\n\n"
     case False{}: ""
 
-def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Reading, +options: List<&2, Option>, +names: List<&2, String>, +facts: String) -> String:
+def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Reading, +options: List<&2, Option>, +names: List<&2, String>, +facts: String, prove: Bool) -> String:
   +name = "Scope" ++ Nat.show(index)
   +ode = ode_settings(options)
   "/-- Scope " ++ Nat.show(index) ++ " (" ++ reading_name(reading) ++ " reading).\n\n```text\n" ++
@@ -708,15 +751,16 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   structure_text(String.is_empty(facts), name, names, facts, options) ++
   relation_text(String.is_empty(facts), name, names) ++
   amount_theorem(reading, name, names, comparisons(statements)) ++
+  proof_text(prove, statements, name, reading, options) ++
   function_text(name, names, options, returned_names(options, names)) ++
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++
   observations(statements, name, 1n, reading) ++ "\n"
 
-def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>) -> String:
+def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, prove: Bool) -> String:
   +names = sort_names(collect(statements, False{}, Nil{}))
   scope_body(statements, index, reading, options, names,
     Bool.pick(String, is_real(reading), default_positivity(sort_names(collect(statements, True{}, Nil{})), options), "") ++
-    metadata_fields(names, options) ++ fields(comparisons(statements), reading))
+    metadata_fields(names, options) ++ fields(comparisons(statements), reading), prove)
 
 def term_valid(reading: Reading, common: String, base: String, amount: String) -> Bool:
   match reading:
@@ -746,12 +790,12 @@ def validate_statements(statements: List<&2, C.Statement>, +reading: Reading) ->
 def selected(+index: Nat, +selection: String) -> Bool:
   {String.is_empty(selection) || String.eq(Nat.show(index), selection) : Bool}
 
-def scopes_text(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading, +options: List<&2, Option>) -> String:
+def scopes_text(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading, +options: List<&2, Option>, +prove: Bool) -> String:
   match scopes:
     case Nil{}: ""
     case Con{C.Scope{statements}, rest}:
-      Bool.pick(String, selected(index, selection), scope_text(statements, index, reading, options), "") ++
-      scopes_text(rest, 1n+index, selection, reading, options)
+      Bool.pick(String, selected(index, selection), scope_text(statements, index, reading, options, prove), "") ++
+      scopes_text(rest, 1n+index, selection, reading, options, prove)
 
 def validate_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading) -> String:
   match scopes:
@@ -1042,27 +1086,43 @@ def ode_errors(scopes: List<&2, C.Scope>, selection: String, +ode: Ode) -> Strin
   match ode:
     case Ode{states, slopes, _, _}: validate_ode(ode_active(states, slopes), scopes, selection, ode)
 
-def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
+def check_proof_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String) -> String:
+  match scopes:
+    case Nil{}: ""
+    case Con{C.Scope{statements}, rest}:
+      C.join("\n", Bool.pick(String, {selected(index, selection) &&
+        List.is_empty(&2, C.Statement, comparisons(statements)) : Bool},
+        ".proof.n requires a comparison in scope " ++ Nat.show(index), ""),
+        check_proof_scopes(rest, 1n+index, selection))
+
+def proof_errors(prove: Bool, reading: Reading, scopes: List<&2, C.Scope>, selection: String) -> String:
+  match prove reading:
+    case False{} _: ""
+    case True{} CircleReading{}: ".proof.n requires the real or amount interpretation"
+    case True{} _: check_proof_scopes(scopes, 1n, selection)
+
+def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>, +prove: Bool) -> Output:
   +names = collect_scopes(scopes, 1n, selection, Nil{})
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
     C.join("\n", option_errors(options, names, options),
       C.join("\n", validate_result_scopes(scopes, 1n, selection, options),
         C.join("\n", validate_varying_scopes(scopes, selection, options, varying_options()),
-          ode_errors(scopes, selection, ode_settings(options)))))),
-    full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
+          C.join("\n", ode_errors(scopes, selection, ode_settings(options)),
+            proof_errors(prove, reading, scopes, selection)))))),
+    full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options), prove))
 
-def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
+def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String, +prove: Bool) -> Output:
   match valid mode:
     case False{} _: Invalid{"the namespace must be a dotted ASCII identifier that Lean accepts"}
-    case True{} "real": emit_reading(scopes, namespace, setting("--scope", options, ""), RealReading{}, options)
-    case True{} "amount": emit_reading(scopes, namespace, setting("--scope", options, ""), AmountReading{}, options)
-    case True{} "circle": emit_reading(scopes, namespace, setting("--scope", options, ""), CircleReading{}, options)
+    case True{} "real": emit_reading(scopes, namespace, setting("--scope", options, ""), RealReading{}, options, prove)
+    case True{} "amount": emit_reading(scopes, namespace, setting("--scope", options, ""), AmountReading{}, options, prove)
+    case True{} "circle": emit_reading(scopes, namespace, setting("--scope", options, ""), CircleReading{}, options, prove)
     case _ _: Invalid{"choose a Lean interpretation: real, amount or circle"}
 
-def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>) -> Output:
+def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, prove: Bool) -> Output:
   emit_valid_namespace(namespace_valid(String.split(namespace, '.')), scopes, namespace, options,
-    setting("--interpretation", options, "real"))
+    setting("--interpretation", options, "real"), prove)
 
-def emit(+scopes: List<&2, C.Scope>, path: String, args: List<String>) -> Output:
+def emit(+scopes: List<&2, C.Scope>, +path: String, args: List<String>) -> Output:
   +options = parse_options(args)
-  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options)
+  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, String.ends_with(path, ".proof.n"))

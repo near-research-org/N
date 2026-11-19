@@ -513,6 +513,70 @@ ordinary math; no native projection operator is being invented.
 The real exponential's self-derivative from example 16 does not apply
 unchanged to this circular quantity.
 
+## 33. Both integration orders on a rectangle
+
+```text
+ε↑x ε↑y ≅ ε↑f
+ε↑x ≅ X↑τ
+ε↑y ≅ Y↑τ
+X↑y ≅ ε↑p
+X↑x ε↑p ε↑p ≅ ε↑u ε↑u
+Y↑y ε↑p ε↑p ≅ ε↑v ε↑v
+ε↑p ≅ P↑τ
+P↑f ≅ ε↑m ε↑m
+```
+
+\[
+f=x+y,\qquad
+u=\tfrac12x^2+xy,\qquad
+v=xy+\tfrac12y^2,\qquad
+m=\tfrac12xy(x+y).
+\]
+
+The checks derive \(u_x=f,\ v_y=f,\ m_y=u,\ m_x=v\) from the solved scope.
+On \([a,b]\times[c,d]\), both iterated integrals equal the alternating
+corner sum \(m(b,d)-m(a,d)-m(b,c)+m(a,c)\), or
+\((b-a)(d-c)(a+b+c+d)/2\). The polynomial identity also holds for the
+signed integrals when either interval is reversed.
+
+## 34. Change of variables with moving bounds
+
+```text
+ε↓x ε↓x ε↑y ≅ ε↑u
+ε↑y ε↑y ε↑y ≅ ε↑v
+ε↑u ε↑v ≅ ε↑f
+ε↑f ε↑f ε↑f ε↑f ε↑f ε↑f ≅ ε↑g
+ε↓τ ε↓τ ε↓τ ε↓τ ε↓τ ε↓τ ≅ ε↑j
+```
+
+The coordinate map has \(u=-2x+y\), \(v=3y\), and determinant \(j=-6\).
+The density \(u+v\) becomes \(f=-2x+4y\), and its weighted pullback is
+\(g=6f\). The checks derive the Jacobian from the solved coordinates and
+use its absolute value for the area multiplier.
+
+For \(a\le b\) and \(c\le d\), the rectangle \([a,b]\times[c,d]\) has image
+with \(3c\le v\le 3d\) and \(-2b+v/3\le u\le -2a+v/3\).
+The endpoints for \(u\) depend on \(v\), and their order is reversed by
+the negative coefficient of \(x\). Integrating \(u+v\) over this image
+and integrating \(g\) over the original rectangle give the same result.
+
+## 35. Green's circulation identity on a rectangle
+
+```text
+ε↓y ≅ ε↑p ε↑p
+ε↑x ≅ ε↑q ε↑q
+```
+
+The field is \((p,q)=(-y/2,x/2)\). Its curl \(\partial_xq-\partial_yp\)
+equals \(1\). The checks integrate the four oriented sides of
+\([a,b]\times[c,d]\) counterclockwise and compare the circulation with the
+double integral of the curl. Both equal \((b-a)(d-c)\).
+
+Examples 33–35 use exact symbolic calculations on the polynomials solved
+from the N source. Their calculus operations and region bounds are stated
+here in ordinary mathematics. The checks cover these explicit examples.
+
+
 ## What these examples establish
 
 The displayed statements describe specific quantities through shared
