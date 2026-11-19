@@ -429,6 +429,29 @@ it can derive `a < c` from `a < b` and `b < c`, then use that intermediate
 comparison to prove `c⁻¹ < a⁻¹` for positive amounts. Lean checks each
 application in the generated proof.
 
+### Resume backward search on an imported conjecture
+
+`python3 n.py search Goal.conjecture.n --seconds 60 -o Proof.lean` starts a
+search from the final comparison of a typed N scope. Run the same command
+again to resume its frontier. Use `--checkpoint PATH` to choose where it
+lives. The search reads sibling N scopes and the directory's indexed
+`.n-lean-catalog.typed.sqlite3`. If the typed scopes refer to a project outside
+Mathlib, use `--project PATH`, supply the compiled modules with `--module NAME`,
+and include their directory on `LEAN_PATH`.
+
+Bend matches a scope's conclusion to the current goal and adds its missing
+premises to the branch. It also uses local comparisons in either direction
+and can rewrite an individual occurrence. Search alternates between extending
+branches and reading additional pages of the catalog. Returning to the same
+open comparisons and givens along a branch prunes that cycle.
+
+An `unresolved` report gives the checkpoint and the number of pending branches.
+Complete candidate derivations go to the Lean kernel for replay and an axiom
+audit. Only an accepted derivation writes the output file. This is a search
+over the imported typed fragment. Its syntactic matching makes no completeness
+guarantee for Lean or for arbitrary N derivations. The ordinary `n.py lean`
+command also tries this search when direct typed theorem reuse fails.
+
 ### Choose a view in Lean
 
 Save this comparison as `Addition.n`.
