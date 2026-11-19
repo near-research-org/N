@@ -258,6 +258,7 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT, typed_reco
                 if package:
                     build = package / ".lake/build/lib/lean"
                     compiled_paths.append(build)
+                    compiled_paths.extend(sorted((package / ".lake/packages").glob("*/.lake/build/lib/lean")))
                     # A package can use a custom source directory. Its already
                     # built module gives the qualified name in that case.
                     for base in original.parents:
