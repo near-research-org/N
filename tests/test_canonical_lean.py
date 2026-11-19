@@ -449,7 +449,7 @@ example (x y : ℝ) : NCanonical.Recovered.Scope1.amountValue1 x y = {value} := 
             directory = Path(temp)
             original = directory / "Counts.lean"
             original.write_text("def sumSteps (x y : Nat) := x + y + 2\n"
-                                "def useRec (n : Nat) := Nat.rec (motive := fun _ => Nat) 0 (fun _ p => Nat.succ p) n\n")
+                                "def squareState (n : Nat) := Nat.rec (motive := fun _ => Nat) 2 (fun _ p => p * p) n\n")
             body, reading, metadata = lean.lean_to_n_bundle("sumSteps", source=original)
             self.assertEqual(reading, "observation")
             self.assertIsNone(metadata)
@@ -463,7 +463,64 @@ example (x y : Nat) : NCanonical.Count.Scope1.countValue1 x y = x + y + 2 := by
 """, root=ROOT)
             self.assertTrue(checked, log)
             with self.assertRaisesRegex(lean.LeanEmitError, "outside the N importer's supported fragment"):
-                lean.lean_to_n_bundle("useRec", source=original)
+                lean.lean_to_n_bundle("squareState", source=original)
+
+    def test_nat_recursor_preserves_arbitrary_dependent_states(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            native = directory / "Counts.n"
+            body, reading, metadata = lean.lean_to_n_bundle("Nat.rec")
+            self.assertEqual(reading, "countRecursor")
+            self.assertEqual(body, "ε↑a ε↑τ ≅ ε↑b\n")
+            self.assertIsNone(metadata)
+            n.write_lean_import(body, None, native)
+            emitted = lean.emit_source(native, namespace="CountRule")
+            checked, log = lean.check_lean(emitted + """
+example (P : Nat → Sort u) (base : P 0) (step : ∀ n, P n → P n.succ) (n : Nat) :
+    NCanonical.CountRule.Scope1.recurse P base step n = Nat.rec (motive := P) base step n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => exact congrArg (step n) ih
+example (P : Nat → Prop) (base : P 0) (step : ∀ n, P n → P n.succ) : ∀ n, P n :=
+  NCanonical.CountRule.Scope1.recurse P base step
+""", root=ROOT)
+            self.assertTrue(checked, log)
+
+    def test_nat_rec_round_trip_at_every_index(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Original.lean"
+            declarations = {
+                "naturalStep": ("Nat", "1", "previous + previous + index", "recCount"),
+                "doubleState": ("ℝ", "1", "previous + previous", "recAmount"),
+                "signedState": ("ℝ", "0", "previous - (index : ℝ)", "recAmount"),
+            }
+            definitions = {"import": "import Mathlib\n"}
+            for name, (domain, seed, step, _) in declarations.items():
+                definitions[name] = (f"noncomputable def {name} (n : Nat) : {domain} := "
+                    f"Nat.rec (motive := fun _ => {domain}) {seed} (fun index previous => {step}) n\n")
+            original.write_text("".join(definitions.values()))
+            for name, (_, _, _, view) in declarations.items():
+                with self.subTest(name=name):
+                    body, reading, metadata = lean.lean_to_n_bundle(name, source=original)
+                    self.assertEqual(reading, "recurrence")
+                    self.assertIsNone(metadata)
+                    self.assertEqual(body.splitlines()[1], "ε↑a ε↑τ ≅ ε↑b")
+                    native = directory / "Recovered.n"
+                    n.write_lean_import(body, None, native)
+                    emitted = lean.emit_source(native, namespace="Recovered")
+                    proof = f"""
+{definitions[name]}
+example (n : Nat) : NCanonical.Recovered.Scope1.{view} n = {name} n := by
+  induction n with
+  | zero => rw [NCanonical.Recovered.Scope1.{view}_zero]; simp [{name}]
+  | succ n ih =>
+    rw [NCanonical.Recovered.Scope1.{view}_succ, ih]
+    dsimp only [NCanonical.Recovered.Scope1.{view}Step, {name}, Nat.rec] <;> first | omega | ring
+"""
+                    checked, log = lean.check_lean(emitted + proof, root=ROOT)
+                    self.assertTrue(checked, log)
+                    self.assertIn(f"{view}_induction", emitted)
 
     def test_typed_fallback_preserves_unrestricted_real_power(self):
         with tempfile.TemporaryDirectory() as temp:

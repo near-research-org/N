@@ -59,8 +59,17 @@ def observation(parts: List<&2, String>) -> Maybe<&2, String>:
     case Con{x, rest}: join(turn(x), observation(rest), " ")
     case _: None{}
 
+def recurrence(seed: Maybe<&2, String>, step: Maybe<&2, String>) -> Maybe<&2, String>:
+  match seed step:
+    case Some{initial} Some{+body}:
+      Some{initial ++ "ε↑a ε↑τ ≅ ε↑b\n" ++ String.take(body, Nat.sub(String.length(body), 1n)) ++ " ≅ ε↑s\n"}
+    case _ _: None{}
+
 def source(row: List<&2, String>) -> Maybe<&2, String>:
   match row:
+    case Con{_, Con{"countRecursor", Nil{}}}: Some{"ε↑a ε↑τ ≅ ε↑b\n"}
+    case Con{_, Con{"recurrence", Con{seed, Con{step, Nil{}}}}}:
+      recurrence(observation(String.split(seed, ' ')), observation(String.split(step, ' ')))
     case Con{_, Con{"equality", Con{body, Nil{}}}}: scopes(String.split(body, '|'))
     case Con{_, Con{"observation", Con{body, Nil{}}}}: observation(String.split(body, ' '))
     case Con{_, Con{"subdivision", Con{name, Con{n, Con{d, Nil{}}}}}}:

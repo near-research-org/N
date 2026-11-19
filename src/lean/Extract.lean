@@ -325,9 +325,51 @@ private def additiveDefinition (info : ConstantInfo) : MetaM (Option String) := 
     if tokens.isEmpty then tokens := #["+1", "-1"]
     return some (String.intercalate "\t" [info.name.toString, "observation", String.intercalate " " tokens.toList])
 
+private def recTokens (terms : List Spin) : Option String := do
+  let mut tokens := #[]
+  let mut count := 0
+  for t in terms do
+    let sign := if t.forward then "+" else "-"
+    if t.atom == "a" then tokens := tokens.push (sign ++ "r")
+    else if t.atom == "index" then
+      tokens := (tokens.push (sign ++ "a")).push (if t.forward then "-1" else "+1")
+    else
+      let n ← t.atom.toNat?
+      count := count+n
+      guard (count ≤ 65536)
+      tokens := tokens.push (sign ++ t.atom)
+  if tokens.isEmpty then return "+1 -1"
+  return String.intercalate " " tokens.toList
+
+private def realRecurrence (info : ConstantInfo) : MetaM (Option String) := do
+  let .defnInfo d := info | return none
+  unless d.safety == .safe && d.type.isForall && d.type.getForallBody == realType do return none
+  forallTelescope d.type fun xs _ => do
+    unless xs.size == 1 && (← inferType xs[0]!) == mkConst ``Nat do return none
+    let value ← zetaReduce (mkAppN d.value xs).headBeta
+    unless value.isAppOfArity ``Nat.rec 4 do return none
+    let args := value.getAppArgs
+    unless args[3]! == xs[0]! do return none
+    unless ← isDefEq args[0]! (mkLambda `index .default (mkConst ``Nat) realType) do return none
+    let some initial ← signedSum atom args[1]! #[] true | return none
+    let some seed := recTokens initial | return none
+    withLocalDeclD `index (mkConst ``Nat) fun index =>
+      withLocalDeclD `previous realType fun previous => do
+        let cast ← mkAppOptM ``Nat.cast #[some realType, none, some index]
+        let encode := fun e vars => do
+          if ← isDefEq e cast then return some "index"
+          atom e vars
+        let body ← zetaReduce (mkAppN args[2]! #[index, previous]).headBeta
+        let some step ← signedSum encode body #[previous] true | return none
+        let some text := recTokens step | return none
+        return some (String.intercalate "\t" [info.name.toString, "recurrence", seed, text])
+
 elab "#n_extract" name:str : command => liftTermElabM do
   let n := name.getString.toName
   let some info := (← getEnv).find? n | throwError "Lean declaration {n} was not found"
+  if let some row ← realRecurrence info then
+    IO.println ("NEXTRACT\t" ++ row)
+    return
   if let some value ← additiveDefinition info then
     IO.println ("NEXTRACT\t" ++ value)
     return

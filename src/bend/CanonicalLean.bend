@@ -286,6 +286,9 @@ def value_type(reading: Reading) -> String:
 # After canceling opposite turns, the remaining forward symbols supply their
 # indices and one unit each. Only emit a total Nat value when its minimum
 # represented count is positive.
+def local_amount(+x: String) -> Bool:
+  {Nat.is_eq(String.length(x), 1n) && Bool.not(reserved(x)) : Bool}
+
 def count_value(terms: List<&2, C.Term>, +forward: Nat, +reverse: Nat, variables: String) -> Maybe<&2, String>:
   match terms:
     case Nil{}:
@@ -294,7 +297,7 @@ def count_value(terms: List<&2, C.Term>, +forward: Nat, +reverse: Nat, variables
     case Con{C.Spin{"ε", True{}, "τ", False{}}, rest}: count_value(rest, 1n+forward, reverse, variables)
     case Con{C.Spin{"ε", False{}, "τ", False{}}, rest}: count_value(rest, forward, 1n+reverse, variables)
     case Con{C.Spin{"ε", True{}, +x, False{}}, rest}:
-      Bool.pick(Maybe<&2, String>, NativeEq.variable(x),
+      Bool.pick(Maybe<&2, String>, local_amount(x),
         count_value(rest, 1n+forward, reverse, C.join(" + ", variables, ident(x))), None{})
     case _: None{}
 
@@ -309,6 +312,119 @@ def signed_count(valid: Bool, direct: Maybe<&2, String>, left: List<&2, C.Term>)
     case True{} Some{value}: Some{value}
     case True{} None{}: count_value(Search.balance(left, Nil{}), 0n, 0n, "")
     case False{} _: None{}
+
+# Seed observation, successor comparison, next-state comparison. These are
+# independent roles even when their current scalar values happen to coincide.
+def closed_seed(terms: List<&2, C.Term>) -> Bool:
+  match terms:
+    case Nil{}: True{}
+    case Con{C.Spin{"ε", _, "τ", False{}}, rest}: closed_seed(rest)
+    case _: False{}
+
+def scalar_state(terms: List<&2, C.Term>) -> Bool:
+  match terms:
+    case Nil{}: True{}
+    case Con{C.Spin{"ε", _, +x, False{}}, rest}: {(String.eq(x, "τ") || local_amount(x)) && scalar_state(rest) : Bool}
+    case _: False{}
+
+def without_counts(names: List<&2, String>, +index: String, +next: String) -> List<&2, String>:
+  match names:
+    case Nil{}: Nil{}
+    case Con{+x, rest}:
+      +tail = without_counts(rest, index, next)
+      Bool.pick(List<&2, String>, {String.eq(x, index) || String.eq(x, next) : Bool}, tail, Con{x, tail})
+
+def state_input(names: List<&2, String>, result: String) -> Maybe<&2, String>:
+  match names:
+    case Nil{}: Some{""}
+    case Con{+x, Nil{}}: Bool.pick(Maybe<&2, String>, Bool.not(String.eq(x, result)), Some{x}, None{})
+    case _: None{}
+
+def successor_pair(+x: String, +y: String) -> Bool:
+  {local_amount(x) && local_amount(y) && Bool.not(String.eq(x, y)) : Bool}
+
+def successor_line(line: C.Statement) -> Bool:
+  match line:
+    case C.Statement{_, Con{C.Spin{"ε", True{}, x, False{}}, Con{C.Spin{"ε", True{}, "τ", False{}}, Nil{}}},
+        Con{C.Spin{"ε", True{}, y, False{}}, Nil{}}}: successor_pair(x, y)
+    case C.Statement{_, Con{C.Spin{"ε", True{}, "τ", False{}}, Con{C.Spin{"ε", True{}, x, False{}}, Nil{}}},
+        Con{C.Spin{"ε", True{}, y, False{}}, Nil{}}}: successor_pair(x, y)
+    case _: False{}
+
+def count_construction(lines: List<&2, C.Statement>) -> Bool:
+  match lines:
+    case Con{line, Nil{}}: successor_line(line)
+    case Con{C.Statement{_, _, Nil{}}, Con{line, Con{_, Nil{}}}}: successor_line(line)
+    case _: False{}
+
+def recursor(enabled: Bool, +scope: String) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +name = scope ++ ".recurse"
+      "def " ++ name ++ ".{v} (State : Nat → Sort v) (start : State 0) " ++
+      "(step : ∀ n, State n → State n.succ) : (n : Nat) → State n\n" ++
+      "  | 0 => start\n  | n + 1 => step n (" ++ name ++ " State start step n)\n\n" ++
+      "theorem " ++ name ++ "_zero.{v} (State : Nat → Sort v) (start : State 0) " ++
+      "(step : ∀ n, State n → State n.succ) : " ++ name ++ " State start step 0 = start := rfl\n" ++
+      "theorem " ++ name ++ "_succ.{v} (State : Nat → Sort v) (start : State 0) " ++
+      "(step : ∀ n, State n → State n.succ) (n : Nat) : " ++ name ++ " State start step n.succ = " ++
+      "step n (" ++ name ++ " State start step n) := rfl\n\n"
+
+def recurrence_value(+scope: String, +name: String, +domain: String, +initial: String, transition: String,
+                     bindings: String) -> String:
+  "def " ++ name ++ "Step (nIndex : Nat) (nPrevious : " ++ domain ++ ") : " ++ domain ++ " :=\n" ++
+    bindings ++ "  " ++ transition ++ "\n\n" ++
+    "def " ++ name ++ " (nIndex : Nat) : " ++ domain ++ " :=\n  " ++ scope ++ ".recurse (fun _ => " ++ domain ++
+    ") (" ++ initial ++ ") " ++ name ++ "Step nIndex\n\n" ++
+    "@[simp] theorem " ++ name ++ "_zero : " ++ name ++ " 0 = " ++ initial ++ " := rfl\n" ++
+    "theorem " ++ name ++ "_succ (n : Nat) : " ++ name ++ " n.succ = " ++ name ++ "Step n (" ++ name ++ " n) := rfl\n\n" ++
+    "theorem " ++ name ++ "_induction (P : Nat → " ++ domain ++ " → Prop)\n" ++
+    "    (base : P 0 (" ++ initial ++ "))\n" ++
+    "    (step : ∀ n previous, P n previous → P n.succ (" ++ name ++ "Step n previous))\n" ++
+    "    (n : Nat) : P n (" ++ name ++ " n) := by\n" ++
+    "  induction n with\n  | zero => exact base\n  | succ n ih => exact step n _ ih\n\n"
+
+def natural_recurrence(seed: Maybe<&2, String>, step: Maybe<&2, String>, +name: String, bindings: String) -> String:
+  match seed step:
+    case Some{x} Some{y}: recurrence_value(name, name ++ ".recCount", "Nat", x, y, bindings)
+    case _ _: ""
+
+def recurrence_with_state(state: Maybe<&2, String>, +index: String, +next: String, +seed: List<&2, C.Term>,
+                          +step: List<&2, C.Term>, +name: String) -> String:
+  match state:
+    case Some{+previous}:
+      +old = Bool.pick(String, String.is_empty(previous), "", "  let " ++ ident(previous) ++ " := nPrevious\n")
+      +real = "  let " ++ ident(index) ++ " : ℝ := (nIndex : ℝ) + 1\n  let " ++ ident(next) ++ " := " ++ ident(index) ++ " + 1\n" ++ old
+      +counts = "  let " ++ ident(index) ++ " := nIndex\n  let " ++ ident(next) ++ " := nIndex + 1\n" ++ old
+      recurrence_value(name, name ++ ".recAmount", "ℝ", value(AmountReading{}, seed), value(AmountReading{}, step), real) ++
+        natural_recurrence(signed_count(True{}, count_value(seed, 0n, 0n, ""), seed),
+          signed_count(True{}, count_value(step, 0n, 0n, ""), step), name, counts)
+    case None{}: ""
+
+def recurrence_role_checks(valid: Bool, +index: String, +next: String, result: String,
+                           seed: List<&2, C.Term>, +step: List<&2, C.Term>, name: String) -> String:
+  match valid:
+    case True{}: recurrence_with_state(state_input(without_counts(collect_terms(step, False{}, Nil{}), index, next), result), index, next, seed, step, name)
+    case False{}: ""
+
+def recurrence_pair(+index: String, +next: String, +result: String, +seed: List<&2, C.Term>,
+                    +step: List<&2, C.Term>, name: String) -> String:
+  recurrence_role_checks({closed_seed(seed) && scalar_state(step) && local_amount(index) && local_amount(next) &&
+    local_amount(result) && Bool.not(String.eq(index, next)) && Bool.not(String.eq(index, result)) &&
+    Bool.not(String.eq(next, result)) : Bool}, index, next, result, seed, step, name)
+
+def recursion_scope(statements: List<&2, C.Statement>, name: String) -> String:
+  match statements:
+    case Con{C.Statement{_, seed, Nil{}}, Con{C.Statement{_,
+      Con{C.Spin{"ε", True{}, x, False{}}, Con{C.Spin{"ε", True{}, "τ", False{}}, Nil{}}},
+      Con{C.Spin{"ε", True{}, next, False{}}, Nil{}}}, Con{C.Statement{_, step, Con{C.Spin{"ε", True{}, y, False{}}, Nil{}}}, Nil{}}}}:
+      recurrence_pair(x, next, y, seed, step, name)
+    case Con{C.Statement{_, seed, Nil{}}, Con{C.Statement{_,
+      Con{C.Spin{"ε", True{}, "τ", False{}}, Con{C.Spin{"ε", True{}, x, False{}}, Nil{}}},
+      Con{C.Spin{"ε", True{}, next, False{}}, Nil{}}}, Con{C.Statement{_, step, Con{C.Spin{"ε", True{}, y, False{}}, Nil{}}}, Nil{}}}}:
+      recurrence_pair(x, next, y, seed, step, name)
+    case _: ""
 
 def observations(statements: List<&2, C.Statement>, +name: String, +index: Nat, +reading: Reading) -> String:
   match statements:
@@ -1026,7 +1142,7 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   proof_text(prove, statements, name, reading, options, library) ++
   function_text(name, names, options, returned_names(options, names)) ++
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++
-  observations(statements, name, 1n, reading) ++ "\n"
+  recursor(count_construction(statements), name) ++ recursion_scope(statements, name) ++ observations(statements, name, 1n, reading) ++ "\n"
 
 def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> String:
   +names = sort_names(collect(statements, False{}, Nil{}))

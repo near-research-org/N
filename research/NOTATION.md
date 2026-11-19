@@ -465,6 +465,35 @@ that every count in the represented domain comes from the unit by finitely
 many such steps, and to derive the induction rule from that construction in
 N. That is the first test of the proposed translation of `Nat.rec`.
 
+### Reusing the successor scope
+
+On the natural-count reading, the successor comparison supplies a reusable
+step. Its generated recursor takes the initial result and a function that
+carries a result at one index to a result at the next. The result type may
+depend on the index. Lean checks the base and successor equations against
+its natural-number type. This uses the finite natural-count reading described
+above.
+
+A concrete scalar step can share a scope with its initial observation. This
+file starts the amount at one and doubles it on each successor.
+
+```n
+ε↑τ
+ε↑a ε↑τ ≅ ε↑b
+ε↑r ε↑r ≅ ε↑s
+```
+
+At Lean indices zero, one, and two the amounts are one, two, and four.
+The first line supplies the initial result directly. In the two comparisons,
+`a` and `r` are the givens of the step, and `b` and `s` are its freshly
+introduced results.
+
+In a plain construction, minting a disposable local amount from one
+reference turn and using it in place of `τ` is a compiler error. The same
+check catches identical closed constructions that mint a second disposable
+name. A comparison constraining an existing given, selecting an output, or
+exporting a named definition has its own mathematical role.
+
 ## Building rational turn amounts
 
 Equal subdivision and finite composition of the whole turn construct rational
