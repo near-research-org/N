@@ -89,7 +89,8 @@ class CliTests(unittest.TestCase):
         self.assertEqual(n.parse_binding("x=0.125"), ("x", Fraction(1, 8)))
         self.assertEqual(n.parse_binding("x=1e-2"), ("x", Fraction(1, 100)))
         self.assertEqual(n.parse_binding("B=e"), ("B", "e"))
-        for value in ("x=1/0", "x=__import__('os').system('echo bad')", "x=nan", "x=inf", "x=2**5", "ε=2", "ab=2"):
+        self.assertEqual(n.parse_binding("scale=1/2"), ("scale", Fraction(1, 2)))
+        for value in ("x=1/0", "x=__import__('os').system('echo bad')", "x=nan", "x=inf", "x=2**5", "ε=2", "bad-name=2"):
             with self.subTest(value=value), self.assertRaises(argparse.ArgumentTypeError):
                 n.parse_binding(value)
 
