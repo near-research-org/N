@@ -210,6 +210,10 @@ certificate after Lean checks it. Existing `*.proof.n` files are also accepted.
 python3 n.py lean research/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
 ```
 
+A conjecture introduces every named turn size as strictly positive. Forward
+and reverse spins supply the sign. If a scope calls the unit turn `I`, introduce
+it with `ε↑τ ≅ ε↑I`. A reverse unit turn is then `ε↓I`.
+
 The generated `ScopeK.proves_lineN` theorem takes the previous comparisons
 and any domain metadata as premises. Its conclusion is the final comparison,
 with the source line number in the theorem name. A failed check preserves
@@ -239,6 +243,58 @@ and the finite cancellation in the annular Möbius weight.
 The calculus examples also run separate symbolic integral checks in the
 acceptance suite. The certificate conclusions are the displayed N
 comparisons.
+
+### Bring a Lean statement into N
+
+The prototype reads elaborated Lean declaration types. Bend renders their
+givens and conclusion as an N conjecture. It handles real equalities and
+equality premises involving signed sums and products of exponential factors.
+Sums and differences in an exponent become repeated forward and reverse spins.
+For a variable base or turn size, an exact import requires the Lean
+statement to already include its positivity premise. The command reports
+the N reading and rejects statements it cannot represent with their givens. For\nthe amount reading, the exporter has already erased the common base, so the\nimporter uses ε as the common base.
+
+```sh
+python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
+```
+
+An imported strict comparison introduces a fresh positive turn on the right.
+For example, Lean's `a < b` appears as `ε↑b ε↓a ≅ ε ↑ step1`. A weak comparison
+projects to an equality scope and a forward-turn scope. The Lean output
+proves the witness form and checks its translation back to the original
+order relation.
+
+A product introduces a base at the first factor's value and turns that base
+by the other factor. The result is a positive magnitude, so signed expressions
+can compose or reverse product turns. Lean checks that this construction
+realizes multiplication.
+
+Positive numerals compose the unit turn, and doubling keeps even large
+numerals concise. Lean's literal zero in the amount reading projects to
+`ε↑τ ε↓τ` when it occupies a side of a comparison. A fixed natural power
+of a positive size composes products
+by repeated squaring. Division uses the existing reciprocal construction
+when the denominator has a known sign and a strictly positive magnitude.
+A denominator that could cancel requires a separate case.
+
+With `-o`, the importer writes a `.scope` companion for order and compound
+amounts. It preserves the roles of the alternative scopes, witnesses,
+and intermediate names. Keep the pair together when recompiling.
+
+Build a reusable Mathlib catalog beside the N conjectures that should use it.
+
+```sh
+python3 n.py lean-library -o .n-lean-catalog
+python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
+```
+
+The catalog scans imported theorem declarations and reports exact and reusable
+coverage. For reuse, it can specialize polymorphic lemmas to the reals and
+instantiate real parameters with positive N sizes. For a conjecture with givens such as
+`ε↑d ε↑i ≅ ε↑d ε↑j` and goal `ε↑i ≅ ε↑j`, Bend matches the imported
+conclusion and finds its premise among the givens. Lean checks the emitted
+application of the original Mathlib theorem. The catalog carries statements
+and declaration names.
 
 ### Choose a view in Lean
 

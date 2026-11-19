@@ -1,6 +1,7 @@
 # Lean 4 generation from the canonical frontend's parsed scopes.
 import Base
 import ./Canonical.bend as C
+import ./CanonicalAmounts.bend as Amounts
 import ./CanonicalSearch.bend as Search
 import ./CanonicalLemmaSearch.bend as Lemmas
 
@@ -80,13 +81,18 @@ def add_name(+name: String, +names: List<&2, String>) -> List<&2, String>:
 def sort_names(names: List<&2, String>) -> List<&2, String>:
   List.sort(~String, ~String.is_le, names)
 
+def collect_amounts(factors: List<&2, String>, names: List<&2, String>) -> List<&2, String>:
+  match factors:
+    case Nil{}: names
+    case Con{factor, rest}: collect_amounts(rest, add_name(factor, names))
+
 def collect_terms(terms: List<&2, C.Term>, bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
   match terms bases_only:
     case Nil{} _: names
     case Con{C.Spin{base, _, _, _}, rest} True{}:
       collect_terms(rest, True{}, add_name(base, names))
     case Con{C.Spin{base, _, amount, _}, rest} False{}:
-      collect_terms(rest, False{}, add_name(amount, add_name(base, names)))
+      collect_terms(rest, False{}, collect_amounts(Amounts.symbols(Amounts.value(amount), Nil{}), add_name(base, names)))
 
 def collect(statements: List<&2, C.Statement>, +bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
   match statements:
@@ -111,8 +117,20 @@ def scalar_of(whole: Bool, epsilon: Bool, amount: String, one: String) -> String
     case False{} True{}: "Real.exp 1"
     case False{} False{}: ident(amount)
 
-def scalar(+amount: String, one: String) -> String:
+def scalar_atom(+amount: String, one: String) -> String:
   scalar_of(String.eq(amount, "τ"), String.eq(amount, "ε"), amount, one)
+
+def scalar_expr(expr: Amounts.Expr, +one: String) -> String:
+  match expr:
+    case Amounts.Symbol{name}: scalar_atom(name, one)
+    case Amounts.Numeral{n}: "(" ++ Nat.show(n) ++ " : ℝ)"
+    case Amounts.Add{a, b}: "(" ++ scalar_expr(a, one) ++ " + " ++ scalar_expr(b, one) ++ ")"
+    case Amounts.Mul{a, b}: "((" ++ scalar_expr(a, one) ++ ") * (" ++ scalar_expr(b, one) ++ "))"
+    case Amounts.Inv{value}: "(" ++ scalar_expr(value, one) ++ ")⁻¹"
+    case Amounts.Pow{base, exponent}: "((" ++ scalar_expr(base, one) ++ ") ^ (" ++ Nat.show(exponent) ++ " : ℕ))"
+
+def scalar(amount: String, one: String) -> String:
+  scalar_expr(Amounts.value(amount), one)
 
 def power_of(forward: Bool, epsilon: Bool, whole: Bool, amount: String) -> String:
   match forward epsilon whole:
@@ -120,7 +138,7 @@ def power_of(forward: Bool, epsilon: Bool, whole: Bool, amount: String) -> Strin
     case True{} False{} _: scalar(amount, "(1 : ℝ)")
     case False{} True{} _: "(-(Real.exp 1))"
     case False{} False{} True{}: "(-((1 : ℝ)))"
-    case False{} False{} False{}: "(-" ++ ident(amount) ++ ")"
+    case False{} False{} False{}: "(-" ++ scalar(amount, "(1 : ℝ)") ++ ")"
 
 def real_power(forward: Bool, +amount: String) -> String:
   power_of(forward, String.eq(amount, "ε"), String.eq(amount, "τ"), amount)
@@ -356,6 +374,13 @@ def default_positivity(bases: List<&2, String>, +options: List<&2, Option>) -> S
     case Con{+base, rest}:
       Bool.pick(String, matches("--positive", base, options), "", domain_field("--positive", base)) ++
       default_positivity(rest, options)
+
+def scope_positivity(prove: Bool, +reading: Reading, +names: List<&2, String>,
+                     +bases: List<&2, String>, options: List<&2, Option>) -> String:
+  match prove reading:
+    case True{} _: default_positivity(names, options)
+    case False{} RealReading{}: default_positivity(bases, options)
+    case _ _: ""
 
 def existential(hidden: List<&2, String>, applied: String) -> String:
   match hidden:
@@ -727,15 +752,20 @@ def proof_steps(plan: Search.Plan) -> String:
 def declaration_name(name: String, line: Nat) -> String:
   name ++ ".proves_line" ++ Nat.show(line)
 
+def theorem_declaration(name: String, names: List<&2, String>, assumptions: String,
+                        proposition: String, body: String) -> String:
+  "set_option linter.unreachableTactic false in\n" ++
+  "set_option linter.unusedTactic false in\n" ++
+  "theorem " ++ name ++ binders(names, True{}) ++
+  proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
+  proposition ++ " := by\n" ++ body
+
 def proof_declaration(name: String, names: List<&2, String>, +reading: Reading,
                       assumptions: String, goal: C.Statement, body: String) -> String:
   match goal:
     case C.Statement{line, left, right}:
-      "set_option linter.unreachableTactic false in\n" ++
-      "set_option linter.unusedTactic false in\n" ++
-      "theorem " ++ declaration_name(name, line) ++ binders(names, True{}) ++
-      proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
-      value(reading, left) ++ " = " ++ value(reading, right) ++ " := by\n" ++ body
+      theorem_declaration(declaration_name(name, line), names, assumptions,
+        value(reading, left) ++ " = " ++ value(reading, right), body)
 
 def substituted_args(names: List<&2, String>, +bindings: List<&2, Lemmas.Binding>) -> String:
   match names:
@@ -760,45 +790,115 @@ def printable_filename(source: String) -> String:
     case SCon{Chr{+cp}, rest}:
       Char.show(Chr{Bool.pick(U32, between(cp, 32, 126), cp, 95)}) ++ printable_filename(rest)
 
+def positive_scalar(expr: Amounts.Expr) -> String:
+  match expr:
+    case Amounts.Symbol{"τ"}: "(show (0 : ℝ) < 1 from one_pos)"
+    case Amounts.Symbol{"ε"}: "(Real.exp_pos 1)"
+    case Amounts.Symbol{name}: "pos_" ++ tag(name)
+    case _: "(by positivity)"
+
+def positive_evidence(actual: String) -> String:
+  positive_scalar(Amounts.value(actual))
+
+def positive_argument(formal: String, bindings: List<&2, Lemmas.Binding>) -> String:
+  positive_evidence(Lemmas.lookup(bindings, formal))
+
+def substituted_domains(names: List<&2, String>, +bindings: List<&2, Lemmas.Binding>) -> String:
+  match names:
+    case Nil{}: ""
+    case Con{formal, rest}: " " ++ positive_argument(formal, bindings) ++ substituted_domains(rest, bindings)
+
+def import_power_rules(args: List<&2, Lemmas.Argument>, +bindings: List<&2, Lemmas.Binding>) -> String:
+  match args:
+    case Nil{}: ""
+    case Con{Lemmas.Positive{formal}, rest}:
+      ", Real.rpow_add " ++ positive_argument(formal, bindings) ++ import_power_rules(rest, bindings)
+    case Con{_, rest}: import_power_rules(rest, bindings)
+
+def import_normalization(args: List<&2, Lemmas.Argument>, bindings: List<&2, Lemmas.Binding>,
+                         products: Bool) -> String:
+  "[sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, add_neg_cancel, neg_add_cancel, add_neg_cancel_left, neg_add_cancel_left, add_zero, zero_add, pow_zero, pow_one, Real.exp_add" ++
+    Bool.pick(String, products, ", div_eq_mul_inv, inv_neg, add_mul, mul_add, neg_mul, mul_neg, one_mul, mul_one, inv_one, mul_zero, zero_mul, add_comm, add_left_comm", "") ++
+    import_power_rules(args, bindings) ++ "]"
+
+def external_arguments(args: List<&2, Lemmas.Argument>, +evidence: List<&2, Lemmas.Use>,
+                       +bindings: List<&2, Lemmas.Binding>, +normalization: String) -> String:
+  match args evidence:
+    case Nil{} _: ""
+    case Con{Lemmas.RealType{}, rest} _: " ℝ" ++ external_arguments(rest, evidence, bindings, normalization)
+    case Con{Lemmas.Instance{}, rest} _: " (inferInstance)" ++ external_arguments(rest, evidence, bindings, normalization)
+    case Con{Lemmas.Variable{formal}, rest} _:
+      " (" ++ scalar(Lemmas.lookup(bindings, formal), "(1 : ℝ)") ++ ")" ++ external_arguments(rest, evidence, bindings, normalization)
+    case Con{Lemmas.Positive{formal}, rest} _:
+      " " ++ positive_argument(formal, bindings) ++ external_arguments(rest, evidence, bindings, normalization)
+    case Con{Lemmas.Premise{}, rest} Con{Lemmas.Use{line, reverse}, tail}:
+      " (by simpa only " ++ normalization ++ " using " ++ oriented(reverse, "line" ++ Nat.show(line)) ++ ")" ++
+      external_arguments(rest, tail, bindings, normalization)
+    case Con{Lemmas.Premise{}, _} Nil{}: " invalid_import_premise"
+
+def quoted_name(parts: List<&2, String>) -> String:
+  match parts:
+    case Nil{}: ""
+    case Con{part, rest}: C.join(".", "«" ++ part ++ "»", quoted_name(rest))
+
+def mathlib_tactic(+indent: String, +theorem_name: String, +args: List<&2, Lemmas.Argument>, reverse: Bool,
+                   +bindings: List<&2, Lemmas.Binding>, evidence: List<&2, Lemmas.Use>, +products: Bool) -> String:
+  +normalization = import_normalization(args, bindings, products)
+  +application = oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
+    external_arguments(args, evidence, bindings, normalization) ++ ")")
+  +simplify = "simpa only " ++ normalization ++ " using " ++ application
+  indent ++ "-- N applied Lean theorem " ++ theorem_name ++ "\n" ++ indent ++
+    Bool.pick(String, products, "first\n" ++ indent ++ "| exact " ++ application ++ "\n" ++
+      indent ++ "| (convert " ++ application ++ " using 1 <;> (ring; done))\n" ++ indent ++ "| " ++ simplify, simplify) ++ "\n\n"
+
 def render_application(application: Lemmas.Application, +name: String, +names: List<&2, String>,
                        +reading: Reading, assumptions: String, goal: C.Statement) -> String:
   match application:
-    case Lemmas.Application{source, Lemmas.Sequent{+premises, C.Statement{+line, left, right}}, steps, reverse, bindings, evidence}:
+    case Lemmas.Application{Lemmas.NativeProof{source, steps},
+         Lemmas.Sequent{premises, Lemmas.Comparison{_, C.Statement{+line, left, right}}}, reverse, +bindings, evidence}:
       +provider = name ++ ".Imported"
       +target = {C.Statement{line, left, right} : C.Statement}
-      +formals = sort_names(collect(Con{target, premises}, False{}, Nil{}))
-      proof_declaration(provider, formals, reading, fields(premises, reading), target,
+      +facts = Lemmas.statements(premises)
+      +formals = sort_names(collect(Con{target, facts}, False{}, Nil{}))
+      proof_declaration(provider, formals, reading,
+        default_positivity(formals, Nil{}) ++ fields(facts, reading), target,
         proof_normalize(reading, Nil{}) ++ proof_steps(Search.Solved{steps})) ++
       proof_declaration(name, names, reading, assumptions, goal,
         "  -- N applied " ++ printable_filename(source) ++ "\n  exact " ++
         oriented(reverse, "(@" ++ declaration_name(provider, line) ++
-          substituted_args(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
+          substituted_args(formals, bindings) ++ substituted_domains(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
+    case Lemmas.Application{Lemmas.LeanApplication{theorem_name, args}, _, reverse, bindings, evidence}:
+      proof_declaration(name, names, reading, assumptions, goal,
+        mathlib_tactic("  ", theorem_name, args, reverse, bindings, evidence, False{}))
 
 def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, +names: List<&2, String>,
                   bases: List<&2, String>, +reading: Reading, assumptions: String,
                   sequent: Lemmas.Sequent) -> String:
   match application sequent:
-    case Some{matched} Lemmas.Sequent{_, goal}:
+    case Some{matched} Lemmas.Sequent{_, Lemmas.Comparison{Lemmas.Equal{}, goal}}:
       render_application(matched, name, names, reading, assumptions, goal)
-    case None{} Lemmas.Sequent{premises, C.Statement{line, +left, +right}}:
+    case None{} Lemmas.Sequent{premises, Lemmas.Comparison{Lemmas.Equal{}, C.Statement{line, +left, +right}}}:
       proof_declaration(name, names, reading, assumptions, C.Statement{line, left, right},
-        proof_normalize(reading, bases) ++ proof_steps(Search.plan(premises, left, right)))
+        proof_normalize(reading, bases) ++ proof_steps(Search.plan(Lemmas.equalities(premises), left, right)))
+    case _ _: ""
 
 def needs_lemma(goal: C.Statement) -> Bool:
   match goal:
     case C.Statement{_, +left, +right}:
-      {Search.epsilon_terms(left) && Search.epsilon_terms(right) &&
-        Bool.not(List.is_empty(&2, C.Term, Search.residual(left, right))) : Bool}
+      {Bool.not(Search.epsilon_terms(left) && Search.epsilon_terms(right) &&
+        List.is_empty(&2, C.Term, Search.residual(left, right))) : Bool}
 
 def choose_proof(application: Maybe<&2, Lemmas.Sequent>, name: String, names: List<&2, String>,
                  bases: List<&2, String>, +reading: Reading, metadata: String,
                  library: List<&2, Lemmas.Candidate>) -> String:
   match application:
     case None{}: ""
-    case Some{Lemmas.Sequent{+premises, +goal}}:
+    case Some{Lemmas.Sequent{+premises, Lemmas.Comparison{Lemmas.Equal{}, +goal}}}:
+      +comparison = {Lemmas.Comparison{Lemmas.Equal{}, goal} : Lemmas.Comparison}
       render_search(Lemmas.find(Bool.pick(List<&2, Lemmas.Candidate>, needs_lemma(goal), library, Nil{}),
-        None{}, goal, premises, String.eq(reading_name(reading), "amount")),
-        name, names, bases, reading, metadata ++ fields(premises, reading), Lemmas.Sequent{premises, goal})
+        None{}, comparison, premises, String.eq(reading_name(reading), "amount")),
+        name, names, bases, reading, metadata ++ fields(Lemmas.statements(premises), reading), Lemmas.Sequent{premises, comparison})
+    case _: ""
 
 def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
                +reading: Reading, +options: List<&2, Option>, library: List<&2, Lemmas.Candidate>) -> String:
@@ -808,9 +908,8 @@ def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
       +lines = comparisons(statements)
       +names = sort_names(collect(lines, False{}, Nil{}))
       +bases = sort_names(collect(lines, True{}, Nil{}))
-      choose_proof(Lemmas.collect(lines, Nil{}), name, names, bases, reading,
-        Bool.pick(String, is_real(reading), default_positivity(bases, options), "") ++
-        metadata_fields(names, options), library)
+      choose_proof(Lemmas.collect(lines), name, names, bases, reading,
+        default_positivity(names, options) ++ metadata_fields(names, options), library)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
@@ -837,10 +936,10 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++
   observations(statements, name, 1n, reading) ++ "\n"
 
-def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, prove: Bool, library: List<&2, Lemmas.Candidate>) -> String:
+def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> String:
   +names = sort_names(collect(statements, False{}, Nil{}))
   scope_body(statements, index, reading, options, names,
-    Bool.pick(String, is_real(reading), default_positivity(sort_names(collect(statements, True{}, Nil{})), options), "") ++
+    scope_positivity(prove, reading, names, sort_names(collect(statements, True{}, Nil{})), options) ++
     metadata_fields(names, options) ++ fields(comparisons(statements), reading), prove, library)
 
 def term_valid(reading: Reading, common: String, base: String, amount: String) -> Bool:

@@ -15,7 +15,7 @@ import tempfile
 from src.canonical.compiler import (
     ROOT, CompileError, CompilerUnavailable, compile_file, render_statement,
 )
-from src.canonical.lean import LeanUnavailable
+from src.canonical.lean import LeanEmitError, LeanUnavailable
 
 
 def symbol_name(value: str) -> str:
@@ -81,6 +81,13 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--prime", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a prime number")
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
             command.add_argument("--check", action="store_true", help="Compile the emitted Lean with the pinned Lean and Mathlib")
+    importer = commands.add_parser("from-lean", help="Translate a supported Lean statement into N")
+    importer.add_argument("declaration", help="Exact Lean declaration name")
+    importer.add_argument("--source", type=Path, help="Lean source defining the declaration (default: Mathlib)")
+    importer.add_argument("--bend", help="Bend 2 executable (or set FTN_BEND)")
+    importer.add_argument("-o", "--output", type=Path, help="Write the conjecture to this path")
+    library = commands.add_parser("lean-library", help="Build the catalog of supported Mathlib lemmas")
+    library.add_argument("-o", "--output", type=Path, required=True, help="Path to a .n-lean-catalog file")
     return result
 
 
@@ -218,8 +225,10 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    conjecture = Path(args.source).resolve().name.endswith((".conjecture.n", ".proof.n"))
-    prove = conjecture or text.startswith(LINKED_AMOUNTS_HEADER)
+    source = Path(args.source).resolve()
+    conjecture = source.name.endswith((".conjecture.n", ".proof.n"))
+    scoped = any(Path(str(source) + suffix).is_file() for suffix in (".scope", ".order"))
+    prove = conjecture or scoped or text.startswith(LINKED_AMOUNTS_HEADER)
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):
@@ -253,11 +262,50 @@ def write_text(text: str, output: Path | None):
             temporary.unlink(missing_ok=True)
 
 
+def write_lean_import(text, metadata, output):
+    from src.canonical.lean import ORDER_HEADER, SCOPE_HEADER
+
+    if output is None:
+        if metadata is not None:
+            raise ValueError("Use -o for this import so its scope metadata can sit beside the N source.")
+        write_text(text, None)
+        return
+    base = str(output.resolve())
+    companion = Path(base + ".scope")
+    legacy = Path(base + ".order")
+    existing = []
+    for path, header in ((companion, SCOPE_HEADER), (legacy, ORDER_HEADER)):
+        if path.exists():
+            if not path.read_text(encoding="utf-8").startswith(header):
+                raise ValueError(f"Existing file at {path} is not generated N scope metadata.")
+            existing.append(path)
+    if metadata is not None:
+        write_text(metadata, companion)
+    write_text(text, output)
+    for path in existing:
+        if metadata is None or path == legacy:
+            path.unlink(missing_ok=True)
+
+
 def main(argv=None) -> int:
     args = parser().parse_args(argv)
     try:
-        if args.command != "examples" and args.output is not None and args.source.resolve() == args.output.resolve():
-            raise ValueError("The output path must differ from the N source path.")
+        source = getattr(args, "source", None)
+        if source is not None and args.output is not None and source.resolve() == args.output.resolve():
+            raise ValueError("The output path must differ from the source path.")
+        if args.command == "from-lean":
+            from src.canonical.lean import lean_to_n_bundle
+            text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend)
+            write_lean_import(text, metadata, args.output)
+            print(f"N interpretation: {reading}", file=sys.stderr)
+            return 0
+        if args.command == "lean-library":
+            from src.canonical.lean import scan_mathlib
+            rows, total, exact = scan_mathlib()
+            write_text("\n".join(rows) + "\n", args.output)
+            print(f"Reusable in N: {len(rows):,}/{total:,} ({len(rows) / total:.6%}).", file=sys.stderr)
+            print(f"Exact statement imports: {exact:,}/{total:,} ({exact / total:.6%}).", file=sys.stderr)
+            return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples
             report = verify_examples(ROOT, bend=args.bend)
@@ -272,6 +320,9 @@ def main(argv=None) -> int:
                 report, code = inspect_math(args, ir)
         write_json(report, args.output)
         return code
+    except LeanEmitError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1 if args.command in {"from-lean", "lean-library"} else 2
     except CompileError as exc:
         print(f"N source rejected: {exc}", file=sys.stderr)
         return 1

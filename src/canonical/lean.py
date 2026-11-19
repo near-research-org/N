@@ -22,6 +22,8 @@ class LeanUnavailable(RuntimeError):
     """Lean or the pinned Mathlib build cannot be run."""
 
 
+ORDER_HEADER = "N order 1\n"
+SCOPE_HEADER = "N scope 1\n"
 DOMAINS = ("positive", "nonnegative", "negative", "nonpositive", "nonzero", "natural", "prime")
 LINKED_AMOUNTS_HEADER = "-- N linked amount definitions\n"
 
@@ -168,6 +170,80 @@ def lean_environment(root: str | Path) -> tuple[str, list[Path]]:
                     paths.append(candidate)
                     break
     return lean, paths
+
+
+def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
+    """Return the typed records, total scanned, and number of exact translations."""
+    root = Path(root).resolve()
+    lean, paths = lean_environment(root)
+    existing = Path(source).read_text(encoding="utf-8") if source else "import Mathlib"
+    extractor = (root / "src/lean/Extract.lean").read_text(encoding="utf-8")
+    if declaration is None:
+        command = "#n_extract_mathlib"
+    else:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_']*(?:\.[A-Za-z][A-Za-z0-9_']*)*", declaration):
+            raise LeanEmitError("Use a qualified Lean declaration name.")
+        command = "#n_extract " + json.dumps(declaration)
+    with tempfile.TemporaryDirectory(prefix="n-lean-extract-") as temp:
+        driver = Path(temp) / "Extract.lean"
+        driver.write_text(f"{existing}\n\n{extractor}\n\n{command}\n", encoding="utf-8")
+        env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
+        try:
+            process = subprocess.run([lean, str(driver)], cwd=root, env=env, text=True,
+                                     capture_output=True, timeout=900, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise LeanUnavailable(f"Unable to run the Lean statement extractor: {exc}") from exc
+    if process.returncode:
+        messages = (process.stdout + process.stderr).replace(str(driver), "Extract.lean").strip()
+        raise LeanEmitError(messages)
+    data = process.stdout.splitlines()
+    rows = [line.removeprefix("NEXTRACT\t") for line in data if line.startswith("NEXTRACT\t")]
+    counts = [line.removeprefix("NEXTRACT_COUNT\t") for line in data if line.startswith("NEXTRACT_COUNT\t")]
+    exact = [line.removeprefix("NEXTRACT_EXACT\t") for line in data if line.startswith("NEXTRACT_EXACT\t")]
+    if declaration is None and len(counts) == len(exact) == 1:
+        return rows, int(counts[0]), int(exact[0])
+    if declaration is not None and len(rows) == 1 and rows[0].split("\t", 1)[0] == declaration:
+        return rows, 1, 1
+    raise LeanEmitError("Lean did not produce the expected comparison records.")
+
+
+def extract_comparisons(declaration=None, *, source=None, root=ROOT):
+    """Return typed comparison records and the number of declarations scanned."""
+    rows, total, _ = _extract_comparisons(declaration, source=source, root=root)
+    return rows, total
+
+
+def scan_mathlib(*, root=ROOT):
+    return _extract_comparisons(root=root)
+
+
+def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
+    """Extract the exact Lean type; have Bend render its supported N comparison."""
+    root = Path(root).resolve()
+    rows, _ = extract_comparisons(declaration, source=source, root=root)
+    with tempfile.TemporaryDirectory(prefix="n-lean-to-n-") as temp:
+        record = Path(temp) / "statement.tsv"
+        output = Path(temp) / "Statement.conjecture.n"
+        record.write_text(rows[0] + "\n", encoding="utf-8")
+        try:
+            result = subprocess.run([find_bend(bend), str(root / "src/bend/main.bend"), "--", "from-lean",
+                                     str(record), str(output)], cwd=root, text=True,
+                                    capture_output=True, timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise CompilerUnavailable(f"Unable to run the Bend statement importer: {exc}") from exc
+        if result.returncode or not output.is_file():
+            raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
+        _, reading, _, statement = rows[0].split("\t", 3)
+        scoped = any(c in statement for c in "<~.*") or re.search(r"[2-9]|[0-9]{2}", statement)
+        metadata = SCOPE_HEADER + rows[0] + "\n" if scoped else None
+        return output.read_text(encoding="utf-8"), reading, metadata
+
+
+def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
+    text, reading, metadata = lean_to_n_bundle(declaration, source=source, bend=bend, root=root)
+    if metadata is not None:
+        raise LeanEmitError("This import requires scope metadata; use lean_to_n_bundle or from-lean -o.")
+    return text, reading
 
 
 def check_lean(text: str, *, root: str | Path, timeout: float = 900) -> tuple[bool, str]:
