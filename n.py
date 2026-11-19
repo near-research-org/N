@@ -62,6 +62,8 @@ def parser() -> argparse.ArgumentParser:
             for assumption in ("positive", "nonnegative", "negative", "nonpositive", "nonzero"):
                 command.add_argument("--" + assumption, type=symbol_name, action="append", default=[])
         if name == "lean":
+            command.add_argument("--then", type=symbol_name, action="append", default=[],
+                                 help="A returned scope symbol; repeat for a tuple")
             command.add_argument("--natural", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a whole number")
             command.add_argument("--prime", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a prime number")
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
@@ -198,7 +200,7 @@ def transpile_lean(args):
         raise ValueError("Duplicate binding.")
     text = emit_source(
         args.source, reading=args.interpretation, namespace=args.namespace,
-        inputs=args.input, bindings=bindings, domains=domains,
+        inputs=args.input, results=args.then, bindings=bindings, domains=domains,
         scope=args.scope, bend=args.bend,
     )
     write_text(text, args.output)
