@@ -387,11 +387,14 @@ def result_type(results: List<&2, String>) -> String:
     case Nil{}: ""
     case Con{_, rest}: C.join(" × ", "ℝ", result_type(rest))
 
-def without_input(names: List<&2, String>, +varying: String) -> List<&2, String>:
+def without_inputs(names: List<&2, String>, +varying: List<&2, String>) -> List<&2, String>:
   match names:
     case Nil{}: Nil{}
     case Con{+name, rest}:
-      keep_name(Bool.not(String.eq(name, varying)), name, without_input(rest, varying))
+      keep_name(Bool.not(List.contains(~String, ~String.eq, varying, name)), name, without_inputs(rest, varying))
+
+def without_input(names: List<&2, String>, varying: String) -> List<&2, String>:
+  without_inputs(names, [varying])
 
 def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: String) -> String:
   match inputs:
@@ -494,10 +497,88 @@ def singleton_name(names: List<&2, String>) -> String:
     case Con{name, Nil{}}: name
     case _: ""
 
-def unpack_ode_tuple(names: List<&2, String>, value: String) -> String:
+def unpack_tuple(names: List<&2, String>, value: String, indent: String) -> String:
   match names:
-    case Con{_, Con{_, _}}: "    let (" ++ tuple_names(names) ++ ") := " ++ value ++ "\n"
+    case Con{_, Con{_, _}}: indent ++ "let (" ++ tuple_names(names) ++ ") := " ++ value ++ "\n"
     case _: ""
+
+def assignment_predicate(+name: String, +names: List<&2, String>) -> String:
+  match names:
+    case Nil{}: "  " ++ name ++ "\n\n"
+    case Con{_, Nil{}}: "  " ++ name ++ " assignment\n\n"
+    case _:
+      "  let (" ++ tuple_names(names) ++ ") := assignment\n" ++
+      "  " ++ name ++ " " ++ names_text(names) ++ "\n\n"
+
+def relation_text(empty: Bool, +name: String, +names: List<&2, String>) -> String:
+  match empty:
+    case True{}: ""
+    case False{}:
+      +no_names = List.is_empty(&2, String, names)
+      Bool.pick(String, no_names, "", "/-- Coordinate order is " ++ tuple_names(names) ++ ". -/\n") ++
+      "abbrev " ++ name ++ ".Assignment := " ++ Bool.pick(String, no_names, "Unit", result_type(names)) ++ "\n\n" ++
+      "def " ++ name ++ ".Holds (assignment : " ++ name ++ ".Assignment) : Prop :=\n" ++
+      assignment_predicate(name, names) ++
+      "def " ++ name ++ ".view {Input Output Witness : Type*}\n" ++
+      "    (assemble : Input → Output → Witness → " ++ name ++ ".Assignment) : Input → Output → Prop :=\n" ++
+      "  fun given result => ∃ witness, " ++ name ++ ".Holds (assemble given result witness)\n\n"
+
+def second_derivative_text(+name: String, +point_binder: String, +domain: String, +linear: String,
+                           +fixed_arguments: String) -> String:
+  +curvature : String = "(" ++ domain ++ ") →L[ℝ] (" ++ linear ++ ")"
+  +first = C.join(" ", name ++ ".HasDerivative", fixed_arguments)
+  +second = C.join(" ", name ++ ".HasSecondDerivative", fixed_arguments)
+  +first_unique = C.join(" ", name ++ ".derivative_unique", fixed_arguments)
+  "open Filter Topology in\n" ++
+  "def " ++ name ++ ".HasSecondDerivative" ++ point_binder ++ " (curvature : " ++ curvature ++ ") : Prop :=\n" ++
+  "  ∃ jacobian : (" ++ domain ++ ") → (" ++ linear ++ "),\n" ++
+  "    (∀ᶠ nearby in 𝓝 point, " ++ first ++ " nearby (jacobian nearby)) ∧\n" ++
+  "    HasFDerivAt jacobian curvature point\n\n" ++
+  "open Filter Topology in\n" ++
+  "theorem " ++ name ++ ".second_derivative_unique" ++ point_binder ++
+    " {firstMap secondMap : " ++ curvature ++ "}\n" ++
+  "    (firstProof : " ++ second ++ " point firstMap) (secondProof : " ++ second ++ " point secondMap) :\n" ++
+  "    firstMap = secondMap := by\n" ++
+  "  obtain ⟨firstFamily, firstAgreement, firstDerivative⟩ := firstProof\n" ++
+  "  obtain ⟨secondFamily, secondAgreement, secondDerivative⟩ := secondProof\n" ++
+  "  have same : firstFamily =ᶠ[𝓝 point] secondFamily := by\n" ++
+  "    filter_upwards [firstAgreement, secondAgreement] with nearby firstFacts secondFacts\n" ++
+  "    exact " ++ first_unique ++ " nearby firstFacts secondFacts\n" ++
+  "  exact firstDerivative.unique (secondDerivative.congr_of_eventuallyEq same)\n\n"
+
+def joint_derivative_text(enabled: Bool, +name: String, +inputs: List<&2, String>,
+                          +type_text: String, +coordinates: List<&2, String>) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +fixed = without_inputs(inputs, coordinates)
+      +domain = result_type(coordinates)
+      +linear : String = "(" ++ domain ++ ") →L[ℝ] (" ++ type_text ++ ")"
+      +arguments = names_text(inputs)
+      +fixed_arguments = names_text(fixed)
+      +derivative = C.join(" ", name ++ ".HasDerivative", fixed_arguments)
+      +point_binder : String = binders(fixed, False{}) ++ " (point : " ++ domain ++ ")"
+      "open Filter Topology in\n" ++
+      "def " ++ name ++ ".HasDerivative" ++ point_binder ++ " (slope : " ++ linear ++ ") : Prop :=\n" ++
+      "  ∃ family : (" ++ domain ++ ") → " ++ type_text ++ ",\n" ++
+      "    (∀ᶠ nearby in 𝓝 point,\n" ++
+      unpack_tuple(coordinates, "nearby", "      ") ++
+      "      " ++ C.join(" ", name ++ ".Determines", arguments) ++ " ∧\n" ++
+      "      " ++ C.join(" ", name ++ ".Graph", arguments) ++ " (family nearby)) ∧\n" ++
+      "    HasFDerivAt family slope point\n\n" ++
+      "open Filter Topology in\n" ++
+      "theorem " ++ name ++ ".derivative_unique" ++ point_binder ++
+        " {firstSlope secondSlope : " ++ linear ++ "}\n" ++
+      "    (firstProof : " ++ derivative ++ " point firstSlope) (secondProof : " ++ derivative ++ " point secondSlope) :\n" ++
+      "    firstSlope = secondSlope := by\n" ++
+      "  obtain ⟨firstFamily, firstGraph, firstDerivative⟩ := firstProof\n" ++
+      "  obtain ⟨secondFamily, secondGraph, secondDerivative⟩ := secondProof\n" ++
+      "  have same : firstFamily =ᶠ[𝓝 point] secondFamily := by\n" ++
+      "    filter_upwards [firstGraph, secondGraph] with nearby firstFacts secondFacts\n" ++
+      "    rcases nearby with ⟨" ++ tuple_names(coordinates) ++ "⟩\n" ++
+      "    exact firstFacts.1.unique firstFacts.2 secondFacts.2\n" ++
+      "  exact firstDerivative.unique (secondDerivative.congr_of_eventuallyEq same)\n\n" ++
+      second_derivative_text(name, point_binder, domain, linear, fixed_arguments)
 
 def ode_arguments(inputs: List<&2, String>, +state: String, +slope: String, +time: String) -> String:
   match inputs:
@@ -534,8 +615,8 @@ def ode_text(enabled: Bool, +name: String, +inputs: List<&2, String>, ode: Ode) 
       "def " ++ name ++ ".SolvesODE" ++ binders(fixed, False{}) ++
         " (times : Set ℝ) (trajectory : ℝ → " ++ type_text ++ ") : Prop :=\n" ++
       "  ∀ point ∈ times, ∃ slope : " ++ type_text ++ ",\n" ++
-      unpack_ode_tuple(states, "trajectory point") ++
-      unpack_ode_tuple(slopes, "slope") ++
+      unpack_tuple(states, "trajectory point", "    ") ++
+      unpack_tuple(slopes, "slope", "    ") ++
       ode_constraint(explicit, name, arguments) ++
       "    HasDerivAt trajectory slope point\n\n" ++
       "def " ++ name ++ ".SolvesIVP" ++ binders(fixed, False{}) ++
@@ -552,6 +633,15 @@ def contains_all(+names: List<&2, String>, required: List<&2, String>) -> Bool:
     case Nil{}: True{}
     case Con{name, rest}:
       {List.contains(~String, ~String.eq, names, name) && contains_all(names, rest) : Bool}
+
+def derivatives_text(name: String, +inputs: List<&2, String>, type_text: String,
+                     +coordinates: List<&2, String>) -> String:
+  match coordinates:
+    case Nil{}: ""
+    case Con{+coordinate, Nil{}}:
+      derivative_text(List.contains(~String, ~String.eq, inputs, coordinate), name, inputs, type_text, coordinate)
+    case _:
+      joint_derivative_text(contains_all(inputs, coordinates), name, inputs, type_text, coordinates)
 
 def ode_scope_matches(+names: List<&2, String>, statements: List<&2, C.Statement>, ode: Ode) -> Bool:
   match ode:
@@ -586,7 +676,6 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       +inputs = filter_names(names, options, True{})
       +type_text = result_type(results)
       +varying = setting("--shrink", options, "")
-      +differentiated = setting("--differentiate", options, "")
       +integrated = setting("--integrate", options, "")
       "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
       " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
@@ -596,7 +685,7 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       "  ∃! result : " ++ type_text ++ ", " ++ C.join(" ", name ++ ".Graph", names_text(inputs)) ++
         " result\n\n" ++ proof_output(name, inputs, type_text) ++
       limit_text(List.contains(~String, ~String.eq, inputs, varying), name, inputs, type_text, varying) ++
-      derivative_text(List.contains(~String, ~String.eq, inputs, differentiated), name, inputs, type_text, differentiated) ++
+      derivatives_text(name, inputs, type_text, option_names("--differentiate", options)) ++
       integral_text(List.contains(~String, ~String.eq, inputs, integrated), name, inputs, type_text, integrated)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
@@ -617,6 +706,7 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   source_lines(statements) ++ "```\n-/\n" ++
   source_abbrev(String.is_empty(facts), name, statements) ++
   structure_text(String.is_empty(facts), name, names, facts, options) ++
+  relation_text(String.is_empty(facts), name, names) ++
   amount_theorem(reading, name, names, comparisons(statements)) ++
   function_text(name, names, options, returned_names(options, names)) ++
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++
@@ -813,8 +903,11 @@ def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +ke
 def varying_options() -> List<&2, String>:
   ["--shrink", "--differentiate", "--integrate"]
 
-def repeated_input_role(+key: String) -> Bool:
+def ode_coordinate_role(+key: String) -> Bool:
   Bool.or(String.eq(key, "--ode-state"), String.eq(key, "--ode-slope"))
+
+def repeated_input_role(+key: String) -> Bool:
+  Bool.or(ode_coordinate_role(key), String.eq(key, "--differentiate"))
 
 def input_role(+key: String) -> Bool:
   {List.contains(~String, ~String.eq, varying_options(), key) ||
@@ -850,7 +943,7 @@ def check_input_role(enabled: Bool, +key: String, +name: String, +options: List<
   match enabled:
     case False{}: ""
     case True{}:
-      +overlap = {(repeated_input_role(key) && matches("--ode-time", name, options)) ||
+      +overlap = {(ode_coordinate_role(key) && matches("--ode-time", name, options)) ||
         (String.eq(key, "--ode-state") && matches("--ode-slope", name, options)) : Bool}
       C.join("\n", Bool.pick(String, matches("--input", name, options), "", key ++ " requires a given --input: " ++ name),
         C.join("\n", repeated_input_error(repeated_input_role(key), key, name, rest),
@@ -898,19 +991,19 @@ def validate_result_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: S
         validate_result_scopes(rest, 1n+index, selection, options))
 
 def has_varying_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
-                    +options: List<&2, Option>, +varying: String) -> Bool:
+                    +options: List<&2, Option>, +varying: List<&2, String>) -> Bool:
   match scopes:
     case Nil{}: False{}
     case Con{C.Scope{statements}, rest}:
       +names = collect(statements, False{}, Nil{})
-      {(selected(index, selection) && List.contains(~String, ~String.eq, names, varying) &&
+      {(selected(index, selection) && contains_all(names, varying) &&
         Bool.not(List.is_empty(&2, String, returned_names(options, names)))) ||
         has_varying_scope(rest, 1n+index, selection, options, varying) : Bool}
 
 def validate_varying_scope(+scopes: List<&2, C.Scope>, selection: String, +options: List<&2, Option>, +key: String) -> String:
-  +varying = setting(key, options, "")
-  Bool.pick(String, {String.is_empty(varying) || has_varying_scope(scopes, 1n, selection, options, varying) : Bool},
-    "", key ++ " requires a selected scope containing both the given input and a --then result")
+  +varying = option_names(key, options)
+  Bool.pick(String, {List.is_empty(&2, String, varying) || has_varying_scope(scopes, 1n, selection, options, varying) : Bool},
+    "", key ++ " requires a selected scope containing both the given inputs and a --then result")
 
 def validate_varying_scopes(+scopes: List<&2, C.Scope>, +selection: String, +options: List<&2, Option>,
                            keys: List<&2, String>) -> String:

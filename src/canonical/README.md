@@ -169,6 +169,51 @@ base is accepted there. The circle reading rejects every base other than `ε`.
 A namespace given with `--namespace` is always nested under `NCanonical`. `tests/test_canonical_lean.py`
 transpiles all 32 documented examples and requires Lean to accept them.
 
+### Choose a view in Lean
+
+Save this comparison as `Addition.n`.
+
+```text
+ε↑a ε↑b ≅ ε↑c
+```
+
+```sh
+bend src/bend/main.bend lean Addition.n Addition.lean
+lake build NCanonical.ScopeViews
+```
+
+Each emitted scope structure has an `Assignment` tuple and a `Holds`
+predicate on that tuple. The generated comment gives the coordinate order.
+Use `ScopeK.view` to group given values, results, and any internal witnesses
+into an assignment. Put `import NCanonical.ScopeViews` at the top of the
+generated file to use the shared proof library. For example, append this
+view of the addition relation.
+
+```lean
+open NCanonical
+
+def sumView : (ℝ × ℝ) → ℝ → Prop :=
+  Addition.Scope1.view (fun given result (_ : Unit) =>
+    (given.1, given.2, result))
+
+def firstAddendView : (ℝ × ℝ) → ℝ → Prop :=
+  Addition.Scope1.view (fun given result (_ : Unit) =>
+    (result, given.1, given.2))
+```
+
+`sumView` takes `(a, b)` and returns `c`. `firstAddendView` takes
+`(b, c)` and returns `a`. Both use the same compiled scope. Use `Unit`
+for a view with no internal witnesses. Run `lake env lean Addition.lean`
+to check the file.
+
+In `NCanonical.ScopeViews`, use `Determines` to prove the view has a
+unique result and `output` to obtain it. `Limit`, `HasDerivative`,
+`HasSecondDerivative`, `Integral`, and the ODE predicates take the view
+directly. The library connects views with the chain rule
+(`hasDerivative_comp`) and connects a slope view to accumulation
+(`integral_of_hasSlope`) once their hypotheses have been proved.
+The flags below still provide shortcuts for generating named statements.
+
 ### Give a scope a function output
 
 Use `--input` for given symbols and `--then` for the returned symbols. For
@@ -259,9 +304,41 @@ difference quotient. In this example the family is `fun y => y * y`
 and the slope is `2 * x`.
 
 The scope must determine its output at the evaluation point as well as
-on both sides nearby. Use one `--differentiate` input per invocation.
-The other given inputs stay fixed. Repeated `--then` flags produce a
-tuple of outputs and a slope tuple in the same order.
+on both sides nearby. The other given inputs stay fixed. Repeated
+`--then` flags produce a tuple of outputs and a slope tuple in the same
+order.
+
+### Differentiate several inputs together
+
+Given `a` and `b`, the real reading of this scope gives `c = a * b`.
+Save it as `Product.n`.
+
+```text
+ε↑a ≅ A↑τ
+A↑b ≅ ε↑c
+```
+
+```sh
+bend src/bend/main.bend -- lean Product.n Product.lean \
+  --input a --input b --then c --differentiate a --differentiate b
+```
+
+The two flags select a joint derivative with input point `(a, b)`.
+`Scope1.HasDerivative` takes a continuous linear map from the input
+tuple to the output type and uses Lean's `HasFDerivAt`. The product's
+map sends a displacement `(h, k)` to `b * h + a * k`.
+
+Read the input tuple in `--differentiate` order and any output tuple
+in `--then` order. Any remaining given inputs stay fixed and are
+passed before the input point. The scope must determine a unique
+output throughout a neighborhood of the input tuple.
+
+The same command emits `Scope1.HasSecondDerivative`. Give it the
+Jacobian as a function of the input point. The Jacobian must satisfy
+`Scope1.HasDerivative` throughout a neighborhood of that point.
+Lean then checks the Jacobian's own derivative as a continuous
+bilinear map. For multiplication it sends displacements `(h, k)`
+and `(u, v)` to `k * u + h * v`.
 
 ### Integrate a scope's output
 

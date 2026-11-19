@@ -257,8 +257,11 @@ class CliTests(unittest.TestCase):
             ("ε↑x ≅ ε↑y", ["--then", "y", "--differentiate", "x"], "requires a given --input"),
             ("ε↑x ≅ ε↑y", ["--input", "x", "--differentiate", "x"], "a --then result"),
             ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--differentiate", "x", "--differentiate", "x"],
-             "only one --differentiate"),
+             "duplicate --differentiate"),
             ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--differentiate", "x"],
+             "a selected scope containing both"),
+            ("ε↑a ≅ ε↑s\n\nε↑b ≅ ε↑s", ["--input", "a", "--input", "b", "--then", "s",
+                                        "--differentiate", "b", "--differentiate", "a"],
              "a selected scope containing both"),
             ("ε↑x ≅ ε↑y", ["--then", "y", "--integrate", "x"], "requires a given --input"),
             ("ε↑x ≅ ε↑y", ["--input", "x", "--integrate", "x"], "a --then result"),
@@ -316,6 +319,127 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_flagless_views_reuse_one_relation_and_connect_calculus(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Flagless.n"
+            source.write_text("ε↑a ε↑b ≅ ε↑c\n\nε↑τ ≅ ε↑s\n\nε↑τ ≅ ε↑τ\n", encoding="utf-8")
+            generated = lean.emit_source(source)
+        self.assertIn("abbrev Scope1.Assignment := ℝ × ℝ × ℝ", generated)
+        self.assertIn("abbrev Scope2.Assignment := ℝ", generated)
+        self.assertIn("abbrev Scope3.Assignment := Unit", generated)
+        views = (ROOT / "NCanonical/ScopeViews.lean").read_text()
+        proof = """
+open Filter MeasureTheory Topology NCanonical NCanonical.ScopeViews
+
+private theorem sum_relation (a b c : ℝ) : Flagless.Scope1 a b c ↔ a + b = c := by
+  constructor
+  · exact Flagless.Scope1.amounts
+  · intro eq
+    exact ⟨by rw [← Real.exp_add, eq]⟩
+
+def shiftView (b : ℝ) : ℝ → ℝ → Prop :=
+  Flagless.Scope1.view (fun a c (_ : Unit) => (a, b, c))
+
+private theorem shift_realizes (b a : ℝ) : Realizes (shiftView b) a (a + b) := by
+  apply realizes_of_graph_iff
+  intro c
+  change (∃ _ : Unit, Flagless.Scope1 a b c) ↔ c = a + b
+  constructor
+  · rintro ⟨_, facts⟩
+    exact ((sum_relation a b c).1 facts).symm
+  · intro eq
+    exact ⟨(), (sum_relation a b c).2 eq.symm⟩
+
+example (b c : ℝ) :
+    Realizes (Flagless.Scope1.view (fun input a (_ : Unit) => (a, input.1, input.2)))
+      (b, c) (c - b) := by
+  apply realizes_of_graph_iff
+  intro a
+  change (∃ _ : Unit, Flagless.Scope1 a b c) ↔ a = c - b
+  constructor
+  · rintro ⟨_, facts⟩
+    linarith [(sum_relation a b c).1 facts]
+  · intro eq
+    exact ⟨(), (sum_relation a b c).2 (by linarith)⟩
+
+example : Flagless.Scope3.Holds () := ⟨rfl⟩
+
+def rateView : ℝ → ℝ → Prop := Flagless.Scope2.view (fun _ s (_ : Unit) => s)
+
+private theorem rate_realizes (a : ℝ) : Realizes rateView a 1 := by
+  apply realizes_of_graph_iff
+  intro s
+  change (∃ _ : Unit, Flagless.Scope2 s) ↔ s = 1
+  constructor
+  · rintro ⟨_, facts⟩
+    exact (Flagless.Scope2.amounts facts).symm
+  · rintro rfl
+    exact ⟨(), ⟨rfl⟩⟩
+
+private theorem shift_slope (a b : ℝ) : HasSlope (shiftView b) a 1 :=
+  ⟨fun x => x + b, Eventually.of_forall (shift_realizes b),
+    ((hasDerivAt_id a).add_const b).hasFDerivAt⟩
+
+example (a b c : ℝ) :
+    HasDerivative (Compose (shiftView c) (shiftView b)) a
+      ((ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ)).comp
+        (ContinuousLinearMap.toSpanSingleton ℝ (1 : ℝ))) :=
+  hasDerivative_comp (shift_slope a b) (shift_slope (a + b) c) (shift_realizes b a).2
+
+example (b a z : ℝ) : Integral rateView a z ((z + b) - (a + b)) :=
+  integral_of_hasSlope (fun _ _ => Eventually.of_forall (shift_realizes b))
+    (fun x _ => shift_slope x b) (Eventually.of_forall rate_realizes) intervalIntegrable_const
+
+example (a b : ℝ) : Limit (shiftView b) (𝓝 a) (a + b) :=
+  ⟨inferInstance, fun x => x + b, Eventually.of_forall (shift_realizes b),
+    ((hasDerivAt_id a).add_const b).continuousAt.tendsto⟩
+
+example : SolvesIVP (fun input slope => rateView input.1 slope) Set.univ 0 0 (fun t => t) := by
+  refine ⟨⟨Set.mem_univ 0, rfl⟩, ?_⟩
+  intro t _
+  exact ⟨1, rate_realizes t, hasDerivAt_id t⟩
+"""
+        accepted, messages = lean.check_lean(
+            "\n".join([generated, views.removeprefix("import Mathlib\n"), proof]), root=ROOT,
+        )
+        self.assertTrue(accepted, messages)
+
+    def test_joint_derivative_preserves_coordinate_order_and_fixed_inputs(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Joint.n"
+            source.write_text("ε↑a ε↑d ≅ ε↑s\nε↑b ≅ ε↑t\n\nε↑a ≅ ε↑s\n", encoding="utf-8")
+            generated = lean.emit_source(source, namespace="Ordered", reading="amount",
+                                         inputs=["a", "b", "d"], results=["t", "s"],
+                                         differentiate=["b", "a"])
+            self.assertIn("def Scope1.HasDerivative (d : ℝ) (point : ℝ × ℝ)", generated)
+            self.assertIn("def Scope1.HasSecondDerivative (d : ℝ) (point : ℝ × ℝ)", generated)
+            self.assertIn("let (b, a) := nearby", generated)
+            self.assertIn("Scope1.Graph a b d (family nearby)", generated)
+            self.assertNotIn("Scope2.HasDerivative", generated)
+        proof = """
+open NCanonical Filter Topology
+
+theorem ordered_derivative (a b d : ℝ) :
+    Ordered.Scope1.HasDerivative d (b, a) (ContinuousLinearMap.id ℝ (ℝ × ℝ)) := by
+  refine ⟨fun p => p + (0, d), ?_, (hasFDerivAt_id (b, a)).add_const (0, d)⟩
+  filter_upwards with nearby
+  rcases nearby with ⟨y, x⟩
+  have graph : Ordered.Scope1.Graph x y d (y, x + d) := ⟨rfl, rfl⟩
+  have determines : Ordered.Scope1.Determines x y d := by
+    refine ⟨_, graph, ?_⟩
+    rintro ⟨t, s⟩ facts
+    exact Prod.ext facts.line2.symm facts.line1.symm
+  exact ⟨determines, by simpa [Prod.add_def] using graph⟩
+
+example (a b d : ℝ) : Ordered.Scope1.HasSecondDerivative d (b, a) 0 := by
+  let identity := ContinuousLinearMap.id ℝ (ℝ × ℝ)
+  refine ⟨fun _ => identity, Eventually.of_forall ?_, hasFDerivAt_const identity (b, a)⟩
+  rintro ⟨y, x⟩
+  exact ordered_derivative x y d
+"""
+        accepted, messages = lean.check_lean(generated + proof, root=ROOT)
+        self.assertTrue(accepted, messages)
+
     def test_ode_systems_preserve_coordinate_order_and_check_implicit_slopes(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Equation.n"

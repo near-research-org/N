@@ -168,6 +168,14 @@ always `x`. Use `--input x --then y --positive u --positive v` in the
 to state its graph and the exact uniqueness obligation. For each allowed
 input, a proof of that obligation gives the Lean function value.
 
+A compiled scope also exposes its assignment relation before any input
+or output role is selected. In Lean, `ScopeK.view` groups an assignment
+into givens, results, and internal witnesses. The same scope can support
+several such views. The
+[scope view library](../src/canonical/README.md#choose-a-view-in-lean)
+works with each view once the chosen result is proved unique as required
+by the operation.
+
 ### Shrinking a given input
 
 Given an amount `a` and a positive step `h`, introduce `b` on the right:

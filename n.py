@@ -67,7 +67,7 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--shrink", type=symbol_name, action="append", default=[],
                                  help="A given input approached through shrinking positive steps")
             command.add_argument("--differentiate", type=symbol_name, action="append", default=[],
-                                 help="A given input with respect to which to differentiate")
+                                 help="A given input to differentiate; repeat in order for a joint derivative")
             command.add_argument("--integrate", type=symbol_name, action="append", default=[],
                                  help="A given input over which to integrate")
             command.add_argument("--ode-state", type=symbol_name, action="append", default=[],
