@@ -337,6 +337,7 @@ def main(argv=None) -> int:
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
             text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,
+                                                      conjecture=args.output is not None and args.output.name.endswith(".conjecture.n"),
                                                       catalog=(args.output.parent if args.output else Path.cwd()) / ".n-lean-catalog")
             write_lean_import(text, metadata, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)

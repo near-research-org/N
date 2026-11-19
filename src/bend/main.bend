@@ -4,6 +4,7 @@ import bend-kit-files@0.1.0.0/files.bend as Fs
 import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
+import ./ConjectureMarker.bend as Marker
 import ./CanonicalLean.bend as L
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalWords.bend as Words
@@ -172,13 +173,13 @@ def add_proof_file(parsed: C.Compilation, file: String, library: List<&2, Lemmas
     case C.Compiled{+scopes, _, _}:
       add_local_lemmas(Auto.requested_scopes(scopes, Nil{}), scopes, file, library)
 
-def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
+def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, +file: String,
                     library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
   match info:
     case Done{Fs.Info{Fs.Regular{}, _, _}}:
       do IO<List<&2, Lemmas.Candidate>>:
         raw : Bytes.Bytes <- read_all_bytes(path)
-        return add_proof_file(Words.compile(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), file, library)
+        return add_proof_file(Words.compile(Marker.normalize(file, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}))), file, library)
     case _: IO.pure(List<&2, Lemmas.Candidate>, library)
 
 def read_native_without_scope(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: String, file: String,
@@ -417,7 +418,7 @@ def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit
 def run_source(+path: String, request: Request) -> IO(Unit):
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
-    run_decoded(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), path, request)
+    run_decoded(Marker.normalize(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), path, request)
 
 def run_check(path: String) -> IO(Unit):
   run_source(path, CheckN{})
@@ -449,7 +450,7 @@ def read_imported_scope(sidecar: String, +path: String, output: Maybe<&2, String
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
     metadata : Bytes.Bytes <- read_all_bytes(sidecar)
-    checked_scope_source(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}),
+    checked_scope_source(Marker.normalize(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})),
       Imports.entries(String.lines(Bytes.to_string(metadata))), path, options, output)
 
 def read_scope_request(info: Result<&1, &1, U32 & String, Fs.Info>, sidecar: String, path: String,
@@ -513,7 +514,7 @@ def import_to_file(record: Imports.Record, +path: String) -> IO(Unit):
         legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(legacy)
         has_legacy : Bool <- check_companion(legacy_info, legacy, "N order 1\n")
         _ : Unit <- write_companion(scoped, scope, text)
-        _ : Unit <- write_all(path, ScopedImport.entry_source(item))
+        _ : Unit <- write_all(path, Marker.for_file(path, ScopedImport.entry_source(item)))
         _ : Unit <- remove_companion({has_scope && Bool.not(scoped) : Bool}, scope)
         remove_companion(has_legacy, legacy)
 
@@ -532,7 +533,7 @@ def write_native_import(text: String, output: Maybe<&2, String>) -> IO(Unit):
         old : Bool <- check_companion(info, path ++ ".scope", "N scope 1\n")
         legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
         legacy : Bool <- check_companion(legacy_info, path ++ ".order", "N order 1\n")
-        _ : Unit <- write_all(path, text)
+        _ : Unit <- write_all(path, Marker.for_file(path, text))
         _ : Unit <- remove_companion(old, path ++ ".scope")
         remove_companion(legacy, path ++ ".order")
 

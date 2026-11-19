@@ -37,7 +37,7 @@ derivatives, integrals, multivariable calculus, and differential equations.
 - In chat, typeset forward turns as superscripts and reverse turns as subscripts.
   For an open conjecture, place the question mark directly after the relation:
   **`≅?`**. Mark the goal only. Its givens and a proved conclusion display **`≅`**.
-  The source file uses `≅` in all three cases.
+  Write `≅?` on the goal in a `.conjecture.n` source file as well.
 - Retain **`ε`**, **`↑`** (forward), and **`↓`** (reverse). A scoped symbol
   such as `A` may occupy the base position; bases are not restricted to `ε`
   or to a predeclared list of primes.
@@ -570,5 +570,6 @@ metadata. An explicit import selects its module when multiple modules use
 the same declaration name. A changed pin is reported on the next build.
 The existing Lean catalog supplies its own declarations and revision.
 
-The suffix `.conjecture.n` marks a proof goal. The mathematical relation in
-its body remains `≅` before and after proof search.
+The suffix `.conjecture.n` selects proof search. Write `≅?` on the last
+comparison of each scope to mark the goal. Earlier comparisons use `≅`.
+Existing conjecture files with an unmarked final comparison still compile.

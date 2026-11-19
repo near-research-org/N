@@ -38,8 +38,8 @@ class CanonicalFrontendTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def run_source(self, source, command="transpile", output=None, *, timeout=20):
-        source_file = Path(self.temp.name) / "input.n"
+    def run_source(self, source, command="transpile", output=None, *, timeout=20, name="input.n"):
+        source_file = Path(self.temp.name) / name
         source_file.write_bytes(source.encode("utf-8") if isinstance(source, str) else source)
         args = [str(self.binary), command, str(source_file)]
         if output is not None:
@@ -50,6 +50,19 @@ class CanonicalFrontendTests(unittest.TestCase):
         result = self.run_source(source)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return json.loads(result.stdout)
+
+    def test_marked_conjecture_goals(self):
+        name = "input.conjecture.n"
+        source = "ε↑a ≅ ε↑b\nε↑b ≅? ε↑a\n\nε ↑ half ≅? ε ↑ half\n"
+        # The word in the second scope uses the existing named-amount lookup.
+        (Path(self.temp.name) / "halves.n").write_text("ε↑τ ≅ ε ↑ half ε ↑ half\n")
+        marked = self.run_source(source, name=name)
+        plain = self.run_source(source.replace("≅?", "≅"), name=name)
+        self.assertEqual(marked.returncode, 0, marked.stderr)
+        self.assertEqual(marked.stdout, plain.stdout)
+        self.assertNotEqual(self.run_source("ε↑a ≅? ε↑b\nε↑b ≅ ε↑a\n", name=name).returncode, 0)
+        self.assertNotEqual(self.run_source("ε↑a ≅?? ε↑b\n", name=name).returncode, 0)
+        self.assertNotEqual(self.run_source("ε↑a ≅? ε↑b\n").returncode, 0)
 
     def test_redundant_local_mints(self):
         for source, expected in (
