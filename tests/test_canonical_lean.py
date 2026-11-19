@@ -333,6 +333,23 @@ class ToolchainTests(unittest.TestCase):
         accepted, messages = lean.check_lean(generated, root=ROOT)
         self.assertTrue(accepted, messages)
 
+    def test_bend_fills_in_two_rewrites_for_a_telescoping_comparison(self):
+        lines = ("ε↑a ε↓b ≅ ε↑u", "ε↑b ε↓c ≅ ε↑v", "ε↑u ε↑v ≅ ε↑a ε↓c")
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "Telescope.proof.n"
+            path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+            generated = lean.emit_source(path)
+            path.write_text(lines[0] + "\n" + lines[2] + "\n", encoding="utf-8")
+            incomplete = lean.emit_source(path)
+        proof = generated.split("theorem Scope1.proves_line3", 1)[1]
+        self.assertLess(proof.index("rewrite [← line1]"), proof.index("rewrite [← line2]"))
+        self.assertIn("-- Intermediate N goal: ε↑a ε↓b ε↑b ε↓c ≅ ε↑a ε↓c", proof)
+        self.assertNotIn("first |", proof)
+        self.assertNotIn("-- N selected", incomplete)
+        accepted, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(accepted, messages)
+        self.assertFalse(lean.check_lean(incomplete, root=ROOT)[0])
+
     def test_automatic_imports_extend_the_scope_used_by_functions_and_derivatives(self):
         from src.canonical.math import solve_scope
 

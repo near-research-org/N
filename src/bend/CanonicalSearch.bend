@@ -2,8 +2,11 @@
 import Base
 import ./Canonical.bend as C
 
+type Step is Data:
+  Step{line: Nat, reverse: Bool, left: List<&2, C.Term>, right: List<&2, C.Term>}
+
 type Plan is Data:
-  Rewrite{line: Nat, reverse: Bool, left: List<&2, C.Term>, right: List<&2, C.Term>}
+  Solved{steps: List<&2, Step>}
   Unresolved{}
 
 def epsilon_terms(terms: List<&2, C.Term>) -> Bool:
@@ -63,38 +66,74 @@ def balance(terms: List<&2, C.Term>, +remaining: List<&2, C.Term>) -> List<&2, C
       balance(rest, add_balance(remove_opposite(remaining, amount, forward),
         C.Spin{base, forward, amount, unit}, remaining))
 
-def canceled(+left: List<&2, C.Term>, +right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Plan:
-  Bool.pick(Plan, List.is_empty(&2, C.Term, balance(reversed(right), balance(left, Nil{}))),
-    Rewrite{line, reverse, left, right}, Unresolved{})
+def balanced(left: List<&2, C.Term>, right: List<&2, C.Term>) -> Bool:
+  List.is_empty(&2, C.Term, balance(reversed(right), balance(left, Nil{})))
 
-def check_substitution(applicable: Bool, +name: String, +expansion: List<&2, C.Term>,
-                       left: List<&2, C.Term>, right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Plan:
+def make_step(applicable: Bool, +name: String, +expansion: List<&2, C.Term>,
+              left: List<&2, C.Term>, right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Maybe<&2, Step>:
   match applicable:
-    case True{}: canceled(substitute(left, name, expansion), substitute(right, name, expansion), line, reverse)
-    case False{}: Unresolved{}
+    case True{}: Some{Step{line, reverse, substitute(left, name, expansion), substitute(right, name, expansion)}}
+    case False{}: None{}
 
 def attempt(pattern: List<&2, C.Term>, +expansion: List<&2, C.Term>, +left: List<&2, C.Term>,
-            +right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Plan:
+            +right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Maybe<&2, Step>:
   match pattern:
     case Con{C.Spin{"ε", True{}, +name, False{}}, Nil{}}:
-      check_substitution({Bool.not(String.eq(name, "τ") || String.eq(name, "ε")) &&
+      make_step({Bool.not(String.eq(name, "τ") || String.eq(name, "ε")) &&
         epsilon_terms(expansion) && (has_amount(left, name) || has_amount(right, name)) : Bool},
         name, expansion, left, right, line, reverse)
-    case _: Unresolved{}
+    case _: None{}
 
-def choose(first: Plan, second: Plan) -> Plan:
+def prepend_step(step: Maybe<&2, Step>, rest: List<&2, Step>) -> List<&2, Step>:
+  match step:
+    case None{}: rest
+    case Some{found}: Con{found, rest}
+
+def candidates(facts: List<&2, C.Statement>, +left: List<&2, C.Term>, +right: List<&2, C.Term>) -> List<&2, Step>:
+  match facts:
+    case Nil{}: Nil{}
+    case Con{C.Statement{+line, +a, +b}, rest}:
+      prepend_step(attempt(a, b, left, right, line, False{}),
+        prepend_step(attempt(b, a, left, right, line, True{}), candidates(rest, left, right)))
+
+def step_balanced(step: Step) -> Bool:
+  match step:
+    case Step{_, _, left, right}: balanced(left, right)
+
+def first_balanced(steps: List<&2, Step>, pending: Maybe<&2, Step>) -> Maybe<&2, Step>:
+  match steps pending:
+    case _ Some{step}: Some{step}
+    case Nil{} None{}: None{}
+    case Con{+step, rest} None{}:
+      first_balanced(rest, Bool.pick(Maybe<&2, Step>, step_balanced(step), Some{step}, None{}))
+
+def second_step(first: Step, facts: List<&2, C.Statement>) -> Maybe<&2, Step>:
   match first:
-    case Unresolved{}: second
-    case Rewrite{line, reverse, left, right}: Rewrite{line, reverse, left, right}
+    case Step{_, _, left, right}: first_balanced(candidates(facts, left, right), None{})
 
-def search(facts: List<&2, C.Statement>, pending: Plan, +left: List<&2, C.Term>, +right: List<&2, C.Term>) -> Plan:
-  match facts pending:
-    case _ Rewrite{line, reverse, a, b}: Rewrite{line, reverse, a, b}
+def finish_pair(final: Maybe<&2, Step>, first: Step) -> Plan:
+  match final:
+    case Some{second}: Solved{[first, second]}
+    case None{}: Unresolved{}
+
+def find_pair(frontier: List<&2, Step>, +facts: List<&2, C.Statement>, pending: Plan) -> Plan:
+  match frontier pending:
+    case _ Solved{steps}: Solved{steps}
     case Nil{} Unresolved{}: Unresolved{}
-    case Con{C.Statement{+line, +a, +b}, rest} Unresolved{}:
-      search(rest, choose(attempt(a, b, left, right, line, False{}),
-        attempt(b, a, left, right, line, True{})), left, right)
+    case Con{+step, rest} Unresolved{}:
+      find_pair(rest, facts, finish_pair(second_step(step, facts), step))
+
+def prefer_shortest(single: Maybe<&2, Step>, candidates: List<&2, Step>, facts: List<&2, C.Statement>) -> Plan:
+  match single:
+    case Some{step}: Solved{[step]}
+    case None{}: find_pair(candidates, facts, Unresolved{})
+
+def start_search(valid: Bool, +facts: List<&2, C.Statement>, left: List<&2, C.Term>, right: List<&2, C.Term>) -> Plan:
+  match valid:
+    case False{}: Unresolved{}
+    case True{}:
+      +frontier = candidates(facts, left, right)
+      prefer_shortest(first_balanced(frontier, None{}), frontier, facts)
 
 def plan(facts: List<&2, C.Statement>, +left: List<&2, C.Term>, +right: List<&2, C.Term>) -> Plan:
-  Bool.pick(Plan, {epsilon_terms(left) && epsilon_terms(right) : Bool},
-    search(facts, Unresolved{}, left, right), Unresolved{})
+  start_search({epsilon_terms(left) && epsilon_terms(right) : Bool}, facts, left, right)

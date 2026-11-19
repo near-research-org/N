@@ -706,15 +706,19 @@ def proof_normalize(reading: Reading, bases: List<&2, String>) -> String:
       "  try simp only [" ++ base_lemmas(bases, "") ++ "← Real.exp_add, Real.exp_eq_exp, one_mul, mul_one] at *\n"
     case _: ""
 
+def replay_search(steps: List<&2, Search.Step>) -> String:
+  match steps:
+    case Nil{}: ""
+    case Con{Search.Step{number, +reverse, left, right}, rest}:
+      +line = "line" ++ Nat.show(number)
+      "    -- N selected " ++ line ++ " (" ++ Bool.pick(String, reverse, "reverse", "forward") ++ ")\n" ++
+      "    -- Intermediate N goal: " ++ source_line(left, right) ++ "\n" ++
+      "    rewrite [" ++ Bool.pick(String, reverse, "← ", "") ++ line ++ "]\n" ++
+      replay_search(rest)
+
 def proof_steps(plan: Search.Plan) -> String:
   match plan:
-    case Search.Rewrite{number, +reverse, left, right}:
-      +line = "line" ++ Nat.show(number)
-      "  -- N selected " ++ line ++ " (" ++ Bool.pick(String, reverse, "reverse", "forward") ++ ")\n" ++
-      "  -- Intermediate N goal: " ++ source_line(left, right) ++ "\n" ++
-      "  all_goals\n" ++
-      "    rewrite [" ++ Bool.pick(String, reverse, "← ", "") ++ line ++ "]\n" ++
-      "    ring\n\n"
+    case Search.Solved{steps}: "  all_goals\n" ++ replay_search(steps) ++ "    ring\n\n"
     case Search.Unresolved{}:
       "  all_goals try subst_vars\n" ++
       "  all_goals first | assumption | rfl | (ring; done) | (grobner; done) | nlinarith\n\n"
