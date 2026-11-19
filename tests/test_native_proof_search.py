@@ -1,4 +1,4 @@
-"""Exercise the resumable typed searcher through its published entry point."""
+"""Exercise native and resumable typed proof search through the public entry points."""
 
 import contextlib
 import io
@@ -27,6 +27,21 @@ class NativeSearch(unittest.TestCase):
             cls.executable, cls.paths = lean.lean_environment(ROOT)
         except (lean.CompilerUnavailable, lean.LeanUnavailable) as exc:
             raise unittest.SkipTest(str(exc))
+
+    def test_marked_native_goal_only_publishes_a_checked_certificate(self):
+        from src.canonical.proof_search import search
+        with tempfile.TemporaryDirectory() as temp:
+            goal = Path(temp) / "Goal.n"
+            certificate = Path(temp) / "Proof.lean"
+            goal.write_text("ε↑a ≅? ε↑a\n")
+            proved = search(goal, seconds=180, output=certificate)
+            self.assertEqual(proved["status"], "proved", proved)
+            before = certificate.read_bytes()
+            self.assertIn(b"Scope1.proves_line1", before)
+            goal.write_text("ε↑τ ≅? ε↑τ ε↑τ\n")
+            failed = search(goal, seconds=180, output=certificate)
+            self.assertEqual(failed["status"], "unresolved", failed)
+            self.assertEqual(certificate.read_bytes(), before)
 
     def test_resume_chain_with_cycle_and_reject_unrelated_goal(self):
         with tempfile.TemporaryDirectory() as temp:
