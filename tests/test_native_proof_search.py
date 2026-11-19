@@ -43,6 +43,62 @@ class NativeSearch(unittest.TestCase):
             self.assertEqual(failed["status"], "unresolved", failed)
             self.assertEqual(certificate.read_bytes(), before)
 
+    def test_scoped_aliases_replay_from_givens_without_renaming_the_goal(self):
+        from src.canonical.proof_search import search
+
+        with tempfile.TemporaryDirectory() as temp:
+            goal = Path(temp) / "Goal.n"
+            certificate = Path(temp) / "Proof.lean"
+            goal.write_text(
+                "ε↑τ ε↑τ ≅ P↑τ\n"
+                "P↑τ ≅ Q↑τ\n"
+                "ε↑τ ≅ ε↑a ε↑a\n"
+                "ε↑a ≅ ε↑b\n"
+                "P↑a ≅? Q↑b\n"
+                "\n"
+                "ε↑a ε↑a ≅ ε↑c ε↑c\n"
+                "P↑a ≅? P↑c\n",
+                encoding="utf-8",
+            )
+            result = search(goal, seconds=180, output=certificate)
+            self.assertEqual(result["status"], "proved", result)
+            self.assertEqual(result["symbol_sharing"], [{
+                "scope": 1,
+                "before": 7,
+                "after": 4,
+                "aliases": [
+                    {"role": "base", "label": "Q", "representative": "P", "given_lines": [2]},
+                    {"role": "amount", "label": "b", "representative": "a", "given_lines": [4]},
+                ],
+            }, {
+                "scope": 2,
+                "before": 4,
+                "after": 2,
+                "aliases": [
+                    {"role": "amount", "label": "c", "representative": "a", "given_lines": [7]},
+                ],
+            }])
+            checked = certificate.read_text(encoding="utf-8")
+            self.assertIn("P ^ a = Q ^ b := by", checked)
+            self.assertIn("linear_combination ((-1) : ℝ) * line2", checked)
+            self.assertIn("linear_combination ((-1) : ℝ) * line4", checked)
+            self.assertIn("linear_combination ((-1/2) : ℝ) * line7", checked)
+
+            # These exponent labels can differ when P = 1. The first scope's
+            # exponent equality and the second scope's conjecture are unavailable.
+            goal.write_text(
+                "ε↑a ≅ ε↑b\n"
+                "ε↑a ≅? ε↑b\n"
+                "\n"
+                "P↑τ ≅ ε↑τ ε↓τ\n"
+                "P↑a ≅ P↑b\n"
+                "ε↑a ≅? ε↑b\n",
+                encoding="utf-8",
+            )
+            result = search(goal, seconds=180, output=certificate)
+            self.assertEqual(result["status"], "unresolved", result)
+            self.assertEqual(certificate.read_text(encoding="utf-8"), checked)
+
     def test_resume_chain_with_cycle_and_reject_unrelated_goal(self):
         with tempfile.TemporaryDirectory() as temp:
             directory = Path(temp)

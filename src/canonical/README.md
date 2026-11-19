@@ -236,6 +236,15 @@ used in either direction. The library currently uses self-contained scopes of
 `ε` comparisons that Bend can prove by local rewrites and signed cancellation.
 Lean checks the generated lemma and its application.
 
+For native comparisons, `python3 n.py search` also tries sharing labels in
+the real reading. It uses rational linear combinations of the earlier
+comparisons in a scope to witness equality of log bases or equality of
+amounts. If substituting the witnessed representatives closes the goal,
+Lean checks those equalities and the resulting rewrite. The original labels
+remain in the theorem statement. The search report lists the applied
+aliases, their supporting source lines, and the distinct signed turn counts
+before and after substitution in each affected scope.
+
 The [rectangle example](../../research/canonical/proof-reuse) proves a path
 identity in one file and uses it in one theorem application in a second file
 with renamed variables and reordered givens. Removing one of the edge

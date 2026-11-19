@@ -268,7 +268,15 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
             from n import write_text
             write_text(build.annotate(text, replay_log=log), output)
         used = build.used(text, replay_log=log)
-        return {"status": "proved", "imports": build.closure(used)}, used
+        report = {"status": "proved", "imports": build.closure(used)}
+        sharing = [
+            json.loads(line.removeprefix("  -- N symbol sharing "))
+            for line in text.splitlines()
+            if line.startswith("  -- N symbol sharing ")
+        ]
+        if sharing:
+            report["symbol_sharing"] = sharing
+        return report, used
     ns = ("NCanonical." + namespace) if namespace else namespace_for(source)
     emitted = _emit_resolved(
         source, namespace=ns.removeprefix("NCanonical."), bend=bend, _search=False

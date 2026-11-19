@@ -6,6 +6,7 @@ import ./CanonicalAmounts.bend as Amounts
 import ./NativeEquality.bend as NativeEq
 import ./CanonicalBackchain.bend as Backchain
 import ./CanonicalSearch.bend as Search
+import ./ScopedAliases.bend as Aliases
 import ./CanonicalLemmaSearch.bend as Lemmas
 
 type Reading is Data:
@@ -1140,15 +1141,26 @@ def render_native_plan(plan: Search.Plan, +name: String, +names: List<&2, String
       found_chain(Backchain.prove(library, Lemmas.Comparison{Lemmas.Equal{}, goal}, premises, String.eq(reading_name(reading), "amount")),
         name, names, bases, reading, assumptions, goal)
 
-def render_search(application: Maybe<&2, Lemmas.Application>, name: String, names: List<&2, String>,
-                  bases: List<&2, String>, reading: Reading, assumptions: String,
+def render_local_search(aliases: String, +name: String, +names: List<&2, String>,
+                        bases: List<&2, String>, +reading: Reading, assumptions: String,
+                        +premises: List<&2, Lemmas.Comparison>, +goal: C.Statement,
+                        library: List<&2, Lemmas.Candidate>) -> String:
+  match aliases goal:
+    case SNil{} C.Statement{line, +left, +right}:
+      render_native_plan(Search.plan(Lemmas.equalities(premises), left, right), name, names,
+        bases, reading, assumptions, premises, C.Statement{line, left, right}, library)
+    case _ _:
+      proof_declaration(name, names, reading, assumptions, goal, proof_normalize(reading, bases) ++ aliases)
+
+def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, names: List<&2, String>,
+                  bases: List<&2, String>, +reading: Reading, assumptions: String,
                   sequent: Lemmas.Sequent, library: List<&2, Lemmas.Candidate>) -> String:
   match application sequent:
     case Some{matched} Lemmas.Sequent{_, Lemmas.Comparison{Lemmas.Equal{}, goal}}:
       render_application(matched, name, names, reading, assumptions, goal)
-    case None{} Lemmas.Sequent{+premises, Lemmas.Comparison{Lemmas.Equal{}, C.Statement{line, +left, +right}}}:
-      render_native_plan(Search.plan(Lemmas.equalities(premises), left, right), name, names, bases, reading, assumptions,
-        premises, C.Statement{line, left, right}, library)
+    case None{} Lemmas.Sequent{+premises, Lemmas.Comparison{Lemmas.Equal{}, +goal}}:
+      render_local_search(Aliases.plan(is_real(reading), name, Lemmas.equalities(premises), goal),
+        name, names, bases, reading, assumptions, premises, goal, library)
     case _ _: ""
 
 def needs_lemma(goal: C.Statement) -> Bool:
