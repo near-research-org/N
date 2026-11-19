@@ -60,3 +60,15 @@ python3 constructions/audit_triple_fields.py
 ```
 
 Both implementations use exact integer arithmetic. The proof has a second derivation and computational cross-check. External peer review and full Lean kernel formalization remain outstanding.
+
+## A cutoff using the existing kernel-checked prime estimates
+
+The earlier 4.4 development supplies [logarithmic_capacity](lean/GeneralBounds.lean) and [interval_prime_count_log_lower](lean/IntervalBound.lean). Their combination gives a route to a formal proof of the infinite range here. The specialization below is an ordinary mathematical argument awaiting kernel replay.
+
+Put n = ⌊M/2⌋. It suffices to find a real r ≥ 128 such that k ≤ r² and rk ≤ 2n, with n ≥ 8192 and k ≥ 1. The first estimate gives 12k log(2n) < 2n log 4. The second gives n log 4 / 6 < π((n,2n]) log(2n), where π((n,2n]) counts the primes in that interval. Dividing by the positive log(2n) gives more than k primes there. Every integer in (n,2n] exceeds M/2, even when M is odd.
+
+* For p ≥ 256 and q < p, take r = p/2. We have k < 3p ≤ r². The identity 2M − ps = (3p−2)q − p ≥ 2 gives rk ≤ M−1 ≤ 2n.
+* For p ≥ 256 and q ≥ p, take r = p. We have k < p² and M−1 − p(s−1) = (p−1)q − p² + 2p − 1 ≥ p−1. Again rk ≤ 2n. In both cases p(p−2) alone exceeds 16384.
+* For p < 256 and q ≥ max(8192,256p), take r = 256. We have k < p² ≤ r² and M ≥ pq ≥ 256p². Then M−1 ≥ rk, and M ≥ 16384.
+
+The remaining region has 171,151 ordered prime pairs. The exact sieve finds 171,111 interval covers and the same 40 exceptional labelings. From this package, run `python3 constructions/triple_fields.py --kernel-cutoff` to reproduce the larger calculation.

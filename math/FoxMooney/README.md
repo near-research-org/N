@@ -7,7 +7,9 @@ Conjecture 4.4 for every pair of primes, including equal primes. [Original paper
 
 ## Conjecture 4.3 for all primes p and q
 
-The [computer-assisted proof](Proof43.md) gives two vertex covers for the six support classes in a product of three fields. A prime-interval bound reduces the proof to a finite rectangle. The [certificate checker](constructions/triple_fields.py) constructs and verifies all 40 labelings that the interval test leaves over. The full kernel formalization is pending.
+The [computer-assisted proof](Proof43.md) gives two vertex covers for the six support classes in a product of three fields. A prime-interval bound reduces the proof to a finite rectangle. The [certificate checker](constructions/triple_fields.py) constructs and verifies all 40 labelings that the interval test leaves over. The [kernel checker for the three-field graph](three_fields/check.sh) proves the vertex and edge criteria, both cover properties, the six block sizes, and the vertex count. It reconstructs each assertion through typed N and prints its axiom dependencies. The pointwise vertex criterion is reused as a theorem to identify the actual vertex set. The graph still needs a kernel-checked labeling for the infinite range and the finite certificates.
+
+From this package, run `./three_fields/check.sh` with the pinned Mathlib checkout. Set `FOX_MOONEY_LAKE_PROJECT` as described below when using an existing build.
 
 ## Conjecture 4.2 for eight coordinates
 

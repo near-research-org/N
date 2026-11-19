@@ -1,4 +1,5 @@
 """Verify the finite remainder of Fox–Mooney 4.3. Run with python3 triple_fields.py."""
+from argparse import ArgumentParser
 from bisect import bisect_right
 from collections import Counter
 from math import gcd, isqrt
@@ -82,13 +83,20 @@ def verify(p, q, blocks):
 
 
 def main():
-    # The analytic argument covers p-1 >= 128 or q-1 >= 64p.
-    # p <= 128 and q <= 64p suffice for the finite rectangle.
-    primes = primes_through(sum(sizes(128, 64 * 128).values()))
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("--kernel-cutoff", action="store_true",
+                        help="use the cutoff from the previously kernel-checked prime-interval bounds")
+    kernel_cutoff = parser.parse_args().kernel_cutoff
+    p_max = 255 if kernel_cutoff else 128
+
+    def q_max(p):
+        return max(8192, 256 * p) - 1 if kernel_cutoff else 64 * p
+
+    primes = primes_through(sum(sizes(p_max, q_max(p_max)).values()))
     tested = 0
     exceptions = Counter()
-    for p in primes[:bisect_right(primes, 128)]:
-        for q in primes[:bisect_right(primes, 64*p)]:
+    for p in primes[:bisect_right(primes, p_max)]:
+        for q in primes[:bisect_right(primes, q_max(p))]:
             total = sum(sizes(p, q).values())
             a, b = p - 1, q - 1
             required = min(2*a + b, a*a + 2*a) - 1
