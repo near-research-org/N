@@ -2,6 +2,7 @@
 import Base
 import ./Canonical.bend as C
 import ./CanonicalAmounts.bend as Amounts
+import ./NativeEquality.bend as NativeEq
 import ./CanonicalBackchain.bend as Backchain
 import ./CanonicalSearch.bend as Search
 import ./CanonicalLemmaSearch.bend as Lemmas
@@ -281,12 +282,44 @@ def value_type(reading: Reading) -> String:
     case CircleReading{}: "ℂ"
     case _: "ℝ"
 
+# On the positive-count reading, each given represents its index plus one.
+# After canceling opposite turns, the remaining forward symbols supply their
+# indices and one unit each. Only emit a total Nat value when its minimum
+# represented count is positive.
+def count_value(terms: List<&2, C.Term>, +forward: Nat, +reverse: Nat, variables: String) -> Maybe<&2, String>:
+  match terms:
+    case Nil{}:
+      Bool.pick(Maybe<&2, String>, Nat.is_gt(forward, reverse),
+        Some{C.join(" + ", variables, Nat.show(Nat.sub(forward, 1n+reverse)))}, None{})
+    case Con{C.Spin{"ε", True{}, "τ", False{}}, rest}: count_value(rest, 1n+forward, reverse, variables)
+    case Con{C.Spin{"ε", False{}, "τ", False{}}, rest}: count_value(rest, forward, 1n+reverse, variables)
+    case Con{C.Spin{"ε", True{}, +x, False{}}, rest}:
+      Bool.pick(Maybe<&2, String>, NativeEq.variable(x),
+        count_value(rest, 1n+forward, reverse, C.join(" + ", variables, ident(x))), None{})
+    case _: None{}
+
+def count_observation(value: Maybe<&2, String>, name: String, +names: String) -> String:
+  match value:
+    case Some{result}: "def " ++ name ++ Bool.pick(String, String.is_empty(names), "", " (" ++ names ++ " : Nat)") ++
+      " : Nat := " ++ result ++ "\n\n"
+    case None{}: ""
+
+def signed_count(valid: Bool, direct: Maybe<&2, String>, left: List<&2, C.Term>) -> Maybe<&2, String>:
+  match valid direct:
+    case True{} Some{value}: Some{value}
+    case True{} None{}: count_value(Search.balance(left, Nil{}), 0n, 0n, "")
+    case False{} _: None{}
+
 def observations(statements: List<&2, C.Statement>, +name: String, +index: Nat, +reading: Reading) -> String:
   match statements:
     case Nil{}: ""
     case Con{C.Statement{_, +left, Nil{}}, rest}:
       "def " ++ name ++ ".value" ++ Nat.show(index) ++ binders(sort_names(collect_terms(left, False{}, Nil{})), False{}) ++
       " : " ++ value_type(reading) ++ " :=\n  " ++ value(reading, left) ++ "\n\n" ++
+      Bool.pick(String, Search.epsilon_terms(left), "def " ++ name ++ ".amountValue" ++ Nat.show(index) ++
+        binders(sort_names(collect_terms(left, False{}, Nil{})), False{}) ++ " : ℝ :=\n  " ++ value(AmountReading{}, left) ++ "\n\n", "") ++
+      count_observation(signed_count(Search.epsilon_terms(left), count_value(left, 0n, 0n, ""), left),
+        name ++ ".countValue" ++ Nat.show(index), names_text(sort_names(collect_terms(left, False{}, Nil{})))) ++
       observations(rest, name, 1n+index, reading)
     case Con{_, rest}: observations(rest, name, index, reading)
 
@@ -989,6 +1022,7 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   structure_text(String.is_empty(facts), name, names, facts, options) ++
   relation_text(String.is_empty(facts), name, names) ++
   amount_theorem(reading, name, names, comparisons(statements)) ++
+  NativeEq.universal(NativeEq.edges(statements), name, names_text(names)) ++
   proof_text(prove, statements, name, reading, options, library) ++
   function_text(name, names, options, returned_names(options, names)) ++
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++

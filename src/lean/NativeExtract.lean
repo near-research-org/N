@@ -1,0 +1,140 @@
+/- Extract definitions and elementary equality derivations into native N scopes. -/
+namespace NNativeExtract
+open Lean Meta Qq
+
+private def amountName (name : Name) : String := Id.run do
+  let s := name.toString
+  let encodedPrefix := "leanDecl_"
+  if let first :: tail := s.toList then
+    if !tail.isEmpty && first.isAscii && first.isAlpha &&
+        tail.all (fun c => c.isAscii && (c.isAlphanum || c == '_')) && !s.startsWith encodedPrefix then
+      return s
+  return encodedPrefix ++ String.intercalate "_" (s.toList.map fun c => toString c.toNat)
+
+private def closedAmount (info : ConstantInfo) : MetaM (Option String) := do
+  let .defnInfo d := info | return none
+  unless d.type == mkConst ``Real && d.levelParams.isEmpty && d.safety == .safe do return none
+  let some result := (← Mathlib.Meta.NormNum.derive (α := q(Real)) d.value).toRat' q(inferInstance : DivisionRing ℝ) | return none
+  let q := result.1
+  unless q.num > 0 do return none
+  -- The native named subdivision spells out both counts in the source file.
+  -- Bound the expanded output before allocating it.
+  if q.num.toNat + q.den > 65536 then
+    throwError "native subdivision exceeds the explicit-turn output limit"
+  return some (String.intercalate "\t" [info.name.toString, "subdivision", amountName info.name,
+    toString q.num.toNat, toString q.den])
+
+private abbrev Edge := String × String
+
+private def edge (type carrier : Expr) (names : Std.HashMap FVarId String) : Option Edge := do
+  let (domain, l, r) ← type.consumeMData.eq?
+  guard (domain == carrier)
+  let .fvar x := l.consumeMData | none
+  let .fvar y := r.consumeMData | none
+  return (← names[x]?, ← names[y]?)
+
+private def spell (e : Edge) := e.1 ++ "=" ++ e.2
+
+-- Record the scope of each actual symmetry/transitivity application. Its
+-- input edges are proved in their own scopes; they never become extra givens
+-- in the final statement.
+private partial def derivation (p carrier : Expr) (names : Std.HashMap FVarId String)
+    : MetaM (Option (Array String)) := do
+  let p := p.consumeMData
+  if p.isFVar || p.isAppOfArity ``Eq.refl 2 then return some #[]
+  if p.isLet then return ← derivation (← zetaReduce p) carrier names
+  unless p.isAppOfArity ``Eq.symm 4 || p.isAppOfArity ``Eq.trans 6 do return none
+  let inputs := if p.isAppOfArity ``Eq.symm 4 then #[p.getAppArgs.back!]
+    else p.getAppArgs.extract 4 6
+  let mut scopes := #[]
+  let mut givens := #[]
+  for h in inputs do
+    let some previous ← derivation h carrier names | return none
+    let some given := edge (← inferType h) carrier names | return none
+    scopes := scopes ++ previous
+    givens := givens.push (spell given)
+  let some goal := edge (← inferType p) carrier names | return none
+  return some (scopes.push (String.intercalate ";" (givens.push (spell goal)).toList))
+
+private def genericEquality (info : ConstantInfo) : MetaM (Option String) := do
+  let isGoal := info.type == mkSort .zero
+  let type := if isGoal then info.value?.getD info.type else info.type
+  forallTelescope type fun xs goal => do
+    let some carrier := xs[0]? | return none
+    unless (← inferType carrier).isSort do return none
+    let mut names : Std.HashMap FVarId String := {}
+    let mut givens := #[]
+    let mut count := 0
+    for x in xs.extract 1 xs.size do
+      let domain ← inferType x
+      if domain == carrier then
+        -- Single-letter givens have local scope under N's import rules.
+        let alphabet := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".toList.toArray
+        let some letter := alphabet[count]? | return none
+        names := names.insert x.fvarId! (String.singleton letter)
+        count := count+1
+      else
+        let some premise := edge domain carrier names | return none
+        givens := givens.push (spell premise)
+    let some result := edge goal carrier names | return none
+    let finalScope := String.intercalate ";" (givens.push (spell result)).toList
+    -- Every bound object must survive; dropping an unused object can change
+    -- a proposition over an empty carrier.
+    if names.toList.any (fun (_, name) => !finalScope.contains name) then return none
+    let mut scopes := #[]
+    if !isGoal then
+      let some body := info.value? true | return none
+      let proof := (mkAppN body xs).headBeta
+      let some trace ← derivation proof carrier names | return none
+      for s in trace do
+        if s != finalScope && !scopes.contains s then scopes := scopes.push s
+    return some (String.intercalate "\t" [info.name.toString, "equality", String.intercalate "|" (scopes.push finalScope).toList])
+
+-- N represents the natural index n by the positive count n+1.
+private partial def countBody (e : Expr) (xs : Array Expr) (names : Array Char)
+    : MetaM (Option (List String)) := do
+  let e := e.consumeMData
+  if let some i := xs.idxOf? e then return some ["+" ++ String.singleton names[i]!]
+  if e.isAppOfArity ``Nat.succ 1 then
+    return (← countBody e.getAppArgs[0]! xs names).map (· ++ ["+1"])
+  if e.isAppOfArity ``Nat.zero 0 then return some ["+1"]
+  if let some n ← getNatValue? e then
+    if n ≥ 65536 then return none
+    return some ["+" ++ toString (n+1)]
+  let args := e.getAppArgs
+  if e.isAppOfArity ``Nat.add 2 || e.isAppOfArity ``HAdd.hAdd 6 then
+    let a := args[args.size-2]!
+    let b := args.back!
+    unless ← isDefEq e (mkApp2 (mkConst ``Nat.add) a b) do return none
+    let some l ← countBody a xs names | return none
+    let some r ← countBody b xs names | return none
+    return some (l ++ r ++ ["-1"])
+  return none
+
+private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := do
+  let value ← match info with
+    | .defnInfo d => pure (if d.safety == .safe then some d.value else none)
+    | .ctorInfo c => pure (some (mkConst c.name))
+    | _ => pure none
+  let some body := value | return none
+  unless info.levelParams.isEmpty && info.type.getForallBody == mkConst ``Nat do return none
+  forallTelescope info.type fun xs _ => do
+    let alphabet := "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ".toList.toArray
+    unless xs.size ≤ alphabet.size do return none
+    for x in xs do unless (← inferType x) == mkConst ``Nat do return none
+    let names := (alphabet.extract 0 xs.size).qsort (· < ·)
+    let value := if info.name == ``Nat.add then mkAppN (mkConst ``Nat.add) xs else (mkAppN body xs).headBeta
+    let some counts ← countBody (← zetaReduce value) xs names | return none
+    let mut tokens := counts
+    for c in names do
+      unless counts.contains ("+" ++ String.singleton c) do
+        tokens := tokens ++ ["+" ++ String.singleton c, "-" ++ String.singleton c]
+    return some (String.intercalate "\t" [info.name.toString, "observation", String.intercalate " " tokens])
+
+def exportDecl (info : ConstantInfo) : MetaM (Option String) := do
+  if let some row ← naturalDefinition info then return some row
+  if info.type == mkConst ``Real then
+    try return ← closedAmount info catch _ => return none
+  genericEquality info
+
+end NNativeExtract

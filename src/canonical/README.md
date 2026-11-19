@@ -259,6 +259,38 @@ common base, so the importer uses ε as the common base.
 python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
 ```
 
+### Import a Lean declaration body
+
+`from-lean --source` checks the input module under its own imports before
+inspecting its declarations. A file written against Lean core can use this
+path. The following translations produce ordinary N source with no scope
+companion.
+
+- Closed positive real definitions that normalize to a rational become a named
+  subdivision. For `def threeQuarters : ℝ := 3 / 4`, three reference turns on
+  the left equal four copies of the new named amount on the right.
+- Real functions built from arguments, natural numerals, addition, subtraction
+  and negation become signed observations at the reference base.
+  `Scope1.amountValue1` evaluates the accumulated amount on arbitrary real
+  inputs. A canceled pair retains a function argument that its body ignores.
+- Natural zero, successor, addition and definitions composed from them use
+  the documented positive count for each index. `Scope1.countValue1` decodes
+  the result when the minimum count is positive. For addition the two input
+  counts include two reference units, so the source removes one to encode the
+  sum. General induction and recursive definitions require a further reading.
+- For equality between variables in one universally quantified carrier, the
+  importer can read a proof built from its local equality hypotheses, reflexivity,
+  symmetry and transitivity. Each intermediate application becomes a scope.
+  The last scope retains the original givens. Bend follows equality paths in
+  each scope and emits `ScopeK.proves_equality` for an arbitrary carrier.
+  An unproved proposition also has a source-only statement in this fragment.
+  A `.conjecture.n` must still pass the proof check.
+
+These native paths use local single-letter function arguments and spell out
+reference turns in source. The bounds on individual expansions prevent
+unbounded output from a single Lean numeral. Other supported statements can
+use the typed import described below.
+
 When an equality has other types or terms, the importer can keep the typed
 scope directly.
 

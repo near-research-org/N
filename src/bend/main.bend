@@ -10,6 +10,7 @@ import ./CanonicalWords.bend as Words
 import ./CanonicalLemmaSearch.bend as Lemmas
 import ./CanonicalLeanImport.bend as Imports
 import ./CanonicalScopedImport.bend as ScopedImport
+import ./NativeDeclaration.bend as NativeDecl
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -488,10 +489,35 @@ def emit_import(rows: List<&2, Imports.Record>, output: Maybe<&2, String>) -> IO
     case Con{record, Nil{}} Some{path}: import_to_file(record, path)
     case _ _: IO.die(Unit, 1, "expected one supported Lean comparison statement")
 
+def write_native_import(text: String, output: Maybe<&2, String>) -> IO(Unit):
+  match output:
+    case None{}: IO.write(text)
+    case Some{+path}:
+      do IO<Unit>:
+        info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
+        old : Bool <- check_companion(info, path ++ ".scope", "N scope 1\n")
+        legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
+        legacy : Bool <- check_companion(legacy_info, path ++ ".order", "N order 1\n")
+        _ : Unit <- write_all(path, text)
+        _ : Unit <- remove_companion(old, path ++ ".scope")
+        remove_companion(legacy, path ++ ".order")
+
+def imported_native(found: Maybe<&2, String>, rest: List<&2, String>, rows: List<&2, String>, output: Maybe<&2, String>) -> IO(Unit):
+  match found rest:
+    case Some{text} Nil{}: write_native_import(text, output)
+    case Some{text} Con{"", Nil{}}: write_native_import(text, output)
+    case Some{_} _: IO.die(Unit, 1, "expected one native declaration")
+    case None{} _: emit_import(Imports.entries(rows), output)
+
+def import_records(+rows: List<&2, String>, output: Maybe<&2, String>) -> IO(Unit):
+  match rows:
+    case Con{row, rest}: imported_native(NativeDecl.source(String.split(row, '\t')), rest, rows, output)
+    case Nil{}: IO.die(Unit, 1, "expected a Lean declaration")
+
 def run_import(path: String, output: Maybe<&2, String>) -> IO(Unit):
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
-    emit_import(Imports.entries(String.lines(Bytes.to_string(raw))), output)
+    import_records(String.lines(Bytes.to_string(raw)), output)
 
 def usage() -> String:
   "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | from-lean RECORD [OUT.n] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"

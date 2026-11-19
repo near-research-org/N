@@ -231,9 +231,8 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT, typed_reco
     """Return typed records, environment counts and Mathlib module counts."""
     root = Path(root).resolve()
     lean, paths = lean_environment(root)
-    existing = Path(source).read_text(encoding="utf-8") if source else "import Mathlib"
     extractor = "\n".join((root / "src/lean" / file).read_text(encoding="utf-8")
-                          for file in ("TypedExtract.lean", "Extract.lean"))
+                          for file in ("TypedExtract.lean", "NativeExtract.lean", "Extract.lean"))
     if declaration is None:
         command = "#n_extract_mathlib"
         if typed_records is not None:
@@ -243,10 +242,45 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT, typed_reco
             raise LeanEmitError("Use a qualified Lean declaration name.")
         command = "#n_extract " + json.dumps(declaration, ensure_ascii=False)
     with tempfile.TemporaryDirectory(prefix="n-lean-extract-") as temp:
-        driver = Path(temp) / "Extract.lean"
-        driver.write_text(f"{existing}\n\n{extractor}\n\n{command}\n", encoding="utf-8")
-        env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
+        directory = Path(temp)
+        driver = directory / "Extract.lean"
+        imports = "import Mathlib"
+        env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, [directory, *paths])))
         try:
+            if source is not None:
+                # Elaborate the input under its own imports. Loading Mathlib
+                # into the inspector must not change the source's semantics.
+                original = Path(source).resolve(strict=True)
+                package = next((base for base in original.parents if
+                                (base / "lakefile.toml").is_file() or (base / "lakefile.lean").is_file()), None)
+                source_root = package or original.parent
+                compiled_paths = [original.parent]
+                if package:
+                    build = package / ".lake/build/lib/lean"
+                    compiled_paths.append(build)
+                    compiled_paths.extend(sorted((package / ".lake/packages").glob("*/.lake/build/lib/lean")))
+                    # A package can use a custom source directory. Its already
+                    # built module gives the qualified name in that case.
+                    for base in original.parents:
+                        relative = original.relative_to(base).with_suffix(".olean")
+                        if (build / relative).is_file():
+                            source_root = base
+                            break
+                        if base == package:
+                            break
+                relative = original.relative_to(source_root).with_suffix("")
+                if any(any(ch in part for ch in "«»\r\n") for part in relative.parts):
+                    raise LeanEmitError(f"Invalid Lean module name for {original}")
+                module_name = ".".join(f"«{part}»" for part in relative.parts)
+                object_file = directory / relative.parent / (relative.name + ".olean")
+                object_file.parent.mkdir(parents=True, exist_ok=True)
+                env["LEAN_PATH"] = os.pathsep.join(map(str, [directory, *compiled_paths, *paths]))
+                result = subprocess.run([lean, "-R", str(source_root), "-o", str(object_file),
+                                         str(original)], cwd=root, env=env, text=True, capture_output=True, timeout=900)
+                if result.returncode:
+                    raise LeanEmitError((result.stdout + result.stderr).strip() or "Lean rejected the source module.")
+                imports += "\nimport " + module_name
+            driver.write_text(f"{imports}\n\n{extractor}\n\n{command}\n", encoding="utf-8")
             process = subprocess.run([lean, str(driver)], cwd=root, env=env, text=True,
                                      capture_output=True, timeout=None if typed_records else 900, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
