@@ -196,6 +196,35 @@ class CliTests(unittest.TestCase):
         self.assertIn("namespace NCanonical.Example", out)
         self.assertIn("dom_A_prime", out)
 
+    def test_lean_command_forwards_selected_result(self):
+        code, out, err = self.run_cli("lean", "example.n", "--input", "A", "--then", "c")
+        self.assertEqual(code, 0, err)
+        self.assertIn("def Scope1.Graph (A : ℝ) (result : ℝ) : Prop", out)
+        self.assertIn("∃ a b : ℝ, Scope1 A a b c", out)
+        self.assertIn("∃! result : ℝ, Scope1.Graph A result", out)
+
+    def test_invalid_results_are_rejected(self):
+        cases = [
+            ("ε↑x ≅ ε↑y", ["--then", "z"], "not found"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "x"], "both an input and a result"),
+            ("ε↑x ≅ ε↑y", ["--then", "y", "--then", "y"], "duplicate"),
+            ("ε↑x", ["--then", "x"], "requires a comparison"),
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Result.n"
+            output = Path(temp) / "Result.lean"
+            for native, flags, message in cases:
+                with self.subTest(flags=flags):
+                    source.write_text(native + "\n", encoding="utf-8")
+                    result = subprocess.run(
+                        [compiler.find_bend(), str(ROOT / "src/bend/main.bend"), "--",
+                         "lean", str(source), str(output), *flags],
+                        capture_output=True, text=True, check=False,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(message, result.stderr)
+                    self.assertFalse(output.exists())
+
     def test_lean_command_reports_unknown_metadata(self):
         code, out, err = self.run_cli("lean", "example.n", "--natural", "z")
         self.assertEqual(code, 2)
@@ -211,6 +240,69 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_scope_functions_keep_only_the_selected_outputs_unique(self):
+        split = "ε↑x ≅ ε↑u ε↑v\nε↑u ε↑v ≅ ε↑y\n"
+        steps = "ε↑x ε↑x ≅ ε↑u\nε↑u ε↑x ≅ ε↑v\n"
+        division = "ε↑b ≅ B↑τ\nε↑c ≅ B↑q\n"
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Function.n"
+            generated = []
+            for name, native, reading, inputs, results, domains in (
+                ("Split", split, "amount", ["x"], ["y"], {"u": ["positive"], "v": ["positive"]}),
+                ("Ambiguous", split, "amount", ["x"], ["u"], {"u": ["positive"], "v": ["positive"]}),
+                ("TupleResult", steps, "amount", ["x"], ["v", "u"], {}),
+                ("Divide", division, "real", ["b", "c"], ["q"], {"b": ["nonzero"]}),
+            ):
+                source.write_text(native, encoding="utf-8")
+                text = lean.emit_source(source, namespace=f"NCanonical.{name}", reading=reading,
+                                        inputs=inputs, results=results, domains=domains)
+                generated.append(text.removeprefix("import Mathlib\n"))
+        proof = """
+open NCanonical
+
+theorem split_function (x : ℝ) (hx : 0 < x) : Split.Scope1.Determines x := by
+  refine ⟨x, ?_, ?_⟩
+  · refine ⟨x / 2, x / 2, ⟨by positivity, by positivity, ?_, ?_⟩⟩ <;> ring
+  · rintro y ⟨u, v, hy⟩
+    linarith [hy.line1, hy.line2]
+
+example (x : ℝ) (hx : 0 < x) : Split.Scope1.output x (split_function x hx) = x := by
+  obtain ⟨u, v, h⟩ := Split.Scope1.output_spec x (split_function x hx)
+  linarith [h.line1, h.line2]
+
+example : ¬ Ambiguous.Scope1.Determines 1 := by
+  intro h
+  have first : Ambiguous.Scope1.Graph 1 (1 / 3) := by
+    exact ⟨2 / 3, 1, ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩⟩
+  have second : Ambiguous.Scope1.Graph 1 (1 / 2) := by
+    exact ⟨1 / 2, 1, ⟨by norm_num, by norm_num, by norm_num, by norm_num⟩⟩
+  have neq := h.unique first second
+  norm_num at neq
+
+theorem ordered_tuple (x : ℝ) : TupleResult.Scope1.Determines x := by
+  refine ⟨(3 * x, 2 * x), ?_, ?_⟩
+  · exact ⟨by ring, by ring⟩
+  · rintro ⟨v, u⟩ huv
+    exact Prod.ext (by linarith [huv.line1, huv.line2]) (by linarith [huv.line1])
+
+example (x : ℝ) : TupleResult.Scope1.output x (ordered_tuple x) = (3 * x, 2 * x) :=
+  (ordered_tuple x).unique (TupleResult.Scope1.output_spec x (ordered_tuple x))
+    ⟨by ring, by ring⟩
+
+theorem division_function (b c : ℝ) (hb : b ≠ 0) : Divide.Scope1.Determines b c := by
+  refine ⟨c / b, ?_, ?_⟩
+  · refine ⟨Real.exp b, ⟨Real.exp_pos b, hb, by simp, ?_⟩⟩
+    rw [← Real.exp_mul, mul_comm b (c / b), div_mul_cancel₀ _ hb]
+  · rintro q ⟨B, h⟩
+    obtain ⟨hB, hq⟩ := Divide.Scope1.amounts h
+    apply (eq_div_iff hb).2
+    rw [hB]
+    exact hq.symm
+"""
+        accepted, messages = lean.check_lean("\n".join(["import Mathlib", *generated, proof]),
+                                             root=ROOT)
+        self.assertTrue(accepted, messages)
+
     def test_scope_composition_keeps_witnesses_and_their_facts(self):
         divisor = "ε↑τ ε↑τ ε↑τ ≅ ε↑b\n"
         dividend = "ε↑b ε↑b ≅ ε↑c\n"

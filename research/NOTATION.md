@@ -150,6 +150,24 @@ Bend emits each scope as simultaneous constraints. Lean proofs use the
 composition theorem to distinguish premises from conclusions and to
 carry the established facts forward.
 
+### Selecting a function's output
+
+A scope determines a function when every allowed choice of the given inputs
+has exactly one value for the selected output. Several internal witnesses
+can give that same output. For example, given a positive `x`, this scope
+splits it and recombines the pieces:
+
+```text
+ε↑x ≅ ε↑u ε↑v
+ε↑u ε↑v ≅ ε↑y
+```
+
+The positive pieces `u` and `v` can vary while the returned amount `y` is
+always `x`. Use `--input x --then y --positive u --positive v` in the
+[Lean transpiler](../src/canonical/README.md#give-a-scope-a-function-output)
+to state its graph and the exact uniqueness obligation. For each allowed
+input, a proof of that obligation gives the Lean function value.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies

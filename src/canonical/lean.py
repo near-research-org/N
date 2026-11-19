@@ -32,7 +32,7 @@ def namespace_for(source):
     return "NCanonical." + stem
 
 
-def emit_source(source, *, reading="real", namespace=None, inputs=(), bindings=None,
+def emit_source(source, *, reading="real", namespace=None, inputs=(), results=(), bindings=None,
                 domains=None, scope=None, bend=None, root=ROOT):
     """Ask Bend to read N source and write Lean to a private temporary path."""
     root = Path(root).resolve()
@@ -44,6 +44,8 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), bindings=N
         args.extend(("--scope", str(scope)))
     for symbol in inputs:
         args.extend(("--input", symbol))
+    for symbol in results:
+        args.extend(("--then", symbol))
     for symbol, value in (bindings or {}).items():
         if not isinstance(value, (Fraction, int)) and value not in ("e", "pi"):
             raise LeanEmitError("bindings must be exact numbers, fractions, e, or pi")

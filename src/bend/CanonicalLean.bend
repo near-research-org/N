@@ -348,6 +348,64 @@ def structure_text(empty: Bool, +name: String, +names: List<&2, String>, facts: 
       "def " ++ name ++ ".Consistent" ++ binders(filter_names(names, options, True{}), False{}) ++ " : Prop :=" ++
       existential(filter_names(names, options, False{}), C.join(" ", name, names_text(names))) ++ "\n\n"
 
+# --then selects returned names. The other non-input names remain witnesses
+# inside the graph, so uniqueness is required only of the selected tuple.
+def returned_names(options: List<&2, Option>, +names: List<&2, String>) -> List<&2, String>:
+  match options:
+    case Nil{}: Nil{}
+    case Con{Option{key, +value}, rest}:
+      keep_name({String.eq(key, "--then") && List.contains(~String, ~String.eq, names, value) : Bool},
+        value, returned_names(rest, names))
+
+def internal_names(names: List<&2, String>, +options: List<&2, Option>) -> List<&2, String>:
+  match names:
+    case Nil{}: Nil{}
+    case Con{+name, rest}:
+      keep_name(Bool.not({matches("--input", name, options) || matches("--then", name, options) : Bool}),
+        name, internal_names(rest, options))
+
+def result_type(results: List<&2, String>) -> String:
+  match results:
+    case Nil{}: ""
+    case Con{_, rest}: C.join(" × ", "ℝ", result_type(rest))
+
+def tuple_names(results: List<&2, String>) -> String:
+  match results:
+    case Nil{}: ""
+    case Con{name, rest}: C.join(", ", ident(name), tuple_names(rest))
+
+def unpack_result(results: List<&2, String>) -> String:
+  match results:
+    case Nil{}: ""
+    case Con{name, Nil{}}: "  let " ++ ident(name) ++ " := result\n"
+    case _: "  let (" ++ tuple_names(results) ++ ") := result\n"
+
+def proof_output(+name: String, +inputs: List<&2, String>, +type_text: String) -> String:
+  +graph = C.join(" ", name ++ ".Graph", names_text(inputs))
+  +determines = C.join(" ", name ++ ".Determines", names_text(inputs))
+  +output = C.join(" ", name ++ ".output", names_text(inputs))
+  "def " ++ name ++ ".output" ++ binders(inputs, False{}) ++
+    " (proof : " ++ determines ++ ") : " ++ type_text ++ " :=\n" ++
+    "  Classical.choose proof.exists\n\n" ++
+  "theorem " ++ name ++ ".output_spec" ++ binders(inputs, False{}) ++
+    " (proof : " ++ determines ++ ") :\n  " ++ graph ++ " (" ++ output ++ " proof) :=\n" ++
+    "  Classical.choose_spec proof.exists\n\n"
+
+def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Option>,
+                  +results: List<&2, String>) -> String:
+  match results:
+    case Nil{}: ""
+    case _:
+      +inputs = filter_names(names, options, True{})
+      +type_text = result_type(results)
+      "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
+      " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
+      "  " ++ String.trim(existential(internal_names(names, options),
+        C.join(" ", name, names_text(names)))) ++ "\n\n" ++
+      "def " ++ name ++ ".Determines" ++ binders(inputs, False{}) ++ " : Prop :=\n" ++
+      "  ∃! result : " ++ type_text ++ ", " ++ C.join(" ", name ++ ".Graph", names_text(inputs)) ++
+        " result\n\n" ++ proof_output(name, inputs, type_text)
+
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
     case Nil{}: ""
@@ -366,6 +424,7 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   source_abbrev(String.is_empty(facts), name, statements) ++
   structure_text(String.is_empty(facts), name, names, facts, options) ++
   amount_theorem(reading, name, names, comparisons(statements)) ++
+  function_text(name, names, options, returned_names(options, names)) ++
   observations(statements, name, 1n, reading) ++ "\n"
 
 def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>) -> String:
@@ -564,14 +623,28 @@ def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +ke
 def option_error(+key: String, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
   check_option({String.eq(key, "--scope") || String.eq(key, "--namespace") || String.eq(key, "--interpretation") : Bool},
     String.eq(key, "invalid"), String.starts_with(key, "--bind="),
-    {String.eq(key, "--input") || List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
+    {String.eq(key, "--input") || String.eq(key, "--then") || List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
     key, value, names, options)
+
+def result_option_error(invalid: Bool, duplicate: Bool, name: String) -> String:
+  match invalid duplicate:
+    case True{} _: "a symbol cannot be both an input and a result: " ++ name
+    case False{} True{}: "duplicate --then result: " ++ name
+    case False{} False{}: ""
+
+def check_result_option(is_result: Bool, +name: String, options: List<&2, Option>,
+                        rest: List<&2, Option>) -> String:
+  match is_result:
+    case True{}: result_option_error(matches("--input", name, options), matches("--then", name, rest), name)
+    case False{}: ""
 
 def option_errors(options: List<&2, Option>, +names: List<&2, String>, +all: List<&2, Option>) -> String:
   match options:
     case Nil{}: ""
-    case Con{Option{key, value}, rest}:
-      C.join("\n", option_error(key, value, names, all), option_errors(rest, names, all))
+    case Con{Option{+key, +value}, +rest}:
+      C.join("\n", option_error(key, value, names, all),
+        C.join("\n", check_result_option(String.eq(key, "--then"), value, all, rest),
+          option_errors(rest, names, all)))
 
 def finish(error: Bool, message: String, +namespace: String, body: String) -> Output:
   match error:
@@ -590,9 +663,25 @@ def finalize(empty: Bool, message: String, +namespace: String, +body: String) ->
 def finalize_message(+message: String, namespace: String, body: String) -> Output:
   finalize(String.is_empty(message), message, namespace, body)
 
+def check_result_scope(selected: Bool, empty: Bool, result_empty: Bool, index: Nat) -> String:
+  match selected empty result_empty:
+    case True{} True{} False{}: "--then requires a comparison in scope " ++ Nat.show(index)
+    case _ _ _: ""
+
+def validate_result_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
+                           +options: List<&2, Option>) -> String:
+  match scopes:
+    case Nil{}: ""
+    case Con{C.Scope{+statements}, rest}:
+      C.join("\n", check_result_scope(selected(index, selection),
+        List.is_empty(&2, C.Statement, comparisons(statements)),
+        List.is_empty(&2, String, returned_names(options, collect(statements, False{}, Nil{}))), index),
+        validate_result_scopes(rest, 1n+index, selection, options))
+
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
-    option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options)),
+    C.join("\n", option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options),
+      validate_result_scopes(scopes, 1n, selection, options))),
     full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
 
 def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
