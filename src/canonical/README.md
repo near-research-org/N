@@ -749,7 +749,7 @@ use `legacy-transpile` when reproducing those historical outputs.
 ### Minimize a shared native equality proof
 
 ```sh
-python3 n.py compress tests/fixtures/shared-equality.conjecture.n -o Shared.lean
+python3 n.py compress tests/fixtures/shared-equality.n -o Shared.lean
 lean Shared.lean
 ```
 
