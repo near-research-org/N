@@ -2,6 +2,7 @@
 import Base
 import ./Canonical.bend as C
 import ./CanonicalAmounts.bend as Amounts
+import ./CanonicalBackchain.bend as Backchain
 import ./CanonicalLean.bend as L
 import ./CanonicalLemmaSearch.bend as Lemmas
 
@@ -197,11 +198,22 @@ def order_rules(real: Bool) -> String:
     case True{}: "(disch := positivity) only [NOrder.real_weak_iff, NOrder.real_forward_iff]"
     case False{}: "only [NOrder.weak_iff, NOrder.forward_iff]"
 
-def proof_tactic(application: Maybe<&2, Lemmas.Application>, products: Bool) -> String:
+def chain_or_fallback(plan: Maybe<&2, Backchain.Proof>, reading: L.Reading) -> String:
+  match plan:
+    case Some{proof}: "  all_goals\n" ++ L.chain_tactics(proof, reading, "    ")
+    case None{}: "  all_goals first | assumption | (ring; done) | linarith | nlinarith\n\n"
+
+def proof_tactic(application: Maybe<&2, Lemmas.Application>, products: Bool, goal: Lemmas.Comparison,
+                 premises: List<&2, Lemmas.Comparison>, +reading: L.Reading, library: List<&2, Lemmas.Candidate>) -> String:
   match application:
     case Some{Lemmas.Application{Lemmas.LeanApplication{name, args}, _, reverse, bindings, evidence}}:
       "  all_goals\n" ++ L.mathlib_tactic("    ", name, args, reverse, bindings, evidence, products)
-    case _: "  all_goals first | assumption | (ring; done) | linarith | nlinarith\n\n"
+    case _: chain_or_fallback(Backchain.prove(library, goal, premises, Bool.not(L.is_real(reading))), reading)
+
+def comparison_proof(+library: List<&2, Lemmas.Candidate>, +goal: Lemmas.Comparison,
+                     +premises: List<&2, Lemmas.Comparison>, +reading: L.Reading, products: Bool) -> String:
+  proof_tactic(Lemmas.find(library, None{}, goal, premises, Bool.not(L.is_real(reading))),
+    products, goal, premises, reading, library)
 
 def premise_arguments(facts: List<&2, Lemmas.Comparison>, +rules: String) -> String:
   match facts:
@@ -222,7 +234,7 @@ def ordered_declarations(+premises: List<&2, Lemmas.Comparison>, +goal: Lemmas.C
   +witness = "Scope1.witness_line" ++ Nat.show(line)
   L.theorem_declaration(witness, names, positivity ++ fields(premises, reading, True{}),
     proposition(goal, reading, True{}), "  simp " ++ rules ++ " at *\n" ++
-    proof_tactic(Lemmas.find(library, None{}, goal, premises, Bool.not(L.is_real(reading))), products)) ++
+    comparison_proof(library, goal, premises, reading, products)) ++
   L.theorem_declaration(L.declaration_name("Scope1", line), names, positivity ++ fields(premises, reading, False{}),
     proposition(goal, reading, False{}), "  simpa " ++ rules ++ " using (@" ++ witness ++
     " " ++ L.names_text(names) ++ domains(names) ++ premise_arguments(premises, rules) ++ ")\n\n")
@@ -267,7 +279,7 @@ def emit_declarations(order: Bool, +products: Bool, +sequent: Lemmas.Sequent, +r
       L.theorem_declaration(L.declaration_name("Scope1", line), names,
         L.default_positivity(names, Nil{}) ++ fields(premises, reading, False{}),
         proposition(comparison, reading, False{}),
-        proof_tactic(Lemmas.find(library, None{}, comparison, premises, Bool.not(L.is_real(reading))), products))
+        comparison_proof(library, comparison, premises, reading, products))
 
 def declarations(+sequent: Lemmas.Sequent, reading: L.Reading, library: List<&2, Lemmas.Candidate>) -> String:
   +products = Lemmas.sequent_product(sequent)

@@ -515,6 +515,33 @@ class ToolchainTests(unittest.TestCase):
         checked, messages = lean.check_lean(generated, root=ROOT)
         self.assertTrue(checked, messages)
 
+    def test_n_search_derives_missing_premises_for_inverses(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            (temp / ".n-lean-catalog").write_text(
+                "lt_trans\tamount\tRIabcHH\t+a<+b;+b<+c;+a<+c\n"
+                "one_div_lt_one_div_of_lt\tamount\tRIIIabPaH\t+a<+b;+1.b.!.*<+1.a.!.*\n",
+                encoding="utf-8",
+            )
+            original = temp / "Chain.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "theorem reciprocalChain (a b c d : ℝ) (ha : 0 < a) (_hb : 0 < b)\n"
+                "    (_hc : 0 < c) (_hd : 0 < d) (hab : a < b) (hbc : b < c) (hcd : c < d) : d⁻¹ < a⁻¹ := by\n"
+                "  rw [← one_div d, ← one_div a]\n"
+                "  exact one_div_lt_one_div_of_lt ha (hab.trans (hbc.trans hcd))\n",
+                encoding="utf-8",
+            )
+            text, _, metadata = lean.lean_to_n_bundle("reciprocalChain", source=original)
+            conjecture = temp / "Chain.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture)
+            self.assertEqual(generated.count("-- N applied Lean theorem lt_trans"), 2)
+            self.assertIn("-- N applied Lean theorem one_div_lt_one_div_of_lt", generated)
+            self.assertRegex(generated, r"have line\d+ : \(a : ℝ\) < \(d : ℝ\)")
+            checked, messages = lean.check_lean(generated, root=ROOT)
+            self.assertTrue(checked, messages)
+
     def test_bend_selects_the_imported_rewrite_before_lean_checks_it(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
