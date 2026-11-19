@@ -48,8 +48,10 @@ two labels sharing a prime must occupy nonadjacent vertices.
 
 The importer rejects both final declarations. In 4.2 the conclusion directly
 binds a labeling function with `Exists`. In 4.4 the named predicate
-`RingHasLabeling` unfolds to the same form. Even the smaller statement
-`∃ f : Fin 2 → Fin 2, f = id` is rejected. A typed equality about the value
+`RingHasLabeling` unfolds to the same form. The importer also rejects
+`∃ x : Nat, x = 1`, its real-valued counterpart, and
+`∃ f : Fin 2 → Fin 2, f = id`. The first gap already appears with a scalar
+witness. A typed equality about the value
 of an already-given function on `Fin 2` imports successfully.
 
 The next shared step is to bind the function, supply a witness with
