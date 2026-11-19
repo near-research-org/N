@@ -277,7 +277,16 @@ companion.
   the documented positive count for each index. `Scope1.countValue1` decodes
   the result when the minimum count is positive. For addition the two input
   counts include two reference units, so the source removes one to encode the
-  sum. General induction and recursive definitions require a further reading.
+  sum. Importing Lean's generic `Nat.rec` yields the native successor comparison.
+  Its `Scope1.recurse` view accepts an arbitrary indexed family, an initial value
+  and a successor step. `Scope1.recurse_zero` and `Scope1.recurse_succ` state
+  its computation rules.
+- Explicit scalar applications of `Nat.rec` with a closed initial value and an
+  additive step on the previous state and index import as a seed observation
+  followed by the two step comparisons. The projections are `Scope1.recAmount`
+  for real states and `Scope1.recCount` for positive-count states. Each view
+  has base, step and invariant-induction theorems. Importing a concrete
+  application requires native readings for its particular seed and step.
 - For equality between variables in one universally quantified carrier, the
   importer can read a proof built from its local equality hypotheses, reflexivity,
   symmetry and transitivity. Each intermediate application becomes a scope.

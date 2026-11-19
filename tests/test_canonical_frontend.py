@@ -50,6 +50,17 @@ class CanonicalFrontendTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         return json.loads(result.stdout)
 
+    def test_redundant_local_mints(self):
+        for source, expected in (
+            ("ε↑τ ≅ ε↑a\nε↑a ε↑τ ≅ ε↑b\n", "use τ"),
+            ("ε↑τ ε↑τ ≅ ε↑b\nε↑τ ε↑τ ≅ ε↑r\nε↑r ε↑τ ≅ ε↑s\n", "use b"),
+        ):
+            rejected = self.run_source(source, "check")
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn(expected, rejected.stderr)
+        self.assertEqual(self.run_source("ε↑τ ε↑τ ≅ ε↑b\nε↑b ε↑τ ≅ ε↑c\nε↑b ε↑b ≅ ε↑t\n", "check").returncode, 0)
+        self.assertEqual(self.run_source("ε↑a ε↑a ≅ ε↑b\nε↑τ ≅ ε↑a\n", "check").returncode, 0)
+
     def test_scopes_preserve_term_order_direction_and_line_numbers(self):
         ir = self.ir("ε↑a ≅ ε↑τ ε↑τ\nA↓a ≅ ε↑c\n \t\nε↑(t·τ)\n")
         self.assertEqual(ir["version"], 1)

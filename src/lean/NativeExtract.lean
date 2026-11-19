@@ -111,6 +111,20 @@ private partial def countBody (e : Expr) (xs : Array Expr) (names : Array Char)
     return some (l ++ r ++ ["-1"])
   return none
 
+-- One observation gives the initial state. The following comparisons are
+-- the reusable successor construction and the next-state construction.
+private def natRecurrence (value : Expr) (xs : Array Expr) : MetaM (Option (List String × List String)) := do
+  unless xs.size == 1 && value.isAppOfArity ``Nat.rec 4 do return none
+  let args := value.getAppArgs
+  unless args[3]! == xs[0]! do return none
+  unless ← isDefEq args[0]! (mkLambda `index .default (mkConst ``Nat) (mkConst ``Nat)) do return none
+  let some initial ← countBody args[1]! #[] #[] | return none
+  withLocalDeclD `index (mkConst ``Nat) fun index =>
+    withLocalDeclD `previous (mkConst ``Nat) fun previous => do
+      let body ← zetaReduce (mkAppN args[2]! #[index, previous]).headBeta
+      let some step ← countBody body #[index, previous] #['a', 'r'] | return none
+      return some (initial, step)
+
 private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := do
   let value ← match info with
     | .defnInfo d => pure (if d.safety == .safe then some d.value else none)
@@ -124,7 +138,11 @@ private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := d
     for x in xs do unless (← inferType x) == mkConst ``Nat do return none
     let names := (alphabet.extract 0 xs.size).qsort (· < ·)
     let value := if info.name == ``Nat.add then mkAppN (mkConst ``Nat.add) xs else (mkAppN body xs).headBeta
-    let some counts ← countBody (← zetaReduce value) xs names | return none
+    let value ← zetaReduce value
+    if let some (initial, step) ← natRecurrence value xs then
+      return some (String.intercalate "\t" [info.name.toString, "recurrence",
+        String.intercalate " " initial, String.intercalate " " step])
+    let some counts ← countBody value xs names | return none
     let mut tokens := counts
     for c in names do
       unless counts.contains ("+" ++ String.singleton c) do
@@ -132,6 +150,11 @@ private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := d
     return some (String.intercalate "\t" [info.name.toString, "observation", String.intercalate " " tokens])
 
 def exportDecl (info : ConstantInfo) : MetaM (Option String) := do
+  let recursor := match info with
+    | .recInfo r => r.name == ``Nat.rec
+    | .defnInfo d => d.value.consumeMData.isConstOf ``Nat.rec && d.safety == .safe
+    | _ => false
+  if recursor then return some (info.name.toString ++ "\tcountRecursor")
   if let some row ← naturalDefinition info then return some row
   if info.type == mkConst ``Real then
     try return ← closedAmount info catch _ => return none
