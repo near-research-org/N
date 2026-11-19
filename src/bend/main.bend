@@ -4,6 +4,7 @@ import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
+import ./CanonicalChain.bend as Chain
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -172,10 +173,70 @@ def compile_lean(result: C.Compilation, path: String, output: Maybe<&2, String>,
     case C.Compiled{document, _, _}:
       report_lean(L.emit(document, path, args), output)
 
+type ProofTask is Data:
+  LoadProof{module: String}
+  EmitProof{module: String, lean: String}
+
+type ProofBuild is Data:
+  ProofBuild{tasks: List<&2, ProofTask>, active: List<&2, String>, done: List<&2, String>, lean: String}
+
+def schedule_proofs(imports: List<&2, String>, rest: List<&2, ProofTask>) -> List<&2, ProofTask>:
+  match imports:
+    case Nil{}: rest
+    case Con{name, more}: Con{LoadProof{name}, schedule_proofs(more, rest)}
+
+def proof_document(parsed: Result<&2, &2, String, Chain.Document>, +module: String, plan: ProofBuild) -> IO(ProofBuild):
+  match parsed plan:
+    case Fail{error} _: IO.die(ProofBuild, 1, error)
+    case Done{Chain.Document{imports, source}} ProofBuild{rest, active, done, lean}:
+      IO.pure(ProofBuild, ProofBuild{schedule_proofs(imports, Con{EmitProof{module, source}, rest}), Con{module, active}, done, lean})
+
+def load_proof(seen: Bool, recursive: Bool, +directory: String, +module: String, plan: ProofBuild) -> IO(ProofBuild):
+  match seen recursive:
+    case True{} _: IO.pure(ProofBuild, plan)
+    case False{} True{}: IO.die(ProofBuild, 1, "cyclic N proof import at " ++ module)
+    case False{} False{}:
+      do IO<ProofBuild>:
+        raw : Bytes.Bytes <- read_all_bytes(directory ++ module ++ ".chain.n")
+        proof_document(Chain.parse(module, raw), module, plan)
+
+def build_proofs(fuel: Nat, +directory: String, plan: ProofBuild, output: Maybe<&2, String>) -> IO(Unit):
+  match fuel plan:
+    case _ ProofBuild{Nil{}, _, _, lean}: emit_target(output, lean)
+    case 0n _: IO.die(Unit, 1, "N proof import graph exceeded the module limit")
+    case 1n+fp ProofBuild{Con{EmitProof{module, source}, rest}, Con{_, active}, done, lean}:
+      build_proofs(fp, directory, ProofBuild{rest, active, Con{module, done}, lean ++ source}, output)
+    case 1n+fp ProofBuild{Con{LoadProof{+module}, rest}, +active, +done, lean}:
+      do IO<Unit>:
+        next : ProofBuild <- load_proof(Chain.exists_name(done, module), Chain.exists_name(active, module), directory, module,
+          ProofBuild{rest, active, done, lean})
+        build_proofs(fp, directory, next, output)
+    case _ _: IO.die(Unit, 2, "invalid N proof import state")
+
+def run_valid_chain(valid: Bool, directory: String, module: String, output: Maybe<&2, String>) -> IO(Unit):
+  match valid:
+    case False{}: IO.die(Unit, 1, "a .chain.n filename must start with a letter and contain only letters, digits, and underscores")
+    case True{}:
+      build_proofs(4096n, directory, ProofBuild{[LoadProof{module}], Nil{}, Nil{}, Chain.preamble()}, output)
+
+def run_chain(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match args:
+    case Nil{}:
+      +name = L.filename(String.split(path, '/'))
+      +module = String.take(name, Nat.sub(String.length(name), 8n))
+      run_valid_chain(Chain.identifier(module), String.take(path, Nat.sub(String.length(path), String.length(name))), module, output)
+    case _: IO.die(Unit, 2, ".chain.n proof files supply their own types and assumptions")
+
+def run_lean_source(chain: Bool, +path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match chain:
+    case True{}: run_chain(path, output, args)
+    case False{}:
+      do IO<Unit>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        compile_lean(C.compile(raw), path, output, args)
+
 def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
-  do IO<Unit>:
-    raw : Bytes.Bytes <- read_all_bytes(path)
-    compile_lean(C.compile(raw), path, output, args)
+  run_lean_source(String.ends_with(path, ".chain.n"), path, output, args)
 
 def usage() -> String:
   "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"

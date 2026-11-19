@@ -319,6 +319,51 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_typed_n_proof_imports_and_uses_a_checked_jacobian_theorem(self):
+        source_dir = ROOT / "research/canonical/proof-chain"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            product = temp / "JacobianProduct.chain.n"
+            consumer = temp / "UnitJacobian.chain.n"
+            product.write_bytes((source_dir / product.name).read_bytes())
+            source = (source_dir / consumer.name).read_text(encoding="utf-8")
+            consumer.write_text(source, encoding="utf-8")
+            output = temp / "Certificate.lean"
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                code = n.main(["lean", str(consumer), "-o", str(output)])
+            self.assertEqual(code, 0, errors.getvalue())
+            generated = output.read_text(encoding="utf-8")
+            self.assertIn("HasFDerivAt.comp", generated)
+            self.assertIn("Matrix.det_mul", generated)
+            theorem = "theorem n_unit_jacobian"
+            self.assertLess(generated.index("theorem n_jacobian_product"), generated.index(theorem))
+            self.assertIn("NProof.m_JacobianProduct.n_jacobian_product", generated[generated.index(theorem):])
+
+            # Dropping one unit-determinant premise makes the conclusion false.
+            bad_source = source.replace("given (≅ (det (matrix (as_linear a))) τ) ha\n", "")
+            bad_source = bad_source.replace("rewrite ha\n", "")
+            consumer.write_text(bad_source, encoding="utf-8")
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                code = n.main(["lean", str(consumer), "-o", str(output)])
+            self.assertEqual(code, 1, errors.getvalue())
+            self.assertIn("Lean rejected", errors.getvalue())
+            self.assertEqual(output.read_text(encoding="utf-8"), generated)
+
+    def test_typed_n_proof_rejects_cycles_and_out_of_scope_names(self):
+        body = "theorem unit\ngiven (≅ τ τ) h\nthen (≅ τ τ)\nexact h\n"
+        with tempfile.TemporaryDirectory() as temp:
+            first = Path(temp) / "First.chain.n"
+            second = Path(temp) / "Second.chain.n"
+            first.write_text("use Second\n" + body, encoding="utf-8")
+            second.write_text("use First\n" + body, encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "cyclic N proof import at First"):
+                lean.emit_source(first)
+            first.write_text(body.replace("given (≅ τ τ) h", "given (≅ h τ) h"), encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "First:2: unknown or out-of-scope name 'h'"):
+                lean.emit_source(first)
+
     def test_n_comparison_certificates_check_without_authored_lean_proofs(self):
         source_dir = ROOT / "research/canonical/certificates"
         generated = []

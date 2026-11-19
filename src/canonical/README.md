@@ -198,6 +198,42 @@ The calculus examples also run separate symbolic integral checks in the
 acceptance suite. The certificate conclusions are the displayed N
 comparisons.
 
+### Experimental proof composition across N files
+
+The experimental `.chain.n` format puts types, hypotheses, and named theorem
+applications in the source. The regular `lean` command runs Bend and checks
+the complete proof with the pinned Lean and Mathlib before writing output.
+
+```sh
+python3 n.py lean research/canonical/proof-chain/UnitJacobian.chain.n -o Certificate.lean
+```
+
+A file declares one theorem. `given` introduces a name after its type or
+proposition. `then` states the goal. `have` introduces a name after its proof
+and makes it available on later lines. `rewrite` substitutes using an equality
+proof, and `exact` supplies the proof of the remaining goal. Parenthesized
+applications put the function or theorem first. Each step names the facts it
+uses and Lean checks their types.
+
+`use JacobianProduct` resolves the sibling `JacobianProduct.chain.n` and
+exposes its theorem as `JacobianProduct.jacobian_product`. Bend resolves
+transitive dependencies, rejects cycles, and emits one Lean file with each
+dependency ahead of its uses. Direct Bend emission supports the same input
+with `bend src/bend/main.bend lean UnitJacobian.chain.n Certificate.lean`.
+
+The [Jacobian product proof](../../research/canonical/proof-chain/JacobianProduct.chain.n)
+uses the Fréchet chain rule and `Matrix.det_mul` to show
+\(\det D(g\circ f)(x)=\det Dg(f(x))\det Df(x)\) in any finite real coordinate
+dimension. It assumes differentiability at the indicated points. The
+[second theorem](../../research/canonical/proof-chain/UnitJacobian.chain.n)
+applies that result to derivatives of determinant one.
+
+This prototype has a vocabulary for real coordinate spaces, derivatives,
+matrices, determinants, equality, and the theorem applications in these
+examples. Names outside the vocabulary must come from the current scope or
+an explicit `use`. The `.chain.n` parser is confined to the experimental
+Lean path.
+
 ### Choose a view in Lean
 
 Save this comparison as `Addition.n`.

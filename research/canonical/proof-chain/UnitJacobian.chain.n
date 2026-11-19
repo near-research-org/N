@@ -1,0 +1,18 @@
+use JacobianProduct
+theorem unit_jacobian
+given natural n
+given (map n) f
+given (map n) g
+given (point n) x
+given (linear n) a
+given (linear n) b
+given (derivative f a x) hf
+given (derivative g b (f x)) hg
+given (≅ (det (matrix (as_linear a))) τ) ha
+given (≅ (det (matrix (as_linear b))) τ) hb
+then (≅ (det (matrix (as_linear (differentiate (compose g f) x)))) τ)
+have (JacobianProduct.jacobian_product n f g x a b hf hg) h
+rewrite h
+rewrite hb
+rewrite ha
+exact (one_mul τ)
