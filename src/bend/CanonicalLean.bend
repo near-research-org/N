@@ -61,7 +61,8 @@ def hex_label(+n: U32) -> String:
   hex(Bool.pick(Nat, (n < 65536 : U32), 4n, Bool.pick(Nat, (n < 1048576 : U32), 5n, 6n)), n)
 
 def tag(+name: String) -> String:
-  Bool.pick(String, ascii_letter(codepoint(name)), name, "u" ++ hex_label(codepoint(name)))
+  Bool.pick(String, Nat.is_gt(String.length(name), 1n), "word_" ++ name,
+    Bool.pick(String, ascii_letter(codepoint(name)), name, "u" ++ hex_label(codepoint(name))))
 
 def reserved(+name: String) -> Bool:
   {String.eq(name, "ε") || String.eq(name, "τ") : Bool}
