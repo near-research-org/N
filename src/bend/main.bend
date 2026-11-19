@@ -6,6 +6,7 @@ import ./Emit.bend as E
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
 import ./CanonicalAuto.bend as Auto
+import ./CanonicalWords.bend as Words
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -153,19 +154,13 @@ def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, pat
     case TranspileN{output}: emit_target(output, C.document_json(document))
     case LeanN{output, args}: report_lean(L.emit_parsed(document, path, args), output)
 
-def add_export(parsed: Result<&2, &2, String, Auto.Definition>,
-               definitions: List<&2, Auto.Definition>) -> List<&2, Auto.Definition>:
-  match parsed:
-    case Fail{_}: definitions
-    case Done{+defn}: Auto.add_candidate(Auto.exports_word(defn), defn, definitions)
-
 def read_export(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
   match info:
     case Done{Fs.Info{Fs.Regular{}, _, _}}:
       do IO<List<&2, Auto.Definition>>:
         raw : Bytes.Bytes <- read_all_bytes(path)
-        return add_export(Auto.parse(raw, file), definitions)
+        return Auto.read_exports(raw, file, definitions)
     case _: IO.pure(List<&2, Auto.Definition>, definitions)
 
 def read_candidate(eligible: Bool, +path: String, file: String,
@@ -216,38 +211,80 @@ def report_linked(result: Result<&2, &2, String, List<&2, Auto.Definition>>, req
     case Done{definitions} LeanN{output, +options}:
       linked_with_namespace(L.setting("--namespace", options, ""), options, definitions, output)
 
+type NamedN is Data:
+  ClosedN{root: Auto.Definition}
+  ScopedN{document: List<&2, C.Scope>, requested: List<&2, String>}
+
+def keep_lean_imports(definitions: List<&2, Auto.Definition>, +lean: String) -> String:
+  match definitions:
+    case Nil{}: lean
+    case _:
+      Auto.lean_source("NCanonical.ImportedAmounts", definitions) ++
+        String.drop(lean, String.length("import Mathlib\n"))
+
+def emit_scoped_lean(result: L.Output, definitions: List<&2, Auto.Definition>,
+                     output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case L.Invalid{message}: IO.die(Unit, 2, message)
+    case L.Generated{source}: emit_target(output, keep_lean_imports(definitions, source))
+
+def report_scoped(linked: Result<&2, &2, String, List<&2, C.Scope>>,
+                  used: Result<&2, &2, String, List<&2, Auto.Definition>>, path: String, request: Request) -> IO(Unit):
+  match linked used request:
+    case Fail{message} _ _: IO.die(Unit, 1, message)
+    case _ Fail{message} _: IO.die(Unit, 1, message)
+    case Done{_} Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
+    case Done{scopes} Done{definitions} TranspileN{output}: emit_target(output, Auto.scope_json(scopes, definitions))
+    case Done{scopes} Done{definitions} LeanN{output, options}:
+      emit_scoped_lean(L.emit_parsed(scopes, path, options), definitions, output)
+
+def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: String, request: Request) -> IO(Unit):
+  match named:
+    case ClosedN{root}: report_linked(Auto.link(root, library), request)
+    case ScopedN{scopes, words}:
+      report_scoped(Auto.link_document(scopes, library), Auto.link_names(words, library), path, request)
+
 def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String, entry: String,
-                root: Auto.Definition, request: Request) -> IO(Unit):
+                named: NamedN, path: String, request: Request) -> IO(Unit):
   match result:
     case Fail{_}: IO.die(Unit, 1, "cannot read the N library beside " ++ entry)
     case Done{names}:
       do IO<Unit>:
         definitions : List<&2, Auto.Definition> <- auto_library(names, directory, entry, Nil{})
-        report_linked(Auto.link(root, definitions), request)
+        link_named_with(named, definitions, path, request)
 
-def link_named(named: Bool, +directory: String, entry: String, root: Auto.Definition,
-               original_error: String, request: Request) -> IO(Unit):
+def link_locally(+named: NamedN, +path: String, +directory: String, +entry: String, request: Request) -> IO(Unit):
   match named:
-    case False{}: IO.die(Unit, 1, original_error)
-    case True{}:
+    case ScopedN{_, Nil{}}: link_named_with(named, Nil{}, path, request)
+    case _:
       do IO<Unit>:
         names : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
-        listed_auto(names, directory, entry, root, request)
+        listed_auto(names, directory, entry, named, path, request)
 
-def parse_named(parsed: Result<&2, &2, String, Auto.Definition>, directory: String, entry: String,
-                original_error: String, request: Request) -> IO(Unit):
-  match parsed:
-    case Fail{_}: IO.die(Unit, 1, original_error)
-    case Done{+defn}: link_named(Auto.uses_words(defn), directory, entry, defn, original_error, request)
+def choose_named(suitable: Bool, root: Maybe<&2, Auto.Definition>, +scopes: List<&2, C.Scope>) -> NamedN:
+  match suitable root:
+    case True{} Some{defn}: ClosedN{defn}
+    case _ _: ScopedN{scopes, Auto.requested_scopes(scopes, Nil{})}
 
-def compile_source(parsed: C.Compilation, decoded: C.UTFState, +path: String, request: Request) -> IO(Unit):
+def can_use_closed(request: Request) -> Bool:
+  match request:
+    case LeanN{_, options}: linked_options(options)
+    case _: True{}
+
+def parse_named(parsed: C.Compilation, +path: String, +request: Request) -> IO(Unit):
   match parsed:
-    case C.Compiled{document, scopes, statements}:
-      report_source(document, scopes, statements, path, request)
-    case C.Rejected{message}:
+    case C.Rejected{message}: IO.die(Unit, 1, message)
+    case C.Compiled{+scopes, _, _}:
       +entry = L.filename(String.split(path, '/'))
-      parse_named(Auto.parse_utf(decoded, entry), String.take(path, Nat.sub(String.length(path), String.length(entry))),
-        entry, message, request)
+      +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
+      +named = choose_named({Bool.not(String.ends_with(path, ".proof.n")) && can_use_closed(request) : Bool},
+        Auto.single_definition(scopes, entry), scopes)
+      link_locally(named, path, directory, entry, request)
+
+def compile_source(parsed: C.Compilation, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
+  match parsed:
+    case C.Compiled{document, scopes, statements}: report_source(document, scopes, statements, path, request)
+    case C.Rejected{_}: parse_named(Words.compile(decoded), path, request)
 
 def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
   compile_source(C.compile_unicode(decoded), decoded, path, request)

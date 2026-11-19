@@ -60,9 +60,8 @@ the explicit output file contains clean JSON.
 
 ## File grammar and scope
 
-- Ordinary scope symbols are single Unicode letters. Closed amount definitions
-  can also use word names in the amount position. `ε` and `τ` are the reserved
-  reference symbols. Other names acquire meanings through their definitions.
+- Symbols can be single Unicode letters or word names in either the base
+  or amount position. `ε` and `τ` are the reserved reference symbols.
 - A term contains a base, `↑` or `↓`, and an amount. The documented amount
   form `(x·τ)` is also accepted. Numeric literals, coefficient expressions,
   arbitrary parentheses, native calculus operators, and repetition counts
@@ -80,23 +79,26 @@ The JSON IR has `version: 1`, a list of `scopes`, and `statements` with source
 line numbers, `lhs`, and `rhs`. A standalone expression has `rhs: null`.
 Each term retains its base, direction, amount, and optional explicit `unit`.
 
-## Closed named amounts and automatic imports
+## Word names and automatic imports
 
-Use an ordinary `.n` file with one comparison at `ε` to define a named
-amount. The left side can use the reference whole and earlier named amounts
-with forward or reverse spins. The right side uses one new name, repeated
-with forward spins. A word name starts with an ASCII letter and can continue
-with ASCII letters, digits, or underscores. Names containing one Unicode
-letter still work inside the comparison.
+A word name starts with an ASCII letter and can continue with ASCII letters,
+digits, or underscores. A word first introduced on the right is local to that
+scope. A word first used on the left asks the compiler to find its definition.
+Single-letter symbols use their ordinary scope rules. Separate scopes can
+therefore use the same word with different meanings.
+
+A comparison can supply a library definition when it introduces one word at
+`ε` through one or more forward spins on the right. Its left may use `τ`
+and other named amounts with forward or reverse spins. This can be one line
+in a larger N file. Ordinary scopes can use the resulting amount in
+comparisons, functions, calculus views, and proofs.
 
 In [Quarters.n](../../research/canonical/automatic-imports/Quarters.n), Bend
 resolves `half` from [Halves.n](../../research/canonical/automatic-imports/Halves.n).
-It searches sibling `.n` files for closed definitions with the requested
-word on the right. Definitions can themselves refer to other defined words.
-Missing names, ambiguous names, and cycles give errors. The compiler keeps
-the sources in dependency order in the JSON IR, and `n.py lean` checks the
-generated certificate before writing it. The Lean command uses the real
-or amount reading for these closed definitions.
+Bend searches sibling `.n` files and follows dependencies. Missing names,
+ambiguous names, and cycles give errors. The compiler includes each imported
+comparison in the scope that uses it and records its source in the JSON IR.
+`n.py lean` checks the imported equalities before writing the output.
 
 ```sh
 python3 n.py solve research/canonical/automatic-imports/Quarters.n
@@ -104,7 +106,8 @@ python3 n.py lean research/canonical/automatic-imports/Quarters.n -o Quarters.le
 ```
 
 Keep `ε↑τ` compact and add spaces around the arrow for a word, as in
-`ε ↑ half`. This spacing is a display convention.
+`ε ↑ half`. Separate adjacent terms with a space in a comparison that uses
+word names.
 
 ## Mathematical interpretations
 

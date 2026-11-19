@@ -3,7 +3,7 @@ import Base
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
-import ./UnicodeLetters.bend as Letters
+import ./CanonicalWords.bend as Words
 
 type Turn is Data:
   Turn{amount: String, forward: Bool}
@@ -15,49 +15,12 @@ type Side is Data:
   Side{turns: List<&2, Turn>}
   BadSide{}
 
-def word_tail(name: String) -> Bool:
-  match name:
-    case SNil{}: True{}
-    case SCon{Chr{+cp}, rest}:
-      {(L.ascii_letter(cp) || L.between(cp, 48, 57) || U32.is_eq(cp, 95)) && word_tail(rest) : Bool}
-
-def word_name(name: String) -> Bool:
-  match name:
-    case SCon{Chr{cp}, rest}: Bool.and(L.ascii_letter(cp), word_tail(rest))
-    case SNil{}: False{}
-
-def long_name(name: String) -> Bool:
-  Nat.is_gt(String.length(name), 1n)
-
-def valid_amount(+name: String) -> Bool:
-  match name:
-    case "ε": False{}
-    case SCon{Chr{cp}, SNil{}}: Letters.is_letter(cp)
-    case _: word_name(name)
-
-def delimit(+cp: U32, +tail: String) -> String:
-  +ch = Char.show(Chr{cp})
-  +line_space = {U32.is_eq(cp, 9) || U32.is_eq(cp, 10) || U32.is_eq(cp, 13) : Bool}
-  +symbol = {U32.is_eq(cp, 949) || U32.is_eq(cp, 8593) || U32.is_eq(cp, 8595) : Bool}
-  Bool.pick(String, line_space, " " ++ tail,
-    Bool.pick(String, symbol, " " ++ ch ++ " " ++ tail, ch ++ tail))
-
-def separate(input: String) -> String:
-  match input:
-    case SNil{}: ""
-    case SCon{Chr{cp}, rest}: delimit(cp, separate(rest))
-
-def read_side(tokens: List<&2, String>, reversed: List<&2, Turn>, valid: Bool) -> Side:
-  match tokens valid:
-    case _ False{}: BadSide{}
-    case Nil{} True{}: Side{List.reverse(&2, Turn, reversed)}
-    case Con{"ε", Con{+arrow, Con{+name, rest}}} True{}:
-      read_side(rest, Con{Turn{name, String.eq(arrow, "↑")}, reversed},
-        {valid_amount(name) && (String.eq(arrow, "↑") || String.eq(arrow, "↓")) : Bool})
-    case _ _: BadSide{}
-
-def parse_side(text: String) -> Side:
-  read_side(List.filter(~String, ~(s => Bool.not(String.is_empty(s))), String.split(separate(text), ' ')), Nil{}, True{})
+def closed_turns(terms: List<&2, C.Term>, reversed: List<&2, Turn>) -> Side:
+  match terms:
+    case Nil{}: Side{List.reverse(&2, Turn, reversed)}
+    case Con{C.Spin{"ε", forward, amount, False{}}, rest}:
+      closed_turns(rest, Con{Turn{amount, forward}, reversed})
+    case _: BadSide{}
 
 def is_repeat(turn: Turn, name: String) -> Bool:
   match turn:
@@ -68,51 +31,70 @@ def all_repeat(turns: List<&2, Turn>, +name: String) -> Bool:
     case Nil{}: True{}
     case Con{turn, rest}: Bool.and(is_repeat(turn, name), all_repeat(rest, name))
 
-def new_definition(valid: Bool, file: String, name: String, left: List<&2, Turn>,
-                   count: Nat) -> Result<&2, &2, String, Definition>:
-  match valid:
-    case True{}: Done{Definition{file, name, left, count}}
-    case False{}: Fail{file ++ ": expected one new amount on the right, with forward spins"}
-
-def comparison(left: Side, right: Side, file: String) -> Result<&2, &2, String, Definition>:
-  match left right:
-    case Side{Con{first, rest}} Side{Con{Turn{+name, forward}, +more}}:
-      new_definition({forward && Bool.not(String.eq(name, "τ")) &&
-        all_repeat(more, name) : Bool},
-        file, name, Con{first, rest}, 1n+List.length(&2, Turn, more))
-    case _ _: Fail{file ++ ": expected nonempty sides made of ε spins"}
-
-def parse_parts(parts: List<&2, String>, file: String) -> Result<&2, &2, String, Definition>:
-  match parts:
-    case Con{left, Con{right, Nil{}}}: comparison(parse_side(left), parse_side(right), file)
-    case _: Fail{file ++ ": expected a single ≅ comparison"}
-
-def parse_line(lines: List<&2, String>, file: String) -> Result<&2, &2, String, Definition>:
-  match lines:
-    case Con{line, Nil{}}: parse_parts(String.split(line, '≅'), file)
-    case _: Fail{file ++ ": a named amount definition needs one comparison on one line"}
-
-def parse_utf(decoded: C.UTFState, file: String) -> Result<&2, &2, String, Definition>:
-  match decoded:
-    case C.UTF{True{}, 0, _, _, reversed}: parse_line(List.filter(~String, ~(s => Bool.not(String.is_empty(String.trim(s)))),
-        String.lines(String.reverse(reversed))), file)
-    case _: Fail{file ++ ": input is not valid UTF-8"}
-
-def parse(raw: Bytes.Bytes, file: String) -> Result<&2, &2, String, Definition>:
-  parse_utf(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), file)
-
-def words_in(turns: List<&2, Turn>) -> Bool:
+def closed_inputs(turns: List<&2, Turn>) -> Bool:
   match turns:
-    case Nil{}: False{}
-    case Con{Turn{name, _}, rest}: Bool.or(long_name(name), words_in(rest))
+    case Nil{}: True{}
+    case Con{Turn{+name, _}, rest}:
+      {(String.eq(name, "τ") || Words.long_name(name)) && closed_inputs(rest) : Bool}
 
-def uses_words(definition: Definition) -> Bool:
-  match definition:
-    case Definition{_, name, left, _}: Bool.or(long_name(name), words_in(left))
+def new_definition(valid: Bool, file: String, name: String, left: List<&2, Turn>,
+                   count: Nat) -> Maybe<&2, Definition>:
+  match valid:
+    case True{}: Some{Definition{file, name, left, count}}
+    case False{}: None{}
 
-def exports_word(definition: Definition) -> Bool:
-  match definition:
-    case Definition{_, name, _, _}: long_name(name)
+def comparison(left: Side, right: Side, file: String) -> Maybe<&2, Definition>:
+  match left right:
+    case Side{Con{+first, +rest}} Side{Con{Turn{+name, forward}, +more}}:
+      new_definition({Words.long_name(name) && forward && all_repeat(more, name)
+        && closed_inputs(Con{first, rest}) : Bool}, file, name, Con{first, rest}, 1n+List.length(&2, Turn, more))
+    case _ _: None{}
+
+def statement_definition(statement: C.Statement, file: String) -> Maybe<&2, Definition>:
+  match statement:
+    case C.Statement{_, left, right}: comparison(closed_turns(left, Nil{}), closed_turns(right, Nil{}), file)
+
+def single_definition(scopes: List<&2, C.Scope>, file: String) -> Maybe<&2, Definition>:
+  match scopes:
+    case Con{C.Scope{Con{statement, Nil{}}}, Nil{}}: statement_definition(statement, file)
+    case _: None{}
+
+def keep_export(keep: Bool, defn: Definition, exports: List<&2, Definition>) -> List<&2, Definition>:
+  match keep:
+    case True{}: Con{defn, exports}
+    case False{}: exports
+
+def add_export(candidate: Maybe<&2, Definition>, seen: List<&2, String>, exports: List<&2, Definition>) -> List<&2, Definition>:
+  match candidate:
+    case None{}: exports
+    case Some{+defn}:
+      match defn:
+        case Definition{_, name, _, _}: keep_export(Bool.not(List.contains(~String, ~String.eq, seen, name)), defn, exports)
+
+def names_in(terms: List<&2, C.Term>, seen: List<&2, String>) -> List<&2, String>:
+  L.collect_terms(terms, False{}, seen)
+
+def export_lines(statements: List<&2, C.Statement>, +file: String, +seen: List<&2, String>,
+                 exports: List<&2, Definition>) -> List<&2, Definition>:
+  match statements:
+    case Nil{}: exports
+    case Con{+stmt, rest}:
+      match stmt:
+        case C.Statement{_, left, right}: export_lines(rest, file, names_in(right, names_in(left, seen)),
+          add_export(statement_definition(stmt, file), seen, exports))
+
+def export_scopes(scopes: List<&2, C.Scope>, +file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
+  match scopes:
+    case Nil{}: exports
+    case Con{C.Scope{statements}, rest}: export_scopes(rest, file, export_lines(statements, file, Nil{}, exports))
+
+def collect_exports(parsed: C.Compilation, file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
+  match parsed:
+    case C.Rejected{_}: exports
+    case C.Compiled{scopes, _, _}: export_scopes(scopes, file, exports)
+
+def read_exports(raw: Bytes.Bytes, file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
+  collect_exports(Words.compile(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), file, exports)
 
 def escaped_char(+cp: U32, tail: String) -> String:
   Bool.pick(String, {U32.is_eq(cp, 34) || U32.is_eq(cp, 92) || U32.is_lt(cp, 32) : Bool},
@@ -258,3 +240,72 @@ def sources(definitions: List<&2, Definition>) -> String:
 def document_json(+definitions: List<&2, Definition>) -> String:
   "{\"version\":1,\"scopes\":[" ++ C.scopes_json([C.Scope{statements(definitions, 1n)}]) ++
   "],\"sources\":[" ++ sources(definitions) ++ "]}\n"
+
+# A word introduced on a right side is local. A first use on the left
+# requests a definition. Compact symbols keep the original scope rules.
+def requested_names(names: List<&2, String>, +seen: List<&2, String>, +requested: List<&2, String>) -> List<&2, String>:
+  match names:
+    case Nil{}: requested
+    case Con{+name, rest}:
+      requested_names(rest, seen, Bool.pick(List<&2, String>,
+        {Words.long_name(name) && Bool.not(List.contains(~String, ~String.eq, seen, name)) : Bool},
+        L.add_name(name, requested), requested))
+
+def requested_lines(statements: List<&2, C.Statement>, +seen: List<&2, String>,
+                    requested: List<&2, String>) -> List<&2, String>:
+  match statements:
+    case Nil{}: requested
+    case Con{C.Statement{_, +left, right}, rest}:
+      requested_lines(rest, names_in(right, names_in(left, seen)),
+        requested_names(names_in(left, Nil{}), seen, requested))
+
+def requested_scopes(scopes: List<&2, C.Scope>, requested: List<&2, String>) -> List<&2, String>:
+  match scopes:
+    case Nil{}: requested
+    case Con{C.Scope{statements}, rest}: requested_scopes(rest, requested_lines(statements, Nil{}, requested))
+
+def resolve_tasks(names: List<&2, String>) -> List<&2, Task>:
+  match names:
+    case Nil{}: Nil{}
+    case Con{name, rest}: Con{Resolve{name}, resolve_tasks(rest)}
+
+def link_names(names: List<&2, String>, library: List<&2, Definition>) -> Result<&2, &2, String, List<&2, Definition>>:
+  build(4096n, Plan{resolve_tasks(names), Nil{}, Nil{}, Nil{}}, library)
+
+def first_line(statements: List<&2, C.Statement>) -> Nat:
+  match statements:
+    case Nil{}: 1n
+    case Con{C.Statement{line, _, _}, _}: line
+
+def shift_statements(statements: List<&2, C.Statement>, +offset: Nat) -> List<&2, C.Statement>:
+  match statements:
+    case Nil{}: Nil{}
+    case Con{C.Statement{line, left, right}, rest}:
+      Con{C.Statement{(line + offset : Nat), left, right}, shift_statements(rest, offset)}
+
+type LinkedScopes is Data:
+  LinkedScopes{scopes: List<&2, C.Scope>, added_lines: Nat}
+
+def extend_scopes(result: Result<&2, &2, String, List<&2, Definition>>, +body: List<&2, C.Statement>,
+                  scopes: List<&2, C.Scope>, +offset: Nat) -> Result<&2, &2, String, LinkedScopes>:
+  match result:
+    case Fail{message}: Fail{message}
+    case Done{+defs}:
+      +next = (offset + List.length(&2, Definition, defs) : Nat)
+      +linked = List.append(&2, C.Statement, statements(defs, (first_line(body) + offset : Nat)), shift_statements(body, next))
+      Done{LinkedScopes{Con{C.Scope{linked}, scopes}, next}}
+
+def link_scopes(scopes: List<&2, C.Scope>, +library: List<&2, Definition>,
+                pending: Result<&2, &2, String, LinkedScopes>) -> Result<&2, &2, String, List<&2, C.Scope>>:
+  match scopes pending:
+    case _ Fail{message}: Fail{message}
+    case Nil{} Done{LinkedScopes{linked, _}}: Done{List.reverse(&2, C.Scope, linked)}
+    case Con{C.Scope{+body}, rest} Done{LinkedScopes{linked, offset}}:
+      link_scopes(rest, library, extend_scopes(link_names(requested_lines(body, Nil{}, Nil{}), library),
+        body, linked, offset))
+
+def link_document(scopes: List<&2, C.Scope>, library: List<&2, Definition>) -> Result<&2, &2, String, List<&2, C.Scope>>:
+  link_scopes(scopes, library, Done{LinkedScopes{Nil{}, 0n}})
+
+def scope_json(scopes: List<&2, C.Scope>, definitions: List<&2, Definition>) -> String:
+  "{\"version\":1,\"scopes\":[" ++ C.scopes_json(scopes) ++ "],\"imports\":[" ++ sources(definitions) ++ "]}\n"

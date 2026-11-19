@@ -46,7 +46,7 @@ def codepoint(s: String) -> U32:
     case SNil{}: 0
 
 def ident(+s: String) -> String:
-  Bool.pick(String, identifier_letter(codepoint(s)), s, "«" ++ s ++ "»")
+  Bool.pick(String, {Nat.is_eq(String.length(s), 1n) && identifier_letter(codepoint(s)) : Bool}, s, "«" ++ s ++ "»")
 
 def hex_digit(+n: U32) -> String:
   Char.show(Chr{Bool.pick(U32, (n < 10 : U32), (48 + n : U32), (55 + n : U32))})
@@ -75,7 +75,7 @@ def add_name(+name: String, +names: List<&2, String>) -> List<&2, String>:
   add_unreserved(Bool.or(reserved(name), List.contains(~String, ~String.eq, names, name)), name, names)
 
 def sort_names(names: List<&2, String>) -> List<&2, String>:
-  List.sort(~String, ~(x => y => (codepoint(x) <= codepoint(y) : U32)), names)
+  List.sort(~String, ~String.is_le, names)
 
 def collect_terms(terms: List<&2, C.Term>, bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
   match terms bases_only:
@@ -182,8 +182,9 @@ def value(reading: Reading, terms: List<&2, C.Term>) -> String:
 def source_terms(terms: List<&2, C.Term>) -> String:
   match terms:
     case Nil{}: ""
-    case Con{C.Spin{base, forward, +amount, unit}, rest}:
-      C.join(" ", base ++ Bool.pick(String, forward, "↑", "↓") ++
+    case Con{C.Spin{+base, forward, +amount, unit}, rest}:
+      +gap = Bool.pick(String, {Nat.is_gt(String.length(base), 1n) || Nat.is_gt(String.length(amount), 1n) : Bool}, " ", "")
+      C.join(" ", base ++ gap ++ Bool.pick(String, forward, "↑", "↓") ++ gap ++
         Bool.pick(String, unit, "(" ++ amount ++ "·τ)", amount), source_terms(rest))
 
 def source_line(left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:

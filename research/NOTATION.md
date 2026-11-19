@@ -118,9 +118,15 @@ does not select a prime, a frequency, or an old implementation normalization.
 
 ## Named amounts across files
 
-A closed amount definition can use a word name. Start with a comparison
-at `ε`. The left side gives the amount to subdivide and the right side
-introduces one name through equal forward spins.
+Word names can appear as bases or amounts. A word first introduced on the
+right is local to the scope. When a word first appears on the left, Bend
+looks for its definition in sibling `.n` files. Single-letter symbols keep
+their ordinary scope rules.
+
+To define an amount for other files, start with a comparison at `ε`. The
+left side gives the amount to subdivide and the right side introduces one
+word through equal forward spins. The left can combine `τ` and other
+defined words, including reverse spins.
 
 **Halves.n**
 
@@ -140,11 +146,10 @@ introduces one name through equal forward spins.
 \]
 
 The occurrence of `half` on the left in `Quarters.n` resolves to the
-definition in `Halves.n`. Bend searches sibling `.n` files for the given
-word and follows its dependencies. Each file in this form contains one
-comparison. If multiple files define the requested word, the reference is
-ambiguous. Single letters in ordinary scopes retain their scope-local
-meaning.
+definition in `Halves.n`. Bend follows the dependencies of that definition
+and adds them to the scope that uses `half`. Library definitions can appear
+inside larger scopes. If several files define the requested word, the
+reference is ambiguous.
 
 ## Composing proofs of scopes
 

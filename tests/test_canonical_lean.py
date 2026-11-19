@@ -319,6 +319,47 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_automatic_imports_extend_the_scope_used_by_functions_and_derivatives(self):
+        from src.canonical.math import solve_scope
+
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            (temp / "Library.n").write_text(
+                "ε↑τ ≅ ε ↑ seed ε ↑ seed\nε ↑ seed ≅ ε ↑ half\n", encoding="utf-8",
+            )
+            source = temp / "Function.n"
+            source.write_text(
+                "ε ↑ half ≅ Scale ↑ τ\nScale ↑ x ≅ ε ↑ value\n\n"
+                "ε↑τ ≅ ε ↑ half\nε ↑ half ε ↑ half ≅ ε↑z\n", encoding="utf-8",
+            )
+            ir = compiler.compile_file(source)
+            self.assertEqual(ir["imports"], [
+                {"file": "Library.n", "amount": "seed"},
+                {"file": "Library.n", "amount": "half"},
+            ])
+            first, second = ir["scopes"]
+            self.assertEqual([len(s["statements"]) for s in (first, second)], [4, 2])
+            first_solution = solve_scope(first, inputs={"x": None}).solutions[0]
+            second_solution = solve_scope(second).solutions[0]
+            self.assertEqual(str(first_solution["value"]), "x/2")
+            self.assertEqual(str(second_solution["z"]), "2")
+            text = lean.emit_source(source, inputs=["x"], results=["value"], differentiate=["x"], scope=1)
+            self.assertIn("namespace NCanonical.ImportedAmounts", text)
+            self.assertIn("def Scope1.HasDerivative", text)
+            accepted, messages = lean.check_lean(text, root=ROOT)
+            self.assertTrue(accepted, messages)
+
+    def test_automatic_imports_supply_givens_for_a_proof_scope(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            (temp / "Halves.n").write_text("ε↑τ ≅ ε ↑ half ε ↑ half\n", encoding="utf-8")
+            source = temp / "Compare.proof.n"
+            source.write_text("ε ↑ half ε ↑ half ≅ ε↑τ\n", encoding="utf-8")
+            text = lean.emit_source(source)
+            self.assertIn("theorem Scope1.proves_line2", text)
+            accepted, messages = lean.check_lean(text, root=ROOT)
+            self.assertTrue(accepted, messages)
+
     def test_named_n_amounts_link_plain_files_and_check_the_spin_equalities(self):
         source_dir = ROOT / "research/canonical/automatic-imports"
         with tempfile.TemporaryDirectory() as temp:

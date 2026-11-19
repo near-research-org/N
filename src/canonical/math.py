@@ -43,7 +43,7 @@ def _glyph(value: Any) -> str:
     return value
 
 
-def _amount_name(value: Any) -> str:
+def _symbol_name(value: Any) -> str:
     if isinstance(value, str) and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value):
         return value
     return _glyph(value)
@@ -58,8 +58,8 @@ def _terms(terms: Any) -> tuple[dict, ...]:
             raise CanonicalMathError("invalid term fields")
         if not {"base", "amount", "direction"} <= set(term):
             raise CanonicalMathError("missing term fields")
-        _glyph(term["base"])
-        _amount_name(term["amount"])
+        _symbol_name(term["base"])
+        _symbol_name(term["amount"])
         if type(term["direction"]) is not int or term["direction"] not in (-1, 1):
             raise CanonicalMathError("direction must be the integer +1 or -1")
         if "unit" in term and term["unit"] != "τ":

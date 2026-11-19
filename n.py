@@ -19,8 +19,9 @@ from src.canonical.lean import LeanUnavailable
 
 
 def symbol_name(value: str) -> str:
-    if len(value) != 1 or not value.isalpha() or value in {"ε", "τ"}:
-        raise argparse.ArgumentTypeError("Use one variable letter; ε and τ are reserved.")
+    is_name = (len(value) == 1 and value.isalpha()) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value)
+    if not is_name or value in {"ε", "τ"}:
+        raise argparse.ArgumentTypeError("Use a variable letter or a word name; ε and τ are reserved.")
     return value
 
 
