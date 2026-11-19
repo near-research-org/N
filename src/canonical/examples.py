@@ -28,8 +28,8 @@ def source_examples(path: Path) -> dict[int, str]:
 
 def configuration(number: int) -> tuple[dict, dict]:
     inputs = {
-        1: (), 2: ('a', 'b'), 3: ('a', 'b'), 4: ('a', 'b'), 5: (), 6: (),
-        7: ('x',), 8: ('a', 'b'), 9: ('a', 'b'), 10: ('a',), 11: ('x',),
+        1: (), 2: ('c', 'b'), 3: ('a', 'b'), 4: ('a', 'b'), 5: (), 6: (),
+        7: ('x',), 8: ('a', 'b'), 9: ('c', 'b'), 10: ('a',), 11: ('x',),
         12: ('a',), 13: ('A', 'x'), 14: ('A', 'x', 'y'), 15: ('B', 'x'),
         16: ('x',), 17: ('B', 'x'), 18: ('x',), 19: ('x',), 20: ('x', 'c'),
         21: ('x',), 22: ('x', 'c'), 23: ('x', 'c'), 24: ('x', 'y'),
@@ -53,13 +53,13 @@ def expected_outputs(number: int, symbols: dict) -> dict:
     d = symbols
     E = sp.exp
     if number == 1: return {'a': 2, 'b': 3, 'c': 5}
-    if number == 2: return {'c': d['a'] - d['b']}
+    if number == 2: return {'a': d['c'] - d['b']}
     if number in (3, 4): return {}
     if number == 5: return {'h': sp.Rational(1, 2), 'q': sp.Rational(1, 4), 'r': sp.Rational(1, 3)}
     if number == 6: return {'s': sp.Rational(5, 6)}
     if number == 7: return {'y': 3*d['x']}
     if number == 8: return {'A': E(d['a']), 'c': d['a']*d['b']}
-    if number == 9: return {'q': d['a']/d['b']}
+    if number == 9: return {'q': d['c']/d['b']}
     if number == 10: return {'r': 1/d['a']}
     if number == 11: return {'q': d['x']**2}
     if number == 12: return {'r': sp.sqrt(d['a'])}
