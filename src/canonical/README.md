@@ -128,11 +128,19 @@ particular solutions does not claim to solve arbitrary PDEs.
 ## Transpile to Lean
 
 ```sh
-python3 n.py lean example.n -o Example.lean
+bend src/bend/main.bend lean example.n Example.lean
+bend src/bend/main.bend -- lean example.n Amount.lean --interpretation amount
+```
+
+Bend 2 reads N and emits Lean 4 with Mathlib directly from the parsed scopes.
+Use `--` to pass interpretation and metadata flags through the Bend runner.
+For example, `--input x --positive x` keeps `x` free and states its positivity.
+The Python CLI can also launch the Bend emitter and check its output with Lean.
+
+```sh
 python3 n.py lean example.n --input x --positive x --check
 ```
 
-`lean` emits Lean 4 with Mathlib from the same Bend IR. It needs no SymPy.
 Each scope with something to state becomes a `structure ScopeK … : Prop`
 whose fields are its statements under the selected interpretation, the
 positivity of its bases, and any stated domains or bindings. A scope of
@@ -149,7 +157,7 @@ emitted; the converse, from those equations back to the scope, is not.
 
 `--natural n` and `--prime p` state two further ordinary-mathematics domains,
 a whole number and a prime number, as fields. Like `--positive`, they are
-metadata and add nothing to N source. `--check` compiles the emitted file
+metadata and add nothing to N source. The Python launcher's `--check` compiles the emitted file
 with the pinned Lean and the built Mathlib (`.lake/packages/mathlib`, or
 `FTN_MATHLIB` and `FTN_LEAN`) without writing into the checkout.
 

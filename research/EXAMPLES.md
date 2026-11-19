@@ -33,16 +33,16 @@ a family of consistent assignments as its stated inputs vary.
 ## 1. Addition, with actual constructed inputs
 
 ```text
-ε↑a ≅ ε↑τ ε↑τ
-ε↑b ≅ ε↑τ ε↑τ ε↑τ
-ε↑c ≅ ε↑a ε↑b
+ε↑τ ε↑τ ≅ ε↑a
+ε↑τ ε↑τ ε↑τ ≅ ε↑b
+ε↑a ε↑b ≅ ε↑c
 ```
 
 \[
 a=2,\qquad b=3,\qquad c=a+b=5.
 \]
 
-Equivalently, the last line says `e^c = e^a e^b`. The amount being added
+Equivalently, the last line says `e^a e^b = e^c`. The amount being added
 and its exponential value are different quantities.
 
 ## 2. Subtraction
@@ -97,7 +97,7 @@ No sequence of physical rotations or time steps is being asserted.
 ```text
 ε↑τ ≅ ε↑h ε↑h
 ε↑τ ≅ ε↑r ε↑r ε↑r
-ε↑s ≅ ε↑h ε↑r
+ε↑h ε↑r ≅ ε↑s
 ```
 
 \[
@@ -119,7 +119,7 @@ The multiplier occurs only in the ordinary mathematics.
 ## 8. Multiplication of two variable amounts
 
 ```text
-A↑τ ≅ ε↑a
+ε↑a ≅ A↑τ
 A↑b ≅ ε↑c
 ```
 
@@ -279,7 +279,7 @@ r(x)=\frac1x,\qquad r'(x)=-\frac1{x^2},\qquad x\ne0.
 
 ```text
 ε↑x ≅ f↑τ
-ε↑p ≅ ε↑f ε↑c
+ε↑f ε↑c ≅ ε↑p
 ```
 
 \[
@@ -296,7 +296,7 @@ as an amount. This is how the constant is **added to the output**. Appending
 
 ```text
 ε↑x ≅ f↑τ
-ε↑p ≅ ε↑f ε↓τ
+ε↑f ε↓τ ≅ ε↑p
 ```
 
 \[
@@ -311,8 +311,8 @@ the native statement uses a reverse term and no explicit zero-turn token.
 
 ```text
 ε↑x ε↑x ≅ f↑τ
-ε↑h ε↑h ≅ ε↑f
-ε↑p ≅ ε↑h ε↑c
+ε↑f ≅ ε↑h ε↑h
+ε↑h ε↑c ≅ ε↑p
 ```
 
 \[
@@ -323,8 +323,8 @@ p(x)=\frac12e^{2x}+c,\qquad \int e^{2x}\,dx=\frac12e^{2x}+C.
 ## 23. A logarithmic antiderivative
 
 ```text
-ε↑r ≅ x↑τ
-ε↑p ≅ ε↑r ε↑c
+x↑τ ≅ ε↑r
+ε↑r ε↑c ≅ ε↑p
 ```
 
 \[
@@ -414,7 +414,7 @@ is `e^x` and its time derivative is `-e^x`.
 ## 29. A heat-equation solution that spreads and decays
 
 ```text
-ε↑s ≅ ε↑τ ε↑t ε↑t ε↑t ε↑t
+ε↑τ ε↑t ε↑t ε↑t ε↑t ≅ ε↑s
 A↑τ ≅ ε↑x
 A↑x ≅ ε↑q
 B↑τ ≅ ε↑s
@@ -456,7 +456,7 @@ a base position.
 ## 31. A nonlinear PDE
 
 ```text
-ε↑s ≅ ε↑τ ε↑t
+ε↑τ ε↑t ≅ ε↑s
 A↑τ ≅ ε↑s
 A↑u ≅ ε↑x
 ```

@@ -186,22 +186,20 @@ def inspect_math(args, ir):
     }, exit_code
 
 
-def transpile_lean(args, ir):
-    """Emit Lean 4 for the compiled scopes; optionally compile it with Lean."""
-    from src.canonical.lean import DOMAINS, check_lean, emit_lean, namespace_for
+def transpile_lean(args):
+    from src.canonical.lean import DOMAINS, check_lean, emit_source
 
     domains = {}
     for key in DOMAINS:
         for name in getattr(args, key):
             domains.setdefault(name, []).append(key)
-    names = [name for name, _ in args.bind]
-    if len(names) != len(set(names)):
+    bindings = dict(args.bind)
+    if len(args.bind) != len(bindings):
         raise ValueError("Duplicate binding.")
-    text = emit_lean(
-        ir, reading=args.interpretation,
-        namespace=args.namespace or namespace_for(args.source),
-        source_name=args.source.name, inputs=args.input, bindings=dict(args.bind),
-        domains=domains, scope=args.scope,
+    text = emit_source(
+        args.source, reading=args.interpretation, namespace=args.namespace,
+        inputs=args.input, bindings=bindings, domains=domains,
+        scope=args.scope, bend=args.bend,
     )
     write_text(text, args.output)
     if not args.check:
@@ -243,9 +241,9 @@ def main(argv=None) -> int:
             report = verify_examples(ROOT, bend=args.bend)
             code = 0 if report.get("status") in {"passed", "verified"} else 1
         else:
-            ir = compile_file(args.source, bend=args.bend)
             if args.command == "lean":
-                return transpile_lean(args, ir)
+                return transpile_lean(args)
+            ir = compile_file(args.source, bend=args.bend)
             if args.command == "compile":
                 report, code = ir, 0
             else:
