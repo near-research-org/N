@@ -48,14 +48,15 @@ and its exponential value are different quantities.
 ## 2. Subtraction
 
 ```text
-ε↑a ε↓b ≅ ε↑c
+ε↑c ε↓b ≅ ε↑a
 ```
 
 \[
-e^a e^{-b}=e^c,\qquad c=a-b.
+e^c e^{-b}=e^a,\qquad a=c-b.
 \]
 
-For ordinary inputs `a = 5`, `b = 2`, the output is `c = 3`.
+Given `c = 5` and `b = 3`, subtraction recovers `a = 2`. The Bend
+transpiler's amount reading gives the Lean equation `(c - b : ℝ) = a`.
 
 ## 3. Cancellation without a written zero term
 
@@ -134,23 +135,23 @@ For `a = 2`, `b = 3`, the resulting amount is `c = 6`.
 ## 9. Division
 
 ```text
-A↑τ ≅ ε↑b
-A↑q ≅ ε↑a
+ε↑b ≅ B↑τ
+ε↑c ≅ B↑q
 ```
 
 \[
-A=e^b,\qquad bq=a
-\quad\Longrightarrow\quad q=\frac{a}{b},\qquad b\ne0.
+B=e^b,\qquad c=q\ln B,\qquad q=\frac{c}{b}\quad(b\ne0).
 \]
 
-For `a = 6`, `b = 3`, the output is `q = 2`. If `b = 0`, the first
-line makes `A = 1`; the second line cannot determine a unique quotient.
+Given `c = 6` and `b = 3`, division recovers `q = 2`. Use `--nonzero b` to
+state the divisor condition in Lean. For `b = 0`, the first line gives
+`B = 1`, and the second line gives no unique quotient.
 
 ## 10. Reciprocal
 
 ```text
-A↑τ ≅ ε↑a
-A↑r ≅ ε↑τ
+ε↑a ≅ A↑τ
+ε↑τ ≅ A↑r
 ```
 
 \[
