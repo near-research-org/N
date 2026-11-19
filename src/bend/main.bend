@@ -465,10 +465,13 @@ def read_scoped_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: Strin
         older_scope : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(sidecar)
         read_scope_request(older_scope, sidecar, path, output, options)
 
-def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+def read_scoped_source_for_bridge(+path: String, output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
   do IO<Unit>:
     info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
-    read_scoped_source(info, path, output, L.parse_options(args))
+    read_scoped_source(info, path, output, options)
+
+def run_lean(path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  read_scoped_source_for_bridge(path, output, L.parse_options(args))
 
 def generated_companion(valid: Bool, path: String) -> IO(Bool):
   match valid:

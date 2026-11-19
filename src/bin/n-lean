@@ -1,0 +1,332 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=${N_ROOT:?}
+. "$root/src/bin/n-lean-env"
+
+fail() {
+    local code=$1
+    shift
+    printf '%s\n' "$*" >&2
+    exit "$code"
+}
+
+usage() {
+    printf '%s\n' 'usage: n lean SOURCE [-o FILE] [--check] [--save-imports] [Lean interpretation and scope options]
+       n from-lean DECLARATION [--goal] [--source FILE] [-o FILE]
+       n lean-library -o CATALOG'
+}
+
+absolute_path() {
+    local directory filename
+    directory=$(dirname -- "$1")
+    filename=$(basename -- "$1")
+    (cd -- "$directory" && printf '%s/%s\n' "$(pwd -P)" "$filename")
+}
+
+bend() {
+    local driver=$1
+    shift
+    local binary
+    binary=$(FTN_BEND="$executable" "$root/src/bin/n-build" "$driver.bend")
+    "$binary" "$@"
+}
+
+lean_run() {
+    (cd -- "$root" && "$FTN_LEAN" "$@")
+}
+
+work=
+output_work=
+cleanup() {
+    if [[ -n "$work" ]]; then rm -rf -- "$work"; fi
+    if [[ -n "$output_work" ]]; then rm -rf -- "$output_work"; fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+publish_work() {
+    output_work=$(mktemp -d "$(dirname -- "$output")/.n-output.XXXXXXXX")
+}
+
+publish() {
+    local artifact=$1
+    if [[ -z "$output" ]]; then
+        cat -- "$artifact"
+    else
+        cp -- "$artifact" "$output_work/artifact"
+        mv -f -- "$output_work/artifact" "$output"
+    fi
+}
+
+lean_timed() {
+    local log=$1 status=0
+    shift
+    bend LeanRecords lean "$FTN_LEAN" "$root" "$LEAN_PATH" "$log" "$@" || status=$?
+    if (( status == 124 )); then fail 2 'Lean exceeded 900 seconds.'; fi
+    return "$status"
+}
+
+emit_lean() {
+    local intent kind proof=0 linked=0 staged=$source log="$work/replay.log"
+    local certificate="$work/Generated.lean"
+    local package="$work/package"
+    local link_mode=explicit
+    intent=$(bend LeanBridge goal "$source")
+    kind=$(bend LeanBridge scope "$source")
+    if [[ "$intent" == goal ]]; then
+        link_mode=discover
+        proof=1
+    fi
+    if [[ -n "$kind" ]]; then proof=1; fi
+    mkdir -- "$package"
+    bend PackageImports link "$root" "$source" "$package" "$link_mode"
+    staged=$(cat -- "$package/entry")
+    kind=$(bend LeanBridge scope "$staged")
+    if [[ -n "$kind" ]]; then proof=1; fi
+    if [[ "$kind" == typed && "$intent" == goal ]]; then
+        [[ -x "$root/src/bin/n-search" ]] || fail 2 'A typed conjecture requires the native search command.'
+        local search_args=(search "$source" --bend "$executable" -o "$certificate")
+        if [[ -n "$namespace" ]]; then search_args+=(--namespace "$namespace"); fi
+        if (( save )); then search_args+=(--save-imports); fi
+        # Validate scope overrides before handing the conjecture to search.
+        bend LeanBridge emit "$staged" "$work/Scope.lean" ${options[@]+"${options[@]}"}
+        "$root/n" "${search_args[@]}" >&2
+        publish "$certificate"
+        return 0
+    fi
+    bend LeanBridge emit "$staged" "$certificate" ${options[@]+"${options[@]}"}
+    if IFS= read -r first_line <"$certificate" && [[ "$first_line" == '-- N linked amount definitions' ]]; then
+        linked=1
+    fi
+    if (( proof || linked || check || save )); then
+        n_lean_environment "$root"
+        if ! lean_timed "$log" "$certificate"; then
+            if (( !proof && !linked && !save )); then
+                publish "$certificate"
+            fi
+            sed 's|.*/Generated\.lean:|Generated.lean:|' "$log" >&2
+            fail 1 "Lean rejected the emitted file."
+        fi
+        sed 's|.*/Generated\.lean:|Generated.lean:|' "$log" >&2
+        printf '%s\n' 'Lean accepted the emitted file.' >&2
+    fi
+    if [[ -f "$log" ]]; then
+        bend PackageImports annotate "$package" "$certificate" "" "$log" >"$work/used"
+    else
+        bend PackageImports annotate "$package" "$certificate" >"$work/used"
+    fi
+    if (( save )); then
+        bend PackageImports save "$package" "$source" "$work/used"
+    fi
+    publish "$certificate"
+}
+
+# Elaborate caller modules under their own imports before importing their object.
+prepare_lean_source() {
+    local package= base source_root relative name module='' candidate
+    base=$(dirname -- "$lean_source")
+    source_root=$base
+    local paths=$base
+    while [[ "$base" != / ]]; do
+        if [[ -f "$base/lakefile.toml" || -f "$base/lakefile.lean" ]]; then
+            package=$base
+            break
+        fi
+        base=$(dirname -- "$base")
+    done
+    if [[ -n "$package" ]]; then
+        local build="$package/.lake/build/lib/lean"
+        source_root=$package
+        paths=$paths:$build
+        for candidate in "$package"/.lake/packages/*/.lake/build/lib/lean; do
+            if [[ -d "$candidate" ]]; then paths=$paths:$candidate; fi
+        done
+        base=$(dirname -- "$lean_source")
+        while [[ "$base" != "$package" ]]; do
+            relative=${lean_source#"$base"/}
+            if [[ -f "$build/${relative%.lean}.olean" ]]; then
+                source_root=$base
+                break
+            fi
+            base=$(dirname -- "$base")
+        done
+    fi
+    relative=${lean_source#"$source_root"/}
+    relative=${relative%.lean}
+    local names
+    IFS=/ read -r -a names <<<"$relative"
+    for name in "${names[@]}"; do
+        case "$name" in
+            *«*|*»*|*$'\r'*|*$'\n'*) fail 1 "Invalid Lean module name for $lean_source" ;;
+        esac
+        module=${module:+$module.}«$name»
+    done
+    export LEAN_PATH="$work:$paths:$LEAN_PATH"
+    mkdir -p -- "$(dirname -- "$work/$relative.olean")"
+    if ! lean_timed "$work/source.log" -R "$source_root" -o "$work/$relative.olean" "$lean_source"; then
+        cat -- "$work/source.log" >&2
+        fail 1 "Lean rejected the source module."
+    fi
+    printf 'import %s\n' "$module"
+}
+
+extract_driver() {
+    local driver="$work/Extract.lean"
+    printf 'import Mathlib\n' >"$driver"
+    if [[ -n "$lean_source" ]]; then
+        prepare_lean_source >>"$driver"
+    fi
+    local fragment
+    for fragment in TypedExtract NativeExtract Extract; do
+        printf '\n' >>"$driver"
+        cat -- "$root/src/lean/$fragment.lean" >>"$driver"
+    done
+    printf '\n' >>"$driver"
+    bend LeanRecords "$@" >>"$driver"
+    local status=0
+    case "$1" in
+        catalog-command) lean_run "$driver" >"$work/extract.log" 2>&1 || status=$? ;;
+        *) lean_timed "$work/extract.log" "$driver" || status=$? ;;
+    esac
+    if (( status )); then
+        sed 's|.*/Extract\.lean:|Extract.lean:|' "$work/extract.log" >&2
+        fail 1 "Lean rejected the extraction request."
+    fi
+}
+
+import_lean() {
+    local directory record="$work/statement"
+    if [[ -n "$output" ]]; then
+        directory=$(dirname -- "$output")
+    else
+        directory=$PWD
+    fi
+    local index="$directory/.n-lean-catalog.typed.sqlite3"
+    if [[ -z "$lean_source" && -f "$index" ]]; then
+        bend CatalogScope "$index" "$source" >"$record"
+    fi
+    if [[ ! -s "$record" ]]; then
+        n_lean_environment "$root"
+        extract_driver extract-command "$source"
+        bend LeanRecords extracted "$work/extract.log" "$record"
+    fi
+    local artifact="$work/Statement.n"
+    if (( goal )) || [[ "$output" == *.conjecture.n ]]; then
+        artifact="$work/Statement.conjecture.n"
+    fi
+    local reading
+    reading=$(bend LeanBridge import "$record" "$artifact")
+    if [[ -z "$output" ]]; then
+        if [[ -f "$artifact.scope" ]]; then
+            fail 2 'Use -o for this import so its scope metadata can sit beside the N source.'
+        fi
+    else
+        bend LeanBridge companions "$output"
+        cp -- "$artifact" "$output_work/artifact"
+        if [[ -f "$artifact.scope" ]]; then
+            cp -- "$artifact.scope" "$output_work/scope"
+            mv -f -- "$output_work/scope" "$output.scope"
+        fi
+        mv -f -- "$output_work/artifact" "$output"
+        if [[ ! -f "$artifact.scope" ]]; then rm -f -- "$output.scope"; fi
+        rm -f -- "$output.order"
+    fi
+    if [[ -z "$output" ]]; then publish "$artifact"; fi
+    printf 'N interpretation: %s\n' "$reading" >&2
+}
+
+catalog_lean() {
+    command -v sqlite3 >/dev/null || fail 2 'SQLite is required for lean-library.'
+    n_lean_environment "$root"
+    extract_driver catalog-command "$output_work/rules.tsv"
+    bend LeanRecords catalog "$work/extract.log" "$output_work/catalog" "$output_work/counts.tsv"
+    local message
+    message=$(cd -- "$output_work" && sqlite3 -batch -bail index <"$root/src/bin/n-lean-index.sql")
+    mv -f -- "$output_work/index" "$output.typed.sqlite3"
+    mv -f -- "$output_work/catalog" "$output"
+    printf '%s\n' "$message" >&2
+}
+
+verb=${1:-}
+shift || true
+source=
+lean_source=
+output=
+namespace=
+check=0
+save=0
+goal=0
+options=()
+executable=${FTN_BEND:-"$HOME/.bend/bin/bend"}
+while (( $# )); do
+    arg=$1
+    shift
+    case "$arg" in
+        --help|-h) usage; exit 0 ;;
+        --check) [[ "$verb" == lean ]] || fail 2 "Unexpected argument: $arg"; check=1; continue ;;
+        --save-imports) [[ "$verb" == lean ]] || fail 2 "Unexpected argument: $arg"; save=1; continue ;;
+        --goal) [[ "$verb" == from-lean ]] || fail 2 "Unexpected argument: $arg"; goal=1; continue ;;
+    esac
+    case "$arg" in
+        --*=*) value=${arg#*=}; arg=${arg%%=*} ;;
+        -o|--output|--bend|--source|--interpretation|--input|--then|--bind|--scope|--positive|--nonnegative|--negative|--nonpositive|--nonzero|--natural|--prime|--shrink|--differentiate|--integrate|--ode-state|--ode-slope|--ode-time|--namespace)
+            (( $# )) || fail 2 "Missing value for $arg."
+            value=$1
+            shift
+            ;;
+        --)
+            [[ $# == 1 && -z "$source" ]] || fail 2 "Expected one source or declaration."
+            source=$1
+            break
+            ;;
+        -*) fail 2 "Unknown argument: $arg" ;;
+        *)
+            [[ -z "$source" ]] || fail 2 "Expected one source or declaration."
+            source=$arg
+            continue
+            ;;
+    esac
+    case "$arg" in
+        -o|--output) output=$value ;;
+        --bend) [[ "$verb" != lean-library ]] || fail 2 "Unexpected argument: $arg"; executable=$value ;;
+        --source) [[ "$verb" == from-lean ]] || fail 2 "Unexpected argument: $arg"; lean_source=$value ;;
+        --interpretation|--input|--then|--bind|--scope|--positive|--nonnegative|--negative|--nonpositive|--nonzero|--natural|--prime|--shrink|--differentiate|--integrate|--ode-state|--ode-slope|--ode-time|--namespace)
+            [[ "$verb" == lean ]] || fail 2 "Unexpected argument: $arg"
+            if [[ "$arg" == --namespace ]]; then namespace=$value; fi
+            options+=("$arg" "$value")
+            ;;
+        *) fail 2 "Unknown argument: $arg" ;;
+    esac
+done
+if [[ -n "$output" ]]; then
+    if [[ "$verb" == lean-library ]]; then mkdir -p -- "$(dirname -- "$output")"; fi
+    output=$(absolute_path "$output") || fail 2 'Cannot locate output directory.'
+    [[ ! -d "$output" ]] || fail 2 "Output path is a directory: $output"
+    publish_work
+fi
+if [[ -n "$lean_source" ]]; then
+    lean_source=$(absolute_path "$lean_source") || fail 2 'Cannot locate Lean input.'
+    [[ -f "$lean_source" ]] || fail 2 "Cannot read Lean input: $lean_source"
+    [[ -z "$output" || ! "$lean_source" -ef "$output" ]] || fail 2 'The output path must differ from the source path.'
+fi
+work=$(mktemp -d "${TMPDIR:-/tmp}/n-lean.XXXXXXXX")
+case "$verb" in
+    lean)
+        [[ -n "$source" ]] || fail 2 'Expected one N source.'
+        source=$(absolute_path "$source") || fail 2 'Cannot locate N input.'
+        [[ -f "$source" ]] || fail 2 "Cannot read N input: $source"
+        [[ -z "$output" || ! "$source" -ef "$output" ]] || fail 2 'The output path must differ from the source path.'
+        emit_lean
+        ;;
+    from-lean)
+        [[ -n "$source" ]] || fail 2 'Expected one Lean declaration.'
+        import_lean
+        ;;
+    lean-library)
+        [[ -z "$source" && -n "$output" ]] || fail 2 'Use lean-library -o CATALOG.'
+        catalog_lean
+        ;;
+    *) usage >&2; exit 2 ;;
+esac
