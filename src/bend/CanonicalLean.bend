@@ -380,6 +380,10 @@ def without_input(names: List<&2, String>, +varying: String) -> List<&2, String>
     case Con{+name, rest}:
       keep_name(Bool.not(String.eq(name, varying)), name, without_input(rest, varying))
 
+def contains_inputs(+names: List<&2, String>, required: String, +optional: String) -> Bool:
+  {List.contains(~String, ~String.eq, names, required) &&
+    (String.is_empty(optional) || List.contains(~String, ~String.eq, names, optional)) : Bool}
+
 def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: String) -> String:
   match inputs:
     case Nil{}: ""
@@ -471,6 +475,31 @@ def integral_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type
       "  filter_upwards [firstGraph, secondGraph] with point firstFacts secondFacts\n" ++
       "  exact firstFacts.1.unique firstFacts.2 secondFacts.2\n\n"
 
+def ode_arguments(inputs: List<&2, String>, +state: String, +time: String) -> String:
+  match inputs:
+    case Nil{}: ""
+    case Con{+name, rest}:
+      +argument = Bool.pick(String, String.eq(name, state), "(trajectory point)",
+        Bool.pick(String, String.eq(name, time), "point", ident(name)))
+      C.join(" ", argument, ode_arguments(rest, state, time))
+
+def ode_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +state: String, +time: String) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +fixed = without_input(without_input(inputs, state), time)
+      +arguments = ode_arguments(inputs, state, time)
+      "def " ++ name ++ ".SolvesODE" ++ binders(fixed, False{}) ++
+        " (times : Set ℝ) (trajectory : ℝ → ℝ) : Prop :=\n" ++
+      "  ∀ point ∈ times, ∃ slope : ℝ,\n" ++
+      "    " ++ C.join(" ", name ++ ".Determines", arguments) ++ " ∧\n" ++
+      "    " ++ C.join(" ", name ++ ".Graph", arguments) ++ " slope ∧\n" ++
+      "    HasDerivAt trajectory slope point\n\n" ++
+      "def " ++ name ++ ".SolvesIVP" ++ binders(fixed, False{}) ++
+        " (times : Set ℝ) (initialTime initialState : ℝ) (trajectory : ℝ → ℝ) : Prop :=\n" ++
+      "  initialTime ∈ times ∧ trajectory initialTime = initialState ∧\n" ++
+      "  " ++ C.join(" ", name ++ ".SolvesODE", names_text(fixed)) ++ " times trajectory\n\n"
+
 def tuple_names(results: List<&2, String>) -> String:
   match results:
     case Nil{}: ""
@@ -503,6 +532,8 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       +varying = setting("--shrink", options, "")
       +differentiated = setting("--differentiate", options, "")
       +integrated = setting("--integrate", options, "")
+      +state = setting("--ode-state", options, "")
+      +time = setting("--ode-time", options, "")
       "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
       " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
       "  " ++ String.trim(existential(internal_names(names, options),
@@ -512,7 +543,8 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
         " result\n\n" ++ proof_output(name, inputs, type_text) ++
       limit_text(List.contains(~String, ~String.eq, inputs, varying), name, inputs, type_text, varying) ++
       derivative_text(List.contains(~String, ~String.eq, inputs, differentiated), name, inputs, type_text, differentiated) ++
-      integral_text(List.contains(~String, ~String.eq, inputs, integrated), name, inputs, type_text, integrated)
+      integral_text(List.contains(~String, ~String.eq, inputs, integrated), name, inputs, type_text, integrated) ++
+      ode_text(contains_inputs(inputs, state, time), name, inputs, state, time)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
@@ -726,13 +758,14 @@ def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +ke
 def varying_options() -> List<&2, String>:
   ["--shrink", "--differentiate", "--integrate"]
 
-def varying_option(key: String) -> Bool:
-  List.contains(~String, ~String.eq, varying_options(), key)
+def input_role(+key: String) -> Bool:
+  {List.contains(~String, ~String.eq, varying_options(), key) ||
+    String.eq(key, "--ode-state") || String.eq(key, "--ode-time") : Bool}
 
 def option_error(+key: String, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
   check_option({String.eq(key, "--scope") || String.eq(key, "--namespace") || String.eq(key, "--interpretation") : Bool},
     String.eq(key, "invalid"), String.starts_with(key, "--bind="),
-    {String.eq(key, "--input") || String.eq(key, "--then") || varying_option(key) ||
+    {String.eq(key, "--input") || String.eq(key, "--then") || input_role(key) ||
       List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
     key, value, names, options)
 
@@ -748,7 +781,7 @@ def check_result_option(is_result: Bool, +name: String, options: List<&2, Option
     case True{}: result_option_error(matches("--input", name, options), matches("--then", name, rest), name)
     case False{}: ""
 
-def check_varying_option(enabled: Bool, +key: String, +name: String, options: List<&2, Option>,
+def check_input_role(enabled: Bool, +key: String, +name: String, options: List<&2, Option>,
                          rest: List<&2, Option>) -> String:
   match enabled:
     case False{}: ""
@@ -762,7 +795,7 @@ def option_errors(options: List<&2, Option>, +names: List<&2, String>, +all: Lis
     case Con{Option{+key, +value}, +rest}:
       C.join("\n", option_error(key, value, names, all),
         C.join("\n", check_result_option(String.eq(key, "--then"), value, all, rest),
-          C.join("\n", check_varying_option(varying_option(key), key, value, all, rest),
+          C.join("\n", check_input_role(input_role(key), key, value, all, rest),
             option_errors(rest, names, all))))
 
 def finish(error: Bool, message: String, +namespace: String, body: String) -> Output:
@@ -798,18 +831,18 @@ def validate_result_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: S
         validate_result_scopes(rest, 1n+index, selection, options))
 
 def has_varying_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
-                    +options: List<&2, Option>, +varying: String) -> Bool:
+                    +options: List<&2, Option>, +varying: String, +second: String) -> Bool:
   match scopes:
     case Nil{}: False{}
     case Con{C.Scope{statements}, rest}:
       +names = collect(statements, False{}, Nil{})
-      {(selected(index, selection) && List.contains(~String, ~String.eq, names, varying) &&
+      {(selected(index, selection) && contains_inputs(names, varying, second) &&
         Bool.not(List.is_empty(&2, String, returned_names(options, names)))) ||
-        has_varying_scope(rest, 1n+index, selection, options, varying) : Bool}
+        has_varying_scope(rest, 1n+index, selection, options, varying, second) : Bool}
 
 def validate_varying_scope(+scopes: List<&2, C.Scope>, selection: String, +options: List<&2, Option>, +key: String) -> String:
   +varying = setting(key, options, "")
-  Bool.pick(String, {String.is_empty(varying) || has_varying_scope(scopes, 1n, selection, options, varying) : Bool},
+  Bool.pick(String, {String.is_empty(varying) || has_varying_scope(scopes, 1n, selection, options, varying, "") : Bool},
     "", key ++ " requires a selected scope containing both the given input and a --then result")
 
 def validate_varying_scopes(+scopes: List<&2, C.Scope>, +selection: String, +options: List<&2, Option>,
@@ -820,11 +853,29 @@ def validate_varying_scopes(+scopes: List<&2, C.Scope>, +selection: String, +opt
       C.join("\n", validate_varying_scope(scopes, selection, options, key),
         validate_varying_scopes(scopes, selection, options, rest))
 
+def one_result(results: List<&2, String>) -> Bool:
+  match results:
+    case Con{_, Nil{}}: True{}
+    case _: False{}
+
+def validate_ode(state_missing: Bool, +state: String, +time: String, +scopes: List<&2, C.Scope>,
+                 +selection: String, +options: List<&2, Option>, names: List<&2, String>) -> String:
+  match state_missing:
+    case True{}: Bool.pick(String, String.is_empty(time), "", "--ode-time requires --ode-state")
+    case False{}:
+      C.join("\n", Bool.pick(String, String.eq(state, time), "ODE state and time must be distinct inputs", ""),
+        C.join("\n", Bool.pick(String, one_result(returned_names(options, names)), "", "--ode-state requires exactly one --then slope"),
+          Bool.pick(String, has_varying_scope(scopes, 1n, selection, options, state, time), "",
+            "--ode-state requires a selected scope containing the state, the slope, and the time input when specified")))
+
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
+  +names = collect_scopes(scopes, 1n, selection, Nil{})
+  +state = setting("--ode-state", options, "")
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
-    C.join("\n", option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options),
+    C.join("\n", option_errors(options, names, options),
       C.join("\n", validate_result_scopes(scopes, 1n, selection, options),
-        validate_varying_scopes(scopes, selection, options, varying_options())))),
+        C.join("\n", validate_varying_scopes(scopes, selection, options, varying_options()),
+          validate_ode(String.is_empty(state), state, setting("--ode-time", options, ""), scopes, selection, options, names))))),
     full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
 
 def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
