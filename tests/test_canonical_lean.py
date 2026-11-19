@@ -382,6 +382,55 @@ example : NCanonical.Unrestricted.Scope1.statement ↔ (∀ a x : ℝ, a ^ x = a
 """, root=ROOT)
             self.assertTrue(checked, messages)
 
+    def test_stored_typed_scope_is_reused_on_a_distinct_conjecture(self):
+        from src.canonical.typed_library import build_index
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            catalog = directory / ".n-lean-catalog"
+            name = "List.reverse_reverse"
+            original = lean.lean_to_n_bundle(name)
+            records = directory / "records"
+            row = original[2].splitlines()[1]
+            records.write_text("D\t" + row + "\n")
+            coverage = lean.MathlibCoverage(0, 0, 0, 0, 1, 0, 0)
+            build_index(catalog, records, [], coverage)
+            with patch.object(lean, "extract_comparisons", side_effect=AssertionError("unexpected Lean read")):
+                self.assertEqual(lean.lean_to_n_bundle(name, catalog=catalog), original)
+            goals = directory / "Goals.lean"
+            goals.write_text(
+                "import Mathlib\n"
+                "def Goal : Prop := ∀ xs : List Nat, 17 :: xs = (17 :: xs).reverse.reverse\n"
+                "def Wrong : Prop := ∀ xs : List Nat, 18 :: xs = (17 :: xs).reverse.reverse\n")
+            for decl, expected in (("Goal", True), ("Wrong", False)):
+                body, _, scope = lean.lean_to_n_bundle(decl, source=goals)
+                path = directory / (decl + ".conjecture.n")
+                n.write_lean_import(body, scope, path)
+                emitted = lean.emit_source(path)
+                ok, log = lean.check_lean(emitted, root=ROOT)
+                self.assertEqual(ok, expected, log)
+                self.assertIn("N applied List.reverse_reverse" if expected else "no checked application", log)
+
+    def test_typed_compound_scope_preserves_grouping_and_directions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            source = directory / "Mixed.lean"
+            source.write_text("import Mathlib\n"
+                              "def Mixed : Prop := ∀ xs : List Nat, "
+                              "(xs.reverse = xs ∨ (xs = [] ↔ xs.length = 0)) ∧ xs = xs\n")
+            body, reading, metadata = lean.lean_to_n_bundle("Mixed", source=source)
+            self.assertEqual(reading, "typed")
+            self.assertEqual(body.count("≅"), 4)
+            native = directory / "Mixed.n"
+            n.write_lean_import(body, metadata, native)
+            emitted = lean.emit_source(native, namespace="Grouping")
+            checked, log = lean.check_lean(source.read_text() + emitted.removeprefix("import Mathlib")
+                + "\nexample : NCanonical.Grouping.Scope1.statement = Mixed := rfl\n", root=ROOT)
+            self.assertTrue(checked, log)
+            changed = "import Mathlib\ndef Mixed : Prop := False\n"
+            checked, log = lean.check_lean(changed + emitted.removeprefix("import Mathlib"), root=ROOT)
+            self.assertFalse(checked)
+            self.assertIn("reconstructed N scope differs", log)
+
     def test_typed_import_round_trips_universes_and_nested_function_applications(self):
         with tempfile.TemporaryDirectory() as temp:
             text, reading, metadata = lean.lean_to_n_bundle("List.reverse_reverse")

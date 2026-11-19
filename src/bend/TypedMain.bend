@@ -15,7 +15,7 @@ def record_line(rows: List<&2, String>) -> String:
 
 def from_record(found: Maybe<&2, Typed.Scope>, row: String, +output: String) -> IO(Unit):
   match found:
-    case None{}: IO.die(Unit, 1, "invalid typed Lean equality scope")
+    case None{}: IO.die(Unit, 1, "invalid typed Lean scope")
     case Some{scope}:
       do IO<Unit>:
         _ : Unit <- CLI.write_all(output, Typed.scope_source(scope))
