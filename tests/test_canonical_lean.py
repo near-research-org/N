@@ -319,6 +319,18 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_proof_search_reports_the_imported_rewrite_and_intermediate_goal(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            (temp / "Two.n").write_text("ε↑τ ε↑τ ≅ ε ↑ two\n", encoding="utf-8")
+            source = temp / "TwoMinusOne.proof.n"
+            source.write_text("ε ↑ two ε↓τ ≅ ε↑τ\n", encoding="utf-8")
+            generated = lean.emit_source(source)
+        accepted, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(accepted, messages)
+        self.assertIn("N search applied line1 (reverse)", messages)
+        self.assertIn("⊢ 1 + 1 + -1 = 1", messages)
+
     def test_automatic_imports_extend_the_scope_used_by_functions_and_derivatives(self):
         from src.canonical.math import solve_scope
 

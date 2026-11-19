@@ -705,8 +705,23 @@ def proof_normalize(reading: Reading, bases: List<&2, String>) -> String:
       "  try simp only [" ++ base_lemmas(bases, "") ++ "← Real.exp_add, Real.exp_eq_exp, one_mul, mul_one] at *\n"
     case _: ""
 
+def rewrite_candidate(+line: String, +reverse: Bool) -> String:
+  +direction = Bool.pick(String, reverse, "reverse", "forward")
+  "  | (rewrite [" ++ Bool.pick(String, reverse, "← ", "") ++ line ++ "]; " ++
+    "trace \"N search applied " ++ line ++ " (" ++ direction ++ ")\"; trace_state; " ++
+    "first | assumption | (norm_num; done) | (ring; done))\n"
+
+def proof_search(rewrites: String) -> String:
+  "  all_goals first\n" ++
+  "  | assumption\n" ++
+  "  | rfl\n" ++
+  rewrites ++
+  "  | (try subst_vars; first | assumption | rfl | (ring; done) | (grobner; done) | nlinarith)\n" ++
+  "  | (exact?; done)\n" ++
+  "  | (rw?; done)\n\n"
+
 def prove_comparison(statements: List<&2, C.Statement>, +name: String, +names: List<&2, String>,
-                     +bases: List<&2, String>, +reading: Reading, +assumptions: String) -> String:
+                     +bases: List<&2, String>, +reading: Reading, +assumptions: String, +rewrites: String) -> String:
   match statements:
     case Nil{}: ""
     case Con{C.Statement{line, left, right}, Nil{}}:
@@ -716,10 +731,11 @@ def prove_comparison(statements: List<&2, C.Statement>, +name: String, +names: L
       proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
       value(reading, left) ++ " = " ++ value(reading, right) ++ " := by\n" ++
       proof_normalize(reading, bases) ++
-      "  all_goals try subst_vars\n" ++
-      "  all_goals first | assumption | rfl | (ring; done) | (grobner; done) | nlinarith\n\n"
-    case Con{statement, rest}:
-      prove_comparison(rest, name, names, bases, reading, assumptions ++ fields([statement], reading))
+      proof_search(rewrites)
+    case Con{C.Statement{+line, left, right}, rest}:
+      +fact = "line" ++ Nat.show(line)
+      prove_comparison(rest, name, names, bases, reading, assumptions ++ fields([C.Statement{line, left, right}], reading),
+        rewrites ++ rewrite_candidate(fact, False{}) ++ rewrite_candidate(fact, True{}))
 
 def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
                +reading: Reading, +options: List<&2, Option>) -> String:
@@ -731,7 +747,7 @@ def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
       +bases = sort_names(collect(lines, True{}, Nil{}))
       prove_comparison(lines, name, names, bases, reading,
         Bool.pick(String, is_real(reading), default_positivity(bases, options), "") ++
-        metadata_fields(names, options))
+        metadata_fields(names, options), "")
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
