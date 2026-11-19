@@ -1,6 +1,7 @@
 # Lean 4 generation from the canonical frontend's parsed scopes.
 import Base
 import ./Canonical.bend as C
+import ./CanonicalSearch.bend as Search
 
 type Reading is Data:
   RealReading{}
@@ -691,7 +692,7 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       integral_text(List.contains(~String, ~String.eq, inputs, integrated), name, inputs, type_text, integrated)
 
 # Proof mode treats the earlier comparisons as hypotheses and the final one
-# as a goal. All proof search in the generated file is checked by the kernel.
+# as a goal. Bend can select a rewrite before emitting the checked certificate.
 def proof_assumptions(lines: List<&2, String>) -> String:
   match lines:
     case Nil{}: ""
@@ -705,37 +706,34 @@ def proof_normalize(reading: Reading, bases: List<&2, String>) -> String:
       "  try simp only [" ++ base_lemmas(bases, "") ++ "← Real.exp_add, Real.exp_eq_exp, one_mul, mul_one] at *\n"
     case _: ""
 
-def rewrite_candidate(+line: String, +reverse: Bool) -> String:
-  +direction = Bool.pick(String, reverse, "reverse", "forward")
-  "  | (rewrite [" ++ Bool.pick(String, reverse, "← ", "") ++ line ++ "]; " ++
-    "trace \"N search applied " ++ line ++ " (" ++ direction ++ ")\"; trace_state; " ++
-    "first | assumption | (norm_num; done) | (ring; done))\n"
-
-def proof_search(rewrites: String) -> String:
-  "  all_goals first\n" ++
-  "  | assumption\n" ++
-  "  | rfl\n" ++
-  rewrites ++
-  "  | (try subst_vars; first | assumption | rfl | (ring; done) | (grobner; done) | nlinarith)\n" ++
-  "  | (exact?; done)\n" ++
-  "  | (rw?; done)\n\n"
+def proof_steps(plan: Search.Plan) -> String:
+  match plan:
+    case Search.Rewrite{number, +reverse, left, right}:
+      +line = "line" ++ Nat.show(number)
+      "  -- N selected " ++ line ++ " (" ++ Bool.pick(String, reverse, "reverse", "forward") ++ ")\n" ++
+      "  -- Intermediate N goal: " ++ source_line(left, right) ++ "\n" ++
+      "  all_goals\n" ++
+      "    rewrite [" ++ Bool.pick(String, reverse, "← ", "") ++ line ++ "]\n" ++
+      "    ring\n\n"
+    case Search.Unresolved{}:
+      "  all_goals try subst_vars\n" ++
+      "  all_goals first | assumption | rfl | (ring; done) | (grobner; done) | nlinarith\n\n"
 
 def prove_comparison(statements: List<&2, C.Statement>, +name: String, +names: List<&2, String>,
-                     +bases: List<&2, String>, +reading: Reading, +assumptions: String, +rewrites: String) -> String:
+                     +bases: List<&2, String>, +reading: Reading, +assumptions: String,
+                     +facts: List<&2, C.Statement>) -> String:
   match statements:
     case Nil{}: ""
-    case Con{C.Statement{line, left, right}, Nil{}}:
+    case Con{C.Statement{line, +left, +right}, Nil{}}:
       "set_option linter.unreachableTactic false in\n" ++
       "set_option linter.unusedTactic false in\n" ++
       "theorem " ++ name ++ ".proves_line" ++ Nat.show(line) ++ binders(names, True{}) ++
       proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
       value(reading, left) ++ " = " ++ value(reading, right) ++ " := by\n" ++
       proof_normalize(reading, bases) ++
-      proof_search(rewrites)
-    case Con{C.Statement{+line, left, right}, rest}:
-      +fact = "line" ++ Nat.show(line)
-      prove_comparison(rest, name, names, bases, reading, assumptions ++ fields([C.Statement{line, left, right}], reading),
-        rewrites ++ rewrite_candidate(fact, False{}) ++ rewrite_candidate(fact, True{}))
+      proof_steps(Search.plan(List.reverse(&2, C.Statement, facts), left, right))
+    case Con{+statement, rest}:
+      prove_comparison(rest, name, names, bases, reading, assumptions ++ fields([statement], reading), Con{statement, facts})
 
 def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
                +reading: Reading, +options: List<&2, Option>) -> String:
@@ -747,7 +745,7 @@ def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
       +bases = sort_names(collect(lines, True{}, Nil{}))
       prove_comparison(lines, name, names, bases, reading,
         Bool.pick(String, is_real(reading), default_positivity(bases, options), "") ++
-        metadata_fields(names, options), "")
+        metadata_fields(names, options), Nil{})
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
