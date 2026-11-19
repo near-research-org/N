@@ -211,6 +211,64 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_scope_composition_keeps_witnesses_and_their_facts(self):
+        divisor = "ε↑τ ε↑τ ε↑τ ≅ ε↑b\n"
+        dividend = "ε↑b ε↑b ≅ ε↑c\n"
+        quotient = "ε↑b ≅ B↑τ\nε↑c ≅ B↑q\n"
+        root = "ε↑a ≅ R↑r\nR↑τ ≅ ε↑r\n"
+        scopes = [
+            ("Divisor", divisor, [], {}),
+            ("Dividend", dividend, ["b"], {}),
+            ("Quotient", quotient, ["b", "c"], {"b": ["nonzero"]}),
+            ("ClosedDivision", divisor + dividend + quotient, [], {}),
+            ("Root", root, ["a"], {"r": ["nonnegative"]}),
+        ]
+        foundation = (ROOT / "research/canonical/ScopeComposition.lean").read_text()
+        generated = [
+            lean.emit_lean(compiler.compile_text(source), namespace=f"NCanonical.{name}",
+                           inputs=inputs, domains=domains).removeprefix("import Mathlib\n")
+            for name, source, inputs, domains in scopes
+        ]
+        proof = """
+open NCanonical
+
+example : ClosedDivision.Scope1.Consistent := by
+  have hb : Divisor.Scope1.Consistent := by
+    refine ⟨3, ⟨?_⟩⟩
+    rw [← Real.exp_add, ← Real.exp_add]
+    norm_num
+  have hbc : ∃ b c, Divisor.Scope1 b ∧ Dividend.Scope1 b c :=
+    compose_scopes (β := fun _ => ℝ) hb (fun b _ => by
+      refine ⟨b + b, ⟨?_⟩⟩
+      rw [Real.exp_add])
+  have hgiven : ∃ p : ℝ × ℝ, Divisor.Scope1 p.1 ∧ Dividend.Scope1 p.1 p.2 := by
+    obtain ⟨b, c, hb, hc⟩ := hbc
+    exact ⟨(b, c), hb, hc⟩
+  have hstep (p : ℝ × ℝ) (hp : Divisor.Scope1 p.1 ∧ Dividend.Scope1 p.1 p.2) :
+      ∃ Bq : ℝ × ℝ, Quotient.Scope1 Bq.1 p.1 p.2 Bq.2 := by
+    have hb := Divisor.Scope1.amounts hp.1
+    have hn : p.1 ≠ 0 := by linarith
+    refine ⟨(Real.exp p.1, p.2 / p.1), ⟨Real.exp_pos _, hn, ?_, ?_⟩⟩
+    · simp
+    · rw [← Real.exp_mul, mul_comm p.1 (p.2 / p.1), div_mul_cancel₀ _ hn]
+  obtain ⟨⟨b, c⟩, ⟨B, q⟩, ⟨hb, hc⟩, hq⟩ := compose_scopes hgiven hstep
+  exact ⟨B, b, c, q, ⟨hq.pos_B, hb.line1, hc.line1, hq.line1, hq.line2⟩⟩
+
+example {B b c q : ℝ} (scope : ClosedDivision.Scope1 B b c q) : q = 2 := by
+  obtain ⟨hb, hc, hB, hq⟩ := ClosedDivision.Scope1.amounts scope
+  have hb3 : b = 3 := by linarith
+  rw [← hB, hb3] at hq
+  linarith
+
+example (a : ℝ) (ha : 0 ≤ a) : Root.Scope1.Consistent a := by
+  let r := Real.sqrt a
+  refine ⟨Real.exp r, r, ⟨Real.exp_pos _, Real.sqrt_nonneg _, ?_, ?_⟩⟩
+  · rw [← Real.exp_mul, ← pow_two, Real.sq_sqrt ha]
+  · simp
+"""
+        accepted, messages = lean.check_lean("\n".join([foundation, *generated, proof]), root=ROOT)
+        self.assertTrue(accepted, messages)
+
     def test_every_documented_example_transpiles_and_lean_proves_its_amount_form(self):
         sections = re.findall(r"^## (\d+)\. ([\s\S]*?)(?=^## |\Z)",
                               (ROOT / "research/EXAMPLES.md").read_text(encoding="utf-8"), re.M)

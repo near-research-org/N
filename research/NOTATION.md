@@ -116,6 +116,40 @@ This fixes `h` relative to `τ`; it does not determine `A`. Statements relating
 different bases must supply the relevant conversion. Merely naming `A`
 does not select a prime, a frequency, or an old implementation normalization.
 
+## Composing proofs of scopes
+
+At the proof level, the left side supplies the given names and facts. The
+right side is the claim to establish. Once a scope has a witness, later
+steps can use both the witness and the facts proved about it. Lean's
+[scope-composition theorem](canonical/ScopeComposition.lean) keeps those
+facts when the next witness depends on the first.
+
+A closed division scope shows the order of construction.
+
+```text
+ε↑τ ε↑τ ε↑τ ≅ ε↑b
+ε↑b ε↑b ≅ ε↑c
+ε↑b ≅ B↑τ
+ε↑c ≅ B↑q
+```
+
+The first two comparisons give `b = 3` and `c = 6`. In the division step,
+`b ≠ 0` is a premise proved from the first comparison. The last two
+comparisons can then be satisfied together by choosing `B = exp b` and
+`q = c/b`. The Lean test uses the generated N comparisons and proves that
+the whole scope has a witness and that every such witness has `q = 2`.
+
+A proof step can establish several comparisons together. In the
+[square-root example](EXAMPLES.md#12-taking-a-square-root), choose the base
+and the nonnegative root together, then carry both proved comparisons
+forward. The left-to-right introduction order identifies the names
+available to a step. The proof may need a joint choice to satisfy all of
+the comparisons involving newly introduced names.
+
+Bend emits each scope as simultaneous constraints. Lean proofs use the
+composition theorem to distinguish premises from conclusions and to
+carry the established facts forward.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies
