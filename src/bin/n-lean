@@ -181,7 +181,7 @@ extract_driver() {
         cat -- "$root/src/lean/$fragment.lean" >>"$driver"
     done
     printf '\n' >>"$driver"
-    bend LeanBridge "$@" >>"$driver"
+    bend LeanRecords "$@" >>"$driver"
     if ! lean_run "$driver" >"$work/extract.log" 2>&1; then
         sed 's|.*/Extract\.lean:|Extract.lean:|' "$work/extract.log" >&2
         fail 1 "Lean rejected the extraction request."
@@ -202,7 +202,7 @@ import_lean() {
     if [[ ! -s "$record" ]]; then
         n_lean_environment "$root"
         extract_driver extract-command "$source"
-        bend LeanBridge extracted "$work/extract.log" "$record"
+        bend LeanRecords extracted "$work/extract.log" "$record"
     fi
     local artifact="$work/Statement.n"
     if (( goal )) || [[ "$output" == *.conjecture.n ]]; then
@@ -233,7 +233,7 @@ catalog_lean() {
     command -v sqlite3 >/dev/null || fail 2 'SQLite is required for lean-library.'
     n_lean_environment "$root"
     extract_driver catalog-command "$output_work/rules.tsv"
-    bend LeanBridge catalog "$work/extract.log" "$output_work/catalog" "$output_work/counts.tsv"
+    bend LeanRecords catalog "$work/extract.log" "$output_work/catalog" "$output_work/counts.tsv"
     local message
     message=$(cd -- "$output_work" && sqlite3 -batch -bail index <"$root/src/bin/n-lean-index.sql")
     mv -f -- "$output_work/index" "$output.typed.sqlite3"

@@ -115,69 +115,6 @@ def inspect_companions(+path: String) -> IO(Unit):
     _ : Bool <- CLI.check_companion(order, path ++ ".order", "N order 1\n")
     return Unit{}
 
-def records(rows: List<&2, String>, +prefix: String) -> List<&2, String>:
-  match rows:
-    case Nil{}: Nil{}
-    case Con{+row, tail}:
-      +rest = records(tail, prefix)
-      Bool.pick(List<&2, String>, String.starts_with(row, prefix),
-        Con{String.drop(row, String.length(prefix)), rest}, rest)
-
-def seek_record(rows: List<&2, String>, output: String) -> IO(Unit):
-  match rows:
-    case Con{row, Nil{}}: CLI.write_all(output, row ++ "\n")
-    case _: IO.die(Unit, 1, "Lean did not produce one supported N comparison record.")
-
-def extracted(log: String, output: String) -> IO(Unit):
-  do IO<Unit>:
-    data : String <- read(log)
-    seek_record(records(String.lines(data), "NEXTRACT\t"), output)
-
-def escape_lean(text: String) -> String:
-  match text:
-    case SNil{}: ""
-    case SCon{c, rest}:
-      match c:
-        case '"': "\\\"" ++ escape_lean(rest)
-        case '\\': "\\\\" ++ escape_lean(rest)
-        case '\n': "\\n" ++ escape_lean(rest)
-        case '\r': "\\r" ++ escape_lean(rest)
-        case '\t': "\\t" ++ escape_lean(rest)
-        case _: SCon{c, escape_lean(rest)}
-
-def command(verb: String, argument: String) -> IO(Unit):
-  IO.print(verb ++ " \"" ++ escape_lean(argument) ++ "\"")
-
-def catalog_totals(origin: List<&2, String>, typed: List<&2, String>) -> String:
-  match origin typed:
-    case Con{_, Con{exact, Con{total, Nil{}}}} Con{all_typed, Con{mathlib_typed, Con{_, Con{_, Nil{}}}}}:
-      String.join([all_typed, mathlib_typed, exact, total], "\n") ++ "\n"
-    case _ _: ""
-
-def catalog_counts(counts: List<&2, String>, origin: List<&2, String>, typed: List<&2, String>) -> String:
-  match counts origin typed:
-    case Con{_, Nil{}} Con{mathlib, Nil{}} Con{terms, Nil{}}:
-      catalog_totals(String.split(mathlib, '\t'), String.split(terms, '\t'))
-    case _ _ _: ""
-
-def write_catalog(empty: Bool, totals: String, rows: List<&2, String>, output: String, counts: String) -> IO(Unit):
-  match empty:
-    case True{}: IO.die(Unit, 1, "Lean did not produce the expected Mathlib catalog counts.")
-    case False{}:
-      do IO<Unit>:
-        _ : Unit <- CLI.write_all(counts, totals)
-        CLI.write_all(output, String.join(records(rows, "NEXTRACT\t"), "\n") ++ "\n")
-
-def catalog_rows(+rows: List<&2, String>, output: String, counts: String) -> IO(Unit):
-  +totals = catalog_counts(records(rows, "NEXTRACT_COUNT\t"),
-    records(rows, "NEXTRACT_MATHLIB\t"), records(rows, "NEXTRACT_TYPED\t"))
-  write_catalog(String.is_empty(totals), totals, rows, output, counts)
-
-def catalog(log: String, output: String, counts: String) -> IO(Unit):
-  do IO<Unit>:
-    data : String <- read(log)
-    catalog_rows(String.lines(data), output, counts)
-
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{"goal", Con{file, Nil{}}}: goal_file(file)
@@ -188,10 +125,6 @@ def dispatch(args: List<String>) -> IO(Unit):
     case Con{"emit", Con{source, Con{output, options}}}: emit_file(source, output, options)
     case Con{"import", Con{record, Con{output, Nil{}}}}: import_file(record, output)
     case Con{"companions", Con{output, Nil{}}}: inspect_companions(output)
-    case Con{"extracted", Con{log, Con{output, Nil{}}}}: extracted(log, output)
-    case Con{"extract-command", Con{name, Nil{}}}: command("#n_extract", name)
-    case Con{"catalog-command", Con{path, Nil{}}}: command("#n_extract_mathlib", path)
-    case Con{"catalog", Con{log, Con{output, Con{counts, Nil{}}}}}: catalog(log, output, counts)
     case _: IO.die(Unit, 2, "invalid internal Lean bridge command")
 
 def main() -> IO(Unit):
