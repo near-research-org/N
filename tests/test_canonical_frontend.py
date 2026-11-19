@@ -64,6 +64,21 @@ class CanonicalFrontendTests(unittest.TestCase):
         self.assertNotEqual(self.run_source("ε↑a ≅?? ε↑b\n", name=name).returncode, 0)
         self.assertNotEqual(self.run_source("ε↑a ≅? ε↑b\n").returncode, 0)
 
+    def test_fox_mooney_typed_goal_keeps_its_domain(self):
+        source = ROOT / "math/FoxMooney/native/Conjecture43.conjecture.n"
+        metadata = Path(str(source) + ".scope").read_text()
+        with tempfile.TemporaryDirectory() as tmp:
+            target = Path(tmp) / source.name
+            target.write_bytes(source.read_bytes())
+            Path(str(target) + ".scope").write_text(metadata)
+            result = subprocess.run([self.binary, "transpile", target], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["typed_scope"], metadata.splitlines()[1])
+            target.write_text(target.read_text().replace("gcd_", "other_", 1))
+            result = subprocess.run([self.binary, "check", target], capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("differs from its imported scope", result.stderr)
+
     def test_redundant_local_mints(self):
         for source, expected in (
             ("ε↑τ ≅ ε↑a\nε↑a ε↑τ ≅ ε↑b\n", "use τ"),

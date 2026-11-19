@@ -176,6 +176,8 @@ def _serialize(value):
 
 
 def inspect_math(args, ir):
+    if "typed_scope" in ir:
+        raise ValueError("Use lean or search to interpret a typed N statement.")
     import sympy as sp
     from src.canonical.math import solve_scope, translate_scope
 
