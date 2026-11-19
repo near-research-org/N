@@ -218,7 +218,8 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    prove = text.startswith(LINKED_AMOUNTS_HEADER) or Path(args.source).resolve().name.endswith(".proof.n")
+    conjecture = Path(args.source).resolve().name.endswith((".conjecture.n", ".proof.n"))
+    prove = conjecture or text.startswith(LINKED_AMOUNTS_HEADER)
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):

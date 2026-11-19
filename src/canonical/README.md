@@ -199,15 +199,15 @@ base is accepted there. The circle reading rejects every base other than `ε`.
 A namespace given with `--namespace` is always nested under `NCanonical`. `tests/test_canonical_lean.py`
 transpiles all 35 documented examples and requires Lean to accept them.
 
-### Prove a final comparison from N
+### Prove a conjecture in N
 
-Write the given comparisons first and the claim as the final comparison
-in each selected scope of a source named `*.proof.n`. Use the real or amount
+Write the given comparisons first and the conjecture as the final comparison
+in each selected scope of a source named `*.conjecture.n`. Use the real or amount
 reading. The standard `lean` command transpiles through Bend and writes the
-certificate after Lean checks it.
+certificate after Lean checks it. Existing `*.proof.n` files are also accepted.
 
 ```sh
-python3 n.py lean research/canonical/certificates/Rectangle.proof.n -o Rectangle.lean
+python3 n.py lean research/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
 ```
 
 The generated `ScopeK.proves_lineN` theorem takes the previous comparisons
@@ -216,11 +216,11 @@ with the source line number in the theorem name. A failed check preserves
 an existing output file. Direct Bend emission is also available.
 
 ```sh
-bend src/bend/main.bend lean Rectangle.proof.n Rectangle.lean
+bend src/bend/main.bend lean Rectangle.conjecture.n Rectangle.lean
 ```
 
 Bend searches backward from the final comparison. It can use a lemma from a
-sibling `*.proof.n` file when its conclusion matches the goal and its premises
+sibling `*.conjecture.n` file when its conclusion matches the goal and its premises
 match the scope's givens under the same variable substitution. Equality may be
 used in either direction. The library currently uses self-contained scopes of
 `ε` comparisons that Bend can prove by local rewrites and signed cancellation.

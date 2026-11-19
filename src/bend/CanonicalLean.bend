@@ -1173,13 +1173,13 @@ def check_proof_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: Strin
     case Con{C.Scope{statements}, rest}:
       C.join("\n", Bool.pick(String, {selected(index, selection) &&
         List.is_empty(&2, C.Statement, comparisons(statements)) : Bool},
-        ".proof.n requires a comparison in scope " ++ Nat.show(index), ""),
+        "a conjecture requires a comparison in scope " ++ Nat.show(index), ""),
         check_proof_scopes(rest, 1n+index, selection))
 
 def proof_errors(prove: Bool, reading: Reading, scopes: List<&2, C.Scope>, selection: String) -> String:
   match prove reading:
     case False{} _: ""
-    case True{} CircleReading{}: ".proof.n requires the real or amount interpretation"
+    case True{} CircleReading{}: "a conjecture requires the real or amount interpretation"
     case True{} _: check_proof_scopes(scopes, 1n, selection)
 
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> Output:
@@ -1204,5 +1204,8 @@ def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<
   emit_valid_namespace(namespace_valid(String.split(namespace, '.')), scopes, namespace, options,
     setting("--interpretation", options, "real"), prove, library)
 
+def is_conjecture_file(+path: String) -> Bool:
+  {String.ends_with(path, ".conjecture.n") || String.ends_with(path, ".proof.n") : Bool}
+
 def emit_parsed(scopes: List<&2, C.Scope>, +path: String, +options: List<&2, Option>, library: List<&2, Lemmas.Candidate>) -> Output:
-  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, String.ends_with(path, ".proof.n"), library)
+  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, is_conjecture_file(path), library)
