@@ -4,6 +4,7 @@ import ./Canonical.bend as C
 import ./CanonicalAmounts.bend as Amounts
 import ./CanonicalBackchain.bend as Backchain
 import ./CanonicalLean.bend as L
+import ./CanonicalLeanImport.bend as Imports
 import ./CanonicalLemmaSearch.bend as Lemmas
 
 def reverse_terms(terms: List<&2, C.Term>) -> List<&2, C.Term>:
@@ -123,29 +124,50 @@ def prefix_cases(cases: List<&2, String>, +prefix: String) -> List<&2, String>:
     case Nil{}: Nil{}
     case Con{rest, tail}: Con{prefix ++ rest, prefix_cases(tail, prefix)}
 
-def finish_case(relation: Lemmas.Relation, line: Nat, +left: Projection, +right: Projection,
+def finish_case(relation: Lemmas.Relation, +line: Nat, +left: Projection, +right: Projection,
                 +tail: List<&2, String>) -> List<&2, String>:
   match relation left right:
     case Lemmas.Equal{} Projection{a, intro_a} Projection{b, intro_b}:
       prefix_cases(tail, intro_a ++ intro_b ++ L.source_line(a, b) ++ "\n")
     case Lemmas.Strict{} Projection{a, intro_a} Projection{b, intro_b}:
       prefix_cases(tail, intro_a ++ intro_b ++ gap_line(line, a, b) ++ "\n")
-    case Lemmas.Weak{} Projection{+a, +intro_a} Projection{+b, +intro_b}:
+    case Lemmas.Apart{} Projection{+a, intro_a} Projection{+b, intro_b}:
+      +definitions = intro_a ++ intro_b
+      List.append(&2, String, prefix_cases(tail, definitions ++ gap_line(line, a, b) ++ "\n"),
+        prefix_cases(tail, definitions ++ gap_line(line, b, a) ++ "\n"))
+    case Lemmas.Weak{} Projection{+a, intro_a} Projection{+b, intro_b}:
       +definitions = intro_a ++ intro_b
       List.append(&2, String, prefix_cases(tail, definitions ++ L.source_line(a, b) ++ "\n"),
         prefix_cases(tail, definitions ++ gap_line(line, a, b) ++ "\n"))
+    case _ _ _: Nil{}
+
+def lowered_case(comparison: Lemmas.Comparison, tail: List<&2, String>) -> List<&2, String>:
+  match comparison:
+    case Lemmas.Comparison{relation, C.Statement{+line, left, right}}:
+      finish_case(relation, line, project_terms(left, Nat.show(line) ++ "l", 1n),
+        project_terms(right, Nat.show(line) ++ "r", 1n), tail)
 
 def source_cases(comparisons: List<&2, Lemmas.Comparison>) -> List<&2, String>:
   match comparisons:
     case Nil{}: [""]
-    case Con{Lemmas.Comparison{relation, C.Statement{+line, left, right}}, rest}:
-      finish_case(relation, line, project_terms(left, Nat.show(line) ++ "l", 1n),
-        project_terms(right, Nat.show(line) ++ "r", 1n), source_cases(rest))
+    case Con{comparison, rest}: lowered_case(Lemmas.normal_order(comparison), source_cases(rest))
 
 def source(sequent: Lemmas.Sequent) -> String:
   match sequent:
     case Lemmas.Sequent{premises, goal}:
       String.join(source_cases(List.append(&2, Lemmas.Comparison, premises, [goal])), "\n")
+
+def entry_source(item: Imports.Entry) -> String:
+  match item:
+    case Imports.Single{Lemmas.Candidate{_, sequent}}: source(sequent)
+    case Imports.Paired{+kind, _, +shared, +left, +right}:
+      source(Imports.direction(kind, shared, left, right, True{})) ++ "\n" ++
+        source(Imports.direction(kind, shared, left, right, False{}))
+
+def needs_metadata(item: Imports.Entry) -> Bool:
+  match item:
+    case Imports.Single{Lemmas.Candidate{_, sequent}}: Lemmas.scoped_import(sequent)
+    case Imports.Paired{_, _, _, _, _}: True{}
 
 def witness_gap(real: Bool, a: String, b: String) -> String:
   match real:
@@ -157,13 +179,15 @@ def witness_weak(real: Bool, a: String, b: String) -> String:
     case True{}: "NOrder.RealWeakGap (" ++ a ++ ") (" ++ b ++ ")"
     case False{}: "NOrder.WeakGap (" ++ a ++ ") (" ++ b ++ ")"
 
-def relation_text(relation: Lemmas.Relation, +a: String, +b: String, witness: Bool, real: Bool) -> String:
+def relation_text(relation: Lemmas.Relation, +a: String, +b: String, witness: Bool, +real: Bool) -> String:
   match relation witness:
-    case Lemmas.Equal{} _: a ++ " = " ++ b
+    case rel False{}: L.ordinary_comparison(rel, a, b)
+    case Lemmas.Equal{} True{}: a ++ " = " ++ b
     case Lemmas.Strict{} True{}: witness_gap(real, a, b)
-    case Lemmas.Strict{} False{}: a ++ " < " ++ b
     case Lemmas.Weak{} True{}: witness_weak(real, a, b)
-    case Lemmas.Weak{} False{}: a ++ " ≤ " ++ b
+    case Lemmas.Apart{} True{}: "(" ++ witness_gap(real, a, b) ++ " ∨ " ++ witness_gap(real, b, a) ++ ")"
+    case Lemmas.NotStrict{} True{}: witness_weak(real, b, a)
+    case Lemmas.NotWeak{} True{}: witness_gap(real, b, a)
 
 def proposition(comparison: Lemmas.Comparison, +reading: L.Reading, witness: Bool) -> String:
   match comparison:
@@ -195,8 +219,8 @@ def lean_adapter() -> String:
 
 def order_rules(real: Bool) -> String:
   match real:
-    case True{}: "(disch := positivity) only [NOrder.real_weak_iff, NOrder.real_forward_iff]"
-    case False{}: "only [NOrder.weak_iff, NOrder.forward_iff]"
+    case True{}: "(disch := positivity) only [NOrder.real_weak_iff, NOrder.real_forward_iff, ← ne_iff_lt_or_gt, not_lt, not_le]"
+    case False{}: "only [NOrder.weak_iff, NOrder.forward_iff, ← ne_iff_lt_or_gt, not_lt, not_le]"
 
 def chain_or_fallback(plan: Maybe<&2, Backchain.Proof>, reading: L.Reading) -> String:
   match plan:
@@ -271,7 +295,7 @@ def emit_declarations(order: Bool, +products: Bool, +sequent: Lemmas.Sequent, +r
     case True{} Lemmas.Sequent{+premises, Lemmas.Comparison{relation, C.Statement{+line, left, right}}}:
       +goal = {C.Statement{line, left, right} : C.Statement}
       +names = L.sort_names(L.collect(Con{goal, Lemmas.statements(premises)}, False{}, Nil{}))
-      lean_adapter() ++ ordered_declarations(premises, Lemmas.Comparison{relation, goal}, reading, names, line, library, products)
+      ordered_declarations(premises, Lemmas.Comparison{relation, goal}, reading, names, line, library, products)
     case False{} Lemmas.Sequent{+premises, Lemmas.Comparison{relation, C.Statement{+line, left, right}}}:
       +goal = {C.Statement{line, left, right} : C.Statement}
       +comparison = {Lemmas.Comparison{relation, goal} : Lemmas.Comparison}
@@ -281,10 +305,55 @@ def emit_declarations(order: Bool, +products: Bool, +sequent: Lemmas.Sequent, +r
         proposition(comparison, reading, False{}),
         comparison_proof(library, comparison, premises, reading, products))
 
+def adapters(order: Bool, products: Bool) -> String:
+  Bool.pick(String, products, product_adapter() ++ inverse_adapter(), "") ++ Bool.pick(String, order, lean_adapter(), "")
+
 def declarations(+sequent: Lemmas.Sequent, reading: L.Reading, library: List<&2, Lemmas.Candidate>) -> String:
   +products = Lemmas.sequent_product(sequent)
-  Bool.pick(String, products, product_adapter() ++ inverse_adapter(), "") ++
-    emit_declarations(Lemmas.sequent_order(sequent), products, sequent, reading, library)
+  +order = Lemmas.sequent_order(sequent)
+  adapters(order, products) ++ emit_declarations(order, products, sequent, reading, library)
+
+def shared_arguments(facts: List<&2, Lemmas.Comparison>) -> String:
+  match facts:
+    case Nil{}: ""
+    case Con{Lemmas.Comparison{_, C.Statement{line, _, _}}, rest}: " line" ++ Nat.show(line) ++ shared_arguments(rest)
+
+def scope_application(prefix: String, sequent: Lemmas.Sequent, shared: List<&2, Lemmas.Comparison>) -> String:
+  match sequent:
+    case Lemmas.Sequent{premises, Lemmas.Comparison{_, C.Statement{+line, left, right}}}:
+      +names = L.sort_names(L.collect(Con{C.Statement{line, left, right}, Lemmas.statements(premises)}, False{}, Nil{}))
+      "(@" ++ prefix ++ "." ++ L.declaration_name("Scope1", line) ++ " " ++ L.names_text(names) ++
+        domains(names) ++ shared_arguments(shared) ++ ")"
+
+def aggregate_theorem(kind: Imports.Connective, names: List<&2, String>, assumptions: String, lhs: String, rhs: String,
+                      calls: String) -> String:
+  match kind:
+    case Imports.Equivalence{}:
+      L.theorem_declaration("Scope1.proves_iff", names, assumptions, lhs ++ " ↔ " ++ rhs, "  exact Iff.intro " ++ calls ++ "\n\n")
+    case Imports.Conjunction{}:
+      L.theorem_declaration("Scope1.proves_and", names, assumptions, lhs ++ " ∧ " ++ rhs, "  exact And.intro " ++ calls ++ "\n\n")
+
+def aggregate(kind: Imports.Connective, +shared: List<&2, Lemmas.Comparison>, +left: Lemmas.Comparison,
+              +right: Lemmas.Comparison, +reading: L.Reading, calls: String) -> String:
+  +names = L.sort_names(L.collect(Lemmas.statements(Con{left, Con{right, shared}}), False{}, Nil{}))
+  +assumptions = L.default_positivity(names, Nil{}) ++ fields(shared, reading, False{})
+  +lhs = "(" ++ proposition(left, reading, False{}) ++ ")"
+  +rhs = "(" ++ proposition(right, reading, False{}) ++ ")"
+  aggregate_theorem(kind, names, assumptions, lhs, rhs, calls)
+
+def paired_declarations(+kind: Imports.Connective, +shared: List<&2, Lemmas.Comparison>, +left: Lemmas.Comparison,
+                        +right: Lemmas.Comparison, +reading: L.Reading, +library: List<&2, Lemmas.Candidate>) -> String:
+  +first = Imports.direction(kind, shared, left, right, True{})
+  +second = Imports.direction(kind, shared, left, right, False{})
+  +first_order = Lemmas.sequent_order(first)
+  +second_order = Lemmas.sequent_order(second)
+  +first_product = Lemmas.sequent_product(first)
+  +second_product = Lemmas.sequent_product(second)
+  adapters({first_order || second_order : Bool}, {first_product || second_product : Bool}) ++
+    "namespace First\n\n" ++ emit_declarations(first_order, first_product, first, reading, library) ++ "end First\n\n" ++
+    "namespace Second\n\n" ++ emit_declarations(second_order, second_product, second, reading, library) ++ "end Second\n\n" ++
+    aggregate(kind, shared, left, right, reading,
+      scope_application("First", first, shared) ++ " " ++ scope_application("Second", second, shared))
 
 def scoped_options(options: List<&2, L.Option>) -> Bool:
   match options:
@@ -293,17 +362,21 @@ def scoped_options(options: List<&2, L.Option>) -> Bool:
     case Con{L.Option{"--interpretation", _}, rest}: scoped_options(rest)
     case _: False{}
 
-def emit_valid(valid: Bool, namespace: String, sequent: Lemmas.Sequent, reading: L.Reading,
+def entry_declarations(item: Imports.Entry, library: List<&2, Lemmas.Candidate>) -> String:
+  match item:
+    case Imports.Single{Lemmas.Candidate{Lemmas.LeanFact{_, _, amount}, sequent}}:
+      declarations(sequent, Bool.pick(L.Reading, amount, L.AmountReading{}, L.RealReading{}), library)
+    case Imports.Paired{kind, Lemmas.LeanFact{_, _, amount}, shared, left, right}:
+      paired_declarations(kind, shared, left, right, Bool.pick(L.Reading, amount, L.AmountReading{}, L.RealReading{}), library)
+    case _: ""
+
+def emit_valid(valid: Bool, namespace: String, item: Imports.Entry,
                library: List<&2, Lemmas.Candidate>) -> L.Output:
   match valid:
-    case True{}: L.finalize_message("", L.full_namespace(namespace), declarations(sequent, reading, library))
+    case True{}: L.finalize_message("", L.full_namespace(namespace), entry_declarations(item, library))
     case False{}: L.Invalid{"scoped imports preserve the source theorem's givens and accept only a Lean namespace override"}
 
-def emit(candidate: Lemmas.Candidate, +path: String, +options: List<&2, L.Option>,
+def emit(item: Imports.Entry, path: String, +options: List<&2, L.Option>,
          library: List<&2, Lemmas.Candidate>) -> L.Output:
-  match candidate:
-    case Lemmas.Candidate{Lemmas.LeanFact{_, _, amount}, sequent}:
-      +namespace = L.setting("--namespace", options, L.path_namespace(path))
-      emit_valid({scoped_options(options) && L.namespace_valid(String.split(namespace, '.')) : Bool},
-        namespace, sequent, Bool.pick(L.Reading, amount, L.AmountReading{}, L.RealReading{}), library)
-    case _: L.Invalid{"expected a scoped Lean import"}
+  +namespace = L.setting("--namespace", options, L.path_namespace(path))
+  emit_valid({scoped_options(options) && L.namespace_valid(String.split(namespace, '.')) : Bool}, namespace, item, library)

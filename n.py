@@ -300,11 +300,15 @@ def main(argv=None) -> int:
             print(f"N interpretation: {reading}", file=sys.stderr)
             return 0
         if args.command == "lean-library":
-            from src.canonical.lean import scan_mathlib
-            rows, total, exact = scan_mathlib()
+            from src.canonical.lean import scan_mathlib_with_origins
+            rows, total, exact, origin = scan_mathlib_with_origins()
             write_text("\n".join(rows) + "\n", args.output)
             print(f"Reusable in N: {len(rows):,}/{total:,} ({len(rows) / total:.6%}).", file=sys.stderr)
             print(f"Exact statement imports: {exact:,}/{total:,} ({exact / total:.6%}).", file=sys.stderr)
+            print(f"Defined in Mathlib modules, reusable in N: {origin.reusable:,}/{origin.total:,} "
+                  f"({origin.reusable / origin.total:.6%}).", file=sys.stderr)
+            print(f"Defined in Mathlib modules, exact imports: {origin.exact:,}/{origin.total:,} "
+                  f"({origin.exact / origin.total:.6%}).", file=sys.stderr)
             return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples

@@ -8,6 +8,9 @@ type Relation is Data:
   Equal{}
   Strict{}
   Weak{}
+  Apart{}
+  NotStrict{}
+  NotWeak{}
 
 type Comparison is Data:
   Comparison{relation: Relation, statement: C.Statement}
@@ -103,6 +106,7 @@ type Argument is Data:
   Premise{}
   Positive{name: String}
   Variable{name: String}
+  Project{selector: String}
 
 type Origin is Data:
   Native{file: String, amount: Bool}
@@ -135,11 +139,28 @@ def from_scopes(scopes: List<&2, C.Scope>, +source: String, tail: List<&2, Candi
 type Binding is Data:
   Binding{formal: String, actual: String}
 
+def conjunct_projection(args: List<&2, Argument>) -> Bool:
+  match args:
+    case Nil{}: False{}
+    case Con{Project{"1"}, _}: True{}
+    case Con{Project{"2"}, _}: True{}
+    case Con{_, rest}: conjunct_projection(rest)
+
 def lookup(bindings: List<&2, Binding>, +formal: String) -> String:
   match bindings:
     case Nil{}: ""
     case Con{Binding{key, actual}, rest}:
       Bool.pick(String, String.eq(formal, key), actual, lookup(rest, formal))
+
+# A real parameter appearing exclusively in the discarded conjunct can be
+# instantiated at the unit turn when applying the source theorem.
+def complete_component(args: List<&2, Argument>, +bindings: List<&2, Binding>) -> List<&2, Binding>:
+  match args:
+    case Nil{}: bindings
+    case Con{Variable{+name}, rest}:
+      complete_component(rest, Bool.pick(List<&2, Binding>, String.is_empty(lookup(bindings, name)),
+        Con{Binding{name, "τ"}, bindings}, bindings))
+    case Con{_, rest}: complete_component(rest, bindings)
 
 def bind_or_check(reserved: Bool, +formal: String, +actual: String, +existing: String,
                   +bindings: List<&2, Binding>) -> Maybe<&2, List<&2, Binding>>:
@@ -200,13 +221,24 @@ def unify_statement(pattern: C.Statement, actual: C.Statement, reverse: Bool,
     case C.Statement{_, a, b} C.Statement{_, left, right} True{}:
       unify_terms(b, left, unify_terms(a, right, Some{bindings}))
 
-def unify_comparison(pattern: Comparison, actual: Comparison, reverse: Bool,
+def normal_order(comparison: Comparison) -> Comparison:
+  match comparison:
+    case Comparison{NotStrict{}, C.Statement{line, left, right}}: Comparison{Weak{}, C.Statement{line, right, left}}
+    case Comparison{NotWeak{}, C.Statement{line, left, right}}: Comparison{Strict{}, C.Statement{line, right, left}}
+    case _: comparison
+
+def unify_order(pattern: Comparison, actual: Comparison, reverse: Bool,
                       bindings: List<&2, Binding>) -> Maybe<&2, List<&2, Binding>>:
   match pattern actual reverse:
     case Comparison{Equal{}, p} Comparison{Equal{}, a} _: unify_statement(p, a, reverse, bindings)
     case Comparison{Strict{}, p} Comparison{Strict{}, a} False{}: unify_statement(p, a, False{}, bindings)
     case Comparison{Weak{}, p} Comparison{Weak{}, a} False{}: unify_statement(p, a, False{}, bindings)
+    case Comparison{Apart{}, p} Comparison{Apart{}, a} _: unify_statement(p, a, reverse, bindings)
     case _ _ _: None{}
+
+def unify_comparison(pattern: Comparison, actual: Comparison, reverse: Bool,
+                     bindings: List<&2, Binding>) -> Maybe<&2, List<&2, Binding>>:
+  unify_order(normal_order(pattern), normal_order(actual), reverse, bindings)
 
 type Use is Data:
   Use{line: Nat, reverse: Bool}

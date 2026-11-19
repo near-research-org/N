@@ -264,6 +264,17 @@ projects to an equality scope and a forward-turn scope. The Lean output
 proves the witness form and checks its translation back to the original
 order relation.
 
+For unequal real values, either the forward or the reverse gap is positive.
+Negating a strict comparison gives the reversed weak comparison. Negating a
+weak comparison gives the reversed strict comparison.
+
+When `P` and `Q` are supported comparisons, `P ↔ Q` produces two N scopes.
+Each keeps the shared givens. One adds `P` and concludes `Q`, and the other
+adds `Q` and concludes `P`. Bend can select either direction from the catalog.
+The Lean output combines their proofs into `Scope1.proves_iff`. For `P ∧ Q`,
+both scopes start from the same givens, and `Scope1.proves_and` combines their
+conclusions. Either conjunct can also serve as a catalog lemma.
+
 A product introduces a base at the first factor's value and turns that base
 by the other factor. The result is a positive magnitude, so signed expressions
 can compose or reverse product turns. Lean checks that this construction
@@ -276,9 +287,11 @@ of a positive size composes products
 by repeated squaring. Division uses the existing reciprocal construction
 when the denominator has a known sign and a strictly positive magnitude.
 A denominator that could cancel requires a separate case.
+The current Bend size decoder accepts numeral and exponent literals through
+281474976710655, the largest immediate natural number in this runtime.
 
-With `-o`, the importer writes a `.scope` companion for order and compound
-amounts. It preserves the roles of the alternative scopes, witnesses,
+With `-o`, the importer writes a `.scope` companion for order, paired
+conclusions and compound amounts. It preserves the roles of the scopes, witnesses,
 and intermediate names. Keep the pair together when recompiling.
 
 Build a reusable Mathlib catalog beside the N conjectures that should use it.
@@ -288,8 +301,9 @@ python3 n.py lean-library -o .n-lean-catalog
 python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
 ```
 
-The catalog scans imported theorem declarations and reports exact and reusable
-coverage. For reuse, it can specialize polymorphic lemmas to the reals and
+The catalog reports exact and reusable coverage for the whole imported Lean
+environment and for declarations defined in Mathlib modules. For reuse, it
+can specialize polymorphic lemmas to the reals and
 instantiate real parameters with positive N sizes. For a conjecture with givens such as
 `ε↑d ε↑i ≅ ε↑d ε↑j` and goal `ε↑i ≅ ε↑j`, Bend matches the imported
 conclusion and finds its premise among the givens. Lean checks the emitted

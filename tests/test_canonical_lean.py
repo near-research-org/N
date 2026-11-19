@@ -402,6 +402,108 @@ class ToolchainTests(unittest.TestCase):
             with self.assertRaisesRegex(compiler.CompileError, "differs from its imported scope"):
                 lean.emit_source(conjecture)
 
+    def test_equivalence_uses_both_directions_and_rebuilds_one_theorem(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Reciprocal.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "theorem reciprocal₁ (a b : ℝ) (ha : 0 < a) (hb : 0 < b) :\n"
+                "    1 / a < 1 / b ↔ b < a := one_div_lt_one_div ha hb\n",
+                encoding="utf-8",
+            )
+            (directory / ".n-lean-catalog").write_text(
+                "one_div_lt_one_div\tamount\tRIIIabIPaPb\t+1.a.!.*<+1.b.!.*|+b<+a\n", encoding="utf-8")
+            text, reading, metadata = lean.lean_to_n_bundle("reciprocal₁", source=original)
+            self.assertEqual(reading, "amount")
+            self.assertEqual(len(text.strip().split("\n\n")), 2)
+            self.assertNotIn("↔", text)
+            conjecture = directory / "Reciprocal.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture, namespace="Directions")
+            self.assertEqual(generated.count("-- N applied Lean theorem one_div_lt_one_div"), 2)
+            self.assertIn(").mp ", generated)
+            self.assertIn(").mpr ", generated)
+            self.assertIn("exact Iff.intro", generated)
+            rebuilt = directory / "Directions.lean"
+            rebuilt.write_text(generated, encoding="utf-8")
+            again, _, _ = lean.lean_to_n_bundle("NCanonical.Directions.Scope1.proves_iff", source=rebuilt)
+            self.assertEqual(again, text)
+
+    def test_conjunction_preserves_shared_givens_and_projects_independent_parameters(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Both.lean"
+            definitions = (
+                "theorem twoFacts (a b c : ℝ) (_ha : 0 < a) (_hb : 0 < b) (_hc : 0 < c)\n"
+                "    (_h : c < c + 1) : a + c = c + a ∧ b * c = c * b := ⟨add_comm _ _, mul_comm _ _⟩\n"
+            )
+            original.write_text("import Mathlib\n" + definitions, encoding="utf-8")
+            text, _, metadata = lean.lean_to_n_bundle("twoFacts", source=original)
+            (directory / ".n-lean-catalog").write_text(metadata.removeprefix(lean.SCOPE_HEADER), encoding="utf-8")
+            conjecture = directory / "Both.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture, namespace="Components")
+            self.assertIn("exact And.intro", generated)
+            self.assertEqual(generated.count("-- N applied Lean theorem twoFacts"), 2)
+            self.assertIn(").1", generated)
+            self.assertIn(").2", generated)
+            self.assertIn("((1 : ℝ))", generated)
+            rebuilt = directory / "Components.lean"
+            rebuilt.write_text(generated.replace("import Mathlib", "import Mathlib\n" + definitions, 1), encoding="utf-8")
+            again, _, _ = lean.lean_to_n_bundle("NCanonical.Components.Scope1.proves_and", source=rebuilt)
+            self.assertEqual(again, text)
+
+    def test_one_valid_direction_cannot_certify_an_equivalence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            record = directory / "statement.tsv"
+            row = "oneDirection\tamount\taPa\t+a<+a|+a~+a\n"
+            record.write_text(row, encoding="utf-8")
+            conjecture = directory / "False.conjecture.n"
+            command = [compiler.find_bend(), str(ROOT / "src/bend/main.bend"), "--", "from-lean", str(record), str(conjecture)]
+            subprocess.run(command, cwd=ROOT, check=True, capture_output=True)
+            companion = Path(str(conjecture) + ".scope")
+            self.assertEqual(companion.read_text(encoding="utf-8"), lean.SCOPE_HEADER + row)
+            checked, messages = lean.check_lean(lean.emit_source(conjecture), root=ROOT)
+            self.assertFalse(checked)
+            self.assertIn("error:", messages)
+            record.write_text("reflexive\tamount\taPa\t+a=+a\n", encoding="utf-8")
+            subprocess.run(command, cwd=ROOT, check=True, capture_output=True)
+            self.assertFalse(companion.exists())
+            previous = conjecture.read_text(encoding="utf-8")
+            companion.write_text("user data\n", encoding="utf-8")
+            record.write_text(row, encoding="utf-8")
+            self.assertNotEqual(subprocess.run(command, cwd=ROOT, capture_output=True).returncode, 0)
+            self.assertEqual(companion.read_text(encoding="utf-8"), "user data\n")
+            self.assertEqual(conjecture.read_text(encoding="utf-8"), previous)
+
+    def test_disequality_and_negated_order_reuse_the_existing_gap_scopes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Negated.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "theorem negated (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b) (h : a ≠ b) :\n"
+                "    (¬ a < b) ↔ ¬ a ≤ b := by\n"
+                "  simp only [not_lt, not_le]\n"
+                "  exact ⟨fun hba => lt_of_le_of_ne hba h.symm, le_of_lt⟩\n",
+                encoding="utf-8",
+            )
+            (directory / ".n-lean-catalog").write_text(
+                "lt_of_le_of_ne\tamount\tRIabHH\t+a~+b;+a#+b;+a<+b\n"
+                "le_of_lt\tamount\tRIabH\t+a<+b;+a~+b\n", encoding="utf-8")
+            text, _, metadata = lean.lean_to_n_bundle("negated", source=original)
+            self.assertIn("ε↑b ε↓a ≅ ε ↑ step1", text)
+            self.assertIn("ε↑a ε↓b ≅ ε ↑ step1", text)
+            conjecture = directory / "Negated.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture, namespace="Negated")
+            rebuilt = directory / "RoundTrip.lean"
+            rebuilt.write_text(generated, encoding="utf-8")
+            again, _, _ = lean.lean_to_n_bundle("NCanonical.Negated.Scope1.proves_iff", source=rebuilt)
+            self.assertEqual(again, text)
+
     def test_lean_product_round_trip_expands_existing_multiplication_scopes(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
@@ -451,6 +553,8 @@ class ToolchainTests(unittest.TestCase):
             n.write_lean_import(text, metadata, conjecture)
             generated = lean.emit_source(conjecture)
             self.assertIn("theorem NProduct.inverse_iff", generated)
+            subprocess.run([compiler.find_bend(), str(ROOT / "src/bend/main.bend"), "--", "check", str(conjecture)],
+                           cwd=ROOT, check=True, capture_output=True)
             self.assertIn("(2 : ℕ)", generated)
             checked, messages = lean.check_lean(generated, root=ROOT)
             self.assertTrue(checked, messages)
@@ -475,9 +579,12 @@ class ToolchainTests(unittest.TestCase):
             self.assertTrue(checked, messages)
 
     def test_n_search_uses_a_mathlib_catalog_theorem(self):
-        rows, total, exact = lean.scan_mathlib()
+        rows, total, exact, origin = lean.scan_mathlib_with_origins()
         self.assertGreater(total, len(rows))
         self.assertLess(exact, len(rows))
+        self.assertLess(origin.total, total)
+        self.assertGreaterEqual(len(rows), origin.reusable)
+        self.assertLessEqual(origin.exact, exact)
         self.assertTrue(any(row.startswith("add_left_cancel\tamount\t") for row in rows))
         self.assertTrue(any(row.startswith("Real.rpow_add\treal\t") for row in rows))
         with tempfile.TemporaryDirectory() as temp:
