@@ -207,7 +207,8 @@ transpiles all 35 documented examples and requires Lean to accept them.
 ### Prove a conjecture in N
 
 Write the given comparisons first and the conjecture as the final comparison
-in each selected scope of a source named `*.conjecture.n`. Use the real or amount
+in each scope whose final comparison is marked `≅?` in an ordinary `.n` file.
+Legacy `*.conjecture.n` files select every scope. Use the real or amount
 reading. The standard `lean` command transpiles through Bend and writes the
 certificate after Lean checks it. Existing `*.proof.n` files are also accepted.
 
@@ -229,7 +230,7 @@ bend src/bend/main.bend lean Rectangle.conjecture.n Rectangle.lean
 ```
 
 Bend searches backward from the final comparison. It can use a lemma from a
-sibling `*.conjecture.n` file when its conclusion matches the goal and its premises
+marked sibling `.n` scope when its conclusion matches the goal and its premises
 match the scope's givens under the same variable substitution. Equality may be
 used in either direction. The library currently uses self-contained scopes of
 `ε` comparisons that Bend can prove by local rewrites and signed cancellation.
@@ -261,7 +262,7 @@ the N reading. For the amount reading, the exporter has already erased the
 common base, so the importer uses ε as the common base.
 
 ```sh
-python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
+python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean --goal -o Rectangle.n
 ```
 
 ### Import a Lean declaration body

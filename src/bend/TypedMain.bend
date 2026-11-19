@@ -49,7 +49,7 @@ def emit_file(+source: String, output: String, namespace: String) -> IO(Unit):
     contents : Bytes.Bytes <- CLI.read_all_bytes(source)
     metadata : Bytes.Bytes <- CLI.read_all_bytes(source ++ ".scope")
     emit_scope(Typed.read(String.split(record_line(String.lines(Bytes.to_string(metadata))), '\t')),
-      Marker.normalize(source, C.utf_go(Bytes.to_string(contents), C.UTF{True{}, 0, 0, 0, ""})), namespace, output)
+      Marker.normalize(C.utf_go(Bytes.to_string(contents), C.UTF{True{}, 0, 0, 0, ""})), namespace, output)
 
 def dispatch(args: List<String>) -> IO(Unit):
   match args:

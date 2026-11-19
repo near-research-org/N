@@ -66,6 +66,16 @@ def scope_fields(path):
     return None
 
 
+def value_scope(fields):
+    # The exporter uses a reserved packed reflexive row to bind a *value*
+    # caption. Such a declaration is an operand, never a proof-search rule.
+    if not fields or len(fields) != 5 or fields[1:3] != ["typed", "value"] or not fields[4].startswith("~"):
+        return False
+    root = fields[4].rsplit("|", 1)[-1].split()
+    return (len(root) >= 7 and root[:2] == ["A", "I"] and root[-4] == "#0"
+            and root[-1] == "U" and root[-2] == root[-3])
+
+
 def has_stored_scopes(db):
     # The prototype search index only held patterns, so it cannot supply an N scope.
     return db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='exact'").fetchone() is not None
@@ -79,7 +89,7 @@ def candidates(source, fields, legacy):
         if native == source or not native.is_file():
             continue
         row = scope_fields(sibling)
-        if row:
+        if row and not value_scope(row):
             metadata = row[5:] or legacy(native, row[0])
             yield tuple(metadata[2:])
     if database.is_file():

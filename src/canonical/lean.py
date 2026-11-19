@@ -12,7 +12,7 @@ import subprocess
 import tempfile
 from typing import NamedTuple
 
-from .compiler import ROOT, CompileError, CompilerUnavailable, find_bend, render_statement
+from .compiler import ROOT, CompileError, CompilerUnavailable, find_bend, render_statement, proof_source
 
 
 class LeanEmitError(ValueError):
@@ -62,7 +62,7 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
     source = Path(source).resolve(strict=True)
     from .packages import package_build
     with package_build(source, root=root, bend=bend,
-                       discover_proofs=_search and source.name.endswith((".conjecture.n", ".proof.n"))) as build:
+                       discover_proofs=_search and proof_source(source)) as build:
         text = _emit_resolved(build.source, reading=reading, namespace=namespace, inputs=inputs,
             results=results, bindings=bindings, domains=domains, shrink=shrink,
             differentiate=differentiate, integrate=integrate, ode_state=ode_state,
@@ -127,7 +127,7 @@ def _emit_resolved(source, *, reading="real", namespace=None, inputs=(), results
         if not output.is_file():
             raise CompilerUnavailable("Bend returned success without producing Lean output.")
         emitted = output.read_text(encoding="utf-8")
-        if typed and _search and source.name.endswith((".conjecture.n", ".proof.n")):
+        if typed and _search and proof_source(source):
             from .typed_library import scope_fields, write_search_input
             data = scope_fields(Path(str(source) + ".scope"))
             def legacy(native, origin):
@@ -186,13 +186,18 @@ def emit_lean(ir, *, source_name="", namespace="NCanonical.Source", **options):
             return emit_source(source, namespace=namespace, **options)
     lines = []
     try:
-        for scope in ir["scopes"]:
+        marked = ir.get("goal_scopes", [])
+        for index, scope in enumerate(ir["scopes"], start=1):
+            goal = None
+            if marked == "all" or index in marked:
+                goal = next((item for item in reversed(scope["statements"]) if item.get("rhs")), None)
             if lines:
                 lines.append("")
             for item in scope["statements"]:
                 while len(lines) + 1 < item["line"]:
                     lines.append("")
-                lines.append(render_statement(item))
+                text = render_statement(item)
+                lines.append(text.replace("≅", "≅?", 1) if item is goal else text)
     except (KeyError, TypeError) as exc:
         raise LeanEmitError("invalid scope or statement") from exc
     with tempfile.TemporaryDirectory(prefix="n-ir-source-") as temp:

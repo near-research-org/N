@@ -19,6 +19,19 @@ Lean checks the bijection and coprimality on every disjoint pair. The theorem
 The general argument would require a simultaneous matching for every n.
 [The matching algorithm](constructions/flow.py) is available for experimentation.
 
+## Conjecture 4.3 for three fields
+
+The N statement imports two sets of ordered pairs of natural numbers.
+`PrimePairs` consists of the pairs of primes. `PrimeLabelablePrimePairs`
+consists of the prime pairs whose three-field zero-divisor graph admits
+the required bijective labeling. The conjecture asks for equality of
+these sets. Equal primes are included. [Conjecture43.n](native/Conjecture43.n)
+
+Each exported N declaration stores its elaborated set type and body.
+The compiler binds the imported captions and constructs the typed
+equality. The Lean definitions used to generate the two value scopes are
+in [PrimePairSets.lean](lean/PrimePairSets.lean).
+
 ## Conjecture 4.4 for all primes p and q
 
 [FoxMooney.lean](lean/FoxMooney.lean) proves a prime labeling for the

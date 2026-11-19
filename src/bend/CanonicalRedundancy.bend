@@ -1,6 +1,7 @@
 # Fresh local amounts in closed constructions can reuse an amount already
 # minted by the identical expression. A named output or a given is observable.
 import Base
+import ./ConjectureMarker.bend as Marker
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
 
@@ -66,8 +67,9 @@ def scan(lines: List<&2, C.Statement>, +seen: List<&2, String>, +amounts: List<&
     case Con{C.Statement{_, lhs, rhs}, rest}:
       scan(rest, L.collect_terms(rhs, False{}, L.collect_terms(lhs, False{}, seen)), amounts, mints, options)
 
-def scopes(items: List<&2, C.Scope>, +options: List<&2, L.Option>) -> String:
+def scopes(items: List<&2, C.Scope>, +options: List<&2, L.Option>, +goals: Marker.Goals, +index: Nat) -> String:
   match items:
     case Nil{}: ""
     case Con{C.Scope{lines}, rest}:
-      C.join("\n", scan(lines, Nil{}, Nil{}, [Mint{"ε↑τ", "τ"}], options), scopes(rest, options))
+      C.join("\n", Bool.pick(String, Marker.includes(goals, index), "",
+        scan(lines, Nil{}, Nil{}, [Mint{"ε↑τ", "τ"}], options)), scopes(rest, options, goals, 1n+index))

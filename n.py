@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 from src.canonical.compiler import (
-    ROOT, CompileError, CompilerUnavailable, compile_file, render_statement,
+    ROOT, CompileError, CompilerUnavailable, compile_file, render_statement, proof_source,
 )
 from src.canonical.lean import LeanEmitError, LeanUnavailable
 
@@ -82,7 +82,7 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
             command.add_argument("--save-imports", action="store_true", help="Save discovered package imports and their pins after kernel checking")
             command.add_argument("--check", action="store_true", help="Compile the emitted Lean with the pinned Lean and Mathlib")
-    search = commands.add_parser("search", help="Resume backward search on a typed N conjecture")
+    search = commands.add_parser("search", help="Search a marked N goal; typed searches support checkpoints")
     search.add_argument("source", type=Path)
     search.add_argument("--seconds", type=float, default=60)
     search.add_argument("--checkpoint", type=Path)
@@ -98,6 +98,7 @@ def parser() -> argparse.ArgumentParser:
     shared.add_argument("-o", "--output", type=Path, help="Write the kernel-checked Lean certificate")
     importer = commands.add_parser("from-lean", help="Translate a supported Lean statement into N")
     importer.add_argument("declaration", help="Exact Lean declaration name")
+    importer.add_argument("--goal", action="store_true", help="Mark the output statement for proof search with ≅?")
     importer.add_argument("--source", type=Path, help="Lean source defining the declaration (default: Mathlib)")
     importer.add_argument("--bend", help="Bend 2 executable (or set FTN_BEND)")
     importer.add_argument("-o", "--output", type=Path, help="Write the conjecture to this path")
@@ -239,7 +240,7 @@ def transpile_lean(args):
     source = Path(args.source).resolve()
     original = source.read_bytes()
     with package_build(source, bend=args.bend,
-                       discover_proofs=source.name.endswith((".conjecture.n", ".proof.n"))) as build:
+                       discover_proofs=proof_source(source, original)) as build:
         return checked_lean_request(args, source, original, build, bindings, domains)
 
 
@@ -253,7 +254,7 @@ def checked_lean_request(args, source, original, build, bindings, domains):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    conjecture = source.name.endswith((".conjecture.n", ".proof.n"))
+    conjecture = proof_source(source, original)
     scoped = any(Path(str(source) + suffix).is_file() for suffix in (".scope", ".order"))
     prove = conjecture or scoped or text.startswith(LINKED_AMOUNTS_HEADER)
     if not (args.check or prove or args.save_imports):
@@ -269,7 +270,7 @@ def checked_lean_request(args, source, original, build, bindings, domains):
     if not accepted and conjecture and "no checked application" in messages:
         from src.canonical.lean import typed_scope
         from src.canonical.proof_search import search
-        if typed_scope(source):
+        if typed_scope(build.source):
             with tempfile.TemporaryDirectory() as directory:
                 certificate = Path(directory) / "Found.lean"
                 report = search(source, output=certificate, bend=args.bend, namespace=args.namespace, save=args.save_imports)
@@ -351,7 +352,7 @@ def main(argv=None) -> int:
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
             text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,
-                                                      conjecture=args.output is not None and args.output.name.endswith(".conjecture.n"),
+                                                      conjecture=args.goal or (args.output is not None and args.output.name.endswith(".conjecture.n")),
                                                       catalog=(args.output.parent if args.output else Path.cwd()) / ".n-lean-catalog")
             write_lean_import(text, metadata, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)

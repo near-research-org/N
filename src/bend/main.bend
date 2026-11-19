@@ -145,9 +145,21 @@ def run_legacy_transpile(+path: String, out_opt: Maybe<&2, String>) -> IO(Unit):
     report_transpile(path, R.Read.bytes(raw), out_opt)
 
 type Request is Data:
-  CheckN{}
-  TranspileN{output: Maybe<&2, String>}
-  LeanN{output: Maybe<&2, String>, options: List<&2, L.Option>}
+  CheckN{goals: Marker.Goals}
+  TranspileN{output: Maybe<&2, String>, goals: Marker.Goals}
+  LeanN{output: Maybe<&2, String>, options: List<&2, L.Option>, goals: Marker.Goals}
+
+def with_goals(request: Request, goals: Marker.Goals) -> Request:
+  match request:
+    case CheckN{_}: CheckN{goals}
+    case TranspileN{output, _}: TranspileN{output, goals}
+    case LeanN{output, options, _}: LeanN{output, options, goals}
+
+def request_goals(request: Request) -> Marker.Goals:
+  match request:
+    case CheckN{goals}: goals
+    case TranspileN{_, goals}: goals
+    case LeanN{_, _, goals}: goals
 
 def keep_lean_imports(definitions: List<&2, Auto.Definition>, +lean: String) -> String:
   match definitions:
@@ -174,13 +186,27 @@ def add_proof_file(parsed: C.Compilation, file: String, library: List<&2, Lemmas
     case C.Compiled{+scopes, _, _}:
       add_local_lemmas(Auto.requested_scopes(scopes, Nil{}), scopes, file, library)
 
+def selected_proof_scopes(scopes: List<&2, C.Scope>, goals: Marker.Goals, index: Nat) -> List<&2, C.Scope>:
+  Marker.select_scopes(scopes, goals, True{}, index)
+
+def proof_candidate(parsed: C.Compilation, goals: Marker.Goals, +file: String, library: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+  match parsed:
+    case C.Rejected{_}: library
+    case C.Compiled{scopes, _, _}: add_proof_file(C.Compiled{selected_proof_scopes(scopes, goals, 1n), 0n, 0n}, file, library)
+
+def candidate_source(+decoded: C.UTFState, +file: String, library: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+  match decoded:
+    case C.UTF{True{}, 0, _, _, reversed}:
+      proof_candidate(Words.compile(Marker.normalize(decoded)), Marker.goals(Marker.legacy_file(file), String.reverse(reversed)), file, library)
+    case _: library
+
 def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, +file: String,
                     library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
   match info:
     case Done{Fs.Info{Fs.Regular{}, _, _}}:
       do IO<List<&2, Lemmas.Candidate>>:
         raw : Bytes.Bytes <- read_all_bytes(path)
-        return add_proof_file(Words.compile(Marker.normalize(file, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}))), file, library)
+        return candidate_source(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), file, library)
     case _: IO.pure(List<&2, Lemmas.Candidate>, library)
 
 def read_native_without_scope(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: String, file: String,
@@ -215,7 +241,7 @@ def sibling_proof_names(names: List<&2, String>, +entry: String) -> List<&2, Str
     case Nil{}: Nil{}
     case Con{+name, rest}:
       +siblings = sibling_proof_names(rest, entry)
-      Bool.pick(List<&2, String>, {L.is_conjecture_file(name) && Bool.not(String.eq(name, entry)) : Bool},
+      Bool.pick(List<&2, String>, {String.ends_with(name, ".n") && Bool.not(String.eq(name, entry)) : Bool},
         Con{name, siblings}, siblings)
 
 def sibling_proofs(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String,
@@ -240,10 +266,10 @@ def lean_catalog(+directory: String) -> IO(List<&2, Lemmas.Candidate>):
     info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path)
     read_lean_catalog(info, path)
 
-def emit_lean_request(prove: Bool, scopes: List<&2, C.Scope>, +path: String, options: List<&2, L.Option>,
+def emit_lean_request(prove: Bool, +goals: Marker.Goals, scopes: List<&2, C.Scope>, +path: String, options: List<&2, L.Option>,
                       definitions: List<&2, Auto.Definition>, output: Maybe<&2, String>) -> IO(Unit):
   match prove:
-    case False{}: emit_scoped_lean(L.emit_parsed(scopes, path, options, Nil{}), definitions, output)
+    case False{}: emit_scoped_lean(L.emit_parsed(scopes, path, options, goals, Nil{}), definitions, output)
     case True{}:
       +entry = L.filename(String.split(path, '/'))
       +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
@@ -251,15 +277,15 @@ def emit_lean_request(prove: Bool, scopes: List<&2, C.Scope>, +path: String, opt
         entries : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
         library : List<&2, Lemmas.Candidate> <- sibling_proofs(entries, directory, entry)
         facts : List<&2, Lemmas.Candidate> <- lean_catalog(directory)
-        emit_scoped_lean(L.emit_parsed(scopes, path, options,
+        emit_scoped_lean(L.emit_parsed(scopes, path, options, goals,
           List.append(&2, Lemmas.Candidate, library, facts)), definitions, output)
 
 def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, +path: String, request: Request) -> IO(Unit):
   match request:
-    case CheckN{}:
+    case CheckN{_}:
       IO.print("N syntax valid: " ++ Nat.show(scopes) ++ " scope(s), " ++ Nat.show(statements) ++ " statement/expression(s); semantics not checked")
-    case TranspileN{output}: emit_target(output, C.document_json(document))
-    case LeanN{output, args}: emit_lean_request(L.is_conjecture_file(path), document, path, args, Nil{}, output)
+    case TranspileN{output, goals}: emit_target(output, Marker.ir(goals, C.document_json(document)))
+    case LeanN{output, args, +goals}: emit_lean_request(Marker.active(goals), goals, document, path, args, Nil{}, output)
 
 def read_export(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
@@ -313,9 +339,9 @@ def linked_with_namespace(+name: String, +options: List<&2, L.Option>, definitio
 def report_linked(result: Result<&2, &2, String, List<&2, Auto.Definition>>, request: Request) -> IO(Unit):
   match result request:
     case Fail{message} _: IO.die(Unit, 1, message)
-    case Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
-    case Done{definitions} TranspileN{output}: emit_target(output, Auto.document_json(definitions))
-    case Done{definitions} LeanN{output, +options}:
+    case Done{_} CheckN{_}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
+    case Done{definitions} TranspileN{output, _}: emit_target(output, Auto.document_json(definitions))
+    case Done{definitions} LeanN{output, +options, _}:
       linked_with_namespace(L.setting("--namespace", options, ""), options, definitions, output)
 
 type NamedN is Data:
@@ -327,10 +353,10 @@ def report_scoped(linked: Result<&2, &2, String, List<&2, C.Scope>>,
   match linked used request:
     case Fail{message} _ _: IO.die(Unit, 1, message)
     case _ Fail{message} _: IO.die(Unit, 1, message)
-    case Done{_} Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
-    case Done{scopes} Done{definitions} TranspileN{output}: emit_target(output, Auto.scope_json(scopes, definitions))
-    case Done{scopes} Done{definitions} LeanN{output, options}:
-      emit_lean_request(L.is_conjecture_file(path), scopes, path, options, definitions, output)
+    case Done{_} Done{_} CheckN{_}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
+    case Done{scopes} Done{definitions} TranspileN{output, goals}: emit_target(output, Marker.ir(goals, Auto.scope_json(scopes, definitions)))
+    case Done{scopes} Done{definitions} LeanN{output, options, +goals}:
+      emit_lean_request(Marker.active(goals), goals, scopes, path, options, definitions, output)
 
 def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: String, request: Request) -> IO(Unit):
   match named:
@@ -378,7 +404,7 @@ def choose_named(suitable: Bool, root: Maybe<&2, Auto.Definition>, +scopes: List
 
 def can_use_closed(request: Request) -> Bool:
   match request:
-    case LeanN{_, options}: linked_options(options)
+    case LeanN{_, options, _}: linked_options(options)
     case _: True{}
 
 def parse_named(parsed: C.Compilation, +path: String, +request: Request) -> IO(Unit):
@@ -387,13 +413,13 @@ def parse_named(parsed: C.Compilation, +path: String, +request: Request) -> IO(U
     case C.Compiled{+scopes, _, _}:
       +entry = L.filename(String.split(path, '/'))
       +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
-      +named = choose_named({Bool.not(L.is_conjecture_file(path)) && can_use_closed(request) : Bool},
+      +named = choose_named({Bool.not(Marker.active(request_goals(request))) && can_use_closed(request) : Bool},
         Auto.single_definition(scopes, entry), scopes)
       link_locally(named, path, directory, entry, request)
 
 def redundancy_options(request: Request) -> List<&2, L.Option>:
   match request:
-    case LeanN{_, options}: options
+    case LeanN{_, options, _}: options
     case _: Nil{}
 
 def validated_source(error: String, compact: Bool, +parsed: C.Compilation, path: String, request: Request) -> IO(Unit):
@@ -404,8 +430,7 @@ def validated_source(error: String, compact: Bool, +parsed: C.Compilation, path:
 
 def validate_source(+parsed: C.Compilation, compact: Bool, +path: String, +request: Request) -> IO(Unit):
   match parsed:
-    case C.Compiled{items, _, _}: validated_source(Bool.pick(String, L.is_conjecture_file(path), "",
-      Redundancy.scopes(items, redundancy_options(request))), compact, parsed, path, request)
+    case C.Compiled{items, _, _}: validated_source(Redundancy.scopes(items, redundancy_options(request), request_goals(request), 1n), compact, parsed, path, request)
     case C.Rejected{error}: IO.die(Unit, 1, error)
 
 def compile_source(+parsed: C.Compilation, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
@@ -418,10 +443,10 @@ def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit
 
 def typed_document(parsed: C.Compilation, row: String, request: Request) -> IO(Unit):
   match parsed request:
-    case C.Compiled{_, _, _} CheckN{}: IO.print("N syntax valid: typed scope matches its source")
-    case C.Compiled{scopes, _, _} TranspileN{output}:
-      emit_target(output, "{\"version\":1,\"typed_scope\":\"" ++ Auto.escape_json(row) ++
-        "\",\"scopes\":[" ++ C.scopes_json(scopes) ++ "]}\n")
+    case C.Compiled{_, _, _} CheckN{_}: IO.print("N syntax valid: typed scope matches its source")
+    case C.Compiled{scopes, _, _} TranspileN{output, goals}:
+      emit_target(output, Marker.ir(goals, "{\"version\":1,\"typed_scope\":\"" ++ Auto.escape_json(row) ++
+        "\",\"scopes\":[" ++ C.scopes_json(scopes) ++ "]}\n"))
     case _ _: IO.die(Unit, 1, "invalid typed N source")
 
 def checked_typed_document(valid: Bool, decoded: C.UTFState, row: String, request: Request) -> IO(Unit):
@@ -455,17 +480,24 @@ def inspect_sidecar(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String,
         source_rows(String.lines(Bytes.to_string(raw)), decoded, path, request)
     case _: run_decoded(decoded, path, request)
 
+def inspect_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String, +decoded: C.UTFState, request: Request) -> IO(Unit):
+  match decoded:
+    case C.UTF{True{}, 0, _, _, reversed}:
+      inspect_sidecar(info, path, Marker.normalize(decoded),
+        with_goals(request, Marker.goals(Marker.legacy_file(path), String.reverse(reversed))))
+    case _: IO.die(Unit, 1, "input is not valid UTF-8")
+
 def run_source(+path: String, request: Request) -> IO(Unit):
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
     info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
-    inspect_sidecar(info, path, Marker.normalize(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), request)
+    inspect_source(info, path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), request)
 
 def run_check(path: String) -> IO(Unit):
-  run_source(path, CheckN{})
+  run_source(path, CheckN{Marker.Marked{Nil{}}})
 
 def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
-  run_source(path, TranspileN{output})
+  run_source(path, TranspileN{output, Marker.Marked{Nil{}}})
 
 def emit_scope_request(valid: Bool, candidate: Imports.Entry, +path: String,
                         options: List<&2, L.Option>, output: Maybe<&2, String>) -> IO(Unit):
@@ -491,14 +523,14 @@ def read_imported_scope(sidecar: String, +path: String, output: Maybe<&2, String
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
     metadata : Bytes.Bytes <- read_all_bytes(sidecar)
-    checked_scope_source(Marker.normalize(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})),
+    checked_scope_source(Marker.normalize(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})),
       Imports.entries(String.lines(Bytes.to_string(metadata))), path, options, output)
 
 def read_scope_request(info: Result<&1, &1, U32 & String, Fs.Info>, sidecar: String, path: String,
                         output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
   match info:
     case Done{Fs.Info{Fs.Regular{}, _, _}}: read_imported_scope(sidecar, path, output, options)
-    case _: run_source(path, LeanN{output, options})
+    case _: run_source(path, LeanN{output, options, Marker.Marked{Nil{}}})
 
 def read_scoped_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String,
                        output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):

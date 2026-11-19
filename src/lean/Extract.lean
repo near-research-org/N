@@ -376,6 +376,9 @@ elab "#n_extract" name:str : command => liftTermElabM do
   if let some native ← NNativeExtract.exportDecl info then
     IO.println ("NEXTRACT\t" ++ native)
     return
+  if let some row ← NTypedExtract.exportSet info then
+    IO.println ("NEXTRACT\t" ++ row)
+    return
   let arithmetic ← try exportDecl info false catch _ => pure none
   let found ← match arithmetic with
     | some row => pure (some row)
