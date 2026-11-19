@@ -1536,20 +1536,19 @@ def ode_errors(scopes: List<&2, C.Scope>, selection: String, +ode: Ode) -> Strin
   match ode:
     case Ode{states, slopes, _, _}: validate_ode(ode_active(states, slopes), scopes, selection, ode)
 
-def check_proof_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +goals: Marker.Goals) -> String:
+def scope_proof_error(check: Bool, reading: Reading, statements: List<&2, C.Statement>, index: Nat) -> String:
+  match check reading:
+    case False{} _: ""
+    case True{} CircleReading{}: "a conjecture requires the real or amount interpretation"
+    case True{} _: Bool.pick(String, List.is_empty(&2, C.Statement, comparisons(statements)),
+      "a conjecture requires a comparison in scope " ++ Nat.show(index), "")
+
+def check_proof_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +goals: Marker.Goals, +reading: Reading) -> String:
   match scopes:
     case Nil{}: ""
     case Con{C.Scope{statements}, rest}:
-      C.join("\n", Bool.pick(String, {Marker.includes(goals, index) && selected(index, selection) &&
-        List.is_empty(&2, C.Statement, comparisons(statements)) : Bool},
-        "a conjecture requires a comparison in scope " ++ Nat.show(index), ""),
-        check_proof_scopes(rest, 1n+index, selection, goals))
-
-def proof_errors(prove: Bool, goals: Marker.Goals, reading: Reading, scopes: List<&2, C.Scope>, selection: String) -> String:
-  match prove reading:
-    case False{} _: ""
-    case True{} CircleReading{}: "a conjecture requires the real or amount interpretation"
-    case True{} _: check_proof_scopes(scopes, 1n, selection, goals)
+      C.join("\n", scope_proof_error({Marker.includes(goals, index) && selected(index, selection) : Bool},
+        reading, statements, index), check_proof_scopes(rest, 1n+index, selection, goals, reading))
 
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>, +goals: Marker.Goals, library: List<&2, Lemmas.Candidate>) -> Output:
   +names = collect_scopes(scopes, 1n, selection, Nil{})
@@ -1558,7 +1557,7 @@ def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: Str
       C.join("\n", validate_result_scopes(scopes, 1n, selection, options),
         C.join("\n", validate_varying_scopes(scopes, selection, options, varying_options()),
           C.join("\n", ode_errors(scopes, selection, ode_settings(options)),
-            proof_errors(Marker.active(goals), goals, reading, scopes, selection)))))),
+            check_proof_scopes(scopes, 1n, selection, goals, reading)))))),
     full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options), goals, library))
 
 def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String, +goals: Marker.Goals, library: List<&2, Lemmas.Candidate>) -> Output:
