@@ -203,6 +203,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("∃ a b : ℝ, Scope1 A a b c", out)
         self.assertIn("∃! result : ℝ, Scope1.Graph A result", out)
         self.assertNotIn("Scope1.Limit", out)
+        self.assertNotIn("Scope1.HasDerivative", out)
 
     def test_lean_command_forwards_shrinking_input(self):
         code, out, err = self.run_cli("lean", "example.n", "--input", "a", "--then", "c",
@@ -211,7 +212,14 @@ class CliTests(unittest.TestCase):
         self.assertIn("def Scope1.Limit (target : ℝ) : Prop", out)
         self.assertIn("∀ᶠ a in 𝓝[>] (0 : ℝ)", out)
 
-    def test_invalid_function_and_limit_options_are_rejected(self):
+    def test_lean_command_forwards_differentiated_input(self):
+        code, out, err = self.run_cli("lean", "example.n", "--input", "A", "--then", "c",
+                                      "--differentiate", "A")
+        self.assertEqual(code, 0, err)
+        self.assertIn("def Scope1.HasDerivative (A : ℝ) (slope : ℝ) : Prop", out)
+        self.assertIn("HasDerivAt family slope A", out)
+
+    def test_invalid_function_and_calculus_options_are_rejected(self):
         cases = [
             ("ε↑x ≅ ε↑y", ["--then", "z"], "not found"),
             ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "x"], "both an input and a result"),
@@ -222,6 +230,12 @@ class CliTests(unittest.TestCase):
             ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--shrink", "x", "--shrink", "x"],
              "only one --shrink"),
             ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--shrink", "x"],
+             "a selected scope containing both"),
+            ("ε↑x ≅ ε↑y", ["--then", "y", "--differentiate", "x"], "requires a given --input"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--differentiate", "x"], "a --then result"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--differentiate", "x", "--differentiate", "x"],
+             "only one --differentiate"),
+            ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--differentiate", "x"],
              "a selected scope containing both"),
         ]
         with tempfile.TemporaryDirectory() as temp:
@@ -254,6 +268,86 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_scope_derivatives_use_both_sides_and_the_evaluation_point(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Derivative.n"
+            square = "ε↑x ≅ A↑τ\nA↑x ≅ ε↑s\n"
+            source.write_text(square, encoding="utf-8")
+            square_lean = lean.emit_source(source, namespace="Square", inputs=["x"], results=["s"],
+                                           differentiate=["x"])
+            source.write_text(square + "ε↑s ≅ R↑r\nR↑τ ≅ ε↑r\n", encoding="utf-8")
+            absolute_lean = lean.emit_source(source, namespace="Absolute", inputs=["x"], results=["r"],
+                                             differentiate=["x"], domains={"r": ["nonnegative"]})
+            source.write_text("ε↑x ε↑x ≅ ε↑u\nε↑z ε↑x ≅ ε↑v\n\nε↑z ≅ ε↑v\n", encoding="utf-8")
+            pair_lean = lean.emit_source(source, namespace="PairDerivative", reading="amount",
+                                         inputs=["x", "z"], results=["v", "u"], differentiate=["x"],
+                                         shrink=["x"], domains={"x": ["nonzero"]})
+            self.assertIn("Scope1.Graph nearby z (family nearby)", pair_lean)
+            self.assertIn("def Scope1.HasDerivative (x z : ℝ) (slope : ℝ × ℝ)", pair_lean)
+            self.assertIn("def Scope1.Limit", pair_lean)
+            self.assertNotIn("Scope2.HasDerivative", pair_lean)
+        proof = """
+open NCanonical Filter Topology
+
+theorem square_derivative (x : ℝ) : Square.Scope1.HasDerivative x (2 * x) := by
+  refine ⟨fun y => y * y, ?_, ?_⟩
+  · filter_upwards with y
+    have graph : Square.Scope1.Graph y (y * y) := by
+      refine ⟨Real.exp y, Real.exp_pos y, by simp, ?_⟩
+      simp [Real.rpow_def_of_pos (Real.exp_pos y)]
+    refine ⟨⟨y * y, graph, ?_⟩, graph⟩
+    rintro s ⟨A, facts⟩
+    obtain ⟨base, product⟩ := Square.Scope1.amounts facts
+    rw [← base] at product
+    exact product.symm
+  · simpa [pow_two] using hasDerivAt_pow 2 x
+
+example (x slope : ℝ) (proof : Square.Scope1.HasDerivative x slope) : slope = 2 * x :=
+  Square.Scope1.derivative_unique x proof (square_derivative x)
+
+example (x : ℝ) : Absolute.Scope1.Graph x (abs x) := by
+  refine ⟨Real.exp x, Real.exp (abs x), x * x, Real.exp_pos _, Real.exp_pos _,
+    abs_nonneg x, ?_, ?_, ?_, ?_⟩ <;>
+    simp [Real.rpow_def_of_pos (Real.exp_pos _), ← sq]
+
+example (slope : ℝ) : ¬ Absolute.Scope1.HasDerivative 0 slope := by
+  rintro ⟨family, eventual, derivative⟩
+  have same : (abs : ℝ → ℝ) =ᶠ[𝓝 0] family := by
+    filter_upwards [eventual] with x facts
+    obtain ⟨A, R, s, graph⟩ := facts.2
+    obtain ⟨hA, hs, hr, hR⟩ := Absolute.Scope1.amounts graph
+    rw [← hA] at hs
+    rw [← hs, hR] at hr
+    apply (sq_eq_sq₀ (abs_nonneg _) graph.dom_r_nonnegative).1
+    simpa [sq_abs, pow_two] using hr
+  exact not_differentiableAt_abs_zero (derivative.congr_of_eventuallyEq same).differentiableAt
+
+example (x z : ℝ) (hx : x ≠ 0) : PairDerivative.Scope1.HasDerivative x z (1, 2) := by
+  refine ⟨fun y => (z + y, y + y), ?_, ?_⟩
+  · filter_upwards [eventually_ne_nhds hx] with y hy
+    have graph : PairDerivative.Scope1.Graph y z (z + y, y + y) := ⟨hy, rfl, rfl⟩
+    refine ⟨⟨_, graph, ?_⟩, graph⟩
+    rintro ⟨v, u⟩ huv
+    exact Prod.ext huv.line2.symm huv.line1.symm
+  · have first : HasDerivAt (fun y : ℝ => z + y) 1 x := by
+      simpa [Pi.add_def] using (hasDerivAt_const x z).add (hasDerivAt_id x)
+    have second : HasDerivAt (fun y : ℝ => y + y) 2 x := by
+      simpa [Pi.add_def, one_add_one_eq_two] using (hasDerivAt_id x).add (hasDerivAt_id x)
+    exact first.prodMk second
+
+example (z : ℝ) (slope : ℝ × ℝ) : ¬ PairDerivative.Scope1.HasDerivative 0 z slope := by
+  rintro ⟨family, eventual, derivative⟩
+  rcases h : family 0 with ⟨v, u⟩
+  have graph := (eventual.self_of_nhds).2
+  rw [h] at graph
+  exact graph.dom_x_nonzero rfl
+"""
+        accepted, messages = lean.check_lean(
+            "\n".join([square_lean, absolute_lean.removeprefix("import Mathlib\n"),
+                       pair_lean.removeprefix("import Mathlib\n"), proof]), root=ROOT,
+        )
+        self.assertTrue(accepted, messages)
+
     def test_scope_limits_require_uniqueness_only_along_the_approach(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Limit.n"

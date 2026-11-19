@@ -380,6 +380,12 @@ def without_input(names: List<&2, String>, +varying: String) -> List<&2, String>
     case Con{+name, rest}:
       keep_name(Bool.not(String.eq(name, varying)), name, without_input(rest, varying))
 
+def nearby_inputs(inputs: List<&2, String>, +varying: String) -> String:
+  match inputs:
+    case Nil{}: ""
+    case Con{+name, rest}:
+      C.join(" ", Bool.pick(String, String.eq(name, varying), "nearby", ident(name)), nearby_inputs(rest, varying))
+
 # The family agrees with the uniquely determined result throughout the
 # approach. The graph may be undefined at the boundary or elsewhere.
 def limit_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type_text: String, +varying: String) -> String:
@@ -407,6 +413,33 @@ def limit_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type_te
       "    filter_upwards [firstGraph, secondGraph] with " ++ ident(varying) ++ " firstFacts secondFacts\n" ++
       "    exact firstFacts.1.unique firstFacts.2 secondFacts.2\n" ++
       "  exact tendsto_nhds_unique_of_eventuallyEq firstLimit secondLimit same\n\n"
+
+# Derivatives use a full neighborhood, including the point of evaluation.
+def derivative_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type_text: String, +varying: String) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +point = ident(varying)
+      +arguments = nearby_inputs(inputs, varying)
+      +derivative = C.join(" ", name ++ ".HasDerivative", names_text(inputs))
+      "open Filter Topology in\n" ++
+      "def " ++ name ++ ".HasDerivative" ++ binders(inputs, False{}) ++ " (slope : " ++ type_text ++ ") : Prop :=\n" ++
+      "  ∃ family : ℝ → " ++ type_text ++ ",\n" ++
+      "    (∀ᶠ nearby in 𝓝 " ++ point ++ ",\n" ++
+      "      " ++ C.join(" ", name ++ ".Determines", arguments) ++ " ∧\n" ++
+      "      " ++ C.join(" ", name ++ ".Graph", arguments) ++ " (family nearby)) ∧\n" ++
+      "    HasDerivAt family slope " ++ point ++ "\n\n" ++
+      "open Filter Topology in\n" ++
+      "theorem " ++ name ++ ".derivative_unique" ++ binders(inputs, False{}) ++
+        " {firstSlope secondSlope : " ++ type_text ++ "}\n" ++
+      "    (firstProof : " ++ derivative ++ " firstSlope) (secondProof : " ++ derivative ++ " secondSlope) :\n" ++
+      "    firstSlope = secondSlope := by\n" ++
+      "  obtain ⟨firstFamily, firstGraph, firstDerivative⟩ := firstProof\n" ++
+      "  obtain ⟨secondFamily, secondGraph, secondDerivative⟩ := secondProof\n" ++
+      "  have same : firstFamily =ᶠ[𝓝 " ++ point ++ "] secondFamily := by\n" ++
+      "    filter_upwards [firstGraph, secondGraph] with nearby firstFacts secondFacts\n" ++
+      "    exact firstFacts.1.unique firstFacts.2 secondFacts.2\n" ++
+      "  exact firstDerivative.unique (secondDerivative.congr_of_eventuallyEq same)\n\n"
 
 def tuple_names(results: List<&2, String>) -> String:
   match results:
@@ -438,6 +471,7 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       +inputs = filter_names(names, options, True{})
       +type_text = result_type(results)
       +varying = setting("--shrink", options, "")
+      +differentiated = setting("--differentiate", options, "")
       "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
       " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
       "  " ++ String.trim(existential(internal_names(names, options),
@@ -445,7 +479,8 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       "def " ++ name ++ ".Determines" ++ binders(inputs, False{}) ++ " : Prop :=\n" ++
       "  ∃! result : " ++ type_text ++ ", " ++ C.join(" ", name ++ ".Graph", names_text(inputs)) ++
         " result\n\n" ++ proof_output(name, inputs, type_text) ++
-      limit_text(List.contains(~String, ~String.eq, inputs, varying), name, inputs, type_text, varying)
+      limit_text(List.contains(~String, ~String.eq, inputs, varying), name, inputs, type_text, varying) ++
+      derivative_text(List.contains(~String, ~String.eq, inputs, differentiated), name, inputs, type_text, differentiated)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
@@ -656,10 +691,13 @@ def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +ke
       Bool.pick(String, List.contains(~String, ~String.eq, names, value), "", "metadata names not found in the selected scopes: " ++ value)
     case _ _ _ _: "unknown Lean option: " ++ key
 
+def varying_option(+key: String) -> Bool:
+  Bool.or(String.eq(key, "--shrink"), String.eq(key, "--differentiate"))
+
 def option_error(+key: String, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
   check_option({String.eq(key, "--scope") || String.eq(key, "--namespace") || String.eq(key, "--interpretation") : Bool},
     String.eq(key, "invalid"), String.starts_with(key, "--bind="),
-    {String.eq(key, "--input") || String.eq(key, "--then") || String.eq(key, "--shrink") ||
+    {String.eq(key, "--input") || String.eq(key, "--then") || varying_option(key) ||
       List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
     key, value, names, options)
 
@@ -675,13 +713,13 @@ def check_result_option(is_result: Bool, +name: String, options: List<&2, Option
     case True{}: result_option_error(matches("--input", name, options), matches("--then", name, rest), name)
     case False{}: ""
 
-def check_shrink_option(is_shrink: Bool, +name: String, options: List<&2, Option>,
-                        rest: List<&2, Option>) -> String:
-  match is_shrink:
+def check_varying_option(enabled: Bool, +key: String, +name: String, options: List<&2, Option>,
+                         rest: List<&2, Option>) -> String:
+  match enabled:
     case False{}: ""
     case True{}:
-      C.join("\n", Bool.pick(String, matches("--input", name, options), "", "--shrink requires a given --input: " ++ name),
-        Bool.pick(String, String.is_empty(setting("--shrink", rest, "")), "", "only one --shrink input is allowed"))
+      C.join("\n", Bool.pick(String, matches("--input", name, options), "", key ++ " requires a given --input: " ++ name),
+        Bool.pick(String, String.is_empty(setting(key, rest, "")), "", "only one " ++ key ++ " input is allowed"))
 
 def option_errors(options: List<&2, Option>, +names: List<&2, String>, +all: List<&2, Option>) -> String:
   match options:
@@ -689,7 +727,7 @@ def option_errors(options: List<&2, Option>, +names: List<&2, String>, +all: Lis
     case Con{Option{+key, +value}, +rest}:
       C.join("\n", option_error(key, value, names, all),
         C.join("\n", check_result_option(String.eq(key, "--then"), value, all, rest),
-          C.join("\n", check_shrink_option(String.eq(key, "--shrink"), value, all, rest),
+          C.join("\n", check_varying_option(varying_option(key), key, value, all, rest),
             option_errors(rest, names, all))))
 
 def finish(error: Bool, message: String, +namespace: String, body: String) -> Output:
@@ -724,7 +762,7 @@ def validate_result_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: S
         List.is_empty(&2, String, returned_names(options, collect(statements, False{}, Nil{}))), index),
         validate_result_scopes(rest, 1n+index, selection, options))
 
-def has_limit_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
+def has_varying_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
                     +options: List<&2, Option>, +varying: String) -> Bool:
   match scopes:
     case Nil{}: False{}
@@ -732,17 +770,19 @@ def has_limit_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String,
       +names = collect(statements, False{}, Nil{})
       {(selected(index, selection) && List.contains(~String, ~String.eq, names, varying) &&
         Bool.not(List.is_empty(&2, String, returned_names(options, names)))) ||
-        has_limit_scope(rest, 1n+index, selection, options, varying) : Bool}
+        has_varying_scope(rest, 1n+index, selection, options, varying) : Bool}
 
-def validate_limit_scopes(+scopes: List<&2, C.Scope>, +selection: String, +options: List<&2, Option>) -> String:
-  +varying = setting("--shrink", options, "")
-  Bool.pick(String, {String.is_empty(varying) || has_limit_scope(scopes, 1n, selection, options, varying) : Bool},
-    "", "--shrink requires a selected scope containing both the given input and a --then result")
+def validate_varying_scopes(+scopes: List<&2, C.Scope>, selection: String, +options: List<&2, Option>, +key: String) -> String:
+  +varying = setting(key, options, "")
+  Bool.pick(String, {String.is_empty(varying) || has_varying_scope(scopes, 1n, selection, options, varying) : Bool},
+    "", key ++ " requires a selected scope containing both the given input and a --then result")
 
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
     C.join("\n", option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options),
-      C.join("\n", validate_result_scopes(scopes, 1n, selection, options), validate_limit_scopes(scopes, selection, options)))),
+      C.join("\n", validate_result_scopes(scopes, 1n, selection, options),
+        C.join("\n", validate_varying_scopes(scopes, selection, options, "--shrink"),
+          validate_varying_scopes(scopes, selection, options, "--differentiate"))))),
     full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
 
 def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
