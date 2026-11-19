@@ -91,6 +91,11 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--bend")
     search.add_argument("--save-imports", action="store_true", help="Save discovered imports after successful replay")
     search.add_argument("-o", "--output", type=Path, help="Write the verified proof when found")
+    shared = commands.add_parser("compress", help="Find a minimum shared proof for native N equality goals")
+    shared.add_argument("source", type=Path)
+    shared.add_argument("--seconds", type=float, default=60)
+    shared.add_argument("--bend")
+    shared.add_argument("-o", "--output", type=Path, help="Write the kernel-checked Lean certificate")
     importer = commands.add_parser("from-lean", help="Translate a supported Lean statement into N")
     importer.add_argument("declaration", help="Exact Lean declaration name")
     importer.add_argument("--source", type=Path, help="Lean source defining the declaration (default: Mathlib)")
@@ -336,6 +341,13 @@ def main(argv=None) -> int:
                             modules=args.module, bend=args.bend, output=args.output, save=args.save_imports)
             print(json.dumps(report, indent=2, ensure_ascii=False))
             return 0 if report["status"] == "proved" else 1
+        if args.command == "compress":
+            from src.canonical.shared_proof import compress
+            report, certificate = compress(source, seconds=args.seconds, bend=args.bend)
+            if certificate is not None and args.output is not None:
+                write_text(certificate, args.output)
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+            return 0 if report["status"] == "optimal" else 1
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
             text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,

@@ -744,3 +744,32 @@ src/bend/check.sh
 legacy command. Its open scientific targets are not checks of the new syntax.
 Older generated Lean headers may show the former `transpile` invocation;
 use `legacy-transpile` when reproducing those historical outputs.
+
+### Minimize a shared native equality proof
+
+```sh
+python3 n.py compress tests/fixtures/shared-equality.conjecture.n -o Shared.lean
+lean Shared.lean
+```
+
+Write one marked comparison (`≅?`) at the end of each scope, with the same
+givens in every scope. This fragment supports equalities between single
+forward ε turns with named amounts. All scopes use one package import context.
+Imported typed statements and linked amount definitions are outside the
+fragment.
+
+The finite rule language has one vertex for each named amount in the input.
+A given equality, reflexivity and reversing an equality are free. A
+transitivity step joins two known equalities on a common vertex and costs
+one. A derived equality remains available to every target. The search tries
+sets of auxiliary equalities by increasing cardinality, closing each set
+together with the requested targets. Every proof can use one derivation per
+distinct equality, so failure of all smaller sets proves the cost lower
+bound. The first success is replayed by Lean as a single axiom-free theorem
+over an arbitrary carrier.
+
+The example costs five transitivity steps. Each target separately costs two,
+and the union of any combination of their shortest proofs costs six. The CLI
+returns `optimal` after replay, `unreachable` when the finite closure excludes
+a target, or `unresolved` when the time budget expires. Only `optimal` can
+write a certificate. The auxiliary-set search is exponential in general.
