@@ -32,20 +32,22 @@ earlier implementations. N1 and the former standalone N checkout are retired.
 ## Compile canonical N
 
 The [compiler guide](src/canonical/README.md) describes the Bend UTF-8
-frontend, shared scopes, explicit mathematical interpretations, and supported
-symbolic checks. `check` and `transpile` now use the canonical text syntax.
+frontend, module vocabularies, scoped mathematics, and proof replay.
+Run the native CLI from the checkout with Bend 2 and a C compiler available.
+Commands that check proofs use the repository's pinned Lean and Mathlib.
 
 ```sh
-uv run --with sympy==1.14.0 python n.py compile example.n
-uv run --with sympy==1.14.0 python n.py solve example.n --input x
-uv run --with sympy==1.14.0 python n.py examples
-uv run --with sympy==1.14.0 python -m unittest discover -s tests -p 'test_canonical_*.py'
+./n compile example.n
+./n chat example.n
+./n solve example.n --input x
+./n examples
+./n search Goal.n -o Proof.lean
 ```
 
-The examples command compiles the 32 documented scopes and checks their
-derived arithmetic and calculus, including the worked PDE solutions.
-Source syntax validation, symbolic mathematical verification, and the
-retained Lean proof suite have distinct success criteria.
+The examples command verifies the documented N scopes against their stated
+ordinary-math interpretations. Search and Lean emission check proof
+certificates with Lean.
+
 
 ## Run the suite
 
@@ -327,7 +329,8 @@ research/EXAMPLES.md         arithmetic-through-PDE acceptance examples
 research/NOTATION-HISTORY.md archived notation and time-based model
 src/bend/Canonical.bend      canonical UTF-8 parser and JSON IR emitter
 src/canonical/              explicit mathematical translation and checks
-n.py                        canonical compiler and mathematics CLI
+n                           native Bend command line
+n.py                        compatibility and research tools
 FTN.lean                    retained implementation's proof model
 math/                       targets, proved bridges and diagnostics
 benchmarks/                 registry, provenance and observation gate
