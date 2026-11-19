@@ -163,8 +163,7 @@ def unify_constant(same: Bool, bindings: List<&2, Binding>) -> Maybe<&2, List<&2
 
 def unify_amount(formal: Amounts.Expr, actual: Amounts.Expr, pending: Maybe<&2, List<&2, Binding>>) -> Maybe<&2, List<&2, Binding>>:
   match formal actual pending:
-    case Amounts.Symbol{a} Amounts.Symbol{b} Some{bindings}: unify_term(True{}, a, b, bindings)
-    case Amounts.Symbol{a} Amounts.Numeral{n} Some{bindings}: unify_term(True{}, a, Nat.show(n), bindings)
+    case Amounts.Symbol{a} _ Some{bindings}: unify_term(True{}, a, Amounts.encode(actual), bindings)
     case Amounts.Numeral{a} Amounts.Numeral{b} Some{bindings}: unify_constant(Nat.is_eq(a, b), bindings)
     case Amounts.Add{x, y} Amounts.Add{a, b} Some{bindings}: unify_amount(y, b, unify_amount(x, a, Some{bindings}))
     case Amounts.Mul{x, y} Amounts.Mul{a, b} Some{bindings}: unify_amount(y, b, unify_amount(x, a, Some{bindings}))
@@ -176,7 +175,8 @@ def unify_amount(formal: Amounts.Expr, actual: Amounts.Expr, pending: Maybe<&2, 
 def unify_spin(base_match: Maybe<&2, List<&2, Binding>>, same_direction: Bool, formal: String,
                actual: String) -> Maybe<&2, List<&2, Binding>>:
   match base_match same_direction:
-    case Some{bindings} True{}: unify_amount(Amounts.value(formal), Amounts.value(actual), Some{bindings})
+    case Some{bindings} True{}:
+      unify_amount(Amounts.normalize(Amounts.value(formal)), Amounts.normalize(Amounts.value(actual)), Some{bindings})
     case _ _: None{}
 
 def same_base_kind(+formal: String, +actual: String) -> Bool:

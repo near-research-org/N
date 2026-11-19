@@ -123,6 +123,29 @@ def value_or_symbol(parsed: Maybe<&2, Expr>, text: String) -> Expr:
 def value(+text: String) -> Expr:
   value_or_symbol(decode(text), text)
 
+def multiply(left: Expr, right: Expr) -> Expr:
+  match left right:
+    case Symbol{"τ"} _: right
+    case _ Symbol{"τ"}: left
+    case _ _: Mul{left, right}
+
+def normalize(expr: Expr) -> Expr:
+  match expr:
+    case Mul{a, b}: multiply(normalize(a), normalize(b))
+    case Add{a, b}: Add{normalize(a), normalize(b)}
+    case Inv{value}: Inv{normalize(value)}
+    case Pow{base, exponent}: Pow{normalize(base), exponent}
+    case _: expr
+
+def encode(expr: Expr) -> String:
+  match expr:
+    case Symbol{name}: name
+    case Numeral{n}: Nat.show(n)
+    case Add{a, b}: encode(a) ++ "." ++ encode(b) ++ ".+"
+    case Mul{a, b}: encode(a) ++ "." ++ encode(b) ++ ".*"
+    case Inv{value}: encode(value) ++ ".!"
+    case Pow{base, exponent}: encode(base) ++ ".^" ++ Nat.show(exponent)
+
 def symbols(expr: Expr, rest: List<&2, String>) -> List<&2, String>:
   match expr:
     case Symbol{name}: Con{name, rest}

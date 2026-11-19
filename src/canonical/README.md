@@ -296,6 +296,14 @@ conclusion and finds its premise among the givens. Lean checks the emitted
 application of the original Mathlib theorem. The catalog carries statements
 and declaration names.
 
+Bend matches equivalent unit products, including `1 / b` and `b⁻¹`. When
+a direct match cannot discharge the premises, Bend works backward through
+the catalog. It grounds additional names from the givens and searches for
+comparisons among the sides in scope and their subexpressions. For example,
+it can derive `a < c` from `a < b` and `b < c`, then use that intermediate
+comparison to prove `c⁻¹ < a⁻¹` for positive amounts. Lean checks each
+application in the generated proof.
+
 ### Choose a view in Lean
 
 Save this comparison as `Addition.n`.
