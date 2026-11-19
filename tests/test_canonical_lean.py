@@ -319,6 +319,30 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_n_comparison_certificates_check_without_authored_lean_proofs(self):
+        source_dir = ROOT / "research/canonical/certificates"
+        generated = []
+        for name in ("Rectangle", "AffinePullback", "GreenRectangle", "Determinant2x2", "AnnularWeight"):
+            source = source_dir / f"{name}.proof.n"
+            text = lean.emit_source(source)
+            self.assertIn("theorem Scope1.proves_line", text)
+            generated.append(text.removeprefix("import Mathlib\n"))
+        accepted, messages = lean.check_lean("\n".join(["import Mathlib", *generated]), root=ROOT)
+        self.assertTrue(accepted, messages)
+
+    def test_false_final_comparison_does_not_replace_output(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "False.proof.n"
+            output = Path(temp) / "Certificate.lean"
+            source.write_text("ε↑τ ≅ ε↑a\nε↑a ε↑a ≅ ε↑a\n", encoding="utf-8")
+            output.write_text("existing output\n")
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                code = n.main(["lean", str(source), "-o", str(output)])
+            self.assertEqual(code, 1, errors.getvalue())
+            self.assertIn("Lean rejected", errors.getvalue())
+            self.assertEqual(output.read_text(), "existing output\n")
+
     def test_flagless_views_reuse_one_relation_and_connect_calculus(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Flagless.n"
@@ -867,11 +891,11 @@ example (a : ℝ) (ha : 0 ≤ a) : Root.Scope1.Consistent a := by
         sections = re.findall(r"^## (\d+)\. ([\s\S]*?)(?=^## |\Z)",
                               (ROOT / "research/EXAMPLES.md").read_text(encoding="utf-8"), re.M)
         scopes = ["\n".join(re.findall(r"```text\n(.*?)\n```", body, re.S)) for _, body in sections]
-        self.assertEqual(len(scopes), 32)
+        self.assertEqual(len(scopes), 35)
         ir = compiler.compile_text("\n\n".join(scopes) + "\n")
         text = lean.emit_lean(ir, namespace="NCanonical.Examples")
-        self.assertEqual(text.count("\nstructure Scope"), 32)
-        self.assertEqual(text.count("\ntheorem Scope"), 32)
+        self.assertEqual(text.count("\nstructure Scope"), 35)
+        self.assertEqual(text.count("\ntheorem Scope"), 35)
         accepted, messages = lean.check_lean(text, root=ROOT)
         self.assertTrue(accepted, messages)
         self.assertNotIn("sorry", messages)

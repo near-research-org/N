@@ -217,10 +217,14 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    write_text(text, args.output)
-    if not args.check:
+    prove = Path(args.source).resolve().name.endswith(".proof.n")
+    if not prove:
+        write_text(text, args.output)
+    if not (args.check or prove):
         return 0
     accepted, messages = check_lean(text, root=ROOT)
+    if accepted and prove:
+        write_text(text, args.output)
     if messages:
         print(messages, file=sys.stderr)
     print("Lean accepted the emitted file." if accepted else "Lean rejected the emitted file.", file=sys.stderr)

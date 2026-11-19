@@ -13,6 +13,9 @@ from pathlib import Path
 import sympy as sp
 
 
+EXAMPLE_COUNT = 35
+
+
 def source_examples(path: Path) -> dict[int, str]:
     sections = re.findall(r"^## (\d+)\. ([\s\S]*?)(?=^## |\Z)", path.read_text(), re.M)
     result = {}
@@ -21,8 +24,8 @@ def source_examples(path: Path) -> dict[int, str]:
         if not blocks:
             raise ValueError(f"example {number} has no native source")
         result[int(number)] = "\n".join(blocks) + "\n"
-    if sorted(result) != list(range(1, 33)):
-        raise ValueError("expected the complete set of 32 documented examples")
+    if sorted(result) != list(range(1, EXAMPLE_COUNT + 1)):
+        raise ValueError(f"expected the complete set of {EXAMPLE_COUNT} documented examples")
     return result
 
 
@@ -35,6 +38,7 @@ def configuration(number: int) -> tuple[dict, dict]:
         21: ('x',), 22: ('x', 'c'), 23: ('x', 'c'), 24: ('x', 'y'),
         25: ('x', 'y'), 26: ('x', 'y'), 27: ('t',), 28: ('x', 't'),
         29: ('x', 't'), 30: ('x', 'y'), 31: ('x', 't'), 32: ('x', 't'),
+        33: ('x', 'y'), 34: ('x', 'y'), 35: ('x', 'y'),
     }[number]
     values = dict.fromkeys(inputs)
     if number == 17:
@@ -85,7 +89,60 @@ def expected_outputs(number: int, symbols: dict) -> dict:
     if number == 30: return {'u': d['x']**2-d['y']**2}
     if number == 31: return {'u': d['x']/(1+d['t'])}
     if number == 32: return {'q': d['x']-d['t']}
+    if number == 33:
+        x, y = d['x'], d['y']
+        return {'f': x + y, 'u': x*x/2 + x*y, 'v': x*y + y*y/2, 'm': x*y*(x+y)/2}
+    if number == 34:
+        x, y = d['x'], d['y']
+        return {'u': -2*x+y, 'v': 3*y, 'f': -2*x+4*y, 'g': 6*(-2*x+4*y), 'j': -6}
+    if number == 35:
+        return {'p': -d['y']/2, 'q': d['x']/2}
     raise ValueError(number)
+
+
+def region_residuals(number: int, outputs: dict, symbols: dict) -> dict:
+    """Exact symbolic checks on the documented polynomial scopes."""
+    x, y = symbols['x'], symbols['y']
+    a, b, c, d = sp.symbols('a b c d', real=True)
+    if number == 33:
+        f, u, v, m = (outputs[name] for name in ('f', 'u', 'v', 'm'))
+        corners = (m.subs({x:b, y:d}) - m.subs({x:a, y:d})
+                   - m.subs({x:b, y:c}) + m.subs({x:a, y:c}))
+        return {
+            'x primitive': sp.diff(u, x) - f,
+            'y primitive': sp.diff(v, y) - f,
+            'mixed primitive via x': sp.diff(m, y) - u,
+            'mixed primitive via y': sp.diff(m, x) - v,
+            'rectangle x then y': sp.integrate(f, (x,a,b), (y,c,d)) - corners,
+            'rectangle y then x': sp.integrate(f, (y,c,d), (x,a,b)) - corners,
+        }
+    if number == 34:
+        u, v, f, g, j = (outputs[name] for name in ('u', 'v', 'f', 'g', 'j'))
+        jacobian = sp.Matrix((u, v)).jacobian((x, y))
+        determinant = jacobian.det()
+        u_slope, v_slope = jacobian[0, 0], jacobian[1, 1]
+        if (v.has(x) or u_slope.free_symbols or v_slope.free_symbols
+                or not u_slope.is_negative or not v_slope.is_positive):
+            raise ValueError("expected a triangular affine chart with a reversed inner coordinate")
+        image_u, image_v = sp.Dummy('image_u', real=True), sp.Dummy('image_v', real=True)
+        source_y = (image_v - v.subs(y, 0)) / v_slope
+        u_at_height = u.subs(y, source_y)
+        source_x = (image_u - u_at_height.subs(x, 0)) / u_slope
+        image_density = f.subs({x:source_x, y:source_y}, simultaneous=True)
+        image = sp.integrate(image_density,
+                             (image_u, u_at_height.subs(x,b), u_at_height.subs(x,a)),
+                             (image_v, v.subs(y,c), v.subs(y,d)))
+        return {
+            'Jacobian determinant': determinant - j,
+            'absolute determinant weight': g - f*sp.Abs(determinant),
+            'affine change of variables': image - sp.integrate(g, (x,a,b), (y,c,d)),
+        }
+    p, q = (outputs[name] for name in ('p', 'q'))
+    curl = sp.diff(q, x) - sp.diff(p, y)
+    boundary = (sp.integrate(p.subs(y,c) - p.subs(y,d), (x,a,b))
+                + sp.integrate(q.subs(x,b) - q.subs(x,a), (y,c,d)))
+    return {'Green rectangle circulation': boundary - sp.integrate(curl, (x,a,b), (y,c,d)),
+            'rectangle area from circulation': boundary - (b-a)*(d-c)}
 
 
 def calculus_residuals(number: int, outputs: dict, symbols: dict) -> dict:
@@ -140,6 +197,8 @@ def calculus_residuals(number: int, outputs: dict, symbols: dict) -> dict:
     if number == 31:
         x,t=d['x'],d['t']
         return {'Burgers':diff(u,t)+u*diff(u,x),'initial value':u.subs(t,0)-x}
+    if number in (33, 34, 35):
+        return region_residuals(number, outputs, symbols)
     return {}
 
 
@@ -155,7 +214,7 @@ def verify_examples(root: Path | str, bend: str | None = None) -> dict:
         path.write_text('\n'.join(sources.values()))
         ir = compile_file(path, root=root, bend=bend)
         if len(ir['scopes']) != len(sources):
-            raise ValueError('documented examples must compile as 32 separate shared scopes')
+            raise ValueError(f'documented examples must compile as {EXAMPLE_COUNT} separate shared scopes')
         for (number, source), scope in zip(sources.items(), ir['scopes']):
             try:
                 inputs, assumptions = configuration(number)
