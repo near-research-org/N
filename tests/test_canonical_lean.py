@@ -364,6 +364,38 @@ class ToolchainTests(unittest.TestCase):
         accepted, messages = lean.check_lean(generated, root=ROOT)
         self.assertTrue(accepted, messages)
 
+    def test_bend_reuses_a_rectangle_lemma_from_another_file(self):
+        example = ROOT / "research" / "canonical" / "proof-reuse"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            provider = temp / "RectanglePaths.proof.n"
+            provider.write_bytes((example / provider.name).read_bytes())
+            checked, messages = lean.check_lean(lean.emit_source(provider), root=ROOT)
+            self.assertTrue(checked, messages)
+
+            client = temp / "RenamedRectangle.proof.n"
+            source = (example / client.name).read_text(encoding="utf-8")
+            # This sibling has the right goal shape but omits an edge. It cannot
+            # supply a checked theorem even when the client itself has every edge.
+            (temp / "BrokenRectangle.proof.n").write_text(source.split("\n", 1)[1], encoding="utf-8")
+            client.write_text(source, encoding="utf-8")
+            for reading in ("real", "amount"):
+                with self.subTest(reading=reading):
+                    generated = lean.emit_source(client, reading=reading)
+                    proof = generated.split("theorem Scope1.proves_line5", 1)[1]
+                    self.assertIn("-- N applied RectanglePaths.proof.n", proof)
+                    self.assertIn("exact (@Scope1.Imported.proves_line5", proof)
+                    self.assertIn("line4 line3 (Eq.symm line2) line1)", proof)
+                    self.assertEqual(proof.split(":= by\n", 1)[1].count("  exact "), 1)
+                    self.assertNotIn("-- N selected", proof)
+                    checked, messages = lean.check_lean(generated, root=ROOT)
+                    self.assertTrue(checked, messages)
+
+            client.write_text(source.split("\n", 1)[1], encoding="utf-8")
+            incomplete = lean.emit_source(client)
+            self.assertNotIn("-- N applied", incomplete)
+            self.assertFalse(lean.check_lean(incomplete, root=ROOT)[0])
+
     def test_native_search_stops_running_a_rewrite_that_reintroduces_its_symbol(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "CircularExpansion.proof.n"
