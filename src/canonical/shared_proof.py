@@ -164,7 +164,7 @@ def compress(source, *, seconds=60, bend=None):
                 raise
             if original != build.source.read_bytes():
                 raise ValueError("The N source changed during compilation.")
-            if ir.keys() != {"version", "scopes"}:
+            if ir.keys() - {"version", "scopes", "goal_scopes"}:
                 raise ValueError("Shared proof search requires unlinked atomic comparisons.")
             givens, goals = problem(ir, original.decode("utf-8").split("\n"))
             report["imports"] = build.closure(build.direct)

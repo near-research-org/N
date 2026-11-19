@@ -18,7 +18,7 @@ from src.canonical.lean import LeanEmitError
 from src.canonical.shared_proof import Join, certificate, edge, optimize, problem, saturate
 
 
-FIXTURE = ROOT / "tests/fixtures/shared-equality.conjecture.n"
+FIXTURE = ROOT / "tests/fixtures/shared-equality.n"
 
 
 class SharedProof(unittest.TestCase):
