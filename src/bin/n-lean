@@ -61,10 +61,11 @@ publish() {
     fi
 }
 
-lean_check() {
-    local artifact=$1 log=$2
-    local status=0
-    lean_run "$artifact" >"$log" 2>&1 || status=$?
+lean_timed() {
+    local log=$1 status=0
+    shift
+    bend LeanRecords lean "$FTN_LEAN" "$root" "$LEAN_PATH" "$log" "$@" || status=$?
+    if (( status == 124 )); then fail 2 'Lean exceeded 900 seconds.'; fi
     return "$status"
 }
 
@@ -99,7 +100,7 @@ emit_lean() {
     fi
     if (( proof || linked || check || save )); then
         n_lean_environment "$root"
-        if ! lean_check "$certificate" "$log"; then
+        if ! lean_timed "$log" "$certificate"; then
             if (( !proof && !linked && !save )); then
                 publish "$certificate"
             fi
@@ -162,7 +163,7 @@ prepare_lean_source() {
     done
     export LEAN_PATH="$work:$paths:$LEAN_PATH"
     mkdir -p -- "$(dirname -- "$work/$relative.olean")"
-    if ! lean_run -R "$source_root" -o "$work/$relative.olean" "$lean_source" >"$work/source.log" 2>&1; then
+    if ! lean_timed "$work/source.log" -R "$source_root" -o "$work/$relative.olean" "$lean_source"; then
         cat -- "$work/source.log" >&2
         fail 1 "Lean rejected the source module."
     fi
@@ -182,7 +183,12 @@ extract_driver() {
     done
     printf '\n' >>"$driver"
     bend LeanRecords "$@" >>"$driver"
-    if ! lean_run "$driver" >"$work/extract.log" 2>&1; then
+    local status=0
+    case "$1" in
+        catalog-command) lean_run "$driver" >"$work/extract.log" 2>&1 || status=$? ;;
+        *) lean_timed "$work/extract.log" "$driver" || status=$? ;;
+    esac
+    if (( status )); then
         sed 's|.*/Extract\.lean:|Extract.lean:|' "$work/extract.log" >&2
         fail 1 "Lean rejected the extraction request."
     fi

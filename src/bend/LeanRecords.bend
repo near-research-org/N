@@ -1,5 +1,6 @@
 # Exchange UTF-8 extraction records and Lean command literals.
 import Base
+import ./NativeIO.bend as Native
 
 def close_result(-A: Type, handle: File, result: Result<&1, &1, U32 & String, A>) -> IO(A):
   do IO<A>:
@@ -97,12 +98,45 @@ def catalog(log: String, output: String, counts: String) -> IO(Unit):
     data : String <- read(log)
     catalog_rows(String.lines(data), output, counts)
 
+def lean_result(result: Result<&1, &1, U32 & String, String>, log: String) -> IO(Unit):
+  match result:
+    case Done{text}: write(log, text)
+    case Fail{(code, text)}:
+      do IO<Unit>:
+        write(log, text)
+        IO.die(Unit, code, "")
+
+def arguments(args: List<String>) -> List<&2, String>:
+  match args:
+    case Nil{}: Nil{}
+    case Con{+one, rest}: Con{one, arguments(rest)}
+
+def checked_lean(valid: Bool, executable: String, cwd: String, paths: String, log: String,
+                 +separator: Char, args: List<&2, String>) -> IO(Unit):
+  match valid:
+    case False{}: IO.die(Unit, 2, "Lean command arguments cannot contain a unit separator.")
+    case True{}:
+      do IO<Unit>:
+        result : Result<&1, &1, U32 & String, String> <- Native.run(executable,
+          String.join(args, Char.show(separator)), cwd, paths, 900000)
+        lean_result(result, log)
+
+def has_separator(arg: String) -> Bool:
+  String.contains(arg, Char.show(Chr{31}))
+
+def run_lean(executable: String, cwd: String, paths: String, log: String, +args: List<&2, String>) -> IO(Unit):
+  +separator = {Chr{31} : Char}
+  checked_lean(Bool.not(List.any(&2, String, has_separator, args)),
+    executable, cwd, paths, log, separator, args)
+
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{"extracted", Con{log, Con{output, Nil{}}}}: extracted(log, output)
     case Con{"extract-command", Con{name, Nil{}}}: command("#n_extract", name)
     case Con{"catalog-command", Con{path, Nil{}}}: command("#n_extract_mathlib", path)
     case Con{"catalog", Con{log, Con{output, Con{counts, Nil{}}}}}: catalog(log, output, counts)
+    case Con{"lean", Con{exe, Con{cwd, Con{paths, Con{log, args}}}}}:
+      run_lean(exe, cwd, paths, log, arguments(args))
     case _: IO.die(Unit, 2, "invalid internal Lean extraction command")
 
 def main() -> IO(Unit):
