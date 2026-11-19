@@ -322,7 +322,7 @@ class ToolchainTests(unittest.TestCase):
     def test_n_comparison_certificates_check_without_authored_lean_proofs(self):
         source_dir = ROOT / "research/canonical/certificates"
         generated = []
-        for name in ("Rectangle", "AffinePullback", "GreenRectangle", "AnnularWeight"):
+        for name in ("Rectangle", "AffinePullback", "GreenRectangle", "Determinant2x2", "AnnularWeight"):
             source = source_dir / f"{name}.proof.n"
             text = lean.emit_source(source)
             self.assertIn("theorem Scope1.proves_line", text)

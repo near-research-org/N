@@ -192,7 +192,8 @@ bend src/bend/main.bend lean Rectangle.proof.n Rectangle.lean
 The [certificate sources](../../research/canonical/certificates) use the
 same N syntax as ordinary scopes. They carry the exact boundary algebra
 for the rectangular integral, affine pullback, and Green circulation
-examples, and the finite cancellation in the annular Möbius weight.
+examples, determinant multiplication for two general two-by-two matrices,
+and the finite cancellation in the annular Möbius weight.
 The calculus examples also run separate symbolic integral checks in the
 acceptance suite. The certificate conclusions are the displayed N
 comparisons.
