@@ -5,6 +5,10 @@ vertex count and gives adjacent vertices relatively prime labels. This package
 contains the proof of Conjecture 4.2 for eight coordinates and the proof of
 Conjecture 4.4 for every pair of primes, including equal primes. [Original paper, Section 4](https://combinatorialpress.com/cn-articles/volume-236/on-prime-labelings-of-zero-divisor-graphs/)
 
+## Conjecture 4.3 for all primes p and q
+
+The [computer-assisted proof](Proof43.md) gives two vertex covers for the six support classes in a product of three fields. A prime-interval bound reduces the proof to a finite rectangle. The [certificate checker](constructions/triple_fields.py) constructs and verifies all 40 labelings that the interval test leaves over. The full kernel formalization is pending.
+
 ## Conjecture 4.2 for eight coordinates
 
 The nonempty proper subsets of eight coordinates correspond to bitmasks
