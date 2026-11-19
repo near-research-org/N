@@ -211,7 +211,7 @@ def scope_source(scope: Scope) -> String:
   match scope:
     case Comparison{text, _, _, _, _, _}: text
 
-def declarations(scope: Scope) -> String:
+def declarations(scope: Scope, with_proof: Bool) -> String:
   match scope:
     case Comparison{_, proof_name, origin, levels, nodes, statement}:
       "open Lean Elab Command in\n" ++
@@ -242,7 +242,8 @@ def declarations(scope: Scope) -> String:
       "        return\n" ++
       "      unless ← Meta.isDefEq (← Meta.inferType proof) statement do\n" ++
       "        throwError \"The reconstructed N scope differs from {origin}\"\n" ++
-      "      addDecl (.thmDecl {\n" ++
-      "        name := here ++ `Scope1." ++ proof_name ++ ", levelParams := levels,\n" ++
-      "        type := statement, value := proof\n" ++
-      "      })\n\n"
+      Bool.pick(String, with_proof,
+        "      addDecl (.thmDecl {\n" ++
+        "        name := here ++ `Scope1." ++ proof_name ++ ", levelParams := levels,\n" ++
+        "        type := statement, value := proof\n" ++
+        "      })\n\n", "")

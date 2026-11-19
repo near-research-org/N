@@ -85,6 +85,13 @@ def parser() -> argparse.ArgumentParser:
     search = commands.add_parser("search", help="Search a marked N goal; typed searches support checkpoints")
     search.add_argument("source", type=Path)
     search.add_argument("--seconds", type=float, default=60)
+    search.add_argument("--shortest", action="store_true", help="Exhaustively minimize typed N replay steps")
+    bounds = search.add_mutually_exclusive_group()
+    bounds.add_argument("--incumbent", type=Path, help="Checked replay steps or JSON search report to shorten")
+    bounds.add_argument("--max-steps", type=int, help="Search through this length without an incumbent")
+    search.add_argument("--rule", action="append", default=[], help="Enable a global rule in shortest search")
+    search.add_argument("--exclude", action="append", default=[], help="Forbid a declaration and its dependents")
+    search.add_argument("--occurrences", type=int, default=None, help="Enable numbered rewrites through this occurrence index")
     search.add_argument("--checkpoint", type=Path)
     search.add_argument("--project", type=Path, default=ROOT)
     search.add_argument("--module", action="append", default=[])
@@ -341,9 +348,25 @@ def main(argv=None) -> int:
             write_text(render_file(source, bend=args.bend), args.output)
             return 0
         if args.command == "search":
-            from src.canonical.proof_search import search
-            report = search(source, seconds=args.seconds, checkpoint=args.checkpoint, project=args.project,
-                            modules=args.module, bend=args.bend, output=args.output, save=args.save_imports)
+            if args.shortest:
+                from src.canonical.shortest_search import shortest_search
+
+                if args.checkpoint is not None or args.save_imports:
+                    raise ValueError("Shortest search uses fixed imports and starts without a checkpoint.")
+                report = shortest_search(
+                    source, seconds=args.seconds, modules=args.module, rules=args.rule,
+                    exclude=args.exclude, occurrences=args.occurrences or 0,
+                    incumbent=args.incumbent, max_steps=args.max_steps,
+                    project=args.project, bend=args.bend, output=args.output,
+                )
+            else:
+                from src.canonical.proof_search import search
+
+                if (args.incumbent is not None or args.max_steps is not None or args.rule
+                        or args.exclude or args.occurrences is not None):
+                    raise ValueError("Incumbents, step bounds, rules, exclusions and occurrence bounds require --shortest.")
+                report = search(source, seconds=args.seconds, checkpoint=args.checkpoint, project=args.project,
+                                modules=args.module, bend=args.bend, output=args.output, save=args.save_imports)
             print(json.dumps(report, indent=2, ensure_ascii=False))
             return 0 if report["status"] == "proved" else 1
         if args.command == "compress":
