@@ -131,10 +131,34 @@ def checked_line(equivalence: Bool, +left: String, +right: String) -> Maybe<&2, 
   comparison_text({Words.word_name(left) && Words.word_name(right) && Bool.not(String.eq(left, right)) : Bool},
     equivalence, left, right)
 
+def contradiction(candidate: Maybe<&2, String>) -> Maybe<&2, String>:
+  match candidate:
+    case Some{given}: Some{given ++ "ε ↑ Contradiction ≅ ε ↑ False\n"}
+    case None{}: None{}
+
+def order_label(mark: String) -> String:
+  match mark:
+    case "lt": "Less"
+    case "le": "LessOrEqual"
+    case "gt": "Greater"
+    case "ge": "GreaterOrEqual"
+    case _: ""
+
+def ordered(+mark: String, +left: String, +right: String) -> Maybe<&2, String>:
+  +label = order_label(mark)
+  comparison_text({Bool.not(String.is_empty(label)) && Words.word_name(left) && Words.word_name(right) : Bool},
+    False{}, label ++ "_" ++ left ++ "_" ++ right, "Holds")
+
+def assertion(kind: String, left: String, right: String) -> Maybe<&2, String>:
+  match kind:
+    case "e": checked_line(False{}, left, right)
+    case "i": checked_line(True{}, left, right)
+    case mark: ordered(mark, left, right)
+
 def leaf(fields: List<&2, String>) -> Maybe<&2, String>:
   match fields:
-    case Con{"e", Con{x, Con{y, Nil{}}}}: checked_line(False{}, x, y)
-    case Con{"i", Con{x, Con{y, Nil{}}}}: checked_line(True{}, x, y)
+    case Con{"n", Con{kind, Con{x, Con{y, Nil{}}}}}: contradiction(assertion(kind, x, y))
+    case Con{kind, Con{x, Con{y, Nil{}}}}: assertion(kind, x, y)
     case _: None{}
 
 def combine(first: Maybe<&2, String>, rest: Maybe<&2, String>) -> Maybe<&2, String>:
@@ -169,6 +193,8 @@ def atomic_line(iff: Bool, +left: String, +right: String, +tokens: List<&2, Stri
 
 def assemble(left: String, right: String, +tokens: List<&2, String>, stack: Stack, nodes: String) -> Maybe<&2, Scope>:
   match right:
+    case "order": scope_from_stack(leaf(String.split(left, ',')), "proves_order", stack, nodes)
+    case "contradiction": scope_from_stack(leaf(String.split(left, ',')), "proves_contradiction", stack, nodes)
     case "exists": scope_from_stack(compound(String.split(left, ';')), "proves_exists", stack, nodes)
     case "and": scope_from_stack(compound(String.split(left, ';')), "proves_and", stack, nodes)
     case "or": scope_from_stack(compound(String.split(left, ';')), "proves_or", stack, nodes)

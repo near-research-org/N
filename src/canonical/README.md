@@ -906,3 +906,18 @@ fields, fields that depend on other fields, and proposition-valued
 structures are outside the supported fragment. For a caller-defined record,
 make the compiled defining module available on `LEAN_PATH` when replaying
 the generated file.
+
+### Typed comparisons
+
+The typed Lean importer preserves equality, inequality, and the standard
+`<`, `≤`, `>`, and `≥` relations on their original carriers. Order scopes keep
+the universe, selected relation instance, and operand order in the companion
+`.scope` file. The N source uses comparison labels such as
+`Greater_lhs_rhs` and the existing `≅` notation. Lean emits the checking theorem
+as `Scope1.proves_order`.
+
+A negated comparison opens a hypothetical comparison and ends at `False`.
+For instance, `Nat.succ_ne_zero` imports as
+`∀ n : Nat, n.succ = 0 → False`. The generated
+`Scope1.proves_contradiction` has that full type. Lean checks the proof at the
+reconstructed type, using the original hypotheses and relation instances.

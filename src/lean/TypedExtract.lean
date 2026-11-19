@@ -63,8 +63,53 @@ private def caption (side : Expr) (fallback : String) : String :=
     | [] => fallback
   | _ => fallback
 
-private def conclusion (type : Expr) : Expr :=
-  type.getForallBody.consumeMData
+private def comparisonKind (e : Expr) : String :=
+  if e.isAppOfArity ``Eq 3 then "e"
+  else if e.isAppOfArity ``LT.lt 4 then "lt"
+  else if e.isAppOfArity ``LE.le 4 then "le"
+  else if e.isAppOfArity ``GT.gt 4 then "gt"
+  else if e.isAppOfArity ``GE.ge 4 then "ge"
+  else ""
+
+private def comparisonPremise? (e : Expr) : Option Expr :=
+  match e.consumeMData with
+  | .forallE _ domain body _ =>
+    if !(comparisonKind domain.consumeMData).isEmpty && body.consumeMData.isConstOf ``False then
+      some domain.consumeMData
+    else none
+  | _ => none
+
+private def comparisonContradiction (comparison : Expr) : Expr :=
+  .forallE `assumedComparison comparison (mkConst ``False) .default
+
+-- These are definitional aliases of the same implication, including its carrier.
+private partial def normalizeNegation (e : Expr) : Expr :=
+  let expr := e.consumeMData
+  let args := expr.getAppArgs
+  match expr with
+  | .forallE name domain body info =>
+    .forallE name (normalizeNegation domain) (normalizeNegation body) info
+  | _ =>
+    if expr.isAppOfArity ``Ne 3 then
+      match expr.getAppFn with
+      | .const _ levels => comparisonContradiction (mkAppN (mkConst ``Eq levels) args)
+      | _ => e
+    else if expr.isAppOfArity ``Not 1 && !(comparisonKind args[0]!.consumeMData).isEmpty then
+      comparisonContradiction args[0]!
+    else if expr.isAppOfArity ``And 2 || expr.isAppOfArity ``Or 2 || expr.isAppOfArity ``Iff 2 then
+      mkApp2 expr.getAppFn (normalizeNegation args[0]!) (normalizeNegation args[1]!)
+    else if expr.isAppOfArity ``Exists 2 then
+      match args[1]!.consumeMData with
+      | .lam name domain body info =>
+        mkApp2 expr.getAppFn args[0]! (.lam name domain (normalizeNegation body) info)
+      | _ => e
+    else e
+
+private partial def conclusion (type : Expr) : Expr :=
+  let e := type.consumeMData
+  if (comparisonPremise? e).isSome then e
+  else if let .forallE _ _ body _ := e then conclusion body
+  else e
 
 def addressable (name : Name) : Bool :=
   let label := name.toString
@@ -72,32 +117,41 @@ def addressable (name : Name) : Bool :=
 
 private partial def knownFormula (e : Expr) : Bool :=
   let result := e.consumeMData
-  if let .forallE _ _ body _ := result then knownFormula body
+  if (comparisonPremise? result).isSome then true
+  else if let .forallE _ _ body _ := result then knownFormula body
   else if result.isAppOfArity ``Exists 2 then
     match result.getAppArgs[1]!.consumeMData with
     | .lam _ _ body _ => knownFormula body
     | _ => false
   else if result.isAppOfArity ``And 2 || result.isAppOfArity ``Or 2 then
     result.getAppArgs.all knownFormula
-  else result.isAppOfArity ``Eq 3 || result.isAppOfArity ``Iff 2
+  else !(comparisonKind result).isEmpty || result.isAppOfArity ``Iff 2
 
 private def relationSupported (type : Expr) : Bool := knownFormula (conclusion type)
 
 private partial def leafCaptions (e : Expr) (path : String) : List String :=
   let e := e.consumeMData
   let args := e.getAppArgs
-  if let .forallE _ _ body _ := e then leafCaptions body (path ++ "G")
+  if let some relation := comparisonPremise? e then
+    let operands := relation.getAppArgs
+    [String.intercalate "," ["n", comparisonKind relation, caption operands[operands.size - 2]! (path ++ "GivenLhs"),
+      caption operands.back! (path ++ "GivenRhs")]]
+  else if let .forallE _ _ body _ := e then leafCaptions body (path ++ "G")
   else if e.isAppOfArity ``Exists 2 then
     match args[1]!.consumeMData with
     | .lam _ _ body _ => leafCaptions body (path ++ "Witness")
     | _ => []
   else if e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
     leafCaptions args[0]! (path ++ "L") ++ leafCaptions args[1]! (path ++ "R")
-  else [String.intercalate "," [if e.isAppOfArity ``Iff 2 then "i" else "e",
+  else [String.intercalate "," [if e.isAppOfArity ``Iff 2 then "i" else comparisonKind e,
     caption args[args.size - 2]! (path ++ "lhs"), caption args.back! (path ++ "rhs")]]
 
 private def captions (e : Expr) : String × String :=
-  if e.isAppOfArity ``Exists 2 then (String.intercalate ";" (leafCaptions e ""), "exists")
+  let kind := comparisonKind e
+  if (comparisonPremise? e).isSome then (String.intercalate ";" (leafCaptions e ""), "contradiction")
+  else if !kind.isEmpty && kind != "e" then
+    (String.intercalate ";" (leafCaptions e ""), "order")
+  else if e.isAppOfArity ``Exists 2 then (String.intercalate ";" (leafCaptions e ""), "exists")
   else if e.isAppOfArity ``And 2 || e.isAppOfArity ``Or 2 then
     (String.intercalate ";" (leafCaptions e ""), if e.isAppOfArity ``And 2 then "and" else "or")
   else
@@ -105,7 +159,7 @@ private def captions (e : Expr) : String × String :=
     (caption args[args.size-2]! "lhs", caption args.back! "rhs")
 
 def supports (info : ConstantInfo) : Bool :=
-  relationSupported info.type && !info.type.hasFVar && !info.type.hasMVar
+  relationSupported (normalizeNegation info.type) && !info.type.hasFVar && !info.type.hasMVar
 
 -- Coarse keys select candidates. The complete elaborated type checks each application.
 private def headKey (e : Expr) : String :=
@@ -136,19 +190,26 @@ private partial def binderDomains (type : Expr) : List Expr :=
   | _ => []
 
 def searchFields (name : Name) (type : Expr) : String := Id.run do
-  let args := (conclusion type).getAppArgs
+  let type := normalizeNegation type
+  let result := conclusion type
+  let args := result.getAppArgs
+  let domains := binderDomains type
+  let givens := domains.zipIdx.map fun (dom, i) =>
+    patternText (dom.liftLooseBVars 0 (domains.length - i))
+  let premises := String.intercalate ";" givens
+  if (comparisonPremise? result).isSome then
+    let no := mkConst ``False
+    return String.intercalate "\t" [headKey no, headKey no, patternText no, patternText no, premises, textToken name.toString]
   let left := args[args.size - 2]!
   let right := args.back!
-  let domains := binderDomains type
-  let result := conclusion type
-  let tag := if result.isAppOfArity ``Iff 2 then "iff " else if result.isAppOfArity ``And 2 then "and "
+  let kind := comparisonKind result
+  let tag := if !kind.isEmpty && kind != "e" then kind ++ " "
+             else if result.isAppOfArity ``Iff 2 then "iff " else if result.isAppOfArity ``And 2 then "and "
              else if result.isAppOfArity ``Or 2 then "or " else if result.isAppOfArity ``Exists 2 then "exists " else ""
   let wrap := fun e => if tag.isEmpty then patternText e else
     tag ++ patternText e ++ " @"
-  let givens := domains.zipIdx.map fun (dom, i) =>
-    patternText (dom.liftLooseBVars 0 (domains.length - i))
   return String.intercalate "\t" [headKey left, headKey right, wrap left,
-    wrap right, String.intercalate ";" givens, textToken name.toString]
+    wrap right, premises, textToken name.toString]
 
 elab "#n_search_value" name:str origin:str : command => liftTermElabM do
   let info ← getConstInfo name.getString.toName
@@ -181,6 +242,7 @@ private partial def packComparison (e : Expr) : StateM Packed (Array String) := 
     let b ← packComparison body
     return pushName #[] name ++ #[d] ++ b ++ #[binderToken info, "W"]
   | goal =>
+    if goal.isConstOf ``False then return #[← packExpr goal]
     if goal.isAppOfArity ``And 2 || goal.isAppOfArity ``Or 2 then
       let args := goal.getAppArgs
       let lhs ← packComparison args[0]!
@@ -192,6 +254,8 @@ private partial def packComparison (e : Expr) : StateM Packed (Array String) := 
       let d ← packExpr domain
       let b ← packComparison body
       return pushName (pushLevel #[] level) name ++ #[d] ++ b ++ #[binderToken info, "l"]
+    let kind := comparisonKind goal
+    if !kind.isEmpty && kind != "e" then return #[← packExpr goal]
     let args ← goal.getAppArgs.mapM packExpr
     if goal.isAppOfArity ``Iff 2 then return args.push "i"
     let .const _ [level] := goal.getAppFn | return #[]
@@ -200,6 +264,7 @@ private partial def packComparison (e : Expr) : StateM Packed (Array String) := 
 -- A transparent abbreviation can expose a scope that already has an N
 -- interpretation. Preserve every binder and check definitional equality on export.
 private partial def reduceScope (type : Expr) : MetaM (Option Expr) := do
+  let type := normalizeNegation type
   if relationSupported type then return some type
   match type.consumeMData with
   | .forallE name domain body info =>
@@ -230,6 +295,7 @@ private partial def reduceScope (type : Expr) : MetaM (Option Expr) := do
 
 def representedType (type : Expr) : MetaM (Option Expr) := do
   if type.hasMVar || type.hasFVar then return none
+  let type := normalizeNegation type
   if relationSupported type then return some type
   let head := (conclusion type).getAppFn
   let .const name _ := head | return none
@@ -252,6 +318,7 @@ def packedRow (info : ConstantInfo) (type : Expr) : String :=
   packedScope info.name info.levelParams type
 
 def exportType (name : Name) (params : List Name) (type : Expr) : Option String := do
+  let type := normalizeNegation type
   guard (relationSupported type && !type.hasMVar && !type.hasFVar)
   return packedScope name params type
 
