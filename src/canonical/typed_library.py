@@ -69,8 +69,11 @@ def scope_fields(path):
 def value_scope(fields):
     # The exporter uses a reserved packed reflexive row to bind a *value*
     # caption. Such a declaration is an operand, never a proof-search rule.
-    return bool(fields and len(fields) == 5 and fields[1:3] == ["typed", "value"]
-                and fields[4].startswith("~") and fields[4].endswith(" #0 #1 #1 U"))
+    if not fields or len(fields) != 5 or fields[1:3] != ["typed", "value"] or not fields[4].startswith("~"):
+        return False
+    root = fields[4].rsplit("|", 1)[-1].split()
+    return (len(root) >= 7 and root[:2] == ["A", "I"] and root[-4] == "#0"
+            and root[-1] == "U" and root[-2] == root[-3])
 
 
 def has_stored_scopes(db):

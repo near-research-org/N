@@ -6,6 +6,17 @@ from unittest.mock import patch
 
 from src.canonical.compiler import ROOT, CompileError
 from src.canonical.packages import package_build
+from src.canonical.search_scope import program
+
+
+def operands(packed):
+    *rows, root = packed.removeprefix("~").split("|")
+    nodes = []
+    for row in rows:
+        term, = program(row, nodes)
+        nodes.append(term)
+    _, _, equality = program(root, nodes)
+    return equality[1][2], equality[2]
 
 
 class TypedValueImports(unittest.TestCase):
@@ -14,13 +25,13 @@ class TypedValueImports(unittest.TestCase):
         with package_build(source) as build:
             self.assertEqual(len(build.direct), 2)
             program = Path(str(build.source) + ".scope").read_text().splitlines()[1].split("\t")[4]
-            _, left, right, _ = program.removeprefix("~").split("|")
+            left, right = operands(program)
             inputs = []
             for key in build.direct:
                 path = ROOT / "stdlib" / Path(*key.module.split(".")) / (key.name + ".n.scope")
                 row = path.read_text().splitlines()[1].split("\t")
                 self.assertEqual(row[3], key.name)
-                inputs.append(row[4].removeprefix("~").split("|")[1])
+                inputs.append(operands(row[4])[1])
             self.assertEqual([left, right], inputs)
             self.assertNotEqual(left, right)
 
@@ -30,7 +41,8 @@ class TypedValueImports(unittest.TestCase):
             source.write_text("from Arithmetic.Primes import PrimePairs\n"
                               "ε ↑ PrimePairs ≅? ε ↑ PrimePairs\n")
             with package_build(source) as build:
-                self.assertTrue(Path(str(build.source) + ".scope").read_text().rstrip().endswith(" #0 #1 #1 U"))
+                final = Path(str(build.source) + ".scope").read_text().rstrip().rsplit("|", 1)[1].split()
+                self.assertEqual(final[-3], final[-2])
 
     def test_replacing_an_import_changes_the_goal(self):
         source = ROOT / "stdlib/Arithmetic/Primes/PrimePairs.n"
@@ -47,7 +59,7 @@ class TypedValueImports(unittest.TestCase):
             goal.write_text(original.read_text().replace("FoxMooney.ThreeFields", "Alternative"))
             with patch.dict(os.environ, {"N_PATH": str(work)}), package_build(goal) as build:
                 stored = Path(str(build.source) + ".scope").read_text().splitlines()[1]
-            _, left, right, _ = stored.split("\t")[4].removeprefix("~").split("|")
+            left, right = operands(stored.split("\t")[4])
             self.assertEqual(left, right)
 
     def test_unbound_operand_and_colliding_imports_fail(self):

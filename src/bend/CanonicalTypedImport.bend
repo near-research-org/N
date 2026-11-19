@@ -154,11 +154,16 @@ def scope_from_stack(source: Maybe<&2, String>, proof_name: String, stack: Stack
       Some{Comparison{text, proof_name, origin, levels, nodes, statement}}
     case _ _: None{}
 
+def repeats_operand(reversed: List<&2, String>) -> Bool:
+  match reversed:
+    case Con{"U", Con{a, Con{b, Con{"#0", _}}}}: String.eq(a, b)
+    case _: False{}
+
 def atomic_line(iff: Bool, +left: String, +right: String, +tokens: List<&2, String>) -> Maybe<&2, String>:
   # A shared caption may represent both sides when the packed equality
   # actually references the very same stored operand twice.
   +root = String.join(tokens, " ")
-  +same_operand = {String.starts_with(root, "A I ") && String.ends_with(root, " #0 #1 #1 U") : Bool}
+  +same_operand = {String.starts_with(root, "A I ") && repeats_operand(List.reverse(&2, String, tokens)) : Bool}
   comparison_text({Words.word_name(left) && Words.word_name(right) &&
     (Bool.not(String.eq(left, right)) || same_operand) : Bool}, iff, left, right)
 

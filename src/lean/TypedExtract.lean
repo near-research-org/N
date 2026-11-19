@@ -272,9 +272,10 @@ def exportSet (info : ConstantInfo) : MetaM (Option String) := do
   let level ← getLevel d.type
   let words := fun xs : Tokens => String.intercalate " " xs.toList
   let carrier := words (pushExpr #[] d.type)
-  let body := words (pushExpr #[] d.value)
-  let root := "A I " ++ words (pushLevel #[] level) ++ " #0 #1 #1 U"
-  let program := "~" ++ carrier ++ "|" ++ body ++ "|" ++ root
+  let initial : Packed := { seen := ({} : Std.HashMap Expr Nat).insert d.type 0, nodes := #[carrier] }
+  let (operand, packed) := (packExpr d.value).run initial
+  let root := "A I " ++ words (pushLevel #[] level) ++ " #0 " ++ operand ++ " " ++ operand ++ " U"
+  let program := "~" ++ String.intercalate "|" (packed.nodes.push root).toList
   return some (String.intercalate "\t" [d.name.toString, "typed", "value", caption, program])
 
 end NTypedExtract
