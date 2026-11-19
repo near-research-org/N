@@ -350,6 +350,27 @@ class ToolchainTests(unittest.TestCase):
         self.assertTrue(accepted, messages)
         self.assertFalse(lean.check_lean(incomplete, root=ROOT)[0])
 
+    def test_bend_can_expand_all_four_edges_in_a_path_equality(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "RectanglePaths.proof.n"
+            path.write_text("\n".join((
+                "ε↑b ε↓a ≅ ε↑u", "ε↑d ε↓b ≅ ε↑v", "ε↑c ε↓a ≅ ε↑p",
+                "ε↑d ε↓c ≅ ε↑q", "ε↑u ε↑v ≅ ε↑p ε↑q",
+            )) + "\n", encoding="utf-8")
+            generated = lean.emit_source(path)
+        proof = generated.split("theorem Scope1.proves_line5", 1)[1]
+        self.assertEqual(proof.count("-- N selected"), 4)
+        self.assertNotIn("first |", proof)
+        accepted, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(accepted, messages)
+
+    def test_native_search_stops_running_a_rewrite_that_reintroduces_its_symbol(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "CircularExpansion.proof.n"
+            path.write_text("ε↑a ε↑b ≅ ε↑a\nε↑a ≅ ε↑b\n", encoding="utf-8")
+            generated = lean.emit_source(path)
+        self.assertNotIn("-- N selected", generated)
+
     def test_automatic_imports_extend_the_scope_used_by_functions_and_derivatives(self):
         from src.canonical.math import solve_scope
 

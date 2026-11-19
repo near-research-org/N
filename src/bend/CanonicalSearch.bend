@@ -66,74 +66,122 @@ def balance(terms: List<&2, C.Term>, +remaining: List<&2, C.Term>) -> List<&2, C
       balance(rest, add_balance(remove_opposite(remaining, amount, forward),
         C.Spin{base, forward, amount, unit}, remaining))
 
-def balanced(left: List<&2, C.Term>, right: List<&2, C.Term>) -> Bool:
-  List.is_empty(&2, C.Term, balance(reversed(right), balance(left, Nil{})))
+type Path is Data:
+  Path{left: List<&2, C.Term>, right: List<&2, C.Term>,
+       expanded: List<&2, String>, history: List<&2, Step>}
 
-def make_step(applicable: Bool, +name: String, +expansion: List<&2, C.Term>,
-              left: List<&2, C.Term>, right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Maybe<&2, Step>:
-  match applicable:
-    case True{}: Some{Step{line, reverse, substitute(left, name, expansion), substitute(right, name, expansion)}}
-    case False{}: None{}
+def residual(left: List<&2, C.Term>, right: List<&2, C.Term>) -> List<&2, C.Term>:
+  balance(reversed(right), balance(left, Nil{}))
 
-def attempt(pattern: List<&2, C.Term>, +expansion: List<&2, C.Term>, +left: List<&2, C.Term>,
-            +right: List<&2, C.Term>, line: Nat, reverse: Bool) -> Maybe<&2, Step>:
+def make_path(applicable: Bool, +name: String, +expansion: List<&2, C.Term>,
+              +path: Path, line: Nat, reverse: Bool) -> Maybe<&2, Path>:
+  match applicable path:
+    case True{} Path{left, right, expanded, history}:
+      +a = substitute(left, name, expansion)
+      +b = substitute(right, name, expansion)
+      Some{Path{a, b, Con{name, expanded}, Con{Step{line, reverse, a, b}, history}}}
+    case _ _: None{}
+
+def already_expanded(path: Path, name: String) -> Bool:
+  match path:
+    case Path{_, _, expanded, _}: List.contains(~String, ~String.eq, expanded, name)
+
+def attempt(pattern: List<&2, C.Term>, +expansion: List<&2, C.Term>, +path: Path,
+            remaining: List<&2, C.Term>, line: Nat, reverse: Bool) -> Maybe<&2, Path>:
   match pattern:
     case Con{C.Spin{"ε", True{}, +name, False{}}, Nil{}}:
-      make_step({Bool.not(String.eq(name, "τ") || String.eq(name, "ε")) &&
-        epsilon_terms(expansion) && (has_amount(left, name) || has_amount(right, name)) : Bool},
-        name, expansion, left, right, line, reverse)
+      make_path({Bool.not(String.eq(name, "τ") || String.eq(name, "ε") || already_expanded(path, name)) &&
+        epsilon_terms(expansion) && has_amount(remaining, name) : Bool},
+        name, expansion, path, line, reverse)
     case _: None{}
 
-def prepend_step(step: Maybe<&2, Step>, rest: List<&2, Step>) -> List<&2, Step>:
-  match step:
+def prepend_path(path: Maybe<&2, Path>, rest: List<&2, Path>) -> List<&2, Path>:
+  match path:
     case None{}: rest
     case Some{found}: Con{found, rest}
 
-def candidates(facts: List<&2, C.Statement>, +left: List<&2, C.Term>, +right: List<&2, C.Term>) -> List<&2, Step>:
+def candidates(facts: List<&2, C.Statement>, +path: Path,
+               +remaining: List<&2, C.Term>, tail: List<&2, Path>) -> List<&2, Path>:
   match facts:
-    case Nil{}: Nil{}
+    case Nil{}: tail
     case Con{C.Statement{+line, +a, +b}, rest}:
-      prepend_step(attempt(a, b, left, right, line, False{}),
-        prepend_step(attempt(b, a, left, right, line, True{}), candidates(rest, left, right)))
+      prepend_path(attempt(a, b, path, remaining, line, False{}),
+        prepend_path(attempt(b, a, path, remaining, line, True{}), candidates(rest, path, remaining, tail)))
 
-def step_balanced(step: Step) -> Bool:
-  match step:
-    case Step{_, _, left, right}: balanced(left, right)
+def expand_path(+facts: List<&2, C.Statement>, +path: Path, tail: List<&2, Path>) -> List<&2, Path>:
+  match path:
+    case Path{left, right, _, _}: candidates(facts, path, residual(left, right), tail)
 
-def first_balanced(steps: List<&2, Step>, pending: Maybe<&2, Step>) -> Maybe<&2, Step>:
-  match steps pending:
-    case _ Some{step}: Some{step}
-    case Nil{} None{}: None{}
-    case Con{+step, rest} None{}:
-      first_balanced(rest, Bool.pick(Maybe<&2, Step>, step_balanced(step), Some{step}, None{}))
+def expand_all(frontier: List<&2, Path>, +facts: List<&2, C.Statement>) -> List<&2, Path>:
+  match frontier:
+    case Nil{}: Nil{}
+    case Con{path, rest}: expand_path(facts, path, expand_all(rest, facts))
 
-def second_step(first: Step, facts: List<&2, C.Statement>) -> Maybe<&2, Step>:
-  match first:
-    case Step{_, _, left, right}: first_balanced(candidates(facts, left, right), None{})
+def term_key(term: C.Term) -> String:
+  match term:
+    case C.Spin{_, forward, amount, _}: Bool.pick(String, forward, "+", "-") ++ amount
 
-def finish_pair(final: Maybe<&2, Step>, first: Step) -> Plan:
-  match final:
-    case Some{second}: Solved{[first, second]}
-    case None{}: Unresolved{}
+def term_order(a: C.Term, b: C.Term) -> Bool:
+  String.is_le(term_key(a), term_key(b))
 
-def find_pair(frontier: List<&2, Step>, +facts: List<&2, C.Statement>, pending: Plan) -> Plan:
-  match frontier pending:
+# The remaining choices depend on the net coefficients and the names
+# already expanded. Equivalent paths can share the same search state.
+def path_key(path: Path) -> String:
+  match path:
+    case Path{left, right, expanded, _}:
+      String.join(List.sort(~String, ~String.is_le, expanded), ",") ++ "|" ++
+        C.terms_json(List.sort(~C.Term, ~term_order, residual(left, right)))
+
+def deduplicate(paths: List<&2, Path>, +seen: List<&2, String>) -> List<&2, Path>:
+  match paths:
+    case Nil{}: Nil{}
+    case Con{+path, rest}:
+      +key = path_key(path)
+      +already = List.contains(~String, ~String.eq, seen, key)
+      prepend_path(Bool.pick(Maybe<&2, Path>, already, None{}, Some{path}),
+        deduplicate(rest, Bool.pick(List<&2, String>, already, seen, Con{key, seen})))
+
+def close_path(path: Path) -> Plan:
+  match path:
+    case Path{left, right, _, history}:
+      Bool.pick(Plan, List.is_empty(&2, C.Term, residual(left, right)),
+        Solved{List.reverse(&2, Step, history)}, Unresolved{})
+
+def first_solution(paths: List<&2, Path>, pending: Plan) -> Plan:
+  match paths pending:
     case _ Solved{steps}: Solved{steps}
     case Nil{} Unresolved{}: Unresolved{}
-    case Con{+step, rest} Unresolved{}:
-      find_pair(rest, facts, finish_pair(second_step(step, facts), step))
+    case Con{path, rest} Unresolved{}: first_solution(rest, close_path(path))
 
-def prefer_shortest(single: Maybe<&2, Step>, candidates: List<&2, Step>, facts: List<&2, C.Statement>) -> Plan:
-  match single:
-    case Some{step}: Solved{[step]}
-    case None{}: find_pair(candidates, facts, Unresolved{})
+def eligible_name(terms: List<&2, C.Term>, +names: List<&2, String>) -> List<&2, String>:
+  match terms:
+    case Con{C.Spin{"ε", True{}, +name, False{}}, Nil{}}:
+      Bool.pick(List<&2, String>, {String.eq(name, "τ") || String.eq(name, "ε") ||
+        List.contains(~String, ~String.eq, names, name) : Bool}, names, Con{name, names})
+    case _: names
+
+def scope_names(facts: List<&2, C.Statement>, names: List<&2, String>) -> List<&2, String>:
+  match facts:
+    case Nil{}: names
+    case Con{C.Statement{_, a, b}, rest}: scope_names(rest, eligible_name(a, eligible_name(b, names)))
+
+def search_layers(fuel: Nat, frontier: List<&2, Path>, pending: Plan,
+                  +facts: List<&2, C.Statement>) -> Plan:
+  match fuel frontier pending:
+    case _ _ Solved{steps}: Solved{steps}
+    case _ Nil{} Unresolved{}: Unresolved{}
+    case 0n _ Unresolved{}: Unresolved{}
+    case 1n+remaining Con{head, tail} Unresolved{}:
+      +next = deduplicate(expand_all(Con{head, tail}, facts), Nil{})
+      search_layers(remaining, next, first_solution(next, Unresolved{}), facts)
 
 def start_search(valid: Bool, +facts: List<&2, C.Statement>, left: List<&2, C.Term>, right: List<&2, C.Term>) -> Plan:
   match valid:
     case False{}: Unresolved{}
     case True{}:
-      +frontier = candidates(facts, left, right)
-      prefer_shortest(first_balanced(frontier, None{}), frontier, facts)
+      +root = {Path{left, right, Nil{}, Nil{}} : Path}
+      # Each step expands a previously unused name, so the scope bounds the path.
+      search_layers(List.length(&2, String, scope_names(facts, Nil{})), [root], close_path(root), facts)
 
 def plan(facts: List<&2, C.Statement>, +left: List<&2, C.Term>, +right: List<&2, C.Term>) -> Plan:
   start_search({epsilon_terms(left) && epsilon_terms(right) : Bool}, facts, left, right)
