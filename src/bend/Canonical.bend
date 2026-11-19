@@ -78,26 +78,37 @@ def utf_go(bytes: String, st: UTFState) -> UTFState:
     case SCon{Chr{b}, tail}:
       utf_go(tail, utf_step(b, st))
 
+type Term is Data:
+  Spin{base: String, forward: Bool, amount: String, unit: Bool}
+
+type Statement is Data:
+  Statement{line: Nat, left: List<&2, Term>, right: List<&2, Term>}
+
+type Scope is Data:
+  Scope{statements: List<&2, Statement>}
+
 type LineState is Data:
   LS{ok: Bool, phase: U32, base: String, forward: Bool, amount: String,
-     left: String, right: String, compared: Bool, count: Nat}
+     left: List<&2, Term>, right: List<&2, Term>, compared: Bool, count: Nat}
 
-def join_nonempty(empty: Bool, before: String, after: String) -> String:
-  match empty:
-    case True{}:
+def join_parts(left_empty: Bool, right_empty: Bool, separator: String, before: String, after: String) -> String:
+  match left_empty right_empty:
+    case True{} _:
       after
-    case False{}:
-      before ++ "," ++ after
+    case False{} True{}:
+      before
+    case False{} False{}:
+      before ++ separator ++ after
 
-def join(+before: String, after: String) -> String:
-  join_nonempty(String.is_empty(before), before, after)
+def join(separator: String, +before: String, +after: String) -> String:
+  join_parts(String.is_empty(before), String.is_empty(after), separator, before, after)
 
-def append_term(compared: Bool, term: String, left: String, right: String, count: Nat) -> LineState:
+def append_term(compared: Bool, term: Term, left: List<&2, Term>, right: List<&2, Term>, count: Nat) -> LineState:
   match compared:
     case False{}:
-      LS{True{}, 0, "", True{}, "", join(left, term), right, False{}, 1n+count}
+      LS{True{}, 0, "", True{}, "", Con{term, left}, right, False{}, 1n+count}
     case True{}:
-      LS{True{}, 0, "", True{}, "", left, join(right, term), True{}, 1n+count}
+      LS{True{}, 0, "", True{}, "", left, Con{term, right}, True{}, 1n+count}
 
 def term_json(base: String, forward: Bool, amount: String, unit: Bool) -> String:
   "{\"base\":\"" ++ base ++ "\",\"direction\":" ++
@@ -105,7 +116,7 @@ def term_json(base: String, forward: Bool, amount: String, unit: Bool) -> String
   Bool.pick(String, unit, ",\"unit\":\"τ\"}", "}")
 
 def bad_line() -> LineState:
-  LS{False{}, 0, "", True{}, "", "", "", False{}, 0n}
+  LS{False{}, 0, "", True{}, "", Nil{}, Nil{}, False{}, 0n}
 
 def phase_atom(ok: Bool, char: String, st: LineState) -> LineState:
   match ok st:
@@ -119,12 +130,12 @@ def phase_compare(ok: Bool, st: LineState) -> LineState:
     case False{} _:
       bad_line()
     case True{} LS{_, _, _, _, _, left, _, _, _}:
-      LS{True{}, 0, "", True{}, "", left, "", True{}, 0n}
+      LS{True{}, 0, "", True{}, "", left, Nil{}, True{}, 0n}
 
 def phase_zero(is_iso: Bool, +cp: U32, +st: LineState) -> LineState:
   match is_iso st:
     case True{} LS{_, _, _, _, _, +left, _, +compared, _}:
-      phase_compare({Bool.not(compared) && Bool.not(String.is_empty(left)) : Bool}, st)
+      phase_compare({Bool.not(compared) && Bool.not(List.is_empty(&2, Term, left)) : Bool}, st)
     case False{} _:
       phase_atom(Letters.is_letter(cp), Char.show(Chr{cp}), st)
 
@@ -140,7 +151,7 @@ def phase_amount_letter(valid: Bool, amount: String, st: LineState) -> LineState
     case False{} _:
       bad_line()
     case True{} LS{_, _, base, forward, _, left, right, compared, count}:
-      append_term(compared, term_json(base, forward, amount, False{}), left, right, count)
+      append_term(compared, Spin{base, forward, amount, False{}}, left, right, count)
 
 def phase_amount(paren: Bool, +cp: U32, st: LineState) -> LineState:
   match paren st:
@@ -168,7 +179,7 @@ def phase_close(valid: Bool, st: LineState) -> LineState:
     case False{} _:
       bad_line()
     case True{} LS{_, _, base, forward, amount, left, right, compared, count}:
-      append_term(compared, term_json(base, forward, amount, True{}), left, right, count)
+      append_term(compared, Spin{base, forward, amount, True{}}, left, right, count)
 
 def parse_phase(+cp: U32, +st: LineState) -> LineState:
   match st:
@@ -208,14 +219,10 @@ def parse_chars(chars: String, st: LineState) -> LineState:
 type ParsedLine is Data:
   Blank{}
   Invalid{}
-  Parsed{json: String}
+  Parsed{statement: Statement}
 
-def line_ready(compared: Bool, +line: Nat, left: String, right: String) -> ParsedLine:
-  match compared:
-    case False{}:
-      Parsed{"{\"line\":" ++ Nat.show(line) ++ ",\"lhs\":[" ++ left ++ "],\"rhs\":null}"}
-    case True{}:
-      Parsed{"{\"line\":" ++ Nat.show(line) ++ ",\"lhs\":[" ++ left ++ "],\"rhs\":[" ++ right ++ "]}"}
+def line_ready(line: Nat, left: List<&2, Term>, right: List<&2, Term>) -> ParsedLine:
+  Parsed{Statement{line, List.reverse(&2, Term, left), List.reverse(&2, Term, right)}}
 
 def line_empty(empty: Bool, compared: Bool) -> ParsedLine:
   match empty compared:
@@ -227,35 +234,35 @@ def line_empty(empty: Bool, compared: Bool) -> ParsedLine:
 def finish_line(st: LineState, line: Nat) -> ParsedLine:
   match st:
     case LS{True{}, 0, _, _, _, +left, _, compared, 0n}:
-      line_empty(String.is_empty(left), compared)
-    case LS{True{}, 0, _, _, _, left, right, compared, 1n+_}:
-      line_ready(compared, line, left, right)
+      line_empty(List.is_empty(&2, Term, left), compared)
+    case LS{True{}, 0, _, _, _, left, right, _, 1n+_}:
+      line_ready(line, left, right)
     case _:
       Invalid{}
 
 type DocumentState is Data:
-  DS{error: String, line: Nat, scope: String, scopes: String, statements: Nat, scope_count: Nat}
+  DS{error: String, line: Nat, scope: List<&2, Statement>, scopes: List<&2, Scope>, statements: Nat, scope_count: Nat}
 
-def flush_scope(empty: Bool, error: String, line: Nat, scope: String, scopes: String, count: Nat, scope_count: Nat) -> DocumentState:
+def flush_scope(empty: Bool, error: String, line: Nat, scope: List<&2, Statement>, scopes: List<&2, Scope>, count: Nat, scope_count: Nat) -> DocumentState:
   match empty:
     case True{}:
-      DS{error, line, "", scopes, count, scope_count}
+      DS{error, line, Nil{}, scopes, count, scope_count}
     case False{}:
-      DS{error, line, "", join(scopes, "{\"statements\":[" ++ scope ++ "]}"), count, 1n+scope_count}
+      DS{error, line, Nil{}, Con{Scope{List.reverse(&2, Statement, scope)}, scopes}, count, 1n+scope_count}
 
 def document_line(parsed: ParsedLine, st: DocumentState) -> DocumentState:
   match parsed st:
     case Blank{} DS{error, line, +scope, scopes, count, scope_count}:
-      flush_scope(String.is_empty(scope), error, 1n+line, scope, scopes, count, scope_count)
+      flush_scope(List.is_empty(&2, Statement, scope), error, 1n+line, scope, scopes, count, scope_count)
     case Invalid{} DS{_, +line, scope, scopes, count, scope_count}:
       DS{"invalid canonical N syntax at line " ++ Nat.show(line), 1n+line, scope, scopes, count, scope_count}
-    case Parsed{json} DS{error, line, scope, scopes, count, scope_count}:
-      DS{error, 1n+line, join(scope, json), scopes, 1n+count, scope_count}
+    case Parsed{statement} DS{error, line, scope, scopes, count, scope_count}:
+      DS{error, 1n+line, Con{statement, scope}, scopes, 1n+count, scope_count}
 
 def document_step(raw: String, +st: DocumentState) -> DocumentState:
   match st:
     case DS{_, line, _, _, _, _}:
-      document_line(finish_line(parse_chars(raw, LS{True{}, 0, "", True{}, "", "", "", False{}, 0n}), line), st)
+      document_line(finish_line(parse_chars(raw, LS{True{}, 0, "", True{}, "", Nil{}, Nil{}, False{}, 0n}), line), st)
 
 def document_go(lines: List<&2, String>, st: DocumentState) -> DocumentState:
   match lines:
@@ -266,16 +273,16 @@ def document_go(lines: List<&2, String>, st: DocumentState) -> DocumentState:
 
 type Compilation is Data:
   Rejected{message: String}
-  Compiled{json: String, scopes: Nat, statements: Nat}
+  Compiled{document: List<&2, Scope>, scopes: Nat, statements: Nat}
 
-def finish_document_error(empty_error: Bool, error: String, scopes: String, count: Nat, scope_count: Nat) -> Compilation:
+def finish_document_error(empty_error: Bool, error: String, scopes: List<&2, Scope>, count: Nat, scope_count: Nat) -> Compilation:
   match empty_error count:
     case False{} _:
       Rejected{error}
     case True{} 0n:
       Rejected{"empty canonical N file"}
     case True{} 1n+p:
-      Compiled{"{\"version\":1,\"scopes\":[" ++ scopes ++ "]}\n", scope_count, 1n+p}
+      Compiled{List.reverse(&2, Scope, scopes), scope_count, 1n+p}
 
 def finish_document(st: DocumentState) -> Compilation:
   match st:
@@ -285,14 +292,51 @@ def finish_document(st: DocumentState) -> Compilation:
 def final_flush(st: DocumentState) -> Compilation:
   match st:
     case DS{error, line, +scope, scopes, count, scope_count}:
-      finish_document(flush_scope(String.is_empty(scope), error, line, scope, scopes, count, scope_count))
+      finish_document(flush_scope(List.is_empty(&2, Statement, scope), error, line, scope, scopes, count, scope_count))
 
 def compile_unicode(st: UTFState) -> Compilation:
   match st:
     case UTF{True{}, 0, _, _, reversed}:
-      final_flush(document_go(String.lines(String.reverse(reversed)), DS{"", 1n, "", "", 0n, 0n}))
+      final_flush(document_go(String.lines(String.reverse(reversed)), DS{"", 1n, Nil{}, Nil{}, 0n, 0n}))
     case _:
       Rejected{"input is not valid UTF-8"}
 
 def compile(raw: Bytes.Bytes) -> Compilation:
   compile_unicode(utf_go(Bytes.to_string(raw), UTF{True{}, 0, 0, 0, ""}))
+
+def terms_json(terms: List<&2, Term>) -> String:
+  match terms:
+    case Nil{}:
+      ""
+    case Con{Spin{base, forward, amount, unit}, rest}:
+      join(",", term_json(base, forward, amount, unit), terms_json(rest))
+
+def expression_json(empty: Bool, terms: List<&2, Term>) -> String:
+  match empty:
+    case True{}:
+      "null"
+    case False{}:
+      "[" ++ terms_json(terms) ++ "]"
+
+def statement_json(statement: Statement) -> String:
+  match statement:
+    case Statement{line, left, +right}:
+      "{\"line\":" ++ Nat.show(line) ++ ",\"lhs\":[" ++ terms_json(left) ++ "],\"rhs\":" ++
+      expression_json(List.is_empty(&2, Term, right), right) ++ "}"
+
+def statements_json(statements: List<&2, Statement>) -> String:
+  match statements:
+    case Nil{}:
+      ""
+    case Con{statement, rest}:
+      join(",", statement_json(statement), statements_json(rest))
+
+def scopes_json(scopes: List<&2, Scope>) -> String:
+  match scopes:
+    case Nil{}:
+      ""
+    case Con{Scope{statements}, rest}:
+      join(",", "{\"statements\":[" ++ statements_json(statements) ++ "]}", scopes_json(rest))
+
+def document_json(scopes: List<&2, Scope>) -> String:
+  "{\"version\":1,\"scopes\":[" ++ scopes_json(scopes) ++ "]}\n"

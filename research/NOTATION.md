@@ -77,7 +77,9 @@ become determined by the statements, or have several possible assignments.
 A new relation does not automatically select a unique value. Renaming a
 bound symbol consistently changes no mathematical content.
 
-Introduce a half-turn through composition, in an **amount-comparison scope**:
+When a comparison introduces an amount, write the reference amount or the
+composition of known amounts on the left, and introduce the new symbol on
+the right. Introduce a half-turn in an **amount-comparison scope**:
 
 ```text
 ε↑τ ≅ ε↑π ε↑π
