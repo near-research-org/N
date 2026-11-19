@@ -7,6 +7,7 @@ import ./Canonical.bend as C
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalLemmaSearch.bend as Lemmas
 import ./CanonicalWords.bend as Words
+import ./MathModules.bend as Vocabulary
 import ./ConjectureMarker.bend as Marker
 import ./ModuleHeader.bend as Header
 import ./TypedValues.bend as Values
@@ -395,28 +396,16 @@ def present(entries: List<&2, PkgEntry>, +key: PkgKey) -> Bool:
     case Nil{}: False{}
     case Con{entry, rest}: {key_eq(key, entry_key(entry)) || present(rest, key) : Bool}
 
-def matches_amount(name: String, item: PkgEntry) -> Bool:
-  match item:
-    case PkgEntry{other, _, _, _, _, _, _, _, _, is_amount, _}: {is_amount && String.eq(name, key_name(other)) : Bool}
-
-def duplicate_amount(entries: List<&2, PkgEntry>, +name: String) -> Bool:
-  match entries:
-    case Nil{}: False{}
-    case Con{entry, rest}: {matches_amount(name, entry) || duplicate_amount(rest, name) : Bool}
-
-def conflict(entry: PkgEntry, +installed: List<&2, PkgEntry>, +reserved: List<&2, String>) -> String:
+def conflict(entry: PkgEntry, installed: List<&2, PkgEntry>, +reserved: List<&2, String>) -> String:
   match entry:
-    case PkgEntry{key, +file, _, scope, order, _, _, _, _, amount, _}:
-      +files = map_data(~PkgEntry, ~String, ~(entry_file), installed)
-      +name = key_name(key)
+    case PkgEntry{_, +file, _, scope, order, _, _, _, _, _, _}:
+      +files = map_data(~PkgEntry, ~String, ~entry_file, installed)
       +available = List.append(&2, String, files, reserved)
       +filename_conflict = List.contains(~String, ~String.eq, available, file)
       +metadata_conflict = {has_value(String, scope) && List.contains(~String, ~String.eq, reserved, file ++ ".scope") ||
         has_value(String, order) && List.contains(~String, ~String.eq, reserved, file ++ ".order") : Bool}
-      +duplicate_amount = {amount && duplicate_amount(installed, name) : Bool}
       Bool.pick(String, filename_conflict, "Package filename collision: " ++ file,
-        Bool.pick(String, metadata_conflict, "Package metadata collision: " ++ file,
-          Bool.pick(String, duplicate_amount, "Conflicting amount imports for " ++ name, "")))
+        Bool.pick(String, metadata_conflict, "Package metadata collision: " ++ file, ""))
 
 def dependency_jobs(deps: List<&2, PkgKey>, +ancestors: List<&2, PkgKey>, tail: List<&2, PkgJob>) -> List<&2, PkgJob>:
   match deps:
@@ -547,7 +536,7 @@ def scan_child(info: Result<&1, &1, U32 & String, Fs.Info>, valid_dir: Bool, +le
         return ScanState{dirs, result}
     case Done{Fs.Info{Fs.Regular{}, _, _}} _:
       +name = omit_suffix(omit_suffix(leaf, ".n"), ".conjecture")
-      +usable = {String.ends_with(leaf, ".n") && Bool.not(String.is_empty(module_name)) && Words.valid_name(name) : Bool}
+      +usable = {String.ends_with(leaf, ".n") && Bool.not(String.is_empty(module_name)) && Words.valid_label(name) : Bool}
       +next = Bool.pick(List<&2, PkgCandidate>, usable, Con{PkgCandidate{PkgKey{module_name, name}, path}, result}, result)
       IO.pure(ScanState, ScanState{todo, next})
     case _ _: IO.pure(ScanState, ScanState{todo, result})
@@ -580,35 +569,35 @@ def optional_candidates(discover: Bool, paths: List<&2, String>) -> IO(List<&2, 
     case False{}: IO.pure(List<&2, PkgCandidate>, Nil{})
     case True{}: scan(65536n, ScanState{root_tasks(paths), Nil{}})
 
-def discovery_eligible(direct: List<&2, PkgKey>, +name: String) -> Bool:
-  match direct:
-    case Nil{}: True{}
-    case Con{key, rest}: {Bool.not(String.eq(key_name(key), name)) && discovery_eligible(rest, name) : Bool}
+def staged_candidate(entry: PkgEntry, key: PkgKey, allow_statements: Bool, original: List<&2, PkgEntry>,
+    updated: List<&2, PkgEntry>) -> List<&2, PkgEntry>:
+  match entry:
+    case PkgEntry{_, _, _, _, _, _, _, _, +value, +amount, _}:
+      Bool.pick(List<&2, PkgEntry>, {allow_statements || amount || Bool.not(String.is_empty(value)) : Bool}, updated, original)
 
-def discovered(result: Result<&2, &2, String, List<&2, PkgEntry>>, fallback: List<&2, PkgEntry>)
-    -> List<&2, PkgEntry>:
+def discovered(result: Result<&2, &2, String, List<&2, PkgEntry>>, key: PkgKey, allow_statements: Bool,
+    fallback: List<&2, PkgEntry>) -> List<&2, PkgEntry>:
   match result:
-    case Done{updated}: updated
-    case Fail{_}: fallback
+    case Done{Con{+entry, rest}}: staged_candidate(entry, key, allow_statements, fallback, Con{entry, rest})
+    case _: fallback
 
-def discover_candidate(eligible: Bool, key: PkgKey, +context: PkgContext, +entries: List<&2, PkgEntry>)
-    -> IO(List<&2, PkgEntry>):
-  match eligible:
-    case False{}: IO.pure(List<&2, PkgEntry>, entries)
-    case True{}:
+def discover_candidate(skip: Bool, +key: PkgKey, allow_statements: Bool, context: PkgContext,
+    +entries: List<&2, PkgEntry>) -> IO(List<&2, PkgEntry>):
+  match skip:
+    case True{}: IO.pure(List<&2, PkgEntry>, entries)
+    case False{}:
       do IO<List<&2, PkgEntry>>:
-        built : Result<&2, &2, String, List<&2, PkgEntry>> <- walk([Visit{key, Nil{}, True{}}], context, entries)
-        return discovered(built, entries)
+        built : Result<&2, &2, String, List<&2, PkgEntry>> <- walk([Visit{key, Nil{}, False{}}], context, entries)
+        return discovered(built, key, allow_statements, entries)
 
-def discover_entries(catalog: List<&2, PkgCandidate>, +direct: List<&2, PkgKey>, +context: PkgContext,
+def discover_entries(catalog: List<&2, PkgCandidate>, +context: PkgContext, +allow_statements: Bool,
     +entries: List<&2, PkgEntry>) -> IO(List<&2, PkgEntry>):
   match catalog:
     case Nil{}: IO.pure(List<&2, PkgEntry>, entries)
     case Con{PkgCandidate{+key, _}, tail}:
       do IO<List<&2, PkgEntry>>:
-        updated : List<&2, PkgEntry> <- discover_candidate(
-          {discovery_eligible(direct, key_name(key)) && Bool.not(present(entries, key)) : Bool}, key, context, entries)
-        discover_entries(tail, direct, context, updated)
+        updated : List<&2, PkgEntry> <- discover_candidate(present(entries, key), key, allow_statements, context, entries)
+        discover_entries(tail, context, allow_statements, updated)
 
 def string_values(pairs: List<&2, Sigma<&2, &2, String, _ => J.Val>>) -> Bool:
   match pairs:
@@ -679,12 +668,32 @@ def write_siblings(names: List<&2, String>, +parent: String, +folder: String, +b
         write_sibling(String.eq(name, base), name, parent, folder)
         write_siblings(rest, parent, folder, base)
 
-def amount_rows(entries: List<&2, PkgEntry>) -> List<&2, String>:
+def amount_exports(entries: List<&2, PkgEntry>, +direct: List<&2, PkgKey>) -> List<&2, Vocabulary.Export>:
   match entries:
     case Nil{}: Nil{}
-    case Con{PkgEntry{key, file, _, _, _, _, _, _, _, True{}, _}, rest}:
-      Con{key_name(key) ++ "\t" ++ file, amount_rows(rest)}
-    case Con{_, tail}: amount_rows(tail)
+    case Con{PkgEntry{+key, _, _, _, _, digest, _, _, _, True{}, _}, rest}:
+      Con{Vocabulary.Export{qualified(key), key_name(key), digest, List.contains(~PkgKey, ~key_eq, direct, key)},
+        amount_exports(rest, direct)}
+    case Con{_, rest}: amount_exports(rest, direct)
+
+def rewrite_refs(deps: List<&2, PkgKey>) -> String:
+  match deps:
+    case Nil{}: ""
+    case Con{+key, rest}: "\t" ++ key_name(key) ++ "=" ++ qualified(key) ++ rewrite_refs(rest)
+
+def binding_row(alias: String, file: String, label: String, deps: List<&2, PkgKey>) -> String:
+  alias ++ "\t" ++ file ++ "\t" ++ label ++ rewrite_refs(deps)
+
+def amount_rows(entries: List<&2, PkgEntry>, +exports: List<&2, Vocabulary.Export>) -> List<&2, String>:
+  match entries:
+    case Nil{}: Nil{}
+    case Con{PkgEntry{+key, +file, _, _, _, _, _, _, _, True{}, +deps}, rest}:
+      +name = key_name(key)
+      +qualified_name = qualified(key)
+      +tail : List<&2, String> = Con{binding_row(qualified_name, file, name, deps), amount_rows(rest, exports)}
+      List.filter.put(String, binding_row(name, file, name, deps), tail,
+        List.contains(~String, ~String.eq, Vocabulary.keys(Vocabulary.choices(name, exports)), qualified_name))
+    case Con{_, rest}: amount_rows(rest, exports)
 
 def rule_rows(entries: List<&2, PkgEntry>) -> List<&2, String>:
   match entries:
@@ -715,54 +724,60 @@ def manifest(entries: List<&2, PkgEntry>, +records: Map<&2, J.Val>, +files: Map<
       manifest(rest, Map.set(&2, J.Val, records, name, entry_json(entry)),
         Map.set(&2, J.Val, files, name, entry_links(entry)))
 
-def selected_value(found: Maybe<&2, PkgEntry>, key: PkgKey, tail: List<&2, Sigma<&2, &2, String, _ => String>>)
-    -> List<&2, Sigma<&2, &2, String, _ => String>>:
-  match found:
-    case Some{PkgEntry{_, _, _, _, _, _, _, _, "", _, _}}: tail
-    case Some{PkgEntry{_, _, _, _, _, _, _, _, row, _, _}}: Con{(key_name(key), row), tail}
-    case _: tail
-
-def entry_for(+key: PkgKey, entries: List<&2, PkgEntry>) -> Maybe<&2, PkgEntry>:
+def value_exports(entries: List<&2, PkgEntry>, +direct: List<&2, PkgKey>) -> List<&2, Vocabulary.Export>:
   match entries:
-    case Nil{}: None{}
-    case Con{+entry, rest}: Bool.pick(Maybe<&2, PkgEntry>, key_eq(key, entry_key(entry)), Some{entry}, entry_for(key, rest))
-
-def selected_values(keys: List<&2, PkgKey>, +entries: List<&2, PkgEntry>) -> List<&2, Sigma<&2, &2, String, _ => String>>:
-  match keys:
     case Nil{}: Nil{}
-    case Con{+key, rest}: selected_value(entry_for(key, entries), key, selected_values(rest, entries))
+    case Con{PkgEntry{_, _, _, _, _, _, _, _, "", _, _}, rest}: value_exports(rest, direct)
+    case Con{PkgEntry{+key, _, _, _, _, digest, _, _, _, _, _}, rest}:
+      Con{Vocabulary.Export{qualified(key), key_name(key), digest, List.contains(~PkgKey, ~key_eq, direct, key)},
+        value_exports(rest, direct)}
 
-def same_value(found: Map<&2, String> & String, +value: String) -> Bool:
-  (_, +seen) = found
-  {String.is_empty(seen) || String.eq(seen, value) : Bool}
+def selected_value(entries: List<&2, PkgEntry>, +key: String) -> String:
+  match entries:
+    case Nil{}: ""
+    case Con{PkgEntry{own, _, _, _, _, _, _, _, value, _, _}, rest}:
+      Bool.pick(String, String.eq(key, qualified(own)), value, selected_value(rest, key))
 
-def distinct_values(values: List<&2, Sigma<&2, &2, String, _ => String>>, +past: Map<&2, String>) -> Bool:
-  match values:
-    case Nil{}: True{}
-    case Con{(+name, +value), rest}: {same_value(Map.get(String, "", past, name), value) &&
-      distinct_values(rest, Map.set(&2, String, past, name, value)) : Bool}
+def value_as(parsed: Maybe<&2, Values.Value>, label: String) -> Maybe<&2, Values.Value>:
+  match parsed:
+    case None{}: None{}
+    case Some{Values.Value{_, level, nodes}}: Some{Values.Value{label, level, nodes}}
 
-def value_rows(values: List<&2, Sigma<&2, &2, String, _ => String>>) -> List<&2, String>:
-  match values:
-    case Nil{}: Nil{}
-    case Con{(_, value), tail}: Con{value, value_rows(tail)}
+def bound_value(entries: List<&2, PkgEntry>, key: String, label: String) -> Maybe<&2, Values.Value>:
+  value_as(Values.read(String.split(selected_value(entries, key), '\t')), label)
 
-def write_value_scope(linked: Result<&2, &2, String, String>, entry: String) -> IO(Unit):
+def write_value_scope(linked: Result<&2, &2, String, String>, +entry: String, stage: String,
+    keys: List<&2, String>) -> IO(Unit):
   match linked:
-    case Done{scope}: FileIO.write_all(entry ++ ".scope", scope)
+    case Done{scope}:
+      do IO<Unit>:
+        FileIO.write_all(entry ++ ".scope", scope)
+        FileIO.write_all(Fs.path.join(stage, "resolved.json"), J.encode(J.Arr{map_data(~String, ~J.Val, ~(s => J.Str{s}), keys)}))
     case Fail{message}: IO.die(Unit, 1, message)
 
-def link_distinct(distinct: Bool, values: List<&2, Sigma<&2, &2, String, _ => String>>, entry: String, body: String) -> IO(Unit):
-  match distinct:
-    case True{}: write_value_scope(Values.link(source_compilation(body, True{}), value_rows(values)), entry)
-    case False{}: IO.die(Unit, 1, "Ambiguous imported typed value name")
+def typed_choices(left: List<&2, String>, right: List<&2, String>, +a: String, +b: String, +entries: List<&2, PkgEntry>,
+    entry: String, stage: String) -> IO(Unit):
+  match left right:
+    case Nil{} Nil{}: IO.pure(Unit, Unit{})
+    case Con{+first, Nil{}} Con{+second, Nil{}}:
+      write_value_scope(Values.equality(bound_value(entries, first, a), bound_value(entries, second, b)), entry, stage,
+        Bool.pick(List<&2, String>, String.eq(first, second), [first], [first, second]))
+    case _ _:
+      +reads = List.append(&2, String, left, right)
+      IO.die(Unit, 1, "Cannot resolve typed comparison " ++ a ++ " ≅ " ++ b ++ " with exports " ++ String.join(reads, ", "))
 
-def link_values(+values: List<&2, Sigma<&2, &2, String, _ => String>>, entry: String, body: String,
-    scope: Maybe<&2, String>, order: Maybe<&2, String>) -> IO(Unit):
-  match values scope order:
-    case Nil{} _ _: IO.pure(Unit, Unit{})
-    case _ None{} None{}: link_distinct(distinct_values(values, Map.new(&2, String)), values, entry, body)
-    case _ _ _: IO.die(Unit, 1, "A typed value comparison takes its meaning from its imports")
+def link_operands(parsed: Values.Operands, +entries: List<&2, PkgEntry>, +exports: List<&2, Vocabulary.Export>,
+    entry: String, stage: String) -> IO(Unit):
+  match parsed:
+    case Values.NoOperands{}: IO.pure(Unit, Unit{})
+    case Values.ComparisonOperands{+a, +b}: typed_choices(Vocabulary.keys(Vocabulary.choices(a, exports)),
+      Vocabulary.keys(Vocabulary.choices(b, exports)), a, b, entries, entry, stage)
+
+def link_values(scope: Maybe<&2, String>, order: Maybe<&2, String>, body: String, entries: List<&2, PkgEntry>,
+    exports: List<&2, Vocabulary.Export>, entry: String, stage: String) -> IO(Unit):
+  match scope order:
+    case None{} None{}: link_operands(Values.operands(source_compilation(body, True{})), entries, exports, entry, stage)
+    case _ _: IO.pure(Unit, Unit{})
 
 def write_list(rows: List<&2, String>, file: String) -> IO(Unit):
   match rows:
@@ -814,14 +829,14 @@ def materialize(+entries: List<&2, PkgEntry>, +direct: List<&2, PkgKey>, +source
         +symlinks : List<&2, String> = without_companions(reserved, base)
         write_siblings(symlinks, parent, folder, base)
         write_packages(entries, folder)
-        write_list(List.sort(~String, ~String.is_le, amount_rows(entries)), Fs.path.join(folder, ".n-amount-imports"))
+        write_list(List.sort(~String, ~String.is_le, amount_rows(entries, amount_exports(entries, direct))), Fs.path.join(folder, ".n-amount-imports"))
         prior : Maybe<&2, String> <- optional(catalog)
         write_rules(rule_rows(entries), catalog, prior)
-        link_values(selected_values(direct, entries), entry, body, scope, order)
+        link_values(scope, order, body, entries, value_exports(entries, direct), entry, stage)
         persist_stage(stage, entry, direct, entries)
 
 def resolve_catalog(+direct: List<&2, PkgKey>, +available: List<&2, PkgCandidate>, roots: List<&2, String>,
-    +source: String, +stage: String, body: String) -> IO(Unit):
+    +source: String, +stage: String, body: String, discover: Bool) -> IO(Unit):
   match direct available:
     case Nil{} Nil{}: persist_stage(stage, source, Nil{}, Nil{})
     case _ _:
@@ -833,7 +848,7 @@ def resolve_catalog(+direct: List<&2, PkgKey>, +available: List<&2, PkgCandidate
         +context : PkgContext = PkgContext{roots, source, pins, reserved}
         built : Result<&2, &2, String, List<&2, PkgEntry>> <- walk(dependency_jobs(direct, Nil{}, Nil{}), context, Nil{})
         explicit : List<&2, PkgEntry> <- require_entries(built)
-        all : List<&2, PkgEntry> <- discover_entries(available, direct, context, explicit)
+        all : List<&2, PkgEntry> <- discover_entries(available, context, discover, explicit)
         materialize(List.reverse(&2, PkgEntry, all), direct, source, stage, body, reserved)
 
 def resolve_all(top: PkgSourceParts, root: String, source: String, stage: String, discover: Bool) -> IO(Unit):
@@ -842,17 +857,8 @@ def resolve_all(top: PkgSourceParts, root: String, source: String, stage: String
     case PkgSourceParts{direct, body}:
       do IO<Unit>:
         +roots : List<&2, String> <- package_roots(root)
-        available : List<&2, PkgCandidate> <- optional_candidates(discover, roots)
-        resolve_catalog(direct, available, roots, source, stage, body)
-
-def resolve(top: PkgSourceParts, +root: String, +source: String, +stage: String, discover: Bool) -> IO(Unit):
-  match top:
-    case BadHeader{}: IO.die(Unit, 1, "expected from Module import declaration at the start of the file")
-    case PkgSourceParts{Nil{}, _}:
-      match discover:
-        case False{}: persist_stage(stage, source, Nil{}, Nil{})
-        case True{}: resolve_all(top, root, source, stage, True{})
-    case _: resolve_all(top, root, source, stage, discover)
+        available : List<&2, PkgCandidate> <- optional_candidates(True{}, roots)
+        resolve_catalog(direct, available, roots, source, stage, body, discover)
 
 def link(root: String, source: String, stage: String, discover: Bool) -> IO(Unit):
   do IO<Unit>:
@@ -860,7 +866,7 @@ def link(root: String, source: String, stage: String, discover: Bool) -> IO(Unit
     +work : String <- IO.try(String, realpath(stage))
     +original : String <- read_raw(absolute)
     write_raw(Fs.path.join(work, "original"), original)
-    resolve(split_source(original), root, absolute, work, discover)
+    resolve_all(split_source(original), root, absolute, work, discover)
 
 def checked_json(parsed: Maybe<&2, J.Val>, path: String) -> IO(J.Val):
   match parsed:
@@ -1026,11 +1032,17 @@ def write_annotated(+suffix: String, path: String, lean: String) -> IO(Unit):
     case "": IO.pure(Unit, Unit{})
     case _: write_raw(path, lean ++ suffix)
 
+def resolved_imports(data: Maybe<&2, String>) -> List<&2, String>:
+  match data:
+    case None{}: Nil{}
+    case Some{text}: map_strings(J.parse(text))
+
 def annotate(+stage: String, +lean_file: String, steps_file: String, replay_file: String) -> IO(Unit):
   do IO<Unit>:
     +records_json : J.Val <- json_at(Fs.path.join(stage, "records.json"))
     +links_json : J.Val <- json_at(Fs.path.join(stage, "links.json"))
     +direct_json : J.Val <- json_at(Fs.path.join(stage, "direct.json"))
+    auto_used : Maybe<&2, String> <- optional(Fs.path.join(stage, "resolved.json"))
     +lean : String <- read_raw(lean_file)
     steps : String <- optional_arg(steps_file)
     replay : String <- optional_arg(replay_file)
@@ -1040,7 +1052,8 @@ def annotate(+stage: String, +lean_file: String, steps_file: String, replay_file
     +applied : List<&2, String> = prefixed(String.lines(lean), "-- N applied ")
     +constants : List<&2, String> = List.append(&2, String, step_constants(steps),
       List.append(&2, String, prefixed(applied, "Lean theorem "), replay_origins(String.lines(replay))))
-    +used : List<&2, String> = find_used(Map.to_list(&2, J.Val, records), lean, applied, constants, links, direct)
+    +used : List<&2, String> = find_used(Map.to_list(&2, J.Val, records), lean, applied, constants, links,
+      List.append(&2, String, direct, resolved_imports(auto_used)))
     +reported : List<&2, String> = reports(used, links, direct)
     +pinset : Map<&2, J.Val> = closure(reported, records, links)
     write_annotated(postamble(reported, pinset), lean_file, lean)

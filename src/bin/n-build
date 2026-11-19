@@ -1,24 +1,58 @@
 #!/usr/bin/env bash
 set -euo pipefail
 : "${N_ROOT:?}" "${FTN_BEND:?}"
-entry=$1
+entry=${1:?expected a Bend entry point}
+[[ "$entry" =~ ^[A-Za-z0-9_]+\.bend$ ]] || { echo "Invalid Bend entry point: $entry" >&2; exit 2; }
 cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/n-bend
 mkdir -p "$cache"
+cache=$(cd "$cache" && pwd -P)
+
 hash_files() {
     if command -v sha256sum >/dev/null; then sha256sum "$@"
     else shasum -a 256 "$@"
     fi
 }
-shopt -s nullglob
-key=$(hash_files "$FTN_BEND" "$N_ROOT/src/bin/n-build" "$N_ROOT"/src/bend/*.bend "$N_ROOT"/src/bend/*.c | hash_files)
+
+# Local Bend and FFI imports use paths relative to the importing file.
+# Package imports are content-addressed in their source declarations.
+sources=$(cd "$N_ROOT" && LC_ALL=C awk -v entry="src/bend/$entry" '
+    function visit(path,    line, next_path, directory) {
+        if (seen[path]++) return
+        print path
+        directory = path
+        sub(/[^\/]+$/, "", directory)
+        while ((getline line < path) > 0) {
+            if (line ~ /^[[:space:]]*import "?\.\// ||
+                line ~ /^[[:space:]]*#include "\.\//) {
+                sub(/^.*"?(import |#include )"?\.\//, "", line)
+                sub(/[[:space:]"].*$/, "", line)
+                next_path = directory line
+                if (next_path !~ /(^|\/)\.\.(\/|$)/) visit(next_path)
+            }
+        }
+        close(path)
+    }
+    BEGIN { visit(entry) }
+' | LC_ALL=C sort)
+
+inputs=(src/bin/n-build)
+while IFS= read -r filename; do
+    inputs+=("$filename")
+done <<< "$sources"
+key=$(
+    cd "$N_ROOT"
+    {
+        hash_files "$FTN_BEND" "${inputs[@]}" | cut -d ' ' -f 1
+        printf '%s\n' "${CC:-cc}"
+    } | hash_files
+)
 key=${key%% *}
 target="$cache/${entry%.bend}-$key"
 if [[ ! -x "$target" ]]; then
     stage=$(mktemp -d "$cache/build.XXXXXXXX")
     trap 'rm -rf "$stage"' EXIT
     "$FTN_BEND" "$N_ROOT/src/bend/$entry" -o "$stage/entry.c" >&2
-    # Older Bend packages register unprivileged effects with a two-argument
-    # call. The pinned runtime requires the capability mask explicitly.
+    # Legacy packages registered unprivileged effects without a mask.
     if grep -q '^static void io_eff(u32 cid, Effect run, u32 need)' "$stage/entry.c"; then
         sed -E 's/(io_eff\(CID_[[:alnum:]_]+, [[:alnum:]_]+)\);/\1, 0);/' "$stage/entry.c" > "$stage/compat.c"
         mv "$stage/compat.c" "$stage/entry.c"

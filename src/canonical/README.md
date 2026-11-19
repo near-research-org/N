@@ -856,3 +856,23 @@ and the union of any combination of their shortest proofs costs six. The CLI
 returns `optimal` after replay, `unreachable` when the finite closure excludes
 a target, or `unresolved` when the time budget expires. Only `optimal` can
 write a certificate. The auxiliary-set search is exponential in general.
+
+### Overlapping installed vocabularies
+
+The Bend package linker discovers closed named amount definitions and typed
+value exports from the standard library and `N_PATH`. Installed declarations
+are organized as `Module/Submodule/label.n`. In a scope, a named amount first
+used on the left requests an installed or sibling definition. A label
+introduced on the right remains local. Typed value comparisons read the
+stored type and expression from the two matching exports.
+
+Use `Module.Submodule.label` to address an installed declaration directly,
+or use the existing `from Module.Submodule import label` header to select its
+unqualified spelling. The linker selects a unique export automatically.
+If installed copies have the same source and companion metadata, it chooses
+one in qualified-name order. Conflicting definitions require a selection.
+
+The Lean certificate records the selected dependencies and their SHA-256
+revisions. Saving imports records those revisions for subsequent replay.
+Statement candidates still require checked proof or replay. Merely placing a
+conjecture in an installed module gives it no authority as a premise.

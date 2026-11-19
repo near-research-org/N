@@ -20,10 +20,27 @@ def word_name(name: String) -> Bool:
 def long_name(name: String) -> Bool:
   Nat.is_gt(String.length(name), 1n)
 
-def valid_name(+name: String) -> Bool:
+def valid_label(+name: String) -> Bool:
   match name:
     case SCon{Chr{cp}, SNil{}}: Letters.is_letter(cp)
     case _: word_name(name)
+
+def qualified_parts(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Con{label, Nil{}}: valid_label(label)
+    case Con{part, rest}: {word_name(part) && qualified_parts(rest) : Bool}
+    case _: False{}
+
+def qualified_name_parts(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Con{part, Con{next, rest}}: {word_name(part) && qualified_parts(Con{next, rest}) : Bool}
+    case _: False{}
+
+def qualified_name(name: String) -> Bool:
+  qualified_name_parts(String.split(name, '.'))
+
+def valid_name(+name: String) -> Bool:
+  {valid_label(name) || qualified_name(name) : Bool}
 
 def delimit(+cp: U32, +tail: String) -> String:
   +ch = Char.show(Chr{cp})

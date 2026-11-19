@@ -47,7 +47,7 @@ def new_definition(valid: Bool, file: String, name: String, left: List<&2, Turn>
 def comparison(left: Side, right: Side, file: String) -> Maybe<&2, Definition>:
   match left right:
     case Side{Con{+first, +rest}} Side{Con{Turn{+name, forward}, +more}}:
-      new_definition({Words.long_name(name) && forward && all_repeat(more, name)
+      new_definition({Words.long_name(name) && Bool.not(Words.qualified_name(name)) && forward && all_repeat(more, name)
         && closed_inputs(Con{first, rest}) : Bool}, file, name, Con{first, rest}, 1n+List.length(&2, Turn, more))
     case _ _: None{}
 
@@ -171,16 +171,65 @@ def candidates(library: List<&2, Definition>, +name: String) -> List<&2, Definit
 
 # The module resolver supplies exact bindings in a private build directory.
 # Keep ordinary sibling discovery for all names outside that scope.
+def visible_row(fields: List<&2, String>, +name: String, +file: String, fallback: Bool) -> Bool:
+  match fields:
+    case Con{alias, Con{origin, Nil{}}}: Bool.pick(Bool, String.eq(name, alias), String.eq(file, origin), fallback)
+    case Con{alias, Con{_, Con{_, _}}}: {Bool.not(String.eq(name, alias)) && fallback : Bool}
+    case _: fallback
+
 def visible_in(bindings: List<&2, String>, +name: String, +file: String) -> Bool:
   match bindings:
     case Nil{}: True{}
-    case Con{+binding, rest}: Bool.pick(Bool,
-      String.starts_with(binding, name ++ "\t"), String.eq(binding, name ++ "\t" ++ file),
-      visible_in(rest, name, file))
+    case Con{binding, rest}:
+      visible_row(String.split(binding, '\t'), name, file, visible_in(rest, name, file))
 
 def visible(defn: Definition, +bindings: List<&2, String>) -> Bool:
   match defn:
     case Definition{file, name, _, _}: visible_in(bindings, name, file)
+
+# A staged package export can be available under more than one spelling.
+# Module-relative inputs are resolved before a declaration enters the library.
+def binding_value(fields: List<&2, String>, name: String, fallback: String) -> String:
+  match fields:
+    case Con{local, Con{key, Nil{}}}: Bool.pick(String, String.eq(local, name), key, fallback)
+    case _: fallback
+
+def binding_input(+name: String, bindings: List<&2, String>) -> String:
+  match bindings:
+    case Nil{}: name
+    case Con{binding, rest}:
+      binding_value(String.split(binding, '='), name, binding_input(name, rest))
+
+def bind_inputs(turns: List<&2, Turn>, +bindings: List<&2, String>) -> List<&2, Turn>:
+  match turns:
+    case Nil{}: Nil{}
+    case Con{Turn{name, forward}, rest}: Con{Turn{binding_input(name, bindings), forward}, bind_inputs(rest, bindings)}
+
+def project_row(fields: List<&2, String>, +file: String, +name: String, turns: List<&2, Turn>, copies: Nat,
+                tail: List<&2, Definition>) -> List<&2, Definition>:
+  match fields:
+    case Con{alias, Con{origin, Con{label, rewrites}}}:
+      add_candidate({String.eq(file, origin) && String.eq(name, label) : Bool},
+        Definition{file, alias, bind_inputs(turns, rewrites), copies}, tail)
+    case _: tail
+
+def project_rows(rows: List<&2, String>, +file: String, +name: String, +turns: List<&2, Turn>, +copies: Nat)
+    -> List<&2, Definition>:
+  match rows:
+    case Nil{}: Nil{}
+    case Con{row, rest}:
+      project_row(String.split(row, '\t'), file, name, turns, copies, project_rows(rest, file, name, turns, copies))
+
+def projected_or_local(projected: List<&2, Definition>, fallback: Definition, visible: Bool) -> List<&2, Definition>:
+  match projected:
+    case Nil{}: add_candidate(visible, fallback, Nil{})
+    case Con{first, rest}: Con{first, rest}
+
+def project(definition: Definition, +bindings: List<&2, String>) -> List<&2, Definition>:
+  match definition:
+    case Definition{+file, +name, +turns, +copies}:
+      projected_or_local(project_rows(bindings, file, name, turns, copies), Definition{file, name, turns, copies},
+        visible_in(bindings, name, file))
 
 def files(defs: List<&2, Definition>) -> String:
   match defs:
@@ -268,13 +317,19 @@ def requested_names(names: List<&2, String>, +seen: List<&2, String>, +requested
         {Words.long_name(name) && Bool.not(List.contains(~String, ~String.eq, seen, name)) : Bool},
         L.add_name(name, requested), requested))
 
+def qualified_requests(names: List<&2, String>, +requested: List<&2, String>) -> List<&2, String>:
+  match names:
+    case Nil{}: requested
+    case Con{+name, rest}: qualified_requests(rest,
+      Bool.pick(List<&2, String>, Words.qualified_name(name), L.add_name(name, requested), requested))
+
 def requested_lines(statements: List<&2, C.Statement>, +seen: List<&2, String>,
                     requested: List<&2, String>) -> List<&2, String>:
   match statements:
     case Nil{}: requested
-    case Con{C.Statement{_, +left, right}, rest}:
+    case Con{C.Statement{_, +left, +right}, rest}:
       requested_lines(rest, names_in(right, names_in(left, seen)),
-        requested_names(names_in(left, Nil{}), seen, requested))
+        requested_names(names_in(left, Nil{}), seen, qualified_requests(names_in(right, Nil{}), requested)))
 
 def requested_scopes(scopes: List<&2, C.Scope>, requested: List<&2, String>) -> List<&2, String>:
   match scopes:

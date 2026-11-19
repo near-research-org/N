@@ -22,7 +22,7 @@ type Header is Data:
 def parse_tokens(tokens: List<&2, String>) -> Header:
   match tokens:
     case Con{"from", Con{+modname, Con{"import", Con{+name, Nil{}}}}}:
-      Bool.pick(Header, {module_parts(String.split(modname, '.')) && Words.valid_name(name) : Bool},
+      Bool.pick(Header, {module_parts(String.split(modname, '.')) && Words.valid_label(name) : Bool},
         Import{modname, name}, Invalid{})
     case Con{"from", _}: Invalid{}
     case _: Body{}

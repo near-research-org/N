@@ -81,11 +81,23 @@ def equality(left: Maybe<&2, Value>, right: Maybe<&2, Value>) -> Result<&2, &2, 
         Fail{"the imported values have different stored types"})
     case _ _: Fail{"each side of the comparison requires a typed value import"}
 
-def link(parsed: C.Compilation, +rows: List<&2, String>) -> Result<&2, &2, String, String>:
+type Operands is Data:
+  ComparisonOperands{left: String, right: String}
+  NoOperands{}
+
+def operands(parsed: C.Compilation) -> Operands:
   match parsed:
     case C.Compiled{Con{C.Scope{Con{C.Statement{_, Con{C.Spin{"ε", True{}, a, False{}}, Nil{}}, Con{C.Spin{"ε", True{}, b, False{}}, Nil{}}}, Nil{}}}, Nil{}}, _, _}:
-      equality(lookup(rows, a), lookup(rows, b))
-    case _: Fail{"a typed value comparison requires one forward term on each side"}
+      ComparisonOperands{a, b}
+    case _: NoOperands{}
+
+def link_operands(parsed: Operands, +rows: List<&2, String>) -> Result<&2, &2, String, String>:
+  match parsed:
+    case ComparisonOperands{a, b}: equality(lookup(rows, a), lookup(rows, b))
+    case NoOperands{}: Fail{"a typed value comparison requires one forward term on each side"}
+
+def link(parsed: C.Compilation, rows: List<&2, String>) -> Result<&2, &2, String, String>:
+  link_operands(operands(parsed), rows)
 
 def valid_export(parsed: C.Compilation, value: Maybe<&2, Value>, +name: String) -> Bool:
   match parsed value:

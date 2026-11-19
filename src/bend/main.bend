@@ -289,7 +289,7 @@ def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: St
 def visible_exports(definitions: List<&2, Auto.Definition>, +rows: List<&2, String>) -> List<&2, Auto.Definition>:
   match definitions:
     case Nil{}: Nil{}
-    case Con{+d, rest}: Auto.add_candidate(Auto.visible(d, rows), d, visible_exports(rest, rows))
+    case Con{d, rest}: List.append(&2, Auto.Definition, Auto.project(d, rows), visible_exports(rest, rows))
 
 def apply_module_bindings(info: Result<&1, &1, U32 & String, Fs.Info>, bindings_path: String,
                           named: NamedN, definitions: List<&2, Auto.Definition>, path: String,

@@ -20,6 +20,23 @@ static char *n_package_path(Env e, Term term) {
   return path;
 }
 
+/* Bend's byte strings contain one character per octet. Unpack them without
+ * changing embedded NULs or the original bytes of UTF-8 source files. */
+static char *n_package_bytes(Env e, Term term, u64 *size) {
+  unsigned char *bytes = (unsigned char *)io_cstr(e, term, size);
+  if (!bytes) return NULL;
+  u64 used = 0;
+  for (u64 offset = 0; offset < *size; offset++) {
+    unsigned char byte = bytes[offset];
+    if (byte >= 0xc2 && byte <= 0xc3 && offset + 1 < *size) {
+      byte = ((byte & 3) << 6) | (bytes[++offset] & 63);
+    }
+    bytes[used++] = byte;
+  }
+  *size = used;
+  return (char *)bytes;
+}
+
 static Term n_package_unit(Env e, IoWork *work) {
   free(work->data);
   free(work->text);
@@ -153,7 +170,7 @@ static void n_package_replace_call(IoWork *work) {
 
 static Term replace_file_run(Env e, Term *fields, IoWork *work) {
   work->data = n_package_path(e, fields[0]);
-  work->text = io_cstr(e, fields[1], &work->size);
+  work->text = n_package_bytes(e, fields[1], &work->size);
   if (work->data && work->text) return io_work(work, n_package_replace_call, n_package_unit);
   work->code = EINVAL;
   return n_package_unit(e, work);
@@ -262,26 +279,16 @@ static void n_package_sha256(const unsigned char *bytes, size_t size, char out[6
 }
 
 
-/* Bend stores the framed input as one character per byte. Restore those
- * bytes before hashing, including NULs and every non-ASCII source byte. */
 static Term digest_bytes_run(Env e, Term *fields, IoWork *work) {
   (void)work;
   u64 size = 0;
-  unsigned char *bytes = (unsigned char *)io_cstr(e, fields[0], &size);
+  unsigned char *bytes = (unsigned char *)n_package_bytes(e, fields[0], &size);
   if (!bytes) {
     fprintf(stderr, "Cannot allocate a package digest buffer.\n");
     exit(1);
   }
-  size_t used = 0;
-  for (u64 offset = 0; offset < size; offset++) {
-    unsigned char byte = bytes[offset];
-    if (byte >= 0xc2 && byte <= 0xc3 && offset + 1 < size) {
-      byte = ((byte & 3) << 6) | (bytes[++offset] & 63);
-    }
-    bytes[used++] = byte;
-  }
   char digest[65];
-  n_package_sha256(bytes, used, digest);
+  n_package_sha256(bytes, size, digest);
   free(bytes);
   return io_str(e, digest, 64);
 }
