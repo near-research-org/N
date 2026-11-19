@@ -14,6 +14,8 @@ import ./CanonicalLeanImport.bend as Imports
 import ./CanonicalScopedImport.bend as ScopedImport
 import ./NativeDeclaration.bend as NativeDecl
 import ./CanonicalRedundancy.bend as Redundancy
+import ./MathReport.bend as Math
+import ./NativeIO.bend as Host
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -147,18 +149,21 @@ def run_legacy_transpile(+path: String, out_opt: Maybe<&2, String>) -> IO(Unit):
 type Request is Data:
   CheckN{goals: Marker.Goals}
   TranspileN{output: Maybe<&2, String>, goals: Marker.Goals}
+  MathN{options: Math.Options, goals: Marker.Goals}
   LeanN{output: Maybe<&2, String>, options: List<&2, L.Option>, goals: Marker.Goals}
 
 def with_goals(request: Request, goals: Marker.Goals) -> Request:
   match request:
     case CheckN{_}: CheckN{goals}
     case TranspileN{output, _}: TranspileN{output, goals}
+    case MathN{options, _}: MathN{options, goals}
     case LeanN{output, options, _}: LeanN{output, options, goals}
 
 def request_goals(request: Request) -> Marker.Goals:
   match request:
     case CheckN{goals}: goals
     case TranspileN{_, goals}: goals
+    case MathN{_, goals}: goals
     case LeanN{_, _, goals}: goals
 
 def keep_lean_imports(definitions: List<&2, Auto.Definition>, +lean: String) -> String:
@@ -280,11 +285,45 @@ def emit_lean_request(prove: Bool, +goals: Marker.Goals, scopes: List<&2, C.Scop
         emit_scoped_lean(L.emit_parsed(scopes, path, options, goals,
           List.append(&2, Lemmas.Candidate, library, facts)), definitions, output)
 
+def math_status(ok: Bool) -> IO(Unit):
+  match ok:
+    case True{}: IO.pure(Unit, Unit{})
+    case False{}: IO.die(Unit, 1, "")
+
+def math_write(same: Bool, path: String, text: String) -> IO(Unit):
+  match same:
+    case True{}: IO.die(Unit, 2, "Output must differ from the source file.")
+    case False{}:
+      do IO<Unit>:
+        result : Result<&1, &1, U32 & String, Unit> <- Host.atomic_write(path, text)
+        IO.pass(Unit, result)
+
+def math_output(path: String, output: Maybe<&2, String>, report: Math.Report) -> IO(Unit):
+  match output report:
+    case None{} Math.Report{ok, text}:
+      do IO<Unit>:
+        IO.write(text)
+        math_status(ok)
+    case Some{+target} Math.Report{ok, text}:
+      do IO<Unit>:
+        same : Bool <- Host.same_file(path, target)
+        _ : Unit <- math_write(same, target, text)
+        math_status(ok)
+
+def math_report(result: Result<&2, &2, String, Math.Report>, path: String, options: Math.Options) -> IO(Unit):
+  match result options:
+    case Fail{message} _: IO.die(Unit, 2, message)
+    case Done{report} Math.Options{_, _, _, output, _}: math_output(path, output, report)
+
+def report_math(scopes: List<&2, C.Scope>, path: String, +options: Math.Options) -> IO(Unit):
+  math_report(Math.report(scopes, options), path, options)
+
 def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, +path: String, request: Request) -> IO(Unit):
   match request:
     case CheckN{_}:
       IO.print("N syntax valid: " ++ Nat.show(scopes) ++ " scope(s), " ++ Nat.show(statements) ++ " statement/expression(s); semantics not checked")
     case TranspileN{output, goals}: emit_target(output, Marker.ir(goals, C.document_json(document)))
+    case MathN{options, _}: report_math(document, path, options)
     case LeanN{output, args, +goals}: emit_lean_request(Marker.active(goals), goals, document, path, args, Nil{}, output)
 
 def read_export(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
@@ -336,11 +375,12 @@ def linked_with_namespace(+name: String, +options: List<&2, L.Option>, definitio
   linked_lean({linked_options(options) && String.is_empty(L.option_errors(options, Nil{}, options)) : Bool},
     Bool.pick(String, String.is_empty(name), "", L.full_namespace(name)), definitions, output)
 
-def report_linked(result: Result<&2, &2, String, List<&2, Auto.Definition>>, request: Request) -> IO(Unit):
+def report_linked(result: Result<&2, &2, String, List<&2, Auto.Definition>>, path: String, request: Request) -> IO(Unit):
   match result request:
     case Fail{message} _: IO.die(Unit, 1, message)
     case Done{_} CheckN{_}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
     case Done{definitions} TranspileN{output, _}: emit_target(output, Auto.document_json(definitions))
+    case Done{definitions} MathN{options, _}: report_math([C.Scope{Auto.statements(definitions, 1n)}], path, options)
     case Done{definitions} LeanN{output, +options, _}:
       linked_with_namespace(L.setting("--namespace", options, ""), options, definitions, output)
 
@@ -355,12 +395,13 @@ def report_scoped(linked: Result<&2, &2, String, List<&2, C.Scope>>,
     case _ Fail{message} _: IO.die(Unit, 1, message)
     case Done{_} Done{_} CheckN{_}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
     case Done{scopes} Done{definitions} TranspileN{output, goals}: emit_target(output, Marker.ir(goals, Auto.scope_json(scopes, definitions)))
+    case Done{scopes} Done{_} MathN{options, _}: report_math(scopes, path, options)
     case Done{scopes} Done{definitions} LeanN{output, options, +goals}:
       emit_lean_request(Marker.active(goals), goals, scopes, path, options, definitions, output)
 
 def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: String, request: Request) -> IO(Unit):
   match named:
-    case ClosedN{root}: report_linked(Auto.link(root, library), request)
+    case ClosedN{root}: report_linked(Auto.link(root, library), path, request)
     case ScopedN{scopes, words}:
       report_scoped(Auto.link_document(scopes, library), Auto.link_names(words, library), path, request)
 
@@ -444,6 +485,7 @@ def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit
 def typed_document(parsed: C.Compilation, row: String, request: Request) -> IO(Unit):
   match parsed request:
     case C.Compiled{_, _, _} CheckN{_}: IO.print("N syntax valid: typed scope matches its source")
+    case C.Compiled{_, _, _} MathN{_, _}: IO.die(Unit, 2, "Use lean or search to interpret a typed N statement.")
     case C.Compiled{scopes, _, _} TranspileN{output, goals}:
       emit_target(output, Marker.ir(goals, "{\"version\":1,\"typed_scope\":\"" ++ Auto.escape_json(row) ++
         "\",\"scopes\":[" ++ C.scopes_json(scopes) ++ "]}\n"))
@@ -628,7 +670,7 @@ def run_import(path: String, output: Maybe<&2, String>) -> IO(Unit):
     import_records(String.lines(Bytes.to_string(raw)), output)
 
 def usage() -> String:
-  "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | from-lean RECORD [OUT.n] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
+  "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | explain FILE.n [OPTIONS] | solve FILE.n [OPTIONS] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | from-lean RECORD [OUT.n] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
 
 def dispatch_shorthand(is_flag: Bool, path: String) -> IO(Unit):
   match is_flag:
@@ -685,10 +727,22 @@ def dispatch_import(args: List<String>) -> IO(Unit):
     case Con{path, Con{output, Nil{}}}: run_import(path, Some{output})
     case _: IO.die(Unit, 2, usage())
 
+def parsed_math(options: Result<&2, &2, String, Math.Options>, path: String) -> IO(Unit):
+  match options:
+    case Fail{message}: IO.die(Unit, 2, message)
+    case Done{opts}: run_source(path, MathN{opts, Marker.Marked{Nil{}}})
+
+def dispatch_math(solve: Bool, args: List<String>) -> IO(Unit):
+  match args:
+    case Con{path, rest}: parsed_math(Math.parse(rest, Done{Math.initial(solve)}), path)
+    case Nil{}: IO.die(Unit, 2, usage())
+
 def go(args: List<String>) -> IO(Unit):
   match args:
     case Nil{}:
       IO.die(Unit, 2, usage())
+    case Con{"explain", rest}: dispatch_math(False{}, rest)
+    case Con{"solve", rest}: dispatch_math(True{}, rest)
     case Con{"from-lean", rest}:
       dispatch_import(rest)
     case Con{+cmd, rest}:
