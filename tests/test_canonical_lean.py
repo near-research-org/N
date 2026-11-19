@@ -323,7 +323,7 @@ class ToolchainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
             (temp / "Two.n").write_text("ε↑τ ε↑τ ≅ ε ↑ two\n", encoding="utf-8")
-            source = temp / "TwoMinusOne.proof.n"
+            source = temp / "TwoMinusOne.conjecture.n"
             source.write_text("ε ↑ two ε↓τ ≅ ε↑τ\n", encoding="utf-8")
             generated = lean.emit_source(source)
         self.assertIn("-- N selected line1 (reverse)", generated)
@@ -336,7 +336,7 @@ class ToolchainTests(unittest.TestCase):
     def test_bend_fills_in_two_rewrites_for_a_telescoping_comparison(self):
         lines = ("ε↑a ε↓b ≅ ε↑u", "ε↑b ε↓c ≅ ε↑v", "ε↑u ε↑v ≅ ε↑a ε↓c")
         with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "Telescope.proof.n"
+            path = Path(temp) / "Telescope.conjecture.n"
             path.write_text("\n".join(lines) + "\n", encoding="utf-8")
             generated = lean.emit_source(path)
             path.write_text(lines[0] + "\n" + lines[2] + "\n", encoding="utf-8")
@@ -352,7 +352,7 @@ class ToolchainTests(unittest.TestCase):
 
     def test_bend_can_expand_all_four_edges_in_a_path_equality(self):
         with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "RectanglePaths.proof.n"
+            path = Path(temp) / "RectanglePaths.conjecture.n"
             path.write_text("\n".join((
                 "ε↑b ε↓a ≅ ε↑u", "ε↑d ε↓b ≅ ε↑v", "ε↑c ε↓a ≅ ε↑p",
                 "ε↑d ε↓c ≅ ε↑q", "ε↑u ε↑v ≅ ε↑p ε↑q",
@@ -368,28 +368,32 @@ class ToolchainTests(unittest.TestCase):
         example = ROOT / "research" / "canonical" / "proof-reuse"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
-            provider = temp / "RectanglePaths.proof.n"
+            provider = temp / "RectanglePaths.conjecture.n"
             provider.write_bytes((example / provider.name).read_bytes())
             checked, messages = lean.check_lean(lean.emit_source(provider), root=ROOT)
             self.assertTrue(checked, messages)
 
-            client = temp / "RenamedRectangle.proof.n"
+            client = temp / "RenamedRectangle.conjecture.n"
             source = (example / client.name).read_text(encoding="utf-8")
             # This sibling has the right goal shape but omits an edge. It cannot
             # supply a checked theorem even when the client itself has every edge.
-            (temp / "BrokenRectangle.proof.n").write_text(source.split("\n", 1)[1], encoding="utf-8")
+            (temp / "BrokenRectangle.conjecture.n").write_text(source.split("\n", 1)[1], encoding="utf-8")
             client.write_text(source, encoding="utf-8")
             for reading in ("real", "amount"):
                 with self.subTest(reading=reading):
                     generated = lean.emit_source(client, reading=reading)
                     proof = generated.split("theorem Scope1.proves_line5", 1)[1]
-                    self.assertIn("-- N applied RectanglePaths.proof.n", proof)
+                    self.assertIn("-- N applied RectanglePaths.conjecture.n", proof)
                     self.assertIn("exact (@Scope1.Imported.proves_line5", proof)
                     self.assertIn("line4 line3 (Eq.symm line2) line1)", proof)
                     self.assertEqual(proof.split(":= by\n", 1)[1].count("  exact "), 1)
                     self.assertNotIn("-- N selected", proof)
                     checked, messages = lean.check_lean(generated, root=ROOT)
                     self.assertTrue(checked, messages)
+
+            legacy_provider = provider.with_name("RectanglePaths.proof.n")
+            provider.rename(legacy_provider)
+            self.assertIn("-- N applied RectanglePaths.proof.n", lean.emit_source(client))
 
             client.write_text(source.split("\n", 1)[1], encoding="utf-8")
             incomplete = lean.emit_source(client)
@@ -398,7 +402,7 @@ class ToolchainTests(unittest.TestCase):
 
     def test_native_search_stops_running_a_rewrite_that_reintroduces_its_symbol(self):
         with tempfile.TemporaryDirectory() as temp:
-            path = Path(temp) / "CircularExpansion.proof.n"
+            path = Path(temp) / "CircularExpansion.conjecture.n"
             path.write_text("ε↑a ε↑b ≅ ε↑a\nε↑a ≅ ε↑b\n", encoding="utf-8")
             generated = lean.emit_source(path)
         self.assertNotIn("-- N selected", generated)
@@ -437,7 +441,7 @@ class ToolchainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
             (temp / "Halves.n").write_text("ε↑τ ≅ ε ↑ half ε ↑ half\n", encoding="utf-8")
-            source = temp / "Compare.proof.n"
+            source = temp / "Compare.conjecture.n"
             source.write_text("ε ↑ half ε ↑ half ≅ ε↑τ\n", encoding="utf-8")
             text = lean.emit_source(source)
             self.assertIn("theorem Scope1.proves_line2", text)
@@ -499,7 +503,7 @@ class ToolchainTests(unittest.TestCase):
         source_dir = ROOT / "research/canonical/certificates"
         generated = []
         for name in ("Rectangle", "AffinePullback", "GreenRectangle", "Determinant2x2", "AnnularWeight"):
-            source = source_dir / f"{name}.proof.n"
+            source = source_dir / f"{name}.conjecture.n"
             text = lean.emit_source(source)
             self.assertIn("theorem Scope1.proves_line", text)
             generated.append(text.removeprefix("import Mathlib\n"))
@@ -508,16 +512,19 @@ class ToolchainTests(unittest.TestCase):
 
     def test_false_final_comparison_does_not_replace_output(self):
         with tempfile.TemporaryDirectory() as temp:
-            source = Path(temp) / "False.proof.n"
             output = Path(temp) / "Certificate.lean"
-            source.write_text("ε↑τ ≅ ε↑a\nε↑a ε↑a ≅ ε↑a\n", encoding="utf-8")
-            output.write_text("existing output\n")
-            errors = io.StringIO()
-            with redirect_stderr(errors):
-                code = n.main(["lean", str(source), "-o", str(output)])
-            self.assertEqual(code, 1, errors.getvalue())
-            self.assertIn("Lean rejected", errors.getvalue())
-            self.assertEqual(output.read_text(), "existing output\n")
+            for marker in ("conjecture", "proof"):
+                with self.subTest(marker=marker):
+                    source = Path(temp) / f"False.{marker}.n"
+                    source.write_text("ε↑τ ≅ ε↑a\nε↑a ε↑a ≅ ε↑a\n", encoding="utf-8")
+                    output.write_text("existing output\n")
+                    errors = io.StringIO()
+                    with redirect_stderr(errors):
+                        code = n.main(["lean", str(source), "-o", str(output)])
+                    self.assertEqual(code, 1, errors.getvalue())
+                    self.assertIn("Lean rejected", errors.getvalue())
+                    self.assertEqual(output.read_text(), "existing output\n")
+                    source.unlink()
 
     def test_flagless_views_reuse_one_relation_and_connect_calculus(self):
         with tempfile.TemporaryDirectory() as temp:
