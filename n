@@ -32,10 +32,10 @@ export FTN_BEND
 case "$verb" in
     search)
         if [[ -z "$shortest" ]]; then
-            exec "$N_ROOT/src/bin/n-search" "${args[@]}"
+            exec "$N_ROOT/src/bin/n-search" ${args[@]+"${args[@]}"}
         fi
-        exec bash "$N_ROOT/src/bin/n-minimize" "$verb" "${args[@]}" ;;
-    compress) exec bash "$N_ROOT/src/bin/n-minimize" "$verb" "${args[@]}" ;;
+        exec bash "$N_ROOT/src/bin/n-minimize" "$verb" ${args[@]+"${args[@]}"} ;;
+    compress) exec bash "$N_ROOT/src/bin/n-minimize" "$verb" ${args[@]+"${args[@]}"} ;;
     compile|chat|examples|explain|solve)
         N_STAGE=$(mktemp -d "${TMPDIR:-/tmp}/n-display.XXXXXXXX")
         trap 'rm -rf "$N_STAGE"' EXIT
@@ -46,8 +46,8 @@ case "$verb" in
             explain|solve) entry=main.bend ;;
         esac
         binary=$("$N_ROOT/src/bin/n-build" "$entry")
-        "$binary" "$verb" "${args[@]}"
+        "$binary" "$verb" ${args[@]+"${args[@]}"}
         exit "$?" ;;
-    lean|from-lean|lean-library) exec bash "$N_ROOT/src/bin/n-lean" "$verb" "${args[@]}" ;;
+    lean|from-lean|lean-library) exec bash "$N_ROOT/src/bin/n-lean" "$verb" ${args[@]+"${args[@]}"} ;;
     *) usage >&2; exit 2 ;;
 esac
