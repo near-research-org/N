@@ -4,7 +4,7 @@ import ./Canonical.bend as C
 import ./ConjectureMarker.bend as Marker
 import ./CanonicalWords.bend as Words
 import ./TypedValues.bend as Values
-import ./main.bend as CLI
+import ./SourceIO.bend as FileIO
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalLemmaSearch.bend as Lemmas
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
@@ -48,8 +48,8 @@ def write_parts(parts: Parts, +output: String) -> IO(Unit):
     case Error{}: IO.die(Unit, 1, "expected from Module import declaration at the start of the file")
     case Parts{rows, body}:
       do IO<Unit>:
-        _ : Unit <- CLI.write_all(output ++ ".imports", rows)
-        CLI.write_all(output, String.join(body, "\n"))
+        _ : Unit <- FileIO.write_all(output ++ ".imports", rows)
+        FileIO.write_all(output, String.join(body, "\n"))
 
 def parse(decoded: C.UTFState, output: String) -> IO(Unit):
   match decoded:
@@ -58,7 +58,7 @@ def parse(decoded: C.UTFState, output: String) -> IO(Unit):
 
 def run(source: String, output: String) -> IO(Unit):
   do IO<Unit>:
-    bytes : Bytes.Bytes <- CLI.read_all_bytes(source)
+    bytes : Bytes.Bytes <- FileIO.read_all_bytes(source)
     parse(C.utf_go(Bytes.to_string(bytes), C.UTF{True{}, 0, 0, 0, ""}), output)
 
 def native_kind(amount: Maybe<&2, Auto.Definition>, lemmas: List<&2, Lemmas.Candidate>) -> IO(Unit):
@@ -74,7 +74,7 @@ def export_kind(parsed: C.Compilation) -> IO(Unit):
 
 def marked_export(parsed: C.Compilation, goals: Marker.Goals) -> IO(Unit):
   match parsed:
-    case C.Compiled{scopes, _, _}: native_kind(None{}, Lemmas.from_scopes(CLI.selected_proof_scopes(scopes, goals, 1n), "", Nil{}))
+    case C.Compiled{scopes, _, _}: native_kind(None{}, Lemmas.from_scopes(Marker.select_scopes(scopes, goals, True{}, 1n), "", Nil{}))
     case _: IO.die(Unit, 1, "invalid N package declaration")
 
 def export_parsed(parsed: C.Compilation, +goals: Marker.Goals) -> IO(Unit):
@@ -87,18 +87,18 @@ def export_source(+decoded: C.UTFState) -> IO(Unit):
 
 def inspect_export(source: String) -> IO(Unit):
   do IO<Unit>:
-    bytes : Bytes.Bytes <- CLI.read_all_bytes(source)
+    bytes : Bytes.Bytes <- FileIO.read_all_bytes(source)
     export_source(C.utf_go(Bytes.to_string(bytes), C.UTF{True{}, 0, 0, 0, ""}))
 
 def emit_value_scope(result: Result<&2, &2, String, String>, output: String) -> IO(Unit):
   match result:
-    case Done{scope}: CLI.write_all(output, scope)
+    case Done{scope}: FileIO.write_all(output, scope)
     case Fail{message}: IO.die(Unit, 1, message)
 
 def link_values(+source: String, manifest: String) -> IO(Unit):
   do IO<Unit>:
-    body : Bytes.Bytes <- CLI.read_all_bytes(source)
-    rows : Bytes.Bytes <- CLI.read_all_bytes(manifest)
+    body : Bytes.Bytes <- FileIO.read_all_bytes(source)
+    rows : Bytes.Bytes <- FileIO.read_all_bytes(manifest)
     emit_value_scope(Values.link(Words.compile(Marker.normalize(C.utf_go(Bytes.to_string(body),
       C.UTF{True{}, 0, 0, 0, ""}))), String.lines(Bytes.to_string(rows))), source ++ ".scope")
 
@@ -115,8 +115,8 @@ def value_rows(rows: List<&2, String>, parsed: C.Compilation, name: String) -> I
 
 def check_value(+source: String, name: String) -> IO(Unit):
   do IO<Unit>:
-    body : Bytes.Bytes <- CLI.read_all_bytes(source)
-    rows : Bytes.Bytes <- CLI.read_all_bytes(source ++ ".scope")
+    body : Bytes.Bytes <- FileIO.read_all_bytes(source)
+    rows : Bytes.Bytes <- FileIO.read_all_bytes(source ++ ".scope")
     value_rows(String.lines(Bytes.to_string(rows)), Words.compile(C.utf_go(Bytes.to_string(body),
       C.UTF{True{}, 0, 0, 0, ""})), name)
 
