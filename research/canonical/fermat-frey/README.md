@@ -18,7 +18,7 @@ python3 research/canonical/fermat-frey/compact.py "$flt_checkout" "$case_output"
 
 The output directory contains five replacement modules at their original relative paths. The sixth module is the existing independent proof. Counting physical lines across those six files, including imports, aliases, comments and blank lines, gives 808 in the release and 310 in the compact version. Reusing the independent theorem saves six net lines in the retained module. Sharing the helper block saves 123 net lines in each of four modules. All six solution modules are reachable by imports from the release’s FinalCheck entry point. The mathematical argument still follows the same route through the Frey curve.
 
-With the FLT checkout’s mathlib cache installed, run the baseline and edited modules on its pinned Lean toolchain. The check uses independent build directories and inspects the axioms of each of the six resulting solution theorems.
+With the FLT checkout’s mathlib dependencies built on Lean 4.33.1, run the baseline and edited modules on its pinned Lean toolchain. The check uses independent build directories and inspects the axioms of each of the six resulting solution theorems.
 
 ```sh
 python3 research/canonical/fermat-frey/check.py "$flt_checkout"
