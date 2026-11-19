@@ -38,7 +38,7 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
     """Ask Bend to read N source and write Lean to a private temporary path."""
     root = Path(root).resolve()
     source = Path(source).resolve(strict=True)
-    args = [] if source.name.endswith(".chain.n") and reading == "real" else ["--interpretation", reading]
+    args = [] if source.name.endswith((".chain.n", ".auto.n")) and reading == "real" else ["--interpretation", reading]
     if namespace is not None:
         args.extend(("--namespace", namespace))
     if scope is not None:

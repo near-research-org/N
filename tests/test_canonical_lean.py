@@ -319,6 +319,45 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_automatic_n_imports_check_a_chain_of_amount_definitions(self):
+        source_dir = ROOT / "research/canonical/automatic-imports"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            for filename in ("Halves.auto.n", "Quarters.auto.n"):
+                (temp / filename).write_bytes((source_dir / filename).read_bytes())
+            entry = temp / "Eighths.auto.n"
+            entry.write_text("ε↑quarter ≅ ε ↑ eighth ε ↑ eighth\n", encoding="utf-8")
+            output = temp / "Certificate.lean"
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                code = n.main(["lean", str(entry), "-o", str(output)])
+            self.assertEqual(code, 0, errors.getvalue())
+            certificate = output.read_text(encoding="utf-8")
+            half = certificate.index("-- Halves.auto.n defines half")
+            quarter = certificate.index("-- Quarters.auto.n defines quarter")
+            eighth = certificate.index("-- Eighths.auto.n defines eighth")
+            self.assertLess(half, quarter)
+            self.assertLess(quarter, eighth)
+            self.assertIn("theorem «NAmount.spin.eighth»", certificate)
+
+    def test_automatic_n_imports_reject_missing_ambiguous_and_cyclic_amounts(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            halves = temp / "Halves.auto.n"
+            quarters = temp / "Quarters.auto.n"
+            other = temp / "Other.auto.n"
+            quarters.write_text("ε ↑ half ≅ ε ↑ quarter ε ↑ quarter\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "unresolved N amount 'half'"):
+                lean.emit_source(quarters)
+            halves.write_text("ε↑τ ≅ ε ↑ half ε ↑ half\n", encoding="utf-8")
+            other.write_text("ε↑τ ≅ ε ↑ half\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "ambiguous N amount 'half'.*Halves.auto.n.*Other.auto.n"):
+                lean.emit_source(quarters)
+            other.unlink()
+            halves.write_text("ε ↑ quarter ≅ ε ↑ half ε ↑ half\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "cyclic N amount definition at 'quarter'"):
+                lean.emit_source(quarters)
+
     def test_typed_n_proof_imports_and_uses_a_checked_jacobian_theorem(self):
         source_dir = ROOT / "research/canonical/proof-chain"
         with tempfile.TemporaryDirectory() as temp:

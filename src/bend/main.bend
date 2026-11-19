@@ -1,10 +1,12 @@
 import Base
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
+import bend-kit-files@0.1.0.0/files.bend as Fs
 import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
 import ./CanonicalChain.bend as Chain
+import ./CanonicalAuto.bend as Auto
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -227,16 +229,77 @@ def run_chain(+path: String, output: Maybe<&2, String>, args: List<String>) -> I
       run_valid_chain(Chain.identifier(module), String.take(path, Nat.sub(String.length(path), String.length(name))), module, output)
     case _: IO.die(Unit, 2, ".chain.n proof files supply their own types and assumptions")
 
-def run_lean_source(chain: Bool, +path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
-  match chain:
-    case True{}: run_chain(path, output, args)
-    case False{}:
+def auto_filename(+name: String) -> Bool:
+  {String.ends_with(name, ".auto.n") &&
+    Chain.identifier(String.take(name, Nat.sub(String.length(name), 7n))) : Bool}
+
+def accept_auto(parsed: Result<&2, &2, String, Auto.Definition>) -> IO(Auto.Definition):
+  match parsed:
+    case Fail{message}: IO.die(Auto.Definition, 1, message)
+    case Done{defn}: IO.pure(Auto.Definition, defn)
+
+def auto_library_entry(valid: Bool, directory: String, +name: String) -> IO(List<&2, Auto.Definition>):
+  match valid:
+    case False{}: IO.pure(List<&2, Auto.Definition>, Nil{})
+    case True{}:
+      do IO<List<&2, Auto.Definition>>:
+        raw : Bytes.Bytes <- read_all_bytes(directory ++ name)
+        defn : Auto.Definition <- accept_auto(Auto.parse(raw, name))
+        return [defn]
+
+def auto_library(names: List<&2, String>, +directory: String, +entry: String,
+                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
+  match names:
+    case Nil{}: IO.pure(List<&2, Auto.Definition>, List.reverse(&2, Auto.Definition, definitions))
+    case Con{+name, rest}:
+      do IO<List<&2, Auto.Definition>>:
+        next : List<&2, Auto.Definition> <- auto_library_entry(
+          {auto_filename(name) && Bool.not(String.eq(name, entry)) : Bool}, directory, name)
+        auto_library(rest, directory, entry, List.append(&2, Auto.Definition, next, definitions))
+
+def auto_emit(result: Result<&2, &2, String, String>, output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case Fail{message}: IO.die(Unit, 1, message)
+    case Done{lean}: emit_target(output, lean)
+
+def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String, +entry: String,
+                root: Auto.Definition, output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case Fail{_}: IO.die(Unit, 1, "cannot read the N library beside " ++ entry)
+    case Done{names}:
+      do IO<Unit>:
+        definitions : List<&2, Auto.Definition> <- auto_library(names, directory, entry, Nil{})
+        auto_emit(Auto.generate(root, definitions), output)
+
+def auto_start(valid: Bool, path: String, +directory: String, +entry: String, output: Maybe<&2, String>) -> IO(Unit):
+  match valid:
+    case False{}: IO.die(Unit, 1, "an .auto.n filename must start with a letter and contain only letters, digits, and underscores")
+    case True{}:
+      do IO<Unit>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        root : Auto.Definition <- accept_auto(Auto.parse(raw, entry))
+        names : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
+        listed_auto(names, directory, entry, root, output)
+
+def run_auto(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match args:
+    case Nil{}:
+      +name = L.filename(String.split(path, '/'))
+      auto_start(auto_filename(name), path, String.take(path, Nat.sub(String.length(path), String.length(name))),
+        name, output)
+    case _: IO.die(Unit, 2, ".auto.n files define closed N amounts")
+
+def run_lean_source(auto: Bool, chain: Bool, +path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match auto chain:
+    case True{} _: run_auto(path, output, args)
+    case False{} True{}: run_chain(path, output, args)
+    case False{} False{}:
       do IO<Unit>:
         raw : Bytes.Bytes <- read_all_bytes(path)
         compile_lean(C.compile(raw), path, output, args)
 
 def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
-  run_lean_source(String.ends_with(path, ".chain.n"), path, output, args)
+  run_lean_source(String.ends_with(path, ".auto.n"), String.ends_with(path, ".chain.n"), path, output, args)
 
 def usage() -> String:
   "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"

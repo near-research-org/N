@@ -217,7 +217,7 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    prove = Path(args.source).resolve().name.endswith((".proof.n", ".chain.n"))
+    prove = Path(args.source).resolve().name.endswith((".proof.n", ".chain.n", ".auto.n"))
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):

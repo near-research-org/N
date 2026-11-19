@@ -198,6 +198,26 @@ The calculus examples also run separate symbolic integral checks in the
 acceptance suite. The certificate conclusions are the displayed N
 comparisons.
 
+### Experimental automatic imports for N amounts
+
+A closed amount definition can introduce a name by repeating it on the
+right side of a comparison. The `.auto.n` prototype accepts one such
+comparison per file, using epsilon as the base. Both single letters and
+word names work in the amount position. Forward spins on the right
+determine the number of equal parts. The left can use forward and reverse
+spins, the reference whole, and amounts defined in other files.
+
+```text
+ε ↑ half ≅ ε ↑ quarter ε ↑ quarter
+```
+
+Compile [Quarters.auto.n](../../research/canonical/automatic-imports/Quarters.auto.n)
+with the regular `python3 n.py lean` command. Bend resolves `half` from
+the amount declared on the right of a comparison in a sibling `.auto.n`
+file. It follows names transitively and records each source in the generated
+certificate. Missing names, ambiguous names, and cycles give errors.
+Lean checks the resulting amount and spin equalities before output is written.
+
 ### Experimental proof composition across N files
 
 The experimental `.chain.n` format puts types, hypotheses, and named theorem
