@@ -34,11 +34,14 @@ private def advance (goals : List MVarId) (op : String) : MetaM (List MVarId) :=
   let first :: rest := goals | failure
   prepare ((← step first op) ++ rest)
 
-private def replay (ns : Name) (ops : Array String) : MetaM (Expr × List MVarId) := do
+private def start (ns : Name) : MetaM (Expr × List MVarId) := do
   let info ← getConstInfo (ns ++ `Scope1.statement)
   let some statement := info.value? | failure
   let root ← mkFreshExprSyntheticOpaqueMVar statement
-  let goals ← prepare [root.mvarId!]
+  return (root, ← prepare [root.mvarId!])
+
+private def replay (ns : Name) (ops : Array String) : MetaM (Expr × List MVarId) := do
+  let (root, goals) ← start ns
   return (root, ← ops.foldlM advance goals)
 
 private def certify (ns : Name) (root : Expr) : MetaM (Array Name) := do
@@ -48,14 +51,15 @@ private def certify (ns : Name) (root : Expr) : MetaM (Array Name) := do
   let some statement := info.value? | failure
   let name := ns ++ `Scope1.by_search
   addDecl (.thmDecl {name, levelParams := info.levelParams, type := statement, value := proof})
-  let axioms ← collectAxioms name
-  unless axioms.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·) do
-    throwError "unapproved dependencies: {axioms}"
-  return axioms
+  collectAxioms name
+
+private def approved (axioms : Array Name) : Bool :=
+  axioms.all ([``propext, ``Classical.choice, ``Quot.sound].contains ·)
 
 def check (ns : Name) (ops : Array String) : MetaM Unit := do
   let (root, goals) ← replay ns ops
   unless goals.isEmpty do throwError "N derivation has open comparisons"
-  discard <| certify ns root
+  let axioms ← certify ns root
+  unless approved axioms do throwError "unapproved dependencies: {axioms}"
 
 end NSearchReplay

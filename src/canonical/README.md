@@ -458,6 +458,79 @@ over the imported typed fragment. Its syntactic matching makes no completeness
 guarantee for Lean or for arbitrary N derivations. The ordinary `n.py lean`
 command also tries this search when direct typed theorem reuse fails.
 
+### Shorten a checked typed N proof
+
+Use a marked typed N scope produced by `from-lean`. Give `search --shortest`
+a JSON array of replay instructions or the JSON report from an earlier typed
+search. Its script must replay in the selected rule set. Without an incumbent,
+use `--max-steps N` to search lengths zero through N.
+
+For example, save the following as `Chain.lean` and compile it with
+`lake env lean -o Chain.olean Chain.lean`.
+
+```lean
+theorem Chain.target (a b c : Nat) (first : a = b) (second : b = c) : a = c :=
+  first.trans second
+```
+
+```sh
+python3 n.py from-lean Chain.target --source Chain.lean --goal -o Chain.n
+printf '%s\n' '["localRewrite:3","localRewrite:4","refl:"]' > Chain.steps.json
+LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}" python3 n.py search Chain.n \
+  --module Chain --shortest --incumbent Chain.steps.json -o ChainProof.lean
+```
+
+The three-step script rewrites both equalities and finishes by reflexivity.
+The shortest script rewrites with `first` and applies `second` in two steps.
+The JSON report gives `optimality: "minimal"`, `step_count: 2`, and
+`exhausted_through: 1`. The generated Lean file checks the exact script and
+prints its axiom dependencies.
+
+**Rules and cost.** Each instruction acts on the first open goal and costs one
+step. The instructions are `refl:`, `apply:DECL`, `local:I`, `rewrite:DECL`,
+`reverse:DECL`, `localRewrite:I`, and `localReverse:I`. Local indices start
+at zero in Lean's local context, including data arguments. A rewrite without
+an occurrence prefix uses Lean's all-occurrences rewrite. Set
+`--occurrences N` to also try prefixes `1:` through `N:`. The default is zero
+numbered selectors. Introductions, definitional equality, inferred
+arguments and instance synthesis inside a step follow the same Lean replay
+semantics as typed search and add no instructions to the count.
+
+The fixed globals are `Iff.intro`, `And.intro`, `Exists.intro`, `Or.inl`,
+and `Or.inr`, plus one declaration per `--rule NAME`. Supply required
+compiled imports with `--module NAME` and `LEAN_PATH`. The N import header
+also stays fixed. Sibling files and catalog discovery do not supply actions.
+The target's recorded Lean declaration and any `--exclude NAME` are forbidden.
+The checker rejects explicitly enabled rules and final proofs whose Lean
+constant dependencies lead to a forbidden name, including through imported
+proof bodies. If the N scope was imported from a separate statement
+definition, name the original proof separately with `--exclude`. An
+independently proved equivalent lemma can still be an enabled rule.
+
+**Why the reported length is minimal.** At every reachable proof prefix, the
+current Lean context is finite, and the fixed globals and occurrence
+indices are finite. The checker tries every instruction available in that
+state. Each successful replay step determines the next ordered collection
+of goals, including unsolved arguments and premises. Each failed step
+rejects only extensions of that exact prefix. A closed state has no next
+instruction. Every sibling starts from the same saved Lean state, so
+catalog matching, goal deduplication, and cycle pruning play no role in
+the enumeration. At each length the checker visits every executable
+prefix until it finds an accepted proof or exhausts the level. Leaves
+must close all goals, pass the dependency and kernel checks, and use
+only `propext`, `Classical.choice`, and `Quot.sound` as axioms. A found
+script is replayed again before it is reported. If every length below a checked incumbent is
+exhausted, the incumbent itself is minimal. Otherwise an interrupted run
+reports an available checked proof as `best-known` and records the last
+fully exhausted length. A run can report `unresolved` with no proof.
+
+The guarantee concerns the specified typed replay instructions under the
+fixed imports, globals, and occurrence limit. It does not extend to general
+Lean tactics, the native algebra solver, arbitrary proof terms, or the
+heuristic catalog search. Time starts when Lean replay launches. Resource
+failures and timeouts do not certify an unfinished length. Search can grow
+exponentially with length and starts fresh on each invocation.
+
 ### Choose a view in Lean
 
 Save this comparison as `Addition.n`.
