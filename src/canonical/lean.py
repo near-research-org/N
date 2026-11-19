@@ -170,6 +170,59 @@ def lean_environment(root: str | Path) -> tuple[str, list[Path]]:
     return lean, paths
 
 
+def extract_comparisons(declaration=None, *, source=None, root=ROOT):
+    """Run the Lean API extractor and return typed comparison records."""
+    root = Path(root).resolve()
+    lean, paths = lean_environment(root)
+    existing = Path(source).read_text(encoding="utf-8") if source else "import Mathlib"
+    extractor = (root / "src/lean/Extract.lean").read_text(encoding="utf-8")
+    if declaration is None:
+        command = "#n_extract_mathlib"
+    else:
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_']*(?:\.[A-Za-z][A-Za-z0-9_']*)*", declaration):
+            raise LeanEmitError("Use a qualified Lean declaration name.")
+        command = "#n_extract " + json.dumps(declaration)
+    with tempfile.TemporaryDirectory(prefix="n-lean-extract-") as temp:
+        driver = Path(temp) / "Extract.lean"
+        driver.write_text(f"{existing}\n\n{extractor}\n\n{command}\n", encoding="utf-8")
+        env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
+        try:
+            process = subprocess.run([lean, str(driver)], cwd=root, env=env, text=True,
+                                     capture_output=True, timeout=900, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise LeanUnavailable(f"Unable to run the Lean statement extractor: {exc}") from exc
+    if process.returncode:
+        messages = (process.stdout + process.stderr).replace(str(driver), "Extract.lean").strip()
+        raise LeanEmitError(messages)
+    data = process.stdout.splitlines()
+    rows = [line.removeprefix("NEXTRACT\t") for line in data if line.startswith("NEXTRACT\t")]
+    counts = [line.removeprefix("NEXTRACT_COUNT\t") for line in data if line.startswith("NEXTRACT_COUNT\t")]
+    if declaration is None and len(counts) == 1:
+        return rows, int(counts[0])
+    if declaration is not None and len(rows) == 1 and rows[0].split("\t", 1)[0] == declaration:
+        return rows, 1
+    raise LeanEmitError("Lean did not produce the expected comparison records.")
+
+
+def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
+    """Extract the exact Lean type; have Bend render its supported N comparison."""
+    root = Path(root).resolve()
+    rows, _ = extract_comparisons(declaration, source=source, root=root)
+    with tempfile.TemporaryDirectory(prefix="n-lean-to-n-") as temp:
+        record = Path(temp) / "statement.tsv"
+        output = Path(temp) / "Statement.conjecture.n"
+        record.write_text(rows[0] + "\n", encoding="utf-8")
+        try:
+            result = subprocess.run([find_bend(bend), str(root / "src/bend/main.bend"), "--", "from-lean",
+                                     str(record), str(output)], cwd=root, text=True,
+                                    capture_output=True, timeout=120, check=False)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise CompilerUnavailable(f"Unable to run the Bend statement importer: {exc}") from exc
+        if result.returncode or not output.is_file():
+            raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
+        return output.read_text(encoding="utf-8"), rows[0].split("\t", 2)[1]
+
+
 def check_lean(text: str, *, root: str | Path, timeout: float = 900) -> tuple[bool, str]:
     """Compile Lean text with the pinned toolchain. Returns success and the messages.
 

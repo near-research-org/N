@@ -34,15 +34,25 @@ def accepts_amount(statements: List<&2, C.Statement>) -> Bool:
     case Con{C.Statement{_, left, right}, rest}:
       {amount_supported(left) && amount_supported(right) && accepts_amount(rest) : Bool}
 
+type Argument is Data:
+  RealType{}
+  Instance{}
+  Premise{}
+  Variable{name: String}
+
+type Origin is Data:
+  Native{file: String, amount: Bool}
+  LeanFact{name: String, arguments: List<&2, Argument>, amount: Bool}
+
 type Candidate is Data:
-  Candidate{source: String, sequent: Sequent, amount: Bool}
+  Candidate{origin: Origin, sequent: Sequent}
 
 def eligible_lemma(eligible: Bool, source: String, sequent: Sequent,
                    rest: List<&2, Candidate>) -> List<&2, Candidate>:
   match eligible sequent:
     case False{} _: rest
     case True{} Sequent{+premises, +goal}:
-      Con{Candidate{source, Sequent{premises, goal}, accepts_amount(Con{goal, premises})}, rest}
+      Con{Candidate{Native{source, accepts_amount(Con{goal, premises})}, Sequent{premises, goal}}, rest}
 
 def add_lemma(sequent: Maybe<&2, Sequent>, source: String, rest: List<&2, Candidate>) -> List<&2, Candidate>:
   match sequent:
@@ -136,39 +146,62 @@ def prove_premises(premises: List<&2, C.Statement>, matches: List<&2, Match>,
     case Con{premise, rest} Con{first, others}:
       prove_premises(rest, match_premise(Con{first, others}, premise, facts), facts)
 
+type Certificate is Data:
+  NativeProof{source: String, steps: List<&2, Search.Step>}
+  LeanApplication{name: String, arguments: List<&2, Argument>}
+
 type Application is Data:
-  Application{source: String, sequent: Sequent, proof: List<&2, Search.Step>,
-              reverse: Bool, bindings: List<&2, Binding>, evidence: List<&2, Use>}
+  Application{certificate: Certificate, sequent: Sequent, reverse: Bool,
+              bindings: List<&2, Binding>, evidence: List<&2, Use>}
 
 def planned_application(plan: Search.Plan, source: String, sequent: Sequent, reverse: Bool,
                         bindings: List<&2, Binding>, evidence: List<&2, Use>) -> Maybe<&2, Application>:
   match plan:
     case Search.Unresolved{}: None{}
     case Search.Solved{steps}:
-      Some{Application{source, sequent, steps, reverse, bindings, List.reverse(&2, Use, evidence)}}
+      Some{Application{NativeProof{source, steps}, sequent, reverse, bindings, evidence}}
 
-def found_application(found: Maybe<&2, Match>, source: String, sequent: Sequent,
-                       reverse: Bool) -> Maybe<&2, Application>:
-  match found sequent:
-    case None{} _: None{}
-    case Some{Match{bindings, evidence}} Sequent{+premises, C.Statement{line, +left, +right}}:
+def certify(origin: Origin, sequent: Sequent, reverse: Bool,
+            bindings: List<&2, Binding>, evidence: List<&2, Use>) -> Maybe<&2, Application>:
+  match origin sequent:
+    case Native{source, _} Sequent{+premises, C.Statement{line, +left, +right}}:
       planned_application(Search.plan(premises, left, right), source,
         Sequent{premises, C.Statement{line, left, right}}, reverse, bindings, evidence)
+    case LeanFact{name, arguments, _} _:
+      Some{Application{LeanApplication{name, arguments}, sequent, reverse, bindings, evidence}}
 
-def apply_match(found: Maybe<&2, List<&2, Binding>>, source: String,
+def found_application(found: Maybe<&2, Match>, origin: Origin, sequent: Sequent,
+                       reverse: Bool) -> Maybe<&2, Application>:
+  match found:
+    case None{}: None{}
+    case Some{Match{bindings, evidence}}:
+      certify(origin, sequent, reverse, bindings, List.reverse(&2, Use, evidence))
+
+def apply_match(found: Maybe<&2, List<&2, Binding>>, origin: Origin,
                 sequent: Sequent, facts: List<&2, C.Statement>, reverse: Bool) -> Maybe<&2, Application>:
   match found sequent:
     case None{} _: None{}
     case Some{bindings} Sequent{+premises, target}:
       found_application(prove_premises(premises, [Match{bindings, Nil{}}], facts),
-        source, Sequent{premises, target}, reverse)
+        origin, Sequent{premises, target}, reverse)
+
+def usable(origin: Origin, amount: Bool) -> Bool:
+  match origin amount:
+    case Native{_, False{}} True{}: False{}
+    case Native{_, _} _: True{}
+    case LeanFact{_, _, reading} _: Bool.not(Bool.xor(reading, amount))
+
+def attempt_usable(eligible: Bool, origin: Origin, sequent: Sequent, goal: C.Statement,
+                   facts: List<&2, C.Statement>, +reverse: Bool) -> Maybe<&2, Application>:
+  match eligible sequent:
+    case False{} _: None{}
+    case True{} Sequent{premises, +target}:
+      apply_match(unify_statement(target, goal, reverse, Nil{}), origin, Sequent{premises, target}, facts, reverse)
 
 def attempt(candidate: Candidate, goal: C.Statement, facts: List<&2, C.Statement>,
-            +reverse: Bool, amount: Bool) -> Maybe<&2, Application>:
-  match candidate amount:
-    case Candidate{_, _, False{}} True{}: None{}
-    case Candidate{source, Sequent{premises, +target}, _} _:
-      apply_match(unify_statement(target, goal, reverse, Nil{}), source, Sequent{premises, target}, facts, reverse)
+            reverse: Bool, amount: Bool) -> Maybe<&2, Application>:
+  match candidate:
+    case Candidate{+origin, sequent}: attempt_usable(usable(origin, amount), origin, sequent, goal, facts, reverse)
 
 def prefer(first: Maybe<&2, Application>, second: Maybe<&2, Application>) -> Maybe<&2, Application>:
   match first:

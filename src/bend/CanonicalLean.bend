@@ -760,10 +760,31 @@ def printable_filename(source: String) -> String:
     case SCon{Chr{+cp}, rest}:
       Char.show(Chr{Bool.pick(U32, between(cp, 32, 126), cp, 95)}) ++ printable_filename(rest)
 
+def import_normalization() -> String:
+  "[sub_eq_add_neg, add_assoc, mul_assoc]"
+
+def external_arguments(args: List<&2, Lemmas.Argument>, +evidence: List<&2, Lemmas.Use>,
+                       +bindings: List<&2, Lemmas.Binding>) -> String:
+  match args evidence:
+    case Nil{} _: ""
+    case Con{Lemmas.RealType{}, rest} _: " ℝ" ++ external_arguments(rest, evidence, bindings)
+    case Con{Lemmas.Instance{}, rest} _: " (inferInstance)" ++ external_arguments(rest, evidence, bindings)
+    case Con{Lemmas.Variable{formal}, rest} _:
+      " (" ++ scalar(Lemmas.lookup(bindings, formal), "(1 : ℝ)") ++ ")" ++ external_arguments(rest, evidence, bindings)
+    case Con{Lemmas.Premise{}, rest} Con{Lemmas.Use{line, reverse}, tail}:
+      " (by simpa only " ++ import_normalization() ++ " using " ++ oriented(reverse, "line" ++ Nat.show(line)) ++ ")" ++
+      external_arguments(rest, tail, bindings)
+    case Con{Lemmas.Premise{}, _} Nil{}: " invalid_import_premise"
+
+def quoted_name(parts: List<&2, String>) -> String:
+  match parts:
+    case Nil{}: ""
+    case Con{part, rest}: C.join(".", "«" ++ part ++ "»", quoted_name(rest))
+
 def render_application(application: Lemmas.Application, +name: String, +names: List<&2, String>,
                        +reading: Reading, assumptions: String, goal: C.Statement) -> String:
   match application:
-    case Lemmas.Application{source, Lemmas.Sequent{+premises, C.Statement{+line, left, right}}, steps, reverse, bindings, evidence}:
+    case Lemmas.Application{Lemmas.NativeProof{source, steps}, Lemmas.Sequent{+premises, C.Statement{+line, left, right}}, reverse, bindings, evidence}:
       +provider = name ++ ".Imported"
       +target = {C.Statement{line, left, right} : C.Statement}
       +formals = sort_names(collect(Con{target, premises}, False{}, Nil{}))
@@ -773,6 +794,12 @@ def render_application(application: Lemmas.Application, +name: String, +names: L
         "  -- N applied " ++ printable_filename(source) ++ "\n  exact " ++
         oriented(reverse, "(@" ++ declaration_name(provider, line) ++
           substituted_args(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
+
+    case Lemmas.Application{Lemmas.LeanApplication{+theorem_name, args}, _, reverse, bindings, evidence}:
+      proof_declaration(name, names, reading, assumptions, goal,
+        "  -- N applied Lean theorem " ++ theorem_name ++ "\n  simpa only " ++ import_normalization() ++ " using " ++
+        oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
+          external_arguments(args, evidence, bindings) ++ ")") ++ "\n\n")
 
 def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, +names: List<&2, String>,
                   bases: List<&2, String>, +reading: Reading, assumptions: String,

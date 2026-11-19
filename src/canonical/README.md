@@ -240,6 +240,32 @@ The calculus examples also run separate symbolic integral checks in the
 acceptance suite. The certificate conclusions are the displayed N
 comparisons.
 
+### Bring a Lean statement into N
+
+The prototype reads elaborated Lean declaration types. Bend renders their
+givens and conclusion as an N conjecture. It currently supports real
+equalities and equality premises in two forms: signed sums and products of
+real exponentials with signed atomic exponents. The command reports which
+reading to use. It rejects statements outside the supported fragment.
+
+```sh
+python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
+```
+
+Build a reusable Mathlib catalog beside the N conjectures that should use it.
+
+```sh
+python3 n.py lean-library -o .n-lean-catalog
+python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
+```
+
+The catalog scans the loaded Mathlib environment and specializes supported
+polymorphic lemmas to the reals. For a conjecture with givens such as
+`ε↑d ε↑i ≅ ε↑d ε↑j` and goal `ε↑i ≅ ε↑j`, Bend matches the imported
+conclusion and finds its premise among the givens. Lean checks the emitted
+application of the original Mathlib theorem. The catalog carries statements
+and declaration names.
+
 ### Choose a view in Lean
 
 Save this comparison as `Addition.n`.

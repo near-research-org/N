@@ -319,6 +319,37 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_lean_rectangle_statement_round_trips_into_an_independent_n_proof(self):
+        original = ROOT / "research/canonical/proof-reuse/RectanglePaths.conjecture.n"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            source = temp / "Original.lean"
+            source.write_text(lean.emit_source(original, namespace="RoundTrip"), encoding="utf-8")
+            text, reading = lean.lean_to_n("NCanonical.RoundTrip.Scope1.proves_line5", source=source)
+            self.assertEqual(reading, "real")
+            self.assertEqual(len(text.splitlines()), 5)
+            conjecture = temp / "Rectangle.conjecture.n"
+            conjecture.write_text(text, encoding="utf-8")
+            generated = lean.emit_source(conjecture, reading=reading)
+        self.assertEqual(generated.count("-- N selected "), 4)
+        checked, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(checked, messages)
+
+    def test_n_search_uses_a_mathlib_catalog_theorem(self):
+        rows, total = lean.extract_comparisons()
+        self.assertGreater(total, len(rows))
+        self.assertTrue(any(row.startswith("add_left_cancel\tamount\t") for row in rows))
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            (temp / ".n-lean-catalog").write_text("\n".join(rows) + "\n", encoding="utf-8")
+            conjecture = temp / "Cancel.conjecture.n"
+            conjecture.write_text("ε↑d ε↑i ≅ ε↑d ε↑j\nε↑i ≅ ε↑j\n", encoding="utf-8")
+            generated = lean.emit_source(conjecture, reading="amount")
+        self.assertIn("-- N applied Lean theorem ", generated)
+        self.assertIn("inferInstance", generated)
+        checked, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(checked, messages)
+
     def test_bend_selects_the_imported_rewrite_before_lean_checks_it(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)

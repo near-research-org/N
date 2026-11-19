@@ -15,7 +15,7 @@ import tempfile
 from src.canonical.compiler import (
     ROOT, CompileError, CompilerUnavailable, compile_file, render_statement,
 )
-from src.canonical.lean import LeanUnavailable
+from src.canonical.lean import LeanEmitError, LeanUnavailable
 
 
 def symbol_name(value: str) -> str:
@@ -81,6 +81,13 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--prime", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a prime number")
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
             command.add_argument("--check", action="store_true", help="Compile the emitted Lean with the pinned Lean and Mathlib")
+    importer = commands.add_parser("from-lean", help="Translate a supported Lean statement into N")
+    importer.add_argument("declaration", help="Exact Lean declaration name")
+    importer.add_argument("--source", type=Path, help="Lean source defining the declaration (default: Mathlib)")
+    importer.add_argument("--bend", help="Bend 2 executable (or set FTN_BEND)")
+    importer.add_argument("-o", "--output", type=Path, help="Write the conjecture to this path")
+    library = commands.add_parser("lean-library", help="Build the catalog of supported Mathlib lemmas")
+    library.add_argument("-o", "--output", type=Path, required=True, help="Path to a .n-lean-catalog file")
     return result
 
 
@@ -256,8 +263,21 @@ def write_text(text: str, output: Path | None):
 def main(argv=None) -> int:
     args = parser().parse_args(argv)
     try:
-        if args.command != "examples" and args.output is not None and args.source.resolve() == args.output.resolve():
-            raise ValueError("The output path must differ from the N source path.")
+        source = getattr(args, "source", None)
+        if source is not None and args.output is not None and source.resolve() == args.output.resolve():
+            raise ValueError("The output path must differ from the source path.")
+        if args.command == "from-lean":
+            from src.canonical.lean import lean_to_n
+            text, reading = lean_to_n(args.declaration, source=source, bend=args.bend)
+            write_text(text, args.output)
+            print(f"N interpretation: {reading}", file=sys.stderr)
+            return 0
+        if args.command == "lean-library":
+            from src.canonical.lean import extract_comparisons
+            rows, total = extract_comparisons()
+            write_text("\n".join(rows) + "\n", args.output)
+            print(f"Cataloged {len(rows)} of {total} loaded Lean theorems.", file=sys.stderr)
+            return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples
             report = verify_examples(ROOT, bend=args.bend)
@@ -272,6 +292,9 @@ def main(argv=None) -> int:
                 report, code = inspect_math(args, ir)
         write_json(report, args.output)
         return code
+    except LeanEmitError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1 if args.command in {"from-lean", "lean-library"} else 2
     except CompileError as exc:
         print(f"N source rejected: {exc}", file=sys.stderr)
         return 1

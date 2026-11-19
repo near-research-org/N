@@ -1,0 +1,110 @@
+# Read the typed comparison records extracted from elaborated Lean declarations.
+import Base
+import ./Canonical.bend as C
+import ./CanonicalLemmaSearch.bend as Lemmas
+
+def lower(+cp: U32) -> Bool:
+  {(97 <= cp : U32) && (cp <= 122 : U32) : Bool}
+
+def upper(+cp: U32) -> Bool:
+  {(65 <= cp : U32) && (cp <= 90 : U32) : Bool}
+
+def identifier_tail(text: String) -> Bool:
+  match text:
+    case SNil{}: True{}
+    case SCon{Chr{+cp}, rest}:
+      {(lower(cp) || upper(cp) || ((48 <= cp : U32) && (cp <= 57 : U32)) ||
+        U32.is_eq(cp, 95) || U32.is_eq(cp, 39)) && identifier_tail(rest) : Bool}
+
+def name_parts(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Nil{}: True{}
+    case Con{SCon{Chr{+cp}, tail}, rest}: {(lower(cp) || upper(cp)) && identifier_tail(tail) && name_parts(rest) : Bool}
+    case _: False{}
+
+def add_argument(argument: Lemmas.Argument, rest: Maybe<&2, List<&2, Lemmas.Argument>>) -> Maybe<&2, List<&2, Lemmas.Argument>>:
+  match rest:
+    case None{}: None{}
+    case Some{args}: Some{Con{argument, args}}
+
+def arguments(text: String) -> Maybe<&2, List<&2, Lemmas.Argument>>:
+  match text:
+    case SNil{}: Some{Nil{}}
+    case SCon{Chr{82}, tail}: add_argument(Lemmas.RealType{}, arguments(tail))
+    case SCon{Chr{73}, tail}: add_argument(Lemmas.Instance{}, arguments(tail))
+    case SCon{Chr{72}, tail}: add_argument(Lemmas.Premise{}, arguments(tail))
+    case SCon{Chr{+cp}, tail}:
+      Bool.pick(Maybe<&2, List<&2, Lemmas.Argument>>, lower(cp),
+        add_argument(Lemmas.Variable{Char.show(Chr{cp})}, arguments(tail)), None{})
+
+def add_spin(valid: Bool, forward: Bool, amount: String, rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
+  match valid rest:
+    case True{} Some{terms}: Some{Con{C.Spin{"ε", forward, amount, False{}}, terms}}
+    case _ _: None{}
+
+def read_spin(token: String, rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
+  match token:
+    case SCon{Chr{+sign}, SCon{Chr{+cp}, SNil{}}}:
+      +one = {U32.is_eq(cp, 49) : Bool}
+      +forward = {U32.is_eq(sign, 43) : Bool}
+      add_spin({(forward || U32.is_eq(sign, 45)) && (one || lower(cp)) : Bool},
+        forward, Bool.pick(String, one, "τ", Char.show(Chr{cp})), rest)
+    case _: None{}
+
+def terms(tokens: List<&2, String>) -> Maybe<&2, List<&2, C.Term>>:
+  match tokens:
+    case Nil{}: Some{Nil{}}
+    case Con{token, rest}: read_spin(token, terms(rest))
+
+def statement(left: Maybe<&2, List<&2, C.Term>>, right: Maybe<&2, List<&2, C.Term>>, line: Nat,
+              rest: Maybe<&2, List<&2, C.Statement>>) -> Maybe<&2, List<&2, C.Statement>>:
+  match left right rest:
+    case Some{Con{a, left_tail}} Some{Con{b, right_tail}} Some{tail}:
+      Some{Con{C.Statement{line, Con{a, left_tail}, Con{b, right_tail}}, tail}}
+    case _ _ _: None{}
+
+def read_statement(parts: List<&2, String>, line: Nat, rest: Maybe<&2, List<&2, C.Statement>>) -> Maybe<&2, List<&2, C.Statement>>:
+  match parts:
+    case Con{left, Con{right, Nil{}}}:
+      statement(terms(String.split(left, ' ')), terms(String.split(right, ' ')), line, rest)
+    case _: None{}
+
+def statements(encoded: List<&2, String>, +line: Nat) -> Maybe<&2, List<&2, C.Statement>>:
+  match encoded:
+    case Nil{}: Some{Nil{}}
+    case Con{item, rest}: read_statement(String.split(item, '='), line, statements(rest, 1n+line))
+
+def attach_origin(sequent: Maybe<&2, Lemmas.Sequent>, origin: Lemmas.Origin) -> Maybe<&2, Lemmas.Candidate>:
+  match sequent:
+    case Some{found}: Some{Lemmas.Candidate{origin, found}}
+    case None{}: None{}
+
+def candidate_from_lines(lines: Maybe<&2, List<&2, C.Statement>>, origin: Lemmas.Origin) -> Maybe<&2, Lemmas.Candidate>:
+  match lines:
+    case Some{stmts}: attach_origin(Lemmas.collect(stmts, Nil{}), origin)
+    case None{}: None{}
+
+def read_candidate(valid: Bool, args: Maybe<&2, List<&2, Lemmas.Argument>>, name: String,
+                   amount: Bool, encoded: String) -> Maybe<&2, Lemmas.Candidate>:
+  match valid args:
+    case True{} Some{items}:
+      candidate_from_lines(statements(String.split(encoded, ';'), 1n), Lemmas.LeanFact{name, items, amount})
+    case _ _: None{}
+
+def candidate(fields: List<&2, String>) -> Maybe<&2, Lemmas.Candidate>:
+  match fields:
+    case Con{+name, Con{+mode, Con{args, Con{encoded, Nil{}}}}}:
+      +amount = String.eq(mode, "amount")
+      read_candidate({(amount || String.eq(mode, "real")) && name_parts(String.split(name, '.')) : Bool},
+        arguments(args), name, amount, encoded)
+    case _: None{}
+
+def prepend(found: Maybe<&2, Lemmas.Candidate>, rest: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+  match found:
+    case Some{entry}: Con{entry, rest}
+    case None{}: rest
+
+def catalog(rows: List<&2, String>) -> List<&2, Lemmas.Candidate>:
+  match rows:
+    case Nil{}: Nil{}
+    case Con{row, rest}: prepend(candidate(String.split(row, '\t')), catalog(rest))

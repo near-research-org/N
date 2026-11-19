@@ -8,6 +8,7 @@ import ./CanonicalLean.bend as L
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalWords.bend as Words
 import ./CanonicalLemmaSearch.bend as Lemmas
+import ./CanonicalLeanImport.bend as Imports
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -202,6 +203,20 @@ def sibling_proofs(result: Result<&1, &1, U32 & String, List<&2, String>>, direc
       proof_library(List.sort(~String, ~String.is_ge, sibling_proof_names(names, entry)),
         directory, Nil{})
 
+def read_lean_catalog(info: Result<&1, &1, U32 & String, Fs.Info>, path: String) -> IO(List<&2, Lemmas.Candidate>):
+  match info:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}:
+      do IO<List<&2, Lemmas.Candidate>>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        return Imports.catalog(String.lines(Bytes.to_string(raw)))
+    case _: IO.pure(List<&2, Lemmas.Candidate>, Nil{})
+
+def lean_catalog(+directory: String) -> IO(List<&2, Lemmas.Candidate>):
+  +path = directory ++ ".n-lean-catalog"
+  do IO<List<&2, Lemmas.Candidate>>:
+    info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path)
+    read_lean_catalog(info, path)
+
 def emit_lean_request(prove: Bool, scopes: List<&2, C.Scope>, +path: String, options: List<&2, L.Option>,
                       definitions: List<&2, Auto.Definition>, output: Maybe<&2, String>) -> IO(Unit):
   match prove:
@@ -212,7 +227,9 @@ def emit_lean_request(prove: Bool, scopes: List<&2, C.Scope>, +path: String, opt
       do IO<Unit>:
         entries : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
         library : List<&2, Lemmas.Candidate> <- sibling_proofs(entries, directory, entry)
-        emit_scoped_lean(L.emit_parsed(scopes, path, options, library), definitions, output)
+        facts : List<&2, Lemmas.Candidate> <- lean_catalog(directory)
+        emit_scoped_lean(L.emit_parsed(scopes, path, options,
+          List.append(&2, Lemmas.Candidate, library, facts)), definitions, output)
 
 def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, +path: String, request: Request) -> IO(Unit):
   match request:
@@ -357,8 +374,19 @@ def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
 def run_lean(path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
   run_source(path, LeanN{output, L.parse_options(args)})
 
+def emit_import(rows: List<&2, Lemmas.Candidate>, output: Maybe<&2, String>) -> IO(Unit):
+  match rows:
+    case Con{Lemmas.Candidate{_, Lemmas.Sequent{premises, goal}}, Nil{}}:
+      emit_target(output, L.source_lines(List.append(&2, C.Statement, premises, [goal])))
+    case _: IO.die(Unit, 1, "expected one supported Lean comparison statement")
+
+def run_import(path: String, output: Maybe<&2, String>) -> IO(Unit):
+  do IO<Unit>:
+    raw : Bytes.Bytes <- read_all_bytes(path)
+    emit_import(Imports.catalog(String.lines(Bytes.to_string(raw))), output)
+
 def usage() -> String:
-  "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
+  "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | from-lean RECORD [OUT.n] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
 
 def dispatch_shorthand(is_flag: Bool, path: String) -> IO(Unit):
   match is_flag:
@@ -409,10 +437,18 @@ def run_command(is_lean: Bool, +cmd: String, rest: List<String>) -> IO(Unit):
     case False{} _:
       dispatch_mode(String.eq(cmd, "check"), String.eq(cmd, "transpile"), String.eq(cmd, "legacy-check"), String.eq(cmd, "legacy-transpile"), cmd, rest)
 
+def dispatch_import(args: List<String>) -> IO(Unit):
+  match args:
+    case Con{path, Nil{}}: run_import(path, None{})
+    case Con{path, Con{output, Nil{}}}: run_import(path, Some{output})
+    case _: IO.die(Unit, 2, usage())
+
 def go(args: List<String>) -> IO(Unit):
   match args:
     case Nil{}:
       IO.die(Unit, 2, usage())
+    case Con{"from-lean", rest}:
+      dispatch_import(rest)
     case Con{+cmd, rest}:
       run_command(String.eq(cmd, "lean"), cmd, rest)
 
