@@ -33,10 +33,16 @@ def mark(relation: L.Relation) -> String:
     case L.Equal{}: "="
     case L.Strict{}: "<"
     case L.Weak{}: "~"
+    case L.Apart{}: "#"
+    case L.NotStrict{}: "?"
+    case L.NotWeak{}: "%"
 
-def key(goal: L.Comparison) -> String:
+def relation_key(goal: L.Comparison) -> String:
   match goal:
     case L.Comparison{relation, C.Statement{_, left, right}}: side_key(left) ++ mark(relation) ++ side_key(right)
+
+def key(goal: L.Comparison) -> String:
+  relation_key(L.normal_order(goal))
 
 def insert_key(+item: String, +set: List<&2, String>) -> List<&2, String>:
   Bool.pick(List<&2, String>, List.contains(~String, ~String.eq, set, item), set, Con{item, set})
@@ -183,7 +189,7 @@ def rules_with(assignments: List<&2, List<&2, L.Binding>>, +premises: List<&2, L
   match assignments:
     case Nil{}: tail
     case Con{+bindings, rest}:
-      add_rule(arguments_bound(args, bindings), ground_all(premises, bindings, sides, key(goal)),
+      add_rule({arguments_bound(args, bindings) || L.conjunct_projection(args) : Bool}, ground_all(premises, bindings, sides, key(goal)),
         goal, name, args, reverse, bindings, rules_with(rest, premises, goal, name, args, reverse, sides, tail))
 
 def rules_matching(found: Maybe<&2, List<&2, L.Binding>>, +premises: List<&2, L.Comparison>, goal: L.Comparison,
@@ -223,8 +229,11 @@ def given_facts(comparisons: List<&2, L.Comparison>) -> List<&2, Fact>:
     case Con{L.Comparison{L.Equal{}, C.Statement{+line, +a, +b}}, rest}:
       Con{Fact{side_key(a) ++ "=" ++ side_key(b), L.Use{line, False{}}},
         Con{Fact{side_key(b) ++ "=" ++ side_key(a), L.Use{line, True{}}}, given_facts(rest)}}
-    case Con{L.Comparison{relation, C.Statement{line, left, right}}, rest}:
-      Con{Fact{side_key(left) ++ mark(relation) ++ side_key(right), L.Use{line, False{}}}, given_facts(rest)}
+    case Con{L.Comparison{L.Apart{}, C.Statement{+line, +a, +b}}, rest}:
+      Con{Fact{side_key(a) ++ "#" ++ side_key(b), L.Use{line, False{}}},
+        Con{Fact{side_key(b) ++ "#" ++ side_key(a), L.Use{line, True{}}}, given_facts(rest)}}
+    case Con{L.Comparison{relation, C.Statement{+line, left, right}}, rest}:
+      Con{Fact{key(L.Comparison{relation, C.Statement{line, left, right}}), L.Use{line, False{}}}, given_facts(rest)}
 
 def add_use(found: Maybe<&2, L.Use>, tail: Maybe<&2, List<&2, L.Use>>) -> Maybe<&2, List<&2, L.Use>>:
   match found tail:
@@ -342,7 +351,7 @@ def advance(scope: Scope, target: String, +goal: L.Comparison, queue: Queue, res
         Resolution{Ledger{known, steps, line}, pending, changed})
 
 # Distinct grounded obligations are visited once. They use the original scope's
-# sides or their subexpressions, so at most three comparisons per pair can arise.
+# sides or their subexpressions. Negated order uses the reversed strict or weak key.
 # A cycle never yields a proof without an already proved premise.
 def expand(fuel: Nat, +scope: Scope, +target: String, work: Agenda) -> Maybe<&2, Proof>:
   match fuel work:
@@ -359,5 +368,5 @@ def prove(library: List<&2, L.Candidate>, +goal: L.Comparison, +facts: List<&2, 
   +target = key(goal)
   +sides = scope_sides(Con{goal, facts}, Nil{})
   +width = List.length(&2, String, sides)
-  expand(Nat.mul(3n, Nat.mul(width, width)), Scope{library, facts, sides, amount}, target,
+  expand(Nat.mul(4n, Nat.mul(width, width)), Scope{library, facts, sides, amount}, target,
     agenda(Queue{[goal], [target]}, Resolution{Ledger{given_facts(facts), Nil{}, Nat.add(1n, line_of(goal))}, Nil{}, False{}}, target))

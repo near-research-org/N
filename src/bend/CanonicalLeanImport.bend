@@ -18,7 +18,7 @@ def identifier_tail(text: String) -> Bool:
     case SNil{}: True{}
     case SCon{Chr{+cp}, rest}:
       {(lower(cp) || upper(cp) || ((48 <= cp : U32) && (cp <= 57 : U32)) ||
-        U32.is_eq(cp, 95) || U32.is_eq(cp, 39)) && identifier_tail(rest) : Bool}
+        ((8320 <= cp : U32) && (cp <= 8329 : U32)) || U32.is_eq(cp, 95) || U32.is_eq(cp, 39)) && identifier_tail(rest) : Bool}
 
 def name_parts(parts: List<&2, String>) -> Bool:
   match parts:
@@ -83,11 +83,23 @@ def read_comparison(parts: List<&2, String>, line: Nat, relation: Lemmas.Relatio
       statement(terms(String.split(left, ' ')), terms(String.split(right, ' ')), line, relation, rest)
     case _: None{}
 
+def relation(text: String) -> Char & Lemmas.Relation:
+  match text:
+    case SNil{}: ('=', Lemmas.Equal{})
+    case SCon{Chr{60}, _}: ('<', Lemmas.Strict{})
+    case SCon{Chr{126}, _}: ('~', Lemmas.Weak{})
+    case SCon{Chr{35}, _}: ('#', Lemmas.Apart{})
+    case SCon{Chr{63}, _}: ('?', Lemmas.NotStrict{})
+    case SCon{Chr{37}, _}: ('%', Lemmas.NotWeak{})
+    case SCon{_, rest}: relation(rest)
+
+def read_relation(found: Char & Lemmas.Relation, encoded: String, line: Nat,
+                  rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
+  match found:
+    case (mark, rel): read_comparison(String.split(encoded, mark), line, rel, rest)
+
 def read_statement(+encoded: String, line: Nat, rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
-  +strict = String.contains(encoded, "<")
-  +weak = String.contains(encoded, "~")
-  read_comparison(String.split(encoded, Bool.pick(Char, strict, '<', Bool.pick(Char, weak, '~', '='))),
-    line, Bool.pick(Lemmas.Relation, strict, Lemmas.Strict{}, Bool.pick(Lemmas.Relation, weak, Lemmas.Weak{}, Lemmas.Equal{})), rest)
+  read_relation(relation(encoded), encoded, line, rest)
 
 def statements(encoded: List<&2, String>, +line: Nat) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
   match encoded:
@@ -111,20 +123,110 @@ def read_candidate(valid: Bool, args: Maybe<&2, List<&2, Lemmas.Argument>>, name
       candidate_from_lines(statements(String.split(encoded, ';'), 1n), Lemmas.LeanFact{name, items, amount})
     case _ _: None{}
 
-def candidate(fields: List<&2, String>) -> Maybe<&2, Lemmas.Candidate>:
-  match fields:
-    case Con{+name, Con{+mode, Con{args, Con{encoded, Nil{}}}}}:
-      +amount = String.eq(mode, "amount")
-      read_candidate({(amount || String.eq(mode, "real")) && name_parts(String.split(name, '.')) : Bool},
-        arguments(args), name, amount, encoded)
+type Connective is Data:
+  Equivalence{}
+  Conjunction{}
+
+type Entry is Data:
+  Single{candidate: Lemmas.Candidate}
+  Paired{kind: Connective, origin: Lemmas.Origin, shared: List<&2, Lemmas.Comparison>,
+         left: Lemmas.Comparison, right: Lemmas.Comparison}
+
+type Record is Data:
+  Record{text: String, entry: Entry}
+
+def single(found: Maybe<&2, Lemmas.Candidate>) -> Maybe<&2, Entry>:
+  match found:
+    case Some{fact}: Some{Single{fact}}
+    case None{}: None{}
+
+def paired(kind: Connective, found: Maybe<&2, Lemmas.Candidate>,
+           partner: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, Entry>:
+  match found partner:
+    case Some{Lemmas.Candidate{origin, Lemmas.Sequent{shared, left}}} Some{Con{right, Nil{}}}:
+      Some{Paired{kind, origin, shared, left, right}}
+    case _ _: None{}
+
+def read_pair(kind: Connective, parts: List<&2, String>, valid: Bool, args: Maybe<&2, List<&2, Lemmas.Argument>>,
+              name: String, amount: Bool) -> Maybe<&2, Entry>:
+  match parts:
+    case Con{left, Con{right, Nil{}}}:
+      paired(kind, read_candidate(valid, args, name, amount, left), read_statement(right, 0n, Some{Nil{}}))
     case _: None{}
 
-def prepend(found: Maybe<&2, Lemmas.Candidate>, rest: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+def read_entry(iff: Bool, both: Bool, encoded: String, valid: Bool, args: Maybe<&2, List<&2, Lemmas.Argument>>,
+               name: String, amount: Bool) -> Maybe<&2, Entry>:
+  match iff both:
+    case True{} False{}: read_pair(Equivalence{}, String.split(encoded, '|'), valid, args, name, amount)
+    case False{} True{}: read_pair(Conjunction{}, String.split(encoded, '&'), valid, args, name, amount)
+    case False{} False{}: single(read_candidate(valid, args, name, amount, encoded))
+    case True{} True{}: None{}
+
+def entry(fields: List<&2, String>) -> Maybe<&2, Entry>:
+  match fields:
+    case Con{+name, Con{+mode, Con{args, Con{+encoded, Nil{}}}}}:
+      +amount = String.eq(mode, "amount")
+      read_entry(String.contains(encoded, "|"), String.contains(encoded, "&"), encoded,
+        {(amount || String.eq(mode, "real")) && name_parts(String.split(name, '.')) : Bool},
+        arguments(args), name, amount)
+    case _: None{}
+
+def keep_row(found: Maybe<&2, Entry>, text: String) -> Maybe<&2, Record>:
   match found:
-    case Some{entry}: Con{entry, rest}
+    case Some{item}: Some{Record{text, item}}
+    case None{}: None{}
+
+def decoded_entry(state: C.UTFState) -> Maybe<&2, Record>:
+  match state:
+    case C.UTF{True{}, 0, _, _, reversed}:
+      +text = String.reverse(reversed)
+      keep_row(entry(String.split(text, '\t')), text)
+    case _: None{}
+
+def prepend(found: Maybe<&2, Record>, rest: List<&2, Record>) -> List<&2, Record>:
+  match found:
+    case Some{record}: Con{record, rest}
     case None{}: rest
 
-def catalog(rows: List<&2, String>) -> List<&2, Lemmas.Candidate>:
+def entries(rows: List<&2, String>) -> List<&2, Record>:
   match rows:
     case Nil{}: Nil{}
-    case Con{row, rest}: prepend(candidate(String.split(row, '\t')), catalog(rest))
+    case Con{row, rest}: prepend(decoded_entry(C.utf_go(row, C.UTF{True{}, 0, 0, 0, ""})), entries(rest))
+
+def numbered(comparison: Lemmas.Comparison, line: Nat) -> Lemmas.Comparison:
+  match comparison:
+    case Lemmas.Comparison{relation, C.Statement{_, a, b}}: Lemmas.Comparison{relation, C.Statement{line, a, b}}
+
+def direction(kind: Connective, +shared: List<&2, Lemmas.Comparison>, +left: Lemmas.Comparison,
+              +right: Lemmas.Comparison, +first: Bool) -> Lemmas.Sequent:
+  match kind:
+    case Equivalence{}:
+      +line = {1n+List.length(&2, Lemmas.Comparison, shared) : Nat}
+      +given = Bool.pick(Lemmas.Comparison, first, left, right)
+      +goal = Bool.pick(Lemmas.Comparison, first, right, left)
+      Lemmas.Sequent{List.append(&2, Lemmas.Comparison, shared, [numbered(given, line)]), numbered(goal, 1n+line)}
+    case Conjunction{}:
+      Lemmas.Sequent{shared, numbered(Bool.pick(Lemmas.Comparison, first, left, right), 1n+List.length(&2, Lemmas.Comparison, shared))}
+
+def projection(kind: Connective, first: Bool) -> List<&2, Lemmas.Argument>:
+  match kind:
+    case Equivalence{}: [Lemmas.Project{Bool.pick(String, first, "mp", "mpr")}, Lemmas.Premise{}]
+    case Conjunction{}: [Lemmas.Project{Bool.pick(String, first, "1", "2")}]
+
+def append_rules(item: Entry, rest: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
+  match item:
+    case Single{candidate}: Con{candidate, rest}
+    case Paired{+kind, Lemmas.LeanFact{+name, +args, +amount}, +shared, +left, +right}:
+      Con{Lemmas.Candidate{Lemmas.LeanFact{name, List.append(&2, Lemmas.Argument, args, projection(kind, True{})), amount},
+            direction(kind, shared, left, right, True{})},
+        Con{Lemmas.Candidate{Lemmas.LeanFact{name, List.append(&2, Lemmas.Argument, args, projection(kind, False{})), amount},
+              direction(kind, shared, left, right, False{})}, rest}}
+    case _: rest
+
+def rules(items: List<&2, Record>) -> List<&2, Lemmas.Candidate>:
+  match items:
+    case Nil{}: Nil{}
+    case Con{Record{_, item}, rest}: append_rules(item, rules(rest))
+
+def catalog(rows: List<&2, String>) -> List<&2, Lemmas.Candidate>:
+  rules(entries(rows))

@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+from typing import NamedTuple
 
 from .compiler import ROOT, CompileError, CompilerUnavailable, find_bend, render_statement
 
@@ -20,6 +21,12 @@ class LeanEmitError(ValueError):
 
 class LeanUnavailable(RuntimeError):
     """Lean or the pinned Mathlib build cannot be run."""
+
+
+class MathlibCoverage(NamedTuple):
+    reusable: int
+    exact: int
+    total: int
 
 
 ORDER_HEADER = "N order 1\n"
@@ -173,7 +180,7 @@ def lean_environment(root: str | Path) -> tuple[str, list[Path]]:
 
 
 def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
-    """Return the typed records, total scanned, and number of exact translations."""
+    """Return typed records, environment counts and Mathlib module counts."""
     root = Path(root).resolve()
     lean, paths = lean_environment(root)
     existing = Path(source).read_text(encoding="utf-8") if source else "import Mathlib"
@@ -181,9 +188,9 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
     if declaration is None:
         command = "#n_extract_mathlib"
     else:
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_']*(?:\.[A-Za-z][A-Za-z0-9_']*)*", declaration):
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9₀-₉_']*(?:\.[A-Za-z][A-Za-z0-9₀-₉_']*)*", declaration):
             raise LeanEmitError("Use a qualified Lean declaration name.")
-        command = "#n_extract " + json.dumps(declaration)
+        command = "#n_extract " + json.dumps(declaration, ensure_ascii=False)
     with tempfile.TemporaryDirectory(prefix="n-lean-extract-") as temp:
         driver = Path(temp) / "Extract.lean"
         driver.write_text(f"{existing}\n\n{extractor}\n\n{command}\n", encoding="utf-8")
@@ -200,20 +207,25 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
     rows = [line.removeprefix("NEXTRACT\t") for line in data if line.startswith("NEXTRACT\t")]
     counts = [line.removeprefix("NEXTRACT_COUNT\t") for line in data if line.startswith("NEXTRACT_COUNT\t")]
     exact = [line.removeprefix("NEXTRACT_EXACT\t") for line in data if line.startswith("NEXTRACT_EXACT\t")]
-    if declaration is None and len(counts) == len(exact) == 1:
-        return rows, int(counts[0]), int(exact[0])
+    origins = [m.groups() for line in data if (m := re.fullmatch(r"NEXTRACT_MATHLIB\t(\d+)\t(\d+)\t(\d+)", line))]
+    if declaration is None and len(counts) == len(exact) == len(origins) == 1:
+        return rows, int(counts[0]), int(exact[0]), MathlibCoverage(*map(int, origins[0]))
     if declaration is not None and len(rows) == 1 and rows[0].split("\t", 1)[0] == declaration:
-        return rows, 1, 1
+        return rows, 1, 1, None
     raise LeanEmitError("Lean did not produce the expected comparison records.")
 
 
 def extract_comparisons(declaration=None, *, source=None, root=ROOT):
     """Return typed comparison records and the number of declarations scanned."""
-    rows, total, _ = _extract_comparisons(declaration, source=source, root=root)
+    rows, total, _, _ = _extract_comparisons(declaration, source=source, root=root)
     return rows, total
 
 
 def scan_mathlib(*, root=ROOT):
+    return _extract_comparisons(root=root)[:3]
+
+
+def scan_mathlib_with_origins(*, root=ROOT):
     return _extract_comparisons(root=root)
 
 
@@ -233,9 +245,9 @@ def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
             raise CompilerUnavailable(f"Unable to run the Bend statement importer: {exc}") from exc
         if result.returncode or not output.is_file():
             raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
-        _, reading, _, statement = rows[0].split("\t", 3)
-        scoped = any(c in statement for c in "<~.*") or re.search(r"[2-9]|[0-9]{2}", statement)
-        metadata = SCOPE_HEADER + rows[0] + "\n" if scoped else None
+        reading = rows[0].split("\t", 2)[1]
+        companion = Path(str(output) + ".scope")
+        metadata = companion.read_text(encoding="utf-8") if companion.is_file() else None
         return output.read_text(encoding="utf-8"), reading, metadata
 
 

@@ -779,6 +779,11 @@ def oriented(reverse: Bool, term: String) -> String:
     case True{}: "(Eq.symm " ++ term ++ ")"
     case False{}: term
 
+def oriented_comparison(reverse: Bool, term: String) -> String:
+  match reverse:
+    case True{}: "(" ++ term ++ ").symm"
+    case False{}: term
+
 def evidence_args(evidence: List<&2, Lemmas.Use>) -> String:
   match evidence:
     case Nil{}: ""
@@ -818,24 +823,26 @@ def import_power_rules(args: List<&2, Lemmas.Argument>, +bindings: List<&2, Lemm
 
 def import_normalization(args: List<&2, Lemmas.Argument>, bindings: List<&2, Lemmas.Binding>,
                          products: Bool) -> String:
-  "[sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, add_neg_cancel, neg_add_cancel, add_neg_cancel_left, neg_add_cancel_left, add_zero, zero_add, pow_zero, pow_one, div_eq_mul_inv, one_mul, mul_one, Real.exp_add" ++
+  "[not_lt, not_le, sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, add_neg_cancel, neg_add_cancel, add_neg_cancel_left, neg_add_cancel_left, add_zero, zero_add, pow_zero, pow_one, div_eq_mul_inv, one_mul, mul_one, Real.exp_add" ++
     Bool.pick(String, products, ", inv_neg, add_mul, mul_add, neg_mul, mul_neg, inv_one, mul_zero, zero_mul, add_comm, add_left_comm", "") ++
     import_power_rules(args, bindings) ++ "]"
 
 def external_arguments(args: List<&2, Lemmas.Argument>, +evidence: List<&2, Lemmas.Use>,
-                       +bindings: List<&2, Lemmas.Binding>, +normalization: String) -> String:
+                       +bindings: List<&2, Lemmas.Binding>, +normalization: String, head: String) -> String:
   match args evidence:
-    case Nil{} _: ""
-    case Con{Lemmas.RealType{}, rest} _: " ℝ" ++ external_arguments(rest, evidence, bindings, normalization)
-    case Con{Lemmas.Instance{}, rest} _: " (inferInstance)" ++ external_arguments(rest, evidence, bindings, normalization)
+    case Nil{} _: head
+    case Con{Lemmas.RealType{}, rest} _: external_arguments(rest, evidence, bindings, normalization, head ++ " ℝ")
+    case Con{Lemmas.Instance{}, rest} _: external_arguments(rest, evidence, bindings, normalization, head ++ " (inferInstance)")
     case Con{Lemmas.Variable{formal}, rest} _:
-      " (" ++ scalar(Lemmas.lookup(bindings, formal), "(1 : ℝ)") ++ ")" ++ external_arguments(rest, evidence, bindings, normalization)
+      external_arguments(rest, evidence, bindings, normalization, head ++ " (" ++ scalar(Lemmas.lookup(bindings, formal), "(1 : ℝ)") ++ ")")
     case Con{Lemmas.Positive{formal}, rest} _:
-      " " ++ positive_argument(formal, bindings) ++ external_arguments(rest, evidence, bindings, normalization)
+      external_arguments(rest, evidence, bindings, normalization, head ++ " " ++ positive_argument(formal, bindings))
+    case Con{Lemmas.Project{selector}, rest} _:
+      external_arguments(rest, evidence, bindings, normalization, "(" ++ head ++ ")." ++ selector)
     case Con{Lemmas.Premise{}, rest} Con{Lemmas.Use{line, reverse}, tail}:
-      " (by simpa only " ++ normalization ++ " using " ++ oriented(reverse, "line" ++ Nat.show(line)) ++ ")" ++
-      external_arguments(rest, tail, bindings, normalization)
-    case Con{Lemmas.Premise{}, _} Nil{}: " invalid_import_premise"
+      external_arguments(rest, tail, bindings, normalization, head ++ " (by simpa only " ++ normalization ++
+        " using " ++ oriented_comparison(reverse, "line" ++ Nat.show(line)) ++ ")")
+    case Con{Lemmas.Premise{}, _} Nil{}: head ++ " invalid_import_premise"
 
 def quoted_name(parts: List<&2, String>) -> String:
   match parts:
@@ -844,24 +851,28 @@ def quoted_name(parts: List<&2, String>) -> String:
 
 def mathlib_tactic(+indent: String, +theorem_name: String, +args: List<&2, Lemmas.Argument>, reverse: Bool,
                    +bindings: List<&2, Lemmas.Binding>, evidence: List<&2, Lemmas.Use>, +products: Bool) -> String:
-  +normalization = import_normalization(args, bindings, products)
-  +application = oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
-    external_arguments(args, evidence, bindings, normalization) ++ ")")
+  +actuals = Bool.pick(List<&2, Lemmas.Binding>, Lemmas.conjunct_projection(args), Lemmas.complete_component(args, bindings), bindings)
+  +normalization = import_normalization(args, actuals, products)
+  +head = "@_root_." ++ quoted_name(String.split(theorem_name, '.'))
+  +application = oriented_comparison(reverse, "(" ++ external_arguments(args, evidence, actuals, normalization, head) ++ ")")
   +simplify = "simpa only " ++ normalization ++ " using " ++ application
   indent ++ "-- N applied Lean theorem " ++ theorem_name ++ "\n" ++ indent ++
     Bool.pick(String, products, "first\n" ++ indent ++ "| exact " ++ application ++ "\n" ++
       indent ++ "| (convert " ++ application ++ " using 1 <;> (ring; done))\n" ++ indent ++ "| " ++ simplify, simplify) ++ "\n\n"
 
-def comparison_operator(relation: Lemmas.Relation) -> String:
+def ordinary_comparison(relation: Lemmas.Relation, a: String, b: String) -> String:
   match relation:
-    case Lemmas.Equal{}: " = "
-    case Lemmas.Strict{}: " < "
-    case Lemmas.Weak{}: " ≤ "
+    case Lemmas.Equal{}: a ++ " = " ++ b
+    case Lemmas.Strict{}: a ++ " < " ++ b
+    case Lemmas.Weak{}: a ++ " ≤ " ++ b
+    case Lemmas.Apart{}: a ++ " ≠ " ++ b
+    case Lemmas.NotStrict{}: "¬ (" ++ a ++ " < " ++ b ++ ")"
+    case Lemmas.NotWeak{}: "¬ (" ++ a ++ " ≤ " ++ b ++ ")"
 
 def comparison_value(comparison: Lemmas.Comparison, +reading: Reading) -> String:
   match comparison:
     case Lemmas.Comparison{relation, C.Statement{_, left, right}}:
-      value(reading, left) ++ comparison_operator(relation) ++ value(reading, right)
+      ordinary_comparison(relation, value(reading, left), value(reading, right))
 
 def chain_steps(steps: List<&2, Backchain.Step>, +reading: Reading, +indent: String) -> String:
   match steps:
@@ -875,7 +886,7 @@ def chain_tactics(proof: Backchain.Proof, reading: Reading, +indent: String) -> 
   match proof:
     case Backchain.Proof{steps, Lemmas.Use{line, reverse}}:
       chain_steps(steps, reading, indent) ++ indent ++
-        "simpa only [div_eq_mul_inv, one_mul, mul_one] using " ++ oriented(reverse, "line" ++ Nat.show(line)) ++ "\n\n"
+        "simpa only [not_lt, not_le, div_eq_mul_inv, one_mul, mul_one] using " ++ oriented_comparison(reverse, "line" ++ Nat.show(line)) ++ "\n\n"
 
 def render_application(application: Lemmas.Application, +name: String, +names: List<&2, String>,
                        +reading: Reading, assumptions: String, goal: C.Statement) -> String:

@@ -11,6 +11,9 @@ structure Bindings where
 
 def realType : Expr := mkConst ``Real
 
+-- Largest immediate Nat in the Bend runtime used by the size decoder.
+def maxSizeLiteral : Nat := 2^48 - 1
+
 -- R, I, H, and P are argument tags in the interchange format.
 def letters : Array Char := "abcdefghijklmnopqrstuvwxyzABCDEFGJKLMNOQSTUVWXYZ".toList.toArray
 
@@ -28,7 +31,7 @@ def atom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
   if let some name := named e vars then return some name
   if e.isAppOfArity ``OfNat.ofNat 3 then
     let .lit (.natVal n) := e.getAppArgs[1]! | return none
-    if n > 0 && (← numeral e n) then return some (toString n)
+    if n > 0 && n ≤ maxSizeLiteral && (← numeral e n) then return some (toString n)
   return none
 
 def powerAtom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
@@ -79,6 +82,7 @@ def naturalPower (e : Expr) : MetaM (Option (Expr × Nat)) := do
   let base := args[4]!
   let power := args[5]!
   let some n ← getNatValue? power | return none
+  unless n ≤ maxSizeLiteral do return none
   if ← isDefEq e (← mkAppM ``HPow.hPow #[base, power]) then return some (base, n)
   return none
 
@@ -147,20 +151,34 @@ def orderHead (e : Expr) : Option (Name × String) :=
   else if e.isAppOfArity ``LE.le 4 then some (``LE.le, "~")
   else none
 
+def connective (e : Expr) : Option String :=
+  if e.isAppOfArity ``Iff 2 then some "|"
+  else if e.isAppOfArity ``And 2 then some "&"
+  else none
+
+def negatedAtom (e : Expr) : Option Expr :=
+  if e.isAppOfArity ``Not 1 then some e.getAppArgs[0]!
+  else if e.isAppOfArity ``Ne 3 then some (mkApp3 (mkConst ``Eq e.getAppFn.constLevels!)
+      e.getAppArgs[0]! e.getAppArgs[1]! e.getAppArgs[2]!)
+  else none
+
 def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
     (e : Expr) (vars : Array Expr) : MetaM (Option (String × List Spin × List Spin)) := do
+  let negated := negatedAtom e
+  let e := negated.getD e
   let args := e.getAppArgs
   if e.isAppOfArity ``Eq 3 then
     unless args[0]! == realType do return none
     let some left ← encode args[1]! vars | return none
     let some right ← encode args[2]! vars | return none
-    return some ("=", left, right)
+    return some (if negated.isSome then "#" else "=", left, right)
   let some (op, relation) := orderHead e | return none
   unless args[0]! == realType do return none
   unless ← isDefEq e (← mkAppM op #[args[2]!, args[3]!]) do return none
   let some left ← encode args[2]! vars | return none
   let some right ← encode args[3]! vars | return none
-  return some (relation, left, right)
+  let mark := if negated.isSome then (if relation == "<" then "?" else "%") else relation
+  return some (mark, left, right)
 
 def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
     (encode : Expr → Array Expr → MetaM (Option (List Spin))) (specialize : Bool) : MetaM (Option String) := do
@@ -168,7 +186,9 @@ def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
   let mut bases := #[]
   let render (spins : List Spin) :=
     if spins.isEmpty then "+1 -1" else String.intercalate " " (spins.map Spin.render)
-  for premise in bindings.premises.push goal do
+  let paired := connective goal
+  let conclusions := if paired.isSome then goal.getAppArgs else #[goal]
+  for premise in bindings.premises ++ conclusions do
     let some (relation, left, right) ← comparison encode premise bindings.reals | return none
     for spin in left ++ right do
       if let some base := spin.base then
@@ -182,7 +202,9 @@ def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
       names.all bindings.positive.contains) do return none
   -- Retain the explicit positivity evidence used to normalize real powers.
   unless bases.all bindings.positive.contains do return none
-  let text := String.intercalate ";" lines.toList
+  let text := match paired with
+    | none => String.intercalate ";" lines.toList
+    | some separator => String.intercalate ";" lines.pop.toList ++ separator ++ lines.back!
   unless names.all (fun name => text.contains name.toList.head!) do return none
   return some (String.intercalate "\t" [name, mode, String.intercalate "" bindings.arguments.toList, text])
 
@@ -222,7 +244,7 @@ partial def translate (name : String) (type : Expr) (bindings : Bindings)
           { bindings with
             positive := bindings.positive.push base
             arguments := bindings.arguments.push ("P" ++ base) } specialize
-    else if (orderHead domain).isSome then
+    else if (orderHead domain).isSome || (negatedAtom domain).isSome then
       withLocalDecl binder info domain fun h =>
         translate name (body.instantiate1 h)
           { bindings with
@@ -239,17 +261,22 @@ def publicName (name : Name) : Bool :=
   !name.isInternal && (name.toString.splitOn ".").all fun part =>
     match part.toList with
     | first :: rest => first.isAlpha && first.isAscii &&
-      rest.all (fun c => (c.isAlphanum && c.isAscii) || c == '_' || c == '\'')
+      rest.all (fun c => (c.isAlphanum && c.isAscii) || ('₀' ≤ c && c ≤ '₉') || c == '_' || c == '\'')
     | [] => false
 
-def supportedShape (type : Expr) : Bool :=
-  let result := type.getForallBody
+def supportedAtom (result : Expr) : Bool :=
+  let result := (negatedAtom result).getD result
   if result.isAppOfArity ``Eq 3 || (orderHead result).isSome then
     let offset := if result.isAppOfArity ``Eq 3 then 1 else 2
     [result.getAppArgs[offset]!, result.getAppArgs[offset + 1]!].all fun side =>
       side.isBVar || side.isFVar ||
         [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HDiv.hDiv, ``Inv.inv, ``HPow.hPow, ``Real.rpow, ``Real.exp].any side.isAppOf
   else false
+
+def supportedShape (type : Expr) : Bool :=
+  let result := type.getForallBody
+  if (connective result).isSome then result.getAppArgs.all supportedAtom
+  else supportedAtom result
 
 def exportDecl (info : ConstantInfo) (specialize : Bool) : MetaM (Option String) := do
   unless publicName info.name && supportedShape info.type do return none
@@ -266,21 +293,31 @@ elab "#n_extract" name:str : command => liftTermElabM do
 
 elab "#n_extract_mathlib" : command => liftTermElabM do
   let env ← getEnv
+  let mathlibModules := env.header.moduleNames.map (Name.isPrefixOf `Mathlib)
   let mut rows := #[]
   let mut total := 0
   let mut exact := 0
+  let mut mathlibTotal := 0
+  let mut mathlibReusable := 0
+  let mut mathlibExact := 0
   for (name, info) in env.constants do
     if let .thmInfo _ := info then
       unless env.isImportedConst name do continue
       total := total + 1
+      let inMathlib := (env.getModuleIdxFor? name).any (fun i => mathlibModules[i.toNat]!)
+      if inMathlib then mathlibTotal := mathlibTotal + 1
       try
         if let some row ← exportDecl info true then
           rows := rows.push row
-          if (← exportDecl info false).isSome then exact := exact + 1
+          if inMathlib then mathlibReusable := mathlibReusable + 1
+          if (← exportDecl info false).isSome then
+            exact := exact + 1
+            if inMathlib then mathlibExact := mathlibExact + 1
       catch _ =>
         pure ()
   for row in rows.qsort (· < ·) do IO.println ("NEXTRACT\t" ++ row)
   IO.println s!"NEXTRACT_COUNT\t{total}"
   IO.println s!"NEXTRACT_EXACT\t{exact}"
+  IO.println s!"NEXTRACT_MATHLIB\t{mathlibReusable}\t{mathlibExact}\t{mathlibTotal}"
 
 end NLeanExtract

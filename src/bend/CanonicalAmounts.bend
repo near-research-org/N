@@ -13,12 +13,21 @@ type Expr is Data:
 def digit(+cp: U32) -> Bool:
   {(48 <= cp : U32) && (cp <= 57 : U32) : Bool}
 
-def decimal(chars: String, acc: Nat) -> Maybe<&2, Nat>:
-  match chars:
-    case SNil{}: Some{acc}
-    case SCon{Chr{+cp}, rest}:
-      Bool.pick(Maybe<&2, Nat>, digit(cp),
-        decimal(rest, Nat.add(Nat.mul(acc, 10n), U32.to_nat(U32.sub(cp, 48)))), None{})
+# Bend's immediate Nat holds up to 281474976710655. Check the next digit
+# before performing arithmetic, including when checking a named amount.
+def append_digit(valid: Bool, acc: Nat, cp: U32) -> Maybe<&2, Nat>:
+  match valid:
+    case True{}: Some{Nat.add(Nat.mul(acc, 10n), U32.to_nat(U32.sub(cp, 48)))}
+    case False{}: None{}
+
+def decimal(chars: String, acc: Maybe<&2, Nat>) -> Maybe<&2, Nat>:
+  match chars acc:
+    case _ None{}: None{}
+    case SNil{} Some{value}: Some{value}
+    case SCon{Chr{+cp}, rest} Some{+value}:
+      +limit = Nat.add(Nat.mul(2814749767n, 10000n), 1065n)
+      decimal(rest, append_digit({digit(cp) && (Nat.is_lt(value, limit) ||
+        (Nat.is_eq(value, limit) && U32.is_le(cp, 53))) : Bool}, value, cp))
 
 def positive_number(n: Maybe<&2, Nat>) -> Maybe<&2, Expr>:
   match n:
@@ -27,14 +36,17 @@ def positive_number(n: Maybe<&2, Nat>) -> Maybe<&2, Expr>:
     case Some{1n+value}: Some{Numeral{1n+value}}
     case None{}: None{}
 
+def read_atom(numeric: Bool, text: String) -> Maybe<&2, Expr>:
+  match numeric:
+    case True{}: positive_number(decimal(text, Some{0n}))
+    case False{}: Some{Symbol{text}}
+
 def atom(text: String) -> Maybe<&2, Expr>:
   match text:
     case "1": Some{Symbol{"τ"}}
     case "@": Some{Symbol{"ε"}}
     case SNil{}: None{}
-    case SCon{Chr{+cp}, +rest}:
-      Bool.pick(Maybe<&2, Expr>, digit(cp), positive_number(decimal(rest, U32.to_nat(U32.sub(cp, 48)))),
-        Some{Symbol{SCon{Chr{cp}, rest}}})
+    case SCon{Chr{+cp}, rest}: read_atom(digit(cp), SCon{Chr{cp}, rest})
 
 def merge_product(left: Expr, right: Maybe<&2, Expr>) -> Maybe<&2, Expr>:
   match right:
@@ -67,7 +79,7 @@ def stack_step(token: String, stack: List<&2, Expr>) -> Maybe<&2, List<&2, Expr>
     case "+" Con{right, Con{left, rest}}: Some{Con{Add{left, right}, rest}}
     case "*" Con{right, Con{left, rest}}: Some{Con{Mul{left, right}, rest}}
     case "!" Con{value, rest}: Some{Con{Inv{value}, rest}}
-    case SCon{Chr{94}, digits} Con{base, rest}: exponent(decimal(digits, 0n), base, rest)
+    case SCon{Chr{94}, SCon{first, digits}} Con{base, rest}: exponent(decimal(SCon{first, digits}, Some{0n}), base, rest)
     case _ _: push(atom(token), stack)
 
 def decode_tokens(tokens: List<&2, String>, current: Maybe<&2, List<&2, Expr>>) -> Maybe<&2, Expr>:
