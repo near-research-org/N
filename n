@@ -43,7 +43,7 @@ case "$verb" in
         case "$verb" in
             compile|chat) entry=CanonicalCLI.bend ;;
             examples) entry=ExampleVerification.bend ;;
-            explain|solve) entry=main.bend ;;
+            explain|solve) entry=MathMain.bend ;;
         esac
         binary=$("$N_ROOT/src/bin/n-build" "$entry")
         "$binary" "$verb" ${args[@]+"${args[@]}"}
