@@ -183,6 +183,22 @@ selects this approach with `--shrink h`. The scope must determine exactly
 one output for every sufficiently small positive step. The same
 filter expresses both that requirement and the convergence of the output.
 
+### Differentiating a scope function
+
+Given `x`, introduce the base `A` and the amount `s`:
+
+```text
+ε↑x ≅ A↑τ
+A↑x ≅ ε↑s
+```
+
+In the real reading, \(\log A=x\) and \(s=x\log A=x^2\). The two-sided
+difference quotient tends to \(2x\). Select the given input with
+`--differentiate x` in the
+[Lean transpiler](../src/canonical/README.md#differentiate-with-respect-to-a-given-input).
+The derivative fixes all other given inputs and requires a unique output
+at the chosen point and throughout a neighborhood of it.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies

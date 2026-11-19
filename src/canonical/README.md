@@ -236,6 +236,33 @@ input per invocation. Bend emits the limit statement and `limit_unique`
 in each selected scope containing both the shrinking input and a
 `--then` result. The theorem shows that two proved limits must agree.
 
+### Differentiate with respect to a given input
+
+Given `x`, save this scope as `Square.n`. The first line introduces
+`A = exp x` in the real reading, and the second gives `s = x²`.
+
+```text
+ε↑x ≅ A↑τ
+A↑x ≅ ε↑s
+```
+
+```sh
+bend src/bend/main.bend -- lean Square.n Square.lean \
+  --input x --then s --differentiate x
+```
+
+Bend emits `Scope1.HasDerivative x slope` and `Scope1.derivative_unique`.
+To prove the statement, give a family that agrees with the uniquely
+determined output throughout a neighborhood of `x` and prove
+`HasDerivAt family slope x`. This is the two-sided limit of the
+difference quotient. In this example the family is `fun y => y * y`
+and the slope is `2 * x`.
+
+The scope must determine its output at the evaluation point as well as
+on both sides nearby. Use one `--differentiate` input per invocation.
+The other given inputs stay fixed. Repeated `--then` flags produce a
+tuple of outputs and a slope tuple in the same order.
+
 ## Historical implementation
 
 The original binary N3D kernel and generated Lean files remain historical
