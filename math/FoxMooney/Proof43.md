@@ -32,15 +32,31 @@ From this directory, reproduce the finite proof with Python 3 and its standard l
 python3 constructions/triple_fields.py
 ```
 
-| Repeated field size p | Exceptional q count |
-| --- | ---: |
-| 2 | 1 |
-| 3 | 5 |
-| 5 | 9 |
-| 7 | 14 |
-| 11 | 5 |
-| 13 | 3 |
-| 17 | 2 |
-| 19 | 1 |
+| Repeated field size p | Exceptional q for the two-cover test |
+| --- | --- |
+| 2 | 2 |
+| 3 | 2, 3, 5, 7, 11 |
+| 5 | 2, 3, 5, 7, 11, 13, 17, 19, 23 |
+| 7 | 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43 |
+| 11 | 2, 3, 5, 7, 11 |
+| 13 | 2, 3, 5 |
+| 17 | 2, 3 |
+| 19 | 2 |
 
-The graph argument and analytic reduction are written mathematics. The finite verification runs in Python. A full Lean kernel verification of Conjecture 4.3 and independent mathematical review remain outstanding.
+## A second check of the cutoff and the exceptional pairs
+
+Counting all ring elements, then removing the units and the zero tuple, gives M = p²q − (p−1)²(q−1) − 1 = (2p−1)q + p(p−2). The two cover sizes in field coordinates are s = 2p + q − 3 and t = p² − 1, so k = min(s,t) − 1 < p².
+
+For p ≥ 96, the identity 2M − ps = (3p−2)q − p > 0 gives M > pk/2. Also p/2 > 8 log(2p) throughout this range. At p = 96 this follows from 192 < (5/2)⁶ < exp(6), and the difference p/2 − 8 log(2p) has positive derivative for p ≥ 96. Thus M > 4k log(4k).
+
+For p < 96 and q ≥ 48p, the direct count gives M ≥ pq ≥ 48p². Since 2p < 192 < exp(6), we again have 4 log(4k) < 8 log(2p) < 48. This covers the second infinite range, leaving only p < 96 and q < 48p.
+
+The [second implementation](constructions/audit_triple_fields.py) enumerates these 6,834 ordered prime pairs by trial division. It counts interval primes by subtracting the number at most floor(M/2) from the number at most M. Its list of failures matches the original implementation pair for pair, as recorded above.
+
+For each of the 40 pairs, it reserves the same singleton labels and checks the existence of a completion by Hall's marriage theorem. Treat the empty slots in the three pair blocks as one side of a bipartite graph, with remaining labels on the other. For each of the seven nonempty choices of blocks, the union of their usable labels contains at least as many elements as their total slot count. These seven inequalities suffice because slots in the same block have identical neighbors. Hall's theorem fills all slots, and the two sides have equal size, so every remaining label is used exactly once.
+
+```sh
+python3 constructions/audit_triple_fields.py
+```
+
+Both implementations use exact integer arithmetic. The proof has a second derivation and computational cross-check. External peer review and full Lean kernel formalization remain outstanding.
