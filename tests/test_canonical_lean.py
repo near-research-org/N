@@ -347,6 +347,10 @@ class ToolchainTests(unittest.TestCase):
             certificate = output.read_text(encoding="utf-8")
             self.assertIn("theorem «NAmount.spin.eighth»", certificate)
             self.assertIn("Real.exp («NAmount.eighth») * Real.exp («NAmount.eighth»)", certificate)
+            regenerated = lean.emit_lean(ir, namespace="Rebuilt")
+            self.assertIn("namespace NCanonical.Rebuilt", regenerated)
+            accepted, messages = lean.check_lean(regenerated, root=ROOT)
+            self.assertTrue(accepted, messages)
 
     def test_named_n_amounts_reject_missing_ambiguous_and_cyclic_imports(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -232,8 +232,11 @@ def lean_blocks(definitions: List<&2, Definition>) -> String:
     case Nil{}: ""
     case Con{definition, rest}: emit(definition) ++ lean_blocks(rest)
 
-def lean_source(definitions: List<&2, Definition>) -> String:
-  "-- N linked amount definitions\nimport Mathlib\n\n" ++ lean_blocks(definitions)
+def lean_source(+namespace: String, definitions: List<&2, Definition>) -> String:
+  "-- N linked amount definitions\nimport Mathlib\n\n" ++
+  Bool.pick(String, String.is_empty(namespace), "", "namespace " ++ namespace ++ "\n\n") ++
+  lean_blocks(definitions) ++
+  Bool.pick(String, String.is_empty(namespace), "", "end " ++ namespace ++ "\n")
 
 def spins(turns: List<&2, Turn>) -> List<&2, C.Term>:
   match turns:

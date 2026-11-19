@@ -188,19 +188,33 @@ def auto_library(names: List<&2, String>, +directory: String, +entry: String,
           directory ++ name, name, definitions)
         auto_library(rest, directory, entry, next)
 
-def linked_lean(definitions: List<&2, Auto.Definition>, output: Maybe<&2, String>, args: List<&2, L.Option>) -> IO(Unit):
-  match args:
-    case Nil{}: emit_target(output, Auto.lean_source(definitions))
-    case Con{L.Option{"--interpretation", "real"}, Nil{}}: emit_target(output, Auto.lean_source(definitions))
-    case Con{L.Option{"--interpretation", "amount"}, Nil{}}: emit_target(output, Auto.lean_source(definitions))
-    case _: IO.die(Unit, 2, "named amount definitions use the real or amount reading with a closed scope")
+def linked_options(options: List<&2, L.Option>) -> Bool:
+  match options:
+    case Nil{}: True{}
+    case Con{L.Option{"--interpretation", +reading}, rest}:
+      {(String.eq(reading, "real") || String.eq(reading, "amount")) && linked_options(rest) : Bool}
+    case Con{L.Option{"--namespace", name}, rest}:
+      {L.namespace_valid(String.split(name, '.')) && linked_options(rest) : Bool}
+    case _: False{}
+
+def linked_lean(valid: Bool, namespace: String, definitions: List<&2, Auto.Definition>,
+                output: Maybe<&2, String>) -> IO(Unit):
+  match valid:
+    case True{}: emit_target(output, Auto.lean_source(namespace, definitions))
+    case False{}: IO.die(Unit, 2, "named amount definitions use the real or amount reading, with an optional Lean namespace")
+
+def linked_with_namespace(+name: String, +options: List<&2, L.Option>, definitions: List<&2, Auto.Definition>,
+                          output: Maybe<&2, String>) -> IO(Unit):
+  linked_lean({linked_options(options) && String.is_empty(L.option_errors(options, Nil{}, options)) : Bool},
+    Bool.pick(String, String.is_empty(name), "", L.full_namespace(name)), definitions, output)
 
 def report_linked(result: Result<&2, &2, String, List<&2, Auto.Definition>>, request: Request) -> IO(Unit):
   match result request:
     case Fail{message} _: IO.die(Unit, 1, message)
     case Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
     case Done{definitions} TranspileN{output}: emit_target(output, Auto.document_json(definitions))
-    case Done{definitions} LeanN{output, args}: linked_lean(definitions, output, args)
+    case Done{definitions} LeanN{output, +options}:
+      linked_with_namespace(L.setting("--namespace", options, ""), options, definitions, output)
 
 def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String, entry: String,
                 root: Auto.Definition, request: Request) -> IO(Unit):

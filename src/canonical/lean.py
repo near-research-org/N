@@ -88,10 +88,32 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
         return output.read_text(encoding="utf-8")
 
 
+def _restore_linked_sources(ir, directory):
+    try:
+        (scope,) = ir["scopes"]
+        filenames = [record["file"] for record in ir["sources"]]
+        comparisons = [render_statement(item) for item in scope["statements"]]
+        if not filenames or len(filenames) != len(comparisons):
+            raise ValueError("expected one source for each linked comparison")
+        if len(set(filenames)) != len(filenames) or any(
+            Path(name).name != name or Path(name).suffix != ".n" for name in filenames
+        ):
+            raise ValueError("linked sources must have distinct local N filenames")
+        for name, comparison in zip(filenames, comparisons):
+            (directory / name).write_text(comparison + "\n", encoding="utf-8")
+        return directory / filenames[-1]
+    except (KeyError, TypeError, ValueError, OSError) as exc:
+        raise LeanEmitError(f"invalid linked N sources: {exc}") from exc
+
+
 def emit_lean(ir, *, source_name="", namespace="NCanonical.Source", **options):
     """Compatibility adapter for callers that already have the canonical JSON IR."""
     if not isinstance(ir, dict) or ir.get("version") != 1 or not ir.get("scopes"):
         raise LeanEmitError("unsupported or empty canonical IR")
+    if "sources" in ir:
+        with tempfile.TemporaryDirectory(prefix="n-linked-ir-") as temp:
+            source = _restore_linked_sources(ir, Path(temp))
+            return emit_source(source, namespace=namespace, **options)
     lines = []
     try:
         for scope in ir["scopes"]:
