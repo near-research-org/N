@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+set -euo pipefail
+N_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+export N_ROOT
+usage() {
+    printf '%s\n' 'usage: n {compile,chat,explain,solve,examples,lean,search,compress,from-lean,lean-library} ...'
+}
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    '') usage >&2; exit 2 ;;
+esac
+verb=$1
+shift
+args=()
+shortest=
+while (( $# )); do
+    case "$1" in
+        --bend)
+            if (( $# < 2 )); then echo 'Expected a value for --bend.' >&2; exit 2; fi
+            FTN_BEND=$2
+            shift 2 ;;
+        --bend=*) FTN_BEND=${1#*=}; shift ;;
+        --shortest) shortest=1; args+=("$1"); shift ;;
+        *) args+=("$1"); shift ;;
+    esac
+done
+FTN_BEND=${FTN_BEND:-$(command -v bend || true)}
+FTN_BEND=${FTN_BEND:-"$HOME/.bend/bin/bend"}
+FTN_BEND=$(command -v -- "$FTN_BEND") || { echo 'Bend 2 was not found. Select it with --bend or FTN_BEND.' >&2; exit 2; }
+case "$FTN_BEND" in /*) ;; *) FTN_BEND="$PWD/$FTN_BEND";; esac
+export FTN_BEND
+case "$verb" in
+    search)
+        if [[ -z "$shortest" ]]; then
+            exec "$N_ROOT/src/bin/n-search" "${args[@]}"
+        fi
+        exec bash "$N_ROOT/src/bin/n-minimize" "$verb" "${args[@]}" ;;
+    compress) exec bash "$N_ROOT/src/bin/n-minimize" "$verb" "${args[@]}" ;;
+    compile|chat|examples)
+        N_STAGE=$(mktemp -d "${TMPDIR:-/tmp}/n-display.XXXXXXXX")
+        trap 'rm -rf "$N_STAGE"' EXIT
+        export N_STAGE
+        binary=$("$N_ROOT/src/bin/n-build" CanonicalCLI.bend)
+        "$binary" "$verb" "${args[@]}"
+        exit "$?" ;;
+    explain|solve) entry=MathMain.bend ;;
+    lean|from-lean|lean-library) exec bash "$N_ROOT/src/bin/n-lean" "$verb" "${args[@]}" ;;
+    *) usage >&2; exit 2 ;;
+esac
+binary=$("$N_ROOT/src/bin/n-build" "$entry")
+exec "$binary" "$verb" "${args[@]}"

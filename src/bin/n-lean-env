@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Source this file and call n_lean_environment with a Lean project directory.
+n_lean_environment() {
+    local project=$1 library first candidate version toolchain revision pin parent package
+    FTN_LEAN=${FTN_LEAN:-$(command -v lean || true)}
+    if [[ -z "$FTN_LEAN" ]]; then
+        echo 'Lean is not on PATH. Set FTN_LEAN to the pinned Lean executable.' >&2
+        return 2
+    fi
+    library=${FTN_MATHLIB:-"$project/.lake/packages/mathlib"}
+    if ! library=$(cd -- "$library" && pwd -P); then
+        echo 'Mathlib.olean is missing. Fetch the Mathlib cache or set FTN_MATHLIB.' >&2
+        return 2
+    fi
+    first="$library/.lake/build/lib/lean"
+    if [[ ! -f "$first/Mathlib.olean" ]]; then
+        echo 'Mathlib.olean is missing. Fetch the Mathlib cache or set FTN_MATHLIB.' >&2
+        return 2
+    fi
+    toolchain=$(cat "$project/lean-toolchain") || return 2
+    version=$(cd -- "$project" && "$FTN_LEAN" --version) || return 2
+    if [[ "$version" != *"${toolchain##*:v}"* ]]; then
+        printf 'Wrong Lean version for %s: %s\n' "$toolchain" "$version" >&2
+        return 2
+    fi
+    pin=$(sed -nE 's/^ *rev *= *"([0-9a-f]{40})".*/\1/p' "$project/lakefile.toml" | head -n 1)
+    revision=$(git -C "$library" rev-parse HEAD 2>/dev/null || true)
+    if [[ -n "$pin" && -n "$revision" && "$pin" != "$revision" ]]; then
+        printf 'Mathlib revision %s differs from the pinned %s.\n' "$revision" "$pin" >&2
+        return 2
+    fi
+    LEAN_PATH=${LEAN_PATH:+"${LEAN_PATH}:"}$first
+    for parent in "$library/.lake/packages" "$(dirname -- "$library")"; do
+        for package in "$parent"/*; do
+            candidate="$package/.lake/build/lib/lean"
+            if [[ -d "$candidate" && "$candidate" != "$first" ]]; then
+                LEAN_PATH=$LEAN_PATH:$candidate
+            fi
+        done
+    done
+    export FTN_LEAN LEAN_PATH
+}
