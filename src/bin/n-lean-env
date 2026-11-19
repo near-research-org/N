@@ -29,6 +29,7 @@ n_lean_environment() {
         printf 'Mathlib revision %s differs from the pinned %s.\n' "$revision" "$pin" >&2
         return 2
     fi
+    if [[ "${2:-}" != inherit ]]; then LEAN_PATH=; fi
     LEAN_PATH=${LEAN_PATH:+"${LEAN_PATH}:"}$first
     for parent in "$library/.lake/packages" "$(dirname -- "$library")"; do
         for package in "$parent"/*; do
