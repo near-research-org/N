@@ -12,7 +12,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .compiler import CompileError, ROOT, find_bend
+from .compiler import CompileError, ROOT, find_bend, proof_source
 
 
 @dataclass(frozen=True, order=True)
@@ -233,7 +233,8 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 if kind.returncode:
                     raise CompileError(f"Invalid exported declaration {key.qualified}")
                 if kind.stdout.strip() == "comparison":
-                    filename = filename.removesuffix(".n") + ".conjecture.n"
+                    if not proof_source(path, inner):
+                        filename = filename.removesuffix(".n") + ".conjecture.n"
                 else:
                     if kind.stdout.strip() != f"amount {key.name}":
                         raise CompileError(f"{key.qualified} does not export the amount {key.name}")

@@ -1,5 +1,6 @@
 # Backward matching of typed equality conclusions with a shared substitution.
 import Base
+import ./ConjectureMarker.bend as Marker
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import ./CanonicalTypedImport.bend as Typed
 import ./main.bend as CLI
@@ -148,12 +149,17 @@ def checked_namespace(valid: Bool, input: String, output: String, runtime: Strin
 def run(input: String, output: String, runtime: String, +namespace: String, required: Bool) -> IO(Unit):
   checked_namespace(L.namespace_valid(String.split(namespace, '.')), input, output, runtime, namespace, required)
 
+def source_request(input: String, output: String, runtime: String, +source: String, namespace: String) -> IO(Unit):
+  do IO<Unit>:
+    raw : Bytes.Bytes <- CLI.read_all_bytes(source)
+    run(input, output, runtime, namespace, Marker.active(Marker.decoded_goals(source, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}))))
+
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{input, Con{output, Con{runtime, Con{+source, Nil{}}}}}:
-      run(input, output, runtime, L.path_namespace(source), L.is_conjecture_file(source))
+      source_request(input, output, runtime, source, L.path_namespace(source))
     case Con{input, Con{output, Con{runtime, Con{source, Con{namespace, Nil{}}}}}}:
-      run(input, output, runtime, namespace, L.is_conjecture_file(source))
+      source_request(input, output, runtime, source, namespace)
     case _: IO.die(Unit, 2, "expected input, output, checker runtime, source and optional namespace")
 
 def main() -> IO(Unit):

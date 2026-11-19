@@ -35,13 +35,61 @@ def transform(text: String, mark: Bool) -> String:
 def for_file(+path: String, +text: String) -> String:
   Bool.pick(String, String.ends_with(path, ".conjecture.n"), transform(text, True{}), text)
 
+type Goals is Data:
+  All{}
+  Marked{indices: List<&2, Nat>}
+
+def active(goals: Goals) -> Bool:
+  match goals:
+    case All{}: True{}
+    case Marked{items}: Bool.not(List.is_empty(&2, Nat, items))
+
+def includes(goals: Goals, index: Nat) -> Bool:
+  match goals:
+    case All{}: True{}
+    case Marked{items}: List.contains(~Nat, ~Nat.is_eq, items, index)
+
+def goal_indices(lines: List<&2, String>, +index: Nat, inside: Bool) -> List<&2, Nat>:
+  match lines:
+    case Nil{}: Nil{}
+    case Con{+line, rest}:
+      +blank = String.is_empty(String.trim(line))
+      +next = Bool.pick(Nat, {blank && inside : Bool}, 1n+index, index)
+      +tail = goal_indices(rest, next, Bool.not(blank))
+      Bool.pick(List<&2, Nat>, String.contains(line, "≅?"), Con{index, tail}, tail)
+
+def legacy_file(+path: String) -> Bool:
+  {String.ends_with(path, ".conjecture.n") || String.ends_with(path, ".proof.n") : Bool}
+
+def goals(legacy: Bool, +text: String) -> Goals:
+  match legacy:
+    case True{}: All{}
+    case False{}: Marked{Bool.pick(List<&2, Nat>, String.contains(text, "≅?"),
+      goal_indices(String.split(text, '\n'), 1n, False{}), Nil{})}
+
+def decoded_goals(path: String, decoded: C.UTFState) -> Goals:
+  match decoded:
+    case C.UTF{True{}, 0, _, _, reversed}: goals(legacy_file(path), String.reverse(reversed))
+    case _: Marked{Nil{}}
+
+def goal_numbers(indices: List<&2, Nat>) -> String:
+  match indices:
+    case Nil{}: ""
+    case Con{index, tail}: C.join(",", Nat.show(index), goal_numbers(tail))
+
+def ir(goals: Goals, +document: String) -> String:
+  match goals:
+    case Marked{Nil{}}: document
+    case Marked{indices}: "{\"goal_scopes\":[" ++ goal_numbers(indices) ++ "]," ++ String.drop(document, 1n)
+    case All{}: "{\"goal_scopes\":\"all\"," ++ String.drop(document, 1n)
+
 def normalize_needed(needed: Bool, decoded: C.UTFState) -> C.UTFState:
   match needed decoded:
     case True{} C.UTF{True{}, 0, acc, minimum, reversed}:
       C.UTF{True{}, 0, acc, minimum, String.reverse(transform(String.reverse(reversed), False{}))}
     case _ _: decoded
 
-def normalize(path: String, +decoded: C.UTFState) -> C.UTFState:
+def normalize(+decoded: C.UTFState) -> C.UTFState:
   match decoded:
     case C.UTF{_, _, _, _, reversed}:
-      normalize_needed({String.ends_with(path, ".conjecture.n") && String.contains(reversed, "?≅") : Bool}, decoded)
+      normalize_needed(String.contains(reversed, "?≅"), decoded)

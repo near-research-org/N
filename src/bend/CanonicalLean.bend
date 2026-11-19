@@ -1,6 +1,7 @@
 # Lean 4 generation from the canonical frontend's parsed scopes.
 import Base
 import ./Canonical.bend as C
+import ./ConjectureMarker.bend as Marker
 import ./CanonicalAmounts.bend as Amounts
 import ./NativeEquality.bend as NativeEq
 import ./CanonicalBackchain.bend as Backchain
@@ -1239,12 +1240,12 @@ def validate_statements(statements: List<&2, C.Statement>, +reading: Reading) ->
 def selected(+index: Nat, +selection: String) -> Bool:
   {String.is_empty(selection) || String.eq(Nat.show(index), selection) : Bool}
 
-def scopes_text(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading, +options: List<&2, Option>, +prove: Bool, +library: List<&2, Lemmas.Candidate>) -> String:
+def scopes_text(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading, +options: List<&2, Option>, +goals: Marker.Goals, +library: List<&2, Lemmas.Candidate>) -> String:
   match scopes:
     case Nil{}: ""
     case Con{C.Scope{statements}, rest}:
-      Bool.pick(String, selected(index, selection), scope_text(statements, index, reading, options, prove, library), "") ++
-      scopes_text(rest, 1n+index, selection, reading, options, prove, library)
+      Bool.pick(String, selected(index, selection), scope_text(statements, index, reading, options, Marker.includes(goals, index), library), "") ++
+      scopes_text(rest, 1n+index, selection, reading, options, goals, library)
 
 def validate_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading) -> String:
   match scopes:
@@ -1535,45 +1536,42 @@ def ode_errors(scopes: List<&2, C.Scope>, selection: String, +ode: Ode) -> Strin
   match ode:
     case Ode{states, slopes, _, _}: validate_ode(ode_active(states, slopes), scopes, selection, ode)
 
-def check_proof_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String) -> String:
+def check_proof_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +goals: Marker.Goals) -> String:
   match scopes:
     case Nil{}: ""
     case Con{C.Scope{statements}, rest}:
-      C.join("\n", Bool.pick(String, {selected(index, selection) &&
+      C.join("\n", Bool.pick(String, {Marker.includes(goals, index) && selected(index, selection) &&
         List.is_empty(&2, C.Statement, comparisons(statements)) : Bool},
         "a conjecture requires a comparison in scope " ++ Nat.show(index), ""),
-        check_proof_scopes(rest, 1n+index, selection))
+        check_proof_scopes(rest, 1n+index, selection, goals))
 
-def proof_errors(prove: Bool, reading: Reading, scopes: List<&2, C.Scope>, selection: String) -> String:
+def proof_errors(prove: Bool, goals: Marker.Goals, reading: Reading, scopes: List<&2, C.Scope>, selection: String) -> String:
   match prove reading:
     case False{} _: ""
     case True{} CircleReading{}: "a conjecture requires the real or amount interpretation"
-    case True{} _: check_proof_scopes(scopes, 1n, selection)
+    case True{} _: check_proof_scopes(scopes, 1n, selection, goals)
 
-def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> Output:
+def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>, +goals: Marker.Goals, library: List<&2, Lemmas.Candidate>) -> Output:
   +names = collect_scopes(scopes, 1n, selection, Nil{})
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
     C.join("\n", option_errors(options, names, options),
       C.join("\n", validate_result_scopes(scopes, 1n, selection, options),
         C.join("\n", validate_varying_scopes(scopes, selection, options, varying_options()),
           C.join("\n", ode_errors(scopes, selection, ode_settings(options)),
-            proof_errors(prove, reading, scopes, selection)))))),
-    full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options), prove, library))
+            proof_errors(Marker.active(goals), goals, reading, scopes, selection)))))),
+    full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options), goals, library))
 
-def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> Output:
+def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String, +goals: Marker.Goals, library: List<&2, Lemmas.Candidate>) -> Output:
   match valid mode:
     case False{} _: Invalid{"the namespace must be a dotted ASCII identifier that Lean accepts"}
-    case True{} "real": emit_reading(scopes, namespace, setting("--scope", options, ""), RealReading{}, options, prove, library)
-    case True{} "amount": emit_reading(scopes, namespace, setting("--scope", options, ""), AmountReading{}, options, prove, library)
-    case True{} "circle": emit_reading(scopes, namespace, setting("--scope", options, ""), CircleReading{}, options, prove, library)
+    case True{} "real": emit_reading(scopes, namespace, setting("--scope", options, ""), RealReading{}, options, goals, library)
+    case True{} "amount": emit_reading(scopes, namespace, setting("--scope", options, ""), AmountReading{}, options, goals, library)
+    case True{} "circle": emit_reading(scopes, namespace, setting("--scope", options, ""), CircleReading{}, options, goals, library)
     case _ _: Invalid{"choose a Lean interpretation: real, amount or circle"}
 
-def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, prove: Bool, library: List<&2, Lemmas.Candidate>) -> Output:
+def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, goals: Marker.Goals, library: List<&2, Lemmas.Candidate>) -> Output:
   emit_valid_namespace(namespace_valid(String.split(namespace, '.')), scopes, namespace, options,
-    setting("--interpretation", options, "real"), prove, library)
+    setting("--interpretation", options, "real"), goals, library)
 
-def is_conjecture_file(+path: String) -> Bool:
-  {String.ends_with(path, ".conjecture.n") || String.ends_with(path, ".proof.n") : Bool}
-
-def emit_parsed(scopes: List<&2, C.Scope>, +path: String, +options: List<&2, Option>, library: List<&2, Lemmas.Candidate>) -> Output:
-  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, is_conjecture_file(path), library)
+def emit_parsed(scopes: List<&2, C.Scope>, +path: String, +options: List<&2, Option>, goals: Marker.Goals, library: List<&2, Lemmas.Candidate>) -> Output:
+  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, goals, library)

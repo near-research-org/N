@@ -63,7 +63,7 @@ class PackageImports(unittest.TestCase):
                                  "def Goal : Prop := ∀ xs : List Nat, xs.reverse.reverse = xs\n")
             body, _, meta = lean_to_n_bundle("Goal", source=statement, conjecture=True)
             self.assertIn("≅?", body)
-            goal = project / "Goal.conjecture.n"
+            goal = project / "Goal.n"
             n.write_lean_import(body, meta, goal)
             with patch.dict(os.environ, {"N_PATH": str(vendor)}):
                 result = search(goal, seconds=180, save=True, checkpoint=project / "search.db")

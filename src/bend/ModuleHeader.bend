@@ -1,6 +1,7 @@
 # Separate module imports from the unchanged scope body.
 import Base
 import ./Canonical.bend as C
+import ./ConjectureMarker.bend as Marker
 import ./CanonicalWords.bend as Words
 import ./main.bend as CLI
 import ./CanonicalAuto.bend as Auto
@@ -70,10 +71,23 @@ def export_kind(parsed: C.Compilation) -> IO(Unit):
     case C.Compiled{+scopes, _, _}: native_kind(Auto.single_definition(scopes, ""), Lemmas.from_scopes(scopes, "", Nil{}))
     case _: IO.die(Unit, 1, "invalid N package declaration")
 
+def marked_export(parsed: C.Compilation, goals: Marker.Goals) -> IO(Unit):
+  match parsed:
+    case C.Compiled{scopes, _, _}: native_kind(None{}, Lemmas.from_scopes(CLI.selected_proof_scopes(scopes, goals, 1n), "", Nil{}))
+    case _: IO.die(Unit, 1, "invalid N package declaration")
+
+def export_parsed(parsed: C.Compilation, +goals: Marker.Goals) -> IO(Unit):
+  match goals:
+    case Marker.Marked{Nil{}}: export_kind(parsed)
+    case _: marked_export(parsed, goals)
+
+def export_source(+decoded: C.UTFState) -> IO(Unit):
+  export_parsed(Words.compile(Marker.normalize(decoded)), Marker.decoded_goals("", decoded))
+
 def inspect_export(source: String) -> IO(Unit):
   do IO<Unit>:
     bytes : Bytes.Bytes <- CLI.read_all_bytes(source)
-    export_kind(Words.compile(C.utf_go(Bytes.to_string(bytes), C.UTF{True{}, 0, 0, 0, ""})))
+    export_source(C.utf_go(Bytes.to_string(bytes), C.UTF{True{}, 0, 0, 0, ""}))
 
 def dispatch(args: List<String>) -> IO(Unit):
   match args:

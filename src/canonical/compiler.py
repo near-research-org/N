@@ -32,6 +32,14 @@ def find_bend(bend: str | Path | None = None) -> str:
     return resolved
 
 
+def proof_source(path, contents=None):
+    """Select the proof backend. Bend validates marker placement in each scope."""
+    path = Path(path)
+    if path.name.endswith((".conjecture.n", ".proof.n")):
+        return True
+    return "≅?".encode() in (path.read_bytes() if contents is None else contents)
+
+
 def compile_file(
     source: str | Path,
     *,

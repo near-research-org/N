@@ -14,7 +14,7 @@ from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
 
-from .compiler import ROOT, find_bend
+from .compiler import ROOT, find_bend, proof_source
 from .lean import (
     LeanEmitError,
     _emit_resolved,
@@ -228,10 +228,10 @@ def search(
         raise ValueError("The certificate output must differ from the source.")
     with package_build(source, bend=bend, discover_proofs=True) as build:
         original = source.read_bytes()
-        report = _search_resolved(build, seconds, checkpoint, project, modules, bend, output, namespace)
+        report, used = _search_resolved(build, seconds, checkpoint, project, modules, bend, output, namespace)
         if save and report["status"] == "proved":
             from .packages import save_imports
-            save_imports(source, original, build, build.used("", report["steps"]))
+            save_imports(source, original, build, used)
         return report
 
 
@@ -239,10 +239,8 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
     source = build.source
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError("Search time must be positive and finite.")
-    if not typed_scope(source) or not source.name.endswith(
-        (".conjecture.n", ".proof.n")
-    ):
-        raise ValueError("Search expects an imported typed N conjecture.")
+    if not proof_source(source):
+        raise ValueError("Mark the goal comparison with ≅? to search this N source.")
     if any(
         not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*(\.[A-Za-z_][A-Za-z_0-9]*)*", m)
         for m in modules
@@ -252,6 +250,25 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
     original_paths = os.environ.get("LEAN_PATH", "").split(os.pathsep)
     paths = [Path(p) for p in original_paths if p] + paths
     env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
+    if not typed_scope(source):
+        text = _emit_resolved(source, namespace=namespace, bend=bend, _search=False)
+        text = "".join(f"import {m}\n" for m in modules) + text
+        with tempfile.TemporaryDirectory(prefix="n-native-replay-") as temp:
+            replay = Path(temp) / "Proof.lean"
+            replay.write_text(text)
+            try:
+                result = subprocess.run([lean, replay], cwd=project, env=env, text=True,
+                                        capture_output=True, timeout=seconds)
+            except subprocess.TimeoutExpired:
+                return {"status": "unresolved", "diagnostic": "Kernel replay timed out."}, []
+        log = (result.stdout + result.stderr).replace(str(replay), "Proof.lean").strip()
+        if result.returncode:
+            return {"status": "unresolved", "diagnostic": log}, []
+        if output:
+            from n import write_text
+            write_text(build.annotate(text, replay_log=log), output)
+        used = build.used(text, replay_log=log)
+        return {"status": "proved", "imports": build.closure(used)}, used
     ns = ("NCanonical." + namespace) if namespace else namespace_for(source)
     emitted = _emit_resolved(
         source, namespace=ns.removeprefix("NCanonical."), bend=bend, _search=False
@@ -431,6 +448,7 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
                     "SELECT count(*) FROM candidates"
                 ).fetchone()[0],
             }
+            used = []
             if proof:
                 report.update(proof)
                 ops = (
@@ -447,7 +465,8 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
                     + f"\nrun_cmd Lean.Elab.Command.liftTermElabM <| NSearchReplay.check `{ns} {ops}\n#print axioms {ns}.Scope1.by_search\n"
                 )
                 text = build.annotate(text, proof["steps"])
-                report["imports"] = build.closure(build.used(text, proof["steps"]))
+                used = build.used(text, proof["steps"])
+                report["imports"] = build.closure(used)
                 driver.write_text(text)
                 subprocess.run(
                     [lean, driver],
@@ -468,7 +487,7 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
                         "SELECT path,goal FROM frontier ORDER BY id DESC LIMIT 3"
                     )
                 ]
-            return report
+            return report, used
     finally:
         if catalog:
             catalog.close()
