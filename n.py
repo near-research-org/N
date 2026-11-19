@@ -295,26 +295,21 @@ def main(argv=None) -> int:
             raise ValueError("The output path must differ from the source path.")
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
-            text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend)
+            text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,
+                                                      catalog=(args.output.parent if args.output else Path.cwd()) / ".n-lean-catalog")
             write_lean_import(text, metadata, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)
             return 0
         if args.command == "lean-library":
             from src.canonical.lean import scan_mathlib_with_origins
-            rows, total, exact, origin = scan_mathlib_with_origins()
+            from src.canonical.typed_library import build_index
+            with tempfile.TemporaryDirectory(prefix="n-typed-library-") as temp:
+                records = Path(temp) / "rules.tsv"
+                rows, _, _, origin = scan_mathlib_with_origins(typed_records=records)
+                registered = build_index(args.output, records, rows, origin)
             write_text("\n".join(rows) + "\n", args.output)
-            print(f"Reusable in N proof search: {len(rows):,}/{total:,} ({len(rows) / total:.6%}).", file=sys.stderr)
-            print(f"Exact arithmetic imports: {exact:,}/{total:,} ({exact / total:.6%}).", file=sys.stderr)
-            print(f"Defined in Mathlib modules, reusable in N proof search: {origin.reusable:,}/{origin.total:,} "
-                  f"({origin.reusable / origin.total:.6%}).", file=sys.stderr)
-            print(f"Defined in Mathlib modules, exact arithmetic imports: {origin.exact:,}/{origin.total:,} "
-                  f"({origin.exact / origin.total:.6%}).", file=sys.stderr)
-            print(f"Eligible for typed equality import: {origin.environment_typed:,}/{total:,} "
-                  f"({origin.environment_typed / total:.6%}).", file=sys.stderr)
-            print(f"Defined in Mathlib modules, eligible for typed equality import: {origin.typed:,}/"
-                  f"{origin.total:,} ({origin.typed / origin.total:.6%} of all theorems, "
-                  f"{origin.public_typed:,}/{origin.addressable:,} public theorems, "
-                  f"{origin.public_typed / origin.addressable:.6%}).", file=sys.stderr)
+            print(f"Exact Mathlib statements stored in N: {registered:,}/{origin.total:,} "
+                  f"({registered / origin.total:.6%}).", file=sys.stderr)
             return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples

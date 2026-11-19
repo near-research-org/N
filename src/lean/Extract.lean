@@ -299,10 +299,14 @@ elab "#n_extract" name:str : command => liftTermElabM do
   let n := name.getString.toName
   let some info := (← getEnv).find? n | throwError "Lean declaration {n} was not found"
   let arithmetic ← try exportDecl info false catch _ => pure none
-  let some row := arithmetic.orElse (fun _ => NTypedExtract.exportDecl info) | throwError "{n} has a statement outside the N importer's supported fragment"
+  let found ← match arithmetic with
+    | some row => pure (some row)
+    | none => NTypedExtract.exportDecl info
+  let some row := found | throwError "{n} has a statement outside the N importer's supported fragment"
   IO.println ("NEXTRACT\t" ++ row)
 
-elab "#n_extract_mathlib" : command => liftTermElabM do
+elab "#n_extract_mathlib" output:(str)? : command => liftTermElabM do
+  let sink ← output.mapM fun path => IO.FS.Handle.mk path.getString .write
   let env ← getEnv
   let mathlibModules := env.header.moduleNames.map (Name.isPrefixOf `Mathlib)
   let mut rows := #[]
@@ -324,7 +328,11 @@ elab "#n_extract_mathlib" : command => liftTermElabM do
       let addressable := NTypedExtract.addressable name
       let visible := addressable && !name.isInternal
       if inMathlib && visible then mathlibAddressable := mathlibAddressable + 1
-      if addressable && NTypedExtract.supports info then
+      let represented ← if addressable then NTypedExtract.representedType info.type else pure none
+      if let some type := represented then
+        if let some file := sink then
+          let scope := NTypedExtract.packedRow info type
+          file.putStrLn ((if inMathlib then "M" else "D") ++ "\t" ++ scope)
         typed := typed + 1
         if inMathlib then
           mathlibTyped := mathlibTyped + 1
@@ -333,7 +341,9 @@ elab "#n_extract_mathlib" : command => liftTermElabM do
         if let some row ← exportDecl info true then
           rows := rows.push row
           if inMathlib then mathlibReusable := mathlibReusable + 1
-          if (← exportDecl info false).isSome then
+          if let some original ← exportDecl info false then
+            if let some file := sink then
+              file.putStrLn ((if inMathlib then "E" else "e") ++ "\t" ++ original)
             exact := exact + 1
             if inMathlib then mathlibExact := mathlibExact + 1
       catch _ =>

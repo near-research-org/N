@@ -56,7 +56,7 @@ def typed_scope(source):
 
 def emit_source(source, *, reading="real", namespace=None, inputs=(), results=(), bindings=None,
                 domains=None, shrink=(), differentiate=(), integrate=(), ode_state=(), ode_slope=(), ode_time=(),
-                scope=None, bend=None, root=ROOT):
+                scope=None, bend=None, root=ROOT, _search=True):
     """Ask Bend to read N source and write Lean to a private temporary path."""
     root = Path(root).resolve()
     source = Path(source).resolve(strict=True)
@@ -113,7 +113,36 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
             raise LeanEmitError(message)
         if not output.is_file():
             raise CompilerUnavailable("Bend returned success without producing Lean output.")
-        return output.read_text(encoding="utf-8")
+        emitted = output.read_text(encoding="utf-8")
+        if typed and _search and source.name.endswith((".conjecture.n", ".proof.n")):
+            from .typed_library import scope_fields, write_search_input
+            data = scope_fields(Path(str(source) + ".scope"))
+            def legacy(native, origin):
+                text = emit_source(native, bend=bend, root=root, _search=False)
+                return legacy_search_fields(text, root, origin)
+            fields = data[5:] or legacy_search_fields(emitted, root, data[0])
+            input_path = Path(temp) / "search.tsv"
+            write_search_input(input_path, source, fields, legacy)
+            certificate = Path(temp) / "Application.lean"
+            invocation = [executable, str(root / "src/bend/TypedSearch.bend"), "--", str(input_path),
+                          str(certificate), str(root / "src/lean/CheckTypedApplication.lean"), str(source), *args]
+            result = subprocess.run(invocation, cwd=root, text=True, capture_output=True, timeout=180)
+            if result.returncode or not certificate.is_file():
+                raise LeanEmitError(result.stderr.strip() or "Bend typed search failed.")
+            emitted += "\n" + certificate.read_text(encoding="utf-8")
+        return emitted
+
+
+def legacy_search_fields(emitted, root, origin):
+    """Reindex pre-search scopes from the independently reconstructed statement."""
+    namespace = re.search(r"^namespace (NCanonical\.[^\n]+)$", emitted, re.MULTILINE).group(1)
+    extractor = (root / "src/lean/TypedExtract.lean").read_text(encoding="utf-8")
+    cmd = "#n_search_value " + json.dumps(namespace + ".Scope1.statement") + " " + json.dumps(origin, ensure_ascii=False)
+    ok, output = check_lean(emitted + "\n" + extractor + "\n" + cmd, root=root)
+    records = [line.split("\t")[1:] for line in output.splitlines() if line.startswith("NSEARCH\t")]
+    if not ok or len(records) != 1:
+        raise LeanEmitError("Unable to index the legacy typed scope. " + output)
+    return records[0]
 
 
 def _restore_linked_sources(ir, directory):
@@ -198,7 +227,7 @@ def lean_environment(root: str | Path) -> tuple[str, list[Path]]:
     return lean, paths
 
 
-def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
+def _extract_comparisons(declaration=None, *, source=None, root=ROOT, typed_records=None):
     """Return typed records, environment counts and Mathlib module counts."""
     root = Path(root).resolve()
     lean, paths = lean_environment(root)
@@ -207,6 +236,8 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
                           for file in ("TypedExtract.lean", "Extract.lean"))
     if declaration is None:
         command = "#n_extract_mathlib"
+        if typed_records is not None:
+            command += " " + json.dumps(str(typed_records))
     else:
         if not declaration or any(ord(c) < 32 or ord(c) == 127 for c in declaration):
             raise LeanEmitError("Use a qualified Lean declaration name.")
@@ -217,7 +248,7 @@ def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
         env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
         try:
             process = subprocess.run([lean, str(driver)], cwd=root, env=env, text=True,
-                                     capture_output=True, timeout=900, check=False)
+                                     capture_output=True, timeout=None if typed_records else 900, check=False)
         except (OSError, subprocess.TimeoutExpired) as exc:
             raise LeanUnavailable(f"Unable to run the Lean statement extractor: {exc}") from exc
     if process.returncode:
@@ -248,14 +279,16 @@ def scan_mathlib(*, root=ROOT):
     return _extract_comparisons(root=root)[:3]
 
 
-def scan_mathlib_with_origins(*, root=ROOT):
-    return _extract_comparisons(root=root)
+def scan_mathlib_with_origins(*, root=ROOT, typed_records=None):
+    return _extract_comparisons(root=root, typed_records=typed_records)
 
 
-def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
+def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT, catalog=None):
     """Extract the exact Lean type; have Bend render its supported N comparison."""
     root = Path(root).resolve()
-    rows, _ = extract_comparisons(declaration, source=source, root=root)
+    from .typed_library import imported_scope
+    cached = imported_scope(catalog, declaration) if catalog is not None and source is None else None
+    rows = [cached] if cached is not None else extract_comparisons(declaration, source=source, root=root)[0]
     reading = rows[0].split("\t", 2)[1]
     driver = root / "src/bend" / ("TypedMain.bend" if reading == "typed" else "main.bend")
     with tempfile.TemporaryDirectory(prefix="n-lean-to-n-") as temp:

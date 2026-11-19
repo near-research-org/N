@@ -280,9 +280,16 @@ declaration. For locally defined statements whose names are absent, it emits
 To emit Lean from an existing pair directly with Bend, use
 `bend src/bend/TypedMain.bend -- lean Reverse.n Reverse.lean`.
 
-Typed scopes carry the source theorem's exact domains, including when a
-real expression has no positivity premise. Their types can be round-tripped
-without adding their domains or operations to the arithmetic searcher.
+Typed scopes carry the source theorem's exact domains. Logical equivalence
+uses two directions. Conjunctions and disjunctions whose leaves have an
+existing comparison reading keep the order and grouping of those comparisons
+in the scope companion. A Lean definition such
+as `def Goal : Prop := ∀ xs : List Nat, (17 :: xs).reverse.reverse = 17 :: xs`
+imports its statement. A regular `.n` file exports the statement. On a
+`.conjecture.n` file the compiler also requires a checked proof. Bend searches
+backward over the N library and sibling scopes, matches both sides using the
+same substitution, and considers either orientation. Lean checks the selected
+applications against the original types and hypotheses.
 
 An imported strict comparison introduces a fresh positive turn on the right.
 For example, Lean's `a < b` appears as `ε↑b ε↓a ≅ ε ↑ step1`. A weak comparison
@@ -331,9 +338,12 @@ python3 n.py lean-library -o .n-lean-catalog
 python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
 ```
 
-The catalog reports arithmetic search coverage and the number of declarations
-eligible for typed equality import, for the whole imported Lean environment
-and for declarations defined in Mathlib modules. For reuse, it
+The library stores the serialized typed N scopes in a compressed SQLite
+companion beside the arithmetic catalog. The build reports the number of
+distinct Mathlib declarations stored with their original domains.
+`from-lean` materializes an existing scope from this library when the output
+directory contains it. Proof search reads these same stored scopes. For
+arithmetic reuse the compiler
 can specialize polymorphic lemmas to the reals and
 instantiate real parameters with positive N sizes. For a conjecture with givens such as
 `ε↑d ε↑i ≅ ε↑d ε↑j` and goal `ε↑i ≅ ε↑j`, Bend matches the imported
