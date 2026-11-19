@@ -81,6 +81,10 @@ def has_stored_scopes(db):
     return db.execute("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='exact'").fetchone() is not None
 
 
+def stored_scope(scope):
+    return zlib.decompress(scope).decode() if isinstance(scope, bytes) else scope
+
+
 def candidates(source, fields, legacy):
     left, right = fields[:2]
     database = index_path(source.parent / ".n-lean-catalog")
@@ -100,7 +104,7 @@ def candidates(source, fields, legacy):
                 for a, b in dict.fromkeys(((lhs, rhs), (lhs, "*"), ("*", rhs), ("*", "*"))):
                     for (scope,) in db.execute(
                             "SELECT scope FROM rules WHERE lhs = ? AND rhs = ? ORDER BY name", (a, b)):
-                        yield tuple(zlib.decompress(scope).decode().split("\t")[7:])
+                        yield tuple(stored_scope(scope).split("\t")[7:])
 
 
 def write_search_input(path, source, fields, legacy):
@@ -126,7 +130,7 @@ def imported_scope(catalog, name):
             return preferred[0]
         record = db.execute("SELECT scope FROM rules WHERE name = ?", (name,)).fetchone()
         if record:
-            row = zlib.decompress(record[0]).decode()
+            row = stored_scope(record[0])
             program = row.split("\t")[4]
             if program.startswith("~"):
                 for index, node in enumerate(program[1:].split("|")):
