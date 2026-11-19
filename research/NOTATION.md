@@ -263,6 +263,33 @@ checks the scope using a limit of positive rational approximations built
 from integer square roots. The exact comparison holds at the limit.
 Check the example with `lake env lean research/canonical/PrimeRoot.lean`.
 
+## Building rational turn amounts
+
+Equal subdivision and finite composition of the whole turn construct rational
+fractions of `τ`. Forward and reverse composition give the corresponding
+signed amounts. In this scope the first comparison introduces one third of a
+turn, the second introduces two thirds, and the third uses that amount at the
+given prime base `P`.
+
+```text
+ε↑τ ≅ ε↑a ε↑a ε↑a
+ε↑a ε↑a ≅ ε↑b
+P↑b ≅ R↑τ
+```
+
+In normalized amounts, `a = 1/3` and `b = 2/3`, so the real reading gives
+`R = P^(2/3)`. Measured in radians, `b` is `4π/3`. The rational coordinate
+uses whole turns as the unit.
+
+These finite constructions furnish the rational starting amounts. The real
+reading still allows a scope to specify a real amount through an exact
+comparison. For example, given prime values `P = 2` and `Q = 3`,
+`P↑x ≅ Q↑τ` specifies the amount `log₂ 3`, which [has no rational witness
+in Lean](canonical/RationalLog.lean). Existing scopes can use Lean's real
+number library to prove such a witness exists. Use a limit when the
+construction itself calls for a passage from rational approximations, as in
+the [prime-ratio example](canonical/PrimeRoot.lean).
+
 ## Implementation status
 
 `src/bend/main.bend` now defaults to parsing the canonical UTF-8 syntax and
