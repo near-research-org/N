@@ -34,6 +34,10 @@ derivatives, integrals, multivariable calculus, and differential equations.
 - Use **`≅`** for the written isomorphism relation. Pedro explicitly rejected
   the assistant's substitution of script `𝒩` for this sign. Ordinary math
   underneath a statement can use its usual `=`.
+- In chat, typeset forward turns as superscripts and reverse turns as subscripts.
+  For an open conjecture, place the question mark directly after the relation:
+  **`≅?`**. Mark the goal only. Its givens and a proved conclusion display **`≅`**.
+  The source file uses `≅` in all three cases.
 - Retain **`ε`**, **`↑`** (forward), and **`↓`** (reverse). A scoped symbol
   such as `A` may occupy the base position; bases are not restricted to `ε`
   or to a predeclared list of primes.
