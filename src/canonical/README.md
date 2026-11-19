@@ -215,7 +215,7 @@ proof, and `exact` supplies the proof of the remaining goal. Parenthesized
 applications put the function or theorem first. Each step names the facts it
 uses and Lean checks their types.
 
-`use JacobianProduct` resolves the sibling `JacobianProduct.chain.n` and
+`import JacobianProduct` resolves the sibling `JacobianProduct.chain.n` and
 exposes its theorem as `JacobianProduct.jacobian_product`. Bend resolves
 transitive dependencies, rejects cycles, and emits one Lean file with each
 dependency ahead of its uses. Direct Bend emission supports the same input
@@ -231,7 +231,7 @@ applies that result to derivatives of determinant one.
 This prototype has a vocabulary for real coordinate spaces, derivatives,
 matrices, determinants, equality, and the theorem applications in these
 examples. Names outside the vocabulary must come from the current scope or
-an explicit `use`. The `.chain.n` parser is confined to the experimental
+an explicit `import`. The `.chain.n` parser is confined to the experimental
 Lean path.
 
 ### Choose a view in Lean

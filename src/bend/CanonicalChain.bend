@@ -162,7 +162,7 @@ def start(valid: Bool, name: String, locals: List<&2, String>, imports: List<&2,
 
 def command(state: State, tokens: List<&2, String>) -> Result<&2, &2, String, State>:
   match state tokens:
-    case State{Imports{}, locals, +imports, lean} Con{"use", Con{+name, Nil{}}}:
+    case State{Imports{}, locals, +imports, lean} Con{"import", Con{+name, Nil{}}}:
       add_import({identifier(name) && Bool.not(exists_name(imports, name)) : Bool}, name, locals, imports, lean)
     case State{Imports{}, locals, imports, _} Con{"theorem", Con{+name, Nil{}}}:
       start(identifier(name), name, locals, imports)

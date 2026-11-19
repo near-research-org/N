@@ -1,4 +1,4 @@
-use JacobianProduct
+import JacobianProduct
 theorem unit_jacobian
 given natural n
 given (map n) f

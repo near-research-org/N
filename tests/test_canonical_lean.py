@@ -356,8 +356,8 @@ class ToolchainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             first = Path(temp) / "First.chain.n"
             second = Path(temp) / "Second.chain.n"
-            first.write_text("use Second\n" + body, encoding="utf-8")
-            second.write_text("use First\n" + body, encoding="utf-8")
+            first.write_text("import Second\n" + body, encoding="utf-8")
+            second.write_text("import First\n" + body, encoding="utf-8")
             with self.assertRaisesRegex(compiler.CompileError, "cyclic N proof import at First"):
                 lean.emit_source(first)
             first.write_text(body.replace("given (≅ τ τ) h", "given (≅ h τ) h"), encoding="utf-8")
