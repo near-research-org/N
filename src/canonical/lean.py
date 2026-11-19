@@ -33,7 +33,7 @@ def namespace_for(source):
 
 
 def emit_source(source, *, reading="real", namespace=None, inputs=(), results=(), bindings=None,
-                domains=None, shrink=(), differentiate=(), scope=None, bend=None, root=ROOT):
+                domains=None, shrink=(), differentiate=(), integrate=(), scope=None, bend=None, root=ROOT):
     """Ask Bend to read N source and write Lean to a private temporary path."""
     root = Path(root).resolve()
     source = Path(source).resolve(strict=True)
@@ -50,6 +50,8 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
         args.extend(("--shrink", symbol))
     for symbol in differentiate:
         args.extend(("--differentiate", symbol))
+    for symbol in integrate:
+        args.extend(("--integrate", symbol))
     for symbol, value in (bindings or {}).items():
         if not isinstance(value, (Fraction, int)) and value not in ("e", "pi"):
             raise LeanEmitError("bindings must be exact numbers, fractions, e, or pi")

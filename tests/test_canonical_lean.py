@@ -204,6 +204,7 @@ class CliTests(unittest.TestCase):
         self.assertIn("∃! result : ℝ, Scope1.Graph A result", out)
         self.assertNotIn("Scope1.Limit", out)
         self.assertNotIn("Scope1.HasDerivative", out)
+        self.assertNotIn("Scope1.Integral", out)
 
     def test_lean_command_forwards_shrinking_input(self):
         code, out, err = self.run_cli("lean", "example.n", "--input", "a", "--then", "c",
@@ -218,6 +219,13 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("def Scope1.HasDerivative (A : ℝ) (slope : ℝ) : Prop", out)
         self.assertIn("HasDerivAt family slope A", out)
+
+    def test_lean_command_forwards_integrated_input(self):
+        code, out, err = self.run_cli("lean", "example.n", "--input", "A", "--then", "c",
+                                      "--integrate", "A")
+        self.assertEqual(code, 0, err)
+        self.assertIn("def Scope1.Integral (start finish : ℝ) (total : ℝ) : Prop", out)
+        self.assertIn("IntervalIntegrable family volume start finish", out)
 
     def test_invalid_function_and_calculus_options_are_rejected(self):
         cases = [
@@ -236,6 +244,12 @@ class CliTests(unittest.TestCase):
             ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--differentiate", "x", "--differentiate", "x"],
              "only one --differentiate"),
             ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--differentiate", "x"],
+             "a selected scope containing both"),
+            ("ε↑x ≅ ε↑y", ["--then", "y", "--integrate", "x"], "requires a given --input"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--integrate", "x"], "a --then result"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--integrate", "x", "--integrate", "x"],
+             "only one --integrate"),
+            ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--integrate", "x"],
              "a selected scope containing both"),
         ]
         with tempfile.TemporaryDirectory() as temp:
@@ -268,6 +282,65 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_scope_integrals_allow_null_exceptions_and_require_integrability(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Integral.n"
+            source.write_text("ε↑x ε↑x ≅ ε↑s\n", encoding="utf-8")
+            slope_lean = lean.emit_source(source, namespace="Slope", reading="amount",
+                                          inputs=["x"], results=["s"], integrate=["x"],
+                                          domains={"x": ["nonzero"]})
+            source.write_text("ε↑x ≅ A↑τ\nε↑τ ≅ A↑q\n", encoding="utf-8")
+            inverse_lean = lean.emit_source(source, namespace="Inverse", inputs=["x"], results=["q"],
+                                            integrate=["x"], domains={"x": ["nonzero"]})
+            source.write_text("ε↑x ε↑x ≅ ε↑u\nε↑z ε↑x ≅ ε↑v\n\nε↑z ≅ ε↑v\n", encoding="utf-8")
+            pair_lean = lean.emit_source(source, namespace="PairIntegral", reading="amount",
+                                         inputs=["x", "z"], results=["v", "u"], integrate=["x"],
+                                         differentiate=["x"])
+            self.assertIn("Scope1.Graph point z (family point)", pair_lean)
+            self.assertIn("def Scope1.Integral (z : ℝ) (start finish : ℝ) (total : ℝ × ℝ)", pair_lean)
+            self.assertIn("def Scope1.HasDerivative", pair_lean)
+            self.assertNotIn("Scope2.Integral", pair_lean)
+        proof = """
+open NCanonical Filter MeasureTheory
+
+theorem square_slope_integral (a b : ℝ) : Slope.Scope1.Integral a b (b ^ 2 - a ^ 2) := by
+  have continuousSlope : Continuous (fun x : ℝ => 2 * x) := continuous_const.mul continuous_id
+  have integrable := continuousSlope.intervalIntegrable (μ := volume) a b
+  refine ⟨fun x => 2 * x, ?_, integrable, ?_⟩
+  · have nonzero : ∀ᵐ x ∂volume.restrict (Set.uIoc a b), (x : ℝ) ≠ 0 :=
+      (volume.ae_ne 0).filter_mono (ae_mono Measure.restrict_le_self)
+    filter_upwards [nonzero] with x hx
+    have graph : Slope.Scope1.Graph x (2 * x) := ⟨hx, by ring⟩
+    exact ⟨⟨_, graph, fun _ facts => by rw [← facts.line1]; ring⟩, graph⟩
+  · exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+      (fun x _ => by simpa using hasDerivAt_pow 2 x) integrable
+
+example (a b total : ℝ) (proof : Slope.Scope1.Integral a b total) : total = b ^ 2 - a ^ 2 :=
+  Slope.Scope1.integral_unique a b proof (square_slope_integral a b)
+
+example (total : ℝ) : ¬ Inverse.Scope1.Integral (-1) 1 total := by
+  rintro ⟨family, eventual, integrable, _⟩
+  have agrees : family =ᵐ[volume.restrict (Set.uIoc (-1) 1)] (fun x : ℝ => x⁻¹) := by
+    filter_upwards [eventual] with x facts
+    obtain ⟨A, graph⟩ := facts.2
+    obtain ⟨log_eq, product⟩ := Inverse.Scope1.amounts graph
+    rw [← log_eq] at product
+    simpa [one_div] using (eq_div_iff graph.dom_x_nonzero).2 product.symm
+  have impossible := intervalIntegrable_inv_iff.mp
+    ((intervalIntegrable_congr_ae agrees).mp integrable)
+  norm_num [Set.uIcc] at impossible
+
+example (x z : ℝ) : PairIntegral.Scope1.Integral z x x (0, 0) := by
+  refine ⟨fun _ => (0, 0), by simp, IntervalIntegrable.refl, ?_⟩
+  rw [intervalIntegral.integral_same]
+  rfl
+"""
+        accepted, messages = lean.check_lean(
+            "\n".join([slope_lean, inverse_lean.removeprefix("import Mathlib\n"),
+                       pair_lean.removeprefix("import Mathlib\n"), proof]), root=ROOT,
+        )
+        self.assertTrue(accepted, messages)
+
     def test_scope_derivatives_use_both_sides_and_the_evaluation_point(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Derivative.n"

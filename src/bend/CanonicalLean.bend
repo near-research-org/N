@@ -380,11 +380,12 @@ def without_input(names: List<&2, String>, +varying: String) -> List<&2, String>
     case Con{+name, rest}:
       keep_name(Bool.not(String.eq(name, varying)), name, without_input(rest, varying))
 
-def nearby_inputs(inputs: List<&2, String>, +varying: String) -> String:
+def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: String) -> String:
   match inputs:
     case Nil{}: ""
     case Con{+name, rest}:
-      C.join(" ", Bool.pick(String, String.eq(name, varying), "nearby", ident(name)), nearby_inputs(rest, varying))
+      C.join(" ", Bool.pick(String, String.eq(name, varying), replacement, ident(name)),
+        substitute_input(rest, varying, replacement))
 
 # The family agrees with the uniquely determined result throughout the
 # approach. The graph may be undefined at the boundary or elsewhere.
@@ -420,7 +421,7 @@ def derivative_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +ty
     case False{}: ""
     case True{}:
       +point = ident(varying)
-      +arguments = nearby_inputs(inputs, varying)
+      +arguments = substitute_input(inputs, varying, "nearby")
       +derivative = C.join(" ", name ++ ".HasDerivative", names_text(inputs))
       "open Filter Topology in\n" ++
       "def " ++ name ++ ".HasDerivative" ++ binders(inputs, False{}) ++ " (slope : " ++ type_text ++ ") : Prop :=\n" ++
@@ -440,6 +441,35 @@ def derivative_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +ty
       "    filter_upwards [firstGraph, secondGraph] with nearby firstFacts secondFacts\n" ++
       "    exact firstFacts.1.unique firstFacts.2 secondFacts.2\n" ++
       "  exact firstDerivative.unique (secondDerivative.congr_of_eventuallyEq same)\n\n"
+
+# Agree almost everywhere on the integration interval and require actual integrability.
+def integral_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type_text: String, +varying: String) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +fixed = without_input(inputs, varying)
+      +arguments = substitute_input(inputs, varying, "point")
+      +integral = C.join(" ", name ++ ".Integral", names_text(fixed))
+      +measure : String = "volume.restrict (Set.uIoc start finish)"
+      "open MeasureTheory in\n" ++
+      "def " ++ name ++ ".Integral" ++ binders(fixed, False{}) ++
+        " (start finish : ℝ) (total : " ++ type_text ++ ") : Prop :=\n" ++
+      "  ∃ family : ℝ → " ++ type_text ++ ",\n" ++
+      "    (∀ᵐ point ∂" ++ measure ++ ",\n" ++
+      "      " ++ C.join(" ", name ++ ".Determines", arguments) ++ " ∧\n" ++
+      "      " ++ C.join(" ", name ++ ".Graph", arguments) ++ " (family point)) ∧\n" ++
+      "    IntervalIntegrable family volume start finish ∧\n" ++
+      "    (∫ point in start..finish, family point) = total\n\n" ++
+      "open MeasureTheory in\n" ++
+      "theorem " ++ name ++ ".integral_unique" ++ binders(fixed, False{}) ++
+        " (start finish : ℝ) {firstTotal secondTotal : " ++ type_text ++ "}\n" ++
+      "    (firstProof : " ++ integral ++ " start finish firstTotal)\n" ++
+      "    (secondProof : " ++ integral ++ " start finish secondTotal) : firstTotal = secondTotal := by\n" ++
+      "  obtain ⟨firstFamily, firstGraph, _, rfl⟩ := firstProof\n" ++
+      "  obtain ⟨secondFamily, secondGraph, _, rfl⟩ := secondProof\n" ++
+      "  apply intervalIntegral.integral_congr_ae_restrict\n" ++
+      "  filter_upwards [firstGraph, secondGraph] with point firstFacts secondFacts\n" ++
+      "  exact firstFacts.1.unique firstFacts.2 secondFacts.2\n\n"
 
 def tuple_names(results: List<&2, String>) -> String:
   match results:
@@ -472,6 +502,7 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       +type_text = result_type(results)
       +varying = setting("--shrink", options, "")
       +differentiated = setting("--differentiate", options, "")
+      +integrated = setting("--integrate", options, "")
       "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
       " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
       "  " ++ String.trim(existential(internal_names(names, options),
@@ -480,7 +511,8 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       "  ∃! result : " ++ type_text ++ ", " ++ C.join(" ", name ++ ".Graph", names_text(inputs)) ++
         " result\n\n" ++ proof_output(name, inputs, type_text) ++
       limit_text(List.contains(~String, ~String.eq, inputs, varying), name, inputs, type_text, varying) ++
-      derivative_text(List.contains(~String, ~String.eq, inputs, differentiated), name, inputs, type_text, differentiated)
+      derivative_text(List.contains(~String, ~String.eq, inputs, differentiated), name, inputs, type_text, differentiated) ++
+      integral_text(List.contains(~String, ~String.eq, inputs, integrated), name, inputs, type_text, integrated)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
@@ -691,8 +723,11 @@ def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +ke
       Bool.pick(String, List.contains(~String, ~String.eq, names, value), "", "metadata names not found in the selected scopes: " ++ value)
     case _ _ _ _: "unknown Lean option: " ++ key
 
-def varying_option(+key: String) -> Bool:
-  Bool.or(String.eq(key, "--shrink"), String.eq(key, "--differentiate"))
+def varying_options() -> List<&2, String>:
+  ["--shrink", "--differentiate", "--integrate"]
+
+def varying_option(key: String) -> Bool:
+  List.contains(~String, ~String.eq, varying_options(), key)
 
 def option_error(+key: String, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
   check_option({String.eq(key, "--scope") || String.eq(key, "--namespace") || String.eq(key, "--interpretation") : Bool},
@@ -772,17 +807,24 @@ def has_varying_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String
         Bool.not(List.is_empty(&2, String, returned_names(options, names)))) ||
         has_varying_scope(rest, 1n+index, selection, options, varying) : Bool}
 
-def validate_varying_scopes(+scopes: List<&2, C.Scope>, selection: String, +options: List<&2, Option>, +key: String) -> String:
+def validate_varying_scope(+scopes: List<&2, C.Scope>, selection: String, +options: List<&2, Option>, +key: String) -> String:
   +varying = setting(key, options, "")
   Bool.pick(String, {String.is_empty(varying) || has_varying_scope(scopes, 1n, selection, options, varying) : Bool},
     "", key ++ " requires a selected scope containing both the given input and a --then result")
+
+def validate_varying_scopes(+scopes: List<&2, C.Scope>, +selection: String, +options: List<&2, Option>,
+                           keys: List<&2, String>) -> String:
+  match keys:
+    case Nil{}: ""
+    case Con{key, rest}:
+      C.join("\n", validate_varying_scope(scopes, selection, options, key),
+        validate_varying_scopes(scopes, selection, options, rest))
 
 def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
   finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
     C.join("\n", option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options),
       C.join("\n", validate_result_scopes(scopes, 1n, selection, options),
-        C.join("\n", validate_varying_scopes(scopes, selection, options, "--shrink"),
-          validate_varying_scopes(scopes, selection, options, "--differentiate"))))),
+        validate_varying_scopes(scopes, selection, options, varying_options())))),
     full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
 
 def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
