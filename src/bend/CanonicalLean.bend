@@ -760,20 +760,32 @@ def printable_filename(source: String) -> String:
     case SCon{Chr{+cp}, rest}:
       Char.show(Chr{Bool.pick(U32, between(cp, 32, 126), cp, 95)}) ++ printable_filename(rest)
 
-def import_normalization() -> String:
-  "[sub_eq_add_neg, add_assoc, mul_assoc]"
+def positive_argument(formal: String, bindings: List<&2, Lemmas.Binding>) -> String:
+  "pos_" ++ tag(Lemmas.lookup(bindings, formal))
+
+def import_power_rules(args: List<&2, Lemmas.Argument>, +bindings: List<&2, Lemmas.Binding>) -> String:
+  match args:
+    case Nil{}: ""
+    case Con{Lemmas.Positive{formal}, rest}:
+      ", Real.rpow_add " ++ positive_argument(formal, bindings) ++ import_power_rules(rest, bindings)
+    case Con{_, rest}: import_power_rules(rest, bindings)
+
+def import_normalization(args: List<&2, Lemmas.Argument>, bindings: List<&2, Lemmas.Binding>) -> String:
+  "[sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, Real.exp_add" ++ import_power_rules(args, bindings) ++ "]"
 
 def external_arguments(args: List<&2, Lemmas.Argument>, +evidence: List<&2, Lemmas.Use>,
-                       +bindings: List<&2, Lemmas.Binding>) -> String:
+                       +bindings: List<&2, Lemmas.Binding>, +normalization: String) -> String:
   match args evidence:
     case Nil{} _: ""
-    case Con{Lemmas.RealType{}, rest} _: " ℝ" ++ external_arguments(rest, evidence, bindings)
-    case Con{Lemmas.Instance{}, rest} _: " (inferInstance)" ++ external_arguments(rest, evidence, bindings)
+    case Con{Lemmas.RealType{}, rest} _: " ℝ" ++ external_arguments(rest, evidence, bindings, normalization)
+    case Con{Lemmas.Instance{}, rest} _: " (inferInstance)" ++ external_arguments(rest, evidence, bindings, normalization)
     case Con{Lemmas.Variable{formal}, rest} _:
-      " (" ++ scalar(Lemmas.lookup(bindings, formal), "(1 : ℝ)") ++ ")" ++ external_arguments(rest, evidence, bindings)
+      " (" ++ scalar(Lemmas.lookup(bindings, formal), "(1 : ℝ)") ++ ")" ++ external_arguments(rest, evidence, bindings, normalization)
+    case Con{Lemmas.Positive{formal}, rest} _:
+      " " ++ positive_argument(formal, bindings) ++ external_arguments(rest, evidence, bindings, normalization)
     case Con{Lemmas.Premise{}, rest} Con{Lemmas.Use{line, reverse}, tail}:
-      " (by simpa only " ++ import_normalization() ++ " using " ++ oriented(reverse, "line" ++ Nat.show(line)) ++ ")" ++
-      external_arguments(rest, tail, bindings)
+      " (by simpa only " ++ normalization ++ " using " ++ oriented(reverse, "line" ++ Nat.show(line)) ++ ")" ++
+      external_arguments(rest, tail, bindings, normalization)
     case Con{Lemmas.Premise{}, _} Nil{}: " invalid_import_premise"
 
 def quoted_name(parts: List<&2, String>) -> String:
@@ -795,11 +807,12 @@ def render_application(application: Lemmas.Application, +name: String, +names: L
         oriented(reverse, "(@" ++ declaration_name(provider, line) ++
           substituted_args(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
 
-    case Lemmas.Application{Lemmas.LeanApplication{+theorem_name, args}, _, reverse, bindings, evidence}:
+    case Lemmas.Application{Lemmas.LeanApplication{+theorem_name, +args}, _, reverse, +bindings, evidence}:
+      +normalization = import_normalization(args, bindings)
       proof_declaration(name, names, reading, assumptions, goal,
-        "  -- N applied Lean theorem " ++ theorem_name ++ "\n  simpa only " ++ import_normalization() ++ " using " ++
+        "  -- N applied Lean theorem " ++ theorem_name ++ "\n  simpa only " ++ normalization ++ " using " ++
         oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
-          external_arguments(args, evidence, bindings) ++ ")") ++ "\n\n")
+          external_arguments(args, evidence, bindings, normalization) ++ ")") ++ "\n\n")
 
 def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, +names: List<&2, String>,
                   bases: List<&2, String>, +reading: Reading, assumptions: String,
@@ -814,8 +827,8 @@ def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, +na
 def needs_lemma(goal: C.Statement) -> Bool:
   match goal:
     case C.Statement{_, +left, +right}:
-      {Search.epsilon_terms(left) && Search.epsilon_terms(right) &&
-        Bool.not(List.is_empty(&2, C.Term, Search.residual(left, right))) : Bool}
+      {Bool.not(Search.epsilon_terms(left) && Search.epsilon_terms(right) &&
+        List.is_empty(&2, C.Term, Search.residual(left, right))) : Bool}
 
 def choose_proof(application: Maybe<&2, Lemmas.Sequent>, name: String, names: List<&2, String>,
                  bases: List<&2, String>, +reading: Reading, metadata: String,

@@ -335,16 +335,48 @@ class ToolchainTests(unittest.TestCase):
         checked, messages = lean.check_lean(generated, root=ROOT)
         self.assertTrue(checked, messages)
 
+    def test_n_power_with_epsilon_exponent_round_trips_through_lean(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            original = temp / "Power.conjecture.n"
+            original.write_text("A↑ε ≅ ε↑x\nε↑x ≅ A↑ε\n", encoding="utf-8")
+            emitted = temp / "Power.lean"
+            emitted.write_text(lean.emit_source(original, namespace="Power"), encoding="utf-8")
+            conjecture, reading = lean.lean_to_n("NCanonical.Power.Scope1.proves_line2", source=emitted)
+            self.assertEqual(reading, "real")
+            self.assertEqual(conjecture, "a↑ε ≅ ε↑b\nε↑b ≅ a↑ε\n")
+            original.write_text(conjecture, encoding="utf-8")
+            rebuilt = lean.emit_source(original, namespace="RebuiltPower")
+        self.assertIn("(pos_a : 0 < a)", rebuilt)
+        checked, messages = lean.check_lean(rebuilt, root=ROOT)
+        self.assertTrue(checked, messages)
+
+    def test_lean_power_import_preserves_base_positivity(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Outside.lean"
+            source.write_text("import Mathlib\n\ndef powerProbe (a x : ℝ) := @Eq.refl ℝ (a ^ x)\n",
+                              encoding="utf-8")
+            with self.assertRaisesRegex(lean.LeanEmitError, "outside the .* supported fragment"):
+                lean.lean_to_n("powerProbe", source=source)
+
     def test_n_search_uses_a_mathlib_catalog_theorem(self):
         rows, total = lean.extract_comparisons()
         self.assertGreater(total, len(rows))
         self.assertTrue(any(row.startswith("add_left_cancel\tamount\t") for row in rows))
+        self.assertTrue(any(row.startswith("Real.rpow_add\treal\t") for row in rows))
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
             (temp / ".n-lean-catalog").write_text("\n".join(rows) + "\n", encoding="utf-8")
             conjecture = temp / "Cancel.conjecture.n"
             conjecture.write_text("ε↑d ε↑i ≅ ε↑d ε↑j\nε↑i ≅ ε↑j\n", encoding="utf-8")
             generated = lean.emit_source(conjecture, reading="amount")
+            power = temp / "Powers.conjecture.n"
+            power.write_text("d↑i d↑j ≅ d↑i d↑j\n", encoding="utf-8")
+            power_proof = lean.emit_source(power)
+        self.assertIn("-- N applied Lean theorem Real.rpow_add", power_proof)
+        self.assertIn("Real.rpow_add pos_d", power_proof)
+        checked, messages = lean.check_lean(power_proof, root=ROOT)
+        self.assertTrue(checked, messages)
         self.assertIn("-- N applied Lean theorem ", generated)
         self.assertIn("inferInstance", generated)
         checked, messages = lean.check_lean(generated, root=ROOT)

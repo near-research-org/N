@@ -38,6 +38,7 @@ type Argument is Data:
   RealType{}
   Instance{}
   Premise{}
+  Positive{name: String}
   Variable{name: String}
 
 type Origin is Data:
@@ -93,12 +94,23 @@ def unify_term(same_spin: Bool, +formal: String, actual: String,
       bind_or_check({String.eq(formal, "τ") || String.eq(formal, "ε") : Bool},
         formal, actual, lookup(bindings, formal), bindings)
 
+def unify_spin(base_match: Maybe<&2, List<&2, Binding>>, same_direction: Bool, formal: String,
+               actual: String) -> Maybe<&2, List<&2, Binding>>:
+  match base_match:
+    case None{}: None{}
+    case Some{bindings}: unify_term(same_direction, formal, actual, bindings)
+
+def same_base_kind(+formal: String, +actual: String) -> Bool:
+  {Bool.not(String.eq(formal, "τ") || String.eq(actual, "τ")) &&
+    Bool.not(Bool.xor(String.eq(formal, "ε"), String.eq(actual, "ε"))) : Bool}
+
 def unify_terms(pattern: List<&2, C.Term>, target: List<&2, C.Term>,
                 pending: Maybe<&2, List<&2, Binding>>) -> Maybe<&2, List<&2, Binding>>:
   match pattern target pending:
     case Nil{} Nil{} Some{bindings}: Some{bindings}
-    case Con{C.Spin{"ε", forward, formal, False{}}, p} Con{C.Spin{"ε", other, actual, False{}}, t} Some{bindings}:
-      unify_terms(p, t, unify_term(Bool.not(Bool.xor(forward, other)), formal, actual, bindings))
+    case Con{C.Spin{+base, forward, formal, False{}}, p} Con{C.Spin{+base_other, other, actual, False{}}, t} Some{bindings}:
+      unify_terms(p, t, unify_spin(unify_term(same_base_kind(base, base_other), base, base_other, bindings),
+        Bool.not(Bool.xor(forward, other)), formal, actual))
     case _ _ _: None{}
 
 def unify_statement(pattern: C.Statement, actual: C.Statement, reverse: Bool,

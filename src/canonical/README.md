@@ -243,10 +243,12 @@ comparisons.
 ### Bring a Lean statement into N
 
 The prototype reads elaborated Lean declaration types. Bend renders their
-givens and conclusion as an N conjecture. It currently supports real
-equalities and equality premises in two forms: signed sums and products of
-real exponentials with signed atomic exponents. The command reports which
-reading to use. It rejects statements outside the supported fragment.
+givens and conclusion as an N conjecture. It handles real equalities and
+equality premises involving signed sums and products of exponential factors.
+Sums and differences in an exponent become repeated forward and reverse spins.
+For a variable base, the Lean statement must already assume that the base is
+positive, just as the forward transpiler does. The command reports the N
+reading and rejects statements it cannot represent with their given premises. For\nthe amount reading, the exporter has already erased the common base, so the\nimporter uses ε as the common base.
 
 ```sh
 python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n

@@ -7,18 +7,30 @@ structure Bindings where
   reals : Array Expr := #[]
   premises : Array Expr := #[]
   arguments : Array String := #[]
+  positive : Array String := #[]
 
 def realType : Expr := mkConst ``Real
 
-def realLetter (index : Nat) : String := String.singleton (Char.ofNat (97 + index))
+-- R, I, H, and P are argument tags in the interchange format.
+def letters : Array Char := "abcdefghijklmnopqrstuvwxyzABCDEFGJKLMNOQSTUVWXYZ".toList.toArray
+
+def realLetter (index : Nat) : String := String.singleton letters[index]!
+
+def named (e : Expr) (vars : Array Expr) : Option String :=
+  (vars.idxOf? e).map realLetter
+
+def numeral (e : Expr) (n : Nat) : MetaM Bool := do
+  unless e.isAppOfArity ``OfNat.ofNat 3 && e.getAppArgs[1]! == mkRawNatLit n do return false
+  isDefEq e (← mkAppOptM ``OfNat.ofNat #[some realType, some (mkRawNatLit n), none])
 
 def atom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
-  if let some i := vars.idxOf? e then
-    return some (realLetter i)
-  if e.isAppOfArity ``OfNat.ofNat 3 && e.getAppArgs[1]! == mkNatLit 1 &&
-    (← isDefEq e (← mkAppOptM ``OfNat.ofNat #[some realType, some (mkNatLit 1), none])) then
-    return some "1"
+  if let some name := named e vars then return some name
+  if ← numeral e 1 then return some "1"
   return none
+
+def powerAtom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
+  if e.isAppOfArity ``Real.exp 1 && (← numeral e.getAppArgs[0]! 1) then return some "@"
+  atom e vars
 
 def standardBinary (e : Expr) (op : Name) : MetaM (Option (Expr × Expr)) := do
   unless e.isAppOfArity op 6 do return none
@@ -30,57 +42,90 @@ def standardBinary (e : Expr) (op : Name) : MetaM (Option (Expr × Expr)) := do
     return some (left, right)
   return none
 
-def signedAtom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
-  if e.isAppOfArity ``Neg.neg 3 then
-    let x := e.getAppArgs[2]!
-    if e.getAppArgs[0]! == realType && (← isDefEq e (← mkAppM ``Neg.neg #[x])) then
-      return (← atom x vars).map ("-" ++ ·)
-    return none
-  return (← atom e vars).map ("+" ++ ·)
+def standardNegate (e : Expr) : MetaM (Option Expr) := do
+  unless e.isAppOfArity ``Neg.neg 3 && e.getAppArgs[0]! == realType do return none
+  let x := e.getAppArgs[2]!
+  if ← isDefEq e (← mkAppM ``Neg.neg #[x]) then return some x
+  return none
 
-partial def amount (e : Expr) (vars : Array Expr) : MetaM (Option (List String)) := do
+structure Spin where
+  base : Option String
+  forward : Bool
+  atom : String
+
+def Spin.render (spin : Spin) : String :=
+  spin.base.getD "" ++ (if spin.forward then "+" else "-") ++ spin.atom
+
+partial def signedSum (encode : Expr → Array Expr → MetaM (Option String))
+    (e : Expr) (vars : Array Expr) (forward : Bool := true) : MetaM (Option (List Spin)) := do
   if let some (a, b) ← standardBinary e ``HAdd.hAdd then
-    let some lhs ← amount a vars | return none
-    let some rhs ← amount b vars | return none
+    let some lhs ← signedSum encode a vars forward | return none
+    let some rhs ← signedSum encode b vars forward | return none
     return some (lhs ++ rhs)
   if let some (a, b) ← standardBinary e ``HSub.hSub then
-    let some lhs ← amount a vars | return none
-    let some rhs ← atom b vars | return none
-    return some (lhs ++ ["-" ++ rhs])
-  return (← signedAtom e vars).map List.singleton
+    let some lhs ← signedSum encode a vars forward | return none
+    let some rhs ← signedSum encode b vars (!forward) | return none
+    return some (lhs ++ rhs)
+  if let some x ← standardNegate e then
+    return ← signedSum encode x vars (!forward)
+  return (← encode e vars).map (fun a => [⟨none, forward, a⟩])
 
-partial def exponential (e : Expr) (vars : Array Expr) : MetaM (Option (List String)) := do
+def powerSpin (base : Option String) (exp : Expr) (vars : Array Expr) : MetaM (Option (List Spin)) := do
+  return (← signedSum powerAtom exp vars).map (·.map fun spin => {spin with base})
+
+def realPower (e : Expr) : MetaM (Option (Expr × Expr)) := do
+  if e.isAppOfArity ``Real.rpow 2 then return some (e.getAppArgs[0]!, e.getAppArgs[1]!)
+  standardBinary e ``HPow.hPow
+
+partial def exponential (e : Expr) (vars : Array Expr) : MetaM (Option (List Spin)) := do
   if let some (a, b) ← standardBinary e ``HMul.hMul then
     let some lhs ← exponential a vars | return none
     let some rhs ← exponential b vars | return none
     return some (lhs ++ rhs)
-  unless e.isAppOfArity ``Real.exp 1 do return none
-  return (← signedAtom e.getAppArgs[0]! vars).map List.singleton
+  if e.isAppOfArity ``Real.exp 1 then return ← powerSpin none e.getAppArgs[0]! vars
+  let some (base, exp) ← realPower e | return none
+  let some name := named base vars | return none
+  powerSpin (some name) exp vars
 
-def comparison (encode : Expr → Array Expr → MetaM (Option (List String)))
-    (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
+def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
+    (e : Expr) (vars : Array Expr) : MetaM (Option (List Spin × List Spin)) := do
   unless e.isAppOfArity ``Eq 3 && e.getAppArgs[0]! == realType do return none
   let some left ← encode e.getAppArgs[1]! vars | return none
   let some right ← encode e.getAppArgs[2]! vars | return none
-  return some (String.intercalate " " left ++ "=" ++ String.intercalate " " right)
+  return some (left, right)
 
 def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
-    (encode : Expr → Array Expr → MetaM (Option (List String))) : MetaM (Option String) := do
+    (encode : Expr → Array Expr → MetaM (Option (List Spin))) : MetaM (Option String) := do
   let mut lines := #[]
+  let mut bases := #[]
   for premise in bindings.premises.push goal do
-    let some line ← comparison encode premise bindings.reals | return none
-    lines := lines.push line
+    let some (left, right) ← comparison encode premise bindings.reals | return none
+    for spin in left ++ right do
+      if let some base := spin.base then
+        unless bases.contains base do bases := bases.push base
+    lines := lines.push (String.intercalate " " (left.map Spin.render) ++ "=" ++
+      String.intercalate " " (right.map Spin.render))
+  -- The forward compiler gives each variable base exactly one positivity premise.
+  -- A successful import has to preserve that premise set.
+  unless bindings.positive.size == bases.size && bases.all bindings.positive.contains do return none
   let text := String.intercalate ";" lines.toList
   -- N cannot declare an unused variable with a separately specified domain.
-  unless (List.range bindings.reals.size).all (fun i => text.contains (Char.ofNat (97 + i))) do
-    return none
+  unless (List.range bindings.reals.size).all (fun i => text.contains letters[i]!) do return none
   return some (String.intercalate "\t" [name, mode, String.intercalate "" bindings.arguments.toList, text])
+
+def positiveBase (domain : Expr) (vars : Array Expr) : MetaM (Option String) := do
+  unless domain.isAppOfArity ``LT.lt 4 && domain.getAppArgs[0]! == realType do return none
+  let zero := domain.getAppArgs[2]!
+  let base := domain.getAppArgs[3]!
+  let some name := named base vars | return none
+  if (← numeral zero 0) && (← isDefEq domain (← mkAppM ``LT.lt #[zero, base])) then return some name
+  return none
 
 partial def translate (name : String) (type : Expr) (bindings : Bindings)
     (specialize : Bool) : MetaM (Option String) := do
   match type with
   | .forallE binder domain body info =>
-    if domain == realType && bindings.reals.size < 26 then
+    if domain == realType && bindings.reals.size < letters.size then
       withLocalDecl binder info domain fun x =>
         translate name (body.instantiate1 x)
           { bindings with
@@ -97,12 +142,18 @@ partial def translate (name : String) (type : Expr) (bindings : Bindings)
           { bindings with
             premises := bindings.premises.push domain
             arguments := bindings.arguments.push "H" } specialize
+    else if let some base ← positiveBase domain bindings.reals then
+      withLocalDecl binder info domain fun h =>
+        translate name (body.instantiate1 h)
+          { bindings with
+            positive := bindings.positive.push base
+            arguments := bindings.arguments.push ("P" ++ base) } specialize
     else
       return none
   | _ =>
     if let some row ← record name "real" bindings type exponential then
       return some row
-    record name "amount" bindings type amount
+    record name "amount" bindings type (fun e vars => signedSum atom e vars)
 
 def publicName (name : Name) : Bool :=
   !name.isInternal && (name.toString.splitOn ".").all fun part =>
@@ -115,7 +166,7 @@ def supportedShape (type : Expr) : Bool :=
   let result := type.getForallBody
   result.isAppOfArity ``Eq 3 && [result.getAppArgs[1]!, result.getAppArgs[2]!].all fun side =>
     side.isBVar || side.isFVar ||
-      [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``Real.exp].any side.isAppOf
+      [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HPow.hPow, ``Real.rpow, ``Real.exp].any side.isAppOf
 
 def exportDecl (info : ConstantInfo) (specialize : Bool) : MetaM (Option String) := do
   unless publicName info.name && supportedShape info.type do return none
@@ -134,8 +185,9 @@ elab "#n_extract_mathlib" : command => liftTermElabM do
   let env ← getEnv
   let mut rows := #[]
   let mut total := 0
-  for (_, info) in env.constants do
+  for (name, info) in env.constants do
     if let .thmInfo _ := info then
+      unless env.isImportedConst name do continue
       total := total + 1
       try
         if let some row ← exportDecl info true then rows := rows.push row
