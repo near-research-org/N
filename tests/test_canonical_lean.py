@@ -202,13 +202,27 @@ class CliTests(unittest.TestCase):
         self.assertIn("def Scope1.Graph (A : ℝ) (result : ℝ) : Prop", out)
         self.assertIn("∃ a b : ℝ, Scope1 A a b c", out)
         self.assertIn("∃! result : ℝ, Scope1.Graph A result", out)
+        self.assertNotIn("Scope1.Limit", out)
 
-    def test_invalid_results_are_rejected(self):
+    def test_lean_command_forwards_shrinking_input(self):
+        code, out, err = self.run_cli("lean", "example.n", "--input", "a", "--then", "c",
+                                      "--shrink", "a")
+        self.assertEqual(code, 0, err)
+        self.assertIn("def Scope1.Limit (target : ℝ) : Prop", out)
+        self.assertIn("∀ᶠ a in 𝓝[>] (0 : ℝ)", out)
+
+    def test_invalid_function_and_limit_options_are_rejected(self):
         cases = [
             ("ε↑x ≅ ε↑y", ["--then", "z"], "not found"),
             ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "x"], "both an input and a result"),
             ("ε↑x ≅ ε↑y", ["--then", "y", "--then", "y"], "duplicate"),
             ("ε↑x", ["--then", "x"], "requires a comparison"),
+            ("ε↑x ≅ ε↑y", ["--then", "y", "--shrink", "x"], "requires a given --input"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--shrink", "x"], "a --then result"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--shrink", "x", "--shrink", "x"],
+             "only one --shrink"),
+            ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--shrink", "x"],
+             "a selected scope containing both"),
         ]
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Result.n"
@@ -240,6 +254,60 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_scope_limits_require_uniqueness_only_along_the_approach(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Limit.n"
+            source.write_text("ε↑a ε↑h ≅ ε↑b\n", encoding="utf-8")
+            step = lean.emit_source(source, namespace="NCanonical.Step", reading="amount",
+                                    inputs=["a", "h"], results=["b"], shrink=["h"],
+                                    domains={"h": ["positive"]})
+            source.write_text("ε↑τ ≅ ε↑u ε↑v\nε↑u ε↑h ≅ ε↑w\n", encoding="utf-8")
+            ambiguous = lean.emit_source(source, namespace="NCanonical.AmbiguousStep", reading="amount",
+                                         inputs=["h"], results=["u"], shrink=["h"],
+                                         domains={"u": ["positive"], "v": ["positive"]})
+            source.write_text("ε↑z ε↑h ≅ ε↑b\nε↑b ε↑h ≅ ε↑c\n\nε↑z ≅ ε↑b\n", encoding="utf-8")
+            pair = lean.emit_source(source, namespace="NCanonical.PairStep", reading="amount",
+                                    inputs=["h", "z"], results=["c", "b"], shrink=["h"])
+            self.assertIn("Scope1.Graph h z (family h)", pair)
+            self.assertIn("def Scope1.Limit (z : ℝ) (target : ℝ × ℝ)", pair)
+            self.assertIn("def Scope2.Graph", pair)
+            self.assertNotIn("Scope2.Limit", pair)
+        proof = """
+open NCanonical Filter Topology
+
+theorem step_limit (a : ℝ) : Step.Scope1.Limit a a := by
+  refine ⟨fun h => a + h, ?_, ?_⟩
+  · have positive : ∀ᶠ h in 𝓝[>] (0 : ℝ), 0 < h := self_mem_nhdsWithin
+    filter_upwards [positive] with h hpos
+    have graph : Step.Scope1.Graph a h (a + h) := ⟨hpos, rfl⟩
+    exact ⟨⟨a + h, graph, fun _ hb => hb.line1.symm⟩, graph⟩
+  · have hc : Continuous (fun h : ℝ => a + h) := continuous_const.add continuous_id
+    simpa using ((hc.continuousAt (x := (0 : ℝ))).tendsto.mono_left
+      (nhdsWithin_le_nhds : (𝓝[>] (0 : ℝ)) ≤ 𝓝 (0 : ℝ)))
+
+example (a : ℝ) : ¬ Step.Scope1.Determines a 0 := by
+  rintro ⟨_, graph, _⟩
+  exact (lt_irrefl 0) graph.pos_h
+
+example (a target : ℝ) (limit : Step.Scope1.Limit a target) : target = a :=
+  Step.Scope1.limit_unique a limit (step_limit a)
+
+example (target : ℝ) : ¬ AmbiguousStep.Scope1.Limit target := by
+  rintro ⟨family, eventual, tends⟩
+  obtain ⟨h, determines, _⟩ := eventual.exists
+  have first : AmbiguousStep.Scope1.Graph h (1 / 3) :=
+    ⟨2 / 3, 1 / 3 + h, ⟨by norm_num, by norm_num, by norm_num, rfl⟩⟩
+  have second : AmbiguousStep.Scope1.Graph h (1 / 2) :=
+    ⟨1 / 2, 1 / 2 + h, ⟨by norm_num, by norm_num, by norm_num, rfl⟩⟩
+  have neq := determines.unique first second
+  norm_num at neq
+"""
+        accepted, messages = lean.check_lean(
+            "\n".join([step, ambiguous.removeprefix("import Mathlib\n"),
+                       pair.removeprefix("import Mathlib\n"), proof]), root=ROOT,
+        )
+        self.assertTrue(accepted, messages)
+
     def test_scope_functions_keep_only_the_selected_outputs_unique(self):
         split = "ε↑x ≅ ε↑u ε↑v\nε↑u ε↑v ≅ ε↑y\n"
         steps = "ε↑x ε↑x ≅ ε↑u\nε↑u ε↑x ≅ ε↑v\n"
