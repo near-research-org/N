@@ -13,6 +13,8 @@ earlier models. This file supersedes historical multi-repository instructions.
   Do not use numeric multipliers such as `2·τ` or `2t`, repetition counts,
   or ellipses to compress N terms. Radian conversions and numeric arithmetic
   belong in the ordinary-math translation. This does not restore causal ticks.
+  In chat, raise forward turns, lower reverse turns, and display an open
+  conjecture’s relation as `≅?`. In source, write `≅`.
   Present the user's statement first and ordinary math directly underneath;
   there are no native calculus operators or invented coefficient expressions.
   Scopes now constrain both amounts and bases. Define subdivisions through
