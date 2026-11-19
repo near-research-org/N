@@ -20,7 +20,8 @@ def named (e : Expr) (vars : Array Expr) : Option String :=
   (vars.idxOf? e).map realLetter
 
 def numeral (e : Expr) (n : Nat) : MetaM Bool := do
-  unless e.isAppOfArity ``OfNat.ofNat 3 && e.getAppArgs[1]! == mkRawNatLit n do return false
+  unless e.isAppOfArity ``OfNat.ofNat 3 do return false
+  unless e.getAppArgs[1]! == mkRawNatLit n do return false
   isDefEq e (← mkAppOptM ``OfNat.ofNat #[some realType, some (mkRawNatLit n), none])
 
 def atom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
@@ -29,7 +30,8 @@ def atom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
   return none
 
 def powerAtom (e : Expr) (vars : Array Expr) : MetaM (Option String) := do
-  if e.isAppOfArity ``Real.exp 1 && (← numeral e.getAppArgs[0]! 1) then return some "@"
+  if e.isAppOfArity ``Real.exp 1 then
+    if ← numeral e.getAppArgs[0]! 1 then return some "@"
   atom e vars
 
 def standardBinary (e : Expr) (op : Name) : MetaM (Option (Expr × Expr)) := do
@@ -43,7 +45,8 @@ def standardBinary (e : Expr) (op : Name) : MetaM (Option (Expr × Expr)) := do
   return none
 
 def standardNegate (e : Expr) : MetaM (Option Expr) := do
-  unless e.isAppOfArity ``Neg.neg 3 && e.getAppArgs[0]! == realType do return none
+  unless e.isAppOfArity ``Neg.neg 3 do return none
+  unless e.getAppArgs[0]! == realType do return none
   let x := e.getAppArgs[2]!
   if ← isDefEq e (← mkAppM ``Neg.neg #[x]) then return some x
   return none
@@ -89,13 +92,14 @@ partial def exponential (e : Expr) (vars : Array Expr) : MetaM (Option (List Spi
 
 def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
     (e : Expr) (vars : Array Expr) : MetaM (Option (List Spin × List Spin)) := do
-  unless e.isAppOfArity ``Eq 3 && e.getAppArgs[0]! == realType do return none
+  unless e.isAppOfArity ``Eq 3 do return none
+  unless e.getAppArgs[0]! == realType do return none
   let some left ← encode e.getAppArgs[1]! vars | return none
   let some right ← encode e.getAppArgs[2]! vars | return none
   return some (left, right)
 
 def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
-    (encode : Expr → Array Expr → MetaM (Option (List Spin))) : MetaM (Option String) := do
+    (encode : Expr → Array Expr → MetaM (Option (List Spin))) (specialize : Bool) : MetaM (Option String) := do
   let mut lines := #[]
   let mut bases := #[]
   for premise in bindings.premises.push goal do
@@ -105,16 +109,21 @@ def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
         unless bases.contains base do bases := bases.push base
     lines := lines.push (String.intercalate " " (left.map Spin.render) ++ "=" ++
       String.intercalate " " (right.map Spin.render))
-  -- The forward compiler gives each variable base exactly one positivity premise.
-  -- A successful import has to preserve that premise set.
-  unless bindings.positive.size == bases.size && bases.all bindings.positive.contains do return none
+  -- All N turn sizes are positive. The exact importer preserves that domain
+  -- in both directions. A catalog entry may specialize a universally bound
+  -- real input to a positive turn size for use as a lemma.
+  let names := (List.range bindings.reals.size).map realLetter
+  unless specialize || (names.length == bindings.positive.size &&
+      names.all bindings.positive.contains) do return none
+  -- Retain the explicit positivity evidence used to normalize real powers.
+  unless bases.all bindings.positive.contains do return none
   let text := String.intercalate ";" lines.toList
-  -- N cannot declare an unused variable with a separately specified domain.
-  unless (List.range bindings.reals.size).all (fun i => text.contains letters[i]!) do return none
+  unless names.all (fun name => text.contains name.toList.head!) do return none
   return some (String.intercalate "\t" [name, mode, String.intercalate "" bindings.arguments.toList, text])
 
 def positiveBase (domain : Expr) (vars : Array Expr) : MetaM (Option String) := do
-  unless domain.isAppOfArity ``LT.lt 4 && domain.getAppArgs[0]! == realType do return none
+  unless domain.isAppOfArity ``LT.lt 4 do return none
+  unless domain.getAppArgs[0]! == realType do return none
   let zero := domain.getAppArgs[2]!
   let base := domain.getAppArgs[3]!
   let some name := named base vars | return none
@@ -151,9 +160,9 @@ partial def translate (name : String) (type : Expr) (bindings : Bindings)
     else
       return none
   | _ =>
-    if let some row ← record name "real" bindings type exponential then
+    if let some row ← record name "real" bindings type exponential specialize then
       return some row
-    record name "amount" bindings type (fun e vars => signedSum atom e vars)
+    record name "amount" bindings type (fun e vars => signedSum atom e vars) specialize
 
 def publicName (name : Name) : Bool :=
   !name.isInternal && (name.toString.splitOn ".").all fun part =>
@@ -164,9 +173,11 @@ def publicName (name : Name) : Bool :=
 
 def supportedShape (type : Expr) : Bool :=
   let result := type.getForallBody
-  result.isAppOfArity ``Eq 3 && [result.getAppArgs[1]!, result.getAppArgs[2]!].all fun side =>
-    side.isBVar || side.isFVar ||
-      [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HPow.hPow, ``Real.rpow, ``Real.exp].any side.isAppOf
+  if result.isAppOfArity ``Eq 3 then
+    [result.getAppArgs[1]!, result.getAppArgs[2]!].all fun side =>
+      side.isBVar || side.isFVar ||
+        [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HPow.hPow, ``Real.rpow, ``Real.exp].any side.isAppOf
+  else false
 
 def exportDecl (info : ConstantInfo) (specialize : Bool) : MetaM (Option String) := do
   unless publicName info.name && supportedShape info.type do return none
@@ -185,15 +196,19 @@ elab "#n_extract_mathlib" : command => liftTermElabM do
   let env ← getEnv
   let mut rows := #[]
   let mut total := 0
+  let mut exact := 0
   for (name, info) in env.constants do
     if let .thmInfo _ := info then
       unless env.isImportedConst name do continue
       total := total + 1
       try
-        if let some row ← exportDecl info true then rows := rows.push row
+        if let some row ← exportDecl info true then
+          rows := rows.push row
+          if (← exportDecl info false).isSome then exact := exact + 1
       catch _ =>
         pure ()
   for row in rows.qsort (· < ·) do IO.println ("NEXTRACT\t" ++ row)
   IO.println s!"NEXTRACT_COUNT\t{total}"
+  IO.println s!"NEXTRACT_EXACT\t{exact}"
 
 end NLeanExtract

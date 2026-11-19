@@ -210,6 +210,10 @@ certificate after Lean checks it. Existing `*.proof.n` files are also accepted.
 python3 n.py lean research/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
 ```
 
+A conjecture introduces every named turn size as strictly positive. Forward
+and reverse spins supply the sign. If a scope calls the unit turn `I`, introduce
+it with `ε↑τ ≅ ε↑I`. A reverse unit turn is then `ε↓I`.
+
 The generated `ScopeK.proves_lineN` theorem takes the previous comparisons
 and any domain metadata as premises. Its conclusion is the final comparison,
 with the source line number in the theorem name. A failed check preserves
@@ -246,9 +250,9 @@ The prototype reads elaborated Lean declaration types. Bend renders their
 givens and conclusion as an N conjecture. It handles real equalities and
 equality premises involving signed sums and products of exponential factors.
 Sums and differences in an exponent become repeated forward and reverse spins.
-For a variable base, the Lean statement must already assume that the base is
-positive, just as the forward transpiler does. The command reports the N
-reading and rejects statements it cannot represent with their given premises. For\nthe amount reading, the exporter has already erased the common base, so the\nimporter uses ε as the common base.
+For a variable base or turn size, an exact import requires the Lean
+statement to already include its positivity premise. The command reports
+the N reading and rejects statements it cannot represent with their givens. For\nthe amount reading, the exporter has already erased the common base, so the\nimporter uses ε as the common base.
 
 ```sh
 python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
@@ -261,8 +265,9 @@ python3 n.py lean-library -o .n-lean-catalog
 python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
 ```
 
-The catalog scans the loaded Mathlib environment and specializes supported
-polymorphic lemmas to the reals. For a conjecture with givens such as
+The catalog scans imported theorem declarations and reports exact and reusable
+coverage. For reuse, it can specialize polymorphic lemmas to the reals and
+instantiate real parameters with positive N sizes. For a conjecture with givens such as
 `ε↑d ε↑i ≅ ε↑d ε↑j` and goal `ε↑i ≅ ε↑j`, Bend matches the imported
 conclusion and finds its premise among the givens. Lean checks the emitted
 application of the original Mathlib theorem. The catalog carries statements

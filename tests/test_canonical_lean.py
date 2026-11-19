@@ -319,6 +319,21 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_conjecture_arrows_supply_the_sign_of_positive_turn_sizes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "Unit.conjecture.n"
+            # The first comparison gives the Roman numeral I its unit size.
+            path.write_text("ε↑τ ≅ ε↑I\nε↑a ε↑I ≅ ε↑b\nε↑b ε↓I ≅ ε↑a\n", encoding="utf-8")
+            generated = lean.emit_source(path, reading="amount")
+        proof = generated.split("theorem Scope1.proves_line3", 1)[1]
+        self.assertIn("(pos_I : 0 < I)", proof)
+        self.assertIn("(pos_a : 0 < a)", proof)
+        self.assertIn("(pos_b : 0 < b)", proof)
+        self.assertIn("(line1 : (1 : ℝ) = (I : ℝ))", proof)
+        self.assertIn("(b - I : ℝ) = (a : ℝ)", proof)
+        checked, messages = lean.check_lean(generated, root=ROOT)
+        self.assertTrue(checked, messages)
+
     def test_lean_rectangle_statement_round_trips_into_an_independent_n_proof(self):
         original = ROOT / "research/canonical/proof-reuse/RectanglePaths.conjecture.n"
         with tempfile.TemporaryDirectory() as temp:
@@ -360,8 +375,9 @@ class ToolchainTests(unittest.TestCase):
                 lean.lean_to_n("powerProbe", source=source)
 
     def test_n_search_uses_a_mathlib_catalog_theorem(self):
-        rows, total = lean.extract_comparisons()
+        rows, total, exact = lean.scan_mathlib()
         self.assertGreater(total, len(rows))
+        self.assertLess(exact, len(rows))
         self.assertTrue(any(row.startswith("add_left_cancel\tamount\t") for row in rows))
         self.assertTrue(any(row.startswith("Real.rpow_add\treal\t") for row in rows))
         with tempfile.TemporaryDirectory() as temp:

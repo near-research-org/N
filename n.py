@@ -273,10 +273,11 @@ def main(argv=None) -> int:
             print(f"N interpretation: {reading}", file=sys.stderr)
             return 0
         if args.command == "lean-library":
-            from src.canonical.lean import extract_comparisons
-            rows, total = extract_comparisons()
+            from src.canonical.lean import scan_mathlib
+            rows, total, exact = scan_mathlib()
             write_text("\n".join(rows) + "\n", args.output)
-            print(f"Cataloged {len(rows)} of {total} loaded Lean theorems.", file=sys.stderr)
+            print(f"Reusable in N: {len(rows):,}/{total:,} ({len(rows) / total:.6%}).", file=sys.stderr)
+            print(f"Exact statement imports: {exact:,}/{total:,} ({exact / total:.6%}).", file=sys.stderr)
             return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples

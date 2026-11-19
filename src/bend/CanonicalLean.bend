@@ -357,6 +357,13 @@ def default_positivity(bases: List<&2, String>, +options: List<&2, Option>) -> S
       Bool.pick(String, matches("--positive", base, options), "", domain_field("--positive", base)) ++
       default_positivity(rest, options)
 
+def scope_positivity(prove: Bool, +reading: Reading, +names: List<&2, String>,
+                     +bases: List<&2, String>, options: List<&2, Option>) -> String:
+  match prove reading:
+    case True{} _: default_positivity(names, options)
+    case False{} RealReading{}: default_positivity(bases, options)
+    case _ _: ""
+
 def existential(hidden: List<&2, String>, applied: String) -> String:
   match hidden:
     case Nil{}: " " ++ applied
@@ -760,8 +767,19 @@ def printable_filename(source: String) -> String:
     case SCon{Chr{+cp}, rest}:
       Char.show(Chr{Bool.pick(U32, between(cp, 32, 126), cp, 95)}) ++ printable_filename(rest)
 
+def positive_evidence(actual: String) -> String:
+  match actual:
+    case "τ": "(show (0 : ℝ) < 1 from one_pos)"
+    case "ε": "(Real.exp_pos 1)"
+    case _: "pos_" ++ tag(actual)
+
 def positive_argument(formal: String, bindings: List<&2, Lemmas.Binding>) -> String:
-  "pos_" ++ tag(Lemmas.lookup(bindings, formal))
+  positive_evidence(Lemmas.lookup(bindings, formal))
+
+def substituted_domains(names: List<&2, String>, +bindings: List<&2, Lemmas.Binding>) -> String:
+  match names:
+    case Nil{}: ""
+    case Con{formal, rest}: " " ++ positive_argument(formal, bindings) ++ substituted_domains(rest, bindings)
 
 def import_power_rules(args: List<&2, Lemmas.Argument>, +bindings: List<&2, Lemmas.Binding>) -> String:
   match args:
@@ -796,16 +814,17 @@ def quoted_name(parts: List<&2, String>) -> String:
 def render_application(application: Lemmas.Application, +name: String, +names: List<&2, String>,
                        +reading: Reading, assumptions: String, goal: C.Statement) -> String:
   match application:
-    case Lemmas.Application{Lemmas.NativeProof{source, steps}, Lemmas.Sequent{+premises, C.Statement{+line, left, right}}, reverse, bindings, evidence}:
+    case Lemmas.Application{Lemmas.NativeProof{source, steps}, Lemmas.Sequent{+premises, C.Statement{+line, left, right}}, reverse, +bindings, evidence}:
       +provider = name ++ ".Imported"
       +target = {C.Statement{line, left, right} : C.Statement}
       +formals = sort_names(collect(Con{target, premises}, False{}, Nil{}))
-      proof_declaration(provider, formals, reading, fields(premises, reading), target,
+      proof_declaration(provider, formals, reading,
+        default_positivity(formals, Nil{}) ++ fields(premises, reading), target,
         proof_normalize(reading, Nil{}) ++ proof_steps(Search.Solved{steps})) ++
       proof_declaration(name, names, reading, assumptions, goal,
         "  -- N applied " ++ printable_filename(source) ++ "\n  exact " ++
         oriented(reverse, "(@" ++ declaration_name(provider, line) ++
-          substituted_args(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
+          substituted_args(formals, bindings) ++ substituted_domains(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
 
     case Lemmas.Application{Lemmas.LeanApplication{+theorem_name, +args}, _, reverse, +bindings, evidence}:
       +normalization = import_normalization(args, bindings)
@@ -849,8 +868,7 @@ def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
       +names = sort_names(collect(lines, False{}, Nil{}))
       +bases = sort_names(collect(lines, True{}, Nil{}))
       choose_proof(Lemmas.collect(lines, Nil{}), name, names, bases, reading,
-        Bool.pick(String, is_real(reading), default_positivity(bases, options), "") ++
-        metadata_fields(names, options), library)
+        default_positivity(names, options) ++ metadata_fields(names, options), library)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:
   match statements:
@@ -877,10 +895,10 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++
   observations(statements, name, 1n, reading) ++ "\n"
 
-def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, prove: Bool, library: List<&2, Lemmas.Candidate>) -> String:
+def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> String:
   +names = sort_names(collect(statements, False{}, Nil{}))
   scope_body(statements, index, reading, options, names,
-    Bool.pick(String, is_real(reading), default_positivity(sort_names(collect(statements, True{}, Nil{})), options), "") ++
+    scope_positivity(prove, reading, names, sort_names(collect(statements, True{}, Nil{})), options) ++
     metadata_fields(names, options) ++ fields(comparisons(statements), reading), prove, library)
 
 def term_valid(reading: Reading, common: String, base: String, amount: String) -> Bool:

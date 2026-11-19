@@ -170,8 +170,8 @@ def lean_environment(root: str | Path) -> tuple[str, list[Path]]:
     return lean, paths
 
 
-def extract_comparisons(declaration=None, *, source=None, root=ROOT):
-    """Run the Lean API extractor and return typed comparison records."""
+def _extract_comparisons(declaration=None, *, source=None, root=ROOT):
+    """Return the typed records, total scanned, and number of exact translations."""
     root = Path(root).resolve()
     lean, paths = lean_environment(root)
     existing = Path(source).read_text(encoding="utf-8") if source else "import Mathlib"
@@ -197,11 +197,22 @@ def extract_comparisons(declaration=None, *, source=None, root=ROOT):
     data = process.stdout.splitlines()
     rows = [line.removeprefix("NEXTRACT\t") for line in data if line.startswith("NEXTRACT\t")]
     counts = [line.removeprefix("NEXTRACT_COUNT\t") for line in data if line.startswith("NEXTRACT_COUNT\t")]
-    if declaration is None and len(counts) == 1:
-        return rows, int(counts[0])
+    exact = [line.removeprefix("NEXTRACT_EXACT\t") for line in data if line.startswith("NEXTRACT_EXACT\t")]
+    if declaration is None and len(counts) == len(exact) == 1:
+        return rows, int(counts[0]), int(exact[0])
     if declaration is not None and len(rows) == 1 and rows[0].split("\t", 1)[0] == declaration:
-        return rows, 1
+        return rows, 1, 1
     raise LeanEmitError("Lean did not produce the expected comparison records.")
+
+
+def extract_comparisons(declaration=None, *, source=None, root=ROOT):
+    """Return typed comparison records and the number of declarations scanned."""
+    rows, total, _ = _extract_comparisons(declaration, source=source, root=root)
+    return rows, total
+
+
+def scan_mathlib(*, root=ROOT):
+    return _extract_comparisons(root=root)
 
 
 def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
