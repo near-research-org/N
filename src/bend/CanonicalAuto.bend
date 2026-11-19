@@ -165,6 +165,19 @@ def candidates(library: List<&2, Definition>, +name: String) -> List<&2, Definit
     case Nil{}: Nil{}
     case Con{+candidate, rest}: add_candidate(has_name(candidate, name), candidate, candidates(rest, name))
 
+# The module resolver supplies exact bindings in a private build directory.
+# Keep ordinary sibling discovery for all names outside that scope.
+def visible_in(bindings: List<&2, String>, +name: String, +file: String) -> Bool:
+  match bindings:
+    case Nil{}: True{}
+    case Con{+binding, rest}: Bool.pick(Bool,
+      String.starts_with(binding, name ++ "\t"), String.eq(binding, name ++ "\t" ++ file),
+      visible_in(rest, name, file))
+
+def visible(defn: Definition, +bindings: List<&2, String>) -> Bool:
+  match defn:
+    case Definition{file, name, _, _}: visible_in(bindings, name, file)
+
 def files(defs: List<&2, Definition>) -> String:
   match defs:
     case Nil{}: ""

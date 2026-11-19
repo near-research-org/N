@@ -80,6 +80,7 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--natural", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a whole number")
             command.add_argument("--prime", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a prime number")
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
+            command.add_argument("--save-imports", action="store_true", help="Save discovered package imports and their pins after kernel checking")
             command.add_argument("--check", action="store_true", help="Compile the emitted Lean with the pinned Lean and Mathlib")
     search = commands.add_parser("search", help="Resume backward search on a typed N conjecture")
     search.add_argument("source", type=Path)
@@ -88,6 +89,7 @@ def parser() -> argparse.ArgumentParser:
     search.add_argument("--project", type=Path, default=ROOT)
     search.add_argument("--module", action="append", default=[])
     search.add_argument("--bend")
+    search.add_argument("--save-imports", action="store_true", help="Save discovered imports after successful replay")
     search.add_argument("-o", "--output", type=Path, help="Write the verified proof when found")
     importer = commands.add_parser("from-lean", help="Translate a supported Lean statement into N")
     importer.add_argument("declaration", help="Exact Lean declaration name")
@@ -217,7 +219,7 @@ def inspect_math(args, ir):
 
 
 def transpile_lean(args):
-    from src.canonical.lean import DOMAINS, LINKED_AMOUNTS_HEADER, check_lean, emit_source
+    from src.canonical.lean import DOMAINS
 
     domains = {}
     for key in DOMAINS:
@@ -226,23 +228,36 @@ def transpile_lean(args):
     bindings = dict(args.bind)
     if len(args.bind) != len(bindings):
         raise ValueError("Duplicate binding.")
-    text = emit_source(
-        args.source, reading=args.interpretation, namespace=args.namespace,
+    from src.canonical.packages import package_build
+    source = Path(args.source).resolve()
+    original = source.read_bytes()
+    with package_build(source, bend=args.bend,
+                       discover_proofs=source.name.endswith((".conjecture.n", ".proof.n"))) as build:
+        return checked_lean_request(args, source, original, build, bindings, domains)
+
+
+def checked_lean_request(args, source, original, build, bindings, domains):
+    from src.canonical.lean import LINKED_AMOUNTS_HEADER, check_lean, _emit_resolved
+    from src.canonical.packages import save_imports
+    text = _emit_resolved(
+        build.source, reading=args.interpretation, namespace=args.namespace,
         inputs=args.input, results=args.then, bindings=bindings, domains=domains,
         shrink=args.shrink, differentiate=args.differentiate, integrate=args.integrate,
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    source = Path(args.source).resolve()
     conjecture = source.name.endswith((".conjecture.n", ".proof.n"))
     scoped = any(Path(str(source) + suffix).is_file() for suffix in (".scope", ".order"))
     prove = conjecture or scoped or text.startswith(LINKED_AMOUNTS_HEADER)
-    if not prove:
-        write_text(text, args.output)
-    if not (args.check or prove):
+    if not (args.check or prove or args.save_imports):
+        write_text(build.annotate(text), args.output)
         return 0
     accepted, messages = check_lean(text, root=ROOT)
-    if accepted and prove:
+    if accepted:
+        if args.save_imports:
+            save_imports(source, original, build, build.used(text, replay_log=messages))
+        write_text(build.annotate(text, replay_log=messages), args.output)
+    elif not prove and not args.save_imports:
         write_text(text, args.output)
     if not accepted and conjecture and "no checked application" in messages:
         from src.canonical.lean import typed_scope
@@ -250,7 +265,7 @@ def transpile_lean(args):
         if typed_scope(source):
             with tempfile.TemporaryDirectory() as directory:
                 certificate = Path(directory) / "Found.lean"
-                report = search(source, output=certificate, bend=args.bend, namespace=args.namespace)
+                report = search(source, output=certificate, bend=args.bend, namespace=args.namespace, save=args.save_imports)
                 if report["status"] == "proved":
                     write_text(certificate.read_text(), args.output)
                     return 0
@@ -316,7 +331,7 @@ def main(argv=None) -> int:
         if args.command == "search":
             from src.canonical.proof_search import search
             report = search(source, seconds=args.seconds, checkpoint=args.checkpoint, project=args.project,
-                            modules=args.module, bend=args.bend, output=args.output)
+                            modules=args.module, bend=args.bend, output=args.output, save=args.save_imports)
             print(json.dumps(report, indent=2, ensure_ascii=False))
             return 0 if report["status"] == "proved" else 1
         if args.command == "from-lean":

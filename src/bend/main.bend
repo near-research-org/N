@@ -336,14 +336,30 @@ def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: St
     case ScopedN{scopes, words}:
       report_scoped(Auto.link_document(scopes, library), Auto.link_names(words, library), path, request)
 
-def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String, entry: String,
+def visible_exports(definitions: List<&2, Auto.Definition>, +rows: List<&2, String>) -> List<&2, Auto.Definition>:
+  match definitions:
+    case Nil{}: Nil{}
+    case Con{+d, rest}: Auto.add_candidate(Auto.visible(d, rows), d, visible_exports(rest, rows))
+
+def apply_module_bindings(info: Result<&1, &1, U32 & String, Fs.Info>, bindings_path: String,
+                          named: NamedN, definitions: List<&2, Auto.Definition>, path: String,
+                          request: Request) -> IO(Unit):
+  match info:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}:
+      do IO<Unit>:
+        raw : Bytes.Bytes <- read_all_bytes(bindings_path)
+        link_named_with(named, visible_exports(definitions, String.lines(Bytes.to_string(raw))), path, request)
+    case _: link_named_with(named, definitions, path, request)
+
+def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, +directory: String, entry: String,
                 named: NamedN, path: String, request: Request) -> IO(Unit):
   match result:
     case Fail{_}: IO.die(Unit, 1, "cannot read the N library beside " ++ entry)
     case Done{names}:
       do IO<Unit>:
         definitions : List<&2, Auto.Definition> <- auto_library(names, directory, entry, Nil{})
-        link_named_with(named, definitions, path, request)
+        info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(directory ++ ".n-amount-imports")
+        apply_module_bindings(info, directory ++ ".n-amount-imports", named, definitions, path, request)
 
 def link_locally(+named: NamedN, +path: String, +directory: String, +entry: String, request: Request) -> IO(Unit):
   match named:

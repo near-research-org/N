@@ -17,7 +17,7 @@ from pathlib import Path
 from .compiler import ROOT, find_bend
 from .lean import (
     LeanEmitError,
-    emit_source,
+    _emit_resolved,
     lean_environment,
     namespace_for,
     typed_scope,
@@ -220,8 +220,23 @@ def search(
     bend=None,
     output=None,
     namespace=None,
+    save=False,
 ):
     source, project = Path(source).resolve(), Path(project).resolve()
+    from .packages import package_build
+    if output and Path(output).resolve() == source:
+        raise ValueError("The certificate output must differ from the source.")
+    with package_build(source, bend=bend, discover_proofs=True) as build:
+        original = source.read_bytes()
+        report = _search_resolved(build, seconds, checkpoint, project, modules, bend, output, namespace)
+        if save and report["status"] == "proved":
+            from .packages import save_imports
+            save_imports(source, original, build, build.used("", report["steps"]))
+        return report
+
+
+def _search_resolved(build, seconds, checkpoint, project, modules, bend, output, namespace):
+    source = build.source
     if not math.isfinite(seconds) or seconds <= 0:
         raise ValueError("Search time must be positive and finite.")
     if not typed_scope(source) or not source.name.endswith(
@@ -238,7 +253,7 @@ def search(
     paths = [Path(p) for p in original_paths if p] + paths
     env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)))
     ns = ("NCanonical." + namespace) if namespace else namespace_for(source)
-    emitted = emit_source(
+    emitted = _emit_resolved(
         source, namespace=ns.removeprefix("NCanonical."), bend=bend, _search=False
     )
     support = (ROOT / "src/lean/ReplaySearchSteps.lean").read_text()
@@ -255,6 +270,7 @@ def search(
     cache.mkdir(parents=True, exist_ok=True)
     planner = cache / ("moves-" + compiler.hexdigest())
     digest = sha256((compiler.hexdigest() + base).encode())
+    digest.update(json.dumps(build.closure(build.records), sort_keys=True).encode())
     digest.update((ROOT / "src/canonical/proof_search.py").read_bytes())
     digest.update((ROOT / "src/canonical/search_scope.py").read_bytes())
     digest.update((project / "lean-toolchain").read_bytes())
@@ -430,6 +446,8 @@ def search(
                     base
                     + f"\nrun_cmd Lean.Elab.Command.liftTermElabM <| NSearchReplay.check `{ns} {ops}\n#print axioms {ns}.Scope1.by_search\n"
                 )
+                text = build.annotate(text, proof["steps"])
+                report["imports"] = build.closure(build.used(text, proof["steps"]))
                 driver.write_text(text)
                 subprocess.run(
                     [lean, driver],

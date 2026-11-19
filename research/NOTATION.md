@@ -539,3 +539,32 @@ as a syntax reference. Its permissive parser and passing tests do not
 validate this specification. The canonical backend and its tests are separate
 from that historical experiment. Symbolic verification is not a claim of
 general PDE solving or a replacement for kernel-checked mathematical proofs.
+
+## Package imports
+
+An N module can begin with one import per line. Its mathematical scope follows
+the header. For example, the standard library defines a quarter using a half.
+
+```text
+from Arithmetic.Turns import half
+ε ↑ half ≅ ε ↑ quarter ε ↑ quarter
+```
+
+Ordinary reading: two quarters make one half. Both declarations are in
+[Arithmetic.Turns](../stdlib/Arithmetic/Turns/). The public compiler
+(`n.py compile`, `lean`, and `search`) resolves the same import syntax in
+`stdlib/` and in the installed package roots listed in `N_PATH`. A directory
+is a module. For example, `Geometry/Paths/rectangle.n` exposes
+`rectangle` in `Geometry.Paths`. A named amount in `half.n` must actually
+define `half`. Dependencies of imported declarations are resolved recursively.
+
+Proof search can discover installed comparison lemmas and typed theorem
+scopes. With `--save-imports`, a successful kernel check writes the selected
+package imports into the source and pins their transitive content in the
+directory's shared `n.lock`. The hash covers the declaration and any scope
+metadata. An explicit import selects its module when multiple modules use
+the same declaration name. A changed pin is reported on the next build.
+The existing Lean catalog supplies its own declarations and revision.
+
+The suffix `.conjecture.n` marks a proof goal. The mathematical relation in
+its body remains `≅` before and after proof search.
