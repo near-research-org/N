@@ -434,6 +434,37 @@ checks the scope using a limit of positive rational approximations built
 from integer square roots. The exact comparison holds at the limit.
 Check the example with `lake env lean research/canonical/PrimeRoot.lean`.
 
+### Primitive symbols and induction
+
+The proposal is that the primitive numerical symbols of N are primes and the
+unit. The unit has two roles in the notation. `ε` is the reference base and `τ`
+is one reference turn. Thus `ε↑τ` has normalized amount 1 and real grown value
+`e`. A name introduced by an isomorphism can stand for a compound construction,
+as `R` does in the square-root scope above.
+
+Isomorphism is the proposed single induction rule of N. The Lean bridge should
+express each induction principle through that rule. The translation has to
+preserve the starting cases, the facts available by induction at each
+constructor step, and the computation rules when Lean uses the recursor to
+compute a value. [Lean's inductive types](https://lean-lang.org/doc/reference/latest/The-Type-System/Inductive-Types/)
+
+Natural-number induction is a first test. Represent Lean's index `n` by the
+positive count \(n+1\), so the starting case uses the unit `τ`. Given the
+count `a`, one more unit introduces the next count `b`.
+
+```text
+ε↑a ε↑τ ≅ ε↑b
+```
+
+\[
+b=a+1.
+\]
+
+This comparison supplies the successor step. The remaining proof is to show
+that every count in the represented domain comes from the unit by finitely
+many such steps, and to derive the induction rule from that construction in
+N. That is the first test of the proposed translation of `Nat.rec`.
+
 ## Building rational turn amounts
 
 Equal subdivision and finite composition of the whole turn construct rational
