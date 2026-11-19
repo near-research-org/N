@@ -513,11 +513,10 @@ example (P : Nat → Prop) (base : P 0) (step : ∀ n, P n → P n.succ) : ∀ n
 {definitions[name]}
 example (n : Nat) : NCanonical.Recovered.Scope1.{view} n = {name} n := by
   induction n with
-  | zero => simp [{name}, NCanonical.Recovered.Scope1.{view}]
+  | zero => rw [NCanonical.Recovered.Scope1.{view}_zero]; simp [{name}]
   | succ n ih =>
     rw [NCanonical.Recovered.Scope1.{view}_succ, ih]
-    dsimp only [NCanonical.Recovered.Scope1.{view}Step, {name}, Nat.rec]
-    first | omega | ring
+    dsimp only [NCanonical.Recovered.Scope1.{view}Step, {name}, Nat.rec] <;> first | omega | ring
 """
                     checked, log = lean.check_lean(emitted + proof, root=ROOT)
                     self.assertTrue(checked, log)

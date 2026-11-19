@@ -150,7 +150,7 @@ private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := d
     return some (String.intercalate "\t" [info.name.toString, "observation", String.intercalate " " tokens])
 
 def exportDecl (info : ConstantInfo) : MetaM (Option String) := do
-  let recursor := match info with
+  let recursor : Bool := match info with
     | .recInfo r => r.name == ``Nat.rec
     | .defnInfo d => d.value.consumeMData.isConstOf ``Nat.rec && d.safety == .safe
     | _ => false
