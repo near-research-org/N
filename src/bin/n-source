@@ -38,11 +38,17 @@ trap cleanup EXIT
 build() { "$N_ROOT/src/bin/n-build" "$1"; }
 case "$verb" in
     compile)
-        package=$(build PackageImports.bend)
-        "$package" link "$N_ROOT" "$source_file" "$stage" explicit
-        IFS= read -r entry < "$stage/entry"
-        frontend=$(build main.bend)
-        "$frontend" transpile "$entry" "$stage/output" ;;
+        if [[ -f "$source_file.scope" ]] &&
+            awk -F '\t' 'NR == 1 { header = $0 == "N scope 1" } NR == 2 && header && $2 == "structure" { found = 1 } END { exit !found }' "$source_file.scope"; then
+            frontend=$(build StructureBridge.bend)
+            "$frontend" compile "$source_file" "$stage/output"
+        else
+            package=$(build PackageImports.bend)
+            "$package" link "$N_ROOT" "$source_file" "$stage" explicit
+            IFS= read -r entry < "$stage/entry"
+            frontend=$(build main.bend)
+            "$frontend" transpile "$entry" "$stage/output"
+        fi ;;
     chat)
         renderer=$(build ChatDisplay.bend)
         "$renderer" chat "$source_file" > "$stage/output" ;;

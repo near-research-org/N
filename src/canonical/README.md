@@ -876,3 +876,33 @@ The Lean certificate records the selected dependencies and their SHA-256
 revisions. Saving imports records those revisions for subsequent replay.
 Statement candidates still require checked proof or replay. Merely placing a
 conjecture in an installed module gives it no authority as a premise.
+
+### Import a Lean record
+
+```sh
+./n from-lean WeierstrassCurve -o Curve.n
+./n compile Curve.n
+./n lean Curve.n --check -o Curve.lean
+```
+
+The N source groups the record, its parameters, constructor, field types,
+and recovery comparisons in one scope. The companion `Curve.n.scope` stores
+the full Lean declaration names, universes, binder kinds, and types.
+`n compile` includes this signature under `structure`. Mathlib’s fields
+`a₁`, `a₂`, `a₃`, `a₄`, and `a₆` appear as `a1`, `a2`, `a3`, `a4`, and
+`a6` in N.
+
+The generated Lean scope provides `Carrier`, `construct`, `ParameterTypes`,
+`FieldTypes`, and the original projections under `Fields`. Lean checks a
+`recovers` theorem for each field and a `rebuilds` theorem for reconstruction
+from the projections. The default Lean namespace uses the record label,
+such as `NCanonical.WeierstrassCurve.Scope1`. Use `--namespace` when joining
+records with the same final name. Importing a recognized constructor or
+projection name opens the same record scope.
+
+Supported structures have one constructor, direct fields, and a data type
+as their carrier. Field types may reference record parameters. Inherited
+fields, fields that depend on other fields, and proposition-valued
+structures are outside the supported fragment. For a caller-defined record,
+make the compiled defining module available on `LEAN_PATH` when replaying
+the generated file.

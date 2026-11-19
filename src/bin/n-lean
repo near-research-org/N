@@ -68,7 +68,35 @@ lean_timed() {
     return "$status"
 }
 
+is_structure() {
+    [[ -f "$1.scope" ]] &&
+        awk -F '\t' 'NR == 1 { header = $0 == "N scope 1" } NR == 2 && header && $2 == "structure" { found = 1 } END { exit !found }' "$1.scope"
+}
+
+emit_structure() {
+    local certificate="$work/Generated.lean" log="$work/replay.log" option value
+    set -- ${options[@]+"${options[@]}"}
+    while (( $# )); do
+        option=$1 value=$2
+        shift 2
+        case "$option" in
+            --namespace) ;;
+            --interpretation) [[ "$value" == real ]] || fail 2 'Structures preserve their Lean field types.' ;;
+            *) fail 2 "Unsupported structure emission option: $option." ;;
+        esac
+    done
+    bend StructureBridge lean "$source" "$certificate" "$root/src/lean/StructureSupport.lean" "$namespace"
+    n_lean_environment "$root" inherit
+    if ! lean_timed "$log" "$certificate"; then
+        sed 's|.*/Generated\.lean:|Generated.lean:|' "$log" >&2
+        fail 1 'Lean rejected the reconstructed structure.'
+    fi
+    printf '%s\n' 'Lean accepted the emitted structure.' >&2
+    publish "$certificate"
+}
+
 emit_lean() {
+    if is_structure "$source"; then emit_structure; return; fi
     local intent kind proof=0 linked=0 staged=$source log="$work/replay.log"
     local certificate="$work/Generated.lean"
     local package="$work/package"
@@ -184,6 +212,12 @@ extract_driver() {
         cat -- "$root/src/lean/$fragment.lean" >>"$driver"
     done
     printf '\n' >>"$driver"
+    if [[ "$1" == extract-command ]]; then
+        for fragment in StructureSupport StructureExtract; do
+            cat -- "$root/src/lean/$fragment.lean" >>"$driver"
+            printf '\n' >>"$driver"
+        done
+    fi
     bend LeanRecords "$@" >>"$driver"
     local status=0
     case "$1" in
@@ -217,7 +251,13 @@ import_lean() {
         artifact="$work/Statement.conjecture.n"
     fi
     local reading
-    reading=$(bend LeanBridge import "$record" "$artifact")
+    if awk -F '\t' 'NR == 1 && $2 == "structure" { found = 1 } END { exit !found }' "$record"; then
+        [[ "$artifact" != *.conjecture.n ]] || fail 2 'A Lean structure is a declaration and cannot be imported as a conjecture.'
+        reading=structure
+        bend StructureBridge import "$record" "$artifact"
+    else
+        reading=$(bend LeanBridge import "$record" "$artifact")
+    fi
     if [[ -z "$output" ]]; then
         if [[ -f "$artifact.scope" ]]; then
             fail 2 'Use -o for this import so its scope metadata can sit beside the N source.'
