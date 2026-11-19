@@ -13,6 +13,7 @@ earlier models. This file supersedes historical multi-repository instructions.
   Do not use numeric multipliers such as `2·τ` or `2t`, repetition counts,
   or ellipses to compress N terms. Radian conversions and numeric arithmetic
   belong in the ordinary-math translation. This does not restore causal ticks.
+  Generate chat notation from the requested file using `python3 n.py chat FILE.n`.
   In chat, raise forward turns, lower reverse turns, and display an open
   conjecture’s relation as `≅?`. Write `≅?` on the goal in ordinary `.n`
   source too. Givens and established comparisons use `≅`.

@@ -49,7 +49,7 @@ def parse_binding(value: str):
 def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     commands = result.add_subparsers(dest="command", required=True)
-    for name in ("compile", "explain", "solve", "examples", "lean"):
+    for name in ("compile", "chat", "explain", "solve", "examples", "lean"):
         command = commands.add_parser(name)
         if name != "examples":
             command.add_argument("source", type=Path)
@@ -336,6 +336,10 @@ def main(argv=None) -> int:
         source = getattr(args, "source", None)
         if source is not None and args.output is not None and source.resolve() == args.output.resolve():
             raise ValueError("The output path must differ from the source path.")
+        if args.command == "chat":
+            from src.canonical.chat import render_file
+            write_text(render_file(source, bend=args.bend), args.output)
+            return 0
         if args.command == "search":
             from src.canonical.proof_search import search
             report = search(source, seconds=args.seconds, checkpoint=args.checkpoint, project=args.project,

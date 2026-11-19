@@ -79,26 +79,32 @@ def roots(root):
 
 
 def header_binary(root, bend):
+    return frontend_binary(root, bend, "ModuleHeader.bend")
+
+
+def frontend_binary(root, bend, entrypoint):
     executable = Path(find_bend(bend)).resolve()
     sources = sorted((Path(root) / "src/bend").glob("*.bend"))
-    # Each process reuses the same parser for all imports in a build.
-    return _header_binary(str(executable), executable.stat().st_mtime_ns,
+    # Reuse a checked Bend executable for the current compiler and source tree.
+    return _frontend_binary(entrypoint, str(executable), executable.stat().st_mtime_ns,
                           tuple((str(p), p.stat().st_mtime_ns) for p in sources))
 
 
 @lru_cache(maxsize=8)
-def _header_binary(executable, mtime, sources):
+def _frontend_binary(entrypoint, executable, mtime, sources):
     digest = sha256(Path(executable).read_bytes())
     for path, _ in sources:
         digest.update(Path(path).read_bytes())
+    if entrypoint != "ModuleHeader.bend":
+        digest.update(entrypoint.encode())
     cache = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "n-modules"
     cache.mkdir(parents=True, exist_ok=True)
-    header = Path(sources[0][0]).parent / "ModuleHeader.bend"
+    driver = Path(sources[0][0]).parent / entrypoint
     target = cache / digest.hexdigest()
     if not target.is_file():
         with tempfile.TemporaryDirectory(dir=cache) as tmp:
-            binary = Path(tmp) / "header"
-            result = subprocess.run([executable, header, "-o", binary], capture_output=True,
+            binary = Path(tmp) / "frontend"
+            result = subprocess.run([executable, driver, "-o", binary], capture_output=True,
                                     text=True, timeout=120)
             if result.returncode:
                 raise CompileError(result.stderr.strip() or result.stdout.strip())
