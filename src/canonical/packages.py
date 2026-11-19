@@ -13,6 +13,7 @@ import subprocess
 import tempfile
 
 from .compiler import CompileError, ROOT, find_bend, proof_source
+from .typed_library import value_scope
 
 
 @dataclass(frozen=True, order=True)
@@ -197,6 +198,7 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 (stage / candidate).symlink_to(sibling)
         amounts = {}
         comparison_rules = {}
+        value_rows = {}
 
         def add(key, ancestors, created, *, proof_only=False):
             if key in ancestors:
@@ -223,6 +225,11 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 raise CompileError(f"Self import {key.qualified}")
             deps, inner, original = split_header(path, work / "header", root, bend)
             sidecars = companions(path)
+            scope = sidecars.get(".scope", b"").decode("utf-8").splitlines()
+            value_fields = scope[1].split("\t") if len(scope) == 2 else []
+            value_export = value_scope(value_fields)
+            if proof_only and value_export:
+                return
             amount = False
             filename = key.module + "." + path.name
             if not sidecars and not path.name.endswith(".conjecture.n"):
@@ -267,6 +274,12 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 record["origin"] = fields[0]
                 if fields[1] != "typed":
                     rule = rows[1]
+            if value_export:
+                check = subprocess.run([header_binary(root, bend), "value", target, key.name],
+                                       capture_output=True, text=True, timeout=120)
+                if check.returncode:
+                    raise CompileError(f"Invalid typed value {key.qualified}: {check.stderr.strip()}")
+                value_rows[key] = scope[1]
             if key.qualified in pins and pins[key.qualified] != record["sha256"]:
                 raise CompileError(f"Locked N import changed: {key.qualified}")
             if amount:
@@ -297,6 +310,7 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                     added, _ = result.records.popitem()
                     del result.dependencies[added], result.files[added]
                     comparison_rules.pop(added, None)
+                    value_rows.pop(added, None)
                     if amounts.get(added.name) == added:
                         del amounts[added.name]
         if amounts:
@@ -307,6 +321,18 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
             previous = catalog.read_text() if catalog.is_file() else ""
             catalog.unlink(missing_ok=True)
             catalog.write_text("\n".join(comparison_rules.values()) + "\n" + previous)
+        values = [key for key in direct if key in value_rows]
+        if values:
+            if len({key.name for key in values}) != len(set(values)):
+                raise CompileError("Ambiguous imported typed value name")
+            if Path(str(entry) + ".scope").exists() or Path(str(entry) + ".order").exists():
+                raise CompileError("A typed value comparison takes its meaning from its imports")
+            manifest = work / "value-scopes"
+            manifest.write_text("\n".join(value_rows[key] for key in values) + "\n")
+            linked = subprocess.run([header_binary(root, bend), "link-values", entry, manifest],
+                                    capture_output=True, text=True, timeout=120)
+            if linked.returncode:
+                raise CompileError(linked.stderr.strip() or linked.stdout.strip())
         if not result.records:
             result.source = source
         yield result

@@ -1,5 +1,0 @@
-ε ↑ WitnessLLGGGlhs ≅? ε ↑ WitnessLLGGGrhs
-
-ε ↑ WitnessLRGWitnesslhs ≅? ε ↑ WitnessLRGWitnessrhs
-
-ε ↑ gcd_WitnessRGGGGlhs ≅? ε ↑ ofNat_WitnessRGGGGrhs

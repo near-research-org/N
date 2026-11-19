@@ -23,7 +23,7 @@ from .lean import (
     typed_scope,
 )
 from .search_scope import projection
-from .typed_library import index_path, scope_fields
+from .typed_library import index_path, scope_fields, value_scope
 
 PAGE = 24
 
@@ -303,7 +303,7 @@ def _search_resolved(build, seconds, checkpoint, project, modules, bend, output,
         if native == source or not native.exists():
             continue
         row = scope_fields(meta)
-        if row:
+        if row and not value_scope(row):
             siblings[row[0]] = catalog_record(row)
             digest.update(meta.read_bytes())
             digest.update(native.read_bytes())

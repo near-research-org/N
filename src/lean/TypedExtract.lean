@@ -260,4 +260,21 @@ def exportDecl (info : ConstantInfo) : MetaM (Option String) := do
   let some type ← representedType input | return none
   return exportType info.name info.levelParams type
 
+/-- Export a closed set definition as a reflexive typed scope. The right-hand
+caption names the stored value. Its type and body are independent closed nodes
+which the N module linker can reuse on either side of a new equality. -/
+def exportSet (info : ConstantInfo) : MetaM (Option String) := do
+  let .defnInfo d := info | return none
+  unless d.levelParams.isEmpty && d.type.isAppOfArity ``Set 1 do return none
+  let .str _ caption := d.name | return none
+  unless caption != "value" && caption.toList.head?.any Char.isAlpha &&
+      caption.toList.all (fun c => c.isAscii && (c.isAlphanum || c == '_')) do return none
+  let level ← getLevel d.type
+  let words := fun xs : Tokens => String.intercalate " " xs.toList
+  let carrier := words (pushExpr #[] d.type)
+  let body := words (pushExpr #[] d.value)
+  let root := "A I " ++ words (pushLevel #[] level) ++ " #0 #1 #1 U"
+  let program := "~" ++ carrier ++ "|" ++ body ++ "|" ++ root
+  return some (String.intercalate "\t" [d.name.toString, "typed", "value", caption, program])
+
 end NTypedExtract
