@@ -239,6 +239,30 @@ constant with respect to the stated integration variable. None of these
 examples adds a native differentiation or integration operator, or asserts
 that every mathematical function or PDE has already been encoded.
 
+## Prime starting bases and derived bases
+
+In the real reading, primes are the starting numerical bases, and `ε` is
+the reference. The same expression `ε↑τ` has accumulated amount 1 and grown
+value `e`. For a prime starting base `P`, its whole turn has the prime
+as its grown value and the logarithm of that prime as its amount in
+`ε` units.
+
+A scope may introduce a derived positive base and reuse it in base position.
+It may also take an already constructed base as a given input. Products and
+reciprocals of prime values give every positive rational by prime
+factorization. A convergent family of these constructions can supply a new
+positive base. For instance, given the prime `P` with grown value 2, the
+comparison
+
+```text
+P↑τ ≅ R↑τ R↑τ
+```
+
+requires a positive derived base `R` with `R² = 2`. The [Lean example](canonical/PrimeRoot.lean)
+checks the scope using a limit of positive rational approximations built
+from integer square roots. The exact comparison holds at the limit.
+Check the example with `lake env lean research/canonical/PrimeRoot.lean`.
+
 ## Implementation status
 
 `src/bend/main.bend` now defaults to parsing the canonical UTF-8 syntax and
