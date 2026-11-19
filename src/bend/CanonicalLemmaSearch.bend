@@ -3,15 +3,56 @@ import Base
 import ./Canonical.bend as C
 import ./CanonicalSearch.bend as Search
 
-type Sequent is Data:
-  Sequent{premises: List<&2, C.Statement>, goal: C.Statement}
+type Relation is Data:
+  Equal{}
+  Strict{}
+  Weak{}
 
-def collect(lines: List<&2, C.Statement>, reversed: List<&2, C.Statement>) -> Maybe<&2, Sequent>:
+type Comparison is Data:
+  Comparison{relation: Relation, statement: C.Statement}
+
+type Sequent is Data:
+  Sequent{premises: List<&2, Comparison>, goal: Comparison}
+
+def collect_comparisons(lines: List<&2, Comparison>, reversed: List<&2, Comparison>) -> Maybe<&2, Sequent>:
   match lines reversed:
     case Nil{} Nil{}: None{}
-    case Nil{} Con{goal, premises}: Some{Sequent{List.reverse(&2, C.Statement, premises), goal}}
-    case Con{C.Statement{_, _, Nil{}}, rest} _: collect(rest, reversed)
-    case Con{statement, rest} _: collect(rest, Con{statement, reversed})
+    case Nil{} Con{goal, premises}: Some{Sequent{List.reverse(&2, Comparison, premises), goal}}
+    case Con{comparison, rest} _: collect_comparisons(rest, Con{comparison, reversed})
+
+def comparisons(lines: List<&2, C.Statement>) -> List<&2, Comparison>:
+  match lines:
+    case Nil{}: Nil{}
+    case Con{C.Statement{_, _, Nil{}}, rest}: comparisons(rest)
+    case Con{statement, rest}: Con{Comparison{Equal{}, statement}, comparisons(rest)}
+
+def collect(lines: List<&2, C.Statement>) -> Maybe<&2, Sequent>:
+  collect_comparisons(comparisons(lines), Nil{})
+
+def statements(lines: List<&2, Comparison>) -> List<&2, C.Statement>:
+  match lines:
+    case Nil{}: Nil{}
+    case Con{Comparison{_, statement}, rest}: Con{statement, statements(rest)}
+
+def equalities(lines: List<&2, Comparison>) -> List<&2, C.Statement>:
+  match lines:
+    case Nil{}: Nil{}
+    case Con{Comparison{Equal{}, statement}, rest}: Con{statement, equalities(rest)}
+    case Con{_, rest}: equalities(rest)
+
+def ordered(comparison: Comparison) -> Bool:
+  match comparison:
+    case Comparison{Equal{}, _}: False{}
+    case _: True{}
+
+def has_order(lines: List<&2, Comparison>) -> Bool:
+  match lines:
+    case Nil{}: False{}
+    case Con{line, rest}: {ordered(line) || has_order(rest) : Bool}
+
+def sequent_order(sequent: Sequent) -> Bool:
+  match sequent:
+    case Sequent{premises, goal}: {ordered(goal) || has_order(premises) : Bool}
 
 def statement_epsilon(statement: C.Statement) -> Bool:
   match statement:
@@ -53,20 +94,21 @@ def eligible_lemma(eligible: Bool, source: String, sequent: Sequent,
   match eligible sequent:
     case False{} _: rest
     case True{} Sequent{+premises, +goal}:
-      Con{Candidate{Native{source, accepts_amount(Con{goal, premises})}, Sequent{premises, goal}}, rest}
+      Con{Candidate{Native{source, accepts_amount(statements(Con{goal, premises}))}, Sequent{premises, goal}}, rest}
 
 def add_lemma(sequent: Maybe<&2, Sequent>, source: String, rest: List<&2, Candidate>) -> List<&2, Candidate>:
   match sequent:
     case None{}: rest
-    case Some{Sequent{+premises, +goal}}:
-      eligible_lemma({epsilon_premises(premises) && statement_epsilon(goal) : Bool},
-        source, Sequent{premises, goal}, rest)
+    case Some{Sequent{+premises, Comparison{Equal{}, +goal}}}:
+      eligible_lemma({epsilon_premises(statements(premises)) && statement_epsilon(goal) : Bool},
+        source, Sequent{premises, Comparison{Equal{}, goal}}, rest)
+    case _: rest
 
 def from_scopes(scopes: List<&2, C.Scope>, +source: String, tail: List<&2, Candidate>) -> List<&2, Candidate>:
   match scopes:
     case Nil{}: tail
     case Con{C.Scope{statements}, rest}:
-      add_lemma(collect(statements, Nil{}), source, from_scopes(rest, source, tail))
+      add_lemma(collect(statements), source, from_scopes(rest, source, tail))
 
 type Binding is Data:
   Binding{formal: String, actual: String}
@@ -121,6 +163,14 @@ def unify_statement(pattern: C.Statement, actual: C.Statement, reverse: Bool,
     case C.Statement{_, a, b} C.Statement{_, left, right} True{}:
       unify_terms(b, left, unify_terms(a, right, Some{bindings}))
 
+def unify_comparison(pattern: Comparison, actual: Comparison, reverse: Bool,
+                      bindings: List<&2, Binding>) -> Maybe<&2, List<&2, Binding>>:
+  match pattern actual reverse:
+    case Comparison{Equal{}, p} Comparison{Equal{}, a} _: unify_statement(p, a, reverse, bindings)
+    case Comparison{Strict{}, p} Comparison{Strict{}, a} False{}: unify_statement(p, a, False{}, bindings)
+    case Comparison{Weak{}, p} Comparison{Weak{}, a} False{}: unify_statement(p, a, False{}, bindings)
+    case _ _ _: None{}
+
 type Use is Data:
   Use{line: Nat, reverse: Bool}
 
@@ -133,25 +183,25 @@ def add_match(result: Maybe<&2, List<&2, Binding>>, +line: Nat, reverse: Bool,
     case None{}: rest
     case Some{bindings}: Con{Match{bindings, Con{Use{line, reverse}, evidence}}, rest}
 
-def matching_facts(facts: List<&2, C.Statement>, +premise: C.Statement, +bindings: List<&2, Binding>,
+def matching_facts(facts: List<&2, Comparison>, +premise: Comparison, +bindings: List<&2, Binding>,
                    +evidence: List<&2, Use>, tail: List<&2, Match>) -> List<&2, Match>:
   match facts:
     case Nil{}: tail
-    case Con{C.Statement{+line, +left, +right}, rest}:
-      +fact = {C.Statement{line, left, right} : C.Statement}
-      add_match(unify_statement(premise, fact, False{}, bindings), line, False{}, evidence,
-        add_match(unify_statement(premise, fact, True{}, bindings), line, True{}, evidence,
+    case Con{Comparison{relation, C.Statement{+line, left, right}}, rest}:
+      +fact = {Comparison{relation, C.Statement{line, left, right}} : Comparison}
+      add_match(unify_comparison(premise, fact, False{}, bindings), line, False{}, evidence,
+        add_match(unify_comparison(premise, fact, True{}, bindings), line, True{}, evidence,
           matching_facts(rest, premise, bindings, evidence, tail)))
 
-def match_premise(matches: List<&2, Match>, +premise: C.Statement,
-                  +facts: List<&2, C.Statement>) -> List<&2, Match>:
+def match_premise(matches: List<&2, Match>, +premise: Comparison,
+                  +facts: List<&2, Comparison>) -> List<&2, Match>:
   match matches:
     case Nil{}: Nil{}
     case Con{Match{bindings, evidence}, rest}:
       matching_facts(facts, premise, bindings, evidence, match_premise(rest, premise, facts))
 
-def prove_premises(premises: List<&2, C.Statement>, matches: List<&2, Match>,
-                   +facts: List<&2, C.Statement>) -> Maybe<&2, Match>:
+def prove_premises(premises: List<&2, Comparison>, matches: List<&2, Match>,
+                   +facts: List<&2, Comparison>) -> Maybe<&2, Match>:
   match premises matches:
     case _ Nil{}: None{}
     case Nil{} Con{found, _}: Some{found}
@@ -176,9 +226,10 @@ def planned_application(plan: Search.Plan, source: String, sequent: Sequent, rev
 def certify(origin: Origin, sequent: Sequent, reverse: Bool,
             bindings: List<&2, Binding>, evidence: List<&2, Use>) -> Maybe<&2, Application>:
   match origin sequent:
-    case Native{source, _} Sequent{+premises, C.Statement{line, +left, +right}}:
-      planned_application(Search.plan(premises, left, right), source,
-        Sequent{premises, C.Statement{line, left, right}}, reverse, bindings, evidence)
+    case Native{source, _} Sequent{+premises, Comparison{Equal{}, C.Statement{line, +left, +right}}}:
+      planned_application(Search.plan(equalities(premises), left, right), source,
+        Sequent{premises, Comparison{Equal{}, C.Statement{line, left, right}}}, reverse, bindings, evidence)
+    case Native{_, _} _: None{}
     case LeanFact{name, arguments, _} _:
       Some{Application{LeanApplication{name, arguments}, sequent, reverse, bindings, evidence}}
 
@@ -190,7 +241,7 @@ def found_application(found: Maybe<&2, Match>, origin: Origin, sequent: Sequent,
       certify(origin, sequent, reverse, bindings, List.reverse(&2, Use, evidence))
 
 def apply_match(found: Maybe<&2, List<&2, Binding>>, origin: Origin,
-                sequent: Sequent, facts: List<&2, C.Statement>, reverse: Bool) -> Maybe<&2, Application>:
+                sequent: Sequent, facts: List<&2, Comparison>, reverse: Bool) -> Maybe<&2, Application>:
   match found sequent:
     case None{} _: None{}
     case Some{bindings} Sequent{+premises, target}:
@@ -203,14 +254,14 @@ def usable(origin: Origin, amount: Bool) -> Bool:
     case Native{_, _} _: True{}
     case LeanFact{_, _, reading} _: Bool.not(Bool.xor(reading, amount))
 
-def attempt_usable(eligible: Bool, origin: Origin, sequent: Sequent, goal: C.Statement,
-                   facts: List<&2, C.Statement>, +reverse: Bool) -> Maybe<&2, Application>:
+def attempt_usable(eligible: Bool, origin: Origin, sequent: Sequent, goal: Comparison,
+                   facts: List<&2, Comparison>, +reverse: Bool) -> Maybe<&2, Application>:
   match eligible sequent:
     case False{} _: None{}
     case True{} Sequent{premises, +target}:
-      apply_match(unify_statement(target, goal, reverse, Nil{}), origin, Sequent{premises, target}, facts, reverse)
+      apply_match(unify_comparison(target, goal, reverse, Nil{}), origin, Sequent{premises, target}, facts, reverse)
 
-def attempt(candidate: Candidate, goal: C.Statement, facts: List<&2, C.Statement>,
+def attempt(candidate: Candidate, goal: Comparison, facts: List<&2, Comparison>,
             reverse: Bool, amount: Bool) -> Maybe<&2, Application>:
   match candidate:
     case Candidate{+origin, sequent}: attempt_usable(usable(origin, amount), origin, sequent, goal, facts, reverse)
@@ -221,7 +272,7 @@ def prefer(first: Maybe<&2, Application>, second: Maybe<&2, Application>) -> May
     case Some{application}: Some{application}
 
 def find(lemmas: List<&2, Candidate>, found: Maybe<&2, Application>,
-         +goal: C.Statement, +facts: List<&2, C.Statement>, +amount: Bool) -> Maybe<&2, Application>:
+         +goal: Comparison, +facts: List<&2, Comparison>, +amount: Bool) -> Maybe<&2, Application>:
   match lemmas found:
     case _ Some{application}: Some{application}
     case Nil{} None{}: None{}

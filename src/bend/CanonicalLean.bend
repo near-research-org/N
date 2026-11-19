@@ -734,15 +734,20 @@ def proof_steps(plan: Search.Plan) -> String:
 def declaration_name(name: String, line: Nat) -> String:
   name ++ ".proves_line" ++ Nat.show(line)
 
+def theorem_declaration(name: String, names: List<&2, String>, assumptions: String,
+                        proposition: String, body: String) -> String:
+  "set_option linter.unreachableTactic false in\n" ++
+  "set_option linter.unusedTactic false in\n" ++
+  "theorem " ++ name ++ binders(names, True{}) ++
+  proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
+  proposition ++ " := by\n" ++ body
+
 def proof_declaration(name: String, names: List<&2, String>, +reading: Reading,
                       assumptions: String, goal: C.Statement, body: String) -> String:
   match goal:
     case C.Statement{line, left, right}:
-      "set_option linter.unreachableTactic false in\n" ++
-      "set_option linter.unusedTactic false in\n" ++
-      "theorem " ++ declaration_name(name, line) ++ binders(names, True{}) ++
-      proof_assumptions(String.split(assumptions, '\n')) ++ " :\n    " ++
-      value(reading, left) ++ " = " ++ value(reading, right) ++ " := by\n" ++ body
+      theorem_declaration(declaration_name(name, line), names, assumptions,
+        value(reading, left) ++ " = " ++ value(reading, right), body)
 
 def substituted_args(names: List<&2, String>, +bindings: List<&2, Lemmas.Binding>) -> String:
   match names:
@@ -811,37 +816,43 @@ def quoted_name(parts: List<&2, String>) -> String:
     case Nil{}: ""
     case Con{part, rest}: C.join(".", "«" ++ part ++ "»", quoted_name(rest))
 
+def mathlib_tactic(+indent: String, +theorem_name: String, +args: List<&2, Lemmas.Argument>, reverse: Bool,
+                   +bindings: List<&2, Lemmas.Binding>, evidence: List<&2, Lemmas.Use>) -> String:
+  +normalization = import_normalization(args, bindings)
+  indent ++ "-- N applied Lean theorem " ++ theorem_name ++ "\n" ++ indent ++ "simpa only " ++ normalization ++ " using " ++
+    oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
+      external_arguments(args, evidence, bindings, normalization) ++ ")") ++ "\n\n"
+
 def render_application(application: Lemmas.Application, +name: String, +names: List<&2, String>,
                        +reading: Reading, assumptions: String, goal: C.Statement) -> String:
   match application:
-    case Lemmas.Application{Lemmas.NativeProof{source, steps}, Lemmas.Sequent{+premises, C.Statement{+line, left, right}}, reverse, +bindings, evidence}:
+    case Lemmas.Application{Lemmas.NativeProof{source, steps},
+         Lemmas.Sequent{premises, Lemmas.Comparison{_, C.Statement{+line, left, right}}}, reverse, +bindings, evidence}:
       +provider = name ++ ".Imported"
       +target = {C.Statement{line, left, right} : C.Statement}
-      +formals = sort_names(collect(Con{target, premises}, False{}, Nil{}))
+      +facts = Lemmas.statements(premises)
+      +formals = sort_names(collect(Con{target, facts}, False{}, Nil{}))
       proof_declaration(provider, formals, reading,
-        default_positivity(formals, Nil{}) ++ fields(premises, reading), target,
+        default_positivity(formals, Nil{}) ++ fields(facts, reading), target,
         proof_normalize(reading, Nil{}) ++ proof_steps(Search.Solved{steps})) ++
       proof_declaration(name, names, reading, assumptions, goal,
         "  -- N applied " ++ printable_filename(source) ++ "\n  exact " ++
         oriented(reverse, "(@" ++ declaration_name(provider, line) ++
           substituted_args(formals, bindings) ++ substituted_domains(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
-
-    case Lemmas.Application{Lemmas.LeanApplication{+theorem_name, +args}, _, reverse, +bindings, evidence}:
-      +normalization = import_normalization(args, bindings)
+    case Lemmas.Application{Lemmas.LeanApplication{theorem_name, args}, _, reverse, bindings, evidence}:
       proof_declaration(name, names, reading, assumptions, goal,
-        "  -- N applied Lean theorem " ++ theorem_name ++ "\n  simpa only " ++ normalization ++ " using " ++
-        oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
-          external_arguments(args, evidence, bindings, normalization) ++ ")") ++ "\n\n")
+        mathlib_tactic("  ", theorem_name, args, reverse, bindings, evidence))
 
 def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, +names: List<&2, String>,
                   bases: List<&2, String>, +reading: Reading, assumptions: String,
                   sequent: Lemmas.Sequent) -> String:
   match application sequent:
-    case Some{matched} Lemmas.Sequent{_, goal}:
+    case Some{matched} Lemmas.Sequent{_, Lemmas.Comparison{Lemmas.Equal{}, goal}}:
       render_application(matched, name, names, reading, assumptions, goal)
-    case None{} Lemmas.Sequent{premises, C.Statement{line, +left, +right}}:
+    case None{} Lemmas.Sequent{premises, Lemmas.Comparison{Lemmas.Equal{}, C.Statement{line, +left, +right}}}:
       proof_declaration(name, names, reading, assumptions, C.Statement{line, left, right},
-        proof_normalize(reading, bases) ++ proof_steps(Search.plan(premises, left, right)))
+        proof_normalize(reading, bases) ++ proof_steps(Search.plan(Lemmas.equalities(premises), left, right)))
+    case _ _: ""
 
 def needs_lemma(goal: C.Statement) -> Bool:
   match goal:
@@ -854,10 +865,12 @@ def choose_proof(application: Maybe<&2, Lemmas.Sequent>, name: String, names: Li
                  library: List<&2, Lemmas.Candidate>) -> String:
   match application:
     case None{}: ""
-    case Some{Lemmas.Sequent{+premises, +goal}}:
+    case Some{Lemmas.Sequent{+premises, Lemmas.Comparison{Lemmas.Equal{}, +goal}}}:
+      +comparison = {Lemmas.Comparison{Lemmas.Equal{}, goal} : Lemmas.Comparison}
       render_search(Lemmas.find(Bool.pick(List<&2, Lemmas.Candidate>, needs_lemma(goal), library, Nil{}),
-        None{}, goal, premises, String.eq(reading_name(reading), "amount")),
-        name, names, bases, reading, metadata ++ fields(premises, reading), Lemmas.Sequent{premises, goal})
+        None{}, comparison, premises, String.eq(reading_name(reading), "amount")),
+        name, names, bases, reading, metadata ++ fields(Lemmas.statements(premises), reading), Lemmas.Sequent{premises, comparison})
+    case _: ""
 
 def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
                +reading: Reading, +options: List<&2, Option>, library: List<&2, Lemmas.Candidate>) -> String:
@@ -867,7 +880,7 @@ def proof_text(enabled: Bool, statements: List<&2, C.Statement>, name: String,
       +lines = comparisons(statements)
       +names = sort_names(collect(lines, False{}, Nil{}))
       +bases = sort_names(collect(lines, True{}, Nil{}))
-      choose_proof(Lemmas.collect(lines, Nil{}), name, names, bases, reading,
+      choose_proof(Lemmas.collect(lines), name, names, bases, reading,
         default_positivity(names, options) ++ metadata_fields(names, options), library)
 
 def source_literal(statements: List<&2, C.Statement>) -> String:

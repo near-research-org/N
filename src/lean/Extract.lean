@@ -90,24 +90,36 @@ partial def exponential (e : Expr) (vars : Array Expr) : MetaM (Option (List Spi
   let some name := named base vars | return none
   powerSpin (some name) exp vars
 
+def orderHead (e : Expr) : Option (Name × String) :=
+  if e.isAppOfArity ``LT.lt 4 then some (``LT.lt, "<")
+  else if e.isAppOfArity ``LE.le 4 then some (``LE.le, "~")
+  else none
+
 def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
-    (e : Expr) (vars : Array Expr) : MetaM (Option (List Spin × List Spin)) := do
-  unless e.isAppOfArity ``Eq 3 do return none
-  unless e.getAppArgs[0]! == realType do return none
-  let some left ← encode e.getAppArgs[1]! vars | return none
-  let some right ← encode e.getAppArgs[2]! vars | return none
-  return some (left, right)
+    (e : Expr) (vars : Array Expr) : MetaM (Option (String × List Spin × List Spin)) := do
+  let args := e.getAppArgs
+  if e.isAppOfArity ``Eq 3 then
+    unless args[0]! == realType do return none
+    let some left ← encode args[1]! vars | return none
+    let some right ← encode args[2]! vars | return none
+    return some ("=", left, right)
+  let some (op, relation) := orderHead e | return none
+  unless args[0]! == realType do return none
+  unless ← isDefEq e (← mkAppM op #[args[2]!, args[3]!]) do return none
+  let some left ← encode args[2]! vars | return none
+  let some right ← encode args[3]! vars | return none
+  return some (relation, left, right)
 
 def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
     (encode : Expr → Array Expr → MetaM (Option (List Spin))) (specialize : Bool) : MetaM (Option String) := do
   let mut lines := #[]
   let mut bases := #[]
   for premise in bindings.premises.push goal do
-    let some (left, right) ← comparison encode premise bindings.reals | return none
+    let some (relation, left, right) ← comparison encode premise bindings.reals | return none
     for spin in left ++ right do
       if let some base := spin.base then
         unless bases.contains base do bases := bases.push base
-    lines := lines.push (String.intercalate " " (left.map Spin.render) ++ "=" ++
+    lines := lines.push (String.intercalate " " (left.map Spin.render) ++ relation ++
       String.intercalate " " (right.map Spin.render))
   -- All N turn sizes are positive. The exact importer preserves that domain
   -- in both directions. A catalog entry may specialize a universally bound
@@ -157,6 +169,12 @@ partial def translate (name : String) (type : Expr) (bindings : Bindings)
           { bindings with
             positive := bindings.positive.push base
             arguments := bindings.arguments.push ("P" ++ base) } specialize
+    else if (orderHead domain).isSome then
+      withLocalDecl binder info domain fun h =>
+        translate name (body.instantiate1 h)
+          { bindings with
+            premises := bindings.premises.push domain
+            arguments := bindings.arguments.push "H" } specialize
     else
       return none
   | _ =>
@@ -173,8 +191,9 @@ def publicName (name : Name) : Bool :=
 
 def supportedShape (type : Expr) : Bool :=
   let result := type.getForallBody
-  if result.isAppOfArity ``Eq 3 then
-    [result.getAppArgs[1]!, result.getAppArgs[2]!].all fun side =>
+  if result.isAppOfArity ``Eq 3 || (orderHead result).isSome then
+    let offset := if result.isAppOfArity ``Eq 3 then 1 else 2
+    [result.getAppArgs[offset]!, result.getAppArgs[offset + 1]!].all fun side =>
       side.isBVar || side.isFVar ||
         [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HPow.hPow, ``Real.rpow, ``Real.exp].any side.isAppOf
   else false

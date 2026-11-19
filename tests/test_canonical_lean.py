@@ -374,6 +374,34 @@ class ToolchainTests(unittest.TestCase):
             with self.assertRaisesRegex(lean.LeanEmitError, "outside the .* supported fragment"):
                 lean.lean_to_n("powerProbe", source=source)
 
+    def test_lean_order_round_trip_uses_existing_n_scopes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            original = temp / "Order.lean"
+            original.write_text(
+                "import Mathlib\n\n"
+                "def orderProbe (a : ℝ) (_ha : 0 < a) : a ≤ a := le_rfl\n",
+                encoding="utf-8",
+            )
+            text, reading, order = lean.lean_to_n_bundle("orderProbe", source=original)
+            self.assertEqual(reading, "amount")
+            self.assertEqual(text, "ε↑a ≅ ε↑a\n\nε↑a ε↓a ≅ ε ↑ step1\n")
+            self.assertIsNotNone(order)
+            conjecture = temp / "Order.conjecture.n"
+            n.write_lean_import(text, order, conjecture)
+            generated = lean.emit_source(conjecture, namespace="OrderedProbe")
+            self.assertIn("∃ h : ℝ, 0 < h ∧ b - a = h", generated)
+            self.assertIn("(a : ℝ) ≤ (a : ℝ)", generated)
+            checked, messages = lean.check_lean(generated, root=ROOT)
+            self.assertTrue(checked, messages)
+            rebuilt = temp / "Rebuilt.lean"
+            rebuilt.write_text(generated, encoding="utf-8")
+            again, _, _ = lean.lean_to_n_bundle("NCanonical.OrderedProbe.Scope1.proves_line1", source=rebuilt)
+            self.assertEqual(text, again)
+            conjecture.write_text("ε↑a ≅ ε↑a\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "differs from its imported scope"):
+                lean.emit_source(conjecture)
+
     def test_n_search_uses_a_mathlib_catalog_theorem(self):
         rows, total, exact = lean.scan_mathlib()
         self.assertGreater(total, len(rows))
@@ -389,6 +417,23 @@ class ToolchainTests(unittest.TestCase):
             power = temp / "Powers.conjecture.n"
             power.write_text("d↑i d↑j ≅ d↑i d↑j\n", encoding="utf-8")
             power_proof = lean.emit_source(power)
+
+            order_source = temp / "Order.lean"
+            order_source.write_text(
+                "import Mathlib\n\n"
+                "def orderProbe (a b c : ℝ) (_ha : 0 < a) (_hb : 0 < b) (_hc : 0 < c)\n"
+                "    (h : a < b) (k : b ≤ c) : a < c := lt_of_lt_of_le h k\n",
+                encoding="utf-8",
+            )
+            text, reading, order = lean.lean_to_n_bundle("orderProbe", source=order_source)
+            self.assertEqual(reading, "amount")
+            ordered = temp / "Ordered.conjecture.n"
+            n.write_lean_import(text, order, ordered)
+            order_proof = lean.emit_source(ordered)
+
+        self.assertIn("-- N applied Lean theorem ", order_proof)
+        checked, messages = lean.check_lean(order_proof, root=ROOT)
+        self.assertTrue(checked, messages)
         self.assertIn("-- N applied Lean theorem Real.rpow_add", power_proof)
         self.assertIn("Real.rpow_add pos_d", power_proof)
         checked, messages = lean.check_lean(power_proof, root=ROOT)

@@ -22,6 +22,7 @@ class LeanUnavailable(RuntimeError):
     """Lean or the pinned Mathlib build cannot be run."""
 
 
+ORDER_HEADER = "N order 1\n"
 DOMAINS = ("positive", "nonnegative", "negative", "nonpositive", "nonzero", "natural", "prime")
 LINKED_AMOUNTS_HEADER = "-- N linked amount definitions\n"
 
@@ -215,7 +216,7 @@ def scan_mathlib(*, root=ROOT):
     return _extract_comparisons(root=root)
 
 
-def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
+def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
     """Extract the exact Lean type; have Bend render its supported N comparison."""
     root = Path(root).resolve()
     rows, _ = extract_comparisons(declaration, source=source, root=root)
@@ -231,7 +232,16 @@ def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
             raise CompilerUnavailable(f"Unable to run the Bend statement importer: {exc}") from exc
         if result.returncode or not output.is_file():
             raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
-        return output.read_text(encoding="utf-8"), rows[0].split("\t", 2)[1]
+        _, reading, _, statement = rows[0].split("\t", 3)
+        order = ORDER_HEADER + rows[0] + "\n" if "<" in statement or "~" in statement else None
+        return output.read_text(encoding="utf-8"), reading, order
+
+
+def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
+    text, reading, order = lean_to_n_bundle(declaration, source=source, bend=bend, root=root)
+    if order is not None:
+        raise LeanEmitError("Ordered imports require their scope metadata; use lean_to_n_bundle or from-lean -o.")
+    return text, reading
 
 
 def check_lean(text: str, *, root: str | Path, timeout: float = 900) -> tuple[bool, str]:

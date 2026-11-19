@@ -225,8 +225,10 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    conjecture = Path(args.source).resolve().name.endswith((".conjecture.n", ".proof.n"))
-    prove = conjecture or text.startswith(LINKED_AMOUNTS_HEADER)
+    source = Path(args.source).resolve()
+    conjecture = source.name.endswith((".conjecture.n", ".proof.n"))
+    ordered = Path(str(source) + ".order").is_file()
+    prove = conjecture or ordered or text.startswith(LINKED_AMOUNTS_HEADER)
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):
@@ -260,6 +262,25 @@ def write_text(text: str, output: Path | None):
             temporary.unlink(missing_ok=True)
 
 
+def write_lean_import(text, order, output):
+    from src.canonical.lean import ORDER_HEADER
+
+    if output is None:
+        if order is not None:
+            raise ValueError("Use -o for an ordered import so its scope metadata can sit beside the N source.")
+        write_text(text, None)
+        return
+    companion = Path(str(output.resolve()) + ".order")
+    existing = companion.exists()
+    if existing and not companion.read_text(encoding="utf-8").startswith(ORDER_HEADER):
+        raise ValueError(f"Existing file at {companion} is not N order metadata.")
+    if order is not None:
+        write_text(order, companion)
+    write_text(text, output)
+    if existing and order is None:
+        companion.unlink(missing_ok=True)
+
+
 def main(argv=None) -> int:
     args = parser().parse_args(argv)
     try:
@@ -267,9 +288,9 @@ def main(argv=None) -> int:
         if source is not None and args.output is not None and source.resolve() == args.output.resolve():
             raise ValueError("The output path must differ from the source path.")
         if args.command == "from-lean":
-            from src.canonical.lean import lean_to_n
-            text, reading = lean_to_n(args.declaration, source=source, bend=args.bend)
-            write_text(text, args.output)
+            from src.canonical.lean import lean_to_n_bundle
+            text, reading, order = lean_to_n_bundle(args.declaration, source=source, bend=args.bend)
+            write_lean_import(text, order, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)
             return 0
         if args.command == "lean-library":

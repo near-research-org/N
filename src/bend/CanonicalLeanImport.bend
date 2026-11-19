@@ -72,31 +72,38 @@ def terms(tokens: List<&2, String>) -> Maybe<&2, List<&2, C.Term>>:
     case Con{token, rest}: read_spin(token, terms(rest))
 
 def statement(left: Maybe<&2, List<&2, C.Term>>, right: Maybe<&2, List<&2, C.Term>>, line: Nat,
-              rest: Maybe<&2, List<&2, C.Statement>>) -> Maybe<&2, List<&2, C.Statement>>:
+              relation: Lemmas.Relation, rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
   match left right rest:
     case Some{Con{a, left_tail}} Some{Con{b, right_tail}} Some{tail}:
-      Some{Con{C.Statement{line, Con{a, left_tail}, Con{b, right_tail}}, tail}}
+      Some{Con{Lemmas.Comparison{relation, C.Statement{line, Con{a, left_tail}, Con{b, right_tail}}}, tail}}
     case _ _ _: None{}
 
-def read_statement(parts: List<&2, String>, line: Nat, rest: Maybe<&2, List<&2, C.Statement>>) -> Maybe<&2, List<&2, C.Statement>>:
+def read_comparison(parts: List<&2, String>, line: Nat, relation: Lemmas.Relation,
+                    rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
   match parts:
     case Con{left, Con{right, Nil{}}}:
-      statement(terms(String.split(left, ' ')), terms(String.split(right, ' ')), line, rest)
+      statement(terms(String.split(left, ' ')), terms(String.split(right, ' ')), line, relation, rest)
     case _: None{}
 
-def statements(encoded: List<&2, String>, +line: Nat) -> Maybe<&2, List<&2, C.Statement>>:
+def read_statement(+encoded: String, line: Nat, rest: Maybe<&2, List<&2, Lemmas.Comparison>>) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
+  +strict = String.contains(encoded, "<")
+  +weak = String.contains(encoded, "~")
+  read_comparison(String.split(encoded, Bool.pick(Char, strict, '<', Bool.pick(Char, weak, '~', '='))),
+    line, Bool.pick(Lemmas.Relation, strict, Lemmas.Strict{}, Bool.pick(Lemmas.Relation, weak, Lemmas.Weak{}, Lemmas.Equal{})), rest)
+
+def statements(encoded: List<&2, String>, +line: Nat) -> Maybe<&2, List<&2, Lemmas.Comparison>>:
   match encoded:
     case Nil{}: Some{Nil{}}
-    case Con{item, rest}: read_statement(String.split(item, '='), line, statements(rest, 1n+line))
+    case Con{item, rest}: read_statement(item, line, statements(rest, 1n+line))
 
 def attach_origin(sequent: Maybe<&2, Lemmas.Sequent>, origin: Lemmas.Origin) -> Maybe<&2, Lemmas.Candidate>:
   match sequent:
     case Some{found}: Some{Lemmas.Candidate{origin, found}}
     case None{}: None{}
 
-def candidate_from_lines(lines: Maybe<&2, List<&2, C.Statement>>, origin: Lemmas.Origin) -> Maybe<&2, Lemmas.Candidate>:
+def candidate_from_lines(lines: Maybe<&2, List<&2, Lemmas.Comparison>>, origin: Lemmas.Origin) -> Maybe<&2, Lemmas.Candidate>:
   match lines:
-    case Some{stmts}: attach_origin(Lemmas.collect(stmts, Nil{}), origin)
+    case Some{stmts}: attach_origin(Lemmas.collect_comparisons(stmts, Nil{}), origin)
     case None{}: None{}
 
 def read_candidate(valid: Bool, args: Maybe<&2, List<&2, Lemmas.Argument>>, name: String,

@@ -258,6 +258,14 @@ the N reading and rejects statements it cannot represent with their givens. For\
 python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangle.conjecture.n
 ```
 
+An imported strict comparison introduces a fresh positive turn on the right.
+For example, Lean's `a < b` appears as `ε↑b ε↓a ≅ ε ↑ step1`. A weak comparison
+projects to an equality scope and a forward-turn scope. With `-o`, the importer
+writes a `.order` companion beside the N source to preserve the binding of
+each witness and the roles of the alternative scopes. Keep the pair together
+when recompiling. The Lean output proves the witness form and checks its
+translation back to the original order relation.
+
 Build a reusable Mathlib catalog beside the N conjectures that should use it.
 
 ```sh
