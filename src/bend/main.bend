@@ -4,6 +4,8 @@ import bend-kit-files@0.1.0.0/files.bend as Fs
 import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
+import ./ConjectureMarker.bend as Marker
+import ./CanonicalTypedImport.bend as Typed
 import ./CanonicalLean.bend as L
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalWords.bend as Words
@@ -172,13 +174,13 @@ def add_proof_file(parsed: C.Compilation, file: String, library: List<&2, Lemmas
     case C.Compiled{+scopes, _, _}:
       add_local_lemmas(Auto.requested_scopes(scopes, Nil{}), scopes, file, library)
 
-def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
+def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, +file: String,
                     library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
   match info:
     case Done{Fs.Info{Fs.Regular{}, _, _}}:
       do IO<List<&2, Lemmas.Candidate>>:
         raw : Bytes.Bytes <- read_all_bytes(path)
-        return add_proof_file(Words.compile(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), file, library)
+        return add_proof_file(Words.compile(Marker.normalize(file, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}))), file, library)
     case _: IO.pure(List<&2, Lemmas.Candidate>, library)
 
 def read_native_without_scope(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: String, file: String,
@@ -414,10 +416,50 @@ def compile_source(+parsed: C.Compilation, decoded: C.UTFState, path: String, re
 def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
   compile_source(C.compile_unicode(decoded), decoded, path, request)
 
+def typed_document(parsed: C.Compilation, row: String, request: Request) -> IO(Unit):
+  match parsed request:
+    case C.Compiled{_, _, _} CheckN{}: IO.print("N syntax valid: typed scope matches its source")
+    case C.Compiled{scopes, _, _} TranspileN{output}:
+      emit_target(output, "{\"version\":1,\"typed_scope\":\"" ++ Auto.escape_json(row) ++
+        "\",\"scopes\":[" ++ C.scopes_json(scopes) ++ "]}\n")
+    case _ _: IO.die(Unit, 1, "invalid typed N source")
+
+def checked_typed_document(valid: Bool, decoded: C.UTFState, row: String, request: Request) -> IO(Unit):
+  match valid:
+    case True{}: typed_document(Words.compile(decoded), row, request)
+    case False{}: IO.die(Unit, 1, "the N source differs from its imported scope")
+
+def typed_source(found: Maybe<&2, Typed.Scope>, +decoded: C.UTFState, row: String, request: Request) -> IO(Unit):
+  match found decoded:
+    case Some{scope} C.UTF{True{}, 0, _, _, reversed}:
+      checked_typed_document(String.eq(String.reverse(reversed), Typed.scope_source(scope)), decoded, row, request)
+    case _ _: IO.die(Unit, 1, "invalid typed N scope")
+
+def source_record(+fields: List<&2, String>, row: String, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
+  match fields:
+    case Con{_, Con{"typed", _}}: typed_source(Typed.read(fields), decoded, row, request)
+    case _: run_decoded(decoded, path, request)
+
+def source_rows(rows: List<&2, String>, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
+  match rows:
+    case Con{"N scope 1", Con{+row, Con{"", Nil{}}}}: source_record(String.split(row, '\t'), row, decoded, path, request)
+    case Con{"N scope 1", Con{+row, Nil{}}}: source_record(String.split(row, '\t'), row, decoded, path, request)
+    case _: IO.die(Unit, 1, "invalid N scope metadata")
+
+def inspect_sidecar(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String,
+                    decoded: C.UTFState, request: Request) -> IO(Unit):
+  match info:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}:
+      do IO<Unit>:
+        raw : Bytes.Bytes <- read_all_bytes(path ++ ".scope")
+        source_rows(String.lines(Bytes.to_string(raw)), decoded, path, request)
+    case _: run_decoded(decoded, path, request)
+
 def run_source(+path: String, request: Request) -> IO(Unit):
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
-    run_decoded(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), path, request)
+    info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
+    inspect_sidecar(info, path, Marker.normalize(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), request)
 
 def run_check(path: String) -> IO(Unit):
   run_source(path, CheckN{})
@@ -449,7 +491,7 @@ def read_imported_scope(sidecar: String, +path: String, output: Maybe<&2, String
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
     metadata : Bytes.Bytes <- read_all_bytes(sidecar)
-    checked_scope_source(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}),
+    checked_scope_source(Marker.normalize(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})),
       Imports.entries(String.lines(Bytes.to_string(metadata))), path, options, output)
 
 def read_scope_request(info: Result<&1, &1, U32 & String, Fs.Info>, sidecar: String, path: String,
@@ -513,7 +555,7 @@ def import_to_file(record: Imports.Record, +path: String) -> IO(Unit):
         legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(legacy)
         has_legacy : Bool <- check_companion(legacy_info, legacy, "N order 1\n")
         _ : Unit <- write_companion(scoped, scope, text)
-        _ : Unit <- write_all(path, ScopedImport.entry_source(item))
+        _ : Unit <- write_all(path, Marker.for_file(path, ScopedImport.entry_source(item)))
         _ : Unit <- remove_companion({has_scope && Bool.not(scoped) : Bool}, scope)
         remove_companion(has_legacy, legacy)
 
@@ -532,7 +574,7 @@ def write_native_import(text: String, output: Maybe<&2, String>) -> IO(Unit):
         old : Bool <- check_companion(info, path ++ ".scope", "N scope 1\n")
         legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
         legacy : Bool <- check_companion(legacy_info, path ++ ".order", "N order 1\n")
-        _ : Unit <- write_all(path, text)
+        _ : Unit <- write_all(path, Marker.for_file(path, text))
         _ : Unit <- remove_companion(old, path ++ ".scope")
         remove_companion(legacy, path ++ ".order")
 

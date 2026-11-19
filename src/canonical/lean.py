@@ -198,6 +198,8 @@ def emit_lean(ir, *, source_name="", namespace="NCanonical.Source", **options):
     with tempfile.TemporaryDirectory(prefix="n-ir-source-") as temp:
         source = Path(temp) / (Path(source_name).name or "Source.n")
         source.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if "typed_scope" in ir:
+            Path(str(source) + ".scope").write_text(SCOPE_HEADER + ir["typed_scope"] + "\n", encoding="utf-8")
         return emit_source(source, namespace=namespace, **options)
 
 
@@ -330,7 +332,7 @@ def scan_mathlib_with_origins(*, root=ROOT, typed_records=None):
     return _extract_comparisons(root=root, typed_records=typed_records)
 
 
-def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT, catalog=None):
+def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT, catalog=None, conjecture=False):
     """Extract the exact Lean type; have Bend render its supported N comparison."""
     root = Path(root).resolve()
     from .typed_library import imported_scope
@@ -340,7 +342,7 @@ def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT, catalog=
     driver = root / "src/bend" / ("TypedMain.bend" if reading == "typed" else "main.bend")
     with tempfile.TemporaryDirectory(prefix="n-lean-to-n-") as temp:
         record = Path(temp) / "statement.tsv"
-        output = Path(temp) / "Statement.conjecture.n"
+        output = Path(temp) / ("Statement.conjecture.n" if conjecture else "Statement.n")
         record.write_text(rows[0] + "\n", encoding="utf-8")
         try:
             result = subprocess.run([find_bend(bend), str(driver), "--", "from-lean",

@@ -176,6 +176,8 @@ def _serialize(value):
 
 
 def inspect_math(args, ir):
+    if "typed_scope" in ir:
+        raise ValueError("Use lean or search to interpret a typed N statement.")
     import sympy as sp
     from src.canonical.math import solve_scope, translate_scope
 
@@ -337,6 +339,7 @@ def main(argv=None) -> int:
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
             text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,
+                                                      conjecture=args.output is not None and args.output.name.endswith(".conjecture.n"),
                                                       catalog=(args.output.parent if args.output else Path.cwd()) / ".n-lean-catalog")
             write_lean_import(text, metadata, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)

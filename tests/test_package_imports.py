@@ -61,7 +61,8 @@ class PackageImports(unittest.TestCase):
             statement = project / "Statement.lean"
             statement.write_text("import Mathlib\n"
                                  "def Goal : Prop := ∀ xs : List Nat, xs.reverse.reverse = xs\n")
-            body, _, meta = lean_to_n_bundle("Goal", source=statement)
+            body, _, meta = lean_to_n_bundle("Goal", source=statement, conjecture=True)
+            self.assertIn("≅?", body)
             goal = project / "Goal.conjecture.n"
             n.write_lean_import(body, meta, goal)
             with patch.dict(os.environ, {"N_PATH": str(vendor)}):
