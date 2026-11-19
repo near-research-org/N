@@ -92,7 +92,7 @@ static Term n_process_run(Env e, Term *f, IoWork *w) {
   }
   int code = error ? error : WIFEXITED(status) ? WEXITSTATUS(status) : 128 + WTERMSIG(status);
   out[used] = 0;
-  Term result = code ? io_fail(e, code, used && error != 124 ? out : "Process failed or timed out.")
+  Term result = code ? io_fail(e, code, used ? out : "Process failed or timed out.")
                      : io_done(e, io_str(e, out, used));
   free(out);
   return result;

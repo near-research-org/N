@@ -36,16 +36,18 @@ case "$verb" in
         fi
         exec bash "$N_ROOT/src/bin/n-minimize" "$verb" "${args[@]}" ;;
     compress) exec bash "$N_ROOT/src/bin/n-minimize" "$verb" "${args[@]}" ;;
-    compile|chat|examples)
+    compile|chat|examples|explain|solve)
         N_STAGE=$(mktemp -d "${TMPDIR:-/tmp}/n-display.XXXXXXXX")
         trap 'rm -rf "$N_STAGE"' EXIT
         export N_STAGE
-        binary=$("$N_ROOT/src/bin/n-build" CanonicalCLI.bend)
+        case "$verb" in
+            compile|chat) entry=CanonicalCLI.bend ;;
+            examples) entry=ExampleVerification.bend ;;
+            explain|solve) entry=main.bend ;;
+        esac
+        binary=$("$N_ROOT/src/bin/n-build" "$entry")
         "$binary" "$verb" "${args[@]}"
         exit "$?" ;;
-    explain|solve) entry=MathMain.bend ;;
     lean|from-lean|lean-library) exec bash "$N_ROOT/src/bin/n-lean" "$verb" "${args[@]}" ;;
     *) usage >&2; exit 2 ;;
 esac
-binary=$("$N_ROOT/src/bin/n-build" "$entry")
-exec "$binary" "$verb" "${args[@]}"
