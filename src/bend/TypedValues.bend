@@ -40,7 +40,7 @@ def equality(left: Maybe<&2, Value>, right: Maybe<&2, Value>) -> Result<&2, &2, 
   match left right:
     case Some{Value{+a, +u, +carrier, x}} Some{Value{+b, v, domain, y}}:
       Bool.pick(Result<&2, &2, String, String>, {String.eq(u, v) && String.eq(carrier, domain) : Bool},
-        Done{"N scope 1\nN.Linked." ++ a ++ "." ++ b ++ "\ttyped\t" ++ a ++ "\t" ++ b ++ "\t~" ++ carrier ++ "|" ++ x ++ "|" ++ y ++ "|A I " ++ u ++ " #0 #1 #2 U\n"},
+        Done{"N scope 1\nN.Linked." ++ a ++ "." ++ b ++ "\ttyped\t" ++ a ++ "\t" ++ b ++ "\t~" ++ carrier ++ "|" ++ x ++ "|" ++ y ++ "|A I " ++ u ++ " #0 #1 " ++ Bool.pick(String, String.eq(a, b), "#1", "#2") ++ " U\n"},
         Fail{"the imported values have different stored types"})
     case _ _: Fail{"each side of the comparison requires a typed value import"}
 

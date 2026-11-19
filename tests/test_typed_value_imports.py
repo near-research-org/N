@@ -24,6 +24,14 @@ class TypedValueImports(unittest.TestCase):
             self.assertEqual([left, right], inputs)
             self.assertNotEqual(left, right)
 
+    def test_reflexive_comparison_references_one_value(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "Reflexive.n"
+            source.write_text("from Arithmetic.Primes import PrimePairs\n"
+                              "ε ↑ PrimePairs ≅? ε ↑ PrimePairs\n")
+            with package_build(source) as build:
+                self.assertTrue(Path(str(build.source) + ".scope").read_text().rstrip().endswith(" #0 #1 #1 U"))
+
     def test_replacing_an_import_changes_the_goal(self):
         source = ROOT / "stdlib/Arithmetic/Primes/PrimePairs.n"
         original = ROOT / "math/FoxMooney/native/Conjecture43.n"
