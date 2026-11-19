@@ -7,119 +7,78 @@ import ./main.bend as CLI
 import ./CanonicalLean.bend as L
 import ./Canonical.bend as C
 
-type Term is Data:
-  Atom{symbol: String}
-  Application{fn: Term, arg: Term}
+import ./SearchTerms.bend as T
 
-def parse_tokens(tokens: List<&2, String>, stack: List<&2, Term>) -> Maybe<&2, Term>:
-  match tokens stack:
-    case Nil{} Con{term, Nil{}}: Some{term}
-    case Con{"@", rest} Con{arg, Con{fn, tail}}: parse_tokens(rest, Con{Application{fn, arg}, tail})
-    case Con{"@", _} _: None{}
-    case Con{token, rest} _: parse_tokens(rest, Con{Atom{token}, stack})
-    case _ _: None{}
-
-def parse(text: String) -> Maybe<&2, Term>:
-  parse_tokens(String.split(text, ' '), Nil{})
-
-def same(a: Term, b: Term) -> Bool:
-  match a b:
-    case Atom{x} Atom{y}: String.eq(x, y)
-    case Application{f, x} Application{g, y}: {same(f, g) && same(x, y) : Bool}
-    case _ _: False{}
-
-type Binding is Data:
-  Bound{name: String, value: Term}
-
-type Match is Data:
-  Fits{bindings: List<&2, Binding>}
-  Miss{}
-
-def bind(remaining: List<&2, Binding>, +name: String, +value: Term, +all: List<&2, Binding>) -> Match:
-  match remaining:
-    case Nil{}: Fits{Con{Bound{name, value}, all}}
-    case Con{Bound{key, known}, rest}:
-      Bool.pick(Match, String.eq(key, name), Bool.pick(Match, same(known, value), Fits{all}, Miss{}),
-        bind(rest, name, value, all))
-
-def unify(pattern: Term, +actual: Term, state: Match) -> Match:
-  match pattern actual state:
-    case _ _ Miss{}: Miss{}
-    case Atom{SCon{Chr{118}, index}} _ Fits{+bindings}: bind(bindings, index, actual, bindings)
-    case Atom{x} Atom{y} Fits{bindings}: Bool.pick(Match, String.eq(x, y), Fits{bindings}, Miss{})
-    case Application{p, q} Application{x, y} Fits{bindings}: unify(q, y, unify(p, x, Fits{bindings}))
-    case _ _ _: Miss{}
-
-def include_index(result: Match, index: Nat, rest: List<&2, String>) -> List<&2, String>:
+def include_index(result: T.Match, index: Nat, rest: List<&2, String>) -> List<&2, String>:
   match result:
-    case Fits{_}: Con{Nat.show(index), rest}
-    case Miss{}: rest
+    case T.Fits{_}: Con{Nat.show(index), rest}
+    case T.Miss{}: rest
 
-def local_arguments(givens: List<&2, Maybe<&2, Term>>, +domain: Term, +state: Match, +index: Nat) -> List<&2, String>:
+def local_arguments(givens: List<&2, Maybe<&2, T.Term>>, +domain: T.Term, +state: T.Match, +index: Nat) -> List<&2, String>:
   match givens:
     case Nil{}: Nil{}
-    case Con{Some{ty}, rest}: include_index(unify(domain, ty, state), index,
+    case Con{Some{ty}, rest}: include_index(T.unify(domain, ty, state), index,
       local_arguments(rest, domain, state, 1n+index))
     case Con{None{}, rest}: local_arguments(rest, domain, state, 1n+index)
 
-def domain_plan(domain: Maybe<&2, Term>, givens: List<&2, Maybe<&2, Term>>, state: Match) -> String:
+def domain_plan(domain: Maybe<&2, T.Term>, givens: List<&2, Maybe<&2, T.Term>>, state: T.Match) -> String:
   match domain:
     case Some{ty}: String.join(local_arguments(givens, ty, state, 0n), ",")
     case None{}: ""
 
-def plans(domains: List<&2, String>, +givens: List<&2, Maybe<&2, Term>>, +state: Match) -> List<&2, String>:
+def plans(domains: List<&2, String>, +givens: List<&2, Maybe<&2, T.Term>>, +state: T.Match) -> List<&2, String>:
   match domains:
     case Nil{}: Nil{}
     case Con{"", Nil{}}: Nil{}
-    case Con{d, rest}: Con{domain_plan(parse(d), givens, state), plans(rest, givens, state)}
+    case Con{d, rest}: Con{domain_plan(T.parse(d), givens, state), plans(rest, givens, state)}
 
-def given_terms(domains: List<&2, String>) -> List<&2, Maybe<&2, Term>>:
+def given_terms(domains: List<&2, String>) -> List<&2, Maybe<&2, T.Term>>:
   match domains:
     case Nil{}: Nil{}
     case Con{"", Nil{}}: Nil{}
-    case Con{d, rest}: Con{parse(d), given_terms(rest)}
+    case Con{d, rest}: Con{T.parse(d), given_terms(rest)}
 
-def plan(result: Match, direction: String, origin: String, domains: String, givens: List<&2, Maybe<&2, Term>>,
+def plan(result: T.Match, direction: String, origin: String, domains: String, givens: List<&2, Maybe<&2, T.Term>>,
          tail: List<&2, String>) -> List<&2, String>:
   match result:
-    case Miss{}: tail
-    case Fits{bs}: Con{origin ++ "~" ++ direction ++ "~" ++
-      String.join(plans(String.split(domains, ';'), givens, Fits{bs}), ";"), tail}
+    case T.Miss{}: tail
+    case T.Fits{bs}: Con{origin ++ "~" ++ direction ++ "~" ++
+      String.join(plans(String.split(domains, ';'), givens, T.Fits{bs}), ";"), tail}
 
-def directions(left: Maybe<&2, Term>, right: Maybe<&2, Term>, +origin: String, +domains: String,
-               +x: Term, +y: Term, +givens: List<&2, Maybe<&2, Term>>, tail: List<&2, String>) -> List<&2, String>:
+def directions(left: Maybe<&2, T.Term>, right: Maybe<&2, T.Term>, +origin: String, +domains: String,
+               +x: T.Term, +y: T.Term, +givens: List<&2, Maybe<&2, T.Term>>, tail: List<&2, String>) -> List<&2, String>:
   match left right:
     case Some{+l} Some{+r}:
-      plan(unify(r, y, unify(l, x, Fits{Nil{}})), "0", origin, domains, givens,
-        plan(unify(r, x, unify(l, y, Fits{Nil{}})), "1", origin, domains, givens, tail))
+      plan(T.unify(r, y, T.unify(l, x, T.Fits{Nil{}})), "0", origin, domains, givens,
+        plan(T.unify(r, x, T.unify(l, y, T.Fits{Nil{}})), "1", origin, domains, givens, tail))
     case _ _: tail
 
 def safe_directions(valid: Bool, left: String, right: String, codes: String, domains: String,
-                    x: Term, y: Term, givens: List<&2, Maybe<&2, Term>>, tail: List<&2, String>) -> List<&2, String>:
+                    x: T.Term, y: T.Term, givens: List<&2, Maybe<&2, T.Term>>, tail: List<&2, String>) -> List<&2, String>:
   match valid:
     case False{}: tail
-    case True{}: directions(parse(left), parse(right), codes, domains, x, y, givens, tail)
+    case True{}: directions(T.parse(left), T.parse(right), codes, domains, x, y, givens, tail)
 
-def match_row(fields: List<&2, String>, x: Term, y: Term, givens: List<&2, Maybe<&2, Term>>,
+def match_row(fields: List<&2, String>, x: T.Term, y: T.Term, givens: List<&2, Maybe<&2, T.Term>>,
               tail: List<&2, String>) -> List<&2, String>:
   match fields:
     case Con{left, Con{right, Con{domains, Con{SCon{Chr{115}, +codes}, Nil{}}}}}:
       safe_directions(Typed.text_chars(String.split(codes, ',')), left, right, codes, domains, x, y, givens, tail)
     case _: tail
 
-def matches(rows: List<&2, String>, +x: Term, +y: Term, +givens: List<&2, Maybe<&2, Term>>) -> List<&2, String>:
+def matches(rows: List<&2, String>, +x: T.Term, +y: T.Term, +givens: List<&2, Maybe<&2, T.Term>>) -> List<&2, String>:
   match rows:
     case Nil{}: Nil{}
     case Con{row, rest}: match_row(String.split(row, '\t'), x, y, givens, matches(rest, x, y, givens))
 
-def query(left: Maybe<&2, Term>, right: Maybe<&2, Term>, domains: String, rows: List<&2, String>) -> String:
+def query(left: Maybe<&2, T.Term>, right: Maybe<&2, T.Term>, domains: String, rows: List<&2, String>) -> String:
   match left right:
     case Some{x} Some{y}: String.join(matches(rows, x, y, given_terms(String.split(domains, ';'))), "|")
     case _ _: ""
 
 def search(fields: List<&2, String>, rows: List<&2, String>) -> String:
   match fields:
-    case Con{left, Con{right, Con{domains, Con{_, Nil{}}}}}: query(parse(left), parse(right), domains, rows)
+    case Con{left, Con{right, Con{domains, Con{_, Nil{}}}}}: query(T.parse(left), T.parse(right), domains, rows)
     case _: ""
 
 def write_search(rows: List<&2, String>, output: String, runtime: String, +namespace: String, required: Bool) -> IO(Unit):

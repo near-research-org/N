@@ -1,9 +1,8 @@
 # Native backward search over imported scopes. A branch carries all outstanding
 # lines and their contexts so one substitution is shared across the whole rule.
 import Base
-import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
-import ./main.bend as CLI
-import ./TypedSearch.bend as T
+import ./NativeIO.bend as Host
+import ./SearchTerms.bend as T
 import ./CanonicalAmounts.bend as Amounts
 
 type Goal is Data:
@@ -388,8 +387,8 @@ def run(args: List<String>) -> IO(Unit):
   match args:
     case Con{input,Con{output,Nil{}}}:
       do IO<Unit>:
-        bytes : Bytes.Bytes <- CLI.read_all_bytes(input)
-        CLI.write_all(output,request(String.lines(Bytes.to_string(bytes))))
+        text : String <- IO.try(String, Host.read_text(input))
+        IO.try(Unit, Host.atomic_write(output, request(String.lines(text))))
     case _: IO.die(Unit,2,"expected an N frontier page and an output path")
 
 def main() -> IO(Unit):

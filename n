@@ -3,7 +3,7 @@ set -euo pipefail
 N_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 export N_ROOT
 usage() {
-    printf '%s\n' 'usage: n {compile,chat,lean,from-lean,lean-library} ...'
+    printf '%s\n' 'usage: n {compile,chat,lean,from-lean,lean-library,search} ...'
 }
 case "${1:-}" in
     -h|--help) usage; exit 0 ;;
@@ -29,6 +29,7 @@ case "$FTN_BEND" in /*) ;; *) FTN_BEND="$PWD/$FTN_BEND";; esac
 export FTN_BEND
 case "$verb" in
     compile|chat) exec "$N_ROOT/src/bin/n-source" "$verb" ${args[@]+"${args[@]}"} ;;
+    search) exec "$N_ROOT/src/bin/n-search" ${args[@]+"${args[@]}"} ;;
     lean|from-lean|lean-library) exec "$N_ROOT/src/bin/n-lean" "$verb" ${args[@]+"${args[@]}"} ;;
     *) usage >&2; exit 2 ;;
 esac
