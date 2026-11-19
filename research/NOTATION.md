@@ -116,6 +116,36 @@ This fixes `h` relative to `τ`; it does not determine `A`. Statements relating
 different bases must supply the relevant conversion. Merely naming `A`
 does not select a prime, a frequency, or an old implementation normalization.
 
+## Named amounts across files
+
+A closed amount definition can use a word name. Start with a comparison
+at `ε`. The left side gives the amount to subdivide and the right side
+introduces one name through equal forward spins.
+
+**Halves.n**
+
+```n
+ε↑τ ≅ ε ↑ half ε ↑ half
+```
+
+**Quarters.n**
+
+```n
+ε ↑ half ≅ ε ↑ quarter ε ↑ quarter
+```
+
+\[
+\tau=\mathrm{half}+\mathrm{half},\qquad
+\mathrm{half}=\mathrm{quarter}+\mathrm{quarter}.
+\]
+
+The occurrence of `half` on the left in `Quarters.n` resolves to the
+definition in `Halves.n`. Bend searches sibling `.n` files for the given
+word and follows its dependencies. Each file in this form contains one
+comparison. If multiple files define the requested word, the reference is
+ambiguous. Single letters in ordinary scopes retain their scope-local
+meaning.
+
 ## Composing proofs of scopes
 
 At the proof level, the left side supplies the given names and facts. The

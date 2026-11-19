@@ -23,6 +23,7 @@ class LeanUnavailable(RuntimeError):
 
 
 DOMAINS = ("positive", "nonnegative", "negative", "nonpositive", "nonzero", "natural", "prime")
+LINKED_AMOUNTS_HEADER = "-- N linked amount definitions\n"
 
 
 def namespace_for(source):

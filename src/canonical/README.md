@@ -60,8 +60,9 @@ the explicit output file contains clean JSON.
 
 ## File grammar and scope
 
-- A symbol is one Unicode letter. `ε` and `τ` are the reserved reference
-  symbols. Other letters, including `π`, acquire meanings through the scope.
+- Ordinary scope symbols are single Unicode letters. Closed amount definitions
+  can also use word names in the amount position. `ε` and `τ` are the reserved
+  reference symbols. Other names acquire meanings through their definitions.
 - A term contains a base, `↑` or `↓`, and an amount. The documented amount
   form `(x·τ)` is also accepted. Numeric literals, coefficient expressions,
   arbitrary parentheses, native calculus operators, and repetition counts
@@ -78,6 +79,32 @@ the explicit output file contains clean JSON.
 The JSON IR has `version: 1`, a list of `scopes`, and `statements` with source
 line numbers, `lhs`, and `rhs`. A standalone expression has `rhs: null`.
 Each term retains its base, direction, amount, and optional explicit `unit`.
+
+## Closed named amounts and automatic imports
+
+Use an ordinary `.n` file with one comparison at `ε` to define a named
+amount. The left side can use the reference whole and earlier named amounts
+with forward or reverse spins. The right side uses one new name, repeated
+with forward spins. A word name starts with an ASCII letter and can continue
+with ASCII letters, digits, or underscores. Names containing one Unicode
+letter still work inside the comparison.
+
+In [Quarters.n](../../research/canonical/automatic-imports/Quarters.n), Bend
+resolves `half` from [Halves.n](../../research/canonical/automatic-imports/Halves.n).
+It searches sibling `.n` files for closed definitions with the requested
+word on the right. Definitions can themselves refer to other defined words.
+Missing names, ambiguous names, and cycles give errors. The compiler keeps
+the sources in dependency order in the JSON IR, and `n.py lean` checks the
+generated certificate before writing it. The Lean command uses the real
+or amount reading for these closed definitions.
+
+```sh
+python3 n.py solve research/canonical/automatic-imports/Quarters.n
+python3 n.py lean research/canonical/automatic-imports/Quarters.n -o Quarters.lean
+```
+
+Keep `ε↑τ` compact and add spaces around the arrow for a word, as in
+`ε ↑ half`. This spacing is a display convention.
 
 ## Mathematical interpretations
 

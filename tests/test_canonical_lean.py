@@ -319,6 +319,53 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_named_n_amounts_link_plain_files_and_check_the_spin_equalities(self):
+        source_dir = ROOT / "research/canonical/automatic-imports"
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            for filename in ("Halves.n", "Quarters.n"):
+                (temp / filename).write_bytes((source_dir / filename).read_bytes())
+            entry = temp / "Eighths.n"
+            entry.write_text("ε↑quarter ≅ ε ↑ eighth ε ↑ eighth\n", encoding="utf-8")
+            (temp / "Unrelated.n").write_text("A↑a ≅ B↑b\n", encoding="utf-8")
+            ir = compiler.compile_file(entry)
+            self.assertEqual(ir["sources"], [
+                {"file": "Halves.n", "amount": "half"},
+                {"file": "Quarters.n", "amount": "quarter"},
+                {"file": "Eighths.n", "amount": "eighth"},
+            ])
+            from src.canonical.math import solve_scope
+            result = solve_scope(ir["scopes"][0])
+            self.assertEqual(result.status, "solved")
+            self.assertEqual(str(result.solutions[0]["eighth"]), "1/8")
+            output = temp / "Certificate.lean"
+            errors = io.StringIO()
+            with redirect_stderr(errors):
+                code = n.main(["lean", str(entry), "-o", str(output)])
+            self.assertEqual(code, 0, errors.getvalue())
+            self.assertIn("Lean accepted", errors.getvalue())
+            certificate = output.read_text(encoding="utf-8")
+            self.assertIn("theorem «NAmount.spin.eighth»", certificate)
+            self.assertIn("Real.exp («NAmount.eighth») * Real.exp («NAmount.eighth»)", certificate)
+
+    def test_named_n_amounts_reject_missing_ambiguous_and_cyclic_imports(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            halves = temp / "Halves.n"
+            quarters = temp / "Quarters.n"
+            other = temp / "Other.n"
+            quarters.write_text("ε ↑ half ≅ ε ↑ quarter ε ↑ quarter\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "unresolved N amount 'half'"):
+                compiler.compile_file(quarters)
+            halves.write_text("ε↑τ ≅ ε ↑ half ε ↑ half\n", encoding="utf-8")
+            other.write_text("ε↑τ ≅ ε ↑ half\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "ambiguous N amount 'half'.*Halves.n.*Other.n"):
+                lean.emit_source(quarters)
+            other.unlink()
+            halves.write_text("ε ↑ quarter ≅ ε ↑ half ε ↑ half\n", encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "cyclic N amount definition at 'quarter'"):
+                lean.emit_source(quarters)
+
     def test_n_comparison_certificates_check_without_authored_lean_proofs(self):
         source_dir = ROOT / "research/canonical/certificates"
         generated = []

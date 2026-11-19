@@ -1,9 +1,11 @@
 import Base
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
+import bend-kit-files@0.1.0.0/files.bend as Fs
 import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
+import ./CanonicalAuto.bend as Auto
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -134,48 +136,121 @@ def run_legacy_transpile(+path: String, out_opt: Maybe<&2, String>) -> IO(Unit):
     raw : Bytes.Bytes <- read_all_bytes(path)
     report_transpile(path, R.Read.bytes(raw), out_opt)
 
-def report_canonical_check(result: C.Compilation) -> IO(Unit):
-  match result:
-    case C.Rejected{message}:
-      IO.die(Unit, 1, message)
-    case C.Compiled{_, scopes, statements}:
-      IO.print("N syntax valid: " ++ Nat.show(scopes) ++ " scope(s), " ++ Nat.show(statements) ++ " statement/expression(s); semantics not checked")
-
-def report_canonical_transpile(result: C.Compilation, output: Maybe<&2, String>) -> IO(Unit):
-  match result:
-    case C.Rejected{message}:
-      IO.die(Unit, 1, message)
-    case C.Compiled{document, _, _}:
-      emit_target(output, C.document_json(document))
-
-def run_check(path: String) -> IO(Unit):
-  do IO<Unit>:
-    raw : Bytes.Bytes <- read_all_bytes(path)
-    report_canonical_check(C.compile(raw))
-
-def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
-  do IO<Unit>:
-    raw : Bytes.Bytes <- read_all_bytes(path)
-    report_canonical_transpile(C.compile(raw), output)
+type Request is Data:
+  CheckN{}
+  TranspileN{output: Maybe<&2, String>}
+  LeanN{output: Maybe<&2, String>, options: List<&2, L.Option>}
 
 def report_lean(result: L.Output, output: Maybe<&2, String>) -> IO(Unit):
   match result:
-    case L.Generated{source}:
-      emit_target(output, source)
-    case L.Invalid{message}:
-      IO.die(Unit, 2, message)
+    case L.Generated{source}: emit_target(output, source)
+    case L.Invalid{message}: IO.die(Unit, 2, message)
 
-def compile_lean(result: C.Compilation, path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, path: String, request: Request) -> IO(Unit):
+  match request:
+    case CheckN{}:
+      IO.print("N syntax valid: " ++ Nat.show(scopes) ++ " scope(s), " ++ Nat.show(statements) ++ " statement/expression(s); semantics not checked")
+    case TranspileN{output}: emit_target(output, C.document_json(document))
+    case LeanN{output, args}: report_lean(L.emit_parsed(document, path, args), output)
+
+def add_export(parsed: Result<&2, &2, String, Auto.Definition>,
+               definitions: List<&2, Auto.Definition>) -> List<&2, Auto.Definition>:
+  match parsed:
+    case Fail{_}: definitions
+    case Done{+defn}: Auto.add_candidate(Auto.exports_word(defn), defn, definitions)
+
+def read_export(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
+                definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
+  match info:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}:
+      do IO<List<&2, Auto.Definition>>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        return add_export(Auto.parse(raw, file), definitions)
+    case _: IO.pure(List<&2, Auto.Definition>, definitions)
+
+def read_candidate(eligible: Bool, +path: String, file: String,
+                   definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
+  match eligible:
+    case False{}: IO.pure(List<&2, Auto.Definition>, definitions)
+    case True{}:
+      do IO<List<&2, Auto.Definition>>:
+        info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path)
+        read_export(info, path, file, definitions)
+
+def auto_library(names: List<&2, String>, +directory: String, +entry: String,
+                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
+  match names:
+    case Nil{}: IO.pure(List<&2, Auto.Definition>, List.reverse(&2, Auto.Definition, definitions))
+    case Con{+name, rest}:
+      do IO<List<&2, Auto.Definition>>:
+        next : List<&2, Auto.Definition> <- read_candidate(
+          {String.ends_with(name, ".n") && Bool.not(String.eq(name, entry)) : Bool},
+          directory ++ name, name, definitions)
+        auto_library(rest, directory, entry, next)
+
+def linked_lean(definitions: List<&2, Auto.Definition>, output: Maybe<&2, String>, args: List<&2, L.Option>) -> IO(Unit):
+  match args:
+    case Nil{}: emit_target(output, Auto.lean_source(definitions))
+    case Con{L.Option{"--interpretation", "real"}, Nil{}}: emit_target(output, Auto.lean_source(definitions))
+    case Con{L.Option{"--interpretation", "amount"}, Nil{}}: emit_target(output, Auto.lean_source(definitions))
+    case _: IO.die(Unit, 2, "named amount definitions use the real or amount reading with a closed scope")
+
+def report_linked(result: Result<&2, &2, String, List<&2, Auto.Definition>>, request: Request) -> IO(Unit):
+  match result request:
+    case Fail{message} _: IO.die(Unit, 1, message)
+    case Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
+    case Done{definitions} TranspileN{output}: emit_target(output, Auto.document_json(definitions))
+    case Done{definitions} LeanN{output, args}: linked_lean(definitions, output, args)
+
+def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String, entry: String,
+                root: Auto.Definition, request: Request) -> IO(Unit):
   match result:
-    case C.Rejected{message}:
-      IO.die(Unit, 1, message)
-    case C.Compiled{document, _, _}:
-      report_lean(L.emit(document, path, args), output)
+    case Fail{_}: IO.die(Unit, 1, "cannot read the N library beside " ++ entry)
+    case Done{names}:
+      do IO<Unit>:
+        definitions : List<&2, Auto.Definition> <- auto_library(names, directory, entry, Nil{})
+        report_linked(Auto.link(root, definitions), request)
 
-def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+def link_named(named: Bool, +directory: String, entry: String, root: Auto.Definition,
+               original_error: String, request: Request) -> IO(Unit):
+  match named:
+    case False{}: IO.die(Unit, 1, original_error)
+    case True{}:
+      do IO<Unit>:
+        names : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
+        listed_auto(names, directory, entry, root, request)
+
+def parse_named(parsed: Result<&2, &2, String, Auto.Definition>, directory: String, entry: String,
+                original_error: String, request: Request) -> IO(Unit):
+  match parsed:
+    case Fail{_}: IO.die(Unit, 1, original_error)
+    case Done{+defn}: link_named(Auto.uses_words(defn), directory, entry, defn, original_error, request)
+
+def compile_source(parsed: C.Compilation, decoded: C.UTFState, +path: String, request: Request) -> IO(Unit):
+  match parsed:
+    case C.Compiled{document, scopes, statements}:
+      report_source(document, scopes, statements, path, request)
+    case C.Rejected{message}:
+      +entry = L.filename(String.split(path, '/'))
+      parse_named(Auto.parse_utf(decoded, entry), String.take(path, Nat.sub(String.length(path), String.length(entry))),
+        entry, message, request)
+
+def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
+  compile_source(C.compile_unicode(decoded), decoded, path, request)
+
+def run_source(+path: String, request: Request) -> IO(Unit):
   do IO<Unit>:
     raw : Bytes.Bytes <- read_all_bytes(path)
-    compile_lean(C.compile(raw), path, output, args)
+    run_decoded(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), path, request)
+
+def run_check(path: String) -> IO(Unit):
+  run_source(path, CheckN{})
+
+def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
+  run_source(path, TranspileN{output})
+
+def run_lean(path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  run_source(path, LeanN{output, L.parse_options(args)})
 
 def usage() -> String:
   "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"

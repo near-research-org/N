@@ -201,7 +201,7 @@ def inspect_math(args, ir):
 
 
 def transpile_lean(args):
-    from src.canonical.lean import DOMAINS, check_lean, emit_source
+    from src.canonical.lean import DOMAINS, LINKED_AMOUNTS_HEADER, check_lean, emit_source
 
     domains = {}
     for key in DOMAINS:
@@ -217,7 +217,7 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    prove = Path(args.source).resolve().name.endswith(".proof.n")
+    prove = text.startswith(LINKED_AMOUNTS_HEADER) or Path(args.source).resolve().name.endswith(".proof.n")
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):

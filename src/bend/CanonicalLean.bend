@@ -1123,6 +1123,5 @@ def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<
   emit_valid_namespace(namespace_valid(String.split(namespace, '.')), scopes, namespace, options,
     setting("--interpretation", options, "real"), prove)
 
-def emit(+scopes: List<&2, C.Scope>, +path: String, args: List<String>) -> Output:
-  +options = parse_options(args)
+def emit_parsed(scopes: List<&2, C.Scope>, +path: String, +options: List<&2, Option>) -> Output:
   emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, String.ends_with(path, ".proof.n"))
