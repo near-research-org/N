@@ -402,6 +402,34 @@ class ToolchainTests(unittest.TestCase):
             with self.assertRaisesRegex(compiler.CompileError, "differs from its imported scope"):
                 lean.emit_source(conjecture)
 
+    def test_lean_product_round_trip_expands_existing_multiplication_scopes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            original = temp / "Product.lean"
+            original.write_text(
+                "import Mathlib\n\n"
+                "def productProbe (a b c : ℝ) (_ha : 0 < a) (_hb : 0 < b) (_hc : 0 < c)\n"
+                "    (h : a * b = c) : a * b + a = c + a := congrArg (· + a) h\n",
+                encoding="utf-8",
+            )
+            text, reading, metadata = lean.lean_to_n_bundle("productProbe", source=original)
+            self.assertEqual(reading, "amount")
+            self.assertIn("ε↑a ≅ base1l_1_1 ↑ τ", text)
+            self.assertIn("base1l_1_1 ↑ b ≅ ε ↑ product1l_1_1", text)
+            self.assertNotIn("*", text)
+            conjecture = temp / "Product.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            self.assertTrue((temp / "Product.conjecture.n.scope").is_file())
+            generated = lean.emit_source(conjecture, namespace="ProductProbe")
+            self.assertIn("theorem NProduct.multiply_iff", generated)
+            self.assertIn("(a) * (b)", generated)
+            checked, messages = lean.check_lean(generated, root=ROOT)
+            self.assertTrue(checked, messages)
+            rebuilt = temp / "Rebuilt.lean"
+            rebuilt.write_text(generated, encoding="utf-8")
+            again, _, _ = lean.lean_to_n_bundle("NCanonical.ProductProbe.Scope1.proves_line2", source=rebuilt)
+            self.assertEqual(text, again)
+
     def test_n_search_uses_a_mathlib_catalog_theorem(self):
         rows, total, exact = lean.scan_mathlib()
         self.assertGreater(total, len(rows))

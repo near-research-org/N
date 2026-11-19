@@ -227,8 +227,8 @@ def transpile_lean(args):
     )
     source = Path(args.source).resolve()
     conjecture = source.name.endswith((".conjecture.n", ".proof.n"))
-    ordered = Path(str(source) + ".order").is_file()
-    prove = conjecture or ordered or text.startswith(LINKED_AMOUNTS_HEADER)
+    scoped = any(Path(str(source) + suffix).is_file() for suffix in (".scope", ".order"))
+    prove = conjecture or scoped or text.startswith(LINKED_AMOUNTS_HEADER)
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):
@@ -262,23 +262,29 @@ def write_text(text: str, output: Path | None):
             temporary.unlink(missing_ok=True)
 
 
-def write_lean_import(text, order, output):
-    from src.canonical.lean import ORDER_HEADER
+def write_lean_import(text, metadata, output):
+    from src.canonical.lean import ORDER_HEADER, SCOPE_HEADER
 
     if output is None:
-        if order is not None:
-            raise ValueError("Use -o for an ordered import so its scope metadata can sit beside the N source.")
+        if metadata is not None:
+            raise ValueError("Use -o for this import so its scope metadata can sit beside the N source.")
         write_text(text, None)
         return
-    companion = Path(str(output.resolve()) + ".order")
-    existing = companion.exists()
-    if existing and not companion.read_text(encoding="utf-8").startswith(ORDER_HEADER):
-        raise ValueError(f"Existing file at {companion} is not N order metadata.")
-    if order is not None:
-        write_text(order, companion)
+    base = str(output.resolve())
+    companion = Path(base + ".scope")
+    legacy = Path(base + ".order")
+    existing = []
+    for path, header in ((companion, SCOPE_HEADER), (legacy, ORDER_HEADER)):
+        if path.exists():
+            if not path.read_text(encoding="utf-8").startswith(header):
+                raise ValueError(f"Existing file at {path} is not generated N scope metadata.")
+            existing.append(path)
+    if metadata is not None:
+        write_text(metadata, companion)
     write_text(text, output)
-    if existing and order is None:
-        companion.unlink(missing_ok=True)
+    for path in existing:
+        if metadata is None or path == legacy:
+            path.unlink(missing_ok=True)
 
 
 def main(argv=None) -> int:
@@ -289,8 +295,8 @@ def main(argv=None) -> int:
             raise ValueError("The output path must differ from the source path.")
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
-            text, reading, order = lean_to_n_bundle(args.declaration, source=source, bend=args.bend)
-            write_lean_import(text, order, args.output)
+            text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend)
+            write_lean_import(text, metadata, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)
             return 0
         if args.command == "lean-library":

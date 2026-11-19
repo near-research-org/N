@@ -43,27 +43,40 @@ def arguments(text: String) -> Maybe<&2, List<&2, Lemmas.Argument>>:
       Bool.pick(Maybe<&2, List<&2, Lemmas.Argument>>, letter(cp),
         add_argument(Lemmas.Variable{Char.show(Chr{cp})}, arguments(tail)), None{})
 
-def add_spin(valid: Bool, base: String, forward: Bool, amount: String,
-             rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
-  match valid rest:
-    case True{} Some{terms}: Some{Con{C.Spin{base, forward, amount, False{}}, terms}}
-    case _ _: None{}
-
 def amount_name(+cp: U32) -> String:
   Bool.pick(String, U32.is_eq(cp, 49), "τ", Bool.pick(String, U32.is_eq(cp, 64), "ε", Char.show(Chr{cp})))
 
-def read_rotation(+sign: U32, +cp: U32, base: String,
+def product_tail(+cp: U32, tail: Maybe<&2, String>) -> Maybe<&2, String>:
+  match tail:
+    case Some{rest}:
+      Bool.pick(Maybe<&2, String>, {letter(cp) || U32.is_eq(cp, 49) || U32.is_eq(cp, 64) : Bool},
+        Some{C.join("*", amount_name(cp), rest)}, None{})
+    case None{}: None{}
+
+def amounts(parts: List<&2, String>) -> Maybe<&2, String>:
+  match parts:
+    case Con{SCon{Chr{cp}, SNil{}}, rest}: product_tail(cp, amounts(rest))
+    case Nil{}: Some{""}
+    case _: None{}
+
+def add_spin(valid: Bool, base: String, forward: Bool, amount: Maybe<&2, String>,
+             rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
+  match valid amount rest:
+    case True{} Some{value} Some{terms}: Some{Con{C.Spin{base, forward, value, False{}}, terms}}
+    case _ _ _: None{}
+
+def read_rotation(+sign: U32, base: String, +product: String,
                   rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
   +forward = U32.is_eq(sign, 43)
-  add_spin({(forward || U32.is_eq(sign, 45)) && (letter(cp) || U32.is_eq(cp, 49) || U32.is_eq(cp, 64)) : Bool},
-    base, forward, amount_name(cp), rest)
+  add_spin({(forward || U32.is_eq(sign, 45)) && Bool.not(String.is_empty(product)) : Bool},
+    base, forward, amounts(String.split(product, '*')), rest)
 
 def read_spin(token: String, rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
   match token:
-    case SCon{Chr{sign}, SCon{Chr{cp}, SNil{}}}:
-      read_rotation(sign, cp, "ε", rest)
-    case SCon{Chr{+base}, SCon{Chr{sign}, SCon{Chr{cp}, SNil{}}}}:
-      Bool.pick(Maybe<&2, List<&2, C.Term>>, letter(base), read_rotation(sign, cp, Char.show(Chr{base}), rest), None{})
+    case SCon{Chr{43}, payload}: read_rotation(43, "ε", payload, rest)
+    case SCon{Chr{45}, payload}: read_rotation(45, "ε", payload, rest)
+    case SCon{Chr{+base}, SCon{Chr{sign}, payload}}:
+      Bool.pick(Maybe<&2, List<&2, C.Term>>, letter(base), read_rotation(sign, Char.show(Chr{base}), payload, rest), None{})
     case _: None{}
 
 def terms(tokens: List<&2, String>) -> Maybe<&2, List<&2, C.Term>>:

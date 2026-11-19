@@ -54,6 +54,27 @@ def sequent_order(sequent: Sequent) -> Bool:
   match sequent:
     case Sequent{premises, goal}: {ordered(goal) || has_order(premises) : Bool}
 
+def products(terms: List<&2, C.Term>) -> Bool:
+  match terms:
+    case Nil{}: False{}
+    case Con{C.Spin{_, _, amount, _}, rest}: {String.contains(amount, "*") || products(rest) : Bool}
+
+def statement_product(statement: C.Statement) -> Bool:
+  match statement:
+    case C.Statement{_, left, right}: {products(left) || products(right) : Bool}
+
+def comparisons_product(comparisons: List<&2, Comparison>) -> Bool:
+  match comparisons:
+    case Nil{}: False{}
+    case Con{Comparison{_, statement}, rest}: {statement_product(statement) || comparisons_product(rest) : Bool}
+
+def sequent_product(sequent: Sequent) -> Bool:
+  match sequent:
+    case Sequent{premises, Comparison{_, goal}}: {statement_product(goal) || comparisons_product(premises) : Bool}
+
+def scoped_import(+sequent: Sequent) -> Bool:
+  {sequent_order(sequent) || sequent_product(sequent) : Bool}
+
 def statement_epsilon(statement: C.Statement) -> Bool:
   match statement:
     case C.Statement{_, left, right}: Bool.and(Search.epsilon_terms(left), Search.epsilon_terms(right))
@@ -136,11 +157,19 @@ def unify_term(same_spin: Bool, +formal: String, actual: String,
       bind_or_check({String.eq(formal, "τ") || String.eq(formal, "ε") : Bool},
         formal, actual, lookup(bindings, formal), bindings)
 
+def unify_factors(formal: List<&2, String>, actual: List<&2, String>,
+                  pending: Maybe<&2, List<&2, Binding>>) -> Maybe<&2, List<&2, Binding>>:
+  match formal actual pending:
+    case Nil{} Nil{} Some{bindings}: Some{bindings}
+    case Con{a, tail} Con{b, rest} Some{bindings}:
+      unify_factors(tail, rest, unify_term(True{}, a, b, bindings))
+    case _ _ _: None{}
+
 def unify_spin(base_match: Maybe<&2, List<&2, Binding>>, same_direction: Bool, formal: String,
                actual: String) -> Maybe<&2, List<&2, Binding>>:
-  match base_match:
-    case None{}: None{}
-    case Some{bindings}: unify_term(same_direction, formal, actual, bindings)
+  match base_match same_direction:
+    case Some{bindings} True{}: unify_factors(String.split(formal, '*'), String.split(actual, '*'), Some{bindings})
+    case _ _: None{}
 
 def same_base_kind(+formal: String, +actual: String) -> Bool:
   {Bool.not(String.eq(formal, "τ") || String.eq(actual, "τ")) &&

@@ -23,6 +23,7 @@ class LeanUnavailable(RuntimeError):
 
 
 ORDER_HEADER = "N order 1\n"
+SCOPE_HEADER = "N scope 1\n"
 DOMAINS = ("positive", "nonnegative", "negative", "nonpositive", "nonzero", "natural", "prime")
 LINKED_AMOUNTS_HEADER = "-- N linked amount definitions\n"
 
@@ -233,14 +234,14 @@ def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
         if result.returncode or not output.is_file():
             raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
         _, reading, _, statement = rows[0].split("\t", 3)
-        order = ORDER_HEADER + rows[0] + "\n" if "<" in statement or "~" in statement else None
-        return output.read_text(encoding="utf-8"), reading, order
+        metadata = SCOPE_HEADER + rows[0] + "\n" if any(c in statement for c in "<~*") else None
+        return output.read_text(encoding="utf-8"), reading, metadata
 
 
 def lean_to_n(declaration, *, source=None, bend=None, root=ROOT):
-    text, reading, order = lean_to_n_bundle(declaration, source=source, bend=bend, root=root)
-    if order is not None:
-        raise LeanEmitError("Ordered imports require their scope metadata; use lean_to_n_bundle or from-lean -o.")
+    text, reading, metadata = lean_to_n_bundle(declaration, source=source, bend=bend, root=root)
+    if metadata is not None:
+        raise LeanEmitError("This import requires scope metadata; use lean_to_n_bundle or from-lean -o.")
     return text, reading
 
 

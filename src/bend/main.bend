@@ -9,7 +9,7 @@ import ./CanonicalAuto.bend as Auto
 import ./CanonicalWords.bend as Words
 import ./CanonicalLemmaSearch.bend as Lemmas
 import ./CanonicalLeanImport.bend as Imports
-import ./CanonicalOrder.bend as Order
+import ./CanonicalScopedImport.bend as ScopedImport
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -179,8 +179,8 @@ def read_proof_file(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, f
         return add_proof_file(Words.compile(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), file, library)
     case _: IO.pure(List<&2, Lemmas.Candidate>, library)
 
-def read_native_proof(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: String, file: String,
-                      library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
+def read_native_without_scope(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: String, file: String,
+                              library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
   match sidecar:
     case Done{Fs.Info{Fs.Regular{}, _, _}}: IO.pure(List<&2, Lemmas.Candidate>, library)
     case _:
@@ -188,12 +188,21 @@ def read_native_proof(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: Str
         info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path)
         read_proof_file(info, path, file, library)
 
+def read_native_proof(sidecar: Result<&1, &1, U32 & String, Fs.Info>, +path: String, file: String,
+                      library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
+  match sidecar:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}: IO.pure(List<&2, Lemmas.Candidate>, library)
+    case _:
+      do IO<List<&2, Lemmas.Candidate>>:
+        older_scope : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
+        read_native_without_scope(older_scope, path, file, library)
+
 def proof_library(names: List<&2, String>, +directory: String, library: List<&2, Lemmas.Candidate>) -> IO(List<&2, Lemmas.Candidate>):
   match names:
     case Nil{}: IO.pure(List<&2, Lemmas.Candidate>, library)
     case Con{+name, rest}:
       do IO<List<&2, Lemmas.Candidate>>:
-        sidecar : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(directory ++ name ++ ".order")
+        sidecar : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(directory ++ name ++ ".scope")
         next : List<&2, Lemmas.Candidate> <- read_native_proof(sidecar, directory ++ name, name, library)
         proof_library(rest, directory, next)
 
@@ -381,45 +390,58 @@ def run_check(path: String) -> IO(Unit):
 def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
   run_source(path, TranspileN{output})
 
-def emit_order_request(valid: Bool, candidate: Lemmas.Candidate, +path: String,
+def emit_scope_request(valid: Bool, candidate: Lemmas.Candidate, +path: String,
                         options: List<&2, L.Option>, output: Maybe<&2, String>) -> IO(Unit):
   match valid:
-    case False{}: IO.die(Unit, 1, "the ordered N source differs from its imported scope; reimport the Lean statement")
+    case False{}: IO.die(Unit, 1, "the N source differs from its imported scope; reimport the Lean statement")
     case True{}:
       +entry = L.filename(String.split(path, '/'))
       +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
       do IO<Unit>:
         library : List<&2, Lemmas.Candidate> <- lean_catalog(directory)
-        emit_scoped_lean(Order.emit(candidate, path, options, library), Nil{}, output)
+        emit_scoped_lean(ScopedImport.emit(candidate, path, options, library), Nil{}, output)
 
-def checked_order_source(decoded: C.UTFState, rows: List<&2, Lemmas.Candidate>, path: String,
+def checked_scope_source(decoded: C.UTFState, rows: List<&2, Lemmas.Candidate>, path: String,
                           options: List<&2, L.Option>, output: Maybe<&2, String>) -> IO(Unit):
   match decoded rows:
     case C.UTF{True{}, 0, _, _, reversed} Con{Lemmas.Candidate{origin, +sequent}, Nil{}}:
-      emit_order_request({Lemmas.sequent_order(sequent) && String.eq(String.reverse(reversed), Order.source(sequent)) : Bool},
+      emit_scope_request({Lemmas.scoped_import(sequent) && String.eq(String.reverse(reversed), ScopedImport.source(sequent)) : Bool},
         Lemmas.Candidate{origin, sequent}, path, options, output)
-    case _ _: IO.die(Unit, 1, "invalid order metadata beside the N source")
+    case _ _: IO.die(Unit, 1, "invalid scope metadata beside the N source")
 
-def read_order_request(info: Result<&1, &1, U32 & String, Fs.Info>, +sidecar: String, +path: String,
+def read_imported_scope(sidecar: String, +path: String, output: Maybe<&2, String>,
+                        options: List<&2, L.Option>) -> IO(Unit):
+  do IO<Unit>:
+    raw : Bytes.Bytes <- read_all_bytes(path)
+    metadata : Bytes.Bytes <- read_all_bytes(sidecar)
+    checked_scope_source(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}),
+      Imports.catalog(String.lines(Bytes.to_string(metadata))), path, options, output)
+
+def read_scope_request(info: Result<&1, &1, U32 & String, Fs.Info>, sidecar: String, path: String,
                         output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
   match info:
-    case Done{Fs.Info{Fs.Regular{}, _, _}}:
-      do IO<Unit>:
-        raw : Bytes.Bytes <- read_all_bytes(path)
-        metadata : Bytes.Bytes <- read_all_bytes(sidecar)
-        checked_order_source(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}),
-          Imports.catalog(String.lines(Bytes.to_string(metadata))), path, options, output)
+    case Done{Fs.Info{Fs.Regular{}, _, _}}: read_imported_scope(sidecar, path, output, options)
     case _: run_source(path, LeanN{output, options})
 
+def read_scoped_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String,
+                       output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
+  match info:
+    case Done{Fs.Info{Fs.Regular{}, _, _}}:
+      read_imported_scope(path ++ ".scope", path, output, options)
+    case _:
+      +sidecar = path ++ ".order"
+      do IO<Unit>:
+        older_scope : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(sidecar)
+        read_scope_request(older_scope, sidecar, path, output, options)
+
 def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
-  +sidecar = path ++ ".order"
   do IO<Unit>:
-    info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(sidecar)
-    read_order_request(info, sidecar, path, output, L.parse_options(args))
+    info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
+    read_scoped_source(info, path, output, L.parse_options(args))
 
 def emit_import(rows: List<&2, Lemmas.Candidate>, output: Maybe<&2, String>) -> IO(Unit):
   match rows:
-    case Con{Lemmas.Candidate{_, sequent}, Nil{}}: emit_target(output, Order.source(sequent))
+    case Con{Lemmas.Candidate{_, sequent}, Nil{}}: emit_target(output, ScopedImport.source(sequent))
     case _: IO.die(Unit, 1, "expected one supported Lean comparison statement")
 
 def run_import(path: String, output: Maybe<&2, String>) -> IO(Unit):

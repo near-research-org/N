@@ -59,8 +59,15 @@ structure Spin where
 def Spin.render (spin : Spin) : String :=
   spin.base.getD "" ++ (if spin.forward then "+" else "-") ++ spin.atom
 
+def productSpins (left right : List Spin) : List Spin :=
+  left.flatMap fun a => right.map fun b => ⟨none, a.forward == b.forward, a.atom ++ "*" ++ b.atom⟩
+
 partial def signedSum (encode : Expr → Array Expr → MetaM (Option String))
     (e : Expr) (vars : Array Expr) (forward : Bool := true) : MetaM (Option (List Spin)) := do
+  if let some (a, b) ← standardBinary e ``HMul.hMul then
+    let some lhs ← signedSum encode a vars forward | return none
+    let some rhs ← signedSum encode b vars | return none
+    return some (productSpins lhs rhs)
   if let some (a, b) ← standardBinary e ``HAdd.hAdd then
     let some lhs ← signedSum encode a vars forward | return none
     let some rhs ← signedSum encode b vars forward | return none

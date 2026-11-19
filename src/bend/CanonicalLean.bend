@@ -80,13 +80,18 @@ def add_name(+name: String, +names: List<&2, String>) -> List<&2, String>:
 def sort_names(names: List<&2, String>) -> List<&2, String>:
   List.sort(~String, ~String.is_le, names)
 
+def collect_amounts(factors: List<&2, String>, names: List<&2, String>) -> List<&2, String>:
+  match factors:
+    case Nil{}: names
+    case Con{factor, rest}: collect_amounts(rest, add_name(factor, names))
+
 def collect_terms(terms: List<&2, C.Term>, bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
   match terms bases_only:
     case Nil{} _: names
     case Con{C.Spin{base, _, _, _}, rest} True{}:
       collect_terms(rest, True{}, add_name(base, names))
     case Con{C.Spin{base, _, amount, _}, rest} False{}:
-      collect_terms(rest, False{}, add_name(amount, add_name(base, names)))
+      collect_terms(rest, False{}, collect_amounts(String.split(amount, '*'), add_name(base, names)))
 
 def collect(statements: List<&2, C.Statement>, +bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
   match statements:
@@ -111,8 +116,17 @@ def scalar_of(whole: Bool, epsilon: Bool, amount: String, one: String) -> String
     case False{} True{}: "Real.exp 1"
     case False{} False{}: ident(amount)
 
-def scalar(+amount: String, one: String) -> String:
+def scalar_atom(+amount: String, one: String) -> String:
   scalar_of(String.eq(amount, "τ"), String.eq(amount, "ε"), amount, one)
+
+def scalar_factors(factors: List<&2, String>) -> String:
+  match factors:
+    case Nil{}: ""
+    case Con{factor, rest}: C.join(" * ", "(" ++ scalar_atom(factor, "(1 : ℝ)") ++ ")", scalar_factors(rest))
+
+def scalar(+amount: String, one: String) -> String:
+  Bool.pick(String, String.contains(amount, "*"),
+    "(" ++ scalar_factors(String.split(amount, '*')) ++ ")", scalar_atom(amount, one))
 
 def power_of(forward: Bool, epsilon: Bool, whole: Bool, amount: String) -> String:
   match forward epsilon whole:
@@ -120,7 +134,7 @@ def power_of(forward: Bool, epsilon: Bool, whole: Bool, amount: String) -> Strin
     case True{} False{} _: scalar(amount, "(1 : ℝ)")
     case False{} True{} _: "(-(Real.exp 1))"
     case False{} False{} True{}: "(-((1 : ℝ)))"
-    case False{} False{} False{}: "(-" ++ ident(amount) ++ ")"
+    case False{} False{} False{}: "(-" ++ scalar(amount, "(1 : ℝ)") ++ ")"
 
 def real_power(forward: Bool, +amount: String) -> String:
   power_of(forward, String.eq(amount, "ε"), String.eq(amount, "τ"), amount)
@@ -793,8 +807,11 @@ def import_power_rules(args: List<&2, Lemmas.Argument>, +bindings: List<&2, Lemm
       ", Real.rpow_add " ++ positive_argument(formal, bindings) ++ import_power_rules(rest, bindings)
     case Con{_, rest}: import_power_rules(rest, bindings)
 
-def import_normalization(args: List<&2, Lemmas.Argument>, bindings: List<&2, Lemmas.Binding>) -> String:
-  "[sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, Real.exp_add" ++ import_power_rules(args, bindings) ++ "]"
+def import_normalization(args: List<&2, Lemmas.Argument>, bindings: List<&2, Lemmas.Binding>,
+                         products: Bool) -> String:
+  "[sub_eq_add_neg, neg_add, neg_neg, add_assoc, mul_assoc, Real.exp_add" ++
+    Bool.pick(String, products, ", add_mul, mul_add, neg_mul, mul_neg, one_mul, mul_one, add_comm, add_left_comm", "") ++
+    import_power_rules(args, bindings) ++ "]"
 
 def external_arguments(args: List<&2, Lemmas.Argument>, +evidence: List<&2, Lemmas.Use>,
                        +bindings: List<&2, Lemmas.Binding>, +normalization: String) -> String:
@@ -817,8 +834,8 @@ def quoted_name(parts: List<&2, String>) -> String:
     case Con{part, rest}: C.join(".", "«" ++ part ++ "»", quoted_name(rest))
 
 def mathlib_tactic(+indent: String, +theorem_name: String, +args: List<&2, Lemmas.Argument>, reverse: Bool,
-                   +bindings: List<&2, Lemmas.Binding>, evidence: List<&2, Lemmas.Use>) -> String:
-  +normalization = import_normalization(args, bindings)
+                   +bindings: List<&2, Lemmas.Binding>, evidence: List<&2, Lemmas.Use>, products: Bool) -> String:
+  +normalization = import_normalization(args, bindings, products)
   indent ++ "-- N applied Lean theorem " ++ theorem_name ++ "\n" ++ indent ++ "simpa only " ++ normalization ++ " using " ++
     oriented(reverse, "(@_root_." ++ quoted_name(String.split(theorem_name, '.')) ++
       external_arguments(args, evidence, bindings, normalization) ++ ")") ++ "\n\n"
@@ -841,7 +858,7 @@ def render_application(application: Lemmas.Application, +name: String, +names: L
           substituted_args(formals, bindings) ++ substituted_domains(formals, bindings) ++ evidence_args(evidence) ++ ")") ++ "\n\n")
     case Lemmas.Application{Lemmas.LeanApplication{theorem_name, args}, _, reverse, bindings, evidence}:
       proof_declaration(name, names, reading, assumptions, goal,
-        mathlib_tactic("  ", theorem_name, args, reverse, bindings, evidence))
+        mathlib_tactic("  ", theorem_name, args, reverse, bindings, evidence, False{}))
 
 def render_search(application: Maybe<&2, Lemmas.Application>, +name: String, +names: List<&2, String>,
                   bases: List<&2, String>, +reading: Reading, assumptions: String,

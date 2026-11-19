@@ -260,11 +260,18 @@ python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean -o Rectangl
 
 An imported strict comparison introduces a fresh positive turn on the right.
 For example, Lean's `a < b` appears as `ε↑b ε↓a ≅ ε ↑ step1`. A weak comparison
-projects to an equality scope and a forward-turn scope. With `-o`, the importer
-writes a `.order` companion beside the N source to preserve the binding of
-each witness and the roles of the alternative scopes. Keep the pair together
-when recompiling. The Lean output proves the witness form and checks its
-translation back to the original order relation.
+projects to an equality scope and a forward-turn scope. The Lean output
+proves the witness form and checks its translation back to the original
+order relation.
+
+A product introduces a base at the first factor's value and turns that base
+by the other factor. The result is a positive magnitude, so signed expressions
+can compose or reverse product turns. Lean checks that this construction
+realizes multiplication.
+
+With `-o`, the importer writes a `.scope` companion for order and product
+constructions. It preserves the roles of the alternative scopes, witnesses,
+and intermediate names. Keep the pair together when recompiling.
 
 Build a reusable Mathlib catalog beside the N conjectures that should use it.
 
