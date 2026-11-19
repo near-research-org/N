@@ -195,7 +195,7 @@ class CanonicalMathTests(unittest.TestCase):
             scope(equation([term("ε", "0")], [epsilon("τ")])),
             scope(equation([term("ε", "x", True)], [epsilon("τ")])),
             scope(equation([term("ε", "x", unit="a")], [epsilon("τ")])),
-            scope(equation([term("ε", "xy")], [epsilon("τ")])),
+            scope(equation([term("ε", "x-y")], [epsilon("τ")])),
         ]:
             with self.subTest(malformed=malformed), self.assertRaises(CanonicalMathError):
                 translate_scope(malformed)

@@ -46,7 +46,7 @@ def codepoint(s: String) -> U32:
     case SNil{}: 0
 
 def ident(+s: String) -> String:
-  Bool.pick(String, identifier_letter(codepoint(s)), s, "«" ++ s ++ "»")
+  Bool.pick(String, {Nat.is_eq(String.length(s), 1n) && identifier_letter(codepoint(s)) : Bool}, s, "«" ++ s ++ "»")
 
 def hex_digit(+n: U32) -> String:
   Char.show(Chr{Bool.pick(U32, (n < 10 : U32), (48 + n : U32), (55 + n : U32))})
@@ -61,7 +61,8 @@ def hex_label(+n: U32) -> String:
   hex(Bool.pick(Nat, (n < 65536 : U32), 4n, Bool.pick(Nat, (n < 1048576 : U32), 5n, 6n)), n)
 
 def tag(+name: String) -> String:
-  Bool.pick(String, ascii_letter(codepoint(name)), name, "u" ++ hex_label(codepoint(name)))
+  Bool.pick(String, Nat.is_gt(String.length(name), 1n), "word_" ++ name,
+    Bool.pick(String, ascii_letter(codepoint(name)), name, "u" ++ hex_label(codepoint(name))))
 
 def reserved(+name: String) -> Bool:
   {String.eq(name, "ε") || String.eq(name, "τ") : Bool}
@@ -75,7 +76,7 @@ def add_name(+name: String, +names: List<&2, String>) -> List<&2, String>:
   add_unreserved(Bool.or(reserved(name), List.contains(~String, ~String.eq, names, name)), name, names)
 
 def sort_names(names: List<&2, String>) -> List<&2, String>:
-  List.sort(~String, ~(x => y => (codepoint(x) <= codepoint(y) : U32)), names)
+  List.sort(~String, ~String.is_le, names)
 
 def collect_terms(terms: List<&2, C.Term>, bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
   match terms bases_only:
@@ -182,8 +183,9 @@ def value(reading: Reading, terms: List<&2, C.Term>) -> String:
 def source_terms(terms: List<&2, C.Term>) -> String:
   match terms:
     case Nil{}: ""
-    case Con{C.Spin{base, forward, +amount, unit}, rest}:
-      C.join(" ", base ++ Bool.pick(String, forward, "↑", "↓") ++
+    case Con{C.Spin{+base, forward, +amount, unit}, rest}:
+      +gap = Bool.pick(String, {Nat.is_gt(String.length(base), 1n) || Nat.is_gt(String.length(amount), 1n) : Bool}, " ", "")
+      C.join(" ", base ++ gap ++ Bool.pick(String, forward, "↑", "↓") ++ gap ++
         Bool.pick(String, unit, "(" ++ amount ++ "·τ)", amount), source_terms(rest))
 
 def source_line(left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
@@ -1123,6 +1125,5 @@ def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<
   emit_valid_namespace(namespace_valid(String.split(namespace, '.')), scopes, namespace, options,
     setting("--interpretation", options, "real"), prove)
 
-def emit(+scopes: List<&2, C.Scope>, +path: String, args: List<String>) -> Output:
-  +options = parse_options(args)
+def emit_parsed(scopes: List<&2, C.Scope>, +path: String, +options: List<&2, Option>) -> Output:
   emit_options(scopes, setting("--namespace", options, path_namespace(path)), options, String.ends_with(path, ".proof.n"))

@@ -100,9 +100,11 @@ def render_statement(statement: dict) -> str:
         rendered = []
         for term in terms:
             amount = term["amount"]
+            arrow = "↑" if term["direction"] == 1 else "↓"
+            gap = " " if len(amount) > 1 or len(term["base"]) > 1 else ""
             if term.get("unit") == "τ":
                 amount = f"({amount}·τ)"
-            rendered.append(term["base"] + ("↑" if term["direction"] == 1 else "↓") + amount)
+            rendered.append(gap.join((term["base"], arrow, amount)))
         return " ".join(rendered)
 
     lhs = side(statement["lhs"])

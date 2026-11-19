@@ -60,8 +60,8 @@ the explicit output file contains clean JSON.
 
 ## File grammar and scope
 
-- A symbol is one Unicode letter. `ε` and `τ` are the reserved reference
-  symbols. Other letters, including `π`, acquire meanings through the scope.
+- Symbols can be single Unicode letters or word names in either the base
+  or amount position. `ε` and `τ` are the reserved reference symbols.
 - A term contains a base, `↑` or `↓`, and an amount. The documented amount
   form `(x·τ)` is also accepted. Numeric literals, coefficient expressions,
   arbitrary parentheses, native calculus operators, and repetition counts
@@ -78,6 +78,36 @@ the explicit output file contains clean JSON.
 The JSON IR has `version: 1`, a list of `scopes`, and `statements` with source
 line numbers, `lhs`, and `rhs`. A standalone expression has `rhs: null`.
 Each term retains its base, direction, amount, and optional explicit `unit`.
+
+## Word names and automatic imports
+
+A word name starts with an ASCII letter and can continue with ASCII letters,
+digits, or underscores. A word first introduced on the right is local to that
+scope. A word first used on the left asks the compiler to find its definition.
+Single-letter symbols use their ordinary scope rules. Separate scopes can
+therefore use the same word with different meanings.
+
+A comparison can supply a library definition when it introduces one word at
+`ε` through one or more forward spins on the right. Its left may use `τ`
+and other named amounts with forward or reverse spins. This can be one line
+in a larger N file. Ordinary scopes can use the resulting amount in
+comparisons, functions, calculus views, and proofs.
+
+In [Quarters.n](../../research/canonical/automatic-imports/Quarters.n), Bend
+resolves `half` from [Halves.n](../../research/canonical/automatic-imports/Halves.n).
+Bend searches sibling `.n` files and follows dependencies. Missing names,
+ambiguous names, and cycles give errors. The compiler includes each imported
+comparison in the scope that uses it and records its source in the JSON IR.
+`n.py lean` checks the imported equalities before writing the output.
+
+```sh
+python3 n.py solve research/canonical/automatic-imports/Quarters.n
+python3 n.py lean research/canonical/automatic-imports/Quarters.n -o Quarters.lean
+```
+
+Keep `ε↑τ` compact and add spaces around the arrow for a word, as in
+`ε ↑ half`. Separate adjacent terms with a space in a comparison that uses
+word names.
 
 ## Mathematical interpretations
 

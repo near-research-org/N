@@ -37,13 +37,13 @@ class CanonicalFrontendTests(unittest.TestCase):
     def tearDownClass(cls):
         cls.temp.cleanup()
 
-    def run_source(self, source, command="transpile", output=None):
+    def run_source(self, source, command="transpile", output=None, *, timeout=20):
         source_file = Path(self.temp.name) / "input.n"
         source_file.write_bytes(source.encode("utf-8") if isinstance(source, str) else source)
         args = [str(self.binary), command, str(source_file)]
         if output is not None:
             args.append(str(output))
-        return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=20)
+        return subprocess.run(args, cwd=ROOT, capture_output=True, text=True, timeout=timeout)
 
     def ir(self, source):
         result = self.run_source(source)
@@ -136,7 +136,8 @@ class CanonicalFrontendTests(unittest.TestCase):
     def test_binary_requires_explicit_legacy_command(self):
         raw = (ROOT / "src/bend/test/holds.n").read_bytes()
         self.assertNotEqual(self.run_source(raw, "check").returncode, 0)
-        legacy = self.run_source(raw, "legacy-check")
+        # The retained proof kernel can take longer than syntax checking.
+        legacy = self.run_source(raw, "legacy-check", timeout=90)
         self.assertEqual(legacy.returncode, 0, legacy.stdout + legacy.stderr)
         self.assertIn("hold", legacy.stdout)
 

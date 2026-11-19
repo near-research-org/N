@@ -19,8 +19,9 @@ from src.canonical.lean import LeanUnavailable
 
 
 def symbol_name(value: str) -> str:
-    if len(value) != 1 or not value.isalpha() or value in {"ε", "τ"}:
-        raise argparse.ArgumentTypeError("Use one variable letter; ε and τ are reserved.")
+    is_name = (len(value) == 1 and value.isalpha()) or re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", value)
+    if not is_name or value in {"ε", "τ"}:
+        raise argparse.ArgumentTypeError("Use a variable letter or a word name; ε and τ are reserved.")
     return value
 
 
@@ -201,7 +202,7 @@ def inspect_math(args, ir):
 
 
 def transpile_lean(args):
-    from src.canonical.lean import DOMAINS, check_lean, emit_source
+    from src.canonical.lean import DOMAINS, LINKED_AMOUNTS_HEADER, check_lean, emit_source
 
     domains = {}
     for key in DOMAINS:
@@ -217,7 +218,7 @@ def transpile_lean(args):
         ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
         scope=args.scope, bend=args.bend,
     )
-    prove = Path(args.source).resolve().name.endswith(".proof.n")
+    prove = text.startswith(LINKED_AMOUNTS_HEADER) or Path(args.source).resolve().name.endswith(".proof.n")
     if not prove:
         write_text(text, args.output)
     if not (args.check or prove):
