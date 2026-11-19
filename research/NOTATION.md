@@ -215,6 +215,22 @@ Select the varying input with `--integrate x` in the
 The output must be uniquely determined almost everywhere between the
 endpoints and integrable there.
 
+### Relating a state to its slope
+
+Given a real state `y`, introduce a slope `s`:
+
+```text
+ε↑y ≅ ε↑s
+```
+
+This scope gives \(s=y\). For an ODE, use the current value of a
+trajectory \(y(t)\) as the given state and require its derivative
+at \(t\) to equal the scope's output. Here that gives \(y'=y\).
+With initial value \(y(0)=1\), the unique real-line solution is
+\(y(t)=e^t\). The
+[Lean transpiler](../src/canonical/README.md#state-a-first-order-ode)
+selects the state with `--ode-state y`.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies

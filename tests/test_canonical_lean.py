@@ -205,6 +205,7 @@ class CliTests(unittest.TestCase):
         self.assertNotIn("Scope1.Limit", out)
         self.assertNotIn("Scope1.HasDerivative", out)
         self.assertNotIn("Scope1.Integral", out)
+        self.assertNotIn("Scope1.SolvesODE", out)
 
     def test_lean_command_forwards_shrinking_input(self):
         code, out, err = self.run_cli("lean", "example.n", "--input", "a", "--then", "c",
@@ -226,6 +227,13 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("def Scope1.Integral (start finish : ℝ) (total : ℝ) : Prop", out)
         self.assertIn("IntervalIntegrable family volume start finish", out)
+
+    def test_lean_command_forwards_ode_inputs(self):
+        code, out, err = self.run_cli("lean", "example.n", "--input", "A", "--input", "a",
+                                      "--then", "c", "--ode-state", "a", "--ode-time", "A")
+        self.assertEqual(code, 0, err)
+        self.assertIn("def Scope1.SolvesODE (times : Set ℝ) (trajectory : ℝ → ℝ)", out)
+        self.assertIn("Scope1.Graph point (trajectory point) slope", out)
 
     def test_invalid_function_and_calculus_options_are_rejected(self):
         cases = [
@@ -251,6 +259,17 @@ class CliTests(unittest.TestCase):
              "only one --integrate"),
             ("ε↑x ≅ ε↑y\n\nε↑u ≅ ε↑v", ["--input", "x", "--then", "v", "--integrate", "x"],
              "a selected scope containing both"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--ode-time", "x"],
+             "--ode-time requires --ode-state"),
+            ("ε↑x ≅ ε↑y", ["--then", "y", "--ode-state", "x"], "requires a given --input"),
+            ("ε↑x ε↑t ≅ ε↑y", ["--input", "x", "--input", "t", "--then", "y", "--ode-state", "x",
+                                "--ode-time", "t", "--ode-time", "t"], "only one --ode-time"),
+            ("ε↑x ≅ ε↑y", ["--input", "x", "--then", "y", "--ode-state", "x", "--ode-time", "x"],
+             "time must be distinct"),
+            ("ε↑x ≅ ε↑y ε↑z", ["--input", "x", "--then", "y", "--then", "z", "--ode-state", "x"],
+             "exactly one --then slope"),
+            ("ε↑x ≅ ε↑y\n\nε↑t ≅ ε↑z", ["--input", "x", "--input", "t", "--then", "y",
+                                       "--ode-state", "x", "--ode-time", "t"], "requires a selected scope"),
         ]
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Result.n"
@@ -282,6 +301,57 @@ class CliTests(unittest.TestCase):
 
 @unittest.skipUnless(toolchain_available(), "needs Bend 2 and the built pinned Mathlib")
 class ToolchainTests(unittest.TestCase):
+    def test_scalar_odes_certify_autonomous_and_time_dependent_ivps(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Equation.n"
+            source.write_text("ε↑y ≅ ε↑s\n", encoding="utf-8")
+            growth_lean = lean.emit_source(source, namespace="Growth", reading="amount",
+                                           inputs=["y"], results=["s"], ode_state=["y"])
+            source.write_text("ε↑t ε↑y ε↑a ≅ ε↑s\n\nε↑a ≅ ε↑s\n", encoding="utf-8")
+            affine_lean = lean.emit_source(source, namespace="Affine", reading="amount",
+                                           inputs=["a", "t", "y"], results=["s"], ode_state=["y"],
+                                           ode_time=["t"])
+            self.assertIn("Scope1.Graph a point (trajectory point) slope", affine_lean)
+            self.assertNotIn("Scope2.SolvesODE", affine_lean)
+        proof = """
+open NCanonical
+
+theorem exponential_ivp : Growth.Scope1.SolvesIVP Set.univ 0 1 Real.exp := by
+  refine ⟨Set.mem_univ _, Real.exp_zero, ?_⟩
+  intro t _
+  have graph : Growth.Scope1.Graph (Real.exp t) (Real.exp t) := ⟨rfl⟩
+  exact ⟨_, ⟨_, graph, fun _ facts => facts.line1.symm⟩, graph, Real.hasDerivAt_exp t⟩
+
+example (f : ℝ → ℝ) (solves : Growth.Scope1.SolvesIVP Set.univ 0 1 f) : f = Real.exp := by
+  obtain ⟨_, initial, ode⟩ := solves
+  have slope (t : ℝ) : HasDerivAt f (f t) t := by
+    obtain ⟨s, _, graph, derivative⟩ := ode t (Set.mem_univ _)
+    exact derivative.congr_deriv graph.line1.symm
+  have ratio (t : ℝ) : HasDerivAt (fun x => f x / Real.exp x) 0 t := by
+    simpa [Pi.div_def] using ((slope t).div (Real.hasDerivAt_exp t) (Real.exp_pos t).ne')
+  funext t
+  have same := is_const_of_deriv_eq_zero
+    (fun x => (ratio x).differentiableAt) (fun x => (ratio x).deriv) t 0
+  have one : f t / Real.exp t = 1 := by simpa [initial] using same
+  simpa using (div_eq_iff (Real.exp_pos t).ne').1 one
+
+example (a : ℝ) : Affine.Scope1.SolvesIVP a (Set.Icc (-1) 1) 0 (-a - 1)
+    (fun t => -t - a - 1) := by
+  refine ⟨by norm_num, by ring, ?_⟩
+  intro t _
+  have graph : Affine.Scope1.Graph a t (-t - a - 1) (-1) := ⟨by ring⟩
+  have derivative : HasDerivAt (fun x : ℝ => -x - a - 1) (-1) t := by
+    simpa using (((hasDerivAt_id t).neg).sub_const a).sub_const 1
+  exact ⟨_, ⟨_, graph, fun _ facts => facts.line1.symm.trans graph.line1⟩, graph, derivative⟩
+
+example (a t y : ℝ) (f : ℝ → ℝ) : ¬ Affine.Scope1.SolvesIVP a ∅ t y f :=
+  fun proof => proof.1
+"""
+        accepted, messages = lean.check_lean(
+            "\n".join([growth_lean, affine_lean.removeprefix("import Mathlib\n"), proof]), root=ROOT,
+        )
+        self.assertTrue(accepted, messages)
+
     def test_scope_integrals_allow_null_exceptions_and_require_integrability(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Integral.n"
