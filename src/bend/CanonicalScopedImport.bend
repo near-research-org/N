@@ -1,6 +1,7 @@
 # Lower imported comparisons to existing N compositions and scope witnesses.
 import Base
 import ./Canonical.bend as C
+import ./CanonicalAmounts.bend as Amounts
 import ./CanonicalLean.bend as L
 import ./CanonicalLemmaSearch.bend as Lemmas
 
@@ -20,21 +21,86 @@ def prepend_product(product: Product, definitions: String) -> Product:
   match product:
     case Product{size, tail}: Product{size, definitions ++ tail}
 
-def product_steps(factors: List<&2, String>, +size: String, +tag: String, +index: Nat) -> Product:
-  match factors:
-    case Nil{}: Product{size, ""}
-    case Con{factor, rest}:
-      +base = "base" ++ tag ++ "_" ++ Nat.show(index)
-      +result = "product" ++ tag ++ "_" ++ Nat.show(index)
-      +definitions =
-        {L.source_line([C.Spin{"ε", True{}, size, False{}}], [C.Spin{base, True{}, "τ", False{}}]) ++ "\n" ++
-          L.source_line([C.Spin{base, True{}, factor, False{}}], [C.Spin{"ε", True{}, result, False{}}]) ++ "\n" : String}
-      prepend_product(product_steps(rest, result, tag, 1n+index), definitions)
+def eps(size: String) -> C.Term:
+  C.Spin{"ε", True{}, size, False{}}
 
-def build_product(factors: List<&2, String>, tag: String) -> Product:
-  match factors:
-    case Con{first, rest}: product_steps(rest, first, tag, 1n)
-    case Nil{}: Product{"", ""}
+def forward(base: String, size: String) -> C.Term:
+  C.Spin{base, True{}, size, False{}}
+
+def introduced_multiply(a: String, b: String, +tag: String) -> Product:
+  +base = "base" ++ tag
+  +size = "product" ++ tag
+  Product{size, L.source_line([eps(a)], [forward(base, "τ")]) ++ "\n" ++
+    L.source_line([forward(base, b)], [eps(size)]) ++ "\n"}
+
+def introduced_sum(a: String, b: String, +tag: String) -> Product:
+  +size = "sum" ++ tag
+  Product{size, L.source_line([eps(a), eps(b)], [eps(size)]) ++ "\n"}
+
+def combine(add: Bool, a: Product, b: Product, tag: String) -> Product:
+  match add a b:
+    case True{} Product{x, left} Product{y, right}: prepend_product(introduced_sum(x, y, tag), left ++ right)
+    case False{} Product{x, left} Product{y, right}: prepend_product(introduced_multiply(x, y, tag), left ++ right)
+
+def introduced_inverse(value: Product, +tag: String) -> Product:
+  match value:
+    case Product{input, definitions}:
+      +base = "base" ++ tag
+      +size = "reciprocal" ++ tag
+      Product{size, definitions ++ L.source_line([eps(input)], [forward(base, "τ")]) ++ "\n" ++
+        L.source_line([eps("τ")], [forward(base, size)]) ++ "\n"}
+
+# Four steps per decimal digit suffice for binary decomposition.
+def digit_budget(n: Nat) -> Nat:
+  Nat.mul(4n, String.length(Nat.show(n)))
+
+def double_count(half: Product, odd: Bool, +tag: String) -> Product:
+  match half:
+    case Product{+previous, definitions}:
+      +size = "count" ++ tag
+      Product{size, definitions ++ L.source_line(Con{eps(previous), Con{eps(previous),
+          Bool.pick(List<&2, C.Term>, odd, [eps("τ")], Nil{})}}, [eps(size)]) ++ "\n"}
+
+def numeral_steps(fuel: Nat, +n: Nat, +tag: String) -> Product:
+  match fuel n:
+    case 0n _: Product{"τ", ""}
+    case _ 0n: Product{"τ", ""}
+    case _ 1n: Product{"τ", ""}
+    case 1n+remaining _:
+      double_count(numeral_steps(remaining, Nat.div(n, 2n), tag ++ "_h"),
+        Nat.is_eq(Nat.mod(n, 2n), 1n), tag)
+
+def square_scope(half: Product, tag: String) -> Product:
+  match half:
+    case Product{+size, definitions}: prepend_product(introduced_multiply(size, size, tag), definitions)
+
+def power_factor(odd: Bool, square: Product, base: String, tag: String) -> Product:
+  match odd square:
+    case True{} Product{size, definitions}: prepend_product(introduced_multiply(size, base, tag), definitions)
+    case False{} _: square
+
+def power_steps(fuel: Nat, +n: Nat, +base: String, +tag: String) -> Product:
+  match fuel n:
+    case _ 0n: Product{"τ", ""}
+    case _ 1n: Product{base, ""}
+    case 0n _: Product{base, ""}
+    case 1n+remaining _:
+      +half = power_steps(remaining, Nat.div(n, 2n), base, tag ++ "_h")
+      power_factor(Nat.is_eq(Nat.mod(n, 2n), 1n), square_scope(half, tag ++ "_s"), base, tag)
+
+def power_scope(base: Product, +n: Nat, tag: String) -> Product:
+  match base:
+    case Product{size, definitions}:
+      prepend_product(power_steps(digit_budget(n), n, size, tag), definitions)
+
+def build_size(expr: Amounts.Expr, +tag: String) -> Product:
+  match expr:
+    case Amounts.Symbol{name}: Product{name, ""}
+    case Amounts.Numeral{+n}: numeral_steps(digit_budget(n), n, tag)
+    case Amounts.Add{a, b}: combine(True{}, build_size(a, tag ++ "_a"), build_size(b, tag ++ "_b"), tag)
+    case Amounts.Mul{a, b}: combine(False{}, build_size(a, tag ++ "_a"), build_size(b, tag ++ "_b"), tag)
+    case Amounts.Inv{x}: introduced_inverse(build_size(x, tag ++ "_a"), tag)
+    case Amounts.Pow{base, n}: power_scope(build_size(base, tag ++ "_a"), n, tag)
 
 type Projection is Data:
   Projection{terms: List<&2, C.Term>, definitions: String}
@@ -48,7 +114,7 @@ def project_terms(terms: List<&2, C.Term>, +side: String, +index: Nat) -> Projec
   match terms:
     case Nil{}: Projection{Nil{}, ""}
     case Con{C.Spin{base, forward, amount, unit}, rest}:
-      project_spin(build_product(String.split(amount, '*'), side ++ "_" ++ Nat.show(index)),
+      project_spin(build_size(Amounts.value(amount), side ++ "_" ++ Nat.show(index) ++ "_1"),
         base, forward, unit, project_terms(rest, side, 1n+index))
 
 def prefix_cases(cases: List<&2, String>, +prefix: String) -> List<&2, String>:
@@ -174,6 +240,19 @@ def product_adapter() -> String:
   "    · simp only [Real.rpow_one]\n" ++
   "    · rw [Real.rpow_def_of_pos (Real.exp_pos a), Real.log_exp, mul_comm]\n\n"
 
+def inverse_adapter() -> String:
+  "theorem NProduct.inverse_iff (a q : ℝ) (ha : 0 < a) :\n" ++
+  "    (0 < q ∧ ∃ A : ℝ, 0 < A ∧ Real.exp a = A ^ (1 : ℝ) ∧ Real.exp 1 = A ^ q) ↔ q = a⁻¹ := by\n" ++
+  "  constructor\n" ++
+  "  · rintro ⟨_, A, hA, hbase, h⟩\n" ++
+  "    rw [Real.rpow_one] at hbase\n" ++
+  "    rw [← hbase, Real.rpow_def_of_pos (Real.exp_pos a), Real.log_exp, Real.exp_eq_exp] at h\n" ++
+  "    exact ((eq_div_iff ha.ne').2 (show q * a = 1 by simpa only [mul_comm] using h.symm)).trans (one_div a)\n" ++
+  "  · rintro rfl\n" ++
+  "    refine ⟨inv_pos.mpr ha, Real.exp a, Real.exp_pos _, ?_, ?_⟩\n" ++
+  "    · simp only [Real.rpow_one]\n" ++
+  "    · rw [Real.rpow_def_of_pos (Real.exp_pos a), Real.log_exp, mul_inv_cancel₀ ha.ne']\n\n"
+
 def emit_declarations(order: Bool, +products: Bool, +sequent: Lemmas.Sequent, +reading: L.Reading,
                       library: List<&2, Lemmas.Candidate>) -> String:
   match order sequent:
@@ -192,7 +271,7 @@ def emit_declarations(order: Bool, +products: Bool, +sequent: Lemmas.Sequent, +r
 
 def declarations(+sequent: Lemmas.Sequent, reading: L.Reading, library: List<&2, Lemmas.Candidate>) -> String:
   +products = Lemmas.sequent_product(sequent)
-  Bool.pick(String, products, product_adapter(), "") ++
+  Bool.pick(String, products, product_adapter() ++ inverse_adapter(), "") ++
     emit_declarations(Lemmas.sequent_order(sequent), products, sequent, reading, library)
 
 def scoped_options(options: List<&2, L.Option>) -> Bool:

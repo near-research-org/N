@@ -430,6 +430,50 @@ class ToolchainTests(unittest.TestCase):
             again, _, _ = lean.lean_to_n_bundle("NCanonical.ProductProbe.Scope1.proves_line2", source=rebuilt)
             self.assertEqual(text, again)
 
+    def test_lean_fixed_powers_numerals_and_reciprocals_use_existing_scopes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            temp = Path(temp)
+            original = temp / "Arithmetic.lean"
+            original.write_text(
+                "import Mathlib\n\n"
+                "def arithmeticProbe (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b)\n"
+                "    : (a / b)^2 + 3 = 3 + (a * b⁻¹)^2 := by rw [div_eq_mul_inv, add_comm]\n"
+                "def cancellingDenominator (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b)\n"
+                "    : a / (b - b) = a / (b - b) := rfl\n",
+                encoding="utf-8",
+            )
+            text, reading, metadata = lean.lean_to_n_bundle("arithmeticProbe", source=original)
+            self.assertEqual(reading, "amount")
+            self.assertIn("reciprocal", text)
+            self.assertIn("ε↑τ ε↑τ ε↑τ ≅ ε ↑ count", text)
+            self.assertNotRegex(text, r"[*/^]")
+            conjecture = temp / "Arithmetic.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture)
+            self.assertIn("theorem NProduct.inverse_iff", generated)
+            self.assertIn("(2 : ℕ)", generated)
+            checked, messages = lean.check_lean(generated, root=ROOT)
+            self.assertTrue(checked, messages)
+            with self.assertRaisesRegex(lean.LeanEmitError, "outside the .* supported fragment"):
+                lean.lean_to_n_bundle("cancellingDenominator", source=original)
+
+    def test_lean_literal_zero_uses_cancelling_unit_turns(self):
+        with tempfile.TemporaryDirectory() as temp:
+            original = Path(temp) / "Zero.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "theorem neutralProbe (a : ℝ) (ha : 0 < a) : 0 < a + a := add_pos ha ha\n",
+                encoding="utf-8",
+            )
+            text, reading, metadata = lean.lean_to_n_bundle("neutralProbe", source=original)
+            self.assertEqual(reading, "amount")
+            self.assertIn("ε↓τ ε↑τ", text)
+            conjecture = Path(temp) / "Zero.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture)
+            checked, messages = lean.check_lean(generated, root=ROOT)
+            self.assertTrue(checked, messages)
+
     def test_n_search_uses_a_mathlib_catalog_theorem(self):
         rows, total, exact = lean.scan_mathlib()
         self.assertGreater(total, len(rows))

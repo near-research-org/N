@@ -234,7 +234,8 @@ def lean_to_n_bundle(declaration, *, source=None, bend=None, root=ROOT):
         if result.returncode or not output.is_file():
             raise LeanEmitError(result.stderr.strip() or "Bend rejected the extracted statement.")
         _, reading, _, statement = rows[0].split("\t", 3)
-        metadata = SCOPE_HEADER + rows[0] + "\n" if any(c in statement for c in "<~*") else None
+        scoped = any(c in statement for c in "<~.*") or re.search(r"[2-9]|[0-9]{2}", statement)
+        metadata = SCOPE_HEADER + rows[0] + "\n" if scoped else None
         return output.read_text(encoding="utf-8"), reading, metadata
 
 

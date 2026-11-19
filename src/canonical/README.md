@@ -269,8 +269,16 @@ by the other factor. The result is a positive magnitude, so signed expressions
 can compose or reverse product turns. Lean checks that this construction
 realizes multiplication.
 
-With `-o`, the importer writes a `.scope` companion for order and product
-constructions. It preserves the roles of the alternative scopes, witnesses,
+Positive numerals compose the unit turn, and doubling keeps even large
+numerals concise. Lean's literal zero in the amount reading projects to
+`ε↑τ ε↓τ` when it occupies a side of a comparison. A fixed natural power
+of a positive size composes products
+by repeated squaring. Division uses the existing reciprocal construction
+when the denominator has a known sign and a strictly positive magnitude.
+A denominator that could cancel requires a separate case.
+
+With `-o`, the importer writes a `.scope` companion for order and compound
+amounts. It preserves the roles of the alternative scopes, witnesses,
 and intermediate names. Keep the pair together when recompiling.
 
 Build a reusable Mathlib catalog beside the N conjectures that should use it.

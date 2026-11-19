@@ -1,6 +1,7 @@
 # Read the typed comparison records extracted from elaborated Lean declarations.
 import Base
 import ./Canonical.bend as C
+import ./CanonicalAmounts.bend as Amounts
 import ./CanonicalLemmaSearch.bend as Lemmas
 
 def lower(+cp: U32) -> Bool:
@@ -43,22 +44,6 @@ def arguments(text: String) -> Maybe<&2, List<&2, Lemmas.Argument>>:
       Bool.pick(Maybe<&2, List<&2, Lemmas.Argument>>, letter(cp),
         add_argument(Lemmas.Variable{Char.show(Chr{cp})}, arguments(tail)), None{})
 
-def amount_name(+cp: U32) -> String:
-  Bool.pick(String, U32.is_eq(cp, 49), "τ", Bool.pick(String, U32.is_eq(cp, 64), "ε", Char.show(Chr{cp})))
-
-def product_tail(+cp: U32, tail: Maybe<&2, String>) -> Maybe<&2, String>:
-  match tail:
-    case Some{rest}:
-      Bool.pick(Maybe<&2, String>, {letter(cp) || U32.is_eq(cp, 49) || U32.is_eq(cp, 64) : Bool},
-        Some{C.join("*", amount_name(cp), rest)}, None{})
-    case None{}: None{}
-
-def amounts(parts: List<&2, String>) -> Maybe<&2, String>:
-  match parts:
-    case Con{SCon{Chr{cp}, SNil{}}, rest}: product_tail(cp, amounts(rest))
-    case Nil{}: Some{""}
-    case _: None{}
-
 def add_spin(valid: Bool, base: String, forward: Bool, amount: Maybe<&2, String>,
              rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
   match valid amount rest:
@@ -69,7 +54,7 @@ def read_rotation(+sign: U32, base: String, +product: String,
                   rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
   +forward = U32.is_eq(sign, 43)
   add_spin({(forward || U32.is_eq(sign, 45)) && Bool.not(String.is_empty(product)) : Bool},
-    base, forward, amounts(String.split(product, '*')), rest)
+    base, forward, Amounts.import_size(product), rest)
 
 def read_spin(token: String, rest: Maybe<&2, List<&2, C.Term>>) -> Maybe<&2, List<&2, C.Term>>:
   match token:

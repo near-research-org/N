@@ -1,6 +1,7 @@
 # Match a checked comparison lemma against a goal and its in-scope facts.
 import Base
 import ./Canonical.bend as C
+import ./CanonicalAmounts.bend as Amounts
 import ./CanonicalSearch.bend as Search
 
 type Relation is Data:
@@ -57,7 +58,7 @@ def sequent_order(sequent: Sequent) -> Bool:
 def products(terms: List<&2, C.Term>) -> Bool:
   match terms:
     case Nil{}: False{}
-    case Con{C.Spin{_, _, amount, _}, rest}: {String.contains(amount, "*") || products(rest) : Bool}
+    case Con{C.Spin{_, _, amount, _}, rest}: {Amounts.compound(amount) || products(rest) : Bool}
 
 def statement_product(statement: C.Statement) -> Bool:
   match statement:
@@ -157,18 +158,25 @@ def unify_term(same_spin: Bool, +formal: String, actual: String,
       bind_or_check({String.eq(formal, "τ") || String.eq(formal, "ε") : Bool},
         formal, actual, lookup(bindings, formal), bindings)
 
-def unify_factors(formal: List<&2, String>, actual: List<&2, String>,
-                  pending: Maybe<&2, List<&2, Binding>>) -> Maybe<&2, List<&2, Binding>>:
+def unify_constant(same: Bool, bindings: List<&2, Binding>) -> Maybe<&2, List<&2, Binding>>:
+  Bool.pick(Maybe<&2, List<&2, Binding>>, same, Some{bindings}, None{})
+
+def unify_amount(formal: Amounts.Expr, actual: Amounts.Expr, pending: Maybe<&2, List<&2, Binding>>) -> Maybe<&2, List<&2, Binding>>:
   match formal actual pending:
-    case Nil{} Nil{} Some{bindings}: Some{bindings}
-    case Con{a, tail} Con{b, rest} Some{bindings}:
-      unify_factors(tail, rest, unify_term(True{}, a, b, bindings))
+    case Amounts.Symbol{a} Amounts.Symbol{b} Some{bindings}: unify_term(True{}, a, b, bindings)
+    case Amounts.Symbol{a} Amounts.Numeral{n} Some{bindings}: unify_term(True{}, a, Nat.show(n), bindings)
+    case Amounts.Numeral{a} Amounts.Numeral{b} Some{bindings}: unify_constant(Nat.is_eq(a, b), bindings)
+    case Amounts.Add{x, y} Amounts.Add{a, b} Some{bindings}: unify_amount(y, b, unify_amount(x, a, Some{bindings}))
+    case Amounts.Mul{x, y} Amounts.Mul{a, b} Some{bindings}: unify_amount(y, b, unify_amount(x, a, Some{bindings}))
+    case Amounts.Inv{x} Amounts.Inv{a} Some{bindings}: unify_amount(x, a, Some{bindings})
+    case Amounts.Pow{x, n} Amounts.Pow{a, m} Some{bindings}:
+      unify_amount(x, a, unify_constant(Nat.is_eq(n, m), bindings))
     case _ _ _: None{}
 
 def unify_spin(base_match: Maybe<&2, List<&2, Binding>>, same_direction: Bool, formal: String,
                actual: String) -> Maybe<&2, List<&2, Binding>>:
   match base_match same_direction:
-    case Some{bindings} True{}: unify_factors(String.split(formal, '*'), String.split(actual, '*'), Some{bindings})
+    case Some{bindings} True{}: unify_amount(Amounts.value(formal), Amounts.value(actual), Some{bindings})
     case _ _: None{}
 
 def same_base_kind(+formal: String, +actual: String) -> Bool:
