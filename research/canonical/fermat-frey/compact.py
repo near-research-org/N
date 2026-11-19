@@ -32,7 +32,7 @@ def compact(upstream, output):
         parts[name] = (before, body, after)
     shared_body = parts[SHARED][1]
     if any(body != shared_body for _, body, _ in parts.values()):
-        raise ValueError("The helper blocks differ. Use the documented FLT revision.")
+        raise ValueError(f"The helper blocks differ. The benchmark revision is {REVISION}.")
     names = re.findall(r"^(?:theorem|def) (\S+)", shared_body, re.MULTILINE)
     if len(names) != 11:
         raise ValueError("Unexpected helper declarations")

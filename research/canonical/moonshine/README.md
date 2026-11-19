@@ -4,7 +4,7 @@ The four comparisons in `Decompositions.n` describe the first four positive coef
 
 Give the experimental Bend program a scope, a target character, a known character and a maximum number of terms. It derives candidate expressions from the right sides of the comparisons and the known character, allows either sign and repeated terms, and uses N's existing backward search to check matching candidates. The first successful length is minimal within that vocabulary.
 
-From the repository root:
+Run these commands from the repository root.
 
 ```sh
 case_dir=research/canonical/moonshine
