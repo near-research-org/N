@@ -23,3 +23,11 @@ With the FLT checkout’s mathlib dependencies built on Lean 4.33.1, run the bas
 ```sh
 python3 research/canonical/fermat-frey/check.py "$flt_checkout"
 ```
+
+## Finding the next candidate
+
+`duplicates.py` scans the `P2M/Sol` directory of a release tarball for named theorem or lemma spans of at least 20 nonblank lines. It hashes their text up to the next recognized top-level declaration or directive and reports matches beyond the first occurrence. For this revision it found 12,326 repeated texts and 1,021,417 nonblank lines in the additional occurrences. The 246-line modular-curve helper `boxSum_eq_head_add_doubleSum` occurs 14 times. Before counting a saving, check the surrounding definitions, try the candidate in N, and recompile its callers. [One occurrence in the release](https://github.com/anthropics/fermats-last-theorem/blob/6e837e75355538c7f80bab5b956861e86c4eacc2/P2M/Sol/S_ModularCurve_coeff_slotSubst_tateUnivX.lean#L1131)
+
+```sh
+python3 research/canonical/fermat-frey/duplicates.py "$flt_release_tar_gz"
+```
