@@ -81,6 +81,14 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--prime", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a prime number")
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
             command.add_argument("--check", action="store_true", help="Compile the emitted Lean with the pinned Lean and Mathlib")
+    search = commands.add_parser("search", help="Resume backward search on a typed N conjecture")
+    search.add_argument("source", type=Path)
+    search.add_argument("--seconds", type=float, default=60)
+    search.add_argument("--checkpoint", type=Path)
+    search.add_argument("--project", type=Path, default=ROOT)
+    search.add_argument("--module", action="append", default=[])
+    search.add_argument("--bend")
+    search.add_argument("-o", "--output", type=Path, help="Write the verified proof when found")
     importer = commands.add_parser("from-lean", help="Translate a supported Lean statement into N")
     importer.add_argument("declaration", help="Exact Lean declaration name")
     importer.add_argument("--source", type=Path, help="Lean source defining the declaration (default: Mathlib)")
@@ -236,6 +244,18 @@ def transpile_lean(args):
     accepted, messages = check_lean(text, root=ROOT)
     if accepted and prove:
         write_text(text, args.output)
+    if not accepted and conjecture and "no checked application" in messages:
+        from src.canonical.lean import typed_scope
+        from src.canonical.proof_search import search
+        if typed_scope(source):
+            with tempfile.TemporaryDirectory() as directory:
+                certificate = Path(directory) / "Found.lean"
+                report = search(source, output=certificate, bend=args.bend, namespace=args.namespace)
+                if report["status"] == "proved":
+                    write_text(certificate.read_text(), args.output)
+                    return 0
+                print(json.dumps(report, ensure_ascii=False), file=sys.stderr)
+                return 1
     if messages:
         print(messages, file=sys.stderr)
     print("Lean accepted the emitted file." if accepted else "Lean rejected the emitted file.", file=sys.stderr)
@@ -293,6 +313,12 @@ def main(argv=None) -> int:
         source = getattr(args, "source", None)
         if source is not None and args.output is not None and source.resolve() == args.output.resolve():
             raise ValueError("The output path must differ from the source path.")
+        if args.command == "search":
+            from src.canonical.proof_search import search
+            report = search(source, seconds=args.seconds, checkpoint=args.checkpoint, project=args.project,
+                            modules=args.module, bend=args.bend, output=args.output)
+            print(json.dumps(report, indent=2, ensure_ascii=False))
+            return 0 if report["status"] == "proved" else 1
         if args.command == "from-lean":
             from src.canonical.lean import lean_to_n_bundle
             text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,

@@ -1,0 +1,95 @@
+"""Exercise the resumable typed searcher through its published entry point."""
+
+import contextlib
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+import n
+from src.canonical import lean
+from src.canonical.compiler import find_bend
+
+
+class NativeSearch(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        try:
+            find_bend()
+            cls.executable, cls.paths = lean.lean_environment(ROOT)
+        except (lean.CompilerUnavailable, lean.LeanUnavailable) as exc:
+            raise unittest.SkipTest(str(exc))
+
+    def test_resume_chain_with_cycle_and_reject_unrelated_goal(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            module = directory / "SearchFixture.lean"
+            module.write_text(
+                "import Mathlib\n"
+                "def ChainGoal : Prop := ∀ a b c : Nat, (a = 0 → b = 0) → "
+                "(b = 0 → c = 0) → (c = 0 → b = 0) → a = 0 → c = 0\n"
+                "def UnrelatedGoal : Prop := (1 : Nat) = 3\n"
+            )
+            search_path = os.pathsep.join(map(str, [directory, *self.paths]))
+            with patch.dict(os.environ, {"LEAN_PATH": search_path}):
+                subprocess.run(
+                    [
+                        self.executable,
+                        "-R",
+                        directory,
+                        "-o",
+                        directory / "SearchFixture.olean",
+                        module,
+                    ],
+                    cwd=ROOT,
+                    check=True,
+                )
+                goals = {}
+                for decl in ("ChainGoal", "UnrelatedGoal"):
+                    body, _, metadata = lean.lean_to_n_bundle(decl, source=module)
+                    scope_dir = directory / decl
+                    scope_dir.mkdir()
+                    path = scope_dir / (decl + ".conjecture.n")
+                    n.write_lean_import(body, metadata, path)
+                    goals[decl] = path
+
+                def search(decl, seconds, output):
+                    log = io.StringIO()
+                    with contextlib.redirect_stdout(log):
+                        code = n.main(
+                            [
+                                "search",
+                                str(goals[decl]),
+                                "--module",
+                                "SearchFixture",
+                                "--seconds",
+                                str(seconds),
+                                "--checkpoint",
+                                str(directory / (decl + ".db")),
+                                "-o",
+                                str(output),
+                            ]
+                        )
+                    return code, json.loads(log.getvalue())
+
+                proof = directory / "Proof.lean"
+                code, start = search("ChainGoal", 0.000001, proof)
+                self.assertEqual((code, start["status"]), (1, "unresolved"))
+                self.assertGreater(start["pending_branches"], 0)
+                self.assertFalse(proof.exists())
+                code, result = search("ChainGoal", 60, proof)
+                self.assertEqual((code, result["status"]), (0, "proved"), result)
+                self.assertGreaterEqual(len(result["steps"]), 3)
+                certificate = proof.read_bytes()
+                self.assertIn(b"#print axioms", certificate)
+                code, missed = search("UnrelatedGoal", 20, proof)
+                self.assertEqual((code, missed["status"]), (1, "unresolved"))
+                self.assertEqual(proof.read_bytes(), certificate)
