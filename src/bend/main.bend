@@ -186,12 +186,8 @@ def add_proof_file(parsed: C.Compilation, file: String, library: List<&2, Lemmas
     case C.Compiled{+scopes, _, _}:
       add_local_lemmas(Auto.requested_scopes(scopes, Nil{}), scopes, file, library)
 
-def selected_proof_scopes(scopes: List<&2, C.Scope>, +goals: Marker.Goals, +index: Nat) -> List<&2, C.Scope>:
-  match scopes:
-    case Nil{}: Nil{}
-    case Con{scope, rest}:
-      +next = selected_proof_scopes(rest, goals, 1n+index)
-      Bool.pick(List<&2, C.Scope>, Marker.includes(goals, index), Con{scope, next}, next)
+def selected_proof_scopes(scopes: List<&2, C.Scope>, goals: Marker.Goals, index: Nat) -> List<&2, C.Scope>:
+  Marker.select_scopes(scopes, goals, True{}, index)
 
 def proof_candidate(parsed: C.Compilation, goals: Marker.Goals, +file: String, library: List<&2, Lemmas.Candidate>) -> List<&2, Lemmas.Candidate>:
   match parsed:

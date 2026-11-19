@@ -49,6 +49,14 @@ def includes(goals: Goals, index: Nat) -> Bool:
     case All{}: True{}
     case Marked{items}: List.contains(~Nat, ~Nat.is_eq, items, index)
 
+def select_scopes(scopes: List<&2, C.Scope>, +goals: Goals, +marked: Bool, +index: Nat) -> List<&2, C.Scope>:
+  match scopes:
+    case Nil{}: Nil{}
+    case Con{scope, rest}:
+      +next = select_scopes(rest, goals, marked, 1n+index)
+      +found = includes(goals, index)
+      Bool.pick(List<&2, C.Scope>, Bool.pick(Bool, marked, found, Bool.not(found)), Con{scope, next}, next)
+
 def goal_indices(lines: List<&2, String>, +index: Nat, inside: Bool) -> List<&2, Nat>:
   match lines:
     case Nil{}: Nil{}

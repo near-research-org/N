@@ -1,5 +1,6 @@
 # Automatic resolution for closed N amount definitions.
 import Base
+import ./ConjectureMarker.bend as Marker
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
@@ -88,13 +89,16 @@ def export_scopes(scopes: List<&2, C.Scope>, +file: String, exports: List<&2, De
     case Nil{}: exports
     case Con{C.Scope{statements}, rest}: export_scopes(rest, file, export_lines(statements, file, Nil{}, exports))
 
-def collect_exports(parsed: C.Compilation, file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
+def collect_exports(parsed: C.Compilation, goals: Marker.Goals, file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
   match parsed:
     case C.Rejected{_}: exports
-    case C.Compiled{scopes, _, _}: export_scopes(scopes, file, exports)
+    case C.Compiled{scopes, _, _}: export_scopes(Marker.select_scopes(scopes, goals, False{}, 1n), file, exports)
+
+def decoded_exports(+decoded: C.UTFState, file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
+  collect_exports(Words.compile(Marker.normalize(decoded)), Marker.decoded_goals("", decoded), file, exports)
 
 def read_exports(raw: Bytes.Bytes, file: String, exports: List<&2, Definition>) -> List<&2, Definition>:
-  collect_exports(Words.compile(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})), file, exports)
+  decoded_exports(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), file, exports)
 
 def escaped_char(+cp: U32, tail: String) -> String:
   Bool.pick(String, {U32.is_eq(cp, 34) || U32.is_eq(cp, 92) || U32.is_lt(cp, 32) : Bool},
