@@ -1,0 +1,87 @@
+# Separate module imports from the unchanged scope body.
+import Base
+import ./Canonical.bend as C
+import ./CanonicalWords.bend as Words
+import ./main.bend as CLI
+import ./CanonicalAuto.bend as Auto
+import ./CanonicalLemmaSearch.bend as Lemmas
+import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
+
+def module_parts(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Nil{}: True{}
+    case Con{part, rest}: Bool.and(Words.word_name(part), module_parts(rest))
+
+type Header is Data:
+  Import{module_name: String, decl: String}
+  Body{}
+  Invalid{}
+
+def parse_tokens(tokens: List<&2, String>) -> Header:
+  match tokens:
+    case Con{"from", Con{+modname, Con{"import", Con{+name, Nil{}}}}}:
+      Bool.pick(Header, {module_parts(String.split(modname, '.')) && Words.valid_name(name) : Bool},
+        Import{modname, name}, Invalid{})
+    case Con{"from", _}: Invalid{}
+    case _: Body{}
+
+type Parts is Data:
+  Parts{rows: String, body: List<&2, String>}
+  Error{}
+
+def next(parsed: Header, line: String, result: Parts) -> Parts:
+  match parsed result:
+    case Import{modname, name} Parts{rows, body}: Parts{modname ++ "\t" ++ name ++ "\n" ++ rows, body}
+    case Body{} Parts{"", body}: Parts{"", Con{line, body}}
+    case _ _: Error{}
+
+def separate(lines: List<&2, String>) -> Parts:
+  match lines:
+    case Nil{}: Parts{"", Nil{}}
+    case Con{+line, rest}: next(parse_tokens(List.filter(~String, ~(s => Bool.not(String.is_empty(s))),
+      String.split(String.trim(line), ' '))), line, separate(rest))
+
+def write_parts(parts: Parts, +output: String) -> IO(Unit):
+  match parts:
+    case Error{}: IO.die(Unit, 1, "expected from Module import declaration at the start of the file")
+    case Parts{rows, body}:
+      do IO<Unit>:
+        _ : Unit <- CLI.write_all(output ++ ".imports", rows)
+        CLI.write_all(output, String.join(body, "\n"))
+
+def parse(decoded: C.UTFState, output: String) -> IO(Unit):
+  match decoded:
+    case C.UTF{True{}, 0, _, _, reversed}: write_parts(separate(String.split(String.reverse(reversed), '\n')), output)
+    case _: IO.die(Unit, 1, "input is not valid UTF-8")
+
+def run(source: String, output: String) -> IO(Unit):
+  do IO<Unit>:
+    bytes : Bytes.Bytes <- CLI.read_all_bytes(source)
+    parse(C.utf_go(Bytes.to_string(bytes), C.UTF{True{}, 0, 0, 0, ""}), output)
+
+def native_kind(amount: Maybe<&2, Auto.Definition>, lemmas: List<&2, Lemmas.Candidate>) -> IO(Unit):
+  match amount lemmas:
+    case Some{Auto.Definition{_, own, _, _}} _: IO.print("amount " ++ own)
+    case None{} Con{_, Nil{}}: IO.print("comparison")
+    case _ _: IO.die(Unit, 1, "expected one exported amount or comparison")
+
+def export_kind(parsed: C.Compilation) -> IO(Unit):
+  match parsed:
+    case C.Compiled{+scopes, _, _}: native_kind(Auto.single_definition(scopes, ""), Lemmas.from_scopes(scopes, "", Nil{}))
+    case _: IO.die(Unit, 1, "invalid N package declaration")
+
+def inspect_export(source: String) -> IO(Unit):
+  do IO<Unit>:
+    bytes : Bytes.Bytes <- CLI.read_all_bytes(source)
+    export_kind(Words.compile(C.utf_go(Bytes.to_string(bytes), C.UTF{True{}, 0, 0, 0, ""})))
+
+def dispatch(args: List<String>) -> IO(Unit):
+  match args:
+    case Con{"kind", Con{source, Nil{}}}: inspect_export(source)
+    case Con{source, Con{output, Nil{}}}: run(source, output)
+    case _: IO.die(Unit, 2, "expected SOURCE BODY")
+
+def main() -> IO(Unit):
+  do IO<Unit>:
+    args : List<String> <- IO.args()
+    dispatch(args)

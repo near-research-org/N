@@ -49,6 +49,15 @@ def compile_file(
     source = Path(source).resolve(strict=True)
     if not source.is_file():
         raise OSError(f"Not a source file: {source}")
+    from .packages import package_build
+    with package_build(source, root=root, bend=bend) as build:
+        ir = _compile_resolved(build.source, root, bend, timeout)
+        if build.direct:
+            ir["imports"] = build.closure(build.direct)
+        return ir
+
+
+def _compile_resolved(source, root, bend, timeout):
     main = root / "src/bend/main.bend"
     if not main.is_file():
         raise CompilerUnavailable(f"Missing Bend compiler entrypoint: {main}")

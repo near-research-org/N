@@ -46,7 +46,12 @@ supplies a conventional numerical base. Domain flags such as `--positive x`
 are ordinary-mathematics metadata, not new N source operators. Input values
 are parsed with a restricted numeric grammar, never evaluated as Python.
 
-Direct Bend commands are also available:
+For package imports use the N driver. Bend parses the header and the
+mathematical scope. The driver resolves package files, checks their pins,
+and passes the resolved library to Bend. See
+[package imports](../../research/NOTATION.md#package-imports).
+
+Direct Bend commands are also available for a scope body:
 
 ```sh
 bend src/bend/main.bend check example.n

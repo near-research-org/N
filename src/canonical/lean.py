@@ -60,6 +60,19 @@ def emit_source(source, *, reading="real", namespace=None, inputs=(), results=()
     """Ask Bend to read N source and write Lean to a private temporary path."""
     root = Path(root).resolve()
     source = Path(source).resolve(strict=True)
+    from .packages import package_build
+    with package_build(source, root=root, bend=bend,
+                       discover_proofs=_search and source.name.endswith((".conjecture.n", ".proof.n"))) as build:
+        text = _emit_resolved(build.source, reading=reading, namespace=namespace, inputs=inputs,
+            results=results, bindings=bindings, domains=domains, shrink=shrink,
+            differentiate=differentiate, integrate=integrate, ode_state=ode_state,
+            ode_slope=ode_slope, ode_time=ode_time, scope=scope, bend=bend, root=root, _search=_search)
+        return build.annotate(text)
+
+
+def _emit_resolved(source, *, reading="real", namespace=None, inputs=(), results=(), bindings=None,
+                   domains=None, shrink=(), differentiate=(), integrate=(), ode_state=(), ode_slope=(),
+                   ode_time=(), scope=None, bend=None, root=ROOT, _search=True):
     args = ["--interpretation", reading]
     if namespace is not None:
         args.extend(("--namespace", namespace))
