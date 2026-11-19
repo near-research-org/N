@@ -71,7 +71,9 @@ def parser() -> argparse.ArgumentParser:
             command.add_argument("--integrate", type=symbol_name, action="append", default=[],
                                  help="A given input over which to integrate")
             command.add_argument("--ode-state", type=symbol_name, action="append", default=[],
-                                 help="The given state input of a scalar ODE")
+                                 help="A given ODE state input; repeat in coordinate order")
+            command.add_argument("--ode-slope", type=symbol_name, action="append", default=[],
+                                 help="A given slope checked by an implicit ODE; repeat in coordinate order")
             command.add_argument("--ode-time", type=symbol_name, action="append", default=[],
                                  help="The given time input of a time-dependent ODE")
             command.add_argument("--natural", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a whole number")
@@ -212,7 +214,8 @@ def transpile_lean(args):
         args.source, reading=args.interpretation, namespace=args.namespace,
         inputs=args.input, results=args.then, bindings=bindings, domains=domains,
         shrink=args.shrink, differentiate=args.differentiate, integrate=args.integrate,
-        ode_state=args.ode_state, ode_time=args.ode_time, scope=args.scope, bend=args.bend,
+        ode_state=args.ode_state, ode_slope=args.ode_slope, ode_time=args.ode_time,
+        scope=args.scope, bend=args.bend,
     )
     write_text(text, args.output)
     if not args.check:

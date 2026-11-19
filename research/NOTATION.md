@@ -231,6 +231,19 @@ With initial value \(y(0)=1\), the unique real-line solution is
 [Lean transpiler](../src/canonical/README.md#state-a-first-order-ode)
 selects the state with `--ode-state y`.
 
+Systems pair ordered state and slope tuples. A scope can also check
+the derivative itself. Given a slope `s`, the comparisons
+
+```text
+ε↑s ≅ R↑τ
+R↑s ≅ ε↑τ
+```
+
+give \(R=\exp s\) and \(R^s=\exp 1\) in the real reading. With
+`--ode-slope s`, the transpiler checks that the trajectory's actual
+derivative satisfies \(s^2=1\) at each time in the domain. The
+introduced base `R` remains an existential witness.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies
