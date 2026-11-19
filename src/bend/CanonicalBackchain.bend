@@ -40,6 +40,7 @@ def mark(relation: L.Relation) -> String:
 def relation_key(goal: L.Comparison) -> String:
   match goal:
     case L.Comparison{relation, C.Statement{_, left, right}}: side_key(left) ++ mark(relation) ++ side_key(right)
+    case L.Either{_, p, q}: "or(" ++ relation_key(p) ++ "," ++ relation_key(q) ++ ")"
 
 def key(goal: L.Comparison) -> String:
   relation_key(L.normal_order(goal))
@@ -70,17 +71,22 @@ def term_sides(terms: List<&2, C.Term>, set: List<&2, String>) -> List<&2, Strin
 def add_side(+terms: List<&2, C.Term>, set: List<&2, String>) -> List<&2, String>:
   insert_key(side_key(terms), term_sides(terms, set))
 
+def formula_sides(goal: L.Comparison, set: List<&2, String>) -> List<&2, String>:
+  match goal:
+    case L.Comparison{_, C.Statement{_, left, right}}: add_side(left, add_side(right, set))
+    case L.Either{+line, +p, +q}: insert_key(key(L.Either{line, p, q}), formula_sides(p, formula_sides(q, set)))
+
 def scope_sides(comparisons: List<&2, L.Comparison>, set: List<&2, String>) -> List<&2, String>:
   match comparisons:
     case Nil{}: set
-    case Con{L.Comparison{_, C.Statement{_, left, right}}, rest}:
-      scope_sides(rest, add_side(left, add_side(right, set)))
+    case Con{goal, rest}: scope_sides(rest, formula_sides(goal, set))
 
 def in_scope(goal: L.Comparison, +sides: List<&2, String>) -> Bool:
   match goal:
     case L.Comparison{_, C.Statement{_, left, right}}:
       {List.contains(~String, ~String.eq, sides, side_key(left)) &&
        List.contains(~String, ~String.eq, sides, side_key(right)) : Bool}
+    case L.Either{line, p, q}: List.contains(~String, ~String.eq, sides, key(L.Either{line, p, q}))
 
 def bound_name(+name: String, bindings: List<&2, L.Binding>) -> String:
   match name:
@@ -124,10 +130,16 @@ def grounded(relation: L.Relation, left: Maybe<&2, List<&2, C.Term>>,
     case Some{a} Some{b}: Some{L.Comparison{relation, C.Statement{0n, a, b}}}
     case _ _: None{}
 
+def ground_alternatives(p: Maybe<&2, L.Comparison>, q: Maybe<&2, L.Comparison>) -> Maybe<&2, L.Comparison>:
+  match p q:
+    case Some{left} Some{right}: Some{L.Either{0n, left, right}}
+    case _ _: None{}
+
 def ground(goal: L.Comparison, +bindings: List<&2, L.Binding>) -> Maybe<&2, L.Comparison>:
   match goal:
     case L.Comparison{relation, C.Statement{_, a, b}}:
       grounded(relation, ground_terms(a, bindings), ground_terms(b, bindings))
+    case L.Either{_, p, q}: ground_alternatives(ground(p, bindings), ground(q, bindings))
 
 def add_premise(found: Maybe<&2, L.Comparison>, rest: Maybe<&2, List<&2, L.Comparison>>,
                 sides: List<&2, String>, target: String) -> Maybe<&2, List<&2, L.Comparison>>:
@@ -223,17 +235,20 @@ def scan_facts(facts: List<&2, Fact>, +wanted: String, found: Maybe<&2, L.Use>) 
 def find_fact(facts: List<&2, Fact>, wanted: String) -> Maybe<&2, L.Use>:
   scan_facts(facts, wanted, None{})
 
+def given_fact(+formula: L.Comparison, rest: List<&2, Fact>) -> List<&2, Fact>:
+  match formula:
+    case L.Comparison{L.Equal{}, C.Statement{+line, +a, +b}}:
+      Con{Fact{side_key(a) ++ "=" ++ side_key(b), L.Use{line, False{}}},
+        Con{Fact{side_key(b) ++ "=" ++ side_key(a), L.Use{line, True{}}}, rest}}
+    case L.Comparison{L.Apart{}, C.Statement{+line, +a, +b}}:
+      Con{Fact{side_key(a) ++ "#" ++ side_key(b), L.Use{line, False{}}},
+        Con{Fact{side_key(b) ++ "#" ++ side_key(a), L.Use{line, True{}}}, rest}}
+    case _: Con{Fact{relation_key(formula), L.Use{L.line_of(formula), False{}}}, rest}
+
 def given_facts(comparisons: List<&2, L.Comparison>) -> List<&2, Fact>:
   match comparisons:
     case Nil{}: Nil{}
-    case Con{L.Comparison{L.Equal{}, C.Statement{+line, +a, +b}}, rest}:
-      Con{Fact{side_key(a) ++ "=" ++ side_key(b), L.Use{line, False{}}},
-        Con{Fact{side_key(b) ++ "=" ++ side_key(a), L.Use{line, True{}}}, given_facts(rest)}}
-    case Con{L.Comparison{L.Apart{}, C.Statement{+line, +a, +b}}, rest}:
-      Con{Fact{side_key(a) ++ "#" ++ side_key(b), L.Use{line, False{}}},
-        Con{Fact{side_key(b) ++ "#" ++ side_key(a), L.Use{line, True{}}}, given_facts(rest)}}
-    case Con{L.Comparison{relation, C.Statement{+line, left, right}}, rest}:
-      Con{Fact{key(L.Comparison{relation, C.Statement{line, left, right}}), L.Use{line, False{}}}, given_facts(rest)}
+    case Con{formula, rest}: given_fact(L.normal_order(formula), given_facts(rest))
 
 def add_use(found: Maybe<&2, L.Use>, tail: Maybe<&2, List<&2, L.Use>>) -> Maybe<&2, List<&2, L.Use>>:
   match found tail:
@@ -351,7 +366,8 @@ def advance(scope: Scope, target: String, +goal: L.Comparison, queue: Queue, res
         Resolution{Ledger{known, steps, line}, pending, changed})
 
 # Distinct grounded obligations are visited once. They use the original scope's
-# sides or their subexpressions. Negated order uses the reversed strict or weak key.
+# sides or their subexpressions. Compound obligations use the disjunctions
+# present in the scope. Negated order uses the reversed strict or weak key.
 # A cycle never yields a proof without an already proved premise.
 def expand(fuel: Nat, +scope: Scope, +target: String, work: Agenda) -> Maybe<&2, Proof>:
   match fuel work:
@@ -360,13 +376,9 @@ def expand(fuel: Nat, +scope: Scope, +target: String, work: Agenda) -> Maybe<&2,
       expand(remaining, scope, target, advance(scope, target, goal, Queue{rest, seen}, resolution))
     case _ _: None{}
 
-def line_of(comparison: L.Comparison) -> Nat:
-  match comparison:
-    case L.Comparison{_, C.Statement{line, _, _}}: line
-
 def prove(library: List<&2, L.Candidate>, +goal: L.Comparison, +facts: List<&2, L.Comparison>, amount: Bool) -> Maybe<&2, Proof>:
   +target = key(goal)
   +sides = scope_sides(Con{goal, facts}, Nil{})
   +width = List.length(&2, String, sides)
   expand(Nat.mul(4n, Nat.mul(width, width)), Scope{library, facts, sides, amount}, target,
-    agenda(Queue{[goal], [target]}, Resolution{Ledger{given_facts(facts), Nil{}, Nat.add(1n, line_of(goal))}, Nil{}, False{}}, target))
+    agenda(Queue{[goal], [target]}, Resolution{Ledger{given_facts(facts), Nil{}, Nat.add(1n, L.line_of(goal))}, Nil{}, False{}}, target))

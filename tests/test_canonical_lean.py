@@ -366,13 +366,39 @@ class ToolchainTests(unittest.TestCase):
         checked, messages = lean.check_lean(rebuilt, root=ROOT)
         self.assertTrue(checked, messages)
 
-    def test_lean_power_import_preserves_base_positivity(self):
+    def test_typed_fallback_preserves_unrestricted_real_power(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "Outside.lean"
             source.write_text("import Mathlib\n\ndef powerProbe (a x : ℝ) := @Eq.refl ℝ (a ^ x)\n",
                               encoding="utf-8")
-            with self.assertRaisesRegex(lean.LeanEmitError, "outside the .* supported fragment"):
-                lean.lean_to_n("powerProbe", source=source)
+            text, reading, metadata = lean.lean_to_n_bundle("powerProbe", source=source)
+            self.assertEqual(reading, "typed")
+            conjecture = Path(temp) / "Unrestricted.n"
+            n.write_lean_import(text, metadata, conjecture)
+            emitted = lean.emit_source(conjecture, namespace="Unrestricted")
+            checked, messages = lean.check_lean(emitted + """
+example : NCanonical.Unrestricted.Scope1.statement ↔ (∀ a x : ℝ, a ^ x = a ^ x) :=
+  Iff.rfl
+""", root=ROOT)
+            self.assertTrue(checked, messages)
+
+    def test_typed_import_round_trips_universes_and_nested_function_applications(self):
+        with tempfile.TemporaryDirectory() as temp:
+            text, reading, metadata = lean.lean_to_n_bundle("List.reverse_reverse")
+            self.assertEqual(reading, "typed")
+            self.assertEqual(text, "ε ↑ reverse_lhs ≅ ε ↑ rhs\n")
+            conjecture = Path(temp) / "Reverse.n"
+            n.write_lean_import(text, metadata, conjecture)
+            emitted = lean.emit_source(conjecture, namespace="Reverse")
+            checked, messages = lean.check_lean(emitted + """
+example {α : Type u} (xs : List α) : xs.reverse.reverse = xs :=
+  NCanonical.Reverse.Scope1.proves_equality xs
+""", root=ROOT)
+            self.assertTrue(checked, messages)
+
+            conjecture.write_text(text.replace("reverse_lhs", "other"), encoding="utf-8")
+            with self.assertRaisesRegex(compiler.CompileError, "differs from its imported scope"):
+                lean.emit_source(conjecture)
 
     def test_lean_order_round_trip_uses_existing_n_scopes(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -504,6 +530,82 @@ class ToolchainTests(unittest.TestCase):
             again, _, _ = lean.lean_to_n_bundle("NCanonical.Negated.Scope1.proves_iff", source=rebuilt)
             self.assertEqual(again, text)
 
+    def test_spelled_out_weak_order_reuses_its_existing_n_scopes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "WeakOrder.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "theorem weak (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b) (h : a ≤ b) : a ≤ b := h\n"
+                "theorem spelled (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b) (h : a ≤ b) :\n"
+                "    a < b ∨ a = b := lt_or_eq_of_le h\n"
+                "theorem flipped (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b) (h : a ≤ b) :\n"
+                "    b = a ∨ a < b := (le_iff_eq_or_lt.mp h).imp_left Eq.symm\n"
+                "theorem equivalence (a b : ℝ) (_ha : 0 < a) (_hb : 0 < b) :\n"
+                "    a ≤ b ↔ a < b ∨ a = b := le_iff_lt_or_eq\n",
+                encoding="utf-8",
+            )
+            plain, _, _ = lean.lean_to_n_bundle("weak", source=original)
+            for name in ("spelled", "flipped"):
+                text, _, metadata = lean.lean_to_n_bundle(name, source=original)
+                self.assertEqual(text, plain)
+                conjecture = directory / "Order.conjecture.n"
+                n.write_lean_import(text, metadata, conjecture)
+                generated = lean.emit_source(conjecture)
+                self.assertIn(" ∨ ", generated.split("theorem Scope1.proves_line2", 1)[1].split(" := by", 1)[0])
+                checked, messages = lean.check_lean(generated, root=ROOT)
+                self.assertTrue(checked, messages)
+
+            text, _, metadata = lean.lean_to_n_bundle("equivalence", source=original)
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture, namespace="WeakEquivalence")
+            rebuilt = directory / "Rebuilt.lean"
+            rebuilt.write_text(generated + "\nexample (a b : ℝ) (ha : 0 < a) (hb : 0 < b) : "
+                               "a ≤ b ↔ a < b ∨ a = b := @NCanonical.WeakEquivalence.Scope1.proves_iff a b ha hb\n",
+                               encoding="utf-8")
+            again, _, new_metadata = lean.lean_to_n_bundle("NCanonical.WeakEquivalence.Scope1.proves_iff", source=rebuilt)
+            self.assertEqual(again, text)
+            self.assertIn(",or", new_metadata)
+
+    def test_disjunctive_givens_and_goals_use_checked_branch_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Alternatives.lean"
+            original.write_text(
+                "import Mathlib\n"
+                "theorem soften (a b c d e f : ℝ) (_ha : 0 < a) (_hb : 0 < b) (_hc : 0 < c)\n"
+                "    (_hd : 0 < d) (_he : 0 < e) (_hf : 0 < f) (h : (a < b ∨ c < d) ∨ e < f) :\n"
+                "    a ≤ b ∨ c ≤ d ∨ e ≤ f := by\n"
+                "  rcases h with (hab | hcd) | hef\n"
+                "  · exact Or.inl hab.le\n  · exact Or.inr (Or.inl hcd.le)\n  · exact Or.inr (Or.inr hef.le)\n",
+                encoding="utf-8",
+            )
+            (directory / ".n-lean-catalog").write_text("le_of_lt\tamount\tRIabH\t+a<+b;+a~+b\n", encoding="utf-8")
+            text, _, metadata = lean.lean_to_n_bundle("soften", source=original)
+            conjecture = directory / "Cases.conjecture.n"
+            n.write_lean_import(text, metadata, conjecture)
+            generated = lean.emit_source(conjecture, namespace="Alternatives")
+            self.assertEqual(generated.count("refine Or.elim line1"), 2)
+            self.assertIn("refine Or.inl", generated)
+            self.assertIn("refine Or.inr", generated)
+            rebuilt = directory / "Rebuilt.lean"
+            rebuilt.write_text(generated, encoding="utf-8")
+            again, _, _ = lean.lean_to_n_bundle("NCanonical.Alternatives.Scope1.proves_line2", source=rebuilt)
+            self.assertEqual(again, text)
+
+    def test_a_catalog_disjunction_cannot_supply_one_arbitrary_arm(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / ".n-lean-catalog").write_text("lt_or_ge\tamount\tRIab\t+a<+b,+b~+a,or\n", encoding="utf-8")
+            conjecture = directory / "Reject.conjecture.n"
+            record = directory / "record.tsv"
+            record.write_text("wrong\tamount\tabcdPaPbPcPdH\t+a<+b,+c<+d,or;+a<+b\n", encoding="utf-8")
+            subprocess.run([compiler.find_bend(), str(ROOT / "src/bend/main.bend"), "--", "from-lean",
+                            str(record), str(conjecture)], cwd=ROOT, check=True, capture_output=True)
+            checked, messages = lean.check_lean(lean.emit_source(conjecture), root=ROOT)
+            self.assertFalse(checked)
+            self.assertIn("error:", messages)
+
     def test_lean_product_round_trip_expands_existing_multiplication_scopes(self):
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
@@ -558,8 +660,8 @@ class ToolchainTests(unittest.TestCase):
             self.assertIn("(2 : ℕ)", generated)
             checked, messages = lean.check_lean(generated, root=ROOT)
             self.assertTrue(checked, messages)
-            with self.assertRaisesRegex(lean.LeanEmitError, "outside the .* supported fragment"):
-                lean.lean_to_n_bundle("cancellingDenominator", source=original)
+            _, general_reading, _ = lean.lean_to_n_bundle("cancellingDenominator", source=original)
+            self.assertEqual(general_reading, "typed")
 
     def test_lean_literal_zero_uses_cancelling_unit_turns(self):
         with tempfile.TemporaryDirectory() as temp:

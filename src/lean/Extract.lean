@@ -180,20 +180,29 @@ def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
   let mark := if negated.isSome then (if relation == "<" then "?" else "%") else relation
   return some (mark, left, right)
 
+private def renderSpins (spins : List Spin) : String :=
+  if spins.isEmpty then "+1 -1" else String.intercalate " " (spins.map Spin.render)
+
+partial def formula (encode : Expr → Array Expr → MetaM (Option (List Spin)))
+    (e : Expr) (vars : Array Expr) : MetaM (Option (String × List String)) := do
+  if e.isAppOfArity ``Or 2 then
+    let some (left, lb) ← formula encode e.getAppArgs[0]! vars | return none
+    let some (right, rb) ← formula encode e.getAppArgs[1]! vars | return none
+    return some (left ++ "," ++ right ++ ",or", lb ++ rb)
+  let some (relation, left, right) ← comparison encode e vars | return none
+  return some (renderSpins left ++ relation ++ renderSpins right, (left ++ right).filterMap (·.base))
+
 def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
     (encode : Expr → Array Expr → MetaM (Option (List Spin))) (specialize : Bool) : MetaM (Option String) := do
   let mut lines := #[]
   let mut bases := #[]
-  let render (spins : List Spin) :=
-    if spins.isEmpty then "+1 -1" else String.intercalate " " (spins.map Spin.render)
   let paired := connective goal
   let conclusions := if paired.isSome then goal.getAppArgs else #[goal]
   for premise in bindings.premises ++ conclusions do
-    let some (relation, left, right) ← comparison encode premise bindings.reals | return none
-    for spin in left ++ right do
-      if let some base := spin.base then
-        unless bases.contains base do bases := bases.push base
-    lines := lines.push (render left ++ relation ++ render right)
+    let some (text, names) ← formula encode premise bindings.reals | return none
+    for base in names do
+      unless bases.contains base do bases := bases.push base
+    lines := lines.push text
   -- All N turn sizes are positive. The exact importer preserves that domain
   -- in both directions. A catalog entry may specialize a universally bound
   -- real input to a positive turn size for use as a lemma.
@@ -244,7 +253,7 @@ partial def translate (name : String) (type : Expr) (bindings : Bindings)
           { bindings with
             positive := bindings.positive.push base
             arguments := bindings.arguments.push ("P" ++ base) } specialize
-    else if (orderHead domain).isSome || (negatedAtom domain).isSome then
+    else if (orderHead domain).isSome || (negatedAtom domain).isSome || domain.isAppOfArity ``Or 2 then
       withLocalDecl binder info domain fun h =>
         translate name (body.instantiate1 h)
           { bindings with
@@ -264,7 +273,8 @@ def publicName (name : Name) : Bool :=
       rest.all (fun c => (c.isAlphanum && c.isAscii) || ('₀' ≤ c && c ≤ '₉') || c == '_' || c == '\'')
     | [] => false
 
-def supportedAtom (result : Expr) : Bool :=
+partial def supportedAtom (result : Expr) : Bool :=
+  if result.isAppOfArity ``Or 2 then result.getAppArgs.all supportedAtom else
   let result := (negatedAtom result).getD result
   if result.isAppOfArity ``Eq 3 || (orderHead result).isSome then
     let offset := if result.isAppOfArity ``Eq 3 then 1 else 2
@@ -288,7 +298,8 @@ def exportDecl (info : ConstantInfo) (specialize : Bool) : MetaM (Option String)
 elab "#n_extract" name:str : command => liftTermElabM do
   let n := name.getString.toName
   let some info := (← getEnv).find? n | throwError "Lean declaration {n} was not found"
-  let some row ← exportDecl info false | throwError "{n} has a statement outside the N importer's supported fragment"
+  let arithmetic ← try exportDecl info false catch _ => pure none
+  let some row := arithmetic.orElse (fun _ => NTypedExtract.exportDecl info) | throwError "{n} has a statement outside the N importer's supported fragment"
   IO.println ("NEXTRACT\t" ++ row)
 
 elab "#n_extract_mathlib" : command => liftTermElabM do
@@ -300,12 +311,24 @@ elab "#n_extract_mathlib" : command => liftTermElabM do
   let mut mathlibTotal := 0
   let mut mathlibReusable := 0
   let mut mathlibExact := 0
+  let mut typed := 0
+  let mut mathlibTyped := 0
+  let mut mathlibAddressable := 0
+  let mut mathlibTypedPublic := 0
   for (name, info) in env.constants do
     if let .thmInfo _ := info then
       unless env.isImportedConst name do continue
       total := total + 1
       let inMathlib := (env.getModuleIdxFor? name).any (fun i => mathlibModules[i.toNat]!)
       if inMathlib then mathlibTotal := mathlibTotal + 1
+      let addressable := NTypedExtract.addressable name
+      let visible := addressable && !name.isInternal
+      if inMathlib && visible then mathlibAddressable := mathlibAddressable + 1
+      if addressable && NTypedExtract.supports info then
+        typed := typed + 1
+        if inMathlib then
+          mathlibTyped := mathlibTyped + 1
+          if visible then mathlibTypedPublic := mathlibTypedPublic + 1
       try
         if let some row ← exportDecl info true then
           rows := rows.push row
@@ -319,5 +342,6 @@ elab "#n_extract_mathlib" : command => liftTermElabM do
   IO.println s!"NEXTRACT_COUNT\t{total}"
   IO.println s!"NEXTRACT_EXACT\t{exact}"
   IO.println s!"NEXTRACT_MATHLIB\t{mathlibReusable}\t{mathlibExact}\t{mathlibTotal}"
+  IO.println s!"NEXTRACT_TYPED\t{typed}\t{mathlibTyped}\t{mathlibTypedPublic}\t{mathlibAddressable}"
 
 end NLeanExtract

@@ -1,6 +1,7 @@
 # Lower imported comparisons to existing N compositions and scope witnesses.
 import Base
 import ./Canonical.bend as C
+import ./CanonicalAlternatives.bend as Alternatives
 import ./CanonicalAmounts.bend as Amounts
 import ./CanonicalBackchain.bend as Backchain
 import ./CanonicalLean.bend as L
@@ -141,11 +142,12 @@ def finish_case(relation: Lemmas.Relation, +line: Nat, +left: Projection, +right
         prefix_cases(tail, definitions ++ gap_line(line, a, b) ++ "\n"))
     case _ _ _: Nil{}
 
-def lowered_case(comparison: Lemmas.Comparison, tail: List<&2, String>) -> List<&2, String>:
+def lowered_case(comparison: Lemmas.Comparison, +tail: List<&2, String>) -> List<&2, String>:
   match comparison:
     case Lemmas.Comparison{relation, C.Statement{+line, left, right}}:
       finish_case(relation, line, project_terms(left, Nat.show(line) ++ "l", 1n),
         project_terms(right, Nat.show(line) ++ "r", 1n), tail)
+    case Lemmas.Either{_, p, q}: List.append(&2, String, lowered_case(p, tail), lowered_case(q, tail))
 
 def source_cases(comparisons: List<&2, Lemmas.Comparison>) -> List<&2, String>:
   match comparisons:
@@ -189,16 +191,17 @@ def relation_text(relation: Lemmas.Relation, +a: String, +b: String, witness: Bo
     case Lemmas.NotStrict{} True{}: witness_weak(real, b, a)
     case Lemmas.NotWeak{} True{}: witness_gap(real, b, a)
 
-def proposition(comparison: Lemmas.Comparison, +reading: L.Reading, witness: Bool) -> String:
+def proposition(comparison: Lemmas.Comparison, +reading: L.Reading, +witness: Bool) -> String:
   match comparison:
     case Lemmas.Comparison{relation, C.Statement{_, left, right}}:
       relation_text(relation, L.value(reading, left), L.value(reading, right), witness, L.is_real(reading))
+    case Lemmas.Either{_, p, q}: "(" ++ proposition(p, reading, witness) ++ " ∨ " ++ proposition(q, reading, witness) ++ ")"
 
 def fields(facts: List<&2, Lemmas.Comparison>, +reading: L.Reading, +witness: Bool) -> String:
   match facts:
     case Nil{}: ""
-    case Con{Lemmas.Comparison{relation, C.Statement{+line, left, right}}, rest}:
-      "  line" ++ Nat.show(line) ++ " : " ++ proposition(Lemmas.Comparison{relation, C.Statement{line, left, right}}, reading, witness) ++ "\n" ++
+    case Con{+fact, rest}:
+      "  line" ++ Nat.show(Lemmas.line_of(fact)) ++ " : " ++ proposition(fact, reading, witness) ++ "\n" ++
       fields(rest, reading, witness)
 
 def lean_adapter() -> String:
@@ -219,8 +222,8 @@ def lean_adapter() -> String:
 
 def order_rules(real: Bool) -> String:
   match real:
-    case True{}: "(disch := positivity) only [NOrder.real_weak_iff, NOrder.real_forward_iff, ← ne_iff_lt_or_gt, not_lt, not_le]"
-    case False{}: "only [NOrder.weak_iff, NOrder.forward_iff, ← ne_iff_lt_or_gt, not_lt, not_le]"
+    case True{}: "(disch := positivity) only [NOrder.real_weak_iff, NOrder.real_forward_iff, " ++ L.order_normalization() ++ "]"
+    case False{}: "only [NOrder.weak_iff, NOrder.forward_iff, " ++ L.order_normalization() ++ "]"
 
 def chain_or_fallback(plan: Maybe<&2, Backchain.Proof>, reading: L.Reading) -> String:
   match plan:
@@ -230,7 +233,7 @@ def chain_or_fallback(plan: Maybe<&2, Backchain.Proof>, reading: L.Reading) -> S
 def proof_tactic(application: Maybe<&2, Lemmas.Application>, products: Bool, goal: Lemmas.Comparison,
                  premises: List<&2, Lemmas.Comparison>, +reading: L.Reading, library: List<&2, Lemmas.Candidate>) -> String:
   match application:
-    case Some{Lemmas.Application{Lemmas.LeanApplication{name, args}, _, reverse, bindings, evidence}}:
+    case Some{Lemmas.Application{Lemmas.LeanApplication{name, args}, reverse, bindings, evidence}}:
       "  all_goals\n" ++ L.mathlib_tactic("    ", name, args, reverse, bindings, evidence, products)
     case _: chain_or_fallback(Backchain.prove(library, goal, premises, Bool.not(L.is_real(reading))), reading)
 
@@ -242,8 +245,8 @@ def comparison_proof(+library: List<&2, Lemmas.Candidate>, +goal: Lemmas.Compari
 def premise_arguments(facts: List<&2, Lemmas.Comparison>, +rules: String) -> String:
   match facts:
     case Nil{}: ""
-    case Con{Lemmas.Comparison{_, C.Statement{line, _, _}}, rest}:
-      " (by simpa " ++ rules ++ " using line" ++ Nat.show(line) ++ ")" ++ premise_arguments(rest, rules)
+    case Con{fact, rest}:
+      " (by simpa " ++ rules ++ " using line" ++ Nat.show(Lemmas.line_of(fact)) ++ ")" ++ premise_arguments(rest, rules)
 
 def domains(names: List<&2, String>) -> String:
   match names:
@@ -261,6 +264,23 @@ def ordered_declarations(+premises: List<&2, Lemmas.Comparison>, +goal: Lemmas.C
     comparison_proof(library, goal, premises, reading, products)) ++
   L.theorem_declaration(L.declaration_name("Scope1", line), names, positivity ++ fields(premises, reading, False{}),
     proposition(goal, reading, False{}), "  simpa " ++ rules ++ " using (@" ++ witness ++
+    " " ++ L.names_text(names) ++ domains(names) ++ premise_arguments(premises, rules) ++ ")\n\n")
+
+def alternative_proof(found: Maybe<&2, Alternatives.Proof>, reading: L.Reading) -> String:
+  match found:
+    case Some{plan}: Alternatives.emit(plan, reading, "  ") ++ "\n"
+    case None{}: chain_or_fallback(None{}, reading)
+
+def alternative_declarations(+premises: List<&2, Lemmas.Comparison>, +goal: Lemmas.Comparison,
+                             +reading: L.Reading, +names: List<&2, String>, library: List<&2, Lemmas.Candidate>) -> String:
+  +rules = order_rules(L.is_real(reading))
+  +positivity = L.default_positivity(names, Nil{})
+  +line = Lemmas.line_of(goal)
+  +ordinary = L.declaration_name("Scope1", line)
+  L.theorem_declaration(ordinary, names, positivity ++ fields(premises, reading, False{}), proposition(goal, reading, False{}),
+    alternative_proof(Alternatives.prove(goal, premises, library, Bool.not(L.is_real(reading))), reading)) ++
+  L.theorem_declaration("Scope1.witness_line" ++ Nat.show(line), names, positivity ++ fields(premises, reading, True{}),
+    proposition(goal, reading, True{}), "  simpa " ++ rules ++ " using (@" ++ ordinary ++
     " " ++ L.names_text(names) ++ domains(names) ++ premise_arguments(premises, rules) ++ ")\n\n")
 
 def product_adapter() -> String:
@@ -289,21 +309,26 @@ def inverse_adapter() -> String:
   "    · simp only [Real.rpow_one]\n" ++
   "    · rw [Real.rpow_def_of_pos (Real.exp_pos a), Real.log_exp, mul_inv_cancel₀ ha.ne']\n\n"
 
-def emit_declarations(order: Bool, +products: Bool, +sequent: Lemmas.Sequent, +reading: L.Reading,
-                      library: List<&2, Lemmas.Candidate>) -> String:
-  match order sequent:
-    case True{} Lemmas.Sequent{+premises, Lemmas.Comparison{relation, C.Statement{+line, left, right}}}:
-      +goal = {C.Statement{line, left, right} : C.Statement}
-      +names = L.sort_names(L.collect(Con{goal, Lemmas.statements(premises)}, False{}, Nil{}))
-      ordered_declarations(premises, Lemmas.Comparison{relation, goal}, reading, names, line, library, products)
-    case False{} Lemmas.Sequent{+premises, Lemmas.Comparison{relation, C.Statement{+line, left, right}}}:
-      +goal = {C.Statement{line, left, right} : C.Statement}
-      +comparison = {Lemmas.Comparison{relation, goal} : Lemmas.Comparison}
-      +names = L.sort_names(L.collect(Con{goal, Lemmas.statements(premises)}, False{}, Nil{}))
-      L.theorem_declaration(L.declaration_name("Scope1", line), names,
+def emit_formulas(alternatives: Nat, order: Bool, products: Bool, +premises: List<&2, Lemmas.Comparison>,
+                  +goal: Lemmas.Comparison, +names: List<&2, String>, +reading: L.Reading,
+                  library: List<&2, Lemmas.Candidate>) -> String:
+  match alternatives order:
+    case 1n+_ _: alternative_declarations(premises, goal, reading, names, library)
+    case 0n True{}:
+      ordered_declarations(premises, goal, reading, names, Lemmas.line_of(goal), library, products)
+    case 0n False{}:
+      L.theorem_declaration(L.declaration_name("Scope1", Lemmas.line_of(goal)), names,
         L.default_positivity(names, Nil{}) ++ fields(premises, reading, False{}),
-        proposition(comparison, reading, False{}),
-        comparison_proof(library, comparison, premises, reading, products))
+        proposition(goal, reading, False{}),
+        comparison_proof(library, goal, premises, reading, products))
+
+def emit_declarations(order: Bool, products: Bool, sequent: Lemmas.Sequent, reading: L.Reading,
+                      library: List<&2, Lemmas.Candidate>) -> String:
+  match sequent:
+    case Lemmas.Sequent{+premises, +goal}:
+      +formulas = {Con{goal, premises} : List<&2, Lemmas.Comparison>}
+      +names = L.sort_names(L.collect(Lemmas.statements(formulas), False{}, Nil{}))
+      emit_formulas(Lemmas.alternatives_in(formulas), order, products, premises, goal, names, reading, library)
 
 def adapters(order: Bool, products: Bool) -> String:
   Bool.pick(String, products, product_adapter() ++ inverse_adapter(), "") ++ Bool.pick(String, order, lean_adapter(), "")
@@ -316,13 +341,13 @@ def declarations(+sequent: Lemmas.Sequent, reading: L.Reading, library: List<&2,
 def shared_arguments(facts: List<&2, Lemmas.Comparison>) -> String:
   match facts:
     case Nil{}: ""
-    case Con{Lemmas.Comparison{_, C.Statement{line, _, _}}, rest}: " line" ++ Nat.show(line) ++ shared_arguments(rest)
+    case Con{fact, rest}: " line" ++ Nat.show(Lemmas.line_of(fact)) ++ shared_arguments(rest)
 
 def scope_application(prefix: String, sequent: Lemmas.Sequent, shared: List<&2, Lemmas.Comparison>) -> String:
   match sequent:
-    case Lemmas.Sequent{premises, Lemmas.Comparison{_, C.Statement{+line, left, right}}}:
-      +names = L.sort_names(L.collect(Con{C.Statement{line, left, right}, Lemmas.statements(premises)}, False{}, Nil{}))
-      "(@" ++ prefix ++ "." ++ L.declaration_name("Scope1", line) ++ " " ++ L.names_text(names) ++
+    case Lemmas.Sequent{premises, +goal}:
+      +names = L.sort_names(L.collect(Lemmas.statements(Con{goal, premises}), False{}, Nil{}))
+      "(@" ++ prefix ++ "." ++ L.declaration_name("Scope1", Lemmas.line_of(goal)) ++ " " ++ L.names_text(names) ++
         domains(names) ++ shared_arguments(shared) ++ ")"
 
 def aggregate_theorem(kind: Imports.Connective, names: List<&2, String>, assumptions: String, lhs: String, rhs: String,

@@ -303,12 +303,18 @@ def main(argv=None) -> int:
             from src.canonical.lean import scan_mathlib_with_origins
             rows, total, exact, origin = scan_mathlib_with_origins()
             write_text("\n".join(rows) + "\n", args.output)
-            print(f"Reusable in N: {len(rows):,}/{total:,} ({len(rows) / total:.6%}).", file=sys.stderr)
-            print(f"Exact statement imports: {exact:,}/{total:,} ({exact / total:.6%}).", file=sys.stderr)
-            print(f"Defined in Mathlib modules, reusable in N: {origin.reusable:,}/{origin.total:,} "
+            print(f"Reusable in N proof search: {len(rows):,}/{total:,} ({len(rows) / total:.6%}).", file=sys.stderr)
+            print(f"Exact arithmetic imports: {exact:,}/{total:,} ({exact / total:.6%}).", file=sys.stderr)
+            print(f"Defined in Mathlib modules, reusable in N proof search: {origin.reusable:,}/{origin.total:,} "
                   f"({origin.reusable / origin.total:.6%}).", file=sys.stderr)
-            print(f"Defined in Mathlib modules, exact imports: {origin.exact:,}/{origin.total:,} "
+            print(f"Defined in Mathlib modules, exact arithmetic imports: {origin.exact:,}/{origin.total:,} "
                   f"({origin.exact / origin.total:.6%}).", file=sys.stderr)
+            print(f"Eligible for typed equality import: {origin.environment_typed:,}/{total:,} "
+                  f"({origin.environment_typed / total:.6%}).", file=sys.stderr)
+            print(f"Defined in Mathlib modules, eligible for typed equality import: {origin.typed:,}/"
+                  f"{origin.total:,} ({origin.typed / origin.total:.6%} of all theorems, "
+                  f"{origin.public_typed:,}/{origin.addressable:,} public theorems, "
+                  f"{origin.public_typed / origin.addressable:.6%}).", file=sys.stderr)
             return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples
