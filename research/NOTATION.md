@@ -199,6 +199,22 @@ difference quotient tends to \(2x\). Select the given input with
 The derivative fixes all other given inputs and requires a unique output
 at the chosen point and throughout a neighborhood of it.
 
+### Accumulating a scope's output
+
+Given `x`, introduce a rate `s`:
+
+```text
+ε↑x ε↑x ≅ ε↑s
+```
+
+Read the accumulated amount as \(s=2x\). When \(x\) varies from \(a\)
+to \(b\), the signed accumulation is \(b^2-a^2\). This is the
+change in the square, whose derivative is the rate above.
+Select the varying input with `--integrate x` in the
+[Lean transpiler](../src/canonical/README.md#integrate-a-scopes-output).
+The output must be uniquely determined almost everywhere between the
+endpoints and integrable there.
+
 ## Contradictions and the meaning of comparison
 
 A scope is inconsistent when no assignment in its stated domain satisfies
