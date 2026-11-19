@@ -19,6 +19,9 @@ through composition relative to `τ`. The [worked examples](research/EXAMPLES.md
 run from arithmetic through partial differential equations, with each N
 statement followed by its stated ordinary-math interpretation.
 
+For how we choose formal libraries to seed and constructions to translate
+as a proof needs them, see [Bootstrapping N’s proof library](research/PROOF-LIBRARY.md).
+
 The earlier time-based N3D / 3D + Time version is set aside. Its specification
 is preserved in the [notation archive](research/NOTATION-HISTORY.md).
 `FTN.n`, the historical Bend kernel modules, and generated `FTN.lean` retain
