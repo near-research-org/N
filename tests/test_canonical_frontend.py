@@ -70,16 +70,21 @@ class CanonicalFrontendTests(unittest.TestCase):
         self.assertNotIn("Scope1.proves_line1", certificate.stdout)
 
     def test_fox_mooney_typed_goal_keeps_its_domain(self):
-        source = ROOT / "math/FoxMooney/native/Conjecture43.conjecture.n"
-        metadata = Path(str(source) + ".scope").read_text()
-        with tempfile.TemporaryDirectory() as tmp:
-            target = Path(tmp) / source.name
-            target.write_bytes(source.read_bytes())
-            Path(str(target) + ".scope").write_text(metadata)
+        from src.canonical.packages import package_build
+
+        source = ROOT / "math/FoxMooney/native/Conjecture43.n"
+        with package_build(source) as build:
+            self.assertEqual([key.qualified for key in build.direct], [
+                "Arithmetic.Primes.PrimePairs", "FoxMooney.ThreeFields.PrimeLabelablePrimePairs"])
+            target = build.source
+            metadata = Path(str(target) + ".scope").read_text()
             result = subprocess.run([self.binary, "transpile", target], capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertEqual(json.loads(result.stdout)["typed_scope"], metadata.splitlines()[1])
-            target.write_text(target.read_text().replace("gcd_", "other_", 1))
+            ir = json.loads(result.stdout)
+            self.assertEqual(ir["goal_scopes"], [1])
+            self.assertEqual(len(ir["scopes"]), 1)
+            self.assertEqual(ir["typed_scope"], metadata.splitlines()[1])
+            target.write_text(target.read_text().replace("PrimeLabelablePrimePairs", "OtherPairs"))
             result = subprocess.run([self.binary, "check", target], capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("differs from its imported scope", result.stderr)
