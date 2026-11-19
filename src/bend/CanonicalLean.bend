@@ -414,16 +414,77 @@ def recurrence_pair(+index: String, +next: String, +result: String, +seed: List<
     local_amount(result) && Bool.not(String.eq(index, next)) && Bool.not(String.eq(index, result)) &&
     Bool.not(String.eq(next, result)) : Bool}, index, next, result, seed, step, name)
 
-def recursion_scope(statements: List<&2, C.Statement>, name: String) -> String:
+# In a product recurrence the stored factors each carry a reference unit.
+# Match the base definition and both correction terms before decoding.
+def product_index(+x: String, +index: String, next: String) -> String:
+  Bool.pick(String, String.eq(x, index), "nIndex",
+    Bool.pick(String, String.eq(x, next), "(nIndex + 1)", "nPrevious"))
+
+def product_arguments(names: List<&2, String>, +index: String, +next: String, +base: String, +result: String) -> String:
+  match names:
+    case Nil{}: ""
+    case Con{+x, rest}:
+      +arg = Bool.pick(String, String.eq(x, base), "baseValue",
+        Bool.pick(String, String.eq(x, result), "out",
+          "(" ++ product_index(x, index, next) ++ " + 1 : ℝ)"))
+      C.join(" ", arg, product_arguments(rest, index, next, base, result))
+
+def product_graph(reading: Reading, +scope: String, args: String) -> String:
+  match reading:
+    case RealReading{}:
+      "theorem " ++ scope ++ ".recCountStep_of_scope (nIndex nPrevious : Nat) (baseValue out : ℝ)\n" ++
+      "    (h : " ++ scope ++ " " ++ args ++ ") : out = (" ++ scope ++ ".recCountStep nIndex nPrevious : ℝ) + 1 := by\n" ++
+      "  obtain ⟨_, hbase, hstep⟩ := " ++ scope ++ ".amounts h\n" ++
+      "  rw [← hbase] at hstep\n" ++
+      "  unfold " ++ scope ++ ".recCountStep\n  push_cast at *\n  linarith only [hstep]\n\n"
+    case _: ""
+
+def finish_product(valid: Bool, state: Maybe<&2, String>, seed: Maybe<&2, String>, args: String,
+                   transition: String, +scope: String, reading: Reading) -> String:
+  match valid state seed:
+    case True{} Some{_} Some{initial}:
+      recursor(True{}, scope) ++ recurrence_value(scope, scope ++ ".recCount", "Nat", initial, transition, "") ++
+        product_graph(reading, scope, args)
+    case _ _ _: ""
+
+def product_recurrence(+seed: List<&2, C.Term>, +index: String, +next: String, +left: String, +right: String,
+                       +base: String, +result: String, +scope: String, reading: Reading) -> String:
+  +factors = add_name(left, add_name(right, Nil{}))
+  +inputs = add_name(index, add_name(next, factors))
+  +valid = {closed_seed(seed) && successor_pair(index, next) && local_amount(left) &&
+    local_amount(right) && local_amount(base) && local_amount(result) && Bool.not(String.eq(base, result)) &&
+    Bool.not(List.contains(~String, ~String.eq, inputs, base)) && Bool.not(List.contains(~String, ~String.eq, inputs, result)) : Bool}
+  finish_product(valid, state_input(without_counts(factors, index, next), result),
+    signed_count(True{}, count_value(seed, 0n, 0n, ""), seed),
+    product_arguments(sort_names(add_name(base, add_name(result, inputs))), index, next, base, result),
+    product_index(left, index, next) ++ " * " ++ product_index(right, index, next), scope, reading)
+
+def product_step(lines: List<&2, C.Statement>, +seed: List<&2, C.Term>, +index: String, +next: String,
+                 +scope: String, +reading: Reading) -> String:
+  match lines:
+    case Con{C.Statement{_, [C.Spin{"ε", True{}, +left, False{}}], [C.Spin{+base, True{}, "τ", False{}}]},
+      Con{C.Statement{_, Con{C.Spin{step_base, True{}, +right, False{}}, correction},
+        [C.Spin{"ε", True{}, result, False{}}]}, Nil{}}}:
+      +expected = "ε↓" ++ left ++ " ε↓" ++ right ++ " ε↑τ ε↑τ"
+      Bool.pick(String, {String.eq(base, step_base) && String.eq(source_terms(correction), expected) : Bool},
+        product_recurrence(seed, index, next, left, right, base, result, scope, reading), "")
+    case _: ""
+
+def recurrence_step(+lines: List<&2, C.Statement>, +seed: List<&2, C.Term>, +index: String, +next: String,
+                    +scope: String, +reading: Reading) -> String:
+  match lines:
+    case Con{C.Statement{_, step, [C.Spin{"ε", True{}, result, False{}}]}, Nil{}}:
+      recurrence_pair(index, next, result, seed, step, scope)
+    case _: product_step(lines, seed, index, next, scope, reading)
+
+def recursion_scope(statements: List<&2, C.Statement>, name: String, reading: Reading) -> String:
   match statements:
     case Con{C.Statement{_, seed, Nil{}}, Con{C.Statement{_,
-      Con{C.Spin{"ε", True{}, x, False{}}, Con{C.Spin{"ε", True{}, "τ", False{}}, Nil{}}},
-      Con{C.Spin{"ε", True{}, next, False{}}, Nil{}}}, Con{C.Statement{_, step, Con{C.Spin{"ε", True{}, y, False{}}, Nil{}}}, Nil{}}}}:
-      recurrence_pair(x, next, y, seed, step, name)
+      [C.Spin{"ε", True{}, x, False{}}, C.Spin{"ε", True{}, "τ", False{}}],
+      [C.Spin{"ε", True{}, next, False{}}]}, lines}}: recurrence_step(lines, seed, x, next, name, reading)
     case Con{C.Statement{_, seed, Nil{}}, Con{C.Statement{_,
-      Con{C.Spin{"ε", True{}, "τ", False{}}, Con{C.Spin{"ε", True{}, x, False{}}, Nil{}}},
-      Con{C.Spin{"ε", True{}, next, False{}}, Nil{}}}, Con{C.Statement{_, step, Con{C.Spin{"ε", True{}, y, False{}}, Nil{}}}, Nil{}}}}:
-      recurrence_pair(x, next, y, seed, step, name)
+      [C.Spin{"ε", True{}, "τ", False{}}, C.Spin{"ε", True{}, x, False{}}],
+      [C.Spin{"ε", True{}, next, False{}}]}, lines}}: recurrence_step(lines, seed, x, next, name, reading)
     case _: ""
 
 def observations(statements: List<&2, C.Statement>, +name: String, +index: Nat, +reading: Reading) -> String:
@@ -1142,7 +1203,7 @@ def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Readin
   proof_text(prove, statements, name, reading, options, library) ++
   function_text(name, names, options, returned_names(options, names)) ++
   ode_text(ode_scope_matches(names, statements, ode), name, filter_names(names, options, True{}), ode) ++
-  recursor(count_construction(statements), name) ++ recursion_scope(statements, name) ++ observations(statements, name, 1n, reading) ++ "\n"
+  recursor(count_construction(statements), name) ++ recursion_scope(statements, name, reading) ++ observations(statements, name, 1n, reading) ++ "\n"
 
 def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>, +prove: Bool, library: List<&2, Lemmas.Candidate>) -> String:
   +names = sort_names(collect(statements, False{}, Nil{}))

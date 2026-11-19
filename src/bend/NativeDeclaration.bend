@@ -65,9 +65,23 @@ def recurrence(seed: Maybe<&2, String>, step: Maybe<&2, String>) -> Maybe<&2, St
       Some{initial ++ "ε↑a ε↑τ ≅ ε↑b\n" ++ String.take(body, Nat.sub(String.length(body), 1n)) ++ " ≅ ε↑s\n"}
     case _ _: None{}
 
+# A count stores x+1. Multiplying stored counts L and R needs the correction
+# L*R - L - R + 2 to encode the product of their decoded indices.
+def product_source(seed: Maybe<&2, String>, +left: String, +right: String) -> Maybe<&2, String>:
+  match seed:
+    case Some{initial}:
+      +roles = {["a", "b", "r"] : List<&2, String>}
+      Bool.pick(Maybe<&2, String>, {List.contains(~String, ~String.eq, roles, left) &&
+        List.contains(~String, ~String.eq, roles, right) : Bool},
+        Some{initial ++ "ε↑a ε↑τ ≅ ε↑b\nε↑" ++ left ++ " ≅ B↑τ\nB↑" ++ right ++
+          " ε↓" ++ left ++ " ε↓" ++ right ++ " ε↑τ ε↑τ ≅ ε↑s\n"}, None{})
+    case None{}: None{}
+
 def source(row: List<&2, String>) -> Maybe<&2, String>:
   match row:
     case Con{_, Con{"countRecursor", Nil{}}}: Some{"ε↑a ε↑τ ≅ ε↑b\n"}
+    case Con{_, Con{"countProduct", Con{seed, Con{left, Con{right, Nil{}}}}}}:
+      product_source(observation(String.split(seed, ' ')), left, right)
     case Con{_, Con{"recurrence", Con{seed, Con{step, Nil{}}}}}:
       recurrence(observation(String.split(seed, ' ')), observation(String.split(step, ' ')))
     case Con{_, Con{"equality", Con{body, Nil{}}}}: scopes(String.split(body, '|'))

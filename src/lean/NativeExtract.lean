@@ -111,9 +111,51 @@ private partial def countBody (e : Expr) (xs : Array Expr) (names : Array Char)
     return some (l ++ r ++ ["-1"])
   return none
 
+-- Identify the two factors from the elaborated successor equation. The
+-- induction index, its successor and the previous value have distinct roles.
+private def productFactors (body index previous : Expr) : MetaM (Option (String × String)) := do
+  let args := body.getAppArgs
+  unless body.isAppOfArity ``Nat.mul 2 || body.isAppOfArity ``HMul.hMul 6 do return none
+  let l := args[args.size-2]!
+  let r := args.back!
+  unless ← isDefEq body (mkApp2 (mkConst ``Nat.mul) l r) do return none
+  let role := fun e => do
+    if ← isDefEq e previous then return some "r"
+    if ← isDefEq e index then return some "a"
+    if ← isDefEq e (mkApp (mkConst ``Nat.succ) index) then return some "b"
+    return none
+  let some left ← role l | return none
+  let some right ← role r | return none
+  return some (left, right)
+
+private def productRecord (decl : Name) (initial : List String) (factors : String × String) :=
+  String.intercalate "\t" [decl.toString, "countProduct", String.intercalate " " initial, factors.1, factors.2]
+
+-- Equation-style definitions have kernel-checked equations even when their
+-- compiled implementation uses course-of-values recursion.
+private def equationProduct (info : ConstantInfo) : MetaM (Option String) := do
+  let some equations ← getEqnsFor? info.name | return none
+  let mut factors := none
+  let mut initial := none
+  let f := mkConst info.name
+  for equation in equations do
+    let type := (← getConstInfo equation).type
+    let (seed, step) ← forallTelescope type fun xs result => do
+      let some (_, left, right) := result.eq? | return (none, none)
+      if xs.isEmpty && (← isDefEq left (mkApp f (mkNatLit 0))) then
+        return (← countBody right #[] #[], none)
+      if let #[index] := xs then
+        if (← inferType index) == mkConst ``Nat &&
+            (← isDefEq left (mkApp f (mkApp (mkConst ``Nat.succ) index))) then
+          return (none, ← productFactors right index (mkApp f index))
+      return (none, none)
+    initial := seed <|> initial
+    factors := step <|> factors
+  return productRecord info.name <$> initial <*> factors
+
 -- One observation gives the initial state. The following comparisons are
 -- the reusable successor construction and the next-state construction.
-private def natRecurrence (value : Expr) (xs : Array Expr) : MetaM (Option (List String × List String)) := do
+private def natRecurrence (decl : Name) (value : Expr) (xs : Array Expr) : MetaM (Option String) := do
   unless xs.size == 1 && value.isAppOfArity ``Nat.rec 4 do return none
   let args := value.getAppArgs
   unless args[3]! == xs[0]! do return none
@@ -122,8 +164,11 @@ private def natRecurrence (value : Expr) (xs : Array Expr) : MetaM (Option (List
   withLocalDeclD `index (mkConst ``Nat) fun index =>
     withLocalDeclD `previous (mkConst ``Nat) fun previous => do
       let body ← zetaReduce (mkAppN args[2]! #[index, previous]).headBeta
+      if let some factors ← productFactors body index previous then
+        return some (productRecord decl initial factors)
       let some step ← countBody body #[index, previous] #['a', 'r'] | return none
-      return some (initial, step)
+      return some (String.intercalate "\t" [decl.toString, "recurrence",
+        String.intercalate " " initial, String.intercalate " " step])
 
 private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := do
   let value ← match info with
@@ -139,10 +184,10 @@ private def naturalDefinition (info : ConstantInfo) : MetaM (Option String) := d
     let names := (alphabet.extract 0 xs.size).qsort (· < ·)
     let value := if info.name == ``Nat.add then mkAppN (mkConst ``Nat.add) xs else (mkAppN body xs).headBeta
     let value ← zetaReduce value
-    if let some (initial, step) ← natRecurrence value xs then
-      return some (String.intercalate "\t" [info.name.toString, "recurrence",
-        String.intercalate " " initial, String.intercalate " " step])
-    let some counts ← countBody value xs names | return none
+    if let some record ← natRecurrence info.name value xs then return some record
+    let some counts ← countBody value xs names | do
+      if xs.size == 1 then return ← equationProduct info
+      return none
     let mut tokens := counts
     for c in names do
       unless counts.contains ("+" ++ String.singleton c) do

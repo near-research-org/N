@@ -287,6 +287,28 @@ companion.
   for real states and `Scope1.recCount` for positive-count states. Each view
   has base, step and invariant-induction theorems. Importing a concrete
   application requires native readings for its particular seed and step.
+- A natural recurrence whose step multiplies two of the index, its successor,
+  and the previous state uses the existing base-and-turn multiplication scope.
+  The importer accepts explicit `Nat.rec` and definitions with checked zero
+  and successor equations, including Mathlib's `Nat.factorial`. The factorial
+  scope, as emitted by `from-lean Nat.factorial`, is
+
+  ```n
+  ε↑τ ε↑τ
+  ε↑a ε↑τ ≅ ε↑b
+  ε↑b ≅ B↑τ
+  B↑r ε↓b ε↓r ε↑τ ε↑τ ≅ ε↑s
+  ```
+
+  The seed's two units encode the natural value one. The third line sets
+  `log B = b`, so the first term of the last line has accumulated amount
+  `r * b`. The complete line gives `s = (r - 1) * (b - 1) + 1`. Thus the
+  decoded next state is the product of the decoded previous state and
+  successor index. In the real-exponential reading, Lean checks
+  `Scope1.recCountStep_of_scope`, which derives this decoded step from the
+  actual scope equations. Reusing the previous state as both factors gives
+  repeated squaring through the same construction.
+
 - For equality between variables in one universally quantified carrier, the
   importer can read a proof built from its local equality hypotheses, reflexivity,
   symmetry and transitivity. Each intermediate application becomes a scope.

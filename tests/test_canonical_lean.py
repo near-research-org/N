@@ -449,7 +449,7 @@ example (x y : ℝ) : NCanonical.Recovered.Scope1.amountValue1 x y = {value} := 
             directory = Path(temp)
             original = directory / "Counts.lean"
             original.write_text("def sumSteps (x y : Nat) := x + y + 2\n"
-                                "def squareState (n : Nat) := Nat.rec (motive := fun _ => Nat) 2 (fun _ p => p * p) n\n")
+                                "def divideState (n : Nat) := Nat.rec (motive := fun _ => Nat) 2 (fun _ p => p / 2) n\n")
             body, reading, metadata = lean.lean_to_n_bundle("sumSteps", source=original)
             self.assertEqual(reading, "observation")
             self.assertIsNone(metadata)
@@ -463,7 +463,7 @@ example (x y : Nat) : NCanonical.Count.Scope1.countValue1 x y = x + y + 2 := by
 """, root=ROOT)
             self.assertTrue(checked, log)
             with self.assertRaisesRegex(lean.LeanEmitError, "outside the N importer's supported fragment"):
-                lean.lean_to_n_bundle("squareState", source=original)
+                lean.lean_to_n_bundle("divideState", source=original)
 
     def test_nat_recursor_preserves_arbitrary_dependent_states(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -521,6 +521,67 @@ example (n : Nat) : NCanonical.Recovered.Scope1.{view} n = {name} n := by
                     checked, log = lean.check_lean(emitted + proof, root=ROOT)
                     self.assertTrue(checked, log)
                     self.assertIn(f"{view}_induction", emitted)
+
+    def test_count_products_recover_factorial_and_repeated_squaring(self):
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "Squares.lean"
+            original.write_text("def squares (n : Nat) := Nat.rec (motive := fun _ => Nat) "
+                                "2 (fun _ previous => previous * previous) n\n")
+            fact, _, fact_meta = lean.lean_to_n_bundle("Nat.factorial")
+            square, _, square_meta = lean.lean_to_n_bundle("squares", source=original)
+            original.unlink()
+            self.assertIsNone(fact_meta)
+            self.assertIsNone(square_meta)
+            probes = (
+                ("Factorial", fact, """
+open Finset
+private theorem recovered_factorial (n : Nat) : NCanonical.Factorial.Scope1.recCount n = n.factorial := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [NCanonical.Factorial.Scope1.recCount_succ, Nat.factorial_succ, ih]; rfl
+
+example (n : Nat) : Complex.Gamma ((n : ℂ) + 1) = (NCanonical.Factorial.Scope1.recCount n : ℂ) := by
+  rw [recovered_factorial, Complex.Gamma_nat_eq_factorial]
+
+example (n : Nat) : (∑ k ∈ range n, k * NCanonical.Factorial.Scope1.recCount k) + 1 =
+    NCanonical.Factorial.Scope1.recCount n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [sum_range_succ, NCanonical.Factorial.Scope1.recCount_succ]
+    change _ = (n + 1) * NCanonical.Factorial.Scope1.recCount n
+    rw [Nat.add_mul, Nat.one_mul, ← ih]
+    ring
+
+example (n p : Nat) :
+    NCanonical.Factorial.Scope1 (Real.exp ((n : ℝ) + 2)) ((n : ℝ) + 1) ((n : ℝ) + 2)
+      ((p : ℝ) + 1) (((n : ℝ) + 1) * p + 1) := by
+  constructor
+  · exact Real.exp_pos _
+  · rw [← Real.exp_add]; congr 1 <;> ring
+  · simp
+  · simp only [Real.rpow_def_of_pos (Real.exp_pos _), Real.log_exp, ← Real.exp_add]
+    congr 1 <;> ring
+"""),
+                ("Squares", square, """
+example (n : Nat) : NCanonical.Squares.Scope1.recCount n = 2 ^ (2 ^ n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [NCanonical.Squares.Scope1.recCount_succ, ih]
+    simp only [NCanonical.Squares.Scope1.recCountStep, pow_succ (2 : Nat) n, Nat.mul_two, pow_add]
+"""),
+            )
+            for name, source, proof in probes:
+                native = directory / f"{name}.n"
+                native.write_text(source)
+                emitted = lean.emit_source(native, namespace=name)
+                self.assertIn("recCountStep_of_scope", emitted)
+                checked, log = lean.check_lean(emitted + proof, root=ROOT)
+                self.assertTrue(checked, log)
+            native.write_text(square.replace("ε↑τ ε↑τ ≅", "ε↑τ ≅"))
+            self.assertNotIn(".recCountStep", lean.emit_source(native, namespace="Changed"))
 
     def test_typed_fallback_preserves_unrestricted_real_power(self):
         with tempfile.TemporaryDirectory() as temp:
