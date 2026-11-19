@@ -161,7 +161,7 @@ A=e^a,\qquad ar=1,\qquad r=\frac1a,\qquad a\ne0.
 ## 11. Squaring an amount
 
 ```text
-A↑τ ≅ ε↑x
+ε↑x ≅ A↑τ
 A↑x ≅ ε↑q
 ```
 
@@ -172,16 +172,21 @@ A=e^x,\qquad e^{x^2}=e^q,\qquad q=x^2.
 ## 12. Taking a square root
 
 ```text
-A↑τ ≅ ε↑r
-A↑r ≅ ε↑a
+ε↑a ≅ R↑r
+R↑τ ≅ ε↑r
 ```
 
 \[
-A=e^r,\qquad r^2=a.
+e^a=R^r,\qquad R=e^r,\qquad a=r\ln R=r^2.
 \]
 
-For `a ≥ 0`, selecting the ordinary domain `r ≥ 0` gives `r = √a`.
-The statements alone also allow the negative root when `a > 0`.
+Given a nonnegative amount `a`, the first comparison introduces the base
+`R` and the amount `r` together. The second ties the base to that amount.
+Use `--input a --nonnegative r` with the real Lean transpiler to select
+the principal root. The generated amount equations give
+`r = Real.sqrt a` under this condition, including when `a = 0`.
+Without the branch condition the same equations also allow the negative
+root when `a > 0`.
 
 ## 13. A power and its logarithmic inverse
 
@@ -221,7 +226,7 @@ B^x=e^u,\qquad u=x\ln B,\qquad B>0.
 For ordinary base `B = 2`, this is `2^x = e^(x ln 2)`, not `e^(2x)`.
 The positive number assigned to the base and its logarithm are distinct.
 
-## 16. Epsilon's real exponential is its own derivative
+## 16. The natural exponential and its derivatives
 
 ```text
 ε↑x ≅ f↑τ
@@ -231,7 +236,8 @@ The positive number assigned to the base and its logarithm are distinct.
 f(x)=e^x,\qquad f'(x)=e^x=f(x),\qquad f''(x)=f(x).
 \]
 
-Here the input is the normalized amount `x`. For a raw amount `s = τx`,
+The known normalized amount `x` introduces the base `f` on the right.
+The real Lean transpiler emits `Real.exp x = f ^ (1 : ℝ)`. For a raw amount `s = τx`,
 the same real quantity is `e^(s/τ)` and its derivative with respect to `s`
 is `e^(s/τ)/τ`. Derivative units matter. The circular quantity has a
 different derivative, shown in example 32.
@@ -321,7 +327,7 @@ f(x)=e^{2x},\qquad h(x)=\frac{f(x)}2,\qquad
 p(x)=\frac12e^{2x}+c,\qquad \int e^{2x}\,dx=\frac12e^{2x}+C.
 \]
 
-## 23. A logarithmic antiderivative
+## 23. The natural logarithm and its antiderivative
 
 ```text
 x↑τ ≅ ε↑r
@@ -332,6 +338,10 @@ x↑τ ≅ ε↑r
 x>0,\qquad r(x)=\ln x,\qquad p(x)=\ln x+c,
 \qquad \int\frac1x\,dx=\ln x+C.
 \]
+
+The first line gives the natural logarithm of a known positive base `x`.
+It introduces the amount `r` on the right. In Lean the first field is
+`x ^ (1 : ℝ) = Real.exp r`, and its amount equation is `Real.log x = r`.
 
 ## 24. Two independent inputs and mixed derivatives
 
