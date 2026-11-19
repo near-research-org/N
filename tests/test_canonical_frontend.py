@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -85,8 +86,20 @@ class CanonicalFrontendTests(unittest.TestCase):
             blocks = re.findall(r"```text\n(.*?)\n```", text, re.S)
             self.assertTrue(blocks)
             with self.subTest(document=name):
-                ir = self.ir("\n\n".join(blocks))
-                self.assertEqual(len(ir["scopes"]), len(blocks))
+                scopes = [block for block in blocks if not block.startswith("from ")]
+                ir = self.ir("\n\n".join(scopes))
+                self.assertEqual(len(ir["scopes"]), len(scopes))
+                # Module headers belong to a complete file; concatenating one
+                # after another scope would put its imports inside that scope.
+                for block in blocks:
+                    if block.startswith("from "):
+                        with tempfile.TemporaryDirectory() as tmp:
+                            path = Path(tmp) / "Example.n"
+                            path.write_text(block + "\n")
+                            result = subprocess.run([sys.executable, ROOT / "n.py", "compile", path],
+                                                    capture_output=True, text=True, cwd=ROOT)
+                            self.assertEqual(result.returncode, 0, result.stderr)
+                            self.assertTrue(json.loads(result.stdout)["imports"])
 
     def test_valid_unicode_letters_and_crlf(self):
         ir = self.ir("α ↑ π ≅ ε ↓ τ\r\n\r\n𝔄↑文 ≅ é↑я\r\n")
