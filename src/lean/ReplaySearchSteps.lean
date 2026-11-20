@@ -16,7 +16,10 @@ private def step (g : MVarId) (op : String) : MetaM (List MVarId) := g.withConte
       let some i := arg.toNat? | failure
       let some id := (← getLCtx).getFVarIds[i]? | failure
       pure (mkFVar id)
-    else mkConstWithFreshMVarLevels arg.toName
+    else do
+      let n := arg.toName
+      if let .str _ "eq_def" := n then executeReservedNameAction n
+      mkConstWithFreshMVarLevels n
   if kind == "apply" || kind == "local" then
     return ← g.apply value {newGoals := .all}
   unless ["rewrite", "reverse", "localRewrite", "localReverse"].contains kind do failure

@@ -366,6 +366,7 @@ private def realRecurrence (info : ConstantInfo) : MetaM (Option String) := do
 
 elab "#n_extract" name:str : command => liftTermElabM do
   let n := name.getString.toName
+  if let .str _ "eq_def" := n then executeReservedNameAction n
   let some info := (← getEnv).find? n | throwError "Lean declaration {n} was not found"
   if let some row ← realRecurrence info then
     IO.println ("NEXTRACT\t" ++ row)

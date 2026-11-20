@@ -46,10 +46,11 @@ private def restoreSearchState (saved : Meta.SavedState) : MetaM Unit := do
   modifyThe Core.State fun _ => saved.core.toState
 
 private def makeRules (names excluded : Array String) (occurrences : Nat) : MetaM ShortestRules := do
-  let env := (← getEnv).setExporting false
   let banned := excluded.foldl (fun set name => set.insert name.toName) ({} : NameSet)
   let mut globals := #[]
   for name in intrinsicRules ++ names.map String.toName do
+    if let .str _ "eq_def" := name then executeReservedNameAction name
+    let env := (← getEnv).setExporting false
     unless env.contains name do throwError "unknown shortest-search rule {name}"
     if usesBanned env banned [name] then
       throwError "shortest-search rule {name} uses an excluded declaration"

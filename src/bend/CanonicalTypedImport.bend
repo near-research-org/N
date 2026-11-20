@@ -260,6 +260,7 @@ def declarations(scope: Scope, with_proof: Bool) -> String:
       "      name := here ++ `Scope1.statement, levelParams := levels,\n" ++
       "      type := mkSort .zero, value := statement, hints := .abbrev, safety := .safe\n" ++
       "    })\n" ++
+      "    if let .str _ \"eq_def\" := origin then executeReservedNameAction origin\n" ++
       "    if (← getEnv).contains origin then\n" ++
       "      let proof := mkConst origin (levels.map Level.param)\n" ++
       "      if (← Meta.inferType proof) == mkSort .zero then\n" ++
