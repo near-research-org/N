@@ -1,0 +1,164 @@
+#!/usr/bin/env bash
+set -euo pipefail
+usage() {
+    echo 'usage: n search SOURCE [--seconds SECONDS] [--checkpoint PATH] [--project PROJECT] [--module MODULE] [--save-imports] [-o FILE]'
+}
+fail() { printf '%s\n' "$*" >&2; exit 2; }
+source_file= output= checkpoint= namespace= catalog= N_SAVE_IMPORTS=
+seconds=60 project=$N_ROOT
+modules=()
+while (( $# )); do
+    case "$1" in
+        -h|--help) usage; exit 0 ;;
+        --save-imports) N_SAVE_IMPORTS=1; shift ;;
+        --incumbent|--max-steps|--rule|--exclude|--occurrences)
+            fail 'Incumbents, step bounds, rules, exclusions and occurrence bounds require --shortest.' ;;
+        --seconds|--checkpoint|--project|--module|--namespace|-o|--output)
+            (( $# > 1 )) || fail "Expected a value for $1."
+            case "$1" in
+                --seconds) seconds=$2 ;;
+                --checkpoint) checkpoint=$2 ;;
+                --project) project=$2 ;;
+                --module) modules+=("$2") ;;
+                --namespace) namespace=$2 ;;
+                -o|--output) output=$2 ;;
+            esac
+            shift 2 ;;
+        --*=*)
+            option=${1%%=*}
+            value=${1#*=}
+            shift
+            set -- "$option" "$value" "$@" ;;
+        -*) fail "Unknown option $1." ;;
+        *) [[ -z "$source_file" ]] || fail 'Expected one N source.'; source_file=$1; shift ;;
+    esac
+done
+[[ -f "$source_file" ]] || fail "Not an N source file: $source_file"
+source_file=$(realpath -- "$source_file")
+project=$(cd -- "$project" && pwd -P)
+absolute() {
+    local dir file
+    dir=$(cd -- "$(dirname -- "$1")" && pwd -P) || return
+    file="$dir/$(basename -- "$1")"
+    if [[ -e "$file" ]]; then realpath -- "$file"; else printf '%s\n' "$file"; fi
+}
+if [[ -n "$output" ]]; then output=$(absolute "$output"); fi
+if [[ -n "$checkpoint" ]]; then checkpoint=$(absolute "$checkpoint"); fi
+if [[ -n "$output" && "$output" -ef "$source_file" ]]; then
+    fail 'The certificate output must differ from the source.'
+fi
+if [[ -n "$checkpoint" && ( "$checkpoint" -ef "$source_file" || "$checkpoint" -ef "$source_file.scope" ) ]]; then
+    fail 'The checkpoint must differ from the source and metadata.'
+fi
+if [[ -n "$output" && -n "$checkpoint" && ( "$output" == "$checkpoint" || "$output" -ef "$checkpoint" ) ]]; then
+    fail 'The certificate output must differ from the checkpoint.'
+fi
+if [[ -n "$output" && "$output" -ef "$source_file.scope" ]]; then
+    fail 'The certificate output must differ from the scope metadata.'
+fi
+if [[ -n "$namespace" && ! "$namespace" =~ ^[A-Za-z_][A-Za-z_0-9]*(\.[A-Za-z_][A-Za-z_0-9]*)*$ ]]; then
+    fail 'Invalid Lean namespace.'
+fi
+for mod in ${modules[@]+"${modules[@]}"}; do
+    [[ "$mod" =~ ^[A-Za-z_][A-Za-z_0-9]*(\.[A-Za-z_][A-Za-z_0-9]*)*$ ]] || fail 'Invalid module name.'
+done
+if [[ ! "$seconds" =~ ^[+]?[0-9]*\.?[0-9]+([eE][+-]?[0-9]+)?$ && ! "$seconds" =~ ^[+]?[0-9]+\.$ ]]; then
+    fail 'Search time must be positive and finite.'
+fi
+ms=$(LC_ALL=C awk -v s="$seconds" 'BEGIN { if (s + 0 <= 0 || s + 0 > 4294967) exit 1; if (s * 1000 < 1) print 1; else printf "%.0f", s * 1000 }') ||
+    fail 'Search time must be positive and finite.'
+case "$source_file" in
+    *.conjecture.n|*.proof.n) ;;
+    *) grep -Fq '≅?' "$source_file" || fail 'Mark the goal comparison with ≅? to search this N source.' ;;
+esac
+
+. "$N_ROOT/src/bin/n-lean-env"
+n_lean_environment "$project" inherit
+cache=${XDG_CACHE_HOME:-"$HOME/.cache"}/n-proof-search
+mkdir -p -- "$cache"
+cache=$(realpath -- "$cache")
+temp=$(mktemp -d "$cache/run.XXXXXXXX")
+trap 'rm -rf "$temp"' EXIT
+binary=$("$N_ROOT/src/bin/n-build" ProofSearch.bend)
+N_PACKAGE_TOOL=
+N_PACKAGE_STAGE="$temp/package"
+N_PACKAGE_SOURCE=$source_file
+export N_PACKAGE_TOOL N_PACKAGE_STAGE N_PACKAGE_SOURCE N_SAVE_IMPORTS
+if [[ -f "$N_ROOT/src/bend/PackageImports.bend" ]]; then
+    mkdir -- "$N_PACKAGE_STAGE"
+    N_PACKAGE_TOOL=$("$N_ROOT/src/bin/n-build" PackageImports.bend)
+    "$N_PACKAGE_TOOL" link "$N_ROOT" "$source_file" "$N_PACKAGE_STAGE" discover
+    IFS= read -r source_file < "$N_PACKAGE_STAGE/entry"
+fi
+if [[ -f "$source_file.scope" ]] && awk -F '\t' 'NR==1 {h=($0=="N scope 1")} NR==2 { exit !(h && $2=="typed") } END { if (NR<2) exit 1 }' "$source_file.scope"; then
+    mode=typed
+    emitter=$("$N_ROOT/src/bin/n-build" TypedMain.bend)
+    if [[ -z "$namespace" ]]; then
+        filename=${source_file##*/}
+        stem=${filename%.*}
+        namespace=$(printf '%s\n' "$stem" | LC_ALL=C awk -F '[^A-Za-z0-9]+' '{
+            for (i=1;i<=NF;i++) printf "%s%s",toupper(substr($i,1,1)),tolower(substr($i,2))
+        }')
+        if [[ ! "$namespace" =~ ^[A-Za-z] ]]; then namespace=Source$namespace; fi
+    fi
+    "$emitter" lean "$source_file" "$temp/emitted" "$namespace"
+else
+    mode=native
+    emitter=$("$N_ROOT/src/bin/n-build" main.bend)
+    options=()
+    if [[ -n "$namespace" ]]; then options+=(--namespace "$namespace"); fi
+    "$emitter" lean "$source_file" "$temp/emitted" ${options[@]+"${options[@]}"}
+fi
+{
+    for mod in ${modules[@]+"${modules[@]}"}; do printf 'import %s\n' "$mod"; done
+    cat -- "$temp/emitted"
+    if [[ "$mode" == typed ]]; then
+        printf '\n'
+        cat -- "$N_ROOT/src/lean/ReplaySearchSteps.lean"
+    fi
+} > "$temp/NSearchBase.lean"
+
+fingerprint=
+if [[ "$mode" == typed ]]; then
+    hash() {
+        if command -v sha256sum >/dev/null 2>&1; then sha256sum "$@"
+        else shasum -a 256 "$@"
+        fi
+    }
+    {
+        printf '%s\n' "n-bend-search-1"
+        hash "$binary" "$temp/NSearchBase.lean" "$source_file" "$source_file.scope" "$project/lean-toolchain" | awk '{print $1}'
+        [[ ! -f "$N_PACKAGE_STAGE/records.json" ]] || hash "$N_PACKAGE_STAGE/records.json" | awk '{print $1}'
+        for mod in ${modules[@]+"${modules[@]}"}; do
+            found=
+            IFS=: read -ra paths <<< "$LEAN_PATH"
+            for path in ${paths[@]+"${paths[@]}"}; do
+                if [[ -f "$path/${mod//.//}.olean" ]]; then
+                    hash "$path/${mod//.//}.olean" | awk '{print $1}'
+                    found=1
+                    break
+                fi
+            done
+            [[ -n "$found" ]] || fail "Missing compiled search module $mod."
+        done
+        : > "$temp/siblings"
+        for sidecar in "${source_file%/*}"/*.n.scope; do
+            [[ -f "$sidecar" && -f "${sidecar%.scope}" && "$sidecar" != "$source_file.scope" ]] || continue
+            hash "$sidecar" "${sidecar%.scope}" | awk '{print $1}'
+            awk -F '\t' 'NR==1 {h=($0=="N scope 1")} NR==2 && h && $2=="typed" {print}' "$sidecar" >> "$temp/siblings"
+        done
+        catalog_candidate="${source_file%/*}/.n-lean-catalog.typed.sqlite3"
+        if [[ -f "$catalog_candidate" ]]; then
+            # Include file identity and timestamp without reading the full archive.
+            if [[ $(uname -s) == Darwin ]]; then stat -f '%i:%z:%Fm' "$catalog_candidate"
+            else stat -c '%i:%s:%y' "$catalog_candidate"
+            fi
+        fi
+    } > "$temp/fingerprint"
+    key=$(hash < "$temp/fingerprint")
+    fingerprint=${key%% *}
+    checkpoint=${checkpoint:-"$cache/$fingerprint.sqlite3"}
+    catalog_candidate="${source_file%/*}/.n-lean-catalog.typed.sqlite3"
+    if [[ -f "$catalog_candidate" ]]; then catalog=$catalog_candidate; fi
+fi
+"$binary" "$source_file" "$project" "$temp" "$mode" "$ms" "$namespace" "$output" "$checkpoint" "$fingerprint" "$catalog"

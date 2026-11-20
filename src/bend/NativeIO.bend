@@ -9,3 +9,6 @@ def atomic_write(path: String, contents: String) -> IO(Result<&1, &1, U32 & Stri
 
 def same_file(first: String, second: String) -> IO(Bool):
   import "./native_files.c"
+
+def read_text(path: String) -> IO(Result<&1, &1, U32 & String, String>):
+  import "./native_files.c"

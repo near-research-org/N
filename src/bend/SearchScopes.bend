@@ -167,3 +167,13 @@ def record(fields: List<&2, String>) -> String:
     case Con{name, Con{"typed", Con{_, Con{_, Con{packed, _}}}}}:
       name ++ "\t" ++ projection(packed, "v")
     case _: ""
+
+def json_escape_char(+x: U32) -> String:
+  Bool.pick(String, {U32.is_eq(x, 34) || U32.is_eq(x, 92) || (x < 32 : U32) : Bool},
+    "\\u00" ++ SCon{hex_digit(U32.div(x, 16)), SCon{hex_digit(U32.mod(x, 16)), SNil{}}},
+    SCon{Chr{x}, SNil{}})
+
+def json_escape(text: String) -> String:
+  match text:
+    case SNil{}: ""
+    case SCon{Chr{x}, rest}: json_escape_char(x) ++ json_escape(rest)

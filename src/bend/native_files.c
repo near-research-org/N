@@ -52,3 +52,28 @@ static void __attribute__((constructor)) n_same_file_register(void) {
   io_eff(CID(same_file), n_same_file, 0);
 }
 #endif
+
+#ifdef CID(read_text)
+static Term n_read_text(Env e, Term *f, IoWork *w) {
+  uint64_t n;
+  char *path = io_cstr(e, f[0], &n);
+  FILE *input = fopen(path, "rb");
+  int code = input ? 0 : errno;
+  free(path);
+  if (code) return io_fail(e, code, NULL);
+  char *text = NULL;
+  size_t cap = 0;
+  ssize_t size = getdelim(&text, &cap, 0, input);
+  code = ferror(input) ? errno : 0;
+  if (size > 0 && text[size - 1] == 0) code = EINVAL;
+  fclose(input);
+  Term result = code ? io_fail(e, code, NULL) :
+    io_done(e, io_str(e, size > 0 ? text : "", size > 0 ? size : 0));
+  free(text);
+  return result;
+}
+
+static void __attribute__((constructor)) n_read_text_register(void) {
+  io_eff(CID(read_text), n_read_text, 0);
+}
+#endif
