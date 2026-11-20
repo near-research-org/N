@@ -4,8 +4,7 @@ import FTN
 # Unconditional Riemann Hypothesis Bridge & FTN-Native Spin-Horizon Dynamics
 
 This file depends **only** on `FTN` (`FTN.lean`, transpiled by Bend 2 from `FTN.n`).
-No intermediate project files, custom axioms, synthetic multivariable derivative
-wrappers, order inequalities at the open target, or admitted proofs are used.
+The bridge uses standard axioms and the one-dimensional spin horizon.
 
 `FTN.n` and `FTN.lean` establish confirmed Option B FTN syntax (`ε` and prime bases
 only; strictly positive `ForwardAmount` turn variables; `↑`/`↓` directed spin powers;
@@ -28,9 +27,9 @@ FTN-native proof push on the resulting 1D finite-horizon spin integral:
    consistency (`rh_of_ftn_spin_horizon_convergence`, `J_two_limit_eq_zero`,
    `J_two_limit_distanceEq`, `zeta_sigma_mul_J_limit_eq_one`,
    `ftn_spin_horizon_convergence_of_spin_bound`):**
-   Proves unconditionally that if for every `q : PrimeBase`, `J q U` settles as
-   `U → ∞` (`atTop`) to `((ε↑(y₁·τ)) (ε↓(y₂·τ))).epsilonAmount` for some
-   `y₁, y₂ : ForwardAmount`, then `RiemannHypothesis` holds unconditionally. All
+   Proves that bounding `|J q U|` uniformly in `U ≥ 0` for arbitrarily large prime
+   bases `q` implies `RiemannHypothesis` (`rh_of_ftn_spin_horizon_bounded`). In
+   particular, convergence at every prime base implies RH. All
    complex analysis (Fubini integration-by-parts bypass on `Ioi 0 × Ioi 0`,
    differentiation under the integral sign, preconnectedness of `{σ_q < Re z} \ {1}`,
    Analytic Identity Theorem, Euclid's `Nat.exists_infinite_primes`, and reflection
@@ -78,10 +77,9 @@ FTN-native proof push on the resulting 1D finite-horizon spin integral:
      to the finite `N.spin` sum minus the horizon boundary term (specializing at `q = 2`
      to `(∑ n ∈ Icc 1 ⌊(ε↑(U·τ)).grown⌋₊, spin(n)/n) - f U * (ε↓(U·τ)).grown`).
 4. **The single open goal (`riemann_hypothesis`):**
-   Applies `rh_of_ftn_spin_horizon_convergence` and stops honestly at `done` on the
-   pure 1D, `ℂ`-free, inequality-free FTN spin-horizon limit, where deconvolving the
-   proved renewal law hits the open analytic cancellation barrier over the `π(e^U)`
-   dynamic prime-birth tails at exponent `1/2 + 1/q`.
+   Applies `rh_of_ftn_spin_horizon_bounded` and leaves the uniform-in-horizon bound
+   open. The finite-sum identity in `J_eq_spin_sum_sub_boundary` expresses this
+   bound as cancellation in a smoothed Möbius sum at exponent `1/2 + 1/q`.
 -/
 
 open FTN Filter Topology MeasureTheory Set
@@ -639,10 +637,9 @@ lemma isPreconnected_halfPlane_diff_one {σ : ℝ} (hσ : σ < 1) :
     · exact ⟨by linarith, fun h => by simp [h] at hr⟩
     · exact ⟨hre, fun h => by simp [h] at him⟩
 
-lemma zeta_mul_H_eq_one {q : FTN.PrimeBase} (hq3 : 3 ≤ q.val) {L : ℝ}
-    (hJ : Tendsto (J q) atTop (𝓝 L)) {s : ℂ} (hs : σ_q q < s.re) (hs1 : s ≠ 1) :
+lemma zeta_mul_H_eq_one_of_bounded {q : FTN.PrimeBase} (hq3 : 3 ≤ q.val) {M : ℝ}
+    (hM : ∀ u : ℝ, 0 ≤ u → |J q u| ≤ M) {s : ℂ} (hs : σ_q q < s.re) (hs1 : s ≠ 1) :
     riemannZeta s * H q s = 1 := by
-  obtain ⟨M, _, hM⟩ := exists_global_bound_of_tendsto q hJ
   set Uq : Set ℂ := {z : ℂ | σ_q q < z.re} \ {1}
   have hUo : IsOpen Uq :=
     (isOpen_lt continuous_const Complex.continuous_re).sdiff isClosed_singleton
@@ -677,6 +674,12 @@ lemma zeta_mul_H_eq_one {q : FTN.PrimeBase} (hq3 : 3 ≤ q.val) {L : ℝ}
       exact (Complex.continuous_ofReal.tendsto 2).comp htR
   exact hana.eqOn_of_preconnected_of_mem_closure analyticOnNhd_const
     (isPreconnected_halfPlane_diff_one hσ1) h2U h2_clos (show s ∈ Uq from ⟨hs, hs1⟩)
+
+lemma zeta_mul_H_eq_one {q : FTN.PrimeBase} (hq3 : 3 ≤ q.val) {L : ℝ}
+    (hJ : Tendsto (J q) atTop (𝓝 L)) {s : ℂ} (hs : σ_q q < s.re) (hs1 : s ≠ 1) :
+    riemannZeta s * H q s = 1 := by
+  obtain ⟨M, _, hM⟩ := exists_global_bound_of_tendsto q hJ
+  exact zeta_mul_H_eq_one_of_bounded hq3 hM hs hs1
 
 lemma zeta_ne_zero_of_prime_bound {q : FTN.PrimeBase} (hq3 : 3 ≤ q.val) {L : ℝ}
     (hJ : Tendsto (J q) atTop (𝓝 L)) {s : ℂ} (hs : σ_q q < s.re) (hs1 : s ≠ 1) :
@@ -871,21 +874,17 @@ lemma riemannHypothesis_of_no_zeros_right
 
 end RHBridgeProof
 
-/-- **Unconditional 1D FTN Spin-Horizon Bridge to `RiemannHypothesis`:**
-If for every prime base `q : FTN.PrimeBase`, the 1D finite-horizon spin-walk integral
-`J q U` settles as `U → ∞` (`atTop`) to the `.epsilonAmount` of an Option B FTN spin
-expression `(ε↑(y₁·τ)) (ε↓(y₂·τ))` (`y₁, y₂ : FTN.ForwardAmount`), then
-`RiemannHypothesis` holds unconditionally. -/
-theorem rh_of_ftn_spin_horizon_convergence
-    (h : ∀ q : FTN.PrimeBase, ∃ y₁ y₂ : FTN.ForwardAmount,
-      Tendsto (J q) atTop (𝓝 (((ε↑(y₁·τ)) (ε↓(y₂·τ))).epsilonAmount))) :
+/-- A bound on each selected spin horizon suffices to prove RH if the selected prime
+bases are arbitrarily large. The bound is uniform in the horizon and may depend on
+the prime. -/
+theorem rh_of_ftn_spin_horizon_bounded
+    (h : ∀ Q : ℕ, ∃ q : FTN.PrimeBase, Q ≤ q.val ∧
+      ∃ M : ℝ, ∀ U : ℝ, 0 ≤ U → |J q U| ≤ M) :
     RiemannHypothesis := by
   apply RHBridgeProof.riemannHypothesis_of_no_zeros_right
   intro s hs hs1
   have hδ : 0 < s.re - 1 / 2 := sub_pos.mpr hs
-  obtain ⟨q_nat, hq_ge, hq_prime⟩ :=
-    Nat.exists_infinite_primes (max 3 (⌊1 / (s.re - 1 / 2)⌋₊ + 1))
-  let q : FTN.PrimeBase := ⟨q_nat, hq_prime⟩
+  obtain ⟨q, hq_ge, M, hM⟩ := h (max 3 (⌊1 / (s.re - 1 / 2)⌋₊ + 1))
   have hq3 : 3 ≤ q.val := le_trans (le_max_left 3 _) hq_ge
   have hq_gt : 1 / (s.re - 1 / 2) < (q.val : ℝ) := by
     have h1 : 1 / (s.re - 1 / 2) < (⌊1 / (s.re - 1 / 2)⌋₊ : ℝ) + 1 :=
@@ -898,8 +897,24 @@ theorem rh_of_ftn_spin_horizon_convergence
       (div_lt_iff₀ (FTN.PrimeBase.cast_pos q)).mpr
         ((div_lt_iff₀ hδ).mp hq_gt |>.trans_eq (mul_comm _ _))
     linarith
+  have heq := RHBridgeProof.zeta_mul_H_eq_one_of_bounded hq3 hM hσ_lt hs1
+  intro hzero
+  simp [hzero] at heq
+
+#print axioms rh_of_ftn_spin_horizon_bounded
+
+/-- Convergence of the spin horizon at every prime base implies RH via boundedness. -/
+theorem rh_of_ftn_spin_horizon_convergence
+    (h : ∀ q : FTN.PrimeBase, ∃ y₁ y₂ : FTN.ForwardAmount,
+      Tendsto (J q) atTop (𝓝 (((ε↑(y₁·τ)) (ε↓(y₂·τ))).epsilonAmount))) :
+    RiemannHypothesis := by
+  apply rh_of_ftn_spin_horizon_bounded
+  intro Q
+  obtain ⟨p, hp_ge, hp_prime⟩ := Nat.exists_infinite_primes Q
+  let q : FTN.PrimeBase := ⟨p, hp_prime⟩
   obtain ⟨y₁, y₂, hJ⟩ := h q
-  exact RHBridgeProof.zeta_ne_zero_of_prime_bound hq3 hJ hσ_lt hs1
+  obtain ⟨M, _, hM⟩ := RHBridgeProof.exists_global_bound_of_tendsto q hJ
+  exact ⟨q, hp_ge, M, hM⟩
 
 #print axioms rh_of_ftn_spin_horizon_convergence
 
@@ -2484,28 +2499,15 @@ end FTNDynamics
 #print axioms FTNDynamics.J_eq_spin_sum_sub_boundary
 #print axioms FTNDynamics.J_two_eq_harmonic_spin_sub_boundary
 
-/-! ### 4. The Single Open Goal: 1D FTN Spin-Horizon Convergence -/
+/-! ### 4. The Single Open Goal: Uniform Spin-Horizon Bounds -/
 
-/-- Unconditional Riemann Hypothesis.
-All complex analysis (`ℂ`), Fubini integration-by-parts bypass, differentiation under
-the integral sign, Analytic Identity Theorem, Euclid prime selection, and functional-
-equation reflection are proved unconditionally in `rh_of_ftn_spin_horizon_convergence`
-(with converse non-vacuity for all `q : PrimeBase` proved in
-`ftn_spin_horizon_convergence_of_spin_bound` and Abelian limit pins proved in
-`J_two_limit_eq_zero` and `zeta_sigma_mul_J_limit_eq_one`). In `FTNDynamics`,
-prime-birth stabilization (`J_eq_tallyHorizon_bornBy`), the full `N.bornBy` telescope
-and Euler-damping annihilation of the big-bang baseline
-(`tallyHorizon_bornBy_eq_damped_empty_add_tails`,
-`tendsto_eulerDamping_mul_tallyHorizon_empty`), the square-root prime-birth renewal
-decomposition (`J_eq_tallyHorizon_sqrt_sub_two_sum`), and harmonic-floor renewal
-convergence (`tendsto_sum_decay_mul_J_shift`) are all proved unconditionally. Because
-deconvolving the renewal law returns `J_eq_spin_sum_sub_boundary` and cancelling the two
-`Θ(e^{(1 - σ_q)U} / U)` pieces in `J_eq_tallyHorizon_sqrt_sub_two_sum` requires
-square-root cancellation across the dynamic prime-birth boundary tails, the proof
-reduces cleanly to that pure 1D FTN statement and stops honestly at `done`. -/
+/-- Unconditional Riemann hypothesis. The analytic bridge leaves one goal: bound
+`|J q U|` for every `U ≥ 0` at arbitrarily large prime bases `q`. By the finite-sum
+identity `J_eq_spin_sum_sub_boundary`, this is a bound on the signed sum
+`∑_{n≤X} μ(n) (n^{-σ_q} - X^{-σ_q})` for all `X ≥ 1`, where `X = e^U`. -/
 theorem riemann_hypothesis : RiemannHypothesis := by
-  apply rh_of_ftn_spin_horizon_convergence
-  intro q
+  apply rh_of_ftn_spin_horizon_bounded
+  intro Q
   unfold J f
   done
 

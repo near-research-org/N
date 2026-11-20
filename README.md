@@ -44,6 +44,25 @@ derived arithmetic and calculus, including the worked PDE solutions.
 Source syntax validation, symbolic mathematical verification, and the
 retained Lean proof suite have distinct success criteria.
 
+## Build and bootstrap native N
+
+The native [N command](src/program/README.md#the-n-command) opens a session
+for inspecting, editing, and building binary `.n` objects. The foundation objects are stored in
+[`programs/`](programs/).
+
+```sh
+python3 n.py program programs/compiler.n -o /tmp/n-compiler
+python3 n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
+```
+
+The compiler is written in N's program AST. The initial build interprets that
+source with a small Python seed. The next build uses the native compiler itself.
+Both emit C for the host toolchain. The [bootstrap guide](src/program/README.md)
+covers [native targets](src/program/README.md#native-targets) and the
+[N project build](src/program/README.md#project-builds) for Apple, web, and
+AWS worker outputs.
+See also the [native mathematical target](src/canonical/README.md#build-a-native-executable).
+
 ## Run the suite
 
 ```sh

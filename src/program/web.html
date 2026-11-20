@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>N</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      font: 100% / 1.55 system-ui, sans-serif;
+      --surface: #f5f5f2;
+      --ink: #182321;
+      --secondary: #485451;
+      --line: #d5dbd7;
+      --accent: #076957;
+      --foreground: #fff;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --surface: #171f1d;
+        --ink: #eef4f0;
+        --secondary: #b2c0ba;
+        --line: #3a4b44;
+        --accent: #82dfc5;
+        --foreground: #102720;
+      }
+    }
+
+    body {
+      margin: 0;
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    header, main {
+      box-sizing: border-box;
+      padding-inline: clamp(1.25rem, 5vw, 4rem);
+    }
+
+    header {
+      padding-block: 1rem;
+      border-bottom: 1px solid var(--line);
+      font-weight: 650;
+      overflow-wrap: anywhere;
+    }
+
+    main {
+      max-inline-size: 48rem;
+      margin-inline: auto;
+      padding-block: clamp(2.75rem, 10vh, 6rem);
+      overflow-wrap: anywhere;
+    }
+
+    h1 {
+      margin: 0 0 1.5rem;
+      font-size: clamp(2rem, 5.5vw, 3.5rem);
+      line-height: 1.12;
+      letter-spacing: -0.04em;
+    }
+
+    p {
+      margin: 0 0 0.85rem;
+      color: var(--secondary);
+      white-space: pre-wrap;
+    }
+
+    #controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem 1.25rem;
+      margin-block-start: 2rem;
+    }
+
+    #controls > * {
+      box-sizing: border-box;
+      max-inline-size: 100%;
+      min-block-size: 2.75rem;
+      padding-block: 0.6rem;
+      font: inherit;
+      font-weight: 630;
+    }
+
+    a {
+      color: var(--accent);
+      text-underline-offset: 0.2em;
+    }
+
+    button {
+      padding-inline: 1rem;
+      border: 1px solid var(--accent);
+      border-radius: 0.5rem;
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      overflow-wrap: anywhere;
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: var(--foreground);
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 4px;
+    }
+  </style>
+</head>
+<body>
+  <header id="app-title"></header>
+  <main>
+    <h1 id="heading" tabindex="-1"></h1>
+    <div id="text"></div>
+    <div id="controls"></div>
+    <noscript>This application needs JavaScript to open pages and run actions.</noscript>
+  </main>
+  <script id="model" type="application/json">@@MODEL@@</script>
+  <script>
+    (() => {
+      "use strict";
+
+      const model = JSON.parse(document.getElementById("model").textContent);
+      const pages = new Map(model.screens.map(page => [page.id, page]));
+      const heading = document.getElementById("heading");
+      const text = document.getElementById("text");
+      const controls = document.getElementById("controls");
+      const visited = new Set();
+      let current = pages.get(model.initial);
+
+      document.getElementById("app-title").textContent = model.title;
+
+      function fragment(pageId) {
+        return "#" + encodeURIComponent(pageId);
+      }
+
+      function render(page, focusHeading) {
+        current = page;
+        visited.add(page.id);
+        document.title = page.heading === model.title ? model.title : page.heading + " — " + model.title;
+        heading.textContent = page.heading;
+        text.replaceChildren(...page.texts.map(block => {
+          const paragraph = document.createElement("p");
+          paragraph.textContent = block;
+          return paragraph;
+        }));
+        controls.replaceChildren(...page.actions.map(control => {
+          const link = control.kind === "link";
+          const element = document.createElement(link ? "a" : "button");
+          element.textContent = control.label;
+          if (link) {
+            element.href = fragment(control.destination);
+          } else {
+            element.type = "button";
+            if (control.primary) element.className = "primary";
+          }
+          element.addEventListener("click", event => {
+            event.preventDefault();
+            if (current !== page || !controls.contains(element)) return;
+            const next = pages.get(control.destination);
+            history.pushState({ nPage: next.id }, "", fragment(next.id));
+            render(next, true);
+          });
+          return element;
+        }));
+        if (focusHeading) heading.focus();
+      }
+
+      window.addEventListener("popstate", event => {
+        const pageId = event.state?.nPage;
+        if (visited.has(pageId) && location.hash === fragment(pageId)) {
+          render(pages.get(pageId), true);
+        } else {
+          history.replaceState({ nPage: current.id }, "", fragment(current.id));
+        }
+      });
+
+      history.replaceState({ nPage: current.id }, "", fragment(current.id));
+      render(current, false);
+    })();
+  </script>
+</body>
+</html>

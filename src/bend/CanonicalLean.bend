@@ -1,0 +1,612 @@
+# Lean 4 generation from the canonical frontend's parsed scopes.
+import Base
+import ./Canonical.bend as C
+
+type Reading is Data:
+  RealReading{}
+  AmountReading{}
+  CircleReading{}
+
+type Option is Data:
+  Option{key: String, value: String}
+
+type Output is Data:
+  Generated{source: String}
+  Invalid{message: String}
+
+def reading_name(reading: Reading) -> String:
+  match reading:
+    case RealReading{}: "real"
+    case AmountReading{}: "amount"
+    case CircleReading{}: "circle"
+
+def is_real(reading: Reading) -> Bool:
+  match reading:
+    case RealReading{}: True{}
+    case _: False{}
+
+def between(+cp: U32, lo: U32, hi: U32) -> Bool:
+  Bool.and((lo <= cp : U32), (cp <= hi : U32))
+
+def ascii_letter(+cp: U32) -> Bool:
+  Bool.or(between(cp, 65, 90), between(cp, 97, 122))
+
+def identifier_letter(+cp: U32) -> Bool:
+  {ascii_letter(cp) ||
+   (between(cp, 945, 969) && Bool.not(U32.is_eq(cp, 955))) ||
+   (between(cp, 913, 937) && Bool.not(U32.is_eq(cp, 928)) && Bool.not(U32.is_eq(cp, 930)) && Bool.not(U32.is_eq(cp, 931))) ||
+   between(cp, 970, 1019) || between(cp, 7936, 8190) : Bool}
+
+def codepoint(s: String) -> U32:
+  match s:
+    case SCon{Chr{cp}, _}: cp
+    case SNil{}: 0
+
+def ident(+s: String) -> String:
+  Bool.pick(String, identifier_letter(codepoint(s)), s, "«" ++ s ++ "»")
+
+def hex_digit(+n: U32) -> String:
+  Char.show(Chr{Bool.pick(U32, (n < 10 : U32), (48 + n : U32), (55 + n : U32))})
+
+def hex(digits: Nat, +n: U32) -> String:
+  match digits:
+    case 0n: ""
+    case 1n+k:
+      hex(k, (n / 16 : U32)) ++ hex_digit((n % 16 : U32))
+
+def hex_label(+n: U32) -> String:
+  hex(Bool.pick(Nat, (n < 65536 : U32), 4n, Bool.pick(Nat, (n < 1048576 : U32), 5n, 6n)), n)
+
+def tag(+name: String) -> String:
+  Bool.pick(String, ascii_letter(codepoint(name)), name, "u" ++ hex_label(codepoint(name)))
+
+def reserved(+name: String) -> Bool:
+  {String.eq(name, "ε") || String.eq(name, "τ") : Bool}
+
+def add_unreserved(skip: Bool, name: String, names: List<&2, String>) -> List<&2, String>:
+  match skip:
+    case True{}: names
+    case False{}: Con{name, names}
+
+def add_name(+name: String, +names: List<&2, String>) -> List<&2, String>:
+  add_unreserved(Bool.or(reserved(name), List.contains(~String, ~String.eq, names, name)), name, names)
+
+def sort_names(names: List<&2, String>) -> List<&2, String>:
+  List.sort(~String, ~(x => y => (codepoint(x) <= codepoint(y) : U32)), names)
+
+def collect_terms(terms: List<&2, C.Term>, bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
+  match terms bases_only:
+    case Nil{} _: names
+    case Con{C.Spin{base, _, _, _}, rest} True{}:
+      collect_terms(rest, True{}, add_name(base, names))
+    case Con{C.Spin{base, _, amount, _}, rest} False{}:
+      collect_terms(rest, False{}, add_name(amount, add_name(base, names)))
+
+def collect(statements: List<&2, C.Statement>, +bases_only: Bool, names: List<&2, String>) -> List<&2, String>:
+  match statements:
+    case Nil{}: names
+    case Con{C.Statement{_, left, right}, rest}:
+      collect(rest, bases_only, collect_terms(left, bases_only, collect_terms(right, bases_only, names)))
+
+def names_text(names: List<&2, String>) -> String:
+  match names:
+    case Nil{}: ""
+    case Con{name, tail}: C.join(" ", ident(name), names_text(tail))
+
+def binders(names: List<&2, String>, implicit: Bool) -> String:
+  match names implicit:
+    case Nil{} _: ""
+    case _ True{}: " {" ++ names_text(names) ++ " : ℝ}"
+    case _ False{}: " (" ++ names_text(names) ++ " : ℝ)"
+
+def scalar_of(whole: Bool, epsilon: Bool, amount: String, one: String) -> String:
+  match whole epsilon:
+    case True{} _: one
+    case False{} True{}: "Real.exp 1"
+    case False{} False{}: ident(amount)
+
+def scalar(+amount: String, one: String) -> String:
+  scalar_of(String.eq(amount, "τ"), String.eq(amount, "ε"), amount, one)
+
+def power_of(forward: Bool, epsilon: Bool, whole: Bool, amount: String) -> String:
+  match forward epsilon whole:
+    case True{} True{} _: "(Real.exp 1)"
+    case True{} False{} _: scalar(amount, "(1 : ℝ)")
+    case False{} True{} _: "(-(Real.exp 1))"
+    case False{} False{} True{}: "(-((1 : ℝ)))"
+    case False{} False{} False{}: "(-" ++ ident(amount) ++ ")"
+
+def real_power(forward: Bool, +amount: String) -> String:
+  power_of(forward, String.eq(amount, "ε"), String.eq(amount, "τ"), amount)
+
+def factor_of(epsilon: Bool, base: String, forward: Bool, amount: String) -> String:
+  match epsilon:
+    case True{}: "Real.exp " ++ real_power(forward, amount)
+    case False{}: ident(base) ++ " ^ " ++ real_power(forward, amount)
+
+def real_factor(+base: String, forward: Bool, amount: String) -> String:
+  factor_of(String.eq(base, "ε"), base, forward, amount)
+
+def real_product(terms: List<&2, C.Term>) -> String:
+  match terms:
+    case Nil{}: ""
+    case Con{C.Spin{base, forward, amount, _}, rest}:
+      C.join(" * ", real_factor(base, forward, amount), real_product(rest))
+
+def log_of(epsilon: Bool, whole: Bool, base: String, amount: String) -> String:
+  match epsilon whole:
+    case True{} _: scalar(amount, "1")
+    case False{} True{}: "Real.log " ++ ident(base)
+    case False{} False{}: scalar(amount, "1") ++ " * Real.log " ++ ident(base)
+
+def log_factor(+base: String, +amount: String) -> String:
+  log_of(String.eq(base, "ε"), String.eq(amount, "τ"), base, amount)
+
+def accumulated_term(base: String, amount: String, logarithm: Bool) -> String:
+  match logarithm:
+    case True{}: log_factor(base, amount)
+    case False{}: scalar(amount, "1")
+
+def negate(group: Bool, piece: String) -> String:
+  match group:
+    case True{}: "-(" ++ piece ++ ")"
+    case False{}: "-" ++ piece
+
+def negate_with_space(group: Bool, piece: String) -> String:
+  match group:
+    case True{}: "- (" ++ piece ++ ")"
+    case False{}: "- " ++ piece
+
+def signed_part(forward: Bool, first: Bool, +piece: String) -> String:
+  match forward first:
+    case True{} True{}: piece
+    case True{} False{}: " + " ++ piece
+    case False{} True{}: negate(String.contains(piece, " "), piece)
+    case False{} False{}: " " ++ negate_with_space(String.contains(piece, " "), piece)
+
+def sum(terms: List<&2, C.Term>, +logarithm: Bool, first: Bool) -> String:
+  match terms:
+    case Nil{}: ""
+    case Con{C.Spin{base, forward, amount, _}, rest}:
+      signed_part(forward, first, accumulated_term(base, amount, logarithm)) ++ sum(rest, logarithm, False{})
+
+def value(reading: Reading, terms: List<&2, C.Term>) -> String:
+  match reading:
+    case RealReading{}: real_product(terms)
+    case AmountReading{}: "(" ++ sum(terms, False{}, True{}) ++ " : ℝ)"
+    case CircleReading{}: "Complex.exp (2 * (Real.pi : ℂ) * Complex.I * ((" ++ sum(terms, False{}, True{}) ++ " : ℝ) : ℂ))"
+
+def source_terms(terms: List<&2, C.Term>) -> String:
+  match terms:
+    case Nil{}: ""
+    case Con{C.Spin{base, forward, +amount, unit}, rest}:
+      C.join(" ", base ++ Bool.pick(String, forward, "↑", "↓") ++
+        Bool.pick(String, unit, "(" ++ amount ++ "·τ)", amount), source_terms(rest))
+
+def source_line(left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
+  C.join(" ≅ ", source_terms(left), source_terms(right))
+
+def source_lines(statements: List<&2, C.Statement>) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{_, left, right}, rest}:
+      source_line(left, right) ++ "\n" ++ source_lines(rest)
+
+def comparisons(statements: List<&2, C.Statement>) -> List<&2, C.Statement>:
+  match statements:
+    case Nil{}: Nil{}
+    case Con{C.Statement{_, _, Nil{}}, rest}: comparisons(rest)
+    case Con{statement, rest}: Con{statement, comparisons(rest)}
+
+def fields(statements: List<&2, C.Statement>, +reading: Reading) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{line, left, right}, rest}:
+      "  line" ++ Nat.show(line) ++ " : " ++ value(reading, left) ++ " = " ++ value(reading, right) ++ "\n" ++ fields(rest, reading)
+
+def amount_goal(left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
+  "(" ++ sum(left, True{}, True{}) ++ " : ℝ) = " ++ sum(right, True{}, True{})
+
+def amount_goals(statements: List<&2, C.Statement>) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{_, left, right}, Nil{}}:
+      "    (" ++ amount_goal(left, right) ++ ") := by\n"
+    case Con{C.Statement{_, left, right}, rest}:
+      "    (" ++ amount_goal(left, right) ++ ") ∧\n" ++ amount_goals(rest)
+
+def holes(statements: List<&2, C.Statement>) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{_, rest}: C.join(", ", "?_", holes(rest))
+
+def base_lemmas(names: List<&2, String>) -> String:
+  match names:
+    case Nil{}: ""
+    case Con{name, rest}:
+      "Real.rpow_def_of_pos hS.pos_" ++ tag(name) ++ ", " ++ base_lemmas(rest)
+
+def amount_proofs(statements: List<&2, C.Statement>, +bullet: String, +pad: String) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{line, left, right}, rest}:
+      bullet ++ "have hline := hS.line" ++ Nat.show(line) ++ "\n" ++
+      pad ++ "simp only [" ++ base_lemmas(sort_names(collect_terms(left, True{}, collect_terms(right, True{}, Nil{})))) ++
+      "← Real.exp_add, Real.exp_eq_exp] at hline\n" ++
+      pad ++ "linear_combination hline\n" ++ amount_proofs(rest, bullet, pad)
+
+def amount_body(+statements: List<&2, C.Statement>) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{_, left, right}, Nil{}}:
+      "    " ++ amount_goal(left, right) ++ " := by\n" ++ amount_proofs(statements, "  ", "  ")
+    case _:
+      amount_goals(statements) ++ "  refine ⟨" ++ holes(statements) ++ "⟩\n" ++ amount_proofs(statements, "  · ", "    ")
+
+def amount_theorem(reading: Reading, +name: String, +names: List<&2, String>, statements: List<&2, C.Statement>) -> String:
+  match reading statements:
+    case RealReading{} Con{_, _}:
+      "theorem " ++ name ++ ".amounts" ++ binders(names, True{}) ++ "\n" ++
+      "    (hS : " ++ C.join(" ", name, names_text(names)) ++ ") :\n" ++ amount_body(statements) ++ "\n"
+    case _ _: ""
+
+def value_type(reading: Reading) -> String:
+  match reading:
+    case CircleReading{}: "ℂ"
+    case _: "ℝ"
+
+def observations(statements: List<&2, C.Statement>, +name: String, +index: Nat, +reading: Reading) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{_, +left, Nil{}}, rest}:
+      "def " ++ name ++ ".value" ++ Nat.show(index) ++ binders(sort_names(collect_terms(left, False{}, Nil{})), False{}) ++
+      " : " ++ value_type(reading) ++ " :=\n  " ++ value(reading, left) ++ "\n\n" ++
+      observations(rest, name, 1n+index, reading)
+    case Con{_, rest}: observations(rest, name, index, reading)
+
+def matches(+key: String, +name: String, options: List<&2, Option>) -> Bool:
+  match options:
+    case Nil{}: False{}
+    case Con{Option{k, v}, rest}:
+      {(String.eq(k, key) && String.eq(v, name)) || matches(key, name, rest) : Bool}
+
+def keep_name(keep: Bool, name: String, rest: List<&2, String>) -> List<&2, String>:
+  match keep:
+    case True{}: Con{name, rest}
+    case False{}: rest
+
+def filter_names(names: List<&2, String>, +options: List<&2, Option>, +free: Bool) -> List<&2, String>:
+  match names:
+    case Nil{}: Nil{}
+    case Con{+name, rest}:
+      keep_name(Bool.pick(Bool, free, matches("--input", name, options), Bool.not(matches("--input", name, options))),
+        name, filter_names(rest, options, free))
+
+def ordinary_domains() -> List<&2, String>:
+  ["--positive", "--nonnegative", "--negative", "--nonpositive", "--nonzero", "--natural", "--prime"]
+
+def domain_field(+domain: String, +name: String) -> String:
+  match domain:
+    case "--positive": "  pos_" ++ tag(name) ++ " : 0 < " ++ ident(name) ++ "\n"
+    case "--nonnegative": "  dom_" ++ tag(name) ++ "_nonnegative : 0 ≤ " ++ ident(name) ++ "\n"
+    case "--negative": "  dom_" ++ tag(name) ++ "_negative : " ++ ident(name) ++ " < 0\n"
+    case "--nonpositive": "  dom_" ++ tag(name) ++ "_nonpositive : " ++ ident(name) ++ " ≤ 0\n"
+    case "--nonzero": "  dom_" ++ tag(name) ++ "_nonzero : " ++ ident(name) ++ " ≠ 0\n"
+    case "--natural": "  dom_" ++ tag(name) ++ "_natural : ∃ nat : ℕ, " ++ ident(name) ++ " = (nat : ℝ)\n"
+    case "--prime": "  dom_" ++ tag(name) ++ "_prime : ∃ nat : ℕ, Nat.Prime nat ∧ " ++ ident(name) ++ " = (nat : ℝ)\n"
+    case _: ""
+
+def domain_fields(domains: List<&2, String>, +name: String, +options: List<&2, Option>) -> String:
+  match domains:
+    case Nil{}: ""
+    case Con{+domain, rest}:
+      Bool.pick(String, matches(domain, name, options), domain_field(domain, name), "") ++
+      domain_fields(rest, name, options)
+
+def binding_value(+target: String, options: List<&2, Option>) -> String:
+  match options:
+    case Nil{}: ""
+    case Con{Option{+key, value}, rest}:
+      Bool.pick(String, String.eq(key, "--bind=" ++ target), value, binding_value(target, rest))
+
+def bound_number(raw: String) -> String:
+  match raw:
+    case "e": "Real.exp 1"
+    case "pi": "Real.pi"
+    case _: "(" ++ raw ++ " : ℝ)"
+
+def binding_field(empty: Bool, +name: String, raw: String) -> String:
+  match empty:
+    case True{}: ""
+    case False{}: "  bind_" ++ tag(name) ++ " : " ++ ident(name) ++ " = " ++ bound_number(raw) ++ "\n"
+
+def metadata_fields(names: List<&2, String>, +options: List<&2, Option>) -> String:
+  match names:
+    case Nil{}: ""
+    case Con{+name, rest}:
+      domain_fields(ordinary_domains(), name, options) ++
+      binding_field(String.is_empty(binding_value(name, options)), name, binding_value(name, options)) ++
+      metadata_fields(rest, options)
+
+def default_positivity(bases: List<&2, String>, +options: List<&2, Option>) -> String:
+  match bases:
+    case Nil{}: ""
+    case Con{+base, rest}:
+      Bool.pick(String, matches("--positive", base, options), "", domain_field("--positive", base)) ++
+      default_positivity(rest, options)
+
+def existential(hidden: List<&2, String>, applied: String) -> String:
+  match hidden:
+    case Nil{}: " " ++ applied
+    case _: "\n  ∃ " ++ names_text(hidden) ++ " : ℝ, " ++ applied
+
+def structure_text(empty: Bool, +name: String, +names: List<&2, String>, facts: String, +options: List<&2, Option>) -> String:
+  match empty:
+    case True{}: ""
+    case False{}:
+      "structure " ++ name ++ binders(names, False{}) ++ " : Prop where\n" ++ facts ++ "\n" ++
+      "def " ++ name ++ ".Consistent" ++ binders(filter_names(names, options, True{}), False{}) ++ " : Prop :=" ++
+      existential(filter_names(names, options, False{}), C.join(" ", name, names_text(names))) ++ "\n\n"
+
+def source_literal(statements: List<&2, C.Statement>) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{_, left, right}, rest}:
+      C.join("\\n", source_line(left, right), source_literal(rest))
+
+def source_abbrev(empty: Bool, name: String, statements: List<&2, C.Statement>) -> String:
+  match empty:
+    case True{}: "abbrev " ++ name ++ ".source : String := \"" ++ source_literal(statements) ++ "\"\n\n"
+    case False{}: ""
+
+def scope_body(+statements: List<&2, C.Statement>, +index: Nat, +reading: Reading, +options: List<&2, Option>, +names: List<&2, String>, +facts: String) -> String:
+  +name = "Scope" ++ Nat.show(index)
+  "/-- Scope " ++ Nat.show(index) ++ " (" ++ reading_name(reading) ++ " reading).\n\n```text\n" ++
+  source_lines(statements) ++ "```\n-/\n" ++
+  source_abbrev(String.is_empty(facts), name, statements) ++
+  structure_text(String.is_empty(facts), name, names, facts, options) ++
+  amount_theorem(reading, name, names, comparisons(statements)) ++
+  observations(statements, name, 1n, reading) ++ "\n"
+
+def scope_text(+statements: List<&2, C.Statement>, index: Nat, +reading: Reading, +options: List<&2, Option>) -> String:
+  +names = sort_names(collect(statements, False{}, Nil{}))
+  scope_body(statements, index, reading, options, names,
+    Bool.pick(String, is_real(reading), default_positivity(sort_names(collect(statements, True{}, Nil{})), options), "") ++
+    metadata_fields(names, options) ++ fields(comparisons(statements), reading))
+
+def term_valid(reading: Reading, common: String, base: String, amount: String) -> Bool:
+  match reading:
+    case RealReading{}: Bool.not(String.eq(base, "τ"))
+    case AmountReading{}: Bool.and(String.eq(common, base), Bool.not(String.eq(amount, "ε")))
+    case CircleReading{}: Bool.and(String.eq(base, "ε"), Bool.not(String.eq(amount, "ε")))
+
+def terms_valid(terms: List<&2, C.Term>, +reading: Reading, +common: String) -> Bool:
+  match terms:
+    case Nil{}: True{}
+    case Con{C.Spin{base, _, amount, _}, rest}:
+      Bool.and(term_valid(reading, common, base, amount), terms_valid(rest, reading, common))
+
+def check_statement(left: List<&2, C.Term>, right: List<&2, C.Term>, +reading: Reading) -> Bool:
+  match left:
+    case Nil{}: False{}
+    case Con{C.Spin{+base, _, _, _}, _}:
+      Bool.and(terms_valid(left, reading, base), terms_valid(right, reading, base))
+
+def validate_statements(statements: List<&2, C.Statement>, +reading: Reading) -> String:
+  match statements:
+    case Nil{}: ""
+    case Con{C.Statement{line, left, right}, rest}:
+      Bool.pick(String, check_statement(left, right, reading), validate_statements(rest, reading),
+        "line " ++ Nat.show(line) ++ " has no " ++ reading_name(reading) ++ " interpretation")
+
+def setting(+key: String, options: List<&2, Option>, default: String) -> String:
+  match options:
+    case Nil{}: default
+    case Con{Option{k, value}, rest}: Bool.pick(String, String.eq(k, key), value, setting(key, rest, default))
+
+def selected(+index: Nat, +selection: String) -> Bool:
+  {String.is_empty(selection) || String.eq(Nat.show(index), selection) : Bool}
+
+def scopes_text(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading, +options: List<&2, Option>) -> String:
+  match scopes:
+    case Nil{}: ""
+    case Con{C.Scope{statements}, rest}:
+      Bool.pick(String, selected(index, selection), scope_text(statements, index, reading, options), "") ++
+      scopes_text(rest, 1n+index, selection, reading, options)
+
+def validate_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +reading: Reading) -> String:
+  match scopes:
+    case Nil{}: ""
+    case Con{C.Scope{statements}, rest}:
+      C.join("\n", Bool.pick(String, selected(index, selection), validate_statements(statements, reading), ""),
+        validate_scopes(rest, 1n+index, selection, reading))
+
+def collect_scopes(scopes: List<&2, C.Scope>, +index: Nat, +selection: String, +names: List<&2, String>) -> List<&2, String>:
+  match scopes:
+    case Nil{}: names
+    case Con{C.Scope{statements}, rest}:
+      collect_scopes(rest, 1n+index, selection,
+        Bool.pick(List<&2, String>, selected(index, selection), collect(statements, False{}, names), names))
+
+def identifier_chars(chars: String) -> Bool:
+  match chars:
+    case SNil{}: True{}
+    case SCon{Chr{+cp}, rest}:
+      {(ascii_letter(cp) || between(cp, 48, 57) || U32.is_eq(cp, 95)) && identifier_chars(rest) : Bool}
+
+def lean_keywords() -> List<&2, String>:
+  ["abbrev", "at", "axiom", "by", "class", "def", "deriving", "do", "else", "end", "example", "extends", "export",
+   "from", "fun", "have", "if", "import", "in", "inductive", "instance", "lemma", "let", "match", "mutual",
+   "namespace", "noncomputable", "notation", "open", "partial", "private", "protected", "section",
+   "set_option", "show", "structure", "then", "theorem", "universe", "unsafe", "variable", "where",
+   "with", "Prop", "Sort", "Type"]
+
+def namespace_valid(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Nil{}: True{}
+    case Con{+part, rest}:
+      {ascii_letter(codepoint(part)) && identifier_chars(part) &&
+       Bool.not(List.contains(~String, ~String.eq, lean_keywords(), part)) && namespace_valid(rest) : Bool}
+
+def capitalize(+first: Bool, +cp: U32) -> U32:
+  Bool.pick(U32, Bool.and(first, between(cp, 97, 122)), (cp - 32 : U32),
+    Bool.pick(U32, Bool.and(Bool.not(first), between(cp, 65, 90)), (cp + 32 : U32), cp))
+
+def namespace_prepend(keep: Bool, cp: U32, tail: String) -> String:
+  match keep:
+    case True{}: SCon{Chr{cp}, tail}
+    case False{}: tail
+
+def namespace_stem(stem: String, +first: Bool) -> String:
+  match stem:
+    case SNil{}: ""
+    case SCon{Chr{+cp}, rest}:
+      +keep = Bool.or(ascii_letter(cp), between(cp, 48, 57))
+      namespace_prepend(keep, capitalize(first, cp), namespace_stem(rest, Bool.not(keep)))
+
+def filename(parts: List<&2, String>) -> String:
+  match parts:
+    case Nil{}: ""
+    case Con{part, Nil{}}: part
+    case Con{_, rest}: filename(rest)
+
+def stem_parts(parts: List<&2, String>) -> String:
+  match parts:
+    case Nil{}: ""
+    case Con{part, Nil{}}: part
+    case Con{part, Con{_, Nil{}}}: part
+    case Con{part, rest}: part ++ "." ++ stem_parts(rest)
+
+def stem_namespace(+stem: String) -> String:
+  Bool.pick(String, ascii_letter(codepoint(stem)), stem, "Source" ++ stem)
+
+def path_namespace(path: String) -> String:
+  stem_namespace(namespace_stem(stem_parts(String.split(filename(String.split(path, '/')), '.')), True{}))
+
+def full_namespace(+name: String) -> String:
+  Bool.pick(String, Bool.or(String.eq(name, "NCanonical"), String.starts_with(name, "NCanonical.")),
+    name, "NCanonical." ++ name)
+
+def binding_digits(raw: String) -> Bool:
+  match raw:
+    case SNil{}: True{}
+    case SCon{Chr{cp}, rest}: Bool.and(between(cp, 48, 57), binding_digits(rest))
+
+def nonempty_digits(+raw: String) -> Bool:
+  Bool.and(Bool.not(String.is_empty(raw)), binding_digits(raw))
+
+def signed_digits(raw: String) -> Bool:
+  match raw:
+    case SCon{Chr{45}, rest}: nonempty_digits(rest)
+    case _: nonempty_digits(raw)
+
+def has_nonzero_digit(raw: String) -> Bool:
+  match raw:
+    case SNil{}: False{}
+    case SCon{Chr{cp}, rest}: Bool.or(Bool.not(U32.is_eq(cp, 48)), has_nonzero_digit(rest))
+
+def numeric_parts(parts: List<&2, String>) -> Bool:
+  match parts:
+    case Con{numerator, Nil{}}: signed_digits(numerator)
+    case Con{numerator, Con{+denominator, Nil{}}}:
+      {signed_digits(numerator) && nonempty_digits(denominator) && has_nonzero_digit(denominator) : Bool}
+    case _: False{}
+
+def binding_valid(+raw: String) -> Bool:
+  {String.eq(raw, "e") || String.eq(raw, "pi") || numeric_parts(String.split(raw, '/')) : Bool}
+
+def binding_args(parts: List<&2, String>) -> List<&2, String>:
+  match parts:
+    case Con{part, Nil{}}: [part]
+    case Con{numerator, Con{denominator, Nil{}}}: [numerator ++ " / " ++ denominator]
+    case _: Nil{}
+
+def parse_binding_option(parts: List<&2, String>) -> Option:
+  match parts:
+    case Con{name, Con{value, Nil{}}}: Option{"--bind=" ++ name, value}
+    case _: Option{"invalid", "--bind requires NAME=NUMBER"}
+
+def parse_option(+flag: String, +value: String) -> Option:
+  Bool.pick(Option, String.eq(flag, "--bind"), parse_binding_option(String.split(value, '=')), Option{flag, value})
+
+def literal_numeric(+value: String) -> String:
+  Bool.pick(String, String.contains(value, "/"), String.join(binding_args(String.split(value, '/')), ""), value)
+
+def normalize_options(options: List<&2, Option>) -> List<&2, Option>:
+  match options:
+    case Nil{}: Nil{}
+    case Con{Option{+key, +value}, rest}:
+      Con{Option{key, Bool.pick(String, String.starts_with(key, "--bind="), literal_numeric(value), value)}, normalize_options(rest)}
+
+def parse_options(args: List<String>) -> List<&2, Option>:
+  match args:
+    case Nil{}: Nil{}
+    case Con{flag, Nil{}}: [Option{"invalid", "missing value for " ++ flag}]
+    case Con{flag, Con{value, rest}}: Con{parse_option(flag, value), parse_options(rest)}
+
+def valid_binding(parts: List<&2, String>, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
+  match parts:
+    case Con{_, Con{+name, Nil{}}}:
+      Bool.pick(String, {List.contains(~String, ~String.eq, names, name) && binding_valid(value)
+        && Bool.not(matches("--input", name, options)) : Bool}, "", "invalid binding or free input: " ++ name)
+    case _: "invalid binding"
+
+def check_option(scalar: Bool, invalid: Bool, binding: Bool, metadata: Bool, +key: String, +value: String,
+                 names: List<&2, String>, options: List<&2, Option>) -> String:
+  match scalar invalid binding metadata:
+    case True{} _ _ _: ""
+    case False{} True{} _ _: value
+    case False{} False{} True{} _: valid_binding(String.split(key, '='), value, names, options)
+    case False{} False{} False{} True{}:
+      Bool.pick(String, List.contains(~String, ~String.eq, names, value), "", "metadata names not found in the selected scopes: " ++ value)
+    case _ _ _ _: "unknown Lean option: " ++ key
+
+def option_error(+key: String, value: String, names: List<&2, String>, options: List<&2, Option>) -> String:
+  check_option({String.eq(key, "--scope") || String.eq(key, "--namespace") || String.eq(key, "--interpretation") : Bool},
+    String.eq(key, "invalid"), String.starts_with(key, "--bind="),
+    {String.eq(key, "--input") || List.contains(~String, ~String.eq, ordinary_domains(), key) : Bool},
+    key, value, names, options)
+
+def option_errors(options: List<&2, Option>, +names: List<&2, String>, +all: List<&2, Option>) -> String:
+  match options:
+    case Nil{}: ""
+    case Con{Option{key, value}, rest}:
+      C.join("\n", option_error(key, value, names, all), option_errors(rest, names, all))
+
+def finish(error: Bool, message: String, +namespace: String, body: String) -> Output:
+  match error:
+    case True{}: Invalid{message}
+    case False{}:
+      Generated{"import Mathlib\n\nset_option linter.unusedVariables false\nset_option linter.unusedSimpArgs false\n\n" ++
+        "noncomputable section\n\nnamespace " ++ namespace ++ "\n\n" ++ body ++ "end " ++ namespace ++ "\n\nend\n"}
+
+def finalize(empty: Bool, message: String, +namespace: String, +body: String) -> Output:
+  match empty:
+    case True{}:
+      finish(String.is_empty(body), "scope index does not select a scope", namespace, body)
+    case False{}:
+      Invalid{message}
+
+def finalize_message(+message: String, namespace: String, body: String) -> Output:
+  finalize(String.is_empty(message), message, namespace, body)
+
+def emit_reading(+scopes: List<&2, C.Scope>, +namespace: String, +selection: String, +reading: Reading, +options: List<&2, Option>) -> Output:
+  finalize_message(C.join("\n", validate_scopes(scopes, 1n, selection, reading),
+    option_errors(options, collect_scopes(scopes, 1n, selection, Nil{}), options)),
+    full_namespace(namespace), scopes_text(scopes, 1n, selection, reading, normalize_options(options)))
+
+def emit_valid_namespace(valid: Bool, +scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>, mode: String) -> Output:
+  match valid mode:
+    case False{} _: Invalid{"the namespace must be a dotted ASCII identifier that Lean accepts"}
+    case True{} "real": emit_reading(scopes, namespace, setting("--scope", options, ""), RealReading{}, options)
+    case True{} "amount": emit_reading(scopes, namespace, setting("--scope", options, ""), AmountReading{}, options)
+    case True{} "circle": emit_reading(scopes, namespace, setting("--scope", options, ""), CircleReading{}, options)
+    case _ _: Invalid{"choose a Lean interpretation: real, amount or circle"}
+
+def emit_options(+scopes: List<&2, C.Scope>, +namespace: String, +options: List<&2, Option>) -> Output:
+  emit_valid_namespace(namespace_valid(String.split(namespace, '.')), scopes, namespace, options,
+    setting("--interpretation", options, "real"))
+
+def emit(+scopes: List<&2, C.Scope>, path: String, args: List<String>) -> Output:
+  +options = parse_options(args)
+  emit_options(scopes, setting("--namespace", options, path_namespace(path)), options)

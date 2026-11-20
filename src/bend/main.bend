@@ -3,6 +3,7 @@ import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
+import ./CanonicalLean.bend as L
 
 type ReadState is Type:
   RS{done: Bool, file: File, rem: U32, acc: Bytes.Bytes}
@@ -144,8 +145,8 @@ def report_canonical_transpile(result: C.Compilation, output: Maybe<&2, String>)
   match result:
     case C.Rejected{message}:
       IO.die(Unit, 1, message)
-    case C.Compiled{json, _, _}:
-      emit_target(output, json)
+    case C.Compiled{document, _, _}:
+      emit_target(output, C.document_json(document))
 
 def run_check(path: String) -> IO(Unit):
   do IO<Unit>:
@@ -157,8 +158,27 @@ def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
     raw : Bytes.Bytes <- read_all_bytes(path)
     report_canonical_transpile(C.compile(raw), output)
 
+def report_lean(result: L.Output, output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case L.Generated{source}:
+      emit_target(output, source)
+    case L.Invalid{message}:
+      IO.die(Unit, 2, message)
+
+def compile_lean(result: C.Compilation, path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match result:
+    case C.Rejected{message}:
+      IO.die(Unit, 1, message)
+    case C.Compiled{document, _, _}:
+      report_lean(L.emit(document, path, args), output)
+
+def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  do IO<Unit>:
+    raw : Bytes.Bytes <- read_all_bytes(path)
+    compile_lean(C.compile(raw), path, output, args)
+
 def usage() -> String:
-  "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
+  "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
 
 def dispatch_shorthand(is_flag: Bool, path: String) -> IO(Unit):
   match is_flag:
@@ -186,12 +206,35 @@ def dispatch_mode(is_check: Bool, is_transpile: Bool, is_legacy_check: Bool, is_
     case _ _ _ _ _:
       IO.die(Unit, 2, usage())
 
+def lean_output_path(to_stdout: Bool, output: String) -> Maybe<&2, String>:
+  match to_stdout:
+    case True{}: None{}
+    case False{}: Some{output}
+
+def dispatch_lean(has_option: Bool, path: String, +head: String, rest: List<String>) -> IO(Unit):
+  match has_option:
+    case True{}:
+      run_lean(path, None{}, Con{head, rest})
+    case False{}:
+      run_lean(path, lean_output_path(String.eq(head, "-"), head), rest)
+
+def run_command(is_lean: Bool, +cmd: String, rest: List<String>) -> IO(Unit):
+  match is_lean rest:
+    case True{} Con{path, Nil{}}:
+      run_lean(path, None{}, Nil{})
+    case True{} Con{path, Con{+head, tail}}:
+      dispatch_lean(String.starts_with(head, "--"), path, head, tail)
+    case True{} Nil{}:
+      IO.die(Unit, 2, usage())
+    case False{} _:
+      dispatch_mode(String.eq(cmd, "check"), String.eq(cmd, "transpile"), String.eq(cmd, "legacy-check"), String.eq(cmd, "legacy-transpile"), cmd, rest)
+
 def go(args: List<String>) -> IO(Unit):
   match args:
     case Nil{}:
       IO.die(Unit, 2, usage())
     case Con{+cmd, rest}:
-      dispatch_mode(String.eq(cmd, "check"), String.eq(cmd, "transpile"), String.eq(cmd, "legacy-check"), String.eq(cmd, "legacy-transpile"), cmd, rest)
+      run_command(String.eq(cmd, "lean"), cmd, rest)
 
 def main() -> IO(Unit):
   do IO<Unit>:

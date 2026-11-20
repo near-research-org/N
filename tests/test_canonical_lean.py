@@ -5,6 +5,7 @@ from fractions import Fraction
 import io
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -165,11 +166,29 @@ class EmitterTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
-    def run_cli(self, *args, ir=MULTIPLY):
+    def run_cli(self, command, filename, *args):
         out, err = io.StringIO(), io.StringIO()
-        with patch.object(n, "compile_file", return_value=ir), redirect_stdout(out), redirect_stderr(err):
-            code = n.main(list(args))
+        with tempfile.TemporaryDirectory() as temp, redirect_stdout(out), redirect_stderr(err):
+            source = Path(temp) / filename
+            source.write_text("A↑τ ≅ ε↑a\nA↑b ≅ ε↑c\n", encoding="utf-8")
+            code = n.main([command, str(source), *args])
         return code, out.getvalue(), err.getvalue()
+
+    def test_bend_itself_transpiles_addition_with_right_hand_introductions(self):
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "Addition.n"
+            output = Path(temp) / "Addition.lean"
+            source.write_text("ε↑τ ε↑τ ≅ ε↑a\nε↑τ ε↑τ ε↑τ ≅ ε↑b\nε↑a ε↑b ≅ ε↑c\n", encoding="utf-8")
+            result = subprocess.run(
+                [compiler.find_bend(), str(ROOT / "src/bend/main.bend"), "--", "lean",
+                 str(source), str(output), "--interpretation", "amount"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = output.read_text(encoding="utf-8")
+        self.assertIn("line1 : (1 + 1 : ℝ) = (a : ℝ)", text)
+        self.assertIn("line2 : (1 + 1 + 1 : ℝ) = (b : ℝ)", text)
+        self.assertIn("line3 : (a + b : ℝ) = (c : ℝ)", text)
 
     def test_lean_command_prints_lean_and_needs_no_sympy(self):
         code, out, _ = self.run_cli("lean", "example.n", "--input", "a", "--prime", "A")
@@ -206,9 +225,9 @@ class ToolchainTests(unittest.TestCase):
         self.assertNotIn("sorry", messages)
 
     def test_lean_rejects_a_wrong_amount_form(self):
-        ir = compiler.compile_text("ε↑a ≅ ε↑τ ε↑τ\n")
+        ir = compiler.compile_text("ε↑τ ε↑τ ≅ ε↑a\n")
         text = lean.emit_lean(ir, namespace="NCanonical.Mutation")
-        wrong = text.replace("(a : ℝ) = 1 + 1", "(a : ℝ) = 1 + 1 + 1")
+        wrong = text.replace("(1 + 1 : ℝ) = a", "(1 + 1 + 1 : ℝ) = a")
         self.assertNotEqual(text, wrong)
         accepted, messages = lean.check_lean(text, root=ROOT)
         self.assertTrue(accepted, messages)

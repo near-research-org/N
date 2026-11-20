@@ -607,6 +607,7 @@ example (p : PrimeBase) (t : ℝ) :
         self.assertEqual(rh_res["unexpected_axioms"], [])
         expected_proved = (
             "exists_forward_spin_amount",
+            "rh_of_ftn_spin_horizon_bounded",
             "rh_of_ftn_spin_horizon_convergence",
             "J_two_limit_eq_zero",
             "J_two_limit_distanceEq",
@@ -640,6 +641,8 @@ example (p : PrimeBase) (t : ℝ) :
         self.assertNotIn("ℂ", goal_text)
         self.assertNotIn("DifferentiableOn", goal_text)
         self.assertNotIn("Ioi", goal_text)
+        self.assertIn("Q ≤", goal_text)
+        self.assertIn("∀ (U : ℝ)", goal_text)
         self.assertIn("0..U", goal_text)
         self.assertIn(".grown", goal_text)
         self.assertIn(".epsilonAmount", goal_text)

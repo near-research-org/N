@@ -1,0 +1,1965 @@
+; The N compiler in N's program AST. The host supplies byte strings, tree
+; storage, bounded integer arithmetic, and file I/O.
+
+(program
+  (fn whitespace bool ((int code))
+    (return (or (eq code 32) (and (ge code 9) (le code 13)))))
+
+  (fn ascii_letter bool ((int code))
+    (return (or (and (ge code 65) (le code 90)) (and (ge code 97) (le code 122)))))
+
+  (fn digit bool ((int code))
+    (return (and (ge code 48) (le code 57))))
+
+  (fn ascii_name bool ((text name))
+    (var int i 0)
+    (while (lt i (len name))
+      (do
+        (var int code (byte name i))
+        (if (not (or (eq code 95) (or (ascii_letter code) (and (gt i 0) (digit code)))))
+          (do (return false)))
+        (set i (add i 1))))
+    (return (gt i 0)))
+
+  (fn name_of text ((tree node))
+    (if (ne (kind node) 0) (do (expr (fail "Expected an identifier atom."))))
+    (var text name (text node))
+    (if (not (ascii_name name)) (do (expr (fail (join "Invalid identifier: " name)))))
+    (return name))
+
+  (fn tag bool ((tree node) (text name))
+    (return (and (eq (kind node) 0) (same (text node) name))))
+
+  (fn delimiter bool ((int code))
+    (return (or (lt code 0)
+      (or (whitespace code) (or (eq code 40) (or (eq code 41) (or (eq code 59) (eq code 34))))))))
+
+  (fn escape int ((int code))
+    (if (or (eq code 34) (eq code 92)) (do (return code)))
+    (if (eq code 110) (do (return 10)))
+    (if (eq code 114) (do (return 13)))
+    (if (eq code 116) (do (return 9)))
+    (return (fail "Invalid string escape.")))
+
+  (fn pair tree ((tree node) (int next))
+    (return (append (append (form) node) (atom (decimal next)))))
+
+  (fn ending int ((tree result))
+    (return (integer (text (at result 1)))))
+
+  (fn lex_string tree ((text source) (int start))
+    (var int end start)
+    (var text result "")
+    (while (and (ge (byte source end) 0) (ne (byte source end) 34))
+      (do
+        (if (eq (byte source end) 92)
+          (do
+            (set result (join (join result (slice source start end))
+                              (char (escape (byte source (add end 1))))))
+            (set end (add end 2))
+            (set start end))
+          (do (set end (add end 1))))))
+    (if (ne (byte source end) 34) (do (expr (fail "Unclosed string."))))
+    (return (pair (string (join result (slice source start end))) (add end 1))))
+
+  (fn lex tree ((text source))
+    (var tree tokens (form))
+    (var int i 0)
+    (while (lt i (len source))
+      (do
+        (var int code (byte source i))
+        (if (whitespace code)
+          (do (set i (add i 1)))
+          (do
+            (if (eq code 59)
+              (do (while (and (ge (byte source i) 0) (ne (byte source i) 10))
+                    (do (set i (add i 1)))))
+              (do
+                (if (eq code 34)
+                  (do
+                    (var tree parsed (lex_string source (add i 1)))
+                    (expr (append tokens (at parsed 0)))
+                    (set i (ending parsed)))
+                  (do
+                    (var int start i)
+                    (set i (add i 1))
+                    (if (not (or (eq code 40) (eq code 41)))
+                      (do (while (not (delimiter (byte source i))) (do (set i (add i 1))))))
+                    (expr (append tokens (atom (slice source start i))))))))))))
+    (return tokens))
+
+  (fn parse_one tree ((tree tokens) (int i) (int depth))
+    (if (or (ge i (size tokens)) (gt depth 256)) (do (expr (fail "Incomplete or deeply nested program."))))
+    (var tree current (at tokens i))
+    (if (tag current ")") (do (expr (fail "Unexpected closing parenthesis."))))
+    (if (not (tag current "(")) (do (return (pair current (add i 1)))))
+    (var tree result (form))
+    (set i (add i 1))
+    (while (and (lt i (size tokens)) (not (tag (at tokens i) ")")))
+      (do
+        (var tree item (parse_one tokens i (add depth 1)))
+        (expr (append result (at item 0)))
+        (set i (ending item))))
+    (if (ge i (size tokens)) (do (expr (fail "Unclosed AST form."))))
+    (return (pair result (add i 1))))
+
+  (fn parse tree ((text source))
+    (var tree tokens (lex source))
+    (var tree result (parse_one tokens 0 0))
+    (if (ne (ending result) (size tokens)) (do (expr (fail "Expected a single program."))))
+    (return (at result 0)))
+
+  (fn load_form tree ((text source))
+    (if (is_blob source) (do (return (read_blob source))))
+    (return (parse (read source))))
+
+  (fn head text ((tree node))
+    (return (name_of (at node 0))))
+
+  (fn arity int ((tree node) (int expected))
+    (if (ne (size node) expected) (do (return (fail (join "Wrong number of operands for " (head node))))))
+    (return 0))
+
+  (fn ctype text ((tree node))
+    (var text name (name_of node))
+    (if (same name "int") (do (return "NInt")))
+    (if (same name "text") (do (return "NText")))
+    (if (same name "bool") (do (return "bool")))
+    (if (same name "tree") (do (return "NTree")))
+    (expr (fail (join "Unknown type: " name)))
+    (return ""))
+
+  (fn runtime_name bool ((text name))
+    (var text names " read write len byte slice join quote same form atom string append kind size at text fail decimal integer char add sub mul next letter concat same_file print is_blob read_blob write_blob spawn send receive stop environment ")
+    (var text key (join (join " " name) " "))
+    (var int i 0)
+    (while (le (add i (len key)) (len names))
+      (do
+        (if (same key (slice names i (add i (len key)))) (do (return true)))
+        (set i (add i 1))))
+    (return false))
+
+  (fn infix text ((text name))
+    (if (same name "eq") (do (return " == ")))
+    (if (same name "ne") (do (return " != ")))
+    (if (same name "lt") (do (return " < ")))
+    (if (same name "le") (do (return " <= ")))
+    (if (same name "gt") (do (return " > ")))
+    (if (same name "ge") (do (return " >= ")))
+    (if (same name "and") (do (return " && ")))
+    (if (same name "or") (do (return " || ")))
+    (return ""))
+
+  (fn emit_expr text ((tree node))
+    (if (eq (kind node) 1) (do (return (quote (text node)))))
+    (if (eq (kind node) 0)
+      (do
+        (var text name (text node))
+        (if (or (same name "true") (same name "false")) (do (return name)))
+        (if (ascii_name name) (do (return (join "n_" name))))
+        (var text number (decimal (integer name)))
+        (if (same number "-9223372036854775808") (do (return "INT64_MIN")))
+        (return (join (join "((NInt) " number) ")"))))
+    (var text name (head node))
+    (var text operator (infix name))
+    (if (gt (len operator) 0)
+      (do
+        (expr (arity node 3))
+        (return (join (join (join (join "(" (emit_expr (at node 1))) operator)
+                     (emit_expr (at node 2))) ")"))))
+    (if (same name "not")
+      (do
+        (expr (arity node 2))
+        (return (join (join "(!" (emit_expr (at node 1))) ")"))))
+    (var text prefix "n_")
+    (if (runtime_name name) (do (set prefix "rt_")))
+    (if (process_operation name) (do (set prefix "n_process_public_")))
+    (var text call (join (join prefix name) "("))
+    (var int i 1)
+    (while (lt i (size node))
+      (do
+        (if (gt i 1) (do (set call (join call ", "))))
+        (set call (join call (emit_expr (at node i))))
+        (set i (add i 1))))
+    (return (join call ")")))
+
+  (fn emit_condition text ((tree node))
+    (var text expression (emit_expr node))
+    (if (eq (kind node) 2)
+      (do
+        (var text op (head node))
+        (if (or (gt (len (infix op)) 0) (same op "not"))
+          (do (return (slice expression 1 (sub (len expression) 1)))))))
+    (return expression))
+
+  (fn emit_body text ((tree node) (int start) (text indent))
+    (var text result "")
+    (while (lt start (size node))
+      (do
+        (set result (join result (emit_stmt (at node start) indent)))
+        (set start (add start 1))))
+    (return result))
+
+  (fn emit_block text ((tree node) (text indent))
+    (if (not (same (head node) "do")) (do (expr (fail "Expected (do ...)."))))
+    (return (join (join (join "{\n" (emit_body node 1 (join indent "    "))) indent) "}")))
+
+  (fn emit_stmt text ((tree node) (text indent))
+    (var text op (head node))
+    (var text line "")
+    (if (same op "var")
+      (do
+        (expr (arity node 4))
+        (var text target (join (join (ctype (at node 1)) " n_") (name_of (at node 2))))
+        (set line (join (join target " = ") (emit_expr (at node 3))))))
+    (if (same op "set")
+      (do
+        (expr (arity node 3))
+        (set line (join (join (join "n_" (name_of (at node 1))) " = ") (emit_expr (at node 2))))))
+    (if (same op "expr")
+      (do (expr (arity node 2)) (set line (join "(void)" (emit_expr (at node 1))))))
+    (if (same op "return")
+      (do (expr (arity node 2)) (set line (join "return " (emit_expr (at node 1))))))
+    (if (gt (len line) 0) (do (return (join (join indent line) ";\n"))))
+    (if (same op "while")
+      (do
+        (expr (arity node 3))
+        (set line (join (join "while (" (emit_condition (at node 1))) ") "))
+        (return (join (join (join indent line) (emit_block (at node 2) indent)) "\n"))))
+    (if (same op "if")
+      (do
+        (if (ne (size node) 4) (do (expr (arity node 3))))
+        (set line (join (join "if (" (emit_condition (at node 1))) ") "))
+        (set line (join (join indent line) (emit_block (at node 2) indent)))
+        (if (eq (size node) 4)
+          (do (set line (join (join line " else ") (emit_block (at node 3) indent)))))
+        (return (join line "\n"))))
+    (expr (fail (join "Unknown statement: " op)))
+    (return ""))
+
+  (fn signature text ((tree node))
+    (if (or (lt (size node) 5) (not (same (head node) "fn")))
+      (do (expr (fail "Expected (fn NAME TYPE (PARAMETERS) ...)."))))
+    (var text name (name_of (at node 1)))
+    (if (or (runtime_name name) (or (gt (len (infix name)) 0) (same name "not")))
+      (do (expr (fail (join "Reserved function name: " name)))))
+    (var text result (join (join (join "static " (ctype (at node 2))) " n_") name))
+    (var tree parameters (at node 3))
+    (if (same name "main")
+      (do
+        (if (not (and (tag (at node 2) "int") (eq (size parameters) 1)))
+          (do (expr (fail "Expected main to take one tree and return int."))))
+        (if (not (tag (at (at parameters 0) 0) "tree"))
+          (do (expr (fail "Expected main to take one tree and return int."))))))
+    (set result (join result "("))
+    (if (eq (size parameters) 0) (do (set result (join result "void"))))
+    (var int i 0)
+    (while (lt i (size parameters))
+      (do
+        (if (gt i 0) (do (set result (join result ", "))))
+        (var tree param (at parameters i))
+        (expr (arity param 2))
+        (set result (join (join (join result (ctype (at param 0))) " n_") (name_of (at param 1))))
+        (set i (add i 1))))
+    (return (join result ")")))
+
+  (fn process_operation bool ((text name))
+    (return (or (same name "spawn") (or (same name "send")
+      (or (same name "receive") (or (same name "stop") (same name "environment")))))))
+
+  (fn requires_process_runtime bool ((tree node))
+    (if (eq (kind node) 0)
+      (do
+        (var text name (text node))
+        (if (and (ge (len name) 10) (same (slice name 0 10) "process_n_"))
+          (do (expr (fail "Reserved process runtime identifier."))))
+        (if (and (ge (len name) 11) (same (slice name 0 11) "process_os_"))
+          (do (expr (fail "Reserved process runtime identifier."))))
+        (if (and (ge (len name) 15) (same (slice name 0 15) "process_public_"))
+          (do (expr (fail "Reserved process runtime identifier."))))
+        (return false)))
+    (if (ne (kind node) 2) (do (return false)))
+    (if (eq (size node) 0) (do (return false)))
+    (var tree first (at node 0))
+    (var bool found (and (eq (kind first) 0) (process_operation (text first))))
+    (var int i 0)
+    (while (lt i (size node))
+      (do
+        (if (requires_process_runtime (at node i)) (do (set found true)))
+        (set i (add i 1))))
+    (return found))
+
+  ; This is ordinary N policy compiled into a program that uses process effects.
+  ; Only raw OS calls and byte storage use the portable host ABI.
+  (fn process_runtime_source text ()
+    (return "(program
+  (fn process_n_frame_limit int () (return 33554432))
+
+  (fn process_n_frame tree ((text status))
+    (return (append (form) (atom status))))
+
+  (fn process_public_spawn int ((tree argv))
+    (if (ne (kind argv) 2) (do (return 0)))
+    (var int count (size argv))
+    (if (or (eq count 0) (gt count 128)) (do (return 0)))
+    (var int bytes 0)
+    (var int i 0)
+    (while (lt i count)
+      (do
+        (var tree argument (at argv i))
+        (if (eq (kind argument) 2) (do (return 0)))
+        (var text value (text argument))
+        (if (and (eq i 0) (ne (byte value 0) 47)) (do (return 0)))
+        (var int length (len value))
+        (if (ge length (sub 65536 bytes)) (do (return 0)))
+        (set bytes (add bytes (add length 1)))
+        (set i (add i 1))))
+    (var int slot 0)
+    (while (lt slot (process_os_slots))
+      (do
+        (if (eq (process_os_handle slot) 0) (do (return (process_os_spawn argv slot))))
+        (set slot (add slot 1))))
+    (return 0))
+
+  (fn process_public_send bool ((int handle) (text bytes))
+    (var int length (len bytes))
+    (if (gt length (process_n_frame_limit)) (do (return false)))
+    (var int written (process_os_write handle bytes 0 length))
+    (if (eq length 0) (do (return (eq written 0))))
+    (var int offset 0)
+    (while (gt written 0)
+      (do
+        (set offset (add offset written))
+        (if (eq offset length) (do (return true)))
+        (set written (process_os_write handle bytes offset (sub length offset)))))
+    (return false))
+
+  (fn process_n_frame_status text ((int buffer) (int code) (int length) (bool oversize))
+    (if (eq code -2) (do (return \"error\")))
+    (if oversize (do (return \"oversize\")))
+    (if (and (eq code -1) (eq length 0)) (do (return \"eof\")))
+    (if (not (process_os_buffer_utf8 buffer)) (do (return \"error\")))
+    (return \"ok\"))
+
+  (fn process_public_receive tree ((int handle) (int delimiter))
+    (if (or (lt delimiter 0) (gt delimiter 255))
+      (do (return (process_n_frame \"error\"))))
+    (var int stream (process_os_reader handle))
+    (if (eq stream 0) (do (return (process_n_frame \"error\"))))
+    (var int limit (process_n_frame_limit))
+    (var int buffer (process_os_buffer_new limit))
+    (var bool oversize false)
+    (var int length 0)
+    (var int code (process_os_read_byte stream))
+    (while (and (ge code 0) (ne code delimiter))
+      (do
+        (if (eq length limit)
+          (do (set oversize true))
+          (do
+            (expr (process_os_buffer_push buffer code))
+            (set length (add length 1))))
+        (set code (process_os_read_byte stream))))
+    (var text status (process_n_frame_status buffer code length oversize))
+    (if (not (same status \"ok\"))
+      (do
+        (expr (process_os_buffer_drop buffer))
+        (return (process_n_frame status))))
+    (return (append (process_n_frame \"ok\") (string (process_os_buffer_text buffer)))))
+
+  (fn process_n_wait int ((int handle) (int attempts))
+    (var int i 0)
+    (while (lt i attempts)
+      (do
+        (var int result (process_os_poll handle))
+        (if (ne result 0) (do (return result)))
+        (expr (process_os_pause 10))
+        (set i (add i 1))))
+    (return 0))
+
+  (fn process_public_stop int ((int handle))
+    (if (not (process_os_close handle)) (do (return -1)))
+    (if (eq (process_n_wait handle 10) 0)
+      (do
+        (expr (process_os_signal handle false))
+        (expr (process_n_wait handle 50))))
+    (return (process_os_collect handle)))
+
+  (fn process_n_shutdown int ()
+    (var int slot 0)
+    (while (lt slot (process_os_slots))
+      (do
+        (var int handle (process_os_handle slot))
+        (if (gt handle 0) (do (expr (process_public_stop handle))))
+        (set slot (add slot 1))))
+    (return 0))
+
+  (fn process_public_environment text ((text name))
+    (return (process_os_getenv name)))
+)"))
+
+  (fn emit_process_abi text ()
+    (return "#include <signal.h>
+#include <spawn.h>
+#include <sys/wait.h>
+#include <time.h>
+
+enum { N_PROCESS_LIMIT = 16 };
+typedef struct {
+    NInt handle;
+    pid_t child;
+    int writer;
+    FILE *reader;
+} NProcess;
+
+static NProcess n_process_os_entries[N_PROCESS_LIMIT];
+static volatile sig_atomic_t n_process_os_groups[N_PROCESS_LIMIT];
+static NInt n_process_os_generation = 1;
+static pid_t n_process_os_owner;
+extern char **environ;
+
+_Static_assert(sizeof(pid_t) <= sizeof(sig_atomic_t), \"Process identifiers must fit sig_atomic_t.\");
+_Static_assert(sizeof(intptr_t) <= sizeof(NInt), \"Host handles must fit N integers.\");
+
+static NInt n_process_n_shutdown(void);
+
+static void n_process_os_cancel_set(sigset_t *set) {
+    sigemptyset(set);
+    sigaddset(set, SIGTERM);
+    sigaddset(set, SIGINT);
+    sigaddset(set, SIGHUP);
+}
+
+static void n_process_os_cancel_children(int reason) {
+    bool has_children = false;
+    for (size_t i = 0; i < N_PROCESS_LIMIT; ++i) {
+        sig_atomic_t group = n_process_os_groups[i];
+        if (group > 0) {
+            kill(-(pid_t)group, SIGTERM);
+            has_children = true;
+        }
+    }
+    if (has_children) {
+        const struct timespec grace = {0, 150000000};
+        nanosleep(&grace, NULL);
+    }
+    for (size_t i = 0; i < N_PROCESS_LIMIT; ++i) {
+        sig_atomic_t group = n_process_os_groups[i];
+        if (group > 0) kill(-(pid_t)group, SIGKILL);
+    }
+    _exit(128 + reason);
+}
+
+static NProcess *n_process_os_slot(NInt handle) {
+    if (handle <= 0) return NULL;
+    for (size_t i = 0; i < N_PROCESS_LIMIT; ++i)
+        if (n_process_os_entries[i].handle == handle) return &n_process_os_entries[i];
+    return NULL;
+}
+
+static NInt n_process_os_slots(void) {
+    return N_PROCESS_LIMIT;
+}
+
+static NInt n_process_os_handle(NInt slot) {
+    return n_process_os_entries[slot].handle;
+}
+
+static NInt n_process_os_pause(NInt milliseconds) {
+    struct timespec pause = {0, (long)milliseconds * 1000000};
+    return nanosleep(&pause, NULL);
+}
+
+static NInt n_process_os_poll(NInt handle) {
+    NProcess *process = n_process_os_slot(handle);
+    siginfo_t status = {0};
+    int waited;
+    do {
+        waited = waitid(P_PID, (id_t)process->child, &status, WEXITED | WNOWAIT | WNOHANG);
+    } while (waited < 0 && errno == EINTR);
+    return waited < 0 ? -1 : status.si_pid == process->child;
+}
+
+static bool n_process_os_close(NInt handle) {
+    NProcess *process = n_process_os_slot(handle);
+    if (!process) return false;
+    close(process->writer);
+    fclose(process->reader);
+    return true;
+}
+
+static bool n_process_os_signal(NInt handle, bool force) {
+    NProcess *process = n_process_os_slot(handle);
+    return kill(-process->child, force ? SIGKILL : SIGTERM) == 0;
+}
+
+static NInt n_process_os_collect(NInt handle) {
+    NProcess *process = n_process_os_slot(handle);
+    sigset_t signals, previous;
+    n_process_os_cancel_set(&signals);
+    if (sigprocmask(SIG_BLOCK, &signals, &previous) < 0) n_process_os_cancel_children(SIGTERM);
+    // Reap only after the last group signal, so the leader's ID cannot be recycled.
+    n_process_os_signal(handle, true);
+    int status, waited;
+    do {
+        waited = (int)waitpid(process->child, &status, 0);
+    } while (waited < 0 && errno == EINTR);
+    n_process_os_groups[process - n_process_os_entries] = 0;
+    *process = (NProcess){0};
+    sigprocmask(SIG_SETMASK, &previous, NULL);
+    if (waited < 0) return -1;
+    if (WIFEXITED(status)) return WEXITSTATUS(status);
+    if (WIFSIGNALED(status)) return 128 + WTERMSIG(status);
+    return -1;
+}
+
+static void n_process_os_close_children(void) {
+    if (getpid() == n_process_os_owner) n_process_n_shutdown();
+}
+
+static bool n_process_os_setup(void) {
+    struct sigaction action = {.sa_handler = n_process_os_cancel_children};
+    struct sigaction previous_term, previous_int;
+    sigfillset(&action.sa_mask);
+    if (sigaction(SIGTERM, &action, &previous_term) < 0) return false;
+    if (sigaction(SIGINT, &action, &previous_int) < 0) {
+        sigaction(SIGTERM, &previous_term, NULL);
+        return false;
+    }
+    if (sigaction(SIGHUP, &action, NULL) < 0) {
+        sigaction(SIGINT, &previous_int, NULL);
+        sigaction(SIGTERM, &previous_term, NULL);
+        return false;
+    }
+    if (atexit(n_process_os_close_children) != 0) return false;
+    n_process_os_owner = getpid();
+    return true;
+}
+
+static void n_process_os_close_pipe(int ends[2]) {
+    close(ends[0]);
+    close(ends[1]);
+}
+
+static bool n_process_os_pipe(int ends[2]) {
+    if (pipe(ends) < 0) return false;
+    for (size_t i = 0; i < 2; ++i) {
+        int descriptor = ends[i];
+        if (descriptor < 3) {
+            int replacement = fcntl(descriptor, F_DUPFD_CLOEXEC, 3);
+            if (replacement < 0) {
+                n_process_os_close_pipe(ends);
+                return false;
+            }
+            close(descriptor);
+            ends[i] = replacement;
+        } else if (fcntl(descriptor, F_SETFD, FD_CLOEXEC) < 0) {
+            n_process_os_close_pipe(ends);
+            return false;
+        }
+    }
+    return true;
+}
+
+static bool n_process_os_stdio(posix_spawn_file_actions_t *actions, int input[2], int output[2]) {
+    return posix_spawn_file_actions_adddup2(actions, input[0], STDIN_FILENO) == 0 &&
+        posix_spawn_file_actions_adddup2(actions, output[1], STDOUT_FILENO) == 0 &&
+        posix_spawn_file_actions_addclose(actions, input[0]) == 0 &&
+        posix_spawn_file_actions_addclose(actions, input[1]) == 0 &&
+        posix_spawn_file_actions_addclose(actions, output[0]) == 0 &&
+        posix_spawn_file_actions_addclose(actions, output[1]) == 0;
+}
+
+static bool n_process_os_start_child(pid_t *child, char **argv, int input[2], int output[2], sigset_t *child_mask) {
+    posix_spawn_file_actions_t actions;
+    if (posix_spawn_file_actions_init(&actions) != 0) return false;
+    posix_spawnattr_t attributes;
+    bool started = false;
+    if (posix_spawnattr_init(&attributes) == 0) {
+        started = n_process_os_stdio(&actions, input, output) &&
+            posix_spawnattr_setpgroup(&attributes, 0) == 0 &&
+            posix_spawnattr_setsigmask(&attributes, child_mask) == 0 &&
+            posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK) == 0 &&
+            posix_spawn(child, argv[0], &actions, &attributes, argv, environ) == 0;
+        posix_spawnattr_destroy(&attributes);
+    }
+    posix_spawn_file_actions_destroy(&actions);
+    return started;
+}
+
+static NInt n_process_os_spawn(NTree arguments, NInt slot_number) {
+    NInt count = rt_size(arguments);
+    if (n_process_os_generation == INT64_MAX) return 0;
+    NProcess *slot = &n_process_os_entries[slot_number];
+    if (n_process_os_owner == 0 && !n_process_os_setup()) return 0;
+
+    int input[2], output[2];
+    if (!n_process_os_pipe(input)) return 0;
+    if (!n_process_os_pipe(output)) {
+        n_process_os_close_pipe(input);
+        return 0;
+    }
+    FILE *reader = fdopen(output[0], \"rb\");
+    if (!reader) {
+        n_process_os_close_pipe(input);
+        n_process_os_close_pipe(output);
+        return 0;
+    }
+
+    sigset_t signals, previous;
+    n_process_os_cancel_set(&signals);
+    if (sigprocmask(SIG_BLOCK, &signals, &previous) < 0) {
+        n_process_os_close_pipe(input);
+        close(output[1]);
+        fclose(reader);
+        return 0;
+    }
+    char **argv = rt_allocate(((size_t)count + 1) * sizeof(*argv));
+    for (NInt i = 0; i < count; ++i) argv[i] = (char *)rt_text(rt_at(arguments, i));
+    argv[count] = NULL;
+    pid_t child;
+    bool started = n_process_os_start_child(&child, argv, input, output, &previous);
+    free(argv);
+    close(input[0]);
+    close(output[1]);
+    if (started) {
+        *slot = (NProcess){n_process_os_generation++, child, input[1], reader};
+        n_process_os_groups[slot - n_process_os_entries] = (sig_atomic_t)child;
+    }
+    sigprocmask(SIG_SETMASK, &previous, NULL);
+    if (!started) {
+        close(input[1]);
+        fclose(reader);
+        return 0;
+    }
+    return slot->handle;
+}
+
+static NInt n_process_os_write(NInt handle, NText payload, NInt offset, NInt remaining) {
+    int descriptor = STDOUT_FILENO;
+    if (handle == -1) {
+        if (offset == 0 && fflush(stdout) != 0) return -1;
+    } else {
+        NProcess *process = n_process_os_slot(handle);
+        if (!process) return -1;
+        descriptor = process->writer;
+    }
+    if (remaining == 0) return 0;
+
+    struct sigaction previous, ignored = {.sa_handler = SIG_IGN};
+    sigemptyset(&ignored.sa_mask);
+    if (sigaction(SIGPIPE, &ignored, &previous) < 0) return -1;
+    ssize_t written;
+    do {
+        written = write(descriptor, payload + offset, (size_t)remaining);
+    } while (written < 0 && errno == EINTR);
+    sigaction(SIGPIPE, &previous, NULL);
+    return (NInt)written;
+}
+
+static NInt n_process_os_reader(NInt handle) {
+    if (handle == -1) return (NInt)(intptr_t)stdin;
+    NProcess *process = n_process_os_slot(handle);
+    return process ? (NInt)(intptr_t)process->reader : 0;
+}
+
+static NInt n_process_os_read_byte(NInt stream) {
+    FILE *reader = (FILE *)(intptr_t)stream;
+    int byte = fgetc(reader);
+    if (byte != EOF) return byte;
+    return ferror(reader) ? -2 : -1;
+}
+
+typedef struct {
+    unsigned char *bytes;
+    size_t count;
+    size_t capacity;
+    size_t limit;
+} NProcessBuffer;
+
+static NInt n_process_os_buffer_new(NInt limit) {
+    NProcessBuffer *buffer = rt_allocate(sizeof(*buffer));
+    size_t capacity = limit < 255 ? (size_t)limit + 1 : 256;
+    *buffer = (NProcessBuffer){rt_allocate(capacity), 0, capacity, (size_t)limit};
+    return (NInt)(intptr_t)buffer;
+}
+
+static bool n_process_os_buffer_push(NInt handle, NInt byte) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    if (buffer->count == buffer->limit) return false;
+    if (buffer->count + 1 == buffer->capacity) {
+        size_t next = buffer->capacity * 2;
+        if (next > buffer->limit + 1) next = buffer->limit + 1;
+        unsigned char *grown = realloc(buffer->bytes, next);
+        if (!grown) rt_fail(\"Out of memory.\");
+        buffer->bytes = grown;
+        buffer->capacity = next;
+    }
+    buffer->bytes[buffer->count++] = (unsigned char)byte;
+    return true;
+}
+
+static bool n_process_os_buffer_utf8(NInt handle) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    return rt_source_utf8(buffer->bytes, buffer->count);
+}
+
+static bool n_process_os_buffer_drop(NInt handle) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    free(buffer->bytes);
+    free(buffer);
+    return true;
+}
+
+static NText n_process_os_buffer_text(NInt handle) {
+    NProcessBuffer *buffer = (NProcessBuffer *)(intptr_t)handle;
+    unsigned char *bytes = buffer->bytes;
+    bytes[buffer->count] = 0;
+    free(buffer);
+    return (NText)bytes;
+}
+
+static NText n_process_os_getenv(NText name) {
+    const char *value = getenv(name);
+    return value ? value : \"\";
+}
+
+"))
+
+  (fn emit_functions text ((tree node))
+    (var text result "")
+    (var int i 1)
+    (while (lt i (size node))
+      (do
+        (set result (join (join result (signature (at node i))) ";\n"))
+        (set i (add i 1))))
+    (set result (join result "\n"))
+    (set i 1)
+    (while (lt i (size node))
+      (do
+        (var tree fn (at node i))
+        (var text body (join (join (signature fn) " {\n") (emit_body fn 4 "    ")))
+        (set result (join (join result body) "}\n\n"))
+        (set i (add i 1))))
+    (return result))
+
+  (fn emit_program text ((tree node))
+    (if (or (lt (size node) 2) (not (same (head node) "program")))
+      (do (expr (fail "Expected (program ...)."))))
+    (var text result "#include \"n_program.h\"\n\n")
+    (if (requires_process_runtime node)
+      (do
+        (set result (join result (emit_process_abi)))
+        (set result (join result (emit_functions (parse (process_runtime_source)))))))
+    (set result (join result (emit_functions node)))
+    (return (join result "int main(int argc, char **argv) {\n    return (int)n_main(rt_args(argc, argv));\n}\n")))
+
+  ; Canonical N uses line breaks for statements and blank lines for scopes.
+  ; This parser constructs the relation AST without expanding the source grammar.
+  (fn relation_glyphs tree ((text line))
+    (var tree parts (form))
+    (var int start 0)
+    (while (lt start (len line))
+      (do
+        (var int end (next line start))
+        (var int code (byte line start))
+        (if (not (or (eq code 32) (or (eq code 9) (eq code 13))))
+          (do (expr (append parts (string (slice line start end))))))
+        (set start end)))
+    (return parts))
+
+  (fn glyph text ((tree parts) (int i))
+    (if (ge i (size parts)) (do (return "")))
+    (return (text (at parts i))))
+
+  (fn invalid_line int ((int line))
+    (return (fail (join "N source rejected: invalid canonical N syntax at line " (decimal line)))))
+
+  (fn relation_line tree ((tree parts) (int line))
+    (var tree left (form))
+    (var tree right (form))
+    (var tree side left)
+    (var bool compared false)
+    (var int i 0)
+    (while (lt i (size parts))
+      (do
+        (var text base (glyph parts i))
+        (if (same base "≅")
+          (do
+            (if (or compared (eq (size left) 0)) (do (expr (invalid_line line))))
+            (set side right)
+            (set compared true)
+            (set i (add i 1)))
+          (do
+            (var text arrow (glyph parts (add i 1)))
+            (var text amount (glyph parts (add i 2)))
+            (if (not (and (letter base) (or (same arrow "↑") (same arrow "↓"))))
+              (do (expr (invalid_line line))))
+            (set i (add i 3))
+            (var bool unit (same amount "("))
+            (if unit
+              (do
+                (set amount (glyph parts i))
+                (if (not (and (same (glyph parts (add i 1)) "·")
+                              (and (same (glyph parts (add i 2)) "τ")
+                                   (same (glyph parts (add i 3)) ")"))))
+                  (do (expr (invalid_line line))))
+                (set i (add i 4))))
+            (if (not (letter amount)) (do (expr (invalid_line line))))
+            (var tree term (append (append (form) (string base)) (string amount)))
+            (if (same arrow "↑") (do (expr (append term (atom "1"))))
+                                (do (expr (append term (atom "-1")))))
+            (if unit (do (expr (append term (string "τ")))))
+            (expr (append side term))))))
+    (if (and compared (eq (size right) 0)) (do (expr (invalid_line line))))
+    (return (append (append (append (form) (atom (decimal line))) left) right)))
+
+  (fn parse_relations tree ((text source))
+    (var tree scopes (form))
+    (var tree scope (form))
+    (var int line 1)
+    (var int start 0)
+    (while (lt start (len source))
+      (do
+        (var int end start)
+        (while (and (ge (byte source end) 0) (ne (byte source end) 10)) (do (set end (add end 1))))
+        (var tree glyphs (relation_glyphs (slice source start end)))
+        (if (gt (size glyphs) 0)
+          (do (expr (append scope (relation_line glyphs line))))
+          (do
+            (if (gt (size scope) 0)
+              (do (expr (append scopes scope)) (set scope (form))))))
+        (set start (add end 1))
+        (set line (add line 1))))
+    (if (gt (size scope) 0) (do (expr (append scopes scope))))
+    (if (eq (size scopes) 0) (do (expr (fail "N source rejected: empty canonical N file."))))
+    (return scopes))
+
+  (fn find_text int ((tree items) (text key))
+    (var int i 0)
+    (while (lt i (size items))
+      (do
+        (if (same (text (at items i)) key) (do (return i)))
+        (set i (add i 1))))
+    (return -1))
+
+  (fn add_unique tree ((tree items) (text value))
+    (if (lt (find_text items value) 0) (do (expr (append items (string value)))))
+    (return items))
+
+  (fn domain_name text ((text flag))
+    (if (same flag "--positive") (do (return "POSITIVE")))
+    (if (same flag "--nonnegative") (do (return "NONNEGATIVE")))
+    (if (same flag "--negative") (do (return "NEGATIVE")))
+    (if (same flag "--nonpositive") (do (return "NONPOSITIVE")))
+    (if (same flag "--nonzero") (do (return "NONZERO")))
+    (if (same flag "--natural") (do (return "NATURAL")))
+    (if (same flag "--prime") (do (return "PRIME")))
+    (return ""))
+
+  (fn valid_symbol bool ((text value))
+    (return (and (letter value) (not (or (same value "ε") (same value "τ"))))))
+
+  (fn read_metadata tree ((tree args))
+    (var tree metadata (form))
+    (var tree fixed (form))
+    (var bool scope_seen false)
+    (var int i 4)
+    (while (lt i (size args))
+      (do
+        (var text flag (text (at args i)))
+        (if (ge (add i 1) (size args)) (do (expr (fail (join "Missing value for " flag)))))
+        (var text value (text (at args (add i 1))))
+        (var text name value)
+        (var text kind (domain_name flag))
+        (if (same flag "--scope")
+          (do
+            (if scope_seen (do (expr (fail "Duplicate --scope."))))
+            (set scope_seen true)
+            (set name "")
+            (set kind "scope"))
+          (do
+            (if (same flag "--bind")
+              (do
+                (var int end (next value 0))
+                (if (ne (byte value end) 61) (do (expr (fail "Expected SYMBOL=VALUE."))))
+                (set name (slice value 0 end))
+                (set value (slice value (add end 1) (len value)))
+                (if (ge (find_text fixed name) 0) (do (expr (fail "Duplicate binding."))))
+                (expr (append fixed (string name)))
+                (set kind "fixed")))
+            (if (eq (len kind) 0) (do (expr (fail (join "Unknown native option: " flag)))))
+            (if (not (valid_symbol name)) (do (expr (fail (join "Invalid metadata symbol: " name)))))))
+        (expr (append metadata (append (append (append (form) (string name)) (string kind)) (string value))))
+        (set i (add i 2))))
+    (return metadata))
+
+  (fn math_mode text ((text reading))
+    (if (same reading "real") (do (return "REAL")))
+    (if (same reading "amount") (do (return "AMOUNT")))
+    (if (same reading "circle") (do (return "CIRCLE")))
+    (expr (fail (join "Unknown interpretation: " reading)))
+    (return ""))
+
+  (fn statement_terms tree ((tree statement) (text mode))
+    (var tree result (form))
+    (var int side 1)
+    (var text common "")
+    (while (le side 2)
+      (do
+        (var tree terms (at statement side))
+        (var int i 0)
+        (while (lt i (size terms))
+          (do
+            (var tree term (at terms i))
+            (var text base (glyph term 0))
+            (var text amount (glyph term 1))
+            (if (and (same mode "REAL") (same base "τ"))
+              (do (expr (fail "τ in a base position has no real reading in this backend."))))
+            (if (and (same mode "CIRCLE") (not (same base "ε")))
+              (do (expr (fail "Circular conversion is defined only for ε bases."))))
+            (if (and (same mode "AMOUNT") (and (gt (len common) 0) (not (same base common))))
+              (do (expr (fail "Amount comparisons and observations require a common base."))))
+            (if (and (not (same mode "REAL")) (same amount "ε"))
+              (do (expr (fail "ε as an amount needs an explicit amount interpretation."))))
+            (set common base)
+            (expr (append result term))
+            (set i (add i 1))))
+        (set side (add side 1))))
+    (return result))
+
+  (fn scope_bindings tree ((tree scope) (text mode) (tree metadata) (tree present) (int index))
+    (var tree required (form))
+    (var tree local (form))
+    (var tree bases (form))
+    (var int i 0)
+    (while (lt i (size scope))
+      (do
+        (var tree terms (statement_terms (at scope i) mode))
+        (var int j 0)
+        (while (lt j (size terms))
+          (do
+            (var tree term (at terms j))
+            (var text base (glyph term 0))
+            (var text amount (glyph term 1))
+            (if (valid_symbol amount)
+              (do (expr (add_unique local amount)) (expr (add_unique required amount))))
+            (if (valid_symbol base)
+              (do
+                (expr (add_unique local base))
+                (if (same mode "REAL")
+                  (do (expr (add_unique bases base)) (expr (add_unique required base))))))
+            (set j (add j 1))))
+        (set i (add i 1))))
+    (set i 0)
+    (while (lt i (size local))
+      (do (expr (add_unique present (glyph local i))) (set i (add i 1))))
+    (set i 0)
+    (while (lt i (size metadata))
+      (do
+        (var text name (glyph (at metadata i) 0))
+        (if (ge (find_text local name) 0) (do (expr (add_unique required name))))
+        (set i (add i 1))))
+    (var tree declarations (form))
+    (set i 0)
+    (while (lt i (size required))
+      (do
+        (var text name (glyph required i))
+        (var text flags "0")
+        (if (ge (find_text bases name) 0) (do (set flags "POSITIVE")))
+        (var text fixed "NULL")
+        (var int j 0)
+        (while (lt j (size metadata))
+          (do
+            (var tree item (at metadata j))
+            (if (same (glyph item 0) name)
+              (do
+                (var text flag (glyph item 1))
+                (if (same flag "fixed")
+                  (do (set fixed (quote (glyph item 2))))
+                  (do (set flags (join (join flags " | ") flag))))))
+            (set j (add j 1))))
+        (var text declaration (join (join (join "    {" (decimal index)) ", ") (quote name)))
+        (set declaration (join (join (join declaration ", ") flags) ", "))
+        (expr (append declarations (string (join (join declaration fixed) ", 0, 0.0},\n"))))
+        (set i (add i 1))))
+    (return (append (append (form) required) declarations)))
+
+  (fn scalar text ((text symbol) (tree slots) (int offset))
+    (if (same symbol "τ") (do (return "1.0")))
+    (if (same symbol "ε") (do (return "n_e")))
+    (return (join (join "args[" (decimal (add offset (find_text slots symbol)))) "].value")))
+
+  (fn emit_relation int ((tree lines) (tree statement) (tree slots) (int offset) (int row) (text mode))
+    (expr (append lines (string "    sum = 0.0;\n")))
+    (if (not (same mode "CIRCLE")) (do (expr (append lines (string "    correction = 0.0;\n")))))
+    (var int side 1)
+    (while (le side 2)
+      (do
+        (var tree terms (at statement side))
+        (var int i 0)
+        (while (lt i (size terms))
+          (do
+            (var tree term (at terms i))
+            (var text base (glyph term 0))
+            (var text value (scalar (glyph term 1) slots offset))
+            (var bool minus (same (glyph term 2) "-1"))
+            (if (eq side 2) (do (set minus (not minus))))
+            (var text sign "")
+            (if minus (do (set sign "-")))
+            (if (and (same mode "REAL") (not (same base "ε")))
+              (do (set value (join (join (join value " * log(") (scalar base slots offset)) ")"))))
+            (if (same mode "CIRCLE")
+              (do
+                (var text prefix (join "    sum = remainder(sum + " sign))
+                (expr (append lines (string (join (join (join prefix "remainder(") value) ", 1.0), 1.0);\n")))))
+              (do
+                (var text prefix (join "    accumulate(&sum, &correction, " sign))
+                (expr (append lines (string (join (join prefix value) ");\n"))))))
+            (set i (add i 1))))
+        (set side (add side 1))))
+    (var text residual "sum + correction")
+    (if (same mode "CIRCLE") (do (set residual "sum")))
+    (var text prefix (join (join (join "    if (!record(&rows[" (decimal row)) "], ") mode))
+    (expr (append lines (string (join (join (join prefix ", ") residual) ")) return 2;\n"))))
+    (return 0))
+
+  (fn emit_native text ((tree scopes) (text mode) (tree metadata))
+    (var tree bindings (form))
+    (var tree rows (form))
+    (var tree body (form))
+    (var tree present (form))
+    (var int selected 0)
+    (var int i 0)
+    (while (lt i (size metadata))
+      (do
+        (var tree item (at metadata i))
+        (if (same (glyph item 1) "scope")
+          (do
+            (set selected (integer (glyph item 2)))
+            (if (or (lt selected 1) (gt selected (size scopes)))
+              (do (expr (fail "Scope index is outside the source."))))))
+        (set i (add i 1))))
+    (var int index 1)
+    (while (le index (size scopes))
+      (do
+        (if (or (eq selected 0) (eq selected index))
+          (do
+            (var tree scope (at scopes (sub index 1)))
+            (var tree result (scope_bindings scope mode metadata present index))
+            (var tree slots (at result 0))
+            (var tree declarations (at result 1))
+            (var int offset (size bindings))
+            (set i 0)
+            (while (lt i (size declarations))
+              (do (expr (append bindings (at declarations i))) (set i (add i 1))))
+            (set i 0)
+            (while (lt i (size scope))
+              (do
+                (var tree statement (at scope i))
+                (expr (emit_relation body statement slots offset (size rows) mode))
+                (var text compare "0")
+                (if (gt (size (at statement 2)) 0) (do (set compare "1")))
+                (var text row (join (join (join "    {.scope = " (decimal index)) ", .line = ") (glyph statement 0)))
+                (expr (append rows (string (join (join (join row ", .comparison = ") compare) "},\n"))))
+                (set i (add i 1))))))
+        (set index (add index 1))))
+    (set i 0)
+    (while (lt i (size metadata))
+      (do
+        (var text name (glyph (at metadata i) 0))
+        (if (and (gt (len name) 0) (lt (find_text present name) 0))
+          (do (expr (fail (join "Metadata name not found in the selected scopes: " name)))))
+        (set i (add i 1))))
+    (var text args (concat bindings))
+    (if (eq (size bindings) 0) (do (set args "    {0}\n")))
+    (var text out (join "#include \"native_runtime.c\"\n\nstatic Binding args[] = {\n" args))
+    (set out (join (join (join out "};\nstatic Result rows[] = {\n") (concat rows)) "};\n"))
+    (set out (join (join out "int main(int argc, char **argv) {\n    int status = bind(argc, argv, args, ")
+                   (decimal (size bindings))))
+    (set out (join out ");\n    if (status != 1) return status;\n    double sum"))
+    (if (not (same mode "CIRCLE")) (do (set out (join out ", correction"))))
+    (set out (join (join out ";\n") (concat body)))
+    (set out (join (join (join out "    return report(rows, ") (decimal (size rows))) ", "))
+    (return (join (join out mode) ");\n}\n")))
+
+  (fn json_glyph text ((text glyph))
+    (return (join (join "\"" glyph) "\"")))
+
+  (fn json_terms text ((tree terms))
+    (var tree output (append (form) (string "[")))
+    (var int j 0)
+    (while (lt j (size terms))
+      (do
+        (if (gt j 0) (do (expr (append output (string ",")))))
+        (var tree term (at terms j))
+        (var text value (join "{\"base\":" (json_glyph (glyph term 0))))
+        (set value (join (join value ",\"direction\":") (glyph term 2)))
+        (set value (join (join value ",\"amount\":") (json_glyph (glyph term 1))))
+        (if (eq (size term) 4) (do (set value (join value ",\"unit\":\"τ\""))))
+        (expr (append output (string (join value "}"))))
+        (set j (add j 1))))
+    (return (concat (append output (string "]")))))
+
+  (fn emit_ir text ((tree scopes))
+    (var tree output (append (form) (string "{\"version\":1,\"scopes\":[")))
+    (var int i 0)
+    (while (lt i (size scopes))
+      (do
+        (if (gt i 0) (do (expr (append output (string ",")))))
+        (expr (append output (string "{\"statements\":[")))
+        (var tree scope (at scopes i))
+        (var int j 0)
+        (while (lt j (size scope))
+          (do
+            (if (gt j 0) (do (expr (append output (string ",")))))
+            (var tree statement (at scope j))
+            (var text left (json_terms (at statement 1)))
+            (var text right "null")
+            (if (gt (size (at statement 2)) 0) (do (set right (json_terms (at statement 2)))))
+            (var text row (join (join (join "{\"line\":" (glyph statement 0)) ",\"lhs\":") left))
+            (expr (append output (string (join (join (join row ",\"rhs\":") right) "}"))))
+            (set j (add j 1))))
+        (expr (append output (string "]}")))
+        (set i (add i 1))))
+    (return (concat (append output (string "]}\n")))))
+
+  (fn ir_main int ((tree args))
+    (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --ir INPUT.n OUTPUT.json"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N source."))))
+    (if (not (write output (emit_ir (parse_relations (read source)))))
+      (do (return (fail "Could not write compiler IR."))))
+    (return 0))
+
+  (fn native_main int ((tree args))
+    (if (lt (size args) 4) (do (return (fail "Usage: n-compiler --native INPUT.n OUTPUT.c READING [OPTIONS]"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N source."))))
+    (var text code (emit_native (parse_relations (read source))
+                                (math_mode (glyph args 3)) (read_metadata args)))
+    (if (not (write output code)) (do (return (fail "Could not write compiled C."))))
+    (return 0))
+
+  ; An application lowers into portable metadata and a hypermedia graph.
+  (fn display_text text ((tree token))
+    (if (ne (kind token) 1)
+      (do (expr (fail "Expected quoted text."))))
+    (return (text token)))
+
+  (fn json_control text ((int code))
+    (var text digits "0123456789abcdef")
+    (var text prefix "\\u000")
+    (if (ge code 16)
+      (do
+        (set prefix "\\u001")
+        (set code (sub code 16))))
+    (return (join prefix (slice digits code (add code 1)))))
+
+  (fn json_text_value text ((text value) (bool allow_controls))
+    (var tree pieces (append (form) (string "\"")))
+    (var int start 0)
+    (var int i 0)
+    (while (lt i (len value))
+      (do
+        (var int c (byte value i))
+        (var text escaped "")
+        (if (eq c 34) (do (set escaped "\\\"")))
+        (if (eq c 92) (do (set escaped "\\\\")))
+        (if (eq c 10) (do (set escaped "\\n")))
+        (if (eq c 13) (do (set escaped "\\r")))
+        (if (eq c 9) (do (set escaped "\\t")))
+        (if (and (lt c 32) (eq (len escaped) 0))
+          (do
+            (if (not allow_controls)
+              (do (expr (fail "Unsupported control character in JSON text."))))
+            (set escaped (json_control c))))
+        (if (gt (len escaped) 0)
+          (do
+            (expr (append pieces (string (slice value start i))))
+            (expr (append pieces (string escaped)))
+            (set start (add i 1))))
+        (set i (add i 1))))
+    (expr (append pieces (string (slice value start i))))
+    (return (concat (append pieces (string "\"")))))
+
+  (fn json_text text ((text value))
+    (return (json_text_value value false)))
+
+  (fn describe_control text ((tree node) (text role) (int label_index) (text primary))
+    (var text id (name_of (at node 1)))
+    (var text label (display_text (at node label_index)))
+    (var text target (name_of (at node (add label_index 1))))
+    (var tree parts (form))
+    (expr (append parts (string "{\"id\":")))
+    (expr (append parts (string (json_text id))))
+    (expr (append parts (string ",\"label\":")))
+    (expr (append parts (string (json_text label))))
+    (expr (append parts (string ",\"primary\":")))
+    (expr (append parts (string primary)))
+    (expr (append parts (string ",\"destination\":")))
+    (expr (append parts (string (json_text target))))
+    (expr (append parts (string ",\"kind\":")))
+    (expr (append parts (string (json_text role))))
+    (return (concat (append parts (string "}")))))
+
+  (fn describe_action text ((tree node))
+    (expr (arity node 5))
+    (var text style (name_of (at node 2)))
+    (if (same style "primary")
+      (do (return (describe_control node "action" 3 "true"))))
+    (if (same style "secondary")
+      (do (return (describe_control node "action" 3 "false"))))
+    (expr (fail "Action kind must be primary or secondary."))
+    (return ""))
+
+  (fn json_item tree ((tree items) (text value))
+    (if (gt (size items) 0) (do (expr (append items (string ",")))))
+    (return (append items (string value))))
+
+  (fn describe_screen text ((tree node))
+    (if (or (ne (kind node) 2) (lt (size node) 3))
+      (do (expr (fail "Expected (page ID HEADING ...) or (screen ID HEADING DETAIL ...)."))))
+    (var bool legacy (tag (at node 0) "screen"))
+    (if (not (or legacy (tag (at node 0) "page")))
+      (do (expr (fail "Expected (page ID HEADING ...) or (screen ID HEADING DETAIL ...)."))))
+    (var tree texts (form))
+    (var tree actions (form))
+    (var int i 3)
+    (if legacy
+      (do
+        (if (lt (size node) 4)
+          (do (expr (fail "Expected (screen ID HEADING DETAIL ...)."))))
+        (var text detail (display_text (at node 3)))
+        (if (gt (len detail) 0) (do (expr (json_item texts (json_text detail)))))
+        (set i 4)))
+    (while (lt i (size node))
+      (do
+        (var tree item (at node i))
+        (if (or (ne (kind item) 2) (eq (size item) 0))
+          (do (expr (fail "Expected an application text, link, action, or button form."))))
+        (var text shape (head item))
+        (if legacy
+          (do
+            (if (not (same shape "button"))
+              (do (expr (fail "Expected (button ID KIND LABEL DESTINATION)."))))
+            (expr (json_item actions (describe_action item))))
+          (do
+            (if (same shape "text")
+              (do
+                (expr (arity item 2))
+                (var text body (display_text (at item 1)))
+                (if (gt (len body) 0) (do (expr (json_item texts (json_text body))))))
+              (do
+                (if (same shape "link")
+                  (do
+                    (expr (arity item 4))
+                    (expr (json_item actions (describe_control item "link" 2 "false"))))
+                  (do
+                    (if (not (same shape "action"))
+                      (do (expr (fail "Expected (text BODY), (link ID LABEL DESTINATION), or (action ID KIND LABEL DESTINATION)."))))
+                    (expr (json_item actions (describe_action item)))))))))
+        (set i (add i 1))))
+    (var tree parts (form))
+    (expr (append parts (string "{\"id\":")))
+    (expr (append parts (string (json_text (name_of (at node 1))))))
+    (expr (append parts (string ",\"heading\":")))
+    (expr (append parts (string (json_text (display_text (at node 2))))))
+    (expr (append parts (string ",\"texts\":[")))
+    (expr (append parts (string (concat texts))))
+    (expr (append parts (string "],\"actions\":[")))
+    (expr (append parts (string (concat actions))))
+    (return (concat (append parts (string "]}")))))
+
+  (fn describe_desktop text ((tree node))
+    (if (or (lt (size node) 5) (not (tag (at node 0) "application")))
+      (do (expr (fail "Expected (application TITLE BUNDLE-ID INITIAL-SCREEN ...)."))))
+    (var tree parts (form))
+    (expr (append parts (string "{\"title\":")))
+    (expr (append parts (string (json_text (display_text (at node 1))))))
+    (expr (append parts (string ",\"bundleID\":")))
+    (expr (append parts (string (json_text (display_text (at node 2))))))
+    (expr (append parts (string ",\"initial\":")))
+    (expr (append parts (string (json_text (name_of (at node 3))))))
+    (expr (append parts (string ",\"screens\":[")))
+    (var int i 4)
+    (while (lt i (size node))
+      (do
+        (if (gt i 4) (do (expr (append parts (string ",")))))
+        (expr (append parts (string (describe_screen (at node i)))))
+        (set i (add i 1))))
+    (return (concat (append parts (string "]}\n")))))
+
+  (fn desktop_main int ((tree args))
+    (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --desktop INPUT.n OUTPUT.json"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N source."))))
+    (if (not (write output (describe_desktop (load_form source))))
+      (do (return (fail "Could not write the desktop model."))))
+    (return 0))
+
+  ; Project declarations are checked structurally here. Deployment policy is
+  ; checked against the normalized model before any target is built.
+  (fn project_form tree ((tree node) (text label) (int count))
+    (if (or (ne (kind node) 2) (ne (size node) count))
+      (do (expr (fail (join "Invalid project form: " label)))))
+    (if (not (tag (at node 0) label))
+      (do (expr (fail (join "Expected project form: " label)))))
+    (return node))
+
+  (fn project_pins text ((tree node))
+    (expr (project_form node "pins" 5))
+    (var tree compiler (project_form (at node 1) "compiler-sha256" 2))
+    (var tree lean (project_form (at node 2) "lean" 2))
+    (var tree nixpkgs (project_form (at node 3) "nixpkgs" 3))
+    (var tree provider (project_form (at node 4) "aws-provider" 2))
+    (var tree parts (form))
+    (expr (append parts (string "{\"compilerSha256\":")))
+    (expr (append parts (string (json_text (display_text (at compiler 1))))))
+    (expr (append parts (string ",\"leanVersion\":")))
+    (expr (append parts (string (json_text (display_text (at lean 1))))))
+    (expr (append parts (string ",\"nixpkgsRev\":")))
+    (expr (append parts (string (json_text (display_text (at nixpkgs 1))))))
+    (expr (append parts (string ",\"nixpkgsNarHash\":")))
+    (expr (append parts (string (json_text (display_text (at nixpkgs 2))))))
+    (expr (append parts (string ",\"awsProviderVersion\":")))
+    (expr (append parts (string (json_text (display_text (at provider 1))))))
+    (return (concat (append parts (string "}")))))
+
+  (fn project_targets text ((tree node))
+    (if (or (ne (kind node) 2) (lt (size node) 2))
+      (do (expr (fail "Expected (targets ID ...), with at least one target."))))
+    (if (not (tag (at node 0) "targets"))
+      (do (expr (fail "Expected (targets ID ...)."))))
+    (var tree targets (form))
+    (var int i 1)
+    (while (lt i (size node))
+      (do
+        (expr (json_item targets (json_text (name_of (at node i)))))
+        (set i (add i 1))))
+    (return (join (join "[" (concat targets)) "]")))
+
+  (fn project_worker text ((tree node))
+    (expr (project_form node "worker" 5))
+    (var tree size (at node 4))
+    (if (ne (kind size) 0)
+      (do (expr (fail "Worker root size must be an integer."))))
+    (var text root (decimal (integer (text size))))
+    (var tree parts (form))
+    (expr (append parts (string "{\"system\":")))
+    (expr (append parts (string (json_text (display_text (at node 1))))))
+    (expr (append parts (string ",\"region\":")))
+    (expr (append parts (string (json_text (display_text (at node 2))))))
+    (expr (append parts (string ",\"instanceType\":")))
+    (expr (append parts (string (json_text (display_text (at node 3))))))
+    (expr (append parts (string ",\"rootGiB\":")))
+    (expr (append parts (string root)))
+    (return (concat (append parts (string "}")))))
+
+  (fn describe_project text ((tree node))
+    (expr (project_form node "project" 6))
+    (var tree app (project_form (at node 2) "application" 2))
+    (var tree parts (form))
+    (expr (append parts (string "{\"name\":")))
+    (expr (append parts (string (json_text (display_text (at node 1))))))
+    (expr (append parts (string ",\"application\":")))
+    (expr (append parts (string (json_text (display_text (at app 1))))))
+    (expr (append parts (string ",\"pins\":")))
+    (expr (append parts (string (project_pins (at node 3)))))
+    (expr (append parts (string ",\"targets\":")))
+    (expr (append parts (string (project_targets (at node 4)))))
+    (expr (append parts (string ",\"worker\":")))
+    (expr (append parts (string (project_worker (at node 5)))))
+    (return (concat (append parts (string "}\n")))))
+
+  (fn project_main int ((tree args))
+    (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --project INPUT.n OUTPUT.json"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N source."))))
+    (if (not (write output (describe_project (load_form source))))
+      (do (return (fail "Could not write the project model."))))
+    (return 0))
+
+  (fn blob_kind text ((tree node))
+    (if (or (ne (kind node) 2) (eq (size node) 0))
+      (do (expr (fail "An N object must contain a program, application, or project."))))
+    (var text label (head node))
+    (if (not (or (same label "program") (or (same label "application") (same label "project"))))
+      (do (expr (fail "An N object must contain a program, application, or project."))))
+    (return label))
+
+  (fn append_tree_json int ((tree output) (tree node))
+    (if (eq (kind node) 2)
+      (do
+        (expr (append output (string "[")))
+        (var int i 0)
+        (while (lt i (size node))
+          (do
+            (if (gt i 0) (do (expr (append output (string ",")))))
+            (expr (append_tree_json output (at node i)))
+            (set i (add i 1))))
+        (expr (append output (string "]"))))
+      (do
+        (var text prefix "{\"atom\":")
+        (if (eq (kind node) 1) (do (set prefix "{\"text\":")))
+        (expr (append output (string prefix)))
+        (expr (append output (string (json_text_value (text node) true))))
+        (expr (append output (string "}")))))
+    (return 0))
+
+  (fn pack_main int ((tree args))
+    (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --pack INPUT OUTPUT.n"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N source."))))
+    (var tree object (parse (read source)))
+    (expr (blob_kind object))
+    (if (not (write_blob output object)) (do (return (fail "Could not write the N object."))))
+    (return 0))
+
+  (fn inspect_kind text ((tree object))
+    (if (and (eq (kind object) 2) (gt (size object) 0))
+      (do
+        (var tree label (at object 0))
+        (if (eq (kind label) 0) (do (return (text label))))))
+    (return "tree"))
+
+  (fn inspect_main int ((tree args))
+    (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --inspect INPUT.n OUTPUT.json"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N object."))))
+    (var tree object (read_blob source))
+    (var tree parts (append (form) (string "{\"kind\":")))
+    (expr (append parts (string (json_text_value (inspect_kind object) true))))
+    (expr (append parts (string ",\"tree\":")))
+    (expr (append_tree_json parts object))
+    (if (not (write output (concat (append parts (string "}\n")))))
+      (do (return (fail "Could not write the N object inspection."))))
+    (return 0))
+
+  (fn replace_node tree ((tree node) (text path) (int start) (tree replacement))
+    (var int end start)
+    (while (digit (byte path end)) (do (set end (add end 1))))
+    (if (or (eq start end) (and (lt end (len path)) (ne (byte path end) 47)))
+      (do (expr (fail "Expected a slash-separated path of zero-based indexes."))))
+    (var int selected (integer (slice path start end)))
+    (if (or (ne (kind node) 2) (ge selected (size node)))
+      (do (expr (fail "Edit path is outside the N object."))))
+    (if (lt end (len path))
+      (do (set replacement (replace_node (at node selected) path (add end 1) replacement))))
+    (var tree revised (form))
+    (var int i 0)
+    (while (lt i (size node))
+      (do
+        (if (eq i selected)
+          (do (expr (append revised replacement)))
+          (do (expr (append revised (at node i)))))
+        (set i (add i 1))))
+    (return revised))
+
+  (fn replace_main int ((tree args))
+    (if (ne (size args) 5)
+      (do (return (fail "Usage: n-compiler --replace INPUT.n OUTPUT.n PATH REPLACEMENT"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (var text path (glyph args 3))
+    (var text patch (glyph args 4))
+    (if (or (same_file source output) (same_file patch output))
+      (do (return (fail "Output must differ from both inputs."))))
+    (if (ne (byte path 0) 47)
+      (do (return (fail "Expected a slash-separated path of zero-based indexes."))))
+    (var tree original (read_blob source))
+    (var text label (blob_kind original))
+    (var tree revised (replace_node original path 1 (parse (read patch))))
+    (if (not (same label (blob_kind revised)))
+      (do (return (fail "An edit must preserve the N object kind."))))
+    (if (not (write_blob output revised)) (do (return (fail "Could not write the edited N object."))))
+    (return 0))
+
+  (fn arm_string_operand text ((text value) (tree ctx))
+    (var tree globals (at ctx 5))
+    (var text label (join "Ln_literal_" (decimal (size globals))))
+    (expr (append globals (string (join (join (join label ":\n    .asciz ") (quote value)) "\n"))))
+    (return label))
+
+  (fn arm_integer int ((tree ctx) (int value))
+    (if (and (ge value 0) (le value 65535))
+      (do (return (arm_line ctx (join "movz x0, #" (decimal value))))))
+    (if (and (lt value 0) (ge value -65536))
+      (do (return (arm_line ctx (join "movn x0, #" (decimal (sub -1 value)))))))
+    (var tree globals (at ctx 5))
+    (var text label (join "Ln_literal_" (decimal (size globals))))
+    (expr (append globals (string (join (join (join (join "    .p2align 3\n" label) ":\n    .quad ") (decimal value)) "\n"))))
+    (expr (arm_line ctx (join (join "adrp x0, " label) "@PAGE")))
+    (return (arm_line ctx (join (join "ldr x0, [x0, " label) "@PAGEOFF]"))))
+
+  (fn arm_main int ((tree args))
+    (if (ne (size args) 3) (do (return (fail "Usage: n-compiler --arm64 INPUT.n OUTPUT.s"))))
+    (var text source (glyph args 1))
+    (var text output (glyph args 2))
+    (if (same_file source output) (do (return (fail "Output must differ from the N object."))))
+    (if (not (write output (arm_program (load_form source))))
+      (do (return (fail "Could not write ARM64 assembly."))))
+    (return 0))
+
+  ; The direct ARM64 backend leaves each expression result in x0.
+  (fn arm_runtime_codes text ((text name))
+    (if (or (same name "read") (same name "quote")) (do (return "tt")))
+    (if (or (same name "write") (or (same name "same") (same name "same_file")))
+      (do (return "btt")))
+    (if (or (same name "len") (or (same name "integer") (or (same name "fail") (same name "print"))))
+      (do (return "it")))
+    (if (or (same name "byte") (same name "next")) (do (return "iti")))
+    (if (same name "slice") (do (return "ttii")))
+    (if (same name "join") (do (return "ttt")))
+    (if (or (same name "decimal") (same name "char")) (do (return "ti")))
+    (if (or (same name "add") (or (same name "sub") (same name "mul")))
+      (do (return "iii")))
+    (if (same name "form") (do (return "n")))
+    (if (or (same name "atom") (or (same name "string") (same name "read_blob")))
+      (do (return "nt")))
+    (if (same name "append") (do (return "nnn")))
+    (if (or (same name "kind") (same name "size")) (do (return "in")))
+    (if (same name "at") (do (return "nni")))
+    (if (or (same name "text") (same name "concat")) (do (return "tn")))
+    (if (or (same name "letter") (same name "is_blob")) (do (return "bt")))
+    (if (same name "write_blob") (do (return "btn")))
+    (return ""))
+
+  (fn arm_runtime_type text ((int code))
+    (if (eq code 105) (do (return "int")))
+    (if (eq code 98) (do (return "bool")))
+    (if (eq code 116) (do (return "text")))
+    (if (eq code 110) (do (return "tree")))
+    (expr (fail "Invalid runtime type code."))
+    (return ""))
+
+  (fn arm_runtime_signature tree ((text name))
+    (var text codes (arm_runtime_codes name))
+    (var tree types (form))
+    (var int i 0)
+    (while (lt i (len codes))
+      (do
+        (expr (append types (string (arm_runtime_type (byte codes i)))))
+        (set i (add i 1))))
+    (return types))
+
+  (fn arm_call_signature tree ((text name) (tree program))
+    (var int i 1)
+    (while (lt i (size program))
+      (do
+        (var tree fn (at program i))
+        (if (same (name_of (at fn 1)) name)
+          (do
+            (var tree types (append (form) (string (name_of (at fn 2)))))
+            (var tree parameters (at fn 3))
+            (var int p 0)
+            (while (lt p (size parameters))
+              (do
+                (var tree param (at parameters p))
+                (expr (arity param 2))
+                (expr (append types (string (name_of (at param 0)))))
+                (set p (add p 1))))
+            (return types)))
+        (set i (add i 1))))
+    (expr (fail (join "Unknown function: " name)))
+    (return (form)))
+
+  (fn arm_expression_check int ((text actual) (text expected))
+    (if (not (same actual expected))
+      (do (return (fail (join (join (join "Expected " expected) ", got ") actual)))))
+    (return 0))
+
+  (fn arm_call_expression text ((tree node) (tree ctx) (text name))
+    (if (process_operation name)
+      (do (expr (fail "Process effects require the portable C backend."))))
+    (var tree types (arm_runtime_signature name))
+    (var text symbol (join "_nrt_" name))
+    (if (eq (size types) 0)
+      (do
+        (set types (arm_call_signature name (at ctx 0)))
+        (set symbol (arm_function_name name))))
+    (expr (arity node (size types)))
+    (if (gt (sub (size types) 1) 8)
+      (do (expr (fail "An ARM64 call supports at most eight arguments."))))
+    (var int i 1)
+    (while (lt i (size types))
+      (do
+        (var text actual (arm_expression (at node i) ctx))
+        (expr (arm_expression_check actual (text (at types i))))
+        (expr (arm_line ctx "str x0, [sp, #-16]!"))
+        (set i (add i 1))))
+    (set i (sub i 1))
+    (while (gt i 0)
+      (do
+        (expr (arm_line ctx (join (join "ldr x" (decimal (sub i 1))) ", [sp], #16")))
+        (set i (sub i 1))))
+    (expr (arm_line ctx (join "bl " symbol)))
+    (var text result (text (at types 0)))
+    (if (same result "bool")
+      (do (expr (arm_line ctx "and x0, x0, #1"))))
+    (return result))
+
+  (fn arm_short_circuit text ((tree node) (tree ctx) (text op))
+    (expr (arity node 3))
+    (var text left (arm_expression (at node 1) ctx))
+    (expr (arm_expression_check left "bool"))
+    (var text end (arm_label ctx))
+    (var text branch "cbz w0, ")
+    (if (same op "or") (do (set branch "cbnz w0, ")))
+    (expr (arm_line ctx (join branch end)))
+    (var text right (arm_expression (at node 2) ctx))
+    (expr (arm_expression_check right "bool"))
+    (expr (arm_emit_label ctx end))
+    (return "bool"))
+
+  (fn arm_compare_condition text ((text name))
+    (if (same name "eq") (do (return "eq")))
+    (if (same name "ne") (do (return "ne")))
+    (if (same name "lt") (do (return "lt")))
+    (if (same name "le") (do (return "le")))
+    (if (same name "gt") (do (return "gt")))
+    (if (same name "ge") (do (return "ge")))
+    (return ""))
+
+  (fn arm_compare text ((tree node) (tree ctx) (text condition))
+    (expr (arity node 3))
+    (var text left (arm_expression (at node 1) ctx))
+    (expr (arm_line ctx "str x0, [sp, #-16]!"))
+    (var text right (arm_expression (at node 2) ctx))
+    (expr (arm_expression_check right left))
+    (if (not (or (same condition "eq") (same condition "ne")))
+      (do (expr (arm_expression_check left "int"))))
+    (expr (arm_line ctx "ldr x1, [sp], #16"))
+    (expr (arm_line ctx "cmp x1, x0"))
+    (expr (arm_line ctx (join "cset w0, " condition)))
+    (return "bool"))
+
+  (fn arm_expression text ((tree node) (tree ctx))
+    (if (eq (kind node) 1)
+      (do
+        (var text label (arm_string_operand (text node) ctx))
+        (expr (arm_line ctx (join (join "adrp x0, " label) "@PAGE")))
+        (expr (arm_line ctx (join (join "add x0, x0, " label) "@PAGEOFF")))
+        (return "text")))
+    (if (eq (kind node) 0)
+      (do
+        (var text value (text node))
+        (if (same value "true")
+          (do (expr (arm_integer ctx 1)) (return "bool")))
+        (if (same value "false")
+          (do (expr (arm_integer ctx 0)) (return "bool")))
+        (if (ascii_name value)
+          (do
+            (var tree binding (arm_binding (at ctx 4) value))
+            (expr (arm_slot_address ctx (text (at binding 2))))
+            (expr (arm_line ctx "ldr x0, [x9]"))
+            (return (text (at binding 1)))))
+        (expr (arm_integer ctx (integer value)))
+        (return "int")))
+    (var text op (head node))
+    (if (or (same op "and") (same op "or")) (do (return (arm_short_circuit node ctx op))))
+    (if (same op "not")
+      (do
+        (expr (arity node 2))
+        (var text actual (arm_expression (at node 1) ctx))
+        (expr (arm_expression_check actual "bool"))
+        (expr (arm_line ctx "eor x0, x0, #1"))
+        (return "bool")))
+    (var text condition (arm_compare_condition op))
+    (if (gt (len condition) 0) (do (return (arm_compare node ctx condition))))
+    (return (arm_call_expression node ctx op)))
+
+  (fn arm_line int ((tree ctx) (text line))
+    (expr (append (at ctx 3) (string (join (join "    " line) "\n"))))
+    (return 0))
+
+  (fn arm_emit_label int ((tree ctx) (text label))
+    (expr (append (at ctx 3) (string (join label ":\n"))))
+    (return 0))
+
+  (fn arm_label text ((tree ctx))
+    (var tree labels (at (at ctx 2) 0))
+    (var text label (join "L_" (decimal (size labels))))
+    (expr (append labels (atom "label")))
+    (return label))
+
+  (fn arm_function_name text ((text name))
+    (if (same name "main") (do (return "_n_entry")))
+    (return (join "_n_" name)))
+
+  (fn arm_type text ((tree node))
+    (var text type (name_of node))
+    (if (not (or (same type "int")
+              (or (same type "bool") (or (same type "text") (same type "tree")))))
+      (do (expr (fail (join "Unknown ARM64 type: " type)))))
+    (return type))
+
+  (fn arm_require_type int ((text expected) (text actual))
+    (if (not (same expected actual))
+      (do (return (fail (join (join (join "Expected " expected) ", got ") actual)))))
+    (return 0))
+
+  (fn arm_binding tree ((tree bindings) (text name))
+    (var int i (size bindings))
+    (while (gt i 0)
+      (do
+        (set i (sub i 1))
+        (var tree binding (at bindings i))
+        (if (same (text (at binding 0)) name) (do (return binding)))))
+    (expr (fail (join "Unknown variable: " name)))
+    (return (form)))
+
+  (fn arm_register text ((int index))
+    (return (join "x" (decimal index))))
+
+  (fn arm_sub_offset int ((tree ctx) (text dest) (text base) (int offset))
+    (var text lhs (join (join (join "sub " dest) ", ") (join base ", ")))
+    (if (le offset 4095)
+      (do (return (arm_line ctx (join (join lhs "#") (decimal offset))))))
+    (expr (arm_line ctx "mov x10, x0"))
+    (expr (arm_integer ctx offset))
+    (expr (arm_line ctx (join lhs "x0")))
+    (return (arm_line ctx "mov x0, x10")))
+
+  (fn arm_slot_address int ((tree ctx) (text offset))
+    (return (arm_sub_offset ctx "x9" "x29" (integer offset))))
+
+  (fn arm_declare_binding text ((tree ctx) (int start) (text name) (text type))
+    (var tree bindings (at ctx 4))
+    (var int i start)
+    (while (lt i (size bindings))
+      (do
+        (if (same name (text (at (at bindings i) 0)))
+          (do (expr (fail (join "Duplicate variable: " name)))))
+        (set i (add i 1))))
+    (var tree slots (at (at ctx 2) 1))
+    (expr (append slots (atom "slot")))
+    (var text slot (decimal (mul 8 (size slots))))
+    (var tree binding (append (append (append (form) (string name)) (string type)) (string slot)))
+    (expr (append bindings binding))
+    (return slot))
+
+  (fn arm_store int ((tree ctx) (text slot) (text reg))
+    (expr (arm_slot_address ctx slot))
+    (return (arm_line ctx (join (join "str " reg) ", [x9]"))))
+
+  (fn arm_nested_context tree ((tree ctx))
+    (var tree child (form))
+    (var int i 0)
+    (while (lt i (size ctx))
+      (do
+        (var tree item (at ctx i))
+        (if (eq i 4)
+          (do
+            (var tree bindings (form))
+            (var int j 0)
+            (while (lt j (size item))
+              (do
+                (expr (append bindings (at item j)))
+                (set j (add j 1))))
+            (set item bindings)))
+        (expr (append child item))
+        (set i (add i 1))))
+    (return child))
+
+  (fn arm_block bool ((tree ctx) (tree node))
+    (if (not (same (head node) "do"))
+      (do (expr (fail "Expected (do ...)."))))
+    (return (arm_statements (arm_nested_context ctx) node 1 (size (at ctx 4)))))
+
+  (fn arm_if bool ((tree ctx) (tree node))
+    (var bool has_else (eq (size node) 4))
+    (if (not has_else) (do (expr (arity node 3))))
+    (expr (arm_require_type "bool" (arm_expression (at node 1) ctx)))
+    (var text done (arm_label ctx))
+    (var text otherwise done)
+    (if has_else (do (set otherwise (arm_label ctx))))
+    (expr (arm_line ctx (join "cbz w0, " otherwise)))
+    (var bool then_live (arm_block ctx (at node 2)))
+    (var bool else_live true)
+    (if has_else
+      (do
+        (if then_live (do (expr (arm_line ctx (join "b " done)))))
+        (expr (arm_emit_label ctx otherwise))
+        (set else_live (arm_block ctx (at node 3)))))
+    (if (or then_live else_live)
+      (do
+        (expr (arm_emit_label ctx done))
+        (return true)))
+    (return false))
+
+  (fn arm_while int ((tree ctx) (tree node))
+    (expr (arity node 3))
+    (var text again (arm_label ctx))
+    (var text done (arm_label ctx))
+    (expr (arm_emit_label ctx again))
+    (expr (arm_require_type "bool" (arm_expression (at node 1) ctx)))
+    (expr (arm_line ctx (join "cbz w0, " done)))
+    (if (arm_block ctx (at node 2))
+      (do (expr (arm_line ctx (join "b " again)))))
+    (return (arm_emit_label ctx done)))
+
+  (fn arm_statement bool ((tree ctx) (tree node) (int start))
+    (var text op (head node))
+    (if (same op "var")
+      (do
+        (expr (arity node 4))
+        (var text type (arm_type (at node 1)))
+        (var text name (name_of (at node 2)))
+        (expr (arm_require_type type (arm_expression (at node 3) ctx)))
+        (expr (arm_store ctx (arm_declare_binding ctx start name type) "x0"))
+        (return true)))
+    (if (same op "set")
+      (do
+        (expr (arity node 3))
+        (var tree binding (arm_binding (at ctx 4) (name_of (at node 1))))
+        (expr (arm_require_type (text (at binding 1)) (arm_expression (at node 2) ctx)))
+        (expr (arm_store ctx (text (at binding 2)) "x0"))
+        (return true)))
+    (if (same op "expr")
+      (do
+        (expr (arity node 2))
+        (expr (arm_expression (at node 1) ctx))
+        (return true)))
+    (if (same op "return")
+      (do
+        (expr (arity node 2))
+        (expr (arm_require_type (arm_type (at (at ctx 1) 2)) (arm_expression (at node 1) ctx)))
+        (expr (arm_line ctx (join "b " (text (at ctx 6)))))
+        (return false)))
+    (if (same op "if") (do (return (arm_if ctx node))))
+    (if (same op "while")
+      (do
+        (expr (arm_while ctx node))
+        (return true)))
+    (expr (fail (join "Unknown statement: " op)))
+    (return false))
+
+  ; Lower dead statements for diagnostics without introducing a live path.
+  (fn arm_statements bool ((tree ctx) (tree node) (int first) (int start))
+    (var int i first)
+    (var bool live true)
+    (while (lt i (size node))
+      (do
+        (var bool next (arm_statement ctx (at node i) start))
+        (set live (and live next))
+        (set i (add i 1))))
+    (return live))
+
+  (fn arm_validate_signature text ((tree node))
+    (if (or (lt (size node) 5) (not (same (head node) "fn")))
+      (do (expr (fail "Expected (fn NAME TYPE (PARAMETERS) ...)."))))
+    (var text name (name_of (at node 1)))
+    (if (or (same name "entry")
+          (or (runtime_name name) (or (gt (len (infix name)) 0) (same name "not"))))
+      (do (expr (fail (join "Reserved function name: " name)))))
+    (var text result (arm_type (at node 2)))
+    (var tree params (at node 3))
+    (if (gt (size params) 8)
+      (do (expr (fail "ARM64 functions support up to eight parameters."))))
+    (if (same name "main")
+      (do
+        (if (or (ne (size params) 1)
+              (or (not (same result "int")) (not (tag (at (at params 0) 0) "tree"))))
+          (do (expr (fail "Expected main to take one tree and return int."))))))
+    (return name))
+
+  (fn arm_lower_function text ((tree program) (tree node) (tree labels) (tree globals))
+    (var tree slots (form))
+    (var tree counters (append (append (form) labels) slots))
+    (var tree body (form))
+    (var tree ctx (append (append (append (append (append (append (form) program) node)
+                               counters) body) (form)) globals))
+    (var text done (arm_label ctx))
+    (expr (append ctx (string done)))
+    (var tree params (at node 3))
+    (var int i 0)
+    (while (lt i (size params))
+      (do
+        (var tree param (at params i))
+        (expr (arity param 2))
+        (var text type (arm_type (at param 0)))
+        (var text slot (arm_declare_binding ctx 0 (name_of (at param 1)) type))
+        (expr (arm_store ctx slot (arm_register i)))
+        (set i (add i 1))))
+    (if (arm_statements ctx node 4 0)
+      (do (expr (fail (join "Function can finish without returning: " (name_of (at node 1)))))))
+    (expr (arm_emit_label ctx done))
+    (expr (arm_line ctx "mov sp, x29"))
+    (expr (arm_line ctx "ldp x29, x30, [sp], #16"))
+    (expr (arm_line ctx "ret"))
+    (var tree prologue (form))
+    (var tree prefix (append (append (append (form) program) node) counters))
+    (expr (append prefix prologue))
+    (expr (arm_emit_label prefix (arm_function_name (name_of (at node 1)))))
+    (expr (arm_line prefix "stp x29, x30, [sp, #-16]!"))
+    (expr (arm_line prefix "mov x29, sp"))
+    (var int slot_count (size slots))
+    (var int aligned 0)
+    (while (lt aligned slot_count) (do (set aligned (add aligned 2))))
+    (if (gt aligned 0) (do (expr (arm_sub_offset prefix "sp" "sp" (mul aligned 8)))))
+    (return (join (concat prologue) (join (concat body) "\n"))))
+
+  (fn arm_program text ((tree program))
+    (if (or (lt (size program) 2) (not (same (head program) "program")))
+      (do (expr (fail "Expected (program ...)."))))
+    (var tree names (form))
+    (var bool have_main false)
+    (var int i 1)
+    (while (lt i (size program))
+      (do
+        (var text name (arm_validate_signature (at program i)))
+        (var int j 0)
+        (while (lt j (size names))
+          (do
+            (if (same name (text (at names j)))
+              (do (expr (fail (join "Duplicate function: " name)))))
+            (set j (add j 1))))
+        (expr (append names (string name)))
+        (if (same name "main") (do (set have_main true)))
+        (set i (add i 1))))
+    (if (not have_main) (do (expr (fail "Program has no main function."))))
+    (var tree lines (append (form) (string ".text\n.p2align 2\n.globl _n_entry\n")))
+    (var tree labels (form))
+    (var tree globals (form))
+    (set i 1)
+    (while (lt i (size program))
+      (do
+        (expr (append lines (string (arm_lower_function program (at program i) labels globals))))
+        (set i (add i 1))))
+    (if (gt (size globals) 0)
+      (do
+        (expr (append lines (string ".section __TEXT,__const\n")))
+        (expr (append lines (string (concat globals))))))
+    (return (concat lines)))
+
+  (fn main int ((tree args))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--arm64"))
+      (do (return (arm_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--native"))
+      (do (return (native_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--ir"))
+      (do (return (ir_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--desktop"))
+      (do (return (desktop_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--project"))
+      (do (return (project_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--pack"))
+      (do (return (pack_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--inspect"))
+      (do (return (inspect_main args))))
+    (if (and (gt (size args) 0) (same (glyph args 0) "--replace"))
+      (do (return (replace_main args))))
+    (if (ne (size args) 2) (do (return (fail "Usage: n-compiler INPUT.n OUTPUT.c"))))
+    (var text source (text (at args 0)))
+    (var text output (text (at args 1)))
+    (if (same_file source output) (do (return (fail "Output must differ from the N source."))))
+    (var text code (emit_program (load_form source)))
+    (if (not (write output code)) (do (return (fail "Could not write compiled C."))))
+    (return 0))
+)
