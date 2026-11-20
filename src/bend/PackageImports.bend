@@ -10,7 +10,6 @@ import ./CanonicalWords.bend as Words
 import ./MathModules.bend as Vocabulary
 import ./ConjectureMarker.bend as Marker
 import ./ModuleHeader.bend as Header
-import ./TypedValues.bend as Values
 import ./SourceIO.bend as FileIO
 
 type PkgKey is Data:
@@ -208,60 +207,23 @@ def metadata(scope: Maybe<&2, String>, order: Maybe<&2, String>) -> Maybe<&2, St
     case Some{contents} _: Some{contents}
     case None{} _: order
 
-def value_row(row: String, scope: Bool) -> Maybe<&2, Values.Value>:
-  match scope:
-    case True{}: Values.read(String.split(row, '\t'))
-    case False{}: None{}
-
-def annotated_value(typed_value: Maybe<&2, Values.Value>, proof_only: Bool, origin: String, kind: String,
-    +package: PkgEntry) -> Result<&2, &2, String, Maybe<&2, PkgEntry>>:
-  match typed_value proof_only package:
-    case Some{_} True{} _: Done{None{}}
-    case Some{v} False{} PkgEntry{+key, +file, +body, scope, order, digest, _, _, row, _, deps}:
-      Bool.pick(Result<&2, &2, String, Maybe<&2, PkgEntry>>,
-        Values.valid_export(source_compilation(body, False{}), Some{v}, key_name(key)),
-        Done{Some{PkgEntry{key, file, body, scope, order, digest, origin, "", row, False{}, deps}}},
-        Fail{"Invalid typed value " ++ qualified(key) ++ ": typed value source differs from its exported scope"})
-    case None{} _ PkgEntry{key, file, body, scope, order, digest, _, _, +row, _, deps}:
-      Done{Some{PkgEntry{key, file, body, scope, order, digest, origin,
-        Bool.pick(String, String.eq(kind, "typed"), "", row), "", False{}, deps}}}
-
-def parse_annotation(fields: List<&2, String>, body: String, file: String, +key: PkgKey, row: String, snapshot: PkgSnapshot,
-    deps: List<&2, PkgKey>, typed_value: Maybe<&2, Values.Value>, proof_only: Bool) -> Result<&2, &2, String, Maybe<&2, PkgEntry>>:
-  match fields snapshot:
-    case Con{origin, Con{kind, _}} PkgSnapshot{_, _, scope, order, digest}:
-      annotated_value(typed_value, proof_only, origin, kind,
-        PkgEntry{key, file, body, scope, order, digest, "", "", row, False{}, deps})
-    case _ _: Fail{"Incomplete scope metadata for " ++ qualified(key)}
-
 def make_native(kind: PkgKind, +body: String, +file: String, +key: PkgKey, +snapshot: PkgSnapshot,
     deps: List<&2, PkgKey>, proof_only: Bool) -> Result<&2, &2, String, Maybe<&2, PkgEntry>>:
   match kind snapshot:
-    case Comparison{} PkgSnapshot{path, _, scope, order, digest}:
-      +as_proof = {Marker.legacy_file(path) || text_has_marker(body) : Bool}
-      +filename = Bool.pick(String, as_proof, file, omit_suffix(file, ".n") ++ ".conjecture.n")
-      Done{Some{PkgEntry{key, filename, body, scope, order, digest, "", "", "", False{}, deps}}}
+    case Comparison{} PkgSnapshot{_, _, scope, order, digest}:
+      Done{Some{PkgEntry{key, file, body, scope, order, digest, "", "", "", False{}, deps}}}
     case Amount{} PkgSnapshot{_, _, scope, order, digest}:
       Bool.pick(Result<&2, &2, String, Maybe<&2, PkgEntry>>, proof_only, Done{None{}},
         Done{Some{PkgEntry{key, file, body, scope, order, digest, "", "", "", True{}, deps}}})
     case _ _: Fail{qualified(key) ++ " does not export the amount " ++ key_name(key) ++ " or a valid comparison"}
 
-def checked_annotation(annotation: Maybe<&2, String>, +snapshot: PkgSnapshot, key: PkgKey, file: String,
-    body: String, deps: List<&2, PkgKey>, proof_only: Bool) -> Result<&2, &2, String, Maybe<&2, PkgEntry>>:
-  match annotation snapshot:
-    case Some{+row} PkgSnapshot{_, _, +scope, _, _}:
-      parse_annotation(String.split(row, '\t'), body, file, key, row, snapshot, deps,
-        value_row(row, has_value(String, scope)), proof_only)
-    case None{} _: Fail{"Invalid scope metadata for " ++ qualified(key)}
-
 def entry_metadata(meta: Maybe<&2, String>, snapshot: PkgSnapshot, key: PkgKey,
     file: String, path: String, +body: String, deps: List<&2, PkgKey>, name: String, proof_only: Bool)
     -> Result<&2, &2, String, Maybe<&2, PkgEntry>>:
   match meta:
-    case Some{m}: checked_annotation(meta_row(String.lines(m)), snapshot, key, file, body, deps, proof_only)
+    case Some{_}: Fail{"Forbidden .scope/.order sidecar for " ++ qualified(key)}
     case None{}:
-      +kind = Bool.pick(PkgKind, String.ends_with(path, ".conjecture.n"), Comparison{}, native_kind(body, name))
-      make_native(kind, body, file, key, snapshot, deps, proof_only)
+      make_native(native_kind(body, name), body, file, key, snapshot, deps, proof_only)
 
 def entry_file_name(key: PkgKey, leaf: String) -> String:
   match key:
@@ -329,7 +291,7 @@ def possible_paths(dirs: List<&2, String>, +rel: String) -> List<&2, String>:
     case Nil{}: Nil{}
     case Con{root, rest}:
       +base = Fs.path.join(root, rel)
-      Con{base ++ ".n", Con{base ++ ".conjecture.n", possible_paths(rest, rel)}}
+      Con{base ++ ".n", possible_paths(rest, rel)}
 
 def rel_name(key: PkgKey) -> String:
   match key:
@@ -626,8 +588,8 @@ def read_pins(+file: String) -> IO(Map<&2, J.Val>):
     read_pin_text(contents, file)
 
 def is_sibling(+name: String) -> Bool:
-  {String.starts_with(name, ".n-lean-catalog") || String.ends_with(name, ".n") ||
-    String.ends_with(name, ".n.scope") || String.ends_with(name, ".n.order") : Bool}
+  {String.starts_with(name, ".n-lean-catalog") ||
+    (String.ends_with(name, ".n") && Bool.not(String.ends_with(name, ".conjecture.n"))) : Bool}
 
 def reserve_siblings(names: List<&2, String>, +parent: String) -> IO(List<&2, String>):
   match names:
@@ -738,47 +700,6 @@ def selected_value(entries: List<&2, PkgEntry>, +key: String) -> String:
     case Con{PkgEntry{own, _, _, _, _, _, _, _, value, _, _}, rest}:
       Bool.pick(String, String.eq(key, qualified(own)), value, selected_value(rest, key))
 
-def value_as(parsed: Maybe<&2, Values.Value>, label: String) -> Maybe<&2, Values.Value>:
-  match parsed:
-    case None{}: None{}
-    case Some{Values.Value{_, level, nodes}}: Some{Values.Value{label, level, nodes}}
-
-def bound_value(entries: List<&2, PkgEntry>, key: String, label: String) -> Maybe<&2, Values.Value>:
-  value_as(Values.read(String.split(selected_value(entries, key), '\t')), label)
-
-def write_value_scope(linked: Result<&2, &2, String, String>, +entry: String, stage: String,
-    keys: List<&2, String>) -> IO(Unit):
-  match linked:
-    case Done{scope}:
-      do IO<Unit>:
-        FileIO.write_all(entry ++ ".scope", scope)
-        FileIO.write_all(Fs.path.join(stage, "resolved.json"), J.encode(J.Arr{map_data(~String, ~J.Val, ~(s => J.Str{s}), keys)}))
-    case Fail{message}: IO.die(Unit, 1, message)
-
-def typed_choices(left: List<&2, String>, right: List<&2, String>, +a: String, +b: String, +entries: List<&2, PkgEntry>,
-    entry: String, stage: String) -> IO(Unit):
-  match left right:
-    case Nil{} Nil{}: IO.pure(Unit, Unit{})
-    case Con{+first, Nil{}} Con{+second, Nil{}}:
-      write_value_scope(Values.equality(bound_value(entries, first, a), bound_value(entries, second, b)), entry, stage,
-        Bool.pick(List<&2, String>, String.eq(first, second), [first], [first, second]))
-    case _ _:
-      +reads = List.append(&2, String, left, right)
-      IO.die(Unit, 1, "Cannot resolve typed comparison " ++ a ++ " ≅ " ++ b ++ " with exports " ++ String.join(reads, ", "))
-
-def link_operands(parsed: Values.Operands, +entries: List<&2, PkgEntry>, +exports: List<&2, Vocabulary.Export>,
-    entry: String, stage: String) -> IO(Unit):
-  match parsed:
-    case Values.NoOperands{}: IO.pure(Unit, Unit{})
-    case Values.ComparisonOperands{+a, +b}: typed_choices(Vocabulary.keys(Vocabulary.choices(a, exports)),
-      Vocabulary.keys(Vocabulary.choices(b, exports)), a, b, entries, entry, stage)
-
-def link_values(scope: Maybe<&2, String>, order: Maybe<&2, String>, body: String, entries: List<&2, PkgEntry>,
-    exports: List<&2, Vocabulary.Export>, entry: String, stage: String) -> IO(Unit):
-  match scope order:
-    case None{} None{}: link_operands(Values.operands(source_compilation(body, True{})), entries, exports, entry, stage)
-    case _ _: IO.pure(Unit, Unit{})
-
 def write_list(rows: List<&2, String>, file: String) -> IO(Unit):
   match rows:
     case Nil{}: IO.pure(Unit, Unit{})
@@ -821,18 +742,13 @@ def materialize(+entries: List<&2, PkgEntry>, +direct: List<&2, PkgKey>, +source
       +catalog = Fs.path.join(folder, ".n-lean-catalog")
       do IO<Unit>:
         IO.try(Unit, Fs.mkdir(folder))
-        +scope : Maybe<&2, String> <- optional(source ++ ".scope")
-        +order : Maybe<&2, String> <- optional(source ++ ".order")
         write_raw(entry, body)
-        put_optional(entry ++ ".scope", scope)
-        put_optional(entry ++ ".order", order)
         +symlinks : List<&2, String> = without_companions(reserved, base)
         write_siblings(symlinks, parent, folder, base)
         write_packages(entries, folder)
         write_list(List.sort(~String, ~String.is_le, amount_rows(entries, amount_exports(entries, direct))), Fs.path.join(folder, ".n-amount-imports"))
         prior : Maybe<&2, String> <- optional(catalog)
         write_rules(rule_rows(entries), catalog, prior)
-        link_values(scope, order, body, entries, value_exports(entries, direct), entry, stage)
         persist_stage(stage, entry, direct, entries)
 
 def resolve_catalog(+direct: List<&2, PkgKey>, +available: List<&2, PkgCandidate>, roots: List<&2, String>,

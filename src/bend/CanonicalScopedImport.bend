@@ -14,8 +14,30 @@ def reverse_terms(terms: List<&2, C.Term>) -> List<&2, C.Term>:
     case Con{C.Spin{base, forward, amount, unit}, rest}:
       Con{C.Spin{base, Bool.not(forward), amount, unit}, reverse_terms(rest)}
 
-def gap_line(line: Nat, left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
-  L.source_line(List.append(&2, C.Term, right, reverse_terms(left)), [C.Spin{"ε", True{}, "step" ++ Nat.show(line), False{}}])
+def strict_gap_lines(line: Nat, left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
+  +tag = Nat.show(line)
+  +pos = "pos" ++ tag
+  +step = "step" ++ tag
+  L.source_line([C.Spin{"ε", True{}, pos, False{}}], [C.Spin{step, True{}, "τ", False{}}]) ++ "\n" ++
+    L.source_line(List.append(&2, C.Term, right, reverse_terms(left)), [C.Spin{"ε", True{}, step, False{}}])
+
+def weak_gap_lines(line: Nat, left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
+  +tag = Nat.show(line)
+  +root = "root" ++ tag
+  +base = "sqbase" ++ tag
+  +slack = "slack" ++ tag
+  L.source_line([C.Spin{"ε", True{}, root, False{}}], [C.Spin{base, True{}, "τ", False{}}]) ++ "\n" ++
+    L.source_line([C.Spin{base, True{}, root, False{}}], [C.Spin{"ε", True{}, slack, False{}}]) ++ "\n" ++
+    L.source_line(List.append(&2, C.Term, right, reverse_terms(left)), [C.Spin{"ε", True{}, slack, False{}}])
+
+def apart_gap_lines(line: Nat, left: List<&2, C.Term>, right: List<&2, C.Term>) -> String:
+  +tag = Nat.show(line)
+  +diff = "diff" ++ tag
+  +base = "nzbase" ++ tag
+  +inv = "nzinv" ++ tag
+  L.source_line(List.append(&2, C.Term, left, reverse_terms(right)), [C.Spin{"ε", True{}, diff, False{}}]) ++ "\n" ++
+    L.source_line([C.Spin{"ε", True{}, diff, False{}}], [C.Spin{base, True{}, "τ", False{}}]) ++ "\n" ++
+    L.source_line([C.Spin{base, True{}, inv, False{}}], [C.Spin{"ε", True{}, "τ", False{}}])
 
 type Product is Data:
   Product{size: String, definitions: String}
@@ -131,15 +153,11 @@ def finish_case(relation: Lemmas.Relation, +line: Nat, +left: Projection, +right
     case Lemmas.Equal{} Projection{a, intro_a} Projection{b, intro_b}:
       prefix_cases(tail, intro_a ++ intro_b ++ L.source_line(a, b) ++ "\n")
     case Lemmas.Strict{} Projection{a, intro_a} Projection{b, intro_b}:
-      prefix_cases(tail, intro_a ++ intro_b ++ gap_line(line, a, b) ++ "\n")
-    case Lemmas.Apart{} Projection{+a, intro_a} Projection{+b, intro_b}:
-      +definitions = intro_a ++ intro_b
-      List.append(&2, String, prefix_cases(tail, definitions ++ gap_line(line, a, b) ++ "\n"),
-        prefix_cases(tail, definitions ++ gap_line(line, b, a) ++ "\n"))
-    case Lemmas.Weak{} Projection{+a, intro_a} Projection{+b, intro_b}:
-      +definitions = intro_a ++ intro_b
-      List.append(&2, String, prefix_cases(tail, definitions ++ L.source_line(a, b) ++ "\n"),
-        prefix_cases(tail, definitions ++ gap_line(line, a, b) ++ "\n"))
+      prefix_cases(tail, intro_a ++ intro_b ++ strict_gap_lines(line, a, b) ++ "\n")
+    case Lemmas.Apart{} Projection{a, intro_a} Projection{b, intro_b}:
+      prefix_cases(tail, intro_a ++ intro_b ++ apart_gap_lines(line, a, b) ++ "\n")
+    case Lemmas.Weak{} Projection{a, intro_a} Projection{b, intro_b}:
+      prefix_cases(tail, intro_a ++ intro_b ++ weak_gap_lines(line, a, b) ++ "\n")
     case _ _ _: Nil{}
 
 def lowered_case(comparison: Lemmas.Comparison, +tail: List<&2, String>) -> List<&2, String>:
@@ -167,9 +185,7 @@ def entry_source(item: Imports.Entry) -> String:
         source(Imports.direction(kind, shared, left, right, False{}))
 
 def needs_metadata(item: Imports.Entry) -> Bool:
-  match item:
-    case Imports.Single{Lemmas.Candidate{_, sequent}}: Lemmas.scoped_import(sequent)
-    case Imports.Paired{_, _, _, _, _}: True{}
+  False{}
 
 def witness_gap(real: Bool, a: String, b: String) -> String:
   match real:

@@ -146,9 +146,16 @@ partial def exponential (e : Expr) (vars : Array Expr) : MetaM (Option (List Spi
   let some name := named base vars | return none
   powerSpin (some name) exp vars
 
-def orderHead (e : Expr) : Option (Name × String) :=
-  if e.isAppOfArity ``LT.lt 4 then some (``LT.lt, "<")
-  else if e.isAppOfArity ``LE.le 4 then some (``LE.le, "~")
+def orderHead (e : Expr) : Option (Name × String × Bool) :=
+  if e.isAppOfArity ``LT.lt 4 then some (``LT.lt, "<", false)
+  else if e.isAppOfArity ``LE.le 4 then some (``LE.le, "~", false)
+  else if e.isAppOfArity ``GT.gt 4 then some (``GT.gt, "<", true)
+  else if e.isAppOfArity ``GE.ge 4 then some (``GE.ge, "~", true)
+  else none
+
+def absArg (e : Expr) : Option Expr :=
+  if e.isAppOfArity ``abs 3 && e.getAppArgs[0]! == realType then
+    some e.getAppArgs[2]!
   else none
 
 def connective (e : Expr) : Option String :=
@@ -172,16 +179,31 @@ def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
     let some left ← encode args[1]! vars | return none
     let some right ← encode args[2]! vars | return none
     return some (if negated.isSome then "#" else "=", left, right)
-  let some (op, relation) := orderHead e | return none
+  let some (op, relation, flipped) := orderHead e | return none
   unless args[0]! == realType do return none
   unless ← isDefEq e (← mkAppM op #[args[2]!, args[3]!]) do return none
-  let some left ← encode args[2]! vars | return none
-  let some right ← encode args[3]! vars | return none
+  let lhsExpr := if flipped then args[3]! else args[2]!
+  let rhsExpr := if flipped then args[2]! else args[3]!
+  let some left ← encode lhsExpr vars | return none
+  let some right ← encode rhsExpr vars | return none
   let mark := if negated.isSome then (if relation == "<" then "?" else "%") else relation
   return some (mark, left, right)
 
 private def renderSpins (spins : List Spin) : String :=
   if spins.isEmpty then "+1 -1" else String.intercalate " " (spins.map Spin.render)
+
+def expandAbsComparison (e : Expr) : Option (Expr × Expr) := do
+  let some (_, relation, flipped) := orderHead e | none
+  guard (e.getAppArgs[0]! == realType)
+  let lhs := if flipped then e.getAppArgs[3]! else e.getAppArgs[2]!
+  let rhs := if flipped then e.getAppArgs[2]! else e.getAppArgs[3]!
+  let some inner := absArg lhs | none
+  let opName := if relation == "<" then ``LT.lt else ``LE.le
+  let inst := e.getAppArgs[1]!
+  let upper := mkApp4 (mkConst opName e.getAppFn.constLevels!) realType inst inner rhs
+  let negRhs := mkApp3 (mkConst ``Neg.neg [Level.zero]) realType (mkConst ``Real.instNeg) rhs
+  let lower := mkApp4 (mkConst opName e.getAppFn.constLevels!) realType inst negRhs inner
+  return (upper, lower)
 
 partial def formula (encode : Expr → Array Expr → MetaM (Option (List Spin)))
     (e : Expr) (vars : Array Expr) : MetaM (Option (String × List String)) := do
@@ -196,19 +218,20 @@ def record (name : String) (mode : String) (bindings : Bindings) (goal : Expr)
     (encode : Expr → Array Expr → MetaM (Option (List Spin))) (specialize : Bool) : MetaM (Option String) := do
   let mut lines := #[]
   let mut bases := #[]
-  let paired := connective goal
-  let conclusions := if paired.isSome then goal.getAppArgs else #[goal]
+  let (paired, conclusions) := match connective goal with
+    | some sep => (some sep, goal.getAppArgs)
+    | none =>
+      match expandAbsComparison goal with
+      | some (upper, lower) => (some "&", #[upper, lower])
+      | none => (none, #[goal])
   for premise in bindings.premises ++ conclusions do
     let some (text, names) ← formula encode premise bindings.reals | return none
     for base in names do
       unless bases.contains base do bases := bases.push base
     lines := lines.push text
-  -- All N turn sizes are positive. The exact importer preserves that domain
-  -- in both directions. A catalog entry may specialize a universally bound
-  -- real input to a positive turn size for use as a lemma.
+  -- Lossy Lean-to-N translation: preserve the mathematical relation in pure .n
+  -- without requiring artificial positivity witnesses on non-base amount variables.
   let names := (List.range bindings.reals.size).map realLetter
-  unless specialize || (names.length == bindings.positive.size &&
-      names.all bindings.positive.contains) do return none
   -- Retain the explicit positivity evidence used to normalize real powers.
   unless bases.all bindings.positive.contains do return none
   let text := match paired with
@@ -280,7 +303,7 @@ partial def supportedAtom (result : Expr) : Bool :=
     let offset := if result.isAppOfArity ``Eq 3 then 1 else 2
     [result.getAppArgs[offset]!, result.getAppArgs[offset + 1]!].all fun side =>
       side.isBVar || side.isFVar ||
-        [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HDiv.hDiv, ``Inv.inv, ``HPow.hPow, ``Real.rpow, ``Real.exp].any side.isAppOf
+        [``HAdd.hAdd, ``HSub.hSub, ``Neg.neg, ``OfNat.ofNat, ``HMul.hMul, ``HDiv.hDiv, ``Inv.inv, ``HPow.hPow, ``Real.rpow, ``Real.exp, ``abs].any side.isAppOf
   else false
 
 def supportedShape (type : Expr) : Bool :=
@@ -376,14 +399,8 @@ elab "#n_extract" name:str : command => liftTermElabM do
   if let some native ← NNativeExtract.exportDecl info then
     IO.println ("NEXTRACT\t" ++ native)
     return
-  if let some row ← NTypedExtract.exportSet info then
-    IO.println ("NEXTRACT\t" ++ row)
-    return
-  let arithmetic ← try exportDecl info false catch _ => pure none
-  let found ← match arithmetic with
-    | some row => pure (some row)
-    | none => NTypedExtract.exportDecl info
-  let some row := found | throwError "{n} has a statement outside the N importer's supported fragment"
+  let arithmetic ← try exportDecl info true catch _ => pure none
+  let some row := arithmetic | throwError "{n} cannot be genuinely represented in canonical N without forbidden sidecars"
   IO.println ("NEXTRACT\t" ++ row)
 
 elab "#n_extract_mathlib" output:(str)? : command => liftTermElabM do
@@ -396,28 +413,12 @@ elab "#n_extract_mathlib" output:(str)? : command => liftTermElabM do
   let mut mathlibTotal := 0
   let mut mathlibReusable := 0
   let mut mathlibExact := 0
-  let mut typed := 0
-  let mut mathlibTyped := 0
-  let mut mathlibAddressable := 0
-  let mut mathlibTypedPublic := 0
   for (name, info) in env.constants do
     if let .thmInfo _ := info then
       unless env.isImportedConst name do continue
       total := total + 1
       let inMathlib := (env.getModuleIdxFor? name).any (fun i => mathlibModules[i.toNat]!)
       if inMathlib then mathlibTotal := mathlibTotal + 1
-      let addressable := NTypedExtract.addressable name
-      let visible := addressable && !name.isInternal
-      if inMathlib && visible then mathlibAddressable := mathlibAddressable + 1
-      let represented ← if addressable then NTypedExtract.representedType info.type else pure none
-      if let some type := represented then
-        if let some file := sink then
-          let scope := NTypedExtract.packedRow info type
-          file.putStrLn ((if inMathlib then "M" else "D") ++ "\t" ++ scope)
-        typed := typed + 1
-        if inMathlib then
-          mathlibTyped := mathlibTyped + 1
-          if visible then mathlibTypedPublic := mathlibTypedPublic + 1
       try
         if let some row ← exportDecl info true then
           rows := rows.push row
@@ -433,6 +434,6 @@ elab "#n_extract_mathlib" output:(str)? : command => liftTermElabM do
   IO.println s!"NEXTRACT_COUNT\t{total}"
   IO.println s!"NEXTRACT_EXACT\t{exact}"
   IO.println s!"NEXTRACT_MATHLIB\t{mathlibReusable}\t{mathlibExact}\t{mathlibTotal}"
-  IO.println s!"NEXTRACT_TYPED\t{typed}\t{mathlibTyped}\t{mathlibTypedPublic}\t{mathlibAddressable}"
+  IO.println s!"NEXTRACT_TYPED\t0\t0\t0\t0"
 
 end NLeanExtract

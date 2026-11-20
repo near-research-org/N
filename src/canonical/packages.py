@@ -12,8 +12,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from .compiler import CompileError, ROOT, find_bend, proof_source
-from .typed_library import value_scope
+from .compiler import CompileError, ROOT, check_pure_n_path, find_bend, proof_source
 
 
 @dataclass(frozen=True, order=True)
@@ -142,12 +141,8 @@ def discover(directories):
 
 
 def companions(path):
-    result = {}
-    for suffix in (".scope", ".order"):
-        companion = Path(str(path) + suffix)
-        if companion.is_file():
-            result[suffix] = companion.read_bytes()
-    return result
+    check_pure_n_path(path)
+    return {}
 
 
 def package_revision(body, sidecars):
@@ -170,6 +165,7 @@ def read_pins(lockfile):
 @contextmanager
 def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
     source = Path(source).resolve(strict=True)
+    check_pure_n_path(source)
     directories = roots(Path(root))
     with tempfile.TemporaryDirectory(prefix="n-modules-") as tmp:
         work = Path(tmp)
@@ -192,19 +188,13 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
         entry = stage / source.name
         entry.write_bytes(body)
         result.source = entry
-        for suffix in (".scope", ".order"):
-            companion = Path(str(source) + suffix)
-            if companion.is_file():
-                Path(str(entry) + suffix).symlink_to(companion)
         for sibling in source.parent.iterdir():
             candidate = sibling.name
             if sibling == source or (stage / candidate).exists() or not sibling.is_file():
                 continue
-            if candidate.startswith(".n-lean-catalog") or candidate.endswith((".n", ".n.scope", ".n.order")):
+            if candidate.startswith(".n-lean-catalog") or (candidate.endswith(".n") and not candidate.endswith(".conjecture.n")):
                 (stage / candidate).symlink_to(sibling)
         amounts = {}
-        comparison_rules = {}
-        value_rows = {}
 
         def add(key, ancestors, created, *, proof_only=False):
             if key in ancestors:
@@ -215,8 +205,8 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 matches = index[key]
             else:
                 folder = Path(*key.module.split("."))
-                matches = [p for rootdir in directories for suffix in (".n", ".conjecture.n")
-                           if (p := rootdir / folder / (key.name + suffix)).is_file()]
+                matches = [p for rootdir in directories
+                           if (p := rootdir / folder / (key.name + ".n")).is_file()]
             pin = pins.get(key.qualified)
             if len(matches) > 1 and pin:
                 matches = [p for p in matches if package_revision(p.read_bytes(), companions(p)) == pin]
@@ -229,31 +219,22 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
             path = matches[0]
             if path.resolve() == source:
                 raise CompileError(f"Self import {key.qualified}")
+            check_pure_n_path(path)
             deps, inner, original = split_header(path, work / "header", root, bend)
-            sidecars = companions(path)
-            scope = sidecars.get(".scope", b"").decode("utf-8").splitlines()
-            value_fields = scope[1].split("\t") if len(scope) == 2 else []
-            value_export = value_scope(value_fields)
-            if proof_only and value_export:
-                return
             amount = False
             filename = key.module + "." + path.name
-            if not sidecars and not path.name.endswith(".conjecture.n"):
-                kind_input = work / "export"
-                kind_input.write_bytes(inner)
-                kind = subprocess.run([header_binary(root, bend), "kind", kind_input],
-                                      capture_output=True, text=True, timeout=120)
-                if kind.returncode:
-                    raise CompileError(f"Invalid exported declaration {key.qualified}")
-                if kind.stdout.strip() == "comparison":
-                    if not proof_source(path, inner):
-                        filename = filename.removesuffix(".n") + ".conjecture.n"
-                else:
-                    if kind.stdout.strip() != f"amount {key.name}":
-                        raise CompileError(f"{key.qualified} does not export the amount {key.name}")
-                    if proof_only:
-                        return
-                    amount = True
+            kind_input = work / "export"
+            kind_input.write_bytes(inner)
+            kind = subprocess.run([header_binary(root, bend), "kind", kind_input],
+                                  capture_output=True, text=True, timeout=120)
+            if kind.returncode:
+                raise CompileError(f"Invalid exported declaration {key.qualified}")
+            if kind.stdout.strip() != "comparison":
+                if kind.stdout.strip() != f"amount {key.name}":
+                    raise CompileError(f"{key.qualified} does not export the amount {key.name}")
+                if proof_only:
+                    return
+                amount = True
             for dep in deps:
                 add(dep, (*ancestors, key), created)
             target = stage / filename
@@ -261,39 +242,13 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 raise CompileError(f"Package filename collision: {filename}")
             created.append(target)
             target.write_bytes(inner)
-            record = {"sha256": package_revision(original, sidecars)}
-            for suffix, contents in sidecars.items():
-                companion = Path(str(target) + suffix)
-                if companion.exists():
-                    raise CompileError(f"Package metadata collision: {companion.name}")
-                created.append(companion)
-                companion.write_bytes(contents)
-            metadata = sidecars.get(".scope", sidecars.get(".order"))
-            rule = None
-            if metadata is not None:
-                rows = metadata.decode("utf-8").splitlines()
-                if len(rows) != 2 or rows[0] not in ("N scope 1", "N order 1"):
-                    raise CompileError(f"Invalid scope metadata for {key.qualified}")
-                fields = rows[1].split("\t")
-                if len(fields) < 2:
-                    raise CompileError(f"Incomplete scope metadata for {key.qualified}")
-                record["origin"] = fields[0]
-                if fields[1] != "typed":
-                    rule = rows[1]
-            if value_export:
-                check = subprocess.run([header_binary(root, bend), "value", target, key.name],
-                                       capture_output=True, text=True, timeout=120)
-                if check.returncode:
-                    raise CompileError(f"Invalid typed value {key.qualified}: {check.stderr.strip()}")
-                value_rows[key] = scope[1]
+            record = {"sha256": package_revision(original, {})}
             if key.qualified in pins and pins[key.qualified] != record["sha256"]:
                 raise CompileError(f"Locked N import changed: {key.qualified}")
             if amount:
                 if key.name in amounts and amounts[key.name] != key:
                     raise CompileError(f"Conflicting amount imports for {key.name}")
                 amounts[key.name] = key
-            if rule is not None:
-                comparison_rules[key] = rule
             result.records[key] = record
             result.dependencies[key] = deps
             result.files[key] = filename
@@ -303,8 +258,6 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
         for key in choices:
             if key in result.records:
                 continue
-            # Discovery may encounter an incomplete package. Only complete
-            # import closures enter the candidate pool. Explicit imports fail loudly.
             created = []
             size_before = len(result.records)
             try:
@@ -315,30 +268,11 @@ def package_build(source, *, root=ROOT, bend=None, discover_proofs=False):
                 while len(result.records) > size_before:
                     added, _ = result.records.popitem()
                     del result.dependencies[added], result.files[added]
-                    comparison_rules.pop(added, None)
-                    value_rows.pop(added, None)
                     if amounts.get(added.name) == added:
                         del amounts[added.name]
         if amounts:
             (stage / ".n-amount-imports").write_text("".join(
                 f"{name}\t{result.files[key]}\n" for name, key in sorted(amounts.items())))
-        if comparison_rules:
-            catalog = stage / ".n-lean-catalog"
-            previous = catalog.read_text() if catalog.is_file() else ""
-            catalog.unlink(missing_ok=True)
-            catalog.write_text("\n".join(comparison_rules.values()) + "\n" + previous)
-        values = [key for key in direct if key in value_rows]
-        if values:
-            if len({key.name for key in values}) != len(set(values)):
-                raise CompileError("Ambiguous imported typed value name")
-            if Path(str(entry) + ".scope").exists() or Path(str(entry) + ".order").exists():
-                raise CompileError("A typed value comparison takes its meaning from its imports")
-            manifest = work / "value-scopes"
-            manifest.write_text("\n".join(value_rows[key] for key in values) + "\n")
-            linked = subprocess.run([header_binary(root, bend), "link-values", entry, manifest],
-                                    capture_output=True, text=True, timeout=120)
-            if linked.returncode:
-                raise CompileError(linked.stderr.strip() or linked.stdout.strip())
         if not result.records:
             result.source = source
         yield result

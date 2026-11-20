@@ -33,7 +33,10 @@ def transform(text: String, mark: Bool) -> String:
   join(walk(String.split(text, '\n'), mark))
 
 def for_file(+path: String, +text: String) -> String:
-  Bool.pick(String, String.ends_with(path, ".conjecture.n"), transform(text, True{}), text)
+  text
+
+def forbidden_file(+path: String) -> Bool:
+  String.ends_with(path, ".conjecture.n")
 
 type Goals is Data:
   All{}
@@ -67,7 +70,7 @@ def goal_indices(lines: List<&2, String>, +index: Nat, inside: Bool) -> List<&2,
       Bool.pick(List<&2, Nat>, String.contains(line, "≅?"), Con{index, tail}, tail)
 
 def legacy_file(+path: String) -> Bool:
-  {String.ends_with(path, ".conjecture.n") || String.ends_with(path, ".proof.n") : Bool}
+  False{}
 
 def goals(legacy: Bool, +text: String) -> Goals:
   match legacy:

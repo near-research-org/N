@@ -5,13 +5,17 @@ import ./Canonical.bend as C
 import ./CanonicalLean.bend as L
 import ./LeanBindings.bend as Bindings
 import ./ConjectureMarker.bend as Marker
-import ./TypedMain.bend as Typed
 import ./main.bend as CLI
 
 def read(path: String) -> IO(String):
   do IO<String>:
     raw : Bytes.Bytes <- CLI.read_all_bytes(path)
     return Bytes.to_string(raw)
+
+def first_nonempty(rows: List<&2, String>) -> String:
+  match rows:
+    case Nil{}: ""
+    case Con{+row, rest}: Bool.pick(String, String.is_empty(row), first_nonempty(rest), row)
 
 def record_mode(fields: List<&2, String>) -> String:
   match fields:
@@ -26,21 +30,19 @@ def regular(info: Result<&1, &1, U32 & String, Fs.Info>) -> Bool:
     case Done{Fs.Info{Fs.Regular{}, _, _}}: True{}
     case _: False{}
 
-def mode_with_scope(scoped: Bool, +source: String) -> IO(String):
-  match scoped:
-    case True{}:
-      do IO<String>:
-        data : String <- read(source ++ ".scope")
-        return mode(Typed.record_line(String.lines(data)))
-    case False{}:
-      do IO<String>:
-        older : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(source ++ ".order")
-        return Bool.pick(String, regular(older), "scoped", "")
+def reject_if_present(present: Bool, path: String) -> IO(Unit):
+  match present:
+    case True{}: IO.die(Unit, 1, "Forbidden sidecar file: " ++ path ++ " (.n alone must carry the mathematical claim)")
+    case False{}: IO.pure(Unit, Unit{})
 
 def scope_mode(+source: String) -> IO(String):
   do IO<String>:
+    _ : Unit <- CLI.check_not_forbidden(Marker.forbidden_file(source), source)
     info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(source ++ ".scope")
-    mode_with_scope(regular(info), source)
+    _ : Unit <- reject_if_present(regular(info), source ++ ".scope")
+    older : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(source ++ ".order")
+    _ : Unit <- reject_if_present(regular(older), source ++ ".order")
+    return ""
 
 def goal_state(state: C.UTFState, path: String) -> IO(Unit):
   match state:
@@ -50,15 +52,9 @@ def goal_state(state: C.UTFState, path: String) -> IO(Unit):
 
 def goal_file(+path: String) -> IO(Unit):
   do IO<Unit>:
+    _ : Unit <- CLI.check_not_forbidden(Marker.forbidden_file(path), path)
     bytes : String <- read(path)
     goal_state(C.utf_go(bytes, C.UTF{True{}, 0, 0, 0, ""}), path)
-
-def emit_typed(options: List<&2, L.Option>, source: String, output: String, namespace: String) -> IO(Unit):
-  match options:
-    case Nil{}: Typed.emit_file(source, output, namespace, True{})
-    case Con{L.Option{"--namespace", override}, tail}: emit_typed(tail, source, output, override)
-    case Con{L.Option{"--interpretation", "real"}, tail}: emit_typed(tail, source, output, namespace)
-    case _: IO.die(Unit, 2, "Typed scopes preserve their input domains and accept only a namespace override.")
 
 def normalized_binding(duplicate: Bool, value: Maybe<&2, String>, key: String,
                        options: List<&2, L.Option>) -> List<&2, L.Option>:
@@ -104,19 +100,14 @@ def prepare_options(options: List<&2, L.Option>) -> List<&2, L.Option>:
     case Con{L.Option{+key, value}, rest}:
       with_options(key, value, prepare_options(rest))
 
-def emit(kind: String, +source: String, output: String, options: List<&2, L.Option>) -> IO(Unit):
-  match kind:
-    case "typed": emit_typed(prepare_options(options), source, output, L.path_namespace(source))
-    case _: CLI.read_scoped_source_for_bridge(source, Some{output}, prepare_options(options))
-
 def emit_file(+source: String, output: String, args: List<String>) -> IO(Unit):
   do IO<Unit>:
-    kind : String <- scope_mode(source)
-    emit(kind, source, output, L.parse_options(args))
+    _ : String <- scope_mode(source)
+    CLI.read_scoped_source_for_bridge(source, Some{output}, prepare_options(L.parse_options(args)))
 
 def import_kind(kind: String, row: String, path: String) -> IO(Unit):
   match kind:
-    case "typed": Typed.import_row(row, path)
+    case "typed": IO.die(Unit, 1, "Typed Lean-bytecode .scope sidecars are forbidden.")
     case _: CLI.import_records([row], Some{path})
 
 def import_row(+kind: String, +row: String, path: String) -> IO(Unit):
@@ -127,17 +118,19 @@ def import_row(+kind: String, +row: String, path: String) -> IO(Unit):
 def import_loaded(+row: String, output: String) -> IO(Unit):
   import_row(mode(row), row, output)
 
-def import_file(record: String, output: String) -> IO(Unit):
+def import_file(record: String, +output: String) -> IO(Unit):
   do IO<Unit>:
+    _ : Unit <- CLI.check_not_forbidden(Marker.forbidden_file(output), output)
     data : String <- read(record)
-    import_loaded(Typed.record_line(String.lines(data)), output)
+    import_loaded(first_nonempty(String.lines(data)), output)
 
 def inspect_companions(+path: String) -> IO(Unit):
   do IO<Unit>:
+    _ : Unit <- CLI.check_not_forbidden(Marker.forbidden_file(path), path)
     scope : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
-    _ : Bool <- CLI.check_companion(scope, path ++ ".scope", "N scope 1\n")
+    _ : Unit <- reject_if_present(regular(scope), path ++ ".scope")
     order : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
-    _ : Bool <- CLI.check_companion(order, path ++ ".order", "N order 1\n")
+    _ : Unit <- reject_if_present(regular(order), path ++ ".order")
     return Unit{}
 
 def dispatch(args: List<String>) -> IO(Unit):

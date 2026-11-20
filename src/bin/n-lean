@@ -69,33 +69,24 @@ lean_timed() {
 }
 
 emit_lean() {
-    local intent kind proof=0 linked=0 staged=$source log="$work/replay.log"
+    local intent proof=0 linked=0 staged=$source log="$work/replay.log"
     local certificate="$work/Generated.lean"
     local package="$work/package"
     local link_mode=explicit
+    case "$source" in
+        *.conjecture.n) fail 1 "Forbidden file suffix (.conjecture.n): $source (use .n with ≅? instead)" ;;
+    esac
+    if [[ -f "$source.scope" || -f "$source.order" ]]; then
+        fail 1 "Forbidden sidecar metadata beside $source (.n alone must carry the mathematical claim)"
+    fi
     intent=$(bend LeanBridge goal "$source")
-    kind=$(bend LeanBridge scope "$source")
     if [[ "$intent" == goal ]]; then
         link_mode=discover
         proof=1
     fi
-    if [[ -n "$kind" ]]; then proof=1; fi
     mkdir -- "$package"
     bend PackageImports link "$root" "$source" "$package" "$link_mode"
     staged=$(cat -- "$package/entry")
-    kind=$(bend LeanBridge scope "$staged")
-    if [[ -n "$kind" ]]; then proof=1; fi
-    if [[ "$kind" == typed && "$intent" == goal ]]; then
-        [[ -x "$root/src/bin/n-search" ]] || fail 2 'A typed conjecture requires the native search command.'
-        local search_args=(search "$source" --bend "$executable" -o "$certificate")
-        if [[ -n "$namespace" ]]; then search_args+=(--namespace "$namespace"); fi
-        if (( save )); then search_args+=(--save-imports); fi
-        # Validate scope overrides before handing the conjecture to search.
-        bend LeanBridge emit "$staged" "$work/Scope.lean" ${options[@]+"${options[@]}"}
-        "$root/n" "${search_args[@]}" >&2
-        publish "$certificate"
-        return 0
-    fi
     bend LeanBridge emit "$staged" "$certificate" ${options[@]+"${options[@]}"}
     if IFS= read -r first_line <"$certificate" && [[ "$first_line" == '-- N linked amount definitions' ]]; then
         linked=1
@@ -179,7 +170,7 @@ extract_driver() {
         prepare_lean_source >>"$driver"
     fi
     local fragment
-    for fragment in TypedExtract NativeExtract Extract; do
+    for fragment in NativeExtract Extract; do
         printf '\n' >>"$driver"
         cat -- "$root/src/lean/$fragment.lean" >>"$driver"
     done
@@ -197,56 +188,49 @@ extract_driver() {
 }
 
 import_lean() {
-    local directory record="$work/statement"
-    if [[ -n "$output" ]]; then
-        directory=$(dirname -- "$output")
-    else
-        directory=$PWD
+    local record="$work/statement"
+    if [[ -n "$output" && "$output" == *.conjecture.n ]]; then
+        fail 1 "Forbidden output suffix (.conjecture.n): $output (use .n with --goal / ≅? instead)"
     fi
-    local index="$directory/.n-lean-catalog.typed.sqlite3"
-    if [[ -z "$lean_source" && -f "$index" ]]; then
-        bend CatalogScope "$index" "$source" >"$record"
-    fi
-    if [[ ! -s "$record" ]]; then
-        n_lean_environment "$root"
-        extract_driver extract-command "$source"
-        bend LeanRecords extracted "$work/extract.log" "$record"
-    fi
+    n_lean_environment "$root"
+    extract_driver extract-command "$source"
+    bend LeanRecords extracted "$work/extract.log" "$record"
     local artifact="$work/Statement.n"
-    if (( goal )) || [[ "$output" == *.conjecture.n ]]; then
-        artifact="$work/Statement.conjecture.n"
-    fi
     local reading
     reading=$(bend LeanBridge import "$record" "$artifact")
-    if [[ -z "$output" ]]; then
-        if [[ -f "$artifact.scope" ]]; then
-            fail 2 'Use -o for this import so its scope metadata can sit beside the N source.'
-        fi
-    else
+    if (( goal )); then
+        python3 -c '
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+scopes = p.read_text(encoding="utf-8").strip().split("\n\n")
+out = []
+for sc in scopes:
+    lines = sc.splitlines()
+    for i in range(len(lines) - 1, -1, -1):
+        if "≅" in lines[i] and "≅?" not in lines[i]:
+            lines[i] = lines[i].replace("≅", "≅?", 1)
+            break
+    out.append("\n".join(lines))
+p.write_text("\n\n".join(out) + "\n", encoding="utf-8")
+' "$artifact"
+    fi
+    if [[ -n "$output" ]]; then
         bend LeanBridge companions "$output"
         cp -- "$artifact" "$output_work/artifact"
-        if [[ -f "$artifact.scope" ]]; then
-            cp -- "$artifact.scope" "$output_work/scope"
-            mv -f -- "$output_work/scope" "$output.scope"
-        fi
         mv -f -- "$output_work/artifact" "$output"
-        if [[ ! -f "$artifact.scope" ]]; then rm -f -- "$output.scope"; fi
-        rm -f -- "$output.order"
+    else
+        publish "$artifact"
     fi
-    if [[ -z "$output" ]]; then publish "$artifact"; fi
     printf 'N interpretation: %s\n' "$reading" >&2
 }
 
 catalog_lean() {
-    command -v sqlite3 >/dev/null || fail 2 'SQLite is required for lean-library.'
     n_lean_environment "$root"
     extract_driver catalog-command "$output_work/rules.tsv"
     bend LeanRecords catalog "$work/extract.log" "$output_work/catalog" "$output_work/counts.tsv"
-    local message
-    message=$(cd -- "$output_work" && sqlite3 -batch -bail index <"$root/src/bin/n-lean-index.sql")
-    mv -f -- "$output_work/index" "$output.typed.sqlite3"
     mv -f -- "$output_work/catalog" "$output"
-    printf '%s\n' "$message" >&2
+    printf '%s\n' 'Built pure N catalog without Lean-bytecode SQLite sidecars.' >&2
 }
 
 verb=${1:-}

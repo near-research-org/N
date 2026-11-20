@@ -32,11 +32,21 @@ def find_bend(bend: str | Path | None = None) -> str:
     return resolved
 
 
-def proof_source(path, contents=None):
-    """Select the proof backend. Bend validates marker placement in each scope."""
+def check_pure_n_path(path):
+    """Forbid .conjecture.n and .scope/.order sidecar files."""
     path = Path(path)
-    if path.name.endswith((".conjecture.n", ".proof.n")):
-        return True
+    if path.name.endswith(".conjecture.n"):
+        raise CompileError(f"Forbidden file suffix (.conjecture.n): {path}. Use .n with ≅? instead.")
+    for suffix in (".scope", ".order"):
+        sidecar = Path(str(path) + suffix)
+        if sidecar.exists():
+            raise CompileError(f"Forbidden sidecar file: {sidecar}. .n alone must carry the mathematical claim.")
+
+
+def proof_source(path, contents=None):
+    """Select the proof backend when the .n file contains a ≅? goal marker."""
+    path = Path(path)
+    check_pure_n_path(path)
     return "≅?".encode() in (path.read_bytes() if contents is None else contents)
 
 
@@ -55,6 +65,7 @@ def compile_file(
     """
     root = Path(root).resolve() if root is not None else ROOT
     source = Path(source).resolve(strict=True)
+    check_pure_n_path(source)
     if not source.is_file():
         raise OSError(f"Not a source file: {source}")
     from .packages import package_build
@@ -65,16 +76,39 @@ def compile_file(
         return ir
 
 
+def _cached_bend_main(root: Path, executable: str) -> list[str]:
+    return [executable, str(root / "src/bend/main.bend")]
+
+
+def _cached_bend_parser(root: Path, executable: str) -> list[str]:
+    builder = root / "src/bin/n-build"
+    if builder.is_file() and (root / "src/bend/ParseMain.bend").is_file() and os.access(builder, os.X_OK):
+        env = dict(os.environ, N_ROOT=str(root), FTN_BEND=executable)
+        res = subprocess.run(
+            [str(builder), "ParseMain.bend"],
+            cwd=root,
+            env=env,
+            text=True,
+            capture_output=True,
+            timeout=120,
+            check=False,
+        )
+        if res.returncode == 0 and res.stdout.strip() and Path(res.stdout.strip()).is_file():
+            return [res.stdout.strip()]
+    return [executable, str(root / "src/bend/main.bend")]
+
+
 def _compile_resolved(source, root, bend, timeout):
     main = root / "src/bend/main.bend"
     if not main.is_file():
         raise CompilerUnavailable(f"Missing Bend compiler entrypoint: {main}")
     executable = find_bend(bend)
+    frontend = _cached_bend_parser(root, executable)
     with tempfile.TemporaryDirectory(prefix="n-compile-") as temp:
         output = Path(temp) / "compiled.json"
         try:
             result = subprocess.run(
-                [executable, str(main), "transpile", str(source), str(output)],
+                [*frontend, "transpile", str(source), str(output)],
                 cwd=root,
                 text=True,
                 encoding="utf-8",

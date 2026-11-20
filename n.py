@@ -313,28 +313,11 @@ def write_text(text: str, output: Path | None):
 
 
 def write_lean_import(text, metadata, output):
-    from src.canonical.lean import ORDER_HEADER, SCOPE_HEADER
-
-    if output is None:
-        if metadata is not None:
-            raise ValueError("Use -o for this import so its scope metadata can sit beside the N source.")
-        write_text(text, None)
-        return
-    base = str(output.resolve())
-    companion = Path(base + ".scope")
-    legacy = Path(base + ".order")
-    existing = []
-    for path, header in ((companion, SCOPE_HEADER), (legacy, ORDER_HEADER)):
-        if path.exists():
-            if not path.read_text(encoding="utf-8").startswith(header):
-                raise ValueError(f"Existing file at {path} is not generated N scope metadata.")
-            existing.append(path)
     if metadata is not None:
-        write_text(metadata, companion)
+        raise ValueError("Forbidden .scope/.order sidecar metadata; .n alone must carry the statement.")
+    if output is not None and output.name.endswith(".conjecture.n"):
+        raise ValueError(f"Forbidden output suffix (.conjecture.n): {output}. Use .n with ≅? instead.")
     write_text(text, output)
-    for path in existing:
-        if metadata is None or path == legacy:
-            path.unlink(missing_ok=True)
 
 
 def main(argv=None) -> int:
@@ -377,23 +360,19 @@ def main(argv=None) -> int:
             print(json.dumps(report, indent=2, ensure_ascii=False))
             return 0 if report["status"] == "optimal" else 1
         if args.command == "from-lean":
-            from src.canonical.lean import lean_to_n_bundle
-            text, reading, metadata = lean_to_n_bundle(args.declaration, source=source, bend=args.bend,
-                                                      conjecture=args.goal or (args.output is not None and args.output.name.endswith(".conjecture.n")),
-                                                      catalog=(args.output.parent if args.output else Path.cwd()) / ".n-lean-catalog")
-            write_lean_import(text, metadata, args.output)
+            from src.canonical.lean import lean_to_n
+            if args.output is not None and args.output.name.endswith(".conjecture.n"):
+                raise ValueError(f"Forbidden output suffix (.conjecture.n): {args.output}. Use .n with --goal / ≅? instead.")
+            text, reading = lean_to_n(args.declaration, source=source, bend=args.bend, conjecture=args.goal)
+            write_text(text, args.output)
             print(f"N interpretation: {reading}", file=sys.stderr)
             return 0
         if args.command == "lean-library":
             from src.canonical.lean import scan_mathlib_with_origins
-            from src.canonical.typed_library import build_index
-            with tempfile.TemporaryDirectory(prefix="n-typed-library-") as temp:
-                records = Path(temp) / "rules.tsv"
-                rows, _, _, origin = scan_mathlib_with_origins(typed_records=records)
-                registered = build_index(args.output, records, rows, origin)
+            rows, total, exact, origin = scan_mathlib_with_origins()
             write_text("\n".join(rows) + "\n", args.output)
-            print(f"Exact Mathlib statements stored in N: {registered:,}/{origin.total:,} "
-                  f"({registered / origin.total:.6%}).", file=sys.stderr)
+            print(f"Genuine pure-N Mathlib statements extracted (zero sidecars): {len(rows):,}/{origin.total:,} "
+                  f"({len(rows) / origin.total:.6%}).", file=sys.stderr)
             return 0
         if args.command == "examples":
             from src.canonical.examples import verify_examples

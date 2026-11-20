@@ -6,7 +6,6 @@ import ./Read.bend as R
 import ./Emit.bend as E
 import ./Canonical.bend as C
 import ./ConjectureMarker.bend as Marker
-import ./CanonicalTypedImport.bend as Typed
 import ./CanonicalLean.bend as L
 import ./CanonicalAuto.bend as Auto
 import ./CanonicalWords.bend as Words
@@ -363,57 +362,33 @@ def compile_source(+parsed: C.Compilation, decoded: C.UTFState, path: String, re
 def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
   compile_source(C.compile_unicode(decoded), decoded, path, request)
 
-def typed_document(parsed: C.Compilation, row: String, request: Request) -> IO(Unit):
-  match parsed request:
-    case C.Compiled{_, _, _} CheckN{_}: IO.print("N syntax valid: typed scope matches its source")
-    case C.Compiled{scopes, _, _} TranspileN{output, goals}:
-      emit_target(output, Marker.ir(goals, "{\"version\":1,\"typed_scope\":\"" ++ Auto.escape_json(row) ++
-        "\",\"scopes\":[" ++ C.scopes_json(scopes) ++ "]}\n"))
-    case _ _: IO.die(Unit, 1, "invalid typed N source")
-
-def checked_typed_document(valid: Bool, decoded: C.UTFState, row: String, request: Request) -> IO(Unit):
-  match valid:
-    case True{}: typed_document(Words.compile(decoded), row, request)
-    case False{}: IO.die(Unit, 1, "the N source differs from its imported scope")
-
-def typed_source(found: Maybe<&2, Typed.Scope>, +decoded: C.UTFState, row: String, request: Request) -> IO(Unit):
-  match found decoded:
-    case Some{scope} C.UTF{True{}, 0, _, _, reversed}:
-      checked_typed_document(String.eq(String.reverse(reversed), Typed.scope_source(scope)), decoded, row, request)
-    case _ _: IO.die(Unit, 1, "invalid typed N scope")
-
-def source_record(+fields: List<&2, String>, row: String, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
-  match fields:
-    case Con{_, Con{"typed", _}}: typed_source(Typed.read(fields), decoded, row, request)
-    case _: run_decoded(decoded, path, request)
-
-def source_rows(rows: List<&2, String>, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
-  match rows:
-    case Con{"N scope 1", Con{+row, Con{"", Nil{}}}}: source_record(String.split(row, '\t'), row, decoded, path, request)
-    case Con{"N scope 1", Con{+row, Nil{}}}: source_record(String.split(row, '\t'), row, decoded, path, request)
-    case _: IO.die(Unit, 1, "invalid N scope metadata")
-
-def inspect_sidecar(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String,
-                    decoded: C.UTFState, request: Request) -> IO(Unit):
+def reject_sidecar(info: Result<&1, &1, U32 & String, Fs.Info>, sidecar: String) -> IO(Unit):
   match info:
     case Done{Fs.Info{Fs.Regular{}, _, _}}:
-      do IO<Unit>:
-        raw : Bytes.Bytes <- read_all_bytes(path ++ ".scope")
-        source_rows(String.lines(Bytes.to_string(raw)), decoded, path, request)
-    case _: run_decoded(decoded, path, request)
+      IO.die(Unit, 1, "Forbidden sidecar file: " ++ sidecar ++ " (.n alone must carry the mathematical claim)")
+    case _: IO.pure(Unit, Unit{})
 
-def inspect_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String, +decoded: C.UTFState, request: Request) -> IO(Unit):
+def check_not_forbidden(forbidden: Bool, path: String) -> IO(Unit):
+  match forbidden:
+    case True{}: IO.die(Unit, 1, "Forbidden file suffix (.conjecture.n): " ++ path ++ " (use .n with ≅? instead)")
+    case False{}: IO.pure(Unit, Unit{})
+
+def inspect_source(+path: String, +decoded: C.UTFState, request: Request) -> IO(Unit):
   match decoded:
     case C.UTF{True{}, 0, _, _, reversed}:
-      inspect_sidecar(info, path, Marker.normalize(decoded),
-        with_goals(request, Marker.goals(Marker.legacy_file(path), String.reverse(reversed))))
+      run_decoded(Marker.normalize(decoded), path,
+        with_goals(request, Marker.goals(False{}, String.reverse(reversed))))
     case _: IO.die(Unit, 1, "input is not valid UTF-8")
 
 def run_source(+path: String, request: Request) -> IO(Unit):
   do IO<Unit>:
+    _ : Unit <- check_not_forbidden(Marker.forbidden_file(path), path)
+    scope_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
+    _ : Unit <- reject_sidecar(scope_info, path ++ ".scope")
+    order_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
+    _ : Unit <- reject_sidecar(order_info, path ++ ".order")
     raw : Bytes.Bytes <- read_all_bytes(path)
-    info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
-    inspect_source(info, path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), request)
+    inspect_source(path, C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""}), request)
 
 def run_check(path: String) -> IO(Unit):
   run_source(path, CheckN{Marker.Marked{Nil{}}})
@@ -421,104 +396,32 @@ def run_check(path: String) -> IO(Unit):
 def run_transpile(path: String, output: Maybe<&2, String>) -> IO(Unit):
   run_source(path, TranspileN{output, Marker.Marked{Nil{}}})
 
-def emit_scope_request(valid: Bool, candidate: Imports.Entry, +path: String,
-                        options: List<&2, L.Option>, output: Maybe<&2, String>) -> IO(Unit):
-  match valid:
-    case False{}: IO.die(Unit, 1, "the N source differs from its imported scope; reimport the Lean statement")
-    case True{}:
-      +entry = L.filename(String.split(path, '/'))
-      +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
-      do IO<Unit>:
-        library : List<&2, Lemmas.Candidate> <- lean_catalog(directory)
-        emit_scoped_lean(ScopedImport.emit(candidate, path, options, library), Nil{}, output)
-
-def checked_scope_source(decoded: C.UTFState, rows: List<&2, Imports.Record>, path: String,
-                          options: List<&2, L.Option>, output: Maybe<&2, String>) -> IO(Unit):
-  match decoded rows:
-    case C.UTF{True{}, 0, _, _, reversed} Con{Imports.Record{_, +item}, Nil{}}:
-      emit_scope_request({ScopedImport.needs_metadata(item) && String.eq(String.reverse(reversed), ScopedImport.entry_source(item)) : Bool},
-        item, path, options, output)
-    case _ _: IO.die(Unit, 1, "invalid scope metadata beside the N source")
-
-def read_imported_scope(sidecar: String, +path: String, output: Maybe<&2, String>,
-                        options: List<&2, L.Option>) -> IO(Unit):
-  do IO<Unit>:
-    raw : Bytes.Bytes <- read_all_bytes(path)
-    metadata : Bytes.Bytes <- read_all_bytes(sidecar)
-    checked_scope_source(Marker.normalize(C.utf_go(Bytes.to_string(raw), C.UTF{True{}, 0, 0, 0, ""})),
-      Imports.entries(String.lines(Bytes.to_string(metadata))), path, options, output)
-
-def read_scope_request(info: Result<&1, &1, U32 & String, Fs.Info>, sidecar: String, path: String,
-                        output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
-  match info:
-    case Done{Fs.Info{Fs.Regular{}, _, _}}: read_imported_scope(sidecar, path, output, options)
-    case _: run_source(path, LeanN{output, options, Marker.Marked{Nil{}}})
-
-def read_scoped_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String,
-                       output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
-  match info:
-    case Done{Fs.Info{Fs.Regular{}, _, _}}:
-      read_imported_scope(path ++ ".scope", path, output, options)
-    case _:
-      +sidecar = path ++ ".order"
-      do IO<Unit>:
-        older_scope : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(sidecar)
-        read_scope_request(older_scope, sidecar, path, output, options)
-
 def read_scoped_source_for_bridge(+path: String, output: Maybe<&2, String>, options: List<&2, L.Option>) -> IO(Unit):
-  do IO<Unit>:
-    info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
-    read_scoped_source(info, path, output, options)
+  run_source(path, LeanN{output, options, Marker.Marked{Nil{}}})
 
 def run_lean(path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
   read_scoped_source_for_bridge(path, output, L.parse_options(args))
 
-def generated_companion(valid: Bool, path: String) -> IO(Bool):
-  match valid:
-    case True{}: IO.pure(Bool, True{})
-    case False{}: IO.die(Bool, 1, "existing file is not generated N scope metadata: " ++ path)
-
-def check_companion(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String, header: String) -> IO(Bool):
-  match info:
-    case Fail{(2, _)}: IO.pure(Bool, False{})
-    case Done{Fs.Info{Fs.Regular{}, _, _}}:
-      do IO<Bool>:
-        raw : Bytes.Bytes <- read_all_bytes(path)
-        generated_companion(String.starts_with(Bytes.to_string(raw), header), path)
-    case _: IO.die(Bool, 1, "cannot access N scope metadata: " ++ path)
-
-def remove_companion(remove: Bool, path: String) -> IO(Unit):
-  match remove:
-    case False{}: IO.pure(Unit, Unit{})
+def reject_scoped_import(needs_meta: Bool, +path: String, source: String) -> IO(Unit):
+  match needs_meta:
     case True{}:
+      IO.die(Unit, 1, "Sidecar .scope metadata is forbidden; statement cannot be represented cleanly without sidecars.")
+    case False{}:
       do IO<Unit>:
-        result : Result<&1, &1, U32 & String, Unit> <- Fs.remove(path)
-        IO.pass(Unit, result)
-
-def write_companion(scoped: Bool, +path: String, text: String) -> IO(Unit):
-  match scoped:
-    case True{}: write_all(path, "N scope 1\n" ++ text ++ "\n")
-    case False{}: IO.pure(Unit, Unit{})
+        _ : Unit <- check_not_forbidden(Marker.forbidden_file(path), path)
+        write_all(path, source)
 
 def import_to_file(record: Imports.Record, +path: String) -> IO(Unit):
   match record:
-    case Imports.Record{text, +item}:
-      +scope = path ++ ".scope"
-      +legacy = path ++ ".order"
-      +scoped = ScopedImport.needs_metadata(item)
-      do IO<Unit>:
-        scope_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(scope)
-        has_scope : Bool <- check_companion(scope_info, scope, "N scope 1\n")
-        legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(legacy)
-        has_legacy : Bool <- check_companion(legacy_info, legacy, "N order 1\n")
-        _ : Unit <- write_companion(scoped, scope, text)
-        _ : Unit <- write_all(path, Marker.for_file(path, ScopedImport.entry_source(item)))
-        _ : Unit <- remove_companion({has_scope && Bool.not(scoped) : Bool}, scope)
-        remove_companion(has_legacy, legacy)
+    case Imports.Record{_, +item}:
+      reject_scoped_import(ScopedImport.needs_metadata(item), path, ScopedImport.entry_source(item))
 
 def emit_import(rows: List<&2, Imports.Record>, output: Maybe<&2, String>) -> IO(Unit):
   match rows output:
-    case Con{Imports.Record{_, item}, Nil{}} None{}: IO.write(ScopedImport.entry_source(item))
+    case Con{Imports.Record{_, +item}, Nil{}} None{}:
+      Bool.pick(IO(Unit), ScopedImport.needs_metadata(item),
+        IO.die(Unit, 1, "Sidecar .scope metadata is forbidden; statement cannot be represented cleanly without sidecars."),
+        IO.write(ScopedImport.entry_source(item)))
     case Con{record, Nil{}} Some{path}: import_to_file(record, path)
     case _ _: IO.die(Unit, 1, "expected one supported Lean comparison statement")
 
@@ -527,13 +430,8 @@ def write_native_import(text: String, output: Maybe<&2, String>) -> IO(Unit):
     case None{}: IO.write(text)
     case Some{+path}:
       do IO<Unit>:
-        info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".scope")
-        old : Bool <- check_companion(info, path ++ ".scope", "N scope 1\n")
-        legacy_info : Result<&1, &1, U32 & String, Fs.Info> <- Fs.stat(path ++ ".order")
-        legacy : Bool <- check_companion(legacy_info, path ++ ".order", "N order 1\n")
-        _ : Unit <- write_all(path, Marker.for_file(path, text))
-        _ : Unit <- remove_companion(old, path ++ ".scope")
-        remove_companion(legacy, path ++ ".order")
+        _ : Unit <- check_not_forbidden(Marker.forbidden_file(path), path)
+        write_all(path, text)
 
 def imported_native(found: Maybe<&2, String>, rest: List<&2, String>, rows: List<&2, String>, output: Maybe<&2, String>) -> IO(Unit):
   match found rest:

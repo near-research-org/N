@@ -1,18 +1,101 @@
-# N: canonical working syntax
+# N: canonical kernel and working syntax
 
-**Canonical as of 2026-11-16.** Pedro selected the newer notation developed
-with his mathematics collaborator as the version to work on now. This
-document is the active syntax specification, not an alternative display
-format for the earlier time-based model.
+**Canonical singular specification (merged with the former `KERNEL.md`).**
+Pedro selected the newer notation on 2026-11-16 and stated the kernel
+orientation on 2026-11-17. This single document specifies both the N kernel
+and its canonical working syntax; there is no separate `KERNEL.md`.
 
 **Latest update:** scopes can constrain both amounts and bases. Start with
 `τ` as a reference whole and introduce subdivisions through repeated terms.
 For example, `π` can be defined by two equal amounts composing to `τ`.
-Write repetitions explicitly; do not insert numeric multipliers. These
-changes do not restore the historical time-based model.
+Write repetitions explicitly; do not insert numeric multipliers. Open proof
+goals live directly inside ordinary `.n` files using `≅?`; companion
+`.scope` files, `.conjecture.n` files, and Lean-bytecode SQLite sidecars
+are forbidden. These changes do not restore the historical time-based model.
 
 See [the worked examples](EXAMPLES.md) for arithmetic, base conversion,
 derivatives, integrals, multivariable calculus, and differential equations.
+
+## The N kernel
+
+### What the kernel is
+
+The kernel is the content of N itself, prior to any written form: the idea,
+not an inscription of it. Every artifact in this repository is a
+serialization of the kernel, never the kernel: the canonical glyph notation
+in a `.n` file, the JSON representation the frontend emits, an abstract
+syntax tree in memory, a page of worked examples. The distinction is the
+ordinary one between a thing and its encodings: the encodings can be opened,
+diffed, and checked; the kernel is what all faithful encodings share.
+
+The kernel has to be written to be worked with, and no writing of it is
+privileged. There is no paradox in that pair. The kernel is defined by what
+is invariant across its serializations: it is exactly what every faithful
+translation between them preserves. A physical system executing a compiled
+scope is one more serialization (matter instead of symbols) with no greater
+claim to being the thing itself.
+
+### Orientation
+
+The conventional compiler picture puts source text at the top and a machine
+at the bottom, with "lowering" in between. That orientation is rejected here.
+
+- **N sits at the bottom.** It is the fundamental layer.
+- **A core representation is a step up from N**: the kernel's statements
+  carried as data, with names and scopes explicit. The JSON representation
+  documented in the [compiler guide](../src/canonical/README.md) is the
+  current one.
+- **Surfaces and realizations sit above that.** The written notation in this
+  specification is a surface, a presentation for people. An instruction set
+  such as ARM64 is a realization: an implementation of the kernel's semantics
+  inside a particular, contingent machine. Compiling N for a chip does not
+  translate N down to the real thing; it exhibits one more thing the kernel
+  can be faithfully written in.
+
+### Faithfulness and sidecar prohibition
+
+A serialization or realization is admitted by executable agreement with the
+existing ones, never by decree:
+
+- **Round trips.** Printing a parsed scope and re-parsing it yields the same
+  structure. Translations between serializations commute. Lossy Lean ↔ N
+  translation drops Lean-specific details (names, formatting, original proof)
+  while preserving the genuine mathematical claim inside `.n` alone.
+- **No hidden sidecars.** `.scope` files, `.conjecture.n` files,
+  `.typed.sqlite3` Lean `Expr` bytecode blobs, and placeholder `.n` stubs
+  (such as `ε ↑ lhs ≅ ε ↑ rhs` paired with serialized Lean internals) are
+  forbidden. If a Lean statement cannot be genuinely expressed in canonical
+  `.n`, the importer must reject and report it honestly.
+- **Independent agreement.** Two implementations of the same reading, built
+  separately, produce the same structures and the same verdicts on a shared
+  corpus. Disagreement is a finding about the specification and is reported,
+  not patched around.
+- **Semantic agreement.** A realization is graded against the explicitly
+  declared mathematical interpretations in this specification: its verdicts
+  must match the declared ordinary-math reading, not resemble any particular
+  translation scheme.
+
+### The machine-free rule
+
+No machine concept appears in the kernel or in any core representation: no
+register, word width, endianness, or instruction. Realizations consume the
+core; the core never references a realization. A target detail that leaks
+upward into a core representation is a defect, whatever convenience it buys.
+
+### What remains open in the kernel
+
+Two constructions the kernel does not yet have, recorded as gaps:
+
+- **A general repetition former.** The canonical syntax writes repeated
+  terms out and admits no counts; stating a fact about an arbitrary number
+  of repetitions is therefore not yet expressible.
+- **Quotation.** A way for kernel statements to occur as values, so that N
+  can state facts about N. A core representation is the natural home of
+  quotation, and no particular encoding is required: whatever encoding is
+  chosen, results must not depend on the choice.
+
+These two gate any self-description of N in N. The kernel does not need the
+canonical encoding of itself, only a faithful one.
 
 ## Scope and precedence
 
