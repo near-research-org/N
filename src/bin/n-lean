@@ -84,6 +84,7 @@ emit_lean() {
     mkdir -- "$package"
     bend PackageImports link "$root" "$source" "$package" "$link_mode"
     staged=$(cat -- "$package/entry")
+    kind=$(bend LeanBridge scope "$staged")
     if [[ "$kind" == typed && "$intent" == goal ]]; then
         local search_args=(search "$source" --bend "$executable" -o "$certificate")
         if [[ -n "$namespace" ]]; then search_args+=(--namespace "$namespace"); fi

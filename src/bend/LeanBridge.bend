@@ -67,11 +67,33 @@ def normalized_binding(duplicate: Bool, value: Maybe<&2, String>, key: String,
     case False{} Some{literal}: Con{L.Option{key, literal}, options}
     case _ _: [L.Option{"invalid", "Bindings accept exact numbers, fractions, e, or pi. A denominator cannot be zero."}]
 
+def scalar(key: String) -> Bool:
+  match key:
+    case "--scope": True{}
+    case "--namespace": True{}
+    case "--interpretation": True{}
+    case _: False{}
+
+def scope_override(input: String, parsed: Maybe<&2, Nat>) -> String:
+  match parsed:
+    case Some{index}: Nat.show(index)
+    case None{}: input
+
+def scope_number(+input: String) -> String:
+  +digits = Bool.pick(String, String.starts_with(input, "+"), String.drop(input, 1n), input)
+  scope_override(input, Nat.read(digits))
+
+def prepare_scalar(skip: Bool, +key: String, +value: String, options: List<&2, L.Option>) -> List<&2, L.Option>:
+  match skip:
+    case True{}: options
+    case False{}:
+      Con{L.Option{key, Bool.pick(String, String.eq(key, "--scope"), scope_number(value), value)}, options}
+
 def prepare_option(binding: Bool, +key: String, value: String, +options: List<&2, L.Option>) -> List<&2, L.Option>:
+  +later = Bool.not(String.is_empty(L.setting(key, options, "")))
   match binding:
-    case True{}: normalized_binding(Bool.not(String.is_empty(L.setting(key, options, ""))),
-      Bindings.normalize(value), key, options)
-    case False{}: Con{L.Option{key, value}, options}
+    case True{}: normalized_binding(later, Bindings.normalize(value), key, options)
+    case False{}: prepare_scalar(Bool.and(later, scalar(key)), key, value, options)
 
 def prepare_options(options: List<&2, L.Option>) -> List<&2, L.Option>:
   match options:
@@ -81,7 +103,7 @@ def prepare_options(options: List<&2, L.Option>) -> List<&2, L.Option>:
 
 def emit(kind: String, +source: String, output: String, options: List<&2, L.Option>) -> IO(Unit):
   match kind:
-    case "typed": emit_typed(options, source, output, L.path_namespace(source))
+    case "typed": emit_typed(prepare_options(options), source, output, L.path_namespace(source))
     case _: CLI.read_scoped_source_for_bridge(source, Some{output}, prepare_options(options))
 
 def emit_file(+source: String, output: String, args: List<String>) -> IO(Unit):
