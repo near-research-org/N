@@ -11,8 +11,8 @@
       "module": "RH",
       "declaration": "riemann_hypothesis",
       "dependencies": [],
-      "frontier": "Prove that for every q : FTN.PrimeBase, the 1D finite-horizon FTN spin-walk accumulation J q U = ∫ u in (0 : ℝ)..U, (FTN.ruleDistance ⌊(ε↑(u·τ)).grown⌋₊).epsilonAmount * ((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown settles as U → ∞ (atTop) to ((ε↑(y₁·τ)) (ε↓(y₂·τ))).epsilonAmount for some y₁, y₂ : FTN.ForwardAmount.",
-      "ftn_connection": "FTN.lean is transpiled from FTN.n by Bend 2; RH.lean (importing only FTN) proves unconditional sufficiency of 1D finite-horizon FTN spin-walk convergence (rh_of_ftn_spin_horizon_convergence, eliminating ℂ from the open target), converse non-vacuity for all q : PrimeBase under the Mertens RH bound (ftn_spin_horizon_convergence_of_spin_bound), Abelian limit pins at q = 2 and q ≥ 3, and unconditional FTN prime-birth stabilization, full N.bornBy Euler-damping annihilation of the big-bang baseline, square-root prime-birth renewal, and harmonic-floor renewal convergence.",
+      "frontier": "For arbitrarily large prime bases q, bound |J q U| uniformly over all U ≥ 0, with a constant allowed to depend on q. Equivalently, bound the signed sum ∑_{n≤X} μ(n) (n^{-σ_q} - X^{-σ_q}) over all X ≥ 1, where σ_q = 1/2 + 1/q.",
+      "ftn_connection": "RH.lean proves rh_of_ftn_spin_horizon_bounded from the FTN spin walk and proves the finite-sum identity J_eq_spin_sum_sub_boundary. The analytic bridge from those uniform horizon bounds to RH imports only the retained FTN foundation transpiled from FTN.n.",
       "sources": [
         "FTN.n",
         "FTN.lean",

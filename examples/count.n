@@ -1,0 +1,15 @@
+(program
+  (fn triangular int ((int n))
+    (var int total 0)
+    (while (gt n 0)
+      (do
+        (set total (add total n))
+        (set n (sub n 1))))
+    (return total))
+
+  (fn main int ((tree args))
+    (if (ne (size args) 1) (do (return (fail "Usage: n-count N"))))
+    (var int n (integer (text (at args 0))))
+    (if (or (lt n 0) (gt n 1000000))
+      (do (return (fail "N must be a whole number from 0 through 1000000."))))
+    (return (print (decimal (triangular n))))))

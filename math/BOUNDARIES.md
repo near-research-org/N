@@ -88,7 +88,7 @@ The character reading $\chi(n)$ is recorded in the 4th slot of the state tuple, 
 
 ---
 
-## 5. Boundary 3: Dynamic Prime-Birth Boundary Tails & Horizon Convergence
+## 5. Boundary 3: Dynamic Prime-Birth Boundary Tails & Horizon Bounds
 
 ### Formal Location
 - Machine-checked in `math/GRH/RH.lean` (`FTNDynamics`).
@@ -101,15 +101,13 @@ where $f(u) = (\text{ruleDistance} \lfloor (\varepsilon\uparrow(u\cdot\tau)).\te
 
 ### Machine-Checked Reductions & Frontier
 1. **Unconditional Bridge**:
-   `rh_of_ftn_spin_horizon_convergence` unconditionally proves that convergence of $J(q, U)$ as $U \to \infty$ implies `RiemannHypothesis`, eliminating $\mathbb{C}$ from the target.
+   `rh_of_ftn_spin_horizon_bounded` proves RH from bounds on $|J(q,U)|$ uniform in $U \ge 0$ for arbitrarily large prime bases $q$. Each bound may depend on $q$.
 2. **Euler-Damping Annihilation**:
    `tallyHorizon_bornBy_eq_damped_empty_add_tails` decomposes $J(q, U)$ into:
    $$J(q, U) = \text{eulerDamping}(N.\text{bornBy } T, q) \cdot \text{tallyHorizon}(\emptyset, q, U) + \sum_{p \le T} \text{Tails}(p, U)$$
    where the big-bang baseline converges unconditionally to $0$ (`tendsto_eulerDamping_mul_tallyHorizon_empty`).
-3. **Renewal Cancellation Frontier**:
-   `J_eq_tallyHorizon_sqrt_sub_two_sum` decomposes the remaining sum into two opposing pieces of order $\Theta(e^{(1 - \sigma_q)U} / U)$.
-   Cancelling these two pieces requires square-root cancellation across the dynamic prime-birth boundary tails near $U - \log p$.
-   Because prime births introduce discrete jump discontinuities in the born set $N.\text{bornBy } T$, pure algebraic telescoping stops honestly at `done` in `riemann_hypothesis`.
+3. **Remaining cancellation**.
+   `J_eq_tallyHorizon_sqrt_sub_two_sum` decomposes the horizon into a tally over primes up to $\sqrt T$ and a signed sum of shifted horizons. The open estimate bounds their combined contribution. Equivalently, `J_eq_spin_sum_sub_boundary` reduces it to bounding $\sum_{n\le X}\mu(n)(n^{-\sigma_q}-X^{-\sigma_q})$ uniformly over $X\ge 1$. See [the RH benchmark](GRH/README.md).
 
 ---
 
@@ -119,7 +117,7 @@ where $f(u) = (\text{ruleDistance} \lfloor (\varepsilon\uparrow(u\cdot\tau)).\te
 |---|---|---|---|
 | **Feedback Ledger** | Discrete square update $W_n^2 = \sum s_k^2 + 2 \sum W_{k-1} s_k$ | Coherent steps satisfy identical ledger; positive feedback occurs at tick 5 | `math/Diagnostics/FeedbackLedger.lean` |
 | **Phase Blindness** | Complete arithmetic trace independent of character $\chi$ | Stored character phase does not couple back into spatial/force transitions | `math/Progress/IsomorphismPhaseBlindness.lean` |
-| **Prime-Birth Tails** | Euler-damping baseline annihilation and $\sqrt{T}$ renewal decomposition | Boundary tails near $U - \log p$ require dynamic prime-birth phase cancellation | `math/GRH/RH.lean:2506-2510` |
+| **Prime-Birth Tails** | Euler-damping baseline annihilation and $\sqrt{T}$ renewal decomposition | Uniform horizon bounds for arbitrarily large prime bases | [`riemann_hypothesis`](GRH/RH.lean) |
 | **Navier-Stokes R3** | 3-axis divergence-free closed-loop energy preservation | Continuum Sobolev $H^1$ energy cascade across arbitrary initial velocity data | `math/Millennium/NavierStokesR3.lean:12` |
 | **Poincaré 4** | Discrete contractible loop cancellation in 3-space | Dimension-4 smooth diffeomorphism vs topological homeomorphism | `math/Millennium/Poincare4.lean:7` |
 | **Birch-Swinnerton-Dyer** | Sub-step window conservation and finite rank balance | Full analytic continuation of $L(E, s)$ and Birch–Swinnerton-Dyer rank equality | `math/Millennium/BSD.lean:8` |

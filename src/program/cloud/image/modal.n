@@ -1,0 +1,138 @@
+; The worker's read-only N session. Each command returns one JSON line.
+(program
+  (fn modal_emit int ((text value))
+    (if (send -1 (join value "\n")) (do (return 0)))
+    (return (fail "Could not write the N session response.")))
+
+  (fn modal_error int ((text message))
+    (expr (modal_emit (join (join "{\"error\":" (json_quote message)) "}")))
+    (return 2))
+
+  (fn modal_begins bool ((text value) (text prefix))
+    (return (and (ge (len value) (len prefix))
+                 (same (slice value 0 (len prefix)) prefix))))
+
+  (fn modal_path text ((text operand))
+    (if (eq (byte operand 0) 34)
+      (do
+        (var tree quoted (json_parse operand))
+        (if (ne (kind quoted) 1) (do (return "")))
+        (set operand (text quoted))))
+    (if (ne (byte operand 0) 47) (do (return "")))
+    (return operand))
+
+  (fn modal_tree_json int ((tree pieces) (tree value))
+    (if (eq (kind value) 2)
+      (do
+        (expr (append pieces (string "[")))
+        (var int index 0)
+        (while (lt index (size value))
+          (do
+            (if (gt index 0) (do (expr (append pieces (string ",")))))
+            (expr (modal_tree_json pieces (at value index)))
+            (set index (add index 1))))
+        (expr (append pieces (string "]"))))
+      (do
+        (var text key "{\"atom\":")
+        (if (eq (kind value) 1) (do (set key "{\"text\":")))
+        (expr (append pieces (string key)))
+        (expr (append pieces (string (json_quote (text value)))))
+        (expr (append pieces (string "}")))))
+    (return 0))
+
+  (fn modal_kind text ((tree value))
+    (if (and (eq (kind value) 2) (gt (size value) 0))
+      (do
+        (var tree label (at value 0))
+        (if (eq (kind label) 0) (do (return (text label))))))
+    (return "tree"))
+
+  (fn modal_inspect_file int ((text path))
+    (if (ne (byte path 0) 47) (do (return (modal_error "Expected an absolute N object path."))))
+    (if (not (is_blob path)) (do (return (modal_error "Expected a binary N object."))))
+    (var tree value (read_blob path))
+    (var tree pieces (append (form) (string "{\"kind\":")))
+    (expr (append pieces (string (json_quote (modal_kind value)))))
+    (expr (append pieces (string ",\"tree\":")))
+    (expr (modal_tree_json pieces value))
+    (return (modal_emit (concat (append pieces (string "}"))))))
+
+  ; A fresh copy of N contains any fatal blob decoder diagnostic. The parent
+  ; retains its current selection if the child cannot describe the new one.
+  (fn modal_inspect int ((text path))
+    (var tree args (append (append (append (form) (string "/proc/self/exe")) (string "inspect")) (string path)))
+    (var int child (spawn args))
+    (if (le child 0) (do (return (modal_error "Could not start N inspection."))))
+    (var tree result (receive child 10))
+    (expr (stop child))
+    (if (not (same (text (at result 0)) "ok"))
+      (do (return (modal_error "Could not decode the N object."))))
+    (var text line (text (at result 1)))
+    (expr (modal_emit line))
+    (if (modal_begins line "{\"error\":") (do (return 2)))
+    (return 0))
+
+  (fn modal_help int ((text selected))
+    (var tree commands (json_array))
+    (set commands (json_push commands (string "open ABSOLUTE_PATH")))
+    (if (not (same selected ""))
+      (do
+        (set commands (json_push commands (string "inspect")))
+        (set commands (json_push commands (string "close")))))
+    (set commands (json_push commands (string "help")))
+    (set commands (json_push commands (string "quit")))
+    (return (modal_emit (json_emit (json_set (json_object) "commands" commands)))))
+
+  (fn modal_result tree ((text selected) (int status))
+    (return (append (append (form) (string selected)) (atom (decimal status)))))
+
+  (fn modal_step tree ((text selected) (text command))
+    (if (or (same command "help") (same command ":help"))
+      (do (return (modal_result selected (modal_help selected)))))
+    (if (or (modal_begins command "open ") (modal_begins command ":o "))
+      (do
+        (var int offset 5)
+        (if (modal_begins command ":o ") (do (set offset 3)))
+        (var text path (modal_path (slice command offset (len command))))
+        (if (same path "")
+          (do (return (modal_result selected (modal_error "Expected an absolute N object path.")))))
+        (var int status (modal_inspect path))
+        (if (eq status 0) (do (set selected path)))
+        (return (modal_result selected status))))
+    (if (same command "inspect")
+      (do
+        (if (same selected "") (do (return (modal_result selected (modal_error "Open an N object first.")))))
+        (return (modal_result selected (modal_inspect selected)))))
+    (if (same command "close")
+      (do
+        (expr (modal_emit "{\"closed\":true}"))
+        (return (modal_result "" 0))))
+    (if (same command "") (do (return (modal_result selected (modal_help selected)))))
+    (return (modal_result selected (modal_error "Unknown N command. Enter help."))))
+
+  (fn main int ((tree args))
+    (if (and (eq (size args) 2) (same (text (at args 0)) "inspect"))
+      (do (return (modal_inspect_file (text (at args 1))))))
+    (if (and (eq (size args) 1) (same (text (at args 0)) "--help"))
+      (do (return (modal_help ""))))
+    (if (ne (size args) 0) (do (return (modal_error "Usage: N or N inspect ABSOLUTE_PATH."))))
+    (var text selected "")
+    (var int result 0)
+    (while true
+      (do
+        (var tree frame (receive -1 10))
+        (var text framing (text (at frame 0)))
+        (if (same framing "eof") (do (return result)))
+        (if (same framing "error") (do (return (modal_error "Could not read an N command."))))
+        (if (same framing "oversize")
+          (do (set result (modal_error "The N command is too long.")))
+          (do
+            (var text command (text (at frame 1)))
+            (if (eq (byte command (sub (len command) 1)) 13)
+              (do (set command (slice command 0 (sub (len command) 1)))))
+            (if (or (same command "quit") (same command ":q")) (do (return result)))
+            (var tree next (modal_step selected command))
+            (set selected (text (at next 0)))
+            (if (eq result 0) (do (set result (integer (text (at next 1))))))))))
+    (return result))
+)
