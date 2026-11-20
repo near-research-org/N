@@ -1,7 +1,5 @@
 """End-to-end minimum-step search over a closed typed N replay rule set."""
 
-import contextlib
-import io
 import json
 import os
 from pathlib import Path
@@ -54,13 +52,11 @@ class ShortestProofSearch(unittest.TestCase):
             certificate = directory / "Proof.lean"
 
             def cli(*flags, seconds=180):
-                out, err = io.StringIO(), io.StringIO()
-                with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
-                    code = n.main([
-                        "search", str(goal), "--shortest", "--module", "ShortestFixture",
-                        "--seconds", str(seconds), "-o", str(certificate), *flags,
-                    ])
-                return code, json.loads(out.getvalue()) if out.getvalue() else err.getvalue()
+                result = subprocess.run([
+                    ROOT / "n", "search", str(goal), "--shortest", "--module", "ShortestFixture",
+                    "--seconds", str(seconds), "-o", str(certificate), *flags,
+                ], cwd=ROOT, capture_output=True, text=True, timeout=300)
+                return result.returncode, json.loads(result.stdout) if result.stdout else result.stderr
 
             search_path = os.pathsep.join(map(str, [directory, *paths]))
             with patch.dict(os.environ, {"LEAN_PATH": search_path}):
