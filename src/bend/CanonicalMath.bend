@@ -647,15 +647,15 @@ def branch_square(binding: Binding, unknowns: List<&2, String>, values: List<&2,
 def verified_status(+status: String) -> Bool:
   {String.eq(status, "solved") || String.eq(status, "conditional") || String.eq(status, "underdetermined") : Bool}
 
-def square_status(+first: String, +last: String) -> String:
+def combined_status(+first: String, +last: String) -> String:
   Bool.pick(String, {String.eq(first, "underdetermined") || String.eq(last, "underdetermined") : Bool}, "underdetermined",
     Bool.pick(String, {String.eq(first, "conditional") || String.eq(last, "conditional") : Bool}, "conditional", "multiple"))
 
-def combine_squares(+a: Answer, +b: Answer) -> Answer:
+def combine_branches(+a: Answer, +b: Answer) -> Answer:
   match a b:
     case Answer{+first, +sol1, _} Answer{+last, +sol2, _}:
       Bool.pick(Answer, {verified_status(first) && verified_status(last) : Bool},
-        Answer{square_status(first, last), List.append(&2, Branch, sol1, sol2), Nil{}},
+        Answer{combined_status(first, last), List.append(&2, Branch, sol1, sol2), Nil{}},
         Bool.pick(Answer, String.eq(last, "inconsistent"), a,
           Bool.pick(Answer, String.eq(first, "inconsistent"), b,
             Bool.pick(Answer, String.eq(first, "unresolved"), a, b))))
@@ -673,7 +673,7 @@ def choose_root_sign(sign: Sign, zero: Bool, +positive: Answer, +negative: Answe
     case ZeroSign{} _: positive
     case Negative{} _: negative
     case Nonpositive{} _: negative
-    case _ _: combine_squares(negative, positive)
+    case _ _: combine_branches(negative, positive)
 
 def choose_root(proven: Truth, +sign: Sign, +name: String, +radicand: A.Poly,
                 +values: List<&2, A.Poly>, +original: List<&2, A.Poly>, +unknowns: List<&2, String>, +domains: List<&2, Domain>,
@@ -698,10 +698,65 @@ def finish_square(move: SquareMove, +remaining: List<&2, String>, +values: List<
       choose_root(property("nonnegative", poly_sign(radicand, domains)), variable_sign(name, domains),
         name, radicand, values, original, remaining, domains, bindings, conditions)
 
+type FactorMove is Data:
+  NoFactor{}
+  SplitFactor{zero: Binding, index: Nat, quotient: A.Poly}
+
+def factor_parts(log: Bool, +name: String, index: Nat, parts: A.Poly & A.Poly) -> FactorMove:
+  match parts:
+    case Tuple{+coefficient, remainder}:
+      Bool.pick(FactorMove, {A.is_zero(remainder) && A.valid(coefficient) &&
+        Bool.not(A.is_zero(coefficient) || unknown_atoms(name, coefficient)) : Bool},
+        SplitFactor{Binding{name, Some{Bool.pick(A.Poly, log, A.one(), A.zero())}}, index, coefficient}, NoFactor{})
+
+def prefer_factor(a: FactorMove, b: FactorMove) -> FactorMove:
+  match a:
+    case NoFactor{}: b
+    case _: a
+
+def factors_row(rows: List<&2, A.Poly>, +name: String, +index: Nat, acc: FactorMove) -> FactorMove:
+  match rows:
+    case Nil{}: acc
+    case Con{+value, rest}:
+      factors_row(rest, name, (index + 1n : Nat), prefer_factor(acc,
+        prefer_factor(factor_parts(True{}, name, index, A.affine(A.LogVariable{name}, value)),
+          factor_parts(False{}, name, index, A.affine(A.Variable{name}, value)))))
+
+def factor_move(names: List<&2, String>, +rows: List<&2, A.Poly>, acc: FactorMove) -> FactorMove:
+  match names:
+    case Nil{}: acc
+    case Con{name, rest}: factor_move(rest, rows, factors_row(rows, name, 0n, acc))
+
+def replace_row(index: Nat, value: A.Poly, rows: List<&2, A.Poly>) -> List<&2, A.Poly>:
+  match index rows:
+    case _ Nil{}: Nil{}
+    case 0n Con{_, rest}: Con{value, rest}
+    case 1n+p Con{current, rest}: Con{current, replace_row(p, value, rest)}
+
+def factor_branches(move: FactorMove, +remaining: List<&2, String>, +values: List<&2, A.Poly>,
+                    +bindings: List<&2, Binding>, +conditions: List<&2, String>,
+                    +original: List<&2, A.Poly>, +domains: List<&2, Domain>) -> Answer:
+  match move:
+    case NoFactor{}: linear_answer(Eliminated{remaining, values, bindings, conditions}, original, domains)
+    case SplitFactor{zero, index, quotient}:
+      +new = replace_row(index, quotient, values)
+      combine_branches(
+        branch_square(zero, remaining, values, original, domains, bindings, conditions),
+        linear_answer(eliminate(List.length(&2, String, remaining), remaining, new, domains,
+          bindings, conditions, next_move(remaining, new, remaining, domains, NoMove{})), original, domains))
+
+def split_remaining(+square: SquareMove, +remaining: List<&2, String>, +values: List<&2, A.Poly>,
+                    bindings: List<&2, Binding>, conditions: List<&2, String>,
+                    original: List<&2, A.Poly>, domains: List<&2, Domain>) -> Answer:
+  match square:
+    case NoSquare{}: factor_branches(factor_move(remaining, values, NoFactor{}),
+      remaining, values, bindings, conditions, original, domains)
+    case _: finish_square(square, remaining, values, bindings, conditions, original, domains)
+
 def finish_solve(elimination: Elimination, original: List<&2, A.Poly>, +domains: List<&2, Domain>) -> Answer:
   match elimination:
     case Eliminated{+remaining, +values, bindings, conditions}:
-      finish_square(square_move(remaining, values, domains, NoSquare{}),
+      split_remaining(square_move(remaining, values, domains, NoSquare{}),
         remaining, values, bindings, conditions, original, domains)
 
 def linear_solve(+values: List<&2, A.Poly>, +inputs: List<&2, Binding>, +unknowns: List<&2, String>,
