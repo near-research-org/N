@@ -23,6 +23,44 @@ each with its provenance.
 From the repository root. Bend 2 and SymPy are needed
 ([compiler guide](../../src/canonical/README.md)).
 
+To evaluate the full-reach spin-force candidate with one common constituent
+rest-energy unit against the observation catalogue, run
+
+```sh
+uv run --quiet --with sympy==1.14.0 python physics/canonical/rule_suite.py
+```
+
+`.build/physics-rule/report.json` gives each row's calculation, source, and
+any additional physical assumptions. `gaps.txt` lists the remaining steps.
+The accompanying `comparisons.json` evaluates relations between catalogue
+measurements after deriving their coefficients. These include hadron energy
+differences, nuclear binding differences and a two-sided helium ionization
+bound in Rydbergs. Each comparison records the physical approximation it uses.
+The catalogue's measured values enter at scoring time. A compatible lower
+bound on an infinite lifetime is reported separately from finite predictions.
+
+To check the existing Standard Model, gravity and cosmology equations against
+the full observation catalogue with no fitted or measured parameters, run
+
+```sh
+uv run --quiet --with sympy==1.14.0 python physics/canonical/deduced.py
+```
+
+The report at `.build/physics-deduced/report.json` lists blank rows first. Every
+row records the equations or model limits used to decide it. A numerical
+result requires an exact parameter-free consequence of an existing equation,
+with its model assumptions recorded. The observed numbers enter only when
+scoring. The strict FTN gate separately requires a derivation of the physical
+readout.
+
+Existing canonical manifests are also replayed with physical bindings replaced
+by symbols. That replay records the remaining free inputs and any unresolved
+scopes. An exact result in a translation still requires a physical audit before
+scoring. For example, encoding three species as three copies of one supplies
+the species count.
+
+To replay the prior model's translated formulas, run
+
 ```sh
 uv run --quiet --with sympy==1.14.0 python physics/canonical/run.py
 uv run --quiet --with sympy==1.14.0 python physics/canonical/run.py --domain gravity
