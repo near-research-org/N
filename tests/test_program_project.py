@@ -54,7 +54,11 @@ class ProjectBuildTests(unittest.TestCase):
                          receipt["applicationModelSha256"])
         self.assertEqual(hashlib.sha256((image / "compiler.n").read_bytes()).hexdigest(),
                          receipt["pins"]["compilerSha256"])
-        for name in ("codex-harness.nix", "worker-codex.nix"):
+        self.assertEqual((image.parent / "repository-flake.nix").read_bytes(),
+                         (ROOT / "flake.nix").read_bytes())
+        self.assertEqual({path.name for path in image.parent.glob("*.nix")},
+                         {"flake.nix", "repository-flake.nix"})
+        for name in ("hypertui-codex.swift", "n-hypertui-mcp.py"):
             template = ROOT / "src/program/cloud/image" / name
             self.assertEqual((image.parent / name).read_bytes(), template.read_bytes())
         plan = json.loads((self.output / "aws/main.tf.json").read_text(encoding="utf-8"))

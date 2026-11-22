@@ -87,26 +87,313 @@
           };
         }
       );
+      cosmologyPython = pkgs:
+        let
+          lockFile = ./physics/scorer/cosmology/uv.lock;
+          lock = builtins.fromTOML (builtins.readFile lockFile);
+          project = builtins.head (builtins.filter (pkg: pkg.source ? virtual) lock.package);
+          dependencies = map (dep: dep.name + dep.specifier) project.metadata.requires-dist;
+          manifest = pkgs.writeText "cosmology-pyproject.toml" ''
+            [project]
+            name = ${builtins.toJSON project.name}
+            version = ${builtins.toJSON project.version}
+            requires-python = ${builtins.toJSON lock.requires-python}
+            dependencies = ${builtins.toJSON dependencies}
+
+            [tool.uv]
+            package = false
+          '';
+          projectDir = pkgs.runCommand "cosmology-uv-project" { } ''
+            mkdir -p "$out"
+            cp ${manifest} "$out/pyproject.toml"
+            cp ${lockFile} "$out/uv.lock"
+          '';
+        in pkgs.writeShellScriptBin "cosmology-python" ''
+          export UV_PYTHON_DOWNLOADS=never
+          cache="''${XDG_CACHE_HOME:-$HOME/.cache}/n/cosmology"
+          environment="${builtins.baseNameOf (toString projectDir)}/${builtins.baseNameOf (toString pkgs.python312)}"
+          export UV_PROJECT_ENVIRONMENT="''${UV_PROJECT_ENVIRONMENT:-$cache/$environment}"
+          ${pkgs.lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+            export LD_LIBRARY_PATH=${pkgs.lib.makeLibraryPath [
+              pkgs.glibc pkgs.stdenv.cc.cc.lib pkgs.gfortran.cc.lib pkgs.zlib
+            ]}"''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          ''}
+          exec ${pkgs.uv}/bin/uv run --project ${projectDir} --locked \
+            --python ${pkgs.python312}/bin/python3.12 python "$@"
+        '';
+
       cosmologyJob = (
         # The Linux shell the cosmology job runs in on the AWS machine:
         # pinned Python plus the libraries Linux scientific wheels need.
         { pkgs }:
         pkgs.mkShell {
-          packages = with pkgs; [ awscli2 opentofu git jq python312 uv curl zstd gnutar gzip ];
-          LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath [ pkgs.glibc pkgs.stdenv.cc.cc.lib pkgs.gfortran.cc.lib pkgs.zlib ];
-          UV_PYTHON = "${pkgs.python312}/bin/python3.12";
-          UV_PYTHON_DOWNLOADS = "never";
+          packages = with pkgs; [ awscli2 opentofu git jq python312 curl zstd gnutar gzip (cosmologyPython pkgs) ];
         }
       );
+
+      workerTools = bundle: worker: { stdenv, lib }:
+      assert builtins.hashFile "sha256" (bundle + "/source/compiler.n") == worker.pins.compilerSha256;
+      stdenv.mkDerivation {
+        pname = "n-worker-tools";
+        version = builtins.substring 0 12 worker.pins.compilerSha256;
+        src = bundle + "/source";
+        dontConfigure = true;
+        doCheck = true;
+
+        buildPhase = ''
+          runHook preBuild
+          $CC -std=c11 -O2 -I. compiler.c -o n-seed
+          ./n-seed compiler.n stage2.c
+          cmp compiler.c stage2.c
+          $CC -std=c11 -O2 -I. stage2.c -o n-compiler
+          ./n-compiler compiler.n stage3.c
+          cmp stage2.c stage3.c
+          $CC -std=c11 -O2 -I. -Dmain=n_compiler_main -c stage2.c -o compiler.o
+          $CC -std=c11 -O2 -I. -DN_INSPECT_ONLY n_cli.c compiler.o -o N
+          $CC -std=c11 -O2 -I. hypertui.c model.c -o hypertui
+          runHook postBuild
+        '';
+
+        checkPhase = ''
+          runHook preCheck
+          printf ':q\n' | ./hypertui > page.txt
+          grep -q '^URI: hypertui://' page.txt
+          printf '%s\n' 'open compiler.n' 'inspect' 'quit' | ./N > inspection.jsonl
+          test "$(grep -c '"kind":"program"' inspection.jsonl)" -eq 2
+          runHook postCheck
+        '';
+
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 n-compiler "$out/bin/n-compiler"
+          install -Dm755 N "$out/bin/N"
+          install -Dm755 hypertui "$out/bin/hypertui"
+          install -Dm644 n_program.h "$out/include/n_program.h"
+          install -Dm644 n_blob.h "$out/include/n_blob.h"
+          install -Dm644 n_letters.inc "$out/include/n_letters.inc"
+          runHook postInstall
+        '';
+
+        meta.platforms = lib.platforms.linux;
+      };
+
+      workerCodex = { fetchurl, lib, stdenvNoCC }:
+
+      let
+        version = "0.166.0";
+        binary = "codex-x86_64-unknown-linux-musl";
+      in
+      stdenvNoCC.mkDerivation {
+        pname = "codex";
+        inherit version;
+
+        src = fetchurl {
+          url = "https://github.com/openai/codex/releases/download/rust-v${version}/${binary}.tar.gz";
+          hash = "sha256-oL9XLS+T8FbGcSpto0jpYHjchPOIX9e+Z4B+84nLOXg=";
+        };
+
+        unpackPhase = ''
+          runHook preUnpack
+          tar -xzf "$src"
+          runHook postUnpack
+        '';
+        dontConfigure = true;
+        dontBuild = true;
+        dontStrip = true;
+        dontPatchELF = true;
+
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 ${binary} "$out/bin/codex"
+          runHook postInstall
+        '';
+
+        doInstallCheck = stdenvNoCC.buildPlatform.canExecute stdenvNoCC.hostPlatform;
+        installCheckPhase = ''
+          runHook preInstallCheck
+          test "$("$out/bin/codex" --version)" = "codex-cli ${version}"
+          runHook postInstallCheck
+        '';
+
+        meta = {
+          description = "Official Codex CLI release for the AWS worker";
+          homepage = "https://github.com/openai/codex";
+          license = lib.licenses.asl20;
+          mainProgram = "codex";
+          platforms = [ "x86_64-linux" ];
+        };
+      };
+
+      workerBridge = bundle: { patchelf, stdenv, swift }:
+
+      let
+        upstreamRevision = "ac503f7f61067caca0588cf4dc0e44510311ed47";
+        source = bundle + "/hypertui-codex.swift";
+        # near-research-org/hypertui, app/client/Sources/hypertui-codex/main.swift.
+        sourceDigest = "6e238c1db8e86c26d9defefd3abc2e8e865b12cf764ff68a8c8803fa3e94cfa1";
+      in
+      assert builtins.hashFile "sha256" source == sourceDigest;
+      stdenv.mkDerivation {
+        pname = "n-hypertui-codex-bridge";
+        version = builtins.substring 0 12 upstreamRevision;
+        nativeBuildInputs = [ patchelf swift ];
+        disallowedReferences = [ swift ];
+        dontUnpack = true;
+        dontConfigure = true;
+
+        buildPhase = ''
+          runHook preBuild
+          cp ${source} main.swift
+          swiftc -swift-version 5 -O main.swift -o hypertui-codex
+          runHook postBuild
+        '';
+
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 hypertui-codex "$out/bin/hypertui-codex"
+          # The compiler's library paths run through symlinks in the full Swift SDK.
+          # Resolve them to the individual runtime libraries used by the executable.
+          ${stdenv.cc.libc.bin}/bin/ldd "$out/bin/hypertui-codex" > dependencies
+          if grep -q 'not found' dependencies; then
+            cat dependencies >&2
+            exit 1
+          fi
+          rpath="$(
+            awk '$2 == "=>" && $3 ~ /^\// { print $3 }' dependencies |
+              while IFS= read -r library; do
+                dirname "$(readlink -f "$library")"
+              done |
+              sort -u | paste -sd: -
+          )"
+          test -n "$rpath"
+          patchelf --force-rpath --set-rpath "$rpath" "$out/bin/hypertui-codex"
+          runHook postInstall
+        '';
+
+        passthru = { inherit upstreamRevision sourceDigest; };
+        meta.platforms = [ "x86_64-linux" ];
+      };
+
+      workerHarness = bundle: { pkgs, codex, tools, bridge, ... }:
+
+      let
+        account = "n-codex";
+        state = "/var/lib/n-codex";
+        home = "${state}/home";
+        prepareState = ''
+          if [[ "$(id -un)" != "${account}" ]]; then
+            echo "Run this command as the n-codex service account." >&2
+            exit 1
+          fi
+          if ! mountpoint -q ${state} || [[ ! -w ${home} ]]; then
+            echo "The Codex state volume is not ready. Check n-codex-state.service." >&2
+            exit 1
+          fi
+          umask 077
+          export HOME=${home}
+          export CODEX_HOME="$HOME/.codex"
+          unset CODEX_ACCESS_TOKEN CODEX_API_KEY OPENAI_API_KEY
+        '';
+        harness = pkgs.writeShellApplication {
+          name = "n-codex";
+          runtimeInputs = [ pkgs.bubblewrap pkgs.coreutils pkgs.ripgrep pkgs.util-linux ];
+          text = ''
+            ${prepareState}
+            exec ${codex}/bin/codex \
+              -c 'cli_auth_credentials_store="file"' \
+              -c 'forced_login_method="chatgpt"' "$@"
+          '';
+        };
+        provider = pkgs.writeShellScript "n-hypertui-mcp" ''
+          exec ${pkgs.python3}/bin/python3 ${bundle + "/n-hypertui-mcp.py"} \
+            --world-executable ${tools}/bin/hypertui --state ${home}/release.n
+        '';
+        hypertui = pkgs.writeShellApplication {
+          name = "n-hypertui-codex";
+          runtimeInputs = [ pkgs.coreutils pkgs.util-linux ];
+          text = ''
+            if [[ $# -ne 1 ]]; then
+              echo "Usage: n-hypertui-codex PROMPT" >&2
+              exit 2
+            fi
+            ${prepareState}
+            export CODEX=${harness}/bin/n-codex
+            export HYPERTUI_MCP=${provider}
+            unset HYPERTUI_PAGE_FILE HYPERTUI_CODEX_CONFIG_JSON HYPERTUI_INSTRUCTIONS
+            HYPERTUI_RUNTIME_DIR="$(mktemp -d)"
+            export HYPERTUI_RUNTIME_DIR
+            trap 'rm -rf -- "$HYPERTUI_RUNTIME_DIR"' EXIT
+            export HYPERTUI_WORK_DIR="$HYPERTUI_RUNTIME_DIR/work"
+            mkdir "$HYPERTUI_WORK_DIR"
+            cd "$HYPERTUI_WORK_DIR"
+            if [[ ! -s "$CODEX_HOME/models_cache.json" ]]; then
+              timeout 60s "$CODEX" debug models >/dev/null
+            fi
+            ${bridge}/bin/hypertui-codex "$1"
+          '';
+        };
+      in
+      {
+        users.groups.${account}.gid = 1680;
+        users.users.${account} = {
+          isSystemUser = true;
+          group = account;
+          uid = 1680;
+          inherit home;
+        };
+
+        environment.systemPackages = [ harness hypertui ];
+        environment.etc."codex/requirements.toml".text = ''
+          allowed_sandbox_modes = ["read-only", "workspace-write"]
+
+          [permissions.filesystem]
+          deny_read = ["${home}/.codex"]
+        '';
+
+        systemd.services.n-codex-state = {
+          description = "Mount the persistent Codex state volume";
+          wantedBy = [ "multi-user.target" ];
+          wants = [ "fetch-ec2-metadata.service" ];
+          after = [ "fetch-ec2-metadata.service" ];
+          path = [ pkgs.e2fsprogs pkgs.util-linux ];
+          unitConfig.StartLimitIntervalSec = 0;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            Restart = "on-failure";
+            RestartSec = "10s";
+          };
+          script = ''
+            volume="$(cat /etc/ec2-metadata/user-data)"
+            if [[ ! "$volume" =~ ^vol-([a-f0-9]{8}|[a-f0-9]{17})$ ]]; then
+              echo "Missing or invalid Codex state volume ID in EC2 user data." >&2
+              exit 1
+            fi
+            disk="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_vol''${volume#vol-}"
+            test -b "$disk"
+            mkdir -p ${state}
+            if ! mountpoint -q ${state}; then
+              signature="$(wipefs --noheadings --output TYPE "$disk")"
+              case "$signature" in
+                "") mkfs.ext4 -q "$disk" ;;
+                ext4) ;;
+                *) echo "Unexpected filesystem signature on the Codex state volume." >&2; exit 1 ;;
+              esac
+              mount -t ext4 -o nodev,nosuid "$disk" ${state}
+            fi
+            install -d -m 0700 -o ${account} -g ${account} ${home}
+          '';
+        };
+      };
 
       # Used by the portable worker-image bundle without evaluating this flake's other outputs.
       mkWorkerImage = workerNixpkgs: bundle:
         let
           worker = builtins.fromJSON (builtins.readFile (bundle + "/worker.json"));
           pkgs = import workerNixpkgs { inherit (worker) system; };
-          tools = pkgs.callPackage (bundle + "/worker-tools.nix") { };
-          codex = pkgs.callPackage (bundle + "/worker-codex.nix") { };
-          bridge = pkgs.callPackage (bundle + "/worker-hypertui-codex.nix") { };
+          tools = pkgs.callPackage (workerTools bundle worker) { };
+          codex = pkgs.callPackage workerCodex { };
+          bridge = pkgs.callPackage (workerBridge bundle) { };
           configuration = workerNixpkgs.lib.nixosSystem {
             specialArgs = { inherit worker tools codex bridge; };
             modules = [
@@ -120,7 +407,7 @@
                   ...
                 }:
                 {
-                  imports = [ (bundle + "/codex-harness.nix") ];
+                  imports = [ (workerHarness bundle) ];
 
                   nixpkgs.hostPlatform = worker.system;
                   system.stateVersion = "26.05";
@@ -216,6 +503,9 @@
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
           '';
+        };
+        cosmology = pkgs.mkShell {
+          packages = [ (cosmologyPython pkgs) ];
         };
         economics = pkgs.mkShell {
           packages = [ (pkgs.python3.withPackages (ps: [ ps.sympy ps.mpmath ])) ];

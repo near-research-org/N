@@ -77,10 +77,6 @@ def write_worker_image(directory: Path, worker: dict, pins: dict, compiler_sourc
         encoding="utf-8",
     )
     for name in (
-        "worker-tools.nix",
-        "worker-codex.nix",
-        "codex-harness.nix",
-        "worker-hypertui-codex.nix",
         "hypertui-codex.swift",
         "n-hypertui-mcp.py",
     ):

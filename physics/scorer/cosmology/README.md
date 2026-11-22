@@ -6,12 +6,13 @@ add diagonal errors for BAO and supernovae. It runs separately from the catalogu
 marginal-pull report to prevent double counting the same evidence.
 
 ```sh
-uv run --project physics/scorer/cosmology --locked python physics/scorer/cosmology/run.py --install
+nix develop .#cosmology --command cosmology-python physics/scorer/cosmology/run.py --install
 ```
 
 The command checks the pinned data manifest and writes its result beneath
-`checker/work/cosmology-evaluation/`. The project requires Python 3.12; `uv` selects
-it. The first download may take several minutes. All six installed likelihoods use
+`checker/work/cosmology-evaluation/`. The root Nix flake supplies Python 3.12
+and generates the project manifest from `uv.lock`. The first download may take
+several minutes. All six installed likelihoods use
 pinned releases; every downloaded source file is verified against the checked-in
 SHA-256 manifest before evaluation. The code versions and exact dependencies are
 locked in `uv.lock` (Cobaya 3.6.2, CAMB 1.6.6).
@@ -30,7 +31,7 @@ python3 -m unittest discover -s physics/scorer/cosmology/tests -v
 ## Evaluating another point
 
 ```sh
-uv run --project physics/scorer/cosmology --locked python physics/scorer/cosmology/run.py \
+nix develop .#cosmology --command cosmology-python physics/scorer/cosmology/run.py \
   --point '{"H0":70}' --label 'LCDM H0=70 candidate point' \
   --output checker/work/cosmology-candidate
 ```
@@ -81,8 +82,8 @@ The optional cached-data integration checks initialize real likelihoods and test
 scientific-setting changes, external-path rejection, and exact file coverage:
 
 ```sh
-CHECKER_COSMOLOGY_INTEGRATION=1 uv run --project physics/scorer/cosmology --locked \
-  python -m unittest discover -s physics/scorer/cosmology/tests -v
+CHECKER_COSMOLOGY_INTEGRATION=1 nix develop .#cosmology --command \
+  cosmology-python -m unittest discover -s physics/scorer/cosmology/tests -v
 ```
 
 ## Data and assumptions
@@ -131,7 +132,7 @@ arbitrarily to one area. Different scalar coverage prevents a total comparison.
 ## Bounded inference and AWS
 
 ```sh
-uv run --project physics/scorer/cosmology --locked python physics/scorer/cosmology/run.py \
+nix develop .#cosmology --command cosmology-python physics/scorer/cosmology/run.py \
   --mode mcmc --max-samples 100 --output checker/work/cosmology-pilot
 ```
 
@@ -141,7 +142,7 @@ chain and progress files must be inspected before any inference. Production
 inference needs multiple chains, sufficient effective sample sizes and convergence
 diagnostics, plus a reviewed likelihood/model choice.
 
-The checker-owned overlay in `cloud/nix/` imports N's `src/cloud/nix/worker.nix`, replaces only
+The cosmology overlay in the root flake imports `legacy/N/src/cloud/nix/worker.nix`, replaces only
 its asserted job invocation, and preserves its encrypted storage, private IAM,
 SSM-only access and independent shutdown deadline. It does not edit shared N1
 infrastructure. Preparation creates a separate state directory under
