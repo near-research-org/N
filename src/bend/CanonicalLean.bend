@@ -645,11 +645,12 @@ def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: S
       C.join(" ", Bool.pick(String, String.eq(name, varying), replacement, ident(name)),
         substitute_input(rest, varying, replacement))
 
-def nearby_inputs(inputs: List<&2, String>, +varying: String) -> String:
+def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: String) -> String:
   match inputs:
     case Nil{}: ""
     case Con{+name, rest}:
-      C.join(" ", Bool.pick(String, String.eq(name, varying), "nearby", ident(name)), nearby_inputs(rest, varying))
+      C.join(" ", Bool.pick(String, String.eq(name, varying), replacement, ident(name)),
+        substitute_input(rest, varying, replacement))
 
 # The family agrees with the uniquely determined result throughout the
 # approach. The graph may be undefined at the boundary or elsewhere.

@@ -889,6 +889,36 @@ mathematical function after the existence and uniqueness proof is supplied.
 A theorem for division can supply that proof for every pair of inputs with
 `b ≠ 0`.
 
+### Integrate a scope's output
+
+Given a real input `x`, this scope gives the rate `s = 2 * x`. Save it
+as `Rate.n`.
+
+```text
+ε↑x ε↑x ≅ ε↑s
+```
+
+```sh
+bend src/bend/main.bend -- lean Rate.n Rate.lean \
+  --interpretation amount --input x --then s --integrate x
+```
+
+Bend emits `Scope1.Integral start finish total` and
+`Scope1.integral_unique`. To prove the statement, give a family that
+agrees with the uniquely determined output at almost every point
+between the endpoints. Prove that the family is interval-integrable
+and that its signed integral equals `total`. The rate above gives
+`finish^2 - start^2`, the change in the square.
+
+An isolated missing value can be filled in without affecting the
+integral. A nonintegrable rate cannot supply an integral witness.
+When the endpoints coincide, the total is zero. Reversing them
+negates the total.
+
+Use one `--integrate` input per invocation. The other given inputs
+stay fixed and are passed before the endpoints. For tuple outputs,
+the total is a tuple in `--then` order.
+
 ## Historical implementation
 
 The original binary N3D kernel and generated Lean files remain historical
