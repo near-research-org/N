@@ -79,6 +79,12 @@
    {"name": "eta'(958)", "id": "pdg.m002m", "measured_mev": 957.7837638923, "spin": "0", "assumed_mixture": {"ll": "2/3", "ss": "1/3"}, "assumption": "singlet content (u ubar + d dbar + s sbar)/sqrt(3): two thirds light pair, one third strange pair"}
   ]
  },
+ "mass_differences": {
+  "strong.isospin.neutron_proton.borsanyi2015": ["particle.neutron.mass", "particle.proton.mass"],
+  "strong.isospin.sigma.borsanyi2015": ["pdg.s020m", "pdg.s019m"],
+  "strong.isospin.xi.borsanyi2015": ["pdg.s022m", "pdg.s023m"],
+  "strong.isospin.d.borsanyi2015": ["pdg.s031m", "pdg.s032m"]
+ },
  "not_reached": {
   "excited-state masses": {
    "why": "The rule has quark masses and one alignment term per bond. It has no term for a quark pair turning around each other or vibrating, so states above the ground state are out of reach.",
@@ -95,10 +101,6 @@
   "lifetimes": {
    "why": "A lifetime is the inverse of a decay rate; same reason as widths.",
    "ids": ["pdg.s008t", "pdg.s009t", "pdg.s010t", "pdg.s012t", "pdg.s013t", "pdg.s031t", "pdg.s032t", "pdg.s034t", "pdg.s041t", "pdg.s042t", "pdg.s086t", "pdg.s091t", "particle.proton.lifetime_limit", "particle.neutron.lifetime", "pdg.s018t", "pdg.s019t", "pdg.s021t", "pdg.s020t", "pdg.s023t", "pdg.s022t", "pdg.s024t", "pdg.s033t", "pdg.s045t", "pdg.s048t", "pdg.s047t", "pdg.s068t", "pdg.s040t", "pdg.s069t_minus", "pdg.s070t0", "pdg.s063t"]
-  },
-  "charge-state splittings": {
-   "why": "The rule uses one mass for the up and the down quark and has no term for electric charge, so all charge states of a multiplet get the same mass and every splitting would come out as zero.",
-   "ids": ["strong.isospin.neutron_proton.borsanyi2015", "strong.isospin.sigma.borsanyi2015", "strong.isospin.xi.borsanyi2015", "strong.isospin.d.borsanyi2015"]
   },
   "other hadron properties": {
    "why": "Sizes, magnetic moments, the electric dipole moment, the proton decay rate and the Regge curvature (which needs excited states) are not energies of ground-state bonds.",

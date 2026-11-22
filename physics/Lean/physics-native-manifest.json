@@ -1,5 +1,5 @@
 {
-  "scope": "Native FTN physics predictions derived from priorless binary N3D theorems via Lean 4 transpilation.",
+  "scope": "Retained N3D algebra and the proposed physical readings that need a bridge to observations.",
   "modules": [
     {
       "repo": "physics/Lean",
@@ -12,7 +12,7 @@
       "upstream_scripts": [
         "physics/relativity.n"
       ],
-      "description": "Transpiled from physics/relativity.n via Bend 2: Flat-3D log-tick-ratio relativity, Bondi k-factor Doppler product invariance and velocity-time partition beta^2 + (1/gamma)^2 = 1."
+      "description": "Exact algebraic clock identities transpiled from the retained N3D source."
     },
     {
       "repo": "physics/Lean",
@@ -25,17 +25,17 @@
       "upstream_scripts": [
         "physics/cl3_spin.n"
       ],
-      "description": "Transpiled from physics/cl3_spin.n via Bend 2: 3-axis Cl3 multivector spin-force projections, orthogonal pair cancellation, and discrete null cone invariance."
+      "description": "Exact three-axis chain identities transpiled from the retained N3D source."
     },
     {
       "repo": "physics/Lean",
       "module": "PhysicsRunner",
-      "role": "derived",
-      "declaration": "PhysicsRunner.native_prediction_count",
+      "role": "diagnostic",
+      "declaration": "PhysicsRunner.candidate_count",
       "imports_paths": [
         "physics/Lean/.build"
       ],
-      "description": "Minimal Lean executable wrapper emitting JSON lines for native FTN predictions derived strictly from priorless binary N3D theorems.",
+      "description": "Lists proposed readouts of the retained N3D algebra and the physical bridge each one needs. The checked theorem counts the candidates.",
       "upstream_scripts": [
         "physics/relativity.n",
         "physics/cl3_spin.n"

@@ -261,6 +261,10 @@ def validate_catalogue(catalogue):
         ident = entry.get("id")
         if not isinstance(ident, str) or not ident or ident in entries:
             raise ValidationError(f"duplicate or invalid catalogue ID: {ident!r}")
+        prerequisites = entry.get("prerequisites", [])
+        string_list(prerequisites, f"{ident}.prerequisites")
+        if set(prerequisites) - entries.keys():
+            raise ValidationError(f"{ident}: prerequisite observations must appear earlier in the suite")
         entries[ident] = entry
         for key in ("area", "quantity", "units", "tests"):
             if not isinstance(entry.get(key), str) or not entry[key]:

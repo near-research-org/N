@@ -23,6 +23,42 @@ each with its provenance.
 From the repository root. Bend 2 and SymPy are needed
 ([compiler guide](../../src/canonical/README.md)).
 
+To evaluate the full-reach spin-force candidate against the active primary
+experimental readings in `physics/scorer/observations.json`, run
+
+```sh
+uv run --quiet --with sympy==1.14.0 python physics/canonical/rule_suite.py
+```
+
+`.build/physics-rule/report.json` gives each row in suite order with its
+apparatus, reported reading and calculation. `gaps.txt` lists the remaining
+steps. The reported values enter at scoring time.
+
+Pass `--legacy-catalogue` to reproduce the historical evaluation and its
+conditional comparisons in `.build/physics-rule-legacy/`.
+
+To check the existing Standard Model, gravity and cosmology equations against
+the full observation catalogue with no fitted or measured parameters, run
+
+```sh
+uv run --quiet --with sympy==1.14.0 python physics/canonical/deduced.py
+```
+
+The report at `.build/physics-deduced/report.json` lists blank rows first. Every
+row records the equations or model limits used to decide it. A numerical
+result requires an exact parameter-free consequence of an existing equation,
+with its model assumptions recorded. The observed numbers enter only when
+scoring. The strict FTN gate separately requires a derivation of the physical
+readout.
+
+Existing canonical manifests are also replayed with physical bindings replaced
+by symbols. That replay records the remaining free inputs and any unresolved
+scopes. An exact result in a translation still requires a physical audit before
+scoring. For example, encoding three species as three copies of one supplies
+the species count.
+
+To replay the prior model's translated formulas, run
+
 ```sh
 uv run --quiet --with sympy==1.14.0 python physics/canonical/run.py
 uv run --quiet --with sympy==1.14.0 python physics/canonical/run.py --domain gravity

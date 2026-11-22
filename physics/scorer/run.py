@@ -35,7 +35,7 @@ def measurement(obj):
     if value is None:
         return '—'
     prefix = {'upper_limit': '< ', 'lower_limit': '> '}.get(obj.get('kind'), '')
-    result = prefix + numeric(value)
+    result = prefix + str(obj.get('reported_value') or numeric(value))
     if isinstance(error, dict):
         result += f" +{numeric(error['plus'])}/−{numeric(error['minus'])}"
     elif error is not None:
@@ -46,6 +46,8 @@ def measurement(obj):
     elif obj.get('reported_uncertainty'):
         quoted = obj['reported_uncertainty']
         result += f" +{numeric(quoted['plus'])}/−{numeric(quoted['minus'])} ({quoted['kind']}; SD unavailable)"
+    elif obj.get('statistical') is not None:
+        result += f" ± {numeric(obj['statistical'])} (statistical only)"
     elif not prefix:
         result += ' (uncertainty unknown)'
     if prefix and obj.get('confidence_level') is not None:
@@ -105,20 +107,25 @@ def render(report):
                      f'<p class="muted">{esc(counts)}</p>{census_html}</article>')
     body = []
     area_names = set(report['reference']['areas']) | (set(report['theory']['areas']) if report['theory'] else set())
-    for area in sorted(area_names):
+    direct = report.get('direct_observations')
+    sections = [('Observations', entries)] if direct else [
+        (area, [entry for entry in entries if entry['area'] == area]) for area in sorted(area_names)
+    ]
+    for area, section_entries in sections:
         rows = []
-        for e in (entry for entry in entries if entry['area'] == area):
+        for number, e in enumerate(section_entries, start=1):
             r, t = ref[e['id']], theory[e['id']] if theory else None
-            metadata = ' '.join([e.get('note', ''), f"Correlated with: {', '.join(e['correlated_with'])}." if e['correlated_with'] else '',
+            metadata = ' '.join([e.get('setup', ''), e.get('note', ''), f"Correlated with: {', '.join(e['correlated_with'])}." if e['correlated_with'] else '',
                                  f"Joint likelihood: {e['likelihood_group']}." if e.get('likelihood_group') else ''])
             verdicts = r['verdict'] + ('|' + t['verdict'] if t else '')
             units_label = '' if e['units'] == '1' else ' ' + e['units']
-            rows.append(f'<tr data-verdicts="{esc(verdicts)}"><td><strong>{esc(e["quantity"])}</strong><code>{esc(e["id"])}</code><small>Part {esc(e["part"])} · {esc(e["tests"])}</small></td>'
+            title = f'{number}. {e["quantity"]}' if direct else e['quantity']
+            rows.append(f'<tr data-verdicts="{esc(verdicts)}"><td><strong>{esc(title)}</strong><code>{esc(e["id"])}</code><small>Part {esc(e["part"])} · {esc(e["tests"])}</small></td>'
                         f'<td><strong>{esc(measurement(e))}{esc(units_label)}</strong><details><summary>Source and assumptions</summary>{citation(e["source"])}<p>{esc(metadata)}</p></details></td>'
                         f'<td>{prediction_cell(r)}</td><td>{prediction_cell(t) if t else "<span class=open>Not supplied</span>"}</td></tr>')
         area_summaries = []
         for name, result in [('Reference', report['reference']), ('Theory', report['theory'])]:
-            if result:
+            if result and not direct:
                 a = result['areas'].get(area, {'chi2': None, 'scored_entries': 0, 'entries': 0})
                 area_summaries.append(f'{name}: Gaussian χ² {statistic(a["chi2"])} from {a["scored_entries"]}/{a["entries"]} rows; selected-data −2 ln L {statistic(a.get("selected_data_minus2_loglike"))}')
         body.append(f'<section class="area"><h2>{esc(area)}</h2><p class="muted">{esc(" · ".join(area_summaries))}</p><div class="scroll"><table><thead><tr><th>Observation</th><th>Measured</th><th>Reference</th><th>Theory</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div></section>')
@@ -226,32 +233,41 @@ def gaps(report):
             text = str(text).replace('|', '\\|').replace('\n', ' ')
             lines.append(f'| `{ident}` | {verdict} | {text} |')
         lines.append('')
-    lines += ['## Scientific coverage still open', '',
-              '- Parts A, B and C are populated; open reference calculations and incomplete theory predictions remain explicit above.',
-              '- CMB, BAO and supernova evidence uses native likelihoods and an explicit disjoint-data composition policy; no overlapping scalar summaries are silently added.',
-              '- The completed AWS run and costs are recorded under cosmology/reports. Future changes to shared N1 infrastructure require coordination; further runs must retain cost/runtime records.',
-              '', 'Status: sourced catalogue and scoring infrastructure; theory coverage and likelihood gaps are explicit.', '']
+    if report.get('direct_observations'):
+        lines += ['Only the sourced experimental readings in the active suite enter this report.', '']
+    else:
+        lines += ['## Scientific coverage still open', '',
+                  '- Parts A, B and C are populated; open reference calculations and incomplete theory predictions remain explicit above.',
+                  '- CMB, BAO and supernova evidence uses native likelihoods and an explicit disjoint-data composition policy; no overlapping scalar summaries are silently added.',
+                  '- The completed AWS run and costs are recorded under cosmology/reports. Future changes to shared N1 infrastructure require coordination; further runs must retain cost/runtime records.',
+                  '', 'Status: sourced catalogue and scoring infrastructure; theory coverage and likelihood gaps are explicit.', '']
     return '\n'.join(lines)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--catalogue', type=Path, default=HERE / 'catalogue')
-    parser.add_argument('--predictions', type=Path, help='ID-keyed prediction JSON; defaults to ToE/src/predictions.json if present')
+    direct_path = HERE / 'observations.json'
+    parser.add_argument('--catalogue', type=Path, default=direct_path)
+    parser.add_argument('--predictions', type=Path, help='ID-keyed prediction JSON; the historical catalogue can replay the archived predictions')
     parser.add_argument('--reference-only', action='store_true')
     parser.add_argument('--likelihood-report', type=Path, help='Completed reference joint-likelihood evaluation; kept separate from catalogue totals')
     parser.add_argument('--theory-likelihood-report', type=Path, help='Completed theory joint-likelihood evaluation; delta requires a matching reference comparison contract')
     parser.add_argument('--composition-policy', type=Path, help='Reviewed policy for disjoint scalar and full-likelihood data; defaults to the built-in policy only for the built-in catalogue')
     parser.add_argument('--recompute-cosmology', action='store_true', help='Install/verify pinned data and evaluate the six joint cosmology likelihoods with uv')
-    parser.add_argument('--output', type=Path, default=HERE / 'reports')
-    parser.add_argument('--gaps', type=Path, default=HERE / 'GAPS.md')
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--gaps', type=Path)
     args = parser.parse_args(argv)
     try:
+        historical = args.catalogue.resolve() == (HERE / 'catalogue').resolve()
+        direct = args.catalogue.resolve() == direct_path
+        active_output = HERE.parents[1] / '.build' / 'physics-observations'
+        output = args.output or (active_output if direct else HERE / 'reports')
+        gap_path = args.gaps or (output / 'gaps.md' if direct else HERE / 'GAPS.md')
         catalogue = load_catalogue(args.catalogue)
         reference = score(catalogue, {e['id']: e['reference'] for e in catalogue['entries']})
         pred_path = args.predictions
         default_predictions = Path(os.environ.get('TOE_REPO') or HERE.parent / 'ToE') / 'src' / 'predictions.json'
-        if pred_path is None and default_predictions.exists() and not args.reference_only:
+        if pred_path is None and historical and default_predictions.exists() and not args.reference_only:
             pred_path = default_predictions
         if args.reference_only and (args.predictions or args.theory_likelihood_report):
             raise ValidationError('--reference-only cannot be combined with --predictions or --theory-likelihood-report')
@@ -270,13 +286,13 @@ def main(argv=None):
                 raise ValidationError(f'joint cosmology evaluation failed (exit {completed.returncode}); previous reports preserved')
             likelihood_path = likelihood_output / 'result.json'
         default_likelihood = HERE / 'cosmology' / 'reports' / 'reference.json'
-        if likelihood_path is None and args.catalogue.resolve() == (HERE / 'catalogue').resolve() and default_likelihood.exists():
+        if likelihood_path is None and historical and default_likelihood.exists():
             likelihood_path = default_likelihood
         likelihood = load_likelihood_result(likelihood_path) if likelihood_path else None
         theory_likelihood = load_likelihood_result(args.theory_likelihood_report) if args.theory_likelihood_report else None
         comparison = compare_likelihoods(likelihood, theory_likelihood)
         policy_path = args.composition_policy
-        if policy_path is None and args.catalogue.resolve() == (HERE / 'catalogue').resolve():
+        if policy_path is None and historical:
             policy_path = HERE / 'cosmology' / 'composition.json'
         policy = read_json(policy_path) if policy_path else None
         reference_composed = compose_statistics(catalogue, reference, likelihood, policy)
@@ -306,7 +322,7 @@ def main(argv=None):
         if policy_path:
             provenance.append({'file': policy_path.name, 'role': 'composition_policy',
                                'sha256': hashlib.sha256(policy_path.read_bytes()).hexdigest()})
-        report = {'schema_version': 1, 'catalogue': catalogue, 'sources': provenance,
+        report = {'schema_version': 1, 'catalogue': catalogue, 'sources': provenance, 'direct_observations': direct,
                   'reference': reference, 'theory': theory,
                   'reference_likelihood_evaluation': likelihood,
                   'theory_likelihood_evaluation': theory_likelihood, 'likelihood_comparison': comparison,
@@ -320,13 +336,13 @@ def main(argv=None):
         # Render/serialize before touching existing reports; invalid inputs cannot replace them.
         encoded = json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + '\n'
         page, gap_text = render(report), gaps(report)
-        args.output.mkdir(parents=True, exist_ok=True)
-        args.gaps.parent.mkdir(parents=True, exist_ok=True)
-        (args.output / 'report.json').write_text(encoded, encoding='utf-8')
-        (args.output / 'index.html').write_text(page, encoding='utf-8')
-        args.gaps.write_text(gap_text, encoding='utf-8')
+        output.mkdir(parents=True, exist_ok=True)
+        gap_path.parent.mkdir(parents=True, exist_ok=True)
+        (output / 'report.json').write_text(encoded, encoding='utf-8')
+        (output / 'index.html').write_text(page, encoding='utf-8')
+        gap_path.write_text(gap_text, encoding='utf-8')
         print(json.dumps({'catalogue_entries': len(catalogue['entries']), 'reference': reference['summary'],
-                          'theory': theory['summary'] if theory else None, 'report': str(args.output / 'index.html')}, indent=2))
+                          'theory': theory['summary'] if theory else None, 'report': str(output / 'index.html')}, indent=2))
         return 0
     except (OSError, ValueError, KeyError, TypeError) as error:
         print(f'checker: {error}', file=sys.stderr)

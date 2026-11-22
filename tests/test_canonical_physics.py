@@ -500,6 +500,88 @@ class BranchSelectionTests(unittest.TestCase):
 
 @unittest.skipUnless(TOOLCHAIN, "needs Bend 2 and SymPy")
 class ToolchainTests(unittest.TestCase):
+    def test_spin_force_suite_distinguishes_derived_conditional_and_open(self):
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, "-B", str(ROOT / "physics/canonical/rule_suite.py"),
+                 "--legacy-catalogue", "--output", directory], cwd=ROOT,
+                capture_output=True, text=True, timeout=180)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = json.loads((Path(directory) / "report.json").read_text())
+            predictions = json.loads((Path(directory) / "predictions.json").read_text())
+            comparisons = json.loads((Path(directory) / "comparisons.json").read_text())["comparisons"]
+        rows = {r["id"]: r for r in report["rows"]}
+        catalogue = runner.load_scorer().load_catalogue(ROOT / "physics/scorer/catalogue")
+        self.assertEqual(set(rows), {e["id"] for e in catalogue["entries"]})
+        self.assertEqual(report["coverage"]["blank"], sum(r["prediction"] is None for r in rows.values()))
+        self.assertEqual(rows["gravity.gw170817.absolute_speed_difference"]["status"], "candidate")
+        self.assertEqual(predictions["gravity.gw170817.absolute_speed_difference"]["value"], 0)
+        self.assertEqual(rows["strong.isospin.neutron_proton.borsanyi2015"]["status"], "conditional")
+        self.assertEqual(rows["particle.proton.lifetime_limit"]["status"], "conditional bound")
+        self.assertTrue(rows["particle.proton.lifetime_limit"]["bound_compatible"])
+        self.assertNotIn("particle.proton.lifetime_limit", predictions)
+        electron_limit = rows["particle.electron.lifetime_limit"]
+        self.assertEqual(electron_limit["status"], "conditional bound")
+        self.assertNotIn("particle.electron.lifetime_limit", predictions)
+        for ident in ("cp.electron_edm_abs_hff_2023", "cp.neutron_edm_abs_psi_2020"):
+            self.assertEqual(rows[ident]["status"], "conditional")
+            self.assertEqual(predictions[ident]["value"], 0)
+            self.assertTrue(rows[ident]["bound_compatible"])
+        helium = next(c for c in comparisons if c["model"] == "Correlated helium ionization interval")
+        self.assertGreater(helium["lower"], 1.8064)
+        self.assertLess(helium["upper"], 1.898)
+        self.assertLess(helium["lower"], helium["upper"])
+        self.assertIsNone(rows["atomic.ionization.he.neutral"]["prediction"])
+        self.assertEqual(sum(c["model"] == "Shared liquid-drop coefficients" for c in comparisons), 21)
+        self.assertEqual(rows["em.alpha_zero"]["status"], "conditional")
+        self.assertAlmostEqual(predictions["em.alpha_zero"]["value"], 1 / 137, places=15)
+        self.assertEqual(rows["em.alpha_zero"]["verdict"], "fail")
+        calculation = rows["em.alpha_zero"]["derivations"][0]["calculation"]
+        self.assertEqual(calculation["effect_of_doubling_static_strength"]["factor_in_alpha"], "2")
+        self.assertEqual(predictions["gravity.llr.dotG_over_G_2021"]["value"], 0.0)
+        self.assertEqual(predictions["gravity.double_pulsar.shapiro_shape_ratio"]["value"], 1.0)
+        self.assertEqual(predictions["weak.neutron_lifetime_beam_minus_bottle"]["value"], 0.0)
+        self.assertEqual(predictions["qed.electron_anomaly_rb2020_history"]["value"], 0.0)
+        self.assertEqual(predictions["qed.muon_anomaly_2025"]["value"], 0.0)
+        self.assertAlmostEqual(predictions["quantum.chsh.aspect1982"]["value"], 2 * 2**0.5, places=12)
+        self.assertEqual(predictions["cosmology.n_s"]["value"], 1.0)
+        self.assertEqual(predictions["cosmology.cmb_mu_abs_limit"]["value"], 0.0)
+        self.assertEqual(predictions["cosmology.cmb_y_abs_limit"]["value"], 0.0)
+        self.assertEqual(sum(report["coverage"]["gaps_by_category"].values()), report["coverage"]["blank"])
+        self.assertTrue(all(r["why_blank"] and r["gap_category"] for r in rows.values() if r["prediction"] is None))
+
+    def test_deduced_run_audits_every_domain(self):
+        # Iterating the catalogue with only the spin-force calculator used to
+        # leave complete model domains untouched.
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            result = subprocess.run(
+                [sys.executable, "-B", str(ROOT / "physics/canonical/deduced.py"),
+                 "--output", str(output)],
+                cwd=ROOT, text=True, capture_output=True, timeout=120, check=False)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            report = json.loads((output / "report.json").read_text())
+            predictions = json.loads((output / "predictions.json").read_text())
+        scorer = runner.load_scorer()
+        catalogue = scorer.load_catalogue(ROOT / "physics/scorer/catalogue")
+        rows = {row["id"]: row for row in report["rows"]}
+        self.assertEqual(len(rows), len(report["rows"]))
+        self.assertEqual(set(rows), {entry["id"] for entry in catalogue["entries"]})
+        for ident, row in rows.items():
+            self.assertTrue(row["models"], ident)
+            if row["prediction"] is None:
+                self.assertTrue(row["why_blank"], ident)
+                self.assertNotIn(ident, predictions)
+            else:
+                self.assertEqual(predictions[ident]["input_ids"], [])
+        self.assertEqual(predictions["ckm.first_row_unitarity_pdg2025"]["value"], 1.0)
+        self.assertEqual(predictions["relativity.ives_stilwell.botermann2014"]["value"], 0.0)
+        self.assertEqual(predictions["cosmology.cmb_temperature_evolution_beta_2014"]["value"], 0.0)
+        self.assertNotIn("cosmology.N_eff_planck_bao", predictions)
+        hydrogen = rows["atomic.hydrogen_1s2s_2013"]["symbolic_n_replay"]
+        self.assertIn("planck_constant", hydrogen["expression"])
+        self.assertNotIn("atomic.hydrogen_1s2s_2013", predictions)
+
     def test_expressed_rows_are_computed_through_bend_and_scored(self):
         work = Workspace(self)
         code, out, error = work.run()

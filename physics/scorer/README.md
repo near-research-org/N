@@ -10,12 +10,29 @@ From the repository root, with Python 3.9 or later:
 python3 physics/scorer/run.py
 ```
 
-This validates the catalogue, scores the reference, reads
-`ToE/src/predictions.json` if present, and writes
-[the scorecard](reports/index.html), [the JSON report](reports/report.json), and
-[the gaps](GAPS.md). It requires no network or installed packages. If Claude's
-predictions are absent, the report says so; the checker never infers predictions
-from prose or old suite verdicts.
+This reads the active [observation suite](observations.json) in file order and
+writes the scorecard, JSON report and gaps under `.build/physics-observations/`.
+It requires no network or installed packages. Supply
+`--predictions` to score a model's outputs against the active measurements.
+
+An active row gives the experimental setup, the reported reading and its
+uncertainty. A primary paper's measured line center may include ordinary
+calibration and statistical reduction, which the row records. Adjusted
+constants, fitted law parameters, model-derived limits and historical
+theory comparisons belong in the historical catalogue. A new experiment
+enters the active suite when its apparatus and reported outcome are sourced.
+The suite introduces one photon on a beam splitter, then the electron and
+proton in separate traps, then those constituents bound as hydrogen. The two
+trap observations are independent. Hydrogen starts with the ground-state
+transition before the transitions involving excited states. Each
+`prerequisites` entry names earlier observations that introduce the relevant
+systems and readouts. The ordering uses no earlier measured value as a model input.
+
+Replay the historical catalogue and its archived predictions explicitly:
+
+```sh
+python3 physics/scorer/run.py --catalogue physics/scorer/catalogue
+```
 
 To score another file or explicitly score only the reference:
 
@@ -184,7 +201,7 @@ To recompute the likelihoods and regenerate the whole report in one command
 (requires `uv`; first run installs pinned packages and verifies downloaded data):
 
 ```sh
-python3 physics/scorer/run.py --recompute-cosmology
+python3 physics/scorer/run.py --catalogue physics/scorer/catalogue --recompute-cosmology
 ```
 
 To compare another model's evaluated cosmology likelihoods, supply its receipt:

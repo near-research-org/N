@@ -1,9 +1,4 @@
-"""Strict observation gate for the current full-system FTN interpretation.
-
-The archived numerical model is not an FTN derivation. Run its frozen
-comparisons as context, but never promote their values to FTN predictions.
-An empty FTN prediction set is missing interpretation, not 373 refutations.
-"""
+"""Strict observation gate for the current full-system FTN interpretation."""
 from collections import Counter
 import hashlib
 import json
@@ -46,18 +41,29 @@ def catalogue_comparison(model, entry):
 
 def physics(root, output, derivations=None):
     contract = json.loads((root / "benchmarks/empirical-contract.json").read_text())
+    scorer = root / "physics/scorer"
+    suite_path = scorer / "observations.json"
+    sys.path.insert(0, str(scorer))
+    try:
+        from scoring import load_catalogue, score
+        catalogue = load_catalogue(suite_path)
+    finally:
+        sys.path.pop(0)
+    observation_ids = {entry["id"] for entry in catalogue["entries"]}
     live_models = []
     for record in (derivations or {}).get("records", []):
         if not record["manifest"].startswith("physics/") or record["status"] not in ("checked", "proved"):
             continue
         for row in record.get("evaluation_result", {}).get("rows", []):
+            if row.get("id") not in observation_ids:
+                continue
             live_models.append({"module": record["module"], "scope": record["role"],
                                 "source_sha256": record["sha256"], "calculation": row,
                                 "missing_premise": record.get("missing_premise", record.get("frontier", ""))})
     ftn_predictions = {}
     for m in live_models:
         calc = m["calculation"]
-        if (m.get("scope") == "derived" or calc.get("is_ftn_prediction")) and calc.get("status") == "derived" and "id" in calc:
+        if m.get("scope") == "derived" and calc.get("status") == "derived" and "id" in calc:
             val = calc.get("value", calc.get("model_value"))
             if isinstance(val, (int, float)):
                 ftn_predictions[calc["id"]] = {
@@ -72,61 +78,36 @@ def physics(root, output, derivations=None):
                     },
                     "note": calc.get("note", f"Derived from {m['module']}"),
                 }
-    scorer = root / "physics/scorer"
-    sys.path.insert(0, str(scorer))
-    try:
-        from scoring import load_catalogue, read_json, score
-        catalogue = load_catalogue(scorer / "catalogue")
-        strict = score(catalogue, ftn_predictions)
-        prior_path = root / "physics/ToE/src/predictions.json"
-        prior_predictions = read_json(prior_path)
-        prior = score(catalogue, prior_predictions)
-    finally:
-        sys.path.pop(0)
+    strict = score(catalogue, ftn_predictions)
     rows = []
-    for entry in catalogue["entries"]:
+    for number, entry in enumerate(catalogue["entries"], start=1):
         pred = ftn_predictions.get(entry["id"])
         status = "derived" if pred else "missing_interpretation"
         rows.append({
-            "id": entry["id"], "area": entry["area"], "quantity": entry["quantity"],
+            "row": number, "id": entry["id"], "area": entry["area"], "quantity": entry["quantity"],
+            "prerequisites": entry.get("prerequisites", []),
             "observation": {k: entry.get(k) for k in
-                            ("value", "uncertainty", "units", "kind", "source", "note")},
+                            ("value", "reported_value", "uncertainty", "statistical", "units",
+                             "kind", "setup", "source", "note")},
             "status": status,
             "ftn_prediction": pred["value"] if pred else None,
-            "legacy_model_prediction": prior_predictions.get(entry["id"]),
             "live_lean_model_calculations": [catalogue_comparison(m, entry) for m in live_models
                                              if m["calculation"].get("id") == entry["id"]],
             "frontier": contract["physics"]["frontier_by_area"].get(
                 entry["area"], contract["physics"]["default_frontier"]),
         })
-    snapshot_path = root / "physics/ToE/src/suite/results.json"
-    snapshot = json.loads(snapshot_path.read_text())
-    # These overlap the main catalogue and include qualitative/model-internal
-    # tests. Preserve them without counting them as independent observations.
-    exploratory = [dict(row, status="missing_interpretation", ftn_prediction=None)
-                   for row in snapshot]
     refutations = sum(r.get("verdict") == "fail" for r in strict.get("rows", []))
     report = {
         "status": "proved" if len(ftn_predictions) == len(rows) and refutations == 0 else "missing_interpretation",
         "scope": "full-system",
         "summary": {"catalogue_rows": len(rows), "ftn_predictions": len(ftn_predictions),
                     "missing_interpretation": len(rows) - len(ftn_predictions), "ftn_refutations": refutations,
-                    "preserved_exploratory_rows": len(exploratory),
                     "live_lean_model_rows": len(live_models),
                     "catalogue_rows_with_live_model_calculation": sum(bool(r["live_lean_model_calculations"]) for r in rows)},
         "rows": rows,
         "live_model_calculations": live_models,
         "strict_scorer": strict,
-        "prior_model_comparison": {
-            "provenance": "Fresh scoring of frozen prior-model predictions; not a fresh model simulation or an FTN derivation",
-            "predictions_sha256": digest(prior_path), "result": prior,
-        },
-        "exploratory_snapshot": {
-            "provenance": "Preserved earlier ToE results, not rerun; overlapping/qualitative rows are not added to catalogue totals",
-            "sha256": digest(snapshot_path), "rows": exploratory,
-        },
-        "data_hashes": {str(p.relative_to(root)): digest(p)
-                        for p in sorted((scorer / "catalogue").glob("*.json"))},
+        "data_hashes": {str(suite_path.relative_to(root)): digest(suite_path)},
     }
     write(output / "physics.json", report)
     return {"status": report["status"], "summary": report["summary"],
