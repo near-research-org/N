@@ -106,6 +106,10 @@ def _emit_resolved(source, *, reading="real", namespace=None, inputs=(), results
                 ode_state, ode_slope, ode_time, scope)) or reading != "real":
             raise LeanEmitError("Typed scopes preserve their input domains and accept only a namespace override.")
         args = [namespace] if namespace is not None else []
+    if _statement_only:
+        if not typed:
+            raise LeanEmitError("Statement-only emission requires a typed N scope.")
+        args = [namespace or namespace_for(source).removeprefix("NCanonical."), "--statement-only"]
     driver = root / "src/bend" / ("TypedMain.bend" if typed else "main.bend")
     executable = find_bend(bend)
     frontend = _cached_bend_main(root, executable)

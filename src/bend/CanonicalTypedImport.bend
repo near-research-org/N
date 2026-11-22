@@ -127,7 +127,7 @@ def scope_source(scope: Scope) -> String:
   match scope:
     case Equality{left, right, _, _, _}: "ε ↑ " ++ left ++ " ≅ ε ↑ " ++ right ++ "\n"
 
-def declarations(scope: Scope) -> String:
+def declarations(scope: Scope, with_proof: Bool) -> String:
   match scope:
     case Equality{_, _, origin, levels, statement}:
       "open Lean Elab Command in\n" ++

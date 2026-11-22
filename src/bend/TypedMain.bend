@@ -29,21 +29,21 @@ def import_file(record: String, output: String) -> IO(Unit):
     contents : Bytes.Bytes <- CLI.read_all_bytes(record)
     import_row(record_line(String.lines(Bytes.to_string(contents))), output)
 
-def emit_checked(valid: Bool, scope: Typed.Scope, namespace: String, output: String) -> IO(Unit):
+def emit_checked(valid: Bool, scope: Typed.Scope, namespace: String, output: String, with_proof: Bool) -> IO(Unit):
   match valid:
     case False{}: IO.die(Unit, 1, "the N source differs from its imported scope; reimport the Lean statement")
     case True{}:
-      CLI.emit_scoped_lean(L.finalize_message("", L.full_namespace(namespace), Typed.declarations(scope)), Nil{}, Some{output})
+      CLI.emit_scoped_lean(L.finalize_message("", L.full_namespace(namespace), Typed.declarations(scope, with_proof)), Nil{}, Some{output})
 
 def emit_scope(found: Maybe<&2, Typed.Scope>, decoded: C.UTFState,
-               +namespace: String, output: String) -> IO(Unit):
+               +namespace: String, output: String, with_proof: Bool) -> IO(Unit):
   match found decoded:
     case Some{+scope} C.UTF{True{}, 0, _, _, reversed}:
       emit_checked({L.namespace_valid(String.split(namespace, '.')) &&
-          String.eq(String.reverse(reversed), Typed.scope_source(scope)) : Bool}, scope, namespace, output)
+          String.eq(String.reverse(reversed), Typed.scope_source(scope)) : Bool}, scope, namespace, output, with_proof)
     case _ _: IO.die(Unit, 1, "invalid typed N scope")
 
-def emit_file(+source: String, output: String, namespace: String) -> IO(Unit):
+def emit_file(+source: String, output: String, namespace: String, with_proof: Bool) -> IO(Unit):
   do IO<Unit>:
     contents : Bytes.Bytes <- CLI.read_all_bytes(source)
     metadata : Bytes.Bytes <- CLI.read_all_bytes(source ++ ".scope")
@@ -53,9 +53,11 @@ def emit_file(+source: String, output: String, namespace: String) -> IO(Unit):
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{"from-lean", Con{record, Con{output, Nil{}}}}: import_file(record, output)
-    case Con{"lean", Con{+source, Con{output, Nil{}}}}: emit_file(source, output, L.path_namespace(source))
-    case Con{"lean", Con{source, Con{output, Con{namespace, Nil{}}}}}: emit_file(source, output, namespace)
-    case _: IO.die(Unit, 2, "usage: TypedMain.bend from-lean RECORD OUT.n | lean SOURCE.n OUT.lean [NAMESPACE]")
+    case Con{"lean", Con{+source, Con{output, Nil{}}}}: emit_file(source, output, L.path_namespace(source), True{})
+    case Con{"lean", Con{source, Con{output, Con{namespace, Nil{}}}}}: emit_file(source, output, namespace, True{})
+    case Con{"lean", Con{source, Con{output, Con{namespace, Con{"--statement-only", Nil{}}}}}}:
+      emit_file(source, output, namespace, False{})
+    case _: IO.die(Unit, 2, "usage: TypedMain.bend from-lean RECORD OUT.n | lean SOURCE.n OUT.lean [NAMESPACE [--statement-only]]")
 
 def main() -> IO(Unit):
   do IO<Unit>:
