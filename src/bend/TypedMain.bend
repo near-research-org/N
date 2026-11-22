@@ -1,6 +1,7 @@
 import Base
 import bend-kit-bytes@0.3.2.0/bytes.bend as Bytes
 import ./Canonical.bend as C
+import ./ConjectureMarker.bend as Marker
 import ./CanonicalLean.bend as L
 import ./CanonicalTypedImport.bend as Typed
 import ./main.bend as CLI
@@ -18,7 +19,7 @@ def from_record(found: Maybe<&2, Typed.Scope>, row: String, +output: String) -> 
     case None{}: IO.die(Unit, 1, "invalid typed Lean equality scope")
     case Some{scope}:
       do IO<Unit>:
-        _ : Unit <- CLI.write_all(output, Typed.scope_source(scope))
+        _ : Unit <- CLI.write_all(output, Marker.for_file(output, Typed.scope_source(scope)))
         CLI.write_all(output ++ ".scope", "N scope 1\n" ++ row ++ "\n")
 
 def import_row(+row: String, output: String) -> IO(Unit):
@@ -48,7 +49,7 @@ def emit_file(+source: String, output: String, namespace: String, with_proof: Bo
     contents : Bytes.Bytes <- CLI.read_all_bytes(source)
     metadata : Bytes.Bytes <- CLI.read_all_bytes(source ++ ".scope")
     emit_scope(Typed.read(String.split(record_line(String.lines(Bytes.to_string(metadata))), '\t')),
-      C.utf_go(Bytes.to_string(contents), C.UTF{True{}, 0, 0, 0, ""}), namespace, output)
+      Marker.normalize(source, C.utf_go(Bytes.to_string(contents), C.UTF{True{}, 0, 0, 0, ""})), namespace, output)
 
 def dispatch(args: List<String>) -> IO(Unit):
   match args:

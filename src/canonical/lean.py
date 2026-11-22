@@ -180,6 +180,8 @@ def emit_lean(ir, *, source_name="", namespace="NCanonical.Source", **options):
         if source.name.endswith(".conjecture.n"):
             source = source.with_name(source.name.removesuffix(".conjecture.n") + ".n")
         source.write_text("\n".join(lines) + "\n", encoding="utf-8")
+        if "typed_scope" in ir:
+            Path(str(source) + ".scope").write_text(SCOPE_HEADER + ir["typed_scope"] + "\n", encoding="utf-8")
         return emit_source(source, namespace=namespace, **options)
 
 
