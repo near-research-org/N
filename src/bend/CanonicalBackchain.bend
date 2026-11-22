@@ -45,6 +45,9 @@ def relation_key(goal: L.Comparison) -> String:
 def key(goal: L.Comparison) -> String:
   relation_key(L.normal_order(goal))
 
+def key(goal: L.Comparison) -> String:
+  relation_key(L.normal_order(goal))
+
 def insert_key(+item: String, +set: List<&2, String>) -> List<&2, String>:
   Bool.pick(List<&2, String>, List.contains(~String, ~String.eq, set, item), set, Con{item, set})
 

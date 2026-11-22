@@ -349,6 +349,9 @@ def emit_declarations(order: Bool, products: Bool, sequent: Lemmas.Sequent, read
 def adapters(order: Bool, products: Bool) -> String:
   Bool.pick(String, products, product_adapter() ++ inverse_adapter(), "") ++ Bool.pick(String, order, lean_adapter(), "")
 
+def adapters(order: Bool, products: Bool) -> String:
+  Bool.pick(String, products, product_adapter() ++ inverse_adapter(), "") ++ Bool.pick(String, order, lean_adapter(), "")
+
 def declarations(+sequent: Lemmas.Sequent, reading: L.Reading, library: List<&2, Lemmas.Candidate>) -> String:
   +products = Lemmas.sequent_product(sequent)
   +order = Lemmas.sequent_order(sequent)

@@ -169,6 +169,17 @@ def negatedAtom (e : Expr) : Option Expr :=
       e.getAppArgs[0]! e.getAppArgs[1]! e.getAppArgs[2]!)
   else none
 
+def connective (e : Expr) : Option String :=
+  if e.isAppOfArity ``Iff 2 then some "|"
+  else if e.isAppOfArity ``And 2 then some "&"
+  else none
+
+def negatedAtom (e : Expr) : Option Expr :=
+  if e.isAppOfArity ``Not 1 then some e.getAppArgs[0]!
+  else if e.isAppOfArity ``Ne 3 then some (mkApp3 (mkConst ``Eq e.getAppFn.constLevels!)
+      e.getAppArgs[0]! e.getAppArgs[1]! e.getAppArgs[2]!)
+  else none
+
 def comparison (encode : Expr → Array Expr → MetaM (Option (List Spin)))
     (e : Expr) (vars : Array Expr) : MetaM (Option (String × List Spin × List Spin)) := do
   let negated := negatedAtom e
