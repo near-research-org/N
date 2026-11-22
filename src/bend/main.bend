@@ -830,10 +830,27 @@ def parse_named(parsed: C.Compilation, +path: String, +request: Request) -> IO(U
         Auto.single_definition(scopes, entry), scopes)
       link_locally(named, path, directory, entry, request)
 
-def compile_source(parsed: C.Compilation, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
+def redundancy_options(request: Request) -> List<&2, L.Option>:
+  match request:
+    case LeanN{_, options}: options
+    case _: Nil{}
+
+def validated_source(error: String, compact: Bool, +parsed: C.Compilation, path: String, request: Request) -> IO(Unit):
+  match error compact parsed:
+    case "" True{} C.Compiled{document, scopes, statements}: report_source(document, scopes, statements, path, request)
+    case "" False{} _: parse_named(parsed, path, request)
+    case _ _ _: IO.die(Unit, 1, error)
+
+def validate_source(+parsed: C.Compilation, compact: Bool, +path: String, +request: Request) -> IO(Unit):
   match parsed:
-    case C.Compiled{document, scopes, statements}: report_source(document, scopes, statements, path, request)
-    case C.Rejected{_}: parse_named(Words.compile(decoded), path, request)
+    case C.Compiled{items, _, _}: validated_source(Bool.pick(String, L.is_conjecture_file(path), "",
+      Redundancy.scopes(items, redundancy_options(request))), compact, parsed, path, request)
+    case C.Rejected{error}: IO.die(Unit, 1, error)
+
+def compile_source(+parsed: C.Compilation, decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
+  match parsed:
+    case C.Compiled{_, _, _}: validate_source(parsed, True{}, path, request)
+    case C.Rejected{_}: validate_source(Words.compile(decoded), False{}, path, request)
 
 def run_decoded(+decoded: C.UTFState, path: String, request: Request) -> IO(Unit):
   compile_source(C.compile_unicode(decoded), decoded, path, request)
