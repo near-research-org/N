@@ -505,10 +505,131 @@ def compile_lean(result: C.Compilation, path: String, output: Maybe<&2, String>,
     case C.Compiled{document, _, _}:
       report_lean(L.emit(document, path, args), output)
 
+type ProofTask is Data:
+  LoadProof{module: String}
+  EmitProof{module: String, lean: String}
+
+type ProofBuild is Data:
+  ProofBuild{tasks: List<&2, ProofTask>, active: List<&2, String>, done: List<&2, String>, lean: String}
+
+def schedule_proofs(imports: List<&2, String>, rest: List<&2, ProofTask>) -> List<&2, ProofTask>:
+  match imports:
+    case Nil{}: rest
+    case Con{name, more}: Con{LoadProof{name}, schedule_proofs(more, rest)}
+
+def proof_document(parsed: Result<&2, &2, String, Chain.Document>, +module: String, plan: ProofBuild) -> IO(ProofBuild):
+  match parsed plan:
+    case Fail{error} _: IO.die(ProofBuild, 1, error)
+    case Done{Chain.Document{imports, source}} ProofBuild{rest, active, done, lean}:
+      IO.pure(ProofBuild, ProofBuild{schedule_proofs(imports, Con{EmitProof{module, source}, rest}), Con{module, active}, done, lean})
+
+def load_proof(seen: Bool, recursive: Bool, +directory: String, +module: String, plan: ProofBuild) -> IO(ProofBuild):
+  match seen recursive:
+    case True{} _: IO.pure(ProofBuild, plan)
+    case False{} True{}: IO.die(ProofBuild, 1, "cyclic N proof import at " ++ module)
+    case False{} False{}:
+      do IO<ProofBuild>:
+        raw : Bytes.Bytes <- read_all_bytes(directory ++ module ++ ".chain.n")
+        proof_document(Chain.parse(module, raw), module, plan)
+
+def build_proofs(fuel: Nat, +directory: String, plan: ProofBuild, output: Maybe<&2, String>) -> IO(Unit):
+  match fuel plan:
+    case _ ProofBuild{Nil{}, _, _, lean}: emit_target(output, lean)
+    case 0n _: IO.die(Unit, 1, "N proof import graph exceeded the module limit")
+    case 1n+fp ProofBuild{Con{EmitProof{module, source}, rest}, Con{_, active}, done, lean}:
+      build_proofs(fp, directory, ProofBuild{rest, active, Con{module, done}, lean ++ source}, output)
+    case 1n+fp ProofBuild{Con{LoadProof{+module}, rest}, +active, +done, lean}:
+      do IO<Unit>:
+        next : ProofBuild <- load_proof(Chain.exists_name(done, module), Chain.exists_name(active, module), directory, module,
+          ProofBuild{rest, active, done, lean})
+        build_proofs(fp, directory, next, output)
+    case _ _: IO.die(Unit, 2, "invalid N proof import state")
+
+def run_valid_chain(valid: Bool, directory: String, module: String, output: Maybe<&2, String>) -> IO(Unit):
+  match valid:
+    case False{}: IO.die(Unit, 1, "a .chain.n filename must start with a letter and contain only letters, digits, and underscores")
+    case True{}:
+      build_proofs(4096n, directory, ProofBuild{[LoadProof{module}], Nil{}, Nil{}, Chain.preamble()}, output)
+
+def run_chain(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match args:
+    case Nil{}:
+      +name = L.filename(String.split(path, '/'))
+      +module = String.take(name, Nat.sub(String.length(name), 8n))
+      run_valid_chain(Chain.identifier(module), String.take(path, Nat.sub(String.length(path), String.length(name))), module, output)
+    case _: IO.die(Unit, 2, ".chain.n proof files supply their own types and assumptions")
+
+def auto_filename(+name: String) -> Bool:
+  {String.ends_with(name, ".auto.n") &&
+    Chain.identifier(String.take(name, Nat.sub(String.length(name), 7n))) : Bool}
+
+def accept_auto(parsed: Result<&2, &2, String, Auto.Definition>) -> IO(Auto.Definition):
+  match parsed:
+    case Fail{message}: IO.die(Auto.Definition, 1, message)
+    case Done{defn}: IO.pure(Auto.Definition, defn)
+
+def auto_library_entry(valid: Bool, directory: String, +name: String) -> IO(List<&2, Auto.Definition>):
+  match valid:
+    case False{}: IO.pure(List<&2, Auto.Definition>, Nil{})
+    case True{}:
+      do IO<List<&2, Auto.Definition>>:
+        raw : Bytes.Bytes <- read_all_bytes(directory ++ name)
+        defn : Auto.Definition <- accept_auto(Auto.parse(raw, name))
+        return [defn]
+
+def auto_library(names: List<&2, String>, +directory: String, +entry: String,
+                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
+  match names:
+    case Nil{}: IO.pure(List<&2, Auto.Definition>, List.reverse(&2, Auto.Definition, definitions))
+    case Con{+name, rest}:
+      do IO<List<&2, Auto.Definition>>:
+        next : List<&2, Auto.Definition> <- auto_library_entry(
+          {auto_filename(name) && Bool.not(String.eq(name, entry)) : Bool}, directory, name)
+        auto_library(rest, directory, entry, List.append(&2, Auto.Definition, next, definitions))
+
+def auto_emit(result: Result<&2, &2, String, String>, output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case Fail{message}: IO.die(Unit, 1, message)
+    case Done{lean}: emit_target(output, lean)
+
+def listed_auto(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String, +entry: String,
+                root: Auto.Definition, output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case Fail{_}: IO.die(Unit, 1, "cannot read the N library beside " ++ entry)
+    case Done{names}:
+      do IO<Unit>:
+        definitions : List<&2, Auto.Definition> <- auto_library(names, directory, entry, Nil{})
+        auto_emit(Auto.generate(root, definitions), output)
+
+def auto_start(valid: Bool, path: String, +directory: String, +entry: String, output: Maybe<&2, String>) -> IO(Unit):
+  match valid:
+    case False{}: IO.die(Unit, 1, "an .auto.n filename must start with a letter and contain only letters, digits, and underscores")
+    case True{}:
+      do IO<Unit>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        root : Auto.Definition <- accept_auto(Auto.parse(raw, entry))
+        names : Result<&1, &1, U32 & String, List<&2, String>> <- Fs.list_dir(directory ++ ".")
+        listed_auto(names, directory, entry, root, output)
+
+def run_auto(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match args:
+    case Nil{}:
+      +name = L.filename(String.split(path, '/'))
+      auto_start(auto_filename(name), path, String.take(path, Nat.sub(String.length(path), String.length(name))),
+        name, output)
+    case _: IO.die(Unit, 2, ".auto.n files define closed N amounts")
+
+def run_lean_source(auto: Bool, chain: Bool, +path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match auto chain:
+    case True{} _: run_auto(path, output, args)
+    case False{} True{}: run_chain(path, output, args)
+    case False{} False{}:
+      do IO<Unit>:
+        raw : Bytes.Bytes <- read_all_bytes(path)
+        compile_lean(C.compile(raw), path, output, args)
+
 def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
-  do IO<Unit>:
-    raw : Bytes.Bytes <- read_all_bytes(path)
-    compile_lean(C.compile(raw), path, output, args)
+  run_lean_source(String.ends_with(path, ".auto.n"), String.ends_with(path, ".chain.n"), path, output, args)
 
 def usage() -> String:
   "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | explain FILE.n [OPTIONS] | solve FILE.n [OPTIONS] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | from-lean RECORD [OUT.n] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
