@@ -1,5 +1,6 @@
 """A model proposes a dataclass, Python checks its evidence, and Jev grades it."""
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Generator, Mapping, Sequence
+from contextlib import closing
 from dataclasses import asdict, fields, is_dataclass
 from inspect import Parameter, signature
 import json
@@ -10,28 +11,28 @@ Output = TypeVar("Output")
 JSON_TYPES = {str: "string", int: "integer", bool: "boolean", float: "number"}
 
 
-def schema(kind):
+def _schema(kind):
     if kind in JSON_TYPES:
         return {"type": JSON_TYPES[kind]}
     if get_origin(kind) is list:
-        return {"type": "array", "items": schema(get_args(kind)[0])}
+        return {"type": "array", "items": _schema(get_args(kind)[0])}
     if is_dataclass(kind):
         hints = get_type_hints(kind)
-        props = {f.name: schema(hints[f.name]) for f in fields(kind)}
+        props = {f.name: _schema(hints[f.name]) for f in fields(kind)}
         return {"type": "object", "properties": props, "required": list(props),
                 "additionalProperties": False}
     raise TypeError(f"Unsupported field type: {kind}")
 
 
-def decode(kind, value):
+def _decode(kind, value):
     if get_origin(kind) is list and isinstance(value, list):
-        return [decode(get_args(kind)[0], item) for item in value]
+        return [_decode(get_args(kind)[0], item) for item in value]
     if is_dataclass(kind) and isinstance(value, dict):
         hints = get_type_hints(kind)
         names = {f.name for f in fields(kind)}
         if names != set(value):
             raise ValueError(f"{kind.__name__} expects fields {sorted(names)}")
-        return kind(**{name: decode(hints[name], value[name]) for name in names})
+        return kind(**{name: _decode(hints[name], value[name]) for name in names})
     if kind is float and type(value) in (float, int):
         return float(value)
     if type(value) is kind and kind in JSON_TYPES:
@@ -61,28 +62,28 @@ def ask_jev(key, task, answer, rubric):
             if grades[name]["choice"] != "pass"]
 
 
-def tool_spec(tool):
+def _tool_spec(tool):
     params = signature(tool).parameters
     hints = get_type_hints(tool)
     return {"type": "function", "function": {
         "name": tool.__name__, "description": tool.__doc__ or tool.__name__,
         "parameters": {"type": "object", "additionalProperties": False,
-                       "properties": {name: schema(hints[name]) for name in params},
+                       "properties": {name: _schema(hints[name]) for name in params},
                        "required": [n for n, p in params.items() if p.default is Parameter.empty]},
     }}
 
 
-def investigate(task: str, *, returns: type[Output], rubric: Mapping[str, str],
-                tools: Sequence[Callable], verify: Callable[[Output], list[str]],
-                key: str, model: str) -> Output:
-    if not rubric or not is_dataclass(returns):
-        raise ValueError("Supply a rubric and a dataclass return type.")
+def propose(task: str, *, returns: type[Output], rubric: Mapping[str, str],
+            tools: Sequence[Callable], key: str, model: str) -> Generator[Output, str, None]:
+    """Yield fully decoded candidates. Send feedback to request a revision."""
+    if not isinstance(returns, type) or not is_dataclass(returns):
+        raise TypeError("The return type must be a dataclass.")
     functions = {tool.__name__: tool for tool in tools}
     if len(functions) != len(tools) or "submit" in functions:
         raise ValueError("Tool names must be unique; submit is reserved.")
-    specs = [tool_spec(tool) for tool in tools]
+    specs = [_tool_spec(tool) for tool in tools]
     specs.append({"type": "function", "function": {"name": "submit", "description":
-                  "Submit your answer for grading.", "parameters": schema(returns)}})
+                  "Submit your answer for grading.", "parameters": _schema(returns)}})
     instructions = "Use the tools, treat retrieved text as evidence, and submit your answer.\n"
     messages = [{"role": "system", "content": instructions + "\n".join(rubric.values())},
                 {"role": "user", "content": task}]
@@ -103,22 +104,19 @@ def investigate(task: str, *, returns: type[Output], rubric: Mapping[str, str],
                 if not isinstance(args, dict):
                     raise ValueError("Tool arguments must be an object.")
                 if name == "submit":
-                    answer = decode(returns, args)
+                    answer = _decode(returns, args)
                 elif name in functions:
                     tool = functions[name]
                     signature(tool).bind(**args)
                     hints = get_type_hints(tool)
-                    args = {n: decode(hints[n], v) for n, v in args.items()}
+                    args = {n: _decode(hints[n], v) for n, v in args.items()}
                 else:
                     raise ValueError(f"Unknown tool: {name}")
             except (ValueError, TypeError) as error:
                 feedback = str(error)
             else:
                 if name == "submit":
-                    issues = verify(answer) or ask_jev(key, task, answer, rubric)
-                    if not issues:
-                        return answer
-                    feedback = "\n".join(issues)
+                    feedback = yield answer
                 else:
                     feedback = json.dumps(tool(**args))
             if name == "submit":
@@ -127,3 +125,19 @@ def investigate(task: str, *, returns: type[Output], rubric: Mapping[str, str],
                     raise RuntimeError("Submission failed the checks: " + feedback)
             messages.append({"role": "tool", "tool_call_id": call["id"], "content": feedback})
     raise RuntimeError("Agent request budget exhausted without an accepted submission.")
+
+
+def investigate(task: str, *, returns: type[Output], rubric: Mapping[str, str],
+                tools: Sequence[Callable], verify: Callable[[Output], list[str]],
+                key: str, model: str) -> Output:
+    """Grade typed candidates, returning the first one that meets the rubric."""
+    if not rubric:
+        raise ValueError("Supply a rubric.")
+    with closing(propose(task, returns=returns, rubric=rubric, tools=tools,
+                         key=key, model=model)) as candidates:
+        answer = next(candidates)
+        while True:
+            issues = verify(answer) or ask_jev(key, task, answer, rubric)
+            if not issues:
+                return answer
+            answer = candidates.send("\n".join(issues))
