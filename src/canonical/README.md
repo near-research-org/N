@@ -942,11 +942,53 @@ current state, and Lean's `HasDerivAt` must give that slope for
 For the example, the tests prove that `Real.exp` is the unique solution
 on the real line with initial value `1` at time `0`.
 
-This feature takes one real state and one `--then` slope per
-invocation. For a time-dependent slope, mark a separate given input
-with `--ode-time`. Other given inputs stay fixed and are passed before
-`times`. Existence and uniqueness of trajectories are separate Lean
-proofs about the specific equation and domain.
+Repeat `--ode-state` and `--then` for a system. Their flag orders pair
+the state and slope coordinates. For example, position `y` and velocity
+`v` satisfy the oscillator `y'' = -y` when the slope tuple is
+`(v, -y)`.
+
+```text
+ε↑v ≅ ε↑p
+ε↓y ≅ ε↑q
+```
+
+```sh
+bend src/bend/main.bend -- lean Oscillator.n Oscillator.lean \
+  --interpretation amount --input y --input v \
+  --ode-state y --ode-state v --then p --then q
+```
+
+The trajectory and the initial state use the state tuple order. For a
+time-dependent slope, mark a separate given input with `--ode-time`.
+Other given inputs stay fixed and are passed before `times`. Existence
+and uniqueness of trajectories are separate Lean proofs about the
+equation and domain.
+
+### Check an implicit ODE
+
+In the real reading, the first comparison gives `R = exp s` and the
+second then gives `s² = 1`.
+
+```text
+ε↑s ≅ R↑τ
+R↑s ≅ ε↑τ
+```
+
+```sh
+bend src/bend/main.bend -- lean UnitSlope.n UnitSlope.lean \
+  --input s --ode-slope s
+```
+
+`--ode-slope` makes the trajectory supply the actual slope. For each
+time, Lean checks `HasDerivAt` and the scope's consistency with that
+slope. Here either slope `1` or `-1` satisfies the scope.
+The implicit mode uses `--ode-slope` in place of `--then`.
+
+Repeat `--ode-slope` to supply a derivative tuple. If the constraints
+also use the state, give a matching ordered list of `--ode-state`
+inputs. With just the slope inputs, the scope is independent of the
+current state. The optional time input and other parameters work as
+in the explicit form.
 
 ## Build a native executable
 
