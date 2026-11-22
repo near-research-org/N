@@ -4,6 +4,21 @@ One repository for N and its mathematics, physics and economics benchmarks.
 
 For a fresh checkout, follow [the cloud setup and verification commands](CLOUD.md).
 
+## Development configuration
+
+Use the [root flake](flake.nix) from the repository root:
+
+| Command | Purpose |
+| --- | --- |
+| `nix develop` | Bend, Python/SymPy, and Lean development |
+| `nix develop .#economics` | Economics numerics (SymPy and mpmath) |
+| `nix flake check` | Check the N1 modules against the vendored checker |
+| `nix run .#check-grh` and `nix run .#check-pvsnp` | Run the native/Lean suites with the project's Lake dependencies available |
+| `nix develop .#cosmology-deploy` / `.#cosmology-job` | Enter the cloud tooling / Linux job shell |
+| `nix build .#cosmology-json` or `.#cosmology-spot-json` | Render Terraform JSON without deploying |
+
+GitHub workflows, Lake manifests, the cosmology uv project, and lockfiles stay at the paths their tools expect. Files under `legacy/` are historical snapshots.
+
 ## Canonical working version
 
 **Start with [N's canonical syntax](research/NOTATION.md)** or its

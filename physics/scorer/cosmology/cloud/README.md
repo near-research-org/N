@@ -1,22 +1,23 @@
 # Bounded checker worker
 
 The worker definition is [`nix/cosmology.nix`](nix/cosmology.nix), an overlay of
-N's [`src/cloud/nix/worker.nix`](../../../../../src/cloud/nix/worker.nix). It keeps the same networking, role permissions, encrypted disk,
+N's [legacy worker module](../../../../legacy/N/src/cloud/nix/worker.nix). It keeps the same networking, role permissions, encrypted disk,
 source hash verification, artifact upload, automatic shutdown and independent AWS
 termination deadline. An assertion requires exactly one recognized job-command
 substitution. `spot = true` selects a one-time Spot machine. The alternate job runs in
-[`nix/job.nix`](nix/job.nix)'s shell (`nix develop "path:$PWD/physics/scorer/cosmology/cloud/nix#job"`), from the same
+the root flake’s job shell (`nix develop "path:$PWD#cosmology-job"`), from the same
 pinned Nixpkgs, with Python 3.12, glibc and GCC/Fortran runtime libraries and the pinned
 cosmology environment, first evaluating the reference and then running a 100-sample MCMC
 pilot. A pilot is not a convergence claim.
 
 Earlier pilots ran the shell from a separate `shell.nix` with `--file`, which made Nix look
 up an unpinned Bash helper. The shell is now a flake output, so every input comes from
-`nix/flake.lock`. This change has not been rerun on AWS.
+[the root `flake.lock`](../../../../flake.lock). This change has not been rerun on AWS.
 
 After the cosmology manifest and local smoke are complete, from repository root:
 
 ```sh
+nix develop .#cosmology-deploy
 uv run --python 3.12 python physics/scorer/cosmology/cloud/prepare.py --minutes 60
 ```
 

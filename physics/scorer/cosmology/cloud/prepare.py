@@ -28,7 +28,7 @@ def tool(name):
         return found
     matches = sorted(Path('/nix/store').glob(f'*{name if name != "tofu" else "opentofu"}*/bin/{name}'))
     if not matches:
-        raise SystemExit(f'{name} not found; enter nix develop ./physics/scorer/cosmology/cloud/nix')
+        raise SystemExit(f'{name} not found; enter nix develop .#cosmology-deploy')
     return str(matches[-1])
 
 
@@ -44,7 +44,7 @@ def aws_environment(aws):
 
 
 def source_names():
-    required = ['legacy/N/src/nix/flake.nix', 'legacy/N/src/nix/flake.lock', 'legacy/N/src/nix/dev.nix', 'legacy/N/src/nix/hammer.nix', 'legacy/N/src/uv.lock',
+    required = ['flake.nix', 'flake.lock', 'legacy/N/src/nix/flake.nix', 'legacy/N/src/nix/flake.lock', 'legacy/N/src/nix/dev.nix', 'legacy/N/src/nix/hammer.nix', 'legacy/N/src/uv.lock',
                 'legacy/N/src/environment/dependency-lock.json']
     tracked = run(['git', 'ls-files', '-z', '--', 'physics/scorer'], text=False).decode().split('\0')
     untracked = run(['git', 'ls-files', '-z', '--others', '--exclude-standard', '--', 'physics/scorer'], text=False).decode().split('\0')
@@ -184,7 +184,7 @@ def main():
     run([nix, '--extra-experimental-features', 'nix-command flakes', 'eval', '--raw',
          f'path:{validation / "legacy/N/src/nix"}#devShells.x86_64-linux.default.name'], env=env)
     run([nix, '--extra-experimental-features', 'nix-command flakes', 'eval', '--raw',
-         f'path:{validation / "physics/scorer/cosmology/cloud/nix"}#devShells.x86_64-linux.job.drvPath'], env=env)
+         f'path:{validation}#devShells.x86_64-linux.cosmology-job.drvPath'], env=env)
     variables = {'region': region, 'ami_id': ami, 'run_id': run_id, 'artifact_bucket':base['artifact_bucket'],
                  'source_key': f'sources/checker/{digest}.tar.gz', 'source_sha256':digest,
                  'instance_type':instance_type,'availability_zone':zones[0], 'volume_gib':80,
@@ -193,7 +193,7 @@ def main():
     os.chmod(state / 'terraform.tfvars.json', 0o600)
     shutil.copyfile(ROOT/'legacy/N/src/cloud/provider.lock.hcl',state/'.terraform.lock.hcl')
     output = 'cosmology-spot-json' if a.market == 'spot' else 'cosmology-json'
-    run([nix, '--extra-experimental-features', 'nix-command flakes', 'build', f'{ROOT / "physics/scorer/cosmology/cloud/nix"}#{output}',
+    run([nix, '--extra-experimental-features', 'nix-command flakes', 'build', f'{ROOT}#{output}',
          '--out-link', str(state/'config.tf.json')], env=env)
     run([tofu, f'-chdir={state}', 'init', '-input=false', '-no-color'], env=env)
     plan_output = run([tofu, f'-chdir={state}', 'plan', '-input=false', '-no-color', '-out=worker.plan'], env=env)

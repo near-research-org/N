@@ -1,30 +1,18 @@
 # FTN in a cloud checkout
 
-Start from `main` in `near-research-org/FTN`. [NOTATION.md](research/NOTATION.md) specifies the current N language. [n.py](n.py) runs its Bend frontend and symbolic backend. The root `check.py` runs the retained N3D benchmarks.
+Start from `main` in `near-research-org/N`. [NOTATION.md](research/NOTATION.md) specifies the current N language. [n.py](n.py) runs its Bend frontend and symbolic backend. The root `check.py` runs the retained N3D benchmarks.
 
 ## Run the canonical examples on Linux
 
-Use a fresh runner with Git, curl, clang, and Python with venv support. From the repository root, install the same Bend release used to check this snapshot. The two checksums come from the [Bend 2.0.29 release](https://github.com/bendlang/bend/releases/tag/v2.0.29).
+Install Nix with flakes enabled. The root flake supplies the pinned Bend 2.0.29 release, clang, and Python with SymPy. From the repository root:
 
 ```sh
-set -eu
-case "$(uname -m)" in
-  x86_64) ftn_arch=x64; ftn_sha=e0ff4fa44581b42f6024d2a1128e7e518219a502cb726030c714a5c23d61726e ;;
-  aarch64|arm64) ftn_arch=arm64; ftn_sha=74b79cefca579b694da626c4de326b77063a3f913eb46abb7edfdb8b8de257e4 ;;
-  *) echo "Bend 2.0.29 provides Linux builds for x86_64 and arm64." >&2; exit 1 ;;
-esac
-mkdir -p .build "$HOME/.bend"
-curl -fL --retry 2 -o .build/bend.tar.gz \
-  "https://github.com/bendlang/bend/releases/download/v2.0.29/bend-2.0.29-linux-$ftn_arch.tar.gz"
-printf '%s  %s\n' "$ftn_sha" .build/bend.tar.gz | sha256sum -c -
-tar -xzf .build/bend.tar.gz --strip-components=1 -C "$HOME/.bend"
-"$HOME/.bend/bin/bend" src/bend/main.bend --check-only
-python3 -m venv .build/venv
-.build/venv/bin/python -m pip install -r requirements-canonical.txt
-.build/venv/bin/python n.py examples
+nix develop
+"$FTN_BEND" src/bend/main.bend --check-only
+python3 n.py examples
 ```
 
-The examples command checks 32 documented scopes. For the physics comparison, run `.build/venv/bin/python physics/canonical/run.py`. The [recorded comparison](benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
+The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
 
 ## Check the meson proof
 
