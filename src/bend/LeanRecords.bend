@@ -132,7 +132,7 @@ def run_lean(executable: String, cwd: String, paths: String, log: String, +args:
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
     case Con{"extracted", Con{log, Con{output, Nil{}}}}: extracted(log, output)
-    case Con{"extract-command", Con{name, Nil{}}}: command("#n_extract", name)
+    case Con{"extract-command", Con{name, Nil{}}}: command("#n_import", name)
     case Con{"catalog-command", Con{path, Nil{}}}: command("#n_extract_mathlib", path)
     case Con{"catalog", Con{log, Con{output, Con{counts, Nil{}}}}}: catalog(log, output, counts)
     case Con{"lean", Con{exe, Con{cwd, Con{paths, Con{log, args}}}}}:
