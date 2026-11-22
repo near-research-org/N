@@ -82,7 +82,7 @@ class SharedProof(unittest.TestCase):
             self.skipTest("Lean is unavailable")
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "Proof.lean"
-            cmd = [sys.executable, ROOT / "n.py", "compress", FIXTURE, "-o", output, "--seconds", "180"]
+            cmd = [ROOT / "n", "compress", FIXTURE, "-o", output, "--seconds", "180"]
             checked = subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
             report = json.loads(checked.stdout)
             self.assertEqual((report["status"], report["cost"]), ("optimal", 5))
