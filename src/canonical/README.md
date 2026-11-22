@@ -585,6 +585,51 @@ directly. The library connects views with the chain rule
 (`integral_of_hasSlope`) once their hypotheses have been proved.
 The flags below still provide shortcuts for generating named statements.
 
+### Choose a view in Lean
+
+Save this comparison as `Addition.n`.
+
+```text
+ε↑a ε↑b ≅ ε↑c
+```
+
+```sh
+bend src/bend/main.bend lean Addition.n Addition.lean
+lake build NCanonical.ScopeViews
+```
+
+Each emitted scope structure has an `Assignment` tuple and a `Holds`
+predicate on that tuple. The generated comment gives the coordinate order.
+Use `ScopeK.view` to group given values, results, and any internal witnesses
+into an assignment. Put `import NCanonical.ScopeViews` at the top of the
+generated file to use the shared proof library. For example, append this
+view of the addition relation.
+
+```lean
+open NCanonical
+
+def sumView : (ℝ × ℝ) → ℝ → Prop :=
+  Addition.Scope1.view (fun given result (_ : Unit) =>
+    (given.1, given.2, result))
+
+def firstAddendView : (ℝ × ℝ) → ℝ → Prop :=
+  Addition.Scope1.view (fun given result (_ : Unit) =>
+    (result, given.1, given.2))
+```
+
+`sumView` takes `(a, b)` and returns `c`. `firstAddendView` takes
+`(b, c)` and returns `a`. Both use the same compiled scope. Use `Unit`
+for a view with no internal witnesses. Run `lake env lean Addition.lean`
+to check the file.
+
+In `NCanonical.ScopeViews`, use `Determines` to prove the view has a
+unique result and `output` to obtain it. `Limit`, `HasDerivative`,
+`HasSecondDerivative`, `Integral`, and the ODE predicates take the view
+directly. The library connects views with the chain rule
+(`hasDerivative_comp`) and connects a slope view to accumulation
+(`integral_of_hasSlope`) once their hypotheses have been proved.
+The flags below still provide shortcuts for generating named statements.
+
 ### Give a scope a function output
 
 Use `--input` for given symbols and `--then` for the returned symbols. For
