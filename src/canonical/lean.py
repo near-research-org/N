@@ -130,7 +130,36 @@ def _emit_resolved(source, *, reading="real", namespace=None, inputs=(), results
             raise LeanEmitError(message)
         if not output.is_file():
             raise CompilerUnavailable("Bend returned success without producing Lean output.")
-        return output.read_text(encoding="utf-8")
+        emitted = output.read_text(encoding="utf-8")
+        if typed and _search and source.name.endswith((".conjecture.n", ".proof.n")):
+            from .typed_library import scope_fields, write_search_input
+            data = scope_fields(Path(str(source) + ".scope"))
+            def legacy(native, origin):
+                text = emit_source(native, bend=bend, root=root, _search=False)
+                return legacy_search_fields(text, root, origin)
+            fields = data[5:] or legacy_search_fields(emitted, root, data[0])
+            input_path = Path(temp) / "search.tsv"
+            write_search_input(input_path, source, fields, legacy)
+            certificate = Path(temp) / "Application.lean"
+            invocation = [executable, str(root / "src/bend/TypedSearch.bend"), "--", str(input_path),
+                          str(certificate), str(root / "src/lean/CheckTypedApplication.lean"), str(source), *args]
+            result = subprocess.run(invocation, cwd=root, text=True, capture_output=True, timeout=180)
+            if result.returncode or not certificate.is_file():
+                raise LeanEmitError(result.stderr.strip() or "Bend typed search failed.")
+            emitted += "\n" + certificate.read_text(encoding="utf-8")
+        return emitted
+
+
+def legacy_search_fields(emitted, root, origin):
+    """Reindex pre-search scopes from the independently reconstructed statement."""
+    namespace = re.search(r"^namespace (NCanonical\.[^\n]+)$", emitted, re.MULTILINE).group(1)
+    extractor = (root / "src/lean/TypedExtract.lean").read_text(encoding="utf-8")
+    cmd = "#n_search_value " + json.dumps(namespace + ".Scope1.statement") + " " + json.dumps(origin, ensure_ascii=False)
+    ok, output = check_lean(emitted + "\n" + extractor + "\n" + cmd, root=root)
+    records = [line.split("\t")[1:] for line in output.splitlines() if line.startswith("NSEARCH\t")]
+    if not ok or len(records) != 1:
+        raise LeanEmitError("Unable to index the legacy typed scope. " + output)
+    return records[0]
 
 
 def _restore_linked_sources(ir, directory):

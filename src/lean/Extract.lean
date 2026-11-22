@@ -438,7 +438,11 @@ elab "#n_extract_mathlib" output:(str)? : command => liftTermElabM do
       let addressable := NTypedExtract.addressable name
       let visible := addressable && !name.isInternal
       if inMathlib && visible then mathlibAddressable := mathlibAddressable + 1
-      if addressable && NTypedExtract.supports info then
+      let represented ← if addressable then NTypedExtract.representedType info.type else pure none
+      if let some type := represented then
+        if let some file := sink then
+          let scope := NTypedExtract.packedRow info type
+          file.putStrLn ((if inMathlib then "M" else "D") ++ "\t" ++ scope)
         typed := typed + 1
         if inMathlib then
           mathlibTyped := mathlibTyped + 1

@@ -413,7 +413,11 @@ def main(argv=None) -> int:
             return 0
         if args.command == "lean-library":
             from src.canonical.lean import scan_mathlib_with_origins
-            rows, total, exact, origin = scan_mathlib_with_origins()
+            from src.canonical.typed_library import build_index
+            with tempfile.TemporaryDirectory(prefix="n-typed-library-") as temp:
+                records = Path(temp) / "rules.tsv"
+                rows, _, _, origin = scan_mathlib_with_origins(typed_records=records)
+                registered = build_index(args.output, records, rows, origin)
             write_text("\n".join(rows) + "\n", args.output)
             print(f"Genuine pure-N Mathlib statements extracted (zero sidecars): {len(rows):,}/{origin.total:,} "
                   f"({len(rows) / origin.total:.6%}).", file=sys.stderr)
