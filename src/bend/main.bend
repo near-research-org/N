@@ -421,6 +421,13 @@ def inspect_source(+path: String, +decoded: C.UTFState, request: Request) -> IO(
         with_goals(request, Marker.goals(False{}, String.reverse(reversed))))
     case _: IO.die(Unit, 1, "input is not valid UTF-8")
 
+def inspect_source(info: Result<&1, &1, U32 & String, Fs.Info>, +path: String, +decoded: C.UTFState, request: Request) -> IO(Unit):
+  match decoded:
+    case C.UTF{True{}, 0, _, _, reversed}:
+      inspect_sidecar(info, path, Marker.normalize(decoded),
+        with_goals(request, Marker.goals(Marker.legacy_file(path), String.reverse(reversed))))
+    case _: IO.die(Unit, 1, "input is not valid UTF-8")
+
 def run_source(+path: String, request: Request) -> IO(Unit):
   do IO<Unit>:
     _ : Unit <- check_not_forbidden(Marker.forbidden_file(path), path)

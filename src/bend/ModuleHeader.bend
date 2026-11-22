@@ -91,6 +91,8 @@ def inspect_export(source: String) -> IO(Unit):
 
 def dispatch(args: List<String>) -> IO(Unit):
   match args:
+    case Con{"link-values", Con{source, Con{manifest, Nil{}}}}: link_values(source, manifest)
+    case Con{"value", Con{source, Con{name, Nil{}}}}: check_value(source, name)
     case Con{"kind", Con{source, Nil{}}}: inspect_export(source)
     case Con{source, Con{output, Nil{}}}: run(source, output)
     case _: IO.die(Unit, 2, "expected SOURCE BODY")
