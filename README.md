@@ -14,6 +14,7 @@ Use the [root flake](flake.nix) from the repository root:
 | `nix develop .#economics` | Economics numerics (SymPy and mpmath) |
 | `nix flake check` | Check the N1 modules against the vendored checker |
 | `nix run .#check-grh` and `nix run .#check-pvsnp` | Run the native/Lean suites with the project's Lake dependencies available |
+| `nix develop .#cosmology` | Enter the locked cosmology Python environment |
 | `nix develop .#cosmology-deploy` / `.#cosmology-job` | Enter the cloud tooling / Linux job shell |
 | `nix build .#cosmology-json` or `.#cosmology-spot-json` | Render Terraform JSON without deploying |
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Evaluate pinned cosmology likelihoods, or run a bounded MCMC pilot.
 
-Use uv run --project physics/scorer/cosmology --locked python physics/scorer/cosmology/run.py.
+Run with cosmology-python inside the root flake’s cosmology shell.
 A completed pilot is not evidence of MCMC convergence.
 """
 import argparse
