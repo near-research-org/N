@@ -10,12 +10,10 @@ It has no replacement Python parser for N source.
 
 ## Install and run
 
-Install Bend 2 in `~/.bend/bin/bend`, put `bend` on PATH, or set `FTN_BEND`.
-The Python mathematics dependency is pinned in
-[requirements-canonical.txt](../../requirements-canonical.txt):
+The [root flake](../../flake.nix) provides Bend and the Python mathematics dependencies. Run from the repository root:
 
 ```sh
-python3 -m pip install -r requirements-canonical.txt
+nix develop
 python3 n.py --help
 ```
 

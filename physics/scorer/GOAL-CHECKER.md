@@ -129,7 +129,7 @@ catalogue has three parts, 300–500 entries in all:
 - **Most of it runs locally:** gathering data, scoring and reports.
 - **Cosmology done properly is heavy:** CAMB or CLASS with the Planck, DESI and Pantheon+
   likelihoods through Cobaya, plus Markov chain Monte Carlo. It runs on AWS through the Terranix
-  infrastructure in `src/cloud/nix/` and `physics/scorer/cosmology/cloud/nix/`; coordinate with the N1 thread before changing shared files. Record
+  infrastructure exposed by the [root flake](../../flake.nix); coordinate with the N1 thread before changing shared files. Record
   each run's cost and runtime.
 
 ## Order

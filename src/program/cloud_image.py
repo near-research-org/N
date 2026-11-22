@@ -64,10 +64,19 @@ def write_worker_image(directory: Path, worker: dict, pins: dict, compiler_sourc
     source_dir.mkdir(parents=True)
     for name, content in sources.items():
         (source_dir / name).write_bytes(content)
-    flake = (TEMPLATES / "flake.nix").read_text(encoding="utf-8")
-    (directory / "flake.nix").write_text(flake.replace("@NIXPKGS_REV@", revision), encoding="utf-8")
+    # Carry the repository configuration into the standalone image input.
+    shutil.copyfile(PROGRAM.parents[1] / "flake.nix", directory / "repository-flake.nix")
+    (directory / "flake.nix").write_text(
+        '{\n'
+        '  description = "Pinned NixOS EC2 worker image for N";\n'
+        f'  inputs.nixpkgs.url = "github:NixOS/nixpkgs/{revision}";\n'
+        '  outputs = { self, nixpkgs }:\n'
+        '    ((import ./repository-flake.nix).outputs { inherit self nixpkgs; })\n'
+        '      .lib.mkWorkerImage nixpkgs ./.;\n'
+        '}\n',
+        encoding="utf-8",
+    )
     for name in (
-        "worker.nix",
         "worker-tools.nix",
         "worker-codex.nix",
         "codex-harness.nix",

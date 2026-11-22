@@ -451,7 +451,7 @@ def main(argv=None) -> int:
     except ModuleNotFoundError as exc:
         if exc.name != "sympy":
             raise
-        print("The mathematics commands require SymPy: python3 -m pip install -r requirements-canonical.txt", file=sys.stderr)
+        print("The mathematics commands require SymPy. Run nix develop from the repository root.", file=sys.stderr)
         return 2
     except (ValueError, OSError) as exc:
         print(str(exc), file=sys.stderr)
