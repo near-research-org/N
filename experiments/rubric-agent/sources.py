@@ -1,8 +1,10 @@
 """Public GitHub sources, with an in-memory record of what this invocation read."""
 import base64
+import json
 import re
-
-import httpx
+from urllib.error import HTTPError
+from urllib.parse import quote, urlencode
+from urllib.request import urlopen
 
 
 class Sources:
@@ -11,12 +13,13 @@ class Sources:
 
     def search(self, query: str) -> list[dict]:
         """Search GitHub for projects. Use owner/repo from the results to read the source."""
-        response = httpx.get("https://api.github.com/search/repositories",
-                             params={"q": query, "per_page": 5}, timeout=15)
-        if response.status_code != 200:
-            return [{"error": f"GitHub search returned HTTP {response.status_code}"}]
-        return [{"repo": r["full_name"], "description": r["description"]}
-                for r in response.json()["items"]]
+        params = urlencode({"q": query, "per_page": 5})
+        try:
+            with urlopen("https://api.github.com/search/repositories?" + params, timeout=15) as response:
+                items = json.load(response)["items"]
+        except HTTPError as error:
+            return [{"error": f"GitHub search returned HTTP {error.code}"}]
+        return [{"repo": r["full_name"], "description": r["description"]} for r in items]
 
     def read(self, repo: str, path: str = "") -> dict:
         """Read the README by default, or a repository-relative text file or folder."""
@@ -25,10 +28,11 @@ class Sources:
         ) or not re.fullmatch(r"[\w./ -]*", path):
             return {"error": "Expected an owner/repo and repository-relative path."}
         endpoint = f"contents/{path}" if path else "readme"
-        r = httpx.get(f"https://api.github.com/repos/{repo}/{endpoint}", timeout=20)
-        if r.status_code != 200:
-            return {"error": f"GitHub returned HTTP {r.status_code}"}
-        obj = r.json()
+        try:
+            with urlopen(f"https://api.github.com/repos/{repo}/{quote(endpoint)}", timeout=20) as response:
+                obj = json.load(response)
+        except HTTPError as error:
+            return {"error": f"GitHub returned HTTP {error.code}"}
         if isinstance(obj, list):
             return {"paths": [entry["path"] for entry in obj[:100]]}
         if obj.get("encoding") != "base64":

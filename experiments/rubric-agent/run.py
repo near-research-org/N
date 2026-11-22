@@ -1,8 +1,6 @@
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["pydantic-ai-slim[openai]==1.107.10", "httpx>=0.27,<1"]
-# ///
-"""Run with: uv run run.py   (OPENROUTER_API_KEY in your environment)."""
+"""Run with: python3 run.py   (OPENROUTER_API_KEY in your environment)."""
+from dataclasses import asdict
+import json
 import os
 
 from research import Survey, question, rubric
@@ -15,11 +13,13 @@ def research(key: str, model: str) -> Survey:
 
     def evidence(answer: Survey) -> list[str]:
         errors = []
+        if not 2 <= len(answer.findings) <= 3:
+            errors.append("Return two or three findings.")
         projects = {f.project.strip().casefold() for f in answer.findings}
         if len(projects) < 2:
             errors.append("Compare at least two different projects.")
         for f in answer.findings:
-            if f.quote not in sources.seen.get(f.source, ""):
+            if not 12 <= len(f.quote) <= 240 or f.quote not in sources.seen.get(f.source, ""):
                 errors.append(f"{f.project}: read the source and quote its exact wording.")
         return errors
 
@@ -29,5 +29,6 @@ def research(key: str, model: str) -> Survey:
 
 
 if __name__ == "__main__":
-    print(research(os.environ["OPENROUTER_API_KEY"],
-                   os.getenv("RESEARCH_MODEL", "openai/gpt-4.1-mini")).model_dump_json(indent=2))
+    survey = research(os.environ["OPENROUTER_API_KEY"],
+                      os.getenv("RESEARCH_MODEL", "openai/gpt-4.1-mini"))
+    print(json.dumps(asdict(survey), indent=2))

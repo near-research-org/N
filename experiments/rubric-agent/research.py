@@ -1,16 +1,18 @@
-from pydantic import BaseModel, Field
+from dataclasses import dataclass
 
 
-class Finding(BaseModel):
+@dataclass
+class Finding:
     project: str
     guarantee: str
     when_checked: str
     source: str
-    quote: str = Field(min_length=12, max_length=240)
+    quote: str
 
 
-class Survey(BaseModel):
-    findings: list[Finding] = Field(min_length=2, max_length=3)
+@dataclass
+class Survey:
+    findings: list[Finding]
     takeaway: str
 
 
