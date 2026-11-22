@@ -919,6 +919,35 @@ Use one `--integrate` input per invocation. The other given inputs
 stay fixed and are passed before the endpoints. For tuple outputs,
 the total is a tuple in `--then` order.
 
+### State a first-order ODE
+
+Given a real state `y`, this scope makes the slope `s` equal to the
+current state. Save it as `Growth.n`.
+
+```text
+ε↑y ≅ ε↑s
+```
+
+```sh
+bend src/bend/main.bend -- lean Growth.n Growth.lean \
+  --interpretation amount --input y --then s --ode-state y
+```
+
+Bend emits `Scope1.SolvesODE times trajectory` and
+`Scope1.SolvesIVP times initialTime initialState trajectory`. At each
+time in `times`, the scope must determine a unique slope at the
+current state, and Lean's `HasDerivAt` must give that slope for
+`trajectory`. The initial-value statement also checks that
+`initialTime` is in `times` and `trajectory initialTime = initialState`.
+For the example, the tests prove that `Real.exp` is the unique solution
+on the real line with initial value `1` at time `0`.
+
+This feature takes one real state and one `--then` slope per
+invocation. For a time-dependent slope, mark a separate given input
+with `--ode-time`. Other given inputs stay fixed and are passed before
+`times`. Existence and uniqueness of trajectories are separate Lean
+proofs about the specific equation and domain.
+
 ## Historical implementation
 
 The original binary N3D kernel and generated Lean files remain historical

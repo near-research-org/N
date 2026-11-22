@@ -645,6 +645,10 @@ def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: S
       C.join(" ", Bool.pick(String, String.eq(name, varying), replacement, ident(name)),
         substitute_input(rest, varying, replacement))
 
+def contains_inputs(+names: List<&2, String>, required: String, +optional: String) -> Bool:
+  {List.contains(~String, ~String.eq, names, required) &&
+    (String.is_empty(optional) || List.contains(~String, ~String.eq, names, optional)) : Bool}
+
 def substitute_input(inputs: List<&2, String>, +varying: String, +replacement: String) -> String:
   match inputs:
     case Nil{}: ""
@@ -735,6 +739,31 @@ def integral_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +type
       "  apply intervalIntegral.integral_congr_ae_restrict\n" ++
       "  filter_upwards [firstGraph, secondGraph] with point firstFacts secondFacts\n" ++
       "  exact firstFacts.1.unique firstFacts.2 secondFacts.2\n\n"
+
+def ode_arguments(inputs: List<&2, String>, +state: String, +time: String) -> String:
+  match inputs:
+    case Nil{}: ""
+    case Con{+name, rest}:
+      +argument = Bool.pick(String, String.eq(name, state), "(trajectory point)",
+        Bool.pick(String, String.eq(name, time), "point", ident(name)))
+      C.join(" ", argument, ode_arguments(rest, state, time))
+
+def ode_text(enabled: Bool, +name: String, +inputs: List<&2, String>, +state: String, +time: String) -> String:
+  match enabled:
+    case False{}: ""
+    case True{}:
+      +fixed = without_input(without_input(inputs, state), time)
+      +arguments = ode_arguments(inputs, state, time)
+      "def " ++ name ++ ".SolvesODE" ++ binders(fixed, False{}) ++
+        " (times : Set ℝ) (trajectory : ℝ → ℝ) : Prop :=\n" ++
+      "  ∀ point ∈ times, ∃ slope : ℝ,\n" ++
+      "    " ++ C.join(" ", name ++ ".Determines", arguments) ++ " ∧\n" ++
+      "    " ++ C.join(" ", name ++ ".Graph", arguments) ++ " slope ∧\n" ++
+      "    HasDerivAt trajectory slope point\n\n" ++
+      "def " ++ name ++ ".SolvesIVP" ++ binders(fixed, False{}) ++
+        " (times : Set ℝ) (initialTime initialState : ℝ) (trajectory : ℝ → ℝ) : Prop :=\n" ++
+      "  initialTime ∈ times ∧ trajectory initialTime = initialState ∧\n" ++
+      "  " ++ C.join(" ", name ++ ".SolvesODE", names_text(fixed)) ++ " times trajectory\n\n"
 
 def tuple_names(results: List<&2, String>) -> String:
   match results:
@@ -926,6 +955,8 @@ def function_text(+name: String, +names: List<&2, String>, +options: List<&2, Op
       +type_text = result_type(results)
       +varying = setting("--shrink", options, "")
       +integrated = setting("--integrate", options, "")
+      +state = setting("--ode-state", options, "")
+      +time = setting("--ode-time", options, "")
       "def " ++ name ++ ".Graph" ++ binders(inputs, False{}) ++
       " (result : " ++ type_text ++ ") : Prop :=\n" ++ unpack_result(results) ++
       "  " ++ String.trim(existential(internal_names(names, options),
@@ -1511,7 +1542,7 @@ def has_varying_scope(scopes: List<&2, C.Scope>, +index: Nat, +selection: String
       +names = collect(statements, False{}, Nil{})
       {(selected(index, selection) && contains_all(names, varying) &&
         Bool.not(List.is_empty(&2, String, returned_names(options, names)))) ||
-        has_varying_scope(rest, 1n+index, selection, options, varying) : Bool}
+        has_varying_scope(rest, 1n+index, selection, options, varying, second) : Bool}
 
 def validate_varying_scope(+scopes: List<&2, C.Scope>, selection: String, +options: List<&2, Option>, +key: String) -> String:
   +varying = option_names(key, options)
