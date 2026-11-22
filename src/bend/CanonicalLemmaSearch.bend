@@ -300,7 +300,7 @@ def unify_comparison(pattern: Comparison, actual: Comparison, reverse: Bool,
 
 def unify_comparison(pattern: Comparison, actual: Comparison, reverse: Bool,
                      bindings: List<&2, Binding>) -> Maybe<&2, List<&2, Binding>>:
-  unify_order(normal_order(pattern), normal_order(actual), reverse, bindings)
+  unify_order(normal_order(pattern), normal_order(actual), reverse, Some{bindings})
 
 type Use is Data:
   Use{line: Nat, reverse: Bool}

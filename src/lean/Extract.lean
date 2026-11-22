@@ -425,12 +425,24 @@ elab "#n_extract_mathlib" output:(str)? : command => liftTermElabM do
   let mut mathlibTotal := 0
   let mut mathlibReusable := 0
   let mut mathlibExact := 0
+  let mut typed := 0
+  let mut mathlibTyped := 0
+  let mut mathlibAddressable := 0
+  let mut mathlibTypedPublic := 0
   for (name, info) in env.constants do
     if let .thmInfo _ := info then
       unless env.isImportedConst name do continue
       total := total + 1
       let inMathlib := (env.getModuleIdxFor? name).any (fun i => mathlibModules[i.toNat]!)
       if inMathlib then mathlibTotal := mathlibTotal + 1
+      let addressable := NTypedExtract.addressable name
+      let visible := addressable && !name.isInternal
+      if inMathlib && visible then mathlibAddressable := mathlibAddressable + 1
+      if addressable && NTypedExtract.supports info then
+        typed := typed + 1
+        if inMathlib then
+          mathlibTyped := mathlibTyped + 1
+          if visible then mathlibTypedPublic := mathlibTypedPublic + 1
       try
         if let some row ← exportDecl info true then
           rows := rows.push row

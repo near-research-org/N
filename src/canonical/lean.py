@@ -100,6 +100,13 @@ def _emit_resolved(source, *, reading="real", namespace=None, inputs=(), results
     for symbol, facts in (domains or {}).items():
         for fact in facts:
             args.extend(("--" + fact, symbol))
+    typed = typed_scope(source)
+    if typed:
+        if any((inputs, results, bindings, domains, shrink, differentiate, integrate,
+                ode_state, ode_slope, ode_time, scope)) or reading != "real":
+            raise LeanEmitError("Typed scopes preserve their input domains and accept only a namespace override.")
+        args = [namespace] if namespace is not None else []
+    driver = root / "src/bend" / ("TypedMain.bend" if typed else "main.bend")
     executable = find_bend(bend)
     frontend = _cached_bend_main(root, executable)
     lean_cmd = [*frontend, "lean"] if len(frontend) == 1 else [*frontend, "--", "lean"]
