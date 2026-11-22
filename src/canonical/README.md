@@ -850,6 +850,45 @@ For example, `python3 n.py lean half.n --compiler /tmp/n-compiler -o Half.lean`.
 The bootstrap tests compare the N compiler's IR with the Bend path over the
 published examples. See the [bootstrap guide](../program/README.md).
 
+### Give a scope a function output
+
+Use `--input` for given symbols and `--then` for the returned symbols. For
+division, save the following two comparisons as `Division.n`:
+
+```text
+ε↑b ≅ B↑τ
+ε↑c ≅ B↑q
+```
+
+```sh
+bend src/bend/main.bend -- lean Division.n Division.lean \
+  --input b --input c --nonzero b --then q
+```
+
+In each scope containing a selected result, Bend emits:
+
+- `ScopeK.Graph`, relating the given arguments to the selected result. Other
+  symbols, such as `B` in the division scope, are existential witnesses.
+- `ScopeK.Determines`, saying there is exactly one result with that graph.
+- `ScopeK.output` and `ScopeK.output_spec`, obtaining the value and its graph
+  proof after the caller proves `Determines` for the given inputs.
+
+Repeat `--then` to select a tuple. The order of the flags is the order of the
+tuple, and the uniqueness proof applies to the tuple as a whole. Each scope
+uses the selected names it contains. Use `--scope` to select one scope in a
+multi-scope file. An input and a result must be distinct, and a scope with a
+result must contain a comparison.
+
+The result is a named real scope symbol in each reading. In the circle
+reading, for example, the result may be a real turn amount constrained by
+complex endpoint equalities. Standalone expressions continue to have their
+own value definitions.
+
+The generated `output` uses Lean's choice operator. It represents a
+mathematical function after the existence and uniqueness proof is supplied.
+A theorem for division can supply that proof for every pair of inputs with
+`b ≠ 0`.
+
 ## Historical implementation
 
 The original binary N3D kernel and generated Lean files remain historical
