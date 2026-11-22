@@ -686,7 +686,7 @@ def sibling_proof_names(names: List<&2, String>, +entry: String) -> List<&2, Str
     case Nil{}: Nil{}
     case Con{+name, rest}:
       +siblings = sibling_proof_names(rest, entry)
-      Bool.pick(List<&2, String>, {String.ends_with(name, ".proof.n") && Bool.not(String.eq(name, entry)) : Bool},
+      Bool.pick(List<&2, String>, {L.is_conjecture_file(name) && Bool.not(String.eq(name, entry)) : Bool},
         Con{name, siblings}, siblings)
 
 def sibling_proofs(result: Result<&1, &1, U32 & String, List<&2, String>>, directory: String,
@@ -714,7 +714,7 @@ def report_source(document: List<&2, C.Scope>, scopes: Nat, statements: Nat, +pa
     case CheckN{}:
       IO.print("N syntax valid: " ++ Nat.show(scopes) ++ " scope(s), " ++ Nat.show(statements) ++ " statement/expression(s); semantics not checked")
     case TranspileN{output}: emit_target(output, C.document_json(document))
-    case LeanN{output, args}: emit_lean_request(String.ends_with(path, ".proof.n"), document, path, args, Nil{}, output)
+    case LeanN{output, args}: emit_lean_request(L.is_conjecture_file(path), document, path, args, Nil{}, output)
 
 def read_export(info: Result<&1, &1, U32 & String, Fs.Info>, path: String, file: String,
                 definitions: List<&2, Auto.Definition>) -> IO(List<&2, Auto.Definition>):
@@ -785,7 +785,7 @@ def report_scoped(linked: Result<&2, &2, String, List<&2, C.Scope>>,
     case Done{_} Done{_} CheckN{}: IO.print("N syntax valid: named amounts resolved; semantics not checked")
     case Done{scopes} Done{definitions} TranspileN{output}: emit_target(output, Auto.scope_json(scopes, definitions))
     case Done{scopes} Done{definitions} LeanN{output, options}:
-      emit_lean_request(String.ends_with(path, ".proof.n"), scopes, path, options, definitions, output)
+      emit_lean_request(L.is_conjecture_file(path), scopes, path, options, definitions, output)
 
 def link_named_with(named: NamedN, +library: List<&2, Auto.Definition>, path: String, request: Request) -> IO(Unit):
   match named:
@@ -842,7 +842,7 @@ def parse_named(parsed: C.Compilation, +path: String, +request: Request) -> IO(U
     case C.Compiled{+scopes, _, _}:
       +entry = L.filename(String.split(path, '/'))
       +directory = String.take(path, Nat.sub(String.length(path), String.length(entry)))
-      +named = choose_named({Bool.not(String.ends_with(path, ".proof.n")) && can_use_closed(request) : Bool},
+      +named = choose_named({Bool.not(L.is_conjecture_file(path)) && can_use_closed(request) : Bool},
         Auto.single_definition(scopes, entry), scopes)
       link_locally(named, path, directory, entry, request)
 
