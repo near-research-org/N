@@ -450,6 +450,25 @@ def run_import(path: String, output: Maybe<&2, String>) -> IO(Unit):
     raw : Bytes.Bytes <- read_all_bytes(path)
     import_records(String.lines(Bytes.to_string(raw)), output)
 
+def report_lean(result: L.Output, output: Maybe<&2, String>) -> IO(Unit):
+  match result:
+    case L.Generated{source}:
+      emit_target(output, source)
+    case L.Invalid{message}:
+      IO.die(Unit, 2, message)
+
+def compile_lean(result: C.Compilation, path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  match result:
+    case C.Rejected{message}:
+      IO.die(Unit, 1, message)
+    case C.Compiled{document, _, _}:
+      report_lean(L.emit(document, path, args), output)
+
+def run_lean(+path: String, output: Maybe<&2, String>, args: List<String>) -> IO(Unit):
+  do IO<Unit>:
+    raw : Bytes.Bytes <- read_all_bytes(path)
+    compile_lean(C.compile(raw), path, output, args)
+
 def usage() -> String:
   "usage: bend main.bend [check FILE.n | transpile FILE.n [OUT.json] | lean FILE.n [OUT.lean] [--interpretation real|amount|circle] | from-lean RECORD [OUT.n] | legacy-check FILE.n | legacy-transpile FILE.n [OUT.lean]]"
 

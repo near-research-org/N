@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Compile canonical N with Bend and inspect its declared ordinary mathematics."""
+"""Compile N and inspect its declared ordinary mathematics."""
 
 from __future__ import annotations
 
 import argparse
 from fractions import Fraction
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -51,13 +52,19 @@ def parser() -> argparse.ArgumentParser:
     commands = result.add_subparsers(dest="command", required=True)
     for name in ("compile", "chat", "explain", "solve", "examples", "lean"):
         command = commands.add_parser(name)
-        if name != "examples":
+        if name not in {"examples", "cli"}:
             command.add_argument("source", type=Path)
-        command.add_argument("--bend", help="Bend 2 executable (or set FTN_BEND)")
-        command.add_argument("-o", "--output", type=Path, help="Write the output atomically to this file")
-        if name in {"explain", "solve", "lean"}:
+        if name in {"compile", "explain", "solve", "lean", "examples"}:
+            frontend = command.add_mutually_exclusive_group()
+            frontend.add_argument("--bend", help="Bend 2 executable (or set FTN_BEND)")
+            if name != "examples":
+                frontend.add_argument("--compiler", type=Path, help="Use a built N compiler for syntax and IR")
+        command.add_argument("-o", "--output", type=Path, required=name in {"native", "program", "build", "project", "cli"},
+                             help="Publish output atomically at this path")
+        if name in {"explain", "solve", "lean", "native"}:
             command.add_argument("--interpretation", choices=("real", "amount", "circle"), default="real")
-            command.add_argument("--input", type=symbol_name, action="append", default=[], help="An independent symbolic input; repeat for several")
+            if name != "native":
+                command.add_argument("--input", type=symbol_name, action="append", default=[], help="An independent symbolic input; repeat for several")
             command.add_argument("--bind", type=parse_binding, action="append", default=[], help="Assign ordinary numerical input, e.g. B=2")
             command.add_argument("--scope", type=int, help="Select a scope by its one-based index")
             for assumption in ("positive", "nonnegative", "negative", "nonpositive", "nonzero"):
@@ -79,6 +86,20 @@ def parser() -> argparse.ArgumentParser:
                                  help="The given time input of a time-dependent ODE")
             command.add_argument("--natural", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a whole number")
             command.add_argument("--prime", type=symbol_name, action="append", default=[], help="Ordinary-math domain: this symbol is a prime number")
+        if name in {"native", "program", "build"}:
+            command.add_argument("--cc", help="C compiler for the host (defaults to CC or cc)")
+            command.add_argument("--compiler", type=Path, help="Use a built N compiler instead of the bootstrap interpreter")
+        if name == "build":
+            command.add_argument("--target", choices=TARGET_NAMES, required=True,
+                                 help="Native CPU and platform, or web")
+            command.add_argument("--kind", choices=("cli", "app", "hypertui"), required=True,
+                                 help="Executable kind")
+        if name in {"project", "cli"}:
+            command.add_argument("--cc", help="C compiler for the host (defaults to CC or cc)")
+        if name == "project":
+            command.add_argument("--only", action="append", choices=(*ARTIFACTS, "cloud"),
+                                 help="Build selected outputs on this runner (repeatable)")
+        if name == "lean":
             command.add_argument("--namespace", help="Lean namespace (default: NCanonical.<source name>)")
             command.add_argument("--save-imports", action="store_true", help="Save discovered package imports and their pins after kernel checking")
             command.add_argument("--check", action="store_true", help="Compile the emitted Lean with the pinned Lean and Mathlib")
@@ -237,7 +258,7 @@ def transpile_lean(args):
     from src.canonical.lean import DOMAINS
 
     domains = {}
-    for key in DOMAINS:
+    for key in domain_names:
         for name in getattr(args, key):
             domains.setdefault(name, []).append(key)
     bindings = dict(args.bind)
@@ -290,6 +311,29 @@ def checked_lean_request(args, source, original, build, bindings, domains):
         print(messages, file=sys.stderr)
     print("Lean accepted the emitted file." if accepted else "Lean rejected the emitted file.", file=sys.stderr)
     return 0 if accepted else 1
+
+
+def native_options(args):
+    from src.canonical.lean import DOMAINS
+
+    domains, bindings = output_metadata(args, DOMAINS)
+    options = [args.interpretation]
+    if args.scope is not None:
+        options += ["--scope", str(args.scope)]
+    for name, value in bindings.items():
+        if not isinstance(value, str):
+            try:
+                number = float(value)
+            except OverflowError as exc:
+                raise ValueError("Fixed binding is outside the binary64 range.") from exc
+            if not math.isfinite(number) or (number == 0 and value):
+                raise ValueError("Fixed binding is outside the binary64 range.")
+            value = number.hex()
+        options += ["--bind", f"{name}={value}"]
+    for name, tests in domains.items():
+        for test in tests:
+            options += ["--" + test, name]
+    return options
 
 
 def write_json(value, output: Path | None):
