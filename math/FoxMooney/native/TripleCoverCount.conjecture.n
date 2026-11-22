@@ -1,0 +1,5 @@
+ε↑a ≅ A↑τ
+ε↑b ≅ B↑τ
+ε↑a ε↑a ε↑b ≅ ε↑s
+ε↑a ε↑a ε↑b A↑a A↑b A↑b ≅ ε↑m
+ε↑m ε↑m ≅ A↑s ε↑a ε↑a ε↑a ε↑a A↑b A↑b A↑b ε↑b ε↑b

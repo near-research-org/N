@@ -51,15 +51,17 @@ for module in LabelingData PrimeLabeling Factorial BlockCount GeneralModel Gener
   lean -j 1 -R "$source_dir" -o "$build/$module.olean" "$source_dir/$module.lean"
 done
 
-# Exercise the production importer against both pinned theorem declarations.
+# Exercise the production importer on the original results and on the two
+# graph-independent lemmas reused by the three-field proof.
+imports=(PrimeLabeling.prime_labeling_eight PrimeSquare.General.fox_mooney_conjecture_4_4
+         PrimeSquare.General.exists_cover_labeling PrimeSquare.General.high_coprime)
 {
   printf '%s\n' 'import Mathlib' 'import PrimeLabeling' 'import FoxMooney'
   cat "$repo"/src/lean/{TypedExtract,NativeExtract,Extract}.lean
-  printf '%s\n' '#n_extract "PrimeLabeling.prime_labeling_eight"' \
-    '#n_extract "PrimeSquare.General.fox_mooney_conjecture_4_4"'
+  printf '#n_extract "%s"\n' "${imports[@]}"
 } > "$build/ExtractLabelings.lean"
 lean "$build/ExtractLabelings.lean" > "$build/labelings.tsv"
-for theorem in PrimeLabeling.prime_labeling_eight PrimeSquare.General.fox_mooney_conjecture_4_4; do
+for theorem in "${imports[@]}"; do
   name=${theorem##*.}
   awk -F '\t' -v theorem="$theorem" '$1 == "NEXTRACT" && $2 == theorem {
     sub(/^NEXTRACT\t/, ""); print; found++
@@ -69,7 +71,9 @@ for theorem in PrimeLabeling.prime_labeling_eight PrimeSquare.General.fox_mooney
   {
     printf '%s\n' 'import PrimeLabeling' 'import FoxMooney'
     cat "$build/$name.lean"
-    printf '#check NCanonical.%s.Scope1.proves_exists\n' "$name"
+    proof=proves_exists
+    [[ "$name" == high_coprime ]] && proof=proves_equality
+    printf '#print axioms NCanonical.%s.Scope1.%s\n' "$name" "$proof"
   } > "$build/CheckImported.lean"
   lean "$build/CheckImported.lean"
 done
