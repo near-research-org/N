@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bash ↔ particles</title><style>
+:root{color-scheme:dark;--background:#11161c;--foreground:#eef2f7;--muted-foreground:#9caabd;--orange:#ffad57;--purple:#bc9eff;--red:#f77675;--green:#72ce97;--blue:#72abff;--border:#37414f;--font-size-base:16px}
+*{box-sizing:border-box}body{background:var(--background);color:var(--foreground);font:16px system-ui;margin:0}main{max-width:920px;margin:auto;padding:clamp(16px,4vw,42px)}h1{font-size:clamp(24px,4vw,36px);margin:0 0 6px;font-weight:550;letter-spacing:-.035em}
+.viz-row,.viz-controls,.pipe{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.pipe{justify-content:space-between}.pipe strong{font:600 22px ui-monospace,monospace;color:var(--orange)}.pipe span:first-child strong{color:var(--purple)}button{font:inherit;border:1px solid var(--border);border-radius:7px;background:#242d38;color:inherit;padding:7px 12px;cursor:pointer}.text-small,summary{font-size:14px}.text-muted,[data-process],details{color:var(--muted-foreground)}[data-reading],[data-log]{font-family:ui-monospace,monospace;white-space:pre-wrap}summary{cursor:pointer}button:focus-visible{outline:2px solid var(--purple)}[data-announce]:empty{display:none}
+</style></head><body><main><div id="particle-signal-lab">
+<h1>Bash ↔ particles</h1>
+<div class="pipe"><span>Particles → Bash stdin <strong data-stdin>…</strong></span><span>Bash stdout → IN <strong data-stdout>…</strong></span></div>
+<div class="text-small" data-process role="status">Connecting to Bash…</div>
+<canvas data-space role="img" aria-label="Rotatable three-dimensional particles with heading arrows and trails. IN is the driven particle. A and B supply the output."></canvas>
+<div class="viz-controls"><button class="btn" data-play>Pause</button><button class="btn" data-replay>Replay start</button><button class="btn" data-random>New particles</button><span class="text-small text-muted">Drag to rotate · 8 particles</span></div>
+<div class="viz-row text-small"><span><b class="inputmark">━</b> IN heading</span><span><b class="outmark">━</b> A·B alignment</span><span>┄ Same particles, idle input</span></div>
+<canvas data-scope role="img" aria-label="Scrolling oscilloscope of input heading, alignment of A and B, and the alignment of an identical undriven pair"></canvas>
+<div class="text-small tabular-nums" data-reading></div><span data-announce role="alert"></span>
+<details><summary>Bash program and pipe history</summary><pre>while IFS= read -r bit; do
+  printf '%d\n' "$((1 - bit))"
+done</pre><pre data-log></pre></details>
+<style>
+#particle-signal-lab {display:grid;gap:calc(var(--font-size-base)*.55)}
+#particle-signal-lab canvas {width:100%;display:block}
+#particle-signal-lab [data-space]{height:clamp(255px,44vw,350px);touch-action:none;cursor:grab}
+#particle-signal-lab [data-scope]{height:105px}
+#particle-signal-lab .inputmark{color:var(--orange)}
+#particle-signal-lab .outmark{color:var(--purple)}
+</style>
+<script>
+(()=>{
+const root=document.getElementById('particle-signal-lab'), get=k=>root.querySelector('[data-'+k+']');
+const space=get('space'), scope=get('scope'), input=3,A=2,B=4,N=8;
+const add=(a,b)=>a.map((x,i)=>x+b[i]), sub=(a,b)=>a.map((x,i)=>x-b[i]), mul=(a,k)=>a.map(x=>x*k);
+const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0), norm=a=>Math.hypot(...a), unit=a=>mul(a,1/norm(a));
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],mix=(a,b,t)=>add(a,mul(sub(b,a),t));
+let epoch=0, nextWrite=0, busy=false, level=null, exchanges=0, observed=[];
+let seed=271883, cloud, twin, history, signal, time, phase, pending=0, last, count, drag, running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rotation=unit([.89,.25,-.34,.12]);
+function setup(){
+ let state=seed>>>0; const rand=()=>((state=(Math.imul(1664525,state)+1013904223)>>>0)/4294967296);
+ const q=Array.from({length:N},(_,i)=>{const az=2*Math.PI*rand(),z=2*rand()-1,w=Math.sqrt(1-z*z);return [(i-3.5)*.83+.24*(rand()-.5),w*Math.cos(az),w*Math.sin(az),z]});
+ let s=q.map(([offset,...v])=>[[0,0,offset],v]);s[input][1]=[1,0,0];
+ for(let i=0;i<96;i++)s=evolve(s,.01,0,0);
+ cloud=s;twin=structuredClone(s);history=[];signal=[];time=0;phase=0;count=0;pending=0;last=null;
+ epoch++;level=null;nextWrite=0;exchanges=0;observed=[];get("stdin").textContent="…";get("stdout").textContent="…";get("log").textContent="";get("announce").textContent="";sample();draw();
+}
+function torque(s){
+ const d=s.map(()=>[0,0,0]);
+ for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+  const sep=sub(s[j][0],s[i][0]),r2=dot(sep,sep);
+  if(r2<1e-12)throw Error('Particle coincidence');
+  const f=mul(cross(s[i][1],s[j][1]),1/r2); d[i]=add(d[i],f);d[j]=sub(d[j],f);
+ }
+ return d;
+}
+function heading(angle){return [Math.cos(angle),0,Math.sin(angle)]}
+function evolve(s,h,from,to){
+ const d=torque(s),mid=s.map(([p,v],i)=>[add(p,mul(v,h/2)),i===input?heading((from+to)/2):unit(add(v,mul(d[i],h/2)))]);
+ const e=torque(mid);
+ return s.map(([p,v],i)=>[add(p,mul(mid[i][1],h)),i===input?heading(to):unit(add(v,mul(e[i],h)))]);
+}
+function activeBit(){return level}
+async function exchange(){
+ if(busy || time<nextWrite)return;
+ busy=true;nextWrite=time+.25;
+ const ticket=epoch,bit=dot(cloud[A][1],cloud[B][1])>=0?'1':'0';
+ try{
+  const response=await fetch('/pipe',{method:'POST',body:bit});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const receipt=await response.json();
+  if(ticket!==epoch)return;
+  level=Number(receipt.stdout);exchanges++;
+  get('stdin').textContent=receipt.stdin;get('stdout').textContent=receipt.stdout;
+  get('process').textContent='/bin/bash · PID '+receipt.pid+' · '+exchanges+' exchanges · sampled every 0.25 model seconds';
+  observed.unshift(receipt.received.toFixed(3)+' s   stdin '+receipt.stdin+'   stdout '+receipt.stdout);
+  if(observed.length>16)observed.pop();get('log').textContent=observed.join('\n');draw();
+ }catch(error){if(ticket===epoch){running=false;get('announce').textContent='Bash connection failed: '+error.message;draw()}}
+ finally{busy=false}
+}
+function sample(){
+ history.push(cloud.map(s=>s[0]));if(history.length>52)history.shift();
+ signal.push([time,Math.sin(phase),dot(cloud[A][1],cloud[B][1]),dot(twin[A][1],twin[B][1])]);if(signal.length>360)signal.shift();
+}
+function advance(h){
+ const bit=activeBit(),target=bit==null?0:(bit?1:-1)*Math.PI/2;
+ const next=phase+Math.sign(target-phase)*Math.min(Math.abs(target-phase),h*13);
+ cloud=evolve(cloud,h,phase,next);twin=evolve(twin,h,0,0);phase=next;time+=h;
+}
+function safeStep(s){
+ let rate=0;const weights=s.map(()=>0);
+ for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){const d=sub(s[i][0],s[j][0]),w=1/dot(d,d);weights[i]+=w;weights[j]+=w}
+ rate=Math.max(...weights);return Math.min(.012,.15/rate);
+}
+const palette={};function colors(){
+ const label=document.createElement('span');root.append(label);
+ for(const token of ['foreground','muted-foreground','border','orange','purple','red','green','blue','background']){
+ label.style.color='var(--'+token+')';palette[token]=getComputedStyle(label).color}
+ label.remove();
+}
+function context(canvas){
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(devicePixelRatio||1,2);
+ if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio)}
+ const g=canvas.getContext('2d');g.setTransform(ratio,0,0,ratio,0,0);g.clearRect(0,0,w,h);
+ g.font='12px system-ui';g.lineJoin='round';g.lineCap='round';return [g,w,h];
+}
+function rotate(p){const [k,...v]=rotation,c=cross(v,p);return add(p,mul(add(mul(c,k),cross(v,c)),2))}
+function line(g,points,color,width,opacity=1){
+ if(!points.length)return;g.globalAlpha=opacity;g.strokeStyle=color;g.lineWidth=width;g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.globalAlpha=1;
+}
+function draw(){
+ if(!cloud)return;
+ const [g,w,h]=context(space), c=mul(cloud.reduce((sum,[p])=>add(sum,p),[0,0,0]),1/N);
+ const extent=Math.max(2.8,...cloud.map(([p])=>norm(sub(p,c))+.65)),scale=Math.min(w*.47,h*.44)/extent;
+ const project=p=>{let [x,y,z]=rotate(sub(p,c));return [w/2+scale*x,h/2-scale*y,z]};
+ const grid=2**Math.floor(Math.log2(extent/2)), reach=18*grid;
+ for(let a=0;a<3;a++){const b=(a+1)%3;
+ for(let k=-12;k<=12;k++){const p=[0,0,0],q=[0,0,0];p[a]=q[a]=(Math.round(c[a]/grid)+k)*grid;p[b]=c[b]-reach;q[b]=c[b]+reach;line(g,[project(p),project(q)],palette['muted-foreground'],.65,.17)}}
+ for(let i=0;i<3;i++){const p=[0,0,0],q=[0,0,0];p[i]=-reach;q[i]=reach;const col=palette[['red','green','blue'][i]];line(g,[project(p),project(q)],col,1,.55);q[i]=extent*.65;let [x,y]=project(q);g.fillStyle=col;g.fillText('XYZ'[i],x+3,y-3)}
+ const origin=project([0,0,0]);g.fillStyle=palette['muted-foreground'];g.fillText('0',origin[0]+3,origin[1]+12);
+ const order=cloud.map(([p],i)=>[project(p)[2],i]).sort((a,b)=>a[0]-b[0]);
+ for(const [,i] of order){
+ const [p,v]=cloud[i],special=i===input||i===A||i===B,col=i===input?palette.orange:i===A||i===B?palette.purple:palette.foreground;
+ const [x,y]=project(p),[tx,ty]=project(add(p,mul(v,Math.max(.5,extent*.14))));
+ line(g,history.map(s=>project(s[i])),col,1.5,special?.42:.2);line(g,[[x,y],[tx,ty]],col,special?2:1.5);
+ const angle=Math.atan2(ty-y,tx-x);if(Math.hypot(tx-x,ty-y)>3)line(g,[[tx-6*Math.cos(angle-.5),ty-6*Math.sin(angle-.5)],[tx,ty],[tx-6*Math.cos(angle+.5),ty-6*Math.sin(angle+.5)]],col,2);
+ g.beginPath();g.arc(x,y,special?5:3.5,0,2*Math.PI);g.fillStyle=col;g.fill();
+ if(special){g.fillStyle=palette.foreground;g.strokeStyle=palette.background;g.lineWidth=3;const name=i===input?'IN':i===A?'A':'B';g.strokeText(name,x+7,y-6);g.fillText(name,x+7,y-6)}
+ }
+ const [s,sw,sh]=context(scope),left=26,right=sw-10,y=v=>8+(1-v)*(sh-30)/2;
+ for(const v of [-1,0,1]){line(s,[[left,y(v)],[right,y(v)]],palette.border,1);s.fillStyle=palette['muted-foreground'];s.fillText(String(v),3,y(v)+4)}
+ const end=Math.max(8,time),x=t=>left+(t-end+8)/8*(right-left),pts=signal.filter(row=>row[0]>=end-8);
+ for(const [i,col,dash] of [[1,palette.orange,[]],[3,palette['muted-foreground'],[4,4]],[2,palette.purple,[]]]){
+ s.setLineDash(dash);line(s,pts.map(row=>[x(row[0]),y(row[i])]),col,i===3?1.5:2)}s.setLineDash([]);
+ s.fillStyle=palette['muted-foreground'];s.fillText((end-8).toFixed(1),left,sh-3);s.textAlign='right';s.fillText(end.toFixed(1)+' model time',right,sh-3);s.textAlign='left';
+ const out=dot(cloud[A][1],cloud[B][1]),idle=dot(twin[A][1],twin[B][1]);
+ get('reading').textContent='Input '+(activeBit()??'idle')+'   ·   output '+out.toFixed(3)+'   ·   idle '+idle.toFixed(3)+'   ·   bit '+(out>=0?'1':'0');
+ get('play').textContent=running?'Pause':'Play';
+}
+function loop(now){
+ if(running&&last!=null){exchange();pending+=Math.min(.08,(now-last)/1000);
+ let steps=0;while(pending>.00001&&steps++<150){let h=Math.min(pending,safeStep(cloud),safeStep(twin));if(h<1e-8){running=false;get('announce').textContent='Near collision. Restart or choose a new cloud.';break}
+ advance(h);pending-=h;if(time>=count*.032){sample();count++}}
+ draw()}last=now;if(root.isConnected)requestAnimationFrame(loop);
+}
+get('play').onclick=()=>{running=!running;last=null;draw()};
+get('random').onclick=()=>{seed=crypto.getRandomValues(new Uint32Array(1))[0];setup()};
+get('replay').onclick=()=>{setup()};
+space.onpointerdown=e=>{if(drag||e.button!==0)return;drag=[e.pointerId,e.clientX,e.clientY];space.setPointerCapture(e.pointerId);space.style.cursor='grabbing'};
+space.onpointermove=e=>{if(!drag||drag[0]!==e.pointerId)return;const r=space.getBoundingClientRect(),size=Math.min(r.width,r.height)/2,dx=(e.clientX-drag[1])/size,dy=(drag[2]-e.clientY)/size;
+ const x=(drag[1]-r.left-r.width/2)/size,y=(r.top+r.height/2-drag[2])/size,axis=[-dy,dx,x*dy-y*dx],angle=norm(axis)*2/Math.sqrt(1+x*x+y*y);
+ if(angle){const v=mul(unit(axis),Math.sin(angle/2)),k=Math.cos(angle/2),[b,...u]=rotation;rotation=unit([k*b-dot(v,u),...add(add(mul(u,k),mul(v,b)),cross(v,u))])}drag=[e.pointerId,e.clientX,e.clientY];draw()};
+space.onlostpointercapture=()=>{drag=null;space.style.cursor='grab'};
+colors();setup();new ResizeObserver(draw).observe(root);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{colors();draw()});requestAnimationFrame(loop);
+})();
+</script>
+</main></body></html>
