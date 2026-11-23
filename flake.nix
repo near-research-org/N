@@ -889,7 +889,7 @@
 
       # Instructions for AI coding agents. Agents read AGENTS.md from the working
       # directory, so `nix develop` writes this to the root (Git-ignored).
-      agentsFile = _: builtins.toFile "AGENTS.md" ''
+      agentsText = ''
         # FTN: the theory and science repository
 
         Pedro consolidated the theory and its benchmarks here on 2026-11-09.
@@ -967,7 +967,7 @@
 
       # Git ignore rules. The dev shell and repo apps point core.excludesFile here,
       # so the repository needs no .gitignore.
-      gitIgnore = _: builtins.toFile "n-gitignore" ''
+      gitIgnoreText = ''
           /AGENTS.md
           .agents/
           .build/
@@ -986,7 +986,14 @@
           /math/FoxMooney/lakefile.toml
           /math/GRH/src/foundations/lean-toolchain
       '';
-      useGitIgnore = pkgs: "${pkgs.git}/bin/git config core.excludesFile ${gitIgnore pkgs} 2>/dev/null || true";
+      # Write the ignore rules to .git/info/exclude (inside .git, never visible).
+      useGitIgnore = pkgs: ''
+        if n_git_dir=$(${pkgs.git}/bin/git rev-parse --git-common-dir 2>/dev/null); then
+          mkdir -p "$n_git_dir/info"
+          printf '%s' ${nixpkgs.lib.escapeShellArg gitIgnoreText} > "$n_git_dir/info/exclude"
+          ${pkgs.git}/bin/git config --unset core.excludesFile 2>/dev/null || true
+        fi
+      '';
 
       python = pkgs: pkgs.python3.withPackages (ps: [ ps.sympy ps.pytest ]);
       # These modules use native objects; use their canonical Lean checks, not the N1 parser.
@@ -1079,7 +1086,7 @@
             if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
                [[ -f "$project_root/src/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
               export PATH="$project_root/src/bin:$PATH"
-              cmp -s ${agentsFile pkgs} "$project_root/AGENTS.md" || install -m 0644 ${agentsFile pkgs} "$project_root/AGENTS.md"
+              printf '%s' ${nixpkgs.lib.escapeShellArg agentsText} > "$project_root/AGENTS.md"
             fi
           '';
         };
