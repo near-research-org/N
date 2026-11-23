@@ -26,8 +26,8 @@ The root flake supplies elan and generates the pinned Lean and Lake configuratio
 
 ```sh
 nix develop
-lake exe cache get
-lake env lean physics/spin-force/MesonCentroid.lean
+(cd src/lean && lake exe cache get)
+(cd src/lean && lake env lean ../../physics/spin-force/MesonCentroid.lean)
 ```
 
 [MesonCentroid.lean](../physics/spin-force/MesonCentroid.lean) contains both structures generated from [meson.n](../physics/spin-force/meson.n), proofs of the spin-weighted identity, and exact arithmetic on the eight catalogue masses.
@@ -174,7 +174,7 @@ proofs and target dependencies on nonstandard axioms. Standard Lean/Mathlib
 axioms (`propext`, `Classical.choice`, `Quot.sound`) are reported explicitly.
 
 A first run needs the Lean and Mathlib versions pinned in the root flake.
-Run `nix develop` and `lake exe cache get`, or configure Lake and point the
+Run `nix develop` and `cd src/lean && lake exe cache get`, or configure Lake and point the
 checker at an existing built Mathlib:
 
 ```sh

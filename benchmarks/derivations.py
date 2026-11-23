@@ -117,7 +117,7 @@ def evaluate(root, build, lean, version, dependencies, compile_file, existing=()
                     if type(timeout) is not int or not 1 <= timeout <= 3600:
                         raise ValueError("Evaluation timeout_seconds must be an integer from 1 to 3600")
                     env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, paths)),
-                               ELAN_TOOLCHAIN=(root / "lean-toolchain").read_text().strip())
+                               ELAN_TOOLCHAIN=(root / "src/lean/lean-toolchain").read_text().strip())
                     run = subprocess.run([lean, "--run", str(source), *specification.get("args", [])],
                                          cwd=root, env=env, capture_output=True, text=True, timeout=timeout)
                     record["evaluation_result"] = {"exit_code": run.returncode,

@@ -56,7 +56,7 @@ def build_library(lean, version, paths, root, build, pin, workers=4, roots=DEFAU
     graph = dependency_graph(source, roots)
     keys = source_keys(source, graph, version, pin)
     env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, [output, *paths])),
-               ELAN_TOOLCHAIN=(root / "lean-toolchain").read_text().strip())
+               ELAN_TOOLCHAIN=(root / "src/lean/lean-toolchain").read_text().strip())
 
     def compile_module(module):
         rel = module.replace(".", "/")

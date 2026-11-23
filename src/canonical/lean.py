@@ -220,20 +220,21 @@ def lean_environment(root: str | Path) -> tuple[str, list[Path]]:
     lean = os.environ.get("FTN_LEAN") or shutil.which("lean")
     if not lean:
         raise LeanUnavailable("Lean is not on PATH; set FTN_LEAN to the pinned Lean executable.")
-    selected = os.environ.get("FTN_MATHLIB") or root / ".lake/packages/mathlib"
+    lake = root / "src/lean" if (root / "src/lean/lakefile.toml").is_file() else root
+    selected = os.environ.get("FTN_MATHLIB") or lake / ".lake/packages/mathlib"
     library = Path(selected).expanduser().resolve()
     first = library / ".lake/build/lib/lean"
     if not (first / "Mathlib.olean").exists():
         raise LeanUnavailable("Mathlib.olean is missing; fetch or build the Mathlib cache, or set FTN_MATHLIB.")
     try:
-        toolchain = (root / "lean-toolchain").read_text().strip()
+        toolchain = (lake / "lean-toolchain").read_text().strip()
         version = subprocess.run([lean, "--version"], cwd=root, text=True, capture_output=True,
                                  timeout=120, check=True).stdout.strip()
     except (OSError, subprocess.SubprocessError) as exc:
         raise LeanUnavailable(f"Unable to identify the Lean toolchain: {exc}") from exc
     if toolchain.rsplit(":v", 1)[-1] not in version:
         raise LeanUnavailable(f"Wrong Lean version for {toolchain}: {version}")
-    pin = re.search(r'rev\s*=\s*"([0-9a-f]{40})"', (root / "lakefile.toml").read_text())
+    pin = re.search(r'rev\s*=\s*"([0-9a-f]{40})"', (lake / "lakefile.toml").read_text())
     try:
         revision = subprocess.run(["git", "-C", str(library), "rev-parse", "HEAD"], text=True,
                                   capture_output=True, timeout=120, check=True).stdout.strip()
