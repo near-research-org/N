@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from n.checker.benchmarks.derivations import evaluation_rows
+from n.checker.suite.derivations import evaluation_rows
 
 
 class EvaluationRowsControls(unittest.TestCase):

@@ -39,17 +39,17 @@ earlier models.
   changes to `Isomorphism` itself. Use RQI
   for a concrete proposal before adoption; do not add an external detector or
   economic law as a substitute. Continue derivations from the unchanged rule.
-- `n/experiments/math/GRH` contains unconditional RH and GRH targets and derived mathematics.
-- `n/experiments/math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
-- `n/experiments/math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
-  dimension four and BSD; `n/experiments/math/NumberTheory` contains independent open targets.
-- `n/checker/benchmarks/math.json` registers every Millennium family. Hodge uses the
+- `n/benchmarks/math/GRH` contains unconditional RH and GRH targets and derived mathematics.
+- `n/benchmarks/math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
+- `n/benchmarks/math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
+  dimension four and BSD; `n/benchmarks/math/NumberTheory` contains independent open targets.
+- `n/benchmarks/math.json` registers every Millennium family. Hodge uses the
   dedicated pinned library in `n/checker/third_party/hodge`; Yang–Mills remains explicitly
   statement-incomplete until a faithful formalization is supplied.
-- `n/experiments/physics/ToE` is the physics model; `n/experiments/physics/SM`, `n/experiments/physics/GR` and
-  `n/experiments/physics/Cosmology` hold its domains. `n/experiments/physics/scorer` owns observations.
-- `n/experiments/economics/FTE` contains economics, with the other economics domains beside it.
-- `n/experiments/legacy-checker/FTN` and `n/experiments/legacy-checker/N/src/lang` keep the old N1 module checker used by
+- `n/benchmarks/physics/ToE` is the physics model; `n/benchmarks/physics/SM`, `n/benchmarks/physics/GR` and
+  `n/benchmarks/physics/Cosmology` hold its domains. `n/benchmarks/physics/scorer` owns observations.
+- `n/benchmarks/economics/FTE` contains economics, with the other economics domains beside it.
+- `n/benchmarks/legacy-checker/FTN` and `n/benchmarks/legacy-checker/N/src/lang` keep the old N1 module checker used by
   `nix flake check`. Historical code is not another authoritative theory.
 - No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target
   pass. Final benchmark theorems are unconditional. Keep open proofs red.

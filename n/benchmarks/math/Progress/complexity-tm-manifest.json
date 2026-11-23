@@ -1,0 +1,237 @@
+{
+  "repo": "n/benchmarks/math/Progress",
+  "prerequisites": [
+    {
+      "repo": "n/benchmarks/math/Progress",
+      "module": "ComplexityMachineSimulation"
+    }
+  ],
+  "modules": [
+    {
+      "module": "ComplexityTMProgram",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.machine_finite_alphabets",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Concrete finite-control, finite-alphabet SAT machine with actual executable regression proofs.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMTransfer",
+      "role": "derived",
+      "declaration": "Complexity.TMTransfer.run",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Composable actual TM2 transfer/reversal loop, stack length plus one transitions.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMClear",
+      "role": "derived",
+      "declaration": "Complexity.TMClear.run",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Composable actual TM2 clearing loop, stack length plus one transitions.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMChunks",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.restoreRun",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Exact timed reversal and certificate-restoration phases of the concrete program.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMCleanup",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.cleanupRun",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "All cleanup phases compose to output-only halted configuration with finite-state reset.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMVariable",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.variableRun",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Arbitrary unary-index lookup preserves the certificate and suffix in at most 2i+2 actual transitions.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMInitialization",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.initializationRun",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Actual tagged input preparation in 2n+3 transitions with exact resulting stacks.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMFormula",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.formulaRun_linear",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Arbitrary nested formula evaluation with preserved certificate/continuations in at most twice encoded formula length.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMTime",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.machine_halts_within",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Every encoded input, malformed included, halts within 160n+17 actual TM2 transitions.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMCandidate",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.polytime_of_correct",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Correctness of the fixed machine implies the existing polynomial-time verifier obligation.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMMalformed",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.correct_when_malformed",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Every malformed input yields false with exact cleaned output and actual linear time bound.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMValid",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.correct_when_decoded",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Every valid formula/certificate pair yields the correct Boolean with exact cleaned output and actual linear time bound.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityTMCorrectness",
+      "role": "derived",
+      "declaration": "Complexity.SatTM.sat_in_np",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Unconditional SAT membership in NP via the concrete finite-alphabet machine; no simulation or complexity conjecture assumed.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityFrontier",
+      "role": "derived",
+      "declaration": "Complexity.sat_in_np",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Former open SAT-membership frontier now proved.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    },
+    {
+      "module": "ComplexityMachineFrontier",
+      "role": "derived",
+      "declaration": "Complexity.satVerifier_stack_simulation",
+      "import_paths": [
+        ".build",
+        "n/benchmarks/math/PvsNP/.build",
+        "n/benchmarks/math/Progress/.build"
+      ],
+      "description": "Former open bounded-simulation frontier now has a proved concrete witness.",
+      "targets": [
+        "cook-levin",
+        "pvsnp"
+      ]
+    }
+  ],
+  "scope": "SAT membership in NP is proved with an actual finite-alphabet TM2 and 160n+17 transition bound. Cook\u2013Levin NP hardness and P != NP remain open. These computational theorems do not assume a new rule of FTN."
+}

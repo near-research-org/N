@@ -592,13 +592,13 @@ example (p : PrimeBase) (t : ℝ) :
             res = check.compile_file(lean, [check.BUILD, *paths], work, "GrownCheck", False)
             self.assertEqual(res["status"], "checked", msg=str(res["errors"]))
 
-        rh_lean = (self.root / "n/experiments/math/GRH/RH.lean").read_text(encoding="utf-8")
+        rh_lean = (self.root / "n/benchmarks/math/GRH/RH.lean").read_text(encoding="utf-8")
         self.assertNotIn("HasFDerivAt", rh_lean)
         self.assertIn("DifferentiableOn ℂ", rh_lean)
         rh_res = check.compile_file(
             lean,
-            [check.BUILD, self.root / "n/experiments/math/GRH/.build", *paths],
-            self.root / "n/experiments/math/GRH",
+            [check.BUILD, self.root / "n/benchmarks/math/GRH/.build", *paths],
+            self.root / "n/benchmarks/math/GRH",
             "RH",
             True,
             "riemann_hypothesis",

@@ -7,7 +7,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from n.checker.benchmarks.export_report import research_frontiers
+from n.checker.suite.export_report import research_frontiers
 
 
 def report_with(records):

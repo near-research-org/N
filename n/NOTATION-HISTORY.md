@@ -122,7 +122,7 @@ spin amount `t` to `e^(p t)`. These are different normalizations, not an
 identity between `2^t` and `e^(2t)`. No conversion for arbitrary prime-base
 radian expressions was established in the circular examples above.
 
-The earlier [SymPy experiment](experiments/math/direct/ftn-proper/SYMPY.md) is superseded as
+The earlier [SymPy experiment](benchmarks/math/direct/ftn-proper/SYMPY.md) is superseded as
 a syntax reference. Its permissive parser and tests do not validate this
 written convention. This update records the agreed presentation and the
 examples' meanings; it does not claim a compiler or proof-model migration.
@@ -231,7 +231,7 @@ Earlier flat-text priorless `.n` notes (2026-11-12, historical record superseded
   - Single-line block `[E₁]`: valid iff `P₁ == 0` in `ℤ[glyphs]`.
   - Multi-line block `[E₁, ..., E_{n-1} ⊢ Eₙ]` (`n ≥ 2`): Bend 2 checks (A) positive satisfiability on `(0, ∞)^k` (rejecting all vacuous/inconsistent systems) and (B) an exact positive-multiplier polynomial certificate `(w, Q₁..Q_{n-1})` with `Poly.is_all_pos(w) = True` and `w * Pₙ = ∑ Qᵢ * Pᵢ` in `ℤ[glyphs]`, emitting an unconditional `0`-custom-axiom Lean 4 theorem via `Base.var` (`zero_of_pos_mul_eq_zero`, `mul_pos`, `add_pos`, and `ring`).
 - **Quarantined Lean bridge prelude (`n/bend/Emit.bend` -> `FTN.lean`):**
-  While `.n` and the Bend 2 kernel (`Read.bend`, `FTN.bend`, `LAWS.bend`, `PROOF.bend`) are completely free of `τ`, base-10 surface numerals, `PrimeBase`, `·`, `/`, `()`, `ℝ`, `Real.exp`, and `HasDerivAt`, the emitted Lean 4 prelude in `Emit.bend` provides `SpinArrow Base Base` (`ε↑ε`, `ε↓ε`) and `SpinArrow ForwardAmount Base` (`α↑ε`, `α↓ε`) alongside quarantined legacy Lean-side compatibility declarations (`PrimeBase`, `FTN.Syntax`, `Expression.grown`, `hasDerivAt_*`) required by downstream Lean verification (`Checks.lean`, `n/experiments/math/GRH/RH.lean`).
+  While `.n` and the Bend 2 kernel (`Read.bend`, `FTN.bend`, `LAWS.bend`, `PROOF.bend`) are completely free of `τ`, base-10 surface numerals, `PrimeBase`, `·`, `/`, `()`, `ℝ`, `Real.exp`, and `HasDerivAt`, the emitted Lean 4 prelude in `Emit.bend` provides `SpinArrow Base Base` (`ε↑ε`, `ε↓ε`) and `SpinArrow ForwardAmount Base` (`α↑ε`, `α↓ε`) alongside quarantined legacy Lean-side compatibility declarations (`PrimeBase`, `FTN.Syntax`, `Expression.grown`, `hasDerivAt_*`) required by downstream Lean verification (`Checks.lean`, `n/benchmarks/math/GRH/RH.lean`).
 
 Earlier confirmed `.n` surface syntax and multi-line variable scope notes (2026-11-11, historical record):
 - **Directed spin arrows (`↑` and `↓`):** Forward spin powers use `↑` (`b↑τ`,
@@ -295,7 +295,7 @@ Earlier confirmed `.n` surface syntax and multi-line variable scope notes (2026-
   - **One grown amount raised to another** is written with a prime base and a
     fraction, `p↑(x/q·τ)`, chained through contiguous scoped lines when more
     than one ratio is needed; nothing new is added to the `.n` grammar.
-  - **The 1D finite-horizon RH spin-walk reduction** (`n/experiments/math/GRH/RH.lean`)
+  - **The 1D finite-horizon RH spin-walk reduction** (`n/benchmarks/math/GRH/RH.lean`)
     eliminates `ℂ`, 2-input fields, improper `Ioi` domains, arbitrary variable
     bases, and `x * u` products from the FTN target side using the Option B
     sequential decay `((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown` (`q : PrimeBase`) on the
@@ -354,7 +354,7 @@ amount `t` in `ε↑(t·τ)` is the continuous log-side turn quantity, and the p
 while `ε↓(t·τ)` is the reciprocal grown factor `(e^t)⁻¹`. Thus `ε↑(t·τ)`
 natively solves the self-rate ODE `y' = y` without any separate `exp(...)` or
 `log(...)` wrapper: the power itself is the exponential and sequential
-juxtaposition is log-side addition / grown-side multiplication. In the RH spin-horizon bridge (`n/experiments/math/GRH/RH.lean`), substituting
+juxtaposition is log-side addition / grown-side multiplication. In the RH spin-horizon bridge (`n/benchmarks/math/GRH/RH.lean`), substituting
 `t = (ε↑(u·τ)).grown` on the finite 1D horizon `(0 : ℝ)..U` against the Option B
 decay juxtaposition `((ε↓(u/2·τ)) (ε↓(u/q·τ))).grown` (`q : PrimeBase`)
 eliminates `ℂ`, improper `Ioi` domains, base-10 `t ^ (-(x + 1))`, and arbitrary
@@ -464,7 +464,7 @@ the task workspace.
 ## Original projection route recovered
 
 The original theorem is `N.Projection.spin_eq_sum_ball` in
-`n/experiments/math/direct/staircase/SpinProjection.lean`. It adds projections of specified
+`n/benchmarks/math/direct/staircase/SpinProjection.lean`. It adds projections of specified
 positions on continuous circles. It is not an ordinary integral over time.
 Claude's statement that each contribution is continuous must not be read as a
 proof of that different integral identity.
@@ -1108,7 +1108,7 @@ Pedro associates “priorless e” with the inference/induction rule and was
 unsure about a proposed primitive-versus-derived classification. Neither
 classification is adopted here. In the current code, `Isomorphism` advances
 by ticks. `N.ε` is separately defined from the same spin system's accumulated
-product; `n/experiments/math/direct/epsilon/Epsilon.lean` proves its connection to e.
+product; `n/benchmarks/math/direct/epsilon/Epsilon.lean` proves its connection to e.
 The expression interface also has a base-1 tag named ε. These are facts about
 the current implementation, not a substitute definition of “priorless.”
 In particular, the legacy limit definition is not authority for requiring

@@ -50,14 +50,14 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
 
     def test_parallel_n_search_proves_all_eight_native_theorems(self):
         theorems = [
-            "n/experiments/math/canonical/certificates/Rectangle.n",
-            "n/experiments/math/canonical/certificates/GreenRectangle.n",
-            "n/experiments/math/canonical/certificates/Determinant2x2.n",
-            "n/experiments/math/canonical/certificates/AffinePullback.n",
-            "n/experiments/math/canonical/certificates/AnnularWeight.n",
-            "n/experiments/math/canonical/proof-reuse/RectanglePaths.n",
-            "n/experiments/math/canonical/proof-reuse/RenamedRectangle.n",
-            "n/experiments/math/FoxMooney/native/BlockCount.n",
+            "n/benchmarks/math/canonical/certificates/Rectangle.n",
+            "n/benchmarks/math/canonical/certificates/GreenRectangle.n",
+            "n/benchmarks/math/canonical/certificates/Determinant2x2.n",
+            "n/benchmarks/math/canonical/certificates/AffinePullback.n",
+            "n/benchmarks/math/canonical/certificates/AnnularWeight.n",
+            "n/benchmarks/math/canonical/proof-reuse/RectanglePaths.n",
+            "n/benchmarks/math/canonical/proof-reuse/RenamedRectangle.n",
+            "n/benchmarks/math/FoxMooney/native/BlockCount.n",
         ]
         for rel in theorems:
             report = search_n(ROOT / rel, seconds=10)
@@ -66,7 +66,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
 
     def test_shortest_parallel_bfs_finds_optimal_proof(self):
         report = search_n(
-            ROOT / "n/experiments/math/canonical/proof-reuse/RectanglePaths.n",
+            ROOT / "n/benchmarks/math/canonical/proof-reuse/RectanglePaths.n",
             seconds=10,
             shortest=True,
         )
@@ -74,7 +74,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
         self.assertEqual(report["scopes"][0]["optimality"], "minimal")
 
     def test_rh_and_grh_pure_n_goals_compile_and_search_honestly(self):
-        rh = search_n(ROOT / "n/experiments/math/GRH/RHGoal.n", seconds=3)
+        rh = search_n(ROOT / "n/benchmarks/math/GRH/RHGoal.n", seconds=3)
         self.assertEqual(rh["status"], "unresolved")
         # Scope 3 (prime-birth double-difference identity) is proved natively by N!
         self.assertEqual(rh["scopes"][2]["status"], "proved")
@@ -82,7 +82,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
         self.assertEqual(rh["scopes"][0]["status"], "unresolved")
         self.assertEqual(rh["scopes"][1]["status"], "unresolved")
 
-        grh = search_n(ROOT / "n/experiments/math/GRH/GRHGoal.n", seconds=3)
+        grh = search_n(ROOT / "n/benchmarks/math/GRH/GRHGoal.n", seconds=3)
         self.assertEqual(grh["status"], "unresolved")
         # Scope 3 (GRH-to-RH conservation combination step) is proved natively by N!
         self.assertEqual(grh["scopes"][2]["status"], "proved")

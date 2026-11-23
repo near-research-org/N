@@ -8,14 +8,14 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from n.checker.benchmarks.derivations import evaluate
+from n.checker.suite.derivations import evaluate
 
 
 class OriginalTargetsOnly(unittest.TestCase):
     def test_extra_open_target_is_rejected_before_compilation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            progress = root / "n/experiments/math/Progress"
+            progress = root / "n/benchmarks/math/Progress"
             progress.mkdir(parents=True)
             build = root / ".build"
             build.mkdir()

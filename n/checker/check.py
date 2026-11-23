@@ -188,8 +188,16 @@ def verify_ftn_transpile(root=ROOT, bend=None):
     }
 
 
+def statement_sha256(target):
+    """Hash of a target's frozen statement: the text between its name and `:=`."""
+    source = (ROOT / target["repo"] / (target["module"] + ".lean")).read_text()
+    name = target["declaration"].split(".")[-1]
+    match = re.search(r"\b(?:theorem|lemma)\s+(?:[\w.]*\.)?" + re.escape(name) + r"\b(.*?):=", source, re.S)
+    return hashlib.sha256(" ".join(match.group(1).split()).encode()).hexdigest() if match else None
+
+
 def main():
-    registry = json.loads((ROOT / "n/checker/benchmarks/math.json").read_text())["targets"]
+    registry = json.loads((ROOT / "n/benchmarks/math.json").read_text())["targets"]
     groups = {
         "grh-suite": {"rh", "grh"}, "complexity": {"pvsnp", "cook-levin"},
         "navier-stokes": {"navier-stokes-r3", "navier-stokes-torus"},
@@ -203,7 +211,7 @@ def main():
     parser.add_argument("--only", choices=sorted({t["id"] for t in registry} | groups.keys()))
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--with-observations", action="store_true",
-                       help="Also evaluate the strict full-system n/experiments/physics/economics gate")
+                       help="Also evaluate the strict full-system n/benchmarks/physics/economics gate")
     scope.add_argument("--math-only", action="store_true", help="Omit the empirical gate from the default full run")
     args = parser.parse_args()
     try:
@@ -215,7 +223,7 @@ def main():
     report = {"lean": version, "mathlib_revision": PIN,
               "started_at_utc": datetime.now(timezone.utc).isoformat(),
               "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              "registry_sha256": hashlib.sha256((ROOT / "n/checker/benchmarks/math.json").read_bytes()).hexdigest(),
+              "registry_sha256": hashlib.sha256((ROOT / "n/benchmarks/math.json").read_bytes()).hexdigest(),
               "ftn_n_sha256": (hashlib.sha256((ROOT / "n/lean/FTN.n").read_bytes()).hexdigest()
                                if (ROOT / "n/lean/FTN.n").is_file() else None),
               "foundation_sha256": hashlib.sha256((ROOT / "n/lean/FTN.lean").read_bytes()).hexdigest(),
@@ -230,8 +238,8 @@ def main():
             (BUILD / ("FTN" + suffix)).unlink(missing_ok=True)
 
     def run(repo, module, target=False, extra=(), declaration=None):
-        shared = [ROOT / p / ".build" for p in ("n/experiments/math/Progress", "n/experiments/math/GRH", "n/experiments/math/PvsNP",
-                                                "n/experiments/math/Millennium", "n/experiments/math/NumberTheory", "n/experiments/math/Diagnostics", "n/lean")]
+        shared = [ROOT / p / ".build" for p in ("n/benchmarks/math/Progress", "n/benchmarks/math/GRH", "n/benchmarks/math/PvsNP",
+                                                "n/benchmarks/math/Millennium", "n/benchmarks/math/NumberTheory", "n/benchmarks/math/Diagnostics", "n/lean")]
         result = compile_file(lean, [BUILD, *extra, *shared, *dependencies], repo, module, target, declaration)
         report["results"].append(result)
         print(f"{repo.name}/{module}: {result['status'].upper()}", flush=True)
@@ -245,7 +253,7 @@ def main():
     if core_ok and not args.foundation_only:
         if args.only in (None, "diagnostics"):
             for module in ("FeedbackLedger", "StructuralDiagnostics"):
-                run(ROOT / "n/experiments/math/Diagnostics", module)
+                run(ROOT / "n/benchmarks/math/Diagnostics", module)
         selected = groups.get(args.only, {args.only}) if args.only else {t["id"] for t in registry}
         checked = {}
         external_paths = []
@@ -257,11 +265,15 @@ def main():
             if target["statement_status"] == "incomplete":
                 result["status"] = "statement_incomplete"
                 print(f"{target['id']}: STATEMENT_INCOMPLETE — {target['frontier']}", flush=True)
+            elif target.get("statement_sha256") and statement_sha256(target) != target["statement_sha256"]:
+                result["status"] = "build_error"
+                result["reason"] = "The frozen target statement changed; its statement_sha256 no longer matches"
+                print(f"{target['id']}: STATEMENT CHANGED", flush=True)
             else:
                 repo = ROOT / target["repo"]
                 ready = True
                 if target.get("external_library") == "hodge":
-                    from n.checker.benchmarks.hodge_library import build_library
+                    from n.checker.suite.hodge_library import build_library
                     if hodge_ready is None:
                         library, path = build_library(lean, version, dependencies, ROOT, BUILD, PIN)
                         report["hodge_library"] = library
@@ -290,13 +302,13 @@ def main():
             report["targets"].append(result)
     if core_ok and ((not args.foundation_only and args.only in (None, "derivations"))
                     or args.with_observations):
-        from n.checker.benchmarks.derivations import evaluate as derive
+        from n.checker.suite.derivations import evaluate as derive
         report["derivations"] = derive(ROOT, BUILD, lean, version, dependencies,
                                        compile_file, report["results"])
     include_observations = args.with_observations or (
         not args.math_only and not args.only and not args.foundation_only)
     if include_observations and core_ok:
-        from n.checker.benchmarks.observations import evaluate
+        from n.checker.suite.observations import evaluate
         report["observations"] = evaluate(ROOT, BUILD, report.get("derivations"))
         for domain, result in report["observations"].items():
             print(f"{domain}: {result['summary']}", flush=True)

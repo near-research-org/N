@@ -22,10 +22,10 @@ sys.path.insert(0, str(ROOT))
 
 
 def load_runner():
-    """Load n/experiments/physics/canonical/run.py by path without leaving bytecode beside it."""
+    """Load n/benchmarks/physics/canonical/run.py by path without leaving bytecode beside it."""
     previous, sys.dont_write_bytecode = sys.dont_write_bytecode, True
     try:
-        spec = importlib.util.spec_from_file_location("canonical_physics_run", ROOT / "n/experiments/physics/canonical/run.py")
+        spec = importlib.util.spec_from_file_location("canonical_physics_run", ROOT / "n/benchmarks/physics/canonical/run.py")
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module
@@ -318,7 +318,7 @@ class ContractTests(unittest.TestCase):
         data = fixture()
         alpha = data["manifests"]["alpha"]
         alpha["domain"] = "renamed"
-        alpha["rows"][0]["formula_source"] = "n/experiments/physics/ToE/src/no-such-file.py:12"
+        alpha["rows"][0]["formula_source"] = "n/benchmarks/physics/ToE/src/no-such-file.py:12"
         del alpha["rows"][2]["missing"]
         manifest = Workspace(self, data).manifest("alpha")
         self.assertEqual(manifest["violations"], [])
@@ -425,7 +425,7 @@ class PassThroughTests(unittest.TestCase):
 
     def test_the_output_may_not_land_among_sources_or_gate_inputs(self):
         work = Workspace(self, without_expressed(fixture()))
-        for target in (work.root / "alpha" / "out", ROOT / "n/experiments/physics" / "scorer" / "reports",
+        for target in (work.root / "alpha" / "out", ROOT / "n/benchmarks/physics" / "scorer" / "reports",
                        ROOT / "n/checker/benchmarks", ROOT / ".build", ROOT):
             with self.subTest(target=target):
                 before = target.exists()
@@ -503,7 +503,7 @@ class ToolchainTests(unittest.TestCase):
     def test_spin_force_suite_distinguishes_derived_conditional_and_open(self):
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "n/experiments/physics/canonical/rule_suite.py"),
+                [sys.executable, "-B", str(ROOT / "n/benchmarks/physics/canonical/rule_suite.py"),
                  "--legacy-catalogue", "--output", directory], cwd=ROOT,
                 capture_output=True, text=True, timeout=180)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -511,7 +511,7 @@ class ToolchainTests(unittest.TestCase):
             predictions = json.loads((Path(directory) / "predictions.json").read_text())
             comparisons = json.loads((Path(directory) / "comparisons.json").read_text())["comparisons"]
         rows = {r["id"]: r for r in report["rows"]}
-        catalogue = runner.load_scorer().load_catalogue(ROOT / "n/experiments/physics/scorer/catalogue")
+        catalogue = runner.load_scorer().load_catalogue(ROOT / "n/benchmarks/physics/scorer/catalogue")
         self.assertEqual(set(rows), {e["id"] for e in catalogue["entries"]})
         self.assertEqual(report["coverage"]["blank"], sum(r["prediction"] is None for r in rows.values()))
         self.assertEqual(rows["gravity.gw170817.absolute_speed_difference"]["status"], "candidate")
@@ -556,14 +556,14 @@ class ToolchainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             result = subprocess.run(
-                [sys.executable, "-B", str(ROOT / "n/experiments/physics/canonical/deduced.py"),
+                [sys.executable, "-B", str(ROOT / "n/benchmarks/physics/canonical/deduced.py"),
                  "--output", str(output)],
                 cwd=ROOT, text=True, capture_output=True, timeout=120, check=False)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             report = json.loads((output / "report.json").read_text())
             predictions = json.loads((output / "predictions.json").read_text())
         scorer = runner.load_scorer()
-        catalogue = scorer.load_catalogue(ROOT / "n/experiments/physics/scorer/catalogue")
+        catalogue = scorer.load_catalogue(ROOT / "n/benchmarks/physics/scorer/catalogue")
         rows = {row["id"]: row for row in report["rows"]}
         self.assertEqual(len(rows), len(report["rows"]))
         self.assertEqual(set(rows), {entry["id"] for entry in catalogue["entries"]})
@@ -818,9 +818,9 @@ class ToolchainTests(unittest.TestCase):
     def test_nothing_outside_the_output_directory_is_written(self):
         work = Workspace(self)
         before = files(work.base)
-        guarded = [ROOT / "n/experiments/physics" / "ToE" / "n" / "predictions.json", ROOT / "n/experiments/physics" / "scorer" / "scoring.py",
+        guarded = [ROOT / "n/benchmarks/physics" / "ToE" / "n" / "predictions.json", ROOT / "n/benchmarks/physics" / "scorer" / "scoring.py",
                    ROOT / "n/checker/benchmarks" / "observations.py", *sorted((ROOT / "n/checker/benchmarks").glob("*.json")),
-                   *sorted((ROOT / "n/experiments/physics" / "scorer" / "catalogue").glob("*.json"))]
+                   *sorted((ROOT / "n/benchmarks/physics" / "scorer" / "catalogue").glob("*.json"))]
         kept = [hashlib.sha256(path.read_bytes()).hexdigest() for path in guarded]
         code, out, error = work.run()
         self.assertEqual(code, 0, out + error)
@@ -836,7 +836,7 @@ class ToolchainTests(unittest.TestCase):
         cache = work.base / "bytecode"
         environment = {key: value for key, value in os.environ.items() if key != "PYTHONDONTWRITEBYTECODE"}
         completed = subprocess.run(
-            [sys.executable, "-X", f"pycache_prefix={cache}", str(ROOT / "n/experiments/physics" / "canonical" / "run.py"),
+            [sys.executable, "-X", f"pycache_prefix={cache}", str(ROOT / "n/benchmarks/physics" / "canonical" / "run.py"),
              "--root", str(work.root), "--catalogue", str(work.base / "catalogue"),
              "--prior", str(work.base / "prior.json"), "--output", str(work.output)],
             capture_output=True, text=True, encoding="utf-8", env=environment, check=False)

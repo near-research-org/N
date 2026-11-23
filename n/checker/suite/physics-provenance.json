@@ -1,0 +1,2292 @@
+{
+  "generated_at_utc": "2026-11-10T01:09:52.189008+00:00",
+  "purpose": "Trace the existing physics suite to its actual computations and assumptions before Lean translation; preserve observations and mathematical model work without silently relabelling old assumptions as FTN theorems.",
+  "scope": "Read-only static audit; no model simulation was run. Subsystem approximations remain available as source formulas to port, but were not executed. Observations about particles remain in scope for full-system predictions.",
+  "counts": {
+    "snapshot_rows": 117,
+    "row_constructors_in_runner": 126,
+    "dropped_rows": 9,
+    "prefetched_scripts": 52,
+    "rows_with_script_output_dependencies": 68,
+    "rows_with_frozen_file_dependencies": 2,
+    "rows_literal_or_formula": 47
+  },
+  "trace_method": "Sequential AST assignment dependency propagation from out(script, directory) and explicit open(...) reads into row(...) calls. This records data flow, not a proof of scientific dependence. Literal claims may be motivated by scripts despite lacking a data dependency.",
+  "source_hashes": {
+    "n/benchmarks/physics/ToE/src/suite/run.py": "8b324af8201dd485cdd5b8a1b02fb4862ed9a6e84a7c0618fb94f3ebe65aebf3",
+    "n/benchmarks/physics/ToE/src/suite/results.json": "649d3445318acbd8843761f6a4ecd25cc8e99875dc9fb1d1e1132b7929d35346",
+    "n/benchmarks/physics/ToE/src/suite/to_checker.py": "9016756f4b4d14d1a27075bd54234cbef883795aa616d7b3fb6413ff524966c2",
+    "n/benchmarks/physics/ToE/src/predictions.json": "7f9a00eedd347329a6a39ecf93e61602f3fea7a74cb6d2f9d899fdbac1df2963",
+    "n/benchmarks/physics/ToE/src/numerics/all_primes.py": "032493e396dc6eff25a8ae3e476d9eb103199437619f0e51fbe1bfd473eb36ef",
+    "n/benchmarks/physics/ToE/src/suite/spectrum.json": "402f7f4be51724e48b3e43e3be009c4ecc2bc407f40d683a9150769ccd7ad93f",
+    "n/benchmarks/physics/ToE/src/suite/nuclei.json": "6a7f1bb670f98870696f180ace89f4026004ceec595e4130783d823669740d93",
+    "n/benchmarks/physics/ToE/src/force/Force.lean": "7e822fe5adc7adb8ad425b1923b0cb2771fb4d8dbdf1d6f2aaa1c9339b00228b",
+    "n/benchmarks/physics/ToE/src/time/Time.lean": "56231e31bd202634948b6626f2d884e734e419f04750f650ca40f31b726b7ca3",
+    "n/benchmarks/physics/ToE/src/space/Space.lean": "5accdbfc5ad1061fce48ff30a21c5080848f6ca6e13f6225dccfaa0f372d2ed3",
+    "n/benchmarks/physics/ToE/src/hierarchy/Hierarchy.lean": "bd0c1fd18270c0ed941016fda73778f85ac6a3688e37fe711628ae98c64e6b39"
+  },
+  "existing_lean_sources": [
+    "n/benchmarks/physics/ToE/src/force/Force.lean",
+    "n/benchmarks/physics/ToE/src/time/Time.lean",
+    "n/benchmarks/physics/ToE/src/space/Space.lean",
+    "n/benchmarks/physics/ToE/src/hierarchy/Hierarchy.lean"
+  ],
+  "findings": [
+    {
+      "id": "not-yet-a-live-FTN-suite",
+      "source": "n/checker/suite/observations.py",
+      "finding": "The strict gate supplies an empty FTN prediction dictionary; it does not execute or translate the existing model. Its 373 missing interpretations are integration gaps, not 373 independent failures of the isomorphism."
+    },
+    {
+      "id": "quaternion-randomness",
+      "source": "n/benchmarks/physics/ToE/src/suite/compose.py",
+      "finding": "Exact quaternion multiplication tests norm preservation only. The claimed square-root cancellation uses independent Gaussian random axes and a first-order vector sum. An independence/isotropy law for the actual FTN-generated history has not been supplied."
+    },
+    {
+      "id": "absorbing-handedness",
+      "source": "n/benchmarks/physics/ToE/src/suite/hand.py",
+      "finding": "With initial L=1,R=0 and q>1, the code sets p_left=1 whenever R=0. Inductively R stays zero, so 100% handedness is built into an absorbing boundary. It is not evidence of amplification of a nonzero competing hand."
+    },
+    {
+      "id": "fitted-single-spin-readout",
+      "source": "n/benchmarks/physics/ToE/src/numerics/all_primes.py",
+      "finding": "The readout angle alpha is optimized against the target cos^2(theta/2) law. Times are randomly sampled, primes split into alternate sets, and sums empirically normalized. A deterministic, selected measurement law has not been derived from FTN."
+    },
+    {
+      "id": "postulated-chsh-update",
+      "source": "n/benchmarks/physics/ToE/src/suite/chsh.py",
+      "finding": "The shared-frame calculation explicitly sets the first outcome uniformly and the second by the cos^2 half-angle law. It tests consequences of that measurement update, not its derivation from FTN."
+    },
+    {
+      "id": "stale-nuclei-path",
+      "source": "n/benchmarks/physics/ToE/src/suite/nuclei.py",
+      "finding": "Default input path still uses N_REPO/research/physics/scorer/catalogue/nuclei.json, the pre-consolidation layout. Must be repaired before a fresh original-suite run."
+    },
+    {
+      "id": "exporter-is-partly-static",
+      "source": "n/benchmarks/physics/ToE/src/suite/to_checker.py",
+      "finding": "Most exported values are direct formulas/literals. Only spectrum.json and nuclei.json are read as fitted model output files; the 117-row runner is not itself the live source for all 373 catalogue predictions."
+    },
+    {
+      "id": "exporter-discards-uncertainty",
+      "source": "n/benchmarks/physics/ToE/src/suite/to_checker.py",
+      "finding": "The put() helper overwrites uncertainty=0 for every derived prediction, including calls supplying nonzero uncertainty. Notes claiming those uncertainties are retained do not match exported values."
+    }
+  ],
+  "port_work_remaining": [
+    "Compile/import the existing four Lean model modules against the authoritative FTN pin, preserving the distinction between algebraic lemmas and an instantiated FTN interpretation.",
+    "Translate concrete model calculations and input definitions, then derive or explicitly fail each link from the FTN history. Keep numerical inputs, fitted parameters, and chosen probability laws visible.",
+    "Replace hardcoded prediction values with live Lean-produced evaluations where executable; use proved bounds or justified numerical evaluation for noncomputable real analysis.",
+    "Preserve the full 117-row/373-entry observation catalogue and propagate calculation provenance and uncertainty into the score; do not replace missing Lean ports with a blanket scientific-failure verdict.",
+    "For global composition and handedness, prove the sampling/update law from the actual isomorphism or produce a concrete counterexample. Existing random choices and absorbing conditions cannot be assumed away."
+  ],
+  "scripts": [
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/nuclear.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The leftover nuclear force (Pedro, 2026-11-05): nothing passes between nucleons; when they get close their\nspins slow down (lose spin energy). Since mass is spin energy, that lost spin is the binding (the mass defect).\nNothing passes, so the effect starts only when the nucleons' quark loops overlap: at twice the loop radius.\nLoop radius hbar/(m_q c) with m_q = 307 MeV (each quark's share of the proton's Y).",
+      "executed_by_this_audit": false,
+      "sha256": "6952dc2f97771c58334d17a4fed1ace5ffa76de6792cb7c68b447a2f891e9dda"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/arrow.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Orbits only tighten: energy flowing from the orbit into the universe's field (Pedro: 'two groups just\ncoming together; it sounds like a theorem').\n\nToy: one oscillator (the orbit, frequency 1) coupled weakly to N field modes spread around its frequency.\nEvery force here runs the same forward and backward in time. Count how much of the orbit's energy is\nstill in the orbit late on: with few modes it comes back (recurrence); with many it leaves and stays out.",
+      "executed_by_this_audit": false,
+      "sha256": "831e5db1bf034a4a356778f2c8e82bafd3f8d208e976437e11f768ff6065b1d4"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/hand.py",
+      "scope": "stochastic_whole_population_toy_not_FTN_evolution",
+      "header": "Handedness by composition (Pedro, 2026-11-05): the first spin is left or right; spins of one hand compose\nin step (strength ~ N), so the leading hand pulls harder on each new birth. Births pick a hand with\nprobability ~ strength^q. q = 1: the pull is just proportional; q > 1: the leader's edge grows.\nRun many universes of 20000 births, each starting with ONE left spin; record the final left share.",
+      "executed_by_this_audit": false,
+      "sha256": "6e8990dad96431e51976a276df585d394b7904f1c7b2184d6973d1bf5a4d2552"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/lamb.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The Lamb shift from the far universe's field jiggling the electron's loop.\n\nThe whole universe's field turns every spin (the compass, Pedro). Each of its locked modes carries half a\nquantum at rest (hbar omega / 2: the equal split). That restless field shakes the electron's loop and smears\nit over a tiny region; an s-state (which sits on the proton) feels the smeared pull and rises.\nDone carefully (Welton 1948, Bethe 1947) this gives  dE(nS) = (4 alpha^5 m c^2 / (3 pi n^3)) ln(m c^2 / k0),\nwith k0 the atom's own average excitation energy (Bethe's log: 16.64 Ry for 2S).",
+      "executed_by_this_audit": false,
+      "sha256": "5d64f20443650bff2641ba27219a3f777a5e85d9dd0ee2758952879e92c3a2a8"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/compose.py",
+      "scope": "stochastic_whole_population_toy_not_FTN_evolution",
+      "header": "Spins compose (Pedro, 2026-11-05): spins multiply rather than add; aligned spins (a magnet) are strong.\n\nA spin is a turn (a frame). Composing turns = multiplying unit quaternions.\n (1) stability: a product of unit quaternions stays a unit quaternion; nothing explodes, angles just add.\n (2) aligned turns add their angles in step (N times one); turns pointing every way add like a random walk\n     (sqrt(N) times one). So an aligned crowd beats a random crowd by sqrt(N).\n (3) gravity as the random composition of every spin in the universe: weaker than the electric force by\n     sqrt(N_universe)? (the Eddington-Dirac large-number coincidence, here with a reason)",
+      "executed_by_this_audit": false,
+      "sha256": "54ec20bb7efcac879121a89f123c75d806e72b52075fb77bac5d778a32edce85"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/push_structure.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "The late push as structure (Pedro, 2026-11-05: the spin force pushes as well as pulls; structure can push\nglobally as a magnet pushes locally). How does the push's strength per volume change as the universe grows?\n  push per volume ~ a^n:  n = 0 is a constant push (Lambda); n > 0 grows with the universe, as structure does.\nFit n and the push's size to the supernovae (Pantheon+, diagonal errors) and the CMB's acoustic scale\n(l_A = 301.47 +- 0.09, Planck; used with +-0.3), with the unseen matter of the standard model put in.",
+      "executed_by_this_audit": false,
+      "sha256": "64be9e5d84df72279b364624c61c7999147135146c72da2fb823a87334064177"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/masses.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Mass is spin (Pedro, 2026-11-05): every particle is the same point; what is called mass is its spin energy.\n\nEnergy goes as the square of the spin's amplitude, so the amplitude goes as sqrt(m). Hunch: the three\ngenerations are one spin seen along the frame's three axes, 120 degrees apart:\n    sqrt(m_k) = A (1 + r cos(delta + 2 pi k / 3)),  k = 0, 1, 2.\nAveraged over the turn, the rotating part carries r^2/2 of the energy against 1 for the steady part.\nThe lock's equal split (half the energy circulates: spin 1/2, g = 2) means r^2/2 = 1, r = sqrt(2), and then\n    (m1 + m2 + m3) / (sqrt m1 + sqrt m2 + sqrt m3)^2 = (1 + r^2/2)/3 = 2/3   (Koide's relation).",
+      "executed_by_this_audit": false,
+      "sha256": "ae8c422a50bd57fba473b8f8227acf0be0972dddedf3d5699f8a9a222b7169a4"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/hierarchy.py",
+      "scope": "algebraic_model_diagnostic",
+      "header": "Strengths from spins composing with themselves (the combinatorial hierarchy, Parker-Rhodes and Bastin 1961).\n\nSpins compose by multiplying signs: +1·−1 = −1. In additive form that is Z2: composing two spins is adding\ntheir vectors mod 2. A \"closed\" set is a set of spins closed under composing (the nonzero part of a\nsubspace). n independent spins make 2^n − 1 closed sets, one for every nonempty choice of them.\nSelf-composition: each closed set is marked by an operator (a matrix M with M v = v exactly on the set),\nand those operators, written as vectors, are the next level's spins. The room: operators on d spins\nlive in d² dimensions, so a level only feeds the next if its 2^n − 1 operators are independent in d².\n\nPart 1 builds the levels explicitly over Z2. Part 2 asks which first count of spins gives a long\nhierarchy. Part 3 is a look-elsewhere test: how often do similar constructions hit both 1/α and\ngravity's weakness?",
+      "executed_by_this_audit": false,
+      "sha256": "afa728345aec87917a7c1ceae9eda8816246781ac83a378a52ea5480865a999a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/hierarchy2.py",
+      "scope": "algebraic_model_diagnostic",
+      "header": "The combinatorial hierarchy, pushed on every thread.\n\n1. Look elsewhere, wide: many rules of the same kind (level map, room rule, start), every term and\n   every running sum; how many hit 1/alpha (0.1%) and gravity (1%)?\n2. Which mass does the gravity number belong to? And the proton mass it implies from G.\n3. The two lower sums (3, 10) as strengths: the strong and weak strengths change with energy, so find\n   where they equal 1/3 and 1/10.\n4. One count for gravity: 2^127 as sqrt(N) gives N = 2^254, against the universe's particle count.",
+      "executed_by_this_audit": false,
+      "sha256": "96d1f4d30aa00abe815a604f40dceed9509a46623aaf511d8e1add055448504b"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/chsh.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Two linked spins (CHSH): instructions carried through space, against one shared frame in one now.\n\nA pair made together composes into one spin-0 frame (spins compose). Measure A along a, B along b;\nscore S = |E(a,b) - E(a,b') + E(a',b) + E(a',b')| at the best angles. Measured: 2.70 (Aspect 1982),\n2√2 = 2.83 ideal.\n1. Carried instructions: each particle leaves with its own hidden settings (an axis in 3D, or phases on\n   any number of time circles) and answers from them alone. Random search over such rules.\n2. One shared frame, one universal now: the pair stays one frame until the first measurement, which\n   sets the frame's axis; the other spin is then opposite, and answers by the single-spin rule\n   cos²(θ/2) (suite: all primes ≤ 1e5, 0.32%).",
+      "executed_by_this_audit": false,
+      "sha256": "7c6cf7bd237cc35979a56b36007c5a32d8d3f1f52563fd3d189189fe57b38048"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/switch_ranges.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Is a force's short reach just the locking distance? (the switch, force_integral.py)\n\nTwo spins lock while their coupling A/r^3 beats half their rhythm difference dE (Adler): r_c = (2A/dE)^(1/3).\nA rhythm difference is a spin-rate difference, which is a mass difference (mass is spin).\nTry the couplings the theory already has, with no new number:\n- magnet coupling: strength x hbar c x (loop size)^2, the loop being hbar/(m c) of the lighter spin;\n- the weak contact strength G_F (hbar c)^3.\nMeasured reaches: nuclear ~1.4 fm (pion tail), weak 2.45e-3 fm (hbar/(M_W c)).",
+      "executed_by_this_audit": false,
+      "sha256": "2390cfe84309968d3a3e786bae5d549849444aefcd9cf38617f9c3d8c35ac9cb"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/force_integral.py",
+      "scope": "mixed_background_and_two_spin_model",
+      "header": "The force as one integral over every spin within reach (MODEL §3, Pedro): three tests.\n\nThe force on a spin is the sum over every spin in its reach sphere (centred on itself: each observer is its own\ncentre) of the spin force, weighted by the sphere's 1/r^2.\n1. The whole sky: an even background cancels for every spin, because each one's reach is centred on itself.\n   Its outward average is the pull to the edge: c^2 ~ 2 pi G rho R^2 (Mach, O4b').\n2. Two clumps in that background: what is left is the uncancelled part, and it falls as 1/d^2.\n3. The switch is locking: two spins pull through their arrows' projection only while locked to the same\n   rhythm. Locking holds while the coupling beats their rhythm difference (Adler 1946); past that distance the\n   arrows turn against each other and the projection averages to zero.",
+      "executed_by_this_audit": false,
+      "sha256": "b24348d3b0ee25b43d07e7097199696ceeec3a4b3a09bfafddee1144fe5a909a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/spectrum.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Every hadron mass in the checker from the force rules, fitted on a few, predicted for the rest.\n\nMesons (quark + antiquark): the pair pull (1/r^2 force -> -4 a_s/(3r)) plus the holding pull (constant force ->\nsigma r), solved as waves (whole turns), with the magnet rule's spin terms (spin-spin on overlap, spin-orbit\nincluding the moving clocks' Thomas term, tensor) at first order (Barnes, Godfrey, Swanson 2005 forms).\nBaryons (three quarks): masses plus the magnet rule between every pair, kappa s_i.s_j/(m_i m_j).\nParameters are fitted on a TRAINING set; every other hadron is a prediction. Pions, kaons' pseudoscalar\npartners eta and eta' are left open: they are far lighter than any quark-pair picture (the hand's\nnear-symmetry, open).",
+      "executed_by_this_audit": false,
+      "sha256": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/nuclei.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Nuclear binding per nucleon for the checker's 35 nuclei, from the force rules where they reach.\n\nBinding is spin slowing on overlap (Pedro). Nucleons pack touching at r0 = 1.29 fm (nuclear.py), so:\n- volume: every nucleon slows its touching neighbours the same: a_V A;\n- surface: the outer ones have fewer neighbours: - a_S A^(2/3);\n- charge: the protons' push in a ball of radius r0 A^(1/3): a_C = (3/5) e^2/(4 pi eps0 r0) = 0.670 MeV, DERIVED;\n- like nucleons exclude (no repeated petals, Pauli): - a_A (A - 2Z)^2 / A, and pairs of like spins slow\n  more: +- a_P / sqrt(A).\na_V, a_S, a_A, a_P are fitted on 9 nuclei (TRAIN); the others with A >= 12 are predictions. Below A = 12 a smooth\nball of touching nucleons does not apply (few-nucleon binding is the open deuteron rule), so those are left open.",
+      "executed_by_this_audit": false,
+      "sha256": "8952991cb89093d65af7db042294bbd89fcd0cfc3f7bbee795afc11d57ad6997"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/charges.py",
+      "scope": "algebraic_model_diagnostic",
+      "header": "Charge in thirds from time's unit inside the octonions (one generation's charges and colours).\n\nFix one octonion unit (time's turning clock, e1). The 8 symmetries that keep it (colour, algebra.py) act on\nthe other 6 units as 3 complex directions, with e1 as the complex unit. Fill those 3 directions like fermion\nslots (each empty or filled, Pauli): 2^3 = 8 states, 1 + 3 + 3 + 1 by how many are filled. The clock's\nphase turns each filled slot by the same angle; the charge is the turn counted in thirds: Q = filled/3\n(Furey 2018 builds the same from complexified octonions).",
+      "executed_by_this_audit": false,
+      "sha256": "b276dbb2297b88415fe551b120f90e4289a2cfbc783db229f781ff278211712a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/radiation.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "How much a shaken charge or an orbiting pair radiates, from what is locked.\n\nCharges: the arrows' push falls as 1/r^2 (the hedgehog), and a change is carried at c (time bounds the reach).\nShake a charge: the arrows outside c t still point to where it was, inside to where it is; the kink between\ncarries a sideways field E_side = E_radial x (a t sin(theta)/c) at radius c t (J. J. Thomson 1907). Its energy\nflow gives Larmor's power. Gravity: the same kink argument for masses gives, for a pair, no dipole (the\ncentre of mass does not shake) and a quadrupole with the electric strength 1/(180 c^5) (Landau-Lifshitz\n71). What carries the gravitational change is locked spins, and a locked spin pulls 2x its energy\n(light bending; radiation pulls 2x in the expansion), so by reciprocity the source couples 2x in amplitude:\n4x in power. That is exactly Einstein's G/(45 c^5) (Landau-Lifshitz 110). Energy leaves the pair into the\nfield's many modes (second law), so orbits tighten.",
+      "executed_by_this_audit": false,
+      "sha256": "e83d3cad6175013c5033448c5e965cc8f84844306d3f4224b09123e9e007260c"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/darkspin.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Galaxies and clusters with the dark spins (MODEL §1, item 9: reversed-hand neutral spins, felt only by\ngravity, cold, collisionless). Their amount, 5.36x the visible, is put in (not yet derived).\n\n1. Milky Way rotation: the visible mass alone (suite: 161/114/102 km/s at 10/20/25 kpc) plus a halo of dark\n   spins. Cold collisionless matter settles into the NFW shape (simulations); mass M200 ~ 1.0e12 Msun from\n   Gaia, concentration ~ 12.\n2. Clusters hold the cosmic mix: visible share Omega_b/Omega_m = 1/(1 + 5.36), against what X-ray and\n   lensing measure for clusters.",
+      "executed_by_this_audit": false,
+      "sha256": "1a9267dd9daaa20ae8dbcaa1b4c6393cbebcd74671e860cc7342391bd5f6f3fe"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/strongfield.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Strong gravity from what is locked: time is energy, and everything weighs its energy at every height.\n\nLowering a clock by dPhi takes out (its energy) x dPhi/c^2, and its energy is what it weighs at that height,\nso dE/E = dPhi/c^2 all the way down: clock rate e^(Phi/c^2), never zero. Rulers shrink by the same share\n(clocks_pull.py), so light's speed is c e^(2 Phi/c^2), a refractive index n = e^(2GM/(r c^2)).\n1. First order: 1 - 2GM/rc^2 + 2(GM/rc^2)^2 in the clock, 1 + 2GM/rc^2 in rulers: Einstein's beta = gamma = 1.\n2. No horizon: no radius where clocks stop.\n3. The shadow: light is captured below b = min r n(r) = 2e GM/c^2 (Einstein 3 sqrt3 = 5.196).",
+      "executed_by_this_audit": false,
+      "sha256": "8702c1e8ade62462616612d58570d661a9dfc107a1f8617edb5294566461cf86"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/age128.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "The age of the universe in electron ticks is 2^128 to 0.7%. Is there something there?\n\n1. The numbers, and when the age is (or was) exactly 2^128 ticks.\n2. A cleaner form: age = 2 x (electron tick) x (gravity's weakness), no hierarchy needed (a Dirac-type\n   relation with prefactor 2). How close is that, and what Hubble constant does it imply?\n3. Look elsewhere: the same test for every particle's loop as the tick, and how often an age lands\n   that close to a power of 2.\n4. Dirac's version makes G change with the age; the hierarchy's fixed count does not.",
+      "executed_by_this_audit": false,
+      "sha256": "1dde1379fa952a6e2c039bd176f7f2cbb9d37f56e77077d9c541c4d250dd846e"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/algebra.py",
+      "scope": "algebraic_model_diagnostic",
+      "header": "Space and colour from the only clean number systems (Frobenius 1877, Hurwitz 1898), checked by linear algebra.\n\nCayley-Dickson doubling builds R (1), C (2), H (quaternions, 4), O (octonions, 8), S (sedenions, 16).\n1. Which keep lengths when multiplying (|ab| = |a||b|)? Theorem: only 1, 2, 4, 8.\n2. Cross products (a x b at right angles to both, |a x b|^2 = |a|^2|b|^2 - (a.b)^2) from the turning parts:\n   theorem: only in 3 and 7 dimensions (the turning parts of H and O).\n3. Symmetries (derivations D(xy) = D(x)y + xD(y)) of each system: H gives 3 (turning space), O gives 14.\n   The octonion symmetries that keep one turning unit fixed: 8, acting on the other 6 as 3 complex\n   directions (3 colours): SU(3). Fixing two units leaves the quaternion part's own symmetries.",
+      "executed_by_this_audit": false,
+      "sha256": "971ca0a41df700cada3394dcd3bbb4000f34c6627d0be3564065528661616266"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/clocks_pull.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Clocks in a pull, from what is locked: time is energy (Noether), and a held loop weighs its energy.\n\n1. Weight of a held loop. Pedro's pull weighs a thing by rho + 3p (radiation pulls 2x its energy: the\n   expansion row). A loop is motion at c (pressure +) held by the constant pull (tension, pressure -).\n   For anything static and held together the pressures cancel when summed (von Laue 1911), so the loop\n   weighs exactly its energy E: the equal split again, motion 2 minus hold 1.\n   Check here: a ring of light held by a hoop's tension in 2D: radiation pressure +E/(2A), hoop\n   tension -E/(2A) (force balance T = E/(2 pi r)), summed rho + 2p (2D) = E.\n2. Lowering a clock (Einstein 1911). Lower a loop slowly by height h in a pull g: the work taken out\n   is its weight times h, E g h / c^2 (it weighs exactly E, item 1). Energy is conserved (time is energy), so seen from\n   above the loop's energy, and so its rate (E = hbar omega), is lower by g h / c^2: the clock slows by\n   the pull's share Phi. Light slows by 2 Phi (bending), so rulers shrink by Phi: the split of the\n   earlier note now follows.\n3. Numbers: GPS (height and speed), Pound-Rebka (22.5 m), and the Double Pulsar's Einstein delay.",
+      "executed_by_this_audit": false,
+      "sha256": "cbe348de5472a1507d36e462965b178a61cdb55e398b3735b436ba7e42a31eec"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/running.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "How the strengths change with energy (the far universe's jiggle screening a charge), three threads.\n\n1. The 0.036: if the hierarchy's 137 is the bare count, at what energy does the electron's own jiggle\n   (one-loop vacuum polarization, exact formula) account for 137.036 - 137?\n2. Where is 1/alpha exactly 127 (the hierarchy's third level alone)? Leading-log running up from the\n   measured 1/alpha(m_Z) = 127.951 with every charged particle switched on at its mass.\n3. The 5-circle as SU(5): the three strengths' one-loop running (b = 41/10, -19/6, -7), where they\n   come closest, and the proton lifetime that scale implies.",
+      "executed_by_this_audit": false,
+      "sha256": "96e84ad79224fa59704d6a5097b3d7bb37eeaee33a24c765f23dbb0d3f037be0"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/alpha_correction.py",
+      "scope": "algebraic_model_diagnostic",
+      "header": "Can the hierarchy's 137 be corrected to the measured 1/alpha = 137.035999...? (look-elsewhere test)\n\nMeasured 1/alpha (three precision routes; the first two disagree by 5.4 sigma):\n  Cs recoil (Parker et al. 2018)        137.035999046(27)\n  Rb recoil (Morel et al. 2020)         137.035999206(11)\n  electron g-2 (Fan et al. 2023)        137.035999166(15)\nNoyes and McGoveran (1989): 137 / (1 - 1/(30*127)). Test it, then test every formula of the same shape\nbuilt from the hierarchy's own numbers and the first primes, and count how many land as close.",
+      "executed_by_this_audit": false,
+      "sha256": "1234707ba14562dd3dfa2d59794ba6b876de6edc166b4798c502512d74754607"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/weak.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The weak force as the frame flipping within the left lock (Pedro, 2026-11-05).\n\nEach weak pair is one object in two flip states: (u, d), (c, s), (t, b), (nu_e, e), (nu_mu, mu), (nu_tau, tau).\nA flip changes the charge by 1, never the colour (colour is the frame's 3-part, the flip its 2-part), only for\nthe left lock. Every pair flips with one strength. Checks with numbers:\n (1) W decays: the W is a flip; it can end in any pair light enough, each quark pair counted 3 times (three axes).\n (2) e+ e- -> hadrons over e+ e- -> mu+ mu-: 3 colours x sum of quark charges squared (frame colours, thirds).",
+      "executed_by_this_audit": false,
+      "sha256": "a1653ac0784d5d49f58aac230446108ae4a5974d77d63a287fdadb80ae1b7f7c"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/color.py",
+      "scope": "algebraic_model_diagnostic",
+      "header": "Spin as a frame of three axes; colour = which axis. Twists of frames, up to relabelling the axes in a cycle.\n\nA frame is a rotation (three orthonormal axes). If the three axes are interchangeable in a cycle (colour),\nframes that differ by the 120-degree turn about the diagonal (1,1,1) count as the same. Going once around a\ndefect, the frame may come back turned by 120 degrees: the axes have shifted by one (a colour twist).\nLift rotations to quaternions (the spin double cover) and count what such twists can carry.",
+      "executed_by_this_audit": false,
+      "sha256": "7603b78414a05dbc7bbba1a4a251523ae06a9f97683a041bbe62f19c5b350bf3"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/charge.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Charge as a hedgehog of arrows (Pedro: charge is pushing vs pulling, from the spin arrows).\n\nA charge: the arrows around a particle all point outward (+) or inward (-). Checks:\n (1) how much it can carry: the winding (how many times the arrows cover every direction on a sphere\n     around the particle) is always a whole number, whatever the arrows do in between;\n (2) the force between two hedgehogs, two ways of storing the arrows' energy:\n     a. flux: arrows spread out from the particle, strength ~ 1/r^2 (energy ~ |field|^2): like push, unlike pull, 1/r^2\n     b. alignment: unit arrows, energy ~ how much neighbours disagree: a + and a - are held by a pull that does\n        not fall with distance (energy grows ~ linearly): confinement, the quark pull's shape.",
+      "executed_by_this_audit": false,
+      "sha256": "122203479ba289814383e1f0bc2dbf7ae4e9ae09d288976cc0befb41e12e3a96"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/quarks.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Quark masses from mesons: a quark and an antiquark at the two ends of the rotating constant pull.\n\nEach end has a mass m and moves at v < c on its circle; the pull (tension sigma) rotates with them.\n  end balance:  m gamma v omega = sigma\n  E = sum [ m gamma + (sigma/omega) arcsin v ]\n  J = sum [ m gamma v^2/omega + (sigma/(2 omega^2)) (arcsin v - v sqrt(1 - v^2)) ]\nSpin of the meson: J_classical = J - a (one universal offset a). Fit sigma, a and the quark masses to the\nleading line of every flavour at once; compare the masses with the Standard Model's.",
+      "executed_by_this_audit": false,
+      "sha256": "f34f72ac806ccb64676ef55bd3222ad24b1d39e6e141be50e32a3b45c56650ad"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/hadrons.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Hadron spin splittings and baryon masses from lock-loop quarks and the magnet rule.\n\nQuark masses inside hadrons from quarks.py (fit to 26 mesons): n (u,d) 0.277, s 0.395, c 1.519, b 4.754 GeV.\nMagnet rule between two quark loops: energy kappa (s_i . s_j)/(m_i m_j) (spin-spin, the arrow rule).\n  mesons: s1.s2 = +1/4 (spins aligned, vector), -3/4 (opposite, pseudoscalar)  ->  V - P = kappa/(m1 m2)\n  baryons: M = M0 + sum m_i + kappa_B sum_{i<j} s_i.s_j/(m_i m_j)\nOne strength for mesons (fit to K* - K), one for baryons (fit to Delta - N); everything else predicted.",
+      "executed_by_this_audit": false,
+      "sha256": "14050c8ddf3359e3018f63f29d5b5d3943c96fcb251283c3bcbaaa9b535d0761"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/layers.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Layer tests: does the theory recover atoms, stars, heat radiation and weak decays?\n\nWave mechanics is taken from the lock's clock (E = hbar omega, p = hbar k, de Broglie): inference, marked.\nExchange symmetry (Pauli, Bose counting) is not in the theory yet: where needed it is put in, marked.",
+      "executed_by_this_audit": false,
+      "sha256": "d2cb942fa098e9576e96c76b9b9de7230481b45f7f98416601fcd2f524a1184a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/arrow_push.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Pedro's arrow rule (2026-11-04): a spin pointing away from you pushes you; pointing toward you pulls.\n\nWritten down: on body i from body j, along the line between them (r_hat from j to i),\n    F_i = k G m_i m_j (s_ij . r_hat)/(c r^2) r_hat,\nwith s_ij the relative arrow. Two readings:\n (a) the arrow is the motion (motion is spin): s_ij . r_hat = dr/dt (receding: push, approaching: pull).\n     Odd in time, conserves momentum.\n (b) the arrow is each particle's own spin (like magnets): for matter with randomly pointing spins it\n     averages to zero; aligned spins (magnets) push or pull.\nTests of (a): the expanding universe (everything recedes, so everything pushes) and binary pulsars.",
+      "executed_by_this_audit": false,
+      "sha256": "e26d9eb375bd0fb8587f1d5f785aceb9c6f01e08c176f30c423cf1fffda99fe7"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/binary_mass_ratio.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Two comparable masses with the spin term: does the periastron turn stay mass-ratio free?\n\nRelative coordinates, G = M = 1, reduced mass ratio eta = m1 m2 / M^2.\n  Pedro's pull (relative velocity only)            -> mass-ratio free by construction\n  spin term, L = eta (v^2 + rdot^2) / (2 r c^2)   -> the Darwin form in the centre-of-mass frame\n  speed term, L = -3 eta v^4 / (8 c^2)            -> inertia that grows with absolute speed\nEinstein: the turn per orbit is 6 pi M / (c^2 a (1 - e^2)) for every eta.",
+      "executed_by_this_audit": false,
+      "sha256": "8b92a68fe52e6006d3e953e67974cefb20e6fe35fa987b8c5520ddc8eb884d84"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/cluster.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Galaxy clusters: does the birth rule's galaxy scale a0 = c/(2 pi age) account for the cluster's pull\nwithout unseen matter?\n\nComa cluster, hot gas as a beta model (approximate literature values, Briel et al. 1992, H0 = 70):\n  n_e(r) = n0 (1 + (r/rc)^2)^(-3 beta/2), n0 = 3.4e-3 cm^-3, rc = 0.29 Mpc, beta = 0.75, T = 8.2 keV (isothermal)\nPull needed to hold the gas (hydrostatic): g(r) = 3 beta kT r / (mu m_p (r^2 + rc^2)), mu = 0.6\nVisible pull: gas (rho = 1.17 m_p n_e) plus galaxies' stars (taken as 20% of the gas mass).\nBirth-rule pull with a0: g = gN/2 + sqrt(gN^2/4 + gN a0)  (same rule as the galaxy rows)",
+      "executed_by_this_audit": false,
+      "sha256": "b943af9ad4a38b083b7c53738b61da43f375ee2e9b917a3bc66539ccbc70839a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/cosmology.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "Birth-rule cosmology: the universe's reach is its age, and every period stretches with the age.\n\nCandidate rule (from GRH/src/iterations/075): the universe has a first tick; the newest center's period\nequals the age t. If every period (light's included) is set against that slowest period, a period\nemitted at age t_e is seen at age t_0 stretched by t_0/t_e:\n    1 + z = t_0 / t_e,  so the scale of the universe grows like t (a coasting, R_h = c t universe).\nThen:\n  clocks and light curves far away run slow by (1+z), and blackbody light cools as T0 (1+z): automatic;\n  the age is 1/H0;\n  distances: d_L = (c/H0)(1+z) ln(1+z), with no dark energy put in.\nTested against Pantheon+ (1701 supernovae; diagonal errors only, covariance ignored), the CMB's first\npeak, and the light elements.",
+      "executed_by_this_audit": false,
+      "sha256": "ab4e2dd93171fe3767e0ea559baf6750e71771396257ab9a88177876381fbfb0"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/cosmology2.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "Birth-rule cosmology, two reaches.\n\nIn the birth rule a tick's fate is decided by centers with period <= sqrt(age) (the sieve's reach),\nwhile the newest center's period is the age. Candidate: early, every period stretches with the\ndeciding reach, a ~ t^(1/2); late, with the newest, a ~ t (coasting). One switch time t_x.\nFix t_x so the light elements happen on time (T = 0.08 MeV at ~180 s, as measured abundances require),\nthen predict, with nothing else adjusted: when the CMB was released, and the CMB's acoustic scale.",
+      "executed_by_this_audit": false,
+      "sha256": "0c6f915d4a576efb40f0dcb0790dc6429ef82b2b9449fb3a7113ae3067aaf54a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/cosmos.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "Cosmology and the frontier: what Pedro's universe (infinite, no large-scale thinning) faces.\n\n(1) Olbers: an infinite, unchanging, uniformly lit universe has a sky as bright as a star's surface.\n(2) Seeliger: in an infinite uniform universe the total 1/r^2 pull is not defined; it depends on the\n    shape you sum over. The theory must say how the whole universe pulls.\n(3) A cutoff length L for the whole-universe pull would set two scales at once:\n    dark energy Lambda ~ 3/L^2 and an acceleration a0 = c^2/(2 pi L) below which the pull of the\n    universe matters (the MOND scale). Test both against galaxies with L from the measured Lambda.\n(4) Particle frontier: three wobble modes and CP violation; the Koide relation of lepton masses.",
+      "executed_by_this_audit": false,
+      "sha256": "9ab156d4ecef802740f3fbec5c54400adfd45c8c1ad2c1063d9dc4a66658ed8e"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/double_pulsar.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Double Pulsar: pulsar B's spin axis turning, with its partner A moving too.\n\nB's spin is modelled as a tiny ring orbiting B (as in the old test 9); the ring's orbit turns\nwith B's axis. Centre-of-mass frame: A and B both circle. On the ring and on B, from A:\n  Pedro's pull with relative velocity, and\n  the spin term from A's motion: a = v x (curl A) - dA/dt at fixed point,\n  A = -(G mA / (2 c^2 r)) [vA + n (n.vA)]      (the projection summed over space, 003).\nThe ring feels the difference (tidal). Einstein: ratio (4 mB + 3 mA) / (3 M) to the normaliser\n(3/2) G mA V / (c^2 R^2) used in the old test, where V is the relative speed.",
+      "executed_by_this_audit": false,
+      "sha256": "3853e93ec6b370baac653426bcf41df78416eb3c8c6e268eb0fad4b99374838e"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/forces.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The same force applied to electromagnetism, the weak force and the strong force.\n\nEach check prints one line: what the theory gives, what is measured, and a verdict.",
+      "executed_by_this_audit": false,
+      "sha256": "44a94b0a995ee734f93f2f175db60ae195e9fab476e160f5fcae9828582ab1c2"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/g_factor.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The electron's g from the lock.\n\nLock at rest: the charge moves at c around a loop (its wobble), held by a central pull\nV = k r^n (the pull of everything else; its shape is the unknown). Units c = hbar = e = 1.\nFix the spin S = L = 1/2 and the rest energy E = m = 1. Measure the magnetic moment\nmu = (1/2) <x v_y - y v_x> and report g = 2 m mu / (e S).\n\nPrediction for a circular loop: moving at c, the motion balances the pull when p c = n V,\nso E = p c (1 + 1/n), R = S/p, mu = c R / 2, and g = (n + 1)/n.\n  n = 1  (a pull that does not fall with distance)  ->  g = 2\n  n -> infinity (a rigid ring)                      ->  g = 1  (the naive loop)",
+      "executed_by_this_audit": false,
+      "sha256": "ad304bf39b752e19bc3e4002d2f38c4022e0b02f08d1a6a9ed5d13dd63e7c02b"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/gw170817.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "GW170817: what an instantaneous change in the pull would look like at LIGO.\n\nTwo neutron stars, 40 Mpc away, at gravitational-wave frequency 100 Hz.\nInstantaneous: the tidal field of the binary's changing shape, felt at once, falls as 1/R^5\n  (quadrupole tidal acceleration), so the strain is about 3 G mu a^2 / (R^5 (2 Omega)^2).\nTravelling wave (what was measured): about 4 G^2 mu M / (c^4 a R).",
+      "executed_by_this_audit": false,
+      "sha256": "f75ee8f19de75bbcf225bc942d2d33a60360076c6cb3a29f7cab38e406a61eb8"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/lock.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The lock: Pedro's compass picture of spin, written as a model and checked.\n\nModel (candidate formalization of Pedro's idea, 2026-11-04):\n  every particle always moves at c along its spin direction s(t) (motion is spin);\n  the spin direction wobbles, like a compass in the pull of everything else;\n  what we see as the particle's velocity is the average: v = c <s>;\n  a particle whose spin no longer wobbles is locked: it moves at c (a photon).\n\nThe spin's own sense is locked to the instantaneous motion with one hand (left): this is chirality\n(in Dirac's theory, spin projected on the instantaneous velocity c*alpha is 3*gamma5).\n\nChecks:\n  (1) the measured helicity is the average: -<s . v_hat> = -v/c exactly, and -1 when locked\n      (no zero state). Measured: beta electrons -v/c (Frauenfelder 1957), photons +-1 only,\n      neutrinos -1 (Goldhaber 1958);\n  (2) a helix with drift v and loop speed u, v^2 + u^2 = c^2: its loop turns slow by\n      sqrt(1 - v^2/c^2), the time-dilation factor;\n  (3) chunking: a compass driven by a turning neighbour (Adler / Shapiro equation)\n      locks to whole-number turn rates over finite ranges of the drive.",
+      "executed_by_this_audit": false,
+      "sha256": "692ada70a24e34dc1b73a66fe1f2c572f28191db8a1a27fdd23199b73b2449e1"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/lock_cosmology.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "The lock's two kinds as the universe's contents, with Pedro's pull.\n\nLocked spins (move at c): their periods stretch with the universe, so each one's energy falls as 1/a;\n  diluted by volume, their energy density falls as a^-4: radiation.\nWobbling spins (held loops, rest energy m c^2 fixed by the holding pull): density falls as a^-3: matter.\nPedro's pull on a shell: pull factor (1 + 3 w^2/c^2 - 6 w_r^2/c^2), w = the source's motion.\n  Matter at rest: factor 1. Locked spins moving every way at c: average factor 4 - 6<cos^2> = 2.\n  So a shell decelerates as  a''/a = -(4 pi G/3)(rho_m + 2 rho_r) + Lambda c^2/3:  Friedmann's equation.\nThen: when does radiation hand over to matter (a content ratio), and what does the late push need?",
+      "executed_by_this_audit": false,
+      "sha256": "6fa371521aa41b87ef0205223eab1e9f2e9ddf84ae7dc677a0f60ab5ab21f68a"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/magnet.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Pedro's arrow rule, with the arrow the particle's own spin (like a magnet).\n\nSpins are full frames (several axes); the interaction depends on the two frames and the line between\nthem. Lowest order, keeping toward/away of both arrows (not one projection), and rotation-invariant:\n    U = kappa [ s_i . s_j - 3 (s_i . n)(s_j . n) ] / r^3      (the magnet / dipole form)\nChecks:\n (1) on the line: the other arrow pointing at you pulls, pointing away pushes (Pedro).\n (2) side by side: parallel push, antiparallel pull.\n (3) ordinary matter (spins every which way): the force on a body averages to zero, so orbits feel nothing.\n (4) the nuclear force's spin part has exactly this shape (the tensor operator S12); the lower energy for\n     spins along the line makes the deuteron prolate: measured quadrupole +0.286 fm^2 (prolate).",
+      "executed_by_this_audit": false,
+      "sha256": "c7b4313c2976c1c8abbff3e746715f2cfc59455cee82ad4115a26c0b412b2fe6"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/particles.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The particle table through the lock: spin, neutrino oscillation, annihilation, hadrons.\n\nAll loops move at c and are held by a pull V ~ r^n (THEORY.md 3.5, STANDARD-MODEL.md).\nUnits hbar = c = 1 where not stated.",
+      "executed_by_this_audit": false,
+      "sha256": "57d0208bb97e0db7cb3dc8f18dd65ae962bcba99b0df9987dab5f05e8d254aeb"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/proton.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The proton from quarks as lock loops (particles at c held by a pull that does not fall with distance).\n\nPieces: the quark-quark pull sigma = 0.18 GeV^2 (0.912 GeV/fm; from the quark potential, put in);\neach quark is a lock loop, radius hbar/(m c) (the n = 1 loop that gives g = 2, spin 1/2).",
+      "executed_by_this_audit": false,
+      "sha256": "ba16cda533c257c1a41ad317336f0ee00e6b5daf8f8cfa815eebdd14f6abbab8"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/proton2.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "The proton, closing the loop: each quark's mass is its share of the Y, and n - p from loop-shaped charges.\n\n(1) m_q = M_Y/3 from the Y of rotating pulls (spin 1/2, sigma only), loop radius hbar/(m_q c).\n(2) A quark's charge goes round its loop; a loop pointing every way averages to a shell of that radius.\n    Electric energy = each shell's own energy (alpha hbar c q^2 / (2R)) + every pair (alpha hbar c q_i q_j <1/r_ij>).\n    proton uud: sum q^2 = 1, sum of pairs = 0;  neutron udd: sum q^2 = 2/3, sum of pairs = -1/3.\n    So electricity makes the proton heavier; m_n - m_p = (m_d - m_u)_eff - (electric part).",
+      "executed_by_this_audit": false,
+      "sha256": "e5ccbea50ab49428cd2e59c36b8a19f74e6e35f25afd55ba5b15ace21622ede5"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/proton3.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "One geometry for the proton: quark + diquark, quarks as loop-shells (radius hbar/(m_q c), m_q from the Y).\n\nproton = u + [ud], neutron = d + [ud]; single quark at +2d/3, diquark at -d/3 (placed by mass), the diquark's\ntwo quarks at +-s/2 across the axis. Electric energy, proton minus neutron:\n   own shells: (1 - 2/3) alpha hbar c / (2 R);  pairs: alpha hbar c [ (2/3)<1/D1> - (1/3)<1/D2> ]  (the diquark's\n   inner pair cancels between proton and neutron). Here D1 = D2 = sqrt(d^2 + s^2/4).\nLead tested too: d = (quark loop radius) + (side of the Y), with no fitting.",
+      "executed_by_this_audit": false,
+      "sha256": "4429d899b9383937e059644ef6ce8e3981291d010b6f477287f13070019363e9"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/push.py",
+      "scope": "cosmological_reduced_model_or_fit_not_FTN_evolution",
+      "header": "Pedro's pull in the expanding universe: receding matter pulls less, and far enough away it pushes.\n\nSpeed factor (1 + 3 w^2/c^2 - 6 w_r^2/c^2); for matter receding with the expansion, w = H d along the\nline between, so the factor is 1 - 3 H^2 d^2/c^2. Sum over the universe's reach L (the birth rule:\nL = c x age) around a centre:\n   pull part:  -(4 pi G/3) rho x   (shell theorem)\n   push part:  +3 G rho H^2/c^2 * integral of (x - y)/|x - y| over the ball  =  +4 pi G rho (H L/c)^2 x\nso  a''/a = -(4 pi G/3) [ rho_m (1 - 3 (H t)^2) + 2 rho_r ]   with L = c t, no Lambda.\nIntegrate from z = 1e5 (radiation era) and test against the same data as before.",
+      "executed_by_this_audit": false,
+      "sha256": "f1cd6acbe81fa05af40f145bcfefa0ca0a4b8b67e9b430259964ad650ec4285d"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/shadow.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "Strong field: the black-hole shadow under Pedro's pull, light as locked spins at c.\n\nLight moves at c; only its direction turns, by the part of the pull across its motion:\n  a = -(GM/r^2)(1 + 3 - 6 (n.u)^2) n,   du/dt = (a - (a.u) u)/c.\nFire light from far away at impact parameter b; find the largest b that is captured.\nEinstein: photon sphere 3 GM/c^2, capture below b = sqrt(27) GM/c^2 = 5.196.\nEHT: Sgr A* ring 51.8 +- 2.3 uas against Einstein ~50; M87* 42 +- 3 against ~40.",
+      "executed_by_this_audit": false,
+      "sha256": "7faf119f54fec648ac2e5a677f82948b4fcc208bb711a1971ce58f5ba9933ba3"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/suite/subatomic.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": "From quarks up: what the theory says now (the lock, the constant holding pull, the spin rule).\n\nIngredients used: particles at c held by a pull that does not fall with distance (g = 2, spin 1/2),\nthe lock's internal clock and its whole-turns condition, moving clocks (gamma), the 1/r^2 pull.",
+      "executed_by_this_audit": false,
+      "sha256": "e72996833efc8d284c5afcea816640219c17d7f77f287eb066ad472c1450aba2"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/numerics/gravity/test7_spin_coupling.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": null,
+      "executed_by_this_audit": false,
+      "sha256": "0850cb3710a0a3af0f9c36e5fe4df6305ac562a891774ce56b418efec8e7126b"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/numerics/gravity/tests1to6.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": null,
+      "executed_by_this_audit": false,
+      "sha256": "568f9f341e8148541143e69f9699681cdd16f7da8550e7e39d902c422634f5b1"
+    },
+    {
+      "path": "n/benchmarks/physics/ToE/src/numerics/gravity/tests8to11.py",
+      "scope": "isolated_or_effective_model_not_full_FTN_evolution",
+      "header": null,
+      "executed_by_this_audit": false,
+      "sha256": "83502da5f4392920c5e63eed1cfcb235d886b3dd028da53892462c9bd0dce785"
+    }
+  ],
+  "rows": [
+    {
+      "test": "Mercury perihelion",
+      "run_py_line": 49,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/tests1to6.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "Mercury perihelion",
+        "theory": "1.0003×",
+        "measured": "1 (43″/century)",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "light bending",
+      "run_py_line": 50,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/tests1to6.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "light bending",
+        "theory": "1.0000×",
+        "measured": "1 (1.75″)",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "Shapiro delay (Cassini geometry)",
+      "run_py_line": 52,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/tests1to6.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "Shapiro delay (Cassini geometry)",
+        "theory": "35.8 μs",
+        "measured": "36.1 μs",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "Icarus perihelion (e = 0.83)",
+      "run_py_line": 53,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/tests1to6.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "Icarus perihelion (e = 0.83)",
+        "theory": "1.0010×",
+        "measured": "1",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "binary periastron, equal masses",
+      "run_py_line": 56,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/binary_mass_ratio.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "binary periastron, equal masses",
+        "theory": "1.0006×",
+        "measured": "1 for every mass ratio",
+        "verdict": "PASS*",
+        "note": "pull only 1.0006; + spin term 1.1256 (off by η/2); + speed term restores it. The speed term (inertia growing with speed, −3ηv⁴/8c²) is Pedro's speed limit, not yet derived"
+      }
+    },
+    {
+      "test": "Moon orbit twist (geodetic)",
+      "run_py_line": 59,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/tests1to6.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "Moon orbit twist (geodetic)",
+        "theory": "1.0003×",
+        "measured": "1 (19.2 mas/yr)",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "frame dragging (GP-B)",
+      "run_py_line": 61,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/test7_spin_coupling.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "frame dragging (GP-B)",
+        "theory": "1.0000× Einstein",
+        "measured": "37.2 ± 7.2 mas/yr (Einstein 39.2)",
+        "verdict": "PASS",
+        "note": "pull only 0.7500×; the spin term's ½ is derived in 003"
+      }
+    },
+    {
+      "test": "geodetic tilt (GP-B)",
+      "run_py_line": 63,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/gravity/tests8to11.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "geodetic tilt (GP-B)",
+        "theory": "6602 mas/yr",
+        "measured": "6602 ± 18",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "Double Pulsar spin turn",
+      "run_py_line": 66,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/double_pulsar.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "Double Pulsar spin turn",
+        "theory": "5.13°/yr (1.012× Einstein)",
+        "measured": "4.77 ± 0.66°/yr",
+        "verdict": "PASS",
+        "note": "pull only 0.861× Einstein; 1% from Einstein remains, the three-body version of the speed term is not defined yet"
+      }
+    },
+    {
+      "test": "galaxy rotation with the dark spins (Milky Way 10/20/25 kpc)",
+      "run_py_line": 72,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/darkspin.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "galaxy rotation with the dark spins (Milky Way 10/20/25 kpc)",
+        "theory": "221/207/204 km/s",
+        "measured": "~230/215/200 km/s",
+        "verdict": "PASS*",
+        "note": "visible mass + a halo of cold reversed-hand spins in the shape cold collisionless matter settles into; the halo's mass (1e12 Msun) is put in"
+      }
+    },
+    {
+      "test": "galaxy clusters hold the cosmic mix (visible share 1/(1 + 5.36) = 0.157)",
+      "run_py_line": 75,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/darkspin.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "galaxy clusters hold the cosmic mix (visible share 1/(1 + 5.36) = 0.157)",
+        "theory": "measured/expected visible share 0.89",
+        "measured": "X-ray gas + stars ~0.14",
+        "verdict": "PASS*",
+        "note": "dark spins are collisionless and felt only by gravity; the amount 5.36 is put in. The Bullet Cluster's mass following the galaxies, not the gas, is the same property"
+      }
+    },
+    {
+      "test": "orbits only tighten (Pedro: 'two groups coming together, a theorem')",
+      "run_py_line": 77,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "gravity",
+        "test": "orbits only tighten (Pedro: 'two groups coming together, a theorem')",
+        "theory": "one-way from the second law: energy leaves the orbit into the universe's field's many modes",
+        "measured": "every orbit tightens; never loosens",
+        "verdict": "PASS*",
+        "note": "toy: with 1–10 field modes the energy comes back; with 1000 it leaves and stays out (forces themselves time-symmetric)"
+      }
+    },
+    {
+      "test": "orbit shrinking rate (Hulse–Taylor, Double Pulsar)",
+      "run_py_line": 80,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/radiation.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "orbit shrinking rate (Hulse–Taylor, Double Pulsar)",
+        "theory": "measured/derived 0.9980 and 1.00004",
+        "measured": "−2.398e-12 and −1.2479e-12 s/s",
+        "verdict": "PASS*",
+        "note": "the kink carried at c gives the electric quadrupole strength 1/180; the carrier is locked spin, which pulls 2× (light), so 2² = 4× in power: 1/45, Einstein's. Reciprocity (2× pull → 2× emission) reduced to F1 + action = reaction (N 092; force/README); still put in: the static 2× pull carrying to the oscillating coupling (the ρ + 3p premise)"
+      }
+    },
+    {
+      "test": "GW170817 arrival",
+      "run_py_line": 82,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "gravity",
+        "test": "GW170817 arrival",
+        "theory": "with the light",
+        "measured": "1.7 s before the light",
+        "verdict": "PASS*",
+        "note": "Pedro: the force is instantaneous, but what a detector records is carried by locked spins moving at c, like light. How a moving source sends them out: the kink carried at c (radiation.py)"
+      }
+    },
+    {
+      "test": "GW170817 strain at 40 Mpc",
+      "run_py_line": 86,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/gw170817.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "GW170817 strain at 40 Mpc",
+        "theory": "~1e-22 if carried at c (1/R)",
+        "measured": "~1e-22",
+        "verdict": "PASS*",
+        "note": "the instantaneous part is there but only 6e-96 at LIGO, far below anything measurable; the 1/R part must be carried by locked spins"
+      }
+    },
+    {
+      "test": "moving clocks (muon at γ = 29.3)",
+      "run_py_line": 89,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/lock.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "moving clocks (muon at γ = 29.3)",
+        "theory": "64.4 μs",
+        "measured": "64.378 μs",
+        "verdict": "PASS",
+        "note": "a clock is a circle (N F2a, now a theorem from S1 + F1 + S3) and F1 keeps the composed length c, so the drift is orthogonal to the loop and its speed is √(c²−v²) (paper derivation, force/README)"
+      }
+    },
+    {
+      "test": "clocks in a pull (gravitational redshift, GPS, Pound-Rebka)",
+      "run_py_line": 92,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/clocks_pull.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "clocks in a pull (gravitational redshift, GPS, Pound-Rebka)",
+        "theory": "slower by the pull's share Φ; GPS net +38.5 μs/day",
+        "measured": "GPS +38.6 μs/day; Pound-Rebka 2.46e-15 (1%)",
+        "verdict": "PASS*",
+        "note": "time is energy (locked) + a held loop weighs exactly its energy (1.0000 E: motion 2, hold −1, von Laue) → Einstein's 1911 lowering argument. Rests on the pull weighing ρ + 3p, shown for light, assumed for the hold's tension. Rulers then shrink by Φ"
+      }
+    },
+    {
+      "test": "c from the pull of the whole universe",
+      "run_py_line": 96,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "gravity",
+        "test": "c from the pull of the whole universe",
+        "theory": "—",
+        "measured": "c",
+        "verdict": "OPEN",
+        "note": "c is a parameter so far"
+      }
+    },
+    {
+      "test": "black-hole shadow (strong field)",
+      "run_py_line": 99,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/strongfield.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "black-hole shadow (strong field)",
+        "theory": "1.0463× Einstein (2e vs 3√3)",
+        "measured": "Sgr A* δ = −0.08 ± 0.09; M87* within ~10%",
+        "verdict": "PASS",
+        "note": "everything weighs its energy at every height, so clocks run at e^(Φ/c²) and light's index is e^(2GM/rc²): matches Einstein at first order, differs in strong field. Next-generation EHT (~2%) decides"
+      }
+    },
+    {
+      "test": "black-hole horizon",
+      "run_py_line": 101,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "gravity",
+        "test": "black-hole horizon",
+        "theory": "none: clocks slow as e^(−GM/rc²) and never stop",
+        "measured": "no surface emission seen (Sgr A*)",
+        "verdict": "PARTIAL",
+        "note": "a prediction against horizons; whether infalling matter's glow is redshifted enough to stay dark (Sgr A* limits), and ringdowns, are to check"
+      }
+    },
+    {
+      "test": "S2 star precession at Sgr A*",
+      "run_py_line": 103,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "gravity",
+        "test": "S2 star precession at Sgr A*",
+        "theory": "1 (as Mercury)",
+        "measured": "1.10 ± 0.19 (GRAVITY 2020)",
+        "verdict": "PASS",
+        "note": "weak field, same as Mercury"
+      }
+    },
+    {
+      "test": "total pull of the universe (Seeliger)",
+      "run_py_line": 106,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "total pull of the universe (Seeliger)",
+        "theory": "finite at every time",
+        "measured": "—",
+        "verdict": "PASS*",
+        "note": "an infinite unchanging universe makes it undefined; the birth rule holds only the centers born so far, so the sum is finite"
+      }
+    },
+    {
+      "test": "Olbers (dark night sky)",
+      "run_py_line": 108,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "Olbers (dark night sky)",
+        "theory": "dark: finite age",
+        "measured": "dark; background 2.7255 K",
+        "verdict": "PASS",
+        "note": "an infinite unchanging universe would glow like a star's surface; the birth rule gives a first tick and finite contents"
+      }
+    },
+    {
+      "test": "CMB hotter in the past, supernova light curves stretched",
+      "run_py_line": 110,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "CMB hotter in the past, supernova light curves stretched",
+        "theory": "T₀(1+z), (1+z)",
+        "measured": "T₀(1+z); (1+z)^1.003±0.005",
+        "verdict": "PASS*",
+        "note": "birth rule: every period stretches with the age, 1+z = t₀/t_e (coasting). Automatic once periods stretch uniformly"
+      }
+    },
+    {
+      "test": "supernova distances (Pantheon+, 1580 SNe)",
+      "run_py_line": 114,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/cosmology.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "supernova distances (Pantheon+, 1580 SNe)",
+        "theory": "χ² 773, no dark energy",
+        "measured": "standard with dark energy χ² 681",
+        "verdict": "PARTIAL",
+        "note": "coasting gets most of the way (matter only: χ² 1331) but is worse by Δχ² = 92 (diagonal errors only); differs by ≤ 0.1 mag"
+      }
+    },
+    {
+      "test": "age of the universe",
+      "run_py_line": 117,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/cosmology.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "age of the universe",
+        "theory": "13.9 Gyr",
+        "measured": "older than the oldest stars, ~12.5–13.5 Gyr",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "light elements (timing)",
+      "run_py_line": 119,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/cosmology2.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "light elements (timing)",
+        "theory": "T = 0.08 MeV at 180 s",
+        "measured": "~3 minutes (D/H = 2.5e-5)",
+        "verdict": "PASS*",
+        "note": "two reaches: early the sieve's reach √age (a ∝ t^½), late the newest period (a ∝ t); the one switch (z = 47) is set here. Coasting alone: 43 years, no deuterium"
+      }
+    },
+    {
+      "test": "CMB release and first acoustic peak",
+      "run_py_line": 122,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/cosmology2.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "CMB release and first acoustic peak",
+        "theory": "556 kyr; ℓ ≈ 298",
+        "measured": "380 kyr; ℓ = 220",
+        "verdict": "PARTIAL",
+        "note": "nothing adjusted after the switch; coasting alone gives 12.7 Myr and ℓ ≈ 2–38. Still 35% high"
+      }
+    },
+    {
+      "test": "arrow rule with the particle's own spin (magnet form)",
+      "run_py_line": 140,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "EM",
+        "test": "arrow rule with the particle's own spin (magnet form)",
+        "theory": "pointing at you pulls, away pushes; side by side parallel push",
+        "measured": "magnets",
+        "verdict": "PASS",
+        "note": "U = κ[s_i·s_j − 3(s_i·n)(s_j·n)]/r³ keeps toward/away of both arrows; spins every which way average to zero, so orbits feel nothing (binary-pulsar safe)"
+      }
+    },
+    {
+      "test": "deuteron shape from the spin rule",
+      "run_py_line": 142,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "deuteron shape from the spin rule",
+        "theory": "spins along the line lower: prolate",
+        "measured": "quadrupole +0.286 fm² (prolate)",
+        "verdict": "PASS*",
+        "note": "the nuclear force's spin part has exactly the magnet form (tensor operator S12); sign right, strength and range put in"
+      }
+    },
+    {
+      "test": "late push as the spin force's push from structure (Pedro): push per volume ~ aⁿ",
+      "run_py_line": 145,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/push_structure.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "late push as the spin force's push from structure (Pedro): push per volume ~ aⁿ",
+        "theory": "best n = -0.25 (w ≈ -0.92); constant (n = 0) almost as good; growing pushes ruled out (n = +0.5: Δχ² ≈ 67)",
+        "measured": "Λ: constant; DESI hints it weakens slightly",
+        "verdict": "PASS*",
+        "note": "the push must stay nearly constant per volume as space grows, so it is not carried by matter (which thins out). Its size is fitted"
+      }
+    },
+    {
+      "test": "dark matter is spin energy that light cannot see (Pedro)",
+      "run_py_line": 148,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "dark matter is spin energy that light cannot see (Pedro)",
+        "theory": "spin energy with no winding (no charge), outside the left lock (no weak force): reversed-hand neutral spins",
+        "measured": "cold, collisionless, 5.4× visible, offset from gas (Bullet Cluster)",
+        "verdict": "PASS*",
+        "note": "gravity is the spin force on spin energy, so unseen gravity is unseen spin energy; no winding makes it collisionless and dark. Its amount (5.4×) and its coldness are put in"
+      }
+    },
+    {
+      "test": "how much dark spin energy there is, and why it is cold",
+      "run_py_line": 151,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "how much dark spin energy there is, and why it is cold",
+        "theory": "—",
+        "measured": "Ω_c/Ω_b = 5.36; slow in the early universe",
+        "verdict": "OPEN",
+        "note": ""
+      }
+    },
+    {
+      "test": "FIT: three birth-rule reaches (exponents ½, 0.624, 1 fixed; two switches fitted)",
+      "run_py_line": 155,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/cosmology_fit_birth.txt"
+      ],
+      "source_kind": "frozen_file",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "FIT: three birth-rule reaches (exponents ½, 0.624, 1 fixed; two switches fitted)",
+        "theory": "switches z = 3844, 2.8; CMB 420 kyr, first peak ≈ 223; light elements 225 s; age 13.86 Gyr",
+        "measured": "radiation→matter at z ≈ 3400; 380 kyr, ℓ = 220; ~180 s; 13.8 Gyr",
+        "verdict": "PARTIAL",
+        "note": "a fit, not a prediction. The first switch lands near the standard one; supernovae stay at the coasting level (they want late exponent ~1.1)"
+      }
+    },
+    {
+      "test": "expansion law from Pedro's pull + the lock's two kinds",
+      "run_py_line": 160,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/lock_cosmology.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "expansion law from Pedro's pull + the lock's two kinds",
+        "theory": "radiation pulls 1.9999× its energy",
+        "measured": "Friedmann / GR: ρ + 3p = 2ρ",
+        "verdict": "PASS",
+        "note": "locked spins = radiation (a⁻⁴), wobbling spins = matter (a⁻³); the pull's speed factor averaged over light gives exactly Friedmann's acceleration equation"
+      }
+    },
+    {
+      "test": "full history with unseen matter and a constant Λ put in",
+      "run_py_line": 163,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/lock_cosmology.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "full history with unseen matter and a constant Λ put in",
+        "theory": "switch z = 3416, light elements 205 s, CMB 371 kyr, ℓ_A 301.9, age 13.78 Gyr, H0 67.5, SN χ² 685",
+        "measured": "3400, ~180–200 s, 380 kyr, 301.5, 13.8, 67–73, 681",
+        "verdict": "PASS*",
+        "note": "reproduces the standard model, but only with unseen matter (6.4× the visible) and Λ as inputs; visible matter alone switches at z = 534"
+      }
+    },
+    {
+      "test": "Hubble tension",
+      "run_py_line": 170,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/age128.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "Hubble tension",
+        "theory": "H0 = 67.28 if age = 2 × electron tick × ħc/(G m_p²) now (0.25%)",
+        "measured": "73.0 ± 1.0 (local) vs 67.4 ± 0.5 (CMB)",
+        "verdict": "PARTIAL",
+        "note": "sides with the CMB. The relation can hold only now (G does not drift), so it is a coincidence of 'now' or 'now' is special: open"
+      }
+    },
+    {
+      "test": "the weak force is 100% left-handed",
+      "run_py_line": 172,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "weak",
+        "test": "the weak force is 100% left-handed",
+        "theory": "the first spin's hand, amplified by composition",
+        "measured": "100% left",
+        "verdict": "PASS*",
+        "note": "aligned spins compose in step (N) and mixed ones cancel (√N); if the leader's edge feeds births even slightly more than proportionally, every universe ends fully one hand: the first spin's (simulated, 300 universes). Left vs right is an accident of the first birth"
+      }
+    },
+    {
+      "test": "matter over antimatter",
+      "run_py_line": 174,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "matter over antimatter",
+        "theory": "—",
+        "measured": "η = 6.1e-10",
+        "verdict": "OPEN",
+        "note": "the lock's hand is the natural place for it"
+      }
+    },
+    {
+      "test": "lithium-7",
+      "run_py_line": 175,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "cosmology",
+        "test": "lithium-7",
+        "theory": "—",
+        "measured": "3× less than the Big Bang recipe predicts",
+        "verdict": "OPEN",
+        "note": ""
+      }
+    },
+    {
+      "test": "single spin, cos²(θ/2), all primes ≤ 10⁵",
+      "run_py_line": 179,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/numerics/all_primes.txt"
+      ],
+      "source_kind": "frozen_file",
+      "historical_result": {
+        "area": "quantum",
+        "test": "single spin, cos²(θ/2), all primes ≤ 10⁵",
+        "theory": "max error 0.32%",
+        "measured": "cos²(θ/2)",
+        "verdict": "PASS",
+        "note": "exact in the limit (proof sketch); any hidden-variable model can do one spin"
+      }
+    },
+    {
+      "test": "chunking from locking (compass toy)",
+      "run_py_line": 182,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/lock.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "quantum",
+        "test": "chunking from locking (compass toy)",
+        "theory": "whole-number turn rates on plateaus",
+        "measured": "exact quanta always",
+        "verdict": "PARTIAL",
+        "note": "0 for D in [0.00, 0.55], 1 for D in [0.80, 1.65], 2 for D in [2.10, 2.45]; between plateaus the rate is not whole, and the toy needs damping (the arrow again)"
+      }
+    },
+    {
+      "test": "two linked spins (CHSH): one shared frame in one universal now",
+      "run_py_line": 185,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/chsh.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "quantum",
+        "test": "two linked spins (CHSH): one shared frame in one universal now",
+        "theory": "S = 2.831; carried instructions on any number of circles ≤ 1.99; no signal sent",
+        "measured": "2.70 (Aspect 1982); 2√2 = 2.83 ideal",
+        "verdict": "PASS*",
+        "note": "the pair composes into one frame (spins compose) until the first measurement sets its axis; the other answers by the single-spin rule. The link is in time (one now), not carried through space. The collapse step is put in"
+      }
+    },
+    {
+      "test": "CP violation (kaons 1964, B mesons 2001, Λb baryons 2025)",
+      "run_py_line": 189,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "CP violation (kaons 1964, B mesons 2001, Λb baryons 2025)",
+        "theory": "needs ≥ 3 wobble modes: 2 → 0 phases, 3 → 1",
+        "measured": "exists; 3 generations; J = 3.1e-5",
+        "verdict": "PASS*",
+        "note": "an irreducible clock phase between modes; why 3 modes, and J's value, open"
+      }
+    },
+    {
+      "test": "strong CP (no CP violation in the strong force)",
+      "run_py_line": 191,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "strong CP (no CP violation in the strong force)",
+        "theory": "—",
+        "measured": "θ < 1e-10 (neutron EDM)",
+        "verdict": "OPEN",
+        "note": ""
+      }
+    },
+    {
+      "test": "neutron lifetime (beam vs bottle)",
+      "run_py_line": 193,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "neutron lifetime (beam vs bottle)",
+        "theory": "—",
+        "measured": "887.7 ± 2.2 s vs 877.8 ± 0.3 s",
+        "verdict": "OPEN",
+        "note": ""
+      }
+    },
+    {
+      "test": "baryon Regge lines (nucleon, Δ)",
+      "run_py_line": 197,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/subatomic.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "baryon Regge lines (nucleon, Δ)",
+        "theory": "0.88 (quark–diquark string)",
+        "measured": "0.99, 0.92",
+        "verdict": "PASS*",
+        "note": "same moving constant pull as the mesons; σ = 0.18 GeV² put in"
+      }
+    },
+    {
+      "test": "proton mass: three quarks at c on a Y of rotating pulls, spin ½",
+      "run_py_line": 200,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/proton.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "proton mass: three quarks at c on a Y of rotating pulls, spin ½",
+        "theory": "0.921 GeV",
+        "measured": "0.938 GeV",
+        "verdict": "PASS*",
+        "note": "σ = 0.18 GeV² put in, nothing else. But the Y's Regge slope is 0.59, against 0.99 measured (the quark–diquark string gives 0.88)"
+      }
+    },
+    {
+      "test": "proton size: quarks as lock loops (radius ħ/mc) in a quark + diquark",
+      "run_py_line": 203,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/proton.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "proton size: quarks as lock loops (radius ħ/mc) in a quark + diquark",
+        "theory": "0.864 fm",
+        "measured": "0.8409 fm",
+        "verdict": "PASS*",
+        "note": "each quark's own loop is 0.63 fm; the neutron's negative r² (−0.116 fm²) sets the separation d = 1.02 fm, then the proton follows. Points on a string gave 0.33 fm. The string of the proton's energy is only 0.66 fm long: open"
+      }
+    },
+    {
+      "test": "quark mass inside the proton = its share of the Y",
+      "run_py_line": 207,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/proton2.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "quark mass inside the proton = its share of the Y",
+        "theory": "307 MeV → loop 0.643 fm; proton radius 0.873 fm (d from the neutron), 0.746 fm (nothing fitted)",
+        "measured": "constituent ≈ 313 MeV; 0.8409 fm",
+        "verdict": "PASS*",
+        "note": "the quark mass is no longer put in: σ sets the Y, the Y sets each quark's share, the share sets its loop"
+      }
+    },
+    {
+      "test": "proton radius and neutron r² with no fitting (lead: d = quark loop + Y side)",
+      "run_py_line": 210,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/proton3.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "proton radius and neutron r² with no fitting (lead: d = quark loop + Y side)",
+        "theory": "d = 1.014 fm → proton 0.869 fm, neutron -0.1142 fm²",
+        "measured": "0.8409 fm; −0.1161 fm²",
+        "verdict": "PASS*",
+        "note": "σ only, plus a guessed geometric rule: the odd quark sits just outside the diquark's loop. The rule needs a reason"
+      }
+    },
+    {
+      "test": "electric part of the neutron − proton mass difference",
+      "run_py_line": 213,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/proton3.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "electric part of the neutron − proton mass difference",
+        "theory": "0.83 MeV toward the proton (loop charges, quark + diquark)",
+        "measured": "0.58 ± 0.16 MeV (lattice QCD + QED)",
+        "verdict": "PARTIAL",
+        "note": "1.5σ high (the compact Y gave 1.01). The rest, 1.293 + 0.83 = 2.12 MeV, must come from d − u (lattice: 1.87)"
+      }
+    },
+    {
+      "test": "neutron charge radius sign",
+      "run_py_line": 215,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "neutron charge radius sign",
+        "theory": "negative: the d quark sits farther out than the light diquark",
+        "measured": "−0.116 fm²",
+        "verdict": "PASS*",
+        "note": "mass-weighted positions in quark + diquark; a symmetric Y gives 0"
+      }
+    },
+    {
+      "test": "proton and neutron magnetism",
+      "run_py_line": 218,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/subatomic.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "proton and neutron magnetism",
+        "theory": "3.00, -2.00 μ_N; ratio −2/3",
+        "measured": "2.793, −1.913; ratio −0.685",
+        "verdict": "PASS*",
+        "note": "quarks as lock loops with g = 2, mass m_p/3, and the usual spin–flavour counting (put in)"
+      }
+    },
+    {
+      "test": "charmonium spacing (c c̄)",
+      "run_py_line": 221,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/subatomic.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "charmonium spacing (c c̄)",
+        "theory": "702 MeV",
+        "measured": "589 MeV",
+        "verdict": "PARTIAL",
+        "note": "1/r (from the 1/r² pull) + constant pull, whole-turns condition; Cornell's values put in"
+      }
+    },
+    {
+      "test": "lepton decays scale as 1/m⁵ with one strength (τ from μ)",
+      "run_py_line": 223,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/subatomic.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "weak",
+        "test": "lepton decays scale as 1/m⁵ with one strength (τ from μ)",
+        "theory": "1633 fs",
+        "measured": "1629 fs",
+        "verdict": "PASS*",
+        "note": "holds for any short-range weak interaction with one strength for all leptons: what the weak rule must be"
+      }
+    },
+    {
+      "test": "weak strength (Fermi constant), W and Z masses, mixing angle",
+      "run_py_line": 225,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "weak",
+        "test": "weak strength (Fermi constant), W and Z masses, mixing angle",
+        "theory": "—",
+        "measured": "G_F = 1.166e-5 GeV⁻², 80.37 / 91.19 GeV, sin²θ_W = 0.231",
+        "verdict": "OPEN",
+        "note": ""
+      }
+    },
+    {
+      "test": "hydrogen levels (whole turns per orbit) and fine structure (moving clocks)",
+      "run_py_line": 227,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/subatomic.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "quantum",
+        "test": "hydrogen levels (whole turns per orbit) and fine structure (moving clocks)",
+        "theory": "-13.61 eV; 10.950 GHz",
+        "measured": "−13.6 eV; 10.969 GHz",
+        "verdict": "PASS*",
+        "note": "the lock's clock condition gives Bohr; its γ gives Sommerfeld's formula, the same as Dirac's"
+      }
+    },
+    {
+      "test": "Lamb shift (the far universe's field jiggling the electron's loop)",
+      "run_py_line": 230,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/lamb.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "quantum",
+        "test": "Lamb shift (the far universe's field jiggling the electron's loop)",
+        "theory": "1047 MHz",
+        "measured": "1057.8 MHz",
+        "verdict": "PASS*",
+        "note": "the compass field of the whole universe, each mode at half a quantum (the equal split), smears the loop; Welton/Bethe's calculation; Bethe's atomic log put in"
+      }
+    },
+    {
+      "test": "quark masses from the mesons (quark and antiquark at the ends of the rotating pull)",
+      "run_py_line": 234,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/quarks.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "quark masses from the mesons (quark and antiquark at the ends of the rotating pull)",
+        "theory": "u,d 0.277, s 0.395, c 1.519, b 4.754 GeV; 26 mesons to 49 MeV rms",
+        "measured": "running: 0.002–0.005, 0.093, 1.27, 4.18; constituent/pole: ~0.33, ~0.49, 1.67, 4.78",
+        "verdict": "PASS*",
+        "note": "6 numbers fitted (σ, offset, 4 masses). The masses come out as constituent/pole masses: light quarks gain ~0.28 GeV inside hadrons (the Y share was 0.31). One shared gain for all flavours fails (rms 158 MeV)"
+      }
+    },
+    {
+      "test": "antiquarks",
+      "run_py_line": 238,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "antiquarks",
+        "theory": "the reversed hand",
+        "measured": "same mass, opposite charge",
+        "verdict": "PASS*",
+        "note": "put in, as for antineutrinos"
+      }
+    },
+    {
+      "test": "meson spin splittings with each pair's size (8 pairs, 45–637 MeV)",
+      "run_py_line": 243,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/hadrons.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "meson spin splittings with each pair's size (8 pairs, 45–637 MeV)",
+        "theory": "within 13% typical; size power 2.35",
+        "measured": "8 measured splittings",
+        "verdict": "PASS*",
+        "note": "magnet rule × 1/R^p with R from the same pull; p fitted (the rule's own 1/r³ gives J/ψ 1.37×, Υ 2.39×)"
+      }
+    },
+    {
+      "test": "baryon masses (N, Δ, Λ, Σ, Σ*, Ξ, Ξ*, Ω) from meson quark masses + magnet rule",
+      "run_py_line": 246,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/hadrons.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "baryon masses (N, Δ, Λ, Σ, Σ*, Ξ, Ξ*, Ω) from meson quark masses + magnet rule",
+        "theory": "strange baryons too light, up to -161 MeV (Ω)",
+        "measured": "939 … 1672 MeV",
+        "verdict": "PARTIAL",
+        "note": "two numbers fitted (strength, constant). The strange quark looks heavier inside baryons than inside mesons"
+      }
+    },
+    {
+      "test": "helium ground state (wave mechanics from the lock's clock)",
+      "run_py_line": 249,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/layers.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "quantum",
+        "test": "helium ground state (wave mechanics from the lock's clock)",
+        "theory": "-77.49 eV",
+        "measured": "−79.01 eV",
+        "verdict": "PASS*",
+        "note": "the simplest screening estimate; wave mechanics inferred from E = ħω, p = ħk"
+      }
+    },
+    {
+      "test": "positronium and muonic hydrogen (whole turns per orbit, reduced mass)",
+      "run_py_line": 250,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "quantum",
+        "test": "positronium and muonic hydrogen (whole turns per orbit, reduced mass)",
+        "theory": "−6.803 eV; 1.896 keV",
+        "measured": "−6.80 eV; 1.899 keV",
+        "verdict": "PASS",
+        "note": ""
+      }
+    },
+    {
+      "test": "white dwarf mass limit",
+      "run_py_line": 252,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/layers.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "white dwarf mass limit",
+        "theory": "1.434 M☉",
+        "measured": "heaviest ~1.35; type Ia ~1.4",
+        "verdict": "PASS*",
+        "note": "exclusion from the frame's spin sign (exchange row)"
+      }
+    },
+    {
+      "test": "heat radiation (Stefan–Boltzmann)",
+      "run_py_line": 253,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "quantum",
+        "test": "heat radiation (Stefan–Boltzmann)",
+        "theory": "5.6704e-8",
+        "measured": "5.6704e-8 W m⁻² K⁻⁴",
+        "verdict": "PASS*",
+        "note": "locked spins carry ħω; Bose counting from the frame's even twist (exchange row)"
+      }
+    },
+    {
+      "test": "neutron lifetime from a short-range interaction",
+      "run_py_line": 255,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/layers.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "weak",
+        "test": "neutron lifetime from a short-range interaction",
+        "theory": "880.6 s",
+        "measured": "878.4 (bottle), 887.7 (beam)",
+        "verdict": "PASS*",
+        "note": "G_F, V_ud and g_A put in; the beam–bottle puzzle stays open"
+      }
+    },
+    {
+      "test": "nuclear binding is spin slowing down (Pedro: nothing passes; close spins slow)",
+      "run_py_line": 257,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "nuclear binding is spin slowing down (Pedro: nothing passes; close spins slow)",
+        "theory": "lost spin energy = the mass defect",
+        "measured": "every nucleus weighs less than its parts (deuteron −2.224 MeV)",
+        "verdict": "PASS*",
+        "note": "mass is spin energy, so binding is spin lost on coming together"
+      }
+    },
+    {
+      "test": "range of the nuclear force: nucleons' quark loops touching",
+      "run_py_line": 258,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/nuclear.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "range of the nuclear force: nucleons' quark loops touching",
+        "theory": "1.29 fm",
+        "measured": "pion reach 1.41 fm; deuteron effective range 1.75 fm",
+        "verdict": "PARTIAL",
+        "note": "nothing passes, so it acts only on overlap: twice the quark loop radius (0.643 fm); a little short"
+      }
+    },
+    {
+      "test": "deuteron binding",
+      "run_py_line": 259,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/nuclear.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "deuteron binding",
+        "theory": "needs a slowing of 78 MeV at contact (4% of the quark spin energy)",
+        "measured": "2.2246 MeV",
+        "verdict": "OPEN",
+        "note": "how much the spins slow on overlap is not yet derived"
+      }
+    },
+    {
+      "test": "nuclear size: nucleons packed touching",
+      "run_py_line": 260,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "nuclear size: nucleons packed touching",
+        "theory": "1.29 fm × A^(1/3)",
+        "measured": "1.2 (charge) – 1.25 (matter) fm × A^(1/3)",
+        "verdict": "PASS*",
+        "note": "constant density follows from touching loops plus exclusion keeping them from going deeper"
+      }
+    },
+    {
+      "test": "nuclear binding per nucleon, 17 nuclei from C-12 to U-238 (touching nucleons)",
+      "run_py_line": 262,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/nuclei.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "nuclear binding per nucleon, 17 nuclei from C-12 to U-238 (touching nucleons)",
+        "theory": "typical error 0.5%; charge term 0.670 MeV derived from r0",
+        "measured": "AME2020; charge term in fitted tables ~0.71 MeV",
+        "verdict": "PASS*",
+        "note": "volume, surface, exclusion and pairing strengths fitted on 9 other nuclei; below A = 12 (few nucleons) the ball picture fails: open (deuteron rule)"
+      }
+    },
+    {
+      "test": "hadron masses (catalogue): heavy pairs, heavy-light, light lines, baryons",
+      "run_py_line": 266,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/spectrum.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "hadron masses (catalogue): heavy pairs, heavy-light, light lines, baryons",
+        "theory": "predicted: heavy pairs 1.4%, heavy-light 1.7% typical; baryons 1.3%",
+        "measured": "PDG 2026 (≲1 MeV)",
+        "verdict": "PARTIAL",
+        "note": "pair pull + holding pull as waves with the magnet rule's spin terms, strengths fitted on a few per sector; all fail at PDG precision, sizes of the misses are the feedback. Pseudoscalars and axial light mesons open"
+      }
+    },
+    {
+      "test": "no free quarks",
+      "run_py_line": 270,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "no free quarks",
+        "theory": "the holding pull never falls",
+        "measured": "none seen",
+        "verdict": "PASS*",
+        "note": "the constant pull confines; why quarks share it and leptons close it on themselves is open"
+      }
+    },
+    {
+      "test": "colour as the frame's three axes: what quarks and hadrons carry",
+      "run_py_line": 272,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/color.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "colour as the frame's three axes: what quarks and hadrons carry",
+        "theory": "8/8 combinations match (spin, colour, charge mod 1)",
+        "measured": "quark, antiquark, diquark, meson, baryon, tetra-, pentaquark",
+        "verdict": "PASS*",
+        "note": "spin is a frame; colour = which axis; frames counted up to a cyclic relabelling of the axes. The 120° twist has order 6 = spin sign (2) × colour count (3): the Standard Model's Z6. Charge mod 1 follows the colour count"
+      }
+    },
+    {
+      "test": "confinement and the Y from colour twists",
+      "run_py_line": 274,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "confinement and the Y from colour twists",
+        "theory": "twist lines end on quarks or meet in threes",
+        "measured": "only colour-neutral hadrons; baryons as a Y",
+        "verdict": "PASS*",
+        "note": "1 + 1 + 1 = 3 is neutral, so three lines can meet: the Y that gave the proton 0.921 GeV"
+      }
+    },
+    {
+      "test": "8 gluons",
+      "run_py_line": 275,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "8 gluons",
+        "theory": "8 ways to turn a frame whose axes are themselves spins",
+        "measured": "8 gluons",
+        "verdict": "PASS*",
+        "note": "each axis carries its own phase (motion is spin): 9 directions, minus the one shared phase = 8; the shared phases that change nothing are the cube roots of 1, the same Z3"
+      }
+    },
+    {
+      "test": "the quark pull weakening at short range (asymptotic freedom)",
+      "run_py_line": 276,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "the quark pull weakening at short range (asymptotic freedom)",
+        "theory": "—",
+        "measured": "α_s 0.33 at 1.7 GeV → 0.118 at 91 GeV",
+        "verdict": "OPEN",
+        "note": ""
+      }
+    },
+    {
+      "test": "exchange: Pauli for odd twists, Bose for even",
+      "run_py_line": 277,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "quantum",
+        "test": "exchange: Pauli for odd twists, Bose for even",
+        "theory": "from the frame's spin sign (a full turn flips it)",
+        "measured": "fermions exclude, bosons pile up",
+        "verdict": "PASS*",
+        "note": "Finkelstein–Rubinstein: for frames, swapping two identical objects carries the sign of a full turn. Now inferred, not put in, for white dwarfs, heat radiation and atoms"
+      }
+    },
+    {
+      "test": "charge as a hedgehog of arrows (Pedro: push vs pull, from the spin arrows)",
+      "run_py_line": 279,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "EM",
+        "test": "charge as a hedgehog of arrows (Pedro: push vs pull, from the spin arrows)",
+        "theory": "outward/inward arrows: like push, unlike pull, falling with distance",
+        "measured": "Coulomb",
+        "verdict": "PASS*",
+        "note": "arrows spreading from the particle (a flux) give the right signs and fall-off; a single magnet arrow cannot (it cancels by turning, 1/r³)"
+      }
+    },
+    {
+      "test": "exact charge values",
+      "run_py_line": 281,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "EM",
+        "test": "exact charge values",
+        "theory": "winding of the arrows is always whole (+1.0024 even heavily disturbed)",
+        "measured": "0, ±⅓, ±⅔, ±1, exact to 1e-21",
+        "verdict": "PARTIAL",
+        "note": "if charge is the winding, exactness is free; but windings of a spreading flux do not add (two charges read +1). Unit arrows add, and then + and − are held by a pull that does not fall: confinement"
+      }
+    },
+    {
+      "test": "which quark is +⅔ and which −⅓: one generation from time's unit in the octonions",
+      "run_py_line": 283,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "which quark is +⅔ and which −⅓: one generation from time's unit in the octonions",
+        "theory": "3 complex directions (colour) filled like slots: 1 + 3 + 3 + 1 states, charge = filled/3: ν 0, d̄ +⅓, u +⅔, e⁺ +1",
+        "measured": "u +⅔, d −⅓, e −1, ν 0; quarks in 3 colours, leptons in none",
+        "verdict": "PASS*",
+        "note": "charges.py: colour's 8 act as su(3) on the slots (singlets 0, triplets equal). Charge as the clock's phase counted per filled slot is put in (Furey 2018)"
+      }
+    },
+    {
+      "test": "pion mass",
+      "run_py_line": 287,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "pion mass",
+        "theory": "—",
+        "measured": "139.6 MeV",
+        "verdict": "OPEN",
+        "note": "the lightest quark–antiquark pair is far lighter than the meson line gives: needs the hand's near-symmetry"
+      }
+    },
+    {
+      "test": "proton decay",
+      "run_py_line": 288,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "proton decay",
+        "theory": "nothing turns quarks into leptons: stable",
+        "measured": "> 2.4e34 years",
+        "verdict": "PASS",
+        "note": "consistent, but then matter over antimatter needs another way"
+      }
+    },
+    {
+      "test": "why gravity is weak: every spin in the universe composing at random (Pedro: spins compose)",
+      "run_py_line": 291,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/compose.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "why gravity is weak: every spin in the universe composing at random (Pedro: spins compose)",
+        "theory": "weaker by √N_universe = 1.6e+39",
+        "measured": "electric/gravity, proton–electron: 2.27e+39",
+        "verdict": "PASS*",
+        "note": "composed turns never blow up; aligned spins add in step, random ones cancel to √N (checked). The Eddington–Dirac coincidence, now with a reason; proton–proton is off by m_p/m_e"
+      }
+    },
+    {
+      "test": "gravity steady in time",
+      "run_py_line": 294,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "gravity",
+        "test": "gravity steady in time",
+        "theory": "the count is the hierarchy's fixed 2¹²⁷ + 136 (N = its square): dG/dt = 0",
+        "measured": "|dG/dt|/G < 1e-13 per year",
+        "verdict": "PARTIAL",
+        "note": "a fixed count, not the visible universe's growing one; rests on the hierarchy (PARTIAL)"
+      }
+    },
+    {
+      "test": "strengths from spins composing with themselves (combinatorial hierarchy, Parker-Rhodes 1961), built over Z2",
+      "run_py_line": 298,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/hierarchy.py",
+        "n/benchmarks/physics/ToE/src/suite/hierarchy2.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "strengths from spins composing with themselves (combinatorial hierarchy, Parker-Rhodes 1961), built over Z2",
+        "theory": "levels 3, 7, 127 (operators found: 3, 7, 127), then 2¹²⁷−1 has no room: 3+7+127 = 137; 2¹²⁷+136 = 1.701e38",
+        "measured": "1/α = 137.036; ħc/(G m_p²) = 1.693e38",
+        "verdict": "PARTIAL",
+        "note": "nothing fitted: 0.026% and 0.49%. Starting with 2 spins is forced: 1 never grows, 3 or more stop after two levels ([3, 7, 127, '1.70e+38'] for 2). 1 of 54 similar constructions hit both; of 308 wider rules only 2ⁿ−1 from 2 does. The proton mass from G and 2 alone: 936.0 MeV (938.3). Open: why the sums are the strengths' inverses, the 0.036"
+      }
+    },
+    {
+      "test": "3 directions and the colour and weak counts from the only clean number systems (Frobenius 1877, Hurwitz 1898)",
+      "run_py_line": 309,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/algebra.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "space",
+        "test": "3 directions and the colour and weak counts from the only clean number systems (Frobenius 1877, Hurwitz 1898)",
+        "theory": "lengths kept only in 1, 2, 4, 8; cross product only in 3 and 7; symmetries of H: 3; of O: 14, with one unit fixed 8 acting on 3 complex directions, with a quaternion part fixed 3",
+        "measured": "3 space directions; 8 gluons on 3 colours; 3 weak carriers",
+        "verdict": "PASS*",
+        "note": "theorems, checked to 1e-13. Turning in space is the quaternions' symmetry; colour is the octonions' symmetry keeping one unit fixed (Günaydin–Gürsey 1973). Why nature uses them is put in. 3 and 7 are also the hierarchy's first two levels"
+      }
+    },
+    {
+      "test": "strengths of the forces: α = 1/137, gravity 10³⁶× weaker, unification",
+      "run_py_line": 313,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "strengths of the forces: α = 1/137, gravity 10³⁶× weaker, unification",
+        "theory": "—",
+        "measured": "1/137.036; G m_p²/ħc = 5.9e-39; couplings nearly meet near 1e16 GeV",
+        "verdict": "OPEN",
+        "note": "the spin term's shape is the same for gravity and EM, but nothing sets the strengths"
+      }
+    },
+    {
+      "test": "Ampère wires (magnetism)",
+      "run_py_line": 318,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/forces.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "EM",
+        "test": "Ampère wires (magnetism)",
+        "theory": "1.000×",
+        "measured": "1",
+        "verdict": "PASS*",
+        "note": "the same spin term as gravity, same ½, but only without gravity's speed factor (with it: 3.000×). Mass counts motion, charge does not"
+      }
+    },
+    {
+      "test": "radiation (antennas, Larmor)",
+      "run_py_line": 322,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/radiation.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "EM",
+        "test": "radiation (antennas, Larmor)",
+        "theory": "power 0.666667 q²a²/c³",
+        "measured": "2/3 · q²a²/c³",
+        "verdict": "PASS*",
+        "note": "the arrows' 1/r² push changes at c (time bounds the reach): the kink between old and new arrows carries the energy (Thomson 1907). Field energy ∝ arrows² is put in"
+      }
+    },
+    {
+      "test": "atomic spectra (hydrogen Balmer α)",
+      "run_py_line": 325,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/layers.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "EM",
+        "test": "atomic spectra (hydrogen Balmer α)",
+        "theory": "656.47 nm",
+        "measured": "656.47 nm (vacuum)",
+        "verdict": "PASS*",
+        "note": "whole turns per orbit make the levels discrete (the lock's clock condition)"
+      }
+    },
+    {
+      "test": "mirror symmetry (Wu 1957)",
+      "run_py_line": 329,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/forces.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "weak",
+        "test": "mirror symmetry (Wu 1957)",
+        "theory": "A = −1 with the lock",
+        "measured": "A ≈ −1 (maximal)",
+        "verdict": "PASS*",
+        "note": "the force alone is mirror-blind (difference 0e+00); the lock with a left sense gives left electrons and right antineutrinos, and angular momentum then sends electrons against the nuclear spin. Why left is not derived"
+      }
+    },
+    {
+      "test": "beta-electron helicity",
+      "run_py_line": 332,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "weak",
+        "test": "beta-electron helicity",
+        "theory": "−v/c",
+        "measured": "−v/c (Frauenfelder 1957)",
+        "verdict": "PASS*",
+        "note": "lock: helicity is the average of the locked spin, exactly v/c; the left sense is put in"
+      }
+    },
+    {
+      "test": "electron g",
+      "run_py_line": 334,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/g_factor.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "electron g",
+        "theory": "2.00000",
+        "measured": "2.00232",
+        "verdict": "PASS*",
+        "note": "lock loop at c held by a pull that does not fall with distance (V ∝ r); g = (n+1)/n in general. Why the pull is constant is open"
+      }
+    },
+    {
+      "test": "muon g (same as electron)",
+      "run_py_line": 336,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/g_factor.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "muon g (same as electron)",
+        "theory": "2.00000",
+        "measured": "2.00233",
+        "verdict": "PASS*",
+        "note": "the lock gives the same g for every mass"
+      }
+    },
+    {
+      "test": "g − 2 anomaly",
+      "run_py_line": 337,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "g − 2 anomaly",
+        "theory": "> 0 for any wobble",
+        "measured": "0.00116",
+        "verdict": "OPEN",
+        "note": "right direction; the size needs a wobble rule"
+      }
+    },
+    {
+      "test": "lepton masses: one spin seen along the frame's three axes (mass is spin: Pedro)",
+      "run_py_line": 339,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/masses.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "lepton masses: one spin seen along the frame's three axes (mass is spin: Pedro)",
+        "theory": "τ from e and μ: 1776.97 MeV",
+        "measured": "1776.93 ± 0.09 MeV",
+        "verdict": "PASS*",
+        "note": "√m_k = A(1 + √2 cos(δ + 2πk/3)): the √2 is the lock's equal split (half the energy circulates, as for spin ½ and g = 2), which forces Koide's ⅔ (measured 0.666664). Two numbers left: A and δ"
+      }
+    },
+    {
+      "test": "the lepton spin's base energy and phase",
+      "run_py_line": 342,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/masses.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "the lepton spin's base energy and phase",
+        "theory": "A² = 313.85 MeV, δ = 2/9 to 5 digits (up to which axis is first)",
+        "measured": "—",
+        "verdict": "OPEN",
+        "note": "A² is the proton's third (312.8 MeV), the same 0.31 GeV the shared pull gives light quarks; why A and why 2/9 is the mass rule's remaining question"
+      }
+    },
+    {
+      "test": "heavy quarks c, b, t as one spin on three axes",
+      "run_py_line": 345,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/masses.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "heavy quarks c, b, t as one spin on three axes",
+        "theory": "0.6692",
+        "measured": "2/3 from the equal split",
+        "verdict": "PASS*",
+        "note": "running masses; the lighter quark triplets do not show it (0.46–0.85)"
+      }
+    },
+    {
+      "test": "neutrino masses from the equal split (prediction)",
+      "run_py_line": 347,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/masses.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "neutrino masses from the equal split (prediction)",
+        "theory": "lightest 0.360 meV, sum 59.1 meV",
+        "measured": "sum < 120 meV (cosmology); not yet measured",
+        "verdict": "PASS*",
+        "note": "needs the lightest neutrino's spin reversed (negative root); a measured sum near 59 meV would confirm it"
+      }
+    },
+    {
+      "test": "spin: Higgs 0, leptons ½, photon and gluon 1",
+      "run_py_line": 349,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "spin: Higgs 0, leptons ½, photon and gluon 1",
+        "theory": "0, ½, 1",
+        "measured": "0, ½, 1",
+        "verdict": "PASS*",
+        "note": "spin = share of the energy that circulates (E = ħ × turn rate): all pull 0, constant pull ½, all motion 1; and g = 1/spin"
+      }
+    },
+    {
+      "test": "W and Z: spin 1 with mass, W's g ≈ 2",
+      "run_py_line": 351,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "W and Z: spin 1 with mass, W's g ≈ 2",
+        "theory": "not a single loop",
+        "measured": "spin 1, 80 / 91 GeV, g ≈ 2",
+        "verdict": "OPEN",
+        "note": "a single loop can't carry spin 1 and rest mass; like the Higgs mechanism, they must be a locked spin plus a spin-0 part"
+      }
+    },
+    {
+      "test": "neutrino oscillation (T2K maximum, km/GeV)",
+      "run_py_line": 354,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/particles.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "particles",
+        "test": "neutrino oscillation (T2K maximum, km/GeV)",
+        "theory": "496",
+        "measured": "492",
+        "verdict": "PASS*",
+        "note": "beats of two internal clocks, compared at the same event (along each own path: 248, wrong); the Δm² values and mixings are put in"
+      }
+    },
+    {
+      "test": "positronium → photons",
+      "run_py_line": 356,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "particles",
+        "test": "positronium → photons",
+        "theory": "J = 0 → 2γ; J = 1 → never 2γ (photons are bosons: Landau–Yang)",
+        "measured": "para 2γ, ortho 3γ only",
+        "verdict": "PASS*",
+        "note": "with Bose exchange from the frame, Landau–Yang forbids a spin-1 state from making two photons"
+      }
+    },
+    {
+      "test": "meson Regge lines (spin vs mass², slope GeV⁻²)",
+      "run_py_line": 359,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/particles.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "meson Regge lines (spin vs mass², slope GeV⁻²)",
+        "theory": "0.88",
+        "measured": "0.88, straight",
+        "verdict": "PASS*",
+        "note": "two quarks at c joined by a constant pull that moves with them (the relativistic string), σ = 0.18 GeV² from the quark potential; a pull at rest gives 0.69"
+      }
+    },
+    {
+      "test": "photon helicity",
+      "run_py_line": 362,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "quantum",
+        "test": "photon helicity",
+        "theory": "±1 only",
+        "measured": "±1 only, no 0",
+        "verdict": "PASS",
+        "note": "a locked spin moves at c and has no wobble left"
+      }
+    },
+    {
+      "test": "the force as one integral over every spin in reach (Pedro), each reach centred on its own spin",
+      "run_py_line": 365,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/force_integral.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "gravity",
+        "test": "the force as one integral over every spin in reach (Pedro), each reach centred on its own spin",
+        "theory": "even background cancels (2.9e-16); a clump's pull falls as d^-1.997",
+        "measured": "Newton's 1/r²; no pull from an even universe (Seeliger's paradox)",
+        "verdict": "PASS*",
+        "note": "the shell theorem, now with the reach centred on each observer, so it holds for every spin, not just the centre. Outward average: c² ≈ 2πGρ(c·age)², ratio 0.68"
+      }
+    },
+    {
+      "test": "short range as a switch: spins pull only while locked (Pedro)",
+      "run_py_line": 372,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "weak",
+        "test": "short range as a switch: spins pull only while locked (Pedro)",
+        "theory": "locking holds while the coupling beats the rhythm difference, then the projection averages to zero; the jiggle smooths the step into a tail",
+        "measured": "weak force ~1e-18 m; nuclear force ~1.4 fm with a smooth pion tail",
+        "verdict": "PARTIAL",
+        "note": "the switch distance and the tail's exact shape need the locking strengths (force_integral.py)"
+      }
+    },
+    {
+      "test": "range (force at 10× vs 1× the W length)",
+      "run_py_line": 375,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/forces.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "weak",
+        "test": "range (force at 10× vs 1× the W length)",
+        "theory": "1e-02 for a power law",
+        "measured": "7e-06",
+        "verdict": "OPEN",
+        "note": "short range comes from the flip's carrier having mass (80 GeV): the mass rule"
+      }
+    },
+    {
+      "test": "the weak force as the frame flipping within the left lock (Pedro)",
+      "run_py_line": 376,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "weak",
+        "test": "the weak force as the frame flipping within the left lock (Pedro)",
+        "theory": "a flip changes charge by 1, keeps colour, left only, one strength for all pairs",
+        "measured": "u↔d, e↔ν with charge ±1; colour unchanged; left-handed; lepton universality",
+        "verdict": "PASS*",
+        "note": "colour is the frame's 3-part and the flip its 2-part, so a flip cannot touch colour; the 1/m⁵ lepton row is the one-strength check"
+      }
+    },
+    {
+      "test": "W → e ν share (flips into every light pair, quark pairs ×3 colours)",
+      "run_py_line": 380,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/weak.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "weak",
+        "test": "W → e ν share (flips into every light pair, quark pairs ×3 colours)",
+        "theory": "10.84%",
+        "measured": "10.86 ± 0.09%",
+        "verdict": "PASS",
+        "note": "three frame axes; without colour it would be 19.7%"
+      }
+    },
+    {
+      "test": "e⁺e⁻ → hadrons / μ⁺μ⁻ (3 colours × charges²)",
+      "run_py_line": 382,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/weak.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "e⁺e⁻ → hadrons / μ⁺μ⁻ (3 colours × charges²)",
+        "theory": "2.13 (below charm), 3.83 (below top)",
+        "measured": "2.15 ± 0.10; 3.85 ± 0.05",
+        "verdict": "PASS",
+        "note": "frame colours and thirds; small strong correction put in"
+      }
+    },
+    {
+      "test": "beta decay (n → p e ν̄)",
+      "run_py_line": 383,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "weak",
+        "test": "beta decay (n → p e ν̄)",
+        "theory": "a d flips to u inside the neutron; the flip leaves as e⁻ ν̄",
+        "measured": "879 s",
+        "verdict": "PASS*",
+        "note": "lifetime row: strength G_F still put in"
+      }
+    },
+    {
+      "test": "confinement (force at 1 fm vs 0.2 fm)",
+      "run_py_line": 387,
+      "computed_value_sources": [
+        "n/benchmarks/physics/ToE/src/suite/forces.py"
+      ],
+      "source_kind": "script_output",
+      "historical_result": {
+        "area": "strong",
+        "test": "confinement (force at 1 fm vs 0.2 fm)",
+        "theory": "0.040 (pair pull) / constant (holding pull)",
+        "measured": "0.341",
+        "verdict": "PARTIAL",
+        "note": "the pair pull 1/r² keeps falling; the lock's holding pull, constant to give g = 2, has the confinement shape. Its strength is put in"
+      }
+    },
+    {
+      "test": "spin dependence of the nuclear force",
+      "run_py_line": 389,
+      "computed_value_sources": [],
+      "source_kind": "literal_claim_or_formula",
+      "historical_result": {
+        "area": "strong",
+        "test": "spin dependence of the nuclear force",
+        "theory": "σ₁·σ₂ and (σ₁·n)(σ₂·n)",
+        "measured": "the same two projections (tensor force)",
+        "verdict": "PARTIAL",
+        "note": "structure matches; range and strength do not"
+      }
+    }
+  ],
+  "catalogue_export": {
+    "counts": {
+      "catalogue": 373,
+      "exported": 192,
+      "input": 72,
+      "derived_label": 120,
+      "absent": 181,
+      "derived_with_explicit_input_ids": 12
+    },
+    "labels_are_historical_model_labels_not_Lean_proofs": true,
+    "source_groups": {
+      "spectrum_file": {
+        "input": 23,
+        "derived_label": 54
+      },
+      "nuclei_file": {
+        "input": 9,
+        "derived_label": 17
+      },
+      "direct_exporter": {
+        "input": 40,
+        "derived_label": 49
+      }
+    }
+  },
+  "concrete_model_frontiers": [
+    {
+      "case": "quark_masses",
+      "calculation": "Relativistic rotating-string energy/angular momentum, angular-frequency root solve, six-parameter least-squares fit to mesons.",
+      "source": "n/benchmarks/physics/ToE/src/suite/quarks.py",
+      "selected_inputs": [
+        "string tension",
+        "energy offset",
+        "four constituent masses"
+      ],
+      "missing_derivation": "Select those Hamiltonian and parameter values from FTN; constituent/pole fits do not derive the separate fundamental running quark masses."
+    },
+    {
+      "case": "hadron_spectrum",
+      "calculation": "Radial finite-difference eigenproblem for Cornell potential with spin terms; pair-spin baryon formula.",
+      "source": "n/benchmarks/physics/ToE/src/suite/spectrum.py",
+      "missing_derivation": "Derive Hamiltonian and fitted parameters, then justify the numerical approximation/error. Existing held-out residuals are meaningful old-model checks, not FTN proofs."
+    },
+    {
+      "case": "tau_mass",
+      "calculation": "Solve Koide quadratic using measured electron and muon masses.",
+      "source": "n/benchmarks/physics/ToE/src/suite/to_checker.py",
+      "missing_derivation": "Derive the equal-split/three-axis mass law and its selection from FTN; quadratic algebra itself is available to port."
+    },
+    {
+      "case": "weak_widths",
+      "calculation": "Explicit tree-level weak widths with QCD factor and measured G_F, M_Z, M_W, sin^2(theta), alpha_s.",
+      "source": "n/benchmarks/physics/ToE/src/suite/to_checker.py",
+      "missing_derivation": "Derive weak dynamics and inputs; loops omitted by the existing approximation are distinct from missing FTN interpretation."
+    },
+    {
+      "case": "moving_clock",
+      "calculation": "Helix decomposition v^2+u^2=c^2 and fixed loop length imply rate ratio sqrt(1-v^2/c^2).",
+      "source": "n/benchmarks/physics/ToE/src/suite/lock.py",
+      "missing_derivation": "Show FTN chooses constant speed, circular physical clock, and fixed loop length under the physical drift. Unit norm alone does not supply the complete physical reading."
+    }
+  ]
+}
