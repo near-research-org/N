@@ -12,7 +12,7 @@ from inventions.n.canonical.packages import package_build
 
 class PackageImports(unittest.TestCase):
     def test_standard_module_and_transitive_import(self):
-        ir = compile_file(ROOT / "science/math/canonical/modules/Eighths.n")
+        ir = compile_file(ROOT / "experiments/math/canonical/modules/Eighths.n")
         self.assertEqual([s["amount"] for s in ir["sources"]], ["half", "quarter", "eighth"])
         self.assertEqual(set(ir["imports"]), {"Arithmetic.Turns.half", "Arithmetic.Turns.quarter"})
 
@@ -28,7 +28,7 @@ class PackageImports(unittest.TestCase):
             self.assertEqual(files, {"Arithmetic.Turns.half.n", "Third.n", "Mixed.n"})
 
     def test_external_lemma_discovery_save_and_replay(self):
-        example = ROOT / "science/math/canonical/proof-reuse"
+        example = ROOT / "experiments/math/canonical/proof-reuse"
         with tempfile.TemporaryDirectory() as tmp:
             project = Path(tmp)
             package = project / "vendor" / "Geometry" / "Paths"

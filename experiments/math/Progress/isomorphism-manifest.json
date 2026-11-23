@@ -1,0 +1,29 @@
+{
+  "scope": "Exact projection from reachable Isomorphism histories to the arithmetic force used by RH. These proofs depend on the current transition constructor.",
+  "modules": [
+    {
+      "module": "IsomorphismProjection",
+      "role": "derived",
+      "declaration": "Benchmarks.Projection.reachable_rh_complex_bound_iff",
+      "import_paths": [
+        ".build",
+        "experiments/math/Progress/.build"
+      ],
+      "requires": [
+        "experiments/math/Progress/GeometryHistory"
+      ],
+      "description": "Every reachable entry equals its arithmetic tick/spin/walk/phase frame; all horizons exist; the stored-force bound is equivalent to the exact complex-norm tickForce bound used by RH. An Isomorphism-only change must preserve this proved correspondence to retain the arithmetic interpretation.",
+      "targets": [
+        "rh",
+        "grh"
+      ]
+    }
+  ],
+  "principal_results": [
+    "Benchmarks.Projection.reachable_entry",
+    "Benchmarks.Projection.storedForce_eq_tickForce",
+    "Benchmarks.Projection.exists_reachable_force",
+    "Benchmarks.Projection.reachable_force_bound_iff",
+    "Benchmarks.Projection.reachable_rh_complex_bound_iff"
+  ]
+}

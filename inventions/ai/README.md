@@ -30,7 +30,7 @@ Active FTN theory is strictly expressed in priorless binary `N3D` v1 format. The
 Migrated from `N1/foundations/`:
 
 1. **`094-search/`**:
-   - `Search.lean`: Formal statement of Near's Search Conjecture (NSC) over Mathlib's polynomial-time Turing computability. Integrated into `science/math/PvsNP/Search.lean`.
+   - `Search.lean`: Formal statement of Near's Search Conjecture (NSC) over Mathlib's polynomial-time Turing computability. Integrated into `experiments/math/PvsNP/Search.lean`.
    - `README.md`: Analysis of the computational clock hierarchy, classical bridge connecting NSC to $P \neq NP$ via factorization certificates in $\text{NP} \cap \text{coNP}$, and refutation of naive GRH $\implies P \neq NP$ links.
 2. **`096-learner/`**:
    - The Six Efficiency Foundations:
