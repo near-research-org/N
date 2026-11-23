@@ -27,7 +27,7 @@ At X = 3 this is 084 §3.4's (R) with κ ≈ 3.988 (checked against 084's consta
   Lemma 1's proof (Gauss's ψ integral, Plancherel) does not use a ≤ ½ log 3.
 - **E2 (short, to write):** (R_X for all X) ⇒ C–C semilocal positivity for every
   finite place set with its window ⇒ E_L ≥ 0 for every L ⇒ RH. The last implication
-  is Weil's criterion, Lean-checked in [020](../020-last-mile/rh-in-n/bridge/).
+  is Weil's criterion, Lean-checked in [020](../020-last-mile/rh-in-n/bridge).
 - **E4 (routine, to write):** edge localization at every reach — each birth in reach
   acts only on its edge strips of length 2a − log n, by 084 Lemma 5's Cauchy–Schwarz,
   unchanged.

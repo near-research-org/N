@@ -1,6 +1,6 @@
 /- Copyright 2025 Robert Joseph George and contributors. Apache-2.0.
 Adapted for FTN: original definitions and proofs, plus axiom audit.
-See third_party/licenses/LeanMillenniumPrizeProblems.txt. -/
+See src/third_party/licenses/LeanMillenniumPrizeProblems.txt. -/
 import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 import Mathlib.AlgebraicGeometry.EllipticCurve.Projective.Point
 import Mathlib.Analysis.Analytic.Order

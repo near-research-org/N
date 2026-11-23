@@ -162,7 +162,7 @@ def slice_text(value, start, end):
 
 
 DIRECTORY = Path(__file__).parent
-COMPILER_OBJECT = DIRECTORY.parent.parent / "programs" / "compiler.n"
+COMPILER_OBJECT = DIRECTORY.parent.parent / "src/programs" / "compiler.n"
 _LETTERS = [(int(a), int(b)) for a, b in re.findall(
     rb"\{([0-9]+), ([0-9]+)\}", (DIRECTORY / "n_letters.inc").read_bytes()
 )]

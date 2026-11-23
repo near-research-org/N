@@ -12,7 +12,7 @@ import sys
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "legacy/N/src/lang"
+SOURCE = ROOT / "src/legacy/N/src/lang"
 sys.path[:0] = [str(SOURCE), str(SOURCE / "tactics")]
 import kernel  # noqa: E402
 from n import World  # noqa: E402

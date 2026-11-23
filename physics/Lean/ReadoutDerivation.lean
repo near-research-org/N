@@ -2,7 +2,7 @@ import ClockReadout
 
 /-!
 Derivations from the current FTN circle and the exact two-channel Parseval
-identity already used by legacy/N's energy.n. No proposed measurement law is
+identity already used by src/legacy/N's energy.n. No proposed measurement law is
 assumed and no FTN rule is changed.
 
 The derived cos-squared quantity is an ENERGY FRACTION. Equality of physical

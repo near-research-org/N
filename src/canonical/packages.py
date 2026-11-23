@@ -72,7 +72,7 @@ class PackageBuild:
 
 
 def roots(root):
-    paths = [root / "stdlib", *(Path(p).expanduser() for p in
+    paths = [root / "src/stdlib", *(Path(p).expanduser() for p in
                                 os.environ.get("N_PATH", "").split(os.pathsep) if p)]
     return list(dict.fromkeys(p.resolve() for p in paths))
 

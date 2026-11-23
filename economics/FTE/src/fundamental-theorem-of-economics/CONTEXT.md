@@ -431,7 +431,7 @@ Personal-finance numbers are NUMERICAL, computed by the agent from Sept 17/29 sa
   - **Atomic live-inventory movement**: a recorded payment moves Money and the obligation together.
   - Cents-exact BigInt sums. Prepared checks do not move money. Voids reverse.
   - Trip closure only after all settlements. Source import with fingerprints and conflicts.
-- `src/compact.ts`: the ≤3-significant-digit K/M/B formatter, with tests (`tests/compact.test.ts`). **Reusable.**
+- `src/compact.ts`: the ≤3-significant-digit K/M/B formatter, with tests (`src/tests/compact.test.ts`). **Reusable.**
 - `src/components/Chrome.tsx`: NControl (logo opens/closes the drawer), PushAside (translateX, no scrim), emoji sidebar. `src/theme.ts`: light palette, nav emojis, appName 'near'. **Unwired.**
 - **Client typecheck FAILS (exit 2, 11 TS errors, re-run today).** `App.tsx` still imports the removed TabBar/TopBar. A Claude GUI rewrite was interrupted (aborted 14:41 local, relaunched 14:46 with an empty response) [CA; `design/claude-four-resource-implementation-response.json`]. No Money home or Trips screen exists.
 - `app.json` icon still points at the **rejected** lime N (`assets/app-icon.png`). The approved logo copy is `assets/n-logo.png` [CA].

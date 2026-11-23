@@ -2,7 +2,7 @@
 
 The parenthesized program AST adds functions, data, and control flow above
 canonical N relations. Mathematical files retain their existing syntax.
-The compiler itself is stored as [a binary N object](../../programs/compiler.n).
+The compiler itself is stored as [a binary N object](../programs/compiler.n).
 The [text bootstrap](compiler.n) remains available for the first import.
 The compiler parses both kinds of source, can produce native executables through
 the host compiler, and emits canonical JSON IR for the mathematical and Lean
@@ -15,7 +15,7 @@ Build the native command and copy the foundation objects to a portable directory
 ```sh
 mkdir -p .build/N-portable
 python3 src/bin/n.py cli -o .build/N-portable/N
-cp programs/*.n .build/N-portable/
+cp src/programs/*.n .build/N-portable/
 cd .build/N-portable
 ./N
 ```
@@ -58,8 +58,8 @@ supports objects up to 4 MiB and nesting up to 256 levels.
 ## Build the first two generations
 
 ```sh
-python3 src/bin/n.py program programs/compiler.n -o /tmp/n-compiler
-python3 src/bin/n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
+python3 src/bin/n.py program src/programs/compiler.n -o /tmp/n-compiler
+python3 src/bin/n.py program src/programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
 ```
 
 The first command interprets the trusted compiler source in the small Python
@@ -97,11 +97,11 @@ for apps. Run from the repository root.
 | `arm64-apple-ios-simulator` | iOS 17 | Ad hoc signed UIKit bundle for the ARM64 simulator |
 
 ```sh
-python3 src/bin/n.py build examples/count.n --target arm64-apple-macos --kind cli -o /tmp/n-count
+python3 src/bin/n.py build src/examples/count.n --target arm64-apple-macos --kind cli -o /tmp/n-count
 /tmp/n-count 10
-python3 src/bin/n.py build examples/counter-app.n --target arm64-apple-macos --kind app -o /tmp/N-Counter.app
-python3 src/bin/n.py build examples/counter-app.n --target arm64-apple-ios --kind app -o /tmp/N-Counter-iPhone.app
-python3 src/bin/n.py build examples/counter-app.n --target arm64-apple-ios-simulator --kind app -o /tmp/N-Counter-Simulator.app
+python3 src/bin/n.py build src/examples/counter-app.n --target arm64-apple-macos --kind app -o /tmp/N-Counter.app
+python3 src/bin/n.py build src/examples/counter-app.n --target arm64-apple-ios --kind app -o /tmp/N-Counter-iPhone.app
+python3 src/bin/n.py build src/examples/counter-app.n --target arm64-apple-ios-simulator --kind app -o /tmp/N-Counter-Simulator.app
 ```
 
 The CLI prints `55`. Both iOS targets accept only `--kind app`. Install on a
@@ -137,13 +137,13 @@ N_IOS_TEST_DEVICE="$SIMULATOR_UUID" python3 -m unittest discover -s tests -p 'te
 
 ## HyperTUI
 
-[workspace.n](../../examples/workspace.n) is a small hypermedia application that
+[workspace.n](../examples/workspace.n) is a small hypermedia application that
 builds for AppKit, UIKit, and the agent's HyperTUI executable. The build tools
 are the same for each output. The executable runs the N
 [terminal client](desktop/hypertui.n) against the checked model.
 
 ```sh
-python3 src/bin/n.py build examples/workspace.n --target arm64-apple-macos --kind hypertui -o /tmp/hypertui
+python3 src/bin/n.py build src/examples/workspace.n --target arm64-apple-macos --kind hypertui -o /tmp/hypertui
 printf '%s\n' ':o hypertui://dev.n.workspace/release' ':review' ':q' | /tmp/hypertui
 ```
 
@@ -161,14 +161,14 @@ does not persist or synchronize across processes.
 
 ## Project builds
 
-[workspace-project.n](../../programs/workspace-project.n) names the application,
+[workspace-project.n](../programs/workspace-project.n) names the application,
 the client artifacts to build, and one AWS worker. It pins the compiler source by
 SHA256, Lean by toolchain version, Nixpkgs by commit and NAR hash, and the AWS
 provider by exact version.
 
 ```sh
 mkdir -p .build/projects
-python3 src/bin/n.py project programs/workspace-project.n -o .build/projects/n-workspace
+python3 src/bin/n.py project src/programs/workspace-project.n -o .build/projects/n-workspace
 ```
 
 The project build compares the seed compiler's C output to the first native
@@ -191,7 +191,7 @@ runner with C and Lean. Give another selection its own output directory.
 The browser target can also be built on its own.
 
 ```sh
-python3 src/bin/n.py build examples/workspace.n --target web --kind app -o .build/workspace.html
+python3 src/bin/n.py build src/examples/workspace.n --target web --kind app -o .build/workspace.html
 ```
 
 The worker definition builds a UEFI NixOS VHD for `x86_64-linux`.

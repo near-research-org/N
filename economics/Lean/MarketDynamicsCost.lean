@@ -4,7 +4,7 @@ import MarketDynamicsPolicy
 /-!
 A cost obstruction for the actual market/search interface. The search engine
 constructs its rule table by traversing *all* world rules on every attempt
-(`legacy/N/src/lang/tactics/search.py`, `Search.__init__`). Round024 quotes use
+(`src/legacy/N/src/lang/tactics/search.py`, `Search.__init__`). Round024 quotes use
 only task family and the capped ancestor-depth computed from current receipts.
 The cost below counts those initialization rule inspections, not elapsed seconds
 and not the cost of the later proof search. It is an exact operational component

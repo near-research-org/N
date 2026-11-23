@@ -199,7 +199,7 @@ scope is consistent nor anything about the retained N3D targets. In the real
 reading `τ` in a base position has no Lean form and is rejected. The amount
 reading rejects mixed bases but never reads the common base, so a common `τ`
 base is accepted there. The circle reading rejects every base other than `ε`.
-A namespace given with `--namespace` is always nested under `NCanonical`. `tests/test_canonical_lean.py`
+A namespace given with `--namespace` is always nested under `NCanonical`. `src/tests/test_canonical_lean.py`
 transpiles all 35 documented examples and requires Lean to accept them.
 
 ### Prove a conjecture in N
@@ -1090,7 +1090,7 @@ use `legacy-transpile` when reproducing those historical outputs.
 ### Minimize a shared native equality proof
 
 ```sh
-python3 src/bin/n.py compress tests/fixtures/shared-equality.n -o Shared.lean
+python3 src/bin/n.py compress src/tests/fixtures/shared-equality.n -o Shared.lean
 lean Shared.lean
 ```
 

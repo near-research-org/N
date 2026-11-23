@@ -8,8 +8,8 @@
       "declaration": "Economics.MarketTicks.no_endpoint_only_certificate_cost",
       "description": "Proves an exact FTN history reading of the legacy unary tick fragment; proves banked citation makes certificate cost depend on the bank, not just the arithmetic endpoint. Does not identify proof lines with wall-clock seconds.",
       "upstream_scripts": [
-        "legacy/N/src/lang/lib/nat.n",
-        "legacy/N/src/lang/tactics/prove.py"
+        "src/legacy/N/src/lang/lib/nat.n",
+        "src/legacy/N/src/lang/tactics/prove.py"
       ],
       "observations": [
         "01",
@@ -51,7 +51,7 @@
       "declaration": "Economics.MarketDynamics.no_key_only_initialization_cost",
       "description": "Ports actual search rule-table initialization, proves one inspection per supplied rule and proves family/depth cannot recover even this cost across valid banks.",
       "upstream_scripts": [
-        "legacy/N/src/lang/tactics/search.py"
+        "src/legacy/N/src/lang/tactics/search.py"
       ],
       "observations": [
         "02a",
@@ -66,9 +66,9 @@
     }
   ],
   "source_hashes": {
-    "legacy/N/src/lang/lib/nat.n": "97d43fdffcd11a14ed8388811d424adfc91d953c8452683fe6de1d94b7ddf0f3",
-    "legacy/N/src/lang/tactics/prove.py": "2212e10ea6697fa329d7fc629365eacf86ef74aef5b81fb4e68d4027fa920e49",
-    "legacy/N/src/lang/tactics/search.py": "1c68c8cd5317266c384c7b017039d4694b7cdd0534b1ec32ea412e5e9b9a53cd",
+    "src/legacy/N/src/lang/lib/nat.n": "97d43fdffcd11a14ed8388811d424adfc91d953c8452683fe6de1d94b7ddf0f3",
+    "src/legacy/N/src/lang/tactics/prove.py": "2212e10ea6697fa329d7fc629365eacf86ef74aef5b81fb4e68d4027fa920e49",
+    "src/legacy/N/src/lang/tactics/search.py": "1c68c8cd5317266c384c7b017039d4694b7cdd0534b1ec32ea412e5e9b9a53cd",
     "N1/loop/rounds/024-market/code/market024.py": "4445488c0ebe615eb4acb29d07f99f68e5bc7bb2924bbfdad69a1241be272008",
     "N1/loop/rounds/024-market/logs/marketpool_het8_s1_v2.json": "725eaa79a7b15335ba1ceabd8c783ff0f6c151c5ca87020af18b5c068c498a75",
     "N1/loop/rounds/024-market/logs/market_het8_s4_v2.json": "b8e0d8192563716c4f1fa9f28fba9fa66f9cacde5b6b17e0fedf0fe9885be555"

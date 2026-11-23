@@ -4,7 +4,7 @@ import Other.AlgebraicGeometry.Hodge.DimensionZero
 
 /-!
 Known cases of the actual Hodge target, using the pinned upstream proofs added
-in third_party/hodge/extra-source.json. These are mathematical consequences of
+in src/third_party/hodge/extra-source.json. These are mathematical consequences of
 the standard geometric definitions, not a newly derived interpretation of FTN.
 In particular, no arbitrary "cycle class" map is supplied as an assumption.
 -/

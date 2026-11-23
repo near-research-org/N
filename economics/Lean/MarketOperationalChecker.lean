@@ -1,7 +1,7 @@
 import FTN
 
 /-!
-Executable first-order, ordinary-premise fragment of legacy/N/src/lang/kernel.py
+Executable first-order, ordinary-premise fragment of src/legacy/N/src/lang/kernel.py
 `check_theorem`. A term is a variable, symbol, or binary application; repeated
 application represents labelled first-order applications with ordered roles.
 The parser/canonical-placement translation is outside this module. Contexts,

@@ -67,37 +67,37 @@
       "sha256": "22d34117aae34e9c18474397818e718629d62d6575290cdef0db51542e297ce9"
     },
     {
-      "path": "legacy/N/src/docs/N-kernel.md",
+      "path": "src/legacy/N/src/docs/N-kernel.md",
       "line": 25,
       "finding": "Kernel substitution is syntactic patternfilling, not a statistical mixture law",
       "sha256": "c45f0f2e618057a8106dea1b21e150334f067eff7ede03408b4107dedd93de3c"
     },
     {
-      "path": "legacy/N/src/docs/N-kernel.md",
+      "path": "src/legacy/N/src/docs/N-kernel.md",
       "line": 73,
       "finding": "Coupled arrow dynamics explicitly still outside the movie",
       "sha256": "c45f0f2e618057a8106dea1b21e150334f067eff7ede03408b4107dedd93de3c"
     },
     {
-      "path": "legacy/N/src/lang/lib/energy.n",
+      "path": "src/legacy/N/src/lang/lib/energy.n",
       "line": 1,
       "finding": "Two-rhythm square-energy Parseval identity",
       "sha256": "0cd81747bc389c9e3fb2e433b3271f3c350e50161d21c7f4446f815a8e01f1e1"
     },
     {
-      "path": "legacy/N/src/lang/lib/edge.n",
+      "path": "src/legacy/N/src/lang/lib/edge.n",
       "line": 7,
       "finding": "Positivity is signed surplus, not outcome probability",
       "sha256": "a9aa6bec1f563fdfbb82ef1a2657340e4141452050aa78e44eda7a562254e40e"
     },
     {
-      "path": "legacy/N/src/lang/lib/signal.n",
+      "path": "src/legacy/N/src/lang/lib/signal.n",
       "line": 17,
       "finding": "Bilinear pair-energy expansion",
       "sha256": "6af786bf2ea6edd6094fe8df718648732bfb13d490c75841d256d9668ecdf62f"
     },
     {
-      "path": "legacy/N/src/lang/lib/parseval.n",
+      "path": "src/legacy/N/src/lang/lib/parseval.n",
       "line": 404,
       "finding": "General Parseval diagonal-energy identity",
       "sha256": "c9007b3b5e5b7a925ae993b99eb5a9825fab9f4797599282cce67ffda3b3aea7"

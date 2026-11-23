@@ -8,8 +8,8 @@
       "declaration": "Economics.Operational.checked_bank_use_sound",
       "description": "Executable concrete ordinary first-order proof checker with general accepted-run soundness, checked-receipt bank conservativity and exact selected-source-operation counts.",
       "upstream_scripts": [
-        "legacy/N/src/lang/kernel.py",
-        "legacy/N/src/lang/lib/nat.n"
+        "src/legacy/N/src/lang/kernel.py",
+        "src/legacy/N/src/lang/lib/nat.n"
       ],
       "observations": [],
       "import_paths": [
@@ -24,7 +24,7 @@
       "declaration": "Economics.OperationalClock.accepted_clock_source_recurrence",
       "description": "Attaches an actual FTN history to the work computed by the source checker and proves its length equals the source-operation recurrence. Reuses GeometryHistory and IsomorphismProjection; this clocks external machine state, not a recovered machine-state encoding.",
       "upstream_scripts": [
-        "legacy/N/src/lang/kernel.py"
+        "src/legacy/N/src/lang/kernel.py"
       ],
       "observations": [],
       "import_paths": [
@@ -39,7 +39,7 @@
       "declaration": "Economics.OperationalReplay.case_count",
       "description": "Executes eight actual source-checker cases and emits acceptance and operation counts; compared against the unmodified original Python kernel.",
       "upstream_scripts": [
-        "legacy/N/src/lang/kernel.py"
+        "src/legacy/N/src/lang/kernel.py"
       ],
       "observations": [],
       "evaluation": {
@@ -55,8 +55,8 @@
     }
   ],
   "source_hashes": {
-    "legacy/N/src/lang/kernel.py": "334ac64d92b4ab841e7389c873b311f8c4be48b2b903f3b88f1160cc63f02494",
-    "legacy/N/src/lang/lib/nat.n": "97d43fdffcd11a14ed8388811d424adfc91d953c8452683fe6de1d94b7ddf0f3",
+    "src/legacy/N/src/lang/kernel.py": "334ac64d92b4ab841e7389c873b311f8c4be48b2b903f3b88f1160cc63f02494",
+    "src/legacy/N/src/lang/lib/nat.n": "97d43fdffcd11a14ed8388811d424adfc91d953c8452683fe6de1d94b7ddf0f3",
     "math/Progress/GeometryHistory.lean": "e76ddcd37b6e829b138764a865f0ef869047a5ba2f598ebfe285c0b8663c1711",
     "math/Progress/IsomorphismProjection.lean": "d3491d1ccd47ee3a01c570b50caced29d546c6916832ebc2b0e90b23e39766e0"
   },

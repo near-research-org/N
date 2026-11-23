@@ -5,7 +5,7 @@ their dependency environment. The Gaussian endpoint
 reduces RH to universal prime-side positivity; that positivity remains open.
 
 The 41 retained FTM mathematical sources are consolidated in
-[`foundations/`](foundations/). This includes the foundations imported by RH
+[`foundations/`](foundations). This includes the foundations imported by RH
 and the independent spin, Möbius, probe, and compression results for later work.
 `NIR.lean` remains here because `CommutativeMonoids.lean` imports it; the old
 Lean compiler/archive programs and syntax validator were removed.
@@ -68,7 +68,7 @@ still contain old paths; use the canonical command above for the full source che
 This uses the environment's Lean 4.34.1. It checks all 157 tracked iteration Lean files (149 plus the eight added 2026-11-06 in 089/090/093/094)
 and their 41 retained foundations in dependency order, with fresh outputs, one process, a 16384 MB Lean allocation
 limit and a five-minute timeout per source. It also parses all 125 tracked iteration
-Python sources and runs the bounded 067 checker tests/records and 025 record check.
+Python sources and runs the bounded 067 checker src/tests/records and 025 record check.
 The other numerical scripts are explicitly **syntax-only/runtime-not-run**; several
 allocate arrays through 10⁸ or overwrite records. These checks are not a proof of
 their numerical conjectures or a full declaration-level axiom audit.
@@ -227,11 +227,11 @@ their hypotheses. N/prose arguments and numerical records are labelled separatel
 
 | Iteration | Result and limit |
 | --- | --- |
-| [019 — generating notches](iterations/019-generating-notches/formal/) | Lean (historical): Mertens/energy reductions, imported 7/8 baseline, correlation decomposition. `MertensNative` remains a hypothesis. |
-| [020 — last mile](iterations/020-last-mile/rh-in-n/) | Lean (historical): Gaussian/Weil explicit-formula bridges and RH equivalences. Universal prime-side positivity is unproved. |
-| [021 — recovered frontier](iterations/021-recovered-frontier/) | Verification infrastructure for the retained 020 endpoints; no additional RH estimate. |
-| [022 — positive constructions](iterations/022-n-positive-constructions/) | Lean (historical): arithmetic Gram and fractional-part carry identities/bounds; no universal cancellation bound. |
-| [024 — parallel search](iterations/024-parallel-search/) | Shared Lean process gate, retained infrastructure. |
+| [019 — generating notches](iterations/019-generating-notches/formal) | Lean (historical): Mertens/energy reductions, imported 7/8 baseline, correlation decomposition. `MertensNative` remains a hypothesis. |
+| [020 — last mile](iterations/020-last-mile/rh-in-n) | Lean (historical): Gaussian/Weil explicit-formula bridges and RH equivalences. Universal prime-side positivity is unproved. |
+| [021 — recovered frontier](iterations/021-recovered-frontier) | Verification infrastructure for the retained 020 endpoints; no additional RH estimate. |
+| [022 — positive constructions](iterations/022-n-positive-constructions) | Lean (historical): arithmetic Gram and fractional-part carry identities/bounds; no universal cancellation bound. |
+| [024 — parallel search](iterations/024-parallel-search) | Shared Lean process gate, retained infrastructure. |
 | [025 — Mertens in N1](iterations/025-mertens-in-n/README.md) | Historical N/prose reductions and records; cutoff cancellation remains open. |
 | [026 — Artin in N1](iterations/026-artin-in-n/README.md) | N interpretation of classical Artin results and finite records. |
 | [027 — multiple variables](iterations/027-multi-variable/README.md) | Historical syntax experiments, records and selected Lean results (roots, Fermat, parity); superseded as language specification. |
