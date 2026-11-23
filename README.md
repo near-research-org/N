@@ -6,7 +6,7 @@ For a fresh checkout, follow [the setup and verification commands](#fresh-checko
 
 ## Fresh checkout
 
-Start from `main` in `near-research-org/N`. [NOTATION.md](research/NOTATION.md) specifies the current N language. [n.py](n.py) runs its Bend frontend and symbolic backend. The root `check.py` runs the retained N3D benchmarks.
+Start from `main` in `near-research-org/N`. [NOTATION.md](research/NOTATION.md) specifies the current N language. [n.py](n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](src/check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
 
 ### Run the canonical examples on Linux
 
@@ -147,7 +147,7 @@ See also the [native mathematical target](src/canonical/README.md#build-a-native
 ## Run the suite
 
 ```sh
-python3 check.py
+nix run .#check
 ```
 
 This checks the retained Lean foundation, proved diagnostic lemmas, independent
@@ -179,7 +179,7 @@ checker at an existing built Mathlib:
 
 ```sh
 nix run .#configure-lean
-python3 check.py --mathlib /path/to/built/mathlib
+nix run .#check -- --mathlib /path/to/built/mathlib
 ```
 
 The Hodge statement has a substantial library of mathematical prerequisites.
@@ -189,13 +189,13 @@ before reusing compiled prerequisites. The main targets and FTN are recompiled.
 Useful selections:
 
 ```sh
-python3 check.py --only grh
-python3 check.py --only millennium
-python3 check.py --only number-theory
-python3 check.py --only diagnostics
-python3 check.py --only derivations
-python3 check.py --foundation-only
-python3 check.py --math-only
+nix run .#check -- --only grh
+nix run .#check -- --only millennium
+nix run .#check -- --only number-theory
+nix run .#check -- --only diagnostics
+nix run .#check -- --only derivations
+nix run .#check -- --foundation-only
+nix run .#check -- --math-only
 python3 -m unittest discover -s tests -v
 ```
 

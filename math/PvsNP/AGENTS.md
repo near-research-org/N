@@ -11,7 +11,7 @@ Use the shared Lean foundation `../../FTN.lean`.
 - Both final targets are unconditional. Neither may assume the other, an open
   conjecture, a new axiom, or an admitted proof. Definition of NP quantifies
   over its verifiers; that is not an extra hypothesis of the target theorem.
-- Run `bash check.sh`, or `python3 ../../check.py` for all math benchmarks.
+- Run `bash check.sh`, or `nix run .#check` from the repository root for all math benchmarks.
 - Keep missing program/cost interpretations of FTN explicit. A mere import
   is not a derivation of complexity theory from FTN.
 - `.n`/Nix entry points are preserved legacy adapters.

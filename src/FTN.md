@@ -8,7 +8,7 @@ math/GRH and math/PvsNP import it. N1 is the AI model built on it. ToE is the pr
 home of the derived physics model and its observation interface; its existing
 assumptions and Python predictions have not been migrated by the math change.
 
-Use `../README.md` and `../check.py`. Historical definitions of the repository
+Use `../README.md` and `../src/check.py` (run with `nix run .#check`). Historical definitions of the repository
 split and the native-kernel workflow are preserved in `history/2026-11-09/`.
 
 Status: shared Lean foundation; unconditional benchmark proofs remain open.

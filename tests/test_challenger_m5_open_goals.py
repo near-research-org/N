@@ -18,7 +18,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import check
+from src import check
 
 
 class ChallengerOpenGoalsTest(unittest.TestCase):

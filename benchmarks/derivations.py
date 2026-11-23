@@ -81,7 +81,7 @@ def evaluate(root, build, lean, version, dependencies, compile_file, existing=()
             if module.startswith(("HodgeConjecture.", "Other.")):
                 if not hodge_checked:
                     from benchmarks.hodge_library import build_library
-                    import check
+                    from src import check
                     library, _ = build_library(lean, version, dependencies, root, build, check.PIN)
                     if library["status"] != "checked":
                         raise ValueError("Hodge prerequisites failed")

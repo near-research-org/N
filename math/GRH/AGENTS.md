@@ -6,7 +6,7 @@ Dirichlet GRH. Both use the shared definition in `../../FTN.lean`.
 - `RH.lean` is the plain RH target; `GRH.lean` is the generalized target.
 - `Statements.lean` defines the benchmark and connects the FTN force to the
   checked analytic argument in `RHBridge.lean`.
-- Run `bash check.sh`, or `python3 ../../check.py` for all math benchmarks.
+- Run `bash check.sh`, or `nix run .#check` from the repository root for all math benchmarks.
 - Do not assume an open conjecture, add an axiom, use `sorry`/`admit`, or weaken
   the statement to obtain a passing final theorem. Leave the proof unfinished.
 - FTN is the only home of the theory. Add derived lemmas here, not a copied or

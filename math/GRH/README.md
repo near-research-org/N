@@ -5,7 +5,7 @@ The RH and Dirichlet GRH benchmarks use the retained FTN foundation in
 [`research/NOTATION.md`](../../research/NOTATION.md).
 
 ```sh
-python3 check.py --only rh
+nix run .#check -- --only rh
 bash check.sh
 ```
 
