@@ -1,8 +1,0 @@
-W_0: chain + glyphs []; next glyph 2 enters at S = log 2 = 0.69315
-   J=16: W_0 positive up to S* = 0.83675   (S* − log 2 = +0.14361)   λ at log 2: 1.615e-03
-   J=24: W_0 positive up to S* = 0.82847   (S* − log 2 = +0.13532)   λ at log 2: 1.458e-03
-   J=32: W_0 positive up to S* = 0.82513   (S* − log 2 = +0.13198)   λ at log 2: 1.403e-03
-W_1: chain + glyphs [2]; next glyph 3 enters at S = log 3 = 1.09861
-   J=16: W_1 positive up to S* = 1.16777   (S* − log 3 = +0.06915)   λ at log 3: 1.143e-07
-   J=24: W_1 positive up to S* = 1.15587   (S* − log 3 = +0.05726)   λ at log 3: 7.839e-08
-   J=32: W_1 positive up to S* = 1.15084   (S* − log 3 = +0.05223)   λ at log 3: 6.697e-08

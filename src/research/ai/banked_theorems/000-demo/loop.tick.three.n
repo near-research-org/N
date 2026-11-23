@@ -1,6 +1,0 @@
-theorem loop.tick.three.byn1: |- tick(((())))
-proof
-  s1: tick.one
-  s2: tick.next {T := ()} (s1)
-  s3: tick.next {T := (())} (s2)
-qed

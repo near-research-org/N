@@ -1,1 +1,0 @@
-./freq2 64 0 $(cat nlist1.txt)  1866.52s user 3.68s system 704% cpu 4:25.61 total

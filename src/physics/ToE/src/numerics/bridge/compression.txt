@@ -1,6 +1,0 @@
-bytes after compression, first 2,000,000 values
-                              lzma      bz2     zlib
-  arrows mu(n)                 289640   316202   374391
-  coin flips, same zeros       289796   316099   374019
-  chi_4 (a period of 4)           420      128     1963
-  information in the signs alone: 151985 bytes (one bit per nonzero arrow)

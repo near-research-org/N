@@ -1,3 +1,0 @@
-'FTNRangeGap.RH_iff_rangeGap' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNRangeGap.RH_iff_ratePairGap' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNRangeGap.RH_iff_integral_exists' depends on axioms: [propext, Classical.choice, Quot.sound]

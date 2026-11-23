@@ -1,7 +1,0 @@
-perpendicular to v  nodes 100: turning/plain = 0.500000
-perpendicular to v  nodes 200: turning/plain = 0.500000
-perpendicular to v  nodes 400: turning/plain = 0.500000
-along v             nodes 100: turning/plain = 1.000000
-along v             nodes 200: turning/plain = 1.000000
-along v             nodes 400: turning/plain = 1.000000
-prediction: perpendicular 0.5, along 1.0

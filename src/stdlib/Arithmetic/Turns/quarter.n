@@ -1,2 +1,0 @@
-from Arithmetic.Turns import half
-ε ↑ half ≅ ε ↑ quarter ε ↑ quarter

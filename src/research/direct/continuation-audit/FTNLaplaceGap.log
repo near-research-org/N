@@ -1,6 +1,0 @@
-'FTNLaplaceGap.laplaceGap_of_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNLaplaceGap.RH_of_laplaceGap' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNLaplaceGap.RH_iff_laplaceGap' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNLaplaceGap.laplaceAt_of_known' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNLaplaceGap.laplaceGap_iff_strip' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNLaplaceGap.laplaceGap_of_selfGap' depends on axioms: [propext, Classical.choice, Quot.sound]

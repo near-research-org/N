@@ -1,8 +1,0 @@
-(application "N Counter" "dev.n.counter" zero
-  (screen zero "Count: 0" "Add one to begin."
-    (button add primary "Add one" one))
-  (screen one "Count: 1" "Add one more or reset."
-    (button add primary "Add one" two)
-    (button reset secondary "Reset" zero))
-  (screen two "Count: 2" "The counter reached its limit."
-    (button reset primary "Reset" zero)))

@@ -1,5 +1,0 @@
-.build/
-*.olean
-*.ilean
-*.olean.private
-*.olean.server

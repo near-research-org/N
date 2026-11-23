@@ -1,5 +1,0 @@
-'FTNContinuationPDEAudit.RH_iff_holomorphic_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNContinuationPDEAudit.RH_iff_Cauchy_Riemann_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNContinuationPDEAudit.preserved_gap_iff_Cauchy_Riemann_continuation' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]

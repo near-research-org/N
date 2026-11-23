@@ -1,8 +1,0 @@
-p : FTNNative.PrimeBase
-⊢ ∃ initial,
-    FTNNative.ε ^ (0 * FTNNative.τ) ≤ initial ∧
-      ∀ (k t : ℕ),
-        FTNNative.ε ^ (1 * FTNNative.τ) ≤ FTNNative.ε ^ (↑t * FTNNative.τ) →
-          FTNNative.ε ^ (↑t * FTNNative.τ) ≤ FTNNative.ReferenceConstruction.clock k →
-            FTNNative.remainingAccumulation (FTNNative.ReferenceConstruction.cutoff p k) t ≤
-              FTNNative.ReferenceConstruction.reference p initial k

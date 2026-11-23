@@ -1,9 +1,0 @@
--- The fundamental theory of N. This module is the entry point: it loads N's core and the
--- kernel-checked base results from the standard library.
---   placement, logic   the core: only the center, placed; and the logic over it.
---   time               the rules of space S1 (the tick) and S2 (the birth).
---   arrows, universe   every tick but home has balanced divisor arrows; the same for every state
---                      the birth rule reaches (085).
---   play               the movie: a proof is pressing play.
-module FTN
-uses placement logic time arrows universe play

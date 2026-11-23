@@ -1,6 +1,0 @@
-L^2 =  3.0 prime powers [2]: c_T = 1.787 | even: lowest -2.1749, next +8.801e-04, 1+2<a,M^-1a> -3.723e-08 | odd: lowest +1.415e-02, 2<a,M^-1a> 0.999452
-L^2 =  4.0 prime powers [2, 3]: c_T = 0.518 | even: lowest -2.8441, next +6.133e-08, 1+2<a,M^-1a> -2.873e-13 | odd: lowest +5.368e-06, 2<a,M^-1a> 1.000000
-L^2 =  5.0 prime powers [2, 3, 4]: c_T = -0.175 | even: lowest -3.3445, next -1.747e-01, 1+2<a,M^-1a> -6.883e-15 | odd: lowest -1.747e-01, 2<a,M^-1a> 1.000000
-L^2 =  7.0 prime powers [2, 3, 4, 5]: c_T = -1.614 | even: lowest -4.1753, next -1.614e+00, 1+2<a,M^-1a> +4.330e-15 | odd: lowest -1.614e+00, 2<a,M^-1a> 1.000000
-L^2 =  8.0 prime powers [2, 3, 4, 5, 7]: c_T = -3.085 | even: lowest -4.5427, next -3.085e+00, 1+2<a,M^-1a> +8.882e-16 | odd: lowest -3.085e+00, 2<a,M^-1a> 1.000000
-L^2 =  9.0 prime powers [2, 3, 4, 5, 7, 8]: c_T = -3.575 | even: lowest -4.8589, next -3.575e+00, 1+2<a,M^-1a> -2.887e-15 | odd: lowest -3.575e+00, 2<a,M^-1a> 1.000000

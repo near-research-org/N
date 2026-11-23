@@ -1,8 +1,0 @@
-T =  100  N =  127  c_T = 1.7870  lowest eigenvalue of M_T (odd) = +0.014152
-T =  100  N =  169  c_T = 1.7870  lowest eigenvalue of M_T (odd) = +0.014152
-T =  200  N =  215  c_T = 2.4802  lowest eigenvalue of M_T (odd) = +0.014732
-T =  200  N =  279  c_T = 2.4802  lowest eigenvalue of M_T (odd) = +0.014732
-T =  400  N =  391  c_T = 3.1733  lowest eigenvalue of M_T (odd) = +0.014934
-T =  400  N =  499  c_T = 3.1733  lowest eigenvalue of M_T (odd) = +0.014934
-T =  800  N =  743  c_T = 3.8665  lowest eigenvalue of M_T (odd) = +0.015014
-T =  800  N =  938  c_T = 3.8665  lowest eigenvalue of M_T (odd) = +0.015014

@@ -1,2 +1,0 @@
-'FTNGapPDE.pde_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNGapPDE.ratePairPDE_iff' depends on axioms: [propext, Classical.choice, Quot.sound]

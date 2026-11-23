@@ -1,3 +1,0 @@
-n <= 3000, t in (0, 1, gamma_1, 3.3)
-max |f_t - 1*mu_it*mu_-it| = 2.984e-13
-max |mass - prod k(2-c_p)| = 2.274e-13; min mass = 0.000e+00

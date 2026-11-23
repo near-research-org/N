@@ -1,1 +1,0 @@
-{"modules": ["Locking"], "roots": ["N.Locking.prime_clocks_independent", "N.Locking.doubling_positivity", "N.Locking.no_lock_from_one", "N.Locking.rh_iff_no_lock_above_half", "N.Locking.coupling_energy_finite_iff", "RiemannHypothesis", "riemannZeta_one_sub", "riemannZeta_ne_zero_of_one_le_re", "riemannZeta_eulerProduct"]}
