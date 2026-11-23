@@ -1,6 +1,0 @@
-colour's 8 on the 3 complex directions: anti-Hermitian to 1.3e-15, traceless to 1.9e-15 (su(3))
-filled 0: 1 state(s), colour Casimir 0.000, charge Q = 0/3 = 0.000: neutrino (singlet)
-filled 1: 3 state(s), colour Casimir 2.667, charge Q = 1/3 = 0.333: anti-down quarks d̄ (3 colours)
-filled 2: 3 state(s), colour Casimir 2.667, charge Q = 2/3 = 0.667: up quarks u (3 colours)
-filled 3: 1 state(s), colour Casimir 0.000, charge Q = 3/3 = 1.000: positron e⁺ (singlet)
-the opposite hand (all slots flipped) gives e⁻ (−1), d (−1/3), ū (−2/3), ν̄ (0): one full generation, u = +2/3 and d = −1/3

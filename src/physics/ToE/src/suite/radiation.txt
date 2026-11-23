@@ -1,4 +1,0 @@
-1. Larmor from the kink: P = 0.666667 q^2 a^2/c^3 (Larmor: 2/3 = 0.666667)
-2. quadrupole strength: electric 1/180; carried by locked spins (2x pull -> 4x power): 4/180 = 1/45; Einstein 1/45
-3. Hulse-Taylor: orbit period shrinks by -2.4027e-12 s/s; measured (intrinsic) -2.3980e-12 +- 4e-15: ratio 0.99805
-3. Double Pulsar: orbit period shrinks by -1.2479e-12 s/s; measured (intrinsic) -1.2479e-12 +- 8e-17: ratio 1.00004

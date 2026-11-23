@@ -1,6 +1,0 @@
-theorem t.tick.6.byn1: |- tick((((((()))))))
-proof
-  s1: t.tick.4.byn1
-  s2: tick.next {T := (((())))} (s1)
-  s3: tick.next {T := ((((()))))} (s2)
-qed

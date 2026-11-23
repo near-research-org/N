@@ -1,9 +1,0 @@
-FIT (labelled as a fit, not a prediction); mode birth: all three exponents from the birth rule (1/2, 0.6243, 1), only the two switches fitted; age prior: at least 13.5 +- 0.5 Gyr
-  early: a ~ t^(1/2) until z1 = 3844
-  middle: a ~ t^0.624 until z2 = 2.78
-  late:   a ~ t^1.000  (H0 t0 = 1.000)
-  H0 = 70.5, age = 13.86 Gyr
-  supernovae chi^2 = 773  (standard with dark energy 681, coasting 773)
-  light elements at 225 s; CMB released at 420 kyr; l_A = 304.8
-  total misfit 784
-  standard model for comparison: radiation -> matter at z = 3400 (a ~ t^(2/3)), dark energy from z ~ 0.3, H0 t0 = 0.95

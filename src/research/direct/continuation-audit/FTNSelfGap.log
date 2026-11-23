@@ -1,4 +1,0 @@
-'FTNSelfGap.nativeTransform_eq_filled_of_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNSelfGap.swayIntegral_eq_filled_of_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNSelfGap.selfGap_of_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNSelfGap.RH_iff_selfGap' depends on axioms: [propext, Classical.choice, Quot.sound]

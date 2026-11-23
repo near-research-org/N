@@ -1,5 +1,0 @@
-N=  100  D=-0.00349  chain*logN=0.0288  beyond*logN=0.0181  total*logN=0.0469 (Gram 0.0469)
-N=  300  D=-0.00273  chain*logN=0.0316  beyond*logN=0.0140  total*logN=0.0456 (Gram 0.0456)
-N= 1000  D=-0.00224  chain*logN=0.0320  beyond*logN=0.0132  total*logN=0.0453 (Gram 0.0453)
-N= 3000  D=-0.00191  chain*logN=0.0346  beyond*logN=0.0104  total*logN=0.0449 (Gram 0.0449)
-N= 5000  D=-0.00181  chain*logN=0.0354  beyond*logN=0.0097  total*logN=0.0452 (Gram 0.0452)

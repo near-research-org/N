@@ -1,9 +1,0 @@
-(1) after 100000 compositions of arbitrary turns the result has length 1.000000000000: nothing blows up
-(2) N small turns (each 0.001 rad): resulting turn angle, aligned vs pointing every way
-    N =      100: aligned     0.1000   every way   0.0089   ratio      11.3   sqrt(N)     10.0
-    N =    10000: aligned    10.0000   every way   0.0894   ratio     111.9   sqrt(N)    100.0
-    N =  1000000: aligned  1000.0000   every way   0.9354   ratio    1069.1   sqrt(N)   1000.0
-(3) baryons within the Hubble distance c/H0: N = 2.43e+78, sqrt(N) = 1.56e+39
-    electric / gravitational pull, proton on electron: 2.27e+39   (ratio to sqrt N: 1.45)
-    electric / gravitational pull, proton on proton:   1.24e+36   (ratio to sqrt N: 0.0008)
-    if this held at every age with N growing like the age, G would drift by 3.6e-11 per year; lunar laser ranging allows |dG/dt|/G < 1e-13 per year

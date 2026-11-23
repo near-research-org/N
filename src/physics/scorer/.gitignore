@@ -1,4 +1,0 @@
-# Intermediate downloads, local environments and browser checks stay in checker/.
-work/
-__pycache__/
-*.pyc

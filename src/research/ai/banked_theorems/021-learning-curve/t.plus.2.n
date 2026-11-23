@@ -1,9 +1,0 @@
-theorem t.plus.2.byn1: |- eq(plus((()), (())), (((()))))
-proof
-  n1: eq.refl {A := plus((()), (()))}
-  n2: plus.next {A := (()); B := ()}
-  n3: plus.one {A := (())}
-  n4: eq.subst {A := plus((()), ()); B := ((())); P := eq(plus((()), (())), (_0))} (n3, n2)
-  n5: eq.refl {A := (((())))}
-  n6: eq.trans {A := plus((()), (())); B := (((()))); C := (((())))} (n4, n5)
-qed

@@ -1,3 +1,0 @@
-Einstein target ratio (4 mB + 3 mA)/(3 M) = 1.1609
-Pedro's pull only, A moving:   0.9999
-+ spin term from A's motion:   1.1748

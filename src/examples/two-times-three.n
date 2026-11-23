@@ -1,4 +1,0 @@
-ε↑τ ε↑τ ≅ ε↑two
-ε↑τ ε↑τ ε↑τ ≅ ε↑three
-ε↑two ≅ twoBase↑τ
-twoBase↑three ≅ ε↑six

@@ -1,5 +1,0 @@
-'FTNContinuationUniqueness.nested_extension_agrees' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNContinuationUniqueness.join_regular_without_extra_matching' depends on axioms: [propext,
- Classical.choice,
- Quot.sound]
-'FTNContinuationUniqueness.output_distances_agree' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,4 +1,0 @@
--- General equilibrium in N, built on the economics core (FTE). Nothing is stated in N yet: this module is where
--- its theorems go, as definitions, theorems and targets only.
-module GE
-uses FTE

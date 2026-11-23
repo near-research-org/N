@@ -1,8 +1,0 @@
-t =       10: root of product = 2.188467
-t =      100: root of product = 2.561142
-t =     1000: root of product = 2.709275
-t =    10000: root of product = 2.721926
-t =   100000: root of product = 2.719684
-t =  1000000: root of product = 2.717158
-t = 10000000: root of product = 2.717885
-e = 2.718282

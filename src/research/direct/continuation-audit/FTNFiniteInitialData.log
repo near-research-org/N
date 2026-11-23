@@ -1,2 +1,0 @@
-'FTNFiniteInitialData.transform_eq_finite_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNFiniteInitialData.RH_iff_finite_data' depends on axioms: [propext, Classical.choice, Quot.sound]

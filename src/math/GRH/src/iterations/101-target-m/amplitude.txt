@@ -1,6 +1,0 @@
-Weil's birth amplitude: 0.9803 at every rhythm
-t in [10,30): Sonin birth modulation amplitude 0.6791 (cos -0.6791), mean shift -0.0223; mean density 2theta' 1.112
-t in [30,60): Sonin birth modulation amplitude 0.8661 (cos -0.8661), mean shift -0.0189; mean density 2theta' 1.950
-t in [60,100): Sonin birth modulation amplitude 0.9681 (cos -0.9681), mean shift -0.0029; mean density 2theta' 2.534
-t in [100,140): Sonin birth modulation amplitude 0.9463 (cos -0.9463), mean shift +0.0087; mean density 2theta' 2.945
-t in [140,180): Sonin birth modulation amplitude 0.9225 (cos -0.9225), mean shift +0.0055; mean density 2theta' 3.235

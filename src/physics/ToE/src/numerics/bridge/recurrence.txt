@@ -1,6 +1,0 @@
-tau up to   502: fraction back within eps  0.5: 0.2170  0.3: 0.0825  0.2: 0.0355  0.1: 0.0035
-tau up to  1002: fraction back within eps  0.5: 0.2160  0.3: 0.0805  0.2: 0.0335  0.1: 0.0063
-tau up to  1502: fraction back within eps  0.5: 0.2142  0.3: 0.0807  0.2: 0.0330  0.1: 0.0060
-tau up to  2002: fraction back within eps  0.5: 0.2141  0.3: 0.0813  0.2: 0.0328  0.1: 0.0055
-tau up to  2502: fraction back within eps  0.5: 0.2156  0.3: 0.0801  0.2: 0.0333  0.1: 0.0062
-closest returns (distance, tau): (0.020, 2057.75), (0.026, 1623.75), (0.027, 526.00), (0.034, 2503.75), (0.034, 2166.50), (0.041, 1795.50)

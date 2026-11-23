@@ -1,4 +1,0 @@
-theorem f4.tmert.zero.byn1: |- tmert((), pos())
-proof
-  s1: tm.one
-qed
