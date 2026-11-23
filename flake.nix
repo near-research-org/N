@@ -889,7 +889,7 @@
 
       # Instructions for AI coding agents. Agents read AGENTS.md from the working
       # directory, so `nix develop` writes this to the root (Git-ignored).
-      agentsFile = pkgs: pkgs.writeText "AGENTS.md" ''
+      agentsFile = _: builtins.toFile "AGENTS.md" ''
         # FTN: the theory and science repository
 
         Pedro consolidated the theory and its benchmarks here on 2026-11-09.
@@ -967,7 +967,7 @@
 
       # Git ignore rules. The dev shell and repo apps point core.excludesFile here,
       # so the repository needs no .gitignore.
-      gitIgnore = pkgs: pkgs.writeText "n-gitignore" ''
+      gitIgnore = _: builtins.toFile "n-gitignore" ''
           /AGENTS.md
           .agents/
           .build/
