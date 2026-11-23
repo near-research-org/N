@@ -1,0 +1,183 @@
+{
+  "original_model_rows": 78,
+  "matched_ids_and_training_flags": true,
+  "fit_comparison": [
+    {
+      "sector": "heavy_pairs",
+      "lean_objective": 0.0018817913080680579,
+      "python_objective": 0.001881791308202518,
+      "difference": -1.344601513464383e-13,
+      "termination": "projected gradient tolerance",
+      "converged": true,
+      "projected_gradient": 2.9923097229211937e-09,
+      "iterations": 10,
+      "evaluations": 82
+    },
+    {
+      "sector": "heavy_light",
+      "lean_objective": 2.89092531922853e-05,
+      "python_objective": 2.8908934107338017e-05,
+      "difference": 3.190849472835364e-10,
+      "termination": "projected gradient tolerance",
+      "converged": true,
+      "projected_gradient": 2.9043246885357776e-10,
+      "iterations": 4,
+      "evaluations": 20
+    },
+    {
+      "sector": "rotating_light",
+      "lean_objective": 0.06264938842110411,
+      "python_objective": 0.0626493884226719,
+      "difference": -1.567787566436607e-12,
+      "termination": "step tolerance; gradient not certified",
+      "converged": false,
+      "projected_gradient": 2.0980083561411567e-07,
+      "iterations": 9,
+      "evaluations": 75
+    },
+    {
+      "sector": "baryons",
+      "lean_objective": 2.0989507960875412e-20,
+      "python_objective": 6.493844145292829e-20,
+      "difference": -4.3948933492052876e-20,
+      "termination": "projected gradient tolerance",
+      "converged": true,
+      "projected_gradient": 1.6440579128146653e-09,
+      "iterations": 22,
+      "evaluations": 166
+    }
+  ],
+  "max_prediction_difference_MeV": 0.001200454822537722,
+  "scope": "Same original equations, data, objective and bounds. Lean active-set projected LM replaces SciPy TRF; fits remain empirical inputs, not FTN predictions.",
+  "model_at_same_parameters": {
+    "radial_rows": 36,
+    "maximum_same_parameter_difference_MeV": 1.446096575818956e-10,
+    "parameters_checked_against_original_bounds": [
+      "heavy_pairs",
+      "heavy_light",
+      "rotating_light",
+      "baryons"
+    ],
+    "tolerance_MeV": 1e-05
+  },
+  "wall_seconds": 147.96911215782166,
+  "json_records": 84,
+  "genuine_fresh_fit": true,
+  "lean_fit_summaries": [
+    {
+      "converged": true,
+      "evaluations": 82,
+      "iterations": 10,
+      "kind": "fit_summary",
+      "objective": 0.0018817913080680579,
+      "parameters": [
+        2239.58433294722,
+        5632.687807988457,
+        0.6845743255339695,
+        0.5,
+        8.948801659023138,
+        -900
+      ],
+      "projected_gradient": 2.9923097229211937e-09,
+      "sector": "heavy_pairs",
+      "termination": "projected gradient tolerance"
+    },
+    {
+      "converged": true,
+      "evaluations": 20,
+      "iterations": 4,
+      "kind": "fit_summary",
+      "objective": 2.89092531922853e-05,
+      "parameters": [
+        700,
+        833.0267130903965,
+        -737.5332165655212
+      ],
+      "projected_gradient": 2.9043246885357776e-10,
+      "sector": "heavy_light",
+      "termination": "projected gradient tolerance"
+    },
+    {
+      "converged": false,
+      "evaluations": 75,
+      "iterations": 9,
+      "kind": "fit_summary",
+      "objective": 0.06264938842110411,
+      "parameters": [
+        0.15077015297857438,
+        0.8316254010368267,
+        0.2767283377328907,
+        0.3949228753351444,
+        1.519268437710659,
+        4.753725017268967
+      ],
+      "projected_gradient": 2.0980083561411567e-07,
+      "sector": "rotating_light",
+      "termination": "step tolerance; gradient not certified"
+    },
+    {
+      "converged": false,
+      "evaluations": 44,
+      "iterations": 7,
+      "kind": "fit_summary",
+      "objective": 0.6517761267194362,
+      "parameters": [
+        0.13135001971836618,
+        1.225887855879296,
+        0.42332053799609504
+      ],
+      "projected_gradient": 2.2185547415842777e-07,
+      "sector": "rotating_shared_mass_shift",
+      "termination": "step tolerance; gradient not certified"
+    },
+    {
+      "converged": false,
+      "evaluations": 29,
+      "iterations": 5,
+      "kind": "fit_summary",
+      "objective": 0.8729210054808608,
+      "parameters": [
+        0.15177340445591792,
+        0.7223411813610352
+      ],
+      "projected_gradient": 2.685643977207164e-07,
+      "sector": "rotating_shift_tied_to_tension",
+      "termination": "step tolerance; gradient not certified"
+    },
+    {
+      "converged": true,
+      "evaluations": 166,
+      "iterations": 22,
+      "kind": "fit_summary",
+      "objective": 2.0989507960875412e-20,
+      "parameters": [
+        185.70406761844782,
+        363.11406745921977,
+        1533.8940675574377,
+        4867.034067557437,
+        1.8401810868126427,
+        541.2385007428225
+      ],
+      "projected_gradient": 1.6440579128146653e-09,
+      "sector": "baryons",
+      "termination": "projected gradient tolerance"
+    }
+  ],
+  "stdout_sha256": "8ad8e8fc58cf2a05dc49632ff406f467747cf8e661f5f0cf6570fd0ab30d3702",
+  "source_hashes": {
+    "n/experiments/physics/ToE/src/suite/spectrum.py": "d8f5fe20a9a98a6c154a6785ef134e9c135ae09074a4e6ba0ea3700f7b29bc6b",
+    "n/experiments/physics/ToE/src/suite/quarks.py": "f34f72ac806ccb64676ef55bd3222ad24b1d39e6e141be50e32a3b45c56650ad"
+  },
+  "comparison_acceptance": {
+    "maximum_prediction_difference_MeV": 0.05,
+    "objective_relative_tolerance": 0.001,
+    "objective_absolute_tolerance": 1e-12
+  },
+  "not_claimed": [
+    "Global numerical optimality or kernel-certified Float optimizers.",
+    "Fitted parameters or Hamiltonians derived from FTN.",
+    "78 additional independent observations: these catalogue entries already exist."
+  ],
+  "numerical_run_source_sha256": "c5759bc665ed1f2b054706f69e1548bee2eba515d6063f27fab9730473e58213",
+  "post_validation_change": "Fit summaries gained stable id and status fields; no numerical formulas, parameters, optimizer controls or prediction rows changed. Final labeled source is recompiled; final full-suite replay is tracked by the harness."
+}
