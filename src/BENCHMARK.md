@@ -2,7 +2,7 @@
 
 The executable registry is now [`benchmarks/math.json`](../benchmarks/math.json).
 Run `nix run .#check` from the repository root. The current scope and meanings
-of its statuses are documented in [`README.md`](../README.md).
+of its statuses are documented in [the overview](OVERVIEW.md).
 
 The seven Millennium families are included. The stronger selected variants are
 Dirichlet GRH, unforced three-dimensional Navier–Stokes global smoothness without

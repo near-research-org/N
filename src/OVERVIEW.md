@@ -6,7 +6,7 @@ For a fresh checkout, follow [the setup and verification commands](#fresh-checko
 
 ## Fresh checkout
 
-Start from `main` in `near-research-org/N`. [NOTATION.md](research/NOTATION.md) specifies the current N language. [n.py](n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](src/check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
+Start from `main` in `near-research-org/N`. [NOTATION.md](../research/NOTATION.md) specifies the current N language. [n.py](../n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
 
 ### Run the canonical examples on Linux
 
@@ -18,7 +18,7 @@ nix develop
 python3 n.py examples
 ```
 
-The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
+The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](../benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
 
 ### Check the meson proof
 
@@ -30,19 +30,19 @@ lake exe cache get
 lake env lean physics/spin-force/MesonCentroid.lean
 ```
 
-[MesonCentroid.lean](physics/spin-force/MesonCentroid.lean) contains both structures generated from [meson.n](physics/spin-force/meson.n), proofs of the spin-weighted identity, and exact arithmetic on the eight catalogue masses.
+[MesonCentroid.lean](../physics/spin-force/MesonCentroid.lean) contains both structures generated from [meson.n](../physics/spin-force/meson.n), proofs of the spin-weighted identity, and exact arithmetic on the eight catalogue masses.
 
 ### Earlier experimental work
 
 - [Spin-force clocks](https://github.com/near-research-org/FTN/tree/9582406a6336bdb783c741571a3ca52b25e9e51f) includes the experimental changes to the older kernel. Use that revision to reproduce the clock experiment.
-- [RH search](https://github.com/near-research-org/FTN/tree/25fc847c83c4283574ebee270a5248cfa6fd7031) preserves the exact working revision for [the search frontier](research/rh-search/FRONTIER.md).
-- [Continuous projection](https://github.com/near-research-org/FTN/tree/177b3b3da0999c66b5d149a98e9fe8496ac52150) preserves the working revision for [the projection study](research/direct/continuous-projection/README.md).
+- [RH search](https://github.com/near-research-org/FTN/tree/25fc847c83c4283574ebee270a5248cfa6fd7031) preserves the exact working revision for [the search frontier](../research/rh-search/FRONTIER.md).
+- [Continuous projection](https://github.com/near-research-org/FTN/tree/177b3b3da0999c66b5d149a98e9fe8496ac52150) preserves the working revision for [the projection study](../research/direct/continuous-projection/README.md).
 
 Project-local research handoffs, scratch proofs, numerical tables, and previous run records are in the [cloud handoff release](https://github.com/near-research-org/FTN/releases/tag/ftn-cloud-handoff-2026-11-17). Its archive includes a file-by-file checksum manifest.
 
 ## Development configuration
 
-Use the [root flake](flake.nix) from the repository root:
+Use the [root flake](../flake.nix) from the repository root:
 
 | Command | Purpose |
 | --- | --- |
@@ -63,8 +63,8 @@ snapshots.
 
 ## Canonical working version
 
-**Start with [N's canonical syntax](research/NOTATION.md)** or its
-[one-page guide](research/GIST.md). On 2026-11-16 Pedro made the newer notation
+**Start with [N's canonical syntax](../research/NOTATION.md)** or its
+[one-page guide](../research/GIST.md). On 2026-11-16 Pedro made the newer notation
 developed with his mathematics collaborator the current working version:
 `ε`, `↑` / `↓`, `≅`, and no explicit zero-turn token. The latest correction
 uses `τ` for one full turn and spells out repeated terms instead of using
@@ -72,15 +72,15 @@ numeric multipliers. Statements come first, with their ordinary-math
 translations, including radian conversions, directly underneath.
 
 Scopes can now constrain both amounts and bases. Subdivisions are defined
-through composition relative to `τ`. The [worked examples](research/EXAMPLES.md)
+through composition relative to `τ`. The [worked examples](../research/EXAMPLES.md)
 run from arithmetic through partial differential equations, with each N
 statement followed by its stated ordinary-math interpretation.
 
 For how we choose formal libraries to seed and constructions to translate
-as a proof needs them, see [Bootstrapping N’s proof library](research/PROOF-LIBRARY.md).
+as a proof needs them, see [Bootstrapping N’s proof library](../research/PROOF-LIBRARY.md).
 
 The earlier time-based N3D / 3D + Time version is set aside. Its specification
-is preserved in the [notation archive](research/NOTATION-HISTORY.md).
+is preserved in the [notation archive](../research/NOTATION-HISTORY.md).
 `FTN.n`, the historical Bend kernel modules, and generated `FTN.lean` retain
 that implementation behind explicit legacy commands. The suite and research
 status below describe this retained work. Preserved AI research also describes
@@ -88,7 +88,7 @@ earlier implementations. N1 and the former standalone N checkout are retired.
 
 ## Compile canonical N
 
-The [compiler guide](src/canonical/README.md) describes the Bend UTF-8
+The [compiler guide](canonical/README.md) describes the Bend UTF-8
 frontend, module vocabularies, scoped mathematics, and proof replay.
 Run the native CLI from the checkout with Bend 2 and a C compiler available.
 Commands that check proofs use the repository's pinned Lean and Mathlib.
@@ -108,9 +108,9 @@ certificates with Lean.
 
 ## Build and bootstrap native N
 
-The native [N command](src/program/README.md#the-n-command) opens a session
+The native [N command](program/README.md#the-n-command) opens a session
 for inspecting, editing, and building binary `.n` objects. The foundation objects are stored in
-[`programs/`](programs/).
+[`programs/`](../programs/).
 
 ```sh
 python3 n.py program programs/compiler.n -o /tmp/n-compiler
@@ -119,17 +119,17 @@ python3 n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-ne
 
 The compiler is written in N's program AST. The initial build interprets that
 source with a small Python seed. The next build uses the native compiler itself.
-Both emit C for the host toolchain. The [bootstrap guide](src/program/README.md)
-covers [native targets](src/program/README.md#native-targets) and the
-[N project build](src/program/README.md#project-builds) for Apple, web, and
+Both emit C for the host toolchain. The [bootstrap guide](program/README.md)
+covers [native targets](program/README.md#native-targets) and the
+[N project build](program/README.md#project-builds) for Apple, web, and
 AWS worker outputs.
-See also the [native mathematical target](src/canonical/README.md#build-a-native-executable).
+See also the [native mathematical target](canonical/README.md#build-a-native-executable).
 
 ## Build and bootstrap native N
 
-The native [N command](src/program/README.md#the-n-command) opens a session
+The native [N command](program/README.md#the-n-command) opens a session
 for inspecting, editing, and building binary `.n` objects. The foundation objects are stored in
-[`programs/`](programs/).
+[`programs/`](../programs/).
 
 ```sh
 python3 n.py program programs/compiler.n -o /tmp/n-compiler
@@ -138,11 +138,11 @@ python3 n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-ne
 
 The compiler is written in N's program AST. The initial build interprets that
 source with a small Python seed. The next build uses the native compiler itself.
-Both emit C for the host toolchain. The [bootstrap guide](src/program/README.md)
-covers [native targets](src/program/README.md#native-targets) and the
-[N project build](src/program/README.md#project-builds) for Apple, web, and
+Both emit C for the host toolchain. The [bootstrap guide](program/README.md)
+covers [native targets](program/README.md#native-targets) and the
+[N project build](program/README.md#project-builds) for Apple, web, and
 AWS worker outputs.
-See also the [native mathematical target](src/canonical/README.md#build-a-native-executable).
+See also the [native mathematical target](canonical/README.md#build-a-native-executable).
 
 ## Run the suite
 
