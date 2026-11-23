@@ -1,0 +1,38 @@
+{
+  "job": "00-exploration-sol",
+  "phase": "exploration",
+  "requested_model": "gpt-6.1-sol",
+  "actual_models": [],
+  "model_verified": false,
+  "effort": "medium",
+  "outcome": "completed_unverified",
+  "started_at": "2026-11-10T17:06:59.333933+00:00",
+  "finished_at": "2026-11-10T17:13:14.349760+00:00",
+  "prompt_sha256": "2d867434f791a288eb910faa4e5de712daf23e1b0364cad88841a20d64da61a7",
+  "status": "research_not_accepted_theory",
+  "review_status": "Model claims require claim-specific verification. Publication is not endorsement.",
+  "files": [
+    {
+      "path": "experiment-output.json",
+      "sha256": "adf7ca628bd8bd824621a342ac6830efe9faa2fc5f85088bc917a1958134502d"
+    },
+    {
+      "path": "experiment.py",
+      "sha256": "e48867667aa9ba772e5837b307222a0119fd4b248b35e5f61985deb38de3d002"
+    },
+    {
+      "path": "matching-output.json",
+      "sha256": "8df0e214d1f6f49a67f8820341e401c846287c5ce39db46663a6dac486f07d01"
+    },
+    {
+      "path": "matching_experiment.py",
+      "sha256": "39d407d13bf275c5a5cf102967cadc014cc177817f7c477c1ca3c25a4b493bc1"
+    },
+    {
+      "path": "research.md",
+      "sha256": "8cec9796877b5e9312feccec6e3f4695d08df5bb026381d608b46402a4522b92"
+    }
+  ],
+  "source_revision": null,
+  "scope": "Hypotheses and numerical evidence are not assumed premises of FTN proofs."
+}

@@ -1,0 +1,141 @@
+-- The twin: the birth rule over F_q[t] (GRH/src/iterations/083 §1.1). Positions are the monic polynomials;
+-- shell N holds those of degree N (a chain: () is shell 0, (N) the next shell). Births are the monic
+-- irreducibles, flowers are factorizations, arrows are μ: the same rules (S1, S2, S3) as the integers.
+--
+-- The twin's own law: its size is a valuation (degree adds under merging), so every clock fits every
+-- shell a whole number of times: the multiples of d in shell N are exactly q^(N - deg d) positions
+-- (g ↦ d·g). As a recursion on shells, with dv(N) the merged divisor arrows of shell N, sh(N) the merged
+-- arrows of shell N and cp(q, S) q copies of S:
+--   dv(()) = sh(()) = (pos),   dv((N)) = (cp(q, dv(N))* sh((N))*).
+-- The integers have no such law: there ⌊N/d⌋ replaces an exact count, and the gap is the clock positions
+-- {N/d}, RH's whole content (083).
+module twin
+uses arrows nat
+mark
+function dv sh cp q positions dsgall
+
+-- copies
+rule cp.one (library): |- eq(cp((), S), S)
+rule cp.next (library): |- eq(cp((K), S), (cp(K, S)* S*))
+rule q.tick (library): |- tick(q())
+
+-- the twin's shells
+rule twin.dv.zero (library): |- eq(dv(()), (pos))
+rule twin.sh.zero (library): |- eq(sh(()), (pos))
+rule twin.count (space): |- eq(dv((N)), (cp(q(), dv(N))* sh((N))*))
+-- dv of a shell merges the divisor arrows of its positions; past shell 0 no position is the lone center
+rule dsgall.nil (library): |- eq(dsgall(()), ())
+rule dsgall.add (library): |- eq(dsgall((Fs... F)), (dsgall((Fs...))* dsg(F)*))
+rule twin.dv.positions (library): |- eq(dv((N)), dsgall(positions((N))))
+rule twin.no.home (library): |- not(in((), positions((N))))
+rule in.more (library): in(X, (Xs...)) |- in(X, (Xs... Y))
+
+-- ---- q copies of a balanced placement are balanced ----
+theorem cp.bal.base: balanced(S) |- balanced(cp((), S))
+proof
+  1: cp.one {S := S}
+  2: eq.symm {A := cp((), S); B := S} (1)
+  3: eq.subst {A := S; B := cp((), S); P := balanced(_)} (2, h1)
+qed
+
+theorem cp.bal.step: balanced(cp(T, S)), tick(T), balanced(S) |- balanced(cp((T), S))
+proof
+  1: bal.union {X := cp(T, S); Y := S} (h1, h3)
+  2: cp.next {K := T; S := S}
+  3: eq.symm {A := cp((T), S); B := (cp(T, S)* S*)} (2)
+  4: eq.subst {A := (cp(T, S)* S*); B := cp((T), S); P := balanced(_)} (3, 1)
+qed
+
+theorem cp.bal: balanced(S), tick(K) |- balanced(cp(K, S))
+proof
+  1: cp.bal.base {S := S} (h1)
+  2: tick.induct {P := balanced(cp(_, S)); T := T; Z := K} (1, cp.bal.step[h1], h2)
+qed
+
+-- ---- every shell past shell 0 has balanced divisor arrows (from tick.balance, position by position) ----
+theorem shell.c.home: eq(Y, ()), or(in((), (Xs...)), balanced(dsgall((Xs...)))) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: in.here {Y := (); Xs := {Xs...}}
+  2: eq.symm {A := Y; B := ()} (h1)
+  3: eq.subst {A := (); B := Y; P := in((), (Xs... _))} (2, 1)
+  4: or.l {A := in((), (Xs... Y)); B := balanced(dsgall((Xs... Y)))} (3)
+qed
+
+theorem shell.c.in: in((), (Xs...)), not(eq(Y, ())) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: in.more {X := (); Xs := {Xs...}; Y := Y} (h1)
+  2: or.l {A := in((), (Xs... Y)); B := balanced(dsgall((Xs... Y)))} (1)
+qed
+
+theorem shell.c.bal.home: eq(Y, ()), not(eq(Y, ())), balanced(dsgall((Xs...))) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: absurd {A := eq(Y, ()); B := or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))} (h1, h2)
+qed
+
+theorem shell.c.bal.bal: balanced(dsg(Y)), not(eq(Y, ())), balanced(dsgall((Xs...))) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: bal.union {X := dsgall((Xs...)); Y := dsg(Y)} (h3, h1)
+  2: dsgall.add {Fs := {Xs...}; F := Y}
+  3: eq.symm {A := dsgall((Xs... Y)); B := (dsgall((Xs...))* dsg(Y)*)} (2)
+  4: eq.subst {A := (dsgall((Xs...))* dsg(Y)*); B := dsgall((Xs... Y)); P := balanced(_)} (3, 1)
+  5: or.r {A := in((), (Xs... Y)); B := balanced(dsgall((Xs... Y)))} (4)
+qed
+
+theorem shell.c.bal: balanced(dsgall((Xs...))), not(eq(Y, ())) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: tick.balance {Z := Y}
+  2: or.elim {A := eq(Y, ()); B := balanced(dsg(Y)); C := or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))} (1, shell.c.bal.home[h2, h1], shell.c.bal.bal[h2, h1])
+qed
+
+theorem shell.c.later: not(eq(Y, ())), or(in((), (Xs...)), balanced(dsgall((Xs...)))) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: or.elim {A := in((), (Xs...)); B := balanced(dsgall((Xs...))); C := or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))} (h2, shell.c.in[h1], shell.c.bal[h1])
+qed
+
+theorem shell.step: or(in((), Y), balanced(dsgall(Y))), or(in((), (Xs...)), balanced(dsgall((Xs...)))) |- or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))
+proof
+  1: lem {A := eq(Y, ())}
+  2: or.elim {A := eq(Y, ()); B := not(eq(Y, ())); C := or(in((), (Xs... Y)), balanced(dsgall((Xs... Y))))} (1, shell.c.home[h2], shell.c.later[h2])
+qed
+
+theorem shell.any: |- or(in((), Z), balanced(dsgall(Z)))
+proof
+  1: bal.nil {}
+  2: dsgall.nil {}
+  3: eq.symm {A := dsgall(()); B := ()} (2)
+  4: eq.subst {A := (); B := dsgall(()); P := balanced(_)} (3, 1)
+  5: or.r {A := in((), ()); B := balanced(dsgall(()))} (4)
+  6: petal.induct {P := or(in((), _), balanced(dsgall(_))); Y := Y; Xs := {Xs...}; Z := Z} (5, shell.step)
+qed
+
+theorem shell.bal.in: in((), positions((N))) |- balanced(dv((N)))
+proof
+  1: twin.no.home {N := N}
+  2: absurd {A := in((), positions((N))); B := balanced(dv((N)))} (h1, 1)
+qed
+
+theorem shell.bal.yes: balanced(dsgall(positions((N)))) |- balanced(dv((N)))
+proof
+  1: twin.dv.positions {N := N}
+  2: eq.symm {A := dv((N)); B := dsgall(positions((N)))} (1)
+  3: eq.subst {A := dsgall(positions((N))); B := dv((N)); P := balanced(_)} (2, h1)
+qed
+
+-- Every shell past shell 0 has balanced divisor arrows.
+theorem shell.balance: |- balanced(dv((N)))
+proof
+  1: shell.any {Z := positions((N))}
+  2: or.elim {A := in((), positions((N))); B := balanced(dsgall(positions((N)))); C := balanced(dv((N)))} (1, shell.bal.in, shell.bal.yes)
+qed
+
+-- ---- the twin balances exactly: every shell past the first, M_q(N) = 0 for N ≥ 2 ----
+theorem twin.exact: |- balanced(sh(((N))))
+proof
+  1: shell.balance {N := (N)}
+  2: twin.count {N := (N)}
+  3: eq.subst {A := dv(((N))); B := (cp(q(), dv((N)))* sh(((N)))*); P := balanced(_)} (2, 1)
+  4: shell.balance {N := N}
+  5: q.tick {}
+  6: cp.bal {S := dv((N)); K := q()} (4, 5)
+  7: bal.cancel {A := cp(q(), dv((N))); B := sh(((N)))} (3, 6)
+qed

@@ -1,0 +1,38 @@
+-- 090: step 2 of the elimination argument, in N1.
+-- L: the walk exceeds C·N^(1/2+ε) at some tick (the negation of rh.littlewood, lib/rh.n1).
+-- G: counting and composition agree on the line the birth rule draws (066 agreeing_line, 078 Birth.lean;
+--    in N1 so far only finite ticks: lib/movie.n1 merge.*).
+-- Step 2 is imp(L, not(G)): a large walk breaks agreement.
+-- step2.collapse: with agreement in hand, step 2 gives not(L), which is rh.littlewood itself.
+module large_walk
+uses logic
+
+theorem step2.case.large: L, G, imp(L, not(G)) |- not(L)
+proof
+  1: mp {A := L; B := not(G)} (h1, h3)
+  2: absurd {A := G; B := not(L)} (h2, 1)
+qed
+
+theorem step2.case.small: not(L), G, imp(L, not(G)) |- not(L)
+proof
+  1: id {A := not(L)}
+  2: mp {A := not(L); B := not(L)} (h1, 1)
+qed
+
+theorem step2.collapse: G, imp(L, not(G)) |- not(L)
+proof
+  1: lem {A := L}
+  2: or.elim {A := L; B := not(L); C := not(L)} (1, step2.case.large[h1, h2], step2.case.small[h1, h2])
+qed
+
+-- The converse: the inequality alone already gives step 2. So, with agreement in hand,
+-- step 2 and the inequality are the same statement.
+theorem step2.of.small.case: L, not(L) |- not(G)
+proof
+  1: absurd {A := L; B := not(G)} (h1, h2)
+qed
+
+theorem step2.of.small: not(L) |- imp(L, not(G))
+proof
+  1: ded {A := L; B := not(G)} (step2.of.small.case[h1])
+qed

@@ -1,0 +1,9 @@
+(project "n-workspace"
+  (application "workspace.n")
+  (pins
+    (compiler-sha256 "0c5cd50420fbf99e808f882632848053d8f56fcd672e51367006e68ca7a9b71e")
+    (lean "leanprover/lean4:v4.34.1")
+    (nixpkgs "9d3b8db48266c17be0b5f9c6360c3ecfbac3d1f5" "sha256-smoxPKrzAhdGuFd2LLnG4m8P6IrZuW95DVyzjnlab7w=")
+    (aws-provider "6.62.0"))
+  (targets macos ios ios_simulator hypertui web)
+  (worker "x86_64-linux" "us-east-1" "m7i.large" 32))

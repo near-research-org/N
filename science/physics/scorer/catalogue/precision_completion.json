@@ -1,0 +1,253 @@
+{
+  "schema_version": 1,
+  "description": "Six missing named Part B benchmarks, with conditional reference calculations and unresolved shared calibrations disclosed. This extends coverage; it does not complete every Part B requirement.",
+  "entries": [
+    {
+      "id": "atomic.hydrogen_lamb_shift_2019",
+      "area": "QED",
+      "part": "B",
+      "quantity": "Hydrogen Lamb-shift test: 2S1/2(F=0) minus 2P1/2(F=1) interval",
+      "value": 909871.7,
+      "uncertainty": 3.2,
+      "statistical": 1.4,
+      "units": "kHz",
+      "source": {
+        "citation": "N. Bezginov et al., Science 365, 1007-1012 (2019)",
+        "year": 2019,
+        "url": "https://doi.org/10.1126/science.aau7807",
+        "locator": "Table 1, final row; final-page result discussion; author-accessible article https://indico.cern.ch/event/865272/attachments/1947055/3230507/1007.full.pdf"
+      },
+      "tests": "Bound-state QED Lamb shift with a muonic-hydrogen radius calibration independent of the 2019 transition measurement.",
+      "reference": {
+        "value": 909874.2,
+        "uncertainty": 0.3,
+        "status": "derived",
+        "source": {
+          "citation": "M. Horbatsch and E. A. Hessels, Phys. Rev. A 93, 022513 (2016)",
+          "year": 2016,
+          "url": "https://arxiv.org/html/1601.01057",
+          "locator": "Table VII, 2P1/2(F=1) to 2S1/2(F=0) row; table caption specifies one-standard-deviation uncertainties"
+        },
+        "input_ids": [
+          "particle.proton.charge_radius",
+          "particle.proton.mass",
+          "particle.proton.magnetic_moment",
+          "particle.electron.mass",
+          "particle.muon.mass",
+          "em.alpha_zero",
+          "atomic.rydberg_constant",
+          "atomic.hydrogen_ground_hyperfine_1970"
+        ],
+        "calibration": {
+          "proton_radius_fm": 0.84087,
+          "proton_radius_uncertainty_fm": 0.00039,
+          "proton_radius_method": "muonic hydrogen",
+          "alpha_release": "CODATA 2014",
+          "inverse_alpha": 137.035999139,
+          "proton_electron_mass_ratio": 1836.15267389,
+          "muon_electron_mass_ratio": 206.7682826,
+          "proton_g_factor": 5.585694702,
+          "rydberg_calibration": "Parthey et al. 2011 hydrogen 1S(F=1)-2S(F=1) measurement plus measured 1S and 2S hyperfine intervals"
+        },
+        "note": "Published 2016 calculation predates this 2019 measurement. Canonical input_ids identify calibrated physical quantities, not a substitution of current catalogue central values. The source also takes mass ratios and the proton magnetic moment from CODATA 2014; its alpha is largely inferred from electron magnetic-moment theory and measurements. The Rydberg calibration uses Parthey 2011, not the Matveev 2013 datum in the existing 1S-2S row. Hyperfine intervals are taken from measurements, so this is not an independent prediction of the ground-state hyperfine splitting."
+      },
+      "correlated_with": [
+        "particle.proton.charge_radius",
+        "em.alpha_zero",
+        "atomic.rydberg_constant",
+        "atomic.hydrogen_ground_hyperfine_1970",
+        "atomic.hydrogen_1s2s_2013"
+      ],
+      "likelihood_group": "hydrogen_spectroscopy_calibrations",
+      "physical_domain": {"minimum": 0},
+      "systematic_components": {
+        "ac_stark": 2.3,
+        "time_dilation": 1.0,
+        "phase": 1.5
+      },
+      "note": "The scored observable is the directly measured hyperfine-resolved interval, in kHz. The paper's classic Lamb-shift value 1057.8298(32) MHz adds a 147.9581 MHz hyperfine correction; it is not a second observation. Using the directly observed interval avoids mixing centroid conventions, including off-diagonal hyperfine shifts. The published total 3.2 kHz is retained rather than recomputing it from rounded components. Shared radius, Rydberg, hyperfine and spectroscopy calibrations require a joint treatment before any aggregate chi-square."
+    },
+    {
+      "id": "atomic.hydrogen_ground_hyperfine_1970",
+      "area": "QED",
+      "part": "B",
+      "quantity": "Unperturbed hydrogen ground-state hyperfine transition frequency",
+      "value": 1420405751.768,
+      "uncertainty": 0.002,
+      "units": "Hz",
+      "source": {
+        "citation": "H. Hellwig et al., IEEE Trans. Instrum. Meas. IM-19, 200-209 (1970)",
+        "year": 1970,
+        "url": "https://tf.nist.gov/general/pdf/13.pdf",
+        "locator": "Page 200 abstract; DOI 10.1109/TIM.1970.4313902; uncertainty explicitly 2 x 10^-3 Hz, one sigma"
+      },
+      "tests": "Absolute hydrogen hyperfine splitting, including bound-state QED and proton structure.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "M. Horbatsch and E. A. Hessels, Phys. Rev. A 93, 022513 (2016)",
+          "year": 2016,
+          "url": "https://arxiv.org/html/1601.01057",
+          "locator": "Hydrogen hyperfine level construction and experimental 1S hyperfine input"
+        },
+        "note": "An independent absolute QED plus proton-structure prediction and its uncertainty have not been imported. The Horbatsch-Hessels level tabulation uses the experimental 1S hyperfine interval, so it cannot independently predict this datum. Proton-structure calculations that infer the Zemach radius from this interval are also not independent references for it."
+      },
+      "correlated_with": [
+        "atomic.hydrogen_lamb_shift_2019"
+      ],
+      "likelihood_group": "hydrogen_spectroscopy_calibrations",
+      "physical_domain": {"minimum": 0},
+      "note": "The original scan was checked visually because OCR misreads the uncertainty exponent. The source explicitly gives 0.002 Hz at one sigma. Its two determinations share the NBS-III cesium frequency calibration and are retained as one published result, not independent rows."
+    },
+    {
+      "id": "ckm.first_row_unitarity_pdg2025",
+      "area": "weak",
+      "part": "B",
+      "quantity": "First CKM row norm: |Vud|^2 + |Vus|^2 + |Vub|^2",
+      "value": 0.9983,
+      "uncertainty": 0.0007,
+      "units": "1",
+      "source": {
+        "citation": "E. Blucher, G. D'Ambrosio and W. J. Marciano, Vud, Vus, the Cabibbo Angle, and CKM Unitarity, PDG 2025 review, revised August 2025",
+        "year": 2025,
+        "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-vud-vus.pdf",
+        "locator": "Equation (67.21) and Section 67.3, PDF p.5: 0.9983(6)(4), summarized as 0.9983(7)"
+      },
+      "tests": "First-row CKM unitarity from independently extracted nuclear-beta and kaon-decay amplitudes.",
+      "reference": {
+        "value": 1.0,
+        "uncertainty": 0.0,
+        "status": "derived",
+        "source": {
+          "citation": "E. Blucher, G. D'Ambrosio and W. J. Marciano, PDG 2025 Vud/Vus/CKM-unitarity review",
+          "year": 2025,
+          "url": "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-vud-vus.pdf",
+          "locator": "Equation (67.2), PDF p.1"
+        },
+        "note": "Exact row-normalization identity of a unitary three-generation Standard Model CKM matrix. This reference is not evaluated from the fitted Wolfenstein parameters; experimental extractions remain conditional on the stated decay and radiative-correction model."
+      },
+      "correlated_with": [
+        "ckm.lambda",
+        "ckm.A",
+        "ckm.rho_bar",
+        "ckm.eta_bar",
+        "weak.fermi_constant",
+        "particle.muon.lifetime"
+      ],
+      "likelihood_group": "ckm_decay_and_radiative_inputs",
+      "physical_domain": {"minimum": 0},
+      "uncertainty_components": {
+        "vud_squared": 0.0006,
+        "vus_squared": 0.0004
+      },
+      "note": "Transcribes the source's published first-row sum and rounded total uncertainty; does not recompute it from separately rounded Vud and Vus. The source components are CKM-element contributions, not statistical/systematic errors. Vus combines kaon channels with a scale factor of 2.5 and an assumed lattice correlation. Extraction also uses Standard Model radiative corrections, nuclear structure, lattice form factors/decay constants and muon-lifetime normalization. Shared data with global CKM fits and G_F are unresolved, so the pull is diagnostic only."
+    },
+    {
+      "id": "gravity.vlba.gamma_minus_one_2009",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Solar radio-wave light deflection: PPN gamma minus one",
+      "value": -0.0002,
+      "uncertainty": 0.0003,
+      "units": "1",
+      "source": {
+        "citation": "E. Fomalont et al., Astrophys. J. 699, 1395-1402 (2009)",
+        "year": 2009,
+        "url": "https://arxiv.org/abs/0904.3992",
+        "locator": "Abstract, Sections IV-V and Table 5; DOI 10.1088/0004-637X/699/2/1395; gamma = 0.9998 +/- 0.0003 at 68% confidence"
+      },
+      "tests": "Light bending by the Sun through VLBA radio-source positions and phase delays.",
+      "reference": {
+        "value": 0.0,
+        "uncertainty": 0.0,
+        "status": "derived",
+        "source": {
+          "citation": "E. Fomalont et al., Astrophys. J. 699, 1395-1402 (2009)",
+          "year": 2009,
+          "url": "https://arxiv.org/abs/0904.3992",
+          "locator": "Introduction and PPN light-deflection model: gamma = 1 in general relativity"
+        },
+        "note": "Exact PPN coefficient gamma = 1 in GR, conditional on the paper's solar-system light-propagation model. This is a light-deflection measurement independent of the Cassini Shapiro-delay data."
+      },
+      "correlated_with": [],
+      "confidence_level": 0.68,
+      "note": "One published combined result from four overlapping analysis methods of October 2005 VLBA observations; those analyses are not separate observations. The symmetric 68% fit uncertainty is used as a local one-standard-deviation Gaussian approximation. The 43 GHz data dominate; source structure, troposphere and solar-corona corrections are fitted or assessed nuisance effects. No shared measured data with other catalogue rows have been identified."
+    },
+    {
+      "id": "gravity.mercury.beta_minus_one_2018",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Mercury perihelion/ephemeris test: unconstrained PPN beta minus one",
+      "value": -0.000143,
+      "uncertainty": 0.000147,
+      "units": "1",
+      "source": {
+        "citation": "A. Genova et al., Nature Communications 9, 289 (2018)",
+        "year": 2018,
+        "url": "https://ntrs.nasa.gov/api/citations/20180000952/downloads/20180000952.pdf",
+        "locator": "Results, author manuscript p.10, lines 225-230: unconstrained beta-1 = (-1.43 +/- 1.47) x 10^-4; uncertainty convention in Table 2 caption; DOI 10.1038/s41467-017-02558-1"
+      },
+      "tests": "Mercury's relativistic perihelion advance and dynamics inferred from MESSENGER ranging.",
+      "reference": {
+        "value": 0.0,
+        "uncertainty": 0.0,
+        "status": "derived",
+        "source": {
+          "citation": "A. Genova et al., Nature Communications 9, 289 (2018)",
+          "year": 2018,
+          "url": "https://doi.org/10.1038/s41467-017-02558-1",
+          "locator": "PPN model and comparison of constrained and unconstrained solutions with GR"
+        },
+        "note": "GR has beta = gamma = 1. The encoded reference tests beta = 1; it is conditional on the source's ephemeris, solar and gamma assumptions and does not independently predict a fitted total perihelion rate."
+      },
+      "correlated_with": [
+        "gravity.cassini.gamma_minus_one"
+      ],
+      "likelihood_group": "mercury_cassini_solar_ephemeris",
+      "note": "Uses the unconstrained solution, avoiding the tighter result obtained by enforcing the metric-theory Nordtvedt relation. The 1.47e-4 error is the least-squares covariance standard uncertainty, not an ephemeris-model systematic bound. Gamma is fixed at one with Cassini's uncertainty propagated, and solar spin is fixed; beta and solar J2 are nearly fully correlated in this solution. No joint covariance with the solar and Cassini inputs is supplied here, so only the marginal pull is reported."
+    },
+    {
+      "id": "cosmology.cmb_temperature_evolution_beta_2014",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "CMB temperature evolution exponent beta in T(z) = T0 (1+z)^(1-beta)",
+      "value": 0.009,
+      "uncertainty": 0.017,
+      "units": "1",
+      "source": {
+        "citation": "G. Hurier, N. Aghanim, M. Douspis and E. Pointecouteau, Astron. Astrophys. 561, A143 (2014)",
+        "year": 2014,
+        "url": "https://arxiv.org/abs/1311.4694v3",
+        "locator": "Section 7.2, Equation (15), Table 5 tSZ-this-work row, Figure 7 one/two-sigma intervals; DOI 10.1051/0004-6361/201322632"
+      },
+      "tests": "Adiabatic redshift evolution of the CMB temperature using the thermal Sunyaev-Zeldovich spectrum of clusters.",
+      "reference": {
+        "value": 0.0,
+        "uncertainty": 0.0,
+        "status": "derived",
+        "source": {
+          "citation": "G. Hurier et al., Astron. Astrophys. 561, A143 (2014)",
+          "year": 2014,
+          "url": "https://arxiv.org/abs/1311.4694v3",
+          "locator": "Equations (14)-(15), Sections 7.1-7.2"
+        },
+        "note": "Exact exponent beta = 0 for adiabatic expansion with photon-number conservation and time-independent constants. This tests the scaling law; the absolute present-day CMB temperature remains an external calibration."
+      },
+      "correlated_with": [
+        "cosmology.cmb_temperature",
+        "cosmology.theta_mc_100"
+      ],
+      "likelihood_group": "planck_cluster_temperature_evolution",
+      "calibration": {
+        "T0_K": 2.726,
+        "T0_quoted_uncertainty_K": 0.001,
+        "clusters": 813,
+        "redshift_bins": 18,
+        "redshift_range": [0, 1]
+      },
+      "note": "Planck cluster-only fit, with a flat prior and T0 fixed to 2.726 K; the published symmetric error is used as a local one-sigma approximation. Do not also count the paper's beta=0.006+/-0.013 combination with molecular-absorption data. The analysis shares Planck maps with CMB likelihoods and the COBE/FIRAS temperature calibration with the present-temperature row. Bandpass systematics are fully correlated across bins; the authors state they do not affect beta in this treatment. The 18 bins are represented by one fitted exponent, not independent scalar rows."
+    }
+  ]
+}

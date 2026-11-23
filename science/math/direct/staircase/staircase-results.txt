@@ -1,0 +1,22 @@
+1. the staircase's deviation is a sum of sawtooth waves:  D(x) = - sum_m walk(N/m) * frac(m x)
+   reach 50: 774 arrows, 400 test points, largest difference 0 (exact arithmetic)
+   reach 200: 12232 arrows, 400 test points, largest difference 0 (exact arithmetic)
+2. its sine waves: wave k has amplitude c_k/(pi k), c_k = sum over arrows of cos(tau k r) = sum_{d|k} d*walk(N/d)
+   reach 300, wave 1: total projection -5.000000, from the walk -5
+   reach 300, wave 2: total projection -5.000000, from the walk -5
+   reach 300, wave 3: total projection -2.000000, from the walk -2
+   reach 300, wave 4: total projection -17.000000, from the walk -17
+   reach 300, wave 6: total projection -20.000000, from the walk -20
+   reach 300, wave 12: total projection -56.000000, from the walk -56
+   reach 300, wave 30: total projection -130.000000, from the walk -130
+3. size of the deviation, and the walk as its first sine wave
+   reach      arrows   walk   tau*int (D+1/2) sin   mean square of D+1/2   /reach   bound on |walk|   wave-1 share
+      100       3044      1           1.000000                15.6497   0.1565          17.58       0.0032
+      300      27398     -5          -5.000000                55.0585   0.1835          32.97       0.0230
+     1000     304192      2           2.000000               194.3722   0.1944          61.94       0.0010
+     3000    2736188     -6          -6.000000               593.6970   0.1979         108.25       0.0031
+    10000   30397486    -23         -23.000000              2029.5328   0.2030         200.15       0.0132
+    20000  121590396     26          26.000010              4047.1759   0.2024         282.64       0.0085
+4. cross-check of the mean square by Franel's sum (1/12) sum_{a,b} walk(N/a) walk(N/b) gcd(a,b)^2/(a b)
+   reach 100: 15.6497
+   reach 300: 55.0585

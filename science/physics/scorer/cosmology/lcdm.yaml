@@ -1,0 +1,47 @@
+# Representative Planck 2018 posterior-mean LCDM point, not a joint-data best fit.
+# Pin all likelihood data releases through Cobaya 3.6.2 install_options.
+theory:
+  camb:
+    extra_args:
+      lens_potential_accuracy: 1
+      halofit_version: mead
+      num_massive_neutrinos: 1
+      nnu: 3.046
+likelihood:
+  planck_2018_lowl.TT: null
+  planck_2018_lowl.EE: null
+  planck_2018_highl_plik.TTTEEE_lite_native: null
+  planck_2018_lensing.native: null
+  bao.desi_dr2.desi_bao_all: null
+  sn.pantheonplus: null
+params:
+  H0:
+    prior: {min: 40, max: 100}
+    ref: 67.36
+    proposal: 0.5
+  ombh2:
+    prior: {min: 0.005, max: 0.1}
+    ref: 0.02237
+    proposal: 0.00015
+  omch2:
+    prior: {min: 0.001, max: 0.99}
+    ref: 0.1200
+    proposal: 0.0012
+  tau:
+    prior: {min: 0.01, max: 0.8}
+    ref: 0.0544
+    proposal: 0.0073
+  As:
+    prior: {min: 0.0000000005, max: 0.000000005}
+    ref: 0.0000000021
+    proposal: 0.00000000003
+  ns:
+    prior: {min: 0.8, max: 1.2}
+    ref: 0.9649
+    proposal: 0.0042
+  A_planck:
+    prior: {dist: norm, loc: 1, scale: 0.0025}
+    ref: 1.0
+    proposal: 0.0005
+  mnu: 0.06
+  omk: 0

@@ -1,0 +1,2 @@
+'FTNRealSliceData.RH_iff_native_real_slice' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNRealSliceData.transform_im_zero' depends on axioms: [propext, Classical.choice, Quot.sound]

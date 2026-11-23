@@ -1,0 +1,4 @@
+-- Legacy flat 2D UTF-8 text equations (strictly rejected by binary N3D v1 reader)
+α↑ε = ε↑α
+2↑ε = ε↑ε ε↑ε
+{"runs": []}

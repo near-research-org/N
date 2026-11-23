@@ -1,0 +1,7 @@
+Electromagnetism, two neutral wires, force / Ampere (positive = currents same way pull):
+  static + spin term (no speed factor)       same way +1.000   opposite -1.000   (Ampere: +1, -1)
+  gravity's speed factor (3, -6), no spin    same way +2.000   opposite -2.000   (Ampere: +1, -1)
+  gravity's speed factor + spin term         same way +3.000   opposite -3.000   (Ampere: +1, -1)
+Weak, mirror: largest difference between a configuration's force and its mirror: 0.0e+00   (Wu 1957: beta decay prefers one hand, maximally)
+Weak, range: force at 10x the W length (2.45e-18 m) / at 1x: theory 1.0e-02, measured (Yukawa) 6.8e-06
+Strong, confinement: force at 1 fm / 0.2 fm: theory 0.040, measured (Cornell) 0.341;  at 2 fm: theory 0.010, measured 0.320

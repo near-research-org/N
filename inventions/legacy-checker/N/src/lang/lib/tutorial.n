@@ -1,0 +1,27 @@
+-- A tour of N1 in one module. Check it with:  python3 -B n1.py check tutorial
+module tutorial
+uses logic placement arrows
+
+-- 1. Placements are unordered with multiplicity: these two are the same placement, so refl proves it.
+theorem t.unordered: |- eq((() (())), ((()) ()))
+proof
+  1: eq.refl {A := (() (()))}
+qed
+
+-- 2. A numeral is the flower drawn at that tick: 12 is (() () (())), the births 2, 2 and 3 coming home.
+theorem t.twelve: |- eq(12, (() () (())))
+proof
+  1: eq.refl {A := 12}
+qed
+
+-- 3. Using a theorem as a rule, with a substitution: the balance theorem at the flower of 6.
+theorem t.six: |- or(eq(6, ()), balanced(dsg(6)))
+proof
+  1: tick.balance {Z := 6}
+qed
+
+-- 4. A different placement is not equal (decidable for ground placements; never for functions).
+theorem t.distinct: |- not(eq(2, 3))
+proof
+  1: distinct {A := 2; B := 3}
+qed

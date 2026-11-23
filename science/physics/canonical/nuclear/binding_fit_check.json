@@ -1,0 +1,486 @@
+{
+ "statement": "Side check, not part of the manifest: the prior model's least-squares fit carried through canonical N as its four hand-derived normal equations. Shows what N can hold of a linear fit; it is not a derivation from FTN and no value here is a new prediction of FTN.",
+ "sources": {
+  "features": "binding_fit.n scope 1",
+  "normal_equations": "binding_fit.n scope 2",
+  "formula": "binding_per_nucleon.n",
+  "prior_fit": "science/physics/ToE/src/suite/nuclei.py:30"
+ },
+ "bound_numbers": {
+  "catalogue_measurements": [
+   "nuclear.binding_per_nucleon.n14",
+   "nuclear.binding_per_nucleon.o16",
+   "nuclear.binding_per_nucleon.al27",
+   "nuclear.binding_per_nucleon.ca40",
+   "nuclear.binding_per_nucleon.fe56",
+   "nuclear.binding_per_nucleon.zr90",
+   "nuclear.binding_per_nucleon.sn120",
+   "nuclear.binding_per_nucleon.pb208",
+   "nuclear.binding_per_nucleon.u238"
+  ],
+  "measured_not_in_catalogue": {
+   "q": "1.43996 MeV fm, e^2/(4 pi eps0)"
+  },
+  "prior_model_chosen": {
+   "r": "1.29 fm, touching distance"
+  },
+  "row_parameters": "A and Z of each nucleus",
+  "fitted_numbers_bound": 0
+ },
+ "chain": "scope 1 (nine runs) -> scope 2 -> binding_per_nucleon.n; chained values rounded to 50 digits",
+ "letters_of_scope_2": {
+  "order_of_nuclei": [
+   "n14",
+   "o16",
+   "al27",
+   "ca40",
+   "fe56",
+   "zr90",
+   "sn120",
+   "pb208",
+   "u238"
+  ],
+  "roles": {
+   "measured": "abcdefghi",
+   "charge": "jklmnoqru",
+   "surface": "ABCDEFGHI",
+   "exclusion": "JKLMNOPQR",
+   "pairing": "αβγδζηθικ",
+   "residual": "λμνξπρσφψ",
+   "surface_base": "БГДЖЗИЛПФ",
+   "exclusion_base": "бгджзилпф",
+   "pairing_base": "ΓΔΘΛΞΠΣΦΨ"
+  },
+  "others": {
+   "t": "ten",
+   "T": "thousand",
+   "Ω": "e^1000, the volume feature as a base",
+   "v": "a_V",
+   "s": "a_S",
+   "x": "a_A",
+   "p": "a_P"
+  }
+ },
+ "training_nuclei": [
+  {
+   "nucleus": "n14",
+   "A": 14,
+   "Z": 7,
+   "pairing_sign": -1,
+   "letters": {
+    "measured": "a",
+    "charge": "j",
+    "surface": "A",
+    "exclusion": "J",
+    "pairing": "α",
+    "residual": "λ",
+    "surface_base": "Б",
+    "exclusion_base": "б",
+    "pairing_base": "Γ"
+   },
+   "measured_keV_per_nucleon": "7475.6148",
+   "surface_feature": 414.9132666831217,
+   "exclusion_feature": 0.0,
+   "pairing_feature": 19.090088708030315,
+   "charge_term_keV_per_nucleon": 833.6630337112018,
+   "residual_keV_per_nucleon": -27.681749219201137
+  },
+  {
+   "nucleus": "o16",
+   "A": 16,
+   "Z": 8,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "b",
+    "charge": "k",
+    "surface": "B",
+    "exclusion": "K",
+    "pairing": "β",
+    "residual": "μ",
+    "surface_base": "Г",
+    "exclusion_base": "г",
+    "pairing_base": "Δ"
+   },
+   "measured_keV_per_nucleon": "7976.2072",
+   "surface_feature": 396.85026299204986,
+   "exclusion_feature": 0.0,
+   "pairing_feature": 15.625,
+   "charge_term_keV_per_nucleon": 930.2650076479592,
+   "residual_keV_per_nucleon": -33.688965459031124
+  },
+  {
+   "nucleus": "al27",
+   "A": 27,
+   "Z": 13,
+   "pairing_sign": 0,
+   "letters": {
+    "measured": "c",
+    "charge": "l",
+    "surface": "C",
+    "exclusion": "L",
+    "pairing": "γ",
+    "residual": "ν",
+    "surface_base": "Д",
+    "exclusion_base": "д",
+    "pairing_base": "Θ"
+   },
+   "measured_keV_per_nucleon": "8331.5533",
+   "surface_feature": 333.3333333333333,
+   "exclusion_feature": 1.3717421124828533,
+   "pairing_feature": 7.127781101106491,
+   "charge_term_keV_per_nucleon": 1289.8866494401377,
+   "residual_keV_per_nucleon": 98.23775782188974
+  },
+  {
+   "nucleus": "ca40",
+   "A": 40,
+   "Z": 20,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "d",
+    "charge": "m",
+    "surface": "D",
+    "exclusion": "M",
+    "pairing": "δ",
+    "residual": "ξ",
+    "surface_base": "Ж",
+    "exclusion_base": "ж",
+    "pairing_base": "Λ"
+   },
+   "measured_keV_per_nucleon": "8551.3046",
+   "surface_feature": 292.4017738212866,
+   "exclusion_feature": 0.0,
+   "pairing_feature": 3.952847075210474,
+   "charge_term_keV_per_nucleon": 1860.4396061400691,
+   "residual_keV_per_nucleon": 23.11808361567534
+  },
+  {
+   "nucleus": "fe56",
+   "A": 56,
+   "Z": 26,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "e",
+    "charge": "n",
+    "surface": "E",
+    "exclusion": "N",
+    "pairing": "ζ",
+    "residual": "π",
+    "surface_base": "З",
+    "exclusion_base": "з",
+    "pairing_base": "Ξ"
+   },
+   "measured_keV_per_nucleon": "8790.3563",
+   "surface_feature": 261.3789792873551,
+   "exclusion_feature": 5.1020408163265305,
+   "pairing_feature": 2.3862610885037894,
+   "charge_term_keV_per_nucleon": 2031.9263186005226,
+   "residual_keV_per_nucleon": -12.885635412163055
+  },
+  {
+   "nucleus": "zr90",
+   "A": 90,
+   "Z": 40,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "f",
+    "charge": "o",
+    "surface": "F",
+    "exclusion": "O",
+    "pairing": "η",
+    "residual": "ρ",
+    "surface_base": "И",
+    "exclusion_base": "и",
+    "pairing_base": "Π"
+   },
+   "measured_keV_per_nucleon": "8709.9699",
+   "surface_feature": 223.1443166940565,
+   "exclusion_feature": 12.345679012345679,
+   "pairing_feature": 1.1712139482105108,
+   "charge_term_keV_per_nucleon": 2590.47787501895,
+   "residual_keV_per_nucleon": -43.051150253820495
+  },
+  {
+   "nucleus": "sn120",
+   "A": 120,
+   "Z": 50,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "g",
+    "charge": "q",
+    "surface": "G",
+    "exclusion": "P",
+    "pairing": "θ",
+    "residual": "σ",
+    "surface_base": "Л",
+    "exclusion_base": "л",
+    "pairing_base": "Σ"
+   },
+   "measured_keV_per_nucleon": "8504.4880",
+   "surface_feature": 202.74006651911333,
+   "exclusion_feature": 27.77777777777778,
+   "pairing_feature": 0.7607257743127307,
+   "charge_term_keV_per_nucleon": 2772.275527724469,
+   "residual_keV_per_nucleon": -18.59122778662847
+  },
+  {
+   "nucleus": "pb208",
+   "A": 208,
+   "Z": 82,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "h",
+    "charge": "r",
+    "surface": "H",
+    "exclusion": "Q",
+    "pairing": "ι",
+    "residual": "φ",
+    "surface_base": "П",
+    "exclusion_base": "п",
+    "pairing_base": "Φ"
+   },
+   "measured_keV_per_nucleon": "7867.4530",
+   "surface_feature": 168.77659529479092,
+   "exclusion_feature": 44.748520710059175,
+   "pairing_feature": 0.33335348330843095,
+   "charge_term_keV_per_nucleon": 3609.605388191601,
+   "residual_keV_per_nucleon": -34.207271855627255
+  },
+  {
+   "nucleus": "u238",
+   "A": 238,
+   "Z": 92,
+   "pairing_sign": 1,
+   "letters": {
+    "measured": "i",
+    "charge": "u",
+    "surface": "I",
+    "exclusion": "R",
+    "pairing": "κ",
+    "residual": "ψ",
+    "surface_base": "Ф",
+    "exclusion_base": "ф",
+    "pairing_base": "Ψ"
+   },
+   "measured_keV_per_nucleon": "7570.1262",
+   "surface_feature": 161.3643827228219,
+   "exclusion_feature": 51.479415295529975,
+   "pairing_feature": 0.27235450569418673,
+   "charge_term_keV_per_nucleon": 3801.6480824689916,
+   "residual_keV_per_nucleon": 48.75015854890645
+  }
+ ],
+ "strengths": {
+  "v": {
+   "strength": "volume a_V",
+   "through_N_MeV": "15.05891169473260775907097",
+   "prior_fit_MeV": "15.058911706016742",
+   "relative_difference": 7.493326699809341e-10
+  },
+  "s": {
+   "strength": "surface a_S",
+   "through_N_MeV": "15.93217640546636827238501",
+   "prior_fit_MeV": "15.932176437993782",
+   "relative_difference": 2.0416177148203096e-09
+  },
+  "x": {
+   "strength": "exclusion a_A",
+   "through_N_MeV": "20.78271033772547251246418",
+   "prior_fit_MeV": "20.78271049003831",
+   "relative_difference": 7.328824418469844e-09
+  },
+  "p": {
+   "strength": "pairing a_P",
+   "through_N_MeV": "8.739836416088344731376395",
+   "prior_fit_MeV": "8.739836526602337",
+   "relative_difference": 1.2644858091735238e-08
+  }
+ },
+ "largest_strength_difference_from_the_prior_fit": 1.2644858091735238e-08,
+ "predictions": [
+  {
+   "id": "nuclear.binding_per_nucleon.c12",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 7578.791072688811,
+   "frozen_prior_value": 7578.791072423844,
+   "relative_difference": 3.4961728910185444e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.c13",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 7502.818033747184,
+   "frozen_prior_value": 7502.818030296463,
+   "relative_difference": 4.5992333947327934e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.n14",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 7447.933050780799,
+   "frozen_prior_value": 7447.933046459157,
+   "relative_difference": 5.802472054297239e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.o16",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 7942.5182345409685,
+   "frozen_prior_value": 7942.518234643374,
+   "relative_difference": 1.2893324562247319e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.o18",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8042.450085430436,
+   "frozen_prior_value": 8042.450083869765,
+   "relative_difference": 1.9405418300321712e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ne20",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8176.84294885671,
+   "frozen_prior_value": 8176.842949393226,
+   "relative_difference": 6.561412330707341e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.na23",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8290.996897401255,
+   "frozen_prior_value": 8290.996896959723,
+   "relative_difference": 5.325443952724331e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.mg24",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8332.829200170523,
+   "frozen_prior_value": 8332.829201117975,
+   "relative_difference": 1.1370106488317373e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.al27",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 8429.791057821889,
+   "frozen_prior_value": 8429.791058054621,
+   "relative_difference": 2.760832583195565e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.si28",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8437.528077478311,
+   "frozen_prior_value": 8437.52807879652,
+   "relative_difference": 1.5623164456619847e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.p31",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8521.302014629871,
+   "frozen_prior_value": 8521.302015401017,
+   "relative_difference": 9.049626504544762e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.s32",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8506.689335964742,
+   "frozen_prior_value": 8506.689337613894,
+   "relative_difference": 1.9386533544068117e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ar40",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8728.891714065698,
+   "frozen_prior_value": 8728.891714752475,
+   "relative_difference": 7.867867555763905e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ca40",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 8574.422683615676,
+   "frozen_prior_value": 8574.42268582558,
+   "relative_difference": 2.5773219483759457e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ca48",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8665.0372924316,
+   "frozen_prior_value": 8665.03729086688,
+   "relative_difference": 1.8057858244084434e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.fe56",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 8777.470664587838,
+   "frozen_prior_value": 8777.470666856598,
+   "relative_difference": 2.584753724089301e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ni58",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8682.817763824236,
+   "frozen_prior_value": 8682.817766774344,
+   "relative_difference": 3.397638916880516e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.ni62",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8793.383960783283,
+   "frozen_prior_value": 8793.38396264898,
+   "relative_difference": 2.121705843137175e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.zr90",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 8666.918749746179,
+   "frozen_prior_value": 8666.918752021038,
+   "relative_difference": 2.624761043668298e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.mo100",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8618.405111674869,
+   "frozen_prior_value": 8618.40511216249,
+   "relative_difference": 5.6579139647149464e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.sn120",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 8485.896772213371,
+   "frozen_prior_value": 8485.896772756056,
+   "relative_difference": 6.395135236075132e-11
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.xe132",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 8396.558427750255,
+   "frozen_prior_value": 8396.558427683734,
+   "relative_difference": 7.92234616844347e-12
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.pb208",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 7833.245728144373,
+   "frozen_prior_value": 7833.245727159708,
+   "relative_difference": 1.2570336520340424e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.th232",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 7661.219039432778,
+   "frozen_prior_value": 7661.219037802697,
+   "relative_difference": 2.12770445471068e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.u235",
+   "prior_status": "derived",
+   "through_N_from_the_nine_measurements": 7631.808928629813,
+   "frozen_prior_value": 7631.808927469277,
+   "relative_difference": 1.5206567261704668e-10
+  },
+  {
+   "id": "nuclear.binding_per_nucleon.u238",
+   "prior_status": "input",
+   "through_N_from_the_nine_measurements": 7618.876358548907,
+   "frozen_prior_value": 7618.8763567733995,
+   "relative_difference": 2.330405808161354e-10
+  }
+ ],
+ "largest_prediction_difference_from_the_frozen_prior_values": 5.802472054297239e-10,
+ "why_they_differ": "The prior optimiser (scipy least_squares, default tolerances) stopped about 1e-8 short of the exact minimum; the normal equations give the exact minimum. science/physics/Lean/NuclearFitData-validation.json records the same gap for the Lean port."
+}

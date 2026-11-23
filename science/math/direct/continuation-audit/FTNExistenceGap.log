@@ -1,0 +1,3 @@
+'FTNExistenceGap.integrable_of_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNExistenceGap.RH_of_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNExistenceGap.RH_iff_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,519 @@
+{
+  "schema_version": 1,
+  "purpose": "Integration smoke test within LCDM, changing only H0 from67.36 to70, with the six independent scalar reference predictions held fixed. Not a candidate physics theory, fit or model ranking.",
+  "sources": [
+    {
+      "file": "reference-contract.json",
+      "sha256": "5395849afa7658a5bf1300189cdd1512e14b6f6d79e7831ec3092cd043d3a14e"
+    },
+    {
+      "file": "candidate-point-smoke.json",
+      "sha256": "0dc13b798442c5108cf3d622d3a21d7a689647faa77577bec5e7458258ff1cc1"
+    },
+    {
+      "file": "comparison-scalar-smoke.json",
+      "sha256": "34469b6f033304b53b816d251200118ee46e544fcad316c2a0adf58e06377dd5"
+    },
+    {
+      "file": "composition.json",
+      "sha256": "93764c5e12cc3251c5d8d6aa85ebf0a295996bef1e65b0d2d025215ddd2c3acf"
+    }
+  ],
+  "comparison": {
+    "status": "matched",
+    "reasons": [],
+    "components": [
+      {
+        "name": "bao.desi_dr2.desi_bao_all",
+        "reference_minus2_loglike": 30.066263875524108,
+        "theory_minus2_loglike": 22.765244167933837,
+        "delta_minus2_loglike": -7.301019707590271,
+        "reference_status": "evaluated",
+        "theory_status": "evaluated"
+      },
+      {
+        "name": "planck_2018_highl_plik.TTTEEE_lite_native",
+        "reference_minus2_loglike": 584.5990748044969,
+        "theory_minus2_loglike": 1360.3391081637064,
+        "delta_minus2_loglike": 775.7400333592095,
+        "reference_status": "evaluated",
+        "theory_status": "evaluated"
+      },
+      {
+        "name": "planck_2018_lensing.native",
+        "reference_minus2_loglike": 8.798976629326127,
+        "theory_minus2_loglike": 15.368502156608303,
+        "delta_minus2_loglike": 6.569525527282176,
+        "reference_status": "evaluated",
+        "theory_status": "evaluated"
+      },
+      {
+        "name": "planck_2018_lowl.EE",
+        "reference_minus2_loglike": 396.1204203163927,
+        "theory_minus2_loglike": 396.0711238747407,
+        "delta_minus2_loglike": -0.049296441652018075,
+        "reference_status": "evaluated",
+        "theory_status": "evaluated"
+      },
+      {
+        "name": "planck_2018_lowl.TT",
+        "reference_minus2_loglike": 23.457239801704873,
+        "theory_minus2_loglike": 24.039300401554556,
+        "delta_minus2_loglike": 0.5820605998496831,
+        "reference_status": "evaluated",
+        "theory_status": "evaluated"
+      },
+      {
+        "name": "sn.pantheonplus",
+        "reference_minus2_loglike": 1403.7363277237182,
+        "theory_minus2_loglike": 1407.9266225544081,
+        "delta_minus2_loglike": 4.190294830689936,
+        "reference_status": "evaluated",
+        "theory_status": "evaluated"
+      }
+    ],
+    "reference_joint_minus2_loglike": 2446.778303151163,
+    "theory_joint_minus2_loglike": 3226.509901318952,
+    "delta_joint_minus2_loglike": 779.7315981677889,
+    "method": "Delta is theory minus reference at the supplied points; priors are excluded.",
+    "limitations": [
+      "Separate from scalar catalogue chi-square; overlapping data must not be added twice.",
+      "No best-fit, p-value, model ranking, or complexity-adjusted inference follows from fixed-point likelihood differences.",
+      "Matching verifies receipt provenance fields, not the truth of an external evaluator."
+    ]
+  },
+  "composed_likelihoods": {
+    "reference": {
+      "status": "composed",
+      "total_minus2_loglike": 2259.5264583645403,
+      "areas": {
+        "QED": {
+          "minus2_loglike": -12.66086425591274,
+          "component_ids": [
+            "scalar:independent:qed.orthopositronium_decay_rate.kataoka2009"
+          ]
+        },
+        "cosmology": {
+          "minus2_loglike": 2446.778303151163,
+          "component_ids": [
+            "likelihood:planck_2018_lowl.TT",
+            "likelihood:planck_2018_lowl.EE",
+            "likelihood:planck_2018_highl_plik.TTTEEE_lite_native",
+            "likelihood:planck_2018_lensing.native",
+            "likelihood:bao.desi_dr2.desi_bao_all",
+            "likelihood:sn.pantheonplus"
+          ]
+        },
+        "gravity": {
+          "minus2_loglike": -88.77089969215426,
+          "component_ids": [
+            "scalar:independent:gravity.microscope.eta_ti_pt",
+            "scalar:independent:gravity.hulse_taylor.orbital_decay_ratio",
+            "scalar:independent:gravity.vlba.gamma_minus_one_2009"
+          ]
+        },
+        "relativity": {
+          "minus2_loglike": -37.51750554875883,
+          "component_ids": [
+            "scalar:independent:relativity.ives_stilwell.botermann2014"
+          ]
+        },
+        "thermodynamics": {
+          "minus2_loglike": -48.30257528979703,
+          "component_ids": [
+            "scalar:independent:thermodynamics.stefan_boltzmann.quinn_martin1985"
+          ]
+        }
+      },
+      "components": [
+        {
+          "id": "scalar:independent:gravity.microscope.eta_ti_pt",
+          "catalogue_ids": [
+            "gravity.microscope.eta_ti_pt"
+          ],
+          "areas": [
+            "gravity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -64.9210450533285,
+          "chi2": 0.29840848806366044,
+          "log_normalization": -65.21945354139216,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "scalar:independent:gravity.hulse_taylor.orbital_decay_ratio",
+          "catalogue_ids": [
+            "gravity.hulse_taylor.orbital_decay_ratio"
+          ],
+          "areas": [
+            "gravity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -9.90871998306341,
+          "chi2": 1.1289062500000462,
+          "log_normalization": -11.037626233063456,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "scalar:independent:qed.orthopositronium_decay_rate.kataoka2009",
+          "catalogue_ids": [
+            "qed.orthopositronium_decay_rate.kataoka2009"
+          ],
+          "areas": [
+            "QED"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -12.66086425591274,
+          "chi2": 0.02987221522850303,
+          "log_normalization": -12.690736471141243,
+          "density_units": [
+            "us^-1"
+          ]
+        },
+        {
+          "id": "scalar:independent:thermodynamics.stefan_boltzmann.quinn_martin1985",
+          "catalogue_ids": [
+            "thermodynamics.stefan_boltzmann.quinn_martin1985"
+          ],
+          "areas": [
+            "thermodynamics"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -48.30257528979703,
+          "chi2": 1.0652933810661414,
+          "log_normalization": -49.367868670863174,
+          "density_units": [
+            "W m^-2 K^-4"
+          ]
+        },
+        {
+          "id": "scalar:independent:relativity.ives_stilwell.botermann2014",
+          "catalogue_ids": [
+            "relativity.ives_stilwell.botermann2014"
+          ],
+          "areas": [
+            "relativity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -37.51750554875883,
+          "chi2": 0.42533081285444235,
+          "log_normalization": -37.94283636161327,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "scalar:independent:gravity.vlba.gamma_minus_one_2009",
+          "catalogue_ids": [
+            "gravity.vlba.gamma_minus_one_2009"
+          ],
+          "areas": [
+            "gravity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -13.941134655762356,
+          "chi2": 0.44444444444444453,
+          "log_normalization": -14.385579100206801,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "likelihood:planck_2018_lowl.TT",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 23.457239801704873
+        },
+        {
+          "id": "likelihood:planck_2018_lowl.EE",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 396.1204203163927
+        },
+        {
+          "id": "likelihood:planck_2018_highl_plik.TTTEEE_lite_native",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 584.5990748044969
+        },
+        {
+          "id": "likelihood:planck_2018_lensing.native",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 8.798976629326127
+        },
+        {
+          "id": "likelihood:bao.desi_dr2.desi_bao_all",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 30.066263875524108
+        },
+        {
+          "id": "likelihood:sn.pantheonplus",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 1403.7363277237182
+        }
+      ],
+      "excluded_scalar_components": [],
+      "reasons": [],
+      "policy_id": "six-cosmology-likelihoods-and-independent-laboratory-gravity-v1",
+      "policy_sha256": "8bc9f2e87eb10d6e7b3455afc659c535ddac04521559369b257df0dd3f405b11",
+      "limitations": [
+        "A selected-data likelihood under the stated factorization assumptions, not a full-catalogue goodness of fit.",
+        "Absolute Gaussian density values depend on catalogue units; only matching data/units can be compared.",
+        "No priors, best-fit claim, p-value or model-complexity penalty is included."
+      ],
+      "assumptions": [
+        "Conditional on each supplied parameter point, the six native cosmology likelihoods use their documented standard factorization and internal covariance.",
+        "The listed scalar experiments use different measured data from the selected CMB/BAO/supernova samples. Their factorization is an explicit inference from the source datasets, not a measured proof of zero cross-covariance.",
+        "Scalar measurement and declared prediction errors are modeled as independent symmetric Gaussian densities, independent of the cosmology likelihood errors conditional on the supplied point. A model with cross-dataset predictive covariance needs a different joint likelihood and must not use this policy.",
+        "Only listed, fingerprint-matching observations with available normalized components enter the composition; every other scalar component remains outside it. Overlapping cosmological parameter summaries, SH0ES-derived tensions, galaxy/cluster summaries and alternative data reductions are not added.",
+        "Gaussian density normalization uses the catalogue units. Native likelihood additive constants are retained, so absolute totals are not universal chi-square variates or p-values."
+      ],
+      "included_scalar_entries": 6,
+      "native_likelihood_components": 6
+    },
+    "theory": {
+      "status": "composed",
+      "total_minus2_loglike": 3039.258056532329,
+      "areas": {
+        "QED": {
+          "minus2_loglike": -12.66086425591274,
+          "component_ids": [
+            "scalar:independent:qed.orthopositronium_decay_rate.kataoka2009"
+          ]
+        },
+        "cosmology": {
+          "minus2_loglike": 3226.509901318952,
+          "component_ids": [
+            "likelihood:planck_2018_lowl.TT",
+            "likelihood:planck_2018_lowl.EE",
+            "likelihood:planck_2018_highl_plik.TTTEEE_lite_native",
+            "likelihood:planck_2018_lensing.native",
+            "likelihood:bao.desi_dr2.desi_bao_all",
+            "likelihood:sn.pantheonplus"
+          ]
+        },
+        "gravity": {
+          "minus2_loglike": -88.77089969215426,
+          "component_ids": [
+            "scalar:independent:gravity.microscope.eta_ti_pt",
+            "scalar:independent:gravity.hulse_taylor.orbital_decay_ratio",
+            "scalar:independent:gravity.vlba.gamma_minus_one_2009"
+          ]
+        },
+        "relativity": {
+          "minus2_loglike": -37.51750554875883,
+          "component_ids": [
+            "scalar:independent:relativity.ives_stilwell.botermann2014"
+          ]
+        },
+        "thermodynamics": {
+          "minus2_loglike": -48.30257528979703,
+          "component_ids": [
+            "scalar:independent:thermodynamics.stefan_boltzmann.quinn_martin1985"
+          ]
+        }
+      },
+      "components": [
+        {
+          "id": "scalar:independent:gravity.microscope.eta_ti_pt",
+          "catalogue_ids": [
+            "gravity.microscope.eta_ti_pt"
+          ],
+          "areas": [
+            "gravity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -64.9210450533285,
+          "chi2": 0.29840848806366044,
+          "log_normalization": -65.21945354139216,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "scalar:independent:gravity.hulse_taylor.orbital_decay_ratio",
+          "catalogue_ids": [
+            "gravity.hulse_taylor.orbital_decay_ratio"
+          ],
+          "areas": [
+            "gravity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -9.90871998306341,
+          "chi2": 1.1289062500000462,
+          "log_normalization": -11.037626233063456,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "scalar:independent:qed.orthopositronium_decay_rate.kataoka2009",
+          "catalogue_ids": [
+            "qed.orthopositronium_decay_rate.kataoka2009"
+          ],
+          "areas": [
+            "QED"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -12.66086425591274,
+          "chi2": 0.02987221522850303,
+          "log_normalization": -12.690736471141243,
+          "density_units": [
+            "us^-1"
+          ]
+        },
+        {
+          "id": "scalar:independent:thermodynamics.stefan_boltzmann.quinn_martin1985",
+          "catalogue_ids": [
+            "thermodynamics.stefan_boltzmann.quinn_martin1985"
+          ],
+          "areas": [
+            "thermodynamics"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -48.30257528979703,
+          "chi2": 1.0652933810661414,
+          "log_normalization": -49.367868670863174,
+          "density_units": [
+            "W m^-2 K^-4"
+          ]
+        },
+        {
+          "id": "scalar:independent:relativity.ives_stilwell.botermann2014",
+          "catalogue_ids": [
+            "relativity.ives_stilwell.botermann2014"
+          ],
+          "areas": [
+            "relativity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -37.51750554875883,
+          "chi2": 0.42533081285444235,
+          "log_normalization": -37.94283636161327,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "scalar:independent:gravity.vlba.gamma_minus_one_2009",
+          "catalogue_ids": [
+            "gravity.vlba.gamma_minus_one_2009"
+          ],
+          "areas": [
+            "gravity"
+          ],
+          "kind": "normalized Gaussian",
+          "minus2_loglike": -13.941134655762356,
+          "chi2": 0.44444444444444453,
+          "log_normalization": -14.385579100206801,
+          "density_units": [
+            "1"
+          ]
+        },
+        {
+          "id": "likelihood:planck_2018_lowl.TT",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 24.039300401554556
+        },
+        {
+          "id": "likelihood:planck_2018_lowl.EE",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 396.0711238747407
+        },
+        {
+          "id": "likelihood:planck_2018_highl_plik.TTTEEE_lite_native",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 1360.3391081637064
+        },
+        {
+          "id": "likelihood:planck_2018_lensing.native",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 15.368502156608303
+        },
+        {
+          "id": "likelihood:bao.desi_dr2.desi_bao_all",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 22.765244167933837
+        },
+        {
+          "id": "likelihood:sn.pantheonplus",
+          "catalogue_ids": [],
+          "areas": [
+            "cosmology"
+          ],
+          "kind": "native full likelihood",
+          "minus2_loglike": 1407.9266225544081
+        }
+      ],
+      "excluded_scalar_components": [],
+      "reasons": [],
+      "policy_id": "six-cosmology-likelihoods-and-independent-laboratory-gravity-v1",
+      "policy_sha256": "8bc9f2e87eb10d6e7b3455afc659c535ddac04521559369b257df0dd3f405b11",
+      "limitations": [
+        "A selected-data likelihood under the stated factorization assumptions, not a full-catalogue goodness of fit.",
+        "Absolute Gaussian density values depend on catalogue units; only matching data/units can be compared.",
+        "No priors, best-fit claim, p-value or model-complexity penalty is included."
+      ],
+      "assumptions": [
+        "Conditional on each supplied parameter point, the six native cosmology likelihoods use their documented standard factorization and internal covariance.",
+        "The listed scalar experiments use different measured data from the selected CMB/BAO/supernova samples. Their factorization is an explicit inference from the source datasets, not a measured proof of zero cross-covariance.",
+        "Scalar measurement and declared prediction errors are modeled as independent symmetric Gaussian densities, independent of the cosmology likelihood errors conditional on the supplied point. A model with cross-dataset predictive covariance needs a different joint likelihood and must not use this policy.",
+        "Only listed, fingerprint-matching observations with available normalized components enter the composition; every other scalar component remains outside it. Overlapping cosmological parameter summaries, SH0ES-derived tensions, galaxy/cluster summaries and alternative data reductions are not added.",
+        "Gaussian density normalization uses the catalogue units. Native likelihood additive constants are retained, so absolute totals are not universal chi-square variates or p-values."
+      ],
+      "included_scalar_entries": 6,
+      "native_likelihood_components": 6
+    },
+    "comparison": {
+      "status": "matched",
+      "reasons": [],
+      "delta_minus2_loglike": 779.7315981677889,
+      "convention": "Theory minus reference for exactly matching selected data and units; includes Gaussian normalization, excludes priors."
+    }
+  }
+}

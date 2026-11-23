@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "run_id": "check-1105-061147",
+  "status": "passed",
+  "exit_code": 0,
+  "source_sha256": "2d01215fa5d91edcc62742ec6c66ce3ca09d171e17e7737a79834f1ff1a16965",
+  "started": "2026-11-05T06:14:00Z",
+  "finished": "2026-11-05T06:19:19Z",
+  "artifact_upload_status": "passed"
+}

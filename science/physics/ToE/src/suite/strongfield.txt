@@ -1,0 +1,7 @@
+1. clock e^(-2u) = 1 - 2u + 2u^2 (Einstein's beta = 1); rulers e^(2u) = 1 + 2u (gamma = 1); u = GM/(r c^2)
+2. at r = 2.0 GM/c^2 the clock runs at 0.607 of the far rate (never zero: no horizon)
+2. at r = 1.0 GM/c^2 the clock runs at 0.368 of the far rate (never zero: no horizon)
+2. at r = 0.5 GM/c^2 the clock runs at 0.135 of the far rate (never zero: no horizon)
+2. at r = 0.1 GM/c^2 the clock runs at 4.54e-05 of the far rate (never zero: no horizon)
+3. capture below b = 5.4366 GM/c^2 (2e = 5.4366); Einstein 5.1962; ratio 1.0463; deviation delta = +0.046
+   EHT: Sgr A* delta = -0.08 +- 0.09 (VLTI), M87* within ~10%. The earlier 1PN pull carried to strong field gave 1.060 (superseded)

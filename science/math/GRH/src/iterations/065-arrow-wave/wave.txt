@@ -1,0 +1,12 @@
+N = 131072: mean |W|² over α = 131072.000000  (expect N = 131072)
+   walk L(N) = W(0) = -212,  |W(0)|²/N = 0.343
+   ring 2, speed 1/2: W = +588.0-0.0i, by ring positions +588.0-0.0i
+   ring 3, speed 1/3: W = +361.0+516.2i, by ring positions +361.0+516.2i
+   ring 3, speed 2/3: W = +361.0-516.2i, by ring positions +361.0-516.2i
+   ring 6, speed 1/6: W = -804.0-206.1i, by ring positions -804.0-206.1i
+   ring 6, speed 5/6: W = -804.0+206.1i, by ring positions -804.0+206.1i
+   pairs at α = 0.000000: |B|² =      65536.0   pair-square bound   8100000000.0   trivial 8.1e+09
+   pairs at α = 0.333333: |B|² =     660400.0   pair-square bound   2727000000.0   trivial 8.1e+09
+   pairs at α = 0.618034: |B|² =      13982.1   pair-square bound    182231082.5   trivial 8.1e+09
+   pairs at α = 0.414214: |B|² =     531212.7   pair-square bound    183623673.7   trivial 8.1e+09
+   pairs at α = 0.000100: |B|² =     457518.9   pair-square bound   2626261398.4   trivial 8.1e+09

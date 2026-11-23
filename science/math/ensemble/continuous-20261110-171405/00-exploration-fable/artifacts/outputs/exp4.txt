@@ -1,0 +1,17 @@
+(a) resonance: measured E vs full residue at s=1/2
+zero          N     E measured        residue   diff/sqrtN
+   1       2000       -1913.56       -1888.88      -0.5517
+   1      20000       -7439.63       -7484.99       0.3207
+   1     200000      -28253.44      -28450.36       0.4403
+   2       2000        -977.55        -959.58      -0.4017
+   2      20000       -3789.27       -3770.37      -0.1337
+   2     200000      -13728.16      -14250.07       1.1670
+   3       2000        -688.52        -671.16      -0.3883
+   3      20000       -2580.17       -2627.85       0.3371
+   3     200000      -10077.74       -9908.39      -0.3787
+(b) Gaussian r-average around gamma_1
+sw=0.30  prediction I/sqrtN -> -14.5853
+   N=   2000  I=     -636.06  I/sqrtN= -14.2228
+   N=  20000  I=    -2006.98  I/sqrtN= -14.1915
+   N= 200000  I=    -6501.76  I/sqrtN= -14.5384
+python3 scripts/exp4_resonance_residue_and_average.py  13.07s user 0.17s system 99% cpu 13.319 total

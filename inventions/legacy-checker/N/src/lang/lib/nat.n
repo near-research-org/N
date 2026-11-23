@@ -1,0 +1,32 @@
+-- Counting along the ticks (S1). A tick is a chain: () is the first tick, (T) the next. Counting numbers
+-- start at one (the first tick). plus and times are defined by the tick: adding the next tick is one more
+-- tick. Induction runs along the tick line.
+module nat
+uses logic placement
+mark tick le
+function plus times pow size
+
+rule tick.one (time): |- tick(())
+rule tick.next (time): tick(T) |- tick((T))
+-- Induction along the ticks: if P holds at the first tick, and a checked theorem shows it passes from
+-- each tick to the next, it holds at every tick.
+rule tick.induct (time): P[()], [P[T], tick(T) |- P[(T)]], tick(Z) |- P[Z] fresh T
+
+rule plus.one (library): |- eq(plus(A, ()), (A))
+rule plus.next (library): |- eq(plus(A, (B)), (plus(A, B)))
+rule times.one (library): |- eq(times(A, ()), A)
+rule times.next (library): |- eq(times(A, (B)), plus(times(A, B), A))
+
+
+-- powers: pow(A, ()) is A, pow(A, (K)) multiplies by A once more (counting from the first tick)
+rule pow.one (library): |- eq(pow(A, ()), A)
+rule pow.next (library): |- eq(pow(A, (K)), times(pow(A, K), A))
+
+-- order: le(A, B), A comes at or before B on the tick line
+rule le.refl (library): |- le(A, A)
+rule le.next (library): le(A, B) |- le(A, (B))
+inductive le by le.refl, le.next
+
+-- size(S): one more than the number of petals of S, as a tick (() has size (), the first tick)
+rule size.nil (library): |- eq(size(()), ())
+rule size.add (library): |- eq(size((Ss... X)), (size((Ss...))))

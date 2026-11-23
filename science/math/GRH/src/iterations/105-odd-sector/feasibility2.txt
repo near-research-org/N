@@ -1,0 +1,5 @@
+T =   100 N =   127: (i) even M_T lowest two -2.174855 +8.8008e-04   (ii') 2<a,M_T^-1 a> = 0.999452
+T =   200 N =   215: (i) even M_T lowest two -2.172455 +9.1920e-04   (ii') 2<a,M_T^-1 a> = 0.999381
+T =   400 N =   391: (i) even M_T lowest two -2.171409 +9.3413e-04   (ii') 2<a,M_T^-1 a> = 0.999353
+T =   800 N =   743: (i) even M_T lowest two -2.170947 +9.4029e-04   (ii') 2<a,M_T^-1 a> = 0.999342
+T =  1600 N =  1446: (i) even M_T lowest two -2.170740 +9.4292e-04   (ii') 2<a,M_T^-1 a> = 0.999337

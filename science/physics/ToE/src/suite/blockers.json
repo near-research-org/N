@@ -1,0 +1,268 @@
+[
+ {
+  "rule": "Charge (partly unblocked)",
+  "question": "Charge as outward/inward arrows and colour as the frame's axes give the signs, the thirds, the Z6 and confinement. 8 gluons come from axes that are themselves spins. Left: the quark pull weakening at short range, and the electric force's falloff and exact values together.",
+  "rows": [
+   {
+    "test": "the quark pull weakening at short range (asymptotic freedom)",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "exact charge values",
+    "verdict": "PARTIAL"
+   }
+  ]
+ },
+ {
+  "rule": "Strengths (partly unblocked)",
+  "question": "Spins compose (Pedro). Spins composing with themselves (the hierarchy, start 2 forced) give 137 and 2¹²⁷ + 136, a fixed count so G does not drift. Left: why the counts are the strengths' inverses, the small corrections (+0.026%, −0.49%), G_F.",
+  "rows": [
+   {
+    "test": "weak strength (Fermi constant), W and Z masses, mixing angle",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "gravity steady in time",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "strengths from spins composing with themselves (combinatorial hierarchy, Parker-Rhodes 1961), built over Z2",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "strengths of the forces: α = 1/137, gravity 10³⁶× weaker, unification",
+    "verdict": "OPEN"
+   }
+  ]
+ },
+ {
+  "rule": "Masses (partly unblocked)",
+  "question": "Mass is spin (Pedro). Three generations as one spin along the frame's three axes with the lock's equal split give Koide's ⅔ and the τ mass. Left: the base energy A² = 313.85 MeV (the proton's third) and the phase 2/9; the light quarks; the W, Z and Higgs.",
+  "rows": [
+   {
+    "test": "the lepton spin's base energy and phase",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "W and Z: spin 1 with mass, W's g ≈ 2",
+    "verdict": "OPEN"
+   }
+  ]
+ },
+ {
+  "rule": "The weak rule (partly unblocked)",
+  "question": "The weak force is the frame flipping within the left lock: charge ±1, colour kept, left only, one strength. Left: why the flip's carrier is heavy (80 / 91 GeV, hence the short range), its strength G_F, and the beam/bottle neutron puzzle.",
+  "rows": [
+   {
+    "test": "neutron lifetime (beam vs bottle)",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "pion mass",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "range (force at 10× vs 1× the W length)",
+    "verdict": "OPEN"
+   }
+  ]
+ },
+ {
+  "rule": "Emission (unblocked)",
+  "question": "Orbits come together because energy flows into the field's many modes (second law). The amount: the kink carried at c (Larmor's 2/3), and for gravity 2² × the electric quadrupole because the carrier is locked spin (Einstein's 1/45). The reciprocity step is reduced to F1 + action = reaction (N 092). Left: the static 2× pull carrying over to the oscillating coupling (the ρ + 3p premise).",
+  "rows": [
+   {
+    "test": "orbit shrinking rate (Hulse–Taylor, Double Pulsar)",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "GW170817 arrival",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "radiation (antennas, Larmor)",
+    "verdict": "PASS*"
+   }
+  ]
+ },
+ {
+  "rule": "Clocks in a pull (unblocked)",
+  "question": "Time is energy and everything weighs its energy at every height: clocks run at e^(Φ/c²), GPS and Pound–Rebka pass, and there is no horizon. Left: whether a horizonless object stays dark enough (Sgr A*), ringdowns.",
+  "rows": [
+   {
+    "test": "clocks in a pull (gravitational redshift, GPS, Pound-Rebka)",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "black-hole horizon",
+    "verdict": "PARTIAL"
+   }
+  ]
+ },
+ {
+  "rule": "The vacuum's effect (partly unblocked)",
+  "question": "The far universe's field jiggling each loop at half a quantum per mode gives the Lamb shift. Left: the size of g − 2 from the same jiggle; why locking gives exact chunks.",
+  "rows": [
+   {
+    "test": "chunking from locking (compass toy)",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "g − 2 anomaly",
+    "verdict": "OPEN"
+   }
+  ]
+ },
+ {
+  "rule": "The leftover nuclear force (partly unblocked)",
+  "question": "Nothing passes between nucleons; close spins slow down, and the lost spin is the binding (Pedro). It acts on overlap of the quark loops (range 1.29 fm, nuclear size 1.29 A^(1/3)). Left: how much the spins slow on overlap (78 MeV at contact for the deuteron).",
+  "rows": [
+   {
+    "test": "range of the nuclear force: nucleons' quark loops touching",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "deuteron binding",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "nuclear binding per nucleon, 17 nuclei from C-12 to U-238 (touching nucleons)",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "spin dependence of the nuclear force",
+    "verdict": "PARTIAL"
+   }
+  ]
+ },
+ {
+  "rule": "The whole universe",
+  "question": "The far universe turns spins like a field on a compass (Pedro), and the late push is the spin force pushing from structure. Dark matter is spin energy light cannot see (Pedro): neutral, reversed-hand spins. Left: what keeps the push constant per volume; how much dark spin energy (5.4×) and why it is cold; the eras' switch times.",
+  "rows": [
+   {
+    "test": "c from the pull of the whole universe",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "supernova distances (Pantheon+, 1580 SNe)",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "CMB release and first acoustic peak",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "late push as the spin force's push from structure (Pedro): push per volume ~ aⁿ",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "how much dark spin energy there is, and why it is cold",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "FIT: three birth-rule reaches (exponents ½, 0.624, 1 fixed; two switches fitted)",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "Hubble tension",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "lithium-7",
+    "verdict": "OPEN"
+   }
+  ]
+ },
+ {
+  "rule": "Inside hadrons",
+  "question": "What sets the quark pull's strength σ (0.18 GeV² is put in), and why a quark's inside mass depends on how many quarks share the pull (strange looks heavier in baryons than in mesons)?",
+  "rows": [
+   {
+    "test": "electric part of the neutron − proton mass difference",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "charmonium spacing (c c̄)",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "baryon masses (N, Δ, Λ, Σ, Σ*, Ξ, Ξ*, Ω) from meson quark masses + magnet rule",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "hadron masses (catalogue): heavy pairs, heavy-light, light lines, baryons",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "confinement (force at 1 fm vs 0.2 fm)",
+    "verdict": "PARTIAL"
+   }
+  ]
+ },
+ {
+  "rule": "Two linked spins",
+  "question": "How do two spins that came from one source stay correlated (CHSH 2√2) through the instantaneous force, without signalling?",
+  "rows": [
+   {
+    "test": "two linked spins (CHSH): one shared frame in one universal now",
+    "verdict": "PASS*"
+   }
+  ]
+ },
+ {
+  "rule": "The hand (partly unblocked)",
+  "question": "Why left: the first spin's hand, amplified by composition into full domination (Pedro). Left: why more matter than antimatter (a tiny 6e-10 leftover, not domination), why the strong force shows no CP violation.",
+  "rows": [
+   {
+    "test": "matter over antimatter",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "strong CP (no CP violation in the strong force)",
+    "verdict": "OPEN"
+   }
+  ]
+ },
+ {
+  "rule": "Blocked on F3 / R-rules (the mathematics is open; N 092-093, 2026-11-06)",
+  "question": "Bound and composite states focus energy into a small window. How much may focus is F3, no focusing. N has F3 only for finite clocks, as a paper theorem: λ ≤ B·|S|/L, an uncertainty-type bound. The growing-time weighted form (Near's Ring Conjecture) and R1–R3 are OPEN, so the numbers these rows lack stay undetermined: the slowing on overlap, the quark pull σ and the inside quark mass, screening, the 1S Lamb shift. Nothing here is claimed derived. Checker rows that fail and wait on this: nuclear.binding_per_nucleon.* (17 rows), particle.{proton,neutron}.mass, particle.proton.charge_radius, particle.alpha.charge_radius, particle.{proton,neutron,deuteron,triton,helion}.magnetic_moment, atomic.ionization.he.neutral, atomic.hydrogen_1s2s_2013 (1S Lamb shift), and the pdg.* hadron masses. Not on F3 (an approximation: electroweak loops): weak.z.leptonic_width_lep2006, particle.tau.lifetime, particle.neutron.lifetime.",
+  "rows": [
+   {
+    "test": "proton mass: three quarks at c on a Y of rotating pulls, spin ½",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "proton size: quarks as lock loops (radius ħ/mc) in a quark + diquark",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "proton and neutron magnetism",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "baryon masses (N, Δ, Λ, Σ, Σ*, Ξ, Ξ*, Ω) from meson quark masses + magnet rule",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "helium ground state (wave mechanics from the lock's clock)",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "range of the nuclear force: nucleons' quark loops touching",
+    "verdict": "PARTIAL"
+   },
+   {
+    "test": "deuteron binding",
+    "verdict": "OPEN"
+   },
+   {
+    "test": "nuclear binding per nucleon, 17 nuclei from C-12 to U-238 (touching nucleons)",
+    "verdict": "PASS*"
+   },
+   {
+    "test": "hadron masses (catalogue): heavy pairs, heavy-light, light lines, baryons",
+    "verdict": "PARTIAL"
+   }
+  ]
+ }
+]

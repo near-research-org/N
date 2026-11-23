@@ -1,0 +1,40 @@
+Running the first experiment now: it compares uniform-trace tallies against the Selberg–Delange main terms.
+
+All experiments are done. I'm writing research.md now.
+
+I wrote `research.md`, along with four scripts and their saved outputs. Nothing here proves RH, so I wrote no `proof_claim.json`, and no accepted theory was touched.
+
+**Main idea: give each prime an angle of t·log p.** Set `c_p = 2cos(t log p) = p^{it} + p^{-it}`. These traces are real and lie in [−2, 2], so the audited birth update and mass identity apply unchanged.
+- **Identity:** the series becomes `ζ(s)/(ζ(s−it)ζ(s+it))`, and t = 0 is the original rule.
+- **Main term:** the tally follows `N/|ζ(1+it)|²`.
+- **What a zero does:** a zero β+iγ becomes, at t = γ, a real double pole at s = β. Its coefficient `ζ(β)/|ζ'(ρ)|²` is always negative, because ζ is negative on (0,1). So each zero shows up as a steady downward drift in the walk at its own angle.
+- **Equivalence (paper proof, unaudited, uses Landau's theorem):** RH holds if and only if, for every t ≠ 0 and ε > 0, `G_t(N) ≥ N/|ζ(1+it)|² − C·N^{1/2+ε}`. This turns the missing bound into a one-sided lower bound for each angle.
+- **Caveat:** this is not logically stronger than the usual target. A one-sided Mertens bound at t = 0 already implies RH by the same argument. What's gained is a local, sign-definite mechanism and a working numerical detector.
+
+**Evidence (all run, N ≤ 10⁶):**
+- At t = γ₁ the predicted double-pole drift matches the measured one to a ratio of 0.999; at t = γ₂, 0.994.
+- At γ₁ the ratio stays between 0.98 and 1.04 for every N from 10³ to 10⁶, while M(N)/√N just oscillates.
+- Scanning t from 10 to 40 at N = 10⁵ finds dips at exactly the first six zero ordinates, with no false dips.
+- I checked the identity and mass formula directly for n ≤ 3000 (error about 3e−13).
+
+**Two barriers and one obstruction (all paper or standard arguments, none audited):**
+1. **Constant angles can't bridge c = 1 to c = 2.** By the Selberg–Delange theorem, the tally for a constant trace c is about `N(log N)^{−c}·H_c(1)/Γ(1−c)`. That main term vanishes only at whole-number c. So for every c strictly between 1 and 2 the tally is about N/(log N)^c, far above √N. Numerics agree, e.g. G/√N ≈ −19.7 at c = 1.25. This independently explains the earlier, unaudited interpolation barrier.
+2. **Positive masses can't see zeros.** At t = γ the mass series also gets a real pole, but its coefficient `ζ(β)²/|ζ'|²` is positive, the sign positivity allows. Any positivity route has to use the walk itself, not the divisor masses.
+3. **Expanding around t = 0 gives nothing for free.** The second t-derivative of the tally at t = 0 is again a Mertens-type sum, `Σ (μ * Λ·log)`.
+
+**Exact missing steps:**
+- Prove the one-sided bound for each angle; it is equivalent to RH, so this is the real gap.
+- Formalize the identity `f_t = 1 * μ_{it} * μ_{-it}` in Lean (looks elementary).
+- Formalizing the equivalence needs Landau's theorem; I didn't check whether Mathlib has it.
+- One possible route: average over angles with a positive kernel. That gives a positive-definite form in μ, coupled through ⌊N/ab⌋; the missing step is separating that coupling without losing positivity.
+
+**Limitations:**
+- The standard theorems (Selberg–Delange, Landau, the Perron bound under RH) are quoted from memory, with no source check and no novelty claim.
+- No Lean was run.
+- numpy isn't installed, so everything is pure Python plus mpmath 1.4.1.
+- All runs are deterministic, with no random seeds, and each finished in under 10 seconds.
+
+Files are in the working directory:
+- `research.md`
+- `scripts/`: `tracecore.py`, `exp0_identity_check.py`, `exp1_uniform_trace.py`, `exp2_arithmetic_angle.py`, `exp3_drift_profile.py`
+- `outputs/`: the saved output of each run

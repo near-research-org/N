@@ -1,0 +1,31 @@
+-- RH and GRH stated in N1 (GRH/src/iterations/082): the births' arrows, added along the ticks, stay within the
+-- equal split. Littlewood (1912): RH holds exactly when Σ_{n≤N} μ(n) = O(N^(1/2+ε)) for every ε > 0.
+-- Written natively, with N1's own counting (lib/nat.n): no imported arithmetic.
+module rh
+uses logic placement time arrows nat
+function mu arrowsto ex
+
+-- ∃ from ∀ and ¬ (ex is a defined function)
+rule ex.def (logic): |- eq(ex(B), not(all(not(B))))
+
+-- the arrow of a flower (S3, S1): home is pos; a new birth flips it; a birth already there gives no arrow
+rule mu.one (space): |- eq(mu(()), (pos))
+rule mu.new (space): notin(Y, (Xs...)) |- eq(mu((Xs... Y)), fl(mu((Xs...))))
+rule mu.again (time): in(Y, (Xs...)) |- eq(mu((Xs... Y)), ())
+
+-- the arrows of every tick up to tick T, merged (drawn: the flower the birth rule draws, lib/time.n)
+rule arrowsto.one (library): |- eq(arrowsto(()), (pos))
+rule arrowsto.next (library): drawn((T), F) |- eq(arrowsto((T)), (arrowsto(T)* mu(F)*))
+
+
+-- ∃, from ∀ and ¬ (ex is a defined function):
+-- RH in N1, natively (Littlewood's form): for every k there is C such that at every tick N the arrows of
+-- the ticks up to N split into a balanced part B and a remainder R with size(R)^(2k) ≤ C·N^(k+1).
+-- (∃ is written not(all(not(..))) and A-and-B is not(imp(A, not(B))); de Bruijn inside the body: _0 is R,
+-- _1 is B, _2 is N, _3 is C, _4 is k.)
+-- Its equivalence with Mathlib's RiemannHypothesis (lib/import_zeta.n) is Littlewood's theorem,
+-- classical and not formalized here (ε = 1/(2k)).
+target rh.littlewood: |- all(not(all(not(all(imp(tick(_0), not(all(not(not(all(not(not(imp(eq(arrowsto(_2), (_1* _0*)), not(not(imp(balanced(_1), not(le(pow(size(_0), plus(_4, _4)), times(_3, pow(_2, (_4))))))))))))))))))))))
+
+-- What N1 has checked toward it: tick.balance (each tick), drawn.balance (every reachable state) and
+-- whole.universe (all divisor arrows up to any tick leave exactly home), lib/arrows.n, lib/universe.n.

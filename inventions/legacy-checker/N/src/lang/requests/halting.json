@@ -1,0 +1,4 @@
+{
+  "modules": ["Mathlib.Computability.Halting"],
+  "roots": ["ComputablePred.halting_problem"]
+}

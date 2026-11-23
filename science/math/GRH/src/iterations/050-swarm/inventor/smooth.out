@@ -1,0 +1,9 @@
+y= 2: N=1e4: walk    +0 of      14 words | N=1e6: walk    +0 of      20 words | N=1e8: walk    +1 of      27 words
+y= 3: N=1e4: walk    +1 of      67 words | N=1e6: walk    +0 of     142 words | N=1e8: walk    +0 of     244 words
+y= 5: N=1e4: walk    +3 of     175 words | N=1e6: walk    +3 of     507 words | N=1e8: walk    +3 of    1105 words
+y= 7: N=1e4: walk    +0 of     338 words | N=1e6: walk    +5 of    1273 words | N=1e8: walk    +1 of    3427 words
+y=11: N=1e4: walk    -4 of     522 words | N=1e6: walk    +6 of    2432 words | N=1e8: walk    -2 of    7838 words
+y=13: N=1e4: walk    +1 of     733 words | N=1e6: walk   +12 of    4106 words | N=1e8: walk    +1 of   15519 words
+y=17: N=1e4: walk    +1 of     945 words | N=1e6: walk   +19 of    6179 words | N=1e8: walk    -7 of   26809 words
+y=19: N=1e4: walk    +5 of    1169 words | N=1e6: walk   +17 of    8751 words | N=1e8: walk   -22 of   42950 words
+y=23: N=1e4: walk    +5 of    1385 words | N=1e6: walk    +4 of   11654 words | N=1e8: walk   -50 of   63768 words

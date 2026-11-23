@@ -1,0 +1,28 @@
+-- Universal facts about the birth rule, by induction over everything the rule reaches (st.induct).
+module birthrule
+uses time
+
+-- Every tick after the first draws a flower that is not the lone center: something always comes home
+-- or is born. (For all ticks, not a run.)
+theorem never.empty.c1: |- or(eq((), ()), not(eq((), ())))
+proof
+  1: eq.refl {A := ()}
+  2: or.l {A := eq((), ()); B := not(eq((), ()))} (1)
+qed
+
+theorem never.empty.c2: pre(Tc2, (Qc2 Psc2...), (Dsc2...), Kc2) |- or(eq(Tc2, ()), not(eq((Qc2 Psc2...), ())))
+proof
+  1: petal.not.home {X := Qc2; Xs := {Psc2...}}
+  2: or.r {A := eq(Tc2, ()); B := not(eq((Qc2 Psc2...), ()))} (1)
+qed
+
+theorem never.empty.c3: pre(Tc3, (), (Dsc3...), Kc3), st(Kc3, Wc3, Esc3, Jc3), or(eq(Kc3, ()), not(eq(Wc3, ()))) |- or(eq(Tc3, ()), not(eq((Wc3), ())))
+proof
+  1: petal.not.home {X := Wc3; Xs := {}}
+  2: or.r {A := eq(Tc3, ()); B := not(eq((Wc3), ()))} (1)
+qed
+
+theorem never.empty: st(T, F, Cs, K) |- or(eq(T, ()), not(eq(F, ())))
+proof
+  1: st.induct {Ind := or(eq(_3, ()), not(eq(_2, ()))); Z1 := T; Z2 := F; Z3 := Cs; Z4 := K; Tc2 := Tc2; Qc2 := Qc2; Psc2 := {Psc2...}; Dsc2 := {Dsc2...}; Kc2 := Kc2; Tc3 := Tc3; Dsc3 := {Dsc3...}; Kc3 := Kc3; Wc3 := Wc3; Esc3 := Esc3; Jc3 := Jc3} (h1, never.empty.c1, never.empty.c2, never.empty.c3)
+qed

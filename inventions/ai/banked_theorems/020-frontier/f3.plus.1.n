@@ -1,0 +1,7 @@
+theorem f3.plus.1.byn1: |- eq(plus((), ()), (()))
+proof
+  n1: eq.refl {A := plus((), ())}
+  n2: plus.one {A := ()}
+  n3: eq.refl {A := (())}
+  n4: eq.trans {A := plus((), ()); B := (()); C := (())} (n2, n3)
+qed

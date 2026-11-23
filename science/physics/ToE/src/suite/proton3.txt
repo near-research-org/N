@@ -1,0 +1,7 @@
+quark loop 0.643 fm, Y side 0.371 fm
+d from the neutron: d = 1.022 fm -> proton 0.873 fm (0.8409), neutron r^2 -0.1161 fm^2 (-0.1161)
+    diquark spread s = 0.000 fm: electricity 0.82 MeV toward the proton (lattice 0.58 +- 0.16); m_n - m_p = 1.72 MeV with d - u = 2.54 (1.293)
+    diquark spread s = 0.371 fm: electricity 0.82 MeV toward the proton (lattice 0.58 +- 0.16); m_n - m_p = 1.72 MeV with d - u = 2.54 (1.293)
+d = loop + Y side (no fit): d = 1.014 fm -> proton 0.869 fm (0.8409), neutron r^2 -0.1142 fm^2 (-0.1161)
+    diquark spread s = 0.000 fm: electricity 0.83 MeV toward the proton (lattice 0.58 +- 0.16); m_n - m_p = 1.71 MeV with d - u = 2.54 (1.293)
+    diquark spread s = 0.371 fm: electricity 0.82 MeV toward the proton (lattice 0.58 +- 0.16); m_n - m_p = 1.72 MeV with d - u = 2.54 (1.293)

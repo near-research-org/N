@@ -1,0 +1,4 @@
+T =   100: 1 + 2<a, M_T^-1 a> = -3.7230e-08  (needs <= 0; unrestricted value -4.25e-8)
+T =   400: 1 + 2<a, M_T^-1 a> = -4.1665e-08  (needs <= 0; unrestricted value -4.25e-8)
+T =  1600: 1 + 2<a, M_T^-1 a> = -4.2268e-08  (needs <= 0; unrestricted value -4.25e-8)
+T =  3200: 1 + 2<a, M_T^-1 a> = -4.2346e-08  (needs <= 0; unrestricted value -4.25e-8)

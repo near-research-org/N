@@ -1,0 +1,2 @@
+'FTNCRRateTable.rateTable_iff_CR' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNCRRateTable.RH_iff_rateTable_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]

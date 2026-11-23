@@ -1,0 +1,112 @@
+{
+  "records": [
+    {
+      "name": "child-order",
+      "claim": {
+        "kind": "placement",
+        "left": "((())())",
+        "right": "(()(()))"
+      },
+      "proof": {
+        "rule": "shape"
+      }
+    },
+    {
+      "name": "reverse-order",
+      "claim": {
+        "kind": "placement",
+        "left": "(()(()))",
+        "right": "((())())"
+      },
+      "proof": {
+        "rule": "symm",
+        "from": "child-order"
+      }
+    },
+    {
+      "name": "round-trip",
+      "claim": {
+        "kind": "placement",
+        "left": "((())())",
+        "right": "((())())"
+      },
+      "proof": {
+        "rule": "trans",
+        "first": "child-order",
+        "second": "reverse-order"
+      }
+    },
+    {
+      "name": "new-center",
+      "claim": {
+        "kind": "placement",
+        "left": "(((())()))",
+        "right": "((()(())))"
+      },
+      "proof": {
+        "rule": "wrap",
+        "from": "child-order"
+      }
+    },
+    {
+      "name": "merge-centers",
+      "claim": {
+        "kind": "placement",
+        "left": "((())()()(()))",
+        "right": "(()(())(())())"
+      },
+      "proof": {
+        "rule": "merge",
+        "first": "child-order",
+        "second": "reverse-order"
+      }
+    },
+    {
+      "name": "line-seven-eight",
+      "claim": {
+        "kind": "next",
+        "left": "((()()))",
+        "right": "(()()())"
+      },
+      "proof": {
+        "rule": "hole",
+        "name": "agreeing-line.7-to-8"
+      }
+    },
+    {
+      "name": "line-reordered",
+      "claim": {
+        "kind": "next",
+        "left": "((())())",
+        "right": "((()()))"
+      },
+      "proof": {
+        "rule": "hole",
+        "name": "agreeing-line.6-to-7"
+      }
+    },
+    {
+      "name": "same-line-record",
+      "claim": {
+        "kind": "next",
+        "left": "(()(()))",
+        "right": "((()()))"
+      },
+      "proof": {
+        "rule": "transport",
+        "from": "line-reordered"
+      }
+    },
+    {
+      "name": "nested-order",
+      "claim": {
+        "kind": "placement",
+        "left": "(((())()))",
+        "right": "((()(())))"
+      },
+      "proof": {
+        "rule": "shape"
+      }
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+-- Rolling arrows: the pull at a rhythm, carried by the movie (lib/play.n).
+-- Two pulls ride along with the frames:
+--   tmert(T, M)    the ticks' own arrows: tick n's flower carries mu(F) (S3: pos for an even count of
+--                  distinct births, neg for an odd count, none when a birth repeats), and M is their pull
+--                  up to T. Classically M is the Mertens sum: sum over n <= T of mu(n).
+--   reel(T, R, X)  the rolled arrows: the 4-clock (the birth 2 at depth two, coming home every 4 ticks)
+--                  rolls one click per tick and reads R in r0..r3. Its reading turns tick n's arrow: kept
+--                  at r1, flipped at r3, none at r0 and r2. That is chi_4, the first real character, and X
+--                  is the pull of the rolled arrows: sum over n <= T of chi_4(n) mu(n).
+-- RH and GRH (for chi_4) are statements about every frame: the pull cancels down to the equal split,
+-- a remainder of size about sqrt(tick). They are targets: stated, never rules, not proved.
+module roll
+uses play rh twisted
+mark tmert reel r0 r1 r2 r3
+function next4 tw4
+
+rule tm.one (force): |- tmert((), (pos))
+rule tm.next (force): tmert(T, M), frame((T), F, Cs, K, A) |- tmert((T), (M* mu(F)*))
+inductive tmert by tm.one, tm.next
+
+rule nx.0 (time): |- eq(next4(r0), r1)
+rule nx.1 (time): |- eq(next4(r1), r2)
+rule nx.2 (time): |- eq(next4(r2), r3)
+rule nx.3 (time): |- eq(next4(r3), r0)
+
+rule tw4.r1 (space): |- eq(tw4(r1, X), X)
+rule tw4.r3 (space): |- eq(tw4(r3, X), fl(X))
+rule tw4.r0 (space): |- eq(tw4(r0, X), ())
+rule tw4.r2 (space): |- eq(tw4(r2, X), ())
+
+rule reel.one (force): |- reel((), r1, (pos))
+rule reel.next (force): reel(T, R, X), eq(next4(R), R2), frame((T), F, Cs, K, A) |- reel((T), R2, (X* tw4(R2, mu(F))*))
+inductive reel by reel.one, reel.next
+
+-- RH in the movie: in every frame the ticks' own arrows cancel down to the equal split. For every k there is C
+-- such that at every tick N the pull M is a balanced part B and a remainder R with size(R)^(2k) <= C N^(k+1).
+-- (Littlewood: this is RH; it is rh.littlewood read on the frames.)
+target rh.movie: |- all(not(all(not(all(all(imp(tmert(_1, _0), not(all(not(not(all(not(not(imp(eq(_2, (_0* _1*)), not(not(imp(balanced(_1), not(le(pow(size(_0), plus(_5, _5)), times(_4, pow(_3, (_5)))))))))))))))))))))))
+
+-- GRH for chi_4 in the movie: the same for the rolled arrows.
+target grh4.movie: |- all(not(all(not(all(all(all(imp(reel(_2, _1, _0), not(all(not(not(all(not(not(imp(eq(_2, (_0* _1*)), not(not(imp(balanced(_1), not(le(pow(size(_0), plus(_6, _6)), times(_5, pow(_4, (_6))))))))))))))))))))))))
+
+-- ---- what survives every tick, rolled: the turned divisor arrows of everything within reach are home ----
+-- tpull(T, Y): every tick's divisor arrows, each given the turn of the 4-clock's reading at that tick.
+-- Classically: sum over n <= T of sum_{d|n} mu(d) chi(d) chi(n/d) = 1 (086's twisted whole universe).
+mark tpull
+rule tp.one (force): |- tpull((), (tw(r1, pos)))
+rule tp.next (force): tpull(T, Y), reel((T), R, X), frame((T), F, Cs, K, A) |- tpull((T), (Y* rot(R, dsg(F))*))
+inductive tpull by tp.one, tp.next
+
+theorem frame.nonempty.c1: |- or(eq((), ()), not(eq((), ())))
+proof
+  1: eq.refl {A := ()}
+  2: or.l {A := eq((), ()); B := not(eq((), ()))} (1)
+qed
+
+theorem frame.nonempty.c2: frame(Tc2, Fc2, (Csc2...), Kc2, Ac2), pre((Tc2), (Qc2 Psc2...), (Dsc2...), Kc2), or(eq(Tc2, ()), not(eq(Fc2, ()))) |- or(eq((Tc2), ()), not(eq((Qc2 Psc2...), ())))
+proof
+  1: petal.not.home {X := Qc2; Xs := {Psc2...}}
+  2: or.r {A := eq((Tc2), ()); B := not(eq((Qc2 Psc2...), ()))} (1)
+qed
+
+theorem frame.nonempty.c3: frame(Tc3, Fc3, (Csc3...), Kc3, Ac3), pre((Tc3), (), (Dsc3...), Kc3), frame(Kc3, Wc3, Esc3, Jc3, Bc3), or(eq(Tc3, ()), not(eq(Fc3, ()))), or(eq(Kc3, ()), not(eq(Wc3, ()))) |- or(eq((Tc3), ()), not(eq((Wc3), ())))
+proof
+  1: petal.not.home {X := Wc3; Xs := {}}
+  2: or.r {A := eq((Tc3), ()); B := not(eq((Wc3), ()))} (1)
+qed
+
+theorem frame.nonempty: frame(T, F, Cs, K, A) |- or(eq(T, ()), not(eq(F, ())))
+proof
+  1: frame.induct {Ind := or(eq(_4, ()), not(eq(_3, ()))); Z1 := T; Z2 := F; Z3 := Cs; Z4 := K; Z5 := A; Tc2 := Tc2; Fc2 := Fc2; Csc2 := {Csc2...}; Kc2 := Kc2; Ac2 := Ac2; Qc2 := Qc2; Psc2 := {Psc2...}; Dsc2 := {Dsc2...}; Tc3 := Tc3; Fc3 := Fc3; Csc3 := {Csc3...}; Kc3 := Kc3; Ac3 := Ac3; Dsc3 := {Dsc3...}; Wc3 := Wc3; Esc3 := Esc3; Jc3 := Jc3; Bc3 := Bc3} (h1, frame.nonempty.c1, frame.nonempty.c2, frame.nonempty.c3)
+qed
+
+theorem later.home: eq((T), ()), not(eq((T), ())) |- not(eq(F, ()))
+proof
+  1: absurd {A := eq((T), ()); B := not(eq(F, ()))} (h1, h2)
+qed
+
+theorem later.same: not(eq(F, ())), not(eq((T), ())) |- not(eq(F, ()))
+proof
+  1: id {A := not(eq(F, ()))}
+  2: mp {A := not(eq(F, ())); B := not(eq(F, ()))} (h1, 1)
+qed
+
+theorem later.nonempty: frame((T), F, Cs, K, A) |- not(eq(F, ()))
+proof
+  1: frame.nonempty {T := (T); F := F; Cs := Cs; K := K; A := A} (h1)
+  2: petal.not.home {X := T; Xs := {}}
+  3: or.elim {A := eq((T), ()); B := not(eq(F, ())); C := not(eq(F, ()))} (1, later.home[2], later.same[2])
+qed
+
+theorem rolled.home: eq(F, ()), not(eq(F, ())) |- tbalanced(rot(R, dsg(F)))
+proof
+  1: absurd {A := eq(F, ()); B := tbalanced(rot(R, dsg(F)))} (h1, h2)
+qed
+
+theorem rolled.same: tbalanced(rot(R, dsg(F))), not(eq(F, ())) |- tbalanced(rot(R, dsg(F)))
+proof
+  1: id {A := tbalanced(rot(R, dsg(F)))}
+  2: mp {A := tbalanced(rot(R, dsg(F))); B := tbalanced(rot(R, dsg(F)))} (h1, 1)
+qed
+
+theorem rolled.bal: frame((T), F, Cs, K, A) |- tbalanced(rot(R, dsg(F)))
+proof
+  1: later.nonempty {T := T; F := F; Cs := Cs; K := K; A := A} (h1)
+  2: tick.twisted.balance {Z := F; R := R}
+  3: or.elim {A := eq(F, ()); B := tbalanced(rot(R, dsg(F))); C := tbalanced(rot(R, dsg(F)))} (2, rolled.home[1], rolled.same[1])
+qed
+
+theorem tbal.union.c1: tbalanced(X) |- tbalanced((X* ()*))
+proof
+  1: splice.id {X := X}
+  2: eq.symm {A := (X*); B := X} (1)
+  3: eq.subst {A := X; B := (X*); P := tbalanced(_)} (2, h1)
+qed
+
+theorem tbal.union.c2: tbalanced((Ssc2...)), tbalanced((X* Ssc2...)), tbalanced(X) |- tbalanced((X* Ssc2... tw(Rc2, pos) tw(Rc2, neg)))
+proof
+  1: tbal.pair {Ss := {X* Ssc2...}; R := Rc2} (h2)
+qed
+
+theorem tbal.union: tbalanced(X), tbalanced(Y) |- tbalanced((X* Y*))
+proof
+  1: tbalanced.induct {Ind := tbalanced((X* _*)); Z1 := Y; Ssc2 := {Ssc2...}; Rc2 := Rc2} (h2, tbal.union.c1[h1], tbal.union.c2[h1])
+qed
+
+theorem tpull.c1: |- tbalanced(((tw(r1, pos))* tw(r1, neg)))
+proof
+  1: tbal.nil {}
+  2: tbal.pair {Ss := {}; R := r1} (1)
+qed
+
+theorem tpull.c2: tpull(Tc2, Yc2), reel((Tc2), Rc2, Xc2), frame((Tc2), Fc2, Csc2, Kc2, Ac2), tbalanced((Yc2* tw(r1, neg))) |- tbalanced(((Yc2* rot(Rc2, dsg(Fc2))*)* tw(r1, neg)))
+proof
+  1: rolled.bal {T := Tc2; F := Fc2; Cs := Csc2; K := Kc2; A := Ac2; R := Rc2} (h3)
+  2: tbal.union {X := (Yc2* tw(r1, neg)); Y := rot(Rc2, dsg(Fc2))} (h4, 1)
+qed
+
+-- in every frame, the rolled divisor arrows of everything within reach cancel down to home
+theorem tpull.home: tpull(T, Y) |- tbalanced((Y* tw(r1, neg)))
+proof
+  1: tpull.induct {Ind := tbalanced((_0* tw(r1, neg))); Z1 := T; Z2 := Y; Tc2 := Tc2; Yc2 := Yc2; Rc2 := Rc2; Xc2 := Xc2; Fc2 := Fc2; Csc2 := Csc2; Kc2 := Kc2; Ac2 := Ac2} (h1, tpull.c1, tpull.c2)
+qed

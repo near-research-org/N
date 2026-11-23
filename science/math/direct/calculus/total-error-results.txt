@@ -1,0 +1,7 @@
+x =       100: product -0.1945   births -0.8761
+x =      1000: product -0.0677   births -0.8939
+x =     10000: product -0.0173   births -0.8373
+x =    100000: product +0.0010   births -0.7795
+x =   1000000: product +0.0061   births -0.7398
+x =  10000000: product +0.0061   births -0.7159
+over 100..10000000: product between -0.1986 and +0.0179; births between -0.9206 and -0.7089

@@ -1,0 +1,882 @@
+-- From a signal to its pairs: Parseval for every clock, from raw signals.
+-- A signal on the Q-clock: rd(K, Kst, G) for each reading: K is the reading (a tick), Kst its mirror (K + Kst is a whole
+-- turn, S6), G the pull read there. Rhythm A turns reading K by A K clicks. Its energy is the turned pull composed with
+-- its mirror (S3: turns add, masses multiply): every pair of readings k, k' lands at the turn A k + A k'st with mass
+-- mul(G_k, G_k'). ens(A, X, Y, Q) writes that composite out; esum(N, X, Q) adds the rhythms 1..N.
+-- pcp(X, Y): the pairs of a signal, pr(K + K'st, mul(G, G')). signal.parseval: for every Q, the energies of the Q rhythms
+-- of the signal are the home part of its pairs plus null walks.
+module signal
+uses parseval edge
+mark rd sig far dsig
+function ens rws esum pcp prow en col rem
+
+rule sig.nil (library): |- sig(())
+rule sig.add (library): sig((Ss...)), tick(K), tick(Kst) |- sig((Ss... rd(K, Kst, G)))
+inductive sig by sig.nil, sig.add
+
+rule ens.nil (force): |- eq(ens(A, (), Y, Q), ())
+rule ens.add (force): |- eq(ens(A, (Ss... rd(K, Kst, G)), Y, Q), (ens(A, (Ss...), Y, Q)* rws(A, K, G, Y, Q)*))
+rule rws.nil (force): |- eq(rws(A, K, G, (), Q), ())
+rule rws.add (force): |- eq(rws(A, K, G, (Ss... rd(K2, K2st, G2)), Q), (rws(A, K, G, (Ss...), Q)* at(it(plus(times(K, A), times(K2st, A)), ck(Q, Q)), mul(G, G2))))
+rule esum.one (library): |- eq(esum((), X, Q), ens((), X, X, Q))
+rule esum.next (library): |- eq(esum((N), X, Q), (esum(N, X, Q)* ens((N), X, X, Q)*))
+rule pcp.nil (library): |- eq(pcp((), Y), ())
+rule pcp.add (library): |- eq(pcp((Ss... rd(K, Kst, G)), Y), (pcp((Ss...), Y)* prow(K, G, Y)*))
+rule prow.nil (library): |- eq(prow(K, G, ()), ())
+rule prow.add (library): |- eq(prow(K, G, (Ss... rd(K2, K2st, G2))), (prow(K, G, (Ss...))* pr(plus(K, K2st), mul(G, G2))))
+
+-- A proper signal (dsig): each reading has its mirror (K + Kst is a whole turn) and sits apart from every earlier reading
+-- on the clock (far: K's place differs from each earlier reading's place). en(X, Q): Q copies of each reading's energy.
+-- col(X, K2st, G2): the pairs of every reading of X with one more reading.
+rule far.nil (library): tick(K2), tick(K2st), eq(it(plus(K2, K2st), ck(Q, Q)), ck(Q, Q)) |- far(Q, K2, K2st, ())
+rule far.add (library): far(Q, K2, K2st, (Ss...)), tick(K), tick(Kst), eq(it(plus(K, Kst), ck(Q, Q)), ck(Q, Q)), not(eq(it(K, ck(Q, Q)), it(K2, ck(Q, Q)))) |- far(Q, K2, K2st, (Ss... rd(K, Kst, G)))
+inductive far by far.nil, far.add
+rule dsig.nil (library): |- dsig(Q, ())
+rule dsig.add (library): dsig(Q, (Ss...)), far(Q, K, Kst, (Ss...)) |- dsig(Q, (Ss... rd(K, Kst, G)))
+inductive dsig by dsig.nil, dsig.add
+rule en.nil (library): |- eq(en((), Q), ())
+rule en.add (library): |- eq(en((Ss... rd(K, Kst, G)), Q), (en((Ss...), Q)* hom(Q, mul(G, G), Q)*))
+rule col.nil (library): |- eq(col((), K2st, G2), ())
+rule col.add (library): |- eq(col((Ss... rd(K, Kst, G)), K2st, G2), (col((Ss...), K2st, G2)* pr(plus(K, K2st), mul(G, G2))))
+-- rem: the clicks a clock state has left before home (reading a state back; it tells states apart).
+rule rem.ck (library): |- eq(rem(ck(R, Q)), R)
+
+theorem plus.tick.base: tick(A) |- tick(plus(A, ()))
+proof
+  c1: plus.one {A := A}
+  c2: tick.next {T := A} (h1)
+  c3: eq.symm {A := plus(A, ()); B := (A)} (c1)
+  c4: eq.subst {A := (A); B := plus(A, ()); P := tick(_0)} (c3, c2)
+qed
+
+theorem plus.tick.step: tick(plus(A, T)), tick(T) |- tick(plus(A, (T)))
+proof
+  c1: tick.next {T := plus(A, T)} (h1)
+  c2: plus.next {A := A; B := T}
+  c3: eq.symm {A := plus(A, (T)); B := (plus(A, T))} (c2)
+  c4: eq.subst {A := (plus(A, T)); B := plus(A, (T)); P := tick(_0)} (c3, c1)
+qed
+
+theorem plus.tick: tick(A), tick(Z) |- tick(plus(A, Z))
+proof
+  c1: plus.tick.base {A := A} (h1)
+  c2: tick.induct {P := tick(plus(A, _0)); T := T; Z := Z} (c1, plus.tick.step, h2)
+qed
+
+theorem times.tick.base: tick(A) |- tick(times(A, ()))
+proof
+  c1: times.one {A := A}
+  c2: eq.symm {A := times(A, ()); B := A} (c1)
+  c3: eq.subst {A := A; B := times(A, ()); P := tick(_0)} (c2, h1)
+qed
+
+theorem times.tick.step: tick(times(A, T)), tick(T), tick(A) |- tick(times(A, (T)))
+proof
+  c1: plus.tick {A := times(A, T); Z := A} (h1, h3)
+  c2: times.next {A := A; B := T}
+  c3: eq.symm {A := times(A, (T)); B := plus(times(A, T), A)} (c2)
+  c4: eq.subst {A := plus(times(A, T), A); B := times(A, (T)); P := tick(_0)} (c3, c1)
+qed
+
+theorem times.tick: tick(A), tick(Z) |- tick(times(A, Z))
+proof
+  c1: times.tick.base {A := A} (h1)
+  c2: tick.induct {P := tick(times(A, _0)); T := T; Z := Z} (c1, times.tick.step[h1], h2)
+qed
+
+theorem dist.base: |- eq(times(plus(X, Y), ()), plus(times(X, ()), times(Y, ())))
+proof
+  c1: eq.refl {A := times(plus(X, Y), ())}
+  c2: times.one {A := plus(X, Y)}
+  c3: eq.subst {A := times(plus(X, Y), ()); B := plus(X, Y); P := eq(times(plus(X, Y), ()), _0)} (c2, c1)
+  c4: eq.refl {A := plus(times(X, ()), times(Y, ()))}
+  c5: times.one {A := X}
+  c6: eq.subst {A := times(X, ()); B := X; P := eq(plus(times(X, ()), times(Y, ())), plus(_0, times(Y, ())))} (c5, c4)
+  c7: times.one {A := Y}
+  c8: eq.subst {A := times(Y, ()); B := Y; P := eq(plus(times(X, ()), times(Y, ())), plus(X, _0))} (c7, c6)
+  c9: eq.symm {A := plus(times(X, ()), times(Y, ())); B := plus(X, Y)} (c8)
+  c10: eq.trans {A := times(plus(X, Y), ()); B := plus(X, Y); C := plus(times(X, ()), times(Y, ()))} (c3, c9)
+qed
+
+theorem dist.step: eq(times(plus(X, Y), T), plus(times(X, T), times(Y, T))), tick(T), tick(X), tick(Y) |- eq(times(plus(X, Y), (T)), plus(times(X, (T)), times(Y, (T))))
+proof
+  c1: times.tick {A := X; Z := T} (h3, h2)
+  c2: times.tick {A := Y; Z := T} (h4, h2)
+  c3: plus.tick {A := X; Z := Y} (h3, h4)
+  c4: plus.tick {A := times(Y, T); Z := Y} (c2, h4)
+  c5: eq.refl {A := times(plus(X, Y), (T))}
+  c6: times.next {A := plus(X, Y); B := T}
+  c7: eq.subst {A := times(plus(X, Y), (T)); B := plus(times(plus(X, Y), T), plus(X, Y)); P := eq(times(plus(X, Y), (T)), _0)} (c6, c5)
+  c8: eq.subst {A := times(plus(X, Y), T); B := plus(times(X, T), times(Y, T)); P := eq(times(plus(X, Y), (T)), plus(_0, plus(X, Y)))} (h1, c7)
+  c9: plus.assoc {A := times(X, T); B := times(Y, T); Z := plus(X, Y)} (c3)
+  c10: eq.subst {A := plus(plus(times(X, T), times(Y, T)), plus(X, Y)); B := plus(times(X, T), plus(times(Y, T), plus(X, Y))); P := eq(times(plus(X, Y), (T)), _0)} (c9, c8)
+  c11: eq.refl {A := plus(times(X, (T)), times(Y, (T)))}
+  c12: times.next {A := X; B := T}
+  c13: eq.subst {A := times(X, (T)); B := plus(times(X, T), X); P := eq(plus(times(X, (T)), times(Y, (T))), plus(_0, times(Y, (T))))} (c12, c11)
+  c14: times.next {A := Y; B := T}
+  c15: eq.subst {A := times(Y, (T)); B := plus(times(Y, T), Y); P := eq(plus(times(X, (T)), times(Y, (T))), plus(plus(times(X, T), X), _0))} (c14, c13)
+  c16: plus.assoc {A := times(X, T); B := X; Z := plus(times(Y, T), Y)} (c4)
+  c17: eq.subst {A := plus(plus(times(X, T), X), plus(times(Y, T), Y)); B := plus(times(X, T), plus(X, plus(times(Y, T), Y))); P := eq(plus(times(X, (T)), times(Y, (T))), _0)} (c16, c15)
+  c18: plus.assoc {A := X; B := times(Y, T); Z := Y} (h4)
+  c19: eq.symm {A := plus(plus(X, times(Y, T)), Y); B := plus(X, plus(times(Y, T), Y))} (c18)
+  c20: eq.subst {A := plus(X, plus(times(Y, T), Y)); B := plus(plus(X, times(Y, T)), Y); P := eq(plus(times(X, (T)), times(Y, (T))), plus(times(X, T), _0))} (c19, c17)
+  c21: plus.comm {A := X; Z := times(Y, T)} (h3, c2)
+  c22: eq.subst {A := plus(X, times(Y, T)); B := plus(times(Y, T), X); P := eq(plus(times(X, (T)), times(Y, (T))), plus(times(X, T), plus(_0, Y)))} (c21, c20)
+  c23: plus.assoc {A := times(Y, T); B := X; Z := Y} (h4)
+  c24: eq.subst {A := plus(plus(times(Y, T), X), Y); B := plus(times(Y, T), plus(X, Y)); P := eq(plus(times(X, (T)), times(Y, (T))), plus(times(X, T), _0))} (c23, c22)
+  c25: eq.symm {A := plus(times(X, (T)), times(Y, (T))); B := plus(times(X, T), plus(times(Y, T), plus(X, Y)))} (c24)
+  c26: eq.trans {A := times(plus(X, Y), (T)); B := plus(times(X, T), plus(times(Y, T), plus(X, Y))); C := plus(times(X, (T)), times(Y, (T)))} (c10, c25)
+qed
+
+theorem dist: tick(X), tick(Y), tick(A) |- eq(times(plus(X, Y), A), plus(times(X, A), times(Y, A)))
+proof
+  c1: dist.base {X := X; Y := Y}
+  c2: tick.induct {P := eq(times(plus(X, Y), _0), plus(times(X, _0), times(Y, _0))); T := T; Z := A} (c1, dist.step[h1, h2], h3)
+qed
+
+theorem rhy.merge.c1: |- eq(rhy(A, (P1* ()*), Q), (rhy(A, P1, Q)* rhy(A, (), Q)*))
+proof
+  c1: eq.refl {A := rhy(A, (P1*), Q)}
+  c2: splice.id {X := P1}
+  c3: eq.subst {A := (P1*); B := P1; P := eq(rhy(A, (P1*), Q), rhy(A, _0, Q))} (c2, c1)
+  c4: eq.refl {A := (rhy(A, (), Q)* rhy(A, P1, Q)*)}
+  c5: rhy.nil {A := A; Q := Q}
+  c6: eq.subst {A := rhy(A, (), Q); B := (); P := eq((rhy(A, (), Q)* rhy(A, P1, Q)*), (rhy(A, P1, Q)* _0*))} (c5, c4)
+  c7: splice.id {X := rhy(A, P1, Q)}
+  c8: eq.subst {A := (rhy(A, P1, Q)*); B := rhy(A, P1, Q); P := eq((rhy(A, (), Q)* rhy(A, P1, Q)*), _0)} (c7, c6)
+  c9: eq.symm {A := (rhy(A, (), Q)* rhy(A, P1, Q)*); B := rhy(A, P1, Q)} (c8)
+  c10: eq.trans {A := rhy(A, (P1*), Q); B := rhy(A, P1, Q); C := (rhy(A, (), Q)* rhy(A, P1, Q)*)} (c3, c9)
+qed
+
+theorem rhy.merge.c2: pl((Ssc2...)), eq(rhy(A, (Ssc2... P1*), Q), (rhy(A, (Ssc2...), Q)* rhy(A, P1, Q)*)) |- eq(rhy(A, (P1* Ssc2... pr(Dc2, Mc2)), Q), (rhy(A, P1, Q)* rhy(A, (Ssc2... pr(Dc2, Mc2)), Q)*))
+proof
+  c1: eq.refl {A := rhy(A, (pr(Dc2, Mc2) Ssc2... P1*), Q)}
+  c2: rhy.add {A := A; Ss := {P1* Ssc2...}; D := Dc2; M := Mc2; Q := Q}
+  c3: eq.subst {A := rhy(A, (pr(Dc2, Mc2) Ssc2... P1*), Q); B := (at(walk(Dc2, A, ck(Q, Q)), Mc2) rhy(A, (Ssc2... P1*), Q)*); P := eq(rhy(A, (pr(Dc2, Mc2) Ssc2... P1*), Q), _0)} (c2, c1)
+  c4: eq.subst {A := rhy(A, (Ssc2... P1*), Q); B := (rhy(A, (Ssc2...), Q)* rhy(A, P1, Q)*); P := eq(rhy(A, (pr(Dc2, Mc2) Ssc2... P1*), Q), (at(walk(Dc2, A, ck(Q, Q)), Mc2) _0*))} (h2, c3)
+  c5: eq.refl {A := (rhy(A, (pr(Dc2, Mc2) Ssc2...), Q)* rhy(A, P1, Q)*)}
+  c6: rhy.add {A := A; Ss := {Ssc2...}; D := Dc2; M := Mc2; Q := Q}
+  c7: eq.subst {A := rhy(A, (pr(Dc2, Mc2) Ssc2...), Q); B := (at(walk(Dc2, A, ck(Q, Q)), Mc2) rhy(A, (Ssc2...), Q)*); P := eq((rhy(A, (pr(Dc2, Mc2) Ssc2...), Q)* rhy(A, P1, Q)*), (rhy(A, P1, Q)* _0*))} (c6, c5)
+  c8: eq.symm {A := (rhy(A, (pr(Dc2, Mc2) Ssc2...), Q)* rhy(A, P1, Q)*); B := (at(walk(Dc2, A, ck(Q, Q)), Mc2) rhy(A, (Ssc2...), Q)* rhy(A, P1, Q)*)} (c7)
+  c9: eq.trans {A := rhy(A, (pr(Dc2, Mc2) Ssc2... P1*), Q); B := (at(walk(Dc2, A, ck(Q, Q)), Mc2) rhy(A, (Ssc2...), Q)* rhy(A, P1, Q)*); C := (rhy(A, (pr(Dc2, Mc2) Ssc2...), Q)* rhy(A, P1, Q)*)} (c4, c8)
+qed
+
+theorem rhy.merge: pl(P2) |- eq(rhy(A, (P1* P2*), Q), (rhy(A, P1, Q)* rhy(A, P2, Q)*))
+proof
+  c1: pl.induct {Ind := eq(rhy(A, (_0* P1*), Q), (rhy(A, _0, Q)* rhy(A, P1, Q)*)); Z1 := P2; Ssc2 := {Ssc2...}; Dc2 := Dc2; Mc2 := Mc2} (h1, rhy.merge.c1, rhy.merge.c2)
+qed
+
+theorem pl.prow.c1: |- pl(prow(K, G, ()))
+proof
+  c1: pl.nil
+  c2: prow.nil {K := K; G := G}
+  c3: eq.symm {A := prow(K, G, ()); B := ()} (c2)
+  c4: eq.subst {A := (); B := prow(K, G, ()); P := pl(_0)} (c3, c1)
+qed
+
+theorem pl.prow.c2: sig((Ssc2...)), tick(Kc2), tick(Kstc2), pl(prow(K, G, (Ssc2...))) |- pl(prow(K, G, (Ssc2... rd(Kc2, Kstc2, Gc2))))
+proof
+  c1: splice.id {X := prow(K, G, (Ssc2...))}
+  c2: eq.symm {A := (prow(K, G, (Ssc2...))*); B := prow(K, G, (Ssc2...))} (c1)
+  c3: eq.subst {A := prow(K, G, (Ssc2...)); B := (prow(K, G, (Ssc2...))*); P := pl(_0)} (c2, h4)
+  c4: pl.add {Ss := {prow(K, G, (Ssc2...))*}; D := plus(K, Kstc2); M := mul(G, Gc2)} (c3)
+  c5: prow.add {K := K; G := G; Ss := {Ssc2...}; K2 := Kc2; K2st := Kstc2; G2 := Gc2}
+  c6: eq.symm {A := prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (pr(plus(K, Kstc2), mul(G, Gc2)) prow(K, G, (Ssc2...))*)} (c5)
+  c7: eq.subst {A := (pr(plus(K, Kstc2), mul(G, Gc2)) prow(K, G, (Ssc2...))*); B := prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)); P := pl(_0)} (c6, c4)
+qed
+
+theorem pl.prow: sig(Y) |- pl(prow(K, G, Y))
+proof
+  c1: sig.induct {Ind := pl(prow(K, G, _0)); Z1 := Y; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, pl.prow.c1, pl.prow.c2)
+qed
+
+theorem row.c1: |- eq(rws(A, K, G, (), Q), rhy(A, prow(K, G, ()), Q))
+proof
+  c1: eq.refl {A := rws(A, K, G, (), Q)}
+  c2: rws.nil {A := A; K := K; G := G; Q := Q}
+  c3: eq.subst {A := rws(A, K, G, (), Q); B := (); P := eq(rws(A, K, G, (), Q), _0)} (c2, c1)
+  c4: eq.refl {A := rhy(A, prow(K, G, ()), Q)}
+  c5: prow.nil {K := K; G := G}
+  c6: eq.subst {A := prow(K, G, ()); B := (); P := eq(rhy(A, prow(K, G, ()), Q), rhy(A, _0, Q))} (c5, c4)
+  c7: rhy.nil {A := A; Q := Q}
+  c8: eq.subst {A := rhy(A, (), Q); B := (); P := eq(rhy(A, prow(K, G, ()), Q), _0)} (c7, c6)
+  c9: eq.symm {A := rhy(A, prow(K, G, ()), Q); B := ()} (c8)
+  c10: eq.trans {A := rws(A, K, G, (), Q); B := (); C := rhy(A, prow(K, G, ()), Q)} (c3, c9)
+qed
+
+theorem row.c2: sig((Ssc2...)), tick(Kc2), tick(Kstc2), eq(rws(A, K, G, (Ssc2...), Q), rhy(A, prow(K, G, (Ssc2...)), Q)), tick(K), tick(A) |- eq(rws(A, K, G, (Ssc2... rd(Kc2, Kstc2, Gc2)), Q), rhy(A, prow(K, G, (Ssc2... rd(Kc2, Kstc2, Gc2))), Q))
+proof
+  c1: eq.refl {A := rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q)}
+  c2: rws.add {A := A; K := K; G := G; Ss := {Ssc2...}; K2 := Kc2; K2st := Kstc2; G2 := Gc2; Q := Q}
+  c3: eq.subst {A := rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q); B := (at(it(plus(times(K, A), times(Kstc2, A)), ck(Q, Q)), mul(G, Gc2)) rws(A, K, G, (Ssc2...), Q)*); P := eq(rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q), _0)} (c2, c1)
+  c4: eq.subst {A := rws(A, K, G, (Ssc2...), Q); B := rhy(A, prow(K, G, (Ssc2...)), Q); P := eq(rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q), (at(it(plus(times(K, A), times(Kstc2, A)), ck(Q, Q)), mul(G, Gc2)) _0*))} (h4, c3)
+  c5: dist {X := K; Y := Kstc2; A := A} (h5, h3, h6)
+  c6: eq.symm {A := times(plus(K, Kstc2), A); B := plus(times(K, A), times(Kstc2, A))} (c5)
+  c7: eq.subst {A := plus(times(K, A), times(Kstc2, A)); B := times(plus(K, Kstc2), A); P := eq(rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q), (at(it(_0, ck(Q, Q)), mul(G, Gc2)) rhy(A, prow(K, G, (Ssc2...)), Q)*))} (c6, c4)
+  c8: plus.tick {A := K; Z := Kstc2} (h5, h3)
+  c9: walk.clicks {D := plus(K, Kstc2); N := A; S := ck(Q, Q)} (c8, h6)
+  c10: eq.symm {A := walk(plus(K, Kstc2), A, ck(Q, Q)); B := it(times(plus(K, Kstc2), A), ck(Q, Q))} (c9)
+  c11: eq.subst {A := it(times(plus(K, Kstc2), A), ck(Q, Q)); B := walk(plus(K, Kstc2), A, ck(Q, Q)); P := eq(rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q), (at(_0, mul(G, Gc2)) rhy(A, prow(K, G, (Ssc2...)), Q)*))} (c10, c7)
+  c12: eq.refl {A := rhy(A, prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)), Q)}
+  c13: prow.add {K := K; G := G; Ss := {Ssc2...}; K2 := Kc2; K2st := Kstc2; G2 := Gc2}
+  c14: eq.subst {A := prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (pr(plus(K, Kstc2), mul(G, Gc2)) prow(K, G, (Ssc2...))*); P := eq(rhy(A, prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)), Q), rhy(A, _0, Q))} (c13, c12)
+  c15: rhy.add {A := A; Ss := {prow(K, G, (Ssc2...))*}; D := plus(K, Kstc2); M := mul(G, Gc2); Q := Q}
+  c16: eq.subst {A := rhy(A, (pr(plus(K, Kstc2), mul(G, Gc2)) prow(K, G, (Ssc2...))*), Q); B := (at(walk(plus(K, Kstc2), A, ck(Q, Q)), mul(G, Gc2)) rhy(A, (prow(K, G, (Ssc2...))*), Q)*); P := eq(rhy(A, prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)), Q), _0)} (c15, c14)
+  c17: splice.id {X := prow(K, G, (Ssc2...))}
+  c18: eq.subst {A := (prow(K, G, (Ssc2...))*); B := prow(K, G, (Ssc2...)); P := eq(rhy(A, prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)), Q), (at(walk(plus(K, Kstc2), A, ck(Q, Q)), mul(G, Gc2)) rhy(A, _0, Q)*))} (c17, c16)
+  c19: eq.symm {A := rhy(A, prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)), Q); B := (at(walk(plus(K, Kstc2), A, ck(Q, Q)), mul(G, Gc2)) rhy(A, prow(K, G, (Ssc2...)), Q)*)} (c18)
+  c20: eq.trans {A := rws(A, K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...), Q); B := (at(walk(plus(K, Kstc2), A, ck(Q, Q)), mul(G, Gc2)) rhy(A, prow(K, G, (Ssc2...)), Q)*); C := rhy(A, prow(K, G, (rd(Kc2, Kstc2, Gc2) Ssc2...)), Q)} (c11, c19)
+qed
+
+theorem row: sig(Y), tick(K), tick(A) |- eq(rws(A, K, G, Y, Q), rhy(A, prow(K, G, Y), Q))
+proof
+  c1: sig.induct {Ind := eq(rws(A, K, G, _0, Q), rhy(A, prow(K, G, _0), Q)); Z1 := Y; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, row.c1, row.c2[h2, h3])
+qed
+
+theorem ens.c1: |- eq(ens(A, (), Y, Q), rhy(A, pcp((), Y), Q))
+proof
+  c1: eq.refl {A := ens(A, (), Y, Q)}
+  c2: ens.nil {A := A; Y := Y; Q := Q}
+  c3: eq.subst {A := ens(A, (), Y, Q); B := (); P := eq(ens(A, (), Y, Q), _0)} (c2, c1)
+  c4: eq.refl {A := rhy(A, pcp((), Y), Q)}
+  c5: pcp.nil {Y := Y}
+  c6: eq.subst {A := pcp((), Y); B := (); P := eq(rhy(A, pcp((), Y), Q), rhy(A, _0, Q))} (c5, c4)
+  c7: rhy.nil {A := A; Q := Q}
+  c8: eq.subst {A := rhy(A, (), Q); B := (); P := eq(rhy(A, pcp((), Y), Q), _0)} (c7, c6)
+  c9: eq.symm {A := rhy(A, pcp((), Y), Q); B := ()} (c8)
+  c10: eq.trans {A := ens(A, (), Y, Q); B := (); C := rhy(A, pcp((), Y), Q)} (c3, c9)
+qed
+
+theorem ens.c2: sig((Ssc2...)), tick(Kc2), tick(Kstc2), eq(ens(A, (Ssc2...), Y, Q), rhy(A, pcp((Ssc2...), Y), Q)), sig(Y), tick(A) |- eq(ens(A, (Ssc2... rd(Kc2, Kstc2, Gc2)), Y, Q), rhy(A, pcp((Ssc2... rd(Kc2, Kstc2, Gc2)), Y), Q))
+proof
+  c1: eq.refl {A := ens(A, (rd(Kc2, Kstc2, Gc2) Ssc2...), Y, Q)}
+  c2: ens.add {A := A; Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; Y := Y; Q := Q}
+  c3: eq.subst {A := ens(A, (rd(Kc2, Kstc2, Gc2) Ssc2...), Y, Q); B := (ens(A, (Ssc2...), Y, Q)* rws(A, Kc2, Gc2, Y, Q)*); P := eq(ens(A, (rd(Kc2, Kstc2, Gc2) Ssc2...), Y, Q), _0)} (c2, c1)
+  c4: eq.subst {A := ens(A, (Ssc2...), Y, Q); B := rhy(A, pcp((Ssc2...), Y), Q); P := eq(ens(A, (rd(Kc2, Kstc2, Gc2) Ssc2...), Y, Q), (rws(A, Kc2, Gc2, Y, Q)* _0*))} (h4, c3)
+  c5: row {Y := Y; K := Kc2; A := A; G := Gc2; Q := Q} (h5, h2, h6)
+  c6: eq.subst {A := rws(A, Kc2, Gc2, Y, Q); B := rhy(A, prow(Kc2, Gc2, Y), Q); P := eq(ens(A, (rd(Kc2, Kstc2, Gc2) Ssc2...), Y, Q), (rhy(A, pcp((Ssc2...), Y), Q)* _0*))} (c5, c4)
+  c7: eq.refl {A := rhy(A, pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), Y), Q)}
+  c8: pcp.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; Y := Y}
+  c9: eq.subst {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), Y); B := (pcp((Ssc2...), Y)* prow(Kc2, Gc2, Y)*); P := eq(rhy(A, pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), Y), Q), rhy(A, _0, Q))} (c8, c7)
+  c10: pl.prow {Y := Y; K := Kc2; G := Gc2} (h5)
+  c11: rhy.merge {P2 := prow(Kc2, Gc2, Y); A := A; P1 := pcp((Ssc2...), Y); Q := Q} (c10)
+  c12: eq.subst {A := rhy(A, (pcp((Ssc2...), Y)* prow(Kc2, Gc2, Y)*), Q); B := (rhy(A, pcp((Ssc2...), Y), Q)* rhy(A, prow(Kc2, Gc2, Y), Q)*); P := eq(rhy(A, pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), Y), Q), _0)} (c11, c9)
+  c13: eq.symm {A := rhy(A, pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), Y), Q); B := (rhy(A, pcp((Ssc2...), Y), Q)* rhy(A, prow(Kc2, Gc2, Y), Q)*)} (c12)
+  c14: eq.trans {A := ens(A, (rd(Kc2, Kstc2, Gc2) Ssc2...), Y, Q); B := (rhy(A, pcp((Ssc2...), Y), Q)* rhy(A, prow(Kc2, Gc2, Y), Q)*); C := rhy(A, pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), Y), Q)} (c6, c13)
+qed
+
+theorem ens.pairs: sig(X), sig(Y), tick(A) |- eq(ens(A, X, Y, Q), rhy(A, pcp(X, Y), Q))
+proof
+  c1: sig.induct {Ind := eq(ens(A, _0, Y, Q), rhy(A, pcp(_0, Y), Q)); Z1 := X; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, ens.c1, ens.c2[h2, h3])
+qed
+
+theorem esum.base: sig(X) |- eq(esum((), X, Q), rsum((), pcp(X, X), Q))
+proof
+  c1: tick.one
+  c2: eq.refl {A := esum((), X, Q)}
+  c3: esum.one {X := X; Q := Q}
+  c4: eq.subst {A := esum((), X, Q); B := ens((), X, X, Q); P := eq(esum((), X, Q), _0)} (c3, c2)
+  c5: ens.pairs {X := X; Y := X; A := (); Q := Q} (h1, h1, c1)
+  c6: eq.subst {A := ens((), X, X, Q); B := rhy((), pcp(X, X), Q); P := eq(esum((), X, Q), _0)} (c5, c4)
+  c7: eq.refl {A := rsum((), pcp(X, X), Q)}
+  c8: rsum.one {Ps := pcp(X, X); Q := Q}
+  c9: eq.subst {A := rsum((), pcp(X, X), Q); B := rhy((), pcp(X, X), Q); P := eq(rsum((), pcp(X, X), Q), _0)} (c8, c7)
+  c10: eq.symm {A := rsum((), pcp(X, X), Q); B := rhy((), pcp(X, X), Q)} (c9)
+  c11: eq.trans {A := esum((), X, Q); B := rhy((), pcp(X, X), Q); C := rsum((), pcp(X, X), Q)} (c6, c10)
+qed
+
+theorem esum.step: eq(esum(T, X, Q), rsum(T, pcp(X, X), Q)), tick(T), sig(X) |- eq(esum((T), X, Q), rsum((T), pcp(X, X), Q))
+proof
+  c1: tick.next {T := T} (h2)
+  c2: eq.refl {A := esum((T), X, Q)}
+  c3: esum.next {N := T; X := X; Q := Q}
+  c4: eq.subst {A := esum((T), X, Q); B := (ens((T), X, X, Q)* esum(T, X, Q)*); P := eq(esum((T), X, Q), _0)} (c3, c2)
+  c5: eq.subst {A := esum(T, X, Q); B := rsum(T, pcp(X, X), Q); P := eq(esum((T), X, Q), (ens((T), X, X, Q)* _0*))} (h1, c4)
+  c6: ens.pairs {X := X; Y := X; A := (T); Q := Q} (h3, h3, c1)
+  c7: eq.subst {A := ens((T), X, X, Q); B := rhy((T), pcp(X, X), Q); P := eq(esum((T), X, Q), (rsum(T, pcp(X, X), Q)* _0*))} (c6, c5)
+  c8: eq.refl {A := rsum((T), pcp(X, X), Q)}
+  c9: rsum.next {N := T; Ps := pcp(X, X); Q := Q}
+  c10: eq.subst {A := rsum((T), pcp(X, X), Q); B := (rhy((T), pcp(X, X), Q)* rsum(T, pcp(X, X), Q)*); P := eq(rsum((T), pcp(X, X), Q), _0)} (c9, c8)
+  c11: eq.symm {A := rsum((T), pcp(X, X), Q); B := (rhy((T), pcp(X, X), Q)* rsum(T, pcp(X, X), Q)*)} (c10)
+  c12: eq.trans {A := esum((T), X, Q); B := (rhy((T), pcp(X, X), Q)* rsum(T, pcp(X, X), Q)*); C := rsum((T), pcp(X, X), Q)} (c7, c11)
+qed
+
+theorem esum.rsum: sig(X), tick(N) |- eq(esum(N, X, Q), rsum(N, pcp(X, X), Q))
+proof
+  c1: esum.base {X := X; Q := Q} (h1)
+  c2: tick.induct {P := eq(esum(_0, X, Q), rsum(_0, pcp(X, X), Q)); T := T; Z := N} (c1, esum.step[h1], h2)
+qed
+
+theorem signal.parseval: hp(Q, pcp(X, X), Y), tick(Q), sig(X) |- nh(esum(Q, X, Q), Y)
+proof
+  c1: parseval.every {Q := Q; Ps := pcp(X, X); Y := Y} (h1, h2)
+  c2: esum.rsum {X := X; N := Q; Q := Q} (h3, h2)
+  c3: eq.symm {A := esum(Q, X, Q); B := rsum(Q, pcp(X, X), Q)} (c2)
+  c4: eq.subst {A := rsum(Q, pcp(X, X), Q); B := esum(Q, X, Q); P := nh(_0, Y)} (c3, c1)
+qed
+
+theorem same.of.whole: eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)), eq(it(plus(K2, K2st), ck(Q, Q)), ck(Q, Q)), tick(K), tick(K2), tick(K2st) |- eq(it(K2, ck(Q, Q)), it(K, ck(Q, Q)))
+proof
+  c1: eq.refl {A := it(K2, ck(Q, Q))}
+  c2: eq.symm {A := it(plus(K, K2st), ck(Q, Q)); B := ck(Q, Q)} (h1)
+  c3: eq.subst {A := ck(Q, Q); B := it(plus(K, K2st), ck(Q, Q)); P := eq(it(K2, ck(Q, Q)), it(K2, _0))} (c2, c1)
+  c4: it.add {M := K; N := K2st; S := ck(Q, Q)} (h5)
+  c5: eq.subst {A := it(plus(K, K2st), ck(Q, Q)); B := it(K2st, it(K, ck(Q, Q))); P := eq(it(K2, ck(Q, Q)), it(K2, _0))} (c4, c3)
+  c6: it.add {M := K2st; N := K2; S := it(K, ck(Q, Q))} (h4)
+  c7: eq.symm {A := it(plus(K2st, K2), it(K, ck(Q, Q))); B := it(K2, it(K2st, it(K, ck(Q, Q))))} (c6)
+  c8: eq.subst {A := it(K2, it(K2st, it(K, ck(Q, Q)))); B := it(plus(K2st, K2), it(K, ck(Q, Q))); P := eq(it(K2, ck(Q, Q)), _0)} (c7, c5)
+  c9: plus.comm {A := K2st; Z := K2} (h5, h4)
+  c10: eq.subst {A := plus(K2st, K2); B := plus(K2, K2st); P := eq(it(K2, ck(Q, Q)), it(_0, it(K, ck(Q, Q))))} (c9, c8)
+  c11: plus.tick {A := K2; Z := K2st} (h4, h5)
+  c12: it.add {M := K; N := plus(K2, K2st); S := ck(Q, Q)} (c11)
+  c13: eq.symm {A := it(plus(K, plus(K2, K2st)), ck(Q, Q)); B := it(plus(K2, K2st), it(K, ck(Q, Q)))} (c12)
+  c14: eq.subst {A := it(plus(K2, K2st), it(K, ck(Q, Q))); B := it(plus(K, plus(K2, K2st)), ck(Q, Q)); P := eq(it(K2, ck(Q, Q)), _0)} (c13, c10)
+  c15: plus.comm {A := K; Z := plus(K2, K2st)} (h3, c11)
+  c16: eq.subst {A := plus(K, plus(K2, K2st)); B := plus(plus(K2, K2st), K); P := eq(it(K2, ck(Q, Q)), it(_0, ck(Q, Q)))} (c15, c14)
+  c17: it.add {M := plus(K2, K2st); N := K; S := ck(Q, Q)} (h3)
+  c18: eq.subst {A := it(plus(plus(K2, K2st), K), ck(Q, Q)); B := it(K, it(plus(K2, K2st), ck(Q, Q))); P := eq(it(K2, ck(Q, Q)), _0)} (c17, c16)
+  c19: eq.subst {A := it(plus(K2, K2st), ck(Q, Q)); B := ck(Q, Q); P := eq(it(K2, ck(Q, Q)), it(K, _0))} (h2, c18)
+qed
+
+theorem apart.yes: eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)), not(eq(it(K, ck(Q, Q)), it(K2, ck(Q, Q)))), eq(it(plus(K2, K2st), ck(Q, Q)), ck(Q, Q)), tick(K), tick(K2), tick(K2st) |- not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))
+proof
+  c1: same.of.whole {K := K; K2st := K2st; Q := Q; K2 := K2} (h1, h3, h4, h5, h6)
+  c2: eq.symm {A := it(K2, ck(Q, Q)); B := it(K, ck(Q, Q))} (c1)
+  c3: absurd {A := eq(it(K, ck(Q, Q)), it(K2, ck(Q, Q))); B := not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))} (c2, h2)
+qed
+
+theorem apart.no: not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q))) |- not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))
+proof
+  c1: id {A := not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))}
+  c2: mp {A := not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q))); B := not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))} (h1, c1)
+qed
+
+theorem apart: not(eq(it(K, ck(Q, Q)), it(K2, ck(Q, Q)))), eq(it(plus(K2, K2st), ck(Q, Q)), ck(Q, Q)), tick(K), tick(K2), tick(K2st) |- not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))
+proof
+  c1: lem {A := eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q))}
+  c2: or.elim {A := eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)); B := not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q))); C := not(eq(it(plus(K, K2st), ck(Q, Q)), ck(Q, Q)))} (c1, apart.yes[h1, h2, h3, h4, h5], apart.no)
+qed
+
+theorem ne.symm.yes: eq(B, A), not(eq(A, B)) |- not(eq(B, A))
+proof
+  c1: eq.symm {A := B; B := A} (h1)
+  c2: absurd {A := eq(A, B); B := not(eq(B, A))} (c1, h2)
+qed
+
+theorem ne.symm.no: not(eq(B, A)) |- not(eq(B, A))
+proof
+  c1: id {A := not(eq(B, A))}
+  c2: mp {A := not(eq(B, A)); B := not(eq(B, A))} (h1, c1)
+qed
+
+theorem ne.symm: not(eq(A, B)) |- not(eq(B, A))
+proof
+  c1: lem {A := eq(B, A)}
+  c2: or.elim {A := eq(B, A); B := not(eq(B, A)); C := not(eq(B, A))} (c1, ne.symm.yes[h1], ne.symm.no)
+qed
+
+theorem far.tick.c1: tick(K2c1), tick(K2stc1), eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1)) |- tick(K2c1)
+proof
+  c1: id {A := tick(K2c1)}
+  c2: mp {A := tick(K2c1); B := tick(K2c1)} (h1, c1)
+qed
+
+theorem far.tick.c2: far(Qc2, K2c2, K2stc2, (Ssc2...)), tick(Kc2), tick(Kstc2), eq(it(plus(Kc2, Kstc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)), not(eq(it(Kc2, ck(Qc2, Qc2)), it(K2c2, ck(Qc2, Qc2)))), tick(K2c2) |- tick(K2c2)
+proof
+  c1: id {A := tick(K2c2)}
+  c2: mp {A := tick(K2c2); B := tick(K2c2)} (h6, c1)
+qed
+
+theorem far.tick: far(Q, K2, K2st, X) |- tick(K2)
+proof
+  c1: far.induct {Ind := tick(_2); Z1 := Q; Z2 := K2; Z3 := K2st; Z4 := X; Qc1 := Qc1; K2c1 := K2c1; K2stc1 := K2stc1; Qc2 := Qc2; K2c2 := K2c2; K2stc2 := K2stc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, far.tick.c1, far.tick.c2)
+qed
+
+theorem far.tickst.c1: tick(K2c1), tick(K2stc1), eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1)) |- tick(K2stc1)
+proof
+  c1: id {A := tick(K2stc1)}
+  c2: mp {A := tick(K2stc1); B := tick(K2stc1)} (h2, c1)
+qed
+
+theorem far.tickst.c2: far(Qc2, K2c2, K2stc2, (Ssc2...)), tick(Kc2), tick(Kstc2), eq(it(plus(Kc2, Kstc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)), not(eq(it(Kc2, ck(Qc2, Qc2)), it(K2c2, ck(Qc2, Qc2)))), tick(K2stc2) |- tick(K2stc2)
+proof
+  c1: id {A := tick(K2stc2)}
+  c2: mp {A := tick(K2stc2); B := tick(K2stc2)} (h6, c1)
+qed
+
+theorem far.tickst: far(Q, K2, K2st, X) |- tick(K2st)
+proof
+  c1: far.induct {Ind := tick(_1); Z1 := Q; Z2 := K2; Z3 := K2st; Z4 := X; Qc1 := Qc1; K2c1 := K2c1; K2stc1 := K2stc1; Qc2 := Qc2; K2c2 := K2c2; K2stc2 := K2stc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, far.tickst.c1, far.tickst.c2)
+qed
+
+theorem far.mirror.c1: tick(K2c1), tick(K2stc1), eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1)) |- eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1))
+proof
+  c1: id {A := eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1))}
+  c2: mp {A := eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1)); B := eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1))} (h3, c1)
+qed
+
+theorem far.mirror.c2: far(Qc2, K2c2, K2stc2, (Ssc2...)), tick(Kc2), tick(Kstc2), eq(it(plus(Kc2, Kstc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)), not(eq(it(Kc2, ck(Qc2, Qc2)), it(K2c2, ck(Qc2, Qc2)))), eq(it(plus(K2c2, K2stc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)) |- eq(it(plus(K2c2, K2stc2), ck(Qc2, Qc2)), ck(Qc2, Qc2))
+proof
+  c1: id {A := eq(it(plus(K2c2, K2stc2), ck(Qc2, Qc2)), ck(Qc2, Qc2))}
+  c2: mp {A := eq(it(plus(K2c2, K2stc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)); B := eq(it(plus(K2c2, K2stc2), ck(Qc2, Qc2)), ck(Qc2, Qc2))} (h6, c1)
+qed
+
+theorem far.mirror: far(Q, K2, K2st, X) |- eq(it(plus(K2, K2st), ck(Q, Q)), ck(Q, Q))
+proof
+  c1: far.induct {Ind := eq(it(plus(_2, _1), ck(_3, _3)), ck(_3, _3)); Z1 := Q; Z2 := K2; Z3 := K2st; Z4 := X; Qc1 := Qc1; K2c1 := K2c1; K2stc1 := K2stc1; Qc2 := Qc2; K2c2 := K2c2; K2stc2 := K2stc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, far.mirror.c1, far.mirror.c2)
+qed
+
+theorem dsig.sig.c2: dsig(Qc2, (Ssc2...)), far(Qc2, Kc2, Kstc2, (Ssc2...)), sig((Ssc2...)) |- sig((Ssc2... rd(Kc2, Kstc2, Gc2)))
+proof
+  c1: far.tick {Q := Qc2; K2 := Kc2; K2st := Kstc2; X := (Ssc2...)} (h2)
+  c2: far.tickst {Q := Qc2; K2 := Kc2; K2st := Kstc2; X := (Ssc2...)} (h2)
+  c3: sig.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2} (h3, c1, c2)
+qed
+
+theorem dsig.sig: dsig(Q, X) |- sig(X)
+proof
+  c1: dsig.induct {Ind := sig(_0); Z1 := Q; Z2 := X; Qc1 := Qc1; Qc2 := Qc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, sig.nil, dsig.sig.c2)
+qed
+
+theorem col.apart.c1: tick(K2c1), tick(K2stc1), eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1)) |- hp(Qc1, col((), K2stc1, G2), ())
+proof
+  c1: hp.nil {Q := Qc1}
+  c2: col.nil {K2st := K2stc1; G2 := G2}
+  c3: eq.symm {A := col((), K2stc1, G2); B := ()} (c2)
+  c4: eq.subst {A := (); B := col((), K2stc1, G2); P := hp(Qc1, _0, ())} (c3, c1)
+qed
+
+theorem col.apart.c2: far(Qc2, K2c2, K2stc2, (Ssc2...)), tick(Kc2), tick(Kstc2), eq(it(plus(Kc2, Kstc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)), not(eq(it(Kc2, ck(Qc2, Qc2)), it(K2c2, ck(Qc2, Qc2)))), hp(Qc2, col((Ssc2...), K2stc2, G2), ()) |- hp(Qc2, col((Ssc2... rd(Kc2, Kstc2, Gc2)), K2stc2, G2), ())
+proof
+  c1: far.tick {Q := Qc2; K2 := K2c2; K2st := K2stc2; X := (Ssc2...)} (h1)
+  c2: far.tickst {Q := Qc2; K2 := K2c2; K2st := K2stc2; X := (Ssc2...)} (h1)
+  c3: far.mirror {Q := Qc2; K2 := K2c2; K2st := K2stc2; X := (Ssc2...)} (h1)
+  c4: apart {K := Kc2; K2 := K2c2; K2st := K2stc2; Q := Qc2} (h5, c3, h2, c1, c2)
+  c5: plus.tick {A := Kc2; Z := K2stc2} (h2, c2)
+  c6: splice.id {X := col((Ssc2...), K2stc2, G2)}
+  c7: eq.symm {A := (col((Ssc2...), K2stc2, G2)*); B := col((Ssc2...), K2stc2, G2)} (c6)
+  c8: eq.subst {A := col((Ssc2...), K2stc2, G2); B := (col((Ssc2...), K2stc2, G2)*); P := hp(Qc2, _0, ())} (c7, h6)
+  c9: hp.not {Q := Qc2; Ss := {col((Ssc2...), K2stc2, G2)*}; Y := (); D := plus(Kc2, K2stc2); M := mul(Gc2, G2)} (c8, c5, c4)
+  c10: col.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; K2st := K2stc2; G2 := G2}
+  c11: eq.symm {A := col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2stc2, G2); B := (pr(plus(Kc2, K2stc2), mul(Gc2, G2)) col((Ssc2...), K2stc2, G2)*)} (c10)
+  c12: eq.subst {A := (pr(plus(Kc2, K2stc2), mul(Gc2, G2)) col((Ssc2...), K2stc2, G2)*); B := col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2stc2, G2); P := hp(Qc2, _0, ())} (c11, c9)
+qed
+
+theorem col.apart: far(Q, K2, K2st, X) |- hp(Q, col(X, K2st, G2), ())
+proof
+  c1: far.induct {Ind := hp(_3, col(_0, _1, G2), ()); Z1 := Q; Z2 := K2; Z3 := K2st; Z4 := X; Qc1 := Qc1; K2c1 := K2c1; K2stc1 := K2stc1; Qc2 := Qc2; K2c2 := K2c2; K2stc2 := K2stc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, col.apart.c1, col.apart.c2)
+qed
+
+theorem prow.apart.c1: tick(K2c1), tick(K2stc1), eq(it(plus(K2c1, K2stc1), ck(Qc1, Qc1)), ck(Qc1, Qc1)) |- hp(Qc1, prow(K2c1, G2, ()), ())
+proof
+  c1: hp.nil {Q := Qc1}
+  c2: prow.nil {K := K2c1; G := G2}
+  c3: eq.symm {A := prow(K2c1, G2, ()); B := ()} (c2)
+  c4: eq.subst {A := (); B := prow(K2c1, G2, ()); P := hp(Qc1, _0, ())} (c3, c1)
+qed
+
+theorem prow.apart.c2: far(Qc2, K2c2, K2stc2, (Ssc2...)), tick(Kc2), tick(Kstc2), eq(it(plus(Kc2, Kstc2), ck(Qc2, Qc2)), ck(Qc2, Qc2)), not(eq(it(Kc2, ck(Qc2, Qc2)), it(K2c2, ck(Qc2, Qc2)))), hp(Qc2, prow(K2c2, G2, (Ssc2...)), ()) |- hp(Qc2, prow(K2c2, G2, (Ssc2... rd(Kc2, Kstc2, Gc2))), ())
+proof
+  c1: far.tick {Q := Qc2; K2 := K2c2; K2st := K2stc2; X := (Ssc2...)} (h1)
+  c2: ne.symm {A := it(Kc2, ck(Qc2, Qc2)); B := it(K2c2, ck(Qc2, Qc2))} (h5)
+  c3: apart {K := K2c2; K2 := Kc2; K2st := Kstc2; Q := Qc2} (c2, h4, c1, h2, h3)
+  c4: plus.tick {A := K2c2; Z := Kstc2} (c1, h3)
+  c5: splice.id {X := prow(K2c2, G2, (Ssc2...))}
+  c6: eq.symm {A := (prow(K2c2, G2, (Ssc2...))*); B := prow(K2c2, G2, (Ssc2...))} (c5)
+  c7: eq.subst {A := prow(K2c2, G2, (Ssc2...)); B := (prow(K2c2, G2, (Ssc2...))*); P := hp(Qc2, _0, ())} (c6, h6)
+  c8: hp.not {Q := Qc2; Ss := {prow(K2c2, G2, (Ssc2...))*}; Y := (); D := plus(K2c2, Kstc2); M := mul(G2, Gc2)} (c7, c4, c3)
+  c9: prow.add {K := K2c2; G := G2; Ss := {Ssc2...}; K2 := Kc2; K2st := Kstc2; G2 := Gc2}
+  c10: eq.symm {A := prow(K2c2, G2, (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (pr(plus(K2c2, Kstc2), mul(G2, Gc2)) prow(K2c2, G2, (Ssc2...))*)} (c9)
+  c11: eq.subst {A := (pr(plus(K2c2, Kstc2), mul(G2, Gc2)) prow(K2c2, G2, (Ssc2...))*); B := prow(K2c2, G2, (rd(Kc2, Kstc2, Gc2) Ssc2...)); P := hp(Qc2, _0, ())} (c10, c8)
+qed
+
+theorem prow.apart: far(Q, K2, K2st, X) |- hp(Q, prow(K2, G2, X), ())
+proof
+  c1: far.induct {Ind := hp(_3, prow(_2, G2, _0), ()); Z1 := Q; Z2 := K2; Z3 := K2st; Z4 := X; Qc1 := Qc1; K2c1 := K2c1; K2stc1 := K2stc1; Qc2 := Qc2; K2c2 := K2c2; K2stc2 := K2stc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, prow.apart.c1, prow.apart.c2)
+qed
+
+theorem hpm.c1.in: hp(Qc1, P1, Y1) |- hp(Qc1, (P1* ()*), (Y1* ()*))
+proof
+  c1: splice.id {X := P1}
+  c2: eq.symm {A := (P1*); B := P1} (c1)
+  c3: eq.subst {A := P1; B := (P1*); P := hp(Qc1, _0, Y1)} (c2, h1)
+  c4: splice.id {X := Y1}
+  c5: eq.symm {A := (Y1*); B := Y1} (c4)
+  c6: eq.subst {A := Y1; B := (Y1*); P := hp(Qc1, (P1*), _0)} (c5, c3)
+qed
+
+theorem hpm.c1: |- imp(hp(Qc1, P1, Y1), hp(Qc1, (P1* ()*), (Y1* ()*)))
+proof
+  c1: ded {A := hp(Qc1, P1, Y1); B := hp(Qc1, (P1*), (Y1*))} (hpm.c1.in)
+qed
+
+theorem hpm.c2.in: hp(Qc2, P1, Y1), eq(it(Dc2, ck(Qc2, Qc2)), ck(Qc2, Qc2)), imp(hp(Qc2, P1, Y1), hp(Qc2, (Ssc2... P1*), (Y1* Yc2*))) |- hp(Qc2, (P1* Ssc2... pr(Dc2, Mc2)), (Y1* Yc2* hom(Qc2, Mc2, Qc2)*))
+proof
+  c1: mp {A := hp(Qc2, P1, Y1); B := hp(Qc2, (Ssc2... P1*), (Y1* Yc2*))} (h1, h3)
+  c2: hp.whole {Q := Qc2; Ss := {P1* Ssc2...}; Y := (Y1* Yc2*); D := Dc2; M := Mc2} (c1, h2)
+qed
+
+theorem hpm.c2: hp(Qc2, (Ssc2...), Yc2), eq(it(Dc2, ck(Qc2, Qc2)), ck(Qc2, Qc2)), imp(hp(Qc2, P1, Y1), hp(Qc2, (Ssc2... P1*), (Y1* Yc2*))) |- imp(hp(Qc2, P1, Y1), hp(Qc2, (P1* Ssc2... pr(Dc2, Mc2)), (Y1* Yc2* hom(Qc2, Mc2, Qc2)*)))
+proof
+  c1: ded {A := hp(Qc2, P1, Y1); B := hp(Qc2, (pr(Dc2, Mc2) Ssc2... P1*), (hom(Qc2, Mc2, Qc2)* Y1* Yc2*))} (hpm.c2.in[h2, h3])
+qed
+
+theorem hpm.c3.in: hp(Qc3, P1, Y1), tick(Dc3), not(eq(it(Dc3, ck(Qc3, Qc3)), ck(Qc3, Qc3))), imp(hp(Qc3, P1, Y1), hp(Qc3, (Ssc3... P1*), (Y1* Yc3*))) |- hp(Qc3, (P1* Ssc3... pr(Dc3, Mc3)), (Y1* Yc3*))
+proof
+  c1: mp {A := hp(Qc3, P1, Y1); B := hp(Qc3, (Ssc3... P1*), (Y1* Yc3*))} (h1, h4)
+  c2: hp.not {Q := Qc3; Ss := {P1* Ssc3...}; Y := (Y1* Yc3*); D := Dc3; M := Mc3} (c1, h2, h3)
+qed
+
+theorem hpm.c3: hp(Qc3, (Ssc3...), Yc3), tick(Dc3), not(eq(it(Dc3, ck(Qc3, Qc3)), ck(Qc3, Qc3))), imp(hp(Qc3, P1, Y1), hp(Qc3, (Ssc3... P1*), (Y1* Yc3*))) |- imp(hp(Qc3, P1, Y1), hp(Qc3, (P1* Ssc3... pr(Dc3, Mc3)), (Y1* Yc3*)))
+proof
+  c1: ded {A := hp(Qc3, P1, Y1); B := hp(Qc3, (pr(Dc3, Mc3) Ssc3... P1*), (Y1* Yc3*))} (hpm.c3.in[h2, h3, h4])
+qed
+
+theorem hp.merge: hp(Q, P1, Y1), hp(Q, P2, Y2) |- hp(Q, (P1* P2*), (Y1* Y2*))
+proof
+  c1: hp.induct {Ind := imp(hp(_2, P1, Y1), hp(_2, (_1* P1*), (_0* Y1*))); Z1 := Q; Z2 := P2; Z3 := Y2; Qc1 := Qc1; Qc2 := Qc2; Ssc2 := {Ssc2...}; Yc2 := Yc2; Dc2 := Dc2; Mc2 := Mc2; Qc3 := Qc3; Ssc3 := {Ssc3...}; Yc3 := Yc3; Dc3 := Dc3; Mc3 := Mc3} (h2, hpm.c1, hpm.c2, hpm.c3)
+  c2: mp {A := hp(Q, P1, Y1); B := hp(Q, (P1* P2*), (Y1* Y2*))} (h1, c1)
+qed
+
+theorem pcp.ext.c1: |- eq(pcp((), (Ys... rd(K2, K2st, G2))), (pcp((), (Ys...))* col((), K2st, G2)*))
+proof
+  c1: eq.refl {A := pcp((), (rd(K2, K2st, G2) Ys...))}
+  c2: pcp.nil {Y := (rd(K2, K2st, G2) Ys...)}
+  c3: eq.subst {A := pcp((), (rd(K2, K2st, G2) Ys...)); B := (); P := eq(pcp((), (rd(K2, K2st, G2) Ys...)), _0)} (c2, c1)
+  c4: eq.refl {A := (col((), K2st, G2)* pcp((), (Ys...))*)}
+  c5: pcp.nil {Y := (Ys...)}
+  c6: eq.subst {A := pcp((), (Ys...)); B := (); P := eq((col((), K2st, G2)* pcp((), (Ys...))*), (col((), K2st, G2)* _0*))} (c5, c4)
+  c7: col.nil {K2st := K2st; G2 := G2}
+  c8: eq.subst {A := col((), K2st, G2); B := (); P := eq((col((), K2st, G2)* pcp((), (Ys...))*), (_0*))} (c7, c6)
+  c9: eq.symm {A := (col((), K2st, G2)* pcp((), (Ys...))*); B := ()} (c8)
+  c10: eq.trans {A := pcp((), (rd(K2, K2st, G2) Ys...)); B := (); C := (col((), K2st, G2)* pcp((), (Ys...))*)} (c3, c9)
+qed
+
+theorem pcp.ext.c2: sig((Ssc2...)), tick(Kc2), tick(Kstc2), eq(pcp((Ssc2...), (rd(K2, K2st, G2) Ys...)), (col((Ssc2...), K2st, G2)* pcp((Ssc2...), (Ys...))*)) |- eq(pcp((Ssc2... rd(Kc2, Kstc2, Gc2)), (Ys... rd(K2, K2st, G2))), (pcp((Ssc2... rd(Kc2, Kstc2, Gc2)), (Ys...))* col((Ssc2... rd(Kc2, Kstc2, Gc2)), K2st, G2)*))
+proof
+  c1: eq.refl {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(K2, K2st, G2) Ys...))}
+  c2: pcp.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; Y := (rd(K2, K2st, G2) Ys...)}
+  c3: eq.subst {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(K2, K2st, G2) Ys...)); B := (pcp((Ssc2...), (rd(K2, K2st, G2) Ys...))* prow(Kc2, Gc2, (rd(K2, K2st, G2) Ys...))*); P := eq(pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(K2, K2st, G2) Ys...)), _0)} (c2, c1)
+  c4: eq.subst {A := pcp((Ssc2...), (rd(K2, K2st, G2) Ys...)); B := (col((Ssc2...), K2st, G2)* pcp((Ssc2...), (Ys...))*); P := eq(pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(K2, K2st, G2) Ys...)), (prow(Kc2, Gc2, (rd(K2, K2st, G2) Ys...))* _0*))} (h4, c3)
+  c5: prow.add {K := Kc2; G := Gc2; Ss := {Ys...}; K2 := K2; K2st := K2st; G2 := G2}
+  c6: eq.subst {A := prow(Kc2, Gc2, (rd(K2, K2st, G2) Ys...)); B := (pr(plus(Kc2, K2st), mul(Gc2, G2)) prow(Kc2, Gc2, (Ys...))*); P := eq(pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(K2, K2st, G2) Ys...)), (col((Ssc2...), K2st, G2)* pcp((Ssc2...), (Ys...))* _0*))} (c5, c4)
+  c7: eq.refl {A := (col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2)* pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (Ys...))*)}
+  c8: pcp.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; Y := (Ys...)}
+  c9: eq.subst {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (Ys...)); B := (pcp((Ssc2...), (Ys...))* prow(Kc2, Gc2, (Ys...))*); P := eq((col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2)* pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (Ys...))*), (col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2)* _0*))} (c8, c7)
+  c10: col.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; K2st := K2st; G2 := G2}
+  c11: eq.subst {A := col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2); B := (pr(plus(Kc2, K2st), mul(Gc2, G2)) col((Ssc2...), K2st, G2)*); P := eq((col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2)* pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (Ys...))*), (pcp((Ssc2...), (Ys...))* prow(Kc2, Gc2, (Ys...))* _0*))} (c10, c9)
+  c12: eq.symm {A := (col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2)* pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (Ys...))*); B := (pr(plus(Kc2, K2st), mul(Gc2, G2)) col((Ssc2...), K2st, G2)* pcp((Ssc2...), (Ys...))* prow(Kc2, Gc2, (Ys...))*)} (c11)
+  c13: eq.trans {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(K2, K2st, G2) Ys...)); B := (pr(plus(Kc2, K2st), mul(Gc2, G2)) col((Ssc2...), K2st, G2)* pcp((Ssc2...), (Ys...))* prow(Kc2, Gc2, (Ys...))*); C := (col((rd(Kc2, Kstc2, Gc2) Ssc2...), K2st, G2)* pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (Ys...))*)} (c6, c12)
+qed
+
+theorem pcp.ext: sig(X) |- eq(pcp(X, (Ys... rd(K2, K2st, G2))), (pcp(X, (Ys...))* col(X, K2st, G2)*))
+proof
+  c1: sig.induct {Ind := eq(pcp(_0, (rd(K2, K2st, G2) Ys...)), (col(_0, K2st, G2)* pcp(_0, (Ys...))*)); Z1 := X; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, pcp.ext.c1, pcp.ext.c2)
+qed
+
+theorem hp.diag.c1: |- hp(Qc1, pcp((), ()), en((), Qc1))
+proof
+  c1: hp.nil {Q := Qc1}
+  c2: pcp.nil {Y := ()}
+  c3: eq.symm {A := pcp((), ()); B := ()} (c2)
+  c4: eq.subst {A := (); B := pcp((), ()); P := hp(Qc1, _0, ())} (c3, c1)
+  c5: en.nil {Q := Qc1}
+  c6: eq.symm {A := en((), Qc1); B := ()} (c5)
+  c7: eq.subst {A := (); B := en((), Qc1); P := hp(Qc1, pcp((), ()), _0)} (c6, c4)
+qed
+
+theorem hp.diag.c2: dsig(Qc2, (Ssc2...)), far(Qc2, Kc2, Kstc2, (Ssc2...)), hp(Qc2, pcp((Ssc2...), (Ssc2...)), en((Ssc2...), Qc2)) |- hp(Qc2, pcp((Ssc2... rd(Kc2, Kstc2, Gc2)), (Ssc2... rd(Kc2, Kstc2, Gc2))), en((Ssc2... rd(Kc2, Kstc2, Gc2)), Qc2))
+proof
+  c1: dsig.sig {Q := Qc2; X := (Ssc2...)} (h1)
+  c2: col.apart {Q := Qc2; K2 := Kc2; K2st := Kstc2; X := (Ssc2...); G2 := Gc2} (h2)
+  c3: prow.apart {Q := Qc2; K2 := Kc2; K2st := Kstc2; X := (Ssc2...); G2 := Gc2} (h2)
+  c4: hp.merge {Q := Qc2; P1 := pcp((Ssc2...), (Ssc2...)); Y1 := en((Ssc2...), Qc2); P2 := col((Ssc2...), Kstc2, Gc2); Y2 := ()} (h3, c2)
+  c5: hp.merge {Q := Qc2; P1 := (col((Ssc2...), Kstc2, Gc2)* pcp((Ssc2...), (Ssc2...))*); Y1 := (en((Ssc2...), Qc2)*); P2 := prow(Kc2, Gc2, (Ssc2...)); Y2 := ()} (c4, c3)
+  c6: far.mirror {Q := Qc2; K2 := Kc2; K2st := Kstc2; X := (Ssc2...)} (h2)
+  c7: hp.whole {Q := Qc2; Ss := {pcp((Ssc2...), (Ssc2...))* col((Ssc2...), Kstc2, Gc2)* prow(Kc2, Gc2, (Ssc2...))*}; Y := (en((Ssc2...), Qc2)*); D := plus(Kc2, Kstc2); M := mul(Gc2, Gc2)} (c5, c6)
+  c8: eq.refl {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...))}
+  c9: pcp.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; Y := (rd(Kc2, Kstc2, Gc2) Ssc2...)}
+  c10: eq.subst {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (pcp((Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...))* prow(Kc2, Gc2, (rd(Kc2, Kstc2, Gc2) Ssc2...))*); P := eq(pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)), _0)} (c9, c8)
+  c11: pcp.ext {X := (Ssc2...); Ys := {Ssc2...}; K2 := Kc2; K2st := Kstc2; G2 := Gc2} (c1)
+  c12: eq.subst {A := pcp((Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (col((Ssc2...), Kstc2, Gc2)* pcp((Ssc2...), (Ssc2...))*); P := eq(pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)), (prow(Kc2, Gc2, (rd(Kc2, Kstc2, Gc2) Ssc2...))* _0*))} (c11, c10)
+  c13: prow.add {K := Kc2; G := Gc2; Ss := {Ssc2...}; K2 := Kc2; K2st := Kstc2; G2 := Gc2}
+  c14: eq.subst {A := prow(Kc2, Gc2, (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (pr(plus(Kc2, Kstc2), mul(Gc2, Gc2)) prow(Kc2, Gc2, (Ssc2...))*); P := eq(pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)), (col((Ssc2...), Kstc2, Gc2)* pcp((Ssc2...), (Ssc2...))* _0*))} (c13, c12)
+  c15: eq.symm {A := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)); B := (pr(plus(Kc2, Kstc2), mul(Gc2, Gc2)) col((Ssc2...), Kstc2, Gc2)* pcp((Ssc2...), (Ssc2...))* prow(Kc2, Gc2, (Ssc2...))*)} (c14)
+  c16: eq.subst {A := (pr(plus(Kc2, Kstc2), mul(Gc2, Gc2)) col((Ssc2...), Kstc2, Gc2)* pcp((Ssc2...), (Ssc2...))* prow(Kc2, Gc2, (Ssc2...))*); B := pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)); P := hp(Qc2, _0, (en((Ssc2...), Qc2)* hom(Qc2, mul(Gc2, Gc2), Qc2)*))} (c15, c7)
+  c17: en.add {Ss := {Ssc2...}; K := Kc2; Kst := Kstc2; G := Gc2; Q := Qc2}
+  c18: eq.symm {A := en((rd(Kc2, Kstc2, Gc2) Ssc2...), Qc2); B := (en((Ssc2...), Qc2)* hom(Qc2, mul(Gc2, Gc2), Qc2)*)} (c17)
+  c19: eq.subst {A := (en((Ssc2...), Qc2)* hom(Qc2, mul(Gc2, Gc2), Qc2)*); B := en((rd(Kc2, Kstc2, Gc2) Ssc2...), Qc2); P := hp(Qc2, pcp((rd(Kc2, Kstc2, Gc2) Ssc2...), (rd(Kc2, Kstc2, Gc2) Ssc2...)), _0)} (c18, c16)
+qed
+
+theorem hp.diag: dsig(Q, X) |- hp(Q, pcp(X, X), en(X, Q))
+proof
+  c1: dsig.induct {Ind := hp(_1, pcp(_0, _0), en(_0, _1)); Z1 := Q; Z2 := X; Qc1 := Qc1; Qc2 := Qc2; Ssc2 := {Ssc2...}; Kc2 := Kc2; Kstc2 := Kstc2; Gc2 := Gc2} (h1, hp.diag.c1, hp.diag.c2)
+qed
+
+theorem signal.parseval.home: dsig(Q, X), tick(Q) |- nh(esum(Q, X, Q), en(X, Q))
+proof
+  c1: hp.diag {Q := Q; X := X} (h1)
+  c2: dsig.sig {Q := Q; X := X} (h1)
+  c3: signal.parseval {Q := Q; X := X; Y := en(X, Q)} (c1, h2, c2)
+qed
+
+theorem ck.apart.yes: eq(ck((), Q), ck((Xs... X), Q)) |- not(eq(ck((), Q), ck((X Xs...), Q)))
+proof
+  c1: eq.refl {A := rem(ck((), Q))}
+  c2: eq.subst {A := ck((), Q); B := ck((Xs... X), Q); P := eq(rem(ck((), Q)), rem(_0))} (h1, c1)
+  c3: eq.refl {A := rem(ck((), Q))}
+  c4: rem.ck {R := (); Q := Q}
+  c5: eq.subst {A := rem(ck((), Q)); B := (); P := eq(rem(ck((), Q)), _0)} (c4, c3)
+  c6: eq.refl {A := rem(ck((Xs... X), Q))}
+  c7: rem.ck {R := (Xs... X); Q := Q}
+  c8: eq.subst {A := rem(ck((Xs... X), Q)); B := (Xs... X); P := eq(rem(ck((Xs... X), Q)), _0)} (c7, c6)
+  c9: eq.symm {A := rem(ck((), Q)); B := ()} (c5)
+  c10: eq.trans {A := rem(ck((), Q)); B := rem(ck((Xs... X), Q)); C := (Xs... X)} (c2, c8)
+  c11: eq.trans {A := (); B := rem(ck((), Q)); C := (Xs... X)} (c9, c10)
+  c12: petal.not.home {X := X; Xs := {Xs...}}
+  c13: ne.symm {A := (Xs... X); B := ()} (c12)
+  c14: absurd {A := eq((), (Xs... X)); B := not(eq(ck((), Q), ck((Xs... X), Q)))} (c11, c13)
+qed
+
+theorem ck.apart.no: not(eq(ck((), Q), ck((Xs... X), Q))) |- not(eq(ck((), Q), ck((X Xs...), Q)))
+proof
+  c1: id {A := not(eq(ck((), Q), ck((Xs... X), Q)))}
+  c2: mp {A := not(eq(ck((), Q), ck((Xs... X), Q))); B := not(eq(ck((), Q), ck((Xs... X), Q)))} (h1, c1)
+qed
+
+theorem ck.apart: |- not(eq(ck((), Q), ck((X Xs...), Q)))
+proof
+  c1: lem {A := eq(ck((), Q), ck((Xs... X), Q))}
+  c2: or.elim {A := eq(ck((), Q), ck((Xs... X), Q)); B := not(eq(ck((), Q), ck((Xs... X), Q))); C := not(eq(ck((), Q), ck((Xs... X), Q)))} (c1, ck.apart.yes, ck.apart.no)
+qed
+
+theorem click.cong: eq(A, B) |- eq(click(A), click(B))
+proof
+  c1: eq.refl {A := click(A)}
+  c2: eq.subst {A := A; B := B; P := eq(click(A), click(_0))} (h1, c1)
+qed
+
+theorem ck3.place1: |- eq(it((), ck(((())), ((())))), ck((()), ((()))))
+proof
+  c1: eq.refl {A := it((), ck(((())), ((()))))}
+  c2: it.one {S := ck(((())), ((())))}
+  c3: eq.subst {A := it((), ck(((())), ((())))); B := click(ck(((())), ((())))); P := eq(it((), ck(((())), ((())))), _0)} (c2, c1)
+  c4: click.down {R := (()); Q := ((()))}
+  c5: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it((), ck(((())), ((())))), _0)} (c4, c3)
+qed
+
+theorem ck3.place2: |- eq(it((()), ck(((())), ((())))), ck((), ((()))))
+proof
+  c1: eq.refl {A := it((()), ck(((())), ((()))))}
+  c2: it.next {N := (); S := ck(((())), ((())))}
+  c3: eq.subst {A := it((()), ck(((())), ((())))); B := click(it((), ck(((())), ((()))))); P := eq(it((()), ck(((())), ((())))), _0)} (c2, c1)
+  c4: it.one {S := ck(((())), ((())))}
+  c5: eq.subst {A := it((), ck(((())), ((())))); B := click(ck(((())), ((())))); P := eq(it((()), ck(((())), ((())))), click(_0))} (c4, c3)
+  c6: click.down {R := (()); Q := ((()))}
+  c7: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it((()), ck(((())), ((())))), click(_0))} (c6, c5)
+  c8: click.down {R := (); Q := ((()))}
+  c9: eq.subst {A := click(ck((()), ((())))); B := ck((), ((()))); P := eq(it((()), ck(((())), ((())))), _0)} (c8, c7)
+qed
+
+theorem ck3.place3: |- eq(it(((())), ck(((())), ((())))), ck(((())), ((()))))
+proof
+  c1: eq.refl {A := it(((())), ck(((())), ((()))))}
+  c2: it.next {N := (()); S := ck(((())), ((())))}
+  c3: eq.subst {A := it(((())), ck(((())), ((())))); B := click(it((()), ck(((())), ((()))))); P := eq(it(((())), ck(((())), ((())))), _0)} (c2, c1)
+  c4: it.next {N := (); S := ck(((())), ((())))}
+  c5: eq.subst {A := it((()), ck(((())), ((())))); B := click(it((), ck(((())), ((()))))); P := eq(it(((())), ck(((())), ((())))), click(_0))} (c4, c3)
+  c6: it.one {S := ck(((())), ((())))}
+  c7: eq.subst {A := it((), ck(((())), ((())))); B := click(ck(((())), ((())))); P := eq(it(((())), ck(((())), ((())))), click(click(_0)))} (c6, c5)
+  c8: click.down {R := (()); Q := ((()))}
+  c9: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it(((())), ck(((())), ((())))), click(click(_0)))} (c8, c7)
+  c10: click.down {R := (); Q := ((()))}
+  c11: eq.subst {A := click(ck((()), ((())))); B := ck((), ((()))); P := eq(it(((())), ck(((())), ((())))), click(_0))} (c10, c9)
+  c12: click.home {Q := ((()))}
+  c13: eq.subst {A := click(ck((), ((())))); B := ck(((())), ((()))); P := eq(it(((())), ck(((())), ((())))), _0)} (c12, c11)
+qed
+
+theorem ck3.mirror12: |- eq(it(plus((), (())), ck(((())), ((())))), ck(((())), ((()))))
+proof
+  c1: eq.refl {A := it(plus((), (())), ck(((())), ((()))))}
+  c2: plus.next {A := (); B := ()}
+  c3: eq.subst {A := plus((), (())); B := (plus((), ())); P := eq(it(plus((), (())), ck(((())), ((())))), it(_0, ck(((())), ((())))))} (c2, c1)
+  c4: plus.one {A := ()}
+  c5: eq.subst {A := plus((), ()); B := (()); P := eq(it(plus((), (())), ck(((())), ((())))), it((_0), ck(((())), ((())))))} (c4, c3)
+  c6: it.next {N := (()); S := ck(((())), ((())))}
+  c7: eq.subst {A := it(((())), ck(((())), ((())))); B := click(it((()), ck(((())), ((()))))); P := eq(it(plus((), (())), ck(((())), ((())))), _0)} (c6, c5)
+  c8: it.next {N := (); S := ck(((())), ((())))}
+  c9: eq.subst {A := it((()), ck(((())), ((())))); B := click(it((), ck(((())), ((()))))); P := eq(it(plus((), (())), ck(((())), ((())))), click(_0))} (c8, c7)
+  c10: it.one {S := ck(((())), ((())))}
+  c11: eq.subst {A := it((), ck(((())), ((())))); B := click(ck(((())), ((())))); P := eq(it(plus((), (())), ck(((())), ((())))), click(click(_0)))} (c10, c9)
+  c12: click.down {R := (()); Q := ((()))}
+  c13: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it(plus((), (())), ck(((())), ((())))), click(click(_0)))} (c12, c11)
+  c14: click.down {R := (); Q := ((()))}
+  c15: eq.subst {A := click(ck((()), ((())))); B := ck((), ((()))); P := eq(it(plus((), (())), ck(((())), ((())))), click(_0))} (c14, c13)
+  c16: click.home {Q := ((()))}
+  c17: eq.subst {A := click(ck((), ((())))); B := ck(((())), ((()))); P := eq(it(plus((), (())), ck(((())), ((())))), _0)} (c16, c15)
+qed
+
+theorem ck3.mirror21: |- eq(it(plus((()), ()), ck(((())), ((())))), ck(((())), ((()))))
+proof
+  c1: eq.refl {A := it(plus((()), ()), ck(((())), ((()))))}
+  c2: plus.one {A := (())}
+  c3: eq.subst {A := plus((()), ()); B := ((())); P := eq(it(plus((()), ()), ck(((())), ((())))), it(_0, ck(((())), ((())))))} (c2, c1)
+  c4: it.next {N := (()); S := ck(((())), ((())))}
+  c5: eq.subst {A := it(((())), ck(((())), ((())))); B := click(it((()), ck(((())), ((()))))); P := eq(it(plus((()), ()), ck(((())), ((())))), _0)} (c4, c3)
+  c6: it.next {N := (); S := ck(((())), ((())))}
+  c7: eq.subst {A := it((()), ck(((())), ((())))); B := click(it((), ck(((())), ((()))))); P := eq(it(plus((()), ()), ck(((())), ((())))), click(_0))} (c6, c5)
+  c8: it.one {S := ck(((())), ((())))}
+  c9: eq.subst {A := it((), ck(((())), ((())))); B := click(ck(((())), ((())))); P := eq(it(plus((()), ()), ck(((())), ((())))), click(click(_0)))} (c8, c7)
+  c10: click.down {R := (()); Q := ((()))}
+  c11: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it(plus((()), ()), ck(((())), ((())))), click(click(_0)))} (c10, c9)
+  c12: click.down {R := (); Q := ((()))}
+  c13: eq.subst {A := click(ck((()), ((())))); B := ck((), ((()))); P := eq(it(plus((()), ()), ck(((())), ((())))), click(_0))} (c12, c11)
+  c14: click.home {Q := ((()))}
+  c15: eq.subst {A := click(ck((), ((())))); B := ck(((())), ((()))); P := eq(it(plus((()), ()), ck(((())), ((())))), _0)} (c14, c13)
+qed
+
+theorem ck3.mirror33: |- eq(it(plus(((())), ((()))), ck(((())), ((())))), ck(((())), ((()))))
+proof
+  c1: eq.refl {A := it(plus(((())), ((()))), ck(((())), ((()))))}
+  c2: plus.next {A := ((())); B := (())}
+  c3: eq.subst {A := plus(((())), ((()))); B := (plus(((())), (()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), it(_0, ck(((())), ((())))))} (c2, c1)
+  c4: plus.next {A := ((())); B := ()}
+  c5: eq.subst {A := plus(((())), (())); B := (plus(((())), ())); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), it((_0), ck(((())), ((())))))} (c4, c3)
+  c6: plus.one {A := ((()))}
+  c7: eq.subst {A := plus(((())), ()); B := (((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), it(((_0)), ck(((())), ((())))))} (c6, c5)
+  c8: it.next {N := ((((())))); S := ck(((())), ((())))}
+  c9: eq.subst {A := it((((((()))))), ck(((())), ((())))); B := click(it(((((())))), ck(((())), ((()))))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), _0)} (c8, c7)
+  c10: it.next {N := (((()))); S := ck(((())), ((())))}
+  c11: eq.subst {A := it(((((())))), ck(((())), ((())))); B := click(it((((()))), ck(((())), ((()))))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(_0))} (c10, c9)
+  c12: it.next {N := ((())); S := ck(((())), ((())))}
+  c13: eq.subst {A := it((((()))), ck(((())), ((())))); B := click(it(((())), ck(((())), ((()))))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(_0)))} (c12, c11)
+  c14: it.next {N := (()); S := ck(((())), ((())))}
+  c15: eq.subst {A := it(((())), ck(((())), ((())))); B := click(it((()), ck(((())), ((()))))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(click(_0))))} (c14, c13)
+  c16: it.next {N := (); S := ck(((())), ((())))}
+  c17: eq.subst {A := it((()), ck(((())), ((())))); B := click(it((), ck(((())), ((()))))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(click(click(_0)))))} (c16, c15)
+  c18: it.one {S := ck(((())), ((())))}
+  c19: eq.subst {A := it((), ck(((())), ((())))); B := click(ck(((())), ((())))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(click(click(click(_0))))))} (c18, c17)
+  c20: click.down {R := (()); Q := ((()))}
+  c21: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(click(click(click(_0))))))} (c20, c19)
+  c22: click.down {R := (); Q := ((()))}
+  c23: eq.subst {A := click(ck((()), ((())))); B := ck((), ((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(click(click(_0)))))} (c22, c21)
+  c24: click.home {Q := ((()))}
+  c25: eq.subst {A := click(ck((), ((())))); B := ck(((())), ((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(click(_0))))} (c24, c23)
+  c26: click.down {R := (()); Q := ((()))}
+  c27: eq.subst {A := click(ck(((())), ((())))); B := ck((()), ((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(click(_0)))} (c26, c25)
+  c28: click.down {R := (); Q := ((()))}
+  c29: eq.subst {A := click(ck((()), ((())))); B := ck((), ((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), click(_0))} (c28, c27)
+  c30: click.home {Q := ((()))}
+  c31: eq.subst {A := click(ck((), ((())))); B := ck(((())), ((()))); P := eq(it(plus(((())), ((()))), ck(((())), ((())))), _0)} (c30, c29)
+qed
+
+theorem ck3.apart12.yes: eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))) |- not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))
+proof
+  c1: ck3.place1
+  c2: eq.symm {A := it((), ck(((())), ((())))); B := ck((()), ((())))} (c1)
+  c3: ck3.place2
+  c4: eq.trans {A := it((), ck(((())), ((())))); B := it((()), ck(((())), ((())))); C := ck((), ((())))} (h1, c3)
+  c5: eq.trans {A := ck((()), ((()))); B := it((), ck(((())), ((())))); C := ck((), ((())))} (c2, c4)
+  c6: eq.symm {A := ck((()), ((()))); B := ck((), ((())))} (c5)
+  c7: ck.apart {Q := ((())); X := (); Xs := {}}
+  c8: absurd {A := eq(ck((), ((()))), ck((()), ((())))); B := not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))} (c6, c7)
+qed
+
+theorem ck3.apart12.no: not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((())))))) |- not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))
+proof
+  c1: id {A := not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))}
+  c2: mp {A := not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((())))))); B := not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))} (h1, c1)
+qed
+
+theorem ck3.apart12: |- not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))
+proof
+  c1: lem {A := eq(it((), ck(((())), ((())))), it((()), ck(((())), ((())))))}
+  c2: or.elim {A := eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))); B := not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((())))))); C := not(eq(it((), ck(((())), ((())))), it((()), ck(((())), ((()))))))} (c1, ck3.apart12.yes, ck3.apart12.no)
+qed
+
+theorem ck3.apart13.yes: eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))) |- not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))
+proof
+  c1: ck3.place1
+  c2: eq.symm {A := it((), ck(((())), ((())))); B := ck((()), ((())))} (c1)
+  c3: ck3.place3
+  c4: eq.trans {A := it((), ck(((())), ((())))); B := it(((())), ck(((())), ((())))); C := ck(((())), ((())))} (h1, c3)
+  c5: eq.trans {A := ck((()), ((()))); B := it((), ck(((())), ((())))); C := ck(((())), ((())))} (c2, c4)
+  c6: click.cong {A := ck((()), ((()))); B := ck(((())), ((())))} (c5)
+  c7: click.down {R := (); Q := ((()))}
+  c8: click.down {R := (()); Q := ((()))}
+  c9: eq.symm {A := click(ck((()), ((())))); B := ck((), ((())))} (c7)
+  c10: eq.trans {A := click(ck((()), ((())))); B := click(ck(((())), ((())))); C := ck((()), ((())))} (c6, c8)
+  c11: eq.trans {A := ck((), ((()))); B := click(ck((()), ((())))); C := ck((()), ((())))} (c9, c10)
+  c12: ck.apart {Q := ((())); X := (); Xs := {}}
+  c13: absurd {A := eq(ck((), ((()))), ck((()), ((())))); B := not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))} (c11, c12)
+qed
+
+theorem ck3.apart13.no: not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((())))))) |- not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))
+proof
+  c1: id {A := not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))}
+  c2: mp {A := not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((())))))); B := not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))} (h1, c1)
+qed
+
+theorem ck3.apart13: |- not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))
+proof
+  c1: lem {A := eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((())))))}
+  c2: or.elim {A := eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))); B := not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((())))))); C := not(eq(it((), ck(((())), ((())))), it(((())), ck(((())), ((()))))))} (c1, ck3.apart13.yes, ck3.apart13.no)
+qed
+
+theorem ck3.apart23.yes: eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))) |- not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))
+proof
+  c1: ck3.place2
+  c2: eq.symm {A := it((()), ck(((())), ((())))); B := ck((), ((())))} (c1)
+  c3: ck3.place3
+  c4: eq.trans {A := it((()), ck(((())), ((())))); B := it(((())), ck(((())), ((())))); C := ck(((())), ((())))} (h1, c3)
+  c5: eq.trans {A := ck((), ((()))); B := it((()), ck(((())), ((())))); C := ck(((())), ((())))} (c2, c4)
+  c6: ck.apart {Q := ((())); X := (()); Xs := {}}
+  c7: absurd {A := eq(ck((), ((()))), ck(((())), ((())))); B := not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))} (c5, c6)
+qed
+
+theorem ck3.apart23.no: not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((())))))) |- not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))
+proof
+  c1: id {A := not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))}
+  c2: mp {A := not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((())))))); B := not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))} (h1, c1)
+qed
+
+theorem ck3.apart23: |- not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))
+proof
+  c1: lem {A := eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((())))))}
+  c2: or.elim {A := eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))); B := not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((())))))); C := not(eq(it((()), ck(((())), ((())))), it(((())), ck(((())), ((()))))))} (c1, ck3.apart23.yes, ck3.apart23.no)
+qed
+
+theorem signal.three: |- dsig(((())), (rd((), (()), G1) rd((()), (), G2) rd(((())), ((())), G3)))
+proof
+  c1: tick.one
+  c2: tick.one
+  c3: tick.next {T := ()} (c2)
+  c4: tick.one
+  c5: tick.next {T := ()} (c4)
+  c6: tick.next {T := (())} (c5)
+  c7: ck3.mirror12
+  c8: ck3.mirror21
+  c9: ck3.mirror33
+  c10: dsig.nil {Q := ((()))}
+  c11: far.nil {Q := ((())); K2 := (); K2st := (())} (c1, c3, c7)
+  c12: dsig.add {Q := ((())); Ss := {}; K := (); Kst := (()); G := G1} (c10, c11)
+  c13: far.nil {Q := ((())); K2 := (()); K2st := ()} (c3, c1, c8)
+  c14: ck3.apart12
+  c15: far.add {Q := ((())); K2 := (()); K2st := (); Ss := {}; K := (); Kst := (()); G := G1} (c13, c1, c3, c7, c14)
+  c16: dsig.add {Q := ((())); Ss := {rd((), (()), G1)}; K := (()); Kst := (); G := G2} (c12, c15)
+  c17: far.nil {Q := ((())); K2 := ((())); K2st := ((()))} (c6, c6, c9)
+  c18: ck3.apart13
+  c19: far.add {Q := ((())); K2 := ((())); K2st := ((())); Ss := {}; K := (); Kst := (()); G := G1} (c17, c1, c3, c7, c18)
+  c20: ck3.apart23
+  c21: far.add {Q := ((())); K2 := ((())); K2st := ((())); Ss := {rd((), (()), G1)}; K := (()); Kst := (); G := G2} (c19, c3, c1, c8, c20)
+  c22: dsig.add {Q := ((())); Ss := {rd((), (()), G1) rd((()), (), G2)}; K := ((())); Kst := ((())); G := G3} (c16, c21)
+qed
+
+theorem signal.parseval.three: |- nh(esum(((())), (rd((), (()), G1) rd((()), (), G2) rd(((())), ((())), G3)), ((()))), en((rd((), (()), G1) rd((()), (), G2) rd(((())), ((())), G3)), ((()))))
+proof
+  c1: signal.three {G1 := G1; G2 := G2; G3 := G3}
+  c2: tick.one
+  c3: tick.next {T := ()} (c2)
+  c4: tick.next {T := (())} (c3)
+  c5: signal.parseval.home {Q := ((())); X := (rd((), (()), G1) rd((()), (), G2) rd(((())), ((())), G3))} (c1, c4)
+qed

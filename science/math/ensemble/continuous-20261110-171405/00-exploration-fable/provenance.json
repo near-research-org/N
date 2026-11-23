@@ -1,0 +1,60 @@
+{
+  "job": "00-exploration-fable",
+  "phase": "exploration",
+  "requested_model": "claude-fable-5-2",
+  "actual_models": [
+    "claude-fable-5-2"
+  ],
+  "model_verified": true,
+  "effort": "medium",
+  "outcome": "completed_unverified",
+  "started_at": "2026-11-10T17:06:59.333849+00:00",
+  "finished_at": "2026-11-10T17:15:03.158037+00:00",
+  "prompt_sha256": "2d867434f791a288eb910faa4e5de712daf23e1b0364cad88841a20d64da61a7",
+  "status": "research_not_accepted_theory",
+  "review_status": "Model claims require claim-specific verification. Publication is not endorsement.",
+  "files": [
+    {
+      "path": "outputs/exp1.txt",
+      "sha256": "2185a6786b30d01dc73d891a4985b472f4216e6695484744129f1784faf29b67"
+    },
+    {
+      "path": "outputs/exp2.txt",
+      "sha256": "2b31bae9485caa46218fa49fca721436886286f40c56092dd0d517dcfd22cee3"
+    },
+    {
+      "path": "outputs/exp3.txt",
+      "sha256": "b584d018d5adc5b9f9d540a140768d942caced8831438adbbe8da81c68c0c8e8"
+    },
+    {
+      "path": "outputs/exp4.txt",
+      "sha256": "0b2e6a94ca93c15160fe45f0d19bfd12cab2918ca763e0c2849a08272ade582b"
+    },
+    {
+      "path": "research.md",
+      "sha256": "c0e00f80d8ceadc4e7a1bd822b57ab327e55bd59515e95fb9a07f6a07d8749f2"
+    },
+    {
+      "path": "scripts/common.py",
+      "sha256": "9879ff9361676d61cdf94358e2953d531b170a8655e7af78db97e0165ad9ffad"
+    },
+    {
+      "path": "scripts/exp1_trace_plane.py",
+      "sha256": "980b3ea5fb45a501c8f384dceee132091919020708e415752fd5a0202c22ce2d"
+    },
+    {
+      "path": "scripts/exp2_angle_flow.py",
+      "sha256": "caee0dd51f9b887beb1a007581aca510684ca902c1be4ebbf74720f6de465dd3"
+    },
+    {
+      "path": "scripts/exp3_birth_trajectory.py",
+      "sha256": "f9f67f2e55db65d5d9e8a1ad4a83316cc79095c153a15bb2cf8f31897a803eb0"
+    },
+    {
+      "path": "scripts/exp4_resonance_residue_and_average.py",
+      "sha256": "bba63c90e65975fc4f26ba1c456f3ed5447954549863831b336af6db350c2949"
+    }
+  ],
+  "source_revision": null,
+  "scope": "Hypotheses and numerical evidence are not assumed premises of FTN proofs."
+}

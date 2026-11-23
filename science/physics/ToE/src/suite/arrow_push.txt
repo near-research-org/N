@@ -1,0 +1,12 @@
+(a) arrow = motion, in the expansion, unseen matter (omega_m = 0.143), NO Lambda
+    k      age Gyr   H0     H0 t0   decel q0   l_A     SN chi^2
+    0.0    17.23     37.8  0.666   +0.50       333.4    1331
+    1.0     0.11   8818.6  1.000   +0.00        12.8     773
+    1.5     0.09   10878.6  1.000   -0.00        11.9     773
+    2.0     0.08   12636.5  1.000   -0.00        11.3     773
+    2.5     0.07   14200.8  1.000   -0.00        10.8     773
+    3.0     0.06   15627.5  1.000   -0.00        10.5     773
+   measured: 13.8 | 67-73 | 0.95 | -0.55 | 301.5 | best 681
+
+(a) Hulse-Taylor: the arrow rule feeds the orbit 4.5e+09 times the energy Einstein's radiation removes (k = 1)
+    the measured shrinking matches Einstein to 0.2%, so k < 4e-13 for orbital motion

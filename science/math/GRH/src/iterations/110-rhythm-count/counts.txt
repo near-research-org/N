@@ -1,0 +1,9 @@
+weighted count h_w(k D) = (1/2) sum |k F(gamma)|^2: scales exactly as k^2
+  width 0.05: h_w(D) = 0.686530; h_w(2D)/h_w(D) = 4, h_w(3D)/h_w(D) = 9 (by definition)
+  width 0.1: h_w(D) = 0.074849; h_w(2D)/h_w(D) = 4, h_w(3D)/h_w(D) = 9 (by definition)
+genuine counts:  T     N(T)   RvM main term   pairs N(T)^2
+              50    10       9.42           100
+             100    29      29.00           841
+             200    79      79.19          6241
+             300   138     137.71         19044
+             396   199     199.00         39601

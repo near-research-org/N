@@ -1,0 +1,15 @@
+(1) the 120-degree turn about the diagonal moves the axes: x -> [ 0.  1. -0.]  y -> [-0.  0.  1.]
+    after 3 twists the lifted frame is [-1.  0.  0.  0.]  (a full 360-degree turn: the spin sign flips)
+    after 6 twists the lifted frame is [ 1. -0. -0. -0.]  (back to the start)
+    the twist has order 6: twists form the cycle Z6 = (spin parity: Z2) x (colour count: Z3)
+(2) what n twists carry (spin from n mod 2, colour count from n mod 3; charge mod 1 = 2/3 x colour count):
+    quark                        spin half-integer  colour triplet      charge mod 1 2/3  | measured: half-integer, triplet, 2/3 (u: +2/3, d: -1/3)  match
+    antiquark                    spin half-integer  colour antitriplet  charge mod 1 1/3  | measured: half-integer, antitriplet, 1/3  match
+    diquark (2 quarks)           spin integer       colour antitriplet  charge mod 1 1/3  | measured: integer, antitriplet, 1/3 (ud: +1/3)  match
+    meson (quark + antiquark)    spin integer       colour neutral      charge mod 1 0    | measured: integer, neutral, 0  match
+    baryon (3 quarks)            spin half-integer  colour neutral      charge mod 1 0    | measured: half-integer, neutral, 0  match
+    antibaryon                   spin half-integer  colour neutral      charge mod 1 0    | measured: half-integer, neutral, 0  match
+    tetraquark (2q + 2qbar)      spin integer       colour neutral      charge mod 1 0    | measured: integer, neutral, 0  match
+    pentaquark (4q + qbar)       spin half-integer  colour neutral      charge mod 1 0    | measured: half-integer, neutral, 0  match
+    8/8 match
+(3) lines of colour twist must end on quarks or meet in threes (1 + 1 + 1 = 3 = colour neutral): the Y of three pulls

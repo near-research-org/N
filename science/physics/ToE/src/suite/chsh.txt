@@ -1,0 +1,3 @@
+1. carried instructions (hidden phases on 1-8 circles, 60 random rules): best S = 2.08 on a quick sample, 1.99 rechecked (Bell: never above 2)
+2. one shared frame, one now: S = 2.831 (2√2 = 2.828); E(θ) = -cos θ
+   no signalling: B's average with A at 0 = -0.005, A at 90° = -0.005 (both 0: nothing usable is sent)

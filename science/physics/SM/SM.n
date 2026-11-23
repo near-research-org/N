@@ -1,0 +1,5 @@
+-- The Standard Model in N. Nothing is stated in N yet: this module is where its statements go, as definitions,
+-- theorems and targets only.
+-- It builds on the physics core (ToE), whose model is scored against its measurements; see AGENTS.md.
+module SM
+uses ToE

@@ -1,0 +1,29 @@
+-- 091: Weil's proof for curves (083 §1.2), run on the birth universe. Steps 1, 4, 5 enter as three
+-- named laws; the other steps are the arrows between them.
+--   Frob    (step 1)  growing time is one map; its graph G_X meets the diagonal at the births coming
+--                     home at growth X = p^k, weight log p:  G_X . Diag = psi(X)
+--   Square  (step 4)  the square of the birth universe, with G_X, Diag and the fibres F1 (home), F2
+--                     (mirror), and intersection numbers G_X.F1 = 1, G_X.F2 = X, G_X^2 = g X, Diag^2 = g
+--                     (g: the frequency weight, 083 W5)
+--   Hodge   (step 5)  Hodge index on the square: D^2 <= 2 (D.F1)(D.F2) for every D
+--   Quad    (W5-W6)   for D = r G_X + s Diag:  g X r^2 - (G_X.Diag - X - 1) r s + g s^2 >= 0, all real r, s
+--   Disc    (W7)      (G_X.Diag - X - 1)^2 <= 4 g^2 X        -- set.mm discr, checked by N1's kernel
+--   Bound             |psi(X) - X - 1| <= 2 g sqrt(X)
+--   Ineq    (W8)      the birth-universe inequality (rh.littlewood)
+-- Arrows (laws used by the theorem below):
+--   sq.quad:  Square, Hodge => Quad      expanding D^2 with Square's numbers (algebra on the square)
+--   w7:       Quad => Disc               set.mm discr (discr-receipt.json: 3,333 theorems, 0 failed)
+--   frob.bd:  Frob, Disc => Bound        substitute G_X.Diag = psi(X), take square roots
+--   w8:       Bound => Ineq              every X, with g(X) = O(X^e); psi form to Mertens form (048)
+module weil_steps
+uses logic
+
+theorem weil.steps: Frob, Square, Hodge, imp(Square, imp(Hodge, Quad)), imp(Quad, Disc), imp(Frob, imp(Disc, Bound)), imp(Bound, Ineq) |- Ineq
+proof
+  1: mp {A := Square; B := imp(Hodge, Quad)} (h2, h4)
+  2: mp {A := Hodge; B := Quad} (h3, 1)
+  3: mp {A := Quad; B := Disc} (2, h5)
+  4: mp {A := Frob; B := imp(Disc, Bound)} (h1, h6)
+  5: mp {A := Disc; B := Bound} (3, 4)
+  6: mp {A := Bound; B := Ineq} (5, h7)
+qed

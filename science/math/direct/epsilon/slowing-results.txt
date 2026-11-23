@@ -1,0 +1,13 @@
+supernovae used: 1580
+  size ~ age^0.5000: chi^2 =   2345.4, H0 = 64.4
+  size ~ age^0.6667: chi^2 =   1331.1, H0 = 67.4
+  size ~ age^0.9000: chi^2 =    854.1, H0 = 69.8
+  size ~ age^0.9887: chi^2 =    780.3, H0 = 70.5
+  size ~ age^1.0000: chi^2 =    773.2, H0 = 70.5
+  size ~ age^1.1000: chi^2 =    726.2, H0 = 71.2
+  size ~ age^1.2500: chi^2 =    693.5, H0 = 71.9
+  size ~ age^1.5000: chi^2 =    689.6, H0 = 72.8
+  size ~ age^2.0000: chi^2 =    742.6, H0 = 74.0
+best power: n = 1.388, chi^2 = 686.3
+  size ~ number of balls (t/ln t, age 2^128 ticks): chi^2 = 780.2, H0 = 70.5
+recorded in cosmology.txt: coasting 773, standard with dark energy 681, matter only 1331

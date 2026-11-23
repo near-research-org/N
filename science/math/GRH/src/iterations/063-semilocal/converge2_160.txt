@@ -1,0 +1,32 @@
+X=160.0 N=800: 520 states; max|κ_∞ − exact| (t ≤ 125) = 1.58e-03; min κ = 8.99e-07
+support 0.6: Weil λ_min (ideal) = 1.237e+00
+   S = {∞}:  R_S λ_min -4.704e-03  #neg 1   ‖E_S‖ 3.605e-01
+   S = {∞,2}:  R_S λ_min -3.240e-03  #neg 1   ‖E_S‖ 3.324e-01
+   S = {∞,2,3}:  R_S λ_min -1.079e-02  #neg 3   ‖E_S‖ 3.022e-01
+   S = {∞,2,3,5}:  R_S λ_min -2.512e-02  #neg 2   ‖E_S‖ 3.013e-01
+   S = {∞,2,3,5,7}:  R_S λ_min -2.668e-02  #neg 2   ‖E_S‖ 2.929e-01
+support 0.75: Weil λ_min (ideal) = 9.736e-01
+   S = {∞}:  R_S λ_min -1.973e-01  #neg 2   ‖E_S‖ 3.900e-01
+   S = {∞,2}:  R_S λ_min +3.239e-03  #neg 0   ‖E_S‖ 3.418e-01
+   S = {∞,2,3}:  R_S λ_min -1.311e-02  #neg 2   ‖E_S‖ 3.107e-01
+   S = {∞,2,3,5}:  R_S λ_min -2.926e-02  #neg 2   ‖E_S‖ 3.106e-01
+   S = {∞,2,3,5,7}:  R_S λ_min -1.924e-02  #neg 2   ‖E_S‖ 3.016e-01
+support 1.0: Weil λ_min (ideal) = 8.623e-01
+   S = {∞}:  R_S λ_min -4.687e-01  #neg 4   ‖E_S‖ 7.879e-01
+   S = {∞,2}:  R_S λ_min -1.357e-02  #neg 2   ‖E_S‖ 5.844e-01
+   S = {∞,2,3}:  R_S λ_min -7.455e-02  #neg 3   ‖E_S‖ 5.617e-01
+   S = {∞,2,3,5}:  R_S λ_min -8.594e-02  #neg 3   ‖E_S‖ 5.221e-01
+   S = {∞,2,3,5,7}:  R_S λ_min -1.002e-01  #neg 3   ‖E_S‖ 4.963e-01
+support 1.4: Weil λ_min (ideal) = 1.327e-03
+   S = {∞}:  R_S λ_min -8.114e-01  #neg 4   ‖E_S‖ 1.218e+00
+   S = {∞,2}:  R_S λ_min -5.803e-01  #neg 3   ‖E_S‖ 1.011e+00
+   S = {∞,2,3}:  R_S λ_min -1.849e-01  #neg 3   ‖E_S‖ 8.342e-01
+   S = {∞,2,3,5}:  R_S λ_min -1.884e-01  #neg 3   ‖E_S‖ 7.802e-01
+   S = {∞,2,3,5,7}:  R_S λ_min -1.897e-01  #neg 3   ‖E_S‖ 7.326e-01
+support 1.8: Weil λ_min (ideal) = 4.018e-09
+   S = {∞}:  R_S λ_min -1.069e+00  #neg 5   ‖E_S‖ 1.412e+00
+   S = {∞,2}:  R_S λ_min -7.370e-01  #neg 5   ‖E_S‖ 1.186e+00
+   S = {∞,2,3}:  R_S λ_min -4.554e-01  #neg 5   ‖E_S‖ 1.039e+00
+   S = {∞,2,3,5}:  R_S λ_min -3.362e-01  #neg 5   ‖E_S‖ 9.371e-01
+   S = {∞,2,3,5,7}:  R_S λ_min -2.547e-01  #neg 4   ‖E_S‖ 8.754e-01
+uv run -q --with numpy --with scipy python -B converge2.py 160 800  73.35s user 0.87s system 101% cpu 1:13.10 total

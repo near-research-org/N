@@ -1,0 +1,65 @@
+-- 122: the gap as reflection positivity across home (the Big Bang).
+-- mir(F)        the configuration F reflected through home: mir(F)(x) = conj F(-x), the universe before the
+--               Big Bang as our mirror image. It is the movie's mirror S6 (lib/mirror.n1: a tick and its
+--               mirror come home together) read on configurations.
+-- pairw(F, G)   F paired with the mirror image of G (F ⋆ mir(G)).
+-- weight(K)     the universe's weight on K: home and mirror, minus the births (each n read at ±log n with
+--               weight Λ(n)/√n), plus space's slowing.
+-- nonneg(E)     the energy E is ≥ 0.  polefree(F): F meets neither home nor mirror (its transform vanishes at ±i/2).
+-- reflpos       reflection positivity: every pole-free configuration paired with its own mirror image has
+--               energy ≥ 0.  rh: Mathlib's RiemannHypothesis.
+-- Imported facts (layer import) are transcribed from Lean theorems in src/iterations/122-reflection/Reflection.lean,
+-- checked by Lean with axioms propext, Classical.choice, Quot.sound; they are not N1-package receipts.
+module reflection
+uses logic placement
+mark polefree nonneg rh reflpos
+function mir pairw weight
+
+-- N.Reflection.mirror_mirror: the mirror is its own inverse
+rule mir.inv (import): |- eq(mir(mir(F)), F)
+-- N.Reflection.mirror_poleFree: the mirror of a pole-free configuration is pole-free
+rule mir.polefree (import): polefree(F) |- polefree(mir(F))
+
+-- reflection positivity, as a definition (library)
+rule reflpos.intro (library): all(imp(polefree(_), nonneg(weight(pairw(_, _))))) |- reflpos
+rule reflpos.elim (library): reflpos |- all(imp(polefree(_), nonneg(weight(pairw(_, _)))))
+
+-- N.Reflection.RH_iff_reflection_positive: RH holds exactly when the universe is reflection-positive
+rule rh.of.reflpos (import): reflpos |- rh
+rule reflpos.of.rh (import): rh |- reflpos
+
+-- every pole-free configuration, paired with its mirror image, has energy ≥ 0
+theorem reflpos.at: reflpos, polefree(F) |- nonneg(weight(pairw(F, F)))
+proof
+  1: reflpos.elim (h1)
+  2: all.elim {P := imp(polefree(_), nonneg(weight(pairw(_, _)))); T := F} (1)
+  3: mp {A := polefree(F); B := nonneg(weight(pairw(F, F)))} (h2, 2)
+qed
+
+-- the mirror image is covered too: reflecting a configuration keeps its energy non-negative
+theorem reflpos.mirror: reflpos, polefree(F) |- nonneg(weight(pairw(mir(F), mir(F))))
+proof
+  1: mir.polefree {F := F} (h2)
+  2: reflpos.at {F := mir(F)} (h1, 1)
+qed
+
+-- reflecting twice returns the configuration: the pairing of mir(mir(F)) is the pairing of F
+theorem reflpos.twice: reflpos, polefree(F) |- nonneg(weight(pairw(mir(mir(F)), mir(mir(F)))))
+proof
+  1: reflpos.at {F := F} (h1, h2)
+  2: mir.inv {F := F}
+  3: eq.symm {A := mir(mir(F)); B := F} (2)
+  4: eq.subst {A := F; B := mir(mir(F)); P := nonneg(weight(pairw(_, _)))} (3, 1)
+qed
+
+-- RH in N's terms: the universe is reflection-positive across home
+theorem rh.iff.reflect.forth: reflpos |- rh
+proof
+  1: rh.of.reflpos (h1)
+qed
+
+theorem rh.iff.reflect.back: rh, polefree(F) |- nonneg(weight(pairw(F, F)))
+proof
+  1: reflpos.of.rh (h1)
+  2: reflpos.at {F := F} (1, h2)
+qed

@@ -1,0 +1,131 @@
+{
+ "database": "set.mm",
+ "source": "https://github.com/metamath/set.mm (branch develop)",
+ "commit": "bb40d1b2c3884d73ff5e430da613fd8cd2bec584",
+ "sha256": "7d332a1ea9bd2d175fad9c0226c0a54b7986705be84c30ec9d5806a3797b4bd6",
+ "upto": null,
+ "scope": "all of set.mm (main part and mathboxes)",
+ "checker": "n/lang/kernel.py check_theorem (N1 kernel), via tactics/import_mm.py",
+ "theorems_checked": 48188,
+ "steps": 3916454,
+ "seconds": 174,
+ "failed": [],
+ "rules": 3086,
+ "key_theorems": {
+  "mm.musum": {
+   "metamath": "|- ( N e. NN -> sum_ k e. { n e. NN | n || N } ( mmu ` k ) = if ( N = 1 , 1 , 0 ) )",
+   "n1": "wi(wcel(N, cn()), wceq(csu(crab(wbr(cv(Sn), N, cdvds()), Sn, cn()), cfv(cv(Sk), cmu()), Sk), cif(wceq(N, c1()), c1(), cc0())))"
+  },
+  "mm.mudivsum": {
+   "metamath": "|- ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( mmu ` n ) / n ) ) e. O(1)",
+   "n1": "wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), Sn)), co1())"
+  },
+  "mm.dchrmusum": {
+   "metamath": "|- ( ph -> ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( X ` ( L ` n ) ) x. ( ( mmu ` n ) / n ) ) ) e. O(1) )",
+   "n1": "wi(Ph, wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cfv(cv(Sn), L), X), co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cmul()), Sn)), co1()))"
+  },
+  "mm.mulogsum": {
+   "metamath": "|- ( x e. RR+ |-> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( mmu ` n ) / n ) x. ( log ` ( x / n ) ) ) ) e. O(1)",
+   "n1": "wcel(cmpt(Sx, crp(), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cfv(co(cv(Sx), cv(Sn), cdiv()), clog()), cmul()), Sn)), co1())"
+  },
+  "mm.selberg": {
+   "metamath": "|- ( x e. RR+ |-> ( ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) x. ( ( log ` n ) + ( psi ` ( x / n ) ) ) ) / x ) - ( 2 x. ( log ` x ) ) ) ) e. O(1)",
+   "n1": "wcel(cmpt(Sx, crp(), co(co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), co(cfv(cv(Sn), clog()), cfv(co(cv(Sx), cv(Sn), cdiv()), cchp()), caddc()), cmul()), Sn), cv(Sx), cdiv()), co(c2(), cfv(cv(Sx), clog()), cmul()), cmin())), co1())"
+  },
+  "mm.pnt": {
+   "metamath": "|- ( x e. ( 1 (,) +oo ) |-> ( ( ppi ` x ) / ( x / ( log ` x ) ) ) ) ~~>r 1",
+   "n1": "wbr(cmpt(Sx, co(c1(), cpnf(), cioo()), co(cfv(cv(Sx), cppi()), co(cv(Sx), cfv(cv(Sx), clog()), cdiv()), cdiv())), c1(), crli())"
+  },
+  "mm.dirith": {
+   "metamath": "|- ( ( N e. NN /\\ A e. ZZ /\\ ( A gcd N ) = 1 ) -> { p e. Prime | N || ( p - A ) } ~~ NN )",
+   "n1": "wi(w3a(wcel(N, cn()), wcel(A, cz()), wceq(co(A, N, cgcd()), c1())), wbr(crab(wbr(N, co(cv(Sp), A, cmin()), cdvds()), Sp, cprime()), cn(), cen()))"
+  },
+  "mm.bpos": {
+   "metamath": "|- ( N e. NN -> E. p e. Prime ( N < p /\\ p <_ ( 2 x. N ) ) )",
+   "n1": "wi(wcel(N, cn()), wrex(wa(wbr(N, cv(Sp), clt()), wbr(cv(Sp), co(c2(), N, cmul()), cle())), Sp, cprime()))"
+  },
+  "mm.lgsquad": {
+   "metamath": "|- ( ( P e. ( Prime \\ { 2 } ) /\\ Q e. ( Prime \\ { 2 } ) /\\ P =/= Q ) -> ( ( P /L Q ) x. ( Q /L P ) ) = ( -u 1 ^ ( ( ( P - 1 ) / 2 ) x. ( ( Q - 1 ) / 2 ) ) ) )",
+   "n1": "wi(w3a(wcel(P, cdif(cprime(), csn(c2()))), wcel(Q, cdif(cprime(), csn(c2()))), wne(P, Q)), wceq(co(co(P, Q, clgs()), co(Q, P, clgs()), cmul()), co(cneg(c1()), co(co(co(P, c1(), cmin()), c2(), cdiv()), co(co(Q, c1(), cmin()), c2(), cdiv()), cmul()), cexp())))"
+  },
+  "mm.fta": {
+   "metamath": "|- ( ( F e. ( Poly ` S ) /\\ ( deg ` F ) e. NN ) -> E. z e. CC ( F ` z ) = 0 )",
+   "n1": "wi(wa(wcel(F, cfv(S, cply())), wcel(cfv(F, cdgr()), cn())), wrex(wceq(cfv(cv(Sz), F), cc0()), Sz, cc()))"
+  },
+  "mm.basel": {
+   "metamath": "|- sum_ k e. NN ( k ^ -u 2 ) = ( ( _pi ^ 2 ) / 6 )",
+   "n1": "wceq(csu(cn(), co(cv(Sk), cneg(c2()), cexp()), Sk), co(co(cpi(), c2(), cexp()), c6(), cdiv()))"
+  },
+  "mm.zetacvg": {
+   "metamath": "|- ( ph -> seq 1 ( + , F ) e. dom ~~> )",
+   "n1": "wi(Ph, wcel(cseq(caddc(), F, c1()), cdm(cli())))"
+  },
+  "mm.sqrt2irr": {
+   "metamath": "|- ( sqrt ` 2 ) e/ QQ",
+   "n1": "wnel(cfv(c2(), csqrt()), cq())"
+  }
+ },
+ "checked_list": "checked.txt",
+ "checked_list_sha256": "b099c7f4db6c1e312dbb612a952fc5cdd882459587cb38e58429eb32961de3bc",
+ "extracted": [
+  {
+   "name": "mm.whole.universe",
+   "source": "mudivsum",
+   "gloss": "the whole-universe identity (native whole.universe): sum_{n<=x} floor(x/n) mu(n) = 1",
+   "metamath": "|- ( ( x e. RR+ /\\ 1 <_ x ) -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( |_ ` ( x / n ) ) x. ( mmu ` n ) ) = 1 )",
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle())), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cfv(cv(Sn), cmu()), cmul()), Sn), c1()))",
+   "steps": 165
+  },
+  {
+   "name": "mm.clock.positions",
+   "source": "mudivsum",
+   "gloss": "the clock positions (085): x sum_{n<=x} mu(n)/n = sum_{n<=x} {x/n} mu(n) + 1",
+   "metamath": "|- ( ( x e. RR+ /\\ 1 <_ x ) -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( x x. ( ( mmu ` n ) / n ) ) = ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( x / n ) - ( |_ ` ( x / n ) ) ) x. ( mmu ` n ) ) + 1 ) )",
+   "n1": "wi(wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle())), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cv(Sx), co(cfv(cv(Sn), cmu()), cv(Sn), cdiv()), cmul()), Sn), co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(co(cv(Sx), cv(Sn), cdiv()), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cmin()), cfv(cv(Sn), cmu()), cmul()), Sn), c1(), caddc())))",
+   "steps": 253
+  },
+  {
+   "name": "mm.clock.bound",
+   "source": "mudivsum",
+   "gloss": "the first rung of the ladder: the clock-position sum is O(x), (x |-> C(x)/x) in O(1)",
+   "metamath": "|- ( T. -> ( x e. RR+ |-> ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( x / n ) - ( |_ ` ( x / n ) ) ) x. ( mmu ` n ) ) / x ) ) e. O(1) )",
+   "n1": "wi(wtru(), wcel(cmpt(Sx, crp(), co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(co(cv(Sx), cv(Sn), cdiv()), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cmin()), cfv(cv(Sn), cmu()), cmul()), Sn), cv(Sx), cdiv())), co1()))",
+   "steps": 262
+  },
+  {
+   "name": "mm.twisted.whole.universe",
+   "source": "dchrmusum2",
+   "gloss": "the twisted whole-universe identity with reach weights (086): for a Dirichlet character X, sum_{d<=x} (X(d) mu(d)/d) sum_{m<=x/d} X(m)/m = X(1)/1",
+   "metamath": "|- ( ( ph /\\ ( x e. RR+ /\\ 1 <_ x ) ) -> sum_ d e. ( 1 ... ( |_ ` x ) ) ( ( ( X ` ( L ` d ) ) x. ( ( mmu ` d ) / d ) ) x. ( seq 1 ( + , F ) ` ( |_ ` ( x / d ) ) ) ) = ( ( X ` ( L ` 1 ) ) / 1 ) )",
+   "n1": "wi(wa(Ph, wa(wcel(cv(Sx), crp()), wbr(c1(), cv(Sx), cle()))), wceq(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(cfv(cfv(cv(Sd), L), X), co(cfv(cv(Sd), cmu()), cv(Sd), cdiv()), cmul()), cfv(cfv(co(cv(Sx), cv(Sd), cdiv()), cfl()), cseq(caddc(), F, c1())), cmul()), Sd), co(cfv(cfv(c1(), L), X), c1(), cdiv())))",
+   "steps": 335
+  },
+  {
+   "name": "mm.lambda.clock.positions",
+   "source": "vmadivsum",
+   "gloss": "the births' clock positions: x sum_{n<=x} Lambda(n)/n - log floor(x)! = sum_{n<=x} (Lambda(n)/n x - Lambda(n) floor(x/n)), and each summand is Lambda(n) {x/n}",
+   "metamath": "|- ( x e. RR+ -> ( ( sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( Lam ` n ) / n ) x. x ) - ( log ` ( ! ` ( |_ ` x ) ) ) ) = sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( ( Lam ` n ) / n ) x. x ) - ( ( Lam ` n ) x. ( |_ ` ( x / n ) ) ) ) )",
+   "n1": "wi(wcel(cv(Sx), crp()), wceq(co(co(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(cfv(cv(Sn), cvma()), cv(Sn), cdiv()), Sn), cv(Sx), cmul()), cfv(cfv(cfv(cv(Sx), cfl()), cfa()), clog()), cmin()), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(co(cfv(cv(Sn), cvma()), cv(Sn), cdiv()), cv(Sx), cmul()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cmul()), cmin()), Sn)))",
+   "steps": 81
+  },
+  {
+   "name": "mm.lambda.clock.bound",
+   "source": "vmadivsum",
+   "gloss": "the births' clock positions are at most psi(x): sum_{n<=x} Lambda(n) {x/n} <= sum_{n<=x} Lambda(n)",
+   "metamath": "|- ( x e. RR+ -> sum_ n e. ( 1 ... ( |_ ` x ) ) ( ( ( ( Lam ` n ) / n ) x. x ) - ( ( Lam ` n ) x. ( |_ ` ( x / n ) ) ) ) <_ sum_ n e. ( 1 ... ( |_ ` x ) ) ( Lam ` n ) )",
+   "n1": "wi(wcel(cv(Sx), crp()), wbr(csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), co(co(co(cfv(cv(Sn), cvma()), cv(Sn), cdiv()), cv(Sx), cmul()), co(cfv(cv(Sn), cvma()), cfv(co(cv(Sx), cv(Sn), cdiv()), cfl()), cmul()), cmin()), Sn), csu(co(c1(), cfv(cv(Sx), cfl()), cfz()), cfv(cv(Sn), cvma()), Sn), cle()))",
+   "steps": 113
+  }
+ ],
+ "mined": "mined.json (51 lemmas from 32 proofs, each checked standalone)",
+ "kernel_note": "re-run after the kernel fixes of 2026-11-05 (disjoint pairs on discharged premises, one-term values): still 31,212 of 31,212",
+ "main_part": {
+  "upto": "cdj3i",
+  "theorems_checked": 31212,
+  "steps": 2311191,
+  "seconds": 90,
+  "rules": 1865
+ },
+ "rules_note": "rules counts include N1's 4 helper rules (mm.dummy.wff/class/setvar and mm.restate); set.mm's own $a statements: 3,082 in all, 1,861 in the main part",
+ "second_kernel": "n/lang/swift (independent, Swift) re-checks the same translation via tactics/export_mm.py (n1-export-v2): 48,188 of 48,188, same verdicts and order as kernel.py (commit e12e81d2c)"
+}

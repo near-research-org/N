@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+N_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd -P)
+export N_ROOT
+usage() {
+    printf '%s\n' 'usage: n {compile,chat,lean,from-lean,lean-library,search,explain,solve,examples} ...'
+}
+case "${1:-}" in
+    -h|--help) usage; exit 0 ;;
+    '') usage >&2; exit 2 ;;
+esac
+verb=$1
+shift
+args=()
+while (( $# )); do
+    case "$1" in
+        --bend)
+            if (( $# < 2 )); then echo 'Expected a value for --bend.' >&2; exit 2; fi
+            FTN_BEND=$2
+            shift 2 ;;
+        --bend=*) FTN_BEND=${1#*=}; shift ;;
+        *) args+=("$1"); shift ;;
+    esac
+done
+FTN_BEND=${FTN_BEND:-$(command -v bend || true)}
+FTN_BEND=${FTN_BEND:-"$HOME/.bend/bin/bend"}
+FTN_BEND=$(command -v -- "$FTN_BEND") || { echo 'Bend 2 was not found. Select it with --bend or FTN_BEND.' >&2; exit 2; }
+case "$FTN_BEND" in /*) ;; *) FTN_BEND="$PWD/$FTN_BEND";; esac
+export FTN_BEND
+case "$verb" in
+    compile|chat) exec "$N_ROOT/inventions/n/bin/n-source" "$verb" ${args[@]+"${args[@]}"} ;;
+    explain|solve) exec "$N_ROOT/inventions/n/bin/n-report" "$verb" ${args[@]+"${args[@]}"} ;;
+    examples)
+        backend=$("$N_ROOT/inventions/n/bin/n-build" ExampleVerification.bend)
+        exec "$backend" "$verb" ${args[@]+"${args[@]}"} ;;
+    search) exec "$N_ROOT/inventions/n/bin/n-search" ${args[@]+"${args[@]}"} ;;
+    lean|from-lean|lean-library) exec "$N_ROOT/inventions/n/bin/n-lean" "$verb" ${args[@]+"${args[@]}"} ;;
+    *) usage >&2; exit 2 ;;
+esac

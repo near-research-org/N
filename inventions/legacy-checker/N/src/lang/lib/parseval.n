@@ -1,0 +1,411 @@
+-- Parseval for every clock, as one theorem (lib/turns.n gave orthogonality for every clock).
+-- Walks with masses: at(S, M) is the mass M (a real pull) at the turn S; worb(D, N, M, S) the N stops of a walk of D
+-- clicks from S, each carrying M; trw(D, X) turns every point of X by D clicks; ocw(Q, X): every point of X is on the
+-- Q-clock. The law of turning with masses (turn.cancelw), once for every clock: points unchanged by a turn that is not
+-- whole cancel. The proofs of the walk lemmas are those of turns.n with the masses carried along.
+module parseval
+uses turns
+mark at ocw nullw pr pl nh hp
+function worb trw rhy rsum psum hom
+
+rule worb.one (library): |- eq(worb(D, (), M, S), (at(walk(D, (), S), M)))
+rule worb.next (library): |- eq(worb(D, (N), M, S), (worb(D, N, M, S)* at(walk(D, (N), S), M)))
+rule trw.nil (time): |- eq(trw(D, ()), ())
+rule trw.add (time): |- eq(trw(D, (Ss... at(X, M))), (trw(D, (Ss...))* at(it(D, X), M)))
+rule ocw.nil (library): |- ocw(Q, ())
+rule ocw.add (library): ocw(Q, (Ss...)), stq(Q, S) |- ocw(Q, (Ss... at(S, M)))
+rule turn.cancelw (space): ocw(Q, X), eq(trw(D, X), X), not(eq(it(D, ck(Q, Q)), ck(Q, Q))) |- nullw(X)
+
+theorem ocw.worb.step: ocw(Q, worb(D, T, M, S)), tick(T), stq(Q, S), tick(D) |- ocw(Q, worb(D, (T), M, S))
+proof
+  1: splice.id {X := worb(D, T, M, S)}
+  2: eq.symm {A := (worb(D, T, M, S)*); B := worb(D, T, M, S)} (1)
+  3: eq.subst {A := worb(D, T, M, S); B := (worb(D, T, M, S)*); P := ocw(Q, _)} (2, h1)
+  4: tick.next {T := T} (h2)
+  5: stq.walk {Q := Q; S := S; D := D; N := (T)} (h3, h4, 4)
+  6: ocw.add {Q := Q; Ss := {worb(D, T, M, S)*}; S := walk(D, (T), S); M := M} (3, 5)
+  7: worb.next {D := D; N := T; S := S; M := M}
+  8: eq.symm {A := worb(D, (T), M, S); B := (worb(D, T, M, S)* at(walk(D, (T), S), M))} (7)
+  9: eq.subst {A := (worb(D, T, M, S)* at(walk(D, (T), S), M)); B := worb(D, (T), M, S); P := ocw(Q, _)} (8, 6)
+qed
+
+theorem ocw.orb: stq(Q, S), tick(D), tick(N) |- ocw(Q, worb(D, N, M, S))
+proof
+  1: ocw.nil {Q := Q}
+  2: tick.one {}
+  3: stq.walk {Q := Q; S := S; D := D; N := ()} (h1, h2, 2)
+  4: ocw.add {Q := Q; Ss := {}; S := walk(D, (), S); M := M} (1, 3)
+  5: worb.one {D := D; S := S; M := M}
+  6: eq.symm {A := worb(D, (), M, S); B := (at(walk(D, (), S), M))} (5)
+  7: eq.subst {A := (at(walk(D, (), S), M)); B := worb(D, (), M, S); P := ocw(Q, _)} (6, 4)
+  8: tick.induct {P := ocw(Q, worb(D, _, M, S)); T := T; Z := N} (7, ocw.worb.step[h1, h2], h3)
+qed
+
+theorem trw.worb.base: |- eq(trw(D, worb(D, (), M, S)), worb(D, (), M, it(D, S)))
+proof
+  1: worb.one {D := D; S := S; M := M}
+  2: eq.refl {A := trw(D, worb(D, (), M, S))}
+  3: eq.subst {A := worb(D, (), M, S); B := (at(walk(D, (), S), M)); P := eq(trw(D, worb(D, (), M, S)), trw(D, _))} (1, 2)
+  4: trw.add {D := D; Ss := {}; X := walk(D, (), S); M := M}
+  5: eq.trans {A := trw(D, worb(D, (), M, S)); B := trw(D, (at(walk(D, (), S), M))); C := (trw(D, ())* at(it(D, walk(D, (), S)), M))} (3, 4)
+  6: trw.nil {D := D}
+  7: eq.subst {A := trw(D, ()); B := (); P := eq(trw(D, worb(D, (), M, S)), (_* at(it(D, walk(D, (), S)), M)))} (6, 5)
+  8: walk.shift.base {D := D; S := S}
+  9: eq.symm {A := walk(D, (), it(D, S)); B := it(D, walk(D, (), S))} (8)
+  10: eq.subst {A := it(D, walk(D, (), S)); B := walk(D, (), it(D, S)); P := eq(trw(D, worb(D, (), M, S)), (at(_, M)))} (9, 7)
+  11: worb.one {D := D; S := it(D, S); M := M}
+  12: eq.symm {A := worb(D, (), M, it(D, S)); B := (at(walk(D, (), it(D, S)), M))} (11)
+  13: eq.trans {A := trw(D, worb(D, (), M, S)); B := (at(walk(D, (), it(D, S)), M)); C := worb(D, (), M, it(D, S))} (10, 12)
+qed
+
+theorem trw.worb.step: eq(trw(D, worb(D, T, M, S)), worb(D, T, M, it(D, S))), tick(T) |- eq(trw(D, worb(D, (T), M, S)), worb(D, (T), M, it(D, S)))
+proof
+  1: worb.next {D := D; N := T; S := S; M := M}
+  2: eq.refl {A := trw(D, worb(D, (T), M, S))}
+  3: eq.subst {A := worb(D, (T), M, S); B := (worb(D, T, M, S)* at(walk(D, (T), S), M)); P := eq(trw(D, worb(D, (T), M, S)), trw(D, _))} (1, 2)
+  4: trw.add {D := D; Ss := {worb(D, T, M, S)*}; X := walk(D, (T), S); M := M}
+  5: eq.trans {A := trw(D, worb(D, (T), M, S)); B := trw(D, (worb(D, T, M, S)* at(walk(D, (T), S), M))); C := (trw(D, (worb(D, T, M, S)*))* at(it(D, walk(D, (T), S)), M))} (3, 4)
+  6: splice.id {X := worb(D, T, M, S)}
+  7: eq.subst {A := (worb(D, T, M, S)*); B := worb(D, T, M, S); P := eq(trw(D, worb(D, (T), M, S)), (trw(D, _)* at(it(D, walk(D, (T), S)), M)))} (6, 5)
+  8: eq.subst {A := trw(D, worb(D, T, M, S)); B := worb(D, T, M, it(D, S)); P := eq(trw(D, worb(D, (T), M, S)), (_* at(it(D, walk(D, (T), S)), M)))} (h1, 7)
+  9: tick.next {T := T} (h2)
+  10: walk.shift {N := (T); D := D; S := S} (9)
+  11: eq.symm {A := walk(D, (T), it(D, S)); B := it(D, walk(D, (T), S))} (10)
+  12: eq.subst {A := it(D, walk(D, (T), S)); B := walk(D, (T), it(D, S)); P := eq(trw(D, worb(D, (T), M, S)), (worb(D, T, M, it(D, S))* at(_, M)))} (11, 8)
+  13: worb.next {D := D; N := T; S := it(D, S); M := M}
+  14: eq.symm {A := worb(D, (T), M, it(D, S)); B := (worb(D, T, M, it(D, S))* at(walk(D, (T), it(D, S)), M))} (13)
+  15: eq.trans {A := trw(D, worb(D, (T), M, S)); B := (worb(D, T, M, it(D, S))* at(walk(D, (T), it(D, S)), M)); C := worb(D, (T), M, it(D, S))} (12, 14)
+qed
+
+-- turning a walk's stops by one step gives the walk from one step on
+theorem trw.orb: tick(N) |- eq(trw(D, worb(D, N, M, S)), worb(D, N, M, it(D, S)))
+proof
+  1: trw.worb.base {D := D; S := S; M := M}
+  2: tick.induct {P := eq(trw(D, worb(D, _, M, S)), worb(D, _, M, it(D, S))); T := T; Z := N} (1, trw.worb.step, h1)
+qed
+
+theorem worb.front.base: |- eq(worb(D, (()), M, S), (at(walk(D, (), S), M) worb(D, (), M, it(D, S))*))
+proof
+  1: worb.next {D := D; N := (); S := S; M := M}
+  2: worb.one {D := D; S := S; M := M}
+  3: eq.subst {A := worb(D, (), M, S); B := (at(walk(D, (), S), M)); P := eq(worb(D, (()), M, S), (_* at(walk(D, (()), S), M)))} (2, 1)
+  4: walk.next {D := D; N := (); S := S}
+  5: walk.shift.base {D := D; S := S}
+  6: eq.symm {A := walk(D, (), it(D, S)); B := it(D, walk(D, (), S))} (5)
+  7: eq.trans {A := walk(D, (()), S); B := it(D, walk(D, (), S)); C := walk(D, (), it(D, S))} (4, 6)
+  8: eq.subst {A := walk(D, (()), S); B := walk(D, (), it(D, S)); P := eq(worb(D, (()), M, S), (at(walk(D, (), S), M) at(_, M)))} (7, 3)
+  9: worb.one {D := D; S := it(D, S); M := M}
+  10: eq.symm {A := worb(D, (), M, it(D, S)); B := (at(walk(D, (), it(D, S)), M))} (9)
+  11: eq.subst {A := (at(walk(D, (), it(D, S)), M)); B := worb(D, (), M, it(D, S)); P := eq(worb(D, (()), M, S), (at(walk(D, (), S), M) _*))} (10, 8)
+qed
+
+theorem worb.front.step: eq(worb(D, (T), M, S), (at(walk(D, (), S), M) worb(D, T, M, it(D, S))*)), tick(T) |- eq(worb(D, ((T)), M, S), (at(walk(D, (), S), M) worb(D, (T), M, it(D, S))*))
+proof
+  1: worb.next {D := D; N := (T); S := S; M := M}
+  2: eq.subst {A := worb(D, (T), M, S); B := (at(walk(D, (), S), M) worb(D, T, M, it(D, S))*); P := eq(worb(D, ((T)), M, S), (_* at(walk(D, ((T)), S), M)))} (h1, 1)
+  3: walk.next {D := D; N := (T); S := S}
+  4: tick.next {T := T} (h2)
+  5: walk.shift {N := (T); D := D; S := S} (4)
+  6: eq.symm {A := walk(D, (T), it(D, S)); B := it(D, walk(D, (T), S))} (5)
+  7: eq.trans {A := walk(D, ((T)), S); B := it(D, walk(D, (T), S)); C := walk(D, (T), it(D, S))} (3, 6)
+  8: eq.subst {A := walk(D, ((T)), S); B := walk(D, (T), it(D, S)); P := eq(worb(D, ((T)), M, S), (at(walk(D, (), S), M) worb(D, T, M, it(D, S))* at(_, M)))} (7, 2)
+  9: worb.next {D := D; N := T; S := it(D, S); M := M}
+  10: eq.symm {A := worb(D, (T), M, it(D, S)); B := (worb(D, T, M, it(D, S))* at(walk(D, (T), it(D, S)), M))} (9)
+  11: eq.subst {A := (worb(D, T, M, it(D, S))* at(walk(D, (T), it(D, S)), M)); B := worb(D, (T), M, it(D, S)); P := eq(worb(D, ((T)), M, S), (at(walk(D, (), S), M) _*))} (10, 8)
+qed
+
+-- a walk of N + 1 stops is its first stop, then the walk of N stops from one step on
+theorem worb.front: tick(N) |- eq(worb(D, (N), M, S), (at(walk(D, (), S), M) worb(D, N, M, it(D, S))*))
+proof
+  1: worb.front.base {D := D; S := S; M := M}
+  2: tick.induct {P := eq(worb(D, (_), M, S), (at(walk(D, (), S), M) worb(D, _, M, it(D, S))*)); T := T; Z := N} (1, worb.front.step, h1)
+qed
+
+-- the Q stops of a walk from home are unchanged when every stop is turned by D clicks
+theorem worb.invariant: tick(D), tick(Q) |- eq(trw(D, worb(D, Q, M, ck(Q, Q))), worb(D, Q, M, ck(Q, Q)))
+proof
+  1: worb.next {D := D; N := Q; S := ck(Q, Q); M := M}
+  2: worb.front {N := Q; D := D; S := ck(Q, Q); M := M} (h2)
+  3: eq.symm {A := worb(D, (Q), M, ck(Q, Q)); B := (worb(D, Q, M, ck(Q, Q))* at(walk(D, (Q), ck(Q, Q)), M))} (1)
+  4: eq.trans {A := (worb(D, Q, M, ck(Q, Q))* at(walk(D, (Q), ck(Q, Q)), M)); B := worb(D, (Q), M, ck(Q, Q)); C := (at(walk(D, (), ck(Q, Q)), M) worb(D, Q, M, it(D, ck(Q, Q)))*)} (3, 2)
+  5: walk.next {D := D; N := Q; S := ck(Q, Q)}
+  6: walk.home {D := D; Q := Q} (h1, h2)
+  7: eq.subst {A := walk(D, Q, ck(Q, Q)); B := ck(Q, Q); P := eq(walk(D, (Q), ck(Q, Q)), it(D, _))} (6, 5)
+  8: walk.one {D := D; S := ck(Q, Q)}
+  9: eq.symm {A := walk(D, (), ck(Q, Q)); B := it(D, ck(Q, Q))} (8)
+  10: eq.trans {A := walk(D, (Q), ck(Q, Q)); B := it(D, ck(Q, Q)); C := walk(D, (), ck(Q, Q))} (7, 9)
+  11: eq.subst {A := walk(D, (Q), ck(Q, Q)); B := walk(D, (), ck(Q, Q)); P := eq((worb(D, Q, M, ck(Q, Q))* at(_, M)), (at(walk(D, (), ck(Q, Q)), M) worb(D, Q, M, it(D, ck(Q, Q)))*))} (10, 4)
+  12: petal.cancel {Xs := {worb(D, Q, M, ck(Q, Q))*}; Y := at(walk(D, (), ck(Q, Q)), M); Zs := {worb(D, Q, M, it(D, ck(Q, Q)))*}} (11)
+  13: splice.id {X := worb(D, Q, M, ck(Q, Q))}
+  14: eq.subst {A := (worb(D, Q, M, ck(Q, Q))*); B := worb(D, Q, M, ck(Q, Q)); P := eq(_, (worb(D, Q, M, it(D, ck(Q, Q)))*))} (13, 12)
+  15: splice.id {X := worb(D, Q, M, it(D, ck(Q, Q)))}
+  16: eq.subst {A := (worb(D, Q, M, it(D, ck(Q, Q)))*); B := worb(D, Q, M, it(D, ck(Q, Q))); P := eq(worb(D, Q, M, ck(Q, Q)), _)} (15, 14)
+  17: trw.orb {N := Q; D := D; S := ck(Q, Q); M := M} (h2)
+  18: eq.symm {A := worb(D, Q, M, ck(Q, Q)); B := worb(D, Q, M, it(D, ck(Q, Q)))} (16)
+  19: eq.trans {A := trw(D, worb(D, Q, M, ck(Q, Q))); B := worb(D, Q, M, it(D, ck(Q, Q))); C := worb(D, Q, M, ck(Q, Q))} (17, 18)
+qed
+
+
+
+-- ---- orthogonality with masses ----
+theorem orthw: tick(D), tick(Q), not(eq(it(D, ck(Q, Q)), ck(Q, Q))) |- nullw(worb(D, Q, M, ck(Q, Q)))
+proof
+  1: stq.home {Q := Q}
+  2: ocw.orb {Q := Q; S := ck(Q, Q); D := D; N := Q; M := M} (1, h1, h2)
+  3: worb.invariant {D := D; Q := Q; M := M} (h1, h2)
+  4: turn.cancelw {Q := Q; X := worb(D, Q, M, ck(Q, Q)); D := D} (2, 3, h3)
+qed
+
+-- ---- a whole turn stays home ----
+rule hom.one (library): |- eq(hom((), M, Q), (at(ck(Q, Q), M)))
+rule hom.next (library): |- eq(hom((N), M, Q), (hom(N, M, Q)* at(ck(Q, Q), M)))
+
+theorem walk.whole.base: eq(it(D, ck(Q, Q)), ck(Q, Q)) |- eq(walk(D, (), ck(Q, Q)), ck(Q, Q))
+proof
+  1: walk.one {D := D; S := ck(Q, Q)}
+  2: eq.trans {A := walk(D, (), ck(Q, Q)); B := it(D, ck(Q, Q)); C := ck(Q, Q)} (1, h1)
+qed
+
+theorem walk.whole.step: eq(walk(D, T, ck(Q, Q)), ck(Q, Q)), tick(T), eq(it(D, ck(Q, Q)), ck(Q, Q)) |- eq(walk(D, (T), ck(Q, Q)), ck(Q, Q))
+proof
+  1: walk.next {D := D; N := T; S := ck(Q, Q)}
+  2: eq.subst {A := walk(D, T, ck(Q, Q)); B := ck(Q, Q); P := eq(walk(D, (T), ck(Q, Q)), it(D, _))} (h1, 1)
+  3: eq.trans {A := walk(D, (T), ck(Q, Q)); B := it(D, ck(Q, Q)); C := ck(Q, Q)} (2, h3)
+qed
+
+theorem walk.whole: eq(it(D, ck(Q, Q)), ck(Q, Q)), tick(N) |- eq(walk(D, N, ck(Q, Q)), ck(Q, Q))
+proof
+  1: walk.whole.base {D := D; Q := Q} (h1)
+  2: tick.induct {P := eq(walk(D, _, ck(Q, Q)), ck(Q, Q)); T := T; Z := N} (1, walk.whole.step[h1], h2)
+qed
+
+theorem worb.whole.base: eq(it(D, ck(Q, Q)), ck(Q, Q)) |- eq(worb(D, (), M, ck(Q, Q)), hom((), M, Q))
+proof
+  1: worb.one {D := D; M := M; S := ck(Q, Q)}
+  2: walk.whole.base {D := D; Q := Q} (h1)
+  3: eq.subst {A := walk(D, (), ck(Q, Q)); B := ck(Q, Q); P := eq(worb(D, (), M, ck(Q, Q)), (at(_, M)))} (2, 1)
+  4: hom.one {M := M; Q := Q}
+  5: eq.symm {A := hom((), M, Q); B := (at(ck(Q, Q), M))} (4)
+  6: eq.trans {A := worb(D, (), M, ck(Q, Q)); B := (at(ck(Q, Q), M)); C := hom((), M, Q)} (3, 5)
+qed
+
+theorem worb.whole.step: eq(worb(D, T, M, ck(Q, Q)), hom(T, M, Q)), tick(T), eq(it(D, ck(Q, Q)), ck(Q, Q)) |- eq(worb(D, (T), M, ck(Q, Q)), hom((T), M, Q))
+proof
+  1: worb.next {D := D; N := T; M := M; S := ck(Q, Q)}
+  2: eq.subst {A := worb(D, T, M, ck(Q, Q)); B := hom(T, M, Q); P := eq(worb(D, (T), M, ck(Q, Q)), (_* at(walk(D, (T), ck(Q, Q)), M)))} (h1, 1)
+  3: tick.next {T := T} (h2)
+  4: walk.whole {D := D; Q := Q; N := (T)} (h3, 3)
+  5: eq.subst {A := walk(D, (T), ck(Q, Q)); B := ck(Q, Q); P := eq(worb(D, (T), M, ck(Q, Q)), (hom(T, M, Q)* at(_, M)))} (4, 2)
+  6: hom.next {N := T; M := M; Q := Q}
+  7: eq.symm {A := hom((T), M, Q); B := (hom(T, M, Q)* at(ck(Q, Q), M))} (6)
+  8: eq.trans {A := worb(D, (T), M, ck(Q, Q)); B := (hom(T, M, Q)* at(ck(Q, Q), M)); C := hom((T), M, Q)} (5, 7)
+qed
+
+-- a pair whose step is a whole turn lands at home on every rhythm: N copies of its mass at home
+theorem worb.whole: eq(it(D, ck(Q, Q)), ck(Q, Q)), tick(N) |- eq(worb(D, N, M, ck(Q, Q)), hom(N, M, Q))
+proof
+  1: worb.whole.base {D := D; Q := Q; M := M} (h1)
+  2: tick.induct {P := eq(worb(D, _, M, ck(Q, Q)), hom(_, M, Q)); T := T; Z := N} (1, worb.whole.step[h1], h2)
+qed
+
+-- ---- pairs, and the exchange of the two sums ----
+-- pr(D, M): a pair of readings whose rhythm-a turn is a walk of D clicks (classically D = k - k'), carrying the mass
+-- M (classically mul(G_k, G_k')). rhy(A, Ps, Q): rhythm A's energy in pair form, every pair's mass at its turn.
+-- rsum(N, Ps, Q): the energies of rhythms 1..N. psum(Ps, N, Q): every pair's walk of N stops.
+rule pl.nil (library): |- pl(())
+rule pl.add (library): pl((Ss...)) |- pl((Ss... pr(D, M)))
+inductive pl by pl.nil, pl.add
+rule rhy.nil (library): |- eq(rhy(A, (), Q), ())
+rule rhy.add (library): |- eq(rhy(A, (Ss... pr(D, M)), Q), (rhy(A, (Ss...), Q)* at(walk(D, A, ck(Q, Q)), M)))
+rule rsum.one (library): |- eq(rsum((), Ps, Q), rhy((), Ps, Q))
+rule rsum.next (library): |- eq(rsum((N), Ps, Q), (rsum(N, Ps, Q)* rhy((N), Ps, Q)*))
+rule psum.nil (library): |- eq(psum((), N, Q), ())
+rule psum.add (library): |- eq(psum((Ss... pr(D, M)), N, Q), (psum((Ss...), N, Q)* worb(D, N, M, ck(Q, Q))*))
+
+theorem rs.nil.base: |- eq(rsum((), (), Q), ())
+proof
+  1: rsum.one {Ps := (); Q := Q}
+  2: rhy.nil {A := (); Q := Q}
+  3: eq.trans {A := rsum((), (), Q); B := rhy((), (), Q); C := ()} (1, 2)
+qed
+
+theorem rs.nil.step: eq(rsum(T, (), Q), ()), tick(T) |- eq(rsum((T), (), Q), ())
+proof
+  1: rsum.next {N := T; Ps := (); Q := Q}
+  2: eq.subst {A := rsum(T, (), Q); B := (); P := eq(rsum((T), (), Q), (_* rhy((T), (), Q)*))} (h1, 1)
+  3: rhy.nil {A := (T); Q := Q}
+  4: eq.subst {A := rhy((T), (), Q); B := (); P := eq(rsum((T), (), Q), (()* _*))} (3, 2)
+qed
+
+theorem rs.nil: tick(N) |- eq(rsum(N, (), Q), ())
+proof
+  1: rs.nil.base {Q := Q}
+  2: tick.induct {P := eq(rsum(_, (), Q), ()); T := T; Z := N} (1, rs.nil.step, h1)
+qed
+
+theorem rs.add.base: |- eq(rsum((), (Ss... pr(D, M)), Q), (rsum((), (Ss...), Q)* worb(D, (), M, ck(Q, Q))*))
+proof
+  1: rsum.one {Ps := (Ss... pr(D, M)); Q := Q}
+  2: rhy.add {A := (); Ss := {Ss...}; D := D; M := M; Q := Q}
+  3: eq.trans {A := rsum((), (Ss... pr(D, M)), Q); B := rhy((), (Ss... pr(D, M)), Q); C := (rhy((), (Ss...), Q)* at(walk(D, (), ck(Q, Q)), M))} (1, 2)
+  4: rsum.one {Ps := (Ss...); Q := Q}
+  5: eq.symm {A := rsum((), (Ss...), Q); B := rhy((), (Ss...), Q)} (4)
+  6: eq.subst {A := rhy((), (Ss...), Q); B := rsum((), (Ss...), Q); P := eq(rsum((), (Ss... pr(D, M)), Q), (_* at(walk(D, (), ck(Q, Q)), M)))} (5, 3)
+  7: worb.one {D := D; M := M; S := ck(Q, Q)}
+  8: eq.symm {A := worb(D, (), M, ck(Q, Q)); B := (at(walk(D, (), ck(Q, Q)), M))} (7)
+  9: eq.subst {A := (at(walk(D, (), ck(Q, Q)), M)); B := worb(D, (), M, ck(Q, Q)); P := eq(rsum((), (Ss... pr(D, M)), Q), (rsum((), (Ss...), Q)* _*))} (8, 6)
+qed
+
+theorem rs.add.step: eq(rsum(T, (Ss... pr(D, M)), Q), (rsum(T, (Ss...), Q)* worb(D, T, M, ck(Q, Q))*)), tick(T) |- eq(rsum((T), (Ss... pr(D, M)), Q), (rsum((T), (Ss...), Q)* worb(D, (T), M, ck(Q, Q))*))
+proof
+  1: rsum.next {N := T; Ps := (Ss... pr(D, M)); Q := Q}
+  2: eq.subst {A := rsum(T, (Ss... pr(D, M)), Q); B := (rsum(T, (Ss...), Q)* worb(D, T, M, ck(Q, Q))*); P := eq(rsum((T), (Ss... pr(D, M)), Q), (_* rhy((T), (Ss... pr(D, M)), Q)*))} (h1, 1)
+  3: rhy.add {A := (T); Ss := {Ss...}; D := D; M := M; Q := Q}
+  4: eq.subst {A := rhy((T), (Ss... pr(D, M)), Q); B := (rhy((T), (Ss...), Q)* at(walk(D, (T), ck(Q, Q)), M)); P := eq(rsum((T), (Ss... pr(D, M)), Q), (rsum(T, (Ss...), Q)* worb(D, T, M, ck(Q, Q))* _*))} (3, 2)
+  5: rsum.next {N := T; Ps := (Ss...); Q := Q}
+  6: eq.symm {A := rsum((T), (Ss...), Q); B := (rsum(T, (Ss...), Q)* rhy((T), (Ss...), Q)*)} (5)
+  7: eq.subst {A := (rsum(T, (Ss...), Q)* rhy((T), (Ss...), Q)*); B := rsum((T), (Ss...), Q); P := eq(rsum((T), (Ss... pr(D, M)), Q), (_* worb(D, T, M, ck(Q, Q))* at(walk(D, (T), ck(Q, Q)), M)))} (6, 4)
+  8: worb.next {D := D; N := T; M := M; S := ck(Q, Q)}
+  9: eq.symm {A := worb(D, (T), M, ck(Q, Q)); B := (worb(D, T, M, ck(Q, Q))* at(walk(D, (T), ck(Q, Q)), M))} (8)
+  10: eq.subst {A := (worb(D, T, M, ck(Q, Q))* at(walk(D, (T), ck(Q, Q)), M)); B := worb(D, (T), M, ck(Q, Q)); P := eq(rsum((T), (Ss... pr(D, M)), Q), (rsum((T), (Ss...), Q)* _*))} (9, 7)
+qed
+
+-- one more pair adds its walk to the rhythms' sum
+theorem rs.add: tick(N) |- eq(rsum(N, (Ss... pr(D, M)), Q), (rsum(N, (Ss...), Q)* worb(D, N, M, ck(Q, Q))*))
+proof
+  1: rs.add.base {Ss := {Ss...}; D := D; M := M; Q := Q}
+  2: tick.induct {P := eq(rsum(_, (Ss... pr(D, M)), Q), (rsum(_, (Ss...), Q)* worb(D, _, M, ck(Q, Q))*)); T := T; Z := N} (1, rs.add.step, h1)
+qed
+
+theorem exch.c1: tick(N) |- eq(rsum(N, (), Q), psum((), N, Q))
+proof
+  1: rs.nil {N := N; Q := Q} (h1)
+  2: psum.nil {N := N; Q := Q}
+  3: eq.symm {A := psum((), N, Q); B := ()} (2)
+  4: eq.trans {A := rsum(N, (), Q); B := (); C := psum((), N, Q)} (1, 3)
+qed
+
+theorem exch.c2: pl((Ssc2...)), eq(rsum(N, (Ssc2...), Q), psum((Ssc2...), N, Q)), tick(N) |- eq(rsum(N, (Ssc2... pr(Dc2, Mc2)), Q), psum((Ssc2... pr(Dc2, Mc2)), N, Q))
+proof
+  1: rs.add {N := N; Ss := {Ssc2...}; D := Dc2; M := Mc2; Q := Q} (h3)
+  2: eq.subst {A := rsum(N, (Ssc2...), Q); B := psum((Ssc2...), N, Q); P := eq(rsum(N, (Ssc2... pr(Dc2, Mc2)), Q), (_* worb(Dc2, N, Mc2, ck(Q, Q))*))} (h2, 1)
+  3: psum.add {Ss := {Ssc2...}; D := Dc2; M := Mc2; N := N; Q := Q}
+  4: eq.symm {A := psum((Ssc2... pr(Dc2, Mc2)), N, Q); B := (psum((Ssc2...), N, Q)* worb(Dc2, N, Mc2, ck(Q, Q))*)} (3)
+  5: eq.trans {A := rsum(N, (Ssc2... pr(Dc2, Mc2)), Q); B := (psum((Ssc2...), N, Q)* worb(Dc2, N, Mc2, ck(Q, Q))*); C := psum((Ssc2... pr(Dc2, Mc2)), N, Q)} (2, 4)
+qed
+
+-- the exchange: summing over rhythms then pairs is summing over pairs then rhythms, each pair's stops a walk
+theorem exchange: pl(Ps), tick(N) |- eq(rsum(N, Ps, Q), psum(Ps, N, Q))
+proof
+  1: exch.c1 {N := N; Q := Q} (h2)
+  2: pl.induct {Ind := eq(rsum(N, _, Q), psum(_, N, Q)); Z1 := Ps; Ssc2 := {Ssc2...}; Dc2 := Dc2; Mc2 := Mc2} (h1, exch.c1[h2], exch.c2[h2])
+qed
+
+-- ---- the home part, and the rest null ----
+-- hp(Q, Ps, Y): Y is the home part of the pairs Ps on the Q-clock: Q copies of the mass of every pair whose step is a
+-- whole turn (classically the diagonal pairs k = k': the readings' energies). nh(X, Y): X is Y plus null parts.
+rule hp.nil (library): |- hp(Q, (), ())
+rule hp.whole (library): hp(Q, (Ss...), Y), eq(it(D, ck(Q, Q)), ck(Q, Q)) |- hp(Q, (Ss... pr(D, M)), (Y* hom(Q, M, Q)*))
+rule hp.not (library): hp(Q, (Ss...), Y), tick(D), not(eq(it(D, ck(Q, Q)), ck(Q, Q))) |- hp(Q, (Ss... pr(D, M)), Y)
+inductive hp by hp.nil, hp.whole, hp.not
+rule nh.refl (library): |- nh(X, X)
+rule nh.add (library): nh(X, Y), nullw(Z) |- nh((X* Z*), Y)
+inductive nh by nh.refl, nh.add
+
+theorem nh.extend.c1: |- nh((Xc1* B*), (Xc1* B*))
+proof
+  1: nh.refl {X := (Xc1* B*)}
+qed
+
+theorem nh.extend.c2: nh(Xc2, Yc2), nullw(Zc2), nh((Xc2* B*), (Yc2* B*)) |- nh(((Xc2* Zc2*)* B*), (Yc2* B*))
+proof
+  1: nh.add {X := (Xc2* B*); Y := (Yc2* B*); Z := Zc2} (h3, h2)
+qed
+
+theorem nh.extend: nh(A, Y) |- nh((A* B*), (Y* B*))
+proof
+  1: nh.induct {Ind := nh((_1* B*), (_0* B*)); Z1 := A; Z2 := Y; Xc1 := Xc1; Xc2 := Xc2; Yc2 := Yc2; Zc2 := Zc2} (h1, nh.extend.c1, nh.extend.c2)
+qed
+
+theorem hp.pl.c1: |- pl(())
+proof
+  1: pl.nil {}
+qed
+
+theorem hp.pl.c2: hp(Qc2, (Ssc2...), Yc2), eq(it(Dc2, ck(Qc2, Qc2)), ck(Qc2, Qc2)), pl((Ssc2...)) |- pl((Ssc2... pr(Dc2, Mc2)))
+proof
+  1: pl.add {Ss := {Ssc2...}; D := Dc2; M := Mc2} (h3)
+qed
+
+theorem hp.pl.c3: hp(Qc3, (Ssc3...), Yc3), tick(Dc3), not(eq(it(Dc3, ck(Qc3, Qc3)), ck(Qc3, Qc3))), pl((Ssc3...)) |- pl((Ssc3... pr(Dc3, Mc3)))
+proof
+  1: pl.add {Ss := {Ssc3...}; D := Dc3; M := Mc3} (h4)
+qed
+
+theorem hp.pl: hp(Q, Ps, Y) |- pl(Ps)
+proof
+  1: hp.induct {Ind := pl(_1); Z1 := Q; Z2 := Ps; Z3 := Y; Qc1 := Qc1; Qc2 := Qc2; Ssc2 := {Ssc2...}; Yc2 := Yc2; Dc2 := Dc2; Mc2 := Mc2; Qc3 := Qc3; Ssc3 := {Ssc3...}; Yc3 := Yc3; Dc3 := Dc3; Mc3 := Mc3} (h1, hp.pl.c1, hp.pl.c2, hp.pl.c3)
+qed
+
+theorem pp.c1t: tick(Qc1) |- nh(psum((), Qc1, Qc1), ())
+proof
+  1: psum.nil {N := Qc1; Q := Qc1}
+  2: nh.refl {X := ()}
+  3: eq.symm {A := psum((), Qc1, Qc1); B := ()} (1)
+  4: eq.subst {A := (); B := psum((), Qc1, Qc1); P := nh(_, ())} (3, 2)
+qed
+
+theorem pp.c2t: tick(Qc2), eq(it(Dc2, ck(Qc2, Qc2)), ck(Qc2, Qc2)), imp(tick(Qc2), nh(psum((Ssc2...), Qc2, Qc2), Yc2)) |- nh(psum((Ssc2... pr(Dc2, Mc2)), Qc2, Qc2), (Yc2* hom(Qc2, Mc2, Qc2)*))
+proof
+  1: mp {A := tick(Qc2); B := nh(psum((Ssc2...), Qc2, Qc2), Yc2)} (h1, h3)
+  2: nh.extend {A := psum((Ssc2...), Qc2, Qc2); Y := Yc2; B := hom(Qc2, Mc2, Qc2)} (1)
+  3: worb.whole {D := Dc2; Q := Qc2; N := Qc2; M := Mc2} (h2, h1)
+  4: psum.add {Ss := {Ssc2...}; D := Dc2; M := Mc2; N := Qc2; Q := Qc2}
+  5: eq.subst {A := worb(Dc2, Qc2, Mc2, ck(Qc2, Qc2)); B := hom(Qc2, Mc2, Qc2); P := eq(psum((Ssc2... pr(Dc2, Mc2)), Qc2, Qc2), (psum((Ssc2...), Qc2, Qc2)* _*))} (3, 4)
+  6: eq.symm {A := psum((Ssc2... pr(Dc2, Mc2)), Qc2, Qc2); B := (psum((Ssc2...), Qc2, Qc2)* hom(Qc2, Mc2, Qc2)*)} (5)
+  7: eq.subst {A := (psum((Ssc2...), Qc2, Qc2)* hom(Qc2, Mc2, Qc2)*); B := psum((Ssc2... pr(Dc2, Mc2)), Qc2, Qc2); P := nh(_, (Yc2* hom(Qc2, Mc2, Qc2)*))} (6, 2)
+qed
+
+theorem pp.c3t: tick(Qc3), tick(Dc3), not(eq(it(Dc3, ck(Qc3, Qc3)), ck(Qc3, Qc3))), imp(tick(Qc3), nh(psum((Ssc3...), Qc3, Qc3), Yc3)) |- nh(psum((Ssc3... pr(Dc3, Mc3)), Qc3, Qc3), Yc3)
+proof
+  1: mp {A := tick(Qc3); B := nh(psum((Ssc3...), Qc3, Qc3), Yc3)} (h1, h4)
+  2: orthw {D := Dc3; Q := Qc3; M := Mc3} (h2, h1, h3)
+  3: nh.add {X := psum((Ssc3...), Qc3, Qc3); Y := Yc3; Z := worb(Dc3, Qc3, Mc3, ck(Qc3, Qc3))} (1, 2)
+  4: psum.add {Ss := {Ssc3...}; D := Dc3; M := Mc3; N := Qc3; Q := Qc3}
+  5: eq.symm {A := psum((Ssc3... pr(Dc3, Mc3)), Qc3, Qc3); B := (psum((Ssc3...), Qc3, Qc3)* worb(Dc3, Qc3, Mc3, ck(Qc3, Qc3))*)} (4)
+  6: eq.subst {A := (psum((Ssc3...), Qc3, Qc3)* worb(Dc3, Qc3, Mc3, ck(Qc3, Qc3))*); B := psum((Ssc3... pr(Dc3, Mc3)), Qc3, Qc3); P := nh(_, Yc3)} (5, 3)
+qed
+
+theorem pp.c1: |- imp(tick(Qc1), nh(psum((), Qc1, Qc1), ()))
+proof
+  1: ded {A := tick(Qc1); B := nh(psum((), Qc1, Qc1), ())} (pp.c1t)
+qed
+
+theorem pp.c2: hp(Qc2, (Ssc2...), Yc2), eq(it(Dc2, ck(Qc2, Qc2)), ck(Qc2, Qc2)), imp(tick(Qc2), nh(psum((Ssc2...), Qc2, Qc2), Yc2)) |- imp(tick(Qc2), nh(psum((Ssc2... pr(Dc2, Mc2)), Qc2, Qc2), (Yc2* hom(Qc2, Mc2, Qc2)*)))
+proof
+  1: ded {A := tick(Qc2); B := nh(psum((Ssc2... pr(Dc2, Mc2)), Qc2, Qc2), (Yc2* hom(Qc2, Mc2, Qc2)*))} (pp.c2t[h2, h3])
+qed
+
+theorem pp.c3: hp(Qc3, (Ssc3...), Yc3), tick(Dc3), not(eq(it(Dc3, ck(Qc3, Qc3)), ck(Qc3, Qc3))), imp(tick(Qc3), nh(psum((Ssc3...), Qc3, Qc3), Yc3)) |- imp(tick(Qc3), nh(psum((Ssc3... pr(Dc3, Mc3)), Qc3, Qc3), Yc3))
+proof
+  1: ded {A := tick(Qc3); B := nh(psum((Ssc3... pr(Dc3, Mc3)), Qc3, Qc3), Yc3)} (pp.c3t[h2, h3, h4])
+qed
+
+-- every pair's walk over the Q rhythms: the home part, plus null walks
+theorem psum.home: hp(Q, Ps, Y), tick(Q) |- nh(psum(Ps, Q, Q), Y)
+proof
+  1: hp.induct {Ind := imp(tick(_2), nh(psum(_1, _2, _2), _0)); Z1 := Q; Z2 := Ps; Z3 := Y; Qc1 := Qc1; Qc2 := Qc2; Ssc2 := {Ssc2...}; Yc2 := Yc2; Dc2 := Dc2; Mc2 := Mc2; Qc3 := Qc3; Ssc3 := {Ssc3...}; Yc3 := Yc3; Dc3 := Dc3; Mc3 := Mc3} (h1, pp.c1, pp.c2, pp.c3)
+  2: mp {A := tick(Q); B := nh(psum(Ps, Q, Q), Y)} (h2, 1)
+qed
+
+-- PARSEVAL FOR EVERY CLOCK. For every Q and every finite set of pairs of readings, the energies of the Q rhythms of
+-- the Q-clock, rsum(Q, Ps, Q), are the home part Y (Q copies of every whole-turn pair's mass: q times the readings'
+-- energies) plus null parts (each other pair's walk cancels, orthw).
+theorem parseval.every: hp(Q, Ps, Y), tick(Q) |- nh(rsum(Q, Ps, Q), Y)
+proof
+  1: hp.pl {Q := Q; Ps := Ps; Y := Y} (h1)
+  2: exchange {Ps := Ps; N := Q; Q := Q} (1, h2)
+  3: psum.home {Q := Q; Ps := Ps; Y := Y} (h1, h2)
+  4: eq.symm {A := rsum(Q, Ps, Q); B := psum(Ps, Q, Q)} (2)
+  5: eq.subst {A := psum(Ps, Q, Q); B := rsum(Q, Ps, Q); P := nh(_, Y)} (4, 3)
+qed

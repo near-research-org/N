@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "status": "evaluated",
+  "mode": "evaluate",
+  "started_utc": "2026-11-05T06:16:39.884022+00:00",
+  "config_sha256": "da9230fae188b672be8885a54a15ce93efdffa2fe9a25d534b1f900b0fbf0c07",
+  "lock_sha256": "38f71d66d7cb8eba8e51c60e56aa6da810c79d319e27f6d43ea7e8d3076c33dc",
+  "driver_sha256": "731a6f1351cba7183c91ae06cb0b5bf9efcd659216606f22c21631dc9efeefeb",
+  "platform": "Linux-6.18.60-x86_64-with-glibc2.44",
+  "python": "3.12.15",
+  "versions": {
+    "cobaya": "3.6.2",
+    "camb": "1.6.6"
+  },
+  "conditioning": "Representative Planck 2018 posterior-mean LCDM point, not a joint-data best fit.",
+  "limitations": [
+    "Plik-lite is foreground-marginalized, not the explicit full Plik nuisance fit.",
+    "Likelihood additive constants are implementation-specific; no universal goodness-of-fit p-value is inferred.",
+    "Do not add these likelihoods to the catalogue Planck parameter-summary pulls or duplicate DESI releases.",
+    "A bounded MCMC pilot does not establish convergence."
+  ],
+  "data": {
+    "sha256": "fecfde8850aa504f73d321194e8eba71eb0335b7eb57e8b3942347f99fb6d7f7",
+    "file_count": 1061,
+    "bytes": 258429311,
+    "releases": {
+      "planck_native_data": {
+        "tag": "v1",
+        "commit": "abcbf96ae4a88f966f572b4209ef45d35098c4b4"
+      },
+      "planck_supp_data_and_covmats": {
+        "tag": "v2.1",
+        "commit": "621f4c5db33b08f4d28527e3459a922476f49618"
+      },
+      "bao_data": {
+        "tag": "v2.6",
+        "commit": "b7b8a36e9bccb063081f811f323cada21ab5fbdd"
+      },
+      "sn_data": {
+        "tag": "v1.8",
+        "commit": "61d96434cafc2770928322c38e5a750e686368ae"
+      }
+    },
+    "verified_installed_versions": {
+      "bao_data": "v2.6",
+      "sn_data": "v1.8",
+      "planck_2018_lowT_native": "v1",
+      "planck_2018_lowE_native": "v1",
+      "planck_2018_pliklite_native": "v1",
+      "planck_supp_data_and_covmats": "v2.1"
+    }
+  },
+  "point": {
+    "H0": 67.36,
+    "ombh2": 0.02237,
+    "omch2": 0.12,
+    "tau": 0.0544,
+    "As": 2.1e-09,
+    "ns": 0.9649,
+    "A_planck": 1.0
+  },
+  "likelihoods": [
+    {
+      "name": "planck_2018_lowl.TT",
+      "loglike": -11.728619900346644,
+      "minus2_loglike": 23.457239800693287
+    },
+    {
+      "name": "planck_2018_lowl.EE",
+      "loglike": -198.06021015819636,
+      "minus2_loglike": 396.1204203163927
+    },
+    {
+      "name": "planck_2018_highl_plik.TTTEEE_lite_native",
+      "loglike": -292.2995384878705,
+      "minus2_loglike": 584.599076975741
+    },
+    {
+      "name": "planck_2018_lensing.native",
+      "loglike": -4.399488287134903,
+      "minus2_loglike": 8.798976574269807
+    },
+    {
+      "name": "bao.desi_dr2.desi_bao_all",
+      "loglike": -15.033131937764836,
+      "minus2_loglike": 30.06626387552967
+    },
+    {
+      "name": "sn.pantheonplus",
+      "loglike": -701.8681638621742,
+      "minus2_loglike": 1403.7363277243485
+    }
+  ],
+  "joint_minus2_loglike": 2446.778305266975,
+  "logpriors": [
+    23.714322291987592
+  ],
+  "finished_utc": "2026-11-05T06:16:58.884133+00:00",
+  "runtime_seconds": 19.000095431999995,
+  "compute_cost_estimate_usd": 0.0009420880651699996,
+  "compute_hourly_usd": 0.1785,
+  "cost_scope": "Process runtime only; total EC2 billing, bootstrap, storage and transfer require cloud lifecycle ledger."
+}

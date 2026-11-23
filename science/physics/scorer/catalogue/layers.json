@@ -1,0 +1,1762 @@
+{
+  "schema_version": 1,
+  "provenance": {
+    "snapshot": "catalogue/sources/nist-asd-neutral-ionization-v5.12.csv",
+    "sha256": "ba0431617d201c005cb6458d83ddfb531fc5af203e12113cbc2350ae03e73b0a",
+    "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+    "edition": "NIST ASD 5.12 (2024)",
+    "retrieved_local_date": "2026-11-04",
+    "selection": "Z=2..36 plus Cs, Ba, Au, Hg, Pb; exactly one first-ionization energy per atom. Hydrogen excluded because ASD marks its value theoretical."
+  },
+  "entries": [
+    {
+      "id": "atomic.ionization.he.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Helium neutral-atom first ionization energy",
+      "value": 24.587389011,
+      "uncertainty": 2.5e-08,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "He I; ASD bibliography L17714"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "He I; ASD bibliography L17714"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 2,
+      "ion_charge": 0,
+      "source_value_text": "24.587389011",
+      "source_uncertainty_text": "0.000000025",
+      "source_reference_ids": [
+        "L17714"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.li.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Lithium neutral-atom first ionization energy",
+      "value": 5.391714996,
+      "uncertainty": 2.2e-08,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Li I; ASD bibliography L12261"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Li I; ASD bibliography L12261"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 3,
+      "ion_charge": 0,
+      "source_value_text": "5.391714996",
+      "source_uncertainty_text": "0.000000022",
+      "source_reference_ids": [
+        "L12261"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.be.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Beryllium neutral-atom first ionization energy",
+      "value": 9.322699,
+      "uncertainty": 7e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Be I; ASD bibliography L5964"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Be I; ASD bibliography L5964"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 4,
+      "ion_charge": 0,
+      "source_value_text": "9.322699",
+      "source_uncertainty_text": "0.000007",
+      "source_reference_ids": [
+        "L5964"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.b.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Boron neutral-atom first ionization energy",
+      "value": 8.298019,
+      "uncertainty": 3e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "B I; ASD bibliography L12312"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "B I; ASD bibliography L12312"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 5,
+      "ion_charge": 0,
+      "source_value_text": "8.298019",
+      "source_uncertainty_text": "0.000003",
+      "source_reference_ids": [
+        "L12312"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.c.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Carbon neutral-atom first ionization energy",
+      "value": 11.260288,
+      "uncertainty": 1.1e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "C I; ASD bibliography L20057"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "C I; ASD bibliography L20057"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 6,
+      "ion_charge": 0,
+      "source_value_text": "11.2602880",
+      "source_uncertainty_text": "0.0000011",
+      "source_reference_ids": [
+        "L20057"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.n.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Nitrogen neutral-atom first ionization energy",
+      "value": 14.53413,
+      "uncertainty": 4e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "N I; ASD bibliography L1411"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "N I; ASD bibliography L1411"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 7,
+      "ion_charge": 0,
+      "source_value_text": "14.53413",
+      "source_uncertainty_text": "0.00004",
+      "source_reference_ids": [
+        "L1411"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.o.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Oxygen neutral-atom first ionization energy",
+      "value": 13.618055,
+      "uncertainty": 7e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "O I; ASD bibliography L74,L3760"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "O I; ASD bibliography L74,L3760"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 8,
+      "ion_charge": 0,
+      "source_value_text": "13.618055",
+      "source_uncertainty_text": "0.000007",
+      "source_reference_ids": [
+        "L3760",
+        "L74"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.f.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Fluorine neutral-atom first ionization energy",
+      "value": 17.42282,
+      "uncertainty": 5e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "F I; ASD bibliography L7481,L526"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "F I; ASD bibliography L7481,L526"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 9,
+      "ion_charge": 0,
+      "source_value_text": "17.42282",
+      "source_uncertainty_text": "0.00005",
+      "source_reference_ids": [
+        "L526",
+        "L7481"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ne.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Neon neutral-atom first ionization energy",
+      "value": 21.564541,
+      "uncertainty": 7e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ne I; ASD bibliography L8826,L1407"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ne I; ASD bibliography L8826,L1407"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 10,
+      "ion_charge": 0,
+      "source_value_text": "21.564541",
+      "source_uncertainty_text": "0.000007",
+      "source_reference_ids": [
+        "L1407",
+        "L8826"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.na.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Sodium neutral-atom first ionization energy",
+      "value": 5.13907696,
+      "uncertainty": 2.5e-07,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Na I; ASD bibliography L10921,L9648"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Na I; ASD bibliography L10921,L9648"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 11,
+      "ion_charge": 0,
+      "source_value_text": "5.13907696",
+      "source_uncertainty_text": "0.00000025",
+      "source_reference_ids": [
+        "L10921",
+        "L9648"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.mg.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Magnesium neutral-atom first ionization energy",
+      "value": 7.646236,
+      "uncertainty": 4e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Mg I; ASD bibliography L10635,L6969"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Mg I; ASD bibliography L10635,L6969"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 12,
+      "ion_charge": 0,
+      "source_value_text": "7.646236",
+      "source_uncertainty_text": "0.000004",
+      "source_reference_ids": [
+        "L10635",
+        "L6969"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.al.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Aluminum neutral-atom first ionization energy",
+      "value": 5.985769,
+      "uncertainty": 3e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Al I; ASD bibliography L7215,L10321"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Al I; ASD bibliography L7215,L10321"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 13,
+      "ion_charge": 0,
+      "source_value_text": "5.985769",
+      "source_uncertainty_text": "0.000003",
+      "source_reference_ids": [
+        "L10321",
+        "L7215"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.si.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Silicon neutral-atom first ionization energy",
+      "value": 8.15168,
+      "uncertainty": 3e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Si I; ASD bibliography L5815"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Si I; ASD bibliography L5815"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 14,
+      "ion_charge": 0,
+      "source_value_text": "8.15168",
+      "source_uncertainty_text": "0.00003",
+      "source_reference_ids": [
+        "L5815"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.p.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Phosphorus neutral-atom first ionization energy",
+      "value": 10.486686,
+      "uncertainty": 1.5e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "P I; ASD bibliography L5148"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "P I; ASD bibliography L5148"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 15,
+      "ion_charge": 0,
+      "source_value_text": "10.486686",
+      "source_uncertainty_text": "0.000015",
+      "source_reference_ids": [
+        "L5148"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.s.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Sulfur neutral-atom first ionization energy",
+      "value": 10.3600167,
+      "uncertainty": 1.4e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "S I; ASD bibliography L23116"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "S I; ASD bibliography L23116"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 16,
+      "ion_charge": 0,
+      "source_value_text": "10.3600167",
+      "source_uncertainty_text": "0.0000014",
+      "source_reference_ids": [
+        "L23116"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.cl.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Chlorine neutral-atom first ionization energy",
+      "value": 12.967633,
+      "uncertainty": 1.6e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Cl I; ASD bibliography L19191"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Cl I; ASD bibliography L19191"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 17,
+      "ion_charge": 0,
+      "source_value_text": "12.967633",
+      "source_uncertainty_text": "0.000016",
+      "source_reference_ids": [
+        "L19191"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ar.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Argon neutral-atom first ionization energy",
+      "value": 15.7596119,
+      "uncertainty": 5e-07,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ar I; ASD bibliography L9217"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ar I; ASD bibliography L9217"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 18,
+      "ion_charge": 0,
+      "source_value_text": "15.7596119",
+      "source_uncertainty_text": "0.0000005",
+      "source_reference_ids": [
+        "L9217"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.k.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Potassium neutral-atom first ionization energy",
+      "value": 4.34066373,
+      "uncertainty": 9e-08,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "K I; ASD bibliography L5451,L5783,L7185"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "K I; ASD bibliography L5451,L5783,L7185"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [
+        "atomic.ionization.sc.neutral",
+        "atomic.ionization.cr.neutral"
+      ],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 19,
+      "ion_charge": 0,
+      "source_value_text": "4.34066373",
+      "source_uncertainty_text": "0.00000009",
+      "source_reference_ids": [
+        "L5451",
+        "L5783",
+        "L7185"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ca.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Calcium neutral-atom first ionization energy",
+      "value": 6.113154921,
+      "uncertainty": 5e-10,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ca I; ASD bibliography L22848"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ca I; ASD bibliography L22848"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 20,
+      "ion_charge": 0,
+      "source_value_text": "6.1131549210",
+      "source_uncertainty_text": "0.0000000005",
+      "source_reference_ids": [
+        "L22848"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.sc.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Scandium neutral-atom first ionization energy",
+      "value": 6.56149,
+      "uncertainty": 6e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Sc I; ASD bibliography L7185,L2110"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Sc I; ASD bibliography L7185,L2110"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [
+        "atomic.ionization.k.neutral",
+        "atomic.ionization.cr.neutral"
+      ],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 21,
+      "ion_charge": 0,
+      "source_value_text": "6.56149",
+      "source_uncertainty_text": "0.00006",
+      "source_reference_ids": [
+        "L2110",
+        "L7185"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ti.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Titanium neutral-atom first ionization energy",
+      "value": 6.82812,
+      "uncertainty": 1.2e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ti I; ASD bibliography L17996"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ti I; ASD bibliography L17996"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 22,
+      "ion_charge": 0,
+      "source_value_text": "6.828120",
+      "source_uncertainty_text": "0.000012",
+      "source_reference_ids": [
+        "L17996"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.v.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Vanadium neutral-atom first ionization energy",
+      "value": 6.746187,
+      "uncertainty": 2.1e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "V I; ASD bibliography L17712,L20010"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "V I; ASD bibliography L17712,L20010"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 23,
+      "ion_charge": 0,
+      "source_value_text": "6.746187",
+      "source_uncertainty_text": "0.000021",
+      "source_reference_ids": [
+        "L17712",
+        "L20010"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.cr.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Chromium neutral-atom first ionization energy",
+      "value": 6.76651,
+      "uncertainty": 4e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Cr I; ASD bibliography L7185,L2832"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Cr I; ASD bibliography L7185,L2832"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [
+        "atomic.ionization.k.neutral",
+        "atomic.ionization.sc.neutral"
+      ],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 24,
+      "ion_charge": 0,
+      "source_value_text": "6.76651",
+      "source_uncertainty_text": "0.00004",
+      "source_reference_ids": [
+        "L2832",
+        "L7185"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.mn.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Manganese neutral-atom first ionization energy",
+      "value": 7.434038,
+      "uncertainty": 1.2e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Mn I; ASD bibliography L19057"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Mn I; ASD bibliography L19057"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 25,
+      "ion_charge": 0,
+      "source_value_text": "7.4340380",
+      "source_uncertainty_text": "0.0000012",
+      "source_reference_ids": [
+        "L19057"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.fe.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Iron neutral-atom first ionization energy",
+      "value": 7.9024681,
+      "uncertainty": 1.2e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Fe I; ASD bibliography L7743c109"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Fe I; ASD bibliography L7743c109"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 26,
+      "ion_charge": 0,
+      "source_value_text": "7.9024681",
+      "source_uncertainty_text": "0.0000012",
+      "source_reference_ids": [
+        "L7743c109"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.co.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Cobalt neutral-atom first ionization energy",
+      "value": 7.88101,
+      "uncertainty": 0.00012,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Co I; ASD bibliography L10545"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Co I; ASD bibliography L10545"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 27,
+      "ion_charge": 0,
+      "source_value_text": "7.88101",
+      "source_uncertainty_text": "0.00012",
+      "source_reference_ids": [
+        "L10545"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ni.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Nickel neutral-atom first ionization energy",
+      "value": 7.639878,
+      "uncertainty": 1.7e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ni I; ASD bibliography L12369"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ni I; ASD bibliography L12369"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [
+        "atomic.ionization.ge.neutral"
+      ],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 28,
+      "ion_charge": 0,
+      "source_value_text": "7.639878",
+      "source_uncertainty_text": "0.000017",
+      "source_reference_ids": [
+        "L12369"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.cu.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Copper neutral-atom first ionization energy",
+      "value": 7.72638,
+      "uncertainty": 4e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Cu I; ASD bibliography L14897"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Cu I; ASD bibliography L14897"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 29,
+      "ion_charge": 0,
+      "source_value_text": "7.726380",
+      "source_uncertainty_text": "0.000004",
+      "source_reference_ids": [
+        "L14897"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.zn.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Zinc neutral-atom first ionization energy",
+      "value": 9.394197,
+      "uncertainty": 6e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Zn I; ASD bibliography L13951"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Zn I; ASD bibliography L13951"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 30,
+      "ion_charge": 0,
+      "source_value_text": "9.394197",
+      "source_uncertainty_text": "0.000006",
+      "source_reference_ids": [
+        "L13951"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ga.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Gallium neutral-atom first ionization energy",
+      "value": 5.999302,
+      "uncertainty": 1.2e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ga I; ASD bibliography L5566"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ga I; ASD bibliography L5566"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 31,
+      "ion_charge": 0,
+      "source_value_text": "5.9993020",
+      "source_uncertainty_text": "0.0000012",
+      "source_reference_ids": [
+        "L5566"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ge.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Germanium neutral-atom first ionization energy",
+      "value": 7.899435,
+      "uncertainty": 1.2e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ge I; ASD bibliography L3935,L12369"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ge I; ASD bibliography L3935,L12369"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [
+        "atomic.ionization.ni.neutral"
+      ],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 32,
+      "ion_charge": 0,
+      "source_value_text": "7.899435",
+      "source_uncertainty_text": "0.000012",
+      "source_reference_ids": [
+        "L12369",
+        "L3935"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.as.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Arsenic neutral-atom first ionization energy",
+      "value": 9.78855,
+      "uncertainty": 0.00025,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "As I; ASD bibliography L1351"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "As I; ASD bibliography L1351"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 33,
+      "ion_charge": 0,
+      "source_value_text": "9.78855",
+      "source_uncertainty_text": "0.00025",
+      "source_reference_ids": [
+        "L1351"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.se.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Selenium neutral-atom first ionization energy",
+      "value": 9.752368,
+      "uncertainty": 6e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Se I; ASD bibliography L21645"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Se I; ASD bibliography L21645"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 34,
+      "ion_charge": 0,
+      "source_value_text": "9.752368",
+      "source_uncertainty_text": "0.000006",
+      "source_reference_ids": [
+        "L21645"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.br.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Bromine neutral-atom first ionization energy",
+      "value": 11.81381,
+      "uncertainty": 6e-05,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Br I; ASD bibliography L351,L67"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Br I; ASD bibliography L351,L67"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 35,
+      "ion_charge": 0,
+      "source_value_text": "11.81381",
+      "source_uncertainty_text": "0.00006",
+      "source_reference_ids": [
+        "L351",
+        "L67"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.kr.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Krypton neutral-atom first ionization energy",
+      "value": 13.9996055,
+      "uncertainty": 2e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Kr I; ASD bibliography L12196"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Kr I; ASD bibliography L12196"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 36,
+      "ion_charge": 0,
+      "source_value_text": "13.9996055",
+      "source_uncertainty_text": "0.0000020",
+      "source_reference_ids": [
+        "L12196"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.cs.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Cesium neutral-atom first ionization energy",
+      "value": 3.89390572743,
+      "uncertainty": 1.7e-10,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Cs I; ASD bibliography L19479"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Cs I; ASD bibliography L19479"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 55,
+      "ion_charge": 0,
+      "source_value_text": "3.89390572743",
+      "source_uncertainty_text": "0.00000000017",
+      "source_reference_ids": [
+        "L19479"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.ba.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Barium neutral-atom first ionization energy",
+      "value": 5.2116646,
+      "uncertainty": 1.2e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Ba I; ASD bibliography L6347,L9224"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Ba I; ASD bibliography L6347,L9224"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 56,
+      "ion_charge": 0,
+      "source_value_text": "5.2116646",
+      "source_uncertainty_text": "0.0000012",
+      "source_reference_ids": [
+        "L6347",
+        "L9224"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.au.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Gold neutral-atom first ionization energy",
+      "value": 9.225554,
+      "uncertainty": 4e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Au I; ASD bibliography L12088"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Au I; ASD bibliography L12088"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 79,
+      "ion_charge": 0,
+      "source_value_text": "9.225554",
+      "source_uncertainty_text": "0.000004",
+      "source_reference_ids": [
+        "L12088"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.hg.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Mercury neutral-atom first ionization energy",
+      "value": 10.437504,
+      "uncertainty": 6e-06,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Hg I; ASD bibliography L11931,L11984"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Hg I; ASD bibliography L11931,L11984"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 80,
+      "ion_charge": 0,
+      "source_value_text": "10.437504",
+      "source_uncertainty_text": "0.000006",
+      "source_reference_ids": [
+        "L11931",
+        "L11984"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    },
+    {
+      "id": "atomic.ionization.pb.neutral",
+      "area": "atomic_structure",
+      "part": "C",
+      "quantity": "Lead neutral-atom first ionization energy",
+      "value": 7.4166799,
+      "uncertainty": 6e-07,
+      "units": "eV",
+      "source": {
+        "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+        "year": 2024,
+        "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+        "locator": "Pb I; ASD bibliography L11569"
+      },
+      "tests": "Atomic many-electron structure, shell filling and chemical binding scale.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Kramida, Ralchenko, Reader and NIST ASD Team, Atomic Spectra Database v5.12",
+          "year": 2024,
+          "url": "https://physics.nist.gov/cgi-bin/ASD/ie.pl?spectra=H-U+I&units=1&format=2&order=0&at_num_out=on&sp_name_out=on&ion_charge_out=on&el_name_out=on&e_out=0&unc_out=on&biblio=on",
+          "locator": "Pb I; ASD bibliography L11569"
+        },
+        "note": "NIST supplies an evaluated observation, not an independent Standard Model calculation. A quantified many-electron/QED prediction has not been supplied to this checker."
+      },
+      "correlated_with": [],
+      "note": "First electron removed from the neutral ground state to the ionic ground state. Unbracketed ASD value: not a purely theoretical or semiempirical substitute. The ASD help specifies one-standard-deviation uncertainties. No stat/systematic decomposition is published in this export. Shared bibliography is conservatively flagged as possible correlation; actual covariance is not supplied.",
+      "atomic_number": 82,
+      "ion_charge": 0,
+      "source_value_text": "7.4166799",
+      "source_uncertainty_text": "0.0000006",
+      "source_reference_ids": [
+        "L11569"
+      ],
+      "uncertainty_source": {
+        "citation": "NIST ASD spectral-lines help: uncertainty convention for all ASD data",
+        "year": 2024,
+        "url": "https://physics.nist.gov/PhysRefData/ASD/Html/lineshelp.html",
+        "locator": "Uncertainties of Observed and Ritz Wavelengths; Significant Figures"
+      }
+    }
+  ],
+  "covariance_groups": []
+}

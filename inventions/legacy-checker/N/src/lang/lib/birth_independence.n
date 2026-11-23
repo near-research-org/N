@@ -1,0 +1,469 @@
+module birth_independence
+uses placement time
+mark bmem bholds bproof
+
+rule bmem.here (library): |- bmem((Xs... X), X)
+rule bmem.weaken (library): bmem(V, X) |- bmem((V* Y), X)
+rule bmem.empty (library): |- not(bmem((), X))
+rule bmem.cases (library): bmem((Xs... Y), X) |- or(eq(X, Y), bmem((Xs...), X))
+
+rule bholds.empty (library): |- bholds(V, ())
+rule bholds.add (library): bholds(V, (Xs...)), bmem(V, X) |- bholds(V, (Xs... X))
+rule bholds.head (library): bholds(V, (Xs... X)) |- bmem(V, X)
+rule bholds.tail (library): bholds(V, (Xs... X)) |- bholds(V, (Xs...))
+
+rule bproof.identity (library): |- bproof(A, A)
+rule bproof.cut (library): bproof(A, B), bproof(B, C) |- bproof(A, C)
+rule bproof.truth (library): |- bproof(A, ())
+rule bproof.assumption (library): bmem(A, X) |- bproof(A, (X))
+rule bproof.and (library): bproof(A, (Xs...)), bproof(A, (X)) |- bproof(A, (Xs... X))
+inductive bproof by bproof.identity, bproof.cut, bproof.truth, bproof.assumption, bproof.and
+
+theorem birth.same: A |- A
+proof
+  i: id {A := A}
+  p: mp {A := A; B := A} (h1, i)
+qed
+
+theorem birth.holds.weaken.empty: |- all(imp(bholds(_, ()), bholds((_* Y), ())))
+proof
+  b: bholds.empty {V := (V* Y)}
+  a: ax1 {A := bholds((V* Y), ()); B := bholds(V, ())}
+  p: mp {A := bholds((V* Y), ()); B := imp(bholds(V, ()), bholds((V* Y), ()))} (b, a)
+  q: all.intro {P := imp(bholds(_, ()), bholds((_* Y), ())); X := V} (p)
+qed
+
+theorem birth.holds.weaken.step.use: bholds(V, (Xs... Z)), all(imp(bholds(_, Z), bholds((_* Y), Z))), all(imp(bholds(_, (Xs...)), bholds((_* Y), (Xs...)))) |- bholds((V* Y), (Xs... Z))
+proof
+  t: bholds.tail {V := V; Xs := {Xs...}; X := Z} (h1)
+  i: all.elim {P := imp(bholds(_, (Xs...)), bholds((_* Y), (Xs...))); T := V} (h3)
+  w: mp {A := bholds(V, (Xs...)); B := bholds((V* Y), (Xs...))} (t, i)
+  m: bholds.head {V := V; Xs := {Xs...}; X := Z} (h1)
+  n: bmem.weaken {V := V; X := Z; Y := Y} (m)
+  a: bholds.add {V := (V* Y); Xs := {Xs...}; X := Z} (w, n)
+qed
+
+theorem birth.holds.weaken.step: all(imp(bholds(_, Z), bholds((_* Y), Z))), all(imp(bholds(_, (Xs...)), bholds((_* Y), (Xs...)))) |- all(imp(bholds(_, (Xs... Z)), bholds((_* Y), (Xs... Z))))
+proof
+  d: ded {A := bholds(V, (Xs... Z)); B := bholds((V* Y), (Xs... Z))} (birth.holds.weaken.step.use[h1, h2])
+  a: all.intro {P := imp(bholds(_, (Xs... Z)), bholds((_* Y), (Xs... Z))); X := V} (d)
+qed
+
+theorem birth.holds.weaken: bholds(V, A) |- bholds((V* Y), A)
+proof
+  e: birth.holds.weaken.empty {Y := Y}
+  i: petal.induct {P := all(imp(bholds(_0, _1), bholds((_0* Y), _1))); Y := Z; Xs := {Xs...}; Z := A} (e, birth.holds.weaken.step)
+  p: all.elim {P := imp(bholds(_, A), bholds((_* Y), A)); T := V} (i)
+  r: mp {A := bholds(V, A); B := bholds((V* Y), A)} (h1, p)
+qed
+
+theorem birth.holds.self.step: bholds(Y, Y), bholds((Xs...), (Xs...)) |- bholds((Xs... Y), (Xs... Y))
+proof
+  w: birth.holds.weaken {V := (Xs...); A := (Xs...); Y := Y} (h2)
+  m: bmem.here {Xs := {Xs...}; X := Y}
+  a: bholds.add {V := (Xs... Y); Xs := {Xs...}; X := Y} (w, m)
+qed
+
+theorem birth.holds.self: |- bholds(A, A)
+proof
+  e: bholds.empty {V := ()}
+  i: petal.induct {P := bholds(_, _); Y := Y; Xs := {Xs...}; Z := A} (e, birth.holds.self.step)
+qed
+
+theorem birth.member.empty.use: bmem((), X), bholds(V, ()) |- bmem(V, X)
+proof
+  n: bmem.empty {X := X}
+  a: absurd {A := bmem((), X); B := bmem(V, X)} (h1, n)
+qed
+
+theorem birth.member.empty.inner: bholds(V, ()) |- imp(bmem((), X), bmem(V, X))
+proof
+  d: ded {A := bmem((), X); B := bmem(V, X)} (birth.member.empty.use[h1])
+qed
+
+theorem birth.member.empty.imp: |- imp(bholds(V, ()), imp(bmem((), X), bmem(V, X)))
+proof
+  d: ded {A := bholds(V, ()); B := imp(bmem((), X), bmem(V, X))} (birth.member.empty.inner)
+qed
+
+theorem birth.member.empty: |- all(all(imp(bholds(_1, ()), imp(bmem((), _0), bmem(_1, _0)))))
+proof
+  d: birth.member.empty.imp {V := V; X := X}
+  x: all.intro {P := imp(bholds(V, ()), imp(bmem((), _), bmem(V, _))); X := X} (d)
+  v: all.intro {P := all(imp(bholds(_1, ()), imp(bmem((), _0), bmem(_1, _0)))); X := V} (x)
+qed
+
+theorem birth.member.step.here: eq(X, Z), bholds(V, (Ys... Z)), all(all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0))))) |- bmem(V, X)
+proof
+  m: bholds.head {V := V; Xs := {Ys...}; X := Z} (h2)
+  e: eq.symm {A := X; B := Z} (h1)
+  r: eq.subst {A := Z; B := X; P := bmem(V, _)} (e, m)
+qed
+
+theorem birth.member.step.there: bmem((Ys...), X), bholds(V, (Ys... Z)), all(all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0))))) |- bmem(V, X)
+proof
+  t: bholds.tail {V := V; Xs := {Ys...}; X := Z} (h2)
+  v: all.elim {P := all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0)))); T := V} (h3)
+  x: all.elim {P := imp(bholds(V, (Ys...)), imp(bmem((Ys...), _), bmem(V, _))); T := X} (v)
+  p: mp {A := bholds(V, (Ys...)); B := imp(bmem((Ys...), X), bmem(V, X))} (t, x)
+  r: mp {A := bmem((Ys...), X); B := bmem(V, X)} (h1, p)
+qed
+
+theorem birth.member.step.use: bmem((Ys... Z), X), bholds(V, (Ys... Z)), all(all(imp(bholds(_1, Z), imp(bmem(Z, _0), bmem(_1, _0))))), all(all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0))))) |- bmem(V, X)
+proof
+  c: bmem.cases {Xs := {Ys...}; Y := Z; X := X} (h1)
+  r: or.elim {A := eq(X, Z); B := bmem((Ys...), X); C := bmem(V, X)} (c, birth.member.step.here[h2, h4], birth.member.step.there[h2, h4])
+qed
+
+theorem birth.member.step.inner: bholds(V, (Ys... Z)), all(all(imp(bholds(_1, Z), imp(bmem(Z, _0), bmem(_1, _0))))), all(all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0))))) |- imp(bmem((Ys... Z), X), bmem(V, X))
+proof
+  d: ded {A := bmem((Ys... Z), X); B := bmem(V, X)} (birth.member.step.use[h1, h2, h3])
+qed
+
+theorem birth.member.step.imp: all(all(imp(bholds(_1, Z), imp(bmem(Z, _0), bmem(_1, _0))))), all(all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0))))) |- imp(bholds(V, (Ys... Z)), imp(bmem((Ys... Z), X), bmem(V, X)))
+proof
+  d: ded {A := bholds(V, (Ys... Z)); B := imp(bmem((Ys... Z), X), bmem(V, X))} (birth.member.step.inner[h1, h2])
+qed
+
+theorem birth.member.step: all(all(imp(bholds(_1, Z), imp(bmem(Z, _0), bmem(_1, _0))))), all(all(imp(bholds(_1, (Ys...)), imp(bmem((Ys...), _0), bmem(_1, _0))))) |- all(all(imp(bholds(_1, (Ys... Z)), imp(bmem((Ys... Z), _0), bmem(_1, _0)))))
+proof
+  d: birth.member.step.imp {Z := Z; Ys := {Ys...}; V := V; X := X} (h1, h2)
+  x: all.intro {P := imp(bholds(V, (Ys... Z)), imp(bmem((Ys... Z), _), bmem(V, _))); X := X} (d)
+  v: all.intro {P := all(imp(bholds(_1, (Ys... Z)), imp(bmem((Ys... Z), _0), bmem(_1, _0)))); X := V} (x)
+qed
+
+theorem bholds.member: bholds(V, A), bmem(A, X) |- bmem(V, X)
+proof
+  e: birth.member.empty
+  i: petal.induct {P := all(all(imp(bholds(_1, _2), imp(bmem(_2, _0), bmem(_1, _0))))); Y := Z; Xs := {Ys...}; Z := A} (e, birth.member.step)
+  v: all.elim {P := all(imp(bholds(_1, A), imp(bmem(A, _0), bmem(_1, _0)))); T := V} (i)
+  x: all.elim {P := imp(bholds(V, A), imp(bmem(A, _), bmem(V, _))); T := X} (v)
+  p: mp {A := bholds(V, A); B := imp(bmem(A, X), bmem(V, X))} (h1, x)
+  r: mp {A := bmem(A, X); B := bmem(V, X)} (h2, p)
+qed
+
+theorem birth.sound.c1: |- all(imp(bholds(_, Ac1), bholds(_, Ac1)))
+proof
+  i: id {A := bholds(V, Ac1)}
+  a: all.intro {P := imp(bholds(_, Ac1), bholds(_, Ac1)); X := V} (i)
+qed
+
+theorem birth.sound.c2: bproof(Ac2, Bc2), bproof(Bc2, Cc2), all(imp(bholds(_, Ac2), bholds(_, Bc2))), all(imp(bholds(_, Bc2), bholds(_, Cc2))) |- all(imp(bholds(_, Ac2), bholds(_, Cc2)))
+proof
+  p: all.elim {P := imp(bholds(_, Ac2), bholds(_, Bc2)); T := V} (h3)
+  q: all.elim {P := imp(bholds(_, Bc2), bholds(_, Cc2)); T := V} (h4)
+  s: syl {A := bholds(V, Ac2); B := bholds(V, Bc2); C := bholds(V, Cc2)} (p, q)
+  a: all.intro {P := imp(bholds(_, Ac2), bholds(_, Cc2)); X := V} (s)
+qed
+
+theorem birth.sound.c3: |- all(imp(bholds(_, Ac3), bholds(_, ())))
+proof
+  e: bholds.empty {V := V}
+  a: ax1 {A := bholds(V, ()); B := bholds(V, Ac3)}
+  p: mp {A := bholds(V, ()); B := imp(bholds(V, Ac3), bholds(V, ()))} (e, a)
+  q: all.intro {P := imp(bholds(_, Ac3), bholds(_, ())); X := V} (p)
+qed
+
+theorem birth.sound.c4.use: bholds(V, Ac4), bmem(Ac4, Xc4) |- bholds(V, (Xc4))
+proof
+  m: bholds.member {V := V; A := Ac4; X := Xc4} (h1, h2)
+  e: bholds.empty {V := V}
+  a: bholds.add {V := V; Xs := {}; X := Xc4} (e, m)
+qed
+
+theorem birth.sound.c4: bmem(Ac4, Xc4) |- all(imp(bholds(_, Ac4), bholds(_, (Xc4))))
+proof
+  d: ded {A := bholds(V, Ac4); B := bholds(V, (Xc4))} (birth.sound.c4.use[h1])
+  a: all.intro {P := imp(bholds(_, Ac4), bholds(_, (Xc4))); X := V} (d)
+qed
+
+theorem birth.sound.c5.use: bholds(V, Ac5), bproof(Ac5, (Xsc5...)), bproof(Ac5, (Xc5)), all(imp(bholds(_, Ac5), bholds(_, (Xsc5...)))), all(imp(bholds(_, Ac5), bholds(_, (Xc5)))) |- bholds(V, (Xsc5... Xc5))
+proof
+  p: all.elim {P := imp(bholds(_, Ac5), bholds(_, (Xsc5...))); T := V} (h4)
+  q: all.elim {P := imp(bholds(_, Ac5), bholds(_, (Xc5))); T := V} (h5)
+  a: mp {A := bholds(V, Ac5); B := bholds(V, (Xsc5...))} (h1, p)
+  b: mp {A := bholds(V, Ac5); B := bholds(V, (Xc5))} (h1, q)
+  m: bholds.head {V := V; Xs := {}; X := Xc5} (b)
+  r: bholds.add {V := V; Xs := {Xsc5...}; X := Xc5} (a, m)
+qed
+
+theorem birth.sound.c5: bproof(Ac5, (Xsc5...)), bproof(Ac5, (Xc5)), all(imp(bholds(_, Ac5), bholds(_, (Xsc5...)))), all(imp(bholds(_, Ac5), bholds(_, (Xc5)))) |- all(imp(bholds(_, Ac5), bholds(_, (Xsc5... Xc5))))
+proof
+  d: ded {A := bholds(V, Ac5); B := bholds(V, (Xsc5... Xc5))} (birth.sound.c5.use[h1, h2, h3, h4])
+  a: all.intro {P := imp(bholds(_, Ac5), bholds(_, (Xsc5... Xc5))); X := V} (d)
+qed
+
+theorem birth.sound: bproof(A, B) |- all(imp(bholds(_, A), bholds(_, B)))
+proof
+  i: bproof.induct {Ind := all(imp(bholds(_0, _2), bholds(_0, _1))); Z1 := A; Z2 := B; Ac1 := Ac1; Ac2 := Ac2; Bc2 := Bc2; Cc2 := Cc2; Ac3 := Ac3; Ac4 := Ac4; Xc4 := Xc4; Ac5 := Ac5; Xsc5 := {Xsc5...}; Xc5 := Xc5} (h1, birth.sound.c1, birth.sound.c2, birth.sound.c3, birth.sound.c4, birth.sound.c5)
+qed
+
+theorem birth.contra.yes: A, imp(A, B), not(B) |- not(A)
+proof
+  p: mp {A := A; B := B} (h1, h2)
+  n: absurd {A := B; B := not(A)} (p, h3)
+qed
+
+theorem birth.contra.no: not(A), imp(A, B), not(B) |- not(A)
+proof
+  n: birth.same {A := not(A)} (h1)
+qed
+
+theorem birth.contra: imp(A, B), not(B) |- not(A)
+proof
+  l: lem {A := A}
+  n: or.elim {A := A; B := not(A); C := not(A)} (l, birth.contra.yes[h1, h2], birth.contra.no[h1, h2])
+qed
+
+theorem birth.complete.empty: |- all(imp(bholds(_, ()), bproof(_, ())))
+proof
+  e: bproof.truth {A := V}
+  a: ax1 {A := bproof(V, ()); B := bholds(V, ())}
+  p: mp {A := bproof(V, ()); B := imp(bholds(V, ()), bproof(V, ()))} (e, a)
+  q: all.intro {P := imp(bholds(_, ()), bproof(_, ())); X := V} (p)
+qed
+
+theorem birth.complete.step.use: bholds(V, (Xs... Y)), all(imp(bholds(_, Y), bproof(_, Y))), all(imp(bholds(_, (Xs...)), bproof(_, (Xs...)))) |- bproof(V, (Xs... Y))
+proof
+  t: bholds.tail {V := V; Xs := {Xs...}; X := Y} (h1)
+  i: all.elim {P := imp(bholds(_, (Xs...)), bproof(_, (Xs...))); T := V} (h3)
+  p: mp {A := bholds(V, (Xs...)); B := bproof(V, (Xs...))} (t, i)
+  m: bholds.head {V := V; Xs := {Xs...}; X := Y} (h1)
+  q: bproof.assumption {A := V; X := Y} (m)
+  r: bproof.and {A := V; Xs := {Xs...}; X := Y} (p, q)
+qed
+
+theorem birth.complete.step: all(imp(bholds(_, Y), bproof(_, Y))), all(imp(bholds(_, (Xs...)), bproof(_, (Xs...)))) |- all(imp(bholds(_, (Xs... Y)), bproof(_, (Xs... Y))))
+proof
+  d: ded {A := bholds(V, (Xs... Y)); B := bproof(V, (Xs... Y))} (birth.complete.step.use[h1, h2])
+  a: all.intro {P := imp(bholds(_, (Xs... Y)), bproof(_, (Xs... Y))); X := V} (d)
+qed
+
+theorem birth.complete: bholds(A, B) |- bproof(A, B)
+proof
+  e: birth.complete.empty
+  i: petal.induct {P := all(imp(bholds(_0, _1), bproof(_0, _1))); Y := Y; Xs := {Xs...}; Z := B} (e, birth.complete.step)
+  a: all.elim {P := imp(bholds(_, B), bproof(_, B)); T := A} (i)
+  p: mp {A := bholds(A, B); B := bproof(A, B)} (h1, a)
+qed
+
+theorem birth.support: bproof(A, B) |- bholds(A, B)
+proof
+  s: birth.sound {A := A; B := B} (h1)
+  i: all.elim {P := imp(bholds(_, A), bholds(_, B)); T := A} (s)
+  r: birth.holds.self {A := A}
+  p: mp {A := bholds(A, A); B := bholds(A, B)} (r, i)
+qed
+
+theorem birth.semantic.complete: all(imp(bholds(_, A), bholds(_, B))) |- bproof(A, B)
+proof
+  i: all.elim {P := imp(bholds(_, A), bholds(_, B)); T := A} (h1)
+  r: birth.holds.self {A := A}
+  p: mp {A := bholds(A, A); B := bholds(A, B)} (r, i)
+  c: birth.complete {A := A; B := B} (p)
+qed
+
+theorem birth.atom.support: bproof(A, (X)) |- bmem(A, X)
+proof
+  s: birth.support {A := A; B := (X)} (h1)
+  m: bholds.head {V := A; Xs := {}; X := X} (s)
+qed
+
+theorem birth.fresh.unprovable: not(bmem(A, X)) |- not(bproof(A, (X)))
+proof
+  d: ded {A := bproof(A, (X)); B := bmem(A, X)} (birth.atom.support)
+  n: birth.contra {A := bproof(A, (X)); B := bmem(A, X)} (d, h1)
+qed
+
+theorem birth.extension.old: |- bproof((A* X), A)
+proof
+  s: birth.holds.self {A := A}
+  w: birth.holds.weaken {V := A; A := A; Y := X} (s)
+  c: birth.complete {A := (A* X); B := A} (w)
+qed
+
+theorem birth.extension.new: |- bproof((A* X), (X))
+proof
+  m: bmem.here {Xs := {A*}; X := X}
+  p: bproof.assumption {A := (A* X); X := X} (m)
+qed
+
+theorem birth.repetition.forward: |- bproof((X), (X X))
+proof
+  i: bproof.identity {A := (X)}
+  a: bproof.and {A := (X); Xs := {X}; X := X} (i, i)
+qed
+
+theorem birth.repetition.backward: |- bproof((X X), (X))
+proof
+  m: bmem.here {Xs := {X}; X := X}
+  p: bproof.assumption {A := (X X); X := X} (m)
+qed
+
+theorem birth.repetition.different.bad: eq((X), (X X)) |- eq((X), ())
+proof
+  c: petal.cancel {Xs := {}; Y := X; Zs := {X}} (h1)
+  s: eq.symm {A := (); B := (X)} (c)
+qed
+
+theorem birth.repetition.different: |- not(eq((X), (X X)))
+proof
+  d: ded {A := eq((X), (X X)); B := eq((X), ())} (birth.repetition.different.bad)
+  n: petal.not.home {X := X; Xs := {}}
+  c: birth.contra {A := eq((X), (X X)); B := eq((X), ())} (d, n)
+qed
+
+theorem birth.refute.yes: P, imp(P, Q), imp(P, not(Q)) |- not(P)
+proof
+  q: mp {A := P; B := Q} (h1, h2)
+  n: mp {A := P; B := not(Q)} (h1, h3)
+  a: absurd {A := Q; B := not(P)} (q, n)
+qed
+
+theorem birth.refute.no: not(P), imp(P, Q), imp(P, not(Q)) |- not(P)
+proof
+  p: birth.same {A := not(P)} (h1)
+qed
+
+theorem birth.refute: imp(P, Q), imp(P, not(Q)) |- not(P)
+proof
+  l: lem {A := P}
+  r: or.elim {A := P; B := not(P); C := not(P)} (l, birth.refute.yes[h1, h2], birth.refute.no[h1, h2])
+qed
+
+theorem birth.conjoin.use: imp(A, not(B)), A |- not(B)
+proof
+  p: mp {A := A; B := not(B)} (h2, h1)
+qed
+
+theorem birth.conjoin: A, B |- not(imp(A, not(B)))
+proof
+  a: ax1 {A := B; B := imp(A, not(B))}
+  p: mp {A := B; B := imp(imp(A, not(B)), B)} (h2, a)
+  n: ded {A := imp(A, not(B)); B := not(B)} (birth.conjoin.use[h1])
+  r: birth.refute {P := imp(A, not(B)); Q := B} (p, n)
+qed
+
+theorem birth.explosion.use: A, not(A) |- B
+proof
+  a: absurd {A := A; B := B} (h1, h2)
+qed
+
+theorem birth.explosion: not(A) |- imp(A, B)
+proof
+  d: ded {A := A; B := B} (birth.explosion.use[h1])
+qed
+
+theorem birth.conjoin.left.yes: A, not(imp(A, not(B))) |- A
+proof
+  a: birth.same {A := A} (h1)
+qed
+
+theorem birth.conjoin.left.no: not(A), not(imp(A, not(B))) |- A
+proof
+  e: birth.explosion {A := A; B := not(B)} (h1)
+  a: absurd {A := imp(A, not(B)); B := A} (e, h2)
+qed
+
+theorem birth.conjoin.left: not(imp(A, not(B))) |- A
+proof
+  l: lem {A := A}
+  a: or.elim {A := A; B := not(A); C := A} (l, birth.conjoin.left.yes[h1], birth.conjoin.left.no[h1])
+qed
+
+theorem birth.conjoin.right.yes: B, not(imp(A, not(B))) |- B
+proof
+  a: birth.same {A := B} (h1)
+qed
+
+theorem birth.conjoin.right.no: not(B), not(imp(A, not(B))) |- B
+proof
+  a: ax1 {A := not(B); B := A}
+  p: mp {A := not(B); B := imp(A, not(B))} (h1, a)
+  r: absurd {A := imp(A, not(B)); B := B} (p, h2)
+qed
+
+theorem birth.conjoin.right: not(imp(A, not(B))) |- B
+proof
+  l: lem {A := B}
+  a: or.elim {A := B; B := not(B); C := B} (l, birth.conjoin.right.yes[h1], birth.conjoin.right.no[h1])
+qed
+
+theorem birth.select.true.intro: R, A |- or(not(imp(A, not(R))), not(imp(not(A), not(S))))
+proof
+  c: birth.conjoin {A := A; B := R} (h2, h1)
+  o: or.l {A := not(imp(A, not(R))); B := not(imp(not(A), not(S)))} (c)
+qed
+
+theorem birth.select.true.left: not(imp(A, not(R))), A |- R
+proof
+  r: birth.conjoin.right {A := A; B := R} (h1)
+qed
+
+theorem birth.select.true.right: not(imp(not(A), not(S))), A |- R
+proof
+  n: birth.conjoin.left {A := not(A); B := S} (h1)
+  r: absurd {A := A; B := R} (h2, n)
+qed
+
+theorem birth.select.true.elim: or(not(imp(A, not(R))), not(imp(not(A), not(S)))), A |- R
+proof
+  r: or.elim {A := not(imp(A, not(R))); B := not(imp(not(A), not(S))); C := R} (h1, birth.select.true.left[h2], birth.select.true.right[h2])
+qed
+
+theorem birth.select.true.forward: A |- imp(R, or(not(imp(A, not(R))), not(imp(not(A), not(S)))))
+proof
+  d: ded {A := R; B := or(not(imp(A, not(R))), not(imp(not(A), not(S))))} (birth.select.true.intro[h1])
+qed
+
+theorem birth.select.true.backward: A |- imp(or(not(imp(A, not(R))), not(imp(not(A), not(S)))), R)
+proof
+  d: ded {A := or(not(imp(A, not(R))), not(imp(not(A), not(S)))); B := R} (birth.select.true.elim[h1])
+qed
+
+theorem birth.select.false.intro: S, not(A) |- or(not(imp(A, not(R))), not(imp(not(A), not(S))))
+proof
+  c: birth.conjoin {A := not(A); B := S} (h2, h1)
+  o: or.r {A := not(imp(A, not(R))); B := not(imp(not(A), not(S)))} (c)
+qed
+
+theorem birth.select.false.left: not(imp(A, not(R))), not(A) |- S
+proof
+  a: birth.conjoin.left {A := A; B := R} (h1)
+  s: absurd {A := A; B := S} (a, h2)
+qed
+
+theorem birth.select.false.right: not(imp(not(A), not(S))), not(A) |- S
+proof
+  s: birth.conjoin.right {A := not(A); B := S} (h1)
+qed
+
+theorem birth.select.false.elim: or(not(imp(A, not(R))), not(imp(not(A), not(S)))), not(A) |- S
+proof
+  s: or.elim {A := not(imp(A, not(R))); B := not(imp(not(A), not(S))); C := S} (h1, birth.select.false.left[h2], birth.select.false.right[h2])
+qed
+
+theorem birth.select.false.forward: not(A) |- imp(S, or(not(imp(A, not(R))), not(imp(not(A), not(S)))))
+proof
+  d: ded {A := S; B := or(not(imp(A, not(R))), not(imp(not(A), not(S))))} (birth.select.false.intro[h1])
+qed
+
+theorem birth.select.false.backward: not(A) |- imp(or(not(imp(A, not(R))), not(imp(not(A), not(S)))), S)
+proof
+  d: ded {A := or(not(imp(A, not(R))), not(imp(not(A), not(S)))); B := S} (birth.select.false.elim[h1])
+qed
+
+theorem birth.S2.drawn: pre(T, (), (Ds...), K), st(K, W, Es, J) |- drawn(T, (W))
+proof
+  b: S2.birth {T := T; Ds := {Ds...}; K := K; W := W; Es := Es; J := J} (h1, h2)
+  d: S1.drawn {T := T; F := (W); Cs := (Ds... clock(W, T, dig((), dig((()), nil)))); K := (K)} (b)
+qed
+
+theorem birth.S2.first: |- drawn((()), (()))
+proof
+  s: S1.start
+  a: S1.adv.begin {T := (); F := (); Cs := {}; K := ()} (s)
+  p: S1.adv.end {T := (); Ds := {}; Ps := {}; K := ()} (a)
+  b: S2.birth {T := (()); Ds := {}; K := (); W := (); Es := (); J := ()} (p, s)
+  d: S1.drawn {T := (()); F := (()); Cs := (clock((), (()), dig((), dig((()), nil)))); K := (())} (b)
+qed
