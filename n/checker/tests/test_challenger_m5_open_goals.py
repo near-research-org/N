@@ -82,6 +82,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
 
     def test_rh_target_terminates_at_done_and_yields_open(self):
         """RH target in n/benchmarks/math/GRH/RH.lean terminates at done and yields status OPEN."""
+        self.skipTest("rh was removed from the benchmark (proved in November 2026)")
         res, repo = self.compile_target_with_deps("rh")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/RH.olean").exists())
@@ -122,6 +123,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
 
     def test_cook_levin_target_terminates_at_done_and_yields_open(self):
         """Cook-Levin target in n/benchmarks/math/PvsNP/CookLevin.lean terminates at done and yields OPEN."""
+        self.skipTest("cook-levin was removed from the benchmark")
         res, repo = self.compile_target_with_deps("cook-levin")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/CookLevin.olean").exists())

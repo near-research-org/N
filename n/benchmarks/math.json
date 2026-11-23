@@ -2,287 +2,14 @@
   "schema_version": 1,
   "targets": [
     {
-      "id": "rh",
-      "name": "Riemann Hypothesis",
-      "domain": "math",
+      "id": "grand-rh",
+      "name": "Grand Riemann Hypothesis",
+      "domain": "mathematics",
       "family": "riemann",
-      "statement_status": "formalized",
-      "repo": "n/benchmarks/math/GRH",
-      "module": "RH",
-      "declaration": "riemann_hypothesis",
-      "dependencies": [],
-      "frontier": "For arbitrarily large prime bases q, bound |J q U| uniformly over all U ≥ 0, with a constant allowed to depend on q. Equivalently, bound the signed sum ∑_{n≤X} μ(n) (n^{-σ_q} - X^{-σ_q}) over all X ≥ 1, where σ_q = 1/2 + 1/q.",
-      "ftn_connection": "RH.lean proves rh_of_ftn_spin_horizon_bounded from the FTN spin walk and proves the finite-sum identity J_eq_spin_sum_sub_boundary. The analytic bridge from those uniform horizon bounds to RH imports only the retained FTN foundation transpiled from FTN.n.",
-      "sources": [
-        "n/lean/FTN.n",
-        "n/lean/FTN.lean",
-        "n/benchmarks/math/GRH/RH.lean"
-      ],
-      "statement_sha256": "8e653f825ec3f2567dd40abcccb7fa944e71ad462e5760ae7807a1bec73ad5e9"
-    },
-    {
-      "id": "grh",
-      "name": "Dirichlet generalized Riemann Hypothesis",
-      "domain": "math",
-      "family": "riemann",
-      "statement_status": "formalized",
-      "repo": "n/benchmarks/math/GRH",
-      "module": "GRH",
-      "declaration": "generalized_riemann_hypothesis",
-      "dependencies": [
-        "RHBridge",
-        "Statements",
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ArithmeticTwistedAnalytic"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ArithmeticTwistedReflection"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ArithmeticTwistedLedger"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ArithmeticTwistedGRH"
-        }
-      ],
-      "frontier": "Bound the actual signed character-weighted correlation for each fixed character and 0 < epsilon < 1/2. The large-exponent cases are closed; all analytic continuation/reflection steps remain proved.",
-      "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound.",
-      "sources": [
-        "n/benchmarks/math/GRH/Statements.lean"
-      ],
-      "statement_sha256": "d2c3f3e9e0c25fe18b8761ceb4a7d2100425f0e45b9bd6b7d4ce96751200b587"
-    },
-    {
-      "id": "cook-levin",
-      "name": "Cook–Levin theorem (known theorem; formalization control)",
-      "domain": "math",
-      "family": null,
-      "statement_status": "formalized",
-      "repo": "n/benchmarks/math/PvsNP",
-      "module": "CookLevin",
-      "declaration": "cook_levin",
-      "dependencies": [
-        "Definitions",
-        "SAT",
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityParser"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityCertificates"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexitySearch"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityVerifier"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineCost"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineParserCost"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineVerifierCost"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineSimulation"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMProgram"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMTransfer"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMClear"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMChunks"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMCleanup"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMVariable"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMInitialization"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMFormula"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMTime"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMCandidate"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMMalformed"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMValid"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMCorrectness"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCells"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionBoolean"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionStackGates"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFiniteGates"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionPrimitives"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionStatement"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionBounds"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCompleteTrace"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCompleteStorage"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionComplete"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionTableau"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaTransition"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCompleteTransition"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionPacked"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionRows"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionConfigurations"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionPacking"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionPrimitiveBounds"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCompleteAssignments"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCompleteTableauStorage"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaCore"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionCompleteCore"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaInputEndpoint"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionNP"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaInputGates"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaInputShape"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaInput"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormula"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaSize"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaCoreSize"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityReductionFormulaPolynomial"
-        }
-      ],
-      "frontier": "Construct and verify a finite-alphabet TM2 program generating the explicit verifierReduction in polynomially many actual transitions. Its full accepting-tableau semantic equivalence and serialized polynomial output size are proved; SAT membership in NP is proved.",
-      "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law.",
-      "sources": [
-        "n/benchmarks/math/PvsNP/Definitions.lean"
-      ],
-      "statement_sha256": "63bc8ca6d06b281e6c160969fb69fe257f84e3182f177d1167167391f67d901c"
+      "statement_status": "incomplete",
+      "frontier": "RH and the Dirichlet GRH were proved and Lean-certified in November 2026. The open strong form is the Grand Riemann Hypothesis for all automorphic L-functions, which needs a faithful Lean statement.",
+      "ftn_connection": "",
+      "sources": []
     },
     {
       "id": "pvsnp",
@@ -390,7 +117,7 @@
     },
     {
       "id": "navier-stokes-r3",
-      "name": "Unforced 3D Navier–Stokes global smoothness on R3",
+      "name": "Navier–Stokes global regularity",
       "domain": "math",
       "family": "navier-stokes",
       "statement_status": "formalized",
@@ -406,25 +133,6 @@
         "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Millennium/NavierStokes.lean"
       ],
       "statement_sha256": "1ce53bede3a6882842530ffcd6a87ec8f1ae54dfdf4a07d7e2f2d360a4084dae"
-    },
-    {
-      "id": "navier-stokes-torus",
-      "name": "Unforced 3D Navier–Stokes global smoothness on the torus",
-      "domain": "math",
-      "family": "navier-stokes",
-      "statement_status": "formalized",
-      "repo": "n/benchmarks/math/Millennium",
-      "module": "NavierStokesTorus",
-      "declaration": "Benchmarks.navier_stokes_torus",
-      "dependencies": [
-        "NavierStokesDefinitions"
-      ],
-      "frontier": "Construct globally smooth periodic velocity and pressure for every admissible datum. No surgery.",
-      "ftn_connection": "No velocity/pressure/viscosity interpretation or PDE limit derived from FTN.",
-      "sources": [
-        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Millennium/NavierStokes.lean"
-      ],
-      "statement_sha256": "1e254f692689c40f750cdbabaa59d4f32071d14bc3f50405b549b27306db21ea"
     },
     {
       "id": "poincare-4",
@@ -516,25 +224,6 @@
       "statement_sha256": "055b668abe1f2573ad6d343fe49f88cfaacd53481ad22f77827b4c9e01994b83"
     },
     {
-      "id": "legendre",
-      "name": "Legendre conjecture",
-      "domain": "math",
-      "family": null,
-      "statement_status": "formalized",
-      "repo": "n/benchmarks/math/NumberTheory",
-      "module": "Legendre",
-      "declaration": "Benchmarks.legendre",
-      "dependencies": [
-        "NumberTheoryStatements"
-      ],
-      "frontier": "Prove a birth occurs strictly between every pair of consecutive positive squares.",
-      "ftn_connection": "Proved equivalent to the conventional prime formulation.",
-      "sources": [
-        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Wikipedia/LegendreConjecture.lean"
-      ],
-      "statement_sha256": "138c1547a0074973c53f0b5eb89e42bb5002aae510aacb071be1405dc43dd710"
-    },
-    {
       "id": "collatz",
       "name": "Collatz conjecture",
       "domain": "math",
@@ -588,11 +277,11 @@
     },
     {
       "id": "yang-mills",
-      "name": "Quantum Yang–Mills existence and mass gap",
+      "name": "Yang–Mills mass gap",
       "domain": "math",
       "family": "yang-mills",
       "statement_status": "incomplete",
-      "frontier": "Construct the actual 4D continuum quantum field theory for each compact simple gauge group, with its Yang–Mills dynamics, vacuum and translation-generated Hamiltonian, before proving a positive spectral gap. Reviewed upstream abstractions do not yet enforce these links.",
+      "frontier": "A rigorous 4D Yang–Mills construction was claimed in October 2026 without the mass gap. The mass gap needs a faithful Lean statement.",
       "ftn_connection": "No proved FTN interpretation; no placeholder predicate or invalid proxy is accepted as the problem.",
       "sources": [
         "https://github.com/lean-dojo/LeanMillenniumPrizeProblems/blob/603053dc267cf3efe422f438eb78098c0ececd6f/Problems/YangMills/Millennium.lean",
