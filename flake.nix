@@ -887,6 +887,28 @@
         '';
       };
 
+      # Git ignore rules. The dev shell and repo apps point core.excludesFile here,
+      # so the repository needs no .gitignore.
+      gitIgnore = pkgs: pkgs.writeText "n-gitignore" ''
+          .agents/
+          .build/
+          .lake/
+          /build/
+          __pycache__/
+          .pytest_cache/
+          *.pyc
+          .DS_Store
+          result
+          result-*
+          /lean-toolchain
+          /lakefile.toml
+          /lake-manifest.json
+          /math/FoxMooney/lean-toolchain
+          /math/FoxMooney/lakefile.toml
+          /math/GRH/src/foundations/lean-toolchain
+      '';
+      useGitIgnore = pkgs: "${pkgs.git}/bin/git config core.excludesFile ${gitIgnore pkgs} 2>/dev/null || true";
+
       python = pkgs: pkgs.python3.withPackages (ps: [ ps.sympy ps.pytest ]);
       # These modules use native objects; use their canonical Lean checks, not the N1 parser.
       # Repo commands: `nix run .#check` (proof gate) and `nix run .#test` (pytest suite).
@@ -899,6 +921,7 @@
           generated="lean-toolchain lakefile.toml lake-manifest.json math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml math/GRH/src/foundations/lean-toolchain"
           trap 'cd "$root" && rm -f $generated' EXIT
           export PYTHONDONTWRITEBYTECODE=1
+          ${useGitIgnore pkgs}
           ${configureLean pkgs}/bin/configure-lean --refresh || exit $?
           ${python pkgs}/bin/python3 ${command} "$@"
         ''}/bin/n-${name}";
@@ -912,6 +935,7 @@
           generated="lean-toolchain lakefile.toml lake-manifest.json math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml math/GRH/src/foundations/lean-toolchain"
           trap 'cd "$root" && rm -f $generated' EXIT
           export PYTHONDONTWRITEBYTECODE=1
+          ${useGitIgnore pkgs}
           ${configureLean pkgs}/bin/configure-lean --refresh || exit $?
           ${python pkgs}/bin/python3 src/check.py --only ${suite} "$@"
         ''}/bin/n-check-${suite}";
@@ -972,6 +996,7 @@
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
             export PYTHONDONTWRITEBYTECODE=1
+            ${useGitIgnore pkgs}
             if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
                [[ -f "$project_root/src/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
               export PATH="$project_root/src/bin:$PATH"
