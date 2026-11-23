@@ -1,4 +1,4 @@
-"""Empirical stress-testing of observation scoring (n/checker/benchmarks/observations.py and n/experiments/physics/scorer/scoring.py).
+"""Empirical stress-testing of observation scoring (n/checker/suite/observations.py and n/benchmarks/physics/scorer/scoring.py).
 
 Adversarial Challenger Suite:
 1. Validates that authentic native FTN predictions have input_count == 0 (zero smuggled inputs).
@@ -17,14 +17,14 @@ import sys
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
-sys.path.insert(0, str(ROOT / "n/experiments/physics/scorer"))
+sys.path.insert(0, str(ROOT / "n/benchmarks/physics/scorer"))
 from scoring import load_catalogue, score, ValidationError
 
 
 class ChallengerScorerStressTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.catalogue = load_catalogue(ROOT / "n/experiments/physics/scorer/catalogue")
+        cls.catalogue = load_catalogue(ROOT / "n/benchmarks/physics/scorer/catalogue")
         cls.authentic_predictions = {
             "relativity.ives_stilwell.botermann2014": {
                 "status": "derived", "value": 0.0, "uncertainty": 0.0, "units": "1",

@@ -22,24 +22,24 @@
         (system: f system nixpkgs.legacyPackages.${system});
       # N1 modules formerly depended on separate repositories that no longer resolve.
       # Use the vendored checker and local copies of the same dependency layers.
-      ftn = "n/experiments/legacy-checker/FTN";
-      toe = "n/experiments/physics/ToE";
-      fte = "n/experiments/economics/FTE";
+      ftn = "n/benchmarks/legacy-checker/FTN";
+      toe = "n/benchmarks/physics/ToE";
+      fte = "n/benchmarks/economics/FTE";
       n1Modules = {
         FTN = { roots = [ ftn ]; core = true; };
         ToE = { roots = [ toe ftn ]; core = true; };
         FTE = { roots = [ fte toe ftn ]; core = true; };
-        AssetPricing.roots = [ "n/experiments/economics/AssetPricing" fte toe ftn ];
-        GE.roots = [ "n/experiments/economics/GE" fte toe ftn ];
-        GameTheory.roots = [ "n/experiments/economics/GameTheory" fte toe ftn ];
-        SocialChoice.roots = [ "n/experiments/economics/SocialChoice" fte toe ftn ];
-        Cosmology.roots = [ "n/experiments/physics/Cosmology" toe ftn ];
-        GR.roots = [ "n/experiments/physics/GR" toe ftn ];
-        SM.roots = [ "n/experiments/physics/SM" toe ftn ];
+        AssetPricing.roots = [ "n/benchmarks/economics/AssetPricing" fte toe ftn ];
+        GE.roots = [ "n/benchmarks/economics/GE" fte toe ftn ];
+        GameTheory.roots = [ "n/benchmarks/economics/GameTheory" fte toe ftn ];
+        SocialChoice.roots = [ "n/benchmarks/economics/SocialChoice" fte toe ftn ];
+        Cosmology.roots = [ "n/benchmarks/physics/Cosmology" toe ftn ];
+        GR.roots = [ "n/benchmarks/physics/GR" toe ftn ];
+        SM.roots = [ "n/benchmarks/physics/SM" toe ftn ];
       };
       n1Check = pkgs: name: { roots, core ? false }: pkgs.runCommand "n-check-${name}" { } ''
         export N1_PATH=${nixpkgs.lib.escapeShellArg (nixpkgs.lib.concatMapStringsSep ":" (dir: "${self}/${dir}") roots)}
-        ${pkgs.python3}/bin/python3 -B ${self}/n/experiments/legacy-checker/N/src/lang/n.py check ${name} ${nixpkgs.lib.optionalString (!core) "--downstream"} > "$out" || { cat "$out"; exit 1; }
+        ${pkgs.python3}/bin/python3 -B ${self}/n/benchmarks/legacy-checker/N/src/lang/n.py check ${name} ${nixpkgs.lib.optionalString (!core) "--downstream"} > "$out" || { cat "$out"; exit 1; }
         tail -n 1 "$out"
       '';
 
@@ -187,10 +187,10 @@
           bundle.extractall(destination, filter="data")
       PY
       cd "$work/source"
-      cp flake.lock n/experiments/physics/scorer/cosmology/uv.lock "$output/"
+      cp flake.lock n/benchmarks/physics/scorer/cosmology/uv.lock "$output/"
       budget=$((N1_MAX_MINUTES * 60 - 300))
       timeout --signal=TERM --kill-after=30 "$budget" nix develop "path:$PWD#cosmology-job" \
-        --command bash n/experiments/physics/scorer/cosmology/cloud/job.sh
+        --command bash n/benchmarks/physics/scorer/cosmology/cloud/job.sh
       status=passed
       '';
         worker = builtins.replaceStrings [ "\${" ] [ "$\${" ] script;

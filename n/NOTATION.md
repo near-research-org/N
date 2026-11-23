@@ -246,7 +246,7 @@ reference is ambiguous.
 At the proof level, the left side supplies the given names and facts. The
 right side is the claim to establish. Once a scope has a witness, later
 steps can use both the witness and the facts proved about it. Lean's
-[scope-composition theorem](experiments/math/canonical/ScopeComposition.lean) keeps those
+[scope-composition theorem](benchmarks/math/canonical/ScopeComposition.lean) keeps those
 facts when the next witness depends on the first.
 
 A closed division scope shows the order of construction.
@@ -519,10 +519,10 @@ comparison
 P↑τ ≅ R↑τ R↑τ
 ```
 
-requires a positive derived base `R` with `R² = 2`. The [Lean example](experiments/math/canonical/PrimeRoot.lean)
+requires a positive derived base `R` with `R² = 2`. The [Lean example](benchmarks/math/canonical/PrimeRoot.lean)
 checks the scope using a limit of positive rational approximations built
 from integer square roots. The exact comparison holds at the limit.
-Check the example with `lake env lean n/experiments/math/canonical/PrimeRoot.lean`.
+Check the example with `lake env lean n/benchmarks/math/canonical/PrimeRoot.lean`.
 
 ### Primitive symbols and induction
 
@@ -606,10 +606,10 @@ These finite constructions furnish the rational starting amounts. The real
 reading still allows a scope to specify a real amount through an exact
 comparison. For example, given prime values `P = 2` and `Q = 3`,
 `P↑x ≅ Q↑τ` specifies the amount `log₂ 3`, which [has no rational witness
-in Lean](experiments/math/canonical/RationalLog.lean). Existing scopes can use Lean's real
+in Lean](benchmarks/math/canonical/RationalLog.lean). Existing scopes can use Lean's real
 number library to prove such a witness exists. Use a limit when the
 construction itself calls for a passage from rational approximations, as in
-the [prime-ratio example](experiments/math/canonical/PrimeRoot.lean).
+the [prime-ratio example](benchmarks/math/canonical/PrimeRoot.lean).
 
 ## Implementation status
 
@@ -624,7 +624,7 @@ viewer retain the earlier model. Its explicit `legacy-check` and
 `legacy-transpile` commands preserve those artifacts; the canonical frontend
 does not automatically reinterpret the historical scientific proofs.
 
-The earlier [SymPy experiment](experiments/math/direct/ftn-proper/SYMPY.md) is also superseded
+The earlier [SymPy experiment](benchmarks/math/direct/ftn-proper/SYMPY.md) is also superseded
 as a syntax reference. Its permissive parser and passing tests do not
 validate this specification. The canonical backend and its tests are separate
 from that historical experiment. Symbolic verification is not a claim of

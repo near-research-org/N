@@ -4,7 +4,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from n.checker.benchmarks.observations import catalogue_comparison
+from n.checker.suite.observations import catalogue_comparison
 
 
 class ModelComparisonControls(unittest.TestCase):

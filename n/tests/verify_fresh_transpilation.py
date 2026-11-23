@@ -12,13 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 TARGETS = [
     ("FTN.n", "FTN.lean"),
-    ("n/experiments/math/GRH/GRH.n", "n/experiments/math/GRH/GRHTranspiled.lean"),
-    ("n/experiments/math/Diagnostics/boundaries.n", "n/experiments/math/Diagnostics/BoundariesTranspiled.lean"),
-    ("n/experiments/math/Millennium/millennium.n", "n/experiments/math/Millennium/MillenniumTranspiled.lean"),
-    ("n/experiments/math/PvsNP/PvsNP.n", "n/experiments/math/PvsNP/PvsNPTranspiled.lean"),
-    ("n/experiments/ai/learner.n", "n/experiments/ai/Learner.lean"),
-    ("n/experiments/physics/relativity.n", "n/experiments/physics/Lean/RelativityTranspiled.lean"),
-    ("n/experiments/physics/cl3_spin.n", "n/experiments/physics/Lean/Cl3SpinTranspiled.lean"),
+    ("n/benchmarks/math/GRH/GRH.n", "n/benchmarks/math/GRH/GRHTranspiled.lean"),
+    ("n/benchmarks/math/Diagnostics/boundaries.n", "n/benchmarks/math/Diagnostics/BoundariesTranspiled.lean"),
+    ("n/benchmarks/math/Millennium/millennium.n", "n/benchmarks/math/Millennium/MillenniumTranspiled.lean"),
+    ("n/benchmarks/math/PvsNP/PvsNP.n", "n/benchmarks/math/PvsNP/PvsNPTranspiled.lean"),
+    ("n/benchmarks/ai/learner.n", "n/benchmarks/ai/Learner.lean"),
+    ("n/benchmarks/physics/relativity.n", "n/benchmarks/physics/Lean/RelativityTranspiled.lean"),
+    ("n/benchmarks/physics/cl3_spin.n", "n/benchmarks/physics/Lean/Cl3SpinTranspiled.lean"),
 ]
 
 def sha256_bytes(b: bytes) -> str:

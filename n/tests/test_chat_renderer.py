@@ -33,7 +33,7 @@ class ChatRenderer(unittest.TestCase):
                          "εᴾʳⁱᵐᵉᴾᵃⁱʳˢ ≅? εᴾʳⁱᵐᵉᴸᵃᵇᵉˡᵃᵇˡᵉᴾʳⁱᵐᵉᴾᵃⁱʳˢ\n")
 
     def test_fox_mooney_module(self):
-        source = ROOT / "n/experiments/math/FoxMooney/native/Conjecture43.n"
+        source = ROOT / "n/benchmarks/math/FoxMooney/native/Conjecture43.n"
         self.assertEqual(render_file(source),
                          "from Arithmetic.Primes import PrimePairs\n"
                          "from FoxMooney.ThreeFields import PrimeLabelablePrimePairs\n"

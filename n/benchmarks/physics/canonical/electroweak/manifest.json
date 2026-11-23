@@ -1,0 +1,755 @@
+{
+  "domain": "electroweak",
+  "rows": [
+    {
+      "id": "qed.electron_anomaly_rb2020_history",
+      "area": "QED",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "1",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null,
+      "note": "The suite has n/benchmarks/physics/ToE/src/suite/g_factor.py (g = (n+1)/n, so g = 2 for a constant pull) but exports no prediction of the anomaly."
+    },
+    {
+      "id": "weak.neutron_lifetime_beam_minus_bottle",
+      "area": "weak",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "s",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "cp.electron_edm_abs_hff_2023",
+      "area": "weak",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "e cm",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "weak.z.leptonic_width_lep2006",
+      "area": "weak",
+      "prior_status": "derived",
+      "status": "expressed",
+      "units": "MeV",
+      "formula": "Gamma_ll = z0*(gV^2 + gA^2)*10^3 MeV for one charged lepton, with z0 = G_F*M_Z^3/(6*sqrt(2)*pi); one fermion channel has width z0*N_c*(gV^2 + gA^2)*qcd with gV = T3 - 2*Q*sin^2(theta_W), gA = T3 (to_checker.py:89-92); T3 = -1/2, Q = -1, so gV = -1/2 + 2*sin^2(theta_W), gA = -1/2 (to_checker.py:92, 95). N letters: s = 6, d = 2, r = sqrt(2), z = z0 = G*M^3/(6*sqrt(2)*p) in GeV, h = 1/2, w = sin^2(theta_W), v = gV = -h + w + w, c = v^2, b = gA^2 = (-h)^2, j = c + b, l = z*j (GeV), t = 10, L = l*t^3 (MeV).",
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:95",
+      "steps": [
+        {
+          "source": "z_widths.n",
+          "scope": 2,
+          "interpretation": "real",
+          "bindings": {
+            "G": {
+              "value": "0.000011663788",
+              "what": "Fermi constant G_F in GeV^-2 as the prior model hard-codes it (to_checker.py:87: 1.1663788e-5). The catalogue row weak.fermi_constant holds 1.1663787e-5: the bound number is the prior model's literal, not the catalogue's.",
+              "provenance": "catalogue:weak.fermi_constant",
+              "input_id": "weak.fermi_constant"
+            },
+            "M": {
+              "value": "91.18787",
+              "what": "Z mass in GeV as the prior model hard-codes it (to_checker.py:87). The catalogue row weak.z.mass holds 91.18787329722134: the bound number is the catalogue value cut to seven figures, not the catalogue's.",
+              "provenance": "catalogue:weak.z.mass",
+              "input_id": "weak.z.mass"
+            },
+            "p": {
+              "value": "pi",
+              "what": "the number pi = 3.14159... of the factor 6*sqrt(2)*pi. In the real reading the whole turn tau counts as 1, so the reading itself supplies no pi; it is bound as a constant.",
+              "provenance": "mathematical-constant",
+              "input_id": null
+            },
+            "w": {
+              "value": "0.23122",
+              "what": "sin^2 of the weak mixing angle at m_Z (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:weak.sin2theta_msbar_mz",
+              "input_id": "weak.sin2theta_msbar_mz"
+            }
+          },
+          "domains": {
+            "G": [
+              "positive"
+            ],
+            "M": [
+              "positive"
+            ],
+            "p": [
+              "positive"
+            ]
+          },
+          "output": "L"
+        }
+      ],
+      "value": 83.41008437679622,
+      "prior_value": 83.41008437679623,
+      "parity_relative_error": 1.7037334060239012e-16,
+      "missing": null,
+      "note": "The bound G_F and M_Z are the prior model's own literals; the catalogue rows weak.fermi_constant (1.1663787e-5) and weak.z.mass (91.18787329722134) differ from them in the eighth figure. They are bound as written so that the value equals the prior model's. Binding the catalogue's numbers instead gives 83.41008627355907 MeV (relative shift 2.3e-08). G_F, M_Z, sin^2(theta_W) and pi enter; the prior prediction's input_ids also list weak.w.mass and strong.alpha_s_mz, which this width does not use. Numbers written out in the N text instead of bound: the 6 and sqrt(2) of the prefactor and the 10^3 MeV per GeV (mathematical and unit constants); T3 = -1/2 and the charge -1 (chosen by the prior model: the weak flip and charges.py). Tree level, as in the prior model; no electroweak loops."
+    },
+    {
+      "id": "weak.z.hadronic_width_lep2006",
+      "area": "weak",
+      "prior_status": "derived",
+      "status": "expressed",
+      "units": "MeV",
+      "formula": "Gamma_had = [2*3*z0*(gVu^2 + gAu^2) + 3*3*z0*(gVd^2 + gAd^2)]*(1 + alpha_s/pi)*10^3 MeV, with z0 = G_F*M_Z^3/(6*sqrt(2)*pi); one fermion channel has width z0*N_c*(gV^2 + gA^2)*qcd with gV = T3 - 2*Q*sin^2(theta_W), gA = T3 (to_checker.py:89-92); two up-type flavours (T3 = +1/2, Q = +2/3) and three down-type (T3 = -1/2, Q = -1/3), three colours each (to_checker.py:91-92, 96). N letters: s = 6, d = 2, r = sqrt(2), z = z0 = G*M^3/(6*sqrt(2)*p) in GeV, h = 1/2, w = sin^2(theta_W), u = w/3, a = h^2, b = (-h)^2, x = gVu = h - 4u, m = x^2, o = m + a, y = gVd = -h + 2u, g = y^2, q = g + b, δ = α/p (α = alpha_s), f = 1 + δ, U = z*o*f and D = z*q*f (one flavour in one colour), Q = six U + nine D written out (GeV), t = 10, H = Q*t^3 (MeV).",
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:96",
+      "steps": [
+        {
+          "source": "z_widths.n",
+          "scope": 3,
+          "interpretation": "real",
+          "bindings": {
+            "G": {
+              "value": "0.000011663788",
+              "what": "Fermi constant G_F in GeV^-2 as the prior model hard-codes it (to_checker.py:87: 1.1663788e-5). The catalogue row weak.fermi_constant holds 1.1663787e-5: the bound number is the prior model's literal, not the catalogue's.",
+              "provenance": "catalogue:weak.fermi_constant",
+              "input_id": "weak.fermi_constant"
+            },
+            "M": {
+              "value": "91.18787",
+              "what": "Z mass in GeV as the prior model hard-codes it (to_checker.py:87). The catalogue row weak.z.mass holds 91.18787329722134: the bound number is the catalogue value cut to seven figures, not the catalogue's.",
+              "provenance": "catalogue:weak.z.mass",
+              "input_id": "weak.z.mass"
+            },
+            "p": {
+              "value": "pi",
+              "what": "the number pi = 3.14159... of the factor 6*sqrt(2)*pi and of alpha_s/pi. In the real reading the whole turn tau counts as 1, so the reading itself supplies no pi; it is bound as a constant.",
+              "provenance": "mathematical-constant",
+              "input_id": null
+            },
+            "w": {
+              "value": "0.23122",
+              "what": "sin^2 of the weak mixing angle at m_Z (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:weak.sin2theta_msbar_mz",
+              "input_id": "weak.sin2theta_msbar_mz"
+            },
+            "α": {
+              "value": "0.1180",
+              "what": "strong coupling alpha_s at m_Z (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:strong.alpha_s_mz",
+              "input_id": "strong.alpha_s_mz"
+            }
+          },
+          "domains": {
+            "G": [
+              "positive"
+            ],
+            "M": [
+              "positive"
+            ],
+            "p": [
+              "positive"
+            ],
+            "α": [
+              "positive"
+            ]
+          },
+          "output": "H"
+        }
+      ],
+      "value": 1737.3401885962894,
+      "prior_value": 1737.3401885962896,
+      "parity_relative_error": 1.3087458457226047e-16,
+      "missing": null,
+      "note": "The bound G_F and M_Z are the prior model's own literals; the catalogue rows weak.fermi_constant (1.1663787e-5) and weak.z.mass (91.18787329722134) differ from them in the eighth figure. They are bound as written so that the value equals the prior model's. Binding the catalogue's numbers instead gives 1737.3402281037706 MeV (relative shift 2.3e-08). G_F, M_Z, sin^2(theta_W), alpha_s and pi enter; the prior prediction's input_ids also list weak.w.mass, which this width does not use. Numbers written out in the N text instead of bound: the 6 and sqrt(2) of the prefactor and the 10^3 MeV per GeV (mathematical and unit constants); T3 = +1/2 and -1/2, the charges +2/3 and -1/3 as thirds, three colours, two up-type and three down-type flavours (chosen by the prior model: the weak flip and charges.py). Tree level with the simplest QCD factor 1 + alpha_s/pi, as in the prior model; no electroweak loops."
+    },
+    {
+      "id": "weak.z.invisible_width_lep2006",
+      "area": "weak",
+      "prior_status": "derived",
+      "status": "expressed",
+      "units": "MeV",
+      "formula": "Gamma_inv = 3*z0*(gV^2 + gA^2)*10^3 MeV with z0 = G_F*M_Z^3/(6*sqrt(2)*pi); one fermion channel has width z0*N_c*(gV^2 + gA^2)*qcd with gV = T3 - 2*Q*sin^2(theta_W), gA = T3 (to_checker.py:89-92); neutrino: T3 = +1/2, Q = 0, so gV = gA = 1/2; three left-handed species (to_checker.py:92, 94). N letters: s = 6, d = 2, r = sqrt(2), z = z0 = G*M^3/(6*sqrt(2)*p) in GeV, h = 1/2, a = h^2, k = a + a, n = z*k (one species), N = n + n + n, t = 10, I = N*t^3 (MeV).",
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:94",
+      "steps": [
+        {
+          "source": "z_widths.n",
+          "scope": 1,
+          "interpretation": "real",
+          "bindings": {
+            "G": {
+              "value": "0.000011663788",
+              "what": "Fermi constant G_F in GeV^-2 as the prior model hard-codes it (to_checker.py:87: 1.1663788e-5). The catalogue row weak.fermi_constant holds 1.1663787e-5: the bound number is the prior model's literal, not the catalogue's.",
+              "provenance": "catalogue:weak.fermi_constant",
+              "input_id": "weak.fermi_constant"
+            },
+            "M": {
+              "value": "91.18787",
+              "what": "Z mass in GeV as the prior model hard-codes it (to_checker.py:87). The catalogue row weak.z.mass holds 91.18787329722134: the bound number is the catalogue value cut to seven figures, not the catalogue's.",
+              "provenance": "catalogue:weak.z.mass",
+              "input_id": "weak.z.mass"
+            },
+            "p": {
+              "value": "pi",
+              "what": "the number pi = 3.14159... of the factor 6*sqrt(2)*pi. In the real reading the whole turn tau counts as 1, so the reading itself supplies no pi; it is bound as a constant.",
+              "provenance": "mathematical-constant",
+              "input_id": null
+            }
+          },
+          "domains": {
+            "G": [
+              "positive"
+            ],
+            "M": [
+              "positive"
+            ],
+            "p": [
+              "positive"
+            ]
+          },
+          "output": "I"
+        }
+      ],
+      "value": 497.65224746215597,
+      "prior_value": 497.6522474621561,
+      "parity_relative_error": 2.284463464223807e-16,
+      "missing": null,
+      "note": "The bound G_F and M_Z are the prior model's own literals; the catalogue rows weak.fermi_constant (1.1663787e-5) and weak.z.mass (91.18787329722134) differ from them in the eighth figure. They are bound as written so that the value equals the prior model's. Binding the catalogue's numbers instead gives 497.65225877887275 MeV (relative shift 2.3e-08). Only G_F, M_Z and pi enter; the prior prediction's input_ids also list weak.w.mass, weak.sin2theta_msbar_mz and strong.alpha_s_mz, which this width does not use. Numbers written out in the N text instead of bound: the 6 and sqrt(2) of the prefactor and the 10^3 MeV per GeV (mathematical and unit constants); T3 = +1/2 and three neutrino species (chosen by the prior model: the weak flip on the left lock; the charge 0 writes no term). Tree level, as in the prior model; no electroweak loops."
+    },
+    {
+      "id": "em.alpha_zero",
+      "area": "EM",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:79",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.0072973525643,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "weak.fermi_constant",
+      "area": "weak",
+      "prior_status": "input",
+      "status": "input",
+      "units": "GeV^-2",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:79",
+      "steps": [],
+      "value": null,
+      "prior_value": 1.1663787e-05,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "higgs.vev_fermi",
+      "area": "weak",
+      "prior_status": "input",
+      "status": "input",
+      "units": "GeV",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 246.21965079413738,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "weak.sin2theta_msbar_mz",
+      "area": "weak",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.23122,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "em.delta_alpha_had5_mz",
+      "area": "EM",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.02758,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "qed.orthopositronium_decay_rate.kataoka2009",
+      "area": "QED",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "us^-1",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "ckm.lambda",
+      "area": "flavour",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.22501,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "ckm.A",
+      "area": "flavour",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.826,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "ckm.rho_bar",
+      "area": "flavour",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.1591,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "ckm.eta_bar",
+      "area": "flavour",
+      "prior_status": "input",
+      "status": "input",
+      "units": "1",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.3523,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "pmns.no.theta12",
+      "area": "neutrinos",
+      "prior_status": "input",
+      "status": "input",
+      "units": "deg",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 33.68,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "pmns.no.theta23",
+      "area": "neutrinos",
+      "prior_status": "input",
+      "status": "input",
+      "units": "deg",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 43.3,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "pmns.no.theta13",
+      "area": "neutrinos",
+      "prior_status": "input",
+      "status": "input",
+      "units": "deg",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 8.56,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "pmns.no.delta_cp",
+      "area": "neutrinos",
+      "prior_status": "input",
+      "status": "input",
+      "units": "deg",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 212.0,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "pmns.no.delta_m21_squared",
+      "area": "neutrinos",
+      "prior_status": "input",
+      "status": "input",
+      "units": "eV^2",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 7.49e-05,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "pmns.no.delta_m31_squared",
+      "area": "neutrinos",
+      "prior_status": "input",
+      "status": "input",
+      "units": "eV^2",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 0.002513,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "weak.w.mass",
+      "area": "weak",
+      "prior_status": "input",
+      "status": "input",
+      "units": "GeV",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 80.3625,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "weak.z.mass",
+      "area": "weak",
+      "prior_status": "input",
+      "status": "input",
+      "units": "GeV",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 91.18787329722134,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "higgs.mass",
+      "area": "weak",
+      "prior_status": "input",
+      "status": "input",
+      "units": "GeV",
+      "formula": null,
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:128",
+      "steps": [],
+      "value": null,
+      "prior_value": 125.1309438281615,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "weak.w.width",
+      "area": "weak",
+      "prior_status": "derived",
+      "status": "expressed",
+      "units": "GeV",
+      "formula": "Gamma_W = w0*(3 + 6*(1 + alpha_s/pi)) in GeV, w0 = G_F*M_W^3/(6*sqrt(2)*pi): three lepton pairs and two quark pairs in three colours (to_checker.py:91, 98-99). N letters: s = 6, d = 2, r = sqrt(2), l = w0 = G*M^3/(6*sqrt(2)*p) (one lepton pair), δ = α/p (α = alpha_s), f = 1 + δ, q = l*f (one quark pair in one colour), W = three l + six q written out (GeV).",
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:99",
+      "steps": [
+        {
+          "source": "w_width.n",
+          "scope": 1,
+          "interpretation": "real",
+          "bindings": {
+            "G": {
+              "value": "0.000011663788",
+              "what": "Fermi constant G_F in GeV^-2 as the prior model hard-codes it (to_checker.py:87: 1.1663788e-5). The catalogue row weak.fermi_constant holds 1.1663787e-5: the bound number is the prior model's literal, not the catalogue's.",
+              "provenance": "catalogue:weak.fermi_constant",
+              "input_id": "weak.fermi_constant"
+            },
+            "M": {
+              "value": "80.3625",
+              "what": "W mass in GeV (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:weak.w.mass",
+              "input_id": "weak.w.mass"
+            },
+            "p": {
+              "value": "pi",
+              "what": "the number pi = 3.14159... of the factor 6*sqrt(2)*pi and of alpha_s/pi. In the real reading the whole turn tau counts as 1, so the reading itself supplies no pi; it is bound as a constant.",
+              "provenance": "mathematical-constant",
+              "input_id": null
+            },
+            "α": {
+              "value": "0.1180",
+              "what": "strong coupling alpha_s at m_Z (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:strong.alpha_s_mz",
+              "input_id": "strong.alpha_s_mz"
+            }
+          },
+          "domains": {
+            "G": [
+              "positive"
+            ],
+            "M": [
+              "positive"
+            ],
+            "p": [
+              "positive"
+            ],
+            "α": [
+              "positive"
+            ]
+          },
+          "output": "W"
+        }
+      ],
+      "value": 2.0949192880498106,
+      "prior_value": 2.0949192880498106,
+      "parity_relative_error": 0.0,
+      "missing": null,
+      "note": "The bound G_F is the prior model's own literal; the catalogue row weak.fermi_constant (1.1663787e-5) differs from it in the eighth figure. It is bound as written so that the value equals the prior model's. Binding the catalogue's numbers instead gives 2.0949191084409833 GeV (relative shift 8.6e-08). G_F, M_W, alpha_s and pi enter; the prior prediction's input_ids also list weak.z.mass and weak.sin2theta_msbar_mz, which this width does not use. Numbers written out in the N text instead of bound: the 6 and sqrt(2) of the prefactor (mathematical constants); three lepton pairs, two quark pairs and three colours (chosen by the prior model: weak.py, whose channel count is ported to Lean as Physics.ParticleAlgebra.Weak.wBranching in n/benchmarks/physics/Lean/ParticleAlgebraWeak.lean). Tree level with the simplest QCD factor 1 + alpha_s/pi, as in the prior model; no electroweak loops."
+    },
+    {
+      "id": "weak.z.width",
+      "area": "weak",
+      "prior_status": "derived",
+      "status": "expressed",
+      "units": "GeV",
+      "formula": "Gamma_Z = Gamma_inv + 3*Gamma_ll + Gamma_had in GeV = 3*n + 3*l + 6*U + 9*D, with z0 = G_F*M_Z^3/(6*sqrt(2)*pi); one fermion channel has width z0*N_c*(gV^2 + gA^2)*qcd with gV = T3 - 2*Q*sin^2(theta_W), gA = T3 (to_checker.py:89-92); neutrino (1/2, 0), charged lepton (-1/2, -1), up-type (1/2, 2/3), down-type (-1/2, -1/3) for (T3, Q); quark channels carry (1 + alpha_s/pi) (to_checker.py:91-92, 97). N letters: s = 6, d = 2, r = sqrt(2), z = z0 = G*M^3/(6*sqrt(2)*p) in GeV, h = 1/2, w = sin^2(theta_W), u = w/3, a = h^2, b = (-h)^2, k = a + a, n = z*k; v = -h + w + w, c = v^2, j = c + b, l = z*j; x = h - 4u, m = x^2, o = m + a; y = -h + 2u, g = y^2, q = g + b; δ = α/p (α = alpha_s), f = 1 + δ, U = z*o*f, D = z*q*f; Z = three n + three l + six U + nine D written out (GeV).",
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:97",
+      "steps": [
+        {
+          "source": "z_widths.n",
+          "scope": 4,
+          "interpretation": "real",
+          "bindings": {
+            "G": {
+              "value": "0.000011663788",
+              "what": "Fermi constant G_F in GeV^-2 as the prior model hard-codes it (to_checker.py:87: 1.1663788e-5). The catalogue row weak.fermi_constant holds 1.1663787e-5: the bound number is the prior model's literal, not the catalogue's.",
+              "provenance": "catalogue:weak.fermi_constant",
+              "input_id": "weak.fermi_constant"
+            },
+            "M": {
+              "value": "91.18787",
+              "what": "Z mass in GeV as the prior model hard-codes it (to_checker.py:87). The catalogue row weak.z.mass holds 91.18787329722134: the bound number is the catalogue value cut to seven figures, not the catalogue's.",
+              "provenance": "catalogue:weak.z.mass",
+              "input_id": "weak.z.mass"
+            },
+            "p": {
+              "value": "pi",
+              "what": "the number pi = 3.14159... of the factor 6*sqrt(2)*pi and of alpha_s/pi. In the real reading the whole turn tau counts as 1, so the reading itself supplies no pi; it is bound as a constant.",
+              "provenance": "mathematical-constant",
+              "input_id": null
+            },
+            "w": {
+              "value": "0.23122",
+              "what": "sin^2 of the weak mixing angle at m_Z (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:weak.sin2theta_msbar_mz",
+              "input_id": "weak.sin2theta_msbar_mz"
+            },
+            "α": {
+              "value": "0.1180",
+              "what": "strong coupling alpha_s at m_Z (to_checker.py:87), equal to the catalogue value.",
+              "provenance": "catalogue:strong.alpha_s_mz",
+              "input_id": "strong.alpha_s_mz"
+            }
+          },
+          "domains": {
+            "G": [
+              "positive"
+            ],
+            "M": [
+              "positive"
+            ],
+            "p": [
+              "positive"
+            ],
+            "α": [
+              "positive"
+            ]
+          },
+          "output": "Z"
+        }
+      ],
+      "value": 2.4852226891888343,
+      "prior_value": 2.4852226891888343,
+      "parity_relative_error": 0.0,
+      "missing": null,
+      "note": "The bound G_F and M_Z are the prior model's own literals; the catalogue rows weak.fermi_constant (1.1663787e-5) and weak.z.mass (91.18787329722134) differ from them in the eighth figure. They are bound as written so that the value equals the prior model's. Binding the catalogue's numbers instead gives 2.4852227457033207 GeV (relative shift 2.3e-08). G_F, M_Z, sin^2(theta_W), alpha_s and pi enter; the prior prediction's input_ids also list weak.w.mass, which this width does not use. Numbers written out in the N text instead of bound: the 6 and sqrt(2) of the prefactor (mathematical constants); T3 = +1/2 and -1/2, the charges 0, -1, +2/3 and -1/3, three neutrino species, three charged leptons, three colours, two up-type and three down-type flavours (chosen by the prior model: the weak flip and charges.py). Tree level with the simplest QCD factor 1 + alpha_s/pi, as in the prior model; no electroweak loops."
+    },
+    {
+      "id": "higgs.width",
+      "area": "weak",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "MeV",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "qed.muon_anomaly_2021_history",
+      "area": "QED",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "1",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null,
+      "note": "The suite has n/benchmarks/physics/ToE/src/suite/g_factor.py (g = 2 for a constant pull) but exports no prediction of the anomaly."
+    },
+    {
+      "id": "qed.muon_anomaly_2025",
+      "area": "QED",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "1",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null,
+      "note": "The suite has n/benchmarks/physics/ToE/src/suite/g_factor.py (g = 2 for a constant pull) but exports no prediction of the anomaly."
+    },
+    {
+      "id": "atomic.hydrogen_lamb_shift_2019",
+      "area": "QED",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "kHz",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null,
+      "note": "The suite has n/benchmarks/physics/ToE/src/suite/lamb.py (Welton-Bethe estimate of the classic 2S-2P shift, 1047 MHz) but exports no prediction for this hyperfine-resolved interval, so there is no frozen formula to port."
+    },
+    {
+      "id": "atomic.hydrogen_ground_hyperfine_1970",
+      "area": "QED",
+      "prior_status": "none",
+      "status": "no-prior-formula",
+      "units": "Hz",
+      "formula": null,
+      "formula_source": null,
+      "steps": [],
+      "value": null,
+      "prior_value": null,
+      "parity_relative_error": null,
+      "missing": null
+    },
+    {
+      "id": "ckm.first_row_unitarity_pdg2025",
+      "area": "weak",
+      "prior_status": "derived",
+      "status": "expressed",
+      "units": "1",
+      "formula": "|V_ud|^2 + |V_us|^2 + |V_ub|^2 = 1: the first row of a turn of the frame's three axes has length 1 (the prior model writes the constant 1, to_checker.py:107; its turns are unit quaternions, compose.py). Written out for the turn with quaternion coordinates (a, b, c, d), n = a^2 + b^2 + c^2 + d^2: row = ((a^2 + b^2 - c^2 - d^2)/n, 2(bc - ad)/n, 2(bd + ac)/n) and u = sum of the three squares, which is 1 for every turn. N letters: α, β, γ, δ = a^2, b^2, c^2, d^2; n = α + β + γ + δ; g = α + β - γ - δ; j = bc, k = ad, l = bd, m = ac; h = 2(j - k); f = 2(l + m); x = g/n, y = h/n, z = f/n (the row); p, q, r = x^2, y^2, z^2; u = p + q + r.",
+      "formula_source": "n/benchmarks/physics/ToE/src/suite/to_checker.py:107",
+      "steps": [
+        {
+          "source": "ckm_first_row.n",
+          "scope": 1,
+          "interpretation": "real",
+          "bindings": {
+            "a": {
+              "value": "2",
+              "what": "free coordinate of the turn a + b*i + c*j + d*k. Sample value only: the output does not depend on it. The manifest step has no slot for a free input; with a, b, c, d declared free inputs and a nonzero the backend returns u = 1 for every turn.",
+              "provenance": "row-parameter",
+              "input_id": null
+            },
+            "b": {
+              "value": "1",
+              "what": "free coordinate of the turn a + b*i + c*j + d*k. Sample value only: the output does not depend on it. The manifest step has no slot for a free input; with a, b, c, d declared free inputs and a nonzero the backend returns u = 1 for every turn.",
+              "provenance": "row-parameter",
+              "input_id": null
+            },
+            "c": {
+              "value": "-1",
+              "what": "free coordinate of the turn a + b*i + c*j + d*k. Sample value only: the output does not depend on it. The manifest step has no slot for a free input; with a, b, c, d declared free inputs and a nonzero the backend returns u = 1 for every turn.",
+              "provenance": "row-parameter",
+              "input_id": null
+            },
+            "d": {
+              "value": "3",
+              "what": "free coordinate of the turn a + b*i + c*j + d*k. Sample value only: the output does not depend on it. The manifest step has no slot for a free input; with a, b, c, d declared free inputs and a nonzero the backend returns u = 1 for every turn.",
+              "provenance": "row-parameter",
+              "input_id": null
+            }
+          },
+          "domains": {
+            "a": [
+              "nonzero"
+            ]
+          },
+          "output": "u"
+        }
+      ],
+      "value": 1.0,
+      "prior_value": 1,
+      "parity_relative_error": 0.0,
+      "missing": {
+        "idea": "A law that holds for every value of its free letters (here: for every turn), where a scope only says 'there exist' and a manifest step only binds numbers",
+        "why": "The prediction is an identity: the row has length 1 whatever the turn is. A scope asserts that an assignment exists; that its output is the same in every assignment is a statement about the scope, which today only the metadata can make (free inputs). With a, b, c, d declared free inputs (and a nonzero) solve_scope returns u = 1, status solved. The manifest step cannot declare a free input, so the recorded step evaluates one sample turn; and with the four letters simply left undeclared the SymPy backend answers 'unresolved', although u is 1 in every assignment whose four coordinates are not all zero. The turn itself also had to be entered through algebraic coordinates, one component per line: N's own turn amounts (the circle reading) cannot be projected onto components, and there is no vector or matrix.",
+        "smallest_change": "Let a manifest step name free inputs (n.py solve already has --input) and let the backend report an output as determined when the other letters of the scope stay free. No change to N text is needed for this row.",
+        "kind": "backend-or-metadata"
+      },
+      "note": "The recorded step evaluates the sample turn (a, b, c, d) = (2, 1, -1, 3), whose row is (-1/3, -14/15, 2/15). The same scope with the four coordinates declared free inputs and a nonzero gives u = 1 identically, status solved (n.py solve n/benchmarks/physics/canonical/electroweak/ckm_first_row.n --input a --input b --input c --input d --nonzero a); half-turns (a = 0) give 1 as well with a bound to 0 and b nonzero. Changing one sign in a component (2(bc + ad) for 2(bc - ad)) gives 43/75 at the sample turn, so the scope is not a restatement of its answer. The Standard Model's CKM matrix is complex; the prior model's statement, and this scope, concern a real turn of three axes. For the first-row sum both give exactly 1."
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+name: Math benchmark
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  math:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: experimental-features = nix-command flakes
+      - name: Fetch the Mathlib cache
+        run: nix develop -c bash -c 'cd n/lean && lake exe cache get'
+      - name: Run the benchmark
+        run: |
+          set +e
+          nix develop -c bash -c 'export FTN_LEAN="$(cd n/lean && elan which lean)"; python3 n/checker/check.py --math-only'
+          code=$?
+          echo "exit code: $code (0 all proved, 1 open targets, 2 build or setup error)"
+          [ "$code" -le 1 ]
+      - name: Summarize
+        if: always()
+        run: |
+          report=n/lean/.build/report.json
+          if [ ! -f "$report" ]; then echo "No report was written." >> "$GITHUB_STEP_SUMMARY"; exit 0; fi
+          python3 - "$report" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          print(f"## Math benchmark: {r['status']}\n")
+          print("| Target | Status |\n| --- | --- |")
+          for t in r.get("targets", []):
+              print(f"| {t['id']} | {t['status']} |")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmark-report
+          path: n/lean/.build/report.json
+          if-no-files-found: ignore

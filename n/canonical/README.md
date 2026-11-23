@@ -96,16 +96,16 @@ and other named amounts with forward or reverse spins. This can be one line
 in a larger N file. Ordinary scopes can use the resulting amount in
 comparisons, functions, calculus views, and proofs.
 
-In [Quarters.n](../experiments/math/canonical/automatic-imports/Quarters.n), Bend
-resolves `half` from [Halves.n](../experiments/math/canonical/automatic-imports/Halves.n).
+In [Quarters.n](../benchmarks/math/canonical/automatic-imports/Quarters.n), Bend
+resolves `half` from [Halves.n](../benchmarks/math/canonical/automatic-imports/Halves.n).
 Bend searches sibling `.n` files and follows dependencies. Missing names,
 ambiguous names, and cycles give errors. The compiler includes each imported
 comparison in the scope that uses it and records its source in the JSON IR.
 `n.py lean` checks the imported equalities before writing the output.
 
 ```sh
-python3 n/bin/n.py solve n/experiments/math/canonical/automatic-imports/Quarters.n
-python3 n/bin/n.py lean n/experiments/math/canonical/automatic-imports/Quarters.n -o Quarters.lean
+python3 n/bin/n.py solve n/benchmarks/math/canonical/automatic-imports/Quarters.n
+python3 n/bin/n.py lean n/benchmarks/math/canonical/automatic-imports/Quarters.n -o Quarters.lean
 ```
 
 Keep `ε↑τ` compact and add spaces around the arrow for a word, as in
@@ -211,7 +211,7 @@ reading. The standard `lean` command transpiles through Bend and writes the
 certificate after Lean checks it. Existing `*.proof.n` files are also accepted.
 
 ```sh
-python3 n/bin/n.py lean n/experiments/math/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
+python3 n/bin/n.py lean n/benchmarks/math/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
 ```
 
 A conjecture introduces every named turn size as strictly positive. Forward
@@ -243,12 +243,12 @@ remain in the theorem statement. The search report lists the applied
 aliases, their supporting source lines, and the distinct signed turn counts
 before and after substitution in each affected scope.
 
-The [rectangle example](../experiments/math/canonical/proof-reuse) proves a path
+The [rectangle example](../benchmarks/math/canonical/proof-reuse) proves a path
 identity in one file and uses it in one theorem application in a second file
 with renamed variables and reordered givens. Removing one of the edge
 comparisons leaves the claim unproved.
 
-The [certificate sources](../experiments/math/canonical/certificates) use the
+The [certificate sources](../benchmarks/math/canonical/certificates) use the
 same N syntax as ordinary scopes. They carry the exact boundary algebra
 for the rectangular integral, affine pullback, and Green circulation
 examples, determinant multiplication for two general two-by-two matrices,

@@ -2,13 +2,13 @@
 
 Fuzzes ALL 8 binary .n files in the repository:
 1. FTN.n
-2. n/experiments/math/GRH/GRH.n
-3. n/experiments/math/Diagnostics/boundaries.n
-4. n/experiments/math/Millennium/millennium.n
-5. n/experiments/math/PvsNP/PvsNP.n
-6. n/experiments/ai/learner.n
-7. n/experiments/physics/relativity.n
-8. n/experiments/physics/cl3_spin.n
+2. n/benchmarks/math/GRH/GRH.n
+3. n/benchmarks/math/Diagnostics/boundaries.n
+4. n/benchmarks/math/Millennium/millennium.n
+5. n/benchmarks/math/PvsNP/PvsNP.n
+6. n/benchmarks/ai/learner.n
+7. n/benchmarks/physics/relativity.n
+8. n/benchmarks/physics/cl3_spin.n
 
 Tests stream tampering:
 - Corrupted magic header
@@ -37,13 +37,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 TARGET_FILES = [
     "FTN.n",
-    "n/experiments/math/GRH/GRH.n",
-    "n/experiments/math/Diagnostics/boundaries.n",
-    "n/experiments/math/Millennium/millennium.n",
-    "n/experiments/math/PvsNP/PvsNP.n",
-    "n/experiments/ai/learner.n",
-    "n/experiments/physics/relativity.n",
-    "n/experiments/physics/cl3_spin.n",
+    "n/benchmarks/math/GRH/GRH.n",
+    "n/benchmarks/math/Diagnostics/boundaries.n",
+    "n/benchmarks/math/Millennium/millennium.n",
+    "n/benchmarks/math/PvsNP/PvsNP.n",
+    "n/benchmarks/ai/learner.n",
+    "n/benchmarks/physics/relativity.n",
+    "n/benchmarks/physics/cl3_spin.n",
 ]
 
 
