@@ -3,7 +3,7 @@ import HodgeConjecture.Statement
 
 /- The dedicated HodgeConjecture library constructs the actual analytic space,
 Hodge classes and cycle classes. Source and integration revisions are recorded
-in third_party/hodge/source.json. No unproved conjecture is imported. -/
+in src/third_party/hodge/source.json. No unproved conjecture is imported. -/
 
 #print axioms HodgeConjecture
 

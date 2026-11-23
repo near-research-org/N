@@ -1,6 +1,6 @@
 # Active benchmark contract
 
-The executable registry is now [`benchmarks/math.json`](../benchmarks/math.json).
+The executable registry is now [`src/benchmarks/math.json`](benchmarks/math.json).
 Run `nix run .#check` from the repository root. The current scope and meanings
 of its statuses are documented in [the overview](OVERVIEW.md).
 

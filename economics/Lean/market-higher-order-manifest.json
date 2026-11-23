@@ -8,8 +8,8 @@
       "declaration": "Economics.HigherOrder.matchPremise_sound",
       "description": "Implements the actual source theorem-premise matcher, certifies receipt proofs with the existing executable checker, and proves deduction/case-analysis preservation with extra-hypothesis discharge.",
       "upstream_scripts": [
-        "legacy/N/src/lang/kernel.py",
-        "legacy/N/src/lang/lib/logic.n"
+        "src/legacy/N/src/lang/kernel.py",
+        "src/legacy/N/src/lang/lib/logic.n"
       ],
       "observations": [],
       "import_paths": [
@@ -23,8 +23,8 @@
       "declaration": "Economics.HigherOrderReplay.evaluate_sound",
       "description": "Executes ten source higher-premise cases after real bank certification; proves reported cost does not change the checker result and proves accepted replay derivability.",
       "upstream_scripts": [
-        "legacy/N/src/lang/kernel.py",
-        "legacy/N/src/lang/lib/logic.n",
+        "src/legacy/N/src/lang/kernel.py",
+        "src/legacy/N/src/lang/lib/logic.n",
         "economics/Lean/market_higher_validate.py"
       ],
       "observations": [],
@@ -178,8 +178,8 @@
     ]
   },
   "source_hashes": {
-    "legacy/N/src/lang/kernel.py": "334ac64d92b4ab841e7389c873b311f8c4be48b2b903f3b88f1160cc63f02494",
-    "legacy/N/src/lang/lib/logic.n": "e3b00051f2eab2a63c3ee108ba8199fcc754c0391618818772f38d6adbcf2248",
+    "src/legacy/N/src/lang/kernel.py": "334ac64d92b4ab841e7389c873b311f8c4be48b2b903f3b88f1160cc63f02494",
+    "src/legacy/N/src/lang/lib/logic.n": "e3b00051f2eab2a63c3ee108ba8199fcc754c0391618818772f38d6adbcf2248",
     "economics/Lean/MarketOperationalChecker.lean": "cd3120aa8c65404b9653637763b915147f877e45a781484ca50d1508d0989935",
     "economics/Lean/market_higher_validate.py": "49a414fafbbb95bc8fa296acf78eb46e97cedcbf60beae0c7186a48648f1e6c5"
   },

@@ -20,7 +20,7 @@ import FTN
 # Navier–Stokes definitions
 
 Adapted from `google-deepmind/formal-conjectures`, pinned in
-`benchmarks/upstream-sources.json`. Only definitions and proved elementary
+`src/benchmarks/upstream-sources.json`. Only definitions and proved elementary
 lemmas are retained. The utility import and Euclidean-space notation have
 been replaced; no conjecture is imported as a theorem.
 

@@ -11,8 +11,8 @@
 >
 > **Saved checkpoint (2026-11-10):** the corrected coefficient syntax,
 > selected integral, and constructed-reference RH reduction are saved in
-> [the checkpoint status](../pair-projection/checkpoint/STATUS.txt) and
-> [the complete gap statement](../pair-projection/checkpoint/FTN-gap.txt).
+> [the checkpoint status](checkpoint/STATUS.txt) and
+> [the complete gap statement](checkpoint/FTN-gap.txt).
 > The current obligation is one uniform comparison, not an unsolved PDE.
 > The older audits below retain their historical scope and terminology.
 

@@ -189,7 +189,7 @@ def verify_ftn_transpile(root=ROOT, bend=None):
 
 
 def main():
-    registry = json.loads((ROOT / "benchmarks/math.json").read_text())["targets"]
+    registry = json.loads((ROOT / "src/benchmarks/math.json").read_text())["targets"]
     groups = {
         "grh-suite": {"rh", "grh"}, "complexity": {"pvsnp", "cook-levin"},
         "navier-stokes": {"navier-stokes-r3", "navier-stokes-torus"},
@@ -215,7 +215,7 @@ def main():
     report = {"lean": version, "mathlib_revision": PIN,
               "started_at_utc": datetime.now(timezone.utc).isoformat(),
               "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-              "registry_sha256": hashlib.sha256((ROOT / "benchmarks/math.json").read_bytes()).hexdigest(),
+              "registry_sha256": hashlib.sha256((ROOT / "src/benchmarks/math.json").read_bytes()).hexdigest(),
               "ftn_n_sha256": (hashlib.sha256((ROOT / "src/lean/FTN.n").read_bytes()).hexdigest()
                                if (ROOT / "src/lean/FTN.n").is_file() else None),
               "foundation_sha256": hashlib.sha256((ROOT / "src/lean/FTN.lean").read_bytes()).hexdigest(),
@@ -261,7 +261,7 @@ def main():
                 repo = ROOT / target["repo"]
                 ready = True
                 if target.get("external_library") == "hodge":
-                    from benchmarks.hodge_library import build_library
+                    from src.benchmarks.hodge_library import build_library
                     if hodge_ready is None:
                         library, path = build_library(lean, version, dependencies, ROOT, BUILD, PIN)
                         report["hodge_library"] = library
@@ -290,13 +290,13 @@ def main():
             report["targets"].append(result)
     if core_ok and ((not args.foundation_only and args.only in (None, "derivations"))
                     or args.with_observations):
-        from benchmarks.derivations import evaluate as derive
+        from src.benchmarks.derivations import evaluate as derive
         report["derivations"] = derive(ROOT, BUILD, lean, version, dependencies,
                                        compile_file, report["results"])
     include_observations = args.with_observations or (
         not args.math_only and not args.only and not args.foundation_only)
     if include_observations and core_ok:
-        from benchmarks.observations import evaluate
+        from src.benchmarks.observations import evaluate
         report["observations"] = evaluate(ROOT, BUILD, report.get("derivations"))
         for domain, result in report["observations"].items():
             print(f"{domain}: {result['summary']}", flush=True)

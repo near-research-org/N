@@ -22,7 +22,7 @@
         (system: f system nixpkgs.legacyPackages.${system});
       # N1 modules formerly depended on separate repositories that no longer resolve.
       # Use the vendored checker and local copies of the same dependency layers.
-      ftn = "legacy/FTN";
+      ftn = "src/legacy/FTN";
       toe = "physics/ToE";
       fte = "economics/FTE";
       n1Modules = {
@@ -39,7 +39,7 @@
       };
       n1Check = pkgs: name: { roots, core ? false }: pkgs.runCommand "n-check-${name}" { } ''
         export N1_PATH=${nixpkgs.lib.escapeShellArg (nixpkgs.lib.concatMapStringsSep ":" (dir: "${self}/${dir}") roots)}
-        ${pkgs.python3}/bin/python3 -B ${self}/legacy/N/src/lang/n.py check ${name} ${nixpkgs.lib.optionalString (!core) "--downstream"} > "$out" || { cat "$out"; exit 1; }
+        ${pkgs.python3}/bin/python3 -B ${self}/src/legacy/N/src/lang/n.py check ${name} ${nixpkgs.lib.optionalString (!core) "--downstream"} > "$out" || { cat "$out"; exit 1; }
         tail -n 1 "$out"
       '';
 
@@ -797,7 +797,7 @@
       checks = forAllSystems (_: pkgs: nixpkgs.lib.mapAttrs (n1Check pkgs) n1Modules);
       apps = forAllSystems (_: pkgs: {
         check = repoApp pkgs "check" "src/check.py";
-        test = repoApp pkgs "test" "-m pytest -p no:cacheprovider tests";
+        test = repoApp pkgs "test" "-m pytest -p no:cacheprovider src/tests";
         check-grh = leanCheck pkgs "grh-suite";
         check-pvsnp = leanCheck pkgs "complexity";
       });

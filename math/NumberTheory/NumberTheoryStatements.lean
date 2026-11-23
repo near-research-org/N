@@ -2,7 +2,7 @@ import FTN
 
 /-!
 Copyright 2025–2026 The Formal Conjectures Authors. Apache-2.0.
-Adapted from the four source files pinned in `benchmarks/upstream-sources.json`:
+Adapted from the four source files pinned in `src/benchmarks/upstream-sources.json`:
 standalone propositions, no admitted theorems, with proved FTN reformulations.
 -/
 namespace Benchmarks.NumberTheory

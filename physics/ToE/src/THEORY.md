@@ -6,7 +6,7 @@ Status, 2026-11-04. Every piece is labelled with where it comes from:
 - **[borrowed]**: taken from known physics because it is needed, not yet derived here;
 - **[open]**: no rule yet.
 
-Measurements are checked in [suite/](suite/): `uv run --with numpy python -B suite/run.py`
+Measurements are checked in [suite/](suite): `uv run --with numpy python -B suite/run.py`
 writes [suite/RESULTS.md](suite/RESULTS.md).
 
 ## 1. Objects

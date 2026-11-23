@@ -3,7 +3,7 @@ import BSDRankSupport
 
 /-!
 Adapted from LeanMillenniumPrizeProblems (Apache-2.0), pinned in
-`benchmarks/upstream-sources.json`. This is the Clay rank statement, including
+`src/benchmarks/upstream-sources.json`. This is the Clay rank statement, including
 existence of the analytic continuation and finite rank. It does not assert the
 refined leading-coefficient formula. No continuation is a theorem hypothesis.
 -/

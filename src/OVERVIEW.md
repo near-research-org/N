@@ -18,7 +18,7 @@ nix develop
 python3 src/bin/n.py examples
 ```
 
-The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](../benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
+The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
 
 ### Check the meson proof
 
@@ -58,7 +58,7 @@ Use the [root flake](../flake.nix) from the repository root:
 The default development shell generates the ignored Lean and Lake files in the
 checkout. Use `nix run .#configure-lean -- --refresh` to replace local copies
 after changing the pins. GitHub reads its workflows from `.github/workflows/`.
-Nix and uv read their dependency locks, and `legacy/` preserves historical
+Nix and uv read their dependency locks, and `src/legacy/` preserves historical
 snapshots.
 
 ## Canonical working version
@@ -110,11 +110,11 @@ certificates with Lean.
 
 The native [N command](program/README.md#the-n-command) opens a session
 for inspecting, editing, and building binary `.n` objects. The foundation objects are stored in
-[`programs/`](../programs/).
+[`src/programs/`](programs).
 
 ```sh
-python3 src/bin/n.py program programs/compiler.n -o /tmp/n-compiler
-python3 src/bin/n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
+python3 src/bin/n.py program src/programs/compiler.n -o /tmp/n-compiler
+python3 src/bin/n.py program src/programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
 ```
 
 The compiler is written in N's program AST. The initial build interprets that
@@ -129,11 +129,11 @@ See also the [native mathematical target](canonical/README.md#build-a-native-exe
 
 The native [N command](program/README.md#the-n-command) opens a session
 for inspecting, editing, and building binary `.n` objects. The foundation objects are stored in
-[`programs/`](../programs/).
+[`src/programs/`](programs).
 
 ```sh
-python3 src/bin/n.py program programs/compiler.n -o /tmp/n-compiler
-python3 src/bin/n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
+python3 src/bin/n.py program src/programs/compiler.n -o /tmp/n-compiler
+python3 src/bin/n.py program src/programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
 ```
 
 The compiler is written in N's program AST. The initial build interprets that
@@ -163,9 +163,9 @@ observations, and run the ordinary proof-checker fragment used by the economics
 models. Reports separate exact proofs, numerical evaluations and supplied
 physical inputs; none of these fits is labelled a prediction derived from FTN.
 
-After a full run, `python3 benchmarks/export_report.py .build/report` exports
+After a full run, `python3 src/benchmarks/export_report.py .build/report` exports
 a searchable HTML report and a self-contained JSON report. The committed
-`benchmarks/latest-summary.json` records the last validated full run.
+`src/benchmarks/latest-summary.json` records the last validated full run.
 
 Exit **0** means all selected checks succeeded, **1** means an open proof,
 statement or interpretation, and **2** means an infrastructure/build error.
@@ -201,7 +201,7 @@ python3 -m unittest discover -s tests -v
 
 ## Mathematical targets
 
-The registry is `benchmarks/math.json`. Targets do not assume one another.
+The registry is `src/benchmarks/math.json`. Targets do not assume one another.
 Proved reductions are allowed; an unproved conjecture is never a premise for a
 passing benchmark. Quantification over admissible input data is part of the
 problem, not a supplied solution.
@@ -259,8 +259,8 @@ that aggregate can be proved by classical case analysis without resolving which
 alternative holds. A proof of an actual unforced breakdown would need its own
 explicit counterexample and target; no such result is claimed here.
 
-`benchmarks/upstream-sources.json` pins statement provenance and adaptations.
-The Hodge dependency has its own source manifest under `third_party/hodge/`.
+`src/benchmarks/upstream-sources.json` pins statement provenance and adaptations.
+The Hodge dependency has its own source manifest under `src/third_party/hodge/`.
 Upstream statements remain subject to mathematical review; successful type
 checking alone does not establish fidelity to an informal problem.
 
@@ -343,11 +343,11 @@ are not added to its count or presented as a new simulation. The old ToE
 numerical simulation is not run by the strict gate. Its entry point remains
 `physics/ToE/src/suite/run.py` and requires Python 3.12, NumPy and SciPy.
 
-`benchmarks/empirical-contract.json` records the missing measurement structures.
+`src/benchmarks/empirical-contract.json` records the missing measurement structures.
 A numeric match in an older model, a fitted constant, or a JSON label cannot
 substitute for a derivation. The report includes older model comparisons only
 as context. The current empty prediction mapping is explicit in
-`benchmarks/observations.py`; adding a real predictor requires implementing and
+`src/benchmarks/observations.py`; adding a real predictor requires implementing and
 auditing its Lean derivation and evaluator, not changing a status label.
 
 The existing physics calculations are being migrated, rather than treated as
@@ -355,7 +355,7 @@ absent. `physics/Lean/manifest.json` identifies proved model calculations,
 executable replays, direct FTN readings and exact missing premises. These include
 moving-clock kinematics, the shared-frame CHSH model, magnetic factors and
 radiation coefficients. The full numerical suite is not yet completely ported.
-`benchmarks/physics-provenance.json` traces all 117 prior rows and 52 numerical
+`src/benchmarks/physics-provenance.json` traces all 117 prior rows and 52 numerical
 jobs. It identifies supplied randomness, fitted readouts, measurement resets
 and interaction laws separately. Lean proves that literal FTN clock phases
 cannot satisfy the old nonzero-coupling locking equation; this leaves a different
@@ -430,11 +430,11 @@ n                           native Bend command line
 n.py                        compatibility and research tools
 FTN.lean                    retained implementation's proof model
 math/                       targets, proved bridges and diagnostics
-benchmarks/                 registry, provenance and observation gate
-third_party/hodge/          pinned mathematical prerequisites for Hodge
+src/benchmarks/                 registry, provenance and observation gate
+src/third_party/hodge/          pinned mathematical prerequisites for Hodge
 physics/{ToE,SM,GR,Cosmology,scorer}/
 economics/{FTE,GE,GameTheory,AssetPricing,SocialChoice}/
-legacy/                     previous implementations and tooling
+src/legacy/                     previous implementations and tooling
 history/                    preservation and archive records
 ```
 

@@ -1,7 +1,7 @@
 import MarketOperationalChecker
 
 /-!
-The checked-theorem premise branch of `legacy/N/src/lang/kernel.py` (490--517),
+The checked-theorem premise branch of `src/legacy/N/src/lang/kernel.py` (490--517),
 for the same first-order syntax as MarketOperationalChecker. The bank is checked
 once by `checkBank`; premise matching does not substitute into a cited theorem.
 Its ordered hypotheses must be precisely the required hypotheses followed by

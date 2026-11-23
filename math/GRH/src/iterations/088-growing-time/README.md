@@ -13,7 +13,7 @@ only, with no theorems.
 
 **Approval.** Pedro approved the chord rule (G3) on 2026-11-06. Its classical
 certificate (sin increasing up to half a turn, as the squared chord) is Lean-checked in
-[090](../090-n-kernel/).
+[090](../090-n-kernel).
 
 ## What is missing, and why it is exactly one rule
 

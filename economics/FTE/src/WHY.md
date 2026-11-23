@@ -2,7 +2,7 @@
 
 **The goal is the fundamental theorem of economics: what wealth is.** That should pin down what
 intelligence is, and intelligence is what N1 is for. Everything else here is groundwork for that
-one step. The theorem's earlier work is in [src/](./).
+one step. The theorem's earlier work is in [src/](.).
 
 **The theorem, as stated so far** (Pedro's words, in `src/.../CONTEXT.md` §5):
 - Energy over time is the conserved, prime scarce resource. Everything else is created or

@@ -43,13 +43,13 @@ earlier models.
 - `math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
 - `math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
   dimension four and BSD; `math/NumberTheory` contains independent open targets.
-- `benchmarks/math.json` registers every Millennium family. Hodge uses the
-  dedicated pinned library in `third_party/hodge`; Yang–Mills remains explicitly
+- `src/benchmarks/math.json` registers every Millennium family. Hodge uses the
+  dedicated pinned library in `src/third_party/hodge`; Yang–Mills remains explicitly
   statement-incomplete until a faithful formalization is supplied.
 - `physics/ToE` is the physics model; `physics/SM`, `physics/GR` and
   `physics/Cosmology` hold its domains. `physics/scorer` owns observations.
 - `economics/FTE` contains economics, with the other economics domains beside it.
-- `legacy/FTN` and `legacy/N/src/lang` keep the old N1 module checker used by
+- `src/legacy/FTN` and `src/legacy/N/src/lang` keep the old N1 module checker used by
   `nix flake check`. Historical code is not another authoritative theory.
 - No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target
   pass. Final benchmark theorems are unconditional. Keep open proofs red.

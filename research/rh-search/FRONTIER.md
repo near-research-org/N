@@ -120,7 +120,7 @@ So **G says: for every prime `q`, `∫_1^X M(x) x^{−(1/2+1/q)−1} dx` converg
    and its `#print axioms` lines show only `propext, Classical.choice, Quot.sound`.
    End every Lean file with `#print axioms` for each headline declaration.
 2. Do not weaken, restate, or re-parametrize G and call it closed. Do not register new
-   targets in `benchmarks/math.json`. Unfinished proofs stay visibly unfinished.
+   targets in `src/benchmarks/math.json`. Unfinished proofs stay visibly unfinished.
 3. Say "proved" only for CLEAN Lean; "classical theorem" with a precise citation;
    "numerically consistent up to N" for numerics; otherwise "unproved". Never upgrade.
 4. A route that would prove G, or any single rung `q ≥ 3`, proves a zero-free half-plane.

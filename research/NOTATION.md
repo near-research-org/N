@@ -641,9 +641,9 @@ from Arithmetic.Turns import half
 ```
 
 Ordinary reading: two quarters make one half. Both declarations are in
-[Arithmetic.Turns](../stdlib/Arithmetic/Turns/). The public compiler
+[Arithmetic.Turns](../src/stdlib/Arithmetic/Turns). The public compiler
 (`n.py compile`, `lean`, and `search`) resolves the same import syntax in
-`stdlib/` and in the installed package roots listed in `N_PATH`. A directory
+`src/stdlib/` and in the installed package roots listed in `N_PATH`. A directory
 is a module. For example, `Geometry/Paths/rectangle.n` exposes
 `rectangle` in `Geometry.Paths`. A named amount in `half.n` must actually
 define `half`. Dependencies of imported declarations are resolved recursively.
