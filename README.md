@@ -11,6 +11,7 @@ Use the [root flake](flake.nix) from the repository root:
 | Command | Purpose |
 | --- | --- |
 | `nix develop` | Bend, Python/SymPy, and Lean development |
+| `nix run .#configure-lean` | Generate the local Lean and Lake files from the flake |
 | `nix develop .#economics` | Economics numerics (SymPy and mpmath) |
 | `nix flake check` | Check the N1 modules against the vendored checker |
 | `nix run .#check-grh` and `nix run .#check-pvsnp` | Run the native/Lean suites with the project's Lake dependencies available |
@@ -18,7 +19,11 @@ Use the [root flake](flake.nix) from the repository root:
 | `nix develop .#cosmology-deploy` / `.#cosmology-job` | Enter the cloud tooling / Linux job shell |
 | `nix build .#cosmology-json` or `.#cosmology-spot-json` | Render Terraform JSON without deploying |
 
-GitHub workflows, Lake manifests, the cosmology uv project, and lockfiles stay at the paths their tools expect. Files under `legacy/` are historical snapshots.
+The default development shell generates the ignored Lean and Lake files in the
+checkout. Use `nix run .#configure-lean -- --refresh` to replace local copies
+after changing the pins. GitHub reads its workflows from `.github/workflows/`.
+Nix and uv read their dependency locks, and `legacy/` preserves historical
+snapshots.
 
 ## Canonical working version
 
@@ -132,10 +137,12 @@ An open target never retains a usable compiled proof. The gate rejects admitted
 proofs and target dependencies on nonstandard axioms. Standard Lean/Mathlib
 axioms (`propext`, `Classical.choice`, `Quot.sound`) are reported explicitly.
 
-A first run needs Lean from `lean-toolchain` and a built Mathlib at the exact
-revision in `lakefile.toml`. Use `lake update` and `lake exe cache get`, or:
+A first run needs the Lean and Mathlib versions pinned in the root flake.
+Run `nix develop` and `lake exe cache get`, or configure Lake and point the
+checker at an existing built Mathlib:
 
 ```sh
+nix run .#configure-lean
 python3 check.py --mathlib /path/to/built/mathlib
 ```
 

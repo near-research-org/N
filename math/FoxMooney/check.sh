@@ -6,9 +6,10 @@ env_project=${FOX_MOONEY_LAKE_PROJECT:-$project}
 build=$(mktemp -d "${TMPDIR:-/tmp}/fox-mooney.XXXXXXXX")
 trap 'rm -rf "$build"' EXIT
 cd "$env_project"
-if [[ "$(cat lean-toolchain)" != "$(cat "$project/lean-toolchain")" ]] ||
-   [[ "$(git -C .lake/packages/mathlib rev-parse HEAD)" != 56a005855ea17e0b0958f73ec801ae140b0a1679 ]]; then
-  echo 'Fox–Mooney requires Lean 4.35.0 and the Mathlib revision in lakefile.toml.' >&2
+pin=$(sed -nE 's/^ *rev *= *"([0-9a-f]{40})".*/\1/p' "$project/lakefile.toml")
+if [[ -z "$pin" || "$(cat lean-toolchain)" != "$(cat "$project/lean-toolchain")" ]] ||
+   [[ "$(git -C .lake/packages/mathlib rev-parse HEAD)" != "$pin" ]]; then
+  echo 'Fox–Mooney requires the Lean and Mathlib versions configured by the root flake.' >&2
   exit 1
 fi
 bend=${FTN_BEND:-$(command -v bend || printf '%s' "$HOME/.bend/bin/bend")}

@@ -44,8 +44,7 @@ def aws_environment(aws):
 
 
 def source_names():
-    required = ['flake.nix', 'flake.lock', 'legacy/N/src/nix/flake.nix', 'legacy/N/src/nix/flake.lock', 'legacy/N/src/nix/dev.nix', 'legacy/N/src/nix/hammer.nix', 'legacy/N/src/uv.lock',
-                'legacy/N/src/environment/dependency-lock.json']
+    required = ['flake.nix', 'flake.lock']
     tracked = run(['git', 'ls-files', '-z', '--', 'physics/scorer'], text=False).decode().split('\0')
     untracked = run(['git', 'ls-files', '-z', '--others', '--exclude-standard', '--', 'physics/scorer'], text=False).decode().split('\0')
     names = sorted(set(required + [x for x in tracked + untracked if x]))
@@ -76,7 +75,7 @@ def bundle(state):
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     manifest = {'archive_sha256': digest, 'files': records,
                 'git_head': run(['git', 'rev-parse', 'HEAD']).strip(),
-                'working_tree_changes': run(['git', 'status', '--short', '--', 'physics/scorer']).splitlines()}
+                'working_tree_changes': run(['git', 'status', '--short', '--', 'flake.nix', 'flake.lock', 'physics/scorer']).splitlines()}
     (state / 'source-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
     return digest
 
@@ -120,6 +119,10 @@ def main():
     base = json.loads(a.existing_vars.read_text())
     aws, tofu, nix = tool('aws'), tool('tofu'), tool('nix')
     env = aws_environment(aws)
+    nix_command = [nix, '--extra-experimental-features', 'nix-command flakes']
+    config = Path(run([*nix_command, 'build', '--print-out-paths', '--no-link',
+                       f'{ROOT}#cosmology-deploy-config'], env=env).strip())
+    settings = json.loads((config / 'settings.json').read_text())
     now = dt.datetime.now(dt.timezone.utc)
     run_id = a.run_id or now.strftime('check-%m%d-%H%M%S')
     region, ami = base['region'], base['ami_id']
@@ -127,10 +130,9 @@ def main():
         return json.loads(run([aws, *args, '--region', region, '--output', 'json', '--no-cli-pager'], env=env))
     account_id = call('sts', 'get-caller-identity')['Account']
     images = call('ec2', 'describe-images', '--image-ids', ami)['Images']
-    source_ami = json.loads((ROOT / 'legacy/N/src/cloud/ami.json').read_text())
-    if len(images) != 1 or images[0]['State'] != 'available' or images[0]['Architecture'] != 'x86_64' or images[0]['OwnerId'] != source_ami['owner']:
+    if len(images) != 1 or images[0]['State'] != 'available' or images[0]['Architecture'] != 'x86_64' or images[0]['OwnerId'] != settings['amiOwner']:
         raise SystemExit('Pinned AMI verification failed')
-    instance_type = 'c7i.xlarge'
+    instance_type = settings['instanceType']
     offers = call('ec2', 'describe-instance-type-offerings', '--location-type', 'availability-zone',
                   '--filters', f'Name=instance-type,Values={instance_type}')['InstanceTypeOfferings']
     zones = offered_zones(sorted(x['Location'] for x in offers), a.availability_zone, region)
@@ -146,12 +148,12 @@ def main():
                     prices.append(float(dimension['pricePerUnit']['USD']))
     if len(set(prices)) != 1:
         raise SystemExit('Expected one on-demand hourly price')
-    if prices[0] != 0.1785:
-        raise SystemExit('Verified price changed: update the cloud job runtime-cost rate before planning')
+    if prices[0] != float(settings['hourlyUsd']):
+        raise SystemExit('Verified price changed: review the hourly rate in flake.nix before planning')
     # Deadline adds fifteen minutes for launch/boot but remains bounded. Costs are
     # conservative estimates, not an account-level hard billing cap.
     deadline = now + dt.timedelta(minutes=a.minutes + 15)
-    estimate = (a.minutes + 15) / 60 * (prices[0] + 0.005 + 80 * 0.08 / 730)
+    estimate = (a.minutes + 15) / 60 * (prices[0] + 0.005 + settings['volumeGiB'] * 0.08 / 730)
     if estimate > 4:
         raise SystemExit('Pilot estimate exceeds $4 before $1 request/storage allowance')
     quota_code = 'L-34B43A08' if a.market == 'spot' else 'L-1216C47A'
@@ -181,21 +183,25 @@ def main():
     validation.mkdir()
     with tarfile.open(state/'source.tar.gz', 'r:gz') as archive:
         archive.extractall(validation, filter='data')
-    run([nix, '--extra-experimental-features', 'nix-command flakes', 'eval', '--raw',
-         f'path:{validation / "legacy/N/src/nix"}#devShells.x86_64-linux.default.name'], env=env)
-    run([nix, '--extra-experimental-features', 'nix-command flakes', 'eval', '--raw',
+    output = 'cosmology-spot-json' if a.market == 'spot' else 'cosmology-json'
+    run([*nix_command, 'eval', '--raw',
+         f'path:{validation}#packages.x86_64-linux.{output}.drvPath'], env=env)
+    run([*nix_command, 'eval', '--raw',
          f'path:{validation}#devShells.x86_64-linux.cosmology-job.drvPath'], env=env)
+    frozen_config = Path(run([*nix_command, 'build', '--print-out-paths', '--no-link',
+                              f'path:{validation}#cosmology-deploy-config'], env=env).strip())
+    if frozen_config != config:
+        raise SystemExit('Worker configuration changed during preparation; rerun preflight')
     variables = {'region': region, 'ami_id': ami, 'run_id': run_id, 'artifact_bucket':base['artifact_bucket'],
                  'source_key': f'sources/checker/{digest}.tar.gz', 'source_sha256':digest,
-                 'instance_type':instance_type,'availability_zone':zones[0], 'volume_gib':80,
-                 'jobs':4,'max_minutes':a.minutes,'terminate_at_utc':deadline.strftime('%Y-%m-%dT%H:%M:%S')}
+                 'instance_type':instance_type,'availability_zone':zones[0], 'volume_gib':settings['volumeGiB'],
+                 'jobs':settings['jobs'],'max_minutes':a.minutes,'terminate_at_utc':deadline.strftime('%Y-%m-%dT%H:%M:%S')}
     (state / 'terraform.tfvars.json').write_text(json.dumps(variables, indent=2)+'\n')
     os.chmod(state / 'terraform.tfvars.json', 0o600)
-    shutil.copyfile(ROOT/'legacy/N/src/cloud/provider.lock.hcl',state/'.terraform.lock.hcl')
-    output = 'cosmology-spot-json' if a.market == 'spot' else 'cosmology-json'
-    run([nix, '--extra-experimental-features', 'nix-command flakes', 'build', f'{ROOT}#{output}',
+    shutil.copyfile(frozen_config / '.terraform.lock.hcl', state / '.terraform.lock.hcl')
+    run([*nix_command, 'build', f'path:{validation}#{output}',
          '--out-link', str(state/'config.tf.json')], env=env)
-    run([tofu, f'-chdir={state}', 'init', '-input=false', '-no-color'], env=env)
+    run([tofu, f'-chdir={state}', 'init', '-input=false', '-no-color', '-lockfile=readonly'], env=env)
     plan_output = run([tofu, f'-chdir={state}', 'plan', '-input=false', '-no-color', '-out=worker.plan'], env=env)
     (state/'plan.txt').write_text(plan_output)
     plan = json.loads(run([tofu, f'-chdir={state}', 'show', '-json', 'worker.plan'], env=env))
