@@ -2,7 +2,7 @@
 
 Written 2026-11-10. Nothing here is imported from the statement of RH.
 
-FTN's own objects (`docs/direct/staircase/Alignment.lean`):
+FTN's own objects (`src/research/direct/staircase/Alignment.lean`):
 
 - `count t`: each spin with itself, added up to time t. Proved: at most t.
 - `pairs t`: each spin with every other spin, added up to time t.

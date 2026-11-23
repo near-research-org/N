@@ -68,7 +68,7 @@ Not off the shelf. The pinned Mathlib has the building blocks — Turing
 machines, encodings, and `Turing.TM2ComputableInPolyTime` — but no P/NP class
 framework, no Cook–Levin, no NP-completeness machinery. Consequences here:
 
-- **NSC is statable in Lean today**, and [Search.lean](Search.lean) states it
+- **NSC is statable in Lean today**, and [Search.lean](../../../../src/research/ai/foundations/094-search/Search.lean) states it
   against Mathlib's own polynomial-time computability (statement only; open).
 - The Lemma and Theorem above are classical and short on paper; formalizing
   them needs an NP framework (certificates, verifiers) that Mathlib lacks —

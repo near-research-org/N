@@ -6,7 +6,7 @@ Fuzzes ALL 8 binary .n files in the repository:
 3. src/math/Diagnostics/boundaries.n
 4. src/math/Millennium/millennium.n
 5. src/math/PvsNP/PvsNP.n
-6. docs/ai/learner.n
+6. src/research/ai/learner.n
 7. src/physics/relativity.n
 8. src/physics/cl3_spin.n
 
@@ -41,7 +41,7 @@ TARGET_FILES = [
     "src/math/Diagnostics/boundaries.n",
     "src/math/Millennium/millennium.n",
     "src/math/PvsNP/PvsNP.n",
-    "docs/ai/learner.n",
+    "src/research/ai/learner.n",
     "src/physics/relativity.n",
     "src/physics/cl3_spin.n",
 ]

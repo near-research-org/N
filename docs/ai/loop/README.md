@@ -56,7 +56,7 @@ Three kinds of intelligence and one checker:
 
 ## Files
 
-- [check.py](check.py): the labeller.
+- [check.py](../../../src/research/ai/loop/check.py): the labeller.
 - [BIRTHS.md](BIRTHS.md): the angles, and the prompt every birth agent receives.
 - [rounds/TEMPLATE](rounds/TEMPLATE): `TARGET.md`, `TASK.md` and `RESULT.md`.
 - [rounds/000-demo](rounds/000-demo): the labeller's own test. It holds one REJECTED target, two

@@ -37,8 +37,8 @@ It fails with exactly one goal, `N.ProductLaw` unfolded:
 
 ## Knock-on effects
 
-- `docs/direct/epsilon/Epsilon.lean` and
-  `docs/direct/ftn-proper/FTNCalculus.lean` no longer define ε and `own`;
+- `src/research/direct/epsilon/Epsilon.lean` and
+  `src/research/direct/ftn-proper/FTNCalculus.lean` no longer define ε and `own`;
   they use `FTN.lean`'s. Both recompile.
 - `src/math/GRH/src/iterations/093-ftm/RH.lean` (historical) uses the old shape of
   `ProductLaw` in `spinLaw_of_productLaw` and `productLaw_iff_law`; those two

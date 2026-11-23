@@ -49,7 +49,7 @@ So **G says: for every prime `q`, `∫_1^X M(x) x^{−(1/2+1/q)−1} dx` converg
 
 ## 2. What is already kernel-checked (importable: `import RHCore`)
 
-`docs/rh-search/lean/RHCore.lean` is `src/math/GRH/RH.lean` without the open theorem
+`src/research/rh-search/lean/RHCore.lean` is `src/math/GRH/RH.lean` without the open theorem
 (see `lean/RHCore.PROVENANCE.md`). It compiles CLEAN; all audits are standard axioms.
 
 - `rh_of_ftn_spin_horizon_convergence : G → RiemannHypothesis`. Its proof only uses the
@@ -116,7 +116,7 @@ So **G says: for every prime `q`, `∫_1^X M(x) x^{−(1/2+1/q)−1} dx` converg
 ## 4. Rules (repo `AGENTS.md` plus this search)
 
 1. No `sorry`, `admit`, `axiom`, `native_decide`, or assumed open conjecture. A lemma counts
-   as proved only when `python3 docs/rh-search/tools/leancheck.py FILE` prints `CLEAN`
+   as proved only when `python3 src/research/rh-search/tools/leancheck.py FILE` prints `CLEAN`
    and its `#print axioms` lines show only `propext, Classical.choice, Quot.sound`.
    End every Lean file with `#print axioms` for each headline declaration.
 2. Do not weaken, restate, or re-parametrize G and call it closed. Do not register new
@@ -137,11 +137,11 @@ So **G says: for every prime `q`, `∫_1^X M(x) x^{−(1/2+1/q)−1} dx` converg
 
 ## 5. Tools
 
-- `python3 docs/rh-search/tools/leancheck.py FILE.lean [--keep] [--info]`
+- `python3 src/research/rh-search/tools/leancheck.py FILE.lean [--keep] [--info]`
   compile + audit one file. `--keep` stores the `.olean` so others can `import <Stem>`.
 - `docs/rh-search/.venv/bin/python` has numpy, scipy, mpmath, sympy.
   `numerics/common.py`: `tables(n)` → `(mu, M, primes)`, `J_curve(q, mu, M)`,
-  `J_limit_if_convergent(q)`, `tally(S, n_max)`. Add `sys.path.insert(0, "docs/rh-search/numerics")`.
+  `J_limit_if_convergent(q)`, `tally(S, n_max)`. Add `sys.path.insert(0, "src/research/rh-search/numerics")`.
 - Lean idioms: `open FTN Filter Topology MeasureTheory Set` and `open scoped FTN.Syntax`
   give the `ε↑(t·τ)` notation; `RHBridgeProof.decay_grown_eq_exp` and
   `RHBridgeProof.f_eq_walk_exp` turn FTN expressions into `Real.exp` / `N.walk`.

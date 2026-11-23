@@ -16,7 +16,7 @@ TARGETS = [
     ("src/math/Diagnostics/boundaries.n", "src/math/Diagnostics/BoundariesTranspiled.lean"),
     ("src/math/Millennium/millennium.n", "src/math/Millennium/MillenniumTranspiled.lean"),
     ("src/math/PvsNP/PvsNP.n", "src/math/PvsNP/PvsNPTranspiled.lean"),
-    ("docs/ai/learner.n", "docs/ai/Learner.lean"),
+    ("src/research/ai/learner.n", "src/research/ai/Learner.lean"),
     ("src/physics/relativity.n", "src/physics/Lean/RelativityTranspiled.lean"),
     ("src/physics/cl3_spin.n", "src/physics/Lean/Cl3SpinTranspiled.lean"),
 ]

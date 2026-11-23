@@ -464,7 +464,7 @@ the task workspace.
 ## Original projection route recovered
 
 The original theorem is `N.Projection.spin_eq_sum_ball` in
-`docs/direct/staircase/SpinProjection.lean`. It adds projections of specified
+`src/research/direct/staircase/SpinProjection.lean`. It adds projections of specified
 positions on continuous circles. It is not an ordinary integral over time.
 Claude's statement that each contribution is continuous must not be read as a
 proof of that different integral identity.
@@ -1108,7 +1108,7 @@ Pedro associates “priorless e” with the inference/induction rule and was
 unsure about a proposed primitive-versus-derived classification. Neither
 classification is adopted here. In the current code, `Isomorphism` advances
 by ticks. `N.ε` is separately defined from the same spin system's accumulated
-product; `docs/direct/epsilon/Epsilon.lean` proves its connection to e.
+product; `src/research/direct/epsilon/Epsilon.lean` proves its connection to e.
 The expression interface also has a base-1 tag named ε. These are facts about
 the current implementation, not a substitute definition of “priorless.”
 In particular, the legacy limit definition is not authority for requiring
