@@ -1,16 +1,4 @@
-# N
-
-## The idea
-
-Models make using knowledge cheap. Creating knowledge is the work that is left.
-
-You can use knowledge to make an invention, and it works, but an invention is
-less interesting than a science. A science is less interesting than a
-foundational science: one that sits under every other scientific idea and
-method.
-
-N is an attempt at that foundation. The rest follows from it: experiments that
-test it, and inventions that come out of it or help test it.
+# FTN
 
 ## What N says
 
