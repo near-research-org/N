@@ -13,7 +13,7 @@ checks on the tables that
   * H, B and J 2 shrink along x = 10^k.
 Numerical agreement is evidence, never proof; the proof is the CLEAN Lean file.
 
-    docs/rh-search/.venv/bin/python src/research/rh-search/numerics/qtwo_check.py [N]
+    src/research/rh-search/.venv/bin/python src/research/rh-search/numerics/qtwo_check.py [N]
 """
 import sys
 

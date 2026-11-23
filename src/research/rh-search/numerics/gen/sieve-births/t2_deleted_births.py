@@ -13,7 +13,7 @@ Claim checked here (structural, classical):
         the walk is NOT O(x^{1-eps}).  These are valid T2 instances.
   * delta(T) = 3/4 (p != 1 mod 5 deleted):  (s-1)^{-1/2}, W_T(x) ~ c x / (log x)^{1/2}.
 
-    docs/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/sieve-births/t2_deleted_births.py [N]
+    src/research/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/sieve-births/t2_deleted_births.py [N]
 """
 import sys
 

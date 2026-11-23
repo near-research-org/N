@@ -7,7 +7,7 @@
   (.build/environment.json), plus this worktree's FTN.olean and the search core.
 * At most SLOTS compilations run at once across every agent on this machine
   (each Lean process maps several GB of Mathlib); the rest wait their turn.
-* --keep stores FILE's .olean in docs/rh-search/lean/.build so other search
+* --keep stores FILE's .olean in src/research/rh-search/lean/.build so other search
   modules can import it by module name (the file's base name).  Without --keep
   nothing is stored.
 * Exit 0: no errors, no `sorry`, and every `#print axioms` audit uses only

@@ -16,7 +16,7 @@ Notation: sigma = 1/2 + 1/q,  J(y) = int_1^y M(x) x^{-sigma-1} dx  (= J q (log y
 (5) inert-first births through Q(omega):  M(x) = sum_{n<=x, floor(x/n) = 1 mod 3} c_K(n),
     c_K(n) = sum_{N(a) = n} mu_K(a)  (Dirichlet series 1/zeta_K, K = Q(sqrt(-3))).
 
-    docs/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/sieve-births/births_first_page.py
+    src/research/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/sieve-births/births_first_page.py
 """
 import sys
 

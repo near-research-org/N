@@ -1,6 +1,6 @@
 """Shared numerics for docs/rh-search.
 
-Run with the search environment:  docs/rh-search/.venv/bin/python <script>
+Run with the search environment:  src/research/rh-search/.venv/bin/python <script>
 
 Exact objects (same definitions as FTN.lean / src/math/GRH/RH.lean):
   mu[n]      = N.spin n            = Möbius μ(n)            (n ≥ 1)

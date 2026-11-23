@@ -9,7 +9,7 @@ This prints, for each rung, the abscissa, whether the unconditional 7/8 abscissa
 it, the forced limit, and how far the computed curve is from that limit on [x/10, x].
 Agreement is consistent with RH; it is not evidence that any rung q ≥ 3 is provable.
 
-    docs/rh-search/.venv/bin/python src/research/rh-search/numerics/ladder.py [N]
+    src/research/rh-search/.venv/bin/python src/research/rh-search/numerics/ladder.py [N]
 """
 import sys
 
