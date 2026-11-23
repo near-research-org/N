@@ -34,7 +34,7 @@ lake env lean physics/spin-force/MesonCentroid.lean
 
 ### Earlier experimental work
 
-- [Spin-force clocks](https://github.com/near-research-org/FTN/tree/9582406a6336bdb783c741571a3ca52b25e9e51f) includes the experimental changes to the older kernel. Use that revision to reproduce [the clock experiment](experiments/spin-force).
+- [Spin-force clocks](https://github.com/near-research-org/FTN/tree/9582406a6336bdb783c741571a3ca52b25e9e51f) includes the experimental changes to the older kernel. Use that revision to reproduce the clock experiment.
 - [RH search](https://github.com/near-research-org/FTN/tree/25fc847c83c4283574ebee270a5248cfa6fd7031) preserves the exact working revision for [the search frontier](research/rh-search/FRONTIER.md).
 - [Continuous projection](https://github.com/near-research-org/FTN/tree/177b3b3da0999c66b5d149a98e9fe8496ac52150) preserves the working revision for [the projection study](research/direct/continuous-projection/README.md).
 
