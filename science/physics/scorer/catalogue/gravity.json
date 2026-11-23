@@ -1,0 +1,404 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "gravity.microscope.eta_ti_pt",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Eötvös parameter eta(Ti,Pt), final MICROSCOPE",
+      "value": -1.5e-15,
+      "uncertainty": 2.7459060435491964e-15,
+      "units": "1",
+      "source": {
+        "citation": "Touboul et al., MICROSCOPE Mission: Final Results of the Test of the Equivalence Principle, Phys. Rev. Lett. 129, 121102",
+        "year": 2022,
+        "url": "https://arxiv.org/abs/2209.15487",
+        "locator": "Abstract and final Ti/Pt result; doi:10.1103/PhysRevLett.129.121102"
+      },
+      "tests": "Universality of free fall for titanium and platinum alloys.",
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Touboul et al., MICROSCOPE Mission: Final Results of the Test of the Equivalence Principle, Phys. Rev. Lett. 129, 121102",
+          "year": 2022,
+          "url": "https://arxiv.org/abs/2209.15487",
+          "locator": "Abstract and final Ti/Pt result; doi:10.1103/PhysRevLett.129.121102"
+        },
+        "note": "General relativity predicts zero composition-dependent differential acceleration in this weak-equivalence-principle parameterization."
+      },
+      "correlated_with": [],
+      "note": "Top-level uncertainty is sqrt(statistical^2 + systematic^2), treating the published systematic error as an independent Gaussian scale for this diagnostic; statistical and systematic components are preserved.",
+      "statistical": 2.3e-15,
+      "systematic": 1.5e-15
+    },
+    {
+      "id": "gravity.gpb.geodetic",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Gravity Probe B north-south geodetic drift",
+      "value": -6601.8,
+      "uncertainty": 18.3,
+      "units": "mas/yr",
+      "source": {
+        "citation": "Everitt et al., Gravity Probe B: Final Results of a Space Experiment to Test General Relativity, Phys. Rev. Lett. 106, 221101",
+        "year": 2011,
+        "url": "https://arxiv.org/abs/1105.3456",
+        "locator": "Table II, joint four-gyro result and GR prediction; Table III error budget"
+      },
+      "tests": "Gyroscope transport in Earth spacetime.",
+      "reference": {
+        "value": -6606.1,
+        "uncertainty": null,
+        "status": "derived",
+        "source": {
+          "citation": "Everitt et al., Gravity Probe B: Final Results of a Space Experiment to Test General Relativity, Phys. Rev. Lett. 106, 221101",
+          "year": 2011,
+          "url": "https://arxiv.org/abs/1105.3456",
+          "locator": "Table II, joint four-gyro result and GR prediction; Table III error budget"
+        },
+        "note": "Published GR rate for the experiment orbit and guide star; source gives no numerical theory uncertainty, which remains null."
+      },
+      "correlated_with": [
+        "gravity.gpb.frame_dragging"
+      ],
+      "note": "Published total 1-sigma error from the joint analysis. Shared covariance between drift directions is not supplied here.",
+      "statistical": 16.8,
+      "likelihood_group": "gravity.gpb.joint"
+    },
+    {
+      "id": "gravity.gpb.frame_dragging",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Gravity Probe B west-east frame-dragging drift",
+      "value": -37.2,
+      "uncertainty": 7.2,
+      "units": "mas/yr",
+      "source": {
+        "citation": "Everitt et al., Gravity Probe B: Final Results of a Space Experiment to Test General Relativity, Phys. Rev. Lett. 106, 221101",
+        "year": 2011,
+        "url": "https://arxiv.org/abs/1105.3456",
+        "locator": "Table II, joint four-gyro result and GR prediction; Table III error budget"
+      },
+      "tests": "Gyroscope transport in Earth spacetime.",
+      "reference": {
+        "value": -39.2,
+        "uncertainty": null,
+        "status": "derived",
+        "source": {
+          "citation": "Everitt et al., Gravity Probe B: Final Results of a Space Experiment to Test General Relativity, Phys. Rev. Lett. 106, 221101",
+          "year": 2011,
+          "url": "https://arxiv.org/abs/1105.3456",
+          "locator": "Table II, joint four-gyro result and GR prediction; Table III error budget"
+        },
+        "note": "Published GR rate for the experiment orbit and guide star; source gives no numerical theory uncertainty, which remains null."
+      },
+      "correlated_with": [
+        "gravity.gpb.geodetic"
+      ],
+      "note": "Published total 1-sigma error from the joint analysis. Shared covariance between drift directions is not supplied here.",
+      "statistical": 5.9,
+      "likelihood_group": "gravity.gpb.joint"
+    },
+    {
+      "id": "gravity.hulse_taylor.orbital_decay_ratio",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Hulse–Taylor intrinsic orbital decay / GR prediction",
+      "value": 0.9983,
+      "uncertainty": 0.0016,
+      "units": "1",
+      "source": {
+        "citation": "Weisberg and Huang, Relativistic Measurements from Timing the Binary Pulsar PSR B1913+16, Astrophys. J. 829, 55",
+        "year": 2016,
+        "url": "https://arxiv.org/abs/1606.02744",
+        "locator": "Abstract, section 5.2 and Table 3; doi:10.3847/0004-637X/829/1/55"
+      },
+      "tests": "Quadrupolar gravitational radiation damping in PSR B1913+16.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Weisberg and Huang, Relativistic Measurements from Timing the Binary Pulsar PSR B1913+16, Astrophys. J. 829, 55",
+          "year": 2016,
+          "url": "https://arxiv.org/abs/1606.02744",
+          "locator": "Abstract, section 5.2 and Table 3; doi:10.3847/0004-637X/829/1/55"
+        },
+        "note": "GR normalized prediction is exactly one; conditional on the measured orbital parameters and masses inferred from other post-Keplerian parameters.",
+        "nuisance_inputs": [
+          "PSR B1913+16 timing/orbit solution",
+          "Galactic acceleration correction"
+        ]
+      },
+      "correlated_with": [],
+      "note": "Corrected for Galactic/kinematic acceleration. The quoted ratio error includes the comparison uncertainty; it must not be added a second time to the reference. Alternative gravity models that change the mass inference require a timing refit."
+    },
+    {
+      "id": "gravity.double_pulsar.orbital_decay_ratio",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Double Pulsar GW orbital decay / GR prediction",
+      "value": 0.999963,
+      "uncertainty": 6.3e-05,
+      "units": "1",
+      "source": {
+        "citation": "Kramer et al., Strong-Field Gravity Tests with the Double Pulsar, Phys. Rev. X 11, 041050",
+        "year": 2021,
+        "url": "https://arxiv.org/abs/2112.06795",
+        "locator": "Table V and Eq. (48); doi:10.1103/PhysRevX.11.041050"
+      },
+      "tests": "Strong-field timing and radiative gravity in PSR J0737−3039A/B.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Kramer et al., Strong-Field Gravity Tests with the Double Pulsar, Phys. Rev. X 11, 041050",
+          "year": 2021,
+          "url": "https://arxiv.org/abs/2112.06795",
+          "locator": "Table V and Eq. (48); doi:10.1103/PhysRevX.11.041050"
+        },
+        "note": "GR normalized prediction is exactly one; parameter-estimation uncertainty is included in the published comparison.",
+        "nuisance_inputs": [
+          "PSR J0737−3039A/B masses and timing solution"
+        ]
+      },
+      "correlated_with": [
+        "gravity.double_pulsar.shapiro_shape_ratio",
+        "gravity.double_pulsar.time_dilation_ratio",
+        "gravity.double_pulsar.spin_precession"
+      ],
+      "note": "Published normalized comparison with 68% error. Each test uses remaining post-Keplerian parameters to infer masses; these rows share data and cannot be summed independently. Alternative gravity models may require a timing refit.",
+      "likelihood_group": "gravity.double_pulsar.joint"
+    },
+    {
+      "id": "gravity.double_pulsar.shapiro_shape_ratio",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Double Pulsar Shapiro shape s / GR prediction",
+      "value": 1.00009,
+      "uncertainty": 0.00018,
+      "units": "1",
+      "source": {
+        "citation": "Kramer et al., Strong-Field Gravity Tests with the Double Pulsar, Phys. Rev. X 11, 041050",
+        "year": 2021,
+        "url": "https://arxiv.org/abs/2112.06795",
+        "locator": "Table V and Eq. (48); doi:10.1103/PhysRevX.11.041050"
+      },
+      "tests": "Strong-field timing and radiative gravity in PSR J0737−3039A/B.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Kramer et al., Strong-Field Gravity Tests with the Double Pulsar, Phys. Rev. X 11, 041050",
+          "year": 2021,
+          "url": "https://arxiv.org/abs/2112.06795",
+          "locator": "Table V and Eq. (48); doi:10.1103/PhysRevX.11.041050"
+        },
+        "note": "GR normalized prediction is exactly one; parameter-estimation uncertainty is included in the published comparison.",
+        "nuisance_inputs": [
+          "PSR J0737−3039A/B masses and timing solution"
+        ]
+      },
+      "correlated_with": [
+        "gravity.double_pulsar.orbital_decay_ratio",
+        "gravity.double_pulsar.time_dilation_ratio",
+        "gravity.double_pulsar.spin_precession"
+      ],
+      "note": "Published normalized comparison with 68% error. Each test uses remaining post-Keplerian parameters to infer masses; these rows share data and cannot be summed independently. Alternative gravity models may require a timing refit.",
+      "likelihood_group": "gravity.double_pulsar.joint"
+    },
+    {
+      "id": "gravity.double_pulsar.time_dilation_ratio",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Double Pulsar Einstein delay gamma_E / GR prediction",
+      "value": 1.00012,
+      "uncertainty": 0.00025,
+      "units": "1",
+      "source": {
+        "citation": "Kramer et al., Strong-Field Gravity Tests with the Double Pulsar, Phys. Rev. X 11, 041050",
+        "year": 2021,
+        "url": "https://arxiv.org/abs/2112.06795",
+        "locator": "Table V and Eq. (48); doi:10.1103/PhysRevX.11.041050"
+      },
+      "tests": "Strong-field timing and radiative gravity in PSR J0737−3039A/B.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Kramer et al., Strong-Field Gravity Tests with the Double Pulsar, Phys. Rev. X 11, 041050",
+          "year": 2021,
+          "url": "https://arxiv.org/abs/2112.06795",
+          "locator": "Table V and Eq. (48); doi:10.1103/PhysRevX.11.041050"
+        },
+        "note": "GR normalized prediction is exactly one; parameter-estimation uncertainty is included in the published comparison.",
+        "nuisance_inputs": [
+          "PSR J0737−3039A/B masses and timing solution"
+        ]
+      },
+      "correlated_with": [
+        "gravity.double_pulsar.orbital_decay_ratio",
+        "gravity.double_pulsar.shapiro_shape_ratio",
+        "gravity.double_pulsar.spin_precession"
+      ],
+      "note": "Published normalized comparison with 68% error. Each test uses remaining post-Keplerian parameters to infer masses; these rows share data and cannot be summed independently. Alternative gravity models may require a timing refit.",
+      "likelihood_group": "gravity.double_pulsar.joint"
+    },
+    {
+      "id": "gravity.double_pulsar.spin_precession",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Double Pulsar B spin precession rate",
+      "value": 4.77,
+      "uncertainty": {
+        "minus": 0.65,
+        "plus": 0.66
+      },
+      "units": "deg/yr",
+      "source": {
+        "citation": "Breton et al., Relativistic Spin Precession in the Double Pulsar, Science 321, 104–107",
+        "year": 2008,
+        "url": "https://arxiv.org/abs/0807.2644",
+        "locator": "Page 5 of arXiv PDF, Table 1, notes 22 and 24; doi:10.1126/science.1159295"
+      },
+      "tests": "Strong-field relativistic spin-orbit coupling measured with eclipse geometry.",
+      "reference": {
+        "value": 5.0734,
+        "uncertainty": 0.0007,
+        "status": "derived",
+        "source": {
+          "citation": "Breton et al., Relativistic Spin Precession in the Double Pulsar, Science 321, 104–107",
+          "year": 2008,
+          "url": "https://arxiv.org/abs/0807.2644",
+          "locator": "Page 5 of arXiv PDF, Table 1, notes 22 and 24; doi:10.1126/science.1159295"
+        },
+        "note": "Published GR rate; theory error comes from masses inferred using Shapiro s and periastron advance.",
+        "nuisance_inputs": [
+          "PSR J0737−3039A/B masses and timing solution"
+        ]
+      },
+      "correlated_with": [
+        "gravity.double_pulsar.orbital_decay_ratio",
+        "gravity.double_pulsar.shapiro_shape_ratio",
+        "gravity.double_pulsar.time_dilation_ratio"
+      ],
+      "note": "Published 68% interval; asymmetric Gaussian pull is only a local approximation. Shares orbital/mass inputs with timing comparisons.",
+      "likelihood_group": "gravity.double_pulsar.joint"
+    },
+    {
+      "id": "gravity.s2.schwarzschild_precession",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "S2 Schwarzschild precession scale f_SP (2022 single-star fit)",
+      "value": 0.85,
+      "uncertainty": 0.16,
+      "units": "1",
+      "source": {
+        "citation": "GRAVITY Collaboration, Mass distribution in the Galactic Center based on interferometric astrometry of multiple stellar orbits, Astron. Astrophys. 657, L12",
+        "year": 2022,
+        "url": "https://arxiv.org/abs/2112.07478",
+        "locator": "Section 4, single-S2 updated-zero-point fit; doi:10.1051/0004-6361/202142465"
+      },
+      "tests": "Relativistic periapsis precession around Sgr A*.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "GRAVITY Collaboration, Mass distribution in the Galactic Center based on interferometric astrometry of multiple stellar orbits, Astron. Astrophys. 657, L12",
+          "year": 2022,
+          "url": "https://arxiv.org/abs/2112.07478",
+          "locator": "Section 4, single-S2 updated-zero-point fit; doi:10.1051/0004-6361/202142465"
+        },
+        "note": "The GR scale parameter is exactly one, conditional on the joint nuisance orbit/reference-frame fit; zero denotes Newtonian precession.",
+        "nuisance_inputs": [
+          "Sgr A* mass and distance",
+          "S2 orbit and astrometric reference frame"
+        ]
+      },
+      "correlated_with": [],
+      "note": "Uses the 2022 single-S2 fit with updated zero points. Supersedes the overlapping 2020 result 1.10 ± 0.19 for this catalogue; no second independent row is counted."
+    },
+    {
+      "id": "gravity.cassini.gamma_minus_one",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "PPN gamma − 1 from Cassini solar-conjunction radio tracking",
+      "value": 2.1e-05,
+      "uncertainty": 2.3e-05,
+      "units": "1",
+      "source": {
+        "citation": "Bertotti, Iess and Tortora, A test of general relativity using radio links with the Cassini spacecraft, Nature 425, 374–376",
+        "year": 2003,
+        "url": "https://doi.org/10.1038/nature01997",
+        "locator": "Abstract; author presentation first slide: https://www.oca.eu/Mignard/Grex/Presentations_pdf/Grex04_B_Bertotti.pdf"
+      },
+      "tests": "Solar gravitational Shapiro time delay.",
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Bertotti, Iess and Tortora, A test of general relativity using radio links with the Cassini spacecraft, Nature 425, 374–376",
+          "year": 2003,
+          "url": "https://doi.org/10.1038/nature01997",
+          "locator": "Abstract; author presentation first slide: https://www.oca.eu/Mignard/Grex/Presentations_pdf/Grex04_B_Bertotti.pdf"
+        },
+        "note": "General relativity fixes the PPN parameter gamma to one."
+      },
+      "correlated_with": [],
+      "note": "Published one-standard-deviation result, not a bound or absolute-value measurement."
+    },
+    {
+      "id": "gravity.gw170817.absolute_speed_difference",
+      "area": "gravity",
+      "part": "B",
+      "quantity": "Conservative absolute fractional GW/EM speed difference",
+      "value": 3e-15,
+      "uncertainty": null,
+      "units": "1",
+      "source": {
+        "citation": "LIGO Scientific Collaboration, Virgo Collaboration, Fermi-GBM and INTEGRAL, Gravitational Waves and Gamma-Rays from a Binary Neutron Star Merger: GW170817 and GRB 170817A, Astrophys. J. Lett. 848, L13",
+        "year": 2017,
+        "url": "https://arxiv.org/abs/1710.05834",
+        "locator": "Section 4.1, Eq. (1); doi:10.3847/2041-8213/aa920c"
+      },
+      "tests": "Equality of the propagation speeds of gravitational and electromagnetic signals.",
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "LIGO Scientific Collaboration, Virgo Collaboration, Fermi-GBM and INTEGRAL, Gravitational Waves and Gamma-Rays from a Binary Neutron Star Merger: GW170817 and GRB 170817A, Astrophys. J. Lett. 848, L13",
+          "year": 2017,
+          "url": "https://arxiv.org/abs/1710.05834",
+          "locator": "Section 4.1, Eq. (1); doi:10.3847/2041-8213/aa920c"
+        },
+        "note": "GR propagation in vacuum gives equal GW and electromagnetic wave speeds; predicts zero for this nonnegative absolute difference."
+      },
+      "correlated_with": [],
+      "note": "Derived conservative absolute bound from published −3e−15 ≤ (v_GW−v_EM)/v_EM ≤ +7e−16. Retains one row for one physical constraint. Assumes a 0–10 s intrinsic gamma-ray emission lag; exotic source delays weaken the bound. This is not a Gaussian error or a stated statistical-confidence interval.",
+      "kind": "upper_limit",
+      "confidence_level": null,
+      "published_interval": {
+        "lower": -3e-15,
+        "upper": 7e-16,
+        "quantity": "(v_GW−v_EM)/v_EM"
+      },
+      "physical_domain": {
+        "minimum": 0
+      }
+    }
+  ],
+  "covariance_groups": [],
+  "provenance": {
+    "checked_on": "2026-11-04",
+    "scope": "Selected published gravity benchmarks; not an assertion of exhaustive or latest limits.",
+    "method": "Primary papers verified; no fitted observations copied as derived predictions."
+  }
+}

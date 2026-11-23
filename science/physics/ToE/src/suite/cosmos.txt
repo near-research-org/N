@@ -1,0 +1,9 @@
+(1) Olbers: infinite, unchanging, uniform universe -> sky at a star's surface, ~5772 K; measured: dark sky, background 2.7255 K
+(2) Seeliger: pull on a point 0.3 from the centre of a uniform ball +1.28, of a cube +1.35 (exact for the ball: +1.26); always toward the centre of whatever region is summed -> not defined
+(3) from the measured Lambda: L = 1.65e+26 m;  a0 = c^2/(2 pi L) = 8.68e-11 m/s^2 (galaxy fits: 1.2e-10)
+    Milky Way at 10 kpc: Newton   161 km/s, with a0 from Lambda   205, with a0 = 1.2e-10   215;  measured ~230
+    Milky Way at 20 kpc: Newton   114 km/s, with a0 from Lambda   183, with a0 = 1.2e-10   195;  measured ~215
+    Milky Way at 25 kpc: Newton   102 km/s, with a0 from Lambda   179, with a0 = 1.2e-10   191;  measured ~200
+    flat speed v and visible mass M: M = v^4/(G a0) = 87 Msun per (km/s)^4; measured (McGaugh) ~47
+(4) CP violation needs an irreducible phase among mixing modes: 2 modes -> 0, 3 modes -> 1 (measured: CP violation exists, 3 generations; Jarlskog J = 3.1e-5)
+    Koide: (me+mmu+mtau)/(sqrt me + sqrt mmu + sqrt mtau)^2 = 0.666664  (2/3 = 0.666667)

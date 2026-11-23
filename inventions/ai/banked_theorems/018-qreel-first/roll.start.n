@@ -1,0 +1,4 @@
+theorem roll.start.byn1: |- tmert((), pos())
+proof
+  s1: tm.one
+qed

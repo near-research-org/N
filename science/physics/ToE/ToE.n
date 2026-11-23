@@ -1,0 +1,9 @@
+-- The theory of everything in N: the physics core. SM, GR and Cosmology build on it and may add
+-- only definitions, theorems and targets; its assumptions live here.
+--   FTN                 N's core and its kernel-checked base results.
+--   import_time, import_space, import_force, import_hierarchy
+--                       the locked model of time, space, force and the combinatorial hierarchy, as Lean
+--                       declarations imported as named facts (layer import): assumptions until the model
+--                       is restated natively in N.
+module ToE
+uses FTN import_time import_space import_force import_hierarchy

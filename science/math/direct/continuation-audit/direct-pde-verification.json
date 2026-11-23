@@ -1,0 +1,149 @@
+{
+  "toolchain": "leanprover/lean4:v4.34.1",
+  "build_dir": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/direct-pde-verification",
+  "scope": "Fresh FTN core and full continuation-audit source closure of FTNDirectPDE; existing external dependency oleans retained. Transitive theorem axioms checked by Lean.",
+  "records": [
+    {
+      "module": "FTN",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/FTN.lean",
+      "source_sha256": "f1dab390c201aff180034a216e15b0c830ec75d784d92f0b5df8801e04681186",
+      "exit": 0,
+      "log_sha256": "2774e06dc2861854be6d7b1ba923387b383c071b835451788322b44490d0b511"
+    },
+    {
+      "module": "FTNOriginalGapEquivalence",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNOriginalGapEquivalence.lean",
+      "source_sha256": "e8faa849868e88cac1ea41186ed229c98507febaa769f9a490ff307476201383",
+      "exit": 0,
+      "log_sha256": "b5a85de45f3bdb2bb7837a5200dd041ed026de2b901bc7b2129d7c54c33fd9c6"
+    },
+    {
+      "module": "FTNInverseExtensionAudit",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNInverseExtensionAudit.lean",
+      "source_sha256": "0e477e4283699fd158104acf3d374432a227f3472e8992a975b998d61ab5e24b",
+      "exit": 0,
+      "log_sha256": "0cad4c74c33aeeb7a6373b76a96d878f7a0694f32d385ea74fb52ecea8577bb3"
+    },
+    {
+      "module": "FTNContinuationPDEAudit",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNContinuationPDEAudit.lean",
+      "source_sha256": "4adfa1cf5455128c54ba33ed79168a8e92f1ebca9dbdf8745392bb8a56ae7497",
+      "exit": 0,
+      "log_sha256": "cebc28cbf06e8f6becec34e9c44086b81cf283359e6fb93d07d77d3834035a04"
+    },
+    {
+      "module": "FTNCRRateTable",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNCRRateTable.lean",
+      "source_sha256": "b66838f7d682bad278a5b96db5409126dcd831b17d93b66c1b5b34d20ff7e803",
+      "exit": 0,
+      "log_sha256": "e7c2c0aba37392df5096807bdf656e9c3d87688398b333f6e98d23997160a591"
+    },
+    {
+      "module": "FTNTwoInputPreview",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNTwoInputPreview.lean",
+      "source_sha256": "2467ed4f2cdd8fe0068940088c2cc1b1b5571a857dd3185977dad3c7f8b3bb8b",
+      "exit": 0,
+      "log_sha256": "16b1fd228bb497d5a0f1c0a4106c506d798dc1e9356cdabfef187e9dffbad618"
+    },
+    {
+      "module": "FTNRealSliceData",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNRealSliceData.lean",
+      "source_sha256": "de74b26dd40e48df539a15f13cdb7051696ea8279cb324dd0a1ff6f57b35451a",
+      "exit": 0,
+      "log_sha256": "dca78450592065c101b9b5ab9ec7ce718843a5bfa183bd6e4d092175e4c11e65"
+    },
+    {
+      "module": "FTNRemoveExcludedPoint",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNRemoveExcludedPoint.lean",
+      "source_sha256": "a35e9efa84d72a88a3527c7449d56dfb7299ed00f3d986972fdab15baab6d67a",
+      "exit": 0,
+      "log_sha256": "999002ed5e84878d94ff294fcec5c047192f3cf178510c6ef28e2b9e81cc4a8d"
+    },
+    {
+      "module": "FTNBirthSource",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNBirthSource.lean",
+      "source_sha256": "33ff28a1d261e6f7173d0d4c331c9cb64799033df403992f3da708789467f498",
+      "exit": 0,
+      "log_sha256": "18e58c4379a8715bdae5f73ef8eb90bcc24f4f8653643559011c439af9437554"
+    },
+    {
+      "module": "FTNRateDefinedKernelPreview",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNRateDefinedKernelPreview.lean",
+      "source_sha256": "295bd952582ce4784bf08d79d8b47b72f6c7adcbc1baa07a6ae456388fcfa192",
+      "exit": 0,
+      "log_sha256": "34d63e6a251ec0407e326bb73ba82c289cf93779fb0fc7ec7b84af7dc7e6d229"
+    },
+    {
+      "module": "FTNLogClockInitialData",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNLogClockInitialData.lean",
+      "source_sha256": "c5aa80164f4553421efa805f4abd9d8b68d087981ce27a3638cf0b3513ce63c0",
+      "exit": 0,
+      "log_sha256": "c92ee79d45b7ae1460998007f7e1dd5cd30bdf0ace0c27d219be9d7c204a0134"
+    },
+    {
+      "module": "FTNFiniteInitialData",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNFiniteInitialData.lean",
+      "source_sha256": "c27bed7e1150530e8edc2391233103cdea01a8bb980faa65549a0076c5909dc7",
+      "exit": 0,
+      "log_sha256": "217a43f0127f300aadcb3aa19c100008ff5cc9fa5b9ed9c7d9b3a3ab66b191ab"
+    },
+    {
+      "module": "FTNReadLocationIntegral",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNReadLocationIntegral.lean",
+      "source_sha256": "a3c5e2418403f10aee260861dd2f73e3767c39abf1fc03127fb7264b8c95b59b",
+      "exit": 0,
+      "log_sha256": "a07bffa0799566f01e0c54ead96a04c7fa91da582addc4058fe714cb3f56408c"
+    },
+    {
+      "module": "FTNReadLocationRates",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNReadLocationRates.lean",
+      "source_sha256": "8c1d518658a6ce8133224fbf1fe7d05649364fe35e0b34c77b16a0167159a12e",
+      "exit": 0,
+      "log_sha256": "0cd73e328cede8150d7c68bfa1b5f4605213ddd9f04fbc9cfeddb4b430f5515e"
+    },
+    {
+      "module": "FTNRateSpecifiedInitialData",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNRateSpecifiedInitialData.lean",
+      "source_sha256": "dbfc572279e3dfb0bb5888eebf0a08bdc87d8a7b52d0a10ce95284d467c9c4f6",
+      "exit": 0,
+      "log_sha256": "66fd8764c0729384402af91001491cc2ca209a0b05bfce650c10b054c77046a5"
+    },
+    {
+      "module": "FTNContinuationStep",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNContinuationStep.lean",
+      "source_sha256": "31b30fbb894beaae960506877d92c2ac89fa1cd29b2d52cc495fc33d8c91fec5",
+      "exit": 0,
+      "log_sha256": "3fd88db8713362a33d3ff944fcb7c2230c8b0c01120e9a09ca10e1f0114a8faf"
+    },
+    {
+      "module": "FTNContinuationUniqueness",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNContinuationUniqueness.lean",
+      "source_sha256": "fa5f25277037a9d3d887d745bb5ee14e312406d281023bb89dbd4fb106310e2e",
+      "exit": 0,
+      "log_sha256": "243a42240cb6067dd14ff5bd6e23bcd3516a12cc16cced9e63bb4eb8262b2672"
+    },
+    {
+      "module": "FTNDirectPDE",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/continuation-audit/FTNDirectPDE.lean",
+      "source_sha256": "4f382f8279ed499a2b2c62c141445f6c791be1b0b3e9cb542431863e3db7a479",
+      "exit": 0,
+      "log_sha256": "ad8f617bc1d115c020dc0192e0b5b630f156f9962b338a7f4e9eea3a4396d643"
+    },
+    {
+      "module": "FTNDirectPDECertificate",
+      "source": "/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNDirectPDECertificate.lean",
+      "source_sha256": "9cc51ec549e4643af74fc3d4bb37a67501cf40dc79023e107a989de24c1fa413",
+      "exit": 0,
+      "log_sha256": "64089fe3475ef122ec3981dd672845afc73f20860ea5bcf009b8b8f9906f08d3"
+    },
+    {
+      "module": "GapFTN",
+      "source": "/Users/pedroantoniovillanuevajuarez/Developer/Near/FTN/research/direct/pair-projection/GapFTN.lean",
+      "source_sha256": "a0e6a15dc1e0bb3b7cadb54eabd8e6f3d3f4818ea849c2cdd7868ac08974d97e",
+      "exit": 1,
+      "log_sha256": "07e82836ff5ea244b2fb5f5a34a28881326e4b2cc6a00e002cafb7e1f58230a1"
+    }
+  ],
+  "unconditional_open_goal": "error: unsolved goals\n\u22a2 \u2203 G,\n    FTNTwoInputPreview.RespectsDistance G \u2227\n      FTNRateSpecifiedInitialData.RateSpecifiedData G \u2227 \u2200 (t u : \u211d), 1 / 2 < t \u2192 FTNDirectPDE.RatesAt G t u",
+  "result": "PASS: exact unconditional equivalence; existing RH target has exactly one open PDE construction goal; RH itself remains unproved."
+}

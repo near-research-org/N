@@ -1,0 +1,259 @@
+<title>Standard Model Scorecard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;0,700;1,400&family=Archivo+Narrow:wght@400;500;600&display=swap">
+<style>
+/* Layout: a detector-style wheel of the 17 particles (Higgs at the hub, force carriers in the inner ring,
+   quarks above and leptons below in the outer ring), its detail panel beside it, then the measured
+   phenomena read from quarks outward to the cosmos. Left-aligned, journal serif for reading,
+   condensed sans for the tables, the way a particle-data booklet sets them. */
+:root {
+  --paper: #eef2f3; --sheet: #f8fafa; --ink: #13232c; --soft: #50626c; --hair: #cfd9dc;
+  --pass: #1d7357; --passx: #2c76a8; --partial: #b57d12; --fail: #b8402b; --open: #8b979e;
+  --quark: #dfe8f3; --lepton: #e0eee6; --carrier: #f1e6da; --scalar: #e9e2f0;
+  --serif: "Spectral", Georgia, "Times New Roman", serif;
+  --narrow: "Archivo Narrow", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f1b21; --sheet: #15242b; --ink: #e3ebee; --soft: #9badb5; --hair: #2b3d46;
+  --pass: #45b78e; --passx: #5aa6d9; --partial: #dda43f; --fail: #e2705a; --open: #6d7c84;
+  --quark: #1c2c3d; --lepton: #18302a; --carrier: #33291f; --scalar: #2a2337; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0f1b21; --sheet: #15242b; --ink: #e3ebee; --soft: #9badb5; --hair: #2b3d46;
+  --pass: #45b78e; --passx: #5aa6d9; --partial: #dda43f; --fail: #e2705a; --open: #6d7c84;
+  --quark: #1c2c3d; --lepton: #18302a; --carrier: #33291f; --scalar: #2a2337; color-scheme: dark }
+body { background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 17px; line-height: 1.55; }
+.page { max-width: 1160px; margin: 0 auto; padding-block: 36px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 48px; }
+h1 { font-size: clamp(34px, 5vw, 54px); line-height: 1.05; font-weight: 700; letter-spacing: -0.015em; margin: 0; text-wrap: balance; }
+h2 { font-size: 28px; line-height: 1.2; font-weight: 600; margin: 0; text-wrap: balance; }
+h3 { font-size: 20px; line-height: 1.3; font-weight: 600; margin: 0; }
+p { margin: 0; }
+.lede { color: var(--soft); max-width: 62ch; margin-top: 10px; }
+.top { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+@media (max-width: 880px) { .top { grid-template-columns: 1fr; } }
+.wheel { width: 100%; max-width: 540px; height: auto; display: block; }
+.wheel text { fill: var(--ink); font-family: var(--serif); }
+.wheel .sector { fill: var(--soft); font-family: var(--narrow); font-size: 13px; letter-spacing: 0.02em; }
+.wheel .node { cursor: pointer; }
+.wheel .node:focus { outline: none; }
+.wheel .node:focus-visible .ring-sel, .wheel .node[aria-pressed="true"] .ring-sel { stroke: var(--ink); }
+.wheel .orbit { fill: none; stroke: var(--hair); stroke-width: 1; }
+.arc { fill: none; stroke-width: 5; stroke-linecap: butt; }
+@media (prefers-reduced-motion: no-preference) {
+  .arc { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 0.9s ease-out forwards; animation-delay: var(--delay); }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+}
+.s-PASS { stroke: var(--pass); color: var(--pass); } .s-PASSX { stroke: var(--passx); color: var(--passx); }
+.s-PARTIAL { stroke: var(--partial); color: var(--partial); } .s-FAIL { stroke: var(--fail); color: var(--fail); }
+.s-OPEN { stroke: var(--open); color: var(--open); }
+.panel { background: var(--sheet); border: 1px solid var(--hair); border-radius: 4px; padding: 24px 24px 20px; display: grid; gap: 16px; min-width: 0; }
+.panel .head { display: flex; gap: 16px; align-items: center; }
+.panel .big { font-size: 56px; line-height: 1; font-weight: 700; min-width: 64px; text-align: center; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; font-family: var(--narrow); font-size: 15px; color: var(--soft); margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.facts dt { color: var(--soft); } .facts dd { margin: 0; color: var(--ink); }
+.props { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.props li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; align-items: start; }
+.props strong { font-weight: 600; display: block; }
+.props span.why { color: var(--soft); font-size: 15px; }
+.mark { width: 16px; height: 16px; margin-top: 4px; display: block; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-family: var(--narrow); font-size: 15px; color: var(--soft); }
+.legend span { display: inline-flex; gap: 7px; align-items: center; }
+.legend .cnt { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.legend .cnt-total { color: var(--ink); }
+.tally { display: grid; gap: 12px; }
+.bar { display: flex; height: 10px; gap: 2px; }
+.bar div { height: 100%; border-radius: 1px; background: currentColor; }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { font-family: var(--narrow); font-size: 15px; background: transparent; color: var(--ink); border: 1px solid var(--hair); border-radius: 3px; padding: 4px 12px; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.filters button:focus-visible { outline: 2px solid var(--passx); outline-offset: 2px; }
+.areas { display: grid; gap: 40px; }
+.area { display: grid; gap: 10px; }
+.area header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.area header p { font-family: var(--narrow); color: var(--soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-family: var(--narrow); font-size: 15px; }
+th { text-align: left; font-weight: 500; color: var(--soft); padding: 6px 10px 6px 0; border-bottom: 1.5px solid var(--ink); }
+td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--hair); vertical-align: top; font-variant-numeric: tabular-nums; }
+td.v { width: 26px; } td.test { width: 30%; color: var(--ink); } td.note { color: var(--soft); font-size: 14px; }
+footer { color: var(--soft); font-size: 15px; max-width: 70ch; }
+.blockers { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.blockers li { background: var(--sheet); border: 1px solid var(--hair); border-radius: 4px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; }
+.blockers h3 { font-size: 18px; }
+.blockers p { color: var(--soft); font-size: 15px; }
+.blockers .rows { display: flex; flex-wrap: wrap; gap: 4px; }
+.ck { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 760px) { .ck { grid-template-columns: 1fr; } }
+.ck h3 { margin-bottom: 8px; }
+.meter { height: 10px; background: var(--hair); border-radius: 1px; overflow: hidden; }
+.meter div { height: 100%; background: var(--passx); }
+.ck-note { font-family: var(--narrow); color: var(--soft); font-size: 15px; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.ck-t { min-width: 0; margin-top: 10px; }
+.ck-t td { padding: 4px 10px 4px 0; }
+.ck-t td.n { text-align: right; width: 48px; }
+.ck-t .tick { display: block; height: 6px; background: var(--soft); border-radius: 1px; }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Standard Model Scorecard</h1>
+    <p class="lede">How the theory does against every particle of the Standard Model, and against the measured phenomena from quarks out to the expansion of the universe. Built from the physics suite in <em>src/suite</em>.</p>
+  </header>
+
+  <div class="legend" id="legend"></div>
+
+  <section class="top" aria-label="The particles">
+    <svg class="wheel" id="wheel" viewBox="0 0 520 520" role="group" aria-label="Particle wheel: choose a particle to read its properties"></svg>
+    <article class="panel" id="panel" aria-live="polite"></article>
+  </section>
+
+  <section class="tally" aria-labelledby="obs">
+    <h2 id="obs">Measured phenomena</h2>
+    <div class="bar" id="bar" role="img"></div>
+    <div class="filters" id="filters" role="group" aria-label="Show phenomena by verdict"></div>
+    <div class="areas" id="areas"></div>
+  </section>
+
+  <section class="tally" aria-labelledby="blk">
+    <h2 id="blk">What is blocking the rest</h2>
+    <p class="lede">Every row that is open, partial or failing, grouped by the question it waits for, the questions that would unblock the most rows first.</p>
+    <ol class="blockers" id="blockers"></ol>
+  </section>
+
+  <section class="tally" id="checker" aria-labelledby="chk" hidden>
+    <h2 id="chk">The big N checker</h2>
+    <p class="lede" id="chk-lede"></p>
+    <div class="ck">
+      <div><h3>Catalogue so far</h3><div class="meter"><div id="ck-fill"></div></div><p class="ck-note" id="ck-count"></p>
+        <table class="ck-t"><tbody id="ck-areas"></tbody></table></div>
+      <div><h3>How the Standard Model reference is marked</h3><div class="bar" id="ck-ref" role="img"></div><p class="ck-note" id="ck-refnote"></p>
+        <h3 style="margin-top:18px">Our theory</h3><div class="bar" id="ck-our" role="img"></div><p class="ck-note" id="ck-ours"></p></div>
+    </div>
+  </section>
+
+  <footer>Every verdict comes straight from the suite. A match that needs an input the theory does not yet derive counts as a pass with a piece put in.</footer>
+</div>
+
+<script>
+const D = /*DATA*/null;
+const KEY = { "PASS": "PASS", "PASS*": "PASSX", "PARTIAL": "PARTIAL", "FAIL": "FAIL", "OPEN": "OPEN" };
+const NAME = { "PASS": "Pass", "PASS*": "Pass, with a piece put in", "PARTIAL": "Partial", "FAIL": "Fail", "OPEN": "No rule yet" };
+const SHORT = { "PASS": "pass", "PASS*": "pass with input", "PARTIAL": "partial", "FAIL": "fail", "OPEN": "no rule" };
+const ORDER = ["PASS", "PASS*", "PARTIAL", "FAIL", "OPEN"];
+const AREAS = [["strong", "Quarks and the strong force"], ["weak", "The weak force"], ["particles", "Particles"], ["quantum", "Quantum behaviour"],
+               ["EM", "Electricity and magnetism"], ["gravity", "Gravity"], ["cosmology", "The universe as a whole"]];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+// verdict marks: shape carries the verdict as well as colour
+function mark(v) {
+  const k = KEY[v], t = `<title>${NAME[v]}</title>`;
+  const shape = {
+    PASS: `<circle cx="8" cy="8" r="6.5" fill="currentColor"/>`,
+    PASSX: `<circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 2.2a5.8 5.8 0 0 1 0 11.6z" fill="currentColor"/>`,
+    PARTIAL: `<path d="M8 1.5 14.5 13.5h-13z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>`,
+    FAIL: `<path d="M3 3l10 10M13 3 3 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>`,
+    OPEN: `<circle cx="8" cy="8" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.2 2"/>`,
+  }[k];
+  return `<svg class="mark s-${k}" viewBox="0 0 16 16" role="img">${t}${shape}</svg>`;
+}
+const COUNT = Object.fromEntries(ORDER.map(v => [v, D.rows.filter(r => r.verdict === v).length]));
+document.getElementById("legend").innerHTML = ORDER.map(v => `<span>${mark(v)}${NAME[v]} <b class="cnt">${COUNT[v]}</b></span>`).join("") +
+  `<span class="cnt-total">${D.rows.length} measured phenomena · ${(D.blockers || []).reduce((n, b) => n + b.rows.length, 0)} rows still blocked, across ${(D.blockers || []).length} questions</span>`;
+
+// the wheel
+const NS = "http://www.w3.org/2000/svg", W = document.getElementById("wheel"), C = 260;
+const pt = (r, a) => [C + r*Math.cos(a*Math.PI/180), C + r*Math.sin(a*Math.PI/180)];
+function arcPath(cx, cy, r, a0, a1) {
+  const p0 = [cx + r*Math.cos(a0*Math.PI/180), cy + r*Math.sin(a0*Math.PI/180)], p1 = [cx + r*Math.cos(a1*Math.PI/180), cy + r*Math.sin(a1*Math.PI/180)];
+  return `M${p0[0].toFixed(2)} ${p0[1].toFixed(2)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${p1[0].toFixed(2)} ${p1[1].toFixed(2)}`;
+}
+const place = {};
+["u", "d", "c", "s", "t", "b"].forEach((k, i) => place[k] = { r: 196, a: 195 + 30*i, nr: 25 });
+["e", "νe", "μ", "νμ", "τ", "ντ"].forEach((k, i) => place[k] = { r: 196, a: 165 - 30*i, nr: 25 });
+["g", "γ", "Z", "W"].forEach((k, i) => place[k] = { r: 98, a: -135 + 90*i, nr: 27 });
+place["H"] = { r: 0, a: 0, nr: 31 };
+const fill = { quark: "var(--quark)", lepton: "var(--lepton)", boson: "var(--carrier)", scalar: "var(--scalar)" };
+let svg = `<circle class="orbit" cx="${C}" cy="${C}" r="196"/><circle class="orbit" cx="${C}" cy="${C}" r="98"/>
+  <path id="topArc" d="${arcPath(C, C, 240, 200, 340)}" fill="none"/><path id="botArc" d="${arcPath(C, C, 252, 160, 20).replace(/ 0 1 /, " 0 0 ")}" fill="none"/>
+  <text class="sector"><textPath href="#topArc" startOffset="50%" text-anchor="middle">Quarks: up, down, charm, strange, top, bottom</textPath></text>
+  <text class="sector"><textPath href="#botArc" startOffset="50%" text-anchor="middle">Leptons: electron, muon, tau and their neutrinos</textPath></text>
+  <text class="sector" x="${C}" y="${C - 140}" text-anchor="middle">Force carriers</text>`;
+let n = 0;
+for (const [k, p] of Object.entries(D.particles)) {
+  const pl = place[k]; if (!pl) continue;
+  const [x, y] = pl.r ? pt(pl.r, pl.a) : [C, C];
+  const m = p.props.length, gap = m > 1 ? 7 : 0, R = pl.nr + 7;
+  const arcs = p.props.map(([, v], i) => {
+    const a0 = -90 + i*360/m + gap/2, a1 = -90 + (i + 1)*360/m - gap/2, len = (a1 - a0)*Math.PI/180*R;
+    return `<path class="arc s-${KEY[v]}" style="--len:${len.toFixed(1)};--delay:${(0.15 + 0.035*n).toFixed(2)}s" d="${arcPath(x, y, R, a0, a1)}"/>`;
+  }).join("");
+  const big = k.length > 1 ? 15 : 21;
+  svg += `<g class="node" data-key="${esc(k)}" tabindex="0" role="button" aria-pressed="false" aria-label="${esc(p.name)}">
+    <circle class="ring-sel" cx="${x}" cy="${y}" r="${pl.nr + 13}" fill="none" stroke="transparent" stroke-width="1.5"/>
+    <circle cx="${x}" cy="${y}" r="${pl.nr}" fill="${fill[p.group]}" stroke="var(--hair)"/>${arcs}
+    <text x="${x}" y="${y + big*0.36}" text-anchor="middle" font-size="${big}" font-weight="700">${esc(k)}</text></g>`;
+  n++;
+}
+W.innerHTML = svg;
+const panel = document.getElementById("panel");
+function show(k) {
+  const p = D.particles[k];
+  W.querySelectorAll(".node").forEach(g => g.setAttribute("aria-pressed", g.dataset.key === k));
+  const kind = { quark: "Quark", lepton: "Lepton", boson: "Force carrier", scalar: "Scalar" }[p.group];
+  const done = p.props.filter(([, v]) => v === "PASS" || v === "PASS*").length;
+  panel.innerHTML = `<div class="head"><span class="big">${esc(k)}</span><div><h3>${esc(p.name[0].toUpperCase() + p.name.slice(1))}</h3>
+      <dl class="facts"><dt>Kind</dt><dd>${kind}</dd><dt>Charge</dt><dd>${esc(p.charge)}</dd><dt>Mass</dt><dd>${esc(p.mass)}</dd>
+      <dt>Matched</dt><dd>${done} of ${p.props.length} properties</dd></dl></div></div>
+    <ul class="props">${p.props.map(([nm, v, why]) => `<li>${mark(v)}<div><strong>${esc(nm)}</strong>${why ? `<span class="why">${esc(why)}</span>` : ""}</div></li>`).join("")}</ul>`;
+}
+W.querySelectorAll(".node").forEach(g => {
+  g.addEventListener("click", () => show(g.dataset.key));
+  g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(g.dataset.key); } });
+});
+show("u");
+
+// phenomena
+const counts = Object.fromEntries(ORDER.map(v => [v, D.rows.filter(r => r.verdict === v).length]));
+const bar = document.getElementById("bar");
+bar.setAttribute("aria-label", ORDER.map(v => `${counts[v]} ${SHORT[v]}`).join(", "));
+bar.innerHTML = ORDER.map(v => `<div class="s-${KEY[v]}" style="flex:${counts[v]}" title="${counts[v]} ${SHORT[v]}"></div>`).join("");
+let only = null;
+function render() {
+  const f = document.getElementById("filters");
+  f.innerHTML = `<button type="button" data-v="" aria-pressed="${only === null}">All ${D.rows.length}</button>` +
+    ORDER.map(v => `<button type="button" data-v="${v}" aria-pressed="${only === v}">${mark(v)}${SHORT[v][0].toUpperCase() + SHORT[v].slice(1)} ${counts[v]}</button>`).join("");
+  f.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { const v = b.dataset.v || null; only = only === v ? null : v; render(); }));
+  document.getElementById("areas").innerHTML = AREAS.map(([a, title]) => {
+    const all = D.rows.filter(r => r.area === a), rs = all.filter(r => !only || r.verdict === only);
+    if (!rs.length) return "";
+    const ok = all.filter(r => r.verdict === "PASS" || r.verdict === "PASS*").length;
+    return `<section class="area"><header><h3>${title}</h3><p>${ok} of ${all.length} matched</p></header>
+      <div class="scroll"><table><thead><tr><th></th><th>Test</th><th>Theory</th><th>Measured</th><th>Note</th></tr></thead><tbody>
+      ${rs.map(r => `<tr><td class="v">${mark(r.verdict)}</td><td class="test">${esc(r.test)}</td><td>${esc(r.theory)}</td><td>${esc(r.measured)}</td><td class="note">${esc(r.note)}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+  }).join("");
+}
+render();
+
+document.getElementById("blockers").innerHTML = (D.blockers || []).slice().sort((a, b) => b.rows.length - a.rows.length).map(b => `<li><h3>${esc(b.rule)}</h3><p>${esc(b.question)}</p>
+  <div class="rows" title="${esc(b.rows.map(r => r.test).join("; "))}">${b.rows.map(r => mark(r.verdict)).join("")}</div>
+  <p style="font-family:var(--narrow);font-size:14px">${b.rows.length} row${b.rows.length === 1 ? "" : "s"}: ${esc(b.rows.map(r => r.test.split(/[(:]/)[0].trim()).join("; "))}</p></li>`).join("");
+
+const K = D.checker;
+if (K) {
+  document.getElementById("checker").hidden = false;
+  document.getElementById("chk-lede").textContent = `A catalogue of every observation a theory of everything must explain, with sources and uncertainties, scored for any theory against the Standard Model, general relativity and standard cosmology. Work in progress by the checker thread${K.pushed ? "" : ", read from its working copy before it is pushed"}.`;
+  const pct = Math.min(100, 100*K.total/K.target[0]);
+  document.getElementById("ck-fill").style.width = pct.toFixed(1) + "%";
+  document.getElementById("ck-count").textContent = `${K.total} entries of the first ${K.target[0]} (goal ${K.target[0]}–${K.target[1]}); part A ${K.parts.A || 0}, B ${K.parts.B || 0}, C ${K.parts.C || 0}`;
+  const max = Math.max(...K.areas.map(a => a[1]));
+  document.getElementById("ck-areas").innerHTML = K.areas.map(([a, n]) => `<tr><td>${esc(a)}</td><td class="n">${n}</td><td style="width:55%"><span class="tick" style="width:${(100*n/max).toFixed(1)}%"></span></td></tr>`).join("");
+  const R = K.reference, st = [["derived", "PASS"], ["input", "PASS*"], ["open", "OPEN"]], tot = st.reduce((s, [k]) => s + (R[k] || 0), 0);
+  document.getElementById("ck-ref").innerHTML = st.map(([k, v]) => `<div class="s-${KEY[v]}" style="flex:${R[k] || 0}" title="${R[k] || 0} ${k}"></div>`).join("");
+  document.getElementById("ck-refnote").textContent = `${R.derived || 0} derived, ${R.input || 0} put in, ${R.open || 0} with no reference calculation yet (of ${tot}). Scoring with pulls and χ² comes next.`;
+  const T = K.theory;
+  if (T) {
+    const V = T.verdicts, ov = [["pass", "PASS"], ["pass with input", "PASS*"], ["partial", "PARTIAL"], ["fail", "FAIL"], ["open", "OPEN"]];
+    document.getElementById("ck-our").innerHTML = ov.map(([k, v]) => `<div class="s-${KEY[v]}" style="flex:${V[k] || 0}" title="${V[k] || 0} ${k}"></div>`).join("");
+    document.getElementById("ck-ours").textContent = `${V.pass || 0} pass, ${V["pass with input"] || 0} pass with an input, ${V.partial || 0} partial (mostly: our own error not estimated yet), ${V.fail || 0} fail, ${V.open || 0} open, of ${T.entries}. ${T.inputs} inputs put in.`;
+  } else document.getElementById("ck-ours").textContent = "Not scored yet: run run.py, which writes src/predictions.json and scores it.";
+}
+</script>

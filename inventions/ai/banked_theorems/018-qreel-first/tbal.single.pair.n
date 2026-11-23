@@ -1,0 +1,5 @@
+theorem tbal.single.pair.byn1: |- tbalanced((tw(R, neg) tw(R, pos)))
+proof
+  s1: tbal.nil
+  s2: tbal.pair {Ss := {}; R := R} (s1)
+qed

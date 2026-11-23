@@ -1,0 +1,206 @@
+{
+  "scope": "Fresh global-universe conditional-model data calculation, not a physical prediction inferred from FTN. No subsystem simulation.",
+  "numerical_change": "Composite Simpson integration with 256 panels and 40 golden-section iterations replaces scipy quad/minimize_scalar for the same equations, same 1580 data rows and same Omega interval [0.05, 1]. H0 fitting formula unchanged. No full-covariance fit claimed.",
+  "python_packages": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1"
+  },
+  "source_hashes": {
+    "science/physics/ToE/src/suite/cosmology.py": "ab4e2dd93171fe3767e0ea559baf6750e71771396257ab9a88177876381fbfb0",
+    "science/physics/ToE/src/suite/data/pantheon_plus.dat": "1cb0fc379ef066afdc2ffd1857681cc478024570d8a3eba284fb645775198cf8"
+  },
+  "rows": 9,
+  "statistics": 22,
+  "selected_supernovae": 1580,
+  "maximum_absolute_difference": 7.4527315803152305e-06,
+  "comparisons": [
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "coasting_chi2",
+      "lean": 773.1542258181587,
+      "python": 773.1542258181573,
+      "absolute_difference": 1.3642420526593924e-12,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "coasting_h0",
+      "lean": 70.54947258030064,
+      "python": 70.54947258030052,
+      "absolute_difference": 1.2789769243681803e-13,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "lcdm_chi2",
+      "lean": 681.2687552631415,
+      "python": 681.2687552638461,
+      "absolute_difference": 7.045173333608545e-10,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "lcdm_h0",
+      "lean": 73.00536327195944,
+      "python": 73.00535581922786,
+      "absolute_difference": 7.4527315803152305e-06,
+      "absolute_tolerance": 1e-05
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "lcdm_omega_m",
+      "lean": 0.34914372391867565,
+      "python": 0.3491444058656022,
+      "absolute_difference": 6.819469265395561e-07,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "matter_chi2",
+      "lean": 1331.124163340817,
+      "python": 1331.1241634306302,
+      "absolute_difference": 8.981328392110299e-08,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "matter_h0",
+      "lean": 67.36381158517194,
+      "python": 67.36381158507197,
+      "absolute_difference": 9.99733629214461e-11,
+      "absolute_tolerance": 1e-09
+    },
+    {
+      "row": "supernova_global_comparison",
+      "statistic": "observations",
+      "lean": 1580,
+      "python": 1580,
+      "absolute_difference": 0,
+      "absolute_tolerance": 0
+    },
+    {
+      "row": "distance_difference_z_0.500000",
+      "statistic": "magnitudes",
+      "lean": -0.07196959397909036,
+      "python": -0.07196932732879172,
+      "absolute_difference": 2.6665029864703094e-07,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "distance_difference_z_0.500000",
+      "statistic": "z",
+      "lean": 0.5,
+      "python": 0.5,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 0
+    },
+    {
+      "row": "distance_difference_z_1.000000",
+      "statistic": "magnitudes",
+      "lean": -0.09728715111514372,
+      "python": -0.09728656322044643,
+      "absolute_difference": 5.878946972848187e-07,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "distance_difference_z_1.000000",
+      "statistic": "z",
+      "lean": 1,
+      "python": 1.0,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 0
+    },
+    {
+      "row": "distance_difference_z_2.000000",
+      "statistic": "magnitudes",
+      "lean": -0.04787117828120979,
+      "python": -0.04787026269139397,
+      "absolute_difference": 9.155898158252906e-07,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "distance_difference_z_2.000000",
+      "statistic": "z",
+      "lean": 2,
+      "python": 2.0,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 0
+    },
+    {
+      "row": "coasting_age_and_acceleration",
+      "statistic": "acceleration_m_per_s2",
+      "lean": 1.0907838123225433e-10,
+      "python": 1.0907838123225413e-10,
+      "absolute_difference": 1.9387045606711586e-25,
+      "absolute_tolerance": 1e-20
+    },
+    {
+      "row": "coasting_age_and_acceleration",
+      "statistic": "age_at_reference_h0_gyr",
+      "lean": 14.507418397626111,
+      "python": 14.507418397626111,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "coasting_age_and_acceleration",
+      "statistic": "fitted_age_gyr",
+      "lean": 13.85977760339811,
+      "python": 13.859777603398136,
+      "absolute_difference": 2.6645352591003757e-14,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "coasting_cmb_short_history",
+      "statistic": "ell",
+      "lean": 38.06176337165325,
+      "python": 38.06176337165325,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "coasting_cmb_light_element_temperature",
+      "statistic": "ell",
+      "lean": 2.509362200542309,
+      "python": 2.509362200542309,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "coasting_cmb_planck_temperature",
+      "statistic": "ell",
+      "lean": 0.5765813210799909,
+      "python": 0.5765813210799909,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "coasting_light_element_time",
+      "statistic": "seconds",
+      "lean": 1344946491.0979226,
+      "python": 1344946491.0979226,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 1e-06
+    },
+    {
+      "row": "coasting_light_element_time",
+      "statistic": "years",
+      "lean": 42.615541543026694,
+      "python": 42.615541543026694,
+      "absolute_difference": 0.0,
+      "absolute_tolerance": 1e-06
+    }
+  ],
+  "source_code": "science/physics/Lean/CosmologyData.lean",
+  "compile_and_axiom_log": ".build/cosmology-data-compile.log",
+  "execution_log": ".build/cosmology-data-run.log",
+  "lean_source_sha256": "37f8ec264d62781399aa410429ab3d4f372d19143659573209d6afc51bf53abe",
+  "kernel_theorems": [
+    "Physics.CosmologyData.offset_square_decomposition",
+    "Physics.CosmologyData.offset_minimal",
+    "Physics.CosmologyData.weighted_mean_centered",
+    "Physics.CosmologyData.weighted_mean_minimal"
+  ],
+  "kernel_proof_scope": "Exact real-arithmetic weighted least-squares identities. Float integrator and optimizer evaluations are numerical, not certified error-bound theorems.",
+  "tolerance_scope": "These are empirical cross-implementation parity thresholds, not certified numerical error bounds or confidence intervals. The bounded Omega optimizer has a different stopping rule from scipy, so the LCDM H0 comparison permits an absolute 1e-5 difference; Omega and the derived magnitude differences permit 1e-6."
+}

@@ -1,0 +1,5 @@
+(1) on the line, the other arrow pointing at you: force along the line -6.0 -> pull
+    on the line, the other arrow pointing away from you: force along the line +6.0 -> push
+(2) side by side, parallel: +3.0 -> push; antiparallel: -3.0 -> pull
+(3) spins every which way: mean force 0.0011 (one aligned pair: 6.0)
+(4) energy, spins along the line -2 vs across it +1: along is lower -> prolate (deuteron: +0.286 fm^2, prolate)

@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "quantum.photon_splitter_coincidences.grangier1986",
+      "area": "quantum",
+      "part": "B",
+      "quantity": "Coincident detector clicks at the two outputs of a beam splitter",
+      "value": 9,
+      "units": "counts",
+      "uncertainty": null,
+      "kind": "measurement",
+      "setup": "The first photon of an atomic cascade opens a detector gate of about 9 ns. A beam splitter routes the other photon toward either of two gated detectors. The run lasted about five hours at about 8,800 gates per second. The reflected detector registered about five single clicks per second.",
+      "tests": "Predict the registered number of gates with clicks at both outputs for the reported source and detectors.",
+      "note": "The published counter reading is nine. The trigger and reflected-output dark rates are 300 and 0.02 per second, respectively. This row uses the counter reading before normalization.",
+      "source": {
+        "citation": "P. Grangier, G. Roger and A. Aspect, Europhys. Lett. 1, 173–179 (1986)",
+        "year": 1986,
+        "url": "https://doi.org/10.1209/0295-5075/1/4/004",
+        "locator": "Fig. 1 and the first paragraph of page 177"
+      },
+      "reference": {
+        "status": "open",
+        "value": null,
+        "uncertainty": null,
+        "source": {
+          "citation": "P. Grangier, G. Roger and A. Aspect, Europhys. Lett. 1, 173–179 (1986)",
+          "year": 1986,
+          "url": "https://doi.org/10.1209/0295-5075/1/4/004"
+        }
+      },
+      "correlated_with": []
+    },
+    {
+      "id": "particle.electron.trap_axial_frequency.fan2023",
+      "area": "particles",
+      "part": "B",
+      "quantity": "Axial oscillation of one trapped electron",
+      "value": 114,
+      "units": "MHz",
+      "uncertainty": null,
+      "kind": "measurement",
+      "setup": "One electron is confined in a cylindrical Penning trap at 5.3 T. A dip in the electrode circuit's noise spectrum identifies its axial oscillation.",
+      "tests": "Predict the frequency of the axial readout for a single electron in this apparatus.",
+      "note": "The authors give the axial frequency as approximately 114 MHz. Their inferred magnetic moment is a separate quantity.",
+      "source": {
+        "citation": "X. Fan et al., Phys. Rev. Lett. 130, 071801 (2023)",
+        "year": 2023,
+        "url": "https://doi.org/10.1103/PhysRevLett.130.071801",
+        "locator": "Page 2, apparatus description and Fig. 3(c)"
+      },
+      "reference": {
+        "status": "open",
+        "value": null,
+        "uncertainty": null,
+        "source": {
+          "citation": "X. Fan et al., Phys. Rev. Lett. 130, 071801 (2023)",
+          "year": 2023,
+          "url": "https://doi.org/10.1103/PhysRevLett.130.071801"
+        }
+      },
+      "correlated_with": []
+    },
+    {
+      "id": "particle.proton.trap_axial_frequency.mooser2013",
+      "area": "particles",
+      "part": "B",
+      "quantity": "Axial oscillation of one trapped proton",
+      "value": 623,
+      "units": "kHz",
+      "uncertainty": null,
+      "kind": "measurement",
+      "setup": "One proton is confined in the precision Penning trap of the double-trap apparatus. Its motion along the magnetic field induces a current in the electrodes. The axial frequency is obtained from the noise spectrum of the detection circuit.",
+      "tests": "Predict the frequency of the axial readout for a single proton in this apparatus.",
+      "note": "This is the axial frequency reported for the precision trap on page 79, given at the paper's stated precision.",
+      "source": {
+        "citation": "A. Mooser et al., Phys. Lett. B 723, 78–81 (2013)",
+        "year": 2013,
+        "url": "https://doi.org/10.1016/j.physletb.2013.05.012",
+        "locator": "Page 79, precision trap motion and detection description"
+      },
+      "reference": {
+        "status": "open",
+        "value": null,
+        "uncertainty": null,
+        "source": {
+          "citation": "A. Mooser et al., Phys. Lett. B 723, 78–81 (2013)",
+          "year": 2013,
+          "url": "https://doi.org/10.1016/j.physletb.2013.05.012"
+        }
+      },
+      "correlated_with": []
+    },
+    {
+      "id": "atomic.hydrogen_ground_hyperfine_1970",
+      "area": "QED",
+      "part": "B",
+      "quantity": "Hydrogen ground-state hyperfine transition frequency",
+      "value": 1420405751.768,
+      "units": "Hz",
+      "uncertainty": 0.002,
+      "kind": "measurement",
+      "prerequisites": [
+        "particle.electron.trap_axial_frequency.fan2023",
+        "particle.proton.trap_axial_frequency.mooser2013"
+      ],
+      "setup": "Hydrogen maser oscillations are compared with a cesium-beam clock. Measurements with different storage bulbs determine the frequency shift due to collisions with the walls.",
+      "tests": "Predict the resonance frequency of the two specified hydrogen ground states.",
+      "note": "The original paper reports the average of two determinations after their experimental wall-shift corrections. The uncertainty is one standard deviation.",
+      "source": {
+        "citation": "H. Hellwig et al., IEEE Trans. Instrum. Meas. IM-19, 200–209 (1970)",
+        "year": 1970,
+        "url": "https://tf.nist.gov/general/pdf/13.pdf",
+        "locator": "Page 200, abstract"
+      },
+      "reference": {
+        "status": "open",
+        "value": null,
+        "uncertainty": null,
+        "source": {
+          "citation": "H. Hellwig et al., IEEE Trans. Instrum. Meas. IM-19, 200–209 (1970)",
+          "year": 1970,
+          "url": "https://tf.nist.gov/general/pdf/13.pdf"
+        },
+        "note": "No reference prediction is supplied in this suite."
+      },
+      "correlated_with": []
+    },
+    {
+      "id": "atomic.hydrogen_1s2s_line_2013",
+      "area": "atomic",
+      "part": "B",
+      "quantity": "Hydrogen 1S(F=1) to 2S(F=1) measured line center",
+      "value": 2466061102474893.1,
+      "reported_value": "2466061102474893.1",
+      "units": "Hz",
+      "uncertainty": null,
+      "statistical": 3.3,
+      "kind": "measurement",
+      "prerequisites": [
+        "quantum.photon_splitter_coincidences.grangier1986",
+        "atomic.hydrogen_ground_hyperfine_1970"
+      ],
+      "setup": "Two-photon excitation of a cold hydrogen beam in a standing laser wave. Excited atoms are detected by photoelectrons. A frequency comb compares the laser to a cesium-referenced clock.",
+      "tests": "Predict the experimental line center for the stated apparatus in Hz.",
+      "note": "Table I's statistical average F_stat of the scanned hyperfine component, before the frequency corrections listed in that table. The experiment used fitted scan centers and extrapolated the linear light shift. The 3.3 Hz error is statistical only. The paper's headline centroid and its total error refer to a different quantity.",
+      "source": {
+        "citation": "A. Matveev et al., Phys. Rev. Lett. 110, 230801 (2013)",
+        "year": 2013,
+        "url": "https://doi.org/10.1103/PhysRevLett.110.230801",
+        "locator": "Table I caption and Statistics row, Fig. 1 and apparatus description"
+      },
+      "reference": {
+        "status": "open",
+        "value": null,
+        "uncertainty": null,
+        "source": {
+          "citation": "A. Matveev et al., Phys. Rev. Lett. 110, 230801 (2013)",
+          "year": 2013,
+          "url": "https://doi.org/10.1103/PhysRevLett.110.230801"
+        },
+        "note": "An apparatus prediction for the published statistical average is open."
+      },
+      "correlated_with": []
+    },
+    {
+      "id": "atomic.hydrogen_lamb_shift_2019",
+      "area": "QED",
+      "part": "B",
+      "quantity": "Hydrogen 2S1/2(F=0) to 2P1/2(F=1) transition frequency",
+      "value": 909871.7,
+      "units": "kHz",
+      "uncertainty": 3.2,
+      "statistical": 1.4,
+      "kind": "measurement",
+      "prerequisites": [
+        "atomic.hydrogen_1s2s_line_2013"
+      ],
+      "setup": "The hydrogen beam passes through two separated radio-frequency regions driven at slightly different frequencies. The apparatus uses the phase of the detected signal to locate the resonance.",
+      "tests": "Predict the frequency of this resolved hydrogen transition.",
+      "note": "The published frequency of the measured transition includes the experiment's systematic corrections. Table 1 gives the total uncertainty. This is the resolved transition at 909.8717 MHz.",
+      "source": {
+        "citation": "N. Bezginov et al., Science 365, 1007–1012 (2019)",
+        "year": 2019,
+        "url": "https://doi.org/10.1126/science.aau7807",
+        "locator": "Table 1 and final result discussion"
+      },
+      "reference": {
+        "status": "open",
+        "value": null,
+        "uncertainty": null,
+        "source": {
+          "citation": "N. Bezginov et al., Science 365, 1007–1012 (2019)",
+          "year": 2019,
+          "url": "https://doi.org/10.1126/science.aau7807"
+        },
+        "note": "No reference prediction is supplied in this suite."
+      },
+      "correlated_with": []
+    }
+  ]
+}

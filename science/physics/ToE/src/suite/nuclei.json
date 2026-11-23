@@ -1,0 +1,106 @@
+{
+ "nuclear.binding_per_nucleon.c12": {
+  "value": 7578.791072423844,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.c13": {
+  "value": 7502.818030296463,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.n14": {
+  "value": 7447.933046459157,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.o16": {
+  "value": 7942.518234643374,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.o18": {
+  "value": 8042.450083869765,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.ne20": {
+  "value": 8176.842949393226,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.na23": {
+  "value": 8290.996896959723,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.mg24": {
+  "value": 8332.829201117975,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.al27": {
+  "value": 8429.791058054621,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.si28": {
+  "value": 8437.52807879652,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.p31": {
+  "value": 8521.302015401017,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.s32": {
+  "value": 8506.689337613894,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.ar40": {
+  "value": 8728.891714752475,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.ca40": {
+  "value": 8574.42268582558,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.ca48": {
+  "value": 8665.03729086688,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.fe56": {
+  "value": 8777.470666856598,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.ni58": {
+  "value": 8682.817766774344,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.ni62": {
+  "value": 8793.38396264898,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.zr90": {
+  "value": 8666.918752021038,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.mo100": {
+  "value": 8618.40511216249,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.sn120": {
+  "value": 8485.896772756056,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.xe132": {
+  "value": 8396.558427683734,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.pb208": {
+  "value": 7833.245727159708,
+  "train": true
+ },
+ "nuclear.binding_per_nucleon.th232": {
+  "value": 7661.219037802697,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.u235": {
+  "value": 7631.808927469277,
+  "train": false
+ },
+ "nuclear.binding_per_nucleon.u238": {
+  "value": 7618.8763567733995,
+  "train": true
+ }
+}

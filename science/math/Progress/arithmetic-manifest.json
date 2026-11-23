@@ -1,0 +1,105 @@
+{
+  "scope": "Proved arithmetic progress from current FTN; no change to the inference rule, no new axioms, no admitted proofs.",
+  "modules": [
+    {
+      "module": "ArithmeticFiniteDrift",
+      "role": "derived",
+      "declaration": "Benchmarks.Arithmetic.no_fixed_prefix_sublinear_bound",
+      "import_paths": [
+        ".build",
+        "science/math/Progress/.build"
+      ],
+      "description": "Exact positive drift tally(S,k\u220fp\u00b2)=k\u220f(p\u22121)\u00b2, impossibility of any fixed-prefix sublinear power bound, and actual birth5 increasing uncorrected squared tally. Frozen-prefix obstruction is not a counterexample to the growing FTN history.",
+      "targets": [
+        "rh",
+        "grh"
+      ]
+    },
+    {
+      "module": "ArithmeticBirths",
+      "role": "derived",
+      "declaration": "Benchmarks.NumberTheory.Progress.collatz_iff_three_mod_four",
+      "import_paths": [
+        ".build",
+        "science/math/Progress/.build",
+        "science/math/NumberTheory/.build"
+      ],
+      "requires": [
+        "science/math/NumberTheory/NumberTheoryStatements"
+      ],
+      "description": "Bertrand and Dirichlet coverage for actual clock births, arbitrarily large even birth sums, twin residue constraint, and proved reduction of full Collatz to starts3mod4.",
+      "targets": [
+        "goldbach",
+        "twin-primes",
+        "legendre",
+        "collatz"
+      ]
+    },
+    {
+      "module": "ArithmeticTwistedAnalytic",
+      "role": "derived",
+      "declaration": "Benchmarks.Twisted.no_zero_right_of_tickSpin_bound",
+      "import_paths": [
+        ".build",
+        "science/math/Progress/.build",
+        "science/math/GRH/.build"
+      ],
+      "requires": [
+        "science/math/GRH/RHBridge"
+      ],
+      "description": "Mellin\u2013Abel continuation for every Dirichlet character proves FTN twisted cancellation excludes zeros in the right half of the critical strip.",
+      "targets": [
+        "grh"
+      ]
+    },
+    {
+      "module": "ArithmeticTwistedReflection",
+      "role": "derived",
+      "declaration": "Benchmarks.Twisted.grh_of_no_zeros_right",
+      "import_paths": [
+        ".build",
+        "science/math/Progress/.build"
+      ],
+      "description": "Functional-equation reflection for primitive characters and Euler-factor reduction for imprimitive characters prove full GRH from right-half-strip nonvanishing.",
+      "targets": [
+        "grh"
+      ]
+    },
+    {
+      "module": "ArithmeticTwistedLedger",
+      "role": "derived",
+      "declaration": "Benchmarks.Twisted.no_zero_right_of_correlation_bound",
+      "import_paths": [
+        ".build",
+        "science/math/Progress/.build",
+        "science/math/GRH/.build"
+      ],
+      "requires": [
+        "science/math/Progress/ArithmeticTwistedAnalytic"
+      ],
+      "description": "Exact complex signed-correlation ledger and diagonal bound; correlation estimate gives right-half-strip nonvanishing. Coefficients and partial sums are proved literal FTN tick-spin character readings.",
+      "targets": [
+        "grh"
+      ]
+    },
+    {
+      "module": "ArithmeticTwistedGRH",
+      "role": "derived",
+      "declaration": "Benchmarks.Twisted.grh_of_correlation_bound",
+      "import_paths": [
+        ".build",
+        "science/math/Progress/.build",
+        "science/math/GRH/.build"
+      ],
+      "requires": [
+        "science/math/Progress/ArithmeticTwistedLedger",
+        "science/math/Progress/ArithmeticTwistedReflection"
+      ],
+      "description": "Complete conditional reduction of Dirichlet GRH to signed phase-correlation cancellation of the actual FTN sequence; no analytic or reflection bridge remains open.",
+      "targets": [
+        "grh"
+      ]
+    }
+  ],
+  "frontier": "For every nonzero modulus, character, and epsilon>0, bound the actual cumulative real signed correlation by C*n^(1+2epsilon), with C allowed to depend on the character and epsilon. The actual GRH target must remain open until this estimate is proved."
+}

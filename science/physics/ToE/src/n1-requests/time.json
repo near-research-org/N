@@ -1,0 +1,1 @@
+{"modules": ["Time"], "roots": ["N.Time.level_cycles", "N.Time.levels_agree", "N.Time.bang_home", "N.Time.only_bang_home_everywhere", "N.Time.mirror", "N.Time.growing_keeps_home", "N.Time.straight", "N.Time.birth_iff_prime"]}

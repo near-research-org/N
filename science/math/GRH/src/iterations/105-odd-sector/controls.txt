@@ -1,0 +1,14 @@
+== T=100 N=127 NG=40 delta=0.014
+quadrature error per entry <= [5.5897137018451264069317710697091352178e-22 +/- 9.50e-61]  (ellipse sup of |Psi - c_T| <= 17.998516172170639038085937500000000000)
+tail Hilbert-Schmidt norm ||E|| <= [8.7693011872996757884307989709292921276e-28 +/- 8.89e-67]
+Sylvester (exact integers): 63 of 63 leading minors of mid - rho I positive: PASS
+CERTIFIED: on odd functions, M >= [0.013999999999999999999999999123069881270 +/- 6.99e-41] > 0 at L^2 = 3
+== T=120 N=151 NG=48 delta=0.0142
+quadrature error per entry <= [1.0325564945072699313549897050235420479e-26 +/- 4.32e-64]  (ellipse sup of |Psi - c_T| <= 18.157650202512741088867187500000000000)
+tail Hilbert-Schmidt norm ||E|| <= [1.2535437244224523880692815843714868903e-32 +/- 1.16e-70]
+Sylvester (exact integers): 75 of 75 leading minors of mid - rho I positive: PASS
+CERTIFIED: on odd functions, M >= [0.014199999999999999999999999999987464563 +/- 3.75e-40] > 0 at L^2 = 3
+== T=100 N=127 NG=40 delta=0.0145
+quadrature error per entry <= [5.5897137018451264069317710697091352178e-22 +/- 9.50e-61]  (ellipse sup of |Psi - c_T| <= 17.998516172170639038085937500000000000)
+tail Hilbert-Schmidt norm ||E|| <= [8.7693011872996757884307989709292921276e-28 +/- 8.89e-67]
+Sylvester (exact integers): 6 of 63 leading minors of mid - rho I positive: FAIL

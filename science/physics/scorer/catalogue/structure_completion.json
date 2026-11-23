@@ -1,0 +1,406 @@
+{
+  "schema_version": 1,
+  "description": "Representative structure and ACT/SPT observations with explicit nuisance and uncertainty conventions. Open galaxy/cluster predictions remain visible; summary intervals are not substituted for full likelihoods.",
+  "entries": [
+    {
+      "id": "structure.cluster_mass_ratio_wtg_planck2014",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "Mean Planck SZ mass proxy / Weighing the Giants weak-lensing M500, 22 clusters",
+      "value": 0.688,
+      "uncertainty": 0.072,
+      "units": "1",
+      "source": {
+        "citation": "von der Linden et al., MNRAS 443, 1973–1978 (2014)",
+        "year": 2014,
+        "url": "https://arxiv.org/html/1402.2670v2",
+        "locator": "Sections 3.1 and 4.1; 22-cluster Planck cosmology sample; DOI 10.1093/mnras/stu1423"
+      },
+      "tests": "Consistency of cluster mass proxies and weak-lensing calibration required for cluster-abundance cosmology.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "von der Linden et al., MNRAS 443, 1973–1978 (2014)",
+          "year": 2014,
+          "url": "https://arxiv.org/html/1402.2670v2",
+          "locator": "Sections 3.1 and 4.1; 22-cluster Planck cosmology sample; DOI 10.1093/mnras/stu1423"
+        },
+        "note": "No independent instrument-plus-hydrostatic-bias calculation has been imported. The historical Planck choice 1-b=0.8 was an assumed calibration, not an exact LCDM prediction."
+      },
+      "correlated_with": [],
+      "likelihood_group": "structure.wtg_planck2014.mass_calibration",
+      "note": "Published combined error is retained, not recomputed from rounded asymmetric statistical components. WtG mass calibration is assumed unbiased on average; flat geometry uses H0=70 km/s/Mpc and Omega_m=0.3. This is a calibration statistic, not a direct sigma8 observation.",
+      "statistical": {
+        "minus": 0.05,
+        "plus": 0.056
+      },
+      "systematic": 0.049,
+      "physical_domain": {
+        "minimum": 0
+      },
+      "nuisance_inputs": [
+        "Weak-lensing shear and source-redshift calibration",
+        "NFW conversion to spherical M500",
+        "SZ/X-ray mass proxy calibration"
+      ]
+    },
+    {
+      "id": "structure.bullet.subcluster_aperture_mass_jwst2025",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "Bullet subcluster projected mass within 250 kpc of its BCG, JWST SL+WL",
+      "value": 87000000000000.0,
+      "uncertainty": null,
+      "units": "M_sun",
+      "source": {
+        "citation": "Cha et al., ApJL 987, L15 (2025)",
+        "year": 2025,
+        "url": "https://arxiv.org/html/2503.21870v4",
+        "locator": "Sections III.1 and IV.3; JWST MARS SL+WL reconstruction; DOI 10.3847/2041-8213/add2f0"
+      },
+      "tests": "Cluster lensing mass at a specified aperture in a dissociative merger.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Cha et al., ApJL 987, L15 (2025)",
+          "year": 2025,
+          "url": "https://arxiv.org/html/2503.21870v4",
+          "locator": "Sections III.1 and IV.3; JWST MARS SL+WL reconstruction; DOI 10.3847/2041-8213/add2f0"
+        },
+        "note": "No independent merger realization with initial-condition, halo and reconstruction uncertainties is imported. Neither the measured mass nor zero mass-to-BCG separation is an unconditional LCDM prediction."
+      },
+      "correlated_with": [
+        "structure.bullet.subcluster_mass_bcg_offset_jwst2025"
+      ],
+      "likelihood_group": "structure.bullet.jwst2025",
+      "note": "Reported plus/minus error is preserved separately because the paper does not explicitly identify it as a posterior standard deviation. Conditional on lens reconstruction, photometric redshifts and flat H0=70, Omega_m=0.3 geometry. No Gaussian pull is inferred.",
+      "reported_uncertainty": {
+        "minus": 13000000000000.0,
+        "plus": 13000000000000.0,
+        "kind": "published plus/minus reconstruction error; not promoted to a standard deviation"
+      },
+      "physical_domain": {
+        "minimum": 0
+      },
+      "nuisance_inputs": [
+        "Photometric redshifts of lensed sources",
+        "Lens-map regularization and source selection",
+        "Merger history, projection and aperture definition"
+      ],
+      "aperture_radius_kpc": 250
+    },
+    {
+      "id": "structure.bullet.subcluster_mass_bcg_offset_jwst2025",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "Bullet subcluster mass-centroid to BCG separation, JWST SL+WL",
+      "value": 17.78,
+      "uncertainty": null,
+      "units": "kpc",
+      "source": {
+        "citation": "Cha et al., ApJL 987, L15 (2025)",
+        "year": 2025,
+        "url": "https://arxiv.org/html/2503.21870v4",
+        "locator": "Sections III.1 and IV.3; JWST MARS SL+WL reconstruction; DOI 10.3847/2041-8213/add2f0"
+      },
+      "tests": "Relative positions of the lensing mass and collisionless luminous tracer in a cluster merger.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Cha et al., ApJL 987, L15 (2025)",
+          "year": 2025,
+          "url": "https://arxiv.org/html/2503.21870v4",
+          "locator": "Sections III.1 and IV.3; JWST MARS SL+WL reconstruction; DOI 10.3847/2041-8213/add2f0"
+        },
+        "note": "No independent merger realization with initial-condition, halo and reconstruction uncertainties is imported. Neither the measured mass nor zero mass-to-BCG separation is an unconditional LCDM prediction."
+      },
+      "correlated_with": [
+        "structure.bullet.subcluster_aperture_mass_jwst2025"
+      ],
+      "likelihood_group": "structure.bullet.jwst2025",
+      "note": "Reported plus/minus error is preserved separately because the paper does not explicitly identify it as a posterior standard deviation. Conditional on lens reconstruction, photometric redshifts and flat H0=70, Omega_m=0.3 geometry. No Gaussian pull is inferred. The offset uncertainty comes from 100 realizations. The SL-only result is a different reconstruction, not a second independent datum.",
+      "reported_uncertainty": {
+        "minus": 0.66,
+        "plus": 0.66,
+        "kind": "published plus/minus reconstruction error; not promoted to a standard deviation"
+      },
+      "physical_domain": {
+        "minimum": 0
+      },
+      "nuisance_inputs": [
+        "Photometric redshifts of lensed sources",
+        "Lens-map regularization and source selection",
+        "Merger history, projection and aperture definition"
+      ]
+    },
+    {
+      "id": "structure.sparc.ngc2403_vrot_r1p06",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "NGC2403 circular rotation speed at adopted radius 1.06 kpc (SPARC)",
+      "value": 76.6,
+      "uncertainty": 1.12,
+      "units": "km/s",
+      "source": {
+        "citation": "Lelli, McGaugh and Schombert, AJ 152, 157 (2016), machine-readable Table 2",
+        "year": 2016,
+        "url": "https://astroweb.case.edu/SPARC/MassModels_Lelli2016c.mrt",
+        "locator": "NGC2403: radii 1.06, 9.94, 20.87 kpc; data lines 760, 801, 823; DOI 10.3847/0004-6256/152/6/157"
+      },
+      "tests": "Galaxy rotation from the rising inner curve through the extended outer curve.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Lelli, McGaugh and Schombert, AJ 152, 157 (2016), machine-readable Table 2",
+          "year": 2016,
+          "url": "https://astroweb.case.edu/SPARC/MassModels_Lelli2016c.mrt",
+          "locator": "NGC2403: radii 1.06, 9.94, 20.87 kpc; data lines 760, 801, 823; DOI 10.3847/0004-6256/152/6/157"
+        },
+        "note": "No independent LCDM halo-plus-baryon velocity prediction with propagated geometry, stellar mass-to-light and halo uncertainties is imported. A fit to this rotation curve would be an input-dependent fit, not an independent prediction."
+      },
+      "correlated_with": [
+        "structure.sparc.ngc2403_vrot_r9p94",
+        "structure.sparc.ngc2403_vrot_r20p87"
+      ],
+      "likelihood_group": "structure.sparc.ngc2403_rotation",
+      "note": "Published rotation error combines formal fitting error and one quarter of the approaching/receding speed difference in quadrature; excludes inclination systematics. All three radii share geometry and data reduction, so no independent chi-square sum is formed.",
+      "physical_domain": {
+        "minimum": 0
+      },
+      "radius_kpc": 1.06,
+      "adopted_geometry": {
+        "distance_Mpc": 3.16,
+        "distance_uncertainty_Mpc": 0.16,
+        "inclination_deg": 63,
+        "inclination_uncertainty_deg": 3
+      },
+      "error_convention_source": {
+        "url": "https://astroweb.case.edu/ssm/papers/AJv152n157.pdf",
+        "locator": "Section 3.2.2, Eq. (1)"
+      },
+      "geometry_source": {
+        "url": "https://astroweb.case.edu/SPARC/SPARC_Lelli2016c.mrt",
+        "locator": "Table 1, NGC2403"
+      },
+      "nuisance_inputs": [
+        "Shared inclination and distance",
+        "Stellar mass-to-light ratio",
+        "Halo and noncircular-motion model"
+      ]
+    },
+    {
+      "id": "structure.sparc.ngc2403_vrot_r9p94",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "NGC2403 circular rotation speed at adopted radius 9.94 kpc (SPARC)",
+      "value": 127.0,
+      "uncertainty": 2.56,
+      "units": "km/s",
+      "source": {
+        "citation": "Lelli, McGaugh and Schombert, AJ 152, 157 (2016), machine-readable Table 2",
+        "year": 2016,
+        "url": "https://astroweb.case.edu/SPARC/MassModels_Lelli2016c.mrt",
+        "locator": "NGC2403: radii 1.06, 9.94, 20.87 kpc; data lines 760, 801, 823; DOI 10.3847/0004-6256/152/6/157"
+      },
+      "tests": "Galaxy rotation from the rising inner curve through the extended outer curve.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Lelli, McGaugh and Schombert, AJ 152, 157 (2016), machine-readable Table 2",
+          "year": 2016,
+          "url": "https://astroweb.case.edu/SPARC/MassModels_Lelli2016c.mrt",
+          "locator": "NGC2403: radii 1.06, 9.94, 20.87 kpc; data lines 760, 801, 823; DOI 10.3847/0004-6256/152/6/157"
+        },
+        "note": "No independent LCDM halo-plus-baryon velocity prediction with propagated geometry, stellar mass-to-light and halo uncertainties is imported. A fit to this rotation curve would be an input-dependent fit, not an independent prediction."
+      },
+      "correlated_with": [
+        "structure.sparc.ngc2403_vrot_r1p06",
+        "structure.sparc.ngc2403_vrot_r20p87"
+      ],
+      "likelihood_group": "structure.sparc.ngc2403_rotation",
+      "note": "Published rotation error combines formal fitting error and one quarter of the approaching/receding speed difference in quadrature; excludes inclination systematics. All three radii share geometry and data reduction, so no independent chi-square sum is formed.",
+      "physical_domain": {
+        "minimum": 0
+      },
+      "radius_kpc": 9.94,
+      "adopted_geometry": {
+        "distance_Mpc": 3.16,
+        "distance_uncertainty_Mpc": 0.16,
+        "inclination_deg": 63,
+        "inclination_uncertainty_deg": 3
+      },
+      "error_convention_source": {
+        "url": "https://astroweb.case.edu/ssm/papers/AJv152n157.pdf",
+        "locator": "Section 3.2.2, Eq. (1)"
+      },
+      "geometry_source": {
+        "url": "https://astroweb.case.edu/SPARC/SPARC_Lelli2016c.mrt",
+        "locator": "Table 1, NGC2403"
+      },
+      "nuisance_inputs": [
+        "Shared inclination and distance",
+        "Stellar mass-to-light ratio",
+        "Halo and noncircular-motion model"
+      ]
+    },
+    {
+      "id": "structure.sparc.ngc2403_vrot_r20p87",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "NGC2403 circular rotation speed at adopted radius 20.87 kpc (SPARC)",
+      "value": 134.0,
+      "uncertainty": 3.12,
+      "units": "km/s",
+      "source": {
+        "citation": "Lelli, McGaugh and Schombert, AJ 152, 157 (2016), machine-readable Table 2",
+        "year": 2016,
+        "url": "https://astroweb.case.edu/SPARC/MassModels_Lelli2016c.mrt",
+        "locator": "NGC2403: radii 1.06, 9.94, 20.87 kpc; data lines 760, 801, 823; DOI 10.3847/0004-6256/152/6/157"
+      },
+      "tests": "Galaxy rotation from the rising inner curve through the extended outer curve.",
+      "reference": {
+        "value": null,
+        "uncertainty": null,
+        "status": "open",
+        "source": {
+          "citation": "Lelli, McGaugh and Schombert, AJ 152, 157 (2016), machine-readable Table 2",
+          "year": 2016,
+          "url": "https://astroweb.case.edu/SPARC/MassModels_Lelli2016c.mrt",
+          "locator": "NGC2403: radii 1.06, 9.94, 20.87 kpc; data lines 760, 801, 823; DOI 10.3847/0004-6256/152/6/157"
+        },
+        "note": "No independent LCDM halo-plus-baryon velocity prediction with propagated geometry, stellar mass-to-light and halo uncertainties is imported. A fit to this rotation curve would be an input-dependent fit, not an independent prediction."
+      },
+      "correlated_with": [
+        "structure.sparc.ngc2403_vrot_r1p06",
+        "structure.sparc.ngc2403_vrot_r9p94"
+      ],
+      "likelihood_group": "structure.sparc.ngc2403_rotation",
+      "note": "Published rotation error combines formal fitting error and one quarter of the approaching/receding speed difference in quadrature; excludes inclination systematics. All three radii share geometry and data reduction, so no independent chi-square sum is formed.",
+      "physical_domain": {
+        "minimum": 0
+      },
+      "radius_kpc": 20.87,
+      "adopted_geometry": {
+        "distance_Mpc": 3.16,
+        "distance_uncertainty_Mpc": 0.16,
+        "inclination_deg": 63,
+        "inclination_uncertainty_deg": 3
+      },
+      "error_convention_source": {
+        "url": "https://astroweb.case.edu/ssm/papers/AJv152n157.pdf",
+        "locator": "Section 3.2.2, Eq. (1)"
+      },
+      "geometry_source": {
+        "url": "https://astroweb.case.edu/SPARC/SPARC_Lelli2016c.mrt",
+        "locator": "Table 1, NGC2403"
+      },
+      "nuisance_inputs": [
+        "Shared inclination and distance",
+        "Stellar mass-to-light ratio",
+        "Halo and noncircular-motion model"
+      ]
+    },
+    {
+      "id": "cosmology.act_dr6_a2pt_2026",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "ACT DR6 ACT-lite reanalysis: primary-spectrum CMB lensing-smoothing consistency amplitude A_2pt",
+      "value": 1.02,
+      "uncertainty": null,
+      "units": "1",
+      "source": {
+        "citation": "Camphuis et al., SPT-3G D1 cosmological analysis, arXiv:2506.20707v2 (2026)",
+        "year": 2026,
+        "url": "https://arxiv.org/html/2506.20707v2#S7.SS2.SSS3",
+        "locator": "Section VII.2.3, Figure 22 table, T&E column; 68% marginalized intervals"
+      },
+      "tests": "Consistency of CMB lensing smoothing with that predicted from the primary-spectrum cosmological parameters.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Camphuis et al., SPT-3G D1 cosmological analysis, arXiv:2506.20707v2 (2026)",
+          "year": 2026,
+          "url": "https://arxiv.org/html/2506.20707v2#S7.SS2.SSS3",
+          "locator": "Section VII.2.3, Figure 22 table, T&E column; 68% marginalized intervals"
+        },
+        "note": "In the source baseline LCDM consistency test, the lensing spectrum is calculated from the same cosmological parameters as the unlensed CMB, so its additional A_2pt scaling is exactly one. An arbitrary theory requires the corresponding spectrum-level analysis."
+      },
+      "correlated_with": [
+        "cosmology.spt3g_d1_a2pt_2026",
+        "cosmology.tau",
+        "cosmology.theta_mc_100"
+      ],
+      "likelihood_group": "cosmology.act_spt2026.primary_lensing_summaries",
+      "note": "T&E only; excludes lensing-reconstruction phi-phi likelihood. Source gives a 68% marginalized interval, not a posterior SD, so no Gaussian pull is inferred. Shared Planck PR4 tau prior and overlapping CMB sky prevent independent combination. This ACT reanalysis differs from the original ACT DR6 Sroll2-conditioned result and is not an extra independent ACT dataset.",
+      "confidence_level": 0.68,
+      "reported_interval": {
+        "minimum": 0.96,
+        "maximum": 1.08,
+        "kind": "68% marginalized credible interval"
+      },
+      "nuisance_inputs": [
+        "Shared Planck PR4 optical-depth prior tau=0.051 +/- 0.006",
+        "Foreground, beam and calibration marginalization",
+        "Source baseline cosmological model"
+      ]
+    },
+    {
+      "id": "cosmology.spt3g_d1_a2pt_2026",
+      "area": "cosmology",
+      "part": "B",
+      "quantity": "SPT-3G D1: primary-spectrum CMB lensing-smoothing consistency amplitude A_2pt",
+      "value": 0.991,
+      "uncertainty": null,
+      "units": "1",
+      "source": {
+        "citation": "Camphuis et al., SPT-3G D1 cosmological analysis, arXiv:2506.20707v2 (2026)",
+        "year": 2026,
+        "url": "https://arxiv.org/html/2506.20707v2#S7.SS2.SSS3",
+        "locator": "Section VII.2.3, Figure 22 table, T&E column; 68% marginalized intervals"
+      },
+      "tests": "Consistency of CMB lensing smoothing with that predicted from the primary-spectrum cosmological parameters.",
+      "reference": {
+        "value": 1,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "Camphuis et al., SPT-3G D1 cosmological analysis, arXiv:2506.20707v2 (2026)",
+          "year": 2026,
+          "url": "https://arxiv.org/html/2506.20707v2#S7.SS2.SSS3",
+          "locator": "Section VII.2.3, Figure 22 table, T&E column; 68% marginalized intervals"
+        },
+        "note": "In the source baseline LCDM consistency test, the lensing spectrum is calculated from the same cosmological parameters as the unlensed CMB, so its additional A_2pt scaling is exactly one. An arbitrary theory requires the corresponding spectrum-level analysis."
+      },
+      "correlated_with": [
+        "cosmology.act_dr6_a2pt_2026",
+        "cosmology.tau",
+        "cosmology.theta_mc_100"
+      ],
+      "likelihood_group": "cosmology.act_spt2026.primary_lensing_summaries",
+      "note": "T&E only; excludes lensing-reconstruction phi-phi likelihood. Source gives a 68% marginalized interval, not a posterior SD, so no Gaussian pull is inferred. Shared Planck PR4 tau prior and overlapping CMB sky prevent independent combination.",
+      "confidence_level": 0.68,
+      "reported_interval": {
+        "minimum": 0.891,
+        "maximum": 1.074,
+        "kind": "68% marginalized credible interval"
+      },
+      "nuisance_inputs": [
+        "Shared Planck PR4 optical-depth prior tau=0.051 +/- 0.006",
+        "Foreground, beam and calibration marginalization",
+        "Source baseline cosmological model"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+48 cutoffs, N in [1.00e+06, 1.00e+09]; max |exact check| = 8.3e-09
+
+== 1. pieces of N m(N) - 1, rms / N^(1/2) and growth exponent
+   N m(N) - 1                 rms/sqrtN = 0.1714   exponent 0.410
+   M(N)/2  (frequency 0)      rms/sqrtN = 0.0857   exponent 0.407
+   F  (d <= sqrt N)           rms/sqrtN = 0.0023   exponent 0.306
+   L  (d > sqrt N)            rms/sqrtN = 0.0855   exponent 0.415
+   corr(L, N m - 1) = 0.9973   corr(M/2, N m - 1) = 0.9971
+
+== 2. regions in the (h, d) plane: content on each side, rms / N^(1/4) and exponent
+      (the complement of a region = L - region; its rms is compared with N^(1/4))
+   I(1/4) : inside rms/sqrtN = 0.0858 (exp 0.417),  outside rms/N^(1/4) = 0.246 (exp 0.244),  share of L = 1.0076
+   I(1)   : inside rms/sqrtN = 0.0855 (exp 0.415),  outside rms/N^(1/4) = 0.147 (exp 0.302),  share of L = 1.0012
+   I(4)   : inside rms/sqrtN = 0.0859 (exp 0.415),  outside rms/N^(1/4) = 0.091 (exp 0.278),  share of L = 1.0020
+
+== 3. single frequencies h = 1..64 on the long range: smooth side (d >= sqrt(hN)) vs oscillating side
+    h   rms(smooth)/sqrtN  rms(osc)/N^(1/4)  share of L (regression)  corr with L
+     1      0.1727          0.0000            1.4862         0.630
+     2      0.1025          0.0631           -0.6873        -0.447
+     3      0.0663          0.0522           -0.0748        -0.080
+     4      0.0487          0.0469           -0.0063         0.001
+     5      0.0353          0.0403            0.2265         0.360
+     6      0.0293          0.0381           -0.0437        -0.123
+     8      0.0202          0.0243            0.0345         0.126
+    12      0.0173          0.0225            0.0326         0.162
+    16      0.0100          0.0217           -0.0437        -0.292
+    24      0.0076          0.0126           -0.0350        -0.304
+    32      0.0063          0.0112           -0.0068        -0.062
+    48      0.0029          0.0098           -0.0060        -0.192
+    64      0.0032          0.0057           -0.0034        -0.060
+   sum h<=H: smooth rms/sqrtN = 0.0903, osc rms/N^(1/4) = 0.1290 (exp 0.261)
+   triangle loss: rms(sum_h |W_h|) / rms(L) (h <= H) = 10.26
+
+== 4. dyadic bands [2^j, 2^(j+1)) on the long range (N >= 1e8 subset)
+   tail above 2^31: max |tail| = 1.96e-02
+    j   band       rms/sqrtN   share of L   corr with L   rms * 2^(j/2)/sqrtN
+    0  [1, 2)              0.1898      1.5025       0.614       0.190
+    1  [2, 4)              0.1643     -0.8565      -0.438       0.232
+    2  [4, 8)              0.0870      0.3686       0.374       0.174
+    3  [8, 16)             0.0494      0.0258       0.060       0.140
+    4  [16, 32)            0.0342      0.0478       0.090       0.137
+    5  [32, 64)            0.0245     -0.0419      -0.098       0.139
+    6  [64, 128)           0.0175     -0.1065      -0.384       0.140
+    7  [128, 256)          0.0087      0.0629       0.538       0.099
+    8  [256, 512)          0.0092     -0.0126      -0.080       0.147
+    9  [512, 1024)         0.0066     -0.0052      -0.123       0.149
+   10  [1024, 2048)        0.0038      0.0173       0.347       0.121
+   11  [2048, 4096)        0.0037     -0.0069      -0.154       0.167
+   12  [4096, 8192)        0.0021      0.0004      -0.010       0.134
+   13  [8192, 16384)       0.0010      0.0063       0.464       0.093
+   14  [16384, 32768)      0.0010      0.0011       0.084       0.125
+   15  [32768, 65536)      0.0008      0.0003       0.047       0.148
+   16  [65536, 131072)     0.0006     -0.0042      -0.532       0.152
+   17  [131072, 262144)    0.0004      0.0002      -0.007       0.141
+   18  [262144, 524288)    0.0004      0.0012       0.213       0.186
+   19  [524288, 1048576)   0.0002     -0.0001      -0.041       0.111
+   20  [1048576, 2097152)   0.0001     -0.0000       0.008       0.117
+   21  [2097152, 4194304)   0.0001     -0.0005      -0.352       0.167
+   22  [4194304, 8388608)   0.0001     -0.0001      -0.052       0.144
+   23  [8388608, 16777216)   0.0000      0.0002       0.327       0.133
+   cumulative share of L carried by bands j < J0 (N >= 1e8):
+     h < 2^1  (      2): share 1.5025,  rms(L - partial)/rms(L) = 1.9582,  rms(L - partial)/N^(1/4) = 19.220
+     h < 2^2  (      4): share 0.6460,  rms(L - partial)/rms(L) = 1.5749,  rms(L - partial)/N^(1/4) = 14.995
+     h < 2^3  (      8): share 1.0145,  rms(L - partial)/rms(L) = 0.7579,  rms(L - partial)/N^(1/4) = 7.331
+     h < 2^4  (     16): share 1.0403,  rms(L - partial)/rms(L) = 0.4186,  rms(L - partial)/N^(1/4) = 4.300
+     h < 2^5  (     32): share 1.0881,  rms(L - partial)/rms(L) = 0.4662,  rms(L - partial)/N^(1/4) = 4.459
+     h < 2^6  (     64): share 1.0462,  rms(L - partial)/rms(L) = 0.2291,  rms(L - partial)/N^(1/4) = 2.050
+     h < 2^7  (    128): share 0.9397,  rms(L - partial)/rms(L) = 0.1686,  rms(L - partial)/N^(1/4) = 1.600
+     h < 2^8  (    256): share 1.0026,  rms(L - partial)/rms(L) = 0.1370,  rms(L - partial)/N^(1/4) = 1.250
+     h < 2^10 (   1024): share 0.9847,  rms(L - partial)/rms(L) = 0.0806,  rms(L - partial)/N^(1/4) = 0.771
+     h < 2^12 (   4096): share 0.9952,  rms(L - partial)/rms(L) = 0.0348,  rms(L - partial)/N^(1/4) = 0.321
+     h < 2^16 (  65536): share 1.0033,  rms(L - partial)/rms(L) = 0.0093,  rms(L - partial)/N^(1/4) = 0.091
+     h < 2^20 (1048576): share 1.0004,  rms(L - partial)/rms(L) = 0.0020,  rms(L - partial)/N^(1/4) = 0.019
+   per N: smallest J0 with |L - bands_{<J0}| <= N^(1/4), compared with N^(1/4), N^(1/2):
+     N=1.000e+06: J0 = 5 (2^J0 = 32),  N^(1/4) = 32
+     N=1.800e+06: J0 = 6 (2^J0 = 64),  N^(1/4) = 37
+     N=3.241e+06: J0 = 7 (2^J0 = 128),  N^(1/4) = 42
+     N=5.834e+06: J0 = 7 (2^J0 = 128),  N^(1/4) = 49
+     N=1.050e+07: J0 = 7 (2^J0 = 128),  N^(1/4) = 57
+     N=1.891e+07: J0 = 8 (2^J0 = 256),  N^(1/4) = 66
+     N=3.403e+07: J0 = 7 (2^J0 = 128),  N^(1/4) = 76
+     N=6.127e+07: J0 = 4 (2^J0 = 16),  N^(1/4) = 88
+     N=1.103e+08: J0 = 6 (2^J0 = 64),  N^(1/4) = 102
+     N=1.986e+08: J0 = 11 (2^J0 = 2048),  N^(1/4) = 119
+     N=3.574e+08: J0 = 8 (2^J0 = 256),  N^(1/4) = 137
+     N=6.434e+08: J0 = 10 (2^J0 = 1024),  N^(1/4) = 159
+
+== 5. explicit formula with 300 zeros: predicted vs measured (N >= 1e8)
+   L: corr 0.9935, rms(meas - pred)/N^(1/4) = 1.117
+   band 0 [1,2): rms meas/sqrtN 0.1898, pred 0.1863, corr 0.998
+   band 1 [2,4): rms meas/sqrtN 0.1643, pred 0.1657, corr 0.995
+   band 2 [4,8): rms meas/sqrtN 0.0870, pred 0.0875, corr 0.987
+   band 3 [8,16): rms meas/sqrtN 0.0494, pred 0.0485, corr 0.974
+   band 4 [16,32): rms meas/sqrtN 0.0342, pred 0.0304, corr 0.918
+   band 5 [32,64): rms meas/sqrtN 0.0245, pred 0.0192, corr 0.938
+   band 6 [64,128): rms meas/sqrtN 0.0175, pred 0.0079, corr 0.741
+   band 7 [128,256): rms meas/sqrtN 0.0087, pred 0.0016, corr 0.486
+   h= 1: rms meas/sqrtN 0.1898, pred 0.1863, corr 0.998
+   h= 2: rms meas/sqrtN 0.1127, pred 0.1153, corr 0.997
+   h= 3: rms meas/sqrtN 0.0804, pred 0.0780, corr 0.993
+   h= 4: rms meas/sqrtN 0.0482, pred 0.0448, corr 0.987
+   h= 8: rms meas/sqrtN 0.0193, pred 0.0164, corr 0.943
+   h=16: rms meas/sqrtN 0.0105, pred 0.0097, corr 0.915
+   per zero: |c_h| is largest near h = gamma/2pi; sum_h |c_h| / |sum_h c_h| grows like sqrt(gamma):
+     gamma=  14.13: gamma/2pi =   2.25, argmax_h |c_h| (h<=64) = 1,  |band sums| j=0..6: 2.15 1.09 0.27 0.10 0.05 0.02 0.01
+     gamma=  49.77: gamma/2pi =   7.92, argmax_h |c_h| (h<=64) = 1,  |band sums| j=0..6: 2.07 1.85 1.29 0.86 0.20 0.08 0.04
+     gamma= 143.11: gamma/2pi =  22.78, argmax_h |c_h| (h<=64) = 1,  |band sums| j=0..6: 2.03 1.94 1.80 1.39 1.22 0.34 0.12
+     gamma= 236.52: gamma/2pi =  37.64, argmax_h |c_h| (h<=64) = 1,  |band sums| j=0..6: 1.98 1.73 1.90 1.66 1.47 1.16 0.24
+     gamma= 396.38: gamma/2pi =  63.09, argmax_h |c_h| (h<=64) = 1,  |band sums| j=0..6: 2.01 0.66 1.07 0.27 1.34 0.73 1.01
+     gamma= 541.85: gamma/2pi =  86.24, argmax_h |c_h| (h<=64) = 1,  |band sums| j=0..6: 2.00 2.57 2.34 2.39 2.69 1.00 0.98
+
+== 6. sample cutoffs (all pieces / N^(1/2))
+   N=1.000e+06: Nm-1=+0.1996  M/2=+0.1060  F=+0.0039  L=+0.0897  I(1)=+0.0919  L-I(1)=-0.0022
+   N=3.241e+06: Nm-1=-0.3514  M/2=-0.1794  F=-0.0045  L=-0.1675  I(1)=-0.1651  L-I(1)=-0.0024
+   N=1.050e+07: Nm-1=+0.2748  M/2=+0.1333  F=+0.0003  L=+0.1412  I(1)=+0.1435  L-I(1)=-0.0023
+   N=3.403e+07: Nm-1=-0.1256  M/2=-0.0519  F=-0.0014  L=-0.0723  I(1)=-0.0716  L-I(1)=-0.0007
+   N=1.103e+08: Nm-1=-0.3432  M/2=-0.1743  F=+0.0014  L=-0.1703  I(1)=-0.1684  L-I(1)=-0.0020
+   N=3.574e+08: Nm-1=+0.2153  M/2=+0.1077  F=-0.0017  L=+0.1094  I(1)=+0.1097  L-I(1)=-0.0003
+   N=1.000e+09: Nm-1=+0.0100  M/2=-0.0035  F=+0.0012  L=+0.0124  I(1)=+0.0139  L-I(1)=-0.0015

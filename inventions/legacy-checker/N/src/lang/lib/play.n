@@ -1,0 +1,63 @@
+-- The movie: a static statement is a universe, and a proof is pressing play (Pedro, 2026-11-05).
+-- A frame is the whole universe at a tick:
+--   frame(T, F, Cs, K, A)   tick T draws the flower F; Cs are the clocks and K counts the births
+--                           (S1, S2); A is the pull on the observer: the arrows (S3) of everything
+--                           drawn within reach, the ticks up to now (S4: the sum over every center
+--                           within reach).
+-- play is the only rule that moves the universe: one tick. Inside a tick every clock clicks at once
+-- (play.click, then S1's own click rules); what comes home is drawn, or where nothing comes home a
+-- center is born (S2); and the drawn flower's arrows join the pull.
+-- Laws that hold in every frame come from the movie's own induction (frame.induct, generated): what
+-- holds at the first frame and survives one tick holds in every frame.
+module play
+uses universe
+mark frame
+
+rule play.start (force): |- frame((), (), (), (), (pos))
+rule play.click (time): frame(T, F, (Cs...), K, A) |- adv(T, (), (Cs...), (), K)
+rule play.home (force): frame(T, F, (Cs...), K, A), pre((T), (Q Ps...), (Ds...), K) |- frame((T), (Q Ps...), (Ds...), K, (A* dsg((Q Ps...))*))
+rule play.birth (force): frame(T, F, (Cs...), K, A), pre((T), (), (Ds...), K), frame(K, W, Es, J, B) |- frame((T), (W), (Ds... clock(W, (T), dig((), dig((()), nil)))), (K), (A* dsg((W))*))
+inductive frame by play.start, play.home, play.birth
+
+-- ---- a drawn flower that is not the lone center has balanced arrows (tick.balance) ----
+theorem drawn.bal.home: eq((Q Ps...), ()), not(eq((Q Ps...), ())) |- balanced(dsg((Q Ps...)))
+proof
+  1: absurd {A := eq((Q Ps...), ()); B := balanced(dsg((Q Ps...)))} (h1, h2)
+qed
+
+theorem drawn.bal.same: balanced(dsg((Q Ps...))), not(eq((Q Ps...), ())) |- balanced(dsg((Q Ps...)))
+proof
+  1: id {A := balanced(dsg((Q Ps...)))}
+  2: mp {A := balanced(dsg((Q Ps...))); B := balanced(dsg((Q Ps...)))} (h1, 1)
+qed
+
+theorem drawn.bal: |- balanced(dsg((Q Ps...)))
+proof
+  1: tick.balance {Z := (Q Ps...)}
+  2: petal.not.home {X := Q; Xs := {Ps...}}
+  3: or.elim {A := eq((Q Ps...), ()); B := balanced(dsg((Q Ps...))); C := balanced(dsg((Q Ps...)))} (1, drawn.bal.home[2], drawn.bal.same[2])
+qed
+
+-- ---- what survives every tick: the pull of everything within reach is exactly home ----
+-- Classically: sum over all n <= N of sum_{d|n} mu(d) is 1, at every tick N (085's whole universe).
+theorem pull.c1: |- balanced(((pos)* neg))
+proof
+  1: whole.c1 {}
+qed
+
+theorem pull.c2: frame(Tc2, Fc2, (Csc2...), Kc2, Ac2), pre((Tc2), (Qc2 Psc2...), (Dsc2...), Kc2), balanced((Ac2* neg)) |- balanced(((Ac2* dsg((Qc2 Psc2...))*)* neg))
+proof
+  1: drawn.bal {Q := Qc2; Ps := {Psc2...}}
+  2: bal.union {X := (Ac2* neg); Y := dsg((Qc2 Psc2...))} (h3, 1)
+qed
+
+theorem pull.c3: frame(Tc3, Fc3, (Csc3...), Kc3, Ac3), pre((Tc3), (), (Dsc3...), Kc3), frame(Kc3, Wc3, Esc3, Jc3, Bc3), balanced((Ac3* neg)), balanced((Bc3* neg)) |- balanced(((Ac3* dsg((Wc3))*)* neg))
+proof
+  1: drawn.bal {Q := Wc3; Ps := {}}
+  2: bal.union {X := (Ac3* neg); Y := dsg((Wc3))} (h4, 1)
+qed
+
+theorem pull.home: frame(T, F, Cs, K, A) |- balanced((A* neg))
+proof
+  1: frame.induct {Ind := balanced((_0* neg)); Z1 := T; Z2 := F; Z3 := Cs; Z4 := K; Z5 := A; Tc2 := Tc2; Fc2 := Fc2; Csc2 := {Csc2...}; Kc2 := Kc2; Ac2 := Ac2; Qc2 := Qc2; Psc2 := {Psc2...}; Dsc2 := {Dsc2...}; Tc3 := Tc3; Fc3 := Fc3; Csc3 := {Csc3...}; Kc3 := Kc3; Ac3 := Ac3; Dsc3 := {Dsc3...}; Wc3 := Wc3; Esc3 := Esc3; Jc3 := Jc3; Bc3 := Bc3} (h1, pull.c1, pull.c2, pull.c3)
+qed

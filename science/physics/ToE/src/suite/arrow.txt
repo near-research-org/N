@@ -1,0 +1,6 @@
+ field modes   orbit energy late on (mean / largest), started at 0.5
+        1      0.2516 / 0.5000
+        3      0.2207 / 0.4996
+       10      0.4815 / 0.4990
+      100      0.3710 / 0.4772
+     1000      0.0812 / 0.1425

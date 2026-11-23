@@ -1,0 +1,14 @@
+I’ll explore a few distinct mechanisms, then test a concrete candidate locally and write `research.md` with the evidence and missing steps.
+
+
+A promising route turns cancellation into an approximation problem: can weighted combinations of bounded divisibility remainders approach the constant function in square-integral norm? Their Mellin transforms give a direct link to zeta zeros. I’ll test small combinations and bound the uncomputed tail explicitly. I’m also preserving two alternatives: prime-factor sign pairings and an energy estimate for birth updates.
+
+
+The small approximation tests give full-domain squared-error upper bounds decreasing from about `0.0661` to `0.01635`, including explicit tail bounds. They do not establish convergence. Two checks also sharpen the alternatives: birth updates can increase pointwise squared force, and single-prime sign pairings face a bottleneck because every prime above half the cutoff has only `1` as a partner.
+
+
+Created [research.md](research.md), [experiment.py](experiment.py), and [results.json](results.json).
+
+Explored three mechanisms. The selected remainder-approximation route produced full-domain squared-error bounds down to **0.01635**, with explicit tail bounds. Also identified obstacles to local sign matching and pointwise birth-energy contraction.
+
+The notes give the mathematical arguments, reproducible calculations, and exact missing steps. **Convergence remains unproved; no RH proof is claimed.**

@@ -1,0 +1,11 @@
+nucleons, quark-loop magnet (a_s ~ 1, loop 0.64 fm), dE = n - p = 1.29 MeV:
+   locking distance 5.02 fm vs measured 1.4 fm (3.58x)
+nucleons, same coupling, dE = Delta - N = 293 MeV:
+   locking distance 0.823 fm vs measured 1.4 fm (0.588x)
+electron-neutrino, electric magnet (loop 386 fm), dE = 0.511 MeV:
+   locking distance 94.4 fm vs measured 0.00245 fm (3.85e+04x)
+electron-neutrino, weak contact G_F (hbar c)^3, dE = 0.511 MeV:
+   locking distance 0.0705 fm vs measured 0.00245 fm (28.8x)
+down-up quark, weak contact, dE = m_d - m_u = 2.5 MeV:
+   locking distance 0.0415 fm vs measured 0.00245 fm (17x)
+for the weak reach the contact strength needs a rhythm difference of 12.2 GeV, or the electron's difference needs a coupling 23851x weaker than the weak one: nothing we have is that size

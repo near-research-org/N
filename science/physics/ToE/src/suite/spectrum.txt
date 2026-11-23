@@ -1,0 +1,87 @@
+heavy pairs (cc̄, bb̄, bc̄): fitted on 6: m_c=2.24e+03, m_b=5.63e+03, a_s=0.685, sigma=0.5, smear=8.95, C=-900
+  pdg.s091m    bc̄ n1 L0 S0 J0:    6214 vs  6274.5 ( -1.0%)
+  pdg.m026m    cc̄ n1 L0 S0 J0:    2993 vs  2984.1 ( +0.3%)  [fit]
+  pdg.m070m    cc̄ n1 L0 S1 J1:    3154 vs  3096.9 ( +1.8%)  [fit]
+  pdg.m056m    cc̄ n1 L1 S1 J0:    3424 vs  3415.5 ( +0.2%)
+  pdg.m055m    cc̄ n1 L1 S1 J1:    3461 vs  3510.7 ( -1.4%)
+  pdg.m144m    cc̄ n1 L1 S0 J1:    3464 vs  3525.4 ( -1.7%)
+  pdg.m057m    cc̄ n1 L1 S1 J2:    3476 vs  3556.2 ( -2.3%)  [fit]
+  pdg.m059m    cc̄ n2 L0 S0 J0:    3452 vs  3637.8 ( -5.1%)
+  pdg.m071m    cc̄ n2 L0 S1 J1:    3470 vs  3686.1 ( -5.9%)
+  pdg.m053m    cc̄ n1 L2 S1 J1:    3529 vs  3773.7 ( -6.5%)
+  pdg.m171m    bb̄ n1 L0 S0 J0:    9117 vs  9398.7 ( -3.0%)
+  pdg.m049m    bb̄ n1 L0 S1 J1:    9222 vs  9460.4 ( -2.5%)  [fit]
+  pdg.m076m    bb̄ n1 L1 S1 J0:    9972 vs  9859.4 ( +1.1%)
+  pdg.m077m    bb̄ n1 L1 S1 J1:   10064 vs  9892.8 ( +1.7%)
+  pdg.m078m    bb̄ n1 L1 S1 J2:   10101 vs  9912.2 ( +1.9%)  [fit]
+  pdg.m052m    bb̄ n2 L0 S1 J1:   10076 vs 10023.4 ( +0.5%)  [fit]
+  pdg.m079m    bb̄ n2 L1 S1 J0:   10207 vs 10232.5 ( -0.2%)
+  pdg.m080m    bb̄ n2 L1 S1 J1:   10235 vs 10255.5 ( -0.2%)
+  pdg.m081m    bb̄ n2 L1 S1 J2:   10246 vs 10268.7 ( -0.2%)
+  pdg.m048m    bb̄ n3 L0 S1 J1:   10238 vs 10355.1 ( -1.1%)
+  pdg.m047m    bb̄ n4 L0 S1 J1:   10297 vs 10579.4 ( -2.7%)
+  predicted 15: typical |error| 1.4%, worst 6.5%
+one heavy, one light: fitted on 3: m_n=700, m_s=833, C=-738
+  pdg.s031m    cn̄ n1 L0 S0 J0:    1906 vs  1869.7 ( +2.0%)
+  pdg.s032m    cn̄ n1 L0 S0 J0:    1906 vs  1864.8 ( +2.2%)
+  pdg.m061m    cn̄ n1 L0 S1 J1:    2006 vs  2006.9 ( -0.0%)
+  pdg.m062m    cn̄ n1 L0 S1 J1:    2006 vs  2010.3 ( -0.2%)  [fit]
+  pdg.s034m    cs̄ n1 L0 S0 J0:    1998 vs  1968.3 ( +1.5%)
+  pdg.s074m    cs̄ n1 L0 S1 J1:    2112 vs  2112.2 ( -0.0%)  [fit]
+  pdg.m172m    cs̄ n1 L1 S1 J0:    2258 vs  2317.8 ( -2.6%)
+  pdg.m173m    cs̄ n1 L1 S1 J1:    2274 vs  2459.5 ( -7.5%)
+  pdg.m121m    cs̄ n1 L1 S0 J1:    2276 vs  2535.1 (-10.2%)
+  pdg.m148m    cs̄ n1 L1 S1 J2:    2281 vs  2569.1 (-11.2%)
+  pdg.s041m    bn̄ n1 L0 S0 J0:    5294 vs  5279.4 ( +0.3%)
+  pdg.s042m    bn̄ n1 L0 S0 J0:    5294 vs  5279.7 ( +0.3%)
+  pdg.s085m    bn̄ n1 L0 S1 J1:    5352 vs  5324.8 ( +0.5%)  [fit]
+  pdg.s086m    bs̄ n1 L0 S0 J0:    5375 vs  5366.9 ( +0.2%)
+  pdg.s087m    bs̄ n1 L0 S1 J1:    5444 vs  5415.4 ( +0.5%)
+  predicted 12: typical |error| 1.7%, worst 11.2%
+light pairs (rotating pull, quarks.py: sigma = 0.151 GeV^2, offset 0.83): leading lines fitted there, partners predicted
+  pdg.m009m0   nn̄ J1:     792 vs   775.3 ( +2.2%)  [fit]
+  pdg.m001m    nn̄ J1:     792 vs   782.7 ( +1.2%)
+  pdg.m004m    ss̄ J1:    1005 vs  1019.5 ( -1.4%)  [fit]
+  pdg.m018m1   ns̄ J1:     899 vs   891.9 ( +0.8%)  [fit]
+  pdg.m018m2   ns̄ J1:     899 vs   895.6 ( +0.4%)
+  pdg.m012m0   nn̄ J2:    1352 vs  1318.2 ( +2.6%)  [fit]
+  pdg.m005m    nn̄ J2:    1352 vs  1275.4 ( +6.0%)
+  pdg.m022m1   ns̄ J2:    1439 vs  1427.3 ( +0.9%)  [fit]
+  pdg.m022m4   ns̄ J2:    1439 vs  1432.4 ( +0.5%)
+  pdg.m015m    nn̄ J3:    1712 vs  1688.8 ( +1.4%)  [fit]
+  pdg.m016m    nn̄ J4:    2004 vs  2018.4 ( -0.7%)  [fit]
+  pdg.m060m    ns̄ J3:    1790 vs  1778.9 ( +0.6%)  [fit]
+  pdg.m035m    ns̄ J4:    2075 vs  2048.2 ( +1.3%)  [fit]
+  open: pseudoscalar K (and pi, eta, eta'): far lighter than any pair picture; axial b1, f1, K1: need the light spin-orbit rule
+
+baryons: fitted on 6 with m_n, m_s, m_c, m_b = 186, 363, 1534, 4867 MeV, magnet strength 1.8402, C = 541
+  particle.proton.mass   nnn  S=0.5:     938 vs   938.3 ( +0.0%)  [fit]
+  particle.neutron.mass  nnn  S=0.5:     938 vs   939.6 ( -0.1%)
+  pdg.s018m              nns  S=0.5:    1116 vs  1115.7 ( -0.0%)  [fit]
+  pdg.s019m              nns  S=0.5:    1220 vs  1189.4 ( +2.6%)
+  pdg.s021m              nns  S=0.5:    1220 vs  1192.6 ( +2.3%)
+  pdg.s020m              nns  S=0.5:    1220 vs  1197.5 ( +1.9%)
+  pdg.b043m_plus         nns  S=1.5:    1384 vs  1382.8 ( +0.1%)
+  pdg.b043m0             nns  S=1.5:    1384 vs  1383.7 ( -0.0%)  [fit]
+  pdg.b043m_minus        nns  S=1.5:    1384 vs  1387.2 ( -0.3%)
+  pdg.s023m              ssn  S=0.5:    1358 vs  1314.9 ( +3.3%)
+  pdg.s022m              ssn  S=0.5:    1358 vs  1321.7 ( +2.7%)
+  pdg.b049m0             ssn  S=1.5:    1522 vs  1531.8 ( -0.7%)
+  pdg.b049m_minus        ssn  S=1.5:    1522 vs  1535.0 ( -0.9%)
+  pdg.s024m              sss  S=1.5:    1672 vs  1672.5 ( +0.0%)  [fit]
+  pdg.s033m              nnc  S=0.5:    2286 vs  2286.5 ( +0.0%)  [fit]
+  pdg.b104m_plus_plus    nnc  S=0.5:    2474 vs  2454.0 ( +0.8%)
+  pdg.b104m_plus         nnc  S=0.5:    2474 vs  2452.7 ( +0.9%)
+  pdg.b104m0             nnc  S=0.5:    2474 vs  2453.8 ( +0.8%)
+  pdg.b115m_plus_plus    nnc  S=1.5:    2513 vs  2518.4 ( -0.2%)
+  pdg.b115m_plus         nnc  S=1.5:    2513 vs  2517.4 ( -0.2%)
+  pdg.b115m0             nnc  S=1.5:    2513 vs  2518.5 ( -0.2%)
+  pdg.s045m              nsc  S=0.5:    2542 vs  2467.8 ( +3.0%)
+  pdg.s048m              nsc  S=0.5:    2542 vs  2470.4 ( +2.9%)
+  pdg.s047m              ssc  S=0.5:    2802 vs  2695.2 ( +4.0%)
+  pdg.s068m              ccn  S=0.5:    3770 vs  3621.6 ( +4.1%)
+  pdg.s040m              nnb  S=0.5:    5620 vs  5619.6 ( +0.0%)  [fit]
+  pdg.s069m_minus        nsb  S=0.5:    5875 vs  5797.0 ( +1.3%)
+  pdg.s070m0             nsb  S=0.5:    5875 vs  5791.9 ( +1.4%)
+  pdg.s063m              ssb  S=0.5:    6144 vs  6045.8 ( +1.6%)
+baryons predicted: 23, typical |error| 1.3%, worst 4.1%

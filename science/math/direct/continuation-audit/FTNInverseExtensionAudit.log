@@ -1,0 +1,4 @@
+'FTNInverseExtensionAudit.nativeTransform_eq_existing' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNInverseExtensionAudit.native_inverse_on_initial_domain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNInverseExtensionAudit.RH_iff_inverse_extension' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNInverseExtensionAudit.RH_iff_distance_inverse_extension' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,12 @@
+ball integral check (L = 1, x = 0.05): 0.2098  vs (4 pi/3) L^2 x = 0.2094
+
+contents (omega_m) and rule -> [age Gyr | H0 | H0 t0 | CMB kyr | l_A | SN chi^2]
+  standard: unseen matter + constant Lambda:
+      13.78 |  67.5 | 0.952 |    371 |  301.9 |   685
+  Pedro's pull, unseen matter, NO Lambda:
+       0.08 | 11627.4 | 1.000 |     74 |   11.4 |   773
+  Pedro's pull, visible matter only, NO Lambda:
+       0.23 | 4303.6 | 1.000 |    179 |   16.4 |   773
+  Newton/Einstein, unseen matter, no Lambda:
+      17.23 |  37.8 | 0.666 |    371 |  333.4 |  1331
+  measured: 13.8 (standard) | 67-73 | 0.95 | 380 | 301.5 | best 681

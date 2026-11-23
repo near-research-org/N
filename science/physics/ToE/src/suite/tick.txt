@@ -1,0 +1,7 @@
+candidate ticks: Planck 5.39e-44 s, proton loop 7.02e-25 s, electron loop 1.29e-21 s
+  age in Planck   ticks: 8.070e+60 = 2^202.33
+  age in proton   ticks: 6.202e+41 = 2^138.83
+  age in electron ticks: 3.378e+38 = 2^127.99
+  hierarchy: 2^127 = 1.701e+38; the age in electron ticks is 2^128 to -0.7%
+Dicke: a typical star lives ~ (alpha^2/alpha_G)(m_p/m_e)^2 hbar/(m_p c^2) = 0.7 Gyr (the Sun: ~10 Gyr)
+  so 'now' is set by when observers can exist: the age match is expected, not a separate law

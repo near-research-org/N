@@ -1,0 +1,15 @@
+S5's locking threshold with a real coupling, native in N1 (src/lang/lib/lock.n1 has S5 on every clock).
+mm.lockthreshold, written in set.mm's vocabulary (its Metamath proof is src/lang/mm/lock_threshold.mm):
+  |- ( ( D e. RR /\ K e. RR /\ 0 < K ) ->
+       ( E. x e. RR ( D - ( ( 2 x. K ) x. ( sin ` x ) ) ) = 0 <-> ( abs ` D ) <_ ( 2 x. K ) ) )
+For a real rhythm difference D and a real coupling K > 0, a real phase x with D - 2K sin x = 0 exists
+exactly when |D| <= 2K: the statement of the imported Lean fact import.N.Force.locks_iff
+(ToE/src/force/Force.lean), which this replaces. Forward: |D| = 2K |sin x| <= 2K (abssinbd).
+Backward: |D/2K| <= 1, so D/2K is in [-1, 1], arcsin(D/2K) is real (asinrecl) and its sine is D/2K
+(sinasin). The module is that theorem's whole dependency cone in set.mm: 523 axioms, definitions and
+syntax axioms, N1's four helper rules, and 7,362 theorems with every step of their proofs, all checked
+by N1's kernel (python3 src/lang/n1.py check lock_threshold). The digest above is of set.mm (commit
+bb40d1b, sha256 7d332a1e...) followed by mm/lock_threshold.mm. Regenerate, from src/lang:
+  cat set.mm mm/lock_threshold.mm > lock.mm
+  python3 -B tactics/import_mm.py lock.mm --only lockthreshold --write lock_threshold 8000 \
+      --note mm/lock_threshold.note

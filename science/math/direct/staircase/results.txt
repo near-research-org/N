@@ -1,0 +1,50 @@
+1. spin(n) = sum over earlier stranger ticks a of the projection cos(tau a/n)
+   n = 1..3000: largest |sum of projections - mu(n)| = 3.39e-12; turning parts cancel to 4.36e-13
+   n = 4: effects [0.0, -0.0] -> total 0.0 (mu = 0)
+   n = 5: effects [0.309, -0.809, -0.809, 0.309] -> total -1.0 (mu = -1)
+   n = 6: effects [0.5, 0.5] -> total 1.0 (mu = 1)
+   n = 12: effects [0.866, -0.866, -0.866, 0.866] -> total 0.0 (mu = 0)
+   n = 30: effects [0.978, 0.105, -0.669, -0.914, -0.914, -0.669, 0.105, 0.978] -> total -1.0 (mu = -1)
+2. where each value comes from (one ball p)
+   p = 2: whole lap 1.2e-16, lap without home -1.000000, depth two 1.2e-16
+   p = 3: whole lap 4.0e-16, lap without home -1.000000, depth two 5.7e-16
+   p = 5: whole lap 1.6e-16, lap without home -1.000000, depth two 1.6e-15
+   p = 7: whole lap 1.6e-16, lap without home -1.000000, depth two 3.9e-15
+   p = 11: whole lap 8.0e-16, lap without home -1.000000, depth two 5.6e-15
+3. the walk is the total arrow of the stranger pairs (Farey arrows)
+   reach 10: 32 arrows, total arrow -1.000000 (walk = -1); random arrows would give ~6; K^(1/4) = 2.4
+   reach 100: 3044 arrows, total arrow +1.000000 (walk = 1); random arrows would give ~55; K^(1/4) = 7.4
+   reach 1000: 304192 arrows, total arrow +2.000000 (walk = 2); random arrows would give ~552; K^(1/4) = 23.5
+   reach 2000: 1216588 arrows, total arrow +5.000000 (walk = 5); random arrows would give ~1103; K^(1/4) = 33.2
+   reach 4000: 4863602 arrows, total arrow -9.000000 (walk = -9); random arrows would give ~2205; K^(1/4) = 47.0
+4. pair form among the arrows: sum over pairs of cos(angle between) = (walk^2 - K)/2
+   reach 30: 278 arrows, pair sum -134.500000, (walk^2 - K)/2 = -134.5, perfectly even sky = -139.0
+   reach 60: 1102 arrows, pair sum -550.500000, (walk^2 - K)/2 = -550.5, perfectly even sky = -551.0
+5. the single effects are continuous; only the totals are +1, -1, 0
+   reach 1000: 304191 effects; attract 152093, repel 152098, exactly orthogonal 2; exactly +1/-1/0: 3
+6. does a force that turns the clocks keep the births? (births = primes when it does)
+   turn  strength 0       home tolerance 0.001: births are the primes up to 60
+   turn  strength 0       home tolerance 0.1: births are the primes up to 60
+   turn  strength 0.0001  home tolerance 0.001: births are the primes up to 60
+   turn  strength 0.0001  home tolerance 0.1: births are the primes up to 60
+   turn  strength 0.001   home tolerance 0.001: first wrong birth at tick 8
+   turn  strength 0.001   home tolerance 0.1: births are the primes up to 60
+   turn  strength 0.01    home tolerance 0.001: first wrong birth at tick 4
+   turn  strength 0.01    home tolerance 0.1: first wrong birth at tick 59
+   turn  strength 0.1     home tolerance 0.001: first wrong birth at tick 4
+   turn  strength 0.1     home tolerance 0.1: first wrong birth at tick 9
+   speed strength 0.0001  home tolerance 0.001: births are the primes up to 60
+   speed strength 0.0001  home tolerance 0.1: births are the primes up to 60
+   speed strength 0.001   home tolerance 0.001: first wrong birth at tick 15
+   speed strength 0.001   home tolerance 0.1: births are the primes up to 60
+   speed strength 0.01    home tolerance 0.001: first wrong birth at tick 4
+   speed strength 0.01    home tolerance 0.1: first wrong birth at tick 59
+   speed strength 0.1     home tolerance 0.001: first wrong birth at tick 4
+   speed strength 0.1     home tolerance 0.1: first wrong birth at tick 8
+7. log clock: total projection of the prime arrows p^(-i g), sum over p <= X of cos(g log p)/sqrt(p)
+   at zero height 14.134725: -3.02
+   at zero height 21.02204: -4.46
+   at zero height 25.010858: -3.27
+   at zero height 30.424876: -1.86
+   at zero height 32.935062: -2.82
+   over heights 10..35: mean -0.03, min -5.49 at 14.25, max +4.34

@@ -1,0 +1,2 @@
+'FTNRemoveExcludedPoint.inverse_tends_zero_at_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNRemoveExcludedPoint.RH_iff_full_continuation' depends on axioms: [propext, Classical.choice, Quot.sound]

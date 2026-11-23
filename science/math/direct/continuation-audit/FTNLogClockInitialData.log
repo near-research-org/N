@@ -1,0 +1,2 @@
+'FTNLogClockInitialData.transform_eq_log_clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNLogClockInitialData.RH_iff_log_clock_data' depends on axioms: [propext, Classical.choice, Quot.sound]

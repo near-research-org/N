@@ -1,0 +1,7 @@
+/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationRates.lean:67:20: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationRates.lean:84:27: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNReadLocationRates.lean:84:38: warning: `if_pos` has been deprecated: Use `ite_eq_left` instead
+'FTNReadLocationRates.paired_location' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNReadLocationRates.reading_integrable' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNReadLocationRates.position_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNReadLocationRates.truncated_distance_continuous' depends on axioms: [propext, Classical.choice, Quot.sound]

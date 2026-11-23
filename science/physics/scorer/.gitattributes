@@ -1,0 +1,2 @@
+# Preserve official source snapshots byte-for-byte, including fixed-width padding.
+catalogue/sources/* -whitespace

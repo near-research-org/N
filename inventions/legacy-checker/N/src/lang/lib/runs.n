@@ -1,0 +1,111 @@
+-- Finite paths for a tagged transition relation. No rule asserts that a path terminates.
+module runs
+uses logic
+mark step runs terminal
+function runmap
+
+rule runs.refl (library): |- runs(R, X, X)
+rule runs.cons (library): step(R, X, Y), runs(R, Y, Z) |- runs(R, X, Z)
+inductive runs by runs.refl, runs.cons
+
+theorem runs.single: step(R, X, Y) |- runs(R, X, Y)
+proof
+  1: runs.refl {R := R; X := Y}
+  2: runs.cons {R := R; X := X; Y := Y; Z := Y} (h1, 1)
+qed
+
+theorem runs.compose.c1: |- all(imp(runs(Rc1, Xc1, _), runs(Rc1, Xc1, _)))
+proof
+  1: id {A := runs(Rc1, Xc1, W)}
+  2: all.intro {P := imp(runs(Rc1, Xc1, _), runs(Rc1, Xc1, _)); X := W} (1)
+qed
+
+theorem runs.compose.c2.use: runs(Rc2, Zc2, W), step(Rc2, Xc2, Yc2), runs(Rc2, Yc2, Zc2), all(imp(runs(Rc2, Zc2, _), runs(Rc2, Yc2, _))) |- runs(Rc2, Xc2, W)
+proof
+  1: all.elim {P := imp(runs(Rc2, Zc2, _), runs(Rc2, Yc2, _)); T := W} (h4)
+  2: mp {A := runs(Rc2, Zc2, W); B := runs(Rc2, Yc2, W)} (h1, 1)
+  3: runs.cons {R := Rc2; X := Xc2; Y := Yc2; Z := W} (h2, 2)
+qed
+
+theorem runs.compose.c2: step(Rc2, Xc2, Yc2), runs(Rc2, Yc2, Zc2), all(imp(runs(Rc2, Zc2, _), runs(Rc2, Yc2, _))) |- all(imp(runs(Rc2, Zc2, _), runs(Rc2, Xc2, _)))
+proof
+  1: ded {A := runs(Rc2, Zc2, W); B := runs(Rc2, Xc2, W)} (runs.compose.c2.use[h1, h2, h3])
+  2: all.intro {P := imp(runs(Rc2, Zc2, _), runs(Rc2, Xc2, _)); X := W} (1)
+qed
+
+theorem runs.compose: runs(R, A, B), runs(R, B, C) |- runs(R, A, C)
+proof
+  1: runs.induct {Ind := all(imp(runs(_3, _1, _0), runs(_3, _2, _0))); Z1 := R; Z2 := A; Z3 := B; Rc1 := Rc1; Xc1 := Xc1; Rc2 := Rc2; Xc2 := Xc2; Yc2 := Yc2; Zc2 := Zc2} (h1, runs.compose.c1, runs.compose.c2)
+  2: all.elim {P := imp(runs(R, B, _), runs(R, A, _)); T := C} (1)
+  3: mp {A := runs(R, B, C); B := runs(R, A, C)} (h2, 2)
+qed
+
+-- A supplied map preserving each step also preserves every finite path.
+theorem runs.simulation.c1: |- imp(all(all(imp(step(Rc1, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(S, runmap(F, Xc1), runmap(F, Xc1)))
+proof
+  1: runs.refl {R := S; X := runmap(F, Xc1)}
+  2: ax1 {A := runs(S, runmap(F, Xc1), runmap(F, Xc1)); B := all(all(imp(step(Rc1, _1, _0), step(S, runmap(F, _1), runmap(F, _0)))))}
+  3: mp {A := runs(S, runmap(F, Xc1), runmap(F, Xc1)); B := imp(all(all(imp(step(Rc1, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(S, runmap(F, Xc1), runmap(F, Xc1)))} (1, 2)
+qed
+
+theorem runs.simulation.c2.use: all(all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), step(Rc2, Xc2, Yc2), runs(Rc2, Yc2, Zc2), imp(all(all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(S, runmap(F, Yc2), runmap(F, Zc2))) |- runs(S, runmap(F, Xc2), runmap(F, Zc2))
+proof
+  1: all.elim {P := all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0)))); T := Xc2} (h1)
+  2: all.elim {P := imp(step(Rc2, Xc2, _), step(S, runmap(F, Xc2), runmap(F, _))); T := Yc2} (1)
+  3: mp {A := step(Rc2, Xc2, Yc2); B := step(S, runmap(F, Xc2), runmap(F, Yc2))} (h2, 2)
+  4: mp {A := all(all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))); B := runs(S, runmap(F, Yc2), runmap(F, Zc2))} (h1, h4)
+  5: runs.cons {R := S; X := runmap(F, Xc2); Y := runmap(F, Yc2); Z := runmap(F, Zc2)} (3, 4)
+qed
+
+theorem runs.simulation.c2: step(Rc2, Xc2, Yc2), runs(Rc2, Yc2, Zc2), imp(all(all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(S, runmap(F, Yc2), runmap(F, Zc2))) |- imp(all(all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(S, runmap(F, Xc2), runmap(F, Zc2)))
+proof
+  1: ded {A := all(all(imp(step(Rc2, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))); B := runs(S, runmap(F, Xc2), runmap(F, Zc2))} (runs.simulation.c2.use[h1, h2, h3])
+qed
+
+theorem runs.simulation: all(all(imp(step(R, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(R, A, B) |- runs(S, runmap(F, A), runmap(F, B))
+proof
+  1: runs.induct {Ind := imp(all(all(imp(step(_4, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), runs(S, runmap(F, _1), runmap(F, _0))); Z1 := R; Z2 := A; Z3 := B; Rc1 := Rc1; Xc1 := Xc1; Rc2 := Rc2; Xc2 := Xc2; Yc2 := Yc2; Zc2 := Zc2} (h2, runs.simulation.c1, runs.simulation.c2)
+  2: mp {A := all(all(imp(step(R, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))); B := runs(S, runmap(F, A), runmap(F, B))} (h1, 1)
+qed
+
+-- Together with runs.simulation, this preserves a finite accepting endpoint.
+theorem runs.terminal: all(imp(terminal(T, _), terminal(U, runmap(F, _)))), terminal(T, B) |- terminal(U, runmap(F, B))
+proof
+  1: all.elim {P := imp(terminal(T, _), terminal(U, runmap(F, _))); T := B} (h1)
+  2: mp {A := terminal(T, B); B := terminal(U, runmap(F, B))} (h2, 1)
+qed
+
+theorem runs.refute.yes: P, imp(P, Q), not(Q) |- not(P)
+proof
+  1: mp {A := P; B := Q} (h1, h2)
+  2: absurd {A := Q; B := not(P)} (1, h3)
+qed
+
+theorem runs.refute.no: not(P), imp(P, Q), not(Q) |- not(P)
+proof
+  1: id {A := not(P)}
+  2: mp {A := not(P); B := not(P)} (h1, 1)
+qed
+
+theorem runs.refute: imp(P, Q), not(Q) |- not(P)
+proof
+  1: lem {A := P}
+  2: or.elim {A := P; B := not(P); C := not(P)} (1, runs.refute.yes[h1, h2], runs.refute.no[h1, h2])
+qed
+
+theorem runs.no_acceptance.at: runs(R, A, B), all(all(imp(step(R, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), all(imp(terminal(T, _), terminal(U, runmap(F, _)))), all(imp(runs(S, runmap(F, A), _), not(terminal(U, _)))) |- not(terminal(T, B))
+proof
+  1: runs.simulation {R := R; S := S; F := F; A := A; B := B} (h2, h1)
+  2: all.elim {P := imp(runs(S, runmap(F, A), _), not(terminal(U, _))); T := runmap(F, B)} (h4)
+  3: mp {A := runs(S, runmap(F, A), runmap(F, B)); B := not(terminal(U, runmap(F, B)))} (1, 2)
+  4: all.elim {P := imp(terminal(T, _), terminal(U, runmap(F, _))); T := B} (h3)
+  5: runs.refute {P := terminal(T, B); Q := terminal(U, runmap(F, B))} (4, 3)
+qed
+
+-- No finite accepting certificate transfers backwards. This alone does not assert an infinite orbit:
+-- terminal is supplied, and a transition system might have stuck nonterminal states.
+theorem runs.no_acceptance: all(all(imp(step(R, _1, _0), step(S, runmap(F, _1), runmap(F, _0))))), all(imp(terminal(T, _), terminal(U, runmap(F, _)))), all(imp(runs(S, runmap(F, A), _), not(terminal(U, _)))) |- all(imp(runs(R, A, _), not(terminal(T, _))))
+proof
+  1: ded {A := runs(R, A, B); B := not(terminal(T, B))} (runs.no_acceptance.at[h1, h2, h3])
+  2: all.intro {P := imp(runs(R, A, _), not(terminal(T, _))); X := B} (1)
+qed

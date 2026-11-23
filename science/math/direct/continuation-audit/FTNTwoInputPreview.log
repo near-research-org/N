@@ -1,0 +1,2 @@
+'FTNTwoInputPreview.RH_iff_two_input_preview' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNTwoInputPreview.field_base_change' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "entries": [
+    {
+      "id": "gravity.gwtc3.inspiral_minus1pn_deviation_2025",
+      "quantity": "Signed -1PN inspiral phase coefficient delta_phi_hat_-2 (absolute deviation, normalized by 0PN prefactor)",
+      "value": 0.0001,
+      "reported_interval": {
+        "minimum": -0.0003,
+        "maximum": 0.0007,
+        "kind": "Bayesian 90% credible interval"
+      },
+      "reported_gr_quantile": 0.4,
+      "parameter_definition": "Absolute coefficient with prefactor 3/(128 eta); not a fractional deviation from the vanishing GR -1PN coefficient.",
+      "transcription": "Table VI prints 200 times this coefficient: 0.02 +0.12 -0.08; divide central value and interval offsets by 200.",
+      "area": "gravity",
+      "part": "B",
+      "uncertainty": null,
+      "units": "1",
+      "source": {
+        "citation": "LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration, Tests of General Relativity with GWTC-3, Phys. Rev. D 112, 084080 (2025)",
+        "year": 2025,
+        "url": "https://arxiv.org/html/2112.06861v3",
+        "locator": "Section V.1, equations (4)-(5), Tables V-VI; restricted/common-deviation columns; DOI 10.1103/PhysRevD.112.084080"
+      },
+      "tests": "Parameterized gravitational-wave inspiral phasing: one deformation coefficient varied at a time.",
+      "confidence_level": 0.9,
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration, Tests of General Relativity with GWTC-3, Phys. Rev. D 112, 084080 (2025)",
+          "year": 2025,
+          "url": "https://arxiv.org/html/2112.06861v3",
+          "locator": "Section V.1, equations (4)-(5), Tables V-VI; restricted/common-deviation columns; DOI 10.1103/PhysRevD.112.084080"
+        },
+        "note": "The coefficient is defined to vanish in GR; zero is an exact null prediction, not a fitted observed value."
+      },
+      "correlated_with": [
+        "gravity.gwtc3.inspiral_0pn_deviation_2025",
+        "gravity.gwtc3.graviton_mass_bound_2025"
+      ],
+      "likelihood_group": "gravity.gwtc3.parameterized_inspiral",
+      "nuisance_inputs": [
+        "compact-binary masses, spins, orientation and distance",
+        "detector calibration and noise model",
+        "SEOBNRv4_ROM aligned-spin waveform"
+      ],
+      "note": "Restricted joint-likelihood result assumes a common coefficient across eligible GWTC-3 events; other deformation coefficients remain zero. This is not a simultaneous multi-coefficient or hierarchical population fit. The posterior median and 90% credible interval are retained; no standard deviation or Gaussian pull is inferred. Source observations overlap the other inspiral coefficient and GWTC-3 dispersion test; covariance is unavailable."
+    },
+    {
+      "id": "gravity.gwtc3.inspiral_0pn_deviation_2025",
+      "quantity": "Fractional deviation delta_phi_hat_0 in the nonspinning 0PN inspiral phase coefficient",
+      "value": 0.03,
+      "reported_interval": {
+        "minimum": 0,
+        "maximum": 0.06,
+        "kind": "Bayesian 90% credible interval"
+      },
+      "reported_gr_quantile": 0.07,
+      "parameter_definition": "Fractional deformation of the nonspinning GR 0PN coefficient in the TaylorF2 phase.",
+      "transcription": "Table VI restricted result 0.03 +0.03 -0.03. Interval endpoints inherit table rounding; the separately reported GR quantile is 7%, not a frequentist p-value.",
+      "area": "gravity",
+      "part": "B",
+      "uncertainty": null,
+      "units": "1",
+      "source": {
+        "citation": "LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration, Tests of General Relativity with GWTC-3, Phys. Rev. D 112, 084080 (2025)",
+        "year": 2025,
+        "url": "https://arxiv.org/html/2112.06861v3",
+        "locator": "Section V.1, equations (4)-(5), Tables V-VI; restricted/common-deviation columns; DOI 10.1103/PhysRevD.112.084080"
+      },
+      "tests": "Parameterized gravitational-wave inspiral phasing: one deformation coefficient varied at a time.",
+      "confidence_level": 0.9,
+      "reference": {
+        "value": 0,
+        "uncertainty": 0,
+        "status": "derived",
+        "source": {
+          "citation": "LIGO Scientific Collaboration, Virgo Collaboration and KAGRA Collaboration, Tests of General Relativity with GWTC-3, Phys. Rev. D 112, 084080 (2025)",
+          "year": 2025,
+          "url": "https://arxiv.org/html/2112.06861v3",
+          "locator": "Section V.1, equations (4)-(5), Tables V-VI; restricted/common-deviation columns; DOI 10.1103/PhysRevD.112.084080"
+        },
+        "note": "The coefficient is defined to vanish in GR; zero is an exact null prediction, not a fitted observed value."
+      },
+      "correlated_with": [
+        "gravity.gwtc3.inspiral_minus1pn_deviation_2025",
+        "gravity.gwtc3.graviton_mass_bound_2025"
+      ],
+      "likelihood_group": "gravity.gwtc3.parameterized_inspiral",
+      "nuisance_inputs": [
+        "compact-binary masses, spins, orientation and distance",
+        "detector calibration and noise model",
+        "SEOBNRv4_ROM aligned-spin waveform"
+      ],
+      "note": "Restricted joint-likelihood result assumes a common coefficient across eligible GWTC-3 events; other deformation coefficients remain zero. This is not a simultaneous multi-coefficient or hierarchical population fit. The posterior median and 90% credible interval are retained; no standard deviation or Gaussian pull is inferred. Source observations overlap the other inspiral coefficient and GWTC-3 dispersion test; covariance is unavailable."
+    }
+  ]
+}

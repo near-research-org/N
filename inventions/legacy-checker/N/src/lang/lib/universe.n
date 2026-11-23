@@ -1,0 +1,69 @@
+-- The birth rule and the arrows together: every flower the birth rule draws after the first tick has
+-- balanced arrows over its divisors. (For every reachable state: st.induct and tick.balance.)
+module universe
+uses birthrule arrows
+mark acc
+
+theorem drawn.balance.home: eq(F, ()), not(eq(F, ())) |- or(eq(T, ()), balanced(dsg(F)))
+proof
+  1: absurd {A := eq(F, ()); B := or(eq(T, ()), balanced(dsg(F)))} (h1, h2)
+qed
+
+theorem drawn.balance.bal: balanced(dsg(F)), not(eq(F, ())) |- or(eq(T, ()), balanced(dsg(F)))
+proof
+  1: or.r {A := eq(T, ()); B := balanced(dsg(F))} (h1)
+qed
+
+theorem drawn.balance.first: eq(T, ()) |- or(eq(T, ()), balanced(dsg(F)))
+proof
+  1: or.l {A := eq(T, ()); B := balanced(dsg(F))} (h1)
+qed
+
+theorem drawn.balance.later: not(eq(F, ())) |- or(eq(T, ()), balanced(dsg(F)))
+proof
+  1: tick.balance {Z := F}
+  2: or.elim {A := eq(F, ()); B := balanced(dsg(F)); C := or(eq(T, ()), balanced(dsg(F)))} (1, drawn.balance.home[h1], drawn.balance.bal[h1])
+qed
+
+-- Every state the birth rule reaches: the first tick, or a flower whose divisor arrows balance.
+theorem drawn.balance: st(T, F, Cs, K) |- or(eq(T, ()), balanced(dsg(F)))
+proof
+  1: never.empty {T := T; F := F; Cs := Cs; K := K} (h1)
+  2: or.elim {A := eq(T, ()); B := not(eq(F, ())); C := or(eq(T, ()), balanced(dsg(F)))} (1, drawn.balance.first, drawn.balance.later)
+qed
+
+-- ---- the whole universe: all divisor arrows of all drawn flowers up to a tick ----
+-- acc(T, A): A merges the divisor arrows of every flower the birth rule draws from the first tick to T.
+rule acc.one (library): |- acc((), (pos))
+rule acc.next (library): acc(T, A), st((T), F, Cs, K) |- acc((T), (A* dsg(F)*))
+inductive acc by acc.one, acc.next
+
+theorem whole.c1: |- balanced(((pos)* neg))
+proof
+  1: bal.nil {}
+  2: bal.pair {Ss := {}} (1)
+qed
+
+theorem whole.later.home: eq((Tc2), ()), balanced((Ac2* neg)) |- balanced(((Ac2* dsg(Fc2)*)* neg))
+proof
+  1: petal.not.home {X := Tc2; Xs := {}}
+  2: absurd {A := eq((Tc2), ()); B := balanced(((Ac2* dsg(Fc2)*)* neg))} (h1, 1)
+qed
+
+theorem whole.later.bal: balanced(dsg(Fc2)), balanced((Ac2* neg)) |- balanced(((Ac2* dsg(Fc2)*)* neg))
+proof
+  1: bal.union {X := (Ac2* neg); Y := dsg(Fc2)} (h2, h1)
+qed
+
+theorem whole.c2: acc(Tc2, Ac2), st((Tc2), Fc2, Csc2, Kc2), balanced((Ac2* neg)) |- balanced(((Ac2* dsg(Fc2)*)* neg))
+proof
+  1: drawn.balance {T := (Tc2); F := Fc2; Cs := Csc2; K := Kc2} (h2)
+  2: or.elim {A := eq((Tc2), ()); B := balanced(dsg(Fc2)); C := balanced(((Ac2* dsg(Fc2)*)* neg))} (1, whole.later.home[h3], whole.later.bal[h3])
+qed
+
+-- Up to every tick, the divisor arrows of all drawn flowers leave exactly one pos: home.
+-- (Classically: Σ_{n≤N} Σ_{d|n} μ(d) = Σ_d μ(d)·⌊N/d⌋ = 1.)
+theorem whole.universe: acc(T, A) |- balanced((A* neg))
+proof
+  1: acc.induct {Ind := balanced((_0* neg)); Z1 := T; Z2 := A; Tc2 := Tc2; Ac2 := Ac2; Fc2 := Fc2; Csc2 := Csc2; Kc2 := Kc2} (h1, whole.c1, whole.c2)
+qed

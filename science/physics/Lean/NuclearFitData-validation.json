@@ -1,0 +1,159 @@
+{
+  "source_sha256": "8952991cb89093d65af7db042294bbd89fcd0cfc3f7bbee795afc11d57ad6997",
+  "dataset_sha256": "cdd7ad5f1adfbc42e8ef0693ba94050dd2200dc84101e00154332205d6af3c5b",
+  "engine": "Lean",
+  "reference_engine": "Original Python/SciPy script, executed unchanged with catalogue input/output path redirection only",
+  "numerical_adaptation": "Column-scaled four-parameter normal equations with partial pivoting replace scipy.optimize.least_squares on the identical linear objective and nine training rows. No model equation or fitted feature changed.",
+  "catalogue_rows": 35,
+  "training_rows": 9,
+  "holdout_rows": 17,
+  "excluded_rows": 9,
+  "json_rows": 36,
+  "maximum_absolute_difference_keV_per_nucleon": 5.3605427865477395e-05,
+  "parity_tolerance_keV_per_nucleon": 0.0001,
+  "training_objective_difference_keV2": 3.67435859516263e-10,
+  "normal_equation_relative_residual": 4.655777799043566e-16,
+  "comparisons": [
+    {
+      "id": "nuclear.binding_per_nucleon.h2",
+      "absolute_difference_keV_per_nucleon": 5.3605427865477395e-05
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.h3",
+      "absolute_difference_keV_per_nucleon": 2.8193185016789357e-05
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.he3",
+      "absolute_difference_keV_per_nucleon": 2.8193185471536708e-05
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.he4",
+      "absolute_difference_keV_per_nucleon": 4.607130904332735e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.li6",
+      "absolute_difference_keV_per_nucleon": 1.4135974197415635e-05
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.li7",
+      "absolute_difference_keV_per_nucleon": 8.828397767501883e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.be9",
+      "absolute_difference_keV_per_nucleon": 6.233924068510532e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.b10",
+      "absolute_difference_keV_per_nucleon": 7.308553904294968e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.b11",
+      "absolute_difference_keV_per_nucleon": 4.600496140483301e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.c12",
+      "absolute_difference_keV_per_nucleon": 2.6504221750656143e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.c13",
+      "absolute_difference_keV_per_nucleon": 3.4507820600993e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.n14",
+      "absolute_difference_keV_per_nucleon": 4.321669621276669e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.o16",
+      "absolute_difference_keV_per_nucleon": 1.0236090020043775e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.o18",
+      "absolute_difference_keV_per_nucleon": 1.5607301975251175e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.ne20",
+      "absolute_difference_keV_per_nucleon": 5.364909156924114e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.na23",
+      "absolute_difference_keV_per_nucleon": 4.415414878167212e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.mg24",
+      "absolute_difference_keV_per_nucleon": 9.474388207308948e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.al27",
+      "absolute_difference_keV_per_nucleon": 2.3272878024727106e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.si28",
+      "absolute_difference_keV_per_nucleon": 1.3182070688344538e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.p31",
+      "absolute_difference_keV_per_nucleon": 7.711514626862481e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.s32",
+      "absolute_difference_keV_per_nucleon": 1.649157638894394e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.ar40",
+      "absolute_difference_keV_per_nucleon": 6.8677582021337e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.ca40",
+      "absolute_difference_keV_per_nucleon": 2.2099247871665284e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.ca48",
+      "absolute_difference_keV_per_nucleon": 1.564745616633445e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.fe56",
+      "absolute_difference_keV_per_nucleon": 2.268789103254676e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.ni58",
+      "absolute_difference_keV_per_nucleon": 2.95014979201369e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.ni62",
+      "absolute_difference_keV_per_nucleon": 1.865721060312353e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.zr90",
+      "absolute_difference_keV_per_nucleon": 2.2748954506823793e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.mo100",
+      "absolute_difference_keV_per_nucleon": 4.876364982919767e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.sn120",
+      "absolute_difference_keV_per_nucleon": 5.426991265267134e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.xe132",
+      "absolute_difference_keV_per_nucleon": 6.65095285512507e-08
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.pb208",
+      "absolute_difference_keV_per_nucleon": 9.846644388744608e-07
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.th232",
+      "absolute_difference_keV_per_nucleon": 1.6300891729770228e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.u235",
+      "absolute_difference_keV_per_nucleon": 1.1605379768298008e-06
+    },
+    {
+      "id": "nuclear.binding_per_nucleon.u238",
+      "absolute_difference_keV_per_nucleon": 1.7755164662958123e-06
+    }
+  ],
+  "numerical_limit": "Parity tolerance is a numerical implementation check, not a confidence interval or kernel-certified rounding error. Normal equations are checked numerically; exact least-squares theorems have their explicit real-valued hypotheses."
+}

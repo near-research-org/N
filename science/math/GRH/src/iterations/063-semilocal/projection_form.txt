@@ -1,0 +1,15 @@
+Exploratory finite box: X=120.0, N=600, p=2, quadrature=2400; no interval or infinite-space certificate
+comparison_sha256=0c3d7b3f9da3ea168090c4cf8cc922f878be0ee9fb15cc949bc75e2483b4b35a
+Exploratory form check T=250 J=12; no tail or infinite-space certificate
+threshold=0.5 rank=366
+support=0.6 remainder_min_exact_overlap=0.0043822874 old_sampling=-0.00306603868
+support=0.75 remainder_min_exact_overlap=0.00508544162 old_sampling=-0.00253387119
+support=0.8 remainder_min_exact_overlap=-0.0107529442 old_sampling=-0.0188714608
+support=1.0 remainder_min_exact_overlap=-0.0131097158 old_sampling=-0.0217355244
+support=1.0986 remainder_min_exact_overlap=-0.0137072852 old_sampling=-0.0234161138
+threshold=0.9999 rank=358
+support=0.6 remainder_min_exact_overlap=0.0147933791 old_sampling=-0.00306603868
+support=0.75 remainder_min_exact_overlap=0.0147029511 old_sampling=-0.00253387119
+support=0.8 remainder_min_exact_overlap=-0.00163777372 old_sampling=-0.0188714608
+support=1.0 remainder_min_exact_overlap=-0.00463592661 old_sampling=-0.0217355244
+support=1.0986 remainder_min_exact_overlap=-0.00558617641 old_sampling=-0.0234161138

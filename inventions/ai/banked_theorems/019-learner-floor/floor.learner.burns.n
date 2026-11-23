@@ -1,0 +1,5 @@
+theorem floor.learner.burns.byn1: |- lstate((), ())
+proof
+  s1: tick.one
+  s2: lstate.start {B := ()} (s1)
+qed

@@ -1,0 +1,7 @@
+theorem arrows.at.home.byn1: |- eq(arrowsto(()), pos())
+proof
+  n1: eq.refl {A := arrowsto(())}
+  n2: arrowsto.one
+  n3: eq.refl {A := pos()}
+  n4: eq.trans {A := arrowsto(()); B := pos(); C := pos()} (n2, n3)
+qed

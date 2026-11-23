@@ -1,0 +1,11 @@
+{
+  "modules": [
+    "Positions"
+  ],
+  "roots": [
+    "T",
+    "word",
+    "T_mod",
+    "word_determined"
+  ]
+}

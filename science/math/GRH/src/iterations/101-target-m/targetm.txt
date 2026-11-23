@@ -1,0 +1,13 @@
+X=120.0 N=600: 366 states
+support 0.6000: Weil min +1.2372e+00 | inf: +2.5735e-03 | inf,2 (in-phase, 063): +4.3823e-03 | inf,2' (Target M): +3.5772e-03
+support 0.7500: Weil min +9.7358e-01 | inf: -1.9648e-01 | inf,2 (in-phase, 063): +5.0854e-03 | inf,2' (Target M): -4.5615e-01
+support 0.9000: Weil min +8.7048e-01 | inf: -4.6253e-01 | inf,2 (in-phase, 063): -1.1889e-02 | inf,2' (Target M): -9.0995e-01
+support 1.0000: Weil min +8.6225e-01 | inf: -4.6810e-01 | inf,2 (in-phase, 063): -1.3110e-02 | inf,2' (Target M): -9.1978e-01
+support 1.0986: Weil min +5.1340e-01 | inf: -4.6227e-01 | inf,2 (in-phase, 063): -1.3707e-02 | inf,2' (Target M): -9.0903e-01
+X=160.0 N=800: 520 states
+support 0.6000: Weil min +1.2372e+00 | inf: -4.7044e-03 | inf,2 (in-phase, 063): -3.2399e-03 | inf,2' (Target M): -4.4423e-03
+support 0.7500: Weil min +9.7358e-01 | inf: -1.9734e-01 | inf,2 (in-phase, 063): +3.2385e-03 | inf,2' (Target M): -4.5759e-01
+support 0.9000: Weil min +8.7048e-01 | inf: -4.6317e-01 | inf,2 (in-phase, 063): -1.2420e-02 | inf,2' (Target M): -9.1126e-01
+support 1.0000: Weil min +8.6225e-01 | inf: -4.6873e-01 | inf,2 (in-phase, 063): -1.3572e-02 | inf,2' (Target M): -9.2106e-01
+support 1.0986: Weil min +5.1340e-01 | inf: -4.6288e-01 | inf,2 (in-phase, 063): -1.4139e-02 | inf,2' (Target M): -9.1028e-01
+exit 0

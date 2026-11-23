@@ -1,0 +1,32 @@
+{
+  "scope": "Exact diagnostic of the unchanged Isomorphism constructor: its stored character phase does not feed back into its time/spin/accumulated-force projection. No change to the rule or empirical interpretation is introduced.",
+  "modules": [
+    {
+      "module": "IsomorphismPhaseBlindness",
+      "role": "derived",
+      "declaration": "Benchmarks.PhaseBlindness.exists_distinct_phases_same_arithmetic",
+      "requires": [
+        "science/math/Progress/IsomorphismProjection"
+      ],
+      "description": "Equal-length reachable histories across arbitrary characters and moduli have identical time/spin/stored-force lists and identical next arithmetic updates. A concrete pair of reachable length-two histories has different character readings but the same arithmetic projection.",
+      "targets": [
+        "rh",
+        "grh"
+      ],
+      "missing_premise": "This excludes phase feedback only in the current stored arithmetic fields. Character-weighted sums and other full-history readouts may depend on phase. No characters are identified with physical states; no inference-rule change is shown necessary.",
+      "source_sha256": "f56a09de4e8b6fa914e7cdb98dc1070afe5de9c2a8c5665766d43d5397140ba8",
+      "imports_paths": [
+        ".build",
+        "science/math/Progress/.build"
+      ],
+      "repo": "science/math/Progress"
+    }
+  ],
+  "principal_results": [
+    "Benchmarks.PhaseBlindness.arithmeticProjection_eq_clockHistory",
+    "Benchmarks.PhaseBlindness.arithmeticProjection_eq_of_length",
+    "Benchmarks.PhaseBlindness.nextArithmetic_eq_of_length",
+    "Benchmarks.PhaseBlindness.arithmetic_readout_eq",
+    "Benchmarks.PhaseBlindness.exists_distinct_phases_same_arithmetic"
+  ]
+}

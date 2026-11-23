@@ -1,0 +1,2 @@
+'FTNRateSpecifiedInitialData.location_determined' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNRateSpecifiedInitialData.RH_iff_rate_specified_data' depends on axioms: [propext, Classical.choice, Quot.sound]

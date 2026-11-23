@@ -1,0 +1,108 @@
+{
+  "modules": [
+    {
+      "module": "GeometryHistory",
+      "role": "derived",
+      "declaration": "Benchmarks.Geometry.no_real_surjection_from_finite_histories",
+      "import_paths": [],
+      "description": "Existence and uniqueness of current FTN histories at each fixed character/tick; countability across finite ticks and narrowly scoped obstructions to literal fixed-history encodings. Does not rule out limits or richer interpretations.",
+      "targets": [
+        "navier-stokes-r3",
+        "navier-stokes-torus",
+        "poincare-4",
+        "hodge",
+        "yang-mills"
+      ]
+    },
+    {
+      "module": "GeometryNSProgress",
+      "role": "derived",
+      "declaration": "Benchmarks.NSProgress.uniform_solution_constant",
+      "import_paths": [
+        "science/math/Millennium/.build"
+      ],
+      "description": "Exact nonzero constant periodic solutions, zero finite-energy R3 solution, exclusion of nonzero uniform R3 data by decay, and proof that a smooth spatially uniform zero-pressure solution cannot evolve in time. Universal targets reduced to remaining data; mathematical PDE proofs, not FTN-derived empirical claims.",
+      "targets": [
+        "navier-stokes-r3",
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryBSD",
+      "role": "derived",
+      "declaration": "Benchmarks.BSD.eulerContinuation_unique",
+      "import_paths": [
+        "science/math/Millennium/.build"
+      ],
+      "description": "Uniqueness of the actual entire Euler-product continuation; uniqueness and finiteness criterion for order, and a derivative-certificate characterization of the existing rank clause. Does not prove existence or rank equality.",
+      "targets": [
+        "bsd"
+      ]
+    },
+    {
+      "module": "GeometryNSShear",
+      "role": "derived",
+      "declaration": "Benchmarks.NSShear.exists_nonconstant_periodic_solution",
+      "import_paths": [
+        "science/math/Millennium/.build"
+      ],
+      "description": "Exact nonconstant decaying sinusoidal shear solution of the existing periodic Navier–Stokes benchmark: PDE, smoothness, periodicity, admissible datum and nonconstancy. Mathematical solution family, not a derivation of fluid dynamics from FTN.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryBSDCounts",
+      "role": "derived",
+      "declaration": "Benchmarks.BSD.frobenius_trace_bounds",
+      "import_paths": [
+        "science/math/Millennium/.build"
+      ],
+      "description": "Actual finite-ring Weierstrass point count lies between 1 and q²+1, yielding q−q²≤a≤q for the existing Frobenius trace. Mathematical support for controlling the actual Euler product.",
+      "targets": [
+        "bsd"
+      ]
+    },
+    {
+      "module": "GeometryBSDNonzero",
+      "role": "derived",
+      "declaration": "Benchmarks.BSD.rankConjecture_iff_continuation_rank",
+      "import_paths": [
+        "science/math/Millennium/.build",
+        "science/math/Progress/.build"
+      ],
+      "description": "Proves the actual Euler continuation nonzero at4, hence finite analytic order at1, using finite-field point counts and summable denominator deviations. Reduces BSD to continuation existence and equality of algebraic rank with that uniquely fixed order.",
+      "targets": [
+        "bsd"
+      ]
+    },
+    {
+      "module": "GeometryHodgeCertificates",
+      "role": "derived",
+      "declaration": "Benchmarks.HodgeCertificates.mem_span_iff_finite_certificate",
+      "import_paths": [
+        "science/math/Millennium/.build",
+        "science/math/Progress/.build",
+        ".build/third_party/hodge"
+      ],
+      "description": "Actual algebraic-cycle-span membership is equivalent to an explicit finite rational coefficient certificate using the constructed cycle-component classes. No arbitrary interpretation map is assumed.",
+      "targets": [
+        "hodge"
+      ]
+    },
+    {
+      "module": "GeometryHodgeCases",
+      "role": "derived",
+      "declaration": "Benchmarks.HodgeCases.dimension_zero",
+      "import_paths": [
+        "science/math/Millennium/.build",
+        "science/math/Progress/.build",
+        ".build/third_party/hodge"
+      ],
+      "description": "Proves the actual Hodge target in codimension zero, all degrees for zero-dimensional varieties, and degrees above dimension. Supplies nonzero actual cycle certificate as a nonvacuity control. Uses exact pinned upstream Other prerequisites.",
+      "targets": [
+        "hodge"
+      ]
+    }
+  ]
+}

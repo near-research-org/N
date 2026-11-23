@@ -1,0 +1,6 @@
+a0 = c/(2 pi age) = 1.09e-10 m/s^2
+  r (Mpc)  needed g      visible gN    birth-rule g    needed/birth-rule   needed/visible
+   0.25    1.63e-10    1.16e-11      4.19e-11           3.88               14.0
+   0.50    1.43e-10    1.23e-11      4.33e-11           3.30               11.6
+   1.00    8.80e-11    8.87e-12      3.58e-11           2.46                9.9
+   2.00    4.67e-11    4.98e-12      2.59e-11           1.80                9.4

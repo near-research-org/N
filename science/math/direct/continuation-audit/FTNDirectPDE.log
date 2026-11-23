@@ -1,0 +1,3 @@
+/Users/pedroantoniovillanuevajuarez/Documents/Codex/2026-11-10/look-at-the-latest-claude-thread/work/syntax-reset/FTNDirectPDE.lean:37:30: warning: `Set.mem_setOf_eq` has been deprecated: Use `Set.mem_ofPred_eq` instead
+'FTNDirectPDE.RH_iff_direct_PDE' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNDirectPDE.rates_explicit' depends on axioms: [propext, Classical.choice, Quot.sound]

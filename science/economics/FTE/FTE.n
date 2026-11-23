@@ -1,0 +1,5 @@
+-- The fundamental theorem of economics in N: the economics core, built on the physics core (ToE).
+-- Intelligence is wealth; its statement is in src/fundamental-theorem-of-economics/STATEMENT.md. Nothing
+-- of it is stated in N yet. GE, GameTheory, AssetPricing and SocialChoice build on this module.
+module FTE
+uses ToE

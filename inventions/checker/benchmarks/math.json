@@ -1,0 +1,592 @@
+{
+  "schema_version": 1,
+  "targets": [
+    {
+      "id": "rh",
+      "name": "Riemann Hypothesis",
+      "domain": "math",
+      "family": "riemann",
+      "statement_status": "formalized",
+      "repo": "science/math/GRH",
+      "module": "RH",
+      "declaration": "riemann_hypothesis",
+      "dependencies": [],
+      "frontier": "For arbitrarily large prime bases q, bound |J q U| uniformly over all U ≥ 0, with a constant allowed to depend on q. Equivalently, bound the signed sum ∑_{n≤X} μ(n) (n^{-σ_q} - X^{-σ_q}) over all X ≥ 1, where σ_q = 1/2 + 1/q.",
+      "ftn_connection": "RH.lean proves rh_of_ftn_spin_horizon_bounded from the FTN spin walk and proves the finite-sum identity J_eq_spin_sum_sub_boundary. The analytic bridge from those uniform horizon bounds to RH imports only the retained FTN foundation transpiled from FTN.n.",
+      "sources": [
+        "inventions/n/lean/FTN.n",
+        "inventions/n/lean/FTN.lean",
+        "science/math/GRH/RH.lean"
+      ]
+    },
+    {
+      "id": "grh",
+      "name": "Dirichlet generalized Riemann Hypothesis",
+      "domain": "math",
+      "family": "riemann",
+      "statement_status": "formalized",
+      "repo": "science/math/GRH",
+      "module": "GRH",
+      "declaration": "generalized_riemann_hypothesis",
+      "dependencies": [
+        "RHBridge",
+        "Statements",
+        {
+          "repo": "science/math/Progress",
+          "module": "ArithmeticTwistedAnalytic"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ArithmeticTwistedReflection"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ArithmeticTwistedLedger"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ArithmeticTwistedGRH"
+        }
+      ],
+      "frontier": "Bound the actual signed character-weighted correlation for each fixed character and 0 < epsilon < 1/2. The large-exponent cases are closed; all analytic continuation/reflection steps remain proved.",
+      "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound.",
+      "sources": [
+        "science/math/GRH/Statements.lean"
+      ]
+    },
+    {
+      "id": "cook-levin",
+      "name": "Cook–Levin theorem (known theorem; formalization control)",
+      "domain": "math",
+      "family": null,
+      "statement_status": "formalized",
+      "repo": "science/math/PvsNP",
+      "module": "CookLevin",
+      "declaration": "cook_levin",
+      "dependencies": [
+        "Definitions",
+        "SAT",
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityParser"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityCertificates"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexitySearch"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityVerifier"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineCost"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineParserCost"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineVerifierCost"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineSimulation"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMProgram"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMTransfer"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMClear"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMChunks"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMCleanup"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMVariable"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMInitialization"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMFormula"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMTime"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMCandidate"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMMalformed"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMValid"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMCorrectness"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCells"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionBoolean"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionStackGates"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFiniteGates"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionPrimitives"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionStatement"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionBounds"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCompleteTrace"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCompleteStorage"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionComplete"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionTableau"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaTransition"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCompleteTransition"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionPacked"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionRows"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionConfigurations"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionPacking"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionPrimitiveBounds"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCompleteAssignments"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCompleteTableauStorage"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaCore"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionCompleteCore"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaInputEndpoint"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionNP"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaInputGates"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaInputShape"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaInput"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormula"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaSize"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaCoreSize"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityReductionFormulaPolynomial"
+        }
+      ],
+      "frontier": "Construct and verify a finite-alphabet TM2 program generating the explicit verifierReduction in polynomially many actual transitions. Its full accepting-tableau semantic equivalence and serialized polynomial output size are proved; SAT membership in NP is proved.",
+      "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law.",
+      "sources": [
+        "science/math/PvsNP/Definitions.lean"
+      ]
+    },
+    {
+      "id": "pvsnp",
+      "name": "P is not equal to NP",
+      "domain": "math",
+      "family": "p-vs-np",
+      "statement_status": "formalized",
+      "repo": "science/math/PvsNP",
+      "module": "PvsNP",
+      "declaration": "p_ne_np",
+      "dependencies": [
+        "Definitions",
+        "SAT",
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityParser"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityCertificates"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexitySearch"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityVerifier"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineCost"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineParserCost"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineVerifierCost"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityMachineSimulation"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMProgram"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMTransfer"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMClear"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMChunks"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMCleanup"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMVariable"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMInitialization"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMFormula"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMTime"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMCandidate"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMMalformed"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMValid"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "ComplexityTMCorrectness"
+        }
+      ],
+      "frontier": "SAT is a verified NP language. Under the negated target P=NP, the proof extracts an actual finite-alphabet polynomial-time SAT decider; the remaining task is a lower bound contradicting that decider.",
+      "ftn_connection": "No FTN machine/cost interpretation yet; importing FTN is not a complexity-theoretic bridge.",
+      "sources": [
+        "science/math/PvsNP/Definitions.lean"
+      ]
+    },
+    {
+      "id": "navier-stokes-r3",
+      "name": "Unforced 3D Navier–Stokes global smoothness on R3",
+      "domain": "math",
+      "family": "navier-stokes",
+      "statement_status": "formalized",
+      "repo": "science/math/Millennium",
+      "module": "NavierStokesR3",
+      "declaration": "Benchmarks.navier_stokes_R3",
+      "dependencies": [
+        "NavierStokesDefinitions"
+      ],
+      "frontier": "Construct globally smooth velocity and pressure with bounded energy for every admissible datum. No surgery.",
+      "ftn_connection": "No velocity/pressure/viscosity interpretation or PDE limit derived from FTN.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Millennium/NavierStokes.lean"
+      ]
+    },
+    {
+      "id": "navier-stokes-torus",
+      "name": "Unforced 3D Navier–Stokes global smoothness on the torus",
+      "domain": "math",
+      "family": "navier-stokes",
+      "statement_status": "formalized",
+      "repo": "science/math/Millennium",
+      "module": "NavierStokesTorus",
+      "declaration": "Benchmarks.navier_stokes_torus",
+      "dependencies": [
+        "NavierStokesDefinitions"
+      ],
+      "frontier": "Construct globally smooth periodic velocity and pressure for every admissible datum. No surgery.",
+      "ftn_connection": "No velocity/pressure/viscosity interpretation or PDE limit derived from FTN.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Millennium/NavierStokes.lean"
+      ]
+    },
+    {
+      "id": "poincare-4",
+      "name": "Smooth four-dimensional Poincaré conjecture",
+      "domain": "math",
+      "family": "poincare",
+      "statement_status": "formalized",
+      "repo": "science/math/Millennium",
+      "module": "Poincare4",
+      "declaration": "Benchmarks.smooth_poincare_four",
+      "dependencies": [
+        "PoincareDefinitions"
+      ],
+      "frontier": "Construct a diffeomorphism from the given homotopy equivalence to S4.",
+      "ftn_connection": "No smooth manifold, differentiable structure, or equivalence derived from FTN.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Millennium/Poincare.lean"
+      ]
+    },
+    {
+      "id": "bsd",
+      "name": "Birch–Swinnerton-Dyer: rank and analytic continuation",
+      "domain": "math",
+      "family": "bsd",
+      "statement_status": "formalized",
+      "repo": "science/math/Millennium",
+      "module": "BSD",
+      "declaration": "Benchmarks.birch_swinnerton_dyer",
+      "dependencies": [
+        "BSDRankSupport",
+        "BSDDefinitions",
+        {
+          "repo": "science/math/Progress",
+          "module": "GeometryBSD"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "GeometryBSDCounts"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "GeometryBSDNonzero"
+        }
+      ],
+      "frontier": "Construct the actual entire Euler continuation and identify its order at one with rational-point rank. Uniqueness, nonzero value at four and finite analytic order are proved.",
+      "ftn_connection": "No elliptic-curve point group or L-series bridge derived from FTN.",
+      "sources": [
+        "https://github.com/lean-dojo/LeanMillenniumPrizeProblems/blob/603053dc267cf3efe422f438eb78098c0ececd6f/Problems/BirchSwinnertonDyer/Millennium.lean"
+      ]
+    },
+    {
+      "id": "goldbach",
+      "name": "Binary Goldbach conjecture",
+      "domain": "math",
+      "family": null,
+      "statement_status": "formalized",
+      "repo": "science/math/NumberTheory",
+      "module": "Goldbach",
+      "declaration": "Benchmarks.goldbach",
+      "dependencies": [
+        "NumberTheoryStatements"
+      ],
+      "frontier": "Prove every even n > 2 is a sum of two clock births.",
+      "ftn_connection": "Proved equivalent to the conventional prime formulation.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Wikipedia/GoldbachConjecture.lean"
+      ]
+    },
+    {
+      "id": "twin-primes",
+      "name": "Twin prime conjecture",
+      "domain": "math",
+      "family": null,
+      "statement_status": "formalized",
+      "repo": "science/math/NumberTheory",
+      "module": "TwinPrimes",
+      "declaration": "Benchmarks.twin_primes",
+      "dependencies": [
+        "NumberTheoryStatements"
+      ],
+      "frontier": "Prove infinitely many pairs of births two ticks apart.",
+      "ftn_connection": "Proved equivalent to the conventional prime formulation.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Wikipedia/TwinPrimes.lean"
+      ]
+    },
+    {
+      "id": "legendre",
+      "name": "Legendre conjecture",
+      "domain": "math",
+      "family": null,
+      "statement_status": "formalized",
+      "repo": "science/math/NumberTheory",
+      "module": "Legendre",
+      "declaration": "Benchmarks.legendre",
+      "dependencies": [
+        "NumberTheoryStatements"
+      ],
+      "frontier": "Prove a birth occurs strictly between every pair of consecutive positive squares.",
+      "ftn_connection": "Proved equivalent to the conventional prime formulation.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Wikipedia/LegendreConjecture.lean"
+      ]
+    },
+    {
+      "id": "collatz",
+      "name": "Collatz conjecture",
+      "domain": "math",
+      "family": null,
+      "statement_status": "formalized",
+      "repo": "science/math/NumberTheory",
+      "module": "Collatz",
+      "declaration": "Benchmarks.collatz",
+      "dependencies": [
+        "NumberTheoryStatements",
+        {
+          "repo": "science/math/Progress",
+          "module": "ArithmeticBirths"
+        }
+      ],
+      "frontier": "Prove termination for starts n mod 4 = 3; equivalence to full Collatz is proved.",
+      "ftn_connection": "No descent or termination bridge from FTN.",
+      "sources": [
+        "https://github.com/google-deepmind/formal-conjectures/blob/2f91d251c07fbbaf9435166d47c11e884a08a6cf/FormalConjectures/Wikipedia/CollatzConjecture.lean"
+      ]
+    },
+    {
+      "id": "hodge",
+      "name": "Hodge conjecture",
+      "domain": "math",
+      "family": "hodge",
+      "statement_status": "formalized",
+      "frontier": "For remaining nonzero codimensions up to the positive variety dimension, construct a finite rational combination of actual cycle components for each Hodge class. Codimension zero, dimension zero and above-dimension vanishing are proved.",
+      "ftn_connection": "No FTN-to-variety/cohomology interpretation. The dedicated HodgeConjecture project supplies the mathematical statement and prerequisites; upstream semantic review remains in progress.",
+      "sources": [
+        "https://github.com/paul-lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Statement.lean",
+        "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf"
+      ],
+      "repo": "science/math/Millennium",
+      "module": "Hodge",
+      "declaration": "Benchmarks.hodge",
+      "dependencies": [
+        "HodgeDefinitions",
+        {
+          "repo": "science/math/Progress",
+          "module": "GeometryHodgeCertificates"
+        },
+        {
+          "repo": "science/math/Progress",
+          "module": "GeometryHodgeCases"
+        }
+      ],
+      "external_library": "hodge"
+    },
+    {
+      "id": "yang-mills",
+      "name": "Quantum Yang–Mills existence and mass gap",
+      "domain": "math",
+      "family": "yang-mills",
+      "statement_status": "incomplete",
+      "frontier": "Construct the actual 4D continuum quantum field theory for each compact simple gauge group, with its Yang–Mills dynamics, vacuum and translation-generated Hamiltonian, before proving a positive spectral gap. Reviewed upstream abstractions do not yet enforce these links.",
+      "ftn_connection": "No proved FTN interpretation; no placeholder predicate or invalid proxy is accepted as the problem.",
+      "sources": [
+        "https://github.com/lean-dojo/LeanMillenniumPrizeProblems/blob/603053dc267cf3efe422f438eb78098c0ececd6f/Problems/YangMills/Millennium.lean",
+        "https://www.claymath.org/wp-content/uploads/2022/06/yangmills.pdf",
+        "https://github.com/google-deepmind/formal-conjectures/issues/2365",
+        "https://github.com/Eric-Lautanen/YangMills"
+      ]
+    }
+  ]
+}

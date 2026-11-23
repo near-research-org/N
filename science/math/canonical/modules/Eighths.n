@@ -1,0 +1,2 @@
+from Arithmetic.Turns import quarter
+ε ↑ quarter ≅ ε ↑ eighth ε ↑ eighth

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ ${1:-} == --lean-worker ]]; then
+    root=$2 project=$3 driver=$4
+    exec 2>&1
+    source "$root/inventions/n/bin/n-lean-env"
+    n_lean_environment "$project" inherit
+    cd -- "$project"
+    exec "$FTN_LEAN" "$driver"
+fi
+if [[ ${1:-} == --lean-compress ]]; then
+    cd -- "$2"
+    exec "${FTN_LEAN:-lean}" "$3"
+fi
+: "${N_ROOT:?}" "${FTN_BEND:?}"
+work=$(mktemp -d "${TMPDIR:-/tmp}/n-minimize.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+executable=$("$N_ROOT/inventions/n/bin/n-build" CanonicalMinimize.bend)
+packages=$("$N_ROOT/inventions/n/bin/n-build" PackageImports.bend)
+"$executable" "$N_ROOT" "$N_ROOT/inventions/n/bin/n-minimize" "$executable" "$work" "$packages" "$@"

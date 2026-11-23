@@ -1,0 +1,17 @@
+{
+  "python_ast": "pass",
+  "output_script_hash": "match",
+  "saved_moments": "pass",
+  "complete_RH_proof_claim": false,
+  "source_revision": "0d9d3348e9cd760babcdc52b9985fac1e0181620",
+  "source_sha256": {
+    "repo/FTN.lean": "f5feacfd6d4a8c97e47a868d0a1680e5573acd0316dcbe4bd02c870adefb0c69",
+    "repo/math/GRH/Statements.lean": "a3c54a13cf48cba6f547588cc49194c3652c6b2666cdb13cb5e900b467c007ca",
+    "repo/physics/ToE/src/THEORY.md": "6105723701e5bf2681260100382740d255697de8a8d4eec21864fb6527e1a6ec"
+  },
+  "artifacts_sha256": {
+    "research.md": "e3ba061c6040f0bf73dea7c154b30c34fa1b2993730a1bff75b453f24f0eb8f1",
+    "interaction_experiment.py": "4aebf282b8fe77f2ca44f8bcd4e57810e3e94111e7ddfabcfea3114ff72035d4",
+    "interaction_results.json": "7c1f1548cfa0408f12593bb1d74ecc4620f6d00e0a5ef661382c58ef20f7af37"
+  }
+}

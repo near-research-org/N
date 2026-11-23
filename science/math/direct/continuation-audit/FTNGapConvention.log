@@ -1,0 +1,2 @@
+'FTNGapConvention.RH_iff_gap_any_convention' depends on axioms: [propext, Classical.choice, Quot.sound]
+'FTNGapConvention.genLaplaceAt_part₁' depends on axioms: [propext, Classical.choice, Quot.sound]

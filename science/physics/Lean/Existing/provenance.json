@@ -1,0 +1,185 @@
+{
+  "scope": "Preserved mathematical core of the existing ToE physics suite, importing FTN",
+  "modules": [
+    {
+      "module": "Time",
+      "source": "science/physics/ToE/src/time/Time.lean",
+      "source_sha256": "56231e31bd202634948b6626f2d884e734e419f04750f650ca40f31b726b7ca3",
+      "destination": "science/physics/Lean/Existing/Time.lean",
+      "destination_sha256": "88b238c1111cd077037f48fb28707569dcb622c263211a4f223993e737fa1d09",
+      "status": "checked",
+      "axiom_audits": {
+        "N.Time.home_iff_ftn_home": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Time.birth_iff_ftn_birth": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Time.present_iff_birth_before": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Time.home_iff": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Time.level_cycles": [
+          "propext",
+          "Quot.sound"
+        ],
+        "N.Time.levels_agree": [
+          "propext",
+          "Quot.sound"
+        ],
+        "N.Time.bang_home": [
+          "propext",
+          "Quot.sound"
+        ],
+        "N.Time.only_bang_home_everywhere": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Time.mirror": [
+          "propext",
+          "Quot.sound"
+        ],
+        "N.Time.growing_keeps_home": [
+          "propext",
+          "Quot.sound"
+        ],
+        "N.Time.straight": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Time.birth_iff_prime": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    },
+    {
+      "module": "Space",
+      "source": "science/physics/ToE/src/space/Space.lean",
+      "source_sha256": "5accdbfc5ad1061fce48ff30a21c5080848f6ca6e13f6225dccfaa0f372d2ed3",
+      "destination": "science/physics/Lean/Existing/Space.lean",
+      "destination_sha256": "be032a354b69ef3273fee5f6c4fa8bdaff76ef1754b24e2f4cc1f6de73e3dd0a",
+      "status": "checked",
+      "axiom_audits": {
+        "N.Space.unit_product": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.raw_spin_zero_at_four": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.raw_spin_not_unit_at_four": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.lengths_multiply": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.turn_keeps_direction": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.turn_keeps_length": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.no_origin": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.cross_right_angles": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Space.cross_length": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    },
+    {
+      "module": "Force",
+      "source": "science/physics/ToE/src/force/Force.lean",
+      "source_sha256": "7e822fe5adc7adb8ad425b1923b0cb2771fb4d8dbdf1d6f2aaa1c9339b00228b",
+      "destination": "science/physics/Lean/Existing/Force.lean",
+      "destination_sha256": "1a17852c7afa4484b44038b4a166bd632b2d54e57f2a13d74a1988db8c820f3c",
+      "status": "checked",
+      "axiom_audits": {
+        "N.Force.even_sky_cancels": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Force.locks_iff": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ]
+      }
+    },
+    {
+      "module": "Hierarchy",
+      "source": "science/physics/ToE/src/hierarchy/Hierarchy.lean",
+      "source_sha256": "bd0c1fd18270c0ed941016fda73778f85ac6a3688e37fe711628ae98c64e6b39",
+      "destination": "science/physics/Lean/Existing/Hierarchy.lean",
+      "destination_sha256": "da0baaea4cdc907b7132ad8e235e7a95b26cfdaa6ac61e1fbad66d8293c1a640",
+      "status": "checked",
+      "axiom_audits": {
+        "N.Hierarchy.nonempty_choices": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Hierarchy.from_two": [
+          "propext",
+          "Classical.choice",
+          "Quot.sound"
+        ],
+        "N.Hierarchy.sums": [],
+        "N.Hierarchy.from_one": [
+          "propext"
+        ],
+        "N.Hierarchy.from_three_or_more": [
+          "propext",
+          "Quot.sound"
+        ]
+      }
+    }
+  ],
+  "bridges_to_ftn": [
+    "N.Time.home_iff_ftn_home",
+    "N.Time.birth_iff_ftn_birth",
+    "N.Time.present_iff_birth_before"
+  ],
+  "new_exact_calculation": "N.Space.unit_product replaces the unit-quaternion norm simulation in compose.py with a finite-product theorem",
+  "interpretation_obstruction": "N.Space.raw_spin_not_unit_at_four proves the raw tick spin cannot literally be the unit quaternion used by compose.py at every tick",
+  "limitations": [
+    "The original force-locking and mirror-cancellation proofs remain implications about the specified coupling/force model. No FTN coupling law is assumed or claimed derived.",
+    "Hierarchy count and room comparisons do not establish that physical states use the specified counting rule.",
+    "Quaternion geometry does not establish that the stored FTN integer quaternions are physical unit turns."
+  ]
+}

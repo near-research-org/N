@@ -1,0 +1,9 @@
+noise floor at    200000 samples (exact limit distribution): max error 0.0012
+noise floor at   1000000 samples (exact limit distribution): max error 0.0007
+
+sum             primes ≤   2000 (  303 sticks),   1000000 samples: best α 35.15°, max error 0.0037
+sum             primes ≤  20000 ( 2262 sticks),    400000 samples: best α 35.14°, max error 0.0030
+sum             primes ≤ 100000 ( 9592 sticks),    200000 samples: best α 35.11°, max error 0.0032
+product (Euler)  primes ≤   2000 (  303 sticks),   1000000 samples: best α 21.55°, max error 0.4457
+product (Euler)  primes ≤  20000 ( 2262 sticks),    400000 samples: best α 21.55°, max error 0.4320
+product (Euler)  primes ≤ 100000 ( 9592 sticks),    200000 samples: best α 21.55°, max error 0.4239

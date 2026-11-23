@@ -1,0 +1,62 @@
+-- Turned arrows (082: an allowed arrow field turns each arrow; S3 composes the turns). A turned arrow
+-- tw(R, X) is the arrow X (pos or neg) carrying the turn R. rot(R, S) gives every arrow of S the turn R.
+-- tbalanced: turned arrows cancel in pairs of the same turn.
+module twisted
+uses arrows
+mark tw tbalanced
+function rot
+
+rule rot.nil (library): |- eq(rot(R, ()), ())
+rule rot.add (library): |- eq(rot(R, (Ss... X)), (rot(R, (Ss...))* tw(R, X)))
+rule tbal.nil (library): |- tbalanced(())
+rule tbal.pair (library): tbalanced((Ss...)) |- tbalanced((Ss... tw(R, pos) tw(R, neg)))
+inductive tbalanced by tbal.nil, tbal.pair
+
+-- giving every arrow of a balanced placement the same turn keeps it balanced
+theorem rot.bal.c1: |- tbalanced(rot(R, ()))
+proof
+  1: tbal.nil {}
+  2: rot.nil {R := R}
+  3: eq.symm {A := rot(R, ()); B := ()} (2)
+  4: eq.subst {A := (); B := rot(R, ()); P := tbalanced(_)} (3, 1)
+qed
+
+theorem rot.bal.c2: balanced((Ssc2...)), tbalanced(rot(R, (Ssc2...))) |- tbalanced(rot(R, (Ssc2... pos neg)))
+proof
+  1: rot.add {R := R; Ss := {Ssc2... pos}; X := neg}
+  2: rot.add {R := R; Ss := {Ssc2...}; X := pos}
+  s1: splice.id {X := rot(R, (Ssc2...))}
+  s2: eq.symm {A := (rot(R, (Ssc2...))*); B := rot(R, (Ssc2...))} (s1)
+  s3: eq.subst {A := rot(R, (Ssc2...)); B := (rot(R, (Ssc2...))*); P := tbalanced(_)} (s2, h2)
+  3: tbal.pair {Ss := {rot(R, (Ssc2...))*}; R := R} (s3)
+  4: eq.symm {A := rot(R, (Ssc2... pos)); B := (rot(R, (Ssc2...))* tw(R, pos))} (2)
+  5: eq.subst {A := (rot(R, (Ssc2...))* tw(R, pos)); B := rot(R, (Ssc2... pos)); P := tbalanced((_* tw(R, neg)))} (4, 3)
+  6: eq.symm {A := rot(R, (Ssc2... pos neg)); B := (rot(R, (Ssc2... pos))* tw(R, neg))} (1)
+  7: eq.subst {A := (rot(R, (Ssc2... pos))* tw(R, neg)); B := rot(R, (Ssc2... pos neg)); P := tbalanced(_)} (6, 5)
+qed
+
+theorem rot.bal: balanced(S) |- tbalanced(rot(R, S))
+proof
+  1: rot.bal.c1 {R := R}
+  2: balanced.induct {Ind := tbalanced(rot(R, _)); Z1 := S; Ssc2 := {Ssc2...}} (h1, rot.bal.c1, rot.bal.c2)
+qed
+
+-- Every tick but home has balanced twisted divisor arrows: with χ completely multiplicative, every
+-- divisor d of n carries the turn χ(d)χ(n/d) = χ(n), so the twisted arrows are the tick's arrows turned
+-- by χ(n). (Classically: Σ_{d|n} μ(d)χ(d)χ(n/d) = [n = 1].)
+theorem tick.twisted.balance.bal: balanced(dsg(Z)) |- or(eq(Z, ()), tbalanced(rot(R, dsg(Z))))
+proof
+  1: rot.bal {S := dsg(Z); R := R} (h1)
+  2: or.r {A := eq(Z, ()); B := tbalanced(rot(R, dsg(Z)))} (1)
+qed
+
+theorem tick.twisted.balance.home: eq(Z, ()) |- or(eq(Z, ()), tbalanced(rot(R, dsg(Z))))
+proof
+  1: or.l {A := eq(Z, ()); B := tbalanced(rot(R, dsg(Z)))} (h1)
+qed
+
+theorem tick.twisted.balance: |- or(eq(Z, ()), tbalanced(rot(R, dsg(Z))))
+proof
+  1: tick.balance {Z := Z}
+  2: or.elim {A := eq(Z, ()); B := balanced(dsg(Z)); C := or(eq(Z, ()), tbalanced(rot(R, dsg(Z))))} (1, tick.twisted.balance.home, tick.twisted.balance.bal)
+qed
