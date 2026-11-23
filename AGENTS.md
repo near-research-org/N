@@ -2,7 +2,7 @@
 
 Pedro consolidated the theory and its benchmarks here on 2026-11-09.
 N1 and the former standalone N checkout are retired. Start new cloud work
-from [README.md](README.md#fresh-checkout) on GitHub `main`. The application repository is
+from [the overview](src/OVERVIEW.md#fresh-checkout) on GitHub `main`. The application repository is
 `near-research-org/hypertui`. Preserved AI research describes
 earlier models. This file supersedes historical multi-repository instructions.
 
