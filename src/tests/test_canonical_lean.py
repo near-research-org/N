@@ -335,7 +335,7 @@ class ToolchainTests(unittest.TestCase):
         self.assertTrue(checked, messages)
 
     def test_lean_rectangle_statement_round_trips_into_an_independent_n_proof(self):
-        original = ROOT / "research/canonical/proof-reuse/RectanglePaths.conjecture.n"
+        original = ROOT / "docs/canonical/proof-reuse/RectanglePaths.conjecture.n"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
             source = temp / "Original.lean"
@@ -1100,7 +1100,7 @@ example {α : Type u} (xs : List α) : xs.reverse.reverse = xs :=
         self.assertTrue(accepted, messages)
 
     def test_bend_reuses_a_rectangle_lemma_from_another_file(self):
-        example = ROOT / "research" / "canonical" / "proof-reuse"
+        example = ROOT / "docs" / "canonical" / "proof-reuse"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
             provider = temp / "RectanglePaths.conjecture.n"
@@ -1184,7 +1184,7 @@ example {α : Type u} (xs : List α) : xs.reverse.reverse = xs :=
             self.assertTrue(accepted, messages)
 
     def test_named_n_amounts_link_plain_files_and_check_the_spin_equalities(self):
-        source_dir = ROOT / "research/canonical/automatic-imports"
+        source_dir = ROOT / "docs/canonical/automatic-imports"
         with tempfile.TemporaryDirectory() as temp:
             temp = Path(temp)
             for filename in ("Halves.n", "Quarters.n"):
@@ -1235,7 +1235,7 @@ example {α : Type u} (xs : List α) : xs.reverse.reverse = xs :=
                 lean.emit_source(quarters)
 
     def test_n_comparison_certificates_check_without_authored_lean_proofs(self):
-        source_dir = ROOT / "research/canonical/certificates"
+        source_dir = ROOT / "docs/canonical/certificates"
         generated = []
         for name in ("Rectangle", "AffinePullback", "GreenRectangle", "Determinant2x2", "AnnularWeight"):
             source = source_dir / f"{name}.conjecture.n"
@@ -1759,7 +1759,7 @@ theorem division_function (b c : ℝ) (hb : b ≠ 0) : Divide.Scope1.Determines 
             ("ClosedDivision", divisor + dividend + quotient, [], {}),
             ("Root", root, ["a"], {"r": ["nonnegative"]}),
         ]
-        foundation = (ROOT / "research/canonical/ScopeComposition.lean").read_text()
+        foundation = (ROOT / "docs/canonical/ScopeComposition.lean").read_text()
         generated = [
             lean.emit_lean(compiler.compile_text(source), namespace=f"NCanonical.{name}",
                            inputs=inputs, domains=domains).removeprefix("import Mathlib\n")
@@ -1807,7 +1807,7 @@ example (a : ℝ) (ha : 0 ≤ a) : Root.Scope1.Consistent a := by
 
     def test_every_documented_example_transpiles_and_lean_proves_its_amount_form(self):
         sections = re.findall(r"^## (\d+)\. ([\s\S]*?)(?=^## |\Z)",
-                              (ROOT / "research/EXAMPLES.md").read_text(encoding="utf-8"), re.M)
+                              (ROOT / "docs/EXAMPLES.md").read_text(encoding="utf-8"), re.M)
         scopes = ["\n".join(re.findall(r"```text\n(.*?)\n```", body, re.S)) for _, body in sections]
         self.assertEqual(len(scopes), 35)
         ir = compiler.compile_text("\n\n".join(scopes) + "\n")

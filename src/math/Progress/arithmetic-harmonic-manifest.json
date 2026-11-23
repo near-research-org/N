@@ -1,0 +1,77 @@
+{
+  "scope": "Unconditional harmonic-weighted cancellation for the actual growing FTN spin history; no quantitative bound on the unweighted force is claimed.",
+  "modules": [
+    {
+      "module": "ArithmeticCharacterHarmonic",
+      "role": "derived",
+      "declaration": "Benchmarks.Arithmetic.Harmonic.tickSpinHarmonic_tendsto_zero",
+      "requires": [
+        "FTN",
+        "src/math/Progress/ArithmeticCancellationPNTConsequences"
+      ],
+      "import_paths": [
+        ".build",
+        "src/math/Progress/.build",
+        "src/math/GRH/.build",
+        "src/math/Diagnostics/.build"
+      ],
+      "description": "The actual signed harmonic partial sums sum_{k=1}^n tickSpin(k)/k are bounded in absolute value by 1 and converge to 0. Proved using the audited PNT closure and the exact Mobius divisor identity, with no character averaging or independence premise.",
+      "targets": [
+        "rh",
+        "grh"
+      ],
+      "sha256": "2d68f47784913413f5838b7e46e7806d8de405701b170f1d403dc58c3a6e8ada"
+    }
+  ],
+  "provenance": {
+    "repository": "https://github.com/AlexKontorovich/PrimeNumberTheoremAnd",
+    "upstream_baseline_revision": "c39a751132c88b6e8080b74c74023fd95b3d8be0",
+    "source_note": "The imported source was previously locally adapted; the upstream baseline does not identify these exact source bytes.",
+    "adapted_source_path": "PrimeNumberTheoremAnd/Erdos970/Consequences.lean",
+    "adapted_source_sha256": "98ee935f8b00b09fa1535b448679444dbbcf621f496e0a46ff4bdadc02f7986e",
+    "selected_declarations": [
+      "mu_pnt",
+      "sum_mobius_floor",
+      "sum_mobius_floor_tail_isLittleO",
+      "sum_mobius_div_approx",
+      "mu_pnt_alt"
+    ],
+    "changes": [
+      "Extracted only the needed harmonic tail and its mu_pnt prerequisite; omitted unrelated intervening Liouville declarations.",
+      "Reused the existing audited local ArithmeticCancellationPNTConsequences import.",
+      "Added the actual FTN tickSpin interpretation, uniform absolute bound by 1, natural-horizon limit, and axiom audits."
+    ],
+    "license": "Apache-2.0",
+    "license_copy": "src/math/Progress/ArithmeticCancellationPNT-LICENSE.txt",
+    "mathlib_revision": "d13f23b723b8a846827a245b89c10fc7d3f11612",
+    "lean_toolchain": "leanprover/lean4:v4.34.1"
+  },
+  "audit": {
+    "status": "checked",
+    "declarations": [
+      "Erdos970.mu_pnt_alt",
+      "Benchmarks.Arithmetic.Harmonic.tickSpinHarmonic_abs_le_one",
+      "Benchmarks.Arithmetic.Harmonic.tickSpinHarmonic_tendsto_zero"
+    ],
+    "axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ],
+    "admissions": [],
+    "check_record": ".build/arithmetic-harmonic-check.json"
+  },
+  "remaining_frontier": "Harmonic weighting makes this a convergent ordered sum but does not supply a rate for the unweighted accumulated force. Neither M(n)=o(n) nor this limit implies an RH-strength n^(1/2+epsilon) estimate.",
+  "rejected_quantitative_sources": [
+    {
+      "declaration": "Dusart.proposition_5_4a",
+      "source": "PrimeNumberTheoremAnd/IEANTN/Dusart.lean:348",
+      "blocker": "Uses BKLNW.thm_1b_table, admitted with sorry at IEANTN/BKLNW/BKLNW.lean:2183-2184."
+    },
+    {
+      "declaration": "FKS2.corollary_14 / corollary_22_tail",
+      "source": "PrimeNumberTheoremAnd/IEANTN/FKS2.lean:1648 / 4574",
+      "blocker": "Their asymptotic tail uses FKS.FKS_corollary_1_3, admitted with sorry at IEANTN/FioriKadiriSwidinsky/FioriKadiriSwidinsky.lean:731-732."
+    }
+  ]
+}

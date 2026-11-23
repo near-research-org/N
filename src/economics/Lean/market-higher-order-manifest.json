@@ -1,0 +1,193 @@
+{
+  "domain": "economics",
+  "scope": "Concrete source-kernel higher-order theorem-premise checking; no empirical subsystem simulation or FTN prediction claim.",
+  "modules": [
+    {
+      "module": "MarketHigherOrder",
+      "role": "conditional_model",
+      "declaration": "Economics.HigherOrder.matchPremise_sound",
+      "description": "Implements the actual source theorem-premise matcher, certifies receipt proofs with the existing executable checker, and proves deduction/case-analysis preservation with extra-hypothesis discharge.",
+      "upstream_scripts": [
+        "src/legacy/N/src/lang/kernel.py",
+        "src/legacy/N/src/lang/lib/logic.n"
+      ],
+      "observations": [],
+      "import_paths": [
+        "src/economics/Lean/.build"
+      ],
+      "source_sha256": "4b179b5d615adbc95cd7cb81860298f1551144b5f5fbaae946ba87d1b959b958"
+    },
+    {
+      "module": "MarketHigherOrderReplay",
+      "role": "conditional_model",
+      "declaration": "Economics.HigherOrderReplay.evaluate_sound",
+      "description": "Executes ten source higher-premise cases after real bank certification; proves reported cost does not change the checker result and proves accepted replay derivability.",
+      "upstream_scripts": [
+        "src/legacy/N/src/lang/kernel.py",
+        "src/legacy/N/src/lang/lib/logic.n",
+        "src/economics/Lean/market_higher_validate.py"
+      ],
+      "observations": [],
+      "evaluation": {
+        "args": [],
+        "format": "json_lines",
+        "expected_rows": 10
+      },
+      "import_paths": [
+        "src/economics/Lean/.build"
+      ],
+      "source_sha256": "7bb507e7c3d0650d969d41a92c9b598f7fcdbda41bbda10b45acd68280716eb2"
+    }
+  ],
+  "source_fragment": {
+    "implemented": [
+      "actual logic.n ded and or.elim higher-order theorem premises after outer substitution",
+      "checked first-order receipts with nonempty hypotheses",
+      "exact ordered equality of required hypotheses followed by cited extra-line terms",
+      "exact required conclusion equality",
+      "rejection of unknown receipts, unknown extra lines, wrong signatures and nonempty freshness metadata",
+      "extra-hypothesis discharge using proofs of the current earlier lines",
+      "source deduction and case-analysis step preservation",
+      "selected accepted source-event accounting"
+    ],
+    "not_implemented": [
+      "canonical placement parser/translation correctness theorem",
+      "contexts, spreads, binders, merged petals and builtins",
+      "freshness-enabled rule applications and source disjointness declarations",
+      "recursive banks containing previously higher-order-derived receipts",
+      "preservation when prior lines need higher-order source derivations",
+      "outer-rule substitution validation, duplicate-label checks and multi-step outer-state update",
+      "automatic proof search or full round024 scheduler",
+      "hardware elapsed time"
+    ],
+    "supported_subset_restriction": "All disjointness-bearing receipts are rejected, while the original source can accept them when the required pairs are declared.",
+    "freshness_control": "Python uses the actual all.intro rule. Lean represents only its nonempty freshness metadata, sufficient for the same rejecting branch; this is not an implementation of all.intro context syntax."
+  },
+  "proved": [
+    "derivable_cut: hypothetical ordinary derivations remain valid after each assumption is discharged by a proof",
+    "checked_receipt_sound: bank certification really executes the existing receipt checker",
+    "matchPremise_sound: accepted theorem matching produces the required hypothetical derivation, discharging extra earlier-line hypotheses",
+    "matchPremise_cost: selected accepted event counts are one theorem get, extras.length validation reads, and one statement-pair comparison",
+    "checkDed_sound and checkOrElim_sound: accepted instantiated source higher-order steps preserve explicit source-rule derivability",
+    "ded_with_discharged_extra: the concrete source deduction remains valid with a separately proved extra hypothesis",
+    "costedDed_erases and costedOrElim_erases: cost reporting leaves the checked conclusion unchanged",
+    "evaluate_sound: accepted replay after actual bank certification has a source-rule derivation",
+    "acceptance_results and accepted_costs: all ten concrete statuses and all three accepted counter tuples are kernel-checked"
+  ],
+  "operation_metric": {
+    "direct_source_events": {
+      "theorem_gets": "t = rules.get(tname)",
+      "extra_validation_reads": "extra_lines.append(lines[e])",
+      "statement_pair_comparisons": "if t.hyps != want_h or t.concl != want_c:"
+    },
+    "excluded": [
+      "the separate prior verification of receipt certificates",
+      "outer ordinary-rule lookup and ordinary premise checks",
+      "the second read of each extra while constructing want_h",
+      "canonicalization, substitution, equality-comparison internals and dictionary implementation costs",
+      "all hardware instructions and elapsed seconds"
+    ],
+    "reason": "These are explicitly selected source control-flow events, counted by tracing the unmodified Python kernel. They are not total work or Lean runtime instruction counts. Rejected paths do not report partial costs."
+  },
+  "validation": {
+    "status": "passed",
+    "acceptance_matches": 10,
+    "accepted_source_counter_matches": 9,
+    "freshness_control_scope": "Only freshness rejection metadata is modeled; all.intro context syntax remains unsupported.",
+    "lean_modules_checked": 2,
+    "source_event_lines": {
+      "491": "theorem_gets",
+      "499": "extra_validation_reads",
+      "506": "statement_pair_comparisons"
+    },
+    "results": [
+      {
+        "id": "ded",
+        "accepted": true,
+        "theorem_gets": 1,
+        "extra_validation_reads": 0,
+        "statement_pair_comparisons": 1
+      },
+      {
+        "id": "ded_extra",
+        "accepted": true,
+        "theorem_gets": 1,
+        "extra_validation_reads": 1,
+        "statement_pair_comparisons": 1
+      },
+      {
+        "id": "or_elim",
+        "accepted": true,
+        "theorem_gets": 2,
+        "extra_validation_reads": 0,
+        "statement_pair_comparisons": 2
+      },
+      {
+        "id": "missing_extra",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      },
+      {
+        "id": "unknown_extra",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      },
+      {
+        "id": "wrong_hypothesis",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      },
+      {
+        "id": "wrong_conclusion",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      },
+      {
+        "id": "unknown_receipt",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      },
+      {
+        "id": "wrong_extra_order",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      },
+      {
+        "id": "fresh_rule_receipt",
+        "accepted": false,
+        "theorem_gets": null,
+        "extra_validation_reads": null,
+        "statement_pair_comparisons": null
+      }
+    ],
+    "logs": [
+      ".build/market-higher-lean.jsonl",
+      ".build/market-higher-python.json"
+    ]
+  },
+  "source_hashes": {
+    "src/legacy/N/src/lang/kernel.py": "334ac64d92b4ab841e7389c873b311f8c4be48b2b903f3b88f1160cc63f02494",
+    "src/legacy/N/src/lang/lib/logic.n": "e3b00051f2eab2a63c3ee108ba8199fcc754c0391618818772f38d6adbcf2248",
+    "src/economics/Lean/MarketOperationalChecker.lean": "cd3120aa8c65404b9653637763b915147f877e45a781484ca50d1508d0989935",
+    "src/economics/Lean/market_higher_validate.py": "49a414fafbbb95bc8fa296acf78eb46e97cedcbf60beae0c7186a48648f1e6c5"
+  },
+  "reproduce": [
+    "Compile the two manifest modules with the root pinned environment (MarketOperationalChecker is their existing dependency).",
+    "Run lean --run src/economics/Lean/MarketHigherOrderReplay.lean with the same LEAN_PATH and save its stdout.",
+    "python3 src/economics/Lean/market_higher_validate.py --lean-jsonl SAVED_STDOUT"
+  ],
+  "remaining_state_identification": "The port now handles genuine checked hypothetical proofs as reusable source-machine state. FTN still needs a reading that identifies that state and its transition from an allowed history, rather than selecting a history using work already calculated by this external checker. Input-dependent encodings, phases and time offsets remain available; no impossibility result is claimed.",
+  "not_an_economic_prediction": "The source deduction/case-analysis rules are explicit SourceDerivable constructors. Their operational preservation is proved, but neither those source rules nor prices, source work or hardware seconds have been derived from FTN."
+}

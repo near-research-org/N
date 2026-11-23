@@ -72,7 +72,7 @@ class CanonicalFrontendTests(unittest.TestCase):
     def test_fox_mooney_typed_goal_keeps_its_domain(self):
         from src.canonical.packages import package_build
 
-        source = ROOT / "math/FoxMooney/native/Conjecture43.n"
+        source = ROOT / "src/math/FoxMooney/native/Conjecture43.n"
         with package_build(source) as build:
             self.assertEqual([key.qualified for key in build.direct], [
                 "Arithmetic.Primes.PrimePairs", "FoxMooney.ThreeFields.PrimeLabelablePrimePairs"])
@@ -120,7 +120,7 @@ class CanonicalFrontendTests(unittest.TestCase):
 
     def test_all_published_native_blocks_are_accepted(self):
         for name in ("NOTATION.md", "EXAMPLES.md", "GIST.md"):
-            text = (ROOT / "research" / name).read_text()
+            text = (ROOT / "docs" / name).read_text()
             blocks = re.findall(r"```text\n(.*?)\n```", text, re.S)
             self.assertTrue(blocks)
             with self.subTest(document=name):

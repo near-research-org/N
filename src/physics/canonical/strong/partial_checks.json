@@ -1,0 +1,735 @@
+{
+ "statement": "Side checks, not part of the manifest and not sent to the scorer: the closed-form parts of the prior model's hadron formulas computed through canonical N with the parts N cannot state supplied as numbers. Not a derivation from FTN; no value here is a new prediction of FTN.",
+ "supplied": {
+  "how": "python src/physics/canonical/strong/partial_checks.py --recompute --write (copies of the prior model's spectrum.py and quarks.py executed in a temporary folder; the re-run reproduces every value of spectrum.json exactly)",
+  "fits": {
+   "heavy_pairs": {
+    "m_c": 2239.5844783433186,
+    "m_b": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "smear": 8.948870741381253,
+    "C": -899.9999999999999
+   },
+   "heavy_light": {
+    "m_n": 699.9999999356684,
+    "m_s": 833.0266204436474,
+    "C": -737.5334240574647
+   },
+   "rotating_light": {
+    "sigma": 0.1507702843311443,
+    "a": 0.8316229461316997,
+    "m_n": 0.276727028590479,
+    "m_s": 0.3949218833083052,
+    "m_c": 1.5192678333219543,
+    "m_b": 4.753724574324876
+   },
+   "baryons": {
+    "m_n": 185.70407153374245,
+    "m_s": 363.11407122522274,
+    "m_c": 1533.8940714153275,
+    "m_b": 4867.034071415634,
+    "kappa": 1.8401811602362277,
+    "C": 541.2384887351824
+   }
+  },
+  "radial": {
+   "pdg.m056m": {
+    "quarks": "cc",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 0,
+    "sector": "heavy_pairs",
+    "m1": 2239.5844783433186,
+    "m2": 2239.5844783433186,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-2",
+    "tensor_weight": "-2/3",
+    "E": -114.1915312949159,
+    "contact": 0.10384002132901382,
+    "inverse_cube": 5.935271504757791,
+    "inverse": 1.308288933567176
+   },
+   "pdg.m055m": {
+    "quarks": "cc",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 2239.5844783433186,
+    "m2": 2239.5844783433186,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-1",
+    "tensor_weight": "1/3",
+    "E": -114.1915312949159,
+    "contact": 0.10384002132901382,
+    "inverse_cube": 5.935271504757791,
+    "inverse": 1.308288933567176
+   },
+   "pdg.m144m": {
+    "quarks": "cc",
+    "n": 1,
+    "L": 1,
+    "S": 0,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 2239.5844783433186,
+    "m2": 2239.5844783433186,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "-3/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -114.1915312949159,
+    "contact": 0.10384002132901382,
+    "inverse_cube": 5.935271504757791,
+    "inverse": 1.308288933567176
+   },
+   "pdg.m059m": {
+    "quarks": "cc",
+    "n": 2,
+    "L": 0,
+    "S": 0,
+    "J": 0,
+    "sector": "heavy_pairs",
+    "m1": 2239.5844783433186,
+    "m2": 2239.5844783433186,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "-3/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -113.6868323782657,
+    "contact": 1.5869184304684774,
+    "inverse_cube": 176.23317467110346,
+    "inverse": 1.3105991260320897
+   },
+   "pdg.m071m": {
+    "quarks": "cc",
+    "n": 2,
+    "L": 0,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 2239.5844783433186,
+    "m2": 2239.5844783433186,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -113.6868323782657,
+    "contact": 1.5869184304684774,
+    "inverse_cube": 176.23317467110346,
+    "inverse": 1.3105991260320897
+   },
+   "pdg.m053m": {
+    "quarks": "cc",
+    "n": 1,
+    "L": 2,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 2239.5844783433186,
+    "m2": 2239.5844783433186,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-3",
+    "tensor_weight": "-1/3",
+    "E": -46.82466315883302,
+    "contact": 0.0002292424852034216,
+    "inverse_cube": 0.3846004322567375,
+    "inverse": 0.6013610010853414
+   },
+   "pdg.m171m": {
+    "quarks": "bb",
+    "n": 1,
+    "L": 0,
+    "S": 0,
+    "J": 0,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "-3/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -1169.745510362468,
+    "contact": 56.678952764222345,
+    "inverse_cube": 14711.813187594744,
+    "inverse": 12.958861024176406
+   },
+   "pdg.m076m": {
+    "quarks": "bb",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 0,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-2",
+    "tensor_weight": "-2/3",
+    "E": -292.3968664909726,
+    "contact": 3.3028462351762173,
+    "inverse_cube": 92.58560252981475,
+    "inverse": 3.2637135584891137
+   },
+   "pdg.m077m": {
+    "quarks": "bb",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-1",
+    "tensor_weight": "1/3",
+    "E": -292.3968664909726,
+    "contact": 3.3028462351762173,
+    "inverse_cube": 92.58560252981475,
+    "inverse": 3.2637135584891137
+   },
+   "pdg.m079m": {
+    "quarks": "bb",
+    "n": 2,
+    "L": 1,
+    "S": 1,
+    "J": 0,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-2",
+    "tensor_weight": "-2/3",
+    "E": -127.96704645681916,
+    "contact": 1.0414722398643426,
+    "inverse_cube": 27.87423095757809,
+    "inverse": 1.4614410130781847
+   },
+   "pdg.m080m": {
+    "quarks": "bb",
+    "n": 2,
+    "L": 1,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-1",
+    "tensor_weight": "1/3",
+    "E": -127.96704645681916,
+    "contact": 1.0414722398643426,
+    "inverse_cube": 27.87423095757809,
+    "inverse": 1.4614410130781847
+   },
+   "pdg.m081m": {
+    "quarks": "bb",
+    "n": 2,
+    "L": 1,
+    "S": 1,
+    "J": 2,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "1",
+    "tensor_weight": "-1/15",
+    "E": -127.96704645681916,
+    "contact": 1.0414722398643426,
+    "inverse_cube": 27.87423095757809,
+    "inverse": 1.4614410130781847
+   },
+   "pdg.m048m": {
+    "quarks": "bb",
+    "n": 3,
+    "L": 0,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -127.70155776958872,
+    "contact": 1.4002654178016576,
+    "inverse_cube": 536.986044870503,
+    "inverse": 1.46095532368228
+   },
+   "pdg.m047m": {
+    "quarks": "bb",
+    "n": 4,
+    "L": 0,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_pairs",
+    "m1": 5632.687819637164,
+    "m2": 5632.687819637164,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -899.9999999999999,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -68.70172838676064,
+    "contact": 0.6056037584053301,
+    "inverse_cube": 235.25845722531653,
+    "inverse": 0.8386256608079056
+   },
+   "pdg.m061m": {
+    "quarks": "cn",
+    "n": 1,
+    "L": 0,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_light",
+    "m1": 2239.5844783433186,
+    "m2": 699.9999999356684,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -737.5334240574647,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -220.60230539828052,
+    "contact": 2.6686487449215712,
+    "inverse_cube": 196.55433526355583,
+    "inverse": 2.47490038503006
+   },
+   "pdg.m172m": {
+    "quarks": "cs",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 0,
+    "sector": "heavy_light",
+    "m1": 2239.5844783433186,
+    "m2": 833.0266204436474,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -737.5334240574647,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-2",
+    "tensor_weight": "-2/3",
+    "E": -58.81208758013348,
+    "contact": 0.00755568855398226,
+    "inverse_cube": 0.9988458971057245,
+    "inverse": 0.7253575170516346
+   },
+   "pdg.m173m": {
+    "quarks": "cs",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 1,
+    "sector": "heavy_light",
+    "m1": 2239.5844783433186,
+    "m2": 833.0266204436474,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -737.5334240574647,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "-1",
+    "tensor_weight": "1/3",
+    "E": -58.81208758013348,
+    "contact": 0.00755568855398226,
+    "inverse_cube": 0.9988458971057245,
+    "inverse": 0.7253575170516346
+   },
+   "pdg.m121m": {
+    "quarks": "cs",
+    "n": 1,
+    "L": 1,
+    "S": 0,
+    "J": 1,
+    "sector": "heavy_light",
+    "m1": 2239.5844783433186,
+    "m2": 833.0266204436474,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -737.5334240574647,
+    "spin_spin_weight": "-3/4",
+    "spin_orbit_weight": "0",
+    "tensor_weight": "0",
+    "E": -58.81208758013348,
+    "contact": 0.00755568855398226,
+    "inverse_cube": 0.9988458971057245,
+    "inverse": 0.7253575170516346
+   },
+   "pdg.m148m": {
+    "quarks": "cs",
+    "n": 1,
+    "L": 1,
+    "S": 1,
+    "J": 2,
+    "sector": "heavy_light",
+    "m1": 2239.5844783433186,
+    "m2": 833.0266204436474,
+    "a_s": 0.6845743414341666,
+    "sigma": 0.49999999999999994,
+    "C": -737.5334240574647,
+    "spin_spin_weight": "1/4",
+    "spin_orbit_weight": "1",
+    "tensor_weight": "-1/15",
+    "E": -58.81208758013348,
+    "contact": 0.00755568855398226,
+    "inverse_cube": 0.9988458971057245,
+    "inverse": 0.7253575170516346
+   }
+  },
+  "light": {
+   "pdg.m001m": {
+    "quarks": "nn",
+    "J": 1,
+    "m1": 0.276727028590479,
+    "m2": 0.276727028590479,
+    "sigma": 0.1507702843311443,
+    "spin_target": 0.16837705386830026,
+    "omega": 0.9742768899066554,
+    "arc1": 0.5098934318196633,
+    "arc2": 0.5098934318196633
+   },
+   "pdg.m005m": {
+    "quarks": "nn",
+    "J": 2,
+    "m1": 0.276727028590479,
+    "m2": 0.276727028590479,
+    "sigma": 0.1507702843311443,
+    "spin_target": 1.1683770538683003,
+    "omega": 0.48677555173154513,
+    "arc1": 0.8416183042143188,
+    "arc2": 0.8416183042143188
+   },
+   "pdg.m018m2": {
+    "quarks": "ns",
+    "J": 1,
+    "m1": 0.276727028590479,
+    "m2": 0.3949218833083052,
+    "sigma": 0.1507702843311443,
+    "spin_target": 0.16837705386830026,
+    "omega": 0.9251234175447666,
+    "arc1": 0.5322408563883405,
+    "arc2": 0.3913824595150939
+   },
+   "pdg.m022m4": {
+    "quarks": "ns",
+    "J": 2,
+    "m1": 0.276727028590479,
+    "m2": 0.3949218833083052,
+    "sigma": 0.1507702843311443,
+    "spin_target": 1.1683770538683003,
+    "omega": 0.46534047740849227,
+    "arc1": 0.8639291598423238,
+    "arc2": 0.687065893794702
+   }
+  }
+ },
+ "baryon_fit": {
+  "training_masses_MeV": {
+   "P": {
+    "value": "938.27",
+    "baryon": "proton",
+    "catalogue_row": "particle.proton.mass"
+   },
+   "D": {
+    "value": "1383.7",
+    "baryon": "Sigma(1385)0",
+    "catalogue_row": "pdg.b043m0"
+   },
+   "L": {
+    "value": "1115.68",
+    "baryon": "Lambda",
+    "catalogue_row": "pdg.s018m"
+   },
+   "O": {
+    "value": "1672.45",
+    "baryon": "Omega-",
+    "catalogue_row": "pdg.s024m"
+   },
+   "H": {
+    "value": "2286.46",
+    "baryon": "Lambda_c+",
+    "catalogue_row": "pdg.s033m"
+   },
+   "B": {
+    "value": "5619.6",
+    "baryon": "Lambda_b0",
+    "catalogue_row": "pdg.s040m"
+   }
+  },
+  "scope_1_solved_whole": "unresolved",
+  "scope_2_solved_whole": "no answer within 120 s",
+  "scope_2_solved_whole_seconds": 120.0,
+  "chain": "baryon_fit.n scope 3 (u, with v positive) -> scope 2 with u bound (backend status solved) -> scope 4 (kappa)",
+  "u": {
+   "exact": "181007/3000 - sqrt(437909869)/3000",
+   "value": 53.36023462907135
+  },
+  "exact_m_n": "364914629/3964200 + 17741*sqrt(437909869)/3964200",
+  "fitted_numbers": {
+   "m_n": {
+    "through_N": 185.7040634521304,
+    "prior_optimiser": 185.70407153374245,
+    "relative_difference": 4.351876601095954e-08
+   },
+   "m_s": {
+    "through_N": 363.11406345213044,
+    "prior_optimiser": 363.11407122522274,
+    "relative_difference": 2.1406750501657487e-08
+   },
+   "m_c": {
+    "through_N": 1533.8940634521305,
+    "prior_optimiser": 1533.8940714153275,
+    "relative_difference": 5.191490882425649e-09
+   },
+   "m_b": {
+    "through_N": 4867.034063452131,
+    "prior_optimiser": 4867.034071415634,
+    "relative_difference": 1.6362128289032403e-09
+   },
+   "kappa": {
+    "through_N": 1.8401810078032532,
+    "prior_optimiser": 1.8401811602362277,
+    "relative_difference": 8.283585207889698e-08
+   },
+   "C": {
+    "through_N": 541.2385135308228,
+    "prior_optimiser": 541.2384887351824,
+    "relative_difference": 4.5812781119203556e-08
+   }
+  },
+  "largest_difference_from_the_prior_optimiser": 8.283585207889698e-08,
+  "predictions": {
+   "pdg.b043m_plus": {
+    "from_the_exact_solve": 1383.7,
+    "frozen_prior_value": 1383.6999998940028,
+    "relative_difference": 7.660424036996545e-11
+   },
+   "pdg.b043m_minus": {
+    "from_the_exact_solve": 1383.7,
+    "frozen_prior_value": 1383.6999998940028,
+    "relative_difference": 7.660424036996545e-11
+   },
+   "pdg.b049m0": {
+    "from_the_exact_solve": 1521.7061974085238,
+    "frozen_prior_value": 1521.706197776779,
+    "relative_difference": 2.4200143720706907e-10
+   },
+   "pdg.b049m_minus": {
+    "from_the_exact_solve": 1521.7061974085238,
+    "frozen_prior_value": 1521.706197776779,
+    "relative_difference": 2.4200143720706907e-10
+   },
+   "pdg.b104m_plus_plus": {
+    "from_the_exact_solve": 2474.060268985102,
+    "frozen_prior_value": 2474.0602672098516,
+    "relative_difference": 7.175453494904558e-10
+   },
+   "pdg.b104m_plus": {
+    "from_the_exact_solve": 2474.060268985102,
+    "frozen_prior_value": 2474.0602672098516,
+    "relative_difference": 7.175453494904558e-10
+   },
+   "pdg.b104m0": {
+    "from_the_exact_solve": 2474.060268985102,
+    "frozen_prior_value": 2474.0602672098516,
+    "relative_difference": 7.175453494904558e-10
+   },
+   "pdg.b115m_plus_plus": {
+    "from_the_exact_solve": 2512.821273281877,
+    "frozen_prior_value": 2512.8212728293693,
+    "relative_difference": 1.800795484645976e-10
+   },
+   "pdg.b115m_plus": {
+    "from_the_exact_solve": 2512.821273281877,
+    "frozen_prior_value": 2512.8212728293693,
+    "relative_difference": 1.800795484645976e-10
+   },
+   "pdg.b115m0": {
+    "from_the_exact_solve": 2512.821273281877,
+    "frozen_prior_value": 2512.8212728293693,
+    "relative_difference": 1.800795484645976e-10
+   }
+  },
+  "largest_prediction_difference": 7.175453494904558e-10,
+  "why_they_differ": "The prior model's optimiser stops a few parts in 1e8 short of the exact root of its own six equations; the manifest binds the optimiser's doubles, so its rows match the frozen values to 1e-15."
+ },
+ "radial_mesons": {
+  "pdg.m056m": {
+   "through_N_with_the_supplied_wave_numbers": 3423.812366722685,
+   "frozen_prior_value": 3423.8123667226837,
+   "relative_difference": 3.9845701415152667e-16
+  },
+  "pdg.m055m": {
+   "through_N_with_the_supplied_wave_numbers": 3461.144897853121,
+   "frozen_prior_value": 3461.1448978531207,
+   "relative_difference": 1.3138639505342145e-16
+  },
+  "pdg.m144m": {
+   "through_N_with_the_supplied_wave_numbers": 3464.0651443854745,
+   "frozen_prior_value": 3464.065144385475,
+   "relative_difference": 1.3127563481983428e-16
+  },
+  "pdg.m059m": {
+   "through_N_with_the_supplied_wave_numbers": 3451.5403365077677,
+   "frozen_prior_value": 3451.5403365077673,
+   "relative_difference": 1.3175200245423547e-16
+  },
+  "pdg.m071m": {
+   "through_N_with_the_supplied_wave_numbers": 3470.129386908573,
+   "frozen_prior_value": 3470.129386908573,
+   "relative_difference": 0.0
+  },
+  "pdg.m053m": {
+   "through_N_with_the_supplied_wave_numbers": 3529.4049928396157,
+   "frozen_prior_value": 3529.404992839617,
+   "relative_difference": 3.8653598989833644e-16
+  },
+  "pdg.m171m": {
+   "through_N_with_the_supplied_wave_numbers": 9116.909380306723,
+   "frozen_prior_value": 9116.909380306723,
+   "relative_difference": 0.0
+  },
+  "pdg.m076m": {
+   "through_N_with_the_supplied_wave_numbers": 9972.18848442375,
+   "frozen_prior_value": 9972.188484423748,
+   "relative_difference": 1.8240623975239357e-16
+  },
+  "pdg.m077m": {
+   "through_N_with_the_supplied_wave_numbers": 10064.27998927469,
+   "frozen_prior_value": 10064.279989274688,
+   "relative_difference": 1.8073716207064182e-16
+  },
+  "pdg.m079m": {
+   "through_N_with_the_supplied_wave_numbers": 10207.087518792017,
+   "frozen_prior_value": 10207.087518792017,
+   "relative_difference": 0.0
+  },
+  "pdg.m080m": {
+   "through_N_with_the_supplied_wave_numbers": 10234.81224996128,
+   "frozen_prior_value": 10234.812249961278,
+   "relative_difference": 1.7772572267290378e-16
+  },
+  "pdg.m081m": {
+   "through_N_with_the_supplied_wave_numbers": 10245.898506658736,
+   "frozen_prior_value": 10245.898506658734,
+   "relative_difference": 1.7753342006693788e-16
+  },
+  "pdg.m048m": {
+   "through_N_with_the_supplied_wave_numbers": 10238.32235237402,
+   "frozen_prior_value": 10238.32235237402,
+   "relative_difference": 0.0
+  },
+  "pdg.m047m": {
+   "through_N_with_the_supplied_wave_numbers": 10296.954282929832,
+   "frozen_prior_value": 10296.954282929832,
+   "relative_difference": 0.0
+  },
+  "pdg.m061m": {
+   "through_N_with_the_supplied_wave_numbers": 2006.452400085283,
+   "frozen_prior_value": 2006.452400085283,
+   "relative_difference": 0.0
+  },
+  "pdg.m172m": {
+   "through_N_with_the_supplied_wave_numbers": 2257.5892513776903,
+   "frozen_prior_value": 2257.5892513776903,
+   "relative_difference": 0.0
+  },
+  "pdg.m173m": {
+   "through_N_with_the_supplied_wave_numbers": 2274.4668363925593,
+   "frozen_prior_value": 2274.46683639256,
+   "relative_difference": 1.999358019252198e-16
+  },
+  "pdg.m121m": {
+   "through_N_with_the_supplied_wave_numbers": 2276.0871248513204,
+   "frozen_prior_value": 2276.087124851321,
+   "relative_difference": 1.9979347271962152e-16
+  },
+  "pdg.m148m": {
+   "through_N_with_the_supplied_wave_numbers": 2281.1871821366167,
+   "frozen_prior_value": 2281.187182136617,
+   "relative_difference": 1.9934679383063005e-16
+  }
+ },
+ "light_mesons": {
+  "pdg.m001m": {
+   "through_N_with_the_supplied_rate_and_arcs": 791.9287842336462,
+   "frozen_prior_value": 791.9287842336462,
+   "relative_difference": 0.0,
+   "spin_through_N": 0.16837705386839757,
+   "spin_target": 0.16837705386830026,
+   "spin_difference": 9.731104810839497e-14
+  },
+  "pdg.m005m": {
+   "through_N_with_the_supplied_rate_and_arcs": 1352.045023588657,
+   "frozen_prior_value": 1352.0450235886572,
+   "relative_difference": 1.681701951313181e-16,
+   "spin_through_N": 1.168377053868247,
+   "spin_target": 1.1683770538683003,
+   "spin_difference": 5.3290705182007514e-14
+  },
+  "pdg.m018m2": {
+   "through_N_with_the_supplied_rate_and_arcs": 898.9047584822758,
+   "frozen_prior_value": 898.904758482276,
+   "relative_difference": 1.2647261753688628e-16,
+   "spin_through_N": 0.1683770538683002,
+   "spin_target": 0.16837705386830026,
+   "spin_difference": 5.551115123125783e-17
+  },
+  "pdg.m022m4": {
+   "through_N_with_the_supplied_rate_and_arcs": 1439.435741228628,
+   "frozen_prior_value": 1439.435741228628,
+   "relative_difference": 0.0,
+   "spin_through_N": 1.1683770538692106,
+   "spin_target": 1.1683770538683003,
+   "spin_difference": 9.103828801926284e-13
+  }
+ },
+ "summary": {
+  "baryon_fit_largest_difference_from_the_prior_optimiser": 8.283585207889698e-08,
+  "baryon_predictions_from_the_exact_solve_largest_difference": 7.175453494904558e-10,
+  "radial_rows": 19,
+  "radial_largest_difference": 3.9845701415152667e-16,
+  "light_rows": 4,
+  "light_largest_difference": 1.681701951313181e-16,
+  "light_largest_spin_difference": 9.103828801926284e-13
+ }
+}

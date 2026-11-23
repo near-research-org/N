@@ -68,7 +68,7 @@ class NativeBootstrapTests(unittest.TestCase):
             find_bend()
         except CompilerUnavailable as exc:
             self.skipTest(str(exc))
-        specification = ROOT / "research/EXAMPLES.md"
+        specification = ROOT / "docs/EXAMPLES.md"
         examples = re.findall(r"```text\n(.*?)\n```", specification.read_text(encoding="utf-8"), re.S)
         self.assertGreaterEqual(len(examples), 32)
         source = self.root / "published.n"

@@ -6,7 +6,7 @@ from [the overview](src/OVERVIEW.md#fresh-checkout) on GitHub `main`. The applic
 `near-research-org/hypertui`. Preserved AI research describes
 earlier models. 
 
-- **Canonical working syntax:** start from `research/NOTATION.md`. On
+- **Canonical working syntax:** start from `docs/NOTATION.md`. On
   2026-11-16 Pedro selected the newer notation developed with his mathematics
   collaborator: `ε`, `↑` / `↓`, `≅`, and no explicit zero-turn token. The
   latest correction uses `τ` for one full turn and writes repetitions out.
@@ -21,11 +21,11 @@ earlier models.
   there are no native calculus operators or invented coefficient expressions.
   Scopes now constrain both amounts and bases. Define subdivisions through
   repeated terms, and distinguish accumulated amounts from circular endpoints.
-  `research/EXAMPLES.md` states its ordinary-math interpretations explicitly;
+  `docs/EXAMPLES.md` states its ordinary-math interpretations explicitly;
   its real-exponential examples do not silently change the angular reading.
 - The earlier time-based N3D / 3D + Time version is set aside. Its ticks,
   evolution rules, and historical task instructions must not be imported into
-  the current syntax work. `research/NOTATION-HISTORY.md` preserves the record.
+  the current syntax work. `docs/NOTATION-HISTORY.md` preserves the record.
 - `src/bend/main.bend` defaults to the canonical UTF-8 frontend and JSON IR.
   `src/bin/n.py` invokes that Bend frontend and the explicit ordinary-mathematics
   backend in `src/canonical/`. See `src/canonical/README.md`; validate the
@@ -39,16 +39,16 @@ earlier models.
   changes to `Isomorphism` itself. Use RQI
   for a concrete proposal before adoption; do not add an external detector or
   economic law as a substitute. Continue derivations from the unchanged rule.
-- `math/GRH` contains unconditional RH and GRH targets and derived mathematics.
-- `math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
-- `math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
-  dimension four and BSD; `math/NumberTheory` contains independent open targets.
+- `src/math/GRH` contains unconditional RH and GRH targets and derived mathematics.
+- `src/math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
+- `src/math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
+  dimension four and BSD; `src/math/NumberTheory` contains independent open targets.
 - `src/benchmarks/math.json` registers every Millennium family. Hodge uses the
   dedicated pinned library in `src/third_party/hodge`; Yang–Mills remains explicitly
   statement-incomplete until a faithful formalization is supplied.
-- `physics/ToE` is the physics model; `physics/SM`, `physics/GR` and
-  `physics/Cosmology` hold its domains. `physics/scorer` owns observations.
-- `economics/FTE` contains economics, with the other economics domains beside it.
+- `src/physics/ToE` is the physics model; `src/physics/SM`, `src/physics/GR` and
+  `src/physics/Cosmology` hold its domains. `src/physics/scorer` owns observations.
+- `src/economics/FTE` contains economics, with the other economics domains beside it.
 - `src/legacy/FTN` and `src/legacy/N/src/lang` keep the old N1 module checker used by
   `nix flake check`. Historical code is not another authoritative theory.
 - No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target

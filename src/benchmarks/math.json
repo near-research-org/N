@@ -7,7 +7,7 @@
       "domain": "math",
       "family": "riemann",
       "statement_status": "formalized",
-      "repo": "math/GRH",
+      "repo": "src/math/GRH",
       "module": "RH",
       "declaration": "riemann_hypothesis",
       "dependencies": [],
@@ -16,7 +16,7 @@
       "sources": [
         "src/lean/FTN.n",
         "src/lean/FTN.lean",
-        "math/GRH/RH.lean"
+        "src/math/GRH/RH.lean"
       ]
     },
     {
@@ -25,33 +25,33 @@
       "domain": "math",
       "family": "riemann",
       "statement_status": "formalized",
-      "repo": "math/GRH",
+      "repo": "src/math/GRH",
       "module": "GRH",
       "declaration": "generalized_riemann_hypothesis",
       "dependencies": [
         "RHBridge",
         "Statements",
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ArithmeticTwistedAnalytic"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ArithmeticTwistedReflection"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ArithmeticTwistedLedger"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ArithmeticTwistedGRH"
         }
       ],
       "frontier": "Bound the actual signed character-weighted correlation for each fixed character and 0 < epsilon < 1/2. The large-exponent cases are closed; all analytic continuation/reflection steps remain proved.",
       "ftn_connection": "Complete proved reduction of Dirichlet GRH to the actual FTN signed phase-correlation bound.",
       "sources": [
-        "math/GRH/Statements.lean"
+        "src/math/GRH/Statements.lean"
       ]
     },
     {
@@ -60,225 +60,225 @@
       "domain": "math",
       "family": null,
       "statement_status": "formalized",
-      "repo": "math/PvsNP",
+      "repo": "src/math/PvsNP",
       "module": "CookLevin",
       "declaration": "cook_levin",
       "dependencies": [
         "Definitions",
         "SAT",
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityParser"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityCertificates"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexitySearch"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityVerifier"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineCost"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineParserCost"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineVerifierCost"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineSimulation"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMProgram"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMTransfer"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMClear"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMChunks"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMCleanup"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMVariable"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMInitialization"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMFormula"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMTime"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMCandidate"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMMalformed"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMValid"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMCorrectness"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCells"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionBoolean"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionStackGates"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFiniteGates"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionPrimitives"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionStatement"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionBounds"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCompleteTrace"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCompleteStorage"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionComplete"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionTableau"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaTransition"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCompleteTransition"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionPacked"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionRows"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionConfigurations"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionPacking"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionPrimitiveBounds"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCompleteAssignments"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCompleteTableauStorage"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaCore"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionCompleteCore"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaInputEndpoint"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionNP"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaInputGates"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaInputShape"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaInput"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormula"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaSize"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaCoreSize"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityReductionFormulaPolynomial"
         }
       ],
       "frontier": "Construct and verify a finite-alphabet TM2 program generating the explicit verifierReduction in polynomially many actual transitions. Its full accepting-tableau semantic equivalence and serialized polynomial output size are proved; SAT membership in NP is proved.",
       "ftn_connection": "No machine/cost interpretation derived from FTN yet. This is a known theorem, not a conjectured new law.",
       "sources": [
-        "math/PvsNP/Definitions.lean"
+        "src/math/PvsNP/Definitions.lean"
       ]
     },
     {
@@ -287,101 +287,101 @@
       "domain": "math",
       "family": "p-vs-np",
       "statement_status": "formalized",
-      "repo": "math/PvsNP",
+      "repo": "src/math/PvsNP",
       "module": "PvsNP",
       "declaration": "p_ne_np",
       "dependencies": [
         "Definitions",
         "SAT",
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityParser"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityCertificates"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexitySearch"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityVerifier"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineCost"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineParserCost"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineVerifierCost"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityMachineSimulation"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMProgram"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMTransfer"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMClear"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMChunks"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMCleanup"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMVariable"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMInitialization"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMFormula"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMTime"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMCandidate"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMMalformed"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMValid"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ComplexityTMCorrectness"
         }
       ],
       "frontier": "SAT is a verified NP language. Under the negated target P=NP, the proof extracts an actual finite-alphabet polynomial-time SAT decider; the remaining task is a lower bound contradicting that decider.",
       "ftn_connection": "No FTN machine/cost interpretation yet; importing FTN is not a complexity-theoretic bridge.",
       "sources": [
-        "math/PvsNP/Definitions.lean"
+        "src/math/PvsNP/Definitions.lean"
       ]
     },
     {
@@ -390,7 +390,7 @@
       "domain": "math",
       "family": "navier-stokes",
       "statement_status": "formalized",
-      "repo": "math/Millennium",
+      "repo": "src/math/Millennium",
       "module": "NavierStokesR3",
       "declaration": "Benchmarks.navier_stokes_R3",
       "dependencies": [
@@ -408,7 +408,7 @@
       "domain": "math",
       "family": "navier-stokes",
       "statement_status": "formalized",
-      "repo": "math/Millennium",
+      "repo": "src/math/Millennium",
       "module": "NavierStokesTorus",
       "declaration": "Benchmarks.navier_stokes_torus",
       "dependencies": [
@@ -426,7 +426,7 @@
       "domain": "math",
       "family": "poincare",
       "statement_status": "formalized",
-      "repo": "math/Millennium",
+      "repo": "src/math/Millennium",
       "module": "Poincare4",
       "declaration": "Benchmarks.smooth_poincare_four",
       "dependencies": [
@@ -444,22 +444,22 @@
       "domain": "math",
       "family": "bsd",
       "statement_status": "formalized",
-      "repo": "math/Millennium",
+      "repo": "src/math/Millennium",
       "module": "BSD",
       "declaration": "Benchmarks.birch_swinnerton_dyer",
       "dependencies": [
         "BSDRankSupport",
         "BSDDefinitions",
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "GeometryBSD"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "GeometryBSDCounts"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "GeometryBSDNonzero"
         }
       ],
@@ -475,7 +475,7 @@
       "domain": "math",
       "family": null,
       "statement_status": "formalized",
-      "repo": "math/NumberTheory",
+      "repo": "src/math/NumberTheory",
       "module": "Goldbach",
       "declaration": "Benchmarks.goldbach",
       "dependencies": [
@@ -493,7 +493,7 @@
       "domain": "math",
       "family": null,
       "statement_status": "formalized",
-      "repo": "math/NumberTheory",
+      "repo": "src/math/NumberTheory",
       "module": "TwinPrimes",
       "declaration": "Benchmarks.twin_primes",
       "dependencies": [
@@ -511,7 +511,7 @@
       "domain": "math",
       "family": null,
       "statement_status": "formalized",
-      "repo": "math/NumberTheory",
+      "repo": "src/math/NumberTheory",
       "module": "Legendre",
       "declaration": "Benchmarks.legendre",
       "dependencies": [
@@ -529,13 +529,13 @@
       "domain": "math",
       "family": null,
       "statement_status": "formalized",
-      "repo": "math/NumberTheory",
+      "repo": "src/math/NumberTheory",
       "module": "Collatz",
       "declaration": "Benchmarks.collatz",
       "dependencies": [
         "NumberTheoryStatements",
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "ArithmeticBirths"
         }
       ],
@@ -557,17 +557,17 @@
         "https://github.com/paul-lez/HodgeConjecture/blob/2ead713179628a3c738197d5996f51c8a9c886ac/HodgeConjecture/Statement.lean",
         "https://www.claymath.org/wp-content/uploads/2022/06/hodge.pdf"
       ],
-      "repo": "math/Millennium",
+      "repo": "src/math/Millennium",
       "module": "Hodge",
       "declaration": "Benchmarks.hodge",
       "dependencies": [
         "HodgeDefinitions",
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "GeometryHodgeCertificates"
         },
         {
-          "repo": "math/Progress",
+          "repo": "src/math/Progress",
           "module": "GeometryHodgeCases"
         }
       ],

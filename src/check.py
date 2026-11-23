@@ -203,7 +203,7 @@ def main():
     parser.add_argument("--only", choices=sorted({t["id"] for t in registry} | groups.keys()))
     scope = parser.add_mutually_exclusive_group()
     scope.add_argument("--with-observations", action="store_true",
-                       help="Also evaluate the strict full-system physics/economics gate")
+                       help="Also evaluate the strict full-system src/physics/economics gate")
     scope.add_argument("--math-only", action="store_true", help="Omit the empirical gate from the default full run")
     args = parser.parse_args()
     try:
@@ -230,8 +230,8 @@ def main():
             (BUILD / ("FTN" + suffix)).unlink(missing_ok=True)
 
     def run(repo, module, target=False, extra=(), declaration=None):
-        shared = [ROOT / p / ".build" for p in ("math/Progress", "math/GRH", "math/PvsNP",
-                                                "math/Millennium", "math/NumberTheory", "math/Diagnostics", "src/lean")]
+        shared = [ROOT / p / ".build" for p in ("src/math/Progress", "src/math/GRH", "src/math/PvsNP",
+                                                "src/math/Millennium", "src/math/NumberTheory", "src/math/Diagnostics", "src/lean")]
         result = compile_file(lean, [BUILD, *extra, *shared, *dependencies], repo, module, target, declaration)
         report["results"].append(result)
         print(f"{repo.name}/{module}: {result['status'].upper()}", flush=True)
@@ -245,7 +245,7 @@ def main():
     if core_ok and not args.foundation_only:
         if args.only in (None, "diagnostics"):
             for module in ("FeedbackLedger", "StructuralDiagnostics"):
-                run(ROOT / "math/Diagnostics", module)
+                run(ROOT / "src/math/Diagnostics", module)
         selected = groups.get(args.only, {args.only}) if args.only else {t["id"] for t in registry}
         checked = {}
         external_paths = []

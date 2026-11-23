@@ -37,8 +37,8 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
             shutil.copy2(ftn_olean, cls.cache / "FTN.olean")
 
         cls.shared = [cls.cache] + [cls.root / p / ".build" for p in (
-            "math/Progress", "math/GRH", "math/PvsNP", "math/Millennium",
-            "math/NumberTheory", "math/Diagnostics"
+            "src/math/Progress", "src/math/GRH", "src/math/PvsNP", "src/math/Millennium",
+            "src/math/NumberTheory", "src/math/Diagnostics"
         )]
         cls.checked_modules = set()
 
@@ -81,7 +81,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
             self.assertIn("done", text, f"Missing 'done' tactic in {src}")
 
     def test_rh_target_terminates_at_done_and_yields_open(self):
-        """RH target in math/GRH/RH.lean terminates at done and yields status OPEN."""
+        """RH target in src/math/GRH/RH.lean terminates at done and yields status OPEN."""
         res, repo = self.compile_target_with_deps("rh")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/RH.olean").exists())
@@ -89,7 +89,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_bsd_target_terminates_at_done_and_yields_open(self):
-        """BSD target in math/Millennium/BSD.lean terminates at done and yields status OPEN."""
+        """BSD target in src/math/Millennium/BSD.lean terminates at done and yields status OPEN."""
         res, repo = self.compile_target_with_deps("bsd")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/BSD.olean").exists())
@@ -97,7 +97,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_navier_stokes_r3_terminates_at_done_and_yields_open(self):
-        """Navier-Stokes R3 target in math/Millennium/NavierStokesR3.lean terminates at done and yields OPEN."""
+        """Navier-Stokes R3 target in src/math/Millennium/NavierStokesR3.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("navier-stokes-r3")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/NavierStokesR3.olean").exists())
@@ -105,7 +105,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_poincare4_terminates_at_done_and_yields_open(self):
-        """Smooth Poincaré 4 target in math/Millennium/Poincare4.lean terminates at done and yields OPEN."""
+        """Smooth Poincaré 4 target in src/math/Millennium/Poincare4.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("poincare-4")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/Poincare4.olean").exists())
@@ -113,7 +113,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_pvsnp_target_terminates_at_done_and_yields_open(self):
-        """P vs NP target in math/PvsNP/PvsNP.lean terminates at done and yields OPEN."""
+        """P vs NP target in src/math/PvsNP/PvsNP.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("pvsnp")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/PvsNP.olean").exists())
@@ -121,7 +121,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_cook_levin_target_terminates_at_done_and_yields_open(self):
-        """Cook-Levin target in math/PvsNP/CookLevin.lean terminates at done and yields OPEN."""
+        """Cook-Levin target in src/math/PvsNP/CookLevin.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("cook-levin")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/CookLevin.olean").exists())

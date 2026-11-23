@@ -6,7 +6,7 @@ For a fresh checkout, follow [the setup and verification commands](#fresh-checko
 
 ## Fresh checkout
 
-Start from `main` in `near-research-org/N`. [NOTATION.md](../research/NOTATION.md) specifies the current N language. [n.py](bin/n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
+Start from `main` in `near-research-org/N`. [NOTATION.md](../docs/NOTATION.md) specifies the current N language. [n.py](bin/n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
 
 ### Run the canonical examples on Linux
 
@@ -18,7 +18,7 @@ nix develop
 python3 src/bin/n.py examples
 ```
 
-The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
+The examples command checks 32 documented scopes. For the physics comparison, run `python3 src/physics/canonical/run.py`. The [recorded comparison](benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
 
 ### Check the meson proof
 
@@ -30,13 +30,13 @@ nix develop
 (cd src/lean && lake env lean ../../physics/spin-force/MesonCentroid.lean)
 ```
 
-[MesonCentroid.lean](../physics/spin-force/MesonCentroid.lean) contains both structures generated from [meson.n](../physics/spin-force/meson.n), proofs of the spin-weighted identity, and exact arithmetic on the eight catalogue masses.
+[MesonCentroid.lean](physics/spin-force/MesonCentroid.lean) contains both structures generated from [meson.n](physics/spin-force/meson.n), proofs of the spin-weighted identity, and exact arithmetic on the eight catalogue masses.
 
 ### Earlier experimental work
 
 - [Spin-force clocks](https://github.com/near-research-org/FTN/tree/9582406a6336bdb783c741571a3ca52b25e9e51f) includes the experimental changes to the older kernel. Use that revision to reproduce the clock experiment.
-- [RH search](https://github.com/near-research-org/FTN/tree/25fc847c83c4283574ebee270a5248cfa6fd7031) preserves the exact working revision for [the search frontier](../research/rh-search/FRONTIER.md).
-- [Continuous projection](https://github.com/near-research-org/FTN/tree/177b3b3da0999c66b5d149a98e9fe8496ac52150) preserves the working revision for [the projection study](../research/direct/continuous-projection/README.md).
+- [RH search](https://github.com/near-research-org/FTN/tree/25fc847c83c4283574ebee270a5248cfa6fd7031) preserves the exact working revision for [the search frontier](../docs/rh-search/FRONTIER.md).
+- [Continuous projection](https://github.com/near-research-org/FTN/tree/177b3b3da0999c66b5d149a98e9fe8496ac52150) preserves the working revision for [the projection study](../docs/direct/continuous-projection/README.md).
 
 Project-local research handoffs, scratch proofs, numerical tables, and previous run records are in the [cloud handoff release](https://github.com/near-research-org/FTN/releases/tag/ftn-cloud-handoff-2026-11-17). Its archive includes a file-by-file checksum manifest.
 
@@ -63,8 +63,8 @@ snapshots.
 
 ## Canonical working version
 
-**Start with [N's canonical syntax](../research/NOTATION.md)** or its
-[one-page guide](../research/GIST.md). On 2026-11-16 Pedro made the newer notation
+**Start with [N's canonical syntax](../docs/NOTATION.md)** or its
+[one-page guide](../docs/GIST.md). On 2026-11-16 Pedro made the newer notation
 developed with his mathematics collaborator the current working version:
 `ε`, `↑` / `↓`, `≅`, and no explicit zero-turn token. The latest correction
 uses `τ` for one full turn and spells out repeated terms instead of using
@@ -72,15 +72,15 @@ numeric multipliers. Statements come first, with their ordinary-math
 translations, including radian conversions, directly underneath.
 
 Scopes can now constrain both amounts and bases. Subdivisions are defined
-through composition relative to `τ`. The [worked examples](../research/EXAMPLES.md)
+through composition relative to `τ`. The [worked examples](../docs/EXAMPLES.md)
 run from arithmetic through partial differential equations, with each N
 statement followed by its stated ordinary-math interpretation.
 
 For how we choose formal libraries to seed and constructions to translate
-as a proof needs them, see [Bootstrapping N’s proof library](../research/PROOF-LIBRARY.md).
+as a proof needs them, see [Bootstrapping N’s proof library](../docs/PROOF-LIBRARY.md).
 
 The earlier time-based N3D / 3D + Time version is set aside. Its specification
-is preserved in the [notation archive](../research/NOTATION-HISTORY.md).
+is preserved in the [notation archive](../docs/NOTATION-HISTORY.md).
 `FTN.n`, the historical Bend kernel modules, and generated `FTN.lean` retain
 that implementation behind explicit legacy commands. The suite and research
 status below describe this retained work. Preserved AI research also describes
@@ -154,8 +154,8 @@ This checks the retained Lean foundation, proved diagnostic lemmas, independent
 mathematical targets, and the strict full-system observation gate. It writes
 `.build/report.json`, raw Lean errors, and `.build/observations/`.
 It does not validate the new canonical syntax.
-The run also compiles `math/Progress` and the actual model calculations under
-`physics/Lean` and `economics/Lean`, recording their distinct proof scopes in
+The run also compiles `src/math/Progress` and the actual model calculations under
+`src/physics/Lean` and `src/economics/Lean`, recording their distinct proof scopes in
 `.build/derivations.json`. All eight economics data checks execute in Lean.
 Live Lean calculations also fit the original hadron spectrum and nuclear
 binding models, execute both cosmology calculations over the selected Pantheon+
@@ -266,7 +266,7 @@ checking alone does not establish fidelity to an informal problem.
 
 ## What the diagnostic proofs say
 
-`math/Diagnostics/FeedbackLedger.lean` proves the exact identity
+`src/math/Diagnostics/FeedbackLedger.lean` proves the exact identity
 
 \[
 F_N^2=\sum_{n=1}^{N}s_n^2+2\sum_{n=1}^{N}F_{n-1}s_n.
@@ -301,7 +301,7 @@ next arithmetic updates, even when their stored phases differ. This identifies
 an unused feedback channel in the current constructor. It does not apply to
 character-weighted sums or other observables that explicitly read the phase.
 
-`math/Diagnostics/StructuralDiagnostics.lean` proves that all spin coordinates
+`src/math/Diagnostics/StructuralDiagnostics.lean` proves that all spin coordinates
 stored by the present `Isomorphism` rule are integer quaternions and commute.
 The raw spin, read literally as a real number, cannot equal one half. These
 facts rule out those **literal identifications** with quantum spin; they do not
@@ -332,7 +332,7 @@ The full run validates the physics catalogue, freshly scores the current
 FTN prediction set, and separately re-scores the frozen prior model.
 It also executes the Lean replacement of all **8 economics data checks (16 rows)**.
 The port matches all 64 original numerical statistics and all 16 verdicts,
-including five model mismatches; provenance is in `economics/Lean/data-migration.json`.
+including five model mismatches; provenance is in `src/economics/Lean/data-migration.json`.
 The strict gate still has no accepted FTN-derived physical or economic
 predictions. Its status is **missing interpretation**. Specific failures of
 the old model are recorded separately and are not refutations of FTN.
@@ -341,7 +341,7 @@ The **117 prior ToE exploratory rows** are preserved as a historical snapshot.
 They overlap the catalogue and include qualitative/model-internal claims; they
 are not added to its count or presented as a new simulation. The old ToE
 numerical simulation is not run by the strict gate. Its entry point remains
-`physics/ToE/src/suite/run.py` and requires Python 3.12, NumPy and SciPy.
+`src/physics/ToE/src/suite/run.py` and requires Python 3.12, NumPy and SciPy.
 
 `src/benchmarks/empirical-contract.json` records the missing measurement structures.
 A numeric match in an older model, a fitted constant, or a JSON label cannot
@@ -351,7 +351,7 @@ as context. The current empty prediction mapping is explicit in
 auditing its Lean derivation and evaluator, not changing a status label.
 
 The existing physics calculations are being migrated, rather than treated as
-absent. `physics/Lean/manifest.json` identifies proved model calculations,
+absent. `src/physics/Lean/manifest.json` identifies proved model calculations,
 executable replays, direct FTN readings and exact missing premises. These include
 moving-clock kinematics, the shared-frame CHSH model, magnetic factors and
 radiation coefficients. The full numerical suite is not yet completely ported.
@@ -361,7 +361,7 @@ and interaction laws separately. Lean proves that literal FTN clock phases
 cannot satisfy the old nonzero-coupling locking equation; this leaves a different
 physical reading or an explicitly reviewed theory change to investigate.
 
-`physics/Lean/particle-fit-manifest.json` extends the checked radial operator
+`src/physics/Lean/particle-fit-manifest.json` extends the checked radial operator
 with fresh heavy-pair, heavy-light, rotating-light and baryon fits and all
 78 original spectrum outputs. The equations, training choices and bounds are
 retained; the alternative optimizer reports its stopping diagnostics, including
@@ -370,20 +370,20 @@ reading identifies proton with neutron and rho with omega, so fitting cannot
 recover those splittings. The mass scale, Hamiltonian and spin labels remain
 supplied. The separate size-dependent fit in `hadrons.py` is still unported.
 
-`physics/Lean/particle-algebra-manifest.json` replaces sampled algebra checks
+`src/physics/Lean/particle-algebra-manifest.json` replaces sampled algebra checks
 with exact norm, cross-product, colour-twist and fermion-operator proofs.
 FTN clock composition permits every slot count; triality alone does not choose
 the antisymmetric colour representation. Within the old weak-decay model and
 its supplied channels/coupling, the recorded W interval selects three colours.
 Selecting that physical representation from `Isomorphism` remains the gap.
 
-`physics/Lean/nuclear-fit-manifest.json` records the original liquid-drop fit,
+`src/physics/Lean/nuclear-fit-manifest.json` records the original liquid-drop fit,
 its holdouts and explicitly excluded light-nucleus extrapolations. Exact
 normal-equation theorems accompany the numerical fit; the binding law and
 coefficients are not derived from FTN.
 
-`physics/Lean/cosmology-manifest.json` and
-`physics/Lean/cosmology-background-manifest.json` cover the original coasting
+`src/physics/Lean/cosmology-manifest.json` and
+`src/physics/Lean/cosmology-background-manifest.json` cover the original coasting
 calculation and the full matter/radiation/vacuum background integration.
 The supplied total-matter-plus-constant-vacuum case fits the recorded global
 targets much better than visible matter alone. The old coasting CMB and
@@ -394,7 +394,7 @@ gives inverse-age frequency, but physical time, cosmic contents and the
 expansion law still require derivation. Numerical parity checks do not certify
 integration or optimization error bounds.
 
-`physics/Lean/gravity-observation-manifest.json` executes the preserved
+`src/physics/Lean/gravity-observation-manifest.json` executes the preserved
 strong-field clock/shadow and scalar orbital-decay comparisons. Exact proofs
 identify two gaps in the old arguments: matching weak-field coefficients
 does not select the full strong-field law, and a static force factor does not
@@ -402,14 +402,14 @@ select the finite-frequency radiation response. The conditional optical
 capture minimum is proved exactly. Physical parameters, timing calibrations
 and the interaction law remain inputs; no new evolution simulation is added.
 
-`economics/Lean/market-dynamics-manifest.json` connects every old unary tick
+`src/economics/Lean/market-dynamics-manifest.json` connects every old unary tick
 index to an allowed FTN history, then shows why that index alone is not a cost
 model. Bank contents change actual rule-inspection work. The original market
 also globally blocks a target after a budget-censored timeout, even when
 another trader can afford it. A separately proved retry-policy correction is
 a model diagnostic; no N1 policy or FTN inference rule has been changed.
 
-`economics/Lean/market-operational-manifest.json` adds an executable ordinary
+`src/economics/Lean/market-operational-manifest.json` adds an executable ordinary
 first-order checker, accepted-proof soundness and conservative reuse of checked
 receipts. Exact selected source-operation counts agree with the original
 kernel; receipt reuse reduces the demonstrated count from seven to one.
@@ -420,20 +420,20 @@ and interpretations of hardware time, prices and economic observations.
 ## Layout and preservation
 
 ```text
-research/NOTATION.md         canonical working syntax
-research/GIST.md             one-page guide to that syntax
-research/EXAMPLES.md         arithmetic-through-PDE acceptance examples
-research/NOTATION-HISTORY.md archived notation and time-based model
+docs/NOTATION.md         canonical working syntax
+docs/GIST.md             one-page guide to that syntax
+docs/EXAMPLES.md         arithmetic-through-PDE acceptance examples
+docs/NOTATION-HISTORY.md archived notation and time-based model
 src/bend/Canonical.bend      canonical UTF-8 parser and JSON IR emitter
 src/canonical/              explicit mathematical translation and checks
 n                           native Bend command line
 n.py                        compatibility and research tools
 FTN.lean                    retained implementation's proof model
-math/                       targets, proved bridges and diagnostics
+src/math/                       targets, proved bridges and diagnostics
 src/benchmarks/                 registry, provenance and observation gate
 src/third_party/hodge/          pinned mathematical prerequisites for Hodge
-physics/{ToE,SM,GR,Cosmology,scorer}/
-economics/{FTE,GE,GameTheory,AssetPricing,SocialChoice}/
+src/physics/{ToE,SM,GR,Cosmology,scorer}/
+src/economics/{FTE,GE,GameTheory,AssetPricing,SocialChoice}/
 src/legacy/                     previous implementations and tooling
 history/                    preservation and archive records
 ```
