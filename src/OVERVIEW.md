@@ -6,7 +6,7 @@ For a fresh checkout, follow [the setup and verification commands](#fresh-checko
 
 ## Fresh checkout
 
-Start from `main` in `near-research-org/N`. [NOTATION.md](../research/NOTATION.md) specifies the current N language. [n.py](../n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
+Start from `main` in `near-research-org/N`. [NOTATION.md](../research/NOTATION.md) specifies the current N language. [n.py](bin/n.py) runs its Bend frontend and symbolic backend. `nix run .#check` ([src/check.py](check.py)) runs the retained N3D benchmarks, and `nix run .#test` runs the pytest suite.
 
 ### Run the canonical examples on Linux
 
@@ -15,7 +15,7 @@ Install Nix with flakes enabled. The root flake supplies the pinned Bend 2.0.29 
 ```sh
 nix develop
 "$FTN_BEND" src/bend/main.bend --check-only
-python3 n.py examples
+python3 src/bin/n.py examples
 ```
 
 The examples command checks 32 documented scopes. For the physics comparison, run `python3 physics/canonical/run.py`. The [recorded comparison](../benchmarks/canonical-physics-2026-11-17.json) includes the previous results and input provenance.
@@ -94,11 +94,11 @@ Run the native CLI from the checkout with Bend 2 and a C compiler available.
 Commands that check proofs use the repository's pinned Lean and Mathlib.
 
 ```sh
-./n compile example.n
-./n chat example.n
-./n solve example.n --input x
-./n examples
-./n search Goal.n -o Proof.lean
+src/bin/n compile example.n
+src/bin/n chat example.n
+src/bin/n solve example.n --input x
+src/bin/n examples
+src/bin/n search Goal.n -o Proof.lean
 ```
 
 The examples command verifies the documented N scopes against their stated
@@ -113,8 +113,8 @@ for inspecting, editing, and building binary `.n` objects. The foundation object
 [`programs/`](../programs/).
 
 ```sh
-python3 n.py program programs/compiler.n -o /tmp/n-compiler
-python3 n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
+python3 src/bin/n.py program programs/compiler.n -o /tmp/n-compiler
+python3 src/bin/n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
 ```
 
 The compiler is written in N's program AST. The initial build interprets that
@@ -132,8 +132,8 @@ for inspecting, editing, and building binary `.n` objects. The foundation object
 [`programs/`](../programs/).
 
 ```sh
-python3 n.py program programs/compiler.n -o /tmp/n-compiler
-python3 n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
+python3 src/bin/n.py program programs/compiler.n -o /tmp/n-compiler
+python3 src/bin/n.py program programs/compiler.n --compiler /tmp/n-compiler -o /tmp/n-next
 ```
 
 The compiler is written in N's program AST. The initial build interprets that

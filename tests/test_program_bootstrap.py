@@ -81,7 +81,7 @@ class NativeBootstrapTests(unittest.TestCase):
     def test_built_compiler_can_supply_the_lean_frontend(self):
         source = self.root / "lean.n"
         source.write_text("ε↑τ ≅ ε↑h ε↑h\n", encoding="utf-8")
-        result = subprocess.run([sys.executable, str(ROOT / "n.py"), "lean", str(source),
+        result = subprocess.run([sys.executable, str(ROOT / "src/bin/n.py"), "lean", str(source),
                                  "--compiler", str(self.stage2)], capture_output=True, text=True,
                                 timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -93,7 +93,7 @@ class NativeBootstrapTests(unittest.TestCase):
         target = self.root / "untouched"
         target.write_text("keep")
         source.write_text('(program (fn main int ((tree args)) (return "-1")))', encoding="utf-8")
-        result = subprocess.run([sys.executable, str(ROOT / "n.py"), "program", str(source),
+        result = subprocess.run([sys.executable, str(ROOT / "src/bin/n.py"), "program", str(source),
                                  "--compiler", str(self.stage2), "-o", str(target)],
                                 capture_output=True, text=True, timeout=20)
         self.assertNotEqual(result.returncode, 0)

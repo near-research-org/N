@@ -1,7 +1,7 @@
 # RH and GRH from FTN
 
 The RH and Dirichlet GRH benchmarks use the retained FTN foundation in
-[`FTN.lean`](../../FTN.lean). The current N surface syntax is specified in
+[`FTN.lean`](../../src/lean/FTN.lean). The current N surface syntax is specified in
 [`research/NOTATION.md`](../../research/NOTATION.md).
 
 ```sh

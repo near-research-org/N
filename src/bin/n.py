@@ -13,6 +13,8 @@ import re
 import sys
 import tempfile
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from src.canonical.compiler import (
     ROOT, CompileError, CompilerUnavailable, compile_file, render_statement, proof_source,
 )

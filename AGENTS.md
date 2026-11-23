@@ -13,7 +13,7 @@ earlier models. This file supersedes historical multi-repository instructions.
   Do not use numeric multipliers such as `2·τ` or `2t`, repetition counts,
   or ellipses to compress N terms. Radian conversions and numeric arithmetic
   belong in the ordinary-math translation. This does not restore causal ticks.
-  Generate chat notation from the requested file using `python3 n.py chat FILE.n`.
+  Generate chat notation from the requested file using `python3 src/bin/n.py chat FILE.n`.
   In chat, raise forward turns, lower reverse turns, and display an open
   conjecture’s relation as `≅?`. Write `≅?` on the goal in ordinary `.n`
   source too. Givens and established comparisons use `≅`.
@@ -29,7 +29,7 @@ earlier models. This file supersedes historical multi-repository instructions.
 - `src/bend/main.bend` defaults to the canonical UTF-8 frontend and JSON IR.
   `n.py` invokes that Bend frontend and the explicit ordinary-mathematics
   backend in `src/canonical/`. See `src/canonical/README.md`; validate the
-  documented corpus with `python3 n.py examples` and the canonical tests.
+  documented corpus with `python3 src/bin/n.py examples` and the canonical tests.
   A successful Bend `check` asserts syntax validity, not mathematical truth.
 - `FTN.n`, the historical Bend kernel modules, and generated `FTN.lean`
   retain N3D. Access them through `legacy-check` / `legacy-transpile`.

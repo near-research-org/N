@@ -813,6 +813,7 @@
 
             [[lean_lib]]
             name = "FTN"
+            srcDir = "src/lean"
 
             [[lean_lib]]
             name = "NCanonical"
@@ -840,7 +841,7 @@
         runtimeInputs = [ pkgs.coreutils pkgs.diffutils pkgs.git ];
         text = ''
           root=$(git rev-parse --show-toplevel)
-          if [[ ! -f "$root/FTN.n" || ! -f "$root/flake.nix" ]]; then
+          if [[ ! -f "$root/src/lean/FTN.n" || ! -f "$root/flake.nix" ]]; then
             printf '%s\n' 'Run configure-lean inside the N checkout.' >&2
             exit 2
           fi
@@ -965,8 +966,9 @@
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
             if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-               [[ -f "$project_root/FTN.n" && -f "$project_root/flake.nix" ]]; then
+               [[ -f "$project_root/src/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
               configure-lean
+              export PATH="$project_root/src/bin:$PATH"
             fi
           '';
         };

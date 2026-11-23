@@ -12,7 +12,7 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-import n
+from src.bin import n
 from src.canonical import lean
 from src.canonical.compiler import find_bend
 
@@ -53,7 +53,7 @@ class ShortestProofSearch(unittest.TestCase):
 
             def cli(*flags, seconds=180):
                 result = subprocess.run([
-                    ROOT / "n", "search", str(goal), "--shortest", "--module", "ShortestFixture",
+                    ROOT / "src/bin/n", "search", str(goal), "--shortest", "--module", "ShortestFixture",
                     "--seconds", str(seconds), "-o", str(certificate), *flags,
                 ], cwd=ROOT, capture_output=True, text=True, timeout=300)
                 return result.returncode, json.loads(result.stdout) if result.stdout else result.stderr

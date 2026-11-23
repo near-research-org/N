@@ -32,13 +32,13 @@ class AppleTargetTests(unittest.TestCase):
         cls.addClassCleanup(directory.cleanup)
         cls.directory = Path(directory.name)
         cls.compiler = cls.directory / "n-compiler"
-        subprocess.run([sys.executable, str(ROOT / "n.py"), "program",
+        subprocess.run([sys.executable, str(ROOT / "src/bin/n.py"), "program",
                         str(ROOT / "src/program/compiler.n"), "-o", str(cls.compiler)],
                        cwd=ROOT, check=True, capture_output=True, timeout=30)
 
     def build(self, source, kind, output, *, target="arm64-apple-macos"):
         return subprocess.run(
-            [sys.executable, str(ROOT / "n.py"), "build", str(source),
+            [sys.executable, str(ROOT / "src/bin/n.py"), "build", str(source),
              "--target", target, "--kind", kind,
              "--compiler", str(self.compiler), "-o", str(output)],
             cwd=ROOT, capture_output=True, encoding="utf-8", timeout=45,
