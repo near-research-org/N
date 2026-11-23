@@ -37,8 +37,8 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
             shutil.copy2(ftn_olean, cls.cache / "FTN.olean")
 
         cls.shared = [cls.cache] + [cls.root / p / ".build" for p in (
-            "science/math/Progress", "science/math/GRH", "science/math/PvsNP", "science/math/Millennium",
-            "science/math/NumberTheory", "science/math/Diagnostics"
+            "experiments/math/Progress", "experiments/math/GRH", "experiments/math/PvsNP", "experiments/math/Millennium",
+            "experiments/math/NumberTheory", "experiments/math/Diagnostics"
         )]
         cls.checked_modules = set()
 
@@ -81,7 +81,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
             self.assertIn("done", text, f"Missing 'done' tactic in {src}")
 
     def test_rh_target_terminates_at_done_and_yields_open(self):
-        """RH target in science/math/GRH/RH.lean terminates at done and yields status OPEN."""
+        """RH target in experiments/math/GRH/RH.lean terminates at done and yields status OPEN."""
         res, repo = self.compile_target_with_deps("rh")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/RH.olean").exists())
@@ -89,7 +89,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_bsd_target_terminates_at_done_and_yields_open(self):
-        """BSD target in science/math/Millennium/BSD.lean terminates at done and yields status OPEN."""
+        """BSD target in experiments/math/Millennium/BSD.lean terminates at done and yields status OPEN."""
         res, repo = self.compile_target_with_deps("bsd")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/BSD.olean").exists())
@@ -97,7 +97,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_navier_stokes_r3_terminates_at_done_and_yields_open(self):
-        """Navier-Stokes R3 target in science/math/Millennium/NavierStokesR3.lean terminates at done and yields OPEN."""
+        """Navier-Stokes R3 target in experiments/math/Millennium/NavierStokesR3.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("navier-stokes-r3")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/NavierStokesR3.olean").exists())
@@ -105,7 +105,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_poincare4_terminates_at_done_and_yields_open(self):
-        """Smooth Poincaré 4 target in science/math/Millennium/Poincare4.lean terminates at done and yields OPEN."""
+        """Smooth Poincaré 4 target in experiments/math/Millennium/Poincare4.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("poincare-4")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/Poincare4.olean").exists())
@@ -113,7 +113,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_pvsnp_target_terminates_at_done_and_yields_open(self):
-        """P vs NP target in science/math/PvsNP/PvsNP.lean terminates at done and yields OPEN."""
+        """P vs NP target in experiments/math/PvsNP/PvsNP.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("pvsnp")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/PvsNP.olean").exists())
@@ -121,7 +121,7 @@ class ChallengerOpenGoalsTest(unittest.TestCase):
                             for e in res["errors"]))
 
     def test_cook_levin_target_terminates_at_done_and_yields_open(self):
-        """Cook-Levin target in science/math/PvsNP/CookLevin.lean terminates at done and yields OPEN."""
+        """Cook-Levin target in experiments/math/PvsNP/CookLevin.lean terminates at done and yields OPEN."""
         res, repo = self.compile_target_with_deps("cook-levin")
         self.assertEqual(res["status"], "open")
         self.assertFalse((repo / ".build/CookLevin.olean").exists())

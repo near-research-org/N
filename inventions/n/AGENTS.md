@@ -39,16 +39,16 @@ earlier models.
   changes to `Isomorphism` itself. Use RQI
   for a concrete proposal before adoption; do not add an external detector or
   economic law as a substitute. Continue derivations from the unchanged rule.
-- `science/math/GRH` contains unconditional RH and GRH targets and derived mathematics.
-- `science/math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
-- `science/math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
-  dimension four and BSD; `science/math/NumberTheory` contains independent open targets.
+- `experiments/math/GRH` contains unconditional RH and GRH targets and derived mathematics.
+- `experiments/math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
+- `experiments/math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
+  dimension four and BSD; `experiments/math/NumberTheory` contains independent open targets.
 - `inventions/checker/benchmarks/math.json` registers every Millennium family. Hodge uses the
   dedicated pinned library in `inventions/checker/third_party/hodge`; Yang–Mills remains explicitly
   statement-incomplete until a faithful formalization is supplied.
-- `science/physics/ToE` is the physics model; `science/physics/SM`, `science/physics/GR` and
-  `science/physics/Cosmology` hold its domains. `science/physics/scorer` owns observations.
-- `science/economics/FTE` contains economics, with the other economics domains beside it.
+- `experiments/physics/ToE` is the physics model; `experiments/physics/SM`, `experiments/physics/GR` and
+  `experiments/physics/Cosmology` hold its domains. `experiments/physics/scorer` owns observations.
+- `experiments/economics/FTE` contains economics, with the other economics domains beside it.
 - `inventions/legacy-checker/FTN` and `inventions/legacy-checker/N/src/lang` keep the old N1 module checker used by
   `nix flake check`. Historical code is not another authoritative theory.
 - No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target

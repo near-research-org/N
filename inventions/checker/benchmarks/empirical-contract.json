@@ -19,17 +19,17 @@
       "nuclear": "The original liquid-drop fit, holdouts and excluded light-nucleus extrapolations execute in Lean, with exact normal-equation consequences. Derive nuclear degrees of freedom, the binding law, geometry, pairing and physical scale from Isomorphism; fitted coefficients are empirical inputs and few-nucleon binding remains outside this model."
     },
     "model_manifests": [
-      "science/physics/Lean/physics-native-manifest.json",
-      "science/physics/Lean/manifest.json",
-      "science/physics/Lean/readout-derivation-manifest.json",
-      "science/physics/Lean/particles-manifest.json",
-      "science/physics/Lean/particle-spectrum-manifest.json",
-      "science/physics/Lean/particle-fit-manifest.json",
-      "science/physics/Lean/particle-algebra-manifest.json",
-      "science/physics/Lean/nuclear-fit-manifest.json",
-      "science/physics/Lean/cosmology-manifest.json",
-      "science/physics/Lean/cosmology-background-manifest.json",
-      "science/physics/Lean/gravity-observation-manifest.json"
+      "experiments/physics/Lean/physics-native-manifest.json",
+      "experiments/physics/Lean/manifest.json",
+      "experiments/physics/Lean/readout-derivation-manifest.json",
+      "experiments/physics/Lean/particles-manifest.json",
+      "experiments/physics/Lean/particle-spectrum-manifest.json",
+      "experiments/physics/Lean/particle-fit-manifest.json",
+      "experiments/physics/Lean/particle-algebra-manifest.json",
+      "experiments/physics/Lean/nuclear-fit-manifest.json",
+      "experiments/physics/Lean/cosmology-manifest.json",
+      "experiments/physics/Lean/cosmology-background-manifest.json",
+      "experiments/physics/Lean/gravity-observation-manifest.json"
     ]
   },
   "theory_change_constraint": "Only changes inside Isomorphism may be proposed for adoption; no external physical or economic assumption may be promoted to an FTN law.",
@@ -37,9 +37,9 @@
     "derived_scope": "The ordinary first-order proof checker has accepted-run soundness, conservative checked-receipt reuse and exact counts of selected source operations. Its computed work is linked to the length of an actual FTN history; existing observational data checks also execute in Lean.",
     "frontier": "Recover and evolve the full proof bank and machine state from FTN, rather than merely clocking an externally computed execution. The complete canonical kernel and market scheduler remain unported, and selected source-operation counts are not hardware seconds, prices or macroeconomic predictions.",
     "model_manifests": [
-      "science/economics/Lean/manifest.json",
-      "science/economics/Lean/market-dynamics-manifest.json",
-      "science/economics/Lean/market-operational-manifest.json"
+      "experiments/economics/Lean/manifest.json",
+      "experiments/economics/Lean/market-dynamics-manifest.json",
+      "experiments/economics/Lean/market-operational-manifest.json"
     ]
   }
 }

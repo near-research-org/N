@@ -1,10 +1,10 @@
 """Milestone M5 Empirical Mutation Testing Suite against Mathlib Harnesses.
 
 Adversarially tests:
-1. science/math/GRH/RHBridge.lean
-2. science/math/Diagnostics/FeedbackLedger.lean
-3. science/math/Millennium/*.lean (BSD, NavierStokesR3, Poincare4, Hodge)
-4. science/math/PvsNP/*.lean (PvsNP, CookLevin, Search)
+1. experiments/math/GRH/RHBridge.lean
+2. experiments/math/Diagnostics/FeedbackLedger.lean
+3. experiments/math/Millennium/*.lean (BSD, NavierStokesR3, Poincare4, Hodge)
+4. experiments/math/PvsNP/*.lean (PvsNP, CookLevin, Search)
 
 Verifies that:
 - Fake proofs (trivial, rfl, decide, omega) CANNOT prove open millennium/PvsNP targets.
@@ -31,11 +31,11 @@ class ChallengerMathlibMutationTest(unittest.TestCase):
         cls.root = check.ROOT
         cls.all_paths = [
             cls.root / ".build",
-            cls.root / "science/math/GRH/.build",
-            cls.root / "science/math/Progress/.build",
-            cls.root / "science/math/Diagnostics/.build",
-            cls.root / "science/math/Millennium/.build",
-            cls.root / "science/math/PvsNP/.build",
+            cls.root / "experiments/math/GRH/.build",
+            cls.root / "experiments/math/Progress/.build",
+            cls.root / "experiments/math/Diagnostics/.build",
+            cls.root / "experiments/math/Millennium/.build",
+            cls.root / "experiments/math/PvsNP/.build",
             *cls.dependencies,
         ]
         cls.env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, cls.all_paths)))
@@ -69,7 +69,7 @@ class ChallengerMathlibMutationTest(unittest.TestCase):
             return proc.returncode, errors, admissions
 
     # --------------------------------------------------------------------------
-    # Group 1: science/math/Diagnostics/FeedbackLedger.lean mutations
+    # Group 1: experiments/math/Diagnostics/FeedbackLedger.lean mutations
     # --------------------------------------------------------------------------
 
     def test_feedback_ledger_missing_factor_of_two_rejected(self):
@@ -126,7 +126,7 @@ end N
         self.run_lean_snippet(mutant, expect_success=False)
 
     # --------------------------------------------------------------------------
-    # Group 2: science/math/GRH/RHBridge.lean mutations
+    # Group 2: experiments/math/GRH/RHBridge.lean mutations
     # --------------------------------------------------------------------------
 
     def test_rh_bridge_fake_proof_by_trivial_rejected(self):
@@ -184,7 +184,7 @@ theorem zeta_ne_zero_including_pole {σ : ℝ} (hσ0 : 0 ≤ σ) (hσ1 : σ < 1)
         self.run_lean_snippet(mutant, expect_success=False)
 
     # --------------------------------------------------------------------------
-    # Group 3: science/math/Millennium/*.lean mutations
+    # Group 3: experiments/math/Millennium/*.lean mutations
     # --------------------------------------------------------------------------
 
     def test_bsd_fake_proof_rejected(self):
@@ -236,7 +236,7 @@ theorem fake_hodge : HodgeConjecture := by
         self.run_lean_snippet(mutant, expect_success=False)
 
     # --------------------------------------------------------------------------
-    # Group 4: science/math/PvsNP/*.lean mutations
+    # Group 4: experiments/math/PvsNP/*.lean mutations
     # --------------------------------------------------------------------------
 
     def test_pvsnp_fake_proof_rejected(self):

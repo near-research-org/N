@@ -1,0 +1,127 @@
+{
+  "scope": "Actual conditional particle calculations from the preserved suite, translated into Lean. No isolated subsystem simulation or inference-rule modification.",
+  "modules": [
+    {
+      "repo": "experiments/physics/Lean",
+      "module": "ParticlesEndpoints",
+      "role": "conditional_model",
+      "declaration": "Physics.Particles.Endpoints.physical_force_balance",
+      "imports_paths": [
+        "experiments/physics/Lean/.build"
+      ],
+      "description": "Ports actual guarded rotating-string endpoint velocity, Lorentz factor, energy and angular momentum. Proves speed below c, balance, guard defect and scale covariance.",
+      "upstream_scripts": [
+        "experiments/physics/ToE/src/suite/quarks.py"
+      ],
+      "observations": [
+        "Quark endpoint speed and rotating meson lines"
+      ],
+      "missing_premise": "Masses, tension and angular frequency are supplied; the relativistic parameterization supplies the speed bound. No FTN identification or mass scale is derived.",
+      "source_sha256": "6a0b21f0c115ed01c772769380d46f9d47a9d5855f674976397cba8cbc34725f",
+      "upstream_hashes": {
+        "experiments/physics/ToE/src/suite/quarks.py": "f34f72ac806ccb64676ef55bd3222ad24b1d39e6e141be50e32a3b45c56650ad"
+      }
+    },
+    {
+      "repo": "experiments/physics/Lean",
+      "module": "ParticlesHadron",
+      "role": "conditional_model",
+      "declaration": "Physics.Particles.charm_gap_less_than_one_fifth",
+      "imports_paths": [
+        "experiments/physics/Lean/.build"
+      ],
+      "description": "Exact hyperfine and baryon formulas, calibration identities, mass/coupling scaling, and kernel-checked failures for charm and bottom splitting.",
+      "upstream_scripts": [
+        "experiments/physics/ToE/src/suite/hadrons.py"
+      ],
+      "observations": [
+        "Meson spin splittings",
+        "Baryon masses"
+      ],
+      "missing_premise": "Four fitted constituent masses, the spin-pair assignments and calibrated couplings are retained. These scalar checks do not derive the interaction kernel or particle content from FTN.",
+      "source_sha256": "0474ecfd0c108f825d88dc981b93e55f39d4975fe1ec3dcf8462891fcf7c7f24",
+      "upstream_hashes": {
+        "experiments/physics/ToE/src/suite/hadrons.py": "14050c8ddf3359e3018f63f29d5b5d3943c96fcb251283c3bcbaaa9b535d0761"
+      }
+    },
+    {
+      "repo": "experiments/physics/Lean",
+      "module": "ParticlesGeometry",
+      "role": "conditional_model",
+      "declaration": "Physics.Particles.Geometry.no_y_mass_and_slope_fit",
+      "imports_paths": [
+        "experiments/physics/Lean/.build"
+      ],
+      "description": "Proves Y mass-spin-slope relation and incompatibility of the old simultaneous mass/slope targets; arbitrary classical spin is possible at fixed tension. Charge-weighted proton/neutron radii and calibration relation are checked.",
+      "upstream_scripts": [
+        "experiments/physics/ToE/src/suite/proton.py",
+        "experiments/physics/ToE/src/suite/proton2.py",
+        "experiments/physics/ToE/src/suite/proton3.py"
+      ],
+      "observations": [
+        "Proton mass and Regge slope",
+        "Proton charge radius",
+        "Neutron charge radius sign"
+      ],
+      "missing_premise": "Three-arm versus diquark geometry, half-unit spin and charge distribution remain selected. Neutron radius used to calibrate separation is an empirical input, not an independent prediction.",
+      "source_sha256": "01d31aab216bf0a90462a821f2b70a651bd06546ef810c7962c04d8e64d78765",
+      "upstream_hashes": {
+        "experiments/physics/ToE/src/suite/proton.py": "ba16cda533c257c1a41ad317336f0ee00e6b5daf8f8cfa815eebdd14f6abbab8",
+        "experiments/physics/ToE/src/suite/proton2.py": "e5ccbea50ab49428cd2e59c36b8a19f74e6e35f25afd55ba5b15ace21622ede5",
+        "experiments/physics/ToE/src/suite/proton3.py": "4429d899b9383937e059644ef6ce8e3981291d010b6f477287f13070019363e9"
+      }
+    },
+    {
+      "repo": "experiments/physics/Lean",
+      "module": "ParticlesReplay",
+      "role": "conditional_model",
+      "declaration": "Physics.Particles.Replay.row_count",
+      "imports_paths": [
+        "experiments/physics/Lean/.build"
+      ],
+      "description": "Fresh executable Lean evaluation of8 simple meson splitting rows and8 baryon rows, using exact rational input values. Matches the original scalar formulas without rerunning fits or simulations.",
+      "upstream_scripts": [
+        "experiments/physics/ToE/src/suite/hadrons.py"
+      ],
+      "observations": [
+        "Meson spin splittings",
+        "Baryon masses"
+      ],
+      "missing_premise": "This replays the calibrated old model. Neither these parameter values nor its force/spin law is claimed as derived from FTN.",
+      "source_sha256": "ee51b213e5cf1c870cabfc936b3c6ec0d4c7436a3c1ac10b9cac39fe4dd1878c",
+      "upstream_hashes": {
+        "experiments/physics/ToE/src/suite/hadrons.py": "14050c8ddf3359e3018f63f29d5b5d3943c96fcb251283c3bcbaaa9b535d0761"
+      },
+      "evaluation": {
+        "args": [],
+        "format": "json_lines",
+        "expected_rows": 16
+      }
+    }
+  ],
+  "validation": {
+    "rows": 16,
+    "numeric_values_compared": 32,
+    "tolerance": 1e-12,
+    "max_absolute_difference": 3.191891195797325e-16,
+    "scope": "Scalar calculations only; no fitted parameter rerun or subsystem simulation."
+  },
+  "remaining_migration": [
+    "The separate size-dependent radius minimization and hyperfine power fit at the end of hadrons.py remain unported; they are distinct from the completed spectrum.py radial and spin-correction pipeline.",
+    "No physical mass scale, quantum spin spectrum or force coefficient has been selected from N.Isomorphism."
+  ],
+  "concrete_results": {
+    "charm_split_model_GeV": 0.018783051936823062,
+    "charm_split_observed_GeV": 0.113,
+    "bottom_split_model_GeV": 0.001917623540099704,
+    "bottom_split_observed_GeV": 0.0616,
+    "scope": "These are the simple old magnet kernel with its original calibration; improved kernels and FTN are not refuted by this comparison."
+  },
+  "followup_ports": {
+    "rotating_meson_and_full_spectrum_fits": "experiments/physics/Lean/particle-fit-manifest.json",
+    "radial_operator_and_solver": "experiments/physics/Lean/particle-spectrum-manifest.json",
+    "nuclear_liquid_drop_fit": "experiments/physics/Lean/nuclear-fit-manifest.json",
+    "colour_charge_and_cross_product_algebra": "experiments/physics/Lean/particle-algebra-manifest.json",
+    "scope": "The later ports include the original 26-meson nonlinear fit/root finder, full spectrum fits and nuclear liquid-drop fit. Their fitted inputs and conditional physical interpretations remain explicit."
+  }
+}

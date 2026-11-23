@@ -39,11 +39,11 @@
     {
       "command": "Targeted compilation and evaluation of additional manifests",
       "manifests": [
-        "science/math/Progress/arithmetic-harmonic-manifest.json",
-        "science/math/Progress/isomorphism-phase-manifest.json",
-        "science/physics/Lean/gravity-observation-manifest.json",
-        "science/math/Progress/complexity-formula-manifest.json",
-        "science/economics/Lean/market-higher-order-manifest.json"
+        "experiments/math/Progress/arithmetic-harmonic-manifest.json",
+        "experiments/math/Progress/isomorphism-phase-manifest.json",
+        "experiments/physics/Lean/gravity-observation-manifest.json",
+        "experiments/math/Progress/complexity-formula-manifest.json",
+        "experiments/economics/Lean/market-higher-order-manifest.json"
       ],
       "modules": [
         "ArithmeticCharacterHarmonic",

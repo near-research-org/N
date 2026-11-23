@@ -72,7 +72,7 @@ class CanonicalFrontendTests(unittest.TestCase):
     def test_fox_mooney_typed_goal_keeps_its_domain(self):
         from inventions.n.canonical.packages import package_build
 
-        source = ROOT / "science/math/FoxMooney/native/Conjecture43.n"
+        source = ROOT / "experiments/math/FoxMooney/native/Conjecture43.n"
         with package_build(source) as build:
             self.assertEqual([key.qualified for key in build.direct], [
                 "Arithmetic.Primes.PrimePairs", "FoxMooney.ThreeFields.PrimeLabelablePrimePairs"])

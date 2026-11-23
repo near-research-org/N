@@ -18,7 +18,7 @@ The previous native-kernel-first plan is preserved in
 3. Use the actual obligations to distinguish missing estimates, missing
    interpretations, and missing formalization. Do not assume that an error
    message establishes logical insufficiency of FTN.
-4. For physics, settle ToE's model/observation interface in science/physics/ToE. Add no new physical laws as silent assumptions.
+4. For physics, settle ToE's model/observation interface in experiments/physics/ToE. Add no new physical laws as silent assumptions.
 
 `nix run .#check` from the repository root runs the math gate. There is no
 instruction to publish, delete repositories, or train an AI model in this plan.

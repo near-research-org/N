@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "science/math/direct/ftn-proper"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "experiments/math/direct/ftn-proper"))
 
 import sympy as sp
 from spin_sympy import EXAMPLES, parse_expression, parse_statement, symbol

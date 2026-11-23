@@ -1,6 +1,6 @@
 """Adversarial Fuzzing and Stream Validation Suite for Milestone M4 Binary Physics Models.
 
-Fuzzes science/physics/relativity.n and science/physics/cl3_spin.n:
+Fuzzes experiments/physics/relativity.n and experiments/physics/cl3_spin.n:
 - Header & version corruption
 - Spatial axis bounds (ax1, ax2 > 2)
 - Malformed LEB128 varints (overlong, overflow >4 bytes, truncated, zero-counts)
@@ -189,8 +189,8 @@ def test_file_fuzzing(file_path: Path):
 
 def main():
     targets = [
-        ROOT / "science/physics/relativity.n",
-        ROOT / "science/physics/cl3_spin.n",
+        ROOT / "experiments/physics/relativity.n",
+        ROOT / "experiments/physics/cl3_spin.n",
     ]
     all_ok = True
     for t in targets:

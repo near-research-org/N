@@ -22,24 +22,24 @@
         (system: f system nixpkgs.legacyPackages.${system});
       # N1 modules formerly depended on separate repositories that no longer resolve.
       # Use the vendored checker and local copies of the same dependency layers.
-      ftn = "src/legacy/FTN";
-      toe = "src/physics/ToE";
-      fte = "src/economics/FTE";
+      ftn = "inventions/legacy-checker/FTN";
+      toe = "experiments/physics/ToE";
+      fte = "experiments/economics/FTE";
       n1Modules = {
         FTN = { roots = [ ftn ]; core = true; };
         ToE = { roots = [ toe ftn ]; core = true; };
         FTE = { roots = [ fte toe ftn ]; core = true; };
-        AssetPricing.roots = [ "src/economics/AssetPricing" fte toe ftn ];
-        GE.roots = [ "src/economics/GE" fte toe ftn ];
-        GameTheory.roots = [ "src/economics/GameTheory" fte toe ftn ];
-        SocialChoice.roots = [ "src/economics/SocialChoice" fte toe ftn ];
-        Cosmology.roots = [ "src/physics/Cosmology" toe ftn ];
-        GR.roots = [ "src/physics/GR" toe ftn ];
-        SM.roots = [ "src/physics/SM" toe ftn ];
+        AssetPricing.roots = [ "experiments/economics/AssetPricing" fte toe ftn ];
+        GE.roots = [ "experiments/economics/GE" fte toe ftn ];
+        GameTheory.roots = [ "experiments/economics/GameTheory" fte toe ftn ];
+        SocialChoice.roots = [ "experiments/economics/SocialChoice" fte toe ftn ];
+        Cosmology.roots = [ "experiments/physics/Cosmology" toe ftn ];
+        GR.roots = [ "experiments/physics/GR" toe ftn ];
+        SM.roots = [ "experiments/physics/SM" toe ftn ];
       };
       n1Check = pkgs: name: { roots, core ? false }: pkgs.runCommand "n-check-${name}" { } ''
         export N1_PATH=${nixpkgs.lib.escapeShellArg (nixpkgs.lib.concatMapStringsSep ":" (dir: "${self}/${dir}") roots)}
-        ${pkgs.python3}/bin/python3 -B ${self}/src/legacy/N/src/lang/n.py check ${name} ${nixpkgs.lib.optionalString (!core) "--downstream"} > "$out" || { cat "$out"; exit 1; }
+        ${pkgs.python3}/bin/python3 -B ${self}/inventions/legacy-checker/N/src/lang/n.py check ${name} ${nixpkgs.lib.optionalString (!core) "--downstream"} > "$out" || { cat "$out"; exit 1; }
         tail -n 1 "$out"
       '';
 
@@ -187,10 +187,10 @@
           bundle.extractall(destination, filter="data")
       PY
       cd "$work/source"
-      cp flake.lock src/physics/scorer/cosmology/uv.lock "$output/"
+      cp flake.lock experiments/physics/scorer/cosmology/uv.lock "$output/"
       budget=$((N1_MAX_MINUTES * 60 - 300))
       timeout --signal=TERM --kill-after=30 "$budget" nix develop "path:$PWD#cosmology-job" \
-        --command bash src/physics/scorer/cosmology/cloud/job.sh
+        --command bash experiments/physics/scorer/cosmology/cloud/job.sh
       status=passed
       '';
         worker = builtins.replaceStrings [ "\${" ] [ "$\${" ] script;
@@ -788,7 +788,7 @@
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
           export PYTHONDONTWRITEBYTECODE=1
-          ${python pkgs}/bin/python3 src/check.py --only ${suite} "$@"
+          ${python pkgs}/bin/python3 inventions/checker/check.py --only ${suite} "$@"
         ''}/bin/n-check-${suite}";
       };
     in
@@ -796,8 +796,8 @@
       lib = { inherit mkWorkerImage; };
       checks = forAllSystems (_: pkgs: nixpkgs.lib.mapAttrs (n1Check pkgs) n1Modules);
       apps = forAllSystems (_: pkgs: {
-        check = repoApp pkgs "check" "src/check.py";
-        test = repoApp pkgs "test" "-m pytest -p no:cacheprovider src/tests";
+        check = repoApp pkgs "check" "inventions/checker/check.py";
+        test = repoApp pkgs "test" "-m pytest -p no:cacheprovider inventions/n/tests inventions/checker/tests inventions/program/tests";
         check-grh = leanCheck pkgs "grh-suite";
         check-pvsnp = leanCheck pkgs "complexity";
       });
@@ -836,15 +836,15 @@
             pkgs.nil
             pkgs.nixfmt
           ];
-          # Native N builds link -lsqlite3 -lz (src/bin/n-build).
+          # Native N builds link -lsqlite3 -lz (inventions/n/bin/n-build).
           buildInputs = [ pkgs.sqlite pkgs.zlib ];
           shellHook = ''
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
             export PYTHONDONTWRITEBYTECODE=1
             if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-               [[ -f "$project_root/src/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
-              export PATH="$project_root/src/bin:$PATH"
+               [[ -f "$project_root/inventions/n/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
+              export PATH="$project_root/inventions/n/bin:$PATH"
             fi
           '';
         };
