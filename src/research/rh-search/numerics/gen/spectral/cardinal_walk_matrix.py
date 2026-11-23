@@ -27,7 +27,7 @@ Floating-point part (evidence only):
        radius grows like n, so no argument about rho(Mn) can ignore any set of primes
        with divergent reciprocal sum.
 
-Run:  docs/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/spectral/cardinal_walk_matrix.py
+Run:  src/research/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/spectral/cardinal_walk_matrix.py
 """
 import sys
 import time

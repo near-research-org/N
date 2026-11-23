@@ -11,7 +11,7 @@ Lean kernel with the toolchain's `leanchecker`.
     python3 replay_closure.py list   ROOT_MODULE          # print closure + sizes
     python3 replay_closure.py replay ROOT_MODULE [JOBS]   # replay, resumable
 
-Results accumulate in docs/rh-search/ledger/replay-<ROOT_MODULE>.jsonl
+Results accumulate in src/research/rh-search/ledger/replay-<ROOT_MODULE>.jsonl
 (one line per module: ok / failed + output).  Mathlib itself is NOT replayed
 here (`leanchecker --fresh` would do that and takes hours).
 """

@@ -4,7 +4,7 @@
     python3 src/research/rh-search/tools/verify_all.py
 
 Order: RHCore, the repo's iteration 041-048 chain (unchanged sources), then every
-module listed in docs/rh-search/lean/MODULES (one file name per line, in
+module listed in src/research/rh-search/lean/MODULES (one file name per line, in
 dependency order; lines starting with # are comments).  Each file goes through
 leancheck.py --keep; the table shows, per headline declaration, the axioms it
 depends on and whether the OAI library is in its import closure.

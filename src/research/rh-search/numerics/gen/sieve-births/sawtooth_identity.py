@@ -15,7 +15,7 @@ a saving of more than a full factor N over the trivial bound y.  Type I sums sav
 sqrt N (Cauchy-Schwarz + first-derivative test), so exponential-sum technology stops at
 Vinogradov-Korobov strength.  This script checks the identity and prints the empirical size of E_K.
 
-    docs/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/sieve-births/sawtooth_identity.py
+    src/research/rh-search/.venv/bin/python src/research/rh-search/numerics/gen/sieve-births/sawtooth_identity.py
 """
 import sys
 
