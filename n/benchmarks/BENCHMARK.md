@@ -36,7 +36,7 @@ nix develop
 python3 n/checker/check.py --math-only
 ```
 
-Exit code 0 means every target is proved, 1 means some are open, and 2 means a build or setup error. CI runs this on every push to `main` and on every pull request ([workflow](../../.github/workflows/benchmark.yml)); the run summary lists each target's status.
+Exit code 0 means every target is proved, 1 means some are open, and 2 means a build or setup error.
 
 ## Not yet enforced
 
