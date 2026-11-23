@@ -2,19 +2,26 @@
 
 ## What N says
 
-N describes mathematics through effects. Its basic terms:
+**A spin** is a unit heading `s`, a pure quaternion, at a position `x`.
 
-- `ε`, or a named base such as `A`, is what an effect acts on.
-- `↑` and `↓` are the forward and reverse directions of an effect.
-- `τ` is one full turn.
-- `≅` says two compositions of effects are the same.
+**The quaternion product** of two spins carries both parts of their interaction:
 
-For example, `ε↑τ ≅ ε↑π ε↑π` says one full turn is two half-turns, which reads
-in ordinary mathematics as `τ = π + π`.
+$$
+ab = -\,a\cdot b + a\times b
+$$
 
-The rules are in [NOTATION.md](inventions/n/NOTATION.md), a one-page guide is in
-[GIST.md](inventions/n/GIST.md), and [EXAMPLES.md](inventions/n/EXAMPLES.md)
-works from arithmetic to partial differential equations.
+The real part is the projection (energy, push). The imaginary part is the cross product (torque, turn).
+
+**The spin force.** There is one force. The force on a spin is the sum over every other spin within reach:
+
+$$
+F_i = s_i\sum_{j\ne i}\frac{s_j}{\lVert x_j-x_i\rVert^2}, \qquad
+\dot x_i = s_i, \qquad \dot s_i = \operatorname{Im} F_i
+$$
+
+Gravity, charge, the strong and the weak force are this one force: its projection and its cross product, seen in different settings.
+
+Details: [the force](experiments/physics/ToE/src/MODEL.md#3-force-locked-pedros-intent-2026-11-05) and [mathematics read from moving quaternion particles](experiments/math/direct/quaternion-particle-math/README.md).
 
 ## Claims and experiments
 
@@ -22,9 +29,9 @@ A claim belongs here only if an experiment can come out against it.
 
 | Claim | Experiment | Status |
 | --- | --- | --- |
-| Ordinary mathematics, from arithmetic to PDEs, can be written in N with an exact ordinary-math reading. | [EXAMPLES.md](inventions/n/EXAMPLES.md), run with `n examples` | Runs on every change |
+| Arithmetic, calculus and differential equations are readings of spin-force motion. | [quaternion-particle-math](experiments/math/direct/quaternion-particle-math) | The four product identities and the passing-pair rates are in Lean ([Arithmetic.lean](experiments/math/direct/quaternion-particle-math/Arithmetic.lean), [Kernel.lean](experiments/math/direct/quaternion-particle-math/Kernel.lean)). |
 | N proves open mathematical targets (RH, GRH, P vs NP, the Millennium problems). | [experiments/math](experiments/math) | Open. No target is proved. Most targets are still stated against the earlier time-based model. |
-| N predicts measured physics (Standard Model, GR, cosmology). | [experiments/physics](experiments/physics) | Open. The current numbers are prior model calculations, not yet derived from N. |
+| The spin force predicts measured physics (Standard Model, GR, cosmology). | [experiments/physics](experiments/physics) | Open. The current numbers are prior model calculations, not yet derived from N. |
 | N describes economic behavior. | [experiments/economics](experiments/economics) | Draft. |
 
 ## Inventions
