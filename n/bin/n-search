@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root=${N_ROOT:?}
+exec python3 "$root/n/bin/n.py" search "$@"
