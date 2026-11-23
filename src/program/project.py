@@ -66,7 +66,7 @@ def check_pins(pins: dict, source: Path) -> None:
     if pins["compilerSha256"] != actual:
         raise ValueError(f"N compiler pin mismatch. This checkout's compiler SHA256 is {actual}.")
 
-    required_lean = (ROOT / "lean-toolchain").read_text(encoding="utf-8").strip()
+    required_lean = (ROOT / "src/lean/lean-toolchain").read_text(encoding="utf-8").strip()
     if pins["leanVersion"] != required_lean:
         raise ValueError(f"Lean toolchain pin mismatch. This checkout requires {required_lean}.")
     version = run([os.environ.get("FTN_LEAN") or "lean", "--version"], "Lean version check")

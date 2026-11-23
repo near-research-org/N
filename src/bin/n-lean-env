@@ -2,6 +2,7 @@
 # Source this file and call n_lean_environment with a Lean project directory.
 n_lean_environment() {
     local project=$1 library first candidate version toolchain revision pin parent package
+    [[ -f "$project/src/lean/lakefile.toml" ]] && project="$project/src/lean"
     FTN_LEAN=${FTN_LEAN:-$(command -v lean || true)}
     if [[ -z "$FTN_LEAN" ]]; then
         echo 'Lean is not on PATH. Set FTN_LEAN to the pinned Lean executable.' >&2

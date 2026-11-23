@@ -766,234 +766,7 @@
         };
 
       leanToolchain = "leanprover/lean4:v4.34.1";
-      mathlibUrl = "https://github.com/leanprover-community/mathlib4.git";
-      mathlibRevision = "d13f23b723b8a846827a245b89c10fc7d3f11612";
-      foxMooneyToolchain = "leanprover/lean4:v4.35.0";
-      foxMooneyMathlibRevision = "56a005855ea17e0b0958f73ec801ae140b0a1679";
 
-      lakeDependency = name: url: scope: inputRev: rev: configFile: {
-        inherit name url scope inputRev rev configFile;
-        type = "git";
-        subDir = null;
-        manifestFile = "lake-manifest.json";
-        inherited = scope != "";
-      };
-      lakeManifest = {
-        version = "1.2.0";
-        packagesDir = ".lake/packages";
-        packages = [
-          (lakeDependency "mathlib" mathlibUrl "" mathlibRevision mathlibRevision "lakefile.lean")
-            (lakeDependency "plausible" "https://github.com/leanprover-community/plausible" "leanprover-community" "main" "118aa17ee84656b8bd727fef7c458ee8c833385c" "lakefile.toml")
-            (lakeDependency "LeanSearchClient" "https://github.com/leanprover-community/LeanSearchClient" "leanprover-community" "main" "ddf04cf3949fa556442341e87d47f9f6e6074707" "lakefile.toml")
-            (lakeDependency "importGraph" "https://github.com/leanprover-community/import-graph" "leanprover-community" "main" "e928b72544873815af278d38681b31c0293588e3" "lakefile.toml")
-            (lakeDependency "proofwidgets" "https://github.com/leanprover-community/ProofWidgets4" "leanprover-community" "main" "106ff4fafc74ef4ac99d81dbf3ab399118f497a5" "lakefile.lean")
-            (lakeDependency "aesop" "https://github.com/leanprover-community/aesop" "leanprover-community" "master" "355695d523e41d0554926416cba2a2b3544fbbc9" "lakefile.toml")
-            (lakeDependency "Qq" "https://github.com/leanprover-community/quote4" "leanprover-community" "master" "6a489d9af5d0c47e5b259e2e8bcdfc1811b5a259" "lakefile.toml")
-            (lakeDependency "batteries" "https://github.com/leanprover-community/batteries" "leanprover-community" "main" "f2effa3d803fda822b1f97b806c47cf2adfbcbc2" "lakefile.toml")
-            (lakeDependency "Cli" "https://github.com/leanprover/lean4-cli" "leanprover" "v4.34.0" "e92c9f15fdfacc8536f31cfb3b7ad26c3c8cd204" "lakefile.toml")
-        ];
-        name = "FTN";
-        lakeDir = ".lake";
-        fixedToolchain = false;
-      };
-      leanConfig = pkgs:
-        let
-          toolchain = pkgs.writeText "n-lean-toolchain" "${leanToolchain}\n";
-          foxToolchain = pkgs.writeText "fox-mooney-lean-toolchain" "${foxMooneyToolchain}\n";
-          manifest = pkgs.writeText "n-lake-manifest.json" (builtins.toJSON lakeManifest + "\n");
-          lakefile = pkgs.writeText "n-lakefile.toml" ''
-            name = "FTN"
-            version = "0.1.0"
-            defaultTargets = ["FTN"]
-
-            [[require]]
-            name = "mathlib"
-            git = "${mathlibUrl}"
-            rev = "${mathlibRevision}"
-
-            [[lean_lib]]
-            name = "FTN"
-            srcDir = "src/lean"
-
-            [[lean_lib]]
-            name = "NCanonical"
-            roots = ["NCanonical.ScopeViews"]
-          '';
-          foxLakefile = pkgs.writeText "fox-mooney-lakefile.toml" ''
-            name = "FoxMooney"
-
-            [[require]]
-            name = "mathlib"
-            git = "${mathlibUrl}"
-            rev = "${foxMooneyMathlibRevision}"
-          '';
-        in pkgs.runCommand "n-lean-config" { } ''
-          mkdir -p "$out/math/FoxMooney" "$out/math/GRH/src/foundations"
-          cp ${toolchain} "$out/lean-toolchain"
-          cp ${toolchain} "$out/math/GRH/src/foundations/lean-toolchain"
-          cp ${manifest} "$out/lake-manifest.json"
-          cp ${lakefile} "$out/lakefile.toml"
-          cp ${foxToolchain} "$out/math/FoxMooney/lean-toolchain"
-          cp ${foxLakefile} "$out/math/FoxMooney/lakefile.toml"
-        '';
-      configureLean = pkgs: pkgs.writeShellApplication {
-        name = "configure-lean";
-        runtimeInputs = [ pkgs.coreutils pkgs.diffutils pkgs.git ];
-        text = ''
-          root=$(git rev-parse --show-toplevel)
-          if [[ ! -f "$root/src/lean/FTN.n" || ! -f "$root/flake.nix" ]]; then
-            printf '%s\n' 'Run configure-lean inside the N checkout.' >&2
-            exit 2
-          fi
-          case "''${1:-}" in
-            ""|--refresh) ;;
-            *) printf 'Usage: configure-lean [--refresh]\n' >&2; exit 2 ;;
-          esac
-          config=${leanConfig pkgs}
-          files=(lean-toolchain lakefile.toml lake-manifest.json
-                 math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml
-                 math/GRH/src/foundations/lean-toolchain)
-          for file in "''${files[@]}"; do
-            target="$root/$file"
-            if [[ -L "$target" || ( -e "$target" && ! -f "$target" ) ]]; then
-              printf 'Cannot install Lean configuration at %s.\n' "$target" >&2
-              exit 2
-            fi
-            if [[ -f "$target" && "''${1:-}" != --refresh ]] &&
-               ! cmp -s "$config/$file" "$target"; then
-              printf 'Local %s differs from the Nix configuration. Use configure-lean --refresh to replace it.\n' "$file" >&2
-              exit 2
-            fi
-          done
-          for file in "''${files[@]}"; do
-            target="$root/$file"
-            if ! cmp -s "$config/$file" "$target"; then
-              temporary=$(mktemp "$target.XXXXXXXX")
-              trap 'rm -f "$temporary"' EXIT
-              install -m 0644 "$config/$file" "$temporary"
-              if [[ "''${1:-}" == --refresh ]]; then
-                mv -fT "$temporary" "$target"
-              else
-                mv -nT "$temporary" "$target"
-                if ! cmp -s "$config/$file" "$target"; then
-                  printf 'Local %s changed during setup.\n' "$file" >&2
-                  exit 2
-                fi
-              fi
-              rm -f "$temporary"
-              trap - EXIT
-            fi
-          done
-        '';
-      };
-
-      # Instructions for AI coding agents. Agents read AGENTS.md from the working
-      # directory, so `nix develop` writes this to the root (Git-ignored).
-      agentsText = ''
-        # FTN: the theory and science repository
-
-        Pedro consolidated the theory and its benchmarks here on 2026-11-09.
-        N1 and the former standalone N checkout are retired. Start new cloud work
-        from [the overview](src/OVERVIEW.md#fresh-checkout) on GitHub `main`. The application repository is
-        `near-research-org/hypertui`. Preserved AI research describes
-        earlier models. This file is generated from `flake.nix` by `nix develop`; edit it there.
-
-        - **Canonical working syntax:** start from `research/NOTATION.md`. On
-          2026-11-16 Pedro selected the newer notation developed with his mathematics
-          collaborator: `ε`, `↑` / `↓`, `≅`, and no explicit zero-turn token. The
-          latest correction uses `τ` for one full turn and writes repetitions out.
-          Do not use numeric multipliers such as `2·τ` or `2t`, repetition counts,
-          or ellipses to compress N terms. Radian conversions and numeric arithmetic
-          belong in the ordinary-math translation. This does not restore causal ticks.
-          Generate chat notation from the requested file using `n chat FILE.n`.
-          In chat, raise forward turns, lower reverse turns, and display an open
-          conjecture’s relation as `≅?`. Write `≅?` on the goal in ordinary `.n`
-          source too. Givens and established comparisons use `≅`.
-          Present the user's statement first and ordinary math directly underneath;
-          there are no native calculus operators or invented coefficient expressions.
-          Scopes now constrain both amounts and bases. Define subdivisions through
-          repeated terms, and distinguish accumulated amounts from circular endpoints.
-          `research/EXAMPLES.md` states its ordinary-math interpretations explicitly;
-          its real-exponential examples do not silently change the angular reading.
-        - The earlier time-based N3D / 3D + Time version is set aside. Its ticks,
-          evolution rules, and historical task instructions must not be imported into
-          the current syntax work. `research/NOTATION-HISTORY.md` preserves the record.
-        - `src/bend/main.bend` defaults to the canonical UTF-8 frontend and JSON IR.
-          `src/bin/n.py` invokes that Bend frontend and the explicit ordinary-mathematics
-          backend in `src/canonical/`. See `src/canonical/README.md`; validate the
-          documented corpus with `n examples` and the canonical tests.
-          A successful Bend `check` asserts syntax validity, not mathematical truth.
-        - `src/lean/FTN.n`, the historical Bend kernel modules, and generated `src/lean/FTN.lean`
-          retain N3D. Access them through `legacy-check` / `legacy-transpile`.
-          Their namespace `N` and scientific proof targets remain historical;
-          the new compiler does not silently migrate their mathematical meaning.
-        - For work on the retained proof model, proposed theory changes must be
-          changes to `Isomorphism` itself. Use RQI
-          for a concrete proposal before adoption; do not add an external detector or
-          economic law as a substitute. Continue derivations from the unchanged rule.
-        - `math/GRH` contains unconditional RH and GRH targets and derived mathematics.
-        - `math/PvsNP` contains independent Cook–Levin and P ≠ NP targets.
-        - `math/Millennium` contains unforced 3D Navier–Stokes, smooth Poincaré in
-          dimension four and BSD; `math/NumberTheory` contains independent open targets.
-        - `benchmarks/math.json` registers every Millennium family. Hodge uses the
-          dedicated pinned library in `third_party/hodge`; Yang–Mills remains explicitly
-          statement-incomplete until a faithful formalization is supplied.
-        - `physics/ToE` is the physics model; `physics/SM`, `physics/GR` and
-          `physics/Cosmology` hold its domains. `physics/scorer` owns observations.
-        - `economics/FTE` contains economics, with the other economics domains beside it.
-        - `legacy/FTN` and `legacy/N/src/lang` keep the old N1 module checker used by
-          `nix flake check`. Historical code is not another authoritative theory.
-        - No new axioms, `sorry`, `admit`, or assumed open conjectures to make a target
-          pass. Final benchmark theorems are unconditional. Keep open proofs red.
-        - Do not add new conjectures or extra open diagnostic targets. Work on proofs
-          and calculations for the existing objectives; report unresolved steps there.
-        - `nix run .#check -- --with-observations` checks the shared theory, math targets,
-          and strict empirical gate. Exit 1 means proof/statement/interpretation gaps;
-          exit 2 means setup/build failure. No invalid proxy may count as a Millennium target.
-        - A failed proof does not by itself prove an inference rule is insufficient.
-          Distinguish missing proofs, missing interpretations and false predictions.
-        - Physics/economics scripts remain prior model calculations until proved linked
-          to FTN. Moving them here does not establish that link. Do not label their
-          fitted inputs or older matches as new predictions from FTN.
-        - Empirical theory runs use the full system. The user's expanded mathematical
-          suite explicitly includes Navier–Stokes; this supersedes the earlier RH-only
-          scope. Do not introduce subsystem simulations into the empirical run.
-        - Keep edits to scientific formulas distinct from path/infrastructure migration.
-
-        Status: the newer notation is canonical; the time-based implementation is
-        retained as earlier work. Its mathematical proofs remain open and empirical
-        model integration unfinished. No RH or P-versus-NP proof is claimed.
-      '';
-
-      # Git ignore rules. The dev shell and repo apps point core.excludesFile here,
-      # so the repository needs no .gitignore.
-      gitIgnoreText = ''
-          /AGENTS.md
-          .agents/
-          .build/
-          .lake/
-          /build/
-          __pycache__/
-          .pytest_cache/
-          *.pyc
-          .DS_Store
-          result
-          result-*
-          /lean-toolchain
-          /lakefile.toml
-          /lake-manifest.json
-          /math/FoxMooney/lean-toolchain
-          /math/FoxMooney/lakefile.toml
-          /math/GRH/src/foundations/lean-toolchain
-      '';
-      # Write the ignore rules to .git/info/exclude (inside .git, never visible).
-      useGitIgnore = pkgs: ''
-        if n_git_dir=$(${pkgs.git}/bin/git rev-parse --git-common-dir 2>/dev/null); then
-          mkdir -p "$n_git_dir/info"
-          printf '%s' ${nixpkgs.lib.escapeShellArg gitIgnoreText} > "$n_git_dir/info/exclude"
-          ${pkgs.git}/bin/git config --unset core.excludesFile 2>/dev/null || true
-        fi
-      '';
 
       python = pkgs: pkgs.python3.withPackages (ps: [ ps.sympy ps.pytest ]);
       # These modules use native objects; use their canonical Lean checks, not the N1 parser.
@@ -1004,11 +777,7 @@
           export PATH=${nixpkgs.lib.makeBinPath [ pkgs.elan pkgs.git ]}:$PATH
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
-          generated="lean-toolchain lakefile.toml lake-manifest.json math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml math/GRH/src/foundations/lean-toolchain"
-          trap 'cd "$root" && rm -f $generated' EXIT
           export PYTHONDONTWRITEBYTECODE=1
-          ${useGitIgnore pkgs}
-          ${configureLean pkgs}/bin/configure-lean --refresh || exit $?
           ${python pkgs}/bin/python3 ${command} "$@"
         ''}/bin/n-${name}";
       };
@@ -1018,11 +787,7 @@
           export PATH=${nixpkgs.lib.makeBinPath [ pkgs.elan pkgs.git ]}:$PATH
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
-          generated="lean-toolchain lakefile.toml lake-manifest.json math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml math/GRH/src/foundations/lean-toolchain"
-          trap 'cd "$root" && rm -f $generated' EXIT
           export PYTHONDONTWRITEBYTECODE=1
-          ${useGitIgnore pkgs}
-          ${configureLean pkgs}/bin/configure-lean --refresh || exit $?
           ${python pkgs}/bin/python3 src/check.py --only ${suite} "$@"
         ''}/bin/n-check-${suite}";
       };
@@ -1033,10 +798,6 @@
       apps = forAllSystems (_: pkgs: {
         check = repoApp pkgs "check" "src/check.py";
         test = repoApp pkgs "test" "-m pytest -p no:cacheprovider tests";
-        configure-lean = {
-          type = "app";
-          program = "${configureLean pkgs}/bin/configure-lean";
-        };
         check-grh = leanCheck pkgs "grh-suite";
         check-pvsnp = leanCheck pkgs "complexity";
       });
@@ -1071,7 +832,6 @@
             pkgs.clang
             (python pkgs)
             pkgs.elan
-            (configureLean pkgs)
             pkgs.git
             pkgs.nil
             pkgs.nixfmt
@@ -1082,11 +842,9 @@
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
             export PYTHONDONTWRITEBYTECODE=1
-            ${useGitIgnore pkgs}
             if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
                [[ -f "$project_root/src/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
               export PATH="$project_root/src/bin:$PATH"
-              printf '%s' ${nixpkgs.lib.escapeShellArg agentsText} > "$project_root/AGENTS.md"
             fi
           '';
         };
