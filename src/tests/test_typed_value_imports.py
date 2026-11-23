@@ -21,7 +21,7 @@ def operands(packed):
 
 class TypedValueImports(unittest.TestCase):
     def test_body_is_linked_from_its_two_imports(self):
-        source = ROOT / "math/FoxMooney/native/Conjecture43.n"
+        source = ROOT / "src/math/FoxMooney/native/Conjecture43.n"
         with package_build(source) as build:
             self.assertEqual(len(build.direct), 2)
             program = Path(str(build.source) + ".scope").read_text().splitlines()[1].split("\t")[4]
@@ -46,7 +46,7 @@ class TypedValueImports(unittest.TestCase):
 
     def test_replacing_an_import_changes_the_goal(self):
         source = ROOT / "src/stdlib/Arithmetic/Primes/PrimePairs.n"
-        original = ROOT / "math/FoxMooney/native/Conjecture43.n"
+        original = ROOT / "src/math/FoxMooney/native/Conjecture43.n"
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             exported = work / "Alternative/PrimeLabelablePrimePairs.n"

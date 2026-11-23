@@ -2,13 +2,13 @@
 
 Fuzzes ALL 8 binary .n files in the repository:
 1. FTN.n
-2. math/GRH/GRH.n
-3. math/Diagnostics/boundaries.n
-4. math/Millennium/millennium.n
-5. math/PvsNP/PvsNP.n
-6. research/ai/learner.n
-7. physics/relativity.n
-8. physics/cl3_spin.n
+2. src/math/GRH/GRH.n
+3. src/math/Diagnostics/boundaries.n
+4. src/math/Millennium/millennium.n
+5. src/math/PvsNP/PvsNP.n
+6. docs/ai/learner.n
+7. src/physics/relativity.n
+8. src/physics/cl3_spin.n
 
 Tests stream tampering:
 - Corrupted magic header
@@ -37,13 +37,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 TARGET_FILES = [
     "FTN.n",
-    "math/GRH/GRH.n",
-    "math/Diagnostics/boundaries.n",
-    "math/Millennium/millennium.n",
-    "math/PvsNP/PvsNP.n",
-    "research/ai/learner.n",
-    "physics/relativity.n",
-    "physics/cl3_spin.n",
+    "src/math/GRH/GRH.n",
+    "src/math/Diagnostics/boundaries.n",
+    "src/math/Millennium/millennium.n",
+    "src/math/PvsNP/PvsNP.n",
+    "docs/ai/learner.n",
+    "src/physics/relativity.n",
+    "src/physics/cl3_spin.n",
 ]
 
 

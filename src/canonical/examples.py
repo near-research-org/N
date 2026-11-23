@@ -1,4 +1,4 @@
-"""Acceptance checks derived from the N source blocks in research/EXAMPLES.md.
+"""Acceptance checks derived from the N source blocks in docs/EXAMPLES.md.
 
 Expected mathematics is a test oracle, never an input to solving the compiled
 equations. Differentiation and PDE residuals use the outputs actually obtained
@@ -207,7 +207,7 @@ def verify_examples(root: Path | str, bend: str | None = None) -> dict:
     from .math import solve_scope
 
     root = Path(root)
-    sources = source_examples(root/'research/EXAMPLES.md')
+    sources = source_examples(root/'docs/EXAMPLES.md')
     results = []
     with tempfile.TemporaryDirectory(prefix='n-examples-') as tmp:
         path = Path(tmp)/'examples.n'

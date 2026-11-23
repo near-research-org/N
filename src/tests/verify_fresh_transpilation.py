@@ -12,13 +12,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 TARGETS = [
     ("FTN.n", "FTN.lean"),
-    ("math/GRH/GRH.n", "math/GRH/GRHTranspiled.lean"),
-    ("math/Diagnostics/boundaries.n", "math/Diagnostics/BoundariesTranspiled.lean"),
-    ("math/Millennium/millennium.n", "math/Millennium/MillenniumTranspiled.lean"),
-    ("math/PvsNP/PvsNP.n", "math/PvsNP/PvsNPTranspiled.lean"),
-    ("research/ai/learner.n", "research/ai/Learner.lean"),
-    ("physics/relativity.n", "physics/Lean/RelativityTranspiled.lean"),
-    ("physics/cl3_spin.n", "physics/Lean/Cl3SpinTranspiled.lean"),
+    ("src/math/GRH/GRH.n", "src/math/GRH/GRHTranspiled.lean"),
+    ("src/math/Diagnostics/boundaries.n", "src/math/Diagnostics/BoundariesTranspiled.lean"),
+    ("src/math/Millennium/millennium.n", "src/math/Millennium/MillenniumTranspiled.lean"),
+    ("src/math/PvsNP/PvsNP.n", "src/math/PvsNP/PvsNPTranspiled.lean"),
+    ("docs/ai/learner.n", "docs/ai/Learner.lean"),
+    ("src/physics/relativity.n", "src/physics/Lean/RelativityTranspiled.lean"),
+    ("src/physics/cl3_spin.n", "src/physics/Lean/Cl3SpinTranspiled.lean"),
 ]
 
 def sha256_bytes(b: bytes) -> str:

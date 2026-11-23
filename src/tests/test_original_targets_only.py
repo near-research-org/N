@@ -15,7 +15,7 @@ class OriginalTargetsOnly(unittest.TestCase):
     def test_extra_open_target_is_rejected_before_compilation(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            progress = root / "math/Progress"
+            progress = root / "src/math/Progress"
             progress.mkdir(parents=True)
             build = root / ".build"
             build.mkdir()

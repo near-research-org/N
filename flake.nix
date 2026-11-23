@@ -23,19 +23,19 @@
       # N1 modules formerly depended on separate repositories that no longer resolve.
       # Use the vendored checker and local copies of the same dependency layers.
       ftn = "src/legacy/FTN";
-      toe = "physics/ToE";
-      fte = "economics/FTE";
+      toe = "src/physics/ToE";
+      fte = "src/economics/FTE";
       n1Modules = {
         FTN = { roots = [ ftn ]; core = true; };
         ToE = { roots = [ toe ftn ]; core = true; };
         FTE = { roots = [ fte toe ftn ]; core = true; };
-        AssetPricing.roots = [ "economics/AssetPricing" fte toe ftn ];
-        GE.roots = [ "economics/GE" fte toe ftn ];
-        GameTheory.roots = [ "economics/GameTheory" fte toe ftn ];
-        SocialChoice.roots = [ "economics/SocialChoice" fte toe ftn ];
-        Cosmology.roots = [ "physics/Cosmology" toe ftn ];
-        GR.roots = [ "physics/GR" toe ftn ];
-        SM.roots = [ "physics/SM" toe ftn ];
+        AssetPricing.roots = [ "src/economics/AssetPricing" fte toe ftn ];
+        GE.roots = [ "src/economics/GE" fte toe ftn ];
+        GameTheory.roots = [ "src/economics/GameTheory" fte toe ftn ];
+        SocialChoice.roots = [ "src/economics/SocialChoice" fte toe ftn ];
+        Cosmology.roots = [ "src/physics/Cosmology" toe ftn ];
+        GR.roots = [ "src/physics/GR" toe ftn ];
+        SM.roots = [ "src/physics/SM" toe ftn ];
       };
       n1Check = pkgs: name: { roots, core ? false }: pkgs.runCommand "n-check-${name}" { } ''
         export N1_PATH=${nixpkgs.lib.escapeShellArg (nixpkgs.lib.concatMapStringsSep ":" (dir: "${self}/${dir}") roots)}
@@ -187,10 +187,10 @@
           bundle.extractall(destination, filter="data")
       PY
       cd "$work/source"
-      cp flake.lock physics/scorer/cosmology/uv.lock "$output/"
+      cp flake.lock src/physics/scorer/cosmology/uv.lock "$output/"
       budget=$((N1_MAX_MINUTES * 60 - 300))
       timeout --signal=TERM --kill-after=30 "$budget" nix develop "path:$PWD#cosmology-job" \
-        --command bash physics/scorer/cosmology/cloud/job.sh
+        --command bash src/physics/scorer/cosmology/cloud/job.sh
       status=passed
       '';
         worker = builtins.replaceStrings [ "\${" ] [ "$\${" ] script;

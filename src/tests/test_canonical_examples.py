@@ -20,7 +20,7 @@ class DocumentedExamples(unittest.TestCase):
         self.assertEqual(report['status'], 'verified')
 
     def test_changing_native_heat_source_breaks_heat_equation(self):
-        source = source_examples(ROOT/'research/EXAMPLES.md')[29]
+        source = source_examples(ROOT/'docs/EXAMPLES.md')[29]
         changed = source.replace('ε↑τ ε↑t ε↑t ε↑t ε↑t', 'ε↑τ ε↑t ε↑t ε↑t')
         self.assertNotEqual(source, changed)
         scope = compile_text(changed, root=ROOT)['scopes'][0]
@@ -40,7 +40,7 @@ class DocumentedExamples(unittest.TestCase):
         self.assertEqual(values, [2, 3])
 
     def test_changing_mixed_primitive_breaks_both_rectangle_integrals(self):
-        source = source_examples(ROOT/'research/EXAMPLES.md')[33]
+        source = source_examples(ROOT/'docs/EXAMPLES.md')[33]
         changed = source.replace("P↑f ≅ ε↑m ε↑m", "P↑f ≅ ε↑m")
         self.assertNotEqual(source, changed)
         scope = compile_text(changed, root=ROOT)['scopes'][0]
@@ -53,7 +53,7 @@ class DocumentedExamples(unittest.TestCase):
         self.assertNotEqual(sp.simplify(residuals['rectangle y then x']), 0)
 
     def test_signed_area_weight_breaks_the_affine_pullback(self):
-        source = source_examples(ROOT/'research/EXAMPLES.md')[34]
+        source = source_examples(ROOT/'docs/EXAMPLES.md')[34]
         changed = source.replace("ε↑f ε↑f ε↑f ε↑f ε↑f ε↑f", "ε↓f ε↓f ε↓f ε↓f ε↓f ε↓f")
         self.assertNotEqual(source, changed)
         scope = compile_text(changed, root=ROOT)['scopes'][0]

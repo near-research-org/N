@@ -4,7 +4,7 @@ The authoritative theory is `../FTN.lean`. It contains N's clock, birth rule,
 spin, accumulated force and transition relation, plus executable finite
 readings proved equal to the mathematical definitions.
 
-math/GRH and math/PvsNP import it. N1 is the AI model built on it. ToE is the proposed
+src/math/GRH and src/math/PvsNP import it. N1 is the AI model built on it. ToE is the proposed
 home of the derived physics model and its observation interface; its existing
 assumptions and Python predictions have not been migrated by the math change.
 

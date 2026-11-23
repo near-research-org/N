@@ -43,21 +43,21 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
         self.assertEqual(forbidden, [])
 
     def test_singular_canonical_spec_merged(self):
-        self.assertFalse((ROOT / "research/KERNEL.md").exists())
-        spec = (ROOT / "research/NOTATION.md").read_text(encoding="utf-8")
+        self.assertFalse((ROOT / "docs/KERNEL.md").exists())
+        spec = (ROOT / "docs/NOTATION.md").read_text(encoding="utf-8")
         self.assertIn("The N kernel", spec)
         self.assertIn("No hidden sidecars", spec)
 
     def test_parallel_n_search_proves_all_eight_native_theorems(self):
         theorems = [
-            "research/canonical/certificates/Rectangle.n",
-            "research/canonical/certificates/GreenRectangle.n",
-            "research/canonical/certificates/Determinant2x2.n",
-            "research/canonical/certificates/AffinePullback.n",
-            "research/canonical/certificates/AnnularWeight.n",
-            "research/canonical/proof-reuse/RectanglePaths.n",
-            "research/canonical/proof-reuse/RenamedRectangle.n",
-            "math/FoxMooney/native/BlockCount.n",
+            "docs/canonical/certificates/Rectangle.n",
+            "docs/canonical/certificates/GreenRectangle.n",
+            "docs/canonical/certificates/Determinant2x2.n",
+            "docs/canonical/certificates/AffinePullback.n",
+            "docs/canonical/certificates/AnnularWeight.n",
+            "docs/canonical/proof-reuse/RectanglePaths.n",
+            "docs/canonical/proof-reuse/RenamedRectangle.n",
+            "src/math/FoxMooney/native/BlockCount.n",
         ]
         for rel in theorems:
             report = search_n(ROOT / rel, seconds=10)
@@ -66,7 +66,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
 
     def test_shortest_parallel_bfs_finds_optimal_proof(self):
         report = search_n(
-            ROOT / "research/canonical/proof-reuse/RectanglePaths.n",
+            ROOT / "docs/canonical/proof-reuse/RectanglePaths.n",
             seconds=10,
             shortest=True,
         )
@@ -74,7 +74,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
         self.assertEqual(report["scopes"][0]["optimality"], "minimal")
 
     def test_rh_and_grh_pure_n_goals_compile_and_search_honestly(self):
-        rh = search_n(ROOT / "math/GRH/RHGoal.n", seconds=3)
+        rh = search_n(ROOT / "src/math/GRH/RHGoal.n", seconds=3)
         self.assertEqual(rh["status"], "unresolved")
         # Scope 3 (prime-birth double-difference identity) is proved natively by N!
         self.assertEqual(rh["scopes"][2]["status"], "proved")
@@ -82,7 +82,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
         self.assertEqual(rh["scopes"][0]["status"], "unresolved")
         self.assertEqual(rh["scopes"][1]["status"], "unresolved")
 
-        grh = search_n(ROOT / "math/GRH/GRHGoal.n", seconds=3)
+        grh = search_n(ROOT / "src/math/GRH/GRHGoal.n", seconds=3)
         self.assertEqual(grh["status"], "unresolved")
         # Scope 3 (GRH-to-RH conservation combination step) is proved natively by N!
         self.assertEqual(grh["scopes"][2]["status"], "proved")

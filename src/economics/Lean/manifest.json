@@ -1,0 +1,86 @@
+{
+  "domain": "economics",
+  "scope": "full-system; data benchmarks are not subsystem simulations",
+  "modules": [
+    {
+      "module": "MarketModel",
+      "role": "conditional_model",
+      "declaration": "Economics.Market.public_learning_does_not_force_zero_excess",
+      "import_paths": [],
+      "description": "Actual round024 quote, budget-settlement and pooling formulas; proved accounting identities and a counterexample to inferring future price accuracy from public mean learning alone. No claim that this cost stream is an FTN trace.",
+      "upstream_scripts": [
+        "https://github.com/near-research-org/N1/blob/main/loop/rounds/024-market/code/market024.py"
+      ],
+      "observations": [
+        "01",
+        "02a",
+        "02b",
+        "03",
+        "04",
+        "05a",
+        "05b",
+        "05c",
+        "06a",
+        "06b",
+        "06c",
+        "07",
+        "08a",
+        "08b"
+      ]
+    },
+    {
+      "module": "DataStatistics",
+      "role": "conditional_model",
+      "declaration": "Economics.DataStatistics.pooledRate_scale",
+      "import_paths": [],
+      "description": "Lean executable replacement of all eight preserved data-check scripts, covering16 original scored rows. Numerical postdictions of the prior economic model are not predictions derived from FTN. Exact arithmetic lemmas are audited separately from Float evaluation.",
+      "upstream_scripts": [
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/01-firm-size-zipf/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/02-gibrat-small-firms/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/03-productivity-dispersion/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/04-anomaly-decay/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/05-planned-vs-market-variance/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/06-capacity-utilization/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/07-rnd-vs-growth/check.py",
+        "src/economics/FTE/src/fundamental-theorem-of-economics/suite/08-wealth-pareto/check.py"
+      ],
+      "observations": [
+        "01",
+        "02a",
+        "02b",
+        "03",
+        "04-Mom",
+        "04-HML",
+        "04-SMB",
+        "05a",
+        "05b",
+        "05c",
+        "06a",
+        "06b",
+        "06c",
+        "07",
+        "08a",
+        "08b"
+      ],
+      "evaluation": {
+        "args": [
+          "src/economics/FTE/src/fundamental-theorem-of-economics/suite"
+        ],
+        "format": "json_lines",
+        "expected_rows": 16
+      }
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "market-cost-reading",
+      "status": "missing_derivation",
+      "description": "The prior market consumes externally timed proof-search outcomes and a mutable proof bank. No cost-preserving interpretation of that machine has been constructed from N.Isomorphism. The numerical economics suite itself is available and being migrated; it is not absent."
+    },
+    {
+      "id": "efficient-mint-dynamics",
+      "status": "missing_model_condition",
+      "description": "Budget conservation and public empirical-mean pricing do not entail eventual vanishing future excess. The proved rising-cost counterexample requires a genuine assumption or derived constraint on cost evolution before that implication is available."
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "modules": [
+    {
+      "module": "GeometryHigherStretching",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigher.neg_cubicStretch_le",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Exact cubic gradient stretching depends only on symmetric strain; pointwise absolute and one-sided compression bounds retain coefficient one.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherEstimate",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigher.integral_neg_cubic_le",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Integrates the actual cubic term under an explicit spatial compression bound. Such a bound is not inferred from kinetic energy.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherControl",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherControl.dissipative_rate_bound",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Proved variable-rate integrating-factor comparison on closed time intervals: Y′+νD≤2KY gives Y(t)≤Y(a)exp(2∫K), with continuity and positivity requirements explicit. No solution continuation claimed.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherLocal",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherLocal.from_global",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Faithful local-time restriction of the actual periodic Navier–Stokes equations on an open time domain, with a proved adapter from the original global target.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceDerivatives",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherDerivatives.directional_divergence_free",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Directional derivatives commute, preserve smoothness and periodicity, and preserve incompressibility.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceLaplacian",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherLaplacian.fderiv_laplacian",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Proves derivative–Laplacian commutation from ordinary smoothness.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceLaplacianProperties",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherLaplacian.laplacian_divergence_free",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "The Laplacian of a smooth periodic incompressible field remains smooth, periodic and incompressible.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceIBP",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherIBP.integral_cross_laplacian",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Actual periodic cross integration by parts, with boundary terms cancelled by periodicity.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceTransport",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherTransport.integral_partial_convection",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Differentiated nonlinear convection splits into transport and cubic stretching; integrated transport cancels by incompressibility and periodicity.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceStatic",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherBalance.instantaneous_gradient_balance",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Exact instantaneous balance for the actual periodic PDE: gradient pairing plus viscous Laplacian dissipation equals minus cubic stretching.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherBalanceHessian",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherHessian.integral_laplacian_sq_eq_hessian",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Proves equality of integrated squared Laplacian and full squared Hessian for every smooth periodic field.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherTimeMixed",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherTimeMixed.mixed_hasDerivAt_on",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Derives mixed space-time derivative commutation and spatial smoothness of actual acceleration on any open time domain.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherTimeIntegral",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherTime.integral_hasDerivAt_on",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Proves differentiation under the compact spatial integral for smooth fields on an open time domain.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherTimeEnergy",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherTime.gradientEnergy_hasDerivAt_on",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Derives the actual time derivative of periodic gradient energy from joint smoothness; the derivative interchange is proved.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    },
+    {
+      "module": "GeometryHigherNSBound",
+      "role": "derived",
+      "declaration": "Benchmarks.NSHigherEquation.gradient_control",
+      "import_paths": [
+        "src/math/Millennium/.build",
+        "src/math/Progress/.build"
+      ],
+      "description": "Actual local periodic NS gradient-energy identity retains nonlinear stretching and full Hessian dissipation. A specified one-sided compression bound gives Y(t) ≤ Y(a) exp(2∫K); global existence, a terminal-time uniform rate bound, and continuation remain open.",
+      "targets": [
+        "navier-stokes-torus"
+      ]
+    }
+  ]
+}

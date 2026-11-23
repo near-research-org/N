@@ -43,15 +43,15 @@ def evaluation_rows(stdout):
 
 
 def evaluate(root, build, lean, version, dependencies, compile_file, existing=()):
-    manifests = sorted((root / "math/Progress").glob("*-manifest.json"))
-    manifests += [p for p in (root / "physics/Lean/manifest.json",
-                              root / "economics/Lean/manifest.json") if p.exists()]
-    manifests += sorted((root / "physics/Lean").glob("*-manifest.json"))
-    manifests += sorted((root / "economics/Lean").glob("*-manifest.json"))
-    directories = [root / p for p in ("math/GRH", "math/PvsNP", "math/Millennium",
-                    "math/Progress", "math/Diagnostics", "math/NumberTheory", "physics/Lean",
-                    "physics/Lean/Existing", "economics/Lean")]
-    directories += [root / "physics/ToE/src" / p for p in ("force", "time", "space", "hierarchy")]
+    manifests = sorted((root / "src/math/Progress").glob("*-manifest.json"))
+    manifests += [p for p in (root / "src/physics/Lean/manifest.json",
+                              root / "src/economics/Lean/manifest.json") if p.exists()]
+    manifests += sorted((root / "src/physics/Lean").glob("*-manifest.json"))
+    manifests += sorted((root / "src/economics/Lean").glob("*-manifest.json"))
+    directories = [root / p for p in ("src/math/GRH", "src/math/PvsNP", "src/math/Millennium",
+                    "src/math/Progress", "src/math/Diagnostics", "src/math/NumberTheory", "src/physics/Lean",
+                    "src/physics/Lean/Existing", "src/economics/Lean")]
+    directories += [root / "src/physics/ToE/src" / p for p in ("force", "time", "space", "hierarchy")]
     sources = {}
     for folder in directories:
         for source in folder.glob("*.lean"):

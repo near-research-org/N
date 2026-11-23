@@ -41,7 +41,7 @@ def catalogue_comparison(model, entry):
 
 def physics(root, output, derivations=None):
     contract = json.loads((root / "src/benchmarks/empirical-contract.json").read_text())
-    scorer = root / "physics/scorer"
+    scorer = root / "src/physics/scorer"
     suite_path = scorer / "observations.json"
     sys.path.insert(0, str(scorer))
     try:
@@ -52,7 +52,7 @@ def physics(root, output, derivations=None):
     observation_ids = {entry["id"] for entry in catalogue["entries"]}
     live_models = []
     for record in (derivations or {}).get("records", []):
-        if not record["manifest"].startswith("physics/") or record["status"] not in ("checked", "proved"):
+        if not record["manifest"].startswith("src/physics/") or record["status"] not in ("checked", "proved"):
             continue
         for row in record.get("evaluation_result", {}).get("rows", []):
             if row.get("id") not in observation_ids:
@@ -115,10 +115,10 @@ def physics(root, output, derivations=None):
 
 
 def economics(root, output, derivations):
-    suite = root / "economics/FTE/src/fundamental-theorem-of-economics/suite"
+    suite = root / "src/economics/FTE/src/fundamental-theorem-of-economics/suite"
     checks = sorted(suite.glob("*/check.py"))
     candidates = [r for r in (derivations or {}).get("records", [])
-                  if r["module"] == "DataStatistics" and r["manifest"].startswith("economics/")]
+                  if r["module"] == "DataStatistics" and r["manifest"].startswith("src/economics/")]
     if len(candidates) != 1 or candidates[0]["status"] != "checked":
         raise ValueError("The Lean economics data calculator has not passed compilation")
     calculator = candidates[0]
