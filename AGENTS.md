@@ -55,7 +55,7 @@ earlier models. This file supersedes historical multi-repository instructions.
   pass. Final benchmark theorems are unconditional. Keep open proofs red.
 - Do not add new conjectures or extra open diagnostic targets. Work on proofs
   and calculations for the existing objectives; report unresolved steps there.
-- `python3 check.py --with-observations` checks the shared theory, math targets,
+- `nix run .#check -- --with-observations` checks the shared theory, math targets,
   and strict empirical gate. Exit 1 means proof/statement/interpretation gaps;
   exit 2 means setup/build failure. No invalid proxy may count as a Millennium target.
 - A failed proof does not by itself prove an inference rule is insufficient.

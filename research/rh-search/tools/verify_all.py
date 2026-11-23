@@ -10,7 +10,7 @@ leancheck.py --keep; the table shows, per headline declaration, the axioms it
 depends on and whether the OAI library is in its import closure.
 
 Exit 0 only if every file is CLEAN.  Nothing here touches the benchmark registry;
-`python3 check.py --only rh` remains the repo's own gate for math/GRH/RH.lean.
+`nix run .#check -- --only rh` remains the repo's own gate for math/GRH/RH.lean.
 """
 import json
 import re

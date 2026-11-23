@@ -886,8 +886,19 @@
         '';
       };
 
-      python = pkgs: pkgs.python3.withPackages (ps: [ ps.sympy ]);
+      python = pkgs: pkgs.python3.withPackages (ps: [ ps.sympy ps.pytest ]);
       # These modules use native objects; use their canonical Lean checks, not the N1 parser.
+      # Repo commands: `nix run .#check` (proof gate) and `nix run .#test` (pytest suite).
+      repoApp = pkgs: name: command: {
+        type = "app";
+        program = "${pkgs.writeShellScriptBin "n-${name}" ''
+          export PATH=${nixpkgs.lib.makeBinPath [ pkgs.elan pkgs.git ]}:$PATH
+          root=$(git rev-parse --show-toplevel) || exit 1
+          cd "$root"
+          ${configureLean pkgs}/bin/configure-lean || exit $?
+          exec ${python pkgs}/bin/python3 ${command} "$@"
+        ''}/bin/n-${name}";
+      };
       leanCheck = pkgs: suite: {
         type = "app";
         program = "${pkgs.writeShellScriptBin "n-check-${suite}" ''
@@ -895,7 +906,7 @@
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
           ${configureLean pkgs}/bin/configure-lean || exit $?
-          exec ${python pkgs}/bin/python3 check.py --only ${suite} "$@"
+          exec ${python pkgs}/bin/python3 src/check.py --only ${suite} "$@"
         ''}/bin/n-check-${suite}";
       };
     in
@@ -903,6 +914,8 @@
       lib = { inherit mkWorkerImage; };
       checks = forAllSystems (_: pkgs: nixpkgs.lib.mapAttrs (n1Check pkgs) n1Modules);
       apps = forAllSystems (_: pkgs: {
+        check = repoApp pkgs "check" "src/check.py";
+        test = repoApp pkgs "test" "-m pytest tests";
         configure-lean = {
           type = "app";
           program = "${configureLean pkgs}/bin/configure-lean";

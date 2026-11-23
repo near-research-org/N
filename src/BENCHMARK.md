@@ -1,7 +1,7 @@
 # Active benchmark contract
 
 The executable registry is now [`benchmarks/math.json`](../benchmarks/math.json).
-Run `python3 check.py` from the repository root. The current scope and meanings
+Run `nix run .#check` from the repository root. The current scope and meanings
 of its statuses are documented in [`README.md`](../README.md).
 
 The seven Millennium families are included. The stronger selected variants are

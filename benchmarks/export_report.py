@@ -71,7 +71,7 @@ def main():
     root = Path(__file__).resolve().parents[1]
     report = json.loads((root / ".build/report.json").read_text())
     if not report.get("observations"):
-        raise SystemExit("Run python3 check.py first; the last report does not include observations.")
+        raise SystemExit("Run nix run .#check first; the last report does not include observations.")
     for domain, item in report["observations"].items():
         if "report" in item:
             item["details"] = json.loads(Path(item["report"]).read_text())

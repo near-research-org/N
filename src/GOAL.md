@@ -20,5 +20,5 @@ The previous native-kernel-first plan is preserved in
    message establishes logical insufficiency of FTN.
 4. For physics, settle ToE's model/observation interface in physics/ToE. Add no new physical laws as silent assumptions.
 
-`python3 ../check.py` from this directory runs the math gate. There is no
+`nix run .#check` from the repository root runs the math gate. There is no
 instruction to publish, delete repositories, or train an AI model in this plan.

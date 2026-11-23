@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compile FTN and independent, unconditional benchmarks. Open proofs exit 1.
 
-Configure a built, pinned Mathlib with --mathlib PATH, or run `lake update`
+Run with `nix run .#check -- [options]`. Configure a built, pinned Mathlib with --mathlib PATH, or run `lake update`
 and `lake exe cache get` first. `FTN.n` is checked and verified in sync with
 `FTN.lean` via Bend 2 before Lean compilation; no GRH build cache is used.
 """
@@ -17,7 +17,8 @@ import subprocess
 import sys
 import tempfile
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 BUILD = ROOT / ".build"
 PIN = "d13f23b723b8a846827a245b89c10fc7d3f11612"
 ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
