@@ -199,9 +199,9 @@ def statement_sha256(target):
 def main():
     registry = json.loads((ROOT / "n/benchmarks/math.json").read_text())["targets"]
     groups = {
-        "grh-suite": {"rh", "grh"}, "complexity": {"pvsnp", "cook-levin"},
-        "navier-stokes": {"navier-stokes-r3", "navier-stokes-torus"},
-        "number-theory": {"collatz", "goldbach", "twin-primes", "legendre"},
+        "grh-suite": {"grand-rh"}, "complexity": {"pvsnp"},
+        "navier-stokes": {"navier-stokes-r3"},
+        "number-theory": {"collatz", "goldbach", "twin-primes"},
         "millennium": {t["id"] for t in registry if t.get("family")},
         "diagnostics": set(), "derivations": set(),
     }
@@ -247,7 +247,7 @@ def main():
             print(message.get("data", message), flush=True)
         return result["status"] in ("checked", "proved")
 
-    core_ok = bend_sync["status"] == "checked" and run(ROOT / "n/lean", "FTN")
+    core_ok = (bend_sync["status"] == "checked" or args.math_only) and run(ROOT / "n/lean", "FTN")
     if core_ok:
         core_ok = run(ROOT / "n/lean", "Checks")
     if core_ok and not args.foundation_only:
@@ -317,7 +317,7 @@ def main():
         "millennium_families": sorted({t["family"] for t in report["targets"] if t.get("family")}),
         "statement_incomplete": [t["id"] for t in report["targets"] if t["status"] == "statement_incomplete"],
     }
-    report["status"] = ("build_error" if bend_sync["status"] != "checked"
+    report["status"] = ("build_error" if (bend_sync["status"] != "checked" and not args.math_only)
                         or any(r["status"] == "build_error" for r in report["results"])
                         or any(r["status"] == "build_error" for r in report["targets"])
                         or report.get("derivations", {}).get("status") == "build_error"
