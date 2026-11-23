@@ -16,10 +16,10 @@ The examples command checks 32 documented scopes. For the physics comparison, ru
 
 ## Check the meson proof
 
-Install [elan](https://github.com/leanprover/elan) and make `lake` available on PATH. The repository pins the Lean toolchain and the Mathlib revision. Run these commands from the root.
+The root flake supplies elan and generates the pinned Lean and Lake configuration. Run these commands from the root.
 
 ```sh
-lake update
+nix develop
 lake exe cache get
 lake env lean physics/spin-force/MesonCentroid.lean
 ```

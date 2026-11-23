@@ -45,48 +45,368 @@
 
       cloudSystems = [ "aarch64-darwin" "x86_64-linux" "aarch64-linux" ];
       cloudPkgs = system: import cloudNixpkgs { inherit system; };
+      cosmologySettings = {
+        amiOwner = "427812963091";
+        awsProviderVersion = "6.62.0";
+        instanceType = "c7i.xlarge";
+        hourlyUsd = "0.1785";
+        volumeGiB = 80;
+        jobs = 4;
+      };
+      cosmologyProviderHashes = [
+        "h1:5x/4mMlIqSyeMJQ8tD0A+FTNynpdHW8IA7F2zqrgpwU="
+        "h1:Etlx1tUvlB7sqFWPciSn9Yz1g50ctM+dGlyVMpu720I="
+        "h1:FBnaqFZDf3DdVb4SVpCPoT+TZQUSChNmmDViEGPV1rw="
+        "h1:MRIBAtFWiQAyo4kpbBUtIvxlSmpQ9Eel0nLMYCb6MH4="
+        "h1:MeMP80kzq1meAJQ0l+kU6KVW1S+4EhIRSy6q3L++LPU="
+        "h1:N8W8KgcjlG1kb9mPapfieH/vYzyNrJBsb4RS0axwg5Y="
+        "h1:OB5obEZKuaX4gQ7DYxYvAMaf4I6v2keeKOPfOpFMkgI="
+        "h1:WnhkO4yQc0QvVgx/xJFI+UbM1y8BC8yvApoDUlhb5XY="
+        "h1:fN9PvxrT2/rAiT86Hen0vicyMbKXAZG6VC/TEP9ZpD8="
+        "h1:kRrdLje5ab/tmObt9lOKOi2KCyIB8B3xZCKhcfdS2K0="
+        "h1:l5VASLhVAOCr2Q+7ywGqWb+JSEIJ5UjilOMBjFMdQ7U="
+        "h1:mugvZRK3/kSysUmpt664tMNpOZtGbQd6nGKaM4p3kwo="
+        "h1:nY4ct0BTUQ7se8gbnzXsPCN2tiP4mZsGnEw2juSpXNs="
+        "h1:qRFHk1ksyfMj2KOrs9pEntzagM+Tzqm+qznJfxVrJj0="
+        "h1:szVx4GPJr2hJt9t82VilK2Gu/N9WR/KbdeLZ9wb0Nek="
+        "zh:072d542e40ca0b8c5e081c9f834e3e41aa2ad31c01219522f314685d5c482823"
+        "zh:0b2643473f5bb154d724e64e75632814d74acda5fd81b6488d0ed13f413152b2"
+        "zh:108b3e175886e45c4e955f1ef323aa849dfd82fc450108238be2ab7c0d1f0c2e"
+        "zh:3586ca03a5d07e40a67b01b7fdebc6f7636a42c2a2f6ab88635ffca8f6928dfe"
+        "zh:47bd626153ee94e6b45533c7c02f579dc6d586d6d9580e03a040643f647be50b"
+        "zh:49aafbe6f665b3c4c97522905fd09229f2758a782c7cfc508280607030134ef8"
+        "zh:6e3397227c3f8f3becc04f95ebcb977d7012f025c9921f9ef5e603fe6d5da665"
+        "zh:70f4478658a13eeb57725e3b424329494a0ffbd78ac2734effea4e60d802cfa2"
+        "zh:774d4357447f94a5d4981c7569f85cd140ac577974174c5e7b477d834c6bfb43"
+        "zh:7971ef7bc532ab0edb3ee739ac3010b46321ec8541f873956a20dabbd6a0f189"
+        "zh:8ec18fba906468a9e6ce15329aa098dfb45ab1b9dca446a8fc2079a0d6ef590c"
+        "zh:98328661edd4dfc4e4782fd03a7010854218d3fbf35435837ac33e7ee8aafe7e"
+        "zh:9cbbf5033116f72749ebd4cf9add6aadf7e9e4bc7704eec86a8f4c139c16c120"
+        "zh:9faf944474f9233ddbb3606bc495570d4b952fea21f09c28676f9847d619e50f"
+        "zh:d0636d6de8a7b0b0bcc2add80556ee7118981d738998d4772558b9de0df99af1"
+      ];
+      cosmologyDeployConfig = pkgs:
+        let
+          settings = pkgs.writeText "cosmology-settings.json" (builtins.toJSON cosmologySettings);
+          providerLock = pkgs.writeText "cosmology-provider.lock.hcl" ''
+            provider "registry.opentofu.org/hashicorp/aws" {
+              version     = "${cosmologySettings.awsProviderVersion}"
+              constraints = "${cosmologySettings.awsProviderVersion}"
+              hashes = [
+            ${nixpkgs.lib.concatMapStrings (hash: "    ${builtins.toJSON hash},\n") cosmologyProviderHashes}  ]
+            }
+          '';
+        in pkgs.runCommand "cosmology-deploy-config" { } ''
+          mkdir -p "$out"
+          cp ${settings} "$out/settings.json"
+          cp ${providerLock} "$out/.terraform.lock.hcl"
+        '';
+      cosmologyDeploy = pkgs: pkgs.mkShell {
+        packages = with pkgs; [ awscli2 opentofu git jq python312 uv curl zstd gnutar gzip ];
+      };
       terraform = system: spot: terranix.lib.terranixConfiguration {
         inherit system;
-        modules = [ (cosmology { workerModule = ./legacy/N/src/cloud/nix/worker.nix; inherit spot; }) ];
+        modules = [ (cosmology { inherit spot; }) ];
       };
-      cosmology = (
-        # Cosmology checker runs: N's worker machine, tagged for the checker, running the
-        # checker's job in the cosmology job shell. spot = true asks for a one-time
-        # Spot machine (separate quota from N's On-Demand builds).
-        { spot ? false, workerModule }:
-        { lib, ... }:
+
+      # The cloud machine for one run. Created per run, destroyed when the run ends.
+      cosmologyWorker = bootstrapRevision:
+      let
+        # Startup script the machine runs (Terraform escaping is applied below).
+        script = ''
+      #!/usr/bin/env bash
+      set -Eeuo pipefail
+      umask 077
+      source /var/lib/n/worker.env
+      export PATH="/nix/var/nix/profiles/default/bin:/run/current-system/sw/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
+      # A transient systemd unit has no HOME; uv, Nix and Lake keep caches beneath it.
+      export HOME="''${HOME:-/root}"
+      export AWS_DEFAULT_REGION="$N1_REGION" AWS_PAGER=""
+      export N1_JOBS N1_SOURCE_SHA256 N1_BUCKET N1_RUN_ID N1_REGION
+      export N1_CLOUD_BUILD=1
+      export NIX_CONFIG=$'experimental-features = nix-command flakes\naccept-flake-config = false'
+      work=/var/lib/n1
+      output="$work/artifacts"
+      export COSMOLOGY_ARTIFACTS="$output"
+      mkdir -p "$output"
+      exec > >(tee -a "$output/worker.log") 2>&1
+      started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+      status=failed
+
+      finish() {
+        result=$?
+        trap - EXIT
+        set +e
+        printf '{"schema":1,"run_id":"%s","status":"%s","exit_code":%s,"source_sha256":"%s","started":"%s","finished":"%s"}\n' \
+          "$N1_RUN_ID" "$status" "$result" "$N1_SOURCE_SHA256" "$started" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$output/worker-result.json"
+        upload=0
+        timeout 30 systemctl stop "n1-''${N1_RUN_ID}-*.scope" || upload=1
+        sync
+        # Upload ordinary diagnostics and finalized cosmology outputs.
+        while IFS= read -r -d ''' item; do
+          key="''${item#"$output/"}"
+          case "$key" in *.tmp|*.partial|*.tar.zst|lean-cache.json|n1-package-*.json|.uploaded) continue ;; esac
+          timeout 60 aws s3 cp "$item" "s3://$N1_BUCKET/runs/$N1_RUN_ID/$key" --only-show-errors || upload=1
+        done < <(find "$output" -type f ! -name worker-result.json -print0)
+        python3 - "$output/worker-result.json" "$upload" <<'PY'
+      import json
+      import pathlib
+      import sys
+
+      path = pathlib.Path(sys.argv[1])
+      result = json.loads(path.read_text())
+      result["artifact_upload_status"] = "failed" if int(sys.argv[2]) else "passed"
+      if int(sys.argv[2]) and result["status"] == "passed":
+          result["status"] = "artifact_upload_failed"
+      path.write_text(json.dumps(result, indent=2) + "\n")
+      PY
+        timeout 60 aws s3 cp "$output/worker-result.json" "s3://$N1_BUCKET/runs/$N1_RUN_ID/worker-result.json" --only-show-errors || upload=1
+        printf 'Build exit=%s; artifact upload failure=%s. Shutting down.\n' "$result" "$upload"
+        shutdown -h now
+        if [[ "$upload" != 0 && "$result" == 0 ]]; then result=74; fi
+        exit "$result"
+      }
+      trap finish EXIT
+      for tool in nix aws python3 timeout tar sha256sum systemd-run systemctl; do command -v "$tool"; done
+      nix --version
+      aws --version
+      timeout 300 aws s3 cp "s3://$N1_BUCKET/$N1_SOURCE_KEY" "$work/source.tar.gz" --only-show-errors
+      printf '%s  %s\n' "$N1_SOURCE_SHA256" "$work/source.tar.gz" | sha256sum --check --strict
+      mkdir -p "$work/source"
+      python3 - "$work/source.tar.gz" "$work/source" <<'PY'
+      import pathlib
+      import sys
+      import tarfile
+
+      archive, destination = sys.argv[1:]
+      with tarfile.open(archive, "r:gz") as bundle:
+          for member in bundle.getmembers():
+              path = pathlib.PurePosixPath(member.name)
+              if path.is_absolute() or ".." in path.parts or not (member.isfile() or member.isdir()):
+                  raise SystemExit(f"Unsafe archive member: {member.name}")
+          bundle.extractall(destination, filter="data")
+      PY
+      cd "$work/source"
+      cp flake.lock physics/scorer/cosmology/uv.lock "$output/"
+      budget=$((N1_MAX_MINUTES * 60 - 300))
+      timeout --signal=TERM --kill-after=30 "$budget" nix develop "path:$PWD#cosmology-job" \
+        --command bash physics/scorer/cosmology/cloud/job.sh
+      status=passed
+      '';
+        worker = builtins.replaceStrings [ "\${" ] [ "$\${" ] script;
+        bootstrap = "github:NixOS/nixpkgs/${bootstrapRevision}";
+        name = "n1-\${var.run_id}";
+      in {
+        terraform = {
+          required_version = ">= 1.8.0, < 2.0.0";
+          required_providers.aws = { source = "hashicorp/aws"; version = cosmologySettings.awsProviderVersion; };
+        };
+        provider.aws = { region = "\${var.region}"; };
+        variable = {
+          region = {
+            type = "string"; description = "AWS region of the pinned AMI and artifact bucket.";
+            validation = [{ condition = "\${can(regex(\"^[a-z]{2}(-[a-z]+)+-[0-9]+$\", var.region))}"; error_message = "Use a concrete AWS region name."; }];
+          };
+          ami_id = {
+            type = "string";
+            description = "Pinned x86_64 NixOS AMI with systemd, Nix and SSM Agent; tools bootstrap from the flake's exact Nixpkgs revision.";
+            validation = [{ condition = "\${can(regex(\"^ami-[0-9a-f]{8,17}$\", var.ami_id))}"; error_message = "Provide a concrete AMI ID, not an alias or latest lookup."; }];
+          };
+          run_id = {
+            type = "string";
+            validation = [{ condition = "\${can(regex(\"^[a-z0-9][a-z0-9-]{0,23}$\", var.run_id))}"; error_message = "run_id must contain 1–24 lowercase letters, digits, or hyphens."; }];
+          };
+          artifact_bucket = {
+            type = "string";
+            validation = [{ condition = "\${can(regex(\"^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$\", var.artifact_bucket))}"; error_message = "Provide the bucket created by the separate storage stack."; }];
+          };
+          source_key = {
+            type = "string";
+            validation = [{ condition = "\${can(regex(\"^sources/[a-zA-Z0-9/_.,-]+[.]tar[.]gz$\", var.source_key))}"; error_message = "The source object must be a .tar.gz beneath sources/."; }];
+          };
+          source_sha256 = {
+            type = "string";
+            validation = [{ condition = "\${can(regex(\"^[a-f0-9]{64}$\", var.source_sha256))}"; error_message = "source_sha256 must be the archive's lowercase SHA256."; }];
+          };
+          instance_type = { type = "string"; default = "r7i.4xlarge"; };
+          availability_zone = {
+            type = "string"; default = "";
+            description = "Zone of the worker subnet; choose one that offers instance_type (empty lets AWS choose).";
+          };
+          volume_gib = { type = "number"; default = 300; };
+          jobs = {
+            type = "number"; default = 12;
+            validation = [{ condition = "\${var.jobs >= 1 && var.jobs <= 64 && floor(var.jobs) == var.jobs}"; error_message = "jobs must be an integer from 1 to 64."; }];
+          };
+          max_minutes = {
+            type = "number"; default = 720;
+            validation = [{ condition = "\${var.max_minutes >= 10 && var.max_minutes <= 1440 && floor(var.max_minutes) == var.max_minutes}"; error_message = "The worker budget must be an integer from 10 to 1440 minutes."; }];
+          };
+          terminate_at_utc = {
+            type = "string";
+            description = "Independent AWS termination deadline, UTC YYYY-MM-DDTHH:MM:SS, at most 24h after launch.";
+            validation = [{ condition = "\${can(regex(\"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}$\", var.terminate_at_utc))}"; error_message = "Use UTC YYYY-MM-DDTHH:MM:SS without a trailing Z."; }];
+          };
+        };
+        data.aws_caller_identity.current = {};
+        data.aws_partition.current = {};
+        resource = {
+          aws_vpc.worker = {
+            cidr_block = "10.231.0.0/24";
+            enable_dns_support = true;
+            enable_dns_hostnames = true;
+            tags = { Name = name; Project = "N"; Run = "\${var.run_id}"; };
+          };
+          aws_internet_gateway.worker = { vpc_id = "\${aws_vpc.worker.id}"; };
+          aws_subnet.worker = {
+            vpc_id = "\${aws_vpc.worker.id}";
+            cidr_block = "10.231.0.0/25";
+            availability_zone = "\${var.availability_zone == \"\" ? null : var.availability_zone}";
+            map_public_ip_on_launch = true;
+          };
+          aws_route_table.worker = {
+            vpc_id = "\${aws_vpc.worker.id}";
+          };
+          aws_route.worker = {
+            route_table_id = "\${aws_route_table.worker.id}";
+            destination_cidr_block = "0.0.0.0/0";
+            gateway_id = "\${aws_internet_gateway.worker.id}";
+          };
+          aws_route_table_association.worker = {
+            subnet_id = "\${aws_subnet.worker.id}";
+            route_table_id = "\${aws_route_table.worker.id}";
+          };
+          aws_security_group.worker = {
+            name_prefix = "${name}-";
+            description = "N1 ephemeral builder: no inbound ports, HTTPS egress only";
+            vpc_id = "\${aws_vpc.worker.id}";
+            egress = [{ from_port = 443; to_port = 443; protocol = "tcp"; cidr_blocks = [ "0.0.0.0/0" ]; ipv6_cidr_blocks = []; prefix_list_ids = []; security_groups = []; self = false; description = "Source fetches, Nix cache, S3 and SSM"; }];
+          };
+          aws_iam_role.worker = {
+            name = "${name}-worker";
+            assume_role_policy = builtins.toJSON {
+              Version = "2012-10-17";
+              Statement = [{ Effect = "Allow"; Principal.Service = "ec2.amazonaws.com"; Action = "sts:AssumeRole"; }];
+            };
+          };
+          aws_iam_role_policy_attachment.worker_ssm = {
+            role = "\${aws_iam_role.worker.name}";
+            policy_arn = "arn:\${data.aws_partition.current.partition}:iam::aws:policy/AmazonSSMManagedInstanceCore";
+          };
+          aws_iam_role_policy.worker_artifacts = {
+            name = "source-and-run-artifacts";
+            role = "\${aws_iam_role.worker.id}";
+            policy = builtins.toJSON {
+              Version = "2012-10-17";
+              Statement = [
+                { Effect = "Allow"; Action = [ "s3:GetObject" ]; Resource = "arn:\${data.aws_partition.current.partition}:s3:::\${var.artifact_bucket}/\${var.source_key}"; }
+                { Effect = "Allow"; Action = [ "s3:PutObject" "s3:AbortMultipartUpload" ]; Resource = "arn:\${data.aws_partition.current.partition}:s3:::\${var.artifact_bucket}/runs/\${var.run_id}/*"; }
+              ];
+            };
+          };
+          aws_iam_instance_profile.worker = { name = "${name}-worker"; role = "\${aws_iam_role.worker.name}"; };
+          aws_instance.worker = {
+            ami = "\${var.ami_id}";
+            instance_type = "\${var.instance_type}";
+            subnet_id = "\${aws_subnet.worker.id}";
+            vpc_security_group_ids = [ "\${aws_security_group.worker.id}" ];
+            iam_instance_profile = "\${aws_iam_instance_profile.worker.name}";
+            associate_public_ip_address = true;
+            instance_initiated_shutdown_behavior = "terminate";
+            user_data_replace_on_change = true;
+            metadata_options = { http_endpoint = "enabled"; http_tokens = "required"; http_put_response_hop_limit = 1; };
+            root_block_device = { volume_type = "gp3"; volume_size = "\${var.volume_gib}"; encrypted = true; delete_on_termination = true; };
+            lifecycle.precondition = [{
+              condition = "\${timecmp(format(\"%sZ\", var.terminate_at_utc), timestamp()) > 0 && timecmp(format(\"%sZ\", var.terminate_at_utc), timeadd(timestamp(), \"24h\")) <= 0}";
+              error_message = "The AWS termination deadline must be in the future and no more than 24 hours away.";
+            }];
+            depends_on = [ "aws_route_table_association.worker" "aws_route.worker" "aws_iam_role_policy.worker_artifacts" "aws_iam_role_policy_attachment.worker_ssm" ];
+            tags = { Name = name; Project = "N"; Run = "\${var.run_id}"; SourceSHA256 = "\${var.source_sha256}"; };
+            user_data = ''
+              #!/usr/bin/env bash
+              set -euo pipefail
+              install -d -m 0700 /var/lib/n1
+              cat > /var/lib/n/worker.env <<'N1_ENV'
+              N1_REGION="''${var.region}"
+              N1_RUN_ID="''${var.run_id}"
+              N1_BUCKET="''${var.artifact_bucket}"
+              N1_SOURCE_KEY="''${var.source_key}"
+              N1_SOURCE_SHA256="''${var.source_sha256}"
+              N1_JOBS="''${var.jobs}"
+              N1_MAX_MINUTES="''${var.max_minutes}"
+              N1_ENV
+              cat > /var/lib/n/worker.sh <<'N1_WORKER'
+              ${worker}
+              N1_WORKER
+              chmod 0700 /var/lib/n/worker.sh
+              systemd-run --unit=n1-emergency-shutdown --on-active=''${var.max_minutes}m "$(command -v shutdown)" -h now
+              systemd-run --unit=n1-build --property=Type=exec --property=KillMode=control-group \
+                "$(command -v nix)" --extra-experimental-features 'nix-command flakes' shell \
+                '${bootstrap}#awscli2' '${bootstrap}#python312' '${bootstrap}#bash' \
+                '${bootstrap}#coreutils' '${bootstrap}#findutils' '${bootstrap}#gnutar' '${bootstrap}#gzip' \
+                --command bash /var/lib/n/worker.sh
+            '';
+          };
+          aws_iam_role.deadline = {
+            name = "${name}-deadline";
+            assume_role_policy = builtins.toJSON {
+              Version = "2012-10-17";
+              Statement = [{ Effect = "Allow"; Principal.Service = "scheduler.amazonaws.com"; Action = "sts:AssumeRole"; Condition.StringEquals."aws:SourceAccount" = "\${data.aws_caller_identity.current.account_id}"; }];
+            };
+          };
+          aws_iam_role_policy.deadline = {
+            role = "\${aws_iam_role.deadline.id}";
+            policy = builtins.toJSON {
+              Version = "2012-10-17";
+              Statement = [{ Effect = "Allow"; Action = "ec2:TerminateInstances"; Resource = "\${aws_instance.worker.arn}"; }];
+            };
+          };
+          aws_scheduler_schedule.deadline = {
+            name = "${name}-deadline";
+            schedule_expression = "at(\${var.terminate_at_utc})";
+            schedule_expression_timezone = "UTC";
+            action_after_completion = "DELETE";
+            flexible_time_window = { mode = "OFF"; };
+            target = {
+              arn = "arn:\${data.aws_partition.current.partition}:scheduler:::aws-sdk:ec2:terminateInstances";
+              role_arn = "\${aws_iam_role.deadline.arn}";
+              input = builtins.toJSON { InstanceIds = [ "\${aws_instance.worker.id}" ]; };
+              retry_policy = { maximum_event_age_in_seconds = 3600; maximum_retry_attempts = 10; };
+            };
+            depends_on = [ "aws_iam_role_policy.deadline" ];
+          };
+        };
+        output = {
+          instance_id.value = "\${aws_instance.worker.id}";
+          artifact_prefix.value = "s3://\${var.artifact_bucket}/runs/\${var.run_id}/";
+          deadline_utc.value = "\${var.terminate_at_utc}";
+        };
+      };
+
+      cosmology = { spot }: { ... }:
         let
-          base = import workerModule {};
-          original = base.resource.aws_instance.worker.user_data;
-          old = ''nix develop "path:$PWD/src/nix" --command bash src/cloud/job.sh'';
-          replacement = ''nix develop "path:$PWD#cosmology-job" --command bash physics/scorer/cosmology/cloud/job.sh'';
-          parts = lib.splitString old original;
+          base = cosmologyWorker cloudNixpkgs.rev;
           owner = { Project = "N"; Run = "\${var.run_id}"; SourceSHA256 = "\${var.source_sha256}"; Checker = "cosmology"; };
           tagKinds = [ "aws_iam_instance_profile" "aws_iam_role" "aws_instance" "aws_internet_gateway" "aws_route_table" "aws_security_group" "aws_subnet" "aws_vpc" ];
           tagged = builtins.mapAttrs (kind: items:
             if builtins.elem kind tagKinds then builtins.mapAttrs (_: item: item // { tags = (item.tags or {}) // owner; }) items
             else items) base.resource;
-          worker = tagged.aws_instance.worker // {
-            user_data = builtins.replaceStrings [ old ] [ replacement ] original;
-          };
+          worker = tagged.aws_instance.worker;
           spotWorker = (builtins.removeAttrs worker [ "instance_initiated_shutdown_behavior" ]) // {
             instance_market_options = {
               market_type = "spot";
               spot_options = {
                 instance_interruption_behavior = "terminate";
                 spot_instance_type = "one-time";
-                max_price = "0.1785";
+                max_price = cosmologySettings.hourlyUsd;
               };
             };
           };
-        in
-        assert builtins.length parts == 2;
-        base // {
+        in base // {
           resource = tagged // {
             aws_instance = tagged.aws_instance // { worker = if spot then spotWorker else worker; };
           };
-        }
-      );
+        };
       cosmologyPython = pkgs:
         let
           lockFile = ./physics/scorer/cosmology/uv.lock;
@@ -128,6 +448,7 @@
         { pkgs }:
         pkgs.mkShell {
           packages = with pkgs; [ awscli2 opentofu git jq python312 curl zstd gnutar gzip (cosmologyPython pkgs) ];
+          COSMOLOGY_HOURLY_USD = cosmologySettings.hourlyUsd;
         }
       );
 
@@ -444,6 +765,127 @@
           packages.${worker.system} = { inherit image tools codex bridge; default = image; };
         };
 
+      leanToolchain = "leanprover/lean4:v4.34.1";
+      mathlibUrl = "https://github.com/leanprover-community/mathlib4.git";
+      mathlibRevision = "d13f23b723b8a846827a245b89c10fc7d3f11612";
+      foxMooneyToolchain = "leanprover/lean4:v4.35.0";
+      foxMooneyMathlibRevision = "56a005855ea17e0b0958f73ec801ae140b0a1679";
+
+      lakeDependency = name: url: scope: inputRev: rev: configFile: {
+        inherit name url scope inputRev rev configFile;
+        type = "git";
+        subDir = null;
+        manifestFile = "lake-manifest.json";
+        inherited = scope != "";
+      };
+      lakeManifest = {
+        version = "1.2.0";
+        packagesDir = ".lake/packages";
+        packages = [
+          (lakeDependency "mathlib" mathlibUrl "" mathlibRevision mathlibRevision "lakefile.lean")
+            (lakeDependency "plausible" "https://github.com/leanprover-community/plausible" "leanprover-community" "main" "118aa17ee84656b8bd727fef7c458ee8c833385c" "lakefile.toml")
+            (lakeDependency "LeanSearchClient" "https://github.com/leanprover-community/LeanSearchClient" "leanprover-community" "main" "ddf04cf3949fa556442341e87d47f9f6e6074707" "lakefile.toml")
+            (lakeDependency "importGraph" "https://github.com/leanprover-community/import-graph" "leanprover-community" "main" "e928b72544873815af278d38681b31c0293588e3" "lakefile.toml")
+            (lakeDependency "proofwidgets" "https://github.com/leanprover-community/ProofWidgets4" "leanprover-community" "main" "106ff4fafc74ef4ac99d81dbf3ab399118f497a5" "lakefile.lean")
+            (lakeDependency "aesop" "https://github.com/leanprover-community/aesop" "leanprover-community" "master" "355695d523e41d0554926416cba2a2b3544fbbc9" "lakefile.toml")
+            (lakeDependency "Qq" "https://github.com/leanprover-community/quote4" "leanprover-community" "master" "6a489d9af5d0c47e5b259e2e8bcdfc1811b5a259" "lakefile.toml")
+            (lakeDependency "batteries" "https://github.com/leanprover-community/batteries" "leanprover-community" "main" "f2effa3d803fda822b1f97b806c47cf2adfbcbc2" "lakefile.toml")
+            (lakeDependency "Cli" "https://github.com/leanprover/lean4-cli" "leanprover" "v4.34.0" "e92c9f15fdfacc8536f31cfb3b7ad26c3c8cd204" "lakefile.toml")
+        ];
+        name = "FTN";
+        lakeDir = ".lake";
+        fixedToolchain = false;
+      };
+      leanConfig = pkgs:
+        let
+          toolchain = pkgs.writeText "n-lean-toolchain" "${leanToolchain}\n";
+          foxToolchain = pkgs.writeText "fox-mooney-lean-toolchain" "${foxMooneyToolchain}\n";
+          manifest = pkgs.writeText "n-lake-manifest.json" (builtins.toJSON lakeManifest + "\n");
+          lakefile = pkgs.writeText "n-lakefile.toml" ''
+            name = "FTN"
+            version = "0.1.0"
+            defaultTargets = ["FTN"]
+
+            [[require]]
+            name = "mathlib"
+            git = "${mathlibUrl}"
+            rev = "${mathlibRevision}"
+
+            [[lean_lib]]
+            name = "FTN"
+
+            [[lean_lib]]
+            name = "NCanonical"
+            roots = ["NCanonical.ScopeViews"]
+          '';
+          foxLakefile = pkgs.writeText "fox-mooney-lakefile.toml" ''
+            name = "FoxMooney"
+
+            [[require]]
+            name = "mathlib"
+            git = "${mathlibUrl}"
+            rev = "${foxMooneyMathlibRevision}"
+          '';
+        in pkgs.runCommand "n-lean-config" { } ''
+          mkdir -p "$out/math/FoxMooney" "$out/math/GRH/src/foundations"
+          cp ${toolchain} "$out/lean-toolchain"
+          cp ${toolchain} "$out/math/GRH/src/foundations/lean-toolchain"
+          cp ${manifest} "$out/lake-manifest.json"
+          cp ${lakefile} "$out/lakefile.toml"
+          cp ${foxToolchain} "$out/math/FoxMooney/lean-toolchain"
+          cp ${foxLakefile} "$out/math/FoxMooney/lakefile.toml"
+        '';
+      configureLean = pkgs: pkgs.writeShellApplication {
+        name = "configure-lean";
+        runtimeInputs = [ pkgs.coreutils pkgs.diffutils pkgs.git ];
+        text = ''
+          root=$(git rev-parse --show-toplevel)
+          if [[ ! -f "$root/FTN.n" || ! -f "$root/flake.nix" ]]; then
+            printf '%s\n' 'Run configure-lean inside the N checkout.' >&2
+            exit 2
+          fi
+          case "''${1:-}" in
+            ""|--refresh) ;;
+            *) printf 'Usage: configure-lean [--refresh]\n' >&2; exit 2 ;;
+          esac
+          config=${leanConfig pkgs}
+          files=(lean-toolchain lakefile.toml lake-manifest.json
+                 math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml
+                 math/GRH/src/foundations/lean-toolchain)
+          for file in "''${files[@]}"; do
+            target="$root/$file"
+            if [[ -L "$target" || ( -e "$target" && ! -f "$target" ) ]]; then
+              printf 'Cannot install Lean configuration at %s.\n' "$target" >&2
+              exit 2
+            fi
+            if [[ -f "$target" && "''${1:-}" != --refresh ]] &&
+               ! cmp -s "$config/$file" "$target"; then
+              printf 'Local %s differs from the Nix configuration. Use configure-lean --refresh to replace it.\n' "$file" >&2
+              exit 2
+            fi
+          done
+          for file in "''${files[@]}"; do
+            target="$root/$file"
+            if ! cmp -s "$config/$file" "$target"; then
+              temporary=$(mktemp "$target.XXXXXXXX")
+              trap 'rm -f "$temporary"' EXIT
+              install -m 0644 "$config/$file" "$temporary"
+              if [[ "''${1:-}" == --refresh ]]; then
+                mv -fT "$temporary" "$target"
+              else
+                mv -nT "$temporary" "$target"
+                if ! cmp -s "$config/$file" "$target"; then
+                  printf 'Local %s changed during setup.\n' "$file" >&2
+                  exit 2
+                fi
+              fi
+              rm -f "$temporary"
+              trap - EXIT
+            fi
+          done
+        '';
+      };
+
       python = pkgs: pkgs.python3.withPackages (ps: [ ps.sympy ]);
       # These modules use native objects; use their canonical Lean checks, not the N1 parser.
       leanCheck = pkgs: suite: {
@@ -452,6 +894,7 @@
           export PATH=${nixpkgs.lib.makeBinPath [ pkgs.elan pkgs.git ]}:$PATH
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
+          ${configureLean pkgs}/bin/configure-lean || exit $?
           exec ${python pkgs}/bin/python3 check.py --only ${suite} "$@"
         ''}/bin/n-check-${suite}";
       };
@@ -460,6 +903,10 @@
       lib = { inherit mkWorkerImage; };
       checks = forAllSystems (_: pkgs: nixpkgs.lib.mapAttrs (n1Check pkgs) n1Modules);
       apps = forAllSystems (_: pkgs: {
+        configure-lean = {
+          type = "app";
+          program = "${configureLean pkgs}/bin/configure-lean";
+        };
         check-grh = leanCheck pkgs "grh-suite";
         check-pvsnp = leanCheck pkgs "complexity";
       });
@@ -482,6 +929,7 @@
         };
         default = bend;
       } // nixpkgs.lib.optionalAttrs (builtins.elem system cloudSystems) {
+        cosmology-deploy-config = cosmologyDeployConfig (cloudPkgs system);
         cosmology-json = terraform system false;
         cosmology-spot-json = terraform system true;
       });
@@ -493,6 +941,7 @@
             pkgs.clang
             (python pkgs)
             pkgs.elan
+            (configureLean pkgs)
             pkgs.git
             pkgs.nil
             pkgs.nixfmt
@@ -502,6 +951,10 @@
           shellHook = ''
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
+            if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
+               [[ -f "$project_root/FTN.n" && -f "$project_root/flake.nix" ]]; then
+              configure-lean
+            fi
           '';
         };
         cosmology = pkgs.mkShell {
@@ -511,7 +964,7 @@
           packages = [ (pkgs.python3.withPackages (ps: [ ps.sympy ps.mpmath ])) ];
         };
       } // nixpkgs.lib.optionalAttrs (builtins.elem system cloudSystems) (
-        { cosmology-deploy = import ./legacy/N/src/cloud/nix/deploy.nix { pkgs = cloudPkgs system; }; }
+        { cosmology-deploy = cosmologyDeploy (cloudPkgs system); }
         // nixpkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
           cosmology-job = cosmologyJob { pkgs = cloudPkgs system; };
         }

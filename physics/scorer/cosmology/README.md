@@ -142,10 +142,8 @@ chain and progress files must be inspected before any inference. Production
 inference needs multiple chains, sufficient effective sample sizes and convergence
 diagnostics, plus a reviewed likelihood/model choice.
 
-The cosmology overlay in the root flake imports `legacy/N/src/cloud/nix/worker.nix`, replaces only
-its asserted job invocation, and preserves its encrypted storage, private IAM,
-SSM-only access and independent shutdown deadline. It does not edit shared N1
-infrastructure. Preparation creates a separate state directory under
+The root flake defines the Terranix worker and its encrypted storage, private
+IAM, SSM-only access and independent shutdown deadline. Preparation creates a separate state directory under
 `checker/work/cloud`; no existing worker stack is applied or destroyed.
 
 `--compute-hourly-usd` records a process-runtime compute estimate. For the

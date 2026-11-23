@@ -1,10 +1,9 @@
 # Bounded checker worker
 
-The worker definition is [`nix/cosmology.nix`](nix/cosmology.nix), an overlay of
-N's [legacy worker module](../../../../legacy/N/src/cloud/nix/worker.nix). It keeps the same networking, role permissions, encrypted disk,
-source hash verification, artifact upload, automatic shutdown and independent AWS
-termination deadline. An assertion requires exactly one recognized job-command
-substitution. `spot = true` selects a one-time Spot machine. The alternate job runs in
+[The root flake](../../../../flake.nix) defines the Terranix worker, including the
+network, IAM permissions, encrypted disk, source verification, artifact upload,
+shutdown and independent AWS termination deadline. It also generates the
+OpenTofu provider lock. `spot = true` selects a one-time Spot machine. The alternate job runs in
 the root flake’s job shell (`nix develop "path:$PWD#cosmology-job"`), from the same
 pinned Nixpkgs, with Python 3.12, glibc and GCC/Fortran runtime libraries and the pinned
 cosmology environment, first evaluating the reference and then running a 100-sample MCMC
@@ -47,7 +46,7 @@ an offered zone with an acceptable price does not guarantee immediate capacity.
 
 This creates an immutable source bundle and a plan under `checker/work/cloud/pilot`,
 without uploading or launching anything. It verifies the official pinned NixOS
-AMI, instance offering, vCPU quota, and the extracted bundle’s Linux N and job shells, reads the current EC2 Price List API, and uses the
+AMI, instance offering, vCPU quota, and the extracted bundle’s Terranix output and Linux job shell, reads the current EC2 Price List API, and uses the
 existing private artifact bucket from the N main worktree's local variables.
 The separate state has no storage resources and cannot destroy that bucket.
 The `preflight.json` and `plan.txt` are the concrete review records.
@@ -61,7 +60,7 @@ request/storage allowance keeps the initial estimate below $1.25. This is not
 an account-level billing cap. Retained S3 storage and later downloads have
 ongoing costs; record actual runtime and estimated run charges after collection.
 
-The script stops if the EC2 rate changes until the runtime cost rate in `job.sh`
+The script stops if the EC2 rate changes until the hourly rate in the root flake
 is reviewed. The disk/IP assumptions are [gp3 $0.08/GiB-month](https://aws.amazon.com/ebs/pricing/)
 and [public IPv4 $0.005/hour](https://aws.amazon.com/vpc/pricing/).
 
