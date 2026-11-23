@@ -246,7 +246,7 @@ reference is ambiguous.
 At the proof level, the left side supplies the given names and facts. The
 right side is the claim to establish. Once a scope has a witness, later
 steps can use both the witness and the facts proved about it. Lean's
-[scope-composition theorem](canonical/ScopeComposition.lean) keeps those
+[scope-composition theorem](../src/research/canonical/ScopeComposition.lean) keeps those
 facts when the next witness depends on the first.
 
 A closed division scope shows the order of construction.
@@ -519,10 +519,10 @@ comparison
 P↑τ ≅ R↑τ R↑τ
 ```
 
-requires a positive derived base `R` with `R² = 2`. The [Lean example](canonical/PrimeRoot.lean)
+requires a positive derived base `R` with `R² = 2`. The [Lean example](../src/research/canonical/PrimeRoot.lean)
 checks the scope using a limit of positive rational approximations built
 from integer square roots. The exact comparison holds at the limit.
-Check the example with `lake env lean docs/canonical/PrimeRoot.lean`.
+Check the example with `lake env lean src/research/canonical/PrimeRoot.lean`.
 
 ### Primitive symbols and induction
 
@@ -606,10 +606,10 @@ These finite constructions furnish the rational starting amounts. The real
 reading still allows a scope to specify a real amount through an exact
 comparison. For example, given prime values `P = 2` and `Q = 3`,
 `P↑x ≅ Q↑τ` specifies the amount `log₂ 3`, which [has no rational witness
-in Lean](canonical/RationalLog.lean). Existing scopes can use Lean's real
+in Lean](../src/research/canonical/RationalLog.lean). Existing scopes can use Lean's real
 number library to prove such a witness exists. Use a limit when the
 construction itself calls for a passage from rational approximations, as in
-the [prime-ratio example](canonical/PrimeRoot.lean).
+the [prime-ratio example](../src/research/canonical/PrimeRoot.lean).
 
 ## Implementation status
 

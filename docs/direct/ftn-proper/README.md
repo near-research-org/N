@@ -15,7 +15,7 @@
 > in `../continuation-audit/FTNDirectPDE.lean`. It has exactly one open existence
 > obligation: the two-output construction with its specified starting integral
 > and accepted rate table. No continuation-step operation is part of FTN.
-> See the [current verification status](../continuation-audit/STATUS.txt).
+> See the [current verification status](../../../src/research/direct/continuation-audit/STATUS.txt).
 > The full starting-integral presentation remains under development; the
 > integral and derivative notation themselves are already specified.
 > The older comparison target is preserved in Git at `b04e95b`.
@@ -34,7 +34,7 @@
 
 ## Superseded SymPy experiment
 
-[spin_sympy.py](spin_sympy.py) retains an earlier real-exponential experiment.
+[spin_sympy.py](../../../src/research/direct/ftn-proper/spin_sympy.py) retains an earlier real-exponential experiment.
 It accepts coefficient expressions Pedro rejected and does not implement
 the canonical syntax restrictions and `≅` convention. Its passing tests are
 not evidence of current syntax fidelity. See [SYMPY.md](SYMPY.md) for its status.
@@ -137,7 +137,7 @@ Its real-valued derivative and primitive selector, and the historical
 do not present these retained implementation names as accepted FTN notation.
 
 The historical reduced inequality is preserved in Git at `b04e95b`.
-The active `docs/direct/pair-projection/GapFTN.lean` now ends at `FTNGap.Gap` (2026-11-11; it used the direct PDE before). Earlier forms under
+The active `src/research/direct/pair-projection/GapFTN.lean` now ends at `FTNGap.Gap` (2026-11-11; it used the direct PDE before). Earlier forms under
 `docs/direct/calculus`, `births`, `staircase` and `energy-rule` remain as
 the record of how it was reached.
 

@@ -1,6 +1,6 @@
 # Auxiliary scalar calculus and its RH bound
 
-Written 2026-11-10. Extends `docs/direct/ftn-proper/FTNCalculus.lean`.
+Written 2026-11-10. Extends `src/research/direct/ftn-proper/FTNCalculus.lean`.
 
 Scope correction: this file constructs an auxiliary function of two real
 integration limits. It does not define partial differentiation with respect

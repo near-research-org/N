@@ -50,13 +50,13 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
 
     def test_parallel_n_search_proves_all_eight_native_theorems(self):
         theorems = [
-            "docs/canonical/certificates/Rectangle.n",
-            "docs/canonical/certificates/GreenRectangle.n",
-            "docs/canonical/certificates/Determinant2x2.n",
-            "docs/canonical/certificates/AffinePullback.n",
-            "docs/canonical/certificates/AnnularWeight.n",
-            "docs/canonical/proof-reuse/RectanglePaths.n",
-            "docs/canonical/proof-reuse/RenamedRectangle.n",
+            "src/research/canonical/certificates/Rectangle.n",
+            "src/research/canonical/certificates/GreenRectangle.n",
+            "src/research/canonical/certificates/Determinant2x2.n",
+            "src/research/canonical/certificates/AffinePullback.n",
+            "src/research/canonical/certificates/AnnularWeight.n",
+            "src/research/canonical/proof-reuse/RectanglePaths.n",
+            "src/research/canonical/proof-reuse/RenamedRectangle.n",
             "src/math/FoxMooney/native/BlockCount.n",
         ]
         for rel in theorems:
@@ -66,7 +66,7 @@ class PureNTranspilerAndSearchTests(unittest.TestCase):
 
     def test_shortest_parallel_bfs_finds_optimal_proof(self):
         report = search_n(
-            ROOT / "docs/canonical/proof-reuse/RectanglePaths.n",
+            ROOT / "src/research/canonical/proof-reuse/RectanglePaths.n",
             seconds=10,
             shortest=True,
         )
