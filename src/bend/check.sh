@@ -19,7 +19,7 @@ python3 - <<'PY'
 from pathlib import Path
 
 MAGIC = b"\x89N3D\x01"
-for rel in ("../../FTN.n", "test/holds.n", "test/fails.n"):
+for rel in ("../lean/FTN.n", "test/holds.n", "test/fails.n"):
     raw = Path(rel).read_bytes()
     assert raw[:5] == MAGIC, f"{rel}: bad N3D v1 magic {raw[:5]!r}"
     try:

@@ -144,8 +144,8 @@ def find_bend_binary():
 
 def verify_ftn_transpile(root=ROOT, bend=None):
     """Check the retained binary proof model through its explicit legacy path."""
-    ftn_n = root / "FTN.n"
-    ftn_lean = root / "FTN.lean"
+    ftn_n = root / "src/lean/FTN.n"
+    ftn_lean = root / "src/lean/FTN.lean"
     main_bend = root / "src/bend/main.bend"
     for required in (ftn_n, ftn_lean, main_bend):
         if not required.is_file():
@@ -178,7 +178,7 @@ def verify_ftn_transpile(root=ROOT, bend=None):
             "exit_code": 0,
             "expected_sha256": hashlib.sha256(expected).hexdigest(),
             "actual_sha256": hashlib.sha256(actual).hexdigest(),
-            "error": "FTN.lean is out of sync with FTN.n; regenerate via bend src/bend/main.bend legacy-transpile FTN.n FTN.lean",
+            "error": "FTN.lean is out of sync with FTN.n; regenerate via bend src/bend/main.bend legacy-transpile src/lean/FTN.n src/lean/FTN.lean",
         }
     return {
         "status": "checked",
@@ -215,9 +215,9 @@ def main():
               "started_at_utc": datetime.now(timezone.utc).isoformat(),
               "runner_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               "registry_sha256": hashlib.sha256((ROOT / "benchmarks/math.json").read_bytes()).hexdigest(),
-              "ftn_n_sha256": (hashlib.sha256((ROOT / "FTN.n").read_bytes()).hexdigest()
-                               if (ROOT / "FTN.n").is_file() else None),
-              "foundation_sha256": hashlib.sha256((ROOT / "FTN.lean").read_bytes()).hexdigest(),
+              "ftn_n_sha256": (hashlib.sha256((ROOT / "src/lean/FTN.n").read_bytes()).hexdigest()
+                               if (ROOT / "src/lean/FTN.n").is_file() else None),
+              "foundation_sha256": hashlib.sha256((ROOT / "src/lean/FTN.lean").read_bytes()).hexdigest(),
               "bend_sync": bend_sync,
               "results": [], "targets": []}
     print(f"FTN/FTN.n: {bend_sync['status'].upper()}", flush=True)
@@ -230,7 +230,7 @@ def main():
 
     def run(repo, module, target=False, extra=(), declaration=None):
         shared = [ROOT / p / ".build" for p in ("math/Progress", "math/GRH", "math/PvsNP",
-                                                "math/Millennium", "math/NumberTheory", "math/Diagnostics")]
+                                                "math/Millennium", "math/NumberTheory", "math/Diagnostics", "src/lean")]
         result = compile_file(lean, [BUILD, *extra, *shared, *dependencies], repo, module, target, declaration)
         report["results"].append(result)
         print(f"{repo.name}/{module}: {result['status'].upper()}", flush=True)
@@ -238,9 +238,9 @@ def main():
             print(message.get("data", message), flush=True)
         return result["status"] in ("checked", "proved")
 
-    core_ok = bend_sync["status"] == "checked" and run(ROOT, "FTN")
+    core_ok = bend_sync["status"] == "checked" and run(ROOT / "src/lean", "FTN")
     if core_ok:
-        core_ok = run(ROOT, "Checks")
+        core_ok = run(ROOT / "src/lean", "Checks")
     if core_ok and not args.foundation_only:
         if args.only in (None, "diagnostics"):
             for module in ("FeedbackLedger", "StructuralDiagnostics"):

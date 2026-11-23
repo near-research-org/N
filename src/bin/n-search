@@ -2,4 +2,4 @@
 set -euo pipefail
 
 root=${N_ROOT:?}
-exec python3 "$root/n.py" search "$@"
+exec python3 "$root/src/bin/n.py" search "$@"

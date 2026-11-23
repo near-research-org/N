@@ -30,7 +30,7 @@ class ProjectBuildTests(unittest.TestCase):
 
     def project(self):
         return subprocess.run(
-            [sys.executable, str(ROOT / "n.py"), "project", str(self.manifest),
+            [sys.executable, str(ROOT / "src/bin/n.py"), "project", str(self.manifest),
              "--only", "web", "--only", "cloud", "-o", str(self.output)],
             cwd=ROOT, text=True, capture_output=True, timeout=60,
         )

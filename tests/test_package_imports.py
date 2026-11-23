@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import n
+from src.bin import n
 from src.canonical.compiler import CompileError, ROOT, compile_file
 from src.canonical.packages import package_build
 

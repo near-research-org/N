@@ -813,6 +813,7 @@
 
             [[lean_lib]]
             name = "FTN"
+            srcDir = "src/lean"
 
             [[lean_lib]]
             name = "NCanonical"
@@ -840,7 +841,7 @@
         runtimeInputs = [ pkgs.coreutils pkgs.diffutils pkgs.git ];
         text = ''
           root=$(git rev-parse --show-toplevel)
-          if [[ ! -f "$root/FTN.n" || ! -f "$root/flake.nix" ]]; then
+          if [[ ! -f "$root/src/lean/FTN.n" || ! -f "$root/flake.nix" ]]; then
             printf '%s\n' 'Run configure-lean inside the N checkout.' >&2
             exit 2
           fi
@@ -895,8 +896,11 @@
           export PATH=${nixpkgs.lib.makeBinPath [ pkgs.elan pkgs.git ]}:$PATH
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
-          ${configureLean pkgs}/bin/configure-lean || exit $?
-          exec ${python pkgs}/bin/python3 ${command} "$@"
+          generated="lean-toolchain lakefile.toml lake-manifest.json math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml math/GRH/src/foundations/lean-toolchain"
+          trap 'cd "$root" && rm -f $generated' EXIT
+          export PYTHONDONTWRITEBYTECODE=1
+          ${configureLean pkgs}/bin/configure-lean --refresh || exit $?
+          ${python pkgs}/bin/python3 ${command} "$@"
         ''}/bin/n-${name}";
       };
       leanCheck = pkgs: suite: {
@@ -905,8 +909,11 @@
           export PATH=${nixpkgs.lib.makeBinPath [ pkgs.elan pkgs.git ]}:$PATH
           root=$(git rev-parse --show-toplevel) || exit 1
           cd "$root"
-          ${configureLean pkgs}/bin/configure-lean || exit $?
-          exec ${python pkgs}/bin/python3 src/check.py --only ${suite} "$@"
+          generated="lean-toolchain lakefile.toml lake-manifest.json math/FoxMooney/lean-toolchain math/FoxMooney/lakefile.toml math/GRH/src/foundations/lean-toolchain"
+          trap 'cd "$root" && rm -f $generated' EXIT
+          export PYTHONDONTWRITEBYTECODE=1
+          ${configureLean pkgs}/bin/configure-lean --refresh || exit $?
+          ${python pkgs}/bin/python3 src/check.py --only ${suite} "$@"
         ''}/bin/n-check-${suite}";
       };
     in
@@ -915,7 +922,7 @@
       checks = forAllSystems (_: pkgs: nixpkgs.lib.mapAttrs (n1Check pkgs) n1Modules);
       apps = forAllSystems (_: pkgs: {
         check = repoApp pkgs "check" "src/check.py";
-        test = repoApp pkgs "test" "-m pytest tests";
+        test = repoApp pkgs "test" "-m pytest -p no:cacheprovider tests";
         configure-lean = {
           type = "app";
           program = "${configureLean pkgs}/bin/configure-lean";
@@ -964,9 +971,10 @@
           shellHook = ''
             export FTN_BEND=${self.packages.${system}.bend}/bin/bend
             export BEND_NO_TELEMETRY=1
+            export PYTHONDONTWRITEBYTECODE=1
             if project_root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-               [[ -f "$project_root/FTN.n" && -f "$project_root/flake.nix" ]]; then
-              configure-lean
+               [[ -f "$project_root/src/lean/FTN.n" && -f "$project_root/flake.nix" ]]; then
+              export PATH="$project_root/src/bin:$PATH"
             fi
           '';
         };

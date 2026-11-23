@@ -138,8 +138,9 @@ class BendTranspilerControls(unittest.TestCase):
     def _sandbox_root(self, tmp_dir: str) -> Path:
         sandbox = Path(tmp_dir)
         shutil.copytree(self.root / "src/bend", sandbox / "src/bend")
-        shutil.copy2(self.root / "FTN.n", sandbox / "FTN.n")
-        shutil.copy2(self.root / "FTN.lean", sandbox / "FTN.lean")
+        (sandbox / "src/lean").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.root / "src/lean/FTN.n", sandbox / "src/lean/FTN.n")
+        shutil.copy2(self.root / "src/lean/FTN.lean", sandbox / "src/lean/FTN.lean")
         return sandbox
 
     def test_repo_ftn_n_is_binary_n3d_v1_non_utf8_and_synced_with_ftn_lean(self):
@@ -173,7 +174,7 @@ class BendTranspilerControls(unittest.TestCase):
                             self.assertGreaterEqual(l_id, 0)
                             self.assertGreaterEqual(r_id, 0)
 
-        ftn_lean = (self.root / "FTN.lean").read_text(encoding="utf-8")
+        ftn_lean = (self.root / "src/lean/FTN.lean").read_text(encoding="utf-8")
         for forbidden in ("HasFDerivAt", "DifferentiableOn", "DifferentiableAt", "mellin", "∫"):
             with self.subTest(forbidden=forbidden):
                 self.assertNotIn(forbidden, ftn_lean)
@@ -225,7 +226,7 @@ class BendTranspilerControls(unittest.TestCase):
             with self.subTest(text_case=repr(text_case[:32])):
                 with tempfile.TemporaryDirectory(prefix="ftn-text-") as tmp_dir:
                     sandbox = self._sandbox_root(tmp_dir)
-                    n_file = sandbox / "FTN.n"
+                    n_file = sandbox / "src/lean/FTN.n"
                     n_file.write_bytes(text_case.encode("utf-8"))
                     chk = subprocess.run(
                         [self.bend, main_bend, "legacy-check", str(n_file)],
@@ -271,7 +272,7 @@ class BendTranspilerControls(unittest.TestCase):
             with self.subTest(case=label):
                 with tempfile.TemporaryDirectory(prefix="ftn-corrupt-") as tmp_dir:
                     sandbox = self._sandbox_root(tmp_dir)
-                    n_file = sandbox / "FTN.n"
+                    n_file = sandbox / "src/lean/FTN.n"
                     n_file.write_bytes(payload)
                     chk = subprocess.run(
                         [self.bend, main_bend, "legacy-check", str(n_file)],
@@ -290,8 +291,8 @@ class BendTranspilerControls(unittest.TestCase):
     def test_manual_drift_in_ftn_lean_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="ftn-drift-") as tmp_dir:
             sandbox = self._sandbox_root(tmp_dir)
-            (sandbox / "FTN.lean").write_text(
-                (sandbox / "FTN.lean").read_text(encoding="utf-8") + "\n-- unauthorized manual edit\n",
+            (sandbox / "src/lean/FTN.lean").write_text(
+                (sandbox / "src/lean/FTN.lean").read_text(encoding="utf-8") + "\n-- unauthorized manual edit\n",
                 encoding="utf-8",
             )
             sync = check.verify_ftn_transpile(sandbox, self.bend)
@@ -343,7 +344,7 @@ class BendTranspilerControls(unittest.TestCase):
             with self.subTest(case=label):
                 with tempfile.TemporaryDirectory(prefix="ftn-false-") as tmp_dir:
                     sandbox = self._sandbox_root(tmp_dir)
-                    n_file = sandbox / "FTN.n"
+                    n_file = sandbox / "src/lean/FTN.n"
                     n_file.write_bytes(encode_n3d(runs))
                     chk = subprocess.run(
                         [self.bend, main_bend, "legacy-check", str(n_file)],
@@ -361,7 +362,7 @@ class BendTranspilerControls(unittest.TestCase):
 
     def test_cli_rejects_invalid_or_extra_arguments(self):
         main_bend = str(self.root / "src/bend/main.bend")
-        ftn_n = str(self.root / "FTN.n")
+        ftn_n = str(self.root / "src/lean/FTN.n")
         for bad_args in (
             [],
             ["check"],
@@ -458,7 +459,7 @@ example (t u : ForwardAmount) :
         m = re.search(r"FTN_N_PRESET\s*=\s*new\s+Uint8Array\(\[([0-9,\s]+)\]\)", html)
         self.assertIsNotNone(m)
         embedded_bytes = bytes(int(tok) for tok in re.findall(r"\d+", m.group(1)))
-        self.assertEqual(embedded_bytes, (self.root / "FTN.n").read_bytes())
+        self.assertEqual(embedded_bytes, (self.root / "src/lean/FTN.n").read_bytes())
 
         node_bin = shutil.which("node")
         if node_bin:

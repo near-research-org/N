@@ -14,7 +14,7 @@ The [root flake](../../flake.nix) provides Bend and the Python mathematics depen
 
 ```sh
 nix develop
-python3 n.py --help
+python3 src/bin/n.py --help
 ```
 
 Alternatively, without installing into the current Python environment:
@@ -34,9 +34,9 @@ f(x)=e^x.
 \]
 
 ```sh
-python3 n.py compile example.n
-python3 n.py explain example.n --input x
-python3 n.py solve example.n --input x
+python3 src/bin/n.py compile example.n
+python3 src/bin/n.py explain example.n --input x
+python3 src/bin/n.py solve example.n --input x
 ```
 
 `--input x` leaves `x` as an independent mathematical input. `--bind B=2`
@@ -104,8 +104,8 @@ comparison in the scope that uses it and records its source in the JSON IR.
 `n.py lean` checks the imported equalities before writing the output.
 
 ```sh
-python3 n.py solve research/canonical/automatic-imports/Quarters.n
-python3 n.py lean research/canonical/automatic-imports/Quarters.n -o Quarters.lean
+python3 src/bin/n.py solve research/canonical/automatic-imports/Quarters.n
+python3 src/bin/n.py lean research/canonical/automatic-imports/Quarters.n -o Quarters.lean
 ```
 
 Keep `ε↑τ` compact and add spaces around the arrow for a word, as in
@@ -142,7 +142,7 @@ not a Lean kernel proof or a complete decision procedure for mathematics.
 ## Arithmetic through PDE acceptance
 
 ```sh
-python3 n.py examples
+python3 src/bin/n.py examples
 python3 -m unittest discover -s tests -p 'test_canonical_*.py'
 ```
 
@@ -171,7 +171,7 @@ For example, `--input x --positive x` keeps `x` free and states its positivity.
 The Python CLI can also launch the Bend emitter and check its output with Lean.
 
 ```sh
-python3 n.py lean example.n --input x --positive x --check
+python3 src/bin/n.py lean example.n --input x --positive x --check
 ```
 
 Each scope with something to state becomes a `structure ScopeK … : Prop`
@@ -211,7 +211,7 @@ reading. The standard `lean` command transpiles through Bend and writes the
 certificate after Lean checks it. Existing `*.proof.n` files are also accepted.
 
 ```sh
-python3 n.py lean research/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
+python3 src/bin/n.py lean research/canonical/certificates/Rectangle.conjecture.n -o Rectangle.lean
 ```
 
 A conjecture introduces every named turn size as strictly positive. Forward
@@ -234,7 +234,7 @@ used in either direction. The library currently uses self-contained scopes of
 `ε` comparisons that Bend can prove by local rewrites and signed cancellation.
 Lean checks the generated lemma and its application.
 
-For native comparisons, `python3 n.py search` also tries sharing labels in
+For native comparisons, `python3 src/bin/n.py search` also tries sharing labels in
 the real reading. It uses rational linear combinations of the earlier
 comparisons in a scope to witness equality of log bases or equality of
 amounts. If substituting the witnessed representatives closes the goal,
@@ -269,7 +269,7 @@ the N reading. For the amount reading, the exporter has already erased the
 common base, so the importer uses ε as the common base.
 
 ```sh
-python3 n.py from-lean MyNamespace.rectangle --source Rectangle.lean --goal -o Rectangle.n
+python3 src/bin/n.py from-lean MyNamespace.rectangle --source Rectangle.lean --goal -o Rectangle.n
 ```
 
 ### Import a Lean declaration body
@@ -339,8 +339,8 @@ When an equality has other types or terms, the importer can keep the typed
 scope directly.
 
 ```sh
-python3 n.py from-lean List.reverse_reverse -o Reverse.n
-python3 n.py lean Reverse.n -o Reverse.lean
+python3 src/bin/n.py from-lean List.reverse_reverse -o Reverse.n
+python3 src/bin/n.py lean Reverse.n -o Reverse.lean
 ```
 
 This writes `ε ↑ reverse_lhs ≅ ε ↑ rhs`. The two names refer to the typed
@@ -417,8 +417,8 @@ and intermediate names. Keep the pair together when recompiling.
 Build a reusable Mathlib catalog beside the N conjectures that should use it.
 
 ```sh
-python3 n.py lean-library -o .n-lean-catalog
-python3 n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
+python3 src/bin/n.py lean-library -o .n-lean-catalog
+python3 src/bin/n.py lean Cancel.conjecture.n --interpretation amount -o Cancel.lean
 ```
 
 The library stores the serialized typed N scopes in a compressed SQLite
@@ -444,7 +444,7 @@ application in the generated proof.
 
 ### Resume backward search on an imported conjecture
 
-`python3 n.py search Goal.conjecture.n --seconds 60 -o Proof.lean` starts a
+`python3 src/bin/n.py search Goal.conjecture.n --seconds 60 -o Proof.lean` starts a
 search from the final comparison of a typed N scope. Run the same command
 again to resume its frontier. Use `--checkpoint PATH` to choose where it
 lives. The search reads sibling N scopes and the directory's indexed
@@ -481,9 +481,9 @@ theorem Chain.target (a b c : Nat) (first : a = b) (second : b = c) : a = c :=
 ```
 
 ```sh
-python3 n.py from-lean Chain.target --source Chain.lean --goal -o Chain.n
+python3 src/bin/n.py from-lean Chain.target --source Chain.lean --goal -o Chain.n
 printf '%s\n' '["localRewrite:3","localRewrite:4","refl:"]' > Chain.steps.json
-LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}" python3 n.py search Chain.n \
+LEAN_PATH="$PWD${LEAN_PATH:+:$LEAN_PATH}" python3 src/bin/n.py search Chain.n \
   --module Chain --shortest --incumbent Chain.steps.json -o ChainProof.lean
 ```
 
@@ -859,7 +859,7 @@ in the explicit form.
 
 ```sh
 printf '%s\n' 'ε↑τ ≅ ε↑π ε↑π' 'ε↑π' > half.n
-python3 n.py native half.n --interpretation amount -o half
+python3 src/bin/n.py native half.n --interpretation amount -o half
 ./half π=1/2
 ```
 
@@ -889,7 +889,7 @@ assignments. Use `solve` to look for assignments and `lean` to state exact
 mathematical obligations.
 
 The native compiler can also supply the ordinary IR to the Lean adapter.
-For example, `python3 n.py lean half.n --compiler /tmp/n-compiler -o Half.lean`.
+For example, `python3 src/bin/n.py lean half.n --compiler /tmp/n-compiler -o Half.lean`.
 The bootstrap tests compare the N compiler's IR with the Bend path over the
 published examples. See the [bootstrap guide](../program/README.md).
 
@@ -1037,7 +1037,7 @@ in the explicit form.
 
 ```sh
 printf '%s\n' 'ε↑τ ≅ ε↑π ε↑π' 'ε↑π' > half.n
-python3 n.py native half.n --interpretation amount -o half
+python3 src/bin/n.py native half.n --interpretation amount -o half
 ./half π=1/2
 ```
 
@@ -1067,7 +1067,7 @@ assignments. Use `solve` to look for assignments and `lean` to state exact
 mathematical obligations.
 
 The native compiler can also supply the ordinary IR to the Lean adapter.
-For example, `python3 n.py lean half.n --compiler /tmp/n-compiler -o Half.lean`.
+For example, `python3 src/bin/n.py lean half.n --compiler /tmp/n-compiler -o Half.lean`.
 The bootstrap tests compare the N compiler's IR with the Bend path over the
 published examples. See the [bootstrap guide](../program/README.md).
 
@@ -1090,7 +1090,7 @@ use `legacy-transpile` when reproducing those historical outputs.
 ### Minimize a shared native equality proof
 
 ```sh
-python3 n.py compress tests/fixtures/shared-equality.n -o Shared.lean
+python3 src/bin/n.py compress tests/fixtures/shared-equality.n -o Shared.lean
 lean Shared.lean
 ```
 
@@ -1139,9 +1139,9 @@ conjecture in an installed module gives it no authority as a premise.
 ### Import a Lean record
 
 ```sh
-./n from-lean WeierstrassCurve -o Curve.n
-./n compile Curve.n
-./n lean Curve.n --check -o Curve.lean
+src/bin/n from-lean WeierstrassCurve -o Curve.n
+src/bin/n compile Curve.n
+src/bin/n lean Curve.n --check -o Curve.lean
 ```
 
 The N source groups the record, its parameters, constructor, field types,

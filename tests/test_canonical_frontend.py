@@ -134,7 +134,7 @@ class CanonicalFrontendTests(unittest.TestCase):
                         with tempfile.TemporaryDirectory() as tmp:
                             path = Path(tmp) / "Example.n"
                             path.write_text(block + "\n")
-                            result = subprocess.run([sys.executable, ROOT / "n.py", "compile", path],
+                            result = subprocess.run([sys.executable, ROOT / "src/bin/n.py", "compile", path],
                                                     capture_output=True, text=True, cwd=ROOT)
                             self.assertEqual(result.returncode, 0, result.stderr)
                             self.assertTrue(json.loads(result.stdout)["imports"])

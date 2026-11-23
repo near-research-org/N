@@ -14,8 +14,8 @@
       "frontier": "For arbitrarily large prime bases q, bound |J q U| uniformly over all U ≥ 0, with a constant allowed to depend on q. Equivalently, bound the signed sum ∑_{n≤X} μ(n) (n^{-σ_q} - X^{-σ_q}) over all X ≥ 1, where σ_q = 1/2 + 1/q.",
       "ftn_connection": "RH.lean proves rh_of_ftn_spin_horizon_bounded from the FTN spin walk and proves the finite-sum identity J_eq_spin_sum_sub_boundary. The analytic bridge from those uniform horizon bounds to RH imports only the retained FTN foundation transpiled from FTN.n.",
       "sources": [
-        "FTN.n",
-        "FTN.lean",
+        "src/lean/FTN.n",
+        "src/lean/FTN.lean",
         "math/GRH/RH.lean"
       ]
     },

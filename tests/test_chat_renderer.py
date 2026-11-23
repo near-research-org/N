@@ -24,7 +24,7 @@ class ChatRenderer(unittest.TestCase):
                            "from Study.Labeling import PrimePairs\n"
                            "ε ↑ half ≅ ε ↑ quarter ε ↑ quarter\n"
                            "ε ↑ PrimePairs ≅? ε ↑ PrimeLabelablePrimePairs\n")
-        result = subprocess.run([sys.executable, ROOT / "n.py", "chat", path],
+        result = subprocess.run([sys.executable, ROOT / "src/bin/n.py", "chat", path],
                                 text=True, capture_output=True, check=True)
         self.assertEqual(result.stdout,
                          "from Arithmetic.Turns import quarter\n"

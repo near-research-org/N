@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-N_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+N_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)
 export N_ROOT
 usage() {
     printf '%s\n' 'usage: n {compile,chat,lean,from-lean,lean-library,search,explain,solve,examples} ...'

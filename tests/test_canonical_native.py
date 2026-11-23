@@ -33,7 +33,7 @@ class CanonicalNativeTests(unittest.TestCase):
     def compile(self, source, *options, cc=None):
         self.source.write_text(source, encoding="utf-8")
         return subprocess.run(
-            [sys.executable, str(ROOT / "n.py"), "native", str(self.source),
+            [sys.executable, str(ROOT / "src/bin/n.py"), "native", str(self.source),
              "-o", str(self.binary), "--cc", cc or self.cc, *options],
             cwd=self.directory, capture_output=True, text=True, timeout=120,
         )
