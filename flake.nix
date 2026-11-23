@@ -10,7 +10,7 @@
 
   outputs = { self, nixpkgs, cloudNixpkgs ? null, terranix ? null, ... }:
     let
-      # Stock Bend, pinned to the release N's CLOUD.md is checked against.
+      # Stock Bend, pinned to the release the README's fresh-checkout steps are checked against.
       bendVersion = "2.0.29";
       bendReleases = {
         x86_64-linux   = { arch = "linux-x64";    hash = "sha256-4P9PpEWBtC9gJNKhEo5+UYIZpQLLcmAwxxSlwj1hcm4="; };
