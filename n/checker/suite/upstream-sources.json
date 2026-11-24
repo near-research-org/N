@@ -70,5 +70,29 @@
     "source_sha256": "f203442d125455c8ee2e5ea4998357004ee1c7fcaa1cb21dc9cca6418d37a0a4",
     "destination": "n/checker/third_party/hodge/HodgeConjecture/Statement.lean",
     "modifications": "Statement unchanged. Full source manifest and compatibility changes in n/checker/third_party/hodge/source.json and adaptations.json. Final target in n/benchmarks/math/Millennium/Hodge.lean."
+  },
+  {
+    "repository": "https://github.com/google-deepmind/formal-conjectures",
+    "revision": "86a2f58a4d7a3a0637d15d5b2ce627592b54b956",
+    "source": "FormalConjecturesForMathlib/Computability/BitstringEncoding.lean",
+    "source_sha256": "2f9fb7cb92e9b7a0fd4f16cec9f7b911d08ae28c155440b980546d10a13b8764",
+    "destination": "n/benchmarks/math/PvsNP/PvsNPDefinitions.lean",
+    "modifications": "Port verbatim; drop Lean module/public section headers so it compiles as a standard file."
+  },
+  {
+    "repository": "https://github.com/google-deepmind/formal-conjectures",
+    "revision": "86a2f58a4d7a3a0637d15d5b2ce627592b54b956",
+    "source": "FormalConjecturesForMathlib/Computability/Complexity.lean",
+    "source_sha256": "aca88dff2908a54d4995ce5a7e65066fca64fb291d834b349c630903ae325bd5",
+    "destination": "n/benchmarks/math/PvsNP/PvsNPDefinitions.lean",
+    "modifications": "Port verbatim; drop Lean module/public section headers and add axiom audits."
+  },
+  {
+    "repository": "https://github.com/google-deepmind/formal-conjectures",
+    "revision": "86a2f58a4d7a3a0637d15d5b2ce627592b54b956",
+    "source": "FormalConjectures/Millennium/PvsNP.lean",
+    "source_sha256": "c99c89303443f15e217c482d57578dcddefcae17f21fba206dfbf3a8193878df",
+    "destination": "n/benchmarks/math/PvsNP/PvsNP.lean",
+    "modifications": "Port the P_ne_NP statement (`ComplexityTheory.P ≠ ComplexityTheory.NP`) as open target `p_ne_np` terminating at `done` (no sorry, no catalogue attributes)."
   }
 ]

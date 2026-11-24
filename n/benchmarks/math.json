@@ -21,99 +21,16 @@
       "module": "PvsNP",
       "declaration": "p_ne_np",
       "dependencies": [
-        "Definitions",
-        "SAT",
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityParser"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityCertificates"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexitySearch"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityVerifier"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineCost"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineParserCost"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineVerifierCost"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityMachineSimulation"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMProgram"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMTransfer"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMClear"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMChunks"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMCleanup"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMVariable"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMInitialization"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMFormula"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMTime"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMCandidate"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMMalformed"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMValid"
-        },
-        {
-          "repo": "n/benchmarks/math/Progress",
-          "module": "ComplexityTMCorrectness"
-        }
+        "PvsNPDefinitions"
       ],
-      "frontier": "SAT is a verified NP language. Under the negated target P=NP, the proof extracts an actual finite-alphabet polynomial-time SAT decider; the remaining task is a lower bound contradicting that decider.",
-      "ftn_connection": "No FTN machine/cost interpretation yet; importing FTN is not a complexity-theoretic bridge.",
+      "frontier": "Upstream formal-conjectures statement (`ComplexityTheory.P ≠ ComplexityTheory.NP`) over Mathlib's `TM2ComputableInPolyTime` and `BitstringEncoding`. Open unconditional separation.",
+      "ftn_connection": "No FTN/Near's Law machine-cost bridge derived yet.",
       "sources": [
-        "n/benchmarks/math/PvsNP/Definitions.lean"
+        "https://github.com/google-deepmind/formal-conjectures/blob/86a2f58a4d7a3a0637d15d5b2ce627592b54b956/FormalConjectures/Millennium/PvsNP.lean",
+        "https://github.com/google-deepmind/formal-conjectures/blob/86a2f58a4d7a3a0637d15d5b2ce627592b54b956/FormalConjecturesForMathlib/Computability/Complexity.lean",
+        "https://github.com/google-deepmind/formal-conjectures/blob/86a2f58a4d7a3a0637d15d5b2ce627592b54b956/FormalConjecturesForMathlib/Computability/BitstringEncoding.lean"
       ],
-      "statement_sha256": "6d1edadf53507fa8114d4edcaac3cd9f407bd430af221037781415ba809c1532"
+      "statement_sha256": "5f450016cf575a72ad1ebad6a00f8441f64b8f2d907147d4a833deb5e475c664"
     },
     {
       "id": "navier-stokes-r3",
