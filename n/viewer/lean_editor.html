@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>Lean 4 Live Editor</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #161923;
+      --surface-2: #1c202d;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #eef0f6;
+      --muted: #8b95ad;
+      --dim: #525c73;
+      --accent: #60a5fa;
+      --accent-bg: rgba(96, 165, 250, 0.12);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.10);
+      --err: #fb7185;
+      --err-bg: rgba(251, 113, 133, 0.12);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.12);
+      --goal-turnstile: #a78bfa;
+      --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+    }
+
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8f9fc;
+        --surface: #ffffff;
+        --surface-2: #f1f4f9;
+        --border: rgba(15, 23, 42, 0.10);
+        --text: #111827;
+        --muted: #5b6478;
+        --dim: #9ca3af;
+        --accent: #2563eb;
+        --accent-bg: rgba(37, 99, 235, 0.09);
+        --ok: #059669;
+        --ok-bg: rgba(5, 150, 105, 0.09);
+        --err: #e11d48;
+        --err-bg: rgba(225, 29, 72, 0.09);
+        --warn: #d97706;
+        --warn-bg: rgba(217, 119, 6, 0.10);
+        --goal-turnstile: #7c3aed;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    /* Header & preset strip */
+    header {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .status-pill.ok { color: var(--ok); border-color: rgba(52, 211, 153, 0.3); background: var(--ok-bg); }
+    .status-pill.err { color: var(--err); border-color: rgba(251, 113, 133, 0.35); background: var(--err-bg); }
+    .status-pill.busy { color: var(--accent); border-color: rgba(96, 165, 250, 0.35); background: var(--accent-bg); }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .presets::-webkit-scrollbar { display: none; }
+
+    .preset-btn {
+      flex: 0 0 auto;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 120ms, color 120ms, border-color 120ms;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      color: var(--text);
+      border-color: var(--accent);
+      background: var(--accent-bg);
+    }
+
+    /* Main split workspace */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.95fr);
+    }
+
+    /* Code editor pane */
+    .editor-pane {
+      position: relative;
+      display: flex;
+      min-height: 0;
+      min-width: 0;
+      border-right: 1px solid var(--border);
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .gutter {
+      flex: 0 0 46px;
+      padding: 14px 6px 14px 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--dim);
+      text-align: right;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .gutter-line {
+      height: 1.6em;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      padding-right: 4px;
+    }
+    .gutter-line.active {
+      color: var(--text);
+      font-weight: 600;
+    }
+    .gutter-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex: 0 0 auto;
+    }
+    .gutter-dot.error { background: var(--err); }
+    .gutter-dot.warning { background: var(--warn); }
+    .gutter-dot.info { background: var(--accent); }
+
+    textarea#code {
+      flex: 1 1 auto;
+      width: 100%;
+      height: 100%;
+      border: none;
+      outline: none;
+      resize: none;
+      padding: 14px 14px;
+      margin: 0;
+      background: transparent;
+      color: var(--text);
+      caret-color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.6;
+      tab-size: 2;
+      white-space: pre;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Infoview pane */
+    .infoview {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      min-width: 0;
+      background: var(--surface);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 12px 14px 24px;
+      gap: 12px;
+    }
+
+    .info-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .cursor-pos {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      color: var(--dim);
+    }
+
+    .goal-card {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.55;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .goal-card.done {
+      border-color: rgba(52, 211, 153, 0.35);
+      background: var(--ok-bg);
+      color: var(--ok);
+    }
+    .goal-card.empty {
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+    }
+    .goal-turnstile {
+      color: var(--goal-turnstile);
+      font-weight: 700;
+    }
+    .goal-case {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .msg-card {
+      padding: 9px 11px;
+      border-radius: 8px;
+      border-left: 3px solid var(--border);
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      cursor: pointer;
+    }
+    .msg-card.error { border-left-color: var(--err); background: var(--err-bg); }
+    .msg-card.warning { border-left-color: var(--warn); background: var(--warn-bg); }
+    .msg-card.info { border-left-color: var(--accent); background: var(--accent-bg); }
+
+    .msg-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 3px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .msg-card.error .msg-head { color: var(--err); }
+    .msg-card.warning .msg-head { color: var(--warn); }
+    .msg-card.info .msg-head { color: var(--accent); }
+
+    .hover-box {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: var(--muted);
+    }
+
+    /* Touch symbol bar for mobile */
+    .touch-bar {
+      display: none;
+      flex: 0 0 auto;
+      gap: 6px;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .touch-bar::-webkit-scrollbar { display: none; }
+
+    .touch-key {
+      flex: 0 0 auto;
+      min-width: 38px;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .touch-key:active {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+    }
+
+    @media (max-width: 780px), (pointer: coarse) {
+      .workspace {
+        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1.15fr) minmax(175px, 0.85fr);
+      }
+      .editor-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      textarea#code {
+        font-size: 16px; /* avoids iOS Safari zoom on focus */
+        padding: 10px 10px;
+      }
+      .gutter {
+        flex: 0 0 38px;
+        padding-top: 10px;
+        font-size: 12px;
+        line-height: 2.133; /* match 16px * 1.6 = 25.6px */
+      }
+      .gutter-line {
+        height: 25.6px;
+      }
+      .touch-bar {
+        display: flex;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span>Lean 4</span>
+        <span class="status-pill busy" id="statusPill">connecting…</span>
+      </div>
+      <div class="presets" id="presets"></div>
+    </header>
+
+    <div class="workspace">
+      <div class="editor-pane">
+        <div class="gutter" id="gutter"></div>
+        <textarea id="code" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+      </div>
+
+      <aside class="infoview" id="infoview">
+        <div class="info-section">
+          <div class="section-title">
+            <span>Tactic State (Infoview)</span>
+            <span class="cursor-pos" id="cursorPos">Ln 1, Col 1</span>
+          </div>
+          <div id="goalContainer">
+            <div class="goal-card empty">Tap inside a proof (e.g. on <code>rfl</code> or inside <code>by</code>) to see Lean’s live goal state.</div>
+          </div>
+        </div>
+
+        <div class="info-section" id="hoverSection" style="display:none;">
+          <div class="section-title"><span>Symbol Info</span></div>
+          <div class="hover-box" id="hoverBox"></div>
+        </div>
+
+        <div class="info-section">
+          <div class="section-title">
+            <span>Messages &amp; Output</span>
+            <span class="cursor-pos" id="msgCount">0</span>
+          </div>
+          <div class="msg-list" id="msgList">
+            <div class="goal-card empty">No errors or messages yet.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="touch-bar" id="touchBar"></div>
+  </div>
+
+  <script>
+    const PRESETS = [
+      {
+        id: 'rfl',
+        label: '1. rfl (2+2=4)',
+        code: `-- Welcome to real Lean 4! Tap any line to inspect the live Goal Infoview below.
+
+-- 1. Pure computation: Lean reduces \`2 + 2\` to \`4\`, so \`rfl\` ("reflexivity") proves it!
+example : 2 + 2 = 4 := rfl
+
+-- 2. Same proof in tactic mode — put your cursor on \`rfl\` to see the goal \`⊢ 2 + 2 = 4\`:
+example : 2 + 2 = 4 := by
+  rfl
+
+-- 3. Why \`rfl\` is subtle: in Lean, \`Nat.add\` recurses on the RIGHT argument.
+--    So \`n + 0 = n\` is true by definition (\`rfl\`)...
+theorem add_zero_right (n : Nat) : n + 0 = n := rfl
+
+--    ...but \`0 + n = n\` is NOT \`rfl\`! Tap lines inside \`by\` to watch Lean's goals change:
+theorem add_zero_left (n : Nat) : 0 + n = n := by
+  induction n with
+  | zero =>
+    rfl
+  | succ k ih =>
+    simp [ih]
+
+-- 4. Evaluate and inspect types live:
+#eval 2 + 2
+#check @rfl
+
+-- 5. Try breaking it! Change \`4\` to \`5\` above, or uncomment the line below:
+-- example : 2 + 2 = 5 := rfl
+`
+      },
+      {
+        id: 'tactics',
+        label: '2. Tactics (by)',
+        code: `-- Interactive proof mode: tap line by line inside \`by\` and watch the Goal Infoview!
+
+-- A. Implications and rewriting
+theorem eq_step (a b c : Nat) (h1 : a = b) (h2 : b = c) : a = c := by
+  rw [h1]
+  rw [h2]
+
+-- B. Associativity of addition by hand (induction)
+theorem my_add_assoc (a b c : Nat) : (a + b) + c = a + (b + c) := by
+  induction c with
+  | zero =>
+    rfl
+  | succ k ih =>
+    rw [Nat.add_succ, Nat.add_succ, Nat.add_succ, ih]
+
+-- C. Linear arithmetic solver (\`omega\`) — proves facts automatically when you don't want manual steps:
+theorem triangle_like (a b : Nat) (h : a < b) : a + 1 ≤ b := by
+  omega
+
+-- D. \`grind\` (Lean 4's built-in SMT-like tactic) proves polynomial identities!
+theorem sq_sum (a b : Int) : (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2 := by
+  grind
+`
+      },
+      {
+        id: 'types',
+        label: '3. Why Lean?',
+        code: `-- Why people use Lean: code + math + machine-checked proofs in ONE language.
+
+-- Define a normal function
+def double (n : Nat) : Nat := n + n
+
+#eval double 21
+
+-- Prove a theorem ABOUT your function for ALL infinitely many inputs
+theorem double_eq_two_mul (n : Nat) : double n = 2 * n := by
+  unfold double
+  omega
+
+-- Logic IS types (Curry-Howard): a proof of \`P → Q\` is literally a function!
+theorem modus_ponens (P Q : Prop) (hp : P) (f : P → Q) : Q :=
+  f hp
+
+-- Inspect the actual kernel proof term Lean built:
+#print double_eq_two_mul
+`
+      },
+      {
+        id: 'quat',
+        label: '4. Quat / Energy',
+        code: `-- What your own N / Quaternion math looks like in raw Lean 4 (zero libraries):
+
+structure Quat where
+  w : Int
+  x : Int
+  y : Int
+  z : Int
+deriving Repr
+
+def Quat.add (a b : Quat) : Quat :=
+  ⟨a.w + b.w, a.x + b.x, a.y + b.y, a.z + b.z⟩
+
+def Quat.dot (a b : Quat) : Int :=
+  a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z
+
+def Quat.normSq (a : Quat) : Int :=
+  a.w * a.w + a.x * a.x + a.y * a.y + a.z * a.z
+
+-- Prove the Energy Expansion Law for ALL 4D integer quaternions Q, q:
+theorem energy_expand (Q q : Quat) :
+    Quat.normSq (Quat.add Q q) =
+      Quat.normSq Q + 2 * Quat.dot Q q + Quat.normSq q := by
+  unfold Quat.normSq Quat.add Quat.dot
+  grind
+
+-- Concrete energy-neutral birth check:
+#eval Quat.normSq (Quat.add ⟨2, 0, 0, 0⟩ ⟨-2, 0, 0, 0⟩) == Quat.normSq ⟨2, 0, 0, 0⟩
+`
+      }
+    ];
+
+    const SHORTCUTS = {
+      '\\N': 'ℕ',
+      '\\Z': 'ℤ',
+      '\\to': '→',
+      '->': '→',
+      '<->': '↔',
+      '\\iff': '↔',
+      '\\forall': '∀',
+      '\\exists': '∃',
+      '\\le': '≤',
+      '<=': '≤',
+      '\\ge': '≥',
+      '>=': '≥',
+      '\\ne': '≠',
+      '!=': '≠',
+      '\\<': '⟨',
+      '\\>': '⟩',
+      '\\cdot': '·',
+      '\\and': '∧',
+      '\\or': '∨',
+      '\\not': '¬',
+    };
+
+    const TOUCH_KEYS = [
+      { label: ':= ', ins: ':= ' },
+      { label: 'by', ins: 'by\n  ' },
+      { label: 'rfl', ins: 'rfl' },
+      { label: '→', ins: ' → ' },
+      { label: '↔', ins: ' ↔ ' },
+      { label: '∀', ins: '∀ ' },
+      { label: '≤', ins: ' ≤ ' },
+      { label: '⟨⟩', ins: '⟨⟩', back: 1 },
+      { label: 'omega', ins: 'omega' },
+      { label: 'sorry', ins: 'sorry' },
+      { label: 'Tab', ins: '  ' },
+    ];
+
+    const codeEl = document.getElementById('code');
+    const gutterEl = document.getElementById('gutter');
+    const statusPill = document.getElementById('statusPill');
+    const goalContainer = document.getElementById('goalContainer');
+    const msgList = document.getElementById('msgList');
+    const msgCount = document.getElementById('msgCount');
+    const cursorPosEl = document.getElementById('cursorPos');
+    const hoverSection = document.getElementById('hoverSection');
+    const hoverBox = document.getElementById('hoverBox');
+    const presetsEl = document.getElementById('presets');
+    const touchBar = document.getElementById('touchBar');
+
+    let lastDiags = [];
+    let lastMtime = '';
+    let lastLocalEditAt = 0;
+    let checkTimer = null;
+    let cursorTimer = null;
+    let reqSeq = 0;
+
+    // Build preset buttons
+    for (const p of PRESETS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'preset-btn';
+      btn.textContent = p.label;
+      btn.dataset.id = p.id;
+      btn.addEventListener('click', () => {
+        codeEl.value = p.code;
+        lastLocalEditAt = Date.now();
+        document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b === btn));
+        // Put cursor on an interesting line in the preset (first `rfl` or `rw` or `unfold`)
+        const idx = Math.max(0, p.code.search(/\b(rfl|rw|unfold)\b/));
+        codeEl.focus();
+        codeEl.setSelectionRange(idx, idx);
+        renderGutter();
+        runCheck(true);
+      });
+      presetsEl.appendChild(btn);
+    }
+
+    // Build mobile touch bar
+    for (const tk of TOUCH_KEYS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'touch-key';
+      btn.textContent = tk.label;
+      btn.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        insertText(tk.ins, tk.back || 0);
+      });
+      touchBar.appendChild(btn);
+    }
+
+    function insertText(ins, back = 0) {
+      const start = codeEl.selectionStart ?? codeEl.value.length;
+      const end = codeEl.selectionEnd ?? start;
+      const v = codeEl.value;
+      codeEl.value = v.slice(0, start) + ins + v.slice(end);
+      const pos = start + ins.length - back;
+      codeEl.setSelectionRange(pos, pos);
+      lastLocalEditAt = Date.now();
+      renderGutter();
+      runCheck(false);
+    }
+
+    function getCursorLineCol() {
+      const pos = codeEl.selectionStart ?? 0;
+      const before = codeEl.value.slice(0, pos);
+      const parts = before.split('\n');
+      return { line: parts.length - 1, character: parts[parts.length - 1].length };
+    }
+
+    function jumpToLine(line, col = 0) {
+      const lines = codeEl.value.split('\n');
+      const clampedLine = Math.max(0, Math.min(line, lines.length - 1));
+      let offset = 0;
+      for (let i = 0; i < clampedLine; i++) offset += lines[i].length + 1;
+      offset += Math.min(col, lines[clampedLine].length);
+      codeEl.focus();
+      codeEl.setSelectionRange(offset, offset);
+      renderGutter();
+      runCursorQuery();
+    }
+
+    function renderGutter() {
+      const lines = codeEl.value.split('\n');
+      const { line: activeLine, character: activeCol } = getCursorLineCol();
+      cursorPosEl.textContent = `Ln ${activeLine + 1}, Col ${activeCol + 1}`;
+
+      const sevByLine = new Map();
+      const rank = { error: 3, warning: 2, info: 1, hint: 0 };
+      for (const d of lastDiags) {
+        const prev = sevByLine.get(d.line);
+        if (!prev || rank[d.severity] > rank[prev]) sevByLine.set(d.line, d.severity);
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < lines.length; i++) {
+        const div = document.createElement('div');
+        div.className = 'gutter-line' + (i === activeLine ? ' active' : '');
+        const sev = sevByLine.get(i);
+        if (sev) {
+          const dot = document.createElement('span');
+          dot.className = 'gutter-dot ' + sev;
+          div.appendChild(dot);
+        }
+        const num = document.createElement('span');
+        num.textContent = String(i + 1);
+        div.appendChild(num);
+        frag.appendChild(div);
+      }
+      gutterEl.innerHTML = '';
+      gutterEl.appendChild(frag);
+      gutterEl.scrollTop = codeEl.scrollTop;
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
+    }
+
+    function formatGoalHtml(goalText) {
+      return escapeHtml(goalText)
+        .replace(/^(\s*case\s+.*)$/gm, '<span class="goal-case">$1</span>')
+        .replace(/(⊢)/g, '<span class="goal-turnstile">$1</span>');
+    }
+
+    function renderInfoview(data) {
+      // 1. Tactic / Term Goal
+      goalContainer.innerHTML = '';
+      if (Array.isArray(data.goals)) {
+        if (data.goals.length === 0) {
+          const card = document.createElement('div');
+          card.className = 'goal-card done';
+          card.textContent = '✓ Goals accomplished! (No remaining goals)';
+          goalContainer.appendChild(card);
+        } else {
+          for (const g of data.goals) {
+            const card = document.createElement('div');
+            card.className = 'goal-card';
+            card.innerHTML = formatGoalHtml(g);
+            goalContainer.appendChild(card);
+          }
+        }
+      } else if (data.termGoal) {
+        const card = document.createElement('div');
+        card.className = 'goal-card';
+        card.innerHTML = formatGoalHtml(data.termGoal);
+        goalContainer.appendChild(card);
+      } else {
+        const card = document.createElement('div');
+        card.className = 'goal-card empty';
+        card.innerHTML = 'No active tactic goal at this cursor position. Tap on <code>rfl</code> or inside a <code>by</code> block to watch Lean’s goal state.';
+        goalContainer.appendChild(card);
+      }
+
+      // 2. Hover symbol info
+      if (data.hover) {
+        const cleaned = data.hover.replace(/```lean\n?/g, '').replace(/```/g, '').trim();
+        hoverBox.textContent = cleaned;
+        hoverSection.style.display = cleaned ? 'flex' : 'none';
+      } else {
+        hoverSection.style.display = 'none';
+      }
+
+      // 3. Diagnostics & #eval / #check messages
+      if (Array.isArray(data.diagnostics)) {
+        lastDiags = data.diagnostics;
+        renderGutter();
+      }
+      msgList.innerHTML = '';
+      msgCount.textContent = String(lastDiags.length);
+      if (lastDiags.length === 0) {
+        const empty = document.createElement('div');
+        empty.className = 'goal-card empty';
+        empty.textContent = 'All clean — zero errors or warnings.';
+        msgList.appendChild(empty);
+      } else {
+        for (const d of lastDiags) {
+          const card = document.createElement('div');
+          card.className = 'msg-card ' + d.severity;
+          const head = document.createElement('div');
+          head.className = 'msg-head';
+          head.textContent = `${d.severity.toUpperCase()} · Ln ${d.line + 1}:${d.col + 1}`;
+          const body = document.createElement('div');
+          body.textContent = d.message;
+          card.append(head, body);
+          card.addEventListener('click', () => jumpToLine(d.line, d.col));
+          msgList.appendChild(card);
+        }
+      }
+    }
+
+    async function runCheck(immediate = false) {
+      if (checkTimer) clearTimeout(checkTimer);
+      const fire = async () => {
+        const seq = ++reqSeq;
+        const { line, character } = getCursorLineCol();
+        statusPill.className = 'status-pill busy';
+        statusPill.textContent = 'checking…';
+        try {
+          const res = await fetch('/api/check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: codeEl.value, line, character, save: true }),
+          });
+          const data = await res.json();
+          if (seq !== reqSeq) return;
+          if (data.mtime) lastMtime = data.mtime;
+          if (!data.ok) {
+            statusPill.className = 'status-pill err';
+            statusPill.textContent = data.error || 'Lean error';
+            return;
+          }
+          renderInfoview(data);
+          const errs = (data.diagnostics || []).filter(d => d.severity === 'error').length;
+          statusPill.className = 'status-pill ' + (errs ? 'err' : 'ok');
+          statusPill.textContent = `Lean ${data.leanVersion} · ${data.elapsedMs}ms · ${errs ? errs + ' err' : '✓'}`;
+        } catch (e) {
+          if (seq !== reqSeq) return;
+          statusPill.className = 'status-pill err';
+          statusPill.textContent = 'offline';
+        }
+      };
+      if (immediate) fire();
+      else checkTimer = setTimeout(fire, 220);
+    }
+
+    async function runCursorQuery() {
+      if (cursorTimer) clearTimeout(cursorTimer);
+      cursorTimer = setTimeout(async () => {
+        const seq = ++reqSeq;
+        const { line, character } = getCursorLineCol();
+        try {
+          const res = await fetch('/api/cursor', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ line, character }),
+          });
+          const data = await res.json();
+          if (seq !== reqSeq || !data.ok) return;
+          renderInfoview(data);
+        } catch {}
+      }, 60);
+    }
+
+    function expandShortcutsAtCursor() {
+      const pos = codeEl.selectionStart ?? 0;
+      const v = codeEl.value;
+      const prefix = v.slice(0, pos);
+      for (const [k, rep] of Object.entries(SHORTCUTS)) {
+        if (prefix.endsWith(k)) {
+          const next = prefix.slice(0, -k.length) + rep + v.slice(pos);
+          const newPos = pos - k.length + rep.length;
+          codeEl.value = next;
+          codeEl.setSelectionRange(newPos, newPos);
+          return;
+        }
+      }
+    }
+
+    codeEl.addEventListener('input', () => {
+      lastLocalEditAt = Date.now();
+      expandShortcutsAtCursor();
+      renderGutter();
+      runCheck(false);
+    });
+
+    codeEl.addEventListener('scroll', () => {
+      gutterEl.scrollTop = codeEl.scrollTop;
+    });
+
+    codeEl.addEventListener('keydown', e => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        insertText('  ');
+      } else if (e.key === 'Enter') {
+        const pos = codeEl.selectionStart ?? 0;
+        const before = codeEl.value.slice(0, pos);
+        const curLine = before.split('\n').pop() || '';
+        const indentMatch = curLine.match(/^(\s*)/);
+        let indent = indentMatch ? indentMatch[1] : '';
+        if (/\b(by|where|with)\s*$/.test(curLine.trimEnd())) indent += '  ';
+        if (indent) {
+          e.preventDefault();
+          insertText('\n' + indent);
+        }
+      }
+    });
+
+    for (const ev of ['click', 'keyup', 'select']) {
+      codeEl.addEventListener(ev, () => {
+        renderGutter();
+        runCursorQuery();
+      });
+    }
+
+    async function syncFromDisk(initial = false) {
+      if (!initial && Date.now() - lastLocalEditAt < 2500) return;
+      try {
+        const res = await fetch('/api/doc', { cache: 'no-store' });
+        const data = await res.json();
+        if (data.mtime && data.mtime !== lastMtime && typeof data.text === 'string') {
+          lastMtime = data.mtime;
+          codeEl.value = data.text;
+          if (initial) {
+            const idx = Math.max(0, data.text.indexOf('  rfl'));
+            codeEl.setSelectionRange(idx + 2, idx + 2);
+          }
+          renderGutter();
+          runCheck(true);
+        }
+      } catch {}
+    }
+
+    syncFromDisk(true);
+    setInterval(() => syncFromDisk(false), 3000);
+  </script>
+</body>
+</html>
