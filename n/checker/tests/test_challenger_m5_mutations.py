@@ -242,12 +242,8 @@ theorem fake_hodge : HodgeConjecture := by
     def test_pvsnp_fake_proof_rejected(self):
         """Proving P ≠ NP with trivial or decide must fail."""
         mutant = """
-import FTN
-import Definitions
-import SAT
-import ComplexityTMCorrectness
-import PvsNPTranspiled
-theorem fake_p_ne_np : Complexity.P ≠ Complexity.NP := by
+import PvsNPDefinitions
+theorem fake_p_ne_np : ComplexityTheory.P ≠ ComplexityTheory.NP := by
   intro equal_classes
   trivial
 """
