@@ -25,11 +25,11 @@
 
         [[lean_lib]]
         name = "Near"
-        srcDir = "near"
+        srcDir = "N"
 
         [[lean_lib]]
         name = "FTN"
-        srcDir = "near"
+        srcDir = "N"
       '';
 
       lakeManifestJson = builtins.toJSON {
