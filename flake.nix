@@ -16,16 +16,12 @@
       lakefileToml = ''
         name = "N"
         version = "0.1.0"
-        defaultTargets = ["Near"]
+        defaultTargets = ["FTN"]
 
         [[require]]
         name = "mathlib"
         git = "https://github.com/leanprover-community/mathlib4.git"
         rev = "d13f23b723b8a846827a245b89c10fc7d3f11612"
-
-        [[lean_lib]]
-        name = "Near"
-        srcDir = "N"
 
         [[lean_lib]]
         name = "FTN"
