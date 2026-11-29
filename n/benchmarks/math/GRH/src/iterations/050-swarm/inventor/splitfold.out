@@ -1,8 +1,0 @@
-split fold lambda_A * lambda_B == see-through on n <= 1e6: True
-N=100000: sum_d lamA(d) W_B(N/d) = 316, floor sqrt = 316;  mirror: 169 + 163 - 16 = 316
-N=1234567: sum_d lamA(d) W_B(N/d) = 1111, floor sqrt = 1111;  mirror: 678 + 676 - 243 = 1111
-N=10000000: sum_d lamA(d) W_B(N/d) = 3162, floor sqrt = 3162;  mirror: 1764 + 1622 - 224 = 3162
-N=100000: sum lam*omega = 2024, -sum_p L(N/p) = 2024, equal=True;  sum lam*Omega = 1738;  ratios to zeta(2)N/log^2N: 1.631, 1.400
-N=1000000: sum lam*omega = 15344, -sum_p L(N/p) = 15344, equal=True;  sum lam*Omega = 14189;  ratios to zeta(2)N/log^2N: 1.780, 1.646
-N=10000000: sum lam*omega = 106719, -sum_p L(N/p) = 106719, equal=True;  sum lam*Omega = 103087;  ratios to zeta(2)N/log^2N: 1.685, 1.628
-sum_{n<=1e7} lambda(n) log n / n = -1.6389514495614366  -zeta(2) = -1.6449340668482264

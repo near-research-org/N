@@ -1,4 +1,0 @@
-theorem f4.reel.zero.byn1: |- reel((), r1, pos())
-proof
-  s1: reel.one
-qed

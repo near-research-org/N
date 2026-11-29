@@ -1,3 +1,0 @@
-x = 100: square 42, kernel 42, sawtooth part 3.064935
-x = 1000: square 447, kernel 447, sawtooth part 3.649351
-x = 27720: square 12492, kernel 12492, sawtooth part 0.000000

@@ -1,6 +1,0 @@
-baseline (2-D check)                                         R(crit) = 0.6666  θ = 0.874971
-A1 joint diagonal only, η=0                                  R(crit) = 0.6666  θ = 0.874971
-A1' joint diagonal + sixth-power lift past diagonal, η=0     R(crit) = 0.6657  θ = 0.874792
-A2' same, η=0.01                                             R(crit) = 0.6666  θ = 0.874971
-A3' same, η=0.03                                             R(crit) = 0.6666  θ = 0.874971
-A4' S costs like a prime factor (r+2m ≤ 1) + lift            R(crit) = 0.6666  θ = 0.874971

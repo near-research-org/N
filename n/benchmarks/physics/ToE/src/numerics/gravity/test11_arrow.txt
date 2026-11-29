@@ -1,8 +1,0 @@
-(a) Pedro's rule, 20 orbits forward then velocities flipped: returns to start within 1.6e-08
-    so no orbit can shrink under it, or under any force even in velocity.
-
-(b) add the instantaneous odd term (scaled by K = 4800 to show in 10 orbits)
-     e     measured da/dt     Peters-Mathews     ratio
-    0.0   -1.9085e-05       -1.8963e-05       1.006
-    0.3   -3.3827e-05       -3.3683e-05       1.004
-    0.6   -1.9580e-04       -1.9395e-04       1.010

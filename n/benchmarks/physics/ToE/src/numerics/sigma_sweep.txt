@@ -1,4 +1,0 @@
-σ = 0.50: Σ p^(-2σ) over these primes =  2.555, best α 35.14°, max error 0.0030
-σ = 0.60: Σ p^(-2σ) over these primes =  1.470, best α 35.01°, max error 0.0069
-σ = 0.75: Σ p^(-2σ) over these primes =  0.848, best α 35.08°, max error 0.0153
-σ = 1.00: Σ p^(-2σ) over these primes =  0.452, best α 35.52°, max error 0.0333

@@ -1,1 +1,0 @@
-N is the foundation of all mathematics. It is also the physical Theory of Everything. It is also the perfect programming language. It is also the fundamental science all sciences are built in.

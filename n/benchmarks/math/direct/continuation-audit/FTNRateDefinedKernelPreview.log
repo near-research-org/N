@@ -1,4 +1,0 @@
-'FTNRateDefinedKernelPreview.self_rate_unique' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNRateDefinedKernelPreview.transform_eq_rate_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNRateDefinedKernelPreview.own_turn_input_rate' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNRateDefinedKernelPreview.same_scalar_map_as_sway' depends on axioms: [propext, Classical.choice, Quot.sound]

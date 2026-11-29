@@ -1,3 +1,0 @@
-ε↑τ ε↑τ ≅ ε↑two
-ε↑τ ε↑τ ε↑τ ≅ ε↑three
-ε↑two ε↑three ≅ ε↑five

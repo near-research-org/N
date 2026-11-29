@@ -1,7 +1,0 @@
-context/transcripts/
-context/codex/
-formal/.lake/
-__pycache__/
-*.olean
-.DS_Store
-.env

@@ -1,1 +1,0 @@
-./freq 64 31 $(cat nlist1.txt) > run1.txt  4950.06s user 8.22s system 428% cpu 19:16.39 total

@@ -1,7 +1,0 @@
-(1) Y of three rotating pulls at spin 1/2: arms 0.214 fm, mass 0.921 GeV (proton 0.938)
-    its Regge slope 1/(3 pi sigma) = 0.59 GeV^-2; quark + diquark string 1/(2 pi sigma) = 0.88; measured nucleon line 0.99
-(2) a quark's own loop: radius 0.631 fm
-    Y (quarks at the arm ends, symmetric): proton 0.666 fm; neutron r^2 = 0 (measured 0.841 fm; -0.1161 fm^2)
-    quark + diquark: the neutron's measured r^2 fixes the separation d = 1.022 fm;
-      then the proton's charge radius is 0.864 fm (measured 0.8409 +- 0.0004)
-      (a rotating quark-diquark string of the proton's energy has length 0.655 fm)

@@ -1,7 +1,0 @@
-  2 directions: best mismatch 6.9e-01
-  3 directions: best mismatch 1.3e-15   <- a cross product exists
-  4 directions: best mismatch 8.2e-01
-  5 directions: best mismatch 1.0e+00
-  6 directions: best mismatch 6.4e-01
-  7 directions: best mismatch 2.7e-14   <- a cross product exists
-  8 directions: best mismatch 5.3e-01

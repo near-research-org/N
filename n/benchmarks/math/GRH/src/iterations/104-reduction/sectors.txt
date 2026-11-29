@@ -1,6 +1,0 @@
-L^2 2.27: K=64  EVEN: M lowest two -1.588428 +1.8754e-01; 1+2aM^-1a -9.9246e-05; Q min +1.1801e-04  |  ODD: M lowest +2.6566e-02; 2aM^-1a 0.6002747300; Q min +1.0683e-02
-L^2 2.27: K=96  EVEN: M lowest two -1.588450 +1.8750e-01; 1+2aM^-1a -9.9206e-05; Q min +1.1796e-04  |  ODD: M lowest +2.6564e-02; 2aM^-1a 0.6003609218; Q min +1.0680e-02
-L^2 2.6: K=64  EVEN: M lowest two -1.897006 +2.8291e-02; 1+2aM^-1a -2.6246e-06; Q min +3.2889e-06  |  ODD: M lowest +1.9796e-02; 2aM^-1a 0.9675909719; Q min +6.6097e-04
-L^2 2.6: K=96  EVEN: M lowest two -1.897032 +2.8276e-02; 1+2aM^-1a -2.6223e-06; Q min +3.2860e-06  |  ODD: M lowest +1.9796e-02; 2aM^-1a 0.9676201017; Q min +6.6038e-04
-L^2 3.0: K=64  EVEN: M lowest two -2.170500 +9.4657e-04; 1+2aM^-1a -4.2540e-08; Q min +5.5489e-08  |  ODD: M lowest +1.5090e-02; 2aM^-1a 0.9993309623; Q min +1.4966e-05
-L^2 3.0: K=96  EVEN: M lowest two -2.170529 +9.4583e-04; 1+2aM^-1a -4.2475e-08; Q min +5.5404e-08  |  ODD: M lowest +1.5081e-02; 2aM^-1a 0.9993321047; Q min +1.4941e-05

@@ -1,2 +1,0 @@
-  row 1/30 done (57s)
-  row 2/30 done (105s)

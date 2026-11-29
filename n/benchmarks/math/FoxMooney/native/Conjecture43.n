@@ -1,3 +1,0 @@
-from Arithmetic.Primes import PrimePairs
-from FoxMooney.ThreeFields import PrimeLabelablePrimePairs
-ε ↑ PrimePairs ≅? ε ↑ PrimeLabelablePrimePairs

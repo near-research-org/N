@@ -1,3 +1,0 @@
-FTNDirectPDE.RH_iff_direct_PDE : RiemannHypothesis ↔ ∃ G, FTNDirectPDE.Problem G
-'FTNDirectPDECertificate.PDE_implies_RH' depends on axioms: [propext, Classical.choice, Quot.sound]
-'FTNDirectPDECertificate.RH_implies_PDE' depends on axioms: [propext, Classical.choice, Quot.sound]
