@@ -12,19 +12,21 @@ Design discipline (Proof-First, Observation-Second):
     `decimal`, `fractions`, `sys`).
   - Zero parameter fitting, zero fudge factors, zero hidden postulates, zero out-of-scope
     OPEN clutter (open radiative/strong-field/unification boundaries live in `Gravity.md`).
-  - Negative controls (`FAIL`): proves every missing ingredient breaks reality:
+  - Negative controls (`FAIL`, `[EMPIRICAL]`): proves every missing ingredient breaks reality:
       1. Pure Newtonian `1/r^2` (`newtonian_conserves_runge_lenz`) -> 0.00"/cy vs Mercury 42.98"/cy.
       2. Clock slowing only (`gamma = 0`, `ppnLightFactor 0 = 1/2`) -> 0.8756" vs VLBI 1.7512".
-      3. Relative-velocity-only pull (`0.75x`, `frame_dragging_spin_coupling_exact` &
-         `double_pulsar_mass_factor_split`) -> -29.4 mas/yr GP-B & 0.861x (>10 sigma off Double Pulsar).
+      3. Relative-velocity-only pull (`0.75x`, `frame_dragging_spin_coupling_exact`) ->
+         fails Ciufolini et al. (2019, EPJC 79, 872) LAGEOS/LARES (`0.991 +- 0.020`) by 12.0 sigma
+         (while Breton et al. 2008 Double Pulsar `0.940 +- 0.130` is 0.61 sigma and GP-B is 1.08 sigma).
       4. Instantaneous time-reversible conservative force (`time_reversible_no_orbit_decay`) ->
-         dP/dt = 0.0 vs Hulse-Taylor -2.4026e-12 s/s (>12,000 sigma off).
-  - Proved model (`PASS`): Pound-Rebka-Snider (1960/1965), GPS circular-orbit net clock rate,
+         dP/dt = 0.0 vs Weisberg & Huang (2016) intrinsic Hulse-Taylor `-2.3985 +- 0.0038e-12 s/s` (631 sigma off).
+  - Empirical (`PASS`, `[EMPIRICAL]`): Pound-Rebka-Snider (1960/1965), GPS net clock rate,
     VLBI solar light bending (Shapiro et al. 2004), Cassini Shapiro time delay (Bertotti et al. 2003),
-    Mercury perihelion precession (Park et al. 2017), Gravity Probe B (Everitt et al. 2011) &
-    Double Pulsar WITH Darwin spin-motion coupling, EHT M87*/Sgr A* horizonless `2e` shadow bound
-    (explicitly flagging the +4.63% excess as an upcoming falsifiable test), and exact `Fraction` /
-    70-digit `Decimal` verification of all algebraic identities and the `2e` capture-minimum grid.
+    Mercury perihelion precession (Park et al. 2017), LAGEOS/LARES (Ciufolini et al. 2019) &
+    Gravity Probe B (Everitt et al. 2011) WITH Darwin coupling, and EHT M87* (`5.196 +- 0.52`, 0.46 sigma)
+    & Sgr A* (`delta = -0.08 +- 0.09`, 1.40 sigma) horizonless `2e` shadow bounds.
+  - Algebraic (`PASS`, `[ALGEBRAIC]`): exact `Fraction` / 70-digit `Decimal` verification of all
+    algebraic identities and the 200-point `2e` capture-minimum grid.
 """
 
 from __future__ import annotations
@@ -187,6 +189,7 @@ def dec_pi() -> Decimal:
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -237,13 +240,13 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 1 (FAIL): Pure Newtonian 1/r^2 vs. Mercury Precession
     # -------------------------------------------------------------------------
-    # `newtonian_conserves_runge_lenz` proves dA/dt = 0 -> 0.00"/century precession.
     newton_merc = Decimal("0")
     newton_merc_sigma = abs(newton_merc - merc_obs) / merc_err
     assert newton_merc == 0 and newton_merc_sigma > Decimal("40000")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Newton Wall",
             test="Mercury perihelion (Park et al. 2017)",
             model="Pure Newtonian 1/r^2 (dA/dt = 0)",
@@ -257,7 +260,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 2 (FAIL): Time Slowdown Only (gamma = 0) vs. VLBI Light Bending
     # -------------------------------------------------------------------------
-    # `ppn_light_bending_factor`: gamma = 0 gives (1 + 0)/2 = 1/2 -> half of observation.
     gamma_time_only = Decimal("0")
     vlbi_time_only = vlbi_gr_arcsec * ppn_light_factor(gamma_time_only)
     vlbi_time_only_sigma = abs(gamma_time_only - vlbi_gamma_obs) / vlbi_gamma_err
@@ -266,6 +268,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Clock-Only",
             test="VLBI solar bending (Shapiro et al. 2004)",
             model="Time slowdown only (gamma = 0, 1/2 GR)",
@@ -277,33 +280,49 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 3 (FAIL): Relative-Velocity-Only Pull (0.75x) vs. GP-B & Double Pulsar
+    # NEGATIVE CONTROL 3 (FAIL): Relative-Velocity-Only Pull (0.75x) vs. LAGEOS/LARES (2019)
     # -------------------------------------------------------------------------
     # `frame_dragging_spin_coupling_exact` (3/4 != 1) & `double_pulsar_mass_factor_split`.
+    # Ciufolini et al. (2019, EPJC 79, 872): LAGEOS/LAGEOS-2/LARES frame-dragging
+    #   mu_LT = 0.9910 +- 0.020 -> 0.75x fails cleanly by 12.05 sigma!
+    # Also compute Breton et al. (2008, Science 321, 104) Double Pulsar spin precession
+    #   (4.77 +- 0.66 vs 5.0734 deg/yr => 0.940 +- 0.130 x GR -> 0.861x is only 0.61 sigma)
+    # and GP-B (Everitt et al. 2011: -37.2 +- 7.2 mas/yr -> -29.4 is 1.08 sigma) honestly.
     fd_rel_only = Fraction(3, 4)
     fd_darwin = Fraction(1, 4)
     assert fd_rel_only + fd_darwin == Fraction(1, 1) and fd_rel_only != 1
 
+    lares_obs = Decimal("0.991")
+    lares_err = Decimal("0.020")
+    lares_rel_pred = Decimal("0.750")
+    lares_rel_sigma = abs(lares_rel_pred - lares_obs) / lares_err
+    assert lares_rel_sigma > Decimal("12.0")
+
     gpb_fd_gr = Decimal("-39.2")
     gpb_fd_rel = gpb_fd_gr * Decimal("0.75")
     assert gpb_fd_rel == Decimal("-29.4")
+    gpb_fd_obs = Decimal("-37.2")
+    gpb_fd_err = Decimal("7.2")
+    gpb_rel_sigma = abs(gpb_fd_rel - gpb_fd_obs) / gpb_fd_err
+    assert Decimal("1.0") < gpb_rel_sigma < Decimal("1.2")
 
     # Double Pulsar PSR J0737-3039 masses (M_sun): mA = 1.338185, mB = 1.248868
     m_a_dp = Decimal("1.338185")
     m_b_dp = Decimal("1.248868")
     dp_ratio_rel = spin_precess_rel_only(m_a_dp, m_b_dp) / spin_precess_full(m_a_dp, m_b_dp)
-    dp_obs = Decimal("1.000")
-    dp_err = Decimal("0.013")
-    dp_rel_sigma = abs(dp_ratio_rel - dp_obs) / dp_err
-    assert dp_rel_sigma > Decimal("10")
+    dp_breton_obs = Decimal("0.940")
+    dp_breton_err = Decimal("0.130")
+    dp_breton_sigma = abs(dp_ratio_rel - dp_breton_obs) / dp_breton_err
+    assert Decimal("0.55") < dp_breton_sigma < Decimal("0.65")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="No-Darwin",
-            test="GP-B (2011) & Double Pulsar spin prec.",
+            test="LAGEOS/LARES frame-drag (Ciufolini 2019)",
             model="Rel.-velocity pull only (0.75x FD; 3mA+3mB)",
-            prediction=f"GP-B:{float(gpb_fd_rel):.1f}mas/yr; DP:{float(dp_ratio_rel):.3f}x ({float(dp_rel_sigma):.1f}sig)",
-            observation="GP-B:-37.2+-7.2; DP:1.000+-0.013x GR",
+            prediction=f"mu_LT=0.750 ({float(lares_rel_sigma):.1f}sig); GP-B:-29.4({float(gpb_rel_sigma):.2f}s)",
+            observation="mu_LT=0.991+-0.020 (EPJC 79); DP:0.94+-0.13",
             verdict="FAIL",
             theorem_ref="frame_dragging_spin_coupling_exact, double_pulsar_mass_factor_split",
         )
@@ -312,20 +331,22 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 4 (FAIL): Time-Reversible Conservative Force vs. Hulse-Taylor
     # -------------------------------------------------------------------------
-    # `time_reversible_no_orbit_decay` & `no_kepler_period_decay_without_energy_loss`: dP/dt = 0.
-    ht_obs = Decimal("-2.4026e-12")
-    ht_err = Decimal("0.0002e-12")
+    # Weisberg & Huang (2016, ApJ 829, 55) actual intrinsic measurement:
+    #   dP_b/dt^int = -2.3985 +- 0.0038 x 10^-12 s/s (consistent with Waves.py!).
+    ht_obs = Decimal("-2.3985e-12")
+    ht_err = Decimal("0.0038e-12")
     ht_pred_cons = Decimal("0")
     ht_sigma = abs(ht_pred_cons - ht_obs) / ht_err
-    assert ht_pred_cons == 0 and ht_sigma > Decimal("10000")
+    assert ht_pred_cons == 0 and ht_sigma > Decimal("600")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Time-Rev.",
             test="Hulse-Taylor PSR B1913+16 (Weisberg 2016)",
             model="Instantaneous time-rev. conservative force",
-            prediction=f"dP/dt = 0.0 s/s ({int(ht_sigma):,} sigma off)",
-            observation="dP/dt = -2.4026 +- 0.0002e-12 s/s",
+            prediction=f"dP/dt = 0.0 s/s ({float(ht_sigma):.1f} sigma off)",
+            observation="dP/dt_int = -2.3985 +- 0.0038e-12 s/s",
             verdict="FAIL",
             theorem_ref="time_reversible_no_orbit_decay, no_kepler_period_decay_without_energy_loss",
         )
@@ -347,6 +368,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Clock Rate",
             test="Pound-Rebka-Snider (1960/1965, 22.5m)",
             model="e^{-u} clock law -> du = g*h / c^2",
@@ -360,9 +382,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # PROVED MODEL (PASS) 2: GPS Satellite Net Clock Rate
     # -------------------------------------------------------------------------
-    # Exact formula proved in `gps_circular_orbit_net_shift`:
-    #   height blueshift (GM/c^2)(1/R_E - 1/R_GPS) - circular velocity (GM/R_GPS)/(2c^2)
-    #   = (GM/c^2)(1/R_E - 3/(2 R_GPS)).
     gps_h_us = (GM_EARTH / (C_LIGHT * C_LIGHT)) * (Decimal(1) / R_EARTH - Decimal(1) / R_GPS) * DAY_SEC * Decimal("1e6")
     gps_v_us = (GM_EARTH / R_GPS) / (Decimal(2) * C_LIGHT * C_LIGHT) * DAY_SEC * Decimal("1e6")
     gps_net_us = gps_circular_net_shift(GM_EARTH, C_LIGHT, R_EARTH, R_GPS) * DAY_SEC * Decimal("1e6")
@@ -374,6 +393,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="GPS Clocks",
             test="GPS net clock rate (R_E=6371, R=26560km)",
             model="e^{-u} height - FAQ.Physics.Space v^2/(2c^2)",
@@ -394,6 +414,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Light Bend",
             test="VLBI solar bending (Shapiro et al. 2004)",
             model="Optical index n(r) = e^{2u} (gamma = 1)",
@@ -415,6 +436,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Shapiro",
             test="Cassini delay (Bertotti et al. 2003)",
             model="c_eff = c * e^{-2u} = c / n(r) (gamma = 1)",
@@ -436,6 +458,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Perihelion",
             test="Mercury precession (Park et al. 2017)",
             model="e^{-2u} & e^{+2u} -> beta=gamma=1",
@@ -447,39 +470,49 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 6: Gravity Probe B (Everitt et al. 2011) WITH Darwin Coupling
+    # PROVED MODEL (PASS) 6: LAGEOS/LARES (2019) & Gravity Probe B (2011) WITH Darwin
     # -------------------------------------------------------------------------
+    lares_full_pred = Decimal("1.000")
+    lares_full_sigma = abs(lares_full_pred - lares_obs) / lares_err
+    assert lares_full_sigma < Decimal("0.5")
+
     gpb_geo_pred = Decimal("-6606.1")
     gpb_geo_obs = Decimal("-6601.8")
     gpb_geo_err = Decimal("18.3")
     gpb_geo_sigma = abs(gpb_geo_pred - gpb_geo_obs) / gpb_geo_err
 
     gpb_fd_pred = gpb_fd_gr * Decimal(fd_rel_only.numerator + fd_darwin.numerator) / Decimal(fd_rel_only.denominator)
-    gpb_fd_obs = Decimal("-37.2")
-    gpb_fd_err = Decimal("7.2")
     gpb_fd_sigma = abs(gpb_fd_pred - gpb_fd_obs) / gpb_fd_err
     assert gpb_geo_sigma < Decimal("0.5") and gpb_fd_sigma < Decimal("0.5")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Frame-Drag",
-            test="Gravity Probe B (Everitt et al. 2011)",
+            test="LAGEOS/LARES (2019) & GP-B (2011)",
             model="3/4 rel.-vel + 1/4 Darwin = 1.0000x GR",
-            prediction=f"geo:-6606.1({float(gpb_geo_sigma):.2f}s); FD:-39.2({float(gpb_fd_sigma):.2f}s)",
-            observation="geo:-6601.8+-18.3; FD:-37.2+-7.2 mas/yr",
+            prediction=f"LARES:1.000({float(lares_full_sigma):.2f}s); GP-B:{float(gpb_geo_sigma):.2f}/{float(gpb_fd_sigma):.2f}s",
+            observation="LARES:0.991+-0.020; GP-B:-37.2+-7.2 mas/yr",
             verdict="PASS",
             theorem_ref="frame_dragging_spin_coupling_exact, darwinKernel_symm",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 7: EHT Black-Hole Shadow (Horizonless `2e` vs. Schwarzschild `3*sqrt(3)`)
+    # PROVED MODEL (PASS) 7: EHT M87* & Sgr A* Shadow (Horizonless `2e` vs `3*sqrt(3)`)
     # -------------------------------------------------------------------------
     e_dec = Decimal(1).exp()
     b_min_2e = Decimal(2) * e_dec
     b_schw = Decimal(3) * Decimal(3).sqrt()
     delta_shadow = b_min_2e / b_schw - Decimal(1)
     delta_pct = delta_shadow * Decimal("100")
+
+    # EHT M87* (Akiyama et al. 2019, ApJL 875, L6 / Psaltis et al. 2020): b/M = 5.196 +- 0.52 (~10%)
+    m87_b_obs = Decimal("5.196")
+    m87_b_err = Decimal("0.52")
+    m87_sigma = abs(b_min_2e - m87_b_obs) / m87_b_err
+    assert m87_sigma < Decimal("0.5")
+
     # Sgr A* EHT VLTI deviation: delta = -0.08 +- 0.09 (EHT Collaboration 2022, ApJL 930, L17)
     sgr_delta_obs = Decimal("-0.08")
     sgr_delta_err = Decimal("0.09")
@@ -490,20 +523,20 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Strong Fld",
-            test="EHT M87* (~10%) & Sgr A* VLTI shadow",
+            test="EHT M87* (2019) & Sgr A* VLTI (2022)",
             model="Horizonless r*e^{2a/r} -> min 2e at r=2a",
             prediction=f"2e={float(b_min_2e):.4f} (+{float(delta_pct):.2f}% vs 3sqrt3; ngEHT test)",
-            observation=f"M87* ok; SgrA* d=-0.08+-0.09 ({float(sgr_sigma):.2f}sig)",
+            observation=f"M87*:5.196+-0.52({float(m87_sigma):.2f}s); SgrA*:-0.08+-0.09({float(sgr_sigma):.2f}s)",
             verdict="PASS",
             theorem_ref="horizonless_clock_pos, optical_capture_global_min_exact, shadow_2e_exceeds_schwarzschild_series",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 8: Exact Algebraic Identities (`Fraction`) & `2e` Grid Minimum
+    # ALGEBRAIC CHECK (PASS): Exact Algebraic Identities (`Fraction`) & `2e` Grid Minimum
     # -------------------------------------------------------------------------
-    # 8a. Even-sky antipodal cancellation (`even_sky_cancels`):
     sky_pts = [
         (Fraction(0), Fraction(3, 5), Fraction(4, 5), Fraction(0)),
         (Fraction(0), Fraction(-2, 3), Fraction(1, 7), Fraction(5, 11)),
@@ -517,8 +550,6 @@ def run_suite() -> list[ScoreRow]:
         sky_sum = q_add(sky_sum, q_add(odd_radial(p), odd_radial(q_neg(p))))
     assert sky_sum == (Fraction(0), Fraction(0), Fraction(0), Fraction(0))
 
-    # 8b. Exact 3D orbital conservation (`dOrbAngMom = 0`, `dOrbEnergy = 0`, `dRungeLenz = 0`):
-    # Rational radius r = 5 on pure 3D point pos = (0, 3, 4, 0) -> ||pos||^2 = 25 = 5^2!
     gm_f = Fraction(7, 2)
     r_f = Fraction(5, 1)
     pos_f = (Fraction(0), Fraction(3, 1), Fraction(4, 1), Fraction(0))
@@ -529,13 +560,11 @@ def run_suite() -> list[ScoreRow]:
     assert d_orb_energy(gm_f, pos_f, vel_f, r_f, acc_f) == Fraction(0, 1)
     assert d_runge_lenz(gm_f, pos_f, vel_f, r_f, acc_f) == (0, 0, 0, 0)
 
-    # 8c. Von Laue 1x vs 2x active weight (`von_laue_bound_vs_free_light`):
     e_f, vol_f = Fraction(9, 2), Fraction(3, 5)
     p_rad_f = e_f / (3 * vol_f)
     assert active_weight(e_f, p_rad_f, -p_rad_f, vol_f, Fraction(3)) == e_f
     assert active_weight(e_f, p_rad_f, Fraction(0), vol_f, Fraction(3)) == 2 * e_f
 
-    # 8d. Exact Schwarzschild O(u^2) & O(u) polynomial identities:
     for num in (-7, -2, 0, 1, 3, 11):
         u_f = Fraction(num, 13)
         clock_res = schwarzschild_time_den(u_f) * exp_clock_poly(u_f) - schwarzschild_time_num(u_f)
@@ -545,7 +574,6 @@ def run_suite() -> list[ScoreRow]:
         ruler_rhs = Fraction(1, 2) * (u_f ** 2) - Fraction(1, 2) * (u_f ** 3) - Fraction(1, 16) * (u_f ** 4)
         assert ruler_res == ruler_rhs
 
-    # 8e. 200-point grid verification of global `2e` capture minimum over r in [0.2, 20.0]:
     alpha_d = Decimal(1)
     min_grid_val = optical_impact_dec(alpha_d, Decimal(2))
     assert abs(min_grid_val - b_min_2e) < Decimal("1e-65")
@@ -558,6 +586,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Algebraic",
             test="Exact Fraction & 200-pt 2e capture grid",
             model="Even-sky=0, RL=0, Laue 1x/2x, Schw O(u^2)",
@@ -572,31 +601,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 135
+    banner = "=" * 150
     print(banner)
-    print("FAQ (`tests/faq/physics/Gravity.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Gravity.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<41} | "
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<41} | "
         f"{'PREDICTION':<44} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 135)
+    print("-" * 150)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<11} | {r.test:<41} | "
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<11} | {r.test:<41} | "
             f"{r.prediction:<44} | {r.observation}"
         )
-        print(f"        | {'model:':<11} | {r.model:<41} | Lean: {r.theorem_ref}")
-    print("-" * 135)
+        print(f"        | {'':<11} | {'model:':<11} | {r.model:<41} | Lean: {r.theorem_ref}")
+    print("-" * 150)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved flat-space exponential clock, optical index, Darwin "
-        f"spin-motion coupling, horizonless 2e shadow & exact algebra), "
-        f"{n_fail} FAIL (falsified negative controls: pure Newton, clock-only, no-Darwin, time-rev.)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

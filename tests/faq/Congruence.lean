@@ -71,13 +71,25 @@ theorem lagrange_unifies_spin_spooky_slit_gravity
     (GM : Rat) {pos vel : QuatQ} {r : Rat}
     (hpos : PureIm pos) (hvel : PureIm vel) (hr : r ≠ 0) (hnorm : qNorm2 pos = r * r) :
     qNorm2 (qCross a b) = qNorm2 a * qNorm2 b - qDot a b * qDot a b ∧
-    (FAQ.Physics.Slit.vis u₁ u₂) ^ 2 + FAQ.Physics.Slit.distSqTag u₁ u₂ = 1 ∧
+    (∀ v : QuatQ, PureIm v → qComm b a ≠ qZero → qDot v a = 0 → qDot v b = 0 →
+      ∃ lam : Rat, v = qScale lam (qComm b a) ∧
+        ∀ lam' : Rat, v = qScale lam' (qComm b a) → lam' = lam) ∧
+    (∀ a₁ a₂ b₁ b₂ : QuatQ,
+      FAQ.Physics.Spooky.UnitDir a₁ → FAQ.Physics.Spooky.UnitDir a₂ →
+      FAQ.Physics.Spooky.UnitDir b₁ → FAQ.Physics.Spooky.UnitDir b₂ →
+      FAQ.Physics.Spooky.singletCHSH a₁ a₂ b₁ b₂ *
+        FAQ.Physics.Spooky.singletCHSH a₁ a₂ b₁ b₂ ≤ 8) ∧
     FAQ.Physics.Spooky.singletCHSH qI qJ FAQ.Physics.Spooky.dir345Pos FAQ.Physics.Spooky.dir345Neg
       = -(14 / 5) ∧
+    (FAQ.Physics.Slit.vis u₁ u₂) ^ 2 + FAQ.Physics.Slit.distSqTag u₁ u₂ = 1 ∧
     FAQ.Physics.Gravity.dRungeLenz GM pos vel r (qScale (-GM / (r * r * r)) pos) = qZero :=
   ⟨qNorm2_qCross ha hb,
-   FAQ.Physics.Slit.englert_duality_exact hu₁ hu₂,
+   fun _ hv hnc hda hdb =>
+     FAQ.Physics.Spin.conservation_forces_spin_torque_unique ha hb hv hnc hda hdb,
+   fun _ _ _ _ ha₁ ha₂ hb₁ hb₂ =>
+     FAQ.Physics.Spooky.spooky_tsirelson_ceiling ha₁ ha₂ hb₁ hb₂,
    FAQ.Physics.Spooky.spooky_beats_bell_345.2.2.2.2.1,
+   FAQ.Physics.Slit.englert_duality_exact hu₁ hu₂,
    FAQ.Physics.Gravity.newtonian_conserves_runge_lenz GM hpos hvel hr hnorm⟩
 
 -- =====================================================================
@@ -102,6 +114,8 @@ theorem clockFactor_unifies_space_spooky_redshift_gravity (L t x y z u : Rat) :
             (FAQ.Physics.Space.lorentzX 3 (4 / 5) t x) y z)) =
     bqMul (FAQ.Physics.Space.eventBiQuat 5 t x y z)
           (bqQConj (FAQ.Physics.Space.eventBiQuat 5 t x y z)) ∧
+    (∀ e₁ e₂ e₃ : FAQ.Physics.Spooky.FlatEvent,
+      e₁.t < e₂.t → FAQ.Physics.Spooky.CausalChain e₂ e₃ → e₁.t < e₃.t ∧ e₃ ≠ e₁) ∧
     ((1432 / 100 : Rat) <
       FAQ.Physics.Redshift.redshiftZ 5
         (FAQ.Physics.Redshift.chainVel 5 3 (4 / 5) 4).1
@@ -115,6 +129,7 @@ theorem clockFactor_unifies_space_spooky_redshift_gravity (L t x y z u : Rat) :
       (1 / 6) * (u * u * u) * (1 - 5 * u - 2 * u * u) :=
   ⟨FAQ.Physics.Space.contracted_rod_passes_michelson_morley FAQ.Physics.Space.clockFactor_345 L,
    FAQ.Physics.Space.flat_space_preserves_biQuat_interval FAQ.Physics.Space.clockFactor_345 t x y z,
+   fun _ _ _ hstep hchain => FAQ.Physics.Spooky.flat_space_no_time_travel_loop hstep hchain,
    FAQ.Physics.Redshift.chained_345_jwst.2.2.2,
    FAQ.Physics.Redshift.chained_345_cmb_11.2.2.2,
    FAQ.Physics.Gravity.exp_clock_matches_schwarzschild_through_u2 u⟩
@@ -270,16 +285,21 @@ theorem c_orthogonality_and_mach_unify_space_redshift_gravity
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
     all 7 Math FAQs, and all 9 Physics FAQs) with zero contradictions and zero custom axioms. -/
 theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
-    -- Kernel.Analysis (`∇² = -Δ`)
+    -- Kernel.Analysis (`∇² = -Δ`) & Kernel.Conservation (`totalSpin_conserved`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
+    (∀ (N : Nat) (J : Nat → Nat → Rat) (s : Nat → QuatQ),
+      SymCoupling J → qSumFirst (fun i => spinVel N J s i) N = qZero) ∧
     -- 1. FAQ.Math.Godel
     (¬ Derives FAQ.Math.Godel.paOmega (.eq .zero (.succ .zero)) ∧
      Independent FAQ.Math.Godel.paOmega .omega) ∧
     -- 2. FAQ.Math.Halting
     (¬ FAQ.Math.Halting.UniformlyContinuous
-        (FAQ.Math.Halting.snappedNeg FAQ.Math.Halting.tZero FAQ.Math.Halting.tOne FAQ.Math.Halting.halfLens)) ∧
+        (FAQ.Math.Halting.snappedNeg FAQ.Math.Halting.tZero FAQ.Math.Halting.tOne FAQ.Math.Halting.halfLens) ∧
+     ∃ M : FAQ.Math.Halting.ProgramModel.{0},
+       (∃ p a : M.Prog, M.Halts p a) ∧ (∃ p a : M.Prog, ¬ M.Halts p a)) ∧
     -- 3. FAQ.Math.E
-    (¬ ∃ f : Rat → Rat, FAQ.Math.E.IsExpLaw f 1) ∧
+    ((¬ ∃ f : Rat → Rat, FAQ.Math.E.IsExpLaw f 1) ∧
+     (2 : Rat) < expSeries 1 2 ∧ expSeries 1 2 < 3) ∧
     -- 4. FAQ.Math.Numbers
     (Redundant FAQ.Math.Numbers.actionRuleSystem .qComp ∧
      ∃ a b c : FAQ.Math.Numbers.OctQ,
@@ -316,7 +336,8 @@ theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- 13. FAQ.Physics.Gravity
     (27 < (2 * expSeries 1 3) * (2 * expSeries 1 3)) ∧
     -- 14. FAQ.Physics.Angle
-    (FAQ.Physics.Angle.solidAngleFrac 1 = 1 / 2 ∧
+    (FAQ.Physics.Angle.sphereSolidAngleFrac 0 = 1 / 2 ∧
+     0 < FAQ.Physics.Angle.sphereSolidAngleFrac (4 / 5) - ((3 / 5 : Rat) * (3 / 5)) / 4 ∧
      FAQ.Physics.Gravity.darwinKernel qI qJ qK =
        (3 / 2) * qDot qI qJ - (1 / 2) * qDot (FAQ.Physics.Angle.qReflect qK qI) qJ) ∧
     -- 15. FAQ.Physics.Waves
@@ -329,9 +350,10 @@ theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     (FAQ.Physics.C.machPot 3 1 (1 / 8) 5 = (3 / 4) * (5 * 5) ∧
      FAQ.Physics.C.sciamaForce (5 * 5) 5 1 1 = -(1 * 1)) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
+   fun N _ s hJ => totalSpin_conserved N hJ s,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
-   FAQ.Math.Halting.threshold_not_uniformlyContinuous,
-   FAQ.Math.E.no_rat_valued_natural_exp,
+   ⟨FAQ.Math.Halting.threshold_not_uniformlyContinuous, FAQ.Math.Halting.programModel_nonempty⟩,
+   ⟨FAQ.Math.E.no_rat_valued_natural_exp, FAQ.Math.E.expSeries_one_in_open_2_3 (Nat.le_refl 2)⟩,
    ⟨FAQ.Math.Numbers.actionRuleSystem_qComp_redundant, FAQ.Math.Numbers.oct_not_assoc⟩,
    FAQ.Math.Infinity.zoomPath_uncountable,
    FAQ.Math.Limits.microscope_telescope_duality (fun t : Rat => (1 : Rat) / t) 0,
@@ -342,7 +364,9 @@ theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
    (FAQ.Physics.Redshift.tired_light_fails_sn_time_dilation (by grind : (0 : Rat) < 1)).1,
    FAQ.Physics.Slit.eraser_sum_cancels_to_classical qI qJ,
    FAQ.Physics.Gravity.shadow_2e_exceeds_schwarzschild_series (Nat.le_refl 3),
-   ⟨FAQ.Physics.Angle.solidAngleFrac_contact.2.2,
+   ⟨FAQ.Physics.Angle.sphereSolidAngleFrac_contact.2.1,
+    (FAQ.Physics.Angle.sphereSolidAngleFrac_farField_pos_and_bounds (s := 3 / 5) (c := 4 / 5)
+      (by grind) (by grind) (by grind) (by grind)).1,
     FAQ.Physics.Angle.darwinKernel_eq_quaternion_sandwich
       qI_pureUnitIm.1 qJ qK_pureUnitIm.1 qK_pureUnitIm.2⟩,
    ⟨(FAQ.Physics.Waves.invR_laplacian_3d_exact x y z).2, by

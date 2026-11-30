@@ -39,7 +39,7 @@ Built directly on `import Kernel.Rules` and `import FAQ.Math.Halting` (`namespac
    * `expSeries_rescaled_velocity`: any rescaled rate $c$ yields initial velocity $c$, so $c = 1$ ($e$) is the unique slope-1 base.
    * `qExp_log_deriv_recovers_generator`: dynamic self-ratio $\dot{q}(t) \cdot q(t)^{-1} = \Omega$ recovers `1` for $e^t$ and every generator $\Omega$ in general.
    * `expSeries_pos_tail` & `expSeries_strict_mono`: real unit motion is strictly positive and strictly increasing (single-valued $\ln : \mathbb{R}_{>0} \to \mathbb{R}$ with $\ln e = 1$).
-   * `expLaw_pinches_e` ($2 < e < 3$) & `no_rat_valued_natural_exp` (Fourier's proof that no rational-valued function satisfies the unit-rate motion law).
+   * `expSeries_one_in_open_2_3` (constructive non-vacuous open pinch $2 < \text{expSeries}\ 1\ N < 3$ for every $N \ge 2$ directly on `Kernel.Analysis.expSeries`) & `no_rat_valued_natural_exp` (Fourier's proof that no `Rat → Rat` function satisfies `IsExpLaw f 1`, i.e. $e \notin \mathbb{Q}$).
 4. **Immediate Structural Edge Cases Proved on `qExp`:**
    * **Edge Case 1 — The Zero Horizon (`qExp_never_zero`):** Because $\exp(\Omega)\exp(-\Omega) = 1$, no finite generator $\Omega \in \mathbb{H}$ can ever reach `0`. Reaching `0` requires $-\infty$ in log-space.
    * **Edge Case 2 — 3D Non-Commutativity (`qExp_bch_quadratic_defect`, `qComm_i_j_nonzero`):** Naive log-space additivity ($\exp(A)\exp(B) = \exp(A+B)$) holds on commuting slices and fails at order $t^2$ by the exact commutator $\frac{1}{2}[A, B] = \frac{1}{2}(AB - BA)$ across distinct 3D axes like $i$ and $j$ ($[i, j] = 2k \neq 0$).

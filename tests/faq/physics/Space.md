@@ -9,7 +9,7 @@
 Like every physics FAQ in `tests/faq/physics/`, **`Space`** ships as a strict 3-file trio:
 
 1. **Proof ([`Space.lean`](./Space.lean)):** Built directly on `kernel/` (`Kernel.Rules`, `FAQ.Math.Halting`, `FAQ.Math.E`, `FAQ.Math.Calculus`, `FAQ.Physics.Spin`), reusing `QuatQ`, `DualQ`, `BiQuatQ`, `PureIm`, `qNorm2`, `qDot`, `qSpinConj`, `rigidFrame`, `rigidFrame_comp`, `rigidFrame_conj_eq_inv`, and `biQuat_minkowski_interval` with **zero duplication**, Lean 4.34.1 core only, zero Mathlib, `set_option autoImplicit false`, zero `sorry`, zero warnings, and all **54 public theorems** audited via `#print axioms` against Lean's standard `[propext, Classical.choice, Quot.sound]`.
-2. **Observation ([`Space.py`](./Space.py)):** Dependency-free Python 3 suite evaluating the **exact formulas proved in `Space.lean`** (zero parameter fitting, 60-digit `Decimal` precision + exact `Fraction` checks) against published experiments — printing a focused scoreboard proving both that naive rigid-rod/undilated negative controls **FAIL** decisively and that the proved flat-space Lorentz–Bell model **PASSES** every flat-space test (while out-of-scope future pillars are documented concisely below under **Honest Boundaries**).
+2. **Observation ([`Space.py`](./Space.py)):** Dependency-free Python 3 suite evaluating the **exact formulas proved in `Space.lean`** (zero parameter fitting, 60-digit `Decimal` precision + exact `Fraction` checks) against published experiments — separating `[EMPIRICAL]` tests (**4 PASS / 4 FAIL**: Michelson–Morley/Nagel, Kennedy–Thorndike/Tobar, Ives–Stilwell/Botermann, and CERN Muon Ring) from `[ALGEBRAIC]` invariance checks (**2 PASS / 0 FAIL**), while out-of-scope future pillars are documented concisely below under **Honest Boundaries**.
 3. **Narrative & Boundaries ([`Space.md`](./Space.md)):** This companion document.
 
 ---
@@ -62,22 +62,24 @@ All **54 public theorems** in `namespace FAQ.Physics.Space` (60 total including 
 
 ---
 
-## Observation-Second Empirical Scoreboard (`python3 tests/faq/physics/Space.py`)
+## Observation-Second Empirical & Algebraic Scoreboard (`python3 tests/faq/physics/Space.py`)
 
-Running `python3 tests/faq/physics/Space.py` evaluates the exact formulas proved in `Space.lean` with zero parameter tuning:
+Running `python3 tests/faq/physics/Space.py` evaluates the exact formulas proved in `Space.lean` with zero parameter tuning, separating published experimental checks (`[EMPIRICAL]`) from exact algebraic verifications (`[ALGEBRAIC]`):
 
-| Verdict | Category | Experiment / Check | Model Evaluated | Prediction | Observation / Bound | Lean Theorem |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **FAIL** | Isotropy | Michelson–Morley (1887) / Nagel (2015) | Naive rigid rod ($L_\parallel = L$) | $\|\Delta t\|/t = 4.934 \times 10^{-9}$ | $< 1.0 \times 10^{-17}$ (Nagel), $< 5 \times 10^{-10}$ (MM87) | `rigid_rod_fails_michelson_morley` |
-| **PASS** | Isotropy | Michelson–Morley (1887) / Nagel (2015) | Flat-space contraction ($L_\parallel = r L$) | $\|\Delta t\|/t = 0.0$ (exact 0) | $< 1.0 \times 10^{-17}$ (Nagel 2015) | `contracted_rod_passes_michelson_morley` |
-| **FAIL** | Speed-Indep. | Kennedy–Thorndike (1932) / Tobar (2010) | Contraction ONLY (no clock slowing) | $\|\Delta \nu/\nu\| = 4.934 \times 10^{-9}$ | $< 1.0 \times 10^{-15}$ (Tobar 2010) | `kennedy_thorndike_needs_clock_dilation` |
-| **PASS** | Speed-Indep. | Kennedy–Thorndike (1932) / Tobar (2010) | Contraction + slowed clock ($d\tau = r\,dt$) | $\|\Delta \nu/\nu\| = 0.0$ (exact 0) | $< 1.0 \times 10^{-15}$ (Tobar 2010) | `kennedy_thorndike_proper_time` |
-| **FAIL** | Doppler | Ives–Stilwell / Botermann (2014, $\beta = 0.338$) | Classical undilated clock ($r = 1$) | $\|\nu_a \nu_p/\nu_0^2 - 1\| = 1.290 \times 10^{-1}$ | $< 2.0 \times 10^{-8}$ (Botermann 2014) | `ives_stilwell_exact` ($r=1$ violation) |
-| **PASS** | Doppler | Ives–Stilwell / Botermann (2014, $\beta = 0.338$) | Flat-space slowed clock ($r = \sqrt{1-\beta^2}$) | $\|\nu_a \nu_p/\nu_0^2 - 1\| = 0.0$ (exact 0) | $< 2.0 \times 10^{-8}$ (Botermann 2014) | `ives_stilwell_exact` |
-| **FAIL** | Clock Rate | CERN Muon Ring (Bailey 1977, $\beta = 0.999418$) | Undilated Newtonian time ($\tau = \tau_0$) | $2.197\ \mu\text{s}$ ($1073\sigma$) | $64.419 \pm 0.058\ \mu\text{s}$ | `dilated_lifetime_exact` ($r=1$ violation) |
-| **PASS** | Clock Rate | CERN Muon Ring (Bailey 1977, $\beta = 0.999418$) | Flat-space slowed clock ($\tau = \tau_0 / r$) | $64.405\ \mu\text{s}$ ($0.23\sigma$) | $64.419 \pm 0.058\ \mu\text{s}$ | `dilated_lifetime_exact` |
-| **PASS** | Algebraic | Lorentz–Bell Interval & `BiQuatQ` Norm | Exact $\mathbb{Q}$ (3-4-5) & IEEE-754 ($\beta = 0.62$) | $\mathbb{Q}$ err $= 0$; float rel $= 6.68 \times 10^{-16}$ | Exact invariance ($< 10^{-14}$) | `flat_space_preserves_biQuat_interval` |
-| **PASS** | Algebraic | Boost Group Comp & Light-Sync Offset | $\beta_1 = 0.62, \beta_2 = 0.71 \to \beta_{12} = 0.9235$ | comp $= 1.44 \times 10^{-16}$; sync $= 0.0$ | Exact group closure ($< 10^{-14}$) | `flat_space_lorentz_comp`, `light_sync_desync_exact` |
+| Verdict | Type | Category | Experiment / Check | Model Evaluated | Prediction | Observation / Bound | Lean Theorem |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **FAIL** | `[EMPIRICAL]` | Isotropy | Michelson–Morley (1887) / Nagel (2015) | Naive rigid rod ($L_\parallel = L$) | $\|\Delta t\|/t = 4.934 \times 10^{-9}$ | $< 1.0 \times 10^{-17}$ (Nagel), $< 5 \times 10^{-10}$ (MM87) | `rigid_rod_fails_michelson_morley` |
+| **PASS** | `[EMPIRICAL]` | Isotropy | Michelson–Morley (1887) / Nagel (2015) | Flat-space contraction ($L_\parallel = r L$) | $\|\Delta t\|/t = 0.0$ (exact 0) | $< 1.0 \times 10^{-17}$ (Nagel 2015) | `contracted_rod_passes_michelson_morley` |
+| **FAIL** | `[EMPIRICAL]` | Speed-Indep. | Kennedy–Thorndike (1932) / Tobar (2010) | Contraction ONLY (no clock slowing) | $\|\Delta \nu/\nu\| = 4.934 \times 10^{-9}$ | $< 1.0 \times 10^{-15}$ (Tobar 2010) | `kennedy_thorndike_needs_clock_dilation` |
+| **PASS** | `[EMPIRICAL]` | Speed-Indep. | Kennedy–Thorndike (1932) / Tobar (2010) | Contraction + slowed clock ($d\tau = r\,dt$) | $\|\Delta \nu/\nu\| = 0.0$ (exact 0) | $< 1.0 \times 10^{-15}$ (Tobar 2010) | `kennedy_thorndike_proper_time` |
+| **FAIL** | `[EMPIRICAL]` | Doppler | Ives–Stilwell / Botermann (2014, $\beta = 0.338$) | Classical undilated clock ($r = 1$) | $\|\nu_a \nu_p/\nu_0^2 - 1\| = 1.290 \times 10^{-1}$ | $< 2.0 \times 10^{-8}$ (Botermann 2014) | `ives_stilwell_exact` ($r=1$ violation) |
+| **PASS** | `[EMPIRICAL]` | Doppler | Ives–Stilwell / Botermann (2014, $\beta = 0.338$) | Flat-space slowed clock ($r = \sqrt{1-\beta^2}$) | $\|\nu_a \nu_p/\nu_0^2 - 1\| = 0.0$ (exact 0) | $< 2.0 \times 10^{-8}$ (Botermann 2014) | `ives_stilwell_exact` |
+| **FAIL** | `[EMPIRICAL]` | Clock Rate | CERN Muon Ring (Bailey 1977, $\beta = 0.999418$) | Undilated Newtonian time ($\tau = \tau_0$) | $2.197\ \mu\text{s}$ ($1073\sigma$) | $64.419 \pm 0.058\ \mu\text{s}$ | `dilated_lifetime_exact` ($r=1$ violation) |
+| **PASS** | `[EMPIRICAL]` | Clock Rate | CERN Muon Ring (Bailey 1977, $\beta = 0.999418$) | Flat-space slowed clock ($\tau = \tau_0 / r$) | $64.405\ \mu\text{s}$ ($0.23\sigma$) | $64.419 \pm 0.058\ \mu\text{s}$ | `dilated_lifetime_exact` |
+| **PASS** | `[ALGEBRAIC]` | Algebraic | Lorentz–Bell Interval & `BiQuatQ` Norm | Exact $\mathbb{Q}$ (3-4-5) & IEEE-754 ($\beta = 0.62$) | $\mathbb{Q}$ err $= 0$; float rel $= 6.68 \times 10^{-16}$ | Exact invariance ($< 10^{-14}$) | `flat_space_preserves_biQuat_interval` |
+| **PASS** | `[ALGEBRAIC]` | Algebraic | Boost Group Comp & Light-Sync Offset | $\beta_1 = 0.62, \beta_2 = 0.71 \to \beta_{12} = 0.9235$ | comp $= 1.44 \times 10^{-16}$; sync $= 0.0$ | Exact group closure ($< 10^{-14}$) | `flat_space_lorentz_comp`, `light_sync_desync_exact` |
+
+**Scoreboard totals:** `EMPIRICAL: 4 PASS / 4 FAIL | ALGEBRAIC: 2 PASS / 0 FAIL`
 
 ---
 

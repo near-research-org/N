@@ -13,9 +13,9 @@ Cantor's diagonalization, Turing's Halting Problem, and Tarski's Undefinability 
 
 Built directly on `import Kernel.Rules` (`namespace FAQ.Math.Halting`, zero `sorry`, zero Mathlib):
 
-1. **The Discrete Wall (All 0 Axioms):**
+1. **The Discrete Wall (All 0 Axioms, Certified Non-Vacuous):**
    * `lawvere_fixed_point` & `no_pointSurjective_of_fixedPointFree`: Lawvere's theorem in 10 lines.
-   * `cantor_no_surjection`, `no_total_halting_decider`, `no_binary_truth_with_liar`: Cantor, Halting, and Tarski fall out immediately on `Bool`.
+   * `cantor_no_surjection`, `no_computable_halting_decider` (with code-indexed computable evaluator `Eval : Prog → Prog → Prog → Bool` and explicit non-vacuity witness `boolProgramModel` / `programModel_nonempty`), and `no_binary_truth_with_liar`: Cantor, Halting, and Tarski fall out immediately on `Bool`.
    * **Discrete-Lens Wall (`no_self_eval_with_discrete_lens`):** Even inside a continuous truth space, permitting *any* binary threshold/snap operation as an internal connective restores the exact same contradiction.
 2. **Relational Truth from the Full Quaternion Product (`a · b̄`):**
    * `QuatQ`, `UnitSpinQ` ($S^3$), `qMul`, `qRel a b := qMul a (qConj b)`, and continuous agreement `qAgree a b := (1 + (qRel a b).w) / 2` ($\cos^2(\theta/2)$).

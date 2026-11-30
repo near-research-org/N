@@ -107,6 +107,7 @@ def dilated_lifetime(r: Decimal, tau0: Decimal) -> Decimal:
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -144,6 +145,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Isotropy",
             test="Michelson–Morley (1887) / Nagel (2015)",
             model="Naive rigid rod (L_par = L)",
@@ -155,6 +157,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Isotropy",
             test="Michelson–Morley (1887) / Nagel (2015)",
             model="Flat-space contraction (L_par = r*L)",
@@ -188,6 +191,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Speed-Indep.",
             test="Kennedy–Thorndike (1932) / Tobar (2010)",
             model="Contraction ONLY (no clock slowing)",
@@ -199,6 +203,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Speed-Indep.",
             test="Kennedy–Thorndike (1932) / Tobar (2010)",
             model="Contraction + slowed clock (d_tau=r*dt)",
@@ -233,6 +238,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Doppler",
             test="Ives–Stilwell / Botermann (2014, b=0.338)",
             model="Classical undilated clock (r = 1)",
@@ -244,6 +250,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Doppler",
             test="Ives–Stilwell / Botermann (2014, b=0.338)",
             model="Flat-space slowed clock (r = sqrt(1-b^2))",
@@ -275,6 +282,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Clock Rate",
             test="CERN Muon Ring (Bailey 1977, b=0.999418)",
             model="Undilated Newtonian time (tau = tau0)",
@@ -286,6 +294,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Clock Rate",
             test="CERN Muon Ring (Bailey 1977, b=0.999418)",
             model="Flat-space slowed clock (tau = tau0 / r)",
@@ -363,6 +372,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Algebraic",
             test="Lorentz–Bell Interval & BiQuatQ Norm",
             model="Exact Q (3-4-5) & IEEE-754 (b=0.62)",
@@ -374,6 +384,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Algebraic",
             test="Boost Group Comp & Light-Sync Offset",
             model="b1=0.62, b2=0.71 -> b12=0.9235",
@@ -388,26 +399,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 124
+    banner = "=" * 138
     print(banner)
-    print("FAQ (`tests/faq/physics/Space.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Space.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
-    header = f"{'VERDICT':<7} | {'CATEGORY':<12} | {'EXPERIMENT / CHECK':<42} | {'PREDICTION':<31} | {'OBSERVATION / BOUND'}"
+    header = (
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<12} | {'EXPERIMENT / CHECK':<42} | "
+        f"{'PREDICTION':<31} | {'OBSERVATION / BOUND'}"
+    )
     print(header)
-    print("-" * 124)
+    print("-" * 138)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<12} | {r.test:<42} | {r.prediction:<31} | {r.observation}"
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<12} | {r.test:<42} | "
+            f"{r.prediction:<31} | {r.observation}"
         )
-        print(f"        | {'model:':<12} | {r.model:<42} | Lean: {r.theorem_ref}")
-    print("-" * 124)
+        print(f"        | {'':<11} | {'model:':<12} | {r.model:<42} | Lean: {r.theorem_ref}")
+    print("-" * 138)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved flat-space + Lorentz–Bell model), "
-        f"{n_fail} FAIL (disproved rigid-rod / undilated negative controls)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

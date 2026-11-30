@@ -11,14 +11,15 @@ Design discipline (Proof-First, Observation-Second):
   - Zero third-party dependencies (Python 3 standard library only: `dataclasses`, `decimal`,
     `fractions`, `math`, `random`, `sys`).
   - Zero parameter fitting, zero fudge factors, zero hidden postulates.
-  - Negative controls (`FAIL`): verifies that the proved local hidden-variable wall `|S| <= 2`
-    (`local_chsh_mixture_bound`) is decisively falsified by Aspect et al. (1982),
-    Hensen et al. (2015, Delft 1.3 km loophole-free), and Storz et al. (2023, ETH Zurich
-    superconducting loophole-free).
-  - Proved model (`PASS`): verifies the exact rational 3-4-5 (`14/5 = 2.8`) and 20-21-29
-    (`82/29`) Bell violations, Tsirelson's exact ceiling `2*sqrt(2)` bracketing all three
-    experiments, exact no-signaling across 360 deg of detector angles, and zero backward-time
-    loops across 1,000 mixed forward + instantaneous chains in flat `FAQ.Physics.Space`.
+  - Negative controls (`FAIL`, `[EMPIRICAL]`): verifies that the proved local hidden-variable
+    wall `|S| <= 2` (`local_chsh_mixture_bound`) is decisively falsified by Aspect, Grangier
+    & Roger (1982, PRL 49, 91), Hensen et al. (2015, Delft 1.3 km loophole-free), and
+    Storz et al. (2023, ETH Zurich superconducting loophole-free).
+  - Empirical & algebraic checks (`PASS`): verifies Tsirelson's exact ceiling `2 < S_obs <= 2*sqrt(2)`
+    on all three experiments (`[EMPIRICAL]`), plus exact rational 3-4-5 (`14/5`), 20-21-29 (`82/29`)
+    & Pell-Silver rational approach to `S^2 = 8` (`spooky_diagonal_chsh_defect`,
+    `spooky_tsirelson_rat_approach`), exact no-signaling across 360 deg, and zero backward-time
+    loops across 1,000 mixed chains (`[ALGEBRAIC]`).
 """
 
 from __future__ import annotations
@@ -119,6 +120,7 @@ def rational_unit_dir(p: int, q: int) -> tuple[Fraction, Fraction, Fraction, Fra
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -148,7 +150,7 @@ def run_suite() -> list[ScoreRow]:
     bell_limit = Decimal("2")
     experiments = [
         (
-            "Aspect, Dalibard & Roger (1982, PRL 49)",
+            "Aspect, Grangier & Roger (1982, PRL 49, 91)",
             Decimal("2.697"),
             Decimal("0.015"),
             "2.697 +/- 0.015",
@@ -175,6 +177,7 @@ def run_suite() -> list[ScoreRow]:
         assert s_obs > bell_limit, f"Local HV must fail {exp_name}"
         rows.append(
             ScoreRow(
+                kind="[EMPIRICAL]",
                 category="Bell Wall",
                 test=exp_name,
                 model="Local hidden variables (|S| <= 2)",
@@ -186,7 +189,7 @@ def run_suite() -> list[ScoreRow]:
         )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 1: Exact Rational 3-4-5 Witness (`14/5 = 2.8 > 2`)
+    # ALGEBRAIC CHECK 1 (PASS): Exact Rational 3-4-5 Witness (`14/5 = 2.8 > 2`)
     # -------------------------------------------------------------------------
     qI_q = (Fraction(0), Fraction(1), Fraction(0), Fraction(0))
     qJ_q = (Fraction(0), Fraction(0), Fraction(1), Fraction(0))
@@ -198,22 +201,24 @@ def run_suite() -> list[ScoreRow]:
     s_345 = singlet_chsh(qI_q, qJ_q, b1_345, b2_345)
     assert s_345 == Fraction(-14, 5)
     assert abs(s_345) == Fraction(14, 5) > 2
+    assert s_345 * s_345 == Fraction(8) - 4 * (Fraction(3, 5) - Fraction(4, 5)) ** 2
     assert singlet_corr(qI_q, b1_345) == -q_dot(qI_q, b1_345)
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Rational Bell",
             test="Exact 3-4-5 unit axes (zero sqrt)",
             model="Conservation-coupled spins (E = -a·b)",
             prediction=f"|S| = {abs(s_345)} = {float(abs(s_345)):.4f} (> 2)",
-            observation="Beats all local HV (|S| > 2)",
+            observation="Exact Q: S^2 = 196/25 = 8 - 4/25 > 4",
             verdict="PASS",
-            theorem_ref="spooky_beats_bell_345, spooky_rules_out_all_local_hv",
+            theorem_ref="spooky_beats_bell_345, spooky_diagonal_chsh_defect",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 2: Exact Rational 20-21-29 Witness (`82/29`)
+    # ALGEBRAIC CHECK 2 (PASS): Exact Rational 20-21-29 & Pell-Silver Approach to S^2 = 8
     # -------------------------------------------------------------------------
     b1_20 = (Fraction(0), Fraction(20, 29), Fraction(21, 29), Fraction(0))
     b2_20 = (Fraction(0), Fraction(20, 29), Fraction(-21, 29), Fraction(0))
@@ -221,8 +226,22 @@ def run_suite() -> list[ScoreRow]:
     assert q_norm2(b1_20) == 1 and q_norm2(b2_20) == 1
     s_20 = singlet_chsh(qI_q, qJ_q, b1_20, b2_20)
     assert s_20 == Fraction(-82, 29)
-    assert s_20 * s_20 == Fraction(6724, 841)
-    assert s_20 * s_20 <= 8
+    assert s_20 * s_20 == Fraction(6724, 841) == Fraction(8) - Fraction(4, 841)
+    assert s_20 * s_20 < 8
+
+    # Also verify constructive Pell-Silver convergence (`spooky_tsirelson_rat_approach`):
+    p_k, q_k = 1, 1
+    for _ in range(5):
+        a_k = p_k * p_k + 2 * p_k * q_k
+        b_k = 2 * p_k * q_k + 2 * q_k * q_k
+        h_k = p_k * p_k + 2 * p_k * q_k + 2 * q_k * q_k
+        c_k, s_k = Fraction(a_k, h_k), Fraction(b_k, h_k)
+        assert c_k * c_k + s_k * s_k == 1
+        b1_k = (Fraction(0), c_k, s_k, Fraction(0))
+        b2_k = (Fraction(0), c_k, -s_k, Fraction(0))
+        s_val_k = singlet_chsh(qI_q, qJ_q, b1_k, b2_k)
+        assert s_val_k * s_val_k == Fraction(8) - Fraction(4, h_k * h_k) < 8
+        p_k, q_k = p_k + 2 * q_k, p_k + q_k
 
     tsirelson = Decimal(8).sqrt()  # 2 * sqrt(2) = 2.828427124746...
     s_20_dec = Decimal(82) / Decimal(29)
@@ -231,27 +250,22 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Rational Bell",
-            test="Exact 20-21-29 unit axes (near-peak)",
-            model="Conservation-coupled spins (E = -a·b)",
-            prediction=f"|S| = 82/29 = {float(s_20_dec):.4f} (-{float(rel_gap_pct):.3f}%)",
-            observation=f"Tsirelson peak 2*sqrt(2) = {float(tsirelson):.6f}",
+            test="Exact 20-21-29 & Pell-Silver approach",
+            model="S^2 = 8 - 4*(c - s)^2 (non-vacuous Q)",
+            prediction=f"|S| = 82/29 = {float(s_20_dec):.4f} (S^2=8-4/841)",
+            observation=f"Approaches 2*sqrt(2) = {float(tsirelson):.6f} arbitrarily",
             verdict="PASS",
-            theorem_ref="spooky_beats_bell_20_21_29",
+            theorem_ref="spooky_beats_bell_20_21_29, spooky_diagonal_chsh_defect, spooky_tsirelson_rat_approach",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 3: Tsirelson Ceiling `2 < S_obs <= 2*sqrt(2)` on All 3 Tests
+    # EMPIRICAL CHECK (PASS): Tsirelson Ceiling `2 < S_obs <= 2*sqrt(2)` on All 3 Tests
     # -------------------------------------------------------------------------
-    visibilities = []
     for exp_name, s_obs, _s_err, _obs_str, _note in experiments:
         assert bell_limit < s_obs <= tsirelson, f"{exp_name} outside (2, 2*sqrt(2)]"
-        vis = s_obs / tsirelson
-        assert Decimal("0.7071") < vis <= Decimal("1")
-        # Ideal singlet correlation with finite experimental visibility V reproduces S_obs exactly:
-        assert abs(vis * tsirelson - s_obs) < Decimal("1e-55")
-        visibilities.append(float(vis))
 
     # Also spot-check `S^2 <= 8` across 1,000 random 3D unit axis quadruples:
     rng = random.Random(20261130)
@@ -270,18 +284,19 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Tsirelson",
-            test="All 3 Bell tests in (2, 2*sqrt(2)]",
-            model="V * 2*sqrt(2): V = 0.954, 0.856, 0.734",
-            prediction=f"S^2 <= 8 (max 2*sqrt(2)={float(tsirelson):.4f})",
-            observation="2.697, 2.42, 2.0747 all in (2, 2.8284]",
+            test="All 3 Bell tests bracketed in (2, 2*sqrt2]",
+            model="Singlet ceiling: 2 < |S| <= 2*sqrt(2)",
+            prediction=f"2.000 < |S| <= {float(tsirelson):.4f} (S^2 <= 8)",
+            observation="2.697, 2.42, 2.0747 all satisfy 2 < S <= 2.8284",
             verdict="PASS",
-            theorem_ref="spooky_tsirelson_ceiling, spooky_tsirelson_peak_attained",
+            theorem_ref="spooky_tsirelson_ceiling, spooky_tsirelson_rat_approach",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 4: Exact No-Signaling Across 360 deg of Detector Angles
+    # ALGEBRAIC CHECK 3 (PASS): Exact No-Signaling Across 360 deg of Detector Angles
     # -------------------------------------------------------------------------
     # 4a. Exact rational verification over stereographic unit axes (exact Fraction == 0):
     half_q = Fraction(1, 2)
@@ -326,6 +341,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="No-Signaling",
             test="360 deg Alice/Bob marginal sweep",
             model="P(Bob=+1|a) = pPP + pMP = 1/2",
@@ -337,10 +353,8 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 5: Flat-Space Global-"Now" Causal Monotonicity (1,000 Chains)
+    # ALGEBRAIC CHECK 4 (PASS): Flat-Space Global-"Now" Causal Monotonicity (1,000 Chains)
     # -------------------------------------------------------------------------
-    # Mix strictly forward-in-time steps (dt > 0) and instantaneous flat-space conservation
-    # links (dt = 0, pos_next != pos_prev) across 1,000 random chains of length 10..40.
     backward_loops = 0
     total_chains = 1000
     for _ in range(total_chains):
@@ -350,7 +364,6 @@ def run_suite() -> list[ScoreRow]:
         had_forward = False
         steps = rng.randint(10, 40)
         for step_idx in range(steps):
-            # Force at least one strictly forward step (step 0) plus ~50/50 mix afterwards:
             if step_idx == 0 or rng.random() < 0.5:
                 dt = Fraction(rng.randint(1, 20), rng.randint(1, 10))
                 t_next = t_cur + dt
@@ -380,6 +393,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Causality",
             test="1,000 mixed forward+instant chains",
             model="Flat FAQ.Physics.Space global-'now' foliation",
@@ -394,30 +408,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 124
+    banner = "=" * 140
     print(banner)
-    print("FAQ (`tests/faq/physics/Spooky.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Spooky.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<13} | {'EXPERIMENT / CHECK':<41} | "
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<13} | {'EXPERIMENT / CHECK':<43} | "
         f"{'PREDICTION':<31} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 124)
+    print("-" * 140)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<13} | {r.test:<41} | "
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<13} | {r.test:<43} | "
             f"{r.prediction:<31} | {r.observation}"
         )
-        print(f"        | {'model:':<13} | {r.model:<41} | Lean: {r.theorem_ref}")
-    print("-" * 124)
+        print(f"        | {'':<11} | {'model:':<13} | {r.model:<43} | Lean: {r.theorem_ref}")
+    print("-" * 140)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved conservation-coupled spin model + flat-space causality), "
-        f"{n_fail} FAIL (falsified local hidden-variable negative controls)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

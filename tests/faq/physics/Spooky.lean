@@ -35,7 +35,10 @@
          (`S² = 6724/841 ≈ 7.995`, within 0.03% of `2√2`).
        - `spooky_tsirelson_ceiling`: exact 4-line proof via `Kernel.Algebra.qNorm2_qCross` (Cauchy–Schwarz)
          and the 3D parallelogram identity showing `S² ≤ 8` for ALL unit directions!
-       - `spooky_tsirelson_peak_attained`: exact 45° tilt (`2 c² = 1`) attains `S² = 8` identically.
+       - `spooky_diagonal_chsh_defect`: for ANY rational Pythagorean unit split `c² + s² = 1`,
+         `S² = 4(c + s)² = 8 - 4(c - s)²` identically (giving exact `6724/841 = 8 - 4/841` at `21/29, 20/29`).
+       - `spooky_tsirelson_rat_approach`: constructive Pell-Silver rational unit axes approach
+         Tsirelson's `S² = 8` ceiling within ANY `ε > 0` (`8 - ε < S² < 8`) without vacuous `√2 ∈ ℚ`.
     4. Section 4 — Exact No-Signaling & Flat-Space Global-"Now" Causal Consistency (`FAQ.Physics.Space`):
        - `spooky_no_signaling_bob` & `spooky_no_signaling_alice`: marginals are strictly `1/2`,
          100% independent of the remote detector setting.
@@ -475,21 +478,149 @@ theorem spooky_tsirelson_ceiling {a₁ a₂ b₁ b₂ : QuatQ}
   rw [hS]
   grind
 
-/-- **Theorem 3d (Tsirelson Peak Attained at Exact 45° Tilt — `S² = 8`):**
-    Whenever `a₁, a₂, b₁, b₂` satisfy the exact 45° projection geometry (`c = 1/√2`, i.e. `2 c² = 1`)
-    `a₁·b₁ = a₁·b₂ = a₂·b₁ = c` and `a₂·b₂ = -c`, `(singletCHSH a₁ a₂ b₁ b₂)² = 8` identically! -/
-theorem spooky_tsirelson_peak_attained {a₁ a₂ b₁ b₂ : QuatQ} {c : Rat}
-    (_ha₁ : UnitDir a₁) (_ha₂ : UnitDir a₂) (_hb₁ : UnitDir b₁) (_hb₂ : UnitDir b₂)
-    (h11 : qDot a₁ b₁ = c) (h12 : qDot a₁ b₂ = c)
-    (h21 : qDot a₂ b₁ = c) (h22 : qDot a₂ b₂ = -c)
-    (hc : 2 * c * c = 1) :
-    (singletCHSH a₁ a₂ b₁ b₂) ^ 2 = 8 := by
-  have hS : singletCHSH a₁ a₂ b₁ b₂ = -(4 * c) := by
-    simp only [singletCHSH, chshVal, singlet_corr_eq_neg_dot, h11, h12, h21, h22]
+/-- Diagonal xy-plane unit direction `(0, c, s, 0)` for any Pythagorean pair `c² + s² = 1`. -/
+def diagDirPos (c s : Rat) : QuatQ := ⟨0, c, s, 0⟩
+
+/-- Mirror xy-plane unit direction `(0, c, -s, 0)` for any Pythagorean pair `c² + s² = 1`. -/
+def diagDirNeg (c s : Rat) : QuatQ := ⟨0, c, -s, 0⟩
+
+/-- **Theorem 3d (Exact Rational Diagonal CHSH Defect Identity — Non-Vacuous!):**
+    For ANY rational Pythagorean pair `c, s : Rat` with `c² + s² = 1` (e.g. `3/5, 4/5` or
+    `21/29, 20/29`), `diagDirPos c s` and `diagDirNeg c s` are exact unit 3D directions,
+    `singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) = -(2 * (c + s))`, and
+      `S² = 4 (c + s)² = 8 - 4 (c - s)²`
+    identically — showing the exact quadratic distance `4 (c - s)²` below Tsirelson's ceiling `8`! -/
+theorem spooky_diagonal_chsh_defect {c s : Rat} (hunit : c * c + s * s = 1) :
+    UnitDir (diagDirPos c s) ∧
+    UnitDir (diagDirNeg c s) ∧
+    singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) = -(2 * (c + s)) ∧
+    singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) *
+      singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) = 4 * (c + s) * (c + s) ∧
+    singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) *
+      singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) = 8 - 4 * (c - s) * (c - s) := by
+  have hb1 : UnitDir (diagDirPos c s) := by
+    refine ⟨rfl, ?_⟩
+    simp only [qNorm2, qDot, diagDirPos]
     grind
-  have hpow : ∀ x : Rat, x ^ 2 = x * x := fun x => by grind
-  rw [hS, hpow]
-  grind
+  have hb2 : UnitDir (diagDirNeg c s) := by
+    refine ⟨rfl, ?_⟩
+    simp only [qNorm2, qDot, diagDirNeg]
+    grind
+  have hS : singletCHSH qI qJ (diagDirPos c s) (diagDirNeg c s) = -(2 * (c + s)) := by
+    simp only [singletCHSH, chshVal, singlet_corr_eq_neg_dot, qDot, qI, qJ,
+      diagDirPos, diagDirNeg]
+    grind
+  refine ⟨hb1, hb2, hS, ?_, ?_⟩
+  · rw [hS]; grind
+  · rw [hS]; grind
+
+/-- Pell–Silver recurrence `(p₀, q₀) = (1, 1)`, `(p, q) ↦ (p + 2q, p + q)`, generating
+    infinitely many near-isosceles Pythagorean triples `(p² + 2pq, 2pq + 2q², p² + 2pq + 2q²)`
+    with leg difference `±1` (`(3, 4, 5)`, `(21, 20, 29)`, `(119, 120, 169)`, ...). -/
+def pellPair : Nat → Nat × Nat
+  | 0     => (1, 1)
+  | n + 1 =>
+      let pq := pellPair n
+      (pq.1 + 2 * pq.2, pq.1 + pq.2)
+
+private theorem pellPair_props (n : Nat) :
+    let p : Rat := ((pellPair n).1 : Rat)
+    let q : Rat := ((pellPair n).2 : Rat)
+    (p * p - 2 * q * q) * (p * p - 2 * q * q) = 1 ∧
+    1 ≤ (pellPair n).1 ∧
+    n + 1 ≤ (pellPair n).2 := by
+  induction n with
+  | zero =>
+      dsimp only [pellPair]
+      refine ⟨by grind, by omega, by omega⟩
+  | succ k ih =>
+      rcases ih with ⟨hpell, hp1, hqk⟩
+      dsimp only [pellPair]
+      have hcast1 : (((pellPair k).1 + 2 * (pellPair k).2 : Nat) : Rat) =
+          ((pellPair k).1 : Rat) + 2 * ((pellPair k).2 : Rat) := by
+        rw [Rat.natCast_add, Rat.natCast_mul]
+        have h2 : ((2 : Nat) : Rat) = 2 := by decide
+        rw [h2]
+      have hcast2 : (((pellPair k).1 + (pellPair k).2 : Nat) : Rat) =
+          ((pellPair k).1 : Rat) + ((pellPair k).2 : Rat) := by
+        rw [Rat.natCast_add]
+      refine ⟨?_, by omega, by omega⟩
+      rw [hcast1, hcast2]
+      grind
+
+/-- **Theorem 3e (Constructive Rational Convergence to Tsirelson's Ceiling `S² = 8`):**
+    Because `√2 ∉ ℚ`, no rational unit axes attain `S² = 8` exactly; instead, for EVERY
+    tolerance `ε > 0`, the Pell–Silver Pythagorean sequence explicitly constructs rational
+    unit axes `b₁, b₂` with `8 - ε < (singletCHSH qI qJ b₁ b₂)² < 8`! -/
+theorem spooky_tsirelson_rat_approach {ε : Rat} (hε : 0 < ε) :
+    ∃ b₁ b₂ : QuatQ,
+      UnitDir b₁ ∧ UnitDir b₂ ∧
+      8 - ε < singletCHSH qI qJ b₁ b₂ * singletCHSH qI qJ b₁ b₂ ∧
+      singletCHSH qI qJ b₁ b₂ * singletCHSH qI qJ b₁ b₂ < 8 := by
+  rcases archimedean_nat (4 / ε) with ⟨n, hn⟩
+  rcases pellPair_props n with ⟨hpell, hp1, hqn⟩
+  let p : Rat := ((pellPair n).1 : Rat)
+  let q : Rat := ((pellPair n).2 : Rat)
+  let a : Rat := p * p + 2 * p * q
+  let b : Rat := 2 * p * q + 2 * q * q
+  let h : Rat := p * p + 2 * p * q + 2 * q * q
+  have hp_ge1 : (1 : Rat) ≤ p := by
+    have := Rat.natCast_le_natCast.mpr hp1
+    have h1 : ((1 : Nat) : Rat) = 1 := by decide
+    simpa [p, h1] using this
+  have hq_ge : ((n + 1 : Nat) : Rat) ≤ q := Rat.natCast_le_natCast.mpr hqn
+  have hn_lt_q : (n : Rat) < q := by
+    have hlt : (n : Rat) < ((n + 1 : Nat) : Rat) := Rat.natCast_lt_natCast.mpr (Nat.lt_succ_self n)
+    grind
+  have hq_ge1 : (1 : Rat) ≤ q := by
+    have : ((1 : Nat) : Rat) ≤ ((n + 1 : Nat) : Rat) := Rat.natCast_le_natCast.mpr (by omega)
+    have h1 : ((1 : Nat) : Rat) = 1 := by decide
+    grind
+  have h_ge_q : q ≤ h := by
+    have hp2 : 0 ≤ p * p := rat_sq_nonneg p
+    have hq2 : 0 ≤ q * q := rat_sq_nonneg q
+    have hpq : q ≤ p * q := by
+      have hm := Rat.mul_le_mul_of_nonneg_right hp_ge1 (by grind : (0 : Rat) ≤ q)
+      grind
+    simp only [h]
+    grind
+  have h_pos : (0 : Rat) < h := by grind
+  have h_ge1 : (1 : Rat) ≤ h := by grind
+  have h_ne0 : h ≠ 0 := by grind
+  have hh_ge_h : h ≤ h * h := by
+    have hm := Rat.mul_le_mul_of_nonneg_right h_ge1 (by grind : (0 : Rat) ≤ h)
+    grind
+  have h4_lt_eps_hh : 4 < ε * (h * h) := by
+    have h4_lt_eps_n : 4 < ε * (n : Rat) := by
+      have hm := Rat.mul_lt_mul_of_pos_left hn hε
+      have hc : ε * (4 / ε) = 4 := by grind
+      rwa [hc] at hm
+    have h_gt_n : (n : Rat) < h * h := by grind
+    have hm := Rat.mul_lt_mul_of_pos_left h_gt_n hε
+    grind
+  have hdef_lt_eps : 4 / (h * h) < ε := by
+    have hhh_pos : (0 : Rat) < h * h := Rat.mul_pos h_pos h_pos
+    exact (rat_div_lt_iff hhh_pos).mpr (by grind)
+  have hdef_pos : (0 : Rat) < 4 / (h * h) :=
+    rat_div_pos (by grind) (Rat.mul_pos h_pos h_pos)
+  have hunit : (a / h) * (a / h) + (b / h) * (b / h) = 1 := by
+    have hpyth : a * a + b * b = h * h := by simp only [a, b, h]; grind
+    grind
+  rcases spooky_diagonal_chsh_defect hunit with ⟨hb1, hb2, _, _, hS2⟩
+  have hdiff_sq : (a / h - b / h) * (a / h - b / h) = 1 / (h * h) := by
+    have hab : a - b = p * p - 2 * q * q := by simp only [a, b]; grind
+    have hsq1 : (a - b) * (a - b) = 1 := by rw [hab]; exact hpell
+    grind
+  have hS2_exact :
+      singletCHSH qI qJ (diagDirPos (a / h) (b / h)) (diagDirNeg (a / h) (b / h)) *
+        singletCHSH qI qJ (diagDirPos (a / h) (b / h)) (diagDirNeg (a / h) (b / h)) =
+      8 - 4 / (h * h) := by
+    have h4 : 4 * (a / h - b / h) * (a / h - b / h) =
+        4 * ((a / h - b / h) * (a / h - b / h)) := by grind
+    rw [hS2, h4, hdiff_sq]
+    grind
+  exact ⟨diagDirPos (a / h) (b / h), diagDirNeg (a / h) (b / h),
+    hb1, hb2, by rw [hS2_exact]; grind, by rw [hS2_exact]; grind⟩
 
 -- =====================================================================
 -- 4. EXACT NO-SIGNALING & FLAT-SPACE GLOBAL-"NOW" CAUSAL CONSISTENCY
@@ -881,7 +1012,8 @@ theorem spookyRuleSystem_flatSpaceAcyclic_independent :
 #print axioms qDot_cauchy_schwarz_3d
 #print axioms qNorm2_parallelogram
 #print axioms spooky_tsirelson_ceiling
-#print axioms spooky_tsirelson_peak_attained
+#print axioms spooky_diagonal_chsh_defect
+#print axioms spooky_tsirelson_rat_approach
 
 -- Section 4: Exact No-Signaling & Flat-Space Global-"Now" Causal Consistency
 #print axioms spooky_no_signaling_bob

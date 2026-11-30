@@ -12,14 +12,19 @@
     1. Section 1 — 3D Solid Angle Derives `1/r²` Without Postulating `1/r²` (Zero Singularity!):
        - Exact rational half-angle parametrization `t = tan(θ/2)` (`sinHalfParam`, `cosHalfParam`,
          `half_angle_pythagoras`: `sin²θ + cos²θ = 1`).
-       - Exact rational solid-angle fraction `solidAngleFrac t := t² / (1 + t²) = (1 - cos θ)/2`:
-         • Far-field exact `1/r²` derivation (`solidAngleFrac_farField_exact`,
-           `solidAngleFrac_farField_remainder`): `solidAngleFrac (R / (2 r)) = R² / (4 r² + R²)`,
-           matching `R² / (4 r²)` with exact remainder `-R⁴ / (4 r² (4 r² + R²))`.
-         • Zero contact singularity (`solidAngleFrac_bounds`, `solidAngleFrac_contact`):
-           `0 ≤ solidAngleFrac t < 1` everywhere, and `solidAngleFrac 1 = 1/2` (finite half-sky).
-         • Exact sphere-horizon companion (`sphere_solid_angle_exact`): for `c² + s² = 1`,
-           `(1 - c) / 2 = s² / (2 (1 + c))`.
+       - Exact rational solid-angle fraction `solidAngleFrac t := t² / (1 + t²) = (1 - cos θ)/2`
+         and exact sphere-horizon solid angle `sphereSolidAngleFrac c := (1 - c) / 2` for
+         `s = sin θ = R / r` and `c = cos θ` (`c² + s² = 1`, `0 ≤ c ≤ 1`, `t = s / (1 + c)`):
+         • Exact half-angle bridge (`sphereSolidAngleFrac_eq_solidAngleFrac`, `sphere_solid_angle_exact`):
+           `solidAngleFrac (s / (1 + c)) = sphereSolidAngleFrac c = s² / (2 (1 + c))`.
+         • Exact positive far-field `1/r²` remainder (`sphereSolidAngleFrac_farField_remainder`,
+           `sphereSolidAngleFrac_farField_pos_and_bounds`):
+           `sphereSolidAngleFrac c - s² / 4 = s⁴ / (4 (1 + c)²) > 0`, bounded strictly in
+           `[s⁴ / 16, s⁴ / 4]` — matching `R² / (4 r²)` with exact POSITIVE `+R⁴ / (16 r⁴)`
+           leading correction as `c → 1`!
+         • Zero contact singularity (`solidAngleFrac_bounds`, `solidAngleFrac_contact`,
+           `sphereSolidAngleFrac_bounds`, `sphereSolidAngleFrac_contact`):
+           `0 ≤ sphereSolidAngleFrac c ≤ 1/2` everywhere, hitting exact `1/2` at contact `r = R` (`s = 1, c = 0`).
        - Exact `d`-dimensional angular flux spreading (`fluxDensity`): `d = 3 → 1/r²`,
          `d = 2 → 1/r`, `d = 1` (collimated tube) `→ const`.
        - Negative Control #1 (`planar_2d_const_speed`, `planar_2d_breaks_kepler_third_law`):
@@ -83,8 +88,8 @@ def cosHalfParam (t : Rat) : Rat := (1 - t * t) / (1 + t * t)
 /-- Exact rational 3D solid-angle sky fraction `Ω / (4π) = (1 - cos θ) / 2 = t² / (1 + t²)`. -/
 def solidAngleFrac (t : Rat) : Rat := (t * t) / (1 + t * t)
 
-/-- Point-particle far-field `1/r²` solid-angle approximation `R² / (4 r²)`. -/
-def farFieldInvSq (R r : Rat) : Rat := (R * R) / (4 * r * r)
+/-- Exact sphere-horizon solid-angle sky fraction `Ω / (4π) = (1 - c) / 2` for `c = cos θ = √(1 - (R/r)²)`. -/
+def sphereSolidAngleFrac (c : Rat) : Rat := (1 - c) / 2
 
 theorem one_add_sq_pos (t : Rat) : (0 : Rat) < 1 + t * t := by
   have hsq := rat_sq_nonneg t
@@ -106,52 +111,94 @@ theorem solidAngleFrac_eq_half_one_sub_cos (t : Rat) :
 
 /-- **Theorem 1c (Exact Sphere Solid-Angle Formula Without Square Roots):**
     For any `c = cos θ` and `s = sin θ = R / r` satisfying `c² + s² = 1` and `1 + c ≠ 0`,
-    the exact solid-angle sky fraction `(1 - c) / 2` equals `s² / (2 (1 + c))`:
-    it equals `1/2` at contact (`s = 1, c = 0`) and `s² / 4 = R² / (4 r²)` as `c → 1`! -/
+    the exact solid-angle sky fraction `sphereSolidAngleFrac c = (1 - c) / 2` equals
+    `s² / (2 (1 + c))`: exact `1/2` at contact (`s = 1, c = 0`) and `s² / 4 = R² / (4 r²)` as `c → 1`! -/
 theorem sphere_solid_angle_exact {s c : Rat} (hpyth : c * c + s * s = 1) (hc : 1 + c ≠ 0) :
-    (1 - c) / 2 = (s * s) / (2 * (1 + c)) := by
+    sphereSolidAngleFrac c = (s * s) / (2 * (1 + c)) := by
+  unfold sphereSolidAngleFrac
   grind
 
-/-- **Theorem 1d (Far-Field Exact `1/r²` Derivation From 3D Solid Angle):**
-    Setting `t = R / (2 r)` gives `solidAngleFrac (R / (2 r)) = R² / (4 r² + R²)`. -/
-theorem solidAngleFrac_farField_exact {R r : Rat} (hr : r ≠ 0) :
-    solidAngleFrac (R / (2 * r)) = (R * R) / (4 * r * r + R * R) := by
-  unfold solidAngleFrac
-  have hr2 : 0 < r * r := by
-    by_cases h : 0 < r
-    · exact Rat.mul_pos h h
-    · have hn : 0 < -r := by grind
-      have hsq := Rat.mul_pos hn hn
+/-- **Theorem 1d (Exact Half-Angle Bridge `t = tan(θ/2) = s / (1 + c)`):**
+    Plugging the exact half-angle tangent `t = s / (1 + c)` (NOT the truncated `s / 2`!)
+    into `solidAngleFrac t = t² / (1 + t²)` recovers `sphereSolidAngleFrac c = (1 - c) / 2`
+    identically — matching both the far-field `1/r²` limit AND exact `1/2` at contact `r = R`! -/
+theorem sphereSolidAngleFrac_eq_solidAngleFrac {s c : Rat}
+    (hpyth : c * c + s * s = 1) (hc : 1 + c ≠ 0) :
+    solidAngleFrac (s / (1 + c)) = sphereSolidAngleFrac c := by
+  unfold solidAngleFrac sphereSolidAngleFrac
+  have hd : 1 + (s / (1 + c)) * (s / (1 + c)) ≠ 0 := by
+    have := one_add_sq_pos (s / (1 + c)); grind
+  grind
+
+/-- **Theorem 1e (Exact POSITIVE Far-Field `1/r²` Remainder for a 3D Sphere):**
+    For `s = R / r` and `c = cos θ` satisfying `c² + s² = 1` and `1 + c ≠ 0`:
+      `sphereSolidAngleFrac c - s² / 4 = s⁴ / (4 (1 + c)²)`.
+    Because `1 + c → 2` as `r / R → ∞`, the exact leading correction is strictly POSITIVE
+    `+R⁴ / (16 r⁴)` (the true curved sphere subtends strictly MORE solid angle than the flat
+    far-field disk `π R² / r²`!) and hits `1/2 - 1/4 = +1/4` at contact `r = R` (`s = 1, c = 0`)! -/
+theorem sphereSolidAngleFrac_farField_remainder {s c : Rat}
+    (hpyth : c * c + s * s = 1) (hc : 1 + c ≠ 0) :
+    sphereSolidAngleFrac c - (s * s) / 4 = (s * s * s * s) / (4 * (1 + c) * (1 + c)) := by
+  unfold sphereSolidAngleFrac
+  have hd : 4 * (1 + c) * (1 + c) ≠ 0 := by grind
+  grind
+
+/-- **Theorem 1e' (Strict Positivity & Two-Sided Far-Field Bounds `[s⁴/16, s⁴/4]`):**
+    For every physical sphere outside contact (`0 < s`, `0 ≤ c ≤ 1`, `c² + s² = 1`), the
+    remainder `sphereSolidAngleFrac c - s² / 4` is strictly positive and sandwiched cleanly in
+      `s⁴ / 16 ≤ sphereSolidAngleFrac c - s² / 4 ≤ s⁴ / 4`! -/
+theorem sphereSolidAngleFrac_farField_pos_and_bounds {s c : Rat}
+    (hpyth : c * c + s * s = 1) (hs : 0 < s) (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
+    0 < sphereSolidAngleFrac c - (s * s) / 4 ∧
+    (s * s * s * s) / 16 ≤ sphereSolidAngleFrac c - (s * s) / 4 ∧
+    sphereSolidAngleFrac c - (s * s) / 4 ≤ (s * s * s * s) / 4 := by
+  have hcne : 1 + c ≠ 0 := by grind
+  rw [sphereSolidAngleFrac_farField_remainder hpyth hcne]
+  have hs2 : 0 < s * s := Rat.mul_pos hs hs
+  have hs4 : 0 < s * s * s * s := by
+    have := Rat.mul_pos hs2 hs2
+    have heq : (s * s) * (s * s) = s * s * s * s := by grind
+    rwa [heq] at this
+  have hden_pos : 0 < 4 * (1 + c) * (1 + c) := by
+    have h1c : 0 < 1 + c := by grind
+    have := Rat.mul_pos h1c h1c
+    grind
+  have hden_ge4 : (4 : Rat) ≤ 4 * (1 + c) * (1 + c) := by
+    have h1 : (1 : Rat) ≤ (1 + c) * (1 + c) := by
+      have hm := Rat.mul_le_mul_of_nonneg_left (by grind : (1 : Rat) ≤ 1 + c) (by grind : (0 : Rat) ≤ 1 + c)
       grind
-  have hR2 : 0 ≤ R * R := rat_sq_nonneg R
-  have hden1 : 1 + (R / (2 * r)) * (R / (2 * r)) ≠ 0 := by
-    have := one_add_sq_pos (R / (2 * r)); grind
-  have hden2 : 4 * r * r + R * R ≠ 0 := by grind
-  grind
-
-/-- **Theorem 1e (Exact Far-Field `1/r²` Remainder):**
-    The exact difference between the 3D solid-angle fraction and the point-particle `1/r²` law
-    `R² / (4 r²)` is strictly `-R⁴ / (4 r² (4 r² + R²))` — matching `1/r²` to `O((R/r)⁴)` and
-    strictly bounding it from below! -/
-theorem solidAngleFrac_farField_remainder {R r : Rat} (hr : r ≠ 0) :
-    solidAngleFrac (R / (2 * r)) - farFieldInvSq R r =
-      -(R * R * R * R) / (4 * r * r * (4 * r * r + R * R)) := by
-  rw [solidAngleFrac_farField_exact hr]
-  unfold farFieldInvSq
-  have hr2 : 0 < r * r := by
-    by_cases h : 0 < r
-    · exact Rat.mul_pos h h
-    · have hn : 0 < -r := by grind
-      have hsq := Rat.mul_pos hn hn
+    grind
+  have hden_le16 : 4 * (1 + c) * (1 + c) ≤ 16 := by
+    have h4 : (1 + c) * (1 + c) ≤ 4 := by
+      have hm := Rat.mul_le_mul_of_nonneg_left (by grind : 1 + c ≤ 2) (by grind : (0 : Rat) ≤ 1 + c)
       grind
-  have hR2 : 0 ≤ R * R := rat_sq_nonneg R
-  have h4r2 : 4 * r * r ≠ 0 := by grind
-  have hsum : 4 * r * r + R * R ≠ 0 := by grind
-  grind
+    grind
+  refine ⟨rat_div_pos hs4 hden_pos, ?_, ?_⟩
+  · have hinv : (1 : Rat) / 16 ≤ 1 / (4 * (1 + c) * (1 + c)) := by
+      have h1 : (1 : Rat) / 16 * (4 * (1 + c) * (1 + c)) ≤ 1 := by grind
+      exact (rat_le_div_iff hden_pos).mpr h1
+    have hm := Rat.mul_le_mul_of_nonneg_left hinv (by grind : (0 : Rat) ≤ s * s * s * s)
+    have hl : s * s * s * s * (1 / 16) = (s * s * s * s) / 16 := by grind
+    have hr : s * s * s * s * (1 / (4 * (1 + c) * (1 + c))) =
+        (s * s * s * s) / (4 * (1 + c) * (1 + c)) := by grind
+    rwa [hl, hr] at hm
+  · have hinv : (1 : Rat) / (4 * (1 + c) * (1 + c)) ≤ 1 / 4 := by
+      have h1 : (1 : Rat) / (4 * (1 + c) * (1 + c)) * 4 ≤ 1 := by
+        have hmul := Rat.mul_le_mul_of_nonneg_right hden_ge4
+          (rat_div_nonneg (by grind : (0 : Rat) ≤ 1) hden_pos)
+        have hd0 : 4 * (1 + c) * (1 + c) ≠ 0 := by grind
+        grind
+      exact (rat_le_div_iff (by grind : (0 : Rat) < 4)).mpr h1
+    have hm := Rat.mul_le_mul_of_nonneg_left hinv (by grind : (0 : Rat) ≤ s * s * s * s)
+    have hl : s * s * s * s * (1 / (4 * (1 + c) * (1 + c))) =
+        (s * s * s * s) / (4 * (1 + c) * (1 + c)) := by grind
+    have hr : s * s * s * s * (1 / 4) = (s * s * s * s) / 4 := by grind
+    rwa [hl, hr] at hm
 
-/-- **Theorem 1f (Zero Contact Singularity — Bounded Everywhere & Finite `1/2` at Contact):**
-    For ALL `t : Rat`, `0 ≤ solidAngleFrac t < 1` (never blows up to `∞`!), and at contact
-    (`t = 1`, `θ = π/2`, `cos θ = 0`, `sin θ = 1`), `solidAngleFrac 1 = 1 / 2` (finite half-sky). -/
+/-- **Theorem 1f (Zero Contact Singularity — Bounded Everywhere & Exact `1/2` at Contact `r = R`):**
+    For ALL `t : Rat`, `0 ≤ solidAngleFrac t < 1` (never blows up to `∞`!), for ALL `0 ≤ c ≤ 1`,
+    `0 ≤ sphereSolidAngleFrac c ≤ 1 / 2`, and at exact sphere contact (`r = R`, `s = 1`, `c = 0`,
+    `t = s / (1 + c) = 1`), `sphereSolidAngleFrac 0 = solidAngleFrac 1 = 1 / 2` (finite half-sky). -/
 theorem solidAngleFrac_bounds (t : Rat) :
     0 ≤ solidAngleFrac t ∧ solidAngleFrac t < 1 := by
   unfold solidAngleFrac
@@ -160,9 +207,21 @@ theorem solidAngleFrac_bounds (t : Rat) :
   refine ⟨rat_div_nonneg hsq hden, ?_⟩
   exact (rat_div_lt_iff hden).mpr (by grind)
 
+theorem sphereSolidAngleFrac_bounds {c : Rat} (hc0 : 0 ≤ c) (hc1 : c ≤ 1) :
+    0 ≤ sphereSolidAngleFrac c ∧ sphereSolidAngleFrac c ≤ 1 / 2 := by
+  unfold sphereSolidAngleFrac
+  exact ⟨by grind, by grind⟩
+
 theorem solidAngleFrac_contact :
     sinHalfParam 1 = 1 ∧ cosHalfParam 1 = 0 ∧ solidAngleFrac 1 = 1 / 2 := by
   unfold sinHalfParam cosHalfParam solidAngleFrac
+  refine ⟨by grind, by grind, by grind⟩
+
+theorem sphereSolidAngleFrac_contact :
+    (0 : Rat) * 0 + 1 * 1 = 1 ∧
+    sphereSolidAngleFrac 0 = 1 / 2 ∧
+    solidAngleFrac (1 / (1 + 0)) = 1 / 2 := by
+  unfold sphereSolidAngleFrac solidAngleFrac
   refine ⟨by grind, by grind, by grind⟩
 
 /-- Exact conserved flux density `Φ / r^(d - 1)` across a `d`-dimensional sphere. -/
@@ -704,7 +763,7 @@ abbrev angleRuleSystem : Kernel.Rules.RuleSystem.{0, 0} AngleJudgment where
   step
     | .solidAngleFarField =>
         Kernel.Rules.axiomSchemaRule fun j =>
-          ∃ (R r : Rat), r ≠ 0 ∧ j = .solidAngleInvSq R r
+          ∃ (s c : Rat), 0 < s ∧ 0 ≤ c ∧ c ≤ 1 ∧ c * c + s * s = 1 ∧ j = .solidAngleInvSq s c
     | .planar2DBreaksKepler =>
         Kernel.Rules.axiomSchemaRule fun j =>
           ∃ (k GM a₁ a₂ : Rat),
@@ -730,11 +789,12 @@ abbrev angleRuleSystem : Kernel.Rules.RuleSystem.{0, 0} AngleJudgment where
 theorem angleRuleSystem_sound {j : AngleJudgment}
     (hd : Kernel.Rules.Derives angleRuleSystem j) :
     match j with
-    | .solidAngleInvSq R r =>
-        solidAngleFrac (R / (2 * r)) - farFieldInvSq R r =
-          -(R * R * R * R) / (4 * r * r * (4 * r * r + R * R)) ∧
-        0 ≤ solidAngleFrac (R / (2 * r)) ∧ solidAngleFrac (R / (2 * r)) < 1 ∧
-        solidAngleFrac 1 = 1 / 2
+    | .solidAngleInvSq s c =>
+        sphereSolidAngleFrac c - (s * s) / 4 = (s * s * s * s) / (4 * (1 + c) * (1 + c)) ∧
+        0 < sphereSolidAngleFrac c - (s * s) / 4 ∧
+        (s * s * s * s) / 16 ≤ sphereSolidAngleFrac c - (s * s) / 4 ∧
+        0 ≤ sphereSolidAngleFrac c ∧ sphereSolidAngleFrac c ≤ 1 / 2 ∧
+        sphereSolidAngleFrac 0 = 1 / 2
     | .planarBreaksKep k GM a₁ a₂ =>
         keplerPeriodSq2D k a₂ / keplerPeriodSq2D k a₁ ≠
           keplerPeriodSq3D GM a₂ / keplerPeriodSq3D GM a₁
@@ -757,11 +817,12 @@ theorem angleRuleSystem_sound {j : AngleJudgment}
   | step i h _ _ =>
       cases i with
       | solidAngleFarField =>
-          rcases h with ⟨_, R, r, hr, rfl⟩
-          exact ⟨solidAngleFrac_farField_remainder hr,
-                 (solidAngleFrac_bounds (R / (2 * r))).1,
-                 (solidAngleFrac_bounds (R / (2 * r))).2,
-                 solidAngleFrac_contact.2.2⟩
+          rcases h with ⟨_, s, c, hs, hc0, hc1, hpyth, rfl⟩
+          have hcne : 1 + c ≠ 0 := by grind
+          have hpos := sphereSolidAngleFrac_farField_pos_and_bounds hpyth hs hc0 hc1
+          have hbd := sphereSolidAngleFrac_bounds hc0 hc1
+          exact ⟨sphereSolidAngleFrac_farField_remainder hpyth hcne,
+                 hpos.1, hpos.2.1, hbd.1, hbd.2, sphereSolidAngleFrac_contact.2.1⟩
       | planar2DBreaksKepler =>
           rcases h with ⟨_, k, GM, a₁, a₂, hk, hGM, ha₁, ha₂, hne, rfl⟩
           exact (planar_2d_breaks_kepler_third_law hk hGM ha₁ ha₂ hne).2.2
@@ -785,10 +846,11 @@ theorem angleRuleSystem_sound {j : AngleJudgment}
           have hh := harmonic_dipole_quad_vdw_hierarchy h0 h1
           exact ⟨hh.1, hh.2.1, hh.2.2, harmonic_contact_turn_on 6⟩
 
-theorem angleRuleSystem_solidAngle_derives (R : Rat) {r : Rat} (hr : r ≠ 0) :
-    Kernel.Rules.Derives angleRuleSystem (.solidAngleInvSq R r) :=
+theorem angleRuleSystem_solidAngle_derives {s c : Rat}
+    (hs : 0 < s) (hc0 : 0 ≤ c) (hc1 : c ≤ 1) (hpyth : c * c + s * s = 1) :
+    Kernel.Rules.Derives angleRuleSystem (.solidAngleInvSq s c) :=
   Kernel.Rules.Derives.step (S := angleRuleSystem) .solidAngleFarField
-    ⟨rfl, R, r, hr, rfl⟩ (fun _ hp => False.elim hp)
+    ⟨rfl, s, c, hs, hc0, hc1, hpyth, rfl⟩ (fun _ hp => False.elim hp)
 
 theorem angleRuleSystem_planarBreaksKep_derives {k GM a₁ a₂ : Rat}
     (hk : 0 < k) (hGM : 0 < GM) (ha₁ : 0 < a₁) (ha₂ : 0 < a₂) (hne : a₁ ≠ a₂) :
@@ -824,7 +886,8 @@ theorem angleRuleSystem_harmonicTurnOn_derives {ε : Rat} (h0 : 0 < ε) (h1 : ε
 /-- **Theorem 5b (Strict Independence of `solidAngleFarField`):** -/
 theorem angleRuleSystem_solidAngleFarField_independent :
     Kernel.Rules.Independent angleRuleSystem .solidAngleFarField := by
-  refine ⟨.solidAngleInvSq 1 10, angleRuleSystem_solidAngle_derives 1 (by grind), ?_⟩
+  refine ⟨.solidAngleInvSq (3 / 5) (4 / 5),
+          angleRuleSystem_solidAngle_derives (by grind) (by grind) (by grind) (by grind), ?_⟩
   intro hd
   cases hd with
   | step r hstep _ =>
@@ -855,7 +918,7 @@ theorem angleRuleSystem_planar2DBreaksKepler_independent :
       simp only [Kernel.Rules.RuleSystem.without] at hstep
       cases hr : r.val with
       | solidAngleFarField =>
-          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, heq⟩; cases heq
+          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, heq⟩; cases heq
       | planar2DBreaksKepler => exact r.property hr
       | opaqueViolatesEP =>
           rw [hr] at hstep
@@ -879,7 +942,7 @@ theorem angleRuleSystem_opaqueViolatesEP_independent :
       simp only [Kernel.Rules.RuleSystem.without] at hstep
       cases hr : r.val with
       | solidAngleFarField =>
-          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, heq⟩; cases heq
+          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, heq⟩; cases heq
       | planar2DBreaksKepler =>
           rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, _, _, _, heq⟩; cases heq
       | opaqueViolatesEP => exact r.property hr
@@ -901,7 +964,7 @@ theorem angleRuleSystem_quaternionReflection_independent :
       simp only [Kernel.Rules.RuleSystem.without] at hstep
       cases hr : r.val with
       | solidAngleFarField =>
-          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, heq⟩; cases heq
+          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, heq⟩; cases heq
       | planar2DBreaksKepler =>
           rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, _, _, _, heq⟩; cases heq
       | opaqueViolatesEP =>
@@ -925,7 +988,7 @@ theorem angleRuleSystem_sandwichUnifiesDipoleDarwin_independent :
       simp only [Kernel.Rules.RuleSystem.without] at hstep
       cases hr : r.val with
       | solidAngleFarField =>
-          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, heq⟩; cases heq
+          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, heq⟩; cases heq
       | planar2DBreaksKepler =>
           rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, _, _, _, heq⟩; cases heq
       | opaqueViolatesEP =>
@@ -948,7 +1011,7 @@ theorem angleRuleSystem_harmonicHierarchy_independent :
       simp only [Kernel.Rules.RuleSystem.without] at hstep
       cases hr : r.val with
       | solidAngleFarField =>
-          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, heq⟩; cases heq
+          rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, heq⟩; cases heq
       | planar2DBreaksKepler =>
           rw [hr] at hstep; rcases hstep with ⟨_, _, _, _, _, _, _, _, _, _, heq⟩; cases heq
       | opaqueViolatesEP =>
@@ -969,10 +1032,13 @@ theorem angleRuleSystem_harmonicHierarchy_independent :
 #print axioms half_angle_pythagoras
 #print axioms solidAngleFrac_eq_half_one_sub_cos
 #print axioms sphere_solid_angle_exact
-#print axioms solidAngleFrac_farField_exact
-#print axioms solidAngleFrac_farField_remainder
+#print axioms sphereSolidAngleFrac_eq_solidAngleFrac
+#print axioms sphereSolidAngleFrac_farField_remainder
+#print axioms sphereSolidAngleFrac_farField_pos_and_bounds
 #print axioms solidAngleFrac_bounds
+#print axioms sphereSolidAngleFrac_bounds
 #print axioms solidAngleFrac_contact
+#print axioms sphereSolidAngleFrac_contact
 #print axioms fluxDensity_dimensions
 #print axioms flux_conserved_d
 #print axioms planar_2d_const_speed

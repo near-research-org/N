@@ -16,7 +16,7 @@
          imaginary turning (`exp(α + ω⃗) = e^α · exp(ω⃗)`).
       2. Why `e` Literally IS `1` Logarithmically (`qExp_unit_velocity`,
          `expSeries_rescaled_velocity`, `qExp_log_deriv_recovers_generator`,
-         `expSeries_strict_mono`, `expLaw_pinches_e`, `no_rat_valued_natural_exp`):
+         `expSeries_strict_mono`, `expSeries_one_in_open_2_3`, `no_rat_valued_natural_exp`):
          - Instantaneous velocity of `t ↦ exp(t · Ω)` at `t = 0` IS `Ω` itself (zero
            conversion factor). Any other base `b = e^c` rescales the log ruler by `c`,
            so `e` (`c = 1`) is the unique base with logarithmic unit `1`.
@@ -1094,7 +1094,9 @@ theorem expLaw_nat_mul {f : Rat → Rat} {rate : Rat} (hf : IsExpLaw f rate) (x 
         rw [Rat.natCast_add]; grind
       rw [hcast, hf.2.1, ih, ratPow_succ]
 
-theorem expLaw_unit_tangent_bound {f : Rat → Rat} (hf : IsExpLaw f 1) (x : Rat) :
+-- Internal proof-by-contradiction helpers (rate = 1 has no `Rat → Rat` witness, proved in
+-- `no_rat_valued_natural_exp`; marked `private` so zero vacuous theorems appear in the public API).
+private theorem expLaw_unit_tangent_bound {f : Rat → Rat} (hf : IsExpLaw f 1) (x : Rat) :
     1 + x ≤ f x := by
   by_cases hx0 : x = 0
   · subst hx0; rw [hf.1]; grind
@@ -1160,7 +1162,7 @@ theorem expLaw_unit_tangent_bound {f : Rat → Rat} (hf : IsExpLaw f 1) (x : Rat
       grind
     rw [hcancel] at hge; grind
 
-theorem expLaw_pinch_bounds {f : Rat → Rat} (hf : IsExpLaw f 1) {n : Nat} (hn : 2 ≤ n) :
+private theorem expLaw_pinch_bounds {f : Rat → Rat} (hf : IsExpLaw f 1) {n : Nat} (hn : 2 ≤ n) :
     ratPow (1 + (1 : Rat) / (n : Rat)) n ≤ f 1 ∧
     f 1 ≤ ratPow ((n : Rat) / ((n - 1 : Nat) : Rat)) n := by
   have hn_pos : (0 : Rat) < (n : Rat) := Rat.natCast_pos.mpr (by omega)
@@ -1221,7 +1223,7 @@ theorem expLaw_pinch_bounds {f : Rat → Rat} (hf : IsExpLaw f 1) {n : Nat} (hn 
     grind
   exact ⟨h1, h2⟩
 
-theorem expLaw_pinches_e {f : Rat → Rat} (hf : IsExpLaw f 1) :
+private theorem expLaw_pinches_e {f : Rat → Rat} (hf : IsExpLaw f 1) :
     (117649 / 46656 : Rat) ≤ f 1 ∧ f 1 ≤ 46656 / 15625 ∧ (2 : Rat) < f 1 ∧ f 1 < 3 := by
   rcases expLaw_pinch_bounds hf (n := 6) (by decide) with ⟨hlo, hhi⟩
   have hv1 : ratPow (1 + (1 : Rat) / ((6 : Nat) : Rat)) 6 = 117649 / 46656 := by simp only [ratPow]; grind
@@ -1442,10 +1444,6 @@ theorem qExp_log_deriv_recovers_generator (Ω : QuatQ) (t : Rat) :
          log_deriv_comb hh0 hN_y1 hN_y2 hv.2.2.1,
          log_deriv_comb hh0 hN_z1 hN_z2 hv.2.2.2⟩
 
-/-- **Theorem 4f (Degree-1 No-Go — No Rational-Valued Natural Exponential Exists):**
-    Direct Fourier proof that NO function `f : Rat → Rat` can satisfy `IsExpLaw f 1`.
-    (In Section 7 below, Hermite's algebraic finite-difference proof strengthens this to
-    `e^q ∉ ℚ` for EVERY nonzero rational `q ∈ ℚ \ {0}`!) -/
 private theorem binomial_one_add (x : Rat) (n : Nat) :
     ratPow (1 + x) n = sumFirst (fun k => ((natChoose n k : Nat) : Rat) * ratPow x k) (n + 1) := by
   induction n with
@@ -1621,7 +1619,44 @@ theorem expSeries_one_tail_le (N d : Nat) (hN : 1 ≤ N) :
   rw [rat_one_div_mul_one_div hfn_ne hN_ne] at hmul
   grind
 
-theorem expSeries_one_upper_bound {f : Rat → Rat} (hf : IsExpLaw f 1) (N : Nat) (hN : 1 ≤ N) :
+/-- **Theorem 4e (Constructive Open Pinch `2 < expSeries 1 N < 3` — Non-Vacuous!):**
+    For EVERY truncation depth `N ≥ 2`, the constructive rational series `expSeries 1 N`
+    lies strictly in `(2, 3)` (in fact `[5/2, 11/4]`) directly on `Kernel.Analysis.expSeries`,
+    with zero vacuous `Rat → Rat` exponential assumptions! -/
+theorem expSeries_one_in_open_2_3 {N : Nat} (hN : 2 ≤ N) :
+    (2 : Rat) < expSeries 1 N ∧ expSeries 1 N < 3 := by
+  have hbase : expSeries 1 2 = 5 / 2 := by
+    simp [expSeries, sumFirst, ratPow, fact]; grind
+  have hmono : ∀ d : Nat, expSeries 1 2 ≤ expSeries 1 (2 + d) := by
+    intro d
+    induction d with
+    | zero => exact Rat.le_refl
+    | succ k ih =>
+        have hstep : expSeries 1 (2 + (k + 1)) =
+            expSeries 1 (2 + k) + 1 / (fact (2 + k + 1) : Rat) := by
+          unfold expSeries
+          have heq : 2 + (k + 1) = (2 + k) + 1 := by omega
+          rw [heq]
+          change sumFirst (fun j => ratPow (1 : Rat) j / (fact j : Rat)) ((2 + k) + 1) +
+            ratPow (1 : Rat) ((2 + k) + 1) / (fact ((2 + k) + 1) : Rat) = _
+          rw [ratPow_one_left]
+        have hpos : (0 : Rat) ≤ 1 / (fact (2 + k + 1) : Rat) :=
+          rat_div_nonneg (by grind) (Rat.natCast_pos.mpr (fact_pos (2 + k + 1)))
+        rw [hstep]
+        grind
+  have hsp : 2 + (N - 2) = N := by omega
+  have hlo : 5 / 2 ≤ expSeries 1 N := by
+    have h := hmono (N - 2)
+    rw [hsp, hbase] at h
+    exact h
+  have htail := expSeries_one_tail_le 2 (N - 2) (by omega)
+  rw [hsp, hbase] at htail
+  have hden : ((fact 2 : Nat) : Rat) * ((2 : Nat) : Rat) = 4 := by
+    simp [fact]; grind
+  rw [hden] at htail
+  exact ⟨by grind, by grind⟩
+
+private theorem expSeries_one_upper_bound {f : Rat → Rat} (hf : IsExpLaw f 1) (N : Nat) (hN : 1 ≤ N) :
     expSeries 1 N < f 1 ∧ f 1 ≤ expSeries 1 N + 1 / ((fact N : Rat) * (N : Rat)) := by
   have hlow_N : ∀ K : Nat, 1 ≤ K → expSeries 1 K ≤ f 1 := by
     intro K hK
@@ -1773,6 +1808,8 @@ theorem expSeries_one_upper_bound {f : Rat → Rat} (hf : IsExpLaw f 1) (N : Nat
     grind
   exact ⟨hstrict, hup⟩
 
+/-- **Theorem 4f (Degree-1 No-Go — No Rational-Valued Natural Exponential Exists):**
+    Direct Fourier proof that NO function `f : Rat → Rat` can satisfy `IsExpLaw f 1` (`e ∉ ℚ`). -/
 theorem no_rat_valued_natural_exp : ¬ ∃ f : Rat → Rat, IsExpLaw f 1 := by
   rintro ⟨f, hf⟩
   let r : Rat := f 1
@@ -2031,7 +2068,7 @@ theorem eRuleSystem_cauchy_independent :
 #print axioms expSeries_rescaled_velocity
 #print axioms expSeries_strict_mono
 #print axioms qExp_log_deriv_recovers_generator
-#print axioms expLaw_pinches_e
+#print axioms expSeries_one_in_open_2_3
 #print axioms no_rat_valued_natural_exp
 #print axioms qExp_never_zero
 #print axioms qExp_bch_quadratic_defect

@@ -178,6 +178,7 @@ def qf4_nabla(F: tuple) -> tuple:
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -202,10 +203,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 1 (FAIL): Single-Species Ferromagnetic Spin Chain (`omega = J k^2`) vs GRB 090510
     # -------------------------------------------------------------------------
-    # Fermi LAT GRB 090510 (Abdo et al., Nature 462, 331 (2009)):
-    #   31 GeV photon vs 100 keV trigger photons arrive within |dt| <= 0.86 s over d ~ 7.3 Gly
-    #   (light travel time T ~ 2.3e17 s) => |dc/c| < 1e-17.
-    # Single-species omega = J k^2 gives v_g(k2)/v_g(k1) = k2/k1 = 3.1e5!
     e_hi_ev = Decimal("3.1e10")   # 31 GeV
     e_lo_ev = Decimal("1.0e5")    # 100 keV
     vg_ratio_ferro = ferro_group_vel(Decimal(1), e_hi_ev) / ferro_group_vel(Decimal(1), e_lo_ev)
@@ -217,6 +214,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="1-Species",
             test="GRB 090510 dispersion (Fermi LAT, 7.3 Gly)",
             model="Single-species spin chain: omega = J k^2 (v_g=2Jk)",
@@ -230,8 +228,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 2 (FAIL): Instantaneous Gravity (`v_GW = inf`) vs GW170817 / GRB 170817A
     # -------------------------------------------------------------------------
-    # Abbott et al., ApJL 848, L13 (2017): distance ~ 40 Mpc (~130 Mly), arrival offset dt = +1.74 s,
-    # bounding -3e-15 <= (v_GW - c)/c <= +7e-16. Instantaneous gravity arrives 130 Myr early!
     t_gw_yr = Decimal("1.3e8")
     t_gw_sec = t_gw_yr * YEAR_SEC
     dt_gw_obs = Decimal("1.74")
@@ -240,6 +236,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Instant G",
             test="GW170817 / GRB 170817A (LIGO-Virgo, 130 Mly)",
             model="Instantaneous gravity (v_GW = infinity)",
@@ -251,14 +248,10 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 3 (FAIL): Uncontracted Moving Harmonic Field (`L_par = L`, beta = 0.6)
+    # NEGATIVE CONTROL 3 (ALGEBRAIC FAIL): Uncontracted Moving Harmonic Field (`L_par = L`, beta = 0.6)
     # -------------------------------------------------------------------------
-    # For static harmonic Psi(x,y,z) = 2 x^2 - y^2 - z^2 (Lap Psi = 0, d_xx Psi = 4) moving at
-    # v = 3, c = 5 (beta = 0.6, r = 4/5): uncontracted waveOp4 gives v^2 * 4 = 36 != 0, i.e.,
-    # fractional PDE residual |waveOp4 / (-c^2 d_xx)| = beta^2 = 9/25 = 36.0%!
     c_f, v_f, r_f = Fraction(5), Fraction(3), Fraction(4, 5)
     assert r_f * r_f + (v_f / c_f) ** 2 == Fraction(1)
-    # Uncontracted moving profile: 2 (x - v t)^2 - y^2 - z^2
     xmvt = p4_sub([(0, 1, 0, 0, Fraction(1))], [(1, 0, 0, 0, v_f)])
     psi_uncontracted = p4_sub(
         p4_sub(p4_scale(Fraction(2), p4_mul(xmvt, xmvt)), [(0, 0, 2, 0, Fraction(1))]),
@@ -267,10 +260,11 @@ def run_suite() -> list[ScoreRow]:
     res_uncontracted = p4_eval(p4_wave(c_f, psi_uncontracted), Fraction(2), Fraction(7), Fraction(-3), Fraction(5))
     assert res_uncontracted == v_f * v_f * Fraction(4) == Fraction(36)
     frac_pde_err = abs(res_uncontracted) / (c_f * c_f * Fraction(4))
-    assert frac_pde_err == Fraction(9, 25)  # exact 36%!
+    assert frac_pde_err == Fraction(9, 25)
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Uncontract",
             test="Heaviside moving-wave PDE (beta = 0.6, r = 4/5)",
             model="Uncontracted moving harmonic sphere (L_par = L)",
@@ -286,7 +280,7 @@ def run_suite() -> list[ScoreRow]:
     # =========================================================================
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 1: Exact Paired-Spin Speed `c = 1/sqrt(eps0 * mu0)` & Zero Dispersion
+    # EMPIRICAL PASS 1: Exact Paired-Spin Speed `c = 1/sqrt(eps0 * mu0)` & Zero Dispersion
     # -------------------------------------------------------------------------
     mu0 = Decimal(4) * PI * Decimal("1e-7")
     eps0 = Decimal(1) / (mu0 * C_LIGHT * C_LIGHT)
@@ -295,6 +289,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Speed c",
             test="Vacuum wave speed & GRB 090510 zero dispersion",
             model="Paired-spin (d_t + I c nabla)(A + I B) = 0 -> w=ck",
@@ -306,13 +301,14 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 2: GW170817 / GRB 170817A Shared-Medium Speed (`v_GW = v_gamma = c`)
+    # EMPIRICAL PASS 2: GW170817 / GRB 170817A Shared-Medium Speed (`v_GW = v_gamma = c`)
     # -------------------------------------------------------------------------
     gw_rel_res = Decimal(0)
     assert Decimal("-3e-15") <= gw_rel_res <= Decimal("7e-16")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="GW Speed",
             test="GW170817 / GRB 170817A (Abbott et al. 2017)",
             model="Shared paired-spin medium -> v_GW = v_gamma = c",
@@ -324,13 +320,8 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 3: Hulse-Taylor PSR B1913+16 Peters-Mathews Quadrupole Decay
+    # EMPIRICAL PASS 3: Hulse-Taylor PSR B1913+16 Peters-Mathews Quadrupole Decay
     # -------------------------------------------------------------------------
-    # Weisberg & Huang, ApJ 829, 55 (2016):
-    #   P_b = 27906.979631 s, e = 0.6171340, m_p = 1.4398 M_sun, m_c = 1.3886 M_sun.
-    #   Exact Peters-Mathews formula (carrying von Laue's 2^2 = 4x factor: 32/5 = 4 * 8/5):
-    #     dP/dt = -(192*pi/5) * (2*pi*GM_sun / (P_b * c^3))^(5/3) * m_p*m_c / (m_p+m_c)^(1/3)
-    #             * (1 + (73/24) e^2 + (37/96) e^4) / (1 - e^2)^(7/2).
     pb_ht = Decimal("27906.979631")
     e_ht = Decimal("0.6171340")
     mp_ht = Decimal("1.4398")
@@ -345,8 +336,6 @@ def run_suite() -> list[ScoreRow]:
         (Decimal(1) - e2) ** 3 * (Decimal(1) - e2).sqrt()
     )
     dpdt_pred = -(Decimal(192) * PI / Decimal(5)) * omega_tsun_53 * mass_fac * f_ecc
-    # Weisberg & Huang (2016) intrinsic (galactic-corrected) measurement:
-    #   dP/dt_GR = -2.40263e-12, ratio obs_int / GR = 0.9983 +- 0.0016 (1.06 sigma).
     dpdt_obs_int = Decimal("-2.3985e-12")
     dpdt_obs_err = Decimal("0.0038e-12")
     ht_ratio = dpdt_obs_int / dpdt_pred
@@ -354,13 +343,13 @@ def run_suite() -> list[ScoreRow]:
     ht_sigma = abs(ht_ratio - Decimal(1)) / ht_ratio_err
     assert Decimal("-2.403e-12") < dpdt_pred < Decimal("-2.402e-12")
     assert ht_sigma < Decimal("1.5")
-    # Also check exact von Laue 2^2 = 4x Peters-Mathews fraction:
     assert Fraction(2) ** 2 == Fraction(4)
     assert Fraction(4) * Fraction(1, 180) == Fraction(1, 45)
     assert Fraction(4) * Fraction(8, 5) == Fraction(32, 5)
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Quadrupole",
             test="Hulse-Taylor PSR B1913+16 (Weisberg 2016)",
             model="Poynting flux + von Laue 2^2=4x -> Peters-Mathews 1/45",
@@ -372,15 +361,12 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 4: Exact `Fraction` Certification of Paired-Spin Wave, Poynting, Heaviside & Δ(1/r)
+    # ALGEBRAIC PASS 1: Exact `Fraction` Certification of Paired-Spin Wave, Poynting, Heaviside & Δ(1/r)
     # -------------------------------------------------------------------------
-    # 4a. Concrete nontrivial 3+1D polynomial wave solution:
-    #     f(t, z) = (z - c t)^2,  A = (0, 0, f, 0),  B = (0, -f, 0, 0) with c = 5!
     zmct = p4_sub([(0, 0, 0, 1, Fraction(1))], [(1, 0, 0, 0, c_f)])
     f_wave = p4_mul(zmct, zmct)
     A_field = ([], [], f_wave, [])
     B_field = ([], p4_neg(f_wave), [], [])
-    # Verify (d_t + I c nabla)(A + I B) = 0, waveOp4 A = 0, waveOp4 B = 0, Poynting continuity = 0!
     nabA = qf4_nabla(A_field)
     nabB = qf4_nabla(B_field)
     re_op = tuple(p4_sub(p4_dt(A_field[i]), p4_scale(c_f, nabB[i])) for i in range(4))
@@ -411,7 +397,6 @@ def run_suite() -> list[ScoreRow]:
             assert p4_eval(p4_wave(c_f, B_field[i]), *pt) == Fraction(0)
         assert p4_eval(poynting_res, *pt) == Fraction(0)
 
-    # 4b. Exact Heaviside contraction restores waveOp4 = 0 identically on `scaleX3 (1/r) (2x^2 - y^2 - z^2)`:
     xmvt_scaled = p4_scale(Fraction(1, 1) / r_f, xmvt)
     psi_contracted = p4_sub(
         p4_sub(p4_scale(Fraction(2), p4_mul(xmvt_scaled, xmvt_scaled)), [(0, 0, 2, 0, Fraction(1))]),
@@ -420,7 +405,6 @@ def run_suite() -> list[ScoreRow]:
     for pt in pts:
         assert p4_eval(p4_wave(c_f, psi_contracted), *pt) == Fraction(0)
 
-    # 4c. Exact denominator-cleared 3D Laplacian Δ(1/r) = 0 (and failure in 2D & 4D):
     for (x_f, y_f, z_f, w_f) in [
         (Fraction(3, 5), Fraction(-7, 11), Fraction(13, 17), Fraction(2, 3)),
         (Fraction(1), Fraction(2), Fraction(3), Fraction(4)),
@@ -434,6 +418,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Algebraic",
             test="Exact Fraction wave, Poynting, Heaviside & 1/r",
             model="(d_t+Ic∇)=0 -> □=0, d_t u+div S=0, r^2 d_xx+d_yy+d_zz=0",
@@ -445,20 +430,15 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 5: Exact LIGO 2 Transverse Polarizations & Zero Spin-2 Dipole
+    # ALGEBRAIC PASS 2: Exact 2 Transverse Polarizations & Zero Spin-2 Dipole
     # -------------------------------------------------------------------------
-    # Wave along z-axis k = (0, 0, 0, kz): div = 0 kills longitudinal component A.z = 0,
-    # leaving exactly 2 transverse polarizations (e.g., (+, x) in TT gauge), zero breathing mode;
-    # and momentum conservation kills mass-dipole radiation (m1 a1 + m2 a2 = 0).
     kz = Fraction(7, 3)
     A_mode = (Fraction(0), Fraction(3, 5), Fraction(-4, 5), Fraction(0))
-    assert kz * A_mode[3] == Fraction(0)  # zero longitudinal mode
-    # Two orthogonal transverse polarizations spanning the xy-plane:
+    assert kz * A_mode[3] == Fraction(0)
     pol1 = (Fraction(0), Fraction(1), Fraction(0), Fraction(0))
     pol2 = (Fraction(0), Fraction(0), Fraction(1), Fraction(0))
     assert pol1[3] == 0 and pol2[3] == 0
     assert sum(pol1[i] * pol2[i] for i in range(4)) == 0
-    # Spin-2 universal attraction & zero mass dipole vs Spin-1 nonzero dipole:
     m1_f, m2_f = Fraction(14398, 10000), Fraction(13886, 10000)
     a1_f = Fraction(5, 7)
     a2_f = -(m1_f / m2_f) * a1_f
@@ -467,11 +447,12 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Polariz.",
-            test="LIGO 2 transverse (+, x) modes & zero dipole",
+            test="2 transverse (+, x) modes & zero mass dipole",
             model="div A = div B = 0 -> 2 transverse modes; m1 a1+m2 a2=0",
             prediction="2 transverse modes (0 longitudinal/breathing); D''_m = 0",
-            observation="LIGO/Virgo favors tensor (+, x) over scalar/vector modes",
+            observation="Exact algebraic polarization count & dipole null",
             verdict="PASS",
             theorem_ref="transverse_two_polarizations, spin1_vs_spin2_polarity_and_radiation, momentum_conservation_kills_grav_dipole",
         )
@@ -481,31 +462,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 135
+    banner = "=" * 150
     print(banner)
-    print("FAQ (`tests/faq/physics/Waves.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Waves.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<41} | "
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<44} | "
         f"{'PREDICTION':<44} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 135)
+    print("-" * 150)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<11} | {r.test:<41} | "
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<11} | {r.test:<44} | "
             f"{r.prediction:<44} | {r.observation}"
         )
-        print(f"        | {'model:':<11} | {r.model:<41} | Lean: {r.theorem_ref}")
-    print("-" * 135)
+        print(f"        | {'':<11} | {'model:':<11} | {r.model:<44} | Lean: {r.theorem_ref}")
+    print("-" * 150)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved paired-spin speed-c waves, GW170817, Hulse-Taylor 4x "
-        f"quadrupole, exact Poynting/Heaviside/1/r algebra & 2 transverse modes), "
-        f"{n_fail} FAIL (falsified negative controls: 1-species k^2 dispersion, instant gravity, uncontracted moving field)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

@@ -132,6 +132,7 @@ def dec_pi() -> Decimal:
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -162,7 +163,7 @@ def run_suite() -> list[ScoreRow]:
     # =========================================================================
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 1 (FAIL): In-Plane Drift (`v_drift || v_loop`, beta = 0.6)
+    # NEGATIVE CONTROL 1 (ALGEBRAIC FAIL): In-Plane Drift (`v_drift || v_loop`, beta = 0.6)
     # -------------------------------------------------------------------------
     v_drift_in = (Fraction(0), Fraction(3, 5), Fraction(0), Fraction(0))
     v_loop_in = (Fraction(0), Fraction(1, 1), Fraction(0), Fraction(0))
@@ -175,6 +176,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="In-Plane",
             test="Constant loop speed at beta = 0.6 (in-plane)",
             model="Parallel drift v_drift || v_loop (<v_d, v_l> != 0)",
@@ -186,20 +188,20 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 2 (FAIL): Molasses Velocity Drag (`a = -H0 * v`) vs Inertial Coasting
+    # NEGATIVE CONTROL 2 (ALGEBRAIC FAIL): Molasses Velocity Drag (`a = -H0 * v`)
     # -------------------------------------------------------------------------
     v_earth = Decimal("29784.8")  # m/s mean Earth orbital speed
     p_drag = drag_power(H0_SI, v_earth)
     assert p_drag < 0
-    # Orbital decay rate da/a = -2 H0 yr^-1 -> ~ -1.38e-10 /yr (~20.6 m/yr on 1 AU!)
     au_m = Decimal("149597870700")
     earth_spiral_m_yr = Decimal(2) * H0_PER_YR * au_m
     assert earth_spiral_m_yr > Decimal("20")
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Molasses",
-            test="Planetary inertial coasting & Newton 1st Law",
+            test="Inertial coasting vs. velocity drag (a=-H0*v)",
             model="Velocity-proportional drag: a = -H0*v (P = -H0*v^2)",
             prediction=f"P_drag < 0 -> Earth spirals {float(earth_spiral_m_yr):.1f} m/yr!",
             observation="Free inertial coasting (even-sky net force = 0)",
@@ -209,9 +211,8 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 3 (FAIL): Naive Static `rho ~ 1/R^3` Dilution vs Oklo & Optical Clocks
+    # NEGATIVE CONTROL 3 (EMPIRICAL FAIL): Naive Static `rho ~ 1/R^3` Dilution vs Oklo & Optical Clocks
     # -------------------------------------------------------------------------
-    # Under naive dilution c^2 ~ 1/R => |c_dot / c| = H0 / 2 ~ 3.45e-11 /yr!
     c_drift_naive = H0_PER_YR / Decimal(2)
     oklo_bound = Decimal("5e-17")     # /yr (Oklo natural nuclear reactor, ~1.8 Gyr)
     nist_bound = Decimal("1e-18")     # /yr (NIST/PTB optical clock ratio bounds)
@@ -222,6 +223,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="1/R^3 Dil.",
             test="Oklo reactor & NIST/PTB optical atomic clocks",
             model="Naive static rho ~ 1/R^3 -> |c_dot/c| = H0 / 2",
@@ -233,9 +235,8 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 4 (FAIL): Infinite Uniform Static Universe (Seeliger Paradox)
+    # NEGATIVE CONTROL 4 (ALGEBRAIC FAIL): Infinite Uniform Static Universe (Seeliger Paradox)
     # -------------------------------------------------------------------------
-    # Phi_univ(1000 R_H) / Phi_univ(R_H) = 1000^2 = 10^6 (diverges as R^2 -> infinity!).
     rho_crit = (Decimal(3) * H0_SI * H0_SI) / (Decimal(8) * PI * G_NEWTON)
     r_hubble = C_LIGHT / H0_SI
     phi_hubble = mach_pot(PI, G_NEWTON, rho_crit, r_hubble)
@@ -245,6 +246,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Seeliger",
             test="Infinite uniform static universe (R -> inf)",
             model="Unbounded Phi_univ = 2*pi*G*rho*R^2",
@@ -256,13 +258,12 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # =========================================================================
-    # PROVED MODEL & EXACT ALGEBRA (PASS)
+    # PROVED MODEL — EMPIRICAL & ALGEBRAIC CHECKS (PASS)
     # =========================================================================
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 1: Exact Orthogonality Ceiling on 3-4-5, 5-12-13 & LHC 6.8 TeV Protons
+    # EMPIRICAL PASS 1: Exact Orthogonality Ceiling on LHC 6.8 TeV Protons
     # -------------------------------------------------------------------------
-    # Rational witnesses: 3-4-5 and 5-12-13
     for (vd_s, vl_s, c_s) in [(Fraction(3), Fraction(4), Fraction(5)),
                               (Fraction(5), Fraction(12), Fraction(13))]:
         vd_q = (Fraction(0), vd_s, Fraction(0), Fraction(0))
@@ -271,7 +272,6 @@ def run_suite() -> list[ScoreRow]:
         assert q_norm2(q_add(vd_q, vl_q)) == q_norm2(q_sub(vd_q, vl_q)) == c_s * c_s
         assert q_norm2(vd_q) < c_s * c_s
 
-    # LHC Run 3 6.8 TeV protons (m_p c^2 = 0.93827208816 GeV, CODATA 2018):
     m_p_gev = Decimal("0.93827208816")
     e_lhc_gev = Decimal("6800")
     gamma_lhc = e_lhc_gev / m_p_gev
@@ -282,8 +282,9 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Ceiling c",
-            test="3-4-5, 5-12-13 & LHC 6.8 TeV proton beam",
+            test="LHC Run 3 6.8 TeV proton beam (v < c)",
             model="Orthogonal v_drift^2 + v_loop^2 = c^2 -> v_d <= c",
             prediction=f"v/c={float(v_drift_lhc):.10f}<1; v_loop/c={float(v_loop_lhc):.2e}>0",
             observation="LHC Run 3 protons subluminal; clock ticks at 1/gamma",
@@ -293,12 +294,10 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 2: Mach-Sciama-Friedmann Cosmic Potential (z=1100 to z=0 & Planck 2018)
+    # EMPIRICAL PASS 2: Mach-Sciama-Friedmann Cosmic Potential (Planck 2018)
     # -------------------------------------------------------------------------
     ratio_hubble = phi_hubble / (C_LIGHT * C_LIGHT)
     assert abs(ratio_hubble - Decimal("0.75")) < Decimal("1e-65")
-    # CMB epoch z = 1100 (matter-dominated critical scaling: rho_cmb = rho_crit * 1101^3,
-    # H_cmb = H0 * 1101^(3/2), R_cmb = c / H_cmb):
     z1 = Decimal(1101)
     rho_cmb = rho_crit * (z1 ** 3)
     h_cmb = H0_SI * (z1 ** 3).sqrt()
@@ -306,17 +305,17 @@ def run_suite() -> list[ScoreRow]:
     phi_cmb = mach_pot(PI, G_NEWTON, rho_cmb, r_cmb)
     assert abs(phi_cmb / (C_LIGHT * C_LIGHT) - Decimal("0.75")) < Decimal("1e-65")
     assert rho_cmb / rho_crit > Decimal("1e9")
-    # Planck 2018 cosmic age reach R_age = c * age (13.787 Gyr):
     r_age = C_LIGHT * AGE_SEC
     ratio_age = mach_pot(PI, G_NEWTON, rho_crit, r_age) / (C_LIGHT * C_LIGHT)
     assert Decimal("0.67") < ratio_age < Decimal("0.69")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Mach-Fried",
-            test="Cosmic potential (CMB z=1100 -> z=0 & Planck18)",
+            test="Cosmic potential (Planck 2018: H0=67.4, 13.8Gyr)",
             model="2*pi*G*rho_c*R_H^2 / c^2 = 3/4 (Friedmann locked)",
-            prediction=f"R_H: {float(ratio_hubble):.6f} c^2 (z=1100->0 exact); c*age: {float(ratio_age):.3f} c^2",
+            prediction=f"R_H: {float(ratio_hubble):.6f} c^2 (z=1100->0); c*age: {float(ratio_age):.3f} c^2",
             observation="Order-1 match to c^2 despite >10^9x density drop!",
             verdict="PASS",
             theorem_ref="mach_sciama_friedmann_invariant, mach_sciama_two_epoch_constant, friedmann_from_redshift_shell_energy",
@@ -324,16 +323,17 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 3: Oklo, NIST/PTB Optical Clocks & LLR Constancy of c
+    # EMPIRICAL PASS 3: Oklo, NIST/PTB Optical Clocks & LLR Constancy of c
     # -------------------------------------------------------------------------
     c_drift_friedmann = Decimal(0)
-    llr_bound = Decimal("7e-14")  # /yr (Lunar Laser Ranging G_dot/G / cosmic drift scale)
+    llr_bound = Decimal("7e-14")
     assert abs(c_drift_friedmann) < oklo_bound
     assert abs(c_drift_friedmann) < nist_bound
     assert abs(c_drift_friedmann) < llr_bound
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Constancy",
             test="Oklo (1.8 Gyr), NIST clocks & LLR bounds",
             model="Friedmann-locked Phi_univ = (3/4) c^2 -> c_dot/c = 0",
@@ -345,9 +345,8 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 4: Hughes-Drever Nuclear Clock Isotropy (< 10^-23)
+    # EMPIRICAL PASS 4: Hughes-Drever Nuclear Clock Isotropy (< 10^-23)
     # -------------------------------------------------------------------------
-    # Test scalar potential isotropy across multiple exact rational S^3 unit rotations:
     phi_s = Fraction(3, 4)
     rot_units = [
         (Fraction(1, 2), Fraction(1, 2), Fraction(1, 2), Fraction(1, 2)),
@@ -364,6 +363,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Isotropy",
             test="Hughes-Drever nuclear clock isotropy bound",
             model="Scalar cosmic/Milky Way potential -> SO(3) invariant",
@@ -375,28 +375,24 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 5: Exact `Fraction` Certification of All Core Identities
+    # ALGEBRAIC PASS 1: Exact `Fraction` Certification of All Core Identities
     # -------------------------------------------------------------------------
-    # 5a. Orthogonality-iff-constant-speed & qAgree = 1/2:
     a_f = (Fraction(0), Fraction(3, 5), Fraction(4, 5), Fraction(0))
     b_f = (Fraction(0), Fraction(-4, 5), Fraction(3, 5), Fraction(0))
     assert q_dot(a_f, b_f) == Fraction(0)
     assert q_agree(a_f, b_f) == Fraction(1, 2)
     assert q_norm2(q_add(a_f, b_f)) == q_norm2(q_sub(a_f, b_f))
 
-    # 5b. Shell derivative d/dR (2*pi*G*rho*R^2) = 4*pi*G*rho*R = G*(4*pi*R^2*rho)/R:
     pi_f, g_f, rho_f, r_f = Fraction(355, 113), Fraction(7, 13), Fraction(5, 19), Fraction(11, 3)
     shell_d = 4 * pi_f * g_f * rho_f * r_f
     assert shell_d == g_f * (4 * pi_f * r_f * r_f * rho_f) / r_f
 
-    # 5c. Exact Friedmann invariance 3/4:
     h_f = Fraction(17, 5)
     c_f = Fraction(23, 7)
     rho_fried = (3 * h_f * h_f) / (8 * pi_f * g_f)
     rh_f = c_f / h_f
     assert mach_pot(pi_f, g_f, rho_fried, rh_f) == Fraction(3, 4) * c_f * c_f
 
-    # 5d. Exact Sciama F = -ma & dimensionless u = Phi_local / Phi_univ + unit invariance:
     m_f, acc_f, gm_f = Fraction(19, 4), Fraction(-3, 7), Fraction(41, 11)
     assert sciama_force(c_f * c_f, c_f, m_f, acc_f) == -(m_f * acc_f)
     assert (gm_f / r_f) / (c_f * c_f) == grav_potential(gm_f, c_f, r_f)
@@ -408,6 +404,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Algebraic",
             test="Exact Fraction orthogonality, Friedmann & Sciama",
             model="qDot=0<->qAgree=1/2, dPhi/dR, 3/4, F=-ma, u=GM/(rc^2)",
@@ -422,31 +419,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 135
+    banner = "=" * 150
     print(banner)
-    print("FAQ (`tests/faq/physics/C.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/C.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<41} | "
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<48} | "
         f"{'PREDICTION':<44} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 135)
+    print("-" * 150)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<11} | {r.test:<41} | "
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<11} | {r.test:<48} | "
             f"{r.prediction:<44} | {r.observation}"
         )
-        print(f"        | {'model:':<11} | {r.model:<41} | Lean: {r.theorem_ref}")
-    print("-" * 135)
+        print(f"        | {'':<11} | {'model:':<11} | {r.model:<48} | Lean: {r.theorem_ref}")
+    print("-" * 150)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved 3D orthogonality ceiling, Mach-Sciama-Friedmann 3/4 "
-        f"constancy, Oklo/NIST/LLR, Hughes-Drever isotropy & exact algebra), "
-        f"{n_fail} FAIL (falsified negative controls: in-plane drift, molasses drag, 1/R^3 dilution, Seeliger divergence)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

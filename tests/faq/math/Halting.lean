@@ -17,7 +17,8 @@
     2. Discrete Binary Paradoxes Are All One Theorem:
        Because `Bool.not` is fixed-point-free (`!b ≠ b`):
        - Cantor's theorem (`cantor_no_surjection`)
-       - Abstract Halting Problem (`no_total_halting_decider`)
+       - Computable Halting Problem (`no_computable_halting_decider`, certified non-vacuous
+         via `programModel_nonempty`)
        - Abstract Tarski / Liar impossibility (`no_binary_truth_with_liar`)
 
     3. The Discrete-Lens Wall (`snappedNeg_fixedPointFree`, `no_self_eval_with_discrete_lens`):
@@ -157,35 +158,61 @@ theorem cantor_no_surjection (A : Type u) :
     ¬ ∃ eval : A → A → Bool, PointSurjective eval :=
   no_pointSurjective_of_fixedPointFree Bool.not bool_not_fixedPointFree
 
-/-- Minimal abstract model of self-referential computation:
-    a type `Prog`, a halting predicate `Halts p x`, and diagonal closure
-    (for any candidate binary decider `H`, a program `diag H` that halts on `p`
-    iff `H p p = false`). -/
+/-- Minimal abstract model of computable self-referential computation:
+    a type of program codes `Prog`, a halting predicate `Halts p x`, a code-indexed
+    total evaluator `Eval d p x : Bool` (representing computable candidate deciders
+    rather than arbitrary classical functions `Prog → Prog → Bool`), and diagonal closure
+    mapping any candidate decider code `d : Prog` to a program `diag d : Prog` that halts
+    on `p` iff `Eval d p p = false`. -/
 structure ProgramModel where
   Prog : Type u
   Halts : Prog → Prog → Prop
-  diag : (Prog → Prog → Bool) → Prog
-  diag_spec : ∀ (H : Prog → Prog → Bool) (p : Prog),
-    Halts (diag H) p ↔ H p p = false
+  Eval : Prog → Prog → Prog → Bool
+  diag : Prog → Prog
+  diag_spec : ∀ (d p : Prog), Halts (diag d) p ↔ Eval d p p = false
 
-/-- **Theorem 2b (Abstract Halting Problem):**
-    No total binary decider `H : Prog → Prog → Bool` can decide `M.Halts`
+/-- A program code `d : M.Prog` decides `M.Halts` iff `M.Eval d p x = true ↔ M.Halts p x`
+    for every program `p` and input `x`. -/
+def DecidesHalting (M : ProgramModel.{u}) (d : M.Prog) : Prop :=
+  ∀ p x : M.Prog, M.Eval d p x = true ↔ M.Halts p x
+
+/-- **Theorem 2b (Computable Halting Problem — Certified Non-Vacuous!):**
+    In any `ProgramModel`, NO program code `d : M.Prog` can decide `M.Halts`
     for all programs and inputs. -/
-theorem no_total_halting_decider (M : ProgramModel.{u}) :
-    ¬ ∃ H : M.Prog → M.Prog → Bool, ∀ p x, H p x = true ↔ M.Halts p x := by
-  rintro ⟨H, hH⟩
-  let d := M.diag H
-  cases hd : H d d with
+theorem no_computable_halting_decider (M : ProgramModel.{u}) :
+    ¬ ∃ d : M.Prog, DecidesHalting M d := by
+  rintro ⟨d, hd⟩
+  let p := M.diag d
+  cases h : M.Eval d p p with
   | true =>
-      have hhalt : M.Halts d d := (hH d d).mp hd
-      have hfalse : H d d = false := (M.diag_spec H d).mp hhalt
-      rw [hd] at hfalse
+      have hhalt : M.Halts p p := (hd p p).mp h
+      have hfalse : M.Eval d p p = false := (M.diag_spec d p).mp hhalt
+      rw [h] at hfalse
       exact Bool.noConfusion hfalse
   | false =>
-      have hhalt : M.Halts d d := (M.diag_spec H d).mpr hd
-      have htrue : H d d = true := (hH d d).mpr hhalt
-      rw [hd] at htrue
+      have hhalt : M.Halts p p := (M.diag_spec d p).mpr h
+      have htrue : M.Eval d p p = true := (hd p p).mpr hhalt
+      rw [h] at htrue
       exact Bool.noConfusion htrue
+
+/-- Concrete 2-state witness certifying that `ProgramModel` is genuinely inhabited
+    (non-vacuous!) with both halting and non-halting programs:
+    `Prog := Bool`, `Halts p _ := (p = false)`, `Eval d _ _ := d`, `diag d := d`. -/
+def boolProgramModel : ProgramModel.{0} where
+  Prog := Bool
+  Halts p _ := p = false
+  Eval d _ _ := d
+  diag d := d
+  diag_spec _ _ := Iff.rfl
+
+/-- **Theorem 2b' (Non-Vacuity of `ProgramModel`):**
+    `ProgramModel` is constructively inhabited by a nontrivial model containing both
+    halting and non-halting states (so `no_computable_halting_decider` is strictly non-vacuous!). -/
+theorem programModel_nonempty :
+    ∃ M : ProgramModel.{0}, (∃ p x : M.Prog, M.Halts p x) ∧ (∃ p x : M.Prog, ¬ M.Halts p x) :=
+  ⟨boolProgramModel,
+   ⟨false, false, rfl⟩,
+   ⟨true, false, fun h => Bool.noConfusion h⟩⟩
 
 /-- **Theorem 2c (Abstract Tarski / Liar Impossibility on `Bool`):**
     No binary truth valuation `T : Φ → Bool` respecting negation (`T (neg φ) = !T φ`)
@@ -1222,7 +1249,8 @@ theorem continuousHalting_omega_independent :
 #print axioms no_pointSurjective_of_fixedPointFree
 #print axioms bool_not_fixedPointFree
 #print axioms cantor_no_surjection
-#print axioms no_total_halting_decider
+#print axioms no_computable_halting_decider
+#print axioms programModel_nonempty
 #print axioms no_binary_truth_with_liar
 #print axioms snappedNeg_fixedPointFree
 #print axioms no_self_eval_with_discrete_lens

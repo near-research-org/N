@@ -145,6 +145,7 @@ def shell_energy_quad_rem(K, rho_m, rho_r, L, a, da, dv, eps):
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -161,8 +162,6 @@ def run_suite() -> list[ScoreRow]:
     # TEST 1 & 2: Supernova Ia Time Dilation — DES 5-Year (White et al., MNRAS 2024)
     #             & Spectroscopic Aging (Blondin et al., ApJ 2008)
     # -------------------------------------------------------------------------
-    # Derive effective stretch exponent b in (1 + z)^b directly from `tiredLightDurationStretch`
-    # and `flatObsInterval` across the DES 5-Year redshift span z in [0.1, 1.2].
     d_tau_sn = Decimal("20")  # fiducial 20-day SN Ia rest-frame rise/decline window
     test_redshifts = [Decimal("0.1"), Decimal("0.5"), Decimal("0.8"), Decimal("1.2")]
 
@@ -170,21 +169,17 @@ def run_suite() -> list[ScoreRow]:
     b_flat_vals: list[Decimal] = []
     for z_val in test_redshifts:
         v_z, r_z = velocity_from_z_decimal(C_EXACT, z_val)
-        # Verify ClockFactor invariant r^2 + (v/c)^2 = 1 and exact Doppler factor 1 + z
         assert abs(r_z * r_z + (v_z / C_EXACT) ** 2 - Decimal(1)) < Decimal("1e-55")
         D_z = doppler_factor(C_EXACT, v_z, r_z)
         assert abs(D_z - (Decimal(1) + z_val)) < Decimal("1e-55")
 
-        # Direct flat-space arrival interval from `flat_space_time_dilation_eq_doppler`
         dt_flat = flat_obs_interval(C_EXACT, v_z, r_z, d_tau_sn)
         stretch_flat = dt_flat / d_tau_sn
         assert abs(stretch_flat - D_z) < Decimal("1e-55")
 
-        # Static tired-light duration stretch (always 1)
         stretch_tired = Decimal(tired_light_duration_stretch(z_val))
         assert stretch_tired < observed_duration_stretch(z_val)
 
-        # Effective power-law exponent b = ln(stretch) / ln(1 + z)
         ln_1pz = (Decimal(1) + z_val).ln()
         b_tired_vals.append(stretch_tired.ln() / ln_1pz)
         b_flat_vals.append(stretch_flat.ln() / ln_1pz)
@@ -204,6 +199,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="SN Ia Dilation",
             test="DES 5-Year SN Ia (White et al. 2024)",
             model="Naive static tired light (stretch = 1)",
@@ -215,6 +211,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="SN Ia Dilation",
             test="DES 5-Year SN Ia (White et al. 2024)",
             model="Flat-space Doppler (flatObsInterval)",
@@ -235,6 +232,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="SN Ia Aging",
             test="Spectroscopic SN Ia (Blondin 2008)",
             model="Naive static tired light (stretch = 1)",
@@ -246,6 +244,7 @@ def run_suite() -> list[ScoreRow]:
     )
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="SN Ia Aging",
             test="Spectroscopic SN Ia (Blondin 2008)",
             model="Flat-space Doppler (flatObsInterval)",
@@ -257,23 +256,33 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # TEST 3: Naive Tired-Light vs. Relativistic Tolman Surface Brightness Gap
+    # TEST 3: Tolman Surface Brightness — Lubin & Sandage (2001, AJ 122, 1084)
     # -------------------------------------------------------------------------
-    z_sb = Fraction(1, 1)  # z = 1 benchmark
+    # Exact rational algebraic gap at z = 1 (`tired_light_surface_brightness_gap`):
+    z_sb = Fraction(1, 1)
     tl_dim = tired_light_dimming(z_sb)
     tol_dim = tolman_dimming(z_sb)
     sb_ratio = tl_dim / tol_dim
     assert tl_dim != tol_dim
     assert sb_ratio == (1 + z_sb) ** 3 == Fraction(8, 1)
-    mag_gap = 2.5 * math.log10(float(sb_ratio))
+
+    # Empirical Tolman exponent n in SB ~ (1+z)^(-n) from Lubin & Sandage (2001, AJ 122, 1084):
+    #   Measured I-band raw exponent n_raw = 3.55 +/- 0.25 (~4.0 after luminosity-evolution
+    #   correction) vs. static tired-light prediction n_TL = 1.00 -> 10.2 sigma rejection (>10 sigma!).
+    n_tl_pred = Decimal("1.00")
+    n_ls_obs = Decimal("3.55")
+    n_ls_err = Decimal("0.25")
+    sig_tolman_tl = abs(n_tl_pred - n_ls_obs) / n_ls_err
+    assert sig_tolman_tl > Decimal("10"), "Tired light must fail Lubin & Sandage (2001) by > 10 sigma"
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Tolman Law",
-            test="Surface Brightness Gap at z = 1",
-            model="Naive tired light 1/(1+z) vs 1/(1+z)^4",
-            prediction=f"excess = {float(sb_ratio):.3f}x ({mag_gap:.2f} mag)",
-            observation="Relativistic Tolman 1/(1+z)^4 (1x)",
+            test="Tolman SB (Lubin & Sandage 2001, AJ 122)",
+            model="Naive static tired light: SB ~ (1+z)^(-1)",
+            prediction=f"n = 1.00 ({float(sig_tolman_tl):.1f} sigma off; 8x @ z=1)",
+            observation="n = 3.55 +/- 0.25 raw (~4.0 evol.-corr.)",
             verdict="FAIL",
             theorem_ref="tired_light_surface_brightness_gap",
         )
@@ -307,12 +316,17 @@ def run_suite() -> list[ScoreRow]:
     tolman_err_q = (I_q / (D_q ** 3)) * (dnu_q / D_q) - (I_q * dnu_q) / (D_q ** 4)
     assert tolman_err_q == 0
 
+    mu_pred = Decimal(0)
+    mu_firas_bound = Decimal("9e-5")  # Fixsen et al. (1996) / Fixsen (2009) COBE FIRAS 95% CL
+    assert abs(mu_pred) < mu_firas_bound
+
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Blackbody",
             test="COBE FIRAS CMB Spectrum (Fixsen 2009)",
-            model="Doppler Planck invariance (h*nu/kB*T)",
-            prediction=f"rel err = {float(rel_blackbody_err):.1e} (Q err = 0)",
+            model="Doppler Planck invariance (h*nu/kB*T -> mu=0)",
+            prediction=f"|mu| = 0 (ratio err={float(rel_blackbody_err):.1e})",
             observation="|mu| < 9e-5; T0 = 2.72548 +/- 0.00057 K",
             verdict="PASS",
             theorem_ref="blackbody_ratio_invariant, tolman_bolometric_dimming_exact",
@@ -336,6 +350,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="CMB T(z)",
             test="H2O Absorption z=6.34 (Riechers 2022)",
             model="Flat-space scaling T(z) = T0*(1 + z)",
@@ -347,8 +362,7 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # TEST 6 & 7: Chained Subluminal Redshift Without FTL Motion (Exact Q & Decimal)
-    #             JWST JADES-GS-z14-0 (z = 14.32) & Planck CMB (z ~ 1089)
+    # ALGEBRAIC CHECKS 1 & 2: Chained Subluminal Redshift Without FTL Motion
     # -------------------------------------------------------------------------
     c_q = Fraction(5, 1)
     v_step_q = Fraction(3, 1)  # 0.6 c strictly subluminal
@@ -356,7 +370,7 @@ def run_suite() -> list[ScoreRow]:
     assert r_step_q * r_step_q + (v_step_q / c_q) ** 2 == 1
     assert doppler_factor(c_q, v_step_q, r_step_q) == Fraction(2, 1)
 
-    # n = 4 chained 0.6c steps -> JWST JADES-GS-z14-0 (z = 14.32)
+    # n = 4 chained 0.6c steps -> surpasses JWST JADES-GS-z14-0 (z = 14.32)
     v4_q, r4_q = chain_vel(c_q, v_step_q, r_step_q, 4)
     beta4_q = v4_q / c_q
     D4_q = doppler_factor(c_q, v4_q, r4_q)
@@ -367,23 +381,23 @@ def run_suite() -> list[ScoreRow]:
     assert D4_q == Fraction(16, 1) and z4_q == Fraction(15, 1)
     assert z4_q > Fraction(1432, 100)
 
-    # High-precision Decimal check for beta4
     beta4_dec = Decimal(beta4_q.numerator) / Decimal(beta4_q.denominator)
     assert beta4_dec < Decimal(1)
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Subluminal",
-            test="JWST JADES-GS-z14-0 (z = 14.32)",
+            test="JWST JADES-GS-z14-0 bound (z = 14.32)",
             model="n = 4 chained 0.6c steps (exact Q)",
             prediction=f"b4={float(beta4_dec):.6f}<1; 1+z=16 (z=15)",
-            observation="v < c and z > 14.32 (no FTL)",
+            observation="Exact Q: v < c and z = 15 > 14.32",
             verdict="PASS",
             theorem_ref="chained_345_jwst, chainVel_subluminal",
         )
     )
 
-    # n = 10 & n = 11 chained 0.6c steps -> Planck CMB (z ~ 1089)
+    # n = 10 & n = 11 chained 0.6c steps -> surpasses Planck CMB (z ~ 1089)
     v10_q, r10_q = chain_vel(c_q, v_step_q, r_step_q, 10)
     assert doppler_factor(c_q, v10_q, r10_q) == Fraction(1024, 1)
     assert v10_q < c_q
@@ -403,20 +417,20 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Subluminal",
-            test="Planck CMB Last Scattering (z ~ 1089)",
+            test="Planck CMB bound (z ~ 1089)",
             model="n = 11 chained 0.6c steps (exact Q)",
             prediction=f"b11={float(beta11_dec):.7f}<1; 1+z=2048",
-            observation="v < c and z > 1089 (no rubber space)",
+            observation="Exact Q: v < c and z = 2047 > 1089",
             verdict="PASS",
             theorem_ref="chained_345_cmb_11, chained_subluminal_redshift_unbounded",
         )
     )
 
     # -------------------------------------------------------------------------
-    # TEST 8: Milne-McCrea Flat-Space Energy Conservation <-> Friedmann Identity
+    # ALGEBRAIC CHECK 3: Milne-McCrea Flat-Space Energy Conservation <-> Friedmann
     # -------------------------------------------------------------------------
-    # Exact rational shell check with dust + radiation + explicit external L parameter
     K_q = Fraction(8, 3)
     rho_m_q = Fraction(3, 10)
     rho_r_q = Fraction(1, 10000)
@@ -424,24 +438,19 @@ def run_suite() -> list[ScoreRow]:
     a_q = Fraction(5, 4)
     v_q = Fraction(11, 7)
 
-    # 1. Exact algebraic identity `milne_mccrea_friedmann_identity`
     E_q = shell_energy(K_q, rho_m_q, rho_r_q, L_q, a_q, v_q)
     friedmann_lhs_q = (v_q / a_q) ** 2
     friedmann_rhs_q = K_q * (rho_m_q / (a_q ** 3) + rho_r_q / (a_q ** 4)) + L_q
     identity_err_q = E_q - (a_q * a_q) * (friedmann_lhs_q - friedmann_rhs_q)
     assert identity_err_q == 0
 
-    # 2. Exact flat zero-energy witness `flat_friedmann_iff_zero_shell_energy`
-    # Choose K_flat=1, rho_m=3, rho_r=1, L=5, a=1, v=3 => v^2 = 9 = 1*(3+1) + 5
     E_flat_q = shell_energy(Fraction(1), Fraction(3), Fraction(1), Fraction(5), Fraction(1), Fraction(3))
     assert E_flat_q == 0
 
-    # 3. Exact energy conservation `shell_energy_conserved_under_accel`: dShellEnergy = 0
     acc_q = shell_accel(K_q, rho_m_q, rho_r_q, L_q, a_q)
     dE_dt_q = d_shell_energy(K_q, rho_m_q, rho_r_q, L_q, a_q, v_q, v_q, acc_q)
     assert dE_dt_q == 0
 
-    # 4. Exact first-order variation certificate `shell_energy_first_order_variation`
     eps_q = Fraction(1, 1000)
     var_lhs_q = shell_energy(K_q, rho_m_q, rho_r_q, L_q, a_q + eps_q * v_q, v_q + eps_q * acc_q) - E_q
     var_rhs_q = eps_q * dE_dt_q + (eps_q ** 2) * shell_energy_quad_rem(
@@ -452,6 +461,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Energy Law",
             test="Milne-McCrea Shell <-> Friedmann Eq.",
             model="Exact Q shellEnergy & dShellEnergy",
@@ -466,29 +476,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 124
+    banner = "=" * 140
     print(banner)
-    print("FAQ (`tests/faq/physics/Redshift.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Redshift.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<14} | {'EXPERIMENT / CHECK':<38} | "
-        f"{'PREDICTION':<31} | {'OBSERVATION / BOUND'}"
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<14} | {'EXPERIMENT / CHECK':<40} | "
+        f"{'PREDICTION':<33} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 124)
+    print("-" * 140)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<14} | {r.test:<38} | {r.prediction:<31} | {r.observation}"
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<14} | {r.test:<40} | "
+            f"{r.prediction:<33} | {r.observation}"
         )
-        print(f"        | {'model:':<14} | {r.model:<38} | Lean: {r.theorem_ref}")
-    print("-" * 124)
+        print(f"        | {'':<11} | {'model:':<14} | {r.model:<40} | Lean: {r.theorem_ref}")
+    print("-" * 140)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved flat-space kinematic Doppler + Milne-McCrea model), "
-        f"{n_fail} FAIL (disproved naive static tired-light negative controls)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

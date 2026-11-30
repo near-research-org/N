@@ -1087,7 +1087,8 @@ theorem double_pulsar_mass_factor_split {mA mB : Rat} (hmB : 0 < mB) :
   refine ⟨by grind, by grind, by grind⟩
 
 /-- Equal-mass binary limit (`mA = mB > 0`): relative-velocity-only gives `6/7` (`≈ 0.857×` GR),
-    over `10σ` below Double Pulsar spin-precession measurements! -/
+    an exact `-14.3%` structural deficit (measured at `0.940 ± 0.130 × GR` in Breton et al. 2008,
+    while LAGEOS/LARES frame-dragging in Ciufolini et al. 2019 rules out `0.75×` by `12.0σ`)! -/
 theorem double_pulsar_equal_mass_ratio {m : Rat} (hm : 0 < m) :
     spinPrecessRelOnly m m / spinPrecessFull m m = 6 / 7 := by
   unfold spinPrecessRelOnly spinPrecessFull

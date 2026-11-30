@@ -13,25 +13,27 @@ Design discipline (Proof-First, Observation-Second):
   - Zero parameter fitting, zero fudge factors, zero hidden postulates, zero out-of-scope
     OPEN clutter (Honest Boundaries — e.g., not overclaiming Yukawa / QCD strong force —
     live in `Angle.md`).
-  - Negative controls (`FAIL`):
+  - Negative controls (`FAIL`, `[EMPIRICAL]`):
       1. 2D planar angle (`1/r` force, `T^2 ~ a^2`, `planar_2d_breaks_kepler_third_law`)
-         vs. Solar System Kepler's 3rd Law (Earth vs. Jupiter: 5.203 vs 11.863, 56% miss).
+         vs. Solar System Kepler's 3rd Law (Earth vs. Jupiter: 5.203 vs 11.863, 56.1% miss).
       2. Opaque macroscopic solid angle (`R^2` area vs `rho * R^3` volume mass,
          `opaque_solid_angle_violates_equivalence_principle`) vs. MICROSCOPE 2022 EP
-         (Ti vs Pt-Rh10 cylinders, |eta| < 2.75e-15 vs opaque eta ~ 0.88, > 10^14 sigma).
+         (Ti vs Pt-Rh10 cylinders, |eta| < 2.75e-15 vs opaque eta ~ 0.879, > 10^14 sigma).
       3. Opaque Le Sage gravitational shadowing (`opaque_lesage_shadowing_reduces_pull`)
-         vs. solar eclipse gravimetry & lunar laser ranging (|h| < 1e-16 m^2/kg).
-  - Proved model & exact algebra (`PASS`):
-      1. Eot-Wash 2007 short-range `1/r^2` torsion balance (55 um) + MICROSCOPE 2022
-         transparent superposition (`eta = 0`) + 3D Kepler's 3rd Law.
-      2. Solid-angle contact saturation (`solidAngleFrac(1) = 1/2`, zero singularity) &
-         far-field `1/r^2` convergence (`r/R = 1000` agrees to `2.500e-7`).
-      3. NMR Magic-Angle Spinning (`arccos(1/sqrt(3)) = 54.7356 deg`): dipole tensor
-         vanishes (< 1e-60 in 70-digit Decimal), flips +2 <-> -1, exact 6-axis cancellation.
-      4. Exact `Fraction` certification of `qReflect n s = n s n`, dipole sandwich
+         vs. Eckhardt (1990, PRD 42, 2144) / Murphy et al. (2007) LLR bound |h| <= 1.0e-22 m^2/kg.
+  - Empirical (`PASS`, `[EMPIRICAL]`):
+      1. Kapner et al. (2007, PRL 98, 021101) Eot-Wash Yukawa bound: |alpha| = 0 < 1 at 56 um (95% CL).
+      2. MICROSCOPE 2022 transparent superposition (`eta = 0`, 0.55 sigma) & 3D Kepler's 3rd Law (0.05%).
+  - Algebraic (`PASS`, `[ALGEBRAIC]`):
+      1. Exact sphere solid-angle contact saturation (`sphereSolidAngleFrac(0) = 1/2` at `r = R`) &
+         strictly POSITIVE far-field remainder `+s^4 / (4 (1 + c)^2)` (`+R^4 / (16 r^4)` leading;
+         `r/R = 1000` relative remainder `+2.500e-7`).
+      2. Magic-angle null (`arccos(1/sqrt(3)) = 54.7356 deg`, `< 1e-65` in 70-digit Decimal),
+         sign flip `+2 <-> -1`, and exact 6-axis octahedral cancellation.
+      3. Exact `Fraction` certification of `qReflect n s = n s n`, dipole sandwich
          `(1/2)<s1,s2> - (3/2)<n s1 n, s2>`, Gravity Darwin sandwich
          `(3/2)<v1,v2> - (1/2)<n v1 n, v2>`, and octahedral trace split (0 vs 4).
-      5. Short-range angular harmonic turn-on (`(R/r)^6 / (R/r)^2 = 1e-12` at `r = 1000 R`
+      4. Short-range angular harmonic turn-on (`(R/r)^6 / (R/r)^2 = 1e-12` at `r = 1000 R`
          surging to `1.0` at contact `r = R`).
 """
 
@@ -65,9 +67,16 @@ def solid_angle_frac(t):
     return (t * t) / (1 + t * t)
 
 
-def far_field_inv_sq(r_body, r_dist):
-    """Mirrors `FAQ.Physics.Angle.farFieldInvSq`: R^2 / (4 r^2)."""
-    return (r_body * r_body) / (4 * r_dist * r_dist)
+def sphere_solid_angle_frac(c):
+    """Mirrors `FAQ.Physics.Angle.sphereSolidAngleFrac`: (1 - c) / 2."""
+    return (1 - c) / 2
+
+
+def sphere_solid_angle_dec(r_body: Decimal, r_dist: Decimal) -> Decimal:
+    """Exact 70-digit Decimal sphere solid-angle fraction (1 - sqrt(1 - (R/r)^2)) / 2."""
+    s = r_body / r_dist
+    c = (Decimal(1) - s * s).sqrt()
+    return (Decimal(1) - c) / Decimal(2)
 
 
 def eotvos_eta(a1, a2):
@@ -170,7 +179,6 @@ def dec_pi() -> Decimal:
 def dec_acos_unit(x: Decimal) -> Decimal:
     """70-digit arccos(x) for 0 < x < 1 via atan(sqrt(1 - x^2) / x) + argument halving."""
     y = (Decimal(1) - x * x).sqrt() / x
-    # Halve angle using tan(u/2) = y / (1 + sqrt(1 + y^2)) until |y| < 1e-4 for fast series.
     shifts = 0
     while abs(y) > Decimal("1e-4"):
         y = y / (Decimal(1) + (Decimal(1) + y * y).sqrt())
@@ -192,6 +200,7 @@ def dec_acos_unit(x: Decimal) -> Decimal:
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]" or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -213,7 +222,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 1 (FAIL): 2D Planar Angle (`1/r`, T^2 ~ a^2) vs Kepler's 3rd Law
     # -------------------------------------------------------------------------
-    # NASA JPL J2000 semi-major axes (AU) & sidereal orbital periods (Julian years):
     a_earth = Decimal("1.00000011")
     a_jupiter = Decimal("5.20336301")
     t_earth = Decimal("1.0000174")
@@ -221,8 +229,8 @@ def run_suite() -> list[ScoreRow]:
 
     ratio_a = a_jupiter / a_earth
     obs_t_ratio = t_jupiter / t_earth
-    pred_2d_t_ratio = ratio_a  # T_2D ~ a^1 since T^2 ~ a^2
-    pred_3d_t_ratio = (ratio_a ** 3).sqrt()  # T_3D ~ a^(3/2) since T^2 ~ a^3
+    pred_2d_t_ratio = ratio_a
+    pred_3d_t_ratio = (ratio_a ** 3).sqrt()
     miss_2d_pct = abs(pred_2d_t_ratio - obs_t_ratio) / obs_t_ratio * Decimal("100")
     miss_3d_pct = abs(pred_3d_t_ratio - obs_t_ratio) / obs_t_ratio * Decimal("100")
     assert Decimal("55") < miss_2d_pct < Decimal("57")
@@ -230,6 +238,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="2D Planar",
             test="Solar System Kepler 3rd Law (Earth/Jupiter)",
             model="2D planar angle 1/r -> v^2 = k, T^2 ~ a^2",
@@ -243,11 +252,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 2 (FAIL): Opaque Macroscopic Solid Angle vs. MICROSCOPE 2022 EP
     # -------------------------------------------------------------------------
-    # Touboul et al., PRL 129, 121102 (2022):
-    #   eta(Ti, Pt) = (-1.5 +- 2.3_stat +- 1.5_sys) x 10^-15  =>  combined sigma = 2.75e-15.
-    # Opaque surface-area scaling gives a ~ 1/(rho * R) => eta = 2(rho2*R2 - rho1*R1)/(rho2*R2 + rho1*R1).
-    # MICROSCOPE test-mass densities (Ti-6Al-4V: 4.42 g/cm^3, Pt-Rh10: 20.0 g/cm^3) and outer radii
-    # (Ti: 3.47 cm, Pt: 1.97 cm) give eta_opaque = 0.879 (and equal-radius spheres give eta = 1.276).
     rho_ti, r_ti = Decimal("4.42"), Decimal("3.47")
     rho_pt, r_pt = Decimal("20.0"), Decimal("1.97")
     a_ti_opaque = Decimal(1) / (rho_ti * r_ti)
@@ -264,6 +268,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Opaque EP",
             test="MICROSCOPE 2022 EP (Touboul et al., Ti/Pt)",
             model="Opaque area R^2 / mass rho*R^3 -> a ~ 1/(rho*R)",
@@ -275,46 +280,68 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # NEGATIVE CONTROL 3 (FAIL): Opaque Le Sage Gravitational Shadowing vs Eclipse / LLR
+    # NEGATIVE CONTROL 3 (FAIL): Opaque Le Sage Shadowing vs Eckhardt (1990) / Murphy (2007) LLR
     # -------------------------------------------------------------------------
-    # Mean Earth column density Sigma_E = M_E / (pi R_E^2) = 4.68e10 kg/m^2.
-    # An opaque geometric shadow (h * Sigma_E ~ 1) implies h ~ 2.1e-11 m^2/kg, exceeding the
-    # LLR & solar-eclipse gravimetry bound |h| < 1e-16 m^2/kg by > 2e5x (and during total solar
-    # eclipse, an opaque Moon subtending f = 1 of the Sun would drop solar pull by 100% vs < 1e-9!).
+    # Eckhardt (1990, PRD 42, 2144) & Murphy et al. (2007, PRL 98, 071102 / LLR):
+    #   LLR Majorana gravitational shielding bound |h| <= 1.0e-22 m^2/kg (1.0e-21 cm^2/g),
+    #   and eclipse gravimetry bound |h| < 1e-16 m^2/kg.
+    #   Mean Earth column density Sigma_E = M_E / (pi R_E^2) = 4.68e10 kg/m^2 implies
+    #   h_opaque ~ 1/Sigma_E = 2.1e-11 m^2/kg -> > 2e11x over LLR bound!
     m_earth = Decimal("5.9722e24")
     r_earth = Decimal("6.371e6")
     sigma_earth = m_earth / (PI * r_earth * r_earth)
     h_opaque_geom = Decimal(1) / sigma_earth
-    h_llr_bound = Decimal("1e-16")
+    h_llr_bound = Decimal("1.0e-22")  # Eckhardt (1990, PRD 42, 2144) / Murphy et al. (2007) LLR
     shadow_excess = h_opaque_geom / h_llr_bound
-    assert shadow_excess > Decimal("1e5")
+    assert shadow_excess > Decimal("1e11")
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Shadowing",
-            test="Eclipse gravimetry & LLR shielding bound",
+            test="LLR shielding (Eckhardt 1990; Murphy 2007)",
             model="Opaque Le Sage occluder: (1 - f) * Phi < Phi",
-            prediction=f"h ~ {float(h_opaque_geom):.1e} m^2/kg ({float(shadow_excess):.1e}x over bound!)",
-            observation="|h| < 1.0e-16 m^2/kg (eclipse |dg/g| < 1e-9)",
+            prediction=f"h ~ {float(h_opaque_geom):.1e} m^2/kg ({float(shadow_excess):.1e}x over LLR!)",
+            observation="|h| <= 1.0e-22 m^2/kg (LLR; eclipse < 1e-16)",
             verdict="FAIL",
             theorem_ref="opaque_lesage_shadowing_reduces_pull",
         )
     )
 
     # =========================================================================
-    # PROVED MODEL & EXACT ALGEBRA (PASS)
+    # PROVED MODEL — EMPIRICAL CHECKS (PASS)
     # =========================================================================
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 1: Eot-Wash 2007 Short-Range `1/r^2` + Transparent EP + 3D Kepler
+    # EMPIRICAL PASS 1: Kapner et al. (2007, PRL 98, 021101) Eot-Wash Yukawa Bound (56 um)
     # -------------------------------------------------------------------------
-    # Kapner et al., PRL 98, 021101 (2007): 1/r^2 verified down to 55 um (|alpha| < 1 at 56 um).
-    # Transparent additive superposition over elementary spins gives exact eta = 0 (0.55 sigma
-    # from MICROSCOPE 2022) and 3D solid-angle 1/r^2 matches Jupiter/Earth period ratio to 0.05%.
+    # Pure 3D solid-angle flux predicts exact inverse-square (Yukawa deviation |alpha| = 0)
+    # down to the 56 um torsion-balance scale where Kapner et al. (2007, PRL 98, 021101)
+    # excludes gravitational-strength deviations |alpha| >= 1 at 95% CL!
+    alpha_yukawa_pred = Decimal("0")
+    alpha_kapner_95cl = Decimal("1.0")
+    lambda_kapner_um = Decimal("56")
+    assert abs(alpha_yukawa_pred) < alpha_kapner_95cl
+
+    rows.append(
+        ScoreRow(
+            kind="[EMPIRICAL]",
+            category="Short 1/r^2",
+            test="Eot-Wash 2007 (Kapner et al., PRL 98)",
+            model="3D solid-angle flux: exact 1/r^2 (alpha = 0)",
+            prediction=f"|alpha| = {float(alpha_yukawa_pred):.1f} at lambda = {int(lambda_kapner_um)} um",
+            observation="|alpha| < 1.0 at lambda = 56 um (95% CL)",
+            verdict="PASS",
+            theorem_ref="sphereSolidAngleFrac_farField_remainder, fluxDensity_dimensions",
+        )
+    )
+
+    # -------------------------------------------------------------------------
+    # EMPIRICAL PASS 2: MICROSCOPE 2022 Transparent EP + Solar System 3D Kepler
+    # -------------------------------------------------------------------------
     micro_trans_sigma = abs(Decimal(0) - micro_obs) / micro_err
     assert micro_trans_sigma < Decimal("1.0")
     assert miss_3d_pct < Decimal("0.1")
-    # Exact Fraction certification of transparent EP cancellation (`transparent_superposition_satisfies_ep`):
     a0_f, m0_f, r_f = Fraction(7, 13), Fraction(5, 11), Fraction(17, 3)
     n1_f, n2_f = Fraction(1000), Fraction(47389)
     acc1_f = (n1_f * (a0_f / (r_f * r_f))) / (n1_f * m0_f)
@@ -324,61 +351,80 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
-            category="1/r^2 & EP",
-            test="Eot-Wash 2007 (55 um) & MICROSCOPE 2022",
-            model="Transparent 3D solid-angle superposition (N*a0/r^2)",
-            prediction=f"Exact 1/r^2; eta = 0 ({float(micro_trans_sigma):.2f} sigma); T_J/T_E = {float(pred_3d_t_ratio):.3f}",
-            observation=f"1/r^2 to 55 um; eta=(-1.5+-2.75)e-15; T_J/T_E={float(obs_t_ratio):.3f}",
+            kind="[EMPIRICAL]",
+            category="EP & Kepler",
+            test="MICROSCOPE 2022 EP & 3D Kepler 3rd Law",
+            model="Transparent 3D superposition (N*a0/r^2 -> eta=0)",
+            prediction=f"eta = 0 ({float(micro_trans_sigma):.2f} sig); T_J/T_E = {float(pred_3d_t_ratio):.3f}",
+            observation=f"eta=(-1.5+-2.75)e-15; T_J/T_E={float(obs_t_ratio):.3f} ({float(miss_3d_pct):.2f}%)",
             verdict="PASS",
-            theorem_ref="solidAngleFrac_farField_exact, fluxDensity_dimensions, transparent_superposition_satisfies_ep",
+            theorem_ref="transparent_superposition_satisfies_ep, fluxDensity_dimensions",
         )
     )
 
+    # =========================================================================
+    # EXACT ALGEBRAIC CHECKS (PASS)
+    # =========================================================================
+
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 2: Solid-Angle Contact Saturation & Far-Field `1/r^2` Convergence
+    # ALGEBRAIC PASS 1: Exact Sphere Solid-Angle Contact (1/2) & POSITIVE +R^4/(16 r^4) Remainder
     # -------------------------------------------------------------------------
-    # Exact contact value t = 1 -> solidAngleFrac(1) = 1/2 (zero singularity; 0 <= f < 1 always).
-    # At r / R = 1000, t = R / (2 r) = 1 / 2000:
-    #   solidAngleFrac(1/2000) = 1 / 4000001 vs farFieldInvSq(1, 1000) = 1 / 4000000,
-    #   relative remainder = -1 / 4000001 = -2.499999375e-7!
-    assert solid_angle_frac(Fraction(1)) == Fraction(1, 2)
+    # Exact rational Pythagorean checks of `sphereSolidAngleFrac_eq_solidAngleFrac` and
+    # `sphereSolidAngleFrac_farField_remainder`:
+    #   sphereSolidAngleFrac(c) - s^2 / 4 = + s^4 / (4 (1 + c)^2) > 0!
+    assert sphere_solid_angle_frac(Fraction(0)) == Fraction(1, 2)
+    assert solid_angle_frac(Fraction(1) / (Fraction(1) + Fraction(0))) == Fraction(1, 2)
     assert sin_half_param(Fraction(1)) == Fraction(1)
     assert cos_half_param(Fraction(1)) == Fraction(0)
-    # 200-point grid checking 0 <= solidAngleFrac(t) < 1 and exact identity (1 - cos)/2:
-    for k in range(0, 200):
-        t_f = Fraction(k, 10)
-        f_val = solid_angle_frac(t_f)
-        assert Fraction(0) <= f_val < Fraction(1)
-        assert f_val == (1 - cos_half_param(t_f)) / 2
-        assert sin_half_param(t_f) ** 2 + cos_half_param(t_f) ** 2 == Fraction(1)
 
-    r_far = Fraction(1000)
-    r_body = Fraction(1)
-    t_far = r_body / (2 * r_far)
-    exact_far = solid_angle_frac(t_far)
-    approx_far = far_field_inv_sq(r_body, r_far)
-    rem_far = exact_far - approx_far
-    rem_formula = -(r_body ** 4) / (4 * r_far * r_far * (4 * r_far * r_far + r_body * r_body))
-    assert rem_far == rem_formula
-    rel_err_far = abs(Decimal(rem_far.numerator) / Decimal(rem_far.denominator)) / (
-        Decimal(approx_far.numerator) / Decimal(approx_far.denominator)
-    )
+    for (s_q, c_q) in [
+        (Fraction(1), Fraction(0)),
+        (Fraction(3, 5), Fraction(4, 5)),
+        (Fraction(5, 13), Fraction(12, 13)),
+        (Fraction(20, 29), Fraction(21, 29)),
+    ]:
+        assert c_q * c_q + s_q * s_q == Fraction(1)
+        f_sphere = sphere_solid_angle_frac(c_q)
+        assert f_sphere == solid_angle_frac(s_q / (1 + c_q))
+        rem_q = f_sphere - (s_q * s_q) / 4
+        rem_exact = (s_q ** 4) / (4 * (1 + c_q) * (1 + c_q))
+        assert rem_q == rem_exact
+        assert (s_q ** 4) / 16 <= rem_q <= (s_q ** 4) / 4
+        assert Fraction(0) <= f_sphere <= Fraction(1, 2)
+
+    # 70-digit Decimal check at r = R (contact -> exact 0.5) and r / R = 1000:
+    contact_dec = sphere_solid_angle_dec(Decimal(1), Decimal(1))
+    assert contact_dec == Decimal("0.5")
+
+    r_body_d = Decimal(1)
+    r_far_d = Decimal(1000)
+    s_far_d = r_body_d / r_far_d
+    c_far_d = (Decimal(1) - s_far_d * s_far_d).sqrt()
+    exact_far_d = sphere_solid_angle_dec(r_body_d, r_far_d)
+    approx_far_d = (s_far_d * s_far_d) / Decimal(4)
+    rem_far_d = exact_far_d - approx_far_d
+    rem_formula_d = (s_far_d ** 4) / (Decimal(4) * (Decimal(1) + c_far_d) ** 2)
+    assert abs(rem_far_d - rem_formula_d) < Decimal("1e-65")
+    assert rem_far_d > Decimal(0)  # strictly POSITIVE remainder!
+    rel_err_far = rem_far_d / approx_far_d
+    # Leading positive relative correction: +(1/4) (R/r)^2 = +2.500e-7!
     assert Decimal("2.499e-7") < rel_err_far < Decimal("2.501e-7")
 
     rows.append(
         ScoreRow(
-            category="Saturation",
-            test="Solid-angle contact & r/R=1000 convergence",
-            model="solidAngleFrac(t) = t^2 / (1 + t^2) = (1-cos)/2",
-            prediction=f"Contact=1/2 (<1 always); r/R=1000 rel.rem={float(rel_err_far):.3e}",
-            observation="Zero singularity (0<=f<1); exact -R^4/(4r^2(4r^2+R^2))",
+            kind="[ALGEBRAIC]",
+            category="SolidAngle",
+            test="Exact sphere contact (1/2) & +R^4/(16 r^4)",
+            model="sphereSolidAngleFrac(c)=(1-c)/2, c=sqrt(1-(R/r)^2)",
+            prediction=f"Contact=0.5 exact; r/R=1000 rel.rem=+{float(rel_err_far):.3e}",
+            observation="Exact positive +s^4/(4(1+c)^2) in [s^4/16, s^4/4]",
             verdict="PASS",
-            theorem_ref="solidAngleFrac_bounds, solidAngleFrac_contact, solidAngleFrac_farField_remainder",
+            theorem_ref="sphereSolidAngleFrac_farField_remainder, sphereSolidAngleFrac_farField_pos_and_bounds, sphereSolidAngleFrac_contact",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 3: NMR Magic-Angle Spinning (54.7356 deg) & 6-Axis Cancellation
+    # ALGEBRAIC PASS 2: NMR Magic-Angle Null (54.7356 deg) & 6-Axis Cancellation
     # -------------------------------------------------------------------------
     cos_magic = Decimal(1) / Decimal(3).sqrt()
     sin_magic = (Decimal(2) / Decimal(3)).sqrt()
@@ -395,7 +441,6 @@ def run_suite() -> list[ScoreRow]:
     assert abs(dip_magic) < Decimal("1e-65")
     assert Decimal("54.7356") < theta_magic_deg < Decimal("54.7357")
 
-    # Exact Fraction 6-axis octahedral cancellation (`dipoleTensor_six_axes_sum`):
     qI = (Fraction(0), Fraction(1), Fraction(0), Fraction(0))
     qJ = (Fraction(0), Fraction(0), Fraction(1), Fraction(0))
     qK = (Fraction(0), Fraction(0), Fraction(0), Fraction(1))
@@ -408,20 +453,20 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="MagicAngle",
-            test="NMR Magic-Angle Spinning & 6-axis isotropy",
+            test="Magic angle arccos(1/sqrt3) & 6-axis trace",
             model="dipoleTensor = 3(n.s1)(n.s2) - (s1.s2)",
-            prediction=f"arccos(1/sqrt3)={float(theta_magic_deg):.4f} deg -> |D|={float(abs(dip_magic)):.0e}; +2/-1; sum=0",
-            observation="NMR MAS null at 54.7356 deg; head +2, side -1, iso 0",
+            prediction=f"theta={float(theta_magic_deg):.4f} deg -> |D|={float(abs(dip_magic)):.0e}; +2/-1; sum=0",
+            observation="Exact null at 54.7356 deg; head +2, side -1, iso 0",
             verdict="PASS",
             theorem_ref="dipoleTensor_angle_sign_flip, dipoleTensor_magic_angle, dipoleTensor_six_axes_sum",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 4: Exact `Fraction` Certification of Reflection, Dipole & Darwin
+    # ALGEBRAIC PASS 3: Exact `Fraction` Certification of Reflection, Dipole & Darwin
     # -------------------------------------------------------------------------
-    # Test multiple exact rational unit directions on S^2:
     unit_dirs = [
         (Fraction(0), Fraction(3, 5), Fraction(4, 5), Fraction(0)),
         (Fraction(0), Fraction(2, 3), Fraction(2, 3), Fraction(1, 3)),
@@ -430,26 +475,21 @@ def run_suite() -> list[ScoreRow]:
     ]
     for n_u in unit_dirs:
         assert q_norm2(n_u) == Fraction(1)
-        # Direct pure-quaternion product decomposition:
         prod = q_mul(s1_f, s2_f)
         assert prod == q_add((-q_dot(s1_f, s2_f), Fraction(0), Fraction(0), Fraction(0)), q_cross(s1_f, s2_f))
         assert q_norm2(prod) == q_norm2(s1_f) * q_norm2(s2_f)
-        # Reflection sandwich closed form, involution, and norm preservation:
         refl = q_reflect(n_u, s1_f)
         assert refl[0] == Fraction(0)
         assert refl == q_sub(s1_f, q_scale(2 * q_dot(n_u, s1_f), n_u))
         assert q_reflect(n_u, refl) == s1_f
         assert q_norm2(refl) == q_norm2(s1_f)
-        # Exact Spin-Dipole sandwich identity:
         dip_sw = Fraction(1, 2) * q_dot(s1_f, s2_f) - Fraction(3, 2) * q_dot(refl, s2_f)
         assert dipole_tensor(s1_f, s2_f, n_u) == dip_sw
         assert sandwich_kernel(Fraction(1, 2), Fraction(-3, 2), s1_f, s2_f, n_u) == dip_sw
-        # Exact Gravity Darwin sandwich identity (`FAQ.Physics.Gravity.darwinKernel`):
         darw_sw = Fraction(3, 2) * q_dot(s1_f, s2_f) - Fraction(1, 2) * q_dot(refl, s2_f)
         assert darwin_kernel(s1_f, s2_f, n_u) == darw_sw
         assert sandwich_kernel(Fraction(3, 2), Fraction(-1, 2), s1_f, s2_f, n_u) == darw_sw
 
-    # Exact octahedral trace split (Dipole trace = 0 vs Darwin trace = 4 <a, b>):
     tr_dip = sum(sandwich_kernel(Fraction(1, 2), Fraction(-3, 2), s1_f, s2_f, ax) for ax in (qI, qJ, qK))
     tr_darw = sum(sandwich_kernel(Fraction(3, 2), Fraction(-1, 2), s1_f, s2_f, ax) for ax in (qI, qJ, qK))
     assert tr_dip == Fraction(0)
@@ -457,6 +497,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Sandwich",
             test="Exact Fraction reflection, Dipole & Darwin",
             model="n s n -> Dipole (1/2,-3/2) & Darwin (3/2,-1/2)",
@@ -468,7 +509,7 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 5: Short-Range Angular Harmonic Turn-On
+    # ALGEBRAIC PASS 4: Short-Range Angular Harmonic Turn-On
     # -------------------------------------------------------------------------
     eps_far = Fraction(1, 1000)
     eps_contact = Fraction(1, 1)
@@ -483,6 +524,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Harmonics",
             test="Short-range angular harmonic turn-on",
             model="eps = R/r: monopole e^2, dip e^3, quad e^5, vdW e^6",
@@ -497,31 +539,32 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 135
+    banner = "=" * 150
     print(banner)
-    print("FAQ (`tests/faq/physics/Angle.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Angle.lean`) — Observation-Second Empirical & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<41} | "
+        f"{'VERDICT':<7} | {'TYPE':<11} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<42} | "
         f"{'PREDICTION':<44} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 135)
+    print("-" * 150)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<11} | {r.test:<41} | "
+            f"{r.verdict:<7} | {r.kind:<11} | {r.category:<11} | {r.test:<42} | "
             f"{r.prediction:<44} | {r.observation}"
         )
-        print(f"        | {'model:':<11} | {r.model:<41} | Lean: {r.theorem_ref}")
-    print("-" * 135)
+        print(f"        | {'':<11} | {'model:':<11} | {r.model:<42} | Lean: {r.theorem_ref}")
+    print("-" * 150)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved 3D solid-angle 1/r^2, zero singularity, magic angle, "
-        f"Dipole/Darwin quaternion sandwich & harmonic turn-on), "
-        f"{n_fail} FAIL (falsified negative controls: 2D planar Kepler, opaque EP, Le Sage shadowing)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 

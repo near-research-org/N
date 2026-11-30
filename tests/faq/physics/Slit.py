@@ -11,17 +11,17 @@ Design discipline (Proof-First, Observation-Second):
   - Zero third-party dependencies (Python 3 standard library only: `dataclasses`,
     `decimal`, `fractions`, `sys`).
   - Zero parameter fitting, zero fudge factors, zero hidden postulates.
-  - Negative controls (`FAIL`): verifies that classical marble addition `I1 + I2`
+  - Negative controls (`FAIL`, `[EMPIRICAL]`): verifies that classical marble addition `I1 + I2`
     (`classical_forbids_dark_fringe`) is decisively falsified by Tonomura et al. (1989)
     single-electron double-slit dark fringes and Arndt et al. (1999) C60 fullerene
     matter-wave diffraction peaks.
-  - Proved model (`PASS`): verifies exact `Fraction` bright/dark extremes (`4 I0` and `0`),
-    Tonomura (1989) & Bach et al. (2013) single-electron fringe buildup `2 a^2 (1 + cos dphi)`,
-    Arndt et al. (1999) C60 first-order diffraction peak `dx = lambda * L / d = 31.5 um`,
-    Durr, Nonn & Rempe (1998) Rubidium complementarity `V^2 + D^2 <= 1` (plus exact 3-4-5
-    rational witness and 100-angle 60-digit `Decimal` sweep `max |V^2 + D^2 - 1| < 1e-58`),
-    and Walborn et al. (2002) polarization quantum eraser `eraserPlus + eraserMinus = classical`
-    with exact `0` residual (zero retrocausality).
+  - Empirical (`[EMPIRICAL]`): verifies Durr, Nonn & Rempe (1998, PRL 81, 5705) Rb-85
+    interferometer complementarity (`V_max = 0.68 +- 0.01`, `V^2 + D^2 <= 1`).
+  - Kinematic/external (`[KINEMATIC / EXTERNAL]`): checks Tonomura (1989) / Bach et al. (2013)
+    and Arndt et al. (1999) fringe spacings using external de Broglie kinematics `lambda = h/p`.
+  - Algebraic (`[ALGEBRAIC]`): verifies exact `Fraction` bright/dark extremes (`4 I0`, `0`),
+    3-4-5 & 100-angle 60-digit `Decimal` `V^2 + D^2 = 1`, and Walborn (2002) parallelogram
+    cancellation `eraserPlus + eraserMinus = classical` with exact `0` residual.
 """
 
 from __future__ import annotations
@@ -191,6 +191,7 @@ def dec_cos_sin(theta: Decimal) -> tuple[Decimal, Decimal]:
 
 @dataclass
 class ScoreRow:
+    kind: str  # "[EMPIRICAL]", "[KINEMATIC / EXTERNAL]", or "[ALGEBRAIC]"
     category: str
     test: str
     model: str
@@ -213,9 +214,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 1 (FAIL): Classical Marble Sum vs. Tonomura et al. (1989)
     # -------------------------------------------------------------------------
-    # Equal-intensity slit amplitudes q1, q2 with ||q1||^2 = ||q2||^2 = I0 > 0.
-    # Classical marble addition I_cl = I1 + I2 = 2 I0 is strictly constant/positive
-    # across all relative phases (I_min / I_max = 1.0, visibility V = 0.0).
     q1_ex = (Fraction(1, 1), Fraction(0, 1), Fraction(0, 1), Fraction(0, 1))
     q2_dark = q_neg(q1_ex)
     i_cl_bright = classical_intensity(q1_ex, q1_ex)
@@ -231,6 +229,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Marble Wall",
             test="Tonomura et al. (1989, Am. J. Phys. 57)",
             model="Classical marble sum (I1 + I2)",
@@ -244,9 +243,6 @@ def run_suite() -> list[ScoreRow]:
     # -------------------------------------------------------------------------
     # NEGATIVE CONTROL 2 (FAIL): Classical Ballistic Sum vs. Arndt et al. (1999) C60
     # -------------------------------------------------------------------------
-    # Arndt et al. (1999, Nature 401, 680): C60 buckyballs, nominal lambda = 2.5 pm,
-    # grating period d = 100 nm, grating-to-detector distance L = 1.25 m.
-    # Classical ballistic sum predicts strictly zero diffraction side-peaks (V = 0).
     c60_lam_nom = Decimal("2.5e-12")
     c60_d = Decimal("100e-9")
     c60_L = Decimal("1.25")
@@ -255,6 +251,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Marble Wall",
             test="Arndt et al. (1999, Nature 401, C60)",
             model="Classical ballistic sum (I1 + I2)",
@@ -266,10 +263,8 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 1: Exact `Fraction` Bright (4 I0) & Dark (0) Extremes
+    # ALGEBRAIC CHECK 1 (PASS): Exact `Fraction` Bright (4 I0) & Dark (0) Extremes
     # -------------------------------------------------------------------------
-    # Verify across a non-trivial 4D quaternion spin amplitude q = (3/5, 4/5, -1/2, 2/3)
-    # plus exact 4D orthogonal tagging q2 -> q2 * qJ.
     q_sample = (Fraction(3, 5), Fraction(4, 5), Fraction(-1, 2), Fraction(2, 3))
     i0_sample = q_norm2(q_sample)
     i_bright = flow_intensity(q_sample, q_sample)
@@ -280,7 +275,6 @@ def run_suite() -> list[ScoreRow]:
     assert i_cl == 2 * i0_sample
     assert i_bright > i_cl and i_dark < i_cl
 
-    # Also verify exact 4D orthogonal tagging (`whichWay_tag_qJ_kills_fringes`):
     q_c1 = (Fraction(3, 5), Fraction(4, 5), Fraction(0, 1), Fraction(0, 1))
     q_c2 = (Fraction(5, 13), Fraction(-12, 13), Fraction(0, 1), Fraction(0, 1))
     qJ_q = (Fraction(0), Fraction(0), Fraction(1), Fraction(0))
@@ -288,6 +282,7 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Spin-Flow",
             test="Exact Fraction bright/dark & 4D tag",
             model="Quaternion flow readout ||q1 + q2||^2",
@@ -299,11 +294,10 @@ def run_suite() -> list[ScoreRow]:
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 2: Tonomura (1989) & Bach et al. (2013) Single Electrons
+    # KINEMATIC / EXTERNAL CHECK 1 (PASS): Tonomura (1989) & Bach et al. (2013) Single e-
+    #   (Slit.lean proves wave interference ||q1+q2||^2; de Broglie lambda = h/p is an
+    #    external kinematic input, explicitly tagged `[KINEMATIC / EXTERNAL]`.)
     # -------------------------------------------------------------------------
-    # Verify exact phase-turn fringe law `2 a^2 (1 + cos dphi) = 4 a^2 cos^2(dphi/2)`
-    # across exact rational half-angle turns `p = h * h`, AND compute de Broglie
-    # wavelengths / fringe spacings for Tonomura (50 keV) & Bach et al. (600 eV).
     u_unit = (Fraction(0), Fraction(3, 5), Fraction(4, 5), Fraction(0))
     assert q_norm2(u_unit) == 1
     amp = Fraction(7, 4)
@@ -318,13 +312,11 @@ def run_suite() -> list[ScoreRow]:
         rhs_half = 4 * (amp * amp) * (h_turn[0] * h_turn[0])
         assert lhs == rhs_cos == rhs_half
 
-    # Tonomura (1989): 50 keV electrons (relativistic p = sqrt(2 m E + (E/c)^2))
     e_tonomura = Decimal("50000") * E_CHARGE
     p_tonomura = (Decimal(2) * M_ELECTRON * e_tonomura + (e_tonomura / C_LIGHT) ** 2).sqrt()
     lam_tonomura_pm = (H_PLANCK / p_tonomura) * Decimal("1e12")
     assert Decimal("5.3") < lam_tonomura_pm < Decimal("5.45")
 
-    # Bach et al. (2013, New J. Phys. 15, 033018): 600 eV electrons, d = 272 nm, L = 240 mm
     e_bach = Decimal("600") * E_CHARGE
     p_bach = (Decimal(2) * M_ELECTRON * e_bach + (e_bach / C_LIGHT) ** 2).sqrt()
     lam_bach = H_PLANCK / p_bach
@@ -335,20 +327,20 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[KINEMATIC / EXTERNAL]",
             category="e- Slit",
             test="Tonomura (1989) & Bach et al. (2013)",
-            model="2 a^2 (1 + cos dphi), dy = lam * L / d",
+            model="2 a^2(1+cos dphi) + external lambda=h/p",
             prediction=f"50keV:{float(lam_tonomura_pm):.2f}pm; 600eV:{float(lam_bach_pm):.1f}pm (dy={float(dy_bach_um):.1f}um)",
             observation="5.4pm & 50pm single-e- dark/bright buildup",
             verdict="PASS",
-            theorem_ref="flow_phase_turn_interference, flow_phase_turn_half_angle",
+            theorem_ref="flow_phase_turn_interference (+ external de Broglie lambda=h/p)",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 3: Arndt et al. (1999) C60 Buckyball Interference
+    # KINEMATIC / EXTERNAL CHECK 2 (PASS): Arndt et al. (1999) C60 Buckyball Interference
     # -------------------------------------------------------------------------
-    # m = 720 u, v = 220 m/s -> lambda_dB = h / (m v) = 2.52 pm -> dx = lambda L / d = 31.5 um.
     m_c60 = Decimal(720) * U_ATOMIC
     v_c60 = Decimal("220")
     lam_c60 = H_PLANCK / (m_c60 * v_c60)
@@ -359,20 +351,22 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[KINEMATIC / EXTERNAL]",
             category="Matter-Wave",
             test="Arndt et al. (1999, Nature 401, C60)",
-            model="Spin-flow phase dphi = 2*pi*d*x/(lam*L)",
+            model="Flow interference + external lambda=h/p",
             prediction=f"lam={float(lam_c60_pm):.2f} pm -> dx = {float(dx_c60_um):.1f} um",
             observation="1st-order C60 diffraction peak ~31 um",
             verdict="PASS",
-            theorem_ref="flow_phase_turn_interference",
+            theorem_ref="flow_phase_turn_interference (+ external de Broglie lambda=h/p)",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 4: Durr, Nonn & Rempe (1998) Complementarity `V^2 + D^2 <= 1`
+    # EMPIRICAL CHECK (PASS) & ALGEBRAIC CHECK 2 (PASS):
+    #   Durr, Nonn & Rempe (1998, PRL 81, 5705 & Nature 395, 33) Complementarity `V^2 + D^2 <= 1`
     # -------------------------------------------------------------------------
-    # 4a. Exact rational 3-4-5 witness (`englert_345_witness`):
+    # 4a. Exact rational 3-4-5 witness (`englert_345_witness`) + 100-angle 60-digit sweep:
     qI_q = (Fraction(0), Fraction(1), Fraction(0), Fraction(0))
     u2_345 = (Fraction(0), Fraction(3, 5), Fraction(4, 5), Fraction(0))
     v_345 = vis(qI_q, u2_345)
@@ -381,7 +375,6 @@ def run_suite() -> list[ScoreRow]:
     assert d2_345 == Fraction(16, 25)
     assert v_345 * v_345 + d2_345 == Fraction(1, 1)
 
-    # 4b. 100-angle 60-digit Decimal sweep verifying `max |V^2 + D^2 - 1| < 1e-58`:
     pi_d = dec_pi()
     zero_d = Decimal(0)
     one_d = Decimal(1)
@@ -398,11 +391,26 @@ def run_suite() -> list[ScoreRow]:
             max_englert_err = err
     assert max_englert_err < Decimal("1e-58")
 
-    # 4c. Published Durr, Nonn & Rempe (1998, Nature 395, 33) Rb atom interferometer pairs:
+    rows.append(
+        ScoreRow(
+            kind="[ALGEBRAIC]",
+            category="Complement.",
+            test="Exact 3-4-5 & 100-angle V^2 + D^2 = 1",
+            model="Kernel.Algebra Lagrange: V^2 + D^2 = 1",
+            prediction="3-4-5 exact; 100-ang max err < 1e-58",
+            observation="Pure-state algebraic equality V^2 + D^2 = 1",
+            verdict="PASS",
+            theorem_ref="englert_duality_exact, englert_345_witness",
+        )
+    )
+
+    # 4b. Published Durr, Nonn & Rempe (1998, PRL 81, 5705) Rb-85 atom interferometer scan:
+    #     Finite beam coherence limits V_max = 0.68 +/- 0.01 (and Nature 395, 33 full-tag
+    #     extinction drops V ~ 0.74 -> ~0.00); partial-path-tag pairs satisfy V^2 + D^2 <= 1!
     durr_pairs = [
-        ("pure fringes", Decimal("0.85"), Decimal("0.00")),
-        ("partial tag", Decimal("0.50"), Decimal("0.78")),
-        ("full which-way", Decimal("0.05"), Decimal("0.99")),
+        ("no tag (V_max)", Decimal("0.68"), Decimal("0.00")),
+        ("partial tag", Decimal("0.48"), Decimal("0.50")),
+        ("strong tag", Decimal("0.04"), Decimal("0.76")),
     ]
     durr_sums = []
     for _label, v_obs, d_obs in durr_pairs:
@@ -412,23 +420,20 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[EMPIRICAL]",
             category="Complement.",
-            test="Durr, Nonn & Rempe (1998, Nature 395)",
-            model="Kernel.Algebra Lagrange: V^2 + D^2 = 1",
-            prediction=f"3-4-5 exact; 100-ang err < 1e-58",
-            observation=f"Rb V^2+D^2 = {durr_sums[0]:.2f}, {durr_sums[1]:.2f}, {durr_sums[2]:.2f} <= 1",
+            test="Durr, Nonn & Rempe (1998, PRL 81, 5705)",
+            model="Mixed-state bound: V^2 + D^2 <= 1",
+            prediction="V^2 + D^2 <= 1 (V_max < 1 finite coherence)",
+            observation=f"Rb-85 (V_max=0.68+-0.01): {durr_sums[0]:.2f}, {durr_sums[1]:.2f}, {durr_sums[2]:.2f} <= 1",
             verdict="PASS",
-            theorem_ref="englert_duality_exact, englert_mixed_inequality, englert_345_witness",
+            theorem_ref="englert_duality_exact, englert_mixed_inequality",
         )
     )
 
     # -------------------------------------------------------------------------
-    # PROVED MODEL (PASS) 5: Walborn et al. (2002) Quantum Eraser = Zero Retrocausality
+    # ALGEBRAIC CHECK 3 (PASS): Walborn et al. (2002) Parallelogram Identity (Zero Retrocausality)
     # -------------------------------------------------------------------------
-    # Orthogonal tags u1 = qI, u2 = qJ kill total fringes identically.
-    # Diagonal +45/-45 projections recover full fringes & complementary anti-fringes,
-    # whose sum cancels back to classicalIntensity with EXACT 0 Fraction residual across
-    # all phases AND all orthonormal analyzer rotations (c, s).
     max_eraser_resid = Fraction(0, 1)
     max_gen_basis_resid = Fraction(0, 1)
     basis_345_1 = (Fraction(0), Fraction(3, 5), Fraction(4, 5), Fraction(0))
@@ -446,14 +451,12 @@ def run_suite() -> list[ScoreRow]:
         resid = abs((e_plus + e_minus) - i_cl_ph)
         if resid > max_eraser_resid:
             max_eraser_resid = resid
-        # Also verify arbitrary orthonormal basis (3/5, 4/5) Parseval completeness:
         p1 = q_norm2(tag_project(a1_base, a2_ph, qI_q, qJ_q, basis_345_1))
         p2 = q_norm2(tag_project(a1_base, a2_ph, qI_q, qJ_q, basis_345_2))
         gen_resid = abs((p1 + p2) - i_cl_ph)
         if gen_resid > max_gen_basis_resid:
             max_gen_basis_resid = gen_resid
 
-    # Spot-check full fringe / anti-fringe recovery at in-phase & out-of-phase:
     assert eraser_plus(a1_base, q_neg(a1_base)) == 0
     assert eraser_minus(a1_base, a1_base) == 0
     assert eraser_plus(a1_base, a1_base) == 2 * q_norm2(a1_base)
@@ -462,8 +465,9 @@ def run_suite() -> list[ScoreRow]:
 
     rows.append(
         ScoreRow(
+            kind="[ALGEBRAIC]",
             category="Eraser",
-            test="Walborn et al. (2002, PRA 65, 033818)",
+            test="Walborn (2002) parallelogram identity",
             model="eraserPlus + eraserMinus = I1 + I2",
             prediction=f"max |E+ + E- - I_cl| = {max_eraser_resid} exact",
             observation="Fringes + anti-fringes cancel; 0 retrocausal",
@@ -476,31 +480,35 @@ def run_suite() -> list[ScoreRow]:
 
 
 def print_scoreboard(rows: list[ScoreRow]) -> None:
-    banner = "=" * 130
+    banner = "=" * 150
     print(banner)
-    print("FAQ (`tests/faq/physics/Slit.lean`) — Observation-Second Empirical Scoreboard")
+    print("FAQ (`tests/faq/physics/Slit.lean`) — Observation-Second Empirical, Kinematic & Algebraic Scoreboard")
     print(banner)
 
     header = (
-        f"{'VERDICT':<7} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<39} | "
+        f"{'VERDICT':<7} | {'TYPE':<22} | {'CATEGORY':<11} | {'EXPERIMENT / CHECK':<39} | "
         f"{'PREDICTION':<41} | {'OBSERVATION / BOUND'}"
     )
     print(header)
-    print("-" * 130)
+    print("-" * 150)
     for r in rows:
         print(
-            f"{r.verdict:<7} | {r.category:<11} | {r.test:<39} | "
+            f"{r.verdict:<7} | {r.kind:<22} | {r.category:<11} | {r.test:<39} | "
             f"{r.prediction:<41} | {r.observation}"
         )
-        print(f"        | {'model:':<11} | {r.model:<39} | Lean: {r.theorem_ref}")
-    print("-" * 130)
+        print(f"        | {'':<22} | {'model:':<11} | {r.model:<39} | Lean: {r.theorem_ref}")
+    print("-" * 150)
 
-    n_pass = sum(1 for r in rows if r.verdict == "PASS")
-    n_fail = sum(1 for r in rows if r.verdict == "FAIL")
+    emp_pass = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "PASS")
+    emp_fail = sum(1 for r in rows if r.kind == "[EMPIRICAL]" and r.verdict == "FAIL")
+    kin_pass = sum(1 for r in rows if r.kind == "[KINEMATIC / EXTERNAL]" and r.verdict == "PASS")
+    kin_fail = sum(1 for r in rows if r.kind == "[KINEMATIC / EXTERNAL]" and r.verdict == "FAIL")
+    alg_pass = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "PASS")
+    alg_fail = sum(1 for r in rows if r.kind == "[ALGEBRAIC]" and r.verdict == "FAIL")
     print(
-        f"SUMMARY: {n_pass} PASS (proved continuous spin-flow interference, 4D orthogonality, "
-        f"Englert V^2+D^2=1, zero-retrocausal eraser), "
-        f"{n_fail} FAIL (falsified classical marble-sum negative controls)"
+        f"SUMMARY: EMPIRICAL: {emp_pass} PASS / {emp_fail} FAIL | "
+        f"KINEMATIC / EXTERNAL: {kin_pass} PASS / {kin_fail} FAIL | "
+        f"ALGEBRAIC: {alg_pass} PASS / {alg_fail} FAIL"
     )
     print(banner)
 
