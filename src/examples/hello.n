@@ -1,8 +1,0 @@
-# Hello world in N!
-2 + 2 = 4
-
-eval 2 + 2
-eval qi * qj
-
-law square_sum(a: Time, b: Time):
-    (a + b) ^ 2 = a ^ 2 + 2 * a * b + b ^ 2

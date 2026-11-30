@@ -16,7 +16,7 @@
       lakefileToml = ''
         name = "N"
         version = "0.1.0"
-        defaultTargets = ["FTN"]
+        defaultTargets = ["Kernel", "FTN"]
 
         [[require]]
         name = "mathlib"
@@ -24,8 +24,12 @@
         rev = "d13f23b723b8a846827a245b89c10fc7d3f11612"
 
         [[lean_lib]]
+        name = "Kernel"
+        srcDir = "ToN/kernel"
+
+        [[lean_lib]]
         name = "FTN"
-        srcDir = "N"
+        srcDir = "ToN/kernel"
       '';
 
       lakeManifestJson = builtins.toJSON {
