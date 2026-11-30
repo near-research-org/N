@@ -3,7 +3,9 @@
 physics/ToE/Space.py — Observation-Second Empirical Suite for ToE Pillar 1 (`Space.lean`)
 
 Evaluates the EXACT algebraic formulas machine-verified in `physics/ToE/Space.lean`
-against published precision experiments, printing an honest PASS / FAIL / OPEN scoreboard.
+against published precision experiments, printing a focused PASS / FAIL scoreboard
+covering Pillar 1's proved flat-space Lorentz–Bell model (PASS) and disproved rigid-rod /
+undilated negative controls (FAIL).
 
 Design discipline (Proof-First, Observation-Second):
   - Zero third-party dependencies (Python 3 standard library only: `decimal`, `fractions`, `math`, `sys`).
@@ -13,9 +15,8 @@ Design discipline (Proof-First, Observation-Second):
     flat-space + Lorentz–Bell formulas (`contracted_rod_passes_michelson_morley`,
     `kennedy_thorndike_proper_time`, `ives_stilwell_exact`, `dilated_lifetime_exact`,
     `flat_space_preserves_minkowski_interval`, `flat_space_lorentz_comp`).
-  - Explicitly records out-of-scope physics (microscopic Spin-Force derivation of `r`,
-    gravitational redshift/GPS, 2x light bending, Mercury precession, Gravity Probe B,
-    Hulse–Taylor / LIGO radiation) as `OPEN`.
+  - Out-of-scope future pillars (microscopic Spin-Force dynamics, gravity, radiation) are
+    documented concisely under Honest Boundaries in `physics/ToE/Space.md`.
 """
 
 from __future__ import annotations
@@ -111,7 +112,7 @@ class ScoreRow:
     model: str
     prediction: str
     observation: str
-    verdict: str  # "PASS", "FAIL", or "OPEN"
+    verdict: str  # "PASS" or "FAIL"
     theorem_ref: str
 
 
@@ -383,72 +384,6 @@ def run_suite() -> list[ScoreRow]:
         )
     )
 
-    # -------------------------------------------------------------------------
-    # TEST 6: Honest Open-Boundary Scorecard (`OPEN` — NOT claimed by Space.lean)
-    # -------------------------------------------------------------------------
-    open_items = [
-        (
-            "Microscopic",
-            "Spin-Force bond contraction -> r(b)",
-            "Future Pillar (Matter / Dynamics)",
-            "Not yet derived microscopically",
-            "Bell dynamical contraction",
-            "OPEN — ClockFactor is explicit postulate",
-        ),
-        (
-            "Gravity",
-            "Gravitational redshift (Pound–Rebka/GPS)",
-            "Future Pillar (Gravity / Potential)",
-            "Not modeled in flat space",
-            "GPS +38.6 us/day net offset",
-            "OPEN — flat SE(3) has zero potential",
-        ),
-        (
-            "Gravity",
-            "2x light bending (Eddington / VLBI)",
-            "Future Pillar (Gravity / Optics)",
-            "Not modeled in flat space",
-            "1.75 arcsec at solar limb",
-            "OPEN — requires spatial+clock metric/index",
-        ),
-        (
-            "Gravity",
-            "Mercury anomalous perihelion precession",
-            "Future Pillar (Gravity / Orbits)",
-            "Not modeled in flat space",
-            "42.98 arcsec / century",
-            "OPEN — requires nonlinear 1PN/GR dynamics",
-        ),
-        (
-            "Gravity",
-            "Gravity Probe B frame-dragging (2011)",
-            "Future Pillar (Gravity / Spin)",
-            "Not modeled in flat space",
-            "-37.2 +/- 7.2 mas/yr",
-            "OPEN — requires gravitomagnetic spin coupling",
-        ),
-        (
-            "Radiation",
-            "Hulse–Taylor inspiral & LIGO waves",
-            "Future Pillar (Field Waves)",
-            "Not modeled in flat space",
-            "dP/dt = -2.40e-12 s/s; h ~ 1e-21",
-            "OPEN — requires retarded spin-2 wave PDE",
-        ),
-    ]
-    for cat, test, model, pred, obs, ref in open_items:
-        rows.append(
-            ScoreRow(
-                category=cat,
-                test=test,
-                model=model,
-                prediction=pred,
-                observation=obs,
-                verdict="OPEN",
-                theorem_ref=ref,
-            )
-        )
-
     return rows
 
 
@@ -470,11 +405,9 @@ def print_scoreboard(rows: list[ScoreRow]) -> None:
 
     n_pass = sum(1 for r in rows if r.verdict == "PASS")
     n_fail = sum(1 for r in rows if r.verdict == "FAIL")
-    n_open = sum(1 for r in rows if r.verdict == "OPEN")
     print(
         f"SUMMARY: {n_pass} PASS (proved flat-space + Lorentz–Bell model), "
-        f"{n_fail} FAIL (disproved rigid-rod / undilated countermodels), "
-        f"{n_open} OPEN (out-of-scope future pillars)"
+        f"{n_fail} FAIL (disproved rigid-rod / undilated negative controls)"
     )
     print(banner)
 
