@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 20 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 21 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 20 mathematical & physical FAQs:
+  `Conservation`) AND every single one of the 21 mathematical & physical FAQs:
     - Math FAQs (7):     `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (13): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`, `SpinHalf`, `ColorCharge`
+    - Physics FAQs (14): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`, `SpinHalf`, `ColorCharge`, `DarkMatter`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 20 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 21 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -24,7 +24,8 @@
          - `antimatter_cpt_unifies_kernel_and_mass`
          - `spinhalf_double_cover_unifies_calculus_c_and_antimatter`
          - `colorcharge_triality_unifies_spinhalf_and_antimatter`
-         - `all_20_faqs_joint_congruence`
+         - `darkmatter_unifies_colorcharge_spinhalf_and_antimatter`
+         - `all_21_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -50,6 +51,7 @@ import FAQ.Physics.Mass
 import FAQ.Physics.Antimatter
 import FAQ.Physics.SpinHalf
 import FAQ.Physics.ColorCharge
+import FAQ.Physics.DarkMatter
 
 set_option autoImplicit false
 
@@ -427,14 +429,50 @@ theorem colorcharge_triality_unifies_spinhalf_and_antimatter
    FAQ.Physics.ColorCharge.anomaly_cancellation_iff_three_colors Nc⟩
 
 -- =====================================================================
--- 12. MASTER 20-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 12. CROSS-DOMAIN NARROWING #12: `FAQ.Physics.DarkMatter` CHIRAL LOCK &
+--     UNIQUE `ν_R` UNIFIES `ColorCharge`, `SpinHalf`, AND `Antimatter`
 -- =====================================================================
 
-/-- **Congruence Theorem 12 (All 20 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 12 (`DarkMatter` Unifies `ColorCharge`, `SpinHalf`, & `Antimatter`):**
+    1. Quadratic reinforcement (`q = 2`) amplifies ANY tiny chiral bias (`1 < r`) without bound
+       (driving `(101, 100)` past `99.99%` left-handed in 10 steps while `q = 1` stays frozen),
+       locking the Weak force onto left-handed chirality;
+    2. Over `ColorCharge`'s `Fin 8` color-charge slots × `Chiral`, `ν_R = (⟨0,_⟩, true)` is the
+       UNIQUE pure-gravity singlet (`1 of 16`), leaving exact `N_ν = 3` active weak neutrinos;
+    3. `Q(ν_R) = 0` satisfies `Antimatter`'s self-conjugate zero-charge condition while charged
+       quarks cannot be self-conjugate, and `SpinHalf` Pauli exclusion enforces the finite
+       degeneracy behind Tremaine–Gunn's positive phase-space floor `m^4 ≥ C_TG > 0`! -/
+theorem darkmatter_unifies_colorcharge_spinhalf_and_antimatter
+    {r C_cell g ρ_halo : Rat} (hr : 1 < r) (hC : 0 < C_cell) (hg : 0 < g) (hρ : 0 < ρ_halo)
+    (ψ : Nat × Nat → QuatQ) (hanti : FAQ.Physics.SpinHalf.IsAntisymmetricQ ψ) (k : Nat) :
+    (∀ ε : Rat, 0 < ε → ∃ n : Nat, (1 : Rat) / (1 + FAQ.Physics.DarkMatter.iterQuadRatio n r) < ε) ∧
+    (∀ (s : FAQ.Physics.ColorCharge.SlotState) (c : FAQ.Physics.DarkMatter.Chiral),
+      FAQ.Physics.DarkMatter.isPureGravitySinglet (s, c) = true ↔ (s, c) = (⟨0, by decide⟩, true)) ∧
+    FAQ.Physics.DarkMatter.zInvisibleCount 3 = 3 ∧
+    FAQ.Physics.ColorCharge.slotCharge ⟨0, by decide⟩ = 0 ∧
+    (∀ (C : FAQ.Physics.ColorCharge.FermionSlot → FAQ.Physics.ColorCharge.FermionSlot),
+      FAQ.Physics.Antimatter.IsChargeInvolution C FAQ.Physics.ColorCharge.fermionSlotCharge →
+      C (⟨3, by decide⟩, false) ≠ (⟨3, by decide⟩, false)) ∧
+    ψ (k, k) = qZero ∧
+    (∀ m : Rat, ρ_halo ≤ FAQ.Physics.DarkMatter.pauliMaxDensity C_cell g m ↔
+      ρ_halo / (C_cell * g) ≤ ratPow m 4) :=
+  ⟨(FAQ.Physics.DarkMatter.quad_unbounded_dominance_and_minority_vanishes hr).2,
+   FAQ.Physics.DarkMatter.sterile_nuR_unique_of_16.2.2.1,
+   FAQ.Physics.DarkMatter.active_nu_count_and_negative_control.2.2.2.1,
+   FAQ.Physics.DarkMatter.sterile_nuR_unique_of_16.2.2.2.2.2,
+   (FAQ.Physics.DarkMatter.nuR_majorana_permitted_and_pauli_enforced ψ hanti k).2.2.2.1,
+   (FAQ.Physics.DarkMatter.nuR_majorana_permitted_and_pauli_enforced ψ hanti k).2.2.2.2,
+   (FAQ.Physics.DarkMatter.tremaine_gunn_pauli_lower_bound hC hg hρ).2.1⟩
+
+-- =====================================================================
+-- 13. MASTER 21-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 13 (All 21 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 13 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_20_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 14 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_21_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`) & Kernel.Conservation (`totalSpin_conserved`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     (∀ (N : Nat) (J : Nat → Nat → Rat) (s : Nat → QuatQ),
@@ -520,7 +558,11 @@ theorem all_20_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- 20. FAQ.Physics.ColorCharge
     (FAQ.Physics.ColorCharge.bareR 3 FAQ.Physics.ColorCharge.udscbCharges = 11 / 3 ∧
      FAQ.Physics.ColorCharge.bareWBr 3 = 1 / 9 ∧
-     (∀ Nc : Rat, FAQ.Physics.ColorCharge.genChargeSum Nc = 0 ↔ Nc = 3)) :=
+     (∀ Nc : Rat, FAQ.Physics.ColorCharge.genChargeSum Nc = 0 ↔ Nc = 3)) ∧
+    -- 21. FAQ.Physics.DarkMatter
+    (10000 < FAQ.Physics.DarkMatter.iterQuadRatio 10 (101 / 100) ∧
+     (FAQ.Physics.DarkMatter.allGenStates.filter FAQ.Physics.DarkMatter.isPureGravitySinglet).length = 1 ∧
+     FAQ.Physics.DarkMatter.zInvisibleCount 3 = 3) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    fun N _ s hJ => totalSpin_conserved N hJ s,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
@@ -558,7 +600,10 @@ theorem all_20_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     FAQ.Physics.SpinHalf.atomic_shells_and_noble_gases.1.2.2.2⟩,
    ⟨FAQ.Physics.ColorCharge.bareR_three_vs_one.2.2.2.1,
     FAQ.Physics.ColorCharge.bareWBr_three_vs_one.1,
-    FAQ.Physics.ColorCharge.anomaly_cancellation_iff_three_colors⟩⟩
+    FAQ.Physics.ColorCharge.anomaly_cancellation_iff_three_colors⟩,
+   ⟨FAQ.Physics.DarkMatter.quad_tiny_bias_101_100_dominates.1,
+    FAQ.Physics.DarkMatter.sterile_nuR_unique_of_16.2.2.2.1,
+    FAQ.Physics.DarkMatter.active_nu_count_and_negative_control.2.2.2.1⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -575,6 +620,7 @@ theorem all_20_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms antimatter_cpt_unifies_kernel_and_mass
 #print axioms spinhalf_double_cover_unifies_calculus_c_and_antimatter
 #print axioms colorcharge_triality_unifies_spinhalf_and_antimatter
-#print axioms all_20_faqs_joint_congruence
+#print axioms darkmatter_unifies_colorcharge_spinhalf_and_antimatter
+#print axioms all_21_faqs_joint_congruence
 
 end FAQ.Congruence
