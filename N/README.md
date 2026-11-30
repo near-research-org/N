@@ -5,7 +5,7 @@ A clean, pure, total compiler and verifier for the **`N`** mathematical & physic
 ## Repository Layout
 
 - **`mathematics/FTN/`** — The 9-pillar locked pure-mathematics foundation in Lean 4 core (`Axioms` → `Spin`).
-- **`physics/ToE/`** — The proof-first physics bedrock built directly on top of `mathematics/FTN/` (starting with `FlatSpaceClocks.lean`; see [`physics/ToE/ToE.md`](../physics/ToE/ToE.md)).
+- **`physics/ToE/`** — The proof-first physics bedrock built directly on top of `mathematics/FTN/` (starting with Pillar 1 `Space.{lean,py,md}`; see [`physics/ToE/ToE.md`](../physics/ToE/ToE.md)).
 - **`N/`** — The **`N`** language compiler and verifier (Bend 2 ↔ Lean 4) + `NCore.lean` runtime bridge (with legacy `N/FTN.lean` preserved untouched).
 
 ## Architecture

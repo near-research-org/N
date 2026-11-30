@@ -29,14 +29,14 @@ FTN.Axioms
  ├── FTN.Godel
  └── FTN.Halting
       └── FTN.E
-           ├── FTN.Numbers
-           │    └── FTN.Infinity
-           │         └── FTN.Limits
-           │              └── FTN.Calculus
-           │                   └── FTN.Spin
-           └── physics/ToE/FlatSpaceClocks.lean  (downstream proof-first physics)
+           └── FTN.Numbers
+                └── FTN.Infinity
+                     └── FTN.Limits
+                          └── FTN.Calculus
+                               └── FTN.Spin
+                                    └── physics/ToE/Space.lean  (downstream proof-first physics)
 ```
 
 * **Core (`mathematics/FTN/`):** Pure mathematical foundations only — Lean 4.34.1 core, `set_option autoImplicit false`, zero `sorry`, zero custom axioms, zero external dependencies. Every module builds directly on `FTN.Axioms.RuleSystem` and imports earlier pillars without duplication.
-* **Downstream (`physics/ToE/`, `N/`, `mathematics/`, etc.):** Applied theories and language tooling import `FTN.*`. For example, [`physics/ToE/FlatSpaceClocks.lean`](../../physics/ToE/FlatSpaceClocks.lean) imports `FTN.Halting` and `FTN.E` to derive flat-space relativistic clock dilation ($u^2 + v^2 = c^2$, $\gamma^2(1-\beta^2)=1$, Bondi $k$-factor) without bloating the core math foundation.
+* **Downstream (`physics/ToE/`, `N/`, `mathematics/`, etc.):** Applied theories and language tooling import `FTN.*`. For example, [`physics/ToE/Space.lean`](../../physics/ToE/Space.lean) (ToE Pillar 1, with empirical suite [`Space.py`](../../physics/ToE/Space.py) and companion doc [`Space.md`](../../physics/ToE/Space.md)) imports `FTN.Axioms`, `FTN.Halting`, `FTN.E`, `FTN.Calculus`, and `FTN.Spin` to formalize flat 3D $SE(3)$ space, Michelson–Morley / Kennedy–Thorndike disproofs and resolutions, and the exact Lorentz–Bell equivalence to 3+1D Minkowski `BiQuatQ` spacetime without bloating the core math foundation.
 * **Legacy compatibility:** `N/FTN.lean` remains untouched while the new `mathematics/FTN/` stack is finalized.
