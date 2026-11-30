@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 17 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 18 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 17 mathematical & physical FAQs:
+  `Conservation`) AND every single one of the 18 mathematical & physical FAQs:
     - Math FAQs (7):     `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (10): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`
+    - Physics FAQs (11): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 17 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 18 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -21,7 +21,8 @@
          - `waves_heaviside_pays_space_and_gravity_debt`
          - `c_orthogonality_and_mach_unify_space_redshift_gravity`
          - `mass_box_unifies_space_redshift_gravity_c`
-         - `all_17_faqs_joint_congruence`
+         - `antimatter_cpt_unifies_kernel_and_mass`
+         - `all_18_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -44,6 +45,7 @@ import FAQ.Physics.Angle
 import FAQ.Physics.Waves
 import FAQ.Physics.C
 import FAQ.Physics.Mass
+import FAQ.Physics.Antimatter
 
 set_option autoImplicit false
 
@@ -310,14 +312,54 @@ theorem mass_box_unifies_space_redshift_gravity_c
    (FAQ.Physics.Mass.equivalence_principle_mg_eq_mi c E₀ pRad V).2.1⟩
 
 -- =====================================================================
--- 9. MASTER 17-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 9. CROSS-DOMAIN NARROWING #9: `FAQ.Physics.Antimatter` QUATERNION INVOLUTION
+--    UNIFIES `Kernel.Algebra` AND `FAQ.Physics.Mass` (`CPT` & `e⁻ + e⁺ → 2γ`)
 -- =====================================================================
 
-/-- **Congruence Theorem 9 (All 17 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 9 (`Antimatter` Unifies `Kernel.Algebra` Involution & `Mass` 4-Momentum):**
+    1. `qConj` preserves the full `Kernel.Algebra.BiQuatQ` norm of any spatial 4-momentum (`CPT`);
+    2. Nonzero charge `q ≠ 0` forbids self-conjugacy (`conjState p ≠ p`);
+    3. Single-photon vacuum annihilation `e⁻ + e⁺ → 1γ` is kinematically forbidden (`0 ≠ (2 m c²)² > 0`);
+    4. Exact back-to-back two-photon annihilation matches `Mass`'s trapped-opposite-photon rest-mass
+       identity (`addFourMom γ₁ γ₂ = addFourMom e⁻.fm e⁺.fm` with `invMassSq = (2 m c²)²`)! -/
+theorem antimatter_cpt_unifies_kernel_and_mass
+    {c m q : Rat} (hc : 0 < c) (hm : 0 < m) (hq : q ≠ 0)
+    {fm : FAQ.Physics.Mass.FourMom} (hsp : FAQ.Physics.Mass.IsSpatialMom fm)
+    {n : QuatQ} (hn : qNorm2 n = 1) :
+    let eMinus := FAQ.Physics.Antimatter.restChargedState c m q
+    let ePlus  := FAQ.Physics.Antimatter.conjState eMinus
+    let γ₁ := FAQ.Physics.Mass.photonFourMom c (m * c) n
+    let γ₂ := FAQ.Physics.Mass.photonFourMom c (m * c) (qNeg n)
+    bqMul (FAQ.Physics.Mass.fourMomBiQuat c (FAQ.Physics.Antimatter.conjFourMom fm))
+          (bqQConj (FAQ.Physics.Mass.fourMomBiQuat c (FAQ.Physics.Antimatter.conjFourMom fm))) =
+      bqMul (FAQ.Physics.Mass.fourMomBiQuat c fm)
+            (bqQConj (FAQ.Physics.Mass.fourMomBiQuat c fm)) ∧
+    ePlus ≠ eMinus ∧
+    (∀ γ : FAQ.Physics.Mass.FourMom, FAQ.Physics.Mass.invMassSq c γ = 0 →
+      γ ≠ FAQ.Physics.Mass.addFourMom eMinus.fm ePlus.fm) ∧
+    FAQ.Physics.Mass.addFourMom γ₁ γ₂ = FAQ.Physics.Mass.addFourMom eMinus.fm ePlus.fm ∧
+    FAQ.Physics.Mass.invMassSq c (FAQ.Physics.Mass.addFourMom γ₁ γ₂) =
+      (2 * (m * (c * c))) * (2 * (m * (c * c))) := by
+  have htwo := FAQ.Physics.Antimatter.two_photon_annihilation_exact c m q hn
+  have htot := FAQ.Physics.Antimatter.annihilation_rest_pair_totals hc hm q
+  refine ⟨FAQ.Physics.Antimatter.cpt_biQuat_norm_equal c hsp,
+          FAQ.Physics.Antimatter.charged_cannot_be_own_antiparticle
+            FAQ.Physics.Antimatter.conjState_is_charge_involution hq,
+          fun _ hm0 => FAQ.Physics.Antimatter.single_photon_annihilation_forbidden hc hm q hm0,
+          htwo.2.2.2.2.2,
+          ?_⟩
+  rw [htwo.2.2.2.2.2]
+  exact htot.2.2.2.1
+
+-- =====================================================================
+-- 10. MASTER 18-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 10 (All 18 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 10 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_17_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 11 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_18_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`) & Kernel.Conservation (`totalSpin_conserved`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     (∀ (N : Nat) (J : Nat → Nat → Rat) (s : Nat → QuatQ),
@@ -387,7 +429,15 @@ theorem all_17_faqs_joint_congruence (F : QField3) (x y z : Rat) :
            (FAQ.Physics.Mass.addFourMom
              (FAQ.Physics.Mass.photonFourMom 5 1 qI)
              (FAQ.Physics.Mass.photonFourMom 5 1 (qNeg qI))) ∧
-     FAQ.Physics.Mass.gravMass 5 (2 * 1) 1 (-1) 1 3 = FAQ.Physics.Mass.restMassFromEnergy 5 (2 * 1)) :=
+     FAQ.Physics.Mass.gravMass 5 (2 * 1) 1 (-1) 1 3 = FAQ.Physics.Mass.restMassFromEnergy 5 (2 * 1)) ∧
+    -- 18. FAQ.Physics.Antimatter
+    (qConj (⟨1, 1, 0, 0⟩ : QuatQ) ≠ ⟨1, 1, 0, 0⟩ ∧
+     FAQ.Physics.Mass.addFourMom
+       (FAQ.Physics.Mass.photonFourMom 5 (1 * 5) qI)
+       (FAQ.Physics.Mass.photonFourMom 5 (1 * 5) (qNeg qI)) =
+     FAQ.Physics.Mass.addFourMom
+       (FAQ.Physics.Antimatter.restChargedState 5 1 (-1)).fm
+       (FAQ.Physics.Antimatter.conjState (FAQ.Physics.Antimatter.restChargedState 5 1 (-1))).fm) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    fun N _ s hJ => totalSpin_conserved N hJ s,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
@@ -417,7 +467,9 @@ theorem all_17_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     (FAQ.Physics.C.sciama_inductive_inertia_exact (c := 5) (by grind) 1 1).1⟩,
    ⟨(FAQ.Physics.Mass.trapped_opposite_photons_rest_mass
       (c := 5) (k := 1) (by grind) (by grind) qI_pureUnitIm.2).2.2.2.2.2,
-    (FAQ.Physics.Mass.equivalence_principle_mg_eq_mi 5 1 1 1).2.1⟩⟩
+    (FAQ.Physics.Mass.equivalence_principle_mg_eq_mi 5 1 1 1).2.1⟩,
+   ⟨FAQ.Physics.Antimatter.dirac_pair_witness.1,
+    (FAQ.Physics.Antimatter.two_photon_annihilation_exact 5 1 (-1) qI_pureUnitIm.2).2.2.2.2.2⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -431,6 +483,7 @@ theorem all_17_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms waves_heaviside_pays_space_and_gravity_debt
 #print axioms c_orthogonality_and_mach_unify_space_redshift_gravity
 #print axioms mass_box_unifies_space_redshift_gravity_c
-#print axioms all_17_faqs_joint_congruence
+#print axioms antimatter_cpt_unifies_kernel_and_mass
+#print axioms all_18_faqs_joint_congruence
 
 end FAQ.Congruence
