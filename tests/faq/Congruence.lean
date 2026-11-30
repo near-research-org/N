@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 18 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 19 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 18 mathematical & physical FAQs:
+  `Conservation`) AND every single one of the 19 mathematical & physical FAQs:
     - Math FAQs (7):     `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (11): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`
+    - Physics FAQs (12): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`, `SpinHalf`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 18 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 19 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -22,7 +22,8 @@
          - `c_orthogonality_and_mach_unify_space_redshift_gravity`
          - `mass_box_unifies_space_redshift_gravity_c`
          - `antimatter_cpt_unifies_kernel_and_mass`
-         - `all_18_faqs_joint_congruence`
+         - `spinhalf_double_cover_unifies_calculus_c_and_antimatter`
+         - `all_19_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -46,6 +47,7 @@ import FAQ.Physics.Waves
 import FAQ.Physics.C
 import FAQ.Physics.Mass
 import FAQ.Physics.Antimatter
+import FAQ.Physics.SpinHalf
 
 set_option autoImplicit false
 
@@ -352,14 +354,50 @@ theorem antimatter_cpt_unifies_kernel_and_mass
   exact htot.2.2.2.1
 
 -- =====================================================================
--- 10. MASTER 18-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 10. CROSS-DOMAIN NARROWING #10: `FAQ.Physics.SpinHalf` `SU(2) → SO(3)`
+--     DOUBLE COVER UNIFIES `Calculus`, `C`, AND `Antimatter`
 -- =====================================================================
 
-/-- **Congruence Theorem 10 (All 18 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 10 (`SpinHalf` `SU(2) → SO(3)` Unifies `Calculus`, `C`, & `Antimatter`):**
+    1. `FAQ.Math.Calculus.spin_double_cover_kernel` and `FAQ.Physics.SpinHalf.double_cover_kernel_iff`
+       certify the EXACT same `{+1, -1}` kernel of `S³ → SO(3)`;
+    2. Every unit `u ∈ S³` acts as an exact right-handed `SO(3)` rotation preserving `qCross`
+       AND leaving `FAQ.Physics.C`'s scalar cosmic potential identically isotropic (`Hughes–Drever`);
+    3. The exact rational `120°` twist `twist120 = (1+i+j+k)/2` satisfies `t³ = -1` (`360°` spinor
+       flip), `t⁶ = +1` (`720°` return), and `qNorm2 (qConj twist120) = 1` (`Antimatter` involution);
+    4. Exchange antisymmetry forces Pauli exclusion `ψ (a, a) = qZero` identically! -/
+theorem spinhalf_double_cover_unifies_calculus_c_and_antimatter
+    {u a b : QuatQ} (hu : qNorm2 u = 1) (ha : PureIm a) (hb : PureIm b)
+    (Φ_scalar : Rat) (ψ : QuatQ) :
+    ((∀ v : QuatQ, v.w = 0 → qSpinConj u v = v) ↔ u = qOne ∨ u = qNeg qOne) ∧
+    qSpinConj u (qCross a b) = qCross (qSpinConj u a) (qSpinConj u b) ∧
+    Φ_scalar * qNorm2 (qSpinConj u a) = Φ_scalar * qNorm2 a ∧
+    qPow FAQ.Physics.SpinHalf.twist120 3 = qNeg qOne ∧
+    qMul (qPow FAQ.Physics.SpinHalf.twist120 3) ψ = qNeg ψ ∧
+    qMul (qPow FAQ.Physics.SpinHalf.twist120 6) ψ = ψ ∧
+    qNorm2 (qConj FAQ.Physics.SpinHalf.twist120) = 1 ∧
+    (∀ (f : Nat × Nat → QuatQ), FAQ.Physics.SpinHalf.IsAntisymmetricQ f →
+      ∀ k : Nat, f (k, k) = qZero) := by
+  have htw := FAQ.Physics.SpinHalf.twist120_360_flips_720_returns a ψ
+  have hconj := (FAQ.Physics.Antimatter.qConj_preserves_scalar_and_norm FAQ.Physics.SpinHalf.twist120).2.2
+  exact ⟨FAQ.Math.Calculus.spin_double_cover_kernel hu,
+         (FAQ.Physics.SpinHalf.qSpinConj_is_exact_so3 hu ha hb).2.2.2.2,
+         (FAQ.Physics.C.scalar_potential_so3_isotropic Φ_scalar hu qI_pureUnitIm.2 qJ_pureUnitIm.2 a).1,
+         htw.2.2.2.2.1,
+         htw.2.2.2.2.2.2.1,
+         htw.2.2.2.2.2.2.2.2,
+         by rw [hconj, htw.1],
+         fun _ hanti k => FAQ.Physics.SpinHalf.pauli_exclusion_exact hanti k⟩
+
+-- =====================================================================
+-- 11. MASTER 19-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 11 (All 19 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 11 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_18_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 12 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_19_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`) & Kernel.Conservation (`totalSpin_conserved`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     (∀ (N : Nat) (J : Nat → Nat → Rat) (s : Nat → QuatQ),
@@ -437,7 +475,11 @@ theorem all_18_faqs_joint_congruence (F : QField3) (x y z : Rat) :
        (FAQ.Physics.Mass.photonFourMom 5 (1 * 5) (qNeg qI)) =
      FAQ.Physics.Mass.addFourMom
        (FAQ.Physics.Antimatter.restChargedState 5 1 (-1)).fm
-       (FAQ.Physics.Antimatter.conjState (FAQ.Physics.Antimatter.restChargedState 5 1 (-1))).fm) :=
+       (FAQ.Physics.Antimatter.conjState (FAQ.Physics.Antimatter.restChargedState 5 1 (-1))).fm) ∧
+    -- 19. FAQ.Physics.SpinHalf
+    (qPow FAQ.Physics.SpinHalf.twist120 3 = qNeg qOne ∧
+     qPow FAQ.Physics.SpinHalf.twist120 6 = qOne ∧
+     FAQ.Physics.SpinHalf.shellCapacity 4 = 32) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    fun N _ s hJ => totalSpin_conserved N hJ s,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
@@ -469,7 +511,10 @@ theorem all_18_faqs_joint_congruence (F : QField3) (x y z : Rat) :
       (c := 5) (k := 1) (by grind) (by grind) qI_pureUnitIm.2).2.2.2.2.2,
     (FAQ.Physics.Mass.equivalence_principle_mg_eq_mi 5 1 1 1).2.1⟩,
    ⟨FAQ.Physics.Antimatter.dirac_pair_witness.1,
-    (FAQ.Physics.Antimatter.two_photon_annihilation_exact 5 1 (-1) qI_pureUnitIm.2).2.2.2.2.2⟩⟩
+    (FAQ.Physics.Antimatter.two_photon_annihilation_exact 5 1 (-1) qI_pureUnitIm.2).2.2.2.2.2⟩,
+   ⟨(FAQ.Physics.SpinHalf.twist120_360_flips_720_returns qI qI).2.2.2.2.1,
+    (FAQ.Physics.SpinHalf.twist120_360_flips_720_returns qI qI).2.2.2.2.2.2.2.1,
+    FAQ.Physics.SpinHalf.atomic_shells_and_noble_gases.1.2.2.2⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -484,6 +529,7 @@ theorem all_18_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms c_orthogonality_and_mach_unify_space_redshift_gravity
 #print axioms mass_box_unifies_space_redshift_gravity_c
 #print axioms antimatter_cpt_unifies_kernel_and_mass
-#print axioms all_18_faqs_joint_congruence
+#print axioms spinhalf_double_cover_unifies_calculus_c_and_antimatter
+#print axioms all_19_faqs_joint_congruence
 
 end FAQ.Congruence

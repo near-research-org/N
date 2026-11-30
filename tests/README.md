@@ -3,8 +3,8 @@
 `tests/` holds every downstream mathematical and physical stress-test built on top of the distilled core foundation in [`kernel/`](../kernel/README.md), organized cleanly into three parts:
 
 1. **[`tests/faq/math/`](./faq/math/)** — **7 Pure-Mathematics FAQs** (`.lean + .md`, `FAQ.Math.*`, **9,775 lines · 285 audited theorems**).
-2. **[`tests/faq/physics/`](./faq/physics/)** — **11 Physics FAQs** (including **`Spin`** moved here from math! `.lean + .md`, plus `.py` scoreboards for `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`; `FAQ.Physics.*`, **11,785 lines · 535 audited theorems**; disaggregated Python totals: **`EMPIRICAL: 33 PASS / 28 FAIL`** · **`KINEMATIC / EXTERNAL: 2 PASS / 0 FAIL`** · **`ALGEBRAIC: 24 PASS / 4 FAIL`**).
-3. **[`tests/faq/Congruence.lean`](./faq/Congruence.lean)** — **Compile-Time Congruence Audit** (`FAQ.Congruence`, **489 lines · 10 audited cross-domain theorems**): imports `Kernel` and **ALL 18 FAQs simultaneously** to certify zero type clashes, zero namespace collisions, zero contradictory axioms, and every claimed cross-domain conjunct.
+2. **[`tests/faq/physics/`](./faq/physics/)** — **12 Physics FAQs** (including **`Spin`** moved here from math! `.lean + .md`, plus `.py` scoreboards for `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`, `Antimatter`, `SpinHalf`; `FAQ.Physics.*`, **12,305 lines · 557 audited theorems**; disaggregated Python totals: **`EMPIRICAL: 36 PASS / 30 FAIL`** · **`KINEMATIC / EXTERNAL: 2 PASS / 0 FAIL`** · **`ALGEBRAIC: 26 PASS / 4 FAIL`**).
+3. **[`tests/faq/Congruence.lean`](./faq/Congruence.lean)** — **Compile-Time Congruence Audit** (`FAQ.Congruence`, **535 lines · 11 audited cross-domain theorems**): imports `Kernel` and **ALL 19 FAQs simultaneously** to certify zero type clashes, zero namespace collisions, zero contradictory axioms, and every claimed cross-domain conjunct.
 4. **[`tests/open/`](./open/)** — **Open Benchmarks (Not Passed Yet):** Millennium Prize / analytic number theory problems (`tests/open/math/`) and full Cosmology, General Relativity strong-field/GWs, and Standard Model targets (`tests/open/physics/`).
 
 ---
@@ -18,9 +18,9 @@
 
 ---
 
-## Complete 18-FAQ Scoreboard (820 FAQ Audited Theorems + 10 Congruence = 830)
+## Complete 19-FAQ Scoreboard (842 FAQ Audited Theorems + 11 Congruence = 853)
 
-> **Grand Python Scoreboard Totals (10 suites · 91 checks):** `EMPIRICAL: 33 PASS / 28 FAIL | KINEMATIC / EXTERNAL: 2 PASS / 0 FAIL | ALGEBRAIC: 24 PASS / 4 FAIL`
+> **Grand Python Scoreboard Totals (11 suites · 98 checks):** `EMPIRICAL: 36 PASS / 30 FAIL | KINEMATIC / EXTERNAL: 2 PASS / 0 FAIL | ALGEBRAIC: 26 PASS / 4 FAIL`
 
 ### Mathematics FAQs (`tests/faq/math/` — 7 FAQs · 285 Audited Theorems)
 
@@ -34,7 +34,7 @@
 | **Limits** | [`Limits.lean`](./faq/math/Limits.lean) · [`Limits.md`](./faq/math/Limits.md) | `FAQ.Math.E`, `FAQ.Math.Infinity` | 618 | 28 | Exact Microscope ($h \to 0$) $\leftrightarrow$ Telescope ($x \to \infty$) mirror duality (`microscope_telescope_duality`), Lawvere's 4-line SDG `Bool`-snapping wall (`sdg_forbids_bool_snap`), and dual tangent flow `dExp_flow_velocity`. |
 | **Calculus** | [`Calculus.lean`](./faq/math/Calculus.lean) · [`Calculus.md`](./faq/math/Calculus.md) | `FAQ.Math.Halting`, `FAQ.Math.Numbers`, `FAQ.Math.Limits` | 1,933 | 96 | Static-op lifting iff continuous (`halting_threshold_lift_breaks_unifContinuous`); strict asymmetry proving `S_h`, `D`, `∫` live one level up; `S_h = exp(hD)`, `[D, X] = Id`, `S³ → SO(3)` double-cover kernel, `SplitQuatQ ≅ ℍ × ℍ`, and `BiQuatQ` light-cone zero divisors. |
 
-### Physics FAQs (`tests/faq/physics/` — 11 FAQs · 535 Audited Theorems)
+### Physics FAQs (`tests/faq/physics/` — 12 FAQs · 557 Audited Theorems)
 
 | FAQ | Files | Cross-FAQ Imports | Lines | Audited Theorems | Disaggregated Python Scoreboard | Explicit Local Postulate (Debt) | Core Proved Results & Verdict |
 |---|---|---|---:|---:|---|---|---|
@@ -49,18 +49,19 @@
 | **C** | [`C.lean`](./faq/physics/C.lean) · [`C.py`](./faq/physics/C.py) · [`C.md`](./faq/physics/C.md) | `FAQ.Physics.Space`, `FAQ.Physics.Redshift`, `FAQ.Physics.Gravity` | 688 | 33 | **Emp: 4P/1F · Alg: 1P/3F** | Exact `3/4` vs `1` cosmological shell weighting (honestly tracked in `C.md`) | Pure 3D orthogonality (`qDot=0 ⟺ qAgree=1/2`) forces Pythagorean ceiling `v_drift² + v_loop² = c² ⇒ v_drift² ≤ c²` & photon limit `v_loop = 0` (LHC 6.8 TeV protons); falsifies in-plane drift, molasses drag, `1/R³` dilution (Oklo/NIST), & Seeliger infinite universe; Mach–Sciama–Friedmann locks `2π G ρ R_H² = (3/4) c²` across all epochs (`ċ/c = 0`, Planck 2018 `c·age → 0.677 c²`), recovers Sciama `F = -ma`, unit-invariant `u = Φ_local/Φ_univ`, and `SO(3)` isotropy (Hughes–Drever `< 10⁻²³`)! |
 | **Mass** | [`Mass.lean`](./faq/physics/Mass.lean) · [`Mass.py`](./faq/physics/Mass.py) · [`Mass.md`](./faq/physics/Mass.md) | `FAQ.Physics.Space`, `FAQ.Physics.Redshift`, `FAQ.Physics.Gravity`, `FAQ.Physics.C` | 907 | 27 | **Emp: 4P/4F · Alg: 2P/0F** | Bare lepton/quark mass ratios & Koide $45^\circ$-cone lead tracked in **Debt 4** | Single photon has exact `invMassSq = 0` with unbounded `(E, p)` at speed `c`, yet two opposite `m=0` photons trap positive rest mass `(2 c k)² > 0` (`invMassSq = 2 E₁ E₂ (1 - cos θ)`, PDG 2024 `π⁰ → 2γ` `0.00σ`, refuting additive mass on proton `99.04%` & `⁴He` `28.296 MeV`); Doppler boost of trapped-photon box derives exact `E = γ M c²`, `P = γ M v` (`m_i = E_trapped/c²`), `BiQuatQ` boost invariance, low-speed `M v²/(r(1+r))` (Bertozzi 1964 `0.36σ`/`0.39σ`, LHC `6.8 TeV`), and von Laue `m_g = m_i` (`η = 0`, MICROSCOPE 2022 `0.55σ`)! |
 | **Antimatter** | [`Antimatter.lean`](./faq/physics/Antimatter.lean) · [`Antimatter.py`](./faq/physics/Antimatter.py) · [`Antimatter.md`](./faq/physics/Antimatter.md) | `FAQ.Physics.Mass` | 446 | 21 | **Emp: 3P/2F · Alg: 2P/0F** | Cosmic baryogenesis & Dirac vs. Majorana neutrinos tracked in **Debt 4** | Quaternion conjugation `qConj` (`C² = id`) forces exact Self-Conjugate / Majorana / Dirac dichotomy (`qConj q = q ↔ qIm = 0`, `qConj q = -q ↔ q.w = 0`); proves `C x = x → Q x = 0` (PDG 2024 `γ, Z⁰, H⁰, π⁰` 4/4 match; refutes charged self-conjugate `e⁻`, Anderson 1933); proves CPT mass & charge-to-mass equality (`m(p̄) = m(p)`, CERN BASE 2022 `16 ppt` / `1.00σ`), forbids vacuum `e⁻ + e⁺ → 1γ`, and uniquely locks rest-frame `e⁻ + e⁺ → 2γ` to back-to-back `E_γ = m_e c² = 510.99895069 keV` (INTEGRAL SPI `0.82σ`)! |
+| **SpinHalf** | [`SpinHalf.lean`](./faq/physics/SpinHalf.lean) · [`SpinHalf.py`](./faq/physics/SpinHalf.py) · [`SpinHalf.md`](./faq/physics/SpinHalf.md) | *(none — `Kernel` only)* | 520 | 22 | **Emp: 3P/2F · Alg: 2P/0F** | Relativistic QFT Spin-Statistics theorem & Madelung `n+l` dynamics tracked in **Debt 4** | Exact `SU(2) → SO(3)` 2:1 double cover in `QuatQ` (`qSpinConj (-u) = qSpinConj u`, exact `SO(3)` preservation of `qNorm2, qDot, qAgree, qCross`, kernel `{±1}`); constructive rational `360° → -1` / `720° → +1` (`n² = -1, n⁴ = +1`, `twist120³ = -1, twist120⁶ = +1`, `rot345K` double-angle; matches Rauch 1975 `1.11σ` & Werner 1975 `0.20σ`, refutes Spin-1 by `93.6σ`); exchange antisymmetry forces Pauli exclusion `ψ(a, a) = qZero`, Slater determinants, and exact `∑ 2(2l+1) = 2 n²` (`He..Rn` 6/6)! |
 
 ---
 
 ## Honest Congruence, Cross-FAQ Coupling & Narrowing Audit
 
-Compiling [`tests/faq/Congruence.lean`](./faq/Congruence.lean) against `Kernel` + all 18 FAQs simultaneously yielded four sharp findings:
+Compiling [`tests/faq/Congruence.lean`](./faq/Congruence.lean) against `Kernel` + all 19 FAQs simultaneously yielded four sharp findings:
 
 1. **Compile-Time Congruence Verdict — PASS (with 1 real historical friction point exposed):**
-   - All 18 FAQs + all 4 `Kernel` pillars compile together inside ONE Lean 4 environment with **zero type clashes, zero contradictory axioms, zero `sorry`, and zero warnings**.
+   - All 19 FAQs + all 4 `Kernel` pillars compile together inside ONE Lean 4 environment with **zero type clashes, zero contradictory axioms, zero `sorry`, and zero warnings**.
    - **Single real naming/signature friction found:** `FAQ.Math.E.expLaw_pos` (for `IsExpLaw (f : Rat → Rat)`) vs. `FAQ.Physics.Gravity.expLaw_pos` (for `ExpLaw (F : OrderedField R) (expFn : R → R)`). That friction exists for a deep mathematical reason: `FAQ.Math.E.no_rat_valued_natural_exp` proved no `Rat → Rat` natural exponential exists, which *forced* `Gravity` to generalize `ExpLaw` to an arbitrary `OrderedField R` (and to prove its horizonless `2e` minimum constructively on `Kernel.Analysis.expSeries`).
 2. **Every Remaining Cross-FAQ Import (Explicitly Audited — Zero Hidden Dependencies):**
-   - *Pure `Kernel`-only FAQs (5):* `Godel`, `Halting`, `E`, `Spin`, `Space`.
+   - *Pure `Kernel`-only FAQs (6):* `Godel`, `Halting`, `E`, `Spin`, `Space`, `SpinHalf`.
    - *Math → Math couplings (4 FAQs):* `Numbers ← E` (`qExp` convergence); `Infinity ← Halting` (`cantor_no_surjection`); `Limits ← E, Infinity` (`qExp_unit_velocity`, `stereo_recip_reflect`); `Calculus ← Halting, Numbers, Limits` (discontinuity wall, `OctQ` 4-way contrast, `inv_no_limAtRight_zero`).
    - *Physics → Physics couplings (9 FAQs):* `Spooky ← Space`, `Redshift ← Space`, `Slit ← Space, Spooky`, `Gravity ← Space`, `Angle ← Gravity` (`darwinKernel` unified with Spin-Dipole via `qReflect`), `Waves ← Space, Gravity` (Heaviside contraction + Poynting/von Laue `4×` quadrupole power), `C ← Space, Redshift, Gravity` (orthogonality `ClockFactor`, Friedmann `3/4` lock, Sciama `F = -ma` & `u = Φ_local/Φ_univ`), `Mass ← Space, Redshift, Gravity, C` (trapped-photon `BiQuatQ` rest mass, Doppler `E = γ M c²` / `P = γ M v`, orthogonal `c / v_loop` boost, & von Laue `m_g = m_i`), and `Antimatter ← Mass` (`qConj` CPT mass equality & back-to-back `2γ` annihilation).
    - *Math → Physics narrowing edge (1):* `Gravity ← FAQ.Math.E` (`expSeries_cauchy`, `expSeries_mul_add`, `expSeries_zero`, `expSeries_pos_tail`).
@@ -74,6 +75,7 @@ Compiling [`tests/faq/Congruence.lean`](./faq/Congruence.lean) against `Kernel` 
    - **`FAQ.Physics.C`'s 3D orthogonality & Mach–Sciama–Friedmann lock (`2π G ρ R_H² = (3/4) c²`)** unites `Space.ClockFactor`, `Redshift`'s zero-energy Friedmann shell, and `Gravity`'s dimensionless `u = Φ_local / Φ_univ` into one unit-invariant, `SO(3)`-isotropic picture!
    - **`FAQ.Physics.Mass`'s trapped-photon box (`mass_box_unifies_space_redshift_gravity_c`)** unites `Space.ClockFactor`, `Redshift.dopplerFactor` (`E = γ M c²`, `P = γ M v`, `m_i = E_trapped/c²`), `C`'s orthogonal loop speed (`c / v_loop`), and `Gravity.von_laue_bound_clock` (`m_g = m_i`, `η = 0`)!
    - **`FAQ.Physics.Antimatter`'s quaternion involution (`antimatter_cpt_unifies_kernel_and_mass`)** unites `Kernel.Algebra.qConj` (`BiQuatQ` CPT norm equality & zero-charge self-conjugacy) with `Mass`'s `invMassSq` (`1γ` impossibility & exact back-to-back `e⁻ + e⁺ → 2γ` balance)!
+   - **`FAQ.Physics.SpinHalf`'s `SU(2) → SO(3)` double cover (`spinhalf_double_cover_unifies_calculus_c_and_antimatter`)** certifies the exact `{±1}` kernel shared with `FAQ.Math.Calculus`, right-handed `SO(3)` isotropy shared with `FAQ.Physics.C`, norm-preserving conjugation on `twist120` shared with `FAQ.Physics.Antimatter`, and algebraic Pauli exclusion!
 
 ---
 
