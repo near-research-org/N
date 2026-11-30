@@ -19,18 +19,18 @@ A clean, pure, total compiler and verifier for the **`N`** mathematical & physic
 |---|---|
 | `N/lang/NCore.lean` | Lean 4 surface algebra (`Time`, `Spin`, `Dual`, `BiQuat`, `Aff`, `Pure3D`, polymorphic `+ - * ^`, `ToString` for `eval`, `ftn_auto`) |
 | `N/lang/AST.bend` | Core AST and token datatypes (`Data`-kinded) |
-| `N/lang/Lexer.bend` | Pure total indentation-aware lexer (`#` comments, `!=`, `->`, symbols, identifiers, integers) |
+| `N/lang/Lexer.bend` | Pure total indentation-aware lexer (`#` comments, `!=`, `->`, positional superscripts `⁰`–`⁹`, symbols, identifiers, integers) |
 | `N/lang/Parser.bend` | Pure total Pratt / precedence-climbing expression parser + indentation-aware statement/law parser |
 | `N/lang/EmitLean.bend` | Pure total Lean 4 code generator with refinement-type expansion (`Vec3`, `UnitSpin`, `UnitVec3`) |
 | `N/lang/Host.bend` | Pure Bend 2 host bridge (`Host.read_file`, `Host.run_lean`) over `Base`'s `File` and `Process.run` |
 | `N/lang/main.bend` | CLI (`emit`, `check`, `run`) with `[eval ...]` extraction and axiom auditing |
-| `N/lang/examples/` | Runnable examples (`hello.n`, `spin.n`, `fail.n`) |
+| `N/lang/examples/` | Runnable examples (`hello.n`, `spin.n`, `powers.n`, `fail.n`) |
 
 ## Language Surface (v0.1)
 
 - **Top-level forms:**
-  - Bare claims: `2 + 2 = 4`
-  - Concrete evaluation: `eval qi * qj`, `eval frame(qi, vec(1, 0, 0))`
+  - Bare claims: `2 + 2 = 4`, `2³ = 8`, `qi² = -qone`
+  - Concrete evaluation: `eval qi * qj`, `eval 2¹⁰`, `eval frame(qi, vec(1, 0, 0))`
   - Definitions: `let k: Time = 2`, `def double_cross(a: Vec3, b: Vec3) -> Spin = 2 * cross(a, b)`
   - Indented or inline laws:
     ```
@@ -45,7 +45,7 @@ A clean, pure, total compiler and verifier for the **`N`** mathematical & physic
   - `UnitSpin` → `Spin` with automatic `energy u = 1` hypothesis in laws
   - `UnitVec3` → `Spin` with both `Pure3D` and `energy u = 1` hypotheses in laws
   - `Dual` → `DualQ`, `BiQuat` → `BiQuatQ`, `Nat` → `Nat`
-- **Operators (lowest to highest precedence):** `=`, `!=` < `+`, `-` < `*`, `/` < `^` < unary `-` < calls/parens.
+- **Operators (lowest to highest precedence):** `=`, `!=` < `+`, `-` < `*`, `/` < `^` (including positional Unicode superscripts `x²`, `x³`, `2¹⁰`, `(a + b)²`) < unary `-` < calls/parens.
 
 ## Quickstart
 
@@ -80,6 +80,7 @@ LEAN_PATH="$OLEAN_DIR" bend N/lang/main.bend emit N/lang/examples/hello.n
 # Verify laws and run evals (JS lane)
 LEAN_PATH="$OLEAN_DIR" bend N/lang/main.bend check N/lang/examples/hello.n
 LEAN_PATH="$OLEAN_DIR" bend N/lang/main.bend check N/lang/examples/spin.n
+LEAN_PATH="$OLEAN_DIR" bend N/lang/main.bend check N/lang/examples/powers.n
 
 # False conjectures are rejected by the Lean 4 kernel (exits nonzero)
 LEAN_PATH="$OLEAN_DIR" bend N/lang/main.bend check N/lang/examples/fail.n

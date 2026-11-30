@@ -1,0 +1,40 @@
+# Positional superscript powers (x², x³, 2¹⁰) & symbolic FTN power laws (x ^ n)
+
+# 1. Positional superscript powers (concrete & algebraic)
+2³ = 8
+qi² = -qone
+qj² = -qone
+qk² = -qone
+tiny² = dzero
+
+law binomial_square(a: Time, b: Time):
+    (a + b)² = a² + 2 * a * b + b²
+
+# 2. Symbolic FTN power laws (arbitrary m, n : Nat)
+law time_pow_add(x: Time, m: Nat, n: Nat):
+    x ^ (m + n) = x ^ m * x ^ n
+
+law spin_pow_add(q: Spin, m: Nat, n: Nat):
+    q ^ (m + n) = q ^ m * q ^ n
+
+law spin_pow_mul(q: Spin, m: Nat, n: Nat):
+    (q ^ m) ^ n = q ^ (m * n)
+
+law spin_energy_pow(q: Spin, n: Nat):
+    energy(q ^ n) = energy(q) ^ n
+
+law unit_spin_pow(u: UnitSpin, n: Nat):
+    energy(u ^ n) = 1
+
+law dual_shift_pow(a: Spin, n: Nat):
+    shift(a) ^ n = shift(n * a)
+
+law dual_pow_add(d: Dual, m: Nat, n: Nat):
+    d ^ (m + n) = d ^ m * d ^ n
+
+law biquat_pow_add(b: BiQuat, m: Nat, n: Nat):
+    b ^ (m + n) = b ^ m * b ^ n
+
+# 3. Concrete evaluations with positional superscripts
+eval 2¹⁰
+eval qi³

@@ -47,10 +47,6 @@ def bqSub (x y : BiQuat) : BiQuat := ⟨qSub x.re y.re, qSub x.im y.im⟩
 def bqNeg (x : BiQuat) : BiQuat   := ⟨qNeg x.re, qNeg x.im⟩
 def bqScale (t : Time) (x : BiQuat) : BiQuat := ⟨qScale t x.re, qScale t x.im⟩
 
-def qPow (a : Spin) : Nat → Spin
-  | 0 => qOne
-  | n + 1 => qMul (qPow a n) a
-
 def dPow (a : Dual) : Nat → Dual
   | 0 => dOne
   | n + 1 => dMul (dPow a n) a
@@ -67,7 +63,7 @@ instance : Add Spin where add := qAdd
 instance : Sub Spin where sub := qSub
 instance : Neg Spin where neg := qNeg
 instance : Mul Spin where mul := qMul
-instance : HPow Spin Nat Spin where hPow := qPow
+instance : HPow Spin Nat Spin where hPow := FTN.E.qPow
 instance : HMul Time Spin Spin where hMul := qScale
 instance : HMul Spin Time Spin where hMul q t := qScale t q
 instance : HMul Nat Spin Spin where hMul n q := qScale (n : Time) q
@@ -109,7 +105,7 @@ theorem spin_add_eq (a b : Spin) : a + b = qAdd a b := rfl
 theorem spin_sub_eq (a b : Spin) : a - b = qSub a b := rfl
 theorem spin_neg_eq (a : Spin) : -a = qNeg a := rfl
 theorem spin_mul_eq (a b : Spin) : a * b = qMul a b := rfl
-theorem spin_pow_eq (a : Spin) (n : Nat) : a ^ n = qPow a n := rfl
+theorem spin_pow_eq (a : Spin) (n : Nat) : a ^ n = FTN.E.qPow a n := rfl
 theorem spin_smul_l (t : Time) (a : Spin) : t * a = qScale t a := rfl
 theorem spin_smul_r (a : Spin) (t : Time) : a * t = qScale t a := rfl
 theorem spin_nsmul_l (n : Nat) (a : Spin) : n * a = qScale (n : Time) a := rfl
@@ -215,7 +211,181 @@ instance : ToString BiQuat where
   toString b := s!"biquat({b.re}, {b.im})"
 
 -- =====================================================================
--- 6. AUTOMATIC DEDUCTION TACTIC (`ftn_auto` — ZERO `sorry`, ZERO CUSTOM AXIOMS)
+-- 6. FTN-GROUNDED POWER THEORY (`Time`, `Spin`, `Dual`, `BiQuat`)
+-- =====================================================================
+
+-- 6a. `Time` (`Rat`) powers — grounded in `FTN.E.ratPow`
+
+theorem rat_pow_eq_ratPow (x : Time) (n : Nat) : x ^ n = ratPow x n := by
+  induction n with
+  | zero => exact Rat.pow_zero x
+  | succ n ih => rw [Rat.pow_succ, ih, ratPow_succ]
+
+theorem rat_pow_zero (x : Time) : x ^ (0 : Nat) = 1 :=
+  Rat.pow_zero x
+
+theorem rat_pow_succ (x : Time) (n : Nat) : x ^ (n + 1) = x ^ n * x :=
+  Rat.pow_succ x n
+
+theorem rat_pow_one (x : Time) : x ^ (1 : Nat) = x := by
+  rw [rat_pow_eq_ratPow]
+  exact ratPow_one x
+
+theorem rat_pow_one_left (n : Nat) : (1 : Time) ^ n = 1 := by
+  rw [rat_pow_eq_ratPow]
+  exact ratPow_one_left n
+
+theorem rat_pow_add (x : Time) (m n : Nat) : x ^ (m + n) = x ^ m * x ^ n := by
+  simp only [rat_pow_eq_ratPow]
+  exact ratPow_add x m n
+
+theorem rat_pow_mul (x : Time) (m n : Nat) : (x ^ m) ^ n = x ^ (m * n) := by
+  simp only [rat_pow_eq_ratPow]
+  exact (ratPow_mul_exp x m n).symm
+
+-- 6b. `Spin` (`QuatQ`) powers — grounded in `FTN.E.qPow` & `FTN.Numbers.iterAction`
+
+theorem qPow_zero (a : Spin) : a ^ (0 : Nat) = qone := rfl
+
+theorem qPow_succ (a : Spin) (n : Nat) : a ^ (n + 1) = a ^ n * a := rfl
+
+theorem qPow_one (a : Spin) : a ^ (1 : Nat) = a :=
+  FTN.E.qPow_one a
+
+theorem qPow_add (a : Spin) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n :=
+  FTN.E.qPow_add a m n
+
+theorem qPow_mul (a : Spin) (m n : Nat) : (a ^ m) ^ n = a ^ (m * n) := by
+  induction n with
+  | zero =>
+      rw [Nat.mul_zero]
+      rfl
+  | succ n ih =>
+      rw [qPow_succ, ih, Nat.mul_succ, qPow_add]
+
+/-- Direct FTN bridge: quaternion exponentiation IS repeated action iteration
+    (`FTN.Numbers.iterAction`) starting from the identity `qone`. -/
+theorem qPow_eq_iter (a : Spin) (n : Nat) :
+    a ^ n = iterAction n (fun x => x * a) qone := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [qPow_succ, ih]
+      rfl
+
+theorem energy_qPow (a : Spin) (n : Nat) : energy (a ^ n) = energy a ^ n := by
+  rw [rat_pow_eq_ratPow]
+  exact FTN.E.qNorm2_qPow a n
+
+theorem unit_qPow {u : Spin} (hu : energy u = 1) (n : Nat) : energy (u ^ n) = 1 := by
+  rw [energy_qPow, hu, rat_pow_one_left]
+
+-- 6c. `Dual` (`DualQ`) powers — grounded in `FTN.Calculus.dMul`
+
+private theorem dMul_one_left (a : Dual) : dMul dOne a = a := by
+  apply DualQ.ext <;> apply QuatQ.ext <;>
+    simp only [dMul, dOne, qMul, qAdd, qOne, qZero] <;> grind
+
+private theorem dMul_one_right (a : Dual) : dMul a dOne = a := by
+  apply DualQ.ext <;> apply QuatQ.ext <;>
+    simp only [dMul, dOne, qMul, qAdd, qOne, qZero] <;> grind
+
+private theorem rat_natCast_succ (n : Nat) : ((n + 1 : Nat) : Time) = (n : Time) + 1 := by
+  grind
+
+theorem dPow_zero (a : Dual) : a ^ (0 : Nat) = done := rfl
+
+theorem dPow_succ (a : Dual) (n : Nat) : a ^ (n + 1) = a ^ n * a := rfl
+
+theorem dPow_one (a : Dual) : a ^ (1 : Nat) = a :=
+  dMul_one_left a
+
+theorem dPow_add (a : Dual) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by
+  induction n with
+  | zero =>
+      rw [Nat.add_zero, dPow_zero]
+      exact (dMul_one_right (a ^ m)).symm
+  | succ n ih =>
+      rw [← Nat.add_assoc, dPow_succ, ih, dPow_succ]
+      exact dMul_assoc (a ^ m) (a ^ n) a
+
+theorem dPow_mul (a : Dual) (m n : Nat) : (a ^ m) ^ n = a ^ (m * n) := by
+  induction n with
+  | zero =>
+      rw [Nat.mul_zero]
+      rfl
+  | succ n ih =>
+      rw [dPow_succ, ih, Nat.mul_succ, dPow_add]
+
+theorem dPow_shift (a : Spin) (n : Nat) : shift a ^ n = shift (n * a) := by
+  induction n with
+  | zero =>
+      apply DualQ.ext
+      · rfl
+      · apply QuatQ.ext <;> simp only [dPow_zero, done, dOne, shift, dTrans, spin_nsmul_l, qScale, qZero] <;> grind
+  | succ n ih =>
+      rw [dPow_succ, ih]
+      apply DualQ.ext
+      · simp only [dual_mul_eq, dMul, shift, dTrans, qMul_one_left]
+      · apply QuatQ.ext <;>
+          simp only [dual_mul_eq, dMul, shift, dTrans, spin_nsmul_l, qMul, qOne, qAdd, qScale,
+                     rat_natCast_succ] <;> grind
+
+theorem dPow_real (u : Spin) (n : Nat) : real u ^ n = real (u ^ n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+      rw [dPow_succ, ih, qPow_succ]
+      apply DualQ.ext
+      · rfl
+      · apply QuatQ.ext <;> simp only [dual_mul_eq, dMul, real, dReal, qMul, qZero, qAdd] <;> grind
+
+theorem dPow_tiny_ge_two (n : Nat) : tiny ^ (n + 2) = dzero := by
+  induction n with
+  | zero =>
+      apply DualQ.ext <;> apply QuatQ.ext <;>
+        simp only [dual_pow_eq, dPow, dMul, tiny, dEps, dOne, dzero, dZero, qMul, qAdd, qOne, qZero] <;> grind
+  | succ n ih =>
+      rw [Nat.succ_add, dPow_succ, ih]
+      apply DualQ.ext <;> apply QuatQ.ext <;>
+        simp only [dual_mul_eq, dMul, dzero, dZero, qMul, qAdd, qZero] <;> grind
+
+-- 6d. `BiQuat` (`BiQuatQ`) powers — grounded in `FTN.Calculus.bqMul`
+
+private theorem bqMul_one_left (a : BiQuat) : bqMul bqOne a = a := by
+  apply BiQuatQ.ext <;> apply QuatQ.ext <;>
+    simp only [bqMul, bqOne, qMul, qAdd, qSub, qOne, qZero] <;> grind
+
+private theorem bqMul_one_right (a : BiQuat) : bqMul a bqOne = a := by
+  apply BiQuatQ.ext <;> apply QuatQ.ext <;>
+    simp only [bqMul, bqOne, qMul, qAdd, qSub, qOne, qZero] <;> grind
+
+theorem bqPow_zero (a : BiQuat) : a ^ (0 : Nat) = bone := rfl
+
+theorem bqPow_succ (a : BiQuat) (n : Nat) : a ^ (n + 1) = a ^ n * a := rfl
+
+theorem bqPow_one (a : BiQuat) : a ^ (1 : Nat) = a :=
+  bqMul_one_left a
+
+theorem bqPow_add (a : BiQuat) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n := by
+  induction n with
+  | zero =>
+      rw [Nat.add_zero, bqPow_zero]
+      exact (bqMul_one_right (a ^ m)).symm
+  | succ n ih =>
+      rw [← Nat.add_assoc, bqPow_succ, ih, bqPow_succ]
+      exact bqMul_assoc (a ^ m) (a ^ n) a
+
+theorem bqPow_mul (a : BiQuat) (m n : Nat) : (a ^ m) ^ n = a ^ (m * n) := by
+  induction n with
+  | zero =>
+      rw [Nat.mul_zero]
+      rfl
+  | succ n ih =>
+      rw [bqPow_succ, ih, Nat.mul_succ, bqPow_add]
+
+-- =====================================================================
+-- 7. AUTOMATIC DEDUCTION TACTIC (`ftn_auto` — ZERO `sorry`, ZERO CUSTOM AXIOMS)
 -- =====================================================================
 
 /-- Expand `NCore` + `FTN` algebraic operators down to `Rat` coordinates. -/
@@ -226,6 +396,7 @@ macro_rules
     `(tactic|
       simp +zetaDelta only [
         Pure3D, PureIm,
+        rat_pow_eq_ratPow, ratPow,
         spin_add_eq, spin_sub_eq, spin_neg_eq, spin_mul_eq, spin_pow_eq,
         spin_smul_l, spin_smul_r, spin_nsmul_l, spin_nsmul_r, spin_ismul_l, spin_ismul_r,
         spin_ofNat_eq,
@@ -244,7 +415,7 @@ macro_rules
         align, energy, perp, agree,
         cross, twist, turn,
         shift, real, frame, denergy,
-        qPow, dPow, bqPow,
+        FTN.E.qPow, dPow, bqPow,
         dAdd, dSub, dNeg, dScale,
         bqAdd, bqSub, bqNeg, bqScale,
         qAdd, qSub, qNeg, qMul, qScale, qConj, qDot, qNorm2,
@@ -265,6 +436,14 @@ macro_rules
         | rfl
         | decide
         | grind
+        | (simp +zetaDelta only [
+             rat_pow_zero, rat_pow_one, rat_pow_one_left, rat_pow_add, rat_pow_mul,
+             qPow_zero, qPow_one, qPow_add, qPow_mul, energy_qPow,
+             dPow_zero, dPow_one, dPow_add, dPow_mul, dPow_shift, dPow_real, dPow_tiny_ge_two,
+             bqPow_zero, bqPow_one, bqPow_add, bqPow_mul
+           ] at *;
+           try simp only [*, rat_pow_one_left];
+           first | done | rfl | decide | grind)
         | (ftn_unfold; first
             | rfl
             | decide
@@ -281,3 +460,4 @@ macro_rules
             | fail "ftn_auto could not prove this goal (conjecture may be false or missing a `require`/`hint`)"))
 
 end NCore
+

@@ -11,6 +11,11 @@ type LexStep is Data:
   LS_Err{line: U32, msg: String}
   LS_Skip{rest: String, line: U32}
   LS_Emit{tok: A.Tok, rest: String, line: U32}
+  LS_Emit2{tok1: A.Tok, tok2: A.Tok, rest: String, line: U32}
+
+type SupDigit is Data:
+  SupNone{}
+  SupSome{d: Char}
 
 def if_else(-R: Type, c: Bool, t: Unit -> R, f: Unit -> R) -> R:
   match c:
@@ -23,7 +28,8 @@ def match_step(-R: Type, step: LexStep,
     on_eof: Unit -> R,
     on_err: U32 -> String -> R,
     on_skip: String -> U32 -> R,
-    on_emit: A.Tok -> String -> U32 -> R) -> R:
+    on_emit: A.Tok -> String -> U32 -> R,
+    on_emit2: A.Tok -> A.Tok -> String -> U32 -> R) -> R:
   match step:
     case LS_EOF{}:
       on_eof(Unit{})
@@ -33,6 +39,8 @@ def match_step(-R: Type, step: LexStep,
       on_skip(r, l)
     case LS_Emit{tok, r, l}:
       on_emit(tok, r, l)
+    case LS_Emit2{tok1, tok2, r, l}:
+      on_emit2(tok1, tok2, r, l)
 
 def is_ident_start(+c: Char) -> Bool:
   Bool.or(Char.is_alpha(c), Char.is_eq(c, '_'))
@@ -90,6 +98,45 @@ def take_num_go(s: String, +acc: String) -> String & String:
         _ => take_num_go(t, SCon{h, acc}),
         _ => (String.reverse(acc), SCon{h, t}))
 
+def sup_to_digit(+c: Char) -> SupDigit:
+  if_else(SupDigit, Char.is_eq(c, '⁰'),
+    _ => SupSome{'0'},
+    _ => if_else(SupDigit, Char.is_eq(c, '¹'),
+      _ => SupSome{'1'},
+      _ => if_else(SupDigit, Char.is_eq(c, '²'),
+        _ => SupSome{'2'},
+        _ => if_else(SupDigit, Char.is_eq(c, '³'),
+          _ => SupSome{'3'},
+          _ => if_else(SupDigit, Char.is_eq(c, '⁴'),
+            _ => SupSome{'4'},
+            _ => if_else(SupDigit, Char.is_eq(c, '⁵'),
+              _ => SupSome{'5'},
+              _ => if_else(SupDigit, Char.is_eq(c, '⁶'),
+                _ => SupSome{'6'},
+                _ => if_else(SupDigit, Char.is_eq(c, '⁷'),
+                  _ => SupSome{'7'},
+                  _ => if_else(SupDigit, Char.is_eq(c, '⁸'),
+                    _ => SupSome{'8'},
+                    _ => if_else(SupDigit, Char.is_eq(c, '⁹'),
+                      _ => SupSome{'9'},
+                      _ => SupNone{}))))))))))
+
+def match_sup(-R: Type, sd: SupDigit, on_none: Unit -> R, on_some: Char -> R) -> R:
+  match sd:
+    case SupNone{}:
+      on_none(Unit{})
+    case SupSome{d}:
+      on_some(d)
+
+def take_sup_go(s: String, +acc: String) -> String & String:
+  match s:
+    case SNil{}:
+      (String.reverse(acc), SNil{})
+    case SCon{+h, +t}:
+      match_sup(String & String, sup_to_digit(h),
+        _ => (String.reverse(acc), SCon{h, t}),
+        d => take_sup_go(t, SCon{d, acc}))
+
 def emit_nl_pair(+next_line: U32, p: U32 & String) -> LexStep:
   (ind, rest) = p
   LS_Emit{A.TNL{next_line, ind}, rest, next_line}
@@ -102,12 +149,21 @@ def emit_num_pair(+line: U32, h: Char, p: String & String) -> LexStep:
   (tail_num, rest) = p
   LS_Emit{A.TNum{line, SCon{h, tail_num}}, rest, line}
 
-def step_sym(is_sym: Bool, h: Char, t: String, +line: U32) -> LexStep:
+def emit_sup_pair(+line: U32, d0: Char, p: String & String) -> LexStep:
+  (tail_digits, rest) = p
+  LS_Emit2{A.TSym{line, "^"}, A.TNum{line, SCon{d0, tail_digits}}, rest, line}
+
+def step_sup(+h: Char, t: String, +line: U32) -> LexStep:
+  match_sup(LexStep, sup_to_digit(h),
+    _ => LS_Err{line, "unexpected character: '" ++ SCon{h, "'"}},
+    d => emit_sup_pair(line, d, take_sup_go(t, SNil{})))
+
+def step_sym(is_sym: Bool, +h: Char, t: String, +line: U32) -> LexStep:
   match is_sym:
     case True{}:
       LS_Emit{A.TSym{line, SCon{h, SNil{}}}, t, line}
     case False{}:
-      LS_Err{line, "unexpected character: '" ++ SCon{h, "'"}}
+      step_sup(h, t, line)
 
 def step_num(is_num: Bool, +h: Char, t: String, line: U32) -> LexStep:
   match is_num:
@@ -252,7 +308,8 @@ def lex_go(+fuel: Nat, s: String, +line: U32, +acc: List<&2, A.Tok>) -> LexRes:
         _ => LOk{drop_leading_nl(clean_nls(rev_toks(acc, Nil{})))},
         err_l => err_m => LErr{err_l, err_m},
         rest => next_l => lex_go(p, rest, next_l, acc),
-        tok => rest => next_l => lex_go(p, rest, next_l, Con{tok, acc}))
+        tok => rest => next_l => lex_go(p, rest, next_l, Con{tok, acc}),
+        tok1 => tok2 => rest => next_l => lex_go(p, rest, next_l, Con{tok2, Con{tok1, acc}}))
 
 def lex(+src: String) -> LexRes:
   lex_go(Nat.add(String.length(src), 16n), src, 1, Nil{})
