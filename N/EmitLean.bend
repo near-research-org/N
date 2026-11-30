@@ -1,4 +1,4 @@
-# N/lang/EmitLean.bend — Pure total Lean 4 code emitter for N v0.1 (zero @unsafe)
+# N/EmitLean.bend — Pure total Lean 4 code emitter for N v0.1 (zero @unsafe)
 import Base
 import ./AST.bend as A
 

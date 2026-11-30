@@ -1,4 +1,4 @@
-# Gödel (`N/FTN/Godel.lean`)
+# Gödel (`mathematics/FTN/Godel.lean`)
 
 > **Core claim:** Gödel incompleteness is not a mysterious defect of truth — it is the exact price of restricting inference to **finitary** rules over an infinite domain ($\mathbb{N}$). Allowing the infinitary $\omega$-rule inside `FTN.Axioms.RuleSystem` makes arithmetic sound, consistent, and **100% complete**.
 
@@ -9,7 +9,7 @@ In classical foundations, Gödel's First Incompleteness Theorem says no consiste
 
 ---
 
-## What `N/FTN/Godel.lean` Proves
+## What `mathematics/FTN/Godel.lean` Proves
 
 Built directly on `import FTN.Axioms` (`namespace FTN.Godel`, zero `sorry`, zero Mathlib):
 

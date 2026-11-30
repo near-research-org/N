@@ -1,6 +1,6 @@
-# N/lang/Host.bend — Pure Bend 2 host bridge using Base's built-in File & Process.run effects
+# N/Host.bend — Pure Bend 2 host bridge using Base's built-in File & Process.run effects
 # Zero @unsafe, zero custom foreign C/JS code; passes `bend --check-only` with ALL PROOFS CHECK
-# and runs identically in both JS mode (`bend N/lang/main.bend`) and native C binaries (`-o`).
+# and runs identically in both JS mode (`bend N/main.bend`) and native C binaries (`-o`).
 import Base
 
 def if_else(-R: Type, c: Bool, t: Unit -> R, f: Unit -> R) -> R:

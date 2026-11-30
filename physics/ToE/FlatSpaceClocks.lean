@@ -1,7 +1,7 @@
 /-
-  physics/general-relativity/FlatSpaceClocks.lean — Non-Foundational Physics Module:
-                                                    Relativistic Clock Dilation in Flat Space
-                                                    (Zero Space Deformity + Speed Budget `c`)
+  physics/ToE/FlatSpaceClocks.lean — Proof-First Physics Pillar 1:
+                                     Relativistic Clock Dilation in Flat Space
+                                     (Zero Space Deformity + Speed Budget `c`)
 
   Demonstrates how non-foundational physics imports the core `FTN` library
   (`FTN.Halting` and `FTN.E`), with zero duplicated arithmetic helpers.

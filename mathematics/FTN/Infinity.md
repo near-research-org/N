@@ -1,4 +1,4 @@
-# Infinity (`N/FTN/Infinity.lean`)
+# Infinity (`mathematics/FTN/Infinity.lean`)
 
 > **Core claim:** "Infinity" is not a mystical giant static number or an endless zoo of Cantor monsters. Fundamentally, infinity splits cleanly into **two concrete aspects of continuous motion** — **unbounded outward steps** ($\aleph_0$) and **endless inward zoom** ($2^{\aleph_0}$). Staying continuous **collapses Cantor's higher monster tower** (`|C(ℝ, ℝ)| = 2^ℵ₀`, never `2^(2^ℵ₀)`): higher infinities appear *only* when you admit discontinuous `Bool`-snapping predicates.
 
@@ -16,7 +16,7 @@ View infinity through continuous motion instead — and everything sharpens into
 
 ---
 
-## What `N/FTN/Infinity.lean` Proves
+## What `mathematics/FTN/Infinity.lean` Proves
 
 Built directly on `import FTN.Axioms`, `import FTN.Halting`, `import FTN.E`, and `import FTN.Numbers` (`namespace FTN.Infinity`, zero `sorry`, zero Mathlib):
 

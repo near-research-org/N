@@ -1,4 +1,4 @@
-# E (`N/FTN/E.lean`)
+# E (`mathematics/FTN/E.lean`)
 
 > **Core claim:** Calling $e \approx 2.71828\dots$ "unit compound growth" is a 1D real-axis lens distortion. Fundamentally, **$e$ is `1` in logarithmic coordinates** — the canonical **unit-rate continuous motion operator** $\exp(\Omega) = \sum_{k=0}^\infty \Omega^k / k!$ on the full quaternion algebra $\mathbb{H}$. Along the real axis it scales; along any imaginary axis $\hat{\omega} \in S^2$ it traces a **pure unit circle of constant norm `1`** — zero explosion, zero collapse.
 
@@ -20,7 +20,7 @@ Switch to **logarithmic (generator) coordinates** — the additive space $\mathb
 
 ---
 
-## What `N/FTN/E.lean` Proves
+## What `mathematics/FTN/E.lean` Proves
 
 Built directly on `import FTN.Axioms` and `import FTN.Halting` (`namespace FTN.E`, zero `sorry`, zero Mathlib):
 

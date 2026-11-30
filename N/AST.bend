@@ -1,4 +1,4 @@
-# N/lang/AST.bend — Core AST for the N language (v0.1)
+# N/AST.bend — Core AST for the N language (v0.1)
 import Base
 
 type Param is Data:

@@ -1,8 +1,8 @@
 /-
-  N/lang/NCore.lean — Lean 4 Runtime & Auto-Deduction Bridge for the `N` Language
+  N/NCore.lean — Lean 4 Runtime & Auto-Deduction Bridge for the `N` Language
 
   Sits directly on top of the 9 locked foundational pillars (`FTN.Axioms` .. `FTN.Spin`),
-  without modifying `N/FTN/`. Provides clean `N` surface aliases, polymorphic arithmetic
+  without modifying `mathematics/FTN/`. Provides clean `N` surface aliases, polymorphic arithmetic
   instances (`+`, `-`, `*`, scalar `*`), human-readable formatting for `eval`, and the
   zero-`sorry`, zero-custom-axiom `ftn_auto` tactic used by the Bend 2 `N` compiler.
 -/
@@ -21,7 +21,7 @@ open FTN.Calculus
 open FTN.Spin
 
 -- =====================================================================
--- 1. CORE TYPES (Backed Directly by `N/FTN/`)
+-- 1. CORE TYPES (Backed Directly by `mathematics/FTN/`)
 -- =====================================================================
 
 abbrev Time   := Rat

@@ -1,4 +1,4 @@
-# Calculus (`N/FTN/Calculus.lean`)
+# Calculus (`mathematics/FTN/Calculus.lean`)
 
 > **Core claim:** Just as static axioms dissolve faithfully into inference rules with a strict Lewis Carroll asymmetry (`FTN.Axioms`), **static arithmetic operations dissolve faithfully into continuous pointwise operators on trajectories — with a strict converse asymmetry proving Calculus (`S_h`, `D`, `∫`) and 3D Spin Torque (`[ω, ·]`) genuinely live one level up!**
 
@@ -30,7 +30,7 @@ Lift everything onto trajectories `t ↦ f(t)` instead — and all four unify un
 
 ---
 
-## What `N/FTN/Calculus.lean` Proves
+## What `mathematics/FTN/Calculus.lean` Proves
 
 Built directly on `import FTN.Axioms`, `import FTN.Halting`, `import FTN.E`, `import FTN.Numbers`, `import FTN.Infinity`, and `import FTN.Limits` (`namespace FTN.Calculus`, zero `sorry`, zero Mathlib):
 

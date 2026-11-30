@@ -1,4 +1,4 @@
-# N/lang/Lexer.bend — Pure total lexer for N v0.1 (zero @unsafe, 100% terminating)
+# N/Lexer.bend — Pure total lexer for N v0.1 (zero @unsafe, 100% terminating)
 import Base
 import ./AST.bend as A
 

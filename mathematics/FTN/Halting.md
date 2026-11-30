@@ -1,4 +1,4 @@
-# Halting (`N/FTN/Halting.lean`)
+# Halting (`mathematics/FTN/Halting.lean`)
 
 > **Core claim:** Undecidability and the Halting Paradox are artifacts of forcing a **discrete binary lens** (`Bool`) onto self-referential truth. When relational truth is continuous — derived from the full **quaternion product** $a \cdot \bar{b}$ — self-referential diagonalization dissolves into exact **$90^\circ$ orthogonality** ($1/2$, pure imaginary unit torque).
 
@@ -9,7 +9,7 @@ Cantor's diagonalization, Turing's Halting Problem, and Tarski's Undefinability 
 
 ---
 
-## What `N/FTN/Halting.lean` Proves
+## What `mathematics/FTN/Halting.lean` Proves
 
 Built directly on `import FTN.Axioms` (`namespace FTN.Halting`, zero `sorry`, zero Mathlib):
 

@@ -1,4 +1,4 @@
-# Limits (`N/FTN/Limits.lean`)
+# Limits (`mathematics/FTN/Limits.lean`)
 
 > **Core claim:** A limit is not a clunky 19th-century inequality ritual — it is **sliding the scale knob** to either pole of the continuum. **Zooming IN (Microscope, $h \to 0$)** kills curvature ($h^2 \to 0$) to reveal local straight-line velocity — which equals **exact limit-free algebra** via Dual Quaternions ($\varepsilon^2 = 0$). **Zooming OUT (Telescope, $x \to \infty$)** kills local noise ($1/x \to 0$) to reveal global laws. The reciprocal map $x \mapsto 1/x$ is an **exact mirror** swapping Microscope $\leftrightarrow$ Telescope identically.
 
@@ -17,7 +17,7 @@ Slide the scale knob instead — and all three snap into one clean picture:
 
 ---
 
-## What `N/FTN/Limits.lean` Proves
+## What `mathematics/FTN/Limits.lean` Proves
 
 Built directly on `import FTN.Axioms`, `import FTN.Halting`, `import FTN.E`, `import FTN.Numbers`, and `import FTN.Infinity` (`namespace FTN.Limits`, zero `sorry`, zero Mathlib):
 

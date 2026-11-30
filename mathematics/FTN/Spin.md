@@ -1,4 +1,4 @@
-# Spin (`N/FTN/Spin.lean`)
+# Spin (`mathematics/FTN/Spin.lean`)
 
 > **Core claim:** Spin motion is not an ad-hoc physics rule pasted onto geometry — **conservation laws themselves force 3D spin torque (`3 - 2 = 1`)!** In 2D, conserving self-energy and field alignment freezes all motion (`2 - 2 = 0`); in 3D pure imaginary quaternions ($\operatorname{Im}\mathbb{H}$), those exact two conservation laws leave a unique 1D line of allowed velocities — pure spin torque $H \times s = \tfrac{1}{2}[H, s]$. Scaling to $N$ symmetrically coupled spins yields all three exact Noether conservation laws, cleanly splits conservative precession from Gilbert damping (LLG), resolves the 4D alignment-vs.-conservation mystery in `N/FTN.lean`, and opens the first door into PDEs — from the discrete 1D spin chain to the nonlinear **Landau–Lifshitz PDE** ($\partial_t \vec{s} = \vec{s}_{xx} \times \vec{s}$) and Hamilton's 3D quaternion operator **$\nabla^2 = -\Delta$**.
 
@@ -33,7 +33,7 @@ Work inside `QuatQ` / `DualQ` from Pillars 3–8 instead — and all four emerge
 
 ---
 
-## What `N/FTN/Spin.lean` Proves
+## What `mathematics/FTN/Spin.lean` Proves
 
 Built directly on `import FTN.Axioms`, `import FTN.Halting`, `import FTN.E`, `import FTN.Numbers`, `import FTN.Infinity`, `import FTN.Limits`, and `import FTN.Calculus` (`namespace FTN.Spin`, zero `sorry`, zero Mathlib):
 

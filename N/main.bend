@@ -1,4 +1,4 @@
-# N/lang/main.bend — CLI entry point for the N v0.1 compiler/verifier (Bend 2 -> Lean 4)
+# N/main.bend — CLI entry point for the N v0.1 compiler/verifier (Bend 2 -> Lean 4)
 # Pure total Bend 2 (zero @unsafe, zero custom foreign code; `ALL PROOFS CHECK`).
 import Base
 import ./AST.bend as A
@@ -17,9 +17,9 @@ def if_else(-R: Type, c: Bool, t: Unit -> R, f: Unit -> R) -> R:
 def usage() -> String:
   "N v0.1 — Pure Bend 2 -> Lean 4 theorem & algebra compiler\n"
   ++ "Usage:\n"
-  ++ "  bend N/lang/main.bend emit <file.n>     Emit generated Lean 4 source\n"
-  ++ "  bend N/lang/main.bend check <file.n>    Verify all laws & run evals via Lean 4\n"
-  ++ "  bend N/lang/main.bend run <file.n>      Alias for check\n"
+  ++ "  bend N/main.bend emit <file.n>     Emit generated Lean 4 source\n"
+  ++ "  bend N/main.bend check <file.n>    Verify all laws & run evals via Lean 4\n"
+  ++ "  bend N/main.bend run <file.n>      Alias for check\n"
   ++ "Env:\n"
   ++ "  N_LEAN_PATH / LEAN_PATH   Directory containing NCore.olean and FTN/*.olean\n"
   ++ "  N_LEAN_BIN                Optional path to lean executable\n"

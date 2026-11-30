@@ -1,4 +1,4 @@
-# N/lang/Parser.bend — Pure total recursive-descent + precedence-climbing parser for N v0.1
+# N/Parser.bend — Pure total recursive-descent + precedence-climbing parser for N v0.1
 import Base
 import ./AST.bend as A
 

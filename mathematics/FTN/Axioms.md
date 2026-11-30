@@ -1,4 +1,4 @@
-# Axioms (`N/FTN/Axioms.lean`)
+# Axioms (`mathematics/FTN/Axioms.lean`)
 
 > **Core claim:** Axioms are not a separate ontological species from inference rules — every axiom (and axiom schema) is just a **0-premise inference rule**. The converse is strictly false.
 
@@ -9,7 +9,7 @@ Classical logic splits foundations into two primitives: a bag of static **axioms
 
 ---
 
-## What `N/FTN/Axioms.lean` Proves
+## What `mathematics/FTN/Axioms.lean` Proves
 
 All theorems are proved in pure Lean 4.34.1 core (`namespace FTN.Axioms`, zero `sorry`, zero custom axioms):
 

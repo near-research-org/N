@@ -1,4 +1,4 @@
-# Numbers (`N/FTN/Numbers.lean`)
+# Numbers (`mathematics/FTN/Numbers.lean`)
 
 > **Core claim:** Static "number systems" are not an arbitrary museum ladder ($\mathbb{N} \subset \mathbb{Z} \subset \mathbb{Q} \subset \mathbb{R} \subset \mathbb{C} \subset \mathbb{H} \subset \mathbb{O} \subset \mathbb{S} \dots$). Fundamentally, numbers dissolve into **composable actions** (`Action α := α → α`) and **time-snapshots of continuous flows** (`qFlowSnap Ω t = qExp (t · Ω)`). Function composition is always associative — and that single fact cleanly separates self-closing actions ($\mathbb{R} \subset \mathbb{C} \subset \mathbb{H}$), non-collapsing norm-preserving Clifford chains ($\mathbb{O} \to \operatorname{Cl}(0,6)$), and total algebraic collapse ($\mathbb{S}$).
 
@@ -17,7 +17,7 @@ View numbers dynamically instead — as **actions on state** (`L_a(x) = a · x`)
 
 ---
 
-## What `N/FTN/Numbers.lean` Proves
+## What `mathematics/FTN/Numbers.lean` Proves
 
 Built directly on `import FTN.Axioms`, `import FTN.Halting`, and `import FTN.E` (`namespace FTN.Numbers`, zero `sorry`, zero Mathlib):
 
