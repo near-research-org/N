@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 16 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 17 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 16 mathematical & physical FAQs:
-    - Math FAQs (7):    `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (9): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`
+  `Conservation`) AND every single one of the 17 mathematical & physical FAQs:
+    - Math FAQs (7):     `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
+    - Physics FAQs (10): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`, `Mass`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 16 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 17 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -20,7 +20,8 @@
          - `quaternion_sandwich_unifies_dipole_and_gravity_darwin`
          - `waves_heaviside_pays_space_and_gravity_debt`
          - `c_orthogonality_and_mach_unify_space_redshift_gravity`
-         - `all_16_faqs_joint_congruence`
+         - `mass_box_unifies_space_redshift_gravity_c`
+         - `all_17_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -42,6 +43,7 @@ import FAQ.Physics.Gravity
 import FAQ.Physics.Angle
 import FAQ.Physics.Waves
 import FAQ.Physics.C
+import FAQ.Physics.Mass
 
 set_option autoImplicit false
 
@@ -277,14 +279,45 @@ theorem c_orthogonality_and_mach_unify_space_redshift_gravity
      (FAQ.Physics.Space.clockFactor_c_ne_zero hcf) hr_loc⟩
 
 -- =====================================================================
--- 8. MASTER 16-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 8. CROSS-DOMAIN NARROWING #8: `FAQ.Physics.Mass` TRAPPED-PHOTON BOX
+--    UNIFIES `Space`, `Redshift`, `Gravity`, AND `C`
 -- =====================================================================
 
-/-- **Congruence Theorem 8 (All 16 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 8 (`Mass` Trapped-Photon Box Unifies `Space`, `Redshift`, `Gravity`, & `C`):**
+    Under one `FAQ.Physics.Space.ClockFactor c v r` and unit boost axis `n ∈ Im(ℍ)`:
+    1. `Redshift` Doppler boost yields exact relativistic energy `E_tot = (2 E₀)/r = γ M c²`
+       and momentum `P_tot = ((2 E₀)/(r c²)) v = γ M v` (`m_i = 2 E₀ / c²`);
+    2. `Kernel.Algebra.BiQuatQ` invariant mass-squared is preserved identically: `(2 E₀)²`;
+    3. `FAQ.Physics.C` orthogonal loop speed `v_loop = r · c` satisfies `v² + (r · c)² = c²`
+       and directly governs the inertial boost `E_tot = (2 E₀) (c / (r · c))`;
+    4. `FAQ.Physics.Gravity`'s von Laue bound clock forces exact Equivalence Principle `m_g = m_i`! -/
+theorem mass_box_unifies_space_redshift_gravity_c
+    {c v r : Rat} (hcf : FAQ.Physics.Space.ClockFactor c v r)
+    (E₀ pRad V : Rat) {n : QuatQ} (hn_im : PureIm n) (hn_unit : qNorm2 n = 1) :
+    FAQ.Physics.Mass.boxBoostedEnergy c v r E₀ = (2 * E₀) / r ∧
+    FAQ.Physics.Mass.boxBoostedMom c v r E₀ = ((2 * E₀) / (r * c * c)) * v ∧
+    FAQ.Physics.Mass.invMassSq c (FAQ.Physics.Mass.boxBoostedFourMom c v r E₀ n) =
+      (2 * E₀) * (2 * E₀) ∧
+    v * v + (r * c) * (r * c) = c * c ∧
+    FAQ.Physics.Mass.boxBoostedEnergy c v r E₀ = (2 * E₀) * (c / (r * c)) ∧
+    FAQ.Physics.Mass.gravMass c (2 * E₀) pRad (-pRad) V 3 =
+      FAQ.Physics.Mass.restMassFromEnergy c (2 * E₀) :=
+  ⟨(FAQ.Physics.Mass.boosted_photon_box_exact hcf E₀).1,
+   (FAQ.Physics.Mass.boosted_photon_box_exact hcf E₀).2.2.1,
+   (FAQ.Physics.Mass.boosted_photon_box_biQuat_invariant hcf E₀ hn_im hn_unit).2.2.1,
+   (FAQ.Physics.Mass.box_boost_eq_c_over_loop_speed hcf E₀).1,
+   (FAQ.Physics.Mass.box_boost_eq_c_over_loop_speed hcf E₀).2,
+   (FAQ.Physics.Mass.equivalence_principle_mg_eq_mi c E₀ pRad V).2.1⟩
+
+-- =====================================================================
+-- 9. MASTER 17-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 9 (All 17 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 9 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 10 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_17_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`) & Kernel.Conservation (`totalSpin_conserved`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     (∀ (N : Nat) (J : Nat → Nat → Rat) (s : Nat → QuatQ),
@@ -348,7 +381,13 @@ theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
            (FAQ.Physics.Waves.scaleX3 (1 / (4 / 5)) FAQ.Physics.Waves.quadHarmonic3))) 0 x y z = 0) ∧
     -- 16. FAQ.Physics.C
     (FAQ.Physics.C.machPot 3 1 (1 / 8) 5 = (3 / 4) * (5 * 5) ∧
-     FAQ.Physics.C.sciamaForce (5 * 5) 5 1 1 = -(1 * 1)) :=
+     FAQ.Physics.C.sciamaForce (5 * 5) 5 1 1 = -(1 * 1)) ∧
+    -- 17. FAQ.Physics.Mass
+    (0 < FAQ.Physics.Mass.invMassSq 5
+           (FAQ.Physics.Mass.addFourMom
+             (FAQ.Physics.Mass.photonFourMom 5 1 qI)
+             (FAQ.Physics.Mass.photonFourMom 5 1 (qNeg qI))) ∧
+     FAQ.Physics.Mass.gravMass 5 (2 * 1) 1 (-1) 1 3 = FAQ.Physics.Mass.restMassFromEnergy 5 (2 * 1)) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    fun N _ s hJ => totalSpin_conserved N hJ s,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
@@ -375,7 +414,10 @@ theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
           (FAQ.Physics.Waves.quadHarmonic3_is_harmonic_and_curved _ y z).1]
       grind⟩,
    ⟨FAQ.Physics.C.mach_sciama_friedmann_invariant (H := 1) (by grind) (by grind) (by grind),
-    (FAQ.Physics.C.sciama_inductive_inertia_exact (c := 5) (by grind) 1 1).1⟩⟩
+    (FAQ.Physics.C.sciama_inductive_inertia_exact (c := 5) (by grind) 1 1).1⟩,
+   ⟨(FAQ.Physics.Mass.trapped_opposite_photons_rest_mass
+      (c := 5) (k := 1) (by grind) (by grind) qI_pureUnitIm.2).2.2.2.2.2,
+    (FAQ.Physics.Mass.equivalence_principle_mg_eq_mi 5 1 1 1).2.1⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -388,6 +430,7 @@ theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms quaternion_sandwich_unifies_dipole_and_gravity_darwin
 #print axioms waves_heaviside_pays_space_and_gravity_debt
 #print axioms c_orthogonality_and_mach_unify_space_redshift_gravity
-#print axioms all_16_faqs_joint_congruence
+#print axioms mass_box_unifies_space_redshift_gravity_c
+#print axioms all_17_faqs_joint_congruence
 
 end FAQ.Congruence
