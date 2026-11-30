@@ -1,0 +1,5 @@
+# Intentional false conjecture: 3D cross product is anti-commutative, not commutative.
+# The Lean 4 kernel MUST reject this file with a nonzero exit code.
+
+law bad_cross(a: Vec3, b: Vec3):
+    cross(a, b) = cross(b, a)
