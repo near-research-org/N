@@ -13,10 +13,10 @@ Every file in this repository lives in one of five cleanly separated roles:
 | Directory / Entry | Role & Boundary |
 |---|---|
 | **[`kernel/`](./kernel/README.md)** | **The ONE small, unified, interlocking core for both mathematics and physics.** 4 minimal pure Lean 4.34.1 core modules (`Rules`, `Algebra`, `Analysis`, `Conservation`) + 1 umbrella (`Kernel.lean`) — **4,426 lines** (compressed **69.3% / 3.25×** from the 14,397-line essay archive), **132 audited theorems**, zero paradox essays, zero physics hacks, zero Mathlib, zero `sorry`, zero custom axioms, strict bottom-to-top DAG — **never** imports `tests/` or `src/`. |
-| **[`tests/faq/`](./tests/README.md)** | **"Frequently Asked Questions" — all 13 passed & machine-verified stress-tests + compile-time congruence check.** Split cleanly into **[`tests/faq/math/`](./tests/faq/math)** (7 math FAQs, `284` audited theorems), **[`tests/faq/physics/`](./tests/faq/physics)** (6 physics FAQs — including **`Spin`** moved here from math! — `321` audited theorems, `31 PASS / 16 FAIL` empirical controls), and **[`tests/faq/Congruence.lean`](./tests/faq/Congruence.lean)** (`5` joint cross-domain theorems importing all 13 FAQs simultaneously). Any local postulate not yet derived from `kernel/` is tracked openly as **Technical Debt** — a law only enters `kernel/` when one clean addition pays down multiple debts at once. |
+| **[`tests/faq/`](./tests/README.md)** | **"Frequently Asked Questions" — all 14 passed & machine-verified stress-tests + compile-time congruence check.** Split cleanly into **[`tests/faq/math/`](./tests/faq/math)** (7 math FAQs, `284` audited theorems), **[`tests/faq/physics/`](./tests/faq/physics)** (7 physics FAQs — including **`Spin`** moved here from math! — `383` audited theorems, `36 PASS / 19 FAIL` empirical controls), and **[`tests/faq/Congruence.lean`](./tests/faq/Congruence.lean)** (`6` joint cross-domain theorems importing all 14 FAQs simultaneously). Any local postulate not yet derived from `kernel/` is tracked openly as **Technical Debt** — a law only enters `kernel/` when one clean addition pays down multiple debts at once. |
 | **[`tests/open/`](./tests/README.md#testsopen--open-benchmarks-not-passed-yet)** | **Open Benchmarks (not passed yet).** Millennium Prize & analytic number theory problems (`tests/open/math/`) alongside full Cosmology, General Relativity strong-field/GWs, and Standard Model targets (`tests/open/physics/`). |
 | **[`src/`](./src/README.md)** | **The `N` compiler & verifier (Bend 2 ↔ Lean 4).** Pure, total Bend 2 compiler (`ALL PROOFS CHECK`, zero `@unsafe`) + `src/NCore.lean` runtime importing `Kernel` directly so language syntax and foundation can never drift. |
-| **[`scripts/verify.sh`](./scripts/verify.sh)** | **One-command end-to-end verification.** Enforces the strict DAG & zero-`sorry`/zero-custom-axiom gates, compiles all **20 Lean modules** (`5 kernel/` + `7 math FAQs` + `6 physics FAQs` + `Congruence.lean` + `src/NCore.lean`), audits every `#print axioms` output line (**742 audited theorems**), runs all 5 Python scoreboards, checks all 6 Bend 2 modules + 4 `.n` examples (including negative-control rejection of `fail.n`), and verifies zero `.olean` leakage inside the git tree. |
+| **[`scripts/verify.sh`](./scripts/verify.sh)** | **One-command end-to-end verification.** Enforces the strict DAG & zero-`sorry`/zero-custom-axiom gates, compiles all **21 Lean modules** (`5 kernel/` + `7 math FAQs` + `7 physics FAQs` + `Congruence.lean` + `src/NCore.lean`), audits every `#print axioms` output line (**805 audited theorems**), runs all 6 Python scoreboards, checks all 6 Bend 2 modules + 4 `.n` examples (including negative-control rejection of `fail.n`), and verifies zero `.olean` leakage inside the git tree. |
 
 *(Legacy Nix compatibility files [`N/FTN.lean`](./N/FTN.lean), [`flake.nix`](./flake.nix), and [`flake.lock`](./flake.lock) remain untouched.)*
 
@@ -64,7 +64,7 @@ Kernel.Rules (568 L · 17 thms)          Kernel.Algebra (1,472 L · 49 thms)
 
 ---
 
-## FAQ Scoreboard (`tests/faq/` — 13 FAQs + `Congruence.lean` · 610 Audited Theorems · 31 PASS / 16 FAIL Controls)
+## FAQ Scoreboard (`tests/faq/` — 14 FAQs + `Congruence.lean` · 673 Audited Theorems · 36 PASS / 19 FAIL Controls)
 
 ### Mathematics FAQs (`tests/faq/math/` — 7 FAQs · 284 Audited Theorems)
 
@@ -74,11 +74,11 @@ Kernel.Rules (568 L · 17 thms)          Kernel.Algebra (1,472 L · 49 thms)
 | **[`Halting`](./tests/faq/math/Halting.md)** | [`tests/faq/math/Halting.lean`](./tests/faq/math/Halting.lean) | *(none)* | 37 | Discrete `Bool` snapping triggers Lawvere's contradiction and breaks continuity; continuous truth + Brouwer bisection turns self-reference into $90^\circ$ orthogonality (`1/2`). |
 | **[`E`](./tests/faq/math/E.md)** | [`tests/faq/math/E.lean`](./tests/faq/math/E.lean) | *(none)* | 20 | Proves convergence & commuting motion law of `qExp`/`expSeries`, unit-norm circle on $S^2$, `expSeries_pos_tail`, log-unit uniqueness of $e$, and $e \notin \mathbb{Q}$ (`no_rat_valued_natural_exp`). |
 | **[`Numbers`](./tests/faq/math/Numbers.md)** | [`tests/faq/math/Numbers.lean`](./tests/faq/math/Numbers.lean) | `FAQ.Math.E` | 46 | Flow snapshots, Frobenius ceiling ($\mathbb{R} \subset \mathbb{C} \subset \mathbb{H}$, redundant composition rule), non-collapsing octonion chains (`OctQ`), and sedenion zero-divisor collapse (`SedQ`). |
-| **[`Infinity`](./tests/faq/math/Infinity.md)** | [`tests/faq/math/Infinity.lean`](./tests/faq/math/Infinity.lean) | `FAQ.Math.Halting` | 48 | Countable skeleton ($\aleph_0$) vs. dyadic zoom ($2^{\aleph_0}$), continuous collapse $|C(\mathbb{R},\mathbb{R})| = |C(\mathbb{H},\mathbb{H})| = 2^{\aleph_0}$, and stereographic circle horizon at `-1`. |
+| **[`Infinity`](./tests/faq/math/Infinity.md)** | [`tests/faq/math/Infinity.lean`](./tests/faq/math/Infinity.lean) | `FAQ.Math.Halting` | 48 | Countable skeleton ($\aleph_0$) vs. dyadic zoom ($2^{\aleph_0}$), continuous collapse $\|C(\mathbb{R},\mathbb{R})\| = \|C(\mathbb{H},\mathbb{H})\| = 2^{\aleph_0}$, and stereographic circle horizon at `-1`. |
 | **[`Limits`](./tests/faq/math/Limits.md)** | [`tests/faq/math/Limits.lean`](./tests/faq/math/Limits.lean) | `FAQ.Math.E`, `FAQ.Math.Infinity` | 28 | Microscope ($h \to 0$) $\leftrightarrow$ Telescope ($x \to \infty$) mirror duality, Lawvere's 4-line SDG `Bool`-snapping wall, and dual tangent flow `dExp_flow_velocity`. |
 | **[`Calculus`](./tests/faq/math/Calculus.md)** | [`tests/faq/math/Calculus.lean`](./tests/faq/math/Calculus.lean) | `FAQ.Math.Halting`, `FAQ.Math.Numbers`, `FAQ.Math.Limits` | 96 | Static ops lift iff continuous; strict asymmetry proves `S_h`, `D`, `∫` live one level up; `S_h = exp(hD)`, `[D, X] = Id`, 2:1 `S³ → SO(3)` double cover, `SplitQuatQ ≅ ℍ × ℍ`, and `BiQuatQ` light-cone zero divisors. |
 
-### Physics FAQs (`tests/faq/physics/` — 6 FAQs · 321 Audited Theorems · 31 PASS / 16 FAIL Controls)
+### Physics FAQs (`tests/faq/physics/` — 7 FAQs · 383 Audited Theorems · 36 PASS / 19 FAIL Controls)
 
 | FAQ | Lean + Python Modules | Cross-FAQ Imports | Audited Theorems | Python Scoreboard | Primary Question Dissolved |
 |---|---|---|---:|---|---|
@@ -88,9 +88,10 @@ Kernel.Rules (568 L · 17 thms)          Kernel.Algebra (1,472 L · 49 thms)
 | **[`Redshift`](./tests/faq/physics/Redshift.md)** | [`Redshift.lean`](./tests/faq/physics/Redshift.lean) · [`Redshift.py`](./tests/faq/physics/Redshift.py) | `FAQ.Physics.Space` | 47 | **7 PASS / 3 FAIL** | Matter moving apart in flat 3D `Space` refutes naive tired light while matching SN time dilation `1 + z`, unbounded subluminal chaining (`JWST`/`CMB` $< c$), Planck blackbody, Tolman $(1+z)^{-4}$, and Milne–McCrea $\iff$ Friedmann. |
 | **[`Slit`](./tests/faq/physics/Slit.md)** | [`Slit.lean`](./tests/faq/physics/Slit.lean) · [`Slit.py`](./tests/faq/physics/Slit.py) | `FAQ.Physics.Space`, `FAQ.Physics.Spooky` | 58 | **5 PASS / 2 FAIL** | Continuous quaternion spin-flow superposition + quadratic energy readout + 4D orthogonality dissolves wave–particle duality, derives Englert's `V² + D² = 1` in 3 lines from `Kernel.Algebra.qNorm2_qCross`, and proves zero-retrocausal quantum erasure. |
 | **[`Gravity`](./tests/faq/physics/Gravity.md)** | [`Gravity.lean`](./tests/faq/physics/Gravity.lean) · [`Gravity.py`](./tests/faq/physics/Gravity.py) | `FAQ.Math.E`, `FAQ.Physics.Space` | 63 | **8 PASS / 4 FAIL** | Flat-space von Laue `1×`/`2×` coupling + `e^{-u}` clock / `n(r)=e^{+2u}` optical index + Darwin spin-motion matches all weak-field/PPN (`β=γ=1`)/GPS/frame-dragging data, predicts a falsifiable horizonless `2e` shadow (`+4.63%` for ngEHT), and proves time-reversible forces cannot decay Hulse–Taylor orbits. |
-| **[`Congruence`](./tests/faq/Congruence.lean)** | [`tests/faq/Congruence.lean`](./tests/faq/Congruence.lean) | **ALL 13 FAQs** | 5 | *(compile-time audit)* | Jointly imports `Kernel` + all 13 FAQs simultaneously with zero type clashes, zero namespace collisions, and 5 audited cross-domain narrowing theorems. |
+| **[`Angle`](./tests/faq/physics/Angle.md)** | [`Angle.lean`](./tests/faq/physics/Angle.lean) · [`Angle.py`](./tests/faq/physics/Angle.py) | `FAQ.Physics.Gravity` | 62 | **5 PASS / 3 FAIL** | 3D solid angle `t²/(1+t²)` derives `1/r²` with zero contact singularity (`1/2 < 1`); falsifies 2D planar `1/r` (Kepler 3rd Law) & opaque shadowing (MICROSCOPE 2022 EP, eclipse/LLR); ONE pure quaternion reflection sandwich `n s n` unifies Spin-Dipole (trace `0`, NMR magic angle `54.7356°`) AND `Gravity.darwinKernel` (trace `4`). |
+| **[`Congruence`](./tests/faq/Congruence.lean)** | [`tests/faq/Congruence.lean`](./tests/faq/Congruence.lean) | **ALL 14 FAQs** | 6 | *(compile-time audit)* | Jointly imports `Kernel` + all 14 FAQs simultaneously with zero type clashes, zero namespace collisions, and 6 audited cross-domain narrowing theorems. |
 
-**Total audited `#print axioms` theorems verified by `./scripts/verify.sh`:** **742** (`132 kernel` + `284 math FAQs` + `321 physics FAQs` + `5 congruence` — **100% of all 737 original theorems preserved**, zero dropped, zero duplicated!), all depending strictly on Lean 4.34.1 standard core axioms (`propext`, `Classical.choice`, `Quot.sound`, or no axioms).
+**Total audited `#print axioms` theorems verified by `./scripts/verify.sh`:** **805** (`132 kernel` + `284 math FAQs` + `383 physics FAQs` + `6 congruence`), all depending strictly on Lean 4.34.1 standard core axioms (`propext`, `Classical.choice`, `Quot.sound`, or no axioms).
 
 ---
 
@@ -99,19 +100,20 @@ Kernel.Rules (568 L · 17 thms)          Kernel.Algebra (1,472 L · 49 thms)
 1. **Kernel Compression (Before vs. After):**
    - **Before distillation:** `kernel/` held **14,397 lines** (454 audited theorems) across 8 long essay files.
    - **After distillation:** `kernel/` holds **4,426 lines** (132 audited theorems) across 4 minimal interlocking modules (`Rules`, `Algebra`, `Analysis`, `Conservation`) + 17-line `Kernel.lean` — a **69.3% reduction (3.25× smaller)**, with **zero paradox essays** and **zero physics postulates**.
-   - All 13 essays live cleanly in `tests/faq/math/` (9,710 lines · 284 theorems) and `tests/faq/physics/` (6,577 lines · 321 theorems, with `Spin` moved out of math into physics where LLG damping and the Landau–Lifshitz spin-chain PDE belong).
+   - All 14 essays live cleanly in `tests/faq/math/` (9,710 lines · 284 theorems) and `tests/faq/physics/` (7,616 lines · 383 theorems, with `Spin` moved out of math into physics and `Angle` unifying 3D solid angle & pure quaternion sandwiches).
 2. **Did Everything Compile Congruently? Yes — with 1 real historical friction point exposed:**
-   - [`tests/faq/Congruence.lean`](./tests/faq/Congruence.lean) imports `Kernel` and all 13 FAQs simultaneously and compiles with **0 errors, 0 warnings, 0 `sorry`, and 0 custom axioms**.
+   - [`tests/faq/Congruence.lean`](./tests/faq/Congruence.lean) imports `Kernel` and all 14 FAQs simultaneously and compiles with **0 errors, 0 warnings, 0 `sorry`, and 0 custom axioms**.
    - **The 1 friction point found:** `FAQ.Math.E.expLaw_pos` (for `IsExpLaw (f : Rat → Rat)`) vs. `FAQ.Physics.Gravity.expLaw_pos` (for `ExpLaw (F : OrderedField R) (expFn : R → R)`). That name collision happened because `E.no_rat_valued_natural_exp` proved no `Rat → Rat` natural exponential exists, forcing `Gravity` to generalize `ExpLaw` over an abstract `OrderedField` (and constructively over `Kernel.Analysis.expSeries`). Both coexist cleanly in their respective namespaces.
 3. **Where FAQs Actively Narrowed Each Other Down:**
    - **`Kernel.Algebra.qNorm2_qCross` (Lagrange identity)** simultaneously forces `Spin` (`3 - 2 = 1`), `Spooky` (Tsirelson `S² ≤ 8`), `Slit` (Englert `V² + D² = 1`), and `Gravity` (Runge–Lenz `0` precession).
    - **`FAQ.Physics.Space.ClockFactor`** couples `Space` (Michelson–Morley + `BiQuatQ` Minkowski interval), `Spooky` (global-"now" acyclicity), `Redshift` (unbounded subluminal `JWST`/`CMB` chaining), and `Gravity` (GPS & weak-field clocks).
    - **Discrete `Bool`-snapping wall** (`Halting.threshold_not_uniformlyContinuous`, `Limits.sdg_forbids_bool_snap`, `Calculus.halting_threshold_lift_breaks_unifContinuous`) collides directly with `Spooky`'s local `Bool` Bell bound (`|S| ≤ 2`) and `Slit`'s continuous-to-discrete detector click readout (Debt 2).
    - **`FAQ.Math.E`'s `expSeries > 0` & `no_rat_valued_natural_exp`** forces `Gravity` onto constructive `expSeries` and forces a falsifiable horizonless `+4.63%` wider `2e` photon-capture shadow (`(2·expSeries 1 N)² > 27` for `N ≥ 3`).
+   - **`FAQ.Physics.Angle`'s pure quaternion reflection sandwich `qReflect n a = n a n`** directly unifies Spin-Dipole (`(1/2,-3/2)`, octahedral trace `0`) and **`FAQ.Physics.Gravity.darwinKernel`** (`(3/2,-1/2)`, octahedral trace `4`), paying down Debt 3's ad-hoc Darwin tensor!
 4. **Remaining Cross-FAQ Couplings (Honest Accounting):**
    - *Pure `Kernel`-only (5):* `Godel`, `Halting`, `E`, `Spin`, `Space`.
-   - *Cross-FAQ imports remaining (8):* `Numbers ← E`; `Infinity ← Halting`; `Limits ← E, Infinity`; `Calculus ← Halting, Numbers, Limits`; `Spooky ← Space`; `Redshift ← Space`; `Slit ← Space, Spooky`; `Gravity ← E, Space`.
-   - Notice the structural signal: **4 of the 6 physics FAQs still import `FAQ.Physics.Space`** specifically because `ClockFactor` + rod contraction is still a Debt-1 local postulate rather than derived in `kernel/Force.lean`!
+   - *Cross-FAQ imports remaining (9):* `Numbers ← E`; `Infinity ← Halting`; `Limits ← E, Infinity`; `Calculus ← Halting, Numbers, Limits`; `Spooky ← Space`; `Redshift ← Space`; `Slit ← Space, Spooky`; `Gravity ← E, Space`; `Angle ← Gravity`.
+   - Notice the structural signal: **4 physics FAQs still import `FAQ.Physics.Space`** specifically because `ClockFactor` + rod contraction is still a Debt-1 local postulate rather than derived in `kernel/Force.lean`!
 
 ---
 
@@ -123,8 +125,8 @@ We track every local postulate not yet derived from `kernel/` openly so nothing 
    - Currently postulated in `Space` (`ClockFactor c v r`, contracted rod) and exposed by `Gravity`'s Hulse–Taylor wall (`time_reversible_no_orbit_decay`, plus `GW170817` propagation at speed $c$).
 2. **Debt 2 — Microscopic continuous-to-discrete click lockup:**
    - Shared measurement-localization seam in `Spooky` and `Slit` (how one detector atom locks into a discrete click out of a continuous spin-flow field).
-3. **Debt 3 — Spin-2 attraction / Darwin coupling / Dark Energy `Λ`:**
-   - Currently postulated in `Gravity` (`e^{-u}` clock, `n(r) = e^{+2u}`, Darwin `3/4 + 1/4 = 1` spin-motion coupling) and `Redshift` (external cosmic constant $L = \Lambda c^2/3$).
+3. **Debt 3 — Spin-2 attraction / `e^{-u}` clock loading / Dark Energy `Λ`:**
+   - `Angle` now derives both Spin-Dipole and `Gravity`'s Darwin velocity kernel from ONE pure quaternion reflection sandwich `n a n`; remaining pieces are Spin-2 attraction, microscopic `e^{-u}` clock / `n(r) = e^{+2u}` loading, and cosmic constant $L = \Lambda c^2/3$.
 4. **Debt 4 — Matter spectrum & nonlinear PDEs:**
    - Standard Model fermion/boson spectrum, nuclear binding, strong-field GR mergers, and global nonlinear PDE / analytic number theory problems in `tests/open/`.
 

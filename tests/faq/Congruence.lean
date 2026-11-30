@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 13 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 14 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 13 mathematical & physical FAQs:
+  `Conservation`) AND every single one of the 14 mathematical & physical FAQs:
     - Math FAQs (7):    `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (6): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`
+    - Physics FAQs (7): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 13 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 14 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -17,7 +17,8 @@
          - `clockFactor_unifies_space_spooky_redshift_gravity`
          - `bool_snapping_wall_unifies_math_and_quantum`
          - `exp_positivity_narrows_gravity_to_horizonless_2e`
-         - `all_13_faqs_joint_congruence`
+         - `quaternion_sandwich_unifies_dipole_and_gravity_darwin`
+         - `all_14_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -36,6 +37,7 @@ import FAQ.Physics.Spooky
 import FAQ.Physics.Redshift
 import FAQ.Physics.Slit
 import FAQ.Physics.Gravity
+import FAQ.Physics.Angle
 
 set_option autoImplicit false
 
@@ -163,14 +165,46 @@ theorem exp_positivity_narrows_gravity_to_horizonless_2e (α r : Rat) {N : Nat} 
    FAQ.Physics.Gravity.shadow_2e_exceeds_schwarzschild_series hN⟩
 
 -- =====================================================================
--- 5. MASTER 13-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 5. CROSS-DOMAIN NARROWING #5: QUATERNION REFLECTION SANDWICH UNITES
+--    `FAQ.Physics.Angle` SPIN-DIPOLE AND `FAQ.Physics.Gravity` DARWIN COUPLING
 -- =====================================================================
 
-/-- **Congruence Theorem 5 (All 13 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 5 (One Pure Quaternion Sandwich Unifies Spin-Dipole & Gravity's Darwin):**
+    The exact same unit-quaternion reflection sandwich `qReflect n a = n a n` from
+    `FAQ.Physics.Angle` simultaneously generates:
+    1. Spin/Magnetic Dipole (`(1/2)⟨a, b⟩ - (3/2)⟨n a n, b⟩`), whose octahedral trace over
+       `qI, qJ, qK` vanishes identically (`0`, cancelling long-range dipole forces in unpolarized matter);
+    2. `FAQ.Physics.Gravity.darwinKernel` (`(3/2)⟨a, b⟩ - (1/2)⟨n a n, b⟩`), whose octahedral
+       trace is `4 ⟨a, b⟩` (surviving spherical averaging to supply the missing `1/4` frame-dragging!);
+    3. Zero-singularity 3D solid angle (`solidAngleFrac 1 = 1/2 < 1`, deriving `1/r²` at far range). -/
+theorem quaternion_sandwich_unifies_dipole_and_gravity_darwin
+    {a b n : QuatQ} (ha : PureIm a) (hb : PureIm b) (hn : PureIm n) (hunit : qNorm2 n = 1) :
+    FAQ.Physics.Angle.dipoleTensor a b n =
+      (1 / 2) * qDot a b - (3 / 2) * qDot (FAQ.Physics.Angle.qReflect n a) b ∧
+    FAQ.Physics.Gravity.darwinKernel a b n =
+      (3 / 2) * qDot a b - (1 / 2) * qDot (FAQ.Physics.Angle.qReflect n a) b ∧
+    FAQ.Physics.Angle.dipoleTensor a b qI +
+      FAQ.Physics.Angle.dipoleTensor a b qJ +
+      FAQ.Physics.Angle.dipoleTensor a b qK = 0 ∧
+    FAQ.Physics.Angle.sandwichKernel (3 / 2) (-(1 / 2)) a b qI +
+      FAQ.Physics.Angle.sandwichKernel (3 / 2) (-(1 / 2)) a b qJ +
+      FAQ.Physics.Angle.sandwichKernel (3 / 2) (-(1 / 2)) a b qK = 4 * qDot a b ∧
+    FAQ.Physics.Angle.solidAngleFrac 1 = 1 / 2 :=
+  ⟨FAQ.Physics.Angle.dipoleTensor_eq_quaternion_sandwich ha b hn hunit,
+   FAQ.Physics.Angle.darwinKernel_eq_quaternion_sandwich ha b hn hunit,
+   FAQ.Physics.Angle.dipoleTensor_octahedral_axes_sum ha hb,
+   (FAQ.Physics.Angle.dipole_vs_darwin_octahedral_trace ha hb).2,
+   FAQ.Physics.Angle.solidAngleFrac_contact.2.2⟩
+
+-- =====================================================================
+-- 6. MASTER 14-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 6 (All 14 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 6 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_13_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 7 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_14_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     -- 1. FAQ.Math.Godel
@@ -215,7 +249,11 @@ theorem all_13_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     (FAQ.Physics.Slit.eraserPlus qI qJ + FAQ.Physics.Slit.eraserMinus qI qJ =
      FAQ.Physics.Slit.classicalIntensity qI qJ) ∧
     -- 13. FAQ.Physics.Gravity
-    (27 < (2 * expSeries 1 3) * (2 * expSeries 1 3)) :=
+    (27 < (2 * expSeries 1 3) * (2 * expSeries 1 3)) ∧
+    -- 14. FAQ.Physics.Angle
+    (FAQ.Physics.Angle.solidAngleFrac 1 = 1 / 2 ∧
+     FAQ.Physics.Gravity.darwinKernel qI qJ qK =
+       (3 / 2) * qDot qI qJ - (1 / 2) * qDot (FAQ.Physics.Angle.qReflect qK qI) qJ) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
    FAQ.Math.Halting.threshold_not_uniformlyContinuous,
@@ -229,7 +267,10 @@ theorem all_13_faqs_joint_congruence (F : QField3) (x y z : Rat) :
    FAQ.Physics.Spooky.spooky_beats_bell_345.2.2.2.2.2.2,
    (FAQ.Physics.Redshift.tired_light_fails_sn_time_dilation (by grind : (0 : Rat) < 1)).1,
    FAQ.Physics.Slit.eraser_sum_cancels_to_classical qI qJ,
-   FAQ.Physics.Gravity.shadow_2e_exceeds_schwarzschild_series (Nat.le_refl 3)⟩
+   FAQ.Physics.Gravity.shadow_2e_exceeds_schwarzschild_series (Nat.le_refl 3),
+   ⟨FAQ.Physics.Angle.solidAngleFrac_contact.2.2,
+    FAQ.Physics.Angle.darwinKernel_eq_quaternion_sandwich
+      qI_pureUnitIm.1 qJ qK_pureUnitIm.1 qK_pureUnitIm.2⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -239,6 +280,7 @@ theorem all_13_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms clockFactor_unifies_space_spooky_redshift_gravity
 #print axioms bool_snapping_wall_unifies_math_and_quantum
 #print axioms exp_positivity_narrows_gravity_to_horizonless_2e
-#print axioms all_13_faqs_joint_congruence
+#print axioms quaternion_sandwich_unifies_dipole_and_gravity_darwin
+#print axioms all_14_faqs_joint_congruence
 
 end FAQ.Congruence

@@ -58,7 +58,7 @@ if [[ "$OLEAN_REAL" == "$REPO_REAL" || "$OLEAN_REAL" == "$REPO_REAL/"* ]]; then
 fi
 
 echo "========================================================================"
-echo "N — Full End-to-End Verification (Distilled Kernel + 13 FAQs + Congruence + Python + Bend 2)"
+echo "N — Full End-to-End Verification (Distilled Kernel + 14 FAQs + Congruence + Python + Bend 2)"
 echo "========================================================================"
 echo "Repo:      $REPO_ROOT"
 echo "Lean:      $("$LEAN_BIN" --version | head -n 1)"
@@ -174,13 +174,13 @@ PYEOF
 echo ""
 
 # ------------------------------------------------------------------------
-# 2. Build & Audit All 20 Lean 4 Modules
+# 2. Build & Audit All 21 Lean 4 Modules
 # ------------------------------------------------------------------------
-echo "[2/5] Building & auditing all 20 Lean 4 modules..."
+echo "[2/5] Building & auditing all 21 Lean 4 modules..."
 
 KERNEL_MODULES=(Rules Algebra Analysis Conservation)
 MATH_FAQ_MODULES=(Godel Halting E Numbers Infinity Limits Calculus)
-PHYS_FAQ_MODULES=(Spin Space Spooky Redshift Slit Gravity)
+PHYS_FAQ_MODULES=(Spin Space Spooky Redshift Slit Gravity Angle)
 
 TOTAL_AUDITED=0
 KERNEL_AUDITED=0
@@ -299,14 +299,14 @@ done
 audit_lean_module "FAQ.Congruence" "tests/faq/Congruence.lean" "$OLEAN_DIR/FAQ/Congruence.olean" "cong"
 audit_lean_module "NCore" "src/NCore.lean" "$OLEAN_DIR/NCore.olean" "ncore"
 
-echo "  ✓ All 20 Lean 4 modules passed: $TOTAL_AUDITED audited #print axioms theorems ($KERNEL_AUDITED kernel + $MATH_FAQ_AUDITED math FAQs + $PHYS_FAQ_AUDITED physics FAQs + $CONG_AUDITED congruence + $NCORE_AUDITED NCore), standard core axioms only."
+echo "  ✓ All 21 Lean 4 modules passed: $TOTAL_AUDITED audited #print axioms theorems ($KERNEL_AUDITED kernel + $MATH_FAQ_AUDITED math FAQs + $PHYS_FAQ_AUDITED physics FAQs + $CONG_AUDITED congruence + $NCORE_AUDITED NCore), standard core axioms only."
 echo ""
 
 # ------------------------------------------------------------------------
-# 3. Run All 5 Physics FAQ Python Scoreboards
+# 3. Run All 6 Physics FAQ Python Scoreboards
 # ------------------------------------------------------------------------
-echo "[3/5] Running all 5 Python empirical scoreboards..."
-PY_MODS=(Space Spooky Redshift Slit Gravity)
+echo "[3/5] Running all 6 Python empirical scoreboards..."
+PY_MODS=(Space Spooky Redshift Slit Gravity Angle)
 for m in "${PY_MODS[@]}"; do
   py_file="tests/faq/physics/$m.py"
   py_out="$("$PYTHON_BIN" "$py_file")"
@@ -375,5 +375,5 @@ fi
 echo "  ✓ Zero .olean files inside repository."
 echo ""
 echo "========================================================================"
-echo "ALL CHECKS PASSED: 20 Lean modules ($TOTAL_AUDITED audited theorems), 5 Python suites, 6 Bend modules, 4 .n examples."
+echo "ALL CHECKS PASSED: 21 Lean modules ($TOTAL_AUDITED audited theorems), 6 Python suites, 6 Bend modules, 4 .n examples."
 echo "========================================================================"
