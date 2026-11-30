@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 14 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 15 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 14 mathematical & physical FAQs:
+  `Conservation`) AND every single one of the 15 mathematical & physical FAQs:
     - Math FAQs (7):    `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (7): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`
+    - Physics FAQs (8): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 14 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 15 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -18,7 +18,8 @@
          - `bool_snapping_wall_unifies_math_and_quantum`
          - `exp_positivity_narrows_gravity_to_horizonless_2e`
          - `quaternion_sandwich_unifies_dipole_and_gravity_darwin`
-         - `all_14_faqs_joint_congruence`
+         - `waves_heaviside_pays_space_and_gravity_debt`
+         - `all_15_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -38,6 +39,7 @@ import FAQ.Physics.Redshift
 import FAQ.Physics.Slit
 import FAQ.Physics.Gravity
 import FAQ.Physics.Angle
+import FAQ.Physics.Waves
 
 set_option autoImplicit false
 
@@ -197,14 +199,46 @@ theorem quaternion_sandwich_unifies_dipole_and_gravity_darwin
    FAQ.Physics.Angle.solidAngleFrac_contact.2.2⟩
 
 -- =====================================================================
--- 6. MASTER 14-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 6. CROSS-DOMAIN NARROWING #6: `FAQ.Physics.Waves` PAYS DOWN BOTH
+--    `FAQ.Physics.Space` CONTRACTION DEBT AND `FAQ.Physics.Gravity` RADIATIVE WALL
 -- =====================================================================
 
-/-- **Congruence Theorem 6 (All 14 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 6 (`Waves` Heaviside & Poynting Pay Down `Space` AND `Gravity` Debt):**
+    ONE first-order biquaternion operator `(∂_t + I c ∇)(A + I B) = 0` simultaneously resolves:
+    1. `FAQ.Physics.Space`: contracting `L_par = r · L` (`scaleX3 (1 / r) Ψ`) under
+       `ClockFactor c v r` transforms the moving 3+1D wave operator identically into static
+       3D Laplace `-c² Δ Ψ` (matching Michelson–Morley contraction `tPar (r * L) c v = tPerp L c r`!),
+       while an uncontracted moving harmonic profile fails by `v² ∂_x² Ψ ≠ 0`;
+    2. `FAQ.Physics.Gravity`: von Laue's `2×` free-spin ratio (`von_laue_ratio_is_two`) squares
+       to exact `4×` radiated quadrupole power (`4 · (1/180) = 1/45`, Peters–Mathews!) and
+       time-odd outgoing Poynting flux breaks `Gravity`'s time-reversal conservation wall! -/
+theorem waves_heaviside_pays_space_and_gravity_debt
+    {c v r : Rat} (hcf : FAQ.Physics.Space.ClockFactor c v r)
+    (L t x y z : Rat) (Ψ : Poly3)
+    {E pRad V : Rat} (hE : E ≠ 0) (hfree : 3 * pRad * V = E) :
+    FAQ.Physics.Space.tPar (r * L) c v = FAQ.Physics.Space.tPerp L c r ∧
+    FAQ.Physics.Waves.evalPoly4 (FAQ.Physics.Waves.waveOp4Scalar c
+      (FAQ.Physics.Waves.liftMoving v (FAQ.Physics.Waves.scaleX3 (1 / r) Ψ))) t x y z =
+      -(c * c) * evalPoly3 (laplacianScalar Ψ) ((x - v * t) / r) y z ∧
+    ((FAQ.Physics.Gravity.activeWeight E pRad 0 V 3 /
+      FAQ.Physics.Gravity.activeWeight E pRad (-pRad) V 3) *
+     (FAQ.Physics.Gravity.activeWeight E pRad 0 V 3 /
+      FAQ.Physics.Gravity.activeWeight E pRad (-pRad) V 3)) * (1 / 180 : Rat) = 1 / 45 ∧
+    FAQ.Physics.Gravity.TimeReversalOdd (FAQ.Physics.Waves.sourceRadPower c qI qK) :=
+  ⟨FAQ.Physics.Space.contracted_rod_passes_michelson_morley hcf L,
+   FAQ.Physics.Waves.heaviside_contraction_restores_laplace hcf Ψ t x y z,
+   (FAQ.Physics.Waves.von_laue_squares_to_four_peters_mathews hE hfree).2.2.1,
+   FAQ.Physics.Waves.sourceRadPower_time_odd c qI qK⟩
+
+-- =====================================================================
+-- 7. MASTER 15-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 7 (All 15 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 7 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_14_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 8 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_15_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     -- 1. FAQ.Math.Godel
@@ -253,7 +287,13 @@ theorem all_14_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- 14. FAQ.Physics.Angle
     (FAQ.Physics.Angle.solidAngleFrac 1 = 1 / 2 ∧
      FAQ.Physics.Gravity.darwinKernel qI qJ qK =
-       (3 / 2) * qDot qI qJ - (1 / 2) * qDot (FAQ.Physics.Angle.qReflect qK qI) qJ) :=
+       (3 / 2) * qDot qI qJ - (1 / 2) * qDot (FAQ.Physics.Angle.qReflect qK qI) qJ) ∧
+    -- 15. FAQ.Physics.Waves
+    (FAQ.Physics.Waves.invRLapNum3D x y z (x * x + y * y + z * z) = 0 ∧
+     FAQ.Physics.Waves.evalPoly4
+       (FAQ.Physics.Waves.waveOp4Scalar 5
+         (FAQ.Physics.Waves.liftMoving 3
+           (FAQ.Physics.Waves.scaleX3 (1 / (4 / 5)) FAQ.Physics.Waves.quadHarmonic3))) 0 x y z = 0) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
    FAQ.Math.Halting.threshold_not_uniformlyContinuous,
@@ -270,7 +310,12 @@ theorem all_14_faqs_joint_congruence (F : QField3) (x y z : Rat) :
    FAQ.Physics.Gravity.shadow_2e_exceeds_schwarzschild_series (Nat.le_refl 3),
    ⟨FAQ.Physics.Angle.solidAngleFrac_contact.2.2,
     FAQ.Physics.Angle.darwinKernel_eq_quaternion_sandwich
-      qI_pureUnitIm.1 qJ qK_pureUnitIm.1 qK_pureUnitIm.2⟩⟩
+      qI_pureUnitIm.1 qJ qK_pureUnitIm.1 qK_pureUnitIm.2⟩,
+   ⟨(FAQ.Physics.Waves.invR_laplacian_3d_exact x y z).2, by
+      rw [FAQ.Physics.Waves.heaviside_contraction_restores_laplace
+            FAQ.Physics.Space.clockFactor_345 FAQ.Physics.Waves.quadHarmonic3 0 x y z,
+          (FAQ.Physics.Waves.quadHarmonic3_is_harmonic_and_curved _ y z).1]
+      grind⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -281,6 +326,7 @@ theorem all_14_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms bool_snapping_wall_unifies_math_and_quantum
 #print axioms exp_positivity_narrows_gravity_to_horizonless_2e
 #print axioms quaternion_sandwich_unifies_dipole_and_gravity_darwin
-#print axioms all_14_faqs_joint_congruence
+#print axioms waves_heaviside_pays_space_and_gravity_debt
+#print axioms all_15_faqs_joint_congruence
 
 end FAQ.Congruence
