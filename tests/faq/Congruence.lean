@@ -1,13 +1,13 @@
 /-
-  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 15 FAQs
+  tests/faq/Congruence.lean — Compile-Time Congruence & Narrowing Audit Across ALL 16 FAQs
 
   Simultaneously imports the distilled unified `Kernel` (`Rules`, `Algebra`, `Analysis`,
-  `Conservation`) AND every single one of the 15 mathematical & physical FAQs:
+  `Conservation`) AND every single one of the 16 mathematical & physical FAQs:
     - Math FAQs (7):    `Godel`, `Halting`, `E`, `Numbers`, `Infinity`, `Limits`, `Calculus`
-    - Physics FAQs (8): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`
+    - Physics FAQs (9): `Spin`, `Space`, `Spooky`, `Redshift`, `Slit`, `Gravity`, `Angle`, `Waves`, `C`
 
   What this compile-time audit certifies:
-    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 15 FAQs
+    1. Zero type clashes, zero namespace collisions, zero contradictory axioms across all 16 FAQs
        sharing ONE `Kernel` (the single historical name collision `expLaw_pos` between
        `FAQ.Math.E.expLaw_pos` and `FAQ.Physics.Gravity.expLaw_pos` is cleanly disambiguated
        and documented openly).
@@ -19,7 +19,8 @@
          - `exp_positivity_narrows_gravity_to_horizonless_2e`
          - `quaternion_sandwich_unifies_dipole_and_gravity_darwin`
          - `waves_heaviside_pays_space_and_gravity_debt`
-         - `all_15_faqs_joint_congruence`
+         - `c_orthogonality_and_mach_unify_space_redshift_gravity`
+         - `all_16_faqs_joint_congruence`
     3. Every theorem in this file is audited via `#print axioms` against Lean 4.34.1 standard core
        axioms only (`propext`, `Classical.choice`, `Quot.sound`).
 -/
@@ -40,6 +41,7 @@ import FAQ.Physics.Slit
 import FAQ.Physics.Gravity
 import FAQ.Physics.Angle
 import FAQ.Physics.Waves
+import FAQ.Physics.C
 
 set_option autoImplicit false
 
@@ -231,14 +233,43 @@ theorem waves_heaviside_pays_space_and_gravity_debt
    FAQ.Physics.Waves.sourceRadPower_time_odd c qI qK⟩
 
 -- =====================================================================
--- 7. MASTER 15-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- 7. CROSS-DOMAIN NARROWING #7: `FAQ.Physics.C` ORTHOGONALITY & MACH–SCIAMA
+--    UNIFY `Space`, `Redshift`, AND `Gravity`
 -- =====================================================================
 
-/-- **Congruence Theorem 7 (All 15 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
+/-- **Congruence Theorem 7 (`C` Orthogonality & Mach–Sciama Unify `Space`, `Redshift`, & `Gravity`):**
+    1. `FAQ.Physics.Space`: `ClockFactor c v r` IS literally pure 3D orthogonality between drift
+       `v · i` and internal clock loop `(r · c) · j` (`v² + (r · c)² = c²`, `‖v_drift‖² ≤ c²`);
+    2. `FAQ.Physics.Redshift`: zero-energy flat shell `shellEnergy (8πG/3) ρm 0 0 a v = 0` gives
+       critical Friedmann `3 H² = 8π G ρ`, which locks Mach–Sciama's cosmic potential identically
+       to `(3/4) c²` across all expansion epochs (`R_H · H = c`);
+    3. `FAQ.Physics.Gravity`: Sciama inductive inertia recovers `F = -m a` at `Φ_univ = c²`,
+       and `Φ_local / Φ_univ = GM / (r c²)` IS `FAQ.Physics.Gravity.gravPotential GM c r`! -/
+theorem c_orthogonality_and_mach_unify_space_redshift_gravity
+    {c v r : Rat} (hcf : FAQ.Physics.Space.ClockFactor c v r)
+    {piVal G rho H R_H GM r_loc m a : Rat}
+    (hH : H ≠ 0) (hfried : 3 * H * H = 8 * piVal * G * rho) (hreach : R_H * H = c)
+    (hr_loc : r_loc ≠ 0) :
+    v * v + (r * c) * (r * c) = c * c ∧
+    FAQ.Physics.C.machPot piVal G rho R_H = (3 / 4) * (c * c) ∧
+    FAQ.Physics.C.sciamaForce (c * c) c m a = -(m * a) ∧
+    FAQ.Physics.C.localPotential GM r_loc / (c * c) =
+      FAQ.Physics.Gravity.gravPotential GM c r_loc :=
+  ⟨(FAQ.Physics.C.clockFactor_is_orthogonal_loop_speed hcf).1,
+   FAQ.Physics.C.mach_sciama_friedmann_invariant hH hfried hreach,
+   (FAQ.Physics.C.sciama_inductive_inertia_exact (FAQ.Physics.Space.clockFactor_c_ne_zero hcf) m a).1,
+   FAQ.Physics.C.local_over_cosmic_eq_gravPotential
+     (FAQ.Physics.Space.clockFactor_c_ne_zero hcf) hr_loc⟩
+
+-- =====================================================================
+-- 8. MASTER 16-FAQ + 4-KERNEL JOINT CONGRUENCE WITNESS
+-- =====================================================================
+
+/-- **Congruence Theorem 8 (All 16 FAQs + All 4 Kernel Pillars Jointly Witnessed):**
     Simultaneously inhabits one single Lean 4 conjunction pulling verified theorems from
     every single module in the repository (`Kernel.{Rules,Algebra,Analysis,Conservation}`,
-    all 7 Math FAQs, and all 8 Physics FAQs) with zero contradictions and zero custom axioms. -/
-theorem all_15_faqs_joint_congruence (F : QField3) (x y z : Rat) :
+    all 7 Math FAQs, and all 9 Physics FAQs) with zero contradictions and zero custom axioms. -/
+theorem all_16_faqs_joint_congruence (F : QField3) (x y z : Rat) :
     -- Kernel.Analysis (`∇² = -Δ`)
     evalQField3 (nabla (nabla F)) x y z = qNeg (evalQField3 (laplacian F) x y z) ∧
     -- 1. FAQ.Math.Godel
@@ -293,7 +324,10 @@ theorem all_15_faqs_joint_congruence (F : QField3) (x y z : Rat) :
      FAQ.Physics.Waves.evalPoly4
        (FAQ.Physics.Waves.waveOp4Scalar 5
          (FAQ.Physics.Waves.liftMoving 3
-           (FAQ.Physics.Waves.scaleX3 (1 / (4 / 5)) FAQ.Physics.Waves.quadHarmonic3))) 0 x y z = 0) :=
+           (FAQ.Physics.Waves.scaleX3 (1 / (4 / 5)) FAQ.Physics.Waves.quadHarmonic3))) 0 x y z = 0) ∧
+    -- 16. FAQ.Physics.C
+    (FAQ.Physics.C.machPot 3 1 (1 / 8) 5 = (3 / 4) * (5 * 5) ∧
+     FAQ.Physics.C.sciamaForce (5 * 5) 5 1 1 = -(1 * 1)) :=
   ⟨nabla_sq_eq_neg_laplacian F x y z,
    ⟨FAQ.Math.Godel.paOmega_consistent, FAQ.Math.Godel.paOmega_omega_independent⟩,
    FAQ.Math.Halting.threshold_not_uniformlyContinuous,
@@ -315,7 +349,9 @@ theorem all_15_faqs_joint_congruence (F : QField3) (x y z : Rat) :
       rw [FAQ.Physics.Waves.heaviside_contraction_restores_laplace
             FAQ.Physics.Space.clockFactor_345 FAQ.Physics.Waves.quadHarmonic3 0 x y z,
           (FAQ.Physics.Waves.quadHarmonic3_is_harmonic_and_curved _ y z).1]
-      grind⟩⟩
+      grind⟩,
+   ⟨FAQ.Physics.C.mach_sciama_friedmann_invariant (H := 1) (by grind) (by grind) (by grind),
+    (FAQ.Physics.C.sciama_inductive_inertia_exact (c := 5) (by grind) 1 1).1⟩⟩
 
 -- =====================================================================
 -- AXIOM AUDIT
@@ -327,6 +363,7 @@ theorem all_15_faqs_joint_congruence (F : QField3) (x y z : Rat) :
 #print axioms exp_positivity_narrows_gravity_to_horizonless_2e
 #print axioms quaternion_sandwich_unifies_dipole_and_gravity_darwin
 #print axioms waves_heaviside_pays_space_and_gravity_debt
-#print axioms all_15_faqs_joint_congruence
+#print axioms c_orthogonality_and_mach_unify_space_redshift_gravity
+#print axioms all_16_faqs_joint_congruence
 
 end FAQ.Congruence
