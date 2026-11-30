@@ -1,24 +1,21 @@
 /-
   src/NCore.lean — Lean 4 Runtime & Auto-Deduction Bridge for the `N` Language
 
-  Sits directly on top of the 8 locked core kernel pillars (`Kernel.Axioms` .. `Kernel.Spin`),
+  Sits directly on top of the distilled 4-module unified core (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`, `Kernel.Conservation`),
   without modifying `kernel/`. Provides clean `N` surface aliases, polymorphic arithmetic
   instances (`+`, `-`, `*`, scalar `*`), human-readable formatting for `eval`, and the
   zero-`sorry`, zero-custom-axiom `ftn_auto` tactic used by the Bend 2 `N` compiler.
 -/
 
-import Kernel.Spin
+import Kernel
 
 set_option autoImplicit false
 
 namespace NCore
 
-open Kernel.Halting
-open Kernel.E
-open Kernel.Numbers
-open Kernel.Limits
-open Kernel.Calculus
-open Kernel.Spin
+open Kernel.Algebra
+open Kernel.Analysis
+open Kernel.Conservation
 
 -- =====================================================================
 -- 1. CORE TYPES (Backed Directly by `kernel/`)
@@ -63,7 +60,7 @@ instance : Add Spin where add := qAdd
 instance : Sub Spin where sub := qSub
 instance : Neg Spin where neg := qNeg
 instance : Mul Spin where mul := qMul
-instance : HPow Spin Nat Spin where hPow := Kernel.E.qPow
+instance : HPow Spin Nat Spin where hPow := Kernel.Algebra.qPow
 instance : HMul Time Spin Spin where hMul := qScale
 instance : HMul Spin Time Spin where hMul q t := qScale t q
 instance : HMul Nat Spin Spin where hMul n q := qScale (n : Time) q
@@ -105,7 +102,7 @@ theorem spin_add_eq (a b : Spin) : a + b = qAdd a b := rfl
 theorem spin_sub_eq (a b : Spin) : a - b = qSub a b := rfl
 theorem spin_neg_eq (a : Spin) : -a = qNeg a := rfl
 theorem spin_mul_eq (a b : Spin) : a * b = qMul a b := rfl
-theorem spin_pow_eq (a : Spin) (n : Nat) : a ^ n = Kernel.E.qPow a n := rfl
+theorem spin_pow_eq (a : Spin) (n : Nat) : a ^ n = Kernel.Algebra.qPow a n := rfl
 theorem spin_smul_l (t : Time) (a : Spin) : t * a = qScale t a := rfl
 theorem spin_smul_r (a : Spin) (t : Time) : a * t = qScale t a := rfl
 theorem spin_nsmul_l (n : Nat) (a : Spin) : n * a = qScale (n : Time) a := rfl
@@ -167,7 +164,7 @@ def vec (x y z : Time) : Spin := ⟨0, x, y, z⟩
 def dual (r e : Spin) : Dual := ⟨r, e⟩
 def biquat (r m : Spin) : BiQuat := ⟨r, m⟩
 
--- Core operations from `Kernel.Halting`, `Kernel.E`, `Kernel.Calculus`, `Kernel.Spin`
+-- Core operations from `Kernel.Algebra` and `Kernel.Analysis`
 abbrev flip (a : Spin) : Spin := qConj a
 abbrev dflip (a : Dual) : Dual := dConj a
 abbrev bflip (a : BiQuat) : BiQuat := bqQConj a
@@ -214,7 +211,7 @@ instance : ToString BiQuat where
 -- 6. KERNEL-GROUNDED POWER THEORY (`Time`, `Spin`, `Dual`, `BiQuat`)
 -- =====================================================================
 
--- 6a. `Time` (`Rat`) powers — grounded in `Kernel.E.ratPow`
+-- 6a. `Time` (`Rat`) powers — grounded in `Kernel.Algebra.ratPow`
 
 theorem rat_pow_eq_ratPow (x : Time) (n : Nat) : x ^ n = ratPow x n := by
   induction n with
@@ -243,17 +240,17 @@ theorem rat_pow_mul (x : Time) (m n : Nat) : (x ^ m) ^ n = x ^ (m * n) := by
   simp only [rat_pow_eq_ratPow]
   exact (ratPow_mul_exp x m n).symm
 
--- 6b. `Spin` (`QuatQ`) powers — grounded in `Kernel.E.qPow` & `Kernel.Numbers.iterAction`
+-- 6b. `Spin` (`QuatQ`) powers — grounded in `Kernel.Algebra.qPow` & `Kernel.Algebra.iterAction`
 
 theorem qPow_zero (a : Spin) : a ^ (0 : Nat) = qone := rfl
 
 theorem qPow_succ (a : Spin) (n : Nat) : a ^ (n + 1) = a ^ n * a := rfl
 
 theorem qPow_one (a : Spin) : a ^ (1 : Nat) = a :=
-  Kernel.E.qPow_one a
+  Kernel.Algebra.qPow_one a
 
 theorem qPow_add (a : Spin) (m n : Nat) : a ^ (m + n) = a ^ m * a ^ n :=
-  Kernel.E.qPow_add a m n
+  Kernel.Algebra.qPow_add a m n
 
 theorem qPow_mul (a : Spin) (m n : Nat) : (a ^ m) ^ n = a ^ (m * n) := by
   induction n with
@@ -264,7 +261,7 @@ theorem qPow_mul (a : Spin) (m n : Nat) : (a ^ m) ^ n = a ^ (m * n) := by
       rw [qPow_succ, ih, Nat.mul_succ, qPow_add]
 
 /-- Direct Kernel bridge: quaternion exponentiation IS repeated action iteration
-    (`Kernel.Numbers.iterAction`) starting from the identity `qone`. -/
+    (`Kernel.Algebra.iterAction`) starting from the identity `qone`. -/
 theorem qPow_eq_iter (a : Spin) (n : Nat) :
     a ^ n = iterAction n (fun x => x * a) qone := by
   induction n with
@@ -275,12 +272,12 @@ theorem qPow_eq_iter (a : Spin) (n : Nat) :
 
 theorem energy_qPow (a : Spin) (n : Nat) : energy (a ^ n) = energy a ^ n := by
   rw [rat_pow_eq_ratPow]
-  exact Kernel.E.qNorm2_qPow a n
+  exact Kernel.Algebra.qNorm2_qPow a n
 
 theorem unit_qPow {u : Spin} (hu : energy u = 1) (n : Nat) : energy (u ^ n) = 1 := by
   rw [energy_qPow, hu, rat_pow_one_left]
 
--- 6c. `Dual` (`DualQ`) powers — grounded in `Kernel.Calculus.dMul`
+-- 6c. `Dual` (`DualQ`) powers — grounded in `Kernel.Algebra.dMul`
 
 private theorem dMul_one_left (a : Dual) : dMul dOne a = a := by
   apply DualQ.ext <;> apply QuatQ.ext <;>
@@ -350,7 +347,7 @@ theorem dPow_tiny_ge_two (n : Nat) : tiny ^ (n + 2) = dzero := by
       apply DualQ.ext <;> apply QuatQ.ext <;>
         simp only [dual_mul_eq, dMul, dzero, dZero, qMul, qAdd, qZero] <;> grind
 
--- 6d. `BiQuat` (`BiQuatQ`) powers — grounded in `Kernel.Calculus.bqMul`
+-- 6d. `BiQuat` (`BiQuatQ`) powers — grounded in `Kernel.Algebra.bqMul`
 
 private theorem bqMul_one_left (a : BiQuat) : bqMul bqOne a = a := by
   apply BiQuatQ.ext <;> apply QuatQ.ext <;>
@@ -415,7 +412,7 @@ macro_rules
         align, energy, perp, agree,
         cross, twist, turn,
         shift, real, frame, denergy,
-        Kernel.E.qPow, dPow, bqPow,
+        Kernel.Algebra.qPow, dPow, bqPow,
         dAdd, dSub, dNeg, dScale,
         bqAdd, bqSub, bqNeg, bqScale,
         qAdd, qSub, qNeg, qMul, qScale, qConj, qDot, qNorm2,

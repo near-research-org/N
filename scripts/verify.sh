@@ -49,7 +49,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-mkdir -p "$OLEAN_DIR/Kernel" "$OLEAN_DIR/FAQ"
+mkdir -p "$OLEAN_DIR/Kernel" "$OLEAN_DIR/FAQ/Math" "$OLEAN_DIR/FAQ/Physics"
 OLEAN_REAL="$(cd "$OLEAN_DIR" && pwd -P)"
 REPO_REAL="$(cd "$REPO_ROOT" && pwd -P)"
 if [[ "$OLEAN_REAL" == "$REPO_REAL" || "$OLEAN_REAL" == "$REPO_REAL/"* ]]; then
@@ -58,7 +58,7 @@ if [[ "$OLEAN_REAL" == "$REPO_REAL" || "$OLEAN_REAL" == "$REPO_REAL/"* ]]; then
 fi
 
 echo "========================================================================"
-echo "N — Full End-to-End Verification (Lean 4 + Python + Bend 2)"
+echo "N — Full End-to-End Verification (Distilled Kernel + 13 FAQs + Congruence + Python + Bend 2)"
 echo "========================================================================"
 echo "Repo:      $REPO_ROOT"
 echo "Lean:      $("$LEAN_BIN" --version | head -n 1)"
@@ -74,7 +74,7 @@ echo "[1/5] Checking strict DAG boundary, zero sorry, and zero custom axioms..."
 "$PYTHON_BIN" - <<'PYEOF'
 import glob, re, sys
 
-KERNEL_ORDER = ["Axioms", "Halting", "E", "Numbers", "Infinity", "Limits", "Calculus", "Spin"]
+KERNEL_ORDER = ["Rules", "Algebra", "Analysis", "Conservation", "Kernel"]
 KERNEL_RANK = {name: i for i, name in enumerate(KERNEL_ORDER)}
 
 def strip_lean_comments_and_strings(src: str) -> str:
@@ -126,14 +126,17 @@ def strip_lean_comments_and_strings(src: str) -> str:
 errors = []
 
 kernel_files = sorted(glob.glob("kernel/*.lean"))
-faq_files = sorted(glob.glob("tests/faq/*.lean"))
+math_faq_files = sorted(glob.glob("tests/faq/math/*.lean"))
+phys_faq_files = sorted(glob.glob("tests/faq/physics/*.lean"))
+congruence_files = ["tests/faq/Congruence.lean"]
 ncore_files = ["src/NCore.lean"]
 
 expected_kernel = sorted(f"kernel/{m}.lean" for m in KERNEL_ORDER)
 if kernel_files != expected_kernel:
     errors.append(f"kernel/*.lean mismatch: found {kernel_files}, expected {expected_kernel}")
 
-for path in kernel_files + faq_files + ncore_files:
+all_files = kernel_files + math_faq_files + phys_faq_files + congruence_files + ncore_files
+for path in all_files:
     with open(path, encoding="utf-8") as f:
         code = strip_lean_comments_and_strings(f.read())
     for ln, line in enumerate(code.splitlines(), 1):
@@ -155,10 +158,10 @@ for path in kernel_files + faq_files + ncore_files:
                     if target not in KERNEL_RANK or KERNEL_RANK[target] >= KERNEL_RANK[mod]:
                         errors.append(f"{path}:{ln}: DAG violation: {mod} cannot import {imp}")
             elif path.startswith("tests/faq/"):
-                if not (imp.startswith("Kernel.") or imp.startswith("FAQ.")):
+                if not (imp == "Kernel" or imp.startswith("Kernel.") or imp.startswith("FAQ.")):
                     errors.append(f"{path}:{ln}: forbidden import '{imp}' in tests/faq/")
             elif path == "src/NCore.lean":
-                if not imp.startswith("Kernel."):
+                if not (imp == "Kernel" or imp.startswith("Kernel.")):
                     errors.append(f"{path}:{ln}: forbidden import '{imp}' in src/NCore.lean")
 
 if errors:
@@ -166,21 +169,24 @@ if errors:
         print(f"ERROR: {e}", file=sys.stderr)
     sys.exit(1)
 
-print(f"  ✓ Strict DAG verified across {len(kernel_files)} kernel/, {len(faq_files)} tests/faq/, and 1 src/NCore.lean modules (0 sorry, 0 custom axioms).")
+print(f"  ✓ Strict DAG verified across {len(kernel_files)} kernel/, {len(math_faq_files)} math FAQs, {len(phys_faq_files)} physics FAQs, 1 Congruence.lean, and 1 src/NCore.lean (0 sorry, 0 custom axioms).")
 PYEOF
 echo ""
 
 # ------------------------------------------------------------------------
-# 2. Build & Audit All 15 Lean 4 Modules (kernel/ + tests/faq/ + src/NCore.lean)
+# 2. Build & Audit All 20 Lean 4 Modules
 # ------------------------------------------------------------------------
-echo "[2/5] Building & auditing all 15 Lean 4 modules..."
+echo "[2/5] Building & auditing all 20 Lean 4 modules..."
 
-KERNEL_MODULES=(Axioms Halting E Numbers Infinity Limits Calculus Spin)
-FAQ_MODULES=(Godel Space Spooky Redshift Slit Gravity)
+KERNEL_MODULES=(Rules Algebra Analysis Conservation)
+MATH_FAQ_MODULES=(Godel Halting E Numbers Infinity Limits Calculus)
+PHYS_FAQ_MODULES=(Spin Space Spooky Redshift Slit Gravity)
 
 TOTAL_AUDITED=0
 KERNEL_AUDITED=0
-FAQ_AUDITED=0
+MATH_FAQ_AUDITED=0
+PHYS_FAQ_AUDITED=0
+CONG_AUDITED=0
 NCORE_AUDITED=0
 
 audit_lean_module() {
@@ -267,25 +273,33 @@ PYEOF
 
   TOTAL_AUDITED=$((TOTAL_AUDITED + count))
   case "$bucket" in
-    kernel) KERNEL_AUDITED=$((KERNEL_AUDITED + count)) ;;
-    faq)    FAQ_AUDITED=$((FAQ_AUDITED + count)) ;;
-    ncore)  NCORE_AUDITED=$((NCORE_AUDITED + count)) ;;
+    kernel)   KERNEL_AUDITED=$((KERNEL_AUDITED + count)) ;;
+    math_faq) MATH_FAQ_AUDITED=$((MATH_FAQ_AUDITED + count)) ;;
+    phys_faq) PHYS_FAQ_AUDITED=$((PHYS_FAQ_AUDITED + count)) ;;
+    cong)     CONG_AUDITED=$((CONG_AUDITED + count)) ;;
+    ncore)    NCORE_AUDITED=$((NCORE_AUDITED + count)) ;;
   esac
 
-  printf "  ✓ %-18s (%s) — 0 errors, 0 warnings, %3d audited theorems\n" "$label" "$src" "$count"
+  printf "  ✓ %-22s (%-32s) — 0 errors, 0 warnings, %3d audited theorems\n" "$label" "$src" "$count"
 }
 
 for m in "${KERNEL_MODULES[@]}"; do
   audit_lean_module "Kernel.$m" "kernel/$m.lean" "$OLEAN_DIR/Kernel/$m.olean" "kernel"
 done
+audit_lean_module "Kernel" "kernel/Kernel.lean" "$OLEAN_DIR/Kernel.olean" "kernel"
 
-for m in "${FAQ_MODULES[@]}"; do
-  audit_lean_module "FAQ.$m" "tests/faq/$m.lean" "$OLEAN_DIR/FAQ/$m.olean" "faq"
+for m in "${MATH_FAQ_MODULES[@]}"; do
+  audit_lean_module "FAQ.Math.$m" "tests/faq/math/$m.lean" "$OLEAN_DIR/FAQ/Math/$m.olean" "math_faq"
 done
 
+for m in "${PHYS_FAQ_MODULES[@]}"; do
+  audit_lean_module "FAQ.Physics.$m" "tests/faq/physics/$m.lean" "$OLEAN_DIR/FAQ/Physics/$m.olean" "phys_faq"
+done
+
+audit_lean_module "FAQ.Congruence" "tests/faq/Congruence.lean" "$OLEAN_DIR/FAQ/Congruence.olean" "cong"
 audit_lean_module "NCore" "src/NCore.lean" "$OLEAN_DIR/NCore.olean" "ncore"
 
-echo "  ✓ All 15 Lean 4 modules passed: $TOTAL_AUDITED audited #print axioms theorems ($KERNEL_AUDITED kernel + $FAQ_AUDITED tests/faq + $NCORE_AUDITED NCore), standard core axioms only."
+echo "  ✓ All 20 Lean 4 modules passed: $TOTAL_AUDITED audited #print axioms theorems ($KERNEL_AUDITED kernel + $MATH_FAQ_AUDITED math FAQs + $PHYS_FAQ_AUDITED physics FAQs + $CONG_AUDITED congruence + $NCORE_AUDITED NCore), standard core axioms only."
 echo ""
 
 # ------------------------------------------------------------------------
@@ -294,14 +308,14 @@ echo ""
 echo "[3/5] Running all 5 Python empirical scoreboards..."
 PY_MODS=(Space Spooky Redshift Slit Gravity)
 for m in "${PY_MODS[@]}"; do
-  py_file="tests/faq/$m.py"
+  py_file="tests/faq/physics/$m.py"
   py_out="$("$PYTHON_BIN" "$py_file")"
   summary_line="$(printf '%s\n' "$py_out" | grep '^SUMMARY:' | tail -n 1 || true)"
   if [[ -z "$summary_line" ]]; then
     echo "  ✗ $py_file did not print a SUMMARY line" >&2
     exit 1
   fi
-  printf "  ✓ %-22s — %s\n" "$py_file" "$summary_line"
+  printf "  ✓ %-30s — %s\n" "$py_file" "$summary_line"
 done
 echo ""
 
@@ -317,7 +331,7 @@ for bf in "${BEND_FILES[@]}"; do
     echo "$b_out" >&2
     exit 1
   fi
-  printf "  ✓ %-22s — ALL PROOFS CHECK\n" "$bf"
+  printf "  ✓ %-24s — ALL PROOFS CHECK\n" "$bf"
 done
 
 for ex in src/examples/hello.n src/examples/spin.n src/examples/powers.n; do
@@ -361,5 +375,5 @@ fi
 echo "  ✓ Zero .olean files inside repository."
 echo ""
 echo "========================================================================"
-echo "ALL CHECKS PASSED: 15 Lean modules ($TOTAL_AUDITED audited theorems), 5 Python suites, 6 Bend modules, 4 .n examples."
+echo "ALL CHECKS PASSED: 20 Lean modules ($TOTAL_AUDITED audited theorems), 5 Python suites, 6 Bend modules, 4 .n examples."
 echo "========================================================================"

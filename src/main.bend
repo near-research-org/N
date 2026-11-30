@@ -21,7 +21,7 @@ def usage() -> String:
   ++ "  bend src/main.bend check <file.n>    Verify all laws & run evals via Lean 4\n"
   ++ "  bend src/main.bend run <file.n>      Alias for check\n"
   ++ "Env:\n"
-  ++ "  N_LEAN_PATH / LEAN_PATH   Directory containing NCore.olean and Kernel/*.olean\n"
+  ++ "  N_LEAN_PATH / LEAN_PATH   Directory containing NCore.olean, Kernel.olean, and Kernel/*.olean\n"
   ++ "  N_LEAN_BIN                Optional path to lean executable\n"
 
 def is_allowed_axiom(+name: String) -> Bool:
@@ -151,7 +151,7 @@ def handle_lean_result(+path: String, +thms: U32, +evals: U32, res: U32 & String
       IO.print_err("✗ FAILED " ++ path ++ " (Lean exit code " ++ U32.show(code) ++ ")")
       IO.print_err(out)
       if_else(IO(Unit), String.contains(out, "unknown module prefix 'NCore'"),
-        _ => IO.print_err("hint: set LEAN_PATH or N_LEAN_PATH to the directory containing NCore.olean and Kernel/*.olean"),
+        _ => IO.print_err("hint: set LEAN_PATH or N_LEAN_PATH to the directory containing NCore.olean, Kernel.olean, and Kernel/*.olean"),
         _ => IO.pure(Unit, Unit{}))
       IO.exit(1))
 

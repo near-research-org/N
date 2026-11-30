@@ -1,30 +1,30 @@
 # `N` Language Compiler (v0.1 — Bend 2 ↔ Lean 4)
 
-A clean, pure, total compiler and verifier for the **`N`** mathematical & physical modeling language, implemented in **Bend 2** and backed by the **Lean 4** kernel and the 8 chained core pillars in [`kernel/`](../kernel/README.md).
+A clean, pure, total compiler and verifier for the **`N`** mathematical & physical modeling language, implemented in **Bend 2** and backed by the **Lean 4** kernel and the distilled unified core in [`kernel/`](../kernel/README.md).
 
 ## Repository Layout
 
-- **[`kernel/`](../kernel/README.md)** — The ONE unified pure Lean 4.34.1 foundation (`Axioms` → `Spin`, strict DAG, zero Mathlib, zero `sorry`, zero custom axioms).
-- **[`tests/`](../tests/README.md)** — Proof-first mathematical & physical stress-tests (`tests/faq/`) and unsolved benchmarks (`tests/open/`).
-- **`src/`** — The **`N`** language compiler and verifier (Bend 2 ↔ Lean 4) + `NCore.lean` runtime bridge compiling directly against `kernel/` so syntax and foundation can never drift (legacy `N/FTN.lean` and `flake.nix` remain untouched).
+- **[`kernel/`](../kernel/README.md)** — The ONE unified pure Lean 4.34.1 core foundation (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`, `Kernel.Conservation`, umbrella `Kernel.lean`, strict DAG, zero Mathlib, zero `sorry`, zero custom axioms).
+- **[`tests/`](../tests/README.md)** — All 13 proof-first FAQ stress-tests (`tests/faq/math/` + `tests/faq/physics/` + compile-time `tests/faq/Congruence.lean`) and unsolved benchmarks (`tests/open/`).
+- **`src/`** — The **`N`** language compiler and verifier (Bend 2 ↔ Lean 4) + `NCore.lean` runtime bridge importing `Kernel` directly so syntax and foundation can never drift (legacy `N/FTN.lean` and `flake.nix` remain untouched).
 - **[`scripts/verify.sh`](../scripts/verify.sh)** — One-command end-to-end verification of `kernel/`, `tests/faq/`, Python scoreboards, and `src/`.
 
 ## Architecture
 
 ```
-  file.n  ──▶  Lexer.bend  ──▶  Parser.bend  ──▶  EmitLean.bend  ──▶  Lean 4 + NCore + kernel/
+  file.n  ──▶  Lexer.bend  ──▶  Parser.bend  ──▶  EmitLean.bend  ──▶  Lean 4 + NCore + Kernel
                 (pure/total)     (pure/total)       (pure/total)        (zero-sorry kernel + #eval)
 ```
 
 - **Zero `@unsafe`, zero custom foreign C/JS glue:** Every `.bend` module passes `bend <file> --check-only` with `ALL PROOFS CHECK`. File I/O and Lean execution (`lean --stdin`) use Bend 2 `Base`'s built-in `File.*` and `Process.run` effects (no temporary files on disk).
 - **Zero `sorry`, zero custom axioms:** Every bare claim and `law` is proved automatically by `NCore.ftn_auto` and audited via `#print axioms` against Lean's standard axioms (`propext`, `Classical.choice`, `Quot.sound`) only.
-- **Zero foundation drift:** `src/NCore.lean` imports `Kernel.Spin` directly; `kernel/` never imports `NCore` or `tests/`.
+- **Zero foundation drift:** `src/NCore.lean` imports `Kernel` directly; `kernel/` never imports `NCore` or `tests/`.
 
 ### Files in `src/`
 
 | File | Role |
 |---|---|
-| [`src/NCore.lean`](./NCore.lean) | Lean 4 surface algebra (`Time`, `Spin`, `Dual`, `BiQuat`, `Aff`, `Pure3D`, polymorphic `+ - * ^`, `ToString` for `eval`, `ftn_auto`) backed directly by `Kernel.*` |
+| [`src/NCore.lean`](./NCore.lean) | Lean 4 surface algebra (`Time`, `Spin`, `Dual`, `BiQuat`, `Aff`, `Pure3D`, polymorphic `+ - * ^`, `ToString` for `eval`, `ftn_auto`) backed directly by `Kernel` |
 | [`src/AST.bend`](./AST.bend) | Core AST and token datatypes (`Data`-kinded) |
 | [`src/Lexer.bend`](./Lexer.bend) | Pure total indentation-aware lexer (`#` comments, `!=`, `->`, positional superscripts `⁰`–`⁹`, symbols, identifiers, integers) |
 | [`src/Parser.bend`](./Parser.bend) | Pure total Pratt / precedence-climbing expression parser + indentation-aware statement/law parser |
@@ -78,9 +78,10 @@ bend src/main.bend --check-only
 ```bash
 OLEAN_DIR=/tmp/n_olean
 mkdir -p "$OLEAN_DIR/Kernel"
-for m in Axioms Halting E Numbers Infinity Limits Calculus Spin; do
+for m in Rules Algebra Analysis Conservation; do
   LEAN_PATH="$OLEAN_DIR" lean -o "$OLEAN_DIR/Kernel/$m.olean" "kernel/$m.lean"
 done
+LEAN_PATH="$OLEAN_DIR" lean -o "$OLEAN_DIR/Kernel.olean" kernel/Kernel.lean
 LEAN_PATH="$OLEAN_DIR" lean -o "$OLEAN_DIR/NCore.olean" src/NCore.lean
 ```
 
@@ -107,5 +108,5 @@ LEAN_PATH="$OLEAN_DIR" /tmp/n_cli check src/examples/spin.n
 ```
 
 Environment variables:
-- `N_LEAN_PATH` (takes precedence) or `LEAN_PATH`: directory containing `NCore.olean` and `Kernel/*.olean`.
+- `N_LEAN_PATH` (takes precedence) or `LEAN_PATH`: directory containing `NCore.olean`, `Kernel.olean`, and `Kernel/*.olean`.
 - `N_LEAN_BIN`: optional explicit path to the `lean` executable (falls back to `lean` on `PATH`, then `$HOME/.elan/bin/lean`).
