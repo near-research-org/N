@@ -91,7 +91,7 @@
          (`affMul_scale_conj`, `affMul_scale_conj_eq_distributivity`).
        - 2-Quaternion Coupling Dichotomy (`a + η·b`):
          • `η² = 0` central → `DualQ` (`SE(3)` rigid frames + velocity + `+`/`×` fusion).
-         • `η² = +1` central → `SplitQuatQ ≅ QuatQ × QuatQ` (two independent spins:
+         • `η² = +1` central → `SplitBiQuatQ ≅ QuatQ × QuatQ` (two independent spins:
            `splitToPair_mul`, `splitToPair_pairToSplit`, `pairToSplit_splitToPair`).
          • `I² = -1` central → `BiQuatQ = ℂ ⊗ ℍ` (3+1D Minkowski interval
            `biQuat_minkowski_interval` & exact light-cone zero divisor
@@ -1747,68 +1747,68 @@ theorem affMul_leftMul_conj_eq_distributivity {u : QuatQ} (hu : qNorm2 u ≠ 0) 
 --
 -- Coupling two copies of `ℍ` as `a + η·b` yields exactly four structural regimes:
 --   1. Central `ε² = 0`   → `DualQ` (`SE(3)` rigid frames + velocity + `+`/`×` fusion, above)
---   2. Central `η² = +1`  → `SplitQuatQ ≅ QuatQ × QuatQ` (two decoupled independent spins!)
+--   2. Central `η² = +1`  → `SplitBiQuatQ ≅ QuatQ × QuatQ` (two decoupled independent spins!)
 --   3. Central `I² = -1`  → `BiQuatQ = ℂ ⊗ ℍ` (3+1D Minkowski spacetime & light-cone zero divisors!)
 --   4. Twisted `l² = -1`  → `ToN.Math.Numbers.OctQ` (Cayley–Dickson twist: keeps division `octNorm2_mul`,
 --                           sacrifices associativity `oct_not_assoc`!)
 
 /-- Exact splitting isomorphism `a + η·b ↦ (a + b, a - b)` into two independent spins `ℍ × ℍ`. -/
-def splitToPair (x : SplitQuatQ) : QuatQ × QuatQ :=
+def splitToPair (x : SplitBiQuatQ) : QuatQ × QuatQ :=
   (qAdd x.lo x.hi, qSub x.lo x.hi)
 
 /-- Inverse splitting isomorphism `(p, q) ↦ (p + q)/2 + η·(p - q)/2`. -/
-def pairToSplit (p : QuatQ × QuatQ) : SplitQuatQ :=
+def pairToSplit (p : QuatQ × QuatQ) : SplitBiQuatQ :=
   ⟨qScale (1 / 2) (qAdd p.1 p.2), qScale (1 / 2) (qSub p.1 p.2)⟩
 
 /-- **Theorem 6q (Central `η² = +1` Decouples Exactly into Two Independent Spins `QuatQ × QuatQ`):** -/
-theorem splitToPair_mul (x y : SplitQuatQ) :
-    splitToPair (sqMul x y) =
+theorem splitToPair_mul (x y : SplitBiQuatQ) :
+    splitToPair (sbqMul x y) =
       (qMul (splitToPair x).1 (splitToPair y).1,
        qMul (splitToPair x).2 (splitToPair y).2) := by
   rcases x with ⟨a, b⟩
   rcases y with ⟨c, d⟩
   apply Prod.ext
-  · simp only [splitToPair, sqMul, qMul_add_left, qMul_add_right]
+  · simp only [splitToPair, sbqMul, qMul_add_left, qMul_add_right]
     ext <;> simp only [qAdd] <;> grind
-  · simp only [splitToPair, sqMul]
+  · simp only [splitToPair, sbqMul]
     have hsub : qMul (qSub a b) (qSub c d) =
         qSub (qAdd (qMul a c) (qMul b d)) (qAdd (qMul a d) (qMul b c)) := by
       ext <;> simp only [qMul, qAdd, qSub] <;> grind
     exact hsub.symm
 
-theorem splitToPair_add (x y : SplitQuatQ) :
-    splitToPair (sqAdd x y) =
+theorem splitToPair_add (x y : SplitBiQuatQ) :
+    splitToPair (sbqAdd x y) =
       (qAdd (splitToPair x).1 (splitToPair y).1,
        qAdd (splitToPair x).2 (splitToPair y).2) := by
   rcases x with ⟨a, b⟩
   rcases y with ⟨c, d⟩
-  apply Prod.ext <;> ext <;> simp only [splitToPair, sqAdd, qAdd, qSub] <;> grind
+  apply Prod.ext <;> ext <;> simp only [splitToPair, sbqAdd, qAdd, qSub] <;> grind
 
-theorem splitToPair_one : splitToPair sqOne = (qOne, qOne) := by
-  apply Prod.ext <;> ext <;> simp only [splitToPair, sqOne, qAdd, qSub, qOne, qZero] <;> grind
+theorem splitToPair_one : splitToPair sbqOne = (qOne, qOne) := by
+  apply Prod.ext <;> ext <;> simp only [splitToPair, sbqOne, qAdd, qSub, qOne, qZero] <;> grind
 
 theorem splitToPair_pairToSplit (p : QuatQ × QuatQ) :
     splitToPair (pairToSplit p) = p := by
   rcases p with ⟨p₁, p₂⟩
   apply Prod.ext <;> ext <;> simp only [splitToPair, pairToSplit, qAdd, qSub, qScale] <;> grind
 
-theorem pairToSplit_splitToPair (x : SplitQuatQ) :
+theorem pairToSplit_splitToPair (x : SplitBiQuatQ) :
     pairToSplit (splitToPair x) = x := by
   rcases x with ⟨a, b⟩
   ext1 <;> ext <;> simp only [splitToPair, pairToSplit, qAdd, qSub, qScale] <;> grind
 
-theorem splitQuat_zero_divisor :
-    (⟨qOne, qOne⟩ : SplitQuatQ) ≠ sqZero ∧
-    (⟨qOne, qNeg qOne⟩ : SplitQuatQ) ≠ sqZero ∧
-    sqMul ⟨qOne, qOne⟩ ⟨qOne, qNeg qOne⟩ = sqZero := by
+theorem splitBiQuat_zero_divisor :
+    (⟨qOne, qOne⟩ : SplitBiQuatQ) ≠ sbqZero ∧
+    (⟨qOne, qNeg qOne⟩ : SplitBiQuatQ) ≠ sbqZero ∧
+    sbqMul ⟨qOne, qOne⟩ ⟨qOne, qNeg qOne⟩ = sbqZero := by
   refine ⟨?_, ?_, ?_⟩
   · intro h
     have hw := congrArg (fun x => x.lo.w) h
-    simp only [sqZero, qOne, qZero] at hw; grind
+    simp only [sbqZero, qOne, qZero] at hw; grind
   · intro h
     have hw := congrArg (fun x => x.lo.w) h
-    simp only [sqZero, qOne, qZero] at hw; grind
-  · ext1 <;> ext <;> simp only [sqMul, sqZero, qAdd, qMul, qNeg, qOne, qZero] <;> grind
+    simp only [sbqZero, qOne, qZero] at hw; grind
+  · ext1 <;> ext <;> simp only [sbqMul, sbqZero, qAdd, qMul, qNeg, qOne, qZero] <;> grind
 
 /-- **Theorem 6s (EXACT RELATIVISTIC LIGHT-CONE ZERO DIVISOR IN `BiQuatQ`):**
     Central `I² = -1` collides with quaternion `i² = -1`: `(1 + I·i) ≠ 0` and `(1 - I·i) ≠ 0`,
@@ -1927,7 +1927,7 @@ theorem biQuat_lightcone_zero_divisor :
 #print axioms splitToPair_one
 #print axioms splitToPair_pairToSplit
 #print axioms pairToSplit_splitToPair
-#print axioms splitQuat_zero_divisor
+#print axioms splitBiQuat_zero_divisor
 #print axioms biQuat_lightcone_zero_divisor
 
 end ToN.Math.Calculus

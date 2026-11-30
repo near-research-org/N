@@ -1,8 +1,8 @@
 /-
-  kernel/Analysis.lean — Core Kernel Module 3:
-                         Finite Sums, Factorials, Exponential Series, Cauchy Continuum,
-                         Continuity, Limits, Derivatives, Constructive FTC, 1D Polynomials,
-                         and 3D Polynomial Quaternion Fields (`∇² = -Δ`)
+  ToN/kernel/Kernel/Analysis.lean — Core Kernel Module 3:
+                                    Finite Sums, Factorials, Exponential Series, Cauchy Continuum,
+                                    Continuity, Limits, Derivatives, Constructive FTC, 1D Polynomials,
+                                    and 3D Polynomial Quaternion Fields (`∇² = -Δ`)
 
   Imports `Kernel.Algebra` only. Zero `sorry`, zero custom axioms, zero Mathlib.
 -/
@@ -336,9 +336,6 @@ theorem sumFirst_nonneg_eq_zero_iff {f : Nat → Rat} {N : Nat}
         have hf0 : f n = 0 := hall n (by omega)
         grind
 
--- Coupled N-Spin Model Definitions:
-
-
 /-- Exact real exponential partial sum `∑_{k=0}^N x^k / k!`. -/
 def expSeries (x : Rat) (N : Nat) : Rat :=
   sumFirst (fun k => ratPow x k / (fact k : Rat)) (N + 1)
@@ -381,7 +378,7 @@ theorem qExp_conj (Ω : QuatQ) (N : Nat) :
   intro k _
   rw [qConj_scale, qConj_qPow]
 
-/-- **Theorem 2a (Real-Axis Lens):** Restricting unit motion `qExp` to the 1D real axis
+/-- **Real-Axis Lens:** Restricting unit motion `qExp` to the 1D real axis
     `Ω = x · 1` recovers `expSeries x N` identically. -/
 theorem qExp_real (x : Rat) (N : Nat) :
     qExp (qScale x qOne) N = qScale (expSeries x N) qOne := by
@@ -443,7 +440,7 @@ theorem dPow_pureEps_ge_two (Ω : QuatQ) (k : Nat) (hk : 2 ≤ k) :
       rw [ih]
       simp only [dMul, dZero, qMul_zero_left, qAdd_zero_left]
 
-/-- **Theorem 3l (`qExp` on Pure Infinitesimal `ε·Ω` Terminates at Term 1 as `1 + ε·Ω`):**
+/-- **`qExp` on Pure Infinitesimal `ε·Ω` Terminates at Term 1 as `1 + ε·Ω`:**
     Because `(ε·Ω)² = 0`, EVERY truncation `N ≥ 1` of `dExp ⟨0, Ω⟩ N` equals `⟨1, Ω⟩`! -/
 theorem dExp_eps_step (Ω : QuatQ) (N : Nat) (hN : 1 ≤ N) :
     dExp ⟨qZero, Ω⟩ N = ⟨qOne, Ω⟩ := by
@@ -773,7 +770,7 @@ theorem seqTendsTo_iff_cauchyEq (x : Nat → Rat) (L : Rat) :
     rcases h (ε / 2) (by grind) with ⟨N, hN⟩
     exact ⟨N, fun n hn => by have := hN n hn; simp only [constSeq] at this; grind⟩
 
-/-- **Theorem 1a (Uniqueness of Sequence Limits):** -/
+/-- **Uniqueness of Sequence Limits:** -/
 theorem seqTendsTo_unique {x : Nat → Rat} {L₁ L₂ : Rat}
     (h1 : SeqTendsTo x L₁) (h2 : SeqTendsTo x L₂) : L₁ = L₂ := by
   apply Decidable.byContradiction
@@ -794,7 +791,7 @@ theorem qSeqTendsTo_unique {x : Nat → QuatQ} {L₁ L₂ : QuatQ}
   QuatQ.ext (seqTendsTo_unique h1.1 h2.1) (seqTendsTo_unique h1.2.1 h2.2.1)
             (seqTendsTo_unique h1.2.2.1 h2.2.2.1) (seqTendsTo_unique h1.2.2.2 h2.2.2.2)
 
-/-- **Theorem 1b (Every Convergent Sequence Is Cauchy):** -/
+/-- **Every Convergent Sequence Is Cauchy:** -/
 theorem seqTendsTo_isCauchy {x : Nat → Rat} {L : Rat} (h : SeqTendsTo x L) :
     IsCauchy x := by
   intro ε hε
@@ -1078,7 +1075,7 @@ theorem limAt_zero_of_hasDerivAt {f : Rat → Rat} {a f' : Rat}
   have hne : h ≠ 0 := by unfold ratAbs at hpos; split at hpos <;> grind
   grind
 
-/-- **Theorem 3g (Limit Leibniz Product Rule):** -/
+/-- **Limit Leibniz Product Rule:** -/
 theorem hasDerivAt_mul {f g : Rat → Rat} {a f' g' : Rat}
     (hf : HasDerivAt f a f') (hg : HasDerivAt g a g') :
     HasDerivAt (fun x => f x * g x) a (f' * g a + f a * g') := by
@@ -1091,7 +1088,7 @@ theorem hasDerivAt_mul {f g : Rat → Rat} {a f' g' : Rat}
   rw [hnum]
   grind
 
-/-- **Theorem 3h (Limit Power Rule — `d/dx (x^n) = n · x^(n-1)`):** -/
+/-- **Limit Power Rule — `d/dx (x^n) = n · x^(n-1)`:** -/
 theorem hasDerivAt_pow (n : Nat) (a : Rat) :
     HasDerivAt (fun x => ratPow x n) a
       (match n with | 0 => 0 | k + 1 => ((k + 1 : Nat) : Rat) * ratPow a k) := by
@@ -1172,7 +1169,7 @@ theorem evalPoly_derivPoly_cons (c : Rat) (cs : List Rat) (a : Rat) :
   change evalPoly (derivPolyAux 1 cs) a = evalPoly cs a + a * evalPoly (derivPoly cs) a
   rw [evalPoly_derivPolyAux_succ 0 cs a, evalPoly_derivPolyAux_zero cs a]
 
-/-- **Theorem 3i (Pure Algebraic Zoom Computes Exact Polynomial Derivatives — ZERO Limits!):**
+/-- **Pure Algebraic Zoom Computes Exact Polynomial Derivatives — ZERO Limits!:**
     Evaluating ANY polynomial `P` at `a + ε` (`ε² = 0`) yields `⟨P(a), P'(a)⟩` identically! -/
 theorem dual_poly_eq_derivPoly (P : List Rat) (a : Rat) :
     evalPolyDual P ⟨a, 1⟩ = ⟨evalPoly P a, evalPoly (derivPoly P) a⟩ := by
@@ -1183,7 +1180,7 @@ theorem dual_poly_eq_derivPoly (P : List Rat) (a : Rat) :
       rw [evalPoly_derivPoly_cons]
       ext <;> grind
 
-/-- **Theorem 3j (Microscope Limit Zoom Computes the EXACT Same Polynomial Derivative!):** -/
+/-- **Microscope Limit Zoom Computes the EXACT Same Polynomial Derivative!:** -/
 theorem limit_poly_eq_derivPoly (P : List Rat) (a : Rat) :
     HasDerivAt (evalPoly P) a (evalPoly (derivPoly P) a) := by
   induction P with
@@ -1197,7 +1194,7 @@ theorem limit_poly_eq_derivPoly (P : List Rat) (a : Rat) :
       rw [hval] at hstep
       exact hstep
 
-/-- **Theorem 3k (ALGEBRAIC ZOOM = LIMIT ZOOM ON EVERY POLYNOMIAL):**
+/-- **ALGEBRAIC ZOOM = LIMIT ZOOM ON EVERY POLYNOMIAL:**
     Curvature-killing algebra (`ε² = 0`) and microscope limit-zooming (`h → 0`)
     produce the EXACT same derivative for every polynomial `P` at every point `a`! -/
 theorem dual_eq_limit_deriv_poly (P : List Rat) (a : Rat) :
@@ -1283,7 +1280,7 @@ theorem evalPoly_iterDerivPoly_cons (m : Nat) (c : Rat) (cs : List Rat) (t : Rat
       grind
 
 
-/-- **Theorem 3f (Discrete Fundamental Theorem of Calculus — Exact Telescoping!):** -/
+/-- **Discrete Fundamental Theorem of Calculus — Exact Telescoping!:** -/
 theorem sumFirst_telescope (F : Nat → Rat) (N : Nat) :
     sumFirst (fun k => F (k + 1) - F k) N = F N - F 0 := by
   induction N with
@@ -1400,7 +1397,7 @@ theorem hasDerivAt_of_hasUniformDeriv {f f' : Rat → Rat} {a b x : Rat}
   rw [hsub] at hpos hlt
   exact hmod x h hax hxb hpos hlt
 
-/-- **Theorem 3i (CONSTRUCTIVE FUNDAMENTAL THEOREM OF CALCULUS — Directly from Telescoping!):**
+/-- **CONSTRUCTIVE FUNDAMENTAL THEOREM OF CALCULUS — Directly from Telescoping!:**
     If `f` is uniformly differentiable with derivative `f'` on `[a, b]` (`a ≤ b`), then
     the Riemann integral of `f'` over `[a, b]` equals `f b - f a`! -/
 theorem ftc_of_uniform_deriv {f f' : Rat → Rat} {a b : Rat}
@@ -1489,7 +1486,7 @@ theorem ftc_of_uniform_deriv {f f' : Rat → Rat} {a b : Rat}
     rw [htotal] at hsum_le
     exact (fun (u v : Rat) (h1 : u ≤ v / 2) (h2 : 0 < v) => by grind) _ ε hsum_le hε
 
-/-- **Theorem 3j (ZERO-VELOCITY CONSERVATION ENGINE — 4-Line Corollary of FTC!):**
+/-- **ZERO-VELOCITY CONSERVATION ENGINE — 4-Line Corollary of FTC!:**
     If a trajectory has uniformly zero velocity on `[a, b]` (`a ≤ b`), then its end state
     equals its start state (`f b = f a`) identically! -/
 theorem const_of_uniform_deriv_zero {f : Rat → Rat} {a b : Rat}
@@ -1807,7 +1804,7 @@ theorem evalQField3_nabla (F : QField3) (x y z : Rat) :
                qAdd, qMul, qI, qJ, qK] <;>
     grind
 
-/-- **Theorem 4d (Hamilton's `∇` Unifies `grad`, `div`, and `curl` into ONE Operator!):** -/
+/-- **Hamilton's `∇` Unifies `grad`, `div`, and `curl` into ONE Operator!:** -/
 theorem nabla_scalar_eq_grad (φ : Poly3) (x y z : Rat) :
     evalQField3 (nabla (scalarField3 φ)) x y z = evalQField3 (grad3 φ) x y z := by
   ext <;>
@@ -1825,7 +1822,7 @@ theorem nabla_pureVec_eq_neg_div_add_curl {F : QField3} (hF : F.fw = p3Zero) (x 
                  List.map_nil, evalPoly3_add, evalPoly3] <;>
       grind
 
-/-- **Theorem 4e (HAMILTON'S CROWN JEWEL IDENTITY — `∇² = -Δ`!):**
+/-- **HAMILTON'S CROWN JEWEL IDENTITY — `∇² = -Δ`!:**
     For EVERY 3D polynomial quaternion field `F` and EVERY point `(x, y, z)`:
     `∇(∇ F)(x, y, z) = - Δ F(x, y, z)`!
     All cross-partials cancel by Clairaut's symmetry, while `i² = j² = k² = -1` produces `-Δ`. -/
@@ -1865,7 +1862,7 @@ theorem nabla_sq_eq_neg_laplacian (F : QField3) (x y z : Rat) :
                evalPoly3_pDz_neg, evalPoly3_pDx_sub, evalPoly3_pDy_sub]
     grind
 
-/-- **Theorem 4f (`div (curl F) = 0` — Direct 3-Line Corollary of `∇² = -Δ`!):**
+/-- **`div (curl F) = 0` — Direct 3-Line Corollary of `∇² = -Δ`!:**
     For EVERY 3D polynomial vector field `F`, the scalar part of `∇²(0, F_x, F_y, F_z)`
     equals `- div (curl F)` on the LHS and `- Δ(0) = 0` on the RHS! -/
 theorem div_curl_zero (F : QField3) (x y z : Rat) :
@@ -1883,7 +1880,7 @@ theorem div_curl_zero (F : QField3) (x y z : Rat) :
   rw [hlhs, hrhs] at hsq
   grind
 
-/-- **Theorem 4g (`curl (grad φ) = 0` — Direct 3-Line Corollary of `∇² = -Δ`!):**
+/-- **`curl (grad φ) = 0` — Direct 3-Line Corollary of `∇² = -Δ`!:**
     For EVERY 3D polynomial scalar field `φ`, the pure-vector part of `∇²(φ, 0, 0, 0)`
     equals `curl (grad φ)` on the LHS and `qIm (-Δ φ, 0, 0, 0) = 0` on the RHS! -/
 theorem curl_grad_zero (φ : Poly3) (x y z : Rat) :
@@ -1916,7 +1913,7 @@ theorem curl_grad_zero (φ : Poly3) (x y z : Rat) :
   rw [hlhs, hrhs] at hsq
   exact hsq
 
-/-- **Theorem 4h (`div (grad φ) = Δ φ` — Direct 3-Line Corollary of `∇² = -Δ`!):** -/
+/-- **`div (grad φ) = Δ φ` — Direct 3-Line Corollary of `∇² = -Δ`!:** -/
 theorem laplacian_scalar_eq_div_grad (φ : Poly3) (x y z : Rat) :
     evalPoly3 (div3 (grad3 φ)) x y z = evalPoly3 (laplacianScalar φ) x y z := by
   have hsq := congrArg QuatQ.w (nabla_sq_eq_neg_laplacian (scalarField3 φ) x y z)

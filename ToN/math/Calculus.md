@@ -24,7 +24,7 @@ Lift everything onto trajectories `t ↦ f(t)` instead — and all four unify un
 | Coupling `a + η·b` | Generator Law | Associative? | Zero Divisors? | Geometric / Physical Meaning |
 | :--- | :--- | :--- | :--- | :--- |
 | **`DualQ`** (`η = ε`, central) | `ε² = 0` | Yes (`dMul_assoc`) | Yes (`ε² = 0`) | 3D rigid frames `SE(3)` + tangent velocity + `+`/`×` fusion |
-| **`SplitQuatQ`** (`η`, central) | `η² = +1` | Yes (`sqMul_assoc`) | Yes (`(1+η)(1-η)=0`) | Exact isomorphism to **`QuatQ × QuatQ`** (two decoupled spins!) |
+| **`SplitBiQuatQ`** (`η`, central) | `η² = +1` | Yes (`sbqMul_assoc`) | Yes (`(1+η)(1-η)=0`) | Exact isomorphism to **`QuatQ × QuatQ`** (two decoupled spins!) |
 | **`BiQuatQ`** (`η = I`, central) | `I² = -1` | Yes (`bqMul_assoc`) | Yes (`(1+Ii)(1-Ii)=0`) | `ℂ ⊗ ℍ`: 3+1D Minkowski interval `t² - ‖v‖²` & light-cone null vectors |
 | **`ToN.Math.Numbers.OctQ`** (`η = l`, twisted) | `l² = -1`, `l·q = q̄·l` | **No** (`oct_not_assoc`) | **No** (`octNorm2_mul`) | 8D octonions `𝕆`: keeps division, sacrifices associativity |
 
@@ -61,7 +61,7 @@ Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, `import ToN.
    * **Honest Boundary #3 (Central `ε` Isometry vs. One-Sided Affine Conjugation `AffQ`):** **`dMul_inner_conj_preserves_norm`** & **`dMul_scalar_conj_central`** (inner conjugation in `DualQ` preserves `qNorm2`, so real scalar conjugation cancels `r·(1/r) = 1`); companion one-sided affine product `AffQ` (`affMul_assoc`, `affMul_scale_slot`, `affMul_trans_slot_is_add`, `affMul_trans_slot_inv`, **`affMul_scale_conj`**, **`affMul_scale_conj_eq_distributivity`**, `affMul_leftMul_conj`, `affMul_leftMul_conj_eq_distributivity`).
    * **3D Rigid-Body Frames (`SE(3)`):** `rigidFrame`, **`rigidFrame_unit_norm`** (every rigid frame is an exact unit dual quaternion), **`rigidFrame_comp`** (`dMul (rigidFrame u₁ t₁) (rigidFrame u₂ t₂) = rigidFrame (qMul u₁ u₂) (qAdd t₁ (qSpinConj u₁ t₂))`), **`rigidFrame_conj_eq_inv`**, and `rigidFrame_mul_inv`.
    * **2-Quaternion Coupling Dichotomy:**
-     * `SplitQuatQ` (`η² = +1`, central): `sqEta_sq_one`, `sqEta_central`, `sqMul_assoc`, `splitToPair`, `pairToSplit`, **`splitToPair_mul`**, `splitToPair_add`, `splitToPair_one`, **`splitToPair_pairToSplit`**, **`pairToSplit_splitToPair`**, and `splitQuat_zero_divisor`.
+     * `SplitBiQuatQ` (`η² = +1`, central): `sbqEta_sq_one`, `sbqEta_central`, `sbqMul_assoc`, `splitToPair`, `pairToSplit`, **`splitToPair_mul`**, `splitToPair_add`, `splitToPair_one`, **`splitToPair_pairToSplit`**, **`pairToSplit_splitToPair`**, and `splitBiQuat_zero_divisor`.
      * `BiQuatQ` (`I² = -1`, central, `ℂ ⊗ ℍ`): `bqI_sq_neg_one`, `bqI_central`, `bqMul_assoc`, **`biQuat_minkowski_interval`** (`t² - ‖v‖²`), and **`biQuat_lightcone_zero_divisor`** (`(1 + I·i)(1 - I·i) = 0`).
      * Twisted `l² = -1`: `ToN.Math.Numbers.OctQ` (`octNorm2_mul`, `oct_not_assoc`).
 

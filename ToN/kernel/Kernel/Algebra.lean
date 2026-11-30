@@ -1,7 +1,7 @@
 /-
-  kernel/Algebra.lean — Core Kernel Module 2:
-                        Unified Rational, Action, Quaternion (`ℍ`), Dual Quaternion (`SE(3)`),
-                        Split-Quaternion, and Biquaternion (3+1D Minkowski) Algebra
+  ToN/kernel/Kernel/Algebra.lean — Core Kernel Module 2:
+                                   Unified Rational, Action, Quaternion (`ℍ`), Dual Quaternion (`SE(3)`),
+                                   Split-Biquaternion (`ℍ[η]/(η² - 1)`), and Biquaternion (`ℂ ⊗ ℍ`, 3+1D Minkowski) Algebra
 
   Zero imports, zero `sorry`, zero custom axioms, zero Mathlib (Lean 4.34.1 core).
 -/
@@ -454,7 +454,7 @@ theorem archimedean_nat : ∀ r : Rat, ∃ n : Nat, r < (n : Rat) := by
   rw [hcast]
   grind
 
-/-- **Theorem 1d (Archimedean Inward Reach):**
+/-- **Archimedean Inward Reach:**
     For every positive tolerance `ε > 0`, some unit fraction `1 / (n + 1)` falls strictly below `ε`. -/
 theorem archimedean_inv :
     ∀ ε : Rat, 0 < ε → ∃ n : Nat, (1 : Rat) / ((n + 1 : Nat) : Rat) < ε := by
@@ -468,7 +468,7 @@ theorem archimedean_inv :
   have hmul : (1 : Rat) < ((n + 1 : Nat) : Rat) * ε := (rat_div_lt_iff hε).mp hlt1
   exact (rat_div_lt_iff hn1_pos).mpr (by grind)
 
-/-- **Theorem 4a (Reciprocal Flips Outward `[1, ∞)` Into Inward `(0, 1]`):** -/
+/-- **Reciprocal Flips Outward `[1, ∞)` Into Inward `(0, 1]`:** -/
 theorem recip_outward_to_inward {x : Rat} (hx : 1 ≤ x) :
     (0 : Rat) < (1 : Rat) / x ∧ (1 : Rat) / x ≤ 1 := by
   have hx_pos : (0 : Rat) < x := by grind
@@ -479,7 +479,7 @@ theorem recip_inward_to_outward {x : Rat} (hpos : 0 < x) (hle : x ≤ 1) :
     (1 : Rat) ≤ (1 : Rat) / x :=
   (rat_le_div_iff hpos).mpr (by grind)
 
-/-- **Theorem 4b (Reciprocal Strictly Reverses Order):**
+/-- **Reciprocal Strictly Reverses Order:**
     Stepping further outward (`x < y`) is strictly zooming further inward (`1/y < 1/x`). -/
 theorem recip_strict_anti {x y : Rat} (hx : 0 < x) (hxy : x < y) :
     (1 : Rat) / y < (1 : Rat) / x := by
@@ -491,7 +491,7 @@ theorem recip_strict_anti {x y : Rat} (hx : 0 < x) (hxy : x < y) :
   rw [hcancel] at hmul
   exact (rat_div_lt_iff hy).mpr (by grind)
 
-/-- **Theorem 4c (Exact Reciprocal Involution):** -/
+/-- **Exact Reciprocal Involution:** -/
 theorem recip_involution {x : Rat} (hx : x ≠ 0) :
     (1 : Rat) / ((1 : Rat) / x) = x := by
   have _ := hx
@@ -540,7 +540,7 @@ theorem iterAction_succ_right {α : Type u} (n : Nat) (f : Action α) :
       change actComp f (iterAction (n + 1) f) = actComp (actComp f (iterAction n f)) f
       rw [ih, actComp_assoc]
 
-/-- **Theorem 1a (Counting Addition = Action Composition):**
+/-- **Counting Addition = Action Composition:**
     Repeating `f` `(m + n)` times is identically composing `f^m` after `f^n`. -/
 theorem iterAction_add {α : Type u} (m n : Nat) (f : Action α) :
     iterAction (m + n) f = actComp (iterAction m f) (iterAction n f) := by
@@ -550,7 +550,7 @@ theorem iterAction_add {α : Type u} (m n : Nat) (f : Action α) :
       change iterAction ((m + n) + 1) f = actComp (iterAction m f) (iterAction (n + 1) f)
       rw [iterAction_succ_right (m + n) f, iterAction_succ_right n f, ih, actComp_assoc]
 
-/-- **Theorem 1b (Counting Multiplication = Nested Action Iteration):**
+/-- **Counting Multiplication = Nested Action Iteration:**
     Repeating `f` `(m * n)` times is identically repeating `(f^n)` exactly `m` times. -/
 theorem iterAction_mul {α : Type u} (m n : Nat) (f : Action α) :
     iterAction (m * n) f = iterAction m (iterAction n f) := by
@@ -935,13 +935,13 @@ theorem qSpinConj_neg_one : qSpinConj (qNeg qOne) = actId := by
   funext v
   ext <;> simp only [qSpinConj, actId, qMul, qConj, qNeg, qOne] <;> grind
 
-/-- **Theorem 4b (Sandwich Rotation Is a Group Homomorphism `S³ → SO(3)`):** -/
+/-- **Sandwich Rotation Is a Group Homomorphism `S³ → SO(3)`:** -/
 theorem qSpinConj_comp (u₁ u₂ : QuatQ) :
     qSpinConj (qMul u₁ u₂) = actComp (qSpinConj u₁) (qSpinConj u₂) := by
   funext v
   simp only [qSpinConj, actComp, qConj_mul, qMul_assoc]
 
-/-- **Theorem 4c (Sandwich Rotation Preserves Pure 3D Space `v.w = 0`):** -/
+/-- **Sandwich Rotation Preserves Pure 3D Space `v.w = 0`:** -/
 theorem qSpinConj_preserves_im (u v : QuatQ) (hv : v.w = 0) :
     (qSpinConj u v).w = 0 := by
   simp only [qSpinConj, qMul, qConj]; grind
@@ -949,7 +949,7 @@ theorem qSpinConj_preserves_im (u v : QuatQ) (hv : v.w = 0) :
 theorem qNorm2_conj_eq (u : QuatQ) : qNorm2 (qConj u) = qNorm2 u := by
   simp only [qNorm2, qDot, qConj]; grind
 
-/-- **Theorem 4d (Unit Sandwich Rotation Is an Exact 3D Isometry):** -/
+/-- **Unit Sandwich Rotation Is an Exact 3D Isometry:** -/
 theorem qSpinConj_preserves_norm {u : QuatQ} (hu : qNorm2 u = 1) (v : QuatQ) :
     qNorm2 (qSpinConj u v) = qNorm2 v := by
   simp only [qSpinConj, qNorm2_mul, qNorm2_conj_eq, hu]; grind
@@ -968,14 +968,14 @@ theorem qComm_pureIm_eq_two_cross {ω v : QuatQ} (hω : ω.w = 0) (hv : v.w = 0)
 theorem qComm_antisymm (a b : QuatQ) : qComm a b = qNeg (qComm b a) := by
   ext <;> simp only [qComm, qSub, qNeg] <;> grind
 
-/-- **Theorem 4g (SPIN TORQUE OBEYS THE EXACT SAME LEIBNIZ DERIVATION RULE AS `D`!):**
+/-- **SPIN TORQUE OBEYS THE EXACT SAME LEIBNIZ DERIVATION RULE AS `D`!:**
     `[ω, a · b] = [ω, a] · b + a · [ω, b]` — proving 3D spin torque is literally the
     spatial twin of time-differentiation `D`! -/
 theorem qComm_leibniz (ω a b : QuatQ) :
     qComm ω (qMul a b) = qAdd (qMul (qComm ω a) b) (qMul a (qComm ω b)) := by
   ext <;> simp only [qComm, qSub, qAdd, qMul] <;> grind
 
-/-- **Theorem 4h (JACOBI IDENTITY FOR 3D SPIN TORQUE):**
+/-- **JACOBI IDENTITY FOR 3D SPIN TORQUE:**
     `[a, [b, c]] + [b, [c, a]] + [c, [a, b]] = 0`. -/
 theorem qComm_jacobi (a b c : QuatQ) :
     qAdd (qAdd (qComm a (qComm b c)) (qComm b (qComm c a))) (qComm c (qComm a b)) = qZero := by
@@ -1152,21 +1152,21 @@ def dConj (a : DualQ) : DualQ := ⟨qConj a.real, qConj a.eps⟩
 
 def dNorm2 (a : DualQ) : DualQ := dMul a (dConj a)
 
-/-- **Theorem 3a (Dual Infinitesimal Kills Curvature — `ε² = 0`):** -/
+/-- **Dual Infinitesimal Kills Curvature — `ε² = 0`:** -/
 theorem dEps_sq_zero : dMul dEps dEps = dZero := by
   simp only [dMul, dEps, dZero, qMul_zero_left, qMul_zero_right, qAdd_zero_left]
 
-/-- **Theorem 3b (Dual Quaternions Are Associative):** -/
+/-- **Dual Quaternions Are Associative:** -/
 theorem dMul_assoc (a b c : DualQ) : dMul (dMul a b) c = dMul a (dMul b c) := by
   ext1
   · exact qMul_assoc a.real b.real c.real
   · simp only [dMul, qMul_add_left, qMul_add_right, qMul_assoc, qAdd_assoc]
 
-/-- **Theorem 3c (Exact Algebraic Leibniz Product Rule):** -/
+/-- **Exact Algebraic Leibniz Product Rule:** -/
 theorem dMul_leibniz (a b : DualQ) :
     (dMul a b).eps = qAdd (qMul a.real b.eps) (qMul a.eps b.real) := rfl
 
-/-- **Theorem 3d (Unit Dual Norm = Unit Spin + Orthogonal Tangent Velocity!):**
+/-- **Unit Dual Norm = Unit Spin + Orthogonal Tangent Velocity!:**
     `dNorm2 ⟨a, b⟩ = dOne` IF AND ONLY IF `a ∈ S³` (`‖a‖² = 1`) AND `b ⊥ a` (`⟨a, b⟩ = 0`)! -/
 theorem dualQ_unit_norm_iff_tangent (a b : QuatQ) :
     dNorm2 ⟨a, b⟩ = dOne ↔ qNorm2 a = 1 ∧ qDot a b = 0 := by
@@ -1261,7 +1261,7 @@ theorem affMul_trans_slot_inv (a : QuatQ) :
 def rigidFrame (u t : QuatQ) : DualQ :=
   dMul (dTrans (qScale (1 / 2) t)) (dReal u)
 
-/-- **Theorem 6n (Every 3D Rigid Frame Is an Exact Unit Dual Quaternion!):**
+/-- **Every 3D Rigid Frame Is an Exact Unit Dual Quaternion!:**
     For any unit spin `u ∈ S³` (`‖u‖² = 1`) and pure 3D displacement `t` (`t.w = 0`),
     `dNorm2 (rigidFrame u t) = dOne`. -/
 theorem rigidFrame_unit_norm {u t : QuatQ} (hu : qNorm2 u = 1) (ht : t.w = 0) :
@@ -1275,7 +1275,7 @@ theorem rigidFrame_unit_norm {u t : QuatQ} (hu : qNorm2 u = 1) (ht : t.w = 0) :
   simp only [qDot, qScale, qMul, ht]
   grind
 
-/-- **Theorem 6o (EXACT `SE(3)` RIGID-FRAME COMPOSITION BY ONE `dMul`!):**
+/-- **EXACT `SE(3)` RIGID-FRAME COMPOSITION BY ONE `dMul`!:**
     Multiplying two rigid frames `(u₁, t₁)` and `(u₂, t₂)` with unit `u₁` composes
     rotations (`u₁ · u₂`) AND rotates the second translation into the first frame
     (`t₁ + qSpinConj u₁ t₂`) — all inside ONE associative product `dMul`! -/
@@ -1296,7 +1296,7 @@ theorem rigidFrame_comp {u₁ : QuatQ} (hu₁ : qNorm2 u₁ = 1) (t₁ u₂ t₂
     exact qAdd_comm (qScale (1 / 2) (qMul u₁ (qMul t₂ u₂)))
       (qScale (1 / 2) (qMul t₁ (qMul u₁ u₂)))
 
-/-- **Theorem 6p (`dConj` IS the Exact `SE(3)` Inverse Rigid Frame):** -/
+/-- **`dConj` IS the Exact `SE(3)` Inverse Rigid Frame:** -/
 theorem rigidFrame_conj_eq_inv {u t : QuatQ} (hu : qNorm2 u = 1) (ht : t.w = 0) :
     dConj (rigidFrame u t) = rigidFrame (qConj u) (qNeg (qSpinConj (qConj u) t)) := by
   have hinv : qMul u (qConj u) = qOne := by
@@ -1317,42 +1317,42 @@ theorem rigidFrame_mul_inv {u t : QuatQ} (hu : qNorm2 u = 1) (ht : t.w = 0) :
 
 
 -- =====================================================================
--- 5. SPLIT-QUATERNIONS (`SplitQuatQ`) & BIQUATERNIONS (`BiQuatQ` — 3+1D MINKOWSKI)
+-- 5. SPLIT-BIQUATERNIONS (`SplitBiQuatQ`) & BIQUATERNIONS (`BiQuatQ` — 3+1D MINKOWSKI)
 -- =====================================================================
 
-/-- Split-quaternions / hyperbolic dual quaternions `ℍ[η]/(η² - 1)` (`η² = +1`, central). -/
+/-- Split-biquaternions / hyperbolic dual quaternions `ℍ[η]/(η² - 1)` (`η² = +1`, central, 8D over `ℚ`). -/
 @[ext]
-structure SplitQuatQ where
+structure SplitBiQuatQ where
   lo : QuatQ
   hi : QuatQ
 
-def sqZero : SplitQuatQ := ⟨qZero, qZero⟩
-def sqOne  : SplitQuatQ := ⟨qOne, qZero⟩
-def sqEta  : SplitQuatQ := ⟨qZero, qOne⟩
+def sbqZero : SplitBiQuatQ := ⟨qZero, qZero⟩
+def sbqOne  : SplitBiQuatQ := ⟨qOne, qZero⟩
+def sbqEta  : SplitBiQuatQ := ⟨qZero, qOne⟩
 
-def sqAdd (x y : SplitQuatQ) : SplitQuatQ :=
+def sbqAdd (x y : SplitBiQuatQ) : SplitBiQuatQ :=
   ⟨qAdd x.lo y.lo, qAdd x.hi y.hi⟩
 
-def sqMul (x y : SplitQuatQ) : SplitQuatQ :=
+def sbqMul (x y : SplitBiQuatQ) : SplitBiQuatQ :=
   ⟨qAdd (qMul x.lo y.lo) (qMul x.hi y.hi),
    qAdd (qMul x.lo y.hi) (qMul x.hi y.lo)⟩
 
-theorem sqEta_sq_one : sqMul sqEta sqEta = sqOne := by
+theorem sbqEta_sq_one : sbqMul sbqEta sbqEta = sbqOne := by
   ext1
-  · simp only [sqMul, sqEta, sqOne, qMul_zero_left, qMul_one_left, qAdd_zero_left]
-  · simp only [sqMul, sqEta, sqOne, qMul_zero_left, qMul_zero_right, qAdd_zero_left]
+  · simp only [sbqMul, sbqEta, sbqOne, qMul_zero_left, qMul_one_left, qAdd_zero_left]
+  · simp only [sbqMul, sbqEta, sbqOne, qMul_zero_left, qMul_zero_right, qAdd_zero_left]
 
-theorem sqEta_central (q : QuatQ) :
-    sqMul sqEta ⟨q, qZero⟩ = sqMul ⟨q, qZero⟩ sqEta := by
+theorem sbqEta_central (q : QuatQ) :
+    sbqMul sbqEta ⟨q, qZero⟩ = sbqMul ⟨q, qZero⟩ sbqEta := by
   ext1
-  · simp only [sqMul, sqEta, qMul_zero_left, qMul_zero_right, qAdd_zero_left]
-  · simp only [sqMul, sqEta, qMul_zero_left, qMul_zero_right, qMul_one_left, qMul_one_right,
+  · simp only [sbqMul, sbqEta, qMul_zero_left, qMul_zero_right, qAdd_zero_left]
+  · simp only [sbqMul, sbqEta, qMul_zero_left, qMul_zero_right, qMul_one_left, qMul_one_right,
                qAdd_zero_left, qAdd_zero_right]
 
-theorem sqMul_assoc (x y z : SplitQuatQ) :
-    sqMul (sqMul x y) z = sqMul x (sqMul y z) := by
+theorem sbqMul_assoc (x y z : SplitBiQuatQ) :
+    sbqMul (sbqMul x y) z = sbqMul x (sbqMul y z) := by
   ext1 <;>
-  · simp only [sqMul, qMul_add_left, qMul_add_right, qMul_assoc]
+  · simp only [sbqMul, qMul_add_left, qMul_add_right, qMul_assoc]
     ext <;> simp only [qAdd] <;> grind
 
 
@@ -1403,7 +1403,7 @@ theorem bqMul_assoc (x y z : BiQuatQ) :
         qMul_assoc, qMul_assoc, qMul_assoc, qMul_assoc]
     ext <;> simp only [qAdd, qSub] <;> grind
 
-/-- **Theorem 6r (Exact 3+1D Minkowski Metric Interval Inside `BiQuatQ`):**
+/-- **Exact 3+1D Minkowski Metric Interval Inside `BiQuatQ`:**
     Encoding a 3+1D spacetime event `(t, v)` (`v.w = 0`) as `X = t + I·v ∈ BiQuatQ` gives
     `X · qConj(X) = t² - ‖v‖² = t² - (x² + y² + z²)` — exact Lorentzian signature `(+, -, -, -)`! -/
 theorem biQuat_minkowski_interval (t : Rat) {v : QuatQ} (hv : v.w = 0) :
@@ -1461,9 +1461,9 @@ theorem biQuat_minkowski_interval (t : Rat) {v : QuatQ} (hv : v.w = 0) :
 #print axioms rigidFrame_comp
 #print axioms rigidFrame_conj_eq_inv
 #print axioms rigidFrame_mul_inv
-#print axioms sqEta_sq_one
-#print axioms sqEta_central
-#print axioms sqMul_assoc
+#print axioms sbqEta_sq_one
+#print axioms sbqEta_central
+#print axioms sbqMul_assoc
 #print axioms bqI_sq_neg_one
 #print axioms bqI_central
 #print axioms bqMul_assoc

@@ -1,7 +1,7 @@
 /-
-  kernel/Conservation.lean — Core Kernel Module 4:
-                             Symmetric N-Spin Coupling, All Three Exact Noether
-                             Conservation Laws, and Continuous Trajectory Conservation
+  ToN/kernel/Kernel/Conservation.lean — Core Kernel Module 4:
+                                        Symmetric N-Spin Coupling, All Three Exact Noether
+                                        Conservation Laws, and Continuous Trajectory Conservation
 
   Imports `Kernel.Algebra` and `Kernel.Analysis` only. Zero `sorry`, zero custom axioms.
 -/
@@ -333,7 +333,7 @@ theorem qNorm2_hasUniformDeriv {γ γ' : Rat → QuatQ} {a b M : Rat}
     funext t; simp only [qDot]; grind
   rwa [hf_eq, hd_eq] at hall
 
-/-- **Theorem 2c (Continuous Trajectory Self-Energy Conservation via `const_of_uniform_deriv_zero`):**
+/-- **Continuous Trajectory Self-Energy Conservation via `const_of_uniform_deriv_zero`:**
     Any uniformly differentiable spin trajectory `γ` on `[a, b]` whose velocity stays
     orthogonal to its state (`γ(t) · γ'(t) = 0`) conserves exact energy `‖γ(b)‖² = ‖γ(a)‖²`! -/
 theorem spin_traj_conserves_norm2 {γ γ' : Rat → QuatQ} {a b M : Rat}
