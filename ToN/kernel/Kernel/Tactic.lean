@@ -2025,19 +2025,26 @@ private def foldTerms : TacticM Unit := do
   evalTactic (← `(tactic| simp (config := { failIfUnchanged := false })
     (disch := first | assumption | ton_fold_nonzero | ton_fold_positive) only [$rules,*] at *))
 
-/-- Transport an order goal only when a hypothesis already uses the same scale.
-    Each side condition and each normalizing rewrite must have a kernel-checked proof. -/
-private def tryOrderTransport (finish : TacticM Unit) : TacticM Unit := withMainContext do
+private def mentionsConst (e : Expr) (name : Name) : Bool :=
+  (e.find? fun s => s.isConstOf name).isSome
+
+/-- Prove positivity before transporting the comparison. An explicit scale
+    selects its order reflection law directly. Other transports are discovered
+    only when a hypothesis mentions the same order map. -/
+private def tryOrderTransport (finish : TacticM Unit) (logScale := false) : TacticM Unit := withMainContext do
   let g ← getMainGoal
   let goal ← g.getType
-  let some rel := goal.getAppFn.constName? | throwError "expected an order relation"
-  unless rel == ``LE.le || rel == ``LT.lt do throwError "expected an order relation"
-  let rules ← labelled `ton_law
+  let rel ←
+    if goal.isAppOfArity ``LE.le 4 || goal.isAppOfArity ``GE.ge 4 then pure ``LE.le
+    else if goal.isAppOfArity ``LT.lt 4 || goal.isAppOfArity ``GT.gt 4 then pure ``LT.lt
+    else throwError "expected an order relation"
+  let rules ← if logScale then pure #[if rel == ``LE.le then `Kernel.Ledger.LogScale.le_of_log_le
+                               else `Kernel.Ledger.LogScale.lt_of_log_lt] else labelled `ton_law
   for rule in rules do
     let some f ← orderMap? rule rel | continue
-    let containsMap := fun (e : Expr) => (e.find? fun s => s.isConstOf f).isSome
+    let containsMap := fun e => mentionsConst e f
     if containsMap goal then continue
-    unless (← getLCtx).any (fun d => !d.isImplementationDetail && containsMap d.type) do continue
+    unless logScale || (← getLCtx).any (fun d => !d.isImplementationDetail && containsMap d.type) do continue
     let save ← saveState
     try
       let signs ← positivityRules
@@ -2451,24 +2458,323 @@ private def asLedgerBound? (h ty : Expr) : TacticM (Option Expr) := do
     return some (← mkAppM `Kernel.Ledger.LedgerBound.mk #[← fieldUnit qty, h])
   catch _ => return none
 
-private def settleAccount (bounds : Array Expr) (g : MVarId) : TacticM MVarId := g.withContext do
+/-- Keep the posting's source name alongside the normalized proof. In particular,
+simplifying a powered quotient must not erase the name of the transaction. -/
+private structure LedgerPosting where
+  label : Name
+  bound : Expr
+  deriving Inhabited
+
+private structure LedgerCycle where
+  paid : Expr
+  legs : Array (LedgerPosting × Nat)
+
+/-- Solve simultaneous affine posting and budget inequalities. Homogenizing
+with t ≥ 1 turns each strict row into a margin of 1 without fixing its size
+in the original units. Signed unknowns are differences of simplex columns. -/
+private def ledgerAffinePoint (rows : Array (Bag × Bool)) (n : Nat) : Option (Array Rat) := do
+  let coefficient (m : Monom) (p : Bag) := (p.find? (·.2 == m)).map (·.1) |>.getD 0
+  let column (v : Array Int) : ConeColumn :=
+    ⟨[], (v.mapIdx fun i k => (k, [i])).toList.filter (·.1 != 0), 1, .const 1⟩
+  let mut columns := #[]
+  for i in [:n] do
+    let v := rows.map fun (p, _) => coefficient [i] p
+    columns := columns.push (column v) |>.push (column (v.map (- ·)))
+  columns := columns.push <| column ((rows.map fun (p, _) => coefficient [] p).push 1)
+  for j in [:rows.size+1] do
+    columns := columns.push ⟨[], [(-1, [j])], 1, .const 1⟩
+  let rhs := (rows.mapIdx fun j (_, strict) => ((if strict then 1 else 0 : Int), [j])).toList
+  let solution ← coneCoefficients ((1, [rows.size]) :: rhs.filter (·.1 != 0)) columns
+  let t := solution[2*n]!
+  guard (t ≥ 1)
+  return (Array.range n).map fun i => (solution[2*i]! - solution[2*i+1]!) / t
+
+private def ledgerFixCoordinate (p : Bag) (i : Nat) (v : Int) : Bag :=
+  p.foldl (fun acc (k, m) => bagAdd acc [(k * v ^ m.count i, m.filter (· != i))]) []
+
+/-- A decidable inequality alone does not check a bundled bound: reconstruct
+its nonzero and coverage fields at the concrete input as well. -/
+private partial def ledgerModelProof (p : Expr) : MetaM Expr := do
+  let p := p.consumeMData
+  if p.isAppOf `Kernel.Ledger.LedgerBound then
+    let qty := p.getArg! (p.getAppNumArgs - 2)
+    let ne ← mkAppM ``Ne #[qty, ← mkNumeral (← inferType qty) 0]
+    let post ← mkAppM `Kernel.Ledger.Account.post #[p.getArg! (p.getAppNumArgs-3), qty]
+    let covers ← mkAppM ``LE.le #[post, p.appArg!]
+    return ← mkAppM `Kernel.Ledger.LedgerBound.mk #[← mkDecideProof ne, ← mkDecideProof covers]
+  if p.isAppOfArity ``And 2 then
+    return ← mkAppM ``And.intro #[← ledgerModelProof (p.getArg! 0), ← ledgerModelProof (p.getArg! 1)]
+  if p.isForall then
+    let memberProof? ← withLocalDeclD `x p.bindingDomain! fun x => do
+      let rest := p.bindingBody!.instantiate1 x
+      unless rest.isForall do return none
+      let mem := rest.bindingDomain!
+      unless mem.isAppOf ``Membership.mem || mem.isAppOf ``List.Mem do return none
+      let some xs ← mem.getAppArgs.findM? (fun a => do return (← inferType a).isAppOf ``List)
+        | return none
+      let pred ← withLocalDeclD `member mem fun member => do
+        let prop := rest.bindingBody!.instantiate1 member
+        if prop.containsFVar member.fvarId! then throwError "dependent membership hypothesis"
+        mkLambdaFVars #[x] prop
+      let xs ← whnf xs
+      if xs.isAppOf ``List.nil then return some (← mkAppM ``List.forall_mem_nil #[pred])
+      if xs.isAppOfArity ``List.cons 3 then
+        let e ← mkAppOptM ``List.forall_mem_cons #[p.bindingDomain!, pred, xs.getArg! 1, xs.getArg! 2]
+        let headAndTail := (← inferType e).appArg!
+        return some (← mkAppM ``Iff.mpr #[e, ← ledgerModelProof headAndTail])
+      return none
+    if let some h := memberProof? then return h
+  mkDecideProof p
+
+private def ledgerRealize (rel : OrderRelation) (atoms units accounts : Array Expr)
+    (point : Array Rat) (gap : Rat) : MetaM (Option MessageData) := do
+  -- Distinct accounts use distinct primes. A product of prime powers realizes
+  -- every column of the rational posting matrix at the same field element.
+  let count := max 1 accounts.size
+  let primes := (Array.range (2*count*count + 3)).filter fun p =>
+    p ≥ 2 && (Array.range (p-2)).all (fun i => p % (i+2) != 0)
+  if primes.size < count then return none
+  let mut quantities := Array.replicate units.size (1 : Rat)
+  let mut models := #[]
+  let mut scales := #[]
+  for j in [:count] do
+    let p := primes[j]!
+    let start := atoms.size + j*units.size
+    let posts := point.extract start (start+units.size)
+    let den := posts.foldl (fun n q => Nat.lcm n q.den) 1
+    let numerators := posts.map fun q => (q * (den : Rat)).num
+    let divisor := max 1 (numerators.foldl (fun n z => Nat.gcd n z.natAbs) 0)
+    let scale := (divisor : Rat) / den
+    for (z, i) in numerators.zipIdx do
+      let exp := z / (divisor : Int)
+      -- Limit the size of the numerals certified by kernel reduction.
+      if exp.natAbs > 256 then return none
+      quantities := quantities.modify i (· * (p : Rat) ^ exp)
+    let make ← mkAppM `Kernel.Ledger.valuationWitnessAccount #[mkNatLit p, toExpr scale]
+    let premise := (← whnf (← inferType make)).bindingDomain!
+    models := models.push (mkApp make (← mkDecideProof premise))
+    scales := scales.push scale
+  let mut vars := #[]
+  let mut vals := #[]
+  let mut labels := #[]
+  -- Ground scalar and index binders first. An indexed quantity can precede
+  -- the index it is applied to in the binder list.
+  for d in ← getLCtx do
+    if d.isImplementationDetail || (← isProp d.type) then continue
+    let v := d.toExpr
+    let type := d.type.replaceFVars vars vals
+    let value? ← if let some val := d.value? then pure (some (val.replaceFVars vars vals)) else do
+      if type.isConstOf ``Rat then
+        let q := (units.idxOf? v).bind (quantities[·]?) |>.getD
+          ((atoms.idxOf? v).bind (point[·]?) |>.getD 0)
+        labels := labels.push m!"{d.userName.eraseMacroScopes} = {q}"
+        pure (some (toExpr q))
+      else if type.isConstOf ``Nat || type.isConstOf ``Int then
+        let idx := atoms.findIdx? fun a =>
+          (a.isAppOfArity ``Nat.cast 3 || a.isAppOfArity ``Int.cast 3) && a.getArg! 2 == v
+        let q := idx.bind (point[·]?) |>.getD 0
+        if q.den != 1 || (type.isConstOf ``Nat && q < 0) then return none
+        labels := labels.push m!"{d.userName.eraseMacroScopes} = {q}"
+        pure (some (if type.isConstOf ``Nat then mkNatLit q.num.toNat else toExpr q.num))
+      else if type.isAppOfArity ``List 1 then
+        labels := labels.push m!"{d.userName.eraseMacroScopes} = []"
+        pure (some (← mkListLit type.appArg! []))
+      else if type.isSort && type.sortLevel! == .succ .zero then
+        labels := labels.push m!"{d.userName.eraseMacroScopes} = Rat"
+        pure (some (mkConst ``Rat))
+      else if d.binderInfo.isInstImplicit then synthInstance? type
+      else if ← isDefEq type (← inferType models[0]!) then
+        let i := (← accounts.findIdxM? fun a => isDefEq a v).getD 0
+        labels := labels.push m!"{d.userName.eraseMacroScopes}.post = {scales[i]!} · v_{primes[i]!}"
+        pure (some models[i]!)
+      else if type.isForall && !type.bindingBody!.hasLooseBVars &&
+          (← isDefEq type.bindingBody! (← inferType models[0]!)) then
+        let i := (accounts.findIdx? fun a =>
+          a.isAppOf `Kernel.Ledger.Account.overPlaces && a.appArg! == v).getD 0
+        let family ← withLocalDeclD `place type.bindingDomain! fun place =>
+          mkLambdaFVars #[place] models[i]!
+        labels := labels.push m!"{d.userName.eraseMacroScopes} = fun _ ↦ account with posting {scales[i]!} · v_{primes[i]!}"
+        pure (some family)
+      else pure none
+    if let some value := value? then
+      vars := vars.push v
+      vals := vals.push value
+  -- Realize indexed quantities and budgets with a genuine finite function table.
+  for d in ← getLCtx do
+    let v := d.toExpr
+    if vars.contains v || d.isImplementationDetail then continue
+    let ty := d.type.replaceFVars vars vals
+    unless ty.isForall && ty.bindingBody!.isConstOf ``Rat do continue
+    let mut table : Array (Expr × Rat) := #[]
+    let inputs := units.zip quantities ++ atoms.zip point
+    for (u, q) in inputs do
+      unless u.isApp && u.appFn! == v do continue
+      let k := u.appArg!.replaceFVars vars vals
+      if k.hasFVar then return none
+      if let some (_, prior) ← table.findM? (fun (key, _) => isDefEq key k) then
+        if prior != q then return none
+      else table := table.push (k, q)
+    let defaultVal : Rat := if units.any (fun u => u.getAppFn == v) then 1 else 0
+    let f ← withLocalDeclD `i ty.bindingDomain! fun i => do
+      let mut body := toExpr defaultVal
+      for (k, q) in table do
+        body ← mkAppM ``ite #[← mkEq i k, toExpr q, body]
+      mkLambdaFVars #[i] body
+    vars := vars.push v
+    vals := vals.push f
+    let entries := table.toList.map fun (k, q) => m!"{k} ↦ {q}"
+    let value := if entries.isEmpty then m!"fun _ ↦ {defaultVal}"
+      else m!"[{MessageData.joinSep entries m!", "}; otherwise {defaultVal}]"
+    labels := labels.push m!"{d.userName.eraseMacroScopes} = {value}"
+  let lower := rel.lower.replaceFVars vars vals
+  let upper := rel.upper.replaceFVars vars vals
+  let mut claims := #[← mkAppM (if rel.strict then ``LE.le else ``LT.lt) #[upper, lower],
+    ← mkEq (← mkAppM ``HSub.hSub #[upper, lower]) (toExpr gap)]
+  for d in ← getLCtx do
+    if !d.isImplementationDetail && (← isProp d.type) then
+      claims := claims.push (d.type.replaceFVars vars vals)
+  for p in claims do
+    if p.hasFVar then return none
+    try
+      let proof ← instantiateMVars (← ledgerModelProof p)
+      unless (← isDefEq (← inferType proof) p) &&
+          (Lean.Kernel.check (← getEnv) {} proof).isOk do return none
+    catch _ => return none
+  return some m!"verified counterexample: {MessageData.joinSep labels.toList m!", "}; upper − lower = {gap}"
+
+/-- Search at concrete rational ledger models. For nonlinear budgets, fix
+one input of each remaining nonlinear term, then solve the resulting affine
+system jointly for the budget variables and all unit postings. The kernel
+checks the original inputs, bounds, auxiliary hypotheses and gap. -/
+private def ledgerWitness? (g : MVarId) (rel : OrderRelation) (bounds : Array Expr) :
+    TacticM (Option MessageData) := g.withContext do
+  unless (← getEnv).contains `Kernel.Ledger.valuationWitnessAccount do return none
+  let source ← mkAppM ``HSub.hSub #[rel.upper, rel.lower]
+  let ((target, d), st) ← (reifyScalar source).run { carrier := ← inferType source, collectOrders := true }
+  let mut st := st
+  let mut units : LedgerAtoms := {}
+  let mut entries := #[]
+  let mut accounts := #[]
+  for bound in bounds do
+    let ty ← inferType bound
+    let qty := ty.getArg! (ty.getAppNumArgs - 2)
+    let (entry, next) ← (ledgerQuantity qty (← mkProjection bound `nonzero)).run units
+    units := next
+    let ((budget, den), next) ← (reifyScalar ty.appArg!).run st
+    st := next
+    let account := ty.getArg! (ty.getAppNumArgs - 3)
+    let j := (← accounts.findIdxM? (isDefEq · account)).getD accounts.size
+    if j == accounts.size then accounts := accounts.push account
+    entries := entries.push (qty, entry, compileS budget, den, j)
+  let (eqs, finalState) ← (collectAllConstraints none).run st
+  st := finalState
+  let mut rows := #[(bagNeg (compileS target), !rel.strict)]
+  for e in eqs do rows := rows.push (e.gBag, false) |>.push (bagNeg e.gBag, false)
+  for h in st.orderHyps do rows := rows.push (compileS h.gap, h.rel.strict)
+  -- On a literal route the sum is determined by the same budget table used
+  -- for each posting, including repeated indices.
+  for (a, i) in st.atoms.zipIdx do
+    unless a.isAppOfArity `Kernel.Operators.listSum 5 do continue
+    let some xs ← getListLit? a.appArg! | continue
+    let mut sum ← mkNumeral st.carrier 0
+    for x in xs do sum ← mkAppM ``HAdd.hAdd #[sum, (mkApp (a.getArg! 3) x).headBeta]
+    let ((value, den), next) ← (reifyScalar sum).run st
+    st := next
+    let identity := bagAdd (compileS value) [(-(den : Int), [i])]
+    rows := rows.push (identity, false) |>.push (bagNeg identity, false)
+  for (_, entry, budget, den, j) in entries do
+    let mut p := budget
+    for i in [:units.values.size] do
+      let coeff := -(den : Int) * entry.exponent i
+      if coeff != 0 then p := bagAdd p [(coeff, [st.atoms.size+j*units.values.size+i])]
+    rows := rows.push (p, false)
+  -- Realize a variable place list by []; its sum then vanishes. A posting
+  -- at the unit vanishes for every account.
+  for i in [:st.atoms.size] do
+    let a := st.atoms[i]!
+    let sumAtNil := a.isAppOf `Kernel.Operators.listSum && a.appArg!.isFVar
+    let atOne ← if a.isAppOf `Kernel.Ledger.Account.post then
+      isDefEq a.appArg! (← mkNumeral (← inferType a.appArg!) 1) else pure false
+    if sumAtNil || atOne then
+      rows := rows.push ([(1, [i])], false) |>.push ([(-1, [i])], false)
+    if a.isAppOf `Kernel.Ledger.Account.post && !atOne then
+      let account := a.getArg! (a.getAppNumArgs - 2)
+      let qty := a.appArg!
+      for (q, entry, _, _, j) in entries do
+        if (← isDefEq accounts[j]! account) && (← isDefEq q qty) then
+          let mut p : Bag := [(1, [i])]
+          for k in [:units.values.size] do
+            let c := -entry.exponent k
+            if c != 0 then p := bagAdd p [(c, [st.atoms.size+j*units.values.size+k])]
+          rows := rows.push (p, false) |>.push (bagNeg p, false)
+          break
+  -- A supplied product balance makes the sum of the actual postings zero
+  -- at every prime used by the model.
+  for d in ← getLCtx do
+    let some (K, lhs, rhs) := d.type.eq? | continue
+    let (prod, one) := if lhs.isAppOf ``List.prod then (lhs, rhs) else (rhs, lhs)
+    unless prod.isAppOf ``List.prod && prod.appArg!.isAppOfArity ``List.map 4 do continue
+    unless ← isDefEq one (← mkNumeral K 1) do continue
+    let mapped := prod.appArg!
+    let some xs ← getListLit? mapped.appArg! | continue
+    let mut legs := #[]
+    for x in xs do
+      let q := (mkApp (mapped.getArg! 2) x).headBeta
+      if let some (_, leg, _, _, _) ← entries.findM? (fun (e, _, _, _, _) => isDefEq e q) then
+        legs := legs.push leg
+    unless legs.size == xs.size do continue
+    for j in [:accounts.size] do
+      let mut p : Bag := []
+      for k in [:units.values.size] do
+        let c := legs.foldl (fun acc leg => acc + leg.exponent k) 0
+        if c != 0 then p := bagAdd p [(c, [st.atoms.size+j*units.values.size+k])]
+      rows := rows.push (p, false) |>.push (bagNeg p, false)
+  let n := st.atoms.size + accounts.size*units.values.size
+  let rec search (fuel : Nat) (rows : Array (Bag × Bool)) (fixed : List (Nat × Int)) :
+      TacticM (Option MessageData) := do
+    if let some i := rows.findSome? fun (p, _) => p.findSome? fun (_, m) =>
+        if m.length > 1 then m.head? else none then
+      match fuel with
+      | 0 => return none
+      | fuel+1 =>
+        for v in ([1, -1, 0, 2, -2] : List Int) do
+          let next := rows.map fun (p, strict) => (ledgerFixCoordinate p i v, strict)
+          if let some msg ← search fuel next ((i, v) :: fixed) then return some msg
+        return none
+    let some point := ledgerAffinePoint rows n | return none
+    let point := fixed.foldl (fun p (i, v) => p.set! i (v : Rat)) point
+    let value : Rat := evalBag (fun i => point[i]!) (compileS target) / d
+    ledgerRealize rel st.atoms units.values accounts point value
+  try
+    search 3 rows []
+  catch ex =>
+    if ex.isInterrupt then throw ex
+    return none
+
+/-- One primitive ray gives one certified zero-sum cycle and its exact budget.
+The prover and the diagnostic command use the same rays and kernel proofs. -/
+private def accountCertificates (postings : Array LedgerPosting) : TacticM (Array LedgerCycle) := do
   let mut atoms : LedgerAtoms := {}
   let mut entries := #[]
-  for h in bounds do
+  for posting in postings do
+    let h := posting.bound
     let args := (← inferType h).getAppArgs
     let q := args[args.size - 2]!
     let (entry, st) ← (ledgerQuantity q (← mkProjection h `nonzero)).run atoms
     atoms := st
     entries := entries.push entry
   let matrix := entries.map fun e => (Array.range atoms.values.size).map e.exponent
-  let cycles := ledgerCycles matrix
-  if cycles.isEmpty then return g
-  let env ← ledgerUnits ((← inferType bounds[0]!).getArg! 0) atoms
-  let mut g := g
-  for weights in cycles do
+  let weights := ledgerCycles matrix
+  if weights.isEmpty then return #[]
+  let env ← ledgerUnits ((← inferType postings[0]!.bound).getArg! 0) atoms
+  let mut cycles := #[]
+  for ws in weights do
     let mut product? : Option (Expr × Laurent) := none
-    for ((bound, entry), w) in (bounds.zip entries).zip weights do
+    let mut legs := #[]
+    for ((posting, entry), w) in (postings.zip entries).zip ws do
       if w == 0 then continue
+      legs := legs.push (posting, w)
+      let bound := posting.bound
       let (b, e) ← if w == 1 then pure (bound, entry) else do
         pure (← mkAppM `Kernel.Ledger.LedgerBound.pow #[bound, mkNatLit w], Laurent.pow entry w)
       product? ← match product? with
@@ -2476,30 +2782,102 @@ private def settleAccount (bounds : Array Expr) (g : MVarId) : TacticM MVarId :=
         | some (p,s) => do
           pure (some (← mkAppM `Kernel.Ledger.LedgerBound.mul #[p,b], Laurent.mul s e))
     if let some (bound, e) := product? then
-      -- Definitional reduction checks every signed exponent against zero. The
-      -- field theorem reconstructs the same expression as the powered bound.
       let balance ← mkAppM ``laurentBalance #[env, quoteLaurent e, ← mkEqRefl (toExpr true)]
       let paid ← mkAppM `Kernel.Ledger.LedgerBound.closed #[bound, balance]
-      let (_, next) ← g.note `_ton_ledger paid
-      g := next
-  return g
+      cycles := cycles.push ⟨paid, legs⟩
+  return cycles
+
+/-- Enumerate a concrete list with structural membership proofs. A symbolic
+tail stays opaque; no decidable equality on the index type is required. -/
+private partial def ledgerListMembers (xs : Expr) : MetaM (Array (Expr × Expr)) := do
+  let xs := xs.consumeMData.headBeta
+  unless xs.isAppOfArity ``List.cons 3 do return #[]
+  let x := xs.getArg! 1
+  let tail := xs.getArg! 2
+  let first ← mkAppOptM ``List.mem_cons_self #[none, x, tail]
+  let mut members := #[(x, first)]
+  for (a, mem) in ← ledgerListMembers tail do
+    members := members.push (a, ← mkAppM ``List.mem_cons_of_mem #[x, mem])
+  return members
+
+private def ledgerPostings (d : LocalDecl) : TacticM (Array LedgerPosting) := do
+  let label := d.userName.eraseMacroScopes
+  if let some h ← asLedgerBound? d.toExpr d.type then return #[⟨label, h⟩]
+  unless d.type.isForall && d.type.getForallBody.isAppOf `Kernel.Ledger.LedgerBound do return #[]
+  forallTelescope d.type fun xs _ => do
+    let #[i, mem] := xs | return #[]
+    let m ← inferType mem
+    unless m.isAppOfArity ``Membership.mem 5 && m.getArg! 4 == i do return #[]
+    let mut entries := #[]
+    for (x, proof) in ← ledgerListMembers (m.getArg! 3) do
+      let h := mkApp2 d.toExpr x proof
+      if let some bound ← asLedgerBound? h (← inferType h) then
+        entries := entries.push ⟨label.appendIndexAfter (entries.size + 1), bound⟩
+    return entries
+
+private def ledgerGroups (pooled : Array LedgerPosting := #[]) : TacticM (Array (Expr × Array LedgerPosting)) := do
+  let mut all := #[]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do all := all ++ (← ledgerPostings d)
+  all := all ++ pooled
+  let mut groups : Array (Expr × Array LedgerPosting) := #[]
+  let counts := all.foldl (init := ({} : Std.HashMap Name Nat)) fun counts p =>
+    counts.insert p.label (counts.getD p.label 0 + 1)
+  for (posting, index) in all.zipIdx do
+    let args := (← inferType posting.bound).getAppArgs
+    let account := args[args.size - 3]!
+    let ambiguous := counts.getD posting.label 0 > 1
+    let posting := if ambiguous then { posting with label := Name.mkSimple s!"posting #{index+1}" } else posting
+    let mut group := groups.size
+    for i in [:groups.size] do
+      if ← withReducible (isDefEq groups[i]!.1 account) then
+        group := i
+        break
+    if group == groups.size then groups := groups.push (account, #[posting])
+    else groups := groups.modify group fun (a, bs) => (a, bs.push posting)
+  return groups
+
+/-- When a list is abstract, its supplied product equation certifies one traversal
+of each occurrence. No numerical minimality claim can be made for an unknown list. -/
+private def ledgerBatch? (d : LocalDecl) : TacticM (Option (Name × Expr × Expr)) := do
+  unless d.type.isForall && d.type.getForallBody.isAppOf `Kernel.Ledger.LedgerBound do return none
+  forallTelescope d.type fun xs body => do
+    let #[i, mem] := xs | return none
+    let m ← inferType mem
+    unless m.isAppOfArity ``Membership.mem 5 do return none
+    let places := m.getArg! 3
+    unless ← isDefEq (m.getArg! 4) i do return none
+    let args := body.getAppArgs
+    let a := args[args.size - 3]!
+    if a.containsFVar i.fvarId! || a.containsFVar mem.fvarId! then return none
+    let y ← mkLambdaFVars #[i] args[args.size - 2]!
+    let c ← mkLambdaFVars #[i] args.back!
+    try
+      let nfl ← mkAppM `Kernel.Ledger.NoFreeLunch #[places, y, c, d.toExpr]
+      let (guards, _, _) ← forallMetaTelescope (← inferType nfl)
+      let #[balance] := guards | return none
+      let ty ← inferType balance
+      for fact in ← getLocalHyps do
+        let mut eq := fact
+        unless ← withReducible (isDefEq (← inferType eq) ty) do
+          unless (← inferType eq).isAppOf ``Eq do continue
+          eq ← mkAppM ``Eq.symm #[fact]
+          unless ← withReducible (isDefEq (← inferType eq) ty) do continue
+        return some (d.userName.eraseMacroScopes, places, mkApp nfl eq)
+    catch _ => pure ()
+    return none
 
 private def settleLedgerCycles : TacticM Unit := withMainContext do
-  let mut groups : Array (Expr × Array Expr) := #[]
-  for d in ← getLCtx do
-    if d.isImplementationDetail then continue
-    if let some h ← asLedgerBound? d.toExpr d.type then
-      let args := (← inferType h).getAppArgs
-      let account := args[args.size - 3]!
-      let mut group := groups.size
-      for i in [:groups.size] do
-        if ← withReducible (isDefEq groups[i]!.1 account) then
-          group := i
-          break
-      if group == groups.size then groups := groups.push (account, #[h])
-      else groups := groups.modify group fun (a, bs) => (a, bs.push h)
   let mut g ← getMainGoal
-  for (_, bounds) in groups do g ← settleAccount bounds g
+  for (_, postings) in ← ledgerGroups do
+    for cycle in ← accountCertificates postings do
+      let (_, next) ← g.note `_ton_ledger cycle.paid
+      g := next
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do
+      if let some (_, _, paid) ← ledgerBatch? d then
+        let (_, next) ← g.note `_ton_batch paid
+        g := next
   setGoals [g]
 
 /-- Apply separately registered pair-settlement laws, including rules for external records. -/
@@ -2541,6 +2919,130 @@ private def settleLedgerPairs : TacticM Unit := withMainContext do
         catch _ => restoreState saved
   setGoals [g]
 
+/-- Extract the lists actually billed by the target. An unrestricted family
+of local bounds can be pooled at each of these lists. -/
+private def billedPlaces (target : Expr) : MetaM (Array Expr) := do
+  let lists ← IO.mkRef #[]
+  target.forEach fun e => do
+    let places? := if e.isAppOfArity `Kernel.Operators.listSum 5 then some e.appArg!
+      else if e.isAppOfArity `Kernel.Ledger.Account.overPlaces 7 then some (e.getArg! 5)
+      else none
+    if let some places := places? then
+      unless places.hasLooseBVars || (← lists.get).contains places do lists.modify (·.push places)
+  return ← lists.get
+
+/-- Turn a place-indexed certificate into an ordinary bound on the pooled
+account, retaining the same multiplicative quantity for cycle settlement. -/
+private def poolFamily (fact : Expr) (places : Expr) : TacticM Expr := do
+  forallTelescope (← inferType fact) fun args result => do
+    unless args.size == 1 || args.size == 2 do throwError "expected local bounds indexed by place"
+    let i := args[0]!
+    let mem ← mkAppM ``Membership.mem #[places, i]
+    if args.size == 2 then
+      unless ← withReducible (isDefEq mem (← inferType args[1]!)) do throwError "different place list"
+    let mut bound := mkAppN fact args
+    if result.isAppOfArity ``LE.le 4 && (result.getArg! 2).isAppOf `Kernel.Ledger.UltrametricNorm.norm then
+      let norm := result.getArg! 2
+      bound ← mkAppM `Kernel.Ledger.UltrametricNorm.ledgerBound_of_norm_le
+        #[norm.appFn!.appArg!, ← fieldUnit norm.appArg!, bound]
+    else if !result.isAppOf `Kernel.Ledger.LedgerBound then
+      let some b ← asLedgerBound? bound result | throwError "expected a posting or a local bound"
+      bound := b
+    let bs := (← inferType bound).getAppArgsN 3
+    let q := bs[1]!
+    if i.occurs q then throwError "the pooled quantity must be independent of the place"
+    let v ← mkLambdaFVars #[i] bs[0]!
+    let c ← mkLambdaFVars #[i] bs[2]!
+    let localBounds ← if args.size == 2 then mkLambdaFVars args bound else
+      withLocalDeclD `hi mem fun hi => mkLambdaFVars #[i, hi] bound
+    try
+      return ← mkAppM `Kernel.Ledger.LedgerBound.overPlaces #[places, v, c, ← fieldUnit q, localBounds]
+    catch _ =>
+      if args.size == 1 then
+        try return ← mkAppM `Kernel.Ledger.LedgerBound.overPlaces_all #[places, v, c, ← mkLambdaFVars #[i] bound]
+        catch _ => pure ()
+      let nonempty ← mkAppM ``Ne #[places, ← mkListLit (← inferType i) []]
+      return ← withLocalDeclD `hne nonempty fun hne => do
+        mkLambdaFVars #[hne] (← mkAppM `Kernel.Ledger.LedgerBound.overPlaces_nonempty
+          #[places, v, c, hne, localBounds])
+
+/-- A cycle can close even if the selected list is empty. Use its zero
+budgets in that branch before taking a unit witness from a nonempty pool. -/
+private def dischargePoolNonempty (g : MVarId) (places proof : Expr) : TacticM (MVarId × Expr) := g.withContext do
+  let type ← inferType proof
+  let .forallE _ premise _ _ := type | return (g, proof)
+  let hne ← mkFreshExprSyntheticOpaqueMVar premise
+  try
+    hne.mvarId!.assumption
+    return (g, mkApp proof (← instantiateMVars hne))
+  catch _ => pure ()
+  if places.isAppOfArity ``List.cons 3 then
+    return (g, mkApp proof (← mkAppM ``List.cons_ne_nil #[places.getArg! 1, places.getArg! 2]))
+  unless (← orderRelation? (← g.getType)).isSome do throwError "empty pool requires a separate unit witness"
+  let some (_, list, nil) ← matchNe? premise | throwError "expected a nonempty list premise"
+  let (empty, nonempty) ← g.byCases (← mkEq list nil) `_ton_places_empty
+  let originalGoals ← getGoals
+  setGoals [empty.mvarId]
+  let sum := mkIdent `Kernel.Operators.listSum
+  let h := mkIdent `_ton_places_empty
+  evalTactic (← `(tactic| simp only [$h:ident, $sum:ident] <;> grind only))
+  unless (← getUnsolvedGoals).isEmpty do throwError "empty pool leaves an open budget"
+  setGoals originalGoals
+  return (nonempty.mvarId, mkApp proof (mkFVar nonempty.fvarId))
+
+/-- Assemble a concrete list directly from its entries, including repeated
+places. The first covered entry supplies the unit witness for the empty tail. -/
+private partial def poolListedPlaces (v q budgets places : Expr) (nz? : Option Expr) : TacticM Expr := do
+  let places ← whnf places
+  if places.isAppOf ``List.nil then
+    let nz ← match nz? with | some h => pure h | none => fieldUnit q
+    return ← mkAppM `Kernel.Ledger.LedgerBound.overPlaces_nil #[v, nz]
+  unless places.isAppOfArity ``List.cons 3 do throwError "not a concrete place list"
+  let i := places.getArg! 1
+  let bound ← mkAppM `Kernel.Ledger.LedgerBound #[mkApp v i, q, mkApp budgets i]
+  let head ← mkFreshExprSyntheticOpaqueMVar bound
+  matchOriginalLaw head.mvarId!
+  let proof ← instantiateMVars head
+  let tail ← poolListedPlaces v q budgets places.appArg! (some (← mkProjection proof `nonzero))
+  return ← mkAppM `Kernel.Ledger.LedgerBound.overPlaces_cons #[proof, tail]
+
+private def poolLocalLedgerBounds : TacticM Unit := withMainContext do
+  let mut g ← getMainGoal
+  let target ← g.getType
+  unless (target.find? fun e => e.isConstOf `Kernel.Operators.listSum ||
+    e.isConstOf `Kernel.Ledger.Account.overPlaces).isSome do return
+  let lists ← billedPlaces target
+  for h in ← getLocalHyps do
+    let ty ← inferType h
+    unless ty.isForall && ((ty.getForallBody.isAppOf `Kernel.Ledger.LedgerBound) ||
+      (ty.getForallBody.find? fun e => e.isConstOf `Kernel.Ledger.UltrametricNorm.norm ||
+        e.isConstOf `Kernel.Ledger.Account.post).isSome) do continue
+    for places in lists do
+      let saved ← saveState
+      try
+        let conditional ← poolFamily h places
+        let (next, h') ← dischargePoolNonempty g places conditional
+        if ← next.withContext (do isDefEq target (← inferType h')) then
+          next.assign h'
+          replaceMainGoal []
+          return
+        let (_, pooled) ← next.withContext <| next.note `_ton_pooled h'
+        g := pooled
+      catch _ => restoreState saved
+  if target.isAppOf `Kernel.Ledger.LedgerBound then
+    let bs := target.getAppArgsN 3
+    let A := bs[0]!
+    let c := bs[2]!
+    if A.isAppOf `Kernel.Ledger.Account.overPlaces && c.isAppOf `Kernel.Operators.listSum then
+      try
+        let proof ← poolListedPlaces A.appArg! bs[1]! c.appFn!.appArg! A.appFn!.appArg! none
+        if ← isDefEq target (← inferType proof) then
+          g.assign proof
+          replaceMainGoal []
+          return
+      catch _ => pure ()
+  replaceMainGoal [g]
+
 private def finishWithLaws : TacticM Unit := do
   try closeLaurentEquality; return catch _ => pure ()
   settleLedgerCycles
@@ -2572,12 +3074,30 @@ private def finishWithLaws : TacticM Unit := do
 
 syntax (name := tonProveTac) "ton_prove" (" using " "[" term,* "]")? : tactic
 
+/-- Transport a positive monomial comparison to its additive logarithmic scale
+    and certify the resulting combination of the available scalar constraints. -/
+elab "ton_scale" : tactic => do
+  -- The base disappears at exponent zero, so its sign is irrelevant.
+  evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only
+    [Lean.Grind.Semiring.pow_zero, Lean.Grind.Field.zpow_zero] at *))
+  if (← getGoals).isEmpty then return
+  tryOrderTransport (do
+    evalTactic (← `(tactic| try assumption))
+    unless (← getUnsolvedGoals).isEmpty do solveGoalRec none
+    setGoals []) (logScale := true)
+
 @[tactic tonProveTac]
 def evalTonProve : Tactic := fun stx => do
   if ← closeReflexive? then return
+  if stx[1].isNone && (← withMainContext do
+      return (← getLCtx).any (fun d => !d.isImplementationDetail && mentionsConst d.type `Kernel.Ledger.LogScale.log)) then
+    let original ← saveState
+    try evalTactic (← `(tactic| ton_scale)); return catch _ => restoreState original
   if stx[1].isNone then
     if ← closeClosedDecidable? then return
   if stx[1].isNone then
+    poolLocalLedgerBounds
+    if (← getGoals).isEmpty then return
     try settleLedgerCycles catch _ => pure ()
     exposeRecordPremises
   let unfolded ← saveState
@@ -2641,7 +3161,7 @@ initialize registerBuiltinAttribute {
 }
 
 declare_syntax_cat tonGiven
-syntax "(" ident " : " term ")" : tonGiven
+syntax (name := tonNamedGiven) "(" ident " : " term ")" : tonGiven
 syntax "(" term ")" : tonGiven
 
 private def tonGivenToBinder : TSyntax `tonGiven → MacroM (TSyntax `Lean.Parser.Term.bracketedBinder)
@@ -2684,11 +3204,234 @@ macro_rules
   | `($mods:declModifiers claim $name:ident $binders:bracketedBinder* given $gs:tonGiven* : $ty:term) =>
     `($mods:declModifiers law $name $binders* given $gs* : $ty)
 
+private structure LedgerComparison where
+  scale : Rat
+  residue : ToNProver.Bag
+  denom : Nat
+
+/-- Positive rescaling is allowed for a weak order. Choose the scale canceling
+the most terms. Every improvement on the initial scale must cancel a monomial,
+so its scale must be the ratio of two coefficients in the common support. -/
+private def compareLedgerBudgets (goal net : ToNProver.Bag) (dg dn : Nat) : LedgerComparison := Id.run do
+  let mut ratios : List Rat := [1]
+  for (cg, m) in goal do
+    if let some (cn, _) := net.find? (fun t => t.2 == m) then
+      let r := (cg * dn : Rat) / (cn * dg : Rat)
+      if r > 0 && !ratios.contains r then ratios := ratios ++ [r]
+  let difference := fun (r : Rat) =>
+    let denom := dg * dn * r.den
+    let bag := bagAdd (bagScaleInt (dn * r.den : Nat) goal) (bagScaleInt (-(r.num * dg)) net)
+    let gcd := bagGcd denom bag
+    LedgerComparison.mk r (bagDivInt gcd bag) (denom / gcd)
+  let mut best := difference 1
+  for r in ratios do
+    let comparison := difference r
+    if comparison.residue.length < best.residue.length then best := comparison
+  return best
+
+private def ledgerPolynomial (atoms : Array Expr) (bag : ToNProver.Bag) (denom : Nat) :
+    MetaM MessageData := do
+  if bag.isEmpty then return m!"0"
+  let mut terms := #[]
+  for (c, monom) in bag do
+    let factors := monom.map fun i => m!"{atoms[i]!}"
+    let absolute := ((c.natAbs : Rat) / (denom : Rat))
+    let coeff := if monom.isEmpty || absolute != 1 then [m!"{absolute}"] else []
+    let term := MessageData.joinSep (coeff ++ factors) m!" * "
+    terms := terms.push (if terms.isEmpty then (if c < 0 then m!"-{term}" else term)
+      else if c < 0 then m!" − {term}" else m!" + {term}")
+  return MessageData.joinSep terms.toList m!""
+
+private structure LedgerBudget where
+  polynomial : ToNProver.Bag
+  denom : Nat
+  legs : Nat
+  total : Nat
+  heading : MessageData
+  deriving Inhabited
+
+/-- Subtract independent primitive circuits while each subtraction eliminates
+another term in the remaining inequality. The reported scales and signed
+polynomial retain an exact identity even when more than one circuit is needed. -/
+private def explainLedgerBudgets (goal : ToNProver.Bag) (denom : Nat) (atoms : Array Expr)
+    (budgets : Array LedgerBudget) : MetaM MessageData := do
+  if budgets.isEmpty then return m!"no zero-sum cycle in the supplied postings"
+  let mut bag := goal
+  let mut dg := denom
+  let mut selected := #[]
+  let mut used := #[]
+  let mut scales := #[]
+  for _ in [:budgets.size] do
+    let mut best : Option (List Nat × Nat × LedgerComparison) := none
+    for i in [:budgets.size] do
+      if used.contains i then continue
+      let b := budgets[i]!
+      let diff := compareLedgerBudgets bag b.polynomial dg b.denom
+      let score := [diff.residue.length, b.legs, b.total]
+      if best.all (fun candidate => decide (score < candidate.1)) then best := some (score, i, diff)
+    let some (_, i, diff) := best | break
+    if !selected.isEmpty && diff.residue.length >= bag.length then break
+    let b := budgets[i]!
+    used := used.push i
+    scales := scales.push diff.scale
+    selected := selected.push m!"{b.heading}\n  net cycle budget ≥ 0: {← ledgerPolynomial atoms b.polynomial b.denom}"
+    bag := diff.residue
+    dg := diff.denom
+  let polynomial ← ledgerPolynomial atoms bag dg
+  let residual := if selected.size == 1 then
+      m!"target gap − {scales[0]!} × net cycle budget: {polynomial}"
+    else
+      m!"target gap − weighted cycle budgets (scales {scales.toList}): {polynomial}"
+  return m!"{MessageData.joinSep selected.toList m!"\n  "}\n  {residual}"
+
+private def ledgerOrder? (ty : Expr) : TacticM (Option OrderRelation) := do
+  if ty.isAppOf `Kernel.Ledger.LedgerBound then
+    let args := ty.getAppArgs
+    let a := args[args.size - 3]!
+    let q := args[args.size - 2]!
+    let post ← mkAppM `Kernel.Ledger.Account.post #[a, q]
+    let mut thms : SimpTheorems := {}
+    thms ← thms.addConst `Kernel.Ledger.Account.post_one
+    let (result, _) ← simp post (← Simp.mkContext (simpTheorems := #[thms]))
+    return some { lower := result.expr, upper := args.back!, strict := false }
+  orderRelation? ty
+
+/-- Pool without adding assumptions to the diagnostic context. A conditional
+bound can be used only with an original nonempty-list certificate. -/
+private def diagnosticPools (target : Expr) : TacticM (Array LedgerPosting) := do
+  let places ← billedPlaces target
+  if places.isEmpty then return #[]
+  let mut pooled := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail || !d.type.isForall then continue
+    for xs in places do
+      let saved ← saveState
+      try
+        let mut bound ← poolFamily d.toExpr xs
+        if let .forallE _ premise _ _ := ← inferType bound then
+          let guard ← mkFreshExprMVar premise
+          if xs.isAppOfArity ``List.cons 3 then
+            guard.mvarId!.assign (← mkAppM ``List.cons_ne_nil #[xs.getArg! 1, xs.getArg! 2])
+          else guard.mvarId!.assumption
+          bound := mkApp bound (← instantiateMVars guard)
+        let some proved ← asLedgerBound? bound (← inferType bound) | throwError "expected pooled posting"
+        pooled := pooled.push ⟨d.userName.eraseMacroScopes, proved⟩
+      catch _ => restoreState saved
+  return pooled
+
+/-- Diagnose in the original context, before record expansion duplicates the
+postings. Try the actual ledger prover first: a tax constrained to zero, for
+example, does not give a counterexample to the tax-free inequality. -/
+private def inspectLedgerResidue : TacticM Bool := withMainContext do
+  let g ← getMainGoal
+  let ty := relationHead (← instantiateMVars (← g.getType))
+  let groups ← ledgerGroups (← diagnosticPools ty)
+  let mut batches := #[]
+  for d in ← getLCtx do
+    unless d.isImplementationDetail do
+      if let some batch ← ledgerBatch? d then batches := batches.push batch
+  if groups.isEmpty && batches.isEmpty && !ty.isAppOf `Kernel.Ledger.LedgerBound then return false
+  let some rel ← ledgerOrder? ty | return false
+  let saved ← saveState
+  try
+    evalTactic (← `(tactic| ton_ledger))
+    unless (← getUnsolvedGoals).isEmpty do throwError "open ledger goal"
+    let proof ← instantiateMVars (mkMVar g)
+    if proof.hasExprMVar then throwError "incomplete ledger proof"
+    let closed ← mkLambdaFVars ((← getLCtx).getFVarIds.map mkFVar) proof
+    unless (Lean.Kernel.check (← getEnv) {} closed).isOk do throwError "invalid ledger proof"
+    logInfo "#ton_residue: certified by ton_ledger"
+    return true
+  catch _ => restoreState saved
+  if ty.isAppOf `Kernel.Ledger.LedgerBound then
+    let args := ty.getAppArgs
+    let quantity := args[args.size - 2]!
+    let zero ← mkNumeral (← inferType quantity) 0
+    if ← withReducible (isDefEq quantity zero) then
+      let carrier ← inferType rel.upper
+      let z ← mkNumeral carrier 0
+      let bounds := groups.flatMap (fun group => group.2.map (·.bound))
+      let witness? ← ledgerWitness? g { lower := z, upper := z, strict := true } bounds
+      let evidence := witness?.getD m!"no concrete model of the premises verified"
+      logInfo m!"#ton_residue (ledger): the required nonzero quantity is zero ({quantity} = 0)\n  {evidence}"
+      setGoals []
+      return true
+    -- A covered quantity can still fail the other field of LedgerBound. Check
+    -- coverage independently before attributing the failure to a budget gap.
+    let saved ← saveState
+    let covered ← try
+      let coverage ← mkFreshExprMVar (← mkAppM ``LE.le #[rel.lower, rel.upper])
+      setGoals [coverage.mvarId!]
+      evalTactic (← `(tactic| ton_ledger))
+      let proof ← instantiateMVars coverage
+      let ok := !proof.hasExprMVar && (← getUnsolvedGoals).isEmpty
+      let closed ← mkLambdaFVars ((← getLCtx).getFVarIds.map mkFVar) proof
+      pure (ok && (Lean.Kernel.check (← getEnv) {} closed).isOk)
+    catch _ => pure false
+    restoreState saved
+    if covered then
+      let bounds := groups.flatMap (fun group => group.2.map (·.bound))
+      let evidence ← if ← isScalar (← inferType quantity) then do
+        let square ← mkAppM ``HMul.hMul #[quantity, quantity]
+        let model ← ledgerWitness? g { lower := zero, upper := square, strict := true } bounds
+        pure (model.getD m!"no concrete zero-quantity model verified")
+      else pure m!"no concrete zero-quantity model verified"
+      logInfo m!"#ton_residue (ledger): the posting is covered; unresolved nonzero obligation: {quantity} ≠ 0\n  {evidence}"
+      setGoals []
+      return true
+  let source ← mkAppM ``HSub.hSub #[rel.upper, rel.lower]
+  let ((goal, dg), initial) ← (reifyScalar source).run { carrier := ← inferType source }
+  let mut st := initial
+  let mut budgets : Array LedgerBudget := #[]
+  let mut bounds := #[]
+  let quoteBudget := fun (paid : Expr) (length weight : Nat) (heading : MessageData) (state : ReifyState) => do
+    let some budget ← orderRelation? (← inferType paid) | return (none, state)
+    unless ← isDefEq (← inferType budget.upper) state.carrier do return (none, state)
+    let ((net, dn), state) ← (reifyScalar budget.upper).run state
+    return (some (LedgerBudget.mk (compileS net) dn length weight heading), state)
+  for (_, postings) in groups do
+    bounds := bounds ++ postings.map (·.bound)
+    for cycle in ← accountCertificates postings do
+      let mut labels := #[]
+      let mut factors := #[]
+      let mut total := 0
+      for (posting, w) in cycle.legs do
+        labels := labels.push m!"{posting.label} × {w}"
+        let args := (← inferType posting.bound).getAppArgs
+        let quantity := args[args.size - 2]!
+        factors := factors.push (if w == 1 then m!"({quantity})" else m!"({quantity})^{w}")
+        total := total + w
+      let heading := m!"support-minimal zero-sum cycle: {MessageData.joinSep labels.toList m!", "}\n  {MessageData.joinSep factors.toList m!" * "} = 1"
+      let (budget, next) ← quoteBudget cycle.paid cycle.legs.size total heading st
+      st := next
+      if let some b := budget then budgets := budgets.push b
+  for (label, places, paid) in batches do
+    let heading := m!"certified NoFreeLunch traversal: {label}, once per occurrence in {places} (supplied product = 1)"
+    let count := (← ledgerListMembers places).size
+    let length := if count > 0 then count else bounds.size + 1
+    let (budget, next) ← quoteBudget paid length length heading st
+    st := next
+    if let some b := budget then budgets := budgets.push b
+  let (constraints, normalized) ← (collectAllConstraints none).run st
+  let equations := constraints.map (·.gBag)
+  let (s, rem, _) := reduceModIdeal (compileS goal) equations
+  let reducedBudgets := budgets.map fun b =>
+    let (scale, poly, _) := reduceModIdeal b.polynomial equations
+    { b with polynomial := poly, denom := b.denom * scale }
+  let msg ← explainLedgerBudgets rem (dg*s) normalized.atoms reducedBudgets
+  let targetMsg ← ledgerPolynomial normalized.atoms rem (dg*s)
+  let witness? ← ledgerWitness? g rel bounds
+  let evidence := witness?.getD m!"no concrete counterexample verified"
+  logInfo m!"#ton_residue (ledger): {msg}\n  target gap (upper − lower): {targetMsg}\n  {evidence}"
+  setGoals []
+  return true
+
 /-- Internal diagnostic tactic used by `#ton_residue` — prints exact physical remainder without failing! -/
 syntax (name := tonResidueTac) "ton_residue_inspect" : tactic
 
 @[tactic tonResidueTac]
 def evalTonResidueInspect : Tactic := fun _ => do
+  if ← inspectLedgerResidue then return
   exposeRecordPremises
   normalizeQuatAndUnfold
   evalTactic (← `(tactic| try dsimp only))
@@ -2765,15 +3508,20 @@ syntax (name := tonResidueCmd0)
 syntax (name := tonResidueCmd1)
   "#ton_residue" (ppSpace bracketedBinder)* " given" (ppSpace tonGiven)+ " : " term : command
 
+/-- Named transaction hypotheses identify diagnostic postings even when the target
+expression does not mention their proof names. -/
+@[unused_variables_ignore_fn] private def residuePostingLabels : Lean.Linter.IgnoreFunction :=
+  fun _ stack _ => stack.any (fun (s, i) => s.isOfKind ``tonNamedGiven && i == 1) &&
+    stack.any (fun (s, _) => s.isOfKind ``tonResidueCmd1)
+
 private def runTonResidueProp (propStx : TSyntax `term) : CommandElabM Unit := do
   runTermElabM fun _ => do
     let propExpr ← Term.elabType propStx
     Term.synthesizeSyntheticMVarsNoPostponing
     let propExpr ← instantiateMVars propExpr
-    let mv ← mkFreshExprMVar propExpr
-    let _ ← Tactic.run mv.mvarId! do
-      evalTactic (← `(tactic| intros))
-      evalTactic (← `(tactic| ton_residue_inspect))
+    forallTelescope propExpr fun _ target => do
+      let mv ← mkFreshExprMVar target
+      let _ ← Tactic.run mv.mvarId! (evalTactic (← `(tactic| ton_residue_inspect)))
 
 @[command_elab tonResidueCmd0]
 def elabTonResidueCmd0 : CommandElab := fun stx => do

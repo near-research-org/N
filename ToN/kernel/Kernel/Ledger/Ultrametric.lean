@@ -64,6 +64,11 @@ namespace UltrametricNorm
   · intro h
     rw [h, v.norm_zero]
 
+@[ton_law] theorem norm_pos {x : K} (hx : x ≠ 0) : 0 < v.norm x := by
+  have hn : v.norm x ≠ 0 := fun e => hx ((v.norm_eq_zero_iff x).mp e)
+  have := v.norm_nonneg x
+  grind only
+
 @[ton_law] theorem norm_nat_le_one (n : Nat) : v.norm (n : K) ≤ 1 := by
   induction n with
   | zero => rw [Semiring.natCast_zero, v.norm_zero]; grind only

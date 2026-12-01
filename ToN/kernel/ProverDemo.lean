@@ -147,6 +147,26 @@ law three_place_round_trip (A : Account Rat Rat) (a b c cost₁ cost₂ cost₃ 
           (LedgerBound A (c / a) cost₃) :
     -cost₁ ≤ cost₂ + cost₃
 
+-- The outward leg runs twice in both cells. Dropping tax from the budget
+-- and doubling the requested payout produce different deficits.
+#ton_residue (A : Account Rat Rat) (𝔷 : Nat → Rat) (θ : Nat)
+    (h_main m rem tax fees : Rat)
+    given (outward : LedgerBound A (𝔷 θ / 𝔷 1) (h_main - m * rem))
+          (returning : LedgerBound A ((𝔷 1)² / (𝔷 θ)²) (2 * (tax + fees - h_main))) :
+    m * rem ≤ fees
+
+#ton_residue (A : Account Rat Rat) (𝔷 : Nat → Rat) (θ : Nat)
+    (h_main m rem tax fees : Rat)
+    given (outward : LedgerBound A (𝔷 θ / 𝔷 1) (h_main - m * rem))
+          (returning : LedgerBound A ((𝔷 1)² / (𝔷 θ)²) (2 * (tax + fees - h_main))) :
+    2 * (m * rem) ≤ tax + fees
+
+-- Omitting the third budget leaves the cost of the c/a leg uncovered.
+#ton_residue (A : Account Rat Rat) (a b c cost₁ cost₂ cost₃ : Rat)
+    given (ab : LedgerBound A (a / b) cost₁) (bc : LedgerBound A (b / c) cost₂)
+          (ca : LedgerBound A (c / a) cost₃) :
+    LedgerBound A 1 (cost₁ + cost₂)
+
 /-- A linear fee per step and a linear lower bound on that fee jointly cap squared leverage. -/
 law unit_clearinghouse (m logB logN budget x : Rat)
     given (0 ≤ m) (0 < logB) (m * logB ≤ logN)
@@ -159,6 +179,70 @@ law monomial_dominance {F : Type} [Kernel.Scalar F] [LogScale F] (a b c : F)
           (2 * LogScale.log a ≤ LogScale.log c)
           (LogScale.log a + LogScale.log b ≤ LogScale.log c) :
     a^3 * b ≤ c^2
+
+/-- The first log budget plus twice the second pays for four denominator powers. -/
+law log_quotient_dominance {F : Type} [Kernel.Scalar F] [LogScale F] (a b c d : F)
+    given (0 < a) (0 < b) (0 < c) (0 < d)
+          (3 * LogScale.log a ≤ 2 * LogScale.log c + LogScale.log d)
+          (LogScale.log b ≤ LogScale.log c + 2 * LogScale.log d) :
+    a^3 * b^2 / c^4 ≤ d^5
+
+section
+attribute [local instance] Lean.Grind.Semiring.natCast
+
+/-- The same comparison works for four independent symbolic multiplicities. -/
+law log_portfolio_dominance {F : Type} [Kernel.Scalar F] [LogScale F] (a b c d : F)
+    (p q r s : Nat)
+    given (0 < a) (0 < b) (0 < c) (0 < d)
+          ((p : F) * LogScale.log a ≤ (r : F) * LogScale.log c + LogScale.log d)
+          ((q : F) * LogScale.log b + LogScale.log d ≤ (s : F) * LogScale.log d) :
+    a^p * b^q / c^r ≤ d^s
+end
+
+/-! ## From local postings to a pooled account -/
+
+law pooled_budget {I : Type} (places : List I) (v : I → Account Rat Rat)
+    (x : Rat) (budget : I → Rat)
+    given (x ≠ 0) (∀ i ∈ places, LedgerBound (v i) x (budget i)) :
+    LedgerBound (Account.overPlaces places v) x (listSum budget places)
+
+/-- Reciprocal transactions clear across every selected place. -/
+law pooled_round_trip {I : Type} (places : List I) (v : I → Account Rat Rat)
+    (a b : Rat) (outward returning : I → Rat)
+    given (∀ i ∈ places, LedgerBound (v i) (a / b) (outward i))
+          (∀ i ∈ places, LedgerBound (v i) (b / a) (returning i)) :
+    0 ≤ listSum outward places + listSum returning places
+
+/-- A local upper bound on each ultrametric norm gives a pooled logarithmic budget. -/
+law pooled_norm_budget {I F : Type} [Kernel.Scalar F] [LogScale F] (places : List I)
+    (v : I → UltrametricNorm Rat F) (x : Rat) (cap : I → F)
+    given (x ≠ 0) (∀ i ∈ places, (v i).norm x ≤ cap i) :
+    LedgerBound (Account.overPlaces places (fun i => (v i).logAccount)) x
+      (listSum (fun i => LogScale.log (cap i)) places)
+
+/-! ## Weighted pairings and adjoints -/
+
+/-- Moving the adjoint and summing the pairings leaves a single scalar factor. -/
+law adjoint_of_scaled_sum {I F : Type} [Kernel.Scalar F] {h : Nat}
+    (w y : VecOver F h) (T : OpOver F h) (xs : List I) (u : I → VecOver F h) (c : F)
+    given (AllPos w) :
+    wDot w (opMulVec T (vecScale c (fun j => listSum (fun i => u i j) xs))) y =
+      c * listSum (fun i => wDot w (u i) (opMulVec (opAdjoint w T) y)) xs
+
+/-- The Hermitian pairing conjugates both the scalar and the adjoint's entries. -/
+law hermitian_adjoint_of_scale {F : Type} [Kernel.Scalar F] {h : Nat}
+    (c : Conjugation F) (w x y : VecOver F h) (a : F) (T : OpOver F h)
+    given (∀ i, w i ≠ 0) :
+    wHermitian c w (opMulVec T (vecScale a x)) y =
+      c.conj a * wHermitian c w x (opMulVec (opAdjoint w (fun i j => c.conj (T i j))) y)
+
+law weighted_cauchy_schwarz {F : Type} [Kernel.Scalar F] {h : Nat}
+    (w x y : VecOver F h) given (AllNonneg w) :
+    (wDot w x y)^2 ≤ wNorm2 w x * wNorm2 w y
+
+law orthogonal_norm_split {F : Type} [Kernel.Scalar F] {h : Nat}
+    (w x y : VecOver F h) given (wDot w x y = 0) :
+    wNorm2 w (vecAdd x y) = wNorm2 w x + wNorm2 w y
 
 /-! ## Spin, the ramified places, and finite projection tables -/
 
@@ -230,6 +314,15 @@ end ToNLedgerPaper
 #print axioms ToNLedgerPaper.three_place_round_trip
 #print axioms ToNLedgerPaper.unit_clearinghouse
 #print axioms ToNLedgerPaper.monomial_dominance
+#print axioms ToNLedgerPaper.log_quotient_dominance
+#print axioms ToNLedgerPaper.log_portfolio_dominance
+#print axioms ToNLedgerPaper.pooled_budget
+#print axioms ToNLedgerPaper.pooled_round_trip
+#print axioms ToNLedgerPaper.pooled_norm_budget
+#print axioms ToNLedgerPaper.adjoint_of_scaled_sum
+#print axioms ToNLedgerPaper.hermitian_adjoint_of_scale
+#print axioms ToNLedgerPaper.weighted_cauchy_schwarz
+#print axioms ToNLedgerPaper.orthogonal_norm_split
 #print axioms ToNLedgerPaper.hurwitz_radial_torque
 #print axioms ToNLedgerPaper.four_dimensional_projection_table
 #print axioms ToNLedgerPaper.hamilton_places_and_prime_norm

@@ -1,4 +1,5 @@
 import Kernel.Ledger.Accounting
+import Kernel.Ledger.Ultrametric
 
 /-!
 # Logarithmic scale comparisons
@@ -14,7 +15,7 @@ namespace Kernel.Ledger
 
 open Lean.Grind Std Kernel.Operators
 universe u v w
-attribute [local instance] Semiring.natCast
+attribute [local instance] Semiring.natCast Ring.intCast
 
 variable {K : Type u} {F : Type v} {I : Type w} [Field K] [Scalar F]
 
@@ -48,6 +49,12 @@ variable [S : LogScale F]
 
 def LogScale.log (x : F) : F := S.post x
 
+omit S in
+@[ton_law] theorem positive_power {a : F} (ha : 0 < a) (n : Nat) : 0 < a^n := by
+  induction n with
+  | zero => rw [Semiring.pow_zero]; grind only
+  | succ n ih => rw [Semiring.pow_succ]; exact OrderedRing.mul_pos ih ha
+
 @[ton_fold] theorem LogScale.log_one : log (1 : F) = 0 := S.post_one
 
 @[ton_fold] theorem LogScale.log_mul {a b : F} (ha : 0 < a) (hb : 0 < b) :
@@ -61,6 +68,18 @@ def LogScale.log (x : F) : F := S.post x
 @[ton_fold] theorem LogScale.log_pow {a : F} (ha : 0 < a) (n : Nat) :
     log (a^n) = (n : F) * log a := S.toAccount.post_pow (Preorder.ne_of_gt ha) n
 
+@[ton_fold] theorem LogScale.log_inv {a : F} (ha : 0 < a) :
+    log a⁻¹ = -log a := S.toAccount.post_inv (Preorder.ne_of_gt ha)
+
+/-- A signed multiplicity becomes a signed coefficient, including at zero. -/
+@[ton_fold] theorem LogScale.log_zpow {a : F} (ha : 0 < a) (n : Int) :
+    log (a^n) = (n : F) * log a := by
+  match n with
+  | (k : Nat) => rw [Field.zpow_natCast, Ring.intCast_natCast, log_pow ha]
+  | -(k + 1 : Nat) =>
+    rw [Field.zpow_neg, Field.zpow_natCast, log_inv (positive_power ha _),
+      log_pow ha, Ring.intCast_neg, Ring.intCast_natCast, Ring.neg_mul]
+
 @[ton_law] theorem LogScale.le_of_log_le {a b : F} (ha : 0 < a) (hb : 0 < b)
     (h : log a ≤ log b) : a ≤ b := (S.compare ha hb).mp h
 
@@ -71,14 +90,34 @@ def LogScale.log (x : F) : F := S.post x
   exact Preorder.not_ge_of_lt h ((S.compare hb ha).mpr hba)
 
 omit S in
-@[ton_law] theorem positive_power {a : F} (ha : 0 < a) (n : Nat) : 0 < a^n := by
-  induction n with
-  | zero => rw [Semiring.pow_zero]; grind only
-  | succ n ih => rw [Semiring.pow_succ]; exact OrderedRing.mul_pos ih ha
+@[ton_law] theorem positive_inverse {a : F} (ha : 0 < a) : 0 < a⁻¹ :=
+  Field.IsOrdered.inv_pos_iff.mpr ha
+
+omit S in
+@[ton_law] theorem positive_zpow {a : F} (ha : 0 < a) (n : Int) : 0 < a^n := by
+  match n with
+  | (k : Nat) => rw [Field.zpow_natCast]; exact positive_power ha k
+  | -(k + 1 : Nat) =>
+    rw [Field.zpow_neg, Field.zpow_natCast]
+    exact positive_inverse (positive_power ha _)
 
 omit S in
 @[ton_law] theorem positive_quotient {a b : F} (ha : 0 < a) (hb : 0 < b) : 0 < a/b := by
   rw [Field.div_eq_mul_inv]
   exact OrderedRing.mul_pos ha (Field.IsOrdered.inv_pos_iff.mpr hb)
+
+/-- The logarithm of a multiplicative local norm is an additive posting. -/
+def UltrametricNorm.logAccount (v : UltrametricNorm K F) : Account K F where
+  post x := LogScale.log (v.norm x)
+  post_one := by rw [v.norm_one, LogScale.log_one]
+  post_mul {x y} hx hy := by
+    rw [v.norm_mul, LogScale.log_mul (v.norm_pos hx) (v.norm_pos hy)]
+
+/-- Convert a bound on a nonzero quantity's local norm to a log budget. -/
+@[ton_law] theorem UltrametricNorm.ledgerBound_of_norm_le (v : UltrametricNorm K F)
+    {x : K} {cap : F} (hx : x ≠ 0) (h : v.norm x ≤ cap) :
+    LedgerBound v.logAccount x (LogScale.log cap) := by
+  have pos := v.norm_pos hx
+  exact ⟨hx, (S.compare pos (by grind only : 0 < cap)).mpr h⟩
 
 end Kernel.Ledger

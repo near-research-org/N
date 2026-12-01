@@ -400,8 +400,8 @@ theorem opComp_mulVec (A B : OpOver F h) (v : VecOver F h) :
 
 end RingComposition
 
-section InnerProducts
-variable [Scalar F]
+section BilinearForms
+variable [CommRing F]
 
 @[ton_law] theorem opMulVec_add (T : OpOver F h) (u v : VecOver F h) :
     opMulVec T (vecAdd u v) = vecAdd (opMulVec T u) (opMulVec T v) := by
@@ -437,6 +437,191 @@ theorem wDot_symm (w u v : VecOver F h) : wDot w u v = wDot w v u :=
 
 @[ton_law] theorem wDot_zero_right (w u : VecOver F h) : wDot w u vecZero = 0 := by
   simp only [wDot, vecZero, constVec, Semiring.mul_zero, finSum_zero]
+
+@[ton_fold] theorem wDot_zero_left (w v : VecOver F h) : wDot w vecZero v = 0 :=
+  (wDot_symm ..).trans (wDot_zero_right ..)
+
+@[ton_fold] theorem wDot_listSum_left {I : Type v} (w : VecOver F h)
+    (u : I → VecOver F h) (v : VecOver F h) (xs : List I) :
+    wDot w (fun j => listSum (fun i => u i j) xs) v = listSum (fun i => wDot w (u i) v) xs := by
+  induction xs with
+  | nil => exact wDot_zero_left w v
+  | cons i xs ih =>
+    change wDot w (vecAdd (u i) _) v = wDot w (u i) v + _
+    rw [wDot_add_left, ih]
+
+@[ton_fold] theorem wDot_listSum_right {I : Type v} (w u : VecOver F h)
+    (v : I → VecOver F h) (xs : List I) :
+    wDot w u (fun j => listSum (fun i => v i j) xs) = listSum (fun i => wDot w u (v i)) xs := by
+  induction xs with
+  | nil => exact wDot_zero_right w u
+  | cons i xs ih =>
+    change wDot w u (vecAdd (v i) _) = wDot w u (v i) + _
+    rw [wDot_add_right, ih]
+
+/-- Entrywise balance is sufficient to move an operator across the pairing,
+including pairings with zero weights. -/
+@[ton_law] theorem wDot_move {w : VecOver F h} {T S : OpOver F h}
+    (balance : ∀ i j, w i * T i j = w j * S j i) (x y : VecOver F h) :
+    wDot w (opMulVec T x) y = wDot w x (opMulVec S y) := by
+  unfold wDot opMulVec
+  calc
+    _ = finSum (fun i => finSum (fun j => (w i * T i j) * x j * y i)) := by
+      apply finSum_congr
+      intro i
+      calc
+        _ = (w i * y i) * finSum (fun j => T i j * x j) := by grind only
+        _ = _ := by
+          rw [← finSum_scale]
+          exact finSum_congr fun j => by grind only
+    _ = finSum (fun j => finSum (fun i => (w i * T i j) * x j * y i)) := finSum_swap _
+    _ = _ := by
+      apply finSum_congr
+      intro j
+      rw [← finSum_scale]
+      exact finSum_congr fun i => by rw [balance]; grind only
+
+/-- An involutive scalar conjugation. For a Hermitian pairing the weights
+are fixed by this map. The pairing is conjugate-linear in its first slot. -/
+structure Conjugation (F : Type u) [CommRing F] where
+  conj : F → F
+  map_zero : conj 0 = 0
+  map_add : ∀ x y, conj (x + y) = conj x + conj y
+  map_mul : ∀ x y, conj (x * y) = conj x * conj y
+  involutive : ∀ x, conj (conj x) = x
+
+attribute [ton_fold] Conjugation.map_zero Conjugation.map_add Conjugation.map_mul Conjugation.involutive
+
+@[ton_fold] theorem Conjugation.map_listSum (c : Conjugation F) {I : Type v} (f : I → F) (xs : List I) :
+    c.conj (listSum f xs) = listSum (fun i => c.conj (f i)) xs :=
+  (listSum_hom c.conj c.map_zero c.map_add f xs).symm
+
+@[ton_fold] theorem Conjugation.map_finSum (c : Conjugation F) (f : VecOver F h) :
+    c.conj (finSum f) = finSum (fun i => c.conj (f i)) := by
+  induction h with
+  | zero => exact c.map_zero
+  | succ h ih => simp only [finSum, c.map_add, ih]
+
+def wHermitian (c : Conjugation F) (w x y : VecOver F h) : F :=
+  wDot w (fun i => c.conj (x i)) y
+
+@[ton_fold] theorem wHermitian_scale_left (c : Conjugation F) (w x y : VecOver F h) (a : F) :
+    wHermitian c w (vecScale a x) y = c.conj a * wHermitian c w x y := by
+  simp only [wHermitian, vecScale, c.map_mul]
+  exact wDot_scale_left w (c.conj a) (fun i => c.conj (x i)) y
+
+@[ton_fold] theorem wHermitian_scale_right (c : Conjugation F) (w x y : VecOver F h) (a : F) :
+    wHermitian c w x (vecScale a y) = a * wHermitian c w x y := wDot_scale_right ..
+
+@[ton_fold] theorem wHermitian_add_left (c : Conjugation F) (w x y z : VecOver F h) :
+    wHermitian c w (vecAdd x y) z = wHermitian c w x z + wHermitian c w y z := by
+  simp only [wHermitian, vecAdd, c.map_add]
+  exact wDot_add_left w (fun i => c.conj (x i)) (fun i => c.conj (y i)) z
+
+@[ton_fold] theorem wHermitian_add_right (c : Conjugation F) (w x y z : VecOver F h) :
+    wHermitian c w x (vecAdd y z) = wHermitian c w x y + wHermitian c w x z := wDot_add_right ..
+
+@[ton_fold] theorem wHermitian_listSum_left {I : Type v} (c : Conjugation F) (w : VecOver F h)
+    (u : I → VecOver F h) (v : VecOver F h) (xs : List I) :
+    wHermitian c w (fun j => listSum (fun i => u i j) xs) v =
+      listSum (fun i => wHermitian c w (u i) v) xs := by
+  simp only [wHermitian, c.map_listSum, wDot_listSum_left]
+
+@[ton_fold] theorem wHermitian_listSum_right {I : Type v} (c : Conjugation F) (w u : VecOver F h)
+    (v : I → VecOver F h) (xs : List I) :
+    wHermitian c w u (fun j => listSum (fun i => v i j) xs) =
+      listSum (fun i => wHermitian c w u (v i)) xs := wDot_listSum_right ..
+
+@[ton_fold] theorem wHermitian_conj (c : Conjugation F) {w : VecOver F h}
+    (fixed : ∀ i, c.conj (w i) = w i) (x y : VecOver F h) :
+    c.conj (wHermitian c w x y) = wHermitian c w y x := by
+  simp only [wHermitian, wDot, c.map_finSum, c.map_mul, c.involutive, fixed]
+  exact finSum_congr fun i => by grind only
+
+end BilinearForms
+
+section Adjoints
+variable [Field F]
+
+/-- For nonzero weights this matrix is the weighted transpose W⁻¹ Tᵗ W. -/
+def opAdjoint (w : VecOver F h) (T : OpOver F h) : OpOver F h :=
+  fun j i => (w j)⁻¹ * (w i * T i j)
+
+@[ton_fold] theorem wDot_opAdjoint_of_nonzero {w : VecOver F h} (hw : ∀ i, w i ≠ 0)
+    (T : OpOver F h) (x y : VecOver F h) :
+    wDot w (opMulVec T x) y = wDot w x (opMulVec (opAdjoint w T) y) := by
+  apply wDot_move
+  intro i j
+  rw [opAdjoint, ← Semiring.mul_assoc, Field.mul_inv_cancel (hw j), Semiring.one_mul]
+
+@[ton_fold] theorem opAdjoint_comp_of_nonzero {w : VecOver F h} (hw : ∀ i, w i ≠ 0)
+    (A B : OpOver F h) :
+    opAdjoint w (opComp A B) = opComp (opAdjoint w B) (opAdjoint w A) := by
+  funext i j
+  simp only [opAdjoint, opComp]
+  rw [← Semiring.mul_assoc, ← finSum_scale]
+  apply finSum_congr
+  intro k
+  have cancel := Field.mul_inv_cancel (hw k)
+  calc
+    _ = ((w i)⁻¹ * w j * (A j k * B k i)) * (w k * (w k)⁻¹) := by rw [cancel, Semiring.mul_one]
+    _ = _ := by grind only
+
+/-- Conjugating the matrix entries before weighted transposition gives the
+adjoint for the form conjugate-linear in its first slot. -/
+@[ton_fold] theorem wHermitian_opAdjoint (c : Conjugation F) {w : VecOver F h}
+    (hw : ∀ i, w i ≠ 0) (T : OpOver F h) (x y : VecOver F h) :
+    wHermitian c w (opMulVec T x) y =
+      wHermitian c w x (opMulVec (opAdjoint w (fun i j => c.conj (T i j))) y) := by
+  simp only [wHermitian, opMulVec, c.map_finSum, c.map_mul]
+  exact wDot_opAdjoint_of_nonzero hw (fun i j => c.conj (T i j)) (fun i => c.conj (x i)) y
+
+end Adjoints
+
+section InnerProducts
+variable [Scalar F]
+
+@[ton_fold] theorem wDot_opAdjoint {w : VecOver F h} (hw : AllPos w)
+    (T : OpOver F h) (x y : VecOver F h) :
+    wDot w (opMulVec T x) y = wDot w x (opMulVec (opAdjoint w T) y) :=
+  wDot_opAdjoint_of_nonzero (fun i => Preorder.ne_of_gt (hw i)) T x y
+
+@[ton_fold] theorem opAdjoint_comp {w : VecOver F h} (hw : AllPos w) (A B : OpOver F h) :
+    opAdjoint w (opComp A B) = opComp (opAdjoint w B) (opAdjoint w A) :=
+  opAdjoint_comp_of_nonzero (fun i => Preorder.ne_of_gt (hw i)) A B
+
+private theorem wDot_basis_right (w x : VecOver F h) (i : Fin h) :
+    wDot w x (opId i) = w i * x i := by
+  apply Eq.trans _ (finSum_single (fun j => w j * x j) i)
+  exact finSum_congr fun j => by by_cases eq : i = j <;> simp [opId, eq, Semiring.mul_one, Semiring.mul_zero]
+
+private theorem opMulVec_basis (T : OpOver F h) (i j : Fin h) : opMulVec T (opId j) i = T i j := by
+  apply Eq.trans _ (finSum_single (T i) j)
+  exact finSum_congr fun k => by by_cases eq : j = k <;> simp [opId, eq, Semiring.mul_one, Semiring.mul_zero]
+
+/-- Where both adjoint folds apply, their right-hand sides agree entrywise. -/
+@[ton_fold] theorem opAdjoint_self_of_nonzero {w : VecOver F h} {T : OpOver F h}
+    (hw : ∀ i, w i ≠ 0) (adj : IsSelfAdjoint w T) : opAdjoint w T = T := by
+  funext i j
+  have balance := adj (opId i) (opId j)
+  rw [wDot_basis_right, wDot_symm w (opId i), wDot_basis_right, opMulVec_basis, opMulVec_basis] at balance
+  rw [opAdjoint, balance, ← Semiring.mul_assoc, Field.inv_mul_cancel (hw i), Semiring.one_mul]
+
+@[ton_fold] theorem opAdjoint_of_selfAdjoint {w : VecOver F h} {T : OpOver F h}
+    (hw : AllPos w) (adj : IsSelfAdjoint w T) : opAdjoint w T = T :=
+  opAdjoint_self_of_nonzero (fun i => Preorder.ne_of_gt (hw i)) adj
+
+/-- The squared weighted seminorm; no square-root operation is required. -/
+def wNorm2 (w x : VecOver F h) : F := wDot w x x
+
+@[ton_fold] theorem wNorm2_orthogonal {w x y : VecOver F h} (hxy : wDot w x y = 0) :
+    wNorm2 w (vecAdd x y) = wNorm2 w x + wNorm2 w y := by
+  simp only [wNorm2, wDot_add_left, wDot_add_right, wDot_symm w y x, hxy,
+    Semiring.add_zero, AddCommMonoid.zero_add]
+
+@[ton_fold] theorem wNorm2_scale (w x : VecOver F h) (a : F) :
+    wNorm2 w (vecScale a x) = a ^ 2 * wNorm2 w x := by
+  simp only [wNorm2, wDot_scale_left, wDot_scale_right, Semiring.pow_two, Semiring.mul_assoc]
 
 private theorem weighted_square_nonneg {a : F} (ha : 0 ≤ a) (x : F) : 0 ≤ a*x*x := by
   rw [Semiring.mul_assoc, ← Semiring.pow_two]
@@ -515,7 +700,7 @@ private theorem wDot_of_null {w u v : VecOver F h} (hw : AllNonneg w) (hn : wDot
   · rcases Field.of_mul_eq_zero hprod with hw | hv <;> simp [*, Semiring.zero_mul, Semiring.mul_zero]
   · simp [hv, Semiring.mul_zero]
 
-theorem wDot_cauchy_schwarz {w : VecOver F h} (hw : AllNonneg w) (u v : VecOver F h) :
+@[ton_law] theorem wDot_cauchy_schwarz {w : VecOver F h} (hw : AllNonneg w) (u v : VecOver F h) :
     wDot w u v * wDot w u v ≤ wDot w u u * wDot w v v := by
   let a := wDot w u u
   let b := wDot w u v
@@ -546,6 +731,10 @@ theorem selfAdjoint_eigenvecs_orthog {w u v : VecOver F h} {T : OpOver F h} {lam
   rcases Field.of_mul_eq_zero hz with hd | hd
   · exact False.elim (hne (by grind only))
   · exact hd
+
+@[ton_law] theorem wNorm2_cauchy_schwarz {w : VecOver F h} (hw : AllNonneg w) (x y : VecOver F h) :
+    (wDot w x y) ^ 2 ≤ wNorm2 w x * wNorm2 w y := by
+  simpa only [wNorm2, Semiring.pow_two] using wDot_cauchy_schwarz hw x y
 
 theorem commute_preserves_eigenspace {A B : OpOver F h} {lam : F} {v : VecOver F h}
     (hc : OpCommute A B) (hv : IsEigenvec A lam v) : IsEigenvec A lam (opMulVec B v) := by

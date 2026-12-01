@@ -82,10 +82,36 @@ theorem LedgerBound.mono_account {B : Account K F} (h : LedgerBound A x c)
 
 /-- Pooling finitely many placewise bounds adds their budgets. The explicit
 nonzero hypothesis also covers a ledger with no selected places. -/
-theorem LedgerBound.overPlaces {V : Type w} (places : List V) (v : V → Account K F)
+@[ton_law] theorem LedgerBound.overPlaces {V : Type w} (places : List V) (v : V → Account K F)
     (budgets : V → F) (hx : x ≠ 0) (h : ∀ i ∈ places, LedgerBound (v i) x (budgets i)) :
     LedgerBound (Account.overPlaces places v) x (listSum budgets places) :=
   ⟨hx, listSum_mono places (fun i hi => (h i hi).covers)⟩
+
+/-- At a nonempty family of places, any local bound supplies the unit witness. -/
+theorem LedgerBound.overPlaces_nonempty {V : Type w} (places : List V) (v : V → Account K F)
+    (budgets : V → F) (hne : places ≠ []) (h : ∀ i ∈ places, LedgerBound (v i) x (budgets i)) :
+    LedgerBound (Account.overPlaces places v) x (listSum budgets places) := by
+  obtain ⟨i, hi⟩ := List.exists_mem_of_ne_nil places hne
+  exact LedgerBound.overPlaces places v budgets (h i hi).nonzero h
+
+/-- An unrestricted family on an inhabited index type already certifies
+the quantity as nonzero, even when the selected list is empty. -/
+theorem LedgerBound.overPlaces_all {V : Type w} [Nonempty V] (places : List V)
+    (v : V → Account K F) (budgets : V → F) (h : ∀ i, LedgerBound (v i) x (budgets i)) :
+    LedgerBound (Account.overPlaces places v) x (listSum budgets places) :=
+  LedgerBound.overPlaces places v budgets (h (Classical.choice inferInstance)).nonzero (fun i _ => h i)
+
+theorem LedgerBound.overPlaces_nil {V : Type w} (v : V → Account K F) (hx : x ≠ 0) :
+    LedgerBound (Account.overPlaces [] v) x 0 := ⟨hx, le_refl _⟩
+
+theorem LedgerBound.overPlaces_cons {V : Type w} {places : List V} {v : V → Account K F} {i : V}
+    (head : LedgerBound (v i) x c) (tail : LedgerBound (Account.overPlaces places v) x d) :
+    LedgerBound (Account.overPlaces (i :: places) v) x (c + d) := by
+  refine ⟨head.nonzero, ?_⟩
+  change (v i).post x + (Account.overPlaces places v).post x ≤ c + d
+  have := head.covers
+  have := tail.covers
+  grind only
 
 /-- Comparing each selected place suffices to compare the pooled accounts. -/
 theorem LedgerBound.mono_places {V : Type w} (places : List V) {v w : V → Account K F}
@@ -162,5 +188,16 @@ def primeAccount {F : Type _} [Scalar F] (p : Nat) (hp : Near.IsPrime p) : Accou
     change (((padicValNat p 1 : Int) - (padicValNat p 1 : Int) : Int) : F) = 0
     rw [Int.sub_self, Ring.intCast_zero]
   post_mul hx hy := by rw [padicValRat_mul hp hx hy, Ring.intCast_add]
+
+/-- Scale a rational prime valuation to realize exact fractional postings.
+The finite primality condition is decidable for a proposed witness prime. -/
+def valuationWitnessAccount (p : Nat) (scale : Rat)
+    (hp : 2 ≤ p ∧ ∀ d : Fin (p+1), d.val ∣ p → d.val = 1 ∨ d.val = p) : Account Rat Rat :=
+  let prime : Near.IsPrime p := ⟨hp.1, fun d hd =>
+    hp.2 ⟨d, Nat.lt_succ_of_le (Nat.le_of_dvd (Nat.lt_of_lt_of_le (by decide) hp.1) hd)⟩ hd⟩
+  let A := primeAccount (F := Rat) p prime
+  { post := fun q => scale * A.post q
+    post_one := by rw [A.post_one, Rat.mul_zero]
+    post_mul := fun hx hy => by rw [A.post_mul hx hy, Rat.mul_add] }
 
 end Kernel.Ledger
