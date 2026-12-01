@@ -308,6 +308,8 @@ private structure DivAtomInfo where
   denExpr : Expr
   numBag  : ToNProver.Bag
   denBag  : ToNProver.Bag
+  numScale : Nat
+  denScale : Nat
   deriving Inhabited
 
 /-- Ordered endpoints are always rational. For Int the equivalence recovers the original goal. -/
@@ -452,7 +454,9 @@ private def tryProveNeZero? (bExpr : Expr) : TacticM (Option Expr) := do
   let saved ← saveState
   try
     setGoals [mv.mvarId!]
-    evalTactic (← `(tactic| grind))
+    evalTactic (← `(tactic|
+      first | assumption | exact Rat.ne_of_gt (by assumption)
+            | exact Rat.ne_of_lt (by assumption) | grind))
     let rem ← getGoals
     setGoals oldGoals
     if rem.isEmpty then
@@ -599,13 +603,13 @@ private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (
     let prevSize := (← get).atoms.size
     let idx ← internAtom e
     if collectDivCs && idx == prevSize then
-      let (sNum, _) ← reifyRat numE false
-      let (sDen, _) ← reifyRat denE false
+      let (sNum, numScale) ← reifyRat numE collectDivCs
+      let (sDen, denScale) ← reifyRat denE collectDivCs
       let numBag := compileS sNum
       let denBag := compileS sDen
       let st2 ← get
       set { st2 with divAtoms := st2.divAtoms.push {
-        atomIdx := idx, numExpr := numE, denExpr := denE, numBag := numBag, denBag := denBag
+        atomIdx := idx, numExpr := numE, denExpr := denE, numBag, denBag, numScale, denScale
       }}
     return (.var idx, 1)
   let idx ← internAtom e
@@ -726,8 +730,8 @@ private def collectAllConstraints (explicitHyps? : Option (Array Expr)) :
     let di := divAtoms[i]!
     for j in [:i] do
       let dj := divAtoms[j]!
-      if (compileS (.sub (bagToSExpr di.numBag) (bagToSExpr dj.numBag))).isEmpty &&
-         (compileS (.sub (bagToSExpr di.denBag) (bagToSExpr dj.denBag))).isEmpty then
+      if bagScaleInt dj.numScale di.numBag == bagScaleInt di.numScale dj.numBag &&
+         bagScaleInt dj.denScale di.denBag == bagScaleInt di.denScale dj.denBag then
         let gSExpr : SExpr := .sub (.var di.atomIdx) (.var dj.atomIdx)
         let gBag := compileS gSExpr
         if !gBag.isEmpty then
@@ -773,6 +777,25 @@ private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
       | throwError "ton_prove: expected an equality goal, got {ty}"
     let ((s1, d1), st1) ← (reifyRat lhs).run {}
     let ((s2, d2), st2) ← (reifyRat rhs).run st1
+    -- A chord slope requires cancellation in the localized polynomial ring:
+    -- B * (A/B) = A alone does not exclude the spurious component B = 0.
+    -- Core's field Gröbner solver introduces an inverse witness and produces
+    -- a kernel-checked certificate. Supply proved nonvanishing facts also for
+    -- signed and composite denominators. Keep explicit premise selection intact.
+    if !st2.divAtoms.isEmpty && explicitHyps?.isNone then
+      let saved ← saveState
+      try
+        let mut localized := g
+        for fraction in st2.divAtoms do
+          if let some nz ← tryProveNeZero? fraction.denExpr then
+            let (_, g') ← localized.note `_ton_denominator nz
+            localized := g'
+        setGoals [localized]
+        evalTactic (← `(tactic| grobner))
+        if (← getGoals).isEmpty then return
+        restoreState saved
+      catch _ =>
+        restoreState saved
     let diffExpr : SExpr :=
       if d1 == d2 then .sub s1 s2
       else .sub (.mul (.const (d2 : Int)) s1) (.mul (.const (d1 : Int)) s2)
@@ -1085,6 +1108,35 @@ private def sosFromProduct (reduced : Nat × ToNProver.Bag × Array ToNProver.Ba
       (bagScaleInt ((d : Int) * liftCofs[i]!) product)
   return { scale := d * liftScale * divScale * baseScale, terms, cofacs, bias, strictIdxs := idxs }
 
+/-- Group terms by their powers of individual nonnegative parameters. For
+example, a weighted Gram determinant is a sum of squares of minors, each
+multiplied by its own pair of weights. The existing certificate checker
+checks each group and the identity for their sum together. -/
+private def sosByWeights (reduced : Nat × ToNProver.Bag × Array ToNProver.Bag)
+    (nonnegs : Array ToNProver.Bag) : Option SOSCertificate := do
+  guard (!nonnegs.isEmpty)
+  let (baseScale, target, baseCofs) := reduced
+  let mut groups : Array (List Nat × ToNProver.Bag) := #[]
+  for (coeff, monomial) in target do
+    let mut root := monomial
+    let mut weights : List Nat := []
+    for i in [:nonnegs.size] do
+      if let [(1, [v])] := nonnegs[i]! then
+        weights := List.replicate (root.count v) i ++ weights
+        root := root.filter (· != v)
+    match groups.findIdx? (fun p => p.1 == weights) with
+    | some k => groups := groups.modify k fun (_, bag) => (weights, cancelInsert coeff root bag)
+    | none => groups := groups.push (weights, [(coeff, root)])
+  guard (groups.size > 1)
+  let mut squares : Array (Rat × SExpr × List Nat) := #[]
+  for (weights, poly) in groups do
+    for (factor, square) in ← sosWeightedSquares poly do
+      squares := squares.push (factor, bagToSExpr square, weights)
+  let d := squares.foldl (fun n t => Nat.lcm n t.1.den) 1
+  let terms := squares.toList.map (fun (q, s, ws) => (q.num.toNat * (d / q.den), s, ws))
+  return { scale := d * baseScale, terms, cofacs := baseCofs.map (bagScaleInt d),
+           bias := 0, strictIdxs := [] }
+
 /-- Enumerate hypothesis products on demand. Each nonconstant factor raises
 the degree, which bounds the depth independently of the number of hypotheses. -/
 private def sosTryProducts (reduced : Nat × ToNProver.Bag × Array ToNProver.Bag)
@@ -1092,6 +1144,8 @@ private def sosTryProducts (reduced : Nat × ToNProver.Bag × Array ToNProver.Ba
     (strictGoal : Bool) : Option SOSCertificate := do
   let maxDeg := bagMaxDeg reduced.2.1
   if let some c := sosFromProduct reduced eqs [] [(1, [])] true strictGoal then return c
+  if !strictGoal then
+    if let some c := sosByWeights reduced nonnegs then return c
   let rec search (idxs : List Nat) (product : ToNProver.Bag) (strict : Bool) :
       List Nat → Option SOSCertificate
     | [] => none
@@ -1458,8 +1512,15 @@ private partial def solveGoalRec (explicitHyps? : Option (Array Expr)) : TacticM
       solveRatEqGoal (← getMainGoal) explicitHyps?
     else if eqTyW.isConstOf ``Rat then
       solveRatEqGoal g explicitHyps?
+    else if isStructure (← getEnv) (eqTyW.getAppFn.constName?.getD .anonymous) then
+      -- Split one structure level, then certify its scalar coordinates.
+      evalTactic (← `(tactic| ext1))
+      for sg in ← getGoals do
+        setGoals [sg]
+        solveGoalRec explicitHyps?
+      setGoals []
     else
-      throwError "ton_prove: unsupported equality type {eqTyW} (supports Rat, Int, QuatQ, PureIm, And)"
+      throwError "ton_prove: unsupported equality type {eqTyW}"
 
 syntax (name := tonProveTac) "ton_prove" (" using " "[" term,* "]")? : tactic
 
