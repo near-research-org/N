@@ -6,9 +6,59 @@ This presentation follows the compact Sernau edition of Levent Alpöge’s proof
 
 The local Lean 4.34.1 core development constructs the reals from rational Cauchy sequences and proves that every nonempty bounded-above set has a least upper bound. It builds the complex field and its norm, the real exponential and logarithm, and improper Riemann integration on the positive half-line. The proofs include Jordan’s inequality, the harmonic and Stirling bounds, the geometric and $p$-series, and Fubini’s theorem for absolutely convergent double series. The scale module proves residue-class identities and derives the height, prime-sum and window inequalities from their stated numerical hypotheses. [Real and complex analysis](RealComplex.lean) · [Scale proofs](Scales.lean)
 
-Phase 1 remains incomplete. The local reduction to `StarBound` still needs analytic, arithmetic, Dirichlet L-function, and Landau proofs. At the principal-character pole, the reference defines the entire function by analytic continuation. The equality with the pointwise product `(s − 1) L(s, χ)` holds away from the pole. At modulus one the continuation takes the value 1 at the pole. [Reference definition](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/General/NumberTheory/QuadField.lean#L29-L31)
+Lean proves that if `StarBound P` holds for every parameter choice, then every Dirichlet L-function zero in the open critical strip has real part ½. Specializing to the modulus-one character gives RH for all nontrivial zeta zeros. Phase 2 must still construct admissible data and prove the star inequality at every permitted secondary scale. Steps 3–6 below describe how the compact reference obtains that inequality from Theorems A–C. [Formal statements and deductions](Endgame.lean)
+
+## Kernel and proof compression
+
+The Milestone 1 build checked 35 modules and 9,361 theorem declarations with Lean 4.34.1 and `-DwarningAsError=true`. The audit traversed the transitive axiom dependencies of every theorem, including private and generated theorems. All dependencies belonged to `{propext, Classical.choice, Quot.sound}`.
+
+| Source | Lines before → after | UTF-8 bytes before → after | Estimated tokens before → after | Statement-only laws before → after | Private proof helpers pruned |
+|---|---:|---:|---:|---:|---:|
+| `ToN/kernel/` | 9,369 → 10,469 | 405,947 → 458,642 | 101,487 → 114,661 | 15 → 15 | 1 |
+| `Scales.lean` | 324 → 270 | 15,388 → 12,886 | 3,847 → 3,222 | 1 → 7 | 0 |
+| `RealComplex.lean` | 4,601 → 4,202 | 194,750 → 177,617 | 48,688 → 44,405 | 0 → 46 | 35 |
+
+The baseline is revision `1109a87`. Token estimates use UTF-8 bytes divided by four and rounded upward. The helper count excludes a private theorem promoted to the public API. The kernel grew to support generic ordered fields, certificate checking, finite operators and nested folds. These rules now discharge all six scale inequalities and identities, as well as the complex triangle inequality. The fixed-point pass tested the remaining three manual theorem bodies in `Scales.lean` and 265 in `RealComplex.lean`. Each trial ran before the declaration under test entered the environment.
+
+### Phase 1 Lean results
+
+- Arithmetic uses `Kernel.Ledger.primeNorm` at the finite places and derives the logarithmic product formula from `Kernel.Ledger.outside_mul_inside_eq_one`. The module proves character orthogonality in both directions, quadratic reciprocity, the primitive Gauss sum norm, and Pólya–Vinogradov for nonprincipal characters. [Arithmetic](Arithmetic.lean)
+- The analytic proofs establish the Gaussian Poisson summation formula, the theta functional equation, and global analytic continuation of the regularized Dirichlet L-functions. The continuation agrees with the defining Dirichlet series on Re(s) > 1. Its value at the principal pole is φ(M)/M, or 1 at modulus one. Every regularized L-function is nonzero on Re(s) ≥ 1. [Analysis](RealComplex.lean) · [L-functions](LFunctions.lean)
+- Landau’s one-sided theorem applies to the concrete prime error at every coprime modulus. Hadamard’s three-lines theorem, Pólya–Vinogradov and divergence of the prime series in unit residue classes supply a quadratic twist that is zero-free in the required box. The resulting one-sided criterion rules out a zero to the right of the prime-error exponent. [Landau and the twist criterion](Landau.lean)
+- For admissible real data, `Data.heightPerRow_le` bounds the height using the quadratic–cyclotomic root discriminant, and `Data.remainder_eq` identifies the exact signed prime sum. The polar window and `StarBound` give the eventual error bound. At level 18,480q, this proves half-plane nonvanishing for a character of modulus q. Reflection places the strip zeros on Re(s) = ½. For zeta, the functional equation and ζ(0) = −½ account for the imaginary axis and the negative half-plane. [Endgame](Endgame.lean)
+
+Lean 4.34.1 compiled all 50 modules from clean inputs with `-DwarningAsError=true`. The transitive axiom audit checked 12,826 public theorem declarations and 16,396 in total, including private and generated proofs. Every dependency belongs to `{propext, Classical.choice, Quot.sound}`. The compiled source hashes match the working tree.
+
+### Milestone 2 compression
+
+The Ruby codemod uses Lean’s command parser to locate declarations. It tests each statement-only `law` before its own proof can enter the environment, restores the original declaration after a failed trial, and recompiles the resulting module with warnings as errors. The kernel law `Kernel.Operators.listSum_family` handles any relation preserved by zero and pointwise addition. It applies to finite sums of integrals, analytic functions and limits. [Kernel law and tactic](../../../ToN/kernel/Kernel/Operators.lean)
+
+The table estimates tokens by dividing each module’s UTF-8 byte count by four and rounding upward.
+
+| Module | Lines | UTF-8 bytes | Estimated tokens | Statement-only laws |
+| --- | ---: | ---: | ---: | ---: |
+| Scales | 243 → 243 | 11,402 → 11,402 | 2,851 → 2,851 | 11 → 11 |
+| RealComplex | 9,211 → 9,197 | 438,113 → 437,483 | 109,529 → 109,371 | 54 → 59 |
+| Arithmetic | 3,531 → 3,525 | 183,961 → 183,938 | 45,991 → 45,985 | 4 → 5 |
+| LFunctions | 9,089 → 9,059 | 512,388 → 511,438 | 128,097 → 127,860 | 0 → 6 |
+| Landau | 4,046 → 4,026 | 224,921 → 224,063 | 56,231 → 56,016 | 0 → 8 |
+| Endgame | 937 → 935 | 48,734 → 48,668 | 12,184 → 12,167 | 0 → 1 |
+| Total | 27,057 → 26,985 | 1,419,519 → 1,416,992 | 354,883 → 354,250 | 69 → 90 |
+
+| Module | Bodies tried | Initial timeouts | Dead helpers removed | Single-use helpers inlined | Remaining single-use helpers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Scales | 0 | 0 | 0 | 0 | 0 |
+| RealComplex | 468 | 14 | 0 | 2 | 44 |
+| Arithmetic | 185 | 4 | 0 | 6 | 29 |
+| LFunctions | 426 | 38 | 1 | 12 | 131 |
+| Landau | 152 | 11 | 0 | 1 | 51 |
+| Endgame | 40 | 14 | 0 | 0 | 2 |
+| Total | 1,271 | 81 | 1 | 21 | 257 |
+
+Each pair shows the source size before and after compression. The codemod reconstructed the baseline by reversing verified edits, so both measurements include the same mathematical additions. The final pass tried 1,271 theorem bodies with an initial limit of 20,000 Lean heartbeats per trial. Each retained change passed a separate full-module check. All nine recurring inductions over finite sums became statement-only laws using `listSum_family`. The 21 inlined helpers are the 21 pruned glue declarations. The 257 remaining single-use declarations are recorded in the codemod report. All 81 initial timeouts were retried with the ordinary Lean budget against the final input or output sources. Lean rejected 55 replacements and reached its heartbeat limit on 26. Each original proof passed the clean build.
 
 ## The proof on one page
+
 
 1. **Fix the primes to be counted.** Take a positive multiple $N₀$ of 18,480 and a prime $d≡N₀/2−1\pmod{N₀}$. Then $d≡7\pmod{8}$ and $d$ is coprime to $N₀$. In $K=\mathbb Q(\sqrt{-d})$, the weight $λ_M(n)=\mathbf1_{n≡1\bmod M}\,Λ(n)(1−(n/d))$ detects nonsplit primes. With $κ_M=\Re\,\mathrm{logDerivMean}_{d,M}(1)$, the normalized error is
    $$

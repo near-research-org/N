@@ -1,17 +1,127 @@
 import Kernel.Tactic
 import Kernel.Rules
+import Lean.Meta.Tactic.LibrarySearch
 
 set_option autoImplicit false
 
 namespace Kernel.Operators
 
 open Lean.Grind Std
-universe u v w
+universe u v w t
 
 /-- A list-indexed finite sum, shared by real, complex, and rational families. -/
 def listSum {I : Type v} {A : Type u} [Semiring A] (f : I → A) : List I → A
   | [] => 0
   | i :: indices => f i + listSum f indices
+
+/-- A relation closed under zero and pointwise addition relates a finite sum of
+functions to the sum of their related values. -/
+@[ton_law] theorem listSum_family {I : Type u} {X : Type v} {A : Type w} {B : Type t}
+    [Semiring A] [Semiring B] (P : (X → A) → B → Prop)
+    (h0 : P (fun _ => 0) 0)
+    (hadd : ∀ {f g a b}, P f a → P g b → P (fun x => f x + g x) (a+b))
+    {f : I → X → A} {v : I → B} (h : ∀ i, P (f i) (v i)) (L : List I) :
+    P (fun x => listSum (fun i => f i x) L) (listSum v L) := by
+  induction L with
+  | nil => exact h0
+  | cons i L ih => exact hadd (h i) ih
+
+open Lean Meta Elab Tactic in
+private def asListSum? (e : Expr) : MetaM (Option Expr) := do
+  if e.isAppOfArity ``listSum 5 then return some e
+  let some arg := e.getAppArgs.back? | return none
+  if !arg.isFVar then return none
+  let some name := e.getAppFn.constName? | return none
+  let .defnInfo decl ← getConstInfo name | return none
+  if decl.hints != .abbrev then return none
+  let some unfolded ← withReducible (unfoldDefinition? e) | return none
+  return if unfolded.isAppOfArity ``listSum 5 then some unfolded else none
+
+open Lean Meta in
+/-- Apply a zero or constant-function theorem, discharging its side conditions from the context. -/
+private def familyZero (g : MVarId) : MetaM Bool := g.withContext do
+  let head := (← instantiateMVars (← g.getType)).headBeta.getAppFn.constName?
+  let some n@(.str ns tag) := head | return false
+  let env ← getEnv
+  for name in #[n.str "zero", n.str "const", ns.str (tag.decapitalize ++ "_zero"), ns.str (tag.decapitalize ++ "_const")] do
+    unless env.contains name do continue
+    let state ← saveState
+    try
+      let gs ← g.apply (← mkConstWithFreshMVarLevels name)
+      gs.forM fun sg => sg.assumption
+      return true
+    catch _ => restoreState state
+  return false
+
+open Lean Meta Elab Tactic in
+/-- Infer the relation from the goal, including fixed parameters such as integration endpoints.
+Unary properties ignore the value coordinate. Additive closure and every premise are checked. -/
+private def closePointwiseFamily : TacticM Unit := withMainContext do
+  let target ← (← getMainGoal).getType
+  let args := target.getAppArgs
+  for i in [:args.size] do
+    let .lam _ _ body _ := args[i]! | continue
+    let some point ← asListSum? body | continue
+    let indices := point.appArg!
+    let mut summed := none
+    for j in [:args.size] do
+      if let some v ← asListSum? args[j]! then
+        if v.appArg! == indices then summed := some (j,v.getArg! 3); break
+    let valueType ← match summed with
+      | some (j,_) => inferType args[j]!
+      | none => pure (mkConst ``Nat)
+    let relation ← withLocalDeclD `f (← inferType args[i]!) fun f =>
+      withLocalDeclD `v valueType fun v => do
+        let rewritten := args.set! i f
+        let rewritten := summed.elim rewritten (fun (j,_) => rewritten.set! j v)
+        mkLambdaFVars #[f,v] (mkAppN target.getAppFn rewritten)
+    let p ← Term.exprToSyntax relation
+    let xs ← Term.exprToSyntax indices
+    let family ← withLocalDeclD `i (point.getArg! 0) fun iVar =>
+      withLocalDeclD `x args[i]!.bindingDomain! fun xVar =>
+        mkLambdaFVars #[iVar,xVar] (mkApp (point.getArg! 3 |>.instantiate1 xVar) iVar).headBeta
+    let fs ← Term.exprToSyntax family
+    if let some (_,values) := summed then
+      let vs ← Term.exprToSyntax values
+      evalTactic (← `(tactic| apply listSum_family (f := $fs) (v := $vs) $p (L := $xs)))
+    else
+      evalTactic (← `(tactic| apply listSum_family (f := $fs) (v := fun _ => (0 : Nat)) $p (L := $xs)))
+    let [zero, add, each] ← getGoals | throwError "unresolved family parameters"
+    setGoals [each]
+    evalTactic (← `(tactic| assumption))
+    setGoals [add]
+    evalTactic (← `(tactic| intro f g a b ha hb; exact ha.add hb))
+    unless ← familyZero zero do
+      let ty := (← instantiateMVars (← zero.getType)).headBeta
+      let some (.str _ tag) := ty.getAppFn.constName? | throwError "no base property"
+      let candidates ← LibrarySearch.libSearchFindDecls ty
+      let mut closed := false
+      for (name, _) in candidates do
+        unless name == name.getPrefix.str tag.decapitalize do continue
+        let state ← saveState
+        try
+          let gs ← zero.apply (← mkConstWithFreshMVarLevels name)
+          for g in gs do
+            unless ← familyZero g do g.assumption
+          closed := true
+          break
+        catch _ => restoreState state
+      unless closed do throwError "no constant rule for this property"
+    setGoals []
+    return
+  throwError "no pointwise list sum"
+
+open Lean Meta Elab Tactic in
+@[tactic ToNDSL.tonProveTac] private def evalPointwiseFamily : Tactic := fun stx => do
+  unless stx[1].isNone do throwUnsupportedSyntax
+  let goal ← getMainGoal
+  let target ← goal.getType
+  unless target.getAppArgs.any (·.isLambda) do throwUnsupportedSyntax
+  let saved ← saveState
+  try withoutRecover closePointwiseFamily
+  catch _ =>
+    restoreState saved
+    throwUnsupportedSyntax
 
 @[ton_fold] theorem listSum_zero {I : Type v} {A : Type u} [Semiring A] (xs : List I) :
     listSum (fun _ : I => (0 : A)) xs = 0 := by

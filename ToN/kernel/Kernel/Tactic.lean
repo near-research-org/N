@@ -1941,10 +1941,11 @@ private def closeReflexive? : TacticM Bool := withMainContext do
       goal.assign (← mkEqRefl lhs)
       replaceMainGoal []
       return true
-  if target.isAppOfArity ``Iff 2 && (← isDefEq (target.getArg! 0) (target.getArg! 1)) then
-    goal.assign (← mkAppOptM ``Iff.rfl #[target.getArg! 0])
-    replaceMainGoal []
-    return true
+  if let some (lhs, rhs) := target.iff? then
+    if ← isDefEq lhs rhs then
+      goal.assign (← mkAppOptM ``Iff.rfl #[lhs])
+      replaceMainGoal []
+      return true
   return false
 
 /-- Prove a cancellation premise from the nonzero leaves of a field expression.
@@ -2170,8 +2171,10 @@ private theorem triangleOfGram {F : Type _} [_root_.Kernel.Scalar F]
   grind only
 
 private def squareBase? (e : Expr) : MetaM (Option Expr) := do
-  if e.isAppOfArity ``HMul.hMul 6 && (← isDefEq (e.getArg! 4) (e.getArg! 5)) then return e.getArg! 4
-  if e.isAppOfArity ``HPow.hPow 6 && (← getNatValue? (e.getArg! 5)) == some 2 then return e.getArg! 4
+  if e.isAppOfArity ``HMul.hMul 6 then
+    if ← isDefEq (e.getArg! 4) (e.getArg! 5) then return e.getArg! 4
+  if e.isAppOfArity ``HPow.hPow 6 then
+    if (← getNatValue? (e.getArg! 5)) == some 2 then return e.getArg! 4
   return none
 
 private partial def coordinateRow? (expr : Expr) : MetaM (Option (Array Expr)) := do
