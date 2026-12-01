@@ -254,7 +254,58 @@ def clock_factor(c: Decimal | Fraction | int | float | str,
 
 
 # =====================================================================
-# 5. EXACT `Fraction` SELF-TEST SUITE
+# 5. UNIFIED DYNAMICS (`Ray`, `s_force`, `Cancel`, `split60` — mirrors `Kernel.Dynamics`)
+# =====================================================================
+
+@dataclass(frozen=True)
+class Ray(Generic[Scalar]):
+    """Weighted speed-c quaternion ray (`E > 0`, unit pure-imaginary direction `s`, `q = E·s`)."""
+    E: Scalar
+    s: Quat[Scalar]
+
+    @property
+    def mom(self) -> Quat[Scalar]:
+        return q_scale(self.E, self.s)
+
+
+def s_force(r1: Ray[Scalar], r2: Ray[Scalar], n12: Quat[Scalar]) -> Quat[Scalar]:
+    """Smooth `(E, P)`-conserving pair force: `(1/2)·(E₁E₂/(E₁+E₂))·((d₁₂ × n₁₂) × d₁₂)`."""
+    d = q_sub(r1.s, r2.s)
+    mu = (r1.E * r2.E) / (r1.E + r2.E)
+    half = Fraction(1, 2) if isinstance(mu, Fraction) else (Decimal("0.5") if isinstance(mu, Decimal) else 0.5)
+    return q_scale(mu * half, q_cross(q_cross(d, n12), d))  # type: ignore[arg-type]
+
+
+def total_mass2(rays: list[Ray[Fraction]]) -> Fraction:
+    """Invariant mass squared `(Σ Eᵢ)² - ‖Σ qᵢ‖² = Σ_{i ≠ j} Eᵢ Eⱼ (1 - sᵢ·sⱼ)`."""
+    e_tot = sum((r.E for r in rays), Fraction(0))
+    p_tot = Q_ZERO
+    for r in rays:
+        p_tot = q_add(p_tot, r.mom)
+    return e_tot * e_tot - q_norm2(p_tot)
+
+
+def cancel_once(bag: list[Quat[Fraction]]) -> list[Quat[Fraction]] | None:
+    """Apply one local directed `Cancel` step on the first disagreeing pair (`⟨a, b⟩ < 0`)."""
+    for i in range(len(bag)):
+        for j in range(i + 1, len(bag)):
+            if q_dot(bag[i], bag[j]) < 0:
+                merged = q_add(bag[i], bag[j])
+                rest = [q for k, q in enumerate(bag) if k != i and k != j]
+                return rest if merged == Q_ZERO else [merged] + rest
+    return None
+
+
+def split60(omega: Quat[Scalar], a: Quat[Scalar]) -> tuple[Quat[Scalar], Quat[Scalar]]:
+    """Local `60°` unit birth on `Re(ω) = 1/2`: `a ↦ (ω·a, ω̄·a)`."""
+    return (q_mul(omega, a), q_mul(q_conj(omega), a))
+
+
+HURWITZ_T: Quat[Fraction] = Quat(Fraction(1, 2), Fraction(1, 2), Fraction(1, 2), Fraction(1, 2))
+
+
+# =====================================================================
+# 6. EXACT `Fraction` SELF-TEST SUITE
 # =====================================================================
 
 if __name__ == "__main__":
@@ -312,5 +363,21 @@ if __name__ == "__main__":
     r_345 = clock_factor(5, 3, digits=50)
     assert abs(r_345 - Decimal("0.8")) < Decimal("1e-45"), f"clock_factor(5,3)={r_345}"
     assert math.isclose(float(r_345), 0.8, rel_tol=1e-15)
+
+    # 8. `Kernel.Dynamics`: `s_force` exact (E, P) conservation, energy exchange, `Cancel`, & `split60`
+    rA = Ray(F(1), Quat(F(0), F(0), F(3, 5), F(4, 5)))
+    rB = Ray(F(1), Quat(F(0), F(0), F(3, 5), F(-4, 5)))
+    fAB = s_force(rA, rB, Q_J)
+    fBA = s_force(rB, rA, q_neg(Q_J))
+    assert q_add(fAB, fBA) == Q_ZERO, "s_force Newton 3rd law failed"
+    assert q_dot(fAB, rA.s) == F(48, 125) and q_dot(fBA, rB.s) == F(-48, 125), "s_force energy exchange failed"
+    assert total_mass2([rA, rB]) == F(64, 25), "total_mass2 failed"
+    bag = [q_scale(F(2), Q_I), q_scale(F(2), Q_I), q_scale(F(-4), Q_I)]
+    bag = cancel_once(bag)  # -> [-2i, +2i]
+    assert bag is not None
+    bag = cancel_once(bag)  # -> []
+    assert bag == [], f"2 + 2 = 4 Cancel failed: {bag}"
+    wa, wba = split60(HURWITZ_T, Q_I)
+    assert q_add(wa, wba) == Q_I and q_norm2(wa) == F(1) and q_norm2(wba) == F(1), "split60 failed"
 
     print(f"ToN/kernel/kernel.py self-test PASS (e_5 = {e5}, clock_factor(5,3) = {r_345:.6f})")
