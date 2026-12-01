@@ -4,7 +4,9 @@ The Alpöge–Sernau proof compares **the squared covolume of one family of thet
 
 This presentation follows the compact Sernau edition of Levent Alpöge’s proof with Claude. Its source records credit Anthropic, PBC and carry the Apache 2.0 notice. [Attribution](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/NOTICE)
 
-Locally, `math/rh/grh/Scales.lean` contains only the unconditional algebraic scale and cancellation lemmas. It proves the residue-class identities and derives the height, prime-sum and window inequalities from their stated numerical hypotheses. Establishing those hypotheses for theta lifts and Dirichlet L-functions is part of our active work on the full unconditional compression of `grh-compact` in Lean 4.34.1 core with zero external premises. [Local proofs](Scales.lean)
+The local Lean 4.34.1 core development constructs the reals from rational Cauchy sequences and proves that every nonempty bounded-above set has a least upper bound. It builds the complex field and its norm, the real exponential and logarithm, and improper Riemann integration on the positive half-line. The proofs include Jordan’s inequality, the harmonic and Stirling bounds, the geometric and $p$-series, and Fubini’s theorem for absolutely convergent double series. The scale module proves residue-class identities and derives the height, prime-sum and window inequalities from their stated numerical hypotheses. [Real and complex analysis](RealComplex.lean) · [Scale proofs](Scales.lean)
+
+Phase 1 remains incomplete. The local reduction to `StarBound` still needs analytic, arithmetic, Dirichlet L-function, and Landau proofs. At the principal-character pole, the reference defines the entire function by analytic continuation. The equality with the pointwise product `(s − 1) L(s, χ)` holds away from the pole. At modulus one the continuation takes the value 1 at the pole. [Reference definition](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh-compact/src/Lib/General/NumberTheory/QuadField.lean#L29-L31)
 
 ## The proof on one page
 

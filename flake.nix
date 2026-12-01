@@ -32,7 +32,7 @@
         [[lean_lib]]
         name = "RH"
         srcDir = "math/rh"
-        roots = ["grh.Scales"]
+        roots = ["grh.Scales", "grh.RealComplex"]
       '';
 
       lakeManifestJson = builtins.toJSON {
