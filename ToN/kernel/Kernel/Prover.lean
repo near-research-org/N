@@ -3,7 +3,7 @@ import Kernel.Algebra
 /-!
 # ToNProver — Native `ToN` (`Cancel` + `Split`) Verified Reflective Proof Engine
 
-Scalar polynomials over rational environments compile to canonical bags of integer
+Polynomials over ordered scalar fields compile to canonical bags of integer
 coefficients and monomials. Equality certificates cancel to the empty bag.
 Order certificates do the same after subtracting a sum of weighted squares and,
 for strict goals, a positive bias. Both kinds of certificate can use ideal
@@ -101,17 +101,24 @@ def compileS : SExpr → Bag
   | .sub a b => bagAdd (compileS a) (bagNeg (compileS b))
   | .mul a b => bagMul (compileS a) (compileS b)
 
-/-- Semantics in `Rat`. -/
-def evalMonom (env : Nat → Rat) : Monom → Rat
+section Scalars
+
+open Lean.Grind
+universe u
+variable {F : Type u} [Kernel.Scalar F]
+attribute [local instance] Semiring.natCast Ring.intCast
+
+/-- Semantics in the ordered scalar field of the environment. -/
+def evalMonom (env : Nat → F) : Monom → F
   | [] => 1
   | k :: ks => env k * evalMonom env ks
 
-def evalBag (env : Nat → Rat) : Bag → Rat
+def evalBag (env : Nat → F) : Bag → F
   | [] => 0
-  | (c, m) :: rest => (c : Rat) * evalMonom env m + evalBag env rest
+  | (c, m) :: rest => (c : F) * evalMonom env m + evalBag env rest
 
-def evalS (env : Nat → Rat) : SExpr → Rat
-  | .const c => (c : Rat)
+def evalS (env : Nat → F) : SExpr → F
+  | .const c => (c : F)
   | .var k   => env k
   | .neg e   => -(evalS env e)
   | .add a b => evalS env a + evalS env b
@@ -134,9 +141,9 @@ private theorem monomCmp_eq_iff : ∀ m₁ m₂ : Monom, monomCmp m₁ m₂ = .e
         have htl := monomCmp_eq_iff as bs h
         rw [hab, htl]
 
-private theorem evalMonom_insertVar (env : Nat → Rat) (x : Nat) :
+private theorem evalMonom_insertVar (env : Nat → F) (x : Nat) :
     ∀ ys : Monom, evalMonom env (insertVar x ys) = env x * evalMonom env ys
-  | [] => by simp [insertVar, evalMonom]
+  | [] => by simp [insertVar, evalMonom, Semiring.mul_one]
   | y :: ys => by
     unfold insertVar
     split
@@ -145,16 +152,16 @@ private theorem evalMonom_insertVar (env : Nat → Rat) (x : Nat) :
       rw [evalMonom_insertVar env x ys]
       grind
 
-private theorem evalMonom_merge (env : Nat → Rat) :
+private theorem evalMonom_merge (env : Nat → F) :
     ∀ m₁ m₂ : Monom, evalMonom env (mergeMonom m₁ m₂) = evalMonom env m₁ * evalMonom env m₂
-  | [], ys => by simp [mergeMonom, evalMonom]
+  | [], ys => by simp [mergeMonom, evalMonom, Semiring.one_mul]
   | x :: xs, ys => by
     simp only [mergeMonom, evalMonom]
     rw [evalMonom_insertVar, evalMonom_merge env xs ys]
     grind
 
-private theorem evalBag_cancelInsert (env : Nat → Rat) (c : Int) (m : Monom) :
-    ∀ b : Bag, evalBag env (cancelInsert c m b) = (c : Rat) * evalMonom env m + evalBag env b
+private theorem evalBag_cancelInsert (env : Nat → F) (c : Int) (m : Monom) :
+    ∀ b : Bag, evalBag env (cancelInsert c m b) = (c : F) * evalMonom env m + evalBag env b
   | [] => by
     unfold cancelInsert
     split
@@ -178,18 +185,18 @@ private theorem evalBag_cancelInsert (env : Nat → Rat) (c : Int) (m : Monom) :
         split
         · next hs =>
           have hs0 : c + c' = 0 := by simpa using hs
-          have hrat : (c : Rat) + (c' : Rat) = 0 := by exact_mod_cast hs0
+          have hrat : (c : F) + (c' : F) = 0 := by rw [← Ring.intCast_add, hs0, Ring.intCast_zero]
           simp only [evalBag]
           grind
         · simp only [evalBag]
-          have hadd : ((c + c' : Int) : Rat) = (c : Rat) + (c' : Rat) := by push_cast; rfl
+          have hadd : ((c + c' : Int) : F) = (c : F) + (c' : F) := Ring.intCast_add _ _
           rw [hadd]
           grind
       · simp only [evalBag]
         rw [evalBag_cancelInsert env c m rest]
         grind
 
-private theorem evalBag_add (env : Nat → Rat) :
+private theorem evalBag_add (env : Nat → F) :
     ∀ b₁ b₂ : Bag, evalBag env (bagAdd b₁ b₂) = evalBag env b₁ + evalBag env b₂
   | [], b2 => by simp only [bagAdd, evalBag]; grind
   | (c, m) :: rest, b2 => by
@@ -197,36 +204,36 @@ private theorem evalBag_add (env : Nat → Rat) :
     rw [evalBag_cancelInsert, evalBag_add env rest b2]
     grind
 
-private theorem evalBag_neg (env : Nat → Rat) :
+private theorem evalBag_neg (env : Nat → F) :
     ∀ b : Bag, evalBag env (bagNeg b) = -(evalBag env b)
-  | [] => by simp [bagNeg, evalBag]
+  | [] => by simp [bagNeg, evalBag, AddCommGroup.neg_zero]
   | (c, m) :: rest => by
     simp only [bagNeg, evalBag]
     rw [evalBag_neg env rest]
-    have hneg : ((-c : Int) : Rat) = -(c : Rat) := by push_cast; rfl
+    have hneg : ((-c : Int) : F) = -(c : F) := Ring.intCast_neg _
     rw [hneg]
     grind
 
-private theorem evalBag_scaleTerm (env : Nat → Rat) (c : Int) (m : Monom) :
-    ∀ b : Bag, evalBag env (bagScaleTerm c m b) = (c : Rat) * evalMonom env m * evalBag env b
-  | [] => by simp [bagScaleTerm, evalBag]
+private theorem evalBag_scaleTerm (env : Nat → F) (c : Int) (m : Monom) :
+    ∀ b : Bag, evalBag env (bagScaleTerm c m b) = (c : F) * evalMonom env m * evalBag env b
+  | [] => by simp [bagScaleTerm, evalBag, Semiring.mul_zero]
   | (c', m') :: rest => by
     simp only [bagScaleTerm, evalBag]
     rw [evalBag_cancelInsert, evalMonom_merge, evalBag_scaleTerm env c m rest]
-    have hmul : ((c * c' : Int) : Rat) = (c : Rat) * (c' : Rat) := by push_cast; rfl
+    have hmul : ((c * c' : Int) : F) = (c : F) * (c' : F) := Ring.intCast_mul _ _
     rw [hmul]
     grind
 
-private theorem evalBag_mul (env : Nat → Rat) :
+private theorem evalBag_mul (env : Nat → F) :
     ∀ b₁ b₂ : Bag, evalBag env (bagMul b₁ b₂) = evalBag env b₁ * evalBag env b₂
-  | [], _ => by simp [bagMul, evalBag]
+  | [], _ => by simp [bagMul, evalBag, Semiring.zero_mul]
   | (c, m) :: rest, b2 => by
     simp only [bagMul, evalBag]
     rw [evalBag_add, evalBag_scaleTerm, evalBag_mul env rest b2]
     grind
 
 /-- **Compile Soundness:** evaluating a `ToN` particle bag equals evaluating the original expression. -/
-theorem evalBag_compileS (env : Nat → Rat) :
+theorem evalBag_compileS (env : Nat → F) :
     ∀ e : SExpr, evalBag env (compileS e) = evalS env e
   | .const c => by
     simp only [compileS, evalS]
@@ -249,8 +256,8 @@ theorem evalBag_compileS (env : Nat → Rat) :
     rw [evalBag_mul, evalBag_compileS, evalBag_compileS]
 
 /-- **MASTER THEOREM 1 (Proof = Total Annihilation to `∅`):**
-    If `e₁ − e₂` annihilates to `[]`, then `e₁ = e₂` for EVERY rational environment! -/
-theorem ton_prove_eq (env : Nat → Rat) (e₁ e₂ : SExpr)
+    If `e₁ − e₂` annihilates to `[]`, then `e₁ = e₂` for every scalar environment! -/
+theorem ton_prove_eq (env : Nat → F) (e₁ e₂ : SExpr)
     (h : compileS (.sub e₁ e₂) = []) : evalS env e₁ = evalS env e₂ := by
   have hev := evalBag_compileS env (.sub e₁ e₂)
   rw [h] at hev
@@ -259,7 +266,7 @@ theorem ton_prove_eq (env : Nat → Rat) (e₁ e₂ : SExpr)
 
 /-- **MASTER THEOREM 2 (Conditional / Ideal Annihilation — e.g. unit spheres `‖sᵢ‖² = 1`):**
     If `e₁ − e₂ − (w₁·r₁ + w₂·r₂)` annihilates to `[]` and `r₁ = 0, r₂ = 0`, then `e₁ = e₂`! -/
-theorem ton_prove_eq_mod2 (env : Nat → Rat) (e₁ e₂ w₁ r₁ w₂ r₂ : SExpr)
+theorem ton_prove_eq_mod2 (env : Nat → F) (e₁ e₂ w₁ r₁ w₂ r₂ : SExpr)
     (hr₁ : evalS env r₁ = 0) (hr₂ : evalS env r₂ = 0)
     (h : compileS (.sub (.sub e₁ e₂) (.add (.mul w₁ r₁) (.mul w₂ r₂))) = []) :
     evalS env e₁ = evalS env e₂ := by
@@ -275,13 +282,13 @@ def sumIdeal : List (SExpr × SExpr) → SExpr
   | (k, g) :: rest => .add (.mul k g) (sumIdeal rest)
 
 /-- Conjunction stating every constraint polynomial `gᵢ` evaluates to `0` under `env`. -/
-def AllEvalZero (env : Nat → Rat) : List (SExpr × SExpr) → Prop
+def AllEvalZero (env : Nat → F) : List (SExpr × SExpr) → Prop
   | [] => True
   | (_, g) :: rest => evalS env g = 0 ∧ AllEvalZero env rest
 
-private theorem evalS_sumIdeal_zero (env : Nat → Rat) :
+private theorem evalS_sumIdeal_zero (env : Nat → F) :
     ∀ cs : List (SExpr × SExpr), AllEvalZero env cs → evalS env (sumIdeal cs) = 0
-  | [], _ => by simp [sumIdeal, evalS]
+  | [], _ => by simp [sumIdeal, evalS, Ring.intCast_zero]
   | (k, g) :: rest, ⟨hg, hrest⟩ => by
     simp only [sumIdeal, evalS]
     rw [hg, evalS_sumIdeal_zero env rest hrest]
@@ -289,7 +296,7 @@ private theorem evalS_sumIdeal_zero (env : Nat → Rat) :
 
 /-- **MASTER THEOREM 3 (Arbitrary-Arity Conditional Ideal Annihilation with Positive Scale `S > 0`):**
     If `S · (e₁ − e₂) + ∑ (kᵢ · gᵢ)` annihilates to `[]` and every `gᵢ = 0`, then `e₁ = e₂`! -/
-theorem ton_prove_eq_mod_list (env : Nat → Rat) (S : Nat) (hS : 0 < S)
+theorem ton_prove_eq_mod_list (env : Nat → F) (S : Nat) (hS : 0 < S)
     (e₁ e₂ : SExpr) (cs : List (SExpr × SExpr))
     (hZero : AllEvalZero env cs)
     (hAnn : compileS (.add (.mul (.const (S : Int)) (.sub e₁ e₂)) (sumIdeal cs)) = []) :
@@ -298,8 +305,8 @@ theorem ton_prove_eq_mod_list (env : Nat → Rat) (S : Nat) (hS : 0 < S)
   rw [hAnn] at hev
   simp only [evalBag, evalS] at hev
   rw [evalS_sumIdeal_zero env cs hZero] at hev
-  have hSpos : (0 : Rat) < (S : Rat) := Rat.natCast_pos.mpr hS
-  have hScast : ((S : Int) : Rat) = (S : Rat) := rfl
+  have hSpos : (0 : F) < (S : F) := OrderedRing.pos_natCast_of_pos _ hS
+  have hScast : ((S : Int) : F) = (S : F) := Ring.intCast_natCast _
   rw [hScast] at hev
   grind
 
@@ -312,11 +319,11 @@ structure PosTerm where
   idxs : List Nat
   deriving Repr
 
-def AllEvalNonneg (env : Nat → Rat) : List SExpr → Prop
+def AllEvalNonneg (env : Nat → F) : List SExpr → Prop
   | [] => True
   | g :: gs => 0 ≤ evalS env g ∧ AllEvalNonneg env gs
 
-def AllEvalPos (env : Nat → Rat) : List SExpr → Prop
+def AllEvalPos (env : Nat → F) : List SExpr → Prop
   | [] => True
   | g :: gs => 0 < evalS env g ∧ AllEvalPos env gs
 
@@ -341,76 +348,82 @@ def ltResidual (scale : Nat) (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr))
     (nonnegs : List SExpr) (terms : List PosTerm) (bias : Nat) (stricts : List SExpr) : SExpr :=
   .sub (leResidual scale e₁ e₂ eqs nonnegs terms) (.mul (.const (bias : Int)) (prodExpr stricts))
 
-private theorem eval_index_nonneg (env : Nat → Rat) :
+private theorem eval_index_nonneg (env : Nat → F) :
     ∀ (gs : List SExpr) (i : Nat), AllEvalNonneg env gs →
       0 ≤ evalS env (gs[i]?.getD (.const 0))
-  | [], _, _ => Rat.le_refl
+  | [], _, _ => by simp [evalS, Ring.intCast_zero, Std.le_refl]
   | _ :: _, 0, h => h.1
   | _ :: gs, i + 1, h => eval_index_nonneg env gs i h.2
 
-private theorem eval_posProduct_nonneg (env : Nat → Rat) (gs : List SExpr)
+private theorem eval_posProduct_nonneg (env : Nat → F) (gs : List SExpr)
     (hgs : AllEvalNonneg env gs) : ∀ idxs, 0 ≤ evalS env (posProduct gs idxs)
-  | [] => (by decide : (0 : Rat) ≤ 1)
-  | i :: is => Rat.mul_nonneg (eval_index_nonneg env gs i hgs) (eval_posProduct_nonneg env gs hgs is)
+  | [] => by simpa [posProduct, prodExpr, evalS, Ring.intCast_one] using (OrderedRing.zero_le_one : (0 : F) ≤ 1)
+  | i :: is => OrderedRing.mul_nonneg (eval_index_nonneg env gs i hgs) (eval_posProduct_nonneg env gs hgs is)
 
-private theorem eval_sumPos_nonneg (env : Nat → Rat) (gs : List SExpr)
+private theorem eval_sumPos_nonneg (env : Nat → F) (gs : List SExpr)
     (hgs : AllEvalNonneg env gs) : ∀ ts, 0 ≤ evalS env (sumPos gs ts)
-  | [] => Rat.le_refl
-  | t :: ts =>
-    Rat.add_nonneg
-      (Rat.mul_nonneg (Rat.mul_nonneg (Rat.natCast_nonneg (a := t.c))
-        (Kernel.Algebra.rat_sq_nonneg (evalS env t.sq))) (eval_posProduct_nonneg env gs hgs t.idxs))
-      (eval_sumPos_nonneg env gs hgs ts)
+  | [] => by simp [sumPos, evalS, Ring.intCast_zero, Std.le_refl]
+  | t :: ts => by
+    simp only [sumPos, evalS, Ring.intCast_natCast]
+    have hsq : 0 ≤ evalS env t.sq * evalS env t.sq := by
+      have h := OrderedRing.sq_nonneg (a := evalS env t.sq)
+      grind
+    have hterm := OrderedRing.mul_nonneg
+      (OrderedRing.mul_nonneg (OrderedRing.natCast_nonneg (R := F) (a := t.c)) hsq)
+      (eval_posProduct_nonneg env gs hgs t.idxs)
+    have hrest := eval_sumPos_nonneg env gs hgs ts
+    grind
 
-private theorem eval_product_pos (env : Nat → Rat) :
+private theorem eval_product_pos (env : Nat → F) :
     ∀ gs, AllEvalPos env gs → 0 < evalS env (prodExpr gs)
-  | [], _ => (by decide : (0 : Rat) < 1)
-  | _ :: gs, h => Rat.mul_pos h.1 (eval_product_pos env gs h.2)
+  | [], _ => by simpa [prodExpr, evalS, Ring.intCast_one] using (OrderedRing.zero_lt_one : (0 : F) < 1)
+  | _ :: gs, h => OrderedRing.mul_pos h.1 (eval_product_pos env gs h.2)
 
-private theorem eval_of_empty (env : Nat → Rat) (e : SExpr) (h : compileS e = []) :
+private theorem eval_of_empty (env : Nat → F) (e : SExpr) (h : compileS e = []) :
     evalS env e = 0 := by
   rw [← evalBag_compileS, h]
   rfl
 
-private theorem eq_of_sub_zero {x y : Rat} (h : x - y = 0) : x = y := by
-  simpa only [Rat.sub_add_cancel, Rat.zero_add] using congrArg (· + y) h
-
 /-- A positive scale times the goal difference is a certified sum of nonnegative terms,
     modulo equality hypotheses. -/
-theorem ton_prove_le (env : Nat → Rat) (S : Nat) (hS : 0 < S)
+theorem ton_prove_le (env : Nat → F) (S : Nat) (hS : 0 < S)
     (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr)) (nonnegs : List SExpr) (posTerms : List PosTerm)
     (hZero : AllEvalZero env eqs) (hNN : AllEvalNonneg env nonnegs)
     (hAnn : compileS (leResidual S e₁ e₂ eqs nonnegs posTerms) = []) :
     evalS env e₂ ≤ evalS env e₁ := by
   have he := eval_of_empty env _ hAnn
-  simp only [leResidual, evalS, evalS_sumIdeal_zero env eqs hZero, Rat.add_zero] at he
-  rw [show ((S : Int) : Rat) = (S : Rat) from rfl] at he
+  simp only [leResidual, evalS, evalS_sumIdeal_zero env eqs hZero, Semiring.add_zero,
+    Ring.intCast_natCast] at he
   have hn := eval_sumPos_nonneg env nonnegs hNN posTerms
-  rw [← eq_of_sub_zero he] at hn
-  apply (Rat.le_iff_sub_nonneg _ _).mpr
-  apply Rat.le_of_mul_le_mul_left (c := (S : Rat)) _ (Rat.natCast_pos.mpr hS)
-  simpa only [Rat.mul_zero] using hn
+  have hs : (0 : F) < (S : F) := OrderedRing.pos_natCast_of_pos _ hS
+  apply Classical.byContradiction
+  intro h
+  have hd : evalS env e₁ - evalS env e₂ < 0 := by grind
+  have := OrderedRing.mul_neg_of_pos_of_neg hs hd
+  grind
 
 /-- Subtracting a positive bias times a product of strictly positive hypotheses
     certifies strict ordering. An empty product gives an ordinary constant bias. -/
-theorem ton_prove_lt (env : Nat → Rat) (S : Nat) (hS : 0 < S)
+theorem ton_prove_lt (env : Nat → F) (S : Nat) (hS : 0 < S)
     (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr)) (nonnegs : List SExpr) (posTerms : List PosTerm)
     (bias : Nat) (hBias : 0 < bias) (stricts : List SExpr)
     (hZero : AllEvalZero env eqs) (hNN : AllEvalNonneg env nonnegs) (hStrict : AllEvalPos env stricts)
     (hAnn : compileS (ltResidual S e₁ e₂ eqs nonnegs posTerms bias stricts) = []) :
     evalS env e₂ < evalS env e₁ := by
   have he := eval_of_empty env _ hAnn
-  simp only [ltResidual, leResidual, evalS, evalS_sumIdeal_zero env eqs hZero, Rat.add_zero] at he
-  rw [show ((S : Int) : Rat) = (S : Rat) from rfl, show ((bias : Int) : Rat) = (bias : Rat) from rfl] at he
-  have hb := Rat.mul_pos (Rat.natCast_pos.mpr hBias) (eval_product_pos env stricts hStrict)
-  rw [← eq_of_sub_zero he] at hb
-  have hgt := Rat.lt_sub_right_iff_add_lt.mp hb
-  rw [Rat.zero_add] at hgt
-  apply (Rat.lt_iff_sub_pos _ _).mpr
-  apply (Rat.mul_pos_iff_of_pos_left (Rat.natCast_pos.mpr hS)).mp
-  apply Rat.not_le.mp
-  intro hle
-  exact Rat.not_le.mpr hgt (Rat.le_trans hle (eval_sumPos_nonneg env nonnegs hNN posTerms))
+  simp only [ltResidual, leResidual, evalS, evalS_sumIdeal_zero env eqs hZero, Semiring.add_zero,
+    Ring.intCast_natCast] at he
+  have hs : (0 : F) ≤ (S : F) := Std.le_of_lt (OrderedRing.pos_natCast_of_pos _ hS)
+  have hbias : (0 : F) < (bias : F) := OrderedRing.pos_natCast_of_pos _ hBias
+  have hb := OrderedRing.mul_pos hbias (eval_product_pos env stricts hStrict)
+  have hn := eval_sumPos_nonneg env nonnegs hNN posTerms
+  apply Classical.byContradiction
+  intro h
+  have hd : evalS env e₁ - evalS env e₂ ≤ 0 := by grind
+  have := OrderedRing.mul_nonpos_of_nonneg_of_nonpos hs hd
+  grind
+
+end Scalars
 
 /-! Certificate unit tests cover indexed factors, ideal cancellation and both kinds of strict bias. -/
 
@@ -625,6 +638,178 @@ theorem hurwitzT_cube_law (env : Nat → Rat) :
     evalQ4 env ⟨.const (-8), .const 0, .const 0, .const 0⟩ :=
   ton_prove_q4_eq env _ _ (by decide)
 
+/-- A zero total posting lets two certified upper bounds pay for a round trip. -/
+theorem settlePair {F : Type _} [Kernel.Scalar F] {a b c d : F}
+    (first : a ≤ c) (second : b ≤ d) (balance : a+b = 0) : 0 ≤ c+d := by
+  grind only
+
+/-- We intersect the nonnegative orthant with one atom's balance equation at
+a time. The bit set identifies the smallest face containing a ray. -/
+private structure LedgerRay where
+  weights : Array Nat
+  support : Nat
+
+private def balanceAt (rows : Array (Array Int)) (column : Nat) (ray : LedgerRay) : Int := Id.run do
+  let mut balance := 0
+  for i in [:ray.weights.size] do
+    balance := balance + (ray.weights[i]! : Int) * rows[i]![column]?.getD 0
+  return balance
+
+/-- Primitive nonnegative cycles among signed multiplicative exponent rows.
+Each output vector is indexed by input posting. A short row has trailing
+zero exponents. The extreme rays generate every feasible cycle over the
+nonnegative rationals, so no search bound on multiplicities is needed. -/
+def ledgerCycles (rows : Array (Array Int)) : Array (Array Nat) := Id.run do
+  let mut rays : Array LedgerRay := rows.mapIdx fun i _ =>
+    ⟨Array.ofFn (n := rows.size) (fun j => if j.val == i then 1 else 0), 1 <<< i⟩
+  let columns := rows.foldl (fun n row => max n row.size) 0
+  for column in [:columns] do
+    let mut next := #[]
+    let mut positive := #[]
+    let mut negative := #[]
+    for ray in rays do
+      let value := balanceAt rows column ray
+      if value == 0 then next := next.push ray
+      else if value > 0 then positive := positive.push (ray, value.natAbs)
+      else negative := negative.push (ray, value.natAbs)
+    for (p, pValue) in positive do
+      for (q, qValue) in negative do
+        let joint := p.support ||| q.support
+        -- A new extreme ray cuts a two-dimensional face. Its two endpoints
+        -- are adjacent exactly when this face contains no third extreme ray.
+        if rays.any fun r => r.support != p.support && r.support != q.support &&
+            (r.support &&& joint) == r.support then continue
+        let weights := p.weights.zipWith (fun x y => qValue * x + pValue * y) q.weights
+        let divisor := weights.foldl Nat.gcd 0
+        next := next.push ⟨weights.map (· / divisor), joint⟩
+    rays := next
+    if rays.isEmpty then break
+  return rays.map LedgerRay.weights
+
+section LaurentReflection
+
+open Lean.Grind
+
+/-- The multiplicative expressions accepted by the round-trip checker. -/
+inductive Laurent where
+  | one
+  | var (i : Nat)
+  | mul (a b : Laurent)
+  | div (a b : Laurent)
+  | inv (a : Laurent)
+  | pow (a : Laurent) (n : Nat)
+  deriving Repr
+
+/-- Count signed occurrences of a factor without expanding powers. -/
+def Laurent.exponent : Laurent → Nat → Int
+  | .one, _ => 0
+  | .var i, j => if i = j then 1 else 0
+  | .mul a b, i => a.exponent i + b.exponent i
+  | .div a b, i => a.exponent i - b.exponent i
+  | .inv a, i => -a.exponent i
+  | .pow a n, i => a.exponent i * n
+
+variable {K : Type _} [Field K]
+
+/-- Interpret multiplicative expressions at certified nonzero field elements. -/
+def Laurent.eval (units : List {x : K // x ≠ 0}) : Laurent → K
+  | .one => 1
+  | .var i => (units.getD i ⟨1, Ne.symm Field.zero_ne_one⟩).val
+  | .mul a b => a.eval units * b.eval units
+  | .div a b => a.eval units / b.eval units
+  | .inv a => (a.eval units)⁻¹
+  | .pow a n => (a.eval units)^n
+
+private def laurentMonomial : List {x : K // x ≠ 0} → (Nat → Int) → K
+  | [], _ => 1
+  | x :: xs, f => x.val ^ (f 0) * laurentMonomial xs (fun i => f (i+1))
+
+private theorem laurentMonomial_zero (xs : List {x : K // x ≠ 0}) (f : Nat → Int)
+    (h : ∀ i, i < xs.length → f i = 0) : laurentMonomial xs f = 1 := by
+  induction xs generalizing f with
+  | nil => rfl
+  | cons x xs ih =>
+    rw [laurentMonomial, h 0 (by simp), Field.zpow_zero, Semiring.one_mul]
+    exact ih _ (fun i hi => h (i+1) (by simpa using hi))
+
+private theorem laurentMonomial_var (xs : List {x : K // x ≠ 0}) (i : Nat) :
+    laurentMonomial xs (fun j => if i = j then 1 else 0) = (Laurent.var i).eval xs := by
+  induction xs generalizing i with
+  | nil => rfl
+  | cons x xs ih =>
+    cases i with
+    | zero =>
+      simp only [laurentMonomial, ↓reduceIte, Field.zpow_one, Nat.zero_ne_add_one, Laurent.eval,
+        List.getD_cons_zero]
+      rw [laurentMonomial_zero xs _ (by simp), Semiring.mul_one]
+    | succ i =>
+      simpa only [laurentMonomial, Nat.succ_ne_zero, ↓reduceIte, Field.zpow_zero,
+        Semiring.one_mul, Nat.succ.injEq, Laurent.eval, List.getD_cons_succ] using ih i
+
+private theorem laurentMonomial_add (xs : List {x : K // x ≠ 0}) (f g : Nat → Int) :
+    laurentMonomial xs (fun i => f i + g i) = laurentMonomial xs f * laurentMonomial xs g := by
+  induction xs generalizing f g with
+  | nil => simp only [laurentMonomial, Semiring.one_mul]
+  | cons x xs ih =>
+    simp only [laurentMonomial, Field.zpow_add x.property, ih]
+    grind only
+
+private theorem laurentMonomial_neg (xs : List {x : K // x ≠ 0}) (f : Nat → Int) :
+    laurentMonomial xs (fun i => -f i) = (laurentMonomial xs f)⁻¹ := by
+  induction xs generalizing f with
+  | nil => exact Field.inv_one.symm
+  | cons x xs ih => simp only [laurentMonomial, Field.zpow_neg, Field.inv_mul, ih]
+
+private theorem laurentMonomial_pow (xs : List {x : K // x ≠ 0}) (f : Nat → Int) (n : Nat) :
+    laurentMonomial xs (fun i => f i * n) = (laurentMonomial xs f)^n := by
+  induction n with
+  | zero => rw [Semiring.pow_zero]; exact laurentMonomial_zero xs _ (by simp)
+  | succ n ih =>
+    simp only [Int.natCast_succ, Int.mul_add, Int.mul_one, laurentMonomial_add, ih, Semiring.pow_succ]
+
+private theorem laurentMonomial_eval (xs : List {x : K // x ≠ 0}) (e : Laurent) :
+    laurentMonomial xs e.exponent = e.eval xs := by
+  induction e with
+  | one => exact laurentMonomial_zero xs _ (by simp [Laurent.exponent])
+  | var i => exact laurentMonomial_var xs i
+  | mul a b ha hb =>
+    change laurentMonomial xs (fun i => a.exponent i + b.exponent i) = a.eval xs * b.eval xs
+    rw [laurentMonomial_add, ha, hb]
+  | inv a ha => exact (laurentMonomial_neg xs a.exponent).trans (congrArg (·⁻¹) ha)
+  | pow a n ha => exact (laurentMonomial_pow xs a.exponent n).trans (congrArg (· ^ n) ha)
+  | div a b ha hb =>
+    change laurentMonomial xs (fun i => a.exponent i - b.exponent i) = a.eval xs / b.eval xs
+    simp only [Int.sub_eq_add_neg, laurentMonomial_add, laurentMonomial_neg, ha, hb, Field.div_eq_mul_inv]
+
+/-- A zero exponent for every nonzero atom certifies a multiplicative round
+trip in any field. The elaborator supplies the Boolean certificate by reduction. -/
+theorem laurentBalance (units : List {x : K // x ≠ 0}) (e : Laurent)
+    (certificate : (List.range units.length).all (fun i => e.exponent i == 0) = true) :
+    e.eval units = 1 := by
+  rw [← laurentMonomial_eval]
+  apply laurentMonomial_zero
+  intro i hi
+  simpa using List.all_eq_true.mp certificate i (List.mem_range.mpr hi)
+
+/-- Two factor expressions denote the same quantity whenever every supplied
+atom has the same signed exponent on both sides. -/
+theorem laurentEqual (units : List {x : K // x ≠ 0}) (a b : Laurent)
+    (certificate : (List.range units.length).all (fun i => a.exponent i == b.exponent i) = true) :
+    a.eval units = b.eval units := by
+  rw [← laurentMonomial_eval units a, ← laurentMonomial_eval units b]
+  have congruent (xs : List {x : K // x ≠ 0}) (f g : Nat → Int)
+      (h : ∀ i, i < xs.length → f i = g i) : laurentMonomial xs f = laurentMonomial xs g := by
+    induction xs generalizing f g with
+    | nil => rfl
+    | cons x xs ih =>
+      rw [laurentMonomial, laurentMonomial, h 0 (by simp)]
+      exact congrArg (x.val ^ g 0 * ·) (ih _ _ (fun i hi => h (i+1) (by simpa using hi)))
+  apply congruent
+  intro i hi
+  simpa using List.all_eq_true.mp certificate i (List.mem_range.mpr hi)
+
+end LaurentReflection
+
 end ToNProver
 
 #print axioms ToNProver.ton_prove_le
@@ -644,3 +829,6 @@ end ToNProver
 #print axioms ToNProver.vector_jacobi
 #print axioms ToNProver.bsd_Q2_sum_of_squares
 #print axioms ToNProver.hurwitzT_cube_law
+
+#print axioms ToNProver.laurentBalance
+#print axioms ToNProver.laurentEqual

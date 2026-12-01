@@ -24,6 +24,7 @@
         [[lean_lib]]
         name = "Kernel"
         srcDir = "ToN/kernel"
+        roots = ["Kernel", "Kernel.Ledger", "Kernel.ICNet", "ProverDemo"]
 
         [[lean_lib]]
         name = "FTN"

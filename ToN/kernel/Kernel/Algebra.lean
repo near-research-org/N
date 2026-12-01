@@ -8,6 +8,30 @@
 
 set_option autoImplicit false
 
+namespace Kernel
+
+open Lean.Grind Std
+universe u
+
+/-- An ordered field of characteristic zero for scalar laws and certificates. -/
+class Scalar (F : Type u) extends Field F, LE F, LT F, IsLinearOrder F, LawfulOrderLT F,
+    OrderedRing F, IsCharP F 0 where
+  [decideLE : DecidableLE F]
+
+/-- Keep rational arithmetic as the default when a scalar expression supplies no carrier. -/
+@[default_instance 110] instance : Scalar Rat where
+  toField := inferInstance
+  toLE := inferInstance
+  toLT := inferInstance
+  toIsLinearOrder := inferInstance
+  toLawfulOrderLT := inferInstance
+  toOrderedRing := inferInstance
+  toIsCharP := inferInstance
+
+instance {F : Type u} [s : Scalar F] (a b : F) : Decidable (a ≤ b) := s.decideLE a b
+
+end Kernel
+
 namespace Kernel.Algebra
 
 universe u

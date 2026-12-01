@@ -1,13 +1,13 @@
 import Lean.Elab.Tactic
 import Lean.Elab.Command
-import Lean.LabelAttribute
+import Kernel.Rules
 import Kernel.Algebra
 import Kernel.Prover
 
 /-!
 # ToN polynomial and order tactics
 
-`ton_prove` and `ton_nonneg` reflect rational and integer arithmetic. Tracked
+`ton_prove` and `ton_nonneg` reflect ordered-field and integer arithmetic. Tracked
 ideal reduction certifies equalities. Sum-of-squares certificates also use
 weak and strict order hypotheses. The kernel checks the resulting polynomial
 identities by reduction. The same compiler powers `law`, `claim`, and the
@@ -22,65 +22,102 @@ open Kernel.Algebra ToNProver
 /-- Expand this definition when reflecting a ToN goal or hypothesis. -/
 register_label_attr ton_unfold
 
+/-- A pair-settlement rule takes two recorded bounds and an equality of
+quantities, and returns the corresponding scalar budget inequality. -/
+register_label_attr ton_settle
+
 namespace ToNDSL
 
 /-! ## 1. Helper Soundness Lemmas (100% Pure Lean 4 Core) -/
 
-theorem rat_eq_of_mul_nat_pos (d : Nat) (hd : 0 < d) (a b : Rat)
-    (h : (d : Rat) * a = (d : Rat) * b) : a = b := by
-  have hd0 : (d : Rat) ≠ 0 := by
-    have hp : (0 : Rat) < (d : Rat) := Rat.natCast_pos.mpr hd
-    grind
-  grind
+section ScalarBridge
 
-theorem rat_eq_of_scaled_annihilate (env : Nat → Rat) (d1 d2 : Nat)
-    (hd1 : 0 < d1) (hd2 : 0 < d2) (a b : Rat) (e1 e2 : SExpr)
-    (ha : (d1 : Rat) * a = evalS env e1)
-    (hb : (d2 : Rat) * b = evalS env e2)
+open Lean.Grind
+attribute [local instance] Semiring.natCast Ring.intCast
+universe u
+variable {F : Type u} [_root_.Kernel.Scalar F]
+
+private theorem scalar_natCast_pos {d : Nat} (hd : 0 < d) : (0 : F) < (d : F) := by
+  have h := OrderedRing.natCast_lt_natCast_of_lt (R := F) 0 d hd
+  simpa only [Semiring.natCast_zero] using h
+
+theorem rat_eq_of_mul_nat_pos (d : Nat) (hd : 0 < d) (a b : F)
+    (h : (d : F) * a = (d : F) * b) : a = b := by
+  have hp := scalar_natCast_pos (F := F) hd
+  have inv := Field.mul_inv_cancel (show (d : F) ≠ 0 by grind only)
+  grind only
+
+theorem rat_eq_of_scaled_annihilate (env : Nat → F) (d1 d2 : Nat)
+    (hd1 : 0 < d1) (hd2 : 0 < d2) (a b : F) (e1 e2 : SExpr)
+    (ha : (d1 : F) * a = evalS env e1)
+    (hb : (d2 : F) * b = evalS env e2)
     (h : compileS (.sub (.mul (.const (d2 : Int)) e1) (.mul (.const (d1 : Int)) e2)) = []) :
     a = b := by
-  have heq := ton_prove_eq env (.mul (.const (d2 : Int)) e1) (.mul (.const (d1 : Int)) e2) h
-  simp only [evalS] at heq
-  have hd12 : 0 < d1 * d2 := Nat.mul_pos hd1 hd2
-  apply rat_eq_of_mul_nat_pos (d1 * d2) hd12
-  have hc1 : ((d1 : Int) : Rat) = (d1 : Rat) := rfl
-  have hc2 : ((d2 : Int) : Rat) = (d2 : Rat) := rfl
-  rw [hc1, hc2] at heq
-  rw [← ha, ← hb] at heq
-  rw [Rat.natCast_mul]
-  grind
+  have eq := ton_prove_eq env (.mul (.const (d2 : Int)) e1) (.mul (.const (d1 : Int)) e2) h
+  simp only [evalS, Ring.intCast_natCast, ← ha, ← hb] at eq
+  apply rat_eq_of_mul_nat_pos (d1 * d2) (Nat.mul_pos hd1 hd2)
+  grind only [Semiring.natCast_mul]
 
-theorem rat_eq_of_scaled_mod_annihilate (env : Nat → Rat) (d1 d2 S : Nat)
+theorem rat_eq_of_scaled_mod_annihilate (env : Nat → F) (d1 d2 S : Nat)
     (hd1 : 0 < d1) (hd2 : 0 < d2) (hS : 0 < S)
-    (a b : Rat) (e1 e2 : SExpr) (cs : List (SExpr × SExpr))
-    (ha : (d1 : Rat) * a = evalS env e1)
-    (hb : (d2 : Rat) * b = evalS env e2)
+    (a b : F) (e1 e2 : SExpr) (cs : List (SExpr × SExpr))
+    (ha : (d1 : F) * a = evalS env e1)
+    (hb : (d2 : F) * b = evalS env e2)
     (hZero : AllEvalZero env cs)
     (hAnn : compileS (.add (.mul (.const (S : Int))
               (.sub (.mul (.const (d2 : Int)) e1) (.mul (.const (d1 : Int)) e2)))
               (sumIdeal cs)) = []) :
     a = b := by
-  have heq := ton_prove_eq_mod_list env S hS
+  have eq := ton_prove_eq_mod_list env S hS
     (.mul (.const (d2 : Int)) e1) (.mul (.const (d1 : Int)) e2) cs hZero hAnn
-  simp only [evalS] at heq
-  have hd12 : 0 < d1 * d2 := Nat.mul_pos hd1 hd2
-  apply rat_eq_of_mul_nat_pos (d1 * d2) hd12
-  have hc1 : ((d1 : Int) : Rat) = (d1 : Rat) := rfl
-  have hc2 : ((d2 : Int) : Rat) = (d2 : Rat) := rfl
-  rw [hc1, hc2] at heq
-  rw [← ha, ← hb] at heq
-  rw [Rat.natCast_mul]
-  grind
+  simp only [evalS, Ring.intCast_natCast, ← ha, ← hb] at eq
+  apply rat_eq_of_mul_nat_pos (d1 * d2) (Nat.mul_pos hd1 hd2)
+  grind only [Semiring.natCast_mul]
+
+theorem rat_div_mul_sub_zero (a b : F) (hb : b ≠ 0) : b * (a / b) - a = 0 := by
+  have h := Field.mul_inv_cancel hb
+  grind only [Field.div_eq_mul_inv]
+
+theorem rat_div_congr_sub_zero (a1 b1 a2 b2 : F) (ha : a1 = a2) (hb : b1 = b2) :
+    a1 / b1 - a2 / b2 = 0 := by
+  rw [ha, hb]
+  grind only
+
+/-- Expose an inverse to denominator cancellation as a quotient with numerator one. -/
+@[ton_fold] theorem field_inv_as_div {K : Type u} [Field K] (x : K) : x⁻¹ = 1 / x := by
+  rw [Field.div_eq_mul_inv, Semiring.one_mul]
+
+@[ton_law] theorem scalar_div_pos {x y : F} (hx : 0 < x) (hy : 0 < y) : 0 < x / y := by
+  rw [Field.div_eq_mul_inv]
+  exact OrderedRing.mul_pos hx (Field.IsOrdered.inv_pos_iff.mpr hy)
+
+private theorem scaledGap_nonneg (a b v : F) (d : Nat) (hd : 0 < d)
+    (hv : v = (d : F) * (b - a)) : 0 ≤ v ↔ a ≤ b := by
+  have h := Field.IsOrdered.mul_le_mul_iff_of_pos_left
+    (a := 0) (b := b - a) (scalar_natCast_pos (F := F) hd)
+  grind only
+
+private theorem scaledGap_pos (a b v : F) (d : Nat) (hd : 0 < d)
+    (hv : v = (d : F) * (b - a)) : 0 < v ↔ a < b := by
+  have h := Field.IsOrdered.mul_lt_mul_iff_of_pos_left
+    (a := 0) (b := b - a) (scalar_natCast_pos (F := F) hd)
+  grind only
+
+private theorem evalZeroLe (env : Nat → F) (e : SExpr)
+    (h : evalS env (.const 0) ≤ evalS env e) : 0 ≤ evalS env e := by
+  simpa only [evalS, Ring.intCast_zero] using h
+
+private theorem evalZeroLt (env : Nat → F) (e : SExpr)
+    (h : evalS env (.const 0) < evalS env e) : 0 < evalS env e := by
+  simpa only [evalS, Ring.intCast_zero] using h
+
+end ScalarBridge
 
 theorem int_eq_of_rat_eq (a b : Int) (h : (a : Rat) = (b : Rat)) : a = b :=
   Rat.intCast_inj.mp h
 
-theorem rat_div_mul_sub_zero (a b : Rat) (hb : b ≠ 0) : b * (a / b) - a = 0 := by
-  grind
-
-theorem rat_div_congr_sub_zero (a1 b1 a2 b2 : Rat) (ha : a1 = a2) (hb : b1 = b2) :
-    a1 / b1 - a2 / b2 = 0 := by
-  rw [ha, hb]; grind
+theorem nat_eq_of_rat_eq (a b : Nat) (h : (a : Rat) = (b : Rat)) : a = b :=
+  Rat.natCast_inj.mp h
 
 /-! ## 2. Clean Native `ToN` Math Operators & Scoped `QuatQ` Algebra -/
 
@@ -312,13 +349,17 @@ private structure DivAtomInfo where
   denScale : Nat
   deriving Inhabited
 
-/-- Ordered endpoints are always rational. For Int the equivalence recovers the original goal. -/
+/-- Natural and integer endpoints embed into Rat. A scalar endpoint retains its carrier. -/
 private structure OrderRelation where
   lower : Expr
   upper : Expr
   strict : Bool
   castEquiv? : Option Expr := none
   deriving Inhabited
+
+private def isScalar (type : Expr) : MetaM Bool := do
+  let cls ← mkAppM ``_root_.Kernel.Scalar #[type]
+  return (← synthInstance? cls).isSome
 
 private def orderRelation? (ty : Expr) : MetaM (Option OrderRelation) := do
   let ty := ty.consumeMData
@@ -327,13 +368,18 @@ private def orderRelation? (ty : Expr) : MetaM (Option OrderRelation) := do
   unless strict || reversed || ty.isAppOfArity ``LE.le 4 do return none
   let (lower, upper) := if reversed then (ty.getArg! 3, ty.getArg! 2)
                         else (ty.getArg! 2, ty.getArg! 3)
-  let dom ← whnf (ty.getArg! 0)
-  if dom.isConstOf ``Rat then return some { lower, upper, strict }
-  unless dom.isConstOf ``Int do return none
-  let equiv ← mkAppOptM (if strict then ``Rat.intCast_lt_intCast else ``Rat.intCast_le_intCast)
-    #[some lower, some upper]
-  let lower ← mkAppOptM ``Int.cast #[mkConst ``Rat, none, lower]
-  let upper ← mkAppOptM ``Int.cast #[mkConst ``Rat, none, upper]
+  let dom := ty.getArg! 0
+  if ← isScalar dom then return some { lower, upper, strict }
+  let dom ← whnf dom
+  let (cast, equiv) ←
+    if dom.isConstOf ``Int then
+      pure (``Int.cast, if strict then ``Rat.intCast_lt_intCast else ``Rat.intCast_le_intCast)
+    else if dom.isConstOf ``Nat then
+      pure (``Nat.cast, if strict then ``Rat.natCast_lt_natCast else ``Rat.natCast_le_natCast)
+    else return none
+  let equiv ← mkAppOptM equiv #[some lower, some upper]
+  let lower ← mkAppOptM cast #[mkConst ``Rat, none, lower]
+  let upper ← mkAppOptM cast #[mkConst ``Rat, none, upper]
   return some { lower, upper, strict, castEquiv? := some equiv }
 
 private structure OrderHyp where
@@ -344,6 +390,7 @@ private structure OrderHyp where
   deriving Inhabited
 
 private structure ReifyState where
+  carrier : Expr := mkConst ``Rat
   collectOrders : Bool := false
   orderHyps : Array OrderHyp := #[]
   atoms    : Array Expr := #[]
@@ -418,7 +465,7 @@ private partial def extractRatIntLit? (e : Expr) : MetaM (Option Int) := do
   return none
 
 /-- Clean indexed environment lookup for `ToN` reflection (reduces via `simp only [ToNDSL.envAt]`). -/
-def envAt : List Rat → Nat → Rat
+def envAt {F : Type _} [OfNat F 0] : List F → Nat → F
   | [], _ => 0
   | x :: _, 0 => x
   | _ :: xs, n + 1 => envAt xs n
@@ -426,9 +473,8 @@ def envAt : List Rat → Nat → Rat
 private def proveEvalSZeroFromTactic (envExpr : Expr) (gSExpr : SExpr)
     (extraProof? : Option Expr := none) : TacticM Expr := do
   let gLit := mkSExprLit gSExpr
-  let ty ← mkEq (mkApp2 (mkConst ``evalS) envExpr gLit)
-    (mkApp3 (mkConst ``OfNat.ofNat [Level.zero]) (mkConst ``Rat) (mkNatLit 0)
-      (← synthInstance (mkApp2 (mkConst ``OfNat [Level.zero]) (mkConst ``Rat) (mkNatLit 0))))
+  let value ← mkAppM ``evalS #[envExpr, gLit]
+  let ty ← mkEq value (← mkNumeral (← inferType value) 0)
   let mv ← mkFreshExprSyntheticOpaqueMVar ty
   let oldGoals ← getGoals
   setGoals [mv.mvarId!]
@@ -446,9 +492,8 @@ private def proveEvalSZeroFromTactic (envExpr : Expr) (gSExpr : SExpr)
   return mv
 
 private def tryProveNeZero? (bExpr : Expr) : TacticM (Option Expr) := do
-  let zeroRat := mkApp3 (mkConst ``OfNat.ofNat [Level.zero]) (mkConst ``Rat) (mkNatLit 0)
-    (← synthInstance (mkApp2 (mkConst ``OfNat [Level.zero]) (mkConst ``Rat) (mkNatLit 0)))
-  let neTy ← mkAppM ``Ne #[bExpr, zeroRat]
+  let zero ← mkNumeral (← inferType bExpr) 0
+  let neTy ← mkAppM ``Ne #[bExpr, zero]
   let mv ← mkFreshExprSyntheticOpaqueMVar neTy
   let oldGoals ← getGoals
   let saved ← saveState
@@ -456,7 +501,9 @@ private def tryProveNeZero? (bExpr : Expr) : TacticM (Option Expr) := do
     setGoals [mv.mvarId!]
     evalTactic (← `(tactic|
       first | assumption | exact Rat.ne_of_gt (by assumption)
-            | exact Rat.ne_of_lt (by assumption) | grind))
+            | exact Rat.ne_of_lt (by assumption)
+            | grind only [→ Lean.Grind.Field.of_mul_eq_zero, → Lean.Grind.Field.of_pow_eq_zero]
+            | grind))
     let rem ← getGoals
     setGoals oldGoals
     if rem.isEmpty then
@@ -513,21 +560,32 @@ private partial def evalConstRat? (e : Expr) : MetaM (Option (Int × Nat)) := do
         return some (num / (g : Int), den / g)
   return none
 
-private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (SExpr × Nat) := do
+private partial def reifyScalar (e : Expr) (collectDivCs : Bool := true) : ReifyM (SExpr × Nat) := do
   let e := e.consumeMData
+  -- Reduce the structure constructor only. Fully reducing the resulting scalar
+  -- could erase its ring syntax, e.g. by unfolding a quotient implementation.
+  if let some projection := e.getAppFn.constName? then
+    if projection matches .str _ "re" | .str _ "im" then
+      if let some info ← getProjectionFnInfo? projection then
+        if let some major := e.getAppArgs[info.numParams]? then
+          if let some coordinate ← project? major info.i then
+            return ← reifyScalar coordinate collectDivCs
+  if e.isAppOfArity ``OfNat.ofNat 3 then
+    if let some n ← getNatValue? (e.getArg! 1) then return (.const n, 1)
   if let some k ← extractRatIntLit? e then
     return (.const k, 1)
-  if e.isAppOfArity ``Int.cast 3 then
+  if (e.isAppOfArity ``Int.cast 3 || e.isAppOfArity ``Nat.cast 3) &&
+      (← get).carrier.isConstOf ``Rat then
     let mut thms : SimpTheorems := {}
     for n in #[``Rat.intCast_add, ``Rat.intCast_sub, ``Rat.intCast_mul, ``Rat.intCast_neg,
-               ``Rat.intCast_pow] do
+               ``Rat.intCast_pow, ``Rat.natCast_add, ``Rat.natCast_mul, ``Rat.natCast_pow] do
       thms ← thms.addConst n
     let ctx ← Simp.mkContext (simpTheorems := #[thms])
     let (result, _) ← simp e ctx
-    if result.expr != e then return ← reifyRat result.expr collectDivCs
+    if result.expr != e then return ← reifyScalar result.expr collectDivCs
   if e.isAppOfArity ``HAdd.hAdd 6 then
-    let (s1, d1) ← reifyRat (e.getArg! 4) collectDivCs
-    let (s2, d2) ← reifyRat (e.getArg! 5) collectDivCs
+    let (s1, d1) ← reifyScalar (e.getArg! 4) collectDivCs
+    let (s2, d2) ← reifyScalar (e.getArg! 5) collectDivCs
     match s1, s2 with
     | .const c1, .const c2 => return mkReducedConst (c1 * (d2 : Int) + c2 * (d1 : Int)) (d1 * d2)
     | .const 0, _ => return (s2, d2)
@@ -542,8 +600,8 @@ private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (
         let s2' := if m2 == 1 then s2 else .mul (.const (m2 : Int)) s2
         return (.add s1' s2', (d1 / g) * d2)
   if e.isAppOfArity ``HSub.hSub 6 then
-    let (s1, d1) ← reifyRat (e.getArg! 4) collectDivCs
-    let (s2, d2) ← reifyRat (e.getArg! 5) collectDivCs
+    let (s1, d1) ← reifyScalar (e.getArg! 4) collectDivCs
+    let (s2, d2) ← reifyScalar (e.getArg! 5) collectDivCs
     match s1, s2 with
     | .const c1, .const c2 => return mkReducedConst (c1 * (d2 : Int) - c2 * (d1 : Int)) (d1 * d2)
     | _, .const 0 => return (s1, d1)
@@ -558,22 +616,22 @@ private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (
         let s2' := if m2 == 1 then s2 else .mul (.const (m2 : Int)) s2
         return (.sub s1' s2', (d1 / g) * d2)
   if e.isAppOfArity ``HMul.hMul 6 then
-    let (s1, d1) ← reifyRat (e.getArg! 4) collectDivCs
-    let (s2, d2) ← reifyRat (e.getArg! 5) collectDivCs
+    let (s1, d1) ← reifyScalar (e.getArg! 4) collectDivCs
+    let (s2, d2) ← reifyScalar (e.getArg! 5) collectDivCs
     match s1, s2 with
     | .const 0, _ => return (.const 0, 1)
     | _, .const 0 => return (.const 0, 1)
     | .const c1, .const c2 => return mkReducedConst (c1 * c2) (d1 * d2)
     | _, _ => return (.mul s1 s2, d1 * d2)
   if e.isAppOfArity ``Neg.neg 3 then
-    let (s1, d1) ← reifyRat (e.getArg! 2) collectDivCs
+    let (s1, d1) ← reifyScalar (e.getArg! 2) collectDivCs
     match s1 with
     | .const c => return mkReducedConst (-c) d1
     | _ => return (.neg s1, d1)
   if e.isAppOfArity ``HPow.hPow 6 then
     if let some n ← extractNatLit? (e.getArg! 5) then
       if n == 0 then return (.const 1, 1)
-      let (s1, d1) ← reifyRat (e.getArg! 4) collectDivCs
+      let (s1, d1) ← reifyScalar (e.getArg! 4) collectDivCs
       let mut acc := s1
       let mut dAcc := d1
       for _ in [1:n] do
@@ -590,7 +648,7 @@ private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (
     let denE := e.getArg! 5
     if let some (k, kd) ← evalConstRat? denE then
       if k ≠ 0 then
-        let (s1, d1) ← reifyRat numE collectDivCs
+        let (s1, d1) ← reifyScalar numE collectDivCs
         match s1 with
         | .const c1 =>
           if k > 0 then return mkReducedConst (c1 * (kd : Int)) (d1 * k.toNat)
@@ -603,8 +661,8 @@ private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (
     let prevSize := (← get).atoms.size
     let idx ← internAtom e
     if collectDivCs && idx == prevSize then
-      let (sNum, numScale) ← reifyRat numE collectDivCs
-      let (sDen, denScale) ← reifyRat denE collectDivCs
+      let (sNum, numScale) ← reifyScalar numE collectDivCs
+      let (sDen, denScale) ← reifyScalar denE collectDivCs
       let numBag := compileS sNum
       let denBag := compileS sDen
       let st2 ← get
@@ -615,13 +673,13 @@ private partial def reifyRat (e : Expr) (collectDivCs : Bool := true) : ReifyM (
   let idx ← internAtom e
   return (.var idx, 1)
 
-private def mkEnvExpr (atoms : Array Expr) : MetaM Expr := do
-  let ratTy := mkConst ``Rat
-  let mut listExpr := mkApp (mkConst ``List.nil [Level.zero]) ratTy
-  for rev in [:atoms.size] do
-    let idx := atoms.size - 1 - rev
-    listExpr := mkApp3 (mkConst ``List.cons [Level.zero]) ratTy atoms[idx]! listExpr
-  return mkApp (mkConst ``ToNDSL.envAt) listExpr
+private def mkEnvExpr (st : ReifyState) : MetaM Expr := do
+  mkAppM ``ToNDSL.envAt #[← mkListLit st.carrier st.atoms.toList]
+
+/-- Reflection uses the canonical natural-number embedding of the scalar field. -/
+private def scalarNatCast (carrier n : Expr) : MetaM Expr := do
+  let inst ← mkAppOptM ``Lean.Grind.Semiring.natCast #[carrier, none]
+  mkAppOptM ``Nat.cast #[carrier, inst, n]
 
 private def formatRemainder (atoms : Array Expr) (bag : ToNProver.Bag) (scale : Nat := 1) :
     MetaM MessageData := do
@@ -670,7 +728,8 @@ private partial def harvestHyp (h : Expr) (ty : Expr) (acc : Array CollectedCons
     return acc
   if (← get).collectOrders then
     if let some rel ← orderRelation? ty then
-      let (gap, denom) ← reifyRat (← mkAppM ``HSub.hSub #[rel.upper, rel.lower])
+      unless ← isDefEq (← inferType rel.lower) (← get).carrier do return acc
+      let (gap, denom) ← reifyScalar (← mkAppM ``HSub.hSub #[rel.upper, rel.lower])
       let proof ← match rel.castEquiv? with
         | some equiv => mkAppM ``Iff.mpr #[equiv, h]
         | none => pure h
@@ -678,26 +737,28 @@ private partial def harvestHyp (h : Expr) (ty : Expr) (acc : Array CollectedCons
       return acc
   if let some (eqTy, lhs, rhs) := ty.eq? then
     let eqTyW ← whnf eqTy
-    if eqTyW.isConstOf ``Rat then
-      let (s1, d1) ← reifyRat lhs
-      let (s2, d2) ← reifyRat rhs
+    if ← isDefEq eqTy (← get).carrier then
+      let (s1, d1) ← reifyScalar lhs
+      let (s2, d2) ← reifyScalar rhs
       let gSExpr : SExpr :=
         if d1 == d2 then .sub s1 s2
         else .sub (.mul (.const (d2 : Int)) s1) (.mul (.const (d1 : Int)) s2)
       let gBag := compileS gSExpr
       if !gBag.isEmpty then
         return acc.push { gSExpr := gSExpr, gBag := gBag, hypProof? := some h }
-    else if eqTyW.isConstOf ``Int then
-      let lhsR ← mkAppOptM ``Int.cast #[mkConst ``Rat, none, lhs]
-      let rhsR ← mkAppOptM ``Int.cast #[mkConst ``Rat, none, rhs]
-      let (s1, d1) ← reifyRat lhsR
-      let (s2, d2) ← reifyRat rhsR
+    else if (eqTyW.isConstOf ``Int || eqTyW.isConstOf ``Nat) && (← get).carrier.isConstOf ``Rat then
+      let (cast, inj) := if eqTyW.isConstOf ``Int then (``Int.cast, ``Rat.intCast_inj)
+                         else (``Nat.cast, ``Rat.natCast_inj)
+      let lhsR ← mkAppOptM cast #[mkConst ``Rat, none, lhs]
+      let rhsR ← mkAppOptM cast #[mkConst ``Rat, none, rhs]
+      let (s1, d1) ← reifyScalar lhsR
+      let (s2, d2) ← reifyScalar rhsR
       let gSExpr : SExpr :=
         if d1 == d2 then .sub s1 s2
         else .sub (.mul (.const (d2 : Int)) s1) (.mul (.const (d1 : Int)) s2)
       let gBag := compileS gSExpr
       if !gBag.isEmpty then
-        let hRat ← mkAppM ``Iff.mpr #[← mkAppOptM ``Rat.intCast_inj #[lhs, rhs], h]
+        let hRat ← mkAppM ``Iff.mpr #[← mkAppOptM inj #[lhs, rhs], h]
         return acc.push { gSExpr := gSExpr, gBag := gBag, hypProof? := some hRat }
     else if eqTyW.isConstOf ``Kernel.Algebra.QuatQ then
       let mut out := acc
@@ -706,6 +767,17 @@ private partial def harvestHyp (h : Expr) (ty : Expr) (acc : Array CollectedCons
         let (tyProj, _) ← dsimp (← inferType hProj) (← Simp.mkContext)
         out ← harvestHyp hProj tyProj out
       return out
+    else if let some name := eqTyW.getAppFn.constName? then
+      unless isStructure (← getEnv) name do return acc
+      let fields := getStructureFields (← getEnv) name
+      if fields == #[`re, `im] then
+        let mut out := acc
+        for field in fields do
+          let proj ← withLocalDeclD `z eqTy fun z => do
+            mkLambdaFVars #[z] (← mkProjection z field)
+          let hp ← mkAppM ``congrArg #[proj, h]
+          out ← harvestHyp hp (← inferType hp) out
+        return out
   return acc
 
 /-- Collect all constraints: explicit or local context hypotheses + auto-derived rational division rules. -/
@@ -739,8 +811,8 @@ private def collectAllConstraints (explicitHyps? : Option (Array Expr)) :
   -- 2) Clearing non-constant denominator `B * (A / B) - A = 0` whenever `B ≠ 0` follows from context!
   for di in divAtoms do
     if let some hNeZero ← tryProveNeZero? di.denExpr then
-      let (sNum, dNum) ← reifyRat di.numExpr false
-      let (sDen, dDen) ← reifyRat di.denExpr false
+      let (sNum, dNum) ← reifyScalar di.numExpr false
+      let (sDen, dDen) ← reifyScalar di.denExpr false
       -- (dNum) * (sDen * v_div) - (dDen) * sNum = 0
       let gSExpr : SExpr :=
         if dNum == dDen then .sub (.mul sDen (.var di.atomIdx)) sNum
@@ -748,8 +820,14 @@ private def collectAllConstraints (explicitHyps? : Option (Array Expr)) :
                   (.mul (.const (dDen : Int)) sNum)
       let gBag := compileS gSExpr
       if !gBag.isEmpty then
-        let hDivEq := mkApp3 (mkConst ``rat_div_mul_sub_zero) di.numExpr di.denExpr hNeZero
+        let hDivEq ← mkAppM ``rat_div_mul_sub_zero #[di.numExpr, di.denExpr, hNeZero]
         cs := cs.push { gSExpr := gSExpr, gBag := gBag, hypProof? := some hDivEq }
+  if st.collectOrders then
+    for atom in (← get).atoms do
+      if atom.isAppOfArity ``Nat.cast 3 then
+        let h ← mkAppOptM ``Lean.Grind.OrderedRing.natCast_nonneg
+          #[st.carrier, none, none, none, none, none, none, atom.getArg! 2]
+        cs ← harvestHyp h (← inferType h) cs
   return cs
 
 private def mkConstraintListAndProof (envExpr : Expr)
@@ -769,14 +847,14 @@ private def mkConstraintListAndProof (envExpr : Expr)
     proofExpr ← mkAppM ``And.intro #[hg, proofExpr]
   return (listExpr, proofExpr)
 
-private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
+private def solveScalarEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
     (compLabel : String := "") : TacticM Unit := do
   g.withContext do
     let ty := relationHead (← instantiateMVars (← g.getType))
     let some (_, lhs, rhs) := ty.eq?
       | throwError "ton_prove: expected an equality goal, got {ty}"
-    let ((s1, d1), st1) ← (reifyRat lhs).run {}
-    let ((s2, d2), st2) ← (reifyRat rhs).run st1
+    let ((s1, d1), st1) ← (reifyScalar lhs).run { carrier := ← inferType lhs }
+    let ((s2, d2), st2) ← (reifyScalar rhs).run st1
     -- A chord slope requires cancellation in the localized polynomial ring:
     -- B * (A/B) = A alone does not exclude the spurious component B = 0.
     -- Core's field Gröbner solver introduces an inverse witness and produces
@@ -802,13 +880,13 @@ private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
     let rem0 := compileS diffExpr
     -- FAST PATH: unconditional annihilation succeeded immediately!
     if rem0.isEmpty then
-      let envExpr ← mkEnvExpr st2.atoms
+      let envExpr ← mkEnvExpr st2
       let se1 := mkSExprLit s1
       let se2 := mkSExprLit s2
       let directDefEq ←
         if d1 == 1 && d2 == 1 then
-          pure ((← isDefEq (mkApp2 (mkConst ``evalS) envExpr se1) lhs) &&
-                (← isDefEq (mkApp2 (mkConst ``evalS) envExpr se2) rhs))
+          pure ((← isDefEq (← mkAppM ``evalS #[envExpr, se1]) lhs) &&
+                (← isDefEq (← mkAppM ``evalS #[envExpr, se2]) rhs))
         else
           pure false
       if directDefEq then
@@ -823,10 +901,10 @@ private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
         let hd2 ← mkDecideProof (← mkAppM ``LT.lt #[mkNatLit 0, d2Expr])
         let diffLit := mkSExprLit (.sub (.mul (.const (d2 : Int)) s1) (.mul (.const (d1 : Int)) s2))
         let hAnn ← mkDecideProof (← mkEq (mkApp (mkConst ``compileS) diffLit) mkNilBagExpr)
-        let d1Rat ← mkAppOptM ``Nat.cast #[mkConst ``Rat, none, d1Expr]
-        let d2Rat ← mkAppOptM ``Nat.cast #[mkConst ``Rat, none, d2Expr]
-        let haTy ← mkEq (← mkAppM ``HMul.hMul #[d1Rat, lhs]) (mkApp2 (mkConst ``evalS) envExpr se1)
-        let hbTy ← mkEq (← mkAppM ``HMul.hMul #[d2Rat, rhs]) (mkApp2 (mkConst ``evalS) envExpr se2)
+        let d1Rat ← scalarNatCast (← inferType lhs) d1Expr
+        let d2Rat ← scalarNatCast (← inferType lhs) d2Expr
+        let haTy ← mkEq (← mkAppM ``HMul.hMul #[d1Rat, lhs]) (← mkAppM ``evalS #[envExpr, se1])
+        let hbTy ← mkEq (← mkAppM ``HMul.hMul #[d2Rat, rhs]) (← mkAppM ``evalS #[envExpr, se2])
         let haMVar ← mkFreshExprSyntheticOpaqueMVar haTy
         let hbMVar ← mkFreshExprSyntheticOpaqueMVar hbTy
         let oldGoals ← getGoals
@@ -868,7 +946,7 @@ private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
         used := used.push (kSExpr, cs[j]!)
         usedPairs := usedPairs ++ [(kSExpr, cs[j]!.gSExpr)]
 
-    let envExpr ← mkEnvExpr st3.atoms
+    let envExpr ← mkEnvExpr st3
     let se1 := mkSExprLit s1
     let se2 := mkSExprLit s2
     let (csExpr, hZero) ← mkConstraintListAndProof envExpr used
@@ -877,8 +955,8 @@ private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
 
     let directDefEq ←
       if d1 == 1 && d2 == 1 then
-        pure ((← isDefEq (mkApp2 (mkConst ``evalS) envExpr se1) lhs) &&
-              (← isDefEq (mkApp2 (mkConst ``evalS) envExpr se2) rhs))
+        pure ((← isDefEq (← mkAppM ``evalS #[envExpr, se1]) lhs) &&
+              (← isDefEq (← mkAppM ``evalS #[envExpr, se2]) rhs))
       else
         pure false
     if directDefEq then
@@ -895,10 +973,10 @@ private def solveRatEqGoal (g : MVarId) (explicitHyps? : Option (Array Expr))
       let annTarget := SExpr.add (.mul (.const (scaleS : Int))
         (.sub (.mul (.const (d2 : Int)) s1) (.mul (.const (d1 : Int)) s2))) (sumIdeal usedPairs)
       let hAnn ← mkDecideProof (← mkEq (mkApp (mkConst ``compileS) (mkSExprLit annTarget)) mkNilBagExpr)
-      let d1Rat ← mkAppOptM ``Nat.cast #[mkConst ``Rat, none, d1Expr]
-      let d2Rat ← mkAppOptM ``Nat.cast #[mkConst ``Rat, none, d2Expr]
-      let haTy ← mkEq (← mkAppM ``HMul.hMul #[d1Rat, lhs]) (mkApp2 (mkConst ``evalS) envExpr se1)
-      let hbTy ← mkEq (← mkAppM ``HMul.hMul #[d2Rat, rhs]) (mkApp2 (mkConst ``evalS) envExpr se2)
+      let d1Rat ← scalarNatCast (← inferType lhs) d1Expr
+      let d2Rat ← scalarNatCast (← inferType lhs) d2Expr
+      let haTy ← mkEq (← mkAppM ``HMul.hMul #[d1Rat, lhs]) (← mkAppM ``evalS #[envExpr, se1])
+      let hbTy ← mkEq (← mkAppM ``HMul.hMul #[d2Rat, rhs]) (← mkAppM ``evalS #[envExpr, se2])
       let haMVar ← mkFreshExprSyntheticOpaqueMVar haTy
       let hbMVar ← mkFreshExprSyntheticOpaqueMVar hbTy
       let oldGoals ← getGoals
@@ -1024,7 +1102,10 @@ private def sosLDL (gram : SOSMatrix) : SOSDecomposition := Id.run do
   return .positive rows (sosBackSubstitute rows (zero.set! (n-1) 1))
 
 private def sosWeightedSquares (p : ToNProver.Bag) : Option (List (Rat × ToNProver.Bag)) := do
-  let basis := sosBasis p
+  -- A negative coefficient of an even monomial cannot be a Gram diagonal.
+  -- For example, -2*x²*y² couples x² and y² instead of weighting (x*y)².
+  let basis := if bagMaxDeg p ≤ 2 then sosBasis p else
+    (p.filterMap fun (c, m) => if c > 0 then sosHalfMonomial m else none).toArray
   let gram ← sosGram p basis
   let .positive rows _ := sosLDL gram | none
   return rows.toList.map fun row => Id.run do
@@ -1113,7 +1194,8 @@ example, a weighted Gram determinant is a sum of squares of minors, each
 multiplied by its own pair of weights. The existing certificate checker
 checks each group and the identity for their sum together. -/
 private def sosByWeights (reduced : Nat × ToNProver.Bag × Array ToNProver.Bag)
-    (nonnegs : Array ToNProver.Bag) : Option SOSCertificate := do
+    (nonnegs : Array ToNProver.Bag) (strictHyps : Array Bool)
+    (strictGoal : Bool) : Option SOSCertificate := do
   guard (!nonnegs.isEmpty)
   let (baseScale, target, baseCofs) := reduced
   let mut groups : Array (List Nat × ToNProver.Bag) := #[]
@@ -1128,14 +1210,25 @@ private def sosByWeights (reduced : Nat × ToNProver.Bag × Array ToNProver.Bag)
     | some k => groups := groups.modify k fun (_, bag) => (weights, cancelInsert coeff root bag)
     | none => groups := groups.push (weights, [(coeff, root)])
   guard (groups.size > 1)
-  let mut squares : Array (Rat × SExpr × List Nat) := #[]
+  let mut squares : Array (Rat × ToNProver.Bag × List Nat) := #[]
   for (weights, poly) in groups do
     for (factor, square) in ← sosWeightedSquares poly do
-      squares := squares.push (factor, bagToSExpr square, weights)
+      squares := squares.push (factor, square, weights)
   let d := squares.foldl (fun n t => Nat.lcm n t.1.den) 1
-  let terms := squares.toList.map (fun (q, s, ws) => (q.num.toNat * (d / q.den), s, ws))
+  let mut terms := []
+  let mut bias := 0
+  let mut strictIdxs := []
+  for (weight, square, indices) in squares do
+    let c := weight.num.toNat * (d / weight.den)
+    if strictGoal && bias == 0 && indices.all (fun i => strictHyps[i]!) then
+      if let [(v, [])] := square then
+        bias := c * v.natAbs ^ 2
+        strictIdxs := indices
+        continue
+    terms := (c, bagToSExpr square, indices) :: terms
+  guard (!strictGoal || bias > 0)
   return { scale := d * baseScale, terms, cofacs := baseCofs.map (bagScaleInt d),
-           bias := 0, strictIdxs := [] }
+           bias, strictIdxs }
 
 /-- Enumerate hypothesis products on demand. Each nonconstant factor raises
 the degree, which bounds the depth independently of the number of hypotheses. -/
@@ -1144,8 +1237,7 @@ private def sosTryProducts (reduced : Nat × ToNProver.Bag × Array ToNProver.Ba
     (strictGoal : Bool) : Option SOSCertificate := do
   let maxDeg := bagMaxDeg reduced.2.1
   if let some c := sosFromProduct reduced eqs [] [(1, [])] true strictGoal then return c
-  if !strictGoal then
-    if let some c := sosByWeights reduced nonnegs then return c
+  if let some c := sosByWeights reduced nonnegs strictHyps strictGoal then return c
   let rec search (idxs : List Nat) (product : ToNProver.Bag) (strict : Bool) :
       List Nat → Option SOSCertificate
     | [] => none
@@ -1189,6 +1281,143 @@ private def sosSearch (target : ToNProver.Bag) (eqs nonnegs : Array ToNProver.Ba
           scale := c.scale * r.den
           terms := (contribution, .const 1, [i]) :: c.terms }
   return none
+
+/-- A column is a product of known nonnegative gaps. Its normal form is
+`scale * product` modulo the equality hypotheses. -/
+private structure ConeColumn where
+  indices : List Nat
+  normal : ToNProver.Bag
+  scale : Nat
+  square : SExpr
+  deriving Inhabited
+
+/-- Remove columns that would give a monomial a sign incompatible with
+the target. Removing one column can force others to vanish. -/
+private def conePrune (target : ToNProver.Bag) (columns : Array ConeColumn) : Array ConeColumn := Id.run do
+  let mut active := columns
+  for _ in [:columns.size] do
+    let mut signs : Std.HashMap Monom (Bool × Bool) := {}
+    for (a, m) in target do
+      signs := signs.insert m (a < 0, a > 0)
+    for col in active do
+      for (a, m) in col.normal do
+        let (pos, neg) := signs.getD m (false, false)
+        signs := signs.insert m (pos || a > 0, neg || a < 0)
+    let kept := active.filter fun col => col.normal.all fun (_, m) => signs.get? m == some (true, true)
+    if kept.size == active.size then break
+    active := kept
+  return active
+
+/-- Exact phase-I simplex in equality form. Artificial variables provide the
+initial feasible basis. Bland's pivot order resolves degenerate ties. -/
+private def coneCoefficients (target : ToNProver.Bag) (cols : Array ConeColumn) : Option (Array Rat) := Id.run do
+  let monoms := ((target ++ cols.toList.flatMap (·.normal)).map (·.2)).eraseDups.toArray
+  if monoms.size > 180 || cols.size > 600 then return none
+  let coeff (m : Monom) (p : ToNProver.Bag) : Rat := ((p.find? (·.2 == m)).map (·.1) |>.getD 0 : Int)
+  let n := cols.size
+  let m := monoms.size
+  let mut table := monoms.mapIdx fun i mon =>
+    let rhs := coeff mon target
+    let sign : Rat := if rhs < 0 then -1 else 1
+    (cols.map fun col => sign * coeff mon col.normal) ++
+      ((Array.replicate m (0 : Rat)).set! i 1) ++ #[sign * rhs]
+  let mut basis := (Array.range m).map (n + ·)
+  let rhsIdx := n + m
+  -- Maximize minus the sum of the artificial variables.
+  let mut objective := Array.ofFn (n := rhsIdx + 1) fun j =>
+    table.foldl (fun a row => a + row[j.val]!) (0 : Rat) -
+      (if n ≤ j.val && j.val < rhsIdx then 1 else 0)
+  for _ in [:(5 * rhsIdx + 50)] do
+    if objective[rhsIdx]! == 0 then
+      let mut answer := Array.replicate n (0 : Rat)
+      for i in [:m] do
+        if basis[i]! < n then answer := answer.set! basis[i]! table[i]![rhsIdx]!
+      return some answer
+    let some enter := (Array.range rhsIdx).find? (fun j => objective[j]! > 0) | return none
+    let mut leave : Option Nat := none
+    for i in [:m] do
+      if table[i]![enter]! ≤ 0 then continue
+      if let some k := leave then
+        let a := table[i]![rhsIdx]! * table[k]![enter]!
+        let b := table[k]![rhsIdx]! * table[i]![enter]!
+        if a > b || (a == b && basis[i]! ≥ basis[k]!) then continue
+      leave := some i
+    let some i := leave | return none
+    let pivot := table[i]!.map (· / table[i]![enter]!)
+    let eliminate (row : Array Rat) :=
+      if row[enter]! == 0 then row else row.mapIdx fun j a => a - row[enter]! * pivot[j]!
+    table := table.mapIdx fun k row => if k == i then pivot else eliminate row
+    objective := eliminate objective
+    basis := basis.set! i enter
+  return none
+
+/-- Search the cone spanned by products of hypotheses, including repeated
+factors. Reconstruct the complete integral identity against the original
+polynomials before handing it to the kernel's SOS checker. -/
+private def sosCone (target : ToNProver.Bag) (eqs nonnegs : Array ToNProver.Bag)
+    (stricts : Array Bool) (strictGoal : Bool) (includeSquares := false) : Option SOSCertificate := do
+  guard (!nonnegs.isEmpty && nonnegs.size ≤ 32)
+  let basis := eqs.map fun p => ({ poly := p, cofacs := #[] } : TrackedPoly)
+  let normal (p : ToNProver.Bag) :=
+    let (s, q, _) := pseudoReduceTarget basis 1 p #[]
+    (s, q)
+  let (s, goal) := normal target
+  let degree := max (bagMaxDeg goal) (nonnegs.foldl (fun a g => max a (bagMaxDeg g)) 0)
+  let one : ToNProver.Bag := [(1, [])]
+  let mut columns : Array ConeColumn := #[⟨[], one, 1, .const 1⟩]
+  for i in [:nonnegs.size] do
+    let (d, p) := normal nonnegs[i]!
+    if !p.isEmpty then columns := columns.push ⟨[i], p, d, .const 1⟩
+  if includeSquares then
+    -- Even monomials in the data give square generators at zero cost in assumptions.
+    let support := target ++ eqs.toList.flatten ++ nonnegs.toList.flatten
+    for root in (support.filterMap (fun (_, m) => sosHalfMonomial m)).eraseDups do
+      if root.isEmpty then continue
+      let (d, p) := normal [(1, mergeMonom root root)]
+      if !p.isEmpty then columns := columns.push ⟨[], p, d, monomToSExpr root⟩
+  let mut frontier := columns.extract 1 columns.size
+  -- Large gaps are the seeds; remaining factors are at most linear.
+  for depth in [:4] do
+    let active := conePrune goal columns
+    if let some weights := coneCoefficients goal active then
+      let denominator := weights.foldl (fun acc q => Nat.lcm acc q.den) 1
+      let mut terms := []
+      let mut bias := 0
+      let mut strictIdxs := []
+      let mut residue := bagScaleInt (s * denominator) target
+      for i in [:active.size] do
+        let q := weights[i]!
+        if q ≤ 0 then continue
+        let col := active[i]!
+        let w := q.num.toNat * (denominator / q.den) * col.scale
+        let product := col.indices.foldl (fun p j => bagMul p nonnegs[j]!) one
+        let sq := compileS col.square
+        residue := bagAdd residue (bagScaleInt (-(w : Int)) (bagMul product (bagMul sq sq)))
+        if strictGoal && bias == 0 && (compileS col.square == one) && col.indices.all (fun j => stricts[j]!) then
+          bias := w
+          strictIdxs := col.indices
+        else terms := (w, col.square, col.indices) :: terms
+      if !strictGoal || bias > 0 then
+        let (k, r, cofacs) := reduceModIdeal residue eqs
+        if r.isEmpty then
+          return {
+            scale := k * s * denominator, cofacs, bias := k * bias, strictIdxs
+            terms := terms.map fun (w, sq, ids) => (k*w, sq, ids) }
+    if depth == 3 || columns.size > 1600 then break
+    let mut next := #[]
+    for col in frontier do
+      for j in [:nonnegs.size] do
+        let g := nonnegs[j]!
+        if bagMaxDeg g != 1 then continue
+        if col.indices.length ≥ 2 && j < col.indices.head! then continue
+        if col.indices.length == 1 && bagMaxDeg nonnegs[col.indices.head!]! == 1 &&
+            j < col.indices.head! then continue
+        let (d, p) := normal (bagMul col.normal g)
+        if p.isEmpty || bagMaxDeg p > degree + 2 then continue
+        next := next.push (⟨j :: col.indices, p, d * col.scale, col.square⟩ : ConeColumn)
+    columns := columns ++ next
+    frontier := next
+  none
 
 /-- A positive generator and the target can use different representatives
 of the same equality class. Search using normal forms, then check the
@@ -1302,28 +1531,14 @@ private def sosCounterexample (target : ToNProver.Bag) (eqs nonnegs : Array ToNP
 
 /-! ## Reconstructing order proofs from reflected certificates -/
 
-private theorem scaledGap_nonneg (a b v : Rat) (d : Nat) (hd : 0 < d)
-    (hv : v = (d : Rat) * (b - a)) : 0 ≤ v ↔ a ≤ b := by
-  rw [hv, Rat.le_iff_sub_nonneg a b]
-  constructor
-  · intro h
-    apply Rat.le_of_mul_le_mul_left (c := (d : Rat)) _ (Rat.natCast_pos.mpr hd)
-    simpa only [Rat.mul_zero] using h
-  · exact Rat.mul_nonneg (Rat.le_of_lt (Rat.natCast_pos.mpr hd))
-
-private theorem scaledGap_pos (a b v : Rat) (d : Nat) (hd : 0 < d)
-    (hv : v = (d : Rat) * (b - a)) : 0 < v ↔ a < b := by
-  rw [hv, Rat.lt_iff_sub_pos a b]
-  exact Rat.mul_pos_iff_of_pos_left (Rat.natCast_pos.mpr hd)
-
 private def natPosProof (n : Nat) : MetaM Expr := do
   mkDecideProof (← mkAppM ``LT.lt #[mkNatLit 0, mkNatLit n])
 
 /-- The bridge checks only the equality between a reified value and its source
     expression. The order proof itself is supplied by the SOS kernel. -/
 private def gapEquiv (rel : OrderRelation) (env : Expr) (gap : SExpr) (d : Nat) : TacticM Expr := do
-  let value := mkApp2 (mkConst ``evalS) env (mkSExprLit gap)
-  let dRat ← mkAppOptM ``Nat.cast #[mkConst ``Rat, none, mkNatLit d]
+  let value ← mkAppM ``evalS #[env, mkSExprLit gap]
+  let dRat ← scalarNatCast (← inferType rel.lower) (mkNatLit d)
   let gapRat ← mkAppM ``HSub.hSub #[rel.upper, rel.lower]
   let scaled ← mkAppM ``HMul.hMul #[dRat, gapRat]
   let equality ← mkFreshExprSyntheticOpaqueMVar (← mkEq value scaled)
@@ -1385,30 +1600,105 @@ private def verifyOrderWitness (rel : OrderRelation) (st : ReifyState) (point : 
 private def failedOrderMessage (rel : OrderRelation) (gap : SExpr) (denom : Nat)
     (st : ReifyState) (eqs nonnegs : Array ToNProver.Bag) (stricts : Array Bool) : MetaM MessageData := do
   let target := compileS gap
-  if let some (pivot, point, scaledValue) := sosCounterexample target eqs nonnegs stricts
-      rel.strict rel.castEquiv?.isSome then
-    let gapValue := scaledValue / (denom : Rat)
-    if let some entries ← verifyOrderWitness rel st point gapValue then
-      let pivotMsg := match pivot with
-        | some d => m!"negative LDLᵀ pivot {d}\n"
-        | none => m!""
-      let inputs := if entries.isEmpty then m!"" else m!"{MessageData.joinSep entries m!", "}; "
-      return m!"{pivotMsg}verified counterexample: {inputs}upper − lower = {gapValue}"
+  if st.carrier.isConstOf ``Rat then
+    if let some (pivot, point, scaledValue) := sosCounterexample target eqs nonnegs stricts
+        rel.strict rel.castEquiv?.isSome then
+      let gapValue := scaledValue / (denom : Rat)
+      if let some entries ← verifyOrderWitness rel st point gapValue then
+        let pivotMsg := match pivot with
+          | some d => m!"negative LDLᵀ pivot {d}\n"
+          | none => m!""
+        let inputs := if entries.isEmpty then m!"" else m!"{MessageData.joinSep entries m!", "}; "
+        return m!"{pivotMsg}verified counterexample: {inputs}upper − lower = {gapValue}"
   return m!"no SOS certificate found; reflected gap: {← formatRemainder st.atoms target denom}"
 
+private theorem cancelPositiveGap {F : Type _} [_root_.Kernel.Scalar F] {c g : F}
+    (hc : 0 < c) (h : 0 ≤ c * g) : 0 ≤ g :=
+  (Lean.Grind.Field.IsOrdered.mul_le_mul_iff_of_pos_left hc).mp
+    (by simpa only [Lean.Grind.Semiring.mul_zero] using h)
+
+private theorem cancelStrictGap {F : Type _} [_root_.Kernel.Scalar F] {c g : F}
+    (hc : 0 < c) (h : 0 < c * g) : 0 < g :=
+  (Lean.Grind.Field.IsOrdered.mul_lt_mul_iff_of_pos_left hc).mp
+    (by simpa only [Lean.Grind.Semiring.mul_zero] using h)
+
+/-- If a direct certificate fails, a positive common factor may expose a
+division relation or allow an inequality to cancel. Test positive generators
+and products matching the actual denominators encountered in the goal. -/
+private def scaledConeCertificate (gap : SExpr) (st : ReifyState)
+    (eqs nonnegs : Array ToNProver.Bag) (stricts : Array Bool) (strictGoal : Bool) :
+    Option (SExpr × List Nat × SOSCertificate) := do
+  let positives := (Array.range nonnegs.size).filter fun i => stricts[i]! && !nonnegs[i]!.isEmpty
+  let dens := st.divAtoms.map (·.denBag)
+  let normalized (b : ToNProver.Bag) := bagDivInt (bagGcd 0 b) b
+  let mut candidates := positives.map fun i => ([i], st.orderHyps[i]!.gap)
+  for den in dens do
+    let mut rest := normalized den
+    let mut factors := []
+    let mut product : Option SExpr := none
+    for _ in [:bagMaxDeg den] do
+      if rest == [(1, [])] then break
+      let some (j, q) := positives.findSome? (fun i => do
+        let g := normalized nonnegs[i]!
+        guard (bagMaxDeg g > 0)
+        let (_, q) ← sosDivide rest g
+        pure (i, normalized q)) | break
+      factors := j :: factors
+      product := some (product.elim (st.orderHyps[j]!.gap) (.mul (st.orderHyps[j]!.gap) ·))
+      rest := q
+    if rest == [(1, [])] && factors.length > 1 then
+      if let some p := product then candidates := candidates.push (factors, p)
+  for (indices, factor) in candidates do
+    let scaled := .mul factor gap
+    if let some c := sosCone (compileS scaled) eqs nonnegs stricts strictGoal then
+      return (scaled, indices, c)
+  none
+
+private def positiveGapProduct (hs : Array Expr) : List Nat → MetaM Expr
+  | [] => throwError "empty common factor"
+  | [i] => pure hs[i]!
+  | i :: rest => do mkAppM ``Lean.Grind.OrderedRing.mul_pos #[hs[i]!, ← positiveGapProduct hs rest]
+
+/-- Refute an inconsistent system by expressing the negative of a strictly
+positive product as an SOS modulo its equality ideal. The resulting certificate
+has target zero and a positive bias. -/
+private def contradictionSOS (eqs nonnegs : Array ToNProver.Bag) (stricts : Array Bool) :
+    Option SOSCertificate := do
+  let candidates := (Array.range stricts.size).filter (fun i => stricts[i]!)
+  for i in candidates.reverse do
+    for factors in [[i], [i, i]] do
+      let product := factors.foldl (fun b j => bagMul b nonnegs[j]!) [(1, [])]
+      let opposite := bagNeg product
+      if let some c := discoverSOS opposite eqs nonnegs stricts false <|>
+          sosCone opposite eqs nonnegs stricts false (includeSquares := true) then
+        return {c with bias := c.scale, strictIdxs := factors}
+  none
+
+private theorem leByRefutingReverse {F : Type _} [_root_.Kernel.Scalar F] {a b : F}
+    (refute : b < a → (0 : F) < 0) : a ≤ b :=
+  Classical.byContradiction fun h => Std.lt_irrefl (refute (Std.not_le.mp h))
+
+private theorem ltByRefutingReverse {F : Type _} [_root_.Kernel.Scalar F] {a b : F}
+    (refute : b ≤ a → (0 : F) < 0) : a < b :=
+  Classical.byContradiction fun h => Std.lt_irrefl (refute (Std.not_lt.mp h))
+
 private def checkOrder (g : MVarId) (rel : OrderRelation) (explicitHyps? : Option (Array Expr))
-    (diagnostic := false) : TacticM Unit := g.withContext do
+    (diagnostic := false) (refutation := false) : TacticM Unit := g.withContext do
   let source ← mkAppM ``HSub.hSub #[rel.upper, rel.lower]
-  let ((gap, denom), st₀) ← (reifyRat source).run { collectOrders := true }
+  let ((gap, denom), st₀) ← (reifyScalar source).run { carrier := ← inferType source, collectOrders := true }
   let (cs, st) ← (collectAllConstraints explicitHyps?).run st₀
   let eqs := cs.map (·.gBag)
   let nonnegs := st.orderHyps.map (compileS ·.gap)
   let stricts := st.orderHyps.map (·.rel.strict)
-  let some cert := discoverSOS (compileS gap) eqs nonnegs stricts rel.strict
+  let direct := if refutation then contradictionSOS eqs nonnegs stricts else
+    discoverSOS (compileS gap) eqs nonnegs stricts rel.strict <|>
+      sosCone (compileS gap) eqs nonnegs stricts rel.strict
+  let some (certifiedGap, factors, cert) := (direct.map (fun c => (gap, [], c))) <|>
+      scaledConeCertificate gap st eqs nonnegs stricts rel.strict
     | let msg ← failedOrderMessage rel gap denom st eqs nonnegs stricts
       if diagnostic then logInfo m!"#ton_residue: {msg}"; return
       throwError "ton_prove: {msg}"
-  let env ← mkEnvExpr st.atoms
+  let env ← mkEnvExpr st
   let mut used := #[]
   for i in [:cs.size] do
     if !cert.cofacs[i]!.isEmpty then used := used.push (bagToSExpr cert.cofacs[i]!, cs[i]!)
@@ -1419,12 +1709,12 @@ private def checkOrder (g : MVarId) (rel : OrderRelation) (explicitHyps? : Optio
   for hyp in st.orderHyps do
     let h ← mkAppM ``Iff.mpr #[← gapEquiv hyp.rel env hyp.gap hyp.denom, hyp.proof]
     hOrder := hOrder.push h
-    hNN := hNN.push (← if hyp.rel.strict then mkAppM ``Rat.le_of_lt #[h] else pure h)
+    hNN := hNN.push (← if hyp.rel.strict then mkAppM ``Std.le_of_lt #[h] else pure h)
   let nnProof ← mkAndChain hNN.toList
   let terms ← cert.terms.mapM fun (c, sq, idxs) =>
     mkAppM ``PosTerm.mk #[mkNatLit c, mkSExprLit sq, toExpr idxs]
   let termList ← mkListLit (mkConst ``PosTerm) terms
-  let exprs := #[mkSExprLit gap, mkSExprLit (.const 0), eqList, nonnegList, termList]
+  let exprs := #[mkSExprLit certifiedGap, mkSExprLit (.const 0), eqList, nonnegList, termList]
   let scale := mkNatLit cert.scale
   let hScale ← natPosProof cert.scale
   let residualArgs := #[scale] ++ exprs
@@ -1440,6 +1730,11 @@ private def checkOrder (g : MVarId) (rel : OrderRelation) (explicitHyps? : Optio
     pure (``ton_prove_le, masterArgs ++ #[eqProof, nnProof], mkAppN (mkConst ``leResidual) residualArgs)
   let hAnn ← mkDecideProof (← mkEq (mkApp (mkConst ``compileS) residual) mkNilBagExpr)
   let reflected ← mkAppM master (args.push hAnn)
+  let reflected ← mkAppM (if rel.strict then ``evalZeroLt else ``evalZeroLe)
+    #[env, mkSExprLit certifiedGap, reflected]
+  let reflected ← if factors.isEmpty then pure reflected else
+    mkAppM (if rel.strict then ``cancelStrictGap else ``cancelPositiveGap)
+      #[← positiveGapProduct hOrder factors, reflected]
   let proof ← mkAppM ``Iff.mp #[← gapEquiv rel env gap denom, reflected]
   let proof ← match rel.castEquiv? with
     | some equiv => mkAppM ``Iff.mp #[equiv, proof]
@@ -1461,7 +1756,324 @@ theorem quatQ_smul_eq (c : Rat) (a : QuatQ) : c * a = qScale c a := rfl
 theorem quatQ_zero_eq : (0 : QuatQ) = qZero := rfl
 theorem quatQ_one_eq : (1 : QuatQ) = qOne := rfl
 
+/-- A proposition-valued ledger exposes its proved fields to the same rule engine
+    as a list of individual hypotheses. Typeclass instances stay implicit. -/
+private def exposeRecordPremises : TacticM Unit := withMainContext do
+  let env ← getEnv
+  let mut g ← getMainGoal
+  let mut work := #[]
+  for decl in ← getLCtx do
+    if !decl.isImplementationDetail && !decl.binderInfo.isInstImplicit then
+      work := work.push decl.toExpr
+  for h in work do
+    let ty ← inferType h
+    let name := ty.getAppFn.constName?.getD .anonymous
+    if name == ``And || !isStructure env name then continue
+    for f in getStructureFields env name do
+      let field ← mkProjection h f
+      if ← isProp (← inferType field) then
+        let (_, next) ← g.note f field
+        g := next
+  setGoals [g]
+
+/-- Instantiate proved order laws at applications already present in the problem.
+    Matching the function heads keeps unrelated spectral and analytic laws dormant. -/
+private partial def applicationTerms (e : Expr) (acc : Array Expr) : Array Expr := Id.run do
+  let e := e.consumeMData
+  if !e.isApp || e.hasLooseBVars || acc.contains e then return acc
+  let mut terms := acc.push e
+  for arg in e.getAppArgs do terms := applicationTerms arg terms
+  return terms
+
+/-- Arithmetic heads do not identify a particular external law. Index their
+non-arithmetic children instead, so an energy identity such as N(x)² = Q(x)
+can be instantiated when the problem mentions N(x). -/
+private partial def principalApplications (e : Expr) : Array Expr := Id.run do
+  let e := e.consumeMData
+  let some name := e.getAppFn.constName? | return #[]
+  if !e.isApp then return #[]
+  if [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv, ``HPow.hPow].contains name &&
+      e.getAppNumArgs == 6 then
+    return principalApplications (e.getArg! 4) ++ principalApplications (e.getArg! 5)
+  if e.isAppOfArity ``Neg.neg 3 then return principalApplications (e.getArg! 2)
+  if [``OfNat.ofNat, ``Nat.cast, ``Int.cast].contains name then return #[]
+  return #[e]
+
+private def ruleAnchors (ty : Expr) : Array Expr :=
+  if let some (_, lhs, _) := ty.eq? then principalApplications lhs
+  else if [``LE.le, ``LT.lt, ``GE.ge, ``GT.gt].contains (ty.getAppFn.constName?.getD .anonymous) &&
+          ty.getAppNumArgs == 4 then #[ty.getArg! 2, ty.getArg! 3]
+  else #[ty]
+
+private def arithmeticHead (n : Name) : Bool :=
+  [``HAdd.hAdd, ``HSub.hSub, ``HMul.hMul, ``HDiv.hDiv, ``HPow.hPow, ``Neg.neg,
+   ``OfNat.ofNat, ``Nat.cast, ``Int.cast, ``And, ``Eq, ``LE.le, ``LT.lt].contains n
+
+private def instantiateRule? (name : Name) (position : Nat) (source : Expr) : TacticM (Option Expr) := do
+  let oldGoals ← getGoals
+  let saved ← saveState
+  try
+    let rule ← mkConstWithFreshMVarLevels name
+    let (args, infos, conclusion) ← forallMetaTelescope (← inferType rule)
+    let some anchor := (ruleAnchors conclusion)[position]? | return none
+    unless ← withReducible (isDefEq anchor source) do
+      restoreState saved
+      return none
+    for i in [:args.size] do
+      let arg := args[i]!
+      if ← arg.mvarId!.isAssigned then continue
+      let argTy ← instantiateMVars (← inferType arg)
+      if infos[i]!.isInstImplicit then
+        arg.mvarId!.assign (← synthInstance argTy)
+      else if ← isProp argTy then
+        if argTy.hasExprMVar then throwError "unbound rule premise"
+        setGoals [arg.mvarId!]
+        evalTactic (← `(tactic| first | assumption | grind (ematch := 0) (splits := 0) only))
+      else throwError "unbound rule parameter"
+    let proof ← instantiateMVars (mkAppN rule args)
+    if proof.hasExprMVar then throwError "incomplete rule application"
+    setGoals oldGoals
+    return some proof
+  catch _ =>
+    restoreState saved
+    return none
+
+private def augmentByLaws : TacticM Unit := do
+  -- Each pass can use the preceding pass's conclusions as premises.
+  for _ in [:3] do
+    let grew ← withMainContext do
+      let mut g ← getMainGoal
+      let mut terms := applicationTerms (← g.getType) #[]
+      let mut known := #[]
+      for decl in ← getLCtx do
+        if !decl.isImplementationDetail && (← isProp decl.type) then
+          terms := applicationTerms decl.type terms
+          known := known.push decl.type
+      let mut grew := false
+      for name in ← labelled `ton_law do
+        let info ← getConstInfo name
+        let (_, _, body) ← forallMetaTelescope info.type
+        let anchors := ruleAnchors body
+        for i in [:anchors.size] do
+          let some head := anchors[i]!.getAppFn.constName? | continue
+          if arithmeticHead head then continue
+          for e in terms do
+            if e.getAppFn.constName? != some head then continue
+            if let some proof ← instantiateRule? name i e then
+              let ty ← inferType proof
+              if known.contains ty then continue
+              let (_, next) ← g.note `_ton_law proof
+              g := next
+              known := known.push ty
+              grew := true
+      setGoals [g]
+      return grew
+    unless grew do return
+
+/-- Recognize order reflection by a unary map whose application occurs on both
+    sides of a premise, in the same argument order as the conclusion. -/
+private def orderMap? (rule : Name) (rel : Name) : MetaM (Option Name) := do
+  forallTelescope (← getConstInfo rule).type fun args conclusion => do
+    unless conclusion.isAppOfArity rel 4 do return none
+    let x := conclusion.getArg! 2
+    let y := conclusion.getArg! 3
+    unless x.isFVar && y.isFVar do return none
+    for arg in args do
+      let ty ← inferType arg
+      if ty.isAppOfArity rel 4 then
+        let lhs := ty.getArg! 2
+        let rhs := ty.getArg! 3
+        if lhs.isApp && rhs.isApp && lhs.appFn! == rhs.appFn! &&
+            lhs.appArg! == x && rhs.appArg! == y then
+          return lhs.getAppFn.constName?
+    return none
+
+/-- Follow the syntax of the positive scalar expression. Retain certificates for
+    each factor so the conditional inner log folds consume them locally. -/
+private partial def provePositive (goal : MVarId) (signs : Array (Name × Name))
+    (seen : Array Expr) : TacticM (Array Expr) := goal.withContext do
+  let ty ← instantiateMVars (← goal.getType)
+  if seen.contains ty then throwError "cyclic positivity rule"
+  try
+    goal.assumption
+    return #[← instantiateMVars (mkMVar goal)]
+  catch _ => pure ()
+  unless ty.isAppOfArity ``LT.lt 4 do throwError "expected a strict positivity premise"
+  let head := (ty.getArg! 3).getAppFn.constName?
+  for (op, rule) in signs do
+    if head != some op then continue
+    let saved ← saveState
+    try
+      let subgoals ← goal.apply (← mkConstWithFreshMVarLevels rule)
+      let mut certs := #[]
+      for subgoal in subgoals do
+        certs := certs ++ (← provePositive subgoal signs (seen.push ty))
+      return certs.push (← instantiateMVars (mkMVar goal))
+    catch _ => restoreState saved
+  if head == some ``OfNat.ofNat then
+    setGoals [goal]
+    evalTactic (← `(tactic| grind only))
+    return #[← instantiateMVars (mkMVar goal)]
+  throwError "could not prove positivity of {ty.getArg! 3}"
+
+private def positivityRules : MetaM (Array (Name × Name)) := do
+  let mut signs := #[ (``HMul.hMul, ``Lean.Grind.OrderedRing.mul_pos) ]
+  for name in ← labelled `ton_law do
+    let sign ← forallTelescope (← getConstInfo name).type fun _ c => do
+      if c.isAppOfArity ``LT.lt 4 && (c.getArg! 2).isAppOfArity ``OfNat.ofNat 3 then
+        if (← getNatValue? ((c.getArg! 2).getArg! 1)) == some 0 then
+          return (c.getArg! 3).getAppFn.constName?
+      return none
+    if let some op := sign then signs := signs.push (op, name)
+  return signs
+
+elab "ton_fold_positive" : tactic => withMainContext do
+  discard <| provePositive (← getMainGoal) (← positivityRules) #[]
+  setGoals []
+
+/-- Keep a definitional law's actual proof reflexive. This lets Lean retain the
+    same definitional-rewrite metadata as for a hand-written `rfl` proof. -/
+private def closeReflexive? : TacticM Bool := withMainContext do
+  let goal ← getMainGoal
+  let target := relationHead (← instantiateMVars (← goal.getType))
+  if let some (_, lhs, rhs) := target.eq? then
+    if ← isDefEq lhs rhs then
+      goal.assign (← mkEqRefl lhs)
+      replaceMainGoal []
+      return true
+  if target.isAppOfArity ``Iff 2 && (← isDefEq (target.getArg! 0) (target.getArg! 1)) then
+    goal.assign (← mkAppOptM ``Iff.rfl #[target.getArg! 0])
+    replaceMainGoal []
+    return true
+  return false
+
+/-- Prove a cancellation premise from the nonzero leaves of a field expression.
+This traverses products, quotients, inverses and natural powers without expanding
+powers. Ledger registers the field lemmas after the tactic module is loaded. -/
+private partial def fieldUnit (q : Expr) : TacticM Expr := do
+  let q := q.consumeMData
+  let K ← inferType q
+  let ty ← mkAppM ``Ne #[q, ← mkNumeral K 0]
+  let goal ← mkFreshExprSyntheticOpaqueMVar ty
+  try
+    goal.mvarId!.assumption
+    return ← instantiateMVars goal
+  catch _ => pure ()
+  if q.isAppOfArity ``HMul.hMul 6 || q.isAppOfArity ``HDiv.hDiv 6 then
+    let x := q.getArg! 4
+    let y := q.getArg! 5
+    let rule := if q.isAppOfArity ``HMul.hMul 6 then `Kernel.Ledger.mul_ne_zero_iff
+                else `Kernel.Ledger.div_ne_zero_iff
+    let eqv ← mkAppOptM rule #[K, none, x, y]
+    return ← mkAppM ``Iff.mpr #[eqv, ← mkAppM ``And.intro #[← fieldUnit x, ← fieldUnit y]]
+  if q.isAppOfArity ``Inv.inv 3 then
+    let x := q.getArg! 2
+    let eqv ← mkAppOptM `Kernel.Ledger.inv_ne_zero_iff #[K, none, x]
+    return ← mkAppM ``Iff.mpr #[eqv, ← fieldUnit x]
+  if q.isAppOfArity ``HPow.hPow 6 then
+    if (← inferType (q.getArg! 5)).isConstOf ``Nat then
+      return ← mkAppM `Kernel.Ledger.pow_ne_zero #[← fieldUnit (q.getArg! 4), q.getArg! 5]
+  if q.isAppOfArity ``OfNat.ofNat 3 then
+    if (← getNatValue? (q.getArg! 1)) == some 1 then
+      return ← mkAppM ``Ne.symm #[← mkAppOptM ``Lean.Grind.Field.zero_ne_one #[K, none]]
+  for rule in #[``Lean.Grind.Preorder.ne_of_gt, ``Lean.Grind.Preorder.ne_of_lt] do
+    let saved ← saveState
+    try
+      for premise in ← goal.mvarId!.apply (← mkConstWithFreshMVarLevels rule) do
+        premise.assumption
+      return ← instantiateMVars goal
+    catch _ => restoreState saved
+  throwError "missing nonzero premise for {q}"
+
+elab "ton_fold_nonzero" : tactic => withMainContext do
+  let g ← getMainGoal
+  let some (K, x, y) ← matchNe? (← g.getType) | throwError "expected a nonzero premise"
+  unless ← isDefEq y (← mkNumeral K 0) do throwError "expected a nonzero premise"
+  g.assign (← fieldUnit x)
+  replaceMainGoal []
+
+
+/-- The simplifier indexes oriented rules by head symbol and visits children before
+    the parent. When a homomorphism distributes over a constructor, recursively
+    normalize the new child applications before returning to reflection. -/
+private def foldTerms : TacticM Unit := do
+  if ← closeReflexive? then return
+  let names ← labelled `ton_fold
+  if names.isEmpty then return
+  let rules : TSyntaxArray [`Lean.Parser.Tactic.simpStar, `Lean.Parser.Tactic.simpErase,
+      `Lean.Parser.Tactic.simpLemma] ← names.mapM fun n => do
+    return ⟨(← `(Parser.Tactic.simpLemma| ↑ $(mkIdent n):ident)).raw⟩
+  evalTactic (← `(tactic| simp (config := { failIfUnchanged := false })
+    (disch := first | assumption | ton_fold_nonzero | ton_fold_positive) only [$rules,*] at *))
+
+/-- Transport an order goal only when a hypothesis already uses the same scale.
+    Each side condition and each normalizing rewrite must have a kernel-checked proof. -/
+private def tryOrderTransport (finish : TacticM Unit) : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let goal ← g.getType
+  let some rel := goal.getAppFn.constName? | throwError "expected an order relation"
+  unless rel == ``LE.le || rel == ``LT.lt do throwError "expected an order relation"
+  let rules ← labelled `ton_law
+  for rule in rules do
+    let some f ← orderMap? rule rel | continue
+    let containsMap := fun (e : Expr) => (e.find? fun s => s.isConstOf f).isSome
+    if containsMap goal then continue
+    unless (← getLCtx).any (fun d => !d.isImplementationDetail && containsMap d.type) do continue
+    let save ← saveState
+    try
+      let signs ← positivityRules
+      let subgoals ← g.apply (← mkConstWithFreshMVarLevels rule)
+      let mut facts := #[]
+      let mut comparisons := #[]
+      for sg in subgoals do
+        if containsMap (← sg.getType) then comparisons := comparisons.push sg
+        else facts := facts ++ (← provePositive sg signs #[])
+      for sg in comparisons do
+        let mut current := sg
+        for proof in facts do
+          let (_, next) ← current.note `_ton_positive proof
+          current := next
+        setGoals [current]
+        foldTerms
+        if !(← getGoals).isEmpty then finish
+        unless (← getGoals).isEmpty do throwError "unproved transported comparison"
+      setGoals []
+      return
+    catch _ => restoreState save
+  throwError "no applicable order transport law"
+
+/-- Split a field equality into orders when its sign information distinguishes
+the two roots of a polynomial. Refute the reversed comparison by cancellation. -/
+private partial def refuteReverseOrder : TacticM Unit := withMainContext do
+  let original ← getMainGoal
+  let target := relationHead (← instantiateMVars (← original.getType))
+  if target.isAppOfArity ``And 2 then
+    for goal in ← original.apply (← mkConstWithFreshMVarLevels ``And.intro) do
+      setGoals [goal]
+      refuteReverseOrder
+    setGoals []
+    return
+  let goals ← if target.isAppOfArity ``Eq 3 then
+    original.apply (← mkConstWithFreshMVarLevels ``Std.le_antisymm)
+  else pure [original]
+  for goal in goals do
+    goal.withContext do
+      let some rel ← orderRelation? (← instantiateMVars (← goal.getType)) | throwError "expected scalar order"
+      let [reverse] ← goal.apply (← mkConstWithFreshMVarLevels
+          (if rel.strict then ``ltByRefutingReverse else ``leByRefutingReverse))
+        | throwError "expected a single reverse comparison"
+      let (_, contradiction) ← reverse.intro1
+      setGoals [contradiction]
+      let some zeroOrder ← orderRelation? (← instantiateMVars (← contradiction.getType))
+        | throwError "expected strict zero comparison"
+      checkOrder contradiction zeroOrder none (refutation := true)
+  setGoals []
+
 private def normalizeQuatAndUnfold : TacticM Unit := do
+  -- Preserve a registered structural law such as norm(conj z) before unfolding
+  -- the constructor implementation would erase its matching operation.
+  foldTerms
+  if (← getGoals).isEmpty then return
   let builtins := #[``ToNDSL.quatQ_add_eq, ``ToNDSL.quatQ_sub_eq, ``ToNDSL.quatQ_neg_eq,
       ``ToNDSL.quatQ_mul_eq, ``ToNDSL.quatQ_smul_eq, ``ToNDSL.quatQ_zero_eq,
       ``ToNDSL.quatQ_one_eq, ``Kernel.Algebra.qAdd, ``Kernel.Algebra.qSub,
@@ -1476,12 +2088,28 @@ private def normalizeQuatAndUnfold : TacticM Unit := do
     return ⟨(← `(Parser.Tactic.simpLemma| $(mkIdent n):ident)).raw⟩
   evalTactic (← `(tactic| simp (config := { failIfUnchanged := false }) only [$defs,*] at *))
   evalTactic (← `(tactic| try dsimp only at *))
+  unless (← getGoals).isEmpty do foldTerms
+
+/-- Constructor eta and congruence split a Cartesian complex into components even
+    when its declaration has no extensionality attribute. -/
+private def splitStructure (g : MVarId) (type left right : Expr) : TacticM Unit := do
+  let name := type.getAppFn.constName?.getD .anonymous
+  let fields := getStructureFields (← getEnv) name
+  if fields != #[`re, `im] then evalTactic (← `(tactic| ext1)); return
+  let ctor := getStructureCtor (← getEnv) name
+  let expand := fun side => do
+    let values ← fields.mapM fun f => do mkProjection side f
+    mkAppOptM ctor.name ((type.getAppArgs ++ values).map some)
+  let expanded ← mkEq (← expand left) (← expand right)
+  setGoals [← g.change expanded]
+  evalTactic (← `(tactic| congr 1))
 
 private partial def solveGoalRec (explicitHyps? : Option (Array Expr)) : TacticM Unit := do
   evalTactic (← `(tactic| try dsimp only))
   if (← getGoals).isEmpty then return
   let g ← getMainGoal
   let ty ← g.withContext do pure (relationHead (← instantiateMVars (← g.getType)))
+  if ← closeReflexive? then return
   if ty.isAppOfArity ``And 2 then
     evalTactic (← `(tactic| constructor))
     let sgs ← getGoals
@@ -1494,7 +2122,7 @@ private partial def solveGoalRec (explicitHyps? : Option (Array Expr)) : TacticM
     if let some rel ← orderRelation? ty then
       checkOrder g rel explicitHyps?
       return
-    let some (eqTy, _, _) := ty.eq?
+    let some (eqTy, left, right) := ty.eq?
       | throwError "ton_prove: expected an equality or order relation, got {ty}"
     let eqTyW ← whnf eqTy
     if eqTyW.isConstOf ``Kernel.Algebra.QuatQ then
@@ -1505,27 +2133,431 @@ private partial def solveGoalRec (explicitHyps? : Option (Array Expr)) : TacticM
         setGoals [sgs[i]!]
         evalTactic (← `(tactic| try dsimp only))
         let lbl := if i < labels.size then labels[i]! else s!"c{i}"
-        solveRatEqGoal (← getMainGoal) explicitHyps? lbl
+        solveScalarEqGoal (← getMainGoal) explicitHyps? lbl
       setGoals []
     else if eqTyW.isConstOf ``Int then
       evalTactic (← `(tactic| apply ToNDSL.int_eq_of_rat_eq; push_cast))
-      solveRatEqGoal (← getMainGoal) explicitHyps?
-    else if eqTyW.isConstOf ``Rat then
-      solveRatEqGoal g explicitHyps?
+      solveScalarEqGoal (← getMainGoal) explicitHyps?
+    else if eqTyW.isConstOf ``Nat then
+      evalTactic (← `(tactic| apply ToNDSL.nat_eq_of_rat_eq; push_cast))
+      solveScalarEqGoal (← getMainGoal) explicitHyps?
+    else if ← isScalar eqTy then
+      solveScalarEqGoal g explicitHyps?
     else if isStructure (← getEnv) (eqTyW.getAppFn.constName?.getD .anonymous) then
-      -- Split one structure level, then certify its scalar coordinates.
-      evalTactic (← `(tactic| ext1))
+      splitStructure g eqTyW left right
       for sg in ← getGoals do
         setGoals [sg]
-        solveGoalRec explicitHyps?
+        foldTerms
+        unless (← getGoals).isEmpty do solveGoalRec explicitHyps?
       setGoals []
     else
       throwError "ton_prove: unsupported equality type {eqTyW}"
+
+/-- The two-dimensional Gram determinant of any two finite coordinate rows is
+    a sum of squared minors. Its sign bounds their inner product and therefore
+    the length of the row sum. All three identities are checked after reflection. -/
+private theorem triangleOfGram {F : Type _} [_root_.Kernel.Scalar F]
+    (r s t dot area : F) (hr : 0 ≤ r) (hs : 0 ≤ s) (ha : 0 ≤ area)
+    (hgram : (r*s)*(r*s) = dot*dot + area)
+    (hsum : t*t = r*r + s*s + 2*dot) : t ≤ r+s := by
+  have bound {x y : F} (hy : 0 ≤ y) (h : x*x ≤ y*y) : x ≤ y := by
+    by_cases rev : y < x
+    · have := Lean.Grind.OrderedRing.mul_pos (show 0 < x-y by grind only) (show 0 < x+y by grind only)
+      grind only
+    · grind only
+  have hd := bound (Lean.Grind.OrderedRing.mul_nonneg hr hs) (show dot*dot ≤ (r*s)*(r*s) by grind only)
+  apply bound (by grind only)
+  grind only
+
+private def squareBase? (e : Expr) : MetaM (Option Expr) := do
+  if e.isAppOfArity ``HMul.hMul 6 && (← isDefEq (e.getArg! 4) (e.getArg! 5)) then return e.getArg! 4
+  if e.isAppOfArity ``HPow.hPow 6 && (← getNatValue? (e.getArg! 5)) == some 2 then return e.getArg! 4
+  return none
+
+private partial def coordinateRow? (expr : Expr) : MetaM (Option (Array Expr)) := do
+  if expr.isAppOfArity ``HAdd.hAdd 6 then
+    let some a ← coordinateRow? (expr.getArg! 4) | return none
+    let some b ← coordinateRow? (expr.getArg! 5) | return none
+    return some (a ++ b)
+  return (← squareBase? expr).map (fun a => #[a])
+
+private def rowFor (length : Expr) : MetaM (Array Expr × Expr) := do
+  for decl in ← getLCtx do
+    let some (_, lhs, rhs) := decl.type.eq? | continue
+    for (square, sum) in #[(lhs,rhs), (rhs,lhs)] do
+      let some r ← squareBase? square | continue
+      unless ← isDefEq r length do continue
+      if let some row ← coordinateRow? sum then return (row, decl.toExpr)
+  throwError "no coordinate squares for {length}"
+
+private def closeGramPremise (ty : Expr) (eqs : Array Expr) : TacticM Expr := do
+  let wanted ← mkFreshExprSyntheticOpaqueMVar ty
+  setGoals [wanted.mvarId!]
+  if ty.eq?.isSome then
+    solveScalarEqGoal wanted.mvarId! (some eqs)
+  else
+    evalTactic (← `(tactic| try assumption))
+    unless (← getUnsolvedGoals).isEmpty do solveGoalRec (some #[])
+  let proof ← instantiateMVars wanted
+  if proof.hasExprMVar then throwError "unclosed Gram certificate"
+  return proof
+
+private def proveCoordinateTriangle : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let ty ← instantiateMVars (← g.getType)
+  unless ty.isAppOfArity ``LE.le 4 do throwError "expected a weak comparison"
+  let t := ty.getArg! 2
+  let sum := ty.getArg! 3
+  unless sum.isAppOfArity ``HAdd.hAdd 6 do throwError "expected a sum of two lengths"
+  let r := sum.getArg! 4
+  let s := sum.getArg! 5
+  let (a, ra) ← rowFor r
+  let (b, sb) ← rowFor s
+  let (c, tc) ← rowFor t
+  unless !a.isEmpty && a.size == b.size && b.size == c.size do throwError "incompatible coordinate rows"
+  let mul := fun x y => mkAppM ``HMul.hMul #[x,y]
+  let add := fun x y => mkAppM ``HAdd.hAdd #[x,y]
+  let mut dot ← mkNumeral (ty.getArg! 0) 0
+  let mut area := dot
+  for i in [:a.size] do
+    checkSystem "coordinate Gram certificate"
+    unless ← isDefEq c[i]! (← add a[i]! b[i]!) do throwError "row is not the sum of its inputs"
+    dot ← add dot (← mul a[i]! b[i]!)
+    for j in [:i] do
+      let cross ← mkAppM ``HSub.hSub #[← mul a[i]! b[j]!, ← mul a[j]! b[i]!]
+      area ← add area (← mul cross cross)
+  let fn ← mkAppM ``triangleOfGram #[r, s, t, dot, area]
+  let (premises, _, _) ← forallMetaTelescope (← inferType fn)
+  for p in premises do
+    let proof ← closeGramPremise (← instantiateMVars (← inferType p)) #[ra, sb, tc]
+    p.mvarId!.assign proof
+  g.assign (← instantiateMVars (mkAppN fn premises))
+  setGoals []
+
+/-- Keep both representatives of a fold in one congruence-closure graph. The
+    ordinary oriented pass handles normalization. This fallback allows folds to
+    match in either direction modulo already proved equalities. Each new term
+    can trigger at most two further generations, with no case-search branches. -/
+private def saturateFolds : TacticM Unit := do
+  let mut equations : TSyntaxArray ``Parser.Tactic.grindParam := #[]
+  for n in ← labelled `ton_fold do
+    let info ← getConstInfo n
+    unless info.isTheorem do continue
+    let (_, _, body) ← forallMetaTelescope info.type
+    if body.eq?.isSome then
+      equations := equations.push (← `(Parser.Tactic.grindParam| _=_ $(mkIdent n):ident))
+  if equations.isEmpty then throwError "no fold equations"
+  evalTactic (← `(tactic| grind (ematch := 3) (gen := 2) (genLocal := 2)
+    (instances := 128) (splits := 0) +lax only [$equations,*]))
+
+/-- Match the selected conclusion, then close every induced premise at the
+    scalar floor. One further registered rule may bridge a premise. A rule
+    requiring an undetermined witness or revisiting the same goal is skipped. -/
+private def backwardSnap (depth : Nat) (seen : Array Expr) : TacticM Unit := do
+  match depth with
+  | 0 => throwError "backward rule depth exhausted"
+  | remaining + 1 => withMainContext do
+    let g ← getMainGoal
+    let target ← instantiateMVars (← g.getType)
+    if seen.contains target then throwError "cyclic rule premise"
+    let head := target.getAppFn
+    for name in ← labelled `ton_law do
+      let info ← getConstInfo name
+      let (_, _, body) ← forallMetaTelescope info.type
+      if body.getAppFn.constName? != head.constName? then continue
+      let saved ← saveState
+      try
+        let subgoals ← withReducible <| g.apply (← mkConstWithFreshMVarLevels name)
+        for sg in subgoals do
+          sg.withContext do
+            let ty ← instantiateMVars (← sg.getType)
+            unless !ty.hasExprMVar && (← isProp ty) do throwError "unbound rule parameter"
+            setGoals [sg]
+            foldTerms
+            if !(← getUnsolvedGoals).isEmpty then
+              evalTactic (← `(tactic| first | assumption | (solve | omega) | skip))
+            if !(← getUnsolvedGoals).isEmpty then
+              let start ← saveState
+              try
+                solveGoalRec none
+              catch _ =>
+                restoreState start
+                backwardSnap remaining (seen.push target)
+            unless (← getUnsolvedGoals).isEmpty do throwError "uncertified rule premise"
+        setGoals []
+        return
+      catch _ => restoreState saved
+    throwError "no matching law with certified premises"
+
+/-- A local premise can determine parameters absent from a rule's conclusion.
+Backtrack across the supplied facts so several premises agree on one witness. -/
+private partial def matchLawPremises (premises : List Expr) (facts : Array Expr) : MetaM Bool := do
+  match premises with
+  | [] => return true
+  | premise :: rest =>
+    if ← premise.mvarId!.isAssigned then return ← matchLawPremises rest facts
+    let wanted ← instantiateMVars (← inferType premise)
+    for fact in facts do
+      let state ← saveState
+      if ← withReducible (isDefEq wanted (← inferType fact)) then
+        premise.mvarId!.assign fact
+        if ← matchLawPremises rest facts then return true
+      restoreState state
+    return false
+
+/-- Apply a registered law to its original statement, before a fold or quaternion
+expansion erases its shape. Conjunctions can combine independently registered laws. -/
+private partial def matchOriginalLaw (goal : MVarId) : MetaM Unit := goal.withContext do
+  let target ← instantiateMVars (← goal.getType)
+  let facts ← (← getLocalHyps).filterM (fun h => do isProp (← inferType h))
+  for fact in facts do
+    if ← withReducible (isDefEq target (← inferType fact)) then
+      goal.assign fact
+      return
+  for name in ← labelled `ton_law do
+    let head := (← getConstInfo name).type.getForallBody.getAppFn.constName?
+    unless head == target.getAppFn.constName? do continue
+    let state ← saveState
+    try
+      let rule ← mkConstWithFreshMVarLevels name
+      let (args, infos, result) ← forallMetaTelescope (← inferType rule)
+      unless ← withReducible (isDefEq target result) do throwError "different conclusion"
+      let premises ← args.filterM fun arg => do isProp (← inferType arg)
+      unless ← matchLawPremises premises.toList facts do throwError "unmatched premises"
+      for i in [:args.size] do
+        let arg := args[i]!
+        if ← arg.mvarId!.isAssigned then continue
+        unless infos[i]!.isInstImplicit do throwError "undetermined parameter"
+        arg.mvarId!.assign (← synthInstance (← instantiateMVars (← inferType arg)))
+      let proof ← instantiateMVars (mkAppN rule args)
+      if proof.hasExprMVar then throwError "undetermined premises"
+      goal.assign proof
+      return
+    catch _ => restoreState state
+  if target.isAppOfArity ``And 2 then
+    let subgoals ← goal.apply (← mkConstWithFreshMVarLevels ``And.intro)
+    subgoals.forM matchOriginalLaw
+    return
+  throwError "no registered law matches the original statement"
+
+/-- Reify each nonzero input once. Atom certificates come from the transaction
+itself, so a user need not repeat nonvanishing premises for every denominator. -/
+private structure LedgerAtoms where
+  values : Array Expr := #[]
+  nonzero : Array Expr := #[]
+
+private abbrev LedgerM := StateT LedgerAtoms TacticM
+
+private def quoteLaurent : Laurent → Expr
+  | .one => mkConst ``Laurent.one
+  | .var i => mkApp (mkConst ``Laurent.var) (mkNatLit i)
+  | .mul a b => mkApp2 (mkConst ``Laurent.mul) (quoteLaurent a) (quoteLaurent b)
+  | .div a b => mkApp2 (mkConst ``Laurent.div) (quoteLaurent a) (quoteLaurent b)
+  | .inv a => mkApp (mkConst ``Laurent.inv) (quoteLaurent a)
+  | .pow a n => mkApp2 (mkConst ``Laurent.pow) (quoteLaurent a) (mkNatLit n)
+
+private partial def ledgerQuantity (q nz : Expr) : LedgerM Laurent := do
+  let q := q.consumeMData
+  if q.isAppOfArity ``OfNat.ofNat 3 then
+    if (← getNatValue? (q.getArg! 1)) == some 1 then return .one
+  let mul := q.isAppOfArity ``HMul.hMul 6
+  if mul || q.isAppOfArity ``HDiv.hDiv 6 then
+    let x := q.getArg! 4
+    let y := q.getArg! 5
+    let rule := if mul then `Kernel.Ledger.mul_ne_zero_iff else `Kernel.Ledger.div_ne_zero_iff
+    let iff ← mkAppOptM rule #[← inferType x, none, x, y]
+    let pair ← mkAppM ``Iff.mp #[iff, nz]
+    let l ← ledgerQuantity x (← mkAppM ``And.left #[pair])
+    let r ← ledgerQuantity y (← mkAppM ``And.right #[pair])
+    return if mul then .mul l r else .div l r
+  if q.isAppOfArity ``Inv.inv 3 then
+    let x := q.getArg! 2
+    let iff ← mkAppOptM `Kernel.Ledger.inv_ne_zero_iff #[← inferType x, none, x]
+    return .inv (← ledgerQuantity x (← mkAppM ``Iff.mp #[iff, nz]))
+  if q.isAppOfArity ``HPow.hPow 6 then
+    if (← inferType (q.getArg! 5)).isConstOf ``Nat then
+      if let some n ← extractNatLit? (q.getArg! 5) then
+        if n > 0 then
+          let x := q.getArg! 4
+          let iff ← mkAppOptM `Kernel.Ledger.pow_ne_zero_iff #[← inferType x, none, x, mkNatLit n,
+            ← natPosProof n]
+          return .pow (← ledgerQuantity x (← mkAppM ``Iff.mp #[iff, nz])) n
+  let st ← get
+  for i in [:st.values.size] do
+    if ← withReducible (isDefEq st.values[i]! q) then return .var i
+  set ({ values := st.values.push q, nonzero := st.nonzero.push nz } : LedgerAtoms)
+  return .var st.values.size
+
+private def ledgerUnits (K : Expr) (atoms : LedgerAtoms) : MetaM Expr := do
+  let predicate ← withLocalDeclD `x K fun x => do
+    mkLambdaFVars #[x] (← mkAppM ``Ne #[x, ← mkNumeral K 0])
+  let unitType ← mkAppM ``Subtype #[predicate]
+  let mut units := #[]
+  for i in [:atoms.values.size] do
+    units := units.push (← mkAppOptM ``Subtype.mk #[K, predicate, atoms.values[i]!, atoms.nonzero[i]!])
+  mkListLit unitType units.toList
+
+/- Prove multiplicative equality directly over a field, even when it has no order.
+   A missing unit or unmatched exponent leaves the goal to the other solvers. -/
+private def closeLaurentEquality : TacticM Unit := withMainContext do
+  let g ← getMainGoal
+  let some (K, x, y) := (← g.getType).eq? | throwError "expected field equality"
+  let (left, atoms) ← (ledgerQuantity x (← fieldUnit x)).run {}
+  let (right, atoms) ← (ledgerQuantity y (← fieldUnit y)).run atoms
+  unless (List.range atoms.values.size).all (fun i => left.exponent i == right.exponent i) do
+    throwError "unbalanced Laurent exponents"
+  g.assign (← mkAppM ``laurentEqual #[← ledgerUnits K atoms, quoteLaurent left, quoteLaurent right,
+    ← mkEqRefl (toExpr true)])
+  replaceMainGoal []
+
+/-- A posted inequality can participate on the same footing as a bundled bound
+once its quantity has a nonzero witness. -/
+private def asLedgerBound? (h ty : Expr) : TacticM (Option Expr) := do
+  if ty.isAppOf `Kernel.Ledger.LedgerBound then
+    -- For n = 0 the base need not be a unit. Distribute a symbolic power of a
+    -- quotient first, so its powered numerator and denominator can serve as units.
+    let mut rules : SimpTheorems := {}
+    rules ← rules.addConst ``Lean.Grind.Semiring.pow_zero
+    if (← getEnv).contains `Kernel.Ledger.div_pow then rules ← rules.addConst `Kernel.Ledger.div_pow
+    let (result, _) ← simp ty (← Simp.mkContext (simpTheorems := #[rules]))
+    if let some eq := result.proof? then return some (← mkAppM ``Eq.mp #[eq, h])
+    return some h
+  let some lower := (if ty.isAppOfArity ``LE.le 4 then some (ty.getArg! 2)
+    else if ty.isAppOfArity ``GE.ge 4 then some (ty.getArg! 3) else none) | return none
+  unless lower.isAppOf `Kernel.Ledger.Account.post do return none
+  let qty := lower.appArg!
+  try
+    return some (← mkAppM `Kernel.Ledger.LedgerBound.mk #[← fieldUnit qty, h])
+  catch _ => return none
+
+private def settleAccount (bounds : Array Expr) (g : MVarId) : TacticM MVarId := g.withContext do
+  let mut atoms : LedgerAtoms := {}
+  let mut entries := #[]
+  for h in bounds do
+    let args := (← inferType h).getAppArgs
+    let q := args[args.size - 2]!
+    let (entry, st) ← (ledgerQuantity q (← mkProjection h `nonzero)).run atoms
+    atoms := st
+    entries := entries.push entry
+  let matrix := entries.map fun e => (Array.range atoms.values.size).map e.exponent
+  let cycles := ledgerCycles matrix
+  if cycles.isEmpty then return g
+  let env ← ledgerUnits ((← inferType bounds[0]!).getArg! 0) atoms
+  let mut g := g
+  for weights in cycles do
+    let mut product? : Option (Expr × Laurent) := none
+    for ((bound, entry), w) in (bounds.zip entries).zip weights do
+      if w == 0 then continue
+      let (b, e) ← if w == 1 then pure (bound, entry) else do
+        pure (← mkAppM `Kernel.Ledger.LedgerBound.pow #[bound, mkNatLit w], Laurent.pow entry w)
+      product? ← match product? with
+        | none => pure (some (b,e))
+        | some (p,s) => do
+          pure (some (← mkAppM `Kernel.Ledger.LedgerBound.mul #[p,b], Laurent.mul s e))
+    if let some (bound, e) := product? then
+      -- Definitional reduction checks every signed exponent against zero. The
+      -- field theorem reconstructs the same expression as the powered bound.
+      let balance ← mkAppM ``laurentBalance #[env, quoteLaurent e, ← mkEqRefl (toExpr true)]
+      let paid ← mkAppM `Kernel.Ledger.LedgerBound.closed #[bound, balance]
+      let (_, next) ← g.note `_ton_ledger paid
+      g := next
+  return g
+
+private def settleLedgerCycles : TacticM Unit := withMainContext do
+  let mut groups : Array (Expr × Array Expr) := #[]
+  for d in ← getLCtx do
+    if d.isImplementationDetail then continue
+    if let some h ← asLedgerBound? d.toExpr d.type then
+      let args := (← inferType h).getAppArgs
+      let account := args[args.size - 3]!
+      let mut group := groups.size
+      for i in [:groups.size] do
+        if ← withReducible (isDefEq groups[i]!.1 account) then
+          group := i
+          break
+      if group == groups.size then groups := groups.push (account, #[h])
+      else groups := groups.modify group fun (a, bs) => (a, bs.push h)
+  let mut g ← getMainGoal
+  for (_, bounds) in groups do g ← settleAccount bounds g
+  setGoals [g]
+
+/-- Apply separately registered pair-settlement laws, including rules for external records. -/
+private def settleLedgerPairs : TacticM Unit := withMainContext do
+  let mut g ← getMainGoal
+  let facts := (← getLCtx).getFVarIds
+  for name in ← labelled `ton_settle do
+    let (_, _, rule) ← forallMetaTelescope (← getConstInfo name).type
+    unless rule.isAppOfArity ``LE.le 4 do continue
+    let ruleType := (← getConstInfo name).type
+    let heads ← forallTelescope ruleType fun args _ => do
+      let mut result := #[]
+      for a in args do
+        if (← isProp (← inferType a)) then
+          result := result.push (← inferType a).getAppFn.constName?
+      return result
+    unless heads.size == 3 && heads[2]! == some ``Eq do continue
+    for i in [:facts.size] do
+      let a := mkFVar facts[i]!
+      unless (← inferType a).getAppFn.constName? == heads[0]! do continue
+      for j in [i:facts.size] do
+        let b := mkFVar facts[j]!
+        unless (← inferType b).getAppFn.constName? == heads[1]! do continue
+        let saved ← saveState
+        try
+          let pair ← mkAppM name #[a,b]
+          let (guards, _, _) ← forallMetaTelescope (← inferType pair)
+          let #[guard] := guards | throwError "expected one balance equation"
+          setGoals [guard.mvarId!]
+          evalTactic (← `(tactic| first | assumption | rfl | skip))
+          unless (← getUnsolvedGoals).isEmpty do
+            foldTerms
+            unless (← getUnsolvedGoals).isEmpty do solveGoalRec none
+          let proof ← instantiateMVars (mkApp pair guard)
+          if proof.hasExprMVar then throwError "unproved balance"
+          let (_, next) ← g.note `_ton_settled proof
+          g := next
+          setGoals [g]
+        catch _ => restoreState saved
+  setGoals [g]
+
+private def finishWithLaws : TacticM Unit := do
+  try closeLaurentEquality; return catch _ => pure ()
+  settleLedgerCycles
+  settleLedgerPairs
+  augmentByLaws
+  foldTerms
+  if (← getGoals).isEmpty then return
+  evalTactic (← `(tactic| first | assumption | (solve | grind only) | skip))
+  if (← getGoals).isEmpty then return
+  let save ← saveState
+  try
+    solveGoalRec none
+  catch _ =>
+    restoreState save
+  if (← getUnsolvedGoals).isEmpty then return
+  try
+    proveCoordinateTriangle
+    return
+  catch _ => restoreState save
+  try
+    refuteReverseOrder
+    return
+  catch _ => restoreState save
+  try
+    saturateFolds
+    return
+  catch _ => restoreState save
+  backwardSnap 2 #[]
 
 syntax (name := tonProveTac) "ton_prove" (" using " "[" term,* "]")? : tactic
 
 @[tactic tonProveTac]
 def evalTonProve : Tactic := fun stx => do
+  if ← closeReflexive? then return
+  if stx[1].isNone then
+    try settleLedgerCycles catch _ => pure ()
+    exposeRecordPremises
+  let unfolded ← saveState
   normalizeQuatAndUnfold
   if (← getGoals).isEmpty then return
   let explicitHyps? : Option (Array Expr) ← withMainContext do
@@ -1538,12 +2570,52 @@ def evalTonProve : Tactic := fun stx => do
         let e ← elabTerm t none
         arr := arr.push e
       pure (some arr)
-  solveGoalRec explicitHyps?
+  if explicitHyps?.isSome then solveGoalRec explicitHyps?; return
+  let saved ← saveState
+  try
+    solveGoalRec none
+  catch original =>
+    restoreState saved
+    try
+      try
+        tryOrderTransport (do
+          evalTactic (← `(tactic| try assumption))
+          unless (← getGoals).isEmpty do solveGoalRec none
+          setGoals [])
+        return
+      catch _ => restoreState saved
+      finishWithLaws
+    catch _ =>
+      restoreState unfolded
+      try
+        matchOriginalLaw (← getMainGoal)
+        setGoals []
+      catch _ => throw original
 
 macro "ton_nonneg" : tactic => `(tactic| ton_prove)
+/-- Close an accounting goal using recorded bounds, cancellation and scalar reflection. -/
+macro "ton_ledger" : tactic => `(tactic| ton_prove)
 macro "ton_nonneg" " using " "[" hs:term,* "]" : tactic => `(tactic| ton_prove using [$hs,*])
 
 /-! ## 6. Paper-Style `law` / `claim` Macros & `#ton_residue` Discovery Command -/
+
+/-- Apply the same definitional-equality inference that Lean uses for a declaration
+    written with `:= rfl`. In particular, `@[simp] law` on a structure projection
+    remains usable by `dsimp` at the original transparency level. -/
+initialize registerBuiltinAttribute {
+  name := `ton_infer_defeq
+  descr := "infer definitional equality for a law proved by reflexivity"
+  add := fun declName _ _ => do
+    MetaM.run' (inferDefEqAttr declName)
+    let env ← getEnv
+    if backwardDefeqAttr.hasTag env declName && !defeqAttr.hasTag env declName then
+      let rec bareRefl (proof : Expr) : Bool :=
+        match proof with
+        | .lam _ _ body _ | .mdata _ body => bareRefl body
+        | e => e.isAppOfArity ``Eq.refl 2 || e.isAppOfArity ``rfl 2
+      if let some value := (← getConstInfo declName).value? (allowOpaque := true) then
+        if bareRefl value then Attribute.add declName `defeq Syntax.missing .global
+}
 
 declare_syntax_cat tonGiven
 syntax "(" ident " : " term ")" : tonGiven
@@ -1558,32 +2630,43 @@ private def tonGivenToBinder : TSyntax `tonGiven → MacroM (TSyntax `Lean.Parse
     Write clean math with optional `given (...)` assumptions; compiles automatically via `ton_prove`
     and prints the exact surviving physical remainder if false! -/
 syntax (name := tonLawCmd0)
-  (docComment)? "law " ident (ppSpace bracketedBinder)* " : " term : command
+  declModifiers "law " ident (ppSpace bracketedBinder)* " : " term : command
 syntax (name := tonLawCmd1)
-  (docComment)? "law " ident (ppSpace bracketedBinder)* " given" (ppSpace tonGiven)+ " : " term : command
+  declModifiers "law " ident (ppSpace bracketedBinder)* " given" (ppSpace tonGiven)+ " : " term : command
 
 /-- **`claim`** — Exact math-paper alias for `law`. -/
 syntax (name := tonClaimCmd0)
-  (docComment)? "claim " ident (ppSpace bracketedBinder)* " : " term : command
+  declModifiers "claim " ident (ppSpace bracketedBinder)* " : " term : command
 syntax (name := tonClaimCmd1)
-  (docComment)? "claim " ident (ppSpace bracketedBinder)* " given" (ppSpace tonGiven)+ " : " term : command
+  declModifiers "claim " ident (ppSpace bracketedBinder)* " given" (ppSpace tonGiven)+ " : " term : command
 
 macro_rules
-  | `($[$doc:docComment]? law $name:ident $binders:bracketedBinder* : $ty:term) =>
-    `($[$doc:docComment]? theorem $name $binders* : $ty := by ton_prove)
-  | `($[$doc:docComment]? law $name:ident $binders:bracketedBinder* given $gs:tonGiven* : $ty:term) => do
+  | `($mods:declModifiers law $name:ident $binders:bracketedBinder* : $ty:term) => do
+    let previous : TSyntaxArray ``Parser.Term.attrInstance ←
+      if mods.raw[1].isNone then pure #[]
+      else match (⟨mods.raw[1][0]⟩ : TSyntax ``Parser.Term.attributes) with
+        | `(Parser.Term.attributes| @[$attrs:attrInstance,*]) => pure attrs.getElems
+        | _ => Macro.throwUnsupported
+    let inferTag ← `(Parser.Term.attrInstance| ton_infer_defeq)
+    let lawTag ← `(Parser.Term.attrInstance| ton_law)
+    let tags := (#[inferTag] ++ previous).push lawTag
+    let attributes ← `(Parser.Term.attributes| @[$tags,*])
+    let tagged := (⟨mods.raw.setArg 1 (mkNullNode #[attributes.raw])⟩ : TSyntax ``Parser.Command.declModifiers)
+    `($tagged:declModifiers theorem $name $binders* : $ty := by ton_prove)
+  | `($mods:declModifiers law $name:ident $binders:bracketedBinder* given $gs:tonGiven* : $ty:term) => do
     let gBinders ← gs.mapM tonGivenToBinder
-    `($[$doc:docComment]? theorem $name $binders* $gBinders* : $ty := by ton_prove)
-  | `($[$doc:docComment]? claim $name:ident $binders:bracketedBinder* : $ty:term) =>
-    `($[$doc:docComment]? law $name $binders* : $ty)
-  | `($[$doc:docComment]? claim $name:ident $binders:bracketedBinder* given $gs:tonGiven* : $ty:term) =>
-    `($[$doc:docComment]? law $name $binders* given $gs* : $ty)
+    `($mods:declModifiers law $name $binders* $gBinders* : $ty)
+  | `($mods:declModifiers claim $name:ident $binders:bracketedBinder* : $ty:term) =>
+    `($mods:declModifiers law $name $binders* : $ty)
+  | `($mods:declModifiers claim $name:ident $binders:bracketedBinder* given $gs:tonGiven* : $ty:term) =>
+    `($mods:declModifiers law $name $binders* given $gs* : $ty)
 
 /-- Internal diagnostic tactic used by `#ton_residue` — prints exact physical remainder without failing! -/
 syntax (name := tonResidueTac) "ton_residue_inspect" : tactic
 
 @[tactic tonResidueTac]
 def evalTonResidueInspect : Tactic := fun _ => do
+  exposeRecordPremises
   normalizeQuatAndUnfold
   evalTactic (← `(tactic| try dsimp only))
   if (← getGoals).isEmpty then
@@ -1596,8 +2679,8 @@ def evalTonResidueInspect : Tactic := fun _ => do
       let sty := relationHead (← instantiateMVars (← sg.getType))
       let some (_, lhs, rhs) := sty.eq?
         | return m!"(non-equality {sty})"
-      let ((s1, d1), st1) ← (reifyRat lhs).run {}
-      let ((s2, d2), st2) ← (reifyRat rhs).run st1
+      let ((s1, d1), st1) ← (reifyScalar lhs).run { carrier := ← inferType lhs }
+      let ((s2, d2), st2) ← (reifyScalar rhs).run st1
       let scaledDiff : SExpr :=
         if d1 == 1 && d2 == 1 then .sub s1 s2
         else .sub (.mul (.const (d2 : Int)) s1) (.mul (.const (d1 : Int)) s2)
@@ -1617,7 +2700,7 @@ def evalTonResidueInspect : Tactic := fun _ => do
     if let some rel ← orderRelation? ty then
       checkOrder g rel none true
       return
-    let some (eqTy, _, _) := ty.eq?
+    let some (eqTy, left, right) := ty.eq?
       | throwError "#ton_residue: expected an equality or order relation, got {ty}"
     let eqTyW ← whnf eqTy
     if eqTyW.isConstOf ``Kernel.Algebra.QuatQ then
@@ -1635,9 +2718,18 @@ def evalTonResidueInspect : Tactic := fun _ => do
       evalTactic (← `(tactic| apply ToNDSL.int_eq_of_rat_eq; push_cast))
       let m ← inspectScalar (← getMainGoal) ""
       logInfo m!"#ton_residue (Int): {m}"
-    else if eqTyW.isConstOf ``Rat then
+    else if eqTyW.isConstOf ``Nat then
+      evalTactic (← `(tactic| apply ToNDSL.nat_eq_of_rat_eq; push_cast))
+      let m ← inspectScalar (← getMainGoal) ""
+      logInfo m!"#ton_residue (Nat): {m}"
+    else if ← isScalar eqTy then
       let m ← inspectScalar g ""
-      logInfo m!"#ton_residue (Rat): {m}"
+      logInfo m!"#ton_residue ({eqTy}): {m}"
+    else if isStructure (← getEnv) (eqTyW.getAppFn.constName?.getD .anonymous) then
+      splitStructure g eqTyW left right
+      for sg in ← getGoals do
+        setGoals [sg]
+        evalTactic (← `(tactic| ton_residue_inspect))
     else
       throwError "#ton_residue: unsupported type {eqTyW}"
   setGoals []
@@ -1651,7 +2743,7 @@ syntax (name := tonResidueCmd1)
   "#ton_residue" (ppSpace bracketedBinder)* " given" (ppSpace tonGiven)+ " : " term : command
 
 private def runTonResidueProp (propStx : TSyntax `term) : CommandElabM Unit := do
-  liftTermElabM do
+  runTermElabM fun _ => do
     let propExpr ← Term.elabType propStx
     Term.synthesizeSyntheticMVarsNoPostponing
     let propExpr ← instantiateMVars propExpr

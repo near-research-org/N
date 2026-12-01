@@ -26,7 +26,15 @@
     4. Rule Redundancy & Rule Independence (`RuleSystem.without`, `Redundant`, `Independent`).
 -/
 
+import Lean.LabelAttribute
+
 set_option autoImplicit false
+
+/-- Certified rules available to the `law` compiler for rewriting and inference. -/
+register_label_attr ton_law
+
+/-- Oriented identities that fold a structured expression into its scalar components. -/
+register_label_attr ton_fold
 
 namespace Kernel.Rules
 

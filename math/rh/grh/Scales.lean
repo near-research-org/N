@@ -5,23 +5,10 @@ set_option autoImplicit false
 namespace RH.GRH
 
 open Lean.Grind Std
-universe u
+universe u v
 
-/-- Scalar arithmetic is polymorphic so that the analytic interpretation can use real logarithms. -/
-class Scalar (F : Type u) extends Field F, LE F, LT F, IsLinearOrder F, LawfulOrderLT F,
-    OrderedRing F, IsCharP F 0 where
-  [decideLE : DecidableLE F]
-
-instance : Scalar Rat where
-  toField := inferInstance
-  toLE := inferInstance
-  toLT := inferInstance
-  toIsLinearOrder := inferInstance
-  toLawfulOrderLT := inferInstance
-  toOrderedRing := inferInstance
-  toIsCharP := inferInstance
-
-instance {F : Type u} [s : Scalar F] (a b : F) : Decidable (a ≤ b) := s.decideLE a b
+/-- The scalar field used by the kernel's reflective laws. -/
+abbrev Scalar (F : Type u) := Kernel.Scalar F
 
 attribute [local instance] Semiring.natCast Ring.intCast
 
@@ -36,58 +23,22 @@ structure Parameters where
   d_congr : d % N₀ = (N₀ / 2 - 1) % N₀
 
 /-- Equivalence with the divisibility fields of New/Data/Different.lean, Parameters.d_congr. -/
-theorem Parameters.d_congr_iff {N₀ d : Nat} (positive : 0 < N₀) (divisible : 18480 ∣ N₀) :
-    (d % N₀ = (N₀/2-1) % N₀) ↔ (N₀ ∣ 2*(d+1) ∧ ¬ N₀ ∣ d+1) := by
-  obtain ⟨q, multiple⟩ := divisible
-  have even : N₀ = 2*(N₀/2) := by omega
-  have half : 0 < N₀/2 := by omega
-  have small := Nat.mod_lt d positive
-  have reduce (k : Nat) : N₀ ∣ k*(d+1) ↔ N₀ ∣ k*(d%N₀+1) := by
-    rw [Nat.dvd_iff_mod_eq_zero, Nat.dvd_iff_mod_eq_zero, ← Nat.mul_mod_mod k (d+1),
-      ← Nat.mod_add_mod d N₀ 1, Nat.mul_mod_mod]
-  have one : N₀ ∣ d+1 ↔ N₀ ∣ d%N₀+1 := by simpa using reduce 1
-  rw [Nat.mod_eq_of_lt (show N₀/2-1 < N₀ by omega), reduce 2, one]
-  constructor
-  · intro e
-    rw [show d%N₀+1 = N₀/2 by omega, ← even]
-    exact ⟨Nat.dvd_refl N₀, fun h => by have := Nat.le_of_dvd half h; omega⟩
-  · rintro ⟨h, hn⟩
-    have hd : N₀/2 ∣ d%N₀+1 := (Nat.mul_dvd_mul_iff_left (show 0 < 2 by decide)).mp (even ▸ h)
-    have ne : d%N₀+1 ≠ N₀ := fun eq => hn (by simpa only [eq] using Nat.dvd_refl N₀)
-    have := Nat.eq_of_dvd_of_lt_two_mul (by omega) hd (by omega)
-    omega
+law Parameters.d_congr_iff {N₀ d : Nat} (positive : 0 < N₀) (divisible : 18480 ∣ N₀) :
+    (d % N₀ = (N₀/2-1) % N₀) ↔ (N₀ ∣ 2*(d+1) ∧ ¬ N₀ ∣ d+1)
 
 namespace Scales
 
 law unit_factorization (z : Int) : (2*z-1)^2 = 1 + 4*z*(z-1)
 
 /-- New/Main.lean, New.grh. The square differs from 1 by (18480q)(4620q−1). -/
-theorem unit_class_sq_mod (q : Nat) (hq : 1 ≤ q) :
-    (9240*q-1)^2 % (18480*q) = 1 % (18480*q) := by
-  have hm : 1 ≤ 9240*q := by omega
-  have hn : 1 ≤ 4620*q := by omega
-  have eq : (9240*q-1)^2 = 1 + (18480*q)*(4620*q-1) := by
-    apply Int.ofNat_inj.mp
-    simp only [Int.natCast_pow, Int.natCast_sub hm, Int.natCast_sub hn, Int.natCast_add, Int.natCast_mul]
-    have fact := unit_factorization (4620 * (q : Int))
-    grind only
-  rw [eq, Nat.add_mul_mod_self_left]
+law unit_class_sq_mod (q : Nat) (hq : 1 ≤ q) :
+    (9240*q-1)^2 % (18480*q) = 1 % (18480*q)
 
 end Scales
 
 /-- New/Data/Different.lean, Parameters.instHeegD and Parameters.coprime_N₁_d
     (restricted to N₀). The odd prime d is coprime to both 2 and d+1. -/
-theorem Parameters.seven_coprime (P : Parameters) : P.d % 8 = 7 ∧ P.N₀.Coprime P.d := by
-  obtain ⟨q, multiple⟩ := P.dvd_N₀
-  have positive := P.N₀_pos
-  have h8 : 8 ∣ P.N₀ := Nat.dvd_trans (by decide : 8 ∣ 18480) P.dvd_N₀
-  have residue := congrArg (· % 8) P.d_congr
-  simp only [Nat.mod_mod_of_dvd _ h8] at residue
-  have seven : P.d % 8 = 7 := by omega
-  have div := (Parameters.d_congr_iff P.N₀_pos P.dvd_N₀).mp P.d_congr
-  refine ⟨seven, Nat.Coprime.coprime_dvd_left div.1 (Nat.coprime_mul_iff_left.mpr ⟨?_, ?_⟩)⟩
-  · rw [Nat.Coprime, Nat.gcd_rec, show P.d % 2 = 1 by omega, Nat.gcd_one_left]
-  · simp [Nat.Coprime, Nat.add_comm P.d 1]
+law Parameters.seven_coprime (P : Parameters) : P.d % 8 = 7 ∧ P.N₀.Coprime P.d
 
 /-- Operations supplied by the interpretation of real scalars. -/
 structure ScaleFunctions (F : Type u) where
@@ -153,7 +104,7 @@ def nominalWeight (σ : Fin D.f) : F := D.a / (if D.isThick σ then D.x else D.x
 def wBar : F := (List.ofFn (fun σ => D.ops.log (D.nominalWeight σ))).sum / D.f
 def bigOmega := D.ops.exp D.chowlaSelbergConst * (2*D.pi / D.rootDisc)
 def G := D.ops.log ((D.g : F)*D.rootDisc / (2*D.pi))
-def jetSize (j : Nat) : F := D.ops.log (factorial j) - (j : F)*D.ops.log (D.bigOmega/D.g)
+@[ton_unfold] def jetSize (j : Nat) : F := D.ops.log (factorial j) - (j : F)*D.ops.log (D.bigOmega/D.g)
 def primeSum (y : F) (σ : Fin D.f) : F := ((List.range D.a).map fun i =>
   let ν := i+1
   let gain := y/ν - D.nominalWeight (D.shift ν σ)
@@ -170,7 +121,7 @@ def askSum : F := (List.ofFn fun σ => if D.isTop σ then D.primeSum D.a σ else
 @[ton_unfold] def budget : F := (D.f : F)*(D.a : F)*D.logB^3
 @[ton_unfold] def unitErrL : F := D.logB*D.budget
 def log1pb2 : F := D.ops.log (1 + D.b^2)
-def logLevelTarget : F := D.m*(D.wBar+D.G) - (D.G+15/2*D.logB)
+@[ton_unfold] def logLevelTarget : F := D.m*(D.wBar+D.G) - (D.G+15/2*D.logB)
 /-- New/Columns/SizeEstimates.lean, Data.heightPerRow. -/
 @[ton_unfold] def heightPerRow : F :=
   D.m*((D.tops : F)*D.jetSize D.a - D.askSum + (D.k : F)*D.dirCost) -
@@ -227,22 +178,8 @@ structure LevelLedger (D : ScaleData F P) : Prop where
   level : D.logLevelTarget ≤ D.ops.log D.N
   error : (D.tops : F)*(D.m*(1+D.ops.log D.a/2) + D.a*(D.G + 15/2*D.logB)) ≤ D.budget
 
-theorem heightPerRow_cancel (D : ScaleData F P) (h : LevelLedger D) :
-    D.heightPerRow ≤ D.mainHeight - (D.m : F)*D.remainder + D.budget := by
-  have excess : D.jetSize D.a - D.mainAsk ≤ D.a*(D.wBar + D.G) + (1 + D.ops.log D.a/2) := by
-    unfold ScaleData.jetSize ScaleData.mainAsk
-    rw [h.omega_log]
-    have := h.stirling
-    grind only
-  have hm := OrderedRing.mul_le_mul_of_nonneg_left excess (OrderedRing.natCast_nonneg (a := D.m))
-  have level := OrderedRing.mul_le_mul_of_nonneg_left h.level (OrderedRing.natCast_nonneg (a := D.a))
-  unfold ScaleData.logLevelTarget at level
-  have cancel : D.m*(D.jetSize D.a-D.mainAsk) - D.a*D.ops.log D.N ≤
-      D.m*(1+D.ops.log D.a/2) + D.a*(D.G+15/2*D.logB) := by grind only
-  have ledger := OrderedRing.mul_le_mul_of_nonneg_left cancel (OrderedRing.natCast_nonneg (a := D.tops))
-  have err := h.error
-  unfold ScaleData.heightPerRow ScaleData.remainder ScaleData.mainHeight
-  grind only
+law heightPerRow_cancel (D : ScaleData F P) (h : LevelLedger D) :
+    D.heightPerRow ≤ D.mainHeight - (D.m : F)*D.remainder + D.budget
 
 /-- Shared main terms in the local identities asks and main of
     New/Endgame/ShortAndEnough.lean, Data.remainder_eq. -/
@@ -253,61 +190,42 @@ structure PrimeSumLedger (D : ScaleData F P) (R R₀ R₁ : F) : Prop where
   asks : D.askSum = D.a*(D.thick*(R-R₀)+D.tops*R₁+primeMainTerms D)
   main : (D.tops : F)*D.mainAsk = D.a*primeMainTerms D
 
-theorem remainder_eq (D : ScaleData F P) {R R₀ R₁ : F} (h : PrimeSumLedger D R R₀ R₁) :
-    D.remainder = D.a*(D.thick*(R-R₀)+D.tops*R₁) := by
-  unfold ScaleData.remainder
-  rw [h.asks, h.main]
-  grind only
+law remainder_eq (D : ScaleData F P) {R R₀ R₁ : F} (h : PrimeSumLedger D R R₀ R₁) :
+    D.remainder = D.a*(D.thick*(R-R₀)+D.tops*R₁)
 
 /-- Product-formula step of New/Endgame/LongForms.lean, Data.integral_forms_long. -/
-theorem product_formula_lower_bound {d V δ b L h_main : F} (_hd : 0 < d)
+law product_formula_lower_bound {d V δ b L h_main : F} (_hd : 0 < d)
     (pf : 0 ≤ 2*(V + 2*δ + d*b) + 2*d*(2*L - h_main)) (hb : d*b ≤ d*L) :
-    d*(h_main - 3*L) ≤ V + 2*δ := by grind only
+    d*(h_main - 3*L) ≤ V + 2*δ
+
+open Kernel.Ledger in
+/-- Two forward postings clear one squared return. Their budgets supply the product-formula
+    estimate in the long-forms height bound. -/
+law product_formula_of_ledger {K : Type v} [Field K] (A : Account K F) {x y : K}
+    {d V δ b L h_main : F} (forward : LedgerBound A (x/y) (V + 2*δ + d*b))
+    (repay : LedgerBound A (y^2/x^2) (2*d*(2*L - h_main))) (hb : d*b ≤ d*L) :
+    d*(h_main - 3*L) ≤ V + 2*δ
 
 /-- New/Main.lean, star_inequality. The missing dimensions multiply a bound on −h only. -/
-theorem star_inequality_algebra {d n m rem h_main L b x99 δ log1pb2 budget : F}
+law star_inequality_algebra {d n m rem h_main L b x99 δ log1pb2 budget : F}
     (hd : 0 < d) (hb : 0 < b) (hx : 0 ≤ x99) (n_le : n ≤ d)
     (big : (1-4/b^2)*d ≤ n) (crude : -(h_main-m*rem+L) ≤ b^2*x99)
     (index : δ ≤ 5*d*log1pb2*budget)
     (long : d*(h_main-3*L) ≤ n*(h_main-m*rem+L)+2*δ) :
-    m*rem ≤ 4*L + 4*x99 + 10*log1pb2*budget := by
-  have bpos : 0 < b^2 := by have := OrderedRing.mul_pos hb hb; grind only
-  have bz : b^2 ≠ 0 := by grind only
-  have inverse := Field.mul_inv_cancel bz
-  have gap : (d-n)*b^2 ≤ 4*d := by
-    have := OrderedRing.mul_le_mul_of_nonneg_right big (le_of_lt bpos)
-    have clean : (1-4/b^2)*d*b^2 = d*b^2 - 4*d := by grind only [Field.div_eq_mul_inv]
-    rw [clean] at this
-    grind only
-  have missing := OrderedRing.mul_le_mul_of_nonneg_left crude (show 0 ≤ d-n by grind only)
-  have loss := OrderedRing.mul_le_mul_of_nonneg_right gap hx
-  apply (Field.IsOrdered.mul_le_mul_iff_of_pos_left hd).mp
-  grind only
+    m*rem ≤ 4*L + 4*x99 + 10*log1pb2*budget
 
 /-- New/Main.lean, eventually_primeError_le_rpow. Divide the signed remainder by three
     strictly positive factors before adding back the selected window. -/
-theorem window_shift_division {m a thick tops rem R R₀ R₁ W expNeg : F}
+law window_shift_division {m a thick tops rem R R₀ R₁ W expNeg : F}
     (hm : 0 < m) (ha : 0 < a) (ht : 0 < thick)
     (eq : rem = a*(thick*(R-R₀)+tops*R₁)) (star : m*rem ≤ W)
-    (window : R₀-(tops/thick)*R₁ ≤ expNeg) : R ≤ W/(m*a*thick) + expNeg := by
-  have den := OrderedRing.mul_pos (OrderedRing.mul_pos hm ha) ht
-  have inv := Field.mul_inv_cancel (show thick ≠ 0 by grind only)
-  have bound : R - (R₀-(tops/thick)*R₁) ≤ W/(m*a*thick) := by
-    rw [Field.div_eq_mul_inv W]
-    apply (Field.IsOrdered.le_mul_inv_iff_mul_le _ _ den).mpr
-    rw [eq] at star
-    have clean : (R - (R₀-(tops/thick)*R₁))*(m*a*thick) = m*(a*(thick*(R-R₀)+tops*R₁)) := by
-      grind only [Field.div_eq_mul_inv]
-    rwa [clean]
-  grind only
+    (window : R₀-(tops/thick)*R₁ ≤ expNeg) : R ≤ W/(m*a*thick) + expNeg
 
 /-- New/Main.lean, New.grh. Choose ε = (min(Re ρ,1) − 1/2)/51. -/
-def epsilon (re : F) : F := ((if re ≤ 1 then re else 1) - 1/2)/51
+@[ton_unfold] def epsilon (re : F) : F := ((if re ≤ 1 then re else 1) - 1/2)/51
 
-theorem grh_epsilon_choice {re : F} (h : 1/2 < re) :
-    0 < epsilon re/6 ∧ epsilon re < 1/100 ∧ 1/2 < 8*epsilon re+1/2 ∧ 8*epsilon re+1/2 < re := by
-  unfold epsilon
-  split <;> grind only
+law grh_epsilon_choice {re : F} (h : 1/2 < re) :
+    0 < epsilon re/6 ∧ epsilon re < 1/100 ∧ 1/2 < 8*epsilon re+1/2 ∧ 8*epsilon re+1/2 < re
 
 #print axioms unit_factorization
 #print axioms unit_class_sq_mod
@@ -316,6 +234,7 @@ theorem grh_epsilon_choice {re : F} (h : 1/2 < re) :
 #print axioms heightPerRow_cancel
 #print axioms remainder_eq
 #print axioms product_formula_lower_bound
+#print axioms product_formula_of_ledger
 #print axioms star_inequality_algebra
 #print axioms window_shift_division
 #print axioms grh_epsilon_choice

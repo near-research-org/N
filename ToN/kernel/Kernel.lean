@@ -10,6 +10,7 @@
     6. `Kernel.Analysis`     — Sums, `expSeries`/`qExp`, Cauchy continuum, limits, FTC, 3D `Nabla` (`∇² = -Δ`)
     7. `Kernel.Conservation` — Symmetric N-spin Noether conservation & continuous trajectory conservation
     8. `Kernel.Dynamics`     — Unified weighted speed-c motion (`sForce`), local `Cancel`, & exact Birth laws
+    9. `Kernel.Ledger`       — Double-entry bounds, rational places, Hurwitz descent and Gram projections
     (Standalone sibling: `Kernel.ICNet` — kernel-certified 3-port optimal-sharing Interaction Combinator net,
      kept opt-in so `import Kernel` stays fast.)
 
@@ -25,5 +26,6 @@ import Kernel.Operators
 import Kernel.Analysis
 import Kernel.Conservation
 import Kernel.Dynamics
+import Kernel.Ledger
 
 set_option autoImplicit false

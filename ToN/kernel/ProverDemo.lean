@@ -1,11 +1,11 @@
-import Kernel.Dynamics
+import Kernel.Ledger
 
 /-!
 # Executable Math Paper in `ToN` (Layers 2 and 3)
 
 The `law` and `claim` declarations below certify two-body motion, quaternion
-inequalities and elliptic-curve identities. Each diagnostic cell reports the
-residue or a counterexample for a perturbed claim.
+inequalities, elliptic-curve identities and local and global ledger bounds.
+Each diagnostic cell reports the residue or a counterexample for a perturbed claim.
 -/
 
 set_option autoImplicit false
@@ -127,6 +127,85 @@ claim integer_shift (x y : Int) given (x < y) :
 
 end ToNDynamicsPaper
 
+namespace ToNLedgerPaper
+
+open Kernel.Algebra Kernel.Dynamics Kernel.Ledger Kernel.Operators ToNDSL
+
+/-! ## Round-trip certificates and the clearinghouse -/
+
+/-- The first transaction runs twice. Its gross posting cancels the return posting
+on `(𝔷 1)² / (𝔷 θ)²`, leaving only the tax and fees against the remainder. -/
+law long_forms_round_trip (A : Account Rat Rat) (𝔷 : Nat → Rat) (θ : Nat)
+    (h_main m rem tax fees : Rat)
+    given (LedgerBound A (𝔷 θ / 𝔷 1) (h_main - m * rem))
+          (LedgerBound A ((𝔷 1)² / (𝔷 θ)²) (2 * (tax + fees - h_main))) :
+    m * rem ≤ tax + fees
+
+/-- Each leg is essential in this three-currency exchange. -/
+law three_place_round_trip (A : Account Rat Rat) (a b c cost₁ cost₂ cost₃ : Rat)
+    given (LedgerBound A (a / b) cost₁) (LedgerBound A (b / c) cost₂)
+          (LedgerBound A (c / a) cost₃) :
+    -cost₁ ≤ cost₂ + cost₃
+
+/-- A linear fee per step and a linear lower bound on that fee jointly cap squared leverage. -/
+law unit_clearinghouse (m logB logN budget x : Rat)
+    given (0 ≤ m) (0 < logB) (m * logB ≤ logN)
+          (m * logN ≤ budget) (budget ≤ x * logB) :
+    m² ≤ x
+
+/-- Adding two log budgets compares the original positive monomials. -/
+law monomial_dominance {F : Type} [Kernel.Scalar F] [LogScale F] (a b c : F)
+    given (0 < a) (0 < b) (0 < c)
+          (2 * LogScale.log a ≤ LogScale.log c)
+          (LogScale.log a + LogScale.log b ≤ LogScale.log c) :
+    a^3 * b ≤ c^2
+
+/-! ## Spin, the ramified places, and finite projection tables -/
+
+/-- Against the unit Hurwitz spin, the radial square and imaginary torque exhaust the norm. -/
+law hurwitz_radial_torque (u : QuatQ) :
+    ‖u‖² = ⟨u, hurwitzT⟩² + ‖qIm (u * qConj hurwitzT)‖²
+
+/-- In the frame q, iq, jq, kq, the four squared projections account for
+the full norm product, even before division by the frame's squared length. -/
+law four_dimensional_projection_table (q u : QuatQ) :
+    ⟨u, q⟩² + ⟨u, qI * q⟩² + ⟨u, qJ * q⟩² + ⟨u, qK * q⟩² = ‖q‖² * ‖u‖²
+
+/-- Real anisotropy and the dyadic parity obstruction coexist with
+an isotropic vector modulo each odd prime and an integral spin of prime norm. -/
+law hamilton_places_and_prime_norm (u : QuatQ) (v : QuatZ) (p : Nat)
+    given (Near.qNorm2 v % 8 = 0) (Near.IsPrime p) (p % 2 = 1) :
+    (qNorm2 u = 0 ↔ u = qZero) ∧
+    (v.w % 2 = 0 ∧ v.x % 2 = 0 ∧ v.y % 2 = 0 ∧ v.z % 2 = 0) ∧
+    (∃ x y : Nat, x ≤ p / 2 ∧ y ≤ p / 2 ∧ (1 + x * x + y * y) % p = 0) ∧
+    (∃ q : QuatZ, Near.qNorm2 q = (p : Int))
+
+/-- The two ramified places each contribute −1. Including any finite family
+of odd primes leaves their product equal to one. -/
+law hamilton_place_balance (two : Near.IsPrime 2)
+    (places : List {p : Nat // Near.IsPrime p ∧ p % 2 = 1}) :
+    hamiltonSymbol .infinity = -1 ∧ hamiltonSymbol (.finite 2 two) = -1 ∧
+    hamiltonSymbol .infinity * hamiltonSymbol (.finite 2 two) *
+      (places.map (fun p => hamiltonSymbol (.finite p.val p.property.1))).prod = 1
+
+/-- Scaling one orthogonal lattice row multiplies the squared area by the index squared. -/
+law indexed_orthogonal_table (a b c d index : Int)
+    given (a * c + b * d = 0) :
+    ((index * a)² + (index * b)²) * (c² + d²) = index² * (a * d - b * c)²
+
+/-- For a unit-volume frame of any rank, compression leaves the squared mixed volume. -/
+law unit_frame_volume {h k : Nat} (w : VecOver Rat h) (u g : Fin k → VecOver Rat h)
+    (inv : OpOver Rat k)
+    given (opComp (gram w u) inv = opId) (opDet (gram w u) = 1) :
+    opDet (compressedGramOp w u g inv) = opDet (crossGram w g u)^2
+
+/-- One weighted summand attains at least the norm of the sum at this place. -/
+law large_local_term {I : Type} (v : UltrametricNorm Rat Rat) (is : List I) (c f : I → Rat)
+    given (is ≠ []) :
+    ∃ i ∈ is, v.norm (listSum (fun j => c j * f j) is) ≤ v.norm (c i * f i)
+
+end ToNLedgerPaper
+
 #print axioms ToNDynamicsPaper.energy_deficit_eq_disagreement
 #print axioms ToNDynamicsPaper.energy_deficit_eq_diff_norm2
 #print axioms ToNDynamicsPaper.sForce_pureIm
@@ -147,3 +226,14 @@ end ToNDynamicsPaper
 #print axioms ToNDynamicsPaper.shifted_sum_of_squares
 #print axioms ToNDynamicsPaper.valid_ray_components
 #print axioms ToNDynamicsPaper.integer_shift
+#print axioms ToNLedgerPaper.long_forms_round_trip
+#print axioms ToNLedgerPaper.three_place_round_trip
+#print axioms ToNLedgerPaper.unit_clearinghouse
+#print axioms ToNLedgerPaper.monomial_dominance
+#print axioms ToNLedgerPaper.hurwitz_radial_torque
+#print axioms ToNLedgerPaper.four_dimensional_projection_table
+#print axioms ToNLedgerPaper.hamilton_places_and_prime_norm
+#print axioms ToNLedgerPaper.hamilton_place_balance
+#print axioms ToNLedgerPaper.indexed_orthogonal_table
+#print axioms ToNLedgerPaper.unit_frame_volume
+#print axioms ToNLedgerPaper.large_local_term

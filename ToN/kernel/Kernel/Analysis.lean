@@ -14,24 +14,41 @@ set_option autoImplicit false
 namespace Kernel.Analysis
 
 open Kernel.Algebra
+universe u
 
 -- =====================================================================
 -- 1. FINITE SUMS, FACTORIALS & EXPONENTIAL SERIES DEFINITIONS
 -- =====================================================================
 
-/-- Exact finite sum `∑_{t = 0}^{n - 1} f(t)` over `Rat`. -/
+/-- Exact finite sum `∑_{t = 0}^{n - 1} f(t)` over a semiring. -/
+@[reducible] def prefixSum {A : Type u} [Lean.Grind.Semiring A] (f : Nat → A) : Nat → A
+  | 0     => 0
+  | n + 1 => prefixSum f n + f n
+
+/-- The rational prefix sum, with its original numeral inference and recursion equations. -/
 def sumFirst (f : Nat → Rat) : Nat → Rat
   | 0     => 0
   | n + 1 => sumFirst f n + f n
 
+theorem sumFirst_eq_prefixSum (f : Nat → Rat) (n : Nat) : sumFirst f n = prefixSum f n := by
+  induction n with
+  | zero => rfl
+  | succ n ih => rw [sumFirst, prefixSum, ih]
+
+theorem prefixSum_add {A : Type u} [Lean.Grind.Semiring A] (f : Nat → A) (a b : Nat) :
+    prefixSum f (a+b) = prefixSum f a + prefixSum (fun j => f (a+j)) b := by
+  induction b with
+  | zero => simp only [prefixSum, Lean.Grind.Semiring.add_zero]
+  | succ b ih =>
+    rw [show a+b.succ = (a+b)+1 by omega, prefixSum, ih, prefixSum, Lean.Grind.Semiring.add_assoc]
+
 theorem sumFirst_add (f : Nat → Rat) (a b : Nat) :
     sumFirst f (a + b) = sumFirst f a + sumFirst (fun t => f (a + t)) b := by
-  induction b with
-  | zero => simp only [Nat.add_zero, sumFirst]; grind
-  | succ b ih =>
-      rw [← Nat.add_assoc]
-      simp only [sumFirst, ih]
-      grind
+  simpa only [sumFirst_eq_prefixSum] using prefixSum_add f a b
+
+theorem prefixSum_zero {A : Type u} [Lean.Grind.Semiring A] (n : Nat) :
+    prefixSum (fun _ => (0 : A)) n = 0 := by
+  induction n with | zero => rfl | succ n ih => rw [prefixSum, ih, Lean.Grind.Semiring.add_zero]
 
 theorem sumFirst_const (c : Rat) (n : Nat) :
     sumFirst (fun _ => c) n = (n : Rat) * c := by
@@ -43,11 +60,15 @@ theorem sumFirst_const (c : Rat) (n : Nat) :
       rw [hcast]
       grind
 
+theorem prefixSum_add_fn {A : Type u} [Lean.Grind.Semiring A] (f g : Nat → A) (n : Nat) :
+    prefixSum (fun i => f i+g i) n = prefixSum f n + prefixSum g n := by
+  induction n with
+  | zero => change 0 = (0 : A) + 0; exact (Lean.Grind.Semiring.add_zero _).symm
+  | succ n ih => simp only [prefixSum, ih]; grind only
+
 theorem sumFirst_add_fn (f g : Nat → Rat) (n : Nat) :
     sumFirst (fun t => f t + g t) n = sumFirst f n + sumFirst g n := by
-  induction n with
-  | zero => simp only [sumFirst]; grind
-  | succ n ih => simp only [sumFirst, ih]; grind
+  simpa only [sumFirst_eq_prefixSum] using prefixSum_add_fn f g n
 
 theorem sumFirst_sub_fn (f g : Nat → Rat) (n : Nat) :
     sumFirst (fun t => f t - g t) n = sumFirst f n - sumFirst g n := by
@@ -61,25 +82,35 @@ theorem sumFirst_neg (f : Nat → Rat) (n : Nat) :
   | zero => simp only [sumFirst]; grind
   | succ n ih => simp only [sumFirst, ih]; grind
 
+theorem prefixSum_mul_left {A : Type u} [Lean.Grind.Semiring A] (c : A) (f : Nat → A) (n : Nat) :
+    prefixSum (fun t => c * f t) n = c * prefixSum f n := by
+  induction n with
+  | zero => exact (Lean.Grind.Semiring.mul_zero _).symm
+  | succ n ih => rw [prefixSum, prefixSum, ih, Lean.Grind.Semiring.left_distrib]
+
 theorem sumFirst_mul_left (c : Rat) (f : Nat → Rat) (n : Nat) :
     sumFirst (fun t => c * f t) n = c * sumFirst f n := by
+  simpa only [sumFirst_eq_prefixSum] using prefixSum_mul_left c f n
+
+theorem prefixSum_mul_right {A : Type u} [Lean.Grind.Semiring A] (f : Nat → A) (c : A) (n : Nat) :
+    prefixSum (fun i => f i*c) n = prefixSum f n*c := by
   induction n with
-  | zero => simp only [sumFirst]; grind
-  | succ n ih => simp only [sumFirst, ih]; grind
+  | zero => exact (Lean.Grind.Semiring.zero_mul _).symm
+  | succ n ih => rw [prefixSum, prefixSum, ih, Lean.Grind.Semiring.right_distrib]
 
 theorem sumFirst_mul_right (f : Nat → Rat) (c : Rat) (n : Nat) :
     sumFirst (fun t => f t * c) n = sumFirst f n * c := by
+  simpa only [sumFirst_eq_prefixSum] using prefixSum_mul_right f c n
+
+theorem prefixSum_congr {A : Type u} [Lean.Grind.Semiring A] {f g : Nat → A} {n : Nat}
+    (h : ∀ i, i < n → f i = g i) : prefixSum f n = prefixSum g n := by
   induction n with
-  | zero => simp only [sumFirst]; grind
-  | succ n ih => simp only [sumFirst, ih]; grind
+  | zero => rfl
+  | succ n ih => rw [prefixSum, prefixSum, ih (fun i hi => h i (by omega)), h n (by omega)]
 
 theorem sumFirst_congr {f g : Nat → Rat} {n : Nat} (h : ∀ t, t < n → f t = g t) :
     sumFirst f n = sumFirst g n := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-      simp only [sumFirst]
-      rw [ih (fun t ht => h t (by omega)), h n (by omega)]
+  simpa only [sumFirst_eq_prefixSum] using prefixSum_congr h
 
 theorem sumFirst_le_sumFirst {f g : Nat → Rat} {n : Nat} (h : ∀ t, t < n → f t ≤ g t) :
     sumFirst f n ≤ sumFirst g n := by
@@ -119,14 +150,88 @@ theorem sumFirst_abs_le {f : Nat → Rat} {B : Rat}
   have h := sumFirst_abs_le_sumFirst (f := f) (bound := fun _ => B) (n := n) (fun t _ => hb t)
   rwa [sumFirst_const] at h
 
+theorem prefixSum_shift {A : Type u} [Lean.Grind.Semiring A] (f : Nat → A) (n : Nat) :
+    prefixSum f (n+1) = f 0 + prefixSum (fun i => f (i+1)) n := by
+  induction n with
+  | zero => change 0 + f 0 = f 0 + 0; grind only
+  | succ n ih => change prefixSum f (n+1) + f (n+1) = _; rw [ih, prefixSum, Lean.Grind.Semiring.add_assoc]
+
+/-- Reversing the order of a finite prefix leaves its sum unchanged. -/
+theorem prefixSum_reverse {A : Type u} [Lean.Grind.Semiring A] (f : Nat → A) (n : Nat) :
+    prefixSum (fun i => f (n-1-i)) n = prefixSum f n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [prefixSum_shift, prefixSum]
+    have reindex : prefixSum (fun i => f (n+1-1-(i+1))) n = prefixSum (fun i => f (n-1-i)) n :=
+      prefixSum_congr fun i _ => congrArg f (by omega)
+    simp only [Nat.add_sub_cancel] at reindex
+    simpa only [Nat.sub_zero, Nat.add_sub_cancel, reindex, ih] using (Lean.Grind.Semiring.add_comm (f n) (prefixSum f n))
+
 theorem sumFirst_shift (f : Nat → Rat) (n : Nat) :
     sumFirst f (n + 1) = f 0 + sumFirst (fun k => f (k + 1)) n := by
-  induction n with
-  | zero => simp only [sumFirst]; grind
-  | succ m ihm =>
-      change sumFirst f (m + 1) + f (m + 1) =
-        f 0 + (sumFirst (fun k => f (k + 1)) m + f (m + 1))
-      rw [ihm]; grind
+  simpa only [sumFirst_eq_prefixSum] using prefixSum_shift f n
+
+/-- Finite reindexing of a triangular Cauchy product by its first coordinate. -/
+theorem prefixSum_convolution_rows {A : Type u} [Lean.Grind.Semiring A] (f g : Nat → A) (L : Nat) :
+    prefixSum (fun k => prefixSum (fun i => f i * g (k-i)) (k+1)) L =
+      prefixSum (fun i => f i * prefixSum g (L-i)) L := by
+  induction L with
+  | zero => rfl
+  | succ L ih =>
+    let row := fun i => f i * prefixSum g (L-i)
+    let edge := fun i => f i * g (L-i)
+    have hrow : prefixSum (fun i => f i * prefixSum g (L+1-i)) L =
+        prefixSum row L + prefixSum edge L := by
+      rw [← prefixSum_add_fn]
+      apply prefixSum_congr
+      intro i hi
+      rw [show L+1-i = (L-i)+1 by omega, prefixSum]
+      exact Lean.Grind.Semiring.left_distrib _ _ _
+    change prefixSum (fun k => prefixSum (fun i => f i * g (k-i)) (k+1)) L +
+      (prefixSum edge L + edge L) = prefixSum (fun i => f i * prefixSum g (L+1-i)) L +
+        f L * prefixSum g (L+1-L)
+    rw [ih, hrow]
+    change prefixSum row L + (prefixSum edge L + f L * g (L-L)) =
+      prefixSum row L + prefixSum edge L + f L * prefixSum g (L+1-L)
+    rw [Nat.sub_self, show L+1-L = 1 by omega]
+    change _ = _ + f L * (0 + g 0)
+    grind
+
+def truncate {A : Type u} [Lean.Grind.Semiring A] (f : Nat → A) (K i : Nat) : A := if i < K then f i else 0
+
+theorem prefixSum_truncate {A : Type u} [Lean.Grind.Semiring A] {K n : Nat} (f : Nat → A) (hn : K ≤ n) :
+    prefixSum (truncate f K) n = prefixSum f K := by
+  obtain ⟨j,hj⟩ := Nat.exists_eq_add_of_le hn
+  rw [hj, prefixSum_add]
+  have hleft : prefixSum (truncate f K) K = prefixSum f K :=
+    prefixSum_congr fun i hi => ite_eq_left hi
+  have hright : prefixSum (fun t => truncate f K (K+t)) j = 0 := by
+    rw [show (fun t => truncate f K (K+t)) = (fun _ => 0) from funext (fun t => ite_eq_right (by omega))]
+    exact prefixSum_zero j
+  rw [hleft, hright, Lean.Grind.Semiring.add_zero]
+
+def truncatedConvolution {A : Type u} [Lean.Grind.Semiring A] (f g : Nat → A) (K k : Nat) : A :=
+  prefixSum (fun i => truncate f K i * truncate g K (k-i)) (k+1)
+
+theorem prefixSum_mul_convolution {A : Type u} [Lean.Grind.Semiring A] (f g : Nat → A) (K : Nat) :
+    prefixSum f K * prefixSum g K = prefixSum (truncatedConvolution f g K) (K+K) := by
+  change _ = prefixSum (fun k => prefixSum (fun i => truncate f K i * truncate g K (k-i)) (k+1)) (K+K)
+  rw [prefixSum_convolution_rows]
+  have he : prefixSum (fun i => truncate f K i * prefixSum (truncate g K) (K+K-i)) (K+K) =
+      prefixSum (fun i => truncate f K i * prefixSum g K) (K+K) := by
+    apply prefixSum_congr
+    intro i _
+    by_cases hi : i < K
+    · rw [prefixSum_truncate g (show K ≤ K+K-i by omega)]
+    · simp only [truncate, ite_eq_right hi, Lean.Grind.Semiring.zero_mul]
+  rw [he, prefixSum_mul_right, prefixSum_truncate f (Nat.le_add_right _ _)]
+
+theorem truncatedConvolution_of_lt {A : Type u} [Lean.Grind.Semiring A] {f g : Nat → A} {K k : Nat} (hk : k < K) :
+    truncatedConvolution f g K k = prefixSum (fun i => f i * g (k-i)) (k+1) := by
+  apply prefixSum_congr
+  intro i hi
+  simp only [truncate, ite_eq_left (show i < K by omega), ite_eq_left (show k-i < K by omega)]
 
 theorem sumFirst_swap (f : Nat → Nat → Rat) (m n : Nat) :
     sumFirst (fun i => sumFirst (fun j => f i j) n) m =
@@ -1964,6 +2069,7 @@ theorem laplacian_scalar_eq_div_grad (φ : Poly3) (x y z : Rat) :
 #print axioms limit_poly_eq_derivPoly
 #print axioms dual_eq_limit_deriv_poly
 #print axioms evalPoly_iterDerivPoly_cons
+#print axioms prefixSum_reverse
 #print axioms sumFirst_telescope
 #print axioms sumFirst_telescope_succ
 #print axioms riemannInt_unique
