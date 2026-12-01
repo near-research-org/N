@@ -4,7 +4,7 @@
 
   Built directly on `Kernel` (`Kernel.Algebra`), `ToN.Physics.SpinHalf` (`twist120`, `qSpinConj`),
   and `ToN.Physics.Antimatter` (`IsChargeInvolution`, `qConj`), pure Lean 4.34.1 core only,
-  ZERO Mathlib, ZERO `sorry`, ZERO custom axioms.
+  ZERO external libraries, ZERO proof placeholders, ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — 3-Axis Quaternion Color Triality (`t = (1 + i + j + k)/2`) & `ℤ/6 ≅ ℤ/2 × ℤ/3`:

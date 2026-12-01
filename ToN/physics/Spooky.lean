@@ -7,8 +7,8 @@
   and Pillar 1 (`ToN.Physics.Space`), reusing `QuatQ`, `PureIm`, `qDot`, `qNorm2`, `qAdd`, `qNeg`,
   `qSub`, `qScale`, `qCross`, `qNorm2_qCross`, `qAgree`, `qRel_w_eq_dot`, `qSpinConj`,
   `sumFirst`, `ratAbs`, `totalSpin_conserved`, `rigidAct`, `distSq_rigidAct`, `ClockFactor`,
-  `lorentzT`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO `sorry`, ZERO custom
-  axioms, ZERO Mathlib (Lean 4.34.1 core).
+  `lorentzT`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO proof placeholders, ZERO custom
+  axioms, ZERO external libraries (Lean 4.34.1 core).
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Why Local Pre-Snapped `Bool` Hidden Variables Fail (Bell–CHSH Wall `|S| ≤ 2`):

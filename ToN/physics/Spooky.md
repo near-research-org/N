@@ -8,7 +8,7 @@
 
 Like every physics FAQ in `ToN/physics/`, **`Spooky`** ships as a strict 3-file trio:
 
-1. **Proof ([`Spooky.lean`](./Spooky.lean)):** Built directly on `kernel/` (`Kernel.Rules`, `ToN.Math.Halting`, `ToN.Math.E`, `ToN.Physics.Spin`) and `ToN.Physics.Space`, reusing `QuatQ`, `PureIm`, `qDot`, `qNorm2`, `qCross`, `qNorm2_qCross`, `qAgree`, `qRel_w_eq_dot`, `qSpinConj`, `sumFirst`, `ratAbs`, `totalSpin_conserved`, `rigidAct`, `distSq_rigidAct`, `ClockFactor`, and `lorentzT` with **zero duplication**, Lean 4.34.1 core only, zero Mathlib, `set_option autoImplicit false`, zero `sorry`, zero warnings, and all **53 public theorems** audited via `#print axioms` against Lean's standard `[propext, Classical.choice, Quot.sound]`.
+1. **Proof ([`Spooky.lean`](./Spooky.lean)):** Built directly on `kernel/` (`Kernel.Rules`, `ToN.Math.Halting`, `ToN.Math.E`, `ToN.Physics.Spin`) and `ToN.Physics.Space`, reusing `QuatQ`, `PureIm`, `qDot`, `qNorm2`, `qCross`, `qNorm2_qCross`, `qAgree`, `qRel_w_eq_dot`, `qSpinConj`, `sumFirst`, `ratAbs`, `totalSpin_conserved`, `rigidAct`, `distSq_rigidAct`, `ClockFactor`, and `lorentzT` with **zero duplication**, Lean 4.34.1 core only, zero external libraries, `set_option autoImplicit false`, zero proof placeholders, zero warnings, and all **53 public theorems** audited via `#print axioms` against Lean's standard `[propext, Classical.choice, Quot.sound]`.
 2. **Observation ([`Spooky.py`](./Spooky.py)):** Dependency-free Python 3 suite evaluating the **exact formulas proved in `Spooky.lean`** (zero parameter fitting, exact `Fraction` + 60-digit `Decimal` precision) against published Bell–CHSH experiments — printing a disaggregated Empirical & Algebraic scoreboard (`EMPIRICAL: 1 PASS / 3 FAIL | ALGEBRAIC: 4 PASS / 0 FAIL`) showing local hidden-variable negative controls **FAIL** decisively against Aspect, Grangier & Roger (1982), Hensen et al. (2015), and Storz et al. (2023), while all three measurements sit cleanly inside $(2, 2\sqrt{2}]$ and all rational Bell, Pell–Silver Tsirelson convergence, no-signaling, and flat-space causality checks **PASS**.
 3. **Narrative & Boundaries ([`Spooky.md`](./Spooky.md)):** This companion document.
 
@@ -39,7 +39,7 @@ Standard textbooks present Bell's theorem as an unresolvable mystery because the
 
 ## Theorem Inventory (`ToN/physics/Spooky.lean`)
 
-All **53 public theorems** in `namespace ToN.Physics.Spooky` compile with zero `sorry`, zero warnings, and strictly standard Lean 4.34.1 core axioms:
+All **53 public theorems** in `namespace ToN.Physics.Spooky` compile with zero proof placeholders, zero warnings, and strictly standard Lean 4.34.1 core axioms:
 
 1. **Section 1 — Local Pre-Snapped `Bool` / `±1` Hidden-Variable Bell–CHSH Wall:**
    * `IsSpinSign`, `boolToSpin`, `boolToSpin_isSpinSign`, `chshVal`, `localCorr`.
@@ -84,4 +84,4 @@ Running `python3 ToN/physics/Spooky.py` evaluates the exact formulas proved in `
 
 * **`pPP..pMM` Postulates the Singlet / Born Probability Law (Debt 2):** `Spooky.lean` defines the four joint outcome probabilities `pPP, pPM, pMP, pMM` explicitly from `Kernel.Algebra.qAgree` (`(1 + ⟨u, v⟩)/2`) plus exact singlet anti-correlation — it **postulates** the quantum singlet/Born probability law rather than deriving single-click probabilistic lockup microscopically from deterministic spin dynamics. Deriving the microscopic dynamical process by which a continuous spin-1/2 state locks onto a discrete detector axis `±a` with Born weights remains **Debt 2** (an **OPEN** problem for downstream pillars).
 * **Radiative Signals Propagate at Finite Speed $c$, Not Instantaneously:** Instantaneous conservation coupling carries zero controllable information (`spooky_no_signaling_bob/alice`). Physical energy transport and radiative waves — electromagnetic radiation (light) and gravitational radiation (e.g., GW170817 / GRB 170817A, bounding $|c_{\text{GW}} - c|/c < 10^{-15}$) — propagate through flat `ToN.Physics.Space` at finite speed $c$.
-* **Standard Lean Core Axioms Only:** All **53 audited public theorems** in `ToN/physics/Spooky.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero `sorry`, zero Mathlib, and zero vacuous rational hypotheses.
+* **Standard Lean Core Axioms Only:** All **53 audited public theorems** in `ToN/physics/Spooky.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero proof placeholders, zero external libraries, and zero vacuous rational hypotheses.

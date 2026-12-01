@@ -5,7 +5,7 @@
   Built directly on `Kernel` (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`,
   `Kernel.Conservation`), `ToN.Physics.Space` (`ClockFactor`), and `ToN.Physics.Gravity`
   (`von_laue_ratio_is_two`, `time_reversible_no_orbit_decay`, `time_odd_power_breaks_symmetry`),
-  pure Lean 4.34.1 core only, ZERO Mathlib, ZERO `sorry`, ZERO custom axioms.
+  pure Lean 4.34.1 core only, ZERO external libraries, ZERO proof placeholders, ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Negative Control #1: Single-Species Ferromagnetic Spin Chain (`ω ∝ k²`) Is Dispersive!

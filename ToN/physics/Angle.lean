@@ -5,8 +5,8 @@
   Built directly on `Kernel` (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`,
   `Kernel.Conservation`) and `ToN.Physics.Gravity` (`darwinKernel`), reusing `QuatQ`,
   `PureIm`, `qAdd`, `qSub`, `qNeg`, `qScale`, `qMul`, `qDot`, `qNorm2`, `qCross`, `qAgree`,
-  `qSpinConj`, `ratPow`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO `sorry`,
-  ZERO custom axioms, ZERO Mathlib (Lean 4.34.1 core).
+  `qSpinConj`, `ratPow`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO proof placeholders,
+  ZERO custom axioms, ZERO external libraries (Lean 4.34.1 core).
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — 3D Solid Angle Derives `1/r²` Without Postulating `1/r²` (Zero Singularity!):

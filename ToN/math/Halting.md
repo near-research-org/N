@@ -11,7 +11,7 @@ Cantor's diagonalization, Turing's Halting Problem, and Tarski's Undefinability 
 
 ## What `ToN/math/Halting.lean` Proves
 
-Built directly on `import Kernel.Rules` (`namespace ToN.Math.Halting`, zero `sorry`, zero Mathlib):
+Built directly on `import Kernel.Rules` (`namespace ToN.Math.Halting`, zero proof placeholders, zero external libraries):
 
 1. **The Discrete Wall (All 0 Axioms, Certified Non-Vacuous):**
    * `lawvere_fixed_point` & `no_pointSurjective_of_fixedPointFree`: Lawvere's theorem in 10 lines.

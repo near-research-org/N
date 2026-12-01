@@ -10,8 +10,8 @@
   `qZero`, `qOne`, `qNegOne`, `qI`, `qJ`, `qK`, `qAdd`, `qSub`, `qNeg`, `qScale`, `qConj`,
   `qMul`, `qRel`, `qIm`, `qDot`, `qNorm2`, `qCross`, `qSpinConj`, `ratAbs`, `qNorm2_qCross`,
   `UnitDir`, `unitDir_qI`, `unitDir_qJ`, `unitDir_qK`, `dir345Pos`, `qDot_spinConj`, and
-  `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO `sorry`, ZERO custom axioms,
-  ZERO Mathlib (Lean 4.34.1 core).
+  `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO proof placeholders, ZERO custom axioms,
+  ZERO external libraries (Lean 4.34.1 core).
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Continuous Spin-Flow Interference vs. Classical Marble Failure:

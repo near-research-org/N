@@ -4,7 +4,7 @@
                           and How Continuous Relational Truth Resolves Them
 
   Builds directly on Step 1 (`Kernel.Rules`).
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Intent & Scope (honest accounting):
     This module formalizes the exact mathematical mechanism connecting

@@ -2,7 +2,7 @@
   ToN/kernel/Kernel/Rules.lean — Core Kernel Module 1: Universal Inference Rules (`RuleSystem`)
                                  (General Version: Finitary, Infinitary, and Continuous Rules)
 
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Intent & Scope (honest accounting):
     This module formalizes the one-sorted foundation `(α, RuleSystem α)` over an

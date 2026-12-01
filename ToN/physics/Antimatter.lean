@@ -4,7 +4,7 @@
 
   Built directly on `Kernel` (`Kernel.Algebra`) and `ToN.Physics.Mass` (`FourMom`,
   `addFourMom`, `invMassSq`, `fourMomBiQuat`, `photonFourMom`, `restMassFromEnergy`),
-  pure Lean 4.34.1 core only, ZERO Mathlib, ZERO `sorry`, ZERO custom axioms.
+  pure Lean 4.34.1 core only, ZERO external libraries, ZERO proof placeholders, ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Involutive Charge/Orientation Conjugation (`C² = id`) & Majorana vs. Dirac Dichotomy:

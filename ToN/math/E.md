@@ -22,7 +22,7 @@ Switch to **logarithmic (generator) coordinates** — the additive space $\mathb
 
 ## What `ToN/math/E.lean` Proves
 
-Built directly on `import Kernel.Rules` and `import ToN.Math.Halting` (`namespace ToN.Math.E`, zero `sorry`, zero Mathlib):
+Built directly on `import Kernel.Rules` and `import ToN.Math.Halting` (`namespace ToN.Math.E`, zero proof placeholders, zero external libraries):
 
 1. **One Unified Unit-Motion Operator on All of $\mathbb{H}$:**
    * `qExp Ω N = ∑_{k=0}^N Ω^k / k!` with universal Cauchy convergence (`qExp_cauchy`).

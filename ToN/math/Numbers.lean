@@ -5,7 +5,7 @@
                        and the Sedenion Collapse `𝕊`)
 
   Builds directly on `Kernel.Rules`, `Kernel.Halting`, and `Kernel.E`.
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Core Thesis (dissolving the arbitrary static ladder `ℕ ⊂ ℤ ⊂ ℚ ⊂ ℝ ⊂ ℂ ⊂ ℍ ⊂ 𝕆 ⊂ 𝕊`):
     Static "numbers" are frozen single-step actions (`L_a(x) = a * x`) or time-snapshots
@@ -30,7 +30,7 @@
            `qCentralizer_complex_mul`).
          • Any two non-commuting imaginary axes immediately span all 4D of `ℍ` —
            no 3D subalgebra exists (`no_3d_subalgebra_in_H`).
-       - Abstract Frobenius wall (`NoCollapseAssocAlg`, zero Mathlib):
+       - Abstract Frobenius wall (`NoCollapseAssocAlg`, zero external libraries):
          • Two anticommuting unit axes force a third (`frobenius_two_axes_force_third`).
          • A fourth nonzero axis anticommuting with `i`, `j`, and `i·j` is impossible
            (`frobenius_no_fourth_im_axis` — 4-line associativity kill-shot, not even
@@ -364,7 +364,7 @@ theorem no_3d_subalgebra_in_H {u v : QuatQ} (hu : u.w = 0) (hv : v.w = 0)
     · exact False.elim (hcomm h)
   exact ⟨rfl, hb, hc, rfl⟩
 
--- Abstract Frobenius 4-Line Wall (zero Mathlib):
+-- Abstract Frobenius 4-Line Wall (zero external libraries):
 
 /-- Minimal abstract associative algebra with no collapse (no zero divisors, `char ≠ 2`). -/
 structure NoCollapseAssocAlg (α : Type u) where
@@ -525,7 +525,7 @@ theorem superposition_creates_nat (n : Nat) :
   rw [h1]
   grind
 
-/-- **Theorem 2k (Irrationality of `√2` in Pure Lean Core — Zero Mathlib):** -/
+/-- **Theorem 2k (Irrationality of `√2` in Pure Lean Core):** -/
 theorem no_rat_sq_eq_two : ¬ ∃ r : Rat, r * r = 2 := by
   rintro ⟨r, hr⟩
   have hden_pos : 0 < r.den := Nat.pos_of_ne_zero r.den_nz

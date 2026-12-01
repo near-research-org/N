@@ -4,7 +4,7 @@
                  (Universal Unit-Rate Continuous Motion on `ℍ`)
 
   Builds directly on `Kernel.Rules` and `Kernel.Halting`.
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Core Thesis (one idea, proved cleanly from first principles):
     Calling `e` "unit growth" is a 1D real-axis lens distortion. Fundamentally,

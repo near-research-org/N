@@ -5,7 +5,7 @@
                       and Exact Algebraic Zoom (`ε² = 0`, Dual Quaternions)
 
   Builds directly on `Kernel.Rules`, `Kernel.Halting`, `Kernel.E`, `Kernel.Numbers`, and `Kernel.Infinity`.
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Core Thesis (dissolving limits from opaque `ε–δ` machinery into one scale knob):
     A limit is NOT a clunky 19th-century inequality trick — it is sliding the scale

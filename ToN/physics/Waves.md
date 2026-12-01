@@ -8,7 +8,7 @@
 
 Like every physics FAQ in `ToN/physics/`, **`Waves`** ships as a strict 3-file trio:
 
-1. **Proof ([`Waves.lean`](./Waves.lean)):** Built directly on `Kernel` (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`, `Kernel.Conservation`), [`ToN.Physics.Space`](./Space.md) (`ClockFactor`), and [`ToN.Physics.Gravity`](./Gravity.md) (`von_laue_ratio_is_two`, `time_odd_power_breaks_symmetry`), extending `Kernel.Analysis`'s 3D `Poly3`/`QField3`/`nabla` cleanly to 3+1D `Poly4`/`QField4`/`BiQuatField4` with pure Lean 4.34.1 core only, zero Mathlib, `set_option autoImplicit false`, zero `sorry`, zero warnings, and all **67 public theorems** audited via `#print axioms` against Lean's standard core axioms only.
+1. **Proof ([`Waves.lean`](./Waves.lean)):** Built directly on `Kernel` (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`, `Kernel.Conservation`), [`ToN.Physics.Space`](./Space.md) (`ClockFactor`), and [`ToN.Physics.Gravity`](./Gravity.md) (`von_laue_ratio_is_two`, `time_odd_power_breaks_symmetry`), extending `Kernel.Analysis`'s 3D `Poly3`/`QField3`/`nabla` cleanly to 3+1D `Poly4`/`QField4`/`BiQuatField4` with pure Lean 4.34.1 core only, zero external libraries, `set_option autoImplicit false`, zero proof placeholders, zero warnings, and all **67 public theorems** audited via `#print axioms` against Lean's standard core axioms only.
 2. **Observation ([`Waves.py`](./Waves.py)):** Dependency-free Python 3 suite (stdlib `fractions.Fraction` + 70-digit `decimal.Decimal` only) evaluating the **exact formulas proved in `Waves.lean`** against published astrophysical & relativistic wave tests — separating `[EMPIRICAL]` observations (**3 PASS / 2 FAIL**: GRB 090510 dispersion & GW170817 speed controls + Hulse–Taylor PSR B1913+16 `1/45` decay) from `[ALGEBRAIC]` PDE/mode certifications (**2 PASS / 1 FAIL**: uncontracted Heaviside control, exact `Fraction` PDEs, and 2 transverse modes / zero mass dipole).
 3. **Narrative & Boundaries ([`Waves.md`](./Waves.md)):** This companion document.
 
@@ -43,7 +43,7 @@ Like every physics FAQ in `ToN/physics/`, **`Waves`** ships as a strict 3-file t
 
 ## Theorem Inventory (`ToN/physics/Waves.lean`)
 
-All **67 public theorems** in `namespace ToN.Physics.Waves` compile with zero `sorry`, zero warnings, and strictly standard Lean 4.34.1 core axioms:
+All **67 public theorems** in `namespace ToN.Physics.Waves` compile with zero proof placeholders, zero warnings, and strictly standard Lean 4.34.1 core axioms:
 
 1. **Section 1 — Single-Species Ferromagnetic Spin Chain Dispersion (4 theorems):**
    * `ferroOmega_eq_evalPoly`, `ferroGroupVel_is_deriv`, **Negative Control #1: `ferro_dispersion_nonconstant`**, `ferro_groupVel_ratio`.
@@ -88,4 +88,4 @@ Running `python3 ToN/physics/Waves.py` evaluates the exact formulas proved in `W
   2. **Why `c` has its scale & dimensionless origin:** `Waves` proves local paired-spin coupling produces a single constant wave speed `c`, while why `c` is a speed ceiling and how it connects to the Mach–Sciama cosmic potential belongs to `C` (and the numerical value `299,792,458 m/s` is a human SI unit definition, while `G` and particle mass ratios remain open).
   3. **Continuous-to-discrete click lockup (Debt 2):** How a continuous spin-wave packet locks into one discrete detector click in `Spooky` & `Slit` remains open.
   4. **Dark energy `Λ` & nonlinear strong-field GR mergers (Debt 3/4):** Cosmological acceleration `L = Λ c²/3` and full nonlinear black-hole merger waveforms remain open in [`benchmark/physics/`](../../open/physics/).
-* **Standard Lean Core Axioms Only:** All **67 audited public theorems** in `ToN/physics/Waves.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero `sorry`, zero Mathlib.
+* **Standard Lean Core Axioms Only:** All **67 audited public theorems** in `ToN/physics/Waves.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero proof placeholders, zero external libraries.

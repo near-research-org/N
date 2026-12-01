@@ -3,7 +3,7 @@
                                  First-Order Arithmetic with the ω-Rule (`PA_ω`)
 
   Builds directly on Step 1 (`Kernel.Rules`).
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Intent & Scope (honest accounting):
     This module makes the Step 1 "antidote to the pop-math reading of Gödel"

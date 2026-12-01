@@ -19,7 +19,7 @@ Slide the scale knob instead — and all three snap into one clean picture:
 
 ## What `ToN/math/Limits.lean` Proves
 
-Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, `import ToN.Math.E`, `import ToN.Math.Numbers`, and `import ToN.Math.Infinity` (`namespace ToN.Math.Limits`, zero `sorry`, zero Mathlib):
+Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, `import ToN.Math.E`, `import ToN.Math.Numbers`, and `import ToN.Math.Infinity` (`namespace ToN.Math.Limits`, zero proof placeholders, zero external libraries):
 
 1. **Sequence Limits, Microscope (`LimAt` / `LimAtRight`) & Telescope (`LimAtInf`):**
    * `SeqTendsTo` & `QSeqTendsTo`: `seqTendsTo_iff_cauchyEq`, `seqTendsTo_unique`, `qSeqTendsTo_unique`, `seqTendsTo_isCauchy`, `qSeqTendsTo_isQCauchy`, algebraic laws (`const`, `add`, `neg`, `sub`, `mul`), `seqTendsTo_squeeze`, and `inv_nat_tendsTo_zero` ($1/(n+1) \to 0$).

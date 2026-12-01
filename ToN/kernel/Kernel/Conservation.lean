@@ -3,7 +3,7 @@
                                         Symmetric N-Spin Coupling, All Three Exact Noether
                                         Conservation Laws, and Continuous Trajectory Conservation
 
-  Imports `Kernel.Algebra` and `Kernel.Analysis` only. Zero `sorry`, zero custom axioms.
+  Imports `Kernel.Algebra` and `Kernel.Analysis` only. Zero proof placeholders, zero custom axioms.
 -/
 
 import Kernel.Algebra

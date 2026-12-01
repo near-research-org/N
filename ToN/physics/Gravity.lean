@@ -10,8 +10,8 @@
   `Kernel.Spin`) and Pillar 1 (`ToN.Physics.Space`), reusing `QuatQ`, `PureIm`, `qZero`, `qOne`, `qI`, `qJ`,
   `qK`, `qAdd`, `qSub`, `qNeg`, `qScale`, `qDot`, `qNorm2`, `qCross`, `qSpinConj`, `qSumFirst`,
   `sumFirst`, `expSeries`, `CauchyEq`, `evalPoly`, `derivPoly`, `limit_poly_eq_derivPoly`,
-  `ClockFactor`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO `sorry`, ZERO custom
-  axioms, ZERO Mathlib (Lean 4.34.1 core).
+  `ClockFactor`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO proof placeholders, ZERO custom
+  axioms, ZERO external libraries (Lean 4.34.1 core).
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Even-Sky Cancellation & Exact Flat-Space Noether Orbital Conservation:
@@ -764,7 +764,7 @@ theorem shadow_2e_exceeds_schwarzschild_series {N : Nat} (hN : 3 ≤ N) :
 
 universe u
 
-/-- Minimal pure-Lean ordered commutative field (ZERO Mathlib).
+/-- Minimal pure-Lean ordered commutative field (ZERO external libraries).
     Note: `ToN.Math.E.no_rat_valued_natural_exp` proves no natural exponential exists with codomain `Rat`
     (because `e` is irrational!), so parameterizing `ExpLaw` over an abstract `OrderedField R`
     (inhabited by `ℝ` and Cauchy reals) keeps the 3-line algebraic theorems 100% non-vacuous! -/

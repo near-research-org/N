@@ -1,7 +1,7 @@
 /-!
 # ToNICNet — Verified Wired 3-Port `ToN` Interaction Computer inside Pure Lean 4
 
-Zero Mathlib, zero external imports (pure Lean 4.34.1 core), zero `sorry`, zero custom axioms!
+Zero external imports (pure Lean 4.34.1 core), zero proof placeholders, zero custom axioms!
 
 Formalizes `ToN`'s Turing-complete wired interaction computer (`CON`, `DUP(tag)`, `ERA`)
 using an `O(log N)` pure structural binary trie (`depth = 10`, up to `1024` nodes):

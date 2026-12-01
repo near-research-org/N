@@ -19,7 +19,7 @@ View numbers dynamically instead — as **actions on state** (`L_a(x) = a · x`)
 
 ## What `ToN/math/Numbers.lean` Proves
 
-Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, and `import ToN.Math.E` (`namespace ToN.Math.Numbers`, zero `sorry`, zero Mathlib):
+Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, and `import ToN.Math.E` (`namespace ToN.Math.Numbers`, zero proof placeholders, zero external libraries):
 
 1. **Actions, Iteration, Cayley's Wall & Continuous Flow Snapshots:**
    * `Action`, `actId`, `actComp`, `actComp_assoc`, `actComp_id_left`, `actComp_id_right` (0 axioms).
@@ -28,7 +28,7 @@ Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, and `import 
    * `qLeftAct_comp`, `qLeftAct_injective`, `qFlowSnap`, `qFlowSnap_zero`, `qFlowSnap_time_comp`, `qFlowSnap_real_one_eq_e`, and `qFlowSnap_pureIm_unit_norm`: bridges static quaternion actions directly to `ToN.Math.E`'s continuous unit-motion flows.
 2. **Self-Closing No-Collapse Actions Force $\mathbb{R} \subset \mathbb{C} \subset \mathbb{H}$:**
    * **Intrinsic commutativity slices (no coordinate-zeroing):** `qCenter_iff` / `qCenter_iff_scalar` (center $= \mathbb{R}$), `qCentralizer_iff` & `qCentralizer_complex_mul` (centralizer of *any* pure unit axis $\hat{\omega} \in S^2$ is canonically isomorphic to $\mathbb{C}$), and `no_3d_subalgebra_in_H` (two non-commuting pure imaginary axes immediately make $\{1, u, v, [u, v]\}$ linearly independent over $\mathbb{Q}$).
-   * **Abstract Frobenius Wall (0 axioms, zero Mathlib):** `NoCollapseAssocAlg` (instantiated by `quatNoCollapseAssocAlg`), `frobenius_two_axes_force_third` ($i, j$ force $k = ij$), and `frobenius_no_fourth_im_axis` (4-line associativity kill-shot: any nonzero $e$ anticommuting with nonzero $i, j$, and $ij$ derives `False` — without even needing $ij = -ji$!).
+   * **Abstract Frobenius Wall (0 axioms, zero external libraries):** `NoCollapseAssocAlg` (instantiated by `quatNoCollapseAssocAlg`), `frobenius_two_axes_force_third` ($i, j$ force $k = ij$), and `frobenius_no_fourth_im_axis` (4-line associativity kill-shot: any nonzero $e$ anticommuting with nonzero $i, j$, and $ij$ derives `False` — without even needing $ij = -ji$!).
    * **Scale vs. Turn & Superposition:** `unit_mul_preserves_norm`, `polar_scale_turn_decouple`, `superposition_creates_zero`, `superposition_creates_nat`, `no_rat_sq_eq_two` & `superposition_creates_irrational_scale` ($\|1 + i\|^2 = 2$ has no rational square root), `quat_universal_quadratic` ($q^2 - 2wq + \|q\|^2 = 0$), and `quat_sq_add_one_sphere` / `quat_sq_add_one_distinct_roots` (the entire 2-sphere $S^2$ solves $q^2 + 1 = 0$).
 3. **Octonion Action Chains ($\mathbb{O} \to \operatorname{Cl}(0, 6)$) vs. Sedenion Collapse ($\mathbb{S}$):**
    * `OctQ` via Cayley–Dickson doubling of `QuatQ`, with `octNorm2_mul` (Degen's 8-square identity proved algebraically), `oct_not_assoc` (`(e₁ · e₂) · e₄ ≠ e₁ · (e₂ · e₄)`), `oct_no_faithful_action_embedding` (corollary of Cayley's Wall), `oct_left_alt`, and `oct_right_alt` (via `octConj_mul`).

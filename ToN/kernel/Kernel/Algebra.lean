@@ -3,7 +3,7 @@
                                    Unified Rational, Action, Quaternion (`ℍ`), Dual Quaternion (`SE(3)`),
                                    Split-Biquaternion (`ℍ[η]/(η² - 1)`), and Biquaternion (`ℂ ⊗ ℍ`, 3+1D Minkowski) Algebra
 
-  Zero imports, zero `sorry`, zero custom axioms, zero Mathlib (Lean 4.34.1 core).
+  Zero imports, zero proof placeholders, zero custom axioms, zero external libraries (Lean 4.34.1 core).
 -/
 
 set_option autoImplicit false

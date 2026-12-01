@@ -8,7 +8,7 @@
 
   Builds directly on `Kernel.Rules`, `Kernel.Halting`, `Kernel.E`, `Kernel.Numbers`,
   `Kernel.Infinity`, `Kernel.Limits`, and `Kernel.Calculus`.
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Core Thesis:
     1. Conservation Forces Spin Motion (`3 - 2 = 1` vs. 2D Freezing `2 - 2 = 0`):

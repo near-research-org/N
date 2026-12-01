@@ -4,7 +4,7 @@
                                     Pauli Exclusion
 
   Built directly on `Kernel` (`Kernel.Algebra`: `QuatQ`, `qSpinConj`, `qPow`, `qCross`,
-  `qDot`, `qAgree`, `IsPureUnitIm`), pure Lean 4.34.1 core only, ZERO Mathlib, ZERO `sorry`,
+  `qDot`, `qAgree`, `IsPureUnitIm`), pure Lean 4.34.1 core only, ZERO external libraries, ZERO proof placeholders,
   ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:

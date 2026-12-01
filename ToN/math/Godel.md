@@ -11,7 +11,7 @@ In classical foundations, Gödel's First Incompleteness Theorem says no consiste
 
 ## What `ToN/math/Godel.lean` Proves
 
-Built directly on `import Kernel.Rules` (`namespace ToN.Math.Godel`, zero `sorry`, zero Mathlib):
+Built directly on `import Kernel.Rules` (`namespace ToN.Math.Godel`, zero proof placeholders, zero external libraries):
 
 1. **Full First-Order Arithmetic as a Pure Rule System (`paOmega`):**
    * Formalizes first-order arithmetic (`0, S, +, ×, =, ¬, ∧, ∀` with de Bruijn indices) as an 8-rule `Kernel.Rules.RuleSystem`: 7 finitary rules plus 1 infinitary $\omega$-rule (`∀ n : Nat, φ(n) ⊢ ∀ x, φ(x)`).

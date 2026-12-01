@@ -6,7 +6,7 @@
   Built directly on `kernel/` (`Kernel.Rules`, `Kernel.Halting`, `Kernel.E`, `Kernel.Calculus`,
   `Kernel.Spin`), reusing `QuatQ`, `DualQ`, `BiQuatQ`, `PureIm`, `qNorm2`, `qDot`, `qSpinConj`,
   `rigidFrame`, `rigidFrame_comp`, `rigidFrame_conj_eq_inv`, `biQuat_minkowski_interval`, etc.
-  with ZERO duplication, ZERO `sorry`, ZERO custom axioms, ZERO Mathlib (Lean 4.34.1 core).
+  with ZERO duplication, ZERO proof placeholders, ZERO custom axioms, ZERO external libraries (Lean 4.34.1 core).
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Flat 3D Euclidean Space (`Im ℍ` + `DualQ` `SE(3)`):

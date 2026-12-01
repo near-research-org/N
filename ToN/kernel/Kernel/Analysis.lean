@@ -4,7 +4,7 @@
                                     Continuity, Limits, Derivatives, Constructive FTC, 1D Polynomials,
                                     and 3D Polynomial Quaternion Fields (`∇² = -Δ`)
 
-  Imports `Kernel.Algebra` only. Zero `sorry`, zero custom axioms, zero Mathlib.
+  Imports `Kernel.Algebra` only. Zero proof placeholders, zero custom axioms, zero external libraries.
 -/
 
 import Kernel.Algebra
@@ -473,7 +473,7 @@ theorem dExp_eps_step (Ω : QuatQ) (N : Nat) (hN : 1 ≤ N) :
 def constSeq (q : Rat) : Nat → Rat := fun _ => q
 
 
-/-- Cauchy sequence predicate over `Rat` (zero axioms, zero Mathlib). -/
+/-- Cauchy sequence predicate over `Rat` (zero axioms, zero external libraries). -/
 def IsCauchy (seq : Nat → Rat) : Prop :=
   ∀ ε : Rat, 0 < ε → ∃ N : Nat, ∀ m n : Nat, N ≤ m → N ≤ n → ratAbs (seq m - seq n) ≤ ε
 

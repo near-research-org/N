@@ -13,7 +13,7 @@
     (Standalone sibling: `Kernel.ICNet` — kernel-certified 3-port optimal-sharing Interaction Combinator net,
      kept opt-in so `import Kernel` stays fast.)
 
-  Strict bottom-to-top DAG: `ToN/kernel/` NEVER imports `ToN.Math.*`, `ToN.Physics.*`, or `Mathlib`.
+  Strict bottom-to-top DAG: `ToN/kernel/` NEVER imports `ToN.Math.*`, `ToN.Physics.*`, or external libraries.
   Checked using Lean 4.34.1 core.
 -/
 

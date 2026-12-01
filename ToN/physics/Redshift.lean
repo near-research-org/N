@@ -8,8 +8,8 @@
   `tests/faq/Space.lean` (`ToN.Physics.Space`), reusing `ClockFactor`, `velComp`,
   `clockFactorComp`, `clockFactor_comp`, `clockFactor_neg`, `clockFactor_345`,
   `clockFactor_v_lt_c`, `dopplerParallel`, `dopplerAntiParallel`, `dilatedLifetime`,
-  `ratPow`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO `sorry`,
-  ZERO custom axioms, ZERO Mathlib (Lean 4.34.1 core).
+  `ratPow`, and `Kernel.Rules.RuleSystem` with ZERO duplication, ZERO proof placeholders,
+  ZERO custom axioms, ZERO external libraries (Lean 4.34.1 core).
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Negative Control (`FAIL`): Naive Static "Tired Light" Refuted:

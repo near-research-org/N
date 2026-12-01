@@ -8,7 +8,7 @@
 
 Like every physics FAQ in `ToN/physics/`, **`SpinHalf`** ships as a strict 3-file trio:
 
-1. **Proof ([`SpinHalf.lean`](./SpinHalf.lean)):** Pure **`Kernel`-only** module (zero cross-FAQ imports!) built directly on `Kernel.Algebra` (`QuatQ`, `qSpinConj`, `qPow`, `qCross`, `qDot`, `qAgree`, `IsPureUnitIm`), pure Lean 4.34.1 core only, zero Mathlib, `set_option autoImplicit false`, zero `sorry`, zero warnings, zero boilerplate 0-premise `RuleSystem` theater, and all **22 public theorems** audited via `#print axioms` against Lean's standard core axioms only.
+1. **Proof ([`SpinHalf.lean`](./SpinHalf.lean)):** Pure **`Kernel`-only** module (zero cross-FAQ imports!) built directly on `Kernel.Algebra` (`QuatQ`, `qSpinConj`, `qPow`, `qCross`, `qDot`, `qAgree`, `IsPureUnitIm`), pure Lean 4.34.1 core only, zero external libraries, `set_option autoImplicit false`, zero proof placeholders, zero warnings, zero boilerplate 0-premise `RuleSystem` theater, and all **22 public theorems** audited via `#print axioms` against Lean's standard core axioms only.
 2. **Observation ([`SpinHalf.py`](./SpinHalf.py)):** Dependency-free Python 3 suite (stdlib `fractions.Fraction` + 70-digit `decimal.Decimal` only) evaluating the **exact formulas proved in `SpinHalf.lean`** against published neutron-interferometry `4π` experiments (Rauch 1975, Werner 1975) and Periodic Table closed-shell structure — strictly disaggregating `[EMPIRICAL]` checks (**3 PASS / 2 FAIL**) from `[ALGEBRAIC]` `Fraction` certifications (**2 PASS / 0 FAIL**).
 3. **Narrative & Boundaries ([`SpinHalf.md`](./SpinHalf.md)):** This companion document.
 
@@ -34,7 +34,7 @@ Like every physics FAQ in `ToN/physics/`, **`SpinHalf`** ships as a strict 3-fil
 
 ## Theorem Inventory (`ToN/physics/SpinHalf.lean`)
 
-All **22 public theorems** in `namespace ToN.Physics.SpinHalf` compile with zero `sorry`, zero warnings, zero 0-premise `RuleSystem` boilerplate, and strictly standard Lean 4.34.1 core axioms:
+All **22 public theorems** in `namespace ToN.Physics.SpinHalf` compile with zero proof placeholders, zero warnings, zero 0-premise `RuleSystem` boilerplate, and strictly standard Lean 4.34.1 core axioms:
 
 1. **Section 1 — Exact `SU(2) → SO(3)` Double Cover & Negative Control #1 (12 theorems):**
    * **`spin1_sign_blind`**, `qSpinConj_mul_hom`, `qSpinConj_add`, `qSpinConj_scale`, **`qSpinConj_is_exact_so3`**, **`double_cover_kernel_iff`**, **`double_cover_exact_two_to_one`**, **`spin_half_360_flips_720_returns`**, **`twist120_360_flips_720_returns`**, **`spin1_double_angle_z`**, `rot345_double_angle_witness`, **Negative Control #1: `spin1_cannot_flip_at_360`**.
@@ -65,4 +65,4 @@ Running `python3 ToN/physics/SpinHalf.py` evaluates the exact formulas proved in
 
 * **Explains Geometric `SU(2) → SO(3)` Double Cover & Algebraic Pauli Exclusion — NOT the Relativistic Spin-Statistics Theorem:** `SpinHalf` rigorously proves BOTH (a) why Spin-1/2 spinors in `QuatQ` flip sign at `360°` and return at `720°` (`SU(2) → SO(3)` exact 2:1 double cover), AND (b) why exchange antisymmetry (`ψ(b, a) = -ψ(a, b)`) forces Pauli exclusion (`ψ(a, a) = 0`) and spin-doubled atomic shells (`2 n²`). However, it does **not** yet prove the full relativistic **Spin-Statistics Theorem** (Pauli 1940, Lüders–Zumino / Streater–Wightman) that forces half-integer spin fields to obey *anticommutation* (exchange antisymmetry) and integer spin fields to obey *commutation* (exchange symmetry) from Lorentz invariance, positive-energy spectrum, and spacelike QFT microcausality. Closing the dynamical link between `360° → -1` rotation and two-particle exchange remains honestly open in **Debt 4** ([`benchmark/physics/standard-model/`](../../open/physics/standard-model/)).
 * **Madelung `(n + l)` Subshell Ordering Is External Atomic Dynamics:** While `SpinHalf` derives the exact principal shell capacity `∑_{l=0}^{n-1} 2(2 l + 1) = 2 n²` (`2, 8, 18, 32`) from spin doubling and `2l + 1` angular sublevels, the specific multi-electron Coulomb-screening energy ordering (Madelung's `n + l` rule placing `4s` below `3d` for `Ar = 18` and `Kr = 36`) comes from multi-electron Hartree–Fock / Schrödinger screening rather than pure `SU(2)` group theory alone.
-* **Standard Lean Core Axioms Only:** All **22 audited public theorems** in `ToN/physics/SpinHalf.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` (or no axioms at all!) — zero custom axioms, zero `sorry`, zero Mathlib.
+* **Standard Lean Core Axioms Only:** All **22 audited public theorems** in `ToN/physics/SpinHalf.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` (or no axioms at all!) — zero custom axioms, zero proof placeholders, zero external libraries.

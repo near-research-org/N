@@ -7,7 +7,7 @@
 
   Builds directly on `Kernel.Rules`, `Kernel.Halting`, `Kernel.E`, `Kernel.Numbers`,
   `Kernel.Infinity`, and `Kernel.Limits`.
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Core Thesis (mirroring `Kernel.Rules`'s Lewis Carroll asymmetry at the operator level):
     Just as static axioms dissolve faithfully into inference rules — while proper

@@ -8,7 +8,7 @@
 
 Like every physics FAQ in `ToN/physics/`, **`Redshift`** ships as a strict 3-file trio:
 
-1. **Proof ([`Redshift.lean`](./Redshift.lean)):** Built directly on `kernel/` (`Kernel.Rules`, `ToN.Math.Halting`, `ToN.Math.E`) and `ToN.Physics.Space`, reusing `ClockFactor`, `velComp`, `clockFactorComp`, `clockFactor_comp`, `clockFactor_neg`, `clockFactor_345`, `clockFactor_v_lt_c`, `dopplerParallel`, `dopplerAntiParallel`, `ratPow`, and `Kernel.Rules.RuleSystem` with **zero duplication**, Lean 4.34.1 core only, zero Mathlib, `set_option autoImplicit false`, zero `sorry`, zero warnings, and all **47 public theorems** audited via `#print axioms` against Lean's standard `[propext, Classical.choice, Quot.sound]`.
+1. **Proof ([`Redshift.lean`](./Redshift.lean)):** Built directly on `kernel/` (`Kernel.Rules`, `ToN.Math.Halting`, `ToN.Math.E`) and `ToN.Physics.Space`, reusing `ClockFactor`, `velComp`, `clockFactorComp`, `clockFactor_comp`, `clockFactor_neg`, `clockFactor_345`, `clockFactor_v_lt_c`, `dopplerParallel`, `dopplerAntiParallel`, `ratPow`, and `Kernel.Rules.RuleSystem` with **zero duplication**, Lean 4.34.1 core only, zero external libraries, `set_option autoImplicit false`, zero proof placeholders, zero warnings, and all **47 public theorems** audited via `#print axioms` against Lean's standard `[propext, Classical.choice, Quot.sound]`.
 2. **Observation ([`Redshift.py`](./Redshift.py)):** Dependency-free Python 3 suite evaluating the **exact formulas proved in `Redshift.lean`** (zero parameter fitting, 60-digit `Decimal` precision + exact `Fraction` checks) against published cosmological observations — separating `[EMPIRICAL]` tests (**4 PASS / 3 FAIL**, including Lubin & Sandage 2001 Tolman data, DES 2024 & Blondin 2008 SN Ia, COBE FIRAS, and Riechers 2022) from `[ALGEBRAIC]` rational certifications (**3 PASS / 0 FAIL**), while out-of-scope cosmological dynamics (e.g., pure flat Milne vs. Pantheon+/CMB) are documented under **Honest Boundaries**.
 3. **Narrative & Boundaries ([`Redshift.md`](./Redshift.md)):** This companion document.
 
@@ -36,7 +36,7 @@ Two opposite misconceptions often distort cosmological redshift: (i) claiming fl
 
 ## Theorem Inventory (`ToN/physics/Redshift.lean`)
 
-All **47 public theorems** in `namespace ToN.Physics.Redshift` (57 total including 10 private algebraic helpers) compile with zero `sorry`, zero warnings, and strictly standard Lean 4.34.1 core axioms:
+All **47 public theorems** in `namespace ToN.Physics.Redshift` (57 total including 10 private algebraic helpers) compile with zero proof placeholders, zero warnings, and strictly standard Lean 4.34.1 core axioms:
 
 1. **Section 1 — Negative Control (`FAIL`): Naive Static "Tired Light" Refuted:**
    * `tiredLightFreq`, `tiredLightDurationStretch`, `observedDurationStretch`, `tiredLightDimming`, `tolmanDimming`.
@@ -88,4 +88,4 @@ Running `python3 ToN/physics/Redshift.py` evaluates the exact formulas proved in
 * **Dark Energy / Cosmic Acceleration (`L = Λc²/3`) Is NOT Explained Here:** `Redshift.lean` keeps `L = Λc²/3` strictly as an explicit external parameter inside `shellEnergy`, `shellAccel`, and `dShellEnergy`. `Redshift` does **not** claim to explain what physical mechanism drives cosmic acceleration or dark energy, nor does it derive the microscopic **Spin Force** — both belong to later pillars and downstream unification refactoring.
 * **Inherited Explicit Postulate (`ToN.Physics.Space.ClockFactor`):** Like `Space`, `Redshift` takes `ClockFactor c v r` ($r^2 + (v/c)^2 = 1$) explicitly as a kinematic hypothesis (verified strictly independent in `redshiftRuleSystem_observeClockFactor_independent`) rather than deriving clock dilation microscopically.
 * **Homogeneous Kinematic Scope:** `Redshift` addresses homogeneous cosmological kinematics, Doppler chaining, blackbody invariance, and shell energy balance. Gravitational lensing/light deflection, inhomogeneous perturbation growth (BAO / CMB acoustic peaks), and full relativistic gravity/radiation dynamics remain **OPEN** in [`benchmark/physics/cosmology/`](../../open/physics/cosmology/).
-* **Standard Lean Core Axioms Only:** All **47 audited public theorems** in `ToN/physics/Redshift.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero `sorry`, zero Mathlib.
+* **Standard Lean Core Axioms Only:** All **47 audited public theorems** in `ToN/physics/Redshift.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero proof placeholders, zero external libraries.

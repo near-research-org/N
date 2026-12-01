@@ -18,7 +18,7 @@ View infinity through continuous motion instead — and everything sharpens into
 
 ## What `ToN/math/Infinity.lean` Proves
 
-Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, `import ToN.Math.E`, and `import ToN.Math.Numbers` (`namespace ToN.Math.Infinity`, zero `sorry`, zero Mathlib):
+Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, `import ToN.Math.E`, and `import ToN.Math.Numbers` (`namespace ToN.Math.Infinity`, zero proof placeholders, zero external libraries):
 
 1. **Infinity #1 — Unbounded Outward Steps & Countable Skeleton ($\aleph_0$):**
    * `no_largest_nat`, `no_largest_rat`, `archimedean_nat`, `archimedean_inv`, and `iterAction_succ_zero` (linking outward counting directly to `ToN.Math.Numbers.iterAction`).
@@ -45,4 +45,4 @@ Built directly on `import Kernel.Rules`, `import ToN.Math.Halting`, `import ToN.
 ## Honest Boundaries
 
 * **Dyadic Boundary Gluing (`zoom_dyadic_glue`):** naive binary zoom paths do *not* inject into $[0, 1]$ modulo `CauchyEq` because dyadic rationals have two representations (`0.1000...` and `0.0111...`). Switching to ternary thirds (`terZoom_injective_mod_cauchy`) resolves the gluing cleanly at the cost of leaving middle-third gaps (a Cantor set inside $[0, 1]$).
-* **Classical Choice for Canonical Quotients & Diagonal Extraction:** every discrete skeleton bijection (`Nat`, `Int`, `Rat`, `QuatQ`, `List Nat`, `List Int`), `zoomPath_seq_bijection`, `encodeNatSeq_injective`, `continuous_determined_by_rat`, `qContinuous_determined_by_quatQ`, `zoomPath_uncountable`, and `cantor_higher_tower` use zero choice axioms beyond standard `Rat` lemmas (many use zero axioms at all!). Extracting stabilization indices in `cauchy_unit_interval_uncountable` and canonical `CauchyEq` representatives in `continuous_collapse_to_continuum` / `qContinuous_collapse_to_continuum` uses Lean's standard `Classical.choice` + `Quot.sound` (zero custom axioms, zero `sorry`).
+* **Classical Choice for Canonical Quotients & Diagonal Extraction:** every discrete skeleton bijection (`Nat`, `Int`, `Rat`, `QuatQ`, `List Nat`, `List Int`), `zoomPath_seq_bijection`, `encodeNatSeq_injective`, `continuous_determined_by_rat`, `qContinuous_determined_by_quatQ`, `zoomPath_uncountable`, and `cantor_higher_tower` use zero choice axioms beyond standard `Rat` lemmas (many use zero axioms at all!). Extracting stabilization indices in `cauchy_unit_interval_uncountable` and canonical `CauchyEq` representatives in `continuous_collapse_to_continuum` / `qContinuous_collapse_to_continuum` uses Lean's standard `Classical.choice` + `Quot.sound` (zero custom axioms, zero proof placeholders).

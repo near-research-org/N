@@ -5,7 +5,7 @@
 
   Built directly on `Kernel` (`Kernel.Algebra`), `ToN.Physics.ColorCharge`,
   `ToN.Physics.SpinHalf`, and `ToN.Physics.Antimatter`, pure Lean 4.34.1 core only,
-  ZERO Mathlib, ZERO `sorry`, ZERO custom axioms.
+  ZERO external libraries, ZERO proof placeholders, ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Genuine Spontaneous Chiral Domination (Fixing the Old `(1, 0)` Boundary Flaw!):

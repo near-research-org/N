@@ -6,8 +6,8 @@
   Built directly on `Kernel` (`Kernel.Rules`, `Kernel.Algebra`, `Kernel.Analysis`,
   `Kernel.Conservation`), `ToN.Physics.Space` (`ClockFactor`), `ToN.Physics.Redshift`
   (`shellEnergy`, `milne_mccrea_friedmann_identity`), and `ToN.Physics.Gravity`
-  (`even_sky_cancels`, `gravPotential`), pure Lean 4.34.1 core only, ZERO Mathlib,
-  ZERO `sorry`, ZERO custom axioms.
+  (`even_sky_cancels`, `gravPotential`), pure Lean 4.34.1 core only, ZERO external libraries,
+  ZERO proof placeholders, ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — Pure 3D Orthogonality Forces the Speed Ceiling (`v_drift² + v_loop² = c² ⇒ v_drift² ≤ c²`):

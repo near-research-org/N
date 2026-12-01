@@ -8,7 +8,7 @@
 
 Like every physics FAQ in `ToN/physics/`, **`Antimatter`** ships as a strict 3-file trio:
 
-1. **Proof ([`Antimatter.lean`](./Antimatter.lean)):** Built directly on `Kernel` (`Kernel.Algebra`) and [`ToN.Physics.Mass`](./Mass.md) (`FourMom`, `addFourMom`, `invMassSq`, `fourMomBiQuat`, `photonFourMom`, `restMassFromEnergy`), pure Lean 4.34.1 core only, zero Mathlib, `set_option autoImplicit false`, zero `sorry`, zero warnings, zero boilerplate 0-premise `RuleSystem` theater, and all **21 public theorems** audited via `#print axioms` against Lean's standard core axioms only.
+1. **Proof ([`Antimatter.lean`](./Antimatter.lean)):** Built directly on `Kernel` (`Kernel.Algebra`) and [`ToN.Physics.Mass`](./Mass.md) (`FourMom`, `addFourMom`, `invMassSq`, `fourMomBiQuat`, `photonFourMom`, `restMassFromEnergy`), pure Lean 4.34.1 core only, zero external libraries, `set_option autoImplicit false`, zero proof placeholders, zero warnings, zero boilerplate 0-premise `RuleSystem` theater, and all **21 public theorems** audited via `#print axioms` against Lean's standard core axioms only.
 2. **Observation ([`Antimatter.py`](./Antimatter.py)):** Dependency-free Python 3 suite (stdlib `fractions.Fraction` + 70-digit `decimal.Decimal` only) evaluating the **exact formulas proved in `Antimatter.lean`** against published Penning-trap CPT, positronium / gamma-line annihilation, and PDG particle-catalogue measurements — strictly disaggregating `[EMPIRICAL]` checks (**3 PASS / 2 FAIL**) from `[ALGEBRAIC]` `Fraction` certifications (**2 PASS / 0 FAIL**).
 3. **Narrative & Boundaries ([`Antimatter.md`](./Antimatter.md)):** This companion document.
 
@@ -32,7 +32,7 @@ Like every physics FAQ in `ToN/physics/`, **`Antimatter`** ships as a strict 3-f
 
 ## Theorem Inventory (`ToN/physics/Antimatter.lean`)
 
-All **21 public theorems** in `namespace ToN.Physics.Antimatter` compile with zero `sorry`, zero warnings, zero 0-premise `RuleSystem` boilerplate, and strictly standard Lean 4.34.1 core axioms:
+All **21 public theorems** in `namespace ToN.Physics.Antimatter` compile with zero proof placeholders, zero warnings, zero 0-premise `RuleSystem` boilerplate, and strictly standard Lean 4.34.1 core axioms:
 
 1. **Section 1 — Involutive Charge/Orientation Conjugation & Majorana vs. Dirac Dichotomy (10 theorems):**
    * **`qConj_involution`**, **`qConj_preserves_scalar_and_norm`**, `qConj_im_cancels_sum`, **`qConj_eq_self_iff`**, **`qConj_eq_neg_iff`**, **`dirac_distinct_antiparticle`**, `dirac_pair_witness`, **`self_conjugate_forces_zero_charge`**, **Negative Control #1: `charged_cannot_be_own_antiparticle`**, `qConj_is_charge_involution`.
@@ -63,4 +63,4 @@ Running `python3 ToN/physics/Antimatter.py` evaluates the exact formulas proved 
 
 * **Explains Antiparticle Pairing, CPT Mass Equality & `2γ` Annihilation — NOT Cosmic Baryogenesis:** `Antimatter` proves why every charged particle requires a distinct equal-mass opposite-charge partner, why self-conjugate states must be electrically neutral, and why rest-frame annihilation emits back-to-back `2γ` photons of exact energy `m c²`. It does **not** explain the cosmological matter–antimatter asymmetry (Sakharov conditions / baryon-to-photon ratio $\eta_B \approx 6.1 \times 10^{-10}$, CKM/leptogenesis CP violation), which remains honestly open in [`benchmark/physics/cosmology/`](../../open/physics/cosmology/) and [`benchmark/physics/standard-model/`](../../open/physics/standard-model/).
 * **Dirac vs. Majorana Neutrinos Remains Experimentally Open:** While `Antimatter` proves the exact algebraic dichotomy between self-conjugate / Majorana-type neutral states (`Q = 0`) and Dirac particle–antiparticle pairs, neutral fermions like neutrinos (`Q = 0`) are permitted by `self_conjugate_forces_zero_charge` to be *either* Dirac or Majorana. Determining whether neutrinos are Majorana particles (tested by neutrinoless double-beta decay `0νββ` searches such as KamLAND-Zen, GERDA, and LEGEND) is an open experimental and theoretical question in Debt 4.
-* **Standard Lean Core Axioms Only:** All **21 audited public theorems** in `ToN/physics/Antimatter.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero `sorry`, zero Mathlib.
+* **Standard Lean Core Axioms Only:** All **21 audited public theorems** in `ToN/physics/Antimatter.lean` depend strictly on Lean 4.34.1's standard `[propext, Classical.choice, Quot.sound]` — zero custom axioms, zero proof placeholders, zero external libraries.

@@ -6,7 +6,7 @@
   `eventBiQuat`, `eventInterval`), `ToN.Physics.Redshift` (`dopplerFactor`),
   `ToN.Physics.Gravity` (`activeWeight`, `von_laue_bound_clock`, `von_laue_free_light_3d`),
   and `ToN.Physics.C` (`orthogonality_speed_ceiling`, `clockFactor_is_orthogonal_loop_speed`),
-  pure Lean 4.34.1 core only, ZERO Mathlib, ZERO `sorry`, ZERO custom axioms.
+  pure Lean 4.34.1 core only, ZERO external libraries, ZERO proof placeholders, ZERO custom axioms.
 
   Proof-First, Observation-Second architecture:
     1. Section 1 — 4-Momentum `BiQuatQ` / `(E, p)` Invariant & Speed vs. Momentum Split:

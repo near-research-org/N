@@ -4,7 +4,7 @@
                         and Continuity Collapses Cantor's Higher Tower (`|C(ℝ, ℝ)| = 2^ℵ₀`)
 
   Builds directly on `Kernel.Rules`, `Kernel.Halting`, `Kernel.E`, and `Kernel.Numbers`.
-  Zero `sorry`, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
+  Zero proof placeholders, zero custom axioms, zero external dependencies (Lean 4.34.1 core).
 
   Core Thesis (dissolving "infinity" from static monster sets into two faces of motion):
     "Infinity" is NOT a mystical giant static number or an endless zoo of Cantor

@@ -1,7 +1,7 @@
 /-
   FTN.lean — The Fundamental Theorem of N
 
-  Single canonical core file. Zero `sorry`, zero custom axioms, zero external
+  Single canonical core file. Zero proof placeholders, zero custom axioms, zero external
   dependencies (Lean 4.34.1 core).
 
   Structure:
