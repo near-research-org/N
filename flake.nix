@@ -16,7 +16,7 @@
       lakefileToml = ''
         name = "N"
         version = "0.1.0"
-        defaultTargets = ["Kernel", "FTN", "RH"]
+        defaultTargets = ["Kernel", "FTN", "RH", "ERH", "GrandRH"]
         srcDir = $sourcePath
         buildDir = "build"
         enableArtifactCache = false
@@ -24,7 +24,7 @@
         [[lean_lib]]
         name = "Kernel"
         srcDir = "ToN/kernel"
-        roots = ["Kernel", "Kernel.Ledger", "Kernel.ICNet", "ProverDemo"]
+        roots = ["Kernel", "Kernel.Ledger", "Kernel.Ledger.Powers", "Kernel.ICNet", "ProverDemo"]
 
         [[lean_lib]]
         name = "FTN"
@@ -33,7 +33,25 @@
         [[lean_lib]]
         name = "RH"
         srcDir = "math/rh"
-        roots = ["grh.Scales", "grh.RealComplex", "grh.Arithmetic", "grh.LFunctions", "grh.Landau", "grh.Endgame"]
+        roots = ["grh.Scales", "grh.RealComplex", "grh.Arithmetic", "grh.LFunctions", "grh.Landau", "grh.Endgame",
+                 "grh.CongruenceFrame", "grh.CongruenceAttack", "grh.GridCoefficients", "grh.TestedDenominators", "grh.DyadicLines", "grh.DyadicPlanes",
+                 "grh.BernoulliTwists", "grh.QuadraticBernoulli", "grh.AdelicTwists", "grh.Heights", "grh.AlgebraicHeight", "grh.Data", "grh.ThickPlaces",
+                 "grh.JetDivisibility", "grh.JetDegrees", "grh.ValuedJets", "grh.FrameJets", "grh.WeylCoordinates", "grh.NullFrames", "grh.RamifiedFrames",
+                 "grh.FrameFrobenius", "grh.MixedCost", "grh.MixedDet", "grh.MixedFrames", "grh.NullConeJets"]
+
+        [[lean_lib]]
+        name = "ERH"
+        srcDir = "math/rh"
+        roots = ["erh.ERHCore", "erh.CMFixedField", "erh.ClearingOperator",
+                 "erh.NonCMFrontier", "erh.DihedralEuler", "erh.CubicPrimes", "erh.PureCubicField",
+                 "erh.EisensteinRay", "erh.EisensteinIdeals", "erh.EisensteinPrimes",
+                 "erh.JacobiResidues", "erh.CubicCharacters", "erh.CubicJacobi", "erh.CubicEuler",
+                 "erh.CubicIntegers", "erh.CubicPrimeIdeals", "erh.EulerConvergence", "erh.RationalEuler"]
+
+        [[lean_lib]]
+        name = "GrandRH"
+        srcDir = "math/rh"
+        roots = ["grand.BrandtLedger", "grand.SplitBrandt", "grand.BrandtGenerators", "grand.BrandtTree"]
       '';
 
       lakeManifestJson = builtins.toJSON {

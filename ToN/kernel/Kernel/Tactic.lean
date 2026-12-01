@@ -1948,6 +1948,24 @@ private def closeReflexive? : TacticM Bool := withMainContext do
       return true
   return false
 
+/-- Closed finite arithmetic certificates can use their computable decision
+    procedure. Give this optional reduction at most 1,000 Lean heartbeats
+    within the enclosing tactic budget and preserve the goal on failure. -/
+private def closeClosedDecidable? : TacticM Bool := withMainContext do
+  let target ← instantiateMVars (← getMainTarget)
+  if target.hasFVar || target.hasMVar then return false
+  let used := (← IO.getNumHeartbeats) - (← readThe Core.Context).initHeartbeats
+  let cap := used + 1000 * 1000
+  let saved ← saveState
+  tryCatchRuntimeEx (do
+    withTheReader Core.Context (fun c =>
+      { c with maxHeartbeats := if c.maxHeartbeats == 0 then cap else min cap c.maxHeartbeats }) do
+      evalTactic (← `(tactic| decide))
+    return true) fun ex => do
+      if ex.isInterrupt then throw ex
+      restoreState saved
+      return false
+
 /-- Prove a cancellation premise from the nonzero leaves of a field expression.
 This traverses products, quotients, inverses and natural powers without expanding
 powers. Ledger registers the field lemmas after the tactic module is loaded. -/
@@ -2557,6 +2575,8 @@ syntax (name := tonProveTac) "ton_prove" (" using " "[" term,* "]")? : tactic
 @[tactic tonProveTac]
 def evalTonProve : Tactic := fun stx => do
   if ← closeReflexive? then return
+  if stx[1].isNone then
+    if ← closeClosedDecidable? then return
   if stx[1].isNone then
     try settleLedgerCycles catch _ => pure ()
     exposeRecordPremises

@@ -228,14 +228,15 @@ abbrev OpOver (F : Type u) (h : Nat) := Fin h → Fin h → F
 abbrev Vec (h : Nat) := VecOver Rat h
 abbrev Op (h : Nat) := OpOver Rat h
 
-variable {F : Type u} [Scalar F]
+variable {F : Type u} {h : Nat}
+
+section BasicOperations
+variable [CommRing F]
 
 /-- Sum in increasing index order, including the empty sum in dimension zero. -/
 def finSum : {h : Nat} → VecOver F h → F
   | 0, _ => 0
   | _ + 1, f => f 0 + finSum (fun i => f i.succ)
-
-variable {h : Nat}
 
 def vecAdd (u v : VecOver F h) : VecOver F h := fun i => u i + v i
 def vecSub (u v : VecOver F h) : VecOver F h := fun i => u i - v i
@@ -248,6 +249,11 @@ def opComp (A B : OpOver F h) : OpOver F h := fun i j => finSum (fun k => A i k 
 def opId : OpOver F h := fun i j => if i = j then 1 else 0
 
 def wDot (w u v : VecOver F h) : F := finSum (fun i => w i * u i * v i)
+end BasicOperations
+
+section OrderedOperators
+variable [Scalar F]
+
 def AllNonneg (w : VecOver F h) : Prop := ∀ i, 0 ≤ w i
 def AllPos (w : VecOver F h) : Prop := ∀ i, 0 < w i
 
@@ -260,6 +266,11 @@ def OpCommute (A B : OpOver F h) : Prop :=
 
 /-- Eigenspace membership includes zero, so it is preserved even by singular operators. -/
 def IsEigenvec (T : OpOver F h) (lam : F) (v : VecOver F h) : Prop := opMulVec T v = vecScale lam v
+
+end OrderedOperators
+
+section RingSums
+variable [CommRing F]
 
 @[ton_law] theorem finSum_succ (f : VecOver F (h + 1)) :
     finSum f = f 0 + finSum (fun i => f i.succ) := rfl
@@ -314,6 +325,11 @@ theorem finSum_congr {f g : VecOver F h} (eq : ∀ i, f i = g i) : finSum f = fi
   | succ h ih =>
     simp only [finSum, ih (fun i => f i.succ), Semiring.left_distrib]
 
+end RingSums
+
+section OrderedSums
+variable [Scalar F]
+
 @[ton_law] theorem finSum_nonneg {f : VecOver F h} (hf : AllNonneg f) : 0 ≤ finSum f := by
   induction h with
   | zero => exact le_refl (0 : F)
@@ -336,6 +352,11 @@ theorem finSum_eq_zero_iff_of_nonneg {f : VecOver F h} (hf : AllNonneg f) :
       exact Fin.cases (by grind only) (ih ht (by grind only))
   · intro hz
     exact (finSum_congr hz).trans (finSum_zero h)
+
+end OrderedSums
+
+section RingComposition
+variable [CommRing F]
 
 theorem finSum_swap {k : Nat} (f : Fin h → Fin k → F) :
     finSum (fun i => finSum (f i)) = finSum (fun j => finSum (fun i => f i j)) := by
@@ -376,6 +397,11 @@ theorem opComp_mulVec (A B : OpOver F h) (v : VecOver F h) :
       intro k
       rw [← finSum_scale]
       exact finSum_congr fun j => by grind only
+
+end RingComposition
+
+section InnerProducts
+variable [Scalar F]
 
 @[ton_law] theorem opMulVec_add (T : OpOver F h) (u v : VecOver F h) :
     opMulVec T (vecAdd u v) = vecAdd (opMulVec T u) (opMulVec T v) := by
@@ -573,7 +599,12 @@ theorem involution_decomp_unique {W : OpOver F h} {v p m p' m' : VecOver F h}
 @[ton_fold] theorem involution_apply {W : OpOver F h} (inv : IsInvolution W) (v : VecOver F h) :
     opMulVec W (opMulVec W v) = v := inv v
 
+end InnerProducts
+
 section Determinants
+
+section RingDeterminants
+variable [CommRing F]
 
 variable {I : Type v} {J : Type w}
 
@@ -691,7 +722,8 @@ private theorem perm_invariant {P : List I → Prop}
   | swap a b _ => exact fun pre => swap pre _ _ _
   | trans _ _ ih₁ ih₂ => exact fun pre => (ih₁ pre).trans (ih₂ pre)
 
-theorem alternating_zero_duplicate {f : List I → F} (hf : Alternates f)
+private theorem zero_duplicate_of_adjacent {f : List I → F} (hf : Alternates f)
+    (adj : ∀ pre a xs, f (pre ++ a::a::xs)=0)
     {xs : List I} (dup : ¬xs.Nodup) : f xs = 0 := by
   have zero_perm {s t : List I} (hp : s.Perm t) : f s = 0 ↔ f t = 0 :=
     perm_invariant (P := fun a => f a = 0) (fun pre a b l => by
@@ -701,16 +733,33 @@ theorem alternating_zero_duplicate {f : List I → F} (hf : Alternates f)
   | cons a xs ih =>
     by_cases e : a ∈ xs
     · obtain ⟨s,t,rfl⟩ := List.append_of_mem e
-      have hz : f (a::a::(s++t)) = 0 := by
-        have he := hf [] a a (s++t)
-        simp only [List.nil_append] at he; grind only
+      have hz := adj [] a (s++t)
       exact (zero_perm (.cons a List.perm_middle)).mpr hz
     · exact ih (f := fun t => f (a::t)) (fun p => hf (a::p))
-        (fun hn => dup (List.nodup_cons.mpr ⟨e, hn⟩)) (fun hp => zero_perm (.cons a hp))
+        (fun p => adj (a::p)) (fun hn => dup (List.nodup_cons.mpr ⟨e, hn⟩)) (fun hp => zero_perm (.cons a hp))
+
+/-- Vanishing on two equal consecutive rows is preserved by signed cofactor expansion. -/
+private theorem cofactor_duplicate (v : I → F) (f : List I → F)
+    (hf : ∀ pre a xs, f (pre ++ a::a::xs)=0) (pre : List I) (a : I) (xs : List I) :
+    cofactor v f (pre ++ a::a::xs)=0 := by
+  induction pre generalizing f with
+  | nil =>
+    have eq : (fun s => f (a::a::s)) = fun _ => 0 := funext (hf [] a)
+    simp only [List.nil_append, cofactor,eq,cofactor_zero_body]; grind only
+  | cons x pre ih =>
+    simp only [List.cons_append,cofactor,hf pre a xs]
+    rw [ih (fun t => f (x::t)) (fun p => hf (x::p))]; grind only
+
+private theorem minor_adjacent_duplicate (A : I → J → F) (js : List J) :
+    ∀ pre a xs, minor A js (pre ++ a::a::xs)=0 := by
+  induction js with
+  | nil => intro pre a xs; cases pre <;> rfl
+  | cons j js ih => exact cofactor_duplicate _ _ ih
 
 /-- Alternating functions on full-length coordinate tuples agree everywhere if
 they agree on the increasing basis. -/
-theorem alt_basis_ext {f g : List (Fin h) → F} (hf : Alternates f) (hg : Alternates g)
+private theorem alt_basis_ext_of_duplicates {f g : List (Fin h) → F} (hf : Alternates f) (hg : Alternates g)
+    (zeros : ∀ s, ¬s.Nodup → f s=g s)
     (basis : f (List.finRange h) = g (List.finRange h)) (xs : List (Fin h)) (len : xs.length = h) :
     f xs = g xs := by
   by_cases hd : xs.Nodup
@@ -726,7 +775,7 @@ theorem alt_basis_ext {f g : List (Fin h) → F} (hf : Alternates f) (hg : Alter
       omega
     exact (perm_invariant (P := fun s => f s = g s) (fun p a b s => by
       rw [hf p a b s, hg p a b s]; grind only) perm []).mpr basis
-  · rw [alternating_zero_duplicate hf hd, alternating_zero_duplicate hg hd]
+  · exact zeros xs hd
 
 private theorem cofactor_zero_on {v : I → F} (f : List I → F) (xs : List I) (h : ∀ x ∈ xs, v x = 0) :
     cofactor v f xs = 0 := by
@@ -811,8 +860,11 @@ private theorem minor_basis {h : Nat} (A : OpOver F h) (xs : List (Fin h)) (len 
   let t : OpOver F h := opTranspose A
   have swapA := minor_alternates t rs
   have swapI := minor_alternates (opTranspose (opId (F := F) (h := h))) rs
-  have eq := alt_basis_ext swapA (g := fun s => opDet A * minor (opTranspose opId) rs s)
+  have eq := alt_basis_ext_of_duplicates swapA (g := fun s => opDet A * minor (opTranspose opId) rs s)
     (fun p a b s => by dsimp only; rw [swapI p a b s]; grind only)
+    (fun s hd => by
+      rw [zero_duplicate_of_adjacent swapA (minor_adjacent_duplicate t rs) hd,
+        zero_duplicate_of_adjacent swapI (minor_adjacent_duplicate _ rs) hd, Semiring.mul_zero])
     (by change opDet (opTranspose A) = opDet A * opDet (opTranspose opId)
         rw [opDet_transpose, opDet_transpose, opDet_id, Semiring.mul_one]) xs len
   change minor (fun j i => A i j) rs xs = opDet A * minor (fun j i => opId i j) rs xs at eq
@@ -855,7 +907,23 @@ basis tuples then recover the determinant's unique top-degree coefficient. -/
   simp only [List.map_nil, List.nil_append, List.map_map, minor_map_cols] at out
   exact out
 
-variable {k r : Nat}
+end RingDeterminants
+
+variable [Scalar F] {I : Type v} {J : Type w} {k r : Nat}
+
+/-- For ordered scalars, sign reversal alone forces an alternating
+function to vanish on repeated arguments. -/
+theorem alternating_zero_duplicate {f : List I → F} (hf : Alternates f)
+    {xs : List I} (dup : ¬xs.Nodup) : f xs=0 :=
+  zero_duplicate_of_adjacent hf (fun pre a rest => by have := hf pre a a rest; grind only) dup
+
+theorem alt_basis_ext {f g : List (Fin h) → F} (hf : Alternates f) (hg : Alternates g)
+    (basis : f (List.finRange h) = g (List.finRange h)) (xs : List (Fin h)) (len : xs.length = h) :
+    f xs = g xs :=
+  alt_basis_ext_of_duplicates hf hg (fun _ hd =>
+    (alternating_zero_duplicate hf hd).trans (alternating_zero_duplicate hg hd).symm) basis xs len
+
+
 
 /-- Mixed Gram table. Columns of both frames are represented as ambient vectors. -/
 def crossGram (w : VecOver F h) (g : Fin r → VecOver F h) (u : Fin k → VecOver F h) :
@@ -1059,6 +1127,36 @@ def opInverse (A : OpOver F h) : OpOver F h := fun i j => (opDet A)⁻¹ * opAdj
     (u g : Fin k → VecOver F h) (hne : opDet (gram w u) ≠ 0) :
     opDet (gram w u) * opDet (compressedGramOp w u g (opInverse (gram w u))) = opDet (crossGram w g u)^2 :=
   compressedGramOp_det w u g _ (opComp_inverse _ hne)
+
+/-- Matrix of pairings with the orthogonal projections of the right-hand
+test vectors. The frame coordinates live in the projected space. -/
+def projectedPairing (w : VecOver F h) (u y z : Fin k → VecOver F h)
+    (inv : OpOver F k) : OpOver F k := fun i j => wDot w (y i) (frameProjection w u inv (z j))
+
+@[ton_fold] theorem projectedPairing_factor (w : VecOver F h) (u y z : Fin k → VecOver F h)
+    (inv : OpOver F k) : projectedPairing w u y z inv =
+      opComp (crossGram w y u) (opComp inv (opTranspose (crossGram w z u))) := by
+  funext i j
+  unfold projectedPairing frameProjection
+  rw [wDot_linearCombination_right]
+  apply finSum_congr
+  intro l
+  rw [CommSemiring.mul_comm]
+  change _ * opMulVec inv (fun a => wDot w (u a) (z j)) l =
+    _ * opMulVec inv (fun a => wDot w (z j) (u a)) l
+  exact congrArg (fun v => wDot w (y i) (u l) * opMulVec inv v l)
+    (funext fun a => wDot_symm w (u a) (z j))
+
+/-- The full-rank tested pairing minor has only one Gram determinant in
+its denominator, independently of rank. The two test families may differ. -/
+@[ton_law] theorem projectedPairing_det_balance (w : VecOver F h) (u y z : Fin k → VecOver F h)
+    (inv : OpOver F k) (rightInv : opComp (gram w u) inv = opId) :
+    opDet (gram w u) * opDet (projectedPairing w u y z inv) =
+      opDet (crossGram w y u) * opDet (crossGram w z u) := by
+  have h := congrArg opDet rightInv
+  rw [opDet_comp, opDet_id] at h
+  rw [projectedPairing_factor, opDet_comp, opDet_comp, opDet_transpose]
+  grind only
 
 end Determinants
 

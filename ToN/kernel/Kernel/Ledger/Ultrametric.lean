@@ -143,4 +143,41 @@ norm. At primes dividing the family size this hypothesis can fail. -/
   rw [v.norm_div_of_unit _ _ unit, v.norm_mul]
   exact bound
 
+namespace UltrametricNorm
+
+/-- Integrality of every minor over a valuation ring. This includes
+rectangular index lists, empty matrices and repeated rows or columns. -/
+@[ton_law] theorem minor_le_one {K : Type u} {F : Type v} [Scalar K] [Scalar F]
+    (v : UltrametricNorm K F) {I J : Type w} (A : I → J → K)
+    (entries : ∀ i j, v.norm (A i j) ≤ 1) (cols : List J) (rows : List I) :
+    v.norm (minor A cols rows) ≤ 1 := by
+  have signed {x y : K} (hx : v.norm x ≤ 1) (hy : v.norm y ≤ 1) : v.norm (x-y) ≤ 1 := by
+    rw [Ring.sub_eq_add_neg]
+    apply le_trans (v.norm_add_le_max ..)
+    rw [v.norm_neg]
+    exact max_le_iff.mpr ⟨hx, hy⟩
+  have mul {x y : K} (hx : v.norm x ≤ 1) (hy : v.norm y ≤ 1) : v.norm (x*y) ≤ 1 := by
+    rw [v.norm_mul]
+    have h := OrderedRing.mul_le_mul_of_nonneg_right hx (v.norm_nonneg y)
+    rw [Semiring.one_mul] at h
+    exact le_trans h hy
+  have expand (c : I → K) (hc : ∀ i, v.norm (c i) ≤ 1) (xs : List I)
+      (f : List I → K) (hf : ∀ is, v.norm (f is) ≤ 1) : v.norm (cofactor c f xs) ≤ 1 := by
+    induction xs generalizing f with
+    | nil => change v.norm 0 ≤ 1; rw [v.norm_zero]; grind only
+    | cons i xs ih => exact signed (mul (hc i) (hf xs)) (ih _ fun s => hf (i :: s))
+  induction cols generalizing rows with
+  | nil =>
+    simp only [minor]; split
+    · rw [v.norm_one]; exact le_refl _
+    · rw [v.norm_zero]; grind only
+  | cons j js ih => exact expand _ (fun i => entries i j) rows _ ih
+
+/-- A matrix with integral entries has integral determinant at each local norm. -/
+@[ton_law] theorem opDet_le_one {K : Type u} {F : Type v} [Scalar K] [Scalar F]
+    (v : UltrametricNorm K F) {k : Nat} (A : OpOver K k) (h : ∀ i j, v.norm (A i j) ≤ 1) :
+    v.norm (opDet A) ≤ 1 := v.minor_le_one A h _ _
+
+end UltrametricNorm
+
 end Kernel.Ledger
