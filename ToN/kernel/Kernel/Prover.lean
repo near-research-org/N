@@ -1,25 +1,15 @@
-import Kernel.Dynamics
+import Kernel.Algebra
 
 /-!
 # ToNProver — Native `ToN` (`Cancel` + `Split`) Verified Reflective Proof Engine
 
-Pure Lean 4.34.1 core (zero Mathlib, `set_option autoImplicit false`, zero `sorry`).
+Scalar polynomials over rational environments compile to canonical bags of integer
+coefficients and monomials. Equality certificates cancel to the empty bag.
+Order certificates do the same after subtracting a sum of weighted squares and,
+for strict goals, a positive bias. Both kinds of certificate can use ideal
+multiples of equality hypotheses. All certificates are checked by kernel reduction.
 
-Instead of proving quaternion, vector, and polynomial identities via fragile sequential
-tactics (`unfold`, `rw`, `push_cast`, `grind`), we build a **verified `ToN` interaction
-prover** directly out of our kernel's two core operations:
-  1. **`Split` (Local Expansion):** split composite expressions (non-commutative quaternion
-     products in ANY algebra `(-a, -b)_ℚ`, 3D cross/dot products, sums, differences)
-     into bags of elementary signed monomial particles `(coeff : Int, monom : List Nat)`.
-  2. **`Cancel` (Local Annihilation):** collide matching particles `(c₁, m) + (c₂, m) → (c₁ + c₂, m)`
-     and annihilate opposite pairs `(0, m) → ∅`.
-
-**Proof = Total Annihilation to `[]` (`∅`)!**
-We prove **ONE** master soundness theorem (`ton_prove_eq`, plus its quaternion/3D-vector/
-conditional-constraint wrappers), and then prove **10 real theorems** from across our
-codebase (`Kernel.Dynamics`, `BSDQuaternion`, generalized `B_{a,b}` quaternion algebras,
-3D vector calculus, and Hurwitz `Split60`) in **ONE LINE EACH** via `by decide` —
-with zero `grind`, zero `omega`, and zero manual algebra!
+The quaternion and vector tests below use only this symbolic algebra.
 -/
 
 set_option autoImplicit false
@@ -313,6 +303,132 @@ theorem ton_prove_eq_mod_list (env : Nat → Rat) (S : Nat) (hS : 0 < S)
   rw [hScast] at hev
   grind
 
+/-! ## Verified sum-of-squares and strict positivity certificates -/
+
+/-- The summand `c * sq² * ∏ nonnegs[idx]` in a positivity certificate. -/
+structure PosTerm where
+  c : Nat
+  sq : SExpr
+  idxs : List Nat
+  deriving Repr
+
+def AllEvalNonneg (env : Nat → Rat) : List SExpr → Prop
+  | [] => True
+  | g :: gs => 0 ≤ evalS env g ∧ AllEvalNonneg env gs
+
+def AllEvalPos (env : Nat → Rat) : List SExpr → Prop
+  | [] => True
+  | g :: gs => 0 < evalS env g ∧ AllEvalPos env gs
+
+def prodExpr : List SExpr → SExpr
+  | [] => .const 1
+  | g :: gs => .mul g (prodExpr gs)
+
+/-- Out-of-range indices denote zero, so they cannot certify a positive contribution. -/
+def posProduct (nonnegs : List SExpr) (idxs : List Nat) : SExpr :=
+  prodExpr (idxs.map fun i => nonnegs[i]?.getD (.const 0))
+
+def sumPos (nonnegs : List SExpr) : List PosTerm → SExpr
+  | [] => .const 0
+  | t :: ts => .add (.mul (.mul (.const (t.c : Int)) (.mul t.sq t.sq))
+                       (posProduct nonnegs t.idxs)) (sumPos nonnegs ts)
+
+def leResidual (scale : Nat) (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr))
+    (nonnegs : List SExpr) (terms : List PosTerm) : SExpr :=
+  .add (.sub (.mul (.const (scale : Int)) (.sub e₁ e₂)) (sumPos nonnegs terms)) (sumIdeal eqs)
+
+def ltResidual (scale : Nat) (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr))
+    (nonnegs : List SExpr) (terms : List PosTerm) (bias : Nat) (stricts : List SExpr) : SExpr :=
+  .sub (leResidual scale e₁ e₂ eqs nonnegs terms) (.mul (.const (bias : Int)) (prodExpr stricts))
+
+private theorem eval_index_nonneg (env : Nat → Rat) :
+    ∀ (gs : List SExpr) (i : Nat), AllEvalNonneg env gs →
+      0 ≤ evalS env (gs[i]?.getD (.const 0))
+  | [], _, _ => Rat.le_refl
+  | _ :: _, 0, h => h.1
+  | _ :: gs, i + 1, h => eval_index_nonneg env gs i h.2
+
+private theorem eval_posProduct_nonneg (env : Nat → Rat) (gs : List SExpr)
+    (hgs : AllEvalNonneg env gs) : ∀ idxs, 0 ≤ evalS env (posProduct gs idxs)
+  | [] => (by decide : (0 : Rat) ≤ 1)
+  | i :: is => Rat.mul_nonneg (eval_index_nonneg env gs i hgs) (eval_posProduct_nonneg env gs hgs is)
+
+private theorem eval_sumPos_nonneg (env : Nat → Rat) (gs : List SExpr)
+    (hgs : AllEvalNonneg env gs) : ∀ ts, 0 ≤ evalS env (sumPos gs ts)
+  | [] => Rat.le_refl
+  | t :: ts =>
+    Rat.add_nonneg
+      (Rat.mul_nonneg (Rat.mul_nonneg (Rat.natCast_nonneg (a := t.c))
+        (Kernel.Algebra.rat_sq_nonneg (evalS env t.sq))) (eval_posProduct_nonneg env gs hgs t.idxs))
+      (eval_sumPos_nonneg env gs hgs ts)
+
+private theorem eval_product_pos (env : Nat → Rat) :
+    ∀ gs, AllEvalPos env gs → 0 < evalS env (prodExpr gs)
+  | [], _ => (by decide : (0 : Rat) < 1)
+  | _ :: gs, h => Rat.mul_pos h.1 (eval_product_pos env gs h.2)
+
+private theorem eval_of_empty (env : Nat → Rat) (e : SExpr) (h : compileS e = []) :
+    evalS env e = 0 := by
+  rw [← evalBag_compileS, h]
+  rfl
+
+private theorem eq_of_sub_zero {x y : Rat} (h : x - y = 0) : x = y := by
+  simpa only [Rat.sub_add_cancel, Rat.zero_add] using congrArg (· + y) h
+
+/-- A positive scale times the goal difference is a certified sum of nonnegative terms,
+    modulo equality hypotheses. -/
+theorem ton_prove_le (env : Nat → Rat) (S : Nat) (hS : 0 < S)
+    (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr)) (nonnegs : List SExpr) (posTerms : List PosTerm)
+    (hZero : AllEvalZero env eqs) (hNN : AllEvalNonneg env nonnegs)
+    (hAnn : compileS (leResidual S e₁ e₂ eqs nonnegs posTerms) = []) :
+    evalS env e₂ ≤ evalS env e₁ := by
+  have he := eval_of_empty env _ hAnn
+  simp only [leResidual, evalS, evalS_sumIdeal_zero env eqs hZero, Rat.add_zero] at he
+  rw [show ((S : Int) : Rat) = (S : Rat) from rfl] at he
+  have hn := eval_sumPos_nonneg env nonnegs hNN posTerms
+  rw [← eq_of_sub_zero he] at hn
+  apply (Rat.le_iff_sub_nonneg _ _).mpr
+  apply Rat.le_of_mul_le_mul_left (c := (S : Rat)) _ (Rat.natCast_pos.mpr hS)
+  simpa only [Rat.mul_zero] using hn
+
+/-- Subtracting a positive bias times a product of strictly positive hypotheses
+    certifies strict ordering. An empty product gives an ordinary constant bias. -/
+theorem ton_prove_lt (env : Nat → Rat) (S : Nat) (hS : 0 < S)
+    (e₁ e₂ : SExpr) (eqs : List (SExpr × SExpr)) (nonnegs : List SExpr) (posTerms : List PosTerm)
+    (bias : Nat) (hBias : 0 < bias) (stricts : List SExpr)
+    (hZero : AllEvalZero env eqs) (hNN : AllEvalNonneg env nonnegs) (hStrict : AllEvalPos env stricts)
+    (hAnn : compileS (ltResidual S e₁ e₂ eqs nonnegs posTerms bias stricts) = []) :
+    evalS env e₂ < evalS env e₁ := by
+  have he := eval_of_empty env _ hAnn
+  simp only [ltResidual, leResidual, evalS, evalS_sumIdeal_zero env eqs hZero, Rat.add_zero] at he
+  rw [show ((S : Int) : Rat) = (S : Rat) from rfl, show ((bias : Int) : Rat) = (bias : Rat) from rfl] at he
+  have hb := Rat.mul_pos (Rat.natCast_pos.mpr hBias) (eval_product_pos env stricts hStrict)
+  rw [← eq_of_sub_zero he] at hb
+  have hgt := Rat.lt_sub_right_iff_add_lt.mp hb
+  rw [Rat.zero_add] at hgt
+  apply (Rat.lt_iff_sub_pos _ _).mpr
+  apply (Rat.mul_pos_iff_of_pos_left (Rat.natCast_pos.mpr hS)).mp
+  apply Rat.not_le.mp
+  intro hle
+  exact Rat.not_le.mpr hgt (Rat.le_trans hle (eval_sumPos_nonneg env nonnegs hNN posTerms))
+
+/-! Certificate unit tests cover indexed factors, ideal cancellation and both kinds of strict bias. -/
+
+example (env : Nat → Rat) (hg : 0 ≤ env 0) (heq : env 2 = 0) :
+    evalS env (.const 0) ≤ evalS env (.add (.mul (.var 0) (.mul (.var 1) (.var 1))) (.var 2)) :=
+  ton_prove_le env 2 (by decide) _ _ [(.const (-2), .var 2)] [.var 0] [⟨2, .var 1, [0]⟩]
+    ⟨heq, ⟨⟩⟩ ⟨hg, ⟨⟩⟩ (by decide)
+
+example (env : Nat → Rat) :
+    evalS env (.const 0) < evalS env (.add (.mul (.var 0) (.var 0)) (.const 1)) :=
+  ton_prove_lt env 1 (by decide) _ _ [] [] [⟨1, .var 0, []⟩] 1 (by decide) []
+    ⟨⟩ ⟨⟩ ⟨⟩ (by decide)
+
+example (env : Nat → Rat) (hx : 0 < env 0) (hy : 0 < env 1) :
+    evalS env (.const 0) < evalS env (.mul (.const 3) (.mul (.var 0) (.var 1))) :=
+  ton_prove_lt env 1 (by decide) _ _ [] [] [] 3 (by decide) [.var 0, .var 1]
+    ⟨⟩ ⟨⟩ ⟨hx, hy, ⟨⟩⟩ (by decide)
+
 /-! ## 4. Non-Commutative Quaternion Algebra `(-a, -b)_ℚ` & 3D Vector Front-End -/
 
 /-- Symbolic 4-component quaternion expression over arbitrary algebra `(-a, -b)_ℚ`. -/
@@ -443,7 +559,7 @@ theorem universal_quat_mul_conj (env : Nat → Rat) :
     evalQ4 env ⟨q4Norm qa qb qP, .const 0, .const 0, .const 0⟩ :=
   ton_prove_q4_eq env _ _ (by decide)
 
-/-- **5. `Kernel.Dynamics` Master Mass–Disagreement Identity (Conditional Ideal Annihilation!):**
+/-- **5. Master Mass–Disagreement Identity (Conditional Ideal Annihilation!):**
     `(E₁ + E₂)² − ‖E₁ s₁ + E₂ s₂‖² = 2 E₁ E₂ (1 − s₁ · s₂)` whenever `‖s₁‖² = 1` and `‖s₂‖² = 1`! -/
 theorem dynamics_mass_disagreement (env : Nat → Rat)
     (hs1 : evalS env (.sub (q4Norm (.const 1) (.const 1) qP) (.const 1)) = 0)
@@ -455,7 +571,7 @@ theorem dynamics_mass_disagreement (env : Nat → Rat)
     evalS env (.mul (.const 2) (.mul E1 (.mul E2 (.sub (.const 1) (q4Dot qP qQ))))) :=
   ton_prove_eq_mod2 env _ _ (.neg (.mul qa qa)) _ (.neg (.mul qb qb)) _ hs1 hs2 (by decide)
 
-/-- **6. `Kernel.Dynamics` Smooth `sForce` Pairwise Energy Conservation:**
+/-- **6. Smooth Pairwise Energy Conservation:**
     With `d = s₁ − s₂` and `F = (d × n) × d`, total energy rate `s₁ · F + s₂ · (−F) = d · F = 0`! -/
 theorem dynamics_sForce_conserves_energy (env : Nat → Rat) :
     let d := v3Sub vA vB
@@ -500,7 +616,7 @@ theorem bsd_Q2_sum_of_squares (env : Nat → Rat) :
     evalS env lhs = evalS env rhs :=
   ton_prove_eq env _ _ (by decide)
 
-/-- **10. `Kernel.Dynamics.hurwitzT` Order-6 Law `(2t)³ = −8` (`t = (1 + i + j + k)/2`):**
+/-- **10. Hurwitz Order-6 Law `(2t)³ = −8` (`t = (1 + i + j + k)/2`):**
     Proved directly by non-commutative quaternion annihilation! -/
 theorem hurwitzT_cube_law (env : Nat → Rat) :
     let t2 : Q4 := ⟨.const 1, .const 1, .const 1, .const 1⟩
@@ -511,6 +627,9 @@ theorem hurwitzT_cube_law (env : Nat → Rat) :
 
 end ToNProver
 
+#print axioms ToNProver.ton_prove_le
+#print axioms ToNProver.ton_prove_lt
+#print axioms ToNProver.ton_prove_eq_mod_list
 #print axioms ToNProver.ton_prove_eq
 #print axioms ToNProver.ton_prove_eq_mod2
 #print axioms ToNProver.ton_prove_q4_eq

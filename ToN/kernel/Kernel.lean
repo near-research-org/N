@@ -4,11 +4,11 @@
   Re-exports the core modules:
     1. `Kernel.Rules`        — Universal inference-rule foundation (`RuleSystem`)
     2. `Kernel.Algebra`      — `Rat`, `Action`, `QuatQ`, `DualQ` (`SE(3)`), `SplitBiQuatQ`, `BiQuatQ`
-    3. `Kernel.Analysis`     — Sums, `expSeries`/`qExp`, Cauchy continuum, limits, FTC, 3D `Nabla` (`∇² = -Δ`)
-    4. `Kernel.Conservation` — Symmetric N-spin Noether conservation & continuous trajectory conservation
-    5. `Kernel.Dynamics`     — Unified weighted speed-c motion (`sForce`), local `Cancel`, & exact Birth laws
-    6. `Kernel.Prover`       — Verified reflective `Split + Cancel` annihilation proof engine (`ToNProver`)
-    7. `Kernel.Tactic`       — Native `ToN` math compiler (`ton_prove`, `law`/`claim` + `given`, `#ton_residue`)
+    3. `Kernel.Prover`       — Verified reflective `Split + Cancel` annihilation proof engine (`ToNProver`)
+    4. `Kernel.Tactic`       — Native `ToN` math compiler (`ton_prove`, `law`/`claim` + `given`, `#ton_residue`)
+    5. `Kernel.Analysis`     — Sums, `expSeries`/`qExp`, Cauchy continuum, limits, FTC, 3D `Nabla` (`∇² = -Δ`)
+    6. `Kernel.Conservation` — Symmetric N-spin Noether conservation & continuous trajectory conservation
+    7. `Kernel.Dynamics`     — Unified weighted speed-c motion (`sForce`), local `Cancel`, & exact Birth laws
     (Standalone sibling: `Kernel.ICNet` — kernel-certified 3-port optimal-sharing Interaction Combinator net,
      kept opt-in so `import Kernel` stays fast.)
 
@@ -18,8 +18,10 @@
 
 import Kernel.Rules
 import Kernel.Algebra
+import Kernel.Prover
+import Kernel.Tactic
 import Kernel.Analysis
 import Kernel.Conservation
 import Kernel.Dynamics
-import Kernel.Prover
-import Kernel.Tactic
+
+set_option autoImplicit false

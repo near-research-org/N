@@ -1,12 +1,11 @@
-import Kernel.Tactic
+import Kernel.Dynamics
 
 /-!
-# ToNDynamicsBenchmark — Executable Math Paper in `ToN` (Layer 2)
+# Executable Math Paper in `ToN` (Layers 2 and 3)
 
-Every single algebraic & physics theorem from `Kernel/Dynamics.lean` Sections 1 & 2,
-plus BSD elliptic-curve identities on `E₁₁ : y² + y = x³ - x²`, written in clean
-paper-style `law` / `claim` syntax — **zero tactics, zero `simp`, zero `ext`, zero `grind`**,
-and 100% Lean 4 kernel-verified (`[propext, Classical.choice, Quot.sound]`).
+The `law` and `claim` declarations below certify two-body motion, quaternion
+inequalities and elliptic-curve identities. Each diagnostic cell reports the
+residue or a counterexample for a perturbed claim.
 -/
 
 set_option autoImplicit false
@@ -85,7 +84,32 @@ claim bsd_E11_factored_diff (x y : Rat)
     given (y² + y = x ^ 3 - x ^ 2) :
     (2 * y + 1)² - (4 * x - 4) * x² = 1
 
-/-! ## 4. Live `#ton_residue` Discovery Cells (Prints Exact Surviving Physics!) -/
+/-! ## 4. Sum-of-squares inequalities -/
+
+/-- The quaternion dot product satisfies the four-dimensional Cauchy–Schwarz bound. -/
+law quaternion_cauchy_schwarz (p q : QuatQ) : ⟨p, q⟩² ≤ ‖p‖² * ‖q‖²
+
+/-- The area of a parallelogram is bounded by the product of its side lengths. -/
+law pure_imaginary_cross_bound (p q : QuatQ) given (PureIm p) (PureIm q) :
+    ‖p ×₃ q‖² ≤ ‖p‖² * ‖q‖²
+
+law mass2_nonneg_2body (r₁ r₂ : Ray)
+    given (0 ≤ r₁.E) (0 ≤ r₂.E) (‖r₁.s‖² = 1) (‖r₂.s‖² = 1) :
+    ‖r₁.mom + r₂.mom‖² ≤ (r₁.E + r₂.E)²
+
+law mass2_pos_2body (r₁ r₂ : Ray)
+    given (0 < r₁.E) (0 < r₂.E) (‖r₁.s‖² = 1) (‖r₂.s‖² = 1) (⟨r₁.s, r₂.s⟩ < 1) :
+    0 < (r₁.E + r₂.E)² - ‖r₁.mom + r₂.mom‖²
+
+claim shifted_sum_of_squares (x y : Rat) : 0 < x² + y² + 1
+
+claim valid_ray_components (r : Ray) given (r.Valid) :
+    r.E > 0 ∧ PureIm r.s ∧ ‖r.s‖² = 1
+
+claim integer_shift (x y : Int) given (x < y) :
+    x + 2 < y + 2 ∧ (x + y)² = x² + 2 * x * y + y²
+
+/-! ## 5. Live `#ton_residue` Discovery Cells (Prints Exact Surviving Physics!) -/
 
 -- Cell 1: What happens if you drop the factor of `2` in the energy deficit law?
 #ton_residue (r₁ r₂ : Ray) given (‖r₁.s‖² = 1) (‖r₂.s‖² = 1) :
@@ -97,6 +121,9 @@ claim bsd_E11_factored_diff (x y : Rat)
 
 -- Cell 3: Discover the exact quaternion non-commutativity residue `p * q - q * p`!
 #ton_residue (p q : QuatQ) : p * q = q * p
+
+-- Cell 4: The negative pivot gives a rational point where this quadratic is negative.
+#ton_residue (x y : Rat) : x² - 3 * x * y + y² ≥ 0
 
 end ToNDynamicsPaper
 
@@ -113,3 +140,10 @@ end ToNDynamicsPaper
 #print axioms ToNDynamicsPaper.sForce_collision_straight
 #print axioms ToNDynamicsPaper.bsd_E11_short_form
 #print axioms ToNDynamicsPaper.bsd_E11_factored_diff
+#print axioms ToNDynamicsPaper.quaternion_cauchy_schwarz
+#print axioms ToNDynamicsPaper.pure_imaginary_cross_bound
+#print axioms ToNDynamicsPaper.mass2_nonneg_2body
+#print axioms ToNDynamicsPaper.mass2_pos_2body
+#print axioms ToNDynamicsPaper.shifted_sum_of_squares
+#print axioms ToNDynamicsPaper.valid_ray_components
+#print axioms ToNDynamicsPaper.integer_shift

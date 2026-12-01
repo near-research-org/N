@@ -23,10 +23,10 @@
        sideways scattering, exact rational `2 → 3` creation, `0 → (+q, -q)` zero-net birth, and
        local `60°` unit split on `Re(ω) = 1/2` birthing exact antipairs).
 
-  Imports `Kernel.Algebra` only. Zero `sorry`, zero custom axioms (Lean 4.34.1 core).
+  Algebraic identities and positivity certificates are checked by the self-hosted prover.
 -/
 
-import Kernel.Algebra
+import Kernel.Tactic
 
 set_option autoImplicit false
 
@@ -44,9 +44,9 @@ structure Ray where
   E : Rat
   s : QuatQ
 
-def Ray.mom (r : Ray) : QuatQ := qScale r.E r.s
+@[ton_unfold] def Ray.mom (r : Ray) : QuatQ := qScale r.E r.s
 
-def Ray.Valid (r : Ray) : Prop := 0 < r.E ∧ PureIm r.s ∧ qNorm2 r.s = 1
+@[ton_unfold] def Ray.Valid (r : Ray) : Prop := 0 < r.E ∧ PureIm r.s ∧ qNorm2 r.s = 1
 
 def totalE : List Ray → Rat
   | []      => 0
@@ -74,44 +74,46 @@ theorem energy_deficit_eq_disagreement (r₁ r₂ : Ray)
     (hu1 : qNorm2 r₁.s = 1) (hu2 : qNorm2 r₂.s = 1) :
     (r₁.E + r₂.E) * (r₁.E + r₂.E) - qNorm2 (qAdd r₁.mom r₂.mom) =
     2 * r₁.E * r₂.E * (1 - qDot r₁.s r₂.s) := by
-  simp only [Ray.mom, qNorm2, qDot, qAdd, qScale] at hu1 hu2 ⊢
-  grind
+  ton_prove
 
 theorem energy_deficit_eq_diff_norm2 (r₁ r₂ : Ray)
     (hu1 : qNorm2 r₁.s = 1) (hu2 : qNorm2 r₂.s = 1) :
     (r₁.E + r₂.E) * (r₁.E + r₂.E) - qNorm2 (qAdd r₁.mom r₂.mom) =
     (r₁.E * r₂.E) * qNorm2 (qSub r₁.s r₂.s) := by
-  have h1 := energy_deficit_eq_disagreement r₁ r₂ hu1 hu2
-  have h2 : qNorm2 (qSub r₁.s r₂.s) = 2 * (1 - qDot r₁.s r₂.s) := by
-    simp only [qNorm2, qDot, qSub] at hu1 hu2 ⊢; grind
-  rw [h1, h2]; grind
+  ton_prove
+
+/-- The squared total momentum of two unit-direction rays is bounded by their squared total energy. -/
+theorem energy_deficit_nonneg (r₁ r₂ : Ray)
+    (hE₁ : 0 ≤ r₁.E) (hE₂ : 0 ≤ r₂.E)
+    (hu₁ : qNorm2 r₁.s = 1) (hu₂ : qNorm2 r₂.s = 1) :
+    qNorm2 (qAdd r₁.mom r₂.mom) ≤ (r₁.E + r₂.E) * (r₁.E + r₂.E) := by
+  ton_prove
 
 theorem dot_totalP_eq (r : Ray) (rs : List Ray) :
     r.E * totalE rs - qDot r.mom (totalP rs) = pairDisagreeOne r rs := by
   induction rs with
-  | nil => simp [totalE, totalP, pairDisagreeOne, qDot, qZero]; grind
+  | nil => simp only [totalE, totalP, pairDisagreeOne]; ton_prove
   | cons x xs ih =>
     simp only [totalE, totalP, pairDisagreeOne, ← ih]
-    simp only [Ray.mom, qDot, qAdd, qScale]
-    grind
+    ton_prove
 
 /-- **Master Mass-Disagreement Identity (Any `N` Rays):**
     `(Σ Eᵢ)² - ‖Σ qᵢ‖² = Σ_{i ≠ j} Eᵢ Eⱼ (1 - sᵢ · sⱼ)` — rest mass² IS total pairwise disagreement! -/
 theorem nbody_mass2_eq_total_disagreement (rs : List Ray) (hVal : AllValid rs) :
     totalE rs * totalE rs - qNorm2 (totalP rs) = totalDisagreement rs := by
   induction rs with
-  | nil => simp [totalE, totalP, totalDisagreement, qNorm2, qDot, qZero]; grind
+  | nil => simp only [totalE, totalP, totalDisagreement]; ton_prove
   | cons r rs ih =>
     have hr := hVal.1
     have hrs := hVal.2
     have hNormR : qNorm2 r.mom = r.E * r.E := by
-      have := hr.2.2; simp only [Ray.mom, qNorm2_scale, this]; grind
+      ton_prove using [hr.2.2]
     have hAdd : qNorm2 (qAdd r.mom (totalP rs)) =
         qNorm2 r.mom + qNorm2 (totalP rs) + 2 * qDot r.mom (totalP rs) := by
-      simp only [qNorm2, qDot, qAdd]; grind
+      ton_prove
     simp only [totalE, totalP, totalDisagreement]
     rw [hAdd, hNormR, ← ih hrs, ← dot_totalP_eq r rs]
-    grind
+    ton_prove
 
 -- =====================================================================
 -- 2. SMOOTH `(E, P)`-CONSERVING CONTINUOUS MOTION (`sForce`)
@@ -120,34 +122,28 @@ theorem nbody_mass2_eq_total_disagreement (rs : List Ray) (hVal : AllValid rs) :
 /-- **The Smooth Unified Pair Force (unit `κ = 1`, zero singularities):**
     `sForce(r₁, r₂, n₁₂) = (1/2) · (E₁ E₂ / (E₁ + E₂)) · ((d₁₂ × n₁₂) × d₁₂)`
     where `d₁₂ = s₁ - s₂` is the pairwise disagreement vector. -/
-def sForce (r₁ r₂ : Ray) (n₁₂ : QuatQ) : QuatQ :=
+@[ton_unfold] def sForce (r₁ r₂ : Ray) (n₁₂ : QuatQ) : QuatQ :=
   let d := qSub r₁.s r₂.s
   let mu := (r₁.E * r₂.E) / (r₁.E + r₂.E)
   qScale (mu / 2) (qCross (qCross d n₁₂) d)
 
 theorem sForce_pureIm (r₁ r₂ : Ray) (n₁₂ : QuatQ) : PureIm (sForce r₁ r₂ n₁₂) := by
-  simp only [sForce, PureIm, qScale, qCross]; grind
+  ton_prove
 
 /-- **Exact Newton's 3rd Law (`F(r₂, r₁, -n) = -F(r₁, r₂, n)`) for any unequal `E₁, E₂`:** -/
 theorem sForce_antisymm (r₁ r₂ : Ray) (n : QuatQ) :
     sForce r₂ r₁ (qNeg n) = qNeg (sForce r₁ r₂ n) := by
-  simp only [sForce]
-  have hMu : (r₂.E * r₁.E) / (r₂.E + r₁.E) = (r₁.E * r₂.E) / (r₁.E + r₂.E) := by grind
-  rw [hMu]
-  ext <;> simp only [qNeg, qSub, qScale, qCross] <;> grind
+  ton_prove
 
 theorem sForce_conserves_pair_P (r₁ r₂ : Ray) (n : QuatQ) :
     qAdd (sForce r₁ r₂ n) (sForce r₂ r₁ (qNeg n)) = qZero := by
-  rw [sForce_antisymm]
-  ext <;> simp only [qAdd, qNeg, qZero] <;> grind
+  ton_prove
 
 /-- **Exact Pair Energy Conservation (`Ė₁ + Ė₂ = ⟨F₁₂, s₁⟩ + ⟨F₂₁, s₂⟩ = 0`):**
     Because `⟨F₁₂, s₁ - s₂⟩ = 0`, any energy gained by particle 1 is identically lost by particle 2! -/
 theorem sForce_conserves_pair_E (r₁ r₂ : Ray) (n : QuatQ) :
     qDot (sForce r₁ r₂ n) r₁.s + qDot (sForce r₂ r₁ (qNeg n)) r₂.s = 0 := by
-  rw [sForce_antisymm]
-  simp only [sForce, qDot, qNeg, qSub, qScale, qCross]
-  grind
+  ton_prove
 
 /-- **Nonzero Energy Exchange Witness (Gravitational Blueshift/Redshift & Compton Transfer):** -/
 theorem sForce_transfers_energy_witness :
@@ -156,21 +152,19 @@ theorem sForce_transfers_energy_witness :
     let n  : QuatQ := ⟨0, 0, 1, 0⟩
     qDot (sForce r₁ r₂ n) r₁.s = 48 / 125 ∧
     qDot (sForce r₂ r₁ (qNeg n)) r₂.s = -(48 / 125) := by
-  constructor <;> (simp [sForce, qDot, qNeg, qSub, qScale, qCross]; grind)
+  ton_prove
 
 /-- **Regime 1 — Full Agreement (`v = c`, parallel light):** `s₁ = s₂ ⇒ F = 0` (completely inert). -/
 theorem sForce_agree_zero (E₁ E₂ : Rat) (s n : QuatQ) :
     sForce ⟨E₁, s⟩ ⟨E₂, s⟩ n = qZero := by
-  ext <;> simp only [sForce, qScale, qCross, qSub, qZero] <;> grind
+  ton_prove
 
 /-- **Regime 2 — Rest Clock (`v = 0`):** `s₂ = -s₁`, `n ⊥ s₁` ⇒ `ṡ₁ = F/E = n` (exact circle). -/
 theorem sForce_rest_clock {E : Rat} {s n : QuatQ}
     (hE : 0 < E) (hs : PureIm s) (hn : PureIm n)
     (hUnit : qNorm2 s = 1) (hPerp : qDot n s = 0) :
     qScale (1 / E) (sForce ⟨E, s⟩ ⟨E, qNeg s⟩ n) = n := by
-  simp only [PureIm] at hs hn
-  simp only [qNorm2, qDot] at hUnit hPerp
-  ext <;> simp only [sForce, qScale, qCross, qSub, qNeg] <;> grind
+  ton_prove
 
 /-- **Regime 3 — Boosted Relativistic Lorentz Clock (`0 < v < c`, `E = γ E₀`):**
     Turning rate `ṡ₁ = F₁₂ / E = (1 - v²) · n = w² · n` is independent of `γ` (and `Ė = 0`),
@@ -180,15 +174,13 @@ theorem sForce_boosted_lorentz_clock (E : Rat) (hE : 0 < E) (v w : Rat) (hUnit :
     let r₂ : Ray := ⟨E, ⟨0, 0, v, -w⟩⟩
     qScale (1 / E) (sForce r₁ r₂ ⟨0, 1, 0, 0⟩) = ⟨0, 1 - v * v, 0, 0⟩ ∧
     qDot (sForce r₁ r₂ ⟨0, 1, 0, 0⟩) r₁.s = 0 := by
-  constructor
-  · ext <;> simp only [sForce, qScale, qCross, qSub] <;> grind
-  · simp only [sForce, qDot, qScale, qCross, qSub]; grind
+  ton_prove
 
 /-- **Regime 4 — Head-On & Angled Collision Flight (`0 ≤ v < c`):**
     Zero bending along flight (`F = 0`), conserving `s₁ + s₂` identically into impact! -/
 theorem sForce_collision_straight (E₁ E₂ v w : Rat) :
     sForce ⟨E₁, ⟨0, w, v, 0⟩⟩ ⟨E₂, ⟨0, -w, v, 0⟩⟩ ⟨0, 1, 0, 0⟩ = qZero := by
-  ext <;> simp only [sForce, qScale, qCross, qSub, qZero] <;> grind
+  ton_prove
 
 -- N-Body Sums & Exact Total `(E, P)` Conservation for ANY `N` Unequal-Energy Rays
 
@@ -208,13 +200,13 @@ theorem sumQ_all_zero (qs : List QuatQ) (h : ∀ q ∈ qs, q = qZero) : sumQ qs 
   | nil => rfl
   | cons q qs ih =>
     have h1 := h q (by simp); have h2 := ih (fun x hx => h x (by simp [hx]))
-    simp only [sumQ, h1, h2]; ext <;> simp [qAdd, qZero] <;> grind
+    simp only [sumQ, h1, h2]; ton_prove
 
 theorem sumQ_map_add {α : Type} (xs : List α) (f g : α → QuatQ) :
     qAdd (sumQ (xs.map f)) (sumQ (xs.map g)) = sumQ (xs.map fun x => qAdd (f x) (g x)) := by
   induction xs with
-  | nil => ext <;> simp [sumQ, qAdd, qZero] <;> grind
-  | cons x xs ih => simp only [List.map_cons, sumQ, ← ih]; ext <;> simp [qAdd] <;> grind
+  | nil => simp only [List.map_nil, sumQ]; ton_prove
+  | cons x xs ih => simp only [List.map_cons, sumQ, ← ih]; ton_prove
 
 theorem sumQ_swap {α β : Type} (xs : List α) (ys : List β) (f : α → β → QuatQ) :
     sumQ (xs.map fun x => sumQ (ys.map fun y => f x y)) =
@@ -233,13 +225,13 @@ theorem sumR_all_zero (xs : List Rat) (h : ∀ x ∈ xs, x = 0) : sumR xs = 0 :=
   | nil => rfl
   | cons x xs ih =>
     have h1 := h x (by simp); have h2 := ih (fun y hy => h y (by simp [hy]))
-    simp only [sumR, h1, h2]; grind
+    simp only [sumR, h1, h2]; ton_prove
 
 theorem sumR_map_add {α : Type} (xs : List α) (f g : α → Rat) :
     sumR (xs.map f) + sumR (xs.map g) = sumR (xs.map fun x => f x + g x) := by
   induction xs with
-  | nil => simp [sumR]; grind
-  | cons x xs ih => simp only [List.map_cons, sumR, ← ih]; grind
+  | nil => simp only [List.map_nil, sumR]; ton_prove
+  | cons x xs ih => simp only [List.map_cons, sumR, ← ih]; ton_prove
 
 theorem sumR_swap {α β : Type} (xs : List α) (ys : List β) (f : α → β → Rat) :
     sumR (xs.map fun x => sumR (ys.map fun y => f x y)) =
@@ -256,11 +248,11 @@ theorem sumR_swap {α β : Type} (xs : List α) (ys : List β) (f : α → β �
 theorem qDot_sumQ_eq_sumR {α : Type} (xs : List α) (f : α → QuatQ) (v : QuatQ) :
     qDot (sumQ (xs.map f)) v = sumR (xs.map fun x => qDot (f x) v) := by
   induction xs with
-  | nil => simp [sumQ, sumR, qDot, qZero]; grind
+  | nil => simp only [List.map_nil, sumQ, sumR]; ton_prove
   | cons x xs ih =>
     simp only [List.map_cons, sumQ, sumR]
     rw [← ih]
-    simp only [qDot, qAdd]; grind
+    ton_prove
 
 /-- **Theorem (Smooth N-Body Total Momentum Conservation):** `Σᵢ q̇ᵢ = 0` for any `N` rays. -/
 theorem smooth_nbody_conserves_P {N : Nat} (rays : Fin N → Ray) (dir : Fin N → Fin N → QuatQ)
@@ -285,9 +277,8 @@ theorem smooth_nbody_conserves_P {N : Nat} (rays : Fin N → Ray) (dir : Fin N �
     rw [hAnti i j]
     exact sForce_conserves_pair_P (rays i) (rays j) (dir i j)
   rw [← hSwap] at hST
-  have hw := congrArg QuatQ.w hST; have hx := congrArg QuatQ.x hST
-  have hy := congrArg QuatQ.y hST; have hz := congrArg QuatQ.z hST
-  ext <;> simp only [qAdd, qZero] at hw hx hy hz ⊢ <;> grind
+  change S = qZero
+  ton_prove using [hST]
 
 /-- **Theorem (Smooth N-Body Total Energy Conservation):** `Σᵢ Ėᵢ = Σᵢ ⟨q̇ᵢ, sᵢ⟩ = 0` for any `N` rays. -/
 theorem smooth_nbody_conserves_total_E {N : Nat} (rays : Fin N → Ray) (dir : Fin N → Fin N → QuatQ)
@@ -318,7 +309,9 @@ theorem smooth_nbody_conserves_total_E {N : Nat} (rays : Fin N → Ray) (dir : F
     intro y hy; simp only [List.mem_map] at hy; rcases hy with ⟨j, _, rfl⟩
     rw [hAnti i j]
     exact sForce_conserves_pair_E (rays i) (rays j) (dir i j)
-  grind
+  rw [← hSwap] at hST
+  change S = 0
+  ton_prove using [hST]
 
 -- =====================================================================
 -- 3. LOCAL DIRECTED CANCELLATION / PROOF ENGINE (`Cancel`)
@@ -780,20 +773,30 @@ theorem split60_twice_births_antipair {ω : QuatQ} (hω : IsSplit60 ω) (a : Qua
   constructor <;> (ext <;> simp only [qMul, qNeg, qConj] <;> grind)
 
 /-- Concrete rational witness on the `Re(ω) = 1/2` shell: Hurwitz triality `t = (1+i+j+k)/2`. -/
-def hurwitzT : QuatQ := ⟨1/2, 1/2, 1/2, 1/2⟩
+@[ton_unfold] def hurwitzT : QuatQ := ⟨1/2, 1/2, 1/2, 1/2⟩
 
 theorem hurwitzT_isSplit60 : IsSplit60 hurwitzT := by
   constructor <;> simp [hurwitzT, qNorm2, qDot] <;> grind
 
 #print axioms energy_deficit_eq_disagreement
+#print axioms energy_deficit_eq_diff_norm2
+#print axioms energy_deficit_nonneg
+#print axioms dot_totalP_eq
 #print axioms nbody_mass2_eq_total_disagreement
+#print axioms sForce_pureIm
 #print axioms sForce_antisymm
+#print axioms sForce_conserves_pair_P
 #print axioms sForce_conserves_pair_E
 #print axioms sForce_transfers_energy_witness
 #print axioms sForce_agree_zero
 #print axioms sForce_rest_clock
 #print axioms sForce_boosted_lorentz_clock
 #print axioms sForce_collision_straight
+#print axioms sumQ_all_zero
+#print axioms sumQ_map_add
+#print axioms sumR_all_zero
+#print axioms sumR_map_add
+#print axioms qDot_sumQ_eq_sumR
 #print axioms smooth_nbody_conserves_P
 #print axioms smooth_nbody_conserves_total_E
 #print axioms cancel_preserves_bagSum

@@ -1,10 +1,9 @@
-import Kernel.Algebra
+import Kernel.Tactic
 
 /-!
 # BSDQuaternion — Exact `B_{11, ∞}` Quaternion Brandt Module & `E_{11}` Bridge
 
-Pure Lean 4.34.1 core (zero Mathlib, `set_option autoImplicit false`, zero `sorry`),
-connecting the quaternion foundation of `ToN` (`Kernel.Algebra`) directly to the
+Pure Lean 4.34.1 core, connecting the quaternion foundation of `ToN` (`Kernel.Algebra`) directly to the
 smallest-conductor elliptic curve `E_{11} : y² + y = x³ − x² − 10x − 20` (11a1, rank 0):
 
 1. Exact definite quaternion algebra `B_{11, ∞} = (-1, -11)_ℚ`:
@@ -29,43 +28,16 @@ set_option autoImplicit false
 
 namespace BSDQuaternion
 
-private theorem rat_sq_nonneg (x : Rat) : 0 ≤ x * x := by
-  by_cases h : 0 ≤ x
-  · exact Rat.mul_nonneg h h
-  · have hneg : 0 ≤ -x := by grind
-    have hmul : 0 ≤ (-x) * (-x) := Rat.mul_nonneg hneg hneg
-    have heq : (-x) * (-x) = x * x := by grind
-    rw [← heq]
-    exact hmul
-
-private theorem int_sq_nonneg (x : Int) : 0 ≤ x * x := by
-  by_cases h : 0 ≤ x
-  · exact Int.mul_nonneg h h
-  · have hneg : 0 ≤ -x := by omega
-    have hmul : 0 ≤ (-x) * (-x) := Int.mul_nonneg hneg hneg
-    have heq : (-x) * (-x) = x * x := by grind
-    rw [← heq]
-    exact hmul
-
 private theorem int_abs_le_of_sq_lt {x k : Int} (hk : 0 ≤ k)
     (h : x * x < (k + 1) * (k + 1)) : -k ≤ x ∧ x ≤ k := by
-  constructor
-  · by_cases hlt : x < -k
-    · have h1 : k + 1 ≤ -x := by omega
-      have h2 : (k + 1) * (k + 1) ≤ (-x) * (-x) := by
-        have hpos : 0 ≤ k + 1 := by omega
-        have := Int.mul_le_mul h1 h1 hpos (by omega)
-        exact this
-      have h3 : (-x) * (-x) = x * x := by grind
+  have upper (u : Int) (hu : u * u = x * x) : u ≤ k := by
+    by_cases hle : u ≤ k
+    · exact hle
+    · have hsq := Int.mul_self_le_mul_self (a := k + 1) (b := u) (by omega) (by omega)
       omega
-    · omega
-  · by_cases hgt : k < x
-    · have h1 : k + 1 ≤ x := by omega
-      have h2 : (k + 1) * (k + 1) ≤ x * x := by
-        have hpos : 0 ≤ k + 1 := by omega
-        exact Int.mul_le_mul h1 h1 hpos (by omega)
-      omega
-    · omega
+  have hx := upper x rfl
+  have hn := upper (-x) (Int.neg_mul_neg x x)
+  omega
 
 /-! ## 1. Definite Quaternion Algebra `B_{11, ∞} = (-1, -11)_ℚ` -/
 
@@ -81,16 +53,16 @@ structure Quat11 where
 def q11Add (x y : Quat11) : Quat11 :=
   ⟨x.a + y.a, x.b + y.b, x.c + y.c, x.d + y.d⟩
 
-def q11Mul (x y : Quat11) : Quat11 :=
+@[ton_unfold] def q11Mul (x y : Quat11) : Quat11 :=
   ⟨x.a * y.a - x.b * y.b - 11 * x.c * y.c - 11 * x.d * y.d,
    x.a * y.b + x.b * y.a + 11 * x.c * y.d - 11 * x.d * y.c,
    x.a * y.c - x.b * y.d + x.c * y.a + x.d * y.b,
    x.a * y.d + x.b * y.c - x.c * y.b + x.d * y.a⟩
 
-def q11Conj (x : Quat11) : Quat11 :=
+@[ton_unfold] def q11Conj (x : Quat11) : Quat11 :=
   ⟨x.a, -x.b, -x.c, -x.d⟩
 
-def q11Norm (x : Quat11) : Rat :=
+@[ton_unfold] def q11Norm (x : Quat11) : Rat :=
   x.a * x.a + x.b * x.b + 11 * x.c * x.c + 11 * x.d * x.d
 
 def q11Trace (x : Quat11) : Rat := 2 * x.a
@@ -105,50 +77,53 @@ theorem q11_noncomm :
 
 /-- Positive-definiteness of the reduced norm on `B_{11, ∞}`. -/
 theorem q11Norm_nonneg (x : Quat11) : 0 ≤ q11Norm x := by
-  unfold q11Norm
-  have ha : 0 ≤ x.a * x.a := rat_sq_nonneg x.a
-  have hb : 0 ≤ x.b * x.b := rat_sq_nonneg x.b
-  have hc : 0 ≤ x.c * x.c := rat_sq_nonneg x.c
-  have hd : 0 ≤ x.d * x.d := rat_sq_nonneg x.d
-  grind
+  ton_nonneg
 
 /-- Exact multiplicativity `N(x · y) = N(x) · N(y)` in `B_{11, ∞}`. -/
 theorem q11Norm_mul (x y : Quat11) :
     q11Norm (q11Mul x y) = q11Norm x * q11Norm y := by
-  unfold q11Norm q11Mul
-  grind
+  ton_prove
 
 /-- Conjugation preserves the reduced norm. -/
 theorem q11Norm_conj (x : Quat11) : q11Norm (q11Conj x) = q11Norm x := by
-  unfold q11Norm q11Conj
-  grind
+  ton_prove
 
 /-- `x · x̄ = N(x) · 1` in `B_{11, ∞}`. -/
 theorem q11Mul_conj (x : Quat11) :
     q11Mul x (q11Conj x) = ⟨q11Norm x, 0, 0, 0⟩ := by
-  unfold q11Mul q11Conj q11Norm
-  ext <;> grind
+  ext <;> ton_prove
 
 /-! ## 2. Two Maximal Orders `O₁`, `O₂`, Exact Sum-of-Squares Boxes, and Eichler's Mass Formula -/
 
 /-- Norm form of maximal order `O₁ = ℤ + ℤi + ℤ(1+j)/2 + ℤ(i+k)/2` (discriminant `11²`, 4 units). -/
-def Q1 (x y z w : Int) : Int :=
+@[ton_unfold] def Q1 (x y z w : Int) : Int :=
   x * x + x * z + 3 * z * z + y * y + y * w + 3 * w * w
 
 /-- Norm form of maximal order `O₂` in `B_{11, ∞}` (discriminant `11²`, 6 units). -/
-def Q2 (x y z w : Int) : Int :=
+@[ton_unfold] def Q2 (x y z w : Int) : Int :=
   x * x + x * y + y * y + x * z + y * w + 4 * z * z - 4 * z * w + 4 * w * w
 
+law Q1_nonneg (x y z w : Int) : 0 ≤ Q1 x y z w
+law Q2_nonneg (x y z w : Int) : 0 ≤ Q2 x y z w
+
+/-- Sharp bounds on each coordinate square in terms of the first norm form. -/
+law Q1_coordinate_bounds (x y z w : Int) :
+    12 * Q1 x y z w ≥ 11 * (x * x) ∧ 12 * Q1 x y z w ≥ 11 * (y * y) ∧
+    4 * Q1 x y z w ≥ 11 * (z * z) ∧ 4 * Q1 x y z w ≥ 11 * (w * w)
+
+/-- Sharp bounds on each coordinate square in terms of the second norm form. -/
+law Q2_coordinate_bounds (x y z w : Int) :
+    16 * Q2 x y z w ≥ 11 * (x * x) ∧ 16 * Q2 x y z w ≥ 11 * (y * y) ∧
+    12 * Q2 x y z w ≥ 33 * (z * z) ∧ 12 * Q2 x y z w ≥ 33 * (w * w)
+
 /-- Embedding of `O₁` integer coordinates `(x, y, z, w)` directly into `B_{11, ∞}`. -/
-def embedO1 (x y z w : Int) : Quat11 :=
+@[ton_unfold] def embedO1 (x y z w : Int) : Quat11 :=
   ⟨(2 * x + z : Rat) / 2, (2 * y + w : Rat) / 2, (z : Rat) / 2, (w : Rat) / 2⟩
 
 /-- `Q1` is literally the exact reduced norm `q11Norm` restricted to the maximal order `O₁`. -/
 theorem q11Norm_embedO1 (x y z w : Int) :
     q11Norm (embedO1 x y z w) = (Q1 x y z w : Rat) := by
-  unfold q11Norm embedO1 Q1
-  push_cast
-  grind
+  ton_prove
 
 /-- Exact closure of `O₁` under quaternion multiplication (verified on all basis pairs). -/
 theorem O1_basis_closed :
@@ -167,14 +142,13 @@ theorem O1_basis_closed :
 
 /-- Eichler's Mass Formula for `B_{11, ∞}`: `1/|O₁×| + 1/|O₂×| = (11 − 1)/24 = 5/12`. -/
 theorem eichler_mass_11 : (1 : Rat) / 4 + 1 / 6 = (11 - 1 : Rat) / 24 := by
-  grind
+  ton_prove
 
 /-- Exact sum-of-squares decomposition for `4 Q1`. -/
 theorem Q1_four_mul (x y z w : Int) :
     4 * Q1 x y z w = (2 * x + z) * (2 * x + z) + 11 * (z * z) +
                      (2 * y + w) * (2 * y + w) + 11 * (w * w) := by
-  unfold Q1
-  grind
+  ton_prove
 
 /-- Exact sum-of-squares decomposition for `12 Q2`. -/
 theorem Q2_twelve_mul (x y z w : Int) :
@@ -182,37 +156,28 @@ theorem Q2_twelve_mul (x y z w : Int) :
                       (3 * y + 2 * w - z) * (3 * y + 2 * w - z) +
                       11 * ((2 * z - w) * (2 * z - w)) +
                       33 * (w * w) := by
-  unfold Q2
-  grind
+  ton_prove
 
 /-- **Proved exhaustive `ℤ⁴` box for `Q1 ≤ 5`:**
     every `(x, y, z, w) ∈ ℤ⁴` with `Q1 ≤ 5` lies in `[-2..2]² × [-1..1]²`. -/
 theorem Q1_box_le5 (x y z w : Int) (h : Q1 x y z w ≤ 5) :
     -2 ≤ x ∧ x ≤ 2 ∧ -2 ≤ y ∧ y ≤ 2 ∧ -1 ≤ z ∧ z ≤ 1 ∧ -1 ≤ w ∧ w ≤ 1 := by
-  have h4 := Q1_four_mul x y z w
-  have ha := int_sq_nonneg (2 * x + z)
-  have hb := int_sq_nonneg (2 * y + w)
-  have hc := int_sq_nonneg z
-  have hd := int_sq_nonneg w
-  have hz := int_abs_le_of_sq_lt (k := 1) (by omega) (by omega : z * z < (1 + 1) * (1 + 1))
-  have hw := int_abs_le_of_sq_lt (k := 1) (by omega) (by omega : w * w < (1 + 1) * (1 + 1))
-  have hxz := int_abs_le_of_sq_lt (k := 4) (by omega) (by omega : (2 * x + z) * (2 * x + z) < (4 + 1) * (4 + 1))
-  have hyw := int_abs_le_of_sq_lt (k := 4) (by omega) (by omega : (2 * y + w) * (2 * y + w) < (4 + 1) * (4 + 1))
-  omega
+  obtain ⟨hx, hy, hz, hw⟩ := Q1_coordinate_bounds x y z w
+  have bx := int_abs_le_of_sq_lt (x := x) (k := 2) (by decide) (by omega)
+  have by_ := int_abs_le_of_sq_lt (x := y) (k := 2) (by decide) (by omega)
+  have bz := int_abs_le_of_sq_lt (x := z) (k := 1) (by decide) (by omega)
+  have bw := int_abs_le_of_sq_lt (x := w) (k := 1) (by decide) (by omega)
+  exact ⟨bx.1, bx.2, by_.1, by_.2, bz.1, bz.2, bw⟩
 
 /-- **Proved exhaustive `ℤ⁴` box for `Q2 ≤ 5`:**
     every `(x, y, z, w) ∈ ℤ⁴` with `Q2 ≤ 5` lies in `[-4..4] × [-3..3] × [-1..1]²`. -/
 theorem Q2_box_le5 (x y z w : Int) (h : Q2 x y z w ≤ 5) :
     -4 ≤ x ∧ x ≤ 4 ∧ -3 ≤ y ∧ y ≤ 3 ∧ -1 ≤ z ∧ z ≤ 1 ∧ -1 ≤ w ∧ w ≤ 1 := by
-  have h12 := Q2_twelve_mul x y z w
-  have ha := int_sq_nonneg (2 * x + y + z)
-  have hb := int_sq_nonneg (3 * y + 2 * w - z)
-  have hc := int_sq_nonneg (2 * z - w)
-  have hd := int_sq_nonneg w
-  have hw := int_abs_le_of_sq_lt (k := 1) (by omega) (by omega : w * w < (1 + 1) * (1 + 1))
-  have hzw := int_abs_le_of_sq_lt (k := 2) (by omega) (by omega : (2 * z - w) * (2 * z - w) < (2 + 1) * (2 + 1))
-  have hy := int_abs_le_of_sq_lt (k := 7) (by omega) (by omega : (3 * y + 2 * w - z) * (3 * y + 2 * w - z) < (7 + 1) * (7 + 1))
-  have hx := int_abs_le_of_sq_lt (k := 4) (by omega) (by omega : (2 * x + y + z) * (2 * x + y + z) < (4 + 1) * (4 + 1))
+  obtain ⟨hx, hy, hz, hw⟩ := Q2_coordinate_bounds x y z w
+  have bx := int_abs_le_of_sq_lt (x := x) (k := 2) (by decide) (by omega)
+  have by_ := int_abs_le_of_sq_lt (x := y) (k := 2) (by decide) (by omega)
+  have bz := int_abs_le_of_sq_lt (x := z) (k := 1) (by decide) (by omega)
+  have bw := int_abs_le_of_sq_lt (x := w) (k := 1) (by decide) (by omega)
   omega
 
 /-! ## 3. Exact `2 × 2` Brandt Matrices of `B_{11, ∞}` -/
@@ -239,7 +204,9 @@ def matVec (A : Mat2) (v : Vec2) : Vec2 :=
 def vecScale (c : Int) (v : Vec2) : Vec2 := ⟨c * v.v0, c * v.v1⟩
 
 /-- Mass inner product `⟨u, v⟩_{W⁻¹} = (1/2) u₀ v₀ + (1/3) u₁ v₁` (scaled by 6: `3 u₀ v₀ + 2 u₁ v₁`). -/
-def massDot6 (u v : Vec2) : Int := 3 * u.v0 * v.v0 + 2 * u.v1 * v.v1
+@[ton_unfold] def massDot6 (u v : Vec2) : Int := 3 * u.v0 * v.v0 + 2 * u.v1 * v.v1
+
+law massDot6_nonneg (v : Vec2) : 0 ≤ massDot6 v v
 
 /-- Exact `2 × 2` Brandt matrices `B(2), B(3), B(5), B(7), B(11)` of `B_{11, ∞}`. -/
 def B2  : Mat2 := ⟨1, 2, 3, 0⟩
@@ -385,6 +352,7 @@ theorem gross_period_D_neg4_witness :
 
 end BSDQuaternion
 
+#print axioms BSDQuaternion.int_abs_le_of_sq_lt
 #print axioms BSDQuaternion.q11_noncomm
 #print axioms BSDQuaternion.q11Norm_nonneg
 #print axioms BSDQuaternion.q11Norm_mul
@@ -395,6 +363,11 @@ end BSDQuaternion
 #print axioms BSDQuaternion.eichler_mass_11
 #print axioms BSDQuaternion.Q1_four_mul
 #print axioms BSDQuaternion.Q2_twelve_mul
+#print axioms BSDQuaternion.Q1_nonneg
+#print axioms BSDQuaternion.Q2_nonneg
+#print axioms BSDQuaternion.Q1_coordinate_bounds
+#print axioms BSDQuaternion.Q2_coordinate_bounds
+#print axioms BSDQuaternion.massDot6_nonneg
 #print axioms BSDQuaternion.Q1_box_le5
 #print axioms BSDQuaternion.Q2_box_le5
 #print axioms BSDQuaternion.cusp_orthog_eisen
