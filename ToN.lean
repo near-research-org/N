@@ -15,7 +15,6 @@ import ToN.TwistedLattices
 import ToN.LFunctions
 import ToN.AnalyticL
 import ToN.DirichletAnalysis
-import ToN.Zeta
 import ToN.Curves
 import ToN.Shimura
 import ToN.TraceFormula

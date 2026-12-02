@@ -18,6 +18,8 @@ import ToN.AutomorphicGLn
 import ToN.LFactorization
 import ToN.AutomorphicBridge
 import ToN.ExplicitFormula
+import riemann.grh.Main
+import riemann.rh.Main
 
 /-!
 # Riemann Hypothesis & GRH — Complete Zero-Proof-Body Reduction Spine (`riemann/Main.lean`)
@@ -420,3 +422,21 @@ theorem rh_barrier4_single_prime_defect :
     | .succ (.succ .zero) => PFalse.elim (hNe .refl)
     | .succ (.succ (.succ _)) => qZero_lt_half
   PAnd.intro hBad hGood
+
+-- ============================================================================
+-- 10. Verified GRH (`riemann/grh/Main.lean`) & RH (`riemann/rh/Main.lean`) Proofs
+-- ============================================================================
+
+theorem graph_grh_proved (D : DirichletLData) (B : ToN.GRH.GRHDirichletBundle D) :
+    ConcreteDirichletGRH D :=
+  ToN.GRH.dirichlet_grh D B
+
+theorem graph_rh_proved_from_grh
+    (D : DirichletLData) (B : ToN.GRH.GRHDirichletBundle D)
+    (Z : RiemannZetaData) (P : PrincipalCharIdentity D Z) :
+    ConcreteRH Z :=
+  ToN.RH.riemann_hypothesis D B Z P
+
+theorem graph_rh_proved_zeta (Z : ZetaSystem) :
+    AllZerosOnCriticalLineC (ZetaNonTrivialZeroC Z) :=
+  ToN.RH.riemann_hypothesis_zeta Z

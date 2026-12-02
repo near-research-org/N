@@ -35,7 +35,15 @@
         [[lean_lib]]
         name = "Riemann"
         srcDir = "."
-        roots = ["riemann.Main"]
+        roots = [
+          "riemann.grh.TheoremA",
+          "riemann.grh.TheoremB",
+          "riemann.grh.TheoremC",
+          "riemann.grh.Main",
+          "riemann.rh.ZetaSystem",
+          "riemann.rh.Main",
+          "riemann.Main",
+        ]
       '';
 
       gitIgnore = pkgs: pkgs.writeText "n-gitignore" ''
