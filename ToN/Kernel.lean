@@ -173,6 +173,10 @@ initialize registerBuiltinAttribute {
 private def tryClosePEqRefl (mvarId : MVarId) (target : Expr) : MetaM Bool := do
   if target.isAppOfArity ``ToN.PEq 3 then
     let args := target.getAppArgs
+    -- Never waste heartbeats trying to reduce symbolic `qLeDec` to a `Bool` literal
+    if (args[1]!.isAppOf ``ToN.qLeDec || args[2]!.isAppOf ``ToN.qLeDec) &&
+       (args[1]!.hasFVar || args[2]!.hasFVar) then
+      return false
     if ← isDefEq args[1]! args[2]! then
       let u ← getLevel args[0]!
       let pf := mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!
@@ -191,23 +195,49 @@ private def tryCloseFromContext (mvarId : MVarId) (target : Expr) : MetaM Bool :
   for ldecl in lctx do
     if ldecl.isImplementationDetail then continue
     let ltype ← instantiateMVars ldecl.type
-    if ← isDefEq ltype target then
+    if ← withTransparency .instances (isDefEq ltype target) then
       mvarId.assign ldecl.toExpr
       return true
-    let ltypeW ← whnf ltype
-    if ltypeW.isConstOf ``ToN.PFalse then
+    if ltype.isConstOf ``ToN.PFalse then
       mvarId.assign (mkApp2 (mkConst ``ToN.PFalse.elim) target ldecl.toExpr)
       return true
   return false
 
-/-- Apply a candidate rule expression (`fn : ∀ ..., concl`) to `mvarId`, returning unassigned
-    `Prop` subgoals if unification succeeds and no unconstrained non-`Prop` metavariables remain. -/
+/-- Match remaining `Prop` metavariables against local hypotheses (backtracking),
+    which resolves intermediate non-`Prop` parameters (e.g. `d`, `h_main`, `detG0`, `y`)
+    automatically from hypotheses in scope! -/
+private partial def matchPropPremisesFromCtx (propMvars : Array MVarId) (idx : Nat) :
+    MetaM (Option (Array MVarId)) := do
+  if idx >= propMvars.size then
+    return some #[]
+  let mId := propMvars[idx]!
+  if ← mId.isAssigned then
+    return ← matchPropPremisesFromCtx propMvars (idx + 1)
+  let mvType ← instantiateMVars (← mId.getType)
+  let lctx ← getLCtx
+  for ldecl in lctx do
+    if ldecl.isImplementationDetail then continue
+    let s ← saveState
+    let ltype ← instantiateMVars ldecl.type
+    if ← withTransparency .instances (isDefEq ltype mvType) then
+      mId.assign ldecl.toExpr
+      match ← matchPropPremisesFromCtx propMvars (idx + 1) with
+      | some rest => return some rest
+      | none => restoreState s
+    else
+      restoreState s
+  match ← matchPropPremisesFromCtx propMvars (idx + 1) with
+  | some rest => return some (#[mId] ++ rest)
+  | none => return none
+
+/-- Apply a candidate rule expression (`fn : ∀ ..., concl`) to `mvarId`, matching
+    `Prop` premises against local hypotheses to pin intermediate variables, and returning
+    any remaining unassigned `Prop` subgoals. -/
 private def tryMatchRule (mvarId : MVarId) (target : Expr) (fn : Expr) (fnType : Expr) :
     MetaM (Option (Array MVarId)) := do
   let (mvars, binderInfos, concl) ← forallMetaTelescope fnType
-  if !(← isDefEq concl target) then
+  if !(← withTransparency .instances (isDefEq concl target)) then
     return none
-  -- Synthesize typeclass instances first so dependent args resolve cleanly
   for i in [:mvars.size] do
     if binderInfos[i]! == .instImplicit then
       let mv := mvars[i]!
@@ -216,19 +246,33 @@ private def tryMatchRule (mvarId : MVarId) (target : Expr) (fn : Expr) (fnType :
         match ← trySynthInstance mvType with
         | .some inst => mv.mvarId!.assign inst
         | _ => return none
-  -- Collect remaining unassigned subgoals; reject unconstrained non-Prop metavariables
-  let mut subgoals : Array MVarId := #[]
+  let mut propPremises : Array MVarId := #[]
   for mv in mvars do
     let mId := mv.mvarId!
     if !(← mId.isAssigned) then
       let mvType ← instantiateMVars (← mId.getType)
       if ← isProp mvType then
-        subgoals := subgoals.push mId
-      else
+        propPremises := propPremises.push mId
+  let some subgoals ← matchPropPremisesFromCtx propPremises 0 | return none
+  for i in [:mvars.size] do
+    let mId := mvars[i]!.mvarId!
+    if !(← mId.isAssigned) then
+      let mvType ← instantiateMVars (← mId.getType)
+      if binderInfos[i]! == .instImplicit then
+        match ← trySynthInstance mvType with
+        | .some inst => mId.assign inst
+        | _ => return none
+      else if !(← isProp mvType) then
         return none
   let pf ← instantiateMVars (mkAppN fn mvars)
   mvarId.assign pf
   return some subgoals
+
+/-- Only unfold thin Kernel Law/logic wrappers in step 8 (never explode symbolic `Q`/`N` algebra). -/
+private def isUnfoldableWrapper (e : Expr) : Bool :=
+  e.isAppOf ``ToN.PNot || e.isAppOf ``ToN.Equilibrium || e.isAppOf ``ToN.Flow ||
+  e.isAppOf ``ToN.OppFlow || e.isAppOf ``ToN.StrictFlow || e.isAppOf ``ToN.StrictOppFlow ||
+  e.isAppOf ``ToN.NoFlow || e.isAppOf ``ToN.NoOppFlow || e.isAppOf ``ToN.Apart
 
 /-- Built-in immutable rules of the Law of Time (`ToN/Kernel/Time.lean`).
     No stdlib category can override or tamper with these governing laws. -/
@@ -341,19 +385,20 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) : MetaM Bool :=
         catch _ => pure ()
         restoreState s
 
-    -- 8. Unfold head definition (`whnf`) once and retry
-    let targetW ← whnf target
-    if targetW != target then
-      if ← tryClosePTrue mvarId targetW then return true
-      if ← tryClosePEqRefl mvarId targetW then return true
-      if targetW.isForall then
+    -- 8. Unfold thin Kernel Law/logic wrapper (`whnf`) once and retry
+    if isUnfoldableWrapper target then
+      let targetW ← whnf target
+      if targetW != target then
+        if ← tryClosePTrue mvarId targetW then return true
+        if ← tryClosePEqRefl mvarId targetW then return true
+        if targetW.isForall then
+          let mvarId' ← mvarId.change targetW
+          let (_, mvarId'') ← mvarId'.intro1
+          return ← solveGoal (depth - 1) mvarId''
+        let s ← saveState
         let mvarId' ← mvarId.change targetW
-        let (_, mvarId'') ← mvarId'.intro1
-        return ← solveGoal (depth - 1) mvarId''
-      let s ← saveState
-      let mvarId' ← mvarId.change targetW
-      if ← solveGoal (depth - 1) mvarId' then return true
-      restoreState s
+        if ← solveGoal (depth - 1) mvarId' then return true
+        restoreState s
 
     return false
 
@@ -366,7 +411,7 @@ private def elabTonClaim (id : Ident) (binders : Array (TSyntax `Lean.Parser.Ter
       Term.synthesizeSyntheticMVarsNoPostponing
       let target ← instantiateMVars target
       let mvar ← mkFreshExprSyntheticOpaqueMVar target
-      let solved ← solveGoal 8 mvar.mvarId!
+      let solved ← solveGoal 5 mvar.mvarId!
       if !solved then
         throwError "Equilibrium Engine could not discharge `{id.getId}` of type:{indentExpr target}"
       let pf ← instantiateMVars mvar
@@ -381,6 +426,10 @@ private def elabTonClaim (id : Ident) (binders : Array (TSyntax `Lean.Parser.Ter
         type := fullType
         value := fullVal
       }
+      -- Record each hypothesis actually used in the synthesized proof so Lean's linter stays exact
+      for fv in fvars do
+        if pf.containsFVar fv.fvarId! then
+          Term.addTermInfo' id fv
       if registerRule then
         modifyEnv fun env => tonRulesExt.addEntry env declName
 
