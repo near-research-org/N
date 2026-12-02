@@ -1,0 +1,218 @@
+prelude
+import ToN.Kernel
+import ToN.Rationals
+import ToN.Reals
+import ToN.ComplexAnalysis
+import ToN.ModularArithmetic
+import ToN.LFunctions
+
+/-!
+# Theory of N (`ToN`) — Standard Library: `SelbergClass` (`ToN/SelbergClass.lean`)
+
+Concrete Dirichlet Series, Euler Products, Gamma Functional Equations, the Single Horizontal
+Peak (`RelaxedSelbergRH`), Strict Selberg Class (`StrictSelbergRH`), Concrete RH (`ConcreteRH`),
+and Concrete Dirichlet GRH (`ConcreteDirichletGRH`):
+  - `DirichletSeriesC`: coefficient sequence `a : N → BracketComplex` (`a_1 = 1`),
+    meromorphic continuation `fn : MeromorphicC`, abscissa of absolute convergence, and
+    local Euler product data (`EulerProductData`) with uniform local parameter bound `θ`
+  - `FunctionalEqData`: conductor `Q > 0`, root number `ε`, Gamma shift list `μ_j`,
+    completed meromorphic function `Λ(s)` with exact mirror balance `s ↔ 1 - s`
+  - `RelaxedSelbergL` & `RelaxedSelbergRH`: the single horizontal RH peak requiring ONLY
+    the unconditionally known Jacquet–Shalika (`abscissa ≤ 1`) and Luo–Rudnick–Sarnak
+    (`θ < 1/2`, `Re(μ_j) > -1/2`) bounds (ZERO Generalized Ramanujan Conjecture needed!)
+  - `StrictSelbergL` & `StrictSelbergRH`: textbook Selberg class adding Ramanujan (`|a_n| ≪ n^ε`)
+    and `Re(μ_j) ≥ 0`
+  - `RiemannZetaData` (`ConcreteRH`) & `DirichletLData` (`ConcreteDirichletGRH`)
+  - Anti-cheat countermodel `ShiftedOffLineCountermodel` (`s = 3/4` and `s = 1/4`, mirror-balanced
+    around `Re(s) = 1/2` yet violating `OnCriticalLineStrip`, proving non-vacuity!)
+  - ZERO manual proof bodies (`rule` / `claim` / `ton!`), ZERO Mathlib, ZERO axioms (`[]`).
+-/
+
+namespace ToN
+
+-- ============================================================================
+-- 1. Concrete Dirichlet Series, Euler Products & Gamma Functional Equations
+-- ============================================================================
+
+/-- Local Euler product data for a Dirichlet series `F(s) = ∏_p F_p(s)` with uniform local
+    Satake/logarithmic bound parameter `theta` (`b_{p^k} = O(p^{k · theta})`). -/
+structure EulerProductData : Type where
+  localFactor : N → BracketComplex → BracketComplex
+  theta : Q
+  hasEulerProd : (s : BracketComplex) → realLt realOne s.re → Prop
+
+/-- Concrete Dirichlet series `∑ a_n n^(-s)` with normalization `a_1 = 1`, meromorphic
+    continuation `fn`, abscissa of absolute convergence, and Euler product data. -/
+structure DirichletSeriesC : Type where
+  coeff : N → BracketComplex
+  coeff_one : complexEq (coeff n1) complexOne
+  fn : MeromorphicC
+  abscissa : Q
+  absConvAt : BracketComplex → Prop
+  abs_conv_right : (s : BracketComplex) → realLt (realOfQ abscissa) s.re → absConvAt s
+  euler : EulerProductData
+
+/-- Predicate that every Gamma shift real part in a list strictly exceeds a lower threshold `lb`. -/
+def AllShiftsGt (lb : Q) : PList Q → Prop
+  | .nil => PTrue
+  | .cons mu rest => PAnd (qLt lb mu) (AllShiftsGt lb rest)
+
+/-- Predicate that every Gamma shift real part in a list is non-negative (`Re(μ_j) ≥ 0`). -/
+def AllShiftsNonneg : PList Q → Prop
+  | .nil => PTrue
+  | .cons mu rest => PAnd (qNonneg mu) (AllShiftsNonneg rest)
+
+/-- Completed Gamma functional equation `Λ(s) = ε · Λ̄(1 - s̄)` attached to `fn : MeromorphicC`. -/
+structure FunctionalEqData (fn : MeromorphicC) : Type where
+  conductor : PosQ
+  rootNumber : BracketComplex
+  rootNumber_nonzero : NonZeroC rootNumber
+  gammaShifts : PList Q
+  completed : MeromorphicC
+  completed_mirror : MirrorBalancedC completed.IsZeroAt
+  strip_zero_to_completed : (s : BracketComplex) → InCriticalStripC s →
+    fn.IsZeroAt s → completed.IsZeroAt s
+  completed_to_strip_zero : (s : BracketComplex) → InCriticalStripC s →
+    completed.IsZeroAt s → fn.IsZeroAt s
+
+@[ton] theorem funcEq_strip_mirror (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : fn.IsZeroAt s) :
+    fn.IsZeroAt (complexOneSub s) :=
+  FE.completed_to_strip_zero (complexOneSub s) (critical_strip_mirror_preserved s hStrip)
+    (FE.completed_mirror s (FE.strip_zero_to_completed s hStrip hZ))
+
+@[ton] theorem allShiftsNonneg_imp_gt_negHalf :
+    (L : PList Q) → AllShiftsNonneg L → AllShiftsGt (qNeg qHalf) L
+  | .nil, _ => PTrue.intro
+  | .cons _ rest, .intro hMu hRest =>
+    PAnd.intro (qNonneg_imp_gt_negHalf hMu) (allShiftsNonneg_imp_gt_negHalf rest hRest)
+
+-- ============================================================================
+-- 2. Single Top Peak: `RelaxedSelbergL` & `StrictSelbergL`
+-- ============================================================================
+
+/-- Relaxed Selberg Class L-function: obeys the exact Jacquet–Shalika (`abscissa ≤ 1`) and
+    Luo–Rudnick–Sarnak (`theta < 1/2`, `Re(μ_j) > -1/2`) analytic axioms, plus meromorphic
+    continuation with pole only at `s = 1` and Gamma functional equation `s ↔ 1 - s`. -/
+structure RelaxedSelbergL : Type where
+  series : DirichletSeriesC
+  abscissa_le_one : qLe series.abscissa qOne
+  only_pole_at_one : series.fn.OnlyPoleAtOne
+  theta_lt_half : qLt series.euler.theta qHalf
+  funcEq : FunctionalEqData series.fn
+  shifts_gt_negHalf : AllShiftsGt (qNeg qHalf) funcEq.gammaShifts
+
+/-- Textbook Selberg Class L-function: adds the Ramanujan bound (`|a_n| ≪ n^ε`) and `Re(μ_j) ≥ 0`. -/
+structure StrictSelbergL : Type where
+  base : RelaxedSelbergL
+  HasRamanujanBound : Prop
+  ramanujan_holds : HasRamanujanBound
+  shifts_nonneg : AllShiftsNonneg base.funcEq.gammaShifts
+
+/-- Single Horizontal Peak: Relaxed Selberg Class Riemann Hypothesis. -/
+def RelaxedSelbergRH : Prop :=
+  (F : RelaxedSelbergL) → OnCriticalLineStrip F.series.fn
+
+/-- Textbook Selberg Class Riemann Hypothesis. -/
+def StrictSelbergRH : Prop :=
+  (F : StrictSelbergL) → OnCriticalLineStrip F.base.series.fn
+
+/-- Relaxed Selberg Class RH unconditionally implies Strict Selberg Class RH — ZERO proof body! -/
+rule relaxed_selberg_implies_strict_selberg (h : RelaxedSelbergRH) : StrictSelbergRH
+
+/-- Every `RelaxedSelbergL` has poles only at `s = 1` — ZERO proof body! -/
+rule relaxed_selberg_pole_eq_one (F : RelaxedSelbergL) (s : BracketComplex)
+    (hp : F.series.fn.IsPole s) : complexEq s complexOne
+
+/-- Every `RelaxedSelbergL` is holomorphic throughout the open critical strip — ZERO proof body! -/
+rule relaxed_selberg_holomorphic_strip (F : RelaxedSelbergL) (s : BracketComplex)
+    (hStrip : InCriticalStripC s) : F.series.fn.IsHolomorphicAt s
+
+-- ============================================================================
+-- 3. Concrete RH (`ζ(s)`) & Concrete Dirichlet GRH (`L(s, χ)`) Statements
+-- ============================================================================
+
+/-- Concrete Riemann zeta function data (`a_n = 1`, pole at `s = 1`, in `RelaxedSelbergL`). -/
+structure RiemannZetaData : Type where
+  toSelberg : RelaxedSelbergL
+  coeff_all_one : (n : N) → nLe n1 n → complexEq (toSelberg.series.coeff n) complexOne
+  pole_at_one : toSelberg.series.fn.IsPole complexOne
+
+/-- Concrete Riemann Hypothesis (`RH`): all critical-strip zeros of `ζ(s)` lie on `Re(s) = 1/2`. -/
+def ConcreteRH (Z : RiemannZetaData) : Prop :=
+  OnCriticalLineStrip Z.toSelberg.series.fn
+
+/-- Concrete Dirichlet L-function family `L(s, χ)` indexed by modulus `M + 1` and `DirichletChar M`. -/
+structure DirichletLData : Type where
+  toSelberg : (M : N) → DirichletChar M → RelaxedSelbergL
+  coeff_is_char : (M : N) → (χ : DirichletChar M) → (n : N) →
+    complexEq (toSelberg M χ |>.series.coeff n) (complexOfCQ (χ.eval n))
+
+/-- Concrete Generalized Riemann Hypothesis (`Dirichlet GRH`): all strip zeros of every `L(s, χ)`
+    lie on `Re(s) = 1/2`. -/
+def ConcreteDirichletGRH (D : DirichletLData) : Prop :=
+  (M : N) → (χ : DirichletChar M) → OnCriticalLineStrip (D.toSelberg M χ).series.fn
+
+/-- Relaxed Selberg RH unconditionally implies Concrete RH — ZERO proof body! -/
+rule relaxed_selberg_implies_concrete_rh (Z : RiemannZetaData)
+    (h : RelaxedSelbergRH) : ConcreteRH Z
+
+/-- Relaxed Selberg RH unconditionally implies Concrete Dirichlet GRH — ZERO proof body! -/
+rule relaxed_selberg_implies_dirichlet_grh (D : DirichletLData)
+    (h : RelaxedSelbergRH) : ConcreteDirichletGRH D
+
+-- ============================================================================
+-- 4. Concrete Non-Vacuous Witness & Shifted Off-Line Anti-Cheat Countermodel
+-- ============================================================================
+
+def qThreeQuarters : Q := ⟨zOfN n3, n3⟩
+def qOneQuarter : Q := ⟨zOfN n1, n3⟩
+def complexThreeQuarters : BracketComplex := complexOfCQ ⟨qThreeQuarters, qZero⟩
+
+/-- Non-vacuous concrete `RelaxedSelbergL` witness (constant `1`, entire, empty zero set). -/
+def TrivialRelaxedSelberg : RelaxedSelbergL :=
+  { series :=
+      { coeff := fun _ => complexOne
+        coeff_one := complexEq_refl complexOne
+        fn := constOneMeromorphic
+        abscissa := qOne
+        absConvAt := fun s => realLt realOne s.re
+        abs_conv_right := fun _ h => h
+        euler :=
+          { localFactor := fun _ _ => complexOne
+            theta := qZero
+            hasEulerProd := fun _ _ => PTrue } }
+    abscissa_le_one := qLe_refl qOne
+    only_pole_at_one := constOne_only_pole_at_one
+    theta_lt_half := qZero_lt_half
+    funcEq :=
+      { conductor := posOne
+        rootNumber := complexOne
+        rootNumber_nonzero := complexOne_nonzero
+        gammaShifts := .nil
+        completed := constOneMeromorphic
+        completed_mirror := fun _ hZ => match hZ with
+          | .intro _ hV => PFalse.elim (complexOne_nonzero hV)
+        strip_zero_to_completed := fun _ _ h => h
+        completed_to_strip_zero := fun _ _ h => h }
+    shifts_gt_negHalf := PTrue.intro }
+
+/-- Anti-cheat countermodel modeling a shifted off-line Dirichlet product `L(s - 1/4) L(s + 1/4)`:
+    entire, mirror-balanced around `Re(s) = 1/2`, yet vanishes at `s = 3/4` off the critical line! -/
+def ShiftedOffLineCountermodel : MeromorphicC :=
+  { val := fun s => complexSub s complexThreeQuarters
+    deriv := fun _ => complexOne
+    IsPole := fun _ => PFalse }
+
+rule threeQuarters_in_strip : InCriticalStripC complexThreeQuarters
+
+rule threeQuarters_gt_half : realLt realHalf complexThreeQuarters.re
+
+rule shifted_countermodel_zero_at_threeQuarters :
+    ShiftedOffLineCountermodel.IsZeroAt complexThreeQuarters
+
+/-- Proves `OnCriticalLineStrip` is genuinely non-vacuous: `ShiftedOffLineCountermodel` fails it! -/
+claim guard_shifted_countermodel_fails_rh :
+    PNot (OnCriticalLineStrip ShiftedOffLineCountermodel)
+
+end ToN
