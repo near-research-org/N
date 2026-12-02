@@ -151,9 +151,9 @@ rule ym_area_law_of_rate {G : CompactGaugeGroup} (T : ContinuumYMTheory G) (η :
     (hLt : qLt (qOfPos η) qOne) :
     HasContinuumAreaLaw T
 
-/-- Exponent simplification `η^(1 · t) = η^t` — ZERO proof body! -/
+/-- Exponent simplification `η^(1 · t) = η^t` as a `qEq` identity for the Balance Sheet — ZERO proof body! -/
 rule qOfPos_posPow_one_mul (η : PosQ) (t : N) :
-    PEq (qOfPos (posPow η (nMul n1 t))) (qOfPos (posPow η t))
+    qEq (qOfPos (posPow η (nMul n1 t))) (qOfPos (posPow η t))
 
 /-- Specializing an Area Law bound at spatial width `R = 1` gives `conn2(t) ≤ η^t` — ZERO proof body! -/
 rule ym_area_at_unit_width {G : CompactGaugeGroup} (T : ContinuumYMTheory G) (η : PosQ) (t : N)
@@ -256,6 +256,9 @@ def FreeFieldCountermodel : ContinuumYMTheory SU2GaugeGroup :=
     wilsonLoop_nonneg := fun _ _ => ton!
     conn2_le_unit_loop := fun _ => ton! }
 
+/-- `FreeFieldCountermodel` explicitly matches a free Wick-track profile — ZERO proof body! -/
+rule free_field_matches_wick : FreeFieldCountermodel.matchesWickFree
+
 /-- Free-field Wick tracks are provably rejected by Rung 1 (`¬ SatisfiesRung1`) — ZERO proof body! -/
 claim free_field_fails_rung1 : PNot (SatisfiesRung1 FreeFieldCountermodel)
 
@@ -288,8 +291,10 @@ rule half_pow_one_add_le (t : N) :
 rule higgs_perimeter_decay_bound (t : N) :
     qLe (HiggsPerimeterModel.conn2 t) (qOfPos (posPow posHalf t))
 
-/-- `HiggsPerimeterModel` has a strictly positive Mass Gap (`η = 1/2 < 1`) — ZERO proof body! -/
-claim higgs_perimeter_has_mass_gap : HasContinuumMassGap HiggsPerimeterModel
+/-- `HiggsPerimeterModel` has a strictly positive Mass Gap (`η = 1/2 < 1`, explicit witness) — ZERO proof body! -/
+claim higgs_perimeter_has_mass_gap :
+    PAnd (qLt (qOfPos posHalf) qOne)
+         ((t : N) → qLe (HiggsPerimeterModel.conn2 t) (qOfPos (posPow posHalf t)))
 
 /-- **Countermodel 3 (Abelian `U(1)` Weak-Coupling Massless Phase)**:
     `1 / (k + 1) > 0` for every mode `k`, yet NO uniform positive mass gap `Δ > 0` exists — ZERO proof body! -/

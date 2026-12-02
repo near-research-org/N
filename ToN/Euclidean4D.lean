@@ -20,9 +20,9 @@ Time Reflection (`θ(t, x) = (-t, x) = -x̄`):
 
 namespace ToN
 
--- Directional Kernel HQ rules for the Equilibrium Engine (no symm/trans loops)
-attribute [ton] hNormSq_nonneg hNormSq_conj hNormSq_neg hNormSq_mul hNormSq_congr
-  hMul_one_left hMul_one_right hMul_sub_left hMul_sub_right
+-- Directional Kernel HQ rules for the Equilibrium Engine (pure 3-layer saturation)
+attribute [ton] hNormSq_conj hNormSq_neg hNormSq_mul hNormSq_congr
+  hMul_one_left hMul_one_right hMul_sub_left hMul_sub_right spinFrame_id_act
 
 -- ============================================================================
 -- 1. 4D `SO(4) = SU(2)_L × SU(2)_R` Action & OS Reflection on `HQ`
@@ -48,10 +48,6 @@ abbrev qDistSq (x y : HQ) : Q :=
 rule qRot4_diag_eq_spinFrame_act (g : SpinFrame) (x : HQ) :
     hEq (qRot4 g g x) (spinFrame_act g x)
 
-/-- Identity `SO(4)` rotation fixes every 4D point — ZERO proof body! -/
-rule qRot4_id (x : HQ) :
-    hEq (qRot4 spinFrame_id spinFrame_id x) x
-
 /-- Left unit-quaternion multiplication preserves 4D Euclidean norm squared — ZERO proof body! -/
 rule hNormSq_mul_unit_left (u x : HQ) (hu : qEq (hNormSq u) qOne) :
     qEq (hNormSq (hMul u x)) (hNormSq x)
@@ -63,14 +59,6 @@ rule hNormSq_mul_conj_unit_right (v x : HQ) (hv : qEq (hNormSq v) qOne) :
 /-- Chained `SO(4)` norm preservation (`‖y · v†‖² = ‖x‖²` whenever `‖y‖² = ‖x‖²` and `‖v‖² = 1`) — ZERO proof body! -/
 rule hNormSq_rot4_step (v x y : HQ) (hv : qEq (hNormSq v) qOne) (hy : qEq (hNormSq y) (hNormSq x)) :
     qEq (hNormSq (hMul y (hConj v))) (hNormSq x)
-
-/-- `qRot4` distributes over subtraction (`qRot4(x) - qRot4(y) = qRot4(x - y)`) — ZERO proof body! -/
-rule qRot4_sub (qL qR : SpinFrame) (x y : HQ) :
-    hEq (hSub (qRot4 qL qR x) (qRot4 qL qR y)) (qRot4 qL qR (hSub x y))
-
-/-- `qDistSq` is non-negative everywhere — ZERO proof body! -/
-rule qDistSq_nonneg (x y : HQ) :
-    qNonneg (qDistSq x y)
 
 /-- `qDistSq` vanishes on the diagonal — ZERO proof body! -/
 rule qDistSq_self (x : HQ) :
@@ -123,22 +111,17 @@ structure EuclideanSpace4D : Type 1 where
 abbrev EuclideanSpace4D.PosTime (E : EuclideanSpace4D) (x : E.Point) : Prop :=
   qPos (E.timeCoord x)
 
+/-- Direct `SO(4)` invariance of squared distance in any `EuclideanSpace4D` — ZERO proof body! -/
+rule euclidean4d_dist_rot4 (E : EuclideanSpace4D) (qL qR : SpinFrame) (x y : E.Point) :
+    qEq (E.distSq (E.rot4 qL qR x) (E.rot4 qL qR y)) (E.distSq x y)
+
 /-- Triple OS reflection collapses cleanly (`θ³(x) = θ(x)`) — ZERO proof body! -/
 rule euclidean4d_reflect_iter3 (E : EuclideanSpace4D) (x : E.Point) :
     E.ptEq (E.reflect (E.reflect (E.reflect x))) (E.reflect x)
 
-/-- Composing two `SO(4)` rotations preserves 4D distance in any `EuclideanSpace4D` — ZERO proof body! -/
-rule euclidean4d_dist_rot4_comp (E : EuclideanSpace4D) (qL1 qR1 qL2 qR2 : SpinFrame) (x y : E.Point) :
-    qEq (E.distSq (E.rot4 qL1 qR1 (E.rot4 qL2 qR2 x)) (E.rot4 qL1 qR1 (E.rot4 qL2 qR2 y)))
-        (E.distSq x y)
-
 /-- OS time reflection flips positive time `t > 0` to negative time `t < 0` in any `EuclideanSpace4D` — ZERO proof body! -/
 rule euclidean4d_reflect_flips_pos_time (E : EuclideanSpace4D) (x : E.Point) (h : E.PosTime x) :
     qLt (E.timeCoord (E.reflect x)) qZero
-
-/-- Direct `SO(4)` invariance of squared distance in any `EuclideanSpace4D` — ZERO proof body! -/
-rule euclidean4d_dist_rot4 (E : EuclideanSpace4D) (qL qR : SpinFrame) (x y : E.Point) :
-    qEq (E.distSq (E.rot4 qL qR x) (E.rot4 qL qR y)) (E.distSq x y)
 
 /-- Concrete non-vacuous `EuclideanSpace4D` witness built directly on Kernel `HQ`! -/
 def CanonicalHQSpace4D : EuclideanSpace4D :=
@@ -151,9 +134,13 @@ def CanonicalHQSpace4D : EuclideanSpace4D :=
     reflect := osReflect
     timeCoord := fun x => x.w
     distSq := qDistSq
-    distSq_nonneg := fun _ _ => ton!
+    distSq_nonneg := fun x y => hNormSq_nonneg (hSub x y)
     distSq_rot4 := fun qL qR x y =>
-      qEq_trans (hNormSq_congr (qRot4_sub qL qR x y))
+      have hSubRot : hEq (hSub (qRot4 qL qR x) (qRot4 qL qR y)) (qRot4 qL qR (hSub x y)) :=
+        hEq_trans
+          (hEq_symm (hMul_sub_left (hMul qL.g x) (hMul qL.g y) (hConj qR.g)))
+          (hMul_congr (hEq_symm (hMul_sub_right qL.g x y)) (hEq_refl (hConj qR.g)))
+      qEq_trans (hNormSq_congr hSubRot)
         (hNormSq_rot4_step qR.g (hSub x y) (hMul qL.g (hSub x y)) qR.unit
           (hNormSq_mul_unit_left qL.g (hSub x y) qL.unit))
     reflect_involutive := fun _ => ton!
