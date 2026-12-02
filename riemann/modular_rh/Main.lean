@@ -5,15 +5,33 @@ import ToN.Reals
 import ToN.ComplexAnalysis
 import ToN.SelbergClass
 import ToN.ModularL
+import ToN.LFactorization
+import ToN.AutomorphicBridge
 
 /-!
 # GL(2) Modular & Elliptic Curve Riemann Hypothesis (`riemann/modular_rh/Main.lean`)
 
 Status: OPEN (Holomorphic modular forms, Maass forms, and elliptic curves over `ℚ`).
-Standalone unlinked conjecture statements over `BracketComplex` via `ToN.ModularL`.
+Downward links (`ToN.ModularL` + `ToN.AutomorphicBridge`):
+  - `AllGL2CuspidalRH ⇒ HolomorphicGL2RH`
+  - `HolomorphicGL2RH ⇒ EllipticCurveRH` (`WilesBCDTModularity`)
 -/
 
 open ToN
+
+-- Verified non-tautological downward links (0 axioms)
+claim all_gl2_implies_holomorphic_gl2 :
+    AllGL2CuspidalRH → HolomorphicGL2RH
+
+claim holomorphic_gl2_implies_elliptic (M : WilesBCDTModularity) :
+    HolomorphicGL2RH → EllipticCurveRH
+
+claim all_gl2_implies_elliptic (M : WilesBCDTModularity) :
+    AllGL2CuspidalRH → EllipticCurveRH
+
+-- ============================================================================
+-- OPEN TARGETS — GL(2) Modular & Elliptic Curve RH
+-- ============================================================================
 
 /-- **Holomorphic GL(2) Modular RH**: all critical-strip zeros of every holomorphic cuspidal
     GL(2) Hecke eigenform L-function `L(s, f)` lie on `Re(s) = 1/2`. -/

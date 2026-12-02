@@ -48,12 +48,21 @@ structure GL1AutomorphicEmbedding
   stripMatch : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) →
     StripZeroEquiv (gl1Rep K ψ).series.fn (H K ψ).toSelberg.series.fn
 
+/-- Pointwise rank-1 zero transfer at `(K, ψ)` from `AutomorphicGrandRH`. -/
+@[ton] theorem gl1_embedding_pointwise_rh
+    {H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ}
+    (E : GL1AutomorphicEmbedding H) (K : NumberFieldIdeals) (ψ : HeckeCharacterData K)
+    (hMatch : StripZeroEquiv (E.gl1Rep K ψ).series.fn (H K ψ).toSelberg.series.fn)
+    (hGrand : AutomorphicGrandRH) :
+    OnCriticalLineStrip (H K ψ).toSelberg.series.fn :=
+  strip_zero_equiv_transfers_rh hMatch (hGrand (E.gl1Group K) (E.gl1Rep K ψ))
+
 /-- Automorphic Grand RH unconditionally implies Hecke RH via `GL1AutomorphicEmbedding`. -/
 @[ton] theorem automorphic_grand_rh_implies_hecke_rh
     {H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ}
     (E : GL1AutomorphicEmbedding H) (hGrand : AutomorphicGrandRH) :
     HeckeRH H :=
-  fun K ψ => strip_zero_equiv_transfers_rh (E.stripMatch K ψ) (hGrand (E.gl1Group K) (E.gl1Rep K ψ))
+  fun K ψ => gl1_embedding_pointwise_rh E K ψ (E.stripMatch K ψ) hGrand
 
 -- ============================================================================
 -- 2. Rank-2 Automorphic Embedding (`Automorphic Grand RH ⇒ All GL(2) Cuspidal RH`)
@@ -140,7 +149,7 @@ structure LanglandsReciprocity (A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ)
 
 /-- Concrete non-vacuous `StripZeroEquiv` witness matching `TrivialGL1CuspidalRep` with
     `TrivialRelaxedSelberg` at rank `n = 1` over `GaussianIdeals`. -/
-def CanonicalGL1StripMatch :
+theorem CanonicalGL1StripMatch :
     StripZeroEquiv TrivialGL1CuspidalRep.series.fn TrivialRelaxedSelberg.series.fn :=
   { zero_to := fun _ _ hZ => hZ }
 

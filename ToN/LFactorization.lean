@@ -34,13 +34,13 @@ namespace ToN
 
 /-- Holomorphic strip factorization `F(s) = G(s) · H(s)` on `0 < Re(s) < 1`: because the
     cofactor `H` has no poles in the open critical strip, no pole can cancel a zero of `G`. -/
-structure StripFactorization (F G H : MeromorphicC) : Type where
+structure StripFactorization (F G H : MeromorphicC) : Prop where
   product_zero_transfer : (s : BracketComplex) → InCriticalStripC s →
     G.IsZeroAt s → H.IsHolomorphicAt s → F.IsZeroAt s
   cofactor_holomorphic : (s : BracketComplex) → InCriticalStripC s → H.IsHolomorphicAt s
 
 /-- Strip zero transfer `G.IsZeroAt s ⇒ F.IsZeroAt s` up to finitely many non-vanishing Euler factors. -/
-structure StripZeroEquiv (F G : MeromorphicC) : Type where
+structure StripZeroEquiv (F G : MeromorphicC) : Prop where
   zero_to : (s : BracketComplex) → InCriticalStripC s → G.IsZeroAt s → F.IsZeroAt s
 
 @[ton] theorem strip_factor_preserves_zero {F G H : MeromorphicC}
@@ -159,14 +159,14 @@ def PoleAtThreeQuartersCofactor : MeromorphicC :=
     deriv := fun _ => complexZero
     IsPole := fun s => complexEq s complexThreeQuarters }
 
-theorem constOne_on_critical_line : OnCriticalLineStrip constOneMeromorphic :=
+@[ton] theorem constOne_on_critical_line : OnCriticalLineStrip constOneMeromorphic :=
   fun _ _ hZ => match hZ with
   | .intro _ hV => PFalse.elim (complexOne_nonzero hV)
 
 /-- Concrete non-vacuous countermodel proving that without cofactor holomorphy, a product
     `F = G · H` can satisfy `OnCriticalLineStrip F` even while `G` fails it due to a pole of `H`
     cancelling `G`'s off-line zero at `s = 3/4`! -/
-theorem pole_cancellation_countermodel :
+@[ton] theorem pole_cancellation_countermodel :
     PAnd (OnCriticalLineStrip constOneMeromorphic)
       (PAnd (PNot (OnCriticalLineStrip ShiftedOffLineCountermodel))
             (PoleAtThreeQuartersCofactor.IsPole complexThreeQuarters)) :=

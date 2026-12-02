@@ -5,6 +5,18 @@ import ToN.Heights
 import ToN.Forms
 import ToN.PrimeSums
 import ToN.LFunctions
+import ToN.Reals
+import ToN.ModularArithmetic
+import ToN.NumberFields
+import ToN.Adeles
+import ToN.ComplexAnalysis
+import ToN.SelbergClass
+import ToN.HeckeL
+import ToN.ModularL
+import ToN.ArtinL
+import ToN.AutomorphicGLn
+import ToN.LFactorization
+import ToN.AutomorphicBridge
 
 /-!
 # Riemann Hypothesis & GRH — Complete Zero-Proof-Body Reduction Spine (`riemann/Main.lean`)
@@ -136,3 +148,121 @@ claim riemann_endgame_spine (W : WalletSystem)
   PAnd (posOne ≤ posPow C_rows n2 * C_ratio)
     (PAnd (qLe m_rem (threeL + errTotal))
           (RiemannZetaZerosOnLine S))
+
+-- ============================================================================
+-- 7. Connected 7-Rung RH Conjecture Graph (`LFactorization` + `AutomorphicBridge`)
+--    Single Peak: `RelaxedSelbergRH` (ZERO GRC, ZERO proof bodies, ZERO axioms!)
+-- ============================================================================
+
+-- 7a. Single Horizontal Peak Fan-Out (`RelaxedSelbergRH`)
+claim graph_relaxed_selberg_to_strict_selberg :
+  RelaxedSelbergRH → StrictSelbergRH
+
+claim graph_relaxed_selberg_to_automorphic_grand_rh :
+  RelaxedSelbergRH → AutomorphicGrandRH
+
+claim graph_relaxed_selberg_to_rankin_selberg_grand_rh
+    (RS : (G1 G2 : AdelicGLnGroup) → (π1 : CuspidalAutomorphicRep G1) →
+          (π2 : CuspidalAutomorphicRep G2) → RankinSelbergL G1 G2 π1 π2) :
+  RelaxedSelbergRH → RankinSelbergGrandRH RS
+
+claim graph_relaxed_selberg_to_all_gl2_rh :
+  RelaxedSelbergRH → AllGL2CuspidalRH
+
+claim graph_relaxed_selberg_to_elliptic_rh :
+  RelaxedSelbergRH → EllipticCurveRH
+
+claim graph_relaxed_selberg_to_hecke_rh
+    (H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ) :
+  RelaxedSelbergRH → HeckeRH H
+
+claim graph_relaxed_selberg_to_dedekind_erh
+    (Z : (K : NumberFieldIdeals) → DedekindZetaL K) :
+  RelaxedSelbergRH → DedekindERH Z
+
+claim graph_relaxed_selberg_to_dirichlet_grh (D : DirichletLData) :
+  RelaxedSelbergRH → ConcreteDirichletGRH D
+
+claim graph_relaxed_selberg_to_concrete_rh (Z : RiemannZetaData) :
+  RelaxedSelbergRH → ConcreteRH Z
+
+claim graph_relaxed_selberg_and_holomorphy_to_artin_rh
+    (A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ) :
+  RelaxedSelbergRH → ArtinHolomorphyConjecture A → ArtinRH A
+
+-- 7b. Automorphic & Modular Branch (`AutomorphicBridge`)
+claim graph_automorphic_grand_to_hecke_rh
+    {H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ}
+    (E : GL1AutomorphicEmbedding H) :
+  AutomorphicGrandRH → HeckeRH H
+
+claim graph_automorphic_grand_to_all_gl2_rh (E : GL2AutomorphicEmbedding) :
+  AutomorphicGrandRH → AllGL2CuspidalRH
+
+claim graph_all_gl2_to_holomorphic_gl2_rh :
+  AllGL2CuspidalRH → HolomorphicGL2RH
+
+claim graph_holomorphic_gl2_to_elliptic_rh (M : WilesBCDTModularity) :
+  HolomorphicGL2RH → EllipticCurveRH
+
+claim graph_automorphic_grand_to_elliptic_rh
+    (E2 : GL2AutomorphicEmbedding) (M : WilesBCDTModularity) :
+  AutomorphicGrandRH → EllipticCurveRH
+
+claim graph_automorphic_grand_and_langlands_to_artin_rh
+    {A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ}
+    (LR : LanglandsReciprocity A) :
+  AutomorphicGrandRH → ArtinRH A
+
+-- 7c. GL(1) Factorization Spine & Artin Branch (`LFactorization`)
+claim graph_hecke_to_dedekind_erh
+    {H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ}
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K}
+    (T : TrivialHeckeIdentity H Z) :
+  HeckeRH H → DedekindERH Z
+
+claim graph_dedekind_erh_to_dirichlet_grh
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K} {D : DirichletLData}
+    (C : CyclotomicFactorization Z D) :
+  DedekindERH Z → ConcreteDirichletGRH D
+
+claim graph_dirichlet_grh_to_concrete_rh
+    {D : DirichletLData} {RZ : RiemannZetaData}
+    (P : PrincipalCharIdentity D RZ) :
+  ConcreteDirichletGRH D → ConcreteRH RZ
+
+claim graph_artin_rh_to_dedekind_erh
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K}
+    {A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ}
+    (F : ArtinDedekindFactorization Z A) :
+  ArtinRH A → DedekindERH Z
+
+claim graph_dedekind_erh_and_holomorphy_to_artin_rh
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K}
+    {A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ}
+    (F : ArtinDedekindFactorization Z A) :
+  DedekindERH Z → ArtinHolomorphyConjecture A → ArtinRH A
+
+-- 7d. Combined Single-Peak Spine (`RelaxedSelbergRH` ⇒ Entire Unconditional DAG)
+claim graph_peak_implies_all_unconditional_rungs
+    (H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ)
+    (Z : (K : NumberFieldIdeals) → DedekindZetaL K)
+    (D : DirichletLData) (RZ : RiemannZetaData)
+    (hPeak : RelaxedSelbergRH) :
+  PAnd StrictSelbergRH
+    (PAnd AutomorphicGrandRH
+      (PAnd AllGL2CuspidalRH
+        (PAnd HolomorphicGL2RH
+          (PAnd EllipticCurveRH
+            (PAnd (HeckeRH H)
+              (PAnd (DedekindERH Z)
+                (PAnd (ConcreteDirichletGRH D) (ConcreteRH RZ))))))))
+
+-- 8. Anti-Cheat Non-Vacuity & Pole-Cancellation Guards
+claim guard_shifted_offline_fails_rh :
+  PNot (OnCriticalLineStrip ShiftedOffLineCountermodel)
+
+claim guard_pole_cancellation_requires_holomorphy :
+  PAnd (OnCriticalLineStrip constOneMeromorphic)
+    (PAnd (PNot (OnCriticalLineStrip ShiftedOffLineCountermodel))
+          (PoleAtThreeQuartersCofactor.IsPole complexThreeQuarters))

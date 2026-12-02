@@ -6,15 +6,42 @@ import ToN.ComplexAnalysis
 import ToN.NumberFields
 import ToN.SelbergClass
 import ToN.HeckeL
+import ToN.ArtinL
+import ToN.LFactorization
 
 /-!
 # Extended & Hecke Riemann Hypothesis (`riemann/erh/Main.lean`)
 
 Status: OPEN (Dedekind zeta functions `ζ_K(s)` and idele-class Hecke L-functions `L(s, ψ)`).
-Standalone unlinked conjecture statements over `BracketComplex` via `ToN.HeckeL`.
+Downward links (`ToN.LFactorization`):
+  - `HeckeRH ⇒ DedekindERH` (`TrivialHeckeIdentity`)
+  - `DedekindERH ⇒ ConcreteDirichletGRH` (`CyclotomicFactorization`)
+  - `DedekindERH + ArtinHolomorphyConjecture ⇒ ArtinRH` (`ArtinDedekindFactorization`)
 -/
 
 open ToN
+
+-- Verified non-tautological downward links (0 axioms)
+claim hecke_implies_dedekind_erh
+    {H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ}
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K}
+    (T : TrivialHeckeIdentity H Z) :
+    HeckeRH H → DedekindERH Z
+
+claim dedekind_erh_implies_grh
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K} {D : DirichletLData}
+    (C : CyclotomicFactorization Z D) :
+    DedekindERH Z → ConcreteDirichletGRH D
+
+claim dedekind_erh_and_holomorphy_implies_artin
+    {Z : (K : NumberFieldIdeals) → DedekindZetaL K}
+    {A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ}
+    (F : ArtinDedekindFactorization Z A) :
+    DedekindERH Z → ArtinHolomorphyConjecture A → ArtinRH A
+
+-- ============================================================================
+-- OPEN TARGETS — Extended & Hecke Riemann Hypothesis
+-- ============================================================================
 
 /-- **Extended Riemann Hypothesis (`Dedekind ERH`)**: for every algebraic number field `K`,
     all critical-strip zeros of the Dedekind zeta function `ζ_K(s)` lie on `Re(s) = 1/2`. -/
