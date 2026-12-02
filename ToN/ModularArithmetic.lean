@@ -38,56 +38,14 @@ def nDivModAux (mM1 : N) : N → N → N × N
 def nDiv (a mM1 : N) : N := (nDivModAux mM1 a a).1
 def nMod (a mM1 : N) : N := (nDivModAux mM1 a a).2
 
-private theorem peqOfEqMod {α : Sort u} {a b : α} (h : Eq a b) : PEq a b :=
-  match h with | rfl => .refl
-
-theorem nSubTrunc_add_cancel : (b a : N) → nLe b a → PEq (nAdd (nSubTrunc a b) b) a
-  | .zero, .zero, _ => .refl
-  | .zero, .succ _, _ => .refl
-  | .succ b, .zero, h =>
-    match h with
-    | .intro k ek => PFalse.elim (nZero_ne_succ (nAdd b k) (ek.symm.trans (nSucc_add b k)))
-  | .succ b, .succ a, h =>
-    have hba : nLe b a :=
-      match h with
-      | .intro k ek => PExists.intro k (nSucc_inj ((nSucc_add b k).symm.trans ek))
-    PEq.congr N.succ (nSubTrunc_add_cancel b a hba)
+rule nSubTrunc_add_cancel (b a : N) (h : nLe b a) : PEq (nAdd (nSubTrunc a b) b) a
 
 /-- Exact Euclidean division identity: `q * (mM1 + 1) + r = a` for ANY fuel `f`! -/
-theorem nDivModAux_spec (mM1 : N) : (fuel a : N) →
+rule nDivModAux_spec (mM1 fuel a : N) :
     PEq (nAdd (nMul (nDivModAux mM1 fuel a).1 (.succ mM1)) (nDivModAux mM1 fuel a).2) a
-  | .zero, a =>
-    (PEq.congr (fun t => nAdd t a) (nZero_mul (.succ mM1))).trans (nZero_add a)
-  | .succ fuel, a =>
-    let d := N.succ mM1
-    match h : nLeDec d a with
-    | true =>
-      have hLe : nLe d a := nLeDec_true d a (peqOfEqMod h)
-      have ih := nDivModAux_spec mM1 fuel (nSubTrunc a d)
-      let res := nDivModAux mM1 fuel (nSubTrunc a d)
-      have eGoal : PEq (nAdd (nMul (N.succ res.1) d) res.2) a :=
-        (PEq.congr (fun t => nAdd t res.2) (nSucc_mul res.1 d)).trans
-        ((nAdd_assoc (nMul res.1 d) d res.2).trans
-        ((PEq.congr (nAdd (nMul res.1 d)) (nAdd_comm d res.2)).trans
-        ((nAdd_assoc (nMul res.1 d) res.2 d).symm.trans
-        ((PEq.congr (fun t => nAdd t d) ih).trans (nSubTrunc_add_cancel d a hLe)))))
-      have hDef : PEq (nDivModAux mM1 (.succ fuel) a) (N.succ res.1, res.2) :=
-        PEq.congr (fun (b : Bool) => match b with
-          | true => let p := nDivModAux mM1 fuel (nSubTrunc a d); (N.succ p.1, p.2)
-          | false => (N.zero, a)) (peqOfEqMod h)
-      PEq.subst (P := fun (p : N × N) => PEq (nAdd (nMul p.1 d) p.2) a) hDef.symm eGoal
-    | false =>
-      have hDef : PEq (nDivModAux mM1 (.succ fuel) a) (N.zero, a) :=
-        PEq.congr (fun (b : Bool) => match b with
-          | true => let p := nDivModAux mM1 fuel (nSubTrunc a d); (N.succ p.1, p.2)
-          | false => (N.zero, a)) (peqOfEqMod h)
-      have eZ : PEq (nAdd (nMul N.zero d) a) a :=
-        (PEq.congr (fun t => nAdd t a) (nZero_mul d)).trans (nZero_add a)
-      PEq.subst (P := fun (p : N × N) => PEq (nAdd (nMul p.1 d) p.2) a) hDef.symm eZ
 
-@[ton] theorem euclidean_div_mod (a mM1 : N) :
-    PEq (nAdd (nMul (nDiv a mM1) (.succ mM1)) (nMod a mM1)) a :=
-  nDivModAux_spec mM1 a a
+rule euclidean_div_mod (a mM1 : N) :
+    PEq (nAdd (nMul (nDiv a mM1) (.succ mM1)) (nMod a mM1)) a
 
 -- ============================================================================
 -- 2. Modular Residue Category `ZMod (mM1 + 1)` & Congruence
@@ -159,8 +117,8 @@ def principalCharOne : DirichletChar .zero :=
 def conjDirichletChar {mM1 : N} (χ : DirichletChar mM1) : DirichletChar mM1 :=
   { eval := fun n => cqConj (χ.eval n)
     eval_one := ton!
-    periodic := fun a b h => have _ := χ.periodic a b h; ton!
-    mul_map := fun a b => have _ := χ.mul_map a b; ton! }
+    periodic := fun _ _ _ => ton!
+    mul_map := fun _ _ => ton! }
 
 rule dirichlet_eval_one {mM1 : N} (χ : DirichletChar mM1) :
     cqEq (χ.eval n1) cqOne

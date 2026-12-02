@@ -26,10 +26,6 @@ instance : HAdd PosQ PosQ PosQ where hAdd := posAdd
 instance : HMul PosQ PosQ PosQ where hMul := posMul
 instance : HDiv PosQ PosQ PosQ where hDiv := posDiv
 
--- Constructive positive-rational decision
-def posLeDec (a b : PosQ) : Bool :=
-  nLeDec (nMul a.num b.den) (nMul b.num a.den)
-
 -- Exact scale cancellation (`A * A⁻¹ = 1`) — ZERO proof body!
 rule qMul_invPos_cancel (A : PosQ) : qEq (qMul (qOfPos A) (qInvPos A)) qOne
 

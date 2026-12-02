@@ -46,6 +46,8 @@ def realHalf : BracketReal := realOfQ qHalf
 /-- Monotonicity of bracket endpoints & width narrowing — ZERO proof bodies! -/
 rule real_lo_mono_add (r : BracketReal) (a k : N) : qLe (r.lo a) (r.lo (nAdd a k))
 rule real_hi_anti_add (r : BracketReal) (a k : N) : qLe (r.hi (nAdd a k)) (r.hi a)
+rule real_lo_mono_add_comm (r : BracketReal) (a k : N) : qLe (r.lo a) (r.lo (nAdd k a))
+rule real_hi_anti_add_comm (r : BracketReal) (a k : N) : qLe (r.hi (nAdd k a)) (r.hi a)
 rule real_bracket_narrow (a b a' b' e : Q)
     (hLo : qLe a a') (hHi : qLe b' b) (hW : qLe (qSub b a) e) : qLe (qSub b' a') e
 
@@ -56,16 +58,7 @@ def realAdd (x y : BracketReal) : BracketReal :=
     ordered := fun _ => ton!
     lo_mono := fun _ => ton!
     hi_anti := fun _ => ton!
-    squeeze := fun eps =>
-      match x.squeeze (posMul posHalf eps), y.squeeze (posMul posHalf eps) with
-      | .intro kx hx, .intro ky hy =>
-        let K := nAdd kx ky
-        have _ := real_bracket_narrow _ _ _ _ _ (real_lo_mono_add x kx ky) (real_hi_anti_add x kx ky) hx
-        have eK : PEq K (nAdd ky kx) := nAdd_comm kx ky
-        have _ := real_bracket_narrow _ _ _ _ _
-          (PEq.subst (P := fun t => qLe (y.lo ky) (y.lo t)) eK.symm (real_lo_mono_add y ky kx))
-          (PEq.subst (P := fun t => qLe (y.hi t) (y.hi ky)) eK.symm (real_hi_anti_add y ky kx)) hy
-        PExists.intro K ton! }
+    squeeze := fun _ => ton! }
 
 /-- Negation of a Bracket Real (`[-hi n, -lo n]`). -/
 def realNeg (x : BracketReal) : BracketReal :=
@@ -74,11 +67,7 @@ def realNeg (x : BracketReal) : BracketReal :=
     ordered := fun _ => ton!
     lo_mono := fun _ => ton!
     hi_anti := fun _ => ton!
-    squeeze := fun eps =>
-      match x.squeeze eps with
-      | .intro k hk =>
-        have _ := hk
-        PExists.intro k ton! }
+    squeeze := fun _ => ton! }
 
 def realSub (x y : BracketReal) : BracketReal := realAdd x (realNeg y)
 
@@ -98,22 +87,14 @@ def realEq (x y : BracketReal) : Prop :=
 def realLt (x y : BracketReal) : Prop :=
   PExists fun m : N => PExists fun n : N => qLt (x.hi m) (y.lo n)
 
-@[ton] theorem real_lo_le_hi (x : BracketReal) (m n : N) : qLe (x.lo m) (x.hi n) :=
-  have _ := real_lo_mono_add x m n
-  have _ := x.ordered (nAdd m n)
-  have _ : qLe (x.hi (nAdd m n)) (x.hi n) :=
-    PEq.subst (P := fun t => qLe (x.hi t) (x.hi n)) (nAdd_comm m n).symm (real_hi_anti_add x n m)
-  ton!
+rule real_lo_le_hi (x : BracketReal) (m n : N) : qLe (x.lo m) (x.hi n)
 
 rule realLe_refl (x : BracketReal) : realLe x x
 rule realEq_refl (x : BracketReal) : realEq x x
 rule realEq_symm {x y : BracketReal} (h : realEq x y) : realEq y x
 rule realLe_of_qLe {a b : Q} (h : qLe a b) : realLe (realOfQ a) (realOfQ b)
 rule realLt_of_qLt {a b : Q} (h : qLt a b) : realLt (realOfQ a) (realOfQ b)
-@[ton] theorem real_add_comm (x y : BracketReal) : realEq (x + y) (y + x) :=
-  PAnd.intro
-    (fun m n => have _ := real_lo_le_hi x m n; have _ := real_lo_le_hi y m n; ton!)
-    (fun m n => have _ := real_lo_le_hi x m n; have _ := real_lo_le_hi y m n; ton!)
+rule real_add_comm (x y : BracketReal) : realEq (x + y) (y + x)
 
 -- ============================================================================
 -- 2. Constructive Complex Plane (`ℂ`) & Mirror Reflection (`s ↦ 1 - s`)

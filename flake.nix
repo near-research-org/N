@@ -20,26 +20,55 @@
       lakefileToml = ''
         name = "N"
         version = "0.1.0"
-        defaultTargets = ["Kernel", "ToN", "TonCli"]
+        defaultTargets = ["Kernel", "ToN", "Riemann", "TonCli"]
         srcDir = $sourcePath
         buildDir = "build"
         enableArtifactCache = false
+        moreLeanArgs = ["-DwarningAsError=true"]
 
         [[lean_lib]]
         name = "Kernel"
-        srcDir = "ToN"
-        roots = ["Kernel", "Demo"]
+        srcDir = "."
+        roots = ["ToN.Kernel"]
 
         [[lean_lib]]
         name = "ToN"
         srcDir = "."
         roots = ["ToN"]
 
+        [[lean_lib]]
+        name = "Riemann"
+        srcDir = "."
+        roots = ["riemann.Main"]
+
         [[lean_exe]]
         name = "TonCli"
         srcDir = "ToN"
         root = "TonCli"
         supportInterpreter = true
+      '';
+
+      gitIgnore = pkgs: pkgs.writeText "n-gitignore" ''
+        .agents/
+        .build/
+        .lake
+        .lake/
+        /build/
+        __pycache__/
+        .pytest_cache/
+        *.pyc
+        .DS_Store
+        result
+        result-*
+        /lean-toolchain
+        /lakefile.toml
+        /lake-manifest.json
+      '';
+
+      useGitIgnore = pkgs: ''
+        if _n_git_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null); then
+          ${pkgs.git}/bin/git -C "$_n_git_root" config --local core.excludesFile ${gitIgnore pkgs} 2>/dev/null || true
+        fi
       '';
 
       lakeManifestJson = builtins.toJSON {
@@ -54,6 +83,7 @@
       lakeWrapper = pkgs: pkgs.writeShellScriptBin "lake" ''
         set -euo pipefail
         export ELAN_TOOLCHAIN=${leanToolchain}
+        ${useGitIgnore pkgs}
         repoRoot=$(${pkgs.git}/bin/git rev-parse --show-toplevel)
         cacheRoot=$(${pkgs.coreutils}/bin/realpath -m "''${XDG_CACHE_HOME:-$HOME/.cache}/N/lake")
         case "$cacheRoot/" in
@@ -78,7 +108,16 @@
         ${lakefileToml}TOML
         mv "$scratch" "$workspace/lakefile.toml"
 
-        exec ${pkgs.elan}/bin/lake --dir "$workspace" "$@"
+        args=()
+        for arg in "$@"; do
+          if [[ "$arg" == "-DwarningAsError=true" ]]; then
+            args+=(--wfail)
+          else
+            args+=("$arg")
+          fi
+        done
+
+        exec ${pkgs.elan}/bin/lake --dir "$workspace" "''${args[@]}"
       '';
 
       tonWrapper = pkgs: pkgs.writeShellScriptBin "ton" ''
@@ -130,7 +169,7 @@
         fi
 
         tonBin="$workspace/build/bin/TonCli"
-        kernelOlean="$workspace/build/lib/lean/Kernel.olean"
+        kernelOlean="$workspace/build/lib/lean/ToN/Kernel.olean"
         if [[ ! -x "$tonBin" || ! -f "$kernelOlean" ]]; then
           echo "ton: TonCli or Kernel.olean is not built yet (expected $tonBin). Run 'lake build' first." >&2
           exit 1
@@ -478,6 +517,7 @@
           ];
           ELAN_TOOLCHAIN = leanToolchain;
           shellHook = ''
+            ${useGitIgnore pkgs}
             if _n_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$_n_root/ToN/Kernel.lean" ]]; then
               export N_REPO_ROOT="$(${pkgs.coreutils}/bin/realpath -m "$_n_root")"
             fi

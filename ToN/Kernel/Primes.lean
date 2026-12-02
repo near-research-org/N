@@ -1125,6 +1125,8 @@ def posPow (a : PosQ) : N → PosQ
 
 def posEq (x y : PosQ) : Prop := PEq (nMul x.num y.den) (nMul y.num x.den)
 def posLe (x y : PosQ) : Prop := nLe (nMul x.num y.den) (nMul y.num x.den)
+def posLeDec (a b : PosQ) : Bool :=
+  nLeDec (nMul a.num b.den) (nMul b.num a.den)
 
 def qOfPos (x : PosQ) : Q := ⟨zOfN x.num, x.denM1⟩
 def qInvPos (x : PosQ) : Q := qOfPos (posInv x)

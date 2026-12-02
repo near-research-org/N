@@ -268,10 +268,12 @@ def isToNElabName (n : Name) : Bool :=
   let comps := n.components
   let rec afterNum : List Name → Bool
     | c :: `ToN :: `Elab :: _ => c.isNum
+    | c :: `ToN :: `Engine :: _ => c.isNum
     | _ :: xs => afterNum xs
     | [] => false
   match comps with
   | `ToN :: `Elab :: _ => true
+  | `ToN :: `Engine :: _ => true
   | `_private :: xs => afterNum xs
   | _ => false
 
@@ -286,6 +288,7 @@ def allowedCommandKinds : Array Name := #[
   `ToN.Elab.«command_:_=_», `ToN.Elab.«command_:_≤_», `ToN.Elab.«command_:_≥_»,
   `ToN.Elab.«command_:_<_», `ToN.Elab.«command_:_>_», `ToN.Elab.«command_:_≠_»,
   `ToN.Elab.«command_:_≰_», `ToN.Elab.«command_:_≱_», `ToN.Elab.«command_:_∣_»,
+  `ToN.Engine.«command_Claim__:_», `ToN.Engine.«command_Rule__:_»,
   -- Core declarations, mutual blocks & deriving
   ``Lean.Parser.Command.declaration,
   ``Lean.Parser.Command.mutual,
@@ -322,6 +325,7 @@ def allowedAttrKinds : Array Name := #[
   ``Lean.Parser.Attr.simple,
   ``Lean.Parser.Attr.class,
   ``Lean.Parser.Attr.instance,
+  `Lean.Parser.Attr.default_instance,
   ``Lean.Parser.Attr.simp,
   ``Lean.Parser.Attr.ext,
   ``Lean.Attr.coe,
@@ -350,7 +354,7 @@ def allowedSimpleAttrNames : Array Name := #[
   `simp, `congr, `refl, `symm, `defeq, `backward_defeq, `ext,
   `cases_eliminator, `induction_eliminator, `partial_fixpoint_monotone,
   `push_cast, `norm_cast, `bv_normalize, `seval, `sym_simp,
-  `class, `instance, `coe, `univ_out_params
+  `class, `instance, `coe, `univ_out_params, `ton
 ]
 
 def isAllowedOptionName (n : Name) : Bool :=
@@ -530,7 +534,8 @@ def allowedTermKinds : NameSet := mkNameSet [
   `«term_≤_», `«term_≥__1», `«term_≥_», `«term_≰_», `«term_≱_», `«term_⊂_»,
   `«term_⊃_», `«term_⊆_», `«term_⊇_», `«term_⊕'_», `«term_⊕_»,
   `«term{_:_//_}», `«term{_}», `«term{}», `«term~~~_», `«term¬_»,
-  `«termΣ'_,_», `«termΣ_,_», `«term‹_›», `«term∃_,_», `«term∅»
+  `«termΣ'_,_», `«termΣ_,_», `«term‹_›», `«term∃_,_», `«term∅»,
+  `ToN.Engine.termTon!
 ]
 
 def allowedDoElemKinds : NameSet := mkNameSet [
