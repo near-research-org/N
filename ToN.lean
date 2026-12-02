@@ -1,2 +1,20 @@
 prelude
-import Kernel
+import ToN.Kernel
+import ToN.Naturals
+import ToN.Addition
+import ToN.Rationals
+import ToN.Reals
+import ToN.ModularArithmetic
+import ToN.Matrices
+import ToN.NumberFields
+import ToN.Adeles
+import ToN.Heights
+import ToN.Forms
+import ToN.PrimeSums
+import ToN.LFunctions
+import ToN.AnalyticL
+import ToN.Curves
+import ToN.Shimura
+import ToN.Weil
+import ToN.Cohomology
+import ToN.GaloisReps

@@ -308,9 +308,10 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) : MetaM Bool :=
       let (_, mvarId') ← mvarId.intro1
       return ← solveGoal depth mvarId'
 
-    -- 4. PAnd splitting
+    -- 4. PAnd splitting (fall through to `@[ton]` rules if splitting doesn't close both halves)
     if target.isAppOfArity ``ToN.PAnd 2 then
       let args := target.getAppArgs
+      let s ← saveState
       let m1 ← mkFreshExprSyntheticOpaqueMVar args[0]!
       let m2 ← mkFreshExprSyntheticOpaqueMVar args[1]!
       if (← solveGoal (depth - 1) m1.mvarId!) && (← solveGoal (depth - 1) m2.mvarId!) then
@@ -318,7 +319,7 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) : MetaM Bool :=
         let p2 ← instantiateMVars m2
         mvarId.assign (mkApp4 (mkConst ``ToN.PAnd.intro) args[0]! args[1]! p1 p2)
         return true
-      return false
+      restoreState s
 
     -- 5. POr branching with backtracking
     if target.isAppOfArity ``ToN.POr 2 then
