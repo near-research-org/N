@@ -81,17 +81,23 @@ def CanonicalHurwitzSpinEigenform : HurwitzHeckeEigenform :=
 def hasseTrace (p pointCount : N) : Q :=
   qSub (qOfN (.succ p)) (qOfN pointCount)
 
-/-- Smooth elliptic curve `E / ℚ` equipped with conductor, prime point counts `#E(𝔽_p)`,
-    Hasse bound `a_p² ≤ 4 p`, and attached modular `RelaxedSelbergL` L-function `L(s, E)`. -/
+/-- Smooth elliptic curve `E / ℚ` (`y² = x³ + a x + b`, `Δ ≠ 0`) equipped with conductor,
+    prime point counts `#E(𝔽_p)`, Hasse bound `a_p² ≤ 4 p`, and attached modular `RelaxedSelbergL`
+    L-function `L(s, E)`. -/
 structure EllipticCurveL : Type where
-  curve : WeierstrassCurve
-  smooth : PNot (qEq (curveDiscriminant curve) qZero)
+  coeffA : Q
+  coeffB : Q
+  discriminant : Q
+  smooth : PNot (qEq discriminant qZero)
   conductorM1 : N
   pointCount : N → N
   hasse_bound : (p : N) → IsPrimeN p →
     qLe (qSq (hasseTrace p (pointCount p))) (qMul qFour (qOfN p))
   toSelberg : RelaxedSelbergL
   entire : toSelberg.series.fn.IsEntire
+
+def EllipticCurveL.toWeierstrass (E : EllipticCurveL) : WeierstrassCurve :=
+  ⟨E.coeffA, E.coeffB⟩
 
 -- ============================================================================
 -- 3. GL(2) Modular RH & Elliptic Curve RH Statements
