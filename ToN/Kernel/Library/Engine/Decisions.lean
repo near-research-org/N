@@ -90,7 +90,7 @@ def tryDecisionSplit (mvarId : MVarId) (target : Expr) (subDepth : Nat)
     let s ← saveState
     try
       let targetExp ← reduceCtorApps (← exposeSubterm 8 target decExpr)
-      let abs ← kabstract targetExp decExpr
+      let abs ← withTransparency .reducible (kabstract targetExp decExpr)
       if abs.hasLooseBVars then
         let boolTy := mkConst ``Bool
         let motive := mkLambda `b .default boolTy abs
@@ -146,6 +146,11 @@ def tryQTriSplit (mvarId : MVarId) (target : Expr) (subDepth : Nat)
       else if ← isProp lt then
         let ltW ← safeWhnfProp lt
         if ltW.isAppOf ``ToN.PNot || ltW.isForall then hasNeg := true
+  if !hasNeg then
+    let env ← getEnv
+    let availStructs ← collectAvailStructs target
+    if !(← (tonRulesExt.getState env).forTarget (mkConst ``ToN.PFalse) (some availStructs)).isEmpty then
+      hasNeg := true
   if !hasNeg || alreadySplit then return false
   let s ← saveState
   try

@@ -3,60 +3,38 @@ import ToN.Kernel.Library.Engine.Core
 import ToN.Kernel.Library.Engine.EGraph
 import ToN.Kernel.Library.Engine.Saturate
 import ToN.Kernel.Library.Engine.Decisions
-import ToN.Kernel.Library.Engine.Rewrite
 
 /-!
 # Theory of N (`ToN`) — Kernel Library: Equilibrium Engine (`ToN/Kernel/Library/Engine.lean`)
 
-Clean, 6-stage mathematical orchestrator unifying:
-  - **Stage 1:** Structural intro (`∀`, `PNot`, `PTrue`, `PEq.refl`), non-destructive `unpackContext`,
-                 `PAnd` (`depth - 1`), `POr`, and `PExists` witness search
-  - **Stage 2:** Confluent Mathematical Core (`saturate` = Proof-Carrying E-Graph +
-                 Finite Ground Hypergraph Saturation with `gen ≤ 1` + Nelson–Oppen `Poly` Balance Sheet)
-  - **Stage 3:** Higher-Order & Constructor Arrows (0-unassigned-var arrows FIRST across `@[ton]` + context)
-  - **Stage 4:** Rewriting (`PEq` congruence/trans, `PEq.subst`, `qAdd` congr) & Constructive Splits (`qTri`, `Dec`)
-  - **Stage 5:** 1-Step Controlled Wrapper Unfolding (`safeWhnfProp` / `unfoldDefinition?`, ZERO Peano `whnf`)
-                 & non-nested Ex-Falso fallback
-  - **Stage 6:** Generalized Structural Induction + 2nd-level `N` Split (`solveWithInduction`)
+Pure 3-layer mathematical kernel (ZERO speculative Prolog backward-chaining, ZERO stale `Rewrite.lean`):
+  - **Layer 1 (Structural Logic):** Strictly AST-decreasing intro (`∀`, `PNot`, `PTrue`, `PEq.refl`),
+    non-destructive `unpackContext`, `PAnd`, `POr`, `PExists` witness search, and constructive
+    finite case splits (`tryDecisionSplit`, `tryQTriSplit`).
+  - **Layer 2 (Confluent Mathematical Core):** `saturate` = Proof-Carrying E-Graph (`PEq`/`qEq`
+    congruence closure & `Prop` transport) + Finite Non-Self-Nesting Ground Hypergraph Saturation
+    + Nelson–Oppen `Poly` Balance Sheet. Controlled 1-step wrapper/Prop definition unfolding.
+  - **Layer 3 (Structural Induction):** Generalized structural induction + 2nd-level `N` split.
 -/
 
 namespace ToN.Engine
 
 open Lean Meta
 
-partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
-    (unpacked : Array FVarId := #[]) (allowExFalso : Bool := true) : MetaM Bool := do
-  let (used, limit, stuck?) ← engineBudgetRef.get
-  if used >= limit then
-    if stuck?.isNone then
-      let pretty ← mvarId.withContext do
-        try
-          let tStuck ← instantiateMVars (← mvarId.getType)
-          return (← ppExpr tStuck).pretty
-        catch _ => return "<opaque subgoal>"
-      engineBudgetRef.set (used, limit, some pretty)
-    return false
-  if allowSat then
-    engineBudgetRef.set (used + 1, limit, stuck?)
+partial def solveGoal (depth : Nat) (mvarId : MVarId) (unpacked : Array FVarId := #[]) : MetaM Bool := do
   let (mvarId, unpacked) ← unpackContext mvarId unpacked
-  let go (d : Nat) (mv : MVarId) : MetaM Bool := solveGoal d mv true unpacked allowExFalso
+  let go (d : Nat) (mv : MVarId) : MetaM Bool := solveGoal d mv unpacked
   mvarId.withContext do
     if depth == 0 then return false
     let target ← instantiateMVars (← mvarId.getType)
 
     -- ========================================================================
-    -- Stage 1: Structural Intro, Unpack & Witness Search
+    -- Layer 1: Pure Structural Logic (Strictly AST-Decreasing)
     -- ========================================================================
-
-    -- 1A. Direct local context match / ex falso
-    if !(target.hasMVar && target.isAppOf ``ToN.qLt) then
-      if ← tryCloseFromContext mvarId target then return true
-
-    -- 1B. Direct `PTrue` / `PEq.refl`
+    if ← tryCloseFromContext mvarId target then return true
     if ← tryClosePTrue mvarId target then return true
     if ← tryClosePEqRefl mvarId target then return true
 
-    -- 1C. Explicit `∀` / implication / `PNot` introduction (also peel `.reducible` `abbrev`s cleanly!)
     let targetR ← withTransparency .reducible (whnf target)
     if targetR.isForall then
       let mvarId' ← if targetR != target then mvarId.change targetR else pure mvarId
@@ -67,22 +45,6 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
       let (_, mvarId'') ← mvarId'.intro1
       return ← go depth mvarId''
 
-    -- 1D. Direct `kernelLawRules` hit BEFORE splitting `PAnd`
-    if targetR.isAppOfArity ``ToN.PAnd 2 then
-      for declName in kernelLawRules do
-        let s ← saveState
-        try
-          let fn ← mkConstWithFreshMVarLevels declName
-          let fnType ← inferType fn
-          match ← tryMatchRuleDeferred target fnType #[] with
-          | some (mvars, binderInfos, subgoals) =>
-            if subgoals.isEmpty then
-              if ← finalizeRuleApp mvarId fn mvars binderInfos then return true
-          | none => pure ()
-        catch _ => pure ()
-        restoreState s
-
-    -- 1E. Structural `PAnd` splitting (strictly decreasing on formula AST — preserves search `depth`!)
     if targetR.isAppOfArity ``ToN.PAnd 2 then
       let args := targetR.getAppArgs
       let s ← saveState
@@ -95,7 +57,6 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
           return true
       restoreState s
 
-    -- 1F. `POr` branching
     if targetR.isAppOfArity ``ToN.POr 2 then
       let args := targetR.getAppArgs
       let s ← saveState
@@ -111,7 +72,6 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
       restoreState s
       return false
 
-    -- 1G. `PExists` witness search (local vars + `N.zero` + pairwise `nAdd` sums + `PosQ` `squeeze`)
     if targetR.isAppOfArity ``ToN.PExists 2 then
       let args := targetR.getAppArgs
       let α := args[0]!; let pred := args[1]!
@@ -137,7 +97,7 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
           try
             let bodyTy ← whnfCore (mkApp pred w)
             let mBody ← mkFreshExprSyntheticOpaqueMVar bodyTy
-            if ← solveGoal (depth - 1) mBody.mvarId! true unp allowExFalso then
+            if ← solveGoal (depth - 1) mBody.mvarId! unp then
               mv.assign (mkApp4 (mkConst ``ToN.PExists.intro lvls) α pred w (← instantiateMVars mBody))
               return true
           catch _ => pure ()
@@ -178,153 +138,51 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
               catch _ => pure ()
               restoreState sSq
 
+    -- 1E. Single-constructor inductive `Prop` introduction (strictly AST-decreasing, e.g. `NotZeroPred.intro`,
+    --     `NotComplexOne.intro`, `IsComplexZero.intro`, excluding `PEq`/`PExists`/`PTrue`/`PAnd`)
+    if let some cName := targetR.getAppFn.constName? then
+      if cName != ``ToN.PEq && cName != ``ToN.PExists && cName != ``ToN.PTrue && cName != ``ToN.PAnd then
+        if let some (.inductInfo ind) := (← getEnv).find? cName then
+          if ind.ctors.length == 1 && (← isProp targetR) then
+            let s ← saveState
+            try
+              let ctor ← mkConstWithFreshMVarLevels ind.ctors[0]!
+              let ctorTy ← inferType ctor
+              let (mvars, binderInfos, concl) ← forallMetaTelescope ctorTy
+              if ← safeDefEq concl targetR then
+                let mut allOk := true
+                for i in [:mvars.size] do
+                  let mId := mvars[i]!.mvarId!
+                  if !(← mId.isAssigned) then
+                    let mTy ← instantiateMVars (← mId.getType)
+                    if binderInfos[i]! == .instImplicit then
+                      match ← trySynthInstance mTy with
+                      | .some inst => mId.assign inst
+                      | _ => allOk := false; break
+                    else if ← isProp mTy then
+                      if !(← go (depth - 1) mId) then allOk := false; break
+                    else
+                      allOk := false; break
+                if allOk then
+                  if ← finalizeRuleApp mvarId ctor mvars binderInfos then return true
+            catch _ => pure ()
+            restoreState s
+
     -- ========================================================================
-    -- Stage 2: Confluent Mathematical Core (E-Graph + Saturation + Poly Balance Sheet)
+    -- Layer 2: Single Confluent Mathematical Core (E-Graph + Saturation + Poly)
     -- ========================================================================
     let env ← getEnv
-    let lctx ← getLCtx
-    let ruleIdx := tonRulesExt.getState env
-    let extRules ← ruleIdx.forTarget target
+    if !target.hasMVar then
+      let (closed, _) ← saturate mvarId target
+      if closed then return true
 
-    let satState : SatState ←
-      if allowSat && !target.hasMVar && !target.isAppOf ``ToN.HeightLe then
-        let (closed, st) ← saturate mvarId target
-        if closed then return true
-        pure st
-      else
-        if !target.hasMVar then
-          if ← tryDirectPolyFolders mvarId target #[] then return true
-        pure {}
-
-    let extraFacts := satState.extraFacts
-    let structProps := satState.structProps
-
-    -- Early constructive boolean decision split (`nLeDec`/`qLeDec`/`posLeDec`)
+    -- Constructive finite case splits (`nLeDec`/`qLeDec`/`posLeDec` & `qTri`)
     if depth >= 3 && exprHasAnyDec env target && target.hasFVar then
       if ← tryDecisionSplit mvarId target (min (depth - 1) 4) go then return true
+    if target.isAppOfArity ``ToN.qEq 2 && depth >= 3 then
+      if ← tryQTriSplit mvarId target (min (depth - 1) 4) go then return true
 
-    -- ========================================================================
-    -- Stage 3: Higher-Order & Constructor Arrows (0-Unassigned FIRST!)
-    -- ========================================================================
-    let ruleSubDepth := min (depth - 1) 4
-    let tryApplyRule (fn fnType : Expr) (goalMVar : MVarId) (goalTy : Expr)
-        (subExFalso : Bool := allowExFalso) (maxPFalseSubgoals : Nat := 10)
-        (maxUnassigned? : Option Nat := none) (branchCap : Nat := 60) : MetaM Bool := do
-      let tryMode (extraFirst : Bool) : MetaM Bool := do
-        let s ← saveState
-        let (used0, outerLimit, outerStuck) ← engineBudgetRef.get
-        try
-          match ← tryMatchRuleDeferred goalTy fnType extraFacts extraFirst false maxPFalseSubgoals maxUnassigned? with
-          | some (mvars, binderInfos, subgoals) =>
-            if !subgoals.isEmpty then
-              let cappedLimit := min outerLimit (used0 + branchCap)
-              engineBudgetRef.set (used0, cappedLimit, outerStuck)
-            let mut allOk := true
-            for sg in subgoals do
-              if !(← solveGoal ruleSubDepth sg true unpacked subExFalso) then
-                allOk := false; break
-            let (used1, _, stuck1) ← engineBudgetRef.get
-            engineBudgetRef.set (used1, outerLimit, if used1 >= outerLimit then stuck1 else outerStuck)
-            if allOk then
-              if ← finalizeRuleApp goalMVar fn mvars binderInfos then return true
-          | none => pure ()
-        catch _ =>
-          let (used1, _, _) ← engineBudgetRef.get
-          engineBudgetRef.set (used1, outerLimit, outerStuck)
-        restoreState s
-        return false
-      if ← tryMode false then return true
-      if goalTy.isConstOf ``ToN.PFalse && !extraFacts.isEmpty then
-        if ← tryMode true then return true
-      return false
-
-    -- Assemble arrow candidates from local context + `satState.structProps` + `satState.extraFacts` (deduplicated)
-    let mut implCandidates : Array (Expr × Expr) := #[]
-    let mut seenCand : Std.HashSet Expr := {}
-    for ldecl in lctx do
-      if !ldecl.isImplementationDetail then
-        let e := ldecl.toExpr
-        if !seenCand.contains e then
-          seenCand := seenCand.insert e
-          implCandidates := implCandidates.push (e, ldecl.type)
-    for (sp, spTy) in structProps do
-      if !seenCand.contains sp then
-        seenCand := seenCand.insert sp
-        implCandidates := implCandidates.push (sp, spTy)
-    for (ef, efTy) in extraFacts do
-      if !seenCand.contains ef then
-        seenCand := seenCand.insert ef
-        implCandidates := implCandidates.push (ef, efTy)
-
-    let tryImplCandidates (maxUnassigned? : Option Nat := none) : MetaM Bool := do
-      for (fn, rawTy) in implCandidates do
-        let ltypeW ← safeWhnfProp rawTy
-        if ltypeW.isForall || ltypeW.isAppOfArity ``ToN.PNot 1 then
-          if ← tryApplyRule fn ltypeW mvarId target allowExFalso 10 maxUnassigned? then return true
-      return false
-
-    let tryRuleList (names : Array Name) (rev : Bool) (maxUnassigned? : Option Nat := none) : MetaM Bool := do
-      for idx in [:names.size] do
-        let declName := if rev then names[names.size - 1 - idx]! else names[idx]!
-        try
-          let fn ← mkConstWithFreshMVarLevels declName
-          let fnType ← inferType fn
-          if ← tryApplyRule fn fnType mvarId target allowExFalso 2 maxUnassigned? then return true
-        catch _ => pure ()
-      return false
-
-    -- Pass A (deterministic, ZERO unassigned scalar guessing!):
-    -- Run 0-unassigned local/struct arrows FIRST, then unfold `∀`-defined Prop goals directly
-    -- before speculative global backward-chaining, then indexed `@[ton]` and `kernelLawRules`!
-    if ← tryImplCandidates (some 0) then return true
-    if isUnpackableLogicDef env target then
-      let targetU ← safeWhnfProp target
-      if targetU != target && targetU.isForall then
-        let s ← saveState
-        let mvarId' ← mvarId.change targetU
-        if ← go (depth - 1) mvarId' then return true
-        restoreState s
-    if ← tryRuleList extRules true (some 0) then return true
-    if ← tryRuleList kernelLawRules false (some 0) then return true
-
-    -- Pass B (general deferred matching with witness unification):
-    if target.isConstOf ``ToN.PFalse then
-      if ← tryImplCandidates none then return true
-    if ← tryRuleList extRules true (if target.isConstOf ``ToN.PFalse then some 1 else none) then return true
-    if ← tryRuleList kernelLawRules false (if target.isConstOf ``ToN.PFalse then some 1 else none) then return true
-    if target.hasMVar && target.isAppOf ``ToN.qLt then
-      if ← tryCloseFromContext mvarId target extraFacts then return true
-    if !target.isConstOf ``ToN.PFalse then
-      if ← tryImplCandidates none then return true
-
-    -- ========================================================================
-    -- Stage 4: Rewriting & Constructive Splits
-    -- ========================================================================
-    if ← tryPEqGoal mvarId target (min depth 5) extraFacts ruleIdx.peqRules go then return true
-    if depth >= 2 then
-      if ← tryPEqSubst mvarId target ruleSubDepth extraFacts go then return true
-    if target.isAppOfArity ``ToN.qEq 2 then
-      let args := target.getAppArgs
-      let lhs ← reduceCtorApps (← withTransparency .reducible (whnf args[0]!))
-      let rhs ← reduceCtorApps (← withTransparency .reducible (whnf args[1]!))
-      if lhs.isAppOfArity ``ToN.qAdd 2 && rhs.isAppOfArity ``ToN.qAdd 2 then
-        let s ← saveState
-        let lA := lhs.getAppArgs; let rA := rhs.getAppArgs
-        let m1 ← mkFreshExprSyntheticOpaqueMVar (mkApp2 (mkConst ``ToN.qEq) lA[0]! rA[0]!)
-        if ← go ruleSubDepth m1.mvarId! then
-          let m2 ← mkFreshExprSyntheticOpaqueMVar (mkApp2 (mkConst ``ToN.qEq) lA[1]! rA[1]!)
-          if ← go ruleSubDepth m2.mvarId! then
-            mvarId.assign (← mkQAddCongrM (← instantiateMVars m1) (← instantiateMVars m2))
-            return true
-        restoreState s
-      if depth >= 3 then
-        if ← tryQTriSplit mvarId target ruleSubDepth go then return true
-    if depth >= 3 then
-      if ← tryDecisionSplit mvarId target ruleSubDepth go then return true
-
-    -- ========================================================================
-    -- Stage 5: 1-Step Controlled Wrapper Unfolding & Ex-Falso Fallback
-    -- ========================================================================
+    -- Controlled 1-step Prop wrapper / logic definition unfolding (strictly finite)
     if isUnfoldableWrapper target then
       let targetW ← peelLawWrapper target
       if targetW != target then
@@ -347,39 +205,14 @@ partial def solveGoal (depth : Nat) (mvarId : MVarId) (allowSat : Bool := true)
         if ← go (depth - 1) mvarId' then return true
         restoreState s
 
-    -- Non-nested Ex-Falso fallback (never nest ex-falso inside failed ex-falso!)
-    if allowExFalso && !target.isConstOf ``ToN.PFalse && depth >= 2 then
-      for maxUn in [some 0, none] do
-        for (fn, rawTy) in implCandidates do
-          let ltypeW ← safeWhnfProp rawTy
-          if ltypeW.isForall || ltypeW.isAppOfArity ``ToN.PNot 1 then
-            let s2 ← saveState
-            try
-              let mFalse ← mkFreshExprSyntheticOpaqueMVar (mkConst ``ToN.PFalse)
-              if ← tryApplyRule fn ltypeW mFalse.mvarId! (mkConst ``ToN.PFalse) false 10 maxUn then
-                mvarId.assign (mkApp2 (mkConst ``ToN.PFalse.elim) target (← instantiateMVars mFalse))
-                return true
-            catch _ => pure ()
-            restoreState s2
-      -- Arithmetic contradiction check via Balance Sheet (`0 < 0` or `qOne ≤ qZero`)
-      if !target.hasMVar then
-        let sContra ← saveState
-        try
-          let mFalse ← mkFreshExprSyntheticOpaqueMVar (mkConst ``ToN.PFalse)
-          if ← tryDirectPolyFolders mFalse.mvarId! (mkConst ``ToN.PFalse) satState.polyFacts then
-            mvarId.assign (mkApp2 (mkConst ``ToN.PFalse.elim) target (← instantiateMVars mFalse))
-            return true
-        catch _ => pure ()
-        restoreState sContra
-
     return false
 
 -- ============================================================================
--- Stage 6: Generalized Structural Induction + 2nd-Level `N` Split Fallback
+-- Layer 3: Generalized Structural Induction + 2nd-Level `N` Split
 -- ============================================================================
 
 def solveWithInduction (mvarId : MVarId) : MetaM Bool := do
-  resetEngineBudget 300
+  resetEngineBudget 150
   let s0 ← saveState
   if ← solveGoal 8 mvarId then return true
   let primaryBudget ← engineBudgetRef.get
@@ -448,7 +281,7 @@ def solveWithInduction (mvarId : MVarId) : MetaM Bool := do
 
   for idx in [:candidates.size] do
     let (fvId, recName) := candidates[candidates.size - 1 - idx]!
-    resetEngineBudget 500
+    resetEngineBudget 200
     let s ← saveState
     try
       let fvIsN ← mvarId.withContext do
@@ -477,13 +310,19 @@ def solveWithInduction (mvarId : MVarId) : MetaM Bool := do
         while (← sgCur.withContext (instantiateMVars (← sgCur.getType))).isForall do
           let (_, mn) ← sgCur.intro1
           sgCur := mn
-        let sgMVar ← sgCur.withContext do
-          let ty ← instantiateMVars (← sgCur.getType)
-          let tyR ← reduceCtorApps ty
-          if tyR != ty then sgCur.change tyR else pure sgCur
-        if !(← solveGoal 6 sgMVar) then
-          if !(← trySecondLevelSplit sgMVar) then
-            allOk := false; break
+        let sDirect ← saveState
+        let mut solvedSg ← solveGoal 6 sgCur
+        if !solvedSg then
+          restoreState sDirect
+          let sgMVar ← sgCur.withContext do
+            let ty ← instantiateMVars (← sgCur.getType)
+            let tyR ← reduceCtorApps ty
+            if tyR != ty then sgCur.change tyR else pure sgCur
+          solvedSg ← solveGoal 6 sgMVar
+          if !solvedSg then
+            solvedSg ← trySecondLevelSplit sgMVar
+        if !solvedSg then
+          allOk := false; break
       if allOk then return true
     catch _ => pure ()
     restoreState s

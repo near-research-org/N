@@ -186,6 +186,23 @@ end Engine
 
 end ToN
 
+-- Foundational kernel motion laws registered directly into the unified `@[ton]` graph
+attribute [ton]
+  ToN.lt_half_imp_one_sub_gt_half
+  ToN.entry_product_formula
+  ToN.factored_product_formula
+  ToN.heightLe_one
+  ToN.heightLe_mul
+  ToN.heightLe_pow
+  ToN.heightLe_intro
+  ToN.heightLe_mono_eq
+  ToN.heightLe_mono
+  ToN.heightLe_nonneg
+  ToN.hecke3_hecke5_commute
+  ToN.nAdd_comm
+  ToN.posPow_zero
+  ToN.posPow_succ
+
 -- ============================================================================
 -- 3. Kernel-Owned Law Notations (Automatically Available Upon `import ToN.Kernel`)
 -- ============================================================================

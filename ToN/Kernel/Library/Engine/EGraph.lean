@@ -143,18 +143,25 @@ partial def intern (g : EGraph) (e : Expr) (gen : Nat := 0) : EGraph × EId :=
           qeqParent := g.qeqParent.push none }
         (g', id)
 
-/-- Check the maximum generation of any already-interned subterm in `e` (defaults to 0 if atomic/constant). -/
+/-- Check the maximum generation of any subterm in `e`.
+    Every input (`gen = 0`) term is interned at initialization; any un-interned compound term
+    containing an `fvar` is strictly derived (`≥ 1 + max child gen`), NEVER `0`! -/
 partial def termGen (g : EGraph) (e : Expr) : Nat :=
   match g.exprToId.get? e with
   | some id => g.gens[id]!
   | none =>
     match e with
     | .mdata _ b => termGen g b
-    | .app f a => max (termGen g f) (termGen g a)
-    | .proj _ _ s => termGen g s
+    | .app _ _ =>
+      let fn := e.getAppFn
+      let sub := e.getAppArgs.foldl (fun acc a => max acc (termGen g a)) (termGen g fn)
+      if e.hasFVar then sub + 1 else sub
+    | .proj _ _ s =>
+      let sub := termGen g s
+      if s.hasFVar then sub + 1 else sub
     | _ => 0
 
-/-- Return `true` iff `e` introduces a compound non-constant term not yet present in `g`. -/
+/-- Return `true` iff `e` introduces a compound term not yet present in `g`. -/
 partial def hasNewCompoundTerm (g : EGraph) (e : Expr) : Bool :=
   match g.exprToId.get? e with
   | some _ => false
@@ -162,8 +169,10 @@ partial def hasNewCompoundTerm (g : EGraph) (e : Expr) : Bool :=
     match e with
     | .mdata _ b => hasNewCompoundTerm g b
     | .app _ _ =>
-      -- Ignore ground constants like `qHalf`, `qZero`, `qOne`, `N.zero`
-      if !e.hasFVar then false else true
+      -- Allow simple ground numerals/constants like `N.succ N.zero`, reject un-interned compound ops (`posOne * posOne`, `f x`)
+      if !e.hasFVar && (e.isAppOf ``ToN.N.succ || e.isAppOf ``ToN.Z.mk || e.isAppOf ``ToN.Q.mk || e.isAppOf ``ToN.PosQ.mk) then
+        false
+      else true
     | .proj _ _ s => if !s.hasFVar then false else true
     | _ => false
 

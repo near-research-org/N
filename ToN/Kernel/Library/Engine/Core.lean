@@ -66,12 +66,11 @@ structure RuleEntry where
 /-- Directed-graph head-indexed rule table (O(1) lookup by conclusion head, harvest head, or Horn premise heads). -/
 structure RuleIndex where
   all         : Array Name := #[]
-  byConcl     : Std.HashMap Name (Array Name) := {}
-  wildConcl   : Array Name := #[]
+  byConcl     : Std.HashMap Name (Array RuleEntry) := {}
+  wildConcl   : Array RuleEntry := #[]
   byHarv      : Std.HashMap Name (Array RuleEntry) := {}
   wildHarv    : Array RuleEntry := #[]
   byHornPrem  : Std.HashMap Name (Array RuleEntry) := {}
-  peqRules    : Array Name := #[]
   deriving Inhabited
 
 private def isArithHeadKey (k : Name) : Bool :=
@@ -81,14 +80,12 @@ private def isArithHeadKey (k : Name) : Bool :=
 private def RuleIndex.insert (idx : RuleIndex) (entry : RuleEntry) : RuleIndex := Id.run do
   let mut idx := { idx with all := idx.all.push entry.declName }
   if entry.conclHeads.isEmpty then
-    idx := { idx with wildConcl := idx.wildConcl.push entry.declName }
+    idx := { idx with wildConcl := idx.wildConcl.push entry }
   else
     let mut bc := idx.byConcl
     for h in entry.conclHeads do
-      bc := bc.insert h ((bc.getD h #[]).push entry.declName)
+      bc := bc.insert h ((bc.getD h #[]).push entry)
     idx := { idx with byConcl := bc }
-  if entry.isPeq then
-    idx := { idx with peqRules := idx.peqRules.push entry.declName }
   if entry.isHarvest then
     if entry.harvHeads.isEmpty then
       idx := { idx with wildHarv := idx.wildHarv.push entry }
@@ -98,16 +95,74 @@ private def RuleIndex.insert (idx : RuleIndex) (entry : RuleEntry) : RuleIndex :
         bh := bh.insert h ((bh.getD h #[]).push entry)
       idx := { idx with byHarv := bh }
   if entry.isHorn && !entry.hornPrems.isEmpty then
-    -- Index under the first non-arithmetic premise head when available so Nelson-Oppen
-    -- arithmetic propagation is never blocked by a missing syntactic `qLt`/`qLe` key!
     let idxKey := (entry.hornPrems.find? (fun k => !isArithHeadKey k)).getD entry.hornPrems[0]!
     let bh := idx.byHornPrem.insert idxKey ((idx.byHornPrem.getD idxKey #[]).push entry)
     idx := { idx with byHornPrem := bh }
   return idx
 
-private def isTrackedStruct (env : Environment) (c : Name) : Bool :=
+def isTrackedStruct (env : Environment) (c : Name) : Bool :=
   isStructure env c && c != ``ToN.Q && c != ``ToN.Z && c != ``ToN.PosQ &&
   c != ``ToN.CQ && c != ``ToN.HQ && c != ``ToN.PAnd && c != ``ToN.PExists && c != ``Prod
+
+private partial def getForallBodyStruct : Expr → Expr
+  | .forallE _ _ b _ => getForallBodyStruct b
+  | e => e
+
+partial def collectStructNamesInExpr (env : Environment) (e : Expr) (acc : NameSet) : NameSet :=
+  let acc1 :=
+    match e.getAppFn with
+    | .const c _ =>
+      let a0 := if isTrackedStruct env c then acc.insert c else acc
+      let a1 :=
+        match env.getProjectionFnInfo? c with
+        | some pinfo =>
+          match env.find? pinfo.ctorName with
+          | some (.ctorInfo ci) => if isTrackedStruct env ci.induct then a0.insert ci.induct else a0
+          | _ => a0
+        | none => a0
+      match env.find? c with
+      | some ci =>
+        match (getForallBodyStruct ci.type).getAppFn.constName? with
+        | some rc => if isTrackedStruct env rc then a1.insert rc else a1
+        | none => a1
+      | none => a1
+    | .proj s _ _ => if isTrackedStruct env s then acc.insert s else acc
+    | _ => acc
+  match e with
+  | .app _ _ => e.getAppArgs.foldl (fun a arg => collectStructNamesInExpr env arg a) acc1
+  | .proj _ _ s => collectStructNamesInExpr env s acc1
+  | .forallE _ d b _ => collectStructNamesInExpr env b (collectStructNamesInExpr env d acc1)
+  | _ => acc1
+
+def closeAvailStructs (env : Environment) (init : NameSet) : NameSet := Id.run do
+  let mut avail := init
+  let mut queue : Array Name := #[]
+  for s in init do queue := queue.push s
+  let mut qi := 0
+  while qi < queue.size do
+    let s := queue[qi]!
+    qi := qi + 1
+    if isStructure env s then
+      for f in getStructureFields env s do
+        if let some projFn := getProjFnForField? env s f then
+          if let some ci := env.find? projFn then
+            let body := getForallBodyStruct ci.type
+            if let some fc := body.getAppFn.constName? then
+              if isTrackedStruct env fc && !avail.contains fc then
+                avail := avail.insert fc
+                queue := queue.push fc
+  return avail
+
+def collectAvailStructs (target : Expr) (extraExprs : Array Expr := #[]) : MetaM NameSet := do
+  let env ← getEnv
+  let lctx ← getLCtx
+  let mut avail := collectStructNamesInExpr env target {}
+  for ldecl in lctx do
+    if !ldecl.isImplementationDetail then
+      avail := collectStructNamesInExpr env (← instantiateMVars ldecl.type) avail
+  for e in extraExprs do
+    avail := collectStructNamesInExpr env e avail
+  return closeAvailStructs env avail
 
 private def isAbbrevConst (env : Environment) (c : Name) : Bool :=
   match env.find? c with
@@ -117,16 +172,20 @@ private def isAbbrevConst (env : Environment) (c : Name) : Bool :=
     | _ => false
   | _ => false
 
+private def isGenericHarvestHead (k : Name) : Bool :=
+  k == ``ToN.qAdd || k == ``ToN.qSub || k == ``ToN.qMul || k == ``ToN.qNeg ||
+  k == ``ToN.qZero || k == ``ToN.qOne || k == ``ToN.nAdd || k == ``ToN.nMul ||
+  k == ``ToN.posMul || k == ``ToN.posAdd || k == ``ToN.posInv || k == ``ToN.posDiv ||
+  k == ``ToN.qOfPos || k == ``ToN.qInvPos || k == ``ToN.qOfN ||
+  k == ``ToN.N.zero || k == ``ToN.N.succ || k == ``ToN.Z.mk || k == ``ToN.Q.mk ||
+  k == ``ToN.PosQ.mk || k == ``ToN.PList.nil || k == ``ToN.PList.cons ||
+  k == ``Prod.mk || k == ``Bool.true || k == ``Bool.false
+
 private partial def collectEndpointHeads (env : Environment) (e : Expr) (acc : Array Name) : Array Name :=
   let acc1 :=
     match exprHeadKey? env e with
     | some k =>
-      if k != ``ToN.qAdd && k != ``ToN.qSub && k != ``ToN.qMul && k != ``ToN.qNeg &&
-         k != ``ToN.qZero && k != ``ToN.qOne && k != ``ToN.nAdd && k != ``ToN.nMul &&
-         k != ``ToN.posMul && k != ``ToN.posAdd && k != ``ToN.posInv && k != ``ToN.posDiv &&
-         k != ``ToN.qOfPos && k != ``ToN.qInvPos && k != ``ToN.qOfN &&
-         k != ``HAdd.hAdd && k != ``HSub.hSub && k != ``HMul.hMul && k != ``HDiv.hDiv &&
-         !acc.contains k then
+      if !isGenericHarvestHead k && !acc.contains k then
         acc.push k
       else acc
     | none => acc
@@ -135,35 +194,35 @@ private partial def collectEndpointHeads (env : Environment) (e : Expr) (acc : A
   | .proj _ _ s => collectEndpointHeads env s acc1
   | _ => acc1
 
-private def isPropDomQuick (env : Environment) (dom : Expr) : Bool :=
+private partial def isPropDomQuick (env : Environment) (dom : Expr) : Bool :=
   let rec retSort : Expr → Bool
     | .forallE _ _ b _ => retSort b
     | .sort .zero => true
     | _ => false
-  match dom.getAppFn.constName? with
-  | some c =>
-    c == ``ToN.qEq || c == ``ToN.qLe || c == ``ToN.qLt || c == ``ToN.qNonneg || c == ``ToN.qPos ||
-    c == ``ToN.posEq || c == ``ToN.posLe || c == ``ToN.nLe || c == ``ToN.nLt || c == ``ToN.PEq ||
-    c == ``ToN.PAnd || c == ``ToN.POr || c == ``ToN.PNot || c == ``ToN.PExists || c == ``ToN.PFalse ||
-    c == ``ToN.Equilibrium || c == ``ToN.Flow || c == ``ToN.StrictFlow || c == ``ToN.HeightLe ||
-    match env.find? c with
-    | some ci => retSort ci.type
-    | none => false
-  | none =>
-    match dom.getAppFn with
-    | .proj s i _ =>
-      let fields := getStructureFields env s
-      if h : i < fields.size then
-        match getProjFnForField? env s fields[i] with
-        | some fn =>
-          match env.find? fn with
-          | some ci => retSort ci.type
+  match dom with
+  | .forallE _ _ b _ => isPropDomQuick env b
+  | _ =>
+    match dom.getAppFn.constName? with
+    | some c =>
+      c == ``ToN.qEq || c == ``ToN.qLe || c == ``ToN.qLt || c == ``ToN.qNonneg || c == ``ToN.qPos ||
+      c == ``ToN.posEq || c == ``ToN.posLe || c == ``ToN.nLe || c == ``ToN.nLt || c == ``ToN.PEq ||
+      c == ``ToN.PAnd || c == ``ToN.POr || c == ``ToN.PNot || c == ``ToN.PExists || c == ``ToN.PFalse ||
+      c == ``ToN.Equilibrium || c == ``ToN.Flow || c == ``ToN.StrictFlow || c == ``ToN.HeightLe ||
+      match env.find? c with
+      | some ci => retSort ci.type
+      | none => false
+    | none =>
+      match dom.getAppFn with
+      | .proj s i _ =>
+        let fields := getStructureFields env s
+        if h : i < fields.size then
+          match getProjFnForField? env s fields[i] with
+          | some fn =>
+            match env.find? fn with
+            | some ci => retSort ci.type
+            | none => false
           | none => false
-        | none => false
-      else false
-    | _ =>
-      match dom with
-      | .forallE _ _ _ _ => true
+        else false
       | _ => false
 
 private def buildRuleEntry (env : Environment) (declName : Name) : RuleEntry := Id.run do
@@ -277,17 +336,27 @@ initialize registerBuiltinAttribute {
   add := fun declName _ _ => registerTonRule declName
 }
 
-/-- O(1) lookup of `@[ton]` rules whose conclusion head can match `target`. -/
-def RuleIndex.forTarget (idx : RuleIndex) (target : Expr) : MetaM (Array Name) := do
+/-- O(1) lookup of `@[ton]` rules whose conclusion head can match `target` and whose required structures exist in `availStructs?`. -/
+def RuleIndex.forTarget (idx : RuleIndex) (target : Expr) (availStructs? : Option NameSet := none) :
+    MetaM (Array Name) := do
   let env ← getEnv
+  let filterNames (arr : Array RuleEntry) : Array Name := Id.run do
+    let mut out : Array Name := #[]
+    for e in arr do
+      let ok := match availStructs? with
+        | none => true
+        | some avail => e.reqStructs.all avail.contains
+      if ok then out := out.push e.declName
+    return out
   match exprHeadKey? env target with
   | none => return idx.all
   | some tKey =>
     if let some cName := target.getAppFn.constName? then
       if ← isReducible cName then return idx.all
-    let bucket := idx.byConcl.getD tKey #[]
-    if idx.wildConcl.isEmpty then return bucket
-    return idx.wildConcl ++ bucket
+    let bucket := filterNames (idx.byConcl.getD tKey #[])
+    let wild := filterNames idx.wildConcl
+    if wild.isEmpty then return bucket
+    return wild ++ bucket
 
 /-- O(1) lookup of harvest-eligible `@[ton]` rules matching active subterm heads & available structures. -/
 def RuleIndex.forHarvest (idx : RuleIndex) (subHeads : NameSet) (availStructs : NameSet) : Array Name := Id.run do
@@ -400,6 +469,13 @@ partial def reduceCtorApps (e : Expr) : MetaM Expr := do
     let fn := e'.getAppFn
     let args := e'.getAppArgs
     if let some name := fn.constName? then
+      if name == ``ToN.qNeg && args.size == 1 && args[0]!.isAppOfArity ``ToN.qNeg 1 then
+        return args[0]!.appArg!
+      if name == ``ToN.zNeg && args.size == 1 && args[0]!.isAppOfArity ``ToN.zNeg 1 then
+        return args[0]!.appArg!
+      if name == ``OfNat.ofNat then
+        let u ← withTransparency .instances (whnf e')
+        if u != e' then return ← reduceCtorApps u
       if !isOpaqueDecl env name &&
          name != ``ToN.PEq && name != ``ToN.PAnd && name != ``ToN.POr &&
          name != ``ToN.PExists && name != ``ToN.PNot &&
@@ -419,9 +495,12 @@ partial def reduceCtorApps (e : Expr) : MetaM Expr := do
                     let u ← zetaReduce (← whnfCore (mkAppN p' rest))
                     if u != e' then return ← reduceCtorApps u
         let hasCtorArg := args.any fun a =>
-          match a.getAppFn.constName? with
-          | some cn => match env.find? cn with | some (.ctorInfo _) => true | _ => false
-          | none => false
+          match a with
+          | .lit _ => true
+          | _ =>
+            match a.getAppFn.constName? with
+            | some cn => match env.find? cn with | some (.ctorInfo _) => true | _ => false
+            | none => false
         if hasCtorArg then
           if let some u ← unfoldDefinition? e' then
             let u ← zetaReduce (← whnfCore u)
@@ -465,10 +544,10 @@ def safeWhnfProp (e : Expr) : MetaM Expr := do
       return ← withTransparency .reducible (whnf eU)
   return eR
 
-/-- Opacity-safe definitional equality: `.reducible` first, then `.instances`.
+/-- Opacity-safe definitional equality: syntactic fast path + `.instances` transparency.
     Safe across the entire kernel because Peano-backed primitives are `@[irreducible]` (`Opacity.lean`). -/
 def safeDefEq (a b : Expr) : MetaM Bool := do
-  if ← reducibleDefEq a b then return true
+  if a == b then return true
   withTransparency .instances (isDefEq a b)
 
 def sameHeadQuickM (a b : Expr) : MetaM Bool := do
@@ -496,10 +575,6 @@ def tryClosePEqRefl (mvarId : MVarId) (target : Expr) : MetaM Bool := do
     let r1 ← reduceCtorApps args[1]!
     let r2 ← reduceCtorApps args[2]!
     if (r1 != args[1]! || r2 != args[2]!) && (← safeDefEq r1 r2) then
-      mvarId.assign (mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!)
-      return true
-    -- Safe at default transparency because Peano arithmetic & `*LeDec` are `@[irreducible]` (`Opacity.lean`)
-    if ← isDefEq args[1]! args[2]! then
       mvarId.assign (mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!)
       return true
     if !args[1]!.hasFVar && !args[2]!.hasFVar then

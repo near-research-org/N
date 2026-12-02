@@ -115,7 +115,8 @@ private def diagnoseHQ (target : Expr) : MetaM (Option MessageData) := do
 
 private def diagnoseMissingPremises (target : Expr) : MetaM (Option MessageData) := do
   let env ← getEnv
-  let rules ← (tonRulesExt.getState env).forTarget target
+  let availStructs ← collectAvailStructs target
+  let rules ← (tonRulesExt.getState env).forTarget target (some availStructs)
   let mut hints : Array MessageData := #[]
   for idx in [:rules.size] do
     if hints.size >= 3 then break
@@ -139,12 +140,13 @@ private def diagnoseMissingPremises (target : Expr) : MetaM (Option MessageData)
               propPremises := propPremises.push mId
         match ← matchPropPremisesFromCtx propPremises 0 with
         | some missing =>
-          let mut missMsgs : Array MessageData := #[]
+          let mut missStrs : Array String := #[]
           for mId in missing do
             let t ← instantiateMVars (← mId.getType)
-            missMsgs := missMsgs.push m!"      • {t}"
-          if !missMsgs.isEmpty then
-            let joined := MessageData.joinSep missMsgs.toList "\n"
+            let pretty ← try pure (← ppExpr t).pretty catch _ => pure "<premise>"
+            missStrs := missStrs.push s!"      • {pretty}"
+          if !missStrs.isEmpty then
+            let joined := String.intercalate "\n" missStrs.toList
             hints := hints.push m!"    Rule `{declName}` matches your goal, missing premise(s):\n{joined}"
         | none => pure ()
     catch _ => pure ()

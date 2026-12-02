@@ -506,6 +506,9 @@ private partial def certMulPoly (atoms : Array Expr) (P1 P2 : QPoly) : MetaM (QP
 private def internAtom (atomsRef : IO.Ref (Array Expr)) (e : Expr) : MetaM Nat := do
   let atoms ← atomsRef.get
   for i in [:atoms.size] do
+    if atoms[i]! == e then
+      return i
+  for i in [:atoms.size] do
     if ← withTransparency .instances (isDefEq atoms[i]! e) then
       return i
   let idx := atoms.size
@@ -1253,10 +1256,14 @@ private def collectTier1Slacks (atomsRef : IO.Ref (Array Expr)) (pGoal : QPoly)
       let qNPf := mkApp (mkConst ``ToN.qNonneg_ofN) fv
       baseSlacks := baseSlacks.push (qNE, qNPf, false)
 
-  if hasMulOrInv then
-    for aE in atoms0 do
-      if aE.isAppOfArity ``ToN.qOfPos 1 then
-        nonnegScalars := nonnegScalars.push (aE, mkApp (mkConst ``ToN.qPos_ofPos) aE.appArg!, true)
+  for aE in atoms0 do
+    if aE.isAppOfArity ``ToN.qOfN 1 then
+      baseSlacks := baseSlacks.push (aE, mkApp (mkConst ``ToN.qNonneg_ofN) aE.appArg!, false)
+    else if aE.isAppOfArity ``ToN.qOfPos 1 then
+      let qPosPf := mkApp (mkConst ``ToN.qPos_ofPos) aE.appArg!
+      baseSlacks := baseSlacks.push (aE, qPosPf, true)
+      if hasMulOrInv then
+        nonnegScalars := nonnegScalars.push (aE, qPosPf, true)
 
   for (fv, rawTy) in allFacts do
     let ltype ← peelLawWrapper rawTy
