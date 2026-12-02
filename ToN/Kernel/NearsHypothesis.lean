@@ -284,6 +284,212 @@ theorem bernoulli_posPow_ge (δ : PosQ) :
         (qLe_trans (qLe_add_le (qLe_refl _) hExtraNonneg) (qLe_of_eq (qEq_symm hExp)))
     qLe_trans hDropExtra (qLe_trans hStep1 (qLe_of_eq hRHS))
 
+theorem pos_lt_one_num_lt_den (η : PosQ) (hLt1 : qLt (qOfPos η) qOne) :
+    nLt η.num η.den :=
+  match hLt1 with
+  | .intro d ed =>
+    have eL : PEq (nAdd (nMul η.num n1) (nMul .zero η.den)) η.num :=
+      (PEq.congr (fun t => nAdd t (nMul .zero η.den)) (nMul_one η.num)).trans
+        (PEq.congr (nAdd η.num) (nZero_mul η.den))
+    have eR : PEq (nAdd (nMul n1 η.den) (nMul .zero n1)) η.den :=
+      (PEq.congr (fun t => nAdd t (nMul .zero n1)) (nOne_mul η.den)).trans
+        (PEq.congr (nAdd η.den) (nZero_mul n1))
+    PExists.intro d ((PEq.congr (fun t => nAdd t.succ d) eL.symm).trans (ed.trans eR))
+
+theorem posEq_trans_core {a b c : PosQ} (h1 : posEq a b) (h2 : posEq b c) : posEq a c :=
+  nLe_antisymm
+    (posLe_trans (posLe_of_eq h1) (posLe_of_eq h2))
+    (posLe_trans (posLe_of_eq (posEq_symm h2)) (posLe_of_eq (posEq_symm h1)))
+
+theorem posPow_inv_cancel (η : PosQ) :
+    (k : N) → posEq (posMul (posPow (posInv η) k) (posPow η k)) posOne
+  | .zero => .refl
+  | .succ k =>
+    have ih := posPow_inv_cancel η k
+    have e4 := posMul4 (posPow (posInv η) k) (posInv η) (posPow η k) η
+    have hInv : posEq (posMul (posInv η) η) posOne :=
+      nLe_antisymm
+        (posLe_trans (posLe_of_eq (posMul_comm (posInv η) η)) (posLe_of_eq (posInv_cancel η)))
+        (posLe_trans (posLe_of_eq (posEq_symm (posInv_cancel η))) (posLe_of_eq (posMul_comm η (posInv η))))
+    have hEnd : posEq (posMul (posMul (posPow (posInv η) k) (posPow η k)) (posMul (posInv η) η)) posOne :=
+      nLe_antisymm
+        (posLe_trans (posLe_mul_le (posLe_of_eq ih) (posLe_of_eq hInv)) (posLe_of_eq (posMul_one_right posOne)))
+        (posLe_trans (posLe_of_eq (posEq_symm (posMul_one_right posOne)))
+                     (posLe_mul_le (posLe_of_eq (posEq_symm ih)) (posLe_of_eq (posEq_symm hInv))))
+    posEq_trans_core e4 hEnd
+
+theorem posPow_eq_congr {a b : PosQ} (hab : posEq a b) :
+    (k : N) → posEq (posPow a k) (posPow b k)
+  | .zero => .refl
+  | .succ k =>
+    nLe_antisymm
+      (posLe_mul_le (posLe_of_eq (posPow_eq_congr hab k)) (posLe_of_eq hab))
+      (posLe_mul_le (posLe_of_eq (posEq_symm (posPow_eq_congr hab k))) (posLe_of_eq (posEq_symm hab)))
+
+/-- **Archimedean Exponential Decay (`η^t → 0`)**:
+    for ANY `0 < η < 1` and ANY positive rational threshold `ε > 0`, there exists an explicit
+    positive step `t = .succ tM1` with `η^t < ε`. -/
+theorem posPow_lt_pos (η ε : PosQ) (hLt1 : qLt (qOfPos η) qOne) :
+    PExists fun tM1 : N => qLt (qOfPos (posPow η (.succ tM1))) (qOfPos ε) :=
+  match pos_lt_one_num_lt_den η hLt1 with
+  | .intro d ed =>
+    let δ : PosQ := ⟨d, η.numM1⟩
+    have hOnePlusDelta : posEq (posAdd posOne δ) (posInv η) :=
+      have hNum : PEq (nAdd (nMul n1 η.num) (nMul d.succ n1)) η.den :=
+        (PEq.congr (fun t => nAdd t (nMul d.succ n1)) (nOne_mul η.num)).trans
+          ((PEq.congr (nAdd η.num) (nMul_one d.succ)).trans
+            ((nAdd_comm η.num d.succ).trans ((nSucc_add d η.num).trans
+              ((PEq.congr N.succ (nAdd_comm d η.num)).trans ((nSucc_add η.num d).symm.trans ed)))))
+      have hDen : PEq (nMul n1 η.num) η.num := nOne_mul η.num
+      (PEq.congr (fun t => nMul t η.num) hNum).trans
+        ((nMul_comm η.den η.num).trans
+          ((PEq.congr (fun t => nMul η.num t) .refl).trans
+            ((nMul_comm η.num η.den).trans (PEq.congr (nMul η.den) hDen.symm))))
+    let M : N := ε.den
+    let tM1 : N := nAdd (nMul M η.numM1) ε.denM1
+    let t : N := .succ tM1
+    let posT : PosQ := ⟨tM1, .zero⟩
+    let posM : PosQ := ⟨ε.denM1, .zero⟩
+    have hTEq : PEq t (nMul M η.num) := .refl
+    have hInvLeM : posLe (posInv ε) posM :=
+      PExists.intro (nMul M ε.numM1)
+        ((PEq.congr (fun k => nAdd k (nMul M ε.numM1)) (nMul_one M)).trans
+          (nAdd_comm M (nMul M ε.numM1)))
+    have hMLePos : posLe posM (posMul posT δ) :=
+      have hL : PEq (nMul M (nMul n1 η.num)) t :=
+        (PEq.congr (nMul M) (nOne_mul η.num)).trans hTEq.symm
+      have hR : PEq (nMul (nMul t d.succ) n1) (nAdd t (nMul t d)) :=
+        (nMul_one (nMul t d.succ)).trans (nAdd_comm (nMul t d) t)
+      PExists.intro (nMul t d) ((PEq.congr (fun k => nAdd k (nMul t d)) hL).trans hR.symm)
+    have hInvLeTD : qLe (qOfPos (posInv ε)) (qMul (qOfN t) (qOfPos δ)) :=
+      qLe_trans (qLe_of_posLe (posLe_trans hInvLeM hMLePos)) (qLe_of_eq (qOfPos_mul posT δ))
+    have hPosOne : qPos qOne := PExists.intro .zero .refl
+    have hInvLt1Plus : qLt (qOfPos (posInv ε)) (qAdd qOne (qOfPos (posInv ε))) :=
+      qLt_rw (qEq_refl _) (qAdd_comm (qOfPos (posInv ε)) qOne) (qLt_add_pos_right hPosOne)
+    have hInvLtInvPow : qLt (qOfPos (posInv ε)) (qOfPos (posPow (posInv η) t)) :=
+      qLt_le_trans (qLt_le_trans hInvLt1Plus (qLe_add_le (qLe_refl qOne) hInvLeTD))
+        (qLe_trans (bernoulli_posPow_ge δ t) (qLe_of_eq (qEq_of_posEq (posPow_eq_congr hOnePlusDelta t))))
+    have hMulEta := qLt_mul_pos_right hInvLtInvPow (qPos_ofPos (posPow η t))
+    have hCancelEta : qEq (qMul (qOfPos (posPow (posInv η) t)) (qOfPos (posPow η t))) qOne :=
+      qEq_trans (qEq_symm (qOfPos_mul (posPow (posInv η) t) (posPow η t)))
+                (qEq_of_posEq (posPow_inv_cancel η t))
+    have hInvEpsEtaLt1 : qLt (qMul (qOfPos (posInv ε)) (qOfPos (posPow η t))) qOne :=
+      qLt_rw (qEq_refl _) hCancelEta hMulEta
+    have hMulEps := qLt_mul_pos_right hInvEpsEtaLt1 (qPos_ofPos ε)
+    have hCancelEps : qEq (qMul (qOfPos (posInv ε)) (qOfPos ε)) qOne :=
+      qEq_trans (qEq_symm (qOfPos_mul (posInv ε) ε))
+        (qEq_trans (qEq_of_posEq (posMul_comm (posInv ε) ε)) (qEq_of_posEq (posInv_cancel ε)))
+    have hLHS : qEq (qMul (qMul (qOfPos (posInv ε)) (qOfPos (posPow η t))) (qOfPos ε))
+                    (qOfPos (posPow η t)) :=
+      qEq_trans (qMul_assoc _ _ _)
+        (qEq_trans (qMul_congr (qEq_refl _) (qMul_comm (qOfPos (posPow η t)) (qOfPos ε)))
+          (qEq_trans (qEq_symm (qMul_assoc (qOfPos (posInv ε)) (qOfPos ε) (qOfPos (posPow η t))))
+            (qEq_trans (qMul_congr hCancelEps (qEq_refl _)) (qMul_one_left _))))
+    PExists.intro tM1 (qLt_rw hLHS (qMul_one_left (qOfPos ε)) hMulEps)
+
+/-- **Exponential Clustering Vanishing Principle**:
+    if `0 ≤ x ≤ η^t` for ALL `t : N` with `0 < η < 1`, then `x = 0` identically! -/
+theorem le_all_posPow_forces_zero (η : PosQ) (hLt1 : qLt (qOfPos η) qOne)
+    (x : Q) (hx0 : qNonneg x) (hAll : (t : N) → qLe x (qOfPos (posPow η t))) :
+    qEq x qZero :=
+  match qTri qZero x with
+  | .inl hPos =>
+    match posPow_lt_pos η (unitFrac x.den) hLt1 with
+    | .intro tM1 hPowLt =>
+      have hContra : qLt (qOfPos (posPow η (.succ tM1))) x :=
+        qLt_le_trans hPowLt (qLe_of_lt (archimedean_unitFrac_lt x hPos))
+      PFalse.elim (qLt_not_le hContra (hAll (.succ tM1)))
+  | .inr (.inl hEq) => qEq_symm hEq
+  | .inr (.inr hNeg) => PFalse.elim (qLt_not_le hNeg hx0)
+
+/-- **Squared-Discrepancy Vanishing Principle** (drives OS Cluster Property ⇒ Unique Vacuum):
+    if `d² ≤ η^t` for ALL `t : N` with `0 < η < 1`, then `d = 0`! -/
+theorem sq_le_all_posPow_forces_zero (η : PosQ) (hLt1 : qLt (qOfPos η) qOne)
+    (d : Q) (hAll : (t : N) → qLe (qSq d) (qOfPos (posPow η t))) :
+    qEq d qZero :=
+  qSq_eq_zero_imp_zero (le_all_posPow_forces_zero η hLt1 (qSq d) (qSq_nonneg d) hAll)
+
+/-- Named single-constructor predicate packaging `∀ t, d² ≤ f(t)` as an atomic Horn premise. -/
+inductive SqBoundedBy (d : Q) (f : N → Q) : Prop where
+  | intro : ((t : N) → qLe (qSq d) (f t)) → SqBoundedBy d f
+
+/-- If `d² ≤ f(t)` and `f(t) ≤ η^t` for all `t : N` (`0 < η < 1`), then `d = 0`. -/
+theorem sqBoundedBy_decay_forces_zero {d : Q} {f : N → Q} {η : PosQ}
+    (hLt1 : qLt (qOfPos η) qOne)
+    (hFloor : SqBoundedBy d f)
+    (hDecay : (t : N) → qLe (f t) (qOfPos (posPow η t))) :
+    qEq d qZero :=
+  match hFloor with
+  | .intro hLe =>
+    sq_le_all_posPow_forces_zero η hLt1 d (fun t => qLe_trans (hLe t) (hDecay t))
+
+/-- Named single-constructor predicate packaging `∀ t, (a - b)² ≤ f(t)` as an atomic Horn premise
+    (drives OS Cluster Property: `Mass Gap ⇒ Unique Pure Vacuum`). -/
+inductive DiffSqBoundedBy (a b : Q) (f : N → Q) : Prop where
+  | intro : ((t : N) → qLe (qSq (qSub a b)) (f t)) → DiffSqBoundedBy a b f
+
+/-- If `(a - b)² ≤ f(t)` and `f(t) ≤ η^t` for all `t : N` (`0 < η < 1`), then `a = b`. -/
+theorem diffSqBoundedBy_decay_forces_eq {a b : Q} {f : N → Q} {η : PosQ}
+    (hLt1 : qLt (qOfPos η) qOne)
+    (hFloor : DiffSqBoundedBy a b f)
+    (hDecay : (t : N) → qLe (f t) (qOfPos (posPow η t))) :
+    qEq a b :=
+  match hFloor with
+  | .intro hLe =>
+    qEq_of_sub_zero (sq_le_all_posPow_forces_zero η hLt1 (qSub a b) (fun t => qLe_trans (hLe t) (hDecay t)))
+
+theorem nAdd_self_eq_two_mul_core : (R : N) → PEq (nAdd R R) (nMul n2 R)
+  | .zero => .refl
+  | .succ k =>
+    (PEq.congr N.succ (nSucc_add k k)).trans
+      (PEq.congr (fun t => N.succ (N.succ t)) (nAdd_self_eq_two_mul_core k))
+
+/-- **Strict Higgs Perimeter-Law Refutation of Area Law**:
+    `W(R, T) = (1/2)^(R + T)` fails `W(R, T) ≤ η^(R · T)` for EVERY `0 < η < 1`! -/
+theorem perimeter_half_refutes_area_law :
+    PNot (PExists fun η : PosQ =>
+      PAnd (qLt (qOfPos η) qOne)
+           ((R Tt : N) → qLe (qOfPos (posPow posHalf (nAdd R Tt))) (qOfPos (posPow η (nMul R Tt))))) :=
+  fun hArea =>
+    match hArea with
+    | .intro η (.intro hLt1 hBound) =>
+      match posPow_lt_pos η posOneQuarter hLt1 with
+      | .intro rM1 hPowLt =>
+        let R : N := .succ rM1
+        have hSqLt : qLt (qOfPos (posPow (posPow η R) R)) (qOfPos (posPow posOneQuarter R)) :=
+          posPow_strict_mono hPowLt rM1
+        have hLHS : qEq (qOfPos (posPow (posPow η R) R)) (qOfPos (posPow η (nMul R R))) :=
+          qEq_of_posEq (posEq_symm (posPow_mul η R R))
+        have hQtrEq : posEq posOneQuarter (posPow posHalf n2) := .refl
+        have e1 : posEq (posPow posOneQuarter R) (posPow (posPow posHalf n2) R) :=
+          posPow_eq_congr hQtrEq R
+        have e2 : posEq (posPow (posPow posHalf n2) R) (posPow posHalf (nMul n2 R)) :=
+          posEq_symm (posPow_mul posHalf n2 R)
+        have e3 : posEq (posPow posHalf (nMul n2 R)) (posPow posHalf (nAdd R R)) :=
+          PEq.subst (P := fun e => posEq (posPow posHalf (nMul n2 R)) (posPow posHalf e))
+            (nAdd_self_eq_two_mul_core R).symm (posEq_refl _)
+        have hRHS : qEq (qOfPos (posPow posOneQuarter R)) (qOfPos (posPow posHalf (nAdd R R))) :=
+          qEq_of_posEq (posEq_trans_core e1 (posEq_trans_core e2 e3))
+        qLt_not_le (qLt_rw hLHS hRHS hSqLt) (hBound R R)
+
+/-- Named single-constructor predicate for any Wilson loop obeying a `(1/2)^(R + T)` perimeter floor. -/
+inductive HasHalfPerimeterFloor (W : N → N → Q) : Prop where
+  | intro : ((R Tt : N) → qLe (qOfPos (posPow posHalf (nAdd R Tt))) (W R Tt)) → HasHalfPerimeterFloor W
+
+/-- Any Wilson loop obeying a `(1/2)^(R + T)` perimeter floor provably FAILS continuum Area Law. -/
+theorem perimeter_half_refutes_area_law_for {W : N → N → Q}
+    (hFloor : HasHalfPerimeterFloor W) :
+    PNot (PExists fun η : PosQ =>
+      PAnd (qLt (qOfPos η) qOne)
+           ((R Tt : N) → qLe (W R Tt) (qOfPos (posPow η (nMul R Tt))))) :=
+  match hFloor with
+  | .intro hLe =>
+    fun hArea =>
+      match hArea with
+      | .intro η (.intro hLt1 hBound) =>
+        perimeter_half_refutes_area_law
+          (PExists.intro η (PAnd.intro hLt1 (fun R Tt => qLe_trans (hLe R Tt) (hBound R Tt))))
+
 /-- Any pure unit spin has self-alignment potential `alignPhi u u = 0`. -/
 theorem pure_unit_alignPhi_self (u : HQ) (huPure : IsPureSpin u) (huUnit : IsUnitSpin u) :
     qEq (alignPhi u u) qZero :=

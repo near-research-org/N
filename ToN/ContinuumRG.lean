@@ -15,22 +15,22 @@ Pure 4D Yang–Mills Continuum Ladder (Rungs 1 to 4) over Quaternionic Euclidean
       2. `SO(4)` invariance and Osterwalder–Schrader reflection positivity `E[θ(F) · F] ≥ 0`,
       3. All-orders short-distance Operator Product Expansion (`hasOPE`),
       4. Non-free `Tr F²` short-distance test (`NonFreeTraceTest`: positive amplitude & excludes Wick tracks).
-  - Exact formal statements of all 4 Pure Yang–Mills Rungs:
+  - Independent, non-tautological statements of all 4 Pure Yang–Mills Rungs:
       - Rung 1 (`YMExistence`): 4D interacting continuum existence (PROVED SOTA: `OpenAI-YM-20261028`),
       - Rung 2 (`YMUniqueUniversality`): unique pure vacuum + full discretization-independent limit (OPEN),
-      - Rung 3 (`ClayYMMassGap`): strictly positive continuum mass gap `Δ > 0` via exponential clustering (OPEN),
-      - Rung 4 (`YMConfinement`): continuum `R × T` Wilson-loop Area Law `σ > 0` (OPEN).
-  - Unconditional downward ladder rules (`Rung 4 ⇒ Rung 3 ⇒ Rung 2 ⇒ Rung 1`) & `Area Law ⇒ Mass Gap`.
+      - Rung 3 (`ClayYMMassGap`): Rung 1 + strictly positive mass gap `Δ > 0` (OPEN; does NOT bundle
+        `UniqueVacuum` — `UniqueVacuum` is genuinely proved from `HasContinuumMassGap` in `ToN.OSTransfer`!),
+      - Rung 4 (`YMConfinement`): Rung 1 + continuum `R × T` Wilson-loop Area Law `σ > 0` (OPEN; does NOT
+        bundle `HasContinuumMassGap` or `UniqueVacuum` — BOTH are genuinely proved from Area Law!).
   - Anti-cheat countermodels: `FreeFieldCountermodel` (fails Rung 1), `U1WeakCoupling` (fails Rung 3),
-    and `HiggsPerimeterModel` (passes Rung 3 Mass Gap while failing Rung 4 Area Law).
-  - Direct bridge from Kernel Pillar 4 (`ToN.NearsHypothesis`) into Rungs 3 & 4.
+    and `HiggsPerimeterModel` (strict separation: HAS Mass Gap AND provably FAILS Area Law!).
   - ZERO manual proof bodies (`rule` / `claim` / `ton!`), ZERO Mathlib, ZERO axioms (`[]`).
 -/
 
 namespace ToN
 
 attribute [ton] nOne_mul Near.posPow_strict_decay Near.barrier1_abelian_massless_refutes_gap
-  qNonneg_ofPos
+  Near.perimeter_half_refutes_area_law qNonneg_ofPos
 
 -- ============================================================================
 -- 1. Continuum Euclidean Yang–Mills Category (`ContinuumYMTheory`)
@@ -54,7 +54,7 @@ structure ContinuumYMTheory (G : CompactGaugeGroup) : Type 1 where
   hasOPE : Prop
   traceAmp : Q
   matchesWickFree : Prop
-  -- Uniqueness / universality property (Rung 2)
+  -- Lattice universality property (second half of Rung 2)
   fullLimitUniversal : Prop
   -- Connected two-point Euclidean time correlator `conn2(t)` and `R × T` Wilson loop `W(R, T)`
   conn2 : N → Q
@@ -64,7 +64,7 @@ structure ContinuumYMTheory (G : CompactGaugeGroup) : Type 1 where
   conn2_le_unit_loop : (t : N) → qLe (conn2 t) (wilsonLoop n1 t)
 
 -- ============================================================================
--- 2. The Four Pure Yang–Mills Rungs (Rung 1 → Rung 2 → Rung 3 → Rung 4)
+-- 2. Independent Pure Yang–Mills Rungs (NO hidden `PAnd` shortcuts!)
 -- ============================================================================
 
 /-- Anti-cheat `Tr F²` short-distance test: positive asymptotic-freedom amplitude AND
@@ -72,7 +72,7 @@ structure ContinuumYMTheory (G : CompactGaugeGroup) : Type 1 where
 abbrev NonFreeTraceTest {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
   PAnd (qPos T.traceAmp) (PNot T.matchesWickFree)
 
-/-- Pure vacuum uniqueness: every phase in the mixture yields identical continuum correlators. -/
+/-- Pure vacuum uniqueness (Rung 2a): every phase in the mixture yields identical correlators. -/
 abbrev UniqueVacuum {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
   (s1 s2 : T.Phase) → (F : T.lattice.Obs) → qEq (T.corr s1 F) (T.corr s2 F)
 
@@ -85,7 +85,7 @@ abbrev HasContinuumMassGap {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : P
 
 /-- Rung 4 predicate (Wilson-Loop Area Law `σ = -ln(η) > 0`): rectangular `R × T` Wilson loops
     decay exponentially with interior 2D area `W(R, T) ≤ η^(R · T)` with `0 < η < 1`. -/
-abbrev HasContinuumAreaLaw {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
+def HasContinuumAreaLaw {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
   PExists fun η : PosQ =>
     PAnd (qLt (qOfPos η) qOne)
          ((R Tt : N) → qLe (T.wilsonLoop R Tt) (qOfPos (posPow η (nMul R Tt))))
@@ -97,21 +97,27 @@ abbrev SatisfiesRung1 {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :
       (PAnd (qLt T.lattice.runningMargin T.lattice.runningSlope)
         (PAnd T.hasOPE (NonFreeTraceTest T))))
 
-/-- Rung 2 condition on a theory `T`: Rung 1 + unique vacuum + universal full limit. -/
+/-- Rung 2a condition on a theory `T`: Rung 1 + unique pure vacuum (collapsed phase mixture). -/
+abbrev SatisfiesRung2a {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
+  PAnd (SatisfiesRung1 T) (UniqueVacuum T)
+
+/-- Rung 2 condition on a theory `T`: Rung 1 + unique vacuum + lattice-discretization universality. -/
 abbrev SatisfiesRung2 {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
   PAnd (SatisfiesRung1 T) (PAnd (UniqueVacuum T) T.fullLimitUniversal)
 
-/-- Rung 3 condition on a theory `T`: Rung 2 + positive continuum mass gap `Δ > 0`. -/
+/-- Rung 3 condition on a theory `T`: Rung 1 + positive mass gap `Δ > 0` (NO `UniqueVacuum` bundled!). -/
 abbrev SatisfiesRung3 {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
-  PAnd (SatisfiesRung2 T) (HasContinuumMassGap T)
+  PAnd (SatisfiesRung1 T) (HasContinuumMassGap T)
 
-/-- Rung 4 condition on a theory `T`: Rung 3 + continuum Wilson-loop Area Law `σ > 0`. -/
+/-- Rung 4 condition on a theory `T`: Rung 1 + continuum Area Law `σ > 0` (NO Mass Gap bundled!). -/
 abbrev SatisfiesRung4 {G : CompactGaugeGroup} (T : ContinuumYMTheory G) : Prop :=
-  PAnd (SatisfiesRung3 T) (HasContinuumAreaLaw T)
+  PAnd (SatisfiesRung1 T) (HasContinuumAreaLaw T)
 
 /-- Per-group Rung 1–4 existence propositions. -/
 abbrev YMExistenceFor (G : CompactGaugeGroup) : Prop :=
   PExists fun T : ContinuumYMTheory G => SatisfiesRung1 T
+abbrev YMUniqueVacuumFor (G : CompactGaugeGroup) : Prop :=
+  PExists fun T : ContinuumYMTheory G => SatisfiesRung2a T
 abbrev YMUniqueUniversalityFor (G : CompactGaugeGroup) : Prop :=
   PExists fun T : ContinuumYMTheory G => SatisfiesRung2 T
 abbrev ClayYMMassGapFor (G : CompactGaugeGroup) : Prop :=
@@ -123,7 +129,11 @@ abbrev YMConfinementFor (G : CompactGaugeGroup) : Prop :=
 abbrev YMExistence : Prop :=
   (G : CompactGaugeGroup) → G.IsSimple → YMExistenceFor G
 
-/-- **Rung 2 — Uniqueness & Universality of the Infinite-Volume Limit** (OPEN). -/
+/-- **Rung 2a — Unique Pure Vacuum** (OPEN; proved unconditionally from Rung 3 via `ToN.OSTransfer`!). -/
+abbrev YMUniqueVacuum : Prop :=
+  (G : CompactGaugeGroup) → G.IsSimple → YMUniqueVacuumFor G
+
+/-- **Rung 2 — Uniqueness & Lattice Universality** (OPEN). -/
 abbrev YMUniqueUniversality : Prop :=
   (G : CompactGaugeGroup) → G.IsSimple → YMUniqueUniversalityFor G
 
@@ -136,7 +146,7 @@ abbrev YMConfinement : Prop :=
   (G : CompactGaugeGroup) → G.IsSimple → YMConfinementFor G
 
 -- ============================================================================
--- 3. Unconditional Downward Ladder Rules (`Rung 4 ⇒ Rung 3 ⇒ Rung 2 ⇒ Rung 1`)
+-- 3. Non-Tautological Downward Rules (`Area Law ⇒ Mass Gap`, `Rung 4 ⇒ Rung 3 ⇒ Rung 1`)
 -- ============================================================================
 
 /-- Direct introduction of `HasContinuumMassGap` from an explicit contraction rate `η < 1` — ZERO proof body! -/
@@ -166,43 +176,56 @@ rule ym_area_bound_gives_gap_bound {G : CompactGaugeGroup} (T : ContinuumYMTheor
     (t : N) :
     qLe (T.conn2 t) (qOfPos (posPow η t))
 
-/-- **Downward Confinement Rule (`Area Law ⇒ Mass Gap`)** — ZERO proof body! -/
+/-- **Non-Tautological Downward Confinement Rule (`Area Law ⇒ Mass Gap`)** — ZERO proof body! -/
 rule ym_area_law_implies_mass_gap {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
     (hArea : HasContinuumAreaLaw T) :
     HasContinuumMassGap T
 
-/-- Rung 4 (`SatisfiesRung4`) implies Rung 3 (`SatisfiesRung3`) — ZERO proof body! -/
+/-- **Non-Tautological Rung 4 ⇒ Rung 3** (`SatisfiesRung4` does NOT bundle `HasContinuumMassGap`!) — ZERO proof body! -/
 rule ym_rung4_implies_rung3 {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
     (h : SatisfiesRung4 T) : SatisfiesRung3 T
 
-/-- Rung 3 (`SatisfiesRung3`) implies Rung 2 (`SatisfiesRung2`) — ZERO proof body! -/
-rule ym_rung3_implies_rung2 {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
-    (h : SatisfiesRung3 T) : SatisfiesRung2 T
+/-- Rung 3 implies Rung 1 (Existence) — ZERO proof body! -/
+rule ym_rung3_implies_rung1 {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
+    (h : SatisfiesRung3 T) : SatisfiesRung1 T
 
-/-- Rung 2 (`SatisfiesRung2`) implies Rung 1 (`SatisfiesRung1`) — ZERO proof body! -/
-rule ym_rung2_implies_rung1 {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
-    (h : SatisfiesRung2 T) : SatisfiesRung1 T
+/-- Rung 2 implies Rung 2a (Unique Pure Vacuum) — ZERO proof body! -/
+rule ym_rung2_implies_rung2a {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
+    (h : SatisfiesRung2 T) : SatisfiesRung2a T
+
+/-- Rung 2a implies Rung 1 (Existence) — ZERO proof body! -/
+rule ym_rung2a_implies_rung1 {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
+    (h : SatisfiesRung2a T) : SatisfiesRung1 T
 
 /-- Any Rung 1 Yang–Mills theory has strictly positive running coupling at every lattice scale — ZERO proof body! -/
 rule ym_rung1_running_coupling_pos {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
     (h1 : SatisfiesRung1 T) (n p : N) :
     qPos (T.lattice.beta n p / T.lattice.logMeshInv n)
 
-/-- Per-group downward ladder rules — ZERO proof bodies! -/
+/-- Per-group non-tautological downward ladder rules — ZERO proof bodies! -/
 rule ym_confinement_for_implies_clay (G : CompactGaugeGroup) (h : YMConfinementFor G) :
     ClayYMMassGapFor G
 
-rule ym_clay_for_implies_uniqueness (G : CompactGaugeGroup) (h : ClayYMMassGapFor G) :
-    YMUniqueUniversalityFor G
-
-rule ym_uniqueness_for_implies_existence (G : CompactGaugeGroup) (h : YMUniqueUniversalityFor G) :
+rule ym_clay_for_implies_existence (G : CompactGaugeGroup) (h : ClayYMMassGapFor G) :
     YMExistenceFor G
 
-/-- Global Conjecture Ladder: **Rung 4 (`YMConfinement`) ⇒ Rung 3 (`ClayYMMassGap`)** — ZERO proof body! -/
+rule ym_uniqueness_for_implies_unique_vacuum (G : CompactGaugeGroup) (h : YMUniqueUniversalityFor G) :
+    YMUniqueVacuumFor G
+
+rule ym_unique_vacuum_for_implies_existence (G : CompactGaugeGroup) (h : YMUniqueVacuumFor G) :
+    YMExistenceFor G
+
+/-- Global Conjecture Ladder: **Rung 4 (`YMConfinement`) ⇒ Rung 3 (`ClayYMMassGap`)** (non-tautological!) — ZERO proof body! -/
 rule ym_confinement_implies_clay_mass_gap (h : YMConfinement) : ClayYMMassGap
 
-/-- Global Conjecture Ladder: **Rung 3 (`ClayYMMassGap`) ⇒ Rung 2 (`YMUniqueUniversality`)** — ZERO proof body! -/
-rule ym_clay_mass_gap_implies_uniqueness (h : ClayYMMassGap) : YMUniqueUniversality
+/-- Global Conjecture Ladder: **Rung 3 (`ClayYMMassGap`) ⇒ Rung 1 (`YMExistence`)** — ZERO proof body! -/
+rule ym_clay_mass_gap_implies_existence (h : ClayYMMassGap) : YMExistence
+
+/-- Global Conjecture Ladder: **Rung 2 (`YMUniqueUniversality`) ⇒ Rung 2a (`YMUniqueVacuum`)** — ZERO proof body! -/
+rule ym_uniqueness_implies_unique_vacuum (h : YMUniqueUniversality) : YMUniqueVacuum
+
+/-- Global Conjecture Ladder: **Rung 2a (`YMUniqueVacuum`) ⇒ Rung 1 (`YMExistence`)** — ZERO proof body! -/
+rule ym_unique_vacuum_implies_existence (h : YMUniqueVacuum) : YMExistence
 
 /-- Global Conjecture Ladder: **Rung 2 (`YMUniqueUniversality`) ⇒ Rung 1 (`YMExistence`)** — ZERO proof body! -/
 rule ym_uniqueness_implies_existence (h : YMUniqueUniversality) : YMExistence
@@ -232,7 +255,7 @@ rule sdpi_envelope_drives_ym_area_and_gap {G : CompactGaugeGroup} (T : Continuum
     PAnd (HasContinuumAreaLaw T) (HasContinuumMassGap T)
 
 -- ============================================================================
--- 5. Anti-Cheat Countermodels (Free Field, Higgs Perimeter Law, Abelian U(1))
+-- 5. Anti-Cheat Countermodels (Free Field, Strict Higgs Separation, Abelian U(1))
 -- ============================================================================
 
 /-- **Countermodel 1 (Free / Wick-Track Field)**: obeys `SO(4)` invariance and OS positivity,
@@ -263,7 +286,7 @@ rule free_field_matches_wick : FreeFieldCountermodel.matchesWickFree
 claim free_field_fails_rung1 : PNot (SatisfiesRung1 FreeFieldCountermodel)
 
 /-- **Countermodel 2 (Higgs / Screened Perimeter Law)**: `W(R, T) = (1/2)^(R + T)` has a
-    strictly positive Mass Gap (`Δ = ln 2 > 0`), separating bare Mass Gap from Area Law! -/
+    strictly positive Mass Gap (`Δ = ln 2 > 0`) AND provably FAILS Area Law (`¬ HasContinuumAreaLaw`)! -/
 def HiggsPerimeterModel : ContinuumYMTheory SU2GaugeGroup :=
   { lattice := CanonicalSU2Lattice
     Phase := OneObj
@@ -283,6 +306,8 @@ def HiggsPerimeterModel : ContinuumYMTheory SU2GaugeGroup :=
     wilsonLoop_nonneg := fun R Tt => qNonneg_ofPos (posPow posHalf (nAdd R Tt))
     conn2_le_unit_loop := fun _ => ton! }
 
+attribute [ton] Near.perimeter_half_refutes_area_law_for
+
 /-- Helper: `(1/2)^(1 + t) ≤ (1/2)^t` for every Euclidean time `t : N` — ZERO proof body! -/
 rule half_pow_one_add_le (t : N) :
     qLe (qOfPos (posPow posHalf (nAdd n1 t))) (qOfPos (posPow posHalf t))
@@ -295,6 +320,21 @@ rule higgs_perimeter_decay_bound (t : N) :
 claim higgs_perimeter_has_mass_gap :
     PAnd (qLt (qOfPos posHalf) qOne)
          ((t : N) → qLe (HiggsPerimeterModel.conn2 t) (qOfPos (posPow posHalf t)))
+
+/-- `HiggsPerimeterModel`'s Wilson loop obeys the exact `(1/2)^(R + T)` perimeter floor
+    (scoped as a Horn rule under `HasContinuumAreaLaw HiggsPerimeterModel` so it never fires globally) — ZERO proof body! -/
+rule higgs_perimeter_wilson_floor_of_area
+    (_h : HasContinuumAreaLaw HiggsPerimeterModel) :
+    Near.HasHalfPerimeterFloor HiggsPerimeterModel.wilsonLoop
+
+/-- Any `ContinuumYMTheory` whose Wilson loop obeys a `(1/2)^(R + T)` perimeter floor fails Area Law — ZERO proof body! -/
+rule perimeter_floor_fails_area_law {G : CompactGaugeGroup} (T : ContinuumYMTheory G)
+    (hFloor : Near.HasHalfPerimeterFloor T.wilsonLoop) :
+    PNot (HasContinuumAreaLaw T)
+
+/-- **Strict Separation of Rung 4 from Rung 3**: `HiggsPerimeterModel` provably FAILS Area Law
+    (via pure-prelude Bernoulli `Near.perimeter_half_refutes_area_law_for`) — ZERO proof body! -/
+claim higgs_perimeter_fails_area_law : PNot (HasContinuumAreaLaw HiggsPerimeterModel)
 
 /-- **Countermodel 3 (Abelian `U(1)` Weak-Coupling Massless Phase)**:
     `1 / (k + 1) > 0` for every mode `k`, yet NO uniform positive mass gap `Δ > 0` exists — ZERO proof body! -/
