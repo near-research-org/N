@@ -40,3 +40,7 @@ import ToN.RGBlocking
 import ToN.WilsonSurface
 import ToN.DiracSpectrum
 import ToN.ExplicitFormula
+import ToN.HurwitzHaar
+import ToN.PolymerAlgebra
+import ToN.ChessboardExtract
+import ToN.FreeMaxwell
