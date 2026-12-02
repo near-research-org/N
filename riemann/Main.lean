@@ -398,8 +398,10 @@ theorem rh_barrier3_vanishing_margins_no_uniform_gap :
 --     Even when EVERY prime `p ≠ 2` satisfies `θ_p = 0 < 1/2`, a single defect at `p = 2`
 --     (`θ_2 = 3/4 ≥ 1/2`, modeling `(1 - 2^(1/4-s))(1 - 2^(3/4-s)) ζ(s)`) breaks `< 1/2`!
 def singlePrimeDefectTheta : N → Q
+  | .zero => qZero
+  | .succ .zero => qZero
   | .succ (.succ .zero) => qThreeQuarters
-  | _ => qZero
+  | .succ (.succ (.succ _)) => qZero
 
 def SinglePrimeDefectEuler : EulerProductData :=
   { localFactor := fun _ _ => complexOne
