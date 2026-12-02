@@ -47,10 +47,9 @@ private partial def findDecisionExpr (depth : Nat) (e : Expr) :
   | .proj _ _ s =>
     if let some r ← findDecisionExpr (depth - 1) s then return some r
   | _ => pure ()
-  if !e.isFVar && !e.isAppOf ``ToN.qEq && !e.isAppOf ``ToN.qLe && !e.isAppOf ``ToN.qLt &&
-     !e.isAppOf ``ToN.PEq && !e.isAppOf ``ToN.qAdd && !e.isAppOf ``ToN.qSub &&
-     !e.isAppOf ``ToN.qMul && !e.isAppOf ``ToN.qNeg && !e.isAppOf ``ToN.qOfPos &&
-     !e.isAppOf ``ToN.qInvPos && !e.isAppOf ``ToN.qPosPart && !e.isAppOf ``ToN.Q.mk then
+  if !e.isFVar && !isHeadIrreducible env e && !e.isAppOf ``ToN.PEq &&
+     !e.isAppOf ``ToN.qSub && !e.isAppOf ``ToN.qSq && !e.isAppOf ``ToN.qDivPos &&
+     !e.isAppOf ``ToN.Q.mk then
     if let some eU ← unfoldDefinition? e then
       let eU ← whnfCore eU
       if eU != e && !eU.isAppOf ``ToN.Q.mk then
@@ -72,9 +71,7 @@ private partial def exposeSubterm (depth : Nat) (e decExpr : Expr) : MetaM Expr 
     let e' := mkAppN fn args
     if (e'.find? (· == decExpr)).isSome then return e'
     if let some name := fn.constName? then
-      if name != ``ToN.qEq && name != ``ToN.qLe && name != ``ToN.qLt &&
-         name != ``ToN.PEq && name != ``ToN.nLeDec && name != ``ToN.qLeDec &&
-         name != ``ToN.posLeDec && !isUnfoldableWrapper e' then
+      if !isOpaqueDecl env name && name != ``ToN.PEq && !isUnfoldableWrapper e' then
         if let some eU ← unfoldDefinition? e' then
           let eU ← whnfCore eU
           if eU != e' then

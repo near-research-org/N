@@ -15,7 +15,7 @@ open Lean Meta
 
 private def evalHQ (e : Expr) : MetaM (Option (Array (Int × Nat))) := do
   if e.hasFVar then return none
-  let e ← whnf e
+  let e ← withTransparency .all (whnf e)
   if e.isAppOfArity ``ToN.HQ.mk 4 then
     let args := e.getAppArgs
     match ← evalQ args[0]!, ← evalQ args[1]!, ← evalQ args[2]!, ← evalQ args[3]! with

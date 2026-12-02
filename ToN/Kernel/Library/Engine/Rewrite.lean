@@ -19,8 +19,9 @@ def tryPEqGoal (mvarId : MVarId) (target : Expr) (depth : Nat)
   let lctx ← getLCtx
   let args := target.getAppArgs
   let α := args[0]!
-  let lhs ← if isDecAppWithFVar env args[1]! || hasOpaqueArithConst args[1]! then pure args[1]! else whnf args[1]!
-  let rhs ← if isDecAppWithFVar env args[2]! || hasOpaqueArithConst args[2]! then pure args[2]! else whnf args[2]!
+  -- Safe at default transparency because Peano arithmetic & `*LeDec` are `@[irreducible]` (`Opacity.lean`)
+  let lhs ← whnf args[1]!
+  let rhs ← whnf args[2]!
   let u ← getLevel α
   if lhs.isApp && rhs.isApp then
     if ← safeDefEq lhs.appFn! rhs.appFn! then
@@ -40,19 +41,19 @@ def tryPEqGoal (mvarId : MVarId) (target : Expr) (depth : Nat)
     if !ldecl.isImplementationDetail then peqFacts := peqFacts.push (ldecl.toExpr, ldecl.type)
   for (hPf, hTy) in peqFacts do
     let mut lt ← peelLawWrapper hTy
-    if !lt.isAppOfArity ``ToN.PEq 3 && isUnpackableLogicDef lt && (← isProp lt) then
+    if !lt.isAppOfArity ``ToN.PEq 3 && isUnpackableLogicDef env lt && (← isProp lt) then
       lt ← safeWhnfProp lt
     if lt.isAppOfArity ``ToN.PEq 3 then
       let la := lt.getAppArgs
       let s1 ← saveState
-      if ← safePEqDefEq la[1]! lhs then
+      if ← isDefEq la[1]! lhs then
         let mSub ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``ToN.PEq [u]) α la[2]! rhs)
         if ← go (depth - 1) mSub.mvarId! then
           mvarId.assign (mkApp6 (mkConst ``ToN.PEq.trans [u]) α lhs la[2]! rhs hPf (← instantiateMVars mSub))
           return true
       restoreState s1
       let s1r ← saveState
-      if ← safePEqDefEq la[2]! lhs then
+      if ← isDefEq la[2]! lhs then
         let mSub ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``ToN.PEq [u]) α la[1]! rhs)
         if ← go (depth - 1) mSub.mvarId! then
           let hSymm := mkApp4 (mkConst ``ToN.PEq.symm [u]) α la[1]! lhs hPf
@@ -60,7 +61,7 @@ def tryPEqGoal (mvarId : MVarId) (target : Expr) (depth : Nat)
           return true
       restoreState s1r
       let s2 ← saveState
-      if ← safePEqDefEq la[1]! rhs then
+      if ← isDefEq la[1]! rhs then
         let mSub ← mkFreshExprSyntheticOpaqueMVar (mkApp3 (mkConst ``ToN.PEq [u]) α lhs la[2]!)
         if ← go (depth - 1) mSub.mvarId! then
           let hSymm := mkApp4 (mkConst ``ToN.PEq.symm [u]) α rhs la[2]! hPf
@@ -84,7 +85,7 @@ def tryPEqGoal (mvarId : MVarId) (target : Expr) (depth : Nat)
               let sideOrig := if onLhs then args[1]! else args[2]!
               let matchedSide ←
                 if ← safeDefEq ca[1]! sideOrig then pure true
-                else safePEqDefEq ca[1]! side
+                else isDefEq ca[1]! side
               if matchedSide then
                 let mut ok := true
                 let mut propSgs : Array MVarId := #[]

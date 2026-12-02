@@ -109,8 +109,15 @@ def tryDirectPolyFolders (mvarId : MVarId) (target : Expr)
 -- 2. Structure Property Collection & Safe Subterm Interning
 -- ============================================================================
 
+private def egraphMentionsHead (env : Environment) (g : EGraph) (extraExprs : Array Expr) (target : Expr) : Bool :=
+  match exprHeadKey? env target with
+  | none => true
+  | some tk =>
+    g.nodes.any (fun n => exprHeadKey? env n == some tk) ||
+    extraExprs.any (fun e => (e.find? fun sub => exprHeadKey? env sub == some tk).isSome)
+
 private partial def harvestStructProps (depth : Nat) (e : Expr) (ty : Expr)
-    (acc : Array (Expr × Expr)) : MetaM (Array (Expr × Expr)) := do
+    (acc : Array (Expr × Expr)) (activeFilter? : Option EGraph := none) : MetaM (Array (Expr × Expr)) := do
   if depth == 0 then return acc
   let tyW ← withTransparency .reducible (whnf ty)
   let some structName := tyW.getAppFn.constName? | return acc
@@ -121,25 +128,34 @@ private partial def harvestStructProps (depth : Nat) (e : Expr) (ty : Expr)
      structName == ``ToN.PExists then
     return acc
   let mut out := acc
+  let mut subStructs : Array (Expr × Expr) := #[]
+  let mut propTys : Array Expr := #[]
   for fieldName in getStructureFields env structName do
     try
       let proj ← mkProjection e fieldName
       let projTy ← inferType proj
       if ← isProp projTy then
         out := out.push (proj, projTy)
+        propTys := propTys.push projTy
       else if depth > 1 then
-        out ← harvestStructProps (depth - 1) proj projTy out
+        subStructs := subStructs.push (proj, projTy)
     catch _ => pure ()
+  for (proj, projTy) in subStructs do
+    let keep := match activeFilter? with
+      | none => true
+      | some g => egraphMentionsHead env g propTys proj
+    if keep then
+      out ← harvestStructProps (depth - 1) proj projTy out activeFilter?
   return out
 
-def collectStructureProps : MetaM (Array (Expr × Expr)) := do
+def collectStructureProps (activeFilter? : Option EGraph := none) : MetaM (Array (Expr × Expr)) := do
   let lctx ← getLCtx
   let mut out : Array (Expr × Expr) := #[]
   for ldecl in lctx do
     if ldecl.isImplementationDetail then continue
     let ty ← instantiateMVars ldecl.type
     if !(← isProp ty) then
-      out ← harvestStructProps 2 ldecl.toExpr ty out
+      out ← harvestStructProps 2 ldecl.toExpr ty out activeFilter?
   return out
 
 private partial def collectStructNamesInExpr (env : Environment) (e : Expr) (acc : NameSet) : NameSet :=
@@ -157,43 +173,57 @@ private partial def collectStructNamesInExpr (env : Environment) (e : Expr) (acc
   | .forallE _ d b _ => collectStructNamesInExpr env b (collectStructNamesInExpr env d acc1)
   | _ => acc1
 
-/-- Intern `e` and any non-arithmetic safe projection reductions (e.g. `realHalf.hi m → qHalf`,
-    `(realOfQ x).hi 0 → x`, `posPow c n2`) into `g` at generation `gen`, NEVER unfolding `Q`/`N` ops! -/
-private partial def internSafeSubterms (g : EGraph) (e : Expr) (gen : Nat) (fuel : Nat := 3) :
+/-- Intern `e`, its generic constructor/projection reductions (`reduceCtorApps`), and 0-ary
+    non-irreducible constant aliases (`realHalf = realOfQ qHalf`) into `g` at generation `gen`.
+    Zero type-specific cases; arithmetic primitives are natively `@[irreducible]` (`Opacity.lean`). -/
+private partial def internSafeSubterms (g : EGraph) (e : Expr) (gen : Nat) (fuel : Nat := 2) :
     MetaM EGraph := do
   if g.size >= 240 || e.hasLooseBVars || e.hasMVar then return g
-  let (g1, _) := g.intern e gen
+  let (g1, eId) := g.intern e gen
   let mut cur := g1
   if fuel > 0 then
-    -- Safe projection reduction on concrete struct defs (e.g. `realHalf.hi m`, `(realOfQ x).lo n`)
-    if e.isProj then
-      if let some p' ← reduceProj? e then
-        if p' != e then
-          cur ← internSafeSubterms cur p' gen (fuel - 1)
-    let fn := e.getAppFn
-    if fn.isProj then
-      let .proj s i v := fn | pure ()
-      if !v.isFVar && !hasOpaqueArithConst v then
-        let vW ← withTransparency .reducible (whnf v)
-        let vW ← if vW == v then
-            match ← unfoldDefinition? v with
-            | some u => pure u
-            | none => pure v
-          else pure vW
-        if let some p' ← reduceProj? (Expr.proj s i vW) then
-          let e'' ← whnfCore (mkAppN p' e.getAppArgs)
-          if e'' != e then
-            cur ← internSafeSubterms cur e'' gen (fuel - 1)
-    -- Concrete exponent in `posPow c n2`
-    if e.isAppOfArity ``ToN.posPow 2 && !e.appArg!.isFVar then
-      let expW ← withTransparency .reducible (whnf e.appArg!)
-      let expW ← if expW == e.appArg! then
-          match ← unfoldDefinition? e.appArg! with
-          | some u => pure u
-          | none => pure e.appArg!
-        else pure expW
-      if expW != e.appArg! then
-        cur ← internSafeSubterms cur (mkApp2 (mkConst ``ToN.posPow) e.getAppArgs[0]! expW) gen (fuel - 1)
+    let env ← getEnv
+    -- 1. 0-ary non-irreducible structured constant alias (e.g. `realHalf = realOfQ qHalf`) into `PEq`
+    if let some cn := e.constName? then
+      if !isOpaqueDecl env cn then
+        try
+          let eTy ← withTransparency .reducible (whnf (← inferType e))
+          if !eTy.isSort && !eTy.isForall && !(← isProp e) && !eTy.isConstOf ``Bool then
+            if let some eU ← unfoldDefinition? e then
+              if eU != e && !eU.isLambda && !eU.isForall && !eU.isAppOf ``ToN.N.succ &&
+                 !eU.isConstOf ``ToN.N.zero && !eU.isAppOf ``ToN.Z.mk then
+                cur ← internSafeSubterms cur eU gen (fuel - 1)
+                if let some uId := cur.lookup? eU then
+                  let uLvl ← getLevel eTy
+                  let reflPf := mkApp2 (mkConst ``ToN.PEq.refl [uLvl]) eTy e
+                  let (cur', _) := cur.unionPEq eId uId eTy uLvl reflPf
+                  cur := cur'
+        catch _ => pure ()
+    -- 2. Generic constructor / projection reduction (`(zAdd x y).p`, `entryArch ⟨...⟩`, `realHalf.hi m`, ...)
+    let eRed ← reduceCtorApps e
+    if eRed != e then
+      cur ← internSafeSubterms cur eRed gen (fuel - 1)
+      if let some rId := cur.lookup? eRed then
+        try
+          let eTy ← inferType e
+          let uLvl ← getLevel eTy
+          let reflPf := mkApp2 (mkConst ``ToN.PEq.refl [uLvl]) eTy e
+          let (cur', _) := cur.unionPEq eId rId eTy uLvl reflPf
+          cur := cur'
+        catch _ => pure ()
+    else if e.getAppFn.isProj then
+      if let .proj s i v := e.getAppFn then
+        if !v.isFVar && !isHeadIrreducible env v then
+          let vW ← withTransparency .reducible (whnf v)
+          let vW ← if vW == v then
+              match ← unfoldDefinition? v with
+              | some u => pure u
+              | none => pure v
+            else pure vW
+          if let some p' ← reduceProj? (Expr.proj s i vW) then
+            let e'' ← whnfCore (mkAppN p' e.getAppArgs)
+            if e'' != e then
+              cur ← internSafeSubterms cur e'' gen (fuel - 1)
   match e with
   | .app f a =>
     cur ← internSafeSubterms cur f gen fuel
@@ -221,6 +251,7 @@ structure SatState where
   factHeads     : NameSet := {}
   seenTy        : Std.HashSet Expr := {}
   polyFacts     : Array (Expr × Expr) := #[]
+  derivedArrows : Array (Expr × Expr) := #[]
   derivedFalse? : Option Expr := none
   structProps   : Array (Expr × Expr) := #[]
   availStructs  : NameSet := {}
@@ -305,11 +336,13 @@ partial def SatState.addFact (st : SatState) (pf rawTy : Expr) (gen : Nat) (unpa
   let idx := st.facts.size
   let key? := propHeadKey? env ty
   let isAr := isArithRel ty || isArithRel tyP
+  let isDerivedArr := (tyW.isForall || tyW.isAppOfArity ``ToN.PNot 1) && !st.derivedArrows.any (fun (p, _) => p == pf)
   let mut cur : SatState := { st with
     egraph := g'
     facts := st.facts.push ⟨pf, ty, key?, gen⟩
     seenTy := st.seenTy.insert ty
     polyFacts := if isAr then st.polyFacts.push (pf, ty) else st.polyFacts
+    derivedArrows := if isDerivedArr then st.derivedArrows.push (pf, tyW) else st.derivedArrows
     polyDirty := st.polyDirty || isAr
     egraphDirty := egraphDirty }
   if let some k := key? then
@@ -349,19 +382,23 @@ def tryCloseFromSatState (mvarId : MVarId) (target : Expr) (st : SatState) : Met
       if let some pf := st.egraph.explainQEq uId vId then
         if target == targetP then
           mvarId.assign pf; return true
-  -- 3. O(1) Head-indexed fact lookup
+  -- 3. O(1) Head-indexed fact lookup (including zero-axiom E-Graph `PEq Prop` transport!)
   let env ← getEnv
   if let some tKey := propHeadKey? env target then
     for idx in st.factByHead.getD tKey #[] do
       let f := st.facts[idx]!
       if ← safeDefEq f.ty target then
         mvarId.assign f.pf; return true
+      if let some pfT := st.egraph.transportProp? f.pf f.ty target then
+        mvarId.assign pfT; return true
   if targetP != target then
     if let some tKeyP := propHeadKey? env targetP then
       for idx in st.factByHead.getD tKeyP #[] do
         let f := st.facts[idx]!
         if ← safeDefEq f.ty targetP then
           mvarId.assign f.pf; return true
+        if let some pfT := st.egraph.transportProp? f.pf f.ty targetP then
+          mvarId.assign pfT; return true
   -- 4. Balance Sheet (`Poly.lean` Folders 1, 2, 3 + `PFalse` Simplex annihilation)
   if isArithRel target || target.isConstOf ``ToN.PFalse then
     if ← tryDirectPolyFolders mvarId target st.polyFacts then
@@ -390,7 +427,7 @@ private partial def collectMVarCalls (e : Expr) (acc : Array Expr) : Array Expr 
                n != ``ToN.qAdd && n != ``ToN.qSub && n != ``ToN.qMul && n != ``ToN.qNeg &&
                n != ``ToN.qDivPos && n != ``ToN.qSq && n != ``ToN.qOfPos && n != ``ToN.qInvPos &&
                n != ``ToN.qOfN && n != ``ToN.posMul && n != ``ToN.posAdd && n != ``ToN.posDiv &&
-               n != ``ToN.posInv && n != ``ToN.posPow &&
+               n != ``ToN.posInv &&
                n != ``HAdd.hAdd && n != ``HSub.hSub && n != ``HMul.hMul && n != ``HDiv.hDiv &&
                n != ``ToN.Equilibrium && n != ``ToN.Flow && n != ``ToN.StrictFlow &&
                n != ``ToN.OppFlow && n != ``ToN.StrictOppFlow then
@@ -417,11 +454,54 @@ private def hasMissingBinderStruct (env : Environment) (avail : NameSet) (ty : E
     | _ => false
   go ty
 
-/-- Instantiate a 0-Prop-premise universal law `(x₁ : T₁) → … → Q` on existing `gen = 0` E-Graph nodes.
-    `isGlobal = true` tags any newly introduced compound terms at `gen = 1` so global `@[ton]` rules
-    cannot chain on each other's synthetic terms in Round 1. -/
+/-- Check whether `concl` introduces a brand-new compound non-Prop term argument not yet in `g`. -/
+private def conclHasNewTermArg (g : EGraph) (concl : Expr) : Bool :=
+  if concl.isConstOf ``ToN.PFalse || concl.isConstOf ``ToN.PTrue then false
+  else
+    concl.getAppArgs.any fun arg => g.hasNewCompoundTerm arg
+
+/-- True iff `e` contains head key `targetKey` anywhere inside it. -/
+private def exprContainsHeadKey (env : Environment) (targetKey : Name) (e : Expr) : Bool :=
+  (e.find? fun sub => exprHeadKey? env sub == some targetKey).isSome
+
+/-- Exact non-self-nesting termination invariant:
+    - Zero new compound terms: always allowed.
+    - `inGen == 0`: always allowed (produces `gen = 1`).
+    - `inGen == 1`: allowed iff every newly introduced compound term's head already appears in `g`
+      and does NOT nest inside its own arguments (allows `matDet (R.rho g * R.rho h)`, forbids `f (f x)`).
+    - `inGen >= 2`: forbidden for term creation. -/
+private def allowsTermCreation (env : Environment) (g : EGraph) (concl : Expr) (inGen : Nat) : Bool :=
+  if !conclHasNewTermArg g concl then true
+  else if inGen == 0 then true
+  else if inGen >= 2 then false
+  else
+    concl.getAppArgs.all fun arg =>
+      if !g.hasNewCompoundTerm arg then true
+      else
+        match exprHeadKey? env arg with
+        | none => false
+        | some hk =>
+          let alreadyInGraph := g.nodes.any fun n => exprHeadKey? env n == some hk
+          let selfNested := arg.getAppArgs.any fun sub => exprContainsHeadKey env hk sub
+          alreadyInGraph && !selfNested
+
+/-- Compute the maximum E-Graph generation among all assigned non-Prop arguments of an arrow. -/
+private def maxArgGen (g : EGraph) (mvars : Array Expr) (binderInfos : Array BinderInfo) : MetaM Nat := do
+  let mut mx : Nat := 0
+  for i in [:mvars.size] do
+    if binderInfos[i]! == .instImplicit then continue
+    let val ← instantiateMVars mvars[i]!
+    if !val.hasMVar then
+      let valTy ← inferType val
+      if !(← isProp valTy) then
+        mx := max mx (g.termGen val)
+  return mx
+
+/-- Instantiate a 0-Prop-premise universal law `(x₁ : T₁) → … → Q` on E-Graph nodes `[minNodeIdx .. size)`.
+    Single mathematical termination invariant: a firing is admitted iff EITHER all bound non-Prop
+    arguments have `gen = 0` (producing at most `gen = 1`) OR it introduces zero new compound terms! -/
 private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat := 12)
-    (isGlobal : Bool := false) : MetaM SatState := do
+    (isGlobal : Bool := false) (minNodeIdx : Nat := 0) (maxNodeGen : Nat := 0) : MetaM SatState := do
   let mut cur := st
   let mut hits := 0
   let s0 ← saveState
@@ -437,20 +517,30 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
     if mvars.isEmpty then
       restoreState s0
       return ← cur.addFact fn fnType 0
-    -- Collect `gen = 0` nodes once
-    let mut gen0Nodes : Array Expr := #[]
-    for id in [:cur.egraph.nodes.size] do
-      if cur.egraph.gens[id]! == 0 then
+    -- Collect candidate nodes in `[minNodeIdx .. size)` up to `maxNodeGen`
+    let mut candNodes : Array Expr := #[]
+    for id in [minNodeIdx : cur.egraph.nodes.size] do
+      if cur.egraph.gens[id]! <= maxNodeGen then
         let e := cur.egraph.nodes[id]!
         if !e.hasLooseBVars && !e.hasMVar then
-          gen0Nodes := gen0Nodes.push e
-    let addDerived (curSt : SatState) (pf ty : Expr) : MetaM SatState := do
-      let g := if isGlobal && (ty.getAppArgs.any fun a => curSt.egraph.hasNewCompoundTerm a) then 1 else 0
-      curSt.addFact pf ty g
-    -- Strategy 1: Pattern-match compound calls in `concl` (e.g. `(complexOneSub ?s).re.lo ?n`, `realHalf.hi ?m`)
+          candNodes := candNodes.push e
+    let env ← getEnv
+    let addDerived (curSt : SatState) (pf ty : Expr) (inGen : Nat) : MetaM SatState := do
+      let hasNew := conclHasNewTermArg curSt.egraph ty
+      if !allowsTermCreation env curSt.egraph ty inGen then return curSt
+      let outGen := if hasNew then inGen + 1 else inGen
+      curSt.addFact pf ty outGen
+    -- Strategy 1: Pattern-match compound calls in `concl` (left-oriented for global equality laws!)
     -- Pass 1a: Exact 0-remaining-var matches across ALL compound calls first (avoids junk partial matches!)
     -- Pass 1b: 1-remaining-var matches ONLY if Pass 1a had 0 hits.
-    let calls := collectMVarCalls concl #[]
+    let patRoot :=
+      if isGlobal then
+        if concl.isAppOfArity ``ToN.qEq 2 || concl.isAppOfArity ``ToN.posEq 2 then concl.getAppArgs[0]!
+        else if concl.isAppOfArity ``ToN.PEq 3 then concl.getAppArgs[1]!
+        else if concl.isAppOfArity ``ToN.Equilibrium 4 then concl.getAppArgs[2]!
+        else concl
+      else concl
+    let calls := collectMVarCalls patRoot #[]
     let env ← getEnv
     if !calls.isEmpty then
       for allowOneRem in [false, true] do
@@ -458,7 +548,7 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
         for pat in calls do
           if hits >= maxHits || cur.facts.size >= 96 then break
           let patKey? := exprHeadKey? env pat
-          for sub in gen0Nodes do
+          for sub in candNodes do
             if hits >= maxHits || cur.facts.size >= 96 then break
             if let some pk := patKey? then
               if exprHeadKey? env sub != some pk then continue
@@ -477,10 +567,11 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
                     else
                       remVars := remVars.push mId
                 if ok && remVars.isEmpty then
+                  let inGen ← maxArgGen cur.egraph mvars binderInfos
                   let pf ← instantiateMVars (mkAppN fn mvars)
                   let ty ← instantiateMVars concl
                   restoreState s1
-                  cur ← addDerived cur pf ty
+                  cur ← addDerived cur pf ty inGen
                   hits := hits + 1
                 else if ok && allowOneRem && remVars.size == 1 then
                   let rId := remVars[0]!
@@ -491,10 +582,11 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
                     let s2 ← saveState
                     try
                       if ← safeDefEq (mkMVar rId) c then
+                        let inGen ← maxArgGen cur.egraph mvars binderInfos
                         let pf ← instantiateMVars (mkAppN fn mvars)
                         let ty ← instantiateMVars concl
                         restoreState s2
-                        cur ← addDerived cur pf ty
+                        cur ← addDerived cur pf ty inGen
                         hits := hits + 1
                       else restoreState s2
                     catch _ => restoreState s2
@@ -504,8 +596,8 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
               else
                 restoreState s1
             catch _ => restoreState s1
-    -- Strategy 2: Direct small-arity universal instantiation on `gen = 0` nodes (for local `∀ n : N, ...` & struct laws)
-    if hits == 0 && mvars.size <= 2 then
+    -- Strategy 2: Direct small-arity universal instantiation on `gen = 0` nodes — ONLY for local/struct laws (`!isGlobal`) on Round 1!
+    if !isGlobal && minNodeIdx == 0 && (hits == 0 || mvars.size == 1) && mvars.size <= 2 then
       if mvars.size == 1 && binderInfos[0]! != .instImplicit then
         let t0 ← instantiateMVars (← mvars[0]!.mvarId!.getType)
         let cands ← cur.egraph.nodesOfType t0 0
@@ -517,7 +609,7 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
               let pf ← instantiateMVars (mkAppN fn mvars)
               let ty ← instantiateMVars concl
               restoreState s1
-              cur ← addDerived cur pf ty
+              cur ← addDerived cur pf ty 0
               hits := hits + 1
             else restoreState s1
           catch _ => restoreState s1
@@ -539,7 +631,7 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
                     let pf ← instantiateMVars (mkAppN fn mvars)
                     let ty ← instantiateMVars concl
                     restoreState s2
-                    cur ← addDerived cur pf ty
+                    cur ← addDerived cur pf ty 0
                     hits := hits + 1
                   else restoreState s2
                 catch _ => restoreState s2
@@ -553,24 +645,6 @@ private def fireUniversalLaw (fn fnType : Expr) (st : SatState) (maxHits : Nat :
 -- ============================================================================
 -- 5. Phase B: Confluent Forward Horn Arrow Firing (Strict `gen ≤ 1` Invariant!)
 -- ============================================================================
-
-/-- Check whether `concl` introduces a brand-new compound non-Prop term argument not yet in `g`. -/
-private def conclHasNewTermArg (g : EGraph) (concl : Expr) : Bool :=
-  if concl.isConstOf ``ToN.PFalse || concl.isConstOf ``ToN.PTrue then false
-  else
-    concl.getAppArgs.any fun arg => g.hasNewCompoundTerm arg
-
-/-- Compute the maximum E-Graph generation among all assigned non-Prop arguments of an arrow. -/
-private def maxArgGen (g : EGraph) (mvars : Array Expr) (binderInfos : Array BinderInfo) : MetaM Nat := do
-  let mut mx : Nat := 0
-  for i in [:mvars.size] do
-    if binderInfos[i]! == .instImplicit then continue
-    let val ← instantiateMVars mvars[i]!
-    if !val.hasMVar then
-      let valTy ← inferType val
-      if !(← isProp valTy) then
-        mx := max mx (g.termGen val)
-  return mx
 
 /-- Fire ONE Horn arrow `(fn : fnType)` against the current `SatState` (confluently, ZERO Peano `whnf`!).
     Matches non-arithmetic Prop premises FIRST so variables bind cleanly, then checks arithmetic
@@ -635,35 +709,40 @@ private def fireHornArrow (fn fnType : Expr) (st : SatState) (maxFires : Nat := 
             else
               if mt.isForall then ok := false; break
               remScalars := remScalars.push mId
-        if !ok || remScalars.size > 1 then return acc
+        if !ok || remScalars.size > 2 then return acc
         let emitCurrent (curAcc : Array (Expr × Expr × Nat)) : MetaM (Array (Expr × Expr × Nat)) := do
           let derivedConcl ← instantiateMVars concl
           if derivedConcl.hasMVar || st.seenTy.contains derivedConcl then return curAcc
           let inGen ← maxArgGen st.egraph mvars binderInfos
           let hasNew := conclHasNewTermArg st.egraph derivedConcl
-          -- HARD TERMINATION INVARIANT: term-creating arrows ONLY fire on `gen = 0` inputs!
-          if hasNew && inGen > 0 then return curAcc
+          -- HARD TERMINATION INVARIANT: non-self-nesting finite generation bound!
+          if !allowsTermCreation env st.egraph derivedConcl inGen then return curAcc
           let conclGen := st.egraph.termGen derivedConcl
-          let outGen := max (if hasNew then 1 else inGen) conclGen
+          let outGen := max (if hasNew then inGen + 1 else inGen) conclGen
           let derivedPf ← instantiateMVars (mkAppN fn mvars)
           if derivedPf.hasMVar then return curAcc
           return curAcc.push (derivedPf, derivedConcl, outGen)
-        if remScalars.isEmpty then
-          return ← emitCurrent acc
-        else
-          let rId := remScalars[0]!
+        let rec fillRem (rIdx : Nat) (curAcc : Array (Expr × Expr × Nat)) :
+            MetaM (Array (Expr × Expr × Nat)) := do
+          if curAcc.size >= maxFires then return curAcc
+          if rIdx >= remScalars.size then
+            return ← emitCurrent curAcc
+          let rId := remScalars[rIdx]!
+          if ← rId.isAssigned then
+            return ← fillRem (rIdx + 1) curAcc
           let rTy ← instantiateMVars (← rId.getType)
           let cands ← st.egraph.nodesOfType rTy 0
-          let mut curAcc := acc
+          let mut nextAcc := curAcc
           for c in cands do
-            if curAcc.size >= maxFires then break
+            if nextAcc.size >= maxFires then break
             let sR ← saveState
             try
               if ← safeDefEq (mkMVar rId) c then
-                curAcc ← emitCurrent curAcc
+                nextAcc ← fillRem (rIdx + 1) nextAcc
             catch _ => pure ()
             restoreState sR
-          return curAcc
+          return nextAcc
+        return ← fillRem 0 acc
       let mId := orderedPrems[idx]!
       if ← mId.isAssigned then
         return ← matchLoop (idx + 1) acc
@@ -680,6 +759,10 @@ private def fireHornArrow (fn fnType : Expr) (st : SatState) (maxFires : Nat := 
             if ← safeDefEq f.ty mvTy then
               mId.assign f.pf
               curAcc ← matchLoop (idx + 1) curAcc
+            else if !mvTy.hasMVar then
+              if let some pfT := st.egraph.transportProp? f.pf f.ty mvTy then
+                mId.assign pfT
+                curAcc ← matchLoop (idx + 1) curAcc
           catch _ => pure ()
           restoreState sF
       -- 2. Nelson-Oppen Theory Propagation: if premise is ALREADY ground & arithmetic, ask `Poly` / `EGraph`!
@@ -721,8 +804,11 @@ def saturate (mvarId : MVarId) (target : Expr) (maxRounds : Nat := 4) : MetaM (B
   let env ← getEnv
   let lctx ← getLCtx
   let mut st : SatState := {}
-  -- 1. Intern `target` and all `lctx` expressions at `gen = 0`
+  -- 1. Intern `target` (plus constructor-reduced form e.g. `entryArch ⟨...⟩`) and all `lctx` expressions at `gen = 0`
   st := { st with egraph := ← internSafeSubterms st.egraph target 0 2 }
+  let targetRed ← reduceCtorApps target
+  if targetRed != target then
+    st := { st with egraph := ← internSafeSubterms st.egraph targetRed 0 2 }
   let mut availStructs := collectStructNamesInExpr env target {}
   let mut nFvars : Array Expr := #[]
   let mut localArrows : Array (Expr × Expr) := #[]
@@ -741,21 +827,25 @@ def saturate (mvarId : MVarId) (target : Expr) (maxRounds : Nat := 4) : MetaM (B
       st := { st with egraph := g' }
       if ty.isConstOf ``ToN.N then
         nFvars := nFvars.push ldecl.toExpr
-  -- Seed `nAdd a b` for pairs of `N` fvars (e.g. `BracketReal` monotonicity) at `gen = 0`
+  -- Seed `N.zero` if any universal `∀ (n : N), ...` hypothesis is present and no `N` term is in scope;
+  -- seed `nAdd a b` for pairs of `N` fvars (order join in `(N, ≤)`) at `gen = 0`.
+  if nFvars.isEmpty && localArrows.any (fun (_, ty) =>
+      match ty with | .forallE _ d _ _ => d.isConstOf ``ToN.N | _ => false) then
+    let (g', _) := st.egraph.intern (mkConst ``ToN.N.zero) 0
+    st := { st with egraph := g' }
   if nFvars.size == 2 then
     let nSum := mkApp2 (mkConst ``ToN.nAdd) nFvars[0]! nFvars[1]!
     let (g', _) := st.egraph.intern nSum 0
     st := { st with egraph := g' }
-  -- Collect structure-field laws once
-  let structProps ← collectStructureProps
+  -- Collect active structure-field laws once (skip unused sibling sub-structures like unreferenced `s.im`)
+  let structProps ← collectStructureProps (some st.egraph)
   for (_, spTy) in structProps do
     availStructs := collectStructNamesInExpr env spTy availStructs
   st := { st with structProps := structProps, availStructs := availStructs }
-  -- Initial E-Graph congruence closure rebuild
-  if st.egraphDirty then
-    let g1 ← st.egraph.rebuildPEq
-    let g2 := g1.rebuildQEq
-    st := { st with egraph := g2, egraphDirty := false }
+  -- Initial E-Graph congruence closure rebuild (always run once to propagate 0-ary `def` aliases!)
+  let g1 ← st.egraph.rebuildPEq
+  let g2 := g1.rebuildQEq
+  st := { st with egraph := g2, egraphDirty := false }
   -- Fast exit before running saturation rounds!
   if ← tryCloseFromSatState mvarId target st then
     satStatsRef.set (st.egraph.size, st.facts.size, 0)
@@ -765,24 +855,29 @@ def saturate (mvarId : MVarId) (target : Expr) (maxRounds : Nat := 4) : MetaM (B
   let ruleIdx := tonRulesExt.getState env
 
   -- Confluent Fixed-Point Loop (at most `maxRounds`, halts immediately on closure or fixed point!)
+  let mut processedNodes : Nat := 0
   for round in [1 : maxRounds + 1] do
     let prevFacts := st.facts.size
     let prevNodes := st.egraph.size
     st := { st with rounds := round }
 
-    -- Phase A (Round 1 only): 0-Prop-premise universal laws on `gen = 0` nodes
-    if round == 1 then
+    -- Phase A: 0-Prop-premise universal laws on newly interned nodes `[processedNodes .. size)`
+    -- Round 1 matches all `gen = 0` nodes; Round 2+ matches newly derived `gen ≤ 1` nodes under the `gen ≤ 1` invariant!
+    if round == 1 || processedNodes < st.egraph.size then
+      let startIdx := if round == 1 then 0 else processedNodes
+      let maxGen := if round == 1 then 0 else 2
+      let scanEnd := st.egraph.size
       for (sp, spTy) in st.structProps do
-        st ← fireUniversalLaw sp spTy st 10
+        st ← fireUniversalLaw sp spTy st 10 false startIdx maxGen
         if st.derivedFalse?.isSome then break
       if st.derivedFalse?.isNone then
         for (la, laTy) in localArrows do
-          st ← fireUniversalLaw la laTy st 10
+          st ← fireUniversalLaw la laTy st 10 false startIdx maxGen
           if st.derivedFalse?.isSome then break
       if st.derivedFalse?.isNone then
         let mut subHeads : NameSet := {}
-        for id in [:st.egraph.nodes.size] do
-          if st.egraph.gens[id]! == 0 then
+        for id in [startIdx : scanEnd] do
+          if st.egraph.gens[id]! <= maxGen then
             if let some k := exprHeadKey? env st.egraph.nodes[id]! then
               subHeads := subHeads.insert k
         let harvNames := ruleIdx.forHarvest subHeads st.availStructs
@@ -793,13 +888,19 @@ def saturate (mvarId : MVarId) (target : Expr) (maxRounds : Nat := 4) : MetaM (B
             let fn ← mkConstWithFreshMVarLevels declName
             let fnType ← inferType fn
             if !hasMissingBinderStruct env st.availStructs fnType then
-              st ← fireUniversalLaw fn fnType st 8 true
+              st ← fireUniversalLaw fn fnType st 8 true startIdx maxGen
           catch _ => pure ()
+      processedNodes := scanEnd
 
-    -- Phase B: Confluent Forward Horn Arrows (local + structure laws + O(1)-indexed `@[ton]` rules!)
+    -- Phase B: Confluent Forward Horn Arrows (local + derived + structure laws + O(1)-indexed `@[ton]` rules!)
     if st.derivedFalse?.isNone then
       for (la, laTy) in localArrows do
         st ← fireHornArrow la laTy st 8
+        if st.derivedFalse?.isSome then break
+    if st.derivedFalse?.isNone then
+      let derivedSnap := st.derivedArrows
+      for (da, daTy) in derivedSnap do
+        st ← fireHornArrow da daTy st 8
         if st.derivedFalse?.isSome then break
     if st.derivedFalse?.isNone then
       for (sp, spTy) in st.structProps do
@@ -820,7 +921,7 @@ def saturate (mvarId : MVarId) (target : Expr) (maxRounds : Nat := 4) : MetaM (B
 
     -- Phase C: Rebuild Proof-Carrying E-Graph & Check Nelson-Oppen Closure
     let hadMerge := st.egraphDirty
-    if st.egraphDirty then
+    if st.egraphDirty || st.egraph.size > prevNodes then
       let g1 ← st.egraph.rebuildPEq
       let g2 := g1.rebuildQEq
       st := { st with egraph := g2, egraphDirty := false }
@@ -830,7 +931,7 @@ def saturate (mvarId : MVarId) (target : Expr) (maxRounds : Nat := 4) : MetaM (B
     st := { st with polyDirty := false }
 
     -- Fixed-Point Termination Check!
-    if st.facts.size == prevFacts && st.egraph.size == prevNodes && !hadMerge then
+    if st.facts.size == prevFacts && st.egraph.size == prevNodes && !hadMerge && processedNodes >= st.egraph.size then
       break
 
   satStatsRef.set (st.egraph.size, st.facts.size, st.rounds)

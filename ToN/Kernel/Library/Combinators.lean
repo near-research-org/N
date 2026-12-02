@@ -152,6 +152,29 @@ theorem qOfN_mul (a b : N) : qEq (qOfN (nMul a b)) (qMul (qOfN a) (qOfN b)) :=
 theorem qOfN_succ (a : N) : qEq (qOfN (.succ a)) (qAdd (qOfN a) qOne) :=
   qOfN_add a n1
 
+theorem qOfN_zero : qEq (qOfN .zero) qZero := qEq_refl qZero
+
+theorem qOfPos_posOne : qEq (qOfPos posOne) qOne := qEq_refl qOne
+
+theorem qInvPos_posOne : qEq (qInvPos posOne) qOne := qEq_refl qOne
+
+theorem posPow_zero (a : PosQ) : posEq (posPow a .zero) posOne := posEq_refl posOne
+
+theorem posPow_succ (a : PosQ) (k : N) : posEq (posPow a (.succ k)) (posMul (posPow a k) a) :=
+  posEq_refl (posMul (posPow a k) a)
+
+theorem qOfPos_posPow_zero (a : PosQ) : qEq (qOfPos (posPow a .zero)) qOne := qEq_refl qOne
+
+theorem qOfPos_posPow_succ (a : PosQ) (k : N) :
+    qEq (qOfPos (posPow a (.succ k))) (qOfPos (posMul (posPow a k) a)) :=
+  qEq_refl (qOfPos (posMul (posPow a k) a))
+
+theorem qInvPos_posPow_zero (a : PosQ) : qEq (qInvPos (posPow a .zero)) qOne := qEq_refl qOne
+
+theorem qInvPos_posPow_succ (a : PosQ) (k : N) :
+    qEq (qInvPos (posPow a (.succ k))) (qInvPos (posMul (posPow a k) a)) :=
+  qEq_refl (qInvPos (posMul (posPow a k) a))
+
 theorem qOfN_inj {a b : N} (h : qEq (qOfN a) (qOfN b)) : PEq a b :=
   (zMul_n1_ofN a).symm.trans (h.trans (zMul_n1_ofN b))
 

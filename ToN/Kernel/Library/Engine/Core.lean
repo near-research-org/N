@@ -29,6 +29,7 @@ def exprHeadKey? (env : Environment) (e : Expr) : Option Name :=
       | _ => some n
     | none => some n
   | .proj s i _ => some (Name.mkNum s i)
+  | .fvar fv => some fv.name
   | _ => none
 
 /-- Canonical head key for a `Prop` (handling projections AND quantified `∀`-propositions). -/
@@ -201,7 +202,7 @@ private def buildRuleEntry (env : Environment) (declName : Name) : RuleEntry := 
       isHarvest := true
       let args := ty.getAppArgs
       if args.size == 4 then
-        harvHeads := collectEndpointHeads env args[2]! (collectEndpointHeads env args[3]! #[])
+        harvHeads := collectEndpointHeads env args[2]! #[]
     else if cName == ``ToN.Flow || cName == ``ToN.OppFlow then
       conclHeads := #[cName, ``ToN.Flow, ``ToN.qLe, ``ToN.posLe, ``ToN.nLe]
       if !hasPropBinder then
@@ -219,17 +220,24 @@ private def buildRuleEntry (env : Environment) (declName : Name) : RuleEntry := 
         isHarvest := true
         let args := ty.getAppArgs
         if args.size == 3 then
-          harvHeads := collectEndpointHeads env args[1]! (collectEndpointHeads env args[2]! #[])
+          harvHeads := collectEndpointHeads env args[1]! #[]
       else if cName == ``ToN.qEq || cName == ``ToN.posEq then
         isHarvest := true
         let args := ty.getAppArgs
         if args.size == 2 then
-          harvHeads := collectEndpointHeads env args[0]! (collectEndpointHeads env args[1]! #[])
+          harvHeads := collectEndpointHeads env args[0]! #[]
       else if !hasPropBinder && (cName == ``ToN.qLe || cName == ``ToN.posLe) then
         isHarvest := true
         let args := ty.getAppArgs
         if args.size == 2 then
           harvHeads := collectEndpointHeads env args[0]! (collectEndpointHeads env args[1]! #[])
+  -- Any 0-Prop-premise category law (including projection-headed predicates like `J.isIntegral (iterKatz ...)`
+  -- and wrapped global laws like `NonvanishingRightOfHalfC (ZetaNonTrivialZeroC Z)`) is harvestable by its endpoint heads!
+  if !isHarvest && !hasPropBinder && !ty.isConstOf ``ToN.PFalse && !ty.isConstOf ``ToN.PTrue then
+    let heads := collectEndpointHeads env ty #[]
+    if !heads.isEmpty then
+      isHarvest := true
+      harvHeads := heads
   -- Horn arrow indexing for confluent forward saturation:
   -- collect ALL concrete Prop premise head keys (including peeled `PNot X`).
   let mut allKeys := propPremKeys
@@ -358,91 +366,58 @@ def kernelLawRules : Array Name := #[
   ``ToN.heightLe_mono,
   ``ToN.heightLe_nonneg,
   ``ToN.hecke3_hecke5_commute,
-  ``ToN.nAdd_comm
+  ``ToN.nAdd_comm,
+  ``ToN.posPow_zero,
+  ``ToN.posPow_succ
 ]
 
-def isUnpackableLogicDef (t : Expr) : Bool :=
-  !t.isAppOf ``ToN.qLe && !t.isAppOf ``ToN.qLt && !t.isAppOf ``ToN.qNonneg &&
-  !t.isAppOf ``ToN.qPos && !t.isAppOf ``ToN.nLe && !t.isAppOf ``ToN.nLt &&
-  !t.isAppOf ``ToN.posLe && !t.isAppOf ``ToN.HeightLe && !t.isAppOf ``ToN.qEq &&
-  !t.isAppOf ``ToN.posEq && !t.isAppOf ``ToN.PEq && !t.isForall && !isUnfoldableWrapper t
+def isHeadIrreducible (env : Environment) (e : Expr) : Bool :=
+  match e.getAppFn.constName? with
+  | some n => isOpaqueDecl env n
+  | none => false
 
-/-- Safely unfold ONLY `abbrev`s and 1-step logic `Prop` wrappers (`realLt`, `NonvanishingRightOfHalf`,
-    `HasZetaScaleWitness`, etc.) — NEVER calling default `whnf` on `qLt`/`qLe`/`qEq`/Peano `N`! -/
-def safeWhnfProp (e : Expr) : MetaM Expr := do
-  let e ← instantiateMVars e
-  if e.isForall then return e
-  if isUnfoldableWrapper e then return ← peelLawWrapper e
-  let eR ← withTransparency .reducible (whnf e)
-  if eR.isForall || eR.isAppOfArity ``ToN.PAnd 2 || eR.isAppOfArity ``ToN.PExists 2 ||
-     eR.isAppOfArity ``ToN.PNot 1 then
-    return eR
-  if isUnpackableLogicDef eR then
-    if let some eU ← unfoldDefinition? eR then
-      return ← withTransparency .reducible (whnf eU)
-  return eR
+def isUnpackableLogicDef (env : Environment) (t : Expr) : Bool :=
+  !isHeadIrreducible env t &&
+  !t.isAppOf ``ToN.qNonneg && !t.isAppOf ``ToN.qPos &&
+  !t.isAppOf ``ToN.HeightLe && !t.isAppOf ``ToN.PEq &&
+  !t.isForall && !isUnfoldableWrapper t
 
-/-- True iff `e` contains arithmetic operator/relation constants that could explode under default `isDefEq`. -/
-def hasOpaqueArithConst (e : Expr) : Bool :=
-  (e.find? fun sub =>
-    sub.isConstOf ``ToN.qAdd || sub.isConstOf ``ToN.qSub || sub.isConstOf ``ToN.qMul ||
-    sub.isConstOf ``ToN.qNeg || sub.isConstOf ``ToN.qLt || sub.isConstOf ``ToN.qLe ||
-    sub.isConstOf ``ToN.qEq || sub.isConstOf ``ToN.qDivPos || sub.isConstOf ``ToN.qSq ||
-    sub.isConstOf ``ToN.posMul || sub.isConstOf ``ToN.posAdd || sub.isConstOf ``ToN.posPow).isSome
-
-/-- True iff `e` uses typeclass notation (`+`, `-`, `*`, `/`, `≤`, `=`, `Governed`) needing `.instances`. -/
-def hasTypeclassNotation (e : Expr) : Bool :=
-  (e.find? fun sub =>
-    sub.isConstOf ``HAdd.hAdd || sub.isConstOf ``HSub.hSub || sub.isConstOf ``HMul.hMul ||
-    sub.isConstOf ``HDiv.hDiv || sub.isConstOf ``Neg.neg || sub.isConstOf ``ToN.Governed.phi ||
-    sub.isConstOf ``ToN.Equilibrium || sub.isConstOf ``ToN.Flow || sub.isConstOf ``ToN.StrictFlow ||
-    sub.isConstOf ``ToN.OppFlow || sub.isConstOf ``ToN.StrictOppFlow ||
-    sub.isConstOf ``ToN.Apart || sub.isConstOf ``ToN.NoFlow || sub.isConstOf ``ToN.NoOppFlow).isSome
-
-/-- Opacity-safe definitional equality: `.reducible` first (zero Peano unfolding!),
-    allowing `.instances` ONLY when typeclass notation (`+`, `*`, `≤`, `=`) is present. -/
-def safeDefEq (a b : Expr) : MetaM Bool := do
-  if ← reducibleDefEq a b then return true
-  if hasTypeclassNotation a || hasTypeclassNotation b then
-    return ← withTransparency .instances (isDefEq a b)
-  return false
-
-def sameHeadQuickM (a b : Expr) : MetaM Bool := do
-  let aW ← withTransparency .reducible (whnf a)
-  let bW ← withTransparency .reducible (whnf b)
-  let fa := aW.getAppFn
-  let fb := bW.getAppFn
-  if fa.isMVar || fb.isMVar then return false
-  match fa, fb with
-  | .const na _, .const nb _ => return na == nb
-  | .proj sa ia _, .proj sb ib _ => return sa == sb && ia == ib
-  | .fvar faId, .fvar fbId => return faId == fbId
-  | _, _ => return false
-
-/-- Reduce constructor-driven recursive calls (`nAdd a (.succ k)`, `iterKatz J (.succ k) v`,
-    `primeSumScaled ... (.cons ...)`, `nDivModAux ... (.succ fuel) a`, `match true with ...`)
-    WITHOUT unfolding Kernel relation/ring primitives! -/
+/-- Reduce constructor-driven recursive calls and projections on concrete definitions
+    (`nAdd a (.succ k)`, `iterKatz J (.succ k) v`, `entryArch ⟨...⟩`, `CanonicalZetaSystem.ZetaZero`)
+    while respecting Lean's `@[irreducible]` arithmetic boundary (`Opacity.lean`). -/
 partial def reduceCtorApps (e : Expr) : MetaM Expr := do
   let e ← instantiateMVars e
+  let env ← getEnv
   match e with
   | .mdata _ b => reduceCtorApps b
   | .app _ _ =>
-    let fn := e.getAppFn
+    let fn0 := e.getAppFn
+    let fn ← if fn0.isProj then reduceCtorApps fn0 else pure fn0
     let args ← e.getAppArgs.mapM reduceCtorApps
-    let e' := mkAppN fn args
+    let e' ← if fn != fn0 then zetaReduce (← whnfCore (mkAppN fn args)) else pure (mkAppN fn args)
+    if e' != mkAppN fn0 args && !e'.isApp then
+      return ← reduceCtorApps e'
+    let fn := e'.getAppFn
+    let args := e'.getAppArgs
     if let some name := fn.constName? then
-      if name != ``ToN.qEq && name != ``ToN.qLe && name != ``ToN.qLt &&
-         name != ``ToN.qNonneg && name != ``ToN.qPos && name != ``ToN.posEq &&
-         name != ``ToN.posLe && name != ``ToN.PEq && name != ``ToN.PAnd &&
-         name != ``ToN.POr && name != ``ToN.PExists && name != ``ToN.PNot &&
-         name != ``ToN.qAdd && name != ``ToN.qSub && name != ``ToN.qMul &&
-         name != ``ToN.qNeg && name != ``ToN.qSq && name != ``ToN.qDivPos &&
-         name != ``ToN.qOfPos && name != ``ToN.qInvPos && name != ``ToN.qOfN &&
-         name != ``ToN.qPosPart && name != ``ToN.posMul && name != ``ToN.posAdd &&
-         name != ``ToN.posDiv && name != ``ToN.posInv && name != ``ToN.Q.mk &&
-         name != ``ToN.Z.mk && name != ``ToN.PosQ.mk && name != ``ToN.qLeDec &&
-         name != ``ToN.nLeDec && name != ``ToN.posLeDec && !isUnfoldableWrapper e' then
-        let env ← getEnv
+      if !isOpaqueDecl env name &&
+         name != ``ToN.PEq && name != ``ToN.PAnd && name != ``ToN.POr &&
+         name != ``ToN.PExists && name != ``ToN.PNot &&
+         name != ``ToN.qNonneg && name != ``ToN.qPos && name != ``ToN.qSub &&
+         name != ``ToN.qSq && name != ``ToN.qDivPos && name != ``ToN.posDiv &&
+         name != ``ToN.Q.mk && name != ``ToN.Z.mk && name != ``ToN.PosQ.mk &&
+         !isUnfoldableWrapper e' then
+        if let some pinfo := env.getProjectionFnInfo? name then
+          if pinfo.numParams < args.size then
+            let sArg := args[pinfo.numParams]!
+            if !sArg.isFVar && !isHeadIrreducible env sArg then
+              if let some sU ← unfoldDefinition? sArg then
+                let sU ← zetaReduce (← whnfCore sU)
+                if let some (.ctorInfo ci) := env.find? pinfo.ctorName then
+                  if let some p' ← reduceProj? (Expr.proj ci.induct pinfo.i sU) then
+                    let rest := args.extract (pinfo.numParams + 1) args.size
+                    let u ← zetaReduce (← whnfCore (mkAppN p' rest))
+                    if u != e' then return ← reduceCtorApps u
         let hasCtorArg := args.any fun a =>
           match a.getAppFn.constName? with
           | some cn => match env.find? cn with | some (.ctorInfo _) => true | _ => false
@@ -463,22 +438,50 @@ partial def reduceCtorApps (e : Expr) : MetaM Expr := do
     let vZ ← if v'.isLet then zetaReduce v' else pure v'
     let p := Expr.proj s i vZ
     if let some p' ← reduceProj? p then return ← reduceCtorApps p'
+    if !vZ.isFVar && !isHeadIrreducible env vZ then
+      if let some vU ← unfoldDefinition? vZ then
+        let vU ← zetaReduce (← whnfCore vU)
+        if let some p' ← reduceProj? (Expr.proj s i vU) then
+          return ← reduceCtorApps p'
     return p
   | _ => return e
 
-def isDecAppWithFVar (env : Environment) (e : Expr) : Bool :=
-  e.hasFVar && (e.isAppOf ``ToN.qLeDec || e.isAppOf ``ToN.nLeDec || e.isAppOf ``ToN.posLeDec ||
-    exprMayContainConst env ``ToN.nLeDec 2 e || exprMayContainConst env ``ToN.qLeDec 2 e ||
-    exprMayContainConst env ``ToN.posLeDec 2 e)
-
-def safePEqDefEq (a b : Expr) : MetaM Bool := do
+/-- Safely unfold `abbrev`s, concrete structure projections, and 1-step logic `Prop` wrappers.
+    Arithmetic primitives are `@[irreducible]` (`Opacity.lean`) so Peano recursion never leaks. -/
+def safeWhnfProp (e : Expr) : MetaM Expr := do
+  let e ← instantiateMVars e
+  if e.isForall then return e
+  if isUnfoldableWrapper e then return ← peelLawWrapper e
+  let eR ← withTransparency .reducible (whnf e)
+  if eR.isForall || eR.isAppOfArity ``ToN.PAnd 2 || eR.isAppOfArity ``ToN.PExists 2 ||
+     eR.isAppOfArity ``ToN.PNot 1 then
+    return eR
   let env ← getEnv
-  if isDecAppWithFVar env a || isDecAppWithFVar env b then
-    return false
-  if ← safeDefEq a b then return true
-  if hasOpaqueArithConst a || hasOpaqueArithConst b then
-    return false
-  isDefEq a b
+  if isUnpackableLogicDef env eR then
+    let eC ← reduceCtorApps eR
+    if eC != eR then
+      return ← withTransparency .reducible (whnf eC)
+    if let some eU ← unfoldDefinition? eR then
+      return ← withTransparency .reducible (whnf eU)
+  return eR
+
+/-- Opacity-safe definitional equality: `.reducible` first, then `.instances`.
+    Safe across the entire kernel because Peano-backed primitives are `@[irreducible]` (`Opacity.lean`). -/
+def safeDefEq (a b : Expr) : MetaM Bool := do
+  if ← reducibleDefEq a b then return true
+  withTransparency .instances (isDefEq a b)
+
+def sameHeadQuickM (a b : Expr) : MetaM Bool := do
+  let aW ← withTransparency .reducible (whnf a)
+  let bW ← withTransparency .reducible (whnf b)
+  let fa := aW.getAppFn
+  let fb := bW.getAppFn
+  if fa.isMVar || fb.isMVar then return false
+  match fa, fb with
+  | .const na _, .const nb _ => return na == nb
+  | .proj sa ia _, .proj sb ib _ => return sa == sb && ia == ib
+  | .fvar faId, .fvar fbId => return faId == fbId
+  | _, _ => return false
 
 def tryClosePEqRefl (mvarId : MVarId) (target : Expr) : MetaM Bool := do
   if target.isAppOfArity ``ToN.PEq 3 then
@@ -490,13 +493,19 @@ def tryClosePEqRefl (mvarId : MVarId) (target : Expr) : MetaM Bool := do
     if ← safeDefEq args[1]! args[2]! then
       mvarId.assign (mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!)
       return true
-    let env ← getEnv
-    if isDecAppWithFVar env args[1]! || isDecAppWithFVar env args[2]! ||
-       hasOpaqueArithConst args[1]! || hasOpaqueArithConst args[2]! then
-      return false
+    let r1 ← reduceCtorApps args[1]!
+    let r2 ← reduceCtorApps args[2]!
+    if (r1 != args[1]! || r2 != args[2]!) && (← safeDefEq r1 r2) then
+      mvarId.assign (mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!)
+      return true
+    -- Safe at default transparency because Peano arithmetic & `*LeDec` are `@[irreducible]` (`Opacity.lean`)
     if ← isDefEq args[1]! args[2]! then
       mvarId.assign (mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!)
       return true
+    if !args[1]!.hasFVar && !args[2]!.hasFVar then
+      if ← withTransparency .all (isDefEq args[1]! args[2]!) then
+        mvarId.assign (mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!)
+        return true
   return false
 
 def tryClosePTrue (mvarId : MVarId) (target : Expr) : MetaM Bool := do
@@ -509,12 +518,10 @@ def tryCloseFromContext (mvarId : MVarId) (target : Expr)
     (extraFacts : Array (Expr × Expr) := #[]) : MetaM Bool := do
   let targetP ← if isUnfoldableWrapper target then peelLawWrapper target else pure target
   let hasTargetP := targetP != target
-  let isPEqTarget := target.isAppOfArity ``ToN.PEq 3
   let matchTy (t : Expr) : MetaM Bool := do
     if ← safeDefEq t target then return true
     if hasTargetP then
       if ← safeDefEq t targetP then return true
-    if isPEqTarget && t.isAppOfArity ``ToN.PEq 3 then return ← safePEqDefEq t target
     return false
   let lctx ← getLCtx
   for ldecl in lctx do
@@ -560,8 +567,9 @@ partial def matchPropPremisesFromCtx (propMvars : Array MVarId) (idx : Nat)
   for (pf, rawTy) in cands do
     let s ← saveState
     let ltype ← instantiateMVars rawTy
+    let env ← getEnv
     let mut matched ← safeDefEq ltype mvType
-    if !matched && isUnpackableLogicDef ltype then
+    if !matched && isUnpackableLogicDef env ltype then
       if let some ltypeU ← unfoldDefinition? ltype then
         matched ← safeDefEq ltypeU mvType
     if matched then
@@ -670,9 +678,10 @@ partial def unpackContext (mvarId : MVarId) (seen : Array FVarId := #[]) :
     for ldecl in lctx do
       if ldecl.isImplementationDetail || seen.contains ldecl.fvarId then continue
       let t ← instantiateMVars ldecl.type
+      let env ← getEnv
       let tW ←
         if t.isAppOfArity ``ToN.PAnd 2 || t.isAppOfArity ``ToN.PExists 2 then pure t
-        else if isUnpackableLogicDef t && (← isProp t) then safeWhnfProp t
+        else if isUnpackableLogicDef env t && (← isProp t) then safeWhnfProp t
         else pure t
       if tW.isAppOfArity ``ToN.PAnd 2 then
         let s ← saveState

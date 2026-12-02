@@ -1,5 +1,5 @@
 prelude
-import ToN.Kernel.Library.Combinators
+import ToN.Kernel.Library.Opacity
 import Lean.Meta
 
 /-!
@@ -13,12 +13,17 @@ namespace ToN.Engine
 
 open Lean Meta
 
+/-- Pure O(1) check against Lean's environment reducibility table (`Opacity.lean`). -/
+def isOpaqueDecl (env : Environment) (name : Name) : Bool :=
+  getReducibilityStatusCore env name == .irreducible
+
 -- ============================================================================
 -- 1. Exact Rational Evaluation, Formatting & Law Wrapper Peeling
 -- ============================================================================
 
 partial def evalN (e : Expr) : MetaM (Option Nat) := do
-  let e ← whnf e
+  if e.hasFVar then return none
+  let e ← withTransparency .all (whnf e)
   if e.isConstOf ``ToN.N.zero then return some 0
   if e.isAppOfArity ``ToN.N.succ 1 then
     match ← evalN e.appArg! with
@@ -27,7 +32,8 @@ partial def evalN (e : Expr) : MetaM (Option Nat) := do
   return none
 
 def evalZ (e : Expr) : MetaM (Option Int) := do
-  let e ← whnf e
+  if e.hasFVar then return none
+  let e ← withTransparency .all (whnf e)
   if e.isAppOfArity ``ToN.Z.mk 2 then
     let args := e.getAppArgs
     match ← evalN args[0]!, ← evalN args[1]! with
@@ -37,7 +43,7 @@ def evalZ (e : Expr) : MetaM (Option Int) := do
 
 def evalQ (e : Expr) : MetaM (Option (Int × Nat)) := do
   if e.hasFVar then return none
-  let e ← whnf e
+  let e ← withTransparency .all (whnf e)
   if e.isAppOfArity ``ToN.Q.mk 2 then
     let args := e.getAppArgs
     match ← evalZ args[0]!, ← evalN args[1]! with
@@ -78,11 +84,14 @@ def natToNExpr : Nat → Expr
   | k + 1 => mkApp (mkConst ``ToN.N.succ) (natToNExpr k)
 
 def ratToQExpr (r : Int × Nat) : Expr :=
-  let (n, d) := r
-  let zExpr :=
-    if n >= 0 then mkApp2 (mkConst ``ToN.Z.mk) (natToNExpr n.natAbs) (mkConst ``ToN.N.zero)
-    else mkApp2 (mkConst ``ToN.Z.mk) (mkConst ``ToN.N.zero) (natToNExpr n.natAbs)
-  mkApp2 (mkConst ``ToN.Q.mk) zExpr (natToNExpr (d - 1))
+  if r == (0, 1) then mkConst ``ToN.qZero
+  else if r == (1, 1) then mkConst ``ToN.qOne
+  else
+    let (n, d) := r
+    let zExpr :=
+      if n >= 0 then mkApp2 (mkConst ``ToN.Z.mk) (natToNExpr n.natAbs) (mkConst ``ToN.N.zero)
+      else mkApp2 (mkConst ``ToN.Z.mk) (mkConst ``ToN.N.zero) (natToNExpr n.natAbs)
+    mkApp2 (mkConst ``ToN.Q.mk) zExpr (natToNExpr (d - 1))
 
 def isUnfoldableWrapper (e : Expr) : Bool :=
   e.isAppOf ``ToN.PNot || e.isAppOf ``ToN.Equilibrium || e.isAppOf ``ToN.Flow ||
@@ -94,9 +103,7 @@ def peelLawWrapper (e : Expr) : MetaM Expr := do
   if isUnfoldableWrapper e then
     if let some eU ← unfoldDefinition? e then
       return ← withTransparency .instances (whnf eU)
-    return ← whnf e
-  else
-    withTransparency .instances (whnf e)
+  withTransparency .instances (whnf e)
 
 -- ============================================================================
 -- 2. Certified `Q` Polynomial Algebra (Folder 1)
@@ -243,17 +250,21 @@ private def computeCancelPairs (atoms : Array Expr) : MetaM (Array (Nat × Nat))
   return pairs
 
 private def mkClosedQEq (lhs rhs : Expr) : MetaM Expr := do
+  if lhs.hasFVar || rhs.hasFVar then
+    throwError "mkClosedQEq requires closed expressions: {lhs} vs {rhs}"
   let ty := mkApp2 (mkConst ``ToN.qEq) lhs rhs
-  let tyW ← whnf ty
+  let tyW ← withTransparency .all (whnf ty)
   if tyW.isAppOfArity ``ToN.PEq 3 then
     let args := tyW.getAppArgs
-    if ← isDefEq args[1]! args[2]! then
+    if ← withTransparency .all (isDefEq args[1]! args[2]!) then
       let u ← getLevel args[0]!
       return mkApp2 (mkConst ``ToN.PEq.refl [u]) args[0]! args[1]!
   throwError "closed Q literal mismatch: {lhs} vs {rhs}"
 
 private def mkClosedPEq (lhs rhs : Expr) : MetaM Expr := do
-  if ← isDefEq lhs rhs then
+  if lhs.hasFVar || rhs.hasFVar then
+    throwError "mkClosedPEq requires closed expressions: {lhs} vs {rhs}"
+  if ← withTransparency .all (isDefEq lhs rhs) then
     let α ← inferType lhs
     let u ← getLevel α
     return mkApp2 (mkConst ``ToN.PEq.refl [u]) α lhs
@@ -568,14 +579,38 @@ partial def normQExpr (atomsRef : IO.Ref (Array Expr)) (e : Expr)
       return (pSub, mkQEqTrans e next (polyToExpr atoms pSub) pfStep pfSub)
     if inner.isAppOfArity ``ToN.posPow 2 then
       let base := inner.getAppArgs[0]!
-      let exp ← whnf inner.getAppArgs[1]!
+      let rawExp := inner.getAppArgs[1]!
+      let exp ← do
+        if !rawExp.hasFVar then
+          match ← evalN rawExp with
+          | some n => pure (natToNExpr n)
+          | none => withTransparency .reducible (whnf rawExp)
+        else
+          let eW ← withTransparency .reducible (whnf rawExp)
+          match eW with
+          | .proj s i v =>
+            match ← reduceProj? eW with
+            | some p' => pure p'
+            | none =>
+              if !v.isFVar then
+                match ← unfoldDefinition? v with
+                | some vU => pure ((← reduceProj? (Expr.proj s i (← whnfCore vU))).getD eW)
+                | none => pure eW
+              else pure eW
+          | _ => pure eW
       if exp.isConstOf ``ToN.N.zero then
-        return ← normQExpr atomsRef (mkConst ``ToN.qOne) subst fuel visited
+        let pfStep := mkApp (mkConst ``ToN.qInvPos_posPow_zero) base
+        let (pSub, pfSub) ← normQExpr atomsRef (mkConst ``ToN.qOne) subst fuel visited
+        let atoms ← atomsRef.get
+        return (pSub, mkQEqTrans e (mkConst ``ToN.qOne) (polyToExpr atoms pSub) pfStep pfSub)
       if exp.isAppOfArity ``ToN.N.succ 1 then
         let k := exp.appArg!
         let next := mkApp (mkConst ``ToN.qInvPos) (mkApp2 (mkConst ``ToN.posMul) (mkApp2 (mkConst ``ToN.posPow) base k) base)
-        return ← normQExpr atomsRef next subst fuel visited
-      if fuel > 0 && !subst.isEmpty && exp != inner.getAppArgs[1]! then
+        let pfStep := mkApp2 (mkConst ``ToN.qInvPos_posPow_succ) base k
+        let (pSub, pfSub) ← normQExpr atomsRef next subst fuel visited
+        let atoms ← atomsRef.get
+        return (pSub, mkQEqTrans e next (polyToExpr atoms pSub) pfStep pfSub)
+      if fuel > 0 && !subst.isEmpty && exp != rawExp then
         let reducedInner := mkApp2 (mkConst ``ToN.posPow) base exp
         for (aE, bE, pfAB) in subst do
           if aE.isAppOfArity ``ToN.qOfPos 1 && bE.isAppOfArity ``ToN.qOfPos 1 then
@@ -588,14 +623,16 @@ partial def normQExpr (atomsRef : IO.Ref (Array Expr)) (e : Expr)
                 let (pSub, pfSub) ← normQExpr atomsRef next subst (fuel - 1) (visited.push e)
                 let atoms ← atomsRef.get
                 return (pSub, mkQEqTrans e next (polyToExpr atoms pSub) pfStep pfSub)
-    if !inner.isFVar && !inner.isAppOf ``ToN.PosQ.mk && !inner.isAppOf ``ToN.posPow then
+    let env ← getEnv
+    let innerIrred := match inner.getAppFn.constName? with | some cn => isOpaqueDecl env cn | none => false
+    if fuel > 0 && !inner.isFVar && !innerIrred && !inner.isAppOf ``ToN.PosQ.mk then
       if let some innerU ← unfoldDefinition? inner then
         let innerU ← whnfCore innerU
         if innerU != inner &&
            (innerU.isAppOf ``ToN.posMul || innerU.isAppOf ``ToN.posAdd ||
             innerU.isAppOf ``ToN.posDiv || innerU.isAppOf ``ToN.posInv ||
             innerU.isAppOf ``ToN.posPow || innerU.isConstOf ``ToN.posOne) then
-          return ← normQExpr atomsRef (mkApp (mkConst ``ToN.qInvPos) innerU) subst fuel visited
+          return ← normQExpr atomsRef (mkApp (mkConst ``ToN.qInvPos) innerU) subst (fuel - 1) visited
   if e.isAppOfArity ``ToN.qOfPos 1 then
     let inner ← withTransparency .instances (whnf e.appArg!)
     if inner.isConstOf ``ToN.posOne then
@@ -628,14 +665,38 @@ partial def normQExpr (atomsRef : IO.Ref (Array Expr)) (e : Expr)
       return (pSub, mkQEqTrans e next (polyToExpr atoms pSub) pfStep pfSub)
     if inner.isAppOfArity ``ToN.posPow 2 then
       let base := inner.getAppArgs[0]!
-      let exp ← whnf inner.getAppArgs[1]!
+      let rawExp := inner.getAppArgs[1]!
+      let exp ← do
+        if !rawExp.hasFVar then
+          match ← evalN rawExp with
+          | some n => pure (natToNExpr n)
+          | none => withTransparency .reducible (whnf rawExp)
+        else
+          let eW ← withTransparency .reducible (whnf rawExp)
+          match eW with
+          | .proj s i v =>
+            match ← reduceProj? eW with
+            | some p' => pure p'
+            | none =>
+              if !v.isFVar then
+                match ← unfoldDefinition? v with
+                | some vU => pure ((← reduceProj? (Expr.proj s i (← whnfCore vU))).getD eW)
+                | none => pure eW
+              else pure eW
+          | _ => pure eW
       if exp.isConstOf ``ToN.N.zero then
-        return ← normQExpr atomsRef (mkConst ``ToN.qOne) subst fuel visited
+        let pfStep := mkApp (mkConst ``ToN.qOfPos_posPow_zero) base
+        let (pSub, pfSub) ← normQExpr atomsRef (mkConst ``ToN.qOne) subst fuel visited
+        let atoms ← atomsRef.get
+        return (pSub, mkQEqTrans e (mkConst ``ToN.qOne) (polyToExpr atoms pSub) pfStep pfSub)
       if exp.isAppOfArity ``ToN.N.succ 1 then
         let k := exp.appArg!
         let next := mkApp (mkConst ``ToN.qOfPos) (mkApp2 (mkConst ``ToN.posMul) (mkApp2 (mkConst ``ToN.posPow) base k) base)
-        return ← normQExpr atomsRef next subst fuel visited
-      if fuel > 0 && !subst.isEmpty && exp != inner.getAppArgs[1]! then
+        let pfStep := mkApp2 (mkConst ``ToN.qOfPos_posPow_succ) base k
+        let (pSub, pfSub) ← normQExpr atomsRef next subst fuel visited
+        let atoms ← atomsRef.get
+        return (pSub, mkQEqTrans e next (polyToExpr atoms pSub) pfStep pfSub)
+      if fuel > 0 && !subst.isEmpty && exp != rawExp then
         let cand := mkApp (mkConst ``ToN.qOfPos) (mkApp2 (mkConst ``ToN.posPow) base exp)
         for (aE, bE, pfAB) in subst do
           if !visited.contains bE then
@@ -643,19 +704,21 @@ partial def normQExpr (atomsRef : IO.Ref (Array Expr)) (e : Expr)
               let (pSub, pfSub) ← normQExpr atomsRef bE subst (fuel - 1) (visited.push e)
               let atoms ← atomsRef.get
               return (pSub, mkQEqTrans e bE (polyToExpr atoms pSub) pfAB pfSub)
-    if !inner.isFVar && !inner.isAppOf ``ToN.PosQ.mk && !inner.isAppOf ``ToN.posPow then
+    let env ← getEnv
+    let innerIrred := match inner.getAppFn.constName? with | some cn => isOpaqueDecl env cn | none => false
+    if fuel > 0 && !inner.isFVar && !innerIrred && !inner.isAppOf ``ToN.PosQ.mk then
       if let some innerU ← unfoldDefinition? inner then
         let innerU ← whnfCore innerU
         if innerU != inner &&
            (innerU.isAppOf ``ToN.posMul || innerU.isAppOf ``ToN.posAdd ||
             innerU.isAppOf ``ToN.posDiv || innerU.isAppOf ``ToN.posInv ||
             innerU.isAppOf ``ToN.posPow || innerU.isConstOf ``ToN.posOne) then
-          return ← normQExpr atomsRef (mkApp (mkConst ``ToN.qOfPos) innerU) subst fuel
+          return ← normQExpr atomsRef (mkApp (mkConst ``ToN.qOfPos) innerU) subst (fuel - 1) visited
   -- Single balance sheet: project `N` arithmetic (`nAdd`, `nMul`, `N.succ`, `N.zero`) directly into `Q`!
   if e.isAppOfArity ``ToN.qOfN 1 then
     let inner ← whnfCore (← withTransparency .instances (whnf e.appArg!))
     if inner.isConstOf ``ToN.N.zero then
-      return ([], mkQEqRefl (mkConst ``ToN.qZero))
+      return ([], mkConst ``ToN.qOfN_zero)
     if inner.isAppOfArity ``ToN.N.succ 1 then
       let k := inner.appArg!
       let pfStep := mkApp (mkConst ``ToN.qOfN_succ) k
@@ -722,21 +785,27 @@ partial def normQExpr (atomsRef : IO.Ref (Array Expr)) (e : Expr)
       else
         let pf ← mkClosedQEq e (mkQMul (ratToQExpr r) (mkConst ``ToN.qOne))
         return ([(r, [])], pf)
-  if !e.isFVar && !e.isAppOf ``ToN.qInvPos && !e.isAppOf ``ToN.qOfPos &&
-     !e.isAppOf ``ToN.qOfN && !e.isAppOf ``ToN.qPosPart && !e.isAppOf ``ToN.Q.mk then
+  let env ← getEnv
+  let headIrred := match e.getAppFn.constName? with | some cn => isOpaqueDecl env cn | none => false
+  if fuel > 0 && !e.isFVar && !headIrred && !e.isAppOf ``ToN.Q.mk then
     if e.isProj then
       if let some eP ← reduceProj? e then
-        if eP != e then return ← normQExpr atomsRef eP subst fuel
+        if eP != e then return ← normQExpr atomsRef eP subst (fuel - 1) visited
     else if e.getAppFn.isProj then
       if let .proj s i v := e.getAppFn then
         if !v.isFVar then
-          let vW ← whnf v
+          let vW ← withTransparency .reducible (whnf v)
+          let vW ← if vW == v && !v.isAppOf ``ToN.Q.mk && !v.isAppOf ``ToN.Z.mk && !v.isAppOf ``ToN.PosQ.mk then
+              match ← unfoldDefinition? v with
+              | some u => withTransparency .reducible (whnf u)
+              | none => pure v
+            else pure vW
           if let some p' ← reduceProj? (Expr.proj s i vW) then
             let eP ← whnfCore (mkAppN p' e.getAppArgs)
-            if eP != e then return ← normQExpr atomsRef eP subst fuel
+            if eP != e then return ← normQExpr atomsRef eP subst (fuel - 1) visited
     else if let some eU ← unfoldDefinition? e then
       if eU != e && !eU.isAppOf ``ToN.Q.mk && !isStuckMatch eU then
-        return ← normQExpr atomsRef eU subst fuel
+        return ← normQExpr atomsRef eU subst (fuel - 1) visited
   let idx ← internAtom atomsRef e
   let atoms ← atomsRef.get
   let atomE := atoms[idx]!
@@ -1292,12 +1361,12 @@ private def reconstructConeProof (atoms : Array Expr) (basePool : Array NonnegSl
     let normS := mkQEqTrans tExpr (mkQMul rE sPE) pSE pfCongr pfScaled
     if s.isStrict then
       let hDec ← mkClosedPEq (mkApp2 (mkConst ``ToN.qLeDec) rE (mkConst ``ToN.qZero)) (mkConst ``Bool.false)
-      let hrPos ← mkAppM ``ToN.qPos_of_dec #[hDec]
+      let hrPos := mkApp2 (mkConst ``ToN.qPos_of_dec) rE hDec
       let sPf ← mkAppM ``ToN.qPos_mul_pos #[hrPos, s.proof]
       return (tExpr, sPf, true, pScaled, normS)
     else
       let hDec ← mkClosedPEq (mkApp2 (mkConst ``ToN.qLeDec) (mkConst ``ToN.qZero) rE) (mkConst ``Bool.true)
-      let hrNn ← mkAppM ``ToN.qLe_of_dec #[hDec]
+      let hrNn := mkApp3 (mkConst ``ToN.qLe_of_dec) (mkConst ``ToN.qZero) rE hDec
       let sPf ← mkAppM ``ToN.qMul_nonneg_both #[hrNn, s.proof]
       return (tExpr, sPf, false, pScaled, normS)
   let rawTerms : List (Nat × (Int × Nat)) := match witness with
@@ -1376,14 +1445,14 @@ private partial def solveQPolyCone (mvarId : MVarId) (lhs rhs : Expr) (requireSt
       if requireStrict && c.1 > 0 then
         let cE := mkQMul (ratToQExpr c) (mkConst ``ToN.qOne)
         let hDec ← mkClosedPEq (mkApp2 (mkConst ``ToN.qLeDec) cE (mkConst ``ToN.qZero)) (mkConst ``Bool.false)
-        let hPos ← mkAppM ``ToN.qPos_of_dec #[hDec]
+        let hPos := mkApp2 (mkConst ``ToN.qPos_of_dec) cE hDec
         let pfGoalPos ← mkAppM ``ToN.qPos_of_eq #[mkQEqSymm goalSlack pGoalE pfGoal, hPos]
         mvarId.assign (← mkAppM ``ToN.qLt_of_qPos_sub #[pfGoalPos])
         return true
       else if !requireStrict && c.1 >= 0 then
         let cE := mkQMul (ratToQExpr c) (mkConst ``ToN.qOne)
         let hDec ← mkClosedPEq (mkApp2 (mkConst ``ToN.qLeDec) (mkConst ``ToN.qZero) cE) (mkConst ``Bool.true)
-        let hC ← mkAppM ``ToN.qLe_of_dec #[hDec]
+        let hC := mkApp3 (mkConst ``ToN.qLe_of_dec) (mkConst ``ToN.qZero) cE hDec
         let pfNonneg ← mkAppM ``ToN.qNonneg_of_eq #[mkQEqSymm goalSlack pGoalE pfGoal, hC]
         mvarId.assign (← mkAppM ``ToN.qLe_of_qNonneg_sub #[pfNonneg])
         return true

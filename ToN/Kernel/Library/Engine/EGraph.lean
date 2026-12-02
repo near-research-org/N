@@ -273,8 +273,9 @@ def explainPEq (g : EGraph) (u v : EId) (α : Expr) (lvl : Level) : Option Expr 
   | some (_, pf) => return some pf
   | none => return some (mkApp2 (mkConst ``ToN.PEq.refl [lvl]) α g.nodes[u]!)
 
-/-- Congruence closure rebuild for `PEq`: whenever `f a` and `f b` share `findPEq a == findPEq b`,
-    automatically merge them via `PEq.congr` until fixed point. -/
+/-- Congruence closure rebuild for `PEq`: whenever `f₀ a₀` and `f₁ a₁` share
+    `findPEq f₀ == findPEq f₁` and `findPEq a₀ == findPEq a₁`, automatically merge them
+    via `PEq.congr` (and `PEq.trans`) until fixed point. -/
 def rebuildPEq (g : EGraph) : MetaM EGraph := do
   let mut cur := g
   for _ in [:8] do
@@ -286,28 +287,54 @@ def rebuildPEq (g : EGraph) : MetaM EGraph := do
       | none => sigMap := sigMap.insert key (appId, fId, aId)
       | some (appId0, fId0, aId0) =>
         if cur.findPEq appId != cur.findPEq appId0 then
-          -- Safe non-dependent `PEq.congr` when function expressions match identically
-          if fId == fId0 then
-            try
-              let fExpr := cur.nodes[fId]!
-              let fTy ← withTransparency .reducible (whnf (← inferType fExpr))
-              if let .forallE _ dom body _ := fTy then
-                if !body.hasLooseBVars then
-                  let a0 := cur.nodes[aId0]!
-                  let a1 := cur.nodes[aId]!
-                  let αA ← inferType a0
-                  if ← reducibleDefEq dom αA then
-                    let uA ← getLevel dom
-                    let vB ← getLevel body
+          try
+            let f0 := cur.nodes[fId0]!
+            let f1 := cur.nodes[fId]!
+            let fTy ← withTransparency .reducible (whnf (← inferType f0))
+            if let .forallE _ dom body _ := fTy then
+              if !body.hasLooseBVars then
+                let a0 := cur.nodes[aId0]!
+                let a1 := cur.nodes[aId]!
+                let αA ← inferType a0
+                if ← reducibleDefEq dom αA then
+                  let uA ← getLevel dom
+                  let vB ← getLevel body
+                  if fId == fId0 then
                     if let some hArg := cur.explainPEq aId0 aId dom uA then
-                      let hCongr := mkApp6 (mkConst ``ToN.PEq.congr [uA, vB]) dom body fExpr a0 a1 hArg
+                      let hCongr := mkApp6 (mkConst ``ToN.PEq.congr [uA, vB]) dom body f0 a0 a1 hArg
                       let (cur', didMerge) := cur.unionPEq appId0 appId body vB hCongr
-                      if didMerge then
-                        cur := cur'
-                        changed := true
-            catch _ => pure ()
+                      if didMerge then cur := cur'; changed := true
+                  else if aId == aId0 then
+                    let uFn ← getLevel fTy
+                    if let some hFn := cur.explainPEq fId0 fId fTy uFn then
+                      let evalAt := mkLambda `fn .default fTy (mkApp (mkBVar 0) a0)
+                      let hCongr := mkApp6 (mkConst ``ToN.PEq.congr [uFn, vB]) fTy body evalAt f0 f1 hFn
+                      let (cur', didMerge) := cur.unionPEq appId0 appId body vB hCongr
+                      if didMerge then cur := cur'; changed := true
+                  else
+                    let uFn ← getLevel fTy
+                    if let (some hFn, some hArg) := (cur.explainPEq fId0 fId fTy uFn, cur.explainPEq aId0 aId dom uA) then
+                      let evalAt := mkLambda `fn .default fTy (mkApp (mkBVar 0) a0)
+                      let h1 := mkApp6 (mkConst ``ToN.PEq.congr [uFn, vB]) fTy body evalAt f0 f1 hFn
+                      let h2 := mkApp6 (mkConst ``ToN.PEq.congr [uA, vB]) dom body f1 a0 a1 hArg
+                      let hBoth := mkApp6 (mkConst ``ToN.PEq.trans [vB]) body
+                        (mkApp f0 a0) (mkApp f1 a0) (mkApp f1 a1) h1 h2
+                      let (cur', didMerge) := cur.unionPEq appId0 appId body vB hBoth
+                      if didMerge then cur := cur'; changed := true
+          catch _ => pure ()
     if !changed then break
   return cur
+
+/-- Transport a proof `pf : srcTy` into `dstTy` if `srcTy` and `dstTy` lie in the same
+    `PEq Prop` equivalence class in `g` (zero-axiom `PEq.subst`). -/
+def transportProp? (g : EGraph) (pf srcTy dstTy : Expr) : Option Expr := do
+  let uId ← g.lookup? srcTy
+  let vId ← g.lookup? dstTy
+  if uId == vId then return pf
+  let propTy := mkSort .zero
+  let hEq ← g.explainPEq uId vId propTy (Level.succ .zero)
+  let motive := mkLambda `P .default propTy (mkBVar 0)
+  return mkApp6 (mkConst ``ToN.PEq.subst [Level.succ .zero]) propTy motive srcTy dstTy hEq pf
 
 -- ============================================================================
 -- 2. Rational Equality (`qEq`) Union-Find & Proof Forest + Congruence Closure

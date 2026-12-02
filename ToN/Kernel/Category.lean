@@ -1212,7 +1212,7 @@ structure FactorEntry : Type where
   posExp : N
   negExp : N
 
-def powPosQ (baseM1 : N) (e : N) : PosQ := posPow (posOfN baseM1) e
+abbrev powPosQ (baseM1 : N) (e : N) : PosQ := posPow (posOfN baseM1) e
 def entryArch (fe : FactorEntry) : PosQ := posMul (powPosQ fe.baseM1 fe.posExp) (posInv (powPosQ fe.baseM1 fe.negExp))
 def entryPadic (fe : FactorEntry) : PosQ := posMul (powPosQ fe.baseM1 fe.negExp) (posInv (powPosQ fe.baseM1 fe.posExp))
 
