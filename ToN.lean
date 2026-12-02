@@ -44,3 +44,7 @@ import ToN.HurwitzHaar
 import ToN.PolymerAlgebra
 import ToN.ChessboardExtract
 import ToN.FreeMaxwell
+import ToN.LinearAlgebra
+import ToN.MeasureIntegration
+import ToN.LocalHecke
+import ToN.PadicHodge
