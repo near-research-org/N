@@ -115,7 +115,7 @@ private def diagnoseHQ (target : Expr) : MetaM (Option MessageData) := do
 
 private def diagnoseMissingPremises (target : Expr) : MetaM (Option MessageData) := do
   let env ← getEnv
-  let rules := tonRulesExt.getState env
+  let rules ← (tonRulesExt.getState env).forTarget target
   let mut hints : Array MessageData := #[]
   for idx in [:rules.size] do
     if hints.size >= 3 then break
@@ -125,7 +125,7 @@ private def diagnoseMissingPremises (target : Expr) : MetaM (Option MessageData)
       let fn ← mkConstWithFreshMVarLevels declName
       let fnType ← inferType fn
       let (mvars, binderInfos, concl) ← forallMetaTelescope fnType
-      if ← withTransparency .instances (isDefEq concl target) then
+      if ← safeDefEq concl target then
         for i in [:mvars.size] do
           if binderInfos[i]! == .instImplicit && !(← mvars[i]!.mvarId!.isAssigned) then
             match ← trySynthInstance (← instantiateMVars (← mvars[i]!.mvarId!.getType)) with
@@ -156,6 +156,14 @@ def buildFailureDiagnostic (id : Name) (target : Expr) : MetaM MessageData := do
   let mut parts : Array MessageData := #[
     m!"Equilibrium Engine could not discharge `{id}` of type:{indentExpr target}"
   ]
+  let (egNodes, satFacts, satRounds) ← satStatsRef.get
+  parts := parts.push m!"  Fixed point: {egNodes} E-Graph nodes, {satFacts} facts, {satRounds} rounds"
+  let (used, limit, stuck?) ← engineBudgetRef.get
+  if used >= limit then
+    let stuckMsg := match stuck? with
+      | some st => m!"\n    Stalled subgoal: {st}"
+      | none => m!""
+    parts := parts.push m!"  Interaction Budget Exhausted ({used}/{limit} steps):{stuckMsg}\n    Hint: Genuine category laws resolve in a few interactions — this usually means a missing premise/law or a Kernel engine bug."
   if let some ex ← diagnoseExergy target then parts := parts.push ex
   if let some hq ← diagnoseHQ target then parts := parts.push hq
   if let some mp ← diagnoseMissingPremises target then parts := parts.push mp

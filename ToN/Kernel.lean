@@ -143,7 +143,7 @@ private def elabTonClaim (id : Ident) (binders : Array (TSyntax `Lean.Parser.Ter
         if pf.containsFVar fv.fvarId! then
           Term.addTermInfo' id fv
       if registerRule then
-        modifyEnv fun env => tonRulesExt.addEntry env declName
+        registerTonRule declName
 
 /-- State and auto-prove a Theory of N claim with ZERO proof body and ZERO axioms (`[]`). -/
 elab (docComment)? "claim " id:ident binders:bracketedBinder* " : " ty:term : command =>

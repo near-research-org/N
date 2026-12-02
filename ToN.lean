@@ -13,6 +13,7 @@ import ToN.Forms
 import ToN.PrimeSums
 import ToN.LFunctions
 import ToN.AnalyticL
+import ToN.Zeta
 import ToN.Curves
 import ToN.Shimura
 import ToN.Weil

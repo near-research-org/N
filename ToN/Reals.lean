@@ -118,6 +118,90 @@ def complexOneSub (s : BracketComplex) : BracketComplex :=
 rule real_lt_half_imp_one_sub_gt_half {r : BracketReal}
     (h : realLt r realHalf) : realLt realHalf (realSub realOne r)
 
+abbrev realLeQ (r : BracketReal) (q : Q) : Prop := (n : N) → qLe (r.lo n) q
+abbrev realGeQ (r : BracketReal) (q : Q) : Prop := (n : N) → qLe q (r.hi n)
+abbrev realEqQ (r : BracketReal) (q : Q) : Prop := PAnd (realLeQ r q) (realGeQ r q)
+
+def complexEq (a b : BracketComplex) : Prop :=
+  PAnd (realEq a.re b.re) (realEq a.im b.im)
+
+abbrev complexEqCQ (a : BracketComplex) (b : CQ) : Prop :=
+  PAnd (realEqQ a.re b.re) (realEqQ a.im b.im)
+
+def complexZero : BracketComplex := complexOfCQ ⟨qZero, qZero⟩
+def complexOne  : BracketComplex := complexOfCQ ⟨qOne, qZero⟩
+
+rule complexEq_refl (a : BracketComplex) : complexEq a a
+rule complexEq_symm {a b : BracketComplex} (h : complexEq a b) : complexEq b a
+
+rule realHalf_hi_eq (m : N) : qEq (realHalf.hi m) qHalf
+rule qLt_half_of_realHalf_hi {m : N} {q : Q} (h : qLt (realHalf.hi m) q) : qLt qHalf q
+rule realLt_from_hi_lo {a b : BracketReal} {m n : N} (h : qLt (a.hi m) (b.lo n)) : realLt a b
+
+rule complexOneSub_re_lo (s : BracketComplex) (n : N) :
+    qEq ((complexOneSub s).re.lo n) (qSub qOne (s.re.hi n))
+rule complexOneSub_re_hi (s : BracketComplex) (n : N) :
+    qEq ((complexOneSub s).re.hi n) (qSub qOne (s.re.lo n))
+rule complexOneSub_im_lo (s : BracketComplex) (n : N) :
+    qEq ((complexOneSub s).im.lo n) (qNeg (s.im.hi n))
+rule complexOneSub_im_hi (s : BracketComplex) (n : N) :
+    qEq ((complexOneSub s).im.hi n) (qNeg (s.im.lo n))
+
+rule complexEqCQ_refl (c : CQ) : complexEqCQ (complexOfCQ c) c
+
+/-- Constructive continuous right-half-plane non-vanishing on `BracketComplex`. -/
+def NonvanishingRightOfHalfC (ZeroAt : BracketComplex → Prop) : Prop :=
+  (s : BracketComplex) → realLt realHalf s.re → PNot (ZeroAt s)
+
+/-- Constructive continuous mirror balance `s ↦ 1 - s` on `BracketComplex`. -/
+def MirrorBalancedC (ZeroAt : BracketComplex → Prop) : Prop :=
+  (s : BracketComplex) → ZeroAt s → ZeroAt (complexOneSub s)
+
+/-- Continuous critical-line confinement (`¬(Re s < 1/2) ∧ ¬(1/2 < Re s)`). -/
+def AllZerosOnCriticalLineC (ZeroAt : BracketComplex → Prop) : Prop :=
+  (s : BracketComplex) → ZeroAt s →
+    PAnd (PNot (realLt s.re realHalf)) (PNot (realLt realHalf s.re))
+
+abbrev OnCriticalLineC := AllZerosOnCriticalLineC
+
+rule complex_lt_half_imp_one_sub_gt_half (s : BracketComplex)
+    (h : realLt s.re realHalf) : realLt realHalf (complexOneSub s).re
+
+rule complex_one_sub_gt_half_of_hi_lo (s : BracketComplex) (m n : N)
+    (h : qLt (s.re.hi m) (realHalf.lo n)) : realLt realHalf (complexOneSub s).re
+
+rule complex_not_gt_half_of_nonvanishing (ZeroAt : BracketComplex → Prop)
+    (hRight : NonvanishingRightOfHalfC ZeroAt)
+    (s : BracketComplex) (hZero : ZeroAt s) : PNot (realLt realHalf s.re)
+
+rule complex_not_lt_half_of_one_sub (ZeroAt : BracketComplex → Prop)
+    (hRight : NonvanishingRightOfHalfC ZeroAt)
+    (s : BracketComplex) (hOneSub : ZeroAt (complexOneSub s))
+    (hGt : realLt realHalf (complexOneSub s).re) : PFalse
+
+rule complex_not_lt_half_of_mirror (ZeroAt : BracketComplex → Prop)
+    (hMirror : MirrorBalancedC ZeroAt)
+    (hRight : NonvanishingRightOfHalfC ZeroAt)
+    (s : BracketComplex) (hZero : ZeroAt s) (hLt : realLt s.re realHalf) : PFalse
+
+/-- Continuous Critical-Line Motion (`BracketComplex`) — ZERO proof body! -/
+claim critical_line_of_right_half_complex
+    (ZeroAt : BracketComplex → Prop)
+    (hRight : NonvanishingRightOfHalfC ZeroAt)
+    (hMirror : MirrorBalancedC ZeroAt) :
+    AllZerosOnCriticalLineC ZeroAt
+
+rule critical_line_of_right_and_not_lt_half
+    (ZeroAt : BracketComplex → Prop)
+    (hRight : NonvanishingRightOfHalfC ZeroAt)
+    (hLeftFalse : (s : BracketComplex) → ZeroAt s → realLt s.re realHalf → PFalse) :
+    AllZerosOnCriticalLineC ZeroAt
+
+rule qEq_half_of_not_realLt {x : Q}
+    (h1 : PNot (realLt (realOfQ x) realHalf))
+    (h2 : PNot (realLt realHalf (realOfQ x))) :
+    qEq x qHalf
+
 -- ============================================================================
 -- 3. Analytic Polar Transforms (`IsPolar` — Laplace / Mellin Bridge for RH!)
 -- ============================================================================

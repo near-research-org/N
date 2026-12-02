@@ -727,6 +727,13 @@ partial def normQExpr (atomsRef : IO.Ref (Array Expr)) (e : Expr)
     if e.isProj then
       if let some eP ← reduceProj? e then
         if eP != e then return ← normQExpr atomsRef eP subst fuel
+    else if e.getAppFn.isProj then
+      if let .proj s i v := e.getAppFn then
+        if !v.isFVar then
+          let vW ← whnf v
+          if let some p' ← reduceProj? (Expr.proj s i vW) then
+            let eP ← whnfCore (mkAppN p' e.getAppArgs)
+            if eP != e then return ← normQExpr atomsRef eP subst fuel
     else if let some eU ← unfoldDefinition? e then
       if eU != e && !eU.isAppOf ``ToN.Q.mk && !isStuckMatch eU then
         return ← normQExpr atomsRef eU subst fuel
