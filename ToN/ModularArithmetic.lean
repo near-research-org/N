@@ -103,24 +103,24 @@ def zmodOf (mM1 a : N) : N := nMod a mM1
 def zmodAdd (mM1 a b : N) : N := nMod (nAdd a b) mM1
 def zmodMul (mM1 a b : N) : N := nMod (nMul a b) mM1
 
-@[ton] theorem modEq_refl (mM1 a : N) : ModEq mM1 a a := .refl
-@[ton] theorem modEq_symm {mM1 a b : N} (h : ModEq mM1 a b) : ModEq mM1 b a := h.symm
-@[ton] theorem modEq_trans {mM1 a b c : N} (h1 : ModEq mM1 a b) (h2 : ModEq mM1 b c) :
-    ModEq mM1 a c := h1.trans h2
+rule modEq_refl (mM1 a : N) : ModEq mM1 a a
+rule modEq_symm {mM1 a b : N} (h : ModEq mM1 a b) : ModEq mM1 b a
+rule modEq_trans {mM1 a b c : N} (h1 : ModEq mM1 a b) (h2 : ModEq mM1 b c) :
+    ModEq mM1 a c
 
 /-- `ZMod` as a 1-object lossless `EquiCat` under modular addition. -/
 def ModularGroup (mM1 : N) : EquiCat :=
   { Obj := OneObj
     State := fun _ => OneObj
     phi := fun _ => qZero
-    phi_nonneg := fun _ => qLe_refl qZero
+    phi_nonneg := fun _ => ton!
     Hom := fun _ _ => N
     apply := fun _ s => s
     id := fun _ => .zero
     comp := fun g f => zmodAdd mM1 f g
-    id_apply := fun _ => .refl
-    comp_apply := fun _ _ _ => .refl
-    no_free_lunch := fun _ _ => qLe_refl qZero }
+    id_apply := fun _ => ton!
+    comp_apply := fun _ _ _ => ton!
+    no_free_lunch := fun _ _ => ton! }
 
 -- ============================================================================
 -- 3. Coprimality, Primes & Dirichlet Characters `χ : N → CQ`
@@ -151,30 +151,21 @@ structure DirichletChar (mM1 : N) : Type where
 /-- The trivial / principal character modulo `1` (gives Riemann `ζ(s)`!). -/
 def principalCharOne : DirichletChar .zero :=
   { eval := fun _ => cqOne
-    eval_one := PAnd.intro (qEq_refl qOne) (qEq_refl qZero)
-    periodic := fun _ _ _ => PAnd.intro (qEq_refl qOne) (qEq_refl qZero)
-    mul_map := fun _ _ => PAnd.intro .refl .refl }
+    eval_one := ton!
+    periodic := fun _ _ _ => ton!
+    mul_map := fun _ _ => ton! }
 
 /-- Conjugate Dirichlet character `χ̄` (paired with `χ` in the functional equation `s ↔ 1 - s`). -/
 def conjDirichletChar {mM1 : N} (χ : DirichletChar mM1) : DirichletChar mM1 :=
   { eval := fun n => cqConj (χ.eval n)
-    eval_one := match χ.eval_one with
-      | .intro hr hi => PAnd.intro hr (qEq_trans (qNeg_congr hi) .refl)
-    periodic := fun a b h => match χ.periodic a b h with
-      | .intro hr hi => PAnd.intro hr (qNeg_congr hi)
-    mul_map := fun a b =>
-      match χ.mul_map a b with
-      | .intro hr hi =>
-        have hR : qEq (cqMul (χ.eval a) (χ.eval b)).re (cqMul (cqConj (χ.eval a)) (cqConj (χ.eval b))).re :=
-          qSub_congr (qEq_refl _) (qEq_symm (qMul_neg_neg _ _))
-        have hI : qEq (qNeg (cqMul (χ.eval a) (χ.eval b)).im) (cqMul (cqConj (χ.eval a)) (cqConj (χ.eval b))).im :=
-          qEq_trans (qNeg_add _ _) (qAdd_congr (qEq_symm (qMul_neg_right _ _)) (qEq_symm (qMul_neg_left _ _)))
-        PAnd.intro (qEq_trans hr hR) (qEq_trans (qNeg_congr hi) hI) }
+    eval_one := ton!
+    periodic := fun a b h => have _ := χ.periodic a b h; ton!
+    mul_map := fun a b => have _ := χ.mul_map a b; ton! }
 
-@[ton] theorem dirichlet_eval_one {mM1 : N} (χ : DirichletChar mM1) :
-    cqEq (χ.eval n1) cqOne := χ.eval_one
+rule dirichlet_eval_one {mM1 : N} (χ : DirichletChar mM1) :
+    cqEq (χ.eval n1) cqOne
 
-@[ton] theorem dirichlet_mul {mM1 : N} (χ : DirichletChar mM1) (a b : N) :
-    cqEq (χ.eval (nMul a b)) (cqMul (χ.eval a) (χ.eval b)) := χ.mul_map a b
+rule dirichlet_mul {mM1 : N} (χ : DirichletChar mM1) (a b : N) :
+    cqEq (χ.eval (nMul a b)) (cqMul (χ.eval a) (χ.eval b))
 
 end ToN

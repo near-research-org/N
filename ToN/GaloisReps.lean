@@ -31,16 +31,11 @@ structure GaloisRep2 (G : Type) : Type where
   rho_one : matEq (rho oneG) matId
   rho_mul : (g h : G) → matEq (rho (mulG g h)) (rho g * rho h)
 
-theorem matDet_congr {A B : Mat2} (h : matEq A B) : qEq (matDet A) (matDet B) :=
-  match h with
-  | .intro ha (.intro hb (.intro hc hd)) =>
-    qSub_congr (qMul_congr ha hd) (qMul_congr hb hc)
+rule matDet_congr {A B : Mat2} (h : matEq A B) : qEq (matDet A) (matDet B)
 
-/-- Determinant of a 2D Galois representation is a 1D multiplicative character:
-    `det(ρ(g · h)) = det(ρ(g)) · det(ρ(h))`! -/
-@[ton] theorem galois_det_mul {G : Type} (R : GaloisRep2 G) (g h : G) :
-    qEq (matDet (R.rho (R.mulG g h))) (matDet (R.rho g) * matDet (R.rho h)) :=
-  qEq_trans (matDet_congr (R.rho_mul g h)) (matDet_mul (R.rho g) (R.rho h))
+/-- Determinant of a 2D Galois representation is a 1D multiplicative character — ZERO proof body! -/
+rule galois_det_mul {G : Type} (R : GaloisRep2 G) (g h : G) :
+    qEq (matDet (R.rho (R.mulG g h))) (matDet (R.rho g) * matDet (R.rho h))
 
 /-- Local-Global Compatibility attaching a Galois representation `ρ` to a Hecke eigenform:
     `tr(ρ(Frob_p)) = a_p` and `det(ρ(Frob_p)) = p`. -/
@@ -51,11 +46,11 @@ structure LocalGlobalCompat (G : Type) : Type where
   trace_eq_hecke : (p : N) → qEq (matTrace (rep.rho (frob p))) (heckeEig p)
   det_eq_prime : (p : N) → qEq (matDet (rep.rho (frob p))) (qOfN p)
 
-@[ton] theorem local_global_trace {G : Type} (LG : LocalGlobalCompat G) (p : N) :
-    qEq (matTrace (LG.rep.rho (LG.frob p))) (LG.heckeEig p) := LG.trace_eq_hecke p
+rule local_global_trace {G : Type} (LG : LocalGlobalCompat G) (p : N) :
+    qEq (matTrace (LG.rep.rho (LG.frob p))) (LG.heckeEig p)
 
-@[ton] theorem local_global_det {G : Type} (LG : LocalGlobalCompat G) (p : N) :
-    qEq (matDet (LG.rep.rho (LG.frob p))) (qOfN p) := LG.det_eq_prime p
+rule local_global_det {G : Type} (LG : LocalGlobalCompat G) (p : N) :
+    qEq (matDet (LG.rep.rho (LG.frob p))) (qOfN p)
 
 -- ============================================================================
 -- 2. Selmer Groups, Congruence Denominators & Taylor–Wiles Patching
@@ -73,9 +68,8 @@ structure PatchingSystem : Type 1 where
   patching_bound : (d : Deformation) → IsPatchedFree d →
     posLe (congruenceDenom d) (selmerOrder d)
 
-/-- Patched freeness directly bounds the congruence denominator (`DenominatorLe`) under the Law! -/
-@[ton] theorem patching_bounds_denominator (P : PatchingSystem) (d : P.Deformation)
-    (hFree : P.IsPatchedFree d) : P.congruenceDenom d ≤ P.selmerOrder d :=
-  posFlow_of_posLe (P.patching_bound d hFree)
+/-- Patched freeness directly bounds the congruence denominator (`DenominatorLe`) — ZERO proof body! -/
+rule patching_bounds_denominator (P : PatchingSystem) (d : P.Deformation)
+    (hFree : P.IsPatchedFree d) : P.congruenceDenom d ≤ P.selmerOrder d
 
 end ToN

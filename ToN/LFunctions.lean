@@ -30,19 +30,12 @@ def MirrorBalanced (ZeroAt : CQ → Prop) : Prop :=
 def AllZerosOnCriticalLine (ZeroAt : CQ → Prop) : Prop :=
   (s : CQ) → ZeroAt s → qEq s.re qHalf
 
-/-- Universal Critical-Line Motion: right-half non-vanishing + mirror symmetry forces `Re s = 1/2`. -/
-@[ton] theorem critical_line_of_right_half
+/-- Universal Critical-Line Motion: right-half non-vanishing + mirror symmetry forces `Re s = 1/2` — ZERO proof body! -/
+rule critical_line_of_right_half
     (ZeroAt : CQ → Prop)
     (hRight : NonvanishingRightOfHalf ZeroAt)
     (hMirror : MirrorBalanced ZeroAt) :
-    AllZerosOnCriticalLine ZeroAt :=
-  fun s hZero =>
-    match qTri s.re qHalf with
-    | .inl hLt =>
-      PFalse.elim (hRight (cqOneSub s) (lt_half_imp_one_sub_gt_half hLt) (hMirror s hZero))
-    | .inr (.inl hEq) => hEq
-    | .inr (.inr hGt) =>
-      PFalse.elim (hRight s hGt hZero)
+    AllZerosOnCriticalLine ZeroAt
 
 /-- Abstract Dirichlet & Riemann Zeta L-function category with functional mirror symmetry. -/
 structure DirichletSystem : Type 1 where
@@ -75,28 +68,19 @@ def PrimitiveDirichletLZerosOnLine (S : DirichletSystem) : Prop :=
 def RiemannZetaZerosOnLine (S : DirichletSystem) : Prop :=
   (s : CQ) → S.ZetaNonTrivialZero s → qEq s.re qHalf
 
-@[ton] theorem dirichlet_zeros_on_line_of_right_half (S : DirichletSystem)
+/-- GRH half-plane ⇒ all Dirichlet L-zeros on `Re s = 1/2` — ZERO proof body! -/
+rule dirichlet_zeros_on_line_of_right_half (S : DirichletSystem)
     (hGRH : DirichletLNonvanishingRightOfHalf S) :
-    DirichletLZerosOnLine S :=
-  fun M χ s h0 h1 hZero =>
-    match qTri s.re qHalf with
-    | .inl hLt =>
-      PFalse.elim (hGRH M (S.conjChar M χ) (cqOneSub s)
-        (lt_half_imp_one_sub_gt_half hLt) (S.l_mirror M χ s h0 h1 hZero))
-    | .inr (.inl hEq) => hEq
-    | .inr (.inr hGt) =>
-      PFalse.elim (hGRH M χ s hGt hZero)
+    DirichletLZerosOnLine S
 
-@[ton] theorem primitive_dirichlet_zeros_on_line_of_dirichlet (S : DirichletSystem)
+/-- All Dirichlet L-zeros on line ⇒ primitive Dirichlet L-zeros on line — ZERO proof body! -/
+rule primitive_dirichlet_zeros_on_line_of_dirichlet (S : DirichletSystem)
     (hAll : DirichletLZerosOnLine S) :
-    PrimitiveDirichletLZerosOnLine S :=
-  fun M χ _ s h0 h1 hZero => hAll M χ s h0 h1 hZero
+    PrimitiveDirichletLZerosOnLine S
 
-@[ton] theorem riemann_zeta_zeros_on_line_of_dirichlet (S : DirichletSystem)
+/-- All Dirichlet L-zeros on line ⇒ Riemann Hypothesis (`ζ(s) = 0 ⇒ Re s = 1/2`) — ZERO proof body! -/
+rule riemann_zeta_zeros_on_line_of_dirichlet (S : DirichletSystem)
     (hAll : DirichletLZerosOnLine S) :
-    RiemannZetaZerosOnLine S :=
-  fun s hZ =>
-    match S.zeta_to_principal s hZ with
-    | .intro h0 (.intro h1 hL) => hAll n1 S.principalOne s h0 h1 hL
+    RiemannZetaZerosOnLine S
 
 end ToN

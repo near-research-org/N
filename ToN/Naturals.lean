@@ -41,15 +41,12 @@ instance (n : Nat) : OfNat Natural n where
     follow from the Kernel with zero stdlib proving code. -/
 instance : Governed Natural where
   phi n := qOfN n.toN
-  phi_nonneg n :=
-    have h0 : PEq (nAdd (nMul .zero n1) (nMul .zero n1)) .zero := .refl
-    have h1 : PEq (nAdd (nMul n.toN n1) (nMul .zero n1)) n.toN := nMul_one n.toN
-    nLe_rw h0.symm h1.symm (PExists.intro n.toN (nZero_add n.toN))
+  phi_nonneg _ := ton!
   eq := PEq
-  eq_of_peq h := h
-  eq_symm h := h.symm
-  eq_trans h1 h2 := h1.trans h2
-  eq_imp_phi := fun {a _} h => match h with | .refl => qEq_refl (qOfN a.toN)
+  eq_of_peq _ := ton!
+  eq_symm _ := ton!
+  eq_trans _ _ := ton!
+  eq_imp_phi _ := ton!
 
 /-- `Naturals` as a category governed by the Law of Time (`EquiCat`). -/
 def Naturals : EquiCat := governedToEquiCat Natural

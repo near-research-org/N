@@ -47,72 +47,16 @@ def matEq (M P : Mat2) : Prop :=
 instance : HAdd Mat2 Mat2 Mat2 where hAdd := matAdd
 instance : HMul Mat2 Mat2 Mat2 where hMul := matMul
 
-@[ton] theorem matDet_id : qEq (matDet matId) qOne := .refl
+rule matDet_id : qEq (matDet matId) qOne
+rule matDet_trans (M : Mat2) : qEq (matDet (matTrans M)) (matDet M)
 
-@[ton] theorem matDet_trans (M : Mat2) : qEq (matDet (matTrans M)) (matDet M) :=
-  qSub_congr (qEq_refl _) (qMul_comm M.c M.b)
+/-- Cyclic Trace Invariance: `tr(A * B) = tr(B * A)` — ZERO proof body! -/
+rule matTrace_mul_comm (A B : Mat2) :
+    qEq (matTrace (A * B)) (matTrace (B * A))
 
-/-- Cyclic Trace Invariance: `tr(A * B) = tr(B * A)`! -/
-@[ton] theorem matTrace_mul_comm (A B : Mat2) :
-    qEq (matTrace (A * B)) (matTrace (B * A)) :=
-  qEq_trans (qAdd4 (A.a * B.a) (A.b * B.c) (A.c * B.b) (A.d * B.d))
-    (qAdd_congr (qAdd_congr (qMul_comm A.a B.a) (qMul_comm A.c B.b))
-                (qAdd_congr (qMul_comm A.b B.c) (qMul_comm A.d B.d)))
-
-/-- Exact Multiplicativity of Determinant: `det(A * B) = det(A) * det(B)` (0 axioms `[]`!) -/
-@[ton] theorem matDet_mul (A B : Mat2) :
-    qEq (matDet (A * B)) (matDet A * matDet B) :=
-  -- Expand LHS = (AaBa + AbBc)(AcBb + AdBd) - (AaBb + AbBd)(AcBa + AdBc)
-  -- Cross terms `AaBaAcBb` and `AbBcAdBd` annihilate identically!
-  have mul2 : ∀ x1 x2 y1 y2 : Q,
-      qEq (qMul (qAdd x1 x2) (qAdd y1 y2))
-          (qAdd (qAdd (qMul x1 y1) (qMul x1 y2)) (qAdd (qMul x2 y1) (qMul x2 y2))) := fun x1 x2 y1 y2 =>
-    qEq_trans (qAdd_mul_r x1 x2 (qAdd y1 y2)) (qAdd_congr (qMul_add x1 y1 y2) (qMul_add x2 y1 y2))
-  have rearrange4 : ∀ p q r s : Q, qEq (qMul (qMul p q) (qMul r s)) (qMul (qMul p r) (qMul q s)) := fun p q r s =>
-    qEq_trans (qMul_assoc p q (qMul r s))
-      (qEq_trans (qMul_congr (qEq_refl p)
-        (qEq_trans (qEq_symm (qMul_assoc q r s))
-          (qEq_trans (qMul_congr (qMul_comm q r) (qEq_refl s)) (qMul_assoc r q s))))
-        (qEq_symm (qMul_assoc p r (qMul q s))))
-  have subPair : ∀ x1 x2 y1 y2 : Q,
-      qEq (qSub (qAdd x1 x2) (qAdd y1 y2)) (qAdd (qSub x1 y1) (qSub x2 y2)) := fun x1 x2 y1 y2 =>
-    qEq_trans (qAdd_congr (qEq_refl _) (qNeg_add y1 y2)) (qAdd4 x1 x2 (qNeg y1) (qNeg y2))
-  have eL := qEq_trans (qSub_congr (mul2 (A.a * B.a) (A.b * B.c) (A.c * B.b) (A.d * B.d))
-                                   (mul2 (A.a * B.b) (A.b * B.d) (A.c * B.a) (A.d * B.c)))
-               (qEq_trans (subPair _ _ _ _) (qAdd_congr (subPair _ _ _ _) (subPair _ _ _ _)))
-  have c1 : qEq (qSub (qMul (A.a * B.a) (A.c * B.b)) (qMul (A.a * B.b) (A.c * B.a))) qZero :=
-    have eq1 : qEq (qMul (A.a * B.a) (A.c * B.b)) (qMul (A.a * B.b) (A.c * B.a)) :=
-      qEq_trans (rearrange4 A.a B.a A.c B.b)
-        (qEq_trans (qMul_congr (qEq_refl _) (qMul_comm B.a B.b)) (qEq_symm (rearrange4 A.a B.b A.c B.a)))
-    qEq_trans (qSub_congr eq1 (qEq_refl _)) (qAdd_neg_self _)
-  have c4 : qEq (qSub (qMul (A.b * B.c) (A.d * B.d)) (qMul (A.b * B.d) (A.d * B.c))) qZero :=
-    have eq4 : qEq (qMul (A.b * B.c) (A.d * B.d)) (qMul (A.b * B.d) (A.d * B.c)) :=
-      qEq_trans (rearrange4 A.b B.c A.d B.d)
-        (qEq_trans (qMul_congr (qEq_refl _) (qMul_comm B.c B.d)) (qEq_symm (rearrange4 A.b B.d A.d B.c)))
-    qEq_trans (qSub_congr eq4 (qEq_refl _)) (qAdd_neg_self _)
-  have eMid : qEq (matDet (A * B))
-                  (qAdd (qSub (qMul (A.a * B.a) (A.d * B.d)) (qMul (A.a * B.b) (A.d * B.c)))
-                        (qSub (qMul (A.b * B.c) (A.c * B.b)) (qMul (A.b * B.d) (A.c * B.a)))) :=
-    qEq_trans eL (qAdd_congr (qEq_trans (qAdd_congr c1 (qEq_refl _)) (qAdd_zero_left _))
-                             (qEq_trans (qAdd_congr (qEq_refl _) c4) (qAdd_zero_right _)))
-  have t1 : qEq (qSub (qMul (A.a * B.a) (A.d * B.d)) (qMul (A.a * B.b) (A.d * B.c)))
-                (qMul (A.a * A.d) (matDet B)) :=
-    qEq_trans (qSub_congr (rearrange4 A.a B.a A.d B.d)
-                          (qEq_trans (rearrange4 A.a B.b A.d B.c) (qMul_congr (qEq_refl _) (qEq_refl _))))
-              (qEq_symm (qMul_sub (A.a * A.d) (B.a * B.d) (B.b * B.c)))
-  have t2 : qEq (qSub (qMul (A.b * B.c) (A.c * B.b)) (qMul (A.b * B.d) (A.c * B.a)))
-                (qNeg (qMul (A.b * A.c) (matDet B))) :=
-    have f1 : qEq (qMul (A.b * B.c) (A.c * B.b)) (qMul (A.b * A.c) (B.b * B.c)) :=
-      qEq_trans (rearrange4 A.b B.c A.c B.b) (qMul_congr (qEq_refl _) (qMul_comm B.c B.b))
-    have f2 : qEq (qMul (A.b * B.d) (A.c * B.a)) (qMul (A.b * A.c) (B.a * B.d)) :=
-      qEq_trans (rearrange4 A.b B.d A.c B.a) (qMul_congr (qEq_refl _) (qMul_comm B.d B.a))
-    have hNegSub : qEq (qSub (B.b * B.c) (B.a * B.d)) (qNeg (matDet B)) :=
-      qEq_symm (qEq_trans (qNeg_add (B.a * B.d) (qNeg (B.b * B.c)))
-        (qEq_trans (qAdd_congr (qEq_refl _) (qNeg_neg _)) (qAdd_comm _ _)))
-    qEq_trans (qSub_congr f1 f2)
-      (qEq_trans (qEq_symm (qMul_sub (A.b * A.c) _ _))
-        (qEq_trans (qMul_congr (qEq_refl _) hNegSub) (qMul_neg_right _ _)))
-  qEq_trans eMid (qEq_trans (qAdd_congr t1 t2) (qEq_symm (qSub_mul_r (A.a * A.d) (A.b * A.c) (matDet B))))
+/-- Exact Multiplicativity of Determinant: `det(A * B) = det(A) * det(B)` — ZERO proof body! -/
+rule matDet_mul (A B : Mat2) :
+    qEq (matDet (A * B)) (matDet A * matDet B)
 
 /-- Exact `2 × 2` Gram Matrix `G = [[⟨u,u⟩, ⟨u,v⟩], [⟨v,u⟩, ⟨v,v⟩]]` & Cauchy-Schwarz positivity! -/
 def gram2 (uu uv vv : Q) : Mat2 := ⟨uu, uv, uv, vv⟩
@@ -141,11 +85,9 @@ structure IndexSystem : Type 1 where
 def HasOpType (I : IndexSystem) (M : I.Lattice) (f : I.EndOp) (z : PosQ) : Prop :=
   I.IndexDvd M (I.img f M) z
 
-/-- Exponents / index bounds multiply cleanly under operator composition (`HasType.prod`!). -/
-@[ton] theorem hasOpType_comp (I : IndexSystem) {M : I.Lattice} {g f : I.EndOp} {zg zf : PosQ}
+/-- Exponents / index bounds multiply cleanly under operator composition (`HasType.prod`) — ZERO proof body! -/
+rule hasOpType_comp (I : IndexSystem) {M : I.Lattice} {g f : I.EndOp} {zg zf : PosQ}
     (hg : HasOpType I M g zg) (hf : HasOpType I M f zf) :
-    HasOpType I M (I.compOp g f) (zg * zf) :=
-  PEq.subst (P := fun L => I.IndexDvd M L (zg * zf)) (I.img_comp g f M).symm
-    (I.index_trans hg (I.index_push g hf))
+    HasOpType I M (I.compOp g f) (zg * zf)
 
 end ToN

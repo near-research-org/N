@@ -21,43 +21,25 @@ def add (a b : Natural) : Natural :=
 instance : HAdd Natural Natural Natural where
   hAdd := add
 
-/-- Pure motion laws of `Addition` (registered as category motion rules via `@[ton]`). -/
-@[ton] theorem add_zero (a : Natural) : a + 0 = a := .refl
-
-theorem zero_add_peq : (a : Natural) → PEq (add .zero a) a
-  | .zero => .refl
-  | .succ k => PEq.congr Natural.succ (zero_add_peq k)
-
-@[ton] theorem zero_add (a : Natural) : 0 + a = a := zero_add_peq a
-
-theorem succ_add_peq (a : Natural) : (b : Natural) → PEq (add (.succ a) b) (.succ (add a b))
-  | .zero => .refl
-  | .succ k => PEq.congr Natural.succ (succ_add_peq a k)
-
-theorem add_comm_peq (a : Natural) : (b : Natural) → PEq (add a b) (add b a)
-  | .zero => (zero_add_peq a).symm
-  | .succ k => (PEq.congr Natural.succ (add_comm_peq a k)).trans (succ_add_peq k a).symm
-
-@[ton] theorem add_comm (a b : Natural) : a + b = b + a := add_comm_peq a b
-
-theorem add_assoc_peq (a b : Natural) : (c : Natural) → PEq (add (add a b) c) (add a (add b c))
-  | .zero => .refl
-  | .succ k => PEq.congr Natural.succ (add_assoc_peq a b k)
-
-@[ton] theorem add_assoc (a b c : Natural) : (a + b) + c = a + (b + c) := add_assoc_peq a b c
+/-- Pure motion laws of `Addition` — ZERO proof bodies, auto-proved by the Kernel! -/
+rule add_zero (a : Natural) : a + 0 = a
+rule zero_add (a : Natural) : 0 + a = a
+rule succ_add (a b : Natural) : Natural.succ a + b = Natural.succ (a + b)
+rule add_comm (a b : Natural) : a + b = b + a
+rule add_assoc (a b c : Natural) : (a + b) + c = a + (b + c)
 
 /-- `Addition` as a 1-object lossless `EquiCat` (morphisms = `Natural`, `id = 0`, `∘ = +`). -/
 def Addition : EquiCat :=
   { Obj := OneObj
     State := fun _ => OneObj
     phi := fun _ => qZero
-    phi_nonneg := fun _ => qLe_refl qZero
+    phi_nonneg := fun _ => ton!
     Hom := fun _ _ => Natural
     apply := fun _ s => s
     id := fun _ => .zero
     comp := fun g f => add f g
-    id_apply := fun _ => .refl
-    comp_apply := fun _ _ _ => .refl
-    no_free_lunch := fun _ _ => qLe_refl qZero }
+    id_apply := fun _ => ton!
+    comp_apply := fun _ _ _ => ton!
+    no_free_lunch := fun _ _ => ton! }
 
 end ToN

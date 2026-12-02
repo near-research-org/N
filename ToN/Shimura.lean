@@ -42,17 +42,14 @@ structure ShimuraSpace : Type 1 where
 def IsHeckeEigenform (S : ShimuraSpace) (p : N) (f : S.Form) (lam : Q) : Prop :=
   PEq (S.hecke p f) (S.scaleF lam f)
 
-@[ton] theorem shimura_hecke_comm (S : ShimuraSpace) (p q : N) (f : S.Form) :
-    PEq (S.hecke p (S.hecke q f)) (S.hecke q (S.hecke p f)) :=
-  S.hecke_comm p q f
+rule shimura_hecke_comm (S : ShimuraSpace) (p q : N) (f : S.Form) :
+    PEq (S.hecke p (S.hecke q f)) (S.hecke q (S.hecke p f))
 
-@[ton] theorem shimura_reproducing_kernel (S : ShimuraSpace) (f : S.Form) (hf : S.IsForm f) :
-    PEq (S.typeKernel f) f :=
-  S.reproducing f hf
+rule shimura_reproducing_kernel (S : ShimuraSpace) (f : S.Form) (hf : S.IsForm f) :
+    PEq (S.typeKernel f) f
 
-@[ton] theorem shimura_poincare_reproduced (S : ShimuraSpace) (s : S.Source) :
-    PEq (S.typeKernel (S.poincare s)) (S.poincare s) :=
-  S.reproducing (S.poincare s) (S.poincare_isForm s)
+rule shimura_poincare_reproduced (S : ShimuraSpace) (s : S.Source) :
+    PEq (S.typeKernel (S.poincare s)) (S.poincare s)
 
 /-- Concrete Hurwitz-Prime Spin Shimura Model (`S = ℍ_pure` with Kernel's commuting
     Hurwitz-prime Hecke channels `T₃` and `T₅` from `ToN/Kernel/Category.lean`!). -/
@@ -61,9 +58,8 @@ def HurwitzHeckeChannel (p : N) (v : HQ) : HQ :=
   | true => hecke3 v
   | false => hecke5 v
 
-@[ton] theorem hurwitz_shimura_hecke_comm (v : HQ) (hv : IsPureSpin v) :
+rule hurwitz_shimura_hecke_comm (v : HQ) (hv : IsPureSpin v) :
     PAnd (hEq (hecke3 (hecke5 v)) (hScale qFortyFifth v))
-         (hEq (hecke5 (hecke3 v)) (hScale qFortyFifth v)) :=
-  hecke3_hecke5_commute v hv
+         (hEq (hecke5 (hecke3 v)) (hScale qFortyFifth v))
 
 end ToN

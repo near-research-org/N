@@ -38,22 +38,18 @@ structure WeilDualPair : Type 1 where
   fockDecayRate : PosQ
   fock_decay : (k : N) → qLe (qSq (fockCoeff k)) (qOfPos (posPow fockDecayRate k))
 
-@[ton] theorem weil_seesaw_adjoint (D : WeilDualPair) (f : D.W) (g : D.V) :
-    qEq (D.pairV (D.lift f) g) (D.pairW f (D.liftAdj g)) :=
-  D.seesaw_adjoint f g
+rule weil_seesaw_adjoint (D : WeilDualPair) (f : D.W) (g : D.V) :
+    qEq (D.pairV (D.lift f) g) (D.pairW f (D.liftAdj g))
 
-@[ton] theorem weil_siegel_weil_formula (D : WeilDualPair) (f : D.W) :
-    qEq (D.pairV (D.lift f) (D.lift f)) (D.siegelWeilConst * D.pairW f f) :=
-  D.siegel_weil f
+rule weil_siegel_weil_formula (D : WeilDualPair) (f : D.W) :
+    qEq (D.pairV (D.lift f) (D.lift f)) (D.siegelWeilConst * D.pairW f f)
 
-/-- Combined Seesaw + Siegel–Weil Identity: `⟨f, θ*(θ(f))⟩_W = c_SW · ⟨f, f⟩_W`! -/
-@[ton] theorem weil_lift_roundtrip_pairing (D : WeilDualPair) (f : D.W) :
-    qEq (D.pairW f (D.liftAdj (D.lift f))) (D.siegelWeilConst * D.pairW f f) :=
-  qEq_trans (qEq_symm (D.seesaw_adjoint f (D.lift f))) (D.siegel_weil f)
+/-- Combined Seesaw + Siegel–Weil Identity: `⟨f, θ*(θ(f))⟩_W = c_SW · ⟨f, f⟩_W` — ZERO proof body! -/
+rule weil_lift_roundtrip_pairing (D : WeilDualPair) (f : D.W) :
+    qEq (D.pairW f (D.liftAdj (D.lift f))) (D.siegelWeilConst * D.pairW f f)
 
-@[ton] theorem weil_fock_coeff_decay (D : WeilDualPair) (k : N) :
-    qLe (qSq (D.fockCoeff k)) (qOfPos (posPow D.fockDecayRate k)) :=
-  D.fock_decay k
+rule weil_fock_coeff_decay (D : WeilDualPair) (k : N) :
+    qLe (qSq (D.fockCoeff k)) (qOfPos (posPow D.fockDecayRate k))
 
 /-- Lift a single Weil seesaw square (`val dst = factor * val src`) into a 1-step `SeesawChain`
     in `ToN/Forms.lean`, automatically inheriting arbitrary-length `seesaw_grid_transfer`! -/

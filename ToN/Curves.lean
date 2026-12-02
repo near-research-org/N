@@ -38,15 +38,15 @@ def curveDiscriminant (E : WeierstrassCurve) : Q :=
 /-- Concrete CM elliptic curve `E_1728 : y² = x³ - x` (CM by `GaussianCM = ℚ(i)`!). -/
 def cmCurve1728 : WeierstrassCurve := ⟨qNegOne, qZero⟩
 
-/-- `E_1728` has exact discriminant `Δ = 64` (smooth / non-singular at every odd prime!). -/
-@[ton] theorem cmCurve1728_discriminant :
-    qEq (curveDiscriminant cmCurve1728) (qOfN (nMul n8 n8)) := .refl
+/-- `E_1728` has exact discriminant `Δ = 64` (smooth / non-singular at every odd prime) — ZERO proof body! -/
+rule cmCurve1728_discriminant :
+    qEq (curveDiscriminant cmCurve1728) (qOfN (nMul n8 n8))
 
 def onCurve (E : WeierstrassCurve) (x y : Q) : Prop :=
   qEq (y * y) (x * (x * x) + E.a * x + E.b)
 
-/-- Concrete rational torsion point `(0, 0)` lies on `E_1728 : y² = x³ - x`. -/
-@[ton] theorem origin_on_cmCurve1728 : onCurve cmCurve1728 qZero qZero := .refl
+/-- Concrete rational torsion point `(0, 0)` lies on `E_1728 : y² = x³ - x` — ZERO proof body! -/
+rule origin_on_cmCurve1728 : onCurve cmCurve1728 qZero qZero
 
 -- ============================================================================
 -- 2. Formal Groups, Katz Differential Operators & Jet Divisibility (`New/Curve`)
@@ -72,21 +72,13 @@ def iterKatz (J : CMJetSystem) : N → J.Form → J.Form
   | .zero, f => f
   | .succ k, f => J.katzD (iterKatz J k f)
 
-/-- Iterated Katz differentiation keeps the vacuum integral at EVERY jet depth `k`! -/
-@[ton] theorem katz_iter_integral (J : CMJetSystem) :
-    (k : N) → J.isIntegral (iterKatz J k J.vacuum)
-  | .zero => J.vacuum_integral
-  | .succ k => J.katzD_preserves_integral (iterKatz J k J.vacuum) (katz_iter_integral J k)
+/-- Iterated Katz differentiation keeps the vacuum integral at EVERY jet depth `k` — ZERO proof body! -/
+rule katz_iter_integral (J : CMJetSystem) (k : N) :
+    J.isIntegral (iterKatz J k J.vacuum)
 
-/-- Iterated Katz Jet Divisibility: `‖D^k(vac)‖ ≤ ‖vac‖ · divFactor^k` (`KatzDivisibility.lean`)! -/
-@[ton] theorem katz_iter_jet_bound (J : CMJetSystem) :
-    (k : N) → posLe (J.jetNorm (iterKatz J k J.vacuum))
-                    (J.jetNorm J.vacuum * posPow J.divFactor k)
-  | .zero => posLe_of_eq (posEq_symm (posMul_one_right (J.jetNorm J.vacuum)))
-  | .succ k =>
-    have ih := katz_iter_jet_bound J k
-    have step := J.katzD_divisibility (iterKatz J k J.vacuum) (katz_iter_integral J k)
-    have hMul := posLe_mul_le ih (posLe_refl J.divFactor)
-    posLe_trans step (posLe_trans hMul (posLe_of_eq (posMul_assoc (J.jetNorm J.vacuum) (posPow J.divFactor k) J.divFactor)))
+/-- Iterated Katz Jet Divisibility: `‖D^k(vac)‖ ≤ ‖vac‖ · divFactor^k` (`KatzDivisibility.lean`) — ZERO proof body! -/
+rule katz_iter_jet_bound (J : CMJetSystem) (k : N) :
+    posLe (J.jetNorm (iterKatz J k J.vacuum))
+          (J.jetNorm J.vacuum * posPow J.divFactor k)
 
 end ToN

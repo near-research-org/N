@@ -34,68 +34,51 @@ structure BracketReal : Type where
 def realOfQ (q : Q) : BracketReal :=
   { lo := fun _ => q
     hi := fun _ => q
-    ordered := fun _ => qLe_refl q
-    lo_mono := fun _ => qLe_refl q
-    hi_anti := fun _ => qLe_refl q
-    squeeze := fun eps =>
-      PExists.intro .zero
-        (qLe_trans (qLe_of_eq (qAdd_neg_self q)) (qNonneg_ofPos eps)) }
+    ordered := fun _ => ton!
+    lo_mono := fun _ => ton!
+    hi_anti := fun _ => ton!
+    squeeze := fun _ => ton! }
 
 def realZero : BracketReal := realOfQ qZero
 def realOne : BracketReal := realOfQ qOne
 def realHalf : BracketReal := realOfQ qHalf
 
+/-- Monotonicity of bracket endpoints & width narrowing — ZERO proof bodies! -/
+rule real_lo_mono_add (r : BracketReal) (a k : N) : qLe (r.lo a) (r.lo (nAdd a k))
+rule real_hi_anti_add (r : BracketReal) (a k : N) : qLe (r.hi (nAdd a k)) (r.hi a)
+rule real_bracket_narrow (a b a' b' e : Q)
+    (hLo : qLe a a') (hHi : qLe b' b) (hW : qLe (qSub b a) e) : qLe (qSub b' a') e
+
 /-- Pointwise addition of Bracket Reals (`[l₁+l₂, u₁+u₂]`, width halves via `eps/2`). -/
 def realAdd (x y : BracketReal) : BracketReal :=
   { lo := fun n => qAdd (x.lo n) (y.lo n)
     hi := fun n => qAdd (x.hi n) (y.hi n)
-    ordered := fun n => qLe_add_le (x.ordered n) (y.ordered n)
-    lo_mono := fun n => qLe_add_le (x.lo_mono n) (y.lo_mono n)
-    hi_anti := fun n => qLe_add_le (x.hi_anti n) (y.hi_anti n)
+    ordered := fun _ => ton!
+    lo_mono := fun _ => ton!
+    hi_anti := fun _ => ton!
     squeeze := fun eps =>
-      have halfSum : qEq (qAdd (qOfPos (posMul posHalf eps)) (qOfPos (posMul posHalf eps))) (qOfPos eps) :=
-        qEq_trans (qAdd_congr (qOfPos_mul posHalf eps) (qOfPos_mul posHalf eps))
-          (qEq_trans (qEq_symm (qAdd_mul_r qHalf qHalf (qOfPos eps)))
-            (qEq_trans (qMul_congr qHalf_add_qHalf (qEq_refl _)) (qMul_one_left _)))
-      have loMonoLe : ∀ (r : BracketReal) (a k : N), qLe (r.lo a) (r.lo (nAdd a k)) := fun r a =>
-        let rec goLo : (k : N) → qLe (r.lo a) (r.lo (nAdd a k))
-          | .zero => qLe_refl _
-          | .succ m => qLe_trans (goLo m) (r.lo_mono (nAdd a m))
-        goLo
-      have hiAntiLe : ∀ (r : BracketReal) (a k : N), qLe (r.hi (nAdd a k)) (r.hi a) := fun r a =>
-        let rec goHi : (k : N) → qLe (r.hi (nAdd a k)) (r.hi a)
-          | .zero => qLe_refl _
-          | .succ m => qLe_trans (r.hi_anti (nAdd a m)) (goHi m)
-        goHi
       match x.squeeze (posMul posHalf eps), y.squeeze (posMul posHalf eps) with
       | .intro kx hx, .intro ky hy =>
         let K := nAdd kx ky
-        have hxK : qLe (qSub (x.hi K) (x.lo K)) (qOfPos (posMul posHalf eps)) :=
-          qLe_trans (qSub_le_sub (hiAntiLe x kx ky) (loMonoLe x kx ky)) hx
-        have hyK : qLe (qSub (y.hi K) (y.lo K)) (qOfPos (posMul posHalf eps)) :=
-          have eK : PEq K (nAdd ky kx) := nAdd_comm kx ky
-          have hHi := PEq.subst (P := fun t => qLe (y.hi t) (y.hi ky)) eK.symm (hiAntiLe y ky kx)
-          have hLo := PEq.subst (P := fun t => qLe (y.lo ky) (y.lo t)) eK.symm (loMonoLe y ky kx)
-          qLe_trans (qSub_le_sub hHi hLo) hy
-        have eSplit : qEq (qSub (qAdd (x.hi K) (y.hi K)) (qAdd (x.lo K) (y.lo K)))
-                          (qAdd (qSub (x.hi K) (x.lo K)) (qSub (y.hi K) (y.lo K))) :=
-          qEq_trans (qAdd_congr (qEq_refl _) (qNeg_add _ _)) (qAdd4 _ _ _ _)
-        PExists.intro K
-          (qLe_trans (qLe_of_eq eSplit) (qLe_trans (qLe_add_le hxK hyK) (qLe_of_eq halfSum))) }
+        have _ := real_bracket_narrow _ _ _ _ _ (real_lo_mono_add x kx ky) (real_hi_anti_add x kx ky) hx
+        have eK : PEq K (nAdd ky kx) := nAdd_comm kx ky
+        have _ := real_bracket_narrow _ _ _ _ _
+          (PEq.subst (P := fun t => qLe (y.lo ky) (y.lo t)) eK.symm (real_lo_mono_add y ky kx))
+          (PEq.subst (P := fun t => qLe (y.hi t) (y.hi ky)) eK.symm (real_hi_anti_add y ky kx)) hy
+        PExists.intro K ton! }
 
 /-- Negation of a Bracket Real (`[-hi n, -lo n]`). -/
 def realNeg (x : BracketReal) : BracketReal :=
   { lo := fun n => qNeg (x.hi n)
     hi := fun n => qNeg (x.lo n)
-    ordered := fun n => qNeg_le_neg (x.ordered n)
-    lo_mono := fun n => qNeg_le_neg (x.hi_anti n)
-    hi_anti := fun n => qNeg_le_neg (x.lo_mono n)
+    ordered := fun _ => ton!
+    lo_mono := fun _ => ton!
+    hi_anti := fun _ => ton!
     squeeze := fun eps =>
       match x.squeeze eps with
       | .intro k hk =>
-        have eW : qEq (qSub (qNeg (x.lo k)) (qNeg (x.hi k))) (qSub (x.hi k) (x.lo k)) :=
-          qEq_trans (qAdd_congr (qEq_refl _) (qNeg_neg (x.hi k))) (qAdd_comm _ _)
-        PExists.intro k (qLe_trans (qLe_of_eq eW) hk) }
+        have _ := hk
+        PExists.intro k ton! }
 
 def realSub (x y : BracketReal) : BracketReal := realAdd x (realNeg y)
 
@@ -115,39 +98,22 @@ def realEq (x y : BracketReal) : Prop :=
 def realLt (x y : BracketReal) : Prop :=
   PExists fun m : N => PExists fun n : N => qLt (x.hi m) (y.lo n)
 
-@[ton] theorem realLe_refl (x : BracketReal) : realLe x x := fun m n =>
-  have loMonoLe : ∀ a k : N, qLe (x.lo a) (x.lo (nAdd a k)) := fun a =>
-    let rec goLo : (k : N) → qLe (x.lo a) (x.lo (nAdd a k))
-      | .zero => qLe_refl _
-      | .succ k => qLe_trans (goLo k) (x.lo_mono (nAdd a k))
-    goLo
-  have hiAntiLe : ∀ a k : N, qLe (x.hi (nAdd a k)) (x.hi a) := fun a =>
-    let rec goHi : (k : N) → qLe (x.hi (nAdd a k)) (x.hi a)
-      | .zero => qLe_refl _
-      | .succ k => qLe_trans (x.hi_anti (nAdd a k)) (goHi k)
-    goHi
-  have hHi : qLe (x.hi (nAdd m n)) (x.hi n) :=
-    PEq.subst (P := fun t => qLe (x.hi t) (x.hi n)) (nAdd_comm m n).symm (hiAntiLe n m)
-  qLe_trans (loMonoLe m n) (qLe_trans (x.ordered (nAdd m n)) hHi)
+@[ton] theorem real_lo_le_hi (x : BracketReal) (m n : N) : qLe (x.lo m) (x.hi n) :=
+  have _ := real_lo_mono_add x m n
+  have _ := x.ordered (nAdd m n)
+  have _ : qLe (x.hi (nAdd m n)) (x.hi n) :=
+    PEq.subst (P := fun t => qLe (x.hi t) (x.hi n)) (nAdd_comm m n).symm (real_hi_anti_add x n m)
+  ton!
 
-@[ton] theorem realEq_refl (x : BracketReal) : realEq x x :=
-  PAnd.intro (realLe_refl x) (realLe_refl x)
-
-@[ton] theorem realEq_symm {x y : BracketReal} (h : realEq x y) : realEq y x :=
-  match h with | .intro h1 h2 => PAnd.intro h2 h1
-
-@[ton] theorem realLe_of_qLe {a b : Q} (h : qLe a b) : realLe (realOfQ a) (realOfQ b) :=
-  fun _ _ => h
-
-@[ton] theorem realLt_of_qLt {a b : Q} (h : qLt a b) : realLt (realOfQ a) (realOfQ b) :=
-  PExists.intro .zero (PExists.intro .zero h)
-
+rule realLe_refl (x : BracketReal) : realLe x x
+rule realEq_refl (x : BracketReal) : realEq x x
+rule realEq_symm {x y : BracketReal} (h : realEq x y) : realEq y x
+rule realLe_of_qLe {a b : Q} (h : qLe a b) : realLe (realOfQ a) (realOfQ b)
+rule realLt_of_qLt {a b : Q} (h : qLt a b) : realLt (realOfQ a) (realOfQ b)
 @[ton] theorem real_add_comm (x y : BracketReal) : realEq (x + y) (y + x) :=
   PAnd.intro
-    (fun m n => qLe_trans (qLe_of_eq (qAdd_comm (x.lo m) (y.lo m)))
-                  (qLe_add_le (realLe_refl y m n) (realLe_refl x m n)))
-    (fun m n => qLe_trans (qLe_of_eq (qAdd_comm (y.lo m) (x.lo m)))
-                  (qLe_add_le (realLe_refl x m n) (realLe_refl y m n)))
+    (fun m n => have _ := real_lo_le_hi x m n; have _ := real_lo_le_hi y m n; ton!)
+    (fun m n => have _ := real_lo_le_hi x m n; have _ := real_lo_le_hi y m n; ton!)
 
 -- ============================================================================
 -- 2. Constructive Complex Plane (`ℂ`) & Mirror Reflection (`s ↦ 1 - s`)
@@ -167,12 +133,9 @@ def complexConj (z : BracketComplex) : BracketComplex :=
 def complexOneSub (s : BracketComplex) : BracketComplex :=
   ⟨realSub realOne s.re, realNeg s.im⟩
 
-/-- Exact mirror reflection lemma on `BracketReal`: `r < 1/2 ⇒ 1/2 < 1 - r`! -/
-@[ton] theorem real_lt_half_imp_one_sub_gt_half {r : BracketReal}
-    (h : realLt r realHalf) : realLt realHalf (realSub realOne r) :=
-  match h with
-  | .intro m (.intro _ hLt) =>
-    PExists.intro .zero (PExists.intro m (lt_half_imp_one_sub_gt_half hLt))
+/-- Exact mirror reflection lemma on `BracketReal`: `r < 1/2 ⇒ 1/2 < 1 - r` — ZERO proof body! -/
+rule real_lt_half_imp_one_sub_gt_half {r : BracketReal}
+    (h : realLt r realHalf) : realLt realHalf (realSub realOne r)
 
 -- ============================================================================
 -- 3. Analytic Polar Transforms (`IsPolar` — Laplace / Mellin Bridge for RH!)
@@ -188,8 +151,7 @@ structure PolarTrajectory : Type where
   growth_bound : (v : Q) → qNonneg v → qLe (E v) (qOfPos boundC)
   analytic_right_of_one : (s : CQ) → qLt qOne s.re → PNot (hasPoleAt s)
 
-@[ton] theorem polar_no_pole_right_of_one (P : PolarTrajectory) (s : CQ)
-    (hs : qLt qOne s.re) : PNot (P.hasPoleAt s) :=
-  P.analytic_right_of_one s hs
+rule polar_no_pole_right_of_one (P : PolarTrajectory) (s : CQ)
+    (hs : qLt qOne s.re) : PNot (P.hasPoleAt s)
 
 end ToN

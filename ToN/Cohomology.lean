@@ -32,12 +32,9 @@ def IsCocycle (C : CochainComplex) (k : N) (x : C.Obj k) : Prop :=
 def IsCoboundary (C : CochainComplex) (k : N) (y : C.Obj (.succ k)) : Prop :=
   PExists fun x : C.Obj k => PEq (C.d k x) y
 
-/-- Fundamental Law of Cohomology: every coboundary is a cocycle (`d ∘ d = 0`)! -/
-@[ton] theorem coboundary_is_cocycle (C : CochainComplex) (k : N) (y : C.Obj (.succ k))
-    (h : IsCoboundary C k y) : IsCocycle C (.succ k) y :=
-  match h with
-  | .intro x hx =>
-    PEq.subst (P := fun z => PEq (C.d (.succ k) z) (C.zero (.succ (.succ k)))) hx (C.d_sq_zero k x)
+/-- Fundamental Law of Cohomology: every coboundary is a cocycle (`d ∘ d = 0`) — ZERO proof body! -/
+rule coboundary_is_cocycle (C : CochainComplex) (k : N) (y : C.Obj (.succ k))
+    (h : IsCoboundary C k y) : IsCocycle C (.succ k) y
 
 -- ============================================================================
 -- 2. Group / Galois 1-Cocycles (`H¹(G, M)`) & `$p$-adic` Hodge Comparison
@@ -71,10 +68,10 @@ structure PadicComparison : Type 1 where
   right_inv : (y : DeRham) → PEq (toDR (toEt y)) y
   preserves_norm : (x : Etale) → posEq (normDR (toDR x)) (normEt x)
 
-@[ton] theorem padic_comparison_norm (C : PadicComparison) (x : C.Etale) :
-    C.normDR (C.toDR x) = C.normEt x := C.preserves_norm x
+rule padic_comparison_norm (C : PadicComparison) (x : C.Etale) :
+    C.normDR (C.toDR x) = C.normEt x
 
-@[ton] theorem padic_comparison_roundtrip (C : PadicComparison) (x : C.Etale) :
-    PEq (C.toEt (C.toDR x)) x := C.left_inv x
+rule padic_comparison_roundtrip (C : PadicComparison) (x : C.Etale) :
+    PEq (C.toEt (C.toDR x)) x
 
 end ToN

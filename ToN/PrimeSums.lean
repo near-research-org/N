@@ -102,96 +102,53 @@ private theorem cutoffTerm_false (lam : PosQ → Q) (z nu : PosQ) (h : PEq (posL
   have hSign := div_sub_sign_eq_posLeDec A z nu
   match hC : posLeDec nu z with
   | true =>
-    have hB : PEq (nLeDec d.num.n d.num.p) true := hSign.trans (peqOfLeanEq hC)
-    have hPosPart : PEq (qPosPart d) d := qPosPart_true d hB
-    have s1 : qEq d (qMul (qOfPos A) (qSub (qInvPos nu) (qInvPos z))) :=
-      qEq_symm (qMul_sub (qOfPos A) (qInvPos nu) (qInvPos z))
-    have s2 := qMul_congr_right (lam nu) s1
-    have s3 := qEq_trans (qMul_congr s2 (qEq_refl (qInvPos A)))
-      (qMul_assoc (lam nu) (qMul (qOfPos A) (qSub (qInvPos nu) (qInvPos z))) (qInvPos A))
-    let diff := qSub (qInvPos nu) (qInvPos z)
-    have s4 : qEq (qMul (qMul (qOfPos A) diff) (qInvPos A)) diff :=
-      qEq_trans (qMul_congr (qMul_comm (qOfPos A) diff) (qEq_refl (qInvPos A)))
-        (qEq_trans (qMul_assoc diff (qOfPos A) (qInvPos A))
-          (qEq_trans (qMul_congr_right diff (qMul_invPos_cancel A)) (qMul_one_right diff)))
-    have hGoal := qEq_trans s3 (qMul_congr_right (lam nu) s4)
+    have hPosPart : PEq (qPosPart d) d := qPosPart_true d (hSign.trans (peqOfLeanEq hC))
     have hL : PEq (scaledPosTerm lam A z nu) (qMul (qMul (lam nu) d) (qInvPos A)) :=
       PEq.congr (fun t => qMul (qMul (lam nu) t) (qInvPos A)) hPosPart
-    have hR : PEq (cutoffTerm lam z nu) (qMul (lam nu) diff) := cutoffTerm_true lam z nu (peqOfLeanEq hC)
+    have hR : PEq (cutoffTerm lam z nu) (qMul (lam nu) (qSub (qInvPos nu) (qInvPos z))) :=
+      cutoffTerm_true lam z nu (peqOfLeanEq hC)
     PEq.subst (P := fun x => qEq x (cutoffTerm lam z nu)) hL.symm
-      (PEq.subst (P := fun y => qEq (qMul (qMul (lam nu) d) (qInvPos A)) y) hR.symm hGoal)
+      (PEq.subst (P := fun y => qEq (qMul (qMul (lam nu) d) (qInvPos A)) y) hR.symm ton!)
   | false =>
-    have hB : PEq (nLeDec d.num.n d.num.p) false := hSign.trans (peqOfLeanEq hC)
-    have hPosPart : PEq (qPosPart d) qZero := qPosPart_false d hB
+    have hPosPart : PEq (qPosPart d) qZero := qPosPart_false d (hSign.trans (peqOfLeanEq hC))
     have hL : PEq (scaledPosTerm lam A z nu) (qMul (qMul (lam nu) qZero) (qInvPos A)) :=
       PEq.congr (fun t => qMul (qMul (lam nu) t) (qInvPos A)) hPosPart
     have hR : PEq (cutoffTerm lam z nu) qZero := cutoffTerm_false lam z nu (peqOfLeanEq hC)
-    have hZero : qEq (qMul (qMul (lam nu) qZero) (qInvPos A)) qZero :=
-      qEq_trans (qMul_congr (qMul_zero_right (lam nu)) (qEq_refl (qInvPos A)))
-        (qEq_trans (qMul_comm qZero (qInvPos A)) (qMul_zero_right (qInvPos A)))
     PEq.subst (P := fun x => qEq x (cutoffTerm lam z nu)) hL.symm
-      (PEq.subst (P := fun y => qEq (qMul (qMul (lam nu) qZero) (qInvPos A)) y) hR.symm hZero)
+      (PEq.subst (P := fun y => qEq (qMul (qMul (lam nu) qZero) (qInvPos A)) y) hR.symm ton!)
 
-@[ton] theorem prime_error_sum_identity (lam : PosQ → Q) (A z : PosQ) :
-    (L : PList PosQ) → qEq (primeSumScaled lam A z L) (primeSumCutoff lam z L)
-  | .nil => qEq_refl qZero
-  | .cons nu rest =>
-    qAdd_congr (scaledPosTerm_eq_cutoffTerm lam A z nu) (prime_error_sum_identity lam A z rest)
+/-- Finite Prime-Error Sum Identity — ZERO proof body (auto-induction)! -/
+rule prime_error_sum_identity (lam : PosQ → Q) (A z : PosQ) (L : PList PosQ) :
+    qEq (primeSumScaled lam A z L) (primeSumCutoff lam z L)
 
 -- ============================================================================
 -- 2. Star Inequality Annihilation & Window Squeeze (`New/Main.lean`)
 -- ============================================================================
 
-/-- Star Inequality Annihilation (`New/Main.lean`, `star_inequality`):
-    Cancels positive row dimension `d > 0` and annihilates `h_main` across both sides! -/
-@[ton] theorem star_annihilation_squeeze
+/-- Star Inequality Annihilation (`New/Main.lean`, `star_inequality`) — ZERO proof body! -/
+rule star_annihilation_squeeze
     {d h_main m_rem threeL errTotal : Q}
     (hd : qPos d)
     (hSqueeze : qLe (d * (h_main - threeL)) (d * ((h_main - m_rem) + errTotal))) :
-    qLe m_rem (threeL + errTotal) :=
-  have h1 := qLe_mul_pos_cancel_left hd hSqueeze
-  have h2 := qLe_add_le h1 (qLe_refl (qAdd m_rem threeL))
-  have eLHS : qEq (qAdd h_main m_rem) (qAdd (qSub h_main threeL) (qAdd m_rem threeL)) :=
-    qEq_symm (qEq_trans
-      (qAdd_congr (qEq_refl (qSub h_main threeL)) (qAdd_comm m_rem threeL))
-      (qEq_trans (qEq_symm (qAdd_assoc (qSub h_main threeL) threeL m_rem))
-        (qAdd_congr (qSub_add_cancel h_main threeL) (qEq_refl m_rem))))
-  have eRHS : qEq (qAdd (qAdd (qSub h_main m_rem) errTotal) (qAdd m_rem threeL))
-                  (qAdd h_main (qAdd threeL errTotal)) :=
-    have s1 := qAdd_assoc (qSub h_main m_rem) errTotal (qAdd m_rem threeL)
-    have s2 : qEq (qAdd errTotal (qAdd m_rem threeL)) (qAdd m_rem (qAdd threeL errTotal)) :=
-      qEq_trans (qEq_symm (qAdd_assoc errTotal m_rem threeL))
-        (qEq_trans (qAdd_congr (qAdd_comm errTotal m_rem) (qEq_refl threeL))
-          (qEq_trans (qAdd_assoc m_rem errTotal threeL)
-            (qAdd_congr (qEq_refl m_rem) (qAdd_comm errTotal threeL))))
-    have s3 := qAdd_congr (qEq_refl (qSub h_main m_rem)) s2
-    have s4 := qEq_symm (qAdd_assoc (qSub h_main m_rem) m_rem (qAdd threeL errTotal))
-    have s5 := qAdd_congr (qSub_add_cancel h_main m_rem) (qEq_refl (qAdd threeL errTotal))
-    qEq_trans s1 (qEq_trans s3 (qEq_trans s4 s5))
-  qLe_add_cancel_left (qLe_trans (qLe_of_eq eLHS) (qLe_trans h2 (qLe_of_eq eRHS)))
+    qLe m_rem (threeL + errTotal)
 
-/-- Window Squeeze (`New/Main.lean`, `eventually_primeError_le_rpow`):
-    Combines Star Inequality (`h_main` annihilation) with the long-window bound `w`
-    to bound `primeErr` directly! -/
-@[ton] theorem window_squeeze_motion
+/-- Window Squeeze (`New/Main.lean`, `eventually_primeError_le_rpow`) — ZERO proof body! -/
+rule window_squeeze_motion
     {primeErr m_rem starBound windowDiff expNegT : Q}
     {scale : PosQ}
     (hDecomp : qEq primeErr (m_rem / scale + windowDiff))
     (hStar : qLe m_rem starBound)
     (hWindow : qLe windowDiff expNegT) :
-    qLe primeErr (starBound / scale + expNegT) :=
-  have hDiv : qLe (qDivPos m_rem scale) (qDivPos starBound scale) :=
-    qLe_mul_nonneg hStar (qNonneg_ofPos (posInv scale))
-  qLe_trans (qLe_of_eq hDecomp) (qLe_add_le hDiv hWindow)
+    qLe primeErr (starBound / scale + expNegT)
 
-@[ton] theorem prime_error_from_star_and_window_motion
+/-- Combined Star + Window Prime-Error Squeeze — ZERO proof body! -/
+rule prime_error_from_star_and_window_motion
     {d h_main m_rem threeL errTotal primeErr windowDiff expNegT : Q}
     {scale : PosQ}
     (hd : qPos d)
     (hSqueeze : qLe (d * (h_main - threeL)) (d * ((h_main - m_rem) + errTotal)))
     (hDecomp : qEq primeErr (m_rem / scale + windowDiff))
     (hWindow : qLe windowDiff expNegT) :
-    qLe primeErr ((threeL + errTotal) / scale + expNegT) :=
-  window_squeeze_motion hDecomp (star_annihilation_squeeze hd hSqueeze) hWindow
+    qLe primeErr ((threeL + errTotal) / scale + expNegT)
 
 end ToN
