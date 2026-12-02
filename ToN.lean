@@ -36,3 +36,6 @@ import ToN.ArtinL
 import ToN.AutomorphicGLn
 import ToN.LFactorization
 import ToN.AutomorphicBridge
+import ToN.RGBlocking
+import ToN.WilsonSurface
+import ToN.DiracSpectrum
