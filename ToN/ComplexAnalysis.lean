@@ -239,6 +239,10 @@ def OnCriticalLineStrip (f : MeromorphicC) : Prop :=
 abbrev NonvanishingRightStrip (f : MeromorphicC) : Prop :=
   (s : BracketComplex) → InCriticalStripC s → realLt realHalf s.re → PNot (f.IsZeroAt s)
 
+/-- Zero-free critical-strip margin `Re(s) > β` (`β < Re(s) < 1 ⇒ f(s) ≠ 0`). -/
+def ZeroFreeRightOf (f : MeromorphicC) (beta : Q) : Prop :=
+  (s : BracketComplex) → InCriticalStripC s → realLt (realOfQ beta) s.re → PNot (f.IsZeroAt s)
+
 rule meromorphic_zero_holomorphic (f : MeromorphicC) (s : BracketComplex)
     (h : f.IsZeroAt s) : f.IsHolomorphicAt s
 

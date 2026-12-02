@@ -41,6 +41,12 @@ structure EulerProductData : Type where
   theta : Q
   hasEulerProd : (s : BracketComplex) → realLt realOne s.re → Prop
 
+/-- Per-prime local Satake/logarithmic bounds `θ_p` on an Euler product (`b_{p^k} = O(p^{k · θ_p})`),
+    enabling exact local-vs-global balance inspection at individual primes `p`. -/
+structure LocalEulerBounds (E : EulerProductData) : Type where
+  localTheta : N → Q
+  uniform_dom : (p : N) → IsPrimeN p → qLe (localTheta p) E.theta
+
 /-- Concrete Dirichlet series `∑ a_n n^(-s)` with normalization `a_1 = 1`, meromorphic
     continuation `fn`, abscissa of absolute convergence, and Euler product data. -/
 structure DirichletSeriesC : Type where
@@ -108,6 +114,19 @@ structure StrictSelbergL : Type where
   HasRamanujanBound : Prop
   ramanujan_holds : HasRamanujanBound
   shifts_nonneg : AllShiftsNonneg base.funcEq.gammaShifts
+
+/-- Additive (non-Euler) Dirichlet series satisfying absolute convergence on `Re(s) > 1`,
+    meromorphic continuation with pole only at `s = 1`, and a completed Gamma functional
+    equation `s ↔ 1 - s`, WITHOUT assuming an Euler product (e.g. Davenport–Heilbronn linear
+    combinations of Dirichlet L-functions). -/
+structure AdditiveDirichletSeries : Type where
+  coeff : N → BracketComplex
+  fn : MeromorphicC
+  abscissa : Q
+  abscissa_le_one : qLe abscissa qOne
+  only_pole_at_one : fn.OnlyPoleAtOne
+  funcEq : FunctionalEqData fn
+  shifts_gt_negHalf : AllShiftsGt (qNeg qHalf) funcEq.gammaShifts
 
 /-- Single Horizontal Peak: Relaxed Selberg Class Riemann Hypothesis. -/
 def RelaxedSelbergRH : Prop :=
