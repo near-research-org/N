@@ -20,19 +20,26 @@
       lakefileToml = ''
         name = "N"
         version = "0.1.0"
-        defaultTargets = ["Kernel", "FTN"]
+        defaultTargets = ["Kernel", "ToN", "TonCli"]
         srcDir = $sourcePath
         buildDir = "build"
         enableArtifactCache = false
 
         [[lean_lib]]
         name = "Kernel"
-        srcDir = "ToN/kernel"
-        roots = ["Kernel", "Kernel.Ledger", "Kernel.Ledger.Powers", "Kernel.ICNet", "ProverDemo", "TonOpt"]
+        srcDir = "ToN"
+        roots = ["Kernel", "Demo"]
 
         [[lean_lib]]
-        name = "FTN"
-        srcDir = "ToN/kernel"
+        name = "ToN"
+        srcDir = "."
+        roots = ["ToN"]
+
+        [[lean_exe]]
+        name = "TonCli"
+        srcDir = "ToN"
+        root = "TonCli"
+        supportInterpreter = true
       '';
 
       lakeManifestJson = builtins.toJSON {
@@ -72,6 +79,74 @@
         mv "$scratch" "$workspace/lakefile.toml"
 
         exec ${pkgs.elan}/bin/lake --dir "$workspace" "$@"
+      '';
+
+      tonWrapper = pkgs: pkgs.writeShellScriptBin "ton" ''
+        set -euo pipefail
+        export ELAN_TOOLCHAIN=${leanToolchain}
+        export PATH="$PATH:${pkgs.elan}/bin:${pkgs.coreutils}/bin:${pkgs.git}/bin"
+        cacheRoot=$(${pkgs.coreutils}/bin/realpath -m "''${XDG_CACHE_HOME:-$HOME/.cache}/N/lake")
+
+        repoRoot=""
+        if gitRoot=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$gitRoot/ToN/Kernel.lean" ]]; then
+          repoRoot=$(${pkgs.coreutils}/bin/realpath -m "$gitRoot")
+        elif [[ -n "''${N_REPO_ROOT:-}" ]]; then
+          cand=$(${pkgs.coreutils}/bin/realpath -m "$N_REPO_ROOT")
+          if [[ -f "$cand/ToN/Kernel.lean" ]]; then
+            repoRoot="$cand"
+          fi
+        fi
+
+        workspace=""
+        if [[ -n "$repoRoot" ]]; then
+          case "$cacheRoot/" in
+            "$repoRoot/"*) echo "Lake needs an XDG cache directory outside $repoRoot" >&2; exit 1 ;;
+          esac
+          workspaceId=$(printf '%s\0%s' "$repoRoot" "$cacheRoot" | ${pkgs.git}/bin/git hash-object --stdin)
+          workspace="$cacheRoot/workspaces/$workspaceId"
+        else
+          for ws in "$cacheRoot"/workspaces/*; do
+            [[ -x "$ws/build/bin/TonCli" && -f "$ws/lakefile.toml" ]] || continue
+            rawSrc=$(${pkgs.gnused}/bin/sed -n 's/^srcDir = //p' "$ws/lakefile.toml" | head -n 1)
+            candRoot=$(printf '%s\n' "$rawSrc" | ${pkgs.jq}/bin/jq -r . 2>/dev/null || true)
+            if [[ -n "$candRoot" ]]; then
+              candRoot=$(${pkgs.coreutils}/bin/realpath -m "$candRoot")
+              if [[ -f "$candRoot/ToN/Kernel.lean" ]]; then
+                expectedId=$(printf '%s\0%s' "$candRoot" "$cacheRoot" | ${pkgs.git}/bin/git hash-object --stdin)
+                if [[ "$ws" == "$cacheRoot/workspaces/$expectedId" ]]; then
+                  if [[ -z "$workspace" || "$ws/build/bin/TonCli" -nt "$workspace/build/bin/TonCli" ]]; then
+                    repoRoot="$candRoot"
+                    workspace="$ws"
+                  fi
+                fi
+              fi
+            fi
+          done
+        fi
+
+        if [[ -z "$workspace" || -z "$repoRoot" ]]; then
+          echo "ton: TonCli is not built yet or N repository could not be located. Run 'lake build' inside the N checkout first." >&2
+          exit 1
+        fi
+
+        tonBin="$workspace/build/bin/TonCli"
+        kernelOlean="$workspace/build/lib/lean/Kernel.olean"
+        if [[ ! -x "$tonBin" || ! -f "$kernelOlean" ]]; then
+          echo "ton: TonCli or Kernel.olean is not built yet (expected $tonBin). Run 'lake build' first." >&2
+          exit 1
+        fi
+
+        leanPrefix=$(${pkgs.elan}/bin/lean --print-prefix)
+        export LEAN_SYSROOT="$leanPrefix"
+        export LEAN_PATH="$workspace/build/lib/lean:$leanPrefix/lib/lean''${LEAN_PATH:+:$LEAN_PATH}"
+        if [[ "$(${pkgs.coreutils}/bin/uname -s)" == "Darwin" ]]; then
+          export DYLD_LIBRARY_PATH="$leanPrefix/lib/lean''${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+        else
+          export LD_LIBRARY_PATH="$leanPrefix/lib/lean''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        fi
+        export N_REPO_ROOT="$repoRoot"
+
+        exec "$tonBin" "$@"
       '';
 
       # amazon-init reads NixOS configuration directly from EC2 user data. Its
@@ -117,7 +192,7 @@
               set -eu
               stamp=/run/n-last-active
               now=$(date +%s)
-              if [ ! -e "$stamp" ] || pgrep -x 'lean|leanc|lake|TonOpt|elan|rsync|nix|nix-build' >/dev/null ||
+              if [ ! -e "$stamp" ] || pgrep -x 'lean|leanc|lake|TonCli|elan|rsync|nix|nix-build' >/dev/null ||
                  pgrep -f '^sshd(-session)?: [^ ]+@' >/dev/null; then
                 echo "$now" > "$stamp"
               elif (( now - $(cat "$stamp") >= ''${var.idle_shutdown_minutes} * 60 )); then
@@ -358,7 +433,7 @@
             ssh) remote "$@" ;;
             sync)
               repo=$(git rev-parse --show-toplevel)
-              [[ -f "$repo/ToN/kernel/TonOpt.lean" ]] || die "Run sync from the N checkout"
+              [[ -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
               ip=$(public_ip)
               ${sshTransport} "root@$ip" 'mkdir -p /mnt/ram/work/N && git -C /mnt/ram/work/N init -q'
               rsync -az --delete-delay --delay-updates --exclude=/.git --exclude=.lake --exclude=build \
@@ -394,6 +469,7 @@
         default = pkgs.mkShell {
           packages = [
             (lakeWrapper pkgs)
+            (tonWrapper pkgs)
             (leanAws system pkgs)
             pkgs.elan
             pkgs.git
@@ -401,6 +477,11 @@
             pkgs.nixfmt
           ];
           ELAN_TOOLCHAIN = leanToolchain;
+          shellHook = ''
+            if _n_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$_n_root/ToN/Kernel.lean" ]]; then
+              export N_REPO_ROOT="$(${pkgs.coreutils}/bin/realpath -m "$_n_root")"
+            fi
+          '';
         };
       });
     };
