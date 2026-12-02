@@ -8,20 +8,36 @@ import ToN.HeckeL
 import ToN.ModularL
 import ToN.ArtinL
 import ToN.AutomorphicGLn
+import ToN.ExplicitFormula
 
 /-!
 # Selberg Class & Relaxed Selberg Class RH (`riemann/selberg_rh/Main.lean`)
 
 Status: OPEN (Single horizontal peak of the RH conjecture graph — ZERO Ramanujan conjecture needed!).
-Downward links from the single peak `RelaxedSelbergRH`:
-  - `RelaxedSelbergRH ⇒ StrictSelbergRH`
-  - `RelaxedSelbergRH ⇒ AutomorphicGrandRH` (unconditional via Jacquet–Shalika + LRS)
-  - `RelaxedSelbergRH ⇒ AllGL2CuspidalRH`, `EllipticCurveRH`, `HeckeRH`, `DedekindERH`,
-    `ConcreteDirichletGRH`, `ConcreteRH`
-  - `RelaxedSelbergRH + ArtinHolomorphyConjecture ⇒ ArtinRH`
+Wired directly to Kernel Pillar 4 (`Near.NearsHypothesis`) via `ToN.ExplicitFormula`:
+  - Sufficiency: `NearsHypothesis L T` + `NearsExplicitCoupling L T` ⇒ `RelaxedSelbergRH` ⇒ all 7 rungs
+  - No-Go Converse: any off-line strip zero refutes uniform explicit-formula SDPI contraction
+  - Downward fan-out: `RelaxedSelbergRH` ⇒ `StrictSelbergRH`, `AutomorphicGrandRH`, `AllGL2CuspidalRH`,
+    `EllipticCurveRH`, `HeckeRH`, `DedekindERH`, `ConcreteDirichletGRH`, `ConcreteRH`, and conditional `ArtinRH`
 -/
 
 open ToN
+
+-- Verified Near's Hypothesis sufficiency link & off-line no-go converse (0 axioms)
+claim nears_hypothesis_drives_peak {L : LogSystem} {T : Near.EmergentTower L}
+    (C : NearsExplicitCoupling L T) (hNH : NearsHypothesis L T) :
+    RelaxedSelbergRH
+
+claim offline_zero_refutes_explicit_sdpi {F : RelaxedSelbergL}
+    (E : ExplicitFormulaSystem F) (s0 : BracketComplex)
+    (hStrip : InCriticalStripC s0) (hGt : realLt realHalf s0.re) (hZ : F.series.fn.IsZeroAt s0) :
+    PNot (PExists fun η : PosQ =>
+      PAnd (qLt (qOfPos η) qOne)
+        (PExists fun probeNorm : Q =>
+          PAnd (qLe probeNorm qOne)
+            ((s : BracketComplex) → InCriticalStripC s → F.series.fn.IsZeroAt s →
+              (n : N) → qLt qHalf (s.re.lo n) → (t : N) →
+              qLe (E.primeSide (E.probe s n t)) (qMul (qOfPos (posPow η t)) probeNorm))))
 
 -- Verified non-tautological peak fan-out links (0 axioms)
 claim peak_implies_strict_selberg :

@@ -155,6 +155,24 @@ structure NearsExplicitCoupling (L : LogSystem) (T : Near.EmergentTower L) : Typ
     qLe ((explicitOf F).primeSide ((explicitOf F).probe s n t))
         ((T.flow (scaleOf F)).klToEq (iterFlow (T.flow (scaleOf F)) t (initDist F)))
 
+/-- **Off-Line Zero No-Go Converse**: any `RelaxedSelbergL` possessing a right-half critical-strip
+    zero (`1/2 < Re(s) < 1`) provably CANNOT admit ANY uniform SDPI contraction (`η < 1`,
+    unit-normalized probe) on ANY `ExplicitFormulaSystem F`! -/
+@[ton] theorem offline_zero_forbids_uniform_explicit_sdpi {F : RelaxedSelbergL}
+    (E : ExplicitFormulaSystem F) (s0 : BracketComplex)
+    (hStrip : InCriticalStripC s0) (hGt : realLt realHalf s0.re) (hZ : F.series.fn.IsZeroAt s0) :
+    PNot (PExists fun η : PosQ =>
+      PAnd (qLt (qOfPos η) qOne)
+        (PExists fun probeNorm : Q =>
+          PAnd (qLe probeNorm qOne)
+            ((s : BracketComplex) → InCriticalStripC s → F.series.fn.IsZeroAt s →
+              (n : N) → qLt qHalf (s.re.lo n) → (t : N) →
+              qLe (E.primeSide (E.probe s n t)) (qMul (qOfPos (posPow η t)) probeNorm)))) :=
+  fun hEx =>
+    match hEx with
+    | .intro η (.intro hLt1 (.intro probeNorm (.intro hProbe hDom))) =>
+      explicit_formula_sdpi_forces_nonvanishing_right E η hLt1 probeNorm hProbe hDom s0 hStrip hGt hZ
+
 /-- **Sufficiency Theorem (`NearsHypothesis L T ⇒ RelaxedSelbergRH`)**:
     extracts the uniform SDPI contraction `ηMax < 1` from `Near.nears_implies_uniform_sdpi_decay`,
     chains it through `prime_dominated_by_flow` into `explicit_formula_sdpi_forces_critical_line`,

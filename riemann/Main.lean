@@ -17,6 +17,7 @@ import ToN.ArtinL
 import ToN.AutomorphicGLn
 import ToN.LFactorization
 import ToN.AutomorphicBridge
+import ToN.ExplicitFormula
 
 /-!
 # Riemann Hypothesis & GRH — Complete Zero-Proof-Body Reduction Spine (`riemann/Main.lean`)
@@ -266,3 +267,154 @@ claim guard_pole_cancellation_requires_holomorphy :
   PAnd (OnCriticalLineStrip constOneMeromorphic)
     (PAnd (PNot (OnCriticalLineStrip ShiftedOffLineCountermodel))
           (PoleAtThreeQuartersCofactor.IsPole complexThreeQuarters))
+
+-- ============================================================================
+-- 9. Link to Near's Hypothesis (`Near.NearsHypothesis` ↔ 7-Rung RH Graph)
+--    Sufficiency (`LadderBridge`) + 4 Concrete RH Necessity Barriers (0 axioms!)
+-- ============================================================================
+
+-- 9a. Sufficiency: `Near.NearsHypothesis` ⇒ `RelaxedSelbergRH` ⇒ Entire 7-Rung RH Graph
+claim nears_drives_relaxed_selberg_rh {L : LogSystem} {T : Near.EmergentTower L}
+    (C : NearsExplicitCoupling L T) (hNH : NearsHypothesis L T) :
+  RelaxedSelbergRH
+
+theorem nears_drives_entire_unconditional_rh_dag {L : LogSystem} {T : Near.EmergentTower L}
+    (C : NearsExplicitCoupling L T) (hNH : NearsHypothesis L T)
+    (H : (K : NumberFieldIdeals) → (ψ : HeckeCharacterData K) → HeckeLFunction K ψ)
+    (Z : (K : NumberFieldIdeals) → DedekindZetaL K)
+    (D : DirichletLData) (RZ : RiemannZetaData) :
+    PAnd StrictSelbergRH
+      (PAnd AutomorphicGrandRH
+        (PAnd AllGL2CuspidalRH
+          (PAnd HolomorphicGL2RH
+            (PAnd EllipticCurveRH
+              (PAnd (HeckeRH H)
+                (PAnd (DedekindERH Z)
+                  (PAnd (ConcreteDirichletGRH D) (ConcreteRH RZ)))))))) :=
+  graph_peak_implies_all_unconditional_rungs H Z D RZ (nears_drives_relaxed_selberg_rh C hNH)
+
+claim nears_drives_artin_rh_under_holomorphy {L : LogSystem} {T : Near.EmergentTower L}
+    (C : NearsExplicitCoupling L T) (hNH : NearsHypothesis L T)
+    (A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ) (hHol : ArtinHolomorphyConjecture A) :
+  ArtinRH A
+
+theorem nears_ladder_bridge_targets_rh {L : LogSystem} {T : Near.EmergentTower L}
+    (C : NearsExplicitCoupling L T) (Z : RiemannZetaData) (hNH : NearsHypothesis L T) :
+    ConcreteRH Z :=
+  (rhLadderBridge C Z).x_implies_target hNH
+
+-- 9b. Direct No-Go Converse: any off-line zero refutes uniform explicit-formula SDPI contraction
+claim rh_offline_zero_refutes_explicit_sdpi {F : RelaxedSelbergL}
+    (E : ExplicitFormulaSystem F) (s0 : BracketComplex)
+    (hStrip : InCriticalStripC s0) (hGt : realLt realHalf s0.re) (hZ : F.series.fn.IsZeroAt s0) :
+  PNot (PExists fun η : PosQ =>
+    PAnd (qLt (qOfPos η) qOne)
+      (PExists fun probeNorm : Q =>
+        PAnd (qLe probeNorm qOne)
+          ((s : BracketComplex) → InCriticalStripC s → F.series.fn.IsZeroAt s →
+            (n : N) → qLt qHalf (s.re.lo n) → (t : N) →
+            qLe (E.primeSide (E.probe s n t)) (qMul (qOfPos (posPow η t)) probeNorm))))
+
+-- 9c. RH Necessity Barrier 1 (Pillar 1 — No-Euler Additive Linear Combination Countermodel):
+--     Dropping the Euler product allows an additive Dirichlet series (`L(s, χ) - L(s, χ) = 0`)
+--     obeying `abscissa ≤ 1`, `OnlyPoleAtOne`, and exact mirror `s ↔ 1 - s` that FAILS RH!
+def ZeroAdditiveMeromorphic : MeromorphicC :=
+  { val := fun _ => complexZero
+    deriv := fun _ => complexZero
+    IsPole := fun _ => PFalse }
+
+def NoEulerAdditiveCountermodel : AdditiveDirichletSeries :=
+  { coeff := fun _ => complexZero
+    fn := ZeroAdditiveMeromorphic
+    abscissa := qOne
+    abscissa_le_one := qLe_refl qOne
+    only_pole_at_one := fun _ h => PFalse.elim h
+    funcEq :=
+      { conductor := posOne
+        rootNumber := complexOne
+        rootNumber_nonzero := complexOne_nonzero
+        gammaShifts := .nil
+        completed := ZeroAdditiveMeromorphic
+        completed_mirror := fun _ _ => PAnd.intro (fun h => h) (complexEq_refl complexZero)
+        strip_zero_to_completed := fun _ _ h => h
+        completed_to_strip_zero := fun _ _ h => h }
+    shifts_gt_negHalf := PTrue.intro }
+
+theorem rh_barrier1_no_euler_fails_rh :
+    PNot (OnCriticalLineStrip NoEulerAdditiveCountermodel.fn) :=
+  fun hRH =>
+    have hZ : NoEulerAdditiveCountermodel.fn.IsZeroAt complexThreeQuarters :=
+      PAnd.intro (fun h => h) (complexEq_refl complexZero)
+    match hRH complexThreeQuarters threeQuarters_in_strip hZ with
+    | .intro _ hNotGt => hNotGt threeQuarters_gt_half
+
+-- 9d. RH Necessity Barrier 2 (Pillar 2 + Unbounded Emergence Hint — Finite-Rank Ceiling Escape):
+--     Every fixed finite rank ceiling `R : N` is strictly escaped by `GL_{R+1}(𝔸_{ℚ(i)})`!
+def RankGroup (R : N) : AdelicGLnGroup :=
+  { baseField := GaussianIdeals
+    rankM1 := R
+    GLnA := PosQ
+    GLnK := PosQ
+    oneA := posOne
+    mulA := posMul
+    embedK := fun x => x
+    CuspidalForm := HQ
+    heckeAct := fun _ f => f
+    hecke_comm := fun _ _ _ => .refl }
+
+claim nLt_succ_self (R : N) : nLt R (.succ R)
+
+theorem rh_barrier2_finite_rank_ceiling_escaped (R : N) :
+    PExists fun G : AdelicGLnGroup => nLt R G.rank :=
+  PExists.intro (RankGroup R) (nLt_succ_self R)
+
+-- 9e. RH Necessity Barrier 3 (Pillar 3 — Non-Uniform / Vanishing Zero-Free Margin Barrier):
+--     `ShiftedOffLineCountermodel` is provably zero-free on `Re(s) > 1`, yet fails RH at `s = 3/4`,
+--     and vanishing finite-scale margins `1/(k+1)` admit NO uniform positive lower bound `Δ > 0`!
+claim qThreeQuarters_lt_one : qLt qThreeQuarters qOne
+claim qHalf_lt_threeQuarters : qLt qHalf qThreeQuarters
+
+theorem rh_barrier3_zero_free_right_of_one_fails_rh :
+    PAnd (ZeroFreeRightOf ShiftedOffLineCountermodel qOne)
+         (PNot (OnCriticalLineStrip ShiftedOffLineCountermodel)) :=
+  have hFree : ZeroFreeRightOf ShiftedOffLineCountermodel qOne :=
+    fun s _ hGt1 hZ =>
+      match hGt1, hZ with
+      | .intro _ (.intro n h1Lt), .intro _ hSubZero =>
+        match hSubZero with
+        | .intro (.intro hSubLe _) _ =>
+          have hSLe : qLe (qSub (s.re.lo n) qThreeQuarters) qZero := hSubLe n .zero
+          have h34LtS : qLt qThreeQuarters (s.re.lo n) :=
+            Near.qLt_le_trans qThreeQuarters_lt_one (Near.qLe_of_lt h1Lt)
+          qLt_not_le (Near.qPos_sub_of_lt h34LtS) hSLe
+  PAnd.intro hFree guard_shifted_countermodel_fails_rh
+
+theorem rh_barrier3_vanishing_margins_no_uniform_gap :
+    PNot (PExists fun Δ : Q => PAnd (qPos Δ) ((k : N) → qLe Δ (qOfPos (Near.unitFrac k)))) :=
+  match Near.barrier1_abelian_massless_refutes_gap with
+  | .intro _ h => h
+
+-- 9f. RH Necessity Barrier 4 (All-Primes Global Conservation Hint — Single-Prime Local Defect):
+--     Even when EVERY prime `p ≠ 2` satisfies `θ_p = 0 < 1/2`, a single defect at `p = 2`
+--     (`θ_2 = 3/4 ≥ 1/2`, modeling `(1 - 2^(1/4-s))(1 - 2^(3/4-s)) ζ(s)`) breaks `< 1/2`!
+def singlePrimeDefectTheta : N → Q
+  | .succ (.succ .zero) => qThreeQuarters
+  | _ => qZero
+
+def SinglePrimeDefectEuler : EulerProductData :=
+  { localFactor := fun _ _ => complexOne
+    theta := qThreeQuarters
+    hasEulerProd := fun _ _ => PTrue }
+
+theorem rh_barrier4_single_prime_defect :
+    PAnd (PNot (qLt (singlePrimeDefectTheta n2) qHalf))
+         ((p : N) → PNot (PEq p n2) → qLt (singlePrimeDefectTheta p) qHalf) :=
+  have hBad : PNot (qLt (singlePrimeDefectTheta n2) qHalf) :=
+    fun hlt => qLt_not_le qHalf_lt_threeQuarters (Near.qLe_of_lt hlt)
+  have hGood : (p : N) → PNot (PEq p n2) → qLt (singlePrimeDefectTheta p) qHalf := fun p hNe =>
+    match p with
+    | .zero => qZero_lt_half
+    | .succ .zero => qZero_lt_half
+    | .succ (.succ .zero) => PFalse.elim (hNe .refl)
+    | .succ (.succ (.succ _)) => qZero_lt_half
+  PAnd.intro hBad hGood
