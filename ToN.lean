@@ -34,3 +34,5 @@ import ToN.HeckeL
 import ToN.ModularL
 import ToN.ArtinL
 import ToN.AutomorphicGLn
+import ToN.LFactorization
+import ToN.AutomorphicBridge
