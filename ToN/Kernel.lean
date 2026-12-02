@@ -2,6 +2,7 @@ prelude
 import ToN.Kernel.Primes
 import ToN.Kernel.Time
 import ToN.Kernel.Category
+import ToN.Kernel.NearsHypothesis
 import ToN.Kernel.Library.Combinators
 import ToN.Kernel.Library.Poly
 import ToN.Kernel.Library.Engine
@@ -10,11 +11,13 @@ import ToN.Kernel.Library.Diagnostics
 /-!
 # Theory of N (`ToN`) — The Unified Kernel (`ToN/Kernel.lean`)
 
-Clean, modular entrypoint unifying the three pure-math pillars and the Kernel Library:
-  1. `ToN.Kernel.Primes`   — Matter / Atoms (4D Hurwitz quaternions, `N`, `Z`, `Q`, `PosQ`, `CQ`, `HQ`)
-  2. `ToN.Kernel.Time`     — Law of Time (`Governed`, `erased`, `=`, `≤`, `<`, `≠`, `≥`, `>`, `≰`, `≱`)
-  3. `ToN.Kernel.Category` — Force / Exchange (`EquiCat`, `EquiIso`, `WalletSystem`, `HeightLe`)
-  4. `ToN.Kernel.Library.*` — Zero-axiom Equilibrium Engine (`claim`, `rule`, `ton!`) & Diagnostics
+Clean, modular entrypoint unifying the four pure-math pillars and the Kernel Library:
+  1. `ToN.Kernel.Primes`          — Matter / Atoms (4D Hurwitz quaternions, `N`, `Z`, `Q`, `PosQ`, `CQ`, `HQ`)
+  2. `ToN.Kernel.Time`            — Law of Time (`Governed`, `erased`, `=`, `≤`, `<`, `≠`, `≥`, `>`, `≰`, `≱`)
+  3. `ToN.Kernel.Category`        — Force / Exchange (`EquiCat`, `EquiIso`, `WalletSystem`, `HeightLe`)
+  4. `ToN.Kernel.NearsHypothesis` — Emergent Multi-Scale Law (`Near.NearsHypothesis`, `EmergentTower`,
+                                    `LadderBridge`, 3 shared necessity barriers, core sufficiency theorems)
+  5. `ToN.Kernel.Library.*`       — Zero-axiom Equilibrium Engine (`claim`, `rule`, `ton!`) & Diagnostics
 
 Every `claim`, `rule`, and `ton!` produces a real kernel-checked proof term with `#print axioms = []`.
 -/
@@ -28,6 +31,9 @@ namespace ToN
 abbrev Spin := SpinState
 abbrev Exchange := EquiCat
 abbrev Wallet := WalletSystem
+abbrev EmergentTower := Near.EmergentTower
+abbrev NearsHypothesis := Near.NearsHypothesis
+abbrev LadderBridge := Near.LadderBridge
 
 def hurwitzFrame : SpinFrame :=
   ⟨hurwitzHalf, hurwitz_half_spin_is_unit⟩
@@ -105,6 +111,19 @@ theorem ton_kernel_unified (C : EquiCalculus) :
       (PAnd.intro (equicalculus_hecke3_irreversible C)
         (PAnd.intro (fun loop => natural_iso_preserves_wilson_action loop)
           (fun W {_} h => heightLe_nonneg W h))))
+
+theorem equicalculus_nears_hypothesis_barriers (C : EquiCalculus) :
+    PAnd ((a b : SpinFrame) → Near.IsU1Slice a.g → Near.IsU1Slice b.g →
+            qEq (Near.commPlaquette a b).action qZero)
+    (PAnd ((T : Near.Rank1Trajectory) → (u v : HQ) → IsPureSpin u → IsPureSpin v → (t : N) →
+            qEq (alignPhi (Near.rank1Evolve T t u) (Near.rank1Evolve T t v)) (alignPhi u v))
+          (PNot (Near.HasUniformContinuumGap (Near.vanishingGapTower (logSystem_of_calculus C))))) :=
+  PAnd.intro
+    (fun a b ha hb => match Near.barrier1_abelian_commutator_flat a b ha hb with | .intro _ hAct => hAct)
+  (PAnd.intro
+    (fun T u v hu hv t => Near.barrier2_rank1_rigid_crystal T u v hu hv t)
+    (match Near.barrier3_finite_gaps_do_not_imply_continuum_gap (logSystem_of_calculus C) with
+     | .intro _ hNoUnif => hNoUnif))
 
 -- ============================================================================
 -- 2. Caller Commands (`claim`, `rule`) & Term Hook (`ton!`)
