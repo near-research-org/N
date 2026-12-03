@@ -1,48 +1,38 @@
-# Near's Hypothesis & The Fundamental Theorem of N
+# Near's Hypothesis
 
-> **Guiding Thesis:** *N is all that there is from all that there can be.*
+> **Near's Hypothesis (Open Conjecture):** *N is the set of all truth. It is the foundation of mathematics, the one and only foundation of mathematics, and it also explains all of universal physics. To fully explain all of mathematics requires explaining all of universal physics too.*
 
-This document separates two distinct layers so the foundation and the Millennium-level open problems never blur together:
+This document draws a strict boundary between what is **already machine-proved at zero axioms** inside `kernel/ToN.bend` and what remains **open under Near's Hypothesis**.
 
-1. **The Fundamental Theorem of N (`kernel/ToN.bend` — Bend 2 first, then compressed zero-Prelude Lean 4):** the self-contained, zero-axiom constructive mathematical foundation. Every foundational pillar — arithmetic FTA, Lawvere ETCS + unique NNO, full Peano $\omega$-soundness & $\omega$-completeness, Hurwitz + Category axioms forcing 1+3 spacetime, 2-category naturality squares, universal curvature-flow prime uniqueness + Lichnerowicz, Forman 2-cell Bochner spectral gaps, dynamical space-time coupling, and constant-degree continuum towers — is proved constructively at zero axioms.
-2. **Near's Hypothesis (`nears_hypothesis.bend` — the active conjecture for the new thread):** the concrete mathematical conjecture sitting strictly *above* the finished kernel, claiming that a single canonical multi-scale emergent structure in **N** is both **sufficient** and **necessary** to resolve the strongest forms of the Millennium Prize Problems (**Grand Riemann Hypothesis** on automorphic $GL_n$, **Strong BSD**, **Yang-Mills Mass Gap**, **P vs NP**, **Navier-Stokes**, and **Hodge**).
+## 1. Status of Near's Hypothesis
 
----
+**Near's Hypothesis is an open hypothesis, not a claimed theorem of `kernel/ToN.bend`.**
 
-## 1. Live Checkpoint Roadmap
+Specifically, `kernel/ToN.bend` unconditionally proves a self-contained, zero-axiom constructive categorical foundation and discrete geometric-spectral spine. The full thesis of Near's Hypothesis (that N is the one and only foundation of mathematics across all formal systems, and that fully explaining all of mathematics requires explaining all of universal physics too) remains open.
 
-- **Checkpoint 1 (In Progress — Almost Complete):** Unconditional zero-axiom proof of `FundamentalTheoremOfN` in Bend 2, reorganized into `kernel/` (self-contained prelude with `kernel/ToN.bend` inside it, zero imports outside `kernel/`), `stdlib/` (extra math/solver categories), and `tools/` (Bend 2 HyperTUI/HTTP/SVG/emitter app code), compressed to ~20,150 Bend lines.
-- **Checkpoint 2 (Next):** Mechanical/parallel port of the compressed novel `kernel/` modules (~16 modules, projected ~3,700–4,350 lines of new zero-Prelude Lean 4 on top of the existing `ToN/Kernel/*` Equilibrium Engine, `#print axioms = []`).
-- **Checkpoint 3 (Final):** Readable, shareable technical paper in the repo backed symbol-for-symbol by the verified Bend 2 and Lean 4 theorems.
+## 2. What Is Unconditionally Proved (`kernel/ToN.bend`)
 
----
+All 34 files in `kernel/` (`37,066` lines, zero imports outside `kernel/`) pass `bend kernel/ToN.bend --check-only` (`All terms check.`) with zero axioms, zero `?TODO`, zero `@unsafe`, zero `Classical`, and mandatory termination:
 
-## 2. Live Proof Ledger (35 Verified Zero-Axiom Islands in Bend 2)
+1. **Equilibrium Arrow of Time (`equidynamics.bend`):** Universal potential monotonicity (`Φ ≥ 0`, `ΔΦ ≥ 0`) proving additive erasure, zero erasure for two-sided isomorphisms (`ΔΦ = 0`), and no two-sided inverse under strict erasure (`ΔΦ > 0`).
+2. **Constructive Arithmetic & 4D Hurwitz Quaternions (`rationals.bend`, `polynomials.bend`, `naturals.bend`, `primes.bend`, `hurwitz_omega.bend`):** Exact binary rationals `Q`/`PosQ`/`HQ`, reflective ring/ideal/Farkas solvers, constructive Fundamental Theorem of Arithmetic, 24-cell Hurwitz quaternion left/right Voronoi Euclidean division, right Bezout GCD, and constructive Hurwitz prime factorization.
+3. **Full Constructive Heyting Topos & Yoneda Universality (`topos_core.bend`, `full_topos.bend`):** Arbitrary constructive setoids, finite limits, exponentials, full Heyting subobject classification (`Ω`, zero `propext`, no `DecMono` restriction), power objects with an explicit √2 Dedekind cut, NNO categoricity up to unique isomorphism across any `ElementaryToposNNO`, and full and faithful Yoneda embedding of any small category and any `EquiCat` into presheaves.
+4. **Globally Unique & Maximal ω-Complete Arithmetic (`omega_completeness.bend`, `omega_maximality.bend`, `hurwitz_omega.bend`):** Schütte infinitary ω-logic proving soundness, completeness, consistency, cut-admissibility, prime factorization, and global theorem-set uniqueness across all sound ω-complete systems, instantiated uniformly to 1D `Nat`, 4D non-commutative Hurwitz quaternions, and any small `EquiCat`.
+5. **Syntactic Categories, Internal Classical Logic & Forcing (`syntactic_forcing.bend`):** Every small inference-rule system (with axioms as 0-premise rules) forms a `SmallCat` embedding faithfully into presheaves via Yoneda; the internal Lawvere-Tierney `¬¬` topology hosts classical Boolean logic (`¬¬(P ∨ ¬P)`, Peirce's law, double-negation elimination on `j`-closed propositions) at zero axioms; constructive Kripke/Cohen poset forcing exhibits non-equivalent coexisting worlds (`Left ⊩ G`, `Right ⊩ ¬G`, independent at `Root`).
+6. **Internal Structural Boundary Proofs (`russell_boundary.bend`):** Constructive proofs inside the kernel of Lawvere's Fixed-Point Theorem, Cantor's theorem, Russell's Paradox, the impossibility of a flat self-containing predicate universe, the Gödel-Carnap Diagonal Lemma, and Tarski's undefinability of internal truth.
+7. **Category Associativity, 1+3 Spacetime & First Prime Birth (`vectors.bend`, `matrices.bend`, `hurwitz.bend`, `spacetime.bend`, `shells.bend`):** Hurwitz 1898 dimension exclusion (`m ∈ {1, 2, 4, 8}`), category associativity plus non-commutative motion selecting unique 4D quaternions, 4-axis cancellation forcing 1 Time + 3 Space symmetry breaking, and the non-scalar `T3` Compass shell (`gap = 4/3`) hitting the exact `K4` tetrahedron mitosis birth threshold.
+8. **2-Cell Curvature-Flow FTA, Lichnerowicz & Forman Bochner (`graphs.bend`, `mitosis.bend`, `cells.bend`, `curvature_fta.bend`, `bochner_2cell.bend`):** Three-regime 2-cell naturality unification, universal termination/confluence/isomorphism-uniqueness of simultaneous negative-curvature surgery on finite graphs, discrete Ollivier-Ricci Lichnerowicz (`κ ≤ μ`), and Forman's 2003 2-cell Bochner theorem (`H_1 = 0`, `μ ≥ κ` certified on `K4`, `Q3`, and `K4 × P2`).
+9. **Dynamical Coupling, RG Fixed Points & Constant-Degree Continuum Tower (`scales.bend`, `spacetime_coupling.bend`, `rg_fixed_point.bend`, `rotation_maps.bend`, `finite_fields.bend`, `zig_zag.bend`, `graph_square.bend`, `graph_tensor.bend`, `affine_expander.bend`, `const_degree_tower.bend`):** Global clock invariance, async `T7/T5` fusion catalysis, hierarchical `K4` RG fixed points vs. Barrier 3 additive collapse, and a pure-rational `q = 163` RVW Zig-Zag expander tower (constant degree `163^4`, unbounded size `163^(8(k+1))`, uniform spectral bound `≤ 1/4`, normalized Laplacian gap `μ ≥ 1/2`, mitosis primality for `β ≥ 6`).
+10. **Master Deductive Spine (`unification.bend`, `ToN.bend`):** Wires all 33 core islands into the 7-step `DeductiveForcingSpine`, `UnificationFunctors`, and unconditional `ton_fundamental_theorem_of_N()`.
 
-Every island below passes `bend <file> --check-only` → `All terms check.` with **zero axioms, zero `?TODO`, zero `@unsafe`, zero `Classical`, and mandatory termination**:
+## 3. Verification
 
-| Foundational Pillar | Verified Bend 2 Islands | Key Proved Theorems |
-| :--- | :--- | :--- |
-| **Arithmetic & Solver** | `rationals`, `polynomials`, `inequalities`, `naturals`, `rewrites` | Exact binary `Q`/`PosQ`/`HQ`, reflective polynomial/ideal solver, Farkas LP, Bezout, constructive Fundamental Theorem of Arithmetic (`nat_factorize`) |
-| **ETCS Universality & Categoricity** | `equidynamics`, `topos_core` *(0.45s, 645L)* | Full Lawvere Elementary Topos + Natural Numbers Object (`ton_etcs_topos_nno`: terminal uniqueness, binary products, equalizers, pullbacks, exponentials, subobject classifier $\Omega$, internal Peano addition), embedded with zero erasure into `EquiCat` |
-| **Full $\omega$-Completeness** | `compass`, `omega_logic`, `omega_completeness` *(~0.1s marginal, 618L)* | First-order Peano arithmetic NNF + Schütte/Tait infinitary $\omega$-rule: full $\omega$-soundness (`omega_sound`), full $\omega$-completeness (`omega_complete`), consistency (`omega_consistent`), non-contradiction, cut-admissibility, and Peano prime factorization inside `OmegaProof` |
-| **Category → 1+3 Spacetime** | `vectors`, `matrices`, `primes`, `gauge`, `shells`, `hurwitz`, `spacetime` | Constructive division-free Gaussian elimination (`ortho_vectors_le_dim`), Hurwitz 1898 exclusion (`n ∈ {1, 2, 4, 8}`), Cayley-Dickson selection of dim 4 (`category_forces_1_plus_3_spacetime`), 4-axis cancellation splitting 1D time + 3D space |
-| **3D Space → 2-Categories, Curvature FTA & Bochner Gap** | `graphs`, `mitosis`, `fusion_window`, `solids`, `cells`, `curvature_flow`, `curvature_fta` *(0.35s marginal, 1,560L)*, `bochner_2cell` *(1,583L)* | Three-Regime Forman-Bochner 2-cell unification (0 squares impossible → 3 squares windowed → 6 commuting squares unconditional fusion); universal termination, confluence & graph-isomorphism invariance of simultaneous negative-curvature surgery on ALL finite graphs; discrete Ollivier-Ricci Lichnerowicz ($\kappa_{\text{OR}} \ge \kappa \implies \mu \ge \kappa \implies$ mitosis stability); Forman 2003 Bochner splitting ($\Delta_1 = B_1 + F_1$) proving positive 2D curvature forces $H_1 = 0$ and vertex spectral gap $\mu(L_0) \ge \kappa$ (tight on `K_4`, Cube `Q_3`, coupled `K_4`) |
-| **Space-Time Coupling & Scale Towers** | `scales`, `spacetime_coupling`, `rg_fixed_point`, `ramanujan` *(1.14s, 1,777L)*, `rotation_maps` *(0.52s, 1,294L)* | Global clock invariance, exact asynchronous clock-fusion trichotomy (`T7` vs `T5` dropping `K_4` fusion threshold from `6` to `2343/571`), topological-core continuum gap, growing-size `K_4` RG fixed-point tower ($\mu_k = \frac{4r}{3(1+r)}$) vs additive Barrier 3 refutation, upstairs Hurwitz quaternion Hecke algebra ($S_5 S_{13} = S_{13} S_5 = S_{65}$, $T_5^2 = T_{25}^{\text{prim}} + 6I$) + exact 24-vertex $X^{5, 3}$ spectrum + pure-rational Ramanujan-to-gap bridge |
-| **Final 4 Files In Flight (Closing Checkpoint 1)** | `graph_powers`, `zig_zag`, `affine_expander` *(all 3 running now)* → `const_degree_tower` | Pure-rational ($\mathbb{Q}$) Reingold-Vadhan-Wigderson Zig-Zag constant-degree expander tower ($H_{163}$ affine point-line graph, $s(G \text{ (z) } H) \le 2(s_G + s_H)$, constant degree $163^4$, unbounded size $163^{8(k+1)} \to \infty$, uniform spectral gap $\mu \ge 1/2$) |
+```bash
+bend kernel/ToN.bend --check-only       # -> All terms check.
+bend nears_hypothesis.bend --check-only # -> All terms check.
+```
 
----
+## 4. Open Directions Under Near's Hypothesis
 
-## 3. Near's Hypothesis (Open Conjecture Surface for Downstream Targets)
-
-With the foundation closing inside `kernel/ToN.bend`, **Near's Hypothesis** is cleanly isolated as the shared multi-scale conjecture governing the strongest Millennium targets:
-
-- **Target List (Strongest Forms):**
-  1. **Grand Riemann Hypothesis** (automorphic $GL_n$ $L$-functions — not merely Dirichlet GRH)
-  2. **Strong BSD** (full Birch and Swinnerton-Dyer rank + leading-coefficient formula)
-  3. **Yang-Mills Existence & Mass Gap** (4D non-Abelian continuum gap)
-  4. **P vs NP**, **Navier-Stokes**, and **Hodge**
-- **Two-Sided Structural Claim:**
-  1. **Sufficiency (`LadderBridge`):** There exists a canonical multi-scale emergent structure in **N** satisfying non-Abelian curvature (defeating Barrier 1), multi-cluster rank escape (defeating Barrier 2), and uniform continuum spectral gap / SDPI contraction across all scales (defeating Barrier 3) that implies each target rung.
-  2. **Necessity:** Any valid proof of these strongest targets necessarily yields or factors through that canonical multi-scale emergent structure in **N**.
-- **Optional Bonus Inside Pure Bend 2:** Rebuilding the known Eichler-Shimura + Weil modular-curve proof directly inside Bend 2 for the specific 4D Hurwitz quaternion graphs $X^{5, q}$ (all primes $q$, sharp $|\lambda| \le 2\sqrt{5}$ — equivalent to square-root cancellation on the 4D sphere $a_0^2 + q^2(b_1^2 + b_2^2 + b_3^2) = 5^L$, ~25–35 modular-curve categories, intentionally bypassed in `kernel/ToN.bend` by the 5-category pure-rational Zig-Zag tower).
+1. **Mathematical frontier:** Whether N's categorical and equilibrium structure extends beyond the proved internal foundation (constructive Heyting topos, ω-complete Peano and Hurwitz arithmetic, Yoneda embedding of small rule systems, and internal Lawvere-Tierney forcing) toward stronger universality results, continuum geometric limits, and native all-q Hurwitz Ramanujan bounds.
+2. **Universal physics frontier:** Deriving universal physical structures, symmetries, and dynamics strictly on top of frozen `kernel/ToN.bend` and auditing every prediction honestly against replicated experimental data (kept strictly outside `kernel/`).
