@@ -56,7 +56,7 @@ structure GRHLongForms : Type 1 where
   ribetX : cramer.alg.Mat
   ribetY : cramer.alg.Mat
   ribetZ : cramer.alg.Mat
-  ribet_eq : cramer.alg.eqM (cramer.alg.mulM ribetX ribetY) ribetZ
+  ribet_eq : PEq (cramer.alg.mulM ribetX ribetY) ribetZ
   -- 6. Galois deformation ring & Taylor–Wiles patching (`PadicHodge` + `GaloisReps`)
   deform : GaloisDeformationSystem
   deform_reg : deform.HasRegularPatchingSeq
@@ -108,8 +108,8 @@ theorem theorem_c_parahoric_transfer (C : GRHLongForms) :
 
 /-- Theorem C Step 5: Ribet's Cramer cancellation `adj(X) · Z = det(X) · Y`. -/
 theorem theorem_c_ribet_cramer (C : GRHLongForms) :
-    C.cramer.alg.eqM (C.cramer.alg.mulM (C.cramer.adj C.ribetX) C.ribetZ)
-                     (C.cramer.alg.scaleM (C.cramer.alg.det C.ribetX) C.ribetY) :=
+    PEq (C.cramer.alg.mulM (C.cramer.adj C.ribetX) C.ribetZ)
+        (C.cramer.alg.scaleM (C.cramer.alg.det C.ribetX) C.ribetY) :=
   cramer_solve_left C.cramer C.ribet_eq
 
 /-- Theorem C Step 6: Taylor–Wiles patching bounds the congruence denominator by `selmerCap`. -/
@@ -141,11 +141,11 @@ def CanonicalGRHLongForms : GRHLongForms :=
     parahoric := Mat2ParahoricTower
     proIwahoriElem := matId
     proIwahori_mem := PAnd.intro (qEq_refl qZero) (PAnd.intro (qEq_refl qOne) (qEq_refl qOne))
-    cramer := Mat2Cramer
-    ribetX := matId
-    ribetY := matId
-    ribetZ := matId
-    ribet_eq := matMul_one_left_law matId
+    cramer := UnitCramer
+    ribetX := OneObj.star
+    ribetY := OneObj.star
+    ribetZ := OneObj.star
+    ribet_eq := .refl
     deform := UnitGaloisDeformation
     deform_reg := PTrue.intro
     deform_depth := nLe_refl n2

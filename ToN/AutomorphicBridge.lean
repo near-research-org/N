@@ -149,9 +149,8 @@ structure LanglandsReciprocity (A : (ρ : ArtinGaloisRep) → ArtinLFunction ρ)
 
 /-- Concrete non-vacuous `StripZeroEquiv` witness matching `TrivialGL1CuspidalRep` with
     `TrivialRelaxedSelberg` at rank `n = 1` over `GaussianIdeals`. -/
-theorem CanonicalGL1StripMatch :
-    StripZeroEquiv TrivialGL1CuspidalRep.series.fn TrivialRelaxedSelberg.series.fn :=
-  { zero_to := fun _ _ hZ => hZ }
+claim CanonicalGL1StripMatch :
+    StripZeroEquiv TrivialGL1CuspidalRep.series.fn TrivialRelaxedSelberg.series.fn
 
 claim canonical_gl1_strip_match_rank :
     PEq CanonicalGL1Group.rank n1

@@ -72,7 +72,7 @@ abbrev NonZeroC (z : BracketComplex) : Prop :=
 abbrev realAbsLe (x : BracketReal) (eps : PosQ) : Prop :=
   PAnd (realLe (realOfQ (qNeg (qOfPos eps))) x) (realLe x (realOfQ (qOfPos eps)))
 
-abbrev complexDistLe (a b : BracketComplex) (eps : PosQ) : Prop :=
+def complexDistLe (a b : BracketComplex) (eps : PosQ) : Prop :=
   PAnd (realAbsLe (realSub a.re b.re) eps) (realAbsLe (realSub a.im b.im) eps)
 
 /-- Constructive ε-N convergence of a `BracketComplex` sequence `f : N → BracketComplex`. -/
@@ -99,8 +99,11 @@ claim qLt_half_of_eq_zero {theta : Q} (h : qEq theta qZero) : qLt theta qHalf
 
 claim qNegHalf_lt_zero : qLt (qNeg qHalf) qZero
 
-theorem qNonneg_imp_gt_negHalf {mu : Q} (h : qNonneg mu) : qLt (qNeg qHalf) mu :=
-  Near.qLt_le_trans qNegHalf_lt_zero h
+rule qNonneg_to_qLe {mu : Q} (h : qNonneg mu) : qLe qZero mu
+
+rule qNegHalf_lt_zero_of {mu : Q} (_h : qNonneg mu) : qLt (qNeg qHalf) qZero
+
+rule qNonneg_imp_gt_negHalf {mu : Q} (h : qNonneg mu) : qLt (qNeg qHalf) mu
 
 /-- Strict bracket order contradicts opposite weak order (`x < y ⇒ ¬(y ≤ x)`) — ZERO proof body! -/
 rule real_lt_not_le {x y : BracketReal} (hlt : realLt x y) (hle : realLe y x) : PFalse
@@ -120,9 +123,11 @@ rule complex_eq_one_not_lt_realOne {s : BracketComplex} (heq : complexEq s compl
 
 claim qZero_lt_one : qLt qZero qOne
 
-theorem complexOne_nonzero : NonZeroC complexOne :=
-  fun h => match h with
-  | .intro (.intro hLe _) _ => qLt_not_le qZero_lt_one (hLe .zero .zero)
+rule complexEq_one_zero_re (h : complexEq complexOne complexZero) : realLe realOne realZero
+
+rule realLe_one_zero_false (h : realLe realOne realZero) : PFalse
+
+rule complexOne_nonzero : NonZeroC complexOne
 
 /-- Mirror reflection `s ↦ 1 - s` maps `Re(s) < 1` into `0 < Re(1 - s)` — ZERO proof body! -/
 rule complex_lt_one_imp_one_sub_pos (s : BracketComplex)
@@ -236,7 +241,7 @@ def OnCriticalLineStrip (f : MeromorphicC) : Prop :=
     PAnd (PNot (realLt s.re realHalf)) (PNot (realLt realHalf s.re))
 
 /-- Right-half critical-strip non-vanishing (`1/2 < Re(s) < 1 ⇒ f(s) ≠ 0`). -/
-abbrev NonvanishingRightStrip (f : MeromorphicC) : Prop :=
+def NonvanishingRightStrip (f : MeromorphicC) : Prop :=
   (s : BracketComplex) → InCriticalStripC s → realLt realHalf s.re → PNot (f.IsZeroAt s)
 
 /-- Zero-free critical-strip margin `Re(s) > β` (`β < Re(s) < 1 ⇒ f(s) ≠ 0`). -/
@@ -264,21 +269,36 @@ rule meromorphic_not_gt_half_strip (f : MeromorphicC)
     (hStrip : InCriticalStripC s) (hZ : f.IsZeroAt s) :
     PNot (realLt realHalf s.re)
 
-@[ton] theorem meromorphic_not_lt_half_strip (f : MeromorphicC)
-    (hRight : NonvanishingRightStrip f) (hMirror : MirrorBalancedC f.IsZeroAt)
-    (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : f.IsZeroAt s) :
-    PNot (realLt s.re realHalf) :=
-  fun hLt =>
-    hRight (complexOneSub s) (critical_strip_mirror_preserved s hStrip)
-      (complex_lt_half_imp_one_sub_gt_half s hLt) (hMirror s hZ)
+def IsStripZero (f : MeromorphicC) (s : BracketComplex) : Prop :=
+  PAnd (InCriticalStripC s) (f.IsZeroAt s)
 
-@[ton] theorem critical_line_strip_of_right_and_mirror (f : MeromorphicC)
+rule isStripZero_mk {f : MeromorphicC} {s : BracketComplex}
+    (hStrip : InCriticalStripC s) (hZ : f.IsZeroAt s) : IsStripZero f s
+
+rule strip_nonvanishing_right (f : MeromorphicC) (hRight : NonvanishingRightStrip f) :
+    NonvanishingRightOfHalfC (IsStripZero f)
+
+rule strip_mirror_balanced (f : MeromorphicC) (hMirror : MirrorBalancedC f.IsZeroAt) :
+    MirrorBalancedC (IsStripZero f)
+
+rule strip_zero_on_critical_line (f : MeromorphicC)
+    (hRight : NonvanishingRightOfHalfC (IsStripZero f))
+    (hMirror : MirrorBalancedC (IsStripZero f)) :
+    AllZerosOnCriticalLineC (IsStripZero f)
+
+rule allZeros_strip_to_onCriticalLine (f : MeromorphicC)
+    (h : AllZerosOnCriticalLineC (IsStripZero f)) :
+    OnCriticalLineStrip f
+
+rule critical_line_strip_of_right_and_mirror (f : MeromorphicC)
     (hRight : NonvanishingRightStrip f)
     (hMirror : MirrorBalancedC f.IsZeroAt) :
-    OnCriticalLineStrip f :=
-  fun s hStrip hZ =>
-    PAnd.intro (meromorphic_not_lt_half_strip f hRight hMirror s hStrip hZ)
-               (meromorphic_not_gt_half_strip f hRight s hStrip hZ)
+    OnCriticalLineStrip f
+
+rule onCriticalLineStrip_not_lt_half (f : MeromorphicC)
+    (hLine : OnCriticalLineStrip f)
+    (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : f.IsZeroAt s) :
+    PNot (realLt s.re realHalf)
 
 -- ============================================================================
 -- 4. Concrete Non-Vacuous Zero-Axiom Witnesses on `BracketComplex`

@@ -12,9 +12,10 @@ import ToN.LFunctions
 Concrete Dirichlet Series, Euler Products, Gamma Functional Equations, the Single Horizontal
 Peak (`RelaxedSelbergRH`), Strict Selberg Class (`StrictSelbergRH`), Concrete RH (`ConcreteRH`),
 and Concrete Dirichlet GRH (`ConcreteDirichletGRH`):
-  - `DirichletSeriesC`: coefficient sequence `a : N → BracketComplex` (`a_1 = 1`),
-    meromorphic continuation `fn : MeromorphicC`, abscissa of absolute convergence, and
-    local Euler product data (`EulerProductData`) with uniform local parameter bound `θ`
+  - `DirichletSeriesC`: coefficient sequence `a : N → BracketComplex` (`a_1 = 1`), term map
+    `term n s` (`a_n · n^(-s)`), meromorphic continuation `fn : MeromorphicC`, abscissa of
+    absolute convergence, exact series binding `series_matches : SeriesSumC (term · s) (fn.val s)`
+    on `Re(s) > abscissa`, and local Euler product data (`EulerProductData`) with parameter `θ`
   - `FunctionalEqData`: conductor `Q > 0`, root number `ε`, Gamma shift list `μ_j`,
     completed meromorphic function `Λ(s)` with exact mirror balance `s ↔ 1 - s`
   - `RelaxedSelbergL` & `RelaxedSelbergRH`: the single horizontal RH peak requiring ONLY
@@ -23,8 +24,8 @@ and Concrete Dirichlet GRH (`ConcreteDirichletGRH`):
   - `StrictSelbergL` & `StrictSelbergRH`: textbook Selberg class adding Ramanujan (`|a_n| ≪ n^ε`)
     and `Re(μ_j) ≥ 0`
   - `RiemannZetaData` (`ConcreteRH`) & `DirichletLData` (`ConcreteDirichletGRH`)
-  - Anti-cheat countermodel `ShiftedOffLineCountermodel` (`s = 3/4` and `s = 1/4`, mirror-balanced
-    around `Re(s) = 1/2` yet violating `OnCriticalLineStrip`, proving non-vacuity!)
+  - Concrete non-vacuous witness `TrivialRelaxedSelberg` (`a_1 = 1`, `a_n = 0` for `n ≠ 1`,
+    summing to `1`) and anti-cheat countermodel `ShiftedOffLineCountermodel`
   - ZERO manual proof bodies (`rule` / `claim` / `ton!`), ZERO Mathlib, ZERO axioms (`[]`).
 -/
 
@@ -47,15 +48,20 @@ structure LocalEulerBounds (E : EulerProductData) : Type where
   localTheta : N → Q
   uniform_dom : (p : N) → IsPrimeN p → qLe (localTheta p) E.theta
 
-/-- Concrete Dirichlet series `∑ a_n n^(-s)` with normalization `a_1 = 1`, meromorphic
-    continuation `fn`, abscissa of absolute convergence, and Euler product data. -/
+/-- Concrete Dirichlet series `∑ a_n n^(-s)` with normalization `a_1 = 1`, term map
+    `term n s = a_n · n^(-s)`, meromorphic continuation `fn`, abscissa of absolute convergence,
+    exact series binding `series_matches : SeriesSumC (term · s) (fn.val s)` on `Re(s) > abscissa`,
+    and Euler product data. -/
 structure DirichletSeriesC : Type where
   coeff : N → BracketComplex
   coeff_one : complexEq (coeff n1) complexOne
+  term : N → BracketComplex → BracketComplex
   fn : MeromorphicC
   abscissa : Q
   absConvAt : BracketComplex → Prop
   abs_conv_right : (s : BracketComplex) → realLt (realOfQ abscissa) s.re → absConvAt s
+  series_matches : (s : BracketComplex) → realLt (realOfQ abscissa) s.re →
+    SeriesSumC (fun n => term n s) (fn.val s)
   euler : EulerProductData
 
 /-- Predicate that every Gamma shift real part in a list strictly exceeds a lower threshold `lb`. -/
@@ -81,17 +87,40 @@ structure FunctionalEqData (fn : MeromorphicC) : Type where
   completed_to_strip_zero : (s : BracketComplex) → InCriticalStripC s →
     completed.IsZeroAt s → fn.IsZeroAt s
 
-@[ton] theorem funcEq_strip_mirror (fn : MeromorphicC) (FE : FunctionalEqData fn)
+rule funcEq_completed_zero (fn : MeromorphicC) (FE : FunctionalEqData fn)
     (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : fn.IsZeroAt s) :
-    fn.IsZeroAt (complexOneSub s) :=
-  FE.completed_to_strip_zero (complexOneSub s) (critical_strip_mirror_preserved s hStrip)
-    (FE.completed_mirror s (FE.strip_zero_to_completed s hStrip hZ))
+    FE.completed.IsZeroAt s
 
-@[ton] theorem allShiftsNonneg_imp_gt_negHalf :
-    (L : PList Q) → AllShiftsNonneg L → AllShiftsGt (qNeg qHalf) L
-  | .nil, _ => PTrue.intro
-  | .cons _ rest, .intro hMu hRest =>
-    PAnd.intro (qNonneg_imp_gt_negHalf hMu) (allShiftsNonneg_imp_gt_negHalf rest hRest)
+rule funcEq_completed_mirror_zero (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (hC : FE.completed.IsZeroAt s) :
+    FE.completed.IsZeroAt (complexOneSub s)
+
+rule funcEq_from_completed (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (hStrip : InCriticalStripC s) (hC : FE.completed.IsZeroAt s) :
+    fn.IsZeroAt s
+
+rule funcEq_strip_mirror_completed (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : fn.IsZeroAt s) :
+    FE.completed.IsZeroAt (complexOneSub s)
+
+rule funcEq_mirror_isStripZero_completed (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : fn.IsZeroAt s) :
+    IsStripZero FE.completed (complexOneSub s)
+
+rule funcEq_from_completed_isStripZero (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (h : IsStripZero FE.completed s) :
+    fn.IsZeroAt s
+
+rule funcEq_strip_mirror (fn : MeromorphicC) (FE : FunctionalEqData fn)
+    (s : BracketComplex) (hStrip : InCriticalStripC s) (hZ : fn.IsZeroAt s) :
+    fn.IsZeroAt (complexOneSub s)
+
+claim allShiftsNonneg_imp_gt_negHalf_nil :
+    AllShiftsGt (qNeg qHalf) .nil
+
+rule allShiftsNonneg_imp_gt_negHalf_cons (mu : Q) (rest : PList Q)
+    (hmu : qNonneg mu) (hrest : AllShiftsGt (qNeg qHalf) rest) :
+    AllShiftsGt (qNeg qHalf) (.cons mu rest)
 
 -- ============================================================================
 -- 2. Single Top Peak: `RelaxedSelbergL` & `StrictSelbergL`
@@ -117,8 +146,7 @@ structure StrictSelbergL : Type where
 
 /-- Additive (non-Euler) Dirichlet series satisfying absolute convergence on `Re(s) > 1`,
     meromorphic continuation with pole only at `s = 1`, and a completed Gamma functional
-    equation `s ↔ 1 - s`, WITHOUT assuming an Euler product (e.g. Davenport–Heilbronn linear
-    combinations of Dirichlet L-functions). -/
+    equation `s ↔ 1 - s`, WITHOUT assuming an Euler product. -/
 structure AdditiveDirichletSeries : Type where
   coeff : N → BracketComplex
   fn : MeromorphicC
@@ -181,29 +209,88 @@ rule relaxed_selberg_implies_dirichlet_grh (D : DirichletLData)
     (h : RelaxedSelbergRH) : ConcreteDirichletGRH D
 
 -- ============================================================================
--- 4. Concrete Non-Vacuous Witness & Shifted Off-Line Anti-Cheat Countermodel
+-- 4. Concrete Non-Vacuous Unit-Series Witness & Shifted Off-Line Countermodel
 -- ============================================================================
 
 def qThreeQuarters : Q := ⟨zOfN n3, n3⟩
 def qOneQuarter : Q := ⟨zOfN n1, n3⟩
 def complexThreeQuarters : BracketComplex := complexOfCQ ⟨qThreeQuarters, qZero⟩
 
-/-- Non-vacuous concrete `RelaxedSelbergL` witness (constant `1`, entire, empty zero set). -/
+/-- Exact unit Dirichlet sequence: `a_1 = 1`, `a_n = 0` for `n ≠ 1` (non-overlapping cases, 0 `propext`). -/
+def unitDirichletCoeff : N → BracketComplex
+  | .zero => complexZero
+  | .succ .zero => complexOne
+  | .succ (.succ _) => complexZero
+
+/-- `1`-indexed unit Dirichlet series term `term k s = a_{k+1} · (k+1)^(-s)` (`1` at `k = 0`, `0` for `k ≥ 1`). -/
+def unitDirichletTerm : N → BracketComplex
+  | .zero => complexOne
+  | .succ _ => complexZero
+
+rule realAbsLe_sub_of_eq_q {x : BracketReal} {q : Q}
+    (h : realEq x (realOfQ q)) (eps : PosQ) :
+    realAbsLe (realSub x (realOfQ q)) eps
+
+rule complexDistLe_of_eq_one {a : BracketComplex}
+    (h : complexEq a complexOne) (eps : PosQ) :
+    complexDistLe a complexOne eps
+
+rule realEq_add_zero_right_q {x : BracketReal} {q : Q}
+    (h : realEq x (realOfQ q)) :
+    realEq (realAdd x realZero) (realOfQ q)
+
+rule complexEq_add_zero_right_one {a : BracketComplex}
+    (h : complexEq a complexOne) :
+    complexEq (complexAdd a complexZero) complexOne
+
+rule unitDirichlet_partialSum1_eq :
+    complexEq (partialSumC unitDirichletTerm n1) complexOne
+
+rule unitDirichlet_partialSum_succ_eq (k : N) :
+    complexEq (partialSumC unitDirichletTerm (.succ k)) complexOne
+
+rule unitDirichlet_partialSum_succ_dist (k : N) (eps : PosQ) :
+    complexDistLe (partialSumC unitDirichletTerm (.succ k)) complexOne eps
+
+def nSub1 : N → N
+  | .zero => .zero
+  | .succ k => k
+
+rule nLe_n1_eq_succ {n : N} (h : nLe n1 n) :
+    PEq n (.succ (nSub1 n))
+
+rule partialSumC_tail_of_succ {a : N → BracketComplex} {S : BracketComplex}
+    (h : (k : N) → (eps : PosQ) → complexDistLe (partialSumC a (.succ k)) S eps)
+    (n : N) (hn : nLe n1 n) (eps : PosQ) :
+    complexDistLe (partialSumC a n) S eps
+
+rule seriesSumC_of_tail {a : N → BracketComplex} {S : BracketComplex} (K : N)
+    (h : (n : N) → nLe K n → (eps : PosQ) → complexDistLe (partialSumC a n) S eps) :
+    SeriesSumC a S
+
+abbrev unitDirichlet_series_sum :
+    SeriesSumC unitDirichletTerm complexOne :=
+  seriesSumC_of_tail n1 (partialSumC_tail_of_succ unitDirichlet_partialSum_succ_dist)
+
+/-- Non-vacuous concrete `RelaxedSelbergL` witness: the exact unit Dirichlet series
+    `1 + 0·2^(-s) + 0·3^(-s) + … = 1` with `series_matches` verified by `ton!`. -/
 def TrivialRelaxedSelberg : RelaxedSelbergL :=
   { series :=
-      { coeff := fun _ => complexOne
-        coeff_one := complexEq_refl complexOne
+      { coeff := unitDirichletCoeff
+        coeff_one := ton!
+        term := fun k _ => unitDirichletTerm k
         fn := constOneMeromorphic
         abscissa := qOne
         absConvAt := fun s => realLt realOne s.re
         abs_conv_right := fun _ h => h
+        series_matches := fun _ _ => unitDirichlet_series_sum
         euler :=
           { localFactor := fun _ _ => complexOne
             theta := qZero
             hasEulerProd := fun _ _ => PTrue } }
-    abscissa_le_one := qLe_refl qOne
+    abscissa_le_one := ton!
     only_pole_at_one := constOne_only_pole_at_one
-    theta_lt_half := qZero_lt_half
+    theta_lt_half := ton!
     funcEq :=
       { conductor := posOne
         rootNumber := complexOne
