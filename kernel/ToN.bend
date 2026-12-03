@@ -26,14 +26,20 @@ import ./graph_square.bend as GSq
 import ./graph_tensor.bend as GTen
 import ./affine_expander.bend as AE
 import ./const_degree_tower.bend as CDT
+import ./omega_maximality.bend as OM
+import ./full_topos.bend as FT
+import ./russell_boundary.bend as RB
+import ./hurwitz_omega.bend as HO
+import ./syntactic_forcing.bend as SF
 import ./unification.bend as Uni
 
 # ============================================================================
 # Theory of N (`ToN`) — Self-Contained Pure Bend 2 Kernel (`kernel/ToN.bend`)
 #
-# Imports ONLY the 28 core `./*.bend` category islands inside `kernel/`
+# Imports ONLY the 33 core `./*.bend` category islands inside `kernel/`
 # (ZERO `stdlib` or `tools` imports) and discharges the unconditional
-# `FundamentalTheoremOfN` via `CDT.ton_const_degree_continuum_tower()` (`q = 163`):
+# `FundamentalTheoremOfN` via `CDT.ton_const_degree_continuum_tower()` (`q = 163`),
+# the 7-step `DeductiveForcingSpine`, and the 5 foundational closure pillars:
 #   - `kernel/rationals.bend`          (`B`)    : exact binary Q, PosQ, HQ
 #   - `kernel/polynomials.bend`        (`R`)    : reflective polynomial & ideal solver
 #   - `kernel/naturals.bend`           (`N`)    : arithmetic, Bezout, primality, FTA
@@ -61,9 +67,15 @@ import ./unification.bend as Uni
 #   - `kernel/graph_tensor.bend`       (`GTen`) : RVW tensor product & spectral bound
 #   - `kernel/affine_expander.bend`    (`AE`)   : affine point-line expander H_q & H_163
 #   - `kernel/const_degree_tower.bend` (`CDT`)  : constant-degree continuum gap tower
-#   - `kernel/unification.bend`        (`Uni`)  : representation functors & FTN master
+#   - `kernel/omega_maximality.bend`   (`OM`)   : global uniqueness & maximality of omega-PA
+#   - `kernel/full_topos.bend`         (`FT`)   : full constructive setoid topos & Yoneda
+#   - `kernel/russell_boundary.bend`   (`RB`)   : Lawvere/Cantor/Russell/Tarski boundary
+#   - `kernel/hurwitz_omega.bend`      (`HO`)   : Hurwitz lattice, multi-sort omega-logic & Compass
+#   - `kernel/syntactic_forcing.bend`  (`SF`)   : Lawvere syntactic forcing & rule categories
+#   - `kernel/unification.bend`        (`Uni`)  : functors, 7-step forcing spine & FTN
 #
-# ZERO axioms. ZERO `?TODO`. ZERO `@unsafe`. ZERO Classical. Mandatory termination.
+# Zero postulates, zero holes, zero escape hatches, strictly intuitionistic,
+# mandatory termination.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
@@ -85,6 +97,27 @@ def ton_ftn_spine() -> Uni.FTNProvedSpine:
 
 def ton_unification_functors() -> Uni.UnificationFunctors:
   Uni.unification_functors()
+
+def ton_deductive_forcing_spine() -> Uni.DeductiveForcingSpine:
+  Uni.ton_deductive_forcing_spine()
+
+def ton_omega_maximality() -> OM.OmegaMaximalityCert:
+  OM.ton_omega_maximality()
+
+def ton_full_topos_universality() -> FT.FullToposUniversalityCert:
+  FT.ton_full_topos_universality()
+
+def ton_structural_boundary() -> RB.StructuralBoundaryCert:
+  RB.ton_structural_boundary()
+
+def ton_hurwitz_omega() -> HO.HurwitzOmegaCert:
+  HO.ton_hurwitz_omega()
+
+def ton_compass_omega(~C: EC.EquiCat) -> HO.CompassEquiCatCert(~C):
+  HO.ton_compass_omega(~C)
+
+def ton_syntactic_forcing() -> SF.SyntacticForcingCert:
+  SF.ton_syntactic_forcing()
 
 def ton_const_degree_continuum_tower() -> CDT.ConstDegreeTowerCert:
   CDT.ton_const_degree_continuum_tower()
@@ -369,8 +402,60 @@ def ton_graph_tensor_unified(
     }
   }
 
+# Unifies Step 1 Arrow of Time (`catErased_nonneg`, `erasure_comp_additive`,
+# `iso_forces_zero_erasure`, `strict_erasure_forbids_inverse`) across ANY `EC.EquiCat`:
+def ton_step1_arrow_of_time(~C: EC.EquiCat) ->
+  B.PAnd<&0, &0,
+    @+A: EC.EquiCat.Obj(C) -> @+Bt: EC.EquiCat.Obj(C) -> @+f: EC.EquiCat.Hom(C, A, Bt) -> @+s: EC.EquiCat.State(C, A) ->
+      B.Q.nonneg(EC.catErased(~C, A, Bt, f, s)),
+    B.PAnd<&0, &0,
+      @+A: EC.EquiCat.Obj(C) -> @+Bt: EC.EquiCat.Obj(C) -> @+D: EC.EquiCat.Obj(C) ->
+        @+g: EC.EquiCat.Hom(C, Bt, D) -> @+f: EC.EquiCat.Hom(C, A, Bt) -> @+s: EC.EquiCat.State(C, A) ->
+        B.Q.eq(EC.catErased(~C, A, D, EC.EquiCat.comp(C, A, Bt, D, g, f), s),
+          B.Q.add(EC.catErased(~C, A, Bt, f, s), EC.catErased(~C, Bt, D, g, EC.EquiCat.apply(C, A, Bt, f, s)))),
+      B.PAnd<&0, &0,
+        @+A: EC.EquiCat.Obj(C) -> @+Bt: EC.EquiCat.Obj(C) -> @E: EC.EquiIso<C, A, Bt> -> @+s: EC.EquiCat.State(C, A) ->
+          B.Q.eq(EC.catErased(~C, A, Bt, EC.EquiIso.fwd(C, A, Bt, E), s), B.Q.zero()),
+        @+A: EC.EquiCat.Obj(C) -> @+Bt: EC.EquiCat.Obj(C) -> @+f: EC.EquiCat.Hom(C, A, Bt) -> @+s: EC.EquiCat.State(C, A) ->
+          B.Q.lt(EC.EquiCat.phi(C, Bt, EC.EquiCat.apply(C, A, Bt, f, s)), EC.EquiCat.phi(C, A, s)) ->
+          B.Not(B.PEx<&2, &1, EC.EquiCat.Hom(C, Bt, A),
+            g => @x: EC.EquiCat.State(C, A) -> {EC.EquiCat.apply(C, Bt, A, g, EC.EquiCat.apply(C, A, Bt, f, x)) == x : EC.EquiCat.State(C, A)}>)>>>:
+  Uni.step1_equicat_arrow_of_time(~C)
+
+# Unifies `omega_maximality` global uniqueness across ANY two sound omega-complete Peano systems:
+def ton_omega_maximality_unified(
+  ~T1: OC.NNFForm -> Type,
+  ~T2: OC.NNFForm -> Type,
+  ~hs1: @+f: OC.NNFForm -> T1(f) -> OC.HoldsInN(f, Nil{}),
+  ~hc1: @+f: OC.NNFForm -> OC.HoldsInN(f, Nil{}) -> T1(f),
+  ~hs2: @+f: OC.NNFForm -> T2(f) -> OC.HoldsInN(f, Nil{}),
+  ~hc2: @+f: OC.NNFForm -> OC.HoldsInN(f, Nil{}) -> T2(f)
+) -> @+f: OC.NNFForm ->
+  B.PAnd<&0, &0,
+    B.PAnd<&0, &0, T1(f) -> T2(f), T2(f) -> T1(f)>,
+    B.PAnd<&0, &0,
+      B.PAnd<&0, &0, T1(f) -> OC.SentenceProof(f), OC.SentenceProof(f) -> T1(f)>,
+      B.PAnd<&0, &0, T2(f) -> OC.SentenceProof(f), OC.SentenceProof(f) -> T2(f)>>>:
+  OM.sound_omega_complete_unique_symmetric(~T1, ~T2, ~hs1, ~hc1, ~hs2, ~hc2)
+
+# Unifies `full_topos` full & faithful Yoneda embedding across ANY `EC.EquiCat`:
+def ton_yoneda_equicat_unified(~C: EC.EquiCat) -> FT.YonedaEmbeddingCert<FT.equicat_to_smallcat(~C)>:
+  FT.equicat_embeds_via_yoneda(~C)
+
+# Unifies `full_topos` canonical NNO initiality & unique isomorphism across ANY `Topos.ElementaryToposNNO`:
+def ton_topos_nno_iso_unified(
+  ~C: Topos.ExtCat,
+  ~ET1: Topos.ElementaryToposNNO<C>,
+  ~ET2: Topos.ElementaryToposNNO<C>
+) -> FT.CrossTerminalNNOIsoCert<C,
+  Topos.ElementaryToposNNO.term(C, ET1),
+  Topos.ElementaryToposNNO.term(C, ET2),
+  Topos.ElementaryToposNNO.nno(C, ET1),
+  Topos.ElementaryToposNNO.nno(C, ET2)>:
+  FT.thm_topos_nno_iso_unique(~C, ~ET1, ~ET2)
+
 # ----------------------------------------------------------------------------
-# 3. Unconditional Pure Kernel Certificate Covering All 28 `kernel/` Modules
+# 3. Unconditional Pure Kernel Certificate Covering All 33 `kernel/` Modules
 # ----------------------------------------------------------------------------
 
 type KernelCoreCert is Type:
@@ -599,7 +684,13 @@ type KernelCoreCert is Type:
     uni_functors: Uni.UnificationFunctors,
     uni_ftn_proved_spine: Uni.FTNProvedSpine,
     uni_ftn_core: Uni.FTNCore,
-    uni_fundamental_theorem_of_N: Uni.FundamentalTheoremOfN<CDT.ConstDegreeTowerCert>
+    uni_fundamental_theorem_of_N: Uni.FundamentalTheoremOfN<CDT.ConstDegreeTowerCert>,
+    deductive_spine: Uni.DeductiveForcingSpine,
+    omega_maximality: OM.OmegaMaximalityCert,
+    full_topos: FT.FullToposUniversalityCert,
+    structural_boundary: RB.StructuralBoundaryCert,
+    hurwitz_omega: HO.HurwitzOmegaCert,
+    syntactic_forcing: SF.SyntacticForcingCert
   }
 
 def ton_kernel_core_certified() -> KernelCoreCert:
@@ -700,5 +791,11 @@ def ton_kernel_core_certified() -> KernelCoreCert:
     Uni.unification_functors(),
     Uni.ftn_proved_spine(),
     Uni.ftn_core(),
-    Uni.ton_fundamental_theorem_of_N()
+    Uni.ton_fundamental_theorem_of_N(),
+    Uni.ton_deductive_forcing_spine(),
+    OM.ton_omega_maximality(),
+    FT.ton_full_topos_universality(),
+    RB.ton_structural_boundary(),
+    HO.ton_hurwitz_omega(),
+    SF.ton_syntactic_forcing()
   }
