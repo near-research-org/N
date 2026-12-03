@@ -1,10 +1,10 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
 
 # ============================================================================
 # Theory of N (`ToN`) — Kernel Pillar 1: Primes & 4D Hurwitz Quaternions
-# (`kernel/primes.bend`)
+# (`categories/primes.bend`)
 #
 # Built directly on `n/base.bend` + `n/ring.bend` in 100% pure Bend 2:
 # ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, mandatory termination.

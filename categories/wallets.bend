@@ -1,9 +1,9 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
 
 # ============================================================================
-# Theory of N — Parallel Pillar: Universal Heights & Wallets (`kernel/wallet.bend`)
+# Theory of N — Parallel Pillar: Universal Heights & Wallets (`categories/wallets.bend`)
 #
 # Zero axioms, zero `?TODO`, zero `@unsafe`, mandatory termination.
 # Complete migration of `ToN/Kernel/Wallet.lean`:

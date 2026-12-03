@@ -1,14 +1,14 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
 import ./primes.bend as P
 import ./entropy.bend as E
 
 # ============================================================================
-# Theory of N (`ToN`) — Kernel Pillar 2: Time (`kernel/time.bend`)
+# Theory of N (`ToN`) — Kernel Pillar 2: Time (`categories/time.bend`)
 #
-# Built directly on `n/base.bend`, `n/ring.bend`, `kernel/primes.bend`, and
-# `kernel/entropy.bend` in 100% pure Bend 2:
+# Built directly on `n/base.bend`, `n/ring.bend`, `categories/primes.bend`, and
+# `categories/entropy.bend` in 100% pure Bend 2:
 # ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, mandatory termination.
 #
 # Migrates every definition, structure, witness, and theorem from

@@ -1,13 +1,13 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
 import ./primes.bend as P
 
 # ============================================================================
 # Theory of N (`ToN`) — Kernel Pillar: `SU(2)` Gauge Frames, Loops & Hecke
-# Channels (`kernel/gauge.bend`)
+# Channels (`categories/gauge.bend`)
 #
-# Built directly on `n/base.bend`, `n/ring.bend`, and `kernel/primes.bend` in
+# Built directly on `n/base.bend`, `n/ring.bend`, and `categories/primes.bend` in
 # 100% pure Bend 2: ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, mandatory
 # termination.
 #

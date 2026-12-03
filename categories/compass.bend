@@ -1,17 +1,17 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
 import ./primes.bend as P
 import ./gauge.bend as G
-import ./equicat.bend as EC
+import ./equidynamics.bend as EC
 
 # ============================================================================
 # Theory of N (`ToN`) — Kernel Pillar 8: Anti-Periodic Compass of Time,
 # Deduced Hurwitz Primes, Constructive ω-Logic & Proof-Economy Engine
-# (`kernel/compass.bend`)
+# (`categories/compass.bend`)
 #
-# Built directly on `n/base.bend`, `n/ring.bend`, `kernel/primes.bend`,
-# `kernel/gauge.bend`, and `kernel/equicat.bend` in 100% pure Bend 2:
+# Built directly on `n/base.bend`, `n/ring.bend`, `categories/primes.bend`,
+# `categories/gauge.bend`, and `categories/equidynamics.bend` in 100% pure Bend 2:
 # ZERO axioms, ZERO Classical, ZERO `?TODO`, ZERO `@unsafe`, mandatory
 # termination.
 #

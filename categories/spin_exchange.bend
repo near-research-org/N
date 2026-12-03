@@ -1,46 +1,58 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
+import ./naturals.bend as N
+import ./shells.bend as S
 import ./primes.bend as P
 import ./entropy.bend as E
-import ./equicat.bend as EC
-import ./wallet.bend as W
+import ./equidynamics.bend as EC
+import ./wallets.bend as W
 import ./gauge.bend as G
 import ./time.bend as T
+import ./compass.bend as K
 
 # ============================================================================
-# Theory of N (`ToN`) — Kernel Pillar 3: Cross-Pillar Exchange Wiring
-# (`kernel/category.bend`)
+# Theory of N (`ToN`) - Category Island: Exact Signed Compass Contractions,
+# Unified `compassExchCat`, 2-Wire Bilateral Trade & Adelic Spin Wallets
+# (`categories/spin_exchange.bend`)
 #
-# Built directly on `n/base.bend`, `n/ring.bend`, and the parallel Kernel
-# pillars (`primes`, `entropy`, `equicat`, `wallet`, `gauge`, `time`) in
-# 100% pure Bend 2: ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, mandatory
-# termination.
+# Built directly on `categories/rationals.bend`, `categories/polynomials.bend`,
+# `categories/naturals.bend`, `categories/shells.bend`, and Kernel Pillars
+# (`primes.bend`, `entropy.bend`, `equidynamics.bend`, `wallets.bend`,
+# `gauge.bend`, `time.bend`, `compass.bend`) in 100% pure Bend 2: ZERO axioms,
+# ZERO Classical, ZERO `?TODO`, ZERO `@unsafe`, mandatory termination.
 #
-# Complete migration of `ToN/Kernel/Category.lean`:
-#   1. Spin Contraction Channels (`r ↦ c·r`) & 1-Wire Spin Exchange Category
-#      (`SpinContraction`, `applyContraction`, `contractionErased`,
-#       `hecke_erasure_exact_balance`, `hecke_strict_entropy_drop`,
-#       `hecke_no_undo_after_erasure`, `hecke3Contraction`, `hecke5Contraction`,
-#       defunctionalized `is Data` `SpinMorph`, `spinExchCat`,
-#       `hecke3_not_iso_in_spinExch`, `hecke5_not_iso_in_spinExch`).
-#   2. 2-Wire Monoidal Web (`A ⊗ B`), Interchange Law & Coupled Bilateral Trade
-#      (`TwoSpin`, `twoPhi`, `TradeWeight`, `mixTwoSpins`, `tradeFlip`,
-#       `runBilateralTrade`, `tradeErased`, `bilateral_trade_conserves_total_spin`,
-#       `bilateral_trade_erasure_balance`, defunctionalized `is Data` `TwoSpinMorph`,
-#       `twoSpinExchCat`, `parTensor`, `bilateralTradeMorph`, `interchange_law`,
-#       `par_erasure_additive`, `bilateral_trade_strict_erasure`,
-#       `bilateral_trade_strict_drop`, `bilateral_trade_zero_erasure_forces_eq`,
-#       `bilateral_trade_not_iso`, `marginalize_wire1_le`).
-#   3. Adelic Spin-Place Wallets (`PlaceSpin`, `adelicNegentropy`,
-#       `adelicRadiusSqSum`, `adelicDissipation`, `AllPlacesHeatDeath`,
-#       `AllGammaGe`, `adelic_wallet_negentropy_nonneg`,
-#       `adelic_wallet_zero_forces_global_heat_death`,
-#       `adelic_wallet_global_log_sobolev`).
+# Consolidates the clean spin-contraction, bilateral-trade, and multi-place
+# adelic wallet machinery with the unified exact signed 1-wire spin exchange
+# category `compassExchCat` (dropping the old buggy unsigned `SpinMorph` /
+# `spinExchCat`):
+#   1. Unsigned Spin Contraction Channels (`SpinContraction`, `applyContraction`,
+#      `contractionErased`, `hecke_erasure_exact_balance`,
+#      `hecke_strict_entropy_drop`, `hecke_no_undo_after_erasure`,
+#      `hecke3Contraction`, `hecke5Contraction`, `applyContraction_decreases`).
+#   2. Exact Signed Compass Contractions (`-1 < c < 1`, flipping the spin axis
+#      `u -> -u` iff `c < 0`, closed under composition).
+#   3. Canonical Hurwitz Prime Contractions (T3 = -1/3, T5 = -1/15, T7 = +3/7)
+#      & Infinite Anti-Boredom Breaker Family (`M + i`).
+#   4. Unified 1-Wire Compass Exchange Category (`CompassMorph`, `compassExchCat`,
+#      `compass_shell_not_iso`, canonical unique prime factorization &
+#      anti-boredom escape into fresh irreversible morphisms).
+#   5. 2-Wire Monoidal Web (`A ⊗ B`), Interchange Law & Coupled Bilateral Trade
+#      (`TwoSpin`, `TradeWeight`, `runBilateralTrade`,
+#      `bilateral_trade_conserves_total_spin`, `bilateral_trade_erasure_balance`,
+#      `TwoSpinMorph` over `CompassMorph`, `twoSpinExchCat`, `interchange_law`,
+#      `par_erasure_additive`, `bilateral_trade_strict_drop`,
+#      `bilateral_trade_zero_erasure_forces_eq`, `bilateral_trade_not_iso`,
+#      `marginalize_wire1_le`).
+#   6. Multi-Place Adelic Spin Wallets (`PlaceSpin`, `adelicNegentropy`,
+#      `adelicRadiusSqSum`, `adelicDissipation`, `AllPlacesHeatDeath`,
+#      `AllGammaGe`, `adelic_wallet_negentropy_nonneg`,
+#      `adelic_wallet_zero_forces_global_heat_death`,
+#      `adelic_wallet_global_log_sobolev`).
 # ============================================================================
 
 # ----------------------------------------------------------------------------
-# 1. Spin Contraction Channels (`r ↦ c·r`) & 1-Wire Spin Exchange Category
+# 1. Spin Contraction Channels (`r ↦ c·r`) & Exact Erasure Balance
 # ----------------------------------------------------------------------------
 
 type SpinContraction is Data:
@@ -509,125 +521,540 @@ def applyContraction_decreases(~L: E.LogSystem, +C: SpinContraction, +s: T.SpinS
     Nil{},
     {==})
 
-# Defunctionalized `is Data` 1-Wire Spin Exchange Morphisms
+# ----------------------------------------------------------------------------
+# 2. Exact Signed Compass Contractions (`-1 < c < 1`)
+# ----------------------------------------------------------------------------
 
-type SpinMorph is Data:
-  SMId{}
-  SMRot{u: G.SpinFrame}
-  SMHecke{c: SpinContraction}
-  SMComp{g: SpinMorph, f: SpinMorph}
+# Exact signed spin contraction channel (`-1 < c < 1`, supporting BOTH positive
+# eigenvalues like T7 = +3/7 and axis-flipping negative eigenvalues like
+# T3 = -1/3 and T5 = -1/15!).
+type CompassContraction is Data:
+  CompassContraction{
+    base: SpinContraction,
+    flip: Bool
+  }
 
-def SpinMorph.run(m: SpinMorph, +s: T.SpinState) -> T.SpinState:
+def CompassContraction.base(cc: CompassContraction) -> SpinContraction:
+  CompassContraction{base, _} = cc
+  base
+
+def CompassContraction.flip(cc: CompassContraction) -> Bool:
+  CompassContraction{_, flip} = cc
+  flip
+
+def CompassContraction.c(+cc: CompassContraction) -> B.Q:
+  match cc:
+    case CompassContraction{+b, True{}}: B.Q.neg(SpinContraction.c(b))
+    case CompassContraction{+b, False{}}: SpinContraction.c(b)
+
+def flip_axis(flip: Bool, +u: B.HQ) -> B.HQ:
+  match flip:
+    case True{}: B.HQ.neg(u)
+    case False{}: u
+
+def flip_axis_pure(flip: Bool, +u: B.HQ, hu: B.HQ.is_pure(u)) -> B.HQ.is_pure(flip_axis(flip, u)):
+  match flip:
+    case True{}: P.hNeg_pure(u, hu)
+    case False{}: hu
+
+def flip_axis_unit(flip: Bool, +u: B.HQ, hu: B.HQ.is_unit(u)) -> B.HQ.is_unit(flip_axis(flip, u)):
+  match flip:
+    case True{}: B.Q.eq_trans(B.HQ.norm_sq(B.HQ.neg(u)), B.HQ.norm_sq(u), B.Q.one(), P.hNormSq_neg(u), hu)
+    case False{}: hu
+
+# Exact Bloch vector of a SpinState: `bloch(s) = r • axis`!
+def bloch(+s: T.SpinState) -> B.HQ:
+  B.HQ.scale(T.SpinState.r(s), T.SpinState.axis(s))
+
+def bloch_is_pure(+s: T.SpinState) -> B.HQ.is_pure(bloch(s)):
+  K.pure_scale_is_pure(T.SpinState.r(s), T.SpinState.axis(s), T.SpinState.axis_pure(s))
+
+# Apply a signed CompassContraction to a SpinState:
+# keeps exact nonnegative radius `|c| * r` and flips axis `u -> -u` iff `c < 0`!
+def applyCompassContraction.go(+flip: Bool, +u: B.HQ, hp: B.HQ.is_pure(u), hu: B.HQ.is_unit(u), +s1: T.SpinState) -> T.SpinState:
+  match s1:
+    case T.SpinState{_, _, _, +r, hr, +pP, +pM, hpP, hpM}:
+      T.SpinState{
+        flip_axis(flip, u),
+        flip_axis_pure(flip, u, hp),
+        flip_axis_unit(flip, u, hu),
+        r, hr, pP, pM, hpP, hpM
+      }
+
+def applyCompassContraction(+cc: CompassContraction, +s: T.SpinState) -> T.SpinState:
+  applyCompassContraction.go(
+    CompassContraction.flip(cc),
+    T.SpinState.axis(s),
+    T.SpinState.axis_pure(s),
+    T.SpinState.axis_unit(s),
+    applyContraction(CompassContraction.base(cc), s))
+
+# Exact Negentropy Invariance under Axis Flip:
+# `spinNegentropy(applyCompassContraction(cc, s)) == spinNegentropy(applyContraction(cc.base, s))`!
+def applyCompassContraction_negentropy_eq(~L: E.LogSystem, +cc: CompassContraction, +s: T.SpinState) ->
+  B.Q.eq(T.spinNegentropy(~L, applyCompassContraction(cc, s)), T.spinNegentropy(~L, applyContraction(CompassContraction.base(cc), s))):
+  B.Q.eq_refl(T.spinNegentropy(~L, applyContraction(CompassContraction.base(cc), s)))
+
+def applyCompassContraction_bloch_eq.neg(+c: B.Q, +r: B.Q, +u: B.HQ) ->
+  B.HQ.eq(B.HQ.scale(B.Q.mul(c, r), B.HQ.neg(u)), B.HQ.scale(B.Q.neg(c), B.HQ.scale(r, u))):
+  match u:
+    case B.HQ{+uw, +ux, +uy, +uz}:
+      +env = {Con{c, Con{r, P.h_env1(B.HQ{uw, ux, uy, uz})}} : R.QEnv()}
+      +vu = R.HExpr.vars(2, 3, 4, 5)
+      P.h_eq_pure(env,
+        R.HExpr.scale(R.QMul{R.QV{0}, R.QV{1}}, R.HExpr.neg(vu)),
+        R.HExpr.scale(R.QNeg{R.QV{0}}, R.HExpr.scale(R.QV{1}, vu)),
+        {==}, {==}, {==}, {==})
+
+# Exact Bloch Vector Action:
+# `bloch(applyCompassContraction(cc, s)) == CompassContraction.c(cc) • bloch(s)` TO THE EXACT SIGN!
+def applyCompassContraction_bloch_eq(+cc: CompassContraction, +s: T.SpinState) ->
+  B.HQ.eq(bloch(applyCompassContraction(cc, s)), B.HQ.scale(CompassContraction.c(cc), bloch(s))):
+  match cc:
+    case CompassContraction{+b, True{}}:
+      applyCompassContraction_bloch_eq.neg(SpinContraction.c(b), T.SpinState.r(s), T.SpinState.axis(s))
+    case CompassContraction{+b, False{}}:
+      +c = SpinContraction.c(b)
+      +r = T.SpinState.r(s)
+      +u = T.SpinState.axis(s)
+      B.HQ.eq_sym(B.HQ.scale(c, B.HQ.scale(r, u)), B.HQ.scale(B.Q.mul(c, r), u), P.hScale_scale(c, r, u))
+
+# Exact KL Entropy Drop & No-Free-Lunch for EVERY signed CompassContraction!
+def compassContraction_decreases(~L: E.LogSystem, +cc: CompassContraction, +s: T.SpinState) ->
+  B.Q.le(T.spinNegentropy(~L, applyCompassContraction(cc, s)), T.spinNegentropy(~L, s)):
+  applyContraction_decreases(~L, CompassContraction.base(cc), s)
+
+def compassContraction_strict_entropy_drop(~L: E.LogSystem, +cc: CompassContraction, +s: T.SpinState,
+  hOrd: B.Q.pos(T.SpinState.r(s))) ->
+  B.Q.lt(T.spinNegentropy(~L, applyCompassContraction(cc, s)), T.spinNegentropy(~L, s)):
+  hecke_strict_entropy_drop(~L, CompassContraction.base(cc), s, hOrd)
+
+# Composition of ANY two signed CompassContractions is CLOSED (`c(cc1 ∘ cc2) == c(cc1) * c(cc2)`)!
+def spinContraction_comp(+c1: SpinContraction, +c2: SpinContraction) -> SpinContraction:
+  +wP1 = SpinContraction.wPlus(c1)
+  +wM1 = SpinContraction.wMinus(c1)
+  +wP2 = SpinContraction.wPlus(c2)
+  +wM2 = SpinContraction.wMinus(c2)
+  +wP = B.PosQ.add(B.PosQ.mul(wP1, wP2), B.PosQ.mul(wM1, wM2))
+  +wM = B.PosQ.add(B.PosQ.mul(wP1, wM2), B.PosQ.mul(wM1, wP2))
+  +cc = B.Q.mul(SpinContraction.c(c1), SpinContraction.c(c2))
+  +a1 = B.PosQ.mul(wP1, wP2)
+  +a2 = B.PosQ.mul(wM1, wM2)
+  +b1 = B.PosQ.mul(wP1, wM2)
+  +b2 = B.PosQ.mul(wM1, wP2)
+  +env = {Con{B.Q.of_posq(wP), Con{B.Q.of_posq(wM), Con{B.Q.of_posq(a1), Con{B.Q.of_posq(a2),
+          Con{B.Q.of_posq(b1), Con{B.Q.of_posq(b2), Con{B.Q.of_posq(wP1), Con{B.Q.of_posq(wM1),
+          Con{B.Q.of_posq(wP2), Con{B.Q.of_posq(wM2), Con{SpinContraction.c(c1), Con{SpinContraction.c(c2), Nil{}}}}}}}}}}}}} : R.QEnv()}
+  +hSum = R.Ring.q_eq_ideal(env, R.QAdd{R.QV{0}, R.QV{1}}, R.QC{B.Q.one()},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{0}, R.QAdd{R.QV{2}, R.QV{3}}, B.PosQ.q_add(a1, a2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{1}, R.QAdd{R.QV{4}, R.QV{5}}, B.PosQ.q_add(b1, b2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{2}, R.QMul{R.QV{6}, R.QV{8}}, B.PosQ.q_mul(wP1, wP2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{3}, R.QMul{R.QV{7}, R.QV{9}}, B.PosQ.q_mul(wM1, wM2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{4}, R.QMul{R.QV{6}, R.QV{9}}, B.PosQ.q_mul(wP1, wM2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{5}, R.QMul{R.QV{7}, R.QV{8}}, B.PosQ.q_mul(wM1, wP2)},
+    Con{R.EqHyp{R.QAdd{R.QV{8}, R.QV{9}}, R.QAdd{R.QV{6}, R.QV{7}}, R.QC{B.Q.one()}, SpinContraction.wSum_one(c1)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QAdd{R.QV{8}, R.QV{9}}, R.QC{B.Q.one()}, SpinContraction.wSum_one(c2)}, Nil{}}}}}}}}}, {==})
+  +hCeq = R.Ring.q_eq_ideal(env, R.QMul{R.QV{10}, R.QV{11}}, R.QSub{R.QV{0}, R.QV{1}},
+    Con{R.EqHyp{R.QC{B.Q.neg_one()}, R.QV{0}, R.QAdd{R.QV{2}, R.QV{3}}, B.PosQ.q_add(a1, a2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{1}, R.QAdd{R.QV{4}, R.QV{5}}, B.PosQ.q_add(b1, b2)},
+    Con{R.EqHyp{R.QC{B.Q.neg_one()}, R.QV{2}, R.QMul{R.QV{6}, R.QV{8}}, B.PosQ.q_mul(wP1, wP2)},
+    Con{R.EqHyp{R.QC{B.Q.neg_one()}, R.QV{3}, R.QMul{R.QV{7}, R.QV{9}}, B.PosQ.q_mul(wM1, wM2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{4}, R.QMul{R.QV{6}, R.QV{9}}, B.PosQ.q_mul(wP1, wM2)},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{5}, R.QMul{R.QV{7}, R.QV{8}}, B.PosQ.q_mul(wM1, wP2)},
+    Con{R.EqHyp{R.QV{11}, R.QV{10}, R.QSub{R.QV{6}, R.QV{7}}, SpinContraction.c_eq(c1)},
+    Con{R.EqHyp{R.QSub{R.QV{6}, R.QV{7}}, R.QV{11}, R.QSub{R.QV{8}, R.QV{9}}, SpinContraction.c_eq(c2)}, Nil{}}}}}}}}}, {==})
+  +hCnn = B.Q.mul_nonneg(SpinContraction.c(c1), SpinContraction.c(c2),
+    SpinContraction.c_nonneg(c1), SpinContraction.c_nonneg(c2))
+  SpinContraction{wP, wM, hSum, cc, hCeq, hCnn}
+
+def compassContraction_comp(+cc1: CompassContraction, +cc2: CompassContraction) -> CompassContraction:
+  CompassContraction{
+    spinContraction_comp(CompassContraction.base(cc1), CompassContraction.base(cc2)),
+    Bool.xor(CompassContraction.flip(cc1), CompassContraction.flip(cc2))
+  }
+
+def compassContraction_comp_c_eq(+cc1: CompassContraction, +cc2: CompassContraction) ->
+  B.Q.eq(CompassContraction.c(compassContraction_comp(cc1, cc2)),
+         B.Q.mul(CompassContraction.c(cc1), CompassContraction.c(cc2))):
+  match cc1 cc2:
+    case CompassContraction{+b1, True{}} CompassContraction{+b2, True{}}:
+      R.Ring.q_eq({Con{SpinContraction.c(b1), Con{SpinContraction.c(b2), Nil{}}} : R.QEnv()},
+        R.QMul{R.QV{0}, R.QV{1}}, R.QMul{R.QNeg{R.QV{0}}, R.QNeg{R.QV{1}}}, {==})
+    case CompassContraction{+b1, True{}} CompassContraction{+b2, False{}}:
+      R.Ring.q_eq({Con{SpinContraction.c(b1), Con{SpinContraction.c(b2), Nil{}}} : R.QEnv()},
+        R.QNeg{R.QMul{R.QV{0}, R.QV{1}}}, R.QMul{R.QNeg{R.QV{0}}, R.QV{1}}, {==})
+    case CompassContraction{+b1, False{}} CompassContraction{+b2, True{}}:
+      R.Ring.q_eq({Con{SpinContraction.c(b1), Con{SpinContraction.c(b2), Nil{}}} : R.QEnv()},
+        R.QNeg{R.QMul{R.QV{0}, R.QV{1}}}, R.QMul{R.QV{0}, R.QNeg{R.QV{1}}}, {==})
+    case CompassContraction{+b1, False{}} CompassContraction{+b2, False{}}:
+      B.Q.eq_refl(B.Q.mul(SpinContraction.c(b1), SpinContraction.c(b2)))
+
+# Build a signed `CompassContraction` from ANY positive rational pair (wP, wM)
+# summing to 1 (`wP - wM` can be positive, zero, or negative!):
+def mk_compass_contraction.go(+wP: B.PosQ, +wM: B.PosQ,
+  hsum: B.Q.eq(B.Q.add(B.Q.of_posq(wP), B.Q.of_posq(wM)), B.Q.one()),
+  cmp: B.POr<&2, &2, B.Q.le(B.Q.of_posq(wM), B.Q.of_posq(wP)), B.Q.le(B.Q.of_posq(wP), B.Q.of_posq(wM))>) ->
+  CompassContraction:
+  match cmp:
+    case B.OrL{hle}:
+      CompassContraction{
+        SpinContraction{wP, wM, hsum, B.Q.sub(B.Q.of_posq(wP), B.Q.of_posq(wM)),
+          B.Q.eq_refl(B.Q.sub(B.Q.of_posq(wP), B.Q.of_posq(wM))),
+          B.Q.nonneg_sub_of_le(B.Q.of_posq(wM), B.Q.of_posq(wP), hle)},
+        False{}}
+    case B.OrR{hge}:
+      +hsum_sw = B.Q.eq_trans(B.Q.add(B.Q.of_posq(wM), B.Q.of_posq(wP)),
+        B.Q.add(B.Q.of_posq(wP), B.Q.of_posq(wM)), B.Q.one(),
+        B.Q.add_comm(B.Q.of_posq(wM), B.Q.of_posq(wP)), hsum)
+      CompassContraction{
+        SpinContraction{wM, wP, hsum_sw, B.Q.sub(B.Q.of_posq(wM), B.Q.of_posq(wP)),
+          B.Q.eq_refl(B.Q.sub(B.Q.of_posq(wM), B.Q.of_posq(wP))),
+          B.Q.nonneg_sub_of_le(B.Q.of_posq(wP), B.Q.of_posq(wM), hge)},
+        True{}}
+
+def q_le_total.go(+a: B.Q, +b: B.Q,
+  t: B.POr<&2, &2, B.Q.lt(a, b), B.POr<&2, &2, B.Q.eq(a, b), B.Q.lt(b, a)>>) ->
+  B.POr<&2, &2, B.Q.le(a, b), B.Q.le(b, a)>:
+  match t:
+    case B.OrL{hlt}: B.OrL{B.Q.le_of_lt(a, b, hlt)}
+    case B.OrR{B.OrL{heq}}: B.OrL{B.Q.le_of_eq(a, b, heq)}
+    case B.OrR{B.OrR{hgt}}: B.OrR{B.Q.le_of_lt(b, a, hgt)}
+
+def q_le_total(+a: B.Q, +b: B.Q) -> B.POr<&2, &2, B.Q.le(a, b), B.Q.le(b, a)>:
+  q_le_total.go(a, b, B.Q.tri(a, b))
+
+def mk_compass_contraction(+wP: B.PosQ, +wM: B.PosQ,
+  hsum: B.Q.eq(B.Q.add(B.Q.of_posq(wP), B.Q.of_posq(wM)), B.Q.one())) -> CompassContraction:
+  mk_compass_contraction.go(wP, wM, hsum, q_le_total(B.Q.of_posq(wM), B.Q.of_posq(wP)))
+
+def mk_compass_contraction_c.go(+wP: B.PosQ, +wM: B.PosQ,
+  hsum: B.Q.eq(B.Q.add(B.Q.of_posq(wP), B.Q.of_posq(wM)), B.Q.one()),
+  cmp: B.POr<&2, &2, B.Q.le(B.Q.of_posq(wM), B.Q.of_posq(wP)), B.Q.le(B.Q.of_posq(wP), B.Q.of_posq(wM))>) ->
+  B.Q.eq(CompassContraction.c(mk_compass_contraction.go(wP, wM, hsum, cmp)),
+         B.Q.sub(B.Q.of_posq(wP), B.Q.of_posq(wM))):
+  match cmp:
+    case B.OrL{_}: B.Q.eq_refl(B.Q.sub(B.Q.of_posq(wP), B.Q.of_posq(wM)))
+    case B.OrR{_}:
+      R.Ring.q_eq({Con{B.Q.of_posq(wP), Con{B.Q.of_posq(wM), Nil{}}} : R.QEnv()},
+        R.QNeg{R.QSub{R.QV{1}, R.QV{0}}}, R.QSub{R.QV{0}, R.QV{1}}, {==})
+
+def mk_compass_contraction_c(+wP: B.PosQ, +wM: B.PosQ,
+  hsum: B.Q.eq(B.Q.add(B.Q.of_posq(wP), B.Q.of_posq(wM)), B.Q.one())) ->
+  B.Q.eq(CompassContraction.c(mk_compass_contraction(wP, wM, hsum)),
+         B.Q.sub(B.Q.of_posq(wP), B.Q.of_posq(wM))):
+  mk_compass_contraction_c.go(wP, wM, hsum, q_le_total(B.Q.of_posq(wM), B.Q.of_posq(wP)))
+
+# ----------------------------------------------------------------------------
+# 3. Canonical Hurwitz Prime Contractions (T3, T5, T7) & Breaker Family (M + i)
+# ----------------------------------------------------------------------------
+
+# Exact Signed Canonical Hurwitz Prime Contractions T3 (-1/3), T5 (-1/15), T7 (+3/7)
+# AND Infinite Anti-Boredom Breaker Contraction `compassBreaker(m)` (1 - 4/(3*(m^2+1)))!
+def compassT3() -> CompassContraction:
+  CompassContraction{hecke3Contraction(), True{}}
+
+def compassT5() -> CompassContraction:
+  CompassContraction{hecke5Contraction(), True{}}
+
+def hecke7Contraction() -> SpinContraction:
+  SpinContraction{
+    B.PosQ{B.Pos.five(), B.Pos.seven()},
+    B.PosQ{B.Pos.two(), B.Pos.seven()},
+    {==},
+    K.qThreeSevenths(),
+    {==},
+    B.Q.le_of_dec(B.Q.zero(), K.qThreeSevenths(), {==})
+  }
+
+def compassT7() -> CompassContraction:
+  CompassContraction{hecke7Contraction(), False{}}
+
+# Exact signed Bloch agreement with 4D Hecke operators T3, T5, T7!
+def compassT3_matches_hecke3(+s: T.SpinState) ->
+  B.HQ.eq(bloch(applyCompassContraction(compassT3(), s)), G.hecke3(bloch(s))):
+  +h1 = applyCompassContraction_bloch_eq(compassT3(), s)
+  +h2 = G.hecke3_contracts_pure_spin(bloch(s), bloch_is_pure(s))
+  B.HQ.eq_trans(bloch(applyCompassContraction(compassT3(), s)), B.HQ.scale(G.qNegThird(), bloch(s)), G.hecke3(bloch(s)),
+    B.HQ.eq_trans(bloch(applyCompassContraction(compassT3(), s)), B.HQ.scale(CompassContraction.c(compassT3()), bloch(s)),
+      B.HQ.scale(G.qNegThird(), bloch(s)), h1,
+      P.hScale_congr(CompassContraction.c(compassT3()), G.qNegThird(), bloch(s), bloch(s), {==}, B.HQ.eq_refl(bloch(s)))),
+    B.HQ.eq_sym(G.hecke3(bloch(s)), B.HQ.scale(G.qNegThird(), bloch(s)), h2))
+
+def compassT5_matches_hecke5(+s: T.SpinState) ->
+  B.HQ.eq(bloch(applyCompassContraction(compassT5(), s)), G.hecke5(bloch(s))):
+  +h1 = applyCompassContraction_bloch_eq(compassT5(), s)
+  +h2 = G.hecke5_contracts_pure_spin(bloch(s), bloch_is_pure(s))
+  B.HQ.eq_trans(bloch(applyCompassContraction(compassT5(), s)), B.HQ.scale(G.qNegFifteenth(), bloch(s)), G.hecke5(bloch(s)),
+    B.HQ.eq_trans(bloch(applyCompassContraction(compassT5(), s)), B.HQ.scale(CompassContraction.c(compassT5()), bloch(s)),
+      B.HQ.scale(G.qNegFifteenth(), bloch(s)), h1,
+      P.hScale_congr(CompassContraction.c(compassT5()), G.qNegFifteenth(), bloch(s), bloch(s), {==}, B.HQ.eq_refl(bloch(s)))),
+    B.HQ.eq_sym(G.hecke5(bloch(s)), B.HQ.scale(G.qNegFifteenth(), bloch(s)), h2))
+
+def compassT7_matches_hecke7(+s: T.SpinState) ->
+  B.HQ.eq(bloch(applyCompassContraction(compassT7(), s)), K.hecke7(bloch(s))):
+  +h1 = applyCompassContraction_bloch_eq(compassT7(), s)
+  +h2 = K.hecke7_contracts_pure_spin(bloch(s), bloch_is_pure(s))
+  B.HQ.eq_trans(bloch(applyCompassContraction(compassT7(), s)), B.HQ.scale(K.qThreeSevenths(), bloch(s)), K.hecke7(bloch(s)),
+    h1, B.HQ.eq_sym(K.hecke7(bloch(s)), B.HQ.scale(K.qThreeSevenths(), bloch(s)), h2))
+
+# Infinite Anti-Boredom Breaker Contraction for EVERY `m : Nat`!
+# `wPlus = (3*m^2 + 1) / (3*(m^2 + 1))`, `wMinus = 2 / (3*(m^2 + 1))`!
+# Notice: `wPlus + wMinus = (3*m^2 + 3) / (3*(m^2 + 1)) = 1`
+#         `wPlus - wMinus = (3*m^2 - 1) / (3*(m^2 + 1)) = compass_eig(M + i)`!
+def breaker_wPlus(+m: Nat) -> B.PosQ:
+  B.PosQ{B.Pos.of_nat_succ(N.nat_mul(3n, N.nat_mul(m, m))), B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(N.nat_mul(m, m)))}
+
+def breaker_wMinus(+m: Nat) -> B.PosQ:
+  B.PosQ{B.Pos.two(), B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(N.nat_mul(m, m)))}
+
+def posq_div_eq_mul_inv(+num: B.Pos, +den: B.Pos) ->
+  B.Q.eq(B.Q.of_posq(B.PosQ{num, den}), B.Q.mul(B.Q.of_pos(num), B.Q.inv_posq(B.PosQ.of_pos(den)))):
+  +hm = B.PosQ.q_mul(B.PosQ.of_pos(num), B.PosQ.inv(B.PosQ.of_pos(den)))
+  +hnum = B.Pos.mul_one_r(num)
+  +hden = B.Pos.mul_one_l(den)
+  +hpos_eq =
+    Equal.trans(B.PosQ, B.PosQ{B.Pos.mul(num, B.P1{}), B.Pos.mul(B.P1{}, den)}, B.PosQ{num, B.Pos.mul(B.P1{}, den)}, B.PosQ{num, den},
+      Equal.cong(B.Pos, B.PosQ, t => B.PosQ{t, B.Pos.mul(B.P1{}, den)}, B.Pos.mul(num, B.P1{}), num, hnum),
+      Equal.cong(B.Pos, B.PosQ, t => B.PosQ{num, t}, B.Pos.mul(B.P1{}, den), den, hden))
+  %hpos_eq : B.Q.eq(B.Q.of_posq(_), B.Q.mul(B.Q.of_pos(num), B.Q.inv_posq(B.PosQ.of_pos(den))))
+  hm
+
+def breaker_weights_sum_one(+m: Nat) ->
+  B.Q.eq(B.Q.add(B.Q.of_posq(breaker_wPlus(m)), B.Q.of_posq(breaker_wMinus(m))), B.Q.one()):
+  +mm = N.nat_mul(m, m)
+  +p3 = B.PosQ.of_pos(B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(mm)))
+  +pnum = B.PosQ.of_pos(B.Pos.of_nat_succ(N.nat_mul(3n, mm)))
+  +hden_eq = B.Q.eq_trans(B.Q.of_posq(p3), B.Q.mul(B.Q.three(), N.q_of_nat(1n+mm)),
+    B.Q.add(B.Q.three(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))),
+    B.PosQ.q_mul(S.qThreePos(), B.PosQ.of_pos(B.Pos.of_nat_succ(mm))),
+    B.Q.eq_trans(B.Q.mul(B.Q.three(), N.q_of_nat(1n+mm)),
+      B.Q.mul(B.Q.three(), B.Q.add(B.Q.one(), N.q_of_nat(mm))),
+      B.Q.add(B.Q.three(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))),
+      B.Q.mul_congr(B.Q.three(), B.Q.three(), N.q_of_nat(1n+mm), B.Q.add(B.Q.one(), N.q_of_nat(mm)),
+        B.Q.eq_refl(B.Q.three()), N.q_of_nat_succ_eq(mm)),
+      R.Ring.q_eq({Con{N.q_of_nat(mm), Nil{}} : R.QEnv()},
+        R.QMul{R.QC{B.Q.three()}, R.QAdd{R.QC{B.Q.one()}, R.QV{0}}},
+        R.QAdd{R.QC{B.Q.three()}, R.QMul{R.QC{B.Q.three()}, R.QV{0}}}, {==})))
+  +hnum_eq = B.Q.eq_trans(B.Q.of_posq(pnum), B.Q.add(B.Q.one(), N.q_of_nat(N.nat_mul(3n, mm))),
+    B.Q.add(B.Q.one(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))),
+    N.q_of_nat_succ_eq(N.nat_mul(3n, mm)),
+    B.Q.add_congr(B.Q.one(), B.Q.one(), N.q_of_nat(N.nat_mul(3n, mm)), B.Q.mul(B.Q.three(), N.q_of_nat(mm)),
+      B.Q.eq_refl(B.Q.one()), N.q_of_nat_mul(3n, mm)))
+  +hwP_eq = B.Q.eq_trans(B.Q.of_posq(breaker_wPlus(m)), B.Q.mul(B.Q.of_posq(pnum), B.Q.inv_posq(p3)),
+    B.Q.mul(B.Q.add(B.Q.one(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))), B.Q.inv_posq(p3)),
+    posq_div_eq_mul_inv(B.Pos.of_nat_succ(N.nat_mul(3n, mm)), B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(mm))),
+    B.Q.mul_congr(B.Q.of_posq(pnum), B.Q.add(B.Q.one(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))),
+      B.Q.inv_posq(p3), B.Q.inv_posq(p3), hnum_eq, B.Q.eq_refl(B.Q.inv_posq(p3))))
+  +hwM_eq = posq_div_eq_mul_inv(B.Pos.two(), B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(mm)))
+  +i3 = B.Q.inv_posq(p3)
+  +hinv = B.Q.mul_inv_posq(p3)
+  +env = {Con{B.Q.of_posq(breaker_wPlus(m)), Con{B.Q.of_posq(breaker_wMinus(m)), Con{N.q_of_nat(mm), Con{i3, Con{B.Q.of_posq(p3), Nil{}}}}}} : R.QEnv()}
+  R.Ring.q_eq_ideal(env, R.QAdd{R.QV{0}, R.QV{1}}, R.QC{B.Q.one()},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{0}, R.QMul{R.QAdd{R.QC{B.Q.one()}, R.QMul{R.QC{B.Q.three()}, R.QV{2}}}, R.QV{3}}, hwP_eq},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{1}, R.QMul{R.QC{B.Q.two()}, R.QV{3}}, hwM_eq},
+    Con{R.EqHyp{R.QNeg{R.QV{3}}, R.QV{4}, R.QAdd{R.QC{B.Q.three()}, R.QMul{R.QC{B.Q.three()}, R.QV{2}}}, hden_eq},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QMul{R.QV{4}, R.QV{3}}, R.QC{B.Q.one()}, hinv}, Nil{}}}}}, {==})
+
+def breaker_diff_eq_compass_eig(+m: Nat) ->
+  B.Q.eq(B.Q.sub(B.Q.of_posq(breaker_wPlus(m)), B.Q.of_posq(breaker_wMinus(m))),
+         S.compass_eig(K.hurwitz_breaker(m), S.breaker_norm_posq(m))):
+  +mm = N.nat_mul(m, m)
+  +qm = N.q_of_nat(m)
+  +p3 = B.PosQ.of_pos(B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(mm)))
+  +pnum = B.PosQ.of_pos(B.Pos.of_nat_succ(N.nat_mul(3n, mm)))
+  +i3 = B.Q.inv_posq(p3)
+  +hsq = B.Q.eq_trans(N.q_of_nat(mm), B.Q.mul(qm, qm), B.Q.sq(qm), N.q_of_nat_mul(m, m), B.Q.eq_refl(B.Q.sq(qm)))
+  +hnum_eq = B.Q.eq_trans(B.Q.of_posq(pnum), B.Q.add(B.Q.one(), N.q_of_nat(N.nat_mul(3n, mm))),
+    B.Q.add(B.Q.one(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))),
+    N.q_of_nat_succ_eq(N.nat_mul(3n, mm)),
+    B.Q.add_congr(B.Q.one(), B.Q.one(), N.q_of_nat(N.nat_mul(3n, mm)), B.Q.mul(B.Q.three(), N.q_of_nat(mm)),
+      B.Q.eq_refl(B.Q.one()), N.q_of_nat_mul(3n, mm)))
+  +hwP_eq = B.Q.eq_trans(B.Q.of_posq(breaker_wPlus(m)), B.Q.mul(B.Q.of_posq(pnum), i3),
+    B.Q.mul(B.Q.add(B.Q.one(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))), i3),
+    posq_div_eq_mul_inv(B.Pos.of_nat_succ(N.nat_mul(3n, mm)), B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(mm))),
+    B.Q.mul_congr(B.Q.of_posq(pnum), B.Q.add(B.Q.one(), B.Q.mul(B.Q.three(), N.q_of_nat(mm))),
+      i3, i3, hnum_eq, B.Q.eq_refl(i3)))
+  +hwM_eq = posq_div_eq_mul_inv(B.Pos.two(), B.Pos.mul(B.Pos.three(), B.Pos.of_nat_succ(mm)))
+  %Equal.sym(B.Q, K.nat_to_q(m), qm, S.nat_to_q_eq_q_of_nat(m)) :
+    B.Q.eq(B.Q.sub(B.Q.of_posq(breaker_wPlus(m)), B.Q.of_posq(breaker_wMinus(m))),
+           S.compass_eig(B.HQ{_, B.Q.one(), B.Q.zero(), B.Q.zero()}, S.breaker_norm_posq(m)))
+  +env = {Con{B.Q.of_posq(breaker_wPlus(m)), Con{B.Q.of_posq(breaker_wMinus(m)), Con{N.q_of_nat(mm), Con{qm, Con{i3, Nil{}}}}}} : R.QEnv()}
+  +eq_num = {R.QSub{R.QMul{R.QC{S.qFour()}, R.QExpr.sq(R.QV{3})},
+                    R.HExpr.norm_sq(R.HExpr{R.QV{3}, R.QC{B.Q.one()}, R.QC{B.Q.zero()}, R.QC{B.Q.zero()}})} : R.QExpr}
+  R.Ring.q_eq_ideal(env, R.QSub{R.QV{0}, R.QV{1}}, R.QMul{eq_num, R.QV{4}},
+    Con{R.EqHyp{R.QC{B.Q.one()}, R.QV{0}, R.QMul{R.QAdd{R.QC{B.Q.one()}, R.QMul{R.QC{B.Q.three()}, R.QV{2}}}, R.QV{4}}, hwP_eq},
+    Con{R.EqHyp{R.QC{B.Q.neg_one()}, R.QV{1}, R.QMul{R.QC{B.Q.two()}, R.QV{4}}, hwM_eq},
+    Con{R.EqHyp{R.QMul{R.QC{B.Q.three()}, R.QV{4}}, R.QV{2}, R.QExpr.sq(R.QV{3}), hsq}, Nil{}}}}, {==})
+
+def breaker_succ_eig_nonneg(+k: Nat) ->
+  B.Q.nonneg(S.compass_eig(K.hurwitz_breaker(1n+k), S.breaker_norm_posq(1n+k))):
+  +qk = N.q_of_nat(k)
+  +qw = N.q_of_nat(1n+k)
+  +q6 = B.Q.of_pos(B.Pos.six())
+  +hsucc = N.q_of_nat_succ_eq(k)
+  +hnn_k = N.q_of_nat_nonneg(k)
+  +expr = B.Q.add(B.Q.two(), B.Q.add(B.Q.mul(q6, qk), B.Q.mul(B.Q.three(), B.Q.sq(qk))))
+  +hexpr_nn = B.Q.add_nonneg(B.Q.two(), B.Q.add(B.Q.mul(q6, qk), B.Q.mul(B.Q.three(), B.Q.sq(qk))),
+    B.Q.le_of_dec(B.Q.zero(), B.Q.two(), {==}),
+    B.Q.add_nonneg(B.Q.mul(q6, qk), B.Q.mul(B.Q.three(), B.Q.sq(qk)),
+      B.Q.mul_nonneg(q6, qk, B.Q.le_of_dec(B.Q.zero(), q6, {==}), hnn_k),
+      B.Q.mul_nonneg(B.Q.three(), B.Q.sq(qk), B.Q.le_of_dec(B.Q.zero(), B.Q.three(), {==}), B.Q.sq_nonneg(qk))))
+  +env = {Con{qw, Con{qk, Nil{}}} : R.QEnv()}
+  +eq_num = {R.QSub{R.QMul{R.QC{S.qFour()}, R.QExpr.sq(R.QV{0})},
+                    R.HExpr.norm_sq(R.HExpr{R.QV{0}, R.QC{B.Q.one()}, R.QC{B.Q.zero()}, R.QC{B.Q.zero()}})} : R.QExpr}
+  +eexpr = {R.QAdd{R.QC{B.Q.two()}, R.QAdd{R.QMul{R.QC{q6}, R.QV{1}}, R.QMul{R.QC{B.Q.three()}, R.QExpr.sq(R.QV{1})}}} : R.QExpr}
+  +heq = R.Ring.q_eq_ideal(env, eq_num, eexpr,
+    Con{R.EqHyp{R.QMul{R.QC{B.Q.three()}, R.QAdd{R.QV{0}, R.QAdd{R.QC{B.Q.one()}, R.QV{1}}}},
+      R.QV{0}, R.QAdd{R.QC{B.Q.one()}, R.QV{1}}, hsucc}, Nil{}}, {==})
+  +hnum_nn = B.Q.le_rw(B.Q.zero(), B.Q.zero(), expr, S.compass_eig_num(K.hurwitz_breaker(1n+k)),
+    B.Q.eq_refl(B.Q.zero()), B.Q.eq_sym(S.compass_eig_num(K.hurwitz_breaker(1n+k)), expr, heq), hexpr_nn)
+  +p3 = B.PosQ.mul(S.qThreePos(), S.breaker_norm_posq(1n+k))
+  B.Q.mul_nonneg(S.compass_eig_num(K.hurwitz_breaker(1n+k)), B.Q.inv_posq(p3),
+    hnum_nn, B.PosQ.q_nonneg(B.PosQ.inv(p3)))
+
+def compassBreaker(+m: Nat) -> CompassContraction:
   match m:
-    case SMId{}:
-      s
-    case SMRot{+u}:
-      T.rotateSpinState(G.SpinFrame.g(u), G.SpinFrame.unit(u), s)
-    case SMHecke{c}:
-      applyContraction(c, s)
-    case SMComp{g, f}:
-      SpinMorph.run(g, SpinMorph.run(f, s))
+    case 0n: compassT3()
+    case 1n+k:
+      CompassContraction{
+        SpinContraction{
+          breaker_wPlus(1n+k),
+          breaker_wMinus(1n+k),
+          breaker_weights_sum_one(1n+k),
+          S.compass_eig(K.hurwitz_breaker(1n+k), S.breaker_norm_posq(1n+k)),
+          B.Q.eq_sym(
+            B.Q.sub(B.Q.of_posq(breaker_wPlus(1n+k)), B.Q.of_posq(breaker_wMinus(1n+k))),
+            S.compass_eig(K.hurwitz_breaker(1n+k), S.breaker_norm_posq(1n+k)),
+            breaker_diff_eq_compass_eig(1n+k)),
+          breaker_succ_eig_nonneg(k)
+        },
+        False{}
+      }
 
-def SpinMorph.decreases(~L: E.LogSystem, +m: SpinMorph, +s: T.SpinState) -> B.Q.le(T.spinNegentropy(~L, SpinMorph.run(m, s)), T.spinNegentropy(~L, s)):
+def compassBreaker_c_eq(+m: Nat) ->
+  B.Q.eq(CompassContraction.c(compassBreaker(m)),
+         S.compass_eig(K.hurwitz_breaker(m), S.breaker_norm_posq(m))):
   match m:
-    case SMId{}:
-      B.Q.le_refl(T.spinNegentropy(~L, s))
-    case SMRot{_}:
-      B.Q.le_refl(T.spinNegentropy(~L, s))
-    case SMHecke{c}:
-      applyContraction_decreases(~L, c, s)
-    case SMComp{g, +f}:
+    case 0n: {==}
+    case 1n+k: B.Q.eq_refl(S.compass_eig(K.hurwitz_breaker(1n+k), S.breaker_norm_posq(1n+k)))
+
+# ----------------------------------------------------------------------------
+# 4. Unified 1-Wire Compass Exchange Category (`compassExchCat`) & FTA Escape
+# ----------------------------------------------------------------------------
+
+# Unified 1-Wire Compass Exchange Category `compassExchCat`:
+# Every morphism is generated from Identity, SU(2) Spin Rotations, and
+# Signed Compass Contractions (T3, T5, T7, ALL anti-boredom breakers M + i,
+# and ALL composite chains!).
+type CompassMorph is Data:
+  CMId{}
+  CMRot{u: G.SpinFrame}
+  CMShell{cc: CompassContraction}
+  CMComp{g: CompassMorph, f: CompassMorph}
+
+def CompassMorph.run(m: CompassMorph, +s: T.SpinState) -> T.SpinState:
+  match m:
+    case CMId{}: s
+    case CMRot{+u}: T.rotateSpinState(G.SpinFrame.g(u), G.SpinFrame.unit(u), s)
+    case CMShell{cc}: applyCompassContraction(cc, s)
+    case CMComp{g, f}: CompassMorph.run(g, CompassMorph.run(f, s))
+
+def CompassMorph.decreases(~L: E.LogSystem, +m: CompassMorph, +s: T.SpinState) ->
+  B.Q.le(T.spinNegentropy(~L, CompassMorph.run(m, s)), T.spinNegentropy(~L, s)):
+  match m:
+    case CMId{}: B.Q.le_refl(T.spinNegentropy(~L, s))
+    case CMRot{_}: B.Q.le_refl(T.spinNegentropy(~L, s))
+    case CMShell{cc}: compassContraction_decreases(~L, cc, s)
+    case CMComp{g, +f}:
       B.Q.le_trans(
-        T.spinNegentropy(~L, SpinMorph.run(g, SpinMorph.run(f, s))),
-        T.spinNegentropy(~L, SpinMorph.run(f, s)),
+        T.spinNegentropy(~L, CompassMorph.run(g, CompassMorph.run(f, s))),
+        T.spinNegentropy(~L, CompassMorph.run(f, s)),
         T.spinNegentropy(~L, s),
-        SpinMorph.decreases(~L, g, SpinMorph.run(f, s)),
-        SpinMorph.decreases(~L, f, s))
+        CompassMorph.decreases(~L, g, CompassMorph.run(f, s)),
+        CompassMorph.decreases(~L, f, s))
 
-def spinExchCat(~L: E.LogSystem) -> EC.EquiCat:
+def compassExchCat(~L: E.LogSystem) -> EC.EquiCat:
   EC.EquiCat{
     EC.OneObj,
     _ => T.SpinState,
     _ => s => T.spinNegentropy(~L, s),
     _ => +s => T.spin_negentropy_nonneg(~L, s),
-    _ => _ => SpinMorph,
-    _ => _ => m => s => SpinMorph.run(m, s),
-    _ => SMId{},
-    _ => _ => _ => g => f => SMComp{g, f},
+    _ => _ => CompassMorph,
+    _ => _ => m => s => CompassMorph.run(m, s),
+    _ => CMId{},
+    _ => _ => _ => g => f => CMComp{g, f},
     _ => _ => {==},
     _ => _ => _ => _ => _ => _ => {==},
-    _ => _ => +m => +s => SpinMorph.decreases(~L, m, s)
+    _ => _ => +m => +s => CompassMorph.decreases(~L, m, s)
   }
 
-def spinRotMorph(u: G.SpinFrame) -> SpinMorph:
-  SMRot{u}
+# THEOREM 3.1 (EVERY COMPASS SHELL IS IRREVERSIBLE IN `compassExchCat`):
+# No signed Compass Shell (including T3, T5, T7, and EVERY anti-boredom breaker M + i)
+# can have a left inverse in `compassExchCat`!
+def compass_shell_not_iso(~L: E.LogSystem, +cc: CompassContraction, +s: T.SpinState,
+  hOrd: B.Q.pos(T.SpinState.r(s))) ->
+  B.Not(
+    B.PEx<&2, &1,
+      EC.EquiCat.Hom(compassExchCat(~L), EC.Star{}, EC.Star{}),
+      g => @x: T.SpinState -> {
+        EC.EquiCat.apply(compassExchCat(~L), EC.Star{}, EC.Star{}, g,
+          EC.EquiCat.apply(compassExchCat(~L), EC.Star{}, EC.Star{}, CMShell{cc}, x)) == x : T.SpinState}>):
+  EC.strict_erasure_forbids_inverse(~compassExchCat(~L), EC.Star{}, EC.Star{}, CMShell{cc}, s,
+    compassContraction_strict_entropy_drop(~L, cc, s, hOrd))
 
-def heckeMorph(C: SpinContraction) -> SpinMorph:
-  SMHecke{C}
+# THEOREM 3.2 (COMPASS TRAJECTORY CANONICAL UNIQUE PRIME FACTORIZATION & ANTI-BOREDOM ESCAPE):
+# A prime-shell trajectory carries a sorted list of prime norms `ps` with composite norm `list_prod(ps)`.
+# By `categories/naturals.bend`'s FTA:
+#   (a) Every composite norm `n >= 1` constructively factors into a canonical sorted prime-shell sequence;
+#   (b) Any two sorted prime-shell trajectories of equal composite norm are IDENTICALLY EQUAL;
+#   (c) For ANY finite bag of prime norms `ps`, anti-boredom constructs a fresh strictly contracting
+#       irreversible morphism `CMShell{cc}` whose eigenvalue equals `compass_eig(M + i)` and whose
+#       norm `M^2 + 1` escapes every prime in `ps`!
+def compass_norm_factorizes(+n: Nat, hpos: N.NatLe(1n, n)) -> N.PrimeFactorization<n>:
+  N.nat_factorize(n, hpos)
 
-def testOrderedSpin() -> T.SpinState:
-  T.SpinState{
-    B.HQ.i(),
-    {==},
-    {==},
-    B.Q.half(),
-    B.Q.nonneg_half(),
-    B.PosQ.three_quarters(),
-    B.PosQ.one_quarter(),
-    {==},
-    {==}
-  }
+def compass_traj_unique_primes(+ps: List<&2, Nat>, +qs: List<&2, Nat>,
+  +hps: N.AllPrimes(ps), +hqs: N.AllPrimes(qs),
+  +sps: N.SortedLe(2n, ps), +sqs: N.SortedLe(2n, qs),
+  heq: {N.list_prod(ps) == N.list_prod(qs) : Nat}) -> {ps == qs : List<&2, Nat>}:
+  N.sorted_prime_factorization_unique(ps, qs, 2n, hps, hqs, sps, sqs, heq)
 
-def heatDeathSpin() -> T.SpinState:
-  T.SpinState{
-    B.HQ.i(),
-    {==},
-    {==},
-    B.Q.zero(),
-    B.Q.nonneg_zero(),
-    B.PosQ.half(),
-    B.PosQ.half(),
-    {==},
-    {==}
-  }
+def mk_anti_boredom_witness(~L: E.LogSystem, +m: Nat, +cc: CompassContraction,
+  hc: B.Q.eq(CompassContraction.c(cc), S.compass_eig(K.hurwitz_breaker(m), S.breaker_norm_posq(m))),
+  +s: T.SpinState, hOrd: B.Q.pos(T.SpinState.r(s))) ->
+  B.PEx<&2, &0,
+    CompassContraction,
+    w => B.PAnd<&2, &0,
+      B.Q.eq(CompassContraction.c(w), S.compass_eig(K.hurwitz_breaker(m), S.breaker_norm_posq(m))),
+      B.Not(
+        B.PEx<&2, &1,
+          EC.EquiCat.Hom(compassExchCat(~L), EC.Star{}, EC.Star{}),
+          g => @x: T.SpinState -> {
+            EC.EquiCat.apply(compassExchCat(~L), EC.Star{}, EC.Star{}, g,
+              EC.EquiCat.apply(compassExchCat(~L), EC.Star{}, EC.Star{}, CMShell{w}, x)) == x : T.SpinState}>)>>:
+  B.ExIntro{cc, B.AndIntro{hc, compass_shell_not_iso(~L, cc, s, hOrd)}}
 
-def hecke_not_iso_in_spinExch(
-  ~L: E.LogSystem,
-  +C: SpinContraction,
-  +s: T.SpinState,
-  hOrd: B.Q.pos(T.SpinState.r(s))
-) -> B.Not(
-  B.PEx<&2, &1,
-    EC.EquiCat.Hom(spinExchCat(~L), EC.Star{}, EC.Star{}),
-    g => @x: T.SpinState -> {
-      EC.EquiCat.apply(spinExchCat(~L), EC.Star{}, EC.Star{}, g,
-        EC.EquiCat.apply(spinExchCat(~L), EC.Star{}, EC.Star{}, heckeMorph(C), x)) == x : T.SpinState}>
-):
-  EC.strict_erasure_forbids_inverse(
-    ~spinExchCat(~L), EC.Star{}, EC.Star{},
-    heckeMorph(C), s,
-    hecke_strict_entropy_drop(~L, C, s, hOrd))
-
-def hecke3_not_iso_in_spinExch(~L: E.LogSystem) -> B.Not(
-  B.PEx<&2, &1,
-    EC.EquiCat.Hom(spinExchCat(~L), EC.Star{}, EC.Star{}),
-    g => @x: T.SpinState -> {
-      EC.EquiCat.apply(spinExchCat(~L), EC.Star{}, EC.Star{}, g,
-        EC.EquiCat.apply(spinExchCat(~L), EC.Star{}, EC.Star{}, heckeMorph(hecke3Contraction()), x)) == x : T.SpinState}>
-):
-  hecke_not_iso_in_spinExch(~L, hecke3Contraction(), testOrderedSpin(), B.Q.pos_half())
-
-def hecke5_not_iso_in_spinExch(~L: E.LogSystem) -> B.Not(
-  B.PEx<&2, &1,
-    EC.EquiCat.Hom(spinExchCat(~L), EC.Star{}, EC.Star{}),
-    g => @x: T.SpinState -> {
-      EC.EquiCat.apply(spinExchCat(~L), EC.Star{}, EC.Star{}, g,
-        EC.EquiCat.apply(spinExchCat(~L), EC.Star{}, EC.Star{}, heckeMorph(hecke5Contraction()), x)) == x : T.SpinState}>
-):
-  hecke_not_iso_in_spinExch(~L, hecke5Contraction(), testOrderedSpin(), B.Q.pos_half())
+def compass_cat_anti_boredom_new_prime_morph(~L: E.LogSystem, +d2: Nat, +ps: List<&2, Nat>,
+  hIn: K.InBag(2n+d2, ps), +s: T.SpinState, hOrd: B.Q.pos(T.SpinState.r(s))) ->
+  B.PAnd<&0, &0,
+    B.Not(K.Divides(2n+d2, 1n+Nat.mul(K.bag_period(ps), K.bag_period(ps)))),
+    B.PEx<&2, &0,
+      CompassContraction,
+      cc => B.PAnd<&2, &0,
+        B.Q.eq(CompassContraction.c(cc), S.compass_eig(K.hurwitz_breaker(K.bag_period(ps)), S.breaker_norm_posq(K.bag_period(ps)))),
+        B.Not(
+          B.PEx<&2, &1,
+            EC.EquiCat.Hom(compassExchCat(~L), EC.Star{}, EC.Star{}),
+            g => @x: T.SpinState -> {
+              EC.EquiCat.apply(compassExchCat(~L), EC.Star{}, EC.Star{}, g,
+                EC.EquiCat.apply(compassExchCat(~L), EC.Star{}, EC.Star{}, CMShell{cc}, x)) == x : T.SpinState}>)>>>:
+  B.AndIntro{
+    K.hurwitz_anti_boredom_forces_new_prime(d2, ps, hIn),
+    mk_anti_boredom_witness(~L, K.bag_period(ps), compassBreaker(K.bag_period(ps)),
+      compassBreaker_c_eq(K.bag_period(ps)), s, hOrd)}
 
 # ----------------------------------------------------------------------------
-# 2. 2-Wire Monoidal Web (`A ⊗ B`), Interchange Law & Coupled Bilateral Trade
+# 5. 2-Wire Monoidal Web (`A ⊗ B`), Interchange Law & Coupled Bilateral Trade
 # ----------------------------------------------------------------------------
 
 type TwoSpin is Data:
@@ -1003,11 +1430,11 @@ def bilateral_trade_decreases(~L: E.LogSystem, +Tw: TradeWeight, +p: TwoSpin) ->
       B.Q.le_add_le(p1, p1, B.Q.zero(), e, B.Q.le_refl(p1), hE),
       B.Q.le_of_eq(B.Q.add(p1, e), p0, B.Q.eq_sym(p0, B.Q.add(p1, e), hBal))))
 
-# Defunctionalized `is Data` 2-Wire Spin Exchange Morphisms
+# Defunctionalized `is Data` 2-Wire Spin Exchange Morphisms over `CompassMorph`
 
 type TwoSpinMorph is Data:
   TSMId{}
-  TSMPar{f: SpinMorph, g: SpinMorph}
+  TSMPar{f: CompassMorph, g: CompassMorph}
   TSMTrade{w: TradeWeight}
   TSMComp{g: TwoSpinMorph, f: TwoSpinMorph}
 
@@ -1016,7 +1443,7 @@ def TwoSpinMorph.run(m: TwoSpinMorph, +p: TwoSpin) -> TwoSpin:
     case TSMId{}:
       p
     case TSMPar{f, g}:
-      TwoSpin{SpinMorph.run(f, TwoSpin.s1(p)), SpinMorph.run(g, TwoSpin.s2(p))}
+      TwoSpin{CompassMorph.run(f, TwoSpin.s1(p)), CompassMorph.run(g, TwoSpin.s2(p))}
     case TSMTrade{w}:
       runBilateralTrade(w, p)
     case TSMComp{g, f}:
@@ -1028,10 +1455,10 @@ def TwoSpinMorph.decreases(~L: E.LogSystem, +m: TwoSpinMorph, +p: TwoSpin) -> B.
       B.Q.le_refl(twoPhi(~L, p))
     case TSMPar{f, g}:
       B.Q.le_add_le(
-        T.spinNegentropy(~L, SpinMorph.run(f, TwoSpin.s1(p))), T.spinNegentropy(~L, TwoSpin.s1(p)),
-        T.spinNegentropy(~L, SpinMorph.run(g, TwoSpin.s2(p))), T.spinNegentropy(~L, TwoSpin.s2(p)),
-        SpinMorph.decreases(~L, f, TwoSpin.s1(p)),
-        SpinMorph.decreases(~L, g, TwoSpin.s2(p)))
+        T.spinNegentropy(~L, CompassMorph.run(f, TwoSpin.s1(p))), T.spinNegentropy(~L, TwoSpin.s1(p)),
+        T.spinNegentropy(~L, CompassMorph.run(g, TwoSpin.s2(p))), T.spinNegentropy(~L, TwoSpin.s2(p)),
+        CompassMorph.decreases(~L, f, TwoSpin.s1(p)),
+        CompassMorph.decreases(~L, g, TwoSpin.s2(p)))
     case TSMTrade{w}:
       bilateral_trade_decreases(~L, w, p)
     case TSMComp{g, +f}:
@@ -1059,7 +1486,7 @@ def twoSpinExchCat(~L: E.LogSystem) -> EC.EquiCat:
     _ => _ => +m => +p => TwoSpinMorph.decreases(~L, m, p)
   }
 
-def parTensor(f: SpinMorph, g: SpinMorph) -> TwoSpinMorph:
+def parTensor(f: CompassMorph, g: CompassMorph) -> TwoSpinMorph:
   TSMPar{f, g}
 
 def bilateralTradeMorph(Tw: TradeWeight) -> TwoSpinMorph:
@@ -1067,13 +1494,13 @@ def bilateralTradeMorph(Tw: TradeWeight) -> TwoSpinMorph:
 
 def interchange_law(
   ~L: E.LogSystem,
-  +f1: SpinMorph, +f2: SpinMorph, +g1: SpinMorph, +g2: SpinMorph,
+  +f1: CompassMorph, +f2: CompassMorph, +g1: CompassMorph, +g2: CompassMorph,
   +p: TwoSpin
 ) -> {
   TwoSpinMorph.run(
     parTensor(
-      EC.EquiCat.comp(spinExchCat(~L), EC.Star{}, EC.Star{}, EC.Star{}, f2, f1),
-      EC.EquiCat.comp(spinExchCat(~L), EC.Star{}, EC.Star{}, EC.Star{}, g2, g1)),
+      EC.EquiCat.comp(compassExchCat(~L), EC.Star{}, EC.Star{}, EC.Star{}, f2, f1),
+      EC.EquiCat.comp(compassExchCat(~L), EC.Star{}, EC.Star{}, EC.Star{}, g2, g1)),
     p) ==
   TwoSpinMorph.run(
     EC.EquiCat.comp(twoSpinExchCat(~L), EC.Star{}, EC.Star{}, EC.Star{},
@@ -1082,16 +1509,16 @@ def interchange_law(
 }:
   {==}
 
-def par_erasure_additive(~L: E.LogSystem, +f: SpinMorph, +g: SpinMorph, +p: TwoSpin) -> B.Q.eq(
+def par_erasure_additive(~L: E.LogSystem, +f: CompassMorph, +g: CompassMorph, +p: TwoSpin) -> B.Q.eq(
   EC.catErased(~twoSpinExchCat(~L), EC.Star{}, EC.Star{}, parTensor(f, g), p),
   B.Q.add(
-    EC.catErased(~spinExchCat(~L), EC.Star{}, EC.Star{}, f, TwoSpin.s1(p)),
-    EC.catErased(~spinExchCat(~L), EC.Star{}, EC.Star{}, g, TwoSpin.s2(p)))
+    EC.catErased(~compassExchCat(~L), EC.Star{}, EC.Star{}, f, TwoSpin.s1(p)),
+    EC.catErased(~compassExchCat(~L), EC.Star{}, EC.Star{}, g, TwoSpin.s2(p)))
 ):
   +p1 = T.spinNegentropy(~L, TwoSpin.s1(p))
   +p2 = T.spinNegentropy(~L, TwoSpin.s2(p))
-  +fp1 = T.spinNegentropy(~L, SpinMorph.run(f, TwoSpin.s1(p)))
-  +gp2 = T.spinNegentropy(~L, SpinMorph.run(g, TwoSpin.s2(p)))
+  +fp1 = T.spinNegentropy(~L, CompassMorph.run(f, TwoSpin.s1(p)))
+  +gp2 = T.spinNegentropy(~L, CompassMorph.run(g, TwoSpin.s2(p)))
   +env = {Con{p1, Con{p2, Con{fp1, Con{gp2, Nil{}}}}} : R.QEnv()}
   R.Ring.q_eq(
     env,
@@ -1244,6 +1671,32 @@ def bilateral_trade_zero_erasure_forces_eq(
 ) -> B.Q.eq(T.SpinState.r(TwoSpin.s1(p)), T.SpinState.r(TwoSpin.s2(p))):
   bilateral_trade_zero_erasure_forces_eq.go(~L, Tw, p, hZeroE, B.Q.tri(T.SpinState.r(TwoSpin.s1(p)), T.SpinState.r(TwoSpin.s2(p))))
 
+def testOrderedSpin() -> T.SpinState:
+  T.SpinState{
+    B.HQ.i(),
+    {==},
+    {==},
+    B.Q.half(),
+    B.Q.nonneg_half(),
+    B.PosQ.three_quarters(),
+    B.PosQ.one_quarter(),
+    {==},
+    {==}
+  }
+
+def heatDeathSpin() -> T.SpinState:
+  T.SpinState{
+    B.HQ.i(),
+    {==},
+    {==},
+    B.Q.zero(),
+    B.Q.nonneg_zero(),
+    B.PosQ.half(),
+    B.PosQ.half(),
+    {==},
+    {==}
+  }
+
 def bilateral_trade_not_iso.at(
   ~L: E.LogSystem,
   +Tw: TradeWeight,
@@ -1284,7 +1737,7 @@ def marginalize_wire1_le(~L: E.LogSystem, +p: TwoSpin) -> B.Q.le(T.spinNegentrop
     B.Q.le_add_le(p1, p1, B.Q.zero(), p2, B.Q.le_refl(p1), T.spin_negentropy_nonneg(~L, TwoSpin.s2(p))))
 
 # ----------------------------------------------------------------------------
-# 3. Adelic Spin-Place Wallets (`PlaceSpin`) & Global Log-Sobolev
+# 6. Multi-Place Adelic Spin Wallets (`PlaceSpin`) & Global Log-Sobolev
 # ----------------------------------------------------------------------------
 
 type PlaceSpin is Data:

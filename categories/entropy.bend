@@ -1,10 +1,10 @@
 import Base
-import ../n/base.bend as B
-import ../n/ring.bend as R
+import ./rationals.bend as B
+import ./polynomials.bend as R
 
 # ============================================================================
 # Theory of N (`ToN`) — Kernel Pillar: Entropy, Calculus & Erasure
-# (`kernel/entropy.bend`)
+# (`categories/entropy.bend`)
 #
 # 100% pure, constructive, total Bend 2 port of `ToN/Kernel/Entropy.lean`:
 #   1. Constructive Squeeze-to-0 (`BracketLimit`) & `EquiCalculus` ⇒ `LogSystem`.
