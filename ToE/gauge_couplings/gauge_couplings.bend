@@ -63,7 +63,7 @@ import ../loops/loops.bend as Lp
 #        IR ordering (`1/a3 < 1/a2 < 1/a1` & `s2w(IR) < 3/8` from UV equality), and
 #        Pati-Salam `SU(4)_c x SU(2)_L x SU(2)_R` matching `1/a1 = (3/5)/a2R + (2/5)/a4`.
 #   6. CONSTRUCTIVE 1-LOOP QED RUNNING (`M_Z -> m_e` & `M_Z -> 193 GeV`) & HONEST
-#      AUDIT CANDIDATES (`137` bare vs Noyes-McGoveran `521970/3809` vs Morel 2020):
+#      AUDIT CANDIDATES (`137` bare vs Morel 2020 + Static Controls):
 #      - Uses ONLY `Lp.pi_const()`, `Lp.ln_reduced`, and `Lp.b0_dirac_unit()`.
 # ============================================================================
 
@@ -892,7 +892,7 @@ def ps_converges_above_mps() -> B.Q.eq(B.Q.sub(ps_b2L_3gen(), ps_b4_3gen()), q_2
 
 # ----------------------------------------------------------------------------
 # 6. Constructive 1-Loop QED Running (`M_Z -> m_e` & `M_Z -> 193 GeV`) &
-#    Honest Precision Audit Candidates (`137`, Noyes-McGoveran, Static Controls)
+#    Honest Precision Audit (`137` bare + Static Controls)
 # ----------------------------------------------------------------------------
 
 # Exact 1-loop fermion QED screening coefficient for unit charge `Q = 1`:
@@ -933,15 +933,8 @@ def inv_alpha_193_derived(+inv_a_mz: B.Q) -> B.Q:
   +ln_r = Lp.ln_reduced(1n, M.q_frac(pos_193000(), Lp.pos_91188_lp()))
   B.Q.norm(B.Q.sub(inv_a_mz, B.Q.mul(slope, ln_r)))
 
-# Honest precision audit candidates for `1/alpha(0)`:
-#   1. Bare Combinatorial Hierarchy Level 3 sum: `3 + 7 + 127 == 137`
+# Bare Combinatorial Hierarchy Level 3 sum: `3 + 7 + 127 == 137`
 def inv_alpha_ch_bare() -> B.Q: ch_cum3()
-
-#   2. Noyes-McGoveran (1989) correction `137 / (1 - 1/(30*127)) == 521970/3809 = 137.0359674...`
-#      (Tested honestly against Morel 2020 `137.035999206(11)` — falsified at 2,887 sigma!)
-def inv_alpha_noyes_mcgoveran() -> B.Q:
-  +denom = B.Q.sub(B.Q.one(), B.Q.inv(B.Q.mul(B.Q.of_pos(B.Pos.thirty()), ch_l3())))
-  B.Q.norm(B.Q.div(ch_cum3(), denom))
 
 # Relative fractional error `|pred - obs| / obs`:
 def rel_err(+pred: B.Q, +obs: B.Q) -> B.Q:

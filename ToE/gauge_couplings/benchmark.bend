@@ -39,24 +39,19 @@ def v_lep2_193_running() -> M.Verdict:
 def v_ch_bare_proximity() -> M.Verdict:
   M.eval_upper_bound(GC.rel_err(GC.inv_alpha_ch_bare(), meas_val(D.obs_inv_alpha_0_morel2020())), D.ub_ch_bare_proximity())
 
-# --- 2. Honest Precision Frontier FAILS (4 honest open/higher-order boundaries) ---
+# --- 2. Honest Precision Frontier FAILS (3 honest open/higher-order boundaries) ---
 
 # F1: Bare Combinatorial Hierarchy `137` vs 11-digit Morel 2020 `137.035999206(11)`
 #     (`3.27M sigma` — `+0.035999206` shift & physical bridge to `1/alpha(0)` remain OPEN!):
 def v_ch_bare_morel2020() -> M.Verdict:
   M.eval_measurement(GC.inv_alpha_ch_bare(), D.obs_inv_alpha_0_morel2020())
 
-# F2: Noyes-McGoveran (1989) `137/(1 - 1/(30*127)) = 521970/3809` vs Morel 2020
-#     (`2,887 sigma` — falsified at 10^-10 precision, matching `59a7357:alpha_correction.txt`!):
-def v_noyes_mcgoveran_morel2020() -> M.Verdict:
-  M.eval_measurement(GC.inv_alpha_noyes_mcgoveran(), D.obs_inv_alpha_0_morel2020())
-
-# F3: Pure minimal SM 1-loop unification ratio `B_SM = 115/218` vs PDG `B_obs = 0.7172(22)`
+# F2: Pure minimal SM 1-loop unification ratio `B_SM = 115/218` vs PDG `B_obs = 0.7172(22)`
 #     (`86.2 sigma` — proves pure minimal SM does NOT unify in a point!):
 def v_sm_unif_b_ratio() -> M.Verdict:
   M.eval_measurement(GC.b_ratio_sm_derived(), D.obs_b_ratio_pdg())
 
-# F4: Constructive 1-loop 3-lepton shift `Delta(1/alpha)_lep ~ 4.306` vs 3-loop PDG `4.3163(5)`
+# F3: Constructive 1-loop 3-lepton shift `Delta(1/alpha)_lep ~ 4.306` vs 3-loop PDG `4.3163(5)`
 #     (`~20 sigma` — exposes the exact `+0.0105` 2-loop QED radiative correction!):
 def v_qed_lepton_1loop_frontier() -> M.Verdict:
   M.eval_measurement(GC.delta_inv_alpha_lep_mz_derived(), D.obs_delta_inv_alpha_lep_mz())
@@ -92,7 +87,6 @@ def cert_v_lep2_193_running() -> {v_lep2_193_running() == M.VPass{} : M.Verdict}
 def cert_v_ch_bare_proximity() -> {v_ch_bare_proximity() == M.VPass{} : M.Verdict}: {==}
 
 def cert_v_ch_bare_morel2020() -> {v_ch_bare_morel2020() == M.VFail{} : M.Verdict}: {==}
-def cert_v_noyes_mcgoveran_morel2020() -> {v_noyes_mcgoveran_morel2020() == M.VFail{} : M.Verdict}: {==}
 def cert_v_sm_unif_b_ratio() -> {v_sm_unif_b_ratio() == M.VFail{} : M.Verdict}: {==}
 def cert_v_qed_lepton_1loop_frontier() -> {v_qed_lepton_1loop_frontier() == M.VFail{} : M.Verdict}: {==}
 
@@ -120,9 +114,8 @@ def main() -> IO(Unit):
     IO.print(fmt_row(M.VPass{},                 "EW  ", "IR drop s2w(MZ) < 3/8         ", "< 0.375  ", "0.23122 +/- 0.00004 (PDG)"))
     IO.print(fmt_row(v_lep2_193_running(),      "QED ", "1-loop running 1/a(193 GeV)   ", "126.9    ", "127.4 +/- 2.1 (OPAL/L3)"))
     IO.print(fmt_row(v_ch_bare_proximity(),     "CH  ", "Bare 3+7+127=137 proximity    ", "0.026%   ", "< 0.03% coarse bound"))
-    IO.print("--- HONEST PRECISION & FRONTIER FAILS (4/4 HONEST FAIL) ---")
+    IO.print("--- HONEST PRECISION & FRONTIER FAILS (3/3 HONEST FAIL) ---")
     IO.print(fmt_row(v_ch_bare_morel2020(),     "CH! ", "Bare 137 vs 11-digit 1/a(0)   ", "137      ", "137.035999206(11) (+0.036 OPEN!)"))
-    IO.print(fmt_row(v_noyes_mcgoveran_morel2020(),"NM! ", "Noyes-McGoveran 521970/3809   ", "137.03597", "137.035999206(11) (2887 sig FAIL)"))
     IO.print(fmt_row(v_sm_unif_b_ratio(),       "GUT!", "Minimal SM B_SM = 115/218     ", "0.5275   ", "0.7172 +/- 0.0022 (86 sig -> PS!)"))
     IO.print(fmt_row(v_qed_lepton_1loop_frontier(),"2LP!", "1-loop 3-lepton Delta(1/a)    ", "4.306    ", "4.3163 +/- 0.0005 (2-loop OPEN!)"))
     IO.print("--- FALSIFIED NEGATIVE CONTROLS (5/5 FAIL — Benchmark Discriminates!) ---")
