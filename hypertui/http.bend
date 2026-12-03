@@ -1,51 +1,103 @@
 import Base
 
 # ============================================================================
-# Theory of N (`ToN`) - Pure HTTP/1.1 Loopback Server (`tools/http.bend`)
+# Theory of N (`ToN`) - Pure HTTP/1.1 Loopback Server (`hypertui/http.bend`)
 #
 # 100% pure, zero-axiom, total Bend 2 HTTP/1.1 request parser, content
-# negotiation, response formatter, and bounded TCP server built directly on
-# Bend 2 `Base` TCP sockets (`TCP.listen`, `TCP.accept`, `TCP.recv`,
-# `TCP.poll`, `TCP.send`, `Socket.close`, `Listener.close`).
+# negotiation, response formatter, query-parameter map decoder, and bounded
+# TCP server built directly on Bend 2 `Base` TCP sockets (`TCP.listen`,
+# `TCP.accept`, `TCP.recv`, `TCP.poll`, `TCP.send`, `Socket.close`,
+# `Listener.close`).
+#
+# Upgrades over `tools/http.bend`:
+#   - `HttpReq` carries `host: String` extracted from the `Host:` header
+#     (defaulting to `""`) plus `req_host(req)` and `req_origin(req, fallback)`
+#     so same-origin HyperTUI URLs always match the live request origin.
+#   - Binary-tree fuel server loops (`serve_loop_state_bin`,
+#     `serve_port_state_bin`, and stateless `serve_loop_bin`, `serve_port_bin`)
+#     where `depth = 0n` serves 1 request and `depth = 1n+d` runs two
+#     sequential `d`-depth subloops (`depth = 20n` serves 2^20 = 1,048,576
+#     requests with only 20 recursion frames and zero `Nat` memory bloat;
+#     `listener` is closed cleanly only at the outermost wrapper).
+#   - Full query percent-decoding (`+` -> space, `%20` -> space, `%2B` -> `+`,
+#     `%2F` -> `/`, `%3A` -> `:`, `%3D` -> `=`, `%26` -> `&`, general `%XX`)
+#     and `query_params_map(query: String) -> Map<&2, String>`.
 #
 # Bend 2 affine/termination notes:
 #   - `Listener` and `Socket` are linear handles (`Type`), so `serve_once`
-#     returns `IO(Listener & Bool)` to hand the `Listener` back to the caller.
-#   - Closures are affine (`Kind(&1)`), so multi-request loops (`serve_loop`,
-#     `serve_port`, and stateful `serve_loop_state`, `serve_port_state`) take
-#     their handler as a leading template parameter `~handler` and count down
-#     a `Nat` fuel bound (`max_reqs`) for mandatory termination checking.
+#     returns `IO(Listener & Bool)` and `serve_loop_state_bin` returns
+#     `IO(Listener & S)` to thread `Listener` linearly without premature close.
+#   - Closures are affine (`Kind(&1)`), so multi-request loops take their
+#     handler as a leading template parameter `~handler` and structurally
+#     recurse on `Nat` (`max_reqs` or binary `depth`) for mandatory
+#     termination checking.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
-# 1. Core HTTP/1.1 Data Types
+# 1. Core HTTP/1.1 Data Types & Accessors
 # ----------------------------------------------------------------------------
 
 type HttpReq is Data:
-  HttpReq{method: String, path: String, query: String, accept: String, body: String}
+  HttpReq{
+    method: String,
+    path: String,
+    query: String,
+    host: String,
+    accept: String,
+    body: String
+  }
 
 type HttpRes is Data:
   HttpRes{status: U32, status_text: String, content_type: String, body: String}
 
 def req_method(req: HttpReq) -> String:
-  HttpReq{method, path, query, accept, body} = req
+  HttpReq{method, path, query, host, accept, body} = req
   method
 
 def req_path(req: HttpReq) -> String:
-  HttpReq{method, path, query, accept, body} = req
+  HttpReq{method, path, query, host, accept, body} = req
   path
 
 def req_query(req: HttpReq) -> String:
-  HttpReq{method, path, query, accept, body} = req
+  HttpReq{method, path, query, host, accept, body} = req
   query
 
+def req_host(req: HttpReq) -> String:
+  HttpReq{method, path, query, host, accept, body} = req
+  host
+
 def req_accept(req: HttpReq) -> String:
-  HttpReq{method, path, query, accept, body} = req
+  HttpReq{method, path, query, host, accept, body} = req
   accept
 
 def req_body(req: HttpReq) -> String:
-  HttpReq{method, path, query, accept, body} = req
+  HttpReq{method, path, query, host, accept, body} = req
   body
+
+def when_bool(-A: Type, cond: Bool, on_true: Unit -> A, on_false: Unit -> A) -> A:
+  match cond:
+    case True{}:
+      on_true(Unit{})
+    case False{}:
+      on_false(Unit{})
+
+def origin_has_scheme(+s: String) -> Bool:
+  +low = String.to_lower(s)
+  Bool.or(String.starts_with(low, "http://"), String.starts_with(low, "https://"))
+
+def origin_default_scheme(+fallback_origin: String) -> String:
+  +low = String.to_lower(fallback_origin)
+  Bool.pick(String, String.starts_with(low, "https://"), "https://", "http://")
+
+# Derives the normalized request origin (e.g. "http://127.0.0.1:7777") from
+# `req.host`, falling back to `fallback_origin` when `Host:` is absent.
+def req_origin(req: HttpReq, +fallback_origin: String) -> String:
+  +h = String.to_lower(String.trim(req_host(req)))
+  when_bool(String, String.is_empty(h),
+    _u => fallback_origin,
+    _u => when_bool(String, origin_has_scheme(h),
+      _u2 => h,
+      _u2 => origin_default_scheme(fallback_origin) ++ h))
 
 # ----------------------------------------------------------------------------
 # 2. UTF-8 Wire Byte Length & Pure String Splitting Primitives
@@ -289,18 +341,19 @@ def find_header_first(lines: List<&2, String>, +target_lower: String) ->
         find_header_first(t, target_lower))
 
 def build_http_req(
-  mpq: String & String & String, accept: String, body: String
+  mpq: String & String & String, host: String, accept: String, body: String
 ) -> HttpReq:
   (method, path, query) = mpq
-  HttpReq{method, path, query, accept, body}
+  HttpReq{method, path, query, host, accept, body}
 
 def parse_http_lines(lines: List<&2, String>, body: String) -> HttpReq:
   match lines:
     case Nil{}:
-      HttpReq{"", "", "", "", body}
-    case req_line <> hdr_lines:
+      HttpReq{"", "", "", "", "", body}
+    case req_line <> +hdr_lines:
       build_http_req(
         parse_request_line(req_line),
+        Maybe.default(&2, String, find_header_first(hdr_lines, "host"), ""),
         find_header_joined(hdr_lines, "accept"),
         body)
 
@@ -328,7 +381,9 @@ def parse_content_length_lines(lines: List<&2, String>) -> U32:
 def parse_content_length(head: String) -> U32:
   parse_content_length_lines(String.lines(head))
 
-# Percent-decoding for query values (`+` -> space, `%XX` -> byte).
+# Percent-decoding for query strings (`+` -> space, `%XX` -> byte, matching
+# `hypertui-mcp/main.swift`'s `%20`, `%2B`, `%2F`, `%3A`, `%3D`, `%26`, `%XX`
+# query encoding as well as standard form `+` encoding).
 def hex_val(+c: U32) -> Maybe<&2, U32>:
   Bool.pick(Maybe<&2, U32>,
     Bool.and(U32.is_ge(c, 48), U32.is_le(c, 57)),
@@ -346,23 +401,6 @@ type PctSt is Data:
   PctHi{}
   PctLo{hi_char: Char, hi_val: U32}
 
-def url_decode.hi(+c: U32, m: Maybe<&2, U32>, acc: String) ->
-  PctSt & String:
-  match m:
-    case Some{h}:
-      (PctLo{Chr{c}, h}, acc)
-    case None{}:
-      (PctLit{}, SCon{Chr{c}, SCon{Chr{37}, acc}})
-
-def url_decode.lo(
-  hi_char: Char, +hi_val: U32, +c: U32, m: Maybe<&2, U32>, acc: String
-) -> PctSt & String:
-  match m:
-    case Some{lo}:
-      (PctLit{}, SCon{Chr{U32.add(U32.mul(hi_val, 16), lo)}, acc})
-    case None{}:
-      (PctLit{}, SCon{Chr{c}, SCon{hi_char, SCon{Chr{37}, acc}}})
-
 def url_decode.lit(+c: U32, acc: String, is_pct: Bool, is_plus: Bool) ->
   PctSt & String:
   match is_pct:
@@ -374,6 +412,23 @@ def url_decode.lit(+c: U32, acc: String, is_pct: Bool, is_plus: Bool) ->
           (PctLit{}, SCon{Chr{32}, acc})
         case False{}:
           (PctLit{}, SCon{Chr{c}, acc})
+
+def url_decode.hi(+c: U32, m: Maybe<&2, U32>, acc: String) ->
+  PctSt & String:
+  match m:
+    case Some{h}:
+      (PctLo{Chr{c}, h}, acc)
+    case None{}:
+      url_decode.lit(c, SCon{Chr{37}, acc}, U32.is_eq(c, 37), U32.is_eq(c, 43))
+
+def url_decode.lo(
+  hi_char: Char, +hi_val: U32, +c: U32, m: Maybe<&2, U32>, acc: String
+) -> PctSt & String:
+  match m:
+    case Some{lo}:
+      (PctLit{}, SCon{Chr{U32.add(U32.mul(hi_val, 16), lo)}, acc})
+    case None{}:
+      url_decode.lit(c, SCon{hi_char, SCon{Chr{37}, acc}}, U32.is_eq(c, 37), U32.is_eq(c, 43))
 
 def url_decode.step(st: PctSt, +c: U32, acc: String) -> PctSt & String:
   match st:
@@ -427,7 +482,9 @@ def match_query_entry.go(
         None{})
 
 def match_query_entry(+entry: String, +key: String) -> Maybe<&2, String>:
-  match_query_entry.go(entry, key, split_first_char(entry, 61))
+  when_bool(Maybe<&2, String>, String.is_empty(entry),
+    _u => None{},
+    _u => match_query_entry.go(entry, key, split_first_char(entry, 61)))
 
 def query_param.go(entries: List<&2, String>, +key: String) ->
   Maybe<&2, String>:
@@ -442,10 +499,44 @@ def query_param.go(entries: List<&2, String>, +key: String) ->
 def query_param(query: String, key: String) -> Maybe<&2, String>:
   +q = query
   +k = key
-  Bool.pick(Maybe<&2, String>,
-    String.is_empty(q),
-    None{},
-    query_param.go(String.split(q, '&'), k))
+  when_bool(Maybe<&2, String>, String.is_empty(q),
+    _u => None{},
+    _u => query_param.go(String.split(q, '&'), k))
+
+def insert_query_kv(+dk: String, dv: String, +acc: Map<&2, String>) -> Map<&2, String>:
+  when_bool(Map<&2, String>, String.is_empty(dk),
+    _u => acc,
+    _u => Map.set(&2, String, acc, dk, dv))
+
+def insert_query_entry.go(
+  +entry: String, m: Maybe<&1, String & String>, acc: Map<&2, String>
+) -> Map<&2, String>:
+  match m:
+    case Some{(k, v)}:
+      insert_query_kv(url_decode(k), url_decode(v), acc)
+    case None{}:
+      insert_query_kv(url_decode(entry), "", acc)
+
+def insert_query_entry(+entry: String, +acc: Map<&2, String>) -> Map<&2, String>:
+  when_bool(Map<&2, String>, String.is_empty(entry),
+    _u => acc,
+    _u => insert_query_entry.go(entry, split_first_char(entry, 61), acc))
+
+def query_params_map.go(
+  entries: List<&2, String>, acc: Map<&2, String>
+) -> Map<&2, String>:
+  match entries:
+    case Nil{}:
+      acc
+    case h <> t:
+      query_params_map.go(t, insert_query_entry(h, acc))
+
+# Parses all `k=v&k2=v2` query pairs into a decoded `Map<&2, String>`.
+def query_params_map(query: String) -> Map<&2, String>:
+  +q = query
+  when_bool(Map<&2, String>, String.is_empty(q),
+    _u => Map.new(&2, String),
+    _u => query_params_map.go(String.split(q, '&'), Map.new(&2, String)))
 
 # ----------------------------------------------------------------------------
 # 4. Content Negotiation (`wants_html`)
@@ -546,7 +637,7 @@ def wants_html.cmp(hw: U32 & U32) -> Bool:
 # strictly higher quality weight than `application/vnd.hypertui+json` (so ties
 # and `hypertui-mcp` requests select HyperTUI JSON, while browsers get HTML).
 def wants_html(req: HttpReq) -> Bool:
-  HttpReq{method, path, query, accept, body} = req
+  HttpReq{method, path, query, host, accept, body} = req
   wants_html.cmp(accept_weights(String.split(String.to_lower(accept), ','), (0, 0)))
 
 # ----------------------------------------------------------------------------
@@ -781,8 +872,45 @@ def serve_port(
     listener : Listener <- IO.try(Listener, TCP.listen(port))
     serve_loop(~handler, max_reqs, listener)
 
+# Binary-tree fuel stateless server loop: `depth = 0n` serves 1 request,
+# `depth = 1n+d` runs two sequential `d`-depth subloops (2^depth requests).
+def serve_once_l.drop(step: Listener & Bool) -> IO(Listener):
+  (listener2, _ok) = step
+  IO.pure(Listener, listener2)
+
+def serve_once_l(
+  listener: Listener,
+  handler: HttpReq -> IO(HttpRes)
+) -> IO(Listener):
+  do IO<Listener>:
+    step : Listener & Bool <- serve_once(listener, handler)
+    serve_once_l.drop(step)
+
+def serve_loop_bin(
+  ~handler: HttpReq -> IO(HttpRes),
+  +depth: Nat,
+  listener: Listener
+) -> IO(Listener):
+  match depth:
+    case 0n:
+      serve_once_l(listener, handler)
+    case 1n+d:
+      do IO<Listener>:
+        l1 : Listener <- serve_loop_bin(~handler, d, listener)
+        serve_loop_bin(~handler, d, l1)
+
+def serve_port_bin(
+  ~handler: HttpReq -> IO(HttpRes),
+  port: U32,
+  +depth: Nat
+) -> IO(Unit):
+  do IO<Unit>:
+    listener : Listener <- IO.try(Listener, TCP.listen(port))
+    l_end : Listener <- serve_loop_bin(~handler, depth, listener)
+    Listener.close(l_end)
+
 # ----------------------------------------------------------------------------
-# 7. Stateful Server Variants (Threads Interactive HyperTUI State `S`)
+# 7. Stateful Server Variants (Linear Fuel & Binary-Tree Fuel `2^depth`)
 # ----------------------------------------------------------------------------
 
 def handle_client_state.send(
@@ -902,42 +1030,124 @@ def serve_port_state(
     listener : Listener <- IO.try(Listener, TCP.listen(port))
     serve_loop_state(~S, ~handler, max_reqs, listener, state)
 
+# Binary-tree fuel stateful server loop:
+#   - `depth = 0n` serves exactly 1 request and returns `(listener, state')`.
+#   - `depth = 1n+d` runs two sequential `d`-depth subloops, serving 2^depth
+#     requests in `depth` stack frames (`depth = 20n` => 1,048,576 requests
+#     with zero `Nat` memory bloat).
+#   - Does NOT close `listener`; `serve_port_state_bin` closes it cleanly once
+#     at the outermost boundary.
+def serve_once_state_ls.drop(
+  -S: Type,
+  step: Listener & S & Bool
+) -> IO(Listener & S):
+  (listener2, state2, _ok) = step
+  IO.pure(Listener & S, (listener2, state2))
+
+def serve_once_state_ls(
+  -S: Type,
+  listener: Listener,
+  state: S,
+  handler: S -> HttpReq -> IO(S & HttpRes)
+) -> IO(Listener & S):
+  do IO<Listener & S>:
+    step : Listener & S & Bool <- serve_once_state(S, listener, state, handler)
+    serve_once_state_ls.drop(S, step)
+
+def serve_bin_then(
+  -S: Type,
+  mid: Listener & S,
+  rest: Listener -> S -> IO(Listener & S)
+) -> IO(Listener & S):
+  (listener2, state2) = mid
+  rest(listener2, state2)
+
+def serve_loop_state_bin(
+  ~S: Type,
+  ~handler: S -> HttpReq -> IO(S & HttpRes),
+  +depth: Nat,
+  listener: Listener,
+  state: S
+) -> IO(Listener & S):
+  match depth:
+    case 0n:
+      serve_once_state_ls(S, listener, state, handler)
+    case 1n+d:
+      do IO<Listener & S>:
+        mid : Listener & S <- serve_loop_state_bin(~S, ~handler, d, listener, state)
+        serve_bin_then(S, mid, l => s => serve_loop_state_bin(~S, ~handler, d, l, s))
+
+def finish_serve_bin(
+  -S: Type,
+  out: Listener & S
+) -> IO(S):
+  (listener, state) = out
+  do IO<S>:
+    Listener.close(listener)
+    return state
+
+def serve_port_state_bin(
+  ~S: Type,
+  ~handler: S -> HttpReq -> IO(S & HttpRes),
+  port: U32,
+  +depth: Nat,
+  state: S
+) -> IO(S):
+  do IO<S>:
+    listener : Listener <- IO.try(Listener, TCP.listen(port))
+    out : Listener & S <- serve_loop_state_bin(~S, ~handler, depth, listener, state)
+    finish_serve_bin(S, out)
+
 # ----------------------------------------------------------------------------
 # 8. Kernel-Verified Zero-Axiom Self-Checks (Parser, Negotiation, Formatting)
 # ----------------------------------------------------------------------------
 
 def check_parse_get() ->
   {parse_http_request("GET /spin?shell=T3 HTTP/1.1\r\nHost: 127.0.0.1\r\nAcCePt: text/html\r\n\r\n")
-   == HttpReq{"GET", "/spin", "shell=T3", "text/html", ""} : HttpReq}:
+   == HttpReq{"GET", "/spin", "shell=T3", "127.0.0.1", "text/html", ""} : HttpReq}:
+  {==}
+
+def check_parse_host_origin() ->
+  {req_origin(
+    parse_http_request("GET /atlas HTTP/1.1\r\nHost: 127.0.0.1:7777\r\nAccept: application/vnd.hypertui+json\r\n\r\n"),
+    "http://127.0.0.1:8080")
+   == "http://127.0.0.1:7777" : String}:
+  {==}
+
+def check_parse_origin_fallback() ->
+  {req_origin(
+    parse_http_request("GET / HTTP/1.1\r\nAccept: application/vnd.hypertui+json\r\n\r\n"),
+    "http://127.0.0.1:7777")
+   == "http://127.0.0.1:7777" : String}:
   {==}
 
 def check_parse_post_body() ->
   {parse_http_request("POST /cmd HTTP/1.1\r\nAccept: application/vnd.hypertui+json\r\nContent-Length: 9\r\n\r\n{\"a\":123}")
-   == HttpReq{"POST", "/cmd", "", "application/vnd.hypertui+json", "{\"a\":123}"} : HttpReq}:
+   == HttpReq{"POST", "/cmd", "", "", "application/vnd.hypertui+json", "{\"a\":123}"} : HttpReq}:
   {==}
 
 def check_wants_html_browser() ->
-  {wants_html(HttpReq{"GET", "/", "", "text/html,application/xhtml+xml,*/*;q=0.8", ""})
+  {wants_html(HttpReq{"GET", "/", "", "127.0.0.1:7777", "text/html,application/xhtml+xml,*/*;q=0.8", ""})
    == True{} : Bool}:
   {==}
 
 def check_wants_html_hypertui() ->
-  {wants_html(HttpReq{"GET", "/", "", "application/vnd.hypertui+json, text/html;q=0.5", ""})
+  {wants_html(HttpReq{"GET", "/", "", "127.0.0.1:7777", "application/vnd.hypertui+json, text/html;q=0.5", ""})
    == False{} : Bool}:
   {==}
 
 def check_wants_html_tie_prefers_hypertui() ->
-  {wants_html(HttpReq{"GET", "/", "", "text/html, application/vnd.hypertui+json", ""})
+  {wants_html(HttpReq{"GET", "/", "", "127.0.0.1:7777", "text/html, application/vnd.hypertui+json", ""})
    == False{} : Bool}:
   {==}
 
 def check_wants_html_explicit_html_wins() ->
-  {wants_html(HttpReq{"GET", "/", "", "text/html;q=1.0, application/vnd.hypertui+json;q=0.5", ""})
+  {wants_html(HttpReq{"GET", "/", "", "127.0.0.1:7777", "text/html;q=1.0, application/vnd.hypertui+json;q=0.5", ""})
    == True{} : Bool}:
   {==}
 
 def check_wants_html_wildcard() ->
-  {wants_html(HttpReq{"GET", "/", "", "*/*", ""})
+  {wants_html(HttpReq{"GET", "/", "", "127.0.0.1:7777", "*/*", ""})
    == False{} : Bool}:
   {==}
 
@@ -969,13 +1179,54 @@ def check_query_param_decode() ->
   {query_param("a=1&cmd=%3Ao+n%3A%2F%2Fspin", "cmd") == Some{":o n://spin"} : Maybe<&2, String>}:
   {==}
 
-# Instantiation check ensuring template loops type-check cleanly.
+def check_url_decode_hypertui_escapes() ->
+  {url_decode("a+b%20c%2Bd%2Fe%3Af%3Dg%26h%7E") == "a b c+d/e:f=g&h~" : String}:
+  {==}
+
+def check_url_decode_lowercase_hex() ->
+  {url_decode("%2b%2f%3a%3d%26%20+") == "+/:=&  " : String}:
+  {==}
+
+def check_map_get.snd(pr: Map<&2, String> & String) -> String:
+  (_m, v) = pr
+  v
+
+def check_map_get(m: Map<&2, String>, k: String) -> String:
+  check_map_get.snd(Map.get(String, "", m, k))
+
+def check_map_has.snd(pr: Map<&2, String> & Bool) -> Bool:
+  (_m, b) = pr
+  b
+
+def check_map_has(m: Map<&2, String>, k: String) -> Bool:
+  check_map_has.snd(Map.has(&2, String, m, k))
+
+def check_query_params_map_a() ->
+  {check_map_get(query_params_map("q=hello+world&expr=1%2B2%3D3%264%2F5%3A6&sp=%20ok"), "q")
+   == "hello world" : String}:
+  {==}
+
+def check_query_params_map_expr() ->
+  {check_map_get(query_params_map("q=hello+world&expr=1%2B2%3D3%264%2F5%3A6&sp=%20ok"), "expr")
+   == "1+2=3&4/5:6" : String}:
+  {==}
+
+def check_query_params_map_sp() ->
+  {check_map_get(query_params_map("q=hello+world&expr=1%2B2%3D3%264%2F5%3A6&sp=%20ok"), "sp")
+   == " ok" : String}:
+  {==}
+
+def check_query_params_map_bare_and_empty() ->
+  {check_map_has(query_params_map("flag&&k=v&"), "flag") == True{} : Bool}:
+  {==}
+
+# Instantiation checks ensuring template loops (linear & binary-tree fuel) type-check cleanly.
 def ping_handler(req: HttpReq) -> IO(HttpRes):
   +r = req
   Bool.pick(IO(HttpRes),
     wants_html(r),
     IO.pure(HttpRes, res_html("<h1>ToN: " ++ req_path(r) ++ "</h1>")),
-    IO.pure(HttpRes, res_hypertui("{\"uri\":\"n://home\",\"path\":\"" ++ req_path(r) ++ "\"}")))
+    IO.pure(HttpRes, res_hypertui("{\"uri\":\"" ++ req_origin(r, "http://127.0.0.1:7777") ++ req_path(r) ++ "\"}")))
 
 def ping_state_handler(n: U32, req: HttpReq) -> IO(U32 & HttpRes):
   +next = U32.add(n, 1)
@@ -984,5 +1235,11 @@ def ping_state_handler(n: U32, req: HttpReq) -> IO(U32 & HttpRes):
 def check_serve_port_inst(port: U32) -> IO(Unit):
   serve_port(~ping_handler, port, 1n)
 
+def check_serve_port_bin_inst(port: U32) -> IO(Unit):
+  serve_port_bin(~ping_handler, port, 20n)
+
 def check_serve_port_state_inst(port: U32) -> IO(U32):
   serve_port_state(~U32, ~ping_state_handler, port, 1n, 0)
+
+def check_serve_port_state_bin_inst(port: U32) -> IO(U32):
+  serve_port_state_bin(~U32, ~ping_state_handler, port, 20n, 0)

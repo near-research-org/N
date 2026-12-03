@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Theory of N — Zoomable Category &amp; Bridge Map</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--background, #060911);
+      color: var(--foreground, #e2e8f0);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .glass {
+      background: color-mix(in srgb, var(--card, #0d1322) 86%, transparent);
+      border: 1px solid var(--border, rgba(148, 163, 184, 0.22));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div class="relative w-full h-screen overflow-hidden select-none">
+    <!-- Full-bleed interactive mathematical canvas -->
+    <canvas id="atlas" class="w-full h-full cursor-pointer"></canvas>
+
+    <!-- Floating top-left breadcrumb & zoom mode indicator -->
+    <div class="glass fixed top-4 left-4 rounded-full px-3.5 py-1.5 flex items-center gap-2 text-xs z-20 shadow-lg">
+      <button id="crumbMacro" class="font-semibold text-[var(--primary)] hover:underline cursor-pointer">
+        Atlas of N
+      </button>
+      <span id="crumbSep1" class="text-[var(--muted-foreground)] hidden">/</span>
+      <button id="crumbMid" class="font-medium text-[var(--foreground)] hover:underline cursor-pointer hidden"></button>
+      <span id="crumbSep2" class="text-[var(--muted-foreground)] hidden">/</span>
+      <span id="crumbLeaf" class="mono text-[var(--warning)] hidden"></span>
+    </div>
+
+    <!-- Floating top-right status pill (open pins counter + reset) -->
+    <div class="glass fixed top-4 right-4 rounded-full px-3.5 py-1.5 flex items-center gap-3 text-xs z-20 shadow-lg">
+      <span id="bridgeStatus" class="mono font-medium">Bridge: 3/5 pins wired</span>
+      <button id="btnResetDemo" class="text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer transition" title="Reset open pins">
+        Reset
+      </button>
+    </div>
+
+    <!-- Contextual bottom-left floating hint -->
+    <div id="hintBar" class="glass fixed bottom-4 left-4 rounded-lg px-3 py-2 text-xs text-[var(--muted-foreground)] z-20 max-w-md">
+      Click the pulsing amber bridge <span class="mono text-[var(--warning)]">ScaleTower ⇢ ForcingFrame</span> to inspect unwired pins, or click any object or red obstruction wall to zoom inside.
+    </div>
+
+    <!-- Floating right inspector drawer (appears when focusing a wall, object invariant, or unwired pin) -->
+    <div id="inspector" class="glass fixed top-16 right-4 bottom-4 w-96 max-w-[calc(100vw-2rem)] rounded-xl p-4 z-20 shadow-2xl flex flex-col gap-3 overflow-y-auto hidden">
+      <div class="flex items-start justify-between gap-2 pb-2 border-b border-[var(--border)]">
+        <div>
+          <div id="inspTag" class="mono text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]"></div>
+          <h2 id="inspTitle" class="text-sm font-semibold text-[var(--foreground)] mt-0.5"></h2>
+        </div>
+        <button id="inspClose" class="text-xs px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+          ✕
+        </button>
+      </div>
+      <div id="inspBody" class="space-y-3 text-xs leading-relaxed"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Theory of N — Real Verified Objects, Obstructions, & Missing Bridge Data
+    // =========================================================================
+    const OBJECTS = [
+      {
+        id: "scale",
+        name: "ScaleTower",
+        sub: "stdlib/scale_reflection.bend",
+        x: -290, y: 125,
+        kind: "object",
+        badge: "VERIFIED · 590L · 0 AXIOMS",
+        summary: "Dissolved infinity as a monotone zoom tower. Proves IsScaleReflecting(T) <-> HasUniformContinuumGap(T), zoom invariance, and Lambek's Lemma (1 + N ≅ N).",
+        exports: [
+          "zoom_tower(T, s) : ScaleTower",
+          "zoom_zero_eq : zoom(T, 0) == T",
+          "zoom_comp_eq : zoom(zoom(T, s1), s2) == zoom(T, s1+s2)",
+          "zoom_preserves_scale_reflecting",
+          "scale_reflecting_iff_uniform_continuum_gap",
+          "towerEquiCat(T) : EquiCat"
+        ]
+      },
+      {
+        id: "topos",
+        name: "FullTopos & EquiCat",
+        sub: "kernel/full_topos.bend",
+        x: -290, y: -135,
+        kind: "object",
+        badge: "VERIFIED · 2,222L · 0 AXIOMS",
+        summary: "Constructive elementary topos with Heyting subobject classifier PropSetoid (Ω), exponentials, full & faithful Yoneda embedding of every EquiCat, and initial NNO.",
+        exports: [
+          "equicat_to_smallcat(C) : SmallCat",
+          "yoneda_full_faithful(C)",
+          "PropSetoid (Heyting Ω, zero propext)",
+          "nno_initial_iso : ElementaryToposNNO",
+          "power_object_sqrt2_cut"
+        ]
+      },
+      {
+        id: "forcing",
+        name: "ForcingFrame & Woodin Ω",
+        sub: "stdlib/woodin_omega_logic.bend",
+        x: 290, y: -135,
+        kind: "object",
+        badge: "VERIFIED · 2,411L · 0 AXIOMS",
+        summary: "Kripke & Lawvere-Tierney ¬¬ Boolean forcing, product forcing projections, height-graded Woodin Ω-logic generic absoluteness, maximality, and Shoenfield Peano + 4D Hurwitz absoluteness.",
+        exports: [
+          "Poset (Cond, Le, refl, trans)",
+          "ForcingFrame (Atom, atom_mono)",
+          "bforces_lift_prod_iff (P × Q invariance)",
+          "woodin_omega_generic_absoluteness",
+          "woodin_omega_maximality_unique",
+          "shoenfield_hurwitz_absoluteness"
+        ]
+      },
+      {
+        id: "hurwitz",
+        name: "Hurwitz 24-Cell & Compass",
+        sub: "kernel/hurwitz_omega.bend",
+        x: 290, y: 125,
+        kind: "object",
+        badge: "VERIFIED · 4,092L · 0 AXIOMS",
+        summary: "4D Hurwitz integer quaternions in exact {1, i, j, w} Z-basis, left/right Voronoi Euclidean division, polymorphic ω-completeness engine, and constant-degree q=163 reflecting tower.",
+        exports: [
+          "voronoi_div_right / bezout_gcd",
+          "ton_hurwitz_omega (4D + EquiCat + Nat)",
+          "const_degree_q163_reflecting_tower",
+          "compass_shell (12-term A4 shells T3, T5, T7)",
+          "four_axis_cancellation (4D → 1+3)"
+        ]
+      },
+      {
+        id: "near",
+        name: "Dissolved Woodin Horizon",
+        sub: "NEARS_HYPOTHESIS.md (Open Frontier)",
+        x: 0, y: -255,
+        kind: "frontier",
+        badge: "OPEN CONJECTURE TARGET",
+        summary: "Target synthesis: every scale-reflecting tower generates a forcing-invariant Ω-complete frame whose Boolean truth is rigid across all continuous extensions.",
+        exports: [
+          "Requires: ScaleTower ⟶ ForcingFrame functor",
+          "Requires: Product-extension reflection stability",
+          "Requires: Dissolved uB / ZoomPath determinacy"
+        ]
+      }
+    ];
+
+    // Proved solid functors
+    const SOLID_EDGES = [
+      { from: "scale",   to: "topos",   label: "towerEquiCat ∘ Yoneda", file: "scale_reflection + full_topos", curve: -24 },
+      { from: "topos",   to: "forcing", label: "Lawvere-Tierney ¬¬ (j_dn)", file: "syntactic_forcing.bend", curve: -24 },
+      { from: "hurwitz", to: "scale",   label: "q=163 & K4 RG Towers", file: "const_degree_tower + scale_reflection", curve: 26 },
+      { from: "hurwitz", to: "forcing", label: "Shoenfield 4D Absoluteness", file: "shoenfield_absoluteness.bend", curve: 24 }
+    ];
+
+    // 4 Proved Red Obstruction Walls boxing in naive conjectures
+    const WALLS = [
+      {
+        id: "wall_barrier3",
+        name: "WALL: Barrier 3 Collapse",
+        x: -175, y: 205,
+        file: "stdlib/scale_reflection.bend",
+        theorem: "vanishing_tower_not_scale_reflecting",
+        why: "Proves finite spectral gaps gap(k) = 1/(k+1) > 0 at EVERY finite scale k DO NOT yield scale reflection. Any bridge to forcing must require uniform continuum gap μ0 > 0, never pointwise positivity."
+      },
+      {
+        id: "wall_russell",
+        name: "WALL: Russell / Lawvere",
+        x: -145, y: -205,
+        file: "kernel/russell_boundary.bend",
+        theorem: "russell_no_flat_universe & tarski_undefinability",
+        why: "Lawvere's Fixed-Point Theorem forbids any flat self-containing truth predicate inside FullTopos. Truth must be height-graded (OmegaProofOver) or stratified by scale depth, never flat."
+      },
+      {
+        id: "wall_split",
+        name: "WALL: SplitPoset Independence",
+        x: 165, y: -205,
+        file: "stdlib/woodin_omega_logic.bend",
+        theorem: "split_frame_sharp_separation",
+        why: "In SplitFrame, neither G nor ¬G is Ω-valid at Root while G ∨ ¬G holds in BForces across all extensions. Naive Kripke forcing cannot decide Boolean truth without ¬¬-sheafification."
+      },
+      {
+        id: "wall_plaquette",
+        name: "WALL: Non-Abelian Plaquette",
+        x: 175, y: 205,
+        file: "hypertui/prover.bend + kernel/shells.bend",
+        theorem: "W = P3·P5·P3*·P5* = (-1,-8i,-4j,12k) ≠ W*",
+        why: "Prime order in 4D Hurwitz shells is non-commutative (and spatial FTA is non-confluent). Any functor from Hurwitz towers to forcing posets must respect directed order, not assume Abelian symmetry."
+      }
+    ];
+
+    // The Nasty Construction: Pin-to-Pin Bridge `ScaleTower ⇢ ForcingFrame`
+    const BRIDGE_PINS = [
+      {
+        id: "pin_cond",
+        leftName: "zoom_tower(T, s)",
+        leftType: "ScaleTower × Nat -> ScaleTower",
+        rightName: "Poset.Cond & Poset.Le",
+        rightType: "s2 ≥ s1  (finer zoom extends coarser)",
+        wired: true,
+        autoProof: "ZoomPoset.Cond := Nat; ZoomPoset.Le s2 s1 := N.Le s1 s2"
+      },
+      {
+        id: "pin_order",
+        leftName: "zoom_zero_eq & zoom_comp_eq",
+        leftType: "zoom(T,0)==T  ∧  zoom(zoom(T,s1),s2)==zoom(T,s1+s2)",
+        rightName: "Poset.refl & Poset.trans",
+        rightType: "∀ s, s ≤ s  ∧  s3 ≤ s2 -> s2 ≤ s1 -> s3 ≤ s1",
+        wired: true,
+        autoProof: "N.le_refl & N.le_trans on zoom shift depth"
+      },
+      {
+        id: "pin_atom",
+        leftName: "zoom_preserves_scale_reflecting",
+        leftType: "IsScaleReflecting(T) -> IsScaleReflecting(zoom(T, s))",
+        rightName: "ForcingFrame.Atom & atom_mono",
+        rightType: "p' ≤ p -> Atom(a, p) -> Atom(a, p')",
+        wired: true,
+        autoProof: "Atom(GapFloor, s) := HasUniformContinuumGap(zoom_tower(T, s))"
+      },
+      {
+        id: "pin_prod_lift",
+        leftName: "IsScaleReflecting(T)",
+        leftType: "∀ f: Nat->Nat, ReflectsPast(T, f)",
+        rightName: "ProdPoset Reflection Lift",
+        rightType: "∀ Q: Poset, Forces(Zoom(T)×Q, (s,q), φ) <-> Forces(Zoom(T), s, φ)",
+        wired: false,
+        nastyNote: "Why this pin is nasty: arbitrary forcing Q can try to introduce a faster challenge function f' : Nat -> Nat not in the ground scale tower. You must pull back Q's projection via PF.proj1_forcing_projection AND show uniform gap μ0 > 0 beats every challenge uniformly (bypassing Barrier 3).",
+        candidates: [
+          { mod: "stdlib/product_forcing.bend", sym: "PF.bforces_lift_prod_iff", score: "96% type match" },
+          { mod: "stdlib/scale_reflection.bend", sym: "SR.scale_reflecting_iff_uniform_continuum_gap", score: "94% type match" },
+          { mod: "stdlib/woodin_omega_logic.bend", sym: "WO.woodin_omega_generic_absoluteness", score: "91% type match" }
+        ],
+        synthCode: `def zoom_prod_generic_abs(T: ScaleTower, h: IsScaleReflecting(T), Q: SF.Poset, s: Nat, q: Q.Cond, phi: SF.Form) ->\n  FT.Iff<SF.BForces(PF.lift_frame_prod(zoom_frame(T, h), Q), (s, q), phi),\n         SF.BForces(zoom_frame(T, h), s, phi)>:\n  PF.bforces_lift_prod_iff(zoom_frame(T, h), Q, s, q, phi)`
+      },
+      {
+        id: "pin_woodin_ref",
+        leftName: "Lambek 1+N ≅ N & Zoom Rigidity",
+        leftType: "∀ s, gap(zoom(T, s), k) ≥ μ0 > 0",
+        rightName: "Dissolved Woodin Ω-Rigidity",
+        rightType: "UniversalOmegaValid(zoom_frame(T), GapFormula) ∧ ¬SplitIndependence",
+        wired: false,
+        nastyNote: "Why this pin is nasty: SplitPoset proves ordinary propositions can be independent at Root. To close this pin without hitting Wall #2 (Russell) or Wall #3 (SplitPoset), the atomic gap predicate must be decidable rational arithmetic (B.Q.dec_le), letting Shoenfield absoluteness lift it to ALL forcing extensions!",
+        candidates: [
+          { mod: "stdlib/shoenfield_absoluteness.bend", sym: "SA.constant_split_zero_omega_valid_iff", score: "95% type match" },
+          { mod: "kernel/omega_maximality.bend", sym: "OM.qf_dichotomy", score: "92% type match" },
+          { mod: "stdlib/scale_reflection.bend", sym: "SR.continuum_gap_to_scale_reflecting", score: "89% type match" }
+        ],
+        synthCode: `def dissolved_woodin_gap_rigid(T: ScaleTower, h: IsScaleReflecting(T)) ->\n  WO.UniversalOmegaValid(zoom_frame(T, h), gap_floor_formula(T)):\n  +ug = SR.scale_reflecting_to_continuum_gap(T, h)\n  WO.omega_valid_of_dec_gap(zoom_frame(T, h), ug)`
+      }
+    ];
+
+    // =========================================================================
+    // View State & Smooth Camera Transitions
+    // =========================================================================
+    // viewMode: "macro" | "bridge" | "object"
+    let viewMode = "macro";
+    let activeObjectId = null;
+    let selectedPinId = null;
+    let selectedWallId = null;
+    let hoverTarget = null;
+    let t = 0;
+
+    // Interactive internal geometry parameters
+    let zoomShift = 2;          // for ScaleTower live plot
+    let activeForcingCond = "Root"; // for ForcingFrame live tree
+    let wirePulse = {};         // pinId -> animation timestamp
+
+    // Camera (for Macro Map pan/zoom)
+    let camX = 0, camY = -10, camScale = 1.0;
+    let targetCamX = 0, targetCamY = -10, targetCamScale = 1.0;
+    let dragging = false, dragStartX = 0, dragStartY = 0, moved = false;
+
+    const canvas = document.getElementById("atlas");
+    const ctx = canvas.getContext("2d");
+    const inspector = document.getElementById("inspector");
+    const inspTag = document.getElementById("inspTag");
+    const inspTitle = document.getElementById("inspTitle");
+    const inspBody = document.getElementById("inspBody");
+    const inspClose = document.getElementById("inspClose");
+    const crumbMacro = document.getElementById("crumbMacro");
+    const crumbSep1 = document.getElementById("crumbSep1");
+    const crumbMid = document.getElementById("crumbMid");
+    const crumbSep2 = document.getElementById("crumbSep2");
+    const crumbLeaf = document.getElementById("crumbLeaf");
+    const bridgeStatus = document.getElementById("bridgeStatus");
+    const hintBar = document.getElementById("hintBar");
+
+    function getTheme() {
+      const s = getComputedStyle(document.documentElement);
+      const isLight = document.documentElement.classList.contains("light");
+      const v = (k, fb) => (s.getPropertyValue(k) || "").trim() || fb;
+      return {
+        isLight,
+        bg: v("--background", isLight ? "#f8fafc" : "#060911"),
+        card: v("--card", isLight ? "#ffffff" : "#0d1322"),
+        fg: v("--foreground", isLight ? "#0f172a" : "#e6edf7"),
+        muted: v("--muted-foreground", isLight ? "#475569" : "#94a3b8"),
+        border: v("--border", isLight ? "#cbd5e1" : "#1f2b42"),
+        cyan: v("--chart-1", isLight ? "#0284c7" : "#38bdf8"),
+        violet: v("--chart-2", isLight ? "#7c3aed" : "#a78bfa"),
+        emerald: v("--chart-3", isLight ? "#059669" : "#34d399"),
+        amber: v("--chart-4", isLight ? "#d97706" : "#fbbf24"),
+        rose: v("--chart-5", isLight ? "#e11d48" : "#fb7185"),
+        grid: isLight ? "rgba(15,23,42,0.06)" : "rgba(148,163,184,0.08)"
+      };
+    }
+
+    function wiredCount() {
+      return BRIDGE_PINS.filter(p => p.wired).length;
+    }
+    function bridgeComplete() {
+      return wiredCount() === BRIDGE_PINS.length;
+    }
+
+    function syncHeaderUI() {
+      const wc = wiredCount();
+      const total = BRIDGE_PINS.length;
+      if (wc === total) {
+        bridgeStatus.textContent = "Bridge: 5/5 VERIFIED · FUNCTOR CLOSED";
+        bridgeStatus.style.color = getTheme().emerald;
+      } else {
+        bridgeStatus.textContent = `Bridge: ${wc}/${total} pins wired (${total - wc} open)`;
+        bridgeStatus.style.color = getTheme().amber;
+      }
+
+      if (viewMode === "macro") {
+        crumbSep1.classList.add("hidden");
+        crumbMid.classList.add("hidden");
+        crumbSep2.classList.add("hidden");
+        crumbLeaf.classList.add("hidden");
+        hintBar.innerHTML = bridgeComplete()
+          ? `Square closed! <span class="mono" style="color:${getTheme().emerald}">ScaleTower ⟶ ForcingFrame</span> is now solid. Click any object to inspect its live invariants, or Reset to replay.`
+          : `Click the pulsing amber bridge <span class="mono" style="color:${getTheme().amber}">ScaleTower ⇢ ForcingFrame</span> to open the pin-wiring view, or click any object or red wall to zoom inside.`;
+      } else if (viewMode === "bridge") {
+        crumbSep1.classList.remove("hidden");
+        crumbMid.classList.remove("hidden");
+        crumbMid.textContent = "Bridge: ScaleTower ⇢ ForcingFrame";
+        if (selectedPinId) {
+          const pin = BRIDGE_PINS.find(p => p.id === selectedPinId);
+          crumbSep2.classList.remove("hidden");
+          crumbLeaf.classList.remove("hidden");
+          crumbLeaf.textContent = pin ? pin.rightName : "";
+        } else {
+          crumbSep2.classList.add("hidden");
+          crumbLeaf.classList.add("hidden");
+        }
+        hintBar.innerHTML = `Click any glowing amber <span class="mono" style="color:${getTheme().amber}">unwired pin</span> to see why it is hard, inspect matched repo lemmas, and snap the proof wire closed.`;
+      } else if (viewMode === "object") {
+        const obj = OBJECTS.find(o => o.id === activeObjectId);
+        crumbSep1.classList.remove("hidden");
+        crumbMid.classList.remove("hidden");
+        crumbMid.textContent = obj ? obj.name : "Object";
+        crumbSep2.classList.add("hidden");
+        crumbLeaf.classList.add("hidden");
+        hintBar.innerHTML = activeObjectId === "scale"
+          ? `Click the zoom chips on the canvas to slide <span class="mono">zoom_tower(T, s)</span> and compare RG stability against the red Barrier 3 cliff.`
+          : activeObjectId === "forcing"
+          ? `Click <span class="mono">Root</span>, <span class="mono">Left</span>, or <span class="mono">Right</span> on the tree to watch Kripke Forces vs Boolean ¬¬ BForces separate.`
+          : `Inspecting live internal geometry & proved exports. Click <span class="mono">Atlas of N</span> top-left to zoom back out.`;
+      }
+    }
+
+    function openInspector(tag, title, html) {
+      inspTag.textContent = tag;
+      inspTitle.textContent = title;
+      inspBody.innerHTML = html;
+      inspector.classList.remove("hidden");
+    }
+    function closeInspector() {
+      inspector.classList.add("hidden");
+      selectedPinId = null;
+      selectedWallId = null;
+      syncHeaderUI();
+    }
+    inspClose.addEventListener("click", closeInspector);
+
+    function openPinInspector(pin) {
+      selectedPinId = pin.id;
+      syncHeaderUI();
+      const th = getTheme();
+      if (pin.wired) {
+        openInspector(
+          "VERIFIED WIRE · ZERO AXIOMS",
+          `${pin.leftName}  ⟶  ${pin.rightName}`,
+          `
+            <div class="rounded-lg p-2.5 border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+              <div class="text-[var(--muted-foreground)]">Source export</div>
+              <div class="mono text-[var(--foreground)]">${pin.leftType}</div>
+              <div class="text-[var(--muted-foreground)] pt-1">Target obligation</div>
+              <div class="mono text-[var(--foreground)]">${pin.rightType}</div>
+            </div>
+            <div class="rounded-lg p-2.5 border" style="border-color:${th.emerald}; background:color-mix(in srgb, ${th.emerald} 10%, transparent);">
+              <div class="mono font-semibold" style="color:${th.emerald}">✓ Discharged Witness</div>
+              <pre class="mono mt-1.5 whitespace-pre-wrap text-[11px] text-[var(--foreground)]">${pin.autoProof || pin.synthCode}</pre>
+            </div>
+          `
+        );
+      } else {
+        const candHtml = pin.candidates.map(c => `
+          <div class="rounded-md p-2 border border-[var(--border)] bg-[var(--background)] flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="mono font-semibold text-[var(--foreground)] truncate">${c.sym}</div>
+              <div class="mono text-[11px] text-[var(--muted-foreground)] truncate">${c.mod}</div>
+            </div>
+            <span class="mono text-[11px] shrink-0 px-1.5 py-0.5 rounded" style="background:color-mix(in srgb, ${th.cyan} 18%, transparent); color:${th.cyan}">${c.score}</span>
+          </div>
+        `).join("");
+
+        openInspector(
+          "UNWIRED CONJECTURE PIN · OPEN OBLIGATION",
+          `${pin.leftName}  ⇢  ${pin.rightName}`,
+          `
+            <div class="rounded-lg p-2.5 border border-[var(--border)] bg-[var(--background)] space-y-1.5">
+              <div class="text-[var(--muted-foreground)]">Target type obligation</div>
+              <div class="mono font-medium" style="color:${th.amber}">${pin.rightType}</div>
+            </div>
+            <p class="text-[var(--muted-foreground)]">${pin.nastyNote}</p>
+            <div class="space-y-1.5">
+              <div class="mono text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">Magnetically Matched Repo Lemmas</div>
+              ${candHtml}
+            </div>
+            <div class="rounded-lg p-2.5 border border-[var(--border)] bg-[var(--background)]">
+              <div class="mono text-[11px] text-[var(--muted-foreground)] mb-1">Candidate Synthesized Bend 2 Bridge</div>
+              <pre class="mono text-[11px] whitespace-pre-wrap text-[var(--foreground)]">${pin.synthCode}</pre>
+            </div>
+            <button id="btnWirePin" class="w-full py-2 px-3 rounded-lg font-semibold text-xs cursor-pointer transition shadow" style="background:${th.cyan}; color:#04101d;">
+              Wire Proof &amp; Close Obligation (Simulated)
+            </button>
+          `
+        );
+        const btn = document.getElementById("btnWirePin");
+        if (btn) {
+          btn.addEventListener("click", () => {
+            pin.wired = true;
+            wirePulse[pin.id] = t;
+            openPinInspector(pin);
+            syncHeaderUI();
+            if (bridgeComplete()) {
+              setTimeout(() => {
+                if (viewMode === "bridge") {
+                  viewMode = "macro";
+                  closeInspector();
+                  syncHeaderUI();
+                }
+              }, 1150);
+            }
+          });
+        }
+      }
+    }
+
+    function openWallInspector(wall) {
+      selectedWallId = wall.id;
+      const th = getTheme();
+      openInspector(
+        "PROVED OBSTRUCTION WALL",
+        wall.name,
+        `
+          <div class="rounded-lg p-2.5 border" style="border-color:${th.rose}; background:color-mix(in srgb, ${th.rose} 10%, transparent);">
+            <div class="mono font-semibold" style="color:${th.rose}">${wall.theorem}</div>
+            <div class="mono text-[11px] text-[var(--muted-foreground)] mt-0.5">${wall.file}</div>
+          </div>
+          <p class="text-[var(--foreground)]">${wall.why}</p>
+          <p class="text-[var(--muted-foreground)]">Walls are valuable: they carve out the exact corridor a true conjecture must thread through instead of wasting weeks on impossible paths.</p>
+        `
+      );
+    }
+
+    function openObjectInspector(obj) {
+      const th = getTheme();
+      const expHtml = obj.exports.map(e => `<div class="mono text-[11px] px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)]">${e}</div>`).join("");
+      openInspector(
+        obj.badge,
+        obj.name,
+        `
+          <div class="mono text-[11px] text-[var(--muted-foreground)]">${obj.sub}</div>
+          <p class="text-[var(--foreground)]">${obj.summary}</p>
+          <div class="space-y-1">
+            <div class="mono text-[11px] uppercase tracking-wider text-[var(--muted-foreground)]">Exported Structure</div>
+            ${expHtml}
+          </div>
+          ${obj.id === "scale" || obj.id === "forcing" ? `
+            <button id="btnJumpBridge" class="w-full py-2 px-3 rounded-lg font-semibold text-xs cursor-pointer transition" style="background:${th.amber}; color:#1c1102;">
+              Open Bridge: ScaleTower ⇢ ForcingFrame
+            </button>
+          ` : ""}
+        `
+      );
+      const jb = document.getElementById("btnJumpBridge");
+      if (jb) {
+        jb.addEventListener("click", () => {
+          viewMode = "bridge";
+          closeInspector();
+          syncHeaderUI();
+        });
+      }
+    }
+
+    // Navigation clicks
+    crumbMacro.addEventListener("click", () => {
+      viewMode = "macro";
+      activeObjectId = null;
+      closeInspector();
+      syncHeaderUI();
+    });
+    crumbMid.addEventListener("click", () => {
+      if (viewMode === "bridge") {
+        closeInspector();
+      }
+    });
+    document.getElementById("btnResetDemo").addEventListener("click", () => {
+      BRIDGE_PINS.forEach((p, idx) => { p.wired = idx < 3; });
+      wirePulse = {};
+      viewMode = "macro";
+      activeObjectId = null;
+      closeInspector();
+      syncHeaderUI();
+    });
+
+    // =========================================================================
+    // Canvas Sizing & Hitboxes
+    // =========================================================================
+    let hitZones = [];
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(320, Math.round(rect.width * dpr));
+      canvas.height = Math.max(320, Math.round(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function drawDotGrid(W, H, th) {
+      ctx.fillStyle = th.bg;
+      ctx.fillRect(0, 0, W, H);
+      const step = 28;
+      ctx.fillStyle = th.grid;
+      for (let x = (W % step) * 0.5; x < W; x += step) {
+        for (let y = (H % step) * 0.5; y < H; y += step) {
+          ctx.fillRect(x, y, 1.4, 1.4);
+        }
+      }
+    }
+
+    function drawArrowHead(x, y, angle, size, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-size, -size * 0.52);
+      ctx.lineTo(-size * 0.72, 0);
+      ctx.lineTo(-size, size * 0.52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // LEVEL 0: MACRO COMMUTATIVE SQUARE + OBSTRUCTION WALLS
+    // =========================================================================
+    function renderMacro(W, H, th) {
+      hitZones = [];
+      const cx = W * 0.5 + camX;
+      const cy = H * 0.53 + camY;
+      const sc = Math.min(W / 860, H / 640, 1.18) * camScale;
+
+      const pt = (ox, oy) => ({ x: cx + ox * sc, y: cy + oy * sc });
+      const byId = Object.fromEntries(OBJECTS.map(o => [o.id, o]));
+
+      // Subtle shaded commutative square interior glow
+      const pS = pt(byId.scale.x, byId.scale.y);
+      const pT = pt(byId.topos.x, byId.topos.y);
+      const pF = pt(byId.forcing.x, byId.forcing.y);
+      const pH = pt(byId.hurwitz.x, byId.hurwitz.y);
+      const pN = pt(byId.near.x, byId.near.y);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pS.x, pS.y);
+      ctx.lineTo(pT.x, pT.y);
+      ctx.lineTo(pF.x, pF.y);
+      ctx.lineTo(pH.x, pH.y);
+      ctx.closePath();
+      ctx.fillStyle = bridgeComplete()
+        ? (th.isLight ? "rgba(5,150,105,0.05)" : "rgba(52,211,153,0.05)")
+        : (th.isLight ? "rgba(217,119,6,0.04)" : "rgba(251,191,36,0.035)");
+      ctx.fill();
+      ctx.restore();
+
+      // 1. Proved solid functors
+      for (const e of SOLID_EDGES) {
+        const a = pt(byId[e.from].x, byId[e.from].y);
+        const b = pt(byId[e.to].x, byId[e.to].y);
+        const mx = (a.x + b.x) * 0.5;
+        const my = (a.y + b.y) * 0.5;
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const cpx = mx + nx * e.curve * sc;
+        const cpy = my + ny * e.curve * sc;
+
+        // Trim start/end near node radius
+        const pad = 62 * sc;
+        const t0 = Math.min(0.25, pad / len);
+        const t1 = Math.max(0.75, 1 - pad / len);
+        const qPt = u => ({
+          x: (1-u)*(1-u)*a.x + 2*(1-u)*u*cpx + u*u*b.x,
+          y: (1-u)*(1-u)*a.y + 2*(1-u)*u*cpy + u*u*b.y
+        });
+        const s0 = qPt(t0), s1 = qPt(t1), sm = qPt(0.5);
+
+        ctx.strokeStyle = th.cyan;
+        ctx.globalAlpha = 0.72;
+        ctx.lineWidth = 2.2 * sc;
+        ctx.beginPath();
+        ctx.moveTo(s0.x, s0.y);
+        ctx.quadraticCurveTo(cpx, cpy, s1.x, s1.y);
+        ctx.stroke();
+
+        // Flowing photon dot along proved functor
+        const uFlow = t0 + ((t * 0.24) % 1) * (t1 - t0);
+        const fp = qPt(uFlow);
+        ctx.fillStyle = th.cyan;
+        ctx.globalAlpha = 0.95;
+        ctx.beginPath();
+        ctx.arc(fp.x, fp.y, 3.2 * sc, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        const ang = Math.atan2(s1.y - cpy, s1.x - cpx);
+        drawArrowHead(s1.x, s1.y, ang, 10 * sc, th.cyan);
+
+        // Edge label pill
+        ctx.font = `600 ${Math.max(10, Math.round(11 * sc))}px ui-monospace, Menlo, monospace`;
+        const tw = ctx.measureText(e.label).width;
+        ctx.fillStyle = th.card;
+        ctx.beginPath();
+        ctx.roundRect(sm.x - tw * 0.5 - 7, sm.y - 10, tw + 14, 20, 6);
+        ctx.fill();
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = th.muted;
+        ctx.textAlign = "center";
+        ctx.fillText(e.label, sm.x, sm.y + 4);
+      }
+
+      // 2. Frontier dotted beams toward Near's Hypothesis
+      for (const src of [pT, pF]) {
+        ctx.save();
+        ctx.setLineDash([4, 6]);
+        ctx.strokeStyle = bridgeComplete() ? th.emerald : th.muted;
+        ctx.globalAlpha = bridgeComplete() ? 0.8 : 0.35;
+        ctx.lineWidth = 1.6 * sc;
+        ctx.beginPath();
+        ctx.moveTo(src.x, src.y - 34 * sc);
+        ctx.lineTo(pN.x, pN.y + 30 * sc);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 3. THE CENTERPIECE: Missing Diagonal Bridge `ScaleTower ⇢ ForcingFrame`
+      const isClosed = bridgeComplete();
+      const isBridgeHover = hoverTarget && hoverTarget.type === "bridge";
+      const bColor = isClosed ? th.emerald : th.amber;
+      const bStart = { x: pS.x + 76 * sc, y: pS.y - 38 * sc };
+      const bEnd   = { x: pF.x - 76 * sc, y: pF.y + 38 * sc };
+      const bMid   = { x: (bStart.x + bEnd.x) * 0.5, y: (bStart.y + bEnd.y) * 0.5 };
+
+      ctx.save();
+      if (!isClosed) {
+        ctx.setLineDash([10 * sc, 7 * sc]);
+        ctx.lineDashOffset = -t * 34;
+      }
+      ctx.strokeStyle = bColor;
+      ctx.lineWidth = (isBridgeHover ? 4.4 : 3.2) * sc;
+      ctx.shadowColor = bColor;
+      ctx.shadowBlur = isBridgeHover ? 22 : (10 + Math.sin(t * 3.5) * 6);
+      ctx.beginPath();
+      ctx.moveTo(bStart.x, bStart.y);
+      ctx.lineTo(bEnd.x, bEnd.y);
+      ctx.stroke();
+      ctx.restore();
+
+      const bAng = Math.atan2(bEnd.y - bStart.y, bEnd.x - bStart.x);
+      drawArrowHead(bEnd.x, bEnd.y, bAng, 13 * sc, bColor);
+
+      // Center clickable bridge badge
+      const wc = wiredCount();
+      const badgeTitle = isClosed
+        ? "ScaleTower ⟶ ForcingFrame  [VERIFIED]"
+        : `ScaleTower ⇢ ForcingFrame  [${wc}/5 pins · CLICK TO WIRE]`;
+      ctx.font = `700 ${Math.max(11, Math.round(12 * sc))}px ui-monospace, Menlo, monospace`;
+      const bw = ctx.measureText(badgeTitle).width + 26;
+      const bh = 32 * sc;
+      ctx.save();
+      ctx.fillStyle = th.card;
+      ctx.strokeStyle = bColor;
+      ctx.lineWidth = isBridgeHover ? 2.5 : 1.8;
+      ctx.shadowColor = bColor;
+      ctx.shadowBlur = isBridgeHover ? 18 : 10;
+      ctx.beginPath();
+      ctx.roundRect(bMid.x - bw * 0.5, bMid.y - bh * 0.5, bw, bh, 999);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = bColor;
+      ctx.textAlign = "center";
+      ctx.fillText(badgeTitle, bMid.x, bMid.y + 4 * sc);
+
+      hitZones.push({
+        type: "bridge",
+        x: bMid.x - bw * 0.5, y: bMid.y - bh * 0.5, w: bw, h: bh
+      });
+
+      // 4. Red Obstruction Walls (proving where naive paths die!)
+      for (const wall of WALLS) {
+        const wp = pt(wall.x, wall.y);
+        const isH = hoverTarget && hoverTarget.type === "wall" && hoverTarget.id === wall.id;
+        ctx.font = `600 ${Math.max(10, Math.round(10.5 * sc))}px ui-monospace, Menlo, monospace`;
+        const ww = ctx.measureText(wall.name).width + 22;
+        const wh = 26 * sc;
+
+        ctx.save();
+        ctx.fillStyle = th.isLight ? "rgba(225,29,72,0.10)" : "rgba(251,113,133,0.12)";
+        ctx.strokeStyle = th.rose;
+        ctx.lineWidth = isH ? 2.2 : 1.3;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.roundRect(wp.x - ww * 0.5, wp.y - wh * 0.5, ww, wh, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = th.rose;
+        ctx.textAlign = "center";
+        ctx.fillText(wall.name, wp.x, wp.y + 3.5 * sc);
+
+        hitZones.push({
+          type: "wall", id: wall.id,
+          x: wp.x - ww * 0.5, y: wp.y - wh * 0.5, w: ww, h: wh
+        });
+      }
+
+      // 5. Mathematical Object Nodes
+      for (const obj of OBJECTS) {
+        const op = pt(obj.x, obj.y);
+        const isH = hoverTarget && hoverTarget.type === "object" && hoverTarget.id === obj.id;
+        const isFrontier = obj.kind === "frontier";
+        const nw = (isFrontier ? 245 : 210) * sc;
+        const nh = (isFrontier ? 58 : 72) * sc;
+        const accent = isFrontier
+          ? (isClosed ? th.emerald : th.violet)
+          : (obj.id === "scale" || obj.id === "forcing" ? th.cyan : th.violet);
+
+        ctx.save();
+        ctx.fillStyle = th.card;
+        ctx.strokeStyle = isH ? accent : (isFrontier ? accent : th.border);
+        ctx.lineWidth = isH ? 2.4 : 1.5;
+        if (isFrontier) ctx.setLineDash([6, 4]);
+        ctx.shadowColor = isH ? accent : "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = isH ? 18 : 12;
+        ctx.beginPath();
+        ctx.roundRect(op.x - nw * 0.5, op.y - nh * 0.5, nw, nh, 12 * sc);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+
+        // Accent dot
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.arc(op.x - nw * 0.5 + 16 * sc, op.y - 10 * sc, 4.2 * sc, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.textAlign = "left";
+        ctx.fillStyle = th.fg;
+        ctx.font = `700 ${Math.max(12, Math.round(14 * sc))}px ui-sans-serif, -apple-system, sans-serif`;
+        ctx.fillText(obj.name, op.x - nw * 0.5 + 27 * sc, op.y - 5 * sc);
+
+        ctx.fillStyle = th.muted;
+        ctx.font = `500 ${Math.max(10, Math.round(10.5 * sc))}px ui-monospace, Menlo, monospace`;
+        ctx.fillText(obj.sub, op.x - nw * 0.5 + 16 * sc, op.y + 15 * sc);
+
+        if (!isFrontier) {
+          ctx.fillStyle = accent;
+          ctx.font = `600 ${Math.max(9, Math.round(9.5 * sc))}px ui-monospace, Menlo, monospace`;
+          ctx.fillText("CLICK TO ZOOM INSIDE →", op.x - nw * 0.5 + 16 * sc, op.y + 29 * sc);
+        }
+
+        hitZones.push({
+          type: "object", id: obj.id,
+          x: op.x - nw * 0.5, y: op.y - nh * 0.5, w: nw, h: nh
+        });
+      }
+      ctx.textAlign = "left";
+    }
+
+    // =========================================================================
+    // LEVEL 1: PIN-TO-PIN BRIDGE WIRING VIEW (`ScaleTower ⇢ ForcingFrame`)
+    // =========================================================================
+    function renderBridge(W, H, th) {
+      hitZones = [];
+      const padRight = inspector.classList.contains("hidden") ? 0 : 395;
+      const availW = Math.max(460, W - padRight);
+      const centerX = availW * 0.5;
+      const colW = Math.min(285, availW * 0.34);
+      const leftX = Math.max(24, centerX - colW - Math.min(130, availW * 0.14));
+      const rightX = Math.min(availW - colW - 24, centerX + Math.min(130, availW * 0.14));
+      const topY = 96;
+      const rowH = Math.min(86, (H - 170) / BRIDGE_PINS.length);
+
+      // Column headers
+      ctx.textAlign = "left";
+      ctx.fillStyle = th.cyan;
+      ctx.font = "700 13px ui-monospace, Menlo, monospace";
+      ctx.fillText("SOURCE: ScaleTower (scale_reflection.bend)", leftX, topY - 22);
+      ctx.fillStyle = th.violet;
+      ctx.fillText("TARGET: ForcingFrame + Woodin Ω", rightX, topY - 22);
+
+      // Draw wires first
+      BRIDGE_PINS.forEach((pin, i) => {
+        const y = topY + i * rowH + rowH * 0.42;
+        const x1 = leftX + colW;
+        const x2 = rightX;
+        const midX = (x1 + x2) * 0.5;
+        const isSel = selectedPinId === pin.id;
+        const isH = hoverTarget && hoverTarget.type === "pin" && hoverTarget.id === pin.id;
+        const col = pin.wired ? th.emerald : th.amber;
+
+        ctx.save();
+        if (!pin.wired) {
+          ctx.setLineDash([8, 6]);
+          ctx.lineDashOffset = -t * 28;
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = (isSel || isH) ? 3.8 : 2.5;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = (isSel || isH) ? 18 : (pin.wired ? 6 : 12);
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.bezierCurveTo(midX, y, midX, y, x2, y);
+        ctx.stroke();
+        ctx.restore();
+
+        // Animated pulse when freshly wired or flowing
+        if (pin.wired) {
+          const u = ((t * 0.45 + i * 0.2) % 1);
+          const px = x1 + (x2 - x1) * u;
+          ctx.fillStyle = th.emerald;
+          ctx.beginPath();
+          ctx.arc(px, y, 3.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Glowing open socket badge right in the middle of the gap!
+          const lbl = "OPEN PIN · CLICK";
+          ctx.font = "700 10px ui-monospace, Menlo, monospace";
+          const lw = ctx.measureText(lbl).width + 16;
+          ctx.fillStyle = th.card;
+          ctx.strokeStyle = th.amber;
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(midX - lw * 0.5, y - 11, lw, 22, 999);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = th.amber;
+          ctx.textAlign = "center";
+          ctx.fillText(lbl, midX, y + 3.5);
+          ctx.textAlign = "left";
+        }
+
+        // Left source pin card
+        const cardH = Math.min(64, rowH - 14);
+        const cy0 = y - cardH * 0.5;
+        ctx.fillStyle = th.card;
+        ctx.strokeStyle = (isSel || isH) ? col : th.border;
+        ctx.lineWidth = (isSel || isH) ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.roundRect(leftX, cy0, colW, cardH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = th.fg;
+        ctx.font = "600 12px ui-monospace, Menlo, monospace";
+        ctx.fillText(pin.leftName, leftX + 12, cy0 + 23);
+        ctx.fillStyle = th.muted;
+        ctx.font = "10.5px ui-monospace, Menlo, monospace";
+        ctx.fillText(pin.leftType.slice(0, 38), leftX + 12, cy0 + 42);
+
+        // Right target pin card
+        ctx.fillStyle = th.card;
+        ctx.strokeStyle = (isSel || isH) ? col : (pin.wired ? th.border : th.amber);
+        ctx.lineWidth = (isSel || isH) ? 2.2 : (pin.wired ? 1.2 : 1.6);
+        ctx.beginPath();
+        ctx.roundRect(rightX, cy0, colW, cardH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = pin.wired ? th.emerald : th.amber;
+        ctx.font = "700 12px ui-monospace, Menlo, monospace";
+        ctx.fillText((pin.wired ? "✓ " : "○ ") + pin.rightName, rightX + 12, cy0 + 23);
+        ctx.fillStyle = th.muted;
+        ctx.font = "10.5px ui-monospace, Menlo, monospace";
+        ctx.fillText(pin.rightType.slice(0, 38), rightX + 12, cy0 + 42);
+
+        // Connector dots
+        ctx.fillStyle = col;
+        ctx.beginPath(); ctx.arc(x1, y, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(x2, y, 5, 0, Math.PI * 2); ctx.fill();
+
+        // Hit zone spanning entire row (left card + wire + right card)
+        hitZones.push({
+          type: "pin", id: pin.id,
+          x: leftX, y: cy0, w: (rightX + colW) - leftX, h: cardH
+        });
+      });
+    }
+
+    // =========================================================================
+    // LEVEL 1B: OBJECT INTERNAL INVARIANT GEOMETRY VIEWS
+    // =========================================================================
+    function renderObjectGeometry(W, H, th) {
+      hitZones = [];
+      const padRight = inspector.classList.contains("hidden") ? 0 : 395;
+      const availW = Math.max(440, W - padRight);
+      const cx = availW * 0.5;
+      const cy = H * 0.52;
+
+      if (activeObjectId === "scale") {
+        // Live ScaleTower spectral gap curves: K4 RG (9/4) vs q=163 floor vs Barrier 3 red cliff
+        const px = 64, py = 110, pw = availW - 128, ph = H - 220;
+        ctx.fillStyle = th.card;
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(px, py, pw, ph, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = th.fg;
+        ctx.font = "700 14px ui-monospace, Menlo, monospace";
+        ctx.fillText(`ScaleTower Spectral Gap Horizon  [zoom_tower(T, s = ${zoomShift})]`, px + 20, py + 30);
+
+        // Zoom selector chips
+        for (let s = 0; s <= 5; s++) {
+          const bx = px + pw - 230 + s * 35;
+          const by = py + 14;
+          const active = zoomShift === s;
+          ctx.fillStyle = active ? th.cyan : th.bg;
+          ctx.strokeStyle = active ? th.cyan : th.border;
+          ctx.beginPath();
+          ctx.roundRect(bx, by, 28, 22, 6);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = active ? "#04101d" : th.muted;
+          ctx.font = "700 11px ui-monospace, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText("s=" + s, bx + 14, by + 15);
+          hitZones.push({ type: "zoom", val: s, x: bx, y: by, w: 28, h: 22 });
+        }
+        ctx.textAlign = "left";
+
+        const gx = px + 46, gy = py + 62, gw = pw - 80, gh = ph - 115;
+        // Axes
+        ctx.strokeStyle = th.border;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy); ctx.lineTo(gx, gy + gh); ctx.lineTo(gx + gw, gy + gh);
+        ctx.stroke();
+
+        // Uniform Continuum Gap Floor μ0 = 0.25 (dashed cyan line)
+        const floorY = gy + gh - (0.25 / 2.5) * gh;
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = th.cyan;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(gx, floorY); ctx.lineTo(gx + gw, floorY); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = th.cyan;
+        ctx.font = "11px ui-monospace, Menlo, monospace";
+        ctx.fillText("Uniform Continuum Floor μ0 > 0 (IsScaleReflecting)", gx + 10, floorY - 6);
+
+        // Plot 3 curves over k = 0..10 (zoomed by s!)
+        const curves = [
+          { name: "K4 RG Fixed Point (9/4 = 2.25)", col: th.emerald, fn: k => 2.25 },
+          { name: "q=163 Constant-Degree Tower (≥ 1/4)", col: th.cyan, fn: k => 0.42 + 0.14 * Math.exp(-(k+zoomShift)*0.25) },
+          { name: "WALL: Barrier 3 Vanishing 1/(k+s+1) → 0", col: th.rose, fn: k => 1.0 / (k + zoomShift + 1) }
+        ];
+        curves.forEach((c, ci) => {
+          ctx.strokeStyle = c.col;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          for (let k = 0; k <= 10; k++) {
+            const x = gx + (k / 10) * gw;
+            const y = gy + gh - (c.fn(k) / 2.5) * gh;
+            if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          for (let k = 0; k <= 10; k++) {
+            const x = gx + (k / 10) * gw;
+            const y = gy + gh - (c.fn(k) / 2.5) * gh;
+            ctx.fillStyle = c.col;
+            ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+            if (ci === 0) {
+              ctx.fillStyle = th.muted;
+              ctx.font = "10px ui-monospace, Menlo, monospace";
+              ctx.textAlign = "center";
+              ctx.fillText("k=" + (k + zoomShift), x, gy + gh + 16);
+              ctx.textAlign = "left";
+            }
+          }
+          // Legend
+          ctx.fillStyle = c.col;
+          ctx.font = "600 11px ui-monospace, Menlo, monospace";
+          ctx.fillText("■ " + c.name, gx + 10, gy + 14 + ci * 18);
+        });
+      } else if (activeObjectId === "forcing") {
+        // Live SplitPoset Kripke vs Boolean (¬¬) Separation Tree
+        const rPt = { x: cx, y: cy - 115 };
+        const lPt = { x: cx - 150, y: cy + 55 };
+        const riPt = { x: cx + 150, y: cy + 55 };
+
+        // Edges
+        ctx.strokeStyle = th.border;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(rPt.x, rPt.y); ctx.lineTo(lPt.x, lPt.y); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(rPt.x, rPt.y); ctx.lineTo(riPt.x, riPt.y); ctx.stroke();
+
+        // ¬¬ Boolean density arc connecting Left & Right back to Root
+        ctx.save();
+        ctx.setLineDash([7, 5]);
+        ctx.strokeStyle = th.emerald;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(lPt.x, lPt.y + 42);
+        ctx.quadraticCurveTo(cx, cy + 145, riPt.x, riPt.y + 42);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = th.emerald;
+        ctx.font = "600 11px ui-monospace, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText("Lawvere-Tierney ¬¬ density: dense cover {Left, Right} forces Root ⊩_B (G ∨ ¬G)", cx, cy + 132);
+
+        const nodes = [
+          { id: "Root",  pt: rPt,  title: "Root",  sub: "⊮ G · ⊮ ¬G · ⊩_B (G∨¬G)", col: th.amber },
+          { id: "Left",  pt: lPt,  title: "Left",  sub: "⊩ G · ⊩_B G",              col: th.cyan },
+          { id: "Right", pt: riPt, title: "Right", sub: "⊩ ¬G · ⊩_B ¬G",            col: th.violet }
+        ];
+        for (const n of nodes) {
+          const active = activeForcingCond === n.id;
+          ctx.save();
+          ctx.fillStyle = th.card;
+          ctx.strokeStyle = active ? n.col : th.border;
+          ctx.lineWidth = active ? 3 : 1.5;
+          ctx.shadowColor = active ? n.col : "transparent";
+          ctx.shadowBlur = active ? 20 : 0;
+          ctx.beginPath();
+          ctx.roundRect(n.pt.x - 105, n.pt.y - 34, 210, 68, 12);
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = n.col;
+          ctx.font = "700 14px ui-monospace, Menlo, monospace";
+          ctx.fillText(n.title, n.pt.x, n.pt.y - 4);
+          ctx.fillStyle = th.muted;
+          ctx.font = "11px ui-monospace, Menlo, monospace";
+          ctx.fillText(n.sub, n.pt.x, n.pt.y + 18);
+
+          hitZones.push({ type: "cond", id: n.id, x: n.pt.x - 105, y: n.pt.y - 34, w: 210, h: 68 });
+        }
+
+        // Live truth readout box at bottom
+        const kG = activeForcingCond === "Left";
+        const kOr = activeForcingCond !== "Root";
+        const bOr = true;
+        ctx.fillStyle = th.fg;
+        ctx.font = "600 12px ui-monospace, Menlo, monospace";
+        ctx.fillText(
+          `Active condition [${activeForcingCond}]:  Kripke(G∨¬G)=${kOr ? "TRUE" : "FALSE"}   |   Boolean ¬¬(G∨¬G)=${bOr ? "TRUE" : "FALSE"}   |   Kripke(G)=${kG ? "TRUE" : "FALSE"}`,
+          cx, cy + 175
+        );
+        ctx.textAlign = "left";
+      } else if (activeObjectId === "hurwitz") {
+        // Live Hurwitz Wilson Plaquette Loop showing exact non-closing holonomy gap W != W*
+        const r = Math.min(availW, H) * 0.24;
+        const pts = [
+          { x: cx - r, y: cy - r * 0.55, lbl: "Start (1,0,0,0)", col: th.emerald },
+          { x: cx + r, y: cy - r * 0.55, lbl: "P3 = (0,1,1,1)  N=3", col: th.cyan },
+          { x: cx + r, y: cy + r * 0.55, lbl: "P3·P5 = (-2,1,3,-1)  N=15", col: th.violet },
+          { x: cx - r, y: cy + r * 0.55, lbl: "P3·P5·P3*  N=45", col: th.amber }
+        ];
+        const endPt = { x: cx - r + 52, y: cy - r * 0.55 + 48 }; // does NOT return to Start!
+
+        const edges = [
+          [pts[0], pts[1], "× P3 (involution)", th.cyan],
+          [pts[1], pts[2], "× P5 (4-cycle)", th.violet],
+          [pts[2], pts[3], "× P3*", th.amber],
+          [pts[3], endPt,  "× P5*", th.rose]
+        ];
+        for (const [a, b, lbl, col] of edges) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          drawArrowHead(b.x, b.y, Math.atan2(b.y - a.y, b.x - a.x), 11, col);
+          ctx.fillStyle = col;
+          ctx.font = "600 11px ui-monospace, Menlo, monospace";
+          ctx.textAlign = "center";
+          ctx.fillText(lbl, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5 - 10);
+        }
+
+        // Red holonomy gap vector between Start and End!
+        ctx.save();
+        ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = th.rose;
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(endPt.x, endPt.y); ctx.stroke();
+        ctx.restore();
+
+        for (const p of pts) {
+          ctx.fillStyle = p.col;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = th.fg;
+          ctx.font = "600 11px ui-monospace, Menlo, monospace";
+          ctx.fillText(p.lbl, p.x, p.y - 16);
+        }
+        ctx.fillStyle = th.rose;
+        ctx.beginPath(); ctx.arc(endPt.x, endPt.y, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText("W = (-1, -8i, -4j, +12k)  ≠  W*", endPt.x + 115, endPt.y + 4);
+        ctx.fillStyle = th.muted;
+        ctx.fillText("Exact Holonomy Obstruction: N(W) = 225, W - W* = (0, -16i, -8j, +24k)", cx, cy + r + 52);
+        ctx.textAlign = "left";
+      } else {
+        // FullTopos Yoneda Embedding & Lawvere Diagonal Wall
+        ctx.textAlign = "center";
+        ctx.fillStyle = th.cyan;
+        ctx.font = "700 15px ui-monospace, Menlo, monospace";
+        ctx.fillText("Yoneda Full & Faithful Embedding:  EquiCat  ↪  Setoid^op  →  FullTopos (Ω)", cx, cy - 110);
+
+        const boxes = [
+          { x: cx - 190, y: cy, w: 170, h: 74, title: "EquiCat / SmallCat", sub: "Hom(A, B)", col: th.cyan },
+          { x: cx + 20,  y: cy, w: 170, h: 74, title: "Presheaves", sub: "Setoid^C^op", col: th.violet },
+          { x: cx + 225, y: cy, w: 155, h: 74, title: "Heyting Ω", sub: "PropSetoid", col: th.emerald }
+        ];
+        for (const b of boxes) {
+          ctx.fillStyle = th.card;
+          ctx.strokeStyle = b.col;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(b.x - b.w * 0.5, b.y - b.h * 0.5, b.w, b.h, 12);
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = b.col;
+          ctx.font = "700 13px ui-monospace, Menlo, monospace";
+          ctx.fillText(b.title, b.x, b.y - 4);
+          ctx.fillStyle = th.muted;
+          ctx.font = "11px ui-monospace, Menlo, monospace";
+          ctx.fillText(b.sub, b.x, b.y + 18);
+        }
+        ctx.strokeStyle = th.rose;
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx - 240, cy + 90); ctx.lineTo(cx + 260, cy + 90); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = th.rose;
+        ctx.font = "600 12px ui-monospace, Menlo, monospace";
+        ctx.fillText("RED WALL (Lawvere / Russell): No surjection A → (A → Ω) — flat self-containment impossible", cx, cy + 118);
+        ctx.textAlign = "left";
+      }
+    }
+
+    // =========================================================================
+    // Main Render Loop
+    // =========================================================================
+    function render() {
+      const rect = canvas.getBoundingClientRect();
+      const W = rect.width;
+      const H = rect.height;
+      const th = getTheme();
+
+      camX += (targetCamX - camX) * 0.14;
+      camY += (targetCamY - camY) * 0.14;
+      camScale += (targetCamScale - camScale) * 0.14;
+
+      drawDotGrid(W, H, th);
+      if (viewMode === "macro") renderMacro(W, H, th);
+      else if (viewMode === "bridge") renderBridge(W, H, th);
+      else renderObjectGeometry(W, H, th);
+    }
+
+    let lastTs = 0;
+    function loop(ts) {
+      const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+      lastTs = ts;
+      t += dt;
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    // =========================================================================
+    // Pointer Hit-Testing & Pan/Zoom
+    // =========================================================================
+    function hitAt(mx, my) {
+      for (let i = hitZones.length - 1; i >= 0; i--) {
+        const z = hitZones[i];
+        if (mx >= z.x && mx <= z.x + z.w && my >= z.y && my <= z.y + z.h) return z;
+      }
+      return null;
+    }
+
+    canvas.addEventListener("pointerdown", e => {
+      dragging = true; moved = false;
+      dragStartX = e.clientX; dragStartY = e.clientY;
+    });
+    canvas.addEventListener("pointermove", e => {
+      const rect = canvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      if (dragging && viewMode === "macro") {
+        const dx = e.clientX - dragStartX;
+        const dy = e.clientY - dragStartY;
+        if (Math.hypot(dx, dy) > 4) moved = true;
+        targetCamX += dx; targetCamY += dy;
+        dragStartX = e.clientX; dragStartY = e.clientY;
+      }
+      hoverTarget = hitAt(mx, my);
+      canvas.style.cursor = hoverTarget ? "pointer" : (viewMode === "macro" ? "grab" : "default");
+    });
+    canvas.addEventListener("pointerup", e => {
+      dragging = false;
+      if (moved) return;
+      const rect = canvas.getBoundingClientRect();
+      const hit = hitAt(e.clientX - rect.left, e.clientY - rect.top);
+      if (!hit) return;
+
+      if (hit.type === "bridge") {
+        viewMode = "bridge";
+        selectedPinId = null;
+        closeInspector();
+        syncHeaderUI();
+        // Auto-open the first unwired pin so the user immediately sees the nasty obligation!
+        const firstOpen = BRIDGE_PINS.find(p => !p.wired);
+        if (firstOpen) openPinInspector(firstOpen);
+      } else if (hit.type === "wall") {
+        const w = WALLS.find(x => x.id === hit.id);
+        if (w) openWallInspector(w);
+      } else if (hit.type === "object") {
+        const obj = OBJECTS.find(x => x.id === hit.id);
+        if (!obj) return;
+        if (obj.kind === "frontier") {
+          openObjectInspector(obj);
+        } else {
+          viewMode = "object";
+          activeObjectId = obj.id;
+          syncHeaderUI();
+          openObjectInspector(obj);
+        }
+      } else if (hit.type === "pin") {
+        const p = BRIDGE_PINS.find(x => x.id === hit.id);
+        if (p) openPinInspector(p);
+      } else if (hit.type === "zoom") {
+        zoomShift = hit.val;
+      } else if (hit.type === "cond") {
+        activeForcingCond = hit.id;
+      }
+    });
+    canvas.addEventListener("wheel", e => {
+      if (viewMode !== "macro") return;
+      e.preventDefault();
+      targetCamScale = Math.max(0.65, Math.min(1.85, targetCamScale - e.deltaY * 0.001));
+    }, { passive: false });
+
+    window.addEventListener("themechange", () => { syncHeaderUI(); render(); });
+
+    syncHeaderUI();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
