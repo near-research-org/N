@@ -1,9 +1,9 @@
 import Base
-import ../categories/rationals.bend as B
-import ../categories/polynomials.bend as R
-import ../categories/naturals.bend as N
-import ../categories/wallets.bend as W
-import ../categories/padic_valuations.bend as PV
+import ../kernel/rationals.bend as B
+import ../kernel/polynomials.bend as R
+import ../kernel/naturals.bend as N
+import ../stdlib/wallets.bend as W
+import ../stdlib/padic_valuations.bend as PV
 
 # ============================================================================
 # Theory of N (`ToN`) — GRH/RH Compressed Proof, Module 2:
@@ -11,7 +11,7 @@ import ../categories/padic_valuations.bend as PV
 # (`riemann/GridAndKummerWalk.bend`)
 #
 # 100% pure, terminating, postulate-free constructive Bend 2 built directly
-# on `categories/` (total, decidably verified, zero classical postulates).
+# on `kernel/` and `stdlib/` (total, decidably verified, zero classical postulates).
 #
 # Proves the discrete/combinatorial core of Theorem C (`New/Exchange`,
 # `New/Rows/RowVolume`, `New/Lift/{SafeMoves,CutExponentBounds,FewLowJumps}`,
@@ -28,7 +28,7 @@ import ../categories/padic_valuations.bend as PV
 #   3. Tested Clearing Denominator & Congruence Budget Bridge
 #      (`congruence_clearing_budget`, `ultrametric_twist_extraction`,
 #      `ultrametric_twist_extraction_normalized`) built directly on
-#      `categories/padic_valuations.bend`.
+#      `stdlib/padic_valuations.bend`.
 #   4. Concrete non-vacuity checks: `2 x 2` (4 turns) and `3 x 3` (9 turns)
 #      grid exchanges, Kummer-chart walk at `p = 5`, tested clearing budget
 #      at `D = 12, a = 2, b = 3` (`M = 2`), and ultrametric twist extraction.

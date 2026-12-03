@@ -1,44 +1,80 @@
 import Base
-import ./kernel.bend as K
-import ./categories/rationals.bend as B
-import ./categories/naturals.bend as N
-import ./categories/equidynamics.bend as EC
-import ./categories/compass.bend as Cmp
-import ./categories/shells.bend as S
-import ./categories/mitosis.bend as M
-import ./categories/graphs.bend as Gr
-import ./categories/spacetime.bend as ST
-import ./categories/solids.bend as Sol
-import ./categories/curvature_flow.bend as CF
-import ./categories/scales.bend as Sc
-import ./categories/hurwitz.bend as H
-import ./categories/cells.bend as Ce
-import ./categories/spacetime_coupling.bend as STC
-import ./categories/rg_fixed_point.bend as RG
+import ./kernel/ToN.bend as ToN
+import ./kernel/rationals.bend as B
+import ./kernel/naturals.bend as N
+import ./kernel/equidynamics.bend as EC
+import ./kernel/topos_core.bend as Topos
+import ./kernel/shells.bend as S
+import ./kernel/mitosis.bend as M
+import ./kernel/graphs.bend as Gr
+import ./kernel/spacetime.bend as ST
+import ./kernel/scales.bend as Sc
+import ./kernel/hurwitz.bend as H
+import ./kernel/cells.bend as Ce
+import ./kernel/curvature_fta.bend as CFTA
+import ./kernel/spacetime_coupling.bend as STC
+import ./kernel/rg_fixed_point.bend as RG
+import ./kernel/rotation_maps.bend as RM
+import ./kernel/const_degree_tower.bend as CDT
+import ./kernel/unification.bend as Uni
+import ./stdlib/compass.bend as Cmp
+import ./stdlib/solids.bend as Sol
+import ./stdlib/curvature_flow.bend as CF
 
 # ============================================================================
 # Near's Hypothesis — The Fundamental Conjecture of N (`nears_hypothesis.bend`)
 #
 # Guiding Thesis: "N is all that there is from all that there can be."
 #
-# Pure zero-axiom Bend 2 formalization sitting strictly ABOVE `kernel.bend`:
+# Pure zero-axiom Bend 2 formalization sitting strictly ABOVE `kernel/ToN.bend`:
 #   - ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, ZERO Classical, mandatory
 #     termination (`bend nears_hypothesis.bend --check-only` -> `All terms check.`).
-#   - Separates what is ALREADY PROVED in `kernel.bend` (`ProvenFoundationCore`)
+#   - Separates what is ALREADY PROVED in `kernel/ToN.bend` (`ProvenFoundationCore`,
+#     including the unconditional `FundamentalTheoremOfN` and graduated Slots 1–3)
 #     from the exact OPEN CLAUSES (`OpenConjectureCore`) required to promote
-#     `FundamentalConjectureOfN` into the `FundamentalTheoremOfN`.
+#     `FundamentalConjectureOfN` into the full maximality theorem.
 #   - Provides constructive anti-vacuity countermodels (`ConjectureAntiVacuity`)
 #     proving the conjecture is nontrivial, plus the universal `LadderBridge`
 #     ratchet (`nears_ladder_apply`, `conjecture_ratchet_discharge`) so every
-#     newly proved clause graduates permanently down into `kernel.bend`.
+#     newly proved clause graduates permanently down into `kernel/`.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
-# 1. Proven Foundation Core (Discharged at 0 Axioms from `kernel.bend`)
+# 1. Proven Foundation Core (Discharged at 0 Axioms from `kernel/ToN.bend`)
 # ----------------------------------------------------------------------------
 
+# Exact specification of an unboundedly growing, fixed-degree continuum gap tower.
+type ConstantDegreeContinuumTower is Type:
+  ConstantDegreeContinuumTower{
+    tower: Sc.ScaleTower,
+    vertex_count: Nat -> Nat,
+    const_degree: Nat,
+    degree_pos: N.NatLe(1n, const_degree),
+    size_unbounded: @+k: Nat -> N.NatLt(k, vertex_count(k)),
+    uniform_gap: Sc.HasUniformContinuumGap(tower)
+  }
+
+def ConstantDegreeContinuumTower.tower(cd: ConstantDegreeContinuumTower) -> Sc.ScaleTower:
+  ConstantDegreeContinuumTower{tower, _, _, _, _, _} = cd
+  tower
+
+def constant_degree_tower_of_cert(c: CDT.ConstDegreeTowerCert) -> ConstantDegreeContinuumTower:
+  CDT.MkConstDegreeTowerCert{tg, deg, hdeg, _, hsz, _, _, st, _, hug} = c
+  ConstantDegreeContinuumTower{
+    st,
+    +k => RM.RotGraph.n(tg(k)),
+    deg,
+    hdeg,
+    hsz,
+    hug
+  }
+
+def ton_constant_degree_continuum_tower() -> ConstantDegreeContinuumTower:
+  constant_degree_tower_of_cert(ToN.ton_const_degree_continuum_tower())
+
 # Every field in `ProvenFoundationCore` is ALREADY CONSTRUCTIVELY PROVED
-# inside `kernel.bend` with zero axioms.
+# inside `kernel/ToN.bend` (and `stdlib/curvature_flow.bend` / `stdlib/compass.bend`)
+# with zero axioms.
 type ProvenFoundationCore is Type:
   ProvenFoundationCore{
     # Pillar A: Constructive Fundamental Theorem of Arithmetic on positive naturals
@@ -81,11 +117,29 @@ type ProvenFoundationCore is Type:
       Sc.HasUniformContinuumGap(RG.k4_rg_tower(r, hr)),
 
     # Pillar F: Omega-Complete Limit Consistency (`H_omega` does not derive False)
-    omega_consistent: B.Not(Cmp.Derives(0n, Cmp.BAtom{False{}}))
+    omega_consistent: B.Not(Cmp.Derives(0n, Cmp.BAtom{False{}})),
+
+    # Graduated Slot 1 (`kernel/topos_core.bend`): Lawvere ETCS Elementary Topos + Unique NNO
+    etcs_universality: Topos.ElementaryToposNNO<Topos.SetoidCat()>,
+
+    # Graduated Slot 2 (`kernel/curvature_fta.bend`): Universal Curvature-Flow FTA
+    universal_curvature_fta: @+gr: Gr.Graph ->
+      CFTA.is_curv_prime(~CFTA.is_neg_forman_1d, CFTA.ricci_prime_of(~CFTA.is_neg_forman_1d, gr)),
+
+    # Graduated Slot 3 (`kernel/const_degree_tower.bend`): Unboundedly growing
+    # constant-degree uniform continuum gap tower (`q = 163`)
+    const_degree_continuum_gap: ConstantDegreeContinuumTower,
+
+    # Full unconditional `FundamentalTheoremOfN` discharged at 0 axioms in `kernel/ToN.bend`
+    fundamental_theorem_of_N: Uni.FundamentalTheoremOfN<CDT.ConstDegreeTowerCert>
   }
 
+def ProvenFoundationCore.const_degree_continuum_gap(pf: ProvenFoundationCore) -> ConstantDegreeContinuumTower:
+  ProvenFoundationCore{_, _, _, _, _, _, _, _, _, _, _, _, _, cd, _} = pf
+  cd
+
 # Constructive zero-axiom witness populating `ProvenFoundationCore` directly
-# from the verified islands stitched into `kernel.bend`.
+# from the verified islands stitched into `kernel/ToN.bend`.
 def proven_foundation_core() -> ProvenFoundationCore:
   ProvenFoundationCore{
     +n => N.nat_factorize(1n+n, B.ExIntro{n, {==}}),
@@ -98,7 +152,11 @@ def proven_foundation_core() -> ProvenFoundationCore:
     +d => +g0 => +x => +y => hsub => hne => STC.async_desync_catalyzes_fusion(d, g0, x, y, hsub, hne),
     STC.hurwitz_T3_core_tower_has_continuum_gap(),
     +r => +hr => RG.k4_rg_has_uniform_gap(r, hr),
-    Cmp.h_omega_consistent()
+    Cmp.h_omega_consistent(),
+    Topos.ton_etcs_topos_nno(),
+    +gr => CFTA.forman_1d_terminates_prime(gr),
+    ton_constant_degree_continuum_tower(),
+    ToN.ton_fundamental_theorem_of_N()
   }
 
 # ----------------------------------------------------------------------------
@@ -107,7 +165,7 @@ def proven_foundation_core() -> ProvenFoundationCore:
 
 # Proves the conjecture surface is strictly nontrivial: naive alternatives
 # (1-category fusion without 2-cells, dimension 6, additive hierarchical scaling,
-# and vanishing finite-gap towers) are all constructively refuted in `kernel.bend`.
+# and vanishing finite-gap towers) are all constructively refuted in `kernel/ToN.bend`.
 type ConjectureAntiVacuity is Type:
   ConjectureAntiVacuity{
     # Guard 1: Without 2-cell naturality squares, coupled K_4 CANNOT fuse at any coupling `s > 0`
@@ -147,17 +205,6 @@ type CandidateStructure is Type:
     all_finite_gaps: Sc.HasAllFiniteGaps(tower)
   }
 
-# Exact specification of an unboundedly growing, fixed-degree continuum gap tower.
-type ConstantDegreeContinuumTower is Type:
-  ConstantDegreeContinuumTower{
-    tower: Sc.ScaleTower,
-    vertex_count: Nat -> Nat,
-    const_degree: Nat,
-    degree_pos: N.NatLe(1n, const_degree),
-    size_unbounded: @+k: Nat -> N.NatLt(k, vertex_count(k)),
-    uniform_gap: Sc.HasUniformContinuumGap(tower)
-  }
-
 # Exact statement of 4D Hurwitz quaternion sphere square-root cancellation
 # (`a0^2 + q^2*(b1^2 + b2^2 + b3^2) = p^L` yielding `lambda^2 <= 4*p` for all primes `q`).
 type HurwitzAllQRamanujanClaim is Type:
@@ -168,22 +215,11 @@ type HurwitzAllQRamanujanClaim is Type:
     uniform_ramanujan_gap: Sc.HasUniformContinuumGap(lps_tower)
   }
 
-# The exact remaining OPEN CLAUSES of Near's Hypothesis.
-# Each slot is a concrete mathematical proposition waiting to be discharged
-# constructively into `kernel.bend` via the one-way ratchet.
-type OpenConjectureCore<-ETCSUniv: Type, -CurvFTA: Type, -Bridge2D: Type, -Maximality: Type> is Type:
+# The exact remaining OPEN CLAUSES of Near's Hypothesis (Slots 1–3 have graduated
+# into `ProvenFoundationCore`). Each slot is a concrete mathematical proposition
+# waiting to be discharged constructively via the one-way ratchet.
+type OpenConjectureCore<-Bridge2D: Type, -Maximality: Type> is Type:
   OpenConjectureCore{
-    # Slot 1 (graduating via `topos_core.bend`): Lawvere ETCS + NNO universality inside N
-    etcs_universality: ETCSUniv,
-
-    # Slot 2 (graduating via `curvature_fta.bend`): Universal isomorphism-invariant
-    # curvature-flow prime factorization + discrete Lichnerowicz bridge
-    universal_curvature_fta: CurvFTA,
-
-    # Slot 3 (graduating via the 5-file pure-Q Zig-Zag pipeline):
-    # Unboundedly growing constant-degree uniform continuum gap tower
-    const_degree_continuum_gap: ConstantDegreeContinuumTower,
-
     # Slot 4 (open): General 2-cell Forman-Bochner curvature -> spectral gap bridge
     general_2cell_spectral_bridge: Bridge2D,
 
@@ -199,40 +235,33 @@ type OpenConjectureCore<-ETCSUniv: Type, -CurvFTA: Type, -Bridge2D: Type, -Maxim
 # **THE FUNDAMENTAL CONJECTURE OF N (Near's Hypothesis v2)**
 #
 # Combines:
-#   1. The already-proved zero-axiom foundation (`ProvenFoundationCore`),
+#   1. The already-proved zero-axiom foundation (`ProvenFoundationCore`, including
+#      the unconditional `FundamentalTheoremOfN` and graduated Slots 1–3),
 #   2. The already-proved anti-vacuity countermodels (`ConjectureAntiVacuity`),
 #   3. The explicit open conjecture clauses (`OpenConjectureCore`).
-#
-# Promoting `FundamentalConjectureOfN` to `FundamentalTheoremOfN` consists
-# strictly of constructing a zero-axiom inhabitant of `OpenConjectureCore`
-# by graduating each slot down into `kernel.bend`.
-type FundamentalConjectureOfN<-ETCSUniv: Type, -CurvFTA: Type, -Bridge2D: Type, -Maximality: Type> is Type:
+type FundamentalConjectureOfN<-Bridge2D: Type, -Maximality: Type> is Type:
   FundamentalConjectureOfN{
     proven_core: ProvenFoundationCore,
     anti_vacuity: ConjectureAntiVacuity,
-    open_clauses: OpenConjectureCore<ETCSUniv, CurvFTA, Bridge2D, Maximality>
+    open_clauses: OpenConjectureCore<Bridge2D, Maximality>
   }
 
 # ----------------------------------------------------------------------------
 # 4. Zero-Axiom Conjecture Mechanics: Projections, Ratchet & `LadderBridge`
 # ----------------------------------------------------------------------------
 
-# Any inhabitant of `FundamentalConjectureOfN` immediately yields a constructive
-# unbounded constant-degree continuum gap tower with strictly positive gap at every scale `k`.
+# Unconditional projection off `proven_foundation_core()`: an unbounded
+# constant-degree continuum gap tower with strictly positive gap at every scale `k`.
+def proven_const_degree_gap() -> ConstantDegreeContinuumTower:
+  ProvenFoundationCore.const_degree_continuum_gap(proven_foundation_core())
+
 def conjecture_implies_const_degree_gap(
-  -ETCSUniv: Type,
-  -CurvFTA: Type,
   -Bridge2D: Type,
   -Maximality: Type,
-  hN: FundamentalConjectureOfN<ETCSUniv, CurvFTA, Bridge2D, Maximality>
+  hN: FundamentalConjectureOfN<Bridge2D, Maximality>
 ) -> ConstantDegreeContinuumTower:
-  FundamentalConjectureOfN{_, _, open_clauses} = hN
-  OpenConjectureCore{_, _, cd_tower, _, _, _} = open_clauses
-  cd_tower
-
-def ConstantDegreeContinuumTower.tower(cd: ConstantDegreeContinuumTower) -> Sc.ScaleTower:
-  ConstantDegreeContinuumTower{tower, _, _, _, _, _} = cd
-  tower
+  FundamentalConjectureOfN{proven_core, _, _} = hN
+  ProvenFoundationCore.const_degree_continuum_gap(proven_core)
 
 def ugap_implies_scale_nonzero.go(
   +gk: B.Q,
@@ -251,29 +280,30 @@ def conjecture_const_degree_scale_nonzero.go(
   B.ExIntro{+mu0, hAll} = ugap
   ugap_implies_scale_nonzero.go(Sc.ScaleTower.gap(tower, k), mu0, hAll(k))
 
+def proven_const_degree_scale_nonzero(
+  +k: Nat
+) -> B.Not(B.Q.eq(Sc.ScaleTower.gap(ConstantDegreeContinuumTower.tower(proven_const_degree_gap()), k), B.Q.zero())):
+  conjecture_const_degree_scale_nonzero.go(proven_const_degree_gap(), k)
+
 def conjecture_implies_const_degree_scale_nonzero(
-  -ETCSUniv: Type,
-  -CurvFTA: Type,
   -Bridge2D: Type,
   -Maximality: Type,
-  hN: FundamentalConjectureOfN<ETCSUniv, CurvFTA, Bridge2D, Maximality>,
+  hN: FundamentalConjectureOfN<Bridge2D, Maximality>,
   +k: Nat
-) -> B.Not(B.Q.eq(Sc.ScaleTower.gap(ConstantDegreeContinuumTower.tower(conjecture_implies_const_degree_gap(ETCSUniv, CurvFTA, Bridge2D, Maximality, hN)), k), B.Q.zero())):
+) -> B.Not(B.Q.eq(Sc.ScaleTower.gap(ConstantDegreeContinuumTower.tower(conjecture_implies_const_degree_gap(Bridge2D, Maximality, hN)), k), B.Q.zero())):
   conjecture_const_degree_scale_nonzero.go(
-    conjecture_implies_const_degree_gap(ETCSUniv, CurvFTA, Bridge2D, Maximality, hN),
+    conjecture_implies_const_degree_gap(Bridge2D, Maximality, hN),
     k)
 
 # **One-Way Ratchet Constructor**:
 # Given a zero-axiom proof of the remaining open clauses, automatically assembles
-# the full `FundamentalConjectureOfN` (promoting it to a theorem) by pairing it
-# with the already-certified `proven_foundation_core()` and `conjecture_anti_vacuity()`.
+# the full `FundamentalConjectureOfN` by pairing it with the already-certified
+# `proven_foundation_core()` and `conjecture_anti_vacuity()`.
 def promote_to_fundamental_theorem(
-  -ETCSUniv: Type,
-  -CurvFTA: Type,
   -Bridge2D: Type,
   -Maximality: Type,
-  hOpen: OpenConjectureCore<ETCSUniv, CurvFTA, Bridge2D, Maximality>
-) -> FundamentalConjectureOfN<ETCSUniv, CurvFTA, Bridge2D, Maximality>:
+  hOpen: OpenConjectureCore<Bridge2D, Maximality>
+) -> FundamentalConjectureOfN<Bridge2D, Maximality>:
   FundamentalConjectureOfN{
     proven_foundation_core(),
     conjecture_anti_vacuity(),
@@ -283,19 +313,17 @@ def promote_to_fundamental_theorem(
 # **Universal Downstream Conjecture Plug (`NearsLadderBridge`)**:
 # Every downstream target (Yang-Mills, prime coupling, complexity, geometry)
 # plugs into `FundamentalConjectureOfN` via `Sc.LadderBridge` without modifying
-# `kernel.bend`.
+# `kernel/ToN.bend`.
 def nears_ladder_apply(
-  -ETCSUniv: Type,
-  -CurvFTA: Type,
   -Bridge2D: Type,
   -Maximality: Type,
   -TopRung: Type,
   -TargetRung: Type,
-  bridge: Sc.LadderBridge<FundamentalConjectureOfN<ETCSUniv, CurvFTA, Bridge2D, Maximality>, TopRung, TargetRung>,
-  hN: FundamentalConjectureOfN<ETCSUniv, CurvFTA, Bridge2D, Maximality>
+  bridge: Sc.LadderBridge<FundamentalConjectureOfN<Bridge2D, Maximality>, TopRung, TargetRung>,
+  hN: FundamentalConjectureOfN<Bridge2D, Maximality>
 ) -> TargetRung:
   Sc.ladder_compose(
-    FundamentalConjectureOfN<ETCSUniv, CurvFTA, Bridge2D, Maximality>,
+    FundamentalConjectureOfN<Bridge2D, Maximality>,
     TopRung,
     TargetRung,
     bridge,

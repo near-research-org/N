@@ -1,10 +1,10 @@
 import Base
-import ../categories/rationals.bend as B
-import ../categories/polynomials.bend as R
-import ../categories/naturals.bend as N
-import ../categories/vectors.bend as V
-import ../categories/wallets.bend as W
-import ../categories/padic_valuations.bend as PV
+import ../kernel/rationals.bend as B
+import ../kernel/polynomials.bend as R
+import ../kernel/naturals.bend as N
+import ../kernel/vectors.bend as V
+import ../stdlib/wallets.bend as W
+import ../stdlib/padic_valuations.bend as PV
 import ./WalletSqueeze.bend as WS
 
 # ============================================================================
@@ -13,7 +13,7 @@ import ./WalletSqueeze.bend as WS
 # Ultrametric Jet Integrality & Multi-Equation Behrend Sphere Avoidance
 # (`riemann/PrimeGainNormalization.bend`)
 #
-# 100% pure, terminating, zero-axiom Bend 2 built directly on `categories/`:
+# 100% pure, terminating, zero-axiom Bend 2 built directly on `kernel/` and `stdlib/`:
 # ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, ZERO Classical.
 #
 # Proves constructively:
@@ -393,10 +393,10 @@ def ultrametric_jet_combination_integral(+p: Nat, +hp: N.IsPrime(p), +xs: List<&
             B.Q.eq_refl(B.Q.one()), hx)))
       +hih = ultrametric_jet_combination_integral(p, hp, rest, hrest)
       B.Q.le_trans(PV.q_padic_norm(p, B.Q.add(B.Q.mul(w, x), PV.wq_weighted_sum(rest))),
-        PV.q_max(PV.q_padic_norm(p, B.Q.mul(w, x)), PV.q_padic_norm(p, PV.wq_weighted_sum(rest))),
+        B.Q.max(PV.q_padic_norm(p, B.Q.mul(w, x)), PV.q_padic_norm(p, PV.wq_weighted_sum(rest))),
         B.Q.one(),
         PV.q_padic_norm_add_le_max(p, B.Q.mul(w, x), PV.wq_weighted_sum(rest), hp),
-        PV.q_max_le(PV.q_padic_norm(p, B.Q.mul(w, x)), PV.q_padic_norm(p, PV.wq_weighted_sum(rest)), B.Q.one(), hwx, hih))
+        B.Q.max_lub(PV.q_padic_norm(p, B.Q.mul(w, x)), PV.q_padic_norm(p, PV.wq_weighted_sum(rest)), B.Q.one(), hwx, hih))
 
 # ----------------------------------------------------------------------------
 # 3. Universal Multi-Equation Behrend-Shapira Sphere Avoidance Lemma

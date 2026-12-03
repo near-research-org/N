@@ -1,7 +1,7 @@
 import Base
-import ../categories/rationals.bend as B
-import ../categories/polynomials.bend as R
-import ../categories/naturals.bend as N
+import ../kernel/rationals.bend as B
+import ../kernel/polynomials.bend as R
+import ../kernel/naturals.bend as N
 import ./WalletSqueeze.bend as WS
 
 # ============================================================================

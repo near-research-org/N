@@ -1,21 +1,20 @@
 import Base
-import ../categories/rationals.bend as B
-import ../categories/polynomials.bend as R
-import ../categories/wallets.bend as W
-import ../categories/entropy.bend as E
+import ../kernel/rationals.bend as B
+import ../kernel/polynomials.bend as R
+import ../stdlib/wallets.bend as W
 
 # ============================================================================
 # Theory of N (`ToN`) — GRH/RH Compressed Proof, Module 1:
 # Adelic Wallet Squeeze, Star Inequality (⋆), Window Bound & Critical-Line
 # Reflection (`riemann/WalletSqueeze.bend`)
 #
-# 100% pure, terminating, zero-axiom Bend 2 built directly on `categories/`:
+# 100% pure, terminating, zero-axiom Bend 2 built directly on `kernel/` and `stdlib/`:
 # ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, ZERO Classical.
 #
 # Exact Bend 2 formalization of the complete global endgame spine of
 # `grh-compact/src/New/{Heights,Endgame,Main}.lean`:
 #   1. Adelic Wallet Heights (`theorem_c_wallet_product_bound`,
-#      `one_determinant_wallet_height`) via `categories/wallets.bend`.
+#      `one_determinant_wallet_height`) via `stdlib/wallets.bend`.
 #   2. Level-Pays-Excess & Per-Row Height Cancellation
 #      (`level_pays_excess`, `height_per_row_le`, `missing_dims_crude_bound`).
 #   3. Exact Star Inequality (⋆) Collision (`star_inequality_raw`,

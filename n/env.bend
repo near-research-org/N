@@ -651,22 +651,22 @@ def kernel_datas() -> List<&2, DataInfo>:
       Ast.CtorDecl{"Zero", Nil{}, k_tn("Nat")},
       Ast.CtorDecl{"Succ", [k_param("pred", k_tn("Nat"))], k_tn("Nat")}
     ]},
-    # Pos (n/base.bend Data)
+    # Pos (kernel/rationals.bend Data)
     DataInfo{"Pos", "Kernel.Base", Nil{}, [
       Ast.CtorDecl{"P1", Nil{}, k_tn("Pos")},
       Ast.CtorDecl{"P0", [k_param("p", k_tn("Pos"))], k_tn("Pos")},
       Ast.CtorDecl{"PI", [k_param("p", k_tn("Pos"))], k_tn("Pos")}
     ]},
-    # BNat (n/base.bend Data)
+    # BNat (kernel/rationals.bend Data)
     DataInfo{"BNat", "Kernel.Base", Nil{}, [
       Ast.CtorDecl{"BZ", Nil{}, k_tn("BNat")},
       Ast.CtorDecl{"BP", [k_param("v", k_tn("Pos"))], k_tn("BNat")}
     ]},
-    # OneObj (kernel/equicat.bend Data)
+    # OneObj (kernel/equidynamics.bend Data)
     DataInfo{"OneObj", "Kernel.EquiCat", Nil{}, [
       Ast.CtorDecl{"Star", Nil{}, k_tn("OneObj")}
     ]},
-    # GaugePath (kernel/gauge.bend Data)
+    # GaugePath (stdlib/gauge.bend Data)
     DataInfo{"GaugePath", "Kernel.Gauge", [k_param("x", k_tn("SpinFrame")), k_param("y", k_tn("SpinFrame"))], [
       Ast.CtorDecl{"GPNil", [k_param("eq", Ast.TPEq{k_ev("x"), k_ev("y")})], k_app2("GaugePath", k_tn("x"), k_tn("y"))},
       Ast.CtorDecl{"GPCons", [
@@ -675,32 +675,32 @@ def kernel_datas() -> List<&2, DataInfo>:
         k_param("rest", k_app2("GaugePath", k_tn("mid"), k_tn("y")))
       ], k_app2("GaugePath", k_tn("x"), k_tn("y"))}
     ]},
-    # SpinMorph (kernel/category.bend Data)
+    # SpinMorph (stdlib/spin_exchange.bend Data)
     DataInfo{"SpinMorph", "Kernel.Category", Nil{}, [
       Ast.CtorDecl{"SMId", Nil{}, k_tn("SpinMorph")},
       Ast.CtorDecl{"SMRot", [k_param("u", k_tn("SpinFrame"))], k_tn("SpinMorph")},
       Ast.CtorDecl{"SMHecke", [k_param("c", k_tn("SpinContraction"))], k_tn("SpinMorph")},
       Ast.CtorDecl{"SMComp", [k_param("g", k_tn("SpinMorph")), k_param("f", k_tn("SpinMorph"))], k_tn("SpinMorph")}
     ]},
-    # TwoSpinMorph (kernel/category.bend Data)
+    # TwoSpinMorph (stdlib/spin_exchange.bend Data)
     DataInfo{"TwoSpinMorph", "Kernel.Category", Nil{}, [
       Ast.CtorDecl{"TSMId", Nil{}, k_tn("TwoSpinMorph")},
       Ast.CtorDecl{"TSMPar", [k_param("f", k_tn("SpinMorph")), k_param("g", k_tn("SpinMorph"))], k_tn("TwoSpinMorph")},
       Ast.CtorDecl{"TSMTrade", [k_param("w", k_tn("TradeWeight"))], k_tn("TwoSpinMorph")},
       Ast.CtorDecl{"TSMComp", [k_param("g", k_tn("TwoSpinMorph")), k_param("f", k_tn("TwoSpinMorph"))], k_tn("TwoSpinMorph")}
     ]},
-    # LoopHom (kernel/compass.bend Data)
+    # LoopHom (stdlib/compass.bend Data)
     DataInfo{"LoopHom", "Kernel.Compass", Nil{}, [
       Ast.CtorDecl{"LId", Nil{}, k_tn("LoopHom")},
       Ast.CtorDecl{"LFlip", Nil{}, k_tn("LoopHom")}
     ]},
-    # BoolFormula (kernel/compass.bend Type)
+    # BoolFormula (stdlib/compass.bend Type)
     DataInfo{"BoolFormula", "Kernel.Compass", Nil{}, [
       Ast.CtorDecl{"BAtom", [k_param("b", k_tn("Bool"))], k_tn("BoolFormula")},
       Ast.CtorDecl{"BNot", [k_param("f", k_tn("BoolFormula"))], k_tn("BoolFormula")},
       Ast.CtorDecl{"BAnd", [k_param("a", k_tn("BoolFormula")), k_param("b", k_tn("BoolFormula"))], k_tn("BoolFormula")}
     ]},
-    # ArithStep (kernel/compass.bend Type)
+    # ArithStep (stdlib/compass.bend Type)
     DataInfo{"ArithStep", "Kernel.Compass", [k_param("F", k_tn("Type"))], [
       Ast.CtorDecl{"ALift", [k_param("f", k_tn("F"))], k_app("ArithStep", k_tn("F"))},
       Ast.CtorDecl{"ANot", [k_param("f", k_app("ArithStep", k_tn("F")))], k_app("ArithStep", k_tn("F"))},
@@ -737,27 +737,27 @@ def kernel_aliases() -> List<&2, AliasInfo>:
 
 def kernel_structs_data() -> List<&2, StructInfo>:
   [
-    # Z (n/base.bend Data)
+    # Z (kernel/rationals.bend Data)
     StructInfo{False{}, "Z", "Kernel.Base", Nil{},
       [k_fld("p", k_tn("BNat")), k_fld("n", k_tn("BNat"))],
       Nil{},
       [k_fld("p", k_tn("BNat")), k_fld("n", k_tn("BNat"))]},
-    # Q (n/base.bend Data)
+    # Q (kernel/rationals.bend Data)
     StructInfo{False{}, "Q", "Kernel.Base", Nil{},
       [k_fld("num", k_tn("Z")), k_fld("den", k_tn("Pos"))],
       Nil{},
       [k_fld("num", k_tn("Z")), k_fld("den", k_tn("Pos"))]},
-    # PosQ (n/base.bend Data)
+    # PosQ (kernel/rationals.bend Data)
     StructInfo{False{}, "PosQ", "Kernel.Base", Nil{},
       [k_fld("num", k_tn("Pos")), k_fld("den", k_tn("Pos"))],
       Nil{},
       [k_fld("num", k_tn("Pos")), k_fld("den", k_tn("Pos"))]},
-    # CQ (n/base.bend Data)
+    # CQ (kernel/rationals.bend Data)
     StructInfo{False{}, "CQ", "Kernel.Base", Nil{},
       [k_fld("re", k_tn("Q")), k_fld("im", k_tn("Q"))],
       Nil{},
       [k_fld("re", k_tn("Q")), k_fld("im", k_tn("Q"))]},
-    # HQ (n/base.bend Data)
+    # HQ (kernel/rationals.bend Data)
     StructInfo{False{}, "HQ", "Kernel.Base", Nil{},
       [k_fld("w", k_tn("Q")), k_fld("x", k_tn("Q")), k_fld("y", k_tn("Q")), k_fld("z", k_tn("Q"))],
       Nil{},
@@ -778,28 +778,28 @@ def kernel_structs_data() -> List<&2, StructInfo>:
       [k_fld("norm_eq", Ast.TEq{Ast.EUn{"normSq", k_ev("pi")}, Ast.EApp{k_ev("qOfPos"), [k_ev("normP")]}})],
       [k_fld("pi", k_tn("HQ")), k_fld("normP", k_tn("PosQ")),
        k_fld("norm_eq", Ast.TEq{Ast.EUn{"normSq", k_ev("pi")}, Ast.EApp{k_ev("qOfPos"), [k_ev("normP")]}})]},
-    # PairWeight (kernel/entropy.bend Data)
+    # PairWeight (stdlib/entropy.bend Data)
     StructInfo{False{}, "PairWeight", "Kernel.Entropy", Nil{},
       [k_fld("p", k_tn("PosQ")), k_fld("q", k_tn("PosQ"))],
       Nil{},
       [k_fld("p", k_tn("PosQ")), k_fld("q", k_tn("PosQ"))]},
-    # EnergySlot (kernel/entropy.bend Data)
+    # EnergySlot (stdlib/entropy.bend Data)
     StructInfo{False{}, "EnergySlot", "Kernel.Entropy", Nil{},
       [k_fld("p", k_tn("PosQ")), k_fld("boltz", k_tn("PosQ")), k_fld("betaE", k_tn("Q"))],
       Nil{},
       [k_fld("p", k_tn("PosQ")), k_fld("boltz", k_tn("PosQ")), k_fld("betaE", k_tn("Q"))]},
-    # GovernedHom (kernel/equicat.bend Data)
+    # GovernedHom (kernel/equidynamics.bend Data)
     StructInfo{False{}, "GovernedHom", "Kernel.EquiCat",
       [k_param("A", k_tn("Data")), k_param("G", k_app("Governed", k_tn("A"))), k_param("a", k_tn("A")), k_param("b", k_tn("A"))],
       Nil{},
       [k_fld("valid", k_pred1("qNonneg", Ast.EBin{"-", Ast.EApp{Ast.EField{k_ev("G"), "phi"}, [k_ev("a")]}, Ast.EApp{Ast.EField{k_ev("G"), "phi"}, [k_ev("b")]}}))],
       [k_fld("valid", k_pred1("qNonneg", Ast.EBin{"-", Ast.EApp{Ast.EField{k_ev("G"), "phi"}, [k_ev("a")]}, Ast.EApp{Ast.EField{k_ev("G"), "phi"}, [k_ev("b")]}}))]},
-    # FactorEntry (kernel/wallet.bend Data)
+    # FactorEntry (stdlib/wallets.bend Data)
     StructInfo{False{}, "FactorEntry", "Kernel.Wallet", Nil{},
       [k_fld("baseM1", k_tn("Nat")), k_fld("posExp", k_tn("Nat")), k_fld("negExp", k_tn("Nat"))],
       Nil{},
       [k_fld("baseM1", k_tn("Nat")), k_fld("posExp", k_tn("Nat")), k_fld("negExp", k_tn("Nat"))]},
-    # SpinState (kernel/time.bend Data)
+    # SpinState (stdlib/time.bend Data)
     StructInfo{False{}, "SpinState", "Kernel.Time", Nil{},
       [k_fld("axis", k_tn("HQ")), k_fld("r", k_tn("Q")), k_fld("pPlus", k_tn("PosQ")), k_fld("pMinus", k_tn("PosQ"))],
       [
@@ -820,18 +820,18 @@ def kernel_structs_data() -> List<&2, StructInfo>:
         k_fld("pPlus_eq", Ast.TEq{Ast.EApp{k_ev("qOfPos"), [k_ev("pPlus")]}, Ast.EBin{"*", k_ev("qHalf"), Ast.EBin{"+", k_ev("qOne"), k_ev("r")}}}),
         k_fld("pMinus_eq", Ast.TEq{Ast.EApp{k_ev("qOfPos"), [k_ev("pMinus")]}, Ast.EBin{"*", k_ev("qHalf"), Ast.EBin{"-", k_ev("qOne"), k_ev("r")}}})
       ]},
-    # SpinFrame (kernel/gauge.bend Data)
+    # SpinFrame (stdlib/gauge.bend Data)
     StructInfo{False{}, "SpinFrame", "Kernel.Gauge", Nil{},
       [k_fld("g", k_tn("HQ"))],
       [k_fld("unit", k_pred1("IsUnitSpin", k_ev("g")))],
       [k_fld("g", k_tn("HQ")), k_fld("unit", k_pred1("IsUnitSpin", k_ev("g")))]},
-    # GaugeEdge (kernel/gauge.bend Data)
+    # GaugeEdge (stdlib/gauge.bend Data)
     StructInfo{False{}, "GaugeEdge", "Kernel.Gauge", [k_param("x", k_tn("SpinFrame")), k_param("y", k_tn("SpinFrame"))],
       [k_fld("U", k_tn("HQ")), k_fld("U_prime", k_tn("HQ"))],
       [k_fld("naturality", Ast.TEq{Ast.EBin{"*", k_ev("U_prime"), Ast.EField{k_ev("x"), "g"}}, Ast.EBin{"*", Ast.EField{k_ev("y"), "g"}, k_ev("U")}})],
       [k_fld("U", k_tn("HQ")), k_fld("U_prime", k_tn("HQ")),
        k_fld("naturality", Ast.TEq{Ast.EBin{"*", k_ev("U_prime"), Ast.EField{k_ev("x"), "g"}}, Ast.EBin{"*", Ast.EField{k_ev("y"), "g"}, k_ev("U")}})]},
-    # SpinContraction (kernel/category.bend Data)
+    # SpinContraction (stdlib/spin_exchange.bend Data)
     StructInfo{False{}, "SpinContraction", "Kernel.Category", Nil{},
       [k_fld("wPlus", k_tn("PosQ")), k_fld("wMinus", k_tn("PosQ")), k_fld("c", k_tn("Q"))],
       [
@@ -847,18 +847,18 @@ def kernel_structs_data() -> List<&2, StructInfo>:
         k_fld("c_eq", Ast.TEq{k_ev("c"), Ast.EBin{"-", Ast.EApp{k_ev("qOfPos"), [k_ev("wPlus")]}, Ast.EApp{k_ev("qOfPos"), [k_ev("wMinus")]}}}),
         k_fld("c_nonneg", k_pred1("qNonneg", k_ev("c")))
       ]},
-    # TwoSpin (kernel/category.bend Data)
+    # TwoSpin (stdlib/spin_exchange.bend Data)
     StructInfo{False{}, "TwoSpin", "Kernel.Category", Nil{},
       [k_fld("s1", k_tn("SpinState")), k_fld("s2", k_tn("SpinState"))],
       Nil{},
       [k_fld("s1", k_tn("SpinState")), k_fld("s2", k_tn("SpinState"))]},
-    # TradeWeight (kernel/category.bend Data)
+    # TradeWeight (stdlib/spin_exchange.bend Data)
     StructInfo{False{}, "TradeWeight", "Kernel.Category", Nil{},
       [k_fld("w1", k_tn("PosQ")), k_fld("w2", k_tn("PosQ"))],
       [k_fld("sum_one", Ast.TEq{Ast.EBin{"+", Ast.EApp{k_ev("qOfPos"), [k_ev("w1")]}, Ast.EApp{k_ev("qOfPos"), [k_ev("w2")]}}, k_ev("qOne")})],
       [k_fld("w1", k_tn("PosQ")), k_fld("w2", k_tn("PosQ")),
        k_fld("sum_one", Ast.TEq{Ast.EBin{"+", Ast.EApp{k_ev("qOfPos"), [k_ev("w1")]}, Ast.EApp{k_ev("qOfPos"), [k_ev("w2")]}}, k_ev("qOne")})]},
-    # PlaceSpin (kernel/category.bend Data)
+    # PlaceSpin (stdlib/spin_exchange.bend Data)
     StructInfo{False{}, "PlaceSpin", "Kernel.Category", Nil{},
       [k_fld("state", k_tn("SpinState")), k_fld("gamma", k_tn("Q"))],
       Nil{},
@@ -867,7 +867,7 @@ def kernel_structs_data() -> List<&2, StructInfo>:
 
 def kernel_structs_type() -> List<&2, StructInfo>:
   [
-    # BracketLimit (kernel/entropy.bend Type)
+    # BracketLimit (stdlib/entropy.bend Type)
     StructInfo{False{}, "BracketLimit", "Kernel.Entropy", Nil{},
       [k_fld("lo", k_arr(k_tn("Nat"), k_tn("Q"))), k_fld("hi", k_arr(k_tn("Nat"), k_tn("Q")))],
       [
@@ -882,7 +882,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("squeeze", k_darr("eps", k_tn("PosQ"), Ast.TExists{"k", k_tn("Nat"),
           Ast.TLt{Ast.EBin{"-", Ast.EApp{k_ev("hi"), [k_ev("k")]}, Ast.EApp{k_ev("lo"), [k_ev("k")]}}, Ast.EApp{k_ev("qOfPos"), [k_ev("eps")]}}}))
       ]},
-    # LogSystem (kernel/entropy.bend Type)
+    # LogSystem (stdlib/entropy.bend Type)
     StructInfo{True{}, "LogSystem", "Kernel.Entropy", Nil{},
       [k_fld("ln", k_arr(k_tn("PosQ"), k_tn("Q")))],
       [
@@ -902,7 +902,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("ln_le_sub_one", k_darr("u", k_tn("PosQ"), Ast.TLe{Ast.EApp{k_ev("ln"), [k_ev("u")]}, Ast.EBin{"-", Ast.EApp{k_ev("qOfPos"), [k_ev("u")]}, k_ev("qOne")}})),
         k_fld("ln_eq_sub_one_imp_one", k_darr("u", k_tn("PosQ"), k_arr(Ast.TEq{Ast.EApp{k_ev("ln"), [k_ev("u")]}, Ast.EBin{"-", Ast.EApp{k_ev("qOfPos"), [k_ev("u")]}, k_ev("qOne")}}, Ast.TEq{k_ev("u"), k_ev("posOne")})))
       ]},
-    # EquiCalculus (kernel/entropy.bend Type)
+    # EquiCalculus (stdlib/entropy.bend Type)
     StructInfo{True{}, "EquiCalculus", "Kernel.Entropy", Nil{},
       [k_fld("intInv", k_arr(k_tn("PosQ"), k_tn("Q")))],
       [
@@ -922,7 +922,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("intInv_lt_sub_one", k_darr("u", k_tn("PosQ"), k_arr(Ast.TLt{k_ev("qOne"), Ast.EApp{k_ev("qOfPos"), [k_ev("u")]}}, Ast.TLt{Ast.EApp{k_ev("intInv"), [k_ev("u")]}, Ast.EBin{"-", Ast.EApp{k_ev("qOfPos"), [k_ev("u")]}, k_ev("qOne")}}))),
         k_fld("intInv_gt_one_sub_inv", k_darr("u", k_tn("PosQ"), k_arr(Ast.TLt{k_ev("qOne"), Ast.EApp{k_ev("qOfPos"), [k_ev("u")]}}, Ast.TLt{Ast.EBin{"-", k_ev("qOne"), Ast.EApp{k_ev("qInvPos"), [k_ev("u")]}}, Ast.EApp{k_ev("intInv"), [k_ev("u")]}})))
       ]},
-    # EntropyFlowSystem (kernel/entropy.bend Type)
+    # EntropyFlowSystem (stdlib/entropy.bend Type)
     StructInfo{True{}, "EntropyFlowSystem", "Kernel.Entropy", Nil{},
       [
         k_fld("Dist", k_tn("Type")),
@@ -942,7 +942,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("eta", k_tn("PosQ")),
         k_fld("erasure_rate", k_darr("p", k_tn("Dist"), Ast.TLe{Ast.EApp{k_ev("klToEq"), [Ast.EApp{k_ev("step"), [k_ev("p")]}]}, Ast.EBin{"*", Ast.EApp{k_ev("qOfPos"), [k_ev("eta")]}, Ast.EApp{k_ev("klToEq"), [k_ev("p")]}}}))
       ]},
-    # EquiCat (kernel/equicat.bend Type — explicit object indices matching Bend 2)
+    # EquiCat (kernel/equidynamics.bend Type — explicit object indices matching Bend 2)
     StructInfo{True{}, "EquiCat", "Kernel.EquiCat", Nil{},
       [
         k_fld("Obj", k_tn("Type")),
@@ -976,7 +976,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("no_free_lunch", k_darr("A", k_tn("Obj"), k_darr("B", k_tn("Obj"), k_darr("f", k_app2("Hom", k_tn("A"), k_tn("B")), k_darr("s", k_app("State", k_tn("A")),
           Ast.TLe{Ast.EApp{k_ev("phi"), [k_ev("B"), Ast.EApp{k_ev("apply"), [k_ev("A"), k_ev("B"), k_ev("f"), k_ev("s")]}]}, Ast.EApp{k_ev("phi"), [k_ev("A"), k_ev("s")]}})))))
       ]},
-    # EquiIso (kernel/equicat.bend Type)
+    # EquiIso (kernel/equidynamics.bend Type)
     StructInfo{False{}, "EquiIso", "Kernel.EquiCat",
       [k_param("C", k_tn("EquiCat")), k_param("A", k_tn("C.Obj")), k_param("B", k_tn("C.Obj"))],
       [k_fld("fwd", k_app2("C.Hom", k_tn("A"), k_tn("B"))), k_fld("bwd", k_app2("C.Hom", k_tn("B"), k_tn("A")))],
@@ -990,7 +990,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("bwd_fwd", k_darr("s", k_app("C.State", k_tn("A")), Ast.TPEq{Ast.EApp{Ast.EField{k_ev("C"), "apply"}, [k_ev("B"), k_ev("A"), k_ev("bwd"), Ast.EApp{Ast.EField{k_ev("C"), "apply"}, [k_ev("A"), k_ev("B"), k_ev("fwd"), k_ev("s")]}]}, k_ev("s")})),
         k_fld("fwd_bwd", k_darr("t", k_app("C.State", k_tn("B")), Ast.TPEq{Ast.EApp{Ast.EField{k_ev("C"), "apply"}, [k_ev("A"), k_ev("B"), k_ev("fwd"), Ast.EApp{Ast.EField{k_ev("C"), "apply"}, [k_ev("B"), k_ev("A"), k_ev("bwd"), k_ev("t")]}]}, k_ev("t")}))
       ]},
-    # EquiFunctor (kernel/equicat.bend Type)
+    # EquiFunctor (kernel/equidynamics.bend Type)
     StructInfo{True{}, "EquiFunctor", "Kernel.EquiCat",
       [k_param("C", k_tn("EquiCat")), k_param("D", k_tn("EquiCat"))],
       [
@@ -1017,7 +1017,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("coarse_le", k_darr("A", k_tn("C.Obj"), k_darr("s", k_app("C.State", k_tn("A")),
           Ast.TLe{Ast.EApp{Ast.EField{k_ev("D"), "phi"}, [Ast.EApp{k_ev("mapObj"), [k_ev("A")]}, Ast.EApp{k_ev("mapState"), [k_ev("A"), k_ev("s")]}]}, Ast.EApp{Ast.EField{k_ev("C"), "phi"}, [k_ev("A"), k_ev("s")]}})))
       ]},
-    # Governed (n/base.bend Type)
+    # Governed (kernel/rationals.bend Type)
     StructInfo{True{}, "Governed", "Kernel.Base", [k_param("A", k_tn("Data"))],
       [k_fld("phi", k_arr(k_tn("A"), k_tn("Q"))), k_fld("eq", k_arr(k_tn("A"), k_arr(k_tn("A"), k_tn("Data"))))],
       [
@@ -1036,7 +1036,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("eq_trans", k_darr("a", k_tn("A"), k_darr("b", k_tn("A"), k_darr("c", k_tn("A"), k_arr(Ast.TPred{"eq", [k_ev("a"), k_ev("b")]}, k_arr(Ast.TPred{"eq", [k_ev("b"), k_ev("c")]}, Ast.TPred{"eq", [k_ev("a"), k_ev("c")]})))))),
         k_fld("eq_imp_phi", k_darr("a", k_tn("A"), k_darr("b", k_tn("A"), k_arr(Ast.TPred{"eq", [k_ev("a"), k_ev("b")]}, Ast.TEq{Ast.EApp{k_ev("phi"), [k_ev("a")]}, Ast.EApp{k_ev("phi"), [k_ev("b")]}}))))
       ]},
-    # WalletSystem (kernel/wallet.bend Type)
+    # WalletSystem (stdlib/wallets.bend Type)
     StructInfo{True{}, "WalletSystem", "Kernel.Wallet", Nil{},
       [
         k_fld("Coin", k_tn("Type")),
@@ -1068,13 +1068,13 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("support", k_arr(k_tn("Coin"), k_app("List", k_tn("Place")))),
         k_fld("product_formula", k_darr("g", k_tn("Coin"), Ast.TEq{Ast.EBin{"*", Ast.EApp{k_ev("archNorm"), [k_ev("g")]}, Ast.EApp{k_ev("prodPosQ"), [Ast.EApp{k_ev("support"), [k_ev("g")]}]}}, k_ev("posOne")}))
       ]},
-    # HeightLe (kernel/wallet.bend Type)
+    # HeightLe (stdlib/wallets.bend Type)
     StructInfo{False{}, "HeightLe", "Kernel.Wallet",
       [k_param("W", k_tn("WalletSystem")), k_param("C", k_tn("PosQ")), k_param("y", k_arr(k_tn("W.Place"), k_tn("W.Coin")))],
       [k_fld("H", k_tn("W.Coin")), k_fld("A", k_tn("PosQ")), k_fld("E", k_arr(k_tn("W.Place"), k_tn("PosQ")))],
       Nil{},
       [k_fld("H", k_tn("W.Coin")), k_fld("A", k_tn("PosQ")), k_fld("E", k_arr(k_tn("W.Place"), k_tn("PosQ")))]},
-    # ProofEconomy (kernel/compass.bend Type)
+    # ProofEconomy (stdlib/compass.bend Type)
     StructInfo{True{}, "ProofEconomy", "Kernel.Compass", Nil{},
       [
         k_fld("searchCost", k_arr(k_tn("Nat"), k_tn("Nat"))),
@@ -1094,7 +1094,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
         k_fld("functor_compression", k_darr("m", k_tn("Nat"), Ast.TPred{"Nat.le", [Ast.EApp{k_ev("catCost"), [k_ev("m")]}, Ast.EApp{k_ev("cat_depth"), [k_ev("m")]}]})),
         k_fld("budget_eq", k_darr("m", k_tn("Nat"), Ast.TPEq{Ast.EApp{k_ev("budget"), [k_ev("m")]}, Ast.EApp{k_ev("linear_budget"), [k_ev("m")]}}))
       ]},
-    # KernelSmokeCert (kernel/kernel.bend Type)
+    # KernelSmokeCert (kernel/ToN.bend Type)
     StructInfo{False{}, "KernelSmokeCert", "Kernel.Kernel",
       [k_param("L", k_tn("LogSystem")), k_param("fe", k_tn("FactorEntry")), k_param("omega", k_tn("HQ")), k_param("v", k_tn("HQ")), k_param("Tw", k_tn("TradeWeight")), k_param("p", k_tn("TwoSpin")), k_param("PE", k_tn("ProofEconomy")), k_param("k", k_tn("Nat"))],
       Nil{}, Nil{}, Nil{}}
@@ -1102,7 +1102,7 @@ def kernel_structs_type() -> List<&2, StructInfo>:
 
 def kernel_defs_q() -> List<&2, DefInfo>:
   [
-    # Q constants & arithmetic (n/base.bend)
+    # Q constants & arithmetic (kernel/rationals.bend)
     k_def0("Kernel.Base", "qZero", "Q"), k_def0("Kernel.Base", "qOne", "Q"), k_def0("Kernel.Base", "qNegOne", "Q"),
     k_def0("Kernel.Base", "qTwo", "Q"), k_def0("Kernel.Base", "qThree", "Q"), k_def0("Kernel.Base", "qFour", "Q"), k_def0("Kernel.Base", "qFive", "Q"),
     k_def0("Kernel.Base", "qHalf", "Q"), k_def0("Kernel.Base", "qThird", "Q"), k_def0("Kernel.Base", "qQuarter", "Q"), k_def0("Kernel.Base", "qFifteenth", "Q"),
@@ -1128,7 +1128,7 @@ def kernel_defs_q() -> List<&2, DefInfo>:
     k_def1("Kernel.Compass", "nat_to_q", "n", "Nat", "Q"),
     k_def1("Kernel.Compass", "harmonic_bound", "k", "Pos", "Q"),
     k_def1("Kernel.Compass", "cq_norm_sq", "z", "CQ", "Q"),
-    # HQ/CQ projections & functionals returning Q (n/base.bend)
+    # HQ/CQ projections & functionals returning Q (kernel/rationals.bend)
     k_def1("Kernel.Base", "CQ.re", "s", "CQ", "Q"), k_def1("Kernel.Base", "CQ.im", "s", "CQ", "Q"),
     k_def1("Kernel.Base", "HQ.w", "q", "HQ", "Q"), k_def1("Kernel.Base", "HQ.x", "q", "HQ", "Q"),
     k_def1("Kernel.Base", "HQ.y", "q", "HQ", "Q"), k_def1("Kernel.Base", "HQ.z", "q", "HQ", "Q"),
@@ -1161,7 +1161,7 @@ def kernel_defs_q() -> List<&2, DefInfo>:
 
 def kernel_defs_other() -> List<&2, DefInfo>:
   [
-    # PosQ constants & arithmetic (n/base.bend + kernel/gauge.bend)
+    # PosQ constants & arithmetic (kernel/rationals.bend + stdlib/gauge.bend)
     k_def0("Kernel.Base", "posOne", "PosQ"), k_def0("Kernel.Base", "posTwo", "PosQ"), k_def0("Kernel.Base", "posThree", "PosQ"),
     k_def0("Kernel.Base", "posFour", "PosQ"), k_def0("Kernel.Base", "posFive", "PosQ"), k_def0("Kernel.Base", "posSeven", "PosQ"),
     k_def0("Kernel.Base", "posEight", "PosQ"), k_def0("Kernel.Base", "posFifteen", "PosQ"), k_def0("Kernel.Base", "posHalf", "PosQ"),
@@ -1178,7 +1178,7 @@ def kernel_defs_other() -> List<&2, DefInfo>:
     k_def2("Kernel.Base", "posDiv", "a", "PosQ", "b", "PosQ", "PosQ"), k_def2("Kernel.Base", "PosQ.div", "a", "PosQ", "b", "PosQ", "PosQ"),
     k_def2("Kernel.Base", "posPow", "a", "PosQ", "k", "Nat", "PosQ"), k_def2("Kernel.Base", "PosQ.pow", "a", "PosQ", "k", "Nat", "PosQ"),
     k_def1("Kernel.Base", "prodPosQ", "xs", "List", "PosQ"), k_def1("Kernel.Base", "PosQ.prod", "xs", "List", "PosQ"),
-    # Wallet PosQ operations (kernel/wallet.bend)
+    # Wallet PosQ operations (stdlib/wallets.bend)
     k_def2("Kernel.Wallet", "powPosQ", "baseM1", "Nat", "e", "Nat", "PosQ"),
     k_def1("Kernel.Wallet", "entryArch", "fe", "FactorEntry", "PosQ"),
     k_def1("Kernel.Wallet", "entryPadic", "fe", "FactorEntry", "PosQ"),
@@ -1187,9 +1187,9 @@ def kernel_defs_other() -> List<&2, DefInfo>:
     k_def3("Kernel.Wallet", "prodLocal", "W", "WalletSystem", "g", "W.Coin", "L", "List", "PosQ"),
     k_def1("Kernel.Wallet", "unitFamily", "W", "WalletSystem", "Type"),
     k_def3("Kernel.Wallet", "powCoin", "W", "WalletSystem", "c", "W.Coin", "n", "Nat", "W.Coin"),
-    # Spin PosQ operations (kernel/time.bend)
+    # Spin PosQ operations (stdlib/time.bend)
     k_def1("Kernel.Time", "spinDet4", "s", "SpinState", "PosQ"),
-    # HQ constants & operations (n/base.bend + kernel/primes.bend + gauge + time + compass)
+    # HQ constants & operations (kernel/rationals.bend + kernel/primes.bend + gauge + time + compass)
     k_def0("Kernel.Base", "hZero", "HQ"), k_def0("Kernel.Base", "hOne", "HQ"), k_def0("Kernel.Base", "hI", "HQ"), k_def0("Kernel.Base", "hJ", "HQ"), k_def0("Kernel.Base", "hK", "HQ"),
     k_def0("Kernel.Primes", "hUnitSum", "HQ"),
     k_def0("Kernel.Primes", "hurwitzHalf", "HQ"),
@@ -2198,17 +2198,17 @@ def kernel_pillar_alias(+pillar: String) -> Maybe<&2, String>:
   None{})))))))))))
 
 def kernel_pillar_rel_file(+pillar: String) -> Maybe<&2, String>:
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Base"), _ => Some{"n/base.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Ring"), _ => Some{"n/ring.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Base"), _ => Some{"kernel/rationals.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Ring"), _ => Some{"kernel/polynomials.bend"}, _ =>
   if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Primes"), _ => Some{"kernel/primes.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Entropy"), _ => Some{"kernel/entropy.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.EquiCat"), _ => Some{"kernel/equicat.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Wallet"), _ => Some{"kernel/wallet.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Gauge"), _ => Some{"kernel/gauge.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Time"), _ => Some{"kernel/time.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Category"), _ => Some{"kernel/category.bend"}, _ =>
-  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Compass"), _ => Some{"kernel/compass.bend"}, _ =>
-  if_b(Maybe<&2, String>, Bool.or(String.eq(pillar, "Kernel.Kernel"), String.eq(pillar, "Kernel.All")), _ => Some{"kernel/kernel.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Entropy"), _ => Some{"stdlib/entropy.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.EquiCat"), _ => Some{"kernel/equidynamics.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Wallet"), _ => Some{"stdlib/wallets.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Gauge"), _ => Some{"stdlib/gauge.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Time"), _ => Some{"stdlib/time.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Category"), _ => Some{"kernel/ToN.bend"}, _ =>
+  if_b(Maybe<&2, String>, String.eq(pillar, "Kernel.Compass"), _ => Some{"stdlib/compass.bend"}, _ =>
+  if_b(Maybe<&2, String>, Bool.or(String.eq(pillar, "Kernel.Kernel"), String.eq(pillar, "Kernel.All")), _ => Some{"kernel/ToN.bend"}, _ =>
   None{})))))))))))
 
 def module_to_bend_alias(+import_name: String) -> String:
@@ -2251,7 +2251,7 @@ def count_char(s: String, +c: Char) -> Nat:
 
 def relative_kernel_import(+from_module: String, +pillar: String) -> String:
   +depth = count_char(module_to_rel_stem(from_module), '/')
-  +rel = Maybe.default(&2, String, kernel_pillar_rel_file(pillar), "kernel/kernel.bend")
+  +rel = Maybe.default(&2, String, kernel_pillar_rel_file(pillar), "kernel/ToN.bend")
   String.repeat("../", 1n+depth) ++ rel
 
 def relative_bend_import.with_depth(depth: Nat, target: String) -> String:
@@ -2274,4 +2274,4 @@ def relative_bend_import(+from_module: String, +to_module: String) -> String:
 
 def relative_base_import(+from_module: String) -> String:
   +depth = count_char(module_to_rel_stem(from_module), '/')
-  String.repeat("../", 1n+depth) ++ "n/base.bend"
+  String.repeat("../", 1n+depth) ++ "kernel/rationals.bend"

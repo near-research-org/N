@@ -9,8 +9,8 @@ import ./engine.bend as Engine
 # 100% pure Bend 2, ALL `is Data` types, ZERO `@unsafe`, ZERO `?TODO`,
 # mandatory structural/fuel termination.
 #
-# Emits verified, zero-axiom Bend 2 source targeting `n/base.bend` (`B`),
-# `n/ring.bend` (`R`), and imported `.n` modules:
+# Emits verified, zero-axiom Bend 2 source targeting `kernel/rationals.bend` (`B`),
+# `kernel/polynomials.bend` (`R`), and imported `.n` modules:
 #   - `DAlias`   -> type alias `def`
 #   - `DData`    -> `type ... is Data/Type:`
 #   - `DStruct`  -> `type Name<...> is Data/Type:` + `MkName{...}` + `Name.field`
@@ -46,7 +46,7 @@ def is_universe_type(ty: Ast.TypeExpr) -> Bool:
 
 def relative_ring_import(+mod_name: String) -> String:
   +depth = Env.count_char(Env.module_to_rel_stem(mod_name), '/')
-  String.repeat("../", 1n+depth) ++ "n/ring.bend"
+  String.repeat("../", 1n+depth) ++ "kernel/polynomials.bend"
 
 def str_in_list(+s: String, xs: List<&2, String>) -> Bool:
   match xs:

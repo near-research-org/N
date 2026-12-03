@@ -1,7 +1,7 @@
 import Base
 import ./ast.bend as Ast
 import ./env.bend as Env
-import ./solver.bend as Solver
+import ../stdlib/inequalities.bend as Solver
 
 # ============================================================================
 # Theory of N — Equilibrium Proof Engine (`n/engine.bend`)
@@ -9,8 +9,8 @@ import ./solver.bend as Solver
 # 100% pure Bend 2, ALL `is Data` types, ZERO `@unsafe`, ZERO `?TODO`,
 # mandatory structural/fuel termination.
 #
-# Synthesizes zero-axiom Bend 2 proof terms targeting `B` (`n/base.bend`),
-# `R` (`n/ring.bend`), and imported modules via 8 layered strategies:
+# Synthesizes zero-axiom Bend 2 proof terms targeting `B` (`kernel/rationals.bend`),
+# `R` (`kernel/polynomials.bend`), and imported modules via 8 layered strategies:
 #   1. Structural logical decomposition (`TAnd`, `TArrow`, `TForall`, `TNot`,
 #      local hyp matching, `TAnd` destructuring via `B.PAnd.fst/snd`)
 #   2. Ground decidable arithmetic (`{==}`, `B.Q.le_of_dec`, `B.Q.lt_of_dec`,

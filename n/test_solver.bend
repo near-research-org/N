@@ -1,5 +1,5 @@
 import Base
-import ./solver.bend as S
+import ../stdlib/inequalities.bend as S
 
 # Helper constructors for readable test expressions
 def v(id: U32) -> S.SExpr:
