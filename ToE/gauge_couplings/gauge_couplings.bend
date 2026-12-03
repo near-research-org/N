@@ -10,8 +10,21 @@ import ../up_quark/up_quark.bend as Up
 import ../loops/loops.bend as Lp
 
 # ============================================================================
-# ToE Layer 3 — Category 1: Gauge Coupling Dynamics
+# ToE Layer 3 — Category 1: Gauge Coupling Dynamics [NOT DONE / NEEDS REDO]
 # (`ToE/gauge_couplings/gauge_couplings.bend`)
+#
+# STATUS: INCOMPLETE / PAUSED FOR STRATEGY CHANGE.
+# This module certifies structural theorems only and does NOT close any of the
+# 3 continuous gauge couplings (`alpha`, `sin^2(theta_W)`, `alpha_s`) to data:
+#   - OPEN 1: No dynamical bridge from Combinatorial Hierarchy `137` to
+#             `1/alpha(0) = 137.035999206(11)` or its `+0.035999206` shift
+#             (1-loop QED gives `+0.0192` at `Q = m_e`, `+0.0615` at `Q = 2*m_e`,
+#             crossing `+0.036` only at `Q = 1.429*m_e`).
+#   - OPEN 2: No derivation of `sin^2(theta_W)(M_Z) = 0.23122` or
+#             `alpha_s(M_Z) = 0.1180` (minimal SM misses unification by 86 sigma;
+#             Pati-Salam with `M_GUT` locked to `M_Pl` / `M_Pl_red` fails with
+#             `sin^2(theta_W) >= 0.269`, so closing it still floats 3 UV scales).
+#   - OPEN 3: 2-loop+ QFT running (`+0.0105` in 3-lepton `Delta(1/alpha)`) paused.
 #
 # Built strictly on top of frozen `kernel/` and `ToE/` with ZERO edits to
 # `kernel/`, ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`, mandatory termination.
