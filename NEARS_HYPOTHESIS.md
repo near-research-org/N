@@ -29,7 +29,6 @@ All 34 files in `kernel/` (`37,066` lines, zero imports outside `kernel/`) pass 
 
 ```bash
 bend kernel/ToN.bend --check-only       # -> All terms check.
-bend nears_hypothesis.bend --check-only # -> All terms check.
 ```
 
 ## 4. Open Directions Under Near's Hypothesis
