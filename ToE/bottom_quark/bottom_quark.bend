@@ -21,7 +21,7 @@ import ../charm_quark/charm_quark.bend as Ch
 #      - `A_b = (g_L^b^2 - g_R^b^2) / (g_L^b^2 + g_R^b^2) = 0.9355` (0.63 sigma PASS,
 #        killing weak-singlet `T_3(b) = 0 -> A_b = 0` by 46 sigma -> FORCES TOP PARTNER `t`!)
 #      - Tree `R_b = 0.2197` vs LEP `0.21629 +/- 0.00066` (5.2 sigma HONEST FAIL ->
-#        directly detects the virtual top-quark `Z b b` vertex loop closed on Rung 15!)
+#        points to the missing virtual top-quark `Z b b` loop, still OPEN!)
 #   4. 3rd-Generation Anomaly Deficit Without Top Quark:
 #      `Q(nu_tau) + Q(tau) + 3*Q_b == -2 != 0` -> PROVES 5 quarks + 3 lepton gens
 #      break `SU(2)_L^2 - U(1)_Y` anomaly cancellation and FORCE the 6th quark `t`!

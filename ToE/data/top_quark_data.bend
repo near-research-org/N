@@ -19,7 +19,7 @@ import ./measurement.bend as M
 #   4. ATLAS & CMS Run 2 Higgs Couplings (Nature 607, 52 & 60, 2022):
 #        kappa_t = 0.99 +/- 0.12 (ModelDependent, Replicated ATLAS + CMS).
 #   5. LEP + SLD (Phys. Rep. 427, 257, 2006) R_b = 0.21629 +/- 0.00066:
-#      Re-tested WITH exact 1-loop top-quark Z b b vertex correction (closes Rung 14's 5.2-sigma fail!).
+#      Precision R_b benchmark (bare tree 0.2197 fails at 5.2 sigma; 1-loop top vertex still OPEN!).
 # ============================================================================
 
 def pos_11() -> B.Pos: M.pos_d(B.Pos.one(), B.Pos.one())

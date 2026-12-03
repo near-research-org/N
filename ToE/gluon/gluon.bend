@@ -38,15 +38,13 @@ import ../photon/photon.bend as Ph
 #        hand-entered structure constants -> EXACT `C_A == 3`!
 #      - Exact ratio `C_A / C_F == 9/4` (passing LEP 4-jet at 0.19 sigma while
 #        killing BOTH Abelian `U(1)` and 2-color `SU(2)`!).
-#   4. Exact Asymptotic Freedom Theorem (`beta_0(n_f) = (11/3)*C_A - (2/3)*n_f`):
-#      - Pure Yang-Mills (`n_f = 0`): `beta_0 == 11 > 0`!
-#      - Full 6-quark QCD (`n_f = 6`): `beta_0 == 7 > 0`!
-#      - Exact bound: `n_f <= 16 -> beta_0(n_f) > 0` strictly!
-#   5. Direct Zero-Axiom Bridge to `kernel/`'s Yang-Mills Mass-Gap Theorems:
+#   4. Direct Zero-Axiom Bridge to `kernel/`'s Discrete Lattice/Graph Gap Theorems:
 #      - Wilson action positivity `0 <= S_YM(W)` & gauge trace invariance (`P`),
 #      - 2-cell Hodge-Bochner `K_4` spectral gap `mu >= 4` & `H^1 = 0` (`Boch`),
 #      - `K_4` RG fixed-point uniform continuum gap vs additive collapse (`RG`),
 #      - Hurwitz `T_3` constructive uniform continuum gap tower at `mu0 = 4/3` (`STC`).
+#      NOTE (HONEST BOUNDARY): 1-loop QCD `beta_0` asymptotic freedom and the
+#      continuum 4D `SU(3)` Yang-Mills mass gap are NOT yet derived from `kernel/`.
 # ============================================================================
 
 # ----------------------------------------------------------------------------
@@ -410,42 +408,7 @@ def su2_C_F() -> B.Q: B.Q{B.Z.of_pos(B.Pos.three()), B.Pos.four()}
 def su2_CA_over_CF() -> B.Q: B.Q{B.Z.of_pos(B.Pos.eight()), B.Pos.three()}
 
 # ----------------------------------------------------------------------------
-# 4. Exact Asymptotic Freedom Theorem (`beta_0(n_f) = (11/3)*C_A - (2/3)*n_f`)
-# ----------------------------------------------------------------------------
-
-def q_eleven() -> B.Q: B.Q.of_pos(B.Pos.add(B.Pos.ten(), B.Pos.one()))
-def q_sixteen() -> B.Q: B.Q.of_pos(pos_16())
-def q_two_thirds() -> B.Q: B.Q.two_thirds()
-
-def qcd_beta0(+nf: B.Q) -> B.Q:
-  B.Q.sub(q_eleven(), B.Q.mul(q_two_thirds(), nf))
-
-def pure_ym_beta0_eq_11() -> B.Q.eq(qcd_beta0(B.Q.zero()), q_eleven()): {==}
-def six_flavor_qcd_beta0_eq_7() -> B.Q.eq(qcd_beta0(B.Q.six()), B.Q.seven()): {==}
-def pure_ym_asymptotic_freedom() -> B.Q.pos(qcd_beta0(B.Q.zero())):
-  B.Q.lt_of_dec(B.Q.zero(), qcd_beta0(B.Q.zero()), {==})
-def six_flavor_asymptotic_freedom() -> B.Q.pos(qcd_beta0(B.Q.six())):
-  B.Q.lt_of_dec(B.Q.zero(), qcd_beta0(B.Q.six()), {==})
-
-# Universal flavor bound: ANY `nf <= 16` preserves STRICT asymptotic freedom `0 < beta_0(nf)`!
-def asymptotic_freedom_up_to_16_flavors(+nf: B.Q, hle: B.Q.le(nf, q_sixteen())) -> B.Q.pos(qcd_beta0(nf)):
-  +env = {Con{nf, Nil{}} : R.QEnv()}
-  +enf = {R.QV{0} : R.QExpr}
-  +h1pos = B.Q.lt_of_dec(B.Q.zero(), B.Q.third(), {==})
-  +h23nn = B.Q.le_of_dec(B.Q.zero(), q_two_thirds(), {==})
-  +lt = {R.LtHyp{R.QC{B.Q.one()}, B.Q.lt_of_dec(B.Q.zero(), B.Q.one(), {==}), R.QC{B.Q.zero()}, R.QC{B.Q.third()}, h1pos} : R.LtHyp<env>}
-  +ls = {Con{R.LeHyp{R.QC{q_two_thirds()}, h23nn, enf, R.QC{q_sixteen()}, hle}, Nil{}} : List<&2, R.LeHyp<env>>}
-  R.Ring.q_lt_farkas(env, R.QC{B.Q.zero()}, R.QSub{R.QC{q_eleven()}, R.QMul{R.QC{q_two_thirds()}, enf}},
-    lt, B.Q.zero(), B.Q.le_refl(B.Q.zero()), ls, Nil{}, Nil{}, {==})
-
-# 1-loop inverse-coupling shift between m_tau (1.78 GeV) and M_Z (91.2 GeV) with beta_0(5) = 23/3:
-#   `Delta(1/alpha_s) = (23 / (6*pi)) * ln(91.2 / 1.78)` ~ `(23 / 18.85) * 3.936` = `4.80`!
-def pos_480() -> B.Pos: B.Pos.mul(B.Pos.add(B.Pos.mul(B.Pos.four(), B.Pos.ten()), B.Pos.eight()), B.Pos.ten())
-def pos_100_g() -> B.Pos: B.Pos.mul(B.Pos.ten(), B.Pos.ten())
-def qcd_1loop_inv_shift_pred() -> B.Q: B.Q{B.Z.of_pos(pos_480()), pos_100_g()}
-
-# ----------------------------------------------------------------------------
-# 5. Master Zero-Axiom Gluon + Kernel Yang-Mills Mass-Gap Certificate
+# 4. Master Zero-Axiom Gluon + Kernel Discrete Gap Certificate
 # ----------------------------------------------------------------------------
 
 type GluonCert is Type:
@@ -483,10 +446,7 @@ type GluonCert is Type:
                     B.PAnd<&2, &2, B.Q.eq(su3_C_A_of(6n), B.Q.three()),
                                    B.Q.eq(su3_C_A_of(7n), B.Q.three())>>>>>>>,
     exact_ratio_9_4: B.Q.eq(B.Q.mul(su3_CA_over_CF(), su3_C_F()), su3_C_A()),
-    af_pure_ym: B.Q.pos(qcd_beta0(B.Q.zero())),
-    af_6_quarks: B.Q.pos(qcd_beta0(B.Q.six())),
-    af_le_16: @+nf: B.Q -> B.Q.le(nf, q_sixteen()) -> B.Q.pos(qcd_beta0(nf)),
-    # Direct bridges to frozen `kernel/` Yang-Mills mass-gap proofs:
+    # Direct bridges to frozen `kernel/` discrete HQ/graph gap proofs (NOT continuum 4D SU(3) YM!):
     kernel_wilson_pos: @+W: B.HQ -> B.HQ.is_unit(W) ->
       B.Q.eq(B.HQ.norm_sq(B.HQ.sub(W, B.HQ.one())), B.Q.mul(B.Q.two(), B.HQ.wilson(W))),
     kernel_gauge_inv: @+g: B.HQ -> @+W: B.HQ -> B.HQ.is_unit(g) ->
@@ -514,9 +474,6 @@ def gluon_certified() -> GluonCert:
     su3_fundamental_casimir_exact(),
     su3_adjoint_casimir_all_8_exact(),
     su3_casimir_ratio_exact(),
-    pure_ym_asymptotic_freedom(),
-    six_flavor_asymptotic_freedom(),
-    +nf => hle => asymptotic_freedom_up_to_16_flavors(nf, hle),
     +W => hW => P.wilson_dist_sq_eq_two_action(W, hW),
     +g => +W => hg => P.hRe_conj_invariant(g, W, hg),
     +f => +mu => hflen => hmp => hfp => heig => Boch.K4_spectral_gap_ge_four(f, mu, hflen, hmp, hfp, heig),

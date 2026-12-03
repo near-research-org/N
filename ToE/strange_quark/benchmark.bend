@@ -9,12 +9,12 @@ import ./strange_quark.bend as St
 #
 #   - 1 PASS: PDG Omega^-(1672) = s_r s_g s_b charge (-1, color Pauli solved!)
 #   - 2 HONEST TENSIONS:
-#     * BES II R(2.60 GeV) = 2.218 +/- 0.091 vs tree R_{uds} = 2 (2.40 sigma — exposes 1+alpha_s/pi!)
+#     * BES II R(2.60 GeV) = 2.218 +/- 0.091 vs tree R_{uds} = 2 (2.40 sigma — exposes missing QCD loops!)
 #     * PDG Cabibbo unitarity |V_ud|^2 + |V_us|^2 = 0.9985 +/- 0.0007 vs 1 (2.14 sigma —
 #       resolves Rung 11's 82-sigma fail by 40x AND flags the real Cabibbo Angle Anomaly!)
-#   - 1 HONEST FAIL (>1000x): 3-quark (no-GIM) BR(K_L -> mu^+ mu^-) ~ 10^-5 vs PDG 6.84e-9,
-#     forcing the charm quark `c` on Rung 13!
 #   - 4/4 FAIL falsified negative controls (N_c=1, 2-flavor no-s, V_us=0, Q_s=+2/3).
+#   - Zero smuggled decay-rate numbers: 3-quark anomaly deficit (-2 != 0) and
+#     uncanceled Cabibbo FCNC (`c*s > 0`) are proved algebraically in `strange_quark.bend`.
 # ============================================================================
 
 def v_omega_minus() -> M.Verdict:
@@ -25,9 +25,6 @@ def v_r_uds_tree() -> M.Verdict:
 
 def v_cabibbo_sum() -> M.Verdict:
   M.eval_measurement(St.cabibbo_sum_pred(), D.obs_pdg2024_cabibbo_sum())
-
-def v_kl_mumu_no_gim() -> M.Verdict:
-  M.eval_measurement(St.no_gim_kl_mumu_pred(), D.obs_pdg2024_kl_mumu())
 
 def v_nc_r_nc1() -> M.Verdict:
   M.eval_measurement(St.r_uds_nc1_ctrl(), D.obs_bes2009_r_260gev())
@@ -47,7 +44,6 @@ type StrangeQuarkAuditCert is Type:
     pass_omega: {v_omega_minus() == M.VPass{} : M.Verdict},
     tension_r_uds: {v_r_uds_tree() == M.VTension{} : M.Verdict},
     tension_cabibbo: {v_cabibbo_sum() == M.VTension{} : M.Verdict},
-    fail_no_gim: {v_kl_mumu_no_gim() == M.VFail{} : M.Verdict},
     fail_nc1: {v_nc_r_nc1() == M.VFail{} : M.Verdict},
     fail_nc2: {v_nc_r_no_s() == M.VFail{} : M.Verdict},
     fail_nc3: {v_nc_zero_vus() == M.VFail{} : M.Verdict},
@@ -57,7 +53,7 @@ type StrangeQuarkAuditCert is Type:
 def strange_quark_audit_certified() -> StrangeQuarkAuditCert:
   MkStrangeQuarkAuditCert{
     St.strange_quark_certified(),
-    {==}, {==}, {==}, {==},
+    {==}, {==}, {==},
     {==}, {==}, {==}, {==}
   }
 
@@ -73,8 +69,6 @@ def main() -> IO(Unit):
     IO.print(fmt_row(v_omega_minus(),   "SU3 ", "PDG Omega- (s_r s_g s_b) Q    ", "-1    ", "-1.000 +/- 0.001"))
     IO.print(fmt_row(v_r_uds_tree(),    "QCD ", "BES II R(2.60 GeV) tree R=2   ", "2     ", "2.218 +/- 0.091"))
     IO.print(fmt_row(v_cabibbo_sum(),   "CKM ", "PDG |V_ud|^2 + |V_us|^2       ", "1     ", "0.9985 +/- 0.0007"))
-    IO.print("--- HONEST 3-QUARK (NO-GIM) FAIL FORCING THE CHARM QUARK! ---")
-    IO.print(fmt_row(v_kl_mumu_no_gim(),"GIM!", "PDG BR(K_L -> mu+ mu-)        ", "1e-5  ", "(6.84 +/- 0.11)e-9"))
     IO.print("--- FALSIFIED NEGATIVE CONTROLS (4/4 FAIL — Benchmark Discriminates!) ---")
     IO.print(fmt_row(v_nc_r_nc1(),      "NC1 ", "Colorless N_c=1 R_uds = 2/3   ", "2/3   ", "2.218 +/- 0.091"))
     IO.print(fmt_row(v_nc_r_no_s(),     "NC2 ", "2-flavor (u,d) only R = 5/3   ", "5/3   ", "2.218 +/- 0.091"))
@@ -82,4 +76,5 @@ def main() -> IO(Unit):
     IO.print(fmt_row(v_nc_wrong_qs(),   "NC4 ", "Wrong Q_s=+2/3 (Q(Omega)=+2)  ", "+2    ", "-1.000 +/- 0.001"))
     IO.print("--- HONEST OPEN BOUNDARIES ---")
     IO.print("OPEN    | B1  | Strange-quark mass m_s = 93.4 MeV (MS-bar at 2 GeV) + Cabibbo angle |V_us| = 0.2243")
+    IO.print("OPEN    | B2  | Quantitative K_L -> mu+ mu- rate needs weak loop amplitudes (3-quark anomaly = -2 & c*s > 0 proved!)")
     IO.print("======================================================================================================")

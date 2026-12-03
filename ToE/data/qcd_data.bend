@@ -5,16 +5,15 @@ import ./measurement.bend as M
 # ============================================================================
 # ToE Layer 2 — Rung 18: Replicated QCD & Hadron Dataset (`ToE/data/qcd_data.bend`)
 #
-# Completes all 3 Standard Model interactions! Closes Rungs 12, 13, 14 R-ratios
-# via 1-loop QCD running from alpha_s(M_Z) = 0.1180 alone, plus tests LHC 1 TeV
-# asymptotic freedom, chiral GMOR pion-kaon scaling, Gell-Mann-Okubo baryon octet,
-# pure SU(3) lattice Yang-Mills glueball mass gap, proton mass, and R_tau.
+# Independently replicated strong-sector observables (`e+e-` R-ratios, LHC 1 TeV
+# running, chiral GMOR/GMO ratios, pure SU(3) lattice glueball mass gap, proton
+# mass, and R_tau) benchmarking tree-level QCD vs open loop & confinement targets.
 # ZERO kernel edits, ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`.
 #
 # Citations & Provenance:
-#   1. BES II (PLB 677, 239, 2009): R(2.60 GeV) = 2.218 +/- 0.091 (closes Rung 12!)
-#   2. CLEO III (PRD 76, 072008, 2007): R(6.964 GeV) = 3.597 +/- 0.069 (closes Rung 13!)
-#   3. PETRA (CELLO/JADE/MARK-J/TASSO, 34 GeV): R(34 GeV) = 3.880 +/- 0.030 (closes Rung 14!)
+#   1. BES II (PLB 677, 239, 2009): R(2.60 GeV) = 2.218 +/- 0.091
+#   2. CLEO III (PRD 76, 072008, 2007): R(6.964 GeV) = 3.597 +/- 0.069
+#   3. PETRA (CELLO/JADE/MARK-J/TASSO, 34 GeV): R(34 GeV) = 3.880 +/- 0.030
 #   4. ATLAS / CMS LHC Jet Running at Q = 1 TeV:
 #        alpha_s(1 TeV) = 0.090 +/- 0.009 (ModelDependent NNLO/NLO jet fits, Replicated ATLAS+CMS).
 #   5. PDG 2024 Chiral GMOR Ratio (m_pi0 / m_K0)^2 = (134.977 / 497.611)^2 = 0.0736

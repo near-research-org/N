@@ -5,26 +5,25 @@ import ./measurement.bend as M
 # ============================================================================
 # ToE Layer 2 — Rung 17: Replicated Electroweak Dataset (`ToE/data/electroweak_data.bend`)
 #
-# Independently replicated precision electroweak observables closing 5 earlier
-# Layer 1 fails/tensions (Rungs 5, 7, 8, 11) and testing non-Abelian SU(2)_L x U(1)_Y
-# unification, Fermi 5th-power decay scaling, and weak-boson widths.
+# Independently replicated precision electroweak observables testing non-Abelian
+# SU(2)_L x U(1)_Y tree channel ratios and exposing open 1-loop EW targets.
 # ZERO kernel edits, ZERO axioms, ZERO `?TODO`, ZERO `@unsafe`.
 #
 # Citations & Provenance:
-#   1. PDG 2024 Tau Lepton Universality Phase-Space Ratio (closes Rung 5 fail!):
+#   1. PDG 2024 Tau Lepton Universality Phase-Space Ratio:
 #        BR(tau -> mu nu nu) / BR(tau -> e nu nu) = 0.9762 +/- 0.0028 (ModelFree, Replicated).
-#   2. PDG 2024 Tau Mean Lifetime (tests Fermi 5th-power scaling (m_mu/m_tau)^5!):
+#   2. PDG 2024 Tau Mean Lifetime:
 #        tau_tau = 290.3 +/- 0.5 fs (ModelFree decay length, Replicated LEP/BaBar/Belle).
-#   3. PDG 2024 Sirlin Electroweak Mass Invariant M_W^2 * (1 - M_W^2/M_Z^2) (closes Rung 7!):
+#   3. PDG 2024 Sirlin Electroweak Mass Invariant M_W^2 * (1 - M_W^2/M_Z^2):
 #        From M_W = 80.369 +/- 0.013 GeV, M_Z = 91.1876 GeV:
 #        M_W^2 * (1 - M_W^2/M_Z^2) = 1441.57 +/- 1.16 GeV^2 (ModelFree kinematics, Replicated).
-#   4. ATLAS & CMS Combined Run 2 Higgs-to-2-Photon Coupling (closes Rung 8 fail!):
+#   4. ATLAS & CMS Combined Run 2 Higgs-to-2-Photon Coupling:
 #        kappa_gamma = 1.01 +/- 0.06 (ModelDependent, Replicated ATLAS + CMS).
 #   5. SLAC E158 Collaboration (Phys. Rev. Lett. 95, 081601, 2005):
 #      Low-Q^2 Moller scattering weak mixing angle at Q^2 = 0.026 GeV^2:
 #        sin^2(theta_W)(Q^2=0.026) = 0.2397 +/- 0.0010(stat) +/- 0.0008(syst) -> 0.2397 +/- 0.0013
 #      (First >6 sigma observation of electroweak running of sin^2(theta_W)!).
-#   6. Qweak + Cs APV World Fit (Nature 557, 207, 2018) (closes Rung 11 tension!):
+#   6. Qweak + Cs APV World Fit (Nature 557, 207, 2018):
 #        C_{1d}(Q^2 -> 0) = 0.3389 +/- 0.0025 (ModelDependent, Replicated PVES+APV).
 #   7. PDG 2024 W Boson Hadronic Branching Fraction (LEP + LHC):
 #        BR(W -> hadrons) = 0.6741 +/- 0.0027 (ModelFree event counting, Replicated).

@@ -108,9 +108,10 @@ def gen2_without_charm_anomalous(h: B.Q.eq(gen2_anomaly_without_charm(), B.Q.zer
     B.Q.lt_of_dec(gen2_anomaly_without_charm(), B.Q.zero(), {==}),
     B.Q.le_of_eq(B.Q.zero(), gen2_anomaly_without_charm(), B.Q.eq_sym(gen2_anomaly_without_charm(), B.Q.zero(), h)))
 
-# Uncanceled 3-quark (no-GIM) `K_L -> mu^+ mu^-` order-of-magnitude benchmark (`10^-5`):
-def no_gim_kl_mumu_pred() -> B.Q:
-  B.Q{B.Z.of_pos(B.Pos.one()), pos_100000_s()}
+# Pure algebraic proof: without charm, nonzero Cabibbo mixing (`c > 0, s > 0`) leaves
+# a strictly positive tree-level `s -> d` neutral-current product `c * s > 0`!
+def cabibbo_3quark_fcnc_nonzero(+c: B.Q, +s: B.Q, hc: B.Q.pos(c), hs: B.Q.pos(s)) -> B.Q.pos(B.Q.mul(c, s)):
+  B.Q.pos_mul_pos(c, s, hc, hs)
 
 # ----------------------------------------------------------------------------
 # 5. Master Zero-Axiom Strange Quark Certificate
@@ -129,7 +130,8 @@ type StrangeQuarkCert is Type:
                      B.Q.sq(B.Q.sub(B.Q.mul(c, sq), B.Q.mul(s, d)))),
              B.Q.add(B.Q.sq(d), B.Q.sq(sq))),
     no_charm_anom_neg2: B.Q.eq(gen2_anomaly_without_charm(), B.Q.neg(B.Q.two())),
-    no_charm_anomalous: B.Not(B.Q.eq(gen2_anomaly_without_charm(), B.Q.zero()))
+    no_charm_anomalous: B.Not(B.Q.eq(gen2_anomaly_without_charm(), B.Q.zero())),
+    no_charm_fcnc_pos: @+c: B.Q -> @+s: B.Q -> B.Q.pos(c) -> B.Q.pos(s) -> B.Q.pos(B.Q.mul(c, s))
   }
 
 def strange_quark_certified() -> StrangeQuarkCert:
@@ -141,5 +143,6 @@ def strange_quark_certified() -> StrangeQuarkCert:
     r_uds_step_eq_third(),
     +c => +s => +d => +sq => hu => cabibbo_norm_preserved(c, s, d, sq, hu),
     gen2_anomaly_without_charm_eq_neg_two(),
-    h => gen2_without_charm_anomalous(h)
+    h => gen2_without_charm_anomalous(h),
+    +c => +s => hc => hs => cabibbo_3quark_fcnc_nonzero(c, s, hc, hs)
   }
