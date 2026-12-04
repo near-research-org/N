@@ -6,316 +6,435 @@ https://github.com/near-research-org/N
 
 ## Abstract
 
-We prove, in one constructive type theory with no axioms, a theorem that joins a dependent type-theoretic foundation to semialgebraic geometry over the Hurwitz quaternions. We call it the Fundamental Theorem of N (`FTN`). On the logical side, polarized Chu spaces pair constructible witnesses with refutable counter-witnesses under an exact involution, every proposition satisfies double-negated excluded middle, and the initial object, the terminal object, and the natural numbers object are each unique up to unique isomorphism. On the algebraic side, the Hurwitz quaternions are pinned from above by octonion non-associativity in dimension 8 and sedenion norm failure in dimension 16, and from below by the commutativity of the complex numbers in dimension 2; a diagonal metric on them has no continuous deformation freedom. The quaternionic flow `dq/dt = -gamma * q + omega * q` satisfies `dV/dt = -2 * gamma * ||q||^2`, with a Hopf cycle and a hyperbolic saddle as boundary cases. A predicative universe tower `U(0) : U(1) : U(2) : U(3) : U(4)` checks each lower stage by reflection along a strict stage lag `s < t`, so no stage reflects into itself and the tower never closes. The formalization `nlang/ftn/FTN.n` compiles deterministically to a `prelude`-only Lean 4.34.1 file, `nlang/lean_out/FTN.lean`, with no imports and no axioms; `#print axioms` reports none for any of its 235 declarations. Physical and empirical questions lie outside this proof.
+We construct, in a predicative dependent type theory with no axioms, one proof that joins a logical foundation to the algebra and dynamics of the Hurwitz quaternions $\mathbb{H}$. The foundation is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$, and the sound $\omega$-complete theory of $\mathbb{N}$ are each determined up to unique isomorphism or pointwise equivalence. It is constructively complete: in Chu spaces over $\mathbf{0}$ the duality $X \mapsto X^\perp$ is an involution, every proposition $P$ satisfies $\neg\neg(P \vee \neg P)$, and no proposition has a third witness beside a proof and a refutation. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative norm and a nonvanishing three-step chiral trace; the octonion associator has squared norm $4\|r\|^2$ and the sedenions have zero divisors. The structure is rigid, since a diagonal metric compatible with the quaternion product has no continuous deformation parameters, and the flow $\dot q = -\gamma q + \omega q$ with $\omega$ pure satisfies $\dot V = -2\gamma\|q\|^2$. Consistency holds at the base stage, where $\mathbf{1} \to \mathbf{0}$ is refuted, and the hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ stays open because results pass only from a stage $s$ to a stage $t$ with $s < t$. The main theorem is an explicit inhabitant of a type in $U_5$ that collects these results. The entire proof is machine-checked in standalone Lean 4 with zero axioms and no imports.
 
 ## 1. Introduction
 
-Dependent type theory (topos structure, syntactic forcing, universe hierarchies) and semialgebraic geometry over division algebras (norm multiplicativity, ideal elimination, sum-of-squares positivity, Lyapunov dynamics) are usually formalized in separate systems. Both kinds of development normally depend on classical choice, propositional extensionality, quotient axioms, and an ambient library of real numbers.
+Hurwitz proved in 1898 that a real normed division algebra has dimension $1$, $2$, $4$ or $8$ [3]. The quaternions $\mathbb{H}$ are the largest of these that is still associative, and the Cayley-Dickson doubling that produces the octonions $\mathbb{O}$ and then the sedenions $\mathbb{S}$ loses associativity at dimension $8$ and the multiplicativity of the norm at dimension $16$. In dimension $2$ the complex numbers are commutative, so every trace of a product is independent of the order of its factors. Dimension $4$ is therefore pinched from both sides, and this paper makes that pinch explicit with polynomial identities over $\mathbb{Q}$.
 
-Here both are developed in one constructive foundation with no axioms, over the exact rationals `Q` and the 4D Hurwitz quaternions `HQ`. The main theorem, which we call the Fundamental Theorem of N (`FTN`), is stated in `nlang/ftn/FTN.n`. The phrase Mathematical Quasi-Theory of Everything refers to this mathematical statement alone. Whether physical reality has the same structure is an empirical question, and Section 7 keeps it apart from what is proved here.
+On the logical side, Lawvere's fixed point theorem [4] derives the theorems of Cantor and Russell from one diagonal argument in a cartesian closed category. Dependent type theory [7] gives these arguments a constructive reading, and it also carries topos-theoretic structure: a subobject classifier, a natural numbers object, the Yoneda lemma, and forcing over a poset. Formal developments of this material usually rely on function extensionality, propositional extensionality, quotients or choice, and the development here uses none of them.
 
-The two sides meet through an explicit lifting constructor that carries `Prop`-valued algebraic certificates to `Type`-valued terms in the predicative hierarchy `U(0) : U(1) : U(2) : U(3) : U(4)`. Reflection is allowed only from a stage `s` to a strictly later stage `t`, with `s < t`. The development also contains negative probes, statements the kernel is required to reject. Girard self-typing (`U(k) : U(k)`), same-stage Lob reflection, a false equality, and broken positivity inequalities are all rejected.
+The title refers to the following mathematical statement, which is Theorem 5.5. In a predicative type theory with a cumulative hierarchy of universes and no axioms, there is a single term in $U_5$ whose type records (a) the norm multiplicativity and chiral ordering of $\mathbb{H}$ together with its failure in dimensions $8$ and $16$ and the exact Lyapunov law of the quaternionic flow, (b) double-negation completeness $\Pi(P : U_0).\,\neg\neg(P + \neg P)$, and (c) the stratified tower $U_4 \times U_3 \times U_2 \times U_1$. Every component is proved in the earlier sections, and the universe tower is arranged so that a result proved at stage $s$ is used only at stages $t > s$. Whether physical reality has this structure is a separate question; Section 6 lists what the theorem does not address.
 
-The formalization occupies four source files. Each file is split into `space` blocks, which hold polynomial claims over `Q` and `HQ`, and `theory` blocks, which hold dependent type theory.
-
-| Source file (`nlang/ftn/`) | Blocks (`space` / `theory`) | Proved declarations | Negative probes |
-|---|---|---:|---:|
-| `01_logic_topos_forcing.n` | 0 `space`, 3 `theory` | 69 (67 theorems, 2 reflections) | 5 (`4 paradox`, `1 lob`) |
-| `02_omega_woodin_continuum.n` | 0 `space`, 2 `theory` | 47 (47 theorems) | 0 |
-| `03_continuum_spine_and_universes.n` | 5 `space`, 3 `theory` | 62 (41 `space`, 13 `theory`, 8 reflections) | 11 (`4 saddle`, `4 paradox`, `3 lob`) |
-| `FTN.n` | 3 `space`, 1 `theory` | 57 (26 `space`, 11 `theory`, 20 reflections) | 8 (`3 tear`, `3 saddle`, `1 paradox`, `1 lob`) |
-| Total | 8 `space`, 9 `theory` | 235 | 24 |
-
-The algebraic definitions of 8D octonions (`HQ x HQ`), 16D sedenions (`HQ^4`), and the alternating polynomials `alt2..alt4` are written in user space in `nlang/lib/categories.n`.
-
-Sections 2 to 5 contain the mathematics. Section 6 describes how the proof is checked and how to reproduce the check, and Section 7 states what the proof does not cover.
+Section 2 treats polarized Chu duality, categorical rigidity, the subobject classifier, the Yoneda lemma and forcing on a three-element poset. Section 3 proves the uniqueness of the sound $\omega$-complete theory of $\mathbb{N}$, an absoluteness theorem for double-negation forcing, and a constructive dichotomy for a family of subsets of Cantor space. Section 4 contains the algebra and dynamics of $\mathbb{H}$, and Section 5 builds the universe tower and proves the main theorem. Appendix A describes the formal verification.
 
 ## 2. Polarized Chu duality, categorical rigidity, and forcing
 
-The type-theoretic half is developed in `nlang/ftn/01_logic_topos_forcing.n`, in the blocks `FTN_Logic_And_Boundary`, `FTN_Topos_NNO_Yoneda`, and `FTN_Syntactic_Forcing`, and completed in `FTN_Synthesis` (`nlang/ftn/FTN.n`).
+### 2.1 The ambient type theory
 
-### 2.1 Identity, Lawvere fixed points, Cantor, and Russell
+**Definition 2.1**. Let $\mathcal{T}$ be the dependent type theory with $\Pi$-types, $\Sigma$-types, binary sums $A + B$, the empty type $\mathbf{0}$, the unit type $\mathbf{1}$ with element $\star$, the Booleans $\mathbf{2} = \{\mathsf{t}, \mathsf{f}\}$, the natural numbers $\mathbb{N}$, identity types $a =_A b$, and a cumulative hierarchy of universes $U_0 : U_1 : U_2 : \cdots$ with $U_{k} \subseteq U_{k+1}$. Each type former has only its structural introduction and elimination rules. There is no function extensionality, propositional extensionality, univalence, quotient rule, choice principle or excluded middle.
 
-In `FTN_Logic_And_Boundary` (Stage 0), negation is `Not(P) := P -> Empty` and bi-implication is `Iff(P, Q) := Pair(P -> Q, Q -> P)`. From the structural recursors `eq_ind`, `unit_ind`, and `bool_ind` alone we prove symmetry, transitivity, congruence, and transport for `Eq` (`eq_sym`, `eq_trans`, `eq_cong`, `transport`), uniqueness of `Unit` (`unit_eta`, `unit_eq`, `unit_ne_empty_iff`), and the separation of the Booleans by large elimination `BoolIsTrue : Bool -> U(0)` (`btrue_ne_bfalse`, `bool_neg_involution`, `bool_neg_no_fixpoint`).
+Propositions are types. We write $\neg P := P \to \mathbf{0}$, $P \times Q$ for conjunction, $P + Q$ for disjunction, and $P \leftrightarrow Q := (P \to Q) \times (Q \to P)$. A map $f : A \to B$ is surjective when $\Pi(b : B).\,\Sigma(a : A).\,f(a) = b$. Large elimination on $\mathbf{2}$ gives the type family that sends $\mathsf{t}$ to $\mathbf{1}$ and $\mathsf{f}$ to $\mathbf{0}$, so $\mathsf{t} \neq \mathsf{f}$, and Boolean negation $b \mapsto \bar b$ has no fixed point.
 
-**Theorem 2.1 (Lawvere fixed point, Cantor, and Russell).**
-Let `A, B : U(0)`.
-1. (`FTN_Logic_And_Boundary.lawvere_fixed_point`, `lawvere_fixed_point_pointwise`) If `f : A -> A -> B` is surjective (or pointwise surjective) onto `A -> B`, then every endomorphism `g : B -> B` has a fixed point `Sig(b : B) => Eq(B, g(b), b)`.
-2. (`FTN_Logic_And_Boundary.cantor_no_surjection`, `cantor_nat_no_surjection`) Taking `B = Bool` and `g = bool_neg`, no map `f : A -> A -> Bool` is surjective. In particular no `f : Nat -> Nat -> Bool` is surjective.
-3. (`FTN_Logic_And_Boundary.russell_no_naive_comprehension`) For any `A : U(0)` and `mem : A -> A -> U(0)`, naive comprehension `Pi(P : A -> U(0)) => Sig(r : A) => Pi(x : A) => Iff(mem(r, x), P(x))` yields `Empty` via `prop_not_no_fixpoint : Not(Iff(Not(P), P))`.
+### 2.2 Lawvere, Cantor and Russell
 
-Stage 0 also verifies the cumulative typings `U(0) : U(1)`, `U(1) : U(2)`, and `U(0) : U(2)`. It rejects `U(0) : U(0)` (`girard_flat_u0`), `U(1) : U(1)` (`girard_flat_u1`), `refl : Eq(Bool, btrue, bfalse)` (`false_bool_eq_refl`), and `tt : Empty` (`empty_inhabited_by_tt`).
+**Theorem 2.2**. Let $A, B : U_0$.
 
-### 2.2 Polarized Chu duality and constructive completeness
+(i) (Lawvere) Let $f : A \to (A \to B)$ be pointwise surjective, that is, for every $h : A \to B$ there is $a : A$ with $f(a)(x) = h(x)$ for all $x : A$. Then every $g : B \to B$ has a fixed point $b : B$ with $g(b) = b$.
 
-In `FTN_Synthesis` (Stage 4), a polarized Chu space over `Empty` is the following type in `U(1)`:
+(ii) (Cantor) No map $A \to (A \to \mathbf{2})$ is pointwise surjective. In particular there is no surjection $\mathbb{N} \to (\mathbb{N} \to \mathbf{2})$.
 
-```
-Chu := Sig(P : U(0)) => Sig(N : U(0)) => (P -> N -> Empty)
-```
+(iii) (Russell) For no relation $\in\, : A \to A \to U_0$ does naive comprehension
 
-Its positive witnesses `CPos(X) = P` are constructible truths, its negative witnesses `CNeg(X) = N` are refutations, and the clash pairing is `CClash(X) : P -> N -> Empty`. The dual `cperp(X)` swaps `P` and `N` and flips the pairing. A morphism `CMor(X, Y)` consists of `f : CPos(X) -> CPos(Y)`, `b : CNeg(Y) -> CNeg(X)`, and a proof of `Pi(p, r) => Eq(Empty, CClash(Y, f(p), r), CClash(X, p, b(r)))`.
+$$
+\Pi(P : A \to U_0).\,\Sigma(r : A).\,\Pi(x : A).\,\bigl(x \in r \leftrightarrow P(x)\bigr)
+$$
 
-**Theorem 2.2 (Polarized Chu involution and double-negation completeness).**
-1. (`FTN_Synthesis.chu_perp_involution`) For every `X : Chu`, `CPos(cperp(cperp(X))) = CPos(X)` and `CNeg(cperp(cperp(X))) = CNeg(X)` hold definitionally, with proof `dpair(refl, refl)`.
-2. (`FTN_Synthesis.chu_lift_bidirectional`) Every `f : A -> B` lifts to a Chu morphism from `(A, Not(A))` to `(B, Not(B))` by pairing `f` with its contrapositive `lam(nb, a) => nb(f(a))`.
-3. (`FTN_Synthesis.no_third_witness`, `polarized_dn_completeness`) For every `P : U(0)`, both `Not(Pair(Not(P), Not(Not(P))))` and `Not(Not(Sum(P, Not(P))))` hold constructively.
+hold.
 
-### 2.3 Categorical rigidity, elementary topos primitives, and Yoneda
+*Proof.* (i) Put $h(x) := g(f(x)(x))$ and choose $a$ with $f(a)(x) = h(x)$ for all $x$. At $x = a$ this reads $f(a)(a) = g(f(a)(a))$, so $b := f(a)(a)$ is a fixed point of $g$.
+(ii) Boolean negation has no fixed point, so (i) with $B = \mathbf{2}$ excludes a pointwise surjection. A surjection $\mathbb{N} \to (\mathbb{N} \to \mathbf{2})$ is pointwise surjective by congruence of application.
+(iii) Take $P(x) := \neg(x \in x)$. Comprehension yields $r$ with $r \in r \leftrightarrow \neg(r \in r)$. For any type $Q$, $Q \leftrightarrow \neg Q$ is refuted: from $Q \to \neg Q$ we get $\neg Q$, then $Q$ from $\neg Q \to Q$, and the two give $\mathbf{0}$. ∎
 
-`FTN_Topos_NNO_Yoneda` (Stage 1) reflects `lawvere_fixed_point` and `cantor_no_surjection` from Stage 0 across `0 < 1`, while `lob_same_stage_blocked` confirms that same-stage reflection fails. It then defines small categories `SmallCat : U(1)`.
+### 2.3 Polarized Chu spaces over the empty type
 
-**Theorem 2.3 (Categorical rigidity, classifiers, NNO, and Yoneda).**
-1. (`FTN_Topos_NNO_Yoneda.terminal_iso_unique`) Any two terminal objects in a `SmallCat` are isomorphic by a unique isomorphism.
-2. (`FTN_Synthesis.explosion_initial_rigid`) Any two initial objects `E1, E2 : U(0)` admitting maps to `Empty` are canonically isomorphic, and every map `E1 -> E2` agrees pointwise with the canonical one.
-3. (`FTN_Topos_NNO_Yoneda.pullback_universal`, `true_bool_pullback_square`, `omega_subobject_classifier_pullback`, `omega_classifier_unique_iff`) Constructive sigma-pullbacks satisfy the universal property of pullbacks. The arrow `true_arrow : Unit -> Bool` classifies decidable subobjects `SubBool(B, chi)`, and `Omega := U(0)` classifies general predicates `Sub(B, P) := Sig(b : B) => P(b)`, uniquely up to pointwise bi-implication.
-4. (`FTN_Topos_NNO_Yoneda.nno_universal`, `lambek_nat_iso`; `FTN_Synthesis.nno_unique_up_to_unique_iso`) `Nat` satisfies the universal property of a natural numbers object and Lambek's isomorphism `Sum(Unit, Nat) ~= Nat`. Any `N : U(0)` with `IsNNO(N)` is isomorphic to `Nat` by a unique isomorphism.
-5. (`FTN_Topos_NNO_Yoneda.yoneda_lemma`, `yoneda_preserves_id`, `yoneda_preserves_comp`, `yoneda_faithful`, `yoneda_full`, `yoneda_full_faithful`) Natural transformations `NatTrans(C, HomFunctor(C, A), F)` are in explicit bijection with `FObj(C, F, A)` modulo pointwise `NatEq`, and the Yoneda embedding is full and faithful.
-6. (`FTN_Synthesis.stage0_consistency_shield`, `stage0_nontrivial_shield`) At Stage 4 there are explicit proofs of `Not(Unit -> Empty)` and `Not(Unit -> Eq(Bool, btrue, bfalse))`.
+**Definition 2.3**. A *polarized Chu space over $\mathbf{0}$* is a triple $X = (X^+, X^-, \langle\cdot,\cdot\rangle_X)$ with $X^+, X^- : U_0$ and $\langle\cdot,\cdot\rangle_X : X^+ \to X^- \to \mathbf{0}$. These triples form the type $\mathrm{Chu}(\mathbf{0}) := \Sigma(P : U_0).\,\Sigma(N : U_0).\,(P \to N \to \mathbf{0})$, which lies in $U_1$. Elements of $X^+$ are *witnesses* and elements of $X^-$ are *counter-witnesses*. The *dual* is $X^\perp := (X^-, X^+, \lambda r\,p.\,\langle p, r\rangle_X)$. A *morphism* $X \to Y$ is a pair $f : X^+ \to Y^+$, $b : Y^- \to X^-$ together with $\langle f(p), r\rangle_Y = \langle p, b(r)\rangle_X$ for all $p, r$.
 
-### 2.4 Double-negation logic and syntactic forcing
+Every type $A$ gives the Chu space $\widehat{A} := (A, \neg A, \lambda a\,n.\,n(a))$, whose counter-witnesses are refutations of $A$.
 
-`FTN_Syntactic_Forcing` (Stage 1) develops the double-negation monad `DN(P) := Not(Not(P))` (`dn_inflationary`, `dn_monotone`, `dn_elim_on_neg`, `dn_idempotent`, `dn_preserves_and`, `dn_lem`, `dn_peirce`, `dn_de_morgan`, `dn_contraposition`). It then builds the 3-element Kripke splitting poset `SplitPoset` (`Root = 0`, `Left = 1`, `Right = 2`) with partial order `SplitLe` (`split_le_refl`, `split_le_trans`, `split_le_irrel`), an atomic forcing relation `Forces(cond, G)` that holds at `Left` and fails at `Root` and `Right`, and its negation `ForcesNot`.
+**Theorem 2.4**.
 
-**Theorem 2.4 (Syntactic forcing independence and Yoneda embedding).**
-1. (`forces_mono`, `forces_not_mono`, `split_no_contradiction`) Atomic and negated forcing are downward monotone along `SplitLe`, and no condition forces both `G` and `Not G`.
-2. (`left_forces_G`, `right_forces_not_G`, `root_forcing_independent`) `Left` forces `G`, `Right` forces `Not G`, and `Root` forces neither.
-3. (`split_root_dense_decides_G`, `split_root_bforces_lem_G`) Every extension of `Root` has a further extension deciding `G` or `Not G`, so `Root` double-negation forces excluded middle for `G`.
-4. (`split_root_is_terminal`, `split_poset_embeds_via_yoneda`) `SplitPosetCat` is a `SmallCat` with terminal object `SplitRootObj`, and it embeds fully and faithfully by `yoneda_full_faithful`.
+(i) For every $X : \mathrm{Chu}(\mathbf{0})$, $(X^{\perp\perp})^+ = X^+$ and $(X^{\perp\perp})^- = X^-$ hold definitionally.
 
-## 3. Internal omega-completeness and the continuum dichotomy
+(ii) Every $f : A \to B$ lifts to a morphism $\widehat{A} \to \widehat{B}$ with backward map the contrapositive $n \mapsto n \circ f$.
 
-Both blocks of `nlang/ftn/02_omega_woodin_continuum.n`, `FTN_Omega_Maximality` and `FTN_Woodin_Continuum_CH`, sit at Stage 0.
+(iii) For every $P : U_0$, $\neg(\neg P \times \neg\neg P)$; no proposition has a third witness beside a proof and a refutation.
 
-### 3.1 Constructive Peano arithmetic and internal omega-maximality
+(iv) For every $P : U_0$, $\neg\neg(P + \neg P)$.
 
-`FTN_Omega_Maximality` defines addition (`add`), predecessor (`pred`), and zero-discrimination (`IsZero`) by `nat_ind`, and proves `nat_zero_ne_succ`, `nat_succ_ne_zero`, `nat_succ_inj`, `add_zero`, `add_succ`, `add_comm`, `add_assoc`, and decidable equality `nat_eq_dec : Pi(a, b : Nat) => Sum(Eq(Nat, a, b), Not(Eq(Nat, a, b)))`.
+*Proof.* (i) Dualizing twice swaps the carriers twice, so the identities hold by reflexivity.
+(ii) For $a : A$ and $n : \neg B$ both $\langle f(a), n\rangle$ and $\langle a, n \circ f\rangle$ reduce to $n(f(a))$, so the adjointness identity holds by reflexivity.
+(iii) Given $(n, m) : \neg P \times \neg\neg P$, the term $m(n)$ lies in $\mathbf{0}$.
+(iv) Let $k : \neg(P + \neg P)$. Then $\lambda p.\,k(\mathrm{inl}\,p) : \neg P$, and $k(\mathrm{inr}(\lambda p.\,k(\mathrm{inl}\,p))) : \mathbf{0}$. ∎
 
-On the object-level formula space `Form : U(1) = U(0)`, standard truth is `HoldsInN(f) := f` and the internal omega-proof predicate is `OmegaProof(f) := Pi(k : Nat) => f`. A theory `T : Form -> U(0)` is sound if `Pi(f) => T(f) -> HoldsInN(f)` and omega-complete if `Pi(f) => HoldsInN(f) -> T(f)`.
+### 2.4 Categorical rigidity
 
-**Theorem 3.1 (Internal omega-rule and maximality).**
-1. (`omega_rule`, `omega_sound`, `omega_complete`, `omega_consistent`, `omega_no_contradiction`, `omega_cut`) `OmegaProof` admits the infinitary omega-rule `(Pi(n : Nat) => OmegaProof(P(n))) -> OmegaProof(Pi(n : Nat) => P(n))`. It is sound, omega-complete, and consistent (`Not(OmegaProof(Empty))`), it proves no contradiction, and it is closed under cut.
-2. (`sound_theory_embeds_in_omega`, `omega_no_proper_sound_extension`, `omega_maximality`, `omega_vs_truth_unique`) Every sound theory embeds into `OmegaProof`, and no sound extension of `OmegaProof` is proper. Any two sound, omega-complete theories are pointwise equivalent, and `Iff(OmegaProof(f), HoldsInN(f))`.
-3. (`qf_nat_eq_syntactic_dichotomy`) For all `a, b : Nat`, either `OmegaProof(Eq(Nat, a, b))` or `OmegaProof(Not(Eq(Nat, a, b)))`.
+**Definition 2.5**. A *small category* $\mathcal{C}$ has a type of objects in $U_0$, hom types $\mathcal{C}(A,B) : U_0$, identities and composition, with the unit and associativity laws stated as identities in the hom types. An object $T$ is *terminal* if there are maps $!_X : X \to T$ with $f = {!_X}$ for every $f : X \to T$. A type $E : U_0$ is *initial* if there is a map $E \to \mathbf{0}$. A type $N : U_0$ with $z : N$ and $s : N \to N$ is a *natural numbers object* if for every $X : U_0$, $x_0 : X$ and $\sigma : X \to X$ there is $u : N \to X$ with $u(z) = x_0$ and $u(s(n)) = \sigma(u(n))$, and every $v$ satisfying the same two equations agrees with $u$ pointwise.
 
-### 3.2 Boolean forcing, Shoenfield absoluteness, and the continuum dichotomy
+**Theorem 2.6**.
 
-`FTN_Woodin_Continuum_CH` encodes the 3-element splitting poset as `SplitCond := Sum(Unit, Bool)`, with `Root = inl(tt)`, `Left = inr(btrue)`, `Right = inr(bfalse)`, and preorder `SplitLe`. Predicates are `FPred := SplitCond -> U(0)`. Double-negation forcing is
+(i) Any two terminal objects of a small category are isomorphic, and any isomorphism between them equals the canonical one.
 
-```
-BForces(p, Phi) := Pi(q : SplitCond) => SplitLe(q, p) -> DN(Sig(r : SplitCond) => Pair(SplitLe(r, q), Phi(r)))
-```
+(ii) Any two initial types $E_1, E_2$ are isomorphic, and every map $E_1 \to E_2$ agrees pointwise with the canonical one.
 
-and universal forcing validity is `OmegaValid(Phi) := Pi(p : SplitCond) => BForces(p, Phi)`.
+(iii) $(\mathbb{N}, 0, \mathrm{succ})$ is a natural numbers object, and $[0, \mathrm{succ}] : \mathbf{1} + \mathbb{N} \to \mathbb{N}$ is an isomorphism (Lambek).
 
-**Theorem 3.2 (Forcing validity and Shoenfield absoluteness for constant predicates).**
-1. (`bforces_monotone`, `bforces_lem`, `omega_valid_lem`, `woodin_omega_consistent`) `BForces` is monotone, every `Phi : FPred` satisfies `OmegaValid(FOr(Phi, FNot(Phi)))`, and `Not(OmegaValid(ConstPred(Empty)))`.
-2. (`shoenfield_upward_absoluteness`, `shoenfield_downward_absoluteness`, `shoenfield_qf_exact_absoluteness`, `shoenfield_extension_invariance`) Let `P : U(0)` and `ConstPred(P) := lam(_) => P`. Then `P -> OmegaValid(ConstPred(P))` and `BForces(p, ConstPred(P)) -> DN(P)`. If `Sum(P, Not(P))` is decidable, then `BForces(p, ConstPred(P)) -> P`, and `Iff(BForces(p, ConstPred(P)), BForces(q, ConstPred(P)))` for all `p, q : SplitCond`.
+(iv) Every natural numbers object $(N, z, s)$ is isomorphic to $\mathbb{N}$ by maps preserving zero and successor, and these maps are the unique such maps.
 
-Let `ZoomPath := Nat -> Bool` be the type of Cantor-space paths. For a subset `S : ZoomPath -> U(0)`, `EnumerableTree(S)` holds when some `enum : Nat -> ZoomPath` surjects onto all `p` with `S(p)`, and `PerfectMitosisKernel(S)` holds when there are `embed, decode : ZoomPath -> ZoomPath` with `S(embed(p))` and `Eq(ZoomPath, decode(embed(p)), p)` for all `p : ZoomPath`.
+*Proof.* (i) Let $T_1, T_2$ be terminal, $f := {!_{T_1}} : T_1 \to T_2$ and $g := {!_{T_2}} : T_2 \to T_1$. Then $g \circ f$ and $\mathrm{id}_{T_1}$ are both maps into the terminal object $T_1$, hence both equal ${!_{T_1}}$, so $g \circ f = \mathrm{id}$, and symmetrically $f \circ g = \mathrm{id}$. The components of any other isomorphism are maps into a terminal object and so equal $f$ and $g$.
+(ii) With $k_i : E_i \to \mathbf{0}$, define $f(x) := \mathrm{elim}_\mathbf{0}(k_1(x))$ and $g(y) := \mathrm{elim}_\mathbf{0}(k_2(y))$. Each required identity concerns an element $x$ of $E_1$ or $E_2$, and $k_i(x) : \mathbf{0}$ proves it.
+(iii) The recursor of $\mathbb{N}$ gives $u$; uniqueness follows by induction on $n$, using congruence of $\sigma$ in the successor step. The inverse of $[0, \mathrm{succ}]$ sends $0$ to $\mathrm{inl}(\star)$ and $n + 1$ to $\mathrm{inr}(n)$; both composites are the identity, by induction on $\mathbb{N}$ and by case analysis on $\mathbf{1} + \mathbb{N}$.
+(iv) Let $\phi : \mathbb{N} \to N$ be the recursor of $\mathbb{N}$ at $(z, s)$ and $\psi : N \to \mathbb{N}$ the universal map of $N$ at $(0, \mathrm{succ})$. Induction on $\mathbb{N}$ gives $\psi \circ \phi = \mathrm{id}$. The maps $\phi \circ \psi$ and $\mathrm{id}_N$ both satisfy the recursion equations for $(z, s)$ in $N$, so the uniqueness clause of $N$ gives $\phi \circ \psi = \mathrm{id}$ pointwise. The same uniqueness clauses, for $N$ and for $\mathbb{N}$, show that $\psi$ and $\phi$ are the only maps preserving zero and successor. ∎
 
-**Theorem 3.3 (Uncountability and exclusive continuum dichotomy on `PhaseSubset`).**
-1. (`zoom_path_diag`, `zoom_path_uncountable`) Every `f : Nat -> ZoomPath` omits its diagonal `zoom_diag(f)(n) = bnot(f(n, n))`, so `ZoomPath` is not enumerable.
-2. (`perfect_kernel_injective`, `dichotomy_exclusive`) In any `PerfectMitosisKernel(S)` the map `embed` is injective, and `EnumerableTree(S)` and `PerfectMitosisKernel(S)` exclude each other.
-3. (`scale_phase_continuum_dichotomy`, `scale_phase_exclusive_dichotomy`) Let `MitosisPhase := Sum(Nat, ZoomPath)`, with `PhaseSubset(inl(k))(p) := Eq(ZoomPath, p, pulse_path(k))` and `PhaseSubset(inr(_))(p) := Unit`. Every `ph : MitosisPhase` satisfies `Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph)))` and `Not(Pair(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))))`.
+### 2.5 The subobject classifier and the Yoneda lemma
 
-Theorem 3.3 is an internal constructive dichotomy in MLTT for the rule-generated family `PhaseSubset`. It does not decide the classical Continuum Hypothesis in ZFC (Section 7).
+Put $\Omega := U_0$, regarded as an element of $U_1$, with $\mathrm{true} : \mathbf{1} \to \Omega$ the constant map with value $\mathbf{1}$. For $P : B \to \Omega$ write $\{B \mid P\} := \Sigma(b : B).\,P(b)$, and for $\chi : B \to \mathbf{2}$ write $\{B \mid \chi\} := \Sigma(b : B).\,\chi(b) = \mathsf{t}$. The pullback of $f : A \to D$ and $g : B \to D$ is $A \times_D B := \Sigma(a : A).\,\Sigma(b : B).\,f(a) = g(b)$.
 
-## 4. Hurwitz quaternions, metric rigidity, and Lyapunov flow
+**Theorem 2.7**.
 
-The algebraic and analytic results are the eight `space` blocks of `nlang/ftn/03_continuum_spine_and_universes.n` and `nlang/ftn/FTN.n`.
+(i) $A \times_D B$ has the universal property of the pullback: every commuting cone from $X$ factors through it, and any two factorizations agree pointwise in both components.
 
-### 4.1 Monotone potential and arrow of time
+(ii) For $\chi : B \to \mathbf{2}$, the first projection $\{B \mid \chi\} \to B$ is the pullback of $\mathsf{t} : \mathbf{1} \to \mathbf{2}$ along $\chi$.
 
-In `FTN_ArrowOfTime`, take rational potentials `phi_A >= phi_B >= phi_C` and `eps >= 0`, and set `erased_f = phi_A - phi_B`, `erased_g = phi_B - phi_C`, and `erased_gf = phi_A - phi_C`.
+(iii) For $P : B \to \Omega$, the first projection $\{B \mid P\} \to B$ is the pullback of $\mathrm{true}$ along $P$, and pointwise equivalent predicates $P \leftrightarrow Q$ classify equivalent subobjects $\{B \mid P\} \leftrightarrow \{B \mid Q\}$.
 
-**Proposition 4.1 (`FTN_ArrowOfTime`).**
-`erased_f >= 0` (`cat_erased_nonneg`), `erased_gf == erased_f + erased_g` (`erasure_comp_additive`), and `phi_A - phi_A == 0` (`iso_forces_zero_erasure`). The inequality `-(1 + eps) >= 0` is refuted (`strict_erasure_blocks_inverse`).
+(iv) (Yoneda) For a small category $\mathcal{C}$, an object $A$ and a functor $F : \mathcal{C} \to U_0$, natural transformations $\mathcal{C}(A, -) \Rightarrow F$ correspond bijectively, up to pointwise equality of components, to elements of $F(A)$. The Yoneda embedding $A \mapsto \mathcal{C}(A, -)$ preserves identities and composition and is full and faithful.
 
-### 4.2 Two-sided 4D Hurwitz pinch, chiral compass, and metric rigidity
+*Proof.* (i) A cone $(u, v, h)$ from $X$ factors as $x \mapsto (u(x), v(x), h(x))$, and the components of any other factorization agree with $u$ and $v$ by hypothesis.
+(ii) and (iii) An element $(b, p)$ of the subobject lies over $b$, and $p$ witnesses that $\chi(b)$, respectively $P(b)$, agrees with the value of $\mathsf{t}$, respectively $\mathrm{true}$. A cone $(u, v)$ with $\mathrm{true}(v(x)) \to P(u(x))$ factors as $x \mapsto (u(x), p_x)$, and the projection of any factorization equals $u$. Equivalence of $P$ and $Q$ acts on second components.
+(iv) Send $\alpha$ to $\alpha_A(\mathrm{id}_A)$ and $x : F(A)$ to $\alpha^x_X(h) := F(h)(x)$. Then $\alpha^x_A(\mathrm{id}_A) = F(\mathrm{id}_A)(x) = x$ by functoriality, and $\alpha^{\alpha_A(\mathrm{id})}_X(h) = F(h)(\alpha_A(\mathrm{id})) = \alpha_X(h \circ \mathrm{id}) = \alpha_X(h)$ by naturality. With $F = \mathcal{C}(B, -)$ the bijection is the action of the embedding on hom sets, which gives fullness and faithfulness; preservation of identities and composition comes from the unit and associativity laws. ∎
 
-In `nlang/lib/categories.n`, an 8D octonion is a pair in `HQ x HQ` with the Cayley-Dickson product `(aL, aR) * (bL, bR) = (aL * bL - conj(bR) * aR, bR * aL + aR * conj(bL))`, and a 16D sedenion is a 4-tuple in `HQ^4`. For a Hurwitz quaternion `q = w + xi + yj + zk` we write `norm_sq(q) = w^2 + x^2 + y^2 + z^2`. The tetrahedral `A_4` compass operator acts on a pure imaginary `v` by `compass(q, v)`, with scalar eigenvalue `compass_eig(q) = (4 w^2 - norm_sq(q)) / 3`.
+### 2.6 Double negation and forcing on a splitting poset
 
-**Theorem 4.2 (Two-sided 4D Hurwitz pinch and 3-step chiral ordering).**
-1. (`prime_norm_multiplicative`, `prime_comp_associative`) In 4D `HQ`, `norm_sq(a * b) == norm_sq(a) * norm_sq(b)` and `(a * b) * c == a * (b * c)`.
-2. (`pinch_2d_chiral_dead`) In 2D the 3-step real trace is symmetric: for complex `z1, z2, z3 : C`, `re((z1 * z2) * z3) == re((z2 * z1) * z3)`. This is the lower boundary.
-3. (`two_step_trace_symmetric`, `two_step_compass_symmetric`, `three_step_chiral_order_alive`, `arity_3_chiral_invariant_nonzero`) In 4D `HQ`, the 2-step trace `re(a * b)` and the 2-step compass eigenvalue `compass_eig(a * b)` are symmetric in `(a, b)`, while `re((a * b) * c) == re((b * a) * c)` and `re(alt3) == 0` both fail. For the Hurwitz primes `P3 = quat(1,1,1,0)`, `P5 = quat(2,1,0,0)`, `P7 = quat(2,1,1,1)`, the products `(P3 * P5) * P7` and `(P5 * P3) * P7` both have norm `105` (`hurwitz_primes_3_5_7_norm_105`, `hurwitz_primes_swapped_norm_105`), and `compass_eig((P5 * P3) * P7) - compass_eig((P3 * P5) * P7) == 16` (`ascending_worm_beats_swapped_compass_by_16`).
-4. (`pinch_8d_assoc_explode`, `pinch_8d_assoc_nonzero`) In 8D, for the octonions `A = (i, 0)`, `B = (j, 0)`, `C = (0, r8)`, the associator `(ocL, ocR) = (A * B) * C - A * (B * C)` satisfies `norm_sq(ocL) + norm_sq(ocR) == 4 * norm_sq(r8)`, and `ocR == 0` is refuted. This is the first upper boundary.
-5. (`pinch_16d_norm_explode`) In 16D, the sedenions `X = (k, 0, j, 0)` and `Y = (0, j, 0, -k)` violate norm multiplicativity, with `sed_norm_diff(X, Y) == -4`. This is the second upper boundary.
+The double-negation operator $\neg\neg$ is a monad on propositions. It is inflationary ($P \to \neg\neg P$), monotone, idempotent ($\neg\neg\neg\neg P \to \neg\neg P$, a consequence of $\neg\neg\neg P \to \neg P$), and it preserves conjunction. It validates excluded middle, Peirce's law $\neg\neg(((P \to Q) \to P) \to P)$ and the De Morgan law $\neg(P \times Q) \to \neg\neg(\neg P + \neg Q)$. Each of these is a short $\lambda$-term in $\mathcal{T}$.
 
-**Theorem 4.3 (Zero diagonal metric deformation freedom, `FTN_Continuous_Rigidity`).**
-Let `g0, g1, g2, g3 >= 0` and `inv0` in `R` define `N_g(q) = g0 * w^2 + g1 * x^2 + g2 * y^2 + g3 * z^2` on `HQ`. Assume `g0 * inv0 == 1` and norm multiplicativity on `1, i, j, k`, that is, `g0 * g0 == g0`, `g1 * g1 == g0`, `g2 * g2 == g0`, `g3 * g3 == g0`, and `g1 * g2 == g3`. Then `g0 == 1` (`rigid_g0_eq_1`), and for `k = 1, 2, 3` we have `(g_k - 1) * (g_k + 1) == 0` (`rigid_g1_lock`, `rigid_g2_lock`, `rigid_g3_lock`) and `g_k + 1 >= 1` (`rigid_g1_pos`, `rigid_g2_pos`, `rigid_g3_pos`). Hence `g0 = g1 = g2 = g3 = 1`, and the metric has no continuous deformation parameters. Moreover `(9/4) * mu_k == 3` fixes `mu_k == 4/3` (`rigid_compass_mu_exact_4_3`).
+**Definition 2.8**. The *splitting poset* $\mathbb{P}$ has three conditions $r$, $\ell$, $\rho$, ordered by $q \le p$ (read: $q$ extends $p$) when $q = p$ or $p = r$. For the atom $G$ put $p \Vdash G$ if and only if $p = \ell$, and put $p \Vdash \neg\varphi$ if no $q \le p$ forces $\varphi$.
 
-### 4.3 Continuous 4D Lyapunov trichotomy and nonlinear boundaries
+**Theorem 2.9**.
 
-In `FTN_Polarized_Continuum_Pinch`, let `q : HQ`, `omega : PureHQ` (so `re(omega) = 0`), and `gamma : R_nonneg`. Consider the flow `dq/dt = -gamma * q + omega * q` and the quadratic potential `V(q) = norm_sq(q)`, with `dV = 2 * <q, dq>`.
+(i) The order on $\mathbb{P}$ is reflexive and transitive, its proofs are unique, and $\ell$ and $\rho$ have no common extension.
 
-**Theorem 4.4 (Continuous 4D Lyapunov split and nonlinear boundaries).**
-1. (`su2_unitary_boundary_zero`) Left multiplication by a pure quaternion is tangent to `S^3`: `<q, omega * q> == 0`.
-2. (`lyapunov_4d_exact_split`) Along `dq = -gamma * q + omega * q`, `dV == -2 * gamma * norm_sq(q)`.
-3. (`lyapunov_forward_contracts_sos`, `lyapunov_reverse_explodes_sos`, `lyapunov_reverse_fails_contraction`) At `gamma = 4/3`, `-dV_fwd = (8/3) * norm_sq(q) >= 0`. With the sign reversed to `+4/3`, `dV_rev >= 0`, and `-dV_rev >= 0` is refuted.
-4. (`hopf_cycle_potential_contracts_sos`) For `r : R` and `mu : R_nonneg`, the radial dissipation of the Hopf limit cycle satisfies `4 * r^2 * (r^2 - mu)^2 >= 0`.
-5. (`hyperbolic_saddle_not_contract`, `hyperbolic_saddle_not_explode`, `hyperbolic_stable_branch_sos`, `hyperbolic_unstable_branch_sos`) For `dV_sad = 2 * (y^2 - x^2)`, neither `-dV_sad >= 0` nor `dV_sad >= 0` holds globally. On the stable branch `2 * x^2 >= 0` and on the unstable branch `2 * y^2 >= 0`, and both are sums of squares.
+(ii) Both $p \Vdash G$ and $p \Vdash \neg G$ are downward monotone, and no condition forces both.
 
-### 4.4 Compass shells, Bochner/Lichnerowicz bounds, async `T7/T5` fusion, and the `q = 163` RVW recurrence
+(iii) $\ell \Vdash G$ and $\rho \Vdash \neg G$, while $r$ forces neither $G$ nor $\neg G$.
 
-The remaining four `space` blocks of `nlang/ftn/03_continuum_spine_and_universes.n` give the discrete spectral results.
+(iv) Every $q \le r$ has an extension forcing $G$ or forcing $\neg G$. Hence $r$ forces $G \vee \neg G$ in the double-negation sense: for every $q \le r$, $\neg\neg\,\Sigma(q' \le q).\,(q' \Vdash G) + (q' \Vdash \neg G)$.
 
-**Theorem 4.5 (`FTN_Hurwitz_4D_Spine`).**
-Let `p : HQ`, let `q : HQ` be a unit (`norm_sq(q) == 1`), let `v : PureHQ` and `beta >= 9/4`, and let `(f1, f2, f3, f4)` be zero-mean and of unit norm on `K4` (`sum f_i = 0`, `sum f_i^2 = 1`).
-1. (`a4_shell_commutes`, `four_axis_eig_cancellation`, `four_axis_shell_cancellation`) `compass(p, compass(q, v)) == compass(q, compass(p, v))`. Summing over the four cyclic coordinate permutations of `q` annihilates both `compass_eig` and `compass(q, v)`.
-2. (`s3_compass_lower_slab`, `s3_compass_upper_slab`) On `S^3`, `-1/3 <= compass_eig(q) <= 1`.
-3. (`t3_compass_gap_four_thirds`, `t3_hits_k4_birth_three`, `k4_1plus3_prime_above_9_4`, `k4_splits_at_beta_2`) For `q_T3 = i + j + k`, `gap_T3 == 4/3` and `(9/4) * gap_T3 == 3`. On `K4`, `beta * lap_k4 >= 9` for all `beta >= 9/4`, while `2 * lap_k4 - 9 >= 0` fails at `beta = 2`.
-4. (`cubic_mitosis_laplacian_bridge`, `two_prime_fusion_identity`) `(vA + vB)^3 - (vA^3 + vB^3 + beta * (vA + vB)^2 * wCut) == 3 * vA * vB * (vA + vB) - beta * (vA + vB)^2 * wCut`. At `vA = vB = V` this becomes `2 * V^2 * (3 * V - 2 * beta * g)`.
+(v) As a category, $\mathbb{P}$ is small with terminal object $r$, and it embeds fully and faithfully into $U_0$-valued functors by Theorem 2.7(iv).
 
-**Theorem 4.6 (`FTN_Bochner_2Cell_Lichnerowicz`).**
-1. (`bochner_pair_pos`, `bochner_pair_neg`) For `c_abs >= 0`, `c_abs * (a^2 + b^2) +/- 2 * c_abs * a * b >= 0`.
-2. (`k4_bochner_gap_exact_four`, `k4_bochner_gap_ge_four`) On `K4` with `sum f_i = 0` and `sum f_i^2 = 1`, `lap_k4 == 4`.
-3. (`q3_zero_mean`, `q3_bochner_gap_ge_two`, `q3_birth_threshold_three`) For any zero-mean function on the 8 vertices of `Q3`, expanded in the 7 non-constant Walsh-Hadamard modes `(c1..c123)`, `q3_lap - 2 * q3_norm_sq >= 0`. Also `(9/2) * (2/3) == 3`.
-4. (`k4_prism_euler_char_six`, `k4_prism_faces_decomp`) For the `K4` prism complex, `8 - 16 + 14 == 6`, with `8 + 6 == 14`.
-5. (`lichnerowicz_gap_ge_kappa`, `lichnerowicz_operator_factor`, `lichnerowicz_forces_mitosis`) Let `kappa, d_gap, beta_l, d_thr >= 0` with `mu = kappa + d_gap` and `beta_l * kappa == 3 + d_thr`. Then `mu - kappa >= 0`, `mu^2 - kappa * mu == mu * (mu - kappa)`, and `beta_l * mu - 3 >= 0`.
+*Proof.* (i) is a finite case analysis. (ii) The only condition forcing $G$ is $\ell$, and the only $q \le \ell$ is $\ell$; negated forcing is monotone by transitivity, and $p \Vdash G$ together with $p \Vdash \neg G$ applied to $q = p$ gives $\mathbf{0}$. (iii) $\ell \Vdash G$ by definition. The extensions of $\rho$ are $\rho$ alone, which does not force $G$. The root $r$ does not force $G$ since $r \neq \ell$, and it does not force $\neg G$ because its extension $\ell$ forces $G$. (iv) For $q = r$ or $q = \ell$ choose $\ell$; for $q = \rho$ choose $\rho$. The double-negation form follows from $P \to \neg\neg P$. (v) Every condition extends $r$, and order proofs are unique, so $r$ is terminal. ∎
 
-**Theorem 4.7 (Asynchronous `T7/T5` fusion, `FTN_Async_T7_T5_Fusion`).**
-Let `d >= g0 >= 0` and `x, y : R`, and set `sum_vol = d * (x^2 + y^2) + 2 * g0 * x * y` and `cross_v = (d * x + g0 * y) * (d * y + g0 * x)`.
-1. (`async_fusion_exact_shift`, `async_desync_catalyzes_nonneg`, `async_critical_zero_shift`) `(d + g0) * sum_vol - 2 * cross_v == d * (d - g0) * (x - y)^2 >= 0`, with equality to zero at `g0 = d`.
-2. (`k4_sync_beta_six`, `k4_t7_t5_exact_2343_571`, `k4_t7_t5_fuses_at_five`, `k4_sync_splits_at_five`) At `x7 = 3/7` and `y5 = 1/15`, `571 * num_75 == 2343 * den_75`, so the threshold is `2343/571 < 5`. Hence `5 * den_75 - num_75 >= 0` and the system fuses at `beta = 5`, whereas with the synchronous threshold `beta_sync = 6` it splits at `beta = 5`.
+Theorem 2.9(iii) and (iv) together say that $G$ is independent at the root while excluded middle for $G$ is forced there.
 
-**Theorem 4.8 (Pure-rational `q = 163` RVW expander recurrence, `FTN_RVW_163_ContinuumTower`).**
-Let `s_G, d_G, d_H >= 0`, `q >= 160`, `beta >= 6`, `B_rad = s_G + d_G`, and `s_H = B_rad^2 - d_H`.
-1. (`rvw_cloud_lift_10_over_q`, `rvw_fixed_point_quarter`, `rvw_tower_laplacian_gap_half`) `2 * (2 * (1 + 1) + 1) == 10`, `4 * (1/4)^2 == 1/4`, and `mu_tower = 1 - 1/2 == 1/2`.
-2. (`rvw_q_ge_160_bound`, `rvw_q163_hss_le_sixteenth`, `rvw_q163_g0_le_quarter`, `rvw_tower_invariant_quarter`) At `q = 163`, `s_ss_163 = 10/163 <= 1/16` and `(10/163)^2 <= 1/4`, and `4 * B_rad^2 - 2 * (s_G^2 + s_H) >= 0` holds over `Q`.
-3. (`rvw_tower_mitosis_prime_beta6`, `rvw_tower_beta5_below_three`) `beta * mu_tower - 3 >= 0` for `beta >= 6`, while `5 * mu_tower - 3 >= 0` fails at `beta = 5`.
+## 3. Internal $\omega$-completeness and a constructive continuum dichotomy
+
+### 3.1 Peano arithmetic and the internal $\omega$-rule
+
+Addition and predecessor on $\mathbb{N}$ are defined by recursion. By induction one proves $0 \ne n + 1$, injectivity of the successor, $n + 0 = n$, $m + (n + 1) = (m + n) + 1$, commutativity and associativity of addition, and decidability of equality, $\Pi(a, b : \mathbb{N}).\,(a = b) + \neg(a = b)$.
+
+**Definition 3.1**. A *formula* is an element of $\mathrm{Form} := U_0$. *Truth in $\mathbb{N}$* is inhabitation, $\mathrm{True}_{\mathbb{N}}(\varphi) := \varphi$, and *$\omega$-provability* is $\mathrm{Prov}_\omega(\varphi) := \Pi(k : \mathbb{N}).\,\varphi$. A *theory* is a predicate $T : \mathrm{Form} \to U_0$. It is *sound* if $T(\varphi) \to \mathrm{True}_{\mathbb{N}}(\varphi)$ and *$\omega$-complete* if $\mathrm{True}_{\mathbb{N}}(\varphi) \to T(\varphi)$, for all $\varphi$.
+
+**Theorem 3.2**.
+
+(i) $\mathrm{Prov}_\omega$ satisfies the $\omega$-rule: if $\mathrm{Prov}_\omega(\varphi(n))$ for every $n : \mathbb{N}$, then $\mathrm{Prov}_\omega(\Pi(n : \mathbb{N}).\,\varphi(n))$. It is sound and $\omega$-complete, closed under cut ($\mathrm{Prov}_\omega(\varphi)$ and $\mathrm{Prov}_\omega(\varphi \to \psi)$ give $\mathrm{Prov}_\omega(\psi)$), and consistent: $\neg\mathrm{Prov}_\omega(\mathbf{0})$.
+
+(ii) Every sound theory is contained in $\mathrm{Prov}_\omega$, and no sound theory properly extends $\mathrm{Prov}_\omega$. Any two sound $\omega$-complete theories are pointwise equivalent, and $\mathrm{Prov}_\omega(\varphi) \leftrightarrow \mathrm{True}_{\mathbb{N}}(\varphi)$.
+
+(iii) For all $a, b : \mathbb{N}$, either $\mathrm{Prov}_\omega(a = b)$ or $\mathrm{Prov}_\omega(\neg(a = b))$.
+
+*Proof.* Evaluation at $0 : \mathbb{N}$ gives $\mathrm{Prov}_\omega(\varphi) \to \varphi$, and constant functions give $\varphi \to \mathrm{Prov}_\omega(\varphi)$, so $\mathrm{Prov}_\omega(\varphi) \leftrightarrow \mathrm{True}_{\mathbb{N}}(\varphi)$. Soundness, $\omega$-completeness and consistency follow at once. For the $\omega$-rule, given $h : \Pi n.\,\Pi k.\,\varphi(n)$, the term $\lambda k\,n.\,h(n)(k)$ proves the conclusion, and cut is pointwise application. A sound theory $T$ satisfies $T(\varphi) \to \mathrm{True}_{\mathbb{N}}(\varphi) \to \mathrm{Prov}_\omega(\varphi)$; if a sound $T'$ contains $\mathrm{Prov}_\omega$, then $T'(\varphi) \to \mathrm{True}_{\mathbb{N}}(\varphi) \to \mathrm{Prov}_\omega(\varphi)$, so the extension is not proper. Two sound $\omega$-complete theories are both equivalent to $\mathrm{True}_{\mathbb{N}}$. Part (iii) is decidable equality on $\mathbb{N}$ composed with $\varphi \to \mathrm{Prov}_\omega(\varphi)$. ∎
+
+**Remark 3.3**. $\mathrm{Prov}_\omega$ is truth in $\mathbb{N}$ presented as a predicate on formulas. It is not a recursively axiomatized theory, so Theorem 3.2 is compatible with Gödel's incompleteness theorems.
+
+### 3.2 Double-negation forcing and absoluteness
+
+Let $\mathcal{P} := \mathbf{1} + \mathbf{2}$ with root $r := \mathrm{inl}(\star)$, $\ell := \mathrm{inr}(\mathsf{t})$ and $\rho := \mathrm{inr}(\mathsf{f})$, ordered as in Definition 2.8. A *forcing predicate* is $\Phi : \mathcal{P} \to U_0$. Define $(\neg\Phi)(p) := \Pi(q \le p).\,\neg\Phi(q)$, $(\Phi \vee \Psi)(p) := \Phi(p) + \Psi(p)$, and
+
+$$
+p \Vdash \Phi \;:=\; \Pi(q \le p).\,\neg\neg\,\Sigma(q' \le q).\,\Phi(q'),
+\qquad
+\models_\omega \Phi \;:=\; \Pi(p : \mathcal{P}).\,p \Vdash \Phi .
+$$
+
+For $P : U_0$ let $\underline{P}$ be the constant predicate with value $P$.
+
+**Theorem 3.4**.
+
+(i) Forcing is downward monotone, $\models_\omega (\Phi \vee \neg\Phi)$ for every $\Phi$, and $\neg(\models_\omega \underline{\mathbf{0}})$.
+
+(ii) (Absoluteness for constant predicates) For $P : U_0$ and $p : \mathcal{P}$: $P \to (\models_\omega \underline{P})$ and $(p \Vdash \underline{P}) \to \neg\neg P$. If $P$ is decidable, then $(p \Vdash \underline{P}) \to P$, and $(p \Vdash \underline{P}) \leftrightarrow (q \Vdash \underline{P})$ for all $p, q : \mathcal{P}$.
+
+*Proof.* (i) Monotonicity is transitivity of $\le$. For excluded middle, let $q \le p$ and let $k$ refute $\Sigma(q' \le q).\,\Phi(q') + (\neg\Phi)(q')$. For $s \le q$ and $\phi : \Phi(s)$, applying $k$ to $(s, \mathrm{inl}\,\phi)$ gives $\mathbf{0}$, so we obtain $\nu : (\neg\Phi)(q)$. Applying $k$ to $(q, \mathrm{inr}\,\nu)$ gives $\mathbf{0}$. For the last claim, $r \Vdash \underline{\mathbf{0}}$ yields $\neg\neg\mathbf{0}$, which is refuted by the identity on $\mathbf{0}$.
+(ii) If $P$ holds, take $q' := q$ for every $q$. If $p \Vdash \underline{P}$, apply it at $q = p$; a refutation of $P$ refutes every $\Sigma(q' \le p).\,P$, so $\neg\neg P$. With decidability, the case $\neg P$ contradicts $\neg\neg P$, which leaves $P$, and then the first implication gives forcing at every condition. ∎
+
+Shoenfield's theorem [9] asserts that $\Sigma^1_2$ statements are absolute between the universe and its forcing extensions. Theorem 3.4(ii) is the analogue for statements that do not mention the generic condition.
+
+### 3.3 Cantor space and the continuum dichotomy
+
+Let $2^{\mathbb{N}} := \mathbb{N} \to \mathbf{2}$. For $S : 2^{\mathbb{N}} \to U_0$ say that $S$ is *enumerable* if there is $e : \mathbb{N} \to 2^{\mathbb{N}}$ such that every $p$ with $S(p)$ equals some $e(n)$, and that $S$ has a *perfect kernel* if there are $\iota, \delta : 2^{\mathbb{N}} \to 2^{\mathbb{N}}$ with $S(\iota(p))$ and $\delta(\iota(p)) = p$ for all $p$.
+
+**Theorem 3.5**.
+
+(i) For every $f : \mathbb{N} \to 2^{\mathbb{N}}$ the diagonal $d(n) := \overline{f(n)(n)}$ differs from every $f(n)$. Hence there is no surjection $\mathbb{N} \to 2^{\mathbb{N}}$.
+
+(ii) If $(\iota, \delta)$ is a perfect kernel of $S$, then $\iota$ is injective. No $S$ is both enumerable and has a perfect kernel.
+
+(iii) Let $\mathcal{M} := \mathbb{N} + 2^{\mathbb{N}}$, let $\pi_k(n) := \mathsf{t}$ if $n = k$ and $\mathsf{f}$ otherwise, and set $S_{\mathrm{inl}(k)} := \{\pi_k\}$ and $S_{\mathrm{inr}(x)} := 2^{\mathbb{N}}$. Then for every $m : \mathcal{M}$, $S_m$ is enumerable or has a perfect kernel, and not both.
+
+*Proof.* (i) If $f(n) = d$, applying both sides to $n$ gives $f(n)(n) = \overline{f(n)(n)}$, a fixed point of Boolean negation. (ii) From $\iota(p) = \iota(q)$ we get $p = \delta(\iota(p)) = \delta(\iota(q)) = q$. Suppose $e$ enumerates $S$ and $(\iota, \delta)$ is a perfect kernel. For $p : 2^{\mathbb{N}}$, $S(\iota(p))$ gives $n$ with $e(n) = \iota(p)$, so $\delta(e(n)) = p$ and $\delta \circ e$ is a surjection $\mathbb{N} \to 2^{\mathbb{N}}$, contrary to (i). (iii) The singleton $\{\pi_k\}$ is enumerated by the constant sequence $\pi_k$, using decidable equality on $\mathbb{N}$ to define $\pi_k$. The full space has the perfect kernel $\iota = \delta = \mathrm{id}$. Exclusivity is (ii). ∎
+
+The family $(S_m)_{m \in \mathcal{M}}$ is generated by one rule. Theorem 3.5 is a dichotomy for this family, proved inside $\mathcal{T}$; it does not concern the Continuum Hypothesis of $\mathrm{ZFC}$ (Section 6).
+
+## 4. The Hurwitz quaternionic pinch, metric rigidity, and Lyapunov flow
+
+Throughout, $\mathbb{H}$ is the quaternion algebra with basis $1, i, j, k$, $i^2 = j^2 = k^2 = ijk = -1$, and coefficients in $\mathbb{Q}$ or $\mathbb{R}$. For $q = w + xi + yj + zk$ put $\bar q := w - xi - yj - zk$, $\operatorname{Re} q := w$, $\|q\|^2 := w^2 + x^2 + y^2 + z^2$ and $\langle p, q\rangle := \operatorname{Re}(p\bar q)$. A quaternion is *pure* if $\operatorname{Re} q = 0$. The Hurwitz order of $\mathbb{H}$ contains $P_3 := 1 + i + j$, $P_5 := 2 + i$ and $P_7 := 2 + i + j + k$, of norms $3$, $5$ and $7$. Every statement in this section is a polynomial identity, or a polynomial inequality on a semialgebraic set, with rational coefficients. Identities are proved by expansion and normalization; inequalities are proved by exhibiting the difference as a sum of squares with nonnegative rational weights, modulo the defining equations.
+
+### 4.1 Monotone potential and the arrow of time
+
+**Proposition 4.1**. Let $\phi_A \ge \phi_B \ge \phi_C$ and $\varepsilon \ge 0$ be rational, and put $e(X, Y) := \phi_X - \phi_Y$. Then $e(A, B) \ge 0$, $e(A, C) = e(A, B) + e(B, C)$ and $e(A, A) = 0$, and $-(1 + \varepsilon) \ge 0$ fails.
+
+*Proof.* Each claim is linear arithmetic; the last fails at every point since $1 + \varepsilon \ge 1$. ∎
+
+The cost $e$ is nonnegative along every chain $A \to B \to C$ and additive under composition. If steps $A \to B$ and $B \to A$ were mutually inverse, additivity would give $e(A, B) + e(B, A) = e(A, A) = 0$, so a step of cost $1 + \varepsilon$ cannot be inverted by a step of nonnegative cost; this is the content of the last item.
+
+### 4.2 The two-sided pinch at dimension four
+
+Octonions are pairs $(a_L, a_R) \in \mathbb{H}^2$ with the Cayley-Dickson product
+
+$$
+(a_L, a_R)(b_L, b_R) = \bigl(a_L b_L - \bar b_R a_R,\; b_R a_L + a_R \bar b_L\bigr),
+$$
+
+and sedenions are pairs of octonions with the same doubling formula, written as quadruples in $\mathbb{H}^4$. The norm on each is the sum of the quaternion norms of the components. For $q = w + xi + yj + zk$ put
+
+$$
+\lambda(q) := \tfrac{1}{3}\bigl(4w^2 - \|q\|^2\bigr).
+$$
+
+**Theorem 4.2** (Two-sided pinch).
+
+(i) (Dimension $4$) For all $a, b, c \in \mathbb{H}$, $\|ab\|^2 = \|a\|^2\|b\|^2$ and $(ab)c = a(bc)$.
+
+(ii) (Dimension $2$) For all $z_1, z_2, z_3 \in \mathbb{C}$, $\operatorname{Re}((z_1 z_2) z_3) = \operatorname{Re}((z_2 z_1) z_3)$.
+
+(iii) (Chirality in dimension $4$) For all $a, b \in \mathbb{H}$, $\operatorname{Re}(ab) = \operatorname{Re}(ba)$ and $\lambda(ab) = \lambda(ba)$. The identities $\operatorname{Re}((ab)c) = \operatorname{Re}((ba)c)$ and $\operatorname{Re}\bigl(\sum_{\sigma \in S_3} \operatorname{sgn}(\sigma)\, (a_{\sigma 1} a_{\sigma 2}) a_{\sigma 3}\bigr) = 0$ fail. For the primes $P_3, P_5, P_7$,
+
+$$
+\|(P_3 P_5) P_7\|^2 = \|(P_5 P_3) P_7\|^2 = 105,
+\qquad
+\lambda((P_5 P_3) P_7) - \lambda((P_3 P_5) P_7) = 16.
+$$
+
+(iv) (Dimension $8$) Let $A = (i, 0)$, $B = (j, 0)$ and $C = (0, r)$ with $r \in \mathbb{H}$. The associator $(AB)C - A(BC) = (o_L, o_R)$ satisfies $\|o_L\|^2 + \|o_R\|^2 = 4\|r\|^2$, and $o_R$ is not identically zero.
+
+(v) (Dimension $16$) For $X = (k, 0, j, 0)$ and $Y = (0, j, 0, -k)$ in $\mathbb{H}^4$, $\|XY\|^2 - \|X\|^2\|Y\|^2 = -4$. Since $\|X\|^2 = \|Y\|^2 = 2$, this gives $XY = 0$.
+
+*Proof.* (i) Norm multiplicativity is Euler's four-square identity, and associativity is checked on coefficients.
+(ii) $\mathbb{C}$ is commutative.
+(iii) Write $a = a_0 + \vec a$ and so on. Then $\operatorname{Re}(ab) = a_0 b_0 - \vec a \cdot \vec b$ is symmetric, and $\|ab\| = \|ba\|$ by (i), so $\lambda(ab) = \lambda(ba)$. Since $ab - ba = 2\,\vec a \times \vec b$, we get $\operatorname{Re}((ab)c) - \operatorname{Re}((ba)c) = -2\,(\vec a \times \vec b) \cdot \vec c$, which is $-2$ at $(a,b,c) = (i,j,k)$; at the same point the alternating sum has real part $-6$. Next, $P_3P_5 = 1 + 3i + 2j - k$ and $P_5 P_3 = 1 + 3i + 2j + k$, and multiplying by $P_7$ gives real parts $-2$ and $-4$. Both triple products have norm $3 \cdot 5 \cdot 7 = 105$ by (i), so the difference of $\lambda$ values is $\tfrac{4}{3}(16 - 4) = 16$.
+(iv) $AB = (k, 0)$, $(AB)C = (0, rk)$, $BC = (0, rj)$ and $A(BC) = (0, rji) = (0, -rk)$. So $(o_L, o_R) = (0, 2rk)$ and $\|o_R\|^2 = 4\|r\|^2$; at $r = 1$, $o_R = 2k \ne 0$.
+(v) Expanding the doubling formula gives the stated value; a quaternion vector of norm $0$ is zero. ∎
+
+So among the Cayley-Dickson algebras of dimension $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative, has multiplicative norm and has a three-step trace that depends on the order of its factors.
+
+### 4.3 Metric rigidity
+
+**Theorem 4.3**. Let $g_0, g_1, g_2, g_3 \ge 0$ and $N_g(q) := g_0 w^2 + g_1 x^2 + g_2 y^2 + g_3 z^2$. Suppose $g_0$ is invertible and $N_g$ is multiplicative on the products $1 \cdot 1$, $i \cdot i$, $j \cdot j$, $k \cdot k$ and $i \cdot j = k$, that is,
+
+$$
+g_0^2 = g_0, \quad g_1^2 = g_2^2 = g_3^2 = g_0, \quad g_1 g_2 = g_3 .
+$$
+
+Then $g_0 = g_1 = g_2 = g_3 = 1$. Consequently the diagonal metrics compatible with the quaternion product form a single point, with no continuous deformation parameters. Moreover the equation $\tfrac{9}{4}\mu = 3$ has the unique solution $\mu = \tfrac{4}{3}$.
+
+*Proof.* Multiplying $g_0^2 = g_0$ by the inverse of $g_0$ gives $g_0 = 1$. Then $(g_m - 1)(g_m + 1) = g_m^2 - 1 = 0$ for $m = 1, 2, 3$, and $g_m + 1 \ge 1$ since $g_m \ge 0$, so $g_m = 1$. The last claim is division by $\tfrac{9}{4}$. ∎
+
+### 4.4 The Lyapunov law and its boundaries
+
+Let $q \in \mathbb{H}$, let $\omega$ be pure and $\gamma \ge 0$, and consider
+
+$$
+\dot q = -\gamma q + \omega q, \qquad V(q) := \|q\|^2, \qquad \dot V = 2\langle q, \dot q\rangle .
+$$
+
+**Theorem 4.4**.
+
+(i) ($\mathrm{SU}(2)$ boundary) $\langle q, \omega q\rangle = 0$, so left multiplication by a pure quaternion is tangent to the sphere $\|q\| = \mathrm{const}$.
+
+(ii) (Lyapunov law) $\dot V = -2\gamma\|q\|^2$.
+
+(iii) At $\gamma = \tfrac43$, $-\dot V = \tfrac{8}{3}\|q\|^2 \ge 0$, so $V$ contracts. For the reversed flow $\dot q = \tfrac43 q + \omega q$, $\dot V \ge 0$, and $-\dot V \ge 0$ fails.
+
+(iv) (Hopf cycle) For $r \in \mathbb{R}$ and $\mu \ge 0$, $4r^2(r^2 - \mu)^2 \ge 0$. This is the dissipation of $W := (r^2 - \mu)^2$ along $\dot r = r(\mu - r^2)$, where $\dot W = -4r^2(r^2 - \mu)^2$; it vanishes exactly on $r = 0$ and on the limit cycle $r^2 = \mu$.
+
+(v) (Hyperbolic saddle) For $\dot x = -x$, $\dot y = y$ and $V = x^2 + y^2$, $\dot V = 2(y^2 - x^2)$. Neither $\dot V \le 0$ nor $\dot V \ge 0$ holds on $\mathbb{R}^2$. On the stable branch $y = 0$, $-\dot V = 2x^2 \ge 0$, and on the unstable branch $x = 0$, $\dot V = 2y^2 \ge 0$.
+
+*Proof.* (i) $\langle q, \omega q\rangle = \operatorname{Re}(q\,\bar q\,\bar \omega) = \|q\|^2 \operatorname{Re}\bar\omega = 0$.
+(ii) $\dot V = 2\langle q, -\gamma q\rangle + 2\langle q, \omega q\rangle = -2\gamma\|q\|^2$ by (i).
+(iii) Substitute $\gamma = \pm\tfrac43$ in (ii); $-\tfrac83\|q\|^2 \ge 0$ fails at $q = 1$.
+(iv) $\dot W = 2(r^2 - \mu)\cdot 2r\dot r = -4r^2(r^2 - \mu)^2$, a negated square.
+(v) $\dot V = 2x\dot x + 2y\dot y$. At $(1, 0)$ the value is $-2$ and at $(0, 1)$ it is $2$. ∎
+
+Theorem 4.4 gives three regimes: contraction for $\gamma > 0$, rotation on spheres for $\gamma = 0$, and expansion when the sign of $\gamma$ is reversed. The Hopf cycle and the saddle are the two nonlinear boundary cases.
+
+### 4.5 The discrete spectral spine
+
+Let $A_4$ act on pure quaternions as the rotation group of the tetrahedron, that is, by cyclic permutations of $(x, y, z)$ combined with an even number of sign changes. For $q = w + \vec u$ write $q_g := w + g\vec u$ and define the *compass operator*
+
+$$
+C_q(v) := \frac{1}{12}\sum_{g \in A_4} q_g\, v\, \bar q_g \qquad (v \text{ pure}).
+$$
+
+**Lemma 4.5**. $C_q(v) = \lambda(q)\,v$ for every pure $v$.
+
+*Proof.* For $q = w + \vec u$, $q v \bar q = (w^2 - |\vec u|^2)v + 2(\vec u \cdot v)\vec u + 2w\,\vec u \times v$. The average of $g\vec u$ over $A_4$ is an $A_4$-fixed vector, hence $0$, and the average of $(g\vec u)(g\vec u)^{\mathsf T}$ is an $A_4$-invariant symmetric matrix of trace $|\vec u|^2$, hence $\tfrac13|\vec u|^2 I$, because the three-dimensional representation of $A_4$ is absolutely irreducible. So $C_q(v) = (w^2 - \tfrac13|\vec u|^2)v = \lambda(q)v$. ∎
+
+**Theorem 4.6** (Compass shells and Bochner bounds). Let $p, q \in \mathbb{H}$, $v$ pure, and let $f = (f_1, f_2, f_3, f_4)$ be a function on the vertices of $K_4$ with $\sum f_i = 0$ and $\sum f_i^2 = 1$. Write $\Delta_{K_4} f := \sum_{a < b}(f_a - f_b)^2$.
+
+(i) $C_p C_q = C_q C_p$. If $q^{(0)}, \ldots, q^{(3)}$ are the four cyclic permutations of the coordinates $(w, x, y, z)$ of $q$, then $\sum_m \lambda(q^{(m)}) = 0$ and $\sum_m C_{q^{(m)}}(v) = 0$.
+
+(ii) If $\|q\| = 1$, then $-\tfrac13 \le \lambda(q) \le 1$. For $q = i + j + k$, the gap $1 - \tfrac13\lambda(q)$ equals $\tfrac43$, and $\tfrac94 \cdot \tfrac43 = 3$.
+
+(iii) $\Delta_{K_4} f = 4$. Hence $\beta\,\Delta_{K_4} f \ge 9$ for every $\beta \ge \tfrac94$, while $2\,\Delta_{K_4} f - 9 \ge 0$ fails.
+
+(iv) For $c \ge 0$, $c(a^2 + b^2) \pm 2cab \ge 0$.
+
+(v) On the cube $Q_3$, every function $f$ with zero mean satisfies $\Delta_{Q_3} f \ge 2\|f\|^2$, where $\Delta_{Q_3} f$ sums $(f(u) - f(u'))^2$ over the $12$ edges.
+
+(vi) If $\kappa, d \ge 0$, $\mu = \kappa + d$ and $\beta\kappa = 3 + d'$ with $\beta, d' \ge 0$, then $\mu^2 - \kappa\mu = \mu(\mu - \kappa)$, $\mu \ge \kappa$ and $\beta\mu \ge 3$. The prism complex over $K_4$, with $8$ vertices, $16$ edges and $14 = 8 + 6$ two-cells, has Euler characteristic $8 - 16 + 14 = 6$.
+
+(vii) For $v_A, v_B, \beta, w \ge 0$,
+
+$$
+(v_A + v_B)^3 - \bigl(v_A^3 + v_B^3 + \beta(v_A + v_B)^2 w\bigr) = 3v_Av_B(v_A + v_B) - \beta(v_A + v_B)^2 w,
+$$
+
+which at $v_A = v_B = V$ equals $2V^2(3V - 2\beta w)$.
+
+*Proof.* (i) By Lemma 4.5 each $C_q$ is a scalar. The sum of $4w^2$ over the four cyclic permutations is $4\|q\|^2$, which cancels $4\|q\|^2$.
+(ii) $\lambda(q) = \tfrac13(4w^2 - 1)$ with $0 \le w^2 \le 1$; for $q = i + j + k$, $\lambda(q) = -1$.
+(iii) $\sum_{a<b}(f_a - f_b)^2 = 4\sum f_a^2 - (\sum f_a)^2 = 4$.
+(iv) The left side is $c(a \pm b)^2$.
+(v) Expand $f = \sum_{\emptyset \ne S \subseteq \{1,2,3\}} c_S \chi_S$ in the seven nonconstant Walsh characters. Then $\|f\|^2 = 8\sum c_S^2$ and $\Delta_{Q_3} f = 16\sum |S|\,c_S^2$, so $\Delta_{Q_3} f - 2\|f\|^2 = 16\sum(|S| - 1)c_S^2 \ge 0$.
+(vi) $\beta\mu - 3 = \beta d + d' \ge 0$; the rest is arithmetic.
+(vii) $(v_A + v_B)^3 - v_A^3 - v_B^3 = 3v_Av_B(v_A + v_B)$. ∎
+
+The value $\beta = \tfrac94$ in (iii) is the threshold at which the $K_4$ bound reaches $9$, and by (ii) the tetrahedral compass produces the same constant $3 = \tfrac94 \cdot \tfrac43$. Items (iii) to (vi) are discrete Bochner and Lichnerowicz estimates [5]: $K_4$ has spectral gap $4$, $Q_3$ has spectral gap $2$, and a curvature bound $\kappa$ with $\beta\kappa \ge 3$ persists to every gap $\mu \ge \kappa$.
+
+For $v_A, v_B, w > 0$ the bridge term of Theorem 4.6(vii) is $B_\beta := 3v_Av_B(v_A + v_B) - \beta(v_A + v_B)^2 w$. It is nonpositive exactly when $\beta \ge \beta_\ast$, where
+
+$$
+\beta_\ast(v_A, v_B, w) := \frac{3v_Av_B}{(v_A + v_B)\,w}.
+$$
+
+We say that the pair *fuses* at $\beta$ if $\beta \ge \beta_\ast$ and *splits* otherwise.
+
+**Theorem 4.7** (Asynchronous fusion).
+
+(i) Let $d \ge g \ge 0$ and $x, y \in \mathbb{R}$, and put $\mathcal{V} := d(x^2 + y^2) + 2gxy$ and $\mathcal{X} := (dx + gy)(dy + gx)$. Then $(d + g)\mathcal{V} - 2\mathcal{X} = d(d - g)(x - y)^2 \ge 0$, and the left side vanishes identically when $g = d$.
+
+(ii) (Asynchronous $T_7/T_5$ pair) Let $x = \tfrac37$, $y = \tfrac1{15}$, $v_A = 3x^2 + xy$, $v_B = 3y^2 + xy$ and $w = xy$. Then $\beta_\ast = \tfrac{2343}{571} < 5$, so the pair fuses at $\beta = 5$.
+
+(iii) (Synchronous pair) At $v_A = v_B = 4$ and $w = 1$, $\beta_\ast = \tfrac{3(3+1)}{2} = 6$. At $\beta = 5$, $B_5 = 8^3 - (4^3 + 4^3 + 5 \cdot 8^2) = 64 > 0$, so the pair splits.
+
+*Proof.* (i) Expanding, the left side is $d(d - g)x^2 + d(d - g)y^2 - 2d(d - g)xy = d(d - g)(x - y)^2$, and $d(d - g) \ge 0$. (ii) The equation $571 \cdot 3v_Av_B = 2343\,(v_A + v_B)w$ is an identity of rational numbers, and $5 \cdot 571 = 2855 > 2343$. (iii) $\beta_\ast = 3 \cdot 16 / 8 = 6$, and $B_5 = 3 \cdot 16 \cdot 8 - 5 \cdot 64 = 64$. ∎
+
+**Theorem 4.8** (The $q = 163$ expander recurrence). Let $s_G, d_G, d_H \ge 0$, $B := s_G + d_G$ and $s_H := B^2 - d_H$.
+
+(i) Put $s(q) := 10/q$, where $10 = 2(2(1 + 1) + 1)$. Then $s(q) \le \tfrac1{16}$ for $q \ge 160$.
+
+(ii) At $q = 163$, $\tfrac{10}{163} \le \tfrac1{16}$ and $\bigl(\tfrac{10}{163}\bigr)^2 \le \tfrac14$; the map $s \mapsto 4s^2$ fixes $\tfrac14$.
+
+(iii) $4B^2 - 2(s_G^2 + s_H) \ge 0$, so the recurrence preserves the invariant region.
+
+(iv) The limiting Laplacian gap is $\mu = 1 - \tfrac12 = \tfrac12$, so the mitosis condition $\beta\mu \ge 3$ holds for every $\beta \ge 6$ and fails at $\beta = 5$.
+
+*Proof.* (i), (ii) and (iv) are rational arithmetic. For (iii), $4B^2 - 2s_G^2 - 2s_H = 2B^2 - 2s_G^2 + 2d_H = 2d_G^2 + 4s_Gd_G + 2d_H \ge 0$. ∎
+
+The recurrence follows the shape of the zig-zag product of Reingold, Vadhan and Wigderson [8], with every constant rational, and Theorem 4.8 concerns only this recurrence.
 
 ## 5. Stratified universe tower and the main theorem
 
-`03_continuum_spine_and_universes.n` and `FTN.n` assemble a predicative reflection hierarchy in four stages, with the strict stage lag `s < t` enforced at every reflection.
+### 5.1 Stages and reflection
 
-Stage 1 (`FTN_Universe_Tower`) certifies `U(0) : U(1)`, `U(1) : U(2)`, `U(2) : U(3)`, and `russian_doll_e0_e1_e2_e3 : Pair(U(1), Pair(U(2), U(3)))` in `U(4)`. It lifts 18 continuous `space` certificates into `FTN_ContinuousSpine_U0 : U(0)`, forms `stage1_unified_record` in `U(2)`, and reflects five Stage-0 theorems across `0 < 1`. It rejects `U(0):U(0)`, `U(1):U(1)`, `U(2):U(2)`, and Stage-1 self-reflection.
+**Definition 5.1**. A *stratified development* is a finite sequence of stages indexed by $s \in \{0, 1, 2, 3, 4\}$. Each stage is a list of definitions and theorems in $\mathcal{T}$. A theorem proved at stage $s$ may be *reflected*, that is, cited as a hypothesis-free lemma, at stage $t$ only when $s < t$. The universe rules are $U_{k} : U_{k+1}$ and $U_{k} \subseteq U_{k+1}$.
 
-Stage 2 (`FTN_Universe_Stage2`) reflects `stage1_unified_record` and `stage1_ref_rvw163` across `1 < 2`, forms `stage2_unified_record` in `U(3)`, and rejects Stage-2 self-reflection.
+Each algebraic statement of Section 4 is a proposition about polynomials with rational coefficients. We regard it as a type in $U_0$ whose elements are its proofs, so these statements can be collected into $\Sigma$-types and reflected like any other theorem.
 
-Stage 3 (`FTN_Universe_Stage3`) reflects `stage2_unified_record` across `2 < 3`, forms `stage3_unified_record` in `U(4)`, and rejects `U(3):U(3)` and Stage-3 self-reflection.
+**Proposition 5.2**.
 
-Stage 4 (`FTN_Synthesis`) reflects 20 theorems from lower stages (`0 < 4`, `1 < 4`, `3 < 4`). It forms `CompassPinch_U0 : U(0)` from five lifted continuous certificates (`prime_norm_multiplicative`, `ascending_worm_beats_swapped_compass_by_16`, `pinch_16d_norm_explode`, `pinch_8d_assoc_explode`, `lyapunov_4d_exact_split`) with witness `compass_pinch_witness`, and it forms `RussianDollStack_U4 : U(5) = Pair(U(4), Pair(U(3), Pair(U(2), U(1))))` with witness `ftn_russian_doll_u4 = dpair(U(3), dpair(U(2), dpair(U(1), U(0))))`. These combine into the main theorem.
+(i) For every $k$, the judgment $U_{k} : U_{k}$ is not derivable.
 
-**Theorem 5.1 (Fundamental Theorem of N, `FTN_Synthesis.ftn_theorem`).**
-In `U(5)` (`Type 5` in `nlang/lean_out/FTN.lean`) there is an explicit proof term, using no axioms,
+(ii) No stage reflects a theorem of its own stage.
 
+*Proof.* (i) By induction on derivations, every derivable judgment $U_{j} : U_{k}$ has $j < k$: the universe rule gives $k = j + 1$, and cumulativity only raises $k$. (ii) Reflection from $s$ to $t$ requires $s < t$, and $<$ is irreflexive. ∎
+
+By Girard's paradox [2], a single universe containing itself would make $\mathbf{0}$ inhabited, and same-stage reflection is the form of self-reference that Löb's theorem [6] constrains. Proposition 5.2 excludes both. Since the rule $U_{k} : U_{k+1}$ applies at every $k$, there is no top stage; the development below uses stages $0$ to $4$ and the universe $U_5$.
+
+**Theorem 5.3** (The tower).
+
+(i) (Stage $0$) Theorem 2.2, all of Section 3 and all of Section 4 are proved at stage $0$, together with $U_0 : U_1$, $U_1 : U_2$ and $U_0 : U_2$.
+
+(ii) (Stage $1$) Theorems 2.6(i), (iii), 2.7 and 2.9 are proved at stage $1$, with Theorem 2.2(i) and (ii) reflected across $0 < 1$. Also $U_2 : U_3$, and $(U_0, U_1, U_2)$ is an element of $U_1 \times U_2 \times U_3$, a type in $U_4$. Eighteen statements from Proposition 4.1 and Theorems 4.6, 4.7 and 4.8 form a conjunction $S_0 : U_0$, and the record $R_1 := \Sigma(B : U_1).\,S_0 \times \Pi(A : U_0).\,(A \to A)$ in $U_2$ is inhabited by $(U_0, s_0, \lambda A\,a.\,a)$, where $s_0$ is the tuple of their proofs. One statement from each of these four results and from Proposition 4.1 is reflected across $0 < 1$.
+
+(iii) (Stages $2$ and $3$) Reflecting $R_1$ across $1 < 2$ gives an inhabited record $R_2$ in $U_3$, and reflecting $R_2$ across $2 < 3$ gives an inhabited record $R_3$ in $U_4$.
+
+(iv) (Stage $4$) Twenty results of stages $0$, $1$ and $3$ are reflected across $0 < 4$, $1 < 4$ and $3 < 4$. Theorem 2.4, Theorem 2.6(ii) and (iv), and Proposition 5.4 below are proved at this stage.
+
+*Proof.* Each item is the construction it describes; every reflection satisfies $s < t$, so Definition 5.1 admits it. ∎
+
+**Proposition 5.4** (Base-stage consistency). $\neg(\mathbf{1} \to \mathbf{0})$ and $\neg(\mathbf{1} \to \mathsf{t} = \mathsf{f})$.
+
+*Proof.* Apply a map $\mathbf{1} \to \mathbf{0}$ to $\star$. For the second, transport $\star : \mathbf{1}$ along $\mathsf{t} = \mathsf{f}$ in the family that sends $\mathsf{t}$ to $\mathbf{1}$ and $\mathsf{f}$ to $\mathbf{0}$. ∎
+
+These are internal statements. If $\mathcal{T}$ is consistent, Gödel's second incompleteness theorem prevents $\mathcal{T}$ from proving its own consistency, so Proposition 5.4 is weaker than a consistency proof.
+
+### 5.2 The main theorem
+
+Let $\mathsf{Pinch} : U_0$ be the conjunction of five statements from Section 4: norm multiplicativity in $\mathbb{H}$ (Theorem 4.2(i)), the compass shift $16$ of the prime chain (Theorem 4.2(iii)), the sedenion defect $-4$ (Theorem 4.2(v)), the octonion associator identity (Theorem 4.2(iv)) and the Lyapunov law (Theorem 4.4(ii)). Let $\mathsf{Doll} := U_4 \times U_3 \times U_2 \times U_1$, a type in $U_5$.
+
+**Theorem 5.5** (Main theorem). In $U_5$ the type
+
+$$
+\mathsf{Pinch} \;\times\; \Pi(P : U_0).\,\neg\neg(P + \neg P) \;\times\; \mathsf{Doll}
+$$
+
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms. At the same stage, $U_4 : U_4$ is not derivable and the main theorem cannot be reflected within stage $4$.
+
+*Proof.* The first component is the tuple of proofs from Theorems 4.2 and 4.4, lifted to $U_0$ and reflected across $0 < 4$. The second is Theorem 2.4(iv). The third is $(U_3, U_2, U_1, U_0)$, which inhabits $\mathsf{Doll}$ because $U_{k} : U_{k+1}$. The two negative statements are Proposition 5.2 at $k = 4$ and at stage $4$. ∎
+
+The properties named in the abstract refer to the following results: uniqueness to Theorems 2.6 and 3.2, rigidity to Theorem 4.3, base-stage consistency to Proposition 5.4, constructive completeness to Theorem 2.4, and openness to Proposition 5.2.
+
+## 6. Scope
+
+Theorem 5.5 is a theorem of type theory and quaternion algebra. It makes no prediction about physical measurements. In particular it does not compute the free parameters of the Standard Model, among them the fine-structure constant with $1/\alpha(0) = 137.035999206(11)$, and it does not evaluate the four-loop QED contribution to the electron anomalous magnetic moment. It does not prove the existence of a mass gap for continuum four-dimensional $\mathrm{SU}(3)$ Yang-Mills theory; Theorem 4.8 concerns a discrete recurrence with rational constants and implies nothing about that problem. General Relativity and observational cosmology are also outside its reach. Whether the structures of Sections 4 and 5 describe nature is an empirical question.
+
+Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated family of subsets of Cantor space. It does not decide the Continuum Hypothesis, which is independent of $\mathrm{ZFC}$ by the work of Gödel and Cohen [1], and the forcing of Sections 2 and 3 takes place over a three-element poset, whereas Cohen's proof forces with infinite partial orders of finite conditions.
+
+## Appendix A. Formal verification and reproduction
+
+The complete proof is formalized in a single Lean 4.34.1 file, `nlang/lean_out/FTN.lean` (7,546 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own binary integers and rationals, the quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and checkers for ideal-membership and sum-of-squares certificates, and it proves the checkers sound. The type-theoretic results use Lean's universes `Type 0` to `Type 5` for $U_0$ to $U_5$. Lean checks all $235$ declarations, and `#print axioms` reports that none of them depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The file is generated deterministically from the project sources, and the verification script rebuilds it and compares it byte for byte with the committed copy.
+
+To check the file directly:
+
+```bash
+lean nlang/lean_out/FTN.lean
 ```
-ftn_theorem :
-  Pair(CompassPinch_U0,
-       Pair(Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))),
-            RussianDollStack_U4))
-```
 
-namely `dpair(compass_pinch_witness, dpair(polarized_dn_completeness, ftn_russian_doll_u4))`. At the same stage the kernel rejects `girard_flat_u4_blocked` (`U(4) : U(4)`) and `lob_stage4_self_blocked` (`reflect` from Stage 4 to Stage 4).
-
-The first component collects the quaternionic results of Section 4, the second is the double-negation completeness of Theorem 2.2, and the third is the universe tower of this section.
-
-## 6. Machine verification and reproduction
-
-The proof is checked by two independent kernels: the self-hosted prover `nc`, and Lean 4.34.1 running on an exported file that uses only `prelude`.
-
-### 6.1 The self-hosted prover `nc`
-
-`nc` is written in the `.n` language, in `nlang/src/01_ast_lex.n` through `08_lean_theory_export.n`. The bootstrap script `./nlang/bootstrap.sh` compiles the eight `.n` source files with `stage0_boot.py` to `stage1.c`, then lets the compiler rebuild itself, `stage1.c -> stage2.c -> stage3.c`, and checks that `stage1.c == stage2.c == stage3.c` bit for bit. Line 1 of each stage embeds the `--rt` path to `nlang/runtime/n_rt.h`, so the three stages agree in any checkout directory.
-
-Inside `nc`, a `space` claim is first given a synthesized certificate, which is then checked independently. Polynomial identities are normalized in `PolyHQ` (`CertRefl`). Equalities on a constraint manifold come with polynomial cofactors (`CertIdeal`). Inequalities come with exact-rational sum-of-squares certificates (`CertSOS`, `CertArtinSOS`), found by pivoted `LDL^T` factorization and a Gram-nullspace Douglas-Rachford SDP. Negative probes (`probe_tear`, `probe_saddle`) check that the refuted statements fail on the constraint manifold. `theory` blocks go to the bidirectional MLTT kernel `06_mltt_kernel.n`, which has only total structural recursors, cumulative universes `U(i) <= U(j)`, and the strict `s < t` rule for reflection.
-
-### 6.2 The `prelude`-only Lean 4.34.1 export
-
-`./nlang/bin/nc export-lean nlang/ftn/FTN.n` reproduces `nlang/lean_out/FTN.lean` (7,546 lines) byte for byte. Its first line is `prelude`, so Lean's `Init` library and Mathlib are never loaded, and `propext`, `Quot.sound`, and `Classical.choice` are absent from the environment. The file declares its own raw CIC types and builds binary arithmetic (`Pos`, `ZInt`, `QRat`, `QPoly`, `HQ`) whose operations reduce in `O(log n)` depth. Ring laws are proved through a unary bridge (`Pos.toNat`, `ZInt.toPair`) used only in proofs, which avoids axioms, while the certificate checkers (`verify_refl_hq`, `verify_refl_uhq`, `verify_ideal_hq`, `verify_ideal_stepped`, `verify_sos_ge`, `verify_artin_sos_ge`) evaluate by kernel reduction on the binary representation. The MLTT layer is connected to these `Prop`-valued results by a single inductive type:
-
-```lean
-inductive NPropLift.{mu} (P : Prop) : Type mu where
-  | mk (proof : P) : NPropLift P
-```
-
-The file has no `import` statements, no `axiom` declarations, no `sorry`, and no `NCadLink` stubs. Lean 4.34.1 checks all 235 exported declarations (`36 CertRefl + 6 CertIdeal + 25 CertSOS + 138 CertMLTT + 30 CertReflected`), and `#print axioms` prints `does not depend on any axioms` for each of the 235.
-
-### 6.3 Theorem-to-symbol index
-
-Table 2 lists 46 of the theorems from `nlang/ftn/*.n` with their certificate kind and the corresponding declaration in `nlang/lean_out/FTN.lean`. Each declaration sits in the Lean namespace named after its block and has a companion `<name>_staged` term.
-
-| Source file | `.n` Block & Symbol | Certificate | Exported `FTN.lean` Declaration |
-|---|---|---|---|
-| `01_logic_topos_forcing.n` | `FTN_Logic_And_Boundary.lawvere_fixed_point` | `CertMLTT` (`U(1)`) | `def FTN_Logic_And_Boundary.lawvere_fixed_point` |
-| `01_logic_topos_forcing.n` | `FTN_Logic_And_Boundary.cantor_no_surjection` | `CertMLTT` (`U(1)`) | `def FTN_Logic_And_Boundary.cantor_no_surjection` |
-| `01_logic_topos_forcing.n` | `FTN_Logic_And_Boundary.russell_no_naive_comprehension` | `CertMLTT` (`U(1)`) | `def FTN_Logic_And_Boundary.russell_no_naive_comprehension` |
-| `01_logic_topos_forcing.n` | `FTN_Topos_NNO_Yoneda.terminal_iso_unique` | `CertMLTT` (`U(1)`) | `def FTN_Topos_NNO_Yoneda.terminal_iso_unique` |
-| `01_logic_topos_forcing.n` | `FTN_Topos_NNO_Yoneda.omega_subobject_classifier_pullback` | `CertMLTT` (`U(1)`) | `def FTN_Topos_NNO_Yoneda.omega_subobject_classifier_pullback` |
-| `01_logic_topos_forcing.n` | `FTN_Topos_NNO_Yoneda.nno_universal` | `CertMLTT` (`U(1)`) | `def FTN_Topos_NNO_Yoneda.nno_universal` |
-| `01_logic_topos_forcing.n` | `FTN_Topos_NNO_Yoneda.lambek_nat_iso` | `CertMLTT` (`U(0)`) | `def FTN_Topos_NNO_Yoneda.lambek_nat_iso` |
-| `01_logic_topos_forcing.n` | `FTN_Topos_NNO_Yoneda.yoneda_full_faithful` | `CertMLTT` (`U(1)`) | `def FTN_Topos_NNO_Yoneda.yoneda_full_faithful` |
-| `01_logic_topos_forcing.n` | `FTN_Syntactic_Forcing.dn_lem` | `CertMLTT` (`U(1)`) | `def FTN_Syntactic_Forcing.dn_lem` |
-| `01_logic_topos_forcing.n` | `FTN_Syntactic_Forcing.root_forcing_independent` | `CertMLTT` (`U(0)`) | `def FTN_Syntactic_Forcing.root_forcing_independent` |
-| `01_logic_topos_forcing.n` | `FTN_Syntactic_Forcing.split_poset_embeds_via_yoneda` | `CertMLTT` (`U(0)`) | `def FTN_Syntactic_Forcing.split_poset_embeds_via_yoneda` |
-| `02_omega_woodin_continuum.n` | `FTN_Omega_Maximality.omega_maximality` | `CertMLTT` (`U(1)`) | `def FTN_Omega_Maximality.omega_maximality` |
-| `02_omega_woodin_continuum.n` | `FTN_Omega_Maximality.omega_vs_truth_unique` | `CertMLTT` (`U(1)`) | `def FTN_Omega_Maximality.omega_vs_truth_unique` |
-| `02_omega_woodin_continuum.n` | `FTN_Woodin_Continuum_CH.omega_valid_lem` | `CertMLTT` (`U(1)`) | `def FTN_Woodin_Continuum_CH.omega_valid_lem` |
-| `02_omega_woodin_continuum.n` | `FTN_Woodin_Continuum_CH.shoenfield_extension_invariance` | `CertMLTT` (`U(1)`) | `def FTN_Woodin_Continuum_CH.shoenfield_extension_invariance` |
-| `02_omega_woodin_continuum.n` | `FTN_Woodin_Continuum_CH.dichotomy_exclusive` | `CertMLTT` (`U(1)`) | `def FTN_Woodin_Continuum_CH.dichotomy_exclusive` |
-| `02_omega_woodin_continuum.n` | `FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy` | `CertMLTT` (`U(0)`) | `def FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy` |
-| `03_continuum_spine_and_universes.n` | `FTN_ArrowOfTime.erasure_comp_additive` | `CertRefl` | `theorem FTN_ArrowOfTime.erasure_comp_additive` |
-| `03_continuum_spine_and_universes.n` | `FTN_Hurwitz_4D_Spine.a4_shell_commutes` | `CertRefl` | `theorem FTN_Hurwitz_4D_Spine.a4_shell_commutes` |
-| `03_continuum_spine_and_universes.n` | `FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation` | `CertRefl` | `theorem FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation` |
-| `03_continuum_spine_and_universes.n` | `FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4` | `CertSOS` | `theorem FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4` |
-| `03_continuum_spine_and_universes.n` | `FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four` | `CertIdeal` | `theorem FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four` |
-| `03_continuum_spine_and_universes.n` | `FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two` | `CertSOS` | `theorem FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two` |
-| `03_continuum_spine_and_universes.n` | `FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis` | `CertSOS` | `theorem FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis` |
-| `03_continuum_spine_and_universes.n` | `FTN_Async_T7_T5_Fusion.async_fusion_exact_shift` | `CertRefl` | `theorem FTN_Async_T7_T5_Fusion.async_fusion_exact_shift` |
-| `03_continuum_spine_and_universes.n` | `FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five` | `CertSOS` | `theorem FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five` |
-| `03_continuum_spine_and_universes.n` | `FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6` | `CertSOS` | `theorem FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6` |
-| `03_continuum_spine_and_universes.n` | `FTN_Universe_Tower.stage1_unified_record` | `CertMLTT` (`U(2)`) | `def FTN_Universe_Tower.stage1_unified_record` |
-| `03_continuum_spine_and_universes.n` | `FTN_Universe_Stage2.stage2_unified_record` | `CertMLTT` (`U(3)`) | `def FTN_Universe_Stage2.stage2_unified_record` |
-| `03_continuum_spine_and_universes.n` | `FTN_Universe_Stage3.stage3_unified_record` | `CertMLTT` (`U(4)`) | `def FTN_Universe_Stage3.stage3_unified_record` |
-| `FTN.n` | `FTN_RecursiveCompass_Chain.prime_norm_multiplicative` | `CertRefl` | `theorem FTN_RecursiveCompass_Chain.prime_norm_multiplicative` |
-| `FTN.n` | `FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16` | `CertRefl` | `theorem FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16` |
-| `FTN.n` | `FTN_Polarized_Continuum_Pinch.pinch_2d_chiral_dead` | `CertRefl` | `theorem FTN_Polarized_Continuum_Pinch.pinch_2d_chiral_dead` |
-| `FTN.n` | `FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode` | `CertRefl` | `theorem FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode` |
-| `FTN.n` | `FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode` | `CertRefl` | `theorem FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode` |
-| `FTN.n` | `FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split` | `CertRefl` | `theorem FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split` |
-| `FTN.n` | `FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos` | `CertSOS` | `theorem FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos` |
-| `FTN.n` | `FTN_Polarized_Continuum_Pinch.hopf_cycle_potential_contracts_sos` | `CertSOS` | `theorem FTN_Polarized_Continuum_Pinch.hopf_cycle_potential_contracts_sos` |
-| `FTN.n` | `FTN_Continuous_Rigidity.rigid_g0_eq_1` | `CertIdeal` | `theorem FTN_Continuous_Rigidity.rigid_g0_eq_1` |
-| `FTN.n` | `FTN_Continuous_Rigidity.rigid_compass_mu_exact_4_3` | `CertIdeal` | `theorem FTN_Continuous_Rigidity.rigid_compass_mu_exact_4_3` |
-| `FTN.n` | `FTN_Synthesis.chu_perp_involution` | `CertMLTT` (`U(1)`) | `def FTN_Synthesis.chu_perp_involution` |
-| `FTN.n` | `FTN_Synthesis.polarized_dn_completeness` | `CertMLTT` (`U(1)`) | `def FTN_Synthesis.polarized_dn_completeness` |
-| `FTN.n` | `FTN_Synthesis.explosion_initial_rigid` | `CertMLTT` (`U(1)`) | `def FTN_Synthesis.explosion_initial_rigid` |
-| `FTN.n` | `FTN_Synthesis.nno_unique_up_to_unique_iso` | `CertMLTT` (`U(1)`) | `def FTN_Synthesis.nno_unique_up_to_unique_iso` |
-| `FTN.n` | `FTN_Synthesis.stage0_consistency_shield` | `CertMLTT` (`U(0)`) | `def FTN_Synthesis.stage0_consistency_shield` |
-| `FTN.n` | `FTN_Synthesis.ftn_theorem` | `CertMLTT` (`U(5)`) | `def FTN_Synthesis.ftn_theorem` |
-
-### 6.4 Reproduction
-
-The repository is https://github.com/near-research-org/N.
-
-On plain Linux or macOS with `python3`, `clang` (or `cc`), and Lean 4.34.1, one script runs the bootstrap, the `nc` check, the export comparison, the Lean check, and the axiom audit:
+To run the full pipeline (rebuild, byte comparison, Lean check, and the axiom audit of all 235 declarations):
 
 ```bash
 ./nlang/verify_ftn.sh
 ```
 
-The same steps by hand:
-
-```bash
-./nlang/bootstrap.sh
-./nlang/bin/nc check nlang/ftn/FTN.n
-./nlang/bin/nc export-lean nlang/ftn/FTN.n -o /tmp/FTN_check.lean
-cmp -s nlang/lean_out/FTN.lean /tmp/FTN_check.lean
-lean nlang/lean_out/FTN.lean
-./nlang/bin/nc export-lean nlang/ftn/FTN.n --print-axioms -o /tmp/FTN_axioms.lean
-lean /tmp/FTN_axioms.lean
-```
-
-With Nix or on NixOS, using the pinned flake:
+With Nix, using the pinned flake:
 
 ```bash
 nix run .#verify-ftn
 nix flake check
 ```
 
-On an AWS NixOS EC2 instance (`x86_64` by default, or `--arch arm64`):
+On an AWS NixOS instance:
 
 ```bash
 nix develop --command lean-aws up --yes
@@ -324,12 +443,49 @@ nix develop --command lean-aws verify-ftn
 nix develop --command lean-aws down --yes
 ```
 
-The GitHub Actions workflow `.github/workflows/verify-ftn.yml` runs `nix flake check` and `nix run .#verify-ftn` on every push to `main` and on every pull request.
+Table 1 lists the Lean declaration that proves each main result.
 
-## 7. Scope
+Table 1. Main results and their declarations in `nlang/lean_out/FTN.lean`.
 
-What is proved here is the mathematical content of `nlang/ftn/FTN.n` and `nlang/lean_out/FTN.lean`. Two related questions are left open.
+| Result | Lean declaration |
+|---|---|
+| Theorem 2.2(i) | `FTN_Logic_And_Boundary.lawvere_fixed_point` |
+| Theorem 2.2(iii) | `FTN_Logic_And_Boundary.russell_no_naive_comprehension` |
+| Theorem 2.4(i) | `FTN_Synthesis.chu_perp_involution` |
+| Theorem 2.4(iii), (iv) | `FTN_Synthesis.no_third_witness`, `FTN_Synthesis.polarized_dn_completeness` |
+| Theorem 2.6(iii), (iv) | `FTN_Topos_NNO_Yoneda.lambek_nat_iso`, `FTN_Synthesis.nno_unique_up_to_unique_iso` |
+| Theorem 2.7(iii), (iv) | `FTN_Topos_NNO_Yoneda.omega_subobject_classifier_pullback`, `FTN_Topos_NNO_Yoneda.yoneda_full_faithful` |
+| Theorem 2.9(iii) | `FTN_Syntactic_Forcing.root_forcing_independent` |
+| Theorem 3.2(ii) | `FTN_Omega_Maximality.omega_maximality` |
+| Theorem 3.4(ii) | `FTN_Woodin_Continuum_CH.shoenfield_extension_invariance` |
+| Theorem 3.5(iii) | `FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy` |
+| Theorem 4.2(iii) | `FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16` |
+| Theorem 4.2(iv), (v) | `FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode`, `FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode` |
+| Theorem 4.3 | `FTN_Continuous_Rigidity.rigid_g0_eq_1` |
+| Theorem 4.4(ii) | `FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split` |
+| Theorem 4.6(v) | `FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two` |
+| Theorem 4.7(ii) | `FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five` |
+| Theorem 4.8(iv) | `FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6` |
+| Theorem 5.3(iii) | `FTN_Universe_Stage3.stage3_unified_record` |
+| Proposition 5.4 | `FTN_Synthesis.stage0_consistency_shield` |
+| Theorem 5.5 | `FTN_Synthesis.ftn_theorem` |
 
-The first is physical. Whether this mathematical structure matches laboratory particle physics, quantum field theory, gravity, and cosmology is an empirical question, pursued separately in `nlang/toe/ToE.n` and `NEARS_HYPOTHESIS.md`. The open problems there include the 4-loop QED value of `a_e`, the 23 continuous parameters of the Standard Model (among them `1/alpha(0) = 137.035999206(11)`), the continuum 4D `SU(3)` Yang-Mills mass gap, and General Relativity together with observational cosmology. Theorem 4.8 concerns a discrete expander recurrence and does not imply the Yang-Mills mass gap.
+## References
 
-The second is set-theoretic. Theorem 3.3 is an internal constructive dichotomy for `PhaseSubset` in MLTT, and it does not decide the classical Continuum Hypothesis in ZFC.
+[1] P. J. Cohen, The independence of the continuum hypothesis, *Proc. Nat. Acad. Sci. U.S.A.* 50 (1963), 1143-1148.
+
+[2] J.-Y. Girard, *Interprétation fonctionnelle et élimination des coupures de l'arithmétique d'ordre supérieur*, Thèse d'État, Université Paris VII, 1972.
+
+[3] A. Hurwitz, Über die Composition der quadratischen Formen von beliebig vielen Variablen, *Nachr. Ges. Wiss. Göttingen* (1898), 309-316.
+
+[4] F. W. Lawvere, Diagonal arguments and cartesian closed categories, in *Category Theory, Homology Theory and their Applications II*, Lecture Notes in Math. 92, Springer, 1969, 134-145.
+
+[5] A. Lichnerowicz, *Géométrie des groupes de transformations*, Dunod, Paris, 1958.
+
+[6] M. H. Löb, Solution of a problem of Leon Henkin, *J. Symbolic Logic* 20 (1955), 115-118.
+
+[7] P. Martin-Löf, *Intuitionistic Type Theory*, Bibliopolis, Naples, 1984.
+
+[8] O. Reingold, S. Vadhan and A. Wigderson, Entropy waves, the zig-zag graph product, and new constant-degree expanders, *Ann. of Math.* 155 (2002), 157-187.
+
+[9] J. R. Shoenfield, The problem of predicativity, in *Essays on the Foundations of Mathematics*, Magnes Press, Jerusalem, 1961, 132-139.
