@@ -499,5 +499,4 @@ Table 1. Main results and their declarations in `nlang/lean_out/FTN.lean`.
 
 [9] J. R. Shoenfield, The problem of predicativity, in *Essays on the Foundations of Mathematics*, Magnes Press, Jerusalem, 1961, 132-139.
 
-*Follow your curiosity, quell your pain.*  
-*PedroAVJ*
+*Follow your curiosity, quell your pain.*
