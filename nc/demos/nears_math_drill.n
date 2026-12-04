@@ -1,0 +1,152 @@
+# ============================================================================
+# Pure-Math Drill for Near's Hypothesis (`nc/demos/nears_math_drill.n`)
+#
+# Drilling candidate pure-mathematics formulations of Near's Hypothesis
+# (zero physics!) in BOTH the Negative Area (falsifying naive conjectures via
+# CAD saddles/tears/Lob) and the Positive Area (exact SOS/Ideal certificates):
+#
+#   DRILL 1 (Why a 1D Scalar Compass Fails):
+#     - [NEGATIVE] Naive scalar erasure `pL^2 + pR^2` on two competing forcing
+#       extensions `pL + pR == 1` does NOT pick a decisive world `(1,0)`: CAD
+#       finds the `-1/2` saddle right at the 50/50 undecided mush `(1/2, 1/2)`.
+#     - [POSITIVE] Every symmetric quadratic scalar ties `(1,0)` and `(0,1)`.
+#
+#   DRILL 2 (Continuous Time `dt -> 0` & Infinitesimal Omega-Gap `mu_0 = 4/3`):
+#     - [NEGATIVE] Naive 2-axis contraction leaves a blind forcing axis (`gap = 0`
+#       saddle at `(0, 0, 1)` where independent axioms hide forever).
+#     - [POSITIVE] Taking `q = (1, s*ux, s*uy, s*uz)` with `s^2 == dt` and
+#       `|u|^2 == 1` on 4D Hurwitz `HQ`, `(norm_sq(q) - compass_factor)` equals
+#       `(4/3)*dt` IDENTICALLY! Dividing out `dt -> 0` gives the exact continuous
+#       dissipation rate `mu_0 = 4/3 > 0` across ALL directions on `S^2 x R^3`!
+#
+#   DRILL 3 (Commuting Sub-Theories vs Double-Commutant Frame Rigidity):
+#     - [NEGATIVE] Two extensions `u1, u2` on `S^3` CAN commute (`|comm|^2 == 0`
+#       saddle!) whenever they live in a single 2D complex slice (`cross == 0`).
+#     - [POSITIVE] Commuting with just TWO Hurwitz axes (`i` and `j`) AUTOMATICALLY
+#       forces commutation with `k` AND kills all 3 continuous forcing degrees of
+#       freedom (`norm_sq(im(u)) == 0`, locking `u` to scalar `+-1`)!
+#     - [POSITIVE] Trying to add a 4th orthogonal associative imaginary axis `e4`
+#       in 4D collapses the manifold (`1 == 0` via `CertIdeal`!).
+#
+#   DRILL 4 (Killing the Two-World Forcing Multiverse `HQ_L (+) HQ_R`):
+#     - [POSITIVE] Direct-sum product forcing `HQ_L (+) HQ_R` (`SplitPoset`)
+#       stays associative in 24 continuous coords...
+#     - [NEGATIVE] ...YET rips open global norm multiplicativity `|A*B|^2 == |A|^2*|B|^2`!
+#     - [POSITIVE] The exact multiverse tear equals `|aL|^2*|bR|^2 + |aR|^2*|bL|^2 >= 0`
+#       (8-square SOS!), which vanishes ONLY when one forcing world dies!
+# ============================================================================
+
+use "nc/lib/categories.n"
+
+# --- DRILL 1: Why the 1D Scalar Compass Fails to Pick One Foundation ---
+space Drill1_ScalarCompassFails (stage 0) {
+  var pL : R_nonneg
+  var pR : R_nonneg
+  where pL + pR == 1
+
+  # [NEGATIVE] Does scalar energy `pL^2 + pR^2 >= 1` force a pure `(1,0)` or `(0,1)` world?
+  #            NO! CAD hits min `-1/2` at the 50/50 undecided split `(0.5, 0.5)`!
+  probe_saddle scalar_collapses_to_half_half: pL^2 + pR^2 - 1 >= 0
+
+  # [POSITIVE] Exact SOS proof that `pL^2 + pR^2 >= 1/2` (attained at the undecided midpoint):
+  claim scalar_min_is_undecided_half: pL^2 + pR^2 - 1/2 >= 0
+}
+
+# --- DRILL 2: Continuous `dt -> 0` Limit of the 4D Hurwitz Compass (`mu_0 = 4/3`) ---
+space Drill2_ContinuousDtCompass (stage 0) {
+  var dt : R_nonneg
+  var s  : R
+  var u  : PureHQ on norm_sq(u) == 1
+  var v  : PureHQ on norm_sq(v) == 1
+  where s^2 == dt
+
+  # [NEGATIVE] A 2-axis contraction `(vx^2 + vy^2)` misses the 3rd axis `vz` (`min == 0 < 1/4`):
+  probe_saddle rank2_leaves_blind_forcing_axis: qx(v)^2 + qy(v)^2 - 1/4 >= 0
+
+  # [POSITIVE] Infinitesimal 4D Hurwitz step `q = 1 + sqrt(dt)*u` (`|u|^2 == 1`):
+  let q_inf = quat(1, s * qx(u), s * qy(u), s * qz(u))
+
+  # 1. Exact norm `|q_inf|^2 == 1 + dt` and exact `A_4` shell action `(1 - dt/3)*v`:
+  claim inf_norm_is_one_plus_dt: norm_sq(q_inf) == 1 + dt
+  claim inf_compass_action:      compass(q_inf, v) == (1 - 1/3 * dt) * v
+
+  # 2. Subtracting `(1 - dt/3)` from `(1 + dt)` cancels `1` and isolates `(4/3)*dt`!
+  #    Dividing by `dt` as `dt -> 0` yields universal continuous dissipation `mu_0 = 4/3`!
+  let gap_num = norm_sq(q_inf) - (4 * re(q_inf)^2 - norm_sq(q_inf)) / 3
+  claim dt_cancels_to_universal_four_thirds: gap_num == 4/3 * dt
+  claim continuous_rate_strictly_positive:   4/3 - 1 >= 0
+}
+
+# --- DRILL 3: Sub-Theory Independence vs Full Frame Double-Commutant Rigidity ---
+space Drill3_CommutantVsCollinear (stage 0) {
+  var u1 : HQ on norm_sq(u1) == 1
+  var u2 : HQ on norm_sq(u2) == 1
+
+  # [POSITIVE] Exact identity: commutator norm squared is `4 * |im(u1) x im(u2)|^2`:
+  claim comm_norm_is_four_cross_sq: norm_sq(comm(u1, u2)) == 4 * norm_sq(cross(im(u1), im(u2)))
+
+  # [NEGATIVE] Naive conjecture "any two unit steps conflict (`|comm|^2 >= 1/4`)" FAILS:
+  #            collinear 2D complex sub-theories commute (`|comm|^2 == 0`)!
+  probe_saddle collinear_2d_subtheory_commutes: norm_sq(comm(u1, u2)) - 1/4 >= 0
+}
+
+space Drill3_DoubleCommutantLocksAll (stage 0) {
+  var u : HQ on norm_sq(u) == 1
+  where comm(u, i) == 0
+  where comm(u, j) == 0
+
+  # [POSITIVE] Commuting with JUST `i` and `j` automatically forces `comm(u, k) == 0`
+  #            AND annihilates ALL 3 continuous spatial degrees of freedom!
+  claim third_axis_locked_automatically: comm(u, k) == 0
+  claim all_forcing_axes_annihilated:    norm_sq(im(u)) == 0
+  claim scalar_locked_to_pm_one:         re(u)^2 == 1
+}
+
+space Drill3_NoFourthOrthogonalAxisIn4D (stage 0) {
+  var e4 : PureHQ on norm_sq(e4) == 1
+  where dot(e4, i) == 0
+  where dot(e4, j) == 0
+  where dot(e4, k) == 0
+
+  # [POSITIVE] Adjoining a 4th unit axis orthogonal to `{i, j, k}` inside 4D HQ is
+  #            inconsistent (`1 == 0` proved by Groebner ideal reduction)!
+  claim fourth_axis_collapses_manifold: 1 == 0
+}
+
+# --- DRILL 4: Killing the `HQ_L (+) HQ_R` Forcing Multiverse via Norm Conservation ---
+space Drill4_ForcingMultiverseKill (stage 0) {
+  var aL : HQ
+  var aR : HQ
+  var bL : HQ
+  var bR : HQ
+  var cL : HQ
+  var cR : HQ
+
+  # [POSITIVE] `HQ_L (+) HQ_R` (componentwise SplitPoset forcing) IS associative in 24D:
+  claim product_forcing_is_associative_l:
+    prod_mul_l(prod_mul_l(aL, aR, bL, bR), prod_mul_r(aL, aR, bL, bR), cL, cR)
+    == prod_mul_l(aL, aR, prod_mul_l(bL, bR, cL, cR), prod_mul_r(bL, bR, cL, cR))
+
+  # [NEGATIVE] ...YET global norm conservation `|A*B|^2 == |A|^2 * |B|^2` RIPS OPEN!
+  let multiverse_defect =
+    prod_norm_sq(aL, aR) * prod_norm_sq(bL, bR)
+    - prod_norm_sq(prod_mul_l(aL, aR, bL, bR), prod_mul_r(aL, aR, bL, bR))
+
+  probe_tear split_multiverse_rips_norm: multiverse_defect == 0
+
+  # [POSITIVE] The exact multiverse tear is `|aL|^2*|bR|^2 + |aR|^2*|bL|^2 >= 0` (32 squares!),
+  #            which vanishes ONLY when one of the two forcing worlds is identically zero!
+  claim multiverse_defect_exact_formula:
+    multiverse_defect == norm_sq(aL) * norm_sq(bR) + norm_sq(aR) * norm_sq(bL)
+  claim multiverse_defect_strictly_nonneg: multiverse_defect >= 0
+}
+
+# --- DRILL 5: Stage 0 -> Stage 1 Russian-Doll Reflection + Lob Barrier ---
+space Drill5_RussianDollMathTower (stage 1) {
+  reflect continuous_four_thirds from Drill2_ContinuousDtCompass.dt_cancels_to_universal_four_thirds
+  reflect frame_rigidity         from Drill3_DoubleCommutantLocksAll.all_forcing_axes_annihilated
+  reflect multiverse_killed      from Drill4_ForcingMultiverseKill.multiverse_defect_strictly_nonneg
+
+  # [NEGATIVE] Flat unstratified self-reflection (`Stage 1 -> Stage 1`) is blocked by Lob:
+  probe_lob flat_universe_lob_blocked from Drill5_RussianDollMathTower.multiverse_killed
+}

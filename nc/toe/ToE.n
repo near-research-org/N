@@ -1,0 +1,27 @@
+# ============================================================================
+# Theory of Everything (`ToE`) — Unified Native `.n` Physics Testbed
+# (`nc/toe/ToE.n`)
+#
+# Tests Near's Hypothesis (whether the zero-axiom Fundamental Theorem of N
+# explains the universal laws of physical reality) against replicated lab data
+# using `nc`'s arbitrary-precision rational `data`, `bound`, and `audit` engine.
+#
+# Combines ALL 4 migrated physics layers (ZERO kernel edits, ZERO smuggling):
+#   1. `01_leptons_and_bosons.n`             — Rungs 1-8 (Photon, Neutrino, Electron,
+#                                               Muon, Tau, W, Z, Higgs)
+#   2. `02_quarks_and_forces.n`              — Rungs 9-18 (Gluon, 6 Quarks, QED,
+#                                               Electroweak, QCD)
+#   3. `03_loops_and_gauge.n`                — Layer 2.5 & 3 (1-Loop QFT, QCD R-ratio,
+#                                               Hydrogen SO(4), H->2g, Combinatorial
+#                                               Hierarchy s=2 -> 137, SM 1-Loop RG)
+#   4. `04_electron_2loop_and_gauge_frontier.n` — Layer 3.5 Frontier (Constructive
+#                                               1/2/3-Loop Electron a_e, 2-Loop
+#                                               Kallen-Sabry Lepton Running CLOSING
+#                                               Delta(1/alpha)_lep to 0.39 sigma PASS,
+#                                               2-Loop SM RG & Honest 137 Audit)
+# ============================================================================
+
+use "nc/toe/01_leptons_and_bosons.n"
+use "nc/toe/02_quarks_and_forces.n"
+use "nc/toe/03_loops_and_gauge.n"
+use "nc/toe/04_electron_2loop_and_gauge_frontier.n"

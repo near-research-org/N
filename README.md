@@ -6,12 +6,12 @@ Technical paper: [PAPER.pdf](./PAPER.pdf) | [PAPER.md](./PAPER.md)
 
 This repository contains a machine-checked proof of the Mathematical Quasi-Theory of Everything, internally called the Fundamental Theorem of N (`FTN`). Two independent kernels verify the proof with zero axioms.
 
-1. `nc` is a self-hosted compiler and prover written in `.n` (`nlang/src/`). Bootstrapping reaches a bit-for-bit C17 fixed point (`stage1.c == stage2.c == stage3.c`, SHA-256 `5c938d31ab2cea06fd0223fe83789df61aef2dfa5125083033ae99537c363f0a` in the canonical checkout; all three stages match identically in any checkout path). `nc` checks all 235 theorems and 24 negative probes in [nlang/ftn/FTN.n](./nlang/ftn/FTN.n) (1,004 lines across 4 files) in about 0.10s.
-2. Standalone Lean 4.34.1 checks [nlang/lean_out/FTN.lean](./nlang/lean_out/FTN.lean) (7,546 lines), which opens with `prelude` on line 1. The file has zero `import` statements, zero `Init`, zero Mathlib, zero `sorry`, and zero stubs. Lean checks it in about 11s, and `#print axioms` reports `does not depend on any axioms` (no `propext`, `Quot.sound`, or `Classical.choice`) for all 235 theorems.
+1. The N compiler (`nc`) is a self-hosted compiler and prover written in N (`nc/src/`). Bootstrapping reaches a bit-for-bit C17 fixed point (`stage1.c == stage2.c == stage3.c`, SHA-256 `8308e6b468a9ab10ada68d9367701f9a820ad2415b55a7f618a3a6b091c6f67f` in the canonical checkout; all three stages match identically in any checkout path). `nc` checks all 235 theorems and 24 negative probes in [nc/ftn/FTN.n](./nc/ftn/FTN.n) (1,004 lines across 4 files) in about 0.10s.
+2. Standalone Lean 4.34.1 checks [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) (7,546 lines), which opens with `prelude` on line 1. The file has zero `import` statements, zero `Init`, zero Mathlib, zero `sorry`, and zero stubs. Lean checks it in about 11s, and `#print axioms` reports `does not depend on any axioms` (no `propext`, `Quot.sound`, or `Classical.choice`) for all 235 theorems.
 
 ## What FTN proves
 
-The proof is split across [nlang/ftn/FTN.n](./nlang/ftn/FTN.n) and three imported modules ([01_logic_topos_forcing.n](./nlang/ftn/01_logic_topos_forcing.n), [02_omega_woodin_continuum.n](./nlang/ftn/02_omega_woodin_continuum.n), [03_continuum_spine_and_universes.n](./nlang/ftn/03_continuum_spine_and_universes.n)).
+The proof is split across [nc/ftn/FTN.n](./nc/ftn/FTN.n) and three imported modules ([01_logic_topos_forcing.n](./nc/ftn/01_logic_topos_forcing.n), [02_omega_woodin_continuum.n](./nc/ftn/02_omega_woodin_continuum.n), [03_continuum_spine_and_universes.n](./nc/ftn/03_continuum_spine_and_universes.n)).
 
 `FTN` formalizes polarized Chu spaces pairing constructible (`Pos`) and refutable (`Neg`) witnesses with exact involution (`cperp(cperp(X))`) and constructive double-negation completeness (`~~(P + ~P)`). It proves Lawvere's fixed-point theorem, Cantor's theorem, Russell's comprehension boundary, uniqueness up to unique isomorphism for `0`, `1`, and the natural numbers object (`NNO`, with Lambek's isomorphism `1 + Nat ~= Nat`), an elementary topos subobject classifier (`Omega = U(0)`), the full and faithful Yoneda embedding, `omega`-maximality, syntactic forcing on `SplitPoset`, Shoenfield absoluteness, and the constructive continuum dichotomy (`CH` on rule-generated trees).
 
@@ -23,7 +23,7 @@ For the 4D flow `dq/dt = -gamma*q + omega*q`, `FTN` proves the continuous Lyapun
 
 ## Scope
 
-This release claims the pure mathematical foundation in `FTN` only. The physics half (Quasi-Hilbert's Sixth Problem / Near's Hypothesis, developed in [nlang/toe/ToE.n](./nlang/toe/ToE.n) and tracked in [NEARS_HYPOTHESIS.md](./NEARS_HYPOTHESIS.md)) is work in progress and comes next.
+This release claims the pure mathematical foundation in `FTN` only. The physics half (Quasi-Hilbert's Sixth Problem / Near's Hypothesis, developed in [nc/toe/ToE.n](./nc/toe/ToE.n) and tracked in [NEARS_HYPOTHESIS.md](./NEARS_HYPOTHESIS.md)) is work in progress and comes next.
 
 ## Reproduce the proof
 
@@ -32,24 +32,33 @@ This release claims the pure mathematical foundation in `FTN` only. The physics 
 Requires `clang`, `python3`, and Lean 4.34.1 (`lean` on `PATH`):
 
 ```bash
-./nlang/verify_ftn.sh
+./nc/verify_ftn.sh
 ```
 
 To run each step manually:
 
 ```bash
-./nlang/bootstrap.sh
-./nlang/bin/nc check nlang/ftn/FTN.n
-lean nlang/lean_out/FTN.lean
+./nc/bootstrap.sh
+./nc/bin/nc check nc/ftn/FTN.n
+lean nc/lean_out/FTN.lean
 ```
 
 ### Nix or NixOS (local)
+
+Install the N compiler (`nc`) and check the proof:
+
+```bash
+nix profile install github:near-research-org/N
+nc check nc/ftn/FTN.n
+```
+
+Or run the full verification pipeline (3-stage bootstrap, `nc check`, Lean 4.34.1 check, and zero-axiom audit):
 
 ```bash
 nix run .#verify-ftn
 ```
 
-To enter the pinned development shell with Lean 4.34.1 and build tools:
+To enter the pinned development shell with `nc`, Lean 4.34.1, and build tools:
 
 ```bash
 nix develop
@@ -70,12 +79,12 @@ nix develop --command lean-aws up --yes && nix develop --command lean-aws sync &
 | Path | Role |
 | :--- | :--- |
 | [PAPER.pdf](./PAPER.pdf), [PAPER.md](./PAPER.md) | Technical paper presenting the Mathematical Quasi-Theory of Everything (`FTN`). |
-| [nlang/ftn/FTN.n](./nlang/ftn/FTN.n) | Main `FTN` entry point (imports `01..03`; 1,004 lines, 235 theorems, 24 probes). |
-| [nlang/lean_out/FTN.lean](./nlang/lean_out/FTN.lean) | Standalone `prelude` Lean 4.34.1 proof of all 235 `FTN` theorems with zero axioms (7,546 lines). |
-| [nlang/src/](./nlang/src/) | Self-hosted 8-module `nc` compiler, CAD/SOS prover, MLTT kernel, and Lean 4 exporter (`01..08`). |
-| [nlang/verify_ftn.sh](./nlang/verify_ftn.sh) | One-command verification script for `nc` bootstrap, `FTN.n`, and zero-axiom `FTN.lean`. |
-| [nlang/README.md](./nlang/README.md) | Developer guide for `nc`, `nlang/ftn/`, `nlang/lean_out/`, and `nlang/toe/`. |
-| [nlang/toe/ToE.n](./nlang/toe/ToE.n), [NEARS_HYPOTHESIS.md](./NEARS_HYPOTHESIS.md) | Work-in-progress physics testbed and empirical boundaries for Near's Hypothesis. |
+| [nc/ftn/FTN.n](./nc/ftn/FTN.n) | Main `FTN` entry point (imports `01..03`; 1,004 lines, 235 theorems, 24 probes). |
+| [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) | Standalone `prelude` Lean 4.34.1 proof of all 235 `FTN` theorems with zero axioms (7,546 lines). |
+| [nc/src/](./nc/src/) | Self-hosted 8-module `nc` compiler, CAD/SOS prover, MLTT kernel, and Lean 4 exporter (`01..08`). |
+| [nc/verify_ftn.sh](./nc/verify_ftn.sh) | One-command verification script for `nc` bootstrap, `FTN.n`, and zero-axiom `FTN.lean`. |
+| [nc/README.md](./nc/README.md) | Developer guide for `nc`, `nc/ftn/`, `nc/lean_out/`, and `nc/toe/`. |
+| [nc/toe/ToE.n](./nc/toe/ToE.n), [NEARS_HYPOTHESIS.md](./NEARS_HYPOTHESIS.md) | Work-in-progress physics testbed and empirical boundaries for Near's Hypothesis. |
 | [flake.nix](./flake.nix), `.github/workflows/verify-ftn.yml` | Reproducible Nix flake, AWS NixOS runner (`lean-aws`), and CI workflow. |
 | [LICENSE](./LICENSE) | MIT License. |
 | `kernel/`, `ToN/`, `ToN.lean`, `ToE/`, `riemann/`, `yang_mills/`, `stdlib/`, `gifts/`, `hypertui/`, `omega/`, `n/`, `bsd/`, `hodge/`, `navier_stokes/`, `pnp/`, `poincare/` | Auxiliary and archival research directories from earlier Lean, Bend, and problem-specific work. |

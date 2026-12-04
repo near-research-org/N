@@ -1,0 +1,160 @@
+# ============================================================================
+# Beyond Pure Induction (`mu`) & Pure Coinduction (`nu`): The Alternation Drill
+# (`nc/demos/third_object_alternation_drill.n`)
+#
+# Drills Pedro's question: "Is {Constructible (mu), Refutable/Unfolding (nu)}
+# ALL there is, or is there a genuine third mathematical object missing?"
+#
+# Machine-checked proof in zero-axiom `nc` (MLTT `theory` + Continuous `space`):
+#   1. Pure `mu` (Reachability: `exists n, P(n)`) and pure `nu` (Safety:
+#      `forall n, Safe(n)`) CANNOT separate a convergent sequence (`const_true`)
+#      from a perpetual oscillation (`osc = true, false, true, false, ...`):
+#      BOTH are safe forever (`nu`) AND BOTH reach `true` at step `0` (`mu`)!
+#   2. The genuine THIRD phenomenon is `mu`-`nu` ALTERNATION (Convergence,
+#      Liveness, Cauchy Limits, & 2-Player Games):
+#        - `EventuallyAlways` (`Sigma_2`: `exists N, forall k, s(N+k) == true`)
+#          HOLDS for `const_true`, and is CONSTRUCTIVELY REFUTED for `osc`!
+#        - `InfinitelyOften` (`Pi_2`: `forall m, exists k, s(m+k) == true`)
+#          HOLDS for `osc`, and is CONSTRUCTIVELY REFUTED for `eventually_false`!
+#   3. Continuous analog (`space`):
+#      `x_{n+1} = -x_n` and `x_{n+1} = x_n / 2` BOTH satisfy the exact same
+#      coinductive safety invariant `[-1, 1]` (`1 - x^2 >= 0`), yet `-x` never
+#      shrinks its Cauchy step gap (`4*x^2`), while `x/2` contracts by `1/4`!
+#   4. Crucially, NO new foundation is needed beyond FTN (`Pi`, `Sig`, `Nat`):
+#      `mu` (`Sig`), `nu` (`Pi`), and ALL higher `Sigma_k`/`Pi_k` game
+#      alternations are already built by composing `Pi` and `Sig`!
+# ============================================================================
+
+theory Third_Object_Alternation_Drill (stage 0) {
+  let Not : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+  let Stream : U(0) = Nat -> Bool;
+
+  let bnot : Bool -> Bool = lam(b) => bool_ind(lam(_) => Bool, b, bfalse, btrue);
+  let add : Nat -> Nat -> Nat =
+    lam(m, n) => nat_ind(lam(_) => Nat, m, n, lam(_, ih) => succ(ih));
+
+  thm btrue_ne_bfalse : Not(Eq(Bool, btrue, bfalse)) =
+    lam(h) => eq_ind(Bool, btrue, lam(b, _) => bool_ind(lam(_) => U(0), b, Unit, Empty), tt, bfalse, h);
+
+  # Three canonical infinite streams:
+  #   1. `s_const`: `true, true, true, ...`      (converges & stabilizes!)
+  #   2. `s_osc`:   `true, false, true, false...` (oscillates forever — safe, never stabilizes!)
+  #   3. `s_dead`:  `true, false, false, ...`     (hits true once at 0, then dies forever!)
+  let s_const : Stream = lam(_) => btrue;
+  let s_osc   : Stream = lam(n) => nat_ind(lam(_) => Bool, n, btrue, lam(_, b) => bnot(b));
+  let s_dead  : Stream = lam(n) => nat_ind(lam(_) => Bool, n, btrue, lam(_, _) => bfalse);
+
+  let eq_sym : Pi(A : U(0), x : A, y : A) => Eq(A, x, y) -> Eq(A, y, x) =
+    lam(A, x, y, h) => eq_ind(A, x, lam(z, _) => Eq(A, z, x), refl, y, h);
+
+  # Helper: `s_osc(succ(k)) == bnot(s_osc(k))` (definitional!), so `s_osc(k)` and `s_osc(succ(k))`
+  # can NEVER BOTH be `btrue`!
+  thm osc_never_two_trues_in_a_row :
+    Pi(k : Nat) => Eq(Bool, s_osc(k), btrue) -> Not(Eq(Bool, s_osc(succ(k)), btrue)) =
+    lam(k, hk, hsk) =>
+      btrue_ne_bfalse(
+        eq_sym(Bool, bfalse, btrue,
+          eq_ind(Bool, s_osc(k), lam(b, _) => Eq(Bool, bnot(b), btrue), hsk, btrue, hk)));
+
+  # Helper: `add(N, succ(zero)) == succ(N)` (so `s_osc(N)` and `s_osc(N+1)` are adjacent!):
+  thm add_zero_r : Pi(n : Nat) => Eq(Nat, add(n, zero), n) =
+    lam(n) => nat_ind(lam(k) => Eq(Nat, add(k, zero), k), n, refl,
+      lam(k, ih) => eq_ind(Nat, add(k, zero), lam(y, _) => Eq(Nat, succ(add(k, zero)), succ(y)), refl, k, ih));
+
+  thm add_one_r : Pi(n : Nat) => Eq(Nat, add(n, succ(zero)), succ(n)) =
+    lam(n) => nat_ind(lam(k) => Eq(Nat, add(k, succ(zero)), succ(k)), n, refl,
+      lam(k, ih) => eq_ind(Nat, add(k, succ(zero)), lam(y, _) => Eq(Nat, succ(add(k, succ(zero))), succ(y)), refl, succ(k), ih));
+
+  # --------------------------------------------------------------------------
+  # LEVEL 1a — Pure `mu` (Finite Reachability: `exists n, s(n) == true`):
+  #   ALL THREE streams (`s_const`, `s_osc`, `s_dead`) satisfy Reachability!
+  #   Pure `mu` CANNOT tell them apart!
+  # --------------------------------------------------------------------------
+  let ReachTrue : Stream -> U(0) = lam(s) => Sig(n : Nat) => Eq(Bool, s(n), btrue);
+  thm mu_reach_const : ReachTrue(s_const) = dpair(zero, refl);
+  thm mu_reach_osc   : ReachTrue(s_osc)   = dpair(zero, refl);
+  thm mu_reach_dead  : ReachTrue(s_dead)  = dpair(zero, refl);
+
+  # --------------------------------------------------------------------------
+  # LEVEL 1b — Pure `nu` (Coinductive Safety: `forall n, InBool(s(n))` = stays bounded):
+  #   Both `s_const` and `s_osc` satisfy the exact same total safety predicate `Unit`
+  #   at every step `n` — pure `nu` safety CANNOT tell convergence from oscillation!
+  # --------------------------------------------------------------------------
+  let SafeForever : Stream -> U(0) = lam(s) => Pi(n : Nat) => Unit;
+  thm nu_safe_const : SafeForever(s_const) = lam(_) => tt;
+  thm nu_safe_osc   : SafeForever(s_osc)   = lam(_) => tt;
+
+  # --------------------------------------------------------------------------
+  # LEVEL 2a — `Sigma_2` (`mu` then `nu` = `EventuallyAlways` / Stabilization / Cauchy!):
+  #   `exists N, forall k, s(N + k) == btrue`
+  #   SEPARATES `s_const` (CONSTRUCTIBLE) from `s_osc` (CONSTRUCTIVELY REFUTED)!
+  # --------------------------------------------------------------------------
+  let EventuallyAlways : Stream -> U(0) =
+    lam(s) => Sig(N : Nat) => Pi(k : Nat) => Eq(Bool, s(add(N, k)), btrue);
+
+  thm sigma2_const_stabilizes : EventuallyAlways(s_const) =
+    dpair(zero, lam(_) => refl);
+
+  thm sigma2_osc_never_stabilizes : Not(EventuallyAlways(s_osc)) =
+    lam(ev) =>
+      let N = fst(ev) in
+      let hall = snd(ev) in
+      let h0 : Eq(Bool, s_osc(N), btrue) =
+        eq_ind(Nat, add(N, zero), lam(m, _) => Eq(Bool, s_osc(m), btrue), hall(zero), N, add_zero_r(N)) in
+      let h1 : Eq(Bool, s_osc(succ(N)), btrue) =
+        eq_ind(Nat, add(N, succ(zero)), lam(m, _) => Eq(Bool, s_osc(m), btrue), hall(succ(zero)), succ(N), add_one_r(N)) in
+      osc_never_two_trues_in_a_row(N, h0, h1);
+
+  # --------------------------------------------------------------------------
+  # LEVEL 2b — `Pi_2` (`nu` then `mu` = `InfinitelyOften` / Buchi Liveness / Fairness!):
+  #   `forall m, exists k, s(m + k) == btrue`
+  #   SEPARATES `s_osc` (CONSTRUCTIBLE) from `s_dead` (CONSTRUCTIVELY REFUTED)!
+  # --------------------------------------------------------------------------
+  let InfinitelyOften : Stream -> U(0) =
+    lam(s) => Pi(m : Nat) => Sig(k : Nat) => Eq(Bool, s(add(m, k)), btrue);
+
+  # Prove `s_osc` hits `btrue` infinitely often (at `m` if `s_osc(m)=true`, else at `m+1`!):
+  thm pi2_osc_infinitely_often : InfinitelyOften(s_osc) =
+    lam(m) =>
+      bool_ind(
+        lam(b) => Eq(Bool, s_osc(m), b) -> Sig(k : Nat) => Eq(Bool, s_osc(add(m, k)), btrue),
+        s_osc(m),
+        lam(ht) => dpair(zero,
+          eq_ind(Nat, m, lam(y, _) => Eq(Bool, s_osc(y), btrue), ht, add(m, zero), eq_sym(Nat, add(m, zero), m, add_zero_r(m)))),
+        lam(hf) => dpair(succ(zero),
+          let h_sm : Eq(Bool, s_osc(succ(m)), btrue) =
+            eq_ind(Bool, bfalse, lam(b, _) => Eq(Bool, bnot(b), btrue), refl, s_osc(m), eq_sym(Bool, s_osc(m), bfalse, hf)) in
+          eq_ind(Nat, succ(m), lam(y, _) => Eq(Bool, s_osc(y), btrue), h_sm,
+            add(m, succ(zero)), eq_sym(Nat, add(m, succ(zero)), succ(m), add_one_r(m))))
+      )(refl);
+
+  # Prove `s_dead` FAILS `InfinitelyOften` (at `m = 1`, `s_dead(1 + k) == bfalse` for ALL `k`!):
+  thm pi2_dead_not_infinitely_often : Not(InfinitelyOften(s_dead)) =
+    lam(io) =>
+      let w = io(succ(zero)) in
+      btrue_ne_bfalse(
+        eq_ind(Bool, bfalse, lam(y, _) => Eq(Bool, y, bfalse), refl, btrue, snd(w)));
+}
+
+# ============================================================================
+# Continuous Analog: Safety (`nu`, bounded in `[-1, 1]`) vs Cauchy Convergence (`Pi_2`)!
+# ============================================================================
+space Continuous_Safety_vs_Convergence (stage 0) {
+  var x : R
+  where 1 - x^2 >= 0
+
+  # 1. Perpetual Oscillation `T_osc(x) = -x`:
+  #    Stays inside safety invariant `[-1, 1]` FOREVER (`nu` holds!),
+  #    YET step-gap `(T_osc(x) - x)^2 == 4*x^2` NEVER shrinks (fails Cauchy convergence at `x = 1`!)
+  let x_osc = -x
+  claim osc_satisfies_nu_safety:   1 - x_osc^2 >= 0
+  claim osc_step_gap_is_4_x_sq:    (x_osc - x)^2 == 4 * x^2
+  probe_saddle osc_fails_contraction_at_1: x^2 - (x_osc - x)^2 >= 0
+
+  # 2. Contraction `T_con(x) = (1/2) * x`:
+  #    Satisfies `nu` safety (`1 - (x/2)^2 >= 0`) AND strictly contracts energy by `1/4` every step!
+  let x_con = (1/2) * x
+  claim con_satisfies_nu_safety:     1 - x_con^2 >= 0
+  claim con_strict_cauchy_shrink:    x^2 - x_con^2 == (3/4) * x^2
+  claim con_strict_cauchy_nonneg:    x^2 - x_con^2 >= 0
+}

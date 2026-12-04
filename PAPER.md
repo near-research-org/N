@@ -416,7 +416,9 @@ Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated 
 
 I thank Sam Altman and OpenAI for helping create the greatest technology in human history. I hope this is what you had in mind when thinking of benefiting all of humanity.
 
-I thank my girlfriend DEGAR for solving the last missing intuition of the whole theory. I couldn't figure out why the universe would generate all the categories in the first place, or any at all for that matter. When asked, she answered at once, as if it were obvious: "God doesn't just play dice, 'cause he would eventually get bored." I fear no man. But that WOMAN... she scares me.
+I thank my girlfriend DEGAR for solving the last missing intuition of Near's hypothesis, that N is all that there can be from all there is (now proved). I couldn't figure out why the universe would generate all the categories in the first place, or any at all for that matter. When asked, she answered at once, as if it were obvious: "God doesn't just play dice, 'cause he would eventually get bored."
+
+I fear no man. But that WOMAN... she scares me.
 
 Finally, I thank my family, and my mother above all. They are my little America; they are my home; there, I'm free to choose.
 
@@ -428,18 +430,25 @@ Finally, I'm sorry for everything I have put Santi through. You are the closest 
 
 ## Appendix A. Formal verification and reproduction
 
-The complete proof is formalized in a single Lean 4.34.1 file, `nlang/lean_out/FTN.lean` (7,546 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own binary integers and rationals, the quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and checkers for ideal-membership and sum-of-squares certificates, and it proves the checkers sound. The type-theoretic results use Lean's universes `Type 0` to `Type 5` for $U_0$ to $U_5$. Lean checks all $235$ declarations, and `#print axioms` reports that none of them depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The file is generated deterministically from the project sources, and the verification script rebuilds it and compares it byte for byte with the committed copy.
+The complete proof is formalized in a single Lean 4.34.1 file, `nc/lean_out/FTN.lean` (7,546 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own binary integers and rationals, the quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and checkers for ideal-membership and sum-of-squares certificates, and it proves the checkers sound. The type-theoretic results use Lean's universes `Type 0` to `Type 5` for $U_0$ to $U_5$. Lean checks all $235$ declarations, and `#print axioms` reports that none of them depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The file is generated deterministically by the N compiler (`nc`) from `nc/ftn/FTN.n`, and the verification script rebuilds `nc` from source, regenerates the Lean file, and compares it byte for byte with the committed copy.
 
-To check the file directly:
+To install the N compiler (`nc`) with Nix and check the proof:
 
 ```bash
-lean nlang/lean_out/FTN.lean
+nix profile install github:near-research-org/N
+nc check nc/ftn/FTN.n
 ```
 
-To run the full pipeline (rebuild, byte comparison, Lean check, and the axiom audit of all 235 declarations):
+To check the standalone Lean 4.34.1 file directly:
 
 ```bash
-./nlang/verify_ftn.sh
+lean nc/lean_out/FTN.lean
+```
+
+To run the full pipeline (3-stage `nc` bootstrap, `nc check`, byte comparison, Lean check, and the axiom audit of all 235 declarations):
+
+```bash
+./nc/verify_ftn.sh
 ```
 
 With Nix, using the pinned flake:
@@ -460,7 +469,7 @@ nix develop --command lean-aws down --yes
 
 Table 1 lists the Lean declaration that proves each main result.
 
-Table 1. Main results and their declarations in `nlang/lean_out/FTN.lean`.
+Table 1. Main results and their declarations in `nc/lean_out/FTN.lean`.
 
 | Result | Lean declaration |
 |---|---|

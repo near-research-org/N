@@ -1,0 +1,62 @@
+# ============================================================================
+# Near's Hypothesis — Drill 4: The Final Verdict (`nc/demos/nears_drill_4_final_verdict.n`)
+#
+# Tests and seals the final distinction between:
+#   1. Raw binary `0-1` switch filtering (DISPROVED — overkills `1/3` and `sqrt(2)`
+#      because alternating `(p0*p1)^k` has non-vanishing period-3 holonomy!), vs
+#   2. Morphism Fixed-Point Compression (SURVIVES — `sqrt(2)` is the fixed point
+#      of the single morphism `T(x) = (2 + x)/(1 + x)` with `|T(x)-T(y)| <= 1/4*|x-y|`
+#      and ZERO self-commutator holonomy `plaquette(u, u) == 1`!).
+# ============================================================================
+
+# --- TEST 1: Overkill Refutation of Naive "Finite Bit-Switch" Filtering ---
+space Final1_BitSwitchOverkillRefutation (stage 0) {
+  # Periodic binary stream `010101...` (= rational `1/3`!):
+  # At renormalized scale `t = 1`, each `0-1-0-1` block produces `omega = (1 + i - j + k)/2`.
+  let omega  = (1 + i - j + k) / 2
+  let omega2 = omega^2
+
+  # [POSITIVE / OVERKILL PROOF] Even for rational `1/3 = 0.010101..._2`, `1 - re(omega) == 1/2`
+  #   and `1 - re(omega^2) == 3/2`! Naive bit-switch counting kills `1/3` alongside Cohen generics!
+  claim periodic_step1_nonzero_holonomy: 1 - re(omega)  == 1/2
+  claim periodic_step2_nonzero_holonomy: 1 - re(omega2) == 3/2
+
+  # [NEGATIVE] Confirm `1 - re(omega^k)` does NOT decay to `0` (`<= 1/4` fails on `omega`):
+  probe_saddle periodic_holonomy_never_vanishes: 1/4 - (1 - re(omega)) >= 0
+}
+
+# --- TEST 2: Morphism Fixed-Point Compression Rescues `sqrt(2)` With ZERO Holonomy! ---
+space Final2_MorphismCompressionSqrt2 (stage 0) {
+  var dx : R_nonneg
+  var dy : R_nonneg
+  var u  : HQ on norm_sq(u) == 1
+
+  # Shift `x = 1 + dx >= 1`, `y = 1 + dy >= 1`:
+  let x = 1 + dx
+  let y = 1 + dy
+
+  # Continued-fraction Mobius morphism `T(x) = (2 + x) / (1 + x)`:
+  # 1. Fixed point `(1 + x)*x == 2 + x` is identically `x^2 == 2` (`sqrt(2)`!):
+  claim mobius_fixed_point_is_sqrt2: (1 + x) * x - (2 + x) == x^2 - 2
+
+  # 2. Exact cross-multiplied difference `(2+x)*(1+y) - (2+y)*(1+x) == -(x - y)`:
+  claim mobius_difference_identity: (2 + x) * (1 + y) - (2 + y) * (1 + x) == -(x - y)
+
+  # 3. 4x geometric contraction per step on `x, y >= 1`: `(1 + x)*(1 + y) >= 4`:
+  claim mobius_contraction_factor_four: (1 + x) * (1 + y) - 4 >= 0
+
+  # 4. Iterating ANY single morphism `u` along its own geodesic has ZERO plaquette holonomy
+  #    (`plaquette(u, u) == 1`, `1 - re(plaquette(u, u)) == 0`), separating morphism-generated
+  #    reals cleanly from lawless Cohen generic oracles `G` that admit NO stage morphism!
+  claim single_morphism_zero_holonomy: plaquette(u, u) == 1
+}
+
+# --- Stage 0 -> Stage 1 Final Verdict Reflection + Lob Autonomy Wall ---
+space FinalVerdictLedger (stage 1) {
+  reflect overkill_killed      from Final1_BitSwitchOverkillRefutation.periodic_step2_nonzero_holonomy
+  reflect sqrt2_zero_holonomy  from Final2_MorphismCompressionSqrt2.single_morphism_zero_holonomy
+  reflect sqrt2_contraction_4x from Final2_MorphismCompressionSqrt2.mobius_contraction_factor_four
+
+  # [NEGATIVE / GODEL-LOB AUTONOMY WALL] Stage 1 STILL cannot self-certify Stage 1!
+  probe_lob single_kernel_cannot_self_certify from FinalVerdictLedger.sqrt2_zero_holonomy
+}

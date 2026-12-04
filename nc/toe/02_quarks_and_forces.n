@@ -1,0 +1,1080 @@
+# ============================================================================
+# Theory of Everything (`ToE`) — Rungs 9 through 18: Quarks & Fundamental Forces
+# (`nc/toe/02_quarks_and_forces.n`)
+#
+# Complete native self-hosted `.n` (`nc`) migration of Rungs 9 - 18 from:
+#   - Rung  9: ToE/gluon/           (Gluon & SU(3) Color Algebra + Casimirs)
+#   - Rung 10: ToE/up_quark/        (Up Quark, 4-Anomaly Cancellation, 24-Cell, det3_color)
+#   - Rung 11: ToE/down_quark/      (Down Quark, Nachtmann DIS Bounds, Q_W(n) = -1, Beta Stability)
+#   - Rung 12: ToE/strange_quark/   (Strange Quark, Omega^-, R_uds = 2, Cabibbo Unitarity, 3q Deficit)
+#   - Rung 13: ToE/charm_quark/     (Charm Quark, GIM FCNC Cancellation, LEP R_c/A_c, 2-Gen J = 0)
+#   - Rung 14: ToE/bottom_quark/    (Bottom Quark, Delta R_b = 1/3, LEP A_b, 5q Deficit)
+#   - Rung 15: ToE/top_quark/       (Top Quark, 3-Gen Ceiling, Explicit 3x3 Unitary CKM J > 0)
+#   - Rung 16: ToE/qed/             (QED: Local U(1) Gauge, Ward, Compton 2:1, Virial, Positronium)
+#   - Rung 17: ToE/electroweak/     (Electroweak: SU(2)_L W x W, Fermi-Higgs, Destructive Interf.)
+#   - Rung 18: ToE/qcd/             (QCD: Color-Binding Signs, Conditional Cornell, >99% Proton Deficit)
+#
+# STRICT ANTI-SMUGGLING & HONESTY DISCIPLINE (`ToE/README.md`):
+#   - ZERO underived textbook QFT loop coefficients (`C_2`, `C_3`, Bethe log,
+#     `Delta r`, `beta_0` RG logs, `1 + alpha_s/pi`, chiral GMOR/GMO formulas).
+#   - ZERO false claim that discrete `HQ`/graph spectral gaps solve continuum
+#     4D `SU(3)` Yang-Mills existence, string tension `sigma > 0`, or mass gap.
+#   - EVERY honest `FAIL`, `TENSION`, and falsified negative control (`expect FAIL`)
+#     from `ToE/` is preserved verbatim and verified by `nc`.
+# ============================================================================
+
+use "data/quarks_forces_data.n"
+
+# ============================================================================
+# Shared Exact Algebraic Helpers (`3 x 3` Complex Matrix & Electroweak `Z^0`)
+# ============================================================================
+
+# Complex 3-vector dot product `r . c` over `C subset HQ` (`i^2 = -1`):
+def m3_dot(r0, r1, r2, c0, c1, c2) =
+  r0 * c0 + r1 * c1 + r2 * c2
+
+# Exact `3 x 3` trace `Tr(A * B)` (9 complex muls):
+def m3_tr_prod(a00, a01, a02, a10, a11, a12, a20, a21, a22,
+               b00, b01, b02, b10, b11, b12, b20, b21, b22) =
+  a00 * b00 + a01 * b10 + a02 * b20 +
+  a10 * b01 + a11 * b11 + a12 * b21 +
+  a20 * b02 + a21 * b12 + a22 * b22
+
+# Imaginary part `Im(Tr(M * C))` (in `C subset HQ`, `qx(w + x*i) == x`):
+def m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,
+             c00, c01, c02, c10, c11, c12, c20, c21, c22) =
+  qx(m3_tr_prod(m00, m01, m02, m10, m11, m12, m20, m21, m22,
+                c00, c01, c02, c10, c11, c12, c20, c21, c22))
+
+# Given commutator `M = [L_a, L_b]` and `nab = norm_a * norm_b`, computes
+# `sum_{c=1}^8 f_{abc}^2 = sum_{c=1}^8 (Im(Tr(M * L_c)))^2 / (16 * na * nb * nc)`
+# DIRECTLY against all 8 Gell-Mann matrices (`L1..L7` norm 1, `L8_raw` norm 3):
+def su3_sum_c_fsq(m00, m01, m02, m10, m11, m12, m20, m21, m22, nab) =
+  (m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  0,  1, 0,  1,  0, 0, 0, 0,  0)^2
+ + m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  0, -i, 0,  i,  0, 0, 0, 0,  0)^2
+ + m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  1,  0, 0,  0, -1, 0, 0, 0,  0)^2
+ + m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  0,  0, 1,  0,  0, 0, 1, 0,  0)^2
+ + m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  0,  0,-i,  0,  0, 0, i, 0,  0)^2
+ + m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  0,  0, 0,  0,  0, 1, 0, 1,  0)^2
+ + m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22,  0,  0, 0,  0,  0,-i, 0, i,  0)^2
+ + (m3_im_tr(m00, m01, m02, m10, m11, m12, m20, m21, m22, 1,  0, 0,  0,  1, 0, 0, 0, -2)^2) / 3
+  ) / (16 * nab)
+
+# Computes `sum_{c=1}^8 f_{abc}^2` directly from `3 x 3` commutator `A*B - B*A`:
+def su3_pair_fsq(a00, a01, a02, a10, a11, a12, a20, a21, a22,
+                 b00, b01, b02, b10, b11, b12, b20, b21, b22, nab) =
+  su3_sum_c_fsq(
+    m3_dot(a00, a01, a02, b00, b10, b20) - m3_dot(b00, b01, b02, a00, a10, a20),
+    m3_dot(a00, a01, a02, b01, b11, b21) - m3_dot(b00, b01, b02, a01, a11, a21),
+    m3_dot(a00, a01, a02, b02, b12, b22) - m3_dot(b00, b01, b02, a02, a12, a22),
+    m3_dot(a10, a11, a12, b00, b10, b20) - m3_dot(b10, b11, b12, a00, a10, a20),
+    m3_dot(a10, a11, a12, b01, b11, b21) - m3_dot(b10, b11, b12, a01, a11, a21),
+    m3_dot(a10, a11, a12, b02, b12, b22) - m3_dot(b10, b11, b12, a02, a12, a22),
+    m3_dot(a20, a21, a22, b00, b10, b20) - m3_dot(b20, b21, b22, a00, a10, a20),
+    m3_dot(a20, a21, a22, b01, b11, b21) - m3_dot(b20, b21, b22, a01, a11, a21),
+    m3_dot(a20, a21, a22, b02, b12, b22) - m3_dot(b20, b21, b22, a02, a12, a22),
+    nab)
+
+# Tree-level chiral `Z^0` fermion couplings (from Rung 7 `ToE/z_boson/z_boson.bend`):
+def z_gL(t3, q, s2w) = t3 - q * s2w
+def z_gR(q, s2w)     = -q * s2w
+def z_gA(t3, q, s2w) = z_gL(t3, q, s2w) - z_gR(q, s2w)
+def z_gV(t3, q, s2w) = z_gL(t3, q, s2w) + z_gR(q, s2w)
+
+# Empirical LEP `sin^2(theta_W)_eff` input (`0.23153`, exact rational):
+def s2w_lep() = 23153 / 100000
+
+# Chiral anomaly `pi^0 -> 2*gamma` color-charge factor `[N_c*(Q_u^2 - Q_d^2)]^2`:
+def pi0_anomaly_factor(nc, qu, qd) = (nc * (qu^2 - qd^2))^2
+
+# 3-color antisymmetric singlet determinant `det3_color(a, b, c)` over `PureHQ`:
+def det3_color(a, b, c) = dot(a, cross(b, c))
+
+# Quark-parton DIS structure functions `F_2^p` & `F_2^n`:
+def f2_proton(u, d)  = (2 / 3)^2 * u + (-1 / 3)^2 * d
+def f2_neutron(u, d) = (2 / 3)^2 * d + (-1 / 3)^2 * u
+
+# `SU(3)` color-binding potential factor `T_1 . T_2 = (1/2)*(C_2(R) - C_1 - C_2)`:
+def color_dot(c_tot, c1, c2) = (c_tot - (c1 + c2)) / 2
+
+# ============================================================================
+# RUNG 9: Gluon & `SU(3)` Color (`ToE/gluon/gluon.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R09_Gluon_SU3 (stage 0) {
+  # All 8 exact `3 x 3` Gell-Mann generators (`L1..L7`, `L8_raw = diag(1, 1, -2)`):
+  let L1_00 = 0;  let L1_01 = 1;  let L1_02 = 0;
+  let L1_10 = 1;  let L1_11 = 0;  let L1_12 = 0;
+  let L1_20 = 0;  let L1_21 = 0;  let L1_22 = 0;
+
+  let L2_00 = 0;  let L2_01 = -i; let L2_02 = 0;
+  let L2_10 = i;  let L2_11 = 0;  let L2_12 = 0;
+  let L2_20 = 0;  let L2_21 = 0;  let L2_22 = 0;
+
+  let L3_00 = 1;  let L3_01 = 0;  let L3_02 = 0;
+  let L3_10 = 0;  let L3_11 = -1; let L3_12 = 0;
+  let L3_20 = 0;  let L3_21 = 0;  let L3_22 = 0;
+
+  let L4_00 = 0;  let L4_01 = 0;  let L4_02 = 1;
+  let L4_10 = 0;  let L4_11 = 0;  let L4_12 = 0;
+  let L4_20 = 1;  let L4_21 = 0;  let L4_22 = 0;
+
+  let L5_00 = 0;  let L5_01 = 0;  let L5_02 = -i;
+  let L5_10 = 0;  let L5_11 = 0;  let L5_12 = 0;
+  let L5_20 = i;  let L5_21 = 0;  let L5_22 = 0;
+
+  let L6_00 = 0;  let L6_01 = 0;  let L6_02 = 0;
+  let L6_10 = 0;  let L6_11 = 0;  let L6_12 = 1;
+  let L6_20 = 0;  let L6_21 = 1;  let L6_22 = 0;
+
+  let L7_00 = 0;  let L7_01 = 0;  let L7_02 = 0;
+  let L7_10 = 0;  let L7_11 = 0;  let L7_12 = -i;
+  let L7_20 = 0;  let L7_21 = i;  let L7_22 = 0;
+
+  let L8_00 = 1;  let L8_01 = 0;  let L8_02 = 0;
+  let L8_10 = 0;  let L8_11 = 1;  let L8_12 = 0;
+  let L8_20 = 0;  let L8_21 = 0;  let L8_22 = -2;
+
+  # 1. Exact 8-Gluon Color Octet Count (`3^2 - 1 = 8`, NO 9th colorless singlet):
+  claim su3_octet_count : 3^2 - 1 == 8
+
+  # All 8 generators are strictly traceless (`Tr(L_a) == 0`):
+  claim su3_traceless_L1 : L1_00 + L1_11 + L1_22 == 0
+  claim su3_traceless_L2 : L2_00 + L2_11 + L2_22 == 0
+  claim su3_traceless_L3 : L3_00 + L3_11 + L3_22 == 0
+  claim su3_traceless_L4 : L4_00 + L4_11 + L4_22 == 0
+  claim su3_traceless_L5 : L5_00 + L5_11 + L5_22 == 0
+  claim su3_traceless_L6 : L6_00 + L6_11 + L6_22 == 0
+  claim su3_traceless_L7 : L7_00 + L7_11 + L7_22 == 0
+  claim su3_traceless_L8 : L8_00 + L8_11 + L8_22 == 0
+
+  # All 8 generators are strictly Hermitian (`L_a^dagger == L_a`, off-diagonal & diagonal):
+  claim su3_hermitian_L1 : conj(L1_01) - L1_10 == 0
+  claim su3_hermitian_L2 : conj(L2_01) - L2_10 == 0
+  claim su3_hermitian_L3 : (conj(L3_00) - L3_00) + (conj(L3_11) - L3_11) == 0
+  claim su3_hermitian_L4 : conj(L4_02) - L4_20 == 0
+  claim su3_hermitian_L5 : conj(L5_02) - L5_20 == 0
+  claim su3_hermitian_L6 : conj(L6_12) - L6_21 == 0
+  claim su3_hermitian_L7 : conj(L7_12) - L7_21 == 0
+  claim su3_hermitian_L8 : (conj(L8_00) - L8_00) + (conj(L8_11) - L8_11) + (conj(L8_22) - L8_22) == 0
+
+  # Exact trace norms `Tr(L_a^2) == 2` (`a = 1..7`) and `Tr(L8_raw^2) == 6`:
+  claim su3_norm_L1 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22) == 2
+  claim su3_norm_L2 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22) == 2
+  claim su3_norm_L3 : m3_tr_prod(L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22, L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22) == 2
+  claim su3_norm_L4 : m3_tr_prod(L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22, L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22) == 2
+  claim su3_norm_L5 : m3_tr_prod(L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22, L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22) == 2
+  claim su3_norm_L6 : m3_tr_prod(L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22, L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22) == 2
+  claim su3_norm_L7 : m3_tr_prod(L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 2
+  claim su3_norm_L8 : m3_tr_prod(L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 6
+
+  # Pairwise trace orthogonality `Tr(L_a * L_b) == 0` for ALL 28 pairs (`1 <= a < b <= 8`):
+  claim su3_ortho_12 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22) == 0
+  claim su3_ortho_13 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22) == 0
+  claim su3_ortho_14 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22) == 0
+  claim su3_ortho_15 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22) == 0
+  claim su3_ortho_16 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22) == 0
+  claim su3_ortho_17 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 0
+  claim su3_ortho_18 : m3_tr_prod(L1_00,L1_01,L1_02, L1_10,L1_11,L1_12, L1_20,L1_21,L1_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+  claim su3_ortho_23 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22) == 0
+  claim su3_ortho_24 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22) == 0
+  claim su3_ortho_25 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22) == 0
+  claim su3_ortho_26 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22) == 0
+  claim su3_ortho_27 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 0
+  claim su3_ortho_28 : m3_tr_prod(L2_00,L2_01,L2_02, L2_10,L2_11,L2_12, L2_20,L2_21,L2_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+  claim su3_ortho_34 : m3_tr_prod(L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22, L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22) == 0
+  claim su3_ortho_35 : m3_tr_prod(L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22, L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22) == 0
+  claim su3_ortho_36 : m3_tr_prod(L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22, L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22) == 0
+  claim su3_ortho_37 : m3_tr_prod(L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 0
+  claim su3_ortho_38 : m3_tr_prod(L3_00,L3_01,L3_02, L3_10,L3_11,L3_12, L3_20,L3_21,L3_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+  claim su3_ortho_45 : m3_tr_prod(L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22, L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22) == 0
+  claim su3_ortho_46 : m3_tr_prod(L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22, L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22) == 0
+  claim su3_ortho_47 : m3_tr_prod(L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 0
+  claim su3_ortho_48 : m3_tr_prod(L4_00,L4_01,L4_02, L4_10,L4_11,L4_12, L4_20,L4_21,L4_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+  claim su3_ortho_56 : m3_tr_prod(L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22, L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22) == 0
+  claim su3_ortho_57 : m3_tr_prod(L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 0
+  claim su3_ortho_58 : m3_tr_prod(L5_00,L5_01,L5_02, L5_10,L5_11,L5_12, L5_20,L5_21,L5_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+  claim su3_ortho_67 : m3_tr_prod(L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22, L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22) == 0
+  claim su3_ortho_68 : m3_tr_prod(L6_00,L6_01,L6_02, L6_10,L6_11,L6_12, L6_20,L6_21,L6_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+  claim su3_ortho_78 : m3_tr_prod(L7_00,L7_01,L7_02, L7_10,L7_11,L7_12, L7_20,L7_21,L7_22, L8_00,L8_01,L8_02, L8_10,L8_11,L8_12, L8_20,L8_21,L8_22) == 0
+
+  # 2. Exact Non-Abelian Commutators (`[L1, L2] = 2*i*L3`, `[L4, L5] = i*(L3 + L8_raw)`,
+  #    `[L6, L7] = i*(L8_raw - L3)`, `[L3, L8_raw] = 0` rank-2 Cartan):
+  let comm12_00 = m3_dot(L1_00,L1_01,L1_02, L2_00,L2_10,L2_20) - m3_dot(L2_00,L2_01,L2_02, L1_00,L1_10,L1_20)
+  let comm12_11 = m3_dot(L1_10,L1_11,L1_12, L2_01,L2_11,L2_21) - m3_dot(L2_10,L2_11,L2_12, L1_01,L1_11,L1_21)
+  let comm12_22 = m3_dot(L1_20,L1_21,L1_22, L2_02,L2_12,L2_22) - m3_dot(L2_20,L2_21,L2_22, L1_02,L1_12,L1_22)
+  claim su3_comm_12_00 : comm12_00 == 2 * i * L3_00
+  claim su3_comm_12_11 : comm12_11 == 2 * i * L3_11
+  claim su3_comm_12_22 : comm12_22 == 2 * i * L3_22
+
+  # Falsified Abelian probe: `[L1, L2] != 0` (strictly non-Abelian, unlike commuting photons!):
+  probe_tear su3_nonabelian_tear : comm12_00 == 0
+
+  let comm45_00 = m3_dot(L4_00,L4_01,L4_02, L5_00,L5_10,L5_20) - m3_dot(L5_00,L5_01,L5_02, L4_00,L4_10,L4_20)
+  let comm45_11 = m3_dot(L4_10,L4_11,L4_12, L5_01,L5_11,L5_21) - m3_dot(L5_10,L5_11,L5_12, L4_01,L4_11,L4_21)
+  let comm45_22 = m3_dot(L4_20,L4_21,L4_22, L5_02,L5_12,L5_22) - m3_dot(L5_20,L5_21,L5_22, L4_02,L4_12,L4_22)
+  claim su3_comm_45_00 : comm45_00 == i * (L3_00 + L8_00)
+  claim su3_comm_45_11 : comm45_11 == i * (L3_11 + L8_11)
+  claim su3_comm_45_22 : comm45_22 == i * (L3_22 + L8_22)
+
+  let comm67_00 = m3_dot(L6_00,L6_01,L6_02, L7_00,L7_10,L7_20) - m3_dot(L7_00,L7_01,L7_02, L6_00,L6_10,L6_20)
+  let comm67_11 = m3_dot(L6_10,L6_11,L6_12, L7_01,L7_11,L7_21) - m3_dot(L7_10,L7_11,L7_12, L6_01,L6_11,L6_21)
+  let comm67_22 = m3_dot(L6_20,L6_21,L6_22, L7_02,L7_12,L7_22) - m3_dot(L7_20,L7_21,L7_22, L6_02,L6_12,L6_22)
+  claim su3_comm_67_00 : comm67_00 == i * (L8_00 - L3_00)
+  claim su3_comm_67_11 : comm67_11 == i * (L8_11 - L3_11)
+  claim su3_comm_67_22 : comm67_22 == i * (L8_22 - L3_22)
+
+  # Rank-2 Cartan subalgebra `[L3, L8_raw] == 0`:
+  claim su3_cartan_38_00 : m3_dot(L3_00,L3_01,L3_02, L8_00,L8_10,L8_20) - m3_dot(L8_00,L8_01,L8_02, L3_00,L3_10,L3_20) == 0
+  claim su3_cartan_38_11 : m3_dot(L3_10,L3_11,L3_12, L8_01,L8_11,L8_21) - m3_dot(L8_10,L8_11,L8_12, L3_01,L3_11,L3_21) == 0
+  claim su3_cartan_38_22 : m3_dot(L3_20,L3_21,L3_22, L8_02,L8_12,L8_22) - m3_dot(L8_20,L8_21,L8_22, L3_02,L3_12,L3_22) == 0
+
+  # 3. DIRECT `3 x 3` MATRIX COMPUTATION OF FUNDAMENTAL CASIMIR `C_F == 4/3`:
+  #    `sum_{a=1}^7 (1/4)*L_a^2 + (1/12)*L8_raw^2 == (4/3)*I_3` (ALL 9 matrix entries!)
+  let cf_00 = (m3_dot(L1_00,L1_01,L1_02, L1_00,L1_10,L1_20)
+             + m3_dot(L2_00,L2_01,L2_02, L2_00,L2_10,L2_20)
+             + m3_dot(L3_00,L3_01,L3_02, L3_00,L3_10,L3_20)
+             + m3_dot(L4_00,L4_01,L4_02, L4_00,L4_10,L4_20)
+             + m3_dot(L5_00,L5_01,L5_02, L5_00,L5_10,L5_20)
+             + m3_dot(L6_00,L6_01,L6_02, L6_00,L6_10,L6_20)
+             + m3_dot(L7_00,L7_01,L7_02, L7_00,L7_10,L7_20)) / 4
+            + m3_dot(L8_00,L8_01,L8_02, L8_00,L8_10,L8_20) / 12
+  let cf_11 = (m3_dot(L1_10,L1_11,L1_12, L1_01,L1_11,L1_21)
+             + m3_dot(L2_10,L2_11,L2_12, L2_01,L2_11,L2_21)
+             + m3_dot(L3_10,L3_11,L3_12, L3_01,L3_11,L3_21)
+             + m3_dot(L4_10,L4_11,L4_12, L4_01,L4_11,L4_21)
+             + m3_dot(L5_10,L5_11,L5_12, L5_01,L5_11,L5_21)
+             + m3_dot(L6_10,L6_11,L6_12, L6_01,L6_11,L6_21)
+             + m3_dot(L7_10,L7_11,L7_12, L7_01,L7_11,L7_21)) / 4
+            + m3_dot(L8_10,L8_11,L8_12, L8_01,L8_11,L8_21) / 12
+  let cf_22 = (m3_dot(L1_20,L1_21,L1_22, L1_02,L1_12,L1_22)
+             + m3_dot(L2_20,L2_21,L2_22, L2_02,L2_12,L2_22)
+             + m3_dot(L3_20,L3_21,L3_22, L3_02,L3_12,L3_22)
+             + m3_dot(L4_20,L4_21,L4_22, L4_02,L4_12,L4_22)
+             + m3_dot(L5_20,L5_21,L5_22, L5_02,L5_12,L5_22)
+             + m3_dot(L6_20,L6_21,L6_22, L6_02,L6_12,L6_22)
+             + m3_dot(L7_20,L7_21,L7_22, L7_02,L7_12,L7_22)) / 4
+            + m3_dot(L8_20,L8_21,L8_22, L8_02,L8_12,L8_22) / 12
+  let cf_01 = (m3_dot(L1_00,L1_01,L1_02, L1_01,L1_11,L1_21)
+             + m3_dot(L2_00,L2_01,L2_02, L2_01,L2_11,L2_21)
+             + m3_dot(L3_00,L3_01,L3_02, L3_01,L3_11,L3_21)
+             + m3_dot(L4_00,L4_01,L4_02, L4_01,L4_11,L4_21)
+             + m3_dot(L5_00,L5_01,L5_02, L5_01,L5_11,L5_21)
+             + m3_dot(L6_00,L6_01,L6_02, L6_01,L6_11,L6_21)
+             + m3_dot(L7_00,L7_01,L7_02, L7_01,L7_11,L7_21)) / 4
+            + m3_dot(L8_00,L8_01,L8_02, L8_01,L8_11,L8_21) / 12
+  let cf_02 = (m3_dot(L1_00,L1_01,L1_02, L1_02,L1_12,L1_22)
+             + m3_dot(L2_00,L2_01,L2_02, L2_02,L2_12,L2_22)
+             + m3_dot(L3_00,L3_01,L3_02, L3_02,L3_12,L3_22)
+             + m3_dot(L4_00,L4_01,L4_02, L4_02,L4_12,L4_22)
+             + m3_dot(L5_00,L5_01,L5_02, L5_02,L5_12,L5_22)
+             + m3_dot(L6_00,L6_01,L6_02, L6_02,L6_12,L6_22)
+             + m3_dot(L7_00,L7_01,L7_02, L7_02,L7_12,L7_22)) / 4
+            + m3_dot(L8_00,L8_01,L8_02, L8_02,L8_12,L8_22) / 12
+  let cf_12 = (m3_dot(L1_10,L1_11,L1_12, L1_02,L1_12,L1_22)
+             + m3_dot(L2_10,L2_11,L2_12, L2_02,L2_12,L2_22)
+             + m3_dot(L3_10,L3_11,L3_12, L3_02,L3_12,L3_22)
+             + m3_dot(L4_10,L4_11,L4_12, L4_02,L4_12,L4_22)
+             + m3_dot(L5_10,L5_11,L5_12, L5_02,L5_12,L5_22)
+             + m3_dot(L6_10,L6_11,L6_12, L6_02,L6_12,L6_22)
+             + m3_dot(L7_10,L7_11,L7_12, L7_02,L7_12,L7_22)) / 4
+            + m3_dot(L8_10,L8_11,L8_12, L8_02,L8_12,L8_22) / 12
+
+  let cf_10 = (m3_dot(L1_10,L1_11,L1_12, L1_00,L1_10,L1_20)
+             + m3_dot(L2_10,L2_11,L2_12, L2_00,L2_10,L2_20)
+             + m3_dot(L3_10,L3_11,L3_12, L3_00,L3_10,L3_20)
+             + m3_dot(L4_10,L4_11,L4_12, L4_00,L4_10,L4_20)
+             + m3_dot(L5_10,L5_11,L5_12, L5_00,L5_10,L5_20)
+             + m3_dot(L6_10,L6_11,L6_12, L6_00,L6_10,L6_20)
+             + m3_dot(L7_10,L7_11,L7_12, L7_00,L7_10,L7_20)) / 4
+            + m3_dot(L8_10,L8_11,L8_12, L8_00,L8_10,L8_20) / 12
+  let cf_20 = (m3_dot(L1_20,L1_21,L1_22, L1_00,L1_10,L1_20)
+             + m3_dot(L2_20,L2_21,L2_22, L2_00,L2_10,L2_20)
+             + m3_dot(L3_20,L3_21,L3_22, L3_00,L3_10,L3_20)
+             + m3_dot(L4_20,L4_21,L4_22, L4_00,L4_10,L4_20)
+             + m3_dot(L5_20,L5_21,L5_22, L5_00,L5_10,L5_20)
+             + m3_dot(L6_20,L6_21,L6_22, L6_00,L6_10,L6_20)
+             + m3_dot(L7_20,L7_21,L7_22, L7_00,L7_10,L7_20)) / 4
+            + m3_dot(L8_20,L8_21,L8_22, L8_00,L8_10,L8_20) / 12
+  let cf_21 = (m3_dot(L1_20,L1_21,L1_22, L1_01,L1_11,L1_21)
+             + m3_dot(L2_20,L2_21,L2_22, L2_01,L2_11,L2_21)
+             + m3_dot(L3_20,L3_21,L3_22, L3_01,L3_11,L3_21)
+             + m3_dot(L4_20,L4_21,L4_22, L4_01,L4_11,L4_21)
+             + m3_dot(L5_20,L5_21,L5_22, L5_01,L5_11,L5_21)
+             + m3_dot(L6_20,L6_21,L6_22, L6_01,L6_11,L6_21)
+             + m3_dot(L7_20,L7_21,L7_22, L7_01,L7_11,L7_21)) / 4
+            + m3_dot(L8_20,L8_21,L8_22, L8_01,L8_11,L8_21) / 12
+
+  claim su3_fundamental_casimir_00      : cf_00 == 4 / 3
+  claim su3_fundamental_casimir_11      : cf_11 == 4 / 3
+  claim su3_fundamental_casimir_22      : cf_22 == 4 / 3
+  claim su3_fundamental_casimir_01_zero : cf_01 == 0
+  claim su3_fundamental_casimir_02_zero : cf_02 == 0
+  claim su3_fundamental_casimir_12_zero : cf_12 == 0
+  claim su3_fundamental_casimir_10_zero : cf_10 == 0
+  claim su3_fundamental_casimir_20_zero : cf_20 == 0
+  claim su3_fundamental_casimir_21_zero : cf_21 == 0
+
+  # 4. DIRECT `3 x 3` MATRIX COMPUTATION OF ADJOINT CASIMIR `C_A(a) == 3` FOR ALL 8 GLUONS!
+  #    Every unordered pair `(a, b)` (`1 <= a < b <= 8`) computes `sum_c f_{abc}^2`
+  #    directly from `Im(Tr([L_a, L_b] * L_c))` with ZERO hand-entered `f_{abc}`!
+  let p12 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, 1)
+  let p13 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, 1)
+  let p14 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, 1)
+  let p15 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, 1)
+  let p16 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, 1)
+  let p17 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, 1)
+  let p18 = su3_pair_fsq(L1_00,L1_01,L1_02,L1_10,L1_11,L1_12,L1_20,L1_21,L1_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let p23 = su3_pair_fsq(L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, 1)
+  let p24 = su3_pair_fsq(L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, 1)
+  let p25 = su3_pair_fsq(L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, 1)
+  let p26 = su3_pair_fsq(L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, 1)
+  let p27 = su3_pair_fsq(L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, 1)
+  let p28 = su3_pair_fsq(L2_00,L2_01,L2_02,L2_10,L2_11,L2_12,L2_20,L2_21,L2_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let p34 = su3_pair_fsq(L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, 1)
+  let p35 = su3_pair_fsq(L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, 1)
+  let p36 = su3_pair_fsq(L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, 1)
+  let p37 = su3_pair_fsq(L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, 1)
+  let p38 = su3_pair_fsq(L3_00,L3_01,L3_02,L3_10,L3_11,L3_12,L3_20,L3_21,L3_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let p45 = su3_pair_fsq(L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, 1)
+  let p46 = su3_pair_fsq(L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, 1)
+  let p47 = su3_pair_fsq(L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, 1)
+  let p48 = su3_pair_fsq(L4_00,L4_01,L4_02,L4_10,L4_11,L4_12,L4_20,L4_21,L4_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let p56 = su3_pair_fsq(L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, 1)
+  let p57 = su3_pair_fsq(L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, 1)
+  let p58 = su3_pair_fsq(L5_00,L5_01,L5_02,L5_10,L5_11,L5_12,L5_20,L5_21,L5_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let p67 = su3_pair_fsq(L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, 1)
+  let p68 = su3_pair_fsq(L6_00,L6_01,L6_02,L6_10,L6_11,L6_12,L6_20,L6_21,L6_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let p78 = su3_pair_fsq(L7_00,L7_01,L7_02,L7_10,L7_11,L7_12,L7_20,L7_21,L7_22, L8_00,L8_01,L8_02,L8_10,L8_11,L8_12,L8_20,L8_21,L8_22, 3)
+
+  let ca_1 = p12 + p13 + p14 + p15 + p16 + p17 + p18
+  let ca_2 = p12 + p23 + p24 + p25 + p26 + p27 + p28
+  let ca_3 = p13 + p23 + p34 + p35 + p36 + p37 + p38
+  let ca_4 = p14 + p24 + p34 + p45 + p46 + p47 + p48
+  let ca_5 = p15 + p25 + p35 + p45 + p56 + p57 + p58
+  let ca_6 = p16 + p26 + p36 + p46 + p56 + p67 + p68
+  let ca_7 = p17 + p27 + p37 + p47 + p57 + p67 + p78
+  let ca_8 = p18 + p28 + p38 + p48 + p58 + p68 + p78
+
+  claim su3_adjoint_casimir_1 : ca_1 == 3
+  claim su3_adjoint_casimir_2 : ca_2 == 3
+  claim su3_adjoint_casimir_3 : ca_3 == 3
+  claim su3_adjoint_casimir_4 : ca_4 == 3
+  claim su3_adjoint_casimir_5 : ca_5 == 3
+  claim su3_adjoint_casimir_6 : ca_6 == 3
+  claim su3_adjoint_casimir_7 : ca_7 == 3
+  claim su3_adjoint_casimir_8 : ca_8 == 3
+
+  let ca_over_cf = ca_1 / cf_00
+  claim su3_casimir_ratio_exact : ca_over_cf == 9 / 4
+
+  # --- Rung 9 Empirical Audit (3 PASS + 1 honest FAIL + 3 falsified NCs) ---
+  audit r09_lep_ca                : ca_1       against obs_lep_ca           expect PASS
+  audit r09_lep_cf                : cf_00      against obs_lep_cf           expect PASS
+  audit r09_lep_ca_over_cf        : ca_over_cf against obs_lep_ca_over_cf   expect PASS
+  # Honest tree-level fail: static non-running coupling `Delta alpha_s = 0` vs PDG 0.194 +/- 0.015 (>12 sigma!)
+  audit r09_honest_static_alphas  : 0          against obs_pdg_alphas_drop  expect FAIL
+  # Falsified negative controls:
+  audit r09_nc1_abelian_ca        : 0          against obs_lep_ca           expect FAIL
+  audit r09_nc2_su2_ca            : 2          against obs_lep_ca           expect FAIL
+  audit r09_nc3_su2_cf            : 3 / 4      against obs_lep_cf           expect FAIL
+}
+
+# Discrete `HQ` Wilson plaquette positivity & gauge-trace invariance
+# (HONEST BOUNDARY: discrete `HQ`/graph identity, NOT continuum 4D `SU(3)` YM mass gap!)
+space ToE_R09_Gluon_DiscreteWilson (stage 0) {
+  var W : HQ on norm_sq(W) == 1
+  var g : HQ on norm_sq(g) == 1
+
+  claim wilson_dist_sq_eq_two_action : norm_sq(W - 1) == 2 * (1 - re(W))
+  claim wilson_gauge_trace_invariant : re(g * W * conj(g)) == re(W)
+}
+
+# ============================================================================
+# RUNG 10: Up Quark (`u` & `u_bar`, `ToE/up_quark/up_quark.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R10_UpQuark_Anomalies (stage 0) {
+  var qu : R
+  var qd : R
+  where qu - qd == 1
+  where -1 + 3 * (qu + qd) == 0
+
+  # 1. UNIQUENESS THEOREM: `Q_u - Q_d == 1` & `-1 + 3*(Q_u + Q_d) == 0` FORCE `Q_u == +2/3`, `Q_d == -1/3`!
+  claim anomaly_forces_qu_unique : qu == 2 / 3
+  claim anomaly_forces_qd_unique : qd == -1 / 3
+}
+
+space ToE_R10_UpQuark_ColorSinglet (stage 0) {
+  var a : PureHQ
+  var b : PureHQ
+  var c : PureHQ
+
+  # 3-Color Antisymmetric Singlet `det3_color(a, b, c)` solves `Delta^{++}` Pauli exclusion:
+  claim color_singlet_rgb_nonzero : det3_color(i, j, k) == 1
+  claim color_singlet_antisym     : det3_color(b, a, c) == -det3_color(a, b, c)
+  claim color_singlet_same_zero   : det3_color(a, a, c) == 0
+}
+
+space ToE_R10_UpQuark (stage 0) {
+  var s2w : R
+
+  let qu    = 2 / 3
+  let qubar = -qu
+  let qd    = -1 / 3
+  let qe    = -1
+
+  # Left-handed Weyl hypercharges `Y = 2*(Q - T_3)`:
+  let y_L   = -1
+  let y_eRc = 2
+  let y_QL  = 1 / 3
+  let y_uRc = -4 / 3
+  let y_dRc = 2 / 3
+
+  # 2. CPT & ALL FOUR Quantum Gauge & Gravitational Anomalies Vanish Identically!
+  claim q_u_cpt_sum_zero        : qu + qubar == 0
+  claim anomaly_su2_sq_u1_zero  : (0 + qe) + 3 * (qu + qd) == 0
+  claim anomaly_su3_sq_u1_zero  : 2 * y_QL + y_uRc + y_dRc == 0
+  claim anomaly_grav_sq_u1_zero : (2 * y_L + y_eRc) + 3 * (2 * y_QL + y_uRc + y_dRc) == 0
+  claim anomaly_u1_cubed_zero   : (2 * y_L^3 + y_eRc^3) + 3 * (2 * y_QL^3 + y_uRc^3 + y_dRc^3) == 0
+
+  # 3. Matter Neutrality, `Delta^{++}`, `pi^0 -> 2*gamma` (`N_c = 3`), & 24-Cell Count:
+  let q_proton   = 2 * qu + qd
+  let q_neutron  = qu + 2 * qd
+  let q_delta_pp = 3 * qu
+
+  claim proton_plus_electron_neutral : q_proton + qe == 0
+  claim neutron_exact_neutral        : q_neutron == 0
+  claim delta_pp_charge_eq_two       : q_delta_pp == 2
+  claim pi0_nc3_eq_one               : pi0_anomaly_factor(3, qu, qd) == 1
+  claim fermion_species_count_eq_24  : 3 * (1 + 1 + 3 + 3) == 24
+
+  # 4. Up-Quark Weak `Z^0` Couplings (exact for ALL `s2w : R`):
+  claim up_gA_eq_plus_half : z_gA(1 / 2, qu, s2w) == 1 / 2
+  claim up_gV_formula      : z_gV(1 / 2, qu, s2w) == 1 / 2 - (4 / 3) * s2w
+
+  # --- Rung 10 Empirical Audit (7 PASS + 5 falsified NCs) ---
+  audit r10_neutron_neutral     : q_neutron                        against obs_baumann1988_neutron_charge     expect PASS
+  audit r10_hydrogen_neutral    : q_proton + qe                    against obs_bressi2011_hydrogen_neutrality expect PASS
+  audit r10_primex_nc3          : pi0_anomaly_factor(3, qu, qd)    against obs_primex2020_pi0_nc_ratio        expect PASS
+  audit r10_callan_gross        : 1                                against obs_callan_gross_spin_half         expect PASS
+  audit r10_hera_au             : z_gA(1 / 2, qu, s2w_lep())       against obs_hera_au                        expect PASS
+  audit r10_hera_vu             : z_gV(1 / 2, qu, s2w_lep())       against obs_hera_vu                        expect PASS
+  audit r10_delta_pp            : q_delta_pp                       against obs_delta_pp_charge                expect PASS
+  # Falsified negative controls:
+  audit r10_nc1_nc1_pi0         : pi0_anomaly_factor(1, qu, qd)    against obs_primex2020_pi0_nc_ratio        expect FAIL
+  audit r10_nc2_nc4_pi0         : pi0_anomaly_factor(4, qu, qd)    against obs_primex2020_pi0_nc_ratio        expect FAIL
+  audit r10_nc3_int_charge_n    : 1                                against obs_baumann1988_neutron_charge     expect FAIL
+  audit r10_nc4_spin0_parton    : 0                                against obs_callan_gross_spin_half         expect FAIL
+  audit r10_nc5_wrong_isospin   : -1 / 2                           against obs_hera_au                        expect FAIL
+}
+
+# ============================================================================
+# RUNG 11: Down Quark (`d` & `d_bar`, `ToE/down_quark/down_quark.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R11_DownQuark_DIS (stage 0) {
+  var u : R_nonneg
+  var d : R_nonneg
+  var q : R
+
+  # Universal Nachtmann DIS Bounds (`1/4 <= F_2^n / F_2^p <= 4`) for ALL `u >= 0, d >= 0`:
+  claim qd_sq_over_qu_sq_eq_quarter : 4 * (-1 / 3)^2 == (2 / 3)^2
+  claim dis_lower_bound             : 4 * f2_neutron(u, d) >= f2_proton(u, d)
+  claim dis_upper_bound             : 4 * f2_proton(u, d) >= f2_neutron(u, d)
+  claim dis_su6_valence_ratio       : 3 * f2_neutron(2 * d, d) == 2 * f2_proton(2 * d, d)
+  claim dis_sea_limit_eq            : f2_neutron(u, u) == f2_proton(u, u)
+  claim dis_equal_charge_ctrl       : q^2 * d + q^2 * u == q^2 * u + q^2 * d
+}
+
+space ToE_R11_DownQuark_BetaStability (stage 0) {
+  var mn  : R
+  var mp  : R
+  var me  : R_nonneg
+  var gap : R_nonneg
+  where mn == mp + me + gap
+
+  # Kinematic proton stability: `m_n = m_p + m_e + gap` (`gap >= 0`, `m_e >= 0`)
+  # forces `m_n + m_e - m_p == 2*m_e + gap >= 2*m_e >= 0` (forbids free `p -> n + e^+ + nu_e`!):
+  claim beta_stability_gap    : (mn + me) - mp >= 2 * me
+  claim beta_stability_proton : mn + me >= mp
+
+  # Concrete PDG bare-quark & nucleon beta window checks (`m_u = 2.16`, `m_d = 4.67`, `m_e = 0.511`, `dm_np = 1.2933` MeV):
+  claim bare_quark_beta_open  : 467 / 100 >= 216 / 100 + 511 / 1000 + 1
+  claim nucleon_beta_open     : 12933 / 10000 >= 511 / 1000 + 7 / 10
+}
+
+space ToE_R11_DownQuark (stage 0) {
+  var s2w : R
+
+  let qu    = 2 / 3
+  let qd    = -1 / 3
+  let qdbar = -qd
+  let q_delta_minus = 3 * qd
+
+  claim q_d_cpt_sum_zero              : qd + qdbar == 0
+  claim weak_raise_d_to_u             : qd + 1 == qu
+  claim weak_lower_u_to_d             : qu - 1 == qd
+  claim delta_minus_charge_eq_neg_one : q_delta_minus == -1
+
+  # Down-quark `Z^0` couplings & nucleon weak charges (exact for ALL `s2w : R`):
+  let vu = z_gV(1 / 2, qu, s2w)
+  let vd = z_gV(-1 / 2, qd, s2w)
+  let c1d = 2 * (-1 / 2) * vd
+  let qw_p = 4 * vu + 2 * vd
+  let qw_n = 2 * vu + 4 * vd
+
+  claim down_gA_eq_neg_half     : z_gA(-1 / 2, qd, s2w) == -1 / 2
+  claim down_gV_formula         : vd == -1 / 2 + (2 / 3) * s2w
+  claim down_c1d_formula        : c1d == 1 / 2 - (2 / 3) * s2w
+  claim proton_qw_formula       : qw_p == 1 - 4 * s2w
+  # MIRACLE CANCELLATION: `Q_W(n) == -1` IDENTICALLY FOR ALL `sin^2(theta_W)`!
+  claim neutron_qw_exact_neg_one : qw_n == -1
+
+  # Concrete LEP `s2w = 0.23153` tree predictions:
+  let vu_lep   = z_gV(1 / 2, qu, s2w_lep())
+  let vd_lep   = z_gV(-1 / 2, qd, s2w_lep())
+  let c1d_lep  = 2 * (-1 / 2) * vd_lep
+  let qw_p_lep = 4 * vu_lep + 2 * vd_lep
+  let qw_n_lep = 2 * vu_lep + 4 * vd_lep
+  let cs133_qw = 55 * qw_p_lep + 78 * qw_n_lep
+  let cs133_no_n_ctrl = 55 * qw_p_lep
+
+  # --- Rung 11 Empirical Audit (6 PASS [5 + MARATHON lo&hi], 2 TENSION, 1 honest FAIL, 5 NCs) ---
+  audit r11_delta_minus            : q_delta_minus            against obs_delta_minus_charge        expect PASS
+  audit r11_hera_ad                : -1 / 2                   against obs_hera_ad                   expect PASS
+  audit r11_hera_vd                : vd_lep                   against obs_hera_vd                   expect PASS
+  audit r11_qweak_p                : qw_p_lep                 against obs_qweak2018_proton_qw       expect PASS
+  audit r11_marathon_nachtmann_lo  : 1 / 4                    against obs_marathon2022_3sig_lo      expect PASS
+  audit r11_marathon_nachtmann_hi  : 43 / 100 + 3 * (5 / 100) against obs_marathon2022_nachtmann_hi expect PASS
+  # 2 honest ~2.7 sigma tensions exposing Q^2 -> 0 running of `sin^2(theta_W)`:
+  audit r11_tension_c1d_lowq2      : c1d_lep                  against obs_pves2018_c1d              expect TENSION
+  audit r11_tension_cs133_apv      : cs133_qw                 against obs_apv_cs133_qw              expect TENSION
+  # Honest >82 sigma fail on unmixed 1-generation `|V_ud| = 1` forcing Cabibbo mixing & strange quark!
+  audit r11_honest_fail_vud        : 1                        against obs_pdg2024_vud               expect FAIL
+  # Falsified negative controls:
+  audit r11_nc1_equal_q_dis        : 1                        against obs_marathon2022_f2n_f2p_highx expect FAIL
+  audit r11_nc2_wrong_isospin_ad   : 1 / 2                    against obs_hera_ad                   expect FAIL
+  audit r11_nc3_parity_conserving  : 0                        against obs_qweak2018_proton_qw       expect FAIL
+  audit r11_nc4_int_charge_delta   : 0                        against obs_delta_minus_charge        expect FAIL
+  audit r11_nc5_zero_neutron_qw    : cs133_no_n_ctrl          against obs_apv_cs133_qw              expect FAIL
+}
+
+# ============================================================================
+# RUNG 12: Strange Quark (`s` & `s_bar`, `ToE/strange_quark/strange_quark.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R12_StrangeQuark_Cabibbo (stage 0) {
+  var c  : R
+  var s  : R
+  var d  : R
+  var sq : R
+  where c^2 + s^2 == 1
+
+  # Cabibbo 2-flavor orthogonal rotation unitarity (`|V_ud|^2 + |V_us|^2 == 1`):
+  claim cabibbo_norm_preserved : (c * d + s * sq)^2 + (c * sq - s * d)^2 == d^2 + sq^2
+}
+
+space ToE_R12_StrangeQuark (stage 0) {
+  # Uncanceled 3-quark Cabibbo FCNC (`c >= 1/100`, `s >= 1/100` -> `c*s >= 1/10000 > 0`):
+  var dc : R_nonneg
+  var ds : R_nonneg
+  let cp = 1 / 100 + dc
+  let sp = 1 / 100 + ds
+
+  let qu = 2 / 3
+  let qd = -1 / 3
+  let qs = -1 / 3
+  let qsbar = -qs
+  let q_omega_minus = 3 * qs
+
+  let r_ud_nc3  = 3 * (qu^2 + qd^2)
+  let r_uds_nc3 = 3 * (qu^2 + qd^2 + qs^2)
+  let r_uds_nc1 = 1 * (qu^2 + qd^2 + qs^2)
+
+  claim q_s_cpt_sum_zero              : qs + qsbar == 0
+  claim omega_minus_charge_eq_neg_one : q_omega_minus == -1
+  claim r_uds_nc3_eq_two              : r_uds_nc3 == 2
+  claim r_uds_step_eq_third           : r_uds_nc3 - r_ud_nc3 == 1 / 3
+
+  # 3-quark anomaly deficit `-2 != 0` & strictly positive uncanceled Cabibbo FCNC `c*s > 0`
+  # (forces charm quark `c` on Rung 13!):
+  let gen2_anom_no_charm = (0 + (-1)) + 3 * qs
+  claim gen2_anomaly_without_charm_eq_neg_two : gen2_anom_no_charm == -2
+  probe_tear gen2_without_charm_anomalous     : gen2_anom_no_charm == 0
+  claim cabibbo_3quark_fcnc_nonzero           : cp * sp >= 1 / 10000
+
+  let cabibbo_zero_vus_ctrl = (97367 / 100000)^2
+
+  # --- Rung 12 Empirical Audit (1 PASS + 2 honest TENSION + 4 falsified NCs) ---
+  audit r12_omega_minus         : q_omega_minus         against obs_omega_minus_charge  expect PASS
+  audit r12_tension_r_uds_tree  : r_uds_nc3             against obs_bes2009_r_260gev    expect TENSION
+  audit r12_tension_cabibbo_sum : 1                     against obs_pdg2024_cabibbo_sum expect TENSION
+  # Falsified negative controls:
+  audit r12_nc1_r_nc1           : r_uds_nc1             against obs_bes2009_r_260gev    expect FAIL
+  audit r12_nc2_r_no_s          : r_ud_nc3              against obs_bes2009_r_260gev    expect FAIL
+  audit r12_nc3_zero_vus        : cabibbo_zero_vus_ctrl against obs_pdg2024_cabibbo_sum expect FAIL
+  audit r12_nc4_wrong_qs        : 2                     against obs_omega_minus_charge  expect FAIL
+}
+
+# ============================================================================
+# RUNG 13: Charm Quark (`c` & `c_bar`, `ToE/charm_quark/charm_quark.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R13_CharmQuark_Uniqueness (stage 0) {
+  var qc : R
+  where -1 + 3 * (qc + (-1 / 3)) == 0
+
+  # Unique 2nd-generation anomaly charge `Q_c == +2/3`:
+  claim anomaly_forces_qc_unique : qc == 2 / 3
+}
+
+space ToE_R13_CharmQuark_GIM_KM (stage 0) {
+  var c   : R
+  var s   : R
+  var q   : R
+  var s2w : R
+  where c^2 + s^2 == 1
+
+  # Exact GIM FCNC cancellation `(V^T V)_{ds} == 0` & diagonal unitarity:
+  claim gim_fcnc_vanishes    : c * s + (-s) * c == 0
+  claim gim_diagonal_unitary : c^2 + (-s)^2 == 1
+
+  # Weak-singlet negative control (`T_3 = 0 -> g_L^2 - g_R^2 == 0 -> A_q == 0`):
+  claim weak_singlet_aq_zero : z_gL(0, q, s2w)^2 - z_gR(q, s2w)^2 == 0
+
+  # Exact 2-Generation CP Conservation Theorem (`J_2gen == 0`, Kobayashi-Maskawa 1973!):
+  claim km_2gen_jarlskog_zero : qx(c * c * conj(s) * conj(-s)) == 0
+}
+
+space ToE_R13_CharmQuark (stage 0) {
+  let qu = 2 / 3
+  let qd = -1 / 3
+  let qs = -1 / 3
+  let qc = 2 / 3
+  let qcbar = -qc
+
+  let q_lambda_c = qu + qd + qc
+  let q_jpsi     = qc + qcbar
+
+  claim gen2_anomaly_restored        : -1 + 3 * (qc + qs) == 0
+  claim lambda_c_charge_eq_one       : q_lambda_c == 1
+  claim jpsi_charge_eq_zero          : q_jpsi == 0
+
+  let delta_rc_nc3   = 3 * qc^2
+  let r_udsc_nc3     = 2 + delta_rc_nc3
+  let delta_rc_wrong = 3 * qs^2
+  let delta_rc_nc1   = 1 * qc^2
+
+  claim delta_rc_nc3_eq_four_thirds  : delta_rc_nc3 == 4 / 3
+  claim r_udsc_nc3_eq_ten_thirds     : r_udsc_nc3 == 10 / 3
+
+  # Exact rational LEP+SLD `Z -> c c_bar` (`A_c` & `R_c`) from proved tree couplings:
+  let gL_u = z_gL(1 / 2, qc, s2w_lep())
+  let gR_u = z_gR(qc, s2w_lep())
+  let gL_d = z_gL(-1 / 2, qd, s2w_lep())
+  let gR_d = z_gR(qd, s2w_lep())
+
+  let z_u_sum_sq  = gL_u^2 + gR_u^2
+  let z_u_diff_sq = gL_u^2 - gR_u^2
+  let z_d_sum_sq  = gL_d^2 + gR_d^2
+  let z_had_5f    = 2 * z_u_sum_sq + 3 * z_d_sum_sq
+
+  let ac_tree_pred = z_u_diff_sq / z_u_sum_sq
+  let rc_tree_pred = z_u_sum_sq / z_had_5f
+
+  # --- Rung 13 Empirical Audit (5 PASS + 2 honest FAIL + 4 falsified NCs) ---
+  audit r13_lambda_c             : q_lambda_c     against obs_lambda_c_charge    expect PASS
+  audit r13_delta_rc             : delta_rc_nc3   against obs_charm_delta_r      expect PASS
+  audit r13_lep_rc               : rc_tree_pred   against obs_lep_rc             expect PASS
+  audit r13_lep_ac               : ac_tree_pred   against obs_lep_ac             expect PASS
+  audit r13_gim_fcnc             : 0              against obs_kl_mumu_gim_bound  expect PASS
+  # 2 honest fails: missing `1 + alpha_s/pi` QCD loop in `R_4`, and 2-gen `J = 0` vs `|epsilon_K|` (202 sigma!):
+  audit r13_honest_fail_r4_tree  : r_udsc_nc3     against obs_cleo2007_r_696gev  expect FAIL
+  audit r13_honest_fail_cp_2gen  : 0              against obs_pdg2024_epsilon_k  expect FAIL
+  # Falsified negative controls:
+  audit r13_nc1_wrong_qc         : delta_rc_wrong against obs_charm_delta_r      expect FAIL
+  audit r13_nc2_nc1_rc           : delta_rc_nc1   against obs_charm_delta_r      expect FAIL
+  audit r13_nc3_singlet_ac       : 0              against obs_lep_ac             expect FAIL
+  audit r13_nc4_flat_rc          : 1 / 5          against obs_lep_rc             expect FAIL
+}
+
+# ============================================================================
+# RUNG 14: Bottom Quark (`b` & `b_bar`, `ToE/bottom_quark/bottom_quark.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R14_BottomQuark (stage 0) {
+  let qu = 2 / 3
+  let qd = -1 / 3
+  let qb = -1 / 3
+  let qbbar = -qb
+
+  let q_upsilon  = qb + qbbar
+  let q_lambda_b = qu + qd + qb
+
+  claim q_b_cpt_sum_zero        : q_upsilon == 0
+  claim lambda_b_charge_eq_zero : q_lambda_b == 0
+
+  let delta_rb_nc3   = 3 * qb^2
+  let r_udscb_nc3    = 10 / 3 + delta_rb_nc3
+  let delta_rb_wrong = 3 * qu^2
+  let r_udscb_nc1    = 1 * (qu^2 + qd^2 + qd^2 + qu^2 + qb^2)
+
+  claim delta_rb_nc3_eq_third        : delta_rb_nc3 == 1 / 3
+  claim r_udscb_nc3_eq_eleven_thirds : r_udscb_nc3 == 11 / 3
+
+  # 5-quark anomaly deficit `-2 != 0` forces top quark `t` on Rung 15:
+  let gen3_anom_no_top = (0 + (-1)) + 3 * qb
+  claim gen3_anomaly_without_top_eq_neg_two : gen3_anom_no_top == -2
+  probe_tear gen3_without_top_anomalous     : gen3_anom_no_top == 0
+
+  # Exact rational LEP+SLD `Z -> b b_bar` (`A_b` & tree `R_b`):
+  let gL_u = z_gL(1 / 2, qu, s2w_lep())
+  let gR_u = z_gR(qu, s2w_lep())
+  let gL_d = z_gL(-1 / 2, qb, s2w_lep())
+  let gR_d = z_gR(qb, s2w_lep())
+
+  let z_u_sum_sq  = gL_u^2 + gR_u^2
+  let z_d_sum_sq  = gL_d^2 + gR_d^2
+  let z_d_diff_sq = gL_d^2 - gR_d^2
+  let z_had_5f    = 2 * z_u_sum_sq + 3 * z_d_sum_sq
+
+  let ab_tree_pred = z_d_diff_sq / z_d_sum_sq
+  let rb_tree_pred = z_d_sum_sq / z_had_5f
+
+  # --- Rung 14 Empirical Audit (4 PASS + 2 honest FAIL + 4 falsified NCs) ---
+  audit r14_lambda_b              : q_lambda_b     against obs_lambda_b_charge expect PASS
+  audit r14_delta_rb              : delta_rb_nc3   against obs_bottom_delta_r  expect PASS
+  audit r14_lep_ab                : ab_tree_pred   against obs_lep_ab          expect PASS
+  audit r14_kappa_b               : 1              against obs_lhc_kappa_b     expect PASS
+  # 2 honest fails: missing QCD loop in `R_5` (7.1 sigma) & missing virtual top `Z b b` loop in `R_b` (5.2 sigma!):
+  audit r14_honest_fail_r5_tree   : r_udscb_nc3    against obs_petra_r_34gev   expect FAIL
+  audit r14_honest_fail_rb_tree   : rb_tree_pred   against obs_lep_rb          expect FAIL
+  # Falsified negative controls:
+  audit r14_nc1_wrong_qb          : delta_rb_wrong against obs_bottom_delta_r  expect FAIL
+  audit r14_nc2_nc1_r5            : r_udscb_nc1    against obs_petra_r_34gev   expect FAIL
+  audit r14_nc3_singlet_ab        : 0              against obs_lep_ab          expect FAIL
+  audit r14_nc4_zero_kb           : 0              against obs_lhc_kappa_b     expect FAIL
+}
+
+# ============================================================================
+# RUNG 15: Top Quark (`t` & `t_bar`, `ToE/top_quark/top_quark.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R15_TopQuark_Uniqueness (stage 0) {
+  var qt : R
+  var v4 : PureHQ
+  where -1 + 3 * (qt + (-1 / 3)) == 0
+  where dot(v4, i) == 0
+  where dot(v4, j) == 0
+  where dot(v4, k) == 0
+
+  # Unique 3rd-generation charge `Q_t == +2/3` & 3-generation Hurwitz ceiling (`N_gen <= 3`):
+  claim anomaly_forces_qt_unique : qt == 2 / 3
+  claim no_4th_orthogonal_gen    : v4 == 0
+}
+
+space ToE_R15_TopQuark (stage 0) {
+  let qu = 2 / 3; let qd = -1 / 3
+  let qc = 2 / 3; let qs = -1 / 3
+  let qt = 2 / 3; let qb = -1 / 3
+  let qtbar = -qt
+
+  claim q_t_cpt_sum_zero          : qt + qtbar == 0
+  # Complete 3-generation SM `SU(2)_L^2 - U(1)_Y` anomaly cancellation & 24-cell seal:
+  claim sm_total_3gen_anomaly_zero : (-1 + 3 * (qu + qd)) + (-1 + 3 * (qc + qs)) + (-1 + 3 * (qt + qb)) == 0
+  claim sm_24_cell_sealed          : 3 * (1 + 1 + 3 + 3) == 24
+
+  # CONSTRUCTIVE `3 x 3` UNITARY COMPLEX CKM MATRIX OVER `C subset HQ` (`U_km = R23 * R13_i * R12`)
+  # with exact `U_km^dagger * U_km == I_3` and Jarlskog `J == 5184 / 78125 > 0`!
+  let c = 3 / 5
+  let s = 4 / 5
+
+  # R12 = [[c, s, 0], [-s, c, 0], [0, 0, 1]]
+  # R13_i = [[c, 0, -s*i], [0, 1, 0], [-s*i, 0, c]]
+  # M = R13_i * R12:
+  let m00 = m3_dot(c, 0, -s * i,  c, -s, 0)
+  let m01 = m3_dot(c, 0, -s * i,  s,  c, 0)
+  let m02 = m3_dot(c, 0, -s * i,  0,  0, 1)
+  let m10 = m3_dot(0, 1,  0,      c, -s, 0)
+  let m11 = m3_dot(0, 1,  0,      s,  c, 0)
+  let m12 = m3_dot(0, 1,  0,      0,  0, 1)
+  let m20 = m3_dot(-s * i, 0, c,  c, -s, 0)
+  let m21 = m3_dot(-s * i, 0, c,  s,  c, 0)
+  let m22 = m3_dot(-s * i, 0, c,  0,  0, 1)
+
+  # R23 = [[1, 0, 0], [0, c, s], [0, -s, c]]
+  # U_km = R23 * M:
+  let u00 = m3_dot(1,  0, 0,  m00, m10, m20)
+  let u01 = m3_dot(1,  0, 0,  m01, m11, m21)
+  let u02 = m3_dot(1,  0, 0,  m02, m12, m22)
+  let u10 = m3_dot(0,  c, s,  m00, m10, m20)
+  let u11 = m3_dot(0,  c, s,  m01, m11, m21)
+  let u12 = m3_dot(0,  c, s,  m02, m12, m22)
+  let u20 = m3_dot(0, -s, c,  m00, m10, m20)
+  let u21 = m3_dot(0, -s, c,  m01, m11, m21)
+  let u22 = m3_dot(0, -s, c,  m02, m12, m22)
+
+  # Certify ALL 9 entries of `U_km^dagger * U_km == I_3`:
+  claim ckm_unitary_00 : conj(u00) * u00 + conj(u10) * u10 + conj(u20) * u20 == 1
+  claim ckm_unitary_01 : conj(u00) * u01 + conj(u10) * u11 + conj(u20) * u21 == 0
+  claim ckm_unitary_02 : conj(u00) * u02 + conj(u10) * u12 + conj(u20) * u22 == 0
+  claim ckm_unitary_10 : conj(u01) * u00 + conj(u11) * u10 + conj(u21) * u20 == 0
+  claim ckm_unitary_11 : conj(u01) * u01 + conj(u11) * u11 + conj(u21) * u21 == 1
+  claim ckm_unitary_12 : conj(u01) * u02 + conj(u11) * u12 + conj(u21) * u22 == 0
+  claim ckm_unitary_20 : conj(u02) * u00 + conj(u12) * u10 + conj(u22) * u20 == 0
+  claim ckm_unitary_21 : conj(u02) * u01 + conj(u12) * u11 + conj(u22) * u21 == 0
+  claim ckm_unitary_22 : conj(u02) * u02 + conj(u12) * u12 + conj(u22) * u22 == 1
+
+  # Exact Jarlskog CP Invariant `J = Im(U_{01} * U_{12} * conj(U_{02}) * conj(U_{11})) == 5184 / 78125 > 0`:
+  let jarlskog_3gen = qx(u01 * u12 * conj(u02) * conj(u11))
+  claim km_3gen_jarlskog_exact : jarlskog_3gen == 5184 / 78125
+  claim km_3gen_jarlskog_pos   : jarlskog_3gen >= 5184 / 78125
+
+  # Kinematic on-shell decay opening `m_t > m_W + m_b` (`172.52 > 80.369 + 4.18` GeV):
+  claim top_above_wb_threshold : 17252 / 100 >= 80369 / 1000 + 418 / 100 + 87
+
+  # Bare tree `R_b` (re-tested honestly without an underived 1-loop top vertex formula):
+  let gL_u = z_gL(1 / 2, qu, s2w_lep())
+  let gR_u = z_gR(qu, s2w_lep())
+  let gL_d = z_gL(-1 / 2, qb, s2w_lep())
+  let gR_d = z_gR(qb, s2w_lep())
+  let rb_tree_pred = (gL_d^2 + gR_d^2) / (2 * (gL_u^2 + gR_u^2) + 3 * (gL_d^2 + gR_d^2))
+
+  # --- Rung 15 Empirical Audit (3 PASS + 1 honest FAIL + 3 falsified NCs) ---
+  audit r15_top_charge         : qt           against obs_atlas2013_top_charge expect PASS
+  audit r15_w_fr               : 0            against obs_lhc2020_w_fr         expect PASS
+  audit r15_kappa_t            : 1            against obs_lhc_kappa_t          expect PASS
+  # Honest fail: bare tree `R_b = 0.2197` without 1-loop top `Z b b` vertex (5.2 sigma):
+  audit r15_honest_fail_rb     : rb_tree_pred against obs_lep_rb_retest        expect FAIL
+  # Falsified negative controls:
+  audit r15_nc1_exotic_qt      : -4 / 3       against obs_atlas2013_top_charge expect FAIL
+  audit r15_nc2_parity_fr      : 1 / 3        against obs_lhc2020_w_fr         expect FAIL
+  audit r15_nc3_zero_kt        : 0            against obs_lhc_kappa_t          expect FAIL
+}
+
+# ============================================================================
+# RUNG 16: Quantum Electrodynamics (`ToE/qed/qed.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R16_QED_Gauge (stage 0) {
+  var phase   : C
+  var psi     : C
+  var dpsi    : C
+  var eA      : R
+  var dth     : R
+  var dmu_Anu : R
+  var dnu_Amu : R
+  var d2_chi  : R
+  var d2_F    : R
+
+  # 1. Exact Local `U(1)` Gauge Covariance `D'_mu (e^{i theta} psi) == e^{i theta} D_mu psi`:
+  #    with `d_mu(phase) = i * dth * phase` and `e*A'_mu = e*A_mu - dth`:
+  let d_phase     = i * dth * phase
+  let Dp_psi_p    = (d_phase * psi + phase * dpsi) + i * (eA - dth) * (phase * psi)
+  let phase_D_psi = phase * (dpsi + i * eA * psi)
+  claim local_u1_covariant_deriv : Dp_psi_p == phase_D_psi
+
+  # 2. Field-Strength Gauge Invariance, Antisymmetry, Classical Ward Identity, & Masslessness:
+  claim field_strength_gauge_inv : (dmu_Anu + d2_chi) - (dnu_Amu + d2_chi) == dmu_Anu - dnu_Amu
+  claim field_strength_antisym   : dnu_Amu - dmu_Anu == -(dmu_Anu - dnu_Amu)
+  claim ward_pair_cancels        : d2_F + (-d2_F) == 0
+  probe_tear proca_mass_breaks_u1 : (0 + 1)^2 == 0^2
+
+  # 3. Exact 5-Light-Species `(e, mu, u, d, s)` Charge-Squared Sum (`== 4`):
+  claim qed_sum_q2_5light_eq_four : (-1)^2 + (-1)^2 + 3 * ((2 / 3)^2 + (-1 / 3)^2 + (-1 / 3)^2) == 4
+}
+
+space ToE_R16_QED_Kinematics (stage 0) {
+  var m  : R
+  var e1 : R
+  var e2 : R
+  var k1 : PureHQ
+  var k2 : PureHQ
+  var lc : R
+  where e1^2 - norm_sq(k1) == 0
+  where e2^2 - norm_sq(k2) == 0
+  where (m + e1 - e2)^2 - norm_sq(k1 - k2) == m^2
+
+  # Exact Relativistic 4-Momentum Compton Kinematics:
+  claim compton_kinematics_exact : 2 * m * (e1 - e2) == 2 * (e1 * e2 - dot(k1, k2))
+  claim compton_180_eq_twice_90  : lc * (1 - (-1)) == 2 * (lc * (1 - 0))
+  # Exact Positronium Reduced Mass `mu(e^-, e^+) == m_e / 2` (cleared denominator):
+  claim positronium_reduced_mass_half : 2 * m * m == m * (m + m)
+}
+
+space ToE_R16_QED_Virial_And_Audit (stage 0) {
+  var v   : R
+  var eps : R_nonneg
+  var dt  : R_nonneg
+  let t = eps + dt
+  where 2 * t + v == 0
+
+  # Exact Coulomb Virial Bound Theorem (`2*T + V == 0`, `T = eps + dt >= eps >= 0` -> `E = T + V == -T <= -eps <= 0`):
+  claim coulomb_virial_energy_eq_neg_t : t + v == -t
+  claim coulomb_virial_bound_neg       : -(t + v) >= eps
+  claim coulomb_virial_bound_nonpos    : -(t + v) >= 0
+
+  # --- Rung 16 Empirical Audit (1 PASS + 4 honest zero-loop FAIL + 2 falsified NCs) ---
+  audit r16_compton_ratio         : 2 against obs_compton1923_ratio    expect PASS
+  # 4 honest zero-loop tree-level fails (QED loop amplitudes not smuggled!):
+  audit r16_honest_fail_ae_kusch  : 0 against obs_kusch1948_ae         expect FAIL
+  audit r16_honest_fail_ae_fan    : 0 against obs_fan2023_ae           expect FAIL
+  audit r16_honest_fail_opal      : 0 against obs_opal2006_delta_alpha expect FAIL
+  audit r16_honest_fail_lamb      : 0 against obs_lamb1947_shift_mhz   expect FAIL
+  # Falsified negative controls:
+  audit r16_nc1_thomson_zero      : 0 against obs_compton1923_ratio    expect FAIL
+  audit r16_nc2_isotropic_one     : 1 against obs_compton1923_ratio    expect FAIL
+}
+
+# ============================================================================
+# RUNG 17: Unified Electroweak Interaction (`ToE/electroweak/electroweak.bend` + `benchmark.bend`)
+# ============================================================================
+
+space ToE_R17_Electroweak_YM (stage 0) {
+  var wa : PureHQ
+  var wb : PureHQ
+
+  # Non-Abelian `SU(2)_L` Yang-Mills Self-Coupling `W_mu x W_nu` Antisymmetry & Triple-Gauge Necessity:
+  claim ym_self_antisym     : cross(wb, wa) == -cross(wa, wb)
+  claim ym_parallel_zero    : cross(wa, wa) == 0
+  claim ym_su2_nonabelian   : cross(i, j) == k
+  probe_tear ym_abelian_ctl : cross(i, j) == 0
+}
+
+space ToE_R17_Electroweak (stage 0) {
+  var g     : R
+  var v     : R
+  var mw2   : R
+  var neg_a : R_nonneg
+  var b     : R_nonneg
+  where mw2 == (1 / 4) * g^2 * v^2
+
+  # 1. Exact Fermi-Higgs Unification Identity `g^2/(8*M_W^2) == 1/(2*v^2)` (cleared denominators):
+  claim fermi_higgs_unification : g^2 * (2 * v^2) == 8 * mw2
+
+  # 2. General Opposite-Sign Destructive Interference (`a = -neg_a <= 0 <= b` -> `(a+b)^2 <= (-a+b)^2`):
+  let a = -neg_a
+  claim bose_fermi_destructive_id : (-a + b)^2 - (a + b)^2 == 4 * neg_a * b
+  claim bose_fermi_destructive_ge : (-a + b)^2 >= (a + b)^2
+
+  # 3. Tree `W` Hadronic Branching Ratio (`3` leptons + `2*3` open quarks -> `6/9 == 2/3`):
+  let w_br_had_tree = 6 / 9
+  claim w_br_had_tree_eq_two_thirds : w_br_had_tree == 2 / 3
+
+  # 4. Tree `Z` Invisible-to-Lepton Ratio from proved Rung 7 couplings (`s2w = 0.23153`):
+  let gL_l = z_gL(-1 / 2, -1, s2w_lep())
+  let gR_l = z_gR(-1, s2w_lep())
+  let z_ll_den = gL_l^2 + gR_l^2
+  let z_inv_3nu = (3 * (1 / 4)) / z_ll_den
+  let z_inv_4nu = (4 * (1 / 4)) / z_ll_den
+  let z_inv_2nu = (2 * (1 / 4)) / z_ll_den
+
+  # --- Rung 17 Empirical Audit (1 PASS + 1 honest TENSION + 3 honest FAIL + 3 falsified NCs) ---
+  audit r17_z_inv_ll                : z_inv_3nu     against obs_lep_z_inv_over_ll    expect PASS
+  audit r17_tension_w_br_had_tree   : w_br_had_tree against obs_pdg2024_w_br_had     expect TENSION
+  # 3 honest missing-loop fails (1-loop EW running, `H -> 2*gamma`, 3-body Fermi `f(x)` OPEN!):
+  audit r17_honest_fail_e158        : s2w_lep()     against obs_e158_s2w_lowq2       expect FAIL
+  audit r17_honest_fail_hgg_zero    : 0             against obs_lhc_kappa_gamma      expect FAIL
+  audit r17_honest_fail_tau_br      : 1             against obs_pdg2024_tau_br_ratio expect FAIL
+  # Falsified negative controls:
+  audit r17_nc1_w_nc1               : 2 / 5         against obs_pdg2024_w_br_had     expect FAIL
+  audit r17_nc2_z_4nu               : z_inv_4nu     against obs_lep_z_inv_over_ll    expect FAIL
+  audit r17_nc3_z_2nu               : z_inv_2nu     against obs_lep_z_inv_over_ll    expect FAIL
+}
+
+# ============================================================================
+# RUNG 18: Quantum Chromodynamics (`ToE/qcd/qcd.bend` + `benchmark.bend`)
+# HONEST BOUNDARY: Continuum 4D `SU(3)` Yang-Mills existence, string tension
+# `sigma > 0`, glueball mass gap `M(0^{++})`, and proton binding remain OPEN!
+# ============================================================================
+
+space ToE_R18_QCD_CornellConditional (stage 0) {
+  # Conditional Cornell linear confinement (`V(r) = sigma*r - c/r`):
+  # ASSUMING `c > 0`, `sigma > 0`, `E >= 0`, with `r = 1 + q1`, `sigma*q1 = E + c`, `r*q2 = c`:
+  var c   : R_nonneg
+  var sig : R_nonneg
+  var e   : R_nonneg
+  var q1  : R_nonneg
+  var q2  : R_nonneg
+  where sig * q1 == e + c
+  where (1 + q1) * q2 == c
+
+  let r = 1 + q1
+  claim cornell_cleared_identity : r * (sig * r - q2 - e) == r * sig + q1 * c
+  claim cornell_unbounded_ge_sig : r * (sig * r - q2 - e) >= sig
+}
+
+space ToE_R18_QCD (stage 0) {
+  # 1. Exact `SU(3)` Color-Binding Signs from ONLY Matrix-Proved Casimirs (`0`, `4/3`, `3`):
+  let c2_singlet = 0
+  let c2_fund    = 4 / 3
+  let c2_octet   = 3
+
+  let t1t2_meson_singlet = color_dot(c2_singlet, c2_fund, c2_fund)
+  let t1t2_meson_octet   = color_dot(c2_octet,   c2_fund, c2_fund)
+  let t1t2_baryon_pair   = color_dot(c2_fund,    c2_fund, c2_fund)
+
+  claim meson_singlet_eq_neg_four_thirds : t1t2_meson_singlet == -4 / 3
+  claim meson_octet_eq_pos_sixth         : t1t2_meson_octet   == 1 / 6
+  claim baryon_pair_eq_neg_two_thirds    : t1t2_baryon_pair   == -2 / 3
+
+  claim meson_singlet_attractive         : -t1t2_meson_singlet >= 4 / 3
+  claim meson_octet_repulsive            : t1t2_meson_octet    >= 1 / 6
+  claim baryon_pair_attractive           : -t1t2_baryon_pair   >= 2 / 3
+
+  # 2. Empirical >99% Bare-Quark Proton Mass Deficit (`2*m_u + m_d = 8.99 MeV` vs `938.272 MeV`):
+  let bare_quarks_mev = 2 * (216 / 100) + 467 / 100
+  let m_p_mev         = 938272 / 1000
+  claim bare_quarks_exact         : bare_quarks_mev == 899 / 100
+  claim proton_over_99pct_binding : m_p_mev >= 100 * bare_quarks_mev + 39
+
+  # 3. Tree-level `R`-ratios & `R_tau = N_c = 3` (ZERO smuggled `1 + alpha_s/pi` loops!):
+  let r3_tree     = 2
+  let r4_tree     = 10 / 3
+  let r5_tree     = 11 / 3
+  let r5_nc1_ctrl = 11 / 9
+
+  # --- Rung 18 Empirical Audit (0 PASS + 1 honest TENSION + 4 honest FAIL + 3 falsified NCs) ---
+  audit r18_tension_bes_tree     : r3_tree         against obs_bes_r_260            expect TENSION
+  audit r18_honest_fail_cleo     : r4_tree         against obs_cleo_r_696           expect FAIL
+  audit r18_honest_fail_petra    : r5_tree         against obs_petra_r_34           expect FAIL
+  audit r18_honest_fail_rtau     : 3               against obs_pdg_r_tau            expect FAIL
+  audit r18_honest_fail_proton   : bare_quarks_mev against obs_pdg_proton_mev       expect FAIL
+  # Falsified negative controls:
+  audit r18_nc1_rtau_nc1         : 1               against obs_pdg_r_tau            expect FAIL
+  audit r18_nc2_gapless_ym       : 0               against obs_lattice_glueball_gev expect FAIL
+  audit r18_nc3_petra_nc1        : r5_nc1_ctrl     against obs_petra_r_34           expect FAIL
+}
+
+# ============================================================================
+# Stage-1 Russian-Doll Synthesis of Rungs 9 - 18 (`0 < 1` Strict Lag Reflection)
+# ============================================================================
+
+space ToE_QuarksAndForces_Synthesis (stage 1) {
+  reflect r09_su3_cf_exact       from ToE_R09_Gluon_SU3.su3_fundamental_casimir_00
+  reflect r09_su3_ca_exact       from ToE_R09_Gluon_SU3.su3_adjoint_casimir_8
+  reflect r09_su3_ratio_exact    from ToE_R09_Gluon_SU3.su3_casimir_ratio_exact
+  reflect r10_unique_qu          from ToE_R10_UpQuark_Anomalies.anomaly_forces_qu_unique
+  reflect r10_4anomalies_u1_3    from ToE_R10_UpQuark.anomaly_u1_cubed_zero
+  reflect r10_24_cell_fermions   from ToE_R10_UpQuark.fermion_species_count_eq_24
+  reflect r10_color_singlet_anti from ToE_R10_UpQuark_ColorSinglet.color_singlet_antisym
+  reflect r11_nachtmann_lower    from ToE_R11_DownQuark_DIS.dis_lower_bound
+  reflect r11_neutron_qw_neg1    from ToE_R11_DownQuark.neutron_qw_exact_neg_one
+  reflect r12_cabibbo_unitary    from ToE_R12_StrangeQuark_Cabibbo.cabibbo_norm_preserved
+  reflect r13_gim_fcnc_zero      from ToE_R13_CharmQuark_GIM_KM.gim_fcnc_vanishes
+  reflect r13_km_2gen_cp_zero    from ToE_R13_CharmQuark_GIM_KM.km_2gen_jarlskog_zero
+  reflect r14_bottom_delta_r     from ToE_R14_BottomQuark.delta_rb_nc3_eq_third
+  reflect r15_ckm_3gen_jarlskog  from ToE_R15_TopQuark.km_3gen_jarlskog_exact
+  reflect r16_u1_gauge_cov       from ToE_R16_QED_Gauge.local_u1_covariant_deriv
+  reflect r16_compton_kinematics from ToE_R16_QED_Kinematics.compton_kinematics_exact
+  reflect r17_fermi_higgs        from ToE_R17_Electroweak.fermi_higgs_unification
+  reflect r18_meson_singlet_attr from ToE_R18_QCD.meson_singlet_attractive
+  reflect r18_proton_99pct_glue  from ToE_R18_QCD.proton_over_99pct_binding
+}

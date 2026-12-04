@@ -1,0 +1,86 @@
+# ============================================================================
+# Hurwitz Worm & Beklemishev Reflection Calculus (`GLP`) Closure
+# (`nc/demos/hurwitz_worm_glp_closure.n`)
+#
+# Closes the final conjecture piece of Pure-Math Near's Hypothesis:
+#   1. Beklemishev's Reflection Calculus (`RC1` idempotence/transitivity,
+#      `RC2` scale monotonicity, `RC3` Russian-doll stratified conservation vs
+#      unstratified tear, and Lob `s < t` irreflexivity) holds on Continuous-
+#      Compass Hurwitz shells.
+#   2. Across distinct Hurwitz primes `P3 = 1+i+j` (norm 3), `P5 = 2+i` (norm 5),
+#      and `P7 = 2+i+j+k` (norm 7) on the common norm-105 shell, ascending worm
+#      order `[P3, P5, P7]` strictly beats swapped `[P5, P3, P7]` in Compass
+#      dissipation gap by exact rational margin `16` (`-89/3` vs `-41/3`)!
+# ============================================================================
+
+use "nc/lib/categories.n"
+
+# --- PART 1: Continuous Realization of Beklemishev's GLP / Reflection Laws ---
+space BeklemishevGLP_ContinuousLaws (stage 0) {
+  var eta   : R_nonneg
+  var d_mu  : R_nonneg
+  var mu_m  : R_nonneg
+  var g_out : HQ on norm_sq(g_out) == 1
+  var q_in  : HQ
+  var q_out : HQ
+  where 1 - eta >= 0
+
+  let mu_n = mu_m + d_mu
+
+  # 1. RC1 (`<n><n> phi |- <n> phi`): Contraction composition `eta^2 <= eta` on `[0, 1]`:
+  claim rc1_contraction_subidempotent: eta - eta^2 >= 0
+
+  # 2. RC2 (`<n> phi |- <m> phi` for `n > m`): Stronger prime scale `mu_n >= mu_m`:
+  claim rc2_scale_monotonicity: mu_n - mu_m >= 0
+
+  # 3. RC3 Stratified Conservation vs Unstratified Collapse:
+  #    Outer transition `g_out` acting strictly on outer doll `q_out` preserves BOTH
+  #    the entire inner doll state `q_in` AND total Russian-doll norm `|q_in|^2 + |q_out|^2`!
+  let stepped_out = g_out * q_out * conj(g_out)
+  claim rc3_stratified_total_norm_conserved:
+    prod_norm_sq(q_in, stepped_out) == prod_norm_sq(q_in, q_out)
+
+  # [NEGATIVE] Unstratified flat action `g_out * (q_in + q_out) * conj(g_out)` scrambles `q_in`!
+  probe_tear unstratified_action_breaks_rc3:
+    g_out * q_in * conj(g_out) == q_in
+}
+
+# --- PART 2: Hurwitz Prime Worm Canonical Ordering (`[P3, P5, P7]` vs Permutations) ---
+space HurwitzPrimeWormCanonicalOrder (stage 0) {
+  # Canonical Hurwitz prime representatives of norms 3, 5, and 7:
+  let P3 = quat(1, 1, 1, 0)
+  let P5 = quat(2, 1, 0, 0)
+  let P7 = quat(2, 1, 1, 1)
+
+  # 1. Prime norms `3, 5, 7` and shared composite shell `3 * 5 * 7 == 105`:
+  claim p3_norm_three: norm_sq(P3) == 3
+  claim p5_norm_five:  norm_sq(P5) == 5
+  claim p7_norm_seven: norm_sq(P7) == 7
+
+  let W_357 = (P3 * P5) * P7
+  let W_537 = (P5 * P3) * P7
+  let W_753 = (P7 * P5) * P3
+
+  claim worms_share_norm_105_shell: norm_sq(W_357) == 105
+  claim swapped_shares_norm_105:    norm_sq(W_537) == 105
+  claim reversed_shares_norm_105:   norm_sq(W_753) == 105
+
+  # 2. Exact Compass eigenvalues (`3 * compass_eig`) distinguish worm orderings:
+  #    Ascending `[P3, P5, P7]` hits `-89/3` (gap `105 + 89/3 = 404/3`),
+  #    strictly beating `[P5, P3, P7]` at `-41/3` (gap `356/3`) by exact `16`!
+  claim ascending_worm_357_eig: 3 * compass_eig(W_357) == -89
+  claim swapped_worm_537_eig:   3 * compass_eig(W_537) == -41
+  claim ascending_worm_strictly_dominates_gap:
+    (norm_sq(W_357) - compass_eig(W_357)) - (norm_sq(W_537) - compass_eig(W_537)) == 16
+}
+
+# --- Stage 0 -> Stage 1 -> Stage 2 Worm Reflection Progression ---
+space WormProgressionStage1 (stage 1) {
+  reflect glp_rc3_conserved  from BeklemishevGLP_ContinuousLaws.rc3_stratified_total_norm_conserved
+  reflect worm_357_dominates from HurwitzPrimeWormCanonicalOrder.ascending_worm_strictly_dominates_gap
+}
+
+space WormProgressionStage2 (stage 2) {
+  reflect tower_climbs_to_stage2 from WormProgressionStage1.worm_357_dominates
+  probe_lob lob_blocks_stage2_self from WormProgressionStage2.tower_climbs_to_stage2
+}

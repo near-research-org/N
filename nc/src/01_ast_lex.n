@@ -1,0 +1,329 @@
+# ============================================================================
+# Self-Hosted N Compiler & Continuous CAD Prover — Part 1: AST & Lexer
+# (`nc/src/01_ast_lex.n`)
+#
+# Written 100% in N itself! Covers both:
+#   1. Programming subset (`enum`, `fn`, `let`, `while`, `if`, `match`) so `nc`
+#      compiles its own source code to C17 (`diff stage1.c stage2.c == 0`).
+#   2. Declarative Continuous CAD & Time-Staged Reflective Prover (`space`,
+#      `stage`, `var`, `on`, `where`, `let`, `claim`, `expect_tear`,
+#      `expect_saddle`, `expect_lob_block`, `sweep`, `reflect`).
+# ============================================================================
+
+enum Tok {
+  TkKw(val, line),
+  TkIdent(val, line),
+  TkInt(val, line),
+  TkFloat(val, line),
+  TkStr(val, line),
+  TkOp(val, line),
+  TkEof(line)
+}
+
+enum TopItem {
+  TopEnum(name, variants),
+  TopFn(name, params, body),
+  TopUse(path),
+  TopDef(name, params, body),
+  TopData(name, val_expr, err_expr, prov, rep),
+  TopBound(name, lim_expr, prov, rep),
+  TopSpace(name, stage_num, items),
+  TopTheory(name, stage_num, items)
+}
+
+# --- Constructive Dependent Type Theory (MLTT + Cumulative Universes U(0):U(1):...) ---
+enum ThItem {
+  ThDef(name, ty_term, val_term),
+  ThThm(name, ty_term, val_term),
+  ThParadox(name, ty_term, val_term),
+  ThReflect(name, src_sp, src_cl, expect_fail)
+}
+
+enum TTerm {
+  TVar(name),
+  TUniv(lvl),
+  TPi(x, dom, cod),
+  TLam(x, dom, body),
+  TApp(fn_t, arg_t),
+  TSig(x, dom, cod),
+  TDpair(fst_t, snd_t, sig_ty),
+  TFst(pair_t),
+  TSnd(pair_t),
+  TSum(lty, rty),
+  TInl(val_t, sum_ty),
+  TInr(val_t, sum_ty),
+  TSumInd(motive, scrut, lfn, rfn),
+  TEq(ty, lhs, rhs),
+  TRefl(ty, val_t),
+  TEqInd(ty, x_t, motive, base_t, y_t, pf_t),
+  TEmpty,
+  TEmptyElim(ty, e_t),
+  TUnit,
+  TTt,
+  TUnitInd(motive, scrut, base_case),
+  TBool,
+  TBTrue,
+  TBFalse,
+  TBoolInd(motive, scrut, t_case, f_case),
+  TNat,
+  TZero,
+  TSucc(n_t),
+  TNatInd(motive, scrut, z_case, s_case),
+  TCadProp(key),
+  TCadWit(key),
+  TLamC(x, body),
+  TDpairC(fst_t, snd_t),
+  TInlC(val_t),
+  TInrC(val_t),
+  TReflC,
+  TReflC1(val_t),
+  TEmptyElimC(e_t),
+  TLet(x, val_t, body),
+  TLetAnn(x, ty_t, val_t, body)
+}
+
+enum VariantDef {
+  VariantDef(name, arity)
+}
+
+enum Stmt {
+  StLet(name, expr),
+  StAssign(name, expr),
+  StRet(expr),
+  StBreak,
+  StCont,
+  StWhile(cond, body),
+  StIf(cond, then_b, else_b),
+  StMatch(scrut, arms),
+  StExpr(expr)
+}
+
+enum MatchArm {
+  MatchArm(pat, binders, body)
+}
+
+enum Expr {
+  ExInt(val),
+  ExFloat(val),
+  ExStr(val),
+  ExBool(val),
+  ExNil,
+  ExVar(name),
+  ExArr(elems),
+  ExUn(op, sub),
+  ExBin(op, lhs, rhs),
+  ExCall(name, args)
+}
+
+# --- Declarative Continuous CAD Space & Mathematical AST ---
+enum SpaceItem {
+  SpVar(name, vtype, on_eqs),
+  SpWhereEq(lhs, rhs),
+  SpWhereGe(lhs, rhs),
+  SpLet(name, expr),
+  SpClaimEq(name, lhs, rhs, expect_fail),
+  SpClaimGe(name, lhs, rhs, expect_fail),
+  SpAudit(name, pred_expr, target_name, expect_verdict),
+  SpSweep(name, param, lo_q, hi_q, steps, lhs, rhs),
+  SpReflect(name, src_space, src_claim, expect_fail)
+}
+
+enum MExpr {
+  MInt(val),
+  MVar(name),
+  MBasisI,
+  MBasisJ,
+  MBasisK,
+  MUn(op, sub),
+  MBin(op, lhs, rhs),
+  MPow(base, exp_int),
+  MCall(name, args)
+}
+
+enum ProofCert {
+  CertRefl,
+  CertIdeal(cofactors),
+  CertSOS(ideal_cofs, base_squares, hyp_terms),
+  CertArtinSOS(denom_squares, numer_squares),
+  CertReflected(src_stage, dst_stage, key)
+}
+
+enum SqTerm {
+  SqTerm(weight_rat, poly)
+}
+
+enum HypTerm {
+  HypTerm(hyp_idx, const_rat, sq_terms)
+}
+
+enum ClaimOutcome {
+  OutProved(kind_str, cert, detail_str, elapsed_note),
+  OutTear(tear_hq, re_zero, max_pt_str, max_val_flt, locus_hint, loop_pts),
+  OutSaddle(min_pt_str, min_exact_rat_str, min_flt, saddle_coords),
+  OutLobBlocked(src_stage, dst_stage, msg)
+}
+
+fn is_digit_b(b) {
+  return b >= 48 && b <= 57;
+}
+
+fn is_alpha_b(b) {
+  return (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
+}
+
+fn is_alnum_b(b) {
+  return is_alpha_b(b) || is_digit_b(b);
+}
+
+fn is_prog_kw(w) {
+  if (w == "enum" || w == "fn" || w == "let" || w == "if" || w == "else") { return true; }
+  if (w == "while" || w == "return" || w == "match" || w == "break" || w == "continue") { return true; }
+  if (w == "true" || w == "false" || w == "nil") { return true; }
+  if (w == "space") { return true; }
+  return false;
+}
+
+fn is_one_char_op(b) {
+  # ( ) { } [ ] , ; + - * / % < > ! = : ^ .
+  if (b == 40 || b == 41 || b == 123 || b == 125 || b == 91 || b == 93) { return true; }
+  if (b == 44 || b == 59 || b == 43 || b == 45 || b == 42 || b == 47 || b == 37) { return true; }
+  if (b == 60 || b == 62 || b == 33 || b == 61 || b == 58 || b == 94 || b == 46) { return true; }
+  return false;
+}
+
+fn tokenize_n(src) {
+  let toks = vec_new();
+  let i = 0;
+  let n = str_len(src);
+  let line = 1;
+  while (i < n) {
+    let b = str_byte_at(src, i);
+    if (b == 32 || b == 9 || b == 13) {
+      i = i + 1;
+    } else if (b == 10) {
+      line = line + 1;
+      i = i + 1;
+    } else if (b == 35 || (b == 47 && i + 1 < n && str_byte_at(src, i + 1) == 47)) {
+      while (i < n && str_byte_at(src, i) != 10) {
+        i = i + 1;
+      }
+    } else if (i + 1 < n && (
+      str_slice(src, i, i + 2) == "==" ||
+      str_slice(src, i, i + 2) == "!=" ||
+      str_slice(src, i, i + 2) == "<=" ||
+      str_slice(src, i, i + 2) == ">=" ||
+      str_slice(src, i, i + 2) == "&&" ||
+      str_slice(src, i, i + 2) == "||" ||
+      str_slice(src, i, i + 2) == "=>" ||
+      str_slice(src, i, i + 2) == "->"
+    )) {
+      vec_push(toks, TkOp(str_slice(src, i, i + 2), line));
+      i = i + 2;
+    } else if (b == 34) {
+      i = i + 1;
+      let acc = "";
+      while (i < n && str_byte_at(src, i) != 34) {
+        let cb = str_byte_at(src, i);
+        if (cb == 92) {
+          i = i + 1;
+          let eb = str_byte_at(src, i);
+          if (eb == 110) { acc = acc + "\n"; }
+          else if (eb == 116) { acc = acc + "\t"; }
+          else if (eb == 114) { acc = acc + "\r"; }
+          else if (eb == 34) { acc = acc + "\""; }
+          else if (eb == 92) { acc = acc + "\\"; }
+          else { acc = acc + str_from_byte(eb); }
+          i = i + 1;
+        } else {
+          acc = acc + str_from_byte(cb);
+          i = i + 1;
+        }
+      }
+      if (i >= n) {
+        eprint("Lex error: unterminated string at line " + int_to_str(line));
+        exit_code(1);
+      }
+      i = i + 1;
+      vec_push(toks, TkStr(acc, line));
+    } else if (is_digit_b(b)) {
+      let j = i;
+      let is_flt = false;
+      while (j < n && is_digit_b(str_byte_at(src, j))) {
+        j = j + 1;
+      }
+      if (j + 1 < n && str_byte_at(src, j) == 46 && is_digit_b(str_byte_at(src, j + 1))) {
+        is_flt = true;
+        j = j + 1;
+        while (j < n && is_digit_b(str_byte_at(src, j))) {
+          j = j + 1;
+        }
+      }
+      let num_s = str_slice(src, i, j);
+      if (is_flt) {
+        vec_push(toks, TkFloat(num_s, line));
+      } else {
+        vec_push(toks, TkInt(num_s, line));
+      }
+      i = j;
+    } else if (is_alpha_b(b)) {
+      let j = i;
+      while (j < n && is_alnum_b(str_byte_at(src, j))) {
+        j = j + 1;
+      }
+      let w = str_slice(src, i, j);
+      if (is_prog_kw(w)) {
+        vec_push(toks, TkKw(w, line));
+      } else {
+        vec_push(toks, TkIdent(w, line));
+      }
+      i = j;
+    } else if (is_one_char_op(b)) {
+      vec_push(toks, TkOp(str_from_byte(b), line));
+      i = i + 1;
+    } else {
+      eprint("Lex error: unexpected byte " + int_to_str(b) + " at line " + int_to_str(line));
+      exit_code(1);
+    }
+  }
+  vec_push(toks, TkEof(line));
+  return toks;
+}
+
+fn tok_kind(t) {
+  match (t) {
+    TkKw(_, _) => { return "KW"; }
+    TkIdent(_, _) => { return "IDENT"; }
+    TkInt(_, _) => { return "INT"; }
+    TkFloat(_, _) => { return "FLOAT"; }
+    TkStr(_, _) => { return "STR"; }
+    TkOp(_, _) => { return "OP"; }
+    TkEof(_) => { return "EOF"; }
+  }
+  return "EOF";
+}
+
+fn tok_val(t) {
+  match (t) {
+    TkKw(v, _) => { return v; }
+    TkIdent(v, _) => { return v; }
+    TkInt(v, _) => { return v; }
+    TkFloat(v, _) => { return v; }
+    TkStr(v, _) => { return v; }
+    TkOp(v, _) => { return v; }
+    TkEof(_) => { return ""; }
+  }
+  return "";
+}
+
+fn tok_line(t) {
+  match (t) {
+    TkKw(_, l) => { return l; }
+    TkIdent(_, l) => { return l; }
+    TkInt(_, l) => { return l; }
+    TkFloat(_, l) => { return l; }
+    TkStr(_, l) => { return l; }
+    TkOp(_, l) => { return l; }
+    TkEof(l) => { return l; }
+  }
+  return 0;
+}

@@ -52,8 +52,8 @@
         .lake
         .lake/
         /build/
-        /nlang/bin/
-        /nlang/build/
+        /nc/bin/
+        /nc/build/
         __pycache__/
         .pytest_cache/
         *.pyc
@@ -313,16 +313,16 @@
           fi
 
           repoRoot=""
-          if gitRoot=$(git rev-parse --show-toplevel 2>/dev/null) && [[ -x "$gitRoot/nlang/verify_ftn.sh" ]]; then
+          if gitRoot=$(git rev-parse --show-toplevel 2>/dev/null) && [[ -x "$gitRoot/nc/verify_ftn.sh" ]]; then
             repoRoot="$gitRoot"
-          elif [[ -x "$PWD/nlang/verify_ftn.sh" ]]; then
+          elif [[ -x "$PWD/nc/verify_ftn.sh" ]]; then
             repoRoot="$PWD"
           else
-            echo "[verify-ftn] ERROR: run from the N repository checkout containing nlang/verify_ftn.sh" >&2
+            echo "[verify-ftn] ERROR: run from the N repository checkout containing nc/verify_ftn.sh" >&2
             exit 1
           fi
 
-          exec "$repoRoot/nlang/verify_ftn.sh" "$@"
+          exec "$repoRoot/nc/verify_ftn.sh" "$@"
         '';
       };
 
@@ -339,8 +339,8 @@
             cat <<'HELP'
           lean-aws [--arch x86_64|arm64] up [--ondemand] [--yes] [--type TYPE] [--az ZONE] [--idle MINUTES] [--ami-release YY.MM] [--arch x86_64|arm64]
           lean-aws [--arch x86_64|arm64] ip | status | ssh [COMMAND ...] | sync | verify-ftn | build [TARGET ...] | down [--yes] [--arch x86_64|arm64]
-          Run sync from the N checkout (excludes nlang/bin and nlang/build so AWS NixOS builds nc from scratch).
-          verify-ftn runs ./nlang/verify_ftn.sh (3-stage bootstrap, nc check, Lean 4 export parity, and 235/235 zero-axiom audit) on /mnt/ram.
+          Run sync from the N checkout (excludes nc/bin and nc/build so AWS NixOS builds nc from scratch).
+          verify-ftn runs ./nc/verify_ftn.sh (3-stage bootstrap, nc check, Lean 4 export parity, and 235/235 zero-axiom audit) on /mnt/ram.
           build runs Lake in its synced tree on /mnt/ram.
           HELP
           }
@@ -495,15 +495,15 @@
             ssh) remote "$@" ;;
             sync)
               repo=$(git rev-parse --show-toplevel)
-              [[ -f "$repo/nlang/ftn/FTN.n" || -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
+              [[ -f "$repo/nc/ftn/FTN.n" || -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
               ip=$(public_ip)
               ${sshTransport} "root@$ip" 'mkdir -p /mnt/ram/work/N && git -C /mnt/ram/work/N init -q'
               rsync -az --delete-delay --delay-updates --exclude=/.git --exclude=/.lake --exclude=/build \
-                --exclude=/nlang/bin --exclude=/nlang/build --exclude=.DS_Store \
+                --exclude=/nc/bin --exclude=/nc/build --exclude=.DS_Store \
                 -e ${sshTransport} "$repo/" "root@$ip:/mnt/ram/work/N/"
               ;;
             verify-ftn)
-              remote "cd /mnt/ram/work/N && export PATH=\"/root/.elan/bin:\$PATH\" ELAN_TOOLCHAIN=${leanToolchain} && ./nlang/verify_ftn.sh"
+              remote "cd /mnt/ram/work/N && export PATH=\"/root/.elan/bin:\$PATH\" ELAN_TOOLCHAIN=${leanToolchain} && ./nc/verify_ftn.sh"
               ;;
             build)
               build='cd /mnt/ram/work/N && export XDG_CACHE_HOME=/mnt/ram/cache && nix develop path:. --command lake build'
@@ -531,19 +531,51 @@
         '';
       };
 
-      nlangSrc = pkgs: pkgs.lib.fileset.toSource {
+      ncSrc = pkgs: pkgs.lib.fileset.toSource {
         root = ./.;
-        fileset = ./nlang;
+        fileset = ./nc;
+      };
+
+      ncPkg = pkgs: pkgs.stdenv.mkDerivation {
+        pname = "nc";
+        version = "0.1.0";
+        src = ncSrc pkgs;
+        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils ];
+        dontConfigure = true;
+        buildPhase = ''
+          runHook preBuild
+          rm -rf nc/bin nc/build
+          bash ./nc/bootstrap.sh
+          cmp -s nc/build/stage1.c nc/build/stage2.c
+          cmp -s nc/build/stage2.c nc/build/stage3.c
+          runHook postBuild
+        '';
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 nc/bin/nc "$out/bin/nc"
+          install -Dm644 nc/runtime/n_rt.h "$out/share/nc/n_rt.h"
+          runHook postInstall
+        '';
       };
     in
     {
-      packages = forAllSystems (system: _: {
+      packages = forAllSystems (system: pkgs: {
+        default = ncPkg pkgs;
+        nc = ncPkg pkgs;
         aws-lean-tf-spot = terraform system "x86_64" true;
         aws-lean-tf-ondemand = terraform system "x86_64" false;
         aws-lean-tf-arm64-spot = terraform system "arm64" true;
         aws-lean-tf-arm64-ondemand = terraform system "arm64" false;
       });
       apps = forAllSystems (system: pkgs: {
+        default = {
+          type = "app";
+          program = "${ncPkg pkgs}/bin/nc";
+        };
+        nc = {
+          type = "app";
+          program = "${ncPkg pkgs}/bin/nc";
+        };
         verify-ftn = {
           type = "app";
           program = "${verifyFtn pkgs}/bin/verify-ftn";
@@ -552,21 +584,21 @@
       checks = forAllSystems (system: pkgs: {
         nc-ftn-check = pkgs.stdenv.mkDerivation {
           name = "check-nc-ftn";
-          src = nlangSrc pkgs;
+          src = ncSrc pkgs;
           nativeBuildInputs = with pkgs; [ python3 coreutils diffutils gnugrep gawk ];
           dontConfigure = true;
           buildPhase = ''
             runHook preBuild
-            rm -rf nlang/bin nlang/build
-            bash ./nlang/bootstrap.sh
-            cmp -s nlang/build/stage1.c nlang/build/stage2.c
-            cmp -s nlang/build/stage2.c nlang/build/stage3.c
+            rm -rf nc/bin nc/build
+            bash ./nc/bootstrap.sh
+            cmp -s nc/build/stage1.c nc/build/stage2.c
+            cmp -s nc/build/stage2.c nc/build/stage3.c
             runHook postBuild
           '';
           doCheck = true;
           checkPhase = ''
             runHook preCheck
-            ./nlang/bin/nc check nlang/ftn/FTN.n > nc_check.log
+            ./nc/bin/nc check nc/ftn/FTN.n > nc_check.log
             summary=$(grep 'KERNEL SUMMARY:' nc_check.log || true)
             echo "$summary"
             expected="KERNEL SUMMARY: 235 proved, 24 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
@@ -575,23 +607,23 @@
               exit 1
             fi
 
-            ./nlang/bin/nc export-lean nlang/ftn/FTN.n -o "$TMPDIR/FTN_export.lean"
-            cmp -s "$TMPDIR/FTN_export.lean" nlang/lean_out/FTN.lean
+            ./nc/bin/nc export-lean nc/ftn/FTN.n -o "$TMPDIR/FTN_export.lean"
+            cmp -s "$TMPDIR/FTN_export.lean" nc/lean_out/FTN.lean
 
-            first_line=$(head -n 1 nlang/lean_out/FTN.lean)
+            first_line=$(head -n 1 nc/lean_out/FTN.lean)
             [[ "$first_line" == "prelude" ]] || { echo "ERROR: line 1 is '$first_line', expected 'prelude'" >&2; exit 1; }
-            if grep -nE '^[[:space:]]*import([[:space:]]|$)' nlang/lean_out/FTN.lean >&2; then
+            if grep -nE '^[[:space:]]*import([[:space:]]|$)' nc/lean_out/FTN.lean >&2; then
               echo "ERROR: forbidden import in FTN.lean" >&2; exit 1
             fi
-            if grep -nE '(^|[^[:alnum:]_])(sorry|sorryAx)([^[:alnum:]_]|$)' nlang/lean_out/FTN.lean >&2; then
+            if grep -nE '(^|[^[:alnum:]_])(sorry|sorryAx)([^[:alnum:]_]|$)' nc/lean_out/FTN.lean >&2; then
               echo "ERROR: forbidden sorry/sorryAx in FTN.lean" >&2; exit 1
             fi
-            if grep -nE '^[[:space:]]*(private[[:space:]]+|protected[[:space:]]+)?axiom([[:space:]]|$)' nlang/lean_out/FTN.lean >&2; then
+            if grep -nE '^[[:space:]]*(private[[:space:]]+|protected[[:space:]]+)?axiom([[:space:]]|$)' nc/lean_out/FTN.lean >&2; then
               echo "ERROR: forbidden axiom declaration in FTN.lean" >&2; exit 1
             fi
-            proved_count=$(grep -c '^-- \[PROVED |' nlang/lean_out/FTN.lean)
+            proved_count=$(grep -c '^-- \[PROVED |' nc/lean_out/FTN.lean)
             [[ "$proved_count" == "235" ]] || { echo "ERROR: expected 235 proved entries in FTN.lean, got $proved_count" >&2; exit 1; }
-            grep -q '^def ftn_theorem ' nlang/lean_out/FTN.lean
+            grep -q '^def ftn_theorem ' nc/lean_out/FTN.lean
             runHook postCheck
           '';
           installPhase = ''
@@ -600,17 +632,17 @@
         };
         scripts-syntax = pkgs.runCommand "check-scripts-syntax" {
           nativeBuildInputs = [ pkgs.bash pkgs.gnugrep ];
-          src = nlangSrc pkgs;
+          src = ncSrc pkgs;
         } ''
-          bash -n "$src/nlang/bootstrap.sh"
-          bash -n "$src/nlang/verify_ftn.sh"
+          bash -n "$src/nc/bootstrap.sh"
+          bash -n "$src/nc/verify_ftn.sh"
           bash -n ${lakeWrapper pkgs}/bin/lake
           bash -n ${leanAws system pkgs}/bin/lean-aws
           bash -n ${verifyFtn pkgs}/bin/verify-ftn
           grep -q 'leanprover/lean4:v4.34.1' ${lakeWrapper pkgs}/bin/lake
           grep -q 'verify-ftn' ${leanAws system pkgs}/bin/lean-aws
-          grep -q -- '--exclude=/nlang/bin' ${leanAws system pkgs}/bin/lean-aws
-          grep -q -- '--exclude=/nlang/build' ${leanAws system pkgs}/bin/lean-aws
+          grep -q -- '--exclude=/nc/bin' ${leanAws system pkgs}/bin/lean-aws
+          grep -q -- '--exclude=/nc/build' ${leanAws system pkgs}/bin/lean-aws
           grep -q 'leanprover/lean4:v4.34.1' ${verifyFtn pkgs}/bin/verify-ftn
           touch "$out"
         '';
@@ -674,6 +706,7 @@
       devShells = forAllSystems (system: pkgs: {
         default = pkgs.mkShell {
           packages = [
+            (ncPkg pkgs)
             (lakeWrapper pkgs)
             (leanAws system pkgs)
             pkgs.clang
@@ -686,7 +719,7 @@
           ELAN_TOOLCHAIN = leanToolchain;
           shellHook = ''
             ${useGitIgnore pkgs}
-            if _n_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$_n_root/nlang/ftn/FTN.n" || -f "$_n_root/ToN/Kernel.lean" ]]; then
+            if _n_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$_n_root/nc/ftn/FTN.n" || -f "$_n_root/ToN/Kernel.lean" ]]; then
               export N_REPO_ROOT="$(${pkgs.coreutils}/bin/realpath -m "$_n_root")"
             fi
           '';

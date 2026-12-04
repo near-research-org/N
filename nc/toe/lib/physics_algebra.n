@@ -1,0 +1,180 @@
+# ============================================================================
+# Reusable Physics Algebra Macros over 4D Hurwitz Quaternions (`HQ`)
+# (`nc/toe/lib/physics_algebra.n`)
+#
+# Built strictly in user-space `.n` on top of `nc`'s pure 4D `HQ` kernel
+# (`quat`, `conj`, `re`, `im`, `qx`, `qy`, `qz`, `norm_sq`, `dot`, `cross`,
+# `comm`, `compass`, `compass_eig`). Zero kernel modifications.
+#
+# Provides:
+#   1. 3D spatial vector helpers (`dot3`, `cross_dot3`), Hurwitz `A_4` constants,
+#      photon Malus/Sorkin/HOM/DualHQ macros, and mitosis clock-scaling costs
+#   2. Biquaternions `BiHQ = HQ + i_c * HQ` encoded as pairs `(ar, ai)` in `HQ^2`
+#      (fusing `U(1)` complex phase `CQ` with `SU(2)` spin `HQ`)
+#   3. Pauli spin algebra (`sigma_a = i_c * e_a`), Lorentzian signature
+#      `(+, -, -, -)`, `SL(2, C)` boosts, Dirac slash operators, & Pauli `g = 2`
+#   4. Non-Abelian `SU(2)_L` charged weak generators (`T_3`, `W_+`, `W_-`),
+#      electroweak neutral mixing (`gamma`, `Z^0`), & chiral `Z^0` couplings
+#   5. 4D Quaternion Higgs Bidoublet (`SO(4) = SU(2)_L x SU(2)_R`) potential
+# ============================================================================
+
+# --- 1. 3D Spatial Vector, Hurwitz A_4, & Photon/Neutrino Helpers ---
+
+def dot3(a, b) = qx(a) * qx(b) + qy(a) * qy(b) + qz(a) * qz(b)
+def norm3_sq(a) = dot3(a, a)
+def cross_dot3(a, b, z) = dot3(cross(a, b), z)
+
+# Canonical Hurwitz `A_4` constants (`kernel/primes.bend`):
+def hurwitz_half() = quat(1/2, 1/2, 1/2, 1/2)
+def alpha1()       = quat(0, 1, 1, 1)
+def beta1()        = quat(1, 2, 0, 0)
+def gamma_p2()     = quat(0, 1, 1, 0)
+def gamma_p3()     = quat(0, 1, 1, 1)
+def gamma_p5()     = quat(0, 2, 1, 0)
+
+# Exact Hurwitz A_4 Tribimaximal Neutrino Eigenbasis:
+def nu1_tbm() = quat(0, 2, -1, -1)
+def nu2_tbm() = quat(0, 1, 1, 1)
+def nu3_tbm() = quat(0, 0, 1, -1)
+
+# Unnormalized PrimeWave conjugation `q * v * conj(q)` and Poincare stereographic rotation:
+def wave_act_unnorm(q, v) = q * v * conj(q)
+def poincare_rot_unnorm(t, ax, e) = (1 + t * ax) * e * conj(1 + t * ax)
+
+# Malus's Law on the Poincare sphere:
+def malus_pass_prob(s_rot, s_pol) = (1/2) * (1 + dot3(s_rot, s_pol))
+def malus_refl_prob(s_rot, s_pol) = (1/2) * (1 - dot3(s_rot, s_pol))
+def malus_erasure(s_rot, s_pol)   = 1 - dot3(s_rot, s_pol)^2
+
+# Sorkin 3-path interference functional `I_3(a, b, c)` on `HQ.norm_sq`:
+def sorkin_I3(a, b, c) =
+  norm_sq(a + b + c) - norm_sq(a + b) - norm_sq(a + c) - norm_sq(b + c)
+  + norm_sq(a) + norm_sq(b) + norm_sq(c)
+
+# Two-particle Hong-Ou-Mandel 2-wire norm squared `|(1/2)(e1 x e2 - sig * e2 x e1)|^2`:
+def hom_2wire_norm_sq(sig, e1, e2) =
+  (1/4) * (dot3(e1, e1) * dot3(e2, e2) + sig^2 * dot3(e2, e2) * dot3(e1, e1)
+           - 2 * sig * dot3(e1, e2)^2)
+
+def hom_visibility(p11) = 1 - 2 * p11
+
+# Infinitesimal DualHQ multiplication `(a0 + eps*a1) * (b0 + eps*b1)`:
+def dual_mul_0(a0, a1, b0, b1) = a0 * b0
+def dual_mul_1(a0, a1, b0, b1) = a0 * b1 + a1 * b0
+
+# Spin-1/2 chiral actions (`SU(2)_L x SU(2)_R`) & helicity:
+def spinor_left(u, psi)  = u * psi
+def spinor_right(v, psi) = psi * conj(v)
+def helicity(s, p)       = dot3(s, p)
+
+# Spatial mitosis costs (`kernel/mitosis.bend` & `kernel/spacetime_coupling.bend`):
+def spatial_unified_cost(vA, vB) = (vA + vB)^3
+def spatial_mitosis_cost(vA, vB, wCut, beta) = vA^3 + vB^3 + beta * (vA + vB)^2 * wCut
+
+# --- 2. Biquaternions (`BiHQ = HQ + i_c * HQ`, Pairs `(ar, ai)` in `HQ^2`) ---
+
+def bi_mul_re(ar, ai, br, bi) = ar * br - ai * bi
+def bi_mul_im(ar, ai, br, bi) = ar * bi + ai * br
+
+def bi_comm_re(ar, ai, br, bi) = bi_mul_re(ar, ai, br, bi) - bi_mul_re(br, bi, ar, ai)
+def bi_comm_im(ar, ai, br, bi) = bi_mul_im(ar, ai, br, bi) - bi_mul_im(br, bi, ar, ai)
+
+def bi_anticomm_re(ar, ai, br, bi) = bi_mul_re(ar, ai, br, bi) + bi_mul_re(br, bi, ar, ai)
+def bi_anticomm_im(ar, ai, br, bi) = bi_mul_im(ar, ai, br, bi) + bi_mul_im(br, bi, ar, ai)
+
+# Spatial/quaternionic conjugate `q_bar = conj(re) + i_c * conj(im)`:
+def bi_conj_hq_re(ar, ai) = conj(ar)
+def bi_conj_hq_im(ar, ai) = conj(ai)
+
+# Hermitian adjoint `q^dagger = conj(re) - i_c * conj(im)`:
+def bi_dagger_re(ar, ai) = conj(ar)
+def bi_dagger_im(ar, ai) = -conj(ai)
+
+# Triple biquaternion product `(A * B) * C` and `A * (B * C)`:
+def bi_mul3_l_re(ar, ai, br, bi, cr, ci) =
+  bi_mul_re(bi_mul_re(ar, ai, br, bi), bi_mul_im(ar, ai, br, bi), cr, ci)
+def bi_mul3_l_im(ar, ai, br, bi, cr, ci) =
+  bi_mul_im(bi_mul_re(ar, ai, br, bi), bi_mul_im(ar, ai, br, bi), cr, ci)
+
+def bi_mul3_r_re(ar, ai, br, bi, cr, ci) =
+  bi_mul_re(ar, ai, bi_mul_re(br, bi, cr, ci), bi_mul_im(br, bi, cr, ci))
+def bi_mul3_r_im(ar, ai, br, bi, cr, ci) =
+  bi_mul_im(ar, ai, bi_mul_re(br, bi, cr, ci), bi_mul_im(br, bi, cr, ci))
+
+# --- 3. Pauli Spin Algebra (`sigma_a = +i_c * e_a`), Lorentz Metric & Boosts ---
+
+# Pauli vectors `p . sigma = (0, px*i + py*j + pz*k)` and slash operators:
+def pauli_dot_re(px, py, pz) = quat(0, 0, 0, 0)
+def pauli_dot_im(px, py, pz) = quat(0, px, py, pz)
+
+def p_slash_minus_re(E, px, py, pz) = quat(E, 0, 0, 0)
+def p_slash_minus_im(E, px, py, pz) = quat(0, -px, -py, -pz)
+
+def p_slash_plus_re(E, px, py, pz) = quat(E, 0, 0, 0)
+def p_slash_plus_im(E, px, py, pz) = quat(0, px, py, pz)
+
+# Pauli-Lichnerowicz spin-magnetic coupling `(1/2) * sum_{a<b} [sigma_a, sigma_b] * (i_c * q * B_c)`:
+def pauli_spin_mag_re(q, bx, by, bz) =
+  (1/2) * (
+    bi_mul_re(bi_comm_re(0, i, 0, j), bi_comm_im(0, i, 0, j), 0, q * bz)
+    + bi_mul_re(bi_comm_re(0, j, 0, k), bi_comm_im(0, j, 0, k), 0, q * bx)
+    + bi_mul_re(bi_comm_re(0, k, 0, i), bi_comm_im(0, k, 0, i), 0, q * by)
+  )
+
+def pauli_spin_mag_im(q, bx, by, bz) =
+  (1/2) * (
+    bi_mul_im(bi_comm_re(0, i, 0, j), bi_comm_im(0, i, 0, j), 0, q * bz)
+    + bi_mul_im(bi_comm_re(0, j, 0, k), bi_comm_im(0, j, 0, k), 0, q * bx)
+    + bi_mul_im(bi_comm_re(0, k, 0, i), bi_comm_im(0, k, 0, i), 0, q * by)
+  )
+
+# Minkowski interval `(+, -, -, -)` and inner product:
+def lorentz_interval(E, px, py, pz) = E^2 - px^2 - py^2 - pz^2
+def mink_dot(a0, ax, ay, az, b0, bx, by, bz) = a0 * b0 - ax * bx - ay * by - az * bz
+
+# `SL(2, C)` z-boost `L = c*1 + s*sigma_3 = (c, s*k)` (`c^2 - s^2 = 1`):
+def lorentz_gamma(c, s)    = c^2 + s^2
+def boost_E(c, s, E, pz)   = (c^2 + s^2) * E + 2 * c * s * pz
+def boost_pz(c, s, E, pz)  = 2 * c * s * E + (c^2 + s^2) * pz
+def boost_tr(c, s, p)      = (c^2 - s^2) * p
+def eps_L_t(c, s)          = 2 * c * s
+def eps_L_z(c, s)          = c^2 + s^2
+
+# --- 4. Non-Abelian `SU(2)_L` Weak Algebra & Electroweak Mixing ---
+
+# `T_3 = sigma_3 / 2 = (0, k/2)`
+# `W_+ = (sigma_1 + i_c * sigma_2) / 2 = (-j/2, i/2)`
+# `W_- = (sigma_1 - i_c * sigma_2) / 2 = (+j/2, i/2)`
+def T3_re() = quat(0, 0, 0, 0)
+def T3_im() = (1/2) * k
+
+def W_plus_re() = -(1/2) * j
+def W_plus_im() = (1/2) * i
+
+def W_minus_re() = (1/2) * j
+def W_minus_im() = (1/2) * i
+
+# Weak doublet projectors `P_up = W_+ * W_-` and `P_down = W_- * W_+`:
+def P_up_re()   = bi_mul_re(W_plus_re(), W_plus_im(), W_minus_re(), W_minus_im())
+def P_up_im()   = bi_mul_im(W_plus_re(), W_plus_im(), W_minus_re(), W_minus_im())
+def P_down_re() = bi_mul_re(W_minus_re(), W_minus_im(), W_plus_re(), W_plus_im())
+def P_down_im() = bi_mul_im(W_minus_re(), W_minus_im(), W_plus_re(), W_plus_im())
+
+# Neutral electroweak generator `Z(a, b) = a * T_3 + b * 1`:
+def neutral_gen_re(a, b) = quat(b, 0, 0, 0)
+def neutral_gen_im(a, b) = (1/2) * a * k
+
+# Electroweak gauge boson mass-squared matrix `(v^2/4)*[[g^2, -g*gp], [-g*gp, gp^2]]`:
+def mw_sq(g, v)            = (1/4) * g^2 * v^2
+def mz_sq(g, gp, v)        = (1/4) * (g^2 + gp^2) * v^2
+def ew_m2_row1(g, gp, v, x, y) = (1/4) * v^2 * (g^2 * x - g * gp * y)
+def ew_m2_row2(g, gp, v, x, y) = (1/4) * v^2 * (-g * gp * x + gp^2 * y)
+
+# Chiral `Z^0` fermion couplings:
+def z_gL(t3, q, s2w) = t3 - q * s2w
+def z_gR(q, s2w)     = -q * s2w
+def z_gA(t3, q, s2w) = z_gL(t3, q, s2w) - z_gR(q, s2w)
+
+# --- 5. 4D Quaternion Higgs Bidoublet (`SO(4) = SU(2)_L x SU(2)_R`) ---
+
+def higgs_pot(lam, v, phi) = (1/4) * lam * (norm_sq(phi) - v^2)^2
