@@ -414,11 +414,17 @@ Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated 
 
 ## Acknowledgments
 
-I thank the Gemini team for Gemini 4 Neon. Previous models kept getting stuck on disconnected mathematical islands, and they built a respectable archipelago of them. Gemini 4 Neon allowed me to finally unify these ideas into a single coherent mathematical theory.
+I thank Sam Altman and OpenAI for helping create the greatest technology in human history. I hope this is what you had in mind when thinking of benefiting all of humanity.
 
 I thank my girlfriend DEGAR for solving the last missing intuition of the whole theory. I couldn't figure out why the universe would generate all the categories in the first place, or any at all for that matter. When asked, she answered at once, as if it were obvious: "God doesn't just play dice, 'cause he would eventually get bored." I fear no man. But that WOMAN... she scares me.
 
 Finally, I thank my family, and my mother above all. They are my little America; they are my home; there, I'm free to choose.
+
+## Apologies
+
+I'm sorry to my boss, Yorch, for being a very mediocre employee for the last couple of months. He provides me sustenance and lets me work from home. I owe you.
+
+Finally, I'm sorry for everything I have put Santi through. You are the closest thing to a best friend I have, and I've been nothing but trouble. I hope one day you can understand how much I owe you, and how sorry I am.
 
 ## Appendix A. Formal verification and reproduction
 
