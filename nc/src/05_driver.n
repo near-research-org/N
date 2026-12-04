@@ -170,6 +170,86 @@ fn dir_of_path(p) {
   return str_slice(p, 0, last_slash + 1);
 }
 
+fn str_ends_with(s, suf) {
+  let ns = str_len(s);
+  let nf = str_len(suf);
+  if (nf > ns) { return false; }
+  return str_slice(s, ns - nf, ns) == suf;
+}
+
+fn mexpr_is_bare_literal(e) {
+  match (e) {
+    MInt(_) => { return true; }
+    MUn(_, sub) => { return mexpr_is_bare_literal(sub); }
+    MBin(_, lhs, rhs) => { return mexpr_is_bare_literal(lhs) && mexpr_is_bare_literal(rhs); }
+    MPow(base, _) => { return mexpr_is_bare_literal(base); }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn cad_key_mod(key) {
+  let i = 0;
+  let n = str_len(key);
+  while (i < n) {
+    if (str_byte_at(key, i) == 46) { return str_slice(key, 0, i); }
+    i = i + 1;
+  }
+  return key;
+}
+
+fn tterm_uses_grounded_cad(t, ftn_grounded) {
+  match (t) {
+    TCadProp(key) => { return map_has(ftn_grounded, cad_key_mod(key)); }
+    TCadWit(key) => { return map_has(ftn_grounded, cad_key_mod(key)); }
+    TPi(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TLam(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TLamC(_, b) => { return tterm_uses_grounded_cad(b, ftn_grounded); }
+    TApp(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TSig(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TDpair(a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
+    TDpairC(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TFst(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TSnd(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TSum(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TInl(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TInr(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TInlC(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TInrC(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TSumInd(a, b, c, d) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded); }
+    TEq(a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
+    TRefl(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TReflC1(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TEqInd(a, b, c, d, e, f) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded) || tterm_uses_grounded_cad(e, ftn_grounded) || tterm_uses_grounded_cad(f, ftn_grounded); }
+    TEmptyElim(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TEmptyElimC(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TUnitInd(a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
+    TBoolInd(a, b, c, d) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded); }
+    TSucc(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
+    TNatInd(a, b, c, d) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded); }
+    TLet(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
+    TLetAnn(_, a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) {
+  if (spec_path == "nc/ftn/FTN.n" || str_ends_with(spec_path, "/FTN.n") || spec_path == "FTN.n") {
+    return nil;
+  }
+  let ftn_path = "nc/ftn/FTN.n";
+  if (is_nil(read_file(ftn_path))) {
+    ftn_path = "ftn/FTN.n";
+  }
+  if (is_nil(read_file(ftn_path))) {
+    eprint("FATAL: FTN kernel root 'nc/ftn/FTN.n' not found (nc requires FTN to run first)");
+    exit_code(1);
+  }
+  load_spec_file(ftn_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+  return nil;
+}
+
 fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) {
   let resolved = spec_path;
   let src = read_file(resolved);
@@ -237,6 +317,9 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
   let total_proved = 0;
   let total_probes = 0;
   let unexpected_fails = 0;
+  let ftn_locked = false;
+  let ftn_root_stage = 4;
+  let ftn_grounded = map_new();
 
   let ti = 0;
   while (ti < vec_len(top_items)) {
@@ -246,10 +329,19 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
         if (stage_num > max_stage) { max_stage = stage_num; }
         let mod_proved = 0;
         let mod_probes = 0;
+        let sp_reflected_ftn = false;
+        let sp_guard_ok = true;
         if (!quiet) {
           print("================================================================================");
           print("SPACE " + sp_name + "  [Stage " + int_to_str(stage_num) + "]");
           print("================================================================================");
+        }
+        if (ftn_locked && stage_num <= ftn_root_stage) {
+          sp_guard_ok = false;
+          unexpected_fails = unexpected_fails + 1;
+          if (!quiet) {
+            print("  [FAIL   | FTN-GUARD] " + sp_name + " : post-FTN space cannot backtrack to stage " + int_to_str(stage_num) + " (must strictly exceed FTN Stage 4)");
+          }
         }
         let var_names = vec_new();
         let var_decls_json = vec_new();
@@ -451,7 +543,13 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
             SpAudit(aname, pred_e, target_name, exp_v) => {
               let phq = eval_mexpr(pred_e, env, user_defs);
               let pr = poly_const_rat_or_nil(hq_w(phq));
-              if (!hq_is_scalar(phq) || is_nil(pr)) {
+              if (ftn_locked && mexpr_is_bare_literal(pred_e)) {
+                sp_guard_ok = false;
+                unexpected_fails = unexpected_fails + 1;
+                if (!quiet) {
+                  print("  [FAIL   | FTN-GUARD] " + aname + " : bare numeric literal audit rejected (prediction must derive from FTN algebra)");
+                }
+              } else if (!hq_is_scalar(phq) || is_nil(pr)) {
                 unexpected_fails = unexpected_fails + 1;
                 if (!quiet) {
                   print("  [FAIL   | AUDIT    ] " + aname + " : prediction must evaluate to a constant rational");
@@ -634,12 +732,29 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                     print("  [PROVED | Reflect  ] " + rname + " : " + msg);
                   }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(rname) + ",\"kind\":\"reflect\",\"status\":\"PROVED\",\"cert\":\"CertReflected\",\"srcStage\":" + int_to_str(src_st) + ",\"dstStage\":" + int_to_str(stage_num) + ",\"detail\":" + json_esc(msg) + "}");
-                  if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                  if (exp_fail) {
+                    unexpected_fails = unexpected_fails + 1;
+                  } else if (map_has(ftn_grounded, src_sp)) {
+                    sp_reflected_ftn = true;
+                  }
                 }
               }
             }
           }
           ii = ii + 1;
+        }
+
+        if (ftn_locked) {
+          if (!sp_reflected_ftn) {
+            sp_guard_ok = false;
+            unexpected_fails = unexpected_fails + 1;
+            if (!quiet) {
+              print("  [FAIL   | FTN-GUARD] " + sp_name + " : post-FTN space has zero verified reflections from FTN (detached algebra rejected)");
+            }
+          }
+          if (sp_guard_ok) { map_set(ftn_grounded, sp_name, true); }
+        } else {
+          map_set(ftn_grounded, sp_name, true);
         }
 
         vec_push(module_summaries, [sp_name, "space", stage_num, mod_proved, mod_probes]);
@@ -679,10 +794,20 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
         if (stage_num > max_stage) { max_stage = stage_num; }
         let mod_proved = 0;
         let mod_probes = 0;
+        let th_reflected_ftn = false;
+        let th_used_grounded = false;
+        let th_guard_ok = true;
         if (!quiet) {
           print("================================================================================");
           print("THEORY " + th_name + "  [Stage " + int_to_str(stage_num) + " | MLTT + U(0):U(1):...]");
           print("================================================================================");
+        }
+        if (ftn_locked && stage_num <= ftn_root_stage) {
+          th_guard_ok = false;
+          unexpected_fails = unexpected_fails + 1;
+          if (!quiet) {
+            print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory cannot backtrack to stage " + int_to_str(stage_num) + " (must strictly exceed FTN Stage 4)");
+          }
         }
         let claim_jsons = vec_new();
         let ii = 0;
@@ -728,6 +853,9 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                   let msg = "Zero-axiom MLTT proof term verified in U(" + int_to_str(ulvl) + ") (mandatory termination)";
                   if (!quiet) { print("  [PROVED | CertMLTT ] " + tname + " : " + msg); }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(tname) + ",\"kind\":\"mltt\",\"status\":\"PROVED\",\"cert\":\"CertMLTT\",\"detail\":" + json_esc(msg) + "}");
+                  if (tterm_uses_grounded_cad(pf_t, ftn_grounded)) {
+                    th_used_grounded = true;
+                  }
                 }
               }
             }
@@ -781,12 +909,38 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                   map_set(proved_map, full_key, [stage_num, "theory", "CertReflected"]);
                   let msg = "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)";
                   if (!quiet) { print("  [PROVED | Reflect  ] " + rname + " : " + msg); }
-                  if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                  if (exp_fail) {
+                    unexpected_fails = unexpected_fails + 1;
+                  } else if (map_has(ftn_grounded, src_sp)) {
+                    th_reflected_ftn = true;
+                  }
                 }
               }
             }
           }
           ii = ii + 1;
+        }
+        if (ftn_locked) {
+          if (!th_reflected_ftn) {
+            th_guard_ok = false;
+            unexpected_fails = unexpected_fails + 1;
+            if (!quiet) {
+              print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory has zero verified reflections from FTN");
+            }
+          }
+          if (!th_used_grounded) {
+            th_guard_ok = false;
+            unexpected_fails = unexpected_fails + 1;
+            if (!quiet) {
+              print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory never consumes any grounded FTN/post-FTN witness in a theorem (dead-code reflect rejected)");
+            }
+          }
+          if (th_guard_ok) { map_set(ftn_grounded, th_name, true); }
+        } else {
+          map_set(ftn_grounded, th_name, true);
+          if (th_name == "FTN_Synthesis" && map_has(proved_registry, "FTN_Synthesis.ftn_theorem")) {
+            ftn_locked = true;
+          }
         }
         vec_push(module_summaries, [th_name, "theory", stage_num, mod_proved, mod_probes]);
         let cj_s = "[";
@@ -802,6 +956,13 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
       _ => {}
     }
     ti = ti + 1;
+  }
+
+  if (!ftn_locked) {
+    unexpected_fails = unexpected_fails + 1;
+    if (!quiet) {
+      print("  [FAIL   | FTN-GUARD] FTN_Synthesis.ftn_theorem was not proved (nc requires FTN kernel root)");
+    }
   }
 
   if (mode == 2) {
@@ -1119,6 +1280,7 @@ fn main() {
     let out_spaces = vec_new();
     let user_defs = map_new();
     let data_reg = map_new();
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
     load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
     eval_all_spaces(out_spaces, user_defs, data_reg, cmd == "cad-json");
   } else if (cmd == "export-lean" || cmd == "lean") {
@@ -1151,7 +1313,14 @@ fn main() {
     let out_spaces = vec_new();
     let user_defs = map_new();
     let data_reg = map_new();
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
     load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+    let guard_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
+    let guard_fails = vec_get(guard_res, 0);
+    if (guard_fails > 0) {
+      eprint("Lean export aborted: " + int_to_str(guard_fails) + " kernel / FTN-guard failures in " + spec_path);
+      exit_code(1);
+    }
     let res = export_lean_module(spec_path, out_spaces, user_defs, print_axioms);
     let lean_code = vec_get(res, 0);
     let n_proved = vec_get(res, 1);
@@ -1191,6 +1360,7 @@ fn main() {
     let out_spaces = vec_new();
     let user_defs = map_new();
     let data_reg = map_new();
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
     load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
     let eval_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
     let unexp = vec_get(eval_res, 0);
@@ -1221,6 +1391,7 @@ fn main() {
     let out_spaces = vec_new();
     let user_defs = map_new();
     let data_reg = map_new();
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
     load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
     let eval_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
     let unexp = vec_get(eval_res, 0);
