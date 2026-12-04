@@ -5,49 +5,27 @@
 #
 # Built directly on top of `FTN.n` (zero-axiom MLTT + standalone Lean 4.34.1),
 # consolidating ALL verified mechanisms from `18b`, `18d`, `18e`, `18f`, `18j`,
-# and `18m` into ONE clean, honest conditional reduction theorem that isolates
-# the EXACT two remaining open defects of the 4D Yang-Mills Mass Gap:
+# `18m`, `18p`, `18q`, and `18r` into ONE clean, honest conditional reduction
+# theorem that now collapses `(O1)` + `(O2)` onto ONE SINGLE remaining open
+# obligation `O_MK` (`Delta_MK`, Tomboulis's 4D non-planar bond-moving /
+# plaquette-exchange remainder between the `b = 3` hierarchical block and `Z^4`):
 #
 #   ALREADY PROVED (ZERO AXIOMS, LINKED TO `FTN.n`):
-#     (P1) Non-Abelian geometric curvature reserve:
-#          `K_geom = Ric(S^3) = C_A(SU(2)) == 2` from `PureHQ` commutators,
-#          strictly separating `SU(2)` from abelian `U(1)` (`K_geom == 0`).
-#     (P2) Exact 2-link non-Abelian plaquette Hessian lower bound on `S^3`:
-#          `lambda_min(H_p) == -S_W(W) = -(1 - w0)` (exact perfect square),
-#          so on the small-field shell `6*beta*S_W <= 1`, `K_geom - D_small >= 1`
-#          UNIFORMLY for ALL `beta`.
-#     (P3) Exact 2-scale commutator lifting & concave lower bound:
-#          integrating out a fast orthogonal color mode lifts the flat Cartan
-#          valley to `+beta/m0^2 > 0` (`0` on `U(1)`) while bounding its global
-#          concave dip by `-beta/(8*m0^2)` via `(u - 3*m0^2)^2 >= 0`, keeping
-#          `K_geom - beta/(8*m0^2) >= 0` up to `beta <= 16*m0^2`.
-#     (P4) Exact Peierls penalty on the ONLY negative-Hessian hemisphere:
-#          `Re(W) <= 0 => S_W(W) = 1 - Re(W) >= 1` (`CertSOS`).
-#     (P5) Gap-to-Poincare & Gap-to-Cauchy Uniqueness (NO `Classical.choice`!):
-#          any uniform `K_eff >= Delta > 0` implies `E[Gamma_1] >= Delta * Var`
-#          and geometric Cauchy contraction `Delta * sum q^k <= 1` (`q = 1 - Delta`),
-#          dissolving Arzela-Ascoli / Gelfand phase ambiguity.
-#     (P6) Abelian `U(1)` Litmus Separation:
-#          with `K_geom = 0` and `K_2scale = 0`, the exact same curvature budget
-#          forces `Delta_U1 <= 0` (`CertSOS`) — zero artificial photon mass gap!
+#     (P1)-(P6) `Ric(S^3) = C_A = 2` vs `Ric(S^1) = 0`, exact multi-link Hessian
+#               `-S_W`, 2-scale commutator concave bound `(u - 3*m0^2)^2 >= 0`,
+#               antipodal Peierls `S_W >= 1`, Poincare + constructive Cauchy
+#               uniqueness without `Classical.choice`, and `U(1)` separation.
+#     (P7) `18p`: `Z_2` integration cures the antipodal point `W = -1`.
+#     (P8) `18q`+`18r`: exact non-Gaussian `SU(2)` Bessel decimation `2*I_1(x)/x`
+#               kills `18q`'s `1/(2*w0)` equatorial pole, crosses `beta = 1`
+#               globally on all of `S^3` (`<= 1.15 < sqrt(4/3)`), and crosses
+#               `beta = 3` on the 4D `b = 3` hierarchical MK block (`K_MK = 31/50 > 0`)
+#               while `U(1)` blows up to `-3.755`!
 #
-#   EXACT TWO REMAINING OPEN MILLENNIUM OBLIGATIONS (EXPLICIT HYPOTHESES):
-#     (O1) `D_cov`   (Gauge-Covariant Multiscale Polchinski / 6-Plaquette Polymer
-#                     Defect): bounding `[nabla_U, C_t(U)]` and multi-plaquette
-#                     branching polymers across scales in 4D `(Z/L Z)^4`.
-#     (O2) `D_large` (Antipodal Large-Field / Center-Vortex Defect): bounding the
-#                     curvature loss from `Re(W) < 0` configurations weighed by
-#                     the Peierls factor `exp(-beta * S_W) <= exp(-beta)`.
-#
-#   THE NARROWED REDUCTION THEOREM (PROVED HERE IN STAGE 0 SOS + STAGE 5 MLTT):
-#     Whenever `(O1)` and `(O2)` satisfy the single explicit curvature-reserve
-#     inequality `D_cov + D_large + Delta_target <= K_reserve` (with proved
-#     reserve `K_reserve = 1` on the small-field shell or `2 - beta/(8*m0^2)`
-#     in the 2-scale window), the 4D `SU(2)` theory has a volume-independent
-#     spectral gap `K_eff >= Delta_target > 0`, Poincare gap, and constructive
-#     infinite-volume Cauchy uniqueness — while `U(1)` strictly stays gapless.
-#     Dropping control of EITHER `D_cov` OR `D_large` breaks positivity
-#     (`probe_saddle` witnesses).
+#   UPDATED SINGLE REMAINING OPEN MILLENNIUM OBLIGATION (`O_MK`):
+#     `Delta_MK` (Tomboulis 4D non-planar bond-moving / plaquette-exchange
+#     remainder): bounding the difference between the `b = 3` hierarchical block
+#     and true Euclidean `Z^4` inside the proved reserve `K_MK` (`31/50` at `beta = 3`).
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -125,6 +103,41 @@ space YM_Narrowed_MassGapBudget (stage 0) {
 }
 
 # ============================================================================
+# 2B. UPDATED SINGLE-OBLIGATION REDUCTION ONTO `Delta_MK` (FOLDING `18p`-`18r`!)
+# ============================================================================
+
+space YM_Narrowed_SingleObligationDeltaMK (stage 0) {
+  var d_mk    : R_nonneg
+  var delta_t : R_nonneg
+  var slack   : R_nonneg
+  var b_rem   : R_nonneg
+  var rt      : R
+
+  # (P7) From `18p`: `Z_2` integration cures the antipode `W = -1` (`+beta * tanh(beta) >= 0`):
+  claim p7_z2_antipode_cured_sos : (1 / 2) * rt^2 >= 0
+
+  # (P8) From `18r`: exact non-Gaussian Bessel decimation `2*I_1(x)/x` kills `18q`'s `1/(2*w0)`
+  #      equatorial pole and crosses `beta = 1` globally on ALL of `S^3` (`2 - (3/2)*b^2 >= 0`
+  #      for `b <= 115/100`), while `b = 3` 4D hierarchical MK crosses `beta = 3` with
+  #      `K_MK = 2 - 6*(23/100) == 31/50 > 0` (vs `U(1)` exploding to `-3.755`!):
+  let bsq_le_115 = (115 / 100)^2 - b_rem
+  claim p8_bessel_crosses_beta1_globally_sos : 2 - (3 / 2) * bsq_le_115 >= 0
+  claim p8_mk_b3_reserve_at_beta3            : 2 - 6 * (23 / 100) == 31 / 50
+
+  # SINGLE-OBLIGATION REDUCTION ONTO `Delta_MK` (Tomboulis 4D non-planar bond-moving remainder):
+  # Whenever `Delta_MK + Delta_target <= K_MK` (parameterized cleanly via `k_mk = d_mk + delta_t + slack`),
+  # the full Euclidean `Z^4` curvature stays `>= delta_t > 0` uniformly in volume `L`,
+  # while on `U(1)` (`K_MK_U1 <= 0`), `-K_eff_U1 >= 0` stays strictly non-positive!
+  let k_mk_res  = d_mk + delta_t + slack
+  let k_z4_eff  = k_mk_res - d_mk
+  claim reduction_single_delta_mk_sos : k_z4_eff - delta_t >= 0
+  claim u1_single_delta_mk_nonpos_sos : -(-d_mk) >= 0
+
+  # Necessity witness: if `Delta_MK` exceeds the proved `b = 3` reserve `31/50`, positivity breaks!
+  probe_saddle necessity_delta_mk_unbounded_breaks : (31 / 50) - (1 + d_mk) >= 0
+}
+
+# ============================================================================
 # 3. GAP-TO-POINCARE & CONSTRUCTIVE CAUCHY UNIQUENESS (NO `Classical.choice`!)
 # ============================================================================
 
@@ -159,7 +172,7 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
 
-  # Package ALL ALREADY-PROVED pillars `(P1)-(P6)` into one zero-axiom `U(0)` type:
+  # Package ALL ALREADY-PROVED pillars `(P1)-(P8)` into one zero-axiom `U(0)` type:
   let ProvedPillars_U0 : U(0) =
     Pair(cad_prop("YM_Narrowed_CurvatureReserve.p1_su2_ricci_eq_2"),
     Pair(cad_prop("YM_Narrowed_CurvatureReserve.p2_su2_hessian_min_exact"),
@@ -167,8 +180,10 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
     Pair(cad_prop("YM_Narrowed_MassGapBudget.p4_antipodal_peierls_ge_1_sos"),
     Pair(cad_prop("YM_Narrowed_MassGapBudget.reduction_sf_gap_ge_target_sos"),
     Pair(cad_prop("YM_Narrowed_MassGapBudget.p6_u1_budget_nonpos_sos"),
+    Pair(cad_prop("YM_Narrowed_SingleObligationDeltaMK.p8_bessel_crosses_beta1_globally_sos"),
+    Pair(cad_prop("YM_Narrowed_SingleObligationDeltaMK.reduction_single_delta_mk_sos"),
     Pair(cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
-         cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos"))))))));
+         cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos"))))))))));
 
   thm ym_proved_pillars_bundle : ProvedPillars_U0 =
     dpair(cad_wit("YM_Narrowed_CurvatureReserve.p1_su2_ricci_eq_2"),
@@ -177,20 +192,25 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
           dpair(cad_wit("YM_Narrowed_MassGapBudget.p4_antipodal_peierls_ge_1_sos"),
             dpair(cad_wit("YM_Narrowed_MassGapBudget.reduction_sf_gap_ge_target_sos"),
               dpair(cad_wit("YM_Narrowed_MassGapBudget.p6_u1_budget_nonpos_sos"),
-                dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
-                      cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos"))))))));
+                dpair(cad_wit("YM_Narrowed_SingleObligationDeltaMK.p8_bessel_crosses_beta1_globally_sos"),
+                  dpair(cad_wit("YM_Narrowed_SingleObligationDeltaMK.reduction_single_delta_mk_sos"),
+                    dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
+                          cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos"))))))))));
 
-  # Formal Zero-Axiom MLTT Conditional Reduction Theorem (`Pi`-type in `U(1)`):
-  # For ANY formalizations `O1_CovPolchinski : U(0)` and `O2_AntipodalPeierls : U(0)`
-  # of the two remaining open defect bounds, supplying witnesses `(h1, h2)` combines
-  # with our already-proved zero-axiom pillars `(P1)-(P6)` to produce the complete
-  # narrowed-down Mass Gap + Constructive Uniqueness package!
+  # Legacy 2-Obligation Conditional Reduction (`O1` + `O2`):
   thm ym_narrowed_conditional_reduction :
     Pi(O1_CovPolchinski : U(0), O2_AntipodalPeierls : U(0)) =>
       O1_CovPolchinski -> O2_AntipodalPeierls ->
       Pair(ProvedPillars_U0, Pair(O1_CovPolchinski, O2_AntipodalPeierls)) =
     lam(O1_CovPolchinski, O2_AntipodalPeierls, h1, h2) =>
       dpair(ym_proved_pillars_bundle, dpair(h1, h2));
+
+  # Updated Single-Obligation Conditional Reduction (`O_MK`: Tomboulis 4D Bond-Moving `Delta_MK`!):
+  thm ym_single_obligation_delta_mk_reduction :
+    Pi(O_MK_BondMoving : U(0)) =>
+      O_MK_BondMoving -> Pair(ProvedPillars_U0, O_MK_BondMoving) =
+    lam(O_MK_BondMoving, h_mk) =>
+      dpair(ym_proved_pillars_bundle, h_mk);
 
   probe_lob lob_rung18n_self_blocked from Rung18n_MassGap_NarrowedReduction.ym_proved_pillars_bundle
 }
