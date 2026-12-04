@@ -781,6 +781,8 @@ fn main() {
     print("  nc compile <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]");
     print("  nc check <spec.n>");
     print("  nc cad-json <spec.n>");
+    print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]");
+    print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]");
     exit_code(1);
   }
   let cmd = vec_get(args, 1);
@@ -829,6 +831,50 @@ fn main() {
     let data_reg = map_new();
     load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
     eval_all_spaces(out_spaces, user_defs, data_reg, cmd == "cad-json");
+  } else if (cmd == "export-lean" || cmd == "lean") {
+    let spec_path = "";
+    let out_file = "";
+    let print_axioms = false;
+    let i = 2;
+    while (i < n) {
+      let a = vec_get(args, i);
+      if (a == "-o") {
+        if (i + 1 >= n) {
+          eprint("Missing output path after -o");
+          exit_code(1);
+        }
+        out_file = vec_get(args, i + 1);
+        i = i + 2;
+      } else if (a == "--print-axioms") {
+        print_axioms = true;
+        i = i + 1;
+      } else {
+        spec_path = a;
+        i = i + 1;
+      }
+    }
+    if (spec_path == "") {
+      eprint("Missing <spec.n> input file");
+      exit_code(1);
+    }
+    let loaded_paths = map_new();
+    let out_spaces = vec_new();
+    let user_defs = map_new();
+    let data_reg = map_new();
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+    let res = export_lean_module(spec_path, out_spaces, user_defs, print_axioms);
+    let lean_code = vec_get(res, 0);
+    let n_proved = vec_get(res, 1);
+    let n_probes = vec_get(res, 2);
+    if (out_file != "") {
+      if (!write_file(out_file, lean_code)) {
+        eprint("Cannot write output Lean file: " + out_file);
+        exit_code(1);
+      }
+      print("[LEAN 4 EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " theorems, " + int_to_str(n_probes) + " CAD probes)");
+    } else {
+      print(lean_code);
+    }
   } else {
     eprint("Unknown command: " + cmd);
     exit_code(1);

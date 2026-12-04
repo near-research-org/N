@@ -1,0 +1,1435 @@
+# ============================================================================
+# Self-Hosted N Compiler & Continuous CAD Prover -- Part 6:
+# Zero-Sorry, Zero-Custom-Axiom Standalone Lean 4.34.1 Proof Emitter
+# (`nlang/src/06_lean_export.n`)
+#
+# Compiles declarative `.n` Continuous Quaternionic CAD Spaces & Certificates
+# (`CertRefl`, `CertIdeal`, `CertSOS`, `CertArtinSOS`, `CertReflected`) into
+# standalone, zero-dependency Lean 4.34.1 modules verified by `lean <out.lean>`.
+# ============================================================================
+
+fn lean_prelude_str() {
+  let parts = vec_new();
+  vec_push(parts, "/-\n  Standalone, Zero-Dependency, Zero-Sorry, Zero-Custom-Axiom Lean 4.34.1 Prelude\n  for the Self-Hosted N Continuous Quaternionic CAD Prover (`nc export-lean`).\n-/\n\nnamespace NCLean\n\n/-! ## 1. Elementary `Int` Helper Lemmas -/\n\ntheorem int_sq_nonneg (a : Int) : 0 <= a * a := by\n  cases Int.le_total 0 a with\n  | inl h => exact Int.mul_nonneg h h\n  | inr h =>\n    have hneg : 0 <= -a := by\n      have hsub : 0 <= 0 - a := Int.sub_nonneg.mpr h\n      rwa [Int.zero_sub] at hsub\n    have hmul : 0 <= (-a) * (-a) := Int.mul_nonneg hneg hneg\n    rwa [Int.neg_mul, Int.mul_neg, Int.neg_neg] at hmul\n\ntheorem int_eq_of_mul_eq_mul_right {a b c : Int} (hc : Ne c 0) (h : a * c = b * c) : a = b := by\n  have hsub : (a - b) * c = 0 := by\n    rw [Int.sub_mul, h, Int.sub_self]\n  cases Int.mul_eq_zero.mp hsub with\n  | inl hab => exact Int.sub_eq_zero.mp hab\n  | inr hcz => exact absurd hcz hc\n\ntheorem int_eq_zero_of_nonneg_add_eq_zero {a b : Int} (ha : 0 <= a) (hb : 0 <= b) (hab : a + b = 0) :\n    a = 0 /\\ b = 0 := by\n  have hle_a : a <= 0 := by\n    have h1 : a + 0 <= a + b := Int.add_le_add (Int.le_refl a) hb\n    rw [Int.add_zero, hab] at h1\n    exact h1\n  have haz : a = 0 := Int.le_antisymm hle_a ha\n  subst haz\n  rw [Int.zero_add] at hab\n");
+  vec_push(parts, "  exact (And.intro (rfl) (hab))\n\ntheorem int_sq_eq_zero_iff (a : Int) : a * a = 0 <-> a = 0 := by\n  constructor\n  . intro h\n    cases Int.mul_eq_zero.mp h with\n    | inl ha => exact ha\n    | inr ha => exact ha\n  . intro h\n    rw [h, Int.mul_zero]\n\n/-! ## 2. Exact Constructive Rationals (`QRat`) -/\n\nstructure QRat where\n  num : Int\n  denPred : Nat\n  deriving Repr, DecidableEq\n\nnamespace QRat\n\ndef den (a : QRat) : Int := Int.ofNat (a.denPred + 1)\n\ntheorem den_pos (a : QRat) : 0 < a.den :=\n  Int.ofNat_lt.mpr (Nat.zero_lt_succ a.denPred)\n\ntheorem den_ne_zero (a : QRat) : Ne a.den 0 :=\n  Int.ne_of_gt a.den_pos\n\ntheorem den_nonneg (a : QRat) : 0 <= a.den :=\n  Int.le_of_lt a.den_pos\n\ndef ofInt (n : Int) : QRat := (QRat.mk (n) (0))\ndef rat (n : Int) (d : Nat) : QRat := (QRat.mk (n) (d - 1))\ndef neg (a : QRat) : QRat := (QRat.mk (-a.num) (a.denPred))\n\n");
+  vec_push(parts, "def mulDenPred (d1 d2 : Nat) : Nat := d1 * d2 + d1 + d2\n\ntheorem mulDenPred_den (d1 d2 : Nat) :\n    Int.ofNat (mulDenPred d1 d2 + 1) = Int.ofNat (d1 + 1) * Int.ofNat (d2 + 1) := by\n  change Int.ofNat (d1 * d2 + d1 + d2 + 1) = Int.ofNat ((d1 + 1) * (d2 + 1))\n  congr 1\n  have h1 : (d1 + 1) * (d2 + 1) = d1 * (d2 + 1) + 1 * (d2 + 1) := Nat.right_distrib d1 1 (d2 + 1)\n  have h2 : d1 * (d2 + 1) = d1 * d2 + d1 * 1 := Nat.left_distrib d1 d2 1\n  rw [Nat.mul_one] at h2\n  rw [Nat.one_mul] at h1\n  rw [h1, h2, <- Nat.add_assoc]\n\ndef add (a b : QRat) : QRat :=\n  (QRat.mk (a.num * b.den + b.num * a.den) (mulDenPred a.denPred b.denPred))\n\ndef sub (a b : QRat) : QRat := add a (neg b)\n\ndef mul (a b : QRat) : QRat :=\n  (QRat.mk (a.num * b.num) (mulDenPred a.denPred b.denPred))\n\ndef divDenPred (a : QRat) (dp : Nat) : QRat :=\n  (QRat.mk (a.num) (mulDenPred a.denPred dp))\n\ndef divNat (a : QRat) (d : Nat) : QRat :=\n  divDenPred a (d - 1)\n\ndef scaleRat (n : Int) (d : Nat) (a : QRat) : QRat :=\n  mul (rat n d) a\n\ndef pow (a : QRat) : Nat -> QRat\n  | 0 => ofInt 1\n  | k + 1 => mul a (pow a k)\n\ndef Eqv (a b : QRat) : Prop := a.num * b.den = b.num * a.den\ndef Le (a b : QRat) : Prop := a.num * b.den <= b.num * a.den\n");
+  vec_push(parts, "\nend QRat\n\ninstance : Add QRat := { add := QRat.add }\ninstance : Sub QRat := { sub := QRat.sub }\ninstance : Neg QRat := { neg := QRat.neg }\ninstance : Mul QRat := { mul := QRat.mul }\ninstance : HPow QRat Nat QRat := { hPow := QRat.pow }\ninstance : HDiv QRat Nat QRat := { hDiv := QRat.divNat }\ninstance (n : Nat) : OfNat QRat n := { ofNat := QRat.ofInt (Int.ofNat n) }\ninstance : HasEquiv QRat := { Equiv := QRat.Eqv }\ninfix:50 \" === \" => HasEquiv.Equiv\ninstance : LE QRat := { le := QRat.Le }\n\nnamespace QRat\n\n@[simp] theorem ofInt_num (n : Int) : (ofInt n).num = n := rfl\n@[simp] theorem ofInt_den (n : Int) : (ofInt n).den = 1 := rfl\n@[simp] theorem zero_num : (0 : QRat).num = 0 := rfl\n@[simp] theorem zero_den : (0 : QRat).den = 1 := rfl\n@[simp] theorem one_num : (1 : QRat).num = 1 := rfl\n@[simp] theorem one_den : (1 : QRat).den = 1 := rfl\n@[simp] theorem neg_num (a : QRat) : (-a).num = -a.num := rfl\n@[simp] theorem neg_den (a : QRat) : (-a).den = a.den := rfl\n@[simp] theorem add_num (a b : QRat) : (a + b).num = a.num * b.den + b.num * a.den := rfl\n@[simp] theorem add_den (a b : QRat) : (a + b).den = a.den * b.den :=\n  mulDenPred_den a.denPred b.denPred\n@[simp] theorem mul_num (a b : QRat) : (a * b).num = a.num * b.num := rfl\n@[simp] theorem mul_den (a b : QRat) : (a * b).den = a.den * b.den :=\n  mulDenPred_den a.denPred b.denPred\n@[simp] theorem divDenPred_num (a : QRat) (dp : Nat) : (divDenPred a dp).num = a.num := rfl\n@[simp] theorem divDenPred_den (a : QRat) (dp : Nat) :\n    (divDenPred a dp).den = a.den * Int.ofNat (dp + 1) :=\n  mulDenPred_den a.denPred dp\n\n");
+  vec_push(parts, "theorem eqv_refl (a : QRat) : a === a := rfl\ntheorem eqv_symm {a b : QRat} (h : a === b) : b === a := h.symm\n\ntheorem eqv_trans {a b c : QRat} (hab : a === b) (hbc : b === c) : a === c := by\n  apply int_eq_of_mul_eq_mul_right b.den_ne_zero\n  have h1 : a.num * c.den * b.den = (a.num * b.den) * c.den := by ac_rfl\n  have h2 : c.num * a.den * b.den = (b.num * c.den) * a.den := by rw [hbc]; ac_rfl\n  rw [h1, hab, h2]; ac_rfl\n\ntheorem eqv_zero_iff (a : QRat) : a === (0 : QRat) <-> a.num = 0 := by\n  change a.num * 1 = 0 * a.den <-> a.num = 0\n  rw [Int.mul_one, Int.zero_mul]\n\ntheorem neg_congr {a b : QRat} (h : a === b) : -a === -b := by\n  change (-a.num) * b.den = (-b.num) * a.den\n  rw [Int.neg_mul, Int.neg_mul, h]\n\ntheorem add_congr {a1 a2 b1 b2 : QRat} (ha : a1 === a2) (hb : b1 === b2) : a1 + b1 === a2 + b2 := by\n  change (a1.num * b1.den + b1.num * a1.den) * (a2 + b2).den =\n         (a2.num * b2.den + b2.num * a2.den) * (a1 + b1).den\n  rw [add_den, add_den, Int.add_mul, Int.add_mul]\n  have h1 : a1.num * b1.den * (a2.den * b2.den) = (a1.num * a2.den) * (b1.den * b2.den) := by ac_rfl\n  have h2 : a2.num * b2.den * (a1.den * b1.den) = (a1.num * a2.den) * (b1.den * b2.den) := by rw [ha]; ac_rfl\n  have h3 : b1.num * a1.den * (a2.den * b2.den) = (b1.num * b2.den) * (a1.den * a2.den) := by ac_rfl\n  have h4 : b2.num * a2.den * (a1.den * b1.den) = (b1.num * b2.den) * (a1.den * a2.den) := by rw [hb]; ac_rfl\n  rw [h1, h2, h3, h4]\n\ntheorem sub_congr {a1 a2 b1 b2 : QRat} (ha : a1 === a2) (hb : b1 === b2) : a1 - b1 === a2 - b2 :=\n  add_congr ha (neg_congr hb)\n\ntheorem mul_congr {a1 a2 b1 b2 : QRat} (ha : a1 === a2) (hb : b1 === b2) : a1 * b1 === a2 * b2 := by\n  change (a1.num * b1.num) * (a2 * b2).den = (a2.num * b2.num) * (a1 * b1).den\n  rw [mul_den, mul_den]\n  have h1 : a1.num * b1.num * (a2.den * b2.den) = (a1.num * a2.den) * (b1.num * b2.den) := by ac_rfl\n  have h2 : a2.num * b2.num * (a1.den * b1.den) = (a2.num * a1.den) * (b2.num * b1.den) := by ac_rfl\n");
+  vec_push(parts, "  rw [h1, h2, ha, hb]\n\ntheorem divDenPred_congr {a b : QRat} (dp : Nat) (h : a === b) :\n    divDenPred a dp === divDenPred b dp := by\n  change a.num * (divDenPred b dp).den = b.num * (divDenPred a dp).den\n  rw [divDenPred_den, divDenPred_den]\n  have h1 : a.num * (b.den * Int.ofNat (dp + 1)) = (a.num * b.den) * Int.ofNat (dp + 1) := by ac_rfl\n  have h2 : b.num * (a.den * Int.ofNat (dp + 1)) = (b.num * a.den) * Int.ofNat (dp + 1) := by ac_rfl\n  rw [h1, h2, h]\n\ntheorem divNat_congr {a b : QRat} (d : Nat) (h : a === b) : a / d === b / d :=\n  divDenPred_congr (d - 1) h\n\ntheorem pow_congr {a b : QRat} (h : a === b) : forall k : Nat, a ^ k === b ^ k\n  | 0 => eqv_refl _\n  | k + 1 => mul_congr h (pow_congr h k)\n\ntheorem le_congr {a1 a2 b1 b2 : QRat} (ha : a1 === a2) (hb : b1 === b2) (h : a1 <= b1) : a2 <= b2 := by\n  change a2.num * b2.den <= b2.num * a2.den\n  have hpos : 0 < a1.den * b1.den := Int.mul_pos a1.den_pos b1.den_pos\n  have hmul : (a1.num * b1.den) * (a2.den * b2.den) <= (b1.num * a1.den) * (a2.den * b2.den) :=\n    Int.mul_le_mul_of_nonneg_right h (Int.mul_nonneg a2.den_nonneg b2.den_nonneg)\n  have hl : (a1.num * b1.den) * (a2.den * b2.den) = (a1.den * b1.den) * (a2.num * b2.den) := by\n    have t1 : (a1.num * b1.den) * (a2.den * b2.den) = (a1.num * a2.den) * (b1.den * b2.den) := by ac_rfl\n    rw [t1, ha]; ac_rfl\n  have hr : (b1.num * a1.den) * (a2.den * b2.den) = (a1.den * b1.den) * (b2.num * a2.den) := by\n    have t2 : (b1.num * a1.den) * (a2.den * b2.den) = (b1.num * b2.den) * (a1.den * a2.den) := by ac_rfl\n    rw [t2, hb]; ac_rfl\n  rw [hl, hr] at hmul\n  have hsub : 0 <= (a1.den * b1.den) * (b2.num * a2.den - a2.num * b2.den) := by\n    rw [Int.mul_sub]\n    exact Int.sub_nonneg.mpr hmul\n  exact Int.sub_nonneg.mp (Int.nonneg_of_mul_nonneg_right hsub hpos)\n\ntheorem add_comm (a b : QRat) : a + b === b + a := by\n");
+  vec_push(parts, "  change (a.num * b.den + b.num * a.den) * (b + a).den =\n         (b.num * a.den + a.num * b.den) * (a + b).den\n  rw [add_den, add_den, Int.add_comm (a.num * b.den)]\n  have h : b.den * a.den = a.den * b.den := Int.mul_comm _ _\n  rw [h]\n\ntheorem add_assoc (a b c : QRat) : (a + b) + c === a + (b + c) := by\n  change ((a.num * b.den + b.num * a.den) * c.den + c.num * (a + b).den) * (a + (b + c)).den =\n         (a.num * (b + c).den + (b.num * c.den + c.num * b.den) * a.den) * ((a + b) + c).den\n  simp only [add_den, Int.add_mul]\n  ac_rfl\n\ntheorem zero_add (a : QRat) : (0 : QRat) + a === a := by\n  change (0 * a.den + a.num * 1) * a.den = a.num * ((0 : QRat) + a).den\n  rw [add_den, zero_den, Int.zero_mul, Int.zero_add, Int.mul_one, Int.one_mul]\n\ntheorem add_zero (a : QRat) : a + (0 : QRat) === a :=\n  eqv_trans (add_comm a 0) (zero_add a)\n\ntheorem mul_comm (a b : QRat) : a * b === b * a := by\n  change (a.num * b.num) * (b * a).den = (b.num * a.num) * (a * b).den\n  rw [mul_den, mul_den]; ac_rfl\n\ntheorem mul_assoc (a b c : QRat) : (a * b) * c === a * (b * c) := by\n  change (a.num * b.num * c.num) * (a * (b * c)).den =\n         (a.num * (b.num * c.num)) * ((a * b) * c).den\n  rw [mul_den, mul_den, mul_den, mul_den]; ac_rfl\n\ntheorem one_mul (a : QRat) : (1 : QRat) * a === a := by\n  change (1 * a.num) * a.den = a.num * ((1 : QRat) * a).den\n  rw [mul_den, one_den, Int.one_mul, Int.one_mul]\n\ntheorem mul_one (a : QRat) : a * (1 : QRat) === a :=\n  eqv_trans (mul_comm a 1) (one_mul a)\n\n");
+  vec_push(parts, "theorem zero_mul (a : QRat) : (0 : QRat) * a === 0 := by\n  change (0 * a.num) * 1 = 0 * ((0 : QRat) * a).den\n  rw [Int.zero_mul, Int.zero_mul, Int.zero_mul]\n\ntheorem mul_zero (a : QRat) : a * (0 : QRat) === 0 :=\n  eqv_trans (mul_comm a 0) (zero_mul a)\n\ntheorem mul_add (a b c : QRat) : a * (b + c) === a * b + a * c := by\n  change (a.num * (b.num * c.den + c.num * b.den)) * (a * b + a * c).den =\n         ((a.num * b.num) * (a * c).den + (a.num * c.num) * (a * b).den) * (a * (b + c)).den\n  rw [add_den, mul_den, mul_den, mul_den, add_den]\n  simp only [Int.mul_add, Int.add_mul]\n  ac_rfl\n\ntheorem add_mul (a b c : QRat) : (a + b) * c === a * c + b * c :=\n  eqv_trans (mul_comm (a + b) c)\n    (eqv_trans (mul_add c a b) (add_congr (mul_comm c a) (mul_comm c b)))\n\ntheorem neg_add_distrib (a b : QRat) : -(a + b) === -a + -b := by\n  change (-(a.num * b.den + b.num * a.den)) * (-a + -b).den =\n         ((-a.num) * b.den + (-b.num) * a.den) * (a + b).den\n  rw [add_den, add_den, neg_den, neg_den, Int.neg_add, Int.neg_mul, Int.neg_mul]\n\ntheorem ofInt_add (m n : Int) : ofInt (m + n) === ofInt m + ofInt n := by\n  change (m + n) * (ofInt m + ofInt n).den = (m * 1 + n * 1) * 1\n  simp only [add_den, ofInt_den, Int.mul_one]\n\ntheorem ofInt_mul (m n : Int) : ofInt (m * n) === ofInt m * ofInt n := by\n  change (m * n) * (ofInt m * ofInt n).den = (m * n) * 1\n  simp only [mul_den, ofInt_den, Int.mul_one]\n\ntheorem pow_add (x : QRat) : forall a b : Nat, x ^ (a + b) === x ^ a * x ^ b\n  | 0, b => by\n    rw [Nat.zero_add]\n    exact eqv_symm (one_mul (x ^ b))\n");
+  vec_push(parts, "  | a + 1, b => by\n    have h : a + 1 + b = (a + b) + 1 := by omega\n    rw [h]\n    change x * x ^ (a + b) === (x * x ^ a) * x ^ b\n    exact eqv_trans (mul_congr (eqv_refl x) (pow_add x a b)) (eqv_symm (mul_assoc x (x ^ a) (x ^ b)))\n\ntheorem divDenPred_zero (dp : Nat) : divDenPred 0 dp === 0 := by\n  change 0 * 1 = 0 * _\n  rw [Int.zero_mul, Int.zero_mul]\n\ntheorem divDenPred_add_same (a b : QRat) (dp : Nat) :\n    divDenPred (a + b) dp === divDenPred a dp + divDenPred b dp := by\n  change (a.num * b.den + b.num * a.den) * (divDenPred a dp + divDenPred b dp).den =\n         (a.num * (divDenPred b dp).den + b.num * (divDenPred a dp).den) * (divDenPred (a + b) dp).den\n  simp only [add_den, divDenPred_den, Int.add_mul]\n  ac_rfl\n\ntheorem divDenPred_add_gen (a b : QRat) (dp dq : Nat) :\n    divDenPred (ofInt (Int.ofNat (dq + 1)) * a + ofInt (Int.ofNat (dp + 1)) * b) (mulDenPred dp dq) ===\n      divDenPred a dp + divDenPred b dq := by\n  change (ofInt (Int.ofNat (dq + 1)) * a + ofInt (Int.ofNat (dp + 1)) * b).num *\n           (divDenPred a dp + divDenPred b dq).den =\n         (divDenPred a dp + divDenPred b dq).num *\n           (divDenPred (ofInt (Int.ofNat (dq + 1)) * a + ofInt (Int.ofNat (dp + 1)) * b) (mulDenPred dp dq)).den\n  simp only [add_num, mul_num, divDenPred_num, ofInt_num, add_den, mul_den, divDenPred_den,\n             ofInt_den, mulDenPred_den, Int.add_mul, Int.one_mul]\n  ac_rfl\n\ntheorem divDenPred_mul (a b : QRat) (dp dq : Nat) :\n    divDenPred (a * b) (mulDenPred dp dq) === divDenPred a dp * divDenPred b dq := by\n  change (a.num * b.num) * (divDenPred a dp * divDenPred b dq).den =\n         (a.num * b.num) * (divDenPred (a * b) (mulDenPred dp dq)).den\n  rw [mul_den, divDenPred_den, divDenPred_den, divDenPred_den, mul_den, mulDenPred_den]\n  ac_rfl\n\n");
+  vec_push(parts, "theorem divDenPred_divDenPred (a : QRat) (dp dq : Nat) :\n    divDenPred a (mulDenPred dp dq) === divDenPred (divDenPred a dp) dq := by\n  change a.num * (divDenPred (divDenPred a dp) dq).den = a.num * (divDenPred a (mulDenPred dp dq)).den\n  rw [divDenPred_den, divDenPred_den, divDenPred_den, mulDenPred_den]\n  ac_rfl\n\ntheorem eqv_of_sub_eqv_zero {a b : QRat} (h : a - b === 0) : a === b := by\n  have hz : (a - b).num = 0 := (eqv_zero_iff (a - b)).mp h\n  change a.num * b.den = b.num * a.den\n  have h1 : a.num * b.den + (-b.num) * a.den = 0 := hz\n  rw [Int.neg_mul] at h1\n  exact Int.sub_eq_zero.mp h1\n\ntheorem sub_eqv_zero_of_eqv {a b : QRat} (h : a === b) : a - b === 0 := by\n  rw [eqv_zero_iff]\n  change a.num * b.den + (-b.num) * a.den = 0\n  rw [Int.neg_mul]\n  exact Int.sub_eq_zero.mpr h\n\ntheorem le_of_sub_nonneg {a b : QRat} (h : (0 : QRat) <= a - b) : b <= a := by\n  change b.num * a.den <= a.num * b.den\n  have h1 : 0 * (a - b).den <= (a.num * b.den + (-b.num) * a.den) * 1 := h\n  rw [Int.zero_mul, Int.mul_one, Int.neg_mul] at h1\n  exact Int.sub_nonneg.mp h1\n\ntheorem sub_nonneg_of_le {a b : QRat} (h : b <= a) : (0 : QRat) <= a - b := by\n  change 0 * (a - b).den <= (a.num * b.den + (-b.num) * a.den) * 1\n  rw [Int.zero_mul, Int.mul_one, Int.neg_mul]\n  exact Int.sub_nonneg.mpr h\n\ntheorem nonneg_iff_num_nonneg (a : QRat) : (0 : QRat) <= a <-> 0 <= a.num := by\n  change 0 * a.den <= a.num * 1 <-> 0 <= a.num\n  rw [Int.zero_mul, Int.mul_one]\n\ntheorem add_nonneg {a b : QRat} (ha : (0 : QRat) <= a) (hb : (0 : QRat) <= b) :\n");
+  vec_push(parts, "    (0 : QRat) <= a + b := by\n  rw [nonneg_iff_num_nonneg] at *\n  exact Int.add_nonneg (Int.mul_nonneg ha b.den_nonneg) (Int.mul_nonneg hb a.den_nonneg)\n\ntheorem mul_nonneg {a b : QRat} (ha : (0 : QRat) <= a) (hb : (0 : QRat) <= b) :\n    (0 : QRat) <= a * b := by\n  rw [nonneg_iff_num_nonneg] at *\n  exact Int.mul_nonneg ha hb\n\ntheorem sq_nonneg (a : QRat) : (0 : QRat) <= a * a := by\n  rw [nonneg_iff_num_nonneg]\n  exact int_sq_nonneg a.num\n\ntheorem rat_nonneg {n : Int} (d : Nat) (hn : 0 <= n) : (0 : QRat) <= rat n d := by\n  rw [nonneg_iff_num_nonneg]\n  exact hn\n\ntheorem artin_cancel {d g : QRat} (hd : 0 < d.num) (hdg : (0 : QRat) <= d * g) :\n    (0 : QRat) <= g := by\n  rw [nonneg_iff_num_nonneg] at *\n  exact Int.nonneg_of_mul_nonneg_right hdg hd\n\ntheorem add_nonneg_eq_zero {a b : QRat} (ha : (0 : QRat) <= a) (hb : (0 : QRat) <= b)\n    (hab : a + b === 0) : a === 0 /\\ b === 0 := by\n  rw [nonneg_iff_num_nonneg] at ha hb\n  have hz : a.num * b.den + b.num * a.den = 0 := (eqv_zero_iff (a + b)).mp hab\n  have hpair := int_eq_zero_of_nonneg_add_eq_zero (Int.mul_nonneg ha b.den_nonneg) (Int.mul_nonneg hb a.den_nonneg) hz\n  have h1 := hpair.1\n  have h2 := hpair.2\n  constructor\n  . rw [eqv_zero_iff]\n    cases Int.mul_eq_zero.mp h1 with\n    | inl h => exact h\n    | inr h => exact absurd h b.den_ne_zero\n  . rw [eqv_zero_iff]\n");
+  vec_push(parts, "    cases Int.mul_eq_zero.mp h2 with\n    | inl h => exact h\n    | inr h => exact absurd h a.den_ne_zero\n\ntheorem pos_mul_sq_eq_zero {w s : QRat} (hw : 0 < w.num) (h : w * (s * s) === 0) : s === 0 := by\n  rw [eqv_zero_iff] at *\n  have hz : w.num * (s.num * s.num) = 0 := h\n  cases Int.mul_eq_zero.mp hz with\n  | inl hw0 => exact absurd hw0 (Int.ne_of_gt hw)\n  | inr hs2 => exact (int_sq_eq_zero_iff s.num).mp hs2\n\nend QRat\n\n/-! ## 3. Sparse Multivariate Integer Polynomials (`IntPoly`) & `QPoly` -/\n\nabbrev Mono := List (Prod Nat (Nat))\n\ndef monoLexCmp : Mono -> Mono -> Ordering\n  | [], [] => .eq\n  | _ :: _, [] => .gt\n  | [], _ :: _ => .lt\n  | (v1, e1) :: r1, (v2, e2) :: r2 =>\n    if v1 < v2 then .gt\n    else if v2 < v1 then .lt\n    else if e1 < e2 then .lt\n    else if e2 < e1 then .gt\n    else monoLexCmp r1 r2\n\ntheorem monoLexCmp_eq : forall (m1 m2 : Mono), monoLexCmp m1 m2 = .eq -> m1 = m2\n  | [], [], _ => rfl\n  | _ :: _, [], h => nomatch h\n  | [], _ :: _, h => nomatch h\n  | (v1, e1) :: r1, (v2, e2) :: r2, h => by\n    unfold monoLexCmp at h\n    split at h\n");
+  vec_push(parts, "    . nomatch h\n    . split at h\n      . nomatch h\n      . split at h\n        . nomatch h\n        . split at h\n          . nomatch h\n          . rename_i hv1 hv2 he1 he2\n            have hv : v1 = v2 := Nat.le_antisymm (Nat.not_lt.mp hv2) (Nat.not_lt.mp hv1)\n            have he : e1 = e2 := Nat.le_antisymm (Nat.not_lt.mp he2) (Nat.not_lt.mp he1)\n            subst hv; subst he\n            rw [monoLexCmp_eq r1 r2 h]\n\ndef evalMono (vars : Nat -> QRat) : Mono -> QRat\n  | [] => 1\n  | (v, e) :: rest => (vars v ^ e) * evalMono vars rest\n\ndef monoMulStep (v1 e1 : Nat) (r1 : Mono) (recR1 : Mono -> Mono) : Mono -> Mono\n  | [] => (v1, e1) :: r1\n  | (v2, e2) :: r2 =>\n    if v1 < v2 then\n      (v1, e1) :: recR1 ((v2, e2) :: r2)\n    else if v2 < v1 then\n      (v2, e2) :: monoMulStep v1 e1 r1 recR1 r2\n    else\n      (v1, e1 + e2) :: recR1 r2\n\ndef monoMul : Mono -> Mono -> Mono\n  | [], m2 => m2\n  | (v1, e1) :: r1, m2 => monoMulStep v1 e1 r1 (monoMul r1) m2\n\ntheorem monoMul_sound (vars : Nat -> QRat) :\n    forall (m1 m2 : Mono), evalMono vars (monoMul m1 m2) === evalMono vars m1 * evalMono vars m2\n  | [], m2 => QRat.eqv_symm (QRat.one_mul (evalMono vars m2))\n  | (v1, e1) :: r1, m2 => by\n");
+  vec_push(parts, "    induction m2 with\n    | nil =>\n      exact QRat.eqv_symm (QRat.mul_one (evalMono vars ((v1, e1) :: r1)))\n    | cons hd2 r2 ih2 =>\n      cases hd2 with | mk v2 e2 =>\n      unfold monoMul monoMulStep\n      split\n      . have ih1 := monoMul_sound vars r1 ((v2, e2) :: r2)\n        change (vars v1 ^ e1) * evalMono vars (monoMul r1 ((v2, e2) :: r2)) ===\n               ((vars v1 ^ e1) * evalMono vars r1) * evalMono vars ((v2, e2) :: r2)\n        exact QRat.eqv_trans (QRat.mul_congr (QRat.eqv_refl _) ih1)\n          (QRat.eqv_symm (QRat.mul_assoc _ _ _))\n      . split\n        . change (vars v2 ^ e2) * evalMono vars (monoMul ((v1, e1) :: r1) r2) ===\n                 evalMono vars ((v1, e1) :: r1) * ((vars v2 ^ e2) * evalMono vars r2)\n          have s1 := QRat.mul_congr (QRat.eqv_refl (vars v2 ^ e2)) ih2\n          have s2 : (vars v2 ^ e2) * (evalMono vars ((v1, e1) :: r1) * evalMono vars r2) ===\n                    evalMono vars ((v1, e1) :: r1) * ((vars v2 ^ e2) * evalMono vars r2) :=\n            QRat.eqv_trans (QRat.eqv_symm (QRat.mul_assoc _ _ _))\n              (QRat.eqv_trans (QRat.mul_congr (QRat.mul_comm _ _) (QRat.eqv_refl _))\n                (QRat.mul_assoc _ _ _))\n          exact QRat.eqv_trans s1 s2\n        . rename_i h1 h2\n          have hv : v1 = v2 := Nat.le_antisymm (Nat.not_lt.mp h2) (Nat.not_lt.mp h1)\n          subst hv\n          have ih1 := monoMul_sound vars r1 r2\n          change (vars v1 ^ (e1 + e2)) * evalMono vars (monoMul r1 r2) ===\n                 ((vars v1 ^ e1) * evalMono vars r1) * ((vars v1 ^ e2) * evalMono vars r2)\n          have sp := QRat.mul_congr (QRat.pow_add (vars v1) e1 e2) ih1\n          have rearr : ((vars v1 ^ e1) * (vars v1 ^ e2)) * (evalMono vars r1 * evalMono vars r2) ===\n                       ((vars v1 ^ e1) * evalMono vars r1) * ((vars v1 ^ e2) * evalMono vars r2) := by\n            apply QRat.eqv_trans (QRat.mul_assoc (vars v1 ^ e1) (vars v1 ^ e2) _)\n            apply QRat.eqv_symm\n            apply QRat.eqv_trans (QRat.mul_assoc (vars v1 ^ e1) (evalMono vars r1) _)\n            apply QRat.mul_congr (QRat.eqv_refl _)\n");
+  vec_push(parts, "            apply QRat.eqv_trans (QRat.eqv_symm (QRat.mul_assoc _ _ _))\n            apply QRat.eqv_trans (QRat.mul_congr (QRat.mul_comm _ _) (QRat.eqv_refl _))\n            exact QRat.mul_assoc _ _ _\n          exact QRat.eqv_trans sp rearr\n\nabbrev IntPoly := List (Prod Mono (Int))\n\ndef evalTerm (vars : Nat -> QRat) (mc : Prod Mono (Int)) : QRat :=\n  QRat.ofInt mc.2 * evalMono vars mc.1\n\ndef evalIntPoly (vars : Nat -> QRat) : IntPoly -> QRat\n  | [] => 0\n  | t :: rest => evalTerm vars t + evalIntPoly vars rest\n\ndef ipAddStep (m1 : Mono) (c1 : Int) (r1 : IntPoly) (recR1 : IntPoly -> IntPoly) : IntPoly -> IntPoly\n  | [] => (m1, c1) :: r1\n  | (m2, c2) :: r2 =>\n    match monoLexCmp m1 m2 with\n    | .eq =>\n      let s := c1 + c2\n      if s = 0 then recR1 r2 else (m1, s) :: recR1 r2\n    | .lt => (m2, c2) :: ipAddStep m1 c1 r1 recR1 r2\n    | .gt => (m1, c1) :: recR1 ((m2, c2) :: r2)\n\ndef ipAdd : IntPoly -> IntPoly -> IntPoly\n  | [], p2 => p2\n  | (m1, c1) :: r1, p2 => ipAddStep m1 c1 r1 (ipAdd r1) p2\n\ntheorem ipAdd_sound (vars : Nat -> QRat) :\n    forall (p1 p2 : IntPoly), evalIntPoly vars (ipAdd p1 p2) === evalIntPoly vars p1 + evalIntPoly vars p2\n  | [], p2 => QRat.eqv_symm (QRat.zero_add _)\n  | (m1, c1) :: r1, p2 => by\n    induction p2 with\n    | nil => exact QRat.eqv_symm (QRat.add_zero _)\n    | cons hd2 r2 ih2 =>\n");
+  vec_push(parts, "      cases hd2 with | mk m2 c2 =>\n      unfold ipAdd ipAddStep\n      split\n      . rename_i hcmp\n        have hm : m1 = m2 := monoLexCmp_eq m1 m2 hcmp\n        subst hm\n        have ih1 := ipAdd_sound vars r1 r2\n        have hcomb : QRat.ofInt (c1 + c2) * evalMono vars m1 ===\n                     evalTerm vars (m1, c1) + evalTerm vars (m1, c2) :=\n          QRat.eqv_trans (QRat.mul_congr (QRat.ofInt_add c1 c2) (QRat.eqv_refl _))\n            (QRat.add_mul _ _ _)\n        have hrearr : (evalTerm vars (m1, c1) + evalTerm vars (m1, c2)) +\n                        (evalIntPoly vars r1 + evalIntPoly vars r2) ===\n                      (evalTerm vars (m1, c1) + evalIntPoly vars r1) +\n                        (evalTerm vars (m1, c2) + evalIntPoly vars r2) := by\n          apply QRat.eqv_trans (QRat.add_assoc _ _ _)\n          apply QRat.eqv_symm\n          apply QRat.eqv_trans (QRat.add_assoc _ _ _)\n          apply QRat.add_congr (QRat.eqv_refl _)\n          apply QRat.eqv_trans (QRat.eqv_symm (QRat.add_assoc _ _ _))\n          apply QRat.eqv_trans (QRat.add_congr (QRat.add_comm _ _) (QRat.eqv_refl _))\n          exact QRat.add_assoc _ _ _\n        dsimp only\n        split\n        . rename_i hs0\n          have hz : QRat.ofInt (c1 + c2) * evalMono vars m1 === 0 := by\n            rw [hs0]; exact QRat.zero_mul _\n          have hsum0 : evalTerm vars (m1, c1) + evalTerm vars (m1, c2) === 0 :=\n            QRat.eqv_trans (QRat.eqv_symm hcomb) hz\n          apply QRat.eqv_trans ih1\n          apply QRat.eqv_trans (QRat.eqv_symm (QRat.zero_add _))\n          exact QRat.eqv_trans (QRat.add_congr (QRat.eqv_symm hsum0) (QRat.eqv_refl _)) hrearr\n        . change evalTerm vars (m1, c1 + c2) + evalIntPoly vars (ipAdd r1 r2) === _\n          exact QRat.eqv_trans (QRat.add_congr hcomb ih1) hrearr\n      . change evalTerm vars (m2, c2) + evalIntPoly vars (ipAdd ((m1, c1) :: r1) r2) ===\n");
+  vec_push(parts, "               evalIntPoly vars ((m1, c1) :: r1) + (evalTerm vars (m2, c2) + evalIntPoly vars r2)\n        apply QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) ih2)\n        apply QRat.eqv_trans (QRat.eqv_symm (QRat.add_assoc _ _ _))\n        apply QRat.eqv_trans (QRat.add_congr (QRat.add_comm _ _) (QRat.eqv_refl _))\n        exact QRat.add_assoc _ _ _\n      . have ih1 := ipAdd_sound vars r1 ((m2, c2) :: r2)\n        change evalTerm vars (m1, c1) + evalIntPoly vars (ipAdd r1 ((m2, c2) :: r2)) ===\n               (evalTerm vars (m1, c1) + evalIntPoly vars r1) + evalIntPoly vars ((m2, c2) :: r2)\n        exact QRat.eqv_trans (QRat.add_congr (QRat.eqv_refl _) ih1)\n          (QRat.eqv_symm (QRat.add_assoc _ _ _))\n\ndef ipNeg : IntPoly -> IntPoly\n  | [] => []\n  | (m, c) :: rest => (m, -c) :: ipNeg rest\n\ntheorem ipNeg_sound (vars : Nat -> QRat) :\n    forall (p : IntPoly), evalIntPoly vars (ipNeg p) === -(evalIntPoly vars p)\n  | [] => QRat.eqv_refl 0\n  | (m, c) :: rest => by\n    have ih := ipNeg_sound vars rest\n    have ht : evalTerm vars (m, -c) === -(evalTerm vars (m, c)) := by\n      change ((-c) * (evalMono vars m).num) * (QRat.ofInt c * evalMono vars m).den =\n             (-(c * (evalMono vars m).num)) * (QRat.ofInt (-c) * evalMono vars m).den\n      rw [QRat.mul_den, QRat.mul_den, QRat.ofInt_den, QRat.ofInt_den, Int.neg_mul]\n    exact QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.neg_add_distrib _ _))\n\ndef ipScaleAux (k : Int) : IntPoly -> IntPoly\n  | [] => []\n  | (m, c) :: rest => (m, k * c) :: ipScaleAux k rest\n\ntheorem ipScaleAux_sound (vars : Nat -> QRat) (k : Int) :\n    forall (p : IntPoly), evalIntPoly vars (ipScaleAux k p) === QRat.ofInt k * evalIntPoly vars p\n  | [] => QRat.eqv_symm (QRat.mul_zero _)\n  | (m, c) :: rest => by\n    have ih := ipScaleAux_sound vars k rest\n");
+  vec_push(parts, "    have ht : evalTerm vars (m, k * c) === QRat.ofInt k * evalTerm vars (m, c) :=\n      QRat.eqv_trans (QRat.mul_congr (QRat.ofInt_mul k c) (QRat.eqv_refl _))\n        (QRat.mul_assoc _ _ _)\n    exact QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.mul_add _ _ _))\n\ndef ipScale (k : Int) (p : IntPoly) : IntPoly :=\n  if k = 0 then [] else ipScaleAux k p\n\ntheorem ipScale_sound (vars : Nat -> QRat) (k : Int) (p : IntPoly) :\n    evalIntPoly vars (ipScale k p) === QRat.ofInt k * evalIntPoly vars p := by\n  unfold ipScale\n  split\n  . rename_i hk; subst hk; exact QRat.eqv_symm (QRat.zero_mul _)\n  . exact ipScaleAux_sound vars k p\n\ndef evalPolyList (vars : Nat -> QRat) : List IntPoly -> QRat\n  | [] => 0\n  | p :: rest => evalIntPoly vars p + evalPolyList vars rest\n\ndef ipMergePairs : List IntPoly -> List IntPoly\n  | [] => []\n  | [p] => [p]\n  | p1 :: p2 :: rest => ipAdd p1 p2 :: ipMergePairs rest\n\ntheorem ipMergePairs_sound (vars : Nat -> QRat) :\n    forall (ps : List IntPoly), evalPolyList vars (ipMergePairs ps) === evalPolyList vars ps\n  | [] => QRat.eqv_refl 0\n  | [_] => QRat.eqv_refl _\n  | p1 :: p2 :: rest =>\n    QRat.eqv_trans (QRat.add_congr (ipAdd_sound vars p1 p2) (ipMergePairs_sound vars rest))\n      (QRat.add_assoc _ _ _)\n\ndef ipSumList : List IntPoly -> IntPoly\n  | [] => []\n  | p :: rest => ipAdd p (ipSumList rest)\n");
+  vec_push(parts, "\ntheorem ipSumList_sound (vars : Nat -> QRat) :\n    forall (ps : List IntPoly), evalIntPoly vars (ipSumList ps) === evalPolyList vars ps\n  | [] => QRat.eqv_refl 0\n  | p :: rest =>\n    QRat.eqv_trans (ipAdd_sound vars p (ipSumList rest))\n      (QRat.add_congr (QRat.eqv_refl _) (ipSumList_sound vars rest))\n\ndef ipMergeAll : Nat -> List IntPoly -> IntPoly\n  | 0, ps => ipSumList ps\n  | _ + 1, [] => []\n  | _ + 1, [p] => p\n  | fuel + 1, p1 :: p2 :: rest => ipMergeAll fuel (ipAdd p1 p2 :: ipMergePairs rest)\n\ntheorem ipMergeAll_sound (vars : Nat -> QRat) :\n    forall (fuel : Nat) (ps : List IntPoly), evalIntPoly vars (ipMergeAll fuel ps) === evalPolyList vars ps\n  | 0, ps => ipSumList_sound vars ps\n  | _ + 1, [] => QRat.eqv_refl 0\n  | _ + 1, [_] => QRat.eqv_symm (QRat.add_zero _)\n  | fuel + 1, p1 :: p2 :: rest =>\n    QRat.eqv_trans (ipMergeAll_sound vars fuel (ipAdd p1 p2 :: ipMergePairs rest))\n      (ipMergePairs_sound vars (p1 :: p2 :: rest))\n\ndef ipMulTermAux (m : Mono) (c : Int) : IntPoly -> IntPoly\n  | [] => []\n  | (m2, c2) :: rest => (monoMul m m2, c * c2) :: ipMulTermAux m c rest\n\ntheorem ipMulTermAux_sound (vars : Nat -> QRat) (m : Mono) (c : Int) :\n    forall (b : IntPoly), evalIntPoly vars (ipMulTermAux m c b) === evalTerm vars (m, c) * evalIntPoly vars b\n  | [] => QRat.eqv_symm (QRat.mul_zero _)\n  | (m2, c2) :: rest => by\n    have ih := ipMulTermAux_sound vars m c rest\n    have ht : evalTerm vars (monoMul m m2, c * c2) === evalTerm vars (m, c) * evalTerm vars (m2, c2) := by\n      have sc := QRat.mul_congr (QRat.ofInt_mul c c2) (monoMul_sound vars m m2)\n      apply QRat.eqv_trans sc\n");
+  vec_push(parts, "      apply QRat.eqv_trans (QRat.mul_assoc (QRat.ofInt c) (QRat.ofInt c2) _)\n      apply QRat.eqv_symm\n      apply QRat.eqv_trans (QRat.mul_assoc (QRat.ofInt c) (evalMono vars m) _)\n      apply QRat.mul_congr (QRat.eqv_refl _)\n      apply QRat.eqv_trans (QRat.eqv_symm (QRat.mul_assoc _ _ _))\n      apply QRat.eqv_trans (QRat.mul_congr (QRat.mul_comm _ _) (QRat.eqv_refl _))\n      exact QRat.mul_assoc _ _ _\n    exact QRat.eqv_trans (QRat.add_congr ht ih) (QRat.eqv_symm (QRat.mul_add _ _ _))\n\ndef ipMulTerm (m : Mono) (c : Int) (b : IntPoly) : IntPoly :=\n  if c = 0 then [] else ipMulTermAux m c b\n\ntheorem ipMulTerm_sound (vars : Nat -> QRat) (m : Mono) (c : Int) (b : IntPoly) :\n    evalIntPoly vars (ipMulTerm m c b) === evalTerm vars (m, c) * evalIntPoly vars b := by\n  unfold ipMulTerm\n  split\n  . rename_i hc; subst hc\n    exact QRat.eqv_symm (QRat.eqv_trans (QRat.mul_congr (QRat.zero_mul _) (QRat.eqv_refl _)) (QRat.zero_mul _))\n  . exact ipMulTermAux_sound vars m c b\n\ndef ipMulRows : IntPoly -> IntPoly -> List IntPoly\n  | [], _ => []\n  | (m, c) :: rest, b => ipMulTerm m c b :: ipMulRows rest b\n\ntheorem ipMulRows_sound (vars : Nat -> QRat) :\n    forall (a b : IntPoly), evalPolyList vars (ipMulRows a b) === evalIntPoly vars a * evalIntPoly vars b\n  | [], _ => QRat.eqv_symm (QRat.zero_mul _)\n  | (m, c) :: rest, b =>\n    QRat.eqv_trans (QRat.add_congr (ipMulTerm_sound vars m c b) (ipMulRows_sound vars rest b))\n      (QRat.eqv_symm (QRat.add_mul _ _ _))\n\ndef ipMul (a b : IntPoly) : IntPoly :=\n  let rows := ipMulRows a b\n  ipMergeAll rows.length rows\n\n");
+  vec_push(parts, "theorem ipMul_sound (vars : Nat -> QRat) (a b : IntPoly) :\n    evalIntPoly vars (ipMul a b) === evalIntPoly vars a * evalIntPoly vars b :=\n  QRat.eqv_trans (ipMergeAll_sound vars _ _) (ipMulRows_sound vars a b)\n\n/-! ## 4. Shared-Denominator Rational Polynomials (`QPoly`) -/\n\nstructure QPoly where\n  denPred : Nat\n  terms : IntPoly\n  deriving DecidableEq\n\nnamespace QPoly\n\ndef eval (vars : Nat -> QRat) (p : QPoly) : QRat :=\n  QRat.divDenPred (evalIntPoly vars p.terms) p.denPred\n\ndef zero : QPoly := (QPoly.mk (0) ([]))\n\ntheorem empty_eval_zero (vars : Nat -> QRat) (dp : Nat) : eval vars (QPoly.mk (dp) ([])) === 0 :=\n  QRat.divDenPred_zero dp\n\ndef constRat (n : Int) (dp : Nat) : QPoly :=\n  if n = 0 then zero else (QPoly.mk (dp) ([([], n)]))\n\ntheorem constRat_sound (vars : Nat -> QRat) (n : Int) (dp : Nat) :\n    eval vars (constRat n dp) === (QRat.mk (n) (dp)) := by\n  unfold constRat\n  split\n  . rename_i hn; subst hn\n    change 0 * Int.ofNat (dp + 1) = 0 * 1\n    rw [Int.zero_mul, Int.zero_mul]\n  . change QRat.divDenPred (QRat.ofInt n * 1 + 0) dp === (QRat.mk (n) (dp))\n    have h1 : QRat.ofInt n * 1 + 0 === QRat.ofInt n :=\n      QRat.eqv_trans (QRat.add_zero _) (QRat.mul_one _)\n    apply QRat.eqv_trans (QRat.divDenPred_congr dp h1)\n");
+  vec_push(parts, "    change n * Int.ofNat (dp + 1) = n * (QRat.divDenPred (QRat.ofInt n) dp).den\n    rw [QRat.divDenPred_den, QRat.ofInt_den, Int.one_mul]\n\ndef var (v : Nat) : QPoly := (QPoly.mk (0) ([([(v, 1)], 1)]))\n\ntheorem var_sound (vars : Nat -> QRat) (v : Nat) :\n    eval vars (var v) === vars v := by\n  change QRat.divDenPred ((1 : QRat) * ((vars v * 1) * 1) + 0) 0 === vars v\n  have h1 : (1 : QRat) * ((vars v * 1) * 1) + 0 === vars v :=\n    QRat.eqv_trans (QRat.add_zero _)\n      (QRat.eqv_trans (QRat.one_mul _)\n        (QRat.eqv_trans (QRat.mul_one _) (QRat.mul_one _)))\n  apply QRat.eqv_trans (QRat.divDenPred_congr 0 h1)\n  change (vars v).num * (vars v).den = (vars v).num * (QRat.divDenPred (vars v) 0).den\n  rw [QRat.divDenPred_den]\n  change (vars v).num * (vars v).den = (vars v).num * ((vars v).den * 1)\n  rw [Int.mul_one]\n\ndef neg (p : QPoly) : QPoly :=\n  if p.terms = [] then zero else (QPoly.mk (p.denPred) (ipNeg p.terms))\n\ntheorem neg_sound (vars : Nat -> QRat) (p : QPoly) :\n    eval vars (neg p) === -(eval vars p) := by\n  unfold neg\n  split\n  . rename_i hp\n    cases p with | mk dp ts =>\n    dsimp only at hp; subst hp\n    exact QRat.eqv_symm (QRat.neg_congr (empty_eval_zero vars dp))\n  . exact QRat.divDenPred_congr p.denPred (ipNeg_sound vars p.terms)\n\ndef add (p q : QPoly) : QPoly :=\n  if p.terms = [] then q\n  else if q.terms = [] then p\n  else if p.denPred = q.denPred then\n");
+  vec_push(parts, "    let ts := ipAdd p.terms q.terms\n    if ts = [] then zero else (QPoly.mk (p.denPred) (ts))\n  else\n    let ts := ipAdd (ipScale (Int.ofNat (q.denPred + 1)) p.terms)\n                    (ipScale (Int.ofNat (p.denPred + 1)) q.terms)\n    if ts = [] then zero else (QPoly.mk (QRat.mulDenPred p.denPred q.denPred) (ts))\n\ntheorem add_sound (vars : Nat -> QRat) (p q : QPoly) :\n    eval vars (add p q) === eval vars p + eval vars q := by\n  unfold add\n  split\n  . rename_i hp\n    cases p with | mk dp ts =>\n    dsimp only at hp; subst hp\n    exact QRat.eqv_symm (QRat.eqv_trans (QRat.add_congr (empty_eval_zero vars dp) rfl) (QRat.zero_add _))\n  . split\n    . rename_i _ hq\n      cases q with | mk dq ts =>\n      dsimp only at hq; subst hq\n      exact QRat.eqv_symm (QRat.eqv_trans (QRat.add_congr rfl (empty_eval_zero vars dq)) (QRat.add_zero _))\n    . split\n      . rename_i _ _ hd\n        dsimp only\n        have hcore : eval vars (QPoly.mk (p.denPred) (ipAdd p.terms q.terms)) === eval vars p + eval vars q := by\n          cases p with | mk dp pts =>\n          cases q with | mk dq qts =>\n          dsimp only at hd |-\n          subst hd\n          exact QRat.eqv_trans\n            (QRat.divDenPred_congr dp (ipAdd_sound vars pts qts))\n            (QRat.divDenPred_add_same (evalIntPoly vars pts) (evalIntPoly vars qts) dp)\n        split\n        . rename_i hts\n          apply QRat.eqv_trans (QRat.eqv_symm (empty_eval_zero vars p.denPred))\n          rw [<- hts]\n");
+  vec_push(parts, "          exact hcore\n        . exact hcore\n      . dsimp only\n        have hcore : eval vars (QPoly.mk (QRat.mulDenPred p.denPred q.denPred) (ipAdd (ipScale (Int.ofNat (q.denPred + 1)) p.terms)\n                                      (ipScale (Int.ofNat (p.denPred + 1)) q.terms))) ===\n                     eval vars p + eval vars q := by\n          unfold eval; dsimp only\n          have s1 := ipAdd_sound vars\n            (ipScale (Int.ofNat (q.denPred + 1)) p.terms)\n            (ipScale (Int.ofNat (p.denPred + 1)) q.terms)\n          have s2 := QRat.add_congr\n            (ipScale_sound vars (Int.ofNat (q.denPred + 1)) p.terms)\n            (ipScale_sound vars (Int.ofNat (p.denPred + 1)) q.terms)\n          exact QRat.eqv_trans\n            (QRat.divDenPred_congr _ (QRat.eqv_trans s1 s2))\n            (QRat.divDenPred_add_gen _ _ _ _)\n        split\n        . rename_i hts\n          apply QRat.eqv_trans (QRat.eqv_symm (empty_eval_zero vars (QRat.mulDenPred p.denPred q.denPred)))\n          rw [<- hts]\n          exact hcore\n        . exact hcore\n\ndef sub (p q : QPoly) : QPoly := add p (neg q)\n\ntheorem sub_sound (vars : Nat -> QRat) (p q : QPoly) :\n    eval vars (sub p q) === eval vars p - eval vars q :=\n  QRat.eqv_trans (add_sound vars p (neg q)) (QRat.add_congr (QRat.eqv_refl _) (neg_sound vars q))\n\ndef mul (p q : QPoly) : QPoly :=\n  if p.terms = [] then zero\n  else if q.terms = [] then zero\n  else (QPoly.mk (QRat.mulDenPred p.denPred q.denPred) (ipMul p.terms q.terms))\n\ntheorem mul_sound (vars : Nat -> QRat) (p q : QPoly) :\n");
+  vec_push(parts, "    eval vars (mul p q) === eval vars p * eval vars q := by\n  unfold mul\n  split\n  . rename_i hp\n    cases p with | mk dp ts =>\n    dsimp only at hp; subst hp\n    exact QRat.eqv_symm (QRat.eqv_trans (QRat.mul_congr (empty_eval_zero vars dp) rfl) (QRat.zero_mul _))\n  . split\n    . rename_i _ hq\n      cases q with | mk dq ts =>\n      dsimp only at hq; subst hq\n      exact QRat.eqv_symm (QRat.eqv_trans (QRat.mul_congr rfl (empty_eval_zero vars dq)) (QRat.mul_zero _))\n    . exact QRat.eqv_trans\n        (QRat.divDenPred_congr _ (ipMul_sound vars p.terms q.terms))\n        (QRat.divDenPred_mul _ _ _ _)\n\ndef divNat (p : QPoly) (d : Nat) : QPoly :=\n  if p.terms = [] then zero else (QPoly.mk (QRat.mulDenPred p.denPred (d - 1)) (p.terms))\n\ntheorem divNat_sound (vars : Nat -> QRat) (p : QPoly) (d : Nat) :\n    eval vars (divNat p d) === eval vars p / d := by\n  unfold divNat\n  split\n  . rename_i hp\n    cases p with | mk dp ts =>\n    dsimp only at hp; subst hp\n    exact QRat.eqv_symm (QRat.eqv_trans (QRat.divNat_congr d (empty_eval_zero vars dp))\n      (QRat.divDenPred_zero (d - 1)))\n  . exact QRat.divDenPred_divDenPred (evalIntPoly vars p.terms) p.denPred (d - 1)\n\ndef pow (p : QPoly) : Nat -> QPoly\n  | 0 => constRat 1 0\n  | k + 1 => mul p (pow p k)\n\ntheorem pow_sound (vars : Nat -> QRat) (p : QPoly) :\n");
+  vec_push(parts, "    forall k : Nat, eval vars (pow p k) === eval vars p ^ k\n  | 0 => constRat_sound vars 1 0\n  | k + 1 => QRat.eqv_trans (mul_sound vars p (pow p k))\n               (QRat.mul_congr (QRat.eqv_refl _) (pow_sound vars p k))\n\ndef eqCheck (p q : QPoly) : Bool :=\n  if p.denPred = q.denPred then\n    decide (p.terms = q.terms)\n  else\n    decide (ipScale (Int.ofNat (q.denPred + 1)) p.terms =\n            ipScale (Int.ofNat (p.denPred + 1)) q.terms)\n\ntheorem eqCheck_sound (vars : Nat -> QRat) (p q : QPoly) (h : eqCheck p q = true) :\n    eval vars p === eval vars q := by\n  unfold eqCheck at h\n  split at h\n  . rename_i hd\n    have ht : p.terms = q.terms := of_decide_eq_true h\n    cases p; cases q\n    dsimp only at hd ht\n    subst hd; subst ht\n    exact QRat.eqv_refl _\n  . have ht : ipScale (Int.ofNat (q.denPred + 1)) p.terms =\n              ipScale (Int.ofNat (p.denPred + 1)) q.terms := of_decide_eq_true h\n    have hev : evalIntPoly vars (ipScale (Int.ofNat (q.denPred + 1)) p.terms) =\n               evalIntPoly vars (ipScale (Int.ofNat (p.denPred + 1)) q.terms) := by\n      rw [ht]\n    have s1 := ipScale_sound vars (Int.ofNat (q.denPred + 1)) p.terms\n    have s2 := ipScale_sound vars (Int.ofNat (p.denPred + 1)) q.terms\n    have s3 : QRat.ofInt (Int.ofNat (q.denPred + 1)) * evalIntPoly vars p.terms ===\n              QRat.ofInt (Int.ofNat (p.denPred + 1)) * evalIntPoly vars q.terms := by\n      apply QRat.eqv_trans (QRat.eqv_symm s1)\n      rw [hev]\n      exact s2\n    change (evalIntPoly vars p.terms).num * (QRat.divDenPred (evalIntPoly vars q.terms) q.denPred).den =\n");
+  vec_push(parts, "           (evalIntPoly vars q.terms).num * (QRat.divDenPred (evalIntPoly vars p.terms) p.denPred).den\n    rw [QRat.divDenPred_den, QRat.divDenPred_den]\n    have hraw : (QRat.ofInt (Int.ofNat (q.denPred + 1)) * evalIntPoly vars p.terms).num *\n                  (QRat.ofInt (Int.ofNat (p.denPred + 1)) * evalIntPoly vars q.terms).den =\n                (QRat.ofInt (Int.ofNat (p.denPred + 1)) * evalIntPoly vars q.terms).num *\n                  (QRat.ofInt (Int.ofNat (q.denPred + 1)) * evalIntPoly vars p.terms).den := s3\n    simp only [QRat.mul_num, QRat.mul_den, QRat.ofInt_num, QRat.ofInt_den, Int.one_mul] at hraw\n    have hl : (evalIntPoly vars p.terms).num * ((evalIntPoly vars q.terms).den * Int.ofNat (q.denPred + 1)) =\n              (Int.ofNat (q.denPred + 1) * (evalIntPoly vars p.terms).num) * (evalIntPoly vars q.terms).den := by\n      ac_rfl\n    have hr : (evalIntPoly vars q.terms).num * ((evalIntPoly vars p.terms).den * Int.ofNat (p.denPred + 1)) =\n              (Int.ofNat (p.denPred + 1) * (evalIntPoly vars q.terms).num) * (evalIntPoly vars p.terms).den := by\n      ac_rfl\n    rw [hl, hr, hraw]\n\nend QPoly\n\n/-! ## 5. 4D Hurwitz Quaternions (`HQ`) over `QRat` -/\n\nstructure HQ where\n  w : QRat\n  x : QRat\n  y : QRat\n  z : QRat\n  deriving Repr, DecidableEq\n\nnamespace HQ\n\ndef sc (r : QRat) : HQ := (HQ.mk (r) (0) (0) (0))\ndef ofInt (n : Int) : HQ := sc (QRat.ofInt n)\ndef rat (n : Int) (d : Nat) : HQ := sc (QRat.rat n d)\ndef zero : HQ := ofInt 0\ndef one  : HQ := ofInt 1\ndef basisI : HQ := (HQ.mk (0) (1) (0) (0))\ndef basisJ : HQ := (HQ.mk (0) (0) (1) (0))\n");
+  vec_push(parts, "def basisK : HQ := (HQ.mk (0) (0) (0) (1))\n\ndef quat (a b c d : HQ) : HQ := (HQ.mk (a.w) (b.w) (c.w) (d.w))\ndef conj (q : HQ) : HQ := (HQ.mk (q.w) (-q.x) (-q.y) (-q.z))\ndef re (q : HQ) : HQ := sc q.w\ndef im (q : HQ) : HQ := (HQ.mk (0) (q.x) (q.y) (q.z))\ndef qx (q : HQ) : HQ := sc q.x\ndef qy (q : HQ) : HQ := sc q.y\ndef qz (q : HQ) : HQ := sc q.z\n\ndef add (a b : HQ) : HQ := (HQ.mk (a.w + b.w) (a.x + b.x) (a.y + b.y) (a.z + b.z))\ndef neg (a : HQ) : HQ := (HQ.mk (-a.w) (-a.x) (-a.y) (-a.z))\ndef sub (a b : HQ) : HQ := add a (neg b)\n\ndef mul (a b : HQ) : HQ :=\n  (HQ.mk (a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z) (a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y) (a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x) (a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w))\n\ndef divNat (a : HQ) (d : Nat) : HQ :=\n  (HQ.mk (a.w / d) (a.x / d) (a.y / d) (a.z / d))\n\ndef scaleRat (n : Int) (d : Nat) (a : HQ) : HQ :=\n  (HQ.mk (QRat.scaleRat n d a.w) (QRat.scaleRat n d a.x) (QRat.scaleRat n d a.y) (QRat.scaleRat n d a.z))\n\ndef pow (a : HQ) : Nat -> HQ\n  | 0 => one\n  | k + 1 => mul a (pow a k)\n\ndef normSqScalar (q : HQ) : QRat :=\n  (q.w * q.w + q.x * q.x) + (q.y * q.y + q.z * q.z)\n\ndef norm_sq (q : HQ) : HQ := sc (normSqScalar q)\n\ndef dot (a b : HQ) : HQ :=\n  sc ((a.w * b.w + a.x * b.x) + (a.y * b.y + a.z * b.z))\n\n");
+  vec_push(parts, "def cross (a b : HQ) : HQ :=\n  (HQ.mk (0) (a.y * b.z - a.z * b.y) (a.z * b.x - a.x * b.z) (a.x * b.y - a.y * b.x))\n\ndef comm (a b : HQ) : HQ := sub (mul a b) (mul b a)\n\ndef plaquette (a b : HQ) : HQ :=\n  mul (mul a b) (mul (conj a) (conj b))\n\ndef compassTerm (w a b c : QRat) (v : HQ) : HQ :=\n  let g : HQ := (HQ.mk (w) (a) (b) (c))\n  mul (mul g v) (conj g)\n\ndef compass (q v : HQ) : HQ :=\n  let qw := q.w; let qx := q.x; let qy := q.y; let qz := q.z\n  let s0  := add zero (compassTerm qw qx qy qz v)\n  let s1  := add s0   (compassTerm qw qy qz qx v)\n  let s2  := add s1   (compassTerm qw qz qx qy v)\n  let s3  := add s2   (compassTerm qw qx (-qy) (-qz) v)\n  let s4  := add s3   (compassTerm qw (-qy) (-qz) qx v)\n  let s5  := add s4   (compassTerm qw (-qz) qx (-qy) v)\n  let s6  := add s5   (compassTerm qw (-qx) qy (-qz) v)\n  let s7  := add s6   (compassTerm qw qy (-qz) (-qx) v)\n  let s8  := add s7   (compassTerm qw (-qz) (-qx) qy v)\n  let s9  := add s8   (compassTerm qw (-qx) (-qy) qz v)\n  let s10 := add s9   (compassTerm qw (-qy) qz (-qx) v)\n  let s11 := add s10  (compassTerm qw qz (-qx) (-qy) v)\n  divNat s11 12\n\ndef compass_eig (q : HQ) : HQ :=\n  sc (((4 : QRat) * (q.w * q.w) - normSqScalar q) / 3)\n\ndef Eqv (a b : HQ) : Prop :=\n  a.w === b.w /\\ a.x === b.x /\\ a.y === b.y /\\ a.z === b.z\n\ndef Le (a b : HQ) : Prop := a.w <= b.w\n");
+  vec_push(parts, "\nend HQ\n\ninstance : Add HQ := { add := HQ.add }\ninstance : Sub HQ := { sub := HQ.sub }\ninstance : Neg HQ := { neg := HQ.neg }\ninstance : Mul HQ := { mul := HQ.mul }\ninstance : HPow HQ Nat HQ := { hPow := HQ.pow }\ninstance : HDiv HQ Nat HQ := { hDiv := HQ.divNat }\ninstance (n : Nat) : OfNat HQ n := { ofNat := HQ.ofInt (Int.ofNat n) }\ninstance : HasEquiv HQ := { Equiv := HQ.Eqv }\ninstance : LE HQ := { le := HQ.Le }\n\nnamespace HQ\n\ntheorem eqv_refl (a : HQ) : a === a := (And.intro (rfl) (And.intro (rfl) (And.intro (rfl) (rfl))))\n\ntheorem eqv_symm {a b : HQ} (h : a === b) : b === a :=\n  (And.intro (h.1.symm) (And.intro (h.2.1.symm) (And.intro (h.2.2.1.symm) (h.2.2.2.symm))))\n\ntheorem eqv_trans {a b c : HQ} (hab : a === b) (hbc : b === c) : a === c :=\n  (And.intro (QRat.eqv_trans hab.1 hbc.1) (And.intro (QRat.eqv_trans hab.2.1 hbc.2.1) (And.intro (QRat.eqv_trans hab.2.2.1 hbc.2.2.1) (QRat.eqv_trans hab.2.2.2 hbc.2.2.2))))\n\ntheorem add_congr {a1 a2 b1 b2 : HQ} (ha : a1 === a2) (hb : b1 === b2) : a1 + b1 === a2 + b2 :=\n  (And.intro (QRat.add_congr ha.1 hb.1) (And.intro (QRat.add_congr ha.2.1 hb.2.1) (And.intro (QRat.add_congr ha.2.2.1 hb.2.2.1) (QRat.add_congr ha.2.2.2 hb.2.2.2))))\n\ntheorem neg_congr {a b : HQ} (h : a === b) : -a === -b :=\n  (And.intro (QRat.neg_congr h.1) (And.intro (QRat.neg_congr h.2.1) (And.intro (QRat.neg_congr h.2.2.1) (QRat.neg_congr h.2.2.2))))\n\ntheorem sub_congr {a1 a2 b1 b2 : HQ} (ha : a1 === a2) (hb : b1 === b2) : a1 - b1 === a2 - b2 :=\n  add_congr ha (neg_congr hb)\n\ntheorem mul_congr {a1 a2 b1 b2 : HQ} (ha : a1 === a2) (hb : b1 === b2) : a1 * b1 === a2 * b2 := by\n  refine And.intro ?_ (And.intro ?_ (And.intro ?_ ?_))\n  . exact QRat.sub_congr\n");
+  vec_push(parts, "      (QRat.sub_congr\n        (QRat.sub_congr (QRat.mul_congr ha.1 hb.1) (QRat.mul_congr ha.2.1 hb.2.1))\n        (QRat.mul_congr ha.2.2.1 hb.2.2.1))\n      (QRat.mul_congr ha.2.2.2 hb.2.2.2)\n  . exact QRat.sub_congr\n      (QRat.add_congr\n        (QRat.add_congr (QRat.mul_congr ha.1 hb.2.1) (QRat.mul_congr ha.2.1 hb.1))\n        (QRat.mul_congr ha.2.2.1 hb.2.2.2))\n      (QRat.mul_congr ha.2.2.2 hb.2.2.1)\n  . exact QRat.add_congr\n      (QRat.add_congr\n        (QRat.sub_congr (QRat.mul_congr ha.1 hb.2.2.1) (QRat.mul_congr ha.2.1 hb.2.2.2))\n        (QRat.mul_congr ha.2.2.1 hb.1))\n      (QRat.mul_congr ha.2.2.2 hb.2.1)\n  . exact QRat.add_congr\n      (QRat.sub_congr\n        (QRat.add_congr (QRat.mul_congr ha.1 hb.2.2.2) (QRat.mul_congr ha.2.1 hb.2.2.1))\n        (QRat.mul_congr ha.2.2.1 hb.2.1))\n      (QRat.mul_congr ha.2.2.2 hb.1)\n\ntheorem divNat_congr {a b : HQ} (d : Nat) (h : a === b) : a / d === b / d :=\n  (And.intro (QRat.divNat_congr d h.1) (And.intro (QRat.divNat_congr d h.2.1) (And.intro (QRat.divNat_congr d h.2.2.1) (QRat.divNat_congr d h.2.2.2))))\n\ntheorem scaleRat_congr (n : Int) (d : Nat) {a b : HQ} (h : a === b) :\n    scaleRat n d a === scaleRat n d b :=\n  (And.intro (QRat.mul_congr rfl h.1) (And.intro (QRat.mul_congr rfl h.2.1) (And.intro (QRat.mul_congr rfl h.2.2.1) (QRat.mul_congr rfl h.2.2.2))))\n\ntheorem pow_congr {a b : HQ} (h : a === b) : forall k : Nat, a ^ k === b ^ k\n  | 0 => eqv_refl _\n  | k + 1 => mul_congr h (pow_congr h k)\n\ntheorem conj_congr {a b : HQ} (h : a === b) : conj a === conj b :=\n  (And.intro (h.1) (And.intro (QRat.neg_congr h.2.1) (And.intro (QRat.neg_congr h.2.2.1) (QRat.neg_congr h.2.2.2))))\n\ntheorem sc_congr {a b : QRat} (h : a === b) : sc a === sc b :=\n");
+  vec_push(parts, "  (And.intro (h) (And.intro (rfl) (And.intro (rfl) (rfl))))\n\ntheorem normSqScalar_congr {a b : HQ} (h : a === b) : normSqScalar a === normSqScalar b :=\n  QRat.add_congr\n    (QRat.add_congr (QRat.mul_congr h.1 h.1) (QRat.mul_congr h.2.1 h.2.1))\n    (QRat.add_congr (QRat.mul_congr h.2.2.1 h.2.2.1) (QRat.mul_congr h.2.2.2 h.2.2.2))\n\ntheorem sub_w_zero {a b : HQ} (h : a === b) : (a - b).w === 0 := QRat.sub_eqv_zero_of_eqv h.1\ntheorem sub_x_zero {a b : HQ} (h : a === b) : (a - b).x === 0 := QRat.sub_eqv_zero_of_eqv h.2.1\ntheorem sub_y_zero {a b : HQ} (h : a === b) : (a - b).y === 0 := QRat.sub_eqv_zero_of_eqv h.2.2.1\ntheorem sub_z_zero {a b : HQ} (h : a === b) : (a - b).z === 0 := QRat.sub_eqv_zero_of_eqv h.2.2.2\n\nend HQ\n\n/-! ## 6. 4D Normalized Polynomial Quaternions (`QPoly4`) -/\n\nstructure QPoly4 where\n  w : QPoly\n  x : QPoly\n  y : QPoly\n  z : QPoly\n  deriving DecidableEq\n\nnamespace QPoly4\n\ndef eval (vars : Nat -> QRat) (p : QPoly4) : HQ :=\n  HQ.mk (QPoly.eval vars p.w) (QPoly.eval vars p.x) (QPoly.eval vars p.y) (QPoly.eval vars p.z)\n\ndef sc (p : QPoly) : QPoly4 := (QPoly4.mk (p) (QPoly.zero) (QPoly.zero) (QPoly.zero))\ndef zero : QPoly4 := sc QPoly.zero\ndef one  : QPoly4 := sc (QPoly.constRat 1 0)\ndef basisI : QPoly4 := (QPoly4.mk (QPoly.zero) (QPoly.constRat 1 0) (QPoly.zero) (QPoly.zero))\ndef basisJ : QPoly4 := (QPoly4.mk (QPoly.zero) (QPoly.zero) (QPoly.constRat 1 0) (QPoly.zero))\ndef basisK : QPoly4 := (QPoly4.mk (QPoly.zero) (QPoly.zero) (QPoly.zero) (QPoly.constRat 1 0))\n\n");
+  vec_push(parts, "def quat (a b c d : QPoly4) : QPoly4 := (QPoly4.mk (a.w) (b.w) (c.w) (d.w))\ndef conj (q : QPoly4) : QPoly4 := (QPoly4.mk (q.w) (QPoly.neg q.x) (QPoly.neg q.y) (QPoly.neg q.z))\ndef re (q : QPoly4) : QPoly4 := sc q.w\ndef im (q : QPoly4) : QPoly4 := (QPoly4.mk (QPoly.zero) (q.x) (q.y) (q.z))\ndef qx (q : QPoly4) : QPoly4 := sc q.x\ndef qy (q : QPoly4) : QPoly4 := sc q.y\ndef qz (q : QPoly4) : QPoly4 := sc q.z\n\ndef add (a b : QPoly4) : QPoly4 :=\n  (QPoly4.mk (QPoly.add a.w b.w) (QPoly.add a.x b.x) (QPoly.add a.y b.y) (QPoly.add a.z b.z))\n\ndef neg (a : QPoly4) : QPoly4 :=\n  (QPoly4.mk (QPoly.neg a.w) (QPoly.neg a.x) (QPoly.neg a.y) (QPoly.neg a.z))\n\ndef sub (a b : QPoly4) : QPoly4 := add a (neg b)\n\ndef mul (a b : QPoly4) : QPoly4 :=\n  (QPoly4.mk (QPoly.sub (QPoly.sub (QPoly.sub (QPoly.mul a.w b.w) (QPoly.mul a.x b.x)) (QPoly.mul a.y b.y)) (QPoly.mul a.z b.z)) (QPoly.sub (QPoly.add (QPoly.add (QPoly.mul a.w b.x) (QPoly.mul a.x b.w)) (QPoly.mul a.y b.z)) (QPoly.mul a.z b.y)) (QPoly.add (QPoly.add (QPoly.sub (QPoly.mul a.w b.y) (QPoly.mul a.x b.z)) (QPoly.mul a.y b.w)) (QPoly.mul a.z b.x)) (QPoly.add (QPoly.sub (QPoly.add (QPoly.mul a.w b.z) (QPoly.mul a.x b.y)) (QPoly.mul a.y b.x)) (QPoly.mul a.z b.w)))\n\ndef divNat (a : QPoly4) (d : Nat) : QPoly4 :=\n  (QPoly4.mk (QPoly.divNat a.w d) (QPoly.divNat a.x d) (QPoly.divNat a.y d) (QPoly.divNat a.z d))\n\ndef scaleRat (n : Int) (d : Nat) (a : QPoly4) : QPoly4 :=\n  let c := QPoly.constRat n (d - 1)\n  (QPoly4.mk (QPoly.mul c a.w) (QPoly.mul c a.x) (QPoly.mul c a.y) (QPoly.mul c a.z))\n\ndef pow (a : QPoly4) : Nat -> QPoly4\n  | 0 => one\n  | k + 1 => mul a (pow a k)\n\ndef normSqPoly (q : QPoly4) : QPoly :=\n  QPoly.add (QPoly.add (QPoly.mul q.w q.w) (QPoly.mul q.x q.x))\n            (QPoly.add (QPoly.mul q.y q.y) (QPoly.mul q.z q.z))\n\ndef norm_sq (q : QPoly4) : QPoly4 := sc (normSqPoly q)\n");
+  vec_push(parts, "\ndef dot (a b : QPoly4) : QPoly4 :=\n  sc (QPoly.add (QPoly.add (QPoly.mul a.w b.w) (QPoly.mul a.x b.x))\n                (QPoly.add (QPoly.mul a.y b.y) (QPoly.mul a.z b.z)))\n\ndef cross (a b : QPoly4) : QPoly4 :=\n  (QPoly4.mk (QPoly.zero) (QPoly.sub (QPoly.mul a.y b.z) (QPoly.mul a.z b.y)) (QPoly.sub (QPoly.mul a.z b.x) (QPoly.mul a.x b.z)) (QPoly.sub (QPoly.mul a.x b.y) (QPoly.mul a.y b.x)))\n\ndef comm (a b : QPoly4) : QPoly4 := sub (mul a b) (mul b a)\n\ndef plaquette (a b : QPoly4) : QPoly4 :=\n  mul (mul a b) (mul (conj a) (conj b))\n\ndef compassTerm (w a b c : QPoly) (v : QPoly4) : QPoly4 :=\n  let g : QPoly4 := QPoly4.mk w a b c\n  mul (mul g v) (conj g)\n\ndef compass (q v : QPoly4) : QPoly4 :=\n  let qw := q.w; let qx := q.x; let qy := q.y; let qz := q.z\n  let nqx := QPoly.neg qx; let nqy := QPoly.neg qy; let nqz := QPoly.neg qz\n  let s0  := add zero (compassTerm qw qx qy qz v)\n  let s1  := add s0   (compassTerm qw qy qz qx v)\n  let s2  := add s1   (compassTerm qw qz qx qy v)\n  let s3  := add s2   (compassTerm qw qx nqy nqz v)\n  let s4  := add s3   (compassTerm qw nqy nqz qx v)\n  let s5  := add s4   (compassTerm qw nqz qx nqy v)\n  let s6  := add s5   (compassTerm qw nqx qy nqz v)\n  let s7  := add s6   (compassTerm qw qy nqz nqx v)\n  let s8  := add s7   (compassTerm qw nqz nqx qy v)\n  let s9  := add s8   (compassTerm qw nqx nqy qz v)\n  let s10 := add s9   (compassTerm qw nqy qz nqx v)\n  let s11 := add s10  (compassTerm qw qz nqx nqy v)\n  divNat s11 12\n\ndef compass_eig (q : QPoly4) : QPoly4 :=\n");
+  vec_push(parts, "  sc (QPoly.divNat (QPoly.sub (QPoly.mul (QPoly.constRat 4 0) (QPoly.mul q.w q.w)) (normSqPoly q)) 3)\n\ndef eqCheck (a b : QPoly4) : Bool :=\n  QPoly.eqCheck a.w b.w && QPoly.eqCheck a.x b.x &&\n  QPoly.eqCheck a.y b.y && QPoly.eqCheck a.z b.z\n\ntheorem eqCheck_sound (vars : Nat -> QRat) (a b : QPoly4) (h : eqCheck a b = true) :\n    eval vars a === eval vars b := by\n  unfold eqCheck at h\n  simp only [Bool.and_eq_true] at h\n  exact (And.intro (QPoly.eqCheck_sound vars a.w b.w h.1.1.1) (And.intro (QPoly.eqCheck_sound vars a.x b.x h.1.1.2) (And.intro (QPoly.eqCheck_sound vars a.y b.y h.1.2) (QPoly.eqCheck_sound vars a.z b.z h.2))))\n\ntheorem add_sound (vars : Nat -> QRat) (a b : QPoly4) :\n    eval vars (add a b) === eval vars a + eval vars b :=\n  (And.intro (QPoly.add_sound vars a.w b.w) (And.intro (QPoly.add_sound vars a.x b.x) (And.intro (QPoly.add_sound vars a.y b.y) (QPoly.add_sound vars a.z b.z))))\n\ntheorem neg_sound (vars : Nat -> QRat) (a : QPoly4) :\n    eval vars (neg a) === -(eval vars a) :=\n  (And.intro (QPoly.neg_sound vars a.w) (And.intro (QPoly.neg_sound vars a.x) (And.intro (QPoly.neg_sound vars a.y) (QPoly.neg_sound vars a.z))))\n\ntheorem sub_sound (vars : Nat -> QRat) (a b : QPoly4) :\n    eval vars (sub a b) === eval vars a - eval vars b :=\n  HQ.eqv_trans (add_sound vars a (neg b)) (HQ.add_congr (HQ.eqv_refl _) (neg_sound vars b))\n\ntheorem mul_sound (vars : Nat -> QRat) (a b : QPoly4) :\n    eval vars (mul a b) === eval vars a * eval vars b := by\n  refine And.intro ?_ (And.intro ?_ (And.intro ?_ ?_))\n  . exact QRat.eqv_trans (QPoly.sub_sound vars _ _)\n      (QRat.sub_congr\n        (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n          (QRat.sub_congr\n            (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n              (QRat.sub_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))\n            (QPoly.mul_sound vars _ _)))\n        (QPoly.mul_sound vars _ _))\n");
+  vec_push(parts, "  . exact QRat.eqv_trans (QPoly.sub_sound vars _ _)\n      (QRat.sub_congr\n        (QRat.eqv_trans (QPoly.add_sound vars _ _)\n          (QRat.add_congr\n            (QRat.eqv_trans (QPoly.add_sound vars _ _)\n              (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))\n            (QPoly.mul_sound vars _ _)))\n        (QPoly.mul_sound vars _ _))\n  . exact QRat.eqv_trans (QPoly.add_sound vars _ _)\n      (QRat.add_congr\n        (QRat.eqv_trans (QPoly.add_sound vars _ _)\n          (QRat.add_congr\n            (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n              (QRat.sub_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))\n            (QPoly.mul_sound vars _ _)))\n        (QPoly.mul_sound vars _ _))\n  . exact QRat.eqv_trans (QPoly.add_sound vars _ _)\n      (QRat.add_congr\n        (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n          (QRat.sub_congr\n            (QRat.eqv_trans (QPoly.add_sound vars _ _)\n              (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))\n            (QPoly.mul_sound vars _ _)))\n        (QPoly.mul_sound vars _ _))\n\ntheorem divNat_sound (vars : Nat -> QRat) (a : QPoly4) (d : Nat) :\n    eval vars (divNat a d) === eval vars a / d :=\n  (And.intro (QPoly.divNat_sound vars a.w d) (And.intro (QPoly.divNat_sound vars a.x d) (And.intro (QPoly.divNat_sound vars a.y d) (QPoly.divNat_sound vars a.z d))))\n\ntheorem scaleRat_sound (vars : Nat -> QRat) (n : Int) (d : Nat) (a : QPoly4) :\n    eval vars (scaleRat n d a) === HQ.scaleRat n d (eval vars a) :=\n  (And.intro (QRat.eqv_trans (QPoly.mul_sound vars _ a.w) (QRat.mul_congr (QPoly.constRat_sound vars n (d - 1)) rfl)) (And.intro (QRat.eqv_trans (QPoly.mul_sound vars _ a.x) (QRat.mul_congr (QPoly.constRat_sound vars n (d - 1)) rfl)) (And.intro (QRat.eqv_trans (QPoly.mul_sound vars _ a.y) (QRat.mul_congr (QPoly.constRat_sound vars n (d - 1)) rfl)) (QRat.eqv_trans (QPoly.mul_sound vars _ a.z) (QRat.mul_congr (QPoly.constRat_sound vars n (d - 1)) rfl)))))\n\ntheorem pow_sound (vars : Nat -> QRat) (a : QPoly4) :\n    forall k : Nat, eval vars (pow a k) === eval vars a ^ k\n");
+  vec_push(parts, "  | 0 => (And.intro (QPoly.constRat_sound vars 1 0) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | k + 1 => HQ.eqv_trans (mul_sound vars a (pow a k))\n               (HQ.mul_congr (HQ.eqv_refl _) (pow_sound vars a k))\n\ntheorem conj_sound (vars : Nat -> QRat) (q : QPoly4) :\n    eval vars (conj q) === HQ.conj (eval vars q) :=\n  (And.intro (rfl) (And.intro (QPoly.neg_sound vars q.x) (And.intro (QPoly.neg_sound vars q.y) (QPoly.neg_sound vars q.z))))\n\ntheorem normSqPoly_sound (vars : Nat -> QRat) (q : QPoly4) :\n    QPoly.eval vars (normSqPoly q) === HQ.normSqScalar (eval vars q) :=\n  QRat.eqv_trans (QPoly.add_sound vars _ _)\n    (QRat.add_congr\n      (QRat.eqv_trans (QPoly.add_sound vars _ _)\n        (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _)))\n      (QRat.eqv_trans (QPoly.add_sound vars _ _)\n        (QRat.add_congr (QPoly.mul_sound vars _ _) (QPoly.mul_sound vars _ _))))\n\ntheorem compassTerm_sound (vars : Nat -> QRat) (w a b c : QPoly) (v : QPoly4) :\n    eval vars (compassTerm w a b c v) ===\n      HQ.compassTerm (QPoly.eval vars w) (QPoly.eval vars a) (QPoly.eval vars b) (QPoly.eval vars c) (eval vars v) := by\n  unfold compassTerm HQ.compassTerm\n  dsimp only\n  exact HQ.eqv_trans (mul_sound vars _ _)\n    (HQ.mul_congr (mul_sound vars _ _) (conj_sound vars _))\n\ntheorem compass_sound (vars : Nat -> QRat) (q v : QPoly4) :\n    eval vars (compass q v) === HQ.compass (eval vars q) (eval vars v) := by\n  unfold compass HQ.compass\n  dsimp only\n  apply HQ.eqv_trans (divNat_sound vars _ 12)\n  apply HQ.divNat_congr 12\n  have hn_x := QPoly.neg_sound vars q.x\n  have hn_y := QPoly.neg_sound vars q.y\n  have hn_z := QPoly.neg_sound vars q.z\n  have c_congr {w1 w2 a1 a2 b1 b2 c1 c2 : QRat} (hw : w1 === w2) (ha : a1 === a2) (hb : b1 === b2) (hc : c1 === c2) :\n");
+  vec_push(parts, "      HQ.compassTerm w1 a1 b1 c1 (eval vars v) === HQ.compassTerm w2 a2 b2 c2 (eval vars v) :=\n    HQ.mul_congr (HQ.mul_congr (And.intro (hw) (And.intro (ha) (And.intro (hb) (hc)))) (HQ.eqv_refl _)) (HQ.conj_congr (And.intro (hw) (And.intro (ha) (And.intro (hb) (hc)))))\n  have t0  := compassTerm_sound vars q.w q.x q.y q.z v\n  have t1  := compassTerm_sound vars q.w q.y q.z q.x v\n  have t2  := compassTerm_sound vars q.w q.z q.x q.y v\n  have t3  := HQ.eqv_trans (compassTerm_sound vars q.w q.x (QPoly.neg q.y) (QPoly.neg q.z) v) (c_congr rfl rfl hn_y hn_z)\n  have t4  := HQ.eqv_trans (compassTerm_sound vars q.w (QPoly.neg q.y) (QPoly.neg q.z) q.x v) (c_congr rfl hn_y hn_z rfl)\n  have t5  := HQ.eqv_trans (compassTerm_sound vars q.w (QPoly.neg q.z) q.x (QPoly.neg q.y) v) (c_congr rfl hn_z rfl hn_y)\n  have t6  := HQ.eqv_trans (compassTerm_sound vars q.w (QPoly.neg q.x) q.y (QPoly.neg q.z) v) (c_congr rfl hn_x rfl hn_z)\n  have t7  := HQ.eqv_trans (compassTerm_sound vars q.w q.y (QPoly.neg q.z) (QPoly.neg q.x) v) (c_congr rfl rfl hn_z hn_x)\n  have t8  := HQ.eqv_trans (compassTerm_sound vars q.w (QPoly.neg q.z) (QPoly.neg q.x) q.y v) (c_congr rfl hn_z hn_x rfl)\n  have t9  := HQ.eqv_trans (compassTerm_sound vars q.w (QPoly.neg q.x) (QPoly.neg q.y) q.z v) (c_congr rfl hn_x hn_y rfl)\n  have t10 := HQ.eqv_trans (compassTerm_sound vars q.w (QPoly.neg q.y) q.z (QPoly.neg q.x) v) (c_congr rfl hn_y rfl hn_x)\n  have t11 := HQ.eqv_trans (compassTerm_sound vars q.w q.z (QPoly.neg q.x) (QPoly.neg q.y) v) (c_congr rfl rfl hn_x hn_y)\n  have step {sa : QPoly4} {ha : HQ} {tb : QPoly4} {hb : HQ} (hs : eval vars sa === ha) (ht : eval vars tb === hb) :\n      eval vars (add sa tb) === HQ.add ha hb :=\n    HQ.eqv_trans (add_sound vars sa tb) (HQ.add_congr hs ht)\n  exact step (step (step (step (step (step (step (step (step (step (step (step (HQ.eqv_refl _) t0) t1) t2) t3) t4) t5) t6) t7) t8) t9) t10) t11\n\ntheorem compass_eig_sound (vars : Nat -> QRat) (q : QPoly4) :\n    eval vars (compass_eig q) === HQ.compass_eig (eval vars q) := by\n  unfold compass_eig HQ.compass_eig\n  apply HQ.sc_congr\n  apply QRat.eqv_trans (QPoly.divNat_sound vars _ 3)\n  apply QRat.divNat_congr 3\n  apply QRat.eqv_trans (QPoly.sub_sound vars _ _)\n  exact QRat.sub_congr\n    (QRat.eqv_trans (QPoly.mul_sound vars _ _)\n      (QRat.mul_congr (QPoly.constRat_sound vars 4 0) (QPoly.mul_sound vars q.w q.w)))\n    (normSqPoly_sound vars q)\n\nend QPoly4\n\n/-! ## 7. Reified `HQExpr` AST -/\n\n");
+  vec_push(parts, "def envOf : List QRat -> Nat -> QRat\n  | [], _ => 0\n  | x :: _, 0 => x\n  | _ :: xs, k + 1 => envOf xs k\n\ndef listGetD {alpha : Type} (d : alpha) : List alpha -> Nat -> alpha\n  | [], _ => d\n  | x :: _, 0 => x\n  | _ :: xs, k + 1 => listGetD d xs k\n\ninductive HQExpr where\n  | constInt (n : Int) : HQExpr\n  | varR (i : Nat) : HQExpr\n  | varC (r i : Nat) : HQExpr\n  | varPure (x y z : Nat) : HQExpr\n  | varHQ (w x y z : Nat) : HQExpr\n  | lvar (idx : Nat) : HQExpr\n  | basisI : HQExpr\n  | basisJ : HQExpr\n  | basisK : HQExpr\n  | quat (ew ex ey ez : HQExpr) : HQExpr\n  | neg (a : HQExpr) : HQExpr\n  | add (a b : HQExpr) : HQExpr\n  | sub (a b : HQExpr) : HQExpr\n  | mul (a b : HQExpr) : HQExpr\n  | divNat (a : HQExpr) (d : Nat) : HQExpr\n  | scaleRat (n : Int) (d : Nat) (a : HQExpr) : HQExpr\n  | pow (a : HQExpr) (k : Nat) : HQExpr\n  | conj (a : HQExpr) : HQExpr\n  | re (a : HQExpr) : HQExpr\n  | im (a : HQExpr) : HQExpr\n  | qx (a : HQExpr) : HQExpr\n  | qy (a : HQExpr) : HQExpr\n  | qz (a : HQExpr) : HQExpr\n  | normSq (a : HQExpr) : HQExpr\n");
+  vec_push(parts, "  | dot (a b : HQExpr) : HQExpr\n  | cross (a b : HQExpr) : HQExpr\n  | comm (a b : HQExpr) : HQExpr\n  | plaquette (a b : HQExpr) : HQExpr\n  | compass (a b : HQExpr) : HQExpr\n  | compassEig (a : HQExpr) : HQExpr\n  | letIn (val body : HQExpr) : HQExpr\n  | callDef (args : List HQExpr) (body : HQExpr) : HQExpr\n\nnamespace HQExpr\n\nmutual\ndef evalList (vars : Nat -> QRat) (lenv : List HQ) : List HQExpr -> List HQ\n  | [] => []\n  | e :: es => eval vars lenv e :: evalList vars lenv es\n\ndef eval (vars : Nat -> QRat) (lenv : List HQ) : HQExpr -> HQ\n  | .constInt n => HQ.ofInt n\n  | .varR i => HQ.sc (vars i)\n  | .varC r i => (HQ.mk (vars r) (vars i) (0) (0))\n  | .varPure x y z => (HQ.mk (0) (vars x) (vars y) (vars z))\n  | .varHQ w x y z => (HQ.mk (vars w) (vars x) (vars y) (vars z))\n  | .lvar idx => listGetD HQ.zero lenv idx\n  | .basisI => HQ.basisI\n  | .basisJ => HQ.basisJ\n  | .basisK => HQ.basisK\n  | .quat ew ex ey ez => HQ.quat (eval vars lenv ew) (eval vars lenv ex) (eval vars lenv ey) (eval vars lenv ez)\n  | .neg a => -(eval vars lenv a)\n  | .add a b => eval vars lenv a + eval vars lenv b\n  | .sub a b => eval vars lenv a - eval vars lenv b\n  | .mul a b => eval vars lenv a * eval vars lenv b\n  | .divNat a d => eval vars lenv a / d\n  | .scaleRat n d a => HQ.scaleRat n d (eval vars lenv a)\n  | .pow a k => eval vars lenv a ^ k\n  | .conj a => HQ.conj (eval vars lenv a)\n");
+  vec_push(parts, "  | .re a => HQ.re (eval vars lenv a)\n  | .im a => HQ.im (eval vars lenv a)\n  | .qx a => HQ.qx (eval vars lenv a)\n  | .qy a => HQ.qy (eval vars lenv a)\n  | .qz a => HQ.qz (eval vars lenv a)\n  | .normSq a => HQ.norm_sq (eval vars lenv a)\n  | .dot a b => HQ.dot (eval vars lenv a) (eval vars lenv b)\n  | .cross a b => HQ.cross (eval vars lenv a) (eval vars lenv b)\n  | .comm a b => HQ.comm (eval vars lenv a) (eval vars lenv b)\n  | .plaquette a b => HQ.plaquette (eval vars lenv a) (eval vars lenv b)\n  | .compass a b => HQ.compass (eval vars lenv a) (eval vars lenv b)\n  | .compassEig a => HQ.compass_eig (eval vars lenv a)\n  | .letIn val body =>\n    let v := eval vars lenv val\n    eval vars (v :: lenv) body\n  | .callDef args body =>\n    eval vars (evalList vars lenv args) body\nend\n\nmutual\ndef normList (lenv : List QPoly4) : List HQExpr -> List QPoly4\n  | [] => []\n  | e :: es => norm lenv e :: normList lenv es\n\ndef norm (lenv : List QPoly4) : HQExpr -> QPoly4\n  | .constInt n => QPoly4.sc (QPoly.constRat n 0)\n  | .varR i => QPoly4.sc (QPoly.var i)\n  | .varC r i => (QPoly4.mk (QPoly.var r) (QPoly.var i) (QPoly.zero) (QPoly.zero))\n  | .varPure x y z => (QPoly4.mk (QPoly.zero) (QPoly.var x) (QPoly.var y) (QPoly.var z))\n  | .varHQ w x y z => (QPoly4.mk (QPoly.var w) (QPoly.var x) (QPoly.var y) (QPoly.var z))\n  | .lvar idx => listGetD QPoly4.zero lenv idx\n  | .basisI => QPoly4.basisI\n  | .basisJ => QPoly4.basisJ\n  | .basisK => QPoly4.basisK\n  | .quat ew ex ey ez => QPoly4.quat (norm lenv ew) (norm lenv ex) (norm lenv ey) (norm lenv ez)\n");
+  vec_push(parts, "  | .neg a => QPoly4.neg (norm lenv a)\n  | .add a b => QPoly4.add (norm lenv a) (norm lenv b)\n  | .sub a b => QPoly4.sub (norm lenv a) (norm lenv b)\n  | .mul a b => QPoly4.mul (norm lenv a) (norm lenv b)\n  | .divNat a d => QPoly4.divNat (norm lenv a) d\n  | .scaleRat n d a => QPoly4.scaleRat n d (norm lenv a)\n  | .pow a k => QPoly4.pow (norm lenv a) k\n  | .conj a => QPoly4.conj (norm lenv a)\n  | .re a => QPoly4.re (norm lenv a)\n  | .im a => QPoly4.im (norm lenv a)\n  | .qx a => QPoly4.qx (norm lenv a)\n  | .qy a => QPoly4.qy (norm lenv a)\n  | .qz a => QPoly4.qz (norm lenv a)\n  | .normSq a => QPoly4.norm_sq (norm lenv a)\n  | .dot a b => QPoly4.dot (norm lenv a) (norm lenv b)\n  | .cross a b => QPoly4.cross (norm lenv a) (norm lenv b)\n  | .comm a b => QPoly4.comm (norm lenv a) (norm lenv b)\n  | .plaquette a b => QPoly4.plaquette (norm lenv a) (norm lenv b)\n  | .compass a b => QPoly4.compass (norm lenv a) (norm lenv b)\n  | .compassEig a => QPoly4.compass_eig (norm lenv a)\n  | .letIn val body =>\n    let nv := norm lenv val\n    norm (nv :: lenv) body\n  | .callDef args body =>\n    norm (normList lenv args) body\nend\n\ndef EnvRel (vars : Nat -> QRat) : List QPoly4 -> List HQ -> Prop\n  | [], [] => True\n  | np :: nps, v :: vs => QPoly4.eval vars np === v /\\ EnvRel vars nps vs\n  | _, _ => False\n\ntheorem envRel_lookup (vars : Nat -> QRat) :\n    forall (nps : List QPoly4) (vs : List HQ) (idx : Nat),\n      EnvRel vars nps vs -> QPoly4.eval vars (listGetD QPoly4.zero nps idx) === listGetD HQ.zero vs idx\n");
+  vec_push(parts, "  | [], [], _ => fun _ => HQ.eqv_refl _\n  | _ :: _, _ :: _, 0 => fun h => h.1\n  | _ :: nps, _ :: vs, k + 1 => fun h => envRel_lookup vars nps vs k h.2\n  | [], _ :: _, _ => fun h => False.elim h\n  | _ :: _, [], _ => fun h => False.elim h\n\nmutual\ntheorem normList_sound (vars : Nat -> QRat) :\n    forall (es : List HQExpr) (nps : List QPoly4) (vs : List HQ),\n      EnvRel vars nps vs -> EnvRel vars (normList nps es) (evalList vars vs es)\n  | [], _, _, _ => trivial\n  | e :: es, nps, vs, henv =>\n    (And.intro (norm_sound vars e nps vs henv) (normList_sound vars es nps vs henv))\n\ntheorem norm_sound (vars : Nat -> QRat) :\n    forall (e : HQExpr) (nps : List QPoly4) (vs : List HQ),\n      EnvRel vars nps vs -> QPoly4.eval vars (norm nps e) === eval vars vs e\n  | .constInt n, _, _, _ => (And.intro (QPoly.constRat_sound vars n 0) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | .varR i, _, _, _ => (And.intro (QPoly.var_sound vars i) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | .varC r i, _, _, _ => (And.intro (QPoly.var_sound vars r) (And.intro (QPoly.var_sound vars i) (And.intro (rfl) (rfl))))\n  | .varPure x y z, _, _, _ => (And.intro (rfl) (And.intro (QPoly.var_sound vars x) (And.intro (QPoly.var_sound vars y) (QPoly.var_sound vars z))))\n  | .varHQ w x y z, _, _, _ =>\n    (And.intro (QPoly.var_sound vars w) (And.intro (QPoly.var_sound vars x) (And.intro (QPoly.var_sound vars y) (QPoly.var_sound vars z))))\n  | .lvar idx, nps, vs, henv => envRel_lookup vars nps vs idx henv\n  | .basisI, _, _, _ => (And.intro (rfl) (And.intro (QPoly.constRat_sound vars 1 0) (And.intro (rfl) (rfl))))\n  | .basisJ, _, _, _ => (And.intro (rfl) (And.intro (rfl) (And.intro (QPoly.constRat_sound vars 1 0) (rfl))))\n  | .basisK, _, _, _ => (And.intro (rfl) (And.intro (rfl) (And.intro (rfl) (QPoly.constRat_sound vars 1 0))))\n  | .quat ew ex ey ez, nps, vs, henv =>\n    (And.intro ((norm_sound vars ew nps vs henv).1) (And.intro ((norm_sound vars ex nps vs henv).1) (And.intro ((norm_sound vars ey nps vs henv).1) ((norm_sound vars ez nps vs henv).1))))\n  | .neg a, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.neg_sound vars _) (HQ.neg_congr (norm_sound vars a nps vs henv))\n  | .add a b, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.add_sound vars _ _)\n      (HQ.add_congr (norm_sound vars a nps vs henv) (norm_sound vars b nps vs henv))\n  | .sub a b, nps, vs, henv =>\n");
+  vec_push(parts, "    HQ.eqv_trans (QPoly4.sub_sound vars _ _)\n      (HQ.sub_congr (norm_sound vars a nps vs henv) (norm_sound vars b nps vs henv))\n  | .mul a b, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.mul_sound vars _ _)\n      (HQ.mul_congr (norm_sound vars a nps vs henv) (norm_sound vars b nps vs henv))\n  | .divNat a d, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.divNat_sound vars _ d)\n      (HQ.divNat_congr d (norm_sound vars a nps vs henv))\n  | .scaleRat n d a, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.scaleRat_sound vars n d _)\n      (HQ.scaleRat_congr n d (norm_sound vars a nps vs henv))\n  | .pow a k, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.pow_sound vars _ k)\n      (HQ.pow_congr (norm_sound vars a nps vs henv) k)\n  | .conj a, nps, vs, henv =>\n    HQ.eqv_trans (QPoly4.conj_sound vars _) (HQ.conj_congr (norm_sound vars a nps vs henv))\n  | .re a, nps, vs, henv => (And.intro ((norm_sound vars a nps vs henv).1) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | .im a, nps, vs, henv =>\n    let ha := norm_sound vars a nps vs henv\n    (And.intro (rfl) (And.intro (ha.2.1) (And.intro (ha.2.2.1) (ha.2.2.2))))\n  | .qx a, nps, vs, henv => (And.intro ((norm_sound vars a nps vs henv).2.1) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | .qy a, nps, vs, henv => (And.intro ((norm_sound vars a nps vs henv).2.2.1) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | .qz a, nps, vs, henv => (And.intro ((norm_sound vars a nps vs henv).2.2.2) (And.intro (rfl) (And.intro (rfl) (rfl))))\n  | .normSq a, nps, vs, henv =>\n    HQ.sc_congr (QRat.eqv_trans (QPoly4.normSqPoly_sound vars _)\n      (HQ.normSqScalar_congr (norm_sound vars a nps vs henv)))\n  | .dot a b, nps, vs, henv =>\n    let ha := norm_sound vars a nps vs henv\n    let hb := norm_sound vars b nps vs henv\n    HQ.sc_congr (QRat.eqv_trans (QPoly.add_sound vars _ _)\n      (QRat.add_congr\n        (QRat.eqv_trans (QPoly.add_sound vars _ _)\n          (QRat.add_congr\n            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.1 hb.1))\n            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.1 hb.2.1))))\n");
+  vec_push(parts, "        (QRat.eqv_trans (QPoly.add_sound vars _ _)\n          (QRat.add_congr\n            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.2.1 hb.2.2.1))\n            (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.2.2 hb.2.2.2))))))\n  | .cross a b, nps, vs, henv =>\n    let ha := norm_sound vars a nps vs henv\n    let hb := norm_sound vars b nps vs henv\n    (And.intro (rfl) (And.intro (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n       (QRat.sub_congr\n         (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.2.1 hb.2.2.2))\n         (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.2.2 hb.2.2.1)))) (And.intro (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n       (QRat.sub_congr\n         (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.2.2 hb.2.1))\n         (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.1 hb.2.2.2)))) (QRat.eqv_trans (QPoly.sub_sound vars _ _)\n       (QRat.sub_congr\n         (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.1 hb.2.2.1))\n         (QRat.eqv_trans (QPoly.mul_sound vars _ _) (QRat.mul_congr ha.2.2.1 hb.2.1)))))))\n  | .comm a b, nps, vs, henv =>\n    let ha := norm_sound vars a nps vs henv\n    let hb := norm_sound vars b nps vs henv\n    HQ.eqv_trans (QPoly4.sub_sound vars _ _)\n      (HQ.sub_congr\n        (HQ.eqv_trans (QPoly4.mul_sound vars _ _) (HQ.mul_congr ha hb))\n        (HQ.eqv_trans (QPoly4.mul_sound vars _ _) (HQ.mul_congr hb ha)))\n  | .plaquette a b, nps, vs, henv =>\n    let ha := norm_sound vars a nps vs henv\n    let hb := norm_sound vars b nps vs henv\n    HQ.eqv_trans (QPoly4.mul_sound vars _ _)\n      (HQ.mul_congr\n        (HQ.eqv_trans (QPoly4.mul_sound vars _ _) (HQ.mul_congr ha hb))\n        (HQ.eqv_trans (QPoly4.mul_sound vars _ _)\n          (HQ.mul_congr\n            (HQ.eqv_trans (QPoly4.conj_sound vars _) (HQ.conj_congr ha))\n            (HQ.eqv_trans (QPoly4.conj_sound vars _) (HQ.conj_congr hb)))))\n  | .compass a b, nps, vs, henv =>\n");
+  vec_push(parts, "    let ha := norm_sound vars a nps vs henv\n    let hb := norm_sound vars b nps vs henv\n    HQ.eqv_trans (QPoly4.compass_sound vars _ _)\n      (by\n        unfold HQ.compass\n        apply HQ.divNat_congr 12\n        have c_cg {w1 w2 x1 x2 y1 y2 z1 z2 : QRat} (hw : w1 === w2) (hx : x1 === x2) (hy : y1 === y2) (hz : z1 === z2) :\n            HQ.compassTerm w1 x1 y1 z1 (QPoly4.eval vars (norm nps b)) ===\n            HQ.compassTerm w2 x2 y2 z2 (eval vars vs b) :=\n          HQ.mul_congr (HQ.mul_congr (And.intro (hw) (And.intro (hx) (And.intro (hy) (hz)))) hb) (HQ.conj_congr (And.intro (hw) (And.intro (hx) (And.intro (hy) (hz)))))\n        have nx := QRat.neg_congr ha.2.1\n        have ny := QRat.neg_congr ha.2.2.1\n        have nz := QRat.neg_congr ha.2.2.2\n        exact HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr\n          (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr (HQ.add_congr\n            (HQ.eqv_refl _)\n            (c_cg ha.1 ha.2.1 ha.2.2.1 ha.2.2.2))\n            (c_cg ha.1 ha.2.2.1 ha.2.2.2 ha.2.1))\n            (c_cg ha.1 ha.2.2.2 ha.2.1 ha.2.2.1))\n            (c_cg ha.1 ha.2.1 ny nz))\n            (c_cg ha.1 ny nz ha.2.1))\n            (c_cg ha.1 nz ha.2.1 ny))\n            (c_cg ha.1 nx ha.2.2.1 nz))\n            (c_cg ha.1 ha.2.2.1 nz nx))\n            (c_cg ha.1 nz nx ha.2.2.1))\n            (c_cg ha.1 nx ny ha.2.2.2))\n            (c_cg ha.1 ny ha.2.2.2 nx))\n            (c_cg ha.1 ha.2.2.2 nx ny))\n  | .compassEig a, nps, vs, henv =>\n    let ha := norm_sound vars a nps vs henv\n    HQ.eqv_trans (QPoly4.compass_eig_sound vars _)\n      (HQ.sc_congr (QRat.divNat_congr 3\n        (QRat.sub_congr\n          (QRat.mul_congr rfl (QRat.mul_congr ha.1 ha.1))\n          (HQ.normSqScalar_congr ha))))\n");
+  vec_push(parts, "  | .letIn val body, nps, vs, henv =>\n    norm_sound vars body (norm nps val :: nps) (eval vars vs val :: vs)\n      (And.intro (norm_sound vars val nps vs henv) (henv))\n  | .callDef args body, nps, vs, henv =>\n    norm_sound vars body (normList nps args) (evalList vars vs args)\n      (normList_sound vars args nps vs henv)\nend\n\nend HQExpr\n\n/-! ## 8. Certificate Verifiers: `CertRefl`, `CertIdeal`, `CertSOS`, `CertArtinSOS`, `Staged` -/\n\ntheorem verify_refl_hq (vars : Nat -> QRat) (lhs rhs : HQExpr)\n    (h : QPoly4.eqCheck (HQExpr.norm [] lhs) (HQExpr.norm [] rhs) = true) :\n    HQExpr.eval vars [] lhs === HQExpr.eval vars [] rhs :=\n  HQ.eqv_trans (HQ.eqv_symm (HQExpr.norm_sound vars lhs [] [] trivial))\n    (HQ.eqv_trans (QPoly4.eqCheck_sound vars _ _ h)\n      (HQExpr.norm_sound vars rhs [] [] trivial))\n\n/-! ### Ring Laws on `HQ` (Direct + via `verify_refl_hq`) -/\n\ntheorem hq_add_comm (a b : HQ) : a + b === b + a :=\n  (And.intro (QRat.add_comm a.w b.w) (And.intro (QRat.add_comm a.x b.x) (And.intro (QRat.add_comm a.y b.y) (QRat.add_comm a.z b.z))))\n\ntheorem hq_add_assoc (a b c : HQ) : (a + b) + c === a + (b + c) :=\n  (And.intro (QRat.add_assoc a.w b.w c.w) (And.intro (QRat.add_assoc a.x b.x c.x) (And.intro (QRat.add_assoc a.y b.y c.y) (QRat.add_assoc a.z b.z c.z))))\n\ntheorem hq_zero_add (a : HQ) : (0 : HQ) + a === a :=\n  (And.intro (QRat.zero_add a.w) (And.intro (QRat.zero_add a.x) (And.intro (QRat.zero_add a.y) (QRat.zero_add a.z))))\n\ntheorem hq_add_zero (a : HQ) : a + (0 : HQ) === a :=\n  (And.intro (QRat.add_zero a.w) (And.intro (QRat.add_zero a.x) (And.intro (QRat.add_zero a.y) (QRat.add_zero a.z))))\n\ntheorem hq_neg_add (a b : HQ) : -(a + b) === -a + -b :=\n  (And.intro (QRat.neg_add_distrib a.w b.w) (And.intro (QRat.neg_add_distrib a.x b.x) (And.intro (QRat.neg_add_distrib a.y b.y) (QRat.neg_add_distrib a.z b.z))))\n");
+  vec_push(parts, "\ntheorem hq_mul_assoc (a b c : HQ) : (a * b) * c === a * (b * c) :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z, b.w, b.x, b.y, b.z, c.w, c.x, c.y, c.z])\n    (.mul (.mul (.varHQ 0 1 2 3) (.varHQ 4 5 6 7)) (.varHQ 8 9 10 11))\n    (.mul (.varHQ 0 1 2 3) (.mul (.varHQ 4 5 6 7) (.varHQ 8 9 10 11))) rfl\n\ntheorem hq_one_mul (a : HQ) : (1 : HQ) * a === a :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z])\n    (.mul (.constInt 1) (.varHQ 0 1 2 3)) (.varHQ 0 1 2 3) rfl\n\ntheorem hq_mul_one (a : HQ) : a * (1 : HQ) === a :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z])\n    (.mul (.varHQ 0 1 2 3) (.constInt 1)) (.varHQ 0 1 2 3) rfl\n\ntheorem hq_zero_mul (a : HQ) : (0 : HQ) * a === 0 :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z])\n    (.mul (.constInt 0) (.varHQ 0 1 2 3)) (.constInt 0) rfl\n\ntheorem hq_mul_zero (a : HQ) : a * (0 : HQ) === 0 :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z])\n    (.mul (.varHQ 0 1 2 3) (.constInt 0)) (.constInt 0) rfl\n\ntheorem hq_mul_add (a b c : HQ) : a * (b + c) === a * b + a * c :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z, b.w, b.x, b.y, b.z, c.w, c.x, c.y, c.z])\n    (.mul (.varHQ 0 1 2 3) (.add (.varHQ 4 5 6 7) (.varHQ 8 9 10 11)))\n    (.add (.mul (.varHQ 0 1 2 3) (.varHQ 4 5 6 7)) (.mul (.varHQ 0 1 2 3) (.varHQ 8 9 10 11))) rfl\n\ntheorem hq_add_mul (a b c : HQ) : (a + b) * c === a * c + b * c :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z, b.w, b.x, b.y, b.z, c.w, c.x, c.y, c.z])\n    (.mul (.add (.varHQ 0 1 2 3) (.varHQ 4 5 6 7)) (.varHQ 8 9 10 11))\n    (.add (.mul (.varHQ 0 1 2 3) (.varHQ 8 9 10 11)) (.mul (.varHQ 4 5 6 7) (.varHQ 8 9 10 11))) rfl\n\ntheorem hq_sc_comm (r : QRat) (a : HQ) : HQ.sc r * a === a * HQ.sc r :=\n  verify_refl_hq (envOf [r, a.w, a.x, a.y, a.z])\n    (.mul (.varR 0) (.varHQ 1 2 3 4))\n");
+  vec_push(parts, "    (.mul (.varHQ 1 2 3 4) (.varR 0)) rfl\n\ntheorem hq_sc_add (r s : QRat) : HQ.sc r + HQ.sc s === HQ.sc (r + s) :=\n  (And.intro (rfl) (And.intro (rfl) (And.intro (rfl) (rfl))))\n\ntheorem hq_sc_mul (r s : QRat) : HQ.sc r * HQ.sc s === HQ.sc (r * s) := by\n  have h := verify_refl_hq (envOf [r, s])\n    (.mul (.varR 0) (.varR 1))\n    (.quat (.mul (.varR 0) (.varR 1)) (.constInt 0) (.constInt 0) (.constInt 0)) rfl\n  have hw : (HQ.sc r * HQ.sc s).w === r * s := by\n    change r * s - (0 : QRat) * 0 - (0 : QRat) * 0 - (0 : QRat) * 0 === r * s\n    have z0 : -(0 : QRat) * 0 === 0 := rfl\n    exact QRat.eqv_trans\n      (QRat.add_congr\n        (QRat.eqv_trans\n          (QRat.add_congr\n            (QRat.eqv_trans (QRat.add_congr rfl z0) (QRat.add_zero _))\n            z0)\n          (QRat.add_zero _))\n        z0)\n      (QRat.add_zero _)\n  exact HQ.eqv_trans h (And.intro (hw) (And.intro (rfl) (And.intro (rfl) (rfl))))\n\ntheorem hq_neg_eq (a : HQ) : -a === HQ.ofInt (-1) * a :=\n  verify_refl_hq (envOf [a.w, a.x, a.y, a.z])\n    (.neg (.varHQ 0 1 2 3))\n    (.mul (.constInt (-1)) (.varHQ 0 1 2 3)) rfl\n\ntheorem hq_pow_add (q : HQ) : forall a b : Nat, q ^ (a + b) === q ^ a * q ^ b\n  | 0, b => by\n    rw [Nat.zero_add]\n    exact HQ.eqv_symm (hq_one_mul (q ^ b))\n  | a + 1, b => by\n    have h : a + 1 + b = (a + b) + 1 := by omega\n    rw [h]\n");
+  vec_push(parts, "    change q * q ^ (a + b) === (q * q ^ a) * q ^ b\n    exact HQ.eqv_trans (HQ.mul_congr (HQ.eqv_refl q) (hq_pow_add q a b))\n      (HQ.eqv_symm (hq_mul_assoc q (q ^ a) (q ^ b)))\n\n/-! ### Fast Univariate Quaternionic Polynomials (`UHQExpr`) -/\n\ninductive UHQExpr where\n  | qvar : UHQExpr\n  | constInt (n : Int) : UHQExpr\n  | neg (a : UHQExpr) : UHQExpr\n  | add (a b : UHQExpr) : UHQExpr\n  | sub (a b : UHQExpr) : UHQExpr\n  | mul (a b : UHQExpr) : UHQExpr\n  | pow (a : UHQExpr) (k : Nat) : UHQExpr\n  | call1 (arg body : UHQExpr) : UHQExpr\n\nnamespace UHQExpr\n\ndef eval (q : HQ) : UHQExpr -> HQ\n  | .qvar => q\n  | .constInt n => HQ.ofInt n\n  | .neg a => -(eval q a)\n  | .add a b => eval q a + eval q b\n  | .sub a b => eval q a - eval q b\n  | .mul a b => eval q a * eval q b\n  | .pow a k => eval q a ^ k\n  | .call1 arg body => eval (eval q arg) body\n\nabbrev UniPoly := List (Prod Nat (Int))\n\ndef evalUniTerm (q : HQ) (dc : Prod Nat (Int)) : HQ :=\n  HQ.ofInt dc.2 * (q ^ dc.1)\n\ndef evalUni (q : HQ) : UniPoly -> HQ\n  | [] => 0\n");
+  vec_push(parts, "  | t :: rest => evalUniTerm q t + evalUni q rest\n\ndef uAddStep (d1 : Nat) (c1 : Int) (r1 : UniPoly) (recR1 : UniPoly -> UniPoly) : UniPoly -> UniPoly\n  | [] => (d1, c1) :: r1\n  | (d2, c2) :: r2 =>\n    if d1 = d2 then\n      let s := c1 + c2\n      if s = 0 then recR1 r2 else (d1, s) :: recR1 r2\n    else if d1 < d2 then\n      (d1, c1) :: recR1 ((d2, c2) :: r2)\n    else\n      (d2, c2) :: uAddStep d1 c1 r1 recR1 r2\n\ndef uAdd : UniPoly -> UniPoly -> UniPoly\n  | [], p2 => p2\n  | (d1, c1) :: r1, p2 => uAddStep d1 c1 r1 (uAdd r1) p2\n\ntheorem hq_ofInt_add (m n : Int) : HQ.ofInt (m + n) === HQ.ofInt m + HQ.ofInt n :=\n  HQ.eqv_trans (HQ.sc_congr (QRat.ofInt_add m n)) (HQ.eqv_symm (hq_sc_add _ _))\n\ntheorem hq_ofInt_mul (m n : Int) : HQ.ofInt (m * n) === HQ.ofInt m * HQ.ofInt n :=\n  HQ.eqv_trans (HQ.sc_congr (QRat.ofInt_mul m n)) (HQ.eqv_symm (hq_sc_mul _ _))\n\ntheorem uAdd_sound (q : HQ) :\n    forall (p1 p2 : UniPoly), evalUni q (uAdd p1 p2) === evalUni q p1 + evalUni q p2\n  | [], p2 => HQ.eqv_symm (hq_zero_add _)\n  | (d1, c1) :: r1, p2 => by\n    induction p2 with\n    | nil => exact HQ.eqv_symm (hq_add_zero _)\n    | cons hd2 r2 ih2 =>\n      cases hd2 with | mk d2 c2 =>\n      unfold uAdd uAddStep\n      split\n      . rename_i hd; subst hd\n        have ih1 := uAdd_sound q r1 r2\n");
+  vec_push(parts, "        have hcomb : HQ.ofInt (c1 + c2) * (q ^ d1) === evalUniTerm q (d1, c1) + evalUniTerm q (d1, c2) :=\n          HQ.eqv_trans (HQ.mul_congr (hq_ofInt_add c1 c2) (HQ.eqv_refl _)) (hq_add_mul _ _ _)\n        have hrearr : (evalUniTerm q (d1, c1) + evalUniTerm q (d1, c2)) + (evalUni q r1 + evalUni q r2) ===\n                      (evalUniTerm q (d1, c1) + evalUni q r1) + (evalUniTerm q (d1, c2) + evalUni q r2) := by\n          apply HQ.eqv_trans (hq_add_assoc _ _ _)\n          apply HQ.eqv_symm\n          apply HQ.eqv_trans (hq_add_assoc _ _ _)\n          apply HQ.add_congr (HQ.eqv_refl _)\n          apply HQ.eqv_trans (HQ.eqv_symm (hq_add_assoc _ _ _))\n          apply HQ.eqv_trans (HQ.add_congr (hq_add_comm _ _) (HQ.eqv_refl _))\n          exact hq_add_assoc _ _ _\n        dsimp only\n        split\n        . rename_i hs0\n          have hz : HQ.ofInt (c1 + c2) * (q ^ d1) === 0 := by rw [hs0]; exact hq_zero_mul _\n          have hsum0 := HQ.eqv_trans (HQ.eqv_symm hcomb) hz\n          apply HQ.eqv_trans ih1\n          apply HQ.eqv_trans (HQ.eqv_symm (hq_zero_add _))\n          exact HQ.eqv_trans (HQ.add_congr (HQ.eqv_symm hsum0) (HQ.eqv_refl _)) hrearr\n        . change evalUniTerm q (d1, c1 + c2) + evalUni q (uAdd r1 r2) === _\n          exact HQ.eqv_trans (HQ.add_congr hcomb ih1) hrearr\n      . split\n        . have ih1 := uAdd_sound q r1 ((d2, c2) :: r2)\n          change evalUniTerm q (d1, c1) + evalUni q (uAdd r1 ((d2, c2) :: r2)) === _\n          exact HQ.eqv_trans (HQ.add_congr (HQ.eqv_refl _) ih1) (HQ.eqv_symm (hq_add_assoc _ _ _))\n        . change evalUniTerm q (d2, c2) + evalUni q (uAdd ((d1, c1) :: r1) r2) === _\n          apply HQ.eqv_trans (HQ.add_congr (HQ.eqv_refl _) ih2)\n          apply HQ.eqv_trans (HQ.eqv_symm (hq_add_assoc _ _ _))\n          apply HQ.eqv_trans (HQ.add_congr (hq_add_comm _ _) (HQ.eqv_refl _))\n          exact hq_add_assoc _ _ _\n\ndef uNeg : UniPoly -> UniPoly\n  | [] => []\n  | (d, c) :: rest => (d, -c) :: uNeg rest\n\n");
+  vec_push(parts, "theorem uNeg_sound (q : HQ) : forall (p : UniPoly), evalUni q (uNeg p) === -(evalUni q p)\n  | [] => HQ.eqv_refl 0\n  | (d, c) :: rest => by\n    have ht : evalUniTerm q (d, -c) === -(evalUniTerm q (d, c)) := by\n      have h1 : HQ.ofInt (-c) === HQ.ofInt (-1) * HQ.ofInt c := by\n        have hm := hq_ofInt_mul (-1) c\n        rw [Int.neg_one_mul] at hm\n        exact hm\n      exact HQ.eqv_trans (HQ.mul_congr h1 (HQ.eqv_refl _))\n        (HQ.eqv_trans (hq_mul_assoc _ _ _) (HQ.eqv_symm (hq_neg_eq _)))\n    exact HQ.eqv_trans (HQ.add_congr ht (uNeg_sound q rest)) (HQ.eqv_symm (hq_neg_add _ _))\n\ndef uMulTerm (d1 : Nat) (c1 : Int) : UniPoly -> UniPoly\n  | [] => []\n  | (d2, c2) :: rest => (d1 + d2, c1 * c2) :: uMulTerm d1 c1 rest\n\ntheorem uMulTerm_sound (q : HQ) (d1 : Nat) (c1 : Int) :\n    forall (b : UniPoly), evalUni q (uMulTerm d1 c1 b) === evalUniTerm q (d1, c1) * evalUni q b\n  | [] => HQ.eqv_symm (hq_mul_zero _)\n  | (d2, c2) :: rest => by\n    have ih := uMulTerm_sound q d1 c1 rest\n    have ht : evalUniTerm q (d1 + d2, c1 * c2) === evalUniTerm q (d1, c1) * evalUniTerm q (d2, c2) := by\n      apply HQ.eqv_trans (HQ.mul_congr (hq_ofInt_mul c1 c2) (hq_pow_add q d1 d2))\n      apply HQ.eqv_trans (hq_mul_assoc (HQ.ofInt c1) (HQ.ofInt c2) _)\n      apply HQ.eqv_symm\n      apply HQ.eqv_trans (hq_mul_assoc (HQ.ofInt c1) (q ^ d1) _)\n      apply HQ.mul_congr (HQ.eqv_refl _)\n      apply HQ.eqv_trans (HQ.eqv_symm (hq_mul_assoc (q ^ d1) (HQ.ofInt c2) (q ^ d2)))\n      apply HQ.eqv_trans (HQ.mul_congr (HQ.eqv_symm (hq_sc_comm (QRat.ofInt c2) (q ^ d1))) (HQ.eqv_refl _))\n      exact hq_mul_assoc _ _ _\n    exact HQ.eqv_trans (HQ.add_congr ht ih) (HQ.eqv_symm (hq_mul_add _ _ _))\n\ndef uMul : UniPoly -> UniPoly -> UniPoly\n  | [], _ => []\n  | (d1, c1) :: rest, b =>\n");
+  vec_push(parts, "    if c1 = 0 then uMul rest b else uAdd (uMulTerm d1 c1 b) (uMul rest b)\n\ntheorem uMul_sound (q : HQ) :\n    forall (a b : UniPoly), evalUni q (uMul a b) === evalUni q a * evalUni q b\n  | [], _ => HQ.eqv_symm (hq_zero_mul _)\n  | (d1, c1) :: rest, b => by\n    unfold uMul\n    split\n    . rename_i hc; subst hc\n      have ih := uMul_sound q rest b\n      have hz : evalUniTerm q (d1, 0) * evalUni q b === 0 :=\n        HQ.eqv_trans (HQ.mul_congr (hq_zero_mul _) (HQ.eqv_refl _)) (hq_zero_mul _)\n      exact HQ.eqv_trans ih\n        (HQ.eqv_trans (HQ.eqv_symm (hq_zero_add _))\n          (HQ.eqv_trans (HQ.add_congr (HQ.eqv_symm hz) (HQ.eqv_refl _))\n            (HQ.eqv_symm (hq_add_mul _ _ _))))\n    . exact HQ.eqv_trans (uAdd_sound q _ _)\n        (HQ.eqv_trans (HQ.add_congr (uMulTerm_sound q d1 c1 b) (uMul_sound q rest b))\n          (HQ.eqv_symm (hq_add_mul _ _ _)))\n\ndef uPow (p : UniPoly) : Nat -> UniPoly\n  | 0 => [(0, 1)]\n  | k + 1 => uMul p (uPow p k)\n\ntheorem uPow_sound (q : HQ) (p : UniPoly) :\n    forall k : Nat, evalUni q (uPow p k) === evalUni q p ^ k\n  | 0 => HQ.eqv_trans (hq_add_zero _) (HQ.eqv_trans (hq_one_mul 1) (HQ.eqv_refl 1))\n  | k + 1 => HQ.eqv_trans (uMul_sound q p (uPow p k))\n               (HQ.mul_congr (HQ.eqv_refl _) (uPow_sound q p k))\n\ndef normAux (envP : UniPoly) : UHQExpr -> UniPoly\n  | .qvar => envP\n  | .constInt n => if n = 0 then [] else [(0, n)]\n  | .neg a => uNeg (normAux envP a)\n  | .add a b => uAdd (normAux envP a) (normAux envP b)\n");
+  vec_push(parts, "  | .sub a b => uAdd (normAux envP a) (uNeg (normAux envP b))\n  | .mul a b => uMul (normAux envP a) (normAux envP b)\n  | .pow a k => uPow (normAux envP a) k\n  | .call1 arg body => normAux (normAux envP arg) body\n\ntheorem normAux_sound (q : HQ) :\n    forall (e : UHQExpr) (envP : UniPoly) (vq : HQ),\n      evalUni q envP === vq -> evalUni q (normAux envP e) === eval vq e\n  | .qvar, _, _, hv => hv\n  | .constInt n, _, _, _ => by\n    unfold normAux eval\n    split\n    . rename_i hn; subst hn; exact HQ.eqv_refl 0\n    . exact HQ.eqv_trans (hq_add_zero _) (hq_mul_one _)\n  | .neg a, envP, vq, hv =>\n    HQ.eqv_trans (uNeg_sound q _) (HQ.neg_congr (normAux_sound q a envP vq hv))\n  | .add a b, envP, vq, hv =>\n    HQ.eqv_trans (uAdd_sound q _ _)\n      (HQ.add_congr (normAux_sound q a envP vq hv) (normAux_sound q b envP vq hv))\n  | .sub a b, envP, vq, hv =>\n    HQ.eqv_trans (uAdd_sound q _ _)\n      (HQ.add_congr (normAux_sound q a envP vq hv)\n        (HQ.eqv_trans (uNeg_sound q _) (HQ.neg_congr (normAux_sound q b envP vq hv))))\n  | .mul a b, envP, vq, hv =>\n    HQ.eqv_trans (uMul_sound q _ _)\n      (HQ.mul_congr (normAux_sound q a envP vq hv) (normAux_sound q b envP vq hv))\n  | .pow a k, envP, vq, hv =>\n    HQ.eqv_trans (uPow_sound q _ k) (HQ.pow_congr (normAux_sound q a envP vq hv) k)\n  | .call1 arg body, envP, vq, hv =>\n    normAux_sound q body (normAux envP arg) (eval vq arg) (normAux_sound q arg envP vq hv)\n\ndef norm (e : UHQExpr) : UniPoly := normAux [(1, 1)] e\n\ntheorem norm_sound (q : HQ) (e : UHQExpr) : evalUni q (norm e) === eval q e := by\n  apply normAux_sound q e [(1, 1)] q\n");
+  vec_push(parts, "  exact HQ.eqv_trans (hq_add_zero _) (HQ.eqv_trans (hq_one_mul _) (hq_mul_one q))\n\nend UHQExpr\n\ntheorem verify_refl_uhq (q : HQ) (lhs rhs : UHQExpr)\n    (h : decide (UHQExpr.norm lhs = UHQExpr.norm rhs) = true) :\n    UHQExpr.eval q lhs === UHQExpr.eval q rhs := by\n  have heq : UHQExpr.norm lhs = UHQExpr.norm rhs := of_decide_eq_true h\n  apply HQ.eqv_trans (HQ.eqv_symm (UHQExpr.norm_sound q lhs))\n  rw [heq]\n  exact UHQExpr.norm_sound q rhs\n\n/-! ### Manifold Ideal, SOS Positivstellensatz, Artin Hilbert-17th, & Time-Staged Reflection -/\n\ndef hqComp (q : HQ) : Nat -> QRat\n  | 0 => q.w\n  | 1 => q.x\n  | 2 => q.y\n  | _ => q.z\n\ndef qp4Comp (p : QPoly4) : Nat -> QPoly\n  | 0 => p.w\n  | 1 => p.x\n  | 2 => p.y\n  | _ => p.z\n\ntheorem qp4Comp_sound (vars : Nat -> QRat) (e : HQExpr) (c : Nat) :\n    QPoly.eval vars (qp4Comp (HQExpr.norm [] e) c) === hqComp (HQExpr.eval vars [] e) c := by\n  have h := HQExpr.norm_sound vars e [] [] trivial\n  cases c with\n  | zero => exact h.1\n  | succ c1 =>\n    cases c1 with\n    | zero => exact h.2.1\n    | succ c2 =>\n");
+  vec_push(parts, "      cases c2 with\n      | zero => exact h.2.2.1\n      | succ _ => exact h.2.2.2\n\ntheorem eq_comp_zero {vars : Nat -> QRat} {lhs rhs : HQExpr} (c : Nat)\n    (h : HQExpr.eval vars [] lhs === HQExpr.eval vars [] rhs) :\n    hqComp (HQExpr.eval vars [] (.sub lhs rhs)) c === 0 := by\n  cases c with\n  | zero => exact HQ.sub_w_zero h\n  | succ c1 =>\n    cases c1 with\n    | zero => exact HQ.sub_x_zero h\n    | succ c2 =>\n      cases c2 with\n      | zero => exact HQ.sub_y_zero h\n      | succ _ => exact HQ.sub_z_zero h\n\ndef AllEqCompZero (vars : Nat -> QRat) : List (Prod HQExpr (Nat)) -> Prop\n  | [] => True\n  | (e, c) :: rest => hqComp (HQExpr.eval vars [] e) c === 0 /\\ AllEqCompZero vars rest\n\ndef normIdealComb : List QPoly -> List (Prod HQExpr (Nat)) -> QPoly\n  | [], _ => QPoly.zero\n  | _, [] => QPoly.zero\n  | cof :: cs, (e, c) :: es =>\n    QPoly.add (QPoly.mul cof (qp4Comp (HQExpr.norm [] e) c)) (normIdealComb cs es)\n\ntheorem normIdealComb_zero (vars : Nat -> QRat) :\n    forall (cofs : List QPoly) (eqs : List (Prod HQExpr (Nat))),\n      AllEqCompZero vars eqs -> QPoly.eval vars (normIdealComb cofs eqs) === 0\n  | [], _, _ => rfl\n  | _ :: _, [], _ => rfl\n  | cof :: cs, (e, c) :: es, And.intro he0 hes => by\n    unfold normIdealComb\n    have hterm : QPoly.eval vars (QPoly.mul cof (qp4Comp (HQExpr.norm [] e) c)) === 0 :=\n");
+  vec_push(parts, "      QRat.eqv_trans (QPoly.mul_sound vars _ _)\n        (QRat.eqv_trans\n          (QRat.mul_congr (QRat.eqv_refl _) (QRat.eqv_trans (qp4Comp_sound vars e c) he0))\n          (QRat.mul_zero _))\n    exact QRat.eqv_trans (QPoly.add_sound vars _ _)\n      (QRat.eqv_trans (QRat.add_congr hterm (normIdealComb_zero vars cs es hes)) (QRat.add_zero 0))\n\ndef checkIdealHQ (lhs rhs : HQExpr) (eqs : List (Prod HQExpr (Nat)))\n    (cw cx cy cz : List QPoly) : Bool :=\n  let nd := HQExpr.norm [] (.sub lhs rhs)\n  QPoly.eqCheck nd.w (normIdealComb cw eqs) &&\n  QPoly.eqCheck nd.x (normIdealComb cx eqs) &&\n  QPoly.eqCheck nd.y (normIdealComb cy eqs) &&\n  QPoly.eqCheck nd.z (normIdealComb cz eqs)\n\ntheorem verify_ideal_hq (vars : Nat -> QRat) (lhs rhs : HQExpr)\n    (eqs : List (Prod HQExpr (Nat))) (heqs : AllEqCompZero vars eqs)\n    (cw cx cy cz : List QPoly)\n    (hok : checkIdealHQ lhs rhs eqs cw cx cy cz = true) :\n    HQExpr.eval vars [] lhs === HQExpr.eval vars [] rhs := by\n  unfold checkIdealHQ at hok\n  dsimp only at hok\n  simp only [Bool.and_eq_true] at hok\n  have hns := HQExpr.norm_sound vars (.sub lhs rhs) [] [] trivial\n  have hw0 : (HQExpr.eval vars [] lhs - HQExpr.eval vars [] rhs).w === 0 :=\n    QRat.eqv_trans (QRat.eqv_symm hns.1)\n      (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.1.1.1) (normIdealComb_zero vars cw eqs heqs))\n  have hx0 : (HQExpr.eval vars [] lhs - HQExpr.eval vars [] rhs).x === 0 :=\n    QRat.eqv_trans (QRat.eqv_symm hns.2.1)\n      (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.1.1.2) (normIdealComb_zero vars cx eqs heqs))\n  have hy0 : (HQExpr.eval vars [] lhs - HQExpr.eval vars [] rhs).y === 0 :=\n    QRat.eqv_trans (QRat.eqv_symm hns.2.2.1)\n      (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.1.2) (normIdealComb_zero vars cy eqs heqs))\n  have hz0 : (HQExpr.eval vars [] lhs - HQExpr.eval vars [] rhs).z === 0 :=\n    QRat.eqv_trans (QRat.eqv_symm hns.2.2.2)\n");
+  vec_push(parts, "      (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.2) (normIdealComb_zero vars cz eqs heqs))\n  exact (And.intro (QRat.eqv_of_sub_eqv_zero hw0) (And.intro (QRat.eqv_of_sub_eqv_zero hx0) (And.intro (QRat.eqv_of_sub_eqv_zero hy0) (QRat.eqv_of_sub_eqv_zero hz0))))\n\n/-! ### Stepped Manifold Ideal Normalizer (`IdealExpr` for high-degree gauge holonomies) -/\n\ndef AllQPolyZero (vars : Nat -> QRat) : List QPoly -> Prop\n  | [] => True\n  | p :: ps => QPoly.eval vars p === 0 /\\ AllQPolyZero vars ps\n\ndef normQPolyComb : List QPoly -> List QPoly -> QPoly\n  | [], _ => QPoly.zero\n  | _, [] => QPoly.zero\n  | c :: cs, p :: ps => QPoly.add (QPoly.mul c p) (normQPolyComb cs ps)\n\ntheorem normQPolyComb_zero (vars : Nat -> QRat) :\n    forall (cs ps : List QPoly), AllQPolyZero vars ps -> QPoly.eval vars (normQPolyComb cs ps) === 0\n  | [], _, _ => rfl\n  | _ :: _, [], _ => rfl\n  | c :: cs, p :: ps, And.intro hp0 hps => by\n    unfold normQPolyComb\n    have ht : QPoly.eval vars (QPoly.mul c p) === 0 :=\n      QRat.eqv_trans (QPoly.mul_sound vars c p)\n        (QRat.eqv_trans (QRat.mul_congr rfl hp0) (QRat.mul_zero _))\n    exact QRat.eqv_trans (QPoly.add_sound vars _ _)\n      (QRat.eqv_trans (QRat.add_congr ht (normQPolyComb_zero vars cs ps hps)) (QRat.add_zero 0))\n\ndef normEqList : List (Prod HQExpr (Nat)) -> List QPoly\n  | [] => []\n  | (e, c) :: es => qp4Comp (HQExpr.norm [] e) c :: normEqList es\n\ntheorem normEqList_zero (vars : Nat -> QRat) :\n    forall (eqs : List (Prod HQExpr (Nat))), AllEqCompZero vars eqs -> AllQPolyZero vars (normEqList eqs)\n  | [], _ => trivial\n  | (e, c) :: es, And.intro he0 hes =>\n    And.intro (QRat.eqv_trans (qp4Comp_sound vars e c) he0) (normEqList_zero vars es hes)\n");
+  vec_push(parts, "\ninductive IdealExpr where\n  | atom (e : HQExpr) : IdealExpr\n  | neg (a : IdealExpr) : IdealExpr\n  | add (a b : IdealExpr) : IdealExpr\n  | sub (a b : IdealExpr) : IdealExpr\n  | mul (a b : IdealExpr) : IdealExpr\n  | pow (a : IdealExpr) (k : Nat) : IdealExpr\n  | conj (a : IdealExpr) : IdealExpr\n  | re (a : IdealExpr) : IdealExpr\n  | im (a : IdealExpr) : IdealExpr\n  | qx (a : IdealExpr) : IdealExpr\n  | qy (a : IdealExpr) : IdealExpr\n  | qz (a : IdealExpr) : IdealExpr\n  | normSq (a : IdealExpr) : IdealExpr\n  | plaquette (a b : IdealExpr) : IdealExpr\n  | reduce (child : IdealExpr) (rem : QPoly4) (cw cx cy cz : List QPoly) : IdealExpr\n\nnamespace IdealExpr\n\ndef toHQExpr : IdealExpr -> HQExpr\n  | .atom e => e\n  | .neg a => .neg (toHQExpr a)\n  | .add a b => .add (toHQExpr a) (toHQExpr b)\n  | .sub a b => .sub (toHQExpr a) (toHQExpr b)\n  | .mul a b => .mul (toHQExpr a) (toHQExpr b)\n  | .pow a k => .pow (toHQExpr a) k\n  | .conj a => .conj (toHQExpr a)\n  | .re a => .re (toHQExpr a)\n  | .im a => .im (toHQExpr a)\n  | .qx a => .qx (toHQExpr a)\n  | .qy a => .qy (toHQExpr a)\n  | .qz a => .qz (toHQExpr a)\n  | .normSq a => .normSq (toHQExpr a)\n  | .plaquette a b => .plaquette (toHQExpr a) (toHQExpr b)\n");
+  vec_push(parts, "  | .reduce child _ _ _ _ _ => toHQExpr child\n\ndef evalMod (eqPolys : List QPoly) : IdealExpr -> Prod Bool QPoly4\n  | .atom e => (true, HQExpr.norm [] e)\n  | .neg a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.neg pa)\n  | .add a b =>\n    match evalMod eqPolys a, evalMod eqPolys b with\n    | (oka, pa), (okb, pb) => (oka && okb, QPoly4.add pa pb)\n  | .sub a b =>\n    match evalMod eqPolys a, evalMod eqPolys b with\n    | (oka, pa), (okb, pb) => (oka && okb, QPoly4.sub pa pb)\n  | .mul a b =>\n    match evalMod eqPolys a, evalMod eqPolys b with\n    | (oka, pa), (okb, pb) => (oka && okb, QPoly4.mul pa pb)\n  | .pow a k =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.pow pa k)\n  | .conj a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.conj pa)\n  | .re a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.re pa)\n  | .im a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.im pa)\n  | .qx a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.qx pa)\n  | .qy a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.qy pa)\n  | .qz a =>\n");
+  vec_push(parts, "    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.qz pa)\n  | .normSq a =>\n    match evalMod eqPolys a with\n    | (oka, pa) => (oka, QPoly4.norm_sq pa)\n  | .plaquette a b =>\n    match evalMod eqPolys a, evalMod eqPolys b with\n    | (oka, pa), (okb, pb) => (oka && okb, QPoly4.plaquette pa pb)\n  | .reduce child rem cw cx cy cz =>\n    match evalMod eqPolys child with\n    | (false, _) => (false, rem)\n    | (true, pc) =>\n      match QPoly4.sub pc rem with\n      | QPoly4.mk dw dx dy dz =>\n        let ok := QPoly.eqCheck dw (normQPolyComb cw eqPolys) &&\n                  QPoly.eqCheck dx (normQPolyComb cx eqPolys) &&\n                  QPoly.eqCheck dy (normQPolyComb cy eqPolys) &&\n                  QPoly.eqCheck dz (normQPolyComb cz eqPolys)\n        (ok, rem)\n\ntheorem evalMod_sound (vars : Nat -> QRat) (eqPolys : List QPoly)\n    (heqs : AllQPolyZero vars eqPolys) :\n    forall (ie : IdealExpr),\n      (evalMod eqPolys ie).1 = true ->\n      QPoly4.eval vars (evalMod eqPolys ie).2 === HQExpr.eval vars [] (toHQExpr ie)\n  | .atom e, _ => HQExpr.norm_sound vars e [] [] trivial\n  | .neg a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      exact HQ.eqv_trans (QPoly4.neg_sound vars pa) (HQ.neg_congr (iha h))\n  | .add a b, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n");
+  vec_push(parts, "    have ihb := evalMod_sound vars eqPolys heqs b\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      cases hrb : evalMod eqPolys b with\n      | mk okb pb =>\n        rw [hra] at h iha; rw [hrb] at h ihb; dsimp only at h iha ihb |-\n        simp only [Bool.and_eq_true] at h\n        exact HQ.eqv_trans (QPoly4.add_sound vars pa pb) (HQ.add_congr (iha h.1) (ihb h.2))\n  | .sub a b, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    have ihb := evalMod_sound vars eqPolys heqs b\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      cases hrb : evalMod eqPolys b with\n      | mk okb pb =>\n        rw [hra] at h iha; rw [hrb] at h ihb; dsimp only at h iha ihb |-\n        simp only [Bool.and_eq_true] at h\n        exact HQ.eqv_trans (QPoly4.sub_sound vars pa pb) (HQ.sub_congr (iha h.1) (ihb h.2))\n  | .mul a b, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    have ihb := evalMod_sound vars eqPolys heqs b\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      cases hrb : evalMod eqPolys b with\n      | mk okb pb =>\n        rw [hra] at h iha; rw [hrb] at h ihb; dsimp only at h iha ihb |-\n        simp only [Bool.and_eq_true] at h\n        exact HQ.eqv_trans (QPoly4.mul_sound vars pa pb) (HQ.mul_congr (iha h.1) (ihb h.2))\n  | .pow a k, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n");
+  vec_push(parts, "    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      exact HQ.eqv_trans (QPoly4.pow_sound vars pa k) (HQ.pow_congr (iha h) k)\n  | .conj a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      exact HQ.eqv_trans (QPoly4.conj_sound vars pa) (HQ.conj_congr (iha h))\n  | .re a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      have ha := iha h\n      exact (And.intro ha.1 (And.intro rfl (And.intro rfl rfl)))\n  | .im a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      have ha := iha h\n      exact (And.intro rfl (And.intro ha.2.1 (And.intro ha.2.2.1 ha.2.2.2)))\n  | .qx a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      have ha := iha h\n      exact (And.intro ha.2.1 (And.intro rfl (And.intro rfl rfl)))\n  | .qy a, h => by\n");
+  vec_push(parts, "    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      have ha := iha h\n      exact (And.intro ha.2.2.1 (And.intro rfl (And.intro rfl rfl)))\n  | .qz a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      have ha := iha h\n      exact (And.intro ha.2.2.2 (And.intro rfl (And.intro rfl rfl)))\n  | .normSq a, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      rw [hra] at h iha; dsimp only at h iha |-\n      exact HQ.sc_congr (QRat.eqv_trans (QPoly4.normSqPoly_sound vars pa) (HQ.normSqScalar_congr (iha h)))\n  | .plaquette a b, h => by\n    have iha := evalMod_sound vars eqPolys heqs a\n    have ihb := evalMod_sound vars eqPolys heqs b\n    unfold evalMod at h |-\n    cases hra : evalMod eqPolys a with\n    | mk oka pa =>\n      cases hrb : evalMod eqPolys b with\n      | mk okb pb =>\n        rw [hra] at h iha; rw [hrb] at h ihb; dsimp only at h iha ihb |-\n        simp only [Bool.and_eq_true] at h\n        have ha := iha h.1\n        have hb := ihb h.2\n        exact HQ.eqv_trans (QPoly4.mul_sound vars _ _)\n");
+  vec_push(parts, "          (HQ.mul_congr\n            (HQ.eqv_trans (QPoly4.mul_sound vars _ _) (HQ.mul_congr ha hb))\n            (HQ.eqv_trans (QPoly4.mul_sound vars _ _)\n              (HQ.mul_congr\n                (HQ.eqv_trans (QPoly4.conj_sound vars _) (HQ.conj_congr ha))\n                (HQ.eqv_trans (QPoly4.conj_sound vars _) (HQ.conj_congr hb)))))\n  | .reduce child rem cw cx cy cz, h => by\n    have ihc := evalMod_sound vars eqPolys heqs child\n    unfold evalMod at h |-\n    cases hrc : evalMod eqPolys child with\n    | mk okc pc =>\n      rw [hrc] at h ihc\n      cases okc with\n      | false => dsimp only at h; exact False.elim (Bool.false_ne_true h)\n      | true =>\n        dsimp only at h ihc |-\n        have ih := ihc rfl\n        have hsub := QPoly4.sub_sound vars pc rem\n        cases hd : QPoly4.sub pc rem with\n        | mk dw dx dy dz =>\n          rw [hd] at h hsub\n          dsimp only at h hsub |-\n          simp only [Bool.and_eq_true] at h\n          have hw0 : (QPoly4.eval vars pc - QPoly4.eval vars rem).w === 0 :=\n            QRat.eqv_trans (QRat.eqv_symm hsub.1)\n              (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ h.1.1.1) (normQPolyComb_zero vars cw eqPolys heqs))\n          have hx0 : (QPoly4.eval vars pc - QPoly4.eval vars rem).x === 0 :=\n            QRat.eqv_trans (QRat.eqv_symm hsub.2.1)\n              (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ h.1.1.2) (normQPolyComb_zero vars cx eqPolys heqs))\n          have hy0 : (QPoly4.eval vars pc - QPoly4.eval vars rem).y === 0 :=\n            QRat.eqv_trans (QRat.eqv_symm hsub.2.2.1)\n              (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ h.1.2) (normQPolyComb_zero vars cy eqPolys heqs))\n          have hz0 : (QPoly4.eval vars pc - QPoly4.eval vars rem).z === 0 :=\n            QRat.eqv_trans (QRat.eqv_symm hsub.2.2.2)\n              (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ h.2) (normQPolyComb_zero vars cz eqPolys heqs))\n");
+  vec_push(parts, "          have hpc_rem : QPoly4.eval vars pc === QPoly4.eval vars rem :=\n            (And.intro (QRat.eqv_of_sub_eqv_zero hw0)\n              (And.intro (QRat.eqv_of_sub_eqv_zero hx0)\n                (And.intro (QRat.eqv_of_sub_eqv_zero hy0) (QRat.eqv_of_sub_eqv_zero hz0))))\n          exact HQ.eqv_trans (HQ.eqv_symm hpc_rem) ih\n\nend IdealExpr\n\ndef checkIdealSteppedPolys (ieLhs ieRhs : IdealExpr) (eqPolys : List QPoly)\n    (cw cx cy cz : List QPoly) : Bool :=\n  match IdealExpr.evalMod eqPolys ieLhs, IdealExpr.evalMod eqPolys ieRhs with\n  | (true, pl), (true, pr) =>\n    match QPoly4.sub pl pr with\n    | QPoly4.mk dw dx dy dz =>\n      QPoly.eqCheck dw (normQPolyComb cw eqPolys) &&\n      QPoly.eqCheck dx (normQPolyComb cx eqPolys) &&\n      QPoly.eqCheck dy (normQPolyComb cy eqPolys) &&\n      QPoly.eqCheck dz (normQPolyComb cz eqPolys)\n  | _, _ => false\n\ndef checkIdealStepped (ieLhs ieRhs : IdealExpr) (eqs : List (Prod HQExpr (Nat)))\n    (cw cx cy cz : List QPoly) : Bool :=\n  match normEqList eqs with\n  | eqPolys => checkIdealSteppedPolys ieLhs ieRhs eqPolys cw cx cy cz\n\ntheorem verify_ideal_stepped (vars : Nat -> QRat) (ieLhs ieRhs : IdealExpr)\n    (eqs : List (Prod HQExpr (Nat))) (heqs : AllEqCompZero vars eqs)\n    (cw cx cy cz : List QPoly)\n    (hok : checkIdealStepped ieLhs ieRhs eqs cw cx cy cz = true) :\n    HQExpr.eval vars [] (IdealExpr.toHQExpr ieLhs) === HQExpr.eval vars [] (IdealExpr.toHQExpr ieRhs) := by\n  let eqPolys := normEqList eqs\n  have heqPolys : AllQPolyZero vars eqPolys := normEqList_zero vars eqs heqs\n  change checkIdealSteppedPolys ieLhs ieRhs eqPolys cw cx cy cz = true at hok\n  unfold checkIdealSteppedPolys at hok\n  have ihl := IdealExpr.evalMod_sound vars eqPolys heqPolys ieLhs\n");
+  vec_push(parts, "  have ihr := IdealExpr.evalMod_sound vars eqPolys heqPolys ieRhs\n  cases hrl : IdealExpr.evalMod eqPolys ieLhs with\n  | mk okl pl =>\n    cases hrr : IdealExpr.evalMod eqPolys ieRhs with\n    | mk okr pr =>\n      rw [hrl] at hok ihl\n      rw [hrr] at hok ihr\n      cases okl with\n      | false => dsimp only at hok; exact False.elim (Bool.false_ne_true hok)\n      | true =>\n        cases okr with\n        | false => dsimp only at hok; exact False.elim (Bool.false_ne_true hok)\n        | true =>\n          dsimp only at hok ihl ihr\n          have hl := ihl rfl\n          have hr := ihr rfl\n          have hsub := QPoly4.sub_sound vars pl pr\n          cases hd : QPoly4.sub pl pr with\n          | mk dw dx dy dz =>\n            rw [hd] at hok hsub\n            dsimp only at hok hsub\n            simp only [Bool.and_eq_true] at hok\n            have hw0 : (QPoly4.eval vars pl - QPoly4.eval vars pr).w === 0 :=\n              QRat.eqv_trans (QRat.eqv_symm hsub.1)\n                (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.1.1.1) (normQPolyComb_zero vars cw eqPolys heqPolys))\n            have hx0 : (QPoly4.eval vars pl - QPoly4.eval vars pr).x === 0 :=\n              QRat.eqv_trans (QRat.eqv_symm hsub.2.1)\n                (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.1.1.2) (normQPolyComb_zero vars cx eqPolys heqPolys))\n            have hy0 : (QPoly4.eval vars pl - QPoly4.eval vars pr).y === 0 :=\n              QRat.eqv_trans (QRat.eqv_symm hsub.2.2.1)\n                (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.1.2) (normQPolyComb_zero vars cy eqPolys heqPolys))\n            have hz0 : (QPoly4.eval vars pl - QPoly4.eval vars pr).z === 0 :=\n              QRat.eqv_trans (QRat.eqv_symm hsub.2.2.2)\n                (QRat.eqv_trans (QPoly.eqCheck_sound vars _ _ hok.2) (normQPolyComb_zero vars cz eqPolys heqPolys))\n            have hpl_pr : QPoly4.eval vars pl === QPoly4.eval vars pr :=\n");
+  vec_push(parts, "              (And.intro (QRat.eqv_of_sub_eqv_zero hw0)\n                (And.intro (QRat.eqv_of_sub_eqv_zero hx0)\n                  (And.intro (QRat.eqv_of_sub_eqv_zero hy0) (QRat.eqv_of_sub_eqv_zero hz0))))\n            exact HQ.eqv_trans (HQ.eqv_symm hl) (HQ.eqv_trans hpl_pr hr)\n\ninductive GeAtom where\n  | hyp (e : HQExpr) : GeAtom\n  | prod (a b : HQExpr) : GeAtom\n\ndef evalGeAtom (vars : Nat -> QRat) : GeAtom -> QRat\n  | .hyp e => (HQExpr.eval vars [] e).w\n  | .prod a b => (HQExpr.eval vars [] a).w * (HQExpr.eval vars [] b).w\n\ndef normGeAtom : GeAtom -> QPoly\n  | .hyp e => (HQExpr.norm [] e).w\n  | .prod a b => QPoly.mul (HQExpr.norm [] a).w (HQExpr.norm [] b).w\n\ntheorem normGeAtom_sound (vars : Nat -> QRat) :\n    forall (g : GeAtom), QPoly.eval vars (normGeAtom g) === evalGeAtom vars g\n  | .hyp e => (HQExpr.norm_sound vars e [] [] trivial).1\n  | .prod a b =>\n    QRat.eqv_trans (QPoly.mul_sound vars _ _)\n      (QRat.mul_congr (HQExpr.norm_sound vars a [] [] trivial).1\n                      (HQExpr.norm_sound vars b [] [] trivial).1)\n\ndef AllGeZero (vars : Nat -> QRat) : List GeAtom -> Prop\n  | [] => True\n  | g :: gs => (0 : QRat) <= evalGeAtom vars g /\\ AllGeZero vars gs\n\ntheorem ge_from_hq_le {vars : Nat -> QRat} {rhs lhs : HQExpr}\n    (h : HQExpr.eval vars [] rhs <= HQExpr.eval vars [] lhs) :\n    (0 : QRat) <= evalGeAtom vars (.hyp (.sub lhs rhs)) :=\n  QRat.sub_nonneg_of_le h\n\ntheorem ge_from_var_nonneg {vars : Nat -> QRat} (idx : Nat) (h : (0 : QRat) <= vars idx) :\n");
+  vec_push(parts, "    (0 : QRat) <= evalGeAtom vars (.hyp (.varR idx)) := h\n\ntheorem allGeZero_get (vars : Nat -> QRat) :\n    forall (gs : List GeAtom) (idx : Nat), AllGeZero vars gs ->\n      (0 : QRat) <= evalGeAtom vars (listGetD (.hyp (.constInt 0)) gs idx)\n  | [], _, _ => Int.le_refl 0\n  | _ :: _, 0, h => h.1\n  | _ :: gs, k + 1, h => allGeZero_get vars gs k h.2\n\nabbrev SqCert := List (Prod Int (Prod Nat (QPoly)))\nabbrev HypCert := List (Prod Nat (Prod Int (Prod Nat (SqCert))))\n\ndef checkPosWeights : SqCert -> Bool\n  | [] => true\n  | (wn, _, _) :: rest => decide (0 < wn) && checkPosWeights rest\n\ndef normSqCert : SqCert -> QPoly\n  | [] => QPoly.zero\n  | (wn, wd, sp) :: rest =>\n    QPoly.add (QPoly.mul (QPoly.constRat wn (wd - 1)) (QPoly.mul sp sp)) (normSqCert rest)\n\ndef evalSqCert (vars : Nat -> QRat) : SqCert -> QRat\n  | [] => 0\n  | (wn, wd, sp) :: rest =>\n    QRat.rat wn wd * (QPoly.eval vars sp * QPoly.eval vars sp) + evalSqCert vars rest\n\ntheorem normSqCert_sound (vars : Nat -> QRat) :\n    forall (sqs : SqCert), QPoly.eval vars (normSqCert sqs) === evalSqCert vars sqs\n  | [] => rfl\n  | (wn, wd, sp) :: rest =>\n    QRat.eqv_trans (QPoly.add_sound vars _ _)\n      (QRat.add_congr\n        (QRat.eqv_trans (QPoly.mul_sound vars _ _)\n          (QRat.mul_congr (QPoly.constRat_sound vars wn (wd - 1)) (QPoly.mul_sound vars sp sp)))\n        (normSqCert_sound vars rest))\n");
+  vec_push(parts, "\ntheorem evalSqCert_nonneg (vars : Nat -> QRat) :\n    forall (sqs : SqCert), checkPosWeights sqs = true -> (0 : QRat) <= evalSqCert vars sqs\n  | [], _ => Int.le_refl 0\n  | (wn, wd, sp) :: rest, h => by\n    unfold checkPosWeights at h\n    simp only [Bool.and_eq_true] at h\n    have hwn : 0 <= wn := Int.le_of_lt (of_decide_eq_true h.1)\n    exact QRat.add_nonneg\n      (QRat.mul_nonneg (QRat.rat_nonneg wd hwn) (QRat.sq_nonneg (QPoly.eval vars sp)))\n      (evalSqCert_nonneg vars rest h.2)\n\ndef checkHypCert : HypCert -> Bool\n  | [] => true\n  | (_, cn, _, hsqs) :: rest => decide (0 <= cn) && checkPosWeights hsqs && checkHypCert rest\n\ndef normHypCert (ges : List GeAtom) : HypCert -> QPoly\n  | [] => QPoly.zero\n  | (hidx, cn, cd, hsqs) :: rest =>\n    let g := normGeAtom (listGetD (.hyp (.constInt 0)) ges hidx)\n    let mult := QPoly.add (QPoly.constRat cn (cd - 1)) (normSqCert hsqs)\n    QPoly.add (QPoly.mul g mult) (normHypCert ges rest)\n\ntheorem normHypCert_nonneg (vars : Nat -> QRat) (ges : List GeAtom) (hges : AllGeZero vars ges) :\n    forall (hyps : HypCert), checkHypCert hyps = true -> (0 : QRat) <= QPoly.eval vars (normHypCert ges hyps)\n  | [], _ => Int.le_refl 0\n  | (hidx, cn, cd, hsqs) :: rest, h => by\n    unfold checkHypCert at h\n    simp only [Bool.and_eq_true] at h\n    have hcn : 0 <= cn := of_decide_eq_true h.1.1\n    have hg_nn : (0 : QRat) <= evalGeAtom vars (listGetD (.hyp (.constInt 0)) ges hidx) :=\n      allGeZero_get vars ges hidx hges\n    have hmult_nn : (0 : QRat) <= QRat.rat cn cd + evalSqCert vars hsqs :=\n      QRat.add_nonneg (QRat.rat_nonneg cd hcn) (evalSqCert_nonneg vars hsqs h.1.2)\n    have hprod_nn : (0 : QRat) <= evalGeAtom vars (listGetD (.hyp (.constInt 0)) ges hidx) *\n");
+  vec_push(parts, "                                 (QRat.rat cn cd + evalSqCert vars hsqs) :=\n      QRat.mul_nonneg hg_nn hmult_nn\n    have hterm_eqv : QPoly.eval vars (QPoly.mul (normGeAtom (listGetD (.hyp (.constInt 0)) ges hidx))\n                       (QPoly.add (QPoly.constRat cn (cd - 1)) (normSqCert hsqs))) ===\n                     evalGeAtom vars (listGetD (.hyp (.constInt 0)) ges hidx) *\n                       (QRat.rat cn cd + evalSqCert vars hsqs) :=\n      QRat.eqv_trans (QPoly.mul_sound vars _ _)\n        (QRat.mul_congr (normGeAtom_sound vars _)\n          (QRat.eqv_trans (QPoly.add_sound vars _ _)\n            (QRat.add_congr (QPoly.constRat_sound vars cn (cd - 1)) (normSqCert_sound vars hsqs))))\n    have hterm_nn : (0 : QRat) <= QPoly.eval vars (QPoly.mul (normGeAtom (listGetD (.hyp (.constInt 0)) ges hidx))\n                                   (QPoly.add (QPoly.constRat cn (cd - 1)) (normSqCert hsqs))) :=\n      QRat.le_congr rfl (QRat.eqv_symm hterm_eqv) hprod_nn\n    have hrest_nn := normHypCert_nonneg vars ges hges rest h.2\n    unfold normHypCert\n    exact QRat.le_congr rfl (QRat.eqv_symm (QPoly.add_sound vars _ _))\n      (QRat.add_nonneg hterm_nn hrest_nn)\n\ndef checkSOS (lhs rhs : HQExpr) (eqs : List (Prod HQExpr (Nat))) (ges : List GeAtom)\n    (cofs : List QPoly) (baseSqs : SqCert) (hyps : HypCert) : Bool :=\n  checkPosWeights baseSqs && checkHypCert hyps &&\n  QPoly.eqCheck (HQExpr.norm [] (.sub lhs rhs)).w\n    (QPoly.add (QPoly.add (normIdealComb cofs eqs) (normSqCert baseSqs)) (normHypCert ges hyps))\n\ntheorem verify_sos_ge (vars : Nat -> QRat) (lhs rhs : HQExpr)\n    (eqs : List (Prod HQExpr (Nat))) (heqs : AllEqCompZero vars eqs)\n    (ges : List GeAtom) (hges : AllGeZero vars ges)\n    (cofs : List QPoly) (baseSqs : SqCert) (hyps : HypCert)\n    (hok : checkSOS lhs rhs eqs ges cofs baseSqs hyps = true) :\n    HQExpr.eval vars [] rhs <= HQExpr.eval vars [] lhs := by\n  unfold checkSOS at hok\n  simp only [Bool.and_eq_true] at hok\n  have hideal0 := normIdealComb_zero vars cofs eqs heqs\n  have hbase_nn : (0 : QRat) <= QPoly.eval vars (normSqCert baseSqs) :=\n    QRat.le_congr rfl (QRat.eqv_symm (normSqCert_sound vars baseSqs))\n");
+  vec_push(parts, "      (evalSqCert_nonneg vars baseSqs hok.1.1)\n  have hhyp_nn := normHypCert_nonneg vars ges hges hyps hok.1.2\n  have hsum1_nn : (0 : QRat) <= QPoly.eval vars (QPoly.add (normIdealComb cofs eqs) (normSqCert baseSqs)) := by\n    have heqv : QPoly.eval vars (QPoly.add (normIdealComb cofs eqs) (normSqCert baseSqs)) ===\n                QPoly.eval vars (normSqCert baseSqs) :=\n      QRat.eqv_trans (QPoly.add_sound vars (normIdealComb cofs eqs) (normSqCert baseSqs))\n        (QRat.eqv_trans (QRat.add_congr hideal0 (QRat.eqv_refl _)) (QRat.zero_add _))\n    exact QRat.le_congr rfl (QRat.eqv_symm heqv) hbase_nn\n  have hrhs_nn : (0 : QRat) <= QPoly.eval vars\n      (QPoly.add (QPoly.add (normIdealComb cofs eqs) (normSqCert baseSqs)) (normHypCert ges hyps)) :=\n    QRat.le_congr rfl (QRat.eqv_symm (QPoly.add_sound vars _ _))\n      (QRat.add_nonneg hsum1_nn hhyp_nn)\n  have hgoal_eqv : QPoly.eval vars (QPoly.add (QPoly.add (normIdealComb cofs eqs) (normSqCert baseSqs)) (normHypCert ges hyps)) ===\n                   (HQExpr.eval vars [] lhs - HQExpr.eval vars [] rhs).w :=\n    QRat.eqv_trans (QRat.eqv_symm (QPoly.eqCheck_sound vars _ _ hok.2))\n      (HQExpr.norm_sound vars (.sub lhs rhs) [] [] trivial).1\n  exact QRat.le_of_sub_nonneg (QRat.le_congr rfl hgoal_eqv hrhs_nn)\n\n/-! ### Artin Hilbert-17th Rational SOS Verifier (`verify_artin_sos_ge`) -/\n\ndef sqCertPolys : SqCert -> List QPoly\n  | [] => []\n  | (_, _, sp) :: rest => sp :: sqCertPolys rest\n\ntheorem sqCert_eq_zero_all (vars : Nat -> QRat) :\n    forall (sqs : SqCert), checkPosWeights sqs = true -> evalSqCert vars sqs === 0 ->\n      AllQPolyZero vars (sqCertPolys sqs)\n  | [], _, _ => trivial\n  | (wn, wd, sp) :: rest, hpos, hz => by\n    unfold checkPosWeights at hpos\n    simp only [Bool.and_eq_true] at hpos\n    have hwn_pos : 0 < wn := of_decide_eq_true hpos.1\n    have ht_nn : (0 : QRat) <= QRat.rat wn wd * (QPoly.eval vars sp * QPoly.eval vars sp) :=\n      QRat.mul_nonneg (QRat.rat_nonneg wd (Int.le_of_lt hwn_pos)) (QRat.sq_nonneg _)\n    have hr_nn := evalSqCert_nonneg vars rest hpos.2\n");
+  vec_push(parts, "    have hpair := QRat.add_nonneg_eq_zero ht_nn hr_nn hz\n    have ht0 := hpair.1\n    have hr0 := hpair.2\n    exact (And.intro (QRat.pos_mul_sq_eq_zero hwn_pos ht0) (sqCert_eq_zero_all vars rest hpos.2 hr0))\n\ndef checkArtinSOS (lhs rhs : HQExpr) (denomSqs numerSqs : SqCert)\n    (bCofs : List QPoly) (bSqs : SqCert) : Bool :=\n  let goal := (HQExpr.norm [] (.sub lhs rhs)).w\n  checkPosWeights denomSqs && checkPosWeights numerSqs && checkPosWeights bSqs &&\n  QPoly.eqCheck (QPoly.mul (normSqCert denomSqs) goal) (normSqCert numerSqs) &&\n  QPoly.eqCheck goal (QPoly.add (normQPolyComb bCofs (sqCertPolys denomSqs)) (normSqCert bSqs))\n\ntheorem verify_artin_sos_ge (vars : Nat -> QRat) (lhs rhs : HQExpr)\n    (denomSqs numerSqs : SqCert) (bCofs : List QPoly) (bSqs : SqCert)\n    (hok : checkArtinSOS lhs rhs denomSqs numerSqs bCofs bSqs = true) :\n    HQExpr.eval vars [] rhs <= HQExpr.eval vars [] lhs := by\n  unfold checkArtinSOS at hok\n  simp only [Bool.and_eq_true] at hok\n  have hd_pos_w := hok.1.1.1.1\n  have hn_pos_w := hok.1.1.1.2\n  have hb_pos_w := hok.1.1.2\n  have h_artin_eq := hok.1.2\n  have h_bound_eq := hok.2\n  let dVal := evalSqCert vars denomSqs\n  let goalPoly := (HQExpr.norm [] (.sub lhs rhs)).w\n  let goalVal := (HQExpr.eval vars [] lhs - HQExpr.eval vars [] rhs).w\n  have hgoal_sound : QPoly.eval vars goalPoly === goalVal :=\n    (HQExpr.norm_sound vars (.sub lhs rhs) [] [] trivial).1\n  apply QRat.le_of_sub_nonneg\n  by_cases hdpos : 0 < dVal.num\n  . have hnum_nn : (0 : QRat) <= QPoly.eval vars (normSqCert numerSqs) :=\n      QRat.le_congr rfl (QRat.eqv_symm (normSqCert_sound vars numerSqs))\n        (evalSqCert_nonneg vars numerSqs hn_pos_w)\n    have hprod_eqv : QPoly.eval vars (normSqCert numerSqs) === dVal * goalVal :=\n      QRat.eqv_trans (QRat.eqv_symm (QPoly.eqCheck_sound vars _ _ h_artin_eq))\n");
+  vec_push(parts, "        (QRat.eqv_trans (QPoly.mul_sound vars _ _)\n          (QRat.mul_congr (normSqCert_sound vars denomSqs) hgoal_sound))\n    have hdg_nn : (0 : QRat) <= dVal * goalVal := QRat.le_congr rfl hprod_eqv hnum_nn\n    exact QRat.artin_cancel hdpos hdg_nn\n  . have hd_nn : 0 <= dVal.num :=\n      (QRat.nonneg_iff_num_nonneg dVal).mp (evalSqCert_nonneg vars denomSqs hd_pos_w)\n    have hd_le0 : dVal.num <= 0 := Int.not_lt.mp hdpos\n    have hd_num0 : dVal.num = 0 := Int.le_antisymm hd_le0 hd_nn\n    have hd_eqv0 : dVal === 0 := (QRat.eqv_zero_iff dVal).mpr hd_num0\n    have hall0 := sqCert_eq_zero_all vars denomSqs hd_pos_w hd_eqv0\n    have hcomb0 := normQPolyComb_zero vars bCofs (sqCertPolys denomSqs) hall0\n    have hbsq_nn : (0 : QRat) <= QPoly.eval vars (normSqCert bSqs) :=\n      QRat.le_congr rfl (QRat.eqv_symm (normSqCert_sound vars bSqs))\n        (evalSqCert_nonneg vars bSqs hb_pos_w)\n    have hsum_nn : (0 : QRat) <= QPoly.eval vars\n        (QPoly.add (normQPolyComb bCofs (sqCertPolys denomSqs)) (normSqCert bSqs)) := by\n      have heqv : QPoly.eval vars\n          (QPoly.add (normQPolyComb bCofs (sqCertPolys denomSqs)) (normSqCert bSqs)) ===\n          QPoly.eval vars (normSqCert bSqs) :=\n        QRat.eqv_trans\n          (QPoly.add_sound vars (normQPolyComb bCofs (sqCertPolys denomSqs)) (normSqCert bSqs))\n          (QRat.eqv_trans (QRat.add_congr hcomb0 (QRat.eqv_refl _)) (QRat.zero_add _))\n      exact QRat.le_congr rfl (QRat.eqv_symm heqv) hbsq_nn\n    have hb_goal : QPoly.eval vars\n        (QPoly.add (normQPolyComb bCofs (sqCertPolys denomSqs)) (normSqCert bSqs)) === goalVal :=\n      QRat.eqv_trans (QRat.eqv_symm (QPoly.eqCheck_sound vars _ _ h_bound_eq)) hgoal_sound\n    exact QRat.le_congr rfl hb_goal hsum_nn\n\n/-! ### Russian-Doll Time-Staged Reflection (`s < t` Lob Barrier) -/\n\nstructure Staged (stage : Nat) (P : Prop) : Prop where\n  proof : P\n\ndef Staged.prop {s : Nat} {P : Prop} (_ : Staged s P) : Prop := P\n\n");
+  vec_push(parts, "theorem Staged.reflect {s t : Nat} {P : Prop} (_h_lag : s < t) (h : Staged s P) : Staged t P :=\n  (Staged.mk (h.proof))\n\nend NCLean\n\nopen NCLean\n");
+  let out = "";
+  let i = 0;
+  while (i < vec_len(parts)) {
+    out = out + vec_get(parts, i);
+    i = i + 1;
+  }
+  return out;
+}
+fn lean_is_reserved(w) {
+  if (w == "end" || w == "in" || w == "def" || w == "let" || w == "where") { return true; }
+  if (w == "have" || w == "show" || w == "from" || w == "by" || w == "do") { return true; }
+  if (w == "fun" || w == "match" || w == "if" || w == "then" || w == "else") { return true; }
+  if (w == "open" || w == "section" || w == "namespace" || w == "variable") { return true; }
+  if (w == "theorem" || w == "lemma" || w == "axiom" || w == "structure") { return true; }
+  if (w == "inductive" || w == "class" || w == "instance" || w == "mutual") { return true; }
+  if (w == "Type" || w == "Prop" || w == "Sort" || w == "forall" || w == "exists") { return true; }
+  if (w == "with" || w == "at" || w == "calc" || w == "nomatch" || w == "return") { return true; }
+  return false;
+}
+
+fn lean_ident(w) {
+  if (lean_is_reserved(w)) { return w + "_n"; }
+  return w;
+}
+
+fn lean_int_arg(s) {
+  if (str_len(s) > 0 && str_byte_at(s, 0) == 45) {
+    return "(" + s + ")";
+  }
+  return s;
+}
+
+fn lean_mono_lex_cmp(a, b) {
+  let i = 0;
+  let na = vec_len(a);
+  let nb = vec_len(b);
+  while (i < na && i < nb) {
+    let pa = vec_get(a, i);
+    let pb = vec_get(b, i);
+    let va = vec_get(pa, 0);
+    let vb = vec_get(pb, 0);
+    if (va < vb) { return 1; }
+    if (vb < va) { return -1; }
+    let ea = vec_get(pa, 1);
+    let eb = vec_get(pb, 1);
+    if (ea < eb) { return -1; }
+    if (eb < ea) { return 1; }
+    i = i + 1;
+  }
+  if (i < na) { return 1; }
+  if (i < nb) { return -1; }
+  return 0;
+}
+
+fn lean_merge_terms_lex(arr, lo, hi) {
+  if (hi - lo <= 1) {
+    let single = vec_new();
+    if (hi > lo) { vec_push(single, vec_get(arr, lo)); }
+    return single;
+  }
+  let mid = lo + (hi - lo) / 2;
+  let left = lean_merge_terms_lex(arr, lo, mid);
+  let right = lean_merge_terms_lex(arr, mid, hi);
+  let out = vec_new();
+  let i = 0;
+  let j = 0;
+  let nl = vec_len(left);
+  let nr = vec_len(right);
+  while (i < nl && j < nr) {
+    let el = vec_get(left, i);
+    let er = vec_get(right, j);
+    if (lean_mono_lex_cmp(vec_get(el, 0), vec_get(er, 0)) >= 0) {
+      vec_push(out, el);
+      i = i + 1;
+    } else {
+      vec_push(out, er);
+      j = j + 1;
+    }
+  }
+  while (i < nl) { vec_push(out, vec_get(left, i)); i = i + 1; }
+  while (j < nr) { vec_push(out, vec_get(right, j)); j = j + 1; }
+  return out;
+}
+
+fn lean_emit_mono(m) {
+  let parts = vec_new();
+  let i = 0;
+  while (i < vec_len(m)) {
+    let pr = vec_get(m, i);
+    vec_push(parts, "(" + int_to_str(vec_get(pr, 0)) + ", " + int_to_str(vec_get(pr, 1)) + ")");
+    i = i + 1;
+  }
+  return "[" + join_comma(parts) + "]";
+}
+
+fn lean_emit_qpoly(p) {
+  let raw = poly_nonzero_entries(p);
+  let ents = lean_merge_terms_lex(raw, 0, vec_len(raw));
+  let n = vec_len(ents);
+  if (n == 0) { return "QPoly.zero"; }
+  let lcm_d = bi_from_int(1);
+  let i = 0;
+  while (i < n) {
+    let r = vec_get(vec_get(ents, i), 1);
+    let d = vec_get(r, 1);
+    let g = bi_gcd(lcm_d, d);
+    lcm_d = bi_mul(bi_div(lcm_d, g), d);
+    i = i + 1;
+  }
+  let dp_s = bi_to_str(bi_sub(lcm_d, bi_from_int(1)));
+  let t_strs = vec_new();
+  i = 0;
+  while (i < n) {
+    let en = vec_get(ents, i);
+    let m = vec_get(en, 0);
+    let r = vec_get(en, 1);
+    let c_bi = bi_mul(vec_get(r, 0), bi_div(lcm_d, vec_get(r, 1)));
+    vec_push(t_strs, "(" + lean_emit_mono(m) + ", " + lean_int_arg(bi_to_str(c_bi)) + ")");
+    i = i + 1;
+  }
+  return "(QPoly.mk " + dp_s + " [" + join_comma(t_strs) + "])";
+}
+
+fn lean_emit_qpoly_vec(polys) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(polys)) {
+    vec_push(out, lean_emit_qpoly(vec_get(polys, i)));
+    i = i + 1;
+  }
+  return "[" + join_comma(out) + "]";
+}
+
+fn lean_emit_sq_cert(sqs) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(sqs)) {
+    match (vec_get(sqs, i)) {
+      SqTerm(w, sp) => {
+        let wn_s = lean_int_arg(bi_to_str(vec_get(w, 0)));
+        let wd_s = bi_to_str(vec_get(w, 1));
+        vec_push(out, "(" + wn_s + ", " + wd_s + ", " + lean_emit_qpoly(sp) + ")");
+      }
+    }
+    i = i + 1;
+  }
+  return "[" + join_comma(out) + "]";
+}
+
+fn lean_emit_hyp_cert(hyps) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(hyps)) {
+    match (vec_get(hyps, i)) {
+      HypTerm(hidx, c_rat, h_sqs) => {
+        let cn_s = lean_int_arg(bi_to_str(vec_get(c_rat, 0)));
+        let cd_s = bi_to_str(vec_get(c_rat, 1));
+        vec_push(out, "(" + int_to_str(hidx) + ", " + cn_s + ", " + cd_s + ", " + lean_emit_sq_cert(h_sqs) + ")");
+      }
+    }
+    i = i + 1;
+  }
+  return "[" + join_comma(out) + "]";
+}
+
+fn lean_And_chain(proofs) {
+  let n = vec_len(proofs);
+  let acc = "trivial";
+  let i = n - 1;
+  while (i >= 0) {
+    acc = "(And.intro " + vec_get(proofs, i) + " " + acc + ")";
+    i = i - 1;
+  }
+  return acc;
+}
+
+fn lean_builtin_hq_fn(fname) {
+  if (fname == "conj") { return "HQ.conj"; }
+  if (fname == "re") { return "HQ.re"; }
+  if (fname == "im") { return "HQ.im"; }
+  if (fname == "qx") { return "HQ.qx"; }
+  if (fname == "qy") { return "HQ.qy"; }
+  if (fname == "qz") { return "HQ.qz"; }
+  if (fname == "norm_sq") { return "HQ.norm_sq"; }
+  if (fname == "dot") { return "HQ.dot"; }
+  if (fname == "cross") { return "HQ.cross"; }
+  if (fname == "comm") { return "HQ.comm"; }
+  if (fname == "plaquette") { return "HQ.plaquette"; }
+  if (fname == "compass") { return "HQ.compass"; }
+  if (fname == "compass_eig") { return "HQ.compass_eig"; }
+  if (fname == "quat") { return "HQ.quat"; }
+  return "";
+}
+
+fn lean_builtin_ast_ctor(fname) {
+  if (fname == "conj") { return "HQExpr.conj"; }
+  if (fname == "re") { return "HQExpr.re"; }
+  if (fname == "im") { return "HQExpr.im"; }
+  if (fname == "qx") { return "HQExpr.qx"; }
+  if (fname == "qy") { return "HQExpr.qy"; }
+  if (fname == "qz") { return "HQExpr.qz"; }
+  if (fname == "norm_sq") { return "HQExpr.normSq"; }
+  if (fname == "dot") { return "HQExpr.dot"; }
+  if (fname == "cross") { return "HQExpr.cross"; }
+  if (fname == "comm") { return "HQExpr.comm"; }
+  if (fname == "plaquette") { return "HQExpr.plaquette"; }
+  if (fname == "compass") { return "HQExpr.compass"; }
+  if (fname == "compass_eig") { return "HQExpr.compassEig"; }
+  if (fname == "quat") { return "HQExpr.quat"; }
+  return "";
+}
+
+fn lean_is_pos_mint(e) {
+  match (e) {
+    MInt(v) => {
+      return bi_sign(bi_from_str(v)) > 0;
+    }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn lean_mint_str(e) {
+  match (e) {
+    MInt(v) => { return v; }
+    _ => { return "1"; }
+  }
+  return "1";
+}
+
+fn lean_is_atomic_mexpr(e) {
+  match (e) {
+    MInt(_) => { return true; }
+    MVar(_) => { return true; }
+    MBasisI => { return true; }
+    MBasisJ => { return true; }
+    MBasisK => { return true; }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn lean_emit_mexpr_term(e, user_defs) {
+  match (e) {
+    MInt(v) => { return v; }
+    MBasisI => { return "HQ.basisI"; }
+    MBasisJ => { return "HQ.basisJ"; }
+    MBasisK => { return "HQ.basisK"; }
+    MVar(name) => { return lean_ident(name); }
+    MUn(op, sub) => {
+      let s = lean_emit_mexpr_term(sub, user_defs);
+      if (op == "-") { return "(-(" + s + "))"; }
+      return s;
+    }
+    MPow(base, exp_int) => {
+      return "((" + lean_emit_mexpr_term(base, user_defs) + " : HQ) ^ " + int_to_str(exp_int) + ")";
+    }
+    MBin(op, lhs, rhs) => {
+      if (op == "+") {
+        return "(" + lean_emit_mexpr_term(lhs, user_defs) + " + " + lean_emit_mexpr_term(rhs, user_defs) + ")";
+      }
+      if (op == "-") {
+        return "(" + lean_emit_mexpr_term(lhs, user_defs) + " - " + lean_emit_mexpr_term(rhs, user_defs) + ")";
+      }
+      if (op == "*") {
+        return "(" + lean_emit_mexpr_term(lhs, user_defs) + " * " + lean_emit_mexpr_term(rhs, user_defs) + ")";
+      }
+      if (op == "/") {
+        let lt = lean_emit_mexpr_term(lhs, user_defs);
+        if (lean_is_pos_mint(rhs)) {
+          return "((" + lt + " : HQ) / " + lean_mint_str(rhs) + ")";
+        }
+        let cr = eval_mexpr_const_rat(rhs, user_defs);
+        let inv_r = rat_div(rat_one(), cr);
+        let in_s = lean_int_arg(bi_to_str(vec_get(inv_r, 0)));
+        let id_s = bi_to_str(vec_get(inv_r, 1));
+        return "(HQ.scaleRat " + in_s + " " + id_s + " (" + lt + " : HQ))";
+      }
+      return lean_emit_mexpr_term(lhs, user_defs);
+    }
+    MCall(fname, args) => {
+      let callee = lean_builtin_hq_fn(fname);
+      if (callee == "") { callee = lean_ident(fname); }
+      if (vec_len(args) == 0) { return callee; }
+      let out = callee;
+      let i = 0;
+      while (i < vec_len(args)) {
+        let ai = vec_get(args, i);
+        let at_s = lean_emit_mexpr_term(ai, user_defs);
+        if (lean_is_atomic_mexpr(ai)) {
+          out = out + " " + at_s;
+        } else {
+          out = out + " (" + at_s + ")";
+        }
+        i = i + 1;
+      }
+      return "(" + out + ")";
+    }
+  }
+  return "0";
+}
+
+fn lean_emit_mexpr_ast(e, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs) {
+  match (e) {
+    MInt(v) => { return "(HQExpr.constInt " + v + ")"; }
+    MBasisI => { return "HQExpr.basisI"; }
+    MBasisJ => { return "HQExpr.basisJ"; }
+    MBasisK => { return "HQExpr.basisK"; }
+    MVar(name) => {
+      if (is_def_mode) {
+        let pidx = map_get(def_param_map, name);
+        return "(HQExpr.lvar " + int_to_str(pidx) + ")";
+      }
+      if (map_has(let_map, name)) {
+        let seq = map_get(let_map, name);
+        let lidx = (let_depth - 1) - seq;
+        return "(HQExpr.lvar " + int_to_str(lidx) + ")";
+      }
+      let vinfo = map_get(var_info_map, name);
+      let vt = vec_get(vinfo, 0);
+      let si = vec_get(vinfo, 1);
+      if (vt == "R" || vt == "R_nonneg") {
+        return "(HQExpr.varR " + int_to_str(si) + ")";
+      }
+      if (vt == "C") {
+        return "(HQExpr.varC " + int_to_str(si) + " " + int_to_str(si + 1) + ")";
+      }
+      if (vt == "PureHQ") {
+        return "(HQExpr.varPure " + int_to_str(si) + " " + int_to_str(si + 1) + " " + int_to_str(si + 2) + ")";
+      }
+      return "(HQExpr.varHQ " + int_to_str(si) + " " + int_to_str(si + 1) + " " + int_to_str(si + 2) + " " + int_to_str(si + 3) + ")";
+    }
+    MUn(op, sub) => {
+      let s = lean_emit_mexpr_ast(sub, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs);
+      if (op == "-") { return "(HQExpr.neg " + s + ")"; }
+      return s;
+    }
+    MPow(base, exp_int) => {
+      let bs = lean_emit_mexpr_ast(base, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs);
+      return "(HQExpr.pow " + bs + " " + int_to_str(exp_int) + ")";
+    }
+    MBin(op, lhs, rhs) => {
+      let la = lean_emit_mexpr_ast(lhs, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs);
+      if (op == "/") {
+        if (lean_is_pos_mint(rhs)) {
+          return "(HQExpr.divNat " + la + " " + lean_mint_str(rhs) + ")";
+        }
+        let cr = eval_mexpr_const_rat(rhs, user_defs);
+        let inv_r = rat_div(rat_one(), cr);
+        let in_s = lean_int_arg(bi_to_str(vec_get(inv_r, 0)));
+        let id_s = bi_to_str(vec_get(inv_r, 1));
+        return "(HQExpr.scaleRat " + in_s + " " + id_s + " " + la + ")";
+      }
+      let ra = lean_emit_mexpr_ast(rhs, is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs);
+      if (op == "+") { return "(HQExpr.add " + la + " " + ra + ")"; }
+      if (op == "-") { return "(HQExpr.sub " + la + " " + ra + ")"; }
+      if (op == "*") { return "(HQExpr.mul " + la + " " + ra + ")"; }
+      return la;
+    }
+    MCall(fname, args) => {
+      let bctor = lean_builtin_ast_ctor(fname);
+      let callee = bctor;
+      if (callee == "") { callee = lean_ident(fname) + "_hq_ast"; }
+      if (vec_len(args) == 0) { return callee; }
+      let out = callee;
+      let i = 0;
+      while (i < vec_len(args)) {
+        out = out + " " + lean_emit_mexpr_ast(vec_get(args, i), is_def_mode, var_info_map, let_map, let_depth, def_param_map, user_defs);
+        i = i + 1;
+      }
+      return "(" + out + ")";
+    }
+  }
+  return "(HQExpr.constInt 0)";
+}
+
+fn is_uni_hq_mexpr(e, qname, uni_defs) {
+  match (e) {
+    MInt(_) => { return true; }
+    MVar(nm) => { return nm == qname; }
+    MUn(op, sub) => { return op == "-" && is_uni_hq_mexpr(sub, qname, uni_defs); }
+    MPow(a, k) => { return k >= 0 && is_uni_hq_mexpr(a, qname, uni_defs); }
+    MBin(op, a, b) => {
+      if (op != "+" && op != "-" && op != "*") { return false; }
+      return is_uni_hq_mexpr(a, qname, uni_defs) && is_uni_hq_mexpr(b, qname, uni_defs);
+    }
+    MCall(fn_nm, args) => {
+      if (vec_len(args) != 1 || !map_has(uni_defs, fn_nm)) { return false; }
+      return is_uni_hq_mexpr(vec_get(args, 0), qname, uni_defs);
+    }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn find_first_space_var(e, var_info_map, let_map) {
+  match (e) {
+    MVar(nm) => {
+      if (!map_has(let_map, nm) && map_has(var_info_map, nm)) { return nm; }
+      return "";
+    }
+    MUn(_, sub) => { return find_first_space_var(sub, var_info_map, let_map); }
+    MPow(a, _) => { return find_first_space_var(a, var_info_map, let_map); }
+    MBin(_, a, b) => {
+      let fa = find_first_space_var(a, var_info_map, let_map);
+      if (fa != "") { return fa; }
+      return find_first_space_var(b, var_info_map, let_map);
+    }
+    MCall(_, args) => {
+      let i = 0;
+      while (i < vec_len(args)) {
+        let fi = find_first_space_var(vec_get(args, i), var_info_map, let_map);
+        if (fi != "") { return fi; }
+        i = i + 1;
+      }
+      return "";
+    }
+    _ => { return ""; }
+  }
+  return "";
+}
+
+fn lean_emit_uhq_ast(e) {
+  match (e) {
+    MInt(v) => { return "(UHQExpr.constInt " + v + ")"; }
+    MVar(_) => { return "UHQExpr.qvar"; }
+    MUn(op, sub) => {
+      if (op == "-") { return "(UHQExpr.neg " + lean_emit_uhq_ast(sub) + ")"; }
+      return lean_emit_uhq_ast(sub);
+    }
+    MPow(a, k) => {
+      return "(UHQExpr.pow " + lean_emit_uhq_ast(a) + " " + int_to_str(k) + ")";
+    }
+    MBin(op, a, b) => {
+      let la = lean_emit_uhq_ast(a);
+      let rb = lean_emit_uhq_ast(b);
+      if (op == "+") { return "(UHQExpr.add " + la + " " + rb + ")"; }
+      if (op == "-") { return "(UHQExpr.sub " + la + " " + rb + ")"; }
+      return "(UHQExpr.mul " + la + " " + rb + ")";
+    }
+    MCall(fn_nm, args) => {
+      return "(" + lean_ident(fn_nm) + "_uhq_ast " + lean_emit_uhq_ast(vec_get(args, 0)) + ")";
+    }
+    _ => { return "(UHQExpr.constInt 0)"; }
+  }
+  return "(UHQExpr.constInt 0)";
+}
+
+fn lean_var_hq_ctor_expr(vname, vtype) {
+  let id = lean_ident(vname);
+  if (vtype == "R" || vtype == "R_nonneg") {
+    return "(HQ.sc " + id + ")";
+  }
+  if (vtype == "C") {
+    return "(HQ.mk " + lean_ident(vname + "_r") + " " + lean_ident(vname + "_i") + " 0 0)";
+  }
+  if (vtype == "PureHQ") {
+    return "(HQ.mk 0 " + lean_ident(vname + "_x") + " " + lean_ident(vname + "_y") + " " + lean_ident(vname + "_z") + ")";
+  }
+  return "(HQ.mk " + lean_ident(vname + "_w") + " " + lean_ident(vname + "_x") + " " + lean_ident(vname + "_y") + " " + lean_ident(vname + "_z") + ")";
+}
+
+fn mexpr_mark_vars(e, needed) {
+  match (e) {
+    MVar(nm) => { map_set(needed, nm, true); }
+    MUn(_, sub) => { mexpr_mark_vars(sub, needed); }
+    MPow(a, _) => { mexpr_mark_vars(a, needed); }
+    MBin(_, a, b) => { mexpr_mark_vars(a, needed); mexpr_mark_vars(b, needed); }
+    MCall(_, args) => {
+      let i = 0;
+      while (i < vec_len(args)) {
+        mexpr_mark_vars(vec_get(args, i), needed);
+        i = i + 1;
+      }
+    }
+    _ => {}
+  }
+}
+
+fn filter_used_lets_pair(e1, e2, let_decls) {
+  let needed = map_new();
+  mexpr_mark_vars(e1, needed);
+  if (!is_nil(e2)) { mexpr_mark_vars(e2, needed); }
+  let n = vec_len(let_decls);
+  let keep = vec_new();
+  let i = 0;
+  while (i < n) { vec_push(keep, false); i = i + 1; }
+  let k = n - 1;
+  while (k >= 0) {
+    let ld = vec_get(let_decls, k);
+    let lnm = vec_get(ld, 0);
+    if (map_has(needed, lnm)) {
+      vec_set(keep, k, true);
+      mexpr_mark_vars(vec_get(ld, 1), needed);
+    }
+    k = k - 1;
+  }
+  let out_lets = vec_new();
+  i = 0;
+  while (i < n) {
+    if (vec_get(keep, i)) { vec_push(out_lets, vec_get(let_decls, i)); }
+    i = i + 1;
+  }
+  return [out_lets, needed];
+}
+
+fn lean_wrap_lets_term_pair(e1, e2, var_decls, let_decls, inner_s, multiline, ind, user_defs) {
+  let fl = filter_used_lets_pair(e1, e2, let_decls);
+  let used_lets = vec_get(fl, 0);
+  let needed = vec_get(fl, 1);
+  let sep = " ";
+  if (multiline) { sep = "\n" + ind; }
+  let out = "";
+  let i = 0;
+  while (i < vec_len(var_decls)) {
+    let vd = vec_get(var_decls, i);
+    let vn = vec_get(vd, 0);
+    let vt = vec_get(vd, 1);
+    if (map_has(needed, vn)) {
+      let bind = "let " + lean_ident(vn) + " : HQ := " + lean_var_hq_ctor_expr(vn, vt) + ";";
+      if (out == "") { out = bind; } else { out = out + sep + bind; }
+    }
+    i = i + 1;
+  }
+  let j = 0;
+  while (j < vec_len(used_lets)) {
+    let ld = vec_get(used_lets, j);
+    let ln = lean_ident(vec_get(ld, 0));
+    let le = lean_emit_mexpr_term(vec_get(ld, 1), user_defs);
+    let bind = "let " + ln + " : HQ := (" + le + " : HQ);";
+    if (out == "") { out = bind; } else { out = out + sep + bind; }
+    j = j + 1;
+  }
+  if (out == "") { return inner_s; }
+  return out + sep + inner_s;
+}
+
+fn lean_wrap_lets_ast(expr, var_info_map, let_decls, user_defs) {
+  let fl = filter_used_lets_pair(expr, nil, let_decls);
+  let used_lets = vec_get(fl, 0);
+  let d = vec_len(used_lets);
+  let full_lmap = map_new();
+  let i = 0;
+  while (i < d) {
+    map_set(full_lmap, vec_get(vec_get(used_lets, i), 0), i);
+    i = i + 1;
+  }
+  let acc = lean_emit_mexpr_ast(expr, false, var_info_map, full_lmap, d, map_new(), user_defs);
+  let k = d - 1;
+  while (k >= 0) {
+    let sub_lmap = map_new();
+    let j = 0;
+    while (j < k) {
+      map_set(sub_lmap, vec_get(vec_get(used_lets, j), 0), j);
+      j = j + 1;
+    }
+    let val_e = vec_get(vec_get(used_lets, k), 1);
+    let val_ast = lean_emit_mexpr_ast(val_e, false, var_info_map, sub_lmap, k, map_new(), user_defs);
+    acc = "(HQExpr.letIn " + val_ast + " " + acc + ")";
+    k = k - 1;
+  }
+  return acc;
+}
+
+fn hq_total_terms(hq) {
+  return vec_len(poly_nonzero_entries(hq_w(hq)))
+       + vec_len(poly_nonzero_entries(hq_x(hq)))
+       + vec_len(poly_nonzero_entries(hq_y(hq)))
+       + vec_len(poly_nonzero_entries(hq_z(hq)));
+}
+
+fn lean_emit_qpoly4(hq) {
+  return "(QPoly4.mk "
+    + lean_emit_qpoly(hq_w(hq)) + " "
+    + lean_emit_qpoly(hq_x(hq)) + " "
+    + lean_emit_qpoly(hq_y(hq)) + " "
+    + lean_emit_qpoly(hq_z(hq)) + ")";
+}
+
+fn lean_maybe_reduce_ie(ie_str, cur_hq, gb, m_eqs, orig_eqs, threshold) {
+  if (m_eqs <= 0) { return [ie_str, cur_hq]; }
+  let before_t = hq_total_terms(cur_hq);
+  if (before_t <= threshold) { return [ie_str, cur_hq]; }
+  let red = ideal_reduce_hq(cur_hq, gb, m_eqs);
+  let rem_hq = vec_get(red, 0);
+  let cofs_4 = vec_get(red, 1);
+  let after_t = hq_total_terms(rem_hq);
+  if (after_t >= before_t) { return [ie_str, cur_hq]; }
+  let ok_step = kernel_verify_eq(cur_hq, rem_hq, orig_eqs, CertIdeal(cofs_4));
+  if (!ok_step) { return [ie_str, cur_hq]; }
+  let cw_s = lean_emit_qpoly_vec(vec_get(cofs_4, 0));
+  let cx_s = lean_emit_qpoly_vec(vec_get(cofs_4, 1));
+  let cy_s = lean_emit_qpoly_vec(vec_get(cofs_4, 2));
+  let cz_s = lean_emit_qpoly_vec(vec_get(cofs_4, 3));
+  let wrapped = "(IdealExpr.reduce " + ie_str + " " + lean_emit_qpoly4(rem_hq)
+              + " " + cw_s + " " + cx_s + " " + cy_s + " " + cz_s + ")";
+  return [wrapped, rem_hq];
+}
+
+fn lean_build_ideal_expr(e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce) {
+  match (e) {
+    MInt(v) => {
+      let q = hq_scalar(poly_const(rat_from_int_str(v)));
+      return ["(IdealExpr.atom (HQExpr.constInt " + v + "))", q];
+    }
+    MBasisI => { return ["(IdealExpr.atom HQExpr.basisI)", hq_i()]; }
+    MBasisJ => { return ["(IdealExpr.atom HQExpr.basisJ)", hq_j()]; }
+    MBasisK => { return ["(IdealExpr.atom HQExpr.basisK)", hq_k()]; }
+    MVar(name) => {
+      if (map_has(let_expr_map, name)) {
+        let mkey = name + ":0";
+        if (allow_top_reduce) { mkey = name + ":1"; }
+        if (map_has(ie_memo, mkey)) {
+          return map_get(ie_memo, mkey);
+        }
+        let sub_e = map_get(let_expr_map, name);
+        let res = lean_build_ideal_expr(sub_e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce);
+        map_set(ie_memo, mkey, res);
+        return res;
+      }
+      let hq_atom = lean_emit_mexpr_ast(e, false, var_info_map, map_new(), 0, map_new(), user_defs);
+      let vq = map_get(env, name);
+      return ["(IdealExpr.atom " + hq_atom + ")", vq];
+    }
+    MUn(op, sub) => {
+      let rs = lean_build_ideal_expr(sub, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce);
+      if (op == "-") {
+        return ["(IdealExpr.neg " + vec_get(rs, 0) + ")", hq_neg(vec_get(rs, 1))];
+      }
+      return rs;
+    }
+    MPow(base, exp_int) => {
+      let rb = lean_build_ideal_expr(base, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+      let ie_s = "(IdealExpr.pow " + vec_get(rb, 0) + " " + int_to_str(exp_int) + ")";
+      let pq = hq_pow(vec_get(rb, 1), exp_int);
+      if (!allow_top_reduce) { return [ie_s, pq]; }
+      return lean_maybe_reduce_ie(ie_s, pq, gb, m_eqs, orig_eqs, 16);
+    }
+    MBin(op, lhs, rhs) => {
+      if (op == "+" || op == "-" || op == "*") {
+        let rl = lean_build_ideal_expr(lhs, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+        let rr = lean_build_ideal_expr(rhs, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+        let ls = vec_get(rl, 0);
+        let lq = vec_get(rl, 1);
+        let rs = vec_get(rr, 0);
+        let rq = vec_get(rr, 1);
+        if (op == "+") {
+          let sa = "(IdealExpr.add " + ls + " " + rs + ")";
+          let qa = hq_add(lq, rq);
+          if (!allow_top_reduce) { return [sa, qa]; }
+          return lean_maybe_reduce_ie(sa, qa, gb, m_eqs, orig_eqs, 24);
+        }
+        if (op == "-") {
+          let ss = "(IdealExpr.sub " + ls + " " + rs + ")";
+          let qs = hq_sub(lq, rq);
+          if (!allow_top_reduce) { return [ss, qs]; }
+          return lean_maybe_reduce_ie(ss, qs, gb, m_eqs, orig_eqs, 24);
+        }
+        let sm = "(IdealExpr.mul " + ls + " " + rs + ")";
+        let qm = hq_mul(lq, rq);
+        if (!allow_top_reduce) { return [sm, qm]; }
+        return lean_maybe_reduce_ie(sm, qm, gb, m_eqs, orig_eqs, 16);
+      }
+      let ast_s = lean_wrap_lets_ast(e, var_info_map, let_decls, user_defs);
+      let fq = eval_mexpr(e, env, user_defs);
+      if (!allow_top_reduce) { return ["(IdealExpr.atom " + ast_s + ")", fq]; }
+      return lean_maybe_reduce_ie("(IdealExpr.atom " + ast_s + ")", fq, gb, m_eqs, orig_eqs, 16);
+    }
+    MCall(fname, args) => {
+      if (!map_has(user_defs, fname)) {
+        if (vec_len(args) == 1) {
+          if (fname == "conj" || fname == "re" || fname == "im" || fname == "qx" || fname == "qy" || fname == "qz" || fname == "norm_sq") {
+            let child_red = true;
+            if (fname == "re" || fname == "qx" || fname == "qy" || fname == "qz") { child_red = false; }
+            let r0 = lean_build_ideal_expr(vec_get(args, 0), var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, child_red);
+            let s0 = vec_get(r0, 0);
+            let q0 = vec_get(r0, 1);
+            if (fname == "conj") { return ["(IdealExpr.conj " + s0 + ")", hq_conj(q0)]; }
+            if (fname == "re") { return lean_maybe_reduce_ie("(IdealExpr.re " + s0 + ")", hq_re(q0), gb, m_eqs, orig_eqs, 16); }
+            if (fname == "im") { return lean_maybe_reduce_ie("(IdealExpr.im " + s0 + ")", hq_im(q0), gb, m_eqs, orig_eqs, 16); }
+            if (fname == "qx") { return lean_maybe_reduce_ie("(IdealExpr.qx " + s0 + ")", hq_scalar(hq_x(q0)), gb, m_eqs, orig_eqs, 16); }
+            if (fname == "qy") { return lean_maybe_reduce_ie("(IdealExpr.qy " + s0 + ")", hq_scalar(hq_y(q0)), gb, m_eqs, orig_eqs, 16); }
+            if (fname == "qz") { return lean_maybe_reduce_ie("(IdealExpr.qz " + s0 + ")", hq_scalar(hq_z(q0)), gb, m_eqs, orig_eqs, 16); }
+            return lean_maybe_reduce_ie("(IdealExpr.normSq " + s0 + ")", hq_norm_sq(q0), gb, m_eqs, orig_eqs, 16);
+          }
+        }
+        if (vec_len(args) == 2 && fname == "plaquette") {
+          let r0 = lean_build_ideal_expr(vec_get(args, 0), var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+          let r1 = lean_build_ideal_expr(vec_get(args, 1), var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+          let sp = "(IdealExpr.plaquette " + vec_get(r0, 0) + " " + vec_get(r1, 0) + ")";
+          let qp = hq_plaquette(vec_get(r0, 1), vec_get(r1, 1));
+          if (!allow_top_reduce) { return [sp, qp]; }
+          return lean_maybe_reduce_ie(sp, qp, gb, m_eqs, orig_eqs, 16);
+        }
+      }
+      let ast_s = lean_wrap_lets_ast(e, var_info_map, let_decls, user_defs);
+      let fq = eval_mexpr(e, env, user_defs);
+      if (!allow_top_reduce) { return ["(IdealExpr.atom " + ast_s + ")", fq]; }
+      return lean_maybe_reduce_ie("(IdealExpr.atom " + ast_s + ")", fq, gb, m_eqs, orig_eqs, 16);
+    }
+  }
+  return ["(IdealExpr.atom (HQExpr.constInt 0))", hq_zero()];
+}
+
+fn lean_build_thm_header(tname, coord_idents, hyps, goal_multiline) {
+  let out = "theorem " + tname;
+  if (vec_len(coord_idents) > 0) {
+    out = out + "\n    (" + join_spaces(coord_idents) + " : QRat)";
+  }
+  let i = 0;
+  while (i < vec_len(hyps)) {
+    let hp = vec_get(hyps, i);
+    out = out + "\n    (" + vec_get(hp, 0) + " : " + vec_get(hp, 1) + ")";
+    i = i + 1;
+  }
+  out = out + " :\n    " + goal_multiline + " :=";
+  return out;
+}
+
+fn lean_build_closed_prop(coord_idents, hyps, goal_inline) {
+  let acc = "(" + goal_inline + ")";
+  let i = vec_len(hyps) - 1;
+  while (i >= 0) {
+    acc = "(" + vec_get(vec_get(hyps, i), 1) + ") -> " + acc;
+    i = i - 1;
+  }
+  if (vec_len(coord_idents) > 0) {
+    acc = "forall (" + join_spaces(coord_idents) + " : QRat), " + acc;
+  }
+  return acc;
+}
+
+fn join_spaces(arr) {
+  let out = "";
+  let i = 0;
+  while (i < vec_len(arr)) {
+    if (i > 0) { out = out + " "; }
+    out = out + vec_get(arr, i);
+    i = i + 1;
+  }
+  return out;
+}
+
+fn export_lean_module(spec_path, top_items, user_defs, print_axioms) {
+  let lines = vec_new();
+  vec_push(lines, "/- ============================================================================");
+  vec_push(lines, "   Auto-generated by `nc export-lean` from `" + spec_path + "`");
+  vec_push(lines, "   Target: Standalone Lean 4 (Zero Mathlib, Zero `sorry`, Zero Custom Axioms)");
+  vec_push(lines, "   ============================================================================ -/");
+  vec_push(lines, "");
+  vec_push(lines, "set_option linter.unusedVariables false");
+  vec_push(lines, "set_option maxHeartbeats 2000000");
+  vec_push(lines, "set_option maxRecDepth 65536");
+  vec_push(lines, "");
+  vec_push(lines, lean_prelude_str());
+
+  # 1. Emit user-defined `.n` category/library functions (`def name(...) = ...`):
+  let uni_defs = map_new();
+  let def_keys = map_keys(user_defs);
+  if (vec_len(def_keys) > 0) {
+    vec_push(lines, "/-! ## User-Space Continuous Quaternionic Category Definitions -/");
+    vec_push(lines, "");
+  }
+  let di = 0;
+  while (di < vec_len(def_keys)) {
+    let dname = vec_get(def_keys, di);
+    let dentry = map_get(user_defs, dname);
+    let dparams = vec_get(dentry, 0);
+    let dbody = vec_get(dentry, 1);
+    let lid = lean_ident(dname);
+
+    let p_hq = vec_new();
+    let p_ast = vec_new();
+    let p_list = vec_new();
+    let pmap = map_new();
+    let pi = 0;
+    while (pi < vec_len(dparams)) {
+      let pn = lean_ident(vec_get(dparams, pi));
+      vec_push(p_hq, "(" + pn + " : HQ)");
+      vec_push(p_ast, "(" + pn + " : HQExpr)");
+      vec_push(p_list, pn);
+      map_set(pmap, vec_get(dparams, pi), pi);
+      pi = pi + 1;
+    }
+    let sig_hq = "";
+    let sig_ast = "";
+    if (vec_len(p_hq) > 0) {
+      sig_hq = " " + join_spaces(p_hq);
+      sig_ast = " " + join_spaces(p_ast);
+    }
+    let body_term = lean_emit_mexpr_term(dbody, user_defs);
+    let body_ast = lean_emit_mexpr_ast(dbody, true, map_new(), map_new(), 0, pmap, user_defs);
+    vec_push(lines, "def " + lid + sig_hq + " : HQ :=");
+    vec_push(lines, "  (" + body_term + " : HQ)");
+    vec_push(lines, "");
+    vec_push(lines, "def " + lid + "_hq_ast" + sig_ast + " : HQExpr :=");
+    vec_push(lines, "  HQExpr.callDef [" + join_comma(p_list) + "] " + body_ast);
+    vec_push(lines, "");
+
+    if (vec_len(dparams) == 1 && is_uni_hq_mexpr(dbody, vec_get(dparams, 0), uni_defs)) {
+      map_set(uni_defs, dname, true);
+      let q_pn = lean_ident(vec_get(dparams, 0));
+      let ubody = lean_emit_uhq_ast(dbody);
+      vec_push(lines, "def " + lid + "_uhq_ast (" + q_pn + " : UHQExpr) : UHQExpr :=");
+      vec_push(lines, "  UHQExpr.call1 " + q_pn + " " + ubody);
+      vec_push(lines, "");
+    }
+    di = di + 1;
+  }
+
+  # 2. Prove & Export Each Declarative Continuous CAD Space:
+  let proved_registry = map_new(); # "Space.claim" -> [stage_int, lean_staged_ref_str]
+  let axiom_check_names = vec_new();
+  let total_proved = 0;
+  let total_probes = 0;
+  let unexpected_fails = 0;
+
+  let ti = 0;
+  while (ti < vec_len(top_items)) {
+    match (vec_get(top_items, ti)) {
+      TopSpace(sp_name, stage_num, items) => {
+        let sp_lid = lean_ident(sp_name);
+        vec_push(lines, "/- ============================================================================");
+        vec_push(lines, "   SPACE " + sp_name + "  [Stage " + int_to_str(stage_num) + "]");
+        vec_push(lines, "   ============================================================================ -/");
+        vec_push(lines, "namespace " + sp_lid);
+        vec_push(lines, "");
+
+        let var_names = vec_new();
+        let coord_idents = vec_new();
+        let var_decls = vec_new();
+        let var_info_map = map_new();
+        let let_decls = vec_new();
+        let let_map = map_new();
+        let let_expr_map = map_new();
+        let env = map_new();
+
+        let orig_eqs = vec_new();
+        let eq_hyps = vec_new();
+        let eq_records = vec_new(); # [lhs_w, rhs_w, comp_int, hyp_name]
+
+        let raw_ges = vec_new();
+        let raw_ge_names = vec_new();
+        let ge_hyps = vec_new();
+        let raw_ge_records = vec_new(); # ["var", start_idx, "", hyp_name] or ["where", lhs_w, rhs_w, hyp_name]
+
+        let eq_hyp_ctr = 0;
+        let ge_hyp_ctr = 0;
+
+        let ii = 0;
+        while (ii < vec_len(items)) {
+          match (vec_get(items, ii)) {
+            SpVar(vname, vtype, on_eqs) => {
+              let start_idx = vec_len(var_names);
+              if (vtype == "R" || vtype == "R_nonneg") {
+                vec_push(var_names, vname);
+                vec_push(coord_idents, lean_ident(vname));
+                let pv = poly_var(start_idx);
+                map_set(env, vname, hq_scalar(pv));
+                if (vtype == "R_nonneg") {
+                  vec_push(raw_ges, pv);
+                  vec_push(raw_ge_names, vname + " >= 0");
+                  let hn = "h_ge_" + int_to_str(ge_hyp_ctr);
+                  ge_hyp_ctr = ge_hyp_ctr + 1;
+                  vec_push(ge_hyps, [hn, "(0 : QRat) <= " + lean_ident(vname)]);
+                  vec_push(raw_ge_records, ["var", int_to_str(start_idx), "", hn]);
+                }
+              } else if (vtype == "C") {
+                vec_push(var_names, vname + "_r");
+                vec_push(var_names, vname + "_i");
+                vec_push(coord_idents, lean_ident(vname + "_r"));
+                vec_push(coord_idents, lean_ident(vname + "_i"));
+                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_zero(), poly_zero()));
+              } else if (vtype == "PureHQ") {
+                vec_push(var_names, vname + "_x");
+                vec_push(var_names, vname + "_y");
+                vec_push(var_names, vname + "_z");
+                vec_push(coord_idents, lean_ident(vname + "_x"));
+                vec_push(coord_idents, lean_ident(vname + "_y"));
+                vec_push(coord_idents, lean_ident(vname + "_z"));
+                map_set(env, vname, hq_make(poly_zero(), poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2)));
+              } else if (vtype == "HQ") {
+                vec_push(var_names, vname + "_w");
+                vec_push(var_names, vname + "_x");
+                vec_push(var_names, vname + "_y");
+                vec_push(var_names, vname + "_z");
+                vec_push(coord_idents, lean_ident(vname + "_w"));
+                vec_push(coord_idents, lean_ident(vname + "_x"));
+                vec_push(coord_idents, lean_ident(vname + "_y"));
+                vec_push(coord_idents, lean_ident(vname + "_z"));
+                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)));
+              } else {
+                eprint("Unknown variable manifold type '" + vtype + "'");
+                exit_code(1);
+              }
+              vec_push(var_decls, [vname, vtype, start_idx]);
+              map_set(var_info_map, vname, [vtype, start_idx]);
+
+              let oi = 0;
+              while (oi < vec_len(on_eqs)) {
+                let pr = vec_get(on_eqs, oi);
+                let le_m = vec_get(pr, 0);
+                let re_m = vec_get(pr, 1);
+                let diff = hq_sub(eval_mexpr(le_m, env, user_defs), eval_mexpr(re_m, env, user_defs));
+                let hn = "h_eq_" + int_to_str(eq_hyp_ctr);
+                eq_hyp_ctr = eq_hyp_ctr + 1;
+                let prop_s = "((" + lean_emit_mexpr_term(le_m, user_defs) + " : HQ) === (" + lean_emit_mexpr_term(re_m, user_defs) + " : HQ))";
+                let htype = lean_wrap_lets_term_pair(le_m, re_m, var_decls, let_decls, prop_s, false, "", user_defs);
+                vec_push(eq_hyps, [hn, htype]);
+                let lw_ast = lean_wrap_lets_ast(le_m, var_info_map, let_decls, user_defs);
+                let rw_ast = lean_wrap_lets_ast(re_m, var_info_map, let_decls, user_defs);
+                let c = 0;
+                while (c < 4) {
+                  let pc = vec_get(diff, c);
+                  if (!poly_is_zero(pc)) {
+                    vec_push(orig_eqs, pc);
+                    vec_push(eq_records, [lw_ast, rw_ast, c, hn]);
+                  }
+                  c = c + 1;
+                }
+                oi = oi + 1;
+              }
+            }
+            SpWhereEq(lhs, rhs) => {
+              let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
+              let hn = "h_eq_" + int_to_str(eq_hyp_ctr);
+              eq_hyp_ctr = eq_hyp_ctr + 1;
+              let prop_s = "((" + lean_emit_mexpr_term(lhs, user_defs) + " : HQ) === (" + lean_emit_mexpr_term(rhs, user_defs) + " : HQ))";
+              let htype = lean_wrap_lets_term_pair(lhs, rhs, var_decls, let_decls, prop_s, false, "", user_defs);
+              vec_push(eq_hyps, [hn, htype]);
+              let lw_ast = lean_wrap_lets_ast(lhs, var_info_map, let_decls, user_defs);
+              let rw_ast = lean_wrap_lets_ast(rhs, var_info_map, let_decls, user_defs);
+              let c = 0;
+              while (c < 4) {
+                let pc = vec_get(diff, c);
+                if (!poly_is_zero(pc)) {
+                  vec_push(orig_eqs, pc);
+                  vec_push(eq_records, [lw_ast, rw_ast, c, hn]);
+                }
+                c = c + 1;
+              }
+            }
+            SpWhereGe(lhs, rhs) => {
+              let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
+              let p = hq_w(diff);
+              vec_push(raw_ges, p);
+              vec_push(raw_ge_names, poly_to_str(p, var_names) + " >= 0");
+              let hn = "h_ge_" + int_to_str(ge_hyp_ctr);
+              ge_hyp_ctr = ge_hyp_ctr + 1;
+              let prop_s = "((" + lean_emit_mexpr_term(lhs, user_defs) + " : HQ) >= (" + lean_emit_mexpr_term(rhs, user_defs) + " : HQ))";
+              let htype = lean_wrap_lets_term_pair(lhs, rhs, var_decls, let_decls, prop_s, false, "", user_defs);
+              vec_push(ge_hyps, [hn, htype]);
+              let lw_ast = lean_wrap_lets_ast(lhs, var_info_map, let_decls, user_defs);
+              let rw_ast = lean_wrap_lets_ast(rhs, var_info_map, let_decls, user_defs);
+              vec_push(raw_ge_records, ["where", lw_ast, rw_ast, hn]);
+            }
+            SpLet(lname, expr) => {
+              map_set(env, lname, eval_mexpr(expr, env, user_defs));
+              map_set(let_map, lname, vec_len(let_decls));
+              map_set(let_expr_map, lname, expr);
+              vec_push(let_decls, [lname, expr]);
+            }
+            SpClaimEq(cname, lhs, rhs, exp_fail) => {
+              let lhq = eval_mexpr(lhs, env, user_defs);
+              let rhq = eval_mexpr(rhs, env, user_defs);
+              let diff = hq_sub(lhq, rhq);
+              let gb = build_groebner_basis(orig_eqs);
+              let m_eqs = vec_len(orig_eqs);
+
+              let all_hyps = vec_clone(eq_hyps);
+              let ghi = 0;
+              while (ghi < vec_len(ge_hyps)) { vec_push(all_hyps, vec_get(ge_hyps, ghi)); ghi = ghi + 1; }
+              let vars_term = "(envOf [" + join_comma(coord_idents) + "])";
+              let cl_lid = lean_ident(cname);
+              let core_prop = "((" + lean_emit_mexpr_term(lhs, user_defs) + " : HQ) === (" + lean_emit_mexpr_term(rhs, user_defs) + " : HQ))";
+              let goal_ml = lean_wrap_lets_term_pair(lhs, rhs, var_decls, let_decls, core_prop, true, "    ", user_defs);
+              let goal_in = lean_wrap_lets_term_pair(lhs, rhs, var_decls, let_decls, core_prop, false, "", user_defs);
+
+              if (hq_is_zero(diff)) {
+                let ok_k = kernel_verify_eq(lhq, rhq, orig_eqs, CertRefl);
+                if (!ok_k) { eprint("FATAL: Kernel rejected CertRefl on " + cname); exit_code(1); }
+                if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                total_proved = total_proved + 1;
+
+                let used_uhq = false;
+                let prf_s = "";
+                if (vec_len(let_decls) == 0) {
+                  let cand_q = find_first_space_var(lhs, var_info_map, let_map);
+                  if (cand_q == "") { cand_q = find_first_space_var(rhs, var_info_map, let_map); }
+                  if (cand_q != "" && is_uni_hq_mexpr(lhs, cand_q, uni_defs) && is_uni_hq_mexpr(rhs, cand_q, uni_defs)) {
+                    let qinfo = map_get(var_info_map, cand_q);
+                    let qval_s = lean_var_hq_ctor_expr(cand_q, vec_get(qinfo, 0));
+                    prf_s = "  verify_refl_uhq " + qval_s + "\n    " + lean_emit_uhq_ast(lhs) + "\n    " + lean_emit_uhq_ast(rhs) + "\n    rfl";
+                    used_uhq = true;
+                  }
+                }
+                if (!used_uhq) {
+                  let lw_ast = lean_wrap_lets_ast(lhs, var_info_map, let_decls, user_defs);
+                  let rw_ast = lean_wrap_lets_ast(rhs, var_info_map, let_decls, user_defs);
+                  prf_s = "  verify_refl_hq " + vars_term + "\n    " + lw_ast + "\n    " + rw_ast + "\n    rfl";
+                }
+                vec_push(lines, "-- [PROVED | CertRefl] " + cname);
+                vec_push(lines, lean_build_thm_header(cl_lid, coord_idents, all_hyps, goal_ml));
+                vec_push(lines, prf_s);
+                vec_push(lines, "");
+                let closed_p = lean_build_closed_prop(coord_idents, all_hyps, goal_in);
+                vec_push(lines, "theorem " + cl_lid + "_staged : Staged " + int_to_str(stage_num) + " (" + closed_p + ") :=");
+                vec_push(lines, "  Staged.mk " + cl_lid);
+                vec_push(lines, "");
+
+                let full_key = sp_name + "." + cname;
+                map_set(proved_registry, full_key, [stage_num, sp_lid + "." + cl_lid + "_staged"]);
+                vec_push(axiom_check_names, sp_lid + "." + cl_lid);
+              } else {
+                let red = ideal_reduce_hq(diff, gb, m_eqs);
+                let rem_hq = vec_get(red, 0);
+                let cofs_4 = vec_get(red, 1);
+                if (hq_is_zero(rem_hq)) {
+                  let cert = CertIdeal(cofs_4);
+                  let ok_k = kernel_verify_eq(lhq, rhq, orig_eqs, cert);
+                  if (!ok_k) { eprint("FATAL: Kernel rejected CertIdeal on " + cname); exit_code(1); }
+                  if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                  total_proved = total_proved + 1;
+
+                  let eq_ast_list = vec_new();
+                  let eq_prf_list = vec_new();
+                  let eri = 0;
+                  while (eri < vec_len(eq_records)) {
+                    let er = vec_get(eq_records, eri);
+                    let el_s = vec_get(er, 0);
+                    let er_s = vec_get(er, 1);
+                    let ec_i = vec_get(er, 2);
+                    let ehn  = vec_get(er, 3);
+                    vec_push(eq_ast_list, "((HQExpr.sub " + el_s + " " + er_s + "), " + int_to_str(ec_i) + ")");
+                    vec_push(eq_prf_list, "(@eq_comp_zero " + vars_term + " " + el_s + " " + er_s + " " + int_to_str(ec_i) + " " + ehn + ")");
+                    eri = eri + 1;
+                  }
+
+                  let use_stepped = false;
+                  let ie_lhs_s = "";
+                  let ie_rhs_s = "";
+                  let emit_cofs = cofs_4;
+                  if (hq_total_terms(lhq) + hq_total_terms(rhq) > 80) {
+                    let ie_memo = map_new();
+                    let rl_ie = lean_build_ideal_expr(lhs, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+                    let rr_ie = lean_build_ideal_expr(rhs, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, true);
+                    let s_red = ideal_reduce_hq(hq_sub(vec_get(rl_ie, 1), vec_get(rr_ie, 1)), gb, m_eqs);
+                    if (hq_is_zero(vec_get(s_red, 0))) {
+                      let s_cofs = vec_get(s_red, 1);
+                      if (kernel_verify_eq(vec_get(rl_ie, 1), vec_get(rr_ie, 1), orig_eqs, CertIdeal(s_cofs))) {
+                        use_stepped = true;
+                        ie_lhs_s = vec_get(rl_ie, 0);
+                        ie_rhs_s = vec_get(rr_ie, 0);
+                        emit_cofs = s_cofs;
+                      }
+                    }
+                  }
+
+                  let cw_s = lean_emit_qpoly_vec(vec_get(emit_cofs, 0));
+                  let cx_s = lean_emit_qpoly_vec(vec_get(emit_cofs, 1));
+                  let cy_s = lean_emit_qpoly_vec(vec_get(emit_cofs, 2));
+                  let cz_s = lean_emit_qpoly_vec(vec_get(emit_cofs, 3));
+
+                  vec_push(lines, "-- [PROVED | CertIdeal] " + cname + " (" + int_to_str(m_eqs) + " manifold eqs)");
+                  vec_push(lines, lean_build_thm_header(cl_lid, coord_idents, all_hyps, goal_ml));
+                  if (use_stepped) {
+                    vec_push(lines, "  verify_ideal_stepped " + vars_term);
+                    vec_push(lines, "    " + ie_lhs_s);
+                    vec_push(lines, "    " + ie_rhs_s);
+                  } else {
+                    let lw_ast = lean_wrap_lets_ast(lhs, var_info_map, let_decls, user_defs);
+                    let rw_ast = lean_wrap_lets_ast(rhs, var_info_map, let_decls, user_defs);
+                    vec_push(lines, "  verify_ideal_hq " + vars_term);
+                    vec_push(lines, "    " + lw_ast);
+                    vec_push(lines, "    " + rw_ast);
+                  }
+                  vec_push(lines, "    [" + join_comma(eq_ast_list) + "]");
+                  vec_push(lines, "    " + lean_And_chain(eq_prf_list));
+                  vec_push(lines, "    " + cw_s);
+                  vec_push(lines, "    " + cx_s);
+                  vec_push(lines, "    " + cy_s);
+                  vec_push(lines, "    " + cz_s);
+                  vec_push(lines, "    rfl");
+                  vec_push(lines, "");
+                  let closed_p = lean_build_closed_prop(coord_idents, all_hyps, goal_in);
+                  vec_push(lines, "theorem " + cl_lid + "_staged : Staged " + int_to_str(stage_num) + " (" + closed_p + ") :=");
+                  vec_push(lines, "  Staged.mk " + cl_lid);
+                  vec_push(lines, "");
+
+                  let full_key = sp_name + "." + cname;
+                  map_set(proved_registry, full_key, [stage_num, sp_lid + "." + cl_lid + "_staged"]);
+                  vec_push(axiom_check_names, sp_lid + "." + cl_lid);
+                } else {
+                  let tear = cad_analyze_tear(rem_hq, orig_eqs, raw_ges, vec_len(var_names), var_names);
+                  match (tear) {
+                    OutTear(thq, _, max_s, max_v, hint, _) => {
+                      if (exp_fail) {
+                        total_probes = total_probes + 1;
+                        vec_push(lines, "-- [CAD TEAR PROBE VERIFIED] " + cname);
+                        vec_push(lines, "--   Tear Tensor: " + hq_to_str(thq, var_names));
+                        vec_push(lines, "--   Max |Tear| = " + float_to_str(max_v) + " at " + max_s);
+                        vec_push(lines, "--   Diagnosis  : " + hint);
+                        vec_push(lines, "");
+                      } else {
+                        unexpected_fails = unexpected_fails + 1;
+                        eprint("Unexpected CAD tear on positive claim '" + cname + "'");
+                        exit_code(1);
+                      }
+                    }
+                    _ => {}
+                  }
+                }
+              }
+            }
+            SpClaimGe(cname, lhs, rhs, exp_fail) => {
+              let lhq = eval_mexpr(lhs, env, user_defs);
+              let rhq = eval_mexpr(rhs, env, user_defs);
+              let goal_poly = poly_sub(hq_w(lhq), hq_w(rhq));
+              let gb = build_groebner_basis(orig_eqs);
+
+              let all_hyps = vec_clone(eq_hyps);
+              let ghi = 0;
+              while (ghi < vec_len(ge_hyps)) { vec_push(all_hyps, vec_get(ge_hyps, ghi)); ghi = ghi + 1; }
+              let vars_term = "(envOf [" + join_comma(coord_idents) + "])";
+              let cl_lid = lean_ident(cname);
+              let core_prop = "((" + lean_emit_mexpr_term(lhs, user_defs) + " : HQ) >= (" + lean_emit_mexpr_term(rhs, user_defs) + " : HQ))";
+              let goal_ml = lean_wrap_lets_term_pair(lhs, rhs, var_decls, let_decls, core_prop, true, "    ", user_defs);
+              let goal_in = lean_wrap_lets_term_pair(lhs, rhs, var_decls, let_decls, core_prop, false, "", user_defs);
+
+              # Build `all_ges` cone pool + matching Lean `GeAtom` ASTs and proofs:
+              let all_ges = vec_clone(raw_ges);
+              let all_ge_names = vec_clone(raw_ge_names);
+              let raw_ge_exprs = vec_new();
+              let all_ge_atoms = vec_new();
+              let all_ge_prfs = vec_new();
+              let gri = 0;
+              while (gri < vec_len(raw_ge_records)) {
+                let gr = vec_get(raw_ge_records, gri);
+                let gkind = vec_get(gr, 0);
+                if (gkind == "var") {
+                  let vidx_s = vec_get(gr, 1);
+                  let ghn = vec_get(gr, 3);
+                  let e_s = "(HQExpr.varR " + vidx_s + ")";
+                  vec_push(raw_ge_exprs, e_s);
+                  vec_push(all_ge_atoms, "(GeAtom.hyp " + e_s + ")");
+                  vec_push(all_ge_prfs, "(@ge_from_var_nonneg " + vars_term + " " + vidx_s + " " + ghn + ")");
+                } else {
+                  let gl_s = vec_get(gr, 1);
+                  let gr_s = vec_get(gr, 2);
+                  let ghn = vec_get(gr, 3);
+                  let e_s = "(HQExpr.sub " + gl_s + " " + gr_s + ")";
+                  vec_push(raw_ge_exprs, e_s);
+                  vec_push(all_ge_atoms, "(GeAtom.hyp " + e_s + ")");
+                  vec_push(all_ge_prfs, "(@ge_from_hq_le " + vars_term + " " + gr_s + " " + gl_s + " " + ghn + ")");
+                }
+                gri = gri + 1;
+              }
+              let nr = vec_len(raw_ges);
+              let a = 0;
+              while (a < nr && vec_len(all_ges) < 24) {
+                let b = a;
+                while (b < nr && vec_len(all_ges) < 24) {
+                  vec_push(all_ges, poly_mul(vec_get(raw_ges, a), vec_get(raw_ges, b)));
+                  vec_push(all_ge_names, "(" + vec_get(raw_ge_names, a) + ")*(" + vec_get(raw_ge_names, b) + ")");
+                  vec_push(all_ge_atoms, "(GeAtom.prod " + vec_get(raw_ge_exprs, a) + " " + vec_get(raw_ge_exprs, b) + ")");
+                  vec_push(all_ge_prfs, "(QRat.mul_nonneg " + vec_get(all_ge_prfs, a) + " " + vec_get(all_ge_prfs, b) + ")");
+                  b = b + 1;
+                }
+                a = a + 1;
+              }
+
+              let cert = prove_ge_sos(goal_poly, orig_eqs, gb, all_ges);
+              if (!is_nil(cert)) {
+                let ok_k = kernel_verify_ge(lhq, rhq, orig_eqs, all_ges, cert);
+                if (!ok_k) { eprint("FATAL: Kernel rejected CertSOS on " + cname); exit_code(1); }
+                if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                total_proved = total_proved + 1;
+
+                let lw_ast = lean_wrap_lets_ast(lhs, var_info_map, let_decls, user_defs);
+                let rw_ast = lean_wrap_lets_ast(rhs, var_info_map, let_decls, user_defs);
+                let sos_desc = format_sos_cert(cert, var_names, all_ge_names);
+
+                match (cert) {
+                  CertSOS(icofs, base_sqs, hyp_terms) => {
+                    let eq_ast_list = vec_new();
+                    let eq_prf_list = vec_new();
+                    let eri = 0;
+                    while (eri < vec_len(eq_records)) {
+                      let er = vec_get(eq_records, eri);
+                      let el_s = vec_get(er, 0);
+                      let er_s = vec_get(er, 1);
+                      let ec_i = vec_get(er, 2);
+                      let ehn  = vec_get(er, 3);
+                      vec_push(eq_ast_list, "((HQExpr.sub " + el_s + " " + er_s + "), " + int_to_str(ec_i) + ")");
+                      vec_push(eq_prf_list, "(@eq_comp_zero " + vars_term + " " + el_s + " " + er_s + " " + int_to_str(ec_i) + " " + ehn + ")");
+                      eri = eri + 1;
+                    }
+                    vec_push(lines, "-- [PROVED | CertSOS] " + cname + " : " + sos_desc);
+                    vec_push(lines, lean_build_thm_header(cl_lid, coord_idents, all_hyps, goal_ml));
+                    vec_push(lines, "  verify_sos_ge " + vars_term);
+                    vec_push(lines, "    " + lw_ast);
+                    vec_push(lines, "    " + rw_ast);
+                    vec_push(lines, "    [" + join_comma(eq_ast_list) + "]");
+                    vec_push(lines, "    " + lean_And_chain(eq_prf_list));
+                    vec_push(lines, "    [" + join_comma(all_ge_atoms) + "]");
+                    vec_push(lines, "    " + lean_And_chain(all_ge_prfs));
+                    vec_push(lines, "    " + lean_emit_qpoly_vec(icofs));
+                    vec_push(lines, "    " + lean_emit_sq_cert(base_sqs));
+                    vec_push(lines, "    " + lean_emit_hyp_cert(hyp_terms));
+                    vec_push(lines, "    rfl");
+                    vec_push(lines, "");
+                  }
+                  CertArtinSOS(denom_sqs, numer_sqs) => {
+                    # Synthesize exact boundary SOS certificate on zero-locus of `denom_sqs`:
+                    let d_eqs = vec_new();
+                    let dsi = 0;
+                    while (dsi < vec_len(denom_sqs)) {
+                      match (vec_get(denom_sqs, dsi)) {
+                        SqTerm(_, dsp) => { vec_push(d_eqs, dsp); }
+                      }
+                      dsi = dsi + 1;
+                    }
+                    let d_gb = build_groebner_basis(d_eqs);
+                    let b_cert = prove_ge_sos(goal_poly, d_eqs, d_gb, vec_new());
+                    let b_cofs = make_zero_cofs(vec_len(d_eqs));
+                    let b_sqs = vec_new();
+                    if (!is_nil(b_cert)) {
+                      match (b_cert) {
+                        CertSOS(bc, bs, _) => { b_cofs = bc; b_sqs = bs; }
+                        _ => {}
+                      }
+                    }
+                    vec_push(lines, "-- [PROVED | CertArtinSOS] " + cname + " : " + sos_desc);
+                    vec_push(lines, lean_build_thm_header(cl_lid, coord_idents, all_hyps, goal_ml));
+                    vec_push(lines, "  verify_artin_sos_ge " + vars_term);
+                    vec_push(lines, "    " + lw_ast);
+                    vec_push(lines, "    " + rw_ast);
+                    vec_push(lines, "    " + lean_emit_sq_cert(denom_sqs));
+                    vec_push(lines, "    " + lean_emit_sq_cert(numer_sqs));
+                    vec_push(lines, "    " + lean_emit_qpoly_vec(b_cofs));
+                    vec_push(lines, "    " + lean_emit_sq_cert(b_sqs));
+                    vec_push(lines, "    rfl");
+                    vec_push(lines, "");
+                  }
+                  _ => {}
+                }
+                let closed_p = lean_build_closed_prop(coord_idents, all_hyps, goal_in);
+                vec_push(lines, "theorem " + cl_lid + "_staged : Staged " + int_to_str(stage_num) + " (" + closed_p + ") :=");
+                vec_push(lines, "  Staged.mk " + cl_lid);
+                vec_push(lines, "");
+
+                let full_key = sp_name + "." + cname;
+                map_set(proved_registry, full_key, [stage_num, sp_lid + "." + cl_lid + "_staged"]);
+                vec_push(axiom_check_names, sp_lid + "." + cl_lid);
+              } else {
+                let sad = cad_find_min_on_manifold(goal_poly, orig_eqs, raw_ges, vec_len(var_names), var_names);
+                match (sad) {
+                  OutSaddle(pt_s, ex_s, _, _) => {
+                    if (exp_fail) {
+                      total_probes = total_probes + 1;
+                      vec_push(lines, "-- [CAD SADDLE PROBE VERIFIED] " + cname);
+                      vec_push(lines, "--   Min Value    = " + ex_s + " < 0");
+                      vec_push(lines, "--   Saddle Point = " + pt_s);
+                      vec_push(lines, "");
+                    } else {
+                      unexpected_fails = unexpected_fails + 1;
+                      eprint("Unexpected CAD saddle on positive claim '" + cname + "'");
+                      exit_code(1);
+                    }
+                  }
+                  _ => {}
+                }
+              }
+            }
+            SpSweep(sname, param, lo_e, hi_e, nsteps, _, _) => {
+              let lo_r = eval_mexpr_const_rat(lo_e, user_defs);
+              let hi_r = eval_mexpr_const_rat(hi_e, user_defs);
+              total_probes = total_probes + 1;
+              vec_push(lines, "-- [CAD PHASE SWEEP] " + sname + " (" + param + " in [" + rat_to_str(lo_r) + ", " + rat_to_str(hi_r) + "], " + int_to_str(nsteps) + " steps)");
+              vec_push(lines, "");
+            }
+            SpReflect(rname, src_sp, src_cl, exp_fail) => {
+              let key = src_sp + "." + src_cl;
+              if (!map_has(proved_registry, key)) {
+                eprint("Cannot reflect unproved claim: " + key);
+                exit_code(1);
+              }
+              let src_info = map_get(proved_registry, key);
+              let src_st = vec_get(src_info, 0);
+              let src_ref = vec_get(src_info, 1);
+              if (src_st >= stage_num) {
+                if (exp_fail) {
+                  total_probes = total_probes + 1;
+                  vec_push(lines, "-- [LOB ARROW-OF-TIME GUARD BLOCKED] " + rname + " : stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (requires s < t)");
+                  vec_push(lines, "");
+                } else {
+                  unexpected_fails = unexpected_fails + 1;
+                  eprint("Illegal reflection blocked by Lob Guard: " + rname);
+                  exit_code(1);
+                }
+              } else {
+                if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                total_proved = total_proved + 1;
+                let r_lid = lean_ident(rname);
+                vec_push(lines, "-- [PROVED | CertReflected] " + rname + " from " + key + " (Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + ")");
+                vec_push(lines, "theorem " + r_lid + "_staged : Staged " + int_to_str(stage_num) + " " + src_ref + ".prop :=");
+                vec_push(lines, "  Staged.reflect (by decide : " + int_to_str(src_st) + " < " + int_to_str(stage_num) + ") " + src_ref);
+                vec_push(lines, "");
+                vec_push(lines, "theorem " + r_lid + " : " + src_ref + ".prop :=");
+                vec_push(lines, "  " + r_lid + "_staged.proof");
+                vec_push(lines, "");
+
+                let new_key = sp_name + "." + rname;
+                map_set(proved_registry, new_key, [stage_num, sp_lid + "." + r_lid + "_staged"]);
+                vec_push(axiom_check_names, sp_lid + "." + r_lid);
+              }
+            }
+            _ => {}
+          }
+          ii = ii + 1;
+        }
+
+        vec_push(lines, "end " + sp_lid);
+        vec_push(lines, "");
+      }
+      _ => {}
+    }
+    ti = ti + 1;
+  }
+
+  if (unexpected_fails > 0) {
+    eprint("Lean export aborted due to " + int_to_str(unexpected_fails) + " unexpected claim failures.");
+    exit_code(1);
+  }
+
+  if (print_axioms && vec_len(axiom_check_names) > 0) {
+    vec_push(lines, "/-! ## Axiom Audit (`#print axioms`) -/");
+    let ai = 0;
+    while (ai < vec_len(axiom_check_names)) {
+      vec_push(lines, "#print axioms " + vec_get(axiom_check_names, ai));
+      ai = ai + 1;
+    }
+    vec_push(lines, "");
+  }
+
+  return [join_lines(lines), total_proved, total_probes];
+}
