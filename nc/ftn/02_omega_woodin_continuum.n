@@ -85,62 +85,47 @@ theory FTN_Omega_Maximality (stage 0) {
 }
 
 theory FTN_Woodin_Continuum_CH (stage 0) {
-  # --- 1. Constructive Cohen Splitting Poset (`SplitCond = Sum(Unit, Bool)`) ---
-  let SplitCond : U(0) = Sum(Unit, Bool);
-  let Root : SplitCond = inl(tt); let Left : SplitCond = inr(btrue); let Right : SplitCond = inr(bfalse);
-  let SplitLe : SplitCond -> SplitCond -> U(0) = lam(q, p) =>
-    sum_ind(lam(_) => U(0), p, lam(_) => Unit, lam(bp) => sum_ind(lam(_) => U(0), q, lam(_) => Empty, lam(bq) => Eq(Bool, bq, bp)));
-  thm split_le_refl : Pi(p : SplitCond) => SplitLe(p, p) = lam(p) => sum_ind(lam(x) => SplitLe(x, x), p, lam(_) => tt, lam(b) => refl);
-  thm split_le_trans : Pi(r : SplitCond, q : SplitCond, p : SplitCond) => SplitLe(r, q) -> SplitLe(q, p) -> SplitLe(r, p) =
-    lam(r, q, p) => sum_ind(lam(pp) => SplitLe(r, q) -> SplitLe(q, pp) -> SplitLe(r, pp), p, lam(_, _, _) => tt,
-      lam(bp) => sum_ind(lam(qq) => SplitLe(r, qq) -> SplitLe(qq, inr(bp, SplitCond)) -> SplitLe(r, inr(bp, SplitCond)), q,
-        lam(_, _, e) => empty_elim(e),
-        lam(bq) => sum_ind(lam(rr) => SplitLe(rr, inr(bq, SplitCond)) -> Eq(Bool, bq, bp) -> SplitLe(rr, inr(bp, SplitCond)), r,
-          lam(_, e, _) => e, lam(br, h1, h2) => trans(Bool, br, bq, bp, h1, h2))));
+  # --- 1. Constructive Nat Order (`<`, `<=`) & Infinite Cohen Poset `P = 2^{<omega}` ---
+  let DN      : U(0) -> U(0) = lam(A) => Not(Not(A));
+  let lt_bool : Nat -> Nat -> Bool =
+    lam(a) => nat_ind(lam(_) => Nat -> Bool, a,
+      lam(b) => nat_ind(lam(_) => Bool, b, bfalse, lam(_, _) => btrue),
+      lam(_, ih, b) => nat_ind(lam(_) => Bool, b, bfalse, lam(k, _) => ih(k)));
+  let NatLt : Nat -> Nat -> U(0) = lam(a, b) => Eq(Bool, lt_bool(a, b), btrue);
+  let NatLe : Nat -> Nat -> U(0) = lam(a, b) => NatLt(a, succ(b));
 
-  # --- 2. Double-Negation Boolean Forcing (`BForces`) & Woodin `Omega`-Logic ---
-  let DN         : U(0) -> U(0) = lam(A) => Not(Not(A));
-  let FPred      : U(1) = SplitCond -> U(0);
-  let FNot       : FPred -> FPred = lam(Phi, p) => Pi(q : SplitCond) => SplitLe(q, p) -> Not(Phi(q));
-  let FOr        : FPred -> FPred -> FPred = lam(Phi, Psi, p) => Sum(Phi(p), Psi(p));
-  let ExistsExt  : SplitCond -> FPred -> U(0) = lam(q, Phi) => Sig(r : SplitCond) => Pair(SplitLe(r, q), Phi(r));
-  let BForces    : SplitCond -> FPred -> U(0) = lam(p, Phi) => Pi(q : SplitCond) => SplitLe(q, p) -> DN(ExistsExt(q, Phi));
-  let OmegaValid : FPred -> U(0) = lam(Phi) => Pi(p : SplitCond) => BForces(p, Phi);
-  thm bforces_monotone : Pi(p : SplitCond, q : SplitCond, Phi : FPred) => SplitLe(q, p) -> BForces(p, Phi) -> BForces(q, Phi) =
-    lam(p, q, Phi, hqp, hb, r, hrq) => hb(r, split_le_trans(r, q, p, hrq, hqp));
-  thm bforces_lem : Pi(p : SplitCond, Phi : FPred) => BForces(p, FOr(Phi, FNot(Phi))) =
-    lam(p, Phi, q, _, k) => k(dpair(q, dpair(split_le_refl(q), inr(lam(r, hrq, hphi) => k(dpair(r, dpair(hrq, inl(hphi))))))));
-  thm root_bforces_lem : Pi(Phi : FPred) => BForces(Root, FOr(Phi, FNot(Phi))) = lam(Phi) => bforces_lem(Root, Phi);
-  thm omega_valid_lem  : Pi(Phi : FPred) => OmegaValid(FOr(Phi, FNot(Phi)))    = lam(Phi, p) => bforces_lem(p, Phi);
+  thm lt_bool_self_false : Pi(n : Nat) => Eq(Bool, lt_bool(n, n), bfalse) =
+    lam(n) => nat_ind(lam(k) => Eq(Bool, lt_bool(k, k), bfalse), n, refl, lam(_, ih) => ih);
+  thm lt_succ_self : Pi(n : Nat) => NatLt(n, succ(n)) =
+    lam(n) => nat_ind(lam(k) => NatLt(k, succ(k)), n, refl, lam(_, ih) => ih);
+  thm lt_step : Pi(a : Nat, b : Nat) => NatLt(a, b) -> NatLt(a, succ(b)) =
+    lam(a) => nat_ind(lam(x) => Pi(y : Nat) => NatLt(x, y) -> NatLt(x, succ(y)), a,
+      lam(y, _) => refl,
+      lam(x, ih, y) => nat_ind(lam(z) => NatLt(succ(x), z) -> NatLt(succ(x), succ(z)), y,
+        lam(h) => empty_elim(bfalse_ne_btrue(h)), lam(z, _, h) => ih(z, h)));
+  thm lt_zero_false : Pi(n : Nat) => Eq(Bool, lt_bool(n, zero), bfalse) =
+    lam(n) => nat_ind(lam(k) => Eq(Bool, lt_bool(k, zero), bfalse), n, refl, lam(_, _) => refl);
+  thm lt_of_lt_of_le : Pi(a : Nat, b : Nat, c : Nat) => NatLt(a, b) -> NatLe(b, c) -> NatLt(a, c) =
+    lam(a) => nat_ind(lam(x) => Pi(y : Nat, z : Nat) => NatLt(x, y) -> NatLe(y, z) -> NatLt(x, z), a,
+      lam(y, z) => nat_ind(lam(yy) => NatLt(zero, yy) -> NatLe(yy, z) -> NatLt(zero, z), y,
+        lam(h, _) => empty_elim(bfalse_ne_btrue(h)),
+        lam(y0, _, _, hle) => nat_ind(lam(zz) => NatLe(succ(y0), zz) -> NatLt(zero, zz), z,
+          lam(h) => empty_elim(bfalse_ne_btrue(trans(Bool, bfalse, lt_bool(y0, zero), btrue,
+            sym(Bool, lt_bool(y0, zero), bfalse, lt_zero_false(y0)), h))),
+          lam(_, _, _) => refl)(hle)),
+      lam(x, ih, y) => nat_ind(lam(yy) => Pi(z : Nat) => NatLt(succ(x), yy) -> NatLe(yy, z) -> NatLt(succ(x), z), y,
+        lam(z, hxy, _) => empty_elim(bfalse_ne_btrue(hxy)),
+        lam(y0, _, z) => nat_ind(lam(zz) => NatLt(succ(x), succ(y0)) -> NatLe(succ(y0), zz) -> NatLt(succ(x), zz), z,
+          lam(_, hle) => empty_elim(bfalse_ne_btrue(trans(Bool, bfalse, lt_bool(y0, zero), btrue,
+            sym(Bool, lt_bool(y0, zero), bfalse, lt_zero_false(y0)), hle))),
+          lam(z0, _, h1, h2) => ih(y0, z0, h1, h2))));
+  thm le_trans : Pi(a : Nat, b : Nat, c : Nat) => NatLe(a, b) -> NatLe(b, c) -> NatLe(a, c) =
+    lam(a, b, c, h1, h2) => lt_of_lt_of_le(a, succ(b), succ(c), h1, h2);
 
-  let GenAtom : FPred = lam(p) => SplitLe(p, Left);
-  thm left_forces_G : GenAtom(Left) = refl;
-  thm right_forces_not_G : FNot(GenAtom)(Right) =
-    lam(q, hqR, hqL) => sum_ind(lam(qq) => SplitLe(qq, Right) -> SplitLe(qq, Left) -> Empty, q,
-      lam(_, e, _) => e, lam(bq, eqR, eqL) => btrue_ne_bfalse(trans(Bool, btrue, bq, bfalse, sym(Bool, bq, btrue, eqL), eqR)))(hqR, hqL);
-  thm root_not_forces_G     : Not(GenAtom(Root)) = lam(e) => e;
-  thm root_not_forces_not_G : Not(FNot(GenAtom)(Root)) = lam(h) => h(Left, tt, left_forces_G);
-  thm root_bforces_G_lem    : BForces(Root, FOr(GenAtom, FNot(GenAtom))) = root_bforces_lem(GenAtom);
-
-  # --- 3. Shoenfield Absoluteness Across Forcing Extensions ---
-  let ConstPred : U(0) -> FPred = lam(P, _) => P;
-  thm shoenfield_upward_absoluteness : Pi(P : U(0)) => P -> OmegaValid(ConstPred(P)) =
-    lam(P, hp, p, q, _, k) => k(dpair(q, dpair(split_le_refl(q), hp)));
-  thm shoenfield_downward_absoluteness : Pi(P : U(0), p : SplitCond) => BForces(p, ConstPred(P)) -> DN(P) =
-    lam(P, p, hb, np) => hb(p, split_le_refl(p), lam(ex) => np(snd(snd(ex))));
-  thm shoenfield_qf_exact_absoluteness : Pi(P : U(0), p : SplitCond) => Sum(P, Not(P)) -> BForces(p, ConstPred(P)) -> P =
-    lam(P, p, dec, hb) => sum_ind(lam(_) => P, dec, lam(hp) => hp, lam(np) => empty_elim(shoenfield_downward_absoluteness(P, p, hb, np)));
-  thm shoenfield_extension_invariance :
-    Pi(P : U(0), p : SplitCond, q : SplitCond) => Sum(P, Not(P)) -> Iff(BForces(p, ConstPred(P)), BForces(q, ConstPred(P))) =
-    lam(P, p, q, dec) => dpair(
-      lam(hbp) => shoenfield_upward_absoluteness(P, shoenfield_qf_exact_absoluteness(P, p, dec, hbp), q),
-      lam(hbq) => shoenfield_upward_absoluteness(P, shoenfield_qf_exact_absoluteness(P, q, dec, hbq), p));
-  thm woodin_omega_consistent : Not(OmegaValid(ConstPred(Empty))) =
-    lam(h) => shoenfield_downward_absoluteness(Empty, Root, h(Root), lam(e) => e);
-
-  # --- 4. Continuous Compass (`dt = 2^(-k)`) & Constructive Continuum Dichotomy (`CH`) ---
-  let ZoomPath  : U(0) = Nat -> Bool;
-  let zoom_diag : (Nat -> ZoomPath) -> ZoomPath = lam(f, n) => bnot(f(n, n));
+  # --- 2. Cantor Space `2^N` & Constructive CH <=> Excluded Middle ---
+  let ZoomPath    : U(0) = Nat -> Bool;
+  let const_false : ZoomPath = lam(_) => bfalse;
+  let zoom_diag   : (Nat -> ZoomPath) -> ZoomPath = lam(f, n) => bnot(f(n, n));
   thm zoom_path_diag : Pi(f : Nat -> ZoomPath) => Sig(d : ZoomPath) => Pi(n : Nat) => Not(Eq(ZoomPath, f(n), d)) =
     lam(f) => dpair(zoom_diag(f), lam(n, eq_fn) =>
       bnot_no_fixpoint(f(n, n), sym(Bool, f(n, n), bnot(f(n, n)), cong(ZoomPath, Bool, lam(g) => g(n), f(n), zoom_diag(f), eq_fn))));
@@ -152,12 +137,6 @@ theory FTN_Woodin_Continuum_CH (stage 0) {
   let PerfectMitosisKernel : (ZoomPath -> U(0)) -> U(0) =
     lam(S) => Sig(embed : ZoomPath -> ZoomPath) => Sig(decode : ZoomPath -> ZoomPath) =>
       Pair(Pi(p : ZoomPath) => S(embed(p)), Pi(p : ZoomPath) => Eq(ZoomPath, decode(embed(p)), p));
-  thm perfect_kernel_injective :
-    Pi(S : ZoomPath -> U(0), K : PerfectMitosisKernel(S), p : ZoomPath, q : ZoomPath) => Eq(ZoomPath, fst(K)(p), fst(K)(q)) -> Eq(ZoomPath, p, q) =
-    lam(S, K, p, q, heq) =>
-      let emb = fst(K) in let dec = fst(snd(K)) in let ret = snd(snd(snd(K))) in
-      trans(ZoomPath, p, dec(emb(p)), q, sym(ZoomPath, dec(emb(p)), p, ret(p)),
-        trans(ZoomPath, dec(emb(p)), dec(emb(q)), q, cong(ZoomPath, ZoomPath, dec, emb(p), emb(q), heq), ret(q)));
   thm dichotomy_exclusive : Pi(S : ZoomPath -> U(0)) => EnumerableTree(S) -> PerfectMitosisKernel(S) -> Empty =
     lam(S, E, K) =>
       let emb = fst(K) in let dec = fst(snd(K)) in
@@ -166,18 +145,337 @@ theory FTN_Woodin_Continuum_CH (stage 0) {
       snd(dw)(fst(hit), trans(ZoomPath, dec(fst(E)(fst(hit))), dec(emb(fst(dw))), fst(dw),
         cong(ZoomPath, ZoomPath, dec, fst(E)(fst(hit)), emb(fst(dw)), snd(hit)), snd(snd(snd(K)))(fst(dw))));
 
-  let MitosisPhase : U(0) = Sum(Nat, ZoomPath);
-  let pulse_path : Nat -> ZoomPath = lam(k, n) => sum_ind(lam(_) => Bool, nat_eq_dec(k, n), lam(_) => btrue, lam(_) => bfalse);
-  let PhaseSubset : MitosisPhase -> (ZoomPath -> U(0)) =
-    lam(ph) => sum_ind(lam(_) => ZoomPath -> U(0), ph, lam(k, p) => Eq(ZoomPath, p, pulse_path(k)), lam(_, _) => Unit);
-  thm scale_phase_continuum_dichotomy :
-    Pi(ph : MitosisPhase) => Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))) =
-    lam(ph) => sum_ind(lam(x) => Sum(EnumerableTree(PhaseSubset(x)), PerfectMitosisKernel(PhaseSubset(x))), ph,
-      lam(k) => inl(dpair(lam(_) => pulse_path(k), lam(p, hp) => dpair(zero, sym(ZoomPath, p, pulse_path(k), hp)))),
-      lam(base) => inr(dpair(lam(q) => q, dpair(lam(q) => q, dpair(lam(_) => tt, lam(q) => refl)))));
-  thm scale_phase_exclusive_dichotomy :
-    Pi(ph : MitosisPhase) =>
-      Pair(Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))),
-           Not(Pair(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))))) =
-    lam(ph) => dpair(scale_phase_continuum_dichotomy(ph), lam(both) => dichotomy_exclusive(PhaseSubset(ph), fst(both), snd(both)));
+  thm ch_strong_implies_lem :
+      (Pi(S : ZoomPath -> U(0)) => Sum(EnumerableTree(S), PerfectMitosisKernel(S))) ->
+      Pi(P : U(0)) => Sum(P, Not(P)) =
+    lam(hCH, P) =>
+      sum_ind(lam(_) => Sum(P, Not(P)), hCH(lam(_) => P),
+        lam(hE) => inr(lam(hp) => zoom_path_uncountable(dpair(fst(hE), lam(x) => snd(hE)(x, hp)))),
+        lam(hK) => inl(fst(snd(snd(hK)))(const_false)));
+
+  # --- 3. Infinite Cohen Forcing Poset `P = 2^{<omega}`, Absoluteness & CH Extendability ---
+  let CohenCond : U(0) = Pair(Nat, Nat -> Bool);
+  let clen  : CohenCond -> Nat = lam(p) => fst(p);
+  let cbits : CohenCond -> (Nat -> Bool) = lam(p) => snd(p);
+  let croot : CohenCond = dpair(zero, const_false);
+  let CohenExt : CohenCond -> CohenCond -> U(0) =
+    lam(q, p) => Pair(NatLe(clen(p), clen(q)), Pi(k : Nat) => NatLt(k, clen(p)) -> Eq(Bool, cbits(q, k), cbits(p, k)));
+
+  thm cohen_ext_refl : Pi(p : CohenCond) => CohenExt(p, p) = lam(p) => dpair(lt_succ_self(clen(p)), lam(_, _) => refl);
+  thm cohen_ext_trans : Pi(r : CohenCond, q : CohenCond, p : CohenCond) =>
+      CohenExt(r, q) -> CohenExt(q, p) -> CohenExt(r, p) =
+    lam(r, q, p, hrq, hqp) =>
+      dpair(le_trans(clen(p), clen(q), clen(r), fst(hqp), fst(hrq)),
+        lam(k, hkp) => trans(Bool, cbits(r, k), cbits(q, k), cbits(p, k),
+          snd(hrq)(k, lt_of_lt_of_le(k, clen(p), clen(q), hkp, fst(hqp))), snd(hqp)(k, hkp)));
+
+  let cpush : CohenCond -> Bool -> CohenCond =
+    lam(p, b) => dpair(succ(clen(p)), lam(k) => bool_ind(lam(_) => Bool, lt_bool(k, clen(p)), cbits(p, k), b));
+  thm cpush_ext : Pi(p : CohenCond, b : Bool) => CohenExt(cpush(p, b), p) =
+    lam(p, b) => dpair(lt_step(clen(p), succ(clen(p)), lt_succ_self(clen(p))),
+      lam(k, hk) => subst(Bool, lam(flag) => Eq(Bool, bool_ind(lam(_) => Bool, flag, cbits(p, k), b), cbits(p, k)),
+        btrue, lt_bool(k, clen(p)), sym(Bool, lt_bool(k, clen(p)), btrue, hk), refl));
+  thm cpush_at_len : Pi(p : CohenCond, b : Bool) => Eq(Bool, cbits(cpush(p, b), clen(p)), b) =
+    lam(p, b) => subst(Bool, lam(flag) => Eq(Bool, bool_ind(lam(_) => Bool, flag, cbits(p, clen(p)), b), b),
+      bfalse, lt_bool(clen(p), clen(p)), sym(Bool, lt_bool(clen(p), clen(p)), bfalse, lt_bool_self_false(clen(p))), refl);
+
+  thm cohen_atomless_split : Pi(p : CohenCond, r : CohenCond) =>
+      CohenExt(r, cpush(p, btrue)) -> CohenExt(r, cpush(p, bfalse)) -> Empty =
+    lam(p, r, hT, hF) =>
+      let eqT = trans(Bool, cbits(r, clen(p)), cbits(cpush(p, btrue), clen(p)), btrue,
+                  snd(hT)(clen(p), lt_succ_self(clen(p))), cpush_at_len(p, btrue)) in
+      let eqF = trans(Bool, cbits(r, clen(p)), cbits(cpush(p, bfalse), clen(p)), bfalse,
+                  snd(hF)(clen(p), lt_succ_self(clen(p))), cpush_at_len(p, bfalse)) in
+      btrue_ne_bfalse(trans(Bool, btrue, cbits(r, clen(p)), bfalse, sym(Bool, cbits(r, clen(p)), btrue, eqT), eqF));
+
+  let FPred      : U(1) = CohenCond -> U(0);
+  let FNot       : FPred -> FPred = lam(Phi, p) => Pi(q : CohenCond) => CohenExt(q, p) -> Not(Phi(q));
+  let FOr        : FPred -> FPred -> FPred = lam(Phi, Psi, p) => Sum(Phi(p), Psi(p));
+  let ExistsExt  : CohenCond -> FPred -> U(0) = lam(q, Phi) => Sig(r : CohenCond) => Pair(CohenExt(r, q), Phi(r));
+  let BForces    : CohenCond -> FPred -> U(0) = lam(p, Phi) => Pi(q : CohenCond) => CohenExt(q, p) -> DN(ExistsExt(q, Phi));
+  let OmegaValid : FPred -> U(0) = lam(Phi) => Pi(p : CohenCond) => BForces(p, Phi);
+
+  thm bforces_monotone : Pi(p : CohenCond, q : CohenCond, Phi : FPred) => CohenExt(q, p) -> BForces(p, Phi) -> BForces(q, Phi) =
+    lam(p, q, Phi, hqp, hb, r, hrq) => hb(r, cohen_ext_trans(r, q, p, hrq, hqp));
+  thm bforces_lem : Pi(p : CohenCond, Phi : FPred) => BForces(p, FOr(Phi, FNot(Phi))) =
+    lam(p, Phi, q, _, k) => k(dpair(q, dpair(cohen_ext_refl(q), inr(lam(r, hrq, hphi) => k(dpair(r, dpair(hrq, inl(hphi))))))));
+
+  let ConstPred : U(0) -> FPred = lam(P, _) => P;
+  thm shoenfield_upward_absoluteness : Pi(P : U(0)) => P -> OmegaValid(ConstPred(P)) =
+    lam(P, hp, p, q, _, k) => k(dpair(q, dpair(cohen_ext_refl(q), hp)));
+  thm shoenfield_downward_absoluteness : Pi(P : U(0), p : CohenCond) => BForces(p, ConstPred(P)) -> DN(P) =
+    lam(P, p, hb, np) => hb(p, cohen_ext_refl(p), lam(ex) => np(snd(snd(ex))));
+  thm shoenfield_extension_invariance :
+      Pi(P : U(0), p : CohenCond, q : CohenCond) => Sum(P, Not(P)) -> Iff(BForces(p, ConstPred(P)), BForces(q, ConstPred(P))) =
+    lam(P, p, q, dec) =>
+      let extract : Pi(c : CohenCond) => BForces(c, ConstPred(P)) -> P =
+        lam(c, hb) => sum_ind(lam(_) => P, dec, lam(hp) => hp, lam(np) => empty_elim(shoenfield_downward_absoluteness(P, c, hb, np))) in
+      dpair(lam(hbp) => shoenfield_upward_absoluteness(P, extract(p, hbp), q),
+            lam(hbq) => shoenfield_upward_absoluteness(P, extract(q, hbq), p));
+  thm woodin_omega_consistent : Not(OmegaValid(ConstPred(Empty))) =
+    lam(h) => shoenfield_downward_absoluteness(Empty, croot, h(croot), lam(e) => e);
+
+  # Dense escape from EVERY ground-model real `g : Nat -> Bool`
+  let GDiffers : ZoomPath -> FPred = lam(g, p) => Sig(n : Nat) => Pair(NatLt(n, clen(p)), Not(Eq(Bool, cbits(p, n), g(n))));
+  thm cohen_dense_escape_ground : Pi(g : ZoomPath, p : CohenCond) => Sig(q : CohenCond) => Pair(CohenExt(q, p), GDiffers(g, q)) =
+    lam(g, p) =>
+      let b = bnot(g(clen(p))) in let q = cpush(p, b) in
+      dpair(q, dpair(cpush_ext(p, b), dpair(clen(p), dpair(lt_succ_self(clen(p)),
+        lam(heq) => bnot_no_fixpoint(g(clen(p)),
+          trans(Bool, b, cbits(q, clen(p)), g(clen(p)), sym(Bool, cbits(q, clen(p)), b, cpush_at_len(p, b)), heq))))));
+  thm cohen_forces_escape_ground : Pi(g : ZoomPath, p : CohenCond) => BForces(p, GDiffers(g)) =
+    lam(g, p, q, _, k) => let esc = cohen_dense_escape_ground(g, q) in k(dpair(fst(esc), dpair(fst(snd(esc)), snd(snd(esc)))));
+
+  # CH undecided at EVERY finite stage `p in 2^{<omega}`, yet branches to BOTH Enumerable and PerfectKernel!
+  let GenSubset  : Nat -> CohenCond -> (ZoomPath -> U(0)) = lam(n, q, _) => Pair(NatLt(n, clen(q)), Eq(Bool, cbits(q, n), btrue));
+  let KripkeEnum : Nat -> CohenCond -> U(0) = lam(n, p) => Pi(q : CohenCond) => CohenExt(q, p) -> EnumerableTree(GenSubset(n, q));
+  let KripkePerf : Nat -> CohenCond -> U(0) = lam(n, p) => Pi(q : CohenCond) => CohenExt(q, p) -> PerfectMitosisKernel(GenSubset(n, q));
+
+  thm ch_branches_to_perfect : Pi(p : CohenCond) =>
+      Pair(CohenExt(cpush(p, btrue), p), PerfectMitosisKernel(GenSubset(clen(p), cpush(p, btrue)))) =
+    lam(p) => dpair(cpush_ext(p, btrue),
+      dpair(lam(x) => x, dpair(lam(x) => x, dpair(lam(_) => dpair(lt_succ_self(clen(p)), cpush_at_len(p, btrue)), lam(_) => refl))));
+  thm ch_branches_to_enumerable : Pi(p : CohenCond) =>
+      Pair(CohenExt(cpush(p, bfalse), p), EnumerableTree(GenSubset(clen(p), cpush(p, bfalse)))) =
+    lam(p) => dpair(cpush_ext(p, bfalse),
+      dpair(lam(_) => const_false, lam(_, hg) =>
+        empty_elim(btrue_ne_bfalse(trans(Bool, btrue, cbits(cpush(p, bfalse), clen(p)), bfalse,
+          sym(Bool, cbits(cpush(p, bfalse), clen(p)), btrue, snd(hg)), cpush_at_len(p, bfalse))))));
+  thm kripke_ch_undecidable_at_every_stage : Pi(p : CohenCond) => Pair(Not(KripkeEnum(clen(p), p)), Not(KripkePerf(clen(p), p))) =
+    lam(p) => dpair(
+      lam(hKE) => dichotomy_exclusive(GenSubset(clen(p), cpush(p, btrue)),
+        hKE(cpush(p, btrue), cpush_ext(p, btrue)), snd(ch_branches_to_perfect(p))),
+      lam(hKP) => bfalse_ne_btrue(trans(Bool, bfalse, lt_bool(clen(p), clen(p)), btrue,
+        sym(Bool, lt_bool(clen(p), clen(p)), bfalse, lt_bool_self_false(clen(p))),
+        fst(fst(snd(snd(hKP(p, cohen_ext_refl(p)))))(const_false)))));
+
+  # --- 4. Multi-Index Cohen Forcing `Fn(I x N, 2)` & Fresh-Coordinate Support-Escape Obstruction ---
+  let MultiCond : U(0) -> U(0) = lam(I) => Pair(Nat, I -> Nat -> Bool);
+  let mlen  : Pi(I : U(0)) => MultiCond(I) -> Nat = lam(_, p) => fst(p);
+  let mbits : Pi(I : U(0)) => MultiCond(I) -> (I -> Nat -> Bool) = lam(_, p) => snd(p);
+  let MultiExt : Pi(I : U(0)) => MultiCond(I) -> MultiCond(I) -> U(0) =
+    lam(I, q, p) => Pair(NatLe(mlen(I, p), mlen(I, q)),
+      Pi(i : I, k : Nat) => NatLt(k, mlen(I, p)) -> Eq(Bool, mbits(I, q, i, k), mbits(I, p, i, k)));
+  let mpush_at : Pi(I : U(0)) => (Pi(a : I, b : I) => Sum(Eq(I, a, b), Not(Eq(I, a, b)))) ->
+      MultiCond(I) -> I -> Bool -> Bool -> MultiCond(I) =
+    lam(I, eqI, p, i0, bh, bo) => dpair(succ(mlen(I, p)),
+      lam(i, k) => bool_ind(lam(_) => Bool, lt_bool(k, mlen(I, p)), mbits(I, p, i, k),
+        sum_ind(lam(_) => Bool, eqI(i, i0), lam(_) => bh, lam(_) => bo)));
+
+  thm mpush_ext : Pi(I : U(0), eqI : Pi(a : I, b : I) => Sum(Eq(I, a, b), Not(Eq(I, a, b))),
+      p : MultiCond(I), i0 : I, bh : Bool, bo : Bool) => MultiExt(I, mpush_at(I, eqI, p, i0, bh, bo), p) =
+    lam(I, eqI, p, i0, bh, bo) => dpair(lt_step(mlen(I, p), succ(mlen(I, p)), lt_succ_self(mlen(I, p))),
+      lam(i, k, hk) => subst(Bool, lam(flag) => Eq(Bool, bool_ind(lam(_) => Bool, flag, mbits(I, p, i, k),
+        sum_ind(lam(_) => Bool, eqI(i, i0), lam(_) => bh, lam(_) => bo)), mbits(I, p, i, k)),
+        btrue, lt_bool(k, mlen(I, p)), sym(Bool, lt_bool(k, mlen(I, p)), btrue, hk), refl));
+  thm mpush_at_hit : Pi(I : U(0), eqI : Pi(a : I, b : I) => Sum(Eq(I, a, b), Not(Eq(I, a, b))),
+      p : MultiCond(I), i0 : I, bh : Bool, bo : Bool) => Eq(Bool, mbits(I, mpush_at(I, eqI, p, i0, bh, bo), i0, mlen(I, p)), bh) =
+    lam(I, eqI, p, i0, bh, bo) =>
+      trans(Bool, mbits(I, mpush_at(I, eqI, p, i0, bh, bo), i0, mlen(I, p)),
+        sum_ind(lam(_) => Bool, eqI(i0, i0), lam(_) => bh, lam(_) => bo), bh,
+        subst(Bool, lam(flag) => Eq(Bool, bool_ind(lam(_) => Bool, flag, mbits(I, p, i0, mlen(I, p)),
+          sum_ind(lam(_) => Bool, eqI(i0, i0), lam(_) => bh, lam(_) => bo)),
+          sum_ind(lam(_) => Bool, eqI(i0, i0), lam(_) => bh, lam(_) => bo)),
+          bfalse, lt_bool(mlen(I, p), mlen(I, p)), sym(Bool, lt_bool(mlen(I, p), mlen(I, p)), bfalse, lt_bool_self_false(mlen(I, p))), refl),
+        sum_ind(lam(s) => Eq(Bool, sum_ind(lam(_) => Bool, s, lam(_) => bh, lam(_) => bo), bh), eqI(i0, i0),
+          lam(_) => refl, lam(hne) => empty_elim(hne(refl))));
+  thm multi_cohen_distinct_generics :
+      Pi(I : U(0), eqI : Pi(a : I, b : I) => Sum(Eq(I, a, b), Not(Eq(I, a, b))), p : MultiCond(I), i : I, j : I) =>
+      Not(Eq(I, j, i)) -> Sig(q : MultiCond(I)) => Pair(MultiExt(I, q, p),
+        Sig(n : Nat) => Pair(NatLt(n, mlen(I, q)), Not(Eq(Bool, mbits(I, q, i, n), mbits(I, q, j, n))))) =
+    lam(I, eqI, p, i, j, hne) =>
+      let q = mpush_at(I, eqI, p, i, btrue, bfalse) in
+      let hitJ : Eq(Bool, mbits(I, q, j, mlen(I, p)), bfalse) =
+        trans(Bool, mbits(I, q, j, mlen(I, p)), sum_ind(lam(_) => Bool, eqI(j, i), lam(_) => btrue, lam(_) => bfalse), bfalse,
+          subst(Bool, lam(flag) => Eq(Bool, bool_ind(lam(_) => Bool, flag, mbits(I, p, j, mlen(I, p)),
+            sum_ind(lam(_) => Bool, eqI(j, i), lam(_) => btrue, lam(_) => bfalse)),
+            sum_ind(lam(_) => Bool, eqI(j, i), lam(_) => btrue, lam(_) => bfalse)),
+            bfalse, lt_bool(mlen(I, p), mlen(I, p)), sym(Bool, lt_bool(mlen(I, p), mlen(I, p)), bfalse, lt_bool_self_false(mlen(I, p))), refl),
+          sum_ind(lam(s) => Eq(Bool, sum_ind(lam(_) => Bool, s, lam(_) => btrue, lam(_) => bfalse), bfalse), eqI(j, i),
+            lam(heq) => empty_elim(hne(heq)), lam(_) => refl)) in
+      dpair(q, dpair(mpush_ext(I, eqI, p, i, btrue, bfalse), dpair(mlen(I, p), dpair(lt_succ_self(mlen(I, p)),
+        lam(heq) => btrue_ne_bfalse(trans(Bool, btrue, mbits(I, q, i, mlen(I, p)), bfalse,
+          sym(Bool, mbits(I, q, i, mlen(I, p)), btrue, mpush_at_hit(I, eqI, p, i, btrue, bfalse)),
+          trans(Bool, mbits(I, q, i, mlen(I, p)), mbits(I, q, j, mlen(I, p)), bfalse, heq, hitJ)))))));
+
+  let SupportedOn : Pi(I : U(0)) => (I -> U(0)) -> (MultiCond(I) -> Nat -> Bool) -> U(0) =
+    lam(I, J, F) => Pi(p1 : MultiCond(I), p2 : MultiCond(I)) => Eq(Nat, mlen(I, p1), mlen(I, p2)) ->
+      (Pi(j : I, k : Nat) => J(j) -> Eq(Bool, mbits(I, p1, j, k), mbits(I, p2, j, k))) -> Pi(n : Nat) => Eq(Bool, F(p1, n), F(p2, n));
+
+  thm cohen_support_escape_obstruction :
+      Pi(I : U(0), eqI : Pi(a : I, b : I) => Sum(Eq(I, a, b), Not(Eq(I, a, b))),
+         J : I -> U(0), F : MultiCond(I) -> Nat -> Bool, i_star : I) =>
+      Not(J(i_star)) -> SupportedOn(I, J, F) -> Pi(p : MultiCond(I)) =>
+        Sig(q : MultiCond(I)) => Pair(MultiExt(I, q, p),
+          Sig(n : Nat) => Pair(NatLt(n, mlen(I, q)), Not(Eq(Bool, mbits(I, q, i_star, n), F(q, n))))) =
+    lam(I, eqI, J, F, i_star, hnotJ, hsupp, p) =>
+      let q0 = mpush_at(I, eqI, p, i_star, bfalse, bfalse) in
+      let target = bnot(F(q0, mlen(I, p))) in
+      let q = mpush_at(I, eqI, p, i_star, target, bfalse) in
+      let agreeJ : Pi(j : I, k : Nat) => J(j) -> Eq(Bool, mbits(I, q, j, k), mbits(I, q0, j, k)) =
+        lam(j, k, hJj) =>
+          let hne_ji : Not(Eq(I, j, i_star)) = lam(heq) => hnotJ(subst(I, J, j, i_star, heq, hJj)) in
+          bool_ind(lam(flag) => Eq(Bool,
+            bool_ind(lam(_) => Bool, flag, mbits(I, p, j, k), sum_ind(lam(_) => Bool, eqI(j, i_star), lam(_) => target, lam(_) => bfalse)),
+            bool_ind(lam(_) => Bool, flag, mbits(I, p, j, k), sum_ind(lam(_) => Bool, eqI(j, i_star), lam(_) => bfalse, lam(_) => bfalse))),
+            lt_bool(k, mlen(I, p)), refl,
+            sum_ind(lam(s) => Eq(Bool, sum_ind(lam(_) => Bool, s, lam(_) => target, lam(_) => bfalse),
+              sum_ind(lam(_) => Bool, s, lam(_) => bfalse, lam(_) => bfalse)),
+              eqI(j, i_star), lam(heq) => empty_elim(hne_ji(heq)), lam(_) => refl)) in
+      let eqF : Eq(Bool, F(q, mlen(I, p)), F(q0, mlen(I, p))) = hsupp(q, q0, refl, agreeJ, mlen(I, p)) in
+      dpair(q, dpair(mpush_ext(I, eqI, p, i_star, target, bfalse),
+        dpair(mlen(I, p), dpair(lt_succ_self(mlen(I, p)),
+          lam(heq) => bnot_no_fixpoint(F(q0, mlen(I, p)),
+            trans(Bool, target, mbits(I, q, i_star, mlen(I, p)), F(q0, mlen(I, p)),
+              sym(Bool, mbits(I, q, i_star, mlen(I, p)), target, mpush_at_hit(I, eqI, p, i_star, target, bfalse)),
+              trans(Bool, mbits(I, q, i_star, mlen(I, p)), F(q, mlen(I, p)), F(q0, mlen(I, p)), heq, eqF)))))));
+
+  # --- 5. Cantor-Bendixson Perfect-Set Theorem for ALL Perfect Pruned Binary Trees ---
+  let InTree : (CohenCond -> Bool) -> CohenCond -> U(0) = lam(T, p) => Eq(Bool, T(p), btrue);
+  let TreeOracle : (CohenCond -> Bool) -> U(0) =
+    lam(T) => Sig(L : CohenCond -> CohenCond) => Sig(R : CohenCond -> CohenCond) =>
+      Pair(InTree(T, croot), Pair(
+        Pi(p : CohenCond) => InTree(T, p) -> Pair(CohenExt(L(p), cpush(p, bfalse)), InTree(T, L(p))),
+        Pi(p : CohenCond) => InTree(T, p) -> Pair(CohenExt(R(p), cpush(p, btrue)), InTree(T, R(p)))));
+  let oracle_walk : (CohenCond -> CohenCond) -> (CohenCond -> CohenCond) -> ZoomPath -> Nat -> CohenCond =
+    lam(L, R, x, n) => nat_ind(lam(_) => CohenCond, n, croot, lam(k, p) => bool_ind(lam(_) => CohenCond, x(k), R(p), L(p)));
+  let lim_branch : (CohenCond -> CohenCond) -> (CohenCond -> CohenCond) -> ZoomPath -> ZoomPath =
+    lam(L, R, x, m) => cbits(oracle_walk(L, R, x, succ(m)), m);
+  let decode_state : (CohenCond -> CohenCond) -> (CohenCond -> CohenCond) -> ZoomPath -> Nat -> CohenCond =
+    lam(L, R, y, k) => nat_ind(lam(_) => CohenCond, k, croot, lam(_, p) => bool_ind(lam(_) => CohenCond, y(clen(p)), R(p), L(p)));
+  let oracle_decode : (CohenCond -> CohenCond) -> (CohenCond -> CohenCond) -> ZoomPath -> ZoomPath =
+    lam(L, R, y, k) => y(clen(decode_state(L, R, y, k)));
+
+  thm oracle_walk_in_tree : Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath, n : Nat) =>
+      InTree(T, oracle_walk(fst(O), fst(snd(O)), x, n)) =
+    lam(T, O, x, n) =>
+      let L = fst(O) in let R = fst(snd(O)) in
+      nat_ind(lam(k) => InTree(T, oracle_walk(L, R, x, k)), n, fst(snd(snd(O))),
+        lam(k, ih) => bool_ind(lam(b) => InTree(T, bool_ind(lam(_) => CohenCond, b, R(oracle_walk(L, R, x, k)), L(oracle_walk(L, R, x, k)))),
+          x(k), snd(snd(snd(snd(snd(O))))(oracle_walk(L, R, x, k), ih)), snd(fst(snd(snd(snd(O))))(oracle_walk(L, R, x, k), ih))));
+  thm oracle_walk_step_ext : Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath, n : Nat) =>
+      CohenExt(oracle_walk(fst(O), fst(snd(O)), x, succ(n)), cpush(oracle_walk(fst(O), fst(snd(O)), x, n), x(n))) =
+    lam(T, O, x, n) =>
+      let L = fst(O) in let R = fst(snd(O)) in let p = oracle_walk(L, R, x, n) in let hp = oracle_walk_in_tree(T, O, x, n) in
+      bool_ind(lam(b) => CohenExt(bool_ind(lam(_) => CohenCond, b, R(p), L(p)), cpush(p, b)),
+        x(n), fst(snd(snd(snd(snd(O))))(p, hp)), fst(fst(snd(snd(snd(O))))(p, hp)));
+  thm oracle_walk_len_ge : Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath, n : Nat) =>
+      NatLe(n, clen(oracle_walk(fst(O), fst(snd(O)), x, n))) =
+    lam(T, O, x, n) =>
+      let L = fst(O) in let R = fst(snd(O)) in
+      nat_ind(lam(k) => NatLe(k, clen(oracle_walk(L, R, x, k))), n, refl,
+        lam(k, ih) => le_trans(succ(k), succ(clen(oracle_walk(L, R, x, k))), clen(oracle_walk(L, R, x, succ(k))),
+          ih, fst(oracle_walk_step_ext(T, O, x, k))));
+  thm oracle_walk_monotone : Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath, d : Nat, n : Nat) =>
+      CohenExt(oracle_walk(fst(O), fst(snd(O)), x, add(d, n)), oracle_walk(fst(O), fst(snd(O)), x, n)) =
+    lam(T, O, x, d, n) =>
+      let L = fst(O) in let R = fst(snd(O)) in
+      nat_ind(lam(dd) => CohenExt(oracle_walk(L, R, x, add(dd, n)), oracle_walk(L, R, x, n)), d,
+        cohen_ext_refl(oracle_walk(L, R, x, n)),
+        lam(dd, ih) => cohen_ext_trans(oracle_walk(L, R, x, succ(add(dd, n))), oracle_walk(L, R, x, add(dd, n)), oracle_walk(L, R, x, n),
+          cohen_ext_trans(oracle_walk(L, R, x, succ(add(dd, n))), cpush(oracle_walk(L, R, x, add(dd, n)), x(add(dd, n))),
+            oracle_walk(L, R, x, add(dd, n)), oracle_walk_step_ext(T, O, x, add(dd, n)), cpush_ext(oracle_walk(L, R, x, add(dd, n)), x(add(dd, n)))), ih));
+  thm lt_exists_add : Pi(a : Nat, b : Nat) => NatLt(a, b) -> Sig(d : Nat) => Eq(Nat, add(d, succ(a)), b) =
+    lam(a) => nat_ind(lam(x) => Pi(y : Nat) => NatLt(x, y) -> Sig(d : Nat) => Eq(Nat, add(d, succ(x)), y), a,
+      lam(y) => nat_ind(lam(yy) => NatLt(zero, yy) -> Sig(d : Nat) => Eq(Nat, add(d, succ(zero)), yy), y,
+        lam(h) => empty_elim(bfalse_ne_btrue(h)),
+        lam(y0, _, _) => dpair(y0, nat_ind(lam(k) => Eq(Nat, add(k, succ(zero)), succ(k)), y0, refl,
+          lam(k, ih) => cong(Nat, Nat, lam(z) => succ(z), add(k, succ(zero)), succ(k), ih)))),
+      lam(x, ih, y) => nat_ind(lam(yy) => NatLt(succ(x), yy) -> Sig(d : Nat) => Eq(Nat, add(d, succ(succ(x))), yy), y,
+        lam(h) => empty_elim(bfalse_ne_btrue(h)),
+        lam(y0, _, h) => let w = ih(y0, h) in dpair(fst(w),
+          trans(Nat, add(fst(w), succ(succ(x))), succ(add(fst(w), succ(x))), succ(y0),
+            nat_ind(lam(dd) => Eq(Nat, add(dd, succ(succ(x))), succ(add(dd, succ(x)))), fst(w), refl,
+              lam(dd, ihd) => cong(Nat, Nat, lam(z) => succ(z), add(dd, succ(succ(x))), succ(add(dd, succ(x))), ihd)),
+            cong(Nat, Nat, lam(z) => succ(z), add(fst(w), succ(x)), y0, snd(w))))));
+  thm lim_branch_agrees_with_walk :
+      Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath, n : Nat, m : Nat) =>
+      NatLt(m, clen(oracle_walk(fst(O), fst(snd(O)), x, n))) ->
+      Eq(Bool, lim_branch(fst(O), fst(snd(O)), x, m), cbits(oracle_walk(fst(O), fst(snd(O)), x, n), m)) =
+    lam(T, O, x, n, m, hmlen) =>
+      let L = fst(O) in let R = fst(snd(O)) in
+      sum_ind(lam(_) => Eq(Bool, lim_branch(L, R, x, m), cbits(oracle_walk(L, R, x, n), m)),
+        bool_ind(lam(flag) => Sum(Eq(Bool, flag, btrue), Eq(Bool, flag, bfalse)), lt_bool(m, n), inl(refl), inr(refl)),
+        lam(hmn) =>
+          let wd = lt_exists_add(m, n, hmn) in
+          let hext = subst(Nat, lam(idx) => CohenExt(oracle_walk(L, R, x, idx), oracle_walk(L, R, x, succ(m))),
+            add(fst(wd), succ(m)), n, snd(wd), oracle_walk_monotone(T, O, x, fst(wd), succ(m))) in
+          sym(Bool, cbits(oracle_walk(L, R, x, n), m), cbits(oracle_walk(L, R, x, succ(m)), m),
+            snd(hext)(m, lt_of_lt_of_le(m, succ(m), clen(oracle_walk(L, R, x, succ(m))),
+              lt_succ_self(m), oracle_walk_len_ge(T, O, x, succ(m))))),
+        lam(hnotmn) =>
+          let hnsm : NatLt(n, succ(m)) =
+            nat_ind(lam(a) => Pi(b : Nat) => Eq(Bool, lt_bool(b, a), bfalse) -> NatLt(a, succ(b)), n,
+              lam(_, _) => refl,
+              lam(a, ih, b) => nat_ind(lam(bb) => Eq(Bool, lt_bool(bb, succ(a)), bfalse) -> NatLt(succ(a), succ(bb)), b,
+                lam(h) => empty_elim(btrue_ne_bfalse(h)), lam(b0, _, h) => ih(b0, h)))(m, hnotmn) in
+          let wd = lt_exists_add(n, succ(m), hnsm) in
+          let hext = cohen_ext_trans(oracle_walk(L, R, x, succ(m)), oracle_walk(L, R, x, succ(n)), oracle_walk(L, R, x, n),
+            subst(Nat, lam(idx) => CohenExt(oracle_walk(L, R, x, idx), oracle_walk(L, R, x, succ(n))),
+              add(fst(wd), succ(n)), succ(m), snd(wd), oracle_walk_monotone(T, O, x, fst(wd), succ(n))),
+            cohen_ext_trans(oracle_walk(L, R, x, succ(n)), cpush(oracle_walk(L, R, x, n), x(n)), oracle_walk(L, R, x, n),
+              oracle_walk_step_ext(T, O, x, n), cpush_ext(oracle_walk(L, R, x, n), x(n)))) in
+          snd(hext)(m, hmlen));
+
+  let InClosedTree : (CohenCond -> Bool) -> ZoomPath -> U(0) =
+    lam(T, y) => Pi(m : Nat) => Sig(p : CohenCond) =>
+      Pair(InTree(T, p), Pair(NatLt(m, clen(p)), Pi(j : Nat) => NatLt(j, clen(p)) -> Eq(Bool, y(j), cbits(p, j))));
+  thm cantor_bendixson_in_tree : Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath) =>
+      InClosedTree(T, lim_branch(fst(O), fst(snd(O)), x)) =
+    lam(T, O, x, m) =>
+      let L = fst(O) in let R = fst(snd(O)) in let p = oracle_walk(L, R, x, succ(m)) in
+      dpair(p, dpair(oracle_walk_in_tree(T, O, x, succ(m)),
+        dpair(lt_of_lt_of_le(m, succ(m), clen(p), lt_succ_self(m), oracle_walk_len_ge(T, O, x, succ(m))),
+          lam(j, hj) => lim_branch_agrees_with_walk(T, O, x, succ(m), j, hj))));
+  thm cantor_bendixson_retract_pointwise : Pi(T : CohenCond -> Bool, O : TreeOracle(T), x : ZoomPath, k : Nat) =>
+      Eq(Bool, oracle_decode(fst(O), fst(snd(O)), lim_branch(fst(O), fst(snd(O)), x), k), x(k)) =
+    lam(T, O, x, k) =>
+      let L = fst(O) in let R = fst(snd(O)) in let y = lim_branch(L, R, x) in
+      let bit_at : Pi(j : Nat) => Eq(Bool, y(clen(oracle_walk(L, R, x, j))), x(j)) =
+        lam(j) =>
+          let p = oracle_walk(L, R, x, j) in let p1 = oracle_walk(L, R, x, succ(j)) in
+          let hstep = oracle_walk_step_ext(T, O, x, j) in
+          trans(Bool, y(clen(p)), cbits(p1, clen(p)), x(j),
+            lim_branch_agrees_with_walk(T, O, x, succ(j), clen(p),
+              lt_of_lt_of_le(clen(p), succ(clen(p)), clen(p1), lt_succ_self(clen(p)), fst(hstep))),
+            trans(Bool, cbits(p1, clen(p)), cbits(cpush(p, x(j)), clen(p)), x(j),
+              snd(hstep)(clen(p), lt_succ_self(clen(p))), cpush_at_len(p, x(j)))) in
+      let hds : Eq(CohenCond, decode_state(L, R, y, k), oracle_walk(L, R, x, k)) =
+        nat_ind(lam(j) => Eq(CohenCond, decode_state(L, R, y, j), oracle_walk(L, R, x, j)), k, refl,
+          lam(j, ih) =>
+            let p = oracle_walk(L, R, x, j) in let ds = decode_state(L, R, y, j) in
+            trans(CohenCond, bool_ind(lam(_) => CohenCond, y(clen(ds)), R(ds), L(ds)),
+              bool_ind(lam(_) => CohenCond, y(clen(p)), R(p), L(p)),
+              bool_ind(lam(_) => CohenCond, x(j), R(p), L(p)),
+              cong(CohenCond, CohenCond, lam(q) => bool_ind(lam(_) => CohenCond, y(clen(q)), R(q), L(q)), ds, p, ih),
+              cong(Bool, CohenCond, lam(b) => bool_ind(lam(_) => CohenCond, b, R(p), L(p)), y(clen(p)), x(j), bit_at(j)))) in
+      trans(Bool, y(clen(decode_state(L, R, y, k))), y(clen(oracle_walk(L, R, x, k))), x(k),
+        cong(CohenCond, Bool, lam(q) => y(clen(q)), decode_state(L, R, y, k), oracle_walk(L, R, x, k), hds), bit_at(k));
+
+  let PtEnumerable : (ZoomPath -> U(0)) -> U(0) =
+    lam(S) => Sig(e : Nat -> ZoomPath) => Pi(y : ZoomPath) => S(y) -> Sig(n : Nat) => Pi(k : Nat) => Eq(Bool, e(n, k), y(k));
+  thm cantor_bendixson_perfect_tree_uncountable : Pi(T : CohenCond -> Bool, O : TreeOracle(T)) => Not(PtEnumerable(InClosedTree(T))) =
+    lam(T, O, hE) =>
+      let L = fst(O) in let R = fst(snd(O)) in let e = fst(hE) in
+      let d : ZoomPath = lam(k) => bnot(oracle_decode(L, R, e(k), k)) in
+      let y : ZoomPath = lim_branch(L, R, d) in
+      let hit = snd(hE)(y, cantor_bendixson_in_tree(T, O, d)) in
+      let n = fst(hit) in let hpt = snd(hit) in
+      let hds : Eq(CohenCond, decode_state(L, R, e(n), n), decode_state(L, R, y, n)) =
+        nat_ind(lam(k) => Eq(CohenCond, decode_state(L, R, e(n), k), decode_state(L, R, y, k)), n, refl,
+          lam(k, ih) =>
+            let p1 = decode_state(L, R, e(n), k) in let p2 = decode_state(L, R, y, k) in
+            trans(CohenCond, bool_ind(lam(_) => CohenCond, e(n, clen(p1)), R(p1), L(p1)),
+              bool_ind(lam(_) => CohenCond, y(clen(p1)), R(p1), L(p1)),
+              bool_ind(lam(_) => CohenCond, y(clen(p2)), R(p2), L(p2)),
+              cong(Bool, CohenCond, lam(b) => bool_ind(lam(_) => CohenCond, b, R(p1), L(p1)), e(n, clen(p1)), y(clen(p1)), hpt(clen(p1))),
+              cong(CohenCond, CohenCond, lam(q) => bool_ind(lam(_) => CohenCond, y(clen(q)), R(q), L(q)), p1, p2, ih))) in
+      let hdec_eq : Eq(Bool, oracle_decode(L, R, e(n), n), oracle_decode(L, R, y, n)) =
+        trans(Bool, e(n, clen(decode_state(L, R, e(n), n))), y(clen(decode_state(L, R, e(n), n))), y(clen(decode_state(L, R, y, n))),
+          hpt(clen(decode_state(L, R, e(n), n))),
+          cong(CohenCond, Bool, lam(q) => y(clen(q)), decode_state(L, R, e(n), n), decode_state(L, R, y, n), hds)) in
+      bnot_no_fixpoint(oracle_decode(L, R, e(n), n),
+        sym(Bool, oracle_decode(L, R, e(n), n), d(n),
+          trans(Bool, oracle_decode(L, R, e(n), n), oracle_decode(L, R, y, n), d(n),
+            hdec_eq, cantor_bendixson_retract_pointwise(T, O, d, n))));
 }

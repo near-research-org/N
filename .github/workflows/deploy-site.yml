@@ -1,0 +1,42 @@
+name: Deploy pedroavj.com (n-site Worker)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'PAPER.pdf'
+      - 'site/**'
+      - '.github/workflows/deploy-site.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Deploy n-site Worker to Cloudflare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Stamp commit SHA and upload n-site Worker via Cloudflare API
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAPER_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${PAPER_SHA:0:7}"
+          sed "s/__PAPER_REF__/${SHORT_SHA}/g" site/worker.js > /tmp/worker.js
+          printf '{"main_module":"worker.js","compatibility_date":"2026-11-01"}' > /tmp/metadata.json
+          curl -fsS -X PUT \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts/n-site" \
+            -H "Authorization: Bearer ${CF_TOKEN}" \
+            -F 'metadata=@/tmp/metadata.json;type=application/json' \
+            -F 'worker.js=@/tmp/worker.js;type=application/javascript+module' | jq -e '.success == true'

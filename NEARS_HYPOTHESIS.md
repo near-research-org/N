@@ -4,7 +4,7 @@
 
 ## 1. The Split Between Math (`FTN`) and Physics (Near's Hypothesis)
 
-- **Pure mathematics (`FTN`, [nc/ftn/FTN.n](./nc/ftn/FTN.n)) is a proved theorem, not a hypothesis.** Its Russian-doll universe stack (`U(0) : U(1) : U(2) ...`) and 4D Hurwitz quaternion (`HQ`) continuous compass are machine-checked from zero axioms in `nc` (`235 proved, 24 probes, 0 failures`) and exportable to zero-`sorry` Lean 4.
+- **Pure mathematics (`FTN`, [nc/ftn/FTN.n](./nc/ftn/FTN.n)) is a proved theorem, not a hypothesis.** Its Russian-doll universe stack (`U(0) : U(1) : U(2) ...`) and 4D Hurwitz quaternion (`HQ`) continuous compass are machine-checked from zero axioms in `nc` (`256 proved, 24 probes, 0 failures`) and exportable to zero-`sorry` Lean 4.
 - **Near's Hypothesis is falsifiable physics (`nc/toe/`, migrated from [ToE/README.md](./ToE/README.md)).** It tests whether that exact 4D Hurwitz and stratified-universe structure reproduces replicated laboratory measurements across particles, gauge forces, quantum loops, gravity, and cosmology, using exact-rational `data`, `bound`, and `audit` checks plus falsified negative controls.
 
 ## 2. What FTN Already Derives Against Lab Data

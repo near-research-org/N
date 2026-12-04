@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # End-to-end reproducible verification of the Mathematical Quasi-Theory of Everything (FTN):
 #   1. 3-stage self-hosted compiler bootstrap fixed point (stage1.c == stage2.c == stage3.c)
-#   2. Self-hosted `nc check nc/ftn/FTN.n` (235 proved, 24 probes, 0 unexpected failures)
+#   2. Self-hosted `nc check nc/ftn/FTN.n` (256 proved, 24 probes, 0 unexpected failures)
 #   3. Byte-for-byte Lean 4 export parity (`nc export-lean` == committed `nc/lean_out/FTN.lean`)
 #   4. Static hygiene (`prelude`, zero imports, zero `sorry`/`sorryAx`, zero `axiom` declarations)
-#   5. Standalone Lean 4.34.1 verification + exhaustive 235/235 `#print axioms` audit
+#   5. Standalone Lean 4.34.1 verification + exhaustive 256/256 `#print axioms` audit
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$REPO_ROOT"
 
-EXPECTED_PROVED=235
+EXPECTED_PROVED=256
 EXPECTED_PROBES=24
 FTN_SPEC="nc/ftn/FTN.n"
 FTN_LEAN="nc/lean_out/FTN.lean"
@@ -112,7 +112,7 @@ echo "[Step 4/5] PASS (line 1 = 'prelude', 0 imports, 0 sorry/sorryAx, 0 axiom d
 
 echo ""
 echo "================================================================================"
-echo "[Step 5/5] Standalone Lean 4.34.1 verification & 235/235 #print axioms audit"
+echo "[Step 5/5] Standalone Lean 4.34.1 verification & 256/256 #print axioms audit"
 echo "================================================================================"
 LEAN_BIN=""
 if command -v lean >/dev/null 2>&1; then
@@ -216,7 +216,7 @@ with open(audit_names_path, "w", encoding="utf-8") as f:
 
 with open(audit_lean, "w", encoding="utf-8") as f:
     f.writelines(src_lines)
-    f.write("\n/-! ## Exhaustive #print axioms Audit (235/235) -/\n")
+    f.write("\n/-! ## Exhaustive #print axioms Audit (256/256) -/\n")
     for name in proved_names:
         f.write(f"#print axioms {name}\n")
 PY

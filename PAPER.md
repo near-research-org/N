@@ -7,7 +7,7 @@ https://github.com/near-research-org/N
 
 ## Abstract
 
-We construct, in a predicative dependent type theory with no axioms, one proof that joins a logical foundation to the algebra and dynamics of the Hurwitz quaternions $\mathbb{H}$. The foundation is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$, and the sound $\omega$-complete theory of $\mathbb{N}$ are each determined up to unique isomorphism or pointwise equivalence. It is constructively complete: in Chu spaces over $\mathbf{0}$ the duality $X \mapsto X^\perp$ is an involution, every proposition $P$ satisfies $\neg\neg(P \vee \neg P)$, and no proposition has a third witness beside a proof and a refutation. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative norm and a nonvanishing three-step chiral trace; the octonion associator has squared norm $4\|r\|^2$ and the sedenions have zero divisors. The structure is rigid, since a diagonal metric compatible with the quaternion product has no continuous deformation parameters, and the flow $\dot q = -\gamma q + \omega q$ with $\omega$ pure satisfies $\dot V = -2\gamma\|q\|^2$. Consistency holds at the base stage, where $\mathbf{1} \to \mathbf{0}$ is refuted. The hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ is strictly extendable: each stage is completely defined, and the tower extends without a top stage, because $U_k : U_k$ is underivable and results pass only from a stage $s$ to a stage $t$ with $s < t$. In particular no stage reflects itself, which excludes Girard's paradox and Löb collapse. The Fundamental Theorem of N asserts an explicit inhabitant of a type in $U_5$ that collects these results. The entire proof is machine-checked in standalone Lean 4 with zero axioms and no imports.
+We construct, in a predicative dependent type theory with no axioms, one proof that joins a logical foundation to the algebra and dynamics of the Hurwitz quaternions $\mathbb{H}$. Propositional extensionality, quotients and choice are not assumed; their role is taken by the structural inference rules of categories given by universal properties. The foundation is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$, and the sound $\omega$-complete theory of $\mathbb{N}$ are each determined up to unique isomorphism or pointwise equivalence. It is constructively complete: in Chu spaces over $\mathbf{0}$ the duality $X \mapsto X^\perp$ is an involution, every proposition $P$ satisfies $\neg\neg(P \vee \neg P)$, and no proposition has a third witness beside a proof and a refutation. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative norm and a nonvanishing three-step chiral trace; the octonion associator has squared norm $4\|r\|^2$ and the sedenions have zero divisors. The structure is rigid, since a diagonal metric compatible with the quaternion product has no continuous deformation parameters, and the flow $\dot q = -\gamma q + \omega q$ with $\omega$ pure satisfies $\dot V = -2\gamma\|q\|^2$. Consistency holds at the base stage, where $\mathbf{1} \to \mathbf{0}$ is refuted. The hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ is strictly extendable: each stage is completely defined, and the tower extends without a top stage, because $U_k : U_k$ is underivable and results pass only from a stage $s$ to a stage $t$ with $s < t$. In particular no stage reflects itself, which excludes Girard's paradox and Löb collapse. The Fundamental Theorem of N asserts an explicit inhabitant of a type in $U_5$ that collects these results. The entire proof is machine-checked in standalone Lean 4 with zero axioms and no imports. The theory is called a quasi-theory because the paper establishes only its pure mathematical foundation, as a first step toward Hilbert's sixth problem; whether empirical physics realizes this construction, which is the content of Near's Hypothesis, is left to separate work.
 
 ## 1. Introduction
 
@@ -15,9 +15,11 @@ Hurwitz proved in 1898 that a real normed division algebra has dimension $1$, $2
 
 On the logical side, Lawvere's fixed point theorem [4] derives the theorems of Cantor and Russell from one diagonal argument in a cartesian closed category. Dependent type theory [7] gives these arguments a constructive reading, and it also carries topos-theoretic structure: a subobject classifier, a natural numbers object, the Yoneda lemma, and forcing over a poset. Formal developments of this material usually rely on function extensionality, propositional extensionality, quotients or choice, and the development here uses none of them.
 
+Each type former is fixed by a universal property. $\mathbf{0}$ and $\mathbf{1}$ are the initial and terminal objects, $A \times B$ and $A + B$ are the product and coproduct, $\Sigma$ and $\Pi$ are the left and right adjoints of substitution along a projection, and $\mathbb{N}$ is the natural numbers object. A universal property amounts to an introduction rule and an elimination rule, so a fact that a formal library would postulate is here either derived from these rules or stated as an explicit hypothesis of the theorem that uses it. The construction has no final stage. Negation on $\mathbf{2}$ has no fixed point, so by Lawvere's theorem no object $A$ maps pointwise surjectively onto $\mathbf{2}^A$, and a closed category cannot enumerate its own predicates internally. Girard's paradox [2] excludes a universe that contains itself, and Löb's theorem [6] constrains a stage that reflects its own provability. Each of these obstructions is resolved at a larger stage. Cohen forcing has the same shape: every finite condition has proper extensions, and every dense requirement is met by a further extension.
+
 The title refers to the following mathematical statement, which is Theorem 5.5, the Fundamental Theorem of N. In a predicative type theory with a cumulative hierarchy of universes and no axioms, there is a single term in $U_5$ whose type records (a) the norm multiplicativity and chiral ordering of $\mathbb{H}$ together with its failure in dimensions $8$ and $16$ and the exact Lyapunov law of the quaternionic flow, (b) double-negation completeness $\Pi(P : U_0).\,\neg\neg(P + \neg P)$, and (c) the stratified tower $U_4 \times U_3 \times U_2 \times U_1$. Every component is proved in the earlier sections, and the universe tower is arranged so that a result proved at stage $s$ is used only at stages $t > s$. Section 6 states the scope of the theorem.
 
-Section 2 treats polarized Chu duality, categorical rigidity, the subobject classifier, the Yoneda lemma and forcing on a three-element poset. Section 3 proves the uniqueness of the sound $\omega$-complete theory of $\mathbb{N}$, an absoluteness theorem for double-negation forcing, and a constructive dichotomy for a family of subsets of Cantor space. Section 4 contains the algebra and dynamics of $\mathbb{H}$, and Section 5 builds the universe tower and proves the Fundamental Theorem of N. Appendix A describes the formal verification.
+Section 2 treats polarized Chu duality, categorical rigidity, the subobject classifier, the Yoneda lemma and forcing on a three-element poset. Section 3 proves the uniqueness of the sound $\omega$-complete theory of $\mathbb{N}$. It then develops double-negation forcing and absoluteness over the infinite Cohen poset $2^{<\omega}$, and support escape for fresh coordinates in the multi-index poset $\mathrm{Fn}(I \times \mathbb{N}, 2)$. It shows that a strong constructive form of the Continuum Hypothesis implies excluded middle and that the Continuum Hypothesis is Kripke-undecidable at every finite stage. It ends with a Cantor-Bendixson theorem: the set of branches of a perfect pruned binary tree is uncountable. Section 4 contains the algebra and dynamics of $\mathbb{H}$, and Section 5 builds the universe tower and proves the Fundamental Theorem of N. Appendix A describes the formal verification.
 
 ## 2. Polarized Chu duality, categorical rigidity, and forcing
 
@@ -127,7 +129,7 @@ The double-negation operator $\neg\neg$ is a monad on propositions. It is inflat
 
 Theorem 2.9(iii) and (iv) together say that $G$ is independent at the root while excluded middle for $G$ is forced there.
 
-## 3. Internal $\omega$-completeness and a constructive continuum dichotomy
+## 3. $\omega$-maximality, infinite Cohen forcing, and the continuum
 
 ### 3.1 Peano arithmetic and the internal $\omega$-rule
 
@@ -147,44 +149,105 @@ Addition and predecessor on $\mathbb{N}$ are defined by recursion. By induction 
 
 **Remark 3.3**. $\mathrm{Prov}_\omega$ is truth in $\mathbb{N}$ presented as a predicate on formulas. It is not a recursively axiomatized theory, so Theorem 3.2 is compatible with Gödel's incompleteness theorems.
 
-### 3.2 Double-negation forcing and absoluteness
+### 3.2 Infinite Cohen forcing, absoluteness, and support escape
 
-Let $\mathcal{P} := \mathbf{1} + \mathbf{2}$ with root $r := \mathrm{inl}(\star)$, $\ell := \mathrm{inr}(\mathsf{t})$ and $\rho := \mathrm{inr}(\mathsf{f})$, ordered as in Definition 2.8. A *forcing predicate* is $\Phi : \mathcal{P} \to U_0$. Define $(\neg\Phi)(p) := \Pi(q \le p).\,\neg\Phi(q)$, $(\Phi \vee \Psi)(p) := \Phi(p) + \Psi(p)$, and
+**Definition 3.4**. Let $\mathrm{lt} : \mathbb{N} \to \mathbb{N} \to \mathbf{2}$ be defined by recursion: $\mathrm{lt}(a, 0) := \mathsf{f}$, $\mathrm{lt}(0, b + 1) := \mathsf{t}$ and $\mathrm{lt}(a + 1, b + 1) := \mathrm{lt}(a, b)$. Put $a < b := (\mathrm{lt}(a, b) = \mathsf{t})$ and $a \le b := a < b + 1$. By induction, $\neg(n < n)$, $n < n + 1$, $a < b \to a < b + 1$, $a < b \le c \to a < c$, $\le$ is transitive, and $a < b \to \Sigma(d : \mathbb{N}).\,d + (a + 1) = b$.
+
+The *infinite Cohen poset* $2^{<\omega}$ has as conditions the pairs $p = (|p|, s) \in \mathbb{N} \times (\mathbb{N} \to \mathbf{2})$, and we write $p(k) := s(k)$; the condition $p$ represents the finite binary prefix $(p(0), \ldots, p(|p| - 1))$. The root is $r_0 := (0, \mathrm{const}_\mathsf{f})$. Extension $q \le p$ means $|p| \le |q|$ and $q(k) = p(k)$ for all $k < |p|$. For $b \in \mathbf{2}$, the one-bit extension $p^{\frown} b$ has length $|p| + 1$, agrees with $p$ at every $k < |p|$, and takes the value $b$ at every $k \ge |p|$.
+
+For predicates $\Phi, \Psi : 2^{<\omega} \to U_0$ define
 
 $$
-p \Vdash \Phi \;:=\; \Pi(q \le p).\,\neg\neg\,\Sigma(q' \le q).\,\Phi(q'),
-\qquad
-\models_\omega \Phi \;:=\; \Pi(p : \mathcal{P}).\,p \Vdash \Phi .
+(\neg\Phi)(p) := \Pi(q \le p).\,\neg\Phi(q), \qquad (\Phi \vee \Psi)(p) := \Phi(p) + \Psi(p),
 $$
 
-For $P : U_0$ let $\underline{P}$ be the constant predicate with value $P$.
+$$
+p \Vdash \Phi := \Pi(q \le p).\,\neg\neg\,\Sigma(r \le q).\,\Phi(r), \qquad \models_\omega \Phi := \Pi(p : 2^{<\omega}).\,p \Vdash \Phi.
+$$
 
-**Theorem 3.4**.
+For $P : U_0$, let $\underline{P}$ denote the constant predicate with value $P$.
 
-(i) Forcing is downward monotone, $\models_\omega (\Phi \vee \neg\Phi)$ for every $\Phi$, and $\neg(\models_\omega \underline{\mathbf{0}})$.
+**Theorem 3.5**. Over the infinite Cohen poset $2^{<\omega}$ the following hold.
 
-(ii) (Absoluteness for constant predicates) For $P : U_0$ and $p : \mathcal{P}$: $P \to (\models_\omega \underline{P})$ and $(p \Vdash \underline{P}) \to \neg\neg P$. If $P$ is decidable, then $(p \Vdash \underline{P}) \to P$, and $(p \Vdash \underline{P}) \leftrightarrow (q \Vdash \underline{P})$ for all $p, q : \mathcal{P}$.
+(i) (Order and atomless splitting) Extension $\le$ is reflexive and transitive. For every $p$ and $b$, $p^{\frown} b \le p$ and $(p^{\frown} b)(|p|) = b$, and $p^{\frown}\mathsf{t}$ and $p^{\frown}\mathsf{f}$ have no common extension.
 
-*Proof.* (i) Monotonicity is transitivity of $\le$. For excluded middle, let $q \le p$ and let $k$ refute $\Sigma(q' \le q).\,\Phi(q') + (\neg\Phi)(q')$. For $s \le q$ and $\phi : \Phi(s)$, applying $k$ to $(s, \mathrm{inl}\,\phi)$ gives $\mathbf{0}$, so we obtain $\nu : (\neg\Phi)(q)$. Applying $k$ to $(q, \mathrm{inr}\,\nu)$ gives $\mathbf{0}$. For the last claim, $r \Vdash \underline{\mathbf{0}}$ yields $\neg\neg\mathbf{0}$, which is refuted by the identity on $\mathbf{0}$.
-(ii) If $P$ holds, take $q' := q$ for every $q$. If $p \Vdash \underline{P}$, apply it at $q = p$; a refutation of $P$ refutes every $\Sigma(q' \le p).\,P$, so $\neg\neg P$. With decidability, the case $\neg P$ contradicts $\neg\neg P$, which leaves $P$, and then the first implication gives forcing at every condition. ∎
+(ii) (Forcing laws and consistency) If $q \le p$ and $p \Vdash \Phi$, then $q \Vdash \Phi$. For every $p$ and $\Phi$, $p \Vdash (\Phi \vee \neg\Phi)$. Moreover $\neg(\models_\omega \underline{\mathbf{0}})$.
 
-Shoenfield's theorem [9] asserts that $\Sigma^1_2$ statements are absolute between the universe and its forcing extensions. Theorem 3.4(ii) is the analogue for statements that do not mention the generic condition.
+(iii) (Absoluteness for constant predicates) For $P : U_0$ and $p : 2^{<\omega}$, $P \to (\models_\omega \underline{P})$ and $(p \Vdash \underline{P}) \to \neg\neg P$. If $P + \neg P$, then $(p \Vdash \underline{P}) \leftrightarrow (q \Vdash \underline{P})$ for all $p, q \in 2^{<\omega}$.
 
-### 3.3 Cantor space and the continuum dichotomy
+(iv) (Dense escape from ground-model reals) For $g : 2^{\mathbb{N}}$ put $D_g(p) := \Sigma(n : \mathbb{N}).\,(n < |p|) \times (p(n) \ne g(n))$. For every $g : 2^{\mathbb{N}}$ and $p \in 2^{<\omega}$ there is $q \le p$ with $D_g(q)$. Consequently $p \Vdash D_g$ for all $p \in 2^{<\omega}$.
 
-Let $2^{\mathbb{N}} := \mathbb{N} \to \mathbf{2}$. For $S : 2^{\mathbb{N}} \to U_0$ say that $S$ is *enumerable* if there is $e : \mathbb{N} \to 2^{\mathbb{N}}$ such that every $p$ with $S(p)$ equals some $e(n)$, and that $S$ has a *perfect kernel* if there are $\iota, \delta : 2^{\mathbb{N}} \to 2^{\mathbb{N}}$ with $S(\iota(p))$ and $\delta(\iota(p)) = p$ for all $p$.
+*Proof.* (i) Reflexivity uses $|p| < |p| + 1$ and the identity on bits. If $r \le q \le p$, then $|p| \le |r|$ by transitivity of $\le$, and for $k < |p|$ we have $k < |q|$ by $k < |p| \le |q|$, so $r(k) = q(k) = p(k)$. For $p^{\frown} b \le p$, note $|p| < |p| + 1$ gives $|p| \le |p| + 1$, and $\mathrm{lt}(k, |p|) = \mathsf{t}$ for $k < |p|$ selects the old bit. Since $\mathrm{lt}(|p|, |p|) = \mathsf{f}$, the bit of $p^{\frown} b$ at $|p|$ is $b$. If $r \le p^{\frown}\mathsf{t}$ and $r \le p^{\frown}\mathsf{f}$, then $|p| < |p| + 1$ gives $\mathsf{t} = r(|p|) = \mathsf{f}$, which is impossible.
 
-**Theorem 3.5**.
+(ii) If $q \le p$ and $r \le q$, then $r \le p$ by (i), so the hypothesis at $r$ applies. For excluded middle, let $q \le p$ and let $k$ refute $\Sigma(r \le q).\,(\Phi \vee \neg\Phi)(r)$. Apply $k$ to $q$, with $q \le q$ and the right disjunct $\Pi(r \le q).\,\neg\Phi(r)$; this disjunct holds because $r \le q$ and $\Phi(r)$ would give $k$ the witness $r$ with the left disjunct. Consistency follows from (iii): $\models_\omega \underline{\mathbf{0}}$ gives $r_0 \Vdash \underline{\mathbf{0}}$, hence $\neg\neg\mathbf{0}$, which applied to the identity of $\mathbf{0}$ yields an element of $\mathbf{0}$.
 
-(i) For every $f : \mathbb{N} \to 2^{\mathbb{N}}$ the diagonal $d(n) := \overline{f(n)(n)}$ differs from every $f(n)$. Hence there is no surjection $\mathbb{N} \to 2^{\mathbb{N}}$.
+(iii) Given $h : P$, $p$, $q \le p$ and a refutation $k$, apply $k$ to $q$ with $q \le q$ and $h$. Given $p \Vdash \underline{P}$ and $\neg P$, instantiate at $q = p$; the resulting $\neg\neg\,\Sigma(r \le p).\,P$ is refuted by projecting out the element of $P$. If $P + \neg P$, then $p \Vdash \underline{P}$ gives $P$: in the right case, $\neg P$ contradicts $\neg\neg P$. Upward absoluteness then gives $q \Vdash \underline{P}$, and the converse is symmetric.
 
-(ii) If $(\iota, \delta)$ is a perfect kernel of $S$, then $\iota$ is injective. No $S$ is both enumerable and has a perfect kernel.
+(iv) Put $q := p^{\frown}\,\overline{g(|p|)}$. Then $q \le p$ by (i), $|p| < |q|$, and $q(|p|) = \overline{g(|p|)} \ne g(|p|)$ since negation on $\mathbf{2}$ has no fixed point. For the forcing statement, given $q \le p$, the condition supplied by the first part at $q$ is an $r \le q$ with $D_g(r)$, which refutes any refutation. ∎
 
-(iii) Let $\mathcal{M} := \mathbb{N} + 2^{\mathbb{N}}$, let $\pi_k(n) := \mathsf{t}$ if $n = k$ and $\mathsf{f}$ otherwise, and set $S_{\mathrm{inl}(k)} := \{\pi_k\}$ and $S_{\mathrm{inr}(x)} := 2^{\mathbb{N}}$. Then for every $m : \mathcal{M}$, $S_m$ is enumerable or has a perfect kernel, and not both.
+**Remark 3.6**. Shoenfield's theorem [9] asserts that $\Sigma^1_2$ statements are absolute between the universe and its forcing extensions. Theorem 3.5(iii) is the analogue for statements that do not mention the generic condition: a ground statement is forced exactly when it holds up to double negation, and for decidable statements the forcing relation does not depend on the condition.
 
-*Proof.* (i) If $f(n) = d$, applying both sides to $n$ gives $f(n)(n) = \overline{f(n)(n)}$, a fixed point of Boolean negation. (ii) From $\iota(p) = \iota(q)$ we get $p = \delta(\iota(p)) = \delta(\iota(q)) = q$. Suppose $e$ enumerates $S$ and $(\iota, \delta)$ is a perfect kernel. For $p : 2^{\mathbb{N}}$, $S(\iota(p))$ gives $n$ with $e(n) = \iota(p)$, so $\delta(e(n)) = p$ and $\delta \circ e$ is a surjection $\mathbb{N} \to 2^{\mathbb{N}}$, contrary to (i). (iii) The singleton $\{\pi_k\}$ is enumerated by the constant sequence $\pi_k$, using decidable equality on $\mathbb{N}$ to define $\pi_k$. The full space has the perfect kernel $\iota = \delta = \mathrm{id}$. Exclusivity is (ii). ∎
+Let $I : U_0$ have decidable equality. The conditions of $\mathrm{Fn}(I \times \mathbb{N}, 2)$ are the pairs $p = (|p|, s) \in \mathbb{N} \times (I \to \mathbb{N} \to \mathbf{2})$, written $p(i, k) := s(i)(k)$, and $q \le p$ means $|p| \le |q|$ and $q(i, k) = p(i, k)$ for all $i : I$ and $k < |p|$. For $i_0 : I$ and $b_h, b_o \in \mathbf{2}$, let $p^{\frown}_{i_0}(b_h, b_o)$ have length $|p| + 1$, agree with $p$ at every $k < |p|$, and at $k \ge |p|$ take the value $b_h$ at index $i_0$ and $b_o$ at every index $i \ne i_0$; the case split uses decidable equality on $I$. As in Theorem 3.5(i), $p^{\frown}_{i_0}(b_h, b_o) \le p$ and its bit at $(i_0, |p|)$ is $b_h$. A map $F : \mathrm{Fn}(I \times \mathbb{N}, 2) \to \mathbb{N} \to \mathbf{2}$ is *supported on* $J : I \to U_0$ if, whenever $|p_1| = |p_2|$ and $p_1(j, k) = p_2(j, k)$ for all $j$ with $J(j)$ and all $k : \mathbb{N}$, we have $F(p_1, n) = F(p_2, n)$ for all $n : \mathbb{N}$.
 
-The family $(S_m)_{m \in \mathcal{M}}$ is generated by one rule. Theorem 3.5 is a dichotomy for this family, proved inside $\mathcal{T}$; it does not concern the Continuum Hypothesis of $\mathrm{ZFC}$ (Section 6).
+**Theorem 3.7** (Multi-index Cohen forcing and support escape). Let $I : U_0$ have decidable equality.
+
+(i) (Distinct generics) For $i, j : I$ with $j \ne i$ and any condition $p$, there are $q \le p$ and $n < |q|$ with $q(i, n) \ne q(j, n)$.
+
+(ii) (Fresh-coordinate support escape) Let $J : I \to U_0$, let $F$ be supported on $J$, and let $i_\ast : I$ satisfy $\neg J(i_\ast)$. For every condition $p$ there are $q \le p$ and $n < |q|$ with $q(i_\ast, n) \ne F(q, n)$.
+
+*Proof.* (i) Put $q := p^{\frown}_{i}(\mathsf{t}, \mathsf{f})$ and $n := |p| < |q|$. Then $q(i, n) = \mathsf{t}$, and since $j \ne i$ the decision of $j = i$ falls in the negative case, so $q(j, n) = \mathsf{f}$.
+
+(ii) Put $q_0 := p^{\frown}_{i_\ast}(\mathsf{f}, \mathsf{f})$, $b := \overline{F(q_0, |p|)}$ and $q := p^{\frown}_{i_\ast}(b, \mathsf{f})$. Then $q \le p$ and $|q| = |q_0|$. Let $j$ satisfy $J(j)$. If $j = i_\ast$ then $J(i_\ast)$, contrary to hypothesis, so $j \ne i_\ast$; hence $q(j, k) = q_0(j, k)$ for all $k$, both being $p(j, k)$ for $k < |p|$ and $\mathsf{f}$ otherwise. Support on $J$ gives $F(q, |p|) = F(q_0, |p|)$, while $q(i_\ast, |p|) = b \ne F(q_0, |p|)$. Take $n := |p| < |q|$. ∎
+
+### 3.3 Constructive continuum theorems and Cantor-Bendixson
+
+Set $2^{\mathbb{N}} := \mathbb{N} \to \mathbf{2}$. A predicate $S : 2^{\mathbb{N}} \to U_0$ is *enumerable* if
+
+$$
+\Sigma(e : \mathbb{N} \to 2^{\mathbb{N}}).\,\Pi(p : 2^{\mathbb{N}}).\,S(p) \to \Sigma(n : \mathbb{N}).\,e(n) = p,
+$$
+
+and has a *perfect kernel* if
+
+$$
+\Sigma(\iota, \delta : 2^{\mathbb{N}} \to 2^{\mathbb{N}}).\,\bigl(\Pi p.\,S(\iota(p))\bigr) \times \bigl(\Pi p.\,\delta(\iota(p)) = p\bigr).
+$$
+
+**Theorem 3.8**.
+
+(i) (Cantor diagonalization and exclusivity) For every $f : \mathbb{N} \to 2^{\mathbb{N}}$, the sequence $d(n) := \overline{f(n)(n)}$ differs from every $f(n)$, so there is no surjection $\mathbb{N} \to 2^{\mathbb{N}}$. No $S : 2^{\mathbb{N}} \to U_0$ is both enumerable and has a perfect kernel.
+
+(ii) (Strong constructive CH implies excluded middle) If every $S : 2^{\mathbb{N}} \to U_0$ is enumerable or has a perfect kernel, then $\Pi(P : U_0).\,P + \neg P$.
+
+(iii) (Stagewise undecidability and branching) For $n : \mathbb{N}$ and $q \in 2^{<\omega}$ let $G_n(q)(x) := (n < |q|) \times (q(n) = \mathsf{t})$. Call $G_n$ *Kripke-enumerable* at $p$ if $G_n(q)$ is enumerable for every $q \le p$, and *Kripke-perfect* at $p$ if $G_n(q)$ has a perfect kernel for every $q \le p$. For every $p \in 2^{<\omega}$, $G_{|p|}(p^{\frown}\mathsf{t})$ has a perfect kernel, $G_{|p|}(p^{\frown}\mathsf{f})$ is enumerable, and $G_{|p|}$ is neither Kripke-enumerable nor Kripke-perfect at $p$.
+
+*Proof.* (i) If $f(n) = d$, evaluation at $n$ gives $f(n)(n) = \overline{f(n)(n)}$, and negation on $\mathbf{2}$ has no fixed point. Given a surjection, apply it to $d$. Given an enumeration $e$ of $S$ and a perfect kernel $(\iota, \delta)$, let $w$ be the diagonal of $n \mapsto \delta(e(n))$. Since $S(\iota(w))$, there is $m$ with $e(m) = \iota(w)$, so $\delta(e(m)) = \delta(\iota(w)) = w$, which contradicts the choice of $w$.
+
+(ii) Apply the hypothesis to the constant predicate $S(x) := P$. If $S$ is enumerable by $e$, then every element of $P$ makes $e$ a surjection $\mathbb{N} \to 2^{\mathbb{N}}$, so $\neg P$ by (i). If $(\iota, \delta)$ is a perfect kernel, then $S(\iota(\mathrm{const}_\mathsf{f}))$ is an element of $P$.
+
+(iii) By Theorem 3.5(i), $p^{\frown}\mathsf{t} \le p$ and $p^{\frown}\mathsf{f} \le p$. Every $x$ satisfies $G_{|p|}(p^{\frown}\mathsf{t})(x)$, since $|p| < |p| + 1$ and $(p^{\frown}\mathsf{t})(|p|) = \mathsf{t}$, so $\iota = \delta = \mathrm{id}$ is a perfect kernel. No $x$ satisfies $G_{|p|}(p^{\frown}\mathsf{f})(x)$, since that would give $\mathsf{t} = \mathsf{f}$, so the constant enumeration with value $\mathrm{const}_\mathsf{f}$ is vacuously an enumeration. If $G_{|p|}$ were Kripke-enumerable at $p$, then $G_{|p|}(p^{\frown}\mathsf{t})$ would be enumerable and have a perfect kernel, contrary to (i). If it were Kripke-perfect at $p$, then taking $q = p$ and applying $\iota$ to $\mathrm{const}_\mathsf{f}$ would give $|p| < |p|$, which is false. ∎
+
+**Definition 3.9**. A *decidable binary tree* is a map $T : 2^{<\omega} \to \mathbf{2}$, and $p \in T$ means $T(p) = \mathsf{t}$. A *splitting oracle* for $T$ is a pair of maps $L, R : 2^{<\omega} \to 2^{<\omega}$ such that $r_0 \in T$ and, for every $p \in T$, $L(p) \in T$ with $L(p) \le p^{\frown}\mathsf{f}$ and $R(p) \in T$ with $R(p) \le p^{\frown}\mathsf{t}$. The set of *infinite branches* $[T] : 2^{\mathbb{N}} \to U_0$ is
+
+$$
+y \in [T] \;:=\; \Pi(m : \mathbb{N}).\,\Sigma(p \in 2^{<\omega}).\,(p \in T) \times (m < |p|) \times \Pi(j < |p|).\,y(j) = p(j).
+$$
+
+A predicate $S : 2^{\mathbb{N}} \to U_0$ is *pointwise enumerable* if there is $e : \mathbb{N} \to 2^{\mathbb{N}}$ such that every $y$ with $S(y)$ satisfies $\Sigma(n : \mathbb{N}).\,\Pi(k : \mathbb{N}).\,e(n)(k) = y(k)$.
+
+**Theorem 3.10** (Cantor-Bendixson). Let $T : 2^{<\omega} \to \mathbf{2}$ admit a splitting oracle $(L, R)$.
+
+(i) There are explicit maps $\Phi, \Psi : 2^{\mathbb{N}} \to 2^{\mathbb{N}}$ such that $\Phi(x) \in [T]$ and $\Psi(\Phi(x))(k) = x(k)$ for every $x \in 2^{\mathbb{N}}$ and $k \in \mathbb{N}$.
+
+(ii) $[T]$ is not pointwise enumerable.
+
+*Proof.* (i) Define the oracle walk by $w(x, 0) := r_0$ and $w(x, n + 1) := R(w(x, n))$ if $x(n) = \mathsf{t}$, $w(x, n + 1) := L(w(x, n))$ if $x(n) = \mathsf{f}$. By induction on $n$: $w(x, n) \in T$; $w(x, n + 1) \le w(x, n)^{\frown} x(n)$, hence $w(x, n + 1) \le w(x, n)$ and $|w(x, n)| + 1 \le |w(x, n + 1)|$; and so $n \le |w(x, n)|$. Induction on $d$ gives $w(x, d + n) \le w(x, n)$.
+
+Put $\Phi(x)(m) := w(x, m + 1)(m)$. We claim $\Phi(x)(m) = w(x, n)(m)$ whenever $m < |w(x, n)|$. Decide $m < n$. If $m < n$, write $n = d + (m + 1)$, so $w(x, n) \le w(x, m + 1)$, and $m < m + 1 \le |w(x, m + 1)|$ gives agreement at $m$. Otherwise $\mathrm{lt}(m, n) = \mathsf{f}$, so $n < m + 1$; write $m + 1 = d + (n + 1)$. Then $w(x, m + 1) \le w(x, n + 1) \le w(x, n)$, and agreement at $m < |w(x, n)|$ follows. For $m : \mathbb{N}$, the condition $w(x, m + 1) \in T$ has $m < |w(x, m + 1)|$ and agrees with $\Phi(x)$ below its length, so $\Phi(x) \in [T]$.
+
+Applying the claim at $n = j + 1$ and position $|w(x, j)| < |w(x, j + 1)|$, together with $w(x, j + 1) \le w(x, j)^{\frown} x(j)$, gives $\Phi(x)(|w(x, j)|) = x(j)$. Define the decoder state by $u(y, 0) := r_0$ and $u(y, k + 1) := R(u(y, k))$ if $y(|u(y, k)|) = \mathsf{t}$, $u(y, k + 1) := L(u(y, k))$ otherwise, and put $\Psi(y)(k) := y(|u(y, k)|)$. By induction on $k$, using the previous identity at each step, $u(\Phi(x), k) = w(x, k)$. Hence $\Psi(\Phi(x))(k) = \Phi(x)(|w(x, k)|) = x(k)$.
+
+(ii) Let $e$ be a pointwise enumeration of $[T]$. Put $z(k) := \overline{\Psi(e(k))(k)}$ and $y := \Phi(z)$. By (i), $y \in [T]$, so there is $n$ with $e(n)(k) = y(k)$ for all $k$. The decoder reads only values of its argument, so induction on $k$ gives $u(e(n), k) = u(y, k)$, and therefore $\Psi(e(n))(n) = \Psi(y)(n) = z(n) = \overline{\Psi(e(n))(n)}$, which is impossible. The argument uses only pointwise agreement $e(n)(k) = y(k)$ and no equality of functions, so function extensionality is not needed. ∎
 
 ## 4. The Hurwitz quaternionic pinch, metric rigidity, and Lyapunov flow
 
@@ -380,7 +443,7 @@ By Girard's paradox [2], a single universe containing itself would make $\mathbf
 
 (iii) (Stages $2$ and $3$) Reflecting $R_1$ across $1 < 2$ gives an inhabited record $R_2$ in $U_3$, and reflecting $R_2$ across $2 < 3$ gives an inhabited record $R_3$ in $U_4$.
 
-(iv) (Stage $4$) Twenty results of stages $0$, $1$ and $3$ are reflected across $0 < 4$, $1 < 4$ and $3 < 4$. Theorem 2.4, Theorem 2.6(ii) and (iv), and Proposition 5.4 below are proved at this stage.
+(iv) (Stage $4$) Twenty-four results of stages $0$, $1$ and $3$ are reflected across $0 < 4$, $1 < 4$ and $3 < 4$. Theorem 2.4, Theorem 2.6(ii) and (iv), and Proposition 5.4 below are proved at this stage.
 
 *Proof.* Each item is the construction it describes; every reflection satisfies $s < t$, so Definition 5.1 admits it. ∎
 
@@ -408,9 +471,9 @@ The properties named in the abstract refer to the following results: uniqueness 
 
 ## 6. Scope
 
-Theorem 5.5, the Fundamental Theorem of N, is a theorem of pure mathematics in dependent type theory and quaternion algebra. It establishes a mathematical foundation, in the spirit of a modified form of Hilbert's second problem, and its statements concern only the objects constructed in this paper. Applying this foundation to empirical physics is the subject of Hilbert's sixth problem. That application is outside the scope of this paper and is left to separate work.
+Theorem 5.5, the Fundamental Theorem of N, is a theorem of pure mathematics in dependent type theory and quaternion algebra. It establishes the mathematical foundation, in the spirit of a modified form of Hilbert's second problem, and its claims concern only the objects constructed in this paper. Near's Hypothesis is the falsifiable physical conjecture that empirical reality realizes this extendable construction. It belongs to the program of Hilbert's sixth problem, is outside the scope of this paper, and is left to separate work.
 
-Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated family of subsets of Cantor space. It does not decide the Continuum Hypothesis, which is independent of $\mathrm{ZFC}$ by the work of Gödel and Cohen [1], and the forcing of Sections 2 and 3 takes place over a three-element poset, whereas Cohen's proof forces with infinite partial orders of finite conditions.
+The forcing and continuum results of Section 3 are proved inside the axiom-free type theory $\mathcal{T}$ over the infinite posets $2^{<\omega}$ and $\mathrm{Fn}(I \times \mathbb{N}, 2)$, rather than over $\mathrm{ZFC}$, where the Continuum Hypothesis is independent by the work of Gödel and Cohen [1].
 
 ## Acknowledgments
 
@@ -432,7 +495,7 @@ It was truly an act of God that our paths ever crossed in the first place, and I
 
 ## Appendix A. Formal verification and reproduction
 
-The complete proof is formalized in a single Lean 4.34.1 file, `nc/lean_out/FTN.lean` (7,546 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own binary integers and rationals, the quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and checkers for ideal-membership and sum-of-squares certificates, and it proves the checkers sound. The type-theoretic results use Lean's universes `Type 0` to `Type 5` for $U_0$ to $U_5$. Lean checks all $235$ declarations, and `#print axioms` reports that none of them depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The file is generated deterministically by the N compiler (`nc`) from `nc/ftn/FTN.n`, and the verification script rebuilds `nc` from source, regenerates the Lean file, and compares it byte for byte with the committed copy.
+The complete proof is formalized in a single Lean 4.34.1 file, `nc/lean_out/FTN.lean` (7,750 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own binary integers and rationals, the quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and checkers for ideal-membership and sum-of-squares certificates, and it proves the checkers sound. The type-theoretic results use Lean's universes `Type 0` to `Type 5` for $U_0$ to $U_5$. Lean checks all $256$ declarations, and `#print axioms` reports that none of them depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The file is generated deterministically by the N compiler (`nc`) from `nc/ftn/FTN.n`, and the verification script rebuilds `nc` from source, regenerates the Lean file, and compares it byte for byte with the committed copy.
 
 To install the N compiler (`nc`) with Nix and check the proof:
 
@@ -447,7 +510,7 @@ To check the standalone Lean 4.34.1 file directly:
 lean nc/lean_out/FTN.lean
 ```
 
-To run the full pipeline (3-stage `nc` bootstrap, `nc check`, byte comparison, Lean check, and the axiom audit of all 235 declarations):
+To run the full pipeline (3-stage `nc` bootstrap, `nc check`, byte comparison, Lean check, and the axiom audit of all 256 declarations):
 
 ```bash
 ./nc/verify_ftn.sh
@@ -483,8 +546,10 @@ Table 1. Main results and their declarations in `nc/lean_out/FTN.lean`.
 | Theorem 2.7(iii), (iv) | `FTN_Topos_NNO_Yoneda.omega_subobject_classifier_pullback`, `FTN_Topos_NNO_Yoneda.yoneda_full_faithful` |
 | Theorem 2.9(iii) | `FTN_Syntactic_Forcing.root_forcing_independent` |
 | Theorem 3.2(ii) | `FTN_Omega_Maximality.omega_maximality` |
-| Theorem 3.4(ii) | `FTN_Woodin_Continuum_CH.shoenfield_extension_invariance` |
-| Theorem 3.5(iii) | `FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy` |
+| Theorem 3.5(iii), (iv) | `FTN_Woodin_Continuum_CH.shoenfield_extension_invariance`, `FTN_Woodin_Continuum_CH.cohen_forces_escape_ground` |
+| Theorem 3.7(ii) | `FTN_Woodin_Continuum_CH.cohen_support_escape_obstruction` |
+| Theorem 3.8(ii), (iii) | `FTN_Woodin_Continuum_CH.ch_strong_implies_lem`, `FTN_Woodin_Continuum_CH.kripke_ch_undecidable_at_every_stage` |
+| Theorem 3.10(ii) | `FTN_Woodin_Continuum_CH.cantor_bendixson_perfect_tree_uncountable` |
 | Theorem 4.2(iii) | `FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16` |
 | Theorem 4.2(iv), (v) | `FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode`, `FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode` |
 | Theorem 4.3 | `FTN_Continuous_Rigidity.rigid_g0_eq_1` |

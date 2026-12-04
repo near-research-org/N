@@ -6,8 +6,8 @@ Technical paper: [PAPER.pdf](./PAPER.pdf) | [PAPER.md](./PAPER.md)
 
 This repository contains a machine-checked proof of the Mathematical Quasi-Theory of Everything, internally called the Fundamental Theorem of N (`FTN`). Two independent kernels verify the proof with zero axioms.
 
-1. The N compiler (`nc`) is a self-hosted compiler and prover written in N (`nc/src/`). Bootstrapping reaches a bit-for-bit C17 fixed point (`stage1.c == stage2.c == stage3.c`, SHA-256 `8308e6b468a9ab10ada68d9367701f9a820ad2415b55a7f618a3a6b091c6f67f` in the canonical checkout; all three stages match identically in any checkout path). `nc` checks all 235 theorems and 24 negative probes in [nc/ftn/FTN.n](./nc/ftn/FTN.n) (1,004 lines across 4 files) in about 0.10s.
-2. Standalone Lean 4.34.1 checks [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) (7,546 lines), which opens with `prelude` on line 1. The file has zero `import` statements, zero `Init`, zero Mathlib, zero `sorry`, and zero stubs. Lean checks it in about 11s, and `#print axioms` reports `does not depend on any axioms` (no `propext`, `Quot.sound`, or `Classical.choice`) for all 235 theorems.
+1. The N compiler (`nc`) is a self-hosted compiler and prover written in N (`nc/src/`). Bootstrapping reaches a bit-for-bit C17 fixed point (`stage1.c == stage2.c == stage3.c`, SHA-256 `8308e6b468a9ab10ada68d9367701f9a820ad2415b55a7f618a3a6b091c6f67f` in the canonical checkout; all three stages match identically in any checkout path). `nc` checks all 256 theorems and 24 negative probes in [nc/ftn/FTN.n](./nc/ftn/FTN.n) (1,306 lines across 4 files) in about 0.15s.
+2. Standalone Lean 4.34.1 checks [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) (7,750 lines), which opens with `prelude` on line 1. The file has zero `import` statements, zero `Init`, zero Mathlib, zero `sorry`, and zero stubs. Lean checks it in about 12s, and `#print axioms` reports `does not depend on any axioms` (no `propext`, `Quot.sound`, or `Classical.choice`) for all 256 theorems.
 
 ## What FTN proves
 
@@ -79,8 +79,8 @@ nix develop --command lean-aws up --yes && nix develop --command lean-aws sync &
 | Path | Role |
 | :--- | :--- |
 | [PAPER.pdf](./PAPER.pdf), [PAPER.md](./PAPER.md) | Technical paper presenting the Mathematical Quasi-Theory of Everything (`FTN`). |
-| [nc/ftn/FTN.n](./nc/ftn/FTN.n) | Main `FTN` entry point (imports `01..03`; 1,004 lines, 235 theorems, 24 probes). |
-| [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) | Standalone `prelude` Lean 4.34.1 proof of all 235 `FTN` theorems with zero axioms (7,546 lines). |
+| [nc/ftn/FTN.n](./nc/ftn/FTN.n) | Main `FTN` entry point (imports `01..03`; 1,306 lines, 256 theorems, 24 probes). |
+| [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) | Standalone `prelude` Lean 4.34.1 proof of all 256 `FTN` theorems with zero axioms (7,750 lines). |
 | [nc/src/](./nc/src/) | Self-hosted 8-module `nc` compiler, CAD/SOS prover, MLTT kernel, and Lean 4 exporter (`01..08`). |
 | [nc/verify_ftn.sh](./nc/verify_ftn.sh) | One-command verification script for `nc` bootstrap, `FTN.n`, and zero-axiom `FTN.lean`. |
 | [nc/README.md](./nc/README.md) | Developer guide for `nc`, `nc/ftn/`, `nc/lean_out/`, and `nc/toe/`. |

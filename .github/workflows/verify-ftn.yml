@@ -27,8 +27,8 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
 
-      - name: Pure sandboxed Nix flake check (3-stage nc bootstrap, 235/235 FTN check, FTN.lean parity)
+      - name: Pure sandboxed Nix flake check (3-stage nc bootstrap, 256/256 FTN check, FTN.lean parity)
         run: nix flake check --print-build-logs
 
-      - name: Full end-to-end FTN verification (pinned Lean 4.34.1 + 235/235 #print axioms audit)
+      - name: Full end-to-end FTN verification (pinned Lean 4.34.1 + 256/256 #print axioms audit)
         run: nix run .#verify-ftn

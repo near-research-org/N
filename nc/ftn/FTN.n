@@ -196,8 +196,12 @@ theory FTN_Synthesis (stage 4) {
   reflect l3_bochner_2cell_gap    from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   reflect l3_async_t7_t5_fusion   from FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five
   reflect l3_rvw_163_continuum    from FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6
-  reflect l4_woodin_continuum_ch  from FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy
-  reflect l4_universe_tower_e3    from FTN_Universe_Stage3.stage3_unified_record
+  reflect l4_ch_implies_lem          from FTN_Woodin_Continuum_CH.ch_strong_implies_lem
+  reflect l4_cohen_escape_ground     from FTN_Woodin_Continuum_CH.cohen_forces_escape_ground
+  reflect l4_kripke_ch_undecidable   from FTN_Woodin_Continuum_CH.kripke_ch_undecidable_at_every_stage
+  reflect l4_cohen_support_escape    from FTN_Woodin_Continuum_CH.cohen_support_escape_obstruction
+  reflect l4_cantor_bendixson_tree   from FTN_Woodin_Continuum_CH.cantor_bendixson_perfect_tree_uncountable
+  reflect l4_universe_tower_e3       from FTN_Universe_Stage3.stage3_unified_record
 
   # 4. Unified FTN Theorem (`ftn_theorem` in `U(5)`):
   let CompassPinch_U0 : U(0) =

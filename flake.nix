@@ -340,7 +340,7 @@
           lean-aws [--arch x86_64|arm64] up [--ondemand] [--yes] [--type TYPE] [--az ZONE] [--idle MINUTES] [--ami-release YY.MM] [--arch x86_64|arm64]
           lean-aws [--arch x86_64|arm64] ip | status | ssh [COMMAND ...] | sync | verify-ftn | build [TARGET ...] | down [--yes] [--arch x86_64|arm64]
           Run sync from the N checkout (excludes nc/bin and nc/build so AWS NixOS builds nc from scratch).
-          verify-ftn runs ./nc/verify_ftn.sh (3-stage bootstrap, nc check, Lean 4 export parity, and 235/235 zero-axiom audit) on /mnt/ram.
+          verify-ftn runs ./nc/verify_ftn.sh (3-stage bootstrap, nc check, Lean 4 export parity, and 256/256 zero-axiom audit) on /mnt/ram.
           build runs Lake in its synced tree on /mnt/ram.
           HELP
           }
@@ -601,7 +601,7 @@
             ./nc/bin/nc check nc/ftn/FTN.n > nc_check.log
             summary=$(grep 'KERNEL SUMMARY:' nc_check.log || true)
             echo "$summary"
-            expected="KERNEL SUMMARY: 235 proved, 24 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
+            expected="KERNEL SUMMARY: 256 proved, 24 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
             if [[ "$summary" != "$expected" ]]; then
               echo "ERROR: unexpected nc check summary: $summary" >&2
               exit 1
@@ -622,7 +622,7 @@
               echo "ERROR: forbidden axiom declaration in FTN.lean" >&2; exit 1
             fi
             proved_count=$(grep -c '^-- \[PROVED |' nc/lean_out/FTN.lean)
-            [[ "$proved_count" == "235" ]] || { echo "ERROR: expected 235 proved entries in FTN.lean, got $proved_count" >&2; exit 1; }
+            [[ "$proved_count" == "256" ]] || { echo "ERROR: expected 256 proved entries in FTN.lean, got $proved_count" >&2; exit 1; }
             grep -q '^def ftn_theorem ' nc/lean_out/FTN.lean
             runHook postCheck
           '';
