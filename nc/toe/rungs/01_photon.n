@@ -47,12 +47,20 @@ def ph_em_energy(E, B) = (1/2) * (norm_sq(E) + norm_sq(B))
 def ph_em_I1(E, B) = (1/2) * (norm_sq(E) - norm_sq(B))
 def ph_em_I2(E, B) = ph_dot3(E, B)
 def ph_massive_ctrl() = quat(1, 2, 0, 0)
+def ph_quartic_sorkin_num(a, b, c) =
+  norm_sq(a + b + c)^2 - norm_sq(a + b)^2 - norm_sq(a + c)^2 - norm_sq(b + c)^2
+  + norm_sq(a)^2 + norm_sq(b)^2 + norm_sq(c)^2
+def ph_classical_g2_num(a, b) =
+  2 * (norm_sq(a)^2 + norm_sq(b)^2)
+def ph_malus_linear_wrong(frac) = 1 - frac
 
 # ============================================================================
 # 1. UNITARY LYAPUNOV BOUNDARY & MASSLESS COMPASS EXTREMUM (`w = 0`)
 # ============================================================================
 
-space Rung1_Photon_UnitaryBoundary (stage 0) {
+space Rung1_Photon_UnitaryBoundary (stage 5) {
+  reflect ftn_su2_unitary  from FTN_Polarized_Continuum_Pinch.su2_unitary_boundary_zero
+  reflect ftn_compass_slab from FTN_Hurwitz_4D_Spine.s3_compass_lower_slab
   var q  : HQ on norm_sq(q) == 1
   var om : PureHQ
   var kp : PureHQ
@@ -84,7 +92,8 @@ space Rung1_Photon_UnitaryBoundary (stage 0) {
 # 2. SPIN-1 DOUBLE COVER, 1+2 SPLIT, & ZERO 3RD POLARIZATION STATE
 # ============================================================================
 
-space Rung1_Photon_SpinAndTwoHelicities (stage 0) {
+space Rung1_Photon_SpinAndTwoHelicities (stage 5) {
+  reflect ftn_norm_mult from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
   var q  : HQ
   var v  : HQ
   var kp : PureHQ
@@ -114,7 +123,8 @@ space Rung1_Photon_SpinAndTwoHelicities (stage 0) {
 # 3. ELECTROMAGNETIC LORENTZ INVARIANTS, DOMINANT ENERGY SOS, & NULL MAXWELL
 # ============================================================================
 
-space Rung1_Photon_MaxwellNullField (stage 0) {
+space Rung1_Photon_MaxwellNullField (stage 5) {
+  reflect ftn_metric_rigid from FTN_Continuous_Rigidity.rigid_g0_eq_1
   var E  : PureHQ
   var B  : PureHQ
   var k1 : PureHQ on norm_sq(k1) == 1
@@ -153,7 +163,8 @@ space Rung1_Photon_MaxwellNullField (stage 0) {
 # 4. SINGLE-PHOTON QUANTUM STATISTICS (MALUS, SORKIN, ANTIBUNCHING, HOM, FURRY)
 # ============================================================================
 
-space Rung1_Photon_QuantumStatistics (stage 0) {
+space Rung1_Photon_QuantumStatistics (stage 5) {
+  reflect ftn_prime_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
   var t   : R
   var t30 : R
   var ax  : PureHQ on norm_sq(ax) == 1
@@ -200,7 +211,8 @@ space Rung1_Photon_QuantumStatistics (stage 0) {
   claim hom_fermion_vis_minus1:  ph_hom_vis(ph_hom_p11(-1, i, i)) == -1
 }
 
-space Rung1_Photon_FurrySelection (stage 0) {
+space Rung1_Photon_FurrySelection (stage 5) {
+  reflect ftn_two_step_sym from FTN_RecursiveCompass_Chain.two_step_trace_symmetric
   var k1 : PureHQ
   var k2 : PureHQ
   where k1 * k2 == k2 * k1
@@ -213,7 +225,8 @@ space Rung1_Photon_FurrySelection (stage 0) {
 # 5. ZERO-LITERAL EMPIRICAL AUDIT (EVERY AUDIT EVALUATES THE PROVED FORMULA!)
 # ============================================================================
 
-space Rung1_Photon_EmpiricalAudit (stage 0) {
+space Rung1_Photon_EmpiricalAudit (stage 5) {
+  reflect ftn_lyapunov from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
   # --- FTN Deductions (7/7 PASS, ZERO bare literals!) ---
   audit pass_sorkin_sinha2010   : ph_sorkin_I3(i, j, k) against obs_sorkin_sinha2010 expect PASS
   audit pass_hom_somaschi2016   : ph_hom_vis(ph_hom_p11(1, i, i)) against obs_hom_somaschi2016 expect PASS
@@ -224,26 +237,26 @@ space Rung1_Photon_EmpiricalAudit (stage 0) {
   audit pass_grb090510_disp     : (1 - compass_eig(i)) - (1 - compass_eig(j)) against obs_grb090510_dispersion_bound expect PASS
 
   # --- Falsified Negative Controls (7/7 FAIL, derived from wrong-model formulas!) ---
-  # 1. Quartic Born rule `||a+b+c||^4` normalized on 3 equal unit slits -> `I_3 = 4/9`:
-  audit nc1_quartic_sorkin      : (9 - 3*4 + 3*1) / 9 + 4/9 - 0 against obs_sorkin_sinha2010 expect FAIL
-  # 2-3. Classical equal-intensity wave `2*(1^2+1^2)/(1+1)^2 = 1`:
-  audit nc2_classical_grangier  : (2 * (1^2 + 1^2)) / ((1 + 1)^2) against obs_g2_grangier1986 expect FAIL
-  audit nc3_classical_schweick  : (2 * (1^2 + 1^2)) / ((1 + 1)^2) against obs_g2_schweickert2018_bound expect FAIL
+  # 1. Quartic Born rule `||a+b+c||^4` normalized on 3 equal unit slits -> `I_3 = 36/81 = 4/9`:
+  audit nc1_quartic_sorkin      : ph_quartic_sorkin_num(i, i, i) / 81 against obs_sorkin_sinha2010 expect FAIL
+  # 2-3. Classical equal-intensity wave `2*(||a||^4+||b||^4) / 4 = 1`:
+  audit nc2_classical_grangier  : ph_classical_g2_num(i, j) / 4 against obs_g2_grangier1986 expect FAIL
+  audit nc3_classical_schweick  : ph_classical_g2_num(i, j) / 4 against obs_g2_schweickert2018_bound expect FAIL
   # 4-5. Distinguishable & fermionic HOM controls:
   audit nc4_hom_distinguishable : ph_hom_vis(ph_hom_p11(1, i, j)) against obs_hom_somaschi2016 expect FAIL
   audit nc5_hom_fermion         : ph_hom_vis(ph_hom_p11(-1, i, i)) against obs_hom_somaschi2016 expect FAIL
   # 6. Linear polarization decay `1 - 30/90 = 2/3`:
-  audit nc6_malus_linear_30deg  : 1 - 30 / 90 against obs_malus_30deg expect FAIL
+  audit nc6_malus_linear_30deg  : ph_malus_linear_wrong(30 / 90) against obs_malus_30deg expect FAIL
   # 7. Massive `w != 0` control (`1 + 2i`) compass dispersion defect `4/15`:
   audit nc7_massive_beta1_disp  : (4/3) - (1 - compass_eig(ph_massive_ctrl()) / norm_sq(ph_massive_ctrl())) against obs_grb090510_dispersion_bound expect FAIL
 }
 
 # ============================================================================
-# 6. STAGE-5 REFLECTION: RUNG 1 PHOTON GROUNDED DIRECTLY IN `FTN`
+# 6. STAGE-6 REFLECTION: RUNG 1 PHOTON GROUNDED DIRECTLY IN `FTN`
 # ============================================================================
 
-theory Rung1_Photon_From_FTN (stage 5) {
-  # Reflect the exact FTN theorems (`stage < 5`) that force the isolated photon:
+theory Rung1_Photon_From_FTN (stage 6) {
+  # Reflect the exact FTN theorems (`stage < 6`) that force the isolated photon:
   reflect ftn_metric_rigid   from FTN_Continuous_Rigidity.rigid_g0_eq_1
   reflect ftn_compass_slab   from FTN_Hurwitz_4D_Spine.s3_compass_lower_slab
   reflect ftn_su2_unitary    from FTN_Polarized_Continuum_Pinch.su2_unitary_boundary_zero
@@ -251,27 +264,29 @@ theory Rung1_Photon_From_FTN (stage 5) {
   reflect ftn_nno_rigid      from FTN_Synthesis.nno_unique_up_to_unique_iso
   reflect ftn_master         from FTN_Synthesis.ftn_theorem
 
-  # Lift all 6 core isolated-photon theorems into `U(0)`:
-  let PhotonCore_U0 : U(0) =
+  # Lift FTN unitary boundary + all 6 core Stage-5 isolated-photon theorems into `U(5)`:
+  let PhotonCore_U5 : U(5) =
+    Pair(cad_prop("FTN_Polarized_Continuum_Pinch.su2_unitary_boundary_zero"),
     Pair(cad_prop("Rung1_Photon_UnitaryBoundary.s3_gap_exact_defect"),
     Pair(cad_prop("Rung1_Photon_UnitaryBoundary.pure_photon_zero_disp"),
     Pair(cad_prop("Rung1_Photon_SpinAndTwoHelicities.parseval_3d_exact"),
     Pair(cad_prop("Rung1_Photon_MaxwellNullField.em_dominant_energy_exact"),
     Pair(cad_prop("Rung1_Photon_MaxwellNullField.maxwell_null_dispersion"),
-         cad_prop("Rung1_Photon_QuantumStatistics.single_photon_g2_zero"))))));
+         cad_prop("Rung1_Photon_QuantumStatistics.single_photon_g2_zero")))))));
 
-  thm photon_core_witness : PhotonCore_U0 =
-    dpair(cad_wit("Rung1_Photon_UnitaryBoundary.s3_gap_exact_defect"),
-      dpair(cad_wit("Rung1_Photon_UnitaryBoundary.pure_photon_zero_disp"),
-        dpair(cad_wit("Rung1_Photon_SpinAndTwoHelicities.parseval_3d_exact"),
-          dpair(cad_wit("Rung1_Photon_MaxwellNullField.em_dominant_energy_exact"),
-            dpair(cad_wit("Rung1_Photon_MaxwellNullField.maxwell_null_dispersion"),
-                  cad_wit("Rung1_Photon_QuantumStatistics.single_photon_g2_zero"))))));
+  thm photon_core_witness : PhotonCore_U5 =
+    dpair(cad_wit("FTN_Polarized_Continuum_Pinch.su2_unitary_boundary_zero"),
+      dpair(cad_wit("Rung1_Photon_UnitaryBoundary.s3_gap_exact_defect"),
+        dpair(cad_wit("Rung1_Photon_UnitaryBoundary.pure_photon_zero_disp"),
+          dpair(cad_wit("Rung1_Photon_SpinAndTwoHelicities.parseval_3d_exact"),
+            dpair(cad_wit("Rung1_Photon_MaxwellNullField.em_dominant_energy_exact"),
+              dpair(cad_wit("Rung1_Photon_MaxwellNullField.maxwell_null_dispersion"),
+                    cad_wit("Rung1_Photon_QuantumStatistics.single_photon_g2_zero")))))));
 
-  # Unified Stage-5 Rung 1 Isolated Photon Theorem:
-  thm rung1_photon_theorem : Pair(U(5), PhotonCore_U0) =
+  # Unified Stage-6 Rung 1 Isolated Photon Theorem (strictly above FTN Stage 4):
+  thm rung1_photon_theorem : Pair(U(5), PhotonCore_U5) =
     dpair(U(4), photon_core_witness);
 
-  # Negative soundness probe: Stage 5 cannot self-reflect!
-  probe_lob lob_stage5_self_blocked from Rung1_Photon_From_FTN.rung1_photon_theorem
+  # Negative soundness probe: Stage 6 cannot self-reflect!
+  probe_lob lob_stage6_self_blocked from Rung1_Photon_From_FTN.rung1_photon_theorem
 }
