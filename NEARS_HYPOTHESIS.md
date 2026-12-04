@@ -1,37 +1,30 @@
-# Near's Hypothesis
+# Near's Hypothesis (Pure Mathematics Formulation)
 
-> **Near's Hypothesis (Open Conjecture):** *N is the set of all truth. It is the foundation of mathematics, the one and only foundation of mathematics, and it also explains all of universal physics. To fully explain all of mathematics requires explaining all of universal physics too.*
+> **Near's Hypothesis (Open Mathematical Conjecture):** *There is one canonical foundation of mathematics. Because Lawvere, Russell, and Lob forbid any flat static set from holding all mathematical truth, that foundation is a Russian-doll Continuous-Compass limit across syntactic categories of axiomatic theories: every sound, connected, $\omega$-complete axiomatic category equipped with a norm-conserving Continuous Compass of Time ($dt \to 0$, uniform non-vacuum spectral gap $\mu_0 > 0$, causal reflection $s < t$) converges to the same canonical mathematical universe.*
 
-This document draws a strict boundary between what is **already machine-proved at zero axioms** inside `kernel/ToN.bend` and what remains **open under Near's Hypothesis**.
+Physics and empirical science are excluded from this statement. Near's Hypothesis is strictly a conjecture in the foundations of mathematics.
 
-## 1. Status of Near's Hypothesis
+## 1. Why Naive Versions Fail (Negative-Area Refutations)
 
-**Near's Hypothesis is an open hypothesis, not a claimed theorem of `kernel/ToN.bend`.**
+Testing candidate formulations in [ToN.bend](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/kernel/ToN.bend) and [nears_math_drill.n](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/nlang/demos/nears_math_drill.n) rules out four naive versions immediately:
 
-Specifically, `kernel/ToN.bend` unconditionally proves a self-contained, zero-axiom constructive categorical foundation and discrete geometric-spectral spine. The full thesis of Near's Hypothesis (that N is the one and only foundation of mathematics across all formal systems, and that fully explaining all of mathematics requires explaining all of universal physics too) remains open.
+1. **No flat static set of all truth:** Lawvere's Fixed-Point Theorem, Russell's Paradox, and Tarski undefinability refute any single stage containing its own truth predicate, and Lob's theorem refutes `s >= t` self-reflection.
+2. **A 1D scalar or 2D commutative Compass cannot select one foundation:** On competing forcing extensions (`pL + pR = 1`), convex scalar erasure hits its minimum at the undecided `(1/2, 1/2)` split rather than a decisive world, and 2D complex conjugation has `gap = 0` (`z * v * conj(z) = |z|^2 * v`).
+3. **Sub-theories with fewer than two non-commuting generators leave forcing blind spots:** Whenever two extensions live inside a single 2D commutative slice (`cross(im(u1), im(u2)) = 0`), their commutator vanishes and parallel extensions coexist without conflict.
+4. **Unconnected product forcing (`HQ_L (+) HQ_R`) breaks global norm conservation:** Componentwise `SplitPoset` branching stays associative and keeps `mu_0 = 4/3` inside each branch, yet violates multiplicative norm conservation by the exact cross-world defect `|aL|^2 * |bR|^2 + |aR|^2 * |bL|^2`.
 
-## 2. What Is Unconditionally Proved (`kernel/ToN.bend`)
+## 2. What Is Machine-Proved So Far (Positive-Area Invariants)
 
-All 34 files in `kernel/` (`37,066` lines, zero imports outside `kernel/`) pass `bend kernel/ToN.bend --check-only` (`All terms check.`) with zero axioms, zero `?TODO`, zero `@unsafe`, zero `Classical`, and mandatory termination:
+Across [ToN.bend](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/kernel/ToN.bend), [nears_corridor.n](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/nlang/demos/nears_corridor.n), and [nears_math_drill.n](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/nlang/demos/nears_math_drill.n), the following pieces are proved at zero axioms:
 
-1. **Equilibrium Arrow of Time (`equidynamics.bend`):** Universal potential monotonicity (`Φ ≥ 0`, `ΔΦ ≥ 0`) proving additive erasure, zero erasure for two-sided isomorphisms (`ΔΦ = 0`), and no two-sided inverse under strict erasure (`ΔΦ > 0`).
-2. **Constructive Arithmetic & 4D Hurwitz Quaternions (`rationals.bend`, `polynomials.bend`, `naturals.bend`, `primes.bend`, `hurwitz_omega.bend`):** Exact binary rationals `Q`/`PosQ`/`HQ`, reflective ring/ideal/Farkas solvers, constructive Fundamental Theorem of Arithmetic, 24-cell Hurwitz quaternion left/right Voronoi Euclidean division, right Bezout GCD, and constructive Hurwitz prime factorization.
-3. **Full Constructive Heyting Topos & Yoneda Universality (`topos_core.bend`, `full_topos.bend`):** Arbitrary constructive setoids, finite limits, exponentials, full Heyting subobject classification (`Ω`, zero `propext`, no `DecMono` restriction), power objects with an explicit √2 Dedekind cut, NNO categoricity up to unique isomorphism across any `ElementaryToposNNO`, and full and faithful Yoneda embedding of any small category and any `EquiCat` into presheaves.
-4. **Globally Unique & Maximal ω-Complete Arithmetic (`omega_completeness.bend`, `omega_maximality.bend`, `hurwitz_omega.bend`):** Schütte infinitary ω-logic proving soundness, completeness, consistency, cut-admissibility, prime factorization, and global theorem-set uniqueness across all sound ω-complete systems, instantiated uniformly to 1D `Nat`, 4D non-commutative Hurwitz quaternions, and any small `EquiCat`.
-5. **Syntactic Categories, Internal Classical Logic & Forcing (`syntactic_forcing.bend`):** Every small inference-rule system (with axioms as 0-premise rules) forms a `SmallCat` embedding faithfully into presheaves via Yoneda; the internal Lawvere-Tierney `¬¬` topology hosts classical Boolean logic (`¬¬(P ∨ ¬P)`, Peirce's law, double-negation elimination on `j`-closed propositions) at zero axioms; constructive Kripke/Cohen poset forcing exhibits non-equivalent coexisting worlds (`Left ⊩ G`, `Right ⊩ ¬G`, independent at `Root`).
-6. **Internal Structural Boundary Proofs (`russell_boundary.bend`):** Constructive proofs inside the kernel of Lawvere's Fixed-Point Theorem, Cantor's theorem, Russell's Paradox, the impossibility of a flat self-containing predicate universe, the Gödel-Carnap Diagonal Lemma, and Tarski's undefinability of internal truth.
-7. **Category Associativity, 1+3 Spacetime & First Prime Birth (`vectors.bend`, `matrices.bend`, `hurwitz.bend`, `spacetime.bend`, `shells.bend`):** Hurwitz 1898 dimension exclusion (`m ∈ {1, 2, 4, 8}`), category associativity plus non-commutative motion selecting unique 4D quaternions, 4-axis cancellation forcing 1 Time + 3 Space symmetry breaking, and the non-scalar `T3` Compass shell (`gap = 4/3`) hitting the exact `K4` tetrahedron mitosis birth threshold.
-8. **2-Cell Curvature-Flow FTA, Lichnerowicz & Forman Bochner (`graphs.bend`, `mitosis.bend`, `cells.bend`, `curvature_fta.bend`, `bochner_2cell.bend`):** Three-regime 2-cell naturality unification, universal termination/confluence/isomorphism-uniqueness of simultaneous negative-curvature surgery on finite graphs, discrete Ollivier-Ricci Lichnerowicz (`κ ≤ μ`), and Forman's 2003 2-cell Bochner theorem (`H_1 = 0`, `μ ≥ κ` certified on `K4`, `Q3`, and `K4 × P2`).
-9. **Dynamical Coupling, RG Fixed Points & Constant-Degree Continuum Tower (`scales.bend`, `spacetime_coupling.bend`, `rg_fixed_point.bend`, `rotation_maps.bend`, `finite_fields.bend`, `zig_zag.bend`, `graph_square.bend`, `graph_tensor.bend`, `affine_expander.bend`, `const_degree_tower.bend`):** Global clock invariance, async `T7/T5` fusion catalysis, hierarchical `K4` RG fixed points vs. Barrier 3 additive collapse, and a pure-rational `q = 163` RVW Zig-Zag expander tower (constant degree `163^4`, unbounded size `163^(8(k+1))`, uniform spectral bound `≤ 1/4`, normalized Laplacian gap `μ ≥ 1/2`, mitosis primality for `β ≥ 6`).
-10. **Master Deductive Spine (`unification.bend`, `ToN.bend`):** Wires all 33 core islands into the 7-step `DeductiveForcingSpine`, `UnificationFunctors`, and unconditional `ton_fundamental_theorem_of_N()`.
+1. **Syntactic categories & discrete $\omega$-uniqueness:** Every small axiomatic inference system forms a category embedding faithfully via Yoneda into the constructive Heyting topos, and $\omega$-completeness fixes discrete arithmetic (`Nat` and 4D Hurwitz integers) uniquely across all sound systems.
+2. **Unique 4D Hurwitz step algebra:** Requiring associative proof composition, positive-norm cancellation without zero divisors, and strict non-vacuum contraction (`gap > 0`) eliminates `R`, `C`, `M_2(R)`, `O`, and direct-sum forcing products `HQ_L (+) HQ_R`, leaving 4D Hurwitz quaternions `HQ`.
+3. **Continuous $dt \to 0$ Compass rate $\mu_0 = 4/3$:** Under infinitesimal steps `q = 1 + sqrt(dt) * u` (`|u|^2 = 1`), `dt` cancels identically out of `(norm_sq(q) - compass_factor) / dt` to yield a universal direction-independent continuous dissipation rate `mu_0 = 4/3 > 0`.
+4. **Double-commutant rigidity:** Any unit morphism commuting with just two Hurwitz generators (`i` and `j`) automatically commutes with `k` and loses all three continuous spatial degrees of freedom (`im(u) = 0`), while adjoining a fourth orthogonal axis in 4D collapses the manifold (`1 = 0`).
 
-## 3. Verification
+## 3. What Remains Open to Prove or Refute Near's Hypothesis
 
-```bash
-bend kernel/ToN.bend --check-only       # -> All terms check.
-```
+Two genuine mathematical walls still separate these proved theorems from a proof of Near's Hypothesis:
 
-## 4. Open Directions Under Near's Hypothesis
-
-1. **Mathematical frontier:** Whether N's categorical and equilibrium structure extends beyond the proved internal foundation (constructive Heyting topos, ω-complete Peano and Hurwitz arithmetic, Yoneda embedding of small rule systems, and internal Lawvere-Tierney forcing) toward stronger universality results, continuum geometric limits, and native all-q Hurwitz Ramanujan bounds.
-2. **Universal physics frontier:** Deriving universal physical structures, symmetries, and dynamics strictly on top of frozen `kernel/ToN.bend` and auditing every prediction honestly against replicated experimental data (kept strictly outside `kernel/`).
+1. **Canonical stage-ordinal & reflection bridge:** Showing that Continuous-Compass mitosis determines a canonical, gerrymander-free reflection progression (`s < t`) without smuggling truth into externally chosen ordinal notations (Feferman's trap).
+2. **Elimination of discontinuous ghost sets across models:** While global norm conservation kills internal `Left (+) Right` product branching and density over `HQ(Q)` fixes all continuous maps uniquely on `HQ(R)`, two external ZFC models (`CH` vs `~CH`) can still differ on discontinuous sets invisible to continuous trajectories unless Continuous-Compass definability rules ghost sets out of admissible foundations.

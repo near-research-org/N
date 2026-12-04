@@ -93,3 +93,8 @@ def m2_o2_shell(m, v) =
   + m2_o2_term(quat(-1,0,0,1), m, v) + m2_o2_term(quat(-1,0,0,-1), m, v)
   + m2_o2_term(quat(0,1,1,0), m, v) + m2_o2_term(quat(0,1,-1,0), m, v)
   + m2_o2_term(quat(0,-1,1,0), m, v) + m2_o2_term(quat(0,-1,-1,0), m, v)
+
+# --- 5. Direct-Sum Product Category `HQ_L (+) HQ_R` (Two-World Forcing Multiverse) ---
+def prod_mul_l(aL, aR, bL, bR) = aL * bL
+def prod_mul_r(aL, aR, bL, bR) = aR * bR
+def prod_norm_sq(aL, aR)       = norm_sq(aL) + norm_sq(aR)
