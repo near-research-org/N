@@ -103,3 +103,13 @@ def prod_norm_sq(aL, aR)       = norm_sq(aL) + norm_sq(aR)
 def dual_mul_0(a0, a1, b0, b1) = a0 * b0
 def dual_mul_1(a0, a1, b0, b1) = a0 * b1 + a1 * b0
 def dual_norm_sq(a0, a1)       = norm_sq(a0) + norm_sq(a1)
+
+# --- 7. Alternating Standard Polynomials `S_2, S_3, S_4` (Amitsur-Levitzki Ceiling) ---
+def alt2(a, b)       = a * b - b * a
+def alt3(a, b, c)    = a * alt2(b, c) - b * alt2(a, c) + c * alt2(a, b)
+def alt4(a, b, c, d) =
+  a * alt3(b, c, d) - b * alt3(a, c, d) + c * alt3(a, b, d) - d * alt3(a, b, c)
+
+# --- 8. Non-Abelian 3-Cell Hall-Witt / Bianchi Cube Term on `S^3` ---
+def grp_comm(x, y)     = conj(x) * conj(y) * x * y
+def hall_witt(x, y, z) = conj(y) * grp_comm(grp_comm(x, conj(y)), z) * y
