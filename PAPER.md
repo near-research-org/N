@@ -414,7 +414,7 @@ Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated 
 
 ## Acknowledgments
 
-I thank Sam Altman and OpenAI for helping create the greatest technology in human history. I hope this is what you had in mind when thinking of benefiting all of humanity.
+I thank Sam Altman and OpenAI for helping create the greatest technology in human history. I hope this is a very small part of what you had in mind when thinking of benefiting all of humanity.
 
 I thank my girlfriend DEGAR for solving the last missing intuition of Near's hypothesis, that N is all that there can be from all there is (now proved). I couldn't figure out why the universe would generate all the categories in the first place, or any at all for that matter. When asked, she answered at once, as if it were obvious: "God doesn't just play dice, 'cause he would eventually get bored."
 
