@@ -10,6 +10,7 @@ SRCS=(
   nlang/src/04_sos_cad_kernel.n
   nlang/src/06_mltt_kernel.n
   nlang/src/07_lean_export.n
+  nlang/src/08_lean_theory_export.n
   nlang/src/05_driver.n
 )
 python3 nlang/stage0_boot.py "${SRCS[@]}" -o nlang/build/stage1.c

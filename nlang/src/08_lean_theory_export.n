@@ -1,0 +1,1813 @@
+# ============================================================================
+# Self-Hosted N Compiler & Prover -- Part 8:
+# Standalone No-Prelude, No-Mathlib, Literal Zero-Axiom Lean 4.34.1
+# MLTT Theory Exporter (`nlang/src/08_lean_theory_export.n`)
+#
+# Exports all `theory` blocks (`TopTheory` items: `ThDef`, `ThThm`,
+# `ThParadox`, `ThReflect`) into a standalone Lean 4.34.1 module starting with
+# `prelude` at line 1 (ZERO `import`, ZERO `Init`, ZERO Mathlib, ZERO axioms,
+# ZERO `sorry`) where every base type (`NEmpty`, `NUnit`, `NBool`, `NNat`,
+# `NSum`, `NSig`, `NEq`, `NULift`, `NStaged`, `NPropWitness`) is defined from
+# scratch as raw `inductive` declarations.
+# ============================================================================
+
+fn lt_join_range(parts, lo, hi, sep) {
+  let cnt = hi - lo;
+  if (cnt <= 0) { return ""; }
+  if (cnt == 1) { return vec_get(parts, lo); }
+  let mid = lo + (cnt / 2);
+  let left = lt_join_range(parts, lo, mid, sep);
+  let right = lt_join_range(parts, mid, hi, sep);
+  if (sep == "") { return left + right; }
+  return left + sep + right;
+}
+
+fn lt_join_lines(lines) {
+  return lt_join_range(lines, 0, vec_len(lines), "\n");
+}
+
+fn lt_str_contains_byte(s, b) {
+  let i = 0;
+  let n = str_len(s);
+  while (i < n) {
+    if (str_byte_at(s, i) == b) { return true; }
+    i = i + 1;
+  }
+  return false;
+}
+
+fn lt_str_find_byte(s, b) {
+  let i = 0;
+  let n = str_len(s);
+  while (i < n) {
+    if (str_byte_at(s, i) == b) { return i; }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn lt_sanitize_ident_chars(s) {
+  let out = "";
+  let i = 0;
+  let n = str_len(s);
+  while (i < n) {
+    let b = str_byte_at(s, i);
+    if (b == 36) {
+      out = out + "_d_";
+    } else if (b == 46) {
+      out = out + "__";
+    } else {
+      out = out + str_from_byte(b);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn lt_is_lean_kw(w) {
+  if (w == "fun" || w == "let" || w == "in" || w == "if" || w == "then" || w == "else") { return true; }
+  if (w == "match" || w == "with" || w == "where" || w == "def" || w == "theorem") { return true; }
+  if (w == "inductive" || w == "structure" || w == "namespace" || w == "end" || w == "open") { return true; }
+  if (w == "section" || w == "variable" || w == "universe" || w == "axiom" || w == "constant") { return true; }
+  if (w == "import" || w == "prelude" || w == "private" || w == "protected" || w == "noncomputable") { return true; }
+  if (w == "partial" || w == "unsafe" || w == "by" || w == "do" || w == "for" || w == "return") { return true; }
+  if (w == "mut" || w == "have" || w == "show" || w == "from" || w == "at" || w == "as" || w == "of") { return true; }
+  if (w == "rec" || w == "set_option" || w == "Prop" || w == "Type" || w == "Sort") { return true; }
+  if (w == "attribute" || w == "deriving" || w == "instance" || w == "class" || w == "abbrev") { return true; }
+  if (w == "opaque" || w == "example" || w == "macro" || w == "syntax" || w == "elab") { return true; }
+  if (w == "mutual" || w == "nomatch" || w == "nofun" || w == "calc" || w == "try") { return true; }
+  if (w == "unless" || w == "while" || w == "break" || w == "continue" || w == "repeat") { return true; }
+  if (w == "exists" || w == "forall" || w == "extends" || w == "export" || w == "renaming") { return true; }
+  if (w == "lcErased" || w == "lcAny" || w == "lcVoid") { return true; }
+  if (w == "NEmpty" || w == "NUnit" || w == "NBool" || w == "NNat" || w == "NSum" || w == "NSig") { return true; }
+  if (w == "NEq" || w == "NULift" || w == "NNatLe" || w == "NNatLt" || w == "NStaged") { return true; }
+  if (w == "NPropWitness" || w == "NMLTT" || w == "NCadLink") { return true; }
+  return false;
+}
+
+fn lt_lean_ident(w) {
+  let clean = lt_sanitize_ident_chars(w);
+  if (lt_is_lean_kw(clean)) { return "v_" + clean; }
+  return clean;
+}
+
+fn lt_lean_var(name) {
+  let dot = lt_str_find_byte(name, 46);
+  if (dot >= 0) {
+    let ns = str_slice(name, 0, dot);
+    let nm = str_slice(name, dot + 1, str_len(name));
+    return lt_lean_ident(ns) + "." + lt_lean_ident(nm);
+  }
+  return lt_lean_ident(name);
+}
+
+fn lt_vec_contains_str(v, s) {
+  let i = 0;
+  let n = vec_len(v);
+  while (i < n) {
+    if (vec_get(v, i) == s) { return true; }
+    i = i + 1;
+  }
+  return false;
+}
+
+fn lt_vec_push_clone(v, x) {
+  let nv = vec_clone(v);
+  vec_push(nv, x);
+  return nv;
+}
+
+fn lt_alloc_local(base, lenv, cnt) {
+  let cand = base;
+  if (cand == "" || cand == "_") { cand = "x"; }
+  let clean = lt_sanitize_ident_chars(cand);
+  if (lt_is_lean_kw(clean)) { clean = "v_" + clean; }
+  if (!lt_vec_contains_str(lenv, clean)) {
+    return clean;
+  }
+  let id = vec_get(cnt, 0);
+  vec_set(cnt, 0, id + 1);
+  let suff = clean + "_" + int_to_str(id);
+  while (lt_vec_contains_str(lenv, suff)) {
+    id = vec_get(cnt, 0);
+    vec_set(cnt, 0, id + 1);
+    suff = clean + "_" + int_to_str(id);
+  }
+  return suff;
+}
+
+fn lt_nnat_lit(k) {
+  if (k <= 0) { return "NNat.zero"; }
+  let s = "NNat.zero";
+  let i = 0;
+  while (i < k) {
+    s = "(NNat.succ " + s + ")";
+    i = i + 1;
+  }
+  return s;
+}
+
+fn lt_nnat_lt_proof(s, t) {
+  # Proves NNatLt s t := NNatLe (s + 1) t, assuming s < t.
+  let lo = s + 1;
+  if (lo == t) {
+    return "(NNatLe.refl " + lt_nnat_lit(t) + ")";
+  }
+  return "(NNatLe.step " + lt_nnat_lit(lo) + " " + lt_nnat_lit(t - 1) + " " + lt_nnat_lt_proof(s, t - 1) + ")";
+}
+
+# --- Standalone No-Prelude, Zero-Axiom Lean 4.34.1 MLTT Core ---
+fn lt_lean_noprelude_header_mode(spec_path, embedded) {
+  let p = vec_new();
+  if (!embedded) {
+    vec_push(p, "prelude");
+    vec_push(p, "");
+    vec_push(p, "/-");
+    vec_push(p, "  Standalone NO-PRELUDE, NO-MATHLIB, LITERAL ZERO-AXIOM Lean 4.34.1 MLTT Proof");
+    vec_push(p, "  Generated directly by Self-Hosted N (`nc` / `08_lean_theory_export.n`)");
+    vec_push(p, "  Source: " + spec_path);
+    vec_push(p, "  Verify: lean <this_file.lean>");
+    vec_push(p, "-/");
+    vec_push(p, "");
+    vec_push(p, "set_option linter.unusedVariables false");
+    vec_push(p, "");
+    vec_push(p, "/-- Empty inductive markers required by Lean 4's LCNF compiler in `prelude` mode (zero axioms). -/");
+    vec_push(p, "inductive lcErased : Type where");
+    vec_push(p, "inductive lcAny : Type where");
+    vec_push(p, "inductive lcVoid : Type where");
+    vec_push(p, "");
+  } else {
+    vec_push(p, "/- ============================================================================");
+    vec_push(p, "   Zero-Axiom Martin-Lof Dependent Type Theory & Cumulative Universe Stack (`NMLTT`)");
+    vec_push(p, "   Linked directly to the verified continuous `space` theorems above via `NPropLift`.");
+    vec_push(p, "   ============================================================================ -/");
+    vec_push(p, "");
+  }
+  vec_push(p, "noncomputable section");
+  vec_push(p, "");
+  vec_push(p, "/-! ## 1. Raw Zero-Axiom Martin-Lof Base Inductive Types -/");
+  vec_push(p, "");
+  vec_push(p, "inductive NPropLift.{mu} (P : Prop) : Type mu where");
+  vec_push(p, "  | mk (proof : P) : NPropLift P");
+  vec_push(p, "");
+  vec_push(p, "inductive NEmpty : Type 0 where");
+  vec_push(p, "");
+  vec_push(p, "inductive NUnit : Type 0 where");
+  vec_push(p, "  | tt : NUnit");
+  vec_push(p, "");
+  vec_push(p, "inductive NBool : Type 0 where");
+  vec_push(p, "  | btrue : NBool");
+  vec_push(p, "  | bfalse : NBool");
+  vec_push(p, "");
+  vec_push(p, "inductive NNat : Type 0 where");
+  vec_push(p, "  | zero : NNat");
+  vec_push(p, "  | succ : NNat -> NNat");
+  vec_push(p, "");
+  vec_push(p, "inductive NSum.{mu, mv} (A : Type mu) (B : Type mv) : Type (max mu mv) where");
+  vec_push(p, "  | inl (a : A) : NSum A B");
+  vec_push(p, "  | inr (b : B) : NSum A B");
+  vec_push(p, "");
+  vec_push(p, "inductive NSig.{mu, mv} (A : Type mu) (B : A -> Type mv) : Type (max mu mv) where");
+  vec_push(p, "  | mk (fst : A) (snd : B fst) : NSig A B");
+  vec_push(p, "");
+  vec_push(p, "inductive NEq.{mu} (A : Type mu) (a : A) : A -> Type mu where");
+  vec_push(p, "  | refl : NEq A a a");
+  vec_push(p, "");
+  vec_push(p, "inductive NULift.{mu, mv} (A : Type mu) : Type (max mu mv) where");
+  vec_push(p, "  | up (down : A) : NULift A");
+  vec_push(p, "");
+  vec_push(p, "inductive NNatLe : NNat -> NNat -> Type 0 where");
+  vec_push(p, "  | refl (n : NNat) : NNatLe n n");
+  vec_push(p, "  | step (n m : NNat) (h : NNatLe n m) : NNatLe n (NNat.succ m)");
+  vec_push(p, "");
+  vec_push(p, "def NNatLt (s t : NNat) : Type 0 := NNatLe (NNat.succ s) t");
+  vec_push(p, "");
+  vec_push(p, "inductive NStaged.{mu} (stage : NNat) (P : Type mu) : Type mu where");
+  vec_push(p, "  | mk (proof : P) : NStaged stage P");
+  vec_push(p, "");
+  vec_push(p, "def NStaged.proof.{mu} {stage : NNat} {P : Type mu} (s : NStaged stage P) : P :=");
+  vec_push(p, "  NStaged.rec (motive := fun _ => P) (fun p => p) s");
+  vec_push(p, "");
+  vec_push(p, "def NStaged.reflect.{mu} {s t : NNat} {P : Type mu} (_hlt : NNatLt s t) (h : NStaged s P) : NStaged t P :=");
+  vec_push(p, "  NStaged.rec (motive := fun _ => NStaged t P) (fun p => NStaged.mk p) h");
+  vec_push(p, "");
+  vec_push(p, "inductive NPropWitness.{mu, mv} (P : Sort mu) (w : P) : Type mv where");
+  vec_push(p, "  | witness : NPropWitness P w");
+  vec_push(p, "");
+  vec_push(p, "/-! ## 2. Total Structural Eliminators (`NMLTT`) -/");
+  vec_push(p, "");
+  vec_push(p, "namespace NMLTT");
+  vec_push(p, "");
+  vec_push(p, "def fst.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : NSig A B) : A :=");
+  vec_push(p, "  NSig.rec (motive := fun _ => A) (fun a _ => a) p");
+  vec_push(p, "");
+  vec_push(p, "def snd.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : NSig A B) : B (fst p) :=");
+  vec_push(p, "  NSig.rec (motive := fun q => B (fst q)) (fun _ b => b) p");
+  vec_push(p, "");
+  vec_push(p, "def empty_elim.{mu} (C : Type mu) (e : NEmpty) : C :=");
+  vec_push(p, "  NEmpty.rec (motive := fun _ => C) e");
+  vec_push(p, "");
+  vec_push(p, "def unit_ind.{mu} (motive : NUnit -> Type mu) (s : NUnit) (bc : motive NUnit.tt) : motive s :=");
+  vec_push(p, "  NUnit.rec (motive := motive) bc s");
+  vec_push(p, "");
+  vec_push(p, "def bool_ind.{mu} (motive : NBool -> Type mu) (s : NBool) (tc : motive NBool.btrue) (fc : motive NBool.bfalse) : motive s :=");
+  vec_push(p, "  NBool.rec (motive := motive) tc fc s");
+  vec_push(p, "");
+  vec_push(p, "def nat_ind.{mu} (motive : NNat -> Type mu) (s : NNat) (zc : motive NNat.zero) (sc : (k : NNat) -> motive k -> motive (NNat.succ k)) : motive s :=");
+  vec_push(p, "  NNat.rec (motive := motive) zc sc s");
+  vec_push(p, "");
+  vec_push(p, "def sum_ind.{mu, mv, mw} {A : Type mu} {B : Type mv} (motive : NSum A B -> Type mw) (s : NSum A B)");
+  vec_push(p, "    (lf : (a : A) -> motive (NSum.inl a)) (rf : (b : B) -> motive (NSum.inr b)) : motive s :=");
+  vec_push(p, "  NSum.rec (motive := motive) lf rf s");
+  vec_push(p, "");
+  vec_push(p, "def eq_ind.{mu, mv} (A : Type mu) (x : A) (motive : (y : A) -> NEq A x y -> Type mv)");
+  vec_push(p, "    (base : motive x (@NEq.refl A x)) (y : A) (pf : NEq A x y) : motive y pf :=");
+  vec_push(p, "  NEq.rec (motive := motive) base pf");
+  vec_push(p, "");
+  vec_push(p, "end NMLTT");
+  vec_push(p, "");
+  return p;
+}
+
+# --- Lexical Scope Qualification Pass (eliminates cross-theory shadowing bugs) ---
+fn lt_qualify_term(t, scope_map, bound_vec) {
+  match (t) {
+    TVar(name) => {
+      if (!lt_vec_contains_str(bound_vec, name) && map_has(scope_map, name)) {
+        return TVar(map_get(scope_map, name));
+      }
+      return t;
+    }
+    TUniv(_) => { return t; }
+    TPi(x, dom, cod) => {
+      let d2 = lt_qualify_term(dom, scope_map, bound_vec);
+      let bv2 = bound_vec;
+      if (x != "_") { bv2 = lt_vec_push_clone(bound_vec, x); }
+      return TPi(x, d2, lt_qualify_term(cod, scope_map, bv2));
+    }
+    TLam(x, dom, body) => {
+      let d2 = lt_qualify_term(dom, scope_map, bound_vec);
+      let bv2 = bound_vec;
+      if (x != "_") { bv2 = lt_vec_push_clone(bound_vec, x); }
+      return TLam(x, d2, lt_qualify_term(body, scope_map, bv2));
+    }
+    TLamC(x, body) => {
+      let bv2 = bound_vec;
+      if (x != "_") { bv2 = lt_vec_push_clone(bound_vec, x); }
+      return TLamC(x, lt_qualify_term(body, scope_map, bv2));
+    }
+    TApp(f, a) => {
+      return TApp(lt_qualify_term(f, scope_map, bound_vec), lt_qualify_term(a, scope_map, bound_vec));
+    }
+    TSig(x, dom, cod) => {
+      let d2 = lt_qualify_term(dom, scope_map, bound_vec);
+      let bv2 = bound_vec;
+      if (x != "_") { bv2 = lt_vec_push_clone(bound_vec, x); }
+      return TSig(x, d2, lt_qualify_term(cod, scope_map, bv2));
+    }
+    TDpair(a, b, s) => {
+      return TDpair(
+        lt_qualify_term(a, scope_map, bound_vec),
+        lt_qualify_term(b, scope_map, bound_vec),
+        lt_qualify_term(s, scope_map, bound_vec)
+      );
+    }
+    TDpairC(a, b) => {
+      return TDpairC(lt_qualify_term(a, scope_map, bound_vec), lt_qualify_term(b, scope_map, bound_vec));
+    }
+    TFst(p) => { return TFst(lt_qualify_term(p, scope_map, bound_vec)); }
+    TSnd(p) => { return TSnd(lt_qualify_term(p, scope_map, bound_vec)); }
+    TSum(a, b) => {
+      return TSum(lt_qualify_term(a, scope_map, bound_vec), lt_qualify_term(b, scope_map, bound_vec));
+    }
+    TInl(a, s) => {
+      return TInl(lt_qualify_term(a, scope_map, bound_vec), lt_qualify_term(s, scope_map, bound_vec));
+    }
+    TInlC(a) => { return TInlC(lt_qualify_term(a, scope_map, bound_vec)); }
+    TInr(b, s) => {
+      return TInr(lt_qualify_term(b, scope_map, bound_vec), lt_qualify_term(s, scope_map, bound_vec));
+    }
+    TInrC(b) => { return TInrC(lt_qualify_term(b, scope_map, bound_vec)); }
+    TSumInd(m, s, lf, rf) => {
+      return TSumInd(
+        lt_qualify_term(m, scope_map, bound_vec),
+        lt_qualify_term(s, scope_map, bound_vec),
+        lt_qualify_term(lf, scope_map, bound_vec),
+        lt_qualify_term(rf, scope_map, bound_vec)
+      );
+    }
+    TEq(ty, l, r) => {
+      return TEq(
+        lt_qualify_term(ty, scope_map, bound_vec),
+        lt_qualify_term(l, scope_map, bound_vec),
+        lt_qualify_term(r, scope_map, bound_vec)
+      );
+    }
+    TRefl(ty, x) => {
+      return TRefl(lt_qualify_term(ty, scope_map, bound_vec), lt_qualify_term(x, scope_map, bound_vec));
+    }
+    TReflC => { return t; }
+    TReflC1(x) => { return TReflC1(lt_qualify_term(x, scope_map, bound_vec)); }
+    TEqInd(ty, x, m, b, y, pf) => {
+      return TEqInd(
+        lt_qualify_term(ty, scope_map, bound_vec),
+        lt_qualify_term(x, scope_map, bound_vec),
+        lt_qualify_term(m, scope_map, bound_vec),
+        lt_qualify_term(b, scope_map, bound_vec),
+        lt_qualify_term(y, scope_map, bound_vec),
+        lt_qualify_term(pf, scope_map, bound_vec)
+      );
+    }
+    TEmpty => { return t; }
+    TEmptyElim(ty, e) => {
+      return TEmptyElim(lt_qualify_term(ty, scope_map, bound_vec), lt_qualify_term(e, scope_map, bound_vec));
+    }
+    TEmptyElimC(e) => { return TEmptyElimC(lt_qualify_term(e, scope_map, bound_vec)); }
+    TUnit => { return t; }
+    TTt => { return t; }
+    TUnitInd(m, s, bc) => {
+      return TUnitInd(
+        lt_qualify_term(m, scope_map, bound_vec),
+        lt_qualify_term(s, scope_map, bound_vec),
+        lt_qualify_term(bc, scope_map, bound_vec)
+      );
+    }
+    TBool => { return t; }
+    TBTrue => { return t; }
+    TBFalse => { return t; }
+    TBoolInd(m, s, tc, fc) => {
+      return TBoolInd(
+        lt_qualify_term(m, scope_map, bound_vec),
+        lt_qualify_term(s, scope_map, bound_vec),
+        lt_qualify_term(tc, scope_map, bound_vec),
+        lt_qualify_term(fc, scope_map, bound_vec)
+      );
+    }
+    TNat => { return t; }
+    TZero => { return t; }
+    TSucc(n) => { return TSucc(lt_qualify_term(n, scope_map, bound_vec)); }
+    TNatInd(m, s, zc, sc) => {
+      return TNatInd(
+        lt_qualify_term(m, scope_map, bound_vec),
+        lt_qualify_term(s, scope_map, bound_vec),
+        lt_qualify_term(zc, scope_map, bound_vec),
+        lt_qualify_term(sc, scope_map, bound_vec)
+      );
+    }
+    TCadProp(_) => { return t; }
+    TCadWit(_) => { return t; }
+    TLet(x, val_t, body) => {
+      let v2 = lt_qualify_term(val_t, scope_map, bound_vec);
+      let bv2 = bound_vec;
+      if (x != "_") { bv2 = lt_vec_push_clone(bound_vec, x); }
+      return TLet(x, v2, lt_qualify_term(body, scope_map, bv2));
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let ty2 = lt_qualify_term(ty_t, scope_map, bound_vec);
+      let v2 = lt_qualify_term(val_t, scope_map, bound_vec);
+      let bv2 = bound_vec;
+      if (x != "_") { bv2 = lt_vec_push_clone(bound_vec, x); }
+      return TLetAnn(x, ty2, v2, lt_qualify_term(body, scope_map, bv2));
+    }
+  }
+  return t;
+}
+
+# --- Collect referenced CAD keys (`cad_prop` / `cad_wit`) from a TTerm ---
+fn lt_collect_cad_keys_term(t, refs_map, refs_vec) {
+  match (t) {
+    TCadProp(k) => {
+      if (!map_has(refs_map, k)) { map_set(refs_map, k, true); vec_push(refs_vec, k); }
+    }
+    TCadWit(k) => {
+      if (!map_has(refs_map, k)) { map_set(refs_map, k, true); vec_push(refs_vec, k); }
+    }
+    TPi(_, d, c) => {
+      lt_collect_cad_keys_term(d, refs_map, refs_vec);
+      lt_collect_cad_keys_term(c, refs_map, refs_vec);
+    }
+    TLam(_, d, b) => {
+      lt_collect_cad_keys_term(d, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+    }
+    TLamC(_, b) => { lt_collect_cad_keys_term(b, refs_map, refs_vec); }
+    TApp(f, a) => {
+      lt_collect_cad_keys_term(f, refs_map, refs_vec);
+      lt_collect_cad_keys_term(a, refs_map, refs_vec);
+    }
+    TSig(_, d, c) => {
+      lt_collect_cad_keys_term(d, refs_map, refs_vec);
+      lt_collect_cad_keys_term(c, refs_map, refs_vec);
+    }
+    TDpair(a, b, s) => {
+      lt_collect_cad_keys_term(a, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+    }
+    TDpairC(a, b) => {
+      lt_collect_cad_keys_term(a, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+    }
+    TFst(p) => { lt_collect_cad_keys_term(p, refs_map, refs_vec); }
+    TSnd(p) => { lt_collect_cad_keys_term(p, refs_map, refs_vec); }
+    TSum(a, b) => {
+      lt_collect_cad_keys_term(a, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+    }
+    TInl(a, s) => {
+      lt_collect_cad_keys_term(a, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+    }
+    TInlC(a) => { lt_collect_cad_keys_term(a, refs_map, refs_vec); }
+    TInr(b, s) => {
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+    }
+    TInrC(b) => { lt_collect_cad_keys_term(b, refs_map, refs_vec); }
+    TSumInd(m, s, l, r) => {
+      lt_collect_cad_keys_term(m, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+      lt_collect_cad_keys_term(l, refs_map, refs_vec);
+      lt_collect_cad_keys_term(r, refs_map, refs_vec);
+    }
+    TEq(ty, l, r) => {
+      lt_collect_cad_keys_term(ty, refs_map, refs_vec);
+      lt_collect_cad_keys_term(l, refs_map, refs_vec);
+      lt_collect_cad_keys_term(r, refs_map, refs_vec);
+    }
+    TRefl(ty, x) => {
+      lt_collect_cad_keys_term(ty, refs_map, refs_vec);
+      lt_collect_cad_keys_term(x, refs_map, refs_vec);
+    }
+    TReflC1(x) => { lt_collect_cad_keys_term(x, refs_map, refs_vec); }
+    TEqInd(ty, x, m, b, y, pf) => {
+      lt_collect_cad_keys_term(ty, refs_map, refs_vec);
+      lt_collect_cad_keys_term(x, refs_map, refs_vec);
+      lt_collect_cad_keys_term(m, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+      lt_collect_cad_keys_term(y, refs_map, refs_vec);
+      lt_collect_cad_keys_term(pf, refs_map, refs_vec);
+    }
+    TEmptyElim(ty, e) => {
+      lt_collect_cad_keys_term(ty, refs_map, refs_vec);
+      lt_collect_cad_keys_term(e, refs_map, refs_vec);
+    }
+    TEmptyElimC(e) => { lt_collect_cad_keys_term(e, refs_map, refs_vec); }
+    TUnitInd(m, s, bc) => {
+      lt_collect_cad_keys_term(m, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+      lt_collect_cad_keys_term(bc, refs_map, refs_vec);
+    }
+    TBoolInd(m, s, tc, fc) => {
+      lt_collect_cad_keys_term(m, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+      lt_collect_cad_keys_term(tc, refs_map, refs_vec);
+      lt_collect_cad_keys_term(fc, refs_map, refs_vec);
+    }
+    TSucc(n) => { lt_collect_cad_keys_term(n, refs_map, refs_vec); }
+    TNatInd(m, s, zc, sc) => {
+      lt_collect_cad_keys_term(m, refs_map, refs_vec);
+      lt_collect_cad_keys_term(s, refs_map, refs_vec);
+      lt_collect_cad_keys_term(zc, refs_map, refs_vec);
+      lt_collect_cad_keys_term(sc, refs_map, refs_vec);
+    }
+    TLet(_, v, b) => {
+      lt_collect_cad_keys_term(v, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+    }
+    TLetAnn(_, ty, v, b) => {
+      lt_collect_cad_keys_term(ty, refs_map, refs_vec);
+      lt_collect_cad_keys_term(v, refs_map, refs_vec);
+      lt_collect_cad_keys_term(b, refs_map, refs_vec);
+    }
+    _ => {}
+  }
+  return nil;
+}
+
+# --- Bidirectional Core MLTT Elaboration Pass ---
+# Eliminates all checking-only AST nodes (`TLamC`, `TDpairC`, `TInlC`, `TInrC`,
+# `TReflC`, `TReflC1`, `TEmptyElimC`) into fully-annotated core `TTerm`s so that
+# `t_subst` and `mltt_defs` never leak unannotated terms into types.
+
+fn lt_elab_motive1(ctx, defs, cad_reg, stage, motive, dom_ty, cnt) {
+  match (motive) {
+    TLamC(x, body) => {
+      if (x == "_") {
+        let b2 = lt_elab_infer(ctx, defs, cad_reg, stage, body, cnt);
+        return TLam("_", dom_ty, b2);
+      }
+      let fx = mltt_fresh(cnt, x);
+      let body_sub = t_subst(body, x, TVar(fx), cnt);
+      let ctx2 = ctx_push(ctx, fx, dom_ty);
+      let b2 = lt_elab_infer(ctx2, defs, cad_reg, stage, body_sub, cnt);
+      return TLam(fx, dom_ty, b2);
+    }
+    _ => {
+      return lt_elab_infer(ctx, defs, cad_reg, stage, motive, cnt);
+    }
+  }
+  return motive;
+}
+
+fn lt_elab_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
+  match (term) {
+    TLamC(x, body) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TPi(px, dom, cod) => {
+          let dom_e = lt_elab_infer(ctx, defs, cad_reg, stage, dom, cnt);
+          if (x == "_" && px == "_") {
+            let b_e = lt_elab_check(ctx, defs, cad_reg, stage, body, cod, cnt);
+            return TLam("_", dom_e, b_e);
+          }
+          let base = x;
+          if (base == "_") { base = px; }
+          let fx = mltt_fresh(cnt, base);
+          let body2 = body;
+          let cod2 = cod;
+          if (x != "_") { body2 = t_subst(body, x, TVar(fx), cnt); }
+          if (px != "_") { cod2 = t_subst(cod, px, TVar(fx), cnt); }
+          let ctx2 = ctx_push(ctx, fx, dom_e);
+          let b_e = lt_elab_check(ctx2, defs, cad_reg, stage, body2, cod2, cnt);
+          return TLam(fx, dom_e, b_e);
+        }
+        _ => { return term; }
+      }
+    }
+    TLam(x, dom, body) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TPi(px, _, ecod) => {
+          let dom_e = lt_elab_infer(ctx, defs, cad_reg, stage, dom, cnt);
+          if (x == "_" && px == "_") {
+            let b_e = lt_elab_check(ctx, defs, cad_reg, stage, body, ecod, cnt);
+            return TLam("_", dom_e, b_e);
+          }
+          let base = x;
+          if (base == "_") { base = px; }
+          let fx = mltt_fresh(cnt, base);
+          let body2 = body;
+          let cod2 = ecod;
+          if (x != "_") { body2 = t_subst(body, x, TVar(fx), cnt); }
+          if (px != "_") { cod2 = t_subst(ecod, px, TVar(fx), cnt); }
+          let ctx2 = ctx_push(ctx, fx, dom_e);
+          let b_e = lt_elab_check(ctx2, defs, cad_reg, stage, body2, cod2, cnt);
+          return TLam(fx, dom_e, b_e);
+        }
+        _ => { return lt_elab_infer(ctx, defs, cad_reg, stage, term, cnt); }
+      }
+    }
+    TDpairC(a, b) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSig(x, dom, cod) => {
+          let ew_e = lt_elab_infer(ctx, defs, cad_reg, stage, ew, cnt);
+          let a_e = lt_elab_check(ctx, defs, cad_reg, stage, a, dom, cnt);
+          let exp_b = cod;
+          if (x != "_") { exp_b = t_subst(cod, x, a_e, cnt); }
+          let b_e = lt_elab_check(ctx, defs, cad_reg, stage, b, exp_b, cnt);
+          return TDpair(a_e, b_e, ew_e);
+        }
+        _ => { return term; }
+      }
+    }
+    TInlC(a) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSum(lty, _) => {
+          let ew_e = lt_elab_infer(ctx, defs, cad_reg, stage, ew, cnt);
+          let a_e = lt_elab_check(ctx, defs, cad_reg, stage, a, lty, cnt);
+          return TInl(a_e, ew_e);
+        }
+        _ => { return term; }
+      }
+    }
+    TInrC(b) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSum(_, rty) => {
+          let ew_e = lt_elab_infer(ctx, defs, cad_reg, stage, ew, cnt);
+          let b_e = lt_elab_check(ctx, defs, cad_reg, stage, b, rty, cnt);
+          return TInr(b_e, ew_e);
+        }
+        _ => { return term; }
+      }
+    }
+    TReflC => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TEq(ty, lhs, _) => {
+          let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty, cnt);
+          let lhs_e = lt_elab_check(ctx, defs, cad_reg, stage, lhs, ty_e, cnt);
+          return TRefl(ty_e, lhs_e);
+        }
+        _ => { return term; }
+      }
+    }
+    TReflC1(x) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TEq(ty, _, _) => {
+          let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty, cnt);
+          let x_e = lt_elab_check(ctx, defs, cad_reg, stage, x, ty_e, cnt);
+          return TRefl(ty_e, x_e);
+        }
+        _ => { return term; }
+      }
+    }
+    TEmptyElimC(e) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, expected_ty, cnt);
+      let e_e = lt_elab_check(ctx, defs, cad_reg, stage, e, TEmpty, cnt);
+      return TEmptyElim(ty_e, e_e);
+    }
+    TLet(x, val_t, body) => {
+      let val_e = lt_elab_infer(ctx, defs, cad_reg, stage, val_t, cnt);
+      let rv = t_infer(ctx, defs, cad_reg, stage, val_e, cnt);
+      let vty = vec_get(rv, 1);
+      if (x == "_") {
+        let body_e = lt_elab_check(ctx, defs, cad_reg, stage, body, expected_ty, cnt);
+        return TLet("_", val_e, body_e);
+      }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, vty);
+      map_set(defs, fx, val_e);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      let body_e = lt_elab_check(ctx2, defs, cad_reg, stage, body2, expected_ty, cnt);
+      return TLet(fx, val_e, body_e);
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty_t, cnt);
+      let val_e = lt_elab_check(ctx, defs, cad_reg, stage, val_t, ty_e, cnt);
+      if (x == "_") {
+        let body_e = lt_elab_check(ctx, defs, cad_reg, stage, body, expected_ty, cnt);
+        return TLetAnn("_", ty_e, val_e, body_e);
+      }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, ty_e);
+      map_set(defs, fx, val_e);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      let body_e = lt_elab_check(ctx2, defs, cad_reg, stage, body2, expected_ty, cnt);
+      return TLetAnn(fx, ty_e, val_e, body_e);
+    }
+    _ => {
+      return lt_elab_infer(ctx, defs, cad_reg, stage, term, cnt);
+    }
+  }
+  return term;
+}
+
+fn lt_elab_infer(ctx, defs, cad_reg, stage, t, cnt) {
+  match (t) {
+    TVar(_) => { return t; }
+    TUniv(_) => { return t; }
+    TEmpty => { return t; }
+    TUnit => { return t; }
+    TTt => { return t; }
+    TBool => { return t; }
+    TBTrue => { return t; }
+    TBFalse => { return t; }
+    TNat => { return t; }
+    TZero => { return t; }
+    TSucc(n) => { return TSucc(lt_elab_check(ctx, defs, cad_reg, stage, n, TNat, cnt)); }
+    TCadProp(_) => { return t; }
+    TCadWit(_) => { return t; }
+    TPi(x, dom, cod) => {
+      let dom_e = lt_elab_infer(ctx, defs, cad_reg, stage, dom, cnt);
+      if (x == "_") {
+        return TPi("_", dom_e, lt_elab_infer(ctx, defs, cad_reg, stage, cod, cnt));
+      }
+      let fx = mltt_fresh(cnt, x);
+      let cod2 = t_subst(cod, x, TVar(fx), cnt);
+      let ctx2 = ctx_push(ctx, fx, dom_e);
+      return TPi(fx, dom_e, lt_elab_infer(ctx2, defs, cad_reg, stage, cod2, cnt));
+    }
+    TLam(x, dom, body) => {
+      let dom_e = lt_elab_infer(ctx, defs, cad_reg, stage, dom, cnt);
+      if (x == "_") {
+        return TLam("_", dom_e, lt_elab_infer(ctx, defs, cad_reg, stage, body, cnt));
+      }
+      let fx = mltt_fresh(cnt, x);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      let ctx2 = ctx_push(ctx, fx, dom_e);
+      return TLam(fx, dom_e, lt_elab_infer(ctx2, defs, cad_reg, stage, body2, cnt));
+    }
+    TApp(f, arg) => {
+      let f_e = lt_elab_infer(ctx, defs, cad_reg, stage, f, cnt);
+      let rf = t_infer(ctx, defs, cad_reg, stage, f_e, cnt);
+      let fty = t_whnf(vec_get(rf, 1), defs, cnt);
+      match (fty) {
+        TPi(_, dom, _) => {
+          let arg_e = lt_elab_check(ctx, defs, cad_reg, stage, arg, dom, cnt);
+          return TApp(f_e, arg_e);
+        }
+        _ => {
+          return TApp(f_e, lt_elab_infer(ctx, defs, cad_reg, stage, arg, cnt));
+        }
+      }
+    }
+    TSig(x, dom, cod) => {
+      let dom_e = lt_elab_infer(ctx, defs, cad_reg, stage, dom, cnt);
+      if (x == "_") {
+        return TSig("_", dom_e, lt_elab_infer(ctx, defs, cad_reg, stage, cod, cnt));
+      }
+      let fx = mltt_fresh(cnt, x);
+      let cod2 = t_subst(cod, x, TVar(fx), cnt);
+      let ctx2 = ctx_push(ctx, fx, dom_e);
+      return TSig(fx, dom_e, lt_elab_infer(ctx2, defs, cad_reg, stage, cod2, cnt));
+    }
+    TDpair(a, b, sig_ty) => {
+      let sig_e = lt_elab_infer(ctx, defs, cad_reg, stage, sig_ty, cnt);
+      let sw = t_whnf(sig_e, defs, cnt);
+      match (sw) {
+        TSig(x, dom, cod) => {
+          let a_e = lt_elab_check(ctx, defs, cad_reg, stage, a, dom, cnt);
+          let exp_b = cod;
+          if (x != "_") { exp_b = t_subst(cod, x, a_e, cnt); }
+          let b_e = lt_elab_check(ctx, defs, cad_reg, stage, b, exp_b, cnt);
+          return TDpair(a_e, b_e, sig_e);
+        }
+        _ => { return t; }
+      }
+    }
+    TFst(p) => { return TFst(lt_elab_infer(ctx, defs, cad_reg, stage, p, cnt)); }
+    TSnd(p) => { return TSnd(lt_elab_infer(ctx, defs, cad_reg, stage, p, cnt)); }
+    TSum(a, b) => {
+      return TSum(lt_elab_infer(ctx, defs, cad_reg, stage, a, cnt), lt_elab_infer(ctx, defs, cad_reg, stage, b, cnt));
+    }
+    TInl(a, sum_ty) => {
+      let st_e = lt_elab_infer(ctx, defs, cad_reg, stage, sum_ty, cnt);
+      let sw = t_whnf(st_e, defs, cnt);
+      match (sw) {
+        TSum(lty, _) => {
+          return TInl(lt_elab_check(ctx, defs, cad_reg, stage, a, lty, cnt), st_e);
+        }
+        _ => { return t; }
+      }
+    }
+    TInr(b, sum_ty) => {
+      let st_e = lt_elab_infer(ctx, defs, cad_reg, stage, sum_ty, cnt);
+      let sw = t_whnf(st_e, defs, cnt);
+      match (sw) {
+        TSum(_, rty) => {
+          return TInr(lt_elab_check(ctx, defs, cad_reg, stage, b, rty, cnt), st_e);
+        }
+        _ => { return t; }
+      }
+    }
+    TSumInd(motive, scrut, lfn, rfn) => {
+      let s_e = lt_elab_infer(ctx, defs, cad_reg, stage, scrut, cnt);
+      let rs = t_infer(ctx, defs, cad_reg, stage, s_e, cnt);
+      let sw = t_whnf(vec_get(rs, 1), defs, cnt);
+      match (sw) {
+        TSum(lty, rty) => {
+          let m_e = lt_elab_motive1(ctx, defs, cad_reg, stage, motive, sw, cnt);
+          let lx = mltt_fresh(cnt, "xl");
+          let rx = mltt_fresh(cnt, "xr");
+          let exp_l = TPi(lx, lty, TApp(m_e, TInl(TVar(lx), sw)));
+          let exp_r = TPi(rx, rty, TApp(m_e, TInr(TVar(rx), sw)));
+          let lf_e = lt_elab_check(ctx, defs, cad_reg, stage, lfn, exp_l, cnt);
+          let rf_e = lt_elab_check(ctx, defs, cad_reg, stage, rfn, exp_r, cnt);
+          return TSumInd(m_e, s_e, lf_e, rf_e);
+        }
+        _ => { return t; }
+      }
+    }
+    TEq(ty, l, r) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty, cnt);
+      let l_e = lt_elab_check(ctx, defs, cad_reg, stage, l, ty_e, cnt);
+      let r_e = lt_elab_check(ctx, defs, cad_reg, stage, r, ty_e, cnt);
+      return TEq(ty_e, l_e, r_e);
+    }
+    TRefl(ty, x) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty, cnt);
+      let x_e = lt_elab_check(ctx, defs, cad_reg, stage, x, ty_e, cnt);
+      return TRefl(ty_e, x_e);
+    }
+    TEqInd(ty, x_t, motive, base_t, y_t, pf_t) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty, cnt);
+      let x_e = lt_elab_check(ctx, defs, cad_reg, stage, x_t, ty_e, cnt);
+      let y_e = lt_elab_check(ctx, defs, cad_reg, stage, y_t, ty_e, cnt);
+      let pf_e = lt_elab_check(ctx, defs, cad_reg, stage, pf_t, TEq(ty_e, x_e, y_e), cnt);
+      let m_e = motive;
+      match (motive) {
+        TLamC(my, inner) => {
+          let fy = mltt_fresh(cnt, "ey");
+          let inner2 = inner;
+          if (my != "_") { inner2 = t_subst(inner, my, TVar(fy), cnt); }
+          let ctx2 = ctx_push(ctx, fy, ty_e);
+          let eq_ty_y = TEq(ty_e, x_e, TVar(fy));
+          let in_e = lt_elab_motive1(ctx2, defs, cad_reg, stage, inner2, eq_ty_y, cnt);
+          m_e = TLam(fy, ty_e, in_e);
+        }
+        _ => {
+          m_e = lt_elab_infer(ctx, defs, cad_reg, stage, motive, cnt);
+        }
+      }
+      let exp_base = TApp(TApp(m_e, x_e), TRefl(ty_e, x_e));
+      let b_e = lt_elab_check(ctx, defs, cad_reg, stage, base_t, exp_base, cnt);
+      return TEqInd(ty_e, x_e, m_e, b_e, y_e, pf_e);
+    }
+    TEmptyElim(ty, e) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty, cnt);
+      let e_e = lt_elab_check(ctx, defs, cad_reg, stage, e, TEmpty, cnt);
+      return TEmptyElim(ty_e, e_e);
+    }
+    TUnitInd(motive, scrut, base_t) => {
+      let s_e = lt_elab_check(ctx, defs, cad_reg, stage, scrut, TUnit, cnt);
+      let m_e = lt_elab_motive1(ctx, defs, cad_reg, stage, motive, TUnit, cnt);
+      let b_e = lt_elab_check(ctx, defs, cad_reg, stage, base_t, TApp(m_e, TTt), cnt);
+      return TUnitInd(m_e, s_e, b_e);
+    }
+    TBoolInd(motive, scrut, tc, fc) => {
+      let s_e = lt_elab_check(ctx, defs, cad_reg, stage, scrut, TBool, cnt);
+      let m_e = lt_elab_motive1(ctx, defs, cad_reg, stage, motive, TBool, cnt);
+      let tc_e = lt_elab_check(ctx, defs, cad_reg, stage, tc, TApp(m_e, TBTrue), cnt);
+      let fc_e = lt_elab_check(ctx, defs, cad_reg, stage, fc, TApp(m_e, TBFalse), cnt);
+      return TBoolInd(m_e, s_e, tc_e, fc_e);
+    }
+    TNatInd(motive, scrut, zc, sc) => {
+      let s_e = lt_elab_check(ctx, defs, cad_reg, stage, scrut, TNat, cnt);
+      let m_e = lt_elab_motive1(ctx, defs, cad_reg, stage, motive, TNat, cnt);
+      let zc_e = lt_elab_check(ctx, defs, cad_reg, stage, zc, TApp(m_e, TZero), cnt);
+      let nk = mltt_fresh(cnt, "nk");
+      let exp_s = TPi(nk, TNat, TPi("_", TApp(m_e, TVar(nk)), TApp(m_e, TSucc(TVar(nk)))));
+      let sc_e = lt_elab_check(ctx, defs, cad_reg, stage, sc, exp_s, cnt);
+      return TNatInd(m_e, s_e, zc_e, sc_e);
+    }
+    TLet(x, val_t, body) => {
+      let val_e = lt_elab_infer(ctx, defs, cad_reg, stage, val_t, cnt);
+      let rv = t_infer(ctx, defs, cad_reg, stage, val_e, cnt);
+      let vty = vec_get(rv, 1);
+      if (x == "_") {
+        return TLet("_", val_e, lt_elab_infer(ctx, defs, cad_reg, stage, body, cnt));
+      }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, vty);
+      map_set(defs, fx, val_e);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      return TLet(fx, val_e, lt_elab_infer(ctx2, defs, cad_reg, stage, body2, cnt));
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let ty_e = lt_elab_infer(ctx, defs, cad_reg, stage, ty_t, cnt);
+      let val_e = lt_elab_check(ctx, defs, cad_reg, stage, val_t, ty_e, cnt);
+      if (x == "_") {
+        return TLetAnn("_", ty_e, val_e, lt_elab_infer(ctx, defs, cad_reg, stage, body, cnt));
+      }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, ty_e);
+      map_set(defs, fx, val_e);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      return TLetAnn(fx, ty_e, val_e, lt_elab_infer(ctx2, defs, cad_reg, stage, body2, cnt));
+    }
+    _ => { return t; }
+  }
+  return t;
+}
+
+# --- Bidirectional Type-Directed Lean 4 Term Emitter ---
+
+fn lt_coerce_sub(term_s, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt, lenv) {
+  let gw = t_whnf(got_ty, defs, cnt);
+  let ew = t_whnf(exp_ty, defs, cnt);
+  match (gw) {
+    TUniv(k1) => {
+      match (ew) {
+        TUniv(k2) => {
+          if (k1 < k2) {
+            return "(@NULift.{" + int_to_str(k1) + ", " + int_to_str(k2) + "} (" + term_s + "))";
+          }
+          return term_s;
+        }
+        _ => { return term_s; }
+      }
+    }
+    TPi(x1, d1, c1) => {
+      match (ew) {
+        TPi(x2, d2, c2) => {
+          let ax = lt_alloc_local("x", lenv, cnt);
+          let c1s = c1; if (x1 != "_") { c1s = t_subst(c1, x1, TVar(ax), cnt); }
+          let c2s = c2; if (x2 != "_") { c2s = t_subst(c2, x2, TVar(ax), cnt); }
+          if (t_conv(c1s, c2s, defs, cnt)) { return term_s; }
+          let d_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, d2, cnt, lenv);
+          let ctx2 = ctx_push(ctx, ax, d2);
+          let lenv2 = lt_vec_push_clone(lenv, ax);
+          let app_s = "(" + term_s + " " + lt_lean_var(ax) + ")";
+          let body_s = lt_coerce_sub(app_s, c1s, c2s, ctx2, defs, cad_reg, cad_info, stage, cnt, lenv2);
+          return "(fun (" + lt_lean_var(ax) + " : " + d_s + ") => " + body_s + ")";
+        }
+        _ => { return term_s; }
+      }
+    }
+    TSig(x1, d1, c1) => {
+      match (ew) {
+        TSig(x2, d2, c2) => {
+          let ax = lt_alloc_local("x", lenv, cnt);
+          let c1s = c1; if (x1 != "_") { c1s = t_subst(c1, x1, TVar(ax), cnt); }
+          let c2s = c2; if (x2 != "_") { c2s = t_subst(c2, x2, TVar(ax), cnt); }
+          if (t_conv(d1, d2, defs, cnt) && t_conv(c1s, c2s, defs, cnt)) { return term_s; }
+          let d2_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, d2, cnt, lenv);
+          let ctx2 = ctx_push(ctx, ax, d2);
+          let lenv2 = lt_vec_push_clone(lenv, ax);
+          let c2_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, c2s, cnt, lenv2);
+          let fst_s = lt_coerce_sub("(NMLTT.fst (" + term_s + "))", d1, d2, ctx, defs, cad_reg, cad_info, stage, cnt, lenv);
+          let c1f = c1; if (x1 != "_") { c1f = t_subst(c1, x1, TFst(TVar(ax)), cnt); }
+          let c2f = c2; if (x2 != "_") { c2f = t_subst(c2, x2, TFst(TVar(ax)), cnt); }
+          let snd_s = lt_coerce_sub("(NMLTT.snd (" + term_s + "))", c1f, c2f, ctx, defs, cad_reg, cad_info, stage, cnt, lenv);
+          return "(@NSig.mk (" + d2_s + ") (fun (" + lt_lean_var(ax) + " : " + d2_s + ") => " + c2_s + ") (" + fst_s + ") (" + snd_s + "))";
+        }
+        _ => { return term_s; }
+      }
+    }
+    _ => { return term_s; }
+  }
+  return term_s;
+}
+
+fn lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, dom_ty, cnt, lenv) {
+  match (motive) {
+    TLamC(x, body) => {
+      let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom_ty, cnt, lenv);
+      if (x == "_") {
+        let body_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, body, cnt, lenv);
+        return "(fun (_ : " + dom_s + ") => " + body_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let body2 = t_subst(body, x, TVar(lx), cnt);
+      let ctx2 = ctx_push(ctx, lx, dom_ty);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let body_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, body2, cnt, lenv2);
+      return "(fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + body_s + ")";
+    }
+    _ => {
+      return lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, motive, cnt, lenv);
+    }
+  }
+  return "";
+}
+
+fn lt_emit_check(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv) {
+  match (term) {
+    TLamC(x, body) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TPi(px, dom, cod) => {
+          let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+          if (x == "_" && px == "_") {
+            let body_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, body, cod, cnt, lenv);
+            return "(fun (_ : " + dom_s + ") => " + body_s + ")";
+          }
+          let base = x;
+          if (base == "_") { base = px; }
+          let lx = lt_alloc_local(base, lenv, cnt);
+          let body2 = body;
+          let cod2 = cod;
+          if (x != "_") { body2 = t_subst(body, x, TVar(lx), cnt); }
+          if (px != "_") { cod2 = t_subst(cod, px, TVar(lx), cnt); }
+          let ctx2 = ctx_push(ctx, lx, dom);
+          let lenv2 = lt_vec_push_clone(lenv, lx);
+          let body_s = lt_emit_check(ctx2, defs, cad_reg, cad_info, stage, body2, cod2, cnt, lenv2);
+          return "(fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + body_s + ")";
+        }
+        _ => {
+          eprint("Lean theory export error: TLamC checked against non-Pi type");
+          exit_code(1);
+        }
+      }
+    }
+    TLam(x, dom, body) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TPi(px, _, ecod) => {
+          let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+          if (x == "_" && px == "_") {
+            let body_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, body, ecod, cnt, lenv);
+            return "(fun (_ : " + dom_s + ") => " + body_s + ")";
+          }
+          let base = x;
+          if (base == "_") { base = px; }
+          let lx = lt_alloc_local(base, lenv, cnt);
+          let body2 = body;
+          let cod2 = ecod;
+          if (x != "_") { body2 = t_subst(body, x, TVar(lx), cnt); }
+          if (px != "_") { cod2 = t_subst(ecod, px, TVar(lx), cnt); }
+          let ctx2 = ctx_push(ctx, lx, dom);
+          let lenv2 = lt_vec_push_clone(lenv, lx);
+          let body_s = lt_emit_check(ctx2, defs, cad_reg, cad_info, stage, body2, cod2, cnt, lenv2);
+          return "(fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + body_s + ")";
+        }
+        _ => {
+          eprint("Lean theory export error: TLam checked against non-Pi type");
+          exit_code(1);
+        }
+      }
+    }
+    TDpairC(a, b) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSig(x, dom, cod) => {
+          let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+          let cod_lam_s = "";
+          if (x == "_") {
+            let cs = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, cod, cnt, lenv);
+            cod_lam_s = "(fun (_ : " + dom_s + ") => " + cs + ")";
+          } else {
+            let lx = lt_alloc_local(x, lenv, cnt);
+            let cod2 = t_subst(cod, x, TVar(lx), cnt);
+            let ctx2 = ctx_push(ctx, lx, dom);
+            let lenv2 = lt_vec_push_clone(lenv, lx);
+            let cs = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, cod2, cnt, lenv2);
+            cod_lam_s = "(fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + cs + ")";
+          }
+          let a_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, a, dom, cnt, lenv);
+          let exp_b = cod;
+          if (x != "_") { exp_b = t_subst(cod, x, a, cnt); }
+          let b_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, exp_b, cnt, lenv);
+          return "(@NSig.mk (" + dom_s + ") " + cod_lam_s + " (" + a_s + ") (" + b_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TDpairC checked against non-Sig type");
+          exit_code(1);
+        }
+      }
+    }
+    TInlC(a) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSum(lty, rty) => {
+          let l_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv);
+          let r_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv);
+          let a_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, a, lty, cnt, lenv);
+          return "(@NSum.inl (" + l_s + ") (" + r_s + ") (" + a_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TInlC checked against non-Sum type");
+          exit_code(1);
+        }
+      }
+    }
+    TInrC(b) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSum(lty, rty) => {
+          let l_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv);
+          let r_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv);
+          let b_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, rty, cnt, lenv);
+          return "(@NSum.inr (" + l_s + ") (" + r_s + ") (" + b_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TInrC checked against non-Sum type");
+          exit_code(1);
+        }
+      }
+    }
+    TReflC => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TEq(ty, lhs, _) => {
+          let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv);
+          let lhs_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, lhs, ty, cnt, lenv);
+          return "(@NEq.refl (" + ty_s + ") (" + lhs_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TReflC checked against non-Eq type");
+          exit_code(1);
+        }
+      }
+    }
+    TReflC1(x) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TEq(ty, _, _) => {
+          let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv);
+          let x_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, x, ty, cnt, lenv);
+          return "(@NEq.refl (" + ty_s + ") (" + x_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TReflC1 checked against non-Eq type");
+          exit_code(1);
+        }
+      }
+    }
+    TEmptyElimC(e) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, expected_ty, cnt, lenv);
+      let e_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, e, TEmpty, cnt, lenv);
+      return "(NMLTT.empty_elim (" + ty_s + ") (" + e_s + "))";
+    }
+    TLet(x, val_t, body) => {
+      let rv = t_infer(ctx, defs, cad_reg, stage, val_t, cnt);
+      let vty = vec_get(rv, 1);
+      let val_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, val_t, cnt, lenv);
+      if (x == "_") {
+        let body_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, body, expected_ty, cnt, lenv);
+        return "(let _ := " + val_s + "; " + body_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let ctx2 = ctx_push(ctx, lx, vty);
+      map_set(defs, lx, val_t);
+      let body2 = t_subst(body, x, TVar(lx), cnt);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let body_s = lt_emit_check(ctx2, defs, cad_reg, cad_info, stage, body2, expected_ty, cnt, lenv2);
+      return "(let " + lt_lean_var(lx) + " := " + val_s + "; " + body_s + ")";
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty_t, cnt, lenv);
+      let val_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, val_t, ty_t, cnt, lenv);
+      if (x == "_") {
+        let body_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, body, expected_ty, cnt, lenv);
+        return "(let _ : " + ty_s + " := " + val_s + "; " + body_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let ctx2 = ctx_push(ctx, lx, ty_t);
+      map_set(defs, lx, val_t);
+      let body2 = t_subst(body, x, TVar(lx), cnt);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let body_s = lt_emit_check(ctx2, defs, cad_reg, cad_info, stage, body2, expected_ty, cnt, lenv2);
+      return "(let " + lt_lean_var(lx) + " : " + ty_s + " := " + val_s + "; " + body_s + ")";
+    }
+    _ => {}
+  }
+  let term_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, term, cnt, lenv);
+  let r = t_infer(ctx, defs, cad_reg, stage, term, cnt);
+  let got_ty = vec_get(r, 1);
+  return lt_coerce_sub(term_s, got_ty, expected_ty, ctx, defs, cad_reg, cad_info, stage, cnt, lenv);
+}
+
+fn lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) {
+  match (t) {
+    TVar(name) => { return lt_lean_var(name); }
+    TUniv(k) => { return "(Type " + int_to_str(k) + ")"; }
+    TEmpty => { return "NEmpty"; }
+    TUnit  => { return "NUnit"; }
+    TTt    => { return "NUnit.tt"; }
+    TBool  => { return "NBool"; }
+    TBTrue => { return "NBool.btrue"; }
+    TBFalse => { return "NBool.bfalse"; }
+    TNat   => { return "NNat"; }
+    TZero  => { return "NNat.zero"; }
+    TSucc(n) => {
+      let n_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, n, TNat, cnt, lenv);
+      return "(NNat.succ " + n_s + ")";
+    }
+    TCadProp(key) => {
+      let info = map_get(cad_info, key);
+      return vec_get(info, 0);
+    }
+    TCadWit(key) => {
+      let info = map_get(cad_info, key);
+      return vec_get(info, 1);
+    }
+    TPi(x, dom, cod) => {
+      let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+      if (x == "_") {
+        let cod_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, cod, cnt, lenv);
+        return "(" + dom_s + " -> " + cod_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let cod2 = t_subst(cod, x, TVar(lx), cnt);
+      let ctx2 = ctx_push(ctx, lx, dom);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let cod_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, cod2, cnt, lenv2);
+      return "((" + lt_lean_var(lx) + " : " + dom_s + ") -> " + cod_s + ")";
+    }
+    TLam(x, dom, body) => {
+      let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+      if (x == "_") {
+        let body_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, body, cnt, lenv);
+        return "(fun (_ : " + dom_s + ") => " + body_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let body2 = t_subst(body, x, TVar(lx), cnt);
+      let ctx2 = ctx_push(ctx, lx, dom);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let body_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, body2, cnt, lenv2);
+      return "(fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + body_s + ")";
+    }
+    TApp(f, arg) => {
+      let f_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, f, cnt, lenv);
+      let rf = t_infer(ctx, defs, cad_reg, stage, f, cnt);
+      let fty = t_whnf(vec_get(rf, 1), defs, cnt);
+      match (fty) {
+        TPi(_, dom, _) => {
+          let arg_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, arg, dom, cnt, lenv);
+          return "(" + f_s + " " + arg_s + ")";
+        }
+        _ => {
+          let arg_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, arg, cnt, lenv);
+          return "(" + f_s + " " + arg_s + ")";
+        }
+      }
+    }
+    TSig(x, dom, cod) => {
+      let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+      if (x == "_") {
+        let cod_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, cod, cnt, lenv);
+        return "(NSig (" + dom_s + ") (fun (_ : " + dom_s + ") => " + cod_s + "))";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let cod2 = t_subst(cod, x, TVar(lx), cnt);
+      let ctx2 = ctx_push(ctx, lx, dom);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let cod_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, cod2, cnt, lenv2);
+      return "(NSig (" + dom_s + ") (fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + cod_s + "))";
+    }
+    TDpair(a, b, sig_ty) => {
+      let sw = t_whnf(sig_ty, defs, cnt);
+      match (sw) {
+        TSig(x, dom, cod) => {
+          let dom_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, dom, cnt, lenv);
+          let cod_lam_s = "";
+          if (x == "_") {
+            let cs = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, cod, cnt, lenv);
+            cod_lam_s = "(fun (_ : " + dom_s + ") => " + cs + ")";
+          } else {
+            let lx = lt_alloc_local(x, lenv, cnt);
+            let cod2 = t_subst(cod, x, TVar(lx), cnt);
+            let ctx2 = ctx_push(ctx, lx, dom);
+            let lenv2 = lt_vec_push_clone(lenv, lx);
+            let cs = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, cod2, cnt, lenv2);
+            cod_lam_s = "(fun (" + lt_lean_var(lx) + " : " + dom_s + ") => " + cs + ")";
+          }
+          let a_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, a, dom, cnt, lenv);
+          let exp_b = cod;
+          if (x != "_") { exp_b = t_subst(cod, x, a, cnt); }
+          let b_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, exp_b, cnt, lenv);
+          return "(@NSig.mk (" + dom_s + ") " + cod_lam_s + " (" + a_s + ") (" + b_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TDpair annotation not a Sig type");
+          exit_code(1);
+        }
+      }
+    }
+    TFst(p) => {
+      let p_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, p, cnt, lenv);
+      return "(NMLTT.fst " + p_s + ")";
+    }
+    TSnd(p) => {
+      let p_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, p, cnt, lenv);
+      return "(NMLTT.snd " + p_s + ")";
+    }
+    TSum(a, b) => {
+      let a_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, a, cnt, lenv);
+      let b_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, b, cnt, lenv);
+      return "(NSum (" + a_s + ") (" + b_s + "))";
+    }
+    TInl(a, sum_ty) => {
+      let sw = t_whnf(sum_ty, defs, cnt);
+      match (sw) {
+        TSum(lty, rty) => {
+          let l_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv);
+          let r_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv);
+          let a_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, a, lty, cnt, lenv);
+          return "(@NSum.inl (" + l_s + ") (" + r_s + ") (" + a_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TInl annotation not a Sum type");
+          exit_code(1);
+        }
+      }
+    }
+    TInr(b, sum_ty) => {
+      let sw = t_whnf(sum_ty, defs, cnt);
+      match (sw) {
+        TSum(lty, rty) => {
+          let l_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv);
+          let r_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv);
+          let b_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, rty, cnt, lenv);
+          return "(@NSum.inr (" + l_s + ") (" + r_s + ") (" + b_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TInr annotation not a Sum type");
+          exit_code(1);
+        }
+      }
+    }
+    TSumInd(motive, scrut, lfn, rfn) => {
+      let rs = t_infer(ctx, defs, cad_reg, stage, scrut, cnt);
+      let sw = t_whnf(vec_get(rs, 1), defs, cnt);
+      match (sw) {
+        TSum(lty, rty) => {
+          let l_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv);
+          let r_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv);
+          let m_s = lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, sw, cnt, lenv);
+          let s_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, scrut, cnt, lenv);
+          let lx = lt_alloc_local("xl", lenv, cnt);
+          let rx = lt_alloc_local("xr", lenv, cnt);
+          let exp_l = TPi(lx, lty, TApp(motive, TInl(TVar(lx), sw)));
+          let exp_r = TPi(rx, rty, TApp(motive, TInr(TVar(rx), sw)));
+          let lf_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, lfn, exp_l, cnt, lenv);
+          let rf_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, rfn, exp_r, cnt, lenv);
+          return "(@NMLTT.sum_ind (" + l_s + ") (" + r_s + ") " + m_s + " (" + s_s + ") (" + lf_s + ") (" + rf_s + "))";
+        }
+        _ => {
+          eprint("Lean theory export error: TSumInd scrutinee not a Sum type");
+          exit_code(1);
+        }
+      }
+    }
+    TEq(ty, l, r) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv);
+      let l_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, l, ty, cnt, lenv);
+      let r_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, r, ty, cnt, lenv);
+      return "(NEq (" + ty_s + ") (" + l_s + ") (" + r_s + "))";
+    }
+    TRefl(ty, x) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv);
+      let x_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, x, ty, cnt, lenv);
+      return "(@NEq.refl (" + ty_s + ") (" + x_s + "))";
+    }
+    TEqInd(ty, x_t, motive, base_t, y_t, pf_t) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv);
+      let x_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, x_t, ty, cnt, lenv);
+      let y_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, y_t, ty, cnt, lenv);
+      let pf_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, pf_t, TEq(ty, x_t, y_t), cnt, lenv);
+      let m_s = "";
+      match (motive) {
+        TLamC(my, inner) => {
+          let ly = lt_alloc_local(my, lenv, cnt);
+          let inner2 = inner;
+          if (my != "_") { inner2 = t_subst(inner, my, TVar(ly), cnt); }
+          let ctx2 = ctx_push(ctx, ly, ty);
+          let lenv2 = lt_vec_push_clone(lenv, ly);
+          let eq_ty_y = TEq(ty, x_t, TVar(ly));
+          match (inner2) {
+            TLamC(mp, mbody) => {
+              let eq_s = "(NEq (" + ty_s + ") (" + x_s + ") " + lt_lean_var(ly) + ")";
+              if (mp == "_") {
+                let mb_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, mbody, cnt, lenv2);
+                m_s = "(fun (" + lt_lean_var(ly) + " : " + ty_s + ") (_ : " + eq_s + ") => " + mb_s + ")";
+              } else {
+                let lp = lt_alloc_local(mp, lenv2, cnt);
+                let mb2 = t_subst(mbody, mp, TVar(lp), cnt);
+                let ctx3 = ctx_push(ctx2, lp, eq_ty_y);
+                let lenv3 = lt_vec_push_clone(lenv2, lp);
+                let mb_s = lt_emit_infer(ctx3, defs, cad_reg, cad_info, stage, mb2, cnt, lenv3);
+                m_s = "(fun (" + lt_lean_var(ly) + " : " + ty_s + ") (" + lt_lean_var(lp) + " : " + eq_s + ") => " + mb_s + ")";
+              }
+            }
+            _ => {
+              let in_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, inner2, cnt, lenv2);
+              m_s = "(fun (" + lt_lean_var(ly) + " : " + ty_s + ") => " + in_s + ")";
+            }
+          }
+        }
+        _ => {
+          m_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, motive, cnt, lenv);
+        }
+      }
+      let exp_base = TApp(TApp(motive, x_t), TRefl(ty, x_t));
+      let b_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, base_t, exp_base, cnt, lenv);
+      return "(NMLTT.eq_ind (" + ty_s + ") (" + x_s + ") " + m_s + " (" + b_s + ") (" + y_s + ") (" + pf_s + "))";
+    }
+    TEmptyElim(ty, e) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv);
+      let e_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, e, TEmpty, cnt, lenv);
+      return "(NMLTT.empty_elim (" + ty_s + ") (" + e_s + "))";
+    }
+    TUnitInd(motive, scrut, base_t) => {
+      let m_s = lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, TUnit, cnt, lenv);
+      let s_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, scrut, TUnit, cnt, lenv);
+      let b_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, base_t, TApp(motive, TTt), cnt, lenv);
+      return "(NMLTT.unit_ind " + m_s + " (" + s_s + ") (" + b_s + "))";
+    }
+    TBoolInd(motive, scrut, tc, fc) => {
+      let m_s = lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, TBool, cnt, lenv);
+      let s_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, scrut, TBool, cnt, lenv);
+      let t_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, tc, TApp(motive, TBTrue), cnt, lenv);
+      let f_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, fc, TApp(motive, TBFalse), cnt, lenv);
+      return "(NMLTT.bool_ind " + m_s + " (" + s_s + ") (" + t_s + ") (" + f_s + "))";
+    }
+    TNatInd(motive, scrut, zc, sc) => {
+      let m_s = lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, TNat, cnt, lenv);
+      let s_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, scrut, TNat, cnt, lenv);
+      let z_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, zc, TApp(motive, TZero), cnt, lenv);
+      let nk = lt_alloc_local("nk", lenv, cnt);
+      let exp_s = TPi(nk, TNat, TPi("_", TApp(motive, TVar(nk)), TApp(motive, TSucc(TVar(nk)))));
+      let sc_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, sc, exp_s, cnt, lenv);
+      return "(NMLTT.nat_ind " + m_s + " (" + s_s + ") (" + z_s + ") (" + sc_s + "))";
+    }
+    TLet(x, val_t, body) => {
+      let rv = t_infer(ctx, defs, cad_reg, stage, val_t, cnt);
+      let vty = vec_get(rv, 1);
+      let val_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, val_t, cnt, lenv);
+      if (x == "_") {
+        let body_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, body, cnt, lenv);
+        return "(let _ := " + val_s + "; " + body_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let ctx2 = ctx_push(ctx, lx, vty);
+      map_set(defs, lx, val_t);
+      let body2 = t_subst(body, x, TVar(lx), cnt);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let body_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, body2, cnt, lenv2);
+      return "(let " + lt_lean_var(lx) + " := " + val_s + "; " + body_s + ")";
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let ty_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty_t, cnt, lenv);
+      let val_s = lt_emit_check(ctx, defs, cad_reg, cad_info, stage, val_t, ty_t, cnt, lenv);
+      if (x == "_") {
+        let body_s = lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, body, cnt, lenv);
+        return "(let _ : " + ty_s + " := " + val_s + "; " + body_s + ")";
+      }
+      let lx = lt_alloc_local(x, lenv, cnt);
+      let ctx2 = ctx_push(ctx, lx, ty_t);
+      map_set(defs, lx, val_t);
+      let body2 = t_subst(body, x, TVar(lx), cnt);
+      let lenv2 = lt_vec_push_clone(lenv, lx);
+      let body_s = lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, body2, cnt, lenv2);
+      return "(let " + lt_lean_var(lx) + " : " + ty_s + " := " + val_s + "; " + body_s + ")";
+    }
+    _ => {
+      eprint("Lean theory export error: checking-only term reached lt_emit_infer");
+      exit_code(1);
+    }
+  }
+  return "";
+}
+
+# --- Main Exporter Entrypoints ---
+
+# `cad_hooks` is either `nil` (standalone theory mode: `space` claims link via
+# zero-axiom `NCadLink` `NUnit`/`NULift` witnesses) OR a map from `"Space.claim"`
+# to `[prop_expr, wit_expr, staged_expr, stage_num]` when fused with `07_lean_export.n`.
+fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedded) {
+  let lines = lt_lean_noprelude_header_mode(spec_path, embedded);
+
+  # Pass 1: Collect positive `space` claim names/stages AND referenced `cad_prop`/`cad_wit`/`reflect` keys.
+  let space_claims = map_new();   # "Space.claim" -> stage_num
+  let ref_keys_map = map_new();
+  let ref_keys_vec = vec_new();
+
+  let ti = 0;
+  while (ti < vec_len(out_spaces)) {
+    match (vec_get(out_spaces, ti)) {
+      TopSpace(sp_name, stage_num, sp_items) => {
+        let ii = 0;
+        while (ii < vec_len(sp_items)) {
+          match (vec_get(sp_items, ii)) {
+            SpClaimEq(cname, _, _, exp_fail) => {
+              if (!exp_fail) { map_set(space_claims, sp_name + "." + cname, stage_num); }
+            }
+            SpClaimGe(cname, _, _, exp_fail) => {
+              if (!exp_fail) { map_set(space_claims, sp_name + "." + cname, stage_num); }
+            }
+            SpAudit(aname, _, _, exp_v) => {
+              if (exp_v == "PASS") { map_set(space_claims, sp_name + "." + aname, stage_num); }
+            }
+            SpReflect(rname, _, _, exp_fail) => {
+              if (!exp_fail) { map_set(space_claims, sp_name + "." + rname, stage_num); }
+            }
+            _ => {}
+          }
+          ii = ii + 1;
+        }
+      }
+      TopTheory(_, _, th_items) => {
+        let ii = 0;
+        while (ii < vec_len(th_items)) {
+          match (vec_get(th_items, ii)) {
+            ThDef(_, ty_t, val_t) => {
+              lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
+              lt_collect_cad_keys_term(val_t, ref_keys_map, ref_keys_vec);
+            }
+            ThThm(_, ty_t, pf_t) => {
+              lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
+              lt_collect_cad_keys_term(pf_t, ref_keys_map, ref_keys_vec);
+            }
+            ThReflect(_, src_sp, src_cl, exp_fail) => {
+              if (!exp_fail) {
+                let k = src_sp + "." + src_cl;
+                if (!map_has(ref_keys_map, k)) {
+                  map_set(ref_keys_map, k, true);
+                  vec_push(ref_keys_vec, k);
+                }
+              }
+            }
+            _ => {}
+          }
+          ii = ii + 1;
+        }
+      }
+      _ => {}
+    }
+    ti = ti + 1;
+  }
+
+  # Registry shared with `06_mltt_kernel.n` and Lean linking:
+  #   `proved_registry`: key -> stage_int
+  #   `cad_info`:        key -> [prop_expr, wit_expr, staged_expr, stage_int, type_expr]
+  let proved_registry = map_new();
+  let cad_info = map_new();
+
+  # Emit standalone `NCadLink` stubs for referenced `space` claims (unless overridden by `cad_hooks`):
+  let link_lines = vec_new();
+  let ri = 0;
+  while (ri < vec_len(ref_keys_vec)) {
+    let k = vec_get(ref_keys_vec, ri);
+    if (map_has(space_claims, k)) {
+      let s_st = map_get(space_claims, k);
+      map_set(proved_registry, k, s_st);
+      if (!is_nil(cad_hooks) && map_has(cad_hooks, k)) {
+        let hk = map_get(cad_hooks, k);
+        # hk = [prop_expr, wit_expr, staged_expr, stage_num]
+        map_set(cad_info, k, [vec_get(hk, 0), vec_get(hk, 1), vec_get(hk, 2), s_st, vec_get(hk, 0)]);
+      } else {
+        let flat = lt_sanitize_ident_chars(k);
+        let p_id = flat + "_prop";
+        let w_id = flat + "_wit";
+        let s_id = flat + "_staged";
+        if (s_st == 0) {
+          vec_push(link_lines, "def " + p_id + " : Type 0 := NUnit");
+          vec_push(link_lines, "def " + w_id + " : " + p_id + " := NUnit.tt");
+        } else {
+          vec_push(link_lines, "def " + p_id + " : Type " + int_to_str(s_st) + " := NULift.{0, " + int_to_str(s_st) + "} NUnit");
+          vec_push(link_lines, "def " + w_id + " : " + p_id + " := NULift.up NUnit.tt");
+        }
+        vec_push(link_lines, "def " + s_id + " : NStaged " + lt_nnat_lit(s_st) + " " + p_id + " := NStaged.mk " + w_id);
+        map_set(cad_info, k, ["NCadLink." + p_id, "NCadLink." + w_id, "NCadLink." + s_id, s_st, "NCadLink." + p_id]);
+      }
+    }
+    ri = ri + 1;
+  }
+
+  # Also register unreferenced `space` claims in `proved_registry` so kernel checks always match `05_driver.n`:
+  let sp_keys = map_keys(space_claims);
+  let ski = 0;
+  while (ski < vec_len(sp_keys)) {
+    let sk = vec_get(sp_keys, ski);
+    if (!map_has(proved_registry, sk)) {
+      map_set(proved_registry, sk, map_get(space_claims, sk));
+    }
+    ski = ski + 1;
+  }
+
+  if (vec_len(link_lines) > 0) {
+    vec_push(lines, "/-! ## 3. Standalone CAD-Space Claim Bridge (`NCadLink`) -/");
+    vec_push(lines, "");
+    vec_push(lines, "namespace NCadLink");
+    vec_push(lines, "");
+    let li = 0;
+    while (li < vec_len(link_lines)) {
+      vec_push(lines, vec_get(link_lines, li));
+      li = li + 1;
+    }
+    vec_push(lines, "");
+    vec_push(lines, "end NCadLink");
+    vec_push(lines, "");
+  }
+
+  # Pass 2: Verify and emit every `TopTheory` block in order!
+  let mltt_ctx = vec_new();
+  let mltt_defs = map_new();
+  let mltt_cnt = [0];
+  let scope_map = map_new(); # unqualified name -> qualified "Theory.name"
+  let axiom_check_names = vec_new();
+  let total_proved = 0;
+  let total_probes = 0;
+  let unexpected_fails = 0;
+
+  ti = 0;
+  while (ti < vec_len(out_spaces)) {
+    match (vec_get(out_spaces, ti)) {
+      TopTheory(th_name, stage_num, th_items) => {
+        let th_lid = lt_lean_ident(th_name);
+        vec_push(lines, "/-! ## Theory `" + th_name + "` (Stage " + int_to_str(stage_num) + ") -/");
+        vec_push(lines, "");
+        vec_push(lines, "namespace " + th_lid);
+        vec_push(lines, "");
+
+        let ii = 0;
+        while (ii < vec_len(th_items)) {
+          match (vec_get(th_items, ii)) {
+            ThDef(dname, ty_raw, val_raw) => {
+              let empty_bv = vec_new();
+              let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
+              let val_q = lt_qualify_term(val_raw, scope_map, empty_bv);
+
+              let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
+              if (!vec_get(rt, 0)) {
+                unexpected_fails = unexpected_fails + 1;
+                eprint("MLTT-TY fail on def " + th_name + "." + dname + ": " + vec_get(rt, 1));
+              } else {
+                let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, val_q, ty_q, mltt_cnt);
+                if (!vec_get(rv, 0)) {
+                  unexpected_fails = unexpected_fails + 1;
+                  eprint("MLTT-DEF fail on def " + th_name + "." + dname + ": " + vec_get(rv, 1));
+                } else {
+                  let ty_e = lt_elab_infer(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
+                  let val_e = lt_elab_check(mltt_ctx, mltt_defs, proved_registry, stage_num, val_q, ty_e, mltt_cnt);
+                  let d_lid = lt_lean_ident(dname);
+                  let ty_s = lt_emit_infer(mltt_ctx, mltt_defs, proved_registry, cad_info, stage_num, ty_e, mltt_cnt, vec_new());
+                  let val_s = lt_emit_check(mltt_ctx, mltt_defs, proved_registry, cad_info, stage_num, val_e, ty_e, mltt_cnt, vec_new());
+                  vec_push(lines, "def " + d_lid + " : " + ty_s + " :=");
+                  vec_push(lines, "  " + val_s);
+                  vec_push(lines, "");
+
+                  let qname = th_name + "." + dname;
+                  vec_push(mltt_ctx, [qname, ty_e]);
+                  map_set(mltt_defs, qname, val_e);
+                  map_set(scope_map, dname, qname);
+                }
+              }
+            }
+            ThThm(tname, ty_raw, pf_raw) => {
+              let empty_bv = vec_new();
+              let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
+              let pf_q = lt_qualify_term(pf_raw, scope_map, empty_bv);
+
+              let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
+              if (!vec_get(rt, 0)) {
+                unexpected_fails = unexpected_fails + 1;
+                eprint("MLTT-TY fail on thm " + th_name + "." + tname + ": " + vec_get(rt, 1));
+              } else {
+                let ulvl = vec_get(rt, 1);
+                let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, pf_q, ty_q, mltt_cnt);
+                if (!vec_get(rv, 0)) {
+                  unexpected_fails = unexpected_fails + 1;
+                  eprint("MLTT-THM fail on thm " + th_name + "." + tname + ": " + vec_get(rv, 1));
+                } else {
+                  let ty_e = lt_elab_infer(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
+                  let pf_e = lt_elab_check(mltt_ctx, mltt_defs, proved_registry, stage_num, pf_q, ty_e, mltt_cnt);
+                  let t_lid = lt_lean_ident(tname);
+                  let ty_s = lt_emit_infer(mltt_ctx, mltt_defs, proved_registry, cad_info, stage_num, ty_e, mltt_cnt, vec_new());
+                  let pf_s = lt_emit_check(mltt_ctx, mltt_defs, proved_registry, cad_info, stage_num, pf_e, ty_e, mltt_cnt, vec_new());
+                  let qname = th_name + "." + tname;
+                  let q_lean = th_lid + "." + t_lid;
+
+                  vec_push(lines, "-- [PROVED | CertMLTT | U(" + int_to_str(ulvl) + ")] " + tname);
+                  vec_push(lines, "def " + t_lid + " : " + ty_s + " :=");
+                  vec_push(lines, "  " + pf_s);
+                  vec_push(lines, "");
+                  vec_push(lines, "def " + t_lid + "_staged : NStaged " + lt_nnat_lit(stage_num) + " (" + ty_s + ") :=");
+                  vec_push(lines, "  NStaged.mk " + t_lid);
+                  vec_push(lines, "");
+
+                  # Register real `NPropWitness` bridge in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
+                  let prop_expr = "(NPropWitness.{" + int_to_str(ulvl + 1) + ", " + int_to_str(stage_num) + "} (" + ty_s + ") " + q_lean + ")";
+                  let wit_expr = "(@NPropWitness.witness.{" + int_to_str(ulvl + 1) + ", " + int_to_str(stage_num) + "} (" + ty_s + ") " + q_lean + ")";
+                  map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, ty_s]);
+
+                  vec_push(mltt_ctx, [qname, ty_e]);
+                  map_set(mltt_defs, qname, pf_e);
+                  map_set(scope_map, tname, qname);
+                  map_set(proved_registry, qname, stage_num);
+                  vec_push(axiom_check_names, q_lean);
+                  total_proved = total_proved + 1;
+                }
+              }
+            }
+            ThParadox(pname, ty_raw, bad_raw) => {
+              let empty_bv = vec_new();
+              let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
+              let bad_q = lt_qualify_term(bad_raw, scope_map, empty_bv);
+
+              let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
+              let rejected = false;
+              let why = "";
+              if (!vec_get(rt, 0)) {
+                rejected = true;
+                why = vec_get(rt, 1);
+              } else {
+                let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, bad_q, ty_q, mltt_cnt);
+                if (!vec_get(rv, 0)) {
+                  rejected = true;
+                  why = vec_get(rv, 1);
+                }
+              }
+              if (rejected) {
+                total_probes = total_probes + 1;
+                vec_push(lines, "-- [PARADOX PROBE BLOCKED] " + pname + " : " + why);
+                vec_push(lines, "");
+              } else {
+                unexpected_fails = unexpected_fails + 1;
+                eprint("FATAL: Paradox probe '" + pname + "' unexpectedly typechecked!");
+              }
+            }
+            ThReflect(rname, src_sp, src_cl, exp_fail) => {
+              let key = src_sp + "." + src_cl;
+              if (!map_has(proved_registry, key)) {
+                unexpected_fails = unexpected_fails + 1;
+                eprint("Cannot reflect unproved target '" + key + "' in " + th_name + "." + rname);
+              } else {
+                let src_st = map_get(proved_registry, key);
+                if (src_st >= stage_num) {
+                  if (exp_fail) {
+                    total_probes = total_probes + 1;
+                    vec_push(lines, "-- [LOB ARROW-OF-TIME GUARD BLOCKED] " + rname + " : stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (requires s < t)");
+                    vec_push(lines, "");
+                  } else {
+                    unexpected_fails = unexpected_fails + 1;
+                    eprint("Illegal reflection blocked by Lob guard: " + th_name + "." + rname);
+                  }
+                } else {
+                  if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                  let r_lid = lt_lean_ident(rname);
+                  let sinfo = map_get(cad_info, key);
+                  let src_staged = vec_get(sinfo, 2);
+                  let src_ty_s = vec_get(sinfo, 4);
+                  let lt_pf = lt_nnat_lt_proof(src_st, stage_num);
+                  let qname = th_name + "." + rname;
+                  let q_lean = th_lid + "." + r_lid;
+
+                  vec_push(lines, "-- [PROVED | CertReflected] " + rname + " from " + key + " (Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + ")");
+                  vec_push(lines, "def " + r_lid + "_staged : NStaged " + lt_nnat_lit(stage_num) + " (" + src_ty_s + ") :=");
+                  vec_push(lines, "  NStaged.reflect " + lt_pf + " " + src_staged);
+                  vec_push(lines, "");
+                  vec_push(lines, "def " + r_lid + " : " + src_ty_s + " :=");
+                  vec_push(lines, "  NStaged.proof " + r_lid + "_staged");
+                  vec_push(lines, "");
+
+                  let prop_expr = vec_get(sinfo, 0);
+                  let wit_expr = vec_get(sinfo, 1);
+                  map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, src_ty_s]);
+                  map_set(proved_registry, qname, stage_num);
+                  vec_push(axiom_check_names, q_lean);
+                  total_proved = total_proved + 1;
+                }
+              }
+            }
+          }
+          ii = ii + 1;
+        }
+
+        vec_push(lines, "end " + th_lid);
+        vec_push(lines, "");
+      }
+      _ => {}
+    }
+    ti = ti + 1;
+  }
+
+  if (unexpected_fails > 0) {
+    eprint("Lean theory export aborted due to " + int_to_str(unexpected_fails) + " unexpected failures.");
+    exit_code(1);
+  }
+
+  vec_push(lines, "end");
+  vec_push(lines, "");
+
+  if (print_axioms && vec_len(axiom_check_names) > 0) {
+    vec_push(lines, "/-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/");
+    let ai = 0;
+    while (ai < vec_len(axiom_check_names)) {
+      vec_push(lines, "#print axioms " + vec_get(axiom_check_names, ai));
+      ai = ai + 1;
+    }
+    vec_push(lines, "");
+  }
+
+  return [lt_join_lines(lines), total_proved, total_probes];
+}
+
+fn export_lean_theories_with_hooks(spec_path, out_spaces, print_axioms, cad_hooks) {
+  return export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, false);
+}
+
+fn export_lean_theories_embedded(spec_path, out_spaces, print_axioms, cad_hooks) {
+  return export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, true);
+}
+
+fn export_lean_theories(spec_path, out_spaces, print_axioms) {
+  return export_lean_theories_core(spec_path, out_spaces, print_axioms, nil, false);
+}
