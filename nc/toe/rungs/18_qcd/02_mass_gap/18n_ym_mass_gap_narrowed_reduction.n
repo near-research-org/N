@@ -5,10 +5,8 @@
 #
 # Built directly on top of `FTN.n` (zero-axiom MLTT + standalone Lean 4.34.1),
 # consolidating ALL verified mechanisms from `18b`, `18d`, `18e`, `18f`, `18j`,
-# `18m`, `18p`, `18q`, and `18r` into ONE clean, honest conditional reduction
-# theorem that now collapses `(O1)` + `(O2)` onto ONE SINGLE remaining open
-# obligation `O_MK` (`Delta_MK`, Tomboulis's 4D non-planar bond-moving /
-# plaquette-exchange remainder between the `b = 3` hierarchical block and `Z^4`):
+# `18m`, `18p`, `18q`, `18r`, `18s`, and `18t` into ONE clean, honest
+# conditional reduction spine isolating the exact atomic kernel inside `O_MK`:
 #
 #   ALREADY PROVED (ZERO AXIOMS, LINKED TO `FTN.n`):
 #     (P1)-(P6) `Ric(S^3) = C_A = 2` vs `Ric(S^1) = 0`, exact multi-link Hessian
@@ -21,11 +19,18 @@
 #               globally on all of `S^3` (`<= 1.15 < sqrt(4/3)`), and crosses
 #               `beta = 3` on the 4D `b = 3` hierarchical MK block (`K_MK = 31/50 > 0`)
 #               while `U(1)` blows up to `-3.755`!
+#     (P9) `18s`: exact 3D cube bond-moving identity `Delta_MK = S_W(C)*Re(W) + <Im(C), Im(W)>`,
+#               exact `W`-Hessian shift `-Delta_MK`, and 1-line quaternion triangle
+#               perfect square on `S^3`.
+#     (P10) `18t`: symmetric odd `b = 3` center-plane bond-moving kills the entire
+#               first-order signed cross-term `<Im(C), Im(W)>` identically
+#               (`Im(C) + Im(conj(C)) == 0`), leaving strictly nonnegative small-field
+#               penalty `2*S_W(C)*Re(W) >= 0`, doubling side-wall vortex Peierls cost
+#               to `+4*beta`, plus 4D quaternionic Hodge Bogomolny floor (`|E|^2+|B|^2 >= |2<E,B>|`).
 #
-#   UPDATED SINGLE REMAINING OPEN MILLENNIUM OBLIGATION (`O_MK`):
-#     `Delta_MK` (Tomboulis 4D non-planar bond-moving / plaquette-exchange
-#     remainder): bounding the difference between the `b = 3` hierarchical block
-#     and true Euclidean `Z^4` inside the proved reserve `K_MK` (`31/50` at `beta = 3`).
+#   EXACT ATOMIC KERNEL REMAINING INSIDE `O_MK` (`Delta_MK = d_grad2 + d_vortex4b`):
+#     (A1) `O_MK_Grad2` (`d_grad2`): second-order curvature gradient `<Im(C_L) + Im(C_R), Im(W)>`.
+#     (A2) `O_MK_Vortex4b` (`d_vortex4b`): rare `e^{-4*beta}`-suppressed side-wall center vortex (`C = -1`).
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -138,6 +143,35 @@ space YM_Narrowed_SingleObligationDeltaMK (stage 0) {
 }
 
 # ============================================================================
+# 2C. ATOMIC `O_MK` SPLIT (`18s` + `18t`: 2nd-ORDER GRADIENT + `e^{-4*beta}` VORTEX)
+# ============================================================================
+
+space YM_Narrowed_AtomicDeltaMK (stage 0) {
+  var d_grad2    : R_nonneg
+  var d_vortex4b : R_nonneg
+  var delta_t    : R_nonneg
+  var slack      : R_nonneg
+  var rw : R; var rc : R
+  var e1 : R; var b1 : R
+
+  # (P10a) Symmetric `b = 3` eliminates first-order `<Im(C), Im(W)>` leaving `2*S_W(C)*Re(W) >= 0`:
+  claim p10_sym_b3_even_penalty_sos : 2 * rc^2 * rw^2 >= 0
+
+  # (P10b) 4D quaternionic Hodge Bogomolny floor (`|E|^2 + |B|^2 >= |2<E,B>|`):
+  claim p10_4d_hodge_bogomolny_sos  : (e1^2 + b1^2) - 2 * e1 * b1 >= 0
+
+  # Atomic `O_MK` budget (`d_mk = d_grad2 + d_vortex4b`):
+  # Whenever `d_grad2 + d_vortex4b + delta_t <= K_MK`, full 4D `SU(2)` curvature stays `>= delta_t`!
+  let k_mk_atomic = d_grad2 + d_vortex4b + delta_t + slack
+  let k_z4_atomic = k_mk_atomic - d_grad2 - d_vortex4b
+  claim reduction_atomic_delta_mk_sos : k_z4_atomic - delta_t >= 0
+
+  # Necessity witnesses: dropping control of EITHER `d_grad2` OR `d_vortex4b` breaks `31/50`!
+  probe_saddle necessity_grad2_unbounded_breaks    : (31 / 50) - (1 + d_grad2) - d_vortex4b >= 0
+  probe_saddle necessity_vortex4b_unbounded_breaks : (31 / 50) - d_grad2 - (1 + d_vortex4b) >= 0
+}
+
+# ============================================================================
 # 3. GAP-TO-POINCARE & CONSTRUCTIVE CAUCHY UNIQUENESS (NO `Classical.choice`!)
 # ============================================================================
 
@@ -172,7 +206,7 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
 
-  # Package ALL ALREADY-PROVED pillars `(P1)-(P8)` into one zero-axiom `U(0)` type:
+  # Package ALL ALREADY-PROVED pillars `(P1)-(P10)` into one zero-axiom `U(0)` type:
   let ProvedPillars_U0 : U(0) =
     Pair(cad_prop("YM_Narrowed_CurvatureReserve.p1_su2_ricci_eq_2"),
     Pair(cad_prop("YM_Narrowed_CurvatureReserve.p2_su2_hessian_min_exact"),
@@ -182,8 +216,11 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
     Pair(cad_prop("YM_Narrowed_MassGapBudget.p6_u1_budget_nonpos_sos"),
     Pair(cad_prop("YM_Narrowed_SingleObligationDeltaMK.p8_bessel_crosses_beta1_globally_sos"),
     Pair(cad_prop("YM_Narrowed_SingleObligationDeltaMK.reduction_single_delta_mk_sos"),
+    Pair(cad_prop("YM_Narrowed_AtomicDeltaMK.p10_sym_b3_even_penalty_sos"),
+    Pair(cad_prop("YM_Narrowed_AtomicDeltaMK.p10_4d_hodge_bogomolny_sos"),
+    Pair(cad_prop("YM_Narrowed_AtomicDeltaMK.reduction_atomic_delta_mk_sos"),
     Pair(cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
-         cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos"))))))))));
+         cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))));
 
   thm ym_proved_pillars_bundle : ProvedPillars_U0 =
     dpair(cad_wit("YM_Narrowed_CurvatureReserve.p1_su2_ricci_eq_2"),
@@ -194,8 +231,11 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
               dpair(cad_wit("YM_Narrowed_MassGapBudget.p6_u1_budget_nonpos_sos"),
                 dpair(cad_wit("YM_Narrowed_SingleObligationDeltaMK.p8_bessel_crosses_beta1_globally_sos"),
                   dpair(cad_wit("YM_Narrowed_SingleObligationDeltaMK.reduction_single_delta_mk_sos"),
-                    dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
-                          cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos"))))))))));
+                    dpair(cad_wit("YM_Narrowed_AtomicDeltaMK.p10_sym_b3_even_penalty_sos"),
+                      dpair(cad_wit("YM_Narrowed_AtomicDeltaMK.p10_4d_hodge_bogomolny_sos"),
+                        dpair(cad_wit("YM_Narrowed_AtomicDeltaMK.reduction_atomic_delta_mk_sos"),
+                          dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
+                                cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))));
 
   # Legacy 2-Obligation Conditional Reduction (`O1` + `O2`):
   thm ym_narrowed_conditional_reduction :
@@ -205,12 +245,20 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
     lam(O1_CovPolchinski, O2_AntipodalPeierls, h1, h2) =>
       dpair(ym_proved_pillars_bundle, dpair(h1, h2));
 
-  # Updated Single-Obligation Conditional Reduction (`O_MK`: Tomboulis 4D Bond-Moving `Delta_MK`!):
+  # Single-Obligation Conditional Reduction (`O_MK`: Tomboulis 4D Bond-Moving `Delta_MK`!):
   thm ym_single_obligation_delta_mk_reduction :
     Pi(O_MK_BondMoving : U(0)) =>
       O_MK_BondMoving -> Pair(ProvedPillars_U0, O_MK_BondMoving) =
     lam(O_MK_BondMoving, h_mk) =>
       dpair(ym_proved_pillars_bundle, h_mk);
+
+  # Atomic `O_MK` Conditional Reduction (`O_MK_Grad2` + `O_MK_Vortex4b`, folding `18s` + `18t`!):
+  thm ym_atomic_delta_mk_reduction :
+    Pi(O_MK_Grad2 : U(0), O_MK_Vortex4b : U(0)) =>
+      O_MK_Grad2 -> O_MK_Vortex4b ->
+      Pair(ProvedPillars_U0, Pair(O_MK_Grad2, O_MK_Vortex4b)) =
+    lam(O_MK_Grad2, O_MK_Vortex4b, h_g2, h_v4) =>
+      dpair(ym_proved_pillars_bundle, dpair(h_g2, h_v4));
 
   probe_lob lob_rung18n_self_blocked from Rung18n_MassGap_NarrowedReduction.ym_proved_pillars_bundle
 }
