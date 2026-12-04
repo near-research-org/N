@@ -58,6 +58,9 @@ fn t_has_free(t, v) {
     TEmptyElim(ty, e) => { return t_has_free(ty, v) || t_has_free(e, v); }
     TUnit => { return false; }
     TTt => { return false; }
+    TUnitInd(m, s, bc) => {
+      return t_has_free(m, v) || t_has_free(s, v) || t_has_free(bc, v);
+    }
     TBool => { return false; }
     TBTrue => { return false; }
     TBFalse => { return false; }
@@ -136,6 +139,9 @@ fn t_subst(t, v, val, cnt) {
     TEmptyElim(ty, e) => { return TEmptyElim(t_subst(ty, v, val, cnt), t_subst(e, v, val, cnt)); }
     TUnit => { return t; }
     TTt => { return t; }
+    TUnitInd(m, s, bc) => {
+      return TUnitInd(t_subst(m, v, val, cnt), t_subst(s, v, val, cnt), t_subst(bc, v, val, cnt));
+    }
     TBool => { return t; }
     TBTrue => { return t; }
     TBFalse => { return t; }
@@ -206,6 +212,13 @@ fn t_whnf(t, defs, cnt) {
           TBTrue => { cur = tc; }
           TBFalse => { cur = fc; }
           _ => { return TBoolInd(m, sw, tc, fc); }
+        }
+      }
+      TUnitInd(m, s, bc) => {
+        let sw = t_whnf(s, defs, cnt);
+        match (sw) {
+          TTt => { cur = bc; }
+          _ => { return TUnitInd(m, sw, bc); }
         }
       }
       TNatInd(m, s, zc, sc) => {
@@ -326,6 +339,14 @@ fn t_conv(a, b, defs, cnt) {
     }
     TUnit => { match (bw) { TUnit => { return true; } _ => { return false; } } }
     TTt => { match (bw) { TTt => { return true; } _ => { return false; } } }
+    TUnitInd(m1, s1, b1) => {
+      match (bw) {
+        TUnitInd(m2, s2, b2) => {
+          return t_conv(m1, m2, defs, cnt) && t_conv(s1, s2, defs, cnt) && t_conv(b1, b2, defs, cnt);
+        }
+        _ => { return false; }
+      }
+    }
     TBool => { match (bw) { TBool => { return true; } _ => { return false; } } }
     TBTrue => { match (bw) { TBTrue => { return true; } _ => { return false; } } }
     TBFalse => { match (bw) { TBFalse => { return true; } _ => { return false; } } }
@@ -706,6 +727,24 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       let re_r = t_check(ctx, defs, cad_reg, stage, e, TEmpty, cnt);
       if (!vec_get(re_r, 0)) { return re_r; }
       return t_ok(ty);
+    }
+    TUnitInd(motive, scrut, base_t) => {
+      let rs = t_check(ctx, defs, cad_reg, stage, scrut, TUnit, cnt);
+      if (!vec_get(rs, 0)) { return rs; }
+      let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+      if (!vec_get(rm, 0)) { return rm; }
+      let mw = t_whnf(vec_get(rm, 1), defs, cnt);
+      match (mw) {
+        TPi(_, mdom, mcod) => {
+          if (!t_conv(mdom, TUnit, defs, cnt)) { return t_err("unit_ind motive domain must be Unit"); }
+          let mcw = t_whnf(mcod, defs, cnt);
+          match (mcw) { TUniv(_) => {} _ => { return t_err("unit_ind motive must return U(k)"); } }
+        }
+        _ => { return t_err("unit_ind motive must be Unit -> U(k)"); }
+      }
+      let r1 = t_check(ctx, defs, cad_reg, stage, base_t, TApp(motive, TTt), cnt);
+      if (!vec_get(r1, 0)) { return r1; }
+      return t_ok(TApp(motive, scrut));
     }
     TBoolInd(motive, scrut, tc, fc) => {
       let rs = t_check(ctx, defs, cad_reg, stage, scrut, TBool, cnt);

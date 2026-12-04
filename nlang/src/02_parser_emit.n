@@ -747,6 +747,10 @@ fn parse_tatom(st) {
       p_eat(st, "OP", "("); let a = parse_targs(st);
       return TEmptyElim(vec_get(a, 0), vec_get(a, 1));
     }
+    if (v == "unit_ind") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TUnitInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2));
+    }
     if (v == "bool_ind") {
       p_eat(st, "OP", "("); let a = parse_targs(st);
       return TBoolInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3));

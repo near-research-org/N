@@ -58,6 +58,7 @@ enum TTerm {
   TEmptyElim(ty, e_t),
   TUnit,
   TTt,
+  TUnitInd(motive, scrut, base_case),
   TBool,
   TBTrue,
   TBFalse,
