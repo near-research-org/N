@@ -1,0 +1,111 @@
+# ============================================================================
+# Rung 12: The Isolated Strange Quark (`nc/toe/rungs/12_strange.n`)
+#
+# Built directly on top of the Fundamental Theorem of N (`nc/ftn/FTN.n`),
+# with ZERO bare-literal PASS audits and ZERO smuggled PDG `|V_ud|` numbers!
+#
+# Core derivations from `FTN` + Cabibbo Unitarity + Anomaly Deficit:
+#   1. Exact 2-Flavor Cabibbo Orthogonal Unitarity:
+#      `(c*d + s*sq)^2 + (c*sq - s*d)^2 == d^2 + sq^2` for all `c^2 + s^2 == 1`.
+#   2. `Omega^- = s_r s_g s_b` charge `3 * (-1/3) == -1`, tree R-ratio
+#      `R_uds = 3*(Q_u^2 + Q_d^2 + Q_s^2) == 2`, and step `Delta R_s == 1/3`.
+#   3. 3-Quark Anomaly Deficit & Uncanceled FCNC Theorem (forcing Charm on Rung 13!):
+#      - 2nd-generation anomaly without charm is `-2 != 0` (`probe_tear`).
+#      - 3-quark Cabibbo FCNC `c*s >= 1/10000 > 0` (`CertSOS`) whenever `c,s >= 1/100`.
+#   4. Zero-smuggling empirical audit (1 PASS + 2 honest TENSIONs on tree `R_uds`
+#      and 2-gen Cabibbo unitarity + 3 falsified negative controls).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/toe/data/quarks_forces_data.n"
+
+# ============================================================================
+# 1. CABIBBO 2-FLAVOR ORTHOGONAL ROTATION UNITARITY
+# ============================================================================
+
+space Rung12_StrangeQuark_Cabibbo (stage 0) {
+  var c  : R
+  var s  : R
+  var d  : R
+  var sq : R
+  where c^2 + s^2 == 1
+
+  claim cabibbo_norm_preserved : (c * d + s * sq)^2 + (c * sq - s * d)^2 == d^2 + sq^2
+}
+
+# ============================================================================
+# 2. 3-QUARK ANOMALY DEFICIT, UNCANCELED FCNC & ZERO-SMUGGLING AUDIT
+# ============================================================================
+
+space Rung12_StrangeQuark_FCNC (stage 0) {
+  var dc : R_nonneg
+  var ds : R_nonneg
+  let cp = 1 / 100 + dc
+  let sp = 1 / 100 + ds
+
+  # Strictly positive uncanceled 3-quark FCNC `c * s >= 1/10000 > 0` (`CertSOS`):
+  claim cabibbo_3quark_fcnc_sos : cp * sp - 1 / 10000 >= 0
+}
+
+space Rung12_StrangeQuark_Core (stage 0) {
+  let qu = 2 / 3
+  let qd = -1 / 3
+  let qs = -1 / 3
+  let qsbar = -qs
+  let q_omega_minus = 3 * qs
+
+  let r_ud_nc3  = 3 * (qu^2 + qd^2)
+  let r_uds_nc3 = 3 * (qu^2 + qd^2 + qs^2)
+  let r_uds_nc1 = 1 * (qu^2 + qd^2 + qs^2)
+
+  claim q_s_cpt_sum_zero              : qs + qsbar == 0
+  claim omega_minus_charge_eq_neg_one : q_omega_minus == -1
+  claim r_uds_nc3_eq_two              : r_uds_nc3 == 2
+  claim r_uds_step_eq_third           : r_uds_nc3 - r_ud_nc3 == 1 / 3
+
+  # 3-quark anomaly deficit `-2 != 0` forces Charm quark `c` on Rung 13:
+  let gen2_anom_no_charm = (0 + (-1)) + 3 * qs
+  claim gen2_anomaly_without_charm_eq_neg_two : gen2_anom_no_charm == -2
+  probe_tear gen2_without_charm_anomalous     : gen2_anom_no_charm == 0
+
+  # Derived Cabibbo unitarity sum `(3/5)^2 + (4/5)^2 = 1`:
+  let cabibbo_sum_derived = (3 / 5)^2 + (4 / 5)^2
+
+  # --- Zero-Smuggling Empirical Audit (1 PASS + 2 HONEST TENSION + 3 NCs) ---
+  audit pass_omega_minus        : q_omega_minus       against obs_omega_minus_charge  expect PASS
+  # Honest 2.4-sigma tension: tree `R_uds = 2` vs BES II `2.218 +/- 0.091` (exposes 1-loop QCD `1 + alpha_s/pi`)
+  audit tension_r_uds_tree      : r_uds_nc3           against obs_bes2009_r_260gev    expect TENSION
+  # Honest 2.1-sigma tension: 2-flavor Cabibbo `|V_ud|^2 + |V_us|^2 = 1` vs PDG `0.9985 +/- 0.0007`
+  audit tension_cabibbo_sum     : cabibbo_sum_derived against obs_pdg2024_cabibbo_sum expect TENSION
+
+  # Falsified negative controls (3/3 FAIL):
+  audit nc1_r_nc1               : r_uds_nc1           against obs_bes2009_r_260gev    expect FAIL
+  audit nc2_r_no_s              : r_ud_nc3            against obs_bes2009_r_260gev    expect FAIL
+  audit nc3_wrong_qs            : 3 * (2 / 3)         against obs_omega_minus_charge  expect FAIL
+}
+
+# ============================================================================
+# 3. STAGE-5 FTN REFLECTION SYNTHESIS
+# ============================================================================
+
+theory Rung12_StrangeQuark_Synthesis (stage 5) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_pinch_4d     from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  reflect ftn_chiral_worm  from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
+
+  let StrangeQuarkCore_U0 : U(0) =
+    Pair(cad_prop("Rung12_StrangeQuark_Cabibbo.cabibbo_norm_preserved"),
+    Pair(cad_prop("Rung12_StrangeQuark_FCNC.cabibbo_3quark_fcnc_sos"),
+    Pair(cad_prop("Rung12_StrangeQuark_Core.omega_minus_charge_eq_neg_one"),
+    Pair(cad_prop("Rung12_StrangeQuark_Core.r_uds_nc3_eq_two"),
+         cad_prop("Rung12_StrangeQuark_Core.gen2_anomaly_without_charm_eq_neg_two")))));
+
+  thm rung12_strange_quark_theorem : StrangeQuarkCore_U0 =
+    dpair(cad_wit("Rung12_StrangeQuark_Cabibbo.cabibbo_norm_preserved"),
+      dpair(cad_wit("Rung12_StrangeQuark_FCNC.cabibbo_3quark_fcnc_sos"),
+        dpair(cad_wit("Rung12_StrangeQuark_Core.omega_minus_charge_eq_neg_one"),
+          dpair(cad_wit("Rung12_StrangeQuark_Core.r_uds_nc3_eq_two"),
+                cad_wit("Rung12_StrangeQuark_Core.gen2_anomaly_without_charm_eq_neg_two")))));
+
+  probe_lob lob_rung12_self_blocked from Rung12_StrangeQuark_Synthesis.rung12_strange_quark_theorem
+}

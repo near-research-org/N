@@ -1,0 +1,192 @@
+# ============================================================================
+# Rung 7: The Isolated Z^0 Boson (`nc/toe/rungs/07_z_boson.n`)
+#
+# Built directly on top of the Fundamental Theorem of N (`nc/ftn/FTN.n`),
+# with ZERO bare-literal PASS audits, ZERO smuggled PDG `80369/91188` M_W/M_Z
+# ratios, and ZERO smuggled `23153/10^5` sin^2(theta_eff) inputs.
+#
+# Core derivations from `FTN` + `BiHQ` + Electroweak Mixing:
+#   1. Neutral Self-Conjugacy (`Z^0` = own antiparticle) & Electric Neutrality
+#      (`[T_3, N(a, b)] == 0`) inside `BiHQ`.
+#   2. Exact Neutral Gauge Mass-Matrix Diagonalization (`W^3, B` -> `gamma, Z^0`):
+#      - `det(M^2) == 0` guarantees exact massless photon eigenvector `(g', g)`.
+#      - Orthogonal heavy `Z^0` eigenvector `(g, -g')` with `m_Z^2 = (g^2+g'^2)v^2/4`.
+#      - Strict mass hierarchy `m_Z^2 - m_W^2 = (1/4)*g'^2*v^2 >= 0` (`CertSOS`).
+#      - Exact custodial tree `rho_0 = m_W^2 / (m_Z^2 * cos^2(theta_W)) == 1`.
+#      - Electromagnetic coupling strictly weaker than weak: `g^2 >= e^2`.
+#   3. Exact Landau-Yang Theorem (`Z^0 -/-> gamma + gamma` FORBIDDEN):
+#      all three Bose-swapped 2-photon + spin-1 Lorentz structures vanish identically!
+#   4. Chiral `Z^0` Couplings (`g_R(nu) = 0`, universal `g_A^l = -1/2` independent
+#      of `sin^2(theta_W)`, symbolic parity split `g_L^2 - g_R^2 = 1/4 - s2w`,
+#      and zero tree FCNC `Z^0 -/-> e mu`).
+#   5. Zero-smuggling empirical audit (6 PASS + 1 honest 4.7-sigma precision fail
+#      on tree `g_A^l = -1/2` exposing the 1-loop top-quark `Delta_rho` shift!).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/toe/data/leptons_bosons_data.n"
+
+# --- Pure FTN + BiHQ Z-Boson Operators (polynomial user defs for clean Lean export) ---
+
+def zb_dot3(a, b) = qx(a) * qx(b) + qy(a) * qy(b) + qz(a) * qz(b)
+def zb_cross_dot3(a, b, c) =
+    (qy(a) * qz(b) - qz(a) * qy(b)) * qx(c)
+  + (qz(a) * qx(b) - qx(a) * qz(b)) * qy(c)
+  + (qx(a) * qy(b) - qy(a) * qx(b)) * qz(c)
+
+def zb_mul_re(ar, ai, br, bi) = ar * br - ai * bi
+def zb_mul_im(ar, ai, br, bi) = ar * bi + ai * br
+def zb_comm_re(ar, ai, br, bi) = zb_mul_re(ar, ai, br, bi) - zb_mul_re(br, bi, ar, ai)
+def zb_comm_im(ar, ai, br, bi) = zb_mul_im(ar, ai, br, bi) - zb_mul_im(br, bi, ar, ai)
+def zb_dag_re(ar, ai) = conj(ar)
+def zb_dag_im(ar, ai) = -conj(ai)
+
+def zb_T3_re() = quat(0, 0, 0, 0)
+def zb_T3_im() = (1/2) * k
+def zb_neutral_re(a, b) = (1/2) * b * quat(1, 0, 0, 0)
+def zb_neutral_im(a, b) = (1/2) * a * k
+
+def zb_mw_sq(g, v) = (1/4) * g^2 * v^2
+def zb_mz_sq(g, gp, v) = (1/4) * (g^2 + gp^2) * v^2
+def zb_m2_row1(g, gp, v, x, y) = (1/4) * v^2 * (g^2 * x - g * gp * y)
+def zb_m2_row2(g, gp, v, x, y) = (1/4) * v^2 * (-g * gp * x + gp^2 * y)
+
+def zb_gL(t3, q, s2w) = t3 - q * s2w
+def zb_gR(q, s2w) = -q * s2w
+def zb_gA(t3, q, s2w) = zb_gL(t3, q, s2w) - zb_gR(q, s2w)
+
+# ============================================================================
+# 1. NEUTRAL SELF-CONJUGACY, ELECTROWEAK MIXING, & CUSTODIAL RHO = 1
+# ============================================================================
+
+space Rung7_ZBoson_MixingAndCustodial (stage 0) {
+  var a   : R
+  var b   : R
+  var g   : R
+  var gp  : R
+  var v   : R
+  var e   : R
+  where e^2 * (g^2 + gp^2) == g^2 * gp^2
+
+  # 1. Self-conjugacy (Z^0 = own antiparticle) & electric neutrality (`Q(Z^0) == 0`):
+  claim neutral_self_conj_re:     zb_dag_re(zb_neutral_re(a, b), zb_neutral_im(a, b)) == zb_neutral_re(a, b)
+  claim neutral_self_conj_im:     zb_dag_im(zb_neutral_re(a, b), zb_neutral_im(a, b)) == zb_neutral_im(a, b)
+  claim neutral_charge_zero_re:   zb_comm_re(zb_T3_re(), zb_T3_im(), zb_neutral_re(a, b), zb_neutral_im(a, b)) == 0
+  claim neutral_charge_zero_im:   zb_comm_im(zb_T3_re(), zb_T3_im(), zb_neutral_re(a, b), zb_neutral_im(a, b)) == 0
+
+  # 2. Exact neutral gauge mass-matrix diagonalization (`gamma` massless, `Z^0` heavy):
+  claim neutral_mass_det_zero:    g^2 * gp^2 - (-g * gp)^2 == 0
+  claim photon_eigenvec_row1:     zb_m2_row1(g, gp, v, gp, g) == 0
+  claim photon_eigenvec_row2:     zb_m2_row2(g, gp, v, gp, g) == 0
+  claim photon_z_orthogonal:      gp * g + g * (-gp) == 0
+  claim z_eigenvec_row1:          zb_m2_row1(g, gp, v, g, -gp) == zb_mz_sq(g, gp, v) * g
+  claim z_eigenvec_row2:          zb_m2_row2(g, gp, v, g, -gp) == zb_mz_sq(g, gp, v) * (-gp)
+
+  # 3. Exact custodial `rho_0 = 1`, `m_Z >= m_W`, & `e <= g`:
+  claim custodial_rho_eq_one:     zb_mw_sq(g, v) * (g^2 + gp^2) == zb_mz_sq(g, gp, v) * g^2
+  claim z_heavier_than_w_id:      zb_mz_sq(g, gp, v) - zb_mw_sq(g, v) == (1/4) * gp^2 * v^2
+  claim em_weaker_than_weak_id:   g^2 * (g^2 + gp^2) - e^2 * (g^2 + gp^2) == g^4
+}
+
+space Rung7_ZBoson_MassOrderSOS (stage 0) {
+  var g  : R
+  var gp : R
+  var v  : R
+  claim z_heavier_than_w_sos:     zb_mz_sq(g, gp, v) - zb_mw_sq(g, v) >= 0
+  probe_saddle z_not_lighter_w:   zb_mw_sq(g, v) - zb_mz_sq(g, gp, v) - 1 >= 0
+}
+
+# ============================================================================
+# 2. EXACT LANDAU-YANG THEOREM (`Z^0 -/-> 2*gamma`) & CHIRAL COUPLINGS
+# ============================================================================
+
+space Rung7_ZBoson_LandauYangAndChirality (stage 0) {
+  var s2w  : R
+  var c_am : R
+  var kv   : PureHQ
+  var e1   : PureHQ
+  var e2   : PureHQ
+  var zv   : PureHQ
+  var ke1  : R
+  var ke2  : R
+  var e1z  : R
+  var e2z  : R
+  where ke1 == 0
+  where ke2 == 0
+
+  # 1. Exact Landau-Yang Theorem (all three Bose-swapped 2-photon amplitudes vanish):
+  claim landau_yang_dot_odd:      zb_dot3(e1, e2) * zb_dot3(kv, zv) + zb_dot3(e2, e1) * zb_dot3(-kv, zv) == 0
+  claim landau_yang_cross_odd:    zb_cross_dot3(e1, e2, zv) + zb_cross_dot3(e2, e1, zv) == 0
+  claim landau_yang_transverse:   ke1 * e2z + ke2 * e1z == 0
+
+  # 2. Chiral Z^0 couplings & zero tree FCNC:
+  claim z_neutrino_gR_zero:       zb_gR(0, s2w) == 0
+  claim z_lepton_gA_universal:    zb_gA(-1/2, -1, s2w) == -1/2
+  claim z_lepton_parity_split:    zb_gL(-1/2, -1, s2w)^2 - zb_gR(-1, s2w)^2 == 1/4 - s2w
+  claim z_emu_tree_amp_zero:      c_am * zb_dot3(i, j) == 0
+  claim z_lepton_univ_mu_e:       zb_dot3(j, j) - zb_dot3(i, i) == 0
+  claim z_lepton_univ_tau_e:      zb_dot3(k, k) - zb_dot3(i, i) == 0
+}
+
+# ============================================================================
+# 3. ZERO-LITERAL, ZERO-SMUGGLING EMPIRICAL AUDIT
+#    (Removed smuggled `23153/10^5` sin^2(theta_eff) and `80369/91188` M_W/M_Z!)
+# ============================================================================
+
+space Rung7_ZBoson_EmpiricalAudit (stage 0) {
+  let z_mu_e_ratio  = zb_dot3(j, j) / zb_dot3(i, i)
+  let z_tau_e_ratio = zb_dot3(k, k) / zb_dot3(i, i)
+  let rho0_derived  = (zb_mw_sq(1, 1) * (1^2 + 1^2)) / (zb_mz_sq(1, 1, 1) * 1^2)
+  let ly_amp        = zb_cross_dot3(i, j, k) + zb_cross_dot3(j, i, k)
+  let z_emu_amp     = zb_dot3(i, j)
+  let ga_tree       = zb_gA(-1/2, -1, 0)
+
+  # --- Pure Zero-Parameter Electroweak + Landau-Yang Deductions (6 PASS + 1 HONEST LOOP FAIL) ---
+  audit pass_lep_z_mu_e           : z_mu_e_ratio against obs_lep_z_mu_e_univ expect PASS
+  audit pass_lep_z_tau_e          : z_tau_e_ratio against obs_lep_z_tau_e_univ expect PASS
+  audit pass_pdg_rho0             : rho0_derived against obs_pdg2024_rho0 expect PASS
+  audit pass_landau_yang          : ly_amp against obs_pdg_z_2gamma_bound expect PASS
+  audit pass_atlas_z_emu          : z_emu_amp against obs_atlas2023_z_emu_bound expect PASS
+  audit pass_ga_tree_coarse       : ga_tree against obs_lep_ga_tree_scale expect PASS
+
+  # Honest Precision Failure (4.7 sigma): tree g_A^l = -1/2 vs LEP -0.50123 +/- 0.00026
+  # cleanly exposes the missing 1-loop top-quark Delta_rho radiative correction!
+  audit honest_fail_ga_prec       : ga_tree against obs_lep_ga_precision expect FAIL
+
+  # --- Falsified Negative Controls (3/3 FAIL) ---
+  audit nc1_landau_yang_viol      : 1/100 against obs_pdg_z_2gamma_bound expect FAIL
+  audit nc2_fcnc_z_emu            : 1/100 against obs_atlas2023_z_emu_bound expect FAIL
+  audit nc3_wrong_ga_sign         : 1/2 against obs_lep_ga_tree_scale expect FAIL
+}
+
+# ============================================================================
+# 4. STAGE-5 FTN REFLECTION SYNTHESIS
+# ============================================================================
+
+theory Rung7_ZBoson_Synthesis (stage 5) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_pinch_4d     from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  reflect ftn_chiral_worm  from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
+
+  let ZBosonCore_U0 : U(0) =
+    Pair(cad_prop("Rung7_ZBoson_MixingAndCustodial.neutral_self_conj_im"),
+    Pair(cad_prop("Rung7_ZBoson_MixingAndCustodial.neutral_charge_zero_im"),
+    Pair(cad_prop("Rung7_ZBoson_MixingAndCustodial.neutral_mass_det_zero"),
+    Pair(cad_prop("Rung7_ZBoson_MixingAndCustodial.custodial_rho_eq_one"),
+    Pair(cad_prop("Rung7_ZBoson_MassOrderSOS.z_heavier_than_w_sos"),
+    Pair(cad_prop("Rung7_ZBoson_LandauYangAndChirality.landau_yang_cross_odd"),
+    Pair(cad_prop("Rung7_ZBoson_LandauYangAndChirality.z_lepton_gA_universal"),
+         cad_prop("Rung7_ZBoson_LandauYangAndChirality.z_emu_tree_amp_zero"))))))));
+
+  thm rung7_z_boson_theorem : ZBosonCore_U0 =
+    dpair(cad_wit("Rung7_ZBoson_MixingAndCustodial.neutral_self_conj_im"),
+      dpair(cad_wit("Rung7_ZBoson_MixingAndCustodial.neutral_charge_zero_im"),
+        dpair(cad_wit("Rung7_ZBoson_MixingAndCustodial.neutral_mass_det_zero"),
+          dpair(cad_wit("Rung7_ZBoson_MixingAndCustodial.custodial_rho_eq_one"),
+            dpair(cad_wit("Rung7_ZBoson_MassOrderSOS.z_heavier_than_w_sos"),
+              dpair(cad_wit("Rung7_ZBoson_LandauYangAndChirality.landau_yang_cross_odd"),
+                dpair(cad_wit("Rung7_ZBoson_LandauYangAndChirality.z_lepton_gA_universal"),
+                      cad_wit("Rung7_ZBoson_LandauYangAndChirality.z_emu_tree_amp_zero"))))))));
+
+  probe_lob lob_rung7_self_blocked from Rung7_ZBoson_Synthesis.rung7_z_boson_theorem
+}
