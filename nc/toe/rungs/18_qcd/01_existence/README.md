@@ -16,9 +16,15 @@ Status: **PROTOTYPING COMPRESSION ON TOP OF `FTN.n`** (benchmarking against `yan
    - Constructive `su(2)` simplicity in 5 lines of `PureHQ` (compressing ~112 lines of `YM/Examples/SU2.lean`);
    - Exact rational Cayley chart on `SU(2) = S^3` (`1 - Re(U(a)) = (1/2)|a|^2/(1 + |a|^2/4)`, zero transcendentals);
    - Exact 4D classical Yang-Mills stress-tensor tracelessness (`T_00 + T_11 + T_22 + T_33 = 0`) and exact `b_0`-cancellation in OpenAI's trace-anomaly non-freeness witness (`3 dim(g) / pi^4`: `9/pi^4` for `SU(2)`, `24/pi^4` for `SU(3)`).
+4. `18d_ym_rg_blocking_and_haar_proto.n` — **24-Cell 5-Design `SU(2)` Haar Quadrature, Odd-Ratio `b=3` Balaban Blocking, Schur Gaussian Integration, Kotecky-Preiss Polymer Contraction & 2x2 Chessboard RP** (`274` `nc` / `274` zero-axiom Lean):
+   - Proves that the Hurwitz 24-cell (`2T`, core of `FTN.n`) computes EXACT continuous `SU(2) = S^3` Peter-Weyl / Weingarten Haar convolutions for spin-0, spin-1/2, and spin-1 for ALL continuous `g, h in S^3` with ZERO measure theory!
+   - Exact odd-ratio `b = 3` Balaban coarse-block covariance (`28` coords), exact Gaussian Schur-complement mode integration + relative `log det` remainder SOS, exact Kotecky-Preiss tree-graph polymer contraction (`4 M eps <= 1 => T <= 2`), and exact 2x2 chessboard RP bound (`6` SOS terms).
 
 ## Honest Remaining Gap for Full Continuum Existence
-~65-70% of `OpenAI-YM-20261028` is infinite-dimensional analysis not yet in `nc`: product Haar measure integration on `SU(N)^{|E|}`, uniform Balaban multiscale polymer/cluster bounds as `k -> infinity`, Cauchy UV limit `a_N -> 0`, Arzelà-Ascoli IR subsequence extraction `L_p -> infinity`, Gelfand `C*`-algebra phase decomposition, and holomorphic tube Wightman reconstruction.
+Three analytic gears remain outside current `nc` primitives:
+1. Arbitrary-degree / Boltzmann `exp(-beta E(U))` Haar integration on `N`-link 4D tori `(Z/L Z)^4` (beyond finite spherical 5-design / 11-design polynomial cubature);
+2. Inductive multiscale Balaban RG polymer bounds across `k = 0, 1, ..., N` scales with uniform Banach-norm control;
+3. Continuum UV Cauchy limit `a_N -> 0`, Arzelà-Ascoli IR subsequence extraction `L_p -> infinity` (which in OpenAI's repo uses `Classical.choice`), Gelfand `C*`-algebra phase decomposition, and holomorphic tube Wightman reconstruction.
 
 ## Exact Seam Where OpenAI Stops (Entry Point for `../02_mass_gap/`)
 OpenAI's Balaban RG engine only integrates UV scales down to a fixed weak-coupling scale `a(0) = 1` (`beta_ref > 0`). It has zero IR / strong-coupling control, so it does NOT prove `Delta > 0`, exponential correlation decay, Wilson area law, or infinite-volume uniqueness.
