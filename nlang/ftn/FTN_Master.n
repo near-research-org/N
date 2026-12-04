@@ -86,6 +86,23 @@ space FTN_Polarized_Continuum_Pinch (stage 0) {
   claim hyperbolic_unstable_branch_sos: 2 * y^2 >= 0
 }
 
+space FTN_Continuous_Rigidity (stage 0) {
+  # Continuous 4D metric deformation rigidity: `N_g(q) = g0*w^2 + g1*x^2 + g2*y^2 + g3*z^2`
+  # preserving norm multiplicativity on `1, i, j, k` has ZERO deformation parameters (`g0=g1=g2=g3=1`):
+  var g0 : R_nonneg; var g1 : R_nonneg; var g2 : R_nonneg; var g3 : R_nonneg; var inv0 : R;
+  where g0 * inv0 == 1; where g0 * g0 == g0;
+  where g1 * g1 == g0; where g2 * g2 == g0; where g3 * g3 == g0; where g1 * g2 == g3;
+  claim rigid_g0_eq_1: g0 == 1
+  claim rigid_g1_lock: (g1 - 1) * (g1 + 1) == 0
+  claim rigid_g2_lock: (g2 - 1) * (g2 + 1) == 0
+  claim rigid_g3_lock: (g3 - 1) * (g3 + 1) == 0
+  claim rigid_g1_pos:  g1 + 1 >= 1
+  claim rigid_g2_pos:  g2 + 1 >= 1
+  claim rigid_g3_pos:  g3 + 1 >= 1
+  var mu_k : R; where (9/4) * mu_k == 3;
+  claim rigid_compass_mu_exact_4_3: mu_k == 4/3
+}
+
 theory FTN_Master_Synthesis (stage 4) {
   let Not : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
 
@@ -114,6 +131,52 @@ theory FTN_Master_Synthesis (stage 4) {
   thm polarized_dn_completeness : Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))) =
     lam(P, h) => h(inr(lam(p) => h(inl(p))));
 
+  # 2b. Categorical Rigidity (`0`, `1`, `NNO` unique up to unique iso) & Stage-0 Soundness Shield:
+  thm explosion_initial_rigid :
+    Pi(E1 : U(0), E2 : U(0), k1 : E1 -> Empty, k2 : E2 -> Empty) =>
+      Sig(f : E1 -> E2) => Sig(g : E2 -> E1) =>
+        Pair(Pi(x : E1) => Eq(E1, g(f(x)), x),
+        Pair(Pi(y : E2) => Eq(E2, f(g(y)), y),
+             Pi(h : E1 -> E2, x : E1) => Eq(E2, h(x), f(x)))) =
+    lam(E1, E2, k1, k2) =>
+      dpair(lam(x) => empty_elim(k1(x)), dpair(lam(y) => empty_elim(k2(y)),
+        dpair(lam(x) => empty_elim(k1(x)), dpair(lam(y) => empty_elim(k2(y)), lam(h, x) => empty_elim(k1(x))))));
+
+  let IsNNO : U(0) -> U(1) = lam(N) =>
+    Sig(z : N) => Sig(s : N -> N) => Pi(X : U(0), x0 : X, step : X -> X) =>
+      Sig(f : N -> X) => Pair(Eq(X, f(z), x0),
+        Pair(Pi(n : N) => Eq(X, f(s(n)), step(f(n))),
+             Pi(g : N -> X) => Eq(X, g(z), x0) -> (Pi(n : N) => Eq(X, g(s(n)), step(g(n)))) -> Pi(n : N) => Eq(X, g(n), f(n))));
+
+  thm nno_unique_up_to_unique_iso :
+    Pi(N : U(0), hN : IsNNO(N)) =>
+      Sig(toN : Nat -> N) => Sig(fromN : N -> Nat) =>
+        Pair(Pi(k : Nat) => Eq(Nat, fromN(toN(k)), k), Pi(n : N) => Eq(N, toN(fromN(n)), n)) =
+    lam(N, hN) =>
+      let zN = fst(hN) in let sN = fst(snd(hN)) in let univN = snd(snd(hN)) in
+      let toN : Nat -> N = lam(k) => nat_ind(lam(_) => N, k, zN, lam(_, ih) => sN(ih)) in
+      let uNat = univN(Nat, zero, lam(m) => succ(m)) in
+      let fromN : N -> Nat = fst(uNat) in let fromZ = fst(snd(uNat)) in let fromS = fst(snd(snd(uNat))) in
+      let rt_nat : Pi(k : Nat) => Eq(Nat, fromN(toN(k)), k) =
+        lam(k) => nat_ind(lam(j) => Eq(Nat, fromN(toN(j)), j), k, fromZ,
+          lam(j, ih) => eq_ind(Nat, fromN(toN(j)), lam(y, _) => Eq(Nat, fromN(sN(toN(j))), succ(y)), fromS(toN(j)), j, ih)) in
+      let uSelf = univN(N, zN, sN) in let canon = fst(uSelf) in let uniqSelf = snd(snd(snd(uSelf))) in
+      let h_id = uniqSelf(lam(n) => n, refl, lam(_) => refl) in
+      let h_comp = uniqSelf(lam(n) => toN(fromN(n)),
+        eq_ind(Nat, zero, lam(y, _) => Eq(N, toN(y), zN), refl, fromN(zN),
+          eq_ind(Nat, fromN(zN), lam(y, _) => Eq(Nat, y, fromN(zN)), refl, zero, fromZ)),
+        lam(n) => eq_ind(Nat, succ(fromN(n)), lam(y, _) => Eq(N, toN(y), sN(toN(fromN(n)))), refl, fromN(sN(n)),
+          eq_ind(Nat, fromN(sN(n)), lam(y, _) => Eq(Nat, y, fromN(sN(n))), refl, succ(fromN(n)), fromS(n)))) in
+      let rt_N : Pi(n : N) => Eq(N, toN(fromN(n)), n) =
+        lam(n) => eq_ind(N, canon(n), lam(y, _) => Eq(N, toN(fromN(n)), y), h_comp(n), n,
+          eq_ind(N, n, lam(y, _) => Eq(N, y, n), refl, canon(n), h_id(n))) in
+      dpair(toN, dpair(fromN, dpair(rt_nat, rt_N)));
+
+  # Stage-0 Type-Theory Consistency Shield (checked inside Stage 4 > Stage 0):
+  thm stage0_consistency_shield : Not(Unit -> Empty) = lam(bad) => bad(tt);
+  thm stage0_nontrivial_shield : Not(Unit -> Eq(Bool, btrue, bfalse)) =
+    lam(bad) => eq_ind(Bool, btrue, lam(b, _) => bool_ind(lam(_) => U(0), b, Unit, Empty), tt, bfalse, bad(tt));
+
   # 3. Reflect every link of FTN across strict Russian-doll lag (`s < 4`):
   reflect l1_lawvere_cantor       from FTN_Logic_And_Boundary.cantor_no_surjection
   reflect l1_topos_yoneda         from FTN_Topos_NNO_Yoneda.yoneda_full_faithful
@@ -128,6 +191,8 @@ theory FTN_Master_Synthesis (stage 4) {
   reflect l2_pinch_8d_explode     from FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode
   reflect l2_lyapunov_4d_split    from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
   reflect l2_lyapunov_forward     from FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos
+  reflect l2_rigid_4d_g0          from FTN_Continuous_Rigidity.rigid_g0_eq_1
+  reflect l2_rigid_compass_mu     from FTN_Continuous_Rigidity.rigid_compass_mu_exact_4_3
   reflect l3_bochner_2cell_gap    from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   reflect l3_async_t7_t5_fusion   from FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five
   reflect l3_rvw_163_continuum    from FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6
