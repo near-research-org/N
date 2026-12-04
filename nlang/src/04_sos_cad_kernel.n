@@ -638,10 +638,2015 @@ fn exact_sos_parity_null1(p) {
   return nil;
 }
 
+# --- 1b. Gram-Nullspace Douglas-Rachford SDP + Peyrl-Parrilo Rational Facial Reduction ---
+
+fn fl_round_int(x) {
+  if (x < 0.0) { return -fl_round_int(-x); }
+  if (x < 0.5) { return 0; }
+  let target = x + 0.5;
+  let hi = 1;
+  while (fl_from_int(hi) <= target && hi < 1000000000000) {
+    hi = hi * 2;
+  }
+  let lo = hi / 2;
+  while (lo + 1 < hi) {
+    let mid = lo + (hi - lo) / 2;
+    if (fl_from_int(mid) <= target) { lo = mid; }
+    else { hi = mid; }
+  }
+  return lo;
+}
+
+fn snap_float_to_rat_den(x, max_den) {
+  if (fl_abs(x) < 0.000000001) { return rat_zero(); }
+  let neg = false;
+  let ax = x;
+  if (ax < 0.0) { neg = true; ax = -ax; }
+  if (max_den <= 1) {
+    let ri = fl_round_int(ax);
+    if (neg) { ri = -ri; }
+    return rat_int(ri);
+  }
+  let best_p = fl_round_int(ax);
+  let best_q = 1;
+  let best_err = fl_abs(ax - fl_from_int(best_p));
+  if (best_err < 0.00000000001) {
+    if (neg) { best_p = -best_p; }
+    return rat_int(best_p);
+  }
+  let p_prev = 0; let p_cur = 1;
+  let q_prev = 1; let q_cur = 0;
+  let rem = ax;
+  let iter = 0;
+  while (iter < 24) {
+    iter = iter + 1;
+    if (rem > 1000000000.0) { break; }
+    let a = fl_round_int(rem);
+    if (fl_from_int(a) > rem) { a = a - 1; }
+    let next_q = a * q_cur + q_prev;
+    let next_p = a * p_cur + p_prev;
+    if (next_q > max_den) {
+      if (q_cur > 0) {
+        let k = (max_den - q_prev) / q_cur;
+        if (k > 0) {
+          let sp = k * p_cur + p_prev;
+          let sq = k * q_cur + q_prev;
+          let serr = fl_abs(ax - fl_from_int(sp) / fl_from_int(sq));
+          if (serr < best_err) {
+            best_err = serr; best_p = sp; best_q = sq;
+          }
+        }
+      }
+      break;
+    }
+    if (next_q > 0) {
+      let cerr = fl_abs(ax - fl_from_int(next_p) / fl_from_int(next_q));
+      if (cerr < best_err) {
+        best_err = cerr; best_p = next_p; best_q = next_q;
+      }
+    }
+    p_prev = p_cur; p_cur = next_p;
+    q_prev = q_cur; q_cur = next_q;
+    let frac = rem - fl_from_int(a);
+    if (frac < 0.000000000001 || best_err < 0.00000000001) { break; }
+    rem = 1.0 / frac;
+  }
+  if (neg) { best_p = -best_p; }
+  return rat_frac(best_p, best_q);
+}
+
+fn mat_zero_flt(n) {
+  let out = vec_new();
+  let i = 0;
+  while (i < n) {
+    let row = vec_new();
+    let j = 0;
+    while (j < n) { vec_push(row, 0.0); j = j + 1; }
+    vec_push(out, row);
+    i = i + 1;
+  }
+  return out;
+}
+
+fn mat_clone_flt(mat) {
+  let n = vec_len(mat);
+  let out = vec_new();
+  let i = 0;
+  while (i < n) {
+    vec_push(out, vec_clone(vec_get(mat, i)));
+    i = i + 1;
+  }
+  return out;
+}
+
+# Cyclic Jacobi symmetric eigensolver for small `n x n` float matrices:
+# Returns `[eigvals, eigvecs]` where column `j` (`V[i][j]`) is the unit eigenvector for `eigvals[j]`.
+fn jacobi_sym_eig(mat) {
+  let n = vec_len(mat);
+  let m = mat_clone_flt(mat);
+  let v = mat_zero_flt(n);
+  let i = 0;
+  while (i < n) {
+    vec_set(vec_get(v, i), i, 1.0);
+    i = i + 1;
+  }
+  if (n <= 1) {
+    let evs = vec_new();
+    if (n == 1) { vec_push(evs, vec_get(vec_get(m, 0), 0)); }
+    return [evs, v];
+  }
+  let sweep = 0;
+  while (sweep < 28) {
+    sweep = sweep + 1;
+    let off_max = 0.0;
+    let diag_max = 0.0;
+    let p = 0;
+    while (p < n) {
+      let da = fl_abs(vec_get(vec_get(m, p), p));
+      if (da > diag_max) { diag_max = da; }
+      let q = p + 1;
+      while (q < n) {
+        let oa = fl_abs(vec_get(vec_get(m, p), q));
+        if (oa > off_max) { off_max = oa; }
+        q = q + 1;
+      }
+      p = p + 1;
+    }
+    let tol = 0.000000000001 * (diag_max + 1.0);
+    if (off_max <= tol) { break; }
+    p = 0;
+    while (p < n - 1) {
+      let q = p + 1;
+      while (q < n) {
+        let apq = vec_get(vec_get(m, p), q);
+        if (fl_abs(apq) > tol * 0.1) {
+          let app = vec_get(vec_get(m, p), p);
+          let aqq = vec_get(vec_get(m, q), q);
+          let tau = (aqq - app) / (2.0 * apq);
+          let t = 0.0;
+          if (tau >= 0.0) {
+            t = 1.0 / (tau + fl_sqrt(1.0 + tau * tau));
+          } else {
+            t = -1.0 / (-tau + fl_sqrt(1.0 + tau * tau));
+          }
+          let c = 1.0 / fl_sqrt(1.0 + t * t);
+          let s = t * c;
+          vec_set(vec_get(m, p), p, app - t * apq);
+          vec_set(vec_get(m, q), q, aqq + t * apq);
+          vec_set(vec_get(m, p), q, 0.0);
+          vec_set(vec_get(m, q), p, 0.0);
+          let r = 0;
+          while (r < n) {
+            if (r != p && r != q) {
+              let row_r = vec_get(m, r);
+              let arp = vec_get(row_r, p);
+              let arq = vec_get(row_r, q);
+              let nrp = c * arp - s * arq;
+              let nrq = s * arp + c * arq;
+              vec_set(row_r, p, nrp);
+              vec_set(vec_get(m, p), r, nrp);
+              vec_set(row_r, q, nrq);
+              vec_set(vec_get(m, q), r, nrq);
+            }
+            let vr = vec_get(v, r);
+            let vrp = vec_get(vr, p);
+            let vrq = vec_get(vr, q);
+            vec_set(vr, p, c * vrp - s * vrq);
+            vec_set(vr, q, s * vrp + c * vrq);
+            r = r + 1;
+          }
+        }
+        q = q + 1;
+      }
+      p = p + 1;
+    }
+  }
+  let eigvals = vec_new();
+  i = 0;
+  while (i < n) {
+    vec_push(eigvals, vec_get(vec_get(m, i), i));
+    i = i + 1;
+  }
+  return [eigvals, v];
+}
+
+# Project symmetric float matrix onto PSD cone (`lambda_k <- max(lambda_k, 0)`):
+# Returns `[P_mat, min_eig, max_eig]`.
+fn mat_project_psd(mat) {
+  let n = vec_len(mat);
+  if (n == 0) { return [vec_new(), 0.0, 0.0]; }
+  if (n == 1) {
+    let val = vec_get(vec_get(mat, 0), 0);
+    let pv = val;
+    if (pv < 0.0) { pv = 0.0; }
+    return [[[pv]], val, val];
+  }
+  let ej = jacobi_sym_eig(mat);
+  let vals = vec_get(ej, 0);
+  let vecs = vec_get(ej, 1);
+  let min_ev = vec_get(vals, 0);
+  let max_ev = vec_get(vals, 0);
+  let k = 1;
+  while (k < n) {
+    let vk = vec_get(vals, k);
+    if (vk < min_ev) { min_ev = vk; }
+    if (vk > max_ev) { max_ev = vk; }
+    k = k + 1;
+  }
+  if (min_ev >= 0.0) {
+    return [mat_clone_flt(mat), min_ev, max_ev];
+  }
+  let out = mat_zero_flt(n);
+  let i = 0;
+  while (i < n) {
+    let vi = vec_get(vecs, i);
+    let j = i;
+    while (j < n) {
+      let vj = vec_get(vecs, j);
+      let acc = 0.0;
+      k = 0;
+      while (k < n) {
+        let lam = vec_get(vals, k);
+        if (lam > 0.0) {
+          acc = acc + lam * vec_get(vi, k) * vec_get(vj, k);
+        }
+        k = k + 1;
+      }
+      vec_set(vec_get(out, i), j, acc);
+      vec_set(vec_get(out, j), i, acc);
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  return [out, min_ev, max_ev];
+}
+
+# Exact Rational Pivoted LDL^T Decomposition over arbitrary polynomial basis elements `basis_polys`:
+fn ldlt_factor_qmat_polys(qmat_in, basis_polys) {
+  let k_dim = vec_len(basis_polys);
+  if (k_dim == 0) { return vec_new(); }
+  # Clone qmat so callers retain unmodified input:
+  let qmat = vec_new();
+  let r = 0;
+  while (r < k_dim) {
+    vec_push(qmat, vec_clone(vec_get(qmat_in, r)));
+    r = r + 1;
+  }
+  let squares = vec_new();
+  let used = vec_new();
+  r = 0;
+  while (r < k_dim) { vec_push(used, false); r = r + 1; }
+  let step = 0;
+  while (step < k_dim) {
+    step = step + 1;
+    let neg_diag = false;
+    let pivot = -1;
+    let idx = 0;
+    while (idx < k_dim) {
+      if (!vec_get(used, idx)) {
+        let dval = vec_get(vec_get(qmat, idx), idx);
+        if (rat_is_neg(dval)) { neg_diag = true; break; }
+        if (rat_is_pos(dval) && pivot < 0) { pivot = idx; }
+      }
+      idx = idx + 1;
+    }
+    if (neg_diag) { return nil; }
+    if (pivot < 0) { break; }
+    vec_set(used, pivot, true);
+    let prow = vec_get(qmat, pivot);
+    let w = vec_get(prow, pivot);
+    let sp = vec_get(basis_polys, pivot);
+    let q = 0;
+    while (q < k_dim) {
+      if (q != pivot && !vec_get(used, q)) {
+        let qpq = vec_get(prow, q);
+        if (!rat_is_zero(qpq)) {
+          sp = poly_add(sp, poly_scale(rat_div(qpq, w), vec_get(basis_polys, q)));
+        }
+      }
+      q = q + 1;
+    }
+    if (!poly_is_zero(sp)) {
+      vec_push(squares, SqTerm(w, sp));
+    }
+    let a = 0;
+    while (a < k_dim) {
+      if (!vec_get(used, a)) {
+        let qpa = vec_get(prow, a);
+        if (!rat_is_zero(qpa)) {
+          let row_a = vec_get(qmat, a);
+          let b = 0;
+          while (b < k_dim) {
+            if (!vec_get(used, b)) {
+              let qpb = vec_get(prow, b);
+              if (!rat_is_zero(qpb)) {
+                vec_set(row_a, b, rat_sub(vec_get(row_a, b), rat_div(rat_mul(qpa, qpb), w)));
+              }
+            }
+            b = b + 1;
+          }
+        }
+      }
+      a = a + 1;
+    }
+    let zc = 0;
+    while (zc < k_dim) {
+      vec_set(prow, zc, rat_zero());
+      vec_set(vec_get(qmat, zc), pivot, rat_zero());
+      zc = zc + 1;
+    }
+  }
+  r = 0;
+  while (r < k_dim) {
+    let row = vec_get(qmat, r);
+    let c = 0;
+    while (c < k_dim) {
+      if (!rat_is_zero(vec_get(row, c))) { return nil; }
+      c = c + 1;
+    }
+    r = r + 1;
+  }
+  return squares;
+}
+
+# Scale-aware fast float negativity test (returns true ONLY when clearly negative well above roundoff):
+fn poly_has_neg_sample(p) {
+  let ts = poly_nonzero_entries(p);
+  if (vec_len(ts) == 0) { return false; }
+  let max_v = -1;
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let m = vec_get(vec_get(ts, i), 0);
+    let j = 0;
+    while (j < vec_len(m)) {
+      let vi = vec_get(vec_get(m, j), 0);
+      if (vi > max_v) { max_v = vi; }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  if (max_v < 0) { return false; }
+  let nvars = max_v + 1;
+  let s = 0;
+  while (s < 16) {
+    let pt = vec_new();
+    let v = 0;
+    while (v < nvars) {
+      if (s == 0) { vec_push(pt, 0.0); }
+      else if (s == 1) { vec_push(pt, 1.0); }
+      else if (s == 2) {
+        if (v % 2 == 0) { vec_push(pt, 1.0); } else { vec_push(pt, -1.0); }
+      } else if (s == 3) {
+        vec_push(pt, fl_from_int(v + 1) * 0.5);
+      } else {
+        let ang = fl_from_int((s - 2) * (v + 2)) * 1.178097 + fl_from_int(v) * 0.713;
+        let sc = 1.0;
+        if (s >= 10) { sc = 2.3; }
+        vec_push(pt, sc * fl_cos(ang));
+      }
+      v = v + 1;
+    }
+    let val = 0.0;
+    let abs_sum = 0.0;
+    i = 0;
+    while (i < vec_len(ts)) {
+      let en = vec_get(ts, i);
+      let m = vec_get(en, 0);
+      let prod = rat_to_float(vec_get(en, 1));
+      let j = 0;
+      while (j < vec_len(m)) {
+        let pr = vec_get(m, j);
+        let xv = vec_get(pt, vec_get(pr, 0));
+        let e = vec_get(pr, 1);
+        let k = 0;
+        while (k < e) { prod = prod * xv; k = k + 1; }
+        j = j + 1;
+      }
+      val = val + prod;
+      abs_sum = abs_sum + fl_abs(prod);
+      i = i + 1;
+    }
+    if (val < -0.0001 * (abs_sum + 1.0)) { return true; }
+    s = s + 1;
+  }
+  return false;
+}
+
+# Necessary SOS condition: min/max total degree and min/max per-variable exponents must all be even.
+# Returns `[vars_used, min_exps, max_exps, min_deg, max_deg]` or `nil` if violated.
+fn poly_sos_bounds_or_nil(p) {
+  let ts = poly_nonzero_entries(p);
+  if (vec_len(ts) == 0) { return nil; }
+  let vmap = map_new();
+  let vars_used = vec_new();
+  let min_deg = 999999;
+  let max_deg = -1;
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let m = vec_get(vec_get(ts, i), 0);
+    let d = mono_deg(m);
+    if (d < min_deg) { min_deg = d; }
+    if (d > max_deg) { max_deg = d; }
+    let j = 0;
+    while (j < vec_len(m)) {
+      let vi = vec_get(vec_get(m, j), 0);
+      let vs = int_to_str(vi);
+      if (!map_has(vmap, vs)) {
+        map_set(vmap, vs, true);
+        vec_push(vars_used, vi);
+      }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  if (min_deg % 2 != 0 || max_deg % 2 != 0) { return nil; }
+  # Sort vars_used ascending:
+  let a = 1;
+  while (a < vec_len(vars_used)) {
+    let cv = vec_get(vars_used, a);
+    let b = a - 1;
+    while (b >= 0 && vec_get(vars_used, b) > cv) {
+      vec_set(vars_used, b + 1, vec_get(vars_used, b));
+      b = b - 1;
+    }
+    vec_set(vars_used, b + 1, cv);
+    a = a + 1;
+  }
+  let nv = vec_len(vars_used);
+  let min_exps = vec_new();
+  let max_exps = vec_new();
+  let v = 0;
+  while (v < nv) {
+    vec_push(min_exps, 999999);
+    vec_push(max_exps, 0);
+    v = v + 1;
+  }
+  i = 0;
+  while (i < vec_len(ts)) {
+    let m = vec_get(vec_get(ts, i), 0);
+    let em = map_new();
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr = vec_get(m, j);
+      map_set(em, int_to_str(vec_get(pr, 0)), vec_get(pr, 1));
+      j = j + 1;
+    }
+    v = 0;
+    while (v < nv) {
+      let vk = int_to_str(vec_get(vars_used, v));
+      let e = 0;
+      if (map_has(em, vk)) { e = map_get(em, vk); }
+      if (e < vec_get(min_exps, v)) { vec_set(min_exps, v, e); }
+      if (e > vec_get(max_exps, v)) { vec_set(max_exps, v, e); }
+      v = v + 1;
+    }
+    i = i + 1;
+  }
+  v = 0;
+  while (v < nv) {
+    if (vec_get(min_exps, v) % 2 != 0 || vec_get(max_exps, v) % 2 != 0) { return nil; }
+    v = v + 1;
+  }
+  return [vars_used, min_exps, max_exps, min_deg, max_deg];
+}
+
+# Float RREF with partial pivoting on `rows` (`nrows x ncols`): returns reduced nonzero rows.
+fn rref_float(rows_in, ncols, tol) {
+  let nrows = vec_len(rows_in);
+  let a = vec_new();
+  let i = 0;
+  while (i < nrows) { vec_push(a, vec_clone(vec_get(rows_in, i))); i = i + 1; }
+  let r = 0;
+  let c = 0;
+  while (c < ncols && r < nrows) {
+    let piv = r;
+    let best = fl_abs(vec_get(vec_get(a, r), c));
+    let k = r + 1;
+    while (k < nrows) {
+      let cand = fl_abs(vec_get(vec_get(a, k), c));
+      if (cand > best) { best = cand; piv = k; }
+      k = k + 1;
+    }
+    if (best < tol) {
+      c = c + 1;
+      continue;
+    }
+    if (piv != r) {
+      let tmp = vec_get(a, r);
+      vec_set(a, r, vec_get(a, piv));
+      vec_set(a, piv, tmp);
+    }
+    let row_r = vec_get(a, r);
+    let pv = vec_get(row_r, c);
+    let j = 0;
+    while (j < ncols) {
+      vec_set(row_r, j, vec_get(row_r, j) / pv);
+      j = j + 1;
+    }
+    i = 0;
+    while (i < nrows) {
+      if (i != r) {
+        let row_i = vec_get(a, i);
+        let fac = vec_get(row_i, c);
+        if (fl_abs(fac) > 0.000000000001) {
+          j = 0;
+          while (j < ncols) {
+            vec_set(row_i, j, vec_get(row_i, j) - fac * vec_get(row_r, j));
+            j = j + 1;
+          }
+        }
+      }
+      i = i + 1;
+    }
+    r = r + 1;
+    c = c + 1;
+  }
+  let out = vec_new();
+  i = 0;
+  while (i < r) { vec_push(out, vec_get(a, i)); i = i + 1; }
+  return out;
+}
+
+# Exact rational RREF on `k_rows` (`nrows x ncols`), returning `[V_rat (ncols x r), free_cols]`
+# such that `K * V_rat == 0` and row `free_cols[a]` of `V_rat` is the unit basis vector `e_a`.
+fn nullspace_from_rref_rat(k_rows, ncols) {
+  let nrows = vec_len(k_rows);
+  let a = vec_new();
+  let i = 0;
+  while (i < nrows) { vec_push(a, vec_clone(vec_get(k_rows, i))); i = i + 1; }
+  let pivs = vec_new();
+  let is_piv = vec_new();
+  let c = 0;
+  while (c < ncols) { vec_push(is_piv, false); c = c + 1; }
+  let r = 0;
+  c = 0;
+  while (c < ncols && r < nrows) {
+    let piv = -1;
+    i = r;
+    while (i < nrows) {
+      if (!rat_is_zero(vec_get(vec_get(a, i), c))) { piv = i; break; }
+      i = i + 1;
+    }
+    if (piv < 0) { c = c + 1; continue; }
+    if (piv != r) {
+      let tmp = vec_get(a, r);
+      vec_set(a, r, vec_get(a, piv));
+      vec_set(a, piv, tmp);
+    }
+    let row_r = vec_get(a, r);
+    let pv = vec_get(row_r, c);
+    let j = c;
+    while (j < ncols) {
+      vec_set(row_r, j, rat_div(vec_get(row_r, j), pv));
+      j = j + 1;
+    }
+    i = 0;
+    while (i < nrows) {
+      if (i != r) {
+        let row_i = vec_get(a, i);
+        let fac = vec_get(row_i, c);
+        if (!rat_is_zero(fac)) {
+          j = c;
+          while (j < ncols) {
+            vec_set(row_i, j, rat_sub(vec_get(row_i, j), rat_mul(fac, vec_get(row_r, j))));
+            j = j + 1;
+          }
+        }
+      }
+      i = i + 1;
+    }
+    vec_push(pivs, c);
+    vec_set(is_piv, c, true);
+    r = r + 1;
+    c = c + 1;
+  }
+  let free_cols = vec_new();
+  c = 0;
+  while (c < ncols) {
+    if (!vec_get(is_piv, c)) { vec_push(free_cols, c); }
+    c = c + 1;
+  }
+  let r_dim = vec_len(free_cols);
+  let vmat = vec_new();
+  i = 0;
+  while (i < ncols) {
+    let vrow = vec_new();
+    let fi = 0;
+    while (fi < r_dim) { vec_push(vrow, rat_zero()); fi = fi + 1; }
+    vec_push(vmat, vrow);
+    i = i + 1;
+  }
+  let fi = 0;
+  while (fi < r_dim) {
+    let fc = vec_get(free_cols, fi);
+    vec_set(vec_get(vmat, fc), fi, rat_one());
+    let ri = 0;
+    while (ri < vec_len(pivs)) {
+      let pc = vec_get(pivs, ri);
+      vec_set(vec_get(vmat, pc), fi, rat_neg(vec_get(vec_get(a, ri), fc)));
+      ri = ri + 1;
+    }
+    fi = fi + 1;
+  }
+  return [vmat, free_cols];
+}
+
+# Exact rational RREF on augmented system `aug` (`nrows x (nvars + 1)`):
+# Returns `[aug_rref, pivs, free_vars]` or `nil` if inconsistent.
+fn rref_rat_aug(aug_in, nvars) {
+  let nrows = vec_len(aug_in);
+  let a = vec_new();
+  let i = 0;
+  while (i < nrows) { vec_push(a, vec_clone(vec_get(aug_in, i))); i = i + 1; }
+  let pivs = vec_new();
+  let is_piv = vec_new();
+  let c = 0;
+  while (c < nvars) { vec_push(is_piv, false); c = c + 1; }
+  let r = 0;
+  c = 0;
+  while (c < nvars && r < nrows) {
+    let piv = -1;
+    i = r;
+    while (i < nrows) {
+      if (!rat_is_zero(vec_get(vec_get(a, i), c))) { piv = i; break; }
+      i = i + 1;
+    }
+    if (piv < 0) { c = c + 1; continue; }
+    if (piv != r) {
+      let tmp = vec_get(a, r);
+      vec_set(a, r, vec_get(a, piv));
+      vec_set(a, piv, tmp);
+    }
+    let row_r = vec_get(a, r);
+    let pv = vec_get(row_r, c);
+    let j = c;
+    while (j <= nvars) {
+      vec_set(row_r, j, rat_div(vec_get(row_r, j), pv));
+      j = j + 1;
+    }
+    i = 0;
+    while (i < nrows) {
+      if (i != r) {
+        let row_i = vec_get(a, i);
+        let fac = vec_get(row_i, c);
+        if (!rat_is_zero(fac)) {
+          j = c;
+          while (j <= nvars) {
+            vec_set(row_i, j, rat_sub(vec_get(row_i, j), rat_mul(fac, vec_get(row_r, j))));
+            j = j + 1;
+          }
+        }
+      }
+      i = i + 1;
+    }
+    vec_push(pivs, c);
+    vec_set(is_piv, c, true);
+    r = r + 1;
+    c = c + 1;
+  }
+  # Check consistency on remaining zero rows:
+  i = r;
+  while (i < nrows) {
+    if (!rat_is_zero(vec_get(vec_get(a, i), nvars))) { return nil; }
+    i = i + 1;
+  }
+  let free_vars = vec_new();
+  c = 0;
+  while (c < nvars) {
+    if (!vec_get(is_piv, c)) { vec_push(free_vars, c); }
+    c = c + 1;
+  }
+  return [a, pivs, free_vars];
+}
+
+# Peyrl-Parrilo RREF Facial Reduction for block-diagonal Gram matrices:
+fn solve_reduced_gram_rat(p, blks, groups, target_rats, y_list, eig_list, tol_rel, max_den) {
+  let nb = vec_len(blks);
+  let v_list = vec_new();
+  let free_list = vec_new();
+  let total_vars = 0;
+  let var_map = vec_new();
+  let var_idx = map_new();
+
+  let bi = 0;
+  while (bi < nb) {
+    let n = vec_len(vec_get(blks, bi));
+    let ej = vec_get(eig_list, bi);
+    let vals = vec_get(ej, 0);
+    let vecs = vec_get(ej, 1);
+    let max_ev = 1.0;
+    let k = 0;
+    while (k < n) {
+      let av = fl_abs(vec_get(vals, k));
+      if (av > max_ev) { max_ev = av; }
+      k = k + 1;
+    }
+    let null_rows = vec_new();
+    k = 0;
+    while (k < n) {
+      if (vec_get(vals, k) < tol_rel * max_ev) {
+        let urow = vec_new();
+        let r = 0;
+        while (r < n) { vec_push(urow, vec_get(vec_get(vecs, r), k)); r = r + 1; }
+        vec_push(null_rows, urow);
+      }
+      k = k + 1;
+    }
+    let v_rat = vec_new();
+    let f_cols = vec_new();
+    if (vec_len(null_rows) == 0) {
+      let i = 0;
+      while (i < n) {
+        let row = vec_new();
+        let j = 0;
+        while (j < n) {
+          if (i == j) { vec_push(row, rat_one()); } else { vec_push(row, rat_zero()); }
+          j = j + 1;
+        }
+        vec_push(v_rat, row);
+        vec_push(f_cols, i);
+        i = i + 1;
+      }
+    } else {
+      let r_flt = rref_float(null_rows, n, 0.0001);
+      let k_rat = vec_new();
+      let ri = 0;
+      while (ri < vec_len(r_flt)) {
+        let rf = vec_get(r_flt, ri);
+        let kr = vec_new();
+        let j = 0;
+        while (j < n) {
+          vec_push(kr, snap_float_to_rat_den(vec_get(rf, j), max_den));
+          j = j + 1;
+        }
+        vec_push(k_rat, kr);
+        ri = ri + 1;
+      }
+      let ns = nullspace_from_rref_rat(k_rat, n);
+      v_rat = vec_get(ns, 0);
+      f_cols = vec_get(ns, 1);
+    }
+    vec_push(v_list, v_rat);
+    vec_push(free_list, f_cols);
+    let rb = vec_len(f_cols);
+    let pi = 0;
+    while (pi < rb) {
+      let qi = pi;
+      while (qi < rb) {
+        let vk = int_to_str(bi) + ":" + int_to_str(pi) + ":" + int_to_str(qi);
+        map_set(var_idx, vk, total_vars);
+        vec_push(var_map, [bi, pi, qi]);
+        total_vars = total_vars + 1;
+        qi = qi + 1;
+      }
+      pi = pi + 1;
+    }
+    bi = bi + 1;
+  }
+  if (total_vars == 0 || total_vars > 64) { return nil; }
+
+  # Build exact rational augmented system for reduced Gram matrices `Q_tilde^{(b)}`:
+  let ng = vec_len(groups);
+  let aug = vec_new();
+  let gi = 0;
+  while (gi < ng) {
+    let row = vec_new();
+    let ci = 0;
+    while (ci < total_vars) { vec_push(row, rat_zero()); ci = ci + 1; }
+    let grp = vec_get(groups, gi);
+    let pi = 0;
+    while (pi < vec_len(grp)) {
+      let pr = vec_get(grp, pi);
+      let b = vec_get(pr, 0);
+      let ii = vec_get(pr, 1);
+      let jj = vec_get(pr, 2);
+      let w = rat_int(2);
+      if (ii == jj) { w = rat_one(); }
+      let vb = vec_get(v_list, b);
+      let rb = vec_len(vec_get(free_list, b));
+      let row_vi = vec_get(vb, ii);
+      let row_vj = vec_get(vb, jj);
+      let p_i = 0;
+      while (p_i < rb) {
+        let vip = vec_get(row_vi, p_i);
+        if (!rat_is_zero(vip)) {
+          let q_i = 0;
+          while (q_i < rb) {
+            let vjq = vec_get(row_vj, q_i);
+            if (!rat_is_zero(vjq)) {
+              let c_add = rat_mul(w, rat_mul(vip, vjq));
+              let lo_i = p_i; let hi_i = q_i;
+              if (lo_i > hi_i) { lo_i = q_i; hi_i = p_i; }
+              let idx = map_get(var_idx, int_to_str(b) + ":" + int_to_str(lo_i) + ":" + int_to_str(hi_i));
+              vec_set(row, idx, rat_add(vec_get(row, idx), c_add));
+            }
+            q_i = q_i + 1;
+          }
+        }
+        p_i = p_i + 1;
+      }
+      pi = pi + 1;
+    }
+    vec_push(row, vec_get(target_rats, gi));
+    vec_push(aug, row);
+    gi = gi + 1;
+  }
+
+  let rref_res = rref_rat_aug(aug, total_vars);
+  if (is_nil(rref_res)) { return nil; }
+  let aug_r = vec_get(rref_res, 0);
+  let pivs = vec_get(rref_res, 1);
+  let free_vars = vec_get(rref_res, 2);
+
+  let x_rat = vec_new();
+  let xi = 0;
+  while (xi < total_vars) { vec_push(x_rat, rat_zero()); xi = xi + 1; }
+  # Exact identity: since row `free_cols[p]` of `V_b` is `e_p`, `Y_tilde[p][q] == Y[free_cols[p]][free_cols[q]]`!
+  let fi = 0;
+  while (fi < vec_len(free_vars)) {
+    let fc = vec_get(free_vars, fi);
+    let info = vec_get(var_map, fc);
+    let b = vec_get(info, 0);
+    let p_i = vec_get(info, 1);
+    let q_i = vec_get(info, 2);
+    let f_cols = vec_get(free_list, b);
+    let y_val = vec_get(vec_get(vec_get(y_list, b), vec_get(f_cols, p_i)), vec_get(f_cols, q_i));
+    vec_set(x_rat, fc, snap_float_to_rat_den(y_val, max_den));
+    fi = fi + 1;
+  }
+  let ri = 0;
+  while (ri < vec_len(pivs)) {
+    let pc = vec_get(pivs, ri);
+    let row_r = vec_get(aug_r, ri);
+    let val = vec_get(row_r, total_vars);
+    fi = 0;
+    while (fi < vec_len(free_vars)) {
+      let fc = vec_get(free_vars, fi);
+      let coef = vec_get(row_r, fc);
+      if (!rat_is_zero(coef)) {
+        val = rat_sub(val, rat_mul(coef, vec_get(x_rat, fc)));
+      }
+      fi = fi + 1;
+    }
+    vec_set(x_rat, pc, val);
+    ri = ri + 1;
+  }
+
+  # Factor each reduced exact rational block `Q_tilde^{(b)}` in polynomial basis `V_b^T m_b`:
+  let all_sqs = vec_new();
+  bi = 0;
+  while (bi < nb) {
+    let rb = vec_len(vec_get(free_list, bi));
+    if (rb > 0) {
+      let qt = vec_new();
+      let p_i = 0;
+      while (p_i < rb) {
+        let qrow = vec_new();
+        let q_i = 0;
+        while (q_i < rb) { vec_push(qrow, rat_zero()); q_i = q_i + 1; }
+        vec_push(qt, qrow);
+        p_i = p_i + 1;
+      }
+      p_i = 0;
+      while (p_i < rb) {
+        let q_i = p_i;
+        while (q_i < rb) {
+          let idx = map_get(var_idx, int_to_str(bi) + ":" + int_to_str(p_i) + ":" + int_to_str(q_i));
+          let xv = vec_get(x_rat, idx);
+          vec_set(vec_get(qt, p_i), q_i, xv);
+          vec_set(vec_get(qt, q_i), p_i, xv);
+          q_i = q_i + 1;
+        }
+        p_i = p_i + 1;
+      }
+      let blk = vec_get(blks, bi);
+      let vb = vec_get(v_list, bi);
+      let bpolys = vec_new();
+      p_i = 0;
+      while (p_i < rb) {
+        let gp = poly_zero();
+        let ii = 0;
+        while (ii < vec_len(blk)) {
+          let vip = vec_get(vec_get(vb, ii), p_i);
+          if (!rat_is_zero(vip)) {
+            gp = poly_add(gp, poly_mono_term(vec_get(blk, ii), vip));
+          }
+          ii = ii + 1;
+        }
+        vec_push(bpolys, gp);
+        p_i = p_i + 1;
+      }
+      let sq_b = ldlt_factor_qmat_polys(qt, bpolys);
+      if (is_nil(sq_b)) { return nil; }
+      let si = 0;
+      while (si < vec_len(sq_b)) { vec_push(all_sqs, vec_get(sq_b, si)); si = si + 1; }
+    }
+    bi = bi + 1;
+  }
+  if (!poly_eq(expand_sq_terms(all_sqs), p)) { return nil; }
+  return all_sqs;
+}
+
+# Exact closed-form O(n^2) Frobenius projection onto affine Gram subspace `A`:
+fn drs_proj_gram_affine(m_list, groups, target_flts) {
+  let out = vec_new();
+  let bi = 0;
+  while (bi < vec_len(m_list)) {
+    vec_push(out, mat_clone_flt(vec_get(m_list, bi)));
+    bi = bi + 1;
+  }
+  let gi = 0;
+  while (gi < vec_len(groups)) {
+    let grp = vec_get(groups, gi);
+    let c = vec_get(target_flts, gi);
+    let s = 0.0;
+    let w_tot = 0.0;
+    let pi = 0;
+    while (pi < vec_len(grp)) {
+      let pr = vec_get(grp, pi);
+      let b = vec_get(pr, 0);
+      let ii = vec_get(pr, 1);
+      let jj = vec_get(pr, 2);
+      let w = 2.0;
+      if (ii == jj) { w = 1.0; }
+      s = s + w * vec_get(vec_get(vec_get(out, b), ii), jj);
+      w_tot = w_tot + w;
+      pi = pi + 1;
+    }
+    let delta = (c - s) / w_tot;
+    pi = 0;
+    while (pi < vec_len(grp)) {
+      let pr = vec_get(grp, pi);
+      let b = vec_get(pr, 0);
+      let ii = vec_get(pr, 1);
+      let jj = vec_get(pr, 2);
+      let mb = vec_get(out, b);
+      let nv = vec_get(vec_get(mb, ii), jj) + delta;
+      vec_set(vec_get(mb, ii), jj, nv);
+      if (ii != jj) { vec_set(vec_get(mb, jj), ii, nv); }
+      pi = pi + 1;
+    }
+    gi = gi + 1;
+  }
+  return out;
+}
+
+fn exact_sos_gram_sdp_with_basis(p, basis_monos) {
+  let k_dim = vec_len(basis_monos);
+  if (k_dim == 0 || k_dim > 28) { return nil; }
+
+  # 1. Detect sign-parity even variables (exact Gatermann-Parrilo block-diagonalization):
+  let ts = poly_nonzero_entries(p);
+  let vset = map_new();
+  let all_vars = vec_new();
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let m = vec_get(vec_get(ts, i), 0);
+    let j = 0;
+    while (j < vec_len(m)) {
+      let vi = vec_get(vec_get(m, j), 0);
+      let vs = int_to_str(vi);
+      if (!map_has(vset, vs)) { map_set(vset, vs, true); vec_push(all_vars, vi); }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  let even_vars = vec_new();
+  let vi = 0;
+  while (vi < vec_len(all_vars)) {
+    let v_id = vec_get(all_vars, vi);
+    let is_even = true;
+    i = 0;
+    while (i < vec_len(ts) && is_even) {
+      let m = vec_get(vec_get(ts, i), 0);
+      let j = 0;
+      while (j < vec_len(m)) {
+        let pr = vec_get(m, j);
+        if (vec_get(pr, 0) == v_id && vec_get(pr, 1) % 2 != 0) {
+          is_even = false; break;
+        }
+        j = j + 1;
+      }
+      i = i + 1;
+    }
+    if (is_even) { vec_push(even_vars, v_id); }
+    vi = vi + 1;
+  }
+
+  # Partition `basis_monos` into sign-parity blocks:
+  let blk_map = map_new();
+  i = 0;
+  while (i < k_dim) {
+    let u = vec_get(basis_monos, i);
+    let sig = "";
+    if (vec_len(even_vars) > 0) { sig = mono_parity_sig(u, even_vars); }
+    if (!map_has(blk_map, sig)) { map_set(blk_map, sig, vec_new()); }
+    vec_push(map_get(blk_map, sig), u);
+    i = i + 1;
+  }
+  let bkeys = map_keys(blk_map);
+  let blks = vec_new();
+  let bi = 0;
+  while (bi < vec_len(bkeys)) {
+    vec_push(blks, map_get(blk_map, vec_get(bkeys, bi)));
+    bi = bi + 1;
+  }
+  let nb = vec_len(blks);
+
+  # 2. Partition intra-block pairs `(b, i, j)` (`i <= j`) by product monomial:
+  let gmap = map_new();
+  bi = 0;
+  while (bi < nb) {
+    let blk = vec_get(blks, bi);
+    let n = vec_len(blk);
+    let a = 0;
+    while (a < n) {
+      let b = a;
+      while (b < n) {
+        let pk = mono_key(mono_mul(vec_get(blk, a), vec_get(blk, b)));
+        if (!map_has(gmap, pk)) { map_set(gmap, pk, vec_new()); }
+        vec_push(map_get(gmap, pk), [bi, a, b]);
+        b = b + 1;
+      }
+      a = a + 1;
+    }
+    bi = bi + 1;
+  }
+
+  # Every nonzero term of `p` MUST be covered by at least one intra-block pair:
+  i = 0;
+  while (i < vec_len(ts)) {
+    let mk = mono_key(vec_get(vec_get(ts, i), 0));
+    if (!map_has(gmap, mk)) { return nil; }
+    i = i + 1;
+  }
+
+  let gkeys = map_keys(gmap);
+  let groups = vec_new();
+  let target_rats = vec_new();
+  let target_flts = vec_new();
+  let null_dim = 0;
+  let gi = 0;
+  while (gi < vec_len(gkeys)) {
+    let gk = vec_get(gkeys, gi);
+    let grp = map_get(gmap, gk);
+    vec_push(groups, grp);
+    let c_rat = rat_zero();
+    if (map_has(p, gk)) { c_rat = vec_get(map_get(p, gk), 1); }
+    vec_push(target_rats, c_rat);
+    vec_push(target_flts, rat_to_float(c_rat));
+    if (vec_len(grp) > 1) { null_dim = null_dim + (vec_len(grp) - 1); }
+    gi = gi + 1;
+  }
+
+  # Fast path when `null_dim == 0` (unique rational Gram matrix!):
+  if (null_dim == 0) {
+    let q_rats = vec_new();
+    bi = 0;
+    while (bi < nb) {
+      let n = vec_len(vec_get(blks, bi));
+      let qm = vec_new();
+      let r = 0;
+      while (r < n) {
+        let row = vec_new();
+        let c = 0;
+        while (c < n) { vec_push(row, rat_zero()); c = c + 1; }
+        vec_push(qm, row);
+        r = r + 1;
+      }
+      vec_push(q_rats, qm);
+      bi = bi + 1;
+    }
+    gi = 0;
+    while (gi < vec_len(groups)) {
+      let pr = vec_get(vec_get(groups, gi), 0);
+      let b = vec_get(pr, 0); let ii = vec_get(pr, 1); let jj = vec_get(pr, 2);
+      let c_rat = vec_get(target_rats, gi);
+      let qm = vec_get(q_rats, b);
+      if (ii == jj) { vec_set(vec_get(qm, ii), jj, c_rat); }
+      else {
+        let h = rat_div(c_rat, rat_int(2));
+        vec_set(vec_get(qm, ii), jj, h);
+        vec_set(vec_get(qm, jj), ii, h);
+      }
+      gi = gi + 1;
+    }
+    let all_sqs = vec_new();
+    bi = 0;
+    while (bi < nb) {
+      let sq_b = ldlt_factor_qmat(vec_get(q_rats, bi), vec_get(blks, bi));
+      if (is_nil(sq_b)) { return nil; }
+      let si = 0;
+      while (si < vec_len(sq_b)) { vec_push(all_sqs, vec_get(sq_b, si)); si = si + 1; }
+      bi = bi + 1;
+    }
+    if (poly_eq(expand_sq_terms(all_sqs), p)) { return all_sqs; }
+    return nil;
+  }
+
+  # 3. Douglas-Rachford Splitting (DRS) between affine Gram subspace `A` and PSD cone `K`:
+  let z_list = vec_new();
+  bi = 0;
+  while (bi < nb) {
+    vec_push(z_list, mat_zero_flt(vec_len(vec_get(blks, bi))));
+    bi = bi + 1;
+  }
+  z_list = drs_proj_gram_affine(z_list, groups, target_flts);
+  let q0_sq = 0.0;
+  bi = 0;
+  while (bi < nb) {
+    let mb = vec_get(z_list, bi);
+    let n = vec_len(mb);
+    let r = 0;
+    while (r < n) {
+      let c = 0;
+      while (c < n) {
+        let v = vec_get(vec_get(mb, r), c);
+        q0_sq = q0_sq + v * v;
+        c = c + 1;
+      }
+      r = r + 1;
+    }
+    bi = bi + 1;
+  }
+  let q0_norm = fl_sqrt(q0_sq) + 1.0;
+
+  let y_list = z_list;
+  let gamma = 1.5;
+  let it = 0;
+  while (it < 480) {
+    let x_list = vec_new();
+    bi = 0;
+    while (bi < nb) {
+      let pr = mat_project_psd(vec_get(z_list, bi));
+      vec_push(x_list, vec_get(pr, 0));
+      bi = bi + 1;
+    }
+    let ref_list = vec_new();
+    bi = 0;
+    while (bi < nb) {
+      let xb = vec_get(x_list, bi);
+      let zb = vec_get(z_list, bi);
+      let n = vec_len(xb);
+      let rb = mat_zero_flt(n);
+      let r = 0;
+      while (r < n) {
+        let xr = vec_get(xb, r);
+        let zr = vec_get(zb, r);
+        let rr = vec_get(rb, r);
+        let c = 0;
+        while (c < n) {
+          vec_set(rr, c, 2.0 * vec_get(xr, c) - vec_get(zr, c));
+          c = c + 1;
+        }
+        r = r + 1;
+      }
+      vec_push(ref_list, rb);
+      bi = bi + 1;
+    }
+    y_list = drs_proj_gram_affine(ref_list, groups, target_flts);
+
+    let diff_sq = 0.0;
+    let z_sq = 0.0;
+    bi = 0;
+    while (bi < nb) {
+      let yb = vec_get(y_list, bi);
+      let xb = vec_get(x_list, bi);
+      let zb = vec_get(z_list, bi);
+      let n = vec_len(yb);
+      let r = 0;
+      while (r < n) {
+        let yr = vec_get(yb, r);
+        let xr = vec_get(xb, r);
+        let zr = vec_get(zb, r);
+        let c = 0;
+        while (c < n) {
+          let d = vec_get(yr, c) - vec_get(xr, c);
+          diff_sq = diff_sq + d * d;
+          let nz = vec_get(zr, c) + gamma * d;
+          vec_set(zr, c, nz);
+          z_sq = z_sq + nz * nz;
+          c = c + 1;
+        }
+        r = r + 1;
+      }
+      bi = bi + 1;
+    }
+    let diff_norm = fl_sqrt(diff_sq);
+    if (it % 12 == 0 || diff_norm < 0.00000001 * q0_norm) {
+      if (diff_norm < 0.00000005 * q0_norm) {
+        let min_ev_y = 1000000000.0;
+        bi = 0;
+        while (bi < nb) {
+          let ej = jacobi_sym_eig(vec_get(y_list, bi));
+          let evs = vec_get(ej, 0);
+          let k = 0;
+          while (k < vec_len(evs)) {
+            if (vec_get(evs, k) < min_ev_y) { min_ev_y = vec_get(evs, k); }
+            k = k + 1;
+          }
+          bi = bi + 1;
+        }
+        if (min_ev_y >= -0.0000001 * q0_norm) { break; }
+      }
+      if (it >= 140 && fl_sqrt(z_sq) > 50000.0 * q0_norm) {
+        return nil;
+      }
+    }
+    it = it + 1;
+  }
+
+  # Eigendecompose final `y_list` and reject clearly infeasible Gram problems:
+  let eig_list = vec_new();
+  let min_ev_final = 1000000000.0;
+  let max_ev_final = 1.0;
+  bi = 0;
+  while (bi < nb) {
+    let ej = jacobi_sym_eig(vec_get(y_list, bi));
+    vec_push(eig_list, ej);
+    let evs = vec_get(ej, 0);
+    let k = 0;
+    while (k < vec_len(evs)) {
+      let ev = vec_get(evs, k);
+      if (ev < min_ev_final) { min_ev_final = ev; }
+      if (fl_abs(ev) > max_ev_final) { max_ev_final = fl_abs(ev); }
+      k = k + 1;
+    }
+    bi = bi + 1;
+  }
+  if (min_ev_final < -0.001 * max_ev_final) { return nil; }
+
+  # 4a. Fast Path: Direct rational group snapping (`max_den = 1, 12, 60, 240`):
+  let dens = [1, 12, 60, 240];
+  let di = 0;
+  while (di < vec_len(dens)) {
+    let max_den = vec_get(dens, di);
+    let q_rats = vec_new();
+    bi = 0;
+    while (bi < nb) {
+      let n = vec_len(vec_get(blks, bi));
+      let qm = vec_new();
+      let r = 0;
+      while (r < n) {
+        let row = vec_new();
+        let c = 0;
+        while (c < n) { vec_push(row, rat_zero()); c = c + 1; }
+        vec_push(qm, row);
+        r = r + 1;
+      }
+      vec_push(q_rats, qm);
+      bi = bi + 1;
+    }
+    gi = 0;
+    while (gi < vec_len(groups)) {
+      let grp = vec_get(groups, gi);
+      let rem_c = vec_get(target_rats, gi);
+      let pi = 1;
+      while (pi < vec_len(grp)) {
+        let pr = vec_get(grp, pi);
+        let b = vec_get(pr, 0); let ii = vec_get(pr, 1); let jj = vec_get(pr, 2);
+        let yv = vec_get(vec_get(vec_get(y_list, b), ii), jj);
+        let qr = snap_float_to_rat_den(yv, max_den);
+        let qm = vec_get(q_rats, b);
+        vec_set(vec_get(qm, ii), jj, qr);
+        if (ii == jj) {
+          rem_c = rat_sub(rem_c, qr);
+        } else {
+          vec_set(vec_get(qm, jj), ii, qr);
+          rem_c = rat_sub(rem_c, rat_mul(rat_int(2), qr));
+        }
+        pi = pi + 1;
+      }
+      let pr0 = vec_get(grp, 0);
+      let b0 = vec_get(pr0, 0); let i0 = vec_get(pr0, 1); let j0 = vec_get(pr0, 2);
+      let qm0 = vec_get(q_rats, b0);
+      if (i0 == j0) {
+        vec_set(vec_get(qm0, i0), j0, rem_c);
+      } else {
+        let h0 = rat_div(rem_c, rat_int(2));
+        vec_set(vec_get(qm0, i0), j0, h0);
+        vec_set(vec_get(qm0, j0), i0, h0);
+      }
+      gi = gi + 1;
+    }
+    let all_sqs = vec_new();
+    let ok_all = true;
+    bi = 0;
+    while (bi < nb) {
+      let sq_b = ldlt_factor_qmat(vec_get(q_rats, bi), vec_get(blks, bi));
+      if (is_nil(sq_b)) { ok_all = false; break; }
+      let si = 0;
+      while (si < vec_len(sq_b)) { vec_push(all_sqs, vec_get(sq_b, si)); si = si + 1; }
+      bi = bi + 1;
+    }
+    if (ok_all && poly_eq(expand_sq_terms(all_sqs), p)) {
+      return all_sqs;
+    }
+    di = di + 1;
+  }
+
+  # 4b. General Path: Peyrl-Parrilo RREF Facial Reduction for rank-deficient boundary faces:
+  let tols = [0.0001, 0.001];
+  let red_dens = [12, 60, 240];
+  let ti = 0;
+  while (ti < vec_len(tols)) {
+    let tol_rel = vec_get(tols, ti);
+    let rdi = 0;
+    while (rdi < vec_len(red_dens)) {
+      let sq_red = solve_reduced_gram_rat(p, blks, groups, target_rats, y_list, eig_list, tol_rel, vec_get(red_dens, rdi));
+      if (!is_nil(sq_red)) { return sq_red; }
+      rdi = rdi + 1;
+    }
+    ti = ti + 1;
+  }
+  return nil;
+}
+
+# Generate half-degree monomials within the Newton bounding box (capped at `cap` items):
+fn gen_newton_box_rec(vars_used, min_h, max_h, pos, cur_deg, min_hd, max_hd, prefix, out, cap) {
+  if (vec_len(out) > cap) { return; }
+  let nv = vec_len(vars_used);
+  if (pos == nv) {
+    if (cur_deg >= min_hd && cur_deg <= max_hd) {
+      vec_push(out, vec_clone(prefix));
+    }
+    return;
+  }
+  let lo = vec_get(min_h, pos);
+  let hi = vec_get(max_h, pos);
+  let rem_max = max_hd - cur_deg;
+  if (hi > rem_max) { hi = rem_max; }
+  let e = hi;
+  while (e >= lo) {
+    let nx = vec_clone(prefix);
+    if (e > 0) { vec_push(nx, [vec_get(vars_used, pos), e]); }
+    gen_newton_box_rec(vars_used, min_h, max_h, pos + 1, cur_deg + e, min_hd, max_hd, nx, out, cap);
+    if (vec_len(out) > cap) { return; }
+    e = e - 1;
+  }
+}
+
+fn exact_sos_gram_sdp(p) {
+  if (poly_is_zero(p)) { return vec_new(); }
+  let c_only = poly_const_rat_or_nil(p);
+  if (!is_nil(c_only)) {
+    if (rat_is_pos(c_only)) {
+      let sqs = vec_new();
+      vec_push(sqs, SqTerm(c_only, poly_int(1)));
+      return sqs;
+    }
+    return nil;
+  }
+
+  let bnds = poly_sos_bounds_or_nil(p);
+  if (is_nil(bnds)) { return nil; }
+  if (poly_has_neg_sample(p)) { return nil; }
+
+  # Pass 1: Positive-diagonal basis `{u : coeff(p, u^2) > 0}` (minimal & blazingly fast):
+  let ts = poly_terms_sorted(p);
+  let pos_basis = vec_new();
+  let seen = map_new();
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let c = vec_get(en, 1);
+    let u = mono_is_even_square(m);
+    if (!is_nil(u) && rat_is_pos(c)) {
+      let uk = mono_key(u);
+      if (!map_has(seen, uk)) {
+        map_set(seen, uk, true);
+        vec_push(pos_basis, u);
+      }
+    }
+    i = i + 1;
+  }
+  if (vec_len(pos_basis) > 0 && vec_len(pos_basis) <= 28) {
+    let sq1 = exact_sos_gram_sdp_with_basis(p, pos_basis);
+    if (!is_nil(sq1)) { return sq1; }
+  }
+
+  # Pass 2: Full Newton-box basis with exact diagonal-zero fixed-point pruning
+  # (handles interior basis monomials where `coeff(p, u^2) <= 0`, e.g., `(x^2 + x*y - y^2)^2`!):
+  let vars_used = vec_get(bnds, 0);
+  let min_exps = vec_get(bnds, 1);
+  let max_exps = vec_get(bnds, 2);
+  let min_hd = vec_get(bnds, 3) / 2;
+  let max_hd = vec_get(bnds, 4) / 2;
+  let min_h = vec_new();
+  let max_h = vec_new();
+  let vi = 0;
+  while (vi < vec_len(vars_used)) {
+    vec_push(min_h, vec_get(min_exps, vi) / 2);
+    vec_push(max_h, vec_get(max_exps, vi) / 2);
+    vi = vi + 1;
+  }
+  let box_monos = vec_new();
+  gen_newton_box_rec(vars_used, min_h, max_h, 0, 0, min_hd, max_hd, vec_new(), box_monos, 48);
+  if (vec_len(box_monos) == 0 || vec_len(box_monos) > 48) { return nil; }
+
+  # Iterative diagonal-zero pruning: keep `u` iff `coeff(p, u^2) > 0` OR `u^2 == a*b` (`a != b`) in current basis:
+  let cur = box_monos;
+  let changed = true;
+  while (changed) {
+    changed = false;
+    let next_b = vec_new();
+    let nc = vec_len(cur);
+    let idx = 0;
+    while (idx < nc) {
+      let u = vec_get(cur, idx);
+      let u2k = mono_key(mono_mul(u, u));
+      let keep = false;
+      if (map_has(p, u2k) && rat_is_pos(vec_get(map_get(p, u2k), 1))) {
+        keep = true;
+      } else {
+        let a = 0;
+        while (a < nc && !keep) {
+          let b = a + 1;
+          while (b < nc) {
+            if (mono_key(mono_mul(vec_get(cur, a), vec_get(cur, b))) == u2k) {
+              keep = true; break;
+            }
+            b = b + 1;
+          }
+          a = a + 1;
+        }
+      }
+      if (keep) { vec_push(next_b, u); } else { changed = true; }
+      idx = idx + 1;
+    }
+    cur = next_b;
+  }
+  if (vec_len(cur) > 0 && vec_len(cur) <= 28 && vec_len(cur) != vec_len(pos_basis)) {
+    return exact_sos_gram_sdp_with_basis(p, cur);
+  }
+  return nil;
+}
+
+# --- 1c. Degree-Iterated Putinar / Schmudgen Multiplier SDP (`rem == s_0 + sum_j h_j * s_j`) ---
+
+fn gen_monos_upto_deg(vars_used, max_d) {
+  let out = vec_new();
+  let d = 0;
+  while (d <= max_d) {
+    if (d == 0) {
+      vec_push(out, mono_one());
+    } else if (vec_len(vars_used) > 0) {
+      gen_monos_deg_rec(vars_used, 0, d, vec_new(), out);
+    }
+    d = d + 1;
+  }
+  return out;
+}
+
+# Invert small symmetric positive definite float matrix `G` (`m x m`) via Gaussian elimination:
+fn mat_inv_float(g_in) {
+  let m = vec_len(g_in);
+  let a = vec_new();
+  let inv = vec_new();
+  let i = 0;
+  while (i < m) {
+    vec_push(a, vec_clone(vec_get(g_in, i)));
+    let row = vec_new();
+    let j = 0;
+    while (j < m) {
+      if (i == j) { vec_push(row, 1.0); } else { vec_push(row, 0.0); }
+      j = j + 1;
+    }
+    vec_push(inv, row);
+    i = i + 1;
+  }
+  let c = 0;
+  while (c < m) {
+    let piv = c;
+    let best = fl_abs(vec_get(vec_get(a, c), c));
+    let k = c + 1;
+    while (k < m) {
+      let cand = fl_abs(vec_get(vec_get(a, k), c));
+      if (cand > best) { best = cand; piv = k; }
+      k = k + 1;
+    }
+    if (best < 0.0000000001) { return nil; }
+    if (piv != c) {
+      let tmp = vec_get(a, c); vec_set(a, c, vec_get(a, piv)); vec_set(a, piv, tmp);
+      let tmp2 = vec_get(inv, c); vec_set(inv, c, vec_get(inv, piv)); vec_set(inv, piv, tmp2);
+    }
+    let ac = vec_get(a, c);
+    let ic = vec_get(inv, c);
+    let pv = vec_get(ac, c);
+    let j = 0;
+    while (j < m) {
+      vec_set(ac, j, vec_get(ac, j) / pv);
+      vec_set(ic, j, vec_get(ic, j) / pv);
+      j = j + 1;
+    }
+    i = 0;
+    while (i < m) {
+      if (i != c) {
+        let ai = vec_get(a, i);
+        let ii = vec_get(inv, i);
+        let fac = vec_get(ai, c);
+        if (fl_abs(fac) > 0.000000000001) {
+          j = 0;
+          while (j < m) {
+            vec_set(ai, j, vec_get(ai, j) - fac * vec_get(ac, j));
+            vec_set(ii, j, vec_get(ii, j) - fac * vec_get(ic, j));
+            j = j + 1;
+          }
+        }
+      }
+      i = i + 1;
+    }
+    c = c + 1;
+  }
+  return inv;
+}
+
+fn exact_putinar_sdp_deg(rem, rem_cofs, all_ges, active_hidxs, vars_used, deg_target) {
+  let blks = vec_new();
+  let blk_hidx = vec_new(); # -1 for base s_0, >= 0 for hyp index in all_ges
+  vec_push(blks, gen_monos_upto_deg(vars_used, deg_target / 2));
+  vec_push(blk_hidx, -1);
+
+  let hi = 0;
+  while (hi < vec_len(active_hidxs)) {
+    let hidx = vec_get(active_hidxs, hi);
+    let hp = vec_get(all_ges, hidx);
+    let hd = poly_max_deg(hp);
+    if (hd <= deg_target) {
+      let md = (deg_target - hd) / 2;
+      vec_push(blks, gen_monos_upto_deg(vars_used, md));
+      vec_push(blk_hidx, hidx);
+    }
+    hi = hi + 1;
+  }
+  let nb = vec_len(blks);
+  if (nb < 2) { return nil; }
+
+  # Map symmetric block entries `(b, i, j)` (`i <= j`) to variable index `0 .. nvars-1`:
+  let var_map = vec_new();
+  let var_idx = map_new();
+  let nvars = 0;
+  let bi = 0;
+  while (bi < nb) {
+    let n = vec_len(vec_get(blks, bi));
+    let i = 0;
+    while (i < n) {
+      let j = i;
+      while (j < n) {
+        map_set(var_idx, int_to_str(bi) + ":" + int_to_str(i) + ":" + int_to_str(j), nvars);
+        vec_push(var_map, [bi, i, j]);
+        nvars = nvars + 1;
+        j = j + 1;
+      }
+      i = i + 1;
+    }
+    bi = bi + 1;
+  }
+  if (nvars == 0 || nvars > 45) { return nil; }
+
+  # Collect polynomial contribution of each symmetric variable `k`:
+  let var_polys = vec_new();
+  let mono_idx = map_new();
+  let mono_keys = vec_new();
+  let rem_ts = poly_nonzero_entries(rem);
+  let ti = 0;
+  while (ti < vec_len(rem_ts)) {
+    let mk = mono_key(vec_get(vec_get(rem_ts, ti), 0));
+    if (!map_has(mono_idx, mk)) {
+      map_set(mono_idx, mk, vec_len(mono_keys));
+      vec_push(mono_keys, mk);
+    }
+    ti = ti + 1;
+  }
+  let vi = 0;
+  while (vi < nvars) {
+    let info = vec_get(var_map, vi);
+    let b = vec_get(info, 0); let ii = vec_get(info, 1); let jj = vec_get(info, 2);
+    let blk = vec_get(blks, b);
+    let w = rat_int(2);
+    if (ii == jj) { w = rat_one(); }
+    let vp = poly_mono_term(mono_mul(vec_get(blk, ii), vec_get(blk, jj)), w);
+    let hidx = vec_get(blk_hidx, b);
+    if (hidx >= 0) { vp = poly_mul(vp, vec_get(all_ges, hidx)); }
+    vec_push(var_polys, vp);
+    let vts = poly_nonzero_entries(vp);
+    ti = 0;
+    while (ti < vec_len(vts)) {
+      let mk = mono_key(vec_get(vec_get(vts, ti), 0));
+      if (!map_has(mono_idx, mk)) {
+        map_set(mono_idx, mk, vec_len(mono_keys));
+        vec_push(mono_keys, mk);
+      }
+      ti = ti + 1;
+    }
+    vi = vi + 1;
+  }
+  let nrows = vec_len(mono_keys);
+  if (nrows == 0 || nrows > 32) { return nil; }
+
+  # Build exact rational augmented system `aug_rat` and Frobenius-isometric float `a_flt, b_flt`:
+  let aug_rat = vec_new();
+  let a_flt = vec_new();
+  let b_flt = vec_new();
+  let inv_s2 = 1.0 / fl_sqrt(2.0);
+  let s2 = fl_sqrt(2.0);
+  let r = 0;
+  while (r < nrows) {
+    let rrow = vec_new();
+    let frow = vec_new();
+    let c = 0;
+    while (c < nvars) { vec_push(rrow, rat_zero()); vec_push(frow, 0.0); c = c + 1; }
+    let mk = vec_get(mono_keys, r);
+    let br = rat_zero();
+    if (map_has(rem, mk)) { br = vec_get(map_get(rem, mk), 1); }
+    vec_push(rrow, br);
+    vec_push(aug_rat, rrow);
+    vec_push(a_flt, frow);
+    vec_push(b_flt, rat_to_float(br));
+    r = r + 1;
+  }
+  vi = 0;
+  while (vi < nvars) {
+    let info = vec_get(var_map, vi);
+    let ii = vec_get(info, 1); let jj = vec_get(info, 2);
+    let scale_f = 1.0;
+    if (ii != jj) { scale_f = inv_s2; }
+    let vts = poly_nonzero_entries(vec_get(var_polys, vi));
+    ti = 0;
+    while (ti < vec_len(vts)) {
+      let en = vec_get(vts, ti);
+      let row_i = map_get(mono_idx, mono_key(vec_get(en, 0)));
+      let cr = vec_get(en, 1);
+      vec_set(vec_get(aug_rat, row_i), vi, cr);
+      vec_set(vec_get(a_flt, row_i), vi, rat_to_float(cr) * scale_f);
+      ti = ti + 1;
+    }
+    vi = vi + 1;
+  }
+
+  # Exact rational consistency & RREF check first (rejects algebraically infeasible degrees in < 0.2ms!):
+  let rref_full = rref_rat_aug(aug_rat, nvars);
+  if (is_nil(rref_full)) { return nil; }
+  let aug_r = vec_get(rref_full, 0);
+  let pivs_full = vec_get(rref_full, 1);
+  let free_full = vec_get(rref_full, 2);
+  let m_ind = vec_len(pivs_full);
+
+  # Build linearly independent float system from `aug_r` rows `0 .. m_ind-1`:
+  let a_ind = vec_new();
+  let b_ind = vec_new();
+  r = 0;
+  while (r < m_ind) {
+    let rr = vec_get(aug_r, r);
+    let fr = vec_new();
+    let c = 0;
+    while (c < nvars) {
+      let info = vec_get(var_map, c);
+      let sc = 1.0;
+      if (vec_get(info, 1) != vec_get(info, 2)) { sc = inv_s2; }
+      vec_push(fr, rat_to_float(vec_get(rr, c)) * sc);
+      c = c + 1;
+    }
+    vec_push(a_ind, fr);
+    vec_push(b_ind, rat_to_float(vec_get(rr, nvars)));
+    r = r + 1;
+  }
+  # Precompute `P = A_ind^T * (A_ind * A_ind^T)^(-1)` (`nvars x m_ind`):
+  let gram_g = mat_zero_flt(m_ind);
+  r = 0;
+  while (r < m_ind) {
+    let ar = vec_get(a_ind, r);
+    let c = r;
+    while (c < m_ind) {
+      let ac = vec_get(a_ind, c);
+      let dot = 0.0;
+      let k = 0;
+      while (k < nvars) { dot = dot + vec_get(ar, k) * vec_get(ac, k); k = k + 1; }
+      vec_set(vec_get(gram_g, r), c, dot);
+      vec_set(vec_get(gram_g, c), r, dot);
+      c = c + 1;
+    }
+    r = r + 1;
+  }
+  let g_inv = mat_inv_float(gram_g);
+  if (is_nil(g_inv)) { return nil; }
+  let proj_p = vec_new();
+  vi = 0;
+  while (vi < nvars) {
+    let prow = vec_new();
+    let j = 0;
+    while (j < m_ind) {
+      let acc = 0.0;
+      let k = 0;
+      while (k < m_ind) {
+        acc = acc + vec_get(vec_get(a_ind, k), vi) * vec_get(vec_get(g_inv, k), j);
+        k = k + 1;
+      }
+      vec_push(prow, acc);
+      j = j + 1;
+    }
+    vec_push(proj_p, prow);
+    vi = vi + 1;
+  }
+
+  # Run Douglas-Rachford Splitting in Frobenius-isometric vector coordinates `z`:
+  let z_vec = vec_new();
+  vi = 0;
+  while (vi < nvars) {
+    let acc = 0.0;
+    let prow = vec_get(proj_p, vi);
+    let k = 0;
+    while (k < m_ind) { acc = acc + vec_get(prow, k) * vec_get(b_ind, k); k = k + 1; }
+    vec_push(z_vec, acc);
+    vi = vi + 1;
+  }
+  let z0_sq = 0.0;
+  vi = 0;
+  while (vi < nvars) { let zv = vec_get(z_vec, vi); z0_sq = z0_sq + zv * zv; vi = vi + 1; }
+  let z0_norm = fl_sqrt(z0_sq) + 1.0;
+
+  let y_vec = vec_clone(z_vec);
+  let gamma = 1.5;
+  let it = 0;
+  while (it < 360) {
+    # Unpack `z_vec` -> blocks, project onto PSD cone -> repack `x_vec`:
+    let x_vec = vec_new();
+    vi = 0;
+    while (vi < nvars) { vec_push(x_vec, 0.0); vi = vi + 1; }
+    bi = 0;
+    while (bi < nb) {
+      let n = vec_len(vec_get(blks, bi));
+      let mb = mat_zero_flt(n);
+      let i = 0;
+      while (i < n) {
+        let j = i;
+        while (j < n) {
+          let idx = map_get(var_idx, int_to_str(bi) + ":" + int_to_str(i) + ":" + int_to_str(j));
+          let zv = vec_get(z_vec, idx);
+          if (i == j) { vec_set(vec_get(mb, i), j, zv); }
+          else {
+            let mv = zv * inv_s2;
+            vec_set(vec_get(mb, i), j, mv);
+            vec_set(vec_get(mb, j), i, mv);
+          }
+          j = j + 1;
+        }
+        i = i + 1;
+      }
+      let pm = vec_get(mat_project_psd(mb), 0);
+      i = 0;
+      while (i < n) {
+        let j = i;
+        while (j < n) {
+          let idx = map_get(var_idx, int_to_str(bi) + ":" + int_to_str(i) + ":" + int_to_str(j));
+          let pv = vec_get(vec_get(pm, i), j);
+          if (i == j) { vec_set(x_vec, idx, pv); }
+          else { vec_set(x_vec, idx, pv * s2); }
+          j = j + 1;
+        }
+        i = i + 1;
+      }
+      bi = bi + 1;
+    }
+
+    # Affine projection `y_vec = ref - P * (A_ind * ref - b_ind)` where `ref = 2*x - z`:
+    let ref_v = vec_new();
+    vi = 0;
+    while (vi < nvars) {
+      vec_push(ref_v, 2.0 * vec_get(x_vec, vi) - vec_get(z_vec, vi));
+      vi = vi + 1;
+    }
+    let resid = vec_new();
+    r = 0;
+    while (r < m_ind) {
+      let ar = vec_get(a_ind, r);
+      let dot = -vec_get(b_ind, r);
+      let k = 0;
+      while (k < nvars) { dot = dot + vec_get(ar, k) * vec_get(ref_v, k); k = k + 1; }
+      vec_push(resid, dot);
+      r = r + 1;
+    }
+    y_vec = vec_new();
+    let diff_sq = 0.0;
+    let z_sq = 0.0;
+    vi = 0;
+    while (vi < nvars) {
+      let prow = vec_get(proj_p, vi);
+      let corr = 0.0;
+      let k = 0;
+      while (k < m_ind) { corr = corr + vec_get(prow, k) * vec_get(resid, k); k = k + 1; }
+      let yv = vec_get(ref_v, vi) - corr;
+      vec_push(y_vec, yv);
+      let d = yv - vec_get(x_vec, vi);
+      diff_sq = diff_sq + d * d;
+      let nz = vec_get(z_vec, vi) + gamma * d;
+      vec_set(z_vec, vi, nz);
+      z_sq = z_sq + nz * nz;
+      vi = vi + 1;
+    }
+    let diff_norm = fl_sqrt(diff_sq);
+    if (diff_norm < 0.00000005 * z0_norm) { break; }
+    if (it >= 140 && fl_sqrt(z_sq) > 50000.0 * z0_norm) { return nil; }
+    it = it + 1;
+  }
+
+  # Unpack `y_vec` to symmetric float blocks `y_mats` and check feasibility:
+  let y_mats = vec_new();
+  let y_eigs = vec_new();
+  let min_ev_y = 1000000000.0;
+  let max_ev_y = 1.0;
+  bi = 0;
+  while (bi < nb) {
+    let n = vec_len(vec_get(blks, bi));
+    let mb = mat_zero_flt(n);
+    let i = 0;
+    while (i < n) {
+      let j = i;
+      while (j < n) {
+        let idx = map_get(var_idx, int_to_str(bi) + ":" + int_to_str(i) + ":" + int_to_str(j));
+        let yv = vec_get(y_vec, idx);
+        if (i == j) { vec_set(vec_get(mb, i), j, yv); }
+        else {
+          let mv = yv * inv_s2;
+          vec_set(vec_get(mb, i), j, mv);
+          vec_set(vec_get(mb, j), i, mv);
+        }
+        j = j + 1;
+      }
+      i = i + 1;
+    }
+    vec_push(y_mats, mb);
+    let ej = jacobi_sym_eig(mb);
+    vec_push(y_eigs, ej);
+    let evs = vec_get(ej, 0);
+    let k = 0;
+    while (k < vec_len(evs)) {
+      let ev = vec_get(evs, k);
+      if (ev < min_ev_y) { min_ev_y = ev; }
+      if (fl_abs(ev) > max_ev_y) { max_ev_y = fl_abs(ev); }
+      k = k + 1;
+    }
+    bi = bi + 1;
+  }
+  if (min_ev_y < -0.001 * max_ev_y) { return nil; }
+
+  # Exact rational snapping on free parameters of `aug_r` (densities `1, 12, 60`):
+  let dens = [1, 12, 60];
+  let di = 0;
+  while (di < vec_len(dens)) {
+    let max_den = vec_get(dens, di);
+    let x_rat = vec_new();
+    vi = 0;
+    while (vi < nvars) { vec_push(x_rat, rat_zero()); vi = vi + 1; }
+    let fi = 0;
+    while (fi < vec_len(free_full)) {
+      let fc = vec_get(free_full, fi);
+      let info = vec_get(var_map, fc);
+      let b = vec_get(info, 0); let ii = vec_get(info, 1); let jj = vec_get(info, 2);
+      let yv = vec_get(vec_get(vec_get(y_mats, b), ii), jj);
+      vec_set(x_rat, fc, snap_float_to_rat_den(yv, max_den));
+      fi = fi + 1;
+    }
+    let ri = 0;
+    while (ri < vec_len(pivs_full)) {
+      let pc = vec_get(pivs_full, ri);
+      let rr = vec_get(aug_r, ri);
+      let val = vec_get(rr, nvars);
+      fi = 0;
+      while (fi < vec_len(free_full)) {
+        let fc = vec_get(free_full, fi);
+        let cf = vec_get(rr, fc);
+        if (!rat_is_zero(cf)) { val = rat_sub(val, rat_mul(cf, vec_get(x_rat, fc))); }
+        fi = fi + 1;
+      }
+      vec_set(x_rat, pc, val);
+      ri = ri + 1;
+    }
+    # Factor all blocks via exact rational LDL^T:
+    let base_sqs = vec_new();
+    let hyp_ts = vec_new();
+    let ok_all = true;
+    let recon = poly_zero();
+    bi = 0;
+    while (bi < nb) {
+      let blk = vec_get(blks, bi);
+      let n = vec_len(blk);
+      let qm = vec_new();
+      let i = 0;
+      while (i < n) {
+        let row = vec_new();
+        let j = 0;
+        while (j < n) { vec_push(row, rat_zero()); j = j + 1; }
+        vec_push(qm, row);
+        i = i + 1;
+      }
+      i = 0;
+      while (i < n) {
+        let j = i;
+        while (j < n) {
+          let idx = map_get(var_idx, int_to_str(bi) + ":" + int_to_str(i) + ":" + int_to_str(j));
+          let xv = vec_get(x_rat, idx);
+          vec_set(vec_get(qm, i), j, xv);
+          vec_set(vec_get(qm, j), i, xv);
+          j = j + 1;
+        }
+        i = i + 1;
+      }
+      let sq_b = ldlt_factor_qmat(qm, blk);
+      if (is_nil(sq_b)) { ok_all = false; break; }
+      let hidx = vec_get(blk_hidx, bi);
+      if (hidx < 0) {
+        base_sqs = sq_b;
+        recon = poly_add(recon, expand_sq_terms(sq_b));
+      } else if (vec_len(sq_b) > 0) {
+        vec_push(hyp_ts, HypTerm(hidx, rat_zero(), sq_b));
+        recon = poly_add(recon, poly_mul(vec_get(all_ges, hidx), expand_sq_terms(sq_b)));
+      }
+      bi = bi + 1;
+    }
+    if (ok_all && poly_eq(recon, rem)) {
+      return CertSOS(rem_cofs, base_sqs, hyp_ts);
+    }
+    di = di + 1;
+  }
+  return nil;
+}
+
+fn exact_putinar_sdp(rem, rem_cofs, all_ges) {
+  let rem_deg = poly_max_deg(rem);
+  if (rem_deg > 6 || vec_len(all_ges) == 0) { return nil; }
+  let vmap = map_new();
+  let vars_used = vec_new();
+  let rts = poly_nonzero_entries(rem);
+  let i = 0;
+  while (i < vec_len(rts)) {
+    let m = vec_get(vec_get(rts, i), 0);
+    let j = 0;
+    while (j < vec_len(m)) {
+      let vi = vec_get(vec_get(m, j), 0);
+      let vs = int_to_str(vi);
+      if (!map_has(vmap, vs)) { map_set(vmap, vs, true); vec_push(vars_used, vi); }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  if (vec_len(vars_used) == 0 || vec_len(vars_used) > 3) { return nil; }
+  # Pick up to 6 hypotheses whose variables are contained in `vars_used`:
+  let active_hidxs = vec_new();
+  let hi = 0;
+  while (hi < vec_len(all_ges) && vec_len(active_hidxs) < 6) {
+    let hp = vec_get(all_ges, hi);
+    if (!poly_is_zero(hp) && poly_max_deg(hp) <= 6) {
+      let hts = poly_nonzero_entries(hp);
+      let subset_ok = true;
+      let ti = 0;
+      while (ti < vec_len(hts) && subset_ok) {
+        let hm = vec_get(vec_get(hts, ti), 0);
+        let hj = 0;
+        while (hj < vec_len(hm)) {
+          if (!map_has(vmap, int_to_str(vec_get(vec_get(hm, hj), 0)))) {
+            subset_ok = false; break;
+          }
+          hj = hj + 1;
+        }
+        ti = ti + 1;
+      }
+      if (subset_ok) { vec_push(active_hidxs, hi); }
+    }
+    hi = hi + 1;
+  }
+  if (vec_len(active_hidxs) == 0) { return nil; }
+  # Sort vars_used ascending:
+  let a = 1;
+  while (a < vec_len(vars_used)) {
+    let cv = vec_get(vars_used, a);
+    let b = a - 1;
+    while (b >= 0 && vec_get(vars_used, b) > cv) {
+      vec_set(vars_used, b + 1, vec_get(vars_used, b));
+      b = b - 1;
+    }
+    vec_set(vars_used, b + 1, cv);
+    a = a + 1;
+  }
+  let deg0 = rem_deg;
+  if (deg0 < 2) { deg0 = 2; }
+  if (deg0 % 2 != 0) { deg0 = deg0 + 1; }
+  let c1 = exact_putinar_sdp_deg(rem, rem_cofs, all_ges, active_hidxs, vars_used, deg0);
+  if (!is_nil(c1)) { return c1; }
+  if (deg0 + 2 <= 6) {
+    let c2 = exact_putinar_sdp_deg(rem, rem_cofs, all_ges, active_hidxs, vars_used, deg0 + 2);
+    if (!is_nil(c2)) { return c2; }
+  }
+  return nil;
+}
+
 fn exact_sos_any(p) {
   let s1 = exact_sos_poly(p);
   if (!is_nil(s1)) { return s1; }
-  return exact_sos_parity_null1(p);
+  let s2 = exact_sos_parity_null1(p);
+  if (!is_nil(s2)) { return s2; }
+  return exact_sos_gram_sdp(p);
 }
 
 # Detect unit-sphere manifold equations `g_i == sum_{v in S} x_v^2 - 1` -> returns `[i, S_poly]` list:
@@ -800,7 +2805,7 @@ fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
       let eq_idx = vec_get(sp_info, 0);
       let g_i = vec_get(orig_eqs, eq_idx);
       let p_hom = poly_add(goal_poly, poly_scale(const_c, g_i));
-      let s_hom = exact_sos_poly(p_hom);
+      let s_hom = exact_sos_any(p_hom);
       if (!is_nil(s_hom)) {
         let cofs = make_zero_cofs(m_eqs);
         vec_set(cofs, eq_idx, poly_const(rat_neg(const_c)));
@@ -822,7 +2827,7 @@ fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
         let g_b = vec_get(orig_eqs, idx_b);
         let lift = poly_add(g_a, poly_mul(s_poly_a, g_b));
         let p_hom2 = poly_add(goal_poly, poly_scale(const_c, lift));
-        let s_hom2 = exact_sos_poly(p_hom2);
+        let s_hom2 = exact_sos_any(p_hom2);
         if (!is_nil(s_hom2)) {
           let cofs = make_zero_cofs(m_eqs);
           vec_set(cofs, idx_a, poly_const(rat_neg(const_c)));
@@ -845,7 +2850,7 @@ fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
     let idx_b = vec_get(sp_b, 0);
     let lift = poly_add(vec_get(orig_eqs, idx_a), poly_mul(s_poly_a, vec_get(orig_eqs, idx_b)));
     let p_hom_r = poly_add(rem, poly_scale(rem_c, lift));
-    let s_hom_r = exact_sos_poly(p_hom_r);
+    let s_hom_r = exact_sos_any(p_hom_r);
     if (!is_nil(s_hom_r)) {
       let cofs = vec_clone(rem_cofs);
       vec_set(cofs, idx_a, poly_sub(vec_get(cofs, idx_a), poly_const(rem_c)));
@@ -899,7 +2904,7 @@ fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
       while (d < vec_len(parts)) {
         let pd = vec_get(parts, d);
         if (!poly_is_zero(pd)) {
-          let sd = exact_sos_poly(pd);
+          let sd = exact_sos_any(pd);
           if (is_nil(sd)) { all_ok = false; break; }
           let hp_pow = poly_pow(h_poly, d / 2);
           if (d % 2 == 0) {
@@ -967,16 +2972,27 @@ fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
     }
   }
 
-  # 5. Artin Hilbert-17th Rational-SOS Denominator Multiplier (`D(x) * goal_poly == SOS` with `D(x) == sum x_i^2 > 0`):
-  # Solves globally non-negative non-SOS polynomials like Motzkin's 1967 counterexample!
-  if (m_eqs == 0) {
-    # Collect variables appearing in `goal_poly`:
+  # 4c. Degree-Iterated Putinar / Schmudgen Multiplier SDP (`rem == s_0 + sum_j h_j * s_j`):
+  if (vec_len(all_ges) > 0) {
+    let put_cert = exact_putinar_sdp(rem, rem_cofs, all_ges);
+    if (!is_nil(put_cert)) { return put_cert; }
+  }
+
+  # 5. Degree-Iterated Artin Hilbert-17th Rational-SOS Denominator Multiplier (`D(x) * goal_poly == SOS`):
+  # Solves globally non-negative non-SOS polynomials like Motzkin (1967), Robinson (1969), & Choi-Lam!
+  if (m_eqs == 0 && !poly_has_neg_sample(goal_poly)) {
+    # Collect variables & homogeneity info for `goal_poly`:
     let vmap = map_new();
     let vlist = vec_new();
     let gts = poly_nonzero_entries(goal_poly);
+    let min_gd = 999999;
+    let max_gd = 0;
     let gi = 0;
     while (gi < vec_len(gts)) {
       let gm = vec_get(vec_get(gts, gi), 0);
+      let gd = mono_deg(gm);
+      if (gd < min_gd) { min_gd = gd; }
+      if (gd > max_gd) { max_gd = gd; }
       let gj = 0;
       while (gj < vec_len(gm)) {
         let vi = vec_get(vec_get(gm, gj), 0);
@@ -986,21 +3002,64 @@ fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
       }
       gi = gi + 1;
     }
-    if (vec_len(vlist) >= 2 && vec_len(vlist) <= 4) {
-      # Try pairwise `x_a^2 + x_b^2` and full `sum x_i^2` denominators:
+    let nv = vec_len(vlist);
+    if (nv >= 1 && nv <= 4 && max_gd <= 8) {
       let cand_denoms = vec_new();
-      let d_pair = vec_new();
-      vec_push(d_pair, SqTerm(rat_one(), poly_var(vec_get(vlist, 0))));
-      vec_push(d_pair, SqTerm(rat_one(), poly_var(vec_get(vlist, 1))));
-      vec_push(cand_denoms, d_pair);
+      let is_hom = (min_gd == max_gd);
 
-      let d_all = vec_new();
-      let vi2 = 0;
-      while (vi2 < vec_len(vlist)) {
-        vec_push(d_all, SqTerm(rat_one(), poly_var(vec_get(vlist, vi2))));
-        vi2 = vi2 + 1;
+      # 5a. Inhomogeneous degree-2 multiplier `1 + sum x_i^2` (strictly positive everywhere on R^n!):
+      if (!is_hom) {
+        let d_inh = vec_new();
+        vec_push(d_inh, SqTerm(rat_one(), poly_int(1)));
+        let vi2 = 0;
+        while (vi2 < nv) {
+          vec_push(d_inh, SqTerm(rat_one(), poly_var(vec_get(vlist, vi2))));
+          vi2 = vi2 + 1;
+        }
+        vec_push(cand_denoms, d_inh);
       }
-      vec_push(cand_denoms, d_all);
+
+      # 5b. Pairwise `x_a^2 + x_b^2` and full homogeneous `sum x_i^2` multipliers:
+      if (nv >= 2) {
+        let d_all = vec_new();
+        let vi2 = 0;
+        while (vi2 < nv) {
+          vec_push(d_all, SqTerm(rat_one(), poly_var(vec_get(vlist, vi2))));
+          vi2 = vi2 + 1;
+        }
+        vec_push(cand_denoms, d_all);
+
+        let va = 0;
+        while (va < nv) {
+          let vb = va + 1;
+          while (vb < nv) {
+            let d_pair = vec_new();
+            vec_push(d_pair, SqTerm(rat_one(), poly_var(vec_get(vlist, va))));
+            vec_push(d_pair, SqTerm(rat_one(), poly_var(vec_get(vlist, vb))));
+            vec_push(cand_denoms, d_pair);
+            vb = vb + 1;
+          }
+          va = va + 1;
+        }
+      }
+
+      # 5c. Degree-4 Reznick multiplier `(sum x_i^2)^2` (for low-degree forms up to deg 6 in <= 3 vars):
+      if (nv >= 2 && nv <= 3 && max_gd <= 6) {
+        let d_deg4 = vec_new();
+        let va = 0;
+        while (va < nv) {
+          let x_a = poly_var(vec_get(vlist, va));
+          vec_push(d_deg4, SqTerm(rat_one(), poly_mul(x_a, x_a)));
+          let vb = va + 1;
+          while (vb < nv) {
+            let x_b = poly_var(vec_get(vlist, vb));
+            vec_push(d_deg4, SqTerm(rat_int(2), poly_mul(x_a, x_b)));
+            vb = vb + 1;
+          }
+          va = va + 1;
+        }
+        vec_push(cand_denoms, d_deg4);
+      }
 
       let di = 0;
       while (di < vec_len(cand_denoms)) {
