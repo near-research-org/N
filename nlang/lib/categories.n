@@ -98,3 +98,8 @@ def m2_o2_shell(m, v) =
 def prod_mul_l(aL, aR, bL, bR) = aL * bL
 def prod_mul_r(aL, aR, bL, bR) = aR * bR
 def prod_norm_sq(aL, aR)       = norm_sq(aL) + norm_sq(aR)
+
+# --- 6. Dual-Quaternion Nilpotent Infinitesimal Category `HQ[eps]/(eps^2)` ---
+def dual_mul_0(a0, a1, b0, b1) = a0 * b0
+def dual_mul_1(a0, a1, b0, b1) = a0 * b1 + a1 * b0
+def dual_norm_sq(a0, a1)       = norm_sq(a0) + norm_sq(a1)
