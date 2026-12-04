@@ -1,0 +1,34 @@
+name: Verify FTN (Nix + Self-Hosted nc + Zero-Axiom Lean 4)
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-ftn-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-ftn:
+    name: Nix Sandbox Check + Full FTN Verification (Lean 4.34.1)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Pure sandboxed Nix flake check (3-stage nc bootstrap, 235/235 FTN check, FTN.lean parity)
+        run: nix flake check --print-build-logs
+
+      - name: Full end-to-end FTN verification (pinned Lean 4.34.1 + 235/235 #print axioms audit)
+        run: nix run .#verify-ftn

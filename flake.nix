@@ -1,5 +1,5 @@
 {
-  description = "N: Lean 4 formal theories";
+  description = "N: Proof of the Mathematical Quasi-Theory of Everything (FTN) in self-hosted nc and zero-axiom Lean 4";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -52,6 +52,8 @@
         .lake
         .lake/
         /build/
+        /nlang/bin/
+        /nlang/build/
         __pycache__/
         .pytest_cache/
         *.pyc
@@ -65,7 +67,10 @@
 
       useGitIgnore = pkgs: ''
         if _n_git_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null); then
-          ${pkgs.git}/bin/git -C "$_n_git_root" config --local core.excludesFile ${gitIgnore pkgs} 2>/dev/null || true
+          _n_excludes=${gitIgnore pkgs}
+          if [[ "$(${pkgs.git}/bin/git -C "$_n_git_root" config --local --get core.excludesFile 2>/dev/null || true)" != "$_n_excludes" ]]; then
+            ${pkgs.git}/bin/git -C "$_n_git_root" config --local core.excludesFile "$_n_excludes" 2>/dev/null || true
+          fi
         fi
       '';
 
@@ -95,16 +100,23 @@
         mkdir -p "$workspace"
         sourcePath=$(${pkgs.jq}/bin/jq -cn --arg path "$repoRoot" '$path')
 
-        # Publish complete files so simultaneous Lake invocations can load them.
-        scratch=$(mktemp "$workspace/.config.XXXXXXXX")
-        trap 'rm -f "$scratch"' EXIT
-        if [[ ! -f "$workspace/lake-manifest.json" ]]; then
-          printf '%s\n' '${lakeManifestJson}' > "$scratch"
-          mv "$scratch" "$workspace/lake-manifest.json"
-        fi
-        cat > "$scratch" <<TOML
+        # Publish complete files safely across parallel Lake invocations.
+        configScratch=$(mktemp "$workspace/.config.$$.XXXXXXXX")
+        manifestScratch=$(mktemp "$workspace/.manifest.$$.XXXXXXXX")
+        trap 'rm -f "$configScratch" "$manifestScratch"' EXIT
+        printf '%s\n' '${lakeManifestJson}' > "$manifestScratch"
+        cat > "$configScratch" <<TOML
         ${lakefileToml}TOML
-        mv "$scratch" "$workspace/lakefile.toml"
+        (
+          ${pkgs.flock}/bin/flock -x 9
+          if [[ ! -f "$workspace/lake-manifest.json" ]] || ! ${pkgs.diffutils}/bin/cmp -s "$manifestScratch" "$workspace/lake-manifest.json"; then
+            mv -f "$manifestScratch" "$workspace/lake-manifest.json"
+          fi
+          if [[ ! -f "$workspace/lakefile.toml" ]] || ! ${pkgs.diffutils}/bin/cmp -s "$configScratch" "$workspace/lakefile.toml"; then
+            mv -f "$configScratch" "$workspace/lakefile.toml"
+          fi
+        ) 9>"$workspace/.config.lock"
+        rm -f "$configScratch" "$manifestScratch"
 
         args=()
         for arg in "$@"; do
@@ -128,7 +140,9 @@
           nix.settings.experimental-features = [ "nix-command" "flakes" ];
           programs.nix-ld.enable = true;
           programs.nix-ld.libraries = with pkgs; [ stdenv.cc.cc.lib gmp zlib ];
-          environment.systemPackages = with pkgs; [ elan git rsync zstd curl jq ripgrep ];
+          environment.systemPackages = with pkgs; [
+            clang gcc python3 elan git rsync zstd curl jq ripgrep coreutils diffutils
+          ];
           fileSystems."/mnt/ram" = {
             device = "tmpfs";
             fsType = "tmpfs";
@@ -154,14 +168,15 @@
             timerConfig = { OnBootSec = "1min"; OnUnitActiveSec = "1min"; };
           };
           systemd.services.n-idle-guard = {
-            description = "Power off an idle Lean builder";
+            description = "Power off an idle Lean/FTN builder";
             path = with pkgs; [ coreutils procps systemd ];
             serviceConfig.Type = "oneshot";
             script = '''
               set -eu
               stamp=/run/n-last-active
               now=$(date +%s)
-              if [ ! -e "$stamp" ] || pgrep -x 'lean|leanc|lake|TonCli|elan|rsync|nix|nix-build' >/dev/null ||
+              if [ ! -e "$stamp" ] || pgrep -x 'lean|leanc|lake|TonCli|elan|rsync|nix|nix-build|nc|nc_stage1|clang|gcc|python3' >/dev/null ||
+                 pgrep -f 'verify_ftn\.sh' >/dev/null ||
                  pgrep -f '^sshd(-session)?: [^ ]+@' >/dev/null; then
                 echo "$now" > "$stamp"
               elif (( now - $(cat "$stamp") >= ''${var.idle_shutdown_minutes} * 60 )); then
@@ -172,7 +187,17 @@
         }
       '';
 
-      terraform = system: spot: terranix.lib.terranixConfiguration {
+      terraform = system: arch: spot:
+        assert builtins.elem arch [ "x86_64" "arm64" ];
+        let
+          isArm64 = arch == "arm64";
+          defaultInstanceType =
+            if isArm64
+            then (if spot then "c7g.16xlarge" else "c7g.12xlarge")
+            else (if spot then "c7a.24xlarge" else "c7a.12xlarge");
+          amiSuffix = if isArm64 then "aarch64-linux" else "x86_64-linux";
+          workerTag = if isArm64 then "n-lean-nixos-arm64" else "n-lean-nixos";
+        in terranix.lib.terranixConfiguration {
         inherit system;
         modules = [ {
           terraform.required_providers.aws = { source = "hashicorp/aws"; version = "= 5.100.0"; };
@@ -183,7 +208,7 @@
           variable = {
             region = { type = "string"; default = "us-east-1"; };
             availability_zone = { type = "string"; default = "us-east-1c"; };
-            instance_type = { type = "string"; default = if spot then "c7a.24xlarge" else "c7a.12xlarge"; };
+            instance_type = { type = "string"; default = defaultInstanceType; };
             ami_releases = {
               type = "list(string)";
               default = [ "26.05" "25.11" "25.05" ];
@@ -214,8 +239,8 @@
               owners = [ "427812963091" ];
               most_recent = true;
               filter = [
-                { name = "name"; values = "\${[for r in var.ami_releases : format(\"nixos/%s.*-x86_64-linux\", r)]}"; }
-                { name = "architecture"; values = [ "x86_64" ]; }
+                { name = "name"; values = "\${[for r in var.ami_releases : format(\"nixos/%s.*-${amiSuffix}\", r)]}"; }
+                { name = "architecture"; values = [ arch ]; }
                 { name = "virtualization-type"; values = [ "hvm" ]; }
                 { name = "root-device-type"; values = [ "ebs" ]; }
                 { name = "state"; values = [ "available" ]; }
@@ -256,7 +281,7 @@
                 encrypted = true; delete_on_termination = true;
               };
               metadata_options = { http_endpoint = "enabled"; http_tokens = "required"; };
-              tags.Name = "n-lean-nixos";
+              tags.Name = workerTag;
               user_data = leanWorker;
               user_data_replace_on_change = true;
             } // (if spot then {
@@ -274,6 +299,33 @@
         } ];
       };
 
+      verifyFtn = pkgs: pkgs.writeShellApplication {
+        name = "verify-ftn";
+        runtimeInputs = with pkgs; [ clang python3 elan coreutils diffutils gnugrep gawk gnused git ];
+        text = ''
+          set -euo pipefail
+          export ELAN_TOOLCHAIN="${leanToolchain}"
+          export PATH="$HOME/.elan/bin:$PATH"
+
+          if ! elan toolchain list 2>/dev/null | grep -q 'leanprover/lean4:v4\.34\.1'; then
+            echo "[verify-ftn] Installing pinned Lean toolchain ${leanToolchain} via elan..."
+            elan toolchain install "${leanToolchain}"
+          fi
+
+          repoRoot=""
+          if gitRoot=$(git rev-parse --show-toplevel 2>/dev/null) && [[ -x "$gitRoot/nlang/verify_ftn.sh" ]]; then
+            repoRoot="$gitRoot"
+          elif [[ -x "$PWD/nlang/verify_ftn.sh" ]]; then
+            repoRoot="$PWD"
+          else
+            echo "[verify-ftn] ERROR: run from the N repository checkout containing nlang/verify_ftn.sh" >&2
+            exit 1
+          fi
+
+          exec "$repoRoot/nlang/verify_ftn.sh" "$@"
+        '';
+      };
+
       leanAws = system: pkgs:
         let sshTransport = pkgs.writeShellScript "lean-aws-ssh" ''
           exec ssh -i "$LEAN_AWS_KEY" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
@@ -285,32 +337,70 @@
         text = ''
           usage() {
             cat <<'HELP'
-          lean-aws up [--ondemand] [--yes] [--type TYPE] [--az ZONE] [--idle MINUTES] [--ami-release YY.MM]
-          lean-aws ip | status | ssh [COMMAND ...] | sync | build [TARGET ...] | down [--yes]
-          Run sync from the N checkout. Build runs Lake in its synced tree on /mnt/ram.
+          lean-aws [--arch x86_64|arm64] up [--ondemand] [--yes] [--type TYPE] [--az ZONE] [--idle MINUTES] [--ami-release YY.MM] [--arch x86_64|arm64]
+          lean-aws [--arch x86_64|arm64] ip | status | ssh [COMMAND ...] | sync | verify-ftn | build [TARGET ...] | down [--yes] [--arch x86_64|arm64]
+          Run sync from the N checkout (excludes nlang/bin and nlang/build so AWS NixOS builds nc from scratch).
+          verify-ftn runs ./nlang/verify_ftn.sh (3-stage bootstrap, nc check, Lean 4 export parity, and 235/235 zero-axiom audit) on /mnt/ram.
+          build runs Lake in its synced tree on /mnt/ram.
           HELP
           }
           die() { echo "$*" >&2; exit 2; }
+          set_arch() {
+            case "$1" in
+              x86_64|arm64) arch=$1 ;;
+              *) die "Unsupported --arch $1 (expected x86_64 or arm64)" ;;
+            esac
+            if [[ "$arch" == "arm64" ]]; then
+              state=$(realpath -m "''${XDG_CACHE_HOME:-$HOME/.cache}/N/tofu/nixos-arm64")
+            else
+              state=$(realpath -m "''${XDG_CACHE_HOME:-$HOME/.cache}/N/tofu/nixos")
+            fi
+            ancestor=$state
+            while [[ ! -d "$ancestor" ]]; do ancestor=$(dirname "$ancestor"); done
+            if git -C "$ancestor" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+              die "OpenTofu needs an XDG cache directory outside the checkout"
+            fi
+            export TF_DATA_DIR="$state/.terraform" TF_WORKSPACE=default LEAN_AWS_STATE="$state"
+          }
+          set_arch "''${LEAN_AWS_ARCH:-x86_64}"
+          while (( $# )) && [[ "$1" == --arch ]]; do
+            (( $# >= 2 )) && [[ -n "$2" && "$2" != --* ]] || die "--arch requires x86_64 or arm64"
+            set_arch "$2"
+            shift 2
+          done
           command=''${1:-help}
           shift || true
+          while (( $# )) && [[ "$1" == --arch ]]; do
+            (( $# >= 2 )) && [[ -n "$2" && "$2" != --* ]] || die "--arch requires x86_64 or arm64"
+            set_arch "$2"
+            shift 2
+          done
           case "$command" in
             help|-h|--help) usage; exit 0 ;;
-            up|build|ssh|down) ;;
-            sync|ip|status) (( $# == 0 )) || die "Unexpected arguments to $command" ;;
+            up|build|verify-ftn|ssh|down|sync|ip|status) ;;
             *) usage >&2; exit 2 ;;
           esac
-
-          # Keep the NixOS deployment separate from existing builders in N/tofu.
-          state=$(realpath -m "''${XDG_CACHE_HOME:-$HOME/.cache}/N/tofu/nixos")
-          ancestor=$state
-          while [[ ! -d "$ancestor" ]]; do ancestor=$(dirname "$ancestor"); done
-          if git -C "$ancestor" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-            die "OpenTofu needs an XDG cache directory outside the checkout"
+          if [[ "$command" != "ssh" && "$command" != "up" && "$command" != "down" ]]; then
+            filtered_args=()
+            while (( $# )); do
+              if [[ "$1" == --arch ]]; then
+                (( $# >= 2 )) && [[ -n "$2" && "$2" != --* ]] || die "--arch requires x86_64 or arm64"
+                set_arch "$2"
+                shift 2
+              else
+                filtered_args+=("$1")
+                shift
+              fi
+            done
+            set -- "''${filtered_args[@]}"
+            if [[ "$command" == "sync" || "$command" == "ip" || "$command" == "status" || "$command" == "verify-ftn" ]]; then
+              (( $# == 0 )) || die "Unexpected arguments to $command"
+            fi
           fi
-          export TF_DATA_DIR="$state/.terraform" TF_WORKSPACE=default
+
           tofu_state() { tofu -chdir="$state" "$@"; }
           key="$HOME/.ssh/n-aws-lean"
-          export LEAN_AWS_STATE="$state" LEAN_AWS_KEY="$key"
+          export LEAN_AWS_KEY="$key"
           public_ip() {
             local ip
             ip=$(tofu_state output -raw public_ip) || return
@@ -342,7 +432,7 @@
                 case "$1" in
                   --ondemand) mode=ondemand; shift; continue ;;
                   --yes|-y) auto_approve=(-auto-approve); shift; continue ;;
-                  --type|--az|--idle|--ami-release)
+                  --type|--az|--idle|--ami-release|--arch)
                     (( $# >= 2 )) && [[ -n "$2" && "$2" != --* ]] || die "$1 requires a value" ;;
                   *) die "Unknown up option $1" ;;
                 esac
@@ -351,6 +441,7 @@
                   --az) az=$2 ;;
                   --idle) [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "Idle minutes must be positive"; idle=$2 ;;
                   --ami-release) [[ "$2" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || die "Use a YY.MM release"; release=$2 ;;
+                  --arch) set_arch "$2" ;;
                 esac
                 shift 2
               done
@@ -371,16 +462,18 @@
                 | if has("idle_shutdown_minutes") then .idle_shutdown_minutes |= tonumber else . end
                 | if has("ami_releases") then .ami_releases |= [.] else . end' > "$vars"
               mv "$vars" "$state/terraform.tfvars.json"
-              case "$mode" in
-                spot) config=${self.packages.${system}.aws-lean-tf-spot} ;;
-                ondemand) config=${self.packages.${system}.aws-lean-tf-ondemand} ;;
+              case "$arch:$mode" in
+                x86_64:spot) config=${self.packages.${system}.aws-lean-tf-spot} ;;
+                x86_64:ondemand) config=${self.packages.${system}.aws-lean-tf-ondemand} ;;
+                arm64:spot) config=${self.packages.${system}.aws-lean-tf-arm64-spot} ;;
+                arm64:ondemand) config=${self.packages.${system}.aws-lean-tf-arm64-ondemand} ;;
               esac
               install -m 0600 "$config" "$vars"
               mv "$vars" "$state/config.tf.json"
               tofu_state init -input=false
               tofu_state apply "''${auto_approve[@]}"
               ip=$(public_ip)
-              echo "Waiting for the Lean toolchain on $ip"
+              echo "Waiting for the Lean toolchain on $ip ($arch)"
               for ((attempt=0; attempt<120; attempt++)); do
                 if ${sshTransport} -o BatchMode=yes "root@$ip" \
                   'systemctl is-active --quiet n-lean-toolchain.service && mountpoint -q /mnt/ram && lean --version' 2>/dev/null; then
@@ -402,11 +495,15 @@
             ssh) remote "$@" ;;
             sync)
               repo=$(git rev-parse --show-toplevel)
-              [[ -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
+              [[ -f "$repo/nlang/ftn/FTN.n" || -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
               ip=$(public_ip)
               ${sshTransport} "root@$ip" 'mkdir -p /mnt/ram/work/N && git -C /mnt/ram/work/N init -q'
-              rsync -az --delete-delay --delay-updates --exclude=/.git --exclude=.lake --exclude=build \
-                --exclude=.DS_Store -e ${sshTransport} "$repo/" "root@$ip:/mnt/ram/work/N/"
+              rsync -az --delete-delay --delay-updates --exclude=/.git --exclude=/.lake --exclude=/build \
+                --exclude=/nlang/bin --exclude=/nlang/build --exclude=.DS_Store \
+                -e ${sshTransport} "$repo/" "root@$ip:/mnt/ram/work/N/"
+              ;;
+            verify-ftn)
+              remote "cd /mnt/ram/work/N && export PATH=\"/root/.elan/bin:\$PATH\" ELAN_TOOLCHAIN=${leanToolchain} && ./nlang/verify_ftn.sh"
               ;;
             build)
               build='cd /mnt/ram/work/N && export XDG_CACHE_HOME=/mnt/ram/cache && nix develop path:. --command lake build'
@@ -418,6 +515,11 @@
               while (( $# )); do
                 case "$1" in
                   --yes|-y) auto_approve=(-auto-approve); shift ;;
+                  --arch)
+                    (( $# >= 2 )) && [[ -n "$2" && "$2" != --* ]] || die "$1 requires a value"
+                    set_arch "$2"
+                    shift 2
+                    ;;
                   *) die "Unknown down option $1" ;;
                 esac
               done
@@ -428,17 +530,154 @@
           esac
         '';
       };
+
+      nlangSrc = pkgs: pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = ./nlang;
+      };
     in
     {
       packages = forAllSystems (system: _: {
-        aws-lean-tf-spot = terraform system true;
-        aws-lean-tf-ondemand = terraform system false;
+        aws-lean-tf-spot = terraform system "x86_64" true;
+        aws-lean-tf-ondemand = terraform system "x86_64" false;
+        aws-lean-tf-arm64-spot = terraform system "arm64" true;
+        aws-lean-tf-arm64-ondemand = terraform system "arm64" false;
+      });
+      apps = forAllSystems (system: pkgs: {
+        verify-ftn = {
+          type = "app";
+          program = "${verifyFtn pkgs}/bin/verify-ftn";
+        };
+      });
+      checks = forAllSystems (system: pkgs: {
+        nc-ftn-check = pkgs.stdenv.mkDerivation {
+          name = "check-nc-ftn";
+          src = nlangSrc pkgs;
+          nativeBuildInputs = with pkgs; [ python3 coreutils diffutils gnugrep gawk ];
+          dontConfigure = true;
+          buildPhase = ''
+            runHook preBuild
+            rm -rf nlang/bin nlang/build
+            bash ./nlang/bootstrap.sh
+            cmp -s nlang/build/stage1.c nlang/build/stage2.c
+            cmp -s nlang/build/stage2.c nlang/build/stage3.c
+            runHook postBuild
+          '';
+          doCheck = true;
+          checkPhase = ''
+            runHook preCheck
+            ./nlang/bin/nc check nlang/ftn/FTN.n > nc_check.log
+            summary=$(grep 'KERNEL SUMMARY:' nc_check.log || true)
+            echo "$summary"
+            expected="KERNEL SUMMARY: 235 proved, 24 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
+            if [[ "$summary" != "$expected" ]]; then
+              echo "ERROR: unexpected nc check summary: $summary" >&2
+              exit 1
+            fi
+
+            ./nlang/bin/nc export-lean nlang/ftn/FTN.n -o "$TMPDIR/FTN_export.lean"
+            cmp -s "$TMPDIR/FTN_export.lean" nlang/lean_out/FTN.lean
+
+            first_line=$(head -n 1 nlang/lean_out/FTN.lean)
+            [[ "$first_line" == "prelude" ]] || { echo "ERROR: line 1 is '$first_line', expected 'prelude'" >&2; exit 1; }
+            if grep -nE '^[[:space:]]*import([[:space:]]|$)' nlang/lean_out/FTN.lean >&2; then
+              echo "ERROR: forbidden import in FTN.lean" >&2; exit 1
+            fi
+            if grep -nE '(^|[^[:alnum:]_])(sorry|sorryAx)([^[:alnum:]_]|$)' nlang/lean_out/FTN.lean >&2; then
+              echo "ERROR: forbidden sorry/sorryAx in FTN.lean" >&2; exit 1
+            fi
+            if grep -nE '^[[:space:]]*(private[[:space:]]+|protected[[:space:]]+)?axiom([[:space:]]|$)' nlang/lean_out/FTN.lean >&2; then
+              echo "ERROR: forbidden axiom declaration in FTN.lean" >&2; exit 1
+            fi
+            proved_count=$(grep -c '^-- \[PROVED |' nlang/lean_out/FTN.lean)
+            [[ "$proved_count" == "235" ]] || { echo "ERROR: expected 235 proved entries in FTN.lean, got $proved_count" >&2; exit 1; }
+            grep -q '^def ftn_theorem ' nlang/lean_out/FTN.lean
+            runHook postCheck
+          '';
+          installPhase = ''
+            touch "$out"
+          '';
+        };
+        scripts-syntax = pkgs.runCommand "check-scripts-syntax" {
+          nativeBuildInputs = [ pkgs.bash pkgs.gnugrep ];
+          src = nlangSrc pkgs;
+        } ''
+          bash -n "$src/nlang/bootstrap.sh"
+          bash -n "$src/nlang/verify_ftn.sh"
+          bash -n ${lakeWrapper pkgs}/bin/lake
+          bash -n ${leanAws system pkgs}/bin/lean-aws
+          bash -n ${verifyFtn pkgs}/bin/verify-ftn
+          grep -q 'leanprover/lean4:v4.34.1' ${lakeWrapper pkgs}/bin/lake
+          grep -q 'verify-ftn' ${leanAws system pkgs}/bin/lean-aws
+          grep -q -- '--exclude=/nlang/bin' ${leanAws system pkgs}/bin/lean-aws
+          grep -q -- '--exclude=/nlang/build' ${leanAws system pkgs}/bin/lean-aws
+          grep -q 'leanprover/lean4:v4.34.1' ${verifyFtn pkgs}/bin/verify-ftn
+          touch "$out"
+        '';
+        terranix-spot = pkgs.runCommand "check-terranix-spot" {
+          nativeBuildInputs = [ pkgs.jq ];
+        } ''
+          jq -e '
+            .resource.aws_instance.worker.instance_market_options.market_type == "spot"
+            and (.data.aws_ami.nixos.filter | any(.name == "architecture" and .values == ["x86_64"]))
+            and (.data.aws_ami.nixos.filter | any(.name == "name" and (.values | contains("x86_64-linux"))))
+            and (.resource.aws_instance.worker.user_data | contains("clang"))
+            and (.resource.aws_instance.worker.user_data | contains("python3"))
+            and (.resource.aws_instance.worker.user_data | contains("${leanToolchain}"))
+            and (.resource.aws_instance.worker.user_data | contains("${nixpkgs.rev}"))
+          ' ${self.packages.${system}.aws-lean-tf-spot} > /dev/null
+          touch "$out"
+        '';
+        terranix-ondemand = pkgs.runCommand "check-terranix-ondemand" {
+          nativeBuildInputs = [ pkgs.jq ];
+        } ''
+          jq -e '
+            .resource.aws_instance.worker.instance_initiated_shutdown_behavior == "terminate"
+            and (.data.aws_ami.nixos.filter | any(.name == "architecture" and .values == ["x86_64"]))
+            and (.data.aws_ami.nixos.filter | any(.name == "name" and (.values | contains("x86_64-linux"))))
+            and (.resource.aws_instance.worker.user_data | contains("clang"))
+            and (.resource.aws_instance.worker.user_data | contains("python3"))
+            and (.resource.aws_instance.worker.user_data | contains("${leanToolchain}"))
+            and (.resource.aws_instance.worker.user_data | contains("${nixpkgs.rev}"))
+          ' ${self.packages.${system}.aws-lean-tf-ondemand} > /dev/null
+          touch "$out"
+        '';
+        terranix-arm64-spot = pkgs.runCommand "check-terranix-arm64-spot" {
+          nativeBuildInputs = [ pkgs.jq ];
+        } ''
+          jq -e '
+            .resource.aws_instance.worker.instance_market_options.market_type == "spot"
+            and (.data.aws_ami.nixos.filter | any(.name == "architecture" and .values == ["arm64"]))
+            and (.data.aws_ami.nixos.filter | any(.name == "name" and (.values | contains("aarch64-linux"))))
+            and (.resource.aws_instance.worker.user_data | contains("clang"))
+            and (.resource.aws_instance.worker.user_data | contains("python3"))
+            and (.resource.aws_instance.worker.user_data | contains("${leanToolchain}"))
+            and (.resource.aws_instance.worker.user_data | contains("${nixpkgs.rev}"))
+          ' ${self.packages.${system}.aws-lean-tf-arm64-spot} > /dev/null
+          touch "$out"
+        '';
+        terranix-arm64-ondemand = pkgs.runCommand "check-terranix-arm64-ondemand" {
+          nativeBuildInputs = [ pkgs.jq ];
+        } ''
+          jq -e '
+            .resource.aws_instance.worker.instance_initiated_shutdown_behavior == "terminate"
+            and (.data.aws_ami.nixos.filter | any(.name == "architecture" and .values == ["arm64"]))
+            and (.data.aws_ami.nixos.filter | any(.name == "name" and (.values | contains("aarch64-linux"))))
+            and (.resource.aws_instance.worker.user_data | contains("clang"))
+            and (.resource.aws_instance.worker.user_data | contains("python3"))
+            and (.resource.aws_instance.worker.user_data | contains("${leanToolchain}"))
+            and (.resource.aws_instance.worker.user_data | contains("${nixpkgs.rev}"))
+          ' ${self.packages.${system}.aws-lean-tf-arm64-ondemand} > /dev/null
+          touch "$out"
+        '';
       });
       devShells = forAllSystems (system: pkgs: {
         default = pkgs.mkShell {
           packages = [
             (lakeWrapper pkgs)
             (leanAws system pkgs)
+            pkgs.clang
+            pkgs.python3
             pkgs.elan
             pkgs.git
             pkgs.nil
@@ -447,7 +686,7 @@
           ELAN_TOOLCHAIN = leanToolchain;
           shellHook = ''
             ${useGitIgnore pkgs}
-            if _n_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$_n_root/ToN/Kernel.lean" ]]; then
+            if _n_root=$(${pkgs.git}/bin/git rev-parse --show-toplevel 2>/dev/null) && [[ -f "$_n_root/nlang/ftn/FTN.n" || -f "$_n_root/ToN/Kernel.lean" ]]; then
               export N_REPO_ROOT="$(${pkgs.coreutils}/bin/realpath -m "$_n_root")"
             fi
           '';
