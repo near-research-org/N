@@ -1,0 +1,148 @@
+# ============================================================================
+# Anti-Inference Duality & Refutation Descent (`16D -> 8D -> 4D -> 2D -> 1D -> 0D`)
+# (`nlang/demos/anti_inference_descent_drill.n`)
+#
+# Drills Pedro's question:
+#   1. What IS the inconsistency equivalent of an inference rule?
+#      -> Contravariant Refutation (`anti(f) : Not(B) -> Not(A)`), reversing the
+#         arrow of composition (`anti(g o f) == anti(f) o anti(g)`).
+#         Forward inference pushes truth UP; backward anti-inference pushes
+#         inconsistency DOWN, carving out tears (`Tear == 0`).
+#   2. Does refutation descent from `16D -> 8D -> 4D -> 2D -> 1D -> 0D` form an
+#      exact reverse chain of killing contradictions — and why does `4D HQ` sit
+#      at the unique equilibrium between broken inference (`8D/16D`) and dead
+#      chiral time (`2D/1D/0D`)?
+# ============================================================================
+
+use "nlang/lib/categories.n"
+
+# ============================================================================
+# PART 1: Zero-Axiom MLTT Proof of the Anti-Inference (Contravariant Refutation)
+#         Functor — The Exact Inconsistency Dual of Inference Rules!
+# ============================================================================
+theory Anti_Inference_Duality (stage 0) {
+  let Not : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+
+  # Forward Inference Rule Composition (`(B -> C) -> (A -> B) -> (A -> C)`):
+  let comp : Pi(A : U(0), B : U(0), C : U(0)) => (B -> C) -> (A -> B) -> (A -> C) =
+    lam(A, B, C, g, f, a) => g(f(a));
+
+  # Exact Inconsistency Equivalent of an Inference Rule (`Anti-Inference` / Modus Tollens):
+  # Given forward rule `f : A -> B`, `anti(f) : Not(B) -> Not(A)` pushes explosion BACKWARD!
+  let anti : Pi(A : U(0), B : U(0)) => (A -> B) -> (Not(B) -> Not(A)) =
+    lam(A, B, f, nb, a) => nb(f(a));
+
+  # 1. Identity Inference maps to Identity Refutation:
+  thm anti_preserves_id :
+    Pi(A : U(0), na : Not(A), a : A) => Eq(Empty, anti(A, A, lam(x) => x, na, a), na(a)) =
+    lam(A, na, a) => refl;
+
+  # 2. ARROW-REVERSAL LAW (`anti(g o f) == anti(f) o anti(g)`):
+  #    Forward inference steps `A -> B -> C`; backward anti-inference descends `Not(C) -> Not(B) -> Not(A)`!
+  thm anti_reverses_composition :
+    Pi(A : U(0), B : U(0), C : U(0), f : A -> B, g : B -> C, nc : Not(C), a : A) =>
+      Eq(Empty,
+         anti(A, C, comp(A, B, C, g, f), nc, a),
+         comp(Not(C), Not(B), Not(A), anti(A, B, f), anti(B, C, g), nc, a)) =
+    lam(A, B, C, f, g, nc, a) => refl;
+
+  # 3. ASSOCIATIVITY IS REQUIRED ON BOTH SIDES:
+  #    Forward `(h o g) o f == h o (g o f)` forces backward `anti(f) o (anti(g) o anti(h)) == (anti(f) o anti(g)) o anti(h)`!
+  thm anti_composition_associative :
+    Pi(A : U(0), B : U(0), C : U(0), D : U(0),
+       f : A -> B, g : B -> C, h : C -> D, nd : Not(D), a : A) =>
+      Eq(Empty,
+         anti(A, D, comp(A, C, D, h, comp(A, B, C, g, f)), nd, a),
+         anti(A, D, comp(A, B, D, comp(B, C, D, h, g), f), nd, a)) =
+    lam(A, B, C, D, f, g, h, nd, a) => refl;
+
+  # 4. DOUBLE ANTI-INFERENCE RECOVERS CLASSICAL FORWARD INFERENCE (`~~A -> ~~B`):
+  #    Flipping the arrow twice (`anti(anti(f))`) lands right back in the forward direction!
+  thm double_anti_is_forward_dn :
+    Pi(A : U(0), B : U(0), f : A -> B, nna : Not(Not(A)), nb : Not(B)) =>
+      Eq(Empty,
+         anti(Not(B), Not(A), anti(A, B, f), nna, nb),
+         nna(lam(a) => nb(f(a)))) =
+    lam(A, B, f, nna, nb) => refl;
+
+  # 5. STEPWISE REFUTATION CHAIN (`4-step descent D -> C -> B -> A` by killing contradictions):
+  #    If `D` explodes (`Not(D)`), refutation automatically descends all the way down to `Not(A)`!
+  thm refutation_chain_descends_4 :
+    Pi(A : U(0), B : U(0), C : U(0), D : U(0)) =>
+      (A -> B) -> (B -> C) -> (C -> D) -> Not(D) -> Not(A) =
+    lam(A, B, C, D, f, g, h, nd) =>
+      anti(A, B, f, anti(B, C, g, anti(C, D, h, nd)));
+}
+
+# ============================================================================
+# PART 2: Continuous Refutation Descent (`16D -> 8D -> 4D -> 2D -> 1D -> 0D`)
+#   At each step we KILL ONE TEAR (`Tear == 0`) and prove what gets RESTORED
+#   vs what DIES!
+# ============================================================================
+
+# --- DESCENT 1: `16D Sedenions` -> KILL Zero-Divisor Sector (`bL=bR=dL=dR=0`) -> `8D Octonions` ---
+space Descent_1_16D_to_8D (stage 0) {
+  var aL : HQ
+  var aR : HQ
+  var cL : HQ
+  var cR : HQ
+  let z0 = quat(0, 0, 0, 0)
+
+  # On the zero-locus of the 16D doubling coordinates (`bL=bR=dL=dR=0`),
+  # 16D norm explosion VANISHES IDENTICALLY (`sed_norm_diff == 0`)!
+  claim descent_16d_to_8d_restores_norm:
+    sed_norm_diff(aL, aR, z0, z0, cL, cR, z0, z0) == 0
+
+  # Yet 8D still has a NON-ZERO Associator Tear (inference associativity is STILL broken!):
+  let assoc8 = oct_assoc_r(quat(0,1,0,0), z0, quat(0,0,1,0), z0, z0, aR)
+  probe_tear descent_8d_still_breaks_associativity: assoc8 == 0
+}
+
+# --- DESCENT 2: `8D Octonions` -> KILL Associator Tear (`aR=cR=eR=0`) -> `4D Quaternions` (EQUILIBRIUM!) ---
+space Descent_2_8D_to_4D_Equilibrium (stage 0) {
+  var a : HQ
+  var b : HQ
+  var c : HQ
+  let z0 = quat(0, 0, 0, 0)
+
+  # On the zero-locus of the 8D Associator Tear (`r == 0`), Associativity RESTORES IDENTICALLY:
+  claim descent_8d_to_4d_restores_assoc_L: oct_assoc_l(a, z0, b, z0, c, z0) == 0
+  claim descent_8d_to_4d_restores_assoc_R: oct_assoc_r(a, z0, b, z0, c, z0) == 0
+
+  # Norm conservation holds identically:
+  claim descent_4d_keeps_norm: norm_sq(a * b) == norm_sq(a) * norm_sq(b)
+
+  # AND 3-step chiral arrow of time (`re((ab)c - (ba)c)`) STAYS ALIVE (nonzero tear)!
+  probe_tear descent_4d_keeps_chiral_time_alive: re((a * b) * c) == re((b * a) * c)
+}
+
+# --- DESCENT 3: `4D HQ` -> KILL Commutator Tear (`C` plane) -> `2D Complexes` (Chiral Time DIES!) ---
+space Descent_3_4D_to_2D_ChiralDeath (stage 0) {
+  var a : C
+  var b : C
+  var c : C
+
+  # Killing the commutator tear restores commutativity (`ab == ba`):
+  claim descent_4d_to_2d_restores_comm: a * b == b * a
+
+  # COST: 3-step chiral arrow of time DIES IDENTICALLY (`re((ab)c) == re((ba)c)` everywhere)!
+  claim descent_2d_kills_chiral_time: re((a * b) * c) == re((b * a) * c)
+
+  # Yet complex phase conjugation (`conj(a) != a`) STILL SURVIVES:
+  probe_tear descent_2d_keeps_phase_alive: conj(a) == a
+}
+
+# --- DESCENT 4 & 5: `2D C` -> KILL Phase -> `1D R` (Phase DIES!) -> KILL `1==0` -> `0D` (Total Collapse!) ---
+space Descent_4_and_5_2D_to_1D_to_0D (stage 0) {
+  var x : R
+  var y : R
+
+  # Killing the imaginary axis restores total order (`x^2 >= 0`),
+  # COST: conjugation collapses to trivial identity (`conj(x) == x`):
+  claim descent_1d_restores_real_sq_order: x^2 >= 0
+  claim descent_1d_kills_conjugation:      conj(x) == x
+
+  # Finally, collapsing `1 == 0` destroys EVERY scalar (`x == 0` via ideal explosion!):
+  where 1 == 0
+  claim descent_0d_unit_explosion_kills_everything: x == 0
+}

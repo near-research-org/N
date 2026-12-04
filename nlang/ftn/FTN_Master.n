@@ -1,8 +1,19 @@
 # ============================================================================
-# The Fundamental Theorem of N (`FTN`) — The Recursive Continuous Compass of Time
-# Unified Native `.n` Master Entrypoint (`nlang/ftn/FTN_Master.n`)
+# The Fundamental Theorem of N (`FTN`)
+# The Polarized Recursive Continuous Compass of Time (`nlang/ftn/FTN_Master.n`)
+#
+# ONE zero-axiom constructive foundation (`nc`, `stage1==stage2==stage3`):
+#   - Stage-0 Elementary Topos + Lambek `NNO` + Yoneda + `omega`-Maximality
+#   - Two-Sided Continuous 4D `HQ(R)` Pinch (`16D -> 8D -> 4D <- 2D`) &
+#     Lyapunov Trichotomy (`dV/dt < 0` Constructible | `= 0` Unitary Boundary |
+#     `> 0` Refutable, with Hopf cycle & hyperbolic saddle boundary)
+#   - Polarized Chu Duality (`Pos` Constructible <-> `Neg` Refutable, exact
+#     involution `perp^2 = id`, `~~(P + ~P)` universal completeness)
+#   - Recursive `s < t` Russian-Doll Universe Tower (`U(0):U(1):U(2):U(3):U(4)`)
+#     & Woodin `Omega`-Logic Continuum Dichotomy (`CH` on rule-generated trees)
 # ============================================================================
 
+use "nlang/lib/categories.n"
 use "nlang/ftn/01_logic_topos_forcing.n"
 use "nlang/ftn/02_omega_woodin_continuum.n"
 use "nlang/ftn/03_continuum_spine_and_universes.n"
@@ -34,8 +45,76 @@ space FTN_RecursiveCompass_Chain (stage 0) {
   probe_tear arity_3_chiral_invariant_nonzero: re(alt3) == 0
 }
 
+space FTN_Polarized_Continuum_Pinch (stage 0) {
+  var q : HQ; var omega : PureHQ; var gamma : R_nonneg;
+  var z1 : C; var z2 : C; var z3 : C; var r8 : HQ;
+  var r : R; var mu : R_nonneg; var x : R; var y : R;
+  let z0 = quat(0, 0, 0, 0);
+
+  # 1. Two-Sided 4D Pinch (`16D -> 8D -> 4D <- 2D`):
+  claim pinch_2d_chiral_dead:   re((z1 * z2) * z3) == re((z2 * z1) * z3)
+  claim pinch_16d_norm_explode: sed_norm_diff(quat(0,0,0,1),z0,quat(0,0,1,0),z0, z0,quat(0,0,1,0),z0,quat(0,0,0,-1)) == -4
+  let ocL = oct_assoc_l(quat(0,1,0,0), z0, quat(0,0,1,0), z0, z0, r8)
+  let ocR = oct_assoc_r(quat(0,1,0,0), z0, quat(0,0,1,0), z0, z0, r8)
+  claim pinch_8d_assoc_explode: norm_sq(ocL) + norm_sq(ocR) == 4 * norm_sq(r8)
+  probe_tear pinch_8d_assoc_nonzero: ocR == 0
+
+  # 2. Continuous 4D `HQ(R)` Lyapunov Trichotomy (`dq/dt = -gamma*q + omega*q`):
+  let rot_q = omega * q
+  let dot_rot = re(q)*re(rot_q) + qx(q)*qx(rot_q) + qy(q)*qy(rot_q) + qz(q)*qz(rot_q)
+  claim su2_unitary_boundary_zero: dot_rot == 0
+
+  let dq = -gamma * q + omega * q
+  let dV = 2 * (re(q)*re(dq) + qx(q)*qx(dq) + qy(q)*qy(dq) + qz(q)*qz(dq))
+  claim lyapunov_4d_exact_split: dV == -2 * gamma * norm_sq(q)
+
+  let dq_fwd = -(4/3) * q + omega * q
+  let dV_fwd = 2 * (re(q)*re(dq_fwd) + qx(q)*qx(dq_fwd) + qy(q)*qy(dq_fwd) + qz(q)*qz(dq_fwd))
+  claim lyapunov_forward_contracts_sos: -dV_fwd >= 0
+
+  let dq_rev = (4/3) * q + omega * q
+  let dV_rev = 2 * (re(q)*re(dq_rev) + qx(q)*qx(dq_rev) + qy(q)*qy(dq_rev) + qz(q)*qz(dq_rev))
+  claim lyapunov_reverse_explodes_sos: dV_rev >= 0
+  probe_saddle lyapunov_reverse_fails_contraction: -dV_rev >= 0
+
+  # 3. Nonlinear Boundaries (Hopf Limit Cycle & Hyperbolic Saddle):
+  claim hopf_cycle_potential_contracts_sos: 4 * r^2 * (r^2 - mu)^2 >= 0
+  let dV_sad = 2 * (y^2 - x^2)
+  probe_saddle hyperbolic_saddle_not_contract: -dV_sad >= 0
+  probe_saddle hyperbolic_saddle_not_explode:   dV_sad >= 0
+  claim hyperbolic_stable_branch_sos:   2 * x^2 >= 0
+  claim hyperbolic_unstable_branch_sos: 2 * y^2 >= 0
+}
+
 theory FTN_Master_Synthesis (stage 4) {
-  # Reflect every link of the Recursive Continuous Compass of Time (`s < 4`):
+  let Not : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+
+  # 1. Polarized Chu Space (`Constructible Pos` <-> `Refutable Neg`) & Exact Involution:
+  let Chu : U(1) = Sig(P : U(0)) => Sig(N : U(0)) => (P -> N -> Empty);
+  let CPos : Chu -> U(0) = lam(X) => fst(X);
+  let CNeg : Chu -> U(0) = lam(X) => fst(snd(X));
+  let CClash : Pi(X : Chu) => CPos(X) -> CNeg(X) -> Empty = lam(X) => snd(snd(X));
+  let cperp : Chu -> Chu = lam(X) => dpair(CNeg(X), dpair(CPos(X), lam(r, p) => CClash(X, p, r)));
+  let CMor : Chu -> Chu -> U(0) = lam(X, Y) =>
+    Sig(f : CPos(X) -> CPos(Y)) => Sig(b : CNeg(Y) -> CNeg(X)) =>
+      Pi(p : CPos(X), r : CNeg(Y)) => Eq(Empty, CClash(Y, f(p), r), CClash(X, p, b(r)));
+
+  thm chu_perp_involution : Pi(X : Chu) =>
+    Pair(Eq(U(0), CPos(cperp(cperp(X))), CPos(X)), Eq(U(0), CNeg(cperp(cperp(X))), CNeg(X))) =
+    lam(X) => dpair(refl, refl);
+
+  thm chu_lift_bidirectional : Pi(A : U(0), B : U(0)) => (A -> B) ->
+    CMor(dpair(A, dpair(Not(A), lam(a, na) => na(a))), dpair(B, dpair(Not(B), lam(b, nb) => nb(b)))) =
+    lam(A, B, f) => dpair(f, dpair(lam(nb, a) => nb(f(a)), lam(a, nb) => refl));
+
+  # 2. Constructive Completeness (`No third witness outside Constructible + Refutable`):
+  thm no_third_witness : Pi(P : U(0)) => Not(Pair(Not(P), Not(Not(P)))) =
+    lam(P, both) => snd(both)(fst(both));
+
+  thm polarized_dn_completeness : Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))) =
+    lam(P, h) => h(inr(lam(p) => h(inl(p))));
+
+  # 3. Reflect every link of FTN across strict Russian-doll lag (`s < 4`):
   reflect l1_lawvere_cantor       from FTN_Logic_And_Boundary.cantor_no_surjection
   reflect l1_topos_yoneda         from FTN_Topos_NNO_Yoneda.yoneda_full_faithful
   reflect l1_lambek_nno           from FTN_Topos_NNO_Yoneda.lambek_nat_iso
@@ -45,30 +124,39 @@ theory FTN_Master_Synthesis (stage 4) {
   reflect l2_hurwitz_4d_compass   from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect l2_worm_chiral_order    from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
   reflect l2_compass_mitosis_lock from FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3
+  reflect l2_pinch_16d_explode    from FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode
+  reflect l2_pinch_8d_explode     from FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode
+  reflect l2_lyapunov_4d_split    from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
+  reflect l2_lyapunov_forward     from FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos
   reflect l3_bochner_2cell_gap    from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   reflect l3_async_t7_t5_fusion   from FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five
   reflect l3_rvw_163_continuum    from FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6
   reflect l4_woodin_continuum_ch  from FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy
   reflect l4_universe_tower_e3    from FTN_Universe_Stage3.stage3_unified_record
 
-  # Unified Stage-0 Continuous Compass Bridge + Stage-4 Russian-Doll Universe Stack:
-  let CompassBridge_U0 : U(0) =
+  # 4. Unified Master Theorem (`ftn_master_theorem` in `U(5)`):
+  let CompassPinch_U0 : U(0) =
     Pair(cad_prop("FTN_RecursiveCompass_Chain.prime_norm_multiplicative"),
     Pair(cad_prop("FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16"),
-         cad_prop("FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3")));
+    Pair(cad_prop("FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode"),
+    Pair(cad_prop("FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode"),
+         cad_prop("FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split")))));
 
-  thm compass_bridge_witness : CompassBridge_U0 =
+  thm compass_pinch_witness : CompassPinch_U0 =
     dpair(cad_wit("FTN_RecursiveCompass_Chain.prime_norm_multiplicative"),
       dpair(cad_wit("FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16"),
-            cad_wit("FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3")));
+        dpair(cad_wit("FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode"),
+          dpair(cad_wit("FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode"),
+                cad_wit("FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split")))));
 
   let RussianDollStack_U4 : U(5) = Pair(U(4), Pair(U(3), Pair(U(2), U(1))));
   thm ftn_master_russian_doll_u4 : RussianDollStack_U4 = dpair(U(3), dpair(U(2), dpair(U(1), U(0))));
 
-  thm ftn_recursive_compass_of_time : Pair(CompassBridge_U0, RussianDollStack_U4) =
-    dpair(compass_bridge_witness, ftn_master_russian_doll_u4);
+  thm ftn_master_theorem :
+    Pair(CompassPinch_U0, Pair(Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))), RussianDollStack_U4)) =
+    dpair(compass_pinch_witness, dpair(polarized_dn_completeness, ftn_master_russian_doll_u4));
 
-  # Negative probes at Stage 4: Girard `U(4):U(4)` & Lob `Stage 4 -> Stage 4` stay blocked!
+  # Negative soundness probes at Stage 4: Girard `U(4):U(4)` & Lob `Stage 4 -> Stage 4` stay blocked!
   probe_paradox girard_flat_u4_blocked : U(4) = U(4)
-  probe_lob lob_stage4_self_blocked from FTN_Master_Synthesis.ftn_recursive_compass_of_time
+  probe_lob lob_stage4_self_blocked from FTN_Master_Synthesis.ftn_master_theorem
 }
