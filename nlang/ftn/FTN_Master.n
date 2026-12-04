@@ -1,21 +1,22 @@
 # ============================================================================
-# The Fundamental Theorem of N (`FTN`) — The Recursive Rational Compass of Time
+# The Fundamental Theorem of N (`FTN`) — The Recursive Continuous Compass of Time
 # Unified Native `.n` Master Entrypoint (`nlang/ftn/FTN_Master.n`)
 #
 # 100% native self-hosted `.n` (`nc`), ZERO Bend 2, ZERO Lean, ZERO axioms,
 # mandatory structural termination, verified bit-for-bit (`stage1==stage2==stage3`).
 #
-# ONE single causal derivation chain (the Recursive Rational Compass of Time):
+# ONE single causal derivation chain (the Recursive Continuous Compass of Time):
 #   Link 1 (Inference -> Topos + NNO + Boundaries):
 #     Composable inference rules force the initial elementary topos with `Nat`
 #     (`Lambek NNO`), full-and-faithful Yoneda, Lawvere/Cantor/Lob boundaries,
 #     and `omega`-maximality (`01_logic_topos_forcing.n`, `02_omega_woodin_continuum.n`).
-#   Link 2 (NNO + Irreversible Steps -> Primes -> 4D Rational Hurwitz Compass):
+#   Link 2 (NNO + Irreversible Steps -> Primes -> Continuous 4D Hurwitz Compass):
 #     Irreversible composition over `Nat` forces additive erasure (Arrow of Time)
 #     and irreducible primes; associative norm-preserving zero-divisor-free
-#     representation of prime steps with `gap > 0` uniquely forces 4D Hurwitz
-#     quaternions (`HQ`), the `dt -> 0` Rational Compass (`mu_0 = 4/3`),
-#     `1+3` `K4` mitosis (`beta* = 9/4`), and chiral 3-cycle prime order.
+#     representation of prime steps in the `dt -> 0` continuous limit with
+#     `gap > 0` uniquely forces continuous 4D Hurwitz quaternions (`HQ(R)`),
+#     the Continuous Compass (`mu_0 = 4/3`), `1+3` `K4` mitosis (`beta* = 9/4`),
+#     and chiral 3-cycle prime order.
 #   Link 3 (Continuous Scale & Curvature Towers):
 #     2-Cell Forman-Bochner (`4`), Async `T7 x T5` fusion (`2343/571`), and the
 #     `q = 163` RVW Continuum Expander Tower (`gap = 1/2`, `03_continuum_spine_and_universes.n`).
@@ -60,10 +61,10 @@ space FTN_RecursiveCompass_Chain (stage 0) {
   claim ascending_worm_beats_swapped_compass_by_16:
     compass_eig(W_swp) - compass_eig(W_asc) == 16
 
-  # 4. Rational Compass `dt -> 0` contraction gap `4/3` locks `1+3` `K4` mitosis threshold `9/4`:
+  # 4. Continuous Compass `dt -> 0` contraction gap `4/3` locks `1+3` `K4` mitosis threshold `9/4`:
   let mu0 = 4/3
   let beta_star = 9/4
-  claim rational_compass_locks_mitosis_3: beta_star * mu0 == 3
+  claim continuous_compass_locks_mitosis_3: beta_star * mu0 == 3
 
   # 5. Amitsur-Levitzki arity-3 ceiling (`alt3` alive on 3-cycles, scalar trace `-6 * det`):
   let alt3 = (a * b) * c - (a * c) * b + (b * c) * a - (b * a) * c + (c * a) * b - (c * b) * a
@@ -71,19 +72,19 @@ space FTN_RecursiveCompass_Chain (stage 0) {
 }
 
 theory FTN_Master_Synthesis (stage 4) {
-  # Reflect every link of the Recursive Rational Compass of Time across strict `s < 4` lag:
+  # Reflect every link of the Recursive Continuous Compass of Time across strict `s < 4` lag:
   # Link 1: Inference -> Topos + NNO + Yoneda + Boundaries + omega-Maximality
   reflect l1_lawvere_cantor       from FTN_Logic_And_Boundary.cantor_no_surjection
   reflect l1_topos_yoneda         from FTN_Topos_NNO_Yoneda.yoneda_full_faithful
   reflect l1_lambek_nno           from FTN_Topos_NNO_Yoneda.lambek_nat_iso
   reflect l1_omega_maximality     from FTN_Omega_Maximality.omega_maximality
 
-  # Link 2: Arrow of Time + Primes -> 4D Rational Hurwitz Compass + 1+3 Mitosis
+  # Link 2: Arrow of Time + Primes -> Continuous 4D Hurwitz Compass + 1+3 Mitosis
   reflect l2_arrow_of_time        from FTN_ArrowOfTime.erasure_comp_additive
   reflect l2_prime_norm_mult      from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
   reflect l2_hurwitz_4d_compass   from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect l2_worm_chiral_order    from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
-  reflect l2_compass_mitosis_lock from FTN_RecursiveCompass_Chain.rational_compass_locks_mitosis_3
+  reflect l2_compass_mitosis_lock from FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3
 
   # Link 3: 2-Cell Bochner + Async Fusion + q=163 Continuum Expander Tower
   reflect l3_bochner_2cell_gap    from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
@@ -99,20 +100,20 @@ theory FTN_Master_Synthesis (stage 4) {
   reflect l4_cohen_invariant      from Drill_Mahlo_vs_Boundaries.cohen_undecided_under_mahlo
 
   # Construct ONE unified dependent chain theorem (`ftn_recursive_compass_of_time`)
-  # fusing the Stage-0 Rational Compass bridge with the Stage-4 Russian-Doll Universe Stack:
+  # fusing the Stage-0 Continuous Compass bridge with the Stage-4 Russian-Doll Universe Stack:
   let CompassBridge_U0 : U(0) =
     Pair(cad_prop("FTN_RecursiveCompass_Chain.prime_norm_multiplicative"),
     Pair(cad_prop("FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16"),
-         cad_prop("FTN_RecursiveCompass_Chain.rational_compass_locks_mitosis_3")));
+         cad_prop("FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3")));
 
   thm compass_bridge_witness : CompassBridge_U0 =
     dpair(
       cad_wit("FTN_RecursiveCompass_Chain.prime_norm_multiplicative"),
       dpair(
         cad_wit("FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16"),
-        cad_wit("FTN_RecursiveCompass_Chain.rational_compass_locks_mitosis_3"),
+        cad_wit("FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3"),
         Pair(cad_prop("FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16"),
-             cad_prop("FTN_RecursiveCompass_Chain.rational_compass_locks_mitosis_3"))
+             cad_prop("FTN_RecursiveCompass_Chain.continuous_compass_locks_mitosis_3"))
       ),
       CompassBridge_U0
     );
@@ -124,7 +125,7 @@ theory FTN_Master_Synthesis (stage 4) {
     dpair(U(3), dpair(U(2), dpair(U(1), U(0), Pair(U(2), U(1))), Pair(U(3), Pair(U(2), U(1)))),
           RussianDollStack_U4);
 
-  # Master Unified Theorem: The Recursive Rational Compass of Time (all links in ONE term in U(5)):
+  # Master Unified Theorem: The Recursive Continuous Compass of Time (all links in ONE term in U(5)):
   thm ftn_recursive_compass_of_time : Pair(CompassBridge_U0, RussianDollStack_U4) =
     dpair(compass_bridge_witness, ftn_master_russian_doll_u4,
           Pair(CompassBridge_U0, RussianDollStack_U4));

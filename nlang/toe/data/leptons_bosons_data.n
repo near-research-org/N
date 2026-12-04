@@ -1,0 +1,224 @@
+# ============================================================================
+# ToE Exact-Rational Replicated Lab Datasets: Rungs 1-8 (Leptons & Bosons)
+# (`nlang/toe/data/leptons_bosons_data.n`)
+#
+# Direct native `.n` migration of:
+#   - ToE/data/photon_data.bend     (8 observables)
+#   - ToE/data/neutrino_data.bend   (7 observables)
+#   - ToE/data/electron_data.bend   (10 observables)
+#   - ToE/data/muon_data.bend       (10 observables)
+#   - ToE/data/tau_data.bend        (8 observables)
+#   - ToE/data/w_boson_data.bend    (5 observables)
+#   - ToE/data/z_boson_data.bend    (10 observables)
+#   - ToE/data/higgs_data.bend      (7 observables)
+#
+# Every value, uncertainty, and upper bound is an exact BigInt rational
+# tagged with [ModelFree|ModelDependent, Replicated|SingleLab] provenance.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Rung 1: Isolated Photon (`ToE/data/photon_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1. Sinha et al. (2010), Science 329, 418: triple-slit Sorkin kappa = 0.0064 +/- 0.0120
+data obs_sorkin_sinha2010 = 64/10^4 pm 120/10^4 [ModelFree, Replicated]
+
+# 2. Somaschi et al. (2016), Nature Photonics 10, 340 (HOM 1987 replication): V_HOM = 0.9956 +/- 0.0045
+data obs_hom_somaschi2016 = 9956/10^4 pm 45/10^4 [ModelFree, Replicated]
+
+# 3. Grangier, Roger & Aspect (1986), EPL 1, 173: g^(2)(0) = 0.18 +/- 0.06
+data obs_g2_grangier1986 = 18/100 pm 6/100 [ModelFree, Replicated]
+
+# 4. Schweickert et al. (2018), APL 112, 093106: raw g^(2)(0) = (7.5 +/- 1.6)e-5 -> bound < 10^-4
+bound obs_g2_schweickert2018_bound <= 1/10^4 [ModelFree, Replicated]
+
+# 5a-c. Single-photon Malus's Law polarizer ratios (45 deg, 30 deg, 90 deg extinction):
+data obs_malus_45deg = 500/1000 pm 5/1000 [ModelFree, Replicated]
+data obs_malus_30deg = 750/1000 pm 5/1000 [ModelFree, Replicated]
+bound obs_malus_90deg_bound <= 1/1000 [ModelFree, Replicated]
+
+# 6. Abdo et al. (2009), Nature 462, 331 (Fermi-LAT GRB 090510): |Delta c / c| < 4e-18
+bound obs_grb090510_dispersion_bound <= 4/10^18 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 2: Neutrinos & Antineutrinos (`ToE/data/neutrino_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1. Janot & Jadach (2020), PLB 803, 135319 (LEP Z-width): N_nu = 2.9963 +/- 0.0074
+data obs_lep_n_nu = 29963/10^4 pm 74/10^4 [ModelDependent, Replicated]
+
+# 2. Goldhaber, Grodzins & Sunyar (1958), Phys. Rev. 109, 1015: H_nu = -1.0 +/- 0.3
+data obs_goldhaber_helicity = -1 pm 3/10 [ModelFree, Replicated]
+
+# 3. Ahmad et al. (SNO 2002), PRL 89, 011301: Phi_CC / Phi_NC = 0.346 +/- 0.048
+data obs_sno_cc_nc_ratio = 346/1000 pm 48/1000 [ModelFree, Replicated]
+
+# 4. Daya Bay (2023) & PDG 2024: sin^2(theta_13) = 0.0220 +/- 0.0007
+data obs_dayabay_sin2_t13 = 220/10^4 pm 7/10^4 [ModelDependent, Replicated]
+
+# 5. NuFIT 6.0 / PDG 2024: sin^2(theta_12) = 0.307 +/- 0.013
+data obs_nufit_sin2_t12 = 307/1000 pm 13/1000 [ModelDependent, Replicated]
+
+# 6. NuFIT 6.0 / PDG 2024 (NO best-fit): sin^2(theta_23) = 0.546 +/- 0.021
+data obs_nufit_sin2_t23 = 546/1000 pm 21/1000 [ModelDependent, Replicated]
+
+# 7. Daya Bay raw disappearance amplitude: sin^2(2*theta_13) = 0.0851 +/- 0.0024
+data obs_dayabay_sin2_2t13 = 851/10^4 pm 24/10^4 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 3: Electron & Positron (`ToE/data/electron_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1. Van Dyck, Schwinberg & Dehmelt (1987), PRL 59, 26: g(e-)/g(e+) - 1 = (0.5 +/- 2.1)e-12
+data obs_vandyck1987_g_cpt = 5/10^13 pm 21/10^13 [ModelFree, Replicated]
+
+# 2. PDG 2024 (Fee et al. 1993): |m(e+) - m(e-)| / m_e < 8e-9
+bound obs_pdg_mass_cpt_bound <= 8/10^9 [ModelFree, Replicated]
+
+# 3. PDG 2024 (Hughes & Deutch 1992): |q(e+) + q(e-)| / e < 4e-8
+bound obs_pdg_charge_cpt_bound <= 4/10^8 [ModelFree, Replicated]
+
+# 4a. Fan et al. (2023), PRL 130, 071801 (conservative 10^-8 bar for >10^5 sigma tree test):
+data obs_fan2023_g_over_2_precision = 100115965/10^8 pm 1/10^8 [ModelFree, Replicated]
+
+# 4b. Coarse 0.2% tree-level check (1.0012 +/- 0.0020):
+data obs_fan2023_g_over_2_tree_scale = 10012/10^4 pm 20/10^4 [ModelFree, Replicated]
+
+# 5. Borexino (2015), PRL 115, 231802: tau(e- -> nu + gamma) > 6.6e28 yr (fractional rate < 10^-18)
+bound obs_borexino2015_decay_bound <= 1/10^18 [ModelFree, Replicated]
+
+# 6. Back-to-back e- e+ -> 2*gamma annihilation line: E_gamma / m_e = 1.0000 +/- 0.0001
+data obs_annih_2gamma_ratio = 1 pm 1/10^4 [ModelFree, Replicated]
+
+# 7. Henny (1999) / Bocquillon (2013) electron Pauli antibunching: V_e = -1.0 +/- 0.2
+data obs_electron_antibunching = -1 pm 2/10 [ModelFree, Replicated]
+
+# 8. Bertozzi (1964), Am. J. Phys. 32, 551: K = 0.5 MeV (~ m_e, gamma = 2) TOF (v/c)^2 = 0.75 +/- 0.05
+data obs_bertozzi1964_half_mev_v2 = 75/100 pm 5/100 [ModelFree, Replicated]
+
+# 9. Guiragossian et al. (1975), PRL 34, 335 (SLAC 15 GeV TOF): |1 - v_e/c| < 2e-7
+bound obs_guiragossian1975_slac_v_bound <= 2/10^7 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 4: Muon & Antimuon (`ToE/data/muon_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1. Bailey et al. (1977), Nature 268, 301 (CERN Storage Ring): tau(mu+)/tau_0 = 29.322 +/- 0.027
+data obs_bailey1977_time_dilation = 29322/1000 pm 27/1000 [ModelFree, Replicated]
+
+# 2. PDG 2024 CPT lifetime equality: (tau(mu+) - tau(mu-)) / tau = (2 +/- 8)e-5
+data obs_pdg2024_muon_tau_cpt = 2/10^5 pm 8/10^5 [ModelFree, Replicated]
+
+# 3. PDG 2024 / BNL E821 CPT g-factor equality: (g(mu+) - g(mu-)) / g = (-1.1 +/- 1.2)e-9
+data obs_bnl_muon_g_cpt = -11/10^10 pm 12/10^10 [ModelFree, Replicated]
+
+# 4. Meyer et al. (2000), PRL 84, 1136 (Muonium 1S-2S): q(mu+)/|q(e-)| - 1 = (-1.1 +/- 2.1)e-9
+data obs_meyer2000_charge_univ = -11/10^10 pm 21/10^10 [ModelDependent, Replicated]
+
+# 5. MEG + MEG II (2024, PSI): BR(mu+ -> e+ + gamma) < 1.5e-13
+bound obs_meg2024_mu_egamma_bound <= 15/10^14 [ModelFree, Replicated]
+
+# 6. Michel electron endpoint (Bardon 1965 / TWIST): E_e^{max} / m_mu = 0.5000 +/- 0.0005
+data obs_michel_endpoint_ratio = 1/2 pm 5/10^4 [ModelFree, Replicated]
+
+# 7a. Fermilab E989 + BNL E821 coarse 0.2% tree-scale window: 1.0012 +/- 0.0020
+data obs_fnal_g_mu_tree_scale = 10012/10^4 pm 20/10^4 [ModelFree, Replicated]
+
+# 7b. Fermilab E989 + BNL E821 precision: g_mu / 2 = 1.00116592 +/- 0.00000001
+data obs_fnal_g_mu_precision = 100116592/10^8 pm 1/10^8 [ModelFree, Replicated]
+
+# 7c. Muon-minus-electron anomaly split a_mu - a_e = 6.3e-6 (coarse 10^-4 universality window):
+data obs_amu_minus_ae_coarse = 63/10^7 pm 1/10^4 [ModelFree, Replicated]
+
+# 7d. Precision muon-minus-electron anomaly split a_mu - a_e = (6.3 +/- 0.1)e-6:
+data obs_amu_minus_ae_precision = 63/10^7 pm 1/10^7 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 5: Tau & Antitau (`ToE/data/tau_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1. PDG 2024 / BaBar & Belle CPT tau mass bound: |m(tau+) - m(tau-)| / m_tau < 2.8e-4
+bound obs_pdg2024_tau_mass_cpt <= 28/10^5 [ModelFree, Replicated]
+
+# 2. CMS (2024, 13 TeV pp): g_tau / 2 = 1.0010 +/- 0.0026
+data obs_cms2024_g_tau_over_2 = 10010/10^4 pm 26/10^4 [ModelDependent, Replicated]
+
+# 3a-b. PDG 2024 / BaBar & Belle LFV bounds:
+bound obs_pdg2024_tau_egamma_bound  <= 33/10^9 [ModelFree, Replicated]
+bound obs_pdg2024_tau_mugamma_bound <= 44/10^9 [ModelFree, Replicated]
+
+# 4a-b. PDG 2024 BR(tau -> mu nu nu) / BR(tau -> e nu nu) = 0.9759 (coarse 5% vs precision 0.3%):
+data obs_tau_lfu_ratio_coarse    = 9759/10^4 pm 500/10^4 [ModelFree, Replicated]
+data obs_tau_lfu_ratio_precision = 9759/10^4 pm 28/10^4  [ModelFree, Replicated]
+
+# 5. LEP / PDG 2024 3-generation ceiling: N_gen = 2.9963 +/- 0.0074
+data obs_lep_three_gen_ceiling = 29963/10^4 pm 74/10^4 [ModelFree, Replicated]
+
+# 6. Michel endpoint for tau- -> e- + nu_bar_e + nu_tau: E_e^{max}/m_tau = 0.5000 +/- 0.0005
+data obs_tau_michel_e_endpoint = 1/2 pm 5/10^4 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 6: W+ & W- Bosons (`ToE/data/w_boson_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1. LEP2 Combined (2013): kappa_gamma = g_W - 1 = 0.982 +/- 0.042
+data obs_lep2_kappa_gamma = 982/1000 pm 42/1000 [ModelDependent, Replicated]
+
+# 2. ATLAS / PDG 2024 CPT mass equality: m(W+) - m(W-) = -0.029 +/- 0.028 GeV
+data obs_atlas_w_mass_cpt = -29/1000 pm 28/1000 [ModelFree, Replicated]
+
+# 3a. ATLAS + CMS (2020): Right-handed W helicity fraction F_R = -0.008 +/- 0.007
+data obs_lhc_w_helicity_fr = -8/1000 pm 7/1000 [ModelFree, Replicated]
+
+# 3b. ATLAS + CMS (2020): Longitudinal W helicity fraction F_0 = 0.693 +/- 0.014
+data obs_lhc_w_helicity_f0 = 693/1000 pm 14/1000 [ModelFree, Replicated]
+
+# 4. ATLAS (2021 Nature Physics): BR(W -> tau nu) / BR(W -> mu nu) = 0.992 +/- 0.013
+data obs_atlas2021_w_tau_mu_univ = 992/1000 pm 13/1000 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 7: Z^0 Boson (`ToE/data/z_boson_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1a-b. LEP Z lepton universality:
+data obs_lep_z_mu_e_univ  = 10009/10^4 pm 28/10^4 [ModelFree, Replicated]
+data obs_lep_z_tau_e_univ = 10019/10^4 pm 32/10^4 [ModelFree, Replicated]
+
+# 2. PDG 2024 Electroweak Fit: custodial rho_0 = 1.00031 +/- 0.00019
+data obs_pdg2024_rho0 = 100031/10^5 pm 19/10^5 [ModelDependent, Replicated]
+
+# 3. LEP + SLD: lepton parity asymmetry A_l = 0.1499 +/- 0.0018
+data obs_lep_sld_al = 1499/10^4 pm 18/10^4 [ModelFree, Replicated]
+
+# 4a-b. LEP + SLD: sin^2(theta_eff) coarse 1% tree window vs precision 0.00016:
+data obs_lep_sin2w_tree_scale = 23153/10^5 pm 1000/10^5 [ModelFree, Replicated]
+data obs_lep_sin2w_precision  = 23153/10^5 pm 16/10^5   [ModelFree, Replicated]
+
+# 4c-d. LEP + SLD: g_A^l coarse 0.25% tree window vs precision 0.00026:
+data obs_lep_ga_tree_scale = -50123/10^5 pm 250/10^5 [ModelFree, Replicated]
+data obs_lep_ga_precision  = -50123/10^5 pm 26/10^5  [ModelFree, Replicated]
+
+# 5. PDG 2024 / L3 / LHC: Landau-Yang BR(Z^0 -> gamma gamma) < 1.46e-5
+bound obs_pdg_z_2gamma_bound <= 146/10^7 [ModelFree, Replicated]
+
+# 6. ATLAS (2023, 13 TeV pp): BR(Z^0 -> e mu) < 2.62e-7
+bound obs_atlas2023_z_emu_bound <= 262/10^9 [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 8: Higgs Boson (`ToE/data/higgs_data.bend`)
+# ----------------------------------------------------------------------------
+
+# 1a-d. CMS & ATLAS (Nature 2022) coupling modifiers:
+data obs_lhc_kappa_w     = 1 pm 6/100       [ModelDependent, Replicated]
+data obs_lhc_kappa_z     = 1 pm 6/100       [ModelDependent, Replicated]
+data obs_lhc_kappa_tau   = 1 pm 7/100       [ModelDependent, Replicated]
+data obs_cms_kappa_gamma = 112/100 pm 9/100 [ModelDependent, Replicated]
+
+# 2. CMS (JHEP 2021): H -> mu+ mu- signal strength mu = kappa_mu^2 = 1.19 +/- 0.43
+data obs_cms_mu_hmumu = 119/100 pm 43/100 [ModelFree, Replicated]
+
+# 3. CMS (PRD 2021): H -> 4l CP-odd pseudoscalar fraction |f_{a3}| < 0.0017
+bound obs_cms_cp_odd_fa3_bound <= 17/10^4 [ModelFree, Replicated]
+
+# 4. CMS & ATLAS Run 2 / PDG 2024: BR(H -> e mu) < 3.5e-4
+bound obs_lhc_h_emu_bound <= 35/10^5 [ModelFree, Replicated]
