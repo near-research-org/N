@@ -1,6 +1,6 @@
-# `nlang/`: self-hosted N compiler and prover (`nc`)
+# The N compiler (`nc`)
 
-`nlang/` holds the self-hosted `.n` compiler and prover `nc`, the Fundamental Theorem of N proof (`nlang/ftn/FTN.n`), its standalone Lean 4.34.1 export (`nlang/lean_out/FTN.lean`), and the work-in-progress physics testbed (`nlang/toe/ToE.n`).
+This directory holds the self-hosted N compiler and prover (`nc`), the Fundamental Theorem of N proof (`nlang/ftn/FTN.n`), its standalone Lean 4.34.1 export (`nlang/lean_out/FTN.lean`), and the work-in-progress physics testbed (`nlang/toe/ToE.n`).
 
 ## Compiler modules (`nlang/src/`)
 
