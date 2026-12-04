@@ -1,6 +1,6 @@
 # ============================================================================
 # Theory of Everything (`ToE`) — Unified Native `.n` Physics Testbed
-# (`nlang/toe/ToE_Master.n`)
+# (`nlang/toe/ToE.n`)
 #
 # Tests Near's Hypothesis (whether the zero-axiom Fundamental Theorem of N
 # explains the universal laws of physical reality) against replicated lab data

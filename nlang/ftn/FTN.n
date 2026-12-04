@@ -1,6 +1,6 @@
 # ============================================================================
 # The Fundamental Theorem of N (`FTN`)
-# The Polarized Recursive Continuous Compass of Time (`nlang/ftn/FTN_Master.n`)
+# The Polarized Recursive Continuous Compass of Time (`nlang/ftn/FTN.n`)
 #
 # ONE zero-axiom constructive foundation (`nc`, `stage1==stage2==stage3`):
 #   - Stage-0 Elementary Topos + Lambek `NNO` + Yoneda + `omega`-Maximality
@@ -103,7 +103,7 @@ space FTN_Continuous_Rigidity (stage 0) {
   claim rigid_compass_mu_exact_4_3: mu_k == 4/3
 }
 
-theory FTN_Master_Synthesis (stage 4) {
+theory FTN_Synthesis (stage 4) {
   let Not : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
 
   # 1. Polarized Chu Space (`Constructible Pos` <-> `Refutable Neg`) & Exact Involution:
@@ -199,7 +199,7 @@ theory FTN_Master_Synthesis (stage 4) {
   reflect l4_woodin_continuum_ch  from FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy
   reflect l4_universe_tower_e3    from FTN_Universe_Stage3.stage3_unified_record
 
-  # 4. Unified Master Theorem (`ftn_master_theorem` in `U(5)`):
+  # 4. Unified FTN Theorem (`ftn_theorem` in `U(5)`):
   let CompassPinch_U0 : U(0) =
     Pair(cad_prop("FTN_RecursiveCompass_Chain.prime_norm_multiplicative"),
     Pair(cad_prop("FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16"),
@@ -215,13 +215,13 @@ theory FTN_Master_Synthesis (stage 4) {
                 cad_wit("FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split")))));
 
   let RussianDollStack_U4 : U(5) = Pair(U(4), Pair(U(3), Pair(U(2), U(1))));
-  thm ftn_master_russian_doll_u4 : RussianDollStack_U4 = dpair(U(3), dpair(U(2), dpair(U(1), U(0))));
+  thm ftn_russian_doll_u4 : RussianDollStack_U4 = dpair(U(3), dpair(U(2), dpair(U(1), U(0))));
 
-  thm ftn_master_theorem :
+  thm ftn_theorem :
     Pair(CompassPinch_U0, Pair(Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))), RussianDollStack_U4)) =
-    dpair(compass_pinch_witness, dpair(polarized_dn_completeness, ftn_master_russian_doll_u4));
+    dpair(compass_pinch_witness, dpair(polarized_dn_completeness, ftn_russian_doll_u4));
 
   # Negative soundness probes at Stage 4: Girard `U(4):U(4)` & Lob `Stage 4 -> Stage 4` stay blocked!
   probe_paradox girard_flat_u4_blocked : U(4) = U(4)
-  probe_lob lob_stage4_self_blocked from FTN_Master_Synthesis.ftn_master_theorem
+  probe_lob lob_stage4_self_blocked from FTN_Synthesis.ftn_theorem
 }
