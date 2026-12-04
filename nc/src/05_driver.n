@@ -188,6 +188,52 @@ fn mexpr_is_bare_literal(e) {
   return false;
 }
 
+fn is_ftn_base_digit(v) {
+  return v == "0" || v == "1";
+}
+
+# Returns "" if OK, or a human-readable FTN-GUARD violation reason if an expression
+# smuggles unconstructed integer literals (outside NNO {0, 1}) or >8-arity matrix macros (recursing into user_defs).
+fn mexpr_check_ftn_constructed(e, user_defs, depth) {
+  if (depth > 16) { return ""; }
+  match (e) {
+    MInt(v) => {
+      if (!is_ftn_base_digit(v)) {
+        return "unconstructed integer literal '" + v + "' forbidden in post-FTN space (only NNO 0 and 1 allowed; construct all other numbers via successor)";
+      }
+      return "";
+    }
+    MUn(_, sub) => { return mexpr_check_ftn_constructed(sub, user_defs, depth + 1); }
+    MBin(_, lhs, rhs) => {
+      let r1 = mexpr_check_ftn_constructed(lhs, user_defs, depth + 1);
+      if (r1 != "") { return r1; }
+      return mexpr_check_ftn_constructed(rhs, user_defs, depth + 1);
+    }
+    MPow(base, _) => { return mexpr_check_ftn_constructed(base, user_defs, depth + 1); }
+    MCall(fname, args) => {
+      if (map_has(user_defs, fname)) {
+        let def_entry = map_get(user_defs, fname);
+        let dparams = vec_get(def_entry, 0);
+        let dbody   = vec_get(def_entry, 1);
+        if (vec_len(dparams) > 8) {
+          return "high-arity non-HQ macro '" + fname + "' (" + int_to_str(vec_len(dparams)) + " args > 8) forbidden in post-FTN space";
+        }
+        let rb = mexpr_check_ftn_constructed(dbody, user_defs, depth + 1);
+        if (rb != "") { return "inside def '" + fname + "': " + rb; }
+      }
+      let i = 0;
+      while (i < vec_len(args)) {
+        let ra = mexpr_check_ftn_constructed(vec_get(args, i), user_defs, depth + 1);
+        if (ra != "") { return ra; }
+        i = i + 1;
+      }
+      return "";
+    }
+    _ => { return ""; }
+  }
+  return "";
+}
+
 fn cad_key_mod(key) {
   let i = 0;
   let n = str_len(key);
@@ -388,6 +434,15 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               let oi = 0;
               while (oi < vec_len(on_eqs)) {
                 let pr = vec_get(on_eqs, oi);
+                if (ftn_locked) {
+                  let v_err = mexpr_check_ftn_constructed(vec_get(pr, 0), user_defs, 0);
+                  if (v_err == "") { v_err = mexpr_check_ftn_constructed(vec_get(pr, 1), user_defs, 0); }
+                  if (v_err != "") {
+                    sp_guard_ok = false;
+                    unexpected_fails = unexpected_fails + 1;
+                    if (!quiet) { print("  [FAIL   | FTN-GUARD] " + vname + " : " + v_err); }
+                  }
+                }
                 let diff = hq_sub(eval_mexpr(vec_get(pr, 0), env, user_defs), eval_mexpr(vec_get(pr, 1), env, user_defs));
                 push_eq_components(orig_eqs, diff);
                 vec_push(eq_labels, vname + " on-manifold");
@@ -396,20 +451,55 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               vec_push(var_decls_json, "{\"name\":" + json_esc(vname) + ",\"type\":" + json_esc(vtype) + ",\"startIdx\":" + int_to_str(start_idx) + "}");
             }
             SpWhereEq(lhs, rhs) => {
+              if (ftn_locked) {
+                let w_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
+                if (w_err == "") { w_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
+                if (w_err != "") {
+                  sp_guard_ok = false;
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!quiet) { print("  [FAIL   | FTN-GUARD] where-eq : " + w_err); }
+                }
+              }
               let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
               push_eq_components(orig_eqs, diff);
               vec_push(eq_labels, "where-eq");
             }
             SpWhereGe(lhs, rhs) => {
+              if (ftn_locked) {
+                let w_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
+                if (w_err == "") { w_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
+                if (w_err != "") {
+                  sp_guard_ok = false;
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!quiet) { print("  [FAIL   | FTN-GUARD] where-ge : " + w_err); }
+                }
+              }
               let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
               let p = hq_w(diff);
               vec_push(raw_ges, p);
               vec_push(raw_ge_names, poly_to_str(p, var_names) + " >= 0");
             }
             SpLet(lname, expr) => {
+              if (ftn_locked) {
+                let l_err = mexpr_check_ftn_constructed(expr, user_defs, 0);
+                if (l_err != "") {
+                  sp_guard_ok = false;
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!quiet) { print("  [FAIL   | FTN-GUARD] let " + lname + " : " + l_err); }
+                }
+              }
               map_set(env, lname, eval_mexpr(expr, env, user_defs));
             }
             SpClaimEq(cname, lhs, rhs, exp_fail) => {
+              if (ftn_locked) {
+                let c_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
+                if (c_err == "") { c_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
+                if (c_err != "") {
+                  sp_guard_ok = false;
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!quiet) { print("  [FAIL   | FTN-GUARD] " + cname + " : " + c_err); }
+                }
+              }
               let lhq = eval_mexpr(lhs, env, user_defs);
               let rhq = eval_mexpr(rhs, env, user_defs);
               let diff = hq_sub(lhq, rhq);
@@ -482,6 +572,15 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               }
             }
             SpClaimGe(cname, lhs, rhs, exp_fail) => {
+              if (ftn_locked) {
+                let c_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
+                if (c_err == "") { c_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
+                if (c_err != "") {
+                  sp_guard_ok = false;
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!quiet) { print("  [FAIL   | FTN-GUARD] " + cname + " : " + c_err); }
+                }
+              }
               let lhq = eval_mexpr(lhs, env, user_defs);
               let rhq = eval_mexpr(rhs, env, user_defs);
               let goal_poly = poly_sub(hq_w(lhq), hq_w(rhq));
@@ -543,11 +642,19 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
             SpAudit(aname, pred_e, target_name, exp_v) => {
               let phq = eval_mexpr(pred_e, env, user_defs);
               let pr = poly_const_rat_or_nil(hq_w(phq));
+              let a_err = "";
+              if (ftn_locked) { a_err = mexpr_check_ftn_constructed(pred_e, user_defs, 0); }
               if (ftn_locked && mexpr_is_bare_literal(pred_e)) {
                 sp_guard_ok = false;
                 unexpected_fails = unexpected_fails + 1;
                 if (!quiet) {
                   print("  [FAIL   | FTN-GUARD] " + aname + " : bare numeric literal audit rejected (prediction must derive from FTN algebra)");
+                }
+              } else if (a_err != "") {
+                sp_guard_ok = false;
+                unexpected_fails = unexpected_fails + 1;
+                if (!quiet) {
+                  print("  [FAIL   | FTN-GUARD] " + aname + " : " + a_err);
                 }
               } else if (!hq_is_scalar(phq) || is_nil(pr)) {
                 unexpected_fails = unexpected_fails + 1;
@@ -702,6 +809,11 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                 unexpected_fails = unexpected_fails + 1;
                 if (!quiet) {
                   print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key);
+                }
+              } else if (map_has(proved_map, key) && vec_get(map_get(proved_map, key), 1) != "space") {
+                unexpected_fails = unexpected_fails + 1;
+                if (!quiet) {
+                  print("  [FAIL   | FTN-GUARD] " + rname + " : space reflect target '" + key + "' must be a space claim (reflect theories inside theory blocks)");
                 }
               } else {
                 let src_st = map_get(proved_registry, key);
