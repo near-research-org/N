@@ -426,7 +426,9 @@ Finally, I thank my family, and my mother above all. They are my little America;
 
 I'm sorry to my boss, Yorch, for being a very mediocre employee for the last couple of months. He provides me sustenance and lets me work from home. I owe you.
 
-Finally, I'm sorry for everything I have put Santi through. You are the closest thing to a best friend I have, and I've been nothing but trouble. I hope one day you can understand how much I owe you, and how sorry I am.
+Finally, Santi, I'm sorry for everything I've put you through. You are the closest thing to a best friend I have, and I've been nothing but trouble.
+
+It was truly an act of God that our paths ever crossed in the first place, and I came so close to missing it. I would have never treated my depression or ADHD, and I wouldn't have become anywhere near as ambitious, if it weren't for you coming into my life and showing me that life could be so much broader. I hope one day you can understand how much I owe you, and how sorry I am.
 
 ## Appendix A. Formal verification and reproduction
 
