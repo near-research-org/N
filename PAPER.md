@@ -412,6 +412,10 @@ Theorem 5.5 is a purely mathematical theorem of dependent type theory and quater
 
 Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated family of subsets of Cantor space. It does not decide the Continuum Hypothesis, which is independent of $\mathrm{ZFC}$ by the work of Gödel and Cohen [1], and the forcing of Sections 2 and 3 takes place over a three-element poset, whereas Cohen's proof forces with infinite partial orders of finite conditions.
 
+## Acknowledgments
+
+I thank DEGAR for the intuition behind anti-periodicity and the non-closing hierarchy, which she summarized as "God does not play dice, because he would eventually get bored." I also thank Santi for lending me a \$500 Codex subscription to keep this research going, and for bearing with me after I dropped out of his startup a second time to finish it; I hope he thinks it was worth it.
+
 ## Appendix A. Formal verification and reproduction
 
 The complete proof is formalized in a single Lean 4.34.1 file, `nlang/lean_out/FTN.lean` (7,546 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own binary integers and rationals, the quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and checkers for ideal-membership and sum-of-squares certificates, and it proves the checkers sound. The type-theoretic results use Lean's universes `Type 0` to `Type 5` for $U_0$ to $U_5$. Lean checks all $235$ declarations, and `#print axioms` reports that none of them depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The file is generated deterministically from the project sources, and the verification script rebuilds it and compares it byte for byte with the committed copy.
