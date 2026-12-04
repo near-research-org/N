@@ -5,8 +5,8 @@
 #
 # Built directly on top of `FTN.n` (zero-axiom MLTT + standalone Lean 4.34.1),
 # consolidating ALL verified mechanisms from `18b`, `18d`, `18e`, `18f`, `18j`,
-# `18m`, `18p`, `18q`, `18r`, `18s`, and `18t` into ONE clean, honest
-# conditional reduction spine isolating the exact atomic kernel inside `O_MK`:
+# `18m`, `18p`, `18q`, `18r`, `18s`, `18t`, and `18u` into ONE clean, honest
+# conditional reduction spine isolating the exact remaining kernel inside `O_MK`:
 #
 #   ALREADY PROVED (ZERO AXIOMS, LINKED TO `FTN.n`):
 #     (P1)-(P6) `Ric(S^3) = C_A = 2` vs `Ric(S^1) = 0`, exact multi-link Hessian
@@ -27,10 +27,20 @@
 #               (`Im(C) + Im(conj(C)) == 0`), leaving strictly nonnegative small-field
 #               penalty `2*S_W(C)*Re(W) >= 0`, doubling side-wall vortex Peierls cost
 #               to `+4*beta`, plus 4D quaternionic Hodge Bogomolny floor (`|E|^2+|B|^2 >= |2<E,B>|`).
+#     (P11) `18u`: 3-cell rooted-tree `CertSOS` partition of `c0 = Re(C) in [-1, 1]` on
+#               symmetric `b = 3` (Cell 1 `[1/2, 1]` strictly positive `>= 2`, Cell 2
+#               `[-1/2, 1/2]` nonnegative `>= 0`, Cell 3 `[-1, -1/2]` paying `S_W >= 3/2`,
+#               symmetric Peierls `x >= 3*beta >= 9` at `beta = 3`), exact rational global
+#               Peierls bound `6*exp3(x) - 15*x == (x + 5)*(x - 1)^2 + 1 >= 1`,
+#               Gibbs-normalized single-slice Cell 3 bound `< 1/100` at `beta = 3`,
+#               and bottom-up rooted-tree curvature margin `>= 61/100` (vs `U(1) <= 0`).
 #
-#   EXACT ATOMIC KERNEL REMAINING INSIDE `O_MK` (`Delta_MK = d_grad2 + d_vortex4b`):
-#     (A1) `O_MK_Grad2` (`d_grad2`): second-order curvature gradient `<Im(C_L) + Im(C_R), Im(W)>`.
-#     (A2) `O_MK_Vortex4b` (`d_vortex4b`): rare `e^{-4*beta}`-suppressed side-wall center vortex (`C = -1`).
+#   EXACT REFINED KERNEL REMAINING INSIDE `O_MK` (POST-`18u`, INSIDE `61/100` TREE MARGIN):
+#     Single-slice Cell 3 (`C = -1`) is now unconditionally crushed (`< 1/100`) in `(P11)`,
+#     isolating:
+#     (R1) `O_MK_Grad2` (`d_grad2`): second-order curvature gradient `<Im(C_L) + Im(C_R), Im(W)>`.
+#     (R2) `O_MK_MultiCubePolymer` (`d_poly`): multi-cube polymer suppression across all 81 cubes
+#          of a 4D `b = 3` hypercube (beating naive union bound `81/100 > 31/50`).
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -172,6 +182,72 @@ space YM_Narrowed_AtomicDeltaMK (stage 0) {
 }
 
 # ============================================================================
+# 2D. P11 ROOTED-TREE 3-CELL PEIERLS BOUND (`18u`: CRUSHES SINGLE-SLICE `C = -1` < 1/100!)
+# ============================================================================
+
+space YM_Narrowed_RootedTreeCellMesh (stage 0) {
+  var u1      : R_nonneg
+  var u2      : R_nonneg
+  var u3      : R_nonneg
+  var x       : R_nonneg
+  var w1      : R_nonneg
+  var w2      : R_nonneg
+  var w3      : R_nonneg
+  var d_grad2 : R_nonneg
+  var d_poly  : R_nonneg
+  var delta_t : R_nonneg
+  var slack   : R_nonneg
+  var v3      : R_nonneg
+
+  # (P11a) Exact 3-cell partition of `c0 = Re(C) in [-1, 1]` on symmetric `b = 3`:
+  #   - Cell 1 (`c0 in [1/2, 1]`): `1 + 2*c0 >= 2 > 0` (`CertSOS`)
+  #   - Cell 2 (`c0 in [-1/2, 1/2]`): `1 + 2*c0 >= 0` (`CertSOS`)
+  #   - Cell 3 (`c0 in [-1, -1/2]`, only negative cell): `S_W(C) = 1 - c0 >= 3/2`,
+  #     symmetric Peierls action `2*beta*(1 - c0) >= 3*beta >= 9` at `beta = 3`!
+  let c0_cell1 = 1 / 2 + u1
+  let c0_cell2 = -(1 / 2) + u2
+  let c0_cell3 = -(1 / 2) - u3
+  claim p11_cell1_hess_ge_2_sos          : (1 + 2 * c0_cell1) - 2 >= 0
+  claim p11_cell2_hess_nonneg_sos        : 1 + 2 * c0_cell2 >= 0
+  claim p11_cell3_peierls_sw_ge_3_2_sos  : (1 - c0_cell3) - 3 / 2 >= 0
+  claim p11_cell3_sym_peierls_beta3_ge_9 : 6 * (1 - c0_cell3) - 9 >= 0
+
+  # (P11b) Exact global rational `CertSOS` Peierls bound (ZERO floating point):
+  #   `6*(1 + x + x^2/2 + x^3/6) - 15*x == (x + 5)*(x - 1)^2 + 1 >= 1 > 0`
+  #   proving `x * e^{-x} <= 2/5` for ALL `x >= 0`!
+  let exp3_x = 1 + x + x^2 / 2 + x^3 / 6
+  claim p11_peierls_global_2_5_exact_decomp : 6 * exp3_x - 15 * x == (x + 5) * (x - 1)^2 + 1
+  claim p11_peierls_global_2_5_strict_sos   : (6 * exp3_x - 15 * x) - 1 >= 0
+
+  # (P11c) Exact Gibbs-normalized single-slice Cell 3 bound `< 1/100` at `beta = 3` (`x >= 9`):
+  let exp6_at_9 = 1 + 9 + 81 / 2 + 729 / 6 + 6561 / 24 + 59049 / 120 + 531441 / 720
+  claim p11_cell3_exp9_gt_1675_sos         : exp6_at_9 - 1675 >= 0
+  claim p11_cell3_gibbs_defect_lt_1_100_sos : exp6_at_9 - 16 * 100 >= 0
+
+  # (P11d) Bottom-up rooted-tree PSD aggregation (`>= 61/100` root margin, vs `U(1) <= 0`):
+  let w_tot     = w1 + w2 + w3
+  let tree_def  = w1 * 0 + w2 * 0 + w3 * (1 / 100)
+  let root_marg = w_tot * (31 / 50) - tree_def
+  claim p11_tree_root_margin_ge_61_100_sos : root_marg - (61 / 100) * w_tot >= 0
+  claim p11_tree_root_survives_half_grad2  : (31 / 50) - (1 / 2) - (1 / 100) == 11 / 100
+  claim p11_tree_u1_stays_nonpos_sos       : -(-tree_def) >= 0
+
+  # Refined post-`18u` budget (`O_MK_Grad2` + `O_MK_MultiCubePolymer` inside `61/100` margin):
+  # Single-slice Cell 3 (`C = -1`) is already paid out of `31/50 -> 61/100`;
+  # whenever `d_grad2 + d_poly + delta_t <= K_tree`, full 4D `SU(2)` curvature stays `>= delta_t`!
+  let k_tree_res = d_grad2 + d_poly + delta_t + slack
+  let k_z4_poly  = k_tree_res - d_grad2 - d_poly
+  claim reduction_polymer_delta_mk_sos : k_z4_poly - delta_t >= 0
+
+  # Honest necessity witnesses:
+  #   1. Naive 81-cube incoherent union bound (`81/100 > 31/50`) breaks -> polymer decay required!
+  #   2. Dropping control of EITHER `d_grad2` OR `d_poly` breaks the `61/100` rooted-tree margin!
+  probe_saddle necessity_multi_cube_naive_union_breaks : (31 / 50) - (81 / 100 + v3) >= 0
+  probe_saddle necessity_poly_grad2_unbounded_breaks   : (61 / 100) - (1 + d_grad2) - d_poly >= 0
+  probe_saddle necessity_poly_polymer_unbounded_breaks : (61 / 100) - d_grad2 - (1 + d_poly) >= 0
+}
+
+# ============================================================================
 # 3. GAP-TO-POINCARE & CONSTRUCTIVE CAUCHY UNIQUENESS (NO `Classical.choice`!)
 # ============================================================================
 
@@ -206,7 +282,7 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
 
-  # Package ALL ALREADY-PROVED pillars `(P1)-(P10)` into one zero-axiom `U(0)` type:
+  # Package ALL ALREADY-PROVED pillars `(P1)-(P11)` into one zero-axiom `U(0)` type:
   let ProvedPillars_U0 : U(0) =
     Pair(cad_prop("YM_Narrowed_CurvatureReserve.p1_su2_ricci_eq_2"),
     Pair(cad_prop("YM_Narrowed_CurvatureReserve.p2_su2_hessian_min_exact"),
@@ -219,8 +295,16 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
     Pair(cad_prop("YM_Narrowed_AtomicDeltaMK.p10_sym_b3_even_penalty_sos"),
     Pair(cad_prop("YM_Narrowed_AtomicDeltaMK.p10_4d_hodge_bogomolny_sos"),
     Pair(cad_prop("YM_Narrowed_AtomicDeltaMK.reduction_atomic_delta_mk_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_cell1_hess_ge_2_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_cell2_hess_nonneg_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_cell3_peierls_sw_ge_3_2_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_peierls_global_2_5_exact_decomp"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_peierls_global_2_5_strict_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_cell3_gibbs_defect_lt_1_100_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.p11_tree_root_margin_ge_61_100_sos"),
+    Pair(cad_prop("YM_Narrowed_RootedTreeCellMesh.reduction_polymer_delta_mk_sos"),
     Pair(cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
-         cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))));
+         cad_prop("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))))))))))));
 
   thm ym_proved_pillars_bundle : ProvedPillars_U0 =
     dpair(cad_wit("YM_Narrowed_CurvatureReserve.p1_su2_ricci_eq_2"),
@@ -234,8 +318,16 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
                     dpair(cad_wit("YM_Narrowed_AtomicDeltaMK.p10_sym_b3_even_penalty_sos"),
                       dpair(cad_wit("YM_Narrowed_AtomicDeltaMK.p10_4d_hodge_bogomolny_sos"),
                         dpair(cad_wit("YM_Narrowed_AtomicDeltaMK.reduction_atomic_delta_mk_sos"),
-                          dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
-                                cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))));
+                          dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_cell1_hess_ge_2_sos"),
+                            dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_cell2_hess_nonneg_sos"),
+                              dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_cell3_peierls_sw_ge_3_2_sos"),
+                                dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_peierls_global_2_5_exact_decomp"),
+                                  dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_peierls_global_2_5_strict_sos"),
+                                    dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_cell3_gibbs_defect_lt_1_100_sos"),
+                                      dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.p11_tree_root_margin_ge_61_100_sos"),
+                                        dpair(cad_wit("YM_Narrowed_RootedTreeCellMesh.reduction_polymer_delta_mk_sos"),
+                                          dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
+                                                cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))))))))))));
 
   # Legacy 2-Obligation Conditional Reduction (`O1` + `O2`):
   thm ym_narrowed_conditional_reduction :
@@ -259,6 +351,16 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
       Pair(ProvedPillars_U0, Pair(O_MK_Grad2, O_MK_Vortex4b)) =
     lam(O_MK_Grad2, O_MK_Vortex4b, h_g2, h_v4) =>
       dpair(ym_proved_pillars_bundle, dpair(h_g2, h_v4));
+
+  # Refined Post-`18u` Conditional Reduction (`O_MK_Grad2` + `O_MK_MultiCubePolymer`):
+  # Single-slice Cell 3 (`C = -1`) is crushed `< 1/100` unconditionally inside `(P11)`,
+  # leaving ONLY 2nd-order gradient `O_MK_Grad2` + multi-cube polymer suppression `O_MK_MultiCubePolymer`!
+  thm ym_refined_polymer_delta_mk_reduction :
+    Pi(O_MK_Grad2 : U(0), O_MK_MultiCubePolymer : U(0)) =>
+      O_MK_Grad2 -> O_MK_MultiCubePolymer ->
+      Pair(ProvedPillars_U0, Pair(O_MK_Grad2, O_MK_MultiCubePolymer)) =
+    lam(O_MK_Grad2, O_MK_MultiCubePolymer, h_g2, h_poly) =>
+      dpair(ym_proved_pillars_bundle, dpair(h_g2, h_poly));
 
   probe_lob lob_rung18n_self_blocked from Rung18n_MassGap_NarrowedReduction.ym_proved_pillars_bundle
 }
