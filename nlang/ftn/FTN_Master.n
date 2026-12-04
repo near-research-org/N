@@ -6,7 +6,7 @@
 # mandatory structural termination, verified bit-for-bit (`stage1==stage2==stage3`).
 #
 # ONE single causal derivation chain (the Recursive Continuous Compass of Time):
-#   Link 1 (Inference -> Topos + NNO + Boundaries):
+#   Link 1 (Inference -> Topos + NNO + omega-Maximality):
 #     Composable inference rules force the initial elementary topos with `Nat`
 #     (`Lambek NNO`), full-and-faithful Yoneda, Lawvere/Cantor/Lob boundaries,
 #     and `omega`-maximality (`01_logic_topos_forcing.n`, `02_omega_woodin_continuum.n`).
@@ -20,18 +20,15 @@
 #   Link 3 (Continuous Scale & Curvature Towers):
 #     2-Cell Forman-Bochner (`4`), Async `T7 x T5` fusion (`2343/571`), and the
 #     `q = 163` RVW Continuum Expander Tower (`gap = 1/2`, `03_continuum_spine_and_universes.n`).
-#   Link 4 (Recursive `s < t` Application of the Compass -> Universes & Continuum):
+#   Link 4 (Recursive `s < t` Application of the Compass -> Universes & Woodin CH):
 #     Applying the same `s < t` reflection rule recursively builds the Russian-doll
-#     universe tower `U(0):U(1):U(2):U(3):U(4)`, Mahlo Super-Universe reflection,
-#     and Woodin `Omega`-logic Continuum Dichotomy on rule-generated trees, while
-#     proving hard boundaries (no flat `U(k):U(k)`, no Lob `s = t`, no dense Yablo
-#     chain, and Cohen forcing independence on lawless subsets, `04_post_refactor_drill.n`).
+#     universe tower `U(0):U(1):U(2):U(3):U(4)` and locks Woodin `Omega`-logic
+#     Continuum Dichotomy (`CH`) on rule-generated trees.
 # ============================================================================
 
 use "nlang/ftn/01_logic_topos_forcing.n"
 use "nlang/ftn/02_omega_woodin_continuum.n"
 use "nlang/ftn/03_continuum_spine_and_universes.n"
-use "nlang/ftn/04_post_refactor_drill.n"
 
 space FTN_RecursiveCompass_Chain (stage 0) {
   # Arbitrary 4D Hurwitz prime steps `a, b, c` and test direction `v`:
@@ -91,13 +88,9 @@ theory FTN_Master_Synthesis (stage 4) {
   reflect l3_async_t7_t5_fusion   from FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five
   reflect l3_rvw_163_continuum    from FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6
 
-  # Link 4: Recursive `s < t` Reflection -> Russian-Doll Universes + Woodin CH + Mahlo + Boundaries
-  reflect l4_syntactic_forcing    from FTN_Syntactic_Forcing.root_forcing_independent
+  # Link 4: Recursive `s < t` Reflection -> Russian-Doll Universes + Woodin Continuum CH
   reflect l4_woodin_continuum_ch  from FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy
   reflect l4_universe_tower_e3    from FTN_Universe_Stage3.stage3_unified_record
-  reflect l4_mahlo_topos_u3       from Drill_Mahlo_SuperUniverse.internalize_stage1_topos_in_u3
-  reflect l4_yablo_refuted        from Drill_Mahlo_vs_Boundaries.yablo_chain_refuted_mahlo_u1
-  reflect l4_cohen_invariant      from Drill_Mahlo_vs_Boundaries.cohen_undecided_under_mahlo
 
   # Construct ONE unified dependent chain theorem (`ftn_recursive_compass_of_time`)
   # fusing the Stage-0 Continuous Compass bridge with the Stage-4 Russian-Doll Universe Stack:
