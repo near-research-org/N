@@ -97,6 +97,26 @@ fn parse_program_all(toks) {
       vec_push(items, parse_enum_def(st));
     } else if (p_is(st, "KW", "fn")) {
       vec_push(items, parse_fn_def(st));
+    } else if (p_match_word(st, "use")) {
+      let path_s = tok_val(p_eat(st, "STR", ""));
+      p_match(st, "OP", ";");
+      vec_push(items, TopUse(path_s));
+    } else if (p_match_word(st, "def")) {
+      let dname = p_eat_word(st);
+      p_eat(st, "OP", "(");
+      let dparams = vec_new();
+      if (!p_match(st, "OP", ")")) {
+        vec_push(dparams, p_eat_word(st));
+        while (p_match(st, "OP", ",")) {
+          if (p_is(st, "OP", ")")) { break; }
+          vec_push(dparams, p_eat_word(st));
+        }
+        p_eat(st, "OP", ")");
+      }
+      p_eat(st, "OP", "=");
+      let dbody = parse_mexpr(st);
+      p_match(st, "OP", ";");
+      vec_push(items, TopDef(dname, dparams, dbody));
     } else if (p_is(st, "KW", "space")) {
       vec_push(items, parse_space_def(st));
     } else {

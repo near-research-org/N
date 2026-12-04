@@ -113,6 +113,7 @@ def run_nc_cad(spec_text: str) -> dict:
     try:
         proc = subprocess.run(
             [NC_BIN, "cad-json", tmp_path],
+            cwd=ROOT_DIR,
             capture_output=True,
             text=True,
             timeout=15,

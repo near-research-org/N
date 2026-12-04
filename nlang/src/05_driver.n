@@ -4,9 +4,9 @@
 # (`nlang/src/05_driver.n`)
 # ============================================================================
 
-fn eval_mexpr_const_rat(e) {
+fn eval_mexpr_const_rat(e, user_defs) {
   let env = map_new();
-  let q = eval_mexpr(e, env);
+  let q = eval_mexpr(e, env, user_defs);
   let r = poly_const_rat_or_nil(hq_w(q));
   if (is_nil(r)) {
     eprint("Expected constant rational in sweep range");
@@ -15,7 +15,7 @@ fn eval_mexpr_const_rat(e) {
   return r;
 }
 
-fn eval_mexpr(e, env) {
+fn eval_mexpr(e, env, user_defs) {
   match (e) {
     MInt(v) => {
       return hq_scalar(poly_const(rat_from_int_str(v)));
@@ -31,16 +31,16 @@ fn eval_mexpr(e, env) {
       return map_get(env, name);
     }
     MUn(op, sub) => {
-      let sq = eval_mexpr(sub, env);
+      let sq = eval_mexpr(sub, env, user_defs);
       if (op == "-") { return hq_neg(sq); }
       return sq;
     }
     MPow(base, exp_int) => {
-      return hq_pow(eval_mexpr(base, env), exp_int);
+      return hq_pow(eval_mexpr(base, env, user_defs), exp_int);
     }
     MBin(op, lhs, rhs) => {
-      let a = eval_mexpr(lhs, env);
-      let b = eval_mexpr(rhs, env);
+      let a = eval_mexpr(lhs, env, user_defs);
+      let b = eval_mexpr(rhs, env, user_defs);
       if (op == "+") { return hq_add(a, b); }
       if (op == "-") { return hq_sub(a, b); }
       if (op == "*") { return hq_mul(a, b); }
@@ -62,9 +62,27 @@ fn eval_mexpr(e, env) {
       let ev = vec_new();
       let i = 0;
       while (i < vec_len(args)) {
-        vec_push(ev, eval_mexpr(vec_get(args, i), env));
+        vec_push(ev, eval_mexpr(vec_get(args, i), env, user_defs));
         i = i + 1;
       }
+      # 1. User-defined `.n` library functions/categories (`def name(...) = ...`)!
+      if (map_has(user_defs, fname)) {
+        let def_entry = map_get(user_defs, fname);
+        let dparams = vec_get(def_entry, 0);
+        let dbody   = vec_get(def_entry, 1);
+        if (vec_len(dparams) != vec_len(ev)) {
+          eprint("Arity mismatch in call to user def '" + fname + "'");
+          exit_code(1);
+        }
+        let sub_env = map_new();
+        let pi = 0;
+        while (pi < vec_len(dparams)) {
+          map_set(sub_env, vec_get(dparams, pi), vec_get(ev, pi));
+          pi = pi + 1;
+        }
+        return eval_mexpr(dbody, sub_env, user_defs);
+      }
+      # 2. Pure 4D Hurwitz Quaternion (`HQ`) Kernel Primitives ONLY:
       if (fname == "conj") { return hq_conj(vec_get(ev, 0)); }
       if (fname == "re")   { return hq_re(vec_get(ev, 0)); }
       if (fname == "im")   { return hq_im(vec_get(ev, 0)); }
@@ -75,13 +93,6 @@ fn eval_mexpr(e, env) {
       if (fname == "dot")     { return hq_dot(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "cross")   { return hq_cross(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "comm")    { return hq_comm(vec_get(ev, 0), vec_get(ev, 1)); }
-      if (fname == "assoc")   { return hq_assoc(vec_get(ev, 0), vec_get(ev, 1), vec_get(ev, 2)); }
-      if (fname == "sed_norm_diff") { return hq_sed_norm_diff(vec_get(ev, 0), vec_get(ev, 1), vec_get(ev, 2), vec_get(ev, 3)); }
-      if (fname == "cheb") {
-        let deg_r = poly_const_rat_or_nil(hq_w(vec_get(ev, 0)));
-        let deg_i = str_to_int(rat_to_str(deg_r));
-        return hq_cheb(deg_i, vec_get(ev, 1));
-      }
       if (fname == "plaquette") { return hq_plaquette(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "compass")   { return hq_compass(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "compass_eig") { return hq_compass_eig(vec_get(ev, 0)); }
@@ -141,14 +152,60 @@ fn json_str_vec(v) {
 
 fn push_eq_components(orig_eqs, diff_hq) {
   let c = 0;
-  while (c < 8) {
+  while (c < 4) {
     let pc = vec_get(diff_hq, c);
     if (!poly_is_zero(pc)) { vec_push(orig_eqs, pc); }
     c = c + 1;
   }
 }
 
-fn eval_all_spaces(top_items, json_mode) {
+fn dir_of_path(p) {
+  let last_slash = -1;
+  let idx = 0;
+  while (idx < str_len(p)) {
+    if (str_byte_at(p, idx) == 47) { last_slash = idx; }
+    idx = idx + 1;
+  }
+  if (last_slash < 0) { return ""; }
+  return str_slice(p, 0, last_slash + 1);
+}
+
+fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs) {
+  let resolved = spec_path;
+  let src = read_file(resolved);
+  if (is_nil(src) && base_dir != "") {
+    resolved = base_dir + spec_path;
+    src = read_file(resolved);
+  }
+  if (is_nil(src)) {
+    eprint("Cannot read spec/library file: " + spec_path);
+    exit_code(1);
+  }
+  if (map_has(loaded_paths, resolved)) { return nil; }
+  map_set(loaded_paths, resolved, true);
+  let cur_dir = dir_of_path(resolved);
+  let toks = tokenize_n(src);
+  let items = parse_program_all(toks);
+  let idx = 0;
+  while (idx < vec_len(items)) {
+    match (vec_get(items, idx)) {
+      TopUse(upath) => {
+        load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs);
+      }
+      TopDef(dname, dparams, dbody) => {
+        map_set(user_defs, dname, [dparams, dbody]);
+      }
+      TopSpace(sp_name, stage_num, sp_items) => {
+        vec_push(out_spaces, TopSpace(sp_name, stage_num, sp_items));
+      }
+      _ => {}
+    }
+    idx = idx + 1;
+  }
+  return nil;
+}
+
+fn eval_all_spaces(top_items, user_defs, json_mode) {
   let proved_registry = map_new(); # "Space.claim" -> stage_int
   let space_jsons = vec_new();
   let total_proved = 0;
@@ -202,27 +259,14 @@ fn eval_all_spaces(top_items, json_mode) {
                 vec_push(var_names, vname + "_y");
                 vec_push(var_names, vname + "_z");
                 map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)));
-              } else if (vtype == "Oct") {
-                vec_push(var_names, vname + "_0");
-                vec_push(var_names, vname + "_1");
-                vec_push(var_names, vname + "_2");
-                vec_push(var_names, vname + "_3");
-                vec_push(var_names, vname + "_4");
-                vec_push(var_names, vname + "_5");
-                vec_push(var_names, vname + "_6");
-                vec_push(var_names, vname + "_7");
-                map_set(env, vname, hq_make8(
-                  poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3),
-                  poly_var(start_idx + 4), poly_var(start_idx + 5), poly_var(start_idx + 6), poly_var(start_idx + 7)
-                ));
               } else {
-                eprint("Unknown variable manifold type '" + vtype + "'");
+                eprint("Unknown variable manifold type '" + vtype + "' (kernel supports 4D HQ subspaces R, R_nonneg, C, PureHQ, HQ)");
                 exit_code(1);
               }
               let oi = 0;
               while (oi < vec_len(on_eqs)) {
                 let pr = vec_get(on_eqs, oi);
-                let diff = hq_sub(eval_mexpr(vec_get(pr, 0), env), eval_mexpr(vec_get(pr, 1), env));
+                let diff = hq_sub(eval_mexpr(vec_get(pr, 0), env, user_defs), eval_mexpr(vec_get(pr, 1), env, user_defs));
                 push_eq_components(orig_eqs, diff);
                 vec_push(eq_labels, vname + " on-manifold");
                 oi = oi + 1;
@@ -230,22 +274,22 @@ fn eval_all_spaces(top_items, json_mode) {
               vec_push(var_decls_json, "{\"name\":" + json_esc(vname) + ",\"type\":" + json_esc(vtype) + ",\"startIdx\":" + int_to_str(start_idx) + "}");
             }
             SpWhereEq(lhs, rhs) => {
-              let diff = hq_sub(eval_mexpr(lhs, env), eval_mexpr(rhs, env));
+              let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
               push_eq_components(orig_eqs, diff);
               vec_push(eq_labels, "where-eq");
             }
             SpWhereGe(lhs, rhs) => {
-              let diff = hq_sub(eval_mexpr(lhs, env), eval_mexpr(rhs, env));
+              let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
               let p = hq_w(diff);
               vec_push(raw_ges, p);
               vec_push(raw_ge_names, poly_to_str(p, var_names) + " >= 0");
             }
             SpLet(lname, expr) => {
-              map_set(env, lname, eval_mexpr(expr, env));
+              map_set(env, lname, eval_mexpr(expr, env, user_defs));
             }
             SpClaimEq(cname, lhs, rhs, exp_fail) => {
-              let lhq = eval_mexpr(lhs, env);
-              let rhq = eval_mexpr(rhs, env);
+              let lhq = eval_mexpr(lhs, env, user_defs);
+              let rhq = eval_mexpr(rhs, env, user_defs);
               let diff = hq_sub(lhq, rhq);
               let gb = build_groebner_basis(orig_eqs);
               let m_eqs = vec_len(orig_eqs);
@@ -309,8 +353,8 @@ fn eval_all_spaces(top_items, json_mode) {
               }
             }
             SpClaimGe(cname, lhs, rhs, exp_fail) => {
-              let lhq = eval_mexpr(lhs, env);
-              let rhq = eval_mexpr(rhs, env);
+              let lhq = eval_mexpr(lhs, env, user_defs);
+              let rhq = eval_mexpr(rhs, env, user_defs);
               let goal_poly = poly_sub(hq_w(lhq), hq_w(rhq));
               let gb = build_groebner_basis(orig_eqs);
               # Build cone pool `all_ges` = `raw_ges` + pairwise products `h_a * h_b >= 0`:
@@ -364,8 +408,8 @@ fn eval_all_spaces(top_items, json_mode) {
               }
             }
             SpSweep(sname, param, lo_e, hi_e, nsteps, lhs, rhs) => {
-              let lo_r = eval_mexpr_const_rat(lo_e);
-              let hi_r = eval_mexpr_const_rat(hi_e);
+              let lo_r = eval_mexpr_const_rat(lo_e, user_defs);
+              let hi_r = eval_mexpr_const_rat(hi_e, user_defs);
               let p_idx = -1;
               let vi = 0;
               while (vi < vec_len(var_names)) {
@@ -384,7 +428,7 @@ fn eval_all_spaces(top_items, json_mode) {
                 else { vec_push(sub_names, vec_get(var_names, vi)); }
                 vi = vi + 1;
               }
-              let goal_full = poly_sub(hq_w(eval_mexpr(lhs, env)), hq_w(eval_mexpr(rhs, env)));
+              let goal_full = poly_sub(hq_w(eval_mexpr(lhs, env, user_defs)), hq_w(eval_mexpr(rhs, env, user_defs)));
               let lo_f = rat_to_float(lo_r);
               let hi_f = rat_to_float(hi_r);
               let pts_json = vec_new();
@@ -595,14 +639,11 @@ fn main() {
     }
   } else if (cmd == "check" || cmd == "cad-json") {
     let spec_path = vec_get(args, 2);
-    let src = read_file(spec_path);
-    if (is_nil(src)) {
-      eprint("Cannot read spec file: " + spec_path);
-      exit_code(1);
-    }
-    let toks = tokenize_n(src);
-    let top_items = parse_program_all(toks);
-    eval_all_spaces(top_items, cmd == "cad-json");
+    let loaded_paths = map_new();
+    let out_spaces = vec_new();
+    let user_defs = map_new();
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs);
+    eval_all_spaces(out_spaces, user_defs, cmd == "cad-json");
   } else {
     eprint("Unknown command: " + cmd);
     exit_code(1);

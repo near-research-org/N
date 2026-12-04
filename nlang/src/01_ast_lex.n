@@ -23,6 +23,8 @@ enum Tok {
 enum TopItem {
   TopEnum(name, variants),
   TopFn(name, params, body),
+  TopUse(path),
+  TopDef(name, params, body),
   TopSpace(name, stage_num, items)
 }
 

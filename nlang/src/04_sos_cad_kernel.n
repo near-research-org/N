@@ -1029,11 +1029,11 @@ fn kernel_verify_eq(lhs_hq, rhs_hq, orig_eqs, cert) {
     CertRefl => {
       return hq_is_zero(diff);
     }
-    CertIdeal(cofs_8) => {
+    CertIdeal(cofs_4) => {
       let comp = 0;
-      while (comp < 8) {
+      while (comp < 4) {
         let p_diff = vec_get(diff, comp);
-        let cofs = vec_get(cofs_8, comp);
+        let cofs = vec_get(cofs_4, comp);
         let comb = poly_zero();
         let i = 0;
         while (i < vec_len(orig_eqs)) {

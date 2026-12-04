@@ -1,34 +1,12 @@
 # ============================================================================
 # N Continuous CAD Prover — Wild Frontier Playground (`nlang/demos/play_frontier.n`)
 #
-# Four genuine mathematical discoveries & stress-tests discovered by playing
-# inside N's continuous algebraic/geometric engine:
-#
-#   PLAY 1 — THE HURWITZ LIGHT-CONE == KOIDE 2/3 & REVERSED-SPIN NEUTRINO LAW:
-#     Intersecting `kernel/shells.bend`'s null Light Cone (`3*w^2 == x^2+y^2+z^2`,
-#     `compass_eig(q) == 0`) with the A_4 traceless flavor plane (`x+y+z == 0`)
-#     forces `(r1^2 + r2^2 + r3^2) / (r1 + r2 + r3)^2 == 2/3` IDENTICALLY at
-#     every continuous angle around the cone! Probing `r1 >= 0` on that exact
-#     cone automatically discovers the reversed-spin neutrino saddle `1 - sqrt(2)`.
-#
-#   PLAY 2 — BREAKING K4'S `1+3` vs `2+2` MITOSIS TIE (FTN Narrow Corridor!):
-#     On K4 (`f1+f2+f3+f4 == 0`, `sum f_i^2 == 1`), quadratic edge energy ties
-#     identically at `4` across all cuts, whereas oriented 3-cycle skewness
-#     `(f1^3+f2^3+f3^3+f4^3)^2` vanishes on EVERY `2+2` cut and hits its strict
-#     global ceiling `1/3` EXCLUSIVELY on the `1+3` time+space splits!
-#
-#   PLAY 3 — CLIMBING THE `1 -> 2 -> 4 -> 8 -> 16` CAYLEY-DICKSON TOWER
-#            (24D Octonion Moufang Gauge Loops & 32D Sedenion Zero-Divisor Tear!):
-#     In 8D Octonions (24 continuous coords), CAD catches the exact 7D Fano
-#     associator tear `(a*b)*c != a*(b*c)` and proves `re(Associator) == 0`
-#     (so scalar time NEVER loses associativity!), while proving Degen's 8-square
-#     norm law, Artin alternativity, and all three 24-coord Moufang loop laws!
-#     Stepping to 16D Sedenions (32 continuous coords), even norm multiplicativity
-#     `|A*B|^2 == |A|^2*|B|^2` rips open with a live zero-divisor tear!
-#
-#   PLAY 4 — DEGREE-35 QUATERNIONIC PRIME CHEBYSHEV WAVE CATEGORY & HILBERT'S 17TH
-#            PROBLEM ON MOTZKIN'S 1967 NON-SOS POLYNOMIAL!
+# Everything runs on the pure 4D Hurwitz Quaternion (`HQ`) kernel (`nlang/src/`),
+# loading higher Cayley-Dickson towers (`HQ^2` Octonions, `HQ^4` Sedenions) and
+# prime Chebyshev wave categories from user space (`nlang/lib/categories.n`)!
 # ============================================================================
+
+use "nlang/lib/categories.n"
 
 # --- PLAY 1: Hurwitz Compass Light Cone == Universal Koide 2/3 Law ---
 space LightConeKoideDiscovery (stage 0) {
@@ -44,7 +22,7 @@ space LightConeKoideDiscovery (stage 0) {
   # 1. Exact Compass Light-Cone (`lambda == 0`) forces Koide `2/3` at ALL angles:
   claim light_cone_is_koide_two_thirds: 3 * (r1^2 + r2^2 + r3^2) == 2 * (r1 + r2 + r3)^2
 
-  # 2. Exact envelope bound `|x_i| <= sqrt(2)*w` (`2*x^2 <= 4*w^2`) on the cone:
+  # 2. Exact envelope bound `|x_i| <= sqrt(2)*w` (`2*w^2 >= x^2`) on the cone:
   claim cone_amplitude_envelope: 2 * re(q)^2 >= qx(q)^2
 
   # 3. CAD Saddle Probe: Can `r1 = w + x` flip negative on this exact 2/3 cone?
@@ -64,7 +42,7 @@ space K4OnePlusThreeTieBreaker (stage 0) {
   let f3 = (-u + v + w) / 2
   let f4 = -(f1 + f2 + f3)
 
-  let norm2 = f1^2 + f2^2 + f3^2 + f4^2
+  let norm2  = f1^2 + f2^2 + f3^2 + f4^2
   let lap_k4 = (f1-f2)^2 + (f1-f3)^2 + (f1-f4)^2 + (f2-f3)^2 + (f2-f4)^2 + (f3-f4)^2
   let skew3  = f1^3 + f2^3 + f3^3 + f4^3
 
@@ -79,29 +57,39 @@ space K4OnePlusThreeTieBreaker (stage 0) {
   claim skewness_selects_1plus3: norm2^3 >= 3 * skew3^2
 }
 
-# --- PLAY 3: 24D Octonion Gauge Loops & 32D Sedenion Zero-Divisor Wall ---
+# --- PLAY 3: 24D Octonion Gauge Loops & 32D Sedenion Zero-Divisor Wall (in Pure 4D HQ!) ---
 space CayleyDicksonTower24D_32D (stage 0) {
-  var a  : Oct
-  var b  : Oct
-  var c  : Oct
-  var d  : Oct
+  var aL : HQ
+  var aR : HQ
+  var bL : HQ
+  var bR : HQ
+  var cL : HQ
+  var cR : HQ
+  var dL : HQ
+  var dR : HQ
 
-  # 1. Degen's 8-Square Norm Multiplicativity in 16 continuous coordinates:
-  claim octonion_8square_norm_16d: norm_sq(a * b) == norm_sq(a) * norm_sq(b)
+  # 1. Degen's 8-Square Norm Multiplicativity on `HQ x HQ` (16 continuous coords):
+  claim octonion_8square_norm_16d:
+    oct_norm_sq(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR))
+    == oct_norm_sq(aL, aR) * oct_norm_sq(bL, bR)
 
   # 2. 24-Coordinate Octonion Associator Tear `(a*b)*c != a*(b*c)` —
   #    CAD proves `re(Associator) == 0` (time stays associative; 7D space tears!):
-  probe_tear octonion_7d_fano_tear: (a * b) * c == a * (b * c)
-  claim time_axis_stays_associative: re(assoc(a, b, c)) == 0
+  probe_tear octonion_7d_fano_tear: oct_assoc_l(aL, aR, bL, bR, cL, cR) == 0
+  claim time_axis_stays_associative: re(oct_assoc_l(aL, aR, bL, bR, cL, cR)) == 0
 
-  # 3. Artin Alternativity & 24-Coordinate Moufang Gauge Loop Identities:
-  claim artin_left_alternative_16d:  (a * a) * b == a * (a * b)
-  claim artin_right_alternative_16d: (a * b) * b == a * (b * b)
-  claim moufang_loop_24d:            ((a * b) * a) * c == a * (b * (a * c))
+  # 3. Artin Alternativity & 24-Coordinate Moufang Gauge Loop Identities (both HQ halves!):
+  claim artin_left_alternative_l:  oct_assoc_l(aL, aR, aL, aR, bL, bR) == 0
+  claim artin_left_alternative_r:  oct_assoc_r(aL, aR, aL, aR, bL, bR) == 0
+  claim artin_right_alternative_l: oct_assoc_l(aL, aR, bL, bR, bL, bR) == 0
+  claim artin_right_alternative_r: oct_assoc_r(aL, aR, bL, bR, bL, bR) == 0
+  claim moufang_loop_24d_l:        oct_moufang_l(aL, aR, bL, bR, cL, cR) == 0
+  claim moufang_loop_24d_r:        oct_moufang_r(aL, aR, bL, bR, cL, cR) == 0
 
-  # 4. Step to 16D Sedenions (`A=(a,b), B=(c,d)` — 32 continuous coordinates!):
+  # 4. Step to 16D Sedenions (`HQ^4 x HQ^4` — 32 continuous coordinates!):
   #    Watch norm multiplicativity ITSELF rip apart (zero divisors appear at 16D!):
-  probe_tear sedenion_16d_norm_collapses: sed_norm_diff(a, b, c, d) == 0
+  probe_tear sedenion_16d_norm_collapses:
+    sed_norm_diff(aL, aR, bL, bR, cL, cR, dL, dR) == 0
 }
 
 # --- PLAY 4: Degree-35 Prime Chebyshev Wave Category & Hilbert's 17th (Motzkin) ---
@@ -113,11 +101,11 @@ space PrimeWavesAndHilbert17 (stage 0) {
   where 1 - x^2 >= 0
 
   # 1. Degree-35 4D Quaternionic Prime Chebyshev Wave Semigroup (`T_5 o T_7 == T_7 o T_5 == T_35`):
-  claim quat_prime_waves_3_5: cheb(3, cheb(5, q)) == cheb(5, cheb(3, q))
-  claim quat_prime_waves_5_7: cheb(5, cheb(7, q)) == cheb(7, cheb(5, q))
+  claim quat_prime_waves_3_5: cheb3(cheb5(q)) == cheb5(cheb3(q))
+  claim quat_prime_waves_5_7: cheb5(cheb7(q)) == cheb7(cheb5(q))
 
   # 2. Exact Wave Energy Confinement `1 - T_3(x)^2 == (1 - x^2)*(4x^2 - 1)^2 >= 0` on [-1, 1]:
-  claim cheb_wave_confined: 1 - cheb(3, x)^2 >= 0
+  claim cheb_wave_confined: 1 - cheb3(x)^2 >= 0
 
   # 3. Hilbert's 17th Problem — Motzkin's Famous 1967 Non-SOS Polynomial!
   #    `M(x,y,z)` is NOT a polynomial sum of squares, yet `nc` proves `M >= 0`
