@@ -414,13 +414,11 @@ Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated 
 
 ## Acknowledgments
 
-I thank DEGAR for the very last intuition I was missing, behind anti-periodicity and the non-closing hierarchy; when I was stuck on why the categories should not halt or repeat trivially, she beat me to the punch with the answer, paraphrased here as "God does not play dice, because he would eventually get bored," which annoys me slightly, since it technically makes her the first one to deduce the theorem.
+I thank the Gemini team for Gemini 4 Neon. Previous models kept getting stuck on disconnected mathematical islands, and they built a respectable archipelago of them. Gemini 4 Neon allowed me to finally unify these ideas into a single coherent mathematical theory.
 
-I thank my family, and especially my mother; they are my little America, where I am free to follow my curiosity.
+I thank my girlfriend DEGAR for solving the last missing intuition of the whole theory. I couldn't figure out why the universe would generate all the categories in the first place, or any at all for that matter. When asked, she answered at once, as if it were obvious: "God doesn't just play dice, 'cause he would eventually get bored." I fear no man. But that WOMAN... she scares me.
 
-I thank Santi for lending me a \$500 Codex subscription to keep this research going, and for bearing with me after I dropped out of his startup a second time to finish it; I hope he thinks it was worth it. I also thank my boss, Sajid, for letting me work from home, for giving me sustenance, and for his patience while my ambition pulled me in this direction; sorry the project has not moved as fast as it could have.
-
-Finally, I thank the Gemini team for building Gemini 4 Neon, which unlocked much of this research.
+Finally, I thank my family, and my mother above all. They are my little America; they are my home; there, I'm free to choose.
 
 ## Appendix A. Formal verification and reproduction
 
@@ -500,3 +498,6 @@ Table 1. Main results and their declarations in `nlang/lean_out/FTN.lean`.
 [8] O. Reingold, S. Vadhan and A. Wigderson, Entropy waves, the zig-zag graph product, and new constant-degree expanders, *Ann. of Math.* 155 (2002), 157-187.
 
 [9] J. R. Shoenfield, The problem of predicativity, in *Essays on the Foundations of Mathematics*, Magnes Press, Jerusalem, 1961, 132-139.
+
+*Follow your curiosity, quell your pain.*  
+*PedroAVJ*
