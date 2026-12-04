@@ -72,3 +72,24 @@ def sed_norm_diff(aL, aR, bL, bR, cL, cR, dL, dR) =
    + norm_sq(sed_mul_2(aL, aR, bL, bR, cL, cR, dL, dR))
    + norm_sq(sed_mul_3(aL, aR, bL, bR, cL, cR, dL, dR)))
   - (oct_norm_sq(aL, aR) + oct_norm_sq(bL, bR)) * (oct_norm_sq(cL, cR) + oct_norm_sq(dL, dR))
+
+# --- 4. Rival 4D Split-Quaternion / 2x2 Matrix Category `M_2(R)` inside 4D HQ ---
+# Encodes `[[a, b], [c, d]]` as `quat(a, b, c, d)` (`re=a, qx=b, qy=c, qz=d`):
+def m2_mul(m, n) = quat(
+  re(m)*re(n) + qx(m)*qy(n),
+  re(m)*qx(n) + qx(m)*qz(n),
+  qy(m)*re(n) + qz(m)*qy(n),
+  qy(m)*qx(n) + qz(m)*qz(n)
+)
+def m2_tr(m)      = quat(re(m), qy(m), qx(m), qz(m))
+def m2_adj(m)     = quat(qz(m), -qx(m), -qy(m), re(m))
+def m2_det(m)     = re(m)*qz(m) - qx(m)*qy(m)
+def m2_conj_t(g, v) = m2_mul(m2_mul(g, v), m2_tr(g))
+def m2_o2_term(g, m, v) = m2_conj_t(m2_conj_t(g, m), v)
+
+# 8-Element `O_2(Z)` Signed-Permutation Symmetry Shell on `M_2(R)`:
+def m2_o2_shell(m, v) =
+  m2_o2_term(quat(1,0,0,1), m, v) + m2_o2_term(quat(1,0,0,-1), m, v)
+  + m2_o2_term(quat(-1,0,0,1), m, v) + m2_o2_term(quat(-1,0,0,-1), m, v)
+  + m2_o2_term(quat(0,1,1,0), m, v) + m2_o2_term(quat(0,1,-1,0), m, v)
+  + m2_o2_term(quat(0,-1,1,0), m, v) + m2_o2_term(quat(0,-1,-1,0), m, v)
