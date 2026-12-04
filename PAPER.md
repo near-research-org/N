@@ -1,6 +1,6 @@
 # A Proof of the Mathematical Quasi-Theory of Everything
 
-Pedro Antonio Villanueva Juarez  
+PedroAVJ  
 Near Research  
 https://github.com/near-research-org/N
 
