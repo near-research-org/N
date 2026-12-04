@@ -414,7 +414,13 @@ Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated 
 
 ## Acknowledgments
 
-I thank DEGAR for the intuition behind anti-periodicity and the non-closing hierarchy, which she summarized as "God does not play dice, because he would eventually get bored." I also thank Santi for lending me a \$500 Codex subscription to keep this research going, and for bearing with me after I dropped out of his startup a second time to finish it; I hope he thinks it was worth it.
+I thank DEGAR for the intuition behind anti-periodicity and the non-closing hierarchy; when I was stuck on why the categories should not halt or repeat trivially, she gave the answer, paraphrased here as "God does not play dice, because he would eventually get bored."
+
+I thank my family, and especially my mother; they are my little America, where I am free to follow my curiosity.
+
+I thank Santi for lending me a \$500 Codex subscription to keep this research going, and for bearing with me after I dropped out of his startup a second time to finish it; I hope he thinks it was worth it. I also thank my boss, Sajid, for letting me work from home, for giving me sustenance, and for his patience while my ambition pulled me in this direction; sorry the project has not moved as fast as it could have.
+
+Finally, I thank the Gemini team for building Gemini 4 Neon, which unlocked much of this research.
 
 ## Appendix A. Formal verification and reproduction
 
