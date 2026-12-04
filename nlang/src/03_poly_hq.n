@@ -644,77 +644,165 @@ fn poly_grad_float(p, pt, nvars) {
   return g;
 }
 
-# --- 4. 4D Quaternionic Polynomial Algebra (`PolyHQ` = `[pw, px, py, pz]`) ---
+# --- 4. 4D Quaternionic & 8D Cayley-Dickson Octonionic Algebra (`[c0..c7]`) ---
+# Every element has 8 `Poly` components `[w, x, y, z, e4, e5, e6, e7]`.
+# Pure scalars, C, PureHQ, and 4D HQ sit in `[w, x, y, z, 0, 0, 0, 0]` (fast 4D path!),
+# while `Oct` activates all 8 components with exact non-associative Cayley-Dickson product!
 
-fn hq_make(pw, px, py, pz) { return [pw, px, py, pz]; }
-fn hq_zero() { let z = poly_zero(); return [z, z, z, z]; }
-fn hq_scalar(p) { let z = poly_zero(); return [p, z, z, z]; }
+fn hq_make8(c0, c1, c2, c3, c4, c5, c6, c7) {
+  return [c0, c1, c2, c3, c4, c5, c6, c7];
+}
+fn hq_make(pw, px, py, pz) {
+  let z = poly_zero();
+  return [pw, px, py, pz, z, z, z, z];
+}
+fn hq_zero() { let z = poly_zero(); return [z, z, z, z, z, z, z, z]; }
+fn hq_scalar(p) { let z = poly_zero(); return [p, z, z, z, z, z, z, z]; }
 fn hq_int(k) { return hq_scalar(poly_int(k)); }
-fn hq_i() { let z = poly_zero(); return [z, poly_int(1), z, z]; }
-fn hq_j() { let z = poly_zero(); return [z, z, poly_int(1), z]; }
-fn hq_k() { let z = poly_zero(); return [z, z, z, poly_int(1)]; }
+fn hq_i() { let z = poly_zero(); return [z, poly_int(1), z, z, z, z, z, z]; }
+fn hq_j() { let z = poly_zero(); return [z, z, poly_int(1), z, z, z, z, z]; }
+fn hq_k() { let z = poly_zero(); return [z, z, z, poly_int(1), z, z, z, z]; }
 
 fn hq_w(q) { return vec_get(q, 0); }
 fn hq_x(q) { return vec_get(q, 1); }
 fn hq_y(q) { return vec_get(q, 2); }
 fn hq_z(q) { return vec_get(q, 3); }
 
+fn hq_has_oct(q) {
+  return !poly_is_zero(vec_get(q, 4)) || !poly_is_zero(vec_get(q, 5)) || !poly_is_zero(vec_get(q, 6)) || !poly_is_zero(vec_get(q, 7));
+}
+
 fn hq_is_zero(q) {
-  return poly_is_zero(hq_w(q)) && poly_is_zero(hq_x(q)) && poly_is_zero(hq_y(q)) && poly_is_zero(hq_z(q));
+  let c = 0;
+  while (c < 8) {
+    if (!poly_is_zero(vec_get(q, c))) { return false; }
+    c = c + 1;
+  }
+  return true;
 }
 
 fn hq_is_scalar(q) {
-  return poly_is_zero(hq_x(q)) && poly_is_zero(hq_y(q)) && poly_is_zero(hq_z(q));
+  let c = 1;
+  while (c < 8) {
+    if (!poly_is_zero(vec_get(q, c))) { return false; }
+    c = c + 1;
+  }
+  return true;
 }
 
 fn hq_add(a, b) {
-  return [
-    poly_add(hq_w(a), hq_w(b)),
-    poly_add(hq_x(a), hq_x(b)),
-    poly_add(hq_y(a), hq_y(b)),
-    poly_add(hq_z(a), hq_z(b))
-  ];
+  let out = vec_new();
+  let c = 0;
+  while (c < 8) { vec_push(out, poly_add(vec_get(a, c), vec_get(b, c))); c = c + 1; }
+  return out;
 }
 
 fn hq_sub(a, b) {
-  return [
-    poly_sub(hq_w(a), hq_w(b)),
-    poly_sub(hq_x(a), hq_x(b)),
-    poly_sub(hq_y(a), hq_y(b)),
-    poly_sub(hq_z(a), hq_z(b))
-  ];
+  let out = vec_new();
+  let c = 0;
+  while (c < 8) { vec_push(out, poly_sub(vec_get(a, c), vec_get(b, c))); c = c + 1; }
+  return out;
 }
 
 fn hq_neg(a) {
-  return [poly_neg(hq_w(a)), poly_neg(hq_x(a)), poly_neg(hq_y(a)), poly_neg(hq_z(a))];
+  let out = vec_new();
+  let c = 0;
+  while (c < 8) { vec_push(out, poly_neg(vec_get(a, c))); c = c + 1; }
+  return out;
 }
 
 fn hq_scale_rat(r, q) {
-  return [poly_scale(r, hq_w(q)), poly_scale(r, hq_x(q)), poly_scale(r, hq_y(q)), poly_scale(r, hq_z(q))];
+  let out = vec_new();
+  let c = 0;
+  while (c < 8) { vec_push(out, poly_scale(r, vec_get(q, c))); c = c + 1; }
+  return out;
 }
 
 fn hq_conj(q) {
-  return [hq_w(q), poly_neg(hq_x(q)), poly_neg(hq_y(q)), poly_neg(hq_z(q))];
+  let out = vec_new();
+  vec_push(out, vec_get(q, 0));
+  let c = 1;
+  while (c < 8) { vec_push(out, poly_neg(vec_get(q, c))); c = c + 1; }
+  return out;
 }
 
 fn hq_re(q) { return hq_scalar(hq_w(q)); }
-fn hq_im(q) { return [poly_zero(), hq_x(q), hq_y(q), hq_z(q)]; }
+fn hq_im(q) {
+  let out = vec_clone(q);
+  vec_set(out, 0, poly_zero());
+  return out;
+}
 
-fn hq_mul(a, b) {
-  let aw = hq_w(a); let ax = hq_x(a); let ay = hq_y(a); let az = hq_z(a);
-  let bw = hq_w(b); let bx = hq_x(b); let by = hq_y(b); let bz = hq_z(b);
-  # Fast scalar shortcuts when multiplying by pure scalars!
-  if (hq_is_scalar(a)) {
-    return [poly_mul(aw, bw), poly_mul(aw, bx), poly_mul(aw, by), poly_mul(aw, bz)];
-  }
-  if (hq_is_scalar(b)) {
-    return [poly_mul(aw, bw), poly_mul(ax, bw), poly_mul(ay, bw), poly_mul(az, bw)];
-  }
+fn q4_mul_raw(aw, ax, ay, az, bw, bx, by, bz) {
   let rw = poly_sub(poly_sub(poly_sub(poly_mul(aw, bw), poly_mul(ax, bx)), poly_mul(ay, by)), poly_mul(az, bz));
   let rx = poly_sub(poly_add(poly_add(poly_mul(aw, bx), poly_mul(ax, bw)), poly_mul(ay, bz)), poly_mul(az, by));
   let ry = poly_add(poly_add(poly_sub(poly_mul(aw, by), poly_mul(ax, bz)), poly_mul(ay, bw)), poly_mul(az, bx));
   let rz = poly_add(poly_sub(poly_add(poly_mul(aw, bz), poly_mul(ax, by)), poly_mul(ay, bx)), poly_mul(az, bw));
   return [rw, rx, ry, rz];
+}
+
+fn q4_conj_vec(v4) {
+  return [vec_get(v4, 0), poly_neg(vec_get(v4, 1)), poly_neg(vec_get(v4, 2)), poly_neg(vec_get(v4, 3))];
+}
+
+fn q4_sub_vec(a4, b4) {
+  return [
+    poly_sub(vec_get(a4, 0), vec_get(b4, 0)),
+    poly_sub(vec_get(a4, 1), vec_get(b4, 1)),
+    poly_sub(vec_get(a4, 2), vec_get(b4, 2)),
+    poly_sub(vec_get(a4, 3), vec_get(b4, 3))
+  ];
+}
+
+fn q4_add_vec(a4, b4) {
+  return [
+    poly_add(vec_get(a4, 0), vec_get(b4, 0)),
+    poly_add(vec_get(a4, 1), vec_get(b4, 1)),
+    poly_add(vec_get(a4, 2), vec_get(b4, 2)),
+    poly_add(vec_get(a4, 3), vec_get(b4, 3))
+  ];
+}
+
+fn q4_mul_vec(a4, b4) {
+  return q4_mul_raw(
+    vec_get(a4, 0), vec_get(a4, 1), vec_get(a4, 2), vec_get(a4, 3),
+    vec_get(b4, 0), vec_get(b4, 1), vec_get(b4, 2), vec_get(b4, 3)
+  );
+}
+
+fn hq_mul(a, b) {
+  # Fast scalar shortcuts:
+  if (hq_is_scalar(a)) {
+    let aw = hq_w(a);
+    let out = vec_new();
+    let c = 0;
+    while (c < 8) { vec_push(out, poly_mul(aw, vec_get(b, c))); c = c + 1; }
+    return out;
+  }
+  if (hq_is_scalar(b)) {
+    let bw = hq_w(b);
+    let out = vec_new();
+    let c = 0;
+    while (c < 8) { vec_push(out, poly_mul(vec_get(a, c), bw)); c = c + 1; }
+    return out;
+  }
+  # Fast 4D quaternion path when octonion half is zero:
+  if (!hq_has_oct(a) && !hq_has_oct(b)) {
+    let r4 = q4_mul_raw(hq_w(a), hq_x(a), hq_y(a), hq_z(a), hq_w(b), hq_x(b), hq_y(b), hq_z(b));
+    return hq_make(vec_get(r4, 0), vec_get(r4, 1), vec_get(r4, 2), vec_get(r4, 3));
+  }
+  # Full 8D Non-Associative Cayley-Dickson Octonion Product:
+  #   `(p1, q1) * (p2, q2) = (p1*p2 - conj(q2)*q1,  q2*p1 + q1*conj(p2))`
+  let p1 = [vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3)];
+  let q1 = [vec_get(a, 4), vec_get(a, 5), vec_get(a, 6), vec_get(a, 7)];
+  let p2 = [vec_get(b, 0), vec_get(b, 1), vec_get(b, 2), vec_get(b, 3)];
+  let q2 = [vec_get(b, 4), vec_get(b, 5), vec_get(b, 6), vec_get(b, 7)];
+  let left4  = q4_sub_vec(q4_mul_vec(p1, p2), q4_mul_vec(q4_conj_vec(q2), q1));
+  let right4 = q4_add_vec(q4_mul_vec(q2, p1), q4_mul_vec(q1, q4_conj_vec(p2)));
+  return hq_make8(
+    vec_get(left4, 0), vec_get(left4, 1), vec_get(left4, 2), vec_get(left4, 3),
+    vec_get(right4, 0), vec_get(right4, 1), vec_get(right4, 2), vec_get(right4, 3)
+  );
 }
 
 fn hq_pow(q, e) {
@@ -731,34 +819,76 @@ fn hq_pow(q, e) {
 }
 
 fn hq_norm_sq_poly(q) {
-  return poly_add(
-    poly_add(poly_mul(hq_w(q), hq_w(q)), poly_mul(hq_x(q), hq_x(q))),
-    poly_add(poly_mul(hq_y(q), hq_y(q)), poly_mul(hq_z(q), hq_z(q)))
-  );
+  let s = poly_zero();
+  let c = 0;
+  while (c < 8) {
+    let qc = vec_get(q, c);
+    if (!poly_is_zero(qc)) {
+      s = poly_add(s, poly_mul(qc, qc));
+    }
+    c = c + 1;
+  }
+  return s;
 }
 
 fn hq_norm_sq(q) { return hq_scalar(hq_norm_sq_poly(q)); }
 
 fn hq_dot(a, b) {
-  let d = poly_add(
-    poly_add(poly_mul(hq_w(a), hq_w(b)), poly_mul(hq_x(a), hq_x(b))),
-    poly_add(poly_mul(hq_y(a), hq_y(b)), poly_mul(hq_z(a), hq_z(b)))
-  );
+  let d = poly_zero();
+  let c = 0;
+  while (c < 8) {
+    d = poly_add(d, poly_mul(vec_get(a, c), vec_get(b, c)));
+    c = c + 1;
+  }
   return hq_scalar(d);
 }
 
 fn hq_cross(a, b) {
   let ax = hq_x(a); let ay = hq_y(a); let az = hq_z(a);
   let bx = hq_x(b); let by = hq_y(b); let bz = hq_z(b);
-  return [
+  return hq_make(
     poly_zero(),
     poly_sub(poly_mul(ay, bz), poly_mul(az, by)),
     poly_sub(poly_mul(az, bx), poly_mul(ax, bz)),
     poly_sub(poly_mul(ax, by), poly_mul(ay, bx))
-  ];
+  );
 }
 
 fn hq_comm(a, b) { return hq_sub(hq_mul(a, b), hq_mul(b, a)); }
+
+# Non-associative Associator `[a, b, c] = (a * b) * c - a * (b * c)`:
+fn hq_assoc(a, b, c) {
+  return hq_sub(hq_mul(hq_mul(a, b), c), hq_mul(a, hq_mul(b, c)));
+}
+
+# 16D Cayley-Dickson Sedenion Norm-Multiplicativity Defect on `A=(a1,a2), B=(b1,b2) in O x O` (32 coords!):
+fn hq_sed_norm_diff(a1, a2, b1, b2) {
+  let s1 = hq_sub(hq_mul(a1, b1), hq_mul(hq_conj(b2), a2));
+  let s2 = hq_add(hq_mul(b2, a1), hq_mul(a2, hq_conj(b1)));
+  let norm_prod = poly_add(hq_norm_sq_poly(s1), hq_norm_sq_poly(s2));
+  let prod_norms = poly_mul(
+    poly_add(hq_norm_sq_poly(a1), hq_norm_sq_poly(a2)),
+    poly_add(hq_norm_sq_poly(b1), hq_norm_sq_poly(b2))
+  );
+  return hq_scalar(poly_sub(norm_prod, prod_norms));
+}
+
+# Chebyshev Prime Wave Operator `T_n(q)` (`T_0 = 1, T_1 = q, T_{k+1} = 2*q*T_k - T_{k-1}`):
+fn hq_cheb(n_int, q) {
+  if (n_int <= 0) { return hq_int(1); }
+  if (n_int == 1) { return q; }
+  let t_prev = hq_int(1);
+  let t_cur  = q;
+  let two_q  = hq_scale_rat(rat_int(2), q);
+  let k = 1;
+  while (k < n_int) {
+    let t_next = hq_sub(hq_mul(two_q, t_cur), t_prev);
+    t_prev = t_cur;
+    t_cur = t_next;
+    k = k + 1;
+  }
+  return t_cur;
+}
 
 fn hq_plaquette(a, b) {
   return hq_mul(hq_mul(a, b), hq_mul(hq_conj(a), hq_conj(b)));
@@ -783,9 +913,9 @@ fn hq_compass(q, v) {
     let b = vec_get(kq, 2);
     let c = vec_get(kq, 3);
     let cyc = [
-      [w, a, b, c],
-      [w, b, c, a],
-      [w, c, a, b]
+      hq_make(w, a, b, c),
+      hq_make(w, b, c, a),
+      hq_make(w, c, a, b)
     ];
     let ci = 0;
     while (ci < 3) {
@@ -808,11 +938,16 @@ fn hq_compass_eig(q) {
 
 fn hq_to_str(q, var_names) {
   if (hq_is_zero(q)) { return "0"; }
+  let unit_names = ["", "*i", "*j", "*k", "*e4", "*e5", "*e6", "*e7"];
   let parts = vec_new();
-  if (!poly_is_zero(hq_w(q))) { vec_push(parts, "(" + poly_to_str(hq_w(q), var_names) + ")"); }
-  if (!poly_is_zero(hq_x(q))) { vec_push(parts, "(" + poly_to_str(hq_x(q), var_names) + ")*i"); }
-  if (!poly_is_zero(hq_y(q))) { vec_push(parts, "(" + poly_to_str(hq_y(q), var_names) + ")*j"); }
-  if (!poly_is_zero(hq_z(q))) { vec_push(parts, "(" + poly_to_str(hq_z(q), var_names) + ")*k"); }
+  let c = 0;
+  while (c < 8) {
+    let pc = vec_get(q, c);
+    if (!poly_is_zero(pc)) {
+      vec_push(parts, "(" + poly_to_str(pc, var_names) + ")" + vec_get(unit_names, c));
+    }
+    c = c + 1;
+  }
   let out = "";
   let idx = 0;
   while (idx < vec_len(parts)) {
@@ -1026,11 +1161,14 @@ fn build_groebner_basis(orig_eqs) {
 }
 
 fn ideal_reduce_hq(q, basis, m_orig) {
-  let rw = poly_div_by_basis(hq_w(q), basis, m_orig);
-  let rx = poly_div_by_basis(hq_x(q), basis, m_orig);
-  let ry = poly_div_by_basis(hq_y(q), basis, m_orig);
-  let rz = poly_div_by_basis(hq_z(q), basis, m_orig);
-  let rem_hq = [vec_get(rw, 0), vec_get(rx, 0), vec_get(ry, 0), vec_get(rz, 0)];
-  let cofs_4 = [vec_get(rw, 1), vec_get(rx, 1), vec_get(ry, 1), vec_get(rz, 1)];
-  return [rem_hq, cofs_4];
+  let rem_hq = vec_new();
+  let cofs_8 = vec_new();
+  let c = 0;
+  while (c < 8) {
+    let rc = poly_div_by_basis(vec_get(q, c), basis, m_orig);
+    vec_push(rem_hq, vec_get(rc, 0));
+    vec_push(cofs_8, vec_get(rc, 1));
+    c = c + 1;
+  }
+  return [rem_hq, cofs_8];
 }

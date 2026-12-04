@@ -75,6 +75,13 @@ fn eval_mexpr(e, env) {
       if (fname == "dot")     { return hq_dot(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "cross")   { return hq_cross(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "comm")    { return hq_comm(vec_get(ev, 0), vec_get(ev, 1)); }
+      if (fname == "assoc")   { return hq_assoc(vec_get(ev, 0), vec_get(ev, 1), vec_get(ev, 2)); }
+      if (fname == "sed_norm_diff") { return hq_sed_norm_diff(vec_get(ev, 0), vec_get(ev, 1), vec_get(ev, 2), vec_get(ev, 3)); }
+      if (fname == "cheb") {
+        let deg_r = poly_const_rat_or_nil(hq_w(vec_get(ev, 0)));
+        let deg_i = str_to_int(rat_to_str(deg_r));
+        return hq_cheb(deg_i, vec_get(ev, 1));
+      }
       if (fname == "plaquette") { return hq_plaquette(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "compass")   { return hq_compass(vec_get(ev, 0), vec_get(ev, 1)); }
       if (fname == "compass_eig") { return hq_compass_eig(vec_get(ev, 0)); }
@@ -133,10 +140,12 @@ fn json_str_vec(v) {
 }
 
 fn push_eq_components(orig_eqs, diff_hq) {
-  if (!poly_is_zero(hq_w(diff_hq))) { vec_push(orig_eqs, hq_w(diff_hq)); }
-  if (!poly_is_zero(hq_x(diff_hq))) { vec_push(orig_eqs, hq_x(diff_hq)); }
-  if (!poly_is_zero(hq_y(diff_hq))) { vec_push(orig_eqs, hq_y(diff_hq)); }
-  if (!poly_is_zero(hq_z(diff_hq))) { vec_push(orig_eqs, hq_z(diff_hq)); }
+  let c = 0;
+  while (c < 8) {
+    let pc = vec_get(diff_hq, c);
+    if (!poly_is_zero(pc)) { vec_push(orig_eqs, pc); }
+    c = c + 1;
+  }
 }
 
 fn eval_all_spaces(top_items, json_mode) {
@@ -181,18 +190,31 @@ fn eval_all_spaces(top_items, json_mode) {
               } else if (vtype == "C") {
                 vec_push(var_names, vname + "_r");
                 vec_push(var_names, vname + "_i");
-                map_set(env, vname, [poly_var(start_idx), poly_var(start_idx + 1), poly_zero(), poly_zero()]);
+                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_zero(), poly_zero()));
               } else if (vtype == "PureHQ") {
                 vec_push(var_names, vname + "_x");
                 vec_push(var_names, vname + "_y");
                 vec_push(var_names, vname + "_z");
-                map_set(env, vname, [poly_zero(), poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2)]);
+                map_set(env, vname, hq_make(poly_zero(), poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2)));
               } else if (vtype == "HQ") {
                 vec_push(var_names, vname + "_w");
                 vec_push(var_names, vname + "_x");
                 vec_push(var_names, vname + "_y");
                 vec_push(var_names, vname + "_z");
-                map_set(env, vname, [poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)]);
+                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)));
+              } else if (vtype == "Oct") {
+                vec_push(var_names, vname + "_0");
+                vec_push(var_names, vname + "_1");
+                vec_push(var_names, vname + "_2");
+                vec_push(var_names, vname + "_3");
+                vec_push(var_names, vname + "_4");
+                vec_push(var_names, vname + "_5");
+                vec_push(var_names, vname + "_6");
+                vec_push(var_names, vname + "_7");
+                map_set(env, vname, hq_make8(
+                  poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3),
+                  poly_var(start_idx + 4), poly_var(start_idx + 5), poly_var(start_idx + 6), poly_var(start_idx + 7)
+                ));
               } else {
                 eprint("Unknown variable manifold type '" + vtype + "'");
                 exit_code(1);

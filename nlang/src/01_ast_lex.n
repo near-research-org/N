@@ -87,6 +87,7 @@ enum ProofCert {
   CertRefl,
   CertIdeal(cofactors),
   CertSOS(ideal_cofs, base_squares, hyp_terms),
+  CertArtinSOS(denom_squares, numer_squares),
   CertReflected(src_stage, dst_stage, key)
 }
 

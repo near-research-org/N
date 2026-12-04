@@ -28,9 +28,11 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 NC_BIN = os.path.join(ROOT_DIR, "nlang", "bin", "nc")
 SHOWCASE_PATH = os.path.join(ROOT_DIR, "nlang", "demos", "showcase.n")
+FRONTIER_PATH = os.path.join(ROOT_DIR, "nlang", "demos", "play_frontier.n")
 
 PRESETS = {
     "showcase": None,  # loads full showcase.n
+    "play_frontier": None,  # loads full play_frontier.n
     "su2_gauge_16d": """space SU2YangMillsPlaquette (stage 0) {
   var u1 : HQ on norm_sq(u1) == 1
   var u2 : HQ on norm_sq(u2) == 1
@@ -385,7 +387,7 @@ def build_hypertui_page(origin: str) -> dict:
                     "preset": {
                         "type": "string",
                         "description": "Preset name to load and prove.",
-                        "enum": ["showcase", "su2_gauge_16d", "hurwitz_shells_11d", "k4_mitosis_koide"],
+                        "enum": ["showcase", "play_frontier", "su2_gauge_16d", "hurwitz_shells_11d", "k4_mitosis_koide"],
                     }
                 },
                 "required": ["preset"],
@@ -452,6 +454,8 @@ class NCadHandler(BaseHTTPRequestHandler):
             p = payload.get("preset", "showcase")
             if p == "showcase" and os.path.exists(SHOWCASE_PATH):
                 STATE["spec"] = open(SHOWCASE_PATH, "r", encoding="utf-8").read()
+            elif p == "play_frontier" and os.path.exists(FRONTIER_PATH):
+                STATE["spec"] = open(FRONTIER_PATH, "r", encoding="utf-8").read()
             elif p in PRESETS and PRESETS[p]:
                 STATE["spec"] = PRESETS[p]
             STATE["last_result"] = None
