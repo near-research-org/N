@@ -1,11 +1,11 @@
 # Near's Hypothesis
 
-**Near's Hypothesis** is the empirical physical claim that the zero-axiom mathematical foundation proved in the Fundamental Theorem of N ([FTN.n](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/nlang/ftn/FTN.n)) explains the universal laws of physical reality, without editing the mathematical kernel or smuggling underived textbook constants.
+**Near's Hypothesis** is the empirical physical claim that the zero-axiom mathematical foundation proved in the Fundamental Theorem of N ([nlang/ftn/FTN.n](./nlang/ftn/FTN.n)) explains the universal laws of physical reality, without editing the mathematical kernel or smuggling underived textbook constants.
 
 ## 1. The Split Between Math (`FTN`) and Physics (Near's Hypothesis)
 
-- **Pure mathematics (`FTN`, [FTN.n](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/nlang/ftn/FTN.n)) is a proved theorem, not a hypothesis.** Its Russian-doll universe stack (`U(0) : U(1) : U(2) ...`) and 4D Hurwitz quaternion (`HQ`) continuous compass are machine-checked from zero axioms in `nc` (`235 proved, 24 probes, 0 failures`) and exportable to zero-`sorry` Lean 4.
-- **Near's Hypothesis is falsifiable physics (`nlang/toe/`, migrated from [ToE/README.md](file:///Users/pedroantoniovillanuevajuarez/.gemini/antigravity/worktrees/N/gr_cosmology_sm_parallel/ToE/README.md)).** It tests whether that exact 4D Hurwitz and stratified-universe structure reproduces replicated laboratory measurements across particles, gauge forces, quantum loops, gravity, and cosmology, using exact-rational `data`, `bound`, and `audit` checks plus falsified negative controls.
+- **Pure mathematics (`FTN`, [nlang/ftn/FTN.n](./nlang/ftn/FTN.n)) is a proved theorem, not a hypothesis.** Its Russian-doll universe stack (`U(0) : U(1) : U(2) ...`) and 4D Hurwitz quaternion (`HQ`) continuous compass are machine-checked from zero axioms in `nc` (`235 proved, 24 probes, 0 failures`) and exportable to zero-`sorry` Lean 4.
+- **Near's Hypothesis is falsifiable physics (`nlang/toe/`, migrated from [ToE/README.md](./ToE/README.md)).** It tests whether that exact 4D Hurwitz and stratified-universe structure reproduces replicated laboratory measurements across particles, gauge forces, quantum loops, gravity, and cosmology, using exact-rational `data`, `bound`, and `audit` checks plus falsified negative controls.
 
 ## 2. What FTN Already Derives Against Lab Data
 
