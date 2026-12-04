@@ -1,0 +1,592 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.8in]{geometry}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,longtable,array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\PassOptionsToPackage{obeyspaces}{url}
+\usepackage{hyperref}
+
+\definecolor{linkblue}{RGB}{18,72,138}
+\definecolor{codebg}{RGB}{246,248,250}
+\definecolor{bordergray}{RGB}{210,216,222}
+\definecolor{slate}{RGB}{85,95,108}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=linkblue,
+  citecolor=linkblue,
+  urlcolor=linkblue,
+  pdftitle={A Proof of the Mathematical Quasi-Theory of Everything: The Fundamental Theorem of N (FTN) in a Self-Hosted Prover and Zero-Axiom prelude-Only Lean 4},
+  pdfauthor={Pedro Antonio Villanueva Juarez (Near Research)}
+}
+\expandafter\def\expandafter\UrlBreaks\expandafter{\UrlBreaks\do\_\do\-\do\=\do\.\do\,\do\/\do\:}
+\setlength{\emergencystretch}{3em}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codebg},
+  frame=single,
+  rulecolor=\color{bordergray},
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  xleftmargin=0.4em,
+  xrightmargin=0.4em,
+  aboveskip=0.6em,
+  belowskip=0.6em
+}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\sym}[1]{{\small\texttt{\nolinkurl{#1}}}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\HQ}{\mathbb{H}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{slate}The Fundamental Theorem of N (\sym{FTN})}
+\rhead{\small\color{slate}Near Research}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\title{\Large\textbf{A Proof of the Mathematical Quasi-Theory of Everything:\\
+The Fundamental Theorem of N (\texttt{FTN}) in a Self-Hosted Prover\\
+and Zero-Axiom \texttt{prelude}-Only Lean 4}}
+
+\author{Pedro Antonio Villanueva Ju\'arez\\
+\small Near Research\\
+\small Repository: \url{https://github.com/near-research-org/N}}
+
+\date{\small Lean 4.34.1 (\sym{prelude}, zero axioms) \quad\textbar\quad Self-hosted \sym{nc} (\sym{stage1.c == stage2.c == stage3.c})}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+We present the Fundamental Theorem of N (\sym{FTN}), a $1{,}004$-line formalization across four source files (\sym{nlang/ftn/01_logic_topos_forcing.n}, \sym{02_omega_woodin_continuum.n}, \sym{03_continuum_spine_and_universes.n}, and \sym{FTN.n}) containing $235$ proved claims, theorems, and stage-lagged reflections together with $24$ negative soundness and boundary probes. We refer to \sym{FTN} as a Mathematical Quasi-Theory of Everything because it joins, inside one constructive formal system without axioms, six mathematical components: (i) dependent type theory with polarized Chu duality, categorical rigidity, elementary topos primitives, and syntactic forcing; (ii) internal $\omega$-completeness and an exclusive continuum dichotomy for a rule-generated family of Cantor-space paths; (iii) a two-sided 4D Hurwitz quaternionic dimension pinch from 16D sedenions, 8D octonions, and 2D complex numbers, together with zero diagonal metric deformation freedom; (iv) a continuous 4D Lyapunov flow law $dV/dt = -2\gamma \|q\|^2$ with Hopf cycle and hyperbolic saddle boundaries; (v) discrete spectral-gap bounds on $K_4$, $Q_3$, asynchronous $T_7/T_5$ fusion, and a constant-degree $q = 163$ Reingold-Vadhan-Wigderson expander tower; and (vi) a predicative cumulative universe tower $U(0) : U(1) : U(2) : U(3) : U(4)$ with strict time-staged reflection $s < t$. Physical and empirical claims (Near's Hypothesis / Quasi-Hilbert's Sixth Problem in \sym{nlang/toe/ToE.n}) are kept strictly outside this proof.
+
+Verification runs across two independent kernels. First, the self-hosted compiler and prover \sym{nc} (\sym{nlang/src/01_ast_lex.n} through \sym{08_lean_theory_export.n}, $11{,}568$ lines) reaches a bit-for-bit bootstrap fixed point (\sym{stage1.c == stage2.c == stage3.c}) and checks all $235$ proved items and $24$ negative probes in $0.10\text{ s}$. Second, \sym{nc export-lean} compiles \sym{nlang/ftn/FTN.n} deterministically into \sym{nlang/lean_out/FTN.lean} ($7{,}546$ lines), a standalone Lean 4.34.1 file starting with \sym{prelude} on line 1, with zero imports, zero \sym{Init}, zero Mathlib, zero \sym{sorry}, and zero \sym{NCadLink} stubs. Standalone Lean 4.34.1 checks all $235$ exported declarations in about $11$ to $14\text{ s}$, and \texttt{\#print axioms} reports \sym{does not depend on any axioms} on all $235$ of $235$ declarations, excluding \sym{propext}, \sym{Quot.sound}, and \sym{Classical.choice}.
+\end{abstract}
+
+\tableofcontents
+\vspace{0.5em}
+
+\section{Problem statement and structure of the formalization}
+\label{sec:intro}
+
+Formal developments usually separate dependent type theory (topos constructions, forcing, universe hierarchies) from continuous algebraic and semialgebraic geometry over division algebras (norm multiplicativity, ideal elimination, sum-of-squares positivity, Lyapunov flows). Combining them inside a standard proof assistant typically imports classical choice, propositional extensionality, quotient axioms, and real-number libraries.
+
+The Fundamental Theorem of N (\sym{FTN}) formalizes both sides in one constructive system over exact rationals ($\Q$) and 4D Hurwitz quaternions ($\HQ$) without axioms. An explicit lifting constructor connects \sym{Prop}-valued algebraic certificates to \sym{Type}-valued terms in a predicative universe stack $U(0) : U(1) : U(2) : U(3) : U(4)$, while strict stage ordering $s < t$ blocks same-stage reflection.
+
+We use the name ``Mathematical Quasi-Theory of Everything'' for the proved mathematical core \sym{nlang/ftn/FTN.n} to distinguish it from a physical Theory of Everything. Whether this mathematical structure reproduces laboratory particle physics, quantum field theory, gravity, and cosmology is a separate empirical question, formulated as Near's Hypothesis in \sym{NEARS_HYPOTHESIS.md} and tested in \sym{nlang/toe/ToE.n}. Section~\ref{sec:scope} states the boundary between what is proved unconditionally here and what remains open empirically.
+
+Table~\ref{tab:sources} lists the four source files of \sym{FTN} and their verified counts in \sym{nc} and \sym{nlang/lean_out/FTN.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Source files, block structure, proved items, and negative probes of \sym{FTN}.}
+\label{tab:sources}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{1.85in} r >{\raggedright\arraybackslash}p{1.15in} r r >{\raggedright\arraybackslash}p{1.45in} @{}}
+\toprule
+Source file (\sym{nlang/ftn/}) & Lines & Blocks & Claims/Thms & Refl. & Negative probes \\
+\midrule
+\sym{01_logic_topos_forcing.n} & 394 & 0 \sym{space}, 3 \sym{theory} & 67 & 2 & 5 (4 paradox, 1 lob) \\
+\sym{02_omega_woodin_continuum.n} & 183 & 0 \sym{space}, 2 \sym{theory} & 47 & 0 & 0 \\
+\sym{03_continuum_spine_and_universes.n} & 200 & 5 \sym{space}, 3 \sym{theory} & 54 (41+13) & 8 & 11 (4 saddle, 4 paradox, 3 lob) \\
+\sym{FTN.n} & 227 & 3 \sym{space}, 1 \sym{theory} & 37 (26+11) & 20 & 8 (3 tear, 3 saddle, 1 paradox, 1 lob) \\
+\midrule
+\textbf{Total} & \textbf{1,004} & \textbf{8 \sym{space}, 9 \sym{theory}} & \textbf{205} (67+138) & \textbf{30} & \textbf{24} (9 paradox, 5 lob, 7 saddle, 3 tear) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The sum of proved declarations is $67 + 138 + 30 = 235$. In addition, \sym{FTN.n} and \sym{03_continuum_spine_and_universes.n} import user-space algebraic definitions (Cayley-Dickson 8D octonions $\HQ \times \HQ$, 16D sedenions $\HQ^4$, and alternating polynomials \sym{alt2..alt4}) from \sym{nlang/lib/categories.n} ($115$ lines).
+
+\section{Dual-kernel verification architecture}
+\label{sec:arch}
+
+\subsection{Self-hosted compiler and prover (\texorpdfstring{\sym{nc}}{nc})}
+
+The prover \sym{nc} is written in \sym{.n} across eight source files totaling $11{,}568$ lines:
+\begin{enumerate}
+  \item \sym{01_ast_lex.n} ($329$ lines): lexer and AST definitions.
+  \item \sym{02_parser_emit.n} ($1{,}300$ lines): parser and C99 code generator.
+  \item \sym{03_poly_hq.n} ($1{,}037$ lines): exact arbitrary-precision rational arithmetic and multivariate 4D quaternionic polynomial algebra (\sym{PolyHQ}).
+  \item \sym{04_sos_cad_kernel.n} ($3{,}495$ lines): semialgebraic certificate search, independent certificate verification, and CAD tear/saddle analysis.
+  \item \sym{05_driver.n} ($882$ lines): CLI driver (\sym{compile}, \sym{check}, \sym{cad-json}, \sym{export-lean}).
+  \item \sym{06_mltt_kernel.n} ($1{,}147$ lines): bidirectional Martin-L\"of dependent type theory kernel.
+  \item \sym{07_lean_export.n} ($1{,}565$ lines): standalone \sym{prelude} Lean 4.34.1 exporter for \sym{space} blocks.
+  \item \sym{08_lean_theory_export.n} ($1{,}813$ lines): standalone \sym{prelude} Lean 4.34.1 exporter for \sym{theory} blocks and \sym{NPropLift} fusion.
+\end{enumerate}
+
+The bootstrap script \sym{nlang/bootstrap.sh} compiles these eight files in three stages:
+\begin{enumerate}
+  \item \sym{python3 nlang/stage0_boot.py} compiles \sym{nlang/src/*.n} to \sym{nlang/build/stage1.c}, and \sym{clang -O2} builds \sym{nlang/bin/nc_stage1}.
+  \item \sym{nc_stage1 compile} compiles the same eight \sym{.n} files to \sym{nlang/build/stage2.c}, and \sym{clang -O2} builds \sym{nlang/bin/nc}.
+  \item \sym{nc compile} compiles the same eight \sym{.n} files to \sym{nlang/build/stage3.c}.
+  \item \sym{cmp -s} confirms \sym{stage1.c == stage2.c == stage3.c} bit-for-bit.
+\end{enumerate}
+Because \sym{bootstrap.sh} passes \texttt{-{}-rt "\$(pwd)/nlang/runtime/n\_rt.h"}, line~1 of \sym{stage1.c}, \sym{stage2.c}, and \sym{stage3.c} contains the absolute \texttt{\#include} path to \sym{n_rt.h}. The fixed-point identity \sym{stage1.c == stage2.c == stage3.c} therefore holds bit-for-bit in every checkout directory, while the raw file SHA-256 depends on the path passed to \sym{--rt}.
+
+Inside \sym{nc}, algebraic \sym{space} claims are proved by certificate synthesis followed by independent kernel checking (\sym{kernel_verify_eq}, \sym{kernel_verify_ge}):
+\begin{itemize}
+  \item Exact polynomial identities normalize both sides in \sym{PolyHQ} (\sym{CertRefl}).
+  \item Manifold equalities modulo \sym{where} equations produce explicit polynomial cofactors (\sym{CertIdeal}).
+  \item Semialgebraic inequalities ($\mathrm{lhs} \ge \mathrm{rhs}$) synthesize exact-rational sum-of-squares certificates (\sym{CertSOS}, \sym{CertArtinSOS}) via a pipeline of Newton-filtered Gram matrices with pivoted $LDL^T$ factorization (\sym{exact_sos_poly}), Gram-nullspace Douglas-Rachford semidefinite projection (\sym{drs_proj_gram_affine}, \sym{exact_sos_gram_sdp}), and Putinar/Schm\"udgen/Artin Positivstellensatz search (\sym{exact_putinar_sdp}, \sym{prove_ge_sos}).
+  \item Negative probes (\sym{probe_tear}, \sym{probe_saddle}) run counterexample search over the constraint manifold (\sym{cad_find_min_on_manifold}, \sym{cad_analyze_tear}) and fail the build if a probe is unexpectedly provable.
+  \item Empirical suites (used in \sym{nlang/toe/ToE.n}, not needed by \sym{FTN.n}) evaluate exact-rational \sym{data}, \sym{bound}, and \sym{audit} checks.
+\end{itemize}
+
+Dependent type theory \sym{theory} blocks are checked by \sym{06_mltt_kernel.n}, which implements bidirectional type checking (\sym{t_check}, \sym{t_infer}), weak head normal form reduction (\sym{t_whnf}), $\alpha\beta\iota$ conversion (\sym{t_conv}), cumulative universe subtyping $U(i) \le U(j)$ for $i \le j$ (\sym{t_subtype}), and strict stage ordering $s < t$ for \sym{reflect}. Only total structural recursors exist (\sym{empty_elim}, \sym{unit_ind}, \sym{bool_ind}, \sym{nat_ind}, \sym{sum_ind}, \sym{eq_ind}); there is no general recursion and no axiom declaration syntax. The primitives \sym{cad_prop("Space.claim")} and \sym{cad_wit("Space.claim")} lift a previously verified \sym{space} claim into $U(0)$ of a \sym{theory} block.
+
+Running \sym{./nlang/bin/nc check nlang/ftn/FTN.n} checks all $235$ proved items and $24$ probes in $0.10\text{ s}$ real time with $0$ unexpected failures.
+
+\subsection{Pure \texorpdfstring{\sym{prelude}}{prelude}, zero-axiom Lean 4.34.1 export (\texorpdfstring{\sym{nlang/lean_out/FTN.lean}}{nlang/lean\_out/FTN.lean})}
+
+Running \sym{./nlang/bin/nc export-lean nlang/ftn/FTN.n -o nlang/lean_out/FTN.lean} emits a single self-contained Lean 4.34.1 module ($7{,}546$ lines, $1{,}415{,}958$ bytes). Re-exporting from \sym{nc} reproduces the committed \sym{nlang/lean_out/FTN.lean} byte-for-byte.
+
+Line~1 of \sym{nlang/lean_out/FTN.lean} is \sym{prelude}. Bypassing Lean's \sym{Init} library is required to achieve literal zero axioms in Lean 4.34.1: Lean's standard \sym{Init} environment declares \sym{propext}, \sym{Quot.sound}, and \sym{Classical.choice}, and standard arithmetic types (\sym{Int}, \sym{Rat}), quotient APIs, or tactics (\sym{simp}, \sym{omega}, \sym{ac_rfl}) introduce transitive dependencies on \sym{propext} and \sym{Quot.sound}. Starting with \sym{prelude} strips \sym{Init} entirely, so Lean's kernel accepts only raw inductive types, definitions, and proof terms declared in the file itself.
+
+The exported file has four layers:
+\begin{enumerate}
+  \item Raw CIC bootstrap (lines 1 to 130). Declares \sym{PUnit}, \sym{Unit}, \sym{Empty}, \sym{Eq} (with \sym{Eq.ndrec}, \sym{Eq.subst}, \sym{cast}, \sym{Eq.symm}, \sym{Eq.trans}, \sym{congrArg}, \sym{congr}, \sym{congrArg2}), \sym{HEq}, \sym{Bool}, \sym{Ordering}, \sym{True}, \sym{False}, \sym{And}, \sym{Or}, \sym{Not}, \sym{Ne}, \sym{Prod}, \sym{PProd}, \sym{PSigma}, \sym{PSum}, \sym{PNat}, and \sym{List}.
+  \item Logarithmic binary arithmetic with a proof-only unary bridge (\sym{namespace NCLean}, lines 133 to 3945). Evaluating polynomial certificates in unary Peano arithmetic (\sym{PNat}) is exponential in coefficient size. The exporter defines binary positive integers \sym{Pos} (\sym{xH}, \sym{xO}, \sym{xI}) and signed binary integers \sym{ZInt} (\sym{zero}, \sym{pos}, \sym{neg}), whose \sym{add}, \sym{sub}, \sym{mul}, and \sym{beq} run in $O(\log n)$ depth during kernel reduction. To prove the ring laws of \sym{Pos} and \sym{ZInt} without axioms, the file defines proof-only maps \sym{Pos.toNat : Pos -> PNat} and \sym{ZInt.toPair : ZInt -> Prod PNat PNat} with setoid equivalence \sym{pairEq}, proving injectivity (\sym{Pos.toNat_inj}, \sym{ZInt.eq_of_pairEq}) and homomorphisms once. The kernel never evaluates \sym{toNat} or \sym{toPair} when checking a certificate. On top of \sym{ZInt} and \sym{Pos}, the file builds exact rationals \sym{QRat}, sparse multivariate polynomials \sym{QPoly}, 4D quaternions \sym{HQ}, polynomial quaternions \sym{QPoly4}, and reified ASTs (\sym{HQExpr}, \sym{UHQExpr}, \sym{IdealExpr}).
+  \item Proof-by-reflection verifiers and staged \sym{space} proofs (lines 3475 to 5847). Six reflection theorems inside \sym{NCLean} verify continuous certificates directly by kernel reduction of decidable checkers: \sym{verify_refl_hq} and \sym{verify_refl_uhq} for exact 4D quaternionic polynomial identities (\sym{CertRefl}: $36$ claims in \sym{FTN.lean}); \sym{verify_ideal_hq} and \sym{verify_ideal_stepped} for cofactor-tracked ideal elimination modulo manifold equations (\sym{CertIdeal}: $6$ claims); \sym{verify_sos_ge} for Positivstellensatz sum-of-squares certificates checking positive rational weights, hypothesis-weighted squares, and ideal cofactors (\sym{CertSOS}: $25$ claims); and \sym{verify_artin_sos_ge} for Artin Hilbert-17th rational SOS certificates with zero-locus boundary reduction. Each proved \sym{space} claim exports a Lean \sym{theorem} in \sym{Prop} and a companion \sym{<name>_staged} term of type \sym{Staged <stage> <P>}, where \sym{Staged.reflect} requires a proof of \sym{PNat.lt s t}.
+  \item Fused MLTT layer and zero-axiom \sym{NPropLift} bridge (lines 5854 to 7546). Defines raw inductive types \sym{NEmpty}, \sym{NUnit}, \sym{NBool}, \sym{NNat}, \sym{NSum}, \sym{NSig}, \sym{NEq}, \sym{NULift}, \sym{NNatLe}, \sym{NNatLt}, \sym{NStaged}, total recursors in \sym{namespace NMLTT}, and the single bridge type:
+\end{enumerate}
+
+\begin{lstlisting}
+inductive NPropLift.{mu} (P : Prop) : Type mu where
+  | mk (proof : P) : NPropLift P
+\end{lstlisting}
+
+Every \sym{cad_prop("Space.claim")} translates to \texttt{NPropLift.\{0\} (Space.claim\_staged.prop)} and every \sym{cad_wit("Space.claim")} translates to \sym{NPropLift.mk (Space.claim_staged.proof)}. There are $0$ \sym{NCadLink} axioms or stubs, $0$ \sym{import} lines, $0$ \sym{axiom} declarations, and $0$ \sym{sorry} occurrences.
+
+Across all $235$ proved items ($36$ \sym{CertRefl} + $6$ \sym{CertIdeal} + $25$ \sym{CertSOS} + $138$ \sym{CertMLTT} + $30$ \sym{CertReflected}), standalone \sym{lean nlang/lean_out/FTN.lean} succeeds in Lean 4.34.1 (commit \sym{5045d0056413266e57c625dcd7c365b10e377c52}) in $11$ to $14\text{ s}$. Running \sym{nc export-lean nlang/ftn/FTN.n --print-axioms} followed by \sym{lean} prints $235$ lines of \sym{<Namespace>.<name> does not depend on any axioms} with $0$ non-zero axiom reports.
+
+\section{Pillar I: Constructive logic, polarized Chu duality, categorical rigidity, and syntactic forcing}
+\label{sec:pillar1}
+
+Pillar I spans \sym{nlang/ftn/01_logic_topos_forcing.n} ($394$ lines: \sym{FTN_Logic_And_Boundary}, \sym{FTN_Topos_NNO_Yoneda}, \sym{FTN_Syntactic_Forcing}) and the polarized Chu, rigidity, and Stage-0 shield theorems in \sym{FTN_Synthesis} (\sym{nlang/ftn/FTN.n}).
+
+\subsection{Identity, Lawvere fixed points, Cantor, and Russell obstructions}
+
+In \sym{FTN_Logic_And_Boundary} (Stage 0), negation is $\mathrm{Not}(P) := P \to \mathrm{Empty}$ and bi-implication is $\mathrm{Iff}(P, Q) := \mathrm{Pair}(P \to Q, Q \to P)$. Using only \sym{eq_ind}, \sym{unit_ind}, and \sym{bool_ind}, the module proves symmetry, transitivity, congruence, and transport for \sym{Eq} (\sym{eq_sym}, \sym{eq_trans}, \sym{eq_cong}, \sym{transport}), \sym{Unit} uniqueness (\sym{unit_eta}, \sym{unit_eq}, \sym{unit_ne_empty_iff}), and Boolean discrimination via large elimination \sym{BoolIsTrue : Bool -> U(0)} (\sym{btrue_ne_bfalse}, \sym{bool_neg_involution}, \sym{bool_neg_no_fixpoint}).
+
+\begin{theorem}[Lawvere fixed point, Cantor, and Russell]
+\label{thm:lawvere}
+Let $A, B : U(0)$.
+\begin{enumerate}
+  \item (\sym{FTN_Logic_And_Boundary.lawvere_fixed_point}) If $f : A \to A \to B$ is surjective onto $A \to B$ (or pointwise surjective, \sym{lawvere_fixed_point_pointwise}), then every endomorphism $g : B \to B$ has a fixed point: $\Sigma(b : B).\,\mathrm{Eq}(B, g(b), b)$.
+  \item (\sym{FTN_Logic_And_Boundary.cantor_no_surjection}, \sym{cantor_nat_no_surjection}) Taking $B = \mathrm{Bool}$ and $g = \mathrm{bool\_neg}$, no $f : A \to A \to \mathrm{Bool}$ is surjective (or pointwise surjective); in particular no $f : \mathrm{Nat} \to \mathrm{Nat} \to \mathrm{Bool}$ is surjective.
+  \item (\sym{FTN_Logic_And_Boundary.russell_no_naive_comprehension}) For any $A : U(0)$ and $\mathrm{mem} : A \to A \to U(0)$, naive comprehension $\Pi(P : A \to U(0)).\,\Sigma(r : A).\,\Pi(x : A).\,\mathrm{Iff}(\mathrm{mem}(r, x), P(x))$ implies $\mathrm{Empty}$, via \sym{prop_not_no_fixpoint}.
+\end{enumerate}
+\end{theorem}
+
+Four negative probes confirm that Stage 0 rejects $U(0) : U(0)$ (\sym{girard_flat_u0}), $U(1) : U(1)$ (\sym{girard_flat_u1}), $\mathrm{refl} : \mathrm{Eq}(\mathrm{Bool}, \mathrm{btrue}, \mathrm{bfalse})$ (\sym{false_bool_eq_refl}), and $\mathrm{tt} : \mathrm{Empty}$ (\sym{empty_inhabited_by_tt}), while verifying cumulative typing $U(0) : U(1)$, $U(1) : U(2)$, and $U(0) : U(2)$.
+
+\subsection{Polarized Chu duality and constructive completeness}
+
+In \sym{FTN_Synthesis} (Stage 4), a polarized Chu space over $\mathrm{Empty}$ is defined in $U(1)$ as
+\[
+\mathrm{Chu} := \Sigma(P : U(0)).\,\Sigma(N : U(0)).\,(P \to N \to \mathrm{Empty})
+\]
+with projections $\mathrm{CPos}(X) = P$, $\mathrm{CNeg}(X) = N$, and $\mathrm{CClash}(X) : P \to N \to \mathrm{Empty}$. The dual \sym{cperp} swaps positive and negative components and reverses the clash pairing. A Chu morphism \sym{CMor(X, Y)} pairs a forward map $f : \mathrm{CPos}(X) \to \mathrm{CPos}(Y)$ and a backward map $b : \mathrm{CNeg}(Y) \to \mathrm{CNeg}(X)$ satisfying $\mathrm{Eq}(\mathrm{Empty}, \mathrm{CClash}(Y, f(p), r), \mathrm{CClash}(X, p, b(r)))$.
+
+\begin{theorem}[Polarized Chu involution and double-negation completeness]
+\label{thm:chu}
+\begin{enumerate}
+  \item (\sym{FTN_Synthesis.chu_perp_involution}) For every $X : \mathrm{Chu}$, the equations $\mathrm{CPos}(\mathrm{cperp}(\mathrm{cperp}(X))) = \mathrm{CPos}(X)$ and $\mathrm{CNeg}(\mathrm{cperp}(\mathrm{cperp}(X))) = \mathrm{CNeg}(X)$ hold definitionally (\sym{dpair(refl, refl)}).
+  \item (\sym{FTN_Synthesis.chu_lift_bidirectional}) Every function $f : A \to B$ lifts to a Chu morphism from $(A, \neg A)$ to $(B, \neg B)$ via its contrapositive $\lambda nb.\,\lambda a.\,nb(f(a))$.
+  \item (\sym{FTN_Synthesis.no_third_witness}, \sym{polarized_dn_completeness}) For every $P : U(0)$, $\neg(\neg P \times \neg\neg P)$ and $\neg\neg(P + \neg P)$ hold constructively without classical axioms.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Elementary topos primitives, categorical rigidity, Yoneda, and Stage-0 shield}
+
+\sym{FTN_Topos_NNO_Yoneda} (Stage 1) first reflects \sym{lawvere_fixed_point} and \sym{cantor_no_surjection} from Stage 0 across $0 < 1$, and blocks same-stage reflection via \sym{probe_lob lob_same_stage_blocked}. It then defines \sym{SmallCat : U(1)} (objects and hom-sets in $U(0)$, identity, composition, left/right unit laws, and associativity).
+
+\begin{theorem}[Categorical rigidity, classifiers, NNO, and Yoneda]
+\label{thm:topos}
+\begin{enumerate}
+  \item (\sym{FTN_Topos_NNO_Yoneda.terminal_iso_unique}) Any two terminal objects $T_1, T_2$ in a \sym{SmallCat} are isomorphic via a unique isomorphism.
+  \item (\sym{FTN_Synthesis.explosion_initial_rigid}) Any two initial objects $E_1, E_2 : U(0)$ admitting maps $E_1 \to \mathrm{Empty}$ and $E_2 \to \mathrm{Empty}$ are canonically isomorphic, and every map $E_1 \to E_2$ equals the canonical one pointwise.
+  \item (\sym{FTN_Topos_NNO_Yoneda.pullback_universal}, \sym{true_bool_pullback_square}, \sym{omega_subobject_classifier_pullback}, \sym{omega_classifier_unique_iff}) Constructive $\Sigma$-pullbacks satisfy the universal property; \sym{true_arrow : Unit -> Bool} classifies decidable subobjects \sym{SubBool(B, chi)}; and $\Omega := U(0)$ with \sym{omega_true : Unit -> Omega} classifies general predicates $\mathrm{Sub}(B, P) := \Sigma(b : B).\,P(b)$ uniquely up to pointwise bi-implication.
+  \item (\sym{FTN_Topos_NNO_Yoneda.nno_universal}, \sym{lambek_nat_iso}; \sym{FTN_Synthesis.nno_unique_up_to_unique_iso}) \sym{Nat} with \sym{zero} and \sym{succ} satisfies the Natural Numbers Object universal property, satisfies Lambek's isomorphism $1 + \N \cong \N$, and any $N : U(0)$ satisfying \sym{IsNNO(N)} is uniquely isomorphic to \sym{Nat}.
+  \item (\sym{FTN_Topos_NNO_Yoneda.yoneda_lemma}, \sym{yoneda_preserves_id}, \sym{yoneda_preserves_comp}, \sym{yoneda_faithful}, \sym{yoneda_full}, \sym{yoneda_full_faithful}) For any $C : \mathrm{SmallCat}$, $A : \mathrm{CatObj}(C)$, and covariant functor $F : \mathrm{CovFunctor}(C)$, the type $\mathrm{NatTrans}(C,\allowbreak \mathrm{HomFunctor}(C, A),\allowbreak F)$ is in explicit bijection with $\mathrm{FObj}(C, F, A)$ (modulo pointwise \sym{NatEq}), and the Yoneda map into presheaves is full and faithful.
+  \item (\sym{FTN_Synthesis.stage0_consistency_shield}, \sym{stage0_nontrivial_shield}) At Stage 4, $\neg(\mathrm{Unit} \to \mathrm{Empty})$ and $\neg(\mathrm{Unit} \to \mathrm{Eq}(\mathrm{Bool}, \mathrm{btrue}, \mathrm{bfalse}))$ hold as explicit proof terms.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Double-negation logic and syntactic forcing on \texorpdfstring{\sym{SplitPoset}}{SplitPoset}}
+
+\sym{FTN_Syntactic_Forcing} (Stage 1) develops the double-negation monad $\mathrm{DN}(P) := \neg\neg P$, proving \sym{dn_inflationary}, \sym{dn_monotone}, \sym{dn_elim_on_neg}, \sym{dn_idempotent}, \sym{dn_preserves_and}, \sym{dn_lem}, \sym{dn_peirce}, \sym{dn_de_morgan}, and \sym{dn_contraposition}. It then constructs the 3-element Kripke splitting poset \sym{SplitPoset} encoded on \sym{Nat} ($\mathrm{Root} = 0$, $\mathrm{Left} = 1$, $\mathrm{Right} = 2$) with partial order \sym{SplitLe} (\sym{split_le_refl}, \sym{split_le_trans}, \sym{split_le_irrel}), atomic forcing \sym{Forces(cond, G)} holding at \sym{Left} and failing at \sym{Root} and \sym{Right}, and \sym{ForcesNot}.
+
+\begin{theorem}[Syntactic forcing independence and Yoneda embedding]
+\label{thm:forcing}
+\begin{enumerate}
+  \item (\sym{forces_mono}, \sym{forces_not_mono}, \sym{split_no_contradiction}) Atomic and negated forcing are downward monotone along \sym{SplitLe}, and no condition forces both $G$ and $\neg G$.
+  \item (\sym{left_forces_G}, \sym{right_forces_not_G}, \sym{root_forcing_independent}) \sym{Left} forces $G$, \sym{Right} forces $\neg G$, and \sym{Root} forces neither $G$ nor $\neg G$.
+  \item (\sym{split_root_dense_decides_G}, \sym{split_root_bforces_lem_G}) Every extension of \sym{Root} has a further extension deciding $G$ or $\neg G$, so \sym{Root} double-negation forces excluded middle for $G$.
+  \item (\sym{split_root_is_terminal}, \sym{split_poset_embeds_via_yoneda}) \sym{SplitPosetCat} is an instance of \sym{SmallCat} with terminal object \sym{SplitRootObj} and embeds fully and faithfully via \sym{yoneda_full_faithful}.
+\end{enumerate}
+\end{theorem}
+
+\section{Pillar II: Internal $\omega$-maximality, Shoenfield absoluteness, and constructive continuum dichotomy}
+\label{sec:pillar2}
+
+Pillar II is formalized in \sym{nlang/ftn/02_omega_woodin_continuum.n} ($183$ lines, $47$ theorems across \sym{FTN_Omega_Maximality} and \sym{FTN_Woodin_Continuum_CH}, both at Stage 0).
+
+\subsection{Constructive Peano arithmetic and internal $\omega$-maximality}
+
+\sym{FTN_Omega_Maximality} builds addition (\sym{add}), predecessor (\sym{pred}), and zero-discrimination (\sym{IsZero}) by \sym{nat_ind}, proving \sym{nat_zero_ne_succ}, \sym{nat_succ_ne_zero}, \sym{nat_succ_inj}, \sym{add_zero}, \sym{add_succ}, \sym{add_comm}, \sym{add_assoc}, and decidable equality \sym{nat_eq_dec}.
+
+It then defines an internal formula space $\mathrm{Form} : U(1) = U(0)$, standard truth $\mathrm{HoldsInN}(f) := f$, and the internal $\omega$-proof predicate $\mathrm{OmegaProof}(f) := \Pi(k : \mathrm{Nat}).\,f$. A theory $T : \mathrm{Form} \to U(0)$ is sound (\sym{TheorySound}) if $\Pi f.\,T(f) \to \mathrm{HoldsInN}(f)$, and $\omega$-complete (\sym{TheoryOmegaComplete}) if $\Pi f.\,\mathrm{HoldsInN}(f) \to T(f)$.
+
+\begin{theorem}[Internal $\omega$-rule and maximality]
+\label{thm:omega}
+\begin{enumerate}
+  \item (\sym{omega_rule}, \sym{omega_sound}, \sym{omega_complete}, \sym{omega_consistent}, \sym{omega_no_contradiction}, \sym{omega_cut}) \sym{OmegaProof} admits the infinitary $\omega$-rule $(\Pi n.\,\mathrm{OmegaProof}(P(n))) \to \mathrm{OmegaProof}(\Pi n.\,P(n))$, is sound and $\omega$-complete, is consistent ($\neg\mathrm{OmegaProof}(\mathrm{Empty})$), avoids contradiction, and is closed under cut.
+  \item (\sym{sound_theory_embeds_in_omega}, \sym{omega_no_proper_sound_extension}, \sym{omega_maximality}, \sym{omega_vs_truth_unique}) Every sound theory embeds into \sym{OmegaProof}; no sound extension of \sym{OmegaProof} is proper; any two theories that are both sound and $\omega$-complete are pointwise equivalent ($\mathrm{Iff}(T_1(f), T_2(f))$); and in particular $\mathrm{Iff}(\mathrm{OmegaProof}(f), \mathrm{HoldsInN}(f))$.
+  \item (\sym{qf_nat_eq_syntactic_dichotomy}) For all $a, b : \mathrm{Nat}$, either $\mathrm{OmegaProof}(\mathrm{Eq}(\mathrm{Nat}, a, b))$ or $\mathrm{OmegaProof}(\neg\mathrm{Eq}(\mathrm{Nat}, a, b))$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Boolean forcing, Shoenfield absoluteness, and the constructive continuum dichotomy}
+
+\sym{FTN_Woodin_Continuum_CH} represents the 3-element splitting poset directly as $\mathrm{SplitCond} := \mathrm{Sum}(\mathrm{Unit}, \mathrm{Bool})$ ($\mathrm{Root} = \mathrm{inl}(\mathrm{tt})$, $\mathrm{Left} = \mathrm{inr}(\mathrm{btrue})$, $\mathrm{Right} = \mathrm{inr}(\mathrm{bfalse})$) with preorder \sym{SplitLe}, forcing predicates $\mathrm{FPred} := \mathrm{SplitCond} \to U(0)$, double-negation Boolean forcing
+\[
+\mathrm{BForces}(p, \Phi) := \Pi(q : \mathrm{SplitCond}).\,\mathrm{SplitLe}(q, p) \to \mathrm{DN}\bigl(\Sigma(r : \mathrm{SplitCond}).\,\mathrm{SplitLe}(r, q) \times \Phi(r)\bigr),
+\]
+and universal forcing validity $\mathrm{OmegaValid}(\Phi) := \Pi(p : \mathrm{SplitCond}).\,\mathrm{BForces}(p, \Phi)$.
+
+\begin{theorem}[Forcing validity and Shoenfield absoluteness for constant predicates]
+\label{thm:shoenfield}
+\begin{enumerate}
+  \item (\sym{bforces_monotone}, \sym{bforces_lem}, \sym{omega_valid_lem}, \sym{woodin_omega_consistent}) \sym{BForces} is monotone, every $\Phi : \mathrm{FPred}$ satisfies $\mathrm{OmegaValid}(\mathrm{FOr}(\Phi, \mathrm{FNot}(\Phi)))$, and $\neg\mathrm{OmegaValid}(\mathrm{ConstPred}(\mathrm{Empty}))$.
+  \item (\sym{shoenfield_upward_absoluteness}, \sym{shoenfield_downward_absoluteness}, \sym{shoenfield_qf_exact_absoluteness}, \sym{shoenfield_extension_invariance}) For any $P : U(0)$ lifted as $\mathrm{ConstPred}(P) := \lambda\_.\,P$:
+  \[
+    P \to \mathrm{OmegaValid}(\mathrm{ConstPred}(P)), \qquad
+    \mathrm{BForces}(p, \mathrm{ConstPred}(P)) \to \mathrm{DN}(P).
+  \]
+  If $P + \neg P$ is decidable, then $\mathrm{BForces}(p, \mathrm{ConstPred}(P)) \to P$ and
+  \[
+    \mathrm{Iff}\bigl(\mathrm{BForces}(p, \mathrm{ConstPred}(P)),\; \mathrm{BForces}(q, \mathrm{ConstPred}(P))\bigr)
+  \]
+  for all $p, q : \mathrm{SplitCond}$.
+\end{enumerate}
+\end{theorem}
+
+Define Cantor-space paths $\mathrm{ZoomPath} := \mathrm{Nat} \to \mathrm{Bool}$ and two predicates on $S : \mathrm{ZoomPath} \to U(0)$:
+\begin{itemize}
+  \item $\mathrm{EnumerableTree}(S)$: there exists $\mathrm{enum} : \mathrm{Nat} \to \mathrm{ZoomPath}$ surjecting onto all $p$ with $S(p)$.
+  \item $\mathrm{PerfectMitosisKernel}(S)$: there exist $\mathrm{embed}, \mathrm{decode} : \mathrm{ZoomPath} \to \mathrm{ZoomPath}$ such that $S(\mathrm{embed}(p))$ and $\mathrm{Eq}(\mathrm{ZoomPath}, \mathrm{decode}(\mathrm{embed}(p)), p)$ for all $p$.
+\end{itemize}
+
+\begin{theorem}[Diagonal uncountability and exclusive continuum dichotomy on \sym{PhaseSubset}]
+\label{thm:continuum}
+\begin{enumerate}
+  \item (\sym{zoom_path_diag}, \sym{zoom_path_uncountable}) Every $f : \mathrm{Nat} \to \mathrm{ZoomPath}$ omits its diagonal $\mathrm{zoom\_diag}(f)(n) = \mathrm{bnot}(f(n, n))$, so \sym{ZoomPath} is not enumerable.
+  \item (\sym{perfect_kernel_injective}, \sym{dichotomy_exclusive}) Any \sym{PerfectMitosisKernel(S)} has injective \sym{embed}, and $\mathrm{EnumerableTree}(S)$ and $\mathrm{PerfectMitosisKernel}(S)$ are mutually exclusive.
+  \item (\sym{scale_phase_continuum_dichotomy}, \sym{scale_phase_exclusive_dichotomy}) Let $\mathrm{MitosisPhase} := \mathrm{Sum}(\mathrm{Nat}, \mathrm{ZoomPath})$ and $S_{ph} := \mathrm{PhaseSubset}(ph)$, with $S_{\mathrm{inl}(k)}(p) := \mathrm{Eq}(\mathrm{ZoomPath},\allowbreak p,\allowbreak \mathrm{pulse\_path}(k))$ and $S_{\mathrm{inr}(\_)}(p) := \mathrm{Unit}$. Every $ph : \mathrm{MitosisPhase}$ satisfies:
+  \begin{align*}
+    &\mathrm{EnumerableTree}(S_{ph}) + \mathrm{PerfectMitosisKernel}(S_{ph}),\\
+    &\neg\bigl(\mathrm{EnumerableTree}(S_{ph}) \times \mathrm{PerfectMitosisKernel}(S_{ph})\bigr).
+  \end{align*}
+\end{enumerate}
+\end{theorem}
+
+\begin{remark}
+Theorem~\ref{thm:continuum} is an internal constructive dichotomy proved in MLTT for the explicit rule-generated family \sym{PhaseSubset}; it does not decide the classical Continuum Hypothesis in ZFC (Section~\ref{sec:scope}).
+\end{remark}
+
+\section{Pillar III: 4D Hurwitz pinch, metric rigidity, Lyapunov flow, and discrete spectral spine}
+\label{sec:pillar3}
+
+Pillar III consists of the eight \sym{space} blocks in \sym{nlang/ftn/03_continuum_spine_and_universes.n} and \sym{nlang/ftn/FTN.n} ($67$ continuous claims, $7$ \sym{probe_saddle} refutations, and $3$ \sym{probe_tear} refutations), all verified over exact $\Q$ and 4D $\HQ$ in both \sym{nc} and \sym{FTN.lean}.
+
+\subsection{Monotone potential and arrow of time}
+
+In \sym{FTN_ArrowOfTime}, given rational potentials $\Phi_A \ge \Phi_B \ge \Phi_C$ and $\varepsilon \ge 0$, define $\mathrm{erased}_f = \Phi_A - \Phi_B$, $\mathrm{erased}_g = \Phi_B - \Phi_C$, and $\mathrm{erased}_{gf} = \Phi_A - \Phi_C$.
+
+\begin{proposition}[\sym{FTN_ArrowOfTime}]
+\label{prop:arrow}
+\begin{enumerate}
+  \item (\sym{cat_erased_nonneg}, \sym{CertSOS}) $\mathrm{erased}_f \ge 0$.
+  \item (\sym{erasure_comp_additive}, \sym{CertRefl}) $\mathrm{erased}_{gf} = \mathrm{erased}_f + \mathrm{erased}_g$.
+  \item (\sym{iso_forces_zero_erasure}, \sym{CertRefl}) $\Phi_A - \Phi_A = 0$.
+  \item (\sym{strict_erasure_blocks_inverse}, \sym{probe_saddle}) $-(1 + \varepsilon) \ge 0$ is refuted.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Two-sided 4D Hurwitz pinch, chiral 3-step compass, and metric rigidity}
+
+In \sym{FTN_RecursiveCompass_Chain} and \sym{FTN_Polarized_Continuum_Pinch}, higher Cayley-Dickson algebras are encoded in user space (\sym{nlang/lib/categories.n}) as pairs $\HQ \times \HQ$ (8D octonions with product $(a_L, a_R)(b_L, b_R) = (a_L b_L - \bar{b}_R a_R,\, b_R a_L + a_R \bar{b}_L)$) and 4-tuples $\HQ^4$ (16D sedenions). For $q = w + xi + yj + zk \in \HQ$, $\|q\|^2 = w^2 + x^2 + y^2 + z^2$, the tetrahedral $A_4$ compass operator acts on pure imaginary $v$ by \sym{compass(q, v)}, and its scalar eigenvalue is $\mathrm{compass\_eig}(q) = (4w^2 - \|q\|^2)/3$.
+
+\begin{theorem}[Two-sided 4D Hurwitz pinch and 3-step chiral ordering]
+\label{thm:pinch}
+\begin{enumerate}
+  \item (\sym{prime_norm_multiplicative}, \sym{prime_comp_associative}, \sym{CertRefl}) In 4D $\HQ$, norm multiplicativity $\|ab\|^2 = \|a\|^2 \|b\|^2$ and associativity $(ab)c = a(bc)$ hold identically.
+  \item Lower boundary at 2D (\sym{pinch_2d_chiral_dead}, \sym{CertRefl}): for $z_1, z_2, z_3 \in \C$, the 3-step real trace satisfies $\operatorname{Re}((z_1 z_2) z_3) = \operatorname{Re}((z_2 z_1) z_3)$.
+  \item 4D chiral wake-up at arity 3 (\sym{two_step_trace_symmetric}, \sym{two_step_compass_symmetric}, \sym{CertRefl}; \sym{three_step_chiral_order_alive}, \sym{arity_3_chiral_invariant_nonzero}, \sym{probe_tear}): in 4D $\HQ$, $\operatorname{Re}(ab)$ and $\mathrm{compass\_eig}(ab)$ are symmetric in $(a, b)$, whereas $\operatorname{Re}((ab)c) = \operatorname{Re}((ba)c)$ and $\operatorname{Re}(\mathrm{alt}_3) = 0$ fail. On the ascending Hurwitz prime chain $P_3 = 1 + i + j$, $P_5 = 2 + i$, $P_7 = 2 + i + j + k$, both $(P_3 P_5) P_7$ and $(P_5 P_3) P_7$ have norm $105$ (\sym{hurwitz_primes_3_5_7_norm_105}, \sym{hurwitz_primes_swapped_norm_105}), while $\mathrm{compass\_eig}((P_5 P_3) P_7) - \mathrm{compass\_eig}((P_3 P_5) P_7) = 16$ (\sym{ascending_worm_beats_swapped_compass_by_16}).
+  \item Upper boundary at 8D (\sym{pinch_8d_assoc_explode}, \sym{CertRefl}; \sym{pinch_8d_assoc_nonzero}, \sym{probe_tear}): for octonions $A = (i, 0)$, $B = (j, 0)$, $C = (0, r_8) \in \HQ \times \HQ$, the associator $(\mathrm{ocL}, \mathrm{ocR}) = (AB)C - A(BC)$ satisfies $\|\mathrm{ocL}\|^2 + \|\mathrm{ocR}\|^2 = 4\|r_8\|^2$, and $\mathrm{ocR} = 0$ is refuted.
+  \item Upper boundary at 16D (\sym{pinch_16d_norm_explode}, \sym{CertRefl}): in 16D sedenions $\HQ^4$, the explicit zero-divisor pair $X = (k, 0, j, 0)$ and $Y = (0, j, 0, -k)$ violates norm multiplicativity with $\mathrm{sed\_norm\_diff}(X, Y) = -4$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Zero diagonal metric deformation freedom, \sym{FTN_Continuous_Rigidity}]
+\label{thm:rigidity}
+Let $g_0, g_1, g_2, g_3 \ge 0$ and $\mathrm{inv}_0 \in \R$ define a diagonal quadratic form $N_g(q) = g_0 w^2 + g_1 x^2 + g_2 y^2 + g_3 z^2$ on $\HQ$ satisfying $g_0 \cdot \mathrm{inv}_0 = 1$ and norm multiplicativity on the basis $1, i, j, k$: $g_0^2 = g_0$, $g_1^2 = g_2^2 = g_3^2 = g_0$, and $g_1 g_2 = g_3$. Then:
+\begin{enumerate}
+  \item (\sym{rigid_g0_eq_1}, \sym{CertIdeal}) $g_0 = 1$.
+  \item (\sym{rigid_g1_lock}, \sym{rigid_g2_lock}, \sym{rigid_g3_lock}, \sym{CertIdeal}) $(g_k - 1)(g_k + 1) = 0$ for $k = 1, 2, 3$.
+  \item (\sym{rigid_g1_pos}, \sym{rigid_g2_pos}, \sym{rigid_g3_pos}, \sym{CertSOS}) $g_k + 1 \ge 1$ for $k = 1, 2, 3$, forcing $g_0 = g_1 = g_2 = g_3 = 1$ with zero continuous deformation parameters.
+  \item (\sym{rigid_compass_mu_exact_4_3}, \sym{CertIdeal}) The threshold relation $\frac{9}{4}\mu_k = 3$ fixes $\mu_k = \frac{4}{3}$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Continuous 4D Lyapunov trichotomy and nonlinear boundaries}
+
+In \sym{FTN_Polarized_Continuum_Pinch}, let $q \in \HQ$, $\omega \in \operatorname{Im}\HQ$, and $\gamma \ge 0$, and consider $\dot{q} = -\gamma q + \omega q$ with Lyapunov potential $V(q) = \|q\|^2$ and time derivative $\dot{V} = 2\langle q, \dot{q}\rangle$.
+
+\begin{theorem}[Continuous 4D Lyapunov split and nonlinear boundaries]
+\label{thm:lyapunov}
+\begin{enumerate}
+  \item (\sym{su2_unitary_boundary_zero}, \sym{CertRefl}) Pure-quaternion left multiplication is tangent to $S^3$: $\langle q, \omega q\rangle = 0$.
+  \item (\sym{lyapunov_4d_exact_split}, \sym{CertRefl}) Along $\dot{q} = -\gamma q + \omega q$, $\dot{V} = -2\gamma \|q\|^2$.
+  \item (\sym{lyapunov_forward_contracts_sos}, \sym{lyapunov_reverse_explodes_sos}, \sym{CertSOS}; \sym{lyapunov_reverse_fails_contraction}, \sym{probe_saddle}) At $\gamma = \frac{4}{3}$, $-\dot{V}_{\mathrm{fwd}} = \frac{8}{3}(w^2 + x^2 + y^2 + z^2) \ge 0$; reversing sign to $+\frac{4}{3}$ gives $\dot{V}_{\mathrm{rev}} \ge 0$ while $-\dot{V}_{\mathrm{rev}} \ge 0$ is refuted.
+  \item (\sym{hopf_cycle_potential_contracts_sos}, \sym{CertSOS}) For $r \in \R$ and $\mu \ge 0$, the Hopf limit-cycle radial dissipation satisfies $4r^2(r^2 - \mu)^2 \ge 0$.
+  \item (\sym{hyperbolic_saddle_not_contract}, \sym{hyperbolic_saddle_not_explode}, \sym{probe_saddle}; \sym{hyperbolic_stable_branch_sos}, \sym{hyperbolic_unstable_branch_sos}, \sym{CertSOS}) For the hyperbolic saddle $\dot{V}_{\mathrm{sad}} = 2(y^2 - x^2)$, neither $-\dot{V}_{\mathrm{sad}} \ge 0$ nor $\dot{V}_{\mathrm{sad}} \ge 0$ holds globally, while the stable ($2x^2 \ge 0$) and unstable ($2y^2 \ge 0$) branch restrictions are sums of squares.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Discrete 4D compass shells, Bochner/Lichnerowicz bounds, async $T_7/T_5$ fusion, and the $q = 163$ RVW tower}
+
+Four \sym{space} blocks in \sym{nlang/ftn/03_continuum_spine_and_universes.n} establish the discrete spectral spine:
+
+\begin{theorem}[\sym{FTN_Hurwitz_4D_Spine}]
+\label{thm:hurwitz-spine}
+For $p \in \HQ$, unit $q \in S^3$ ($\|q\|^2 = 1$), $v \in \operatorname{Im}\HQ$, $\beta \ge \frac{9}{4}$, and zero-mean unit-norm $(f_1, f_2, f_3, f_4)$ on $K_4$ ($\sum f_i = 0$, $\sum f_i^2 = 1$):
+\begin{enumerate}
+  \item (\sym{a4_shell_commutes}, \sym{CertRefl}) $\mathrm{compass}(p, \mathrm{compass}(q, v)) = \mathrm{compass}(q, \mathrm{compass}(p, v))$.
+  \item (\sym{four_axis_eig_cancellation}, \sym{four_axis_shell_cancellation}, \sym{CertRefl}) Summing over the four cyclic coordinate permutations of $q$ annihilates both $\mathrm{compass\_eig}$ and $\mathrm{compass}(q, v)$.
+  \item (\sym{s3_compass_lower_slab}, \sym{s3_compass_upper_slab}, \sym{CertSOS}) On $S^3$, $-\frac{1}{3} \le \mathrm{compass\_eig}(q) \le 1$.
+  \item (\sym{t3_compass_gap_four_thirds}, \sym{t3_hits_k4_birth_three}, \sym{CertRefl}; \sym{k4_1plus3_prime_above_9_4}, \sym{CertSOS}; \sym{k4_splits_at_beta_2}, \sym{probe_saddle}) For $q_{T_3} = i + j + k$, $\mathrm{gap}_{T_3} = \frac{4}{3}$ and $\frac{9}{4}\mathrm{gap}_{T_3} = 3$. On $K_4$, $\beta \cdot \mathrm{lap}_{K_4} \ge 9$ for all $\beta \ge \frac{9}{4}$, while $2 \cdot \mathrm{lap}_{K_4} - 9 \ge 0$ fails at $\beta = 2$.
+  \item (\sym{cubic_mitosis_laplacian_bridge}, \sym{two_prime_fusion_identity}, \sym{CertRefl})
+  \[
+    (v_A + v_B)^3 - \bigl(v_A^3 + v_B^3 + \beta (v_A + v_B)^2 w_{\mathrm{cut}}\bigr)
+    = 3 v_A v_B (v_A + v_B) - \beta (v_A + v_B)^2 w_{\mathrm{cut}},
+  \]
+  specializing at $v_A = v_B = V$ to $2 V^2 (3V - 2\beta g)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[\sym{FTN_Bochner_2Cell_Lichnerowicz}]
+\label{thm:bochner}
+\begin{enumerate}
+  \item (\sym{bochner_pair_pos}, \sym{bochner_pair_neg}, \sym{CertSOS}) For $c_{\mathrm{abs}} \ge 0$, $c_{\mathrm{abs}}(a^2 + b^2) \pm 2 c_{\mathrm{abs}} a b \ge 0$.
+  \item (\sym{k4_bochner_gap_exact_four}, \sym{CertIdeal}; \sym{k4_bochner_gap_ge_four}, \sym{CertSOS}) On $K_4$ with $\sum f_i = 0$ and $\sum f_i^2 = 1$, $\mathrm{lap}_{K_4} = 4$.
+  \item (\sym{q3_zero_mean}, \sym{CertRefl}; \sym{q3_bochner_gap_ge_two}, \sym{CertSOS}; \sym{q3_birth_threshold_three}, \sym{CertRefl}) For any zero-mean function on the $8$ vertices of the 3-cube $Q_3$ expanded in the $7$ non-constant Walsh-Hadamard modes $(c_1, \dots, c_{123})$, $\mathrm{lap}_{Q_3} - 2\|q\|^2 \ge 0$, and $\frac{9}{2}\cdot\frac{2}{3} = 3$.
+  \item (\sym{k4_prism_euler_char_six}, \sym{k4_prism_faces_decomp}, \sym{CertRefl}) For the $K_4$-prism complex, $8 - 16 + 14 = 6$ with $8 + 6 = 14$.
+  \item (\sym{lichnerowicz_gap_ge_kappa}, \sym{lichnerowicz_forces_mitosis}, \sym{CertSOS}; \sym{lichnerowicz_operator_factor}, \sym{CertRefl}) For $\kappa, d_{\mathrm{gap}}, \beta_l, d_{\mathrm{thr}} \ge 0$ with $\mu = \kappa + d_{\mathrm{gap}}$ and $\beta_l \kappa = 3 + d_{\mathrm{thr}}$, $\mu - \kappa \ge 0$, $\mu^2 - \kappa\mu = \mu(\mu - \kappa)$, and $\beta_l \mu - 3 \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Asynchronous $T_7/T_5$ fusion, \sym{FTN_Async_T7_T5_Fusion}]
+\label{thm:async}
+For $d \ge g_0 \ge 0$ and $x, y \in \R$, set $S = d(x^2 + y^2) + 2 g_0 x y$ and $C = (d x + g_0 y)(d y + g_0 x)$.
+\begin{enumerate}
+  \item (\sym{async_fusion_exact_shift}, \sym{CertRefl}; \sym{async_desync_catalyzes_nonneg}, \sym{CertSOS}; \sym{async_critical_zero_shift}, \sym{CertRefl}) $(d + g_0) S - 2 C = d(d - g_0)(x - y)^2 \ge 0$, vanishing identically at $g_0 = d$.
+  \item (\sym{k4_sync_beta_six}, \sym{k4_t7_t5_exact_2343_571}, \sym{CertRefl}; \sym{k4_t7_t5_fuses_at_five}, \sym{CertSOS}; \sym{k4_sync_splits_at_five}, \sym{probe_saddle}) At $x_7 = \frac{3}{7}$, $y_5 = \frac{1}{15}$, the asynchronous critical threshold satisfies $571 \cdot \mathrm{num}_{75} = 2343 \cdot \mathrm{den}_{75}$ ($2343/571 < 5$), so $5 \cdot \mathrm{den}_{75} - \mathrm{num}_{75} \ge 0$ fuses at $\beta = 5$, whereas the synchronous threshold $\beta_{\mathrm{sync}} = 6$ splits at $\beta = 5$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Pure-rational $q = 163$ RVW expander recurrence, \sym{FTN_RVW_163_ContinuumTower}]
+\label{thm:rvw}
+For $s_G, d_G, d_H \ge 0$, $q \ge 160$, $\beta \ge 6$, $B_{\mathrm{rad}} = s_G + d_G$, and $s_H = B_{\mathrm{rad}}^2 - d_H$:
+\begin{enumerate}
+  \item (\sym{rvw_cloud_lift_10_over_q}, \sym{rvw_fixed_point_quarter}, \sym{rvw_tower_laplacian_gap_half}, \sym{CertRefl}) $2(2(1+1)+1) = 10$, $4(\frac{1}{4})^2 = \frac{1}{4}$, and $\mu_{\mathrm{tower}} = 1 - \frac{1}{2} = \frac{1}{2}$.
+  \item (\sym{rvw_q_ge_160_bound}, \sym{rvw_q163_hss_le_sixteenth}, \sym{rvw_q163_g0_le_quarter}, \sym{rvw_tower_invariant_quarter}, \sym{CertSOS}) At $q = 163$, $s_{\mathrm{ss}, 163} = \frac{10}{163} \le \frac{1}{16}$, $(\frac{10}{163})^2 \le \frac{1}{4}$, and $4 B_{\mathrm{rad}}^2 - 2(s_G^2 + s_H) \ge 0$ holds purely over $\Q$.
+  \item (\sym{rvw_tower_mitosis_prime_beta6}, \sym{CertSOS}; \sym{rvw_tower_beta5_below_three}, \sym{probe_saddle}) $\beta \mu_{\mathrm{tower}} - 3 \ge 0$ for all $\beta \ge 6$, while $5 \mu_{\mathrm{tower}} - 3 \ge 0$ fails at $\beta = 5$.
+\end{enumerate}
+\end{theorem}
+
+\section{Stratified universe tower and master assembly}
+\label{sec:assembly}
+
+\subsection{Russian-doll universe stack (Stages 1 to 4)}
+
+\sym{03_continuum_spine_and_universes.n} and \sym{FTN.n} build a four-stage predicative reflection tower enforcing $s < t$ at every reflection:
+\begin{itemize}
+  \item Stage 1 (\sym{FTN_Universe_Tower}) certifies $U(0) : U(1)$, $U(1) : U(2)$, $U(2) : U(3)$, and \sym{russian_doll_e0_e1_e2_e3} in $U(4)$. It lifts $18$ continuous \sym{space} certificates via \sym{cad_prop}/\sym{cad_wit} into \sym{FTN_ContinuousSpine_U0 : U(0)}, packs \sym{stage1_unified_record : Stage1_ReflectedRecord} in $U(2)$, reflects five Stage-0 theorems across $0 < 1$, and rejects $U(0):U(0)$, $U(1):U(1)$, $U(2):U(2)$, and Stage-1 self-reflection.
+  \item Stage 2 (\sym{FTN_Universe_Stage2}) reflects \sym{stage1_unified_record} and \sym{stage1_ref_rvw163} across $1 < 2$, builds \sym{stage2_unified_record : Stage2_ReflectedRecord} in $U(3)$, and rejects Stage-2 self-reflection.
+  \item Stage 3 (\sym{FTN_Universe_Stage3}) reflects \sym{stage2_unified_record} across $2 < 3$, builds \sym{stage3_unified_record : Stage3_ReflectedRecord} in $U(4)$, and rejects $U(3):U(3)$ and Stage-3 self-reflection.
+  \item Stage 4 (\sym{FTN_Synthesis}) reflects $20$ theorems spanning all lower stages ($0 < 4$, $1 < 4$, $3 < 4$), defines \sym{CompassPinch_U0 : U(0)} combining five lifted continuous certificates (\sym{prime_norm_multiplicative}, \sym{ascending_worm_beats_swapped_compass_by_16}, \sym{pinch_16d_norm_explode}, \sym{pinch_8d_assoc_explode}, \sym{lyapunov_4d_exact_split}) with witness \sym{compass_pinch_witness}, defines \sym{RussianDollStack_U4 : U(5)} $= \mathrm{Pair}(U(4), \mathrm{Pair}(U(3), \mathrm{Pair}(U(2), U(1))))$ with witness \sym{ftn_russian_doll_u4}, and assembles the master theorem below.
+\end{itemize}
+
+\begin{theorem}[Fundamental Theorem of N, \sym{FTN_Synthesis.ftn_theorem}]
+\label{thm:ftn}
+In $U(5)$ (\sym{Type 5} in \sym{nlang/lean_out/FTN.lean}), there exists an explicit zero-axiom proof term
+\[
+\sym{ftn_theorem} : \mathrm{Pair}\Bigl(\sym{CompassPinch_U0},\; \mathrm{Pair}\bigl(\Pi(P : U(0)).\,\neg\neg(P + \neg P),\; \sym{RussianDollStack_U4}\bigr)\Bigr)
+\]
+constructed as \sym{dpair(compass_pinch_witness, dpair(polarized_dn_completeness, ftn_russian_doll_u4))}. At the same stage, \sym{girard_flat_u4_blocked} ($U(4) : U(4)$) and \sym{lob_stage4_self_blocked} (\sym{reflect} from Stage 4 to Stage 4) are rejected by the kernel.
+\end{theorem}
+
+\subsection{Theorem-to-symbol verification table}
+
+Table~\ref{tab:symbols} maps representative theorems from all four \sym{.n} files to their certificate kind and exported Lean 4 declaration in \sym{nlang/lean_out/FTN.lean}.
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{} >{\raggedright\arraybackslash}p{1.25in} >{\raggedright\arraybackslash}p{2.35in} >{\raggedright\arraybackslash}p{0.82in} >{\raggedright\arraybackslash}p{1.98in} @{}}
+\caption{Exact correspondence between \sym{nlang/ftn/*.n} symbols and \sym{nlang/lean_out/FTN.lean} declarations.}
+\label{tab:symbols}\\
+\toprule
+Source file & \sym{.n} Block \& Symbol & Certificate & Exported \sym{FTN.lean} Decl \\
+\midrule
+\endfirsthead
+\toprule
+Source file & \sym{.n} Block \& Symbol & Certificate & Exported \sym{FTN.lean} Decl \\
+\midrule
+\endhead
+\midrule
+\multicolumn{4}{r}{\footnotesize Continued on next page} \\
+\endfoot
+\bottomrule
+\endlastfoot
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Logic_And_Boundary.lawvere_fixed_point} & \sym{CertMLTT} ($U_1$) & \sym{def ...lawvere_fixed_point} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Logic_And_Boundary.cantor_no_surjection} & \sym{CertMLTT} ($U_1$) & \sym{def ...cantor_no_surjection} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Logic_And_Boundary.russell_no_naive_comprehension} & \sym{CertMLTT} ($U_1$) & \sym{def ...russell_no_naive_comprehension} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Topos_NNO_Yoneda.terminal_iso_unique} & \sym{CertMLTT} ($U_1$) & \sym{def ...terminal_iso_unique} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Topos_NNO_Yoneda.omega_subobject_classifier_pullback} & \sym{CertMLTT} ($U_1$) & \sym{def ...omega_subobject_classifier_pullback} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Topos_NNO_Yoneda.nno_universal} & \sym{CertMLTT} ($U_1$) & \sym{def ...nno_universal} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Topos_NNO_Yoneda.lambek_nat_iso} & \sym{CertMLTT} ($U_0$) & \sym{def ...lambek_nat_iso} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Topos_NNO_Yoneda.yoneda_full_faithful} & \sym{CertMLTT} ($U_1$) & \sym{def ...yoneda_full_faithful} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Syntactic_Forcing.dn_lem} & \sym{CertMLTT} ($U_1$) & \sym{def ...dn_lem} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Syntactic_Forcing.root_forcing_independent} & \sym{CertMLTT} ($U_0$) & \sym{def ...root_forcing_independent} \\
+\sym{01_logic_topos_forcing.n} & \sym{FTN_Syntactic_Forcing.split_poset_embeds_via_yoneda} & \sym{CertMLTT} ($U_0$) & \sym{def ...split_poset_embeds_via_yoneda} \\
+\sym{02_omega_woodin_continuum.n} & \sym{FTN_Omega_Maximality.omega_maximality} & \sym{CertMLTT} ($U_1$) & \sym{def ...omega_maximality} \\
+\sym{02_omega_woodin_continuum.n} & \sym{FTN_Omega_Maximality.omega_vs_truth_unique} & \sym{CertMLTT} ($U_1$) & \sym{def ...omega_vs_truth_unique} \\
+\sym{02_omega_woodin_continuum.n} & \sym{FTN_Woodin_Continuum_CH.omega_valid_lem} & \sym{CertMLTT} ($U_1$) & \sym{def ...omega_valid_lem} \\
+\sym{02_omega_woodin_continuum.n} & \sym{FTN_Woodin_Continuum_CH.shoenfield_extension_invariance} & \sym{CertMLTT} ($U_1$) & \sym{def ...shoenfield_extension_invariance} \\
+\sym{02_omega_woodin_continuum.n} & \sym{FTN_Woodin_Continuum_CH.dichotomy_exclusive} & \sym{CertMLTT} ($U_1$) & \sym{def ...dichotomy_exclusive} \\
+\sym{02_omega_woodin_continuum.n} & \sym{FTN_Woodin_Continuum_CH.scale_phase_exclusive_dichotomy} & \sym{CertMLTT} ($U_0$) & \sym{def ...scale_phase_exclusive_dichotomy} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_ArrowOfTime.erasure_comp_additive} & \sym{CertRefl} & \sym{theorem ...erasure_comp_additive} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Hurwitz_4D_Spine.a4_shell_commutes} & \sym{CertRefl} & \sym{theorem ...a4_shell_commutes} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation} & \sym{CertRefl} & \sym{theorem ...four_axis_shell_cancellation} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4} & \sym{CertSOS} & \sym{theorem ...k4_1plus3_prime_above_9_4} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four} & \sym{CertIdeal} & \sym{theorem ...k4_bochner_gap_exact_four} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two} & \sym{CertSOS} & \sym{theorem ...q3_bochner_gap_ge_two} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis} & \sym{CertSOS} & \sym{theorem ...lichnerowicz_forces_mitosis} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Async_T7_T5_Fusion.async_fusion_exact_shift} & \sym{CertRefl} & \sym{theorem ...async_fusion_exact_shift} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five} & \sym{CertSOS} & \sym{theorem ...k4_t7_t5_fuses_at_five} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6} & \sym{CertSOS} & \sym{theorem ...rvw_tower_mitosis_prime_beta6} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Universe_Tower.stage1_unified_record} & \sym{CertMLTT} ($U_2$) & \sym{def ...stage1_unified_record} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Universe_Stage2.stage2_unified_record} & \sym{CertMLTT} ($U_3$) & \sym{def ...stage2_unified_record} \\
+\sym{03_continuum_spine_and_universes.n} & \sym{FTN_Universe_Stage3.stage3_unified_record} & \sym{CertMLTT} ($U_4$) & \sym{def ...stage3_unified_record} \\
+\sym{FTN.n} & \sym{FTN_RecursiveCompass_Chain.prime_norm_multiplicative} & \sym{CertRefl} & \sym{theorem ...prime_norm_multiplicative} \\
+\sym{FTN.n} & \sym{FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16} & \sym{CertRefl} & \sym{theorem ...ascending_worm_beats_swapped_compass_by_16} \\
+\sym{FTN.n} & \sym{FTN_Polarized_Continuum_Pinch.pinch_2d_chiral_dead} & \sym{CertRefl} & \sym{theorem ...pinch_2d_chiral_dead} \\
+\sym{FTN.n} & \sym{FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode} & \sym{CertRefl} & \sym{theorem ...pinch_8d_assoc_explode} \\
+\sym{FTN.n} & \sym{FTN_Polarized_Continuum_Pinch.pinch_16d_norm_explode} & \sym{CertRefl} & \sym{theorem ...pinch_16d_norm_explode} \\
+\sym{FTN.n} & \sym{FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split} & \sym{CertRefl} & \sym{theorem ...lyapunov_4d_exact_split} \\
+\sym{FTN.n} & \sym{FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos} & \sym{CertSOS} & \sym{theorem ...lyapunov_forward_contracts_sos} \\
+\sym{FTN.n} & \sym{FTN_Polarized_Continuum_Pinch.hopf_cycle_potential_contracts_sos} & \sym{CertSOS} & \sym{theorem ...hopf_cycle_potential_contracts_sos} \\
+\sym{FTN.n} & \sym{FTN_Continuous_Rigidity.rigid_g0_eq_1} & \sym{CertIdeal} & \sym{theorem ...rigid_g0_eq_1} \\
+\sym{FTN.n} & \sym{FTN_Continuous_Rigidity.rigid_compass_mu_exact_4_3} & \sym{CertIdeal} & \sym{theorem ...rigid_compass_mu_exact_4_3} \\
+\sym{FTN.n} & \sym{FTN_Synthesis.chu_perp_involution} & \sym{CertMLTT} ($U_1$) & \sym{def ...chu_perp_involution} \\
+\sym{FTN.n} & \sym{FTN_Synthesis.polarized_dn_completeness} & \sym{CertMLTT} ($U_1$) & \sym{def ...polarized_dn_completeness} \\
+\sym{FTN.n} & \sym{FTN_Synthesis.explosion_initial_rigid} & \sym{CertMLTT} ($U_1$) & \sym{def ...explosion_initial_rigid} \\
+\sym{FTN.n} & \sym{FTN_Synthesis.nno_unique_up_to_unique_iso} & \sym{CertMLTT} ($U_1$) & \sym{def ...nno_unique_up_to_unique_iso} \\
+\sym{FTN.n} & \sym{FTN_Synthesis.stage0_consistency_shield} & \sym{CertMLTT} ($U_0$) & \sym{def ...stage0_consistency_shield} \\
+\sym{FTN.n} & \sym{FTN_Synthesis.ftn_theorem} & \sym{CertMLTT} ($U_5$) & \sym{def ...ftn_theorem} \\
+\end{longtable}
+\endgroup
+
+In Table~\ref{tab:symbols}, each exported Lean declaration sits inside the namespace matching its \sym{.n} block name (for example, \sym{FTN_Synthesis.ftn_theorem}), accompanied by a staged counterpart \sym{<name>_staged}.
+
+\section{Scope boundaries and non-claims}
+\label{sec:scope}
+
+\begin{enumerate}
+  \item Unconditionally proved (\sym{nlang/ftn/FTN.n} and \sym{nlang/lean_out/FTN.lean}): all $235$ declarations and $24$ negative probes in Sections~\ref{sec:arch} to \ref{sec:assembly} are proved from zero axioms in both \sym{nc} and \sym{prelude}-only Lean 4.34.1.
+  \item Empirical physics (\sym{nlang/toe/ToE.n}, \sym{NEARS_HYPOTHESIS.md}) is not proved here. The separate physics suite \sym{nlang/toe/ToE.n} checks $794$ claims and $174$ probes/audits in \sym{nc} ($1.19\text{ s}$) against laboratory measurements. Several physical frontiers remain open and can still falsify Near's Hypothesis:
+  \begin{itemize}
+    \item Higher-order quantum field theory loops, including 4-loop electron anomalous magnetic moment $a_e$ against Penning-trap measurements.
+    \item The $23$ continuous parameters of the Standard Model, including the low-energy fine-structure constant $\alpha^{-1}(0) = 137.035999206(11)$ (for which the bare $137$ and threshold-adjusted audits in \sym{ToE.n} currently report \sym{FAIL (exp)}), the $12$ fermion masses, Higgs parameters, CKM/PMNS mixing angles, and strong-CP $\theta_{\mathrm{QCD}}$.
+    \item The continuum 4D $SU(3)$ Yang-Mills mass gap and hadron spectrum. The discrete $q = 163$ RVW spectral-gap recurrence in Theorem~\ref{thm:rvw} does not prove continuum 4D Yang-Mills confinement or mass gap.
+    \item General Relativity and observational cosmology audited against replicated observations.
+  \end{itemize}
+  \item ZFC independence problems are not decided here. \sym{FTN_Woodin_Continuum_CH} proves an internal double-negation forcing calculus on the 3-element poset \sym{SplitCond}, Shoenfield absoluteness for constant predicates, and an exclusive continuum dichotomy for the explicitly parameterized family \sym{PhaseSubset} in MLTT. It does not prove or refute the Continuum Hypothesis in ZFC.
+\end{enumerate}
+
+\section{Independent reproduction}
+\label{sec:repro}
+
+All source files, the self-hosted compiler, and the exported Lean 4 module are hosted at:
+\begin{center}
+\url{https://github.com/near-research-org/N}
+\end{center}
+
+\subsection{Plain Linux or macOS (no Nix required)}
+
+Prerequisites: \sym{python3}, \sym{clang} (or \sym{cc}), and Lean 4.34.1 (\sym{elan}/\sym{lean}). Run the combined verification script \sym{./nlang/verify_ftn.sh}, or run each step directly:
+
+\begin{lstlisting}[language=bash]
+# 1. Self-hosted bootstrap fixed point (stage1.c == stage2.c == stage3.c)
+./nlang/bootstrap.sh
+
+# 2. Check all 235 FTN theorems and 24 negative probes in nc (~0.10 s)
+./nlang/bin/nc check nlang/ftn/FTN.n
+
+# 3. Verify deterministic Lean 4 export matches committed nlang/lean_out/FTN.lean
+./nlang/bin/nc export-lean nlang/ftn/FTN.n -o /tmp/FTN_check.lean
+cmp -s nlang/lean_out/FTN.lean /tmp/FTN_check.lean
+
+# 4. Type-check nlang/lean_out/FTN.lean in standalone prelude-only Lean 4.34.1 (~11-14 s)
+lean nlang/lean_out/FTN.lean
+
+# 5. Audit #print axioms on all 235 exported declarations (expect 235 zero-axiom lines)
+./nlang/bin/nc export-lean nlang/ftn/FTN.n --print-axioms -o /tmp/FTN_axioms.lean
+lean /tmp/FTN_axioms.lean
+\end{lstlisting}
+
+\subsection{Pinned Nix / NixOS}
+
+\begin{lstlisting}[language=bash]
+nix run .#verify-ftn
+nix flake check
+\end{lstlisting}
+
+\subsection{AWS NixOS EC2 verification}
+
+\begin{lstlisting}[language=bash]
+nix develop --command lean-aws up --yes
+nix develop --command lean-aws sync
+nix develop --command lean-aws verify-ftn
+nix develop --command lean-aws down --yes
+\end{lstlisting}
+
+\subsection{GitHub Actions CI}
+
+The workflow \sym{.github/workflows/verify-ftn.yml} runs the bootstrap fixed-point check, \sym{nc check nlang/ftn/FTN.n}, deterministic export comparison against \sym{nlang/lean_out/FTN.lean}, standalone Lean 4.34.1 checking, and the $235$-declaration \texttt{\#print axioms} audit on every push and pull request.
+
+\end{document}
