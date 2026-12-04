@@ -25,7 +25,49 @@ enum TopItem {
   TopFn(name, params, body),
   TopUse(path),
   TopDef(name, params, body),
-  TopSpace(name, stage_num, items)
+  TopSpace(name, stage_num, items),
+  TopTheory(name, stage_num, items)
+}
+
+# --- Constructive Dependent Type Theory (MLTT + Cumulative Universes U(0):U(1):...) ---
+enum ThItem {
+  ThDef(name, ty_term, val_term),
+  ThThm(name, ty_term, val_term),
+  ThParadox(name, ty_term, val_term),
+  ThReflect(name, src_sp, src_cl, expect_fail)
+}
+
+enum TTerm {
+  TVar(name),
+  TUniv(lvl),
+  TPi(x, dom, cod),
+  TLam(x, dom, body),
+  TApp(fn_t, arg_t),
+  TSig(x, dom, cod),
+  TDpair(fst_t, snd_t, sig_ty),
+  TFst(pair_t),
+  TSnd(pair_t),
+  TSum(lty, rty),
+  TInl(val_t, sum_ty),
+  TInr(val_t, sum_ty),
+  TSumInd(motive, scrut, lfn, rfn),
+  TEq(ty, lhs, rhs),
+  TRefl(ty, val_t),
+  TEqInd(ty, x_t, motive, base_t, y_t, pf_t),
+  TEmpty,
+  TEmptyElim(ty, e_t),
+  TUnit,
+  TTt,
+  TBool,
+  TBTrue,
+  TBFalse,
+  TBoolInd(motive, scrut, t_case, f_case),
+  TNat,
+  TZero,
+  TSucc(n_t),
+  TNatInd(motive, scrut, z_case, s_case),
+  TCadProp(key),
+  TCadWit(key)
 }
 
 enum VariantDef {
@@ -159,7 +201,8 @@ fn tokenize_n(src) {
       str_slice(src, i, i + 2) == ">=" ||
       str_slice(src, i, i + 2) == "&&" ||
       str_slice(src, i, i + 2) == "||" ||
-      str_slice(src, i, i + 2) == "=>"
+      str_slice(src, i, i + 2) == "=>" ||
+      str_slice(src, i, i + 2) == "->"
     )) {
       vec_push(toks, TkOp(str_slice(src, i, i + 2), line));
       i = i + 2;

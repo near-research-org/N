@@ -119,6 +119,8 @@ fn parse_program_all(toks) {
       vec_push(items, TopDef(dname, dparams, dbody));
     } else if (p_is(st, "KW", "space")) {
       vec_push(items, parse_space_def(st));
+    } else if (p_is_word(st, "theory")) {
+      vec_push(items, parse_theory_def(st));
     } else {
       let t = p_cur(st);
       eprint("Unexpected top-level token '" + tok_val(t) + "' at line " + int_to_str(tok_line(t)));
@@ -498,6 +500,270 @@ fn parse_space_def(st) {
     }
   }
   return TopSpace(name, stage_num, items);
+}
+
+# --- Constructive Dependent Theory Parser (`theory Name (stage k) { ... }`) ---
+fn parse_theory_def(st) {
+  p_eat_word(st);
+  let name = p_eat_word(st);
+  let stage_num = 0;
+  if (p_match(st, "OP", "(")) {
+    if (p_match_word(st, "stage")) {
+      stage_num = str_to_int(tok_val(p_eat(st, "INT", "")));
+    }
+    p_eat(st, "OP", ")");
+  }
+  p_eat(st, "OP", "{");
+  let items = vec_new();
+  while (!p_match(st, "OP", "}")) {
+    if (p_match_word(st, "let")) {
+      let dname = p_eat_word(st);
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", "=");
+      let val = parse_tterm(st);
+      p_match(st, "OP", ";");
+      vec_push(items, ThDef(dname, ty, val));
+    } else if (p_match_word(st, "thm")) {
+      let tname = p_eat_word(st);
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", "=");
+      let pf = parse_tterm(st);
+      p_match(st, "OP", ";");
+      vec_push(items, ThThm(tname, ty, pf));
+    } else if (p_match_word(st, "probe_paradox")) {
+      let pname = p_eat_word(st);
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", "=");
+      let bad = parse_tterm(st);
+      p_match(st, "OP", ";");
+      vec_push(items, ThParadox(pname, ty, bad));
+    } else if (p_is_word(st, "reflect") || p_is_word(st, "probe_lob")) {
+      let kw = p_eat_word(st);
+      let exp_fail = (kw != "reflect");
+      let rname = p_eat_word(st);
+      p_match_word(st, "from");
+      let src_sp = p_eat_word(st);
+      p_eat(st, "OP", ".");
+      let src_cl = p_eat_word(st);
+      p_match(st, "OP", ";");
+      vec_push(items, ThReflect(rname, src_sp, src_cl, exp_fail));
+    } else {
+      let t = p_cur(st);
+      eprint("Unexpected token '" + tok_val(t) + "' in theory " + name + " at line " + int_to_str(tok_line(t)));
+      exit_code(1);
+    }
+  }
+  return TopTheory(name, stage_num, items);
+}
+
+fn parse_tbinders(st) {
+  p_eat(st, "OP", "(");
+  let binds = vec_new();
+  while (!p_match(st, "OP", ")")) {
+    let bname = p_eat_word(st);
+    p_eat(st, "OP", ":");
+    let bty = parse_tterm(st);
+    vec_push(binds, [bname, bty]);
+    if (!p_match(st, "OP", ",")) {
+      p_eat(st, "OP", ")");
+      break;
+    }
+  }
+  return binds;
+}
+
+fn parse_targs(st) {
+  let args = vec_new();
+  if (!p_match(st, "OP", ")")) {
+    vec_push(args, parse_tterm(st));
+    while (p_match(st, "OP", ",")) {
+      if (p_is(st, "OP", ")")) { break; }
+      vec_push(args, parse_tterm(st));
+    }
+    p_eat(st, "OP", ")");
+  }
+  return args;
+}
+
+fn parse_tterm(st) {
+  if (p_match_word(st, "Pi")) {
+    let binds = parse_tbinders(st);
+    p_eat(st, "OP", "=>");
+    let body = parse_tterm(st);
+    let i = vec_len(binds) - 1;
+    while (i >= 0) {
+      let b = vec_get(binds, i);
+      body = TPi(vec_get(b, 0), vec_get(b, 1), body);
+      i = i - 1;
+    }
+    return body;
+  }
+  if (p_match_word(st, "lam")) {
+    let binds = parse_tbinders(st);
+    p_eat(st, "OP", "=>");
+    let body = parse_tterm(st);
+    let i = vec_len(binds) - 1;
+    while (i >= 0) {
+      let b = vec_get(binds, i);
+      body = TLam(vec_get(b, 0), vec_get(b, 1), body);
+      i = i - 1;
+    }
+    return body;
+  }
+  if (p_match_word(st, "Sig")) {
+    let binds = parse_tbinders(st);
+    p_eat(st, "OP", "=>");
+    let body = parse_tterm(st);
+    let i = vec_len(binds) - 1;
+    while (i >= 0) {
+      let b = vec_get(binds, i);
+      body = TSig(vec_get(b, 0), vec_get(b, 1), body);
+      i = i - 1;
+    }
+    return body;
+  }
+  let lhs = parse_tapp(st);
+  if (p_match(st, "OP", "->")) {
+    let rhs = parse_tterm(st);
+    return TPi("_", lhs, rhs);
+  }
+  return lhs;
+}
+
+fn parse_tapp(st) {
+  let e = parse_tatom(st);
+  while (p_match(st, "OP", "(")) {
+    let args = parse_targs(st);
+    let i = 0;
+    while (i < vec_len(args)) {
+      e = TApp(e, vec_get(args, i));
+      i = i + 1;
+    }
+  }
+  return e;
+}
+
+fn build_nat_lit(n) {
+  let acc = TZero;
+  let i = 0;
+  while (i < n) {
+    acc = TSucc(acc);
+    i = i + 1;
+  }
+  return acc;
+}
+
+fn parse_tatom(st) {
+  if (p_match(st, "OP", "(")) {
+    let inner = parse_tterm(st);
+    p_eat(st, "OP", ")");
+    return inner;
+  }
+  let t = p_cur(st);
+  let k = tok_kind(t);
+  let v = tok_val(t);
+  if (k == "IDENT" || k == "KW") {
+    p_adv(st);
+    if (v == "Empty")  { return TEmpty; }
+    if (v == "Unit")   { return TUnit; }
+    if (v == "tt")     { return TTt; }
+    if (v == "Bool")   { return TBool; }
+    if (v == "btrue")  { return TBTrue; }
+    if (v == "bfalse") { return TBFalse; }
+    if (v == "Nat")    { return TNat; }
+    if (v == "zero")   { return TZero; }
+    if (v == "U") {
+      p_eat(st, "OP", "(");
+      let lv = str_to_int(tok_val(p_eat(st, "INT", "")));
+      p_eat(st, "OP", ")");
+      return TUniv(lv);
+    }
+    if (v == "nat") {
+      p_eat(st, "OP", "(");
+      let nv = str_to_int(tok_val(p_eat(st, "INT", "")));
+      p_eat(st, "OP", ")");
+      return build_nat_lit(nv);
+    }
+    if (v == "cad_prop") {
+      p_eat(st, "OP", "(");
+      let ks = tok_val(p_eat(st, "STR", ""));
+      p_eat(st, "OP", ")");
+      return TCadProp(ks);
+    }
+    if (v == "cad_wit") {
+      p_eat(st, "OP", "(");
+      let ks = tok_val(p_eat(st, "STR", ""));
+      p_eat(st, "OP", ")");
+      return TCadWit(ks);
+    }
+    if (v == "Pair") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TSig("_", vec_get(a, 0), vec_get(a, 1));
+    }
+    if (v == "dpair") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TDpair(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2));
+    }
+    if (v == "fst") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TFst(vec_get(a, 0));
+    }
+    if (v == "snd") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TSnd(vec_get(a, 0));
+    }
+    if (v == "Sum") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TSum(vec_get(a, 0), vec_get(a, 1));
+    }
+    if (v == "inl") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TInl(vec_get(a, 0), vec_get(a, 1));
+    }
+    if (v == "inr") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TInr(vec_get(a, 0), vec_get(a, 1));
+    }
+    if (v == "sum_ind") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TSumInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3));
+    }
+    if (v == "Eq") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TEq(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2));
+    }
+    if (v == "refl") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TRefl(vec_get(a, 0), vec_get(a, 1));
+    }
+    if (v == "eq_ind") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TEqInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3), vec_get(a, 4), vec_get(a, 5));
+    }
+    if (v == "empty_elim") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TEmptyElim(vec_get(a, 0), vec_get(a, 1));
+    }
+    if (v == "bool_ind") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TBoolInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3));
+    }
+    if (v == "succ") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TSucc(vec_get(a, 0));
+    }
+    if (v == "nat_ind") {
+      p_eat(st, "OP", "("); let a = parse_targs(st);
+      return TNatInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3));
+    }
+    return TVar(v);
+  }
+  eprint("Unexpected theory term token '" + v + "' at line " + int_to_str(tok_line(t)));
+  exit_code(1);
+  return TTt;
 }
 
 fn parse_mexpr(st) { return parse_madd(st); }

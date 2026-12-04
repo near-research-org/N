@@ -198,6 +198,9 @@ fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs) {
       TopSpace(sp_name, stage_num, sp_items) => {
         vec_push(out_spaces, TopSpace(sp_name, stage_num, sp_items));
       }
+      TopTheory(th_name, stage_num, th_items) => {
+        vec_push(out_spaces, TopTheory(th_name, stage_num, th_items));
+      }
       _ => {}
     }
     idx = idx + 1;
@@ -206,7 +209,10 @@ fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs) {
 }
 
 fn eval_all_spaces(top_items, user_defs, json_mode) {
-  let proved_registry = map_new(); # "Space.claim" -> stage_int
+  let proved_registry = map_new(); # "Space.claim" or "Theory.thm" -> stage_int
+  let mltt_ctx = vec_new();
+  let mltt_defs = map_new();
+  let mltt_cnt = [0];
   let space_jsons = vec_new();
   let total_proved = 0;
   let total_probes = 0;
@@ -557,6 +563,115 @@ fn eval_all_spaces(top_items, user_defs, json_mode) {
         sj_s = sj_s + "]";
 
         vec_push(space_jsons, "{\"space\":" + json_esc(sp_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":" + json_str_vec(var_names) + ",\"vars\":" + vd_s + ",\"numEqs\":" + int_to_str(vec_len(orig_eqs)) + ",\"numGes\":" + int_to_str(vec_len(raw_ges)) + ",\"claims\":" + cj_s + ",\"sweeps\":" + sj_s + "}");
+      }
+      TopTheory(th_name, stage_num, th_items) => {
+        if (!json_mode) {
+          print("================================================================================");
+          print("THEORY " + th_name + "  [Stage " + int_to_str(stage_num) + " | MLTT + U(0):U(1):...]");
+          print("================================================================================");
+        }
+        let claim_jsons = vec_new();
+        let ii = 0;
+        while (ii < vec_len(th_items)) {
+          match (vec_get(th_items, ii)) {
+            ThDef(dname, ty_t, val_t) => {
+              let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
+              if (!vec_get(rt, 0)) {
+                unexpected_fails = unexpected_fails + 1;
+                if (!json_mode) { print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(rt, 1)); }
+              } else {
+                let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, val_t, ty_t, mltt_cnt);
+                if (!vec_get(rv, 0)) {
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!json_mode) { print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1)); }
+                } else {
+                  vec_push(mltt_ctx, [dname, ty_t]);
+                  map_set(mltt_defs, dname, val_t);
+                }
+              }
+            }
+            ThThm(tname, ty_t, pf_t) => {
+              let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
+              if (!vec_get(rt, 0)) {
+                unexpected_fails = unexpected_fails + 1;
+                if (!json_mode) { print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(rt, 1)); }
+              } else {
+                let ulvl = vec_get(rt, 1);
+                let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, pf_t, ty_t, mltt_cnt);
+                if (!vec_get(rv, 0)) {
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!json_mode) { print("  [FAIL   | MLTT-THM] " + tname + " : " + vec_get(rv, 1)); }
+                } else {
+                  vec_push(mltt_ctx, [tname, ty_t]);
+                  map_set(mltt_defs, tname, pf_t);
+                  map_set(proved_registry, th_name + "." + tname, stage_num);
+                  total_proved = total_proved + 1;
+                  let msg = "Zero-axiom MLTT proof term verified in U(" + int_to_str(ulvl) + ") (mandatory termination)";
+                  if (!json_mode) { print("  [PROVED | CertMLTT ] " + tname + " : " + msg); }
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(tname) + ",\"kind\":\"mltt\",\"status\":\"PROVED\",\"cert\":\"CertMLTT\",\"detail\":" + json_esc(msg) + "}");
+                }
+              }
+            }
+            ThParadox(pname, ty_t, bad_t) => {
+              let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
+              let rejected = false;
+              let why = "";
+              if (!vec_get(rt, 0)) {
+                rejected = true;
+                why = vec_get(rt, 1);
+              } else {
+                let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, bad_t, ty_t, mltt_cnt);
+                if (!vec_get(rv, 0)) {
+                  rejected = true;
+                  why = vec_get(rv, 1);
+                }
+              }
+              if (rejected) {
+                total_probes = total_probes + 1;
+                if (!json_mode) { print("  [PARADOX BLOCKED   ] " + pname + " : Kernel rejected (" + why + ")"); }
+                vec_push(claim_jsons, "{\"name\":" + json_esc(pname) + ",\"kind\":\"paradox\",\"status\":\"BLOCKED\",\"expected\":true,\"detail\":" + json_esc(why) + "}");
+              } else {
+                unexpected_fails = unexpected_fails + 1;
+                if (!json_mode) { print("  [FAIL   | UNSOUND  ] " + pname + " : Expected rejection, but typechecked!"); }
+              }
+            }
+            ThReflect(rname, src_sp, src_cl, exp_fail) => {
+              let key = src_sp + "." + src_cl;
+              if (!map_has(proved_registry, key)) {
+                unexpected_fails = unexpected_fails + 1;
+                if (!json_mode) { print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key); }
+              } else {
+                let src_st = map_get(proved_registry, key);
+                if (src_st >= stage_num) {
+                  let msg = "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)";
+                  if (exp_fail) {
+                    total_probes = total_probes + 1;
+                    if (!json_mode) { print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg); }
+                  } else {
+                    unexpected_fails = unexpected_fails + 1;
+                    if (!json_mode) { print("  [FAIL   | LOB      ] " + rname + " : " + msg); }
+                  }
+                } else {
+                  map_set(proved_registry, th_name + "." + rname, stage_num);
+                  total_proved = total_proved + 1;
+                  let msg = "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)";
+                  if (!json_mode) { print("  [PROVED | Reflect  ] " + rname + " : " + msg); }
+                  if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                }
+              }
+            }
+          }
+          ii = ii + 1;
+        }
+        let cj_s = "[";
+        let k = 0;
+        while (k < vec_len(claim_jsons)) {
+          if (k > 0) { cj_s = cj_s + ","; }
+          cj_s = cj_s + vec_get(claim_jsons, k);
+          k = k + 1;
+        }
+        cj_s = cj_s + "]";
+        vec_push(space_jsons, "{\"space\":" + json_esc(th_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":[],\"vars\":[],\"numEqs\":0,\"numGes\":0,\"claims\":" + cj_s + ",\"sweeps\":[]}");
       }
       _ => {}
     }
