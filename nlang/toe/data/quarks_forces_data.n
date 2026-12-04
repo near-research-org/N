@@ -1,0 +1,205 @@
+# ============================================================================
+# ToE Replicated Quarks & Fundamental Forces Dataset (Rungs 9 - 18)
+# (`nlang/toe/data/quarks_forces_data.n`)
+#
+# Native exact-rational `.n` migration of:
+#   - ToE/data/gluon_data.bend          (Rung  9: Gluon & SU(3) Color)
+#   - ToE/data/up_quark_data.bend       (Rung 10: Up Quark)
+#   - ToE/data/down_quark_data.bend     (Rung 11: Down Quark)
+#   - ToE/data/strange_quark_data.bend  (Rung 12: Strange Quark)
+#   - ToE/data/charm_quark_data.bend    (Rung 13: Charm Quark)
+#   - ToE/data/bottom_quark_data.bend   (Rung 14: Bottom Quark)
+#   - ToE/data/top_quark_data.bend      (Rung 15: Top Quark)
+#   - ToE/data/qed_data.bend            (Rung 16: QED)
+#   - ToE/data/electroweak_data.bend    (Rung 17: Unified Electroweak)
+#   - ToE/data/qcd_data.bend            (Rung 18: QCD)
+#
+# Every record stores exact rational `(value, err_total)` plus provenance
+# `[ModelFree|ModelDependent, Replicated]` with ZERO floating-point rounding.
+# ============================================================================
+
+# ----------------------------------------------------------------------------
+# Rung 9: Gluon & SU(3) Color (`ToE/data/gluon_data.bend`)
+# ----------------------------------------------------------------------------
+
+# LEP Combined 4-Jet (ALEPH/DELPHI/L3/OPAL; Kluth, Rept. Prog. Phys. 69, 1771, 2006):
+#   C_A = 2.89 +/- 0.03(stat) +/- 0.21(syst) -> 0.22
+#   C_F = 1.30 +/- 0.01(stat) +/- 0.09(syst) -> 0.10
+#   C_A / C_F = 2.22 +/- 0.16
+data obs_lep_ca                = 289 / 100   pm 22 / 100   [ModelDependent, Replicated]
+data obs_lep_cf                = 130 / 100   pm 10 / 100   [ModelDependent, Replicated]
+data obs_lep_ca_over_cf        = 222 / 100   pm 16 / 100   [ModelDependent, Replicated]
+
+# PDG 2024 Strong Coupling Running (Asymptotic Freedom):
+#   alpha_s(m_tau) - alpha_s(M_Z) = 0.194 +/- 0.015
+#   1/alpha_s(M_Z) - 1/alpha_s(m_tau) = 5.27 +/- 0.35
+data obs_pdg_alphas_drop       = 194 / 1000  pm 15 / 1000  [ModelFree, Replicated]
+data obs_pdg_inv_alphas_shift  = 527 / 100   pm 35 / 100   [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 10: Up Quark (`ToE/data/up_quark_data.bend`)
+# ----------------------------------------------------------------------------
+
+# Baumann, Gahler, Kalus & Mampe (PRD 37, 3107, 1988): free neutron charge q_n = (-0.4 +/- 1.1)e-21 e
+data  obs_baumann1988_neutron_charge     = -4 / 10^22   pm 11 / 10^22  [ModelFree, Replicated]
+# Bressi et al. (PRA 83, 052101, 2011): hydrogen atom neutrality |q_p + q_e| <= 1e-21 e
+bound obs_bressi2011_hydrogen_neutrality <= 1 / 10^21                  [ModelFree, Replicated]
+# PrimEx-II (Larin et al., Science 368, 506, 2020): [N_c*(Q_u^2 - Q_d^2)]^2 = 1.007 +/- 0.015
+data  obs_primex2020_pi0_nc_ratio        = 1007 / 1000  pm 15 / 1000   [ModelDependent, Replicated]
+# SLAC / BCDMS / NMC / HERA Callan-Gross spin-1/2 ratio: 2*x*F_1 / F_2 = 1.00 +/- 0.05
+data  obs_callan_gross_spin_half         = 1            pm 5 / 100     [ModelFree, Replicated]
+# H1 (EPJC 78, 777, 2018) / ZEUS / PDG: up-quark Z^0 couplings a_u, v_u
+data  obs_hera_au                        = 50 / 100     pm 3 / 100     [ModelDependent, Replicated]
+data  obs_hera_vu                        = 19 / 100     pm 3 / 100     [ModelDependent, Replicated]
+# PDG 2024 Delta^{++}(1232) = u_r u_g u_b electric charge: Q = 2.000 +/- 0.001
+data  obs_delta_pp_charge                = 2            pm 1 / 1000    [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 11: Down Quark (`ToE/data/down_quark_data.bend`)
+# ----------------------------------------------------------------------------
+
+# PDG 2024 Delta^-(1232) = d_r d_g d_b electric charge: Q = -1.000 +/- 0.001
+data  obs_delta_minus_charge             = -1           pm 1 / 1000    [ModelFree, Replicated]
+# H1/HERA (2018, Table 3): down-quark Z^0 couplings a_d = -0.54 +/- 0.12, v_d = -0.19 +/- 0.35
+data  obs_hera_ad                        = -54 / 100    pm 12 / 100    [ModelDependent, Replicated]
+data  obs_hera_vd                        = -19 / 100    pm 35 / 100    [ModelDependent, Replicated]
+# Qweak (Nature 557, 207, 2018): proton weak charge Q_W(p) = 0.0719 +/- 0.0045
+data  obs_qweak2018_proton_qw            = 719 / 10000  pm 45 / 10000  [ModelDependent, Replicated]
+# JLab MARATHON (PRL 128, 132003, 2022): DIS F_2^n / F_2^p (x -> 1) = 0.43 +/- 0.05
+#   3-sigma band: [0.43 - 3*0.05, 0.43 + 3*0.05] = [0.28, 0.58] inside Nachtmann [1/4, 4]
+data  obs_marathon2022_f2n_f2p_highx     = 43 / 100     pm 5 / 100     [ModelDependent, Replicated]
+bound obs_marathon2022_3sig_lo           <= 43 / 100 - 3 * (5 / 100)   [ModelDependent, Replicated]
+bound obs_marathon2022_nachtmann_hi      <= 4                          [ModelDependent, Replicated]
+# Qweak + Cs APV world fit (Nature 2018): C_{1d} = 0.3389 +/- 0.0025
+data  obs_pves2018_c1d                   = 3389 / 10000 pm 25 / 10000  [ModelDependent, Replicated]
+# Cesium-133 APV (Wood et al. Science 1997 / PDG 2024): Q_W(^{133}Cs) = -72.82 +/- 0.42
+data  obs_apv_cs133_qw                   = -7282 / 100  pm 42 / 100    [ModelDependent, Replicated]
+# Hardy & Towner (PRC 102, 045501, 2020) / PDG 2024: |V_ud| = 0.97367 +/- 0.00032
+data  obs_pdg2024_vud                    = 97367 / 100000 pm 32 / 100000 [ModelDependent, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 12: Strange Quark (`ToE/data/strange_quark_data.bend`)
+# ----------------------------------------------------------------------------
+
+# PDG 2024 Omega^-(1672) = s_r s_g s_b charge: Q = -1.000 +/- 0.001
+data obs_omega_minus_charge              = -1           pm 1 / 1000    [ModelFree, Replicated]
+# BES II (PLB 677, 239, 2009): R(2.60 GeV) = 2.218 +/- 0.091 (0.019 stat, 0.089 syst)
+data obs_bes2009_r_260gev                = 2218 / 1000  pm 91 / 1000   [ModelFree, Replicated]
+# PDG 2024 First-Row CKM Unitarity: |V_ud|^2 + |V_us|^2 = 0.9985 +/- 0.0007
+data obs_pdg2024_cabibbo_sum             = 9985 / 10000 pm 7 / 10000   [ModelDependent, Replicated]
+# PDG 2024 Rare FCNC BR(K_L -> mu^+ mu^-) = (6.84 +/- 0.11) x 10^-9
+data obs_pdg2024_kl_mumu                 = 684 / 10^11  pm 11 / 10^11  [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 13: Charm Quark (`ToE/data/charm_quark_data.bend`)
+# ----------------------------------------------------------------------------
+
+# PDG 2024 Lambda_c^+(2286) = u d c charge: Q = +1.000 +/- 0.001
+data  obs_lambda_c_charge                = 1            pm 1 / 1000    [ModelFree, Replicated]
+# Charm R-ratio step: CLEO(6.964 GeV) - BES(2.60 GeV) = 1.379 +/- 0.114
+data  obs_charm_delta_r                  = 1379 / 1000  pm 114 / 1000  [ModelFree, Replicated]
+# CLEO III (PRD 76, 072008, 2007): R(6.964 GeV) = 3.597 +/- 0.069
+data  obs_cleo2007_r_696gev              = 3597 / 1000  pm 69 / 1000   [ModelFree, Replicated]
+# LEP + SLD (Phys. Rep. 427, 257, 2006): R_c = 0.1721 +/- 0.0030, A_c = 0.670 +/- 0.027
+data  obs_lep_rc                         = 1721 / 10000 pm 30 / 10000  [ModelDependent, Replicated]
+data  obs_lep_ac                         = 670 / 1000   pm 27 / 1000   [ModelDependent, Replicated]
+# GIM rare kaon FCNC upper bound: BR(K_L -> mu^+ mu^-) <= 10^-8
+bound obs_kl_mumu_gim_bound              <= 1 / 10^8                   [ModelFree, Replicated]
+# PDG 2024 Kaon CP Violation: |epsilon_K| = (2.228 +/- 0.011) x 10^-3
+data  obs_pdg2024_epsilon_k              = 2228 / 10^6  pm 11 / 10^6   [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 14: Bottom Quark (`ToE/data/bottom_quark_data.bend`)
+# ----------------------------------------------------------------------------
+
+# PDG 2024 Lambda_b^0(5620) = u d b charge: Q = 0.000 +/- 0.001
+data obs_lambda_b_charge                 = 0            pm 1 / 1000    [ModelFree, Replicated]
+# Bottom R-ratio step: PETRA(34 GeV) - CLEO(6.964 GeV) = 0.283 +/- 0.075
+data obs_bottom_delta_r                  = 283 / 1000   pm 75 / 1000   [ModelFree, Replicated]
+# PETRA (CELLO/JADE/MARK-J/TASSO, 34 GeV): R(34 GeV) = 3.88 +/- 0.03
+data obs_petra_r_34gev                   = 388 / 100    pm 3 / 100     [ModelFree, Replicated]
+# LEP + SLD (Phys. Rep. 2006): A_b = 0.923 +/- 0.020, R_b = 0.21629 +/- 0.00066
+data obs_lep_ab                          = 923 / 1000   pm 20 / 1000   [ModelDependent, Replicated]
+data obs_lep_rb                          = 21629 / 100000 pm 66 / 100000 [ModelDependent, Replicated]
+# ATLAS + CMS Run 2 (Nature 607, 2022): kappa_b = 1.02 +/- 0.14
+data obs_lhc_kappa_b                     = 102 / 100    pm 14 / 100    [ModelDependent, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 15: Top Quark (`ToE/data/top_quark_data.bend`)
+# ----------------------------------------------------------------------------
+
+# ATLAS (JHEP 11 (2013) 031): top electric charge Q_t = 0.64 +/- 0.082
+data obs_atlas2013_top_charge            = 64 / 100     pm 82 / 1000   [ModelDependent, Replicated]
+# ATLAS + CMS (JHEP 08 (2020) 051): W helicity fractions in t -> W^+ b
+data obs_lhc2020_w_f0                    = 693 / 1000   pm 14 / 1000   [ModelDependent, Replicated]
+data obs_lhc2020_w_fl                    = 315 / 1000   pm 11 / 1000   [ModelDependent, Replicated]
+data obs_lhc2020_w_fr                    = -8 / 1000    pm 7 / 1000    [ModelDependent, Replicated]
+# PDG 2024: Top full decay width Gamma_t = 1.42 +/- 0.19 GeV
+data obs_pdg2024_gamma_t                 = 142 / 100    pm 19 / 100    [ModelDependent, Replicated]
+# ATLAS + CMS Run 2 (Nature 2022): kappa_t = 0.99 +/- 0.12
+data obs_lhc_kappa_t                     = 99 / 100     pm 12 / 100    [ModelDependent, Replicated]
+# LEP + SLD (Phys. Rep. 2006): R_b retest = 0.21629 +/- 0.00066
+data obs_lep_rb_retest                   = 21629 / 100000 pm 66 / 100000 [ModelDependent, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 16: Quantum Electrodynamics (`ToE/data/qed_data.bend`)
+# ----------------------------------------------------------------------------
+
+# Kusch & Foley (PR 74, 250, 1948): a_e = 0.00119 +/- 0.00005
+data obs_kusch1948_ae                    = 119 / 100000 pm 5 / 100000  [ModelFree, Replicated]
+# Fan, Myers, Sukra & Gabrielse (PRL 130, 071801, 2023): a_e = 0.00115965218059 +/- 1.3e-13
+data obs_fan2023_ae                      = 115965218059 / 10^14 pm 13 / 10^14 [ModelFree, Replicated]
+# OPAL (EPJC 45, 1, 2006): Bhabha QED running Delta alpha = 0.00440 +/- 0.00078
+data obs_opal2006_delta_alpha            = 440 / 100000 pm 78 / 100000 [ModelDependent, Replicated]
+# Compton (PR 21, 483, 1923): Delta lambda(180) / Delta lambda(90) = 2.00 +/- 0.03
+data obs_compton1923_ratio               = 2            pm 3 / 100     [ModelFree, Replicated]
+# NIST Spectroscopy: Hydrogen Balmer-alpha / Lyman-alpha ratio = 5.3985 +/- 0.0020
+data obs_nist_balmer_lyman_ratio         = 53985 / 10000 pm 20 / 10000 [ModelFree, Replicated]
+# Lamb & Retherford (PR 72, 241, 1947): 2S - 2P Lamb shift = 1000 +/- 100 MHz
+data obs_lamb1947_shift_mhz              = 1000         pm 100         [ModelFree, Replicated]
+# Lundeen & Pipkin (PRL 46, 232, 1981): Precision 2S - 2P Lamb shift = 1057.845 +/- 0.009 MHz
+data obs_lundeen1981_lamb_mhz            = 1057845 / 1000 pm 9 / 1000  [ModelFree, Replicated]
+# Kataoka / Vallery (2003-2009): o-Ps -> 3*gamma rate = 7.0401 +/- 0.0007 us^-1
+data obs_ops_decay_rate                  = 70401 / 10000 pm 7 / 10000  [ModelFree, Replicated]
+# Al-Ramadhan & Gidley (PRL 72, 1632, 1994): p-Ps -> 2*gamma rate = 7990.9 +/- 1.7 us^-1
+data obs_pps_decay_rate                  = 79909 / 10   pm 17 / 10     [ModelFree, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 17: Unified Electroweak Interaction (`ToE/data/electroweak_data.bend`)
+# ----------------------------------------------------------------------------
+
+# PDG 2024: BR(tau -> mu nu nu) / BR(tau -> e nu nu) = 0.9762 +/- 0.0028
+data obs_pdg2024_tau_br_ratio            = 9762 / 10000 pm 28 / 10000  [ModelFree, Replicated]
+# PDG 2024: Tau mean lifetime tau_tau = 290.3 +/- 0.5 fs
+data obs_pdg2024_tau_lifetime_fs         = 2903 / 10    pm 5 / 10      [ModelFree, Replicated]
+# PDG 2024: Sirlin mass invariant M_W^2 * (1 - M_W^2/M_Z^2) = 1441.57 +/- 1.16 GeV^2
+data obs_pdg2024_sirlin_mw_inv           = 144157 / 100 pm 116 / 100   [ModelFree, Replicated]
+# ATLAS + CMS Run 2: Higgs diphoton coupling modifier kappa_gamma = 1.01 +/- 0.06
+data obs_lhc_kappa_gamma                 = 101 / 100    pm 6 / 100     [ModelDependent, Replicated]
+# SLAC E158 (PRL 95, 081601, 2005): Low-Q^2 Moller sin^2(theta_W) = 0.2397 +/- 0.0013
+data obs_e158_s2w_lowq2                  = 2397 / 10000 pm 13 / 10000  [ModelDependent, Replicated]
+# PDG 2024 (LEP + LHC): BR(W -> hadrons) = 0.6741 +/- 0.0027
+data obs_pdg2024_w_br_had                = 6741 / 10000 pm 27 / 10000  [ModelFree, Replicated]
+# LEP (Phys. Rep. 2006): Z invisible-to-lepton ratio Gamma_inv / Gamma_ll = 5.943 +/- 0.016
+data obs_lep_z_inv_over_ll               = 5943 / 1000  pm 16 / 1000   [ModelDependent, Replicated]
+
+# ----------------------------------------------------------------------------
+# Rung 18: Quantum Chromodynamics (`ToE/data/qcd_data.bend`)
+# ----------------------------------------------------------------------------
+
+# BES II (2.60 GeV), CLEO III (6.964 GeV), PETRA (34 GeV) R-ratios
+data obs_bes_r_260                       = 2218 / 1000  pm 91 / 1000   [ModelFree, Replicated]
+data obs_cleo_r_696                      = 3597 / 1000  pm 69 / 1000   [ModelFree, Replicated]
+data obs_petra_r_34                      = 3880 / 1000  pm 30 / 1000   [ModelFree, Replicated]
+# ATLAS + CMS LHC Jets (1 TeV): alpha_s(1 TeV) = 0.090 +/- 0.009
+data obs_lhc_as_1tev                     = 90 / 1000    pm 9 / 1000    [ModelDependent, Replicated]
+# PDG 2024 Chiral GMOR Ratio (m_pi0 / m_K0)^2 = 0.0736 +/- 0.0050
+data obs_pdg_gmor_ratio                  = 736 / 10000  pm 50 / 10000  [ModelDependent, Replicated]
+# PDG 2024 Gell-Mann-Okubo Baryon Octet Ratio = 0.9926 +/- 0.0100
+data obs_pdg_gmo_octet                   = 9926 / 10000 pm 100 / 10000 [ModelFree, Replicated]
+# Athenodorou & Teper (JHEP 11 (2020) 172): Pure SU(3) YM 0^{++} glueball = 1.653 +/- 0.026 GeV
+data obs_lattice_glueball_gev            = 1653 / 1000  pm 26 / 1000   [ModelDependent, Replicated]
+# PDG 2024 Proton Mass: m_p = 938.272 +/- 0.001 MeV
+data obs_pdg_proton_mev                  = 938272 / 1000 pm 1 / 1000   [ModelFree, Replicated]
+# PDG 2024 Hadronic Tau Ratio: R_tau = 3.640 +/- 0.013
+data obs_pdg_r_tau                       = 3640 / 1000  pm 13 / 1000   [ModelFree, Replicated]
