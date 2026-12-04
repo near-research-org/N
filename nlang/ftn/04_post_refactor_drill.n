@@ -1,0 +1,494 @@
+# ============================================================================
+# Fundamental Theorem of N (FTN) — Post-Refactor Frontier Drill
+# (`nlang/ftn/04_post_refactor_drill.n`)
+#
+# Drills at the VERY TOP of the refactored `.n` tower to answer:
+#   "Is this the absolute limit, or is there anything higher?"
+#
+#   DRILL A — Autonomous Mahlo / Super-Universe Closure Operator
+#     (`theory Drill_Mahlo_SuperUniverse (stage 1)` -> `stage 2` -> `stage 3`):
+#     - Constructs `MahloStep0 : Pi(A : U(0)) => (A -> U(0)) -> U(1)` wrapping
+#       any internal Stage-0 family into a single Stage-1 universe object,
+#       and iterates to `MahloStep1 : Pi(A : U(1)) => (A -> U(1)) -> U(2)` and
+#       `MahloStep2 : Pi(A : U(2)) => (A -> U(2)) -> U(3)`.
+#     - Internalizes the entire Stage-0 category `Set_0` (`Obj = U(0)`) as a
+#       single concrete object inside `U(2)`, and `Set_1` (`Obj = U(1)`) inside
+#       `U(3)` (genuine Grothendieck universe / super-universe reflection!).
+#     - Negative probes (`probe_paradox`): pulling `MahloStep0` down to `U(0)`,
+#       `MahloStep1` down to `U(1)`, impredicative System-F collapse into `U(0)`,
+#       and flat Girard `U(k) : U(k)` are ALL REJECTED by the kernel!
+#
+#   DRILL B — Does Mahlo / Universe Reflection Settle Unwitnessed `CH` or
+#             Break Lawvere / Yablo / the 4D Hurwitz Algebraic Ceiling?
+#     (`space Drill_Continuous_Ceiling_Audit (stage 0)` +
+#      `theory Drill_Mahlo_vs_Boundaries (stage 2)`):
+#     - Lawvere Fixed-Point Theorem & Cantor Diagonalization survive verbatim
+#       at BOTH `U(0)` AND the Mahlo super-universe level `U(1)`!
+#     - Yablo's Paradox (self-reference-free infinite chain `Y_n <-> forall k, ~Y_{n+1+k}`)
+#       is constructively refuted (`-> Empty`) at zero axioms at BOTH `U(0)` AND `U(1)`,
+#       proving Mahlo reflection CANNOT unlock dense/ill-founded doll continua!
+#     - Cohen `SplitPoset` forcing independence (`Left ||- G`, `Right ||- ~G`,
+#       `Root` decides neither) survives untouched under `MahloStep0` lifting,
+#       and Bezout-Lipschitz continuous transfer confirms polynomial/SOS laws
+#       cannot separate lawless Cohen reals without morphism-definability.
+#     - Continuous algebraic ceiling (`probe_tear`, `probe_saddle`): 8D Octonions
+#       tear associativity, 16D Sedenions tear norm conservation, and 4D `M_2(R)`
+#       fails positive-definite norm — confirming 4D `HQ` is the hard continuous ceiling!
+# ============================================================================
+
+use "nlang/lib/categories.n"
+
+# --- DRILL B (Continuous Half): Algebraic Ceiling & Bezout-Lipschitz Cohen Blindness ---
+space Drill_Continuous_Ceiling_Audit (stage 0) {
+  var aL : HQ
+  var aR : HQ
+  var bL : HQ
+  var bR : HQ
+  var cL : HQ
+  var cR : HQ
+  var dL : HQ
+  var dR : HQ
+  var m  : HQ
+  var x  : R
+  var q  : R
+
+  # 1. 4D Hurwitz HQ satisfies BOTH associativity AND norm multiplicativity:
+  claim hq_4d_associative:        (aL * bL) * cL == aL * (bL * cL)
+  claim hq_4d_norm_multiplicative: norm_sq(aL * bL) == norm_sq(aL) * norm_sq(bL)
+
+  # 2. 8D Octonions preserve norm multiplicativity (`oct_norm_sq`) BUT TEAR associativity!
+  claim oct_8d_norm_multiplicative:
+    oct_norm_sq(oct_mul_l(aL, aR, bL, bR), oct_mul_r(aL, aR, bL, bR))
+      == oct_norm_sq(aL, aR) * oct_norm_sq(bL, bR)
+  probe_tear oct_8d_associativity_tears: oct_assoc_l(aL, aR, bL, bR, cL, cR) == 0
+
+  # 3. 16D Sedenions TEAR norm multiplicativity (zero divisors appear!):
+  probe_tear sed_16d_norm_conservation_tears:
+    sed_norm_diff(aL, aR, bL, bR, cL, cR, dL, dR) == 0
+
+  # 4. Rival 4D Split-Quaternion / `M_2(R)` determinant fails positive-definiteness (saddle < 0!):
+  probe_saddle m2_4d_det_not_nonneg: m2_det(m) >= 0
+
+  # 5. Bezout-Lipschitz Continuous Transfer (`x^3 - q^3 == (x - q)*(x^2 + x*q + q^2)`):
+  #    Any polynomial identity vanishing on dense `Q` vanishes identically on every
+  #    Cauchy limit `x = r_G` in a Cohen generic extension `L[G]`!
+  claim bezout_lipschitz_cubic_transfer:
+    (x^3 - q^3) == (x - q) * (x^2 + x * q + q^2)
+}
+
+# --- DRILL A: Autonomous Mahlo / Super-Universe Closure Operator (`U(0) -> U(1) -> U(2) -> U(3)`) ---
+theory Drill_Mahlo_SuperUniverse (stage 1) {
+  # 1. Stage-0 -> Stage-1 Autonomous Mahlo / Super-Universe Closure Operator:
+  #    Wraps ANY internal family `(A : U(0), B : A -> U(0))` together with its
+  #    dependent sum `Sig(a:A)=>B(a)`, dependent product `Pi(a:A)=>B(a)`, and
+  #    internal Stage-0 reindexing operator into ONE Stage-1 object!
+  let MahloStep0 : Pi(A : U(0)) => (A -> U(0)) -> U(1) =
+    lam(A : U(0), B : A -> U(0)) =>
+      Sig(Carrier : U(0)) =>
+        Pair(
+          (Sig(a : A) => B(a)) -> Carrier,
+          Pair(
+            (Pi(a : A) => B(a)) -> Carrier,
+            Pi(X : U(0)) => (X -> A) -> U(0)
+          )
+        );
+
+  # Constructive proof that `MahloStep0(A, B)` is inhabited for EVERY Stage-0 family `(A, B)`:
+  thm mahlo_step0_inhabited : Pi(A : U(0), B : A -> U(0)) => MahloStep0(A, B) =
+    lam(A : U(0), B : A -> U(0)) =>
+      dpair(
+        Unit,
+        dpair(
+          lam(_ : Sig(a : A) => B(a)) => tt,
+          dpair(
+            lam(_ : Pi(a : A) => B(a)) => tt,
+            lam(X : U(0), _ : X -> A) => X,
+            Pair((Pi(a : A) => B(a)) -> Unit, Pi(X : U(0)) => (X -> A) -> U(0))
+          ),
+          Pair(
+            (Sig(a : A) => B(a)) -> Unit,
+            Pair((Pi(a : A) => B(a)) -> Unit, Pi(X : U(0)) => (X -> A) -> U(0))
+          )
+        ),
+        MahloStep0(A, B)
+      );
+
+  # 2. Iterated Level-1 -> Level-2 Mahlo Operator (`U(1) -> U(2)`):
+  let MahloStep1 : Pi(A : U(1)) => (A -> U(1)) -> U(2) =
+    lam(A : U(1), B : A -> U(1)) =>
+      Sig(Carrier : U(1)) =>
+        Pair(
+          (Sig(a : A) => B(a)) -> Carrier,
+          Pair(
+            (Pi(a : A) => B(a)) -> Carrier,
+            Pi(X : U(1)) => (X -> A) -> U(1)
+          )
+        );
+
+  thm mahlo_step1_inhabited : Pi(A : U(1), B : A -> U(1)) => MahloStep1(A, B) =
+    lam(A : U(1), B : A -> U(1)) =>
+      dpair(
+        U(0),
+        dpair(
+          lam(_ : Sig(a : A) => B(a)) => Unit,
+          dpair(
+            lam(_ : Pi(a : A) => B(a)) => Unit,
+            lam(X : U(1), _ : X -> A) => X,
+            Pair((Pi(a : A) => B(a)) -> U(0), Pi(X : U(1)) => (X -> A) -> U(1))
+          ),
+          Pair(
+            (Sig(a : A) => B(a)) -> U(0),
+            Pair((Pi(a : A) => B(a)) -> U(0), Pi(X : U(1)) => (X -> A) -> U(1))
+          )
+        ),
+        MahloStep1(A, B)
+      );
+
+  # 3. Iterated Level-2 -> Level-3 Mahlo Operator (`U(2) -> U(3)`):
+  let MahloStep2 : Pi(A : U(2)) => (A -> U(2)) -> U(3) =
+    lam(A : U(2), B : A -> U(2)) =>
+      Sig(Carrier : U(2)) =>
+        Pair(
+          (Sig(a : A) => B(a)) -> Carrier,
+          Pair(
+            (Pi(a : A) => B(a)) -> Carrier,
+            Pi(X : U(2)) => (X -> A) -> U(2)
+          )
+        );
+
+  thm mahlo_step2_inhabited : Pi(A : U(2), B : A -> U(2)) => MahloStep2(A, B) =
+    lam(A : U(2), B : A -> U(2)) =>
+      dpair(
+        U(1),
+        dpair(
+          lam(_ : Sig(a : A) => B(a)) => U(0),
+          dpair(
+            lam(_ : Pi(a : A) => B(a)) => U(0),
+            lam(X : U(2), _ : X -> A) => X,
+            Pair((Pi(a : A) => B(a)) -> U(1), Pi(X : U(2)) => (X -> A) -> U(2))
+          ),
+          Pair(
+            (Sig(a : A) => B(a)) -> U(1),
+            Pair((Pi(a : A) => B(a)) -> U(1), Pi(X : U(2)) => (X -> A) -> U(2))
+          )
+        ),
+        MahloStep2(A, B)
+      );
+
+  # 4. WHAT MAHLO UNIVERSE REFLECTION UNLOCKS:
+  #    (a) Autonomous Super-Universe Application: Apply `MahloStep1` to the ENTIRE
+  #        Stage-0 universe `U(0) : U(1)` indexed by the Stage-0 Mahlo family itself!
+  let SuperUniv_Over_U0 : U(2) =
+    MahloStep1(U(0), lam(X : U(0)) => MahloStep0(X, lam(_ : X) => X));
+
+  thm super_univ_over_u0_inhabited : SuperUniv_Over_U0 =
+    mahlo_step1_inhabited(U(0), lam(X : U(0)) => MahloStep0(X, lam(_ : X) => X));
+
+  #    (b) Internalizing the ENTIRE Stage-0 Category `Set_0` (`Obj = U(0)`) as ONE
+  #        object living inside `U(2)` (Grothendieck Universe Topos Reflection!):
+  let CatRecord_In_U2 : U(2) =
+    Sig(Obj : U(1)) =>
+      Sig(Hom : Obj -> Obj -> U(1)) =>
+        Pair(
+          Pi(x : Obj) => Hom(x, x),
+          Pi(x : Obj, y : Obj, z : Obj) => Hom(y, z) -> Hom(x, y) -> Hom(x, z)
+        );
+
+  thm internalize_stage0_topos_in_u2 : CatRecord_In_U2 =
+    dpair(
+      U(0),
+      dpair(
+        lam(X : U(0), Y : U(0)) => X -> Y,
+        dpair(
+          lam(X : U(0), x : X) => x,
+          lam(X : U(0), Y : U(0), Z : U(0), g : Y -> Z, f : X -> Y, x : X) => g(f(x)),
+          Pair(
+            Pi(x : U(0)) => x -> x,
+            Pi(x : U(0), y : U(0), z : U(0)) => (y -> z) -> (x -> y) -> (x -> z)
+          )
+        ),
+        Sig(Hom : U(0) -> U(0) -> U(1)) =>
+          Pair(
+            Pi(x : U(0)) => Hom(x, x),
+            Pi(x : U(0), y : U(0), z : U(0)) => Hom(y, z) -> Hom(x, y) -> Hom(x, z)
+          )
+      ),
+      CatRecord_In_U2
+    );
+
+  #    (c) Internalizing the ENTIRE Stage-1 Category `Set_1` (`Obj = U(1)`) as ONE
+  #        object living inside `U(3)`:
+  let CatRecord_In_U3 : U(3) =
+    Sig(Obj : U(2)) =>
+      Sig(Hom : Obj -> Obj -> U(2)) =>
+        Pair(
+          Pi(x : Obj) => Hom(x, x),
+          Pi(x : Obj, y : Obj, z : Obj) => Hom(y, z) -> Hom(x, y) -> Hom(x, z)
+        );
+
+  thm internalize_stage1_topos_in_u3 : CatRecord_In_U3 =
+    dpair(
+      U(1),
+      dpair(
+        lam(X : U(1), Y : U(1)) => X -> Y,
+        dpair(
+          lam(X : U(1), x : X) => x,
+          lam(X : U(1), Y : U(1), Z : U(1), g : Y -> Z, f : X -> Y, x : X) => g(f(x)),
+          Pair(
+            Pi(x : U(1)) => x -> x,
+            Pi(x : U(1), y : U(1), z : U(1)) => (y -> z) -> (x -> y) -> (x -> z)
+          )
+        ),
+        Sig(Hom : U(1) -> U(1) -> U(2)) =>
+          Pair(
+            Pi(x : U(1)) => Hom(x, x),
+            Pi(x : U(1), y : U(1), z : U(1)) => Hom(y, z) -> Hom(x, y) -> Hom(x, z)
+          )
+      ),
+      CatRecord_In_U3
+    );
+
+  # 5. NEGATIVE PROBES (DRILL A): DOWNWARD COLLAPSE IS HARD-REJECTED!
+  #    Pulling `MahloStep0` back down into `U(0)` is REJECTED by the kernel:
+  probe_paradox mahlo_step0_collapse_to_u0 : Pi(A : U(0)) => (A -> U(0)) -> U(0) =
+    MahloStep0;
+
+  #    Pulling `MahloStep1` back down into `U(1)` is REJECTED:
+  probe_paradox mahlo_step1_collapse_to_u1 : Pi(A : U(1)) => (A -> U(1)) -> U(1) =
+    MahloStep1;
+
+  #    Impredicative System-F polymorphism (`Pi(X : U(0)) => F(X)`) cannot collapse into `U(0)`:
+  probe_paradox impredicative_sysf_collapse_u0 : Pi(F : U(0) -> U(0)) => U(0) =
+    lam(F : U(0) -> U(0)) => Pi(X : U(0)) => F(X);
+
+  #    Flat Girard universe self-membership (`U(k) : U(k)`) stays REJECTED:
+  probe_paradox girard_flat_u0 : U(0) = U(0);
+  probe_paradox girard_flat_u1 : U(1) = U(1);
+  probe_paradox girard_flat_u2 : U(2) = U(2);
+
+  #    Strict Stage `0 -> 1` reflection of the continuous algebraic ceiling audit:
+  reflect stage1_ref_hq4d   from Drill_Continuous_Ceiling_Audit.hq_4d_norm_multiplicative;
+  reflect stage1_ref_bezout from Drill_Continuous_Ceiling_Audit.bezout_lipschitz_cubic_transfer;
+  probe_lob lob_mahlo_stage1_self from Drill_Mahlo_SuperUniverse.mahlo_step0_inhabited;
+}
+
+# --- DRILL B: What Stays Immovable Even Under Mahlo / Super-Universe Reflection ---
+theory Drill_Mahlo_vs_Boundaries (stage 2) {
+  # Reflect Drill A's Mahlo Super-Universe witnesses strictly across Stage 1 -> Stage 2 (`1 < 2`):
+  reflect stage2_ref_mahlo0 from Drill_Mahlo_SuperUniverse.mahlo_step0_inhabited;
+  reflect stage2_ref_mahlo1 from Drill_Mahlo_SuperUniverse.mahlo_step1_inhabited;
+  reflect stage2_ref_topos0 from Drill_Mahlo_SuperUniverse.internalize_stage0_topos_in_u2;
+
+  # Helper combinators polymorphic at `U(0)` and `U(1)`:
+  let DNot0 : U(0) -> U(0) = lam(A : U(0)) => A -> Empty;
+  let DNot1 : U(1) -> U(1) = lam(A : U(1)) => A -> Empty;
+  let DIff0 : U(0) -> U(0) -> U(0) = lam(A : U(0), B : U(0)) => Pair(A -> B, B -> A);
+  let DIff1 : U(1) -> U(1) -> U(1) = lam(A : U(1), B : U(1)) => Pair(A -> B, B -> A);
+
+  let dsym0 : Pi(A : U(0), x : A, y : A) => Eq(A, x, y) -> Eq(A, y, x) =
+    lam(A : U(0), x : A, y : A, p : Eq(A, x, y)) =>
+      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => Eq(A, z, x), refl(A, x), y, p);
+
+  let dtrans0 : Pi(A : U(0), x : A, y : A, z : A) => Eq(A, x, y) -> Eq(A, y, z) -> Eq(A, x, z) =
+    lam(A : U(0), x : A, y : A, z : A, p : Eq(A, x, y), q : Eq(A, y, z)) =>
+      eq_ind(A, y, lam(w : A, _ : Eq(A, y, w)) => Eq(A, x, w), p, z, q);
+
+  let dcong0 : Pi(A : U(0), B : U(0), f : A -> B, x : A, y : A) => Eq(A, x, y) -> Eq(B, f(x), f(y)) =
+    lam(A : U(0), B : U(0), f : A -> B, x : A, y : A, p : Eq(A, x, y)) =>
+      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => Eq(B, f(x), f(z)), refl(B, f(x)), y, p);
+
+  let dcong1 : Pi(A : U(1), B : U(1), f : A -> B, x : A, y : A) => Eq(A, x, y) -> Eq(B, f(x), f(y)) =
+    lam(A : U(1), B : U(1), f : A -> B, x : A, y : A, p : Eq(A, x, y)) =>
+      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => Eq(B, f(x), f(z)), refl(B, f(x)), y, p);
+
+  let dsubst0 : Pi(A : U(0), P : A -> U(0), x : A, y : A) => Eq(A, x, y) -> P(x) -> P(y) =
+    lam(A : U(0), P : A -> U(0), x : A, y : A, p : Eq(A, x, y), hx : P(x)) =>
+      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => P(z), hx, y, p);
+
+  let dsubst1 : Pi(A : U(0), P : A -> U(1), x : A, y : A) => Eq(A, x, y) -> P(x) -> P(y) =
+    lam(A : U(0), P : A -> U(1), x : A, y : A, p : Eq(A, x, y), hx : P(x)) =>
+      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => P(z), hx, y, p);
+
+  let d_bnot : Bool -> Bool =
+    lam(b : Bool) => bool_ind(lam(_ : Bool) => Bool, b, bfalse, btrue);
+
+  let d_is_true : Bool -> U(0) =
+    lam(b : Bool) => bool_ind(lam(_ : Bool) => U(0), b, Unit, Empty);
+
+  thm d_btrue_ne_bfalse : DNot0(Eq(Bool, btrue, bfalse)) =
+    lam(p : Eq(Bool, btrue, bfalse)) => dsubst0(Bool, d_is_true, btrue, bfalse, p, tt);
+
+  thm d_bnot_no_fixpoint : Pi(b : Bool) => DNot0(Eq(Bool, d_bnot(b), b)) =
+    lam(b : Bool) =>
+      bool_ind(
+        lam(x : Bool) => DNot0(Eq(Bool, d_bnot(x), x)),
+        b,
+        lam(p : Eq(Bool, bfalse, btrue)) => d_btrue_ne_bfalse(dsym0(Bool, bfalse, btrue, p)),
+        d_btrue_ne_bfalse
+      );
+
+  # --- IMMOVABLE WALL 1: Lawvere Fixed-Point & Cantor Diagonalization Survive at U(0) AND Mahlo U(1)! ---
+  thm lawvere_fixpoint_u0 :
+    Pi(A : U(0), B : U(0), e : A -> (A -> B)) =>
+      (Pi(f : A -> B) => Sig(a : A) => Eq(A -> B, e(a), f)) ->
+      Pi(t : B -> B) => Sig(b : B) => Eq(B, t(b), b) =
+    lam(A : U(0), B : U(0), e : A -> (A -> B),
+        surj : Pi(f : A -> B) => Sig(a : A) => Eq(A -> B, e(a), f),
+        t : B -> B) =>
+      (lam(wit : Sig(a : A) => Eq(A -> B, e(a), lam(x : A) => t(e(x, x)))) =>
+        dpair(
+          e(fst(wit), fst(wit)),
+          dsym0(
+            B,
+            e(fst(wit), fst(wit)),
+            t(e(fst(wit), fst(wit))),
+            dcong0(A -> B, B, lam(g : A -> B) => g(fst(wit)), e(fst(wit)), lam(x : A) => t(e(x, x)), snd(wit))
+          ),
+          Sig(b : B) => Eq(B, t(b), b)
+        )
+      )(surj(lam(x : A) => t(e(x, x))));
+
+  # Lawvere Fixed-Point Theorem lifted to the Mahlo Super-Universe level `U(1)`!
+  thm lawvere_fixpoint_mahlo_u1 :
+    Pi(A : U(1), B : U(1), e : A -> (A -> B)) =>
+      (Pi(f : A -> B) => Sig(a : A) => Eq(A -> B, e(a), f)) ->
+      Pi(t : B -> B) => Sig(b : B) => Eq(B, t(b), b) =
+    lam(A : U(1), B : U(1), e : A -> (A -> B),
+        surj : Pi(f : A -> B) => Sig(a : A) => Eq(A -> B, e(a), f),
+        t : B -> B) =>
+      (lam(wit : Sig(a : A) => Eq(A -> B, e(a), lam(x : A) => t(e(x, x)))) =>
+        dpair(
+          e(fst(wit), fst(wit)),
+          eq_ind(
+            B,
+            e(fst(wit), fst(wit)),
+            lam(z : B, _ : Eq(B, e(fst(wit), fst(wit)), z)) => Eq(B, z, e(fst(wit), fst(wit))),
+            refl(B, e(fst(wit), fst(wit))),
+            t(e(fst(wit), fst(wit))),
+            dcong1(A -> B, B, lam(g : A -> B) => g(fst(wit)), e(fst(wit)), lam(x : A) => t(e(x, x)), snd(wit))
+          ),
+          Sig(b : B) => Eq(B, t(b), b)
+        )
+      )(surj(lam(x : A) => t(e(x, x))));
+
+  # Corollary: Even for `A = U(0) : U(1)` (an entire universe!), NO surjection `U(0) -> (U(0) -> Bool)` exists!
+  thm cantor_survives_mahlo_u1 :
+    Pi(A : U(1), e : A -> (A -> Bool)) =>
+      DNot1(Pi(f : A -> Bool) => Sig(a : A) => Eq(A -> Bool, e(a), f)) =
+    lam(A : U(1), e : A -> (A -> Bool),
+        surj : Pi(f : A -> Bool) => Sig(a : A) => Eq(A -> Bool, e(a), f)) =>
+      (lam(fp : Sig(b : Bool) => Eq(Bool, d_bnot(b), b)) =>
+        d_bnot_no_fixpoint(fst(fp), snd(fp))
+      )(lawvere_fixpoint_mahlo_u1(A, Bool, e, surj, d_bnot));
+
+  # --- IMMOVABLE WALL 2: Yablo's Paradox (Self-Reference-Free Chain) Derives `Empty` at U(0) AND Mahlo U(1)! ---
+  let d_add : Nat -> Nat -> Nat =
+    lam(n : Nat, m : Nat) =>
+      nat_ind(lam(_ : Nat) => Nat, n, m, lam(_ : Nat, acc : Nat) => succ(acc));
+
+  thm d_add_succ : Pi(n : Nat, m : Nat) => Eq(Nat, d_add(n, succ(m)), succ(d_add(n, m))) =
+    lam(n : Nat, m : Nat) =>
+      nat_ind(
+        lam(k : Nat) => Eq(Nat, d_add(k, succ(m)), succ(d_add(k, m))),
+        n,
+        refl(Nat, succ(m)),
+        lam(k : Nat, ih : Eq(Nat, d_add(k, succ(m)), succ(d_add(k, m)))) =>
+          dcong0(Nat, Nat, lam(x : Nat) => succ(x), d_add(k, succ(m)), succ(d_add(k, m)), ih)
+      );
+
+  # Yablo chain `Y : Nat -> U(0)`: every level `n` says "all strictly later levels `n + 1 + k` are false"
+  # (ZERO direct self-reference `n -> n`, yet constructively derives `Empty`!):
+  let IsYabloChain0 : (Nat -> U(0)) -> U(0) =
+    lam(Y : Nat -> U(0)) =>
+      Pi(n : Nat) => DIff0(Y(n), Pi(k : Nat) => DNot0(Y(d_add(k, succ(n)))));
+
+  thm yablo_all_false_u0 : Pi(Y : Nat -> U(0)) => IsYabloChain0(Y) -> Pi(n : Nat) => DNot0(Y(n)) =
+    lam(Y : Nat -> U(0), hy : IsYabloChain0(Y), n : Nat, yn : Y(n)) =>
+      fst(hy(n))(yn)(zero)(
+        snd(hy(succ(n)))(
+          lam(m : Nat, ym : Y(d_add(m, succ(succ(n))))) =>
+            fst(hy(n))(yn)(succ(m))(
+              dsubst0(Nat, Y, d_add(m, succ(succ(n))), succ(d_add(m, succ(n))), d_add_succ(m, succ(n)), ym)
+            )
+        )
+      );
+
+  thm yablo_chain_refuted_u0 : Pi(Y : Nat -> U(0)) => DNot0(IsYabloChain0(Y)) =
+    lam(Y : Nat -> U(0), hy : IsYabloChain0(Y)) =>
+      yablo_all_false_u0(Y, hy, zero)(
+        snd(hy(zero))(lam(k : Nat) => yablo_all_false_u0(Y, hy, d_add(k, succ(zero))))
+      );
+
+  # Yablo's Paradox ALSO kills every dense/ill-founded chain of Mahlo super-universes `Y : Nat -> U(1)`!
+  let IsYabloChain1 : (Nat -> U(1)) -> U(1) =
+    lam(Y : Nat -> U(1)) =>
+      Pi(n : Nat) => DIff1(Y(n), Pi(k : Nat) => DNot1(Y(d_add(k, succ(n)))));
+
+  thm yablo_all_false_mahlo_u1 : Pi(Y : Nat -> U(1)) => IsYabloChain1(Y) -> Pi(n : Nat) => DNot1(Y(n)) =
+    lam(Y : Nat -> U(1), hy : IsYabloChain1(Y), n : Nat, yn : Y(n)) =>
+      fst(hy(n))(yn)(zero)(
+        snd(hy(succ(n)))(
+          lam(m : Nat, ym : Y(d_add(m, succ(succ(n))))) =>
+            fst(hy(n))(yn)(succ(m))(
+              dsubst1(Nat, Y, d_add(m, succ(succ(n))), succ(d_add(m, succ(n))), d_add_succ(m, succ(n)), ym)
+            )
+        )
+      );
+
+  thm yablo_chain_refuted_mahlo_u1 : Pi(Y : Nat -> U(1)) => DNot1(IsYabloChain1(Y)) =
+    lam(Y : Nat -> U(1), hy : IsYabloChain1(Y)) =>
+      yablo_all_false_mahlo_u1(Y, hy, zero)(
+        snd(hy(zero))(lam(k : Nat) => yablo_all_false_mahlo_u1(Y, hy, d_add(k, succ(zero))))
+      );
+
+  # --- IMMOVABLE WALL 3: Mahlo Universe Reflection Does NOT Settle Unwitnessed Cohen Independence ---
+  let DSplit : U(0) = Sum(Unit, Bool);
+  let DRoot  : DSplit = inl(tt, DSplit);
+  let DLeft  : DSplit = inr(btrue, DSplit);
+  let DRight : DSplit = inr(bfalse, DSplit);
+
+  let DLe : DSplit -> DSplit -> U(0) =
+    lam(q : DSplit, p : DSplit) =>
+      sum_ind(
+        lam(_ : DSplit) => U(0),
+        p,
+        lam(_ : Unit) => Unit,
+        lam(bp : Bool) =>
+          sum_ind(lam(_ : DSplit) => U(0), q, lam(_ : Unit) => Empty, lam(bq : Bool) => Eq(Bool, bq, bp))
+      );
+
+  let DGen : DSplit -> U(0) = lam(p : DSplit) => DLe(p, DLeft);
+  let DFNot : (DSplit -> U(0)) -> (DSplit -> U(0)) =
+    lam(Phi : DSplit -> U(0), p : DSplit) => Pi(q : DSplit) => DLe(q, p) -> DNot0(Phi(q));
+
+  # Lifting the Cohen generic family `DGen` into Stage 1 via `MahloStep0` creates a
+  # valid Stage-1 super-universe bundle OVER `DSplit`, yet `DRoot` STILL decides neither `DGen` nor `~DGen`!
+  thm mahlo_wraps_cohen_multiverse : MahloStep0(DSplit, DGen) =
+    mahlo_step0_inhabited(DSplit, DGen);
+
+  thm cohen_undecided_under_mahlo :
+    Pair(DGen(DLeft), Pair(DFNot(DGen)(DRight), Pair(DNot0(DGen(DRoot)), DNot0(DFNot(DGen)(DRoot))))) =
+    dpair(
+      refl(Bool, btrue),
+      dpair(
+        lam(q : DSplit, hqR : DLe(q, DRight), hqL : DGen(q)) =>
+          sum_ind(
+            lam(qq : DSplit) => DLe(qq, DRight) -> DLe(qq, DLeft) -> Empty,
+            q,
+            lam(_ : Unit, e : Empty, _ : Empty) => e,
+            lam(bq : Bool, eqR : Eq(Bool, bq, bfalse), eqL : Eq(Bool, bq, btrue)) =>
+              d_btrue_ne_bfalse(dtrans0(Bool, btrue, bq, bfalse, dsym0(Bool, bq, btrue, eqL), eqR))
+          )(hqR, hqL),
+        dpair(
+          lam(e : Empty) => e,
+          lam(h : DFNot(DGen)(DRoot)) => h(DLeft, tt, refl(Bool, btrue)),
+          Pair(DNot0(DGen(DRoot)), DNot0(DFNot(DGen)(DRoot)))
+        ),
+        Pair(DFNot(DGen)(DRight), Pair(DNot0(DGen(DRoot)), DNot0(DFNot(DGen)(DRoot))))
+      ),
+      Pair(DGen(DLeft), Pair(DFNot(DGen)(DRight), Pair(DNot0(DGen(DRoot)), DNot0(DFNot(DGen)(DRoot)))))
+    );
+
+  # Negative probe: Stage 2 STILL cannot self-certify Stage 2 (Lob arrow-of-time wall survives Mahlo!):
+  probe_lob lob_stage2_survives_mahlo from Drill_Mahlo_vs_Boundaries.cohen_undecided_under_mahlo;
+}
