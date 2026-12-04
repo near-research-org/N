@@ -25,6 +25,8 @@ enum TopItem {
   TopFn(name, params, body),
   TopUse(path),
   TopDef(name, params, body),
+  TopData(name, val_expr, err_expr, prov, rep),
+  TopBound(name, lim_expr, prov, rep),
   TopSpace(name, stage_num, items),
   TopTheory(name, stage_num, items)
 }
@@ -112,6 +114,7 @@ enum SpaceItem {
   SpLet(name, expr),
   SpClaimEq(name, lhs, rhs, expect_fail),
   SpClaimGe(name, lhs, rhs, expect_fail),
+  SpAudit(name, pred_expr, target_name, expect_verdict),
   SpSweep(name, param, lo_q, hi_q, steps, lhs, rhs),
   SpReflect(name, src_space, src_claim, expect_fail)
 }

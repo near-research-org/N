@@ -117,6 +117,40 @@ fn parse_program_all(toks) {
       let dbody = parse_mexpr(st);
       p_match(st, "OP", ";");
       vec_push(items, TopDef(dname, dparams, dbody));
+    } else if (p_match_word(st, "data")) {
+      let dname = p_eat_word(st);
+      p_eat(st, "OP", "=");
+      let val_e = parse_mexpr(st);
+      if (!p_match_word(st, "pm") && !p_match_word(st, "err")) {
+        p_eat(st, "OP", ",");
+      }
+      let err_e = parse_mexpr(st);
+      let prov = "ModelFree";
+      let rep = "Replicated";
+      if (p_match(st, "OP", "[")) {
+        prov = p_eat_word(st);
+        if (p_match(st, "OP", ",")) {
+          rep = p_eat_word(st);
+        }
+        p_eat(st, "OP", "]");
+      }
+      p_match(st, "OP", ";");
+      vec_push(items, TopData(dname, val_e, err_e, prov, rep));
+    } else if (p_match_word(st, "bound")) {
+      let bname = p_eat_word(st);
+      p_eat(st, "OP", "<=");
+      let lim_e = parse_mexpr(st);
+      let prov = "ModelFree";
+      let rep = "Replicated";
+      if (p_match(st, "OP", "[")) {
+        prov = p_eat_word(st);
+        if (p_match(st, "OP", ",")) {
+          rep = p_eat_word(st);
+        }
+        p_eat(st, "OP", "]");
+      }
+      p_match(st, "OP", ";");
+      vec_push(items, TopBound(bname, lim_e, prov, rep));
     } else if (p_is(st, "KW", "space")) {
       vec_push(items, parse_space_def(st));
     } else if (p_is_word(st, "theory")) {
@@ -483,6 +517,18 @@ fn parse_space_def(st) {
       }
       p_match(st, "OP", ";");
       vec_push(items, SpSweep(sname, param, lo_e, hi_e, nsteps, lhs, rhs));
+    } else if (p_match_word(st, "audit")) {
+      let aname = p_eat_word(st);
+      p_eat(st, "OP", ":");
+      let pred_e = parse_mexpr(st);
+      p_match_word(st, "against");
+      let target_name = p_eat_word(st);
+      let exp_v = "PASS";
+      if (p_match_word(st, "expect")) {
+        exp_v = p_eat_word(st);
+      }
+      p_match(st, "OP", ";");
+      vec_push(items, SpAudit(aname, pred_e, target_name, exp_v));
     } else if (p_is_word(st, "reflect") || p_is_word(st, "probe_lob")) {
       let kw = p_eat_word(st);
       let exp_fail = (kw == "probe_lob");

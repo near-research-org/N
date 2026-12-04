@@ -170,7 +170,7 @@ fn dir_of_path(p) {
   return str_slice(p, 0, last_slash + 1);
 }
 
-fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs) {
+fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) {
   let resolved = spec_path;
   let src = read_file(resolved);
   if (is_nil(src) && base_dir != "") {
@@ -190,10 +190,16 @@ fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs) {
   while (idx < vec_len(items)) {
     match (vec_get(items, idx)) {
       TopUse(upath) => {
-        load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs);
+        load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs, data_reg);
       }
       TopDef(dname, dparams, dbody) => {
         map_set(user_defs, dname, [dparams, dbody]);
+      }
+      TopData(dname, val_e, err_e, prov, rep) => {
+        map_set(data_reg, dname, ["MEAS", val_e, err_e, prov, rep]);
+      }
+      TopBound(bname, lim_e, prov, rep) => {
+        map_set(data_reg, bname, ["BOUND", lim_e, prov, rep]);
       }
       TopSpace(sp_name, stage_num, sp_items) => {
         vec_push(out_spaces, TopSpace(sp_name, stage_num, sp_items));
@@ -208,7 +214,7 @@ fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs) {
   return nil;
 }
 
-fn eval_all_spaces(top_items, user_defs, json_mode) {
+fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
   let proved_registry = map_new(); # "Space.claim" or "Theory.thm" -> stage_int
   let mltt_ctx = vec_new();
   let mltt_defs = map_new();
@@ -410,6 +416,69 @@ fn eval_all_spaces(top_items, user_defs, json_mode) {
                     vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"ge\",\"status\":\"SADDLE\",\"expected\":" + if_str(exp_fail, "true", "false") + ",\"minVal\":" + float_to_str(m_flt) + ",\"exactWitness\":" + json_esc(ex_s) + ",\"saddlePt\":" + json_esc(pt_s) + ",\"coords\":" + json_float_vec(coords) + "}");
                   }
                   _ => {}
+                }
+              }
+            }
+            SpAudit(aname, pred_e, target_name, exp_v) => {
+              let phq = eval_mexpr(pred_e, env, user_defs);
+              let pr = poly_const_rat_or_nil(hq_w(phq));
+              if (!hq_is_scalar(phq) || is_nil(pr)) {
+                unexpected_fails = unexpected_fails + 1;
+                if (!json_mode) {
+                  print("  [FAIL   | AUDIT    ] " + aname + " : prediction must evaluate to a constant rational");
+                }
+              } else if (!map_has(data_reg, target_name)) {
+                unexpected_fails = unexpected_fails + 1;
+                if (!json_mode) {
+                  print("  [FAIL   | AUDIT    ] " + aname + " : unknown data/bound '" + target_name + "'");
+                }
+              } else {
+                let rec = map_get(data_reg, target_name);
+                let kind = vec_get(rec, 0);
+                let verdict = "FAIL";
+                let detail = "";
+                if (kind == "MEAS") {
+                  let vr = eval_mexpr_const_rat(vec_get(rec, 1), user_defs);
+                  let er = eval_mexpr_const_rat(vec_get(rec, 2), user_defs);
+                  let prov = vec_get(rec, 3);
+                  let rep = vec_get(rec, 4);
+                  if (!rat_is_pos(er)) {
+                    unexpected_fails = unexpected_fails + 1;
+                    detail = "non-positive uncertainty on " + target_name;
+                  } else {
+                    let diff = rat_abs(rat_sub(pr, vr));
+                    let sig = rat_div(diff, er);
+                    let w2 = rat_cmp(diff, rat_mul(rat_int(2), er)) <= 0;
+                    let w3 = rat_cmp(diff, rat_mul(rat_int(3), er)) <= 0;
+                    if (w2) { verdict = "PASS"; }
+                    else if (w3) { verdict = "TENSION"; }
+                    else { verdict = "FAIL"; }
+                    detail = "pred=" + float_to_str(rat_to_float(pr)) + " vs " + target_name + "=" + float_to_str(rat_to_float(vr)) + " pm " + float_to_str(rat_to_float(er)) + " (" + float_to_str(rat_to_float(sig)) + " sigma) [" + prov + ", " + rep + "]";
+                  }
+                } else {
+                  let lr = eval_mexpr_const_rat(vec_get(rec, 1), user_defs);
+                  let prov = vec_get(rec, 2);
+                  let rep = vec_get(rec, 3);
+                  let ok_lo = rat_is_nonneg(pr);
+                  let ok_hi = rat_cmp(pr, lr) <= 0;
+                  if (ok_lo && ok_hi) { verdict = "PASS"; }
+                  else { verdict = "FAIL"; }
+                  detail = "pred=" + float_to_str(rat_to_float(pr)) + " vs bound " + target_name + "<=" + float_to_str(rat_to_float(lr)) + " [" + prov + ", " + rep + "]";
+                }
+                if (verdict == exp_v) {
+                  if (verdict == "PASS") {
+                    map_set(proved_registry, sp_name + "." + aname, stage_num);
+                    total_proved = total_proved + 1;
+                    if (!json_mode) { print("  [PROVED | AuditPASS] " + aname + " : " + detail); }
+                  } else {
+                    total_probes = total_probes + 1;
+                    if (!json_mode) { print("  [AUDIT  | " + verdict + " (exp)] " + aname + " : " + detail); }
+                  }
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}");
+                } else {
+                  unexpected_fails = unexpected_fails + 1;
+                  if (!json_mode) { print("  [FAIL   | AUDIT    ] " + aname + " : got " + verdict + ", expected " + exp_v + " | " + detail); }
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":\"MISMATCH\",\"got\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}");
                 }
               }
             }
@@ -757,8 +826,9 @@ fn main() {
     let loaded_paths = map_new();
     let out_spaces = vec_new();
     let user_defs = map_new();
-    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs);
-    eval_all_spaces(out_spaces, user_defs, cmd == "cad-json");
+    let data_reg = map_new();
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+    eval_all_spaces(out_spaces, user_defs, data_reg, cmd == "cad-json");
   } else {
     eprint("Unknown command: " + cmd);
     exit_code(1);
