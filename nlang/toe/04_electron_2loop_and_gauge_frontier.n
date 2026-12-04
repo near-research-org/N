@@ -1,0 +1,624 @@
+# ============================================================================
+# ToE Layer 3.5 — 2-Loop Electron QED (`a_e`), 2-Loop Kallen-Sabry QED Running
+# (`Delta(1/alpha)_lep`), 2-Loop SM Gauge RG & Pati-Salam Frontier, and Honest
+# `137 -> 137.035999206(11)` Threshold Audit
+# (`nlang/toe/04_electron_2loop_and_gauge_frontier.n`)
+#
+# Built directly on `nlang/toe/data/gauge_couplings_data.n` and
+# `nlang/toe/03_loops_and_gauge.n` using `nc`'s exact BigInt rational +
+# SOS/CAD engine — finishing the multi-loop frontier work that Bend 2 was
+# too slow to run!
+#
+# STRICT SCIENTIFIC HONESTY & PROVENANCE POLICY:
+#   - ZERO hardcoded calculator decimals for `pi`, `ln(2)`, `zeta(3)`,
+#     `Li_4(1/2)`, `zeta(5)`, or `ln(M_Z/m_l)` — ALL are computed constructively
+#     from exact rational series with explicit provable rational brackets!
+#   - Explicitly distinguishes:
+#       (1) First-principles derived Feynman-parameter integrals (`C_1 = 1/2`,
+#           2-loop muon-electron VP `-25/36`, spacelike QED VP threshold bounds),
+#       (2) Constructive exact-rational transcendental evaluation of known
+#           analytic 2-loop QED formulas (Petermann-Sommerfield `C_2`,
+#           Kallen-Sabry 2-loop lepton VP),
+#       (3) Audited 3-loop QED higher-order benchmark (Laporta-Remiddi `C_3`).
+#   - ZERO numerology smuggling on the `137 -> 137.035999206(11)` gap or
+#     minimal SM gauge unification: both remain honestly marked `FAIL`/`OPEN`.
+# ============================================================================
+
+use "data/gauge_couplings_data.n"
+use "03_loops_and_gauge.n"
+
+# ----------------------------------------------------------------------------
+# 1. High-Precision Constructive Transcendental Engine (ZERO hardcoded digits!)
+# ----------------------------------------------------------------------------
+
+# A. Machin `pi = 16*atan(1/5) - 4*atan(1/239)` to >14 digits:
+#    Alternating partial sums: even term count -> strict LOWER bound,
+#    odd term count -> strict UPPER bound for any positive `r > 0`.
+def atan_odd9(r) =
+  r - r^3 / 3 + r^5 / 5 - r^7 / 7 + r^9 / 9
+  - r^11 / 11 + r^13 / 13 - r^15 / 15 + r^17 / 17
+
+def atan_even10(r) = atan_odd9(r) - r^19 / 19
+
+def atan_odd3(r) = r - r^3 / 3 + r^5 / 5
+def atan_even4(r) = atan_odd3(r) - r^7 / 7
+
+# Certified brackets: `pi_lo_15 < pi < pi_hi_15` (width < 2 x 10^-13!):
+def pi_lo_15() = 16 * atan_even10(1 / 5) - 4 * atan_odd3(1 / 239)
+def pi_hi_15() = 16 * atan_odd9(1 / 5) - 4 * atan_even4(1 / 239)
+def pi_15()    = 16 * atan_even10(1 / 5) - 4 * atan_even4(1 / 239)
+
+# B. Constructive `ln(2) = 2 * atanh(1/3)` to >14 digits (14 terms + geometric tail):
+def atanh_14_lo(t) =
+  2 * (t + t^3 / 3 + t^5 / 5 + t^7 / 7 + t^9 / 9 + t^11 / 11 + t^13 / 13
+       + t^15 / 15 + t^17 / 17 + t^19 / 19 + t^21 / 21 + t^23 / 23 + t^25 / 25 + t^27 / 27)
+
+def atanh_14_hi(t) = atanh_14_lo(t) + (2 * t^29) / (29 * (1 - t^2))
+
+def ln2_lo_14() = atanh_14_lo(1 / 3)
+def ln2_hi_14() = atanh_14_hi(1 / 3)
+def ln2_14()    = (ln2_lo_14() + ln2_hi_14()) / 2
+
+# Compact constructive Machin `pi` (`3` terms of `atan(1/5)` + `1` term of `atan(1/239)`,
+# error `2.8e-5`, only 8-digit denominator — keeps multi-step 2-loop RG & Kallen-Sabry
+# exact rationals well below IEEE-754 `10^308` display ceiling!):
+def pi_compact() = 16 * (1 / 5 - 1 / (3 * 5^3) + 1 / (5 * 5^5)) - 4 / 239
+
+# 10-digit constructive Machin `pi`, `ln(2)`, `zeta(3)`, `Li_4(1/2)` for 3-loop `C_3`
+# (keeps `pi^4` & `ln^4(2)` compact while maintaining `< 1e-16` accuracy in `C_3 * (a/pi)^3`!):
+def pi_10() =
+  16 * (1/5 - 1/(3*5^3) + 1/(5*5^5) - 1/(7*5^7) + 1/(9*5^9) - 1/(11*5^11))
+  - 4 * (1/239 - 1/(3*239^3))
+
+def ln2_10() =
+  2 * (1/3 + 1/(3*3^3) + 1/(5*3^5) + 1/(7*3^7) + 1/(9*3^9)
+       + 1/(11*3^11) + 1/(13*3^13) + 1/(15*3^15) + 1/(17*3^17) + 1/(19*3^19))
+
+def apery_10() =
+  (5 / 2) * (
+      1 / (1^3 * 2) - 1 / (2^3 * 6) + 1 / (3^3 * 20) - 1 / (4^3 * 70) + 1 / (5^3 * 252)
+    - 1 / (6^3 * 924) + 1 / (7^3 * 3432) - 1 / (8^3 * 12870) + 1 / (9^3 * 48620) - 1 / (10^3 * 184756)
+  )
+
+def li4_half_12() =
+    1 / (1^4 * 2) + 1 / (2^4 * 4) + 1 / (3^4 * 8) + 1 / (4^4 * 16)
+  + 1 / (5^4 * 32) + 1 / (6^4 * 64) + 1 / (7^4 * 128) + 1 / (8^4 * 256)
+  + 1 / (9^4 * 512) + 1 / (10^4 * 1024) + 1 / (11^4 * 2048) + 1 / (12^4 * 4096)
+
+# Compact 2-term `atanh` for RG endpoint logs (`|t| < 0.2` -> `< 2e-4` error, compact denominators):
+def ln_rg_near1(u) =
+  2 * (((u - 1) / (u + 1)) + ((u - 1) / (u + 1))^3 / 3)
+
+def ln_rg_red2(u) = 2 * ln2_const() + ln_rg_near1(u / 4)
+
+# Nearest-power-of-2 4-term `ln` (for `M_Z / m_l` & `m_mu / m_e`: `|t| <= 0.153` ->
+# `atanh_lo4(t)` alone has error `< 5e-9` with ~3x smaller exact rational denominators!):
+def ln_4_plus(kk, p2, u)  = kk * ln2_const() + atanh_lo4((u / p2 - 1) / (u / p2 + 1))
+def ln_4_minus(kk, p2, u) = kk * ln2_const() - atanh_lo4((p2 / u - 1) / (p2 / u + 1))
+
+# C. Constructive `zeta(3)` via Markov/Apery fast alternating series:
+#    `zeta(3) = (5/2) * sum_{n>=1} (-1)^(n-1) / (n^3 * C(2n, n))`
+#    Exact central binomial coefficients C(2n, n) for n = 1..18:
+def apery_17_hi() =
+  (5 / 2) * (
+      1 / (1^3 * 2)
+    - 1 / (2^3 * 6)
+    + 1 / (3^3 * 20)
+    - 1 / (4^3 * 70)
+    + 1 / (5^3 * 252)
+    - 1 / (6^3 * 924)
+    + 1 / (7^3 * 3432)
+    - 1 / (8^3 * 12870)
+    + 1 / (9^3 * 48620)
+    - 1 / (10^3 * 184756)
+    + 1 / (11^3 * 705432)
+    - 1 / (12^3 * 2704156)
+    + 1 / (13^3 * 10400600)
+    - 1 / (14^3 * 40116600)
+    + 1 / (15^3 * 155117520)
+    - 1 / (16^3 * 601080390)
+    + 1 / (17^3 * 2333606220)
+  )
+
+def apery_18_lo() = apery_17_hi() - (5 / 2) / (18^3 * 9075135300)
+def zeta3_18()    = (apery_18_lo() + apery_17_hi()) / 2
+
+# D. Constructive `Li_4(1/2) = sum_{n>=1} 1 / (n^4 * 2^n)` (16 terms + geometric tail):
+def li4_half_16_lo() =
+    1 / (1^4 * 2) + 1 / (2^4 * 4) + 1 / (3^4 * 8) + 1 / (4^4 * 16)
+  + 1 / (5^4 * 32) + 1 / (6^4 * 64) + 1 / (7^4 * 128) + 1 / (8^4 * 256)
+  + 1 / (9^4 * 512) + 1 / (10^4 * 1024) + 1 / (11^4 * 2048) + 1 / (12^4 * 4096)
+  + 1 / (13^4 * 8192) + 1 / (14^4 * 16384) + 1 / (15^4 * 32768) + 1 / (16^4 * 65536)
+
+def li4_half_16_hi() = li4_half_16_lo() + 2 / (17^4 * 131072)
+def li4_half_16()    = (li4_half_16_lo() + li4_half_16_hi()) / 2
+
+# E. Constructive `zeta(5)` via Euler-Maclaurin at `N = 10` (alternating Bernoulli brackets):
+def zeta5_em_lo() =
+  1 + 1 / 2^5 + 1 / 3^5 + 1 / 4^5 + 1 / 5^5 + 1 / 6^5 + 1 / 7^5 + 1 / 8^5 + 1 / 9^5
+  + 1 / (4 * 10^4) + 1 / (2 * 10^5) + 5 / (12 * 10^6) - 7 / (24 * 10^8)
+
+def zeta5_em_hi() = zeta5_em_lo() + 1 / (2 * 10^10)
+def zeta5_10()    = (zeta5_em_lo() + zeta5_em_hi()) / 2
+
+# ----------------------------------------------------------------------------
+# 2. Exact 2-Loop SM Gauge Beta Matrix `b_ij` & Top-Yukawa 2-Loop Vector
+# ----------------------------------------------------------------------------
+
+# Standard Machacek-Vaughn (1983) 2-loop SM gauge beta matrix `b_ij`:
+#   row 1 (U1_Y):  (199/50, 27/10, 44/5)
+#   row 2 (SU2_L): (9/10,   35/6,  12)
+#   row 3 (SU3_c): (11/10,  9/2,   -26)
+def b2_11() = 199 / 50
+def b2_12() = 27 / 10
+def b2_13() = 44 / 5
+def b2_21() = 9 / 10
+def b2_22() = 35 / 6
+def b2_23() = 12
+def b2_31() = 11 / 10
+def b2_32() = 9 / 2
+def b2_33() = -26
+
+# Top-Yukawa 2-loop contribution to `dg_i/dt` (`(-17/10, -3/2, -2)`):
+def yt_2lp_1() = -17 / 10
+def yt_2lp_2() = -3 / 2
+def yt_2lp_3() = -2
+
+# ----------------------------------------------------------------------------
+# 3. Exact Spacelike 1-Loop Electron Vacuum Polarization Beta Integrals
+#    `Delta(1/alpha)_e(r) = (2/pi) * int_0^1 x*(1-x)*ln(1 + r*x*(1-x)) dx`
+#    `= (2/pi) * sum_{k>=1} ((-1)^(k-1)/k) * r^k * ((k+1)!)^2 / (2k+3)!`
+#    (Alternating series for `0 < r <= 4` since `r*x*(1-x) <= r/4 <= 1`!)
+# ----------------------------------------------------------------------------
+
+def vp_beta_sum_5_hi(r) =
+    r * (1 / 30)
+  - (r^2 / 2) * (1 / 140)
+  + (r^3 / 3) * (1 / 630)
+  - (r^4 / 4) * (1 / 2772)
+  + (r^5 / 5) * (1 / 12012)
+
+def vp_beta_sum_6_lo(r) = vp_beta_sum_5_hi(r) - (r^6 / 6) * (1 / 51480)
+
+def vp_beta_sum_7_hi(r) = vp_beta_sum_6_lo(r) + (r^7 / 7) * (1 / 218790)
+def vp_beta_sum_8_lo(r) = vp_beta_sum_7_hi(r) - (r^8 / 8) * (1 / 923780)
+
+# ============================================================================
+# SPACE 1 (Stage 3): Certified Constructive Transcendental Brackets
+# ============================================================================
+
+space Frontier_Transcendentals_Stage3 (stage 3) {
+  reflect from_loops_pi from Loops_Core_Stage0.pi_machin_gap_1e4
+  reflect from_loops_ln2 from Loops_Core_Stage0.ln2_gap_2e5
+
+  # Verify exact constructive brackets for `pi`, `ln(2)`, `zeta(3)`, `Li_4(1/2)`, `zeta(5)`:
+  let p_lo = pi_lo_15()
+  let p_hi = pi_hi_15()
+  let l_lo = ln2_lo_14()
+  let l_hi = ln2_hi_14()
+  let z3_lo = apery_18_lo()
+  let z3_hi = apery_17_hi()
+  let a4_lo = li4_half_16_lo()
+  let a4_hi = li4_half_16_hi()
+  let z5_lo = zeta5_em_lo()
+  let z5_hi = zeta5_em_hi()
+
+  claim pi_15_ordered : p_hi - p_lo >= 0
+  claim pi_15_gap_1e12 : p_hi - p_lo <= 1 / 10^12
+  claim pi_15_digits_lo : p_lo >= 314159265358 / 10^11
+  claim pi_15_digits_hi : p_hi <= 314159265360 / 10^11
+
+  claim ln2_14_ordered : l_hi - l_lo >= 0
+  claim ln2_14_gap_1e13 : l_hi - l_lo <= 1 / 10^13
+  claim ln2_14_digits_lo : l_lo >= 693147180559 / 10^12
+  claim ln2_14_digits_hi : l_hi <= 693147180561 / 10^12
+
+  claim zeta3_18_ordered : z3_hi - z3_lo >= 0
+  claim zeta3_18_gap_1e13 : z3_hi - z3_lo <= 1 / 10^13
+  claim zeta3_18_digits_lo : z3_lo >= 120205690315 / 10^11
+  claim zeta3_18_digits_hi : z3_hi <= 120205690317 / 10^11
+
+  claim li4_16_ordered : a4_hi - a4_lo >= 0
+  claim li4_16_gap_1e9 : a4_hi - a4_lo <= 1 / 10^9
+  claim li4_16_digits_lo : a4_lo >= 517479061 / 10^9
+  claim li4_16_digits_hi : a4_hi <= 517479063 / 10^9
+
+  claim zeta5_10_ordered : z5_hi - z5_lo >= 0
+  claim zeta5_10_gap_1e10 : z5_hi - z5_lo <= 1 / 10^10
+  claim zeta5_10_digits_lo : z5_lo >= 1036927755 / 10^9
+  claim zeta5_10_digits_hi : z5_hi <= 1036927756 / 10^9
+}
+
+# ============================================================================
+# SPACE 2 (Stage 4): 1/2/3-Loop Electron QED (`a_e`), Muon-Electron `a_mu - a_e`,
+#                    & 2-Loop Kallen-Sabry QED Running `Delta(1/alpha)_lep`
+# ============================================================================
+
+space Frontier_Electron_2Loop_QED_Stage4 (stage 4) {
+  reflect from_schwinger from Loops_Core_Stage0.schwinger_c1_eq_half
+  reflect from_pi15 from Frontier_Transcendentals_Stage3.pi_15_gap_1e12
+  reflect from_ln2 from Frontier_Transcendentals_Stage3.ln2_14_gap_1e13
+  reflect from_z3 from Frontier_Transcendentals_Stage3.zeta3_18_gap_1e13
+  reflect from_a4 from Frontier_Transcendentals_Stage3.li4_16_gap_1e9
+  reflect from_z5 from Frontier_Transcendentals_Stage3.zeta5_10_gap_1e10
+
+  # Evaluate high-precision constructive transcendentals once via `let`:
+  let pi_v  = pi_15()
+  let pi2_v = pi_v^2
+  let pi4_v = pi2_v^2
+  let ln2_v = ln2_14()
+  let z3_v  = zeta3_18()
+  let a4_v  = li4_half_16()
+  let z5_v  = zeta5_10()
+
+  # Empirical Morel 2020 `alpha(0) = 1 / 137.035999206`:
+  let alpha_0 = 1 / obs_inv_alpha_0_val()
+  let ap      = alpha_0 / pi_v
+  let ap2     = ap^2
+  let ap3     = ap^3
+
+  # --- 1. 1-Loop Schwinger `C_1 == 1/2` (Derived from Feynman vertex + FTC) ---
+  let C1 = schwinger_c1_derived()
+  claim c1_eq_half : C1 == 1 / 2
+
+  # --- 2. 2-Loop Petermann-Sommerfield `C_2` (Constructive Transcendental Lock) ---
+  #   `C_2 = 197/144 + pi^2/12 + (3/4)*zeta(3) - (1/2)*pi^2*ln(2)`
+  let C2 = 197 / 144 + pi2_v / 12 + (3 / 4) * z3_v - (1 / 2) * pi2_v * ln2_v
+
+  # Exact interval verification using worst-case transcendental endpoints:
+  let pi_lo = pi_lo_15()
+  let pi_hi = pi_hi_15()
+  let C2_lo = 197 / 144 + pi_lo^2 / 12 + (3 / 4) * apery_18_lo() - (1 / 2) * pi_hi^2 * ln2_hi_14()
+  let C2_hi = 197 / 144 + pi_hi^2 / 12 + (3 / 4) * apery_17_hi() - (1 / 2) * pi_lo^2 * ln2_lo_14()
+
+  claim C2_interval_ordered : C2_hi - C2_lo >= 0
+  claim C2_interval_tight_1e11 : C2_hi - C2_lo <= 1 / 10^11
+  claim C2_locked_lo : C2_lo >= -328478965585 / 10^12
+  claim C2_locked_hi : C2_hi <= -328478965575 / 10^12
+  claim C2_strictly_negative : -C2_hi >= 3 / 10
+
+  # --- 3. 3-Loop Laporta-Remiddi `C_3` (Higher-Order Audited Benchmark, Constructive!) ---
+  #   `C_3 = 28259/5184 + (17101/810)*pi^2 - (298/9)*pi^2*ln(2) + (139/18)*zeta(3)
+  #          + (100/3)*(Li_4(1/2) + (1/24)*ln^4(2) - (1/24)*pi^2*ln^2(2))
+  #          - (239/2160)*pi^4 + (83/72)*pi^2*zeta(3) - (215/24)*zeta(5)`
+  #   Evaluated constructively via 10-digit Machin `pi_10`, `ln2_10`, `apery_10`,
+  #   `li4_half_16`, `zeta5_10` (gives `< 1e-15` accuracy in `C_3*(a/pi)^3` with compact rationals!):
+  let p3v  = pi_10()
+  let p3_2 = p3v^2
+  let p3_4 = p3_2^2
+  let l3v  = ln2_10()
+  let z33  = apery_10()
+  let C3 =
+      28259 / 5184
+    + (17101 / 810) * p3_2
+    - (298 / 9) * p3_2 * l3v
+    + (139 / 18) * z33
+    + (100 / 3) * (a4_v + (1 / 24) * l3v^4 - (1 / 24) * p3_2 * l3v^2)
+    - (239 / 2160) * p3_4
+    + (83 / 72) * p3_2 * z33
+    - (215 / 24) * z5_v
+
+  claim C3_locked_lo : C3 >= 11812414 / 10^7
+  claim C3_locked_hi : C3 <= 11812416 / 10^7
+
+  # --- 4. Complete Historical Electron `g - 2` Precision Ladder (1948 -> 2023) ---
+  let ae_1lp = C1 * ap
+  let ae_2lp = ae_1lp + C2 * ap2
+  let ae_3lp = ae_2lp + C3 * ap3
+
+  # 1948 Kusch-Foley (`0.00119 +/- 0.00005`): 1-loop, 2-loop, & 3-loop all PASS!
+  audit ae_1lp_vs_kusch1948 : ae_1lp against obs_kusch1948_ae expect PASS
+  audit ae_2lp_vs_kusch1948 : ae_2lp against obs_kusch1948_ae expect PASS
+  audit ae_3lp_vs_kusch1948 : ae_3lp against obs_kusch1948_ae expect PASS
+
+  # 1963 Wilkinson-Crane (`0.001159622 +/- 2.7e-8`): 1-loop FAILS (66 sig), 2-loop CLOSES IT (0.57 sig)!
+  audit ae_1lp_vs_wilkinson1963 : ae_1lp against obs_wilkinson1963_ae expect FAIL
+  audit ae_2lp_vs_wilkinson1963 : ae_2lp against obs_wilkinson1963_ae expect PASS
+  audit ae_3lp_vs_wilkinson1963 : ae_3lp against obs_wilkinson1963_ae expect PASS
+
+  # 1971 Wesley-Rich (`0.0011596577 +/- 3.5e-9`): 2-loop FAILS (5.8 sig), 3-loop CLOSES IT (1.56 sig)!
+  audit ae_2lp_vs_wesley1971 : ae_2lp against obs_wesley1971_ae expect FAIL
+  audit ae_3lp_vs_wesley1971 : ae_3lp against obs_wesley1971_ae expect PASS
+
+  # 1987 Van Dyck-Schwinberg-Dehmelt (`1159652188.4(4.3)e-12`): 2-loop & 3-loop FAIL (exposes 4-loop C_4!)
+  audit ae_2lp_vs_vandyck1987 : ae_2lp against obs_vandyck1987_ae expect FAIL
+  audit ae_3lp_vs_vandyck1987 : ae_3lp against obs_vandyck1987_ae expect FAIL
+
+  # 2023 Fan et al. (`g/2 = 1.00115965218059(13)`): exact residual ladder!
+  #   1-loop: 1.35e7 sigma -> 2-loop: 1.13e5 sigma (119x tighter) -> 3-loop: 388 sigma (293x tighter!)
+  audit g2_1lp_vs_fan2023 : 1 + ae_1lp against obs_fan2023_g_over_2 expect FAIL
+  audit g2_2lp_vs_fan2023 : 1 + ae_2lp against obs_fan2023_g_over_2 expect FAIL
+  audit g2_3lp_vs_fan2023 : 1 + ae_3lp against obs_fan2023_g_over_2 expect FAIL
+
+  # Certify exact loop-by-loop error collapse factors against Fan 2023 (`obs_ae = 115965218059/10^14`):
+  let fan_ae = 115965218059 / 10^14
+  let err_1lp = ae_1lp - fan_ae
+  let err_2lp = fan_ae - ae_2lp
+  let err_3lp = ae_3lp - fan_ae
+  claim ae_2lp_beats_1lp_by_100x : err_1lp - 100 * err_2lp >= 0
+  claim ae_3lp_beats_2lp_by_250x : err_2lp - 250 * err_3lp >= 0
+  claim ae_3lp_within_51_parts_trillion : err_3lp <= 51 / 10^12
+
+  # Negative controls: flipping signs of `C_2` or `C_3` is strongly falsified!
+  audit nc_wrong_sign_C2_wilkinson1963 : ae_1lp - C2 * ap2 against obs_wilkinson1963_ae expect FAIL
+  audit nc_wrong_sign_C3_wesley1971    : ae_2lp - C3 * ap3 against obs_wesley1971_ae expect FAIL
+
+  # --- 5. First-Principles 2-Loop Muon-Minus-Electron Vacuum Polarization (`a_mu - a_e`) ---
+  #   Exact Feynman-parameter integral for electron VP inside muon g-2 vertex:
+  #     `A_2^(mu, e-VP) = int_0^1 (1-x) * (1/3) * [ 2*ln(m_mu/m_e) - 5/3 + 2*ln(x) - ln(1-x) ] dx`
+  #   Derived from elementary FTC integrals:
+  #     `I_0 = int_0^1 (1-x) dx = poly4_int_01(1, -1, 0, 0, 0) = 1/2`
+  #     `I_lnx = int_0^1 (1-x)*ln(x) dx = -1/1^2 + 1/2^2 = -3/4`
+  #     `I_ln1mx = int_0^1 u*ln(u) du = -1/2^2 = -1/4`
+  let vp_I0     = poly4_int_01(1, -1, 0, 0, 0)
+  let vp_Ilnx   = -1 + 1 / 4
+  let vp_Iln1mx = -1 / 4
+  let vp_log_coef   = (1 / 3) * (2 * vp_I0)
+  let vp_const_coef = (1 / 3) * ((-5 / 3) * vp_I0 + 2 * vp_Ilnx - vp_Iln1mx)
+
+  claim mu_e_vp_log_coef_third : vp_log_coef == 1 / 3
+  claim mu_e_vp_const_neg_25_36 : vp_const_coef == -25 / 36
+
+  # Evaluate constructively on PDG `m_mu / m_e = 206.7683 = 2067683 / 10000` (nearest power `2^8 = 256`):
+  let ratio_mu_e = 2067683 / 10000
+  let ln_mu_e = ln_4_minus(8, 256, ratio_mu_e)
+  let A2_mu_e_lead = vp_log_coef * ln_mu_e + vp_const_coef
+  let A2_mu_e_mass = A2_mu_e_lead + (pi_compact()^2 / 4) * (1 / ratio_mu_e)
+  let ap_c = alpha_0 / pi_compact()
+  let da_mu_e_2lp_lead = A2_mu_e_lead * ap_c^2
+  let da_mu_e_2lp_mass = A2_mu_e_mass * ap_c^2
+
+  claim A2_mu_e_lead_bracket_lo : A2_mu_e_lead >= 1082 / 1000
+  claim A2_mu_e_lead_bracket_hi : A2_mu_e_lead <= 1084 / 1000
+  claim da_mu_e_captures_93pct  : da_mu_e_2lp_lead >= 58 / 10^7
+
+  # Audits on `a_mu - a_e`:
+  audit pass_amu_minus_ae_coarse : da_mu_e_2lp_lead against obs_amu_minus_ae_coarse expect PASS
+  # Precision 1e-7 bar: 2-loop QED cuts tree 62.7 sigma down to 3.6 sigma, honestly exposing 3-loop LbL + HVP!
+  audit frontier_amu_minus_ae_lead_prec : da_mu_e_2lp_lead against obs_amu_minus_ae_precision expect FAIL
+  audit frontier_amu_minus_ae_mass_prec : da_mu_e_2lp_mass against obs_amu_minus_ae_precision expect FAIL
+  audit nc_amu_minus_ae_tree_zero       : 0 against obs_amu_minus_ae_precision expect FAIL
+
+  # --- 6. 2-Loop Kallen-Sabry QED Lepton Running `Delta(1/alpha)_lep(M_Z)` ---
+  #   CLOSES THE `+0.0105` GAP THAT BEND 2 PAUSED ON!
+  #   PDG 2024 mass ratios `M_Z / m_l` reduced to nearest power of 2 (`2^17, 2^10, 2^6`)
+  #   so 4-term constructive `atanh` achieves `< 1e-5` accuracy with compact rationals:
+  let r_mz_e   = 178450
+  let r_mz_mu  = 86304 / 100
+  let r_mz_tau = 5132 / 100
+
+  let ln_mz_e   = ln_4_plus(17, 131072, r_mz_e)
+  let ln_mz_mu  = ln_4_minus(10, 1024, r_mz_mu)
+  let ln_mz_tau = ln_4_minus(6, 64, r_mz_tau)
+  let sum_ln_mz = ln_mz_e + ln_mz_mu + ln_mz_tau
+
+  # Exact 1-loop timelike (`s = +M_Z^2`) shift including `-6*m_l^2/M_Z^2` mass term:
+  let pi_ks = pi_compact()
+  let delta_inv_a_1lp =
+    (1 / (3 * pi_ks)) * (2 * sum_ln_mz - 5 - 6 * (1 / r_mz_e^2 + 1 / r_mz_mu^2 + 1 / r_mz_tau^2))
+
+  # Exact 2-loop Kallen-Sabry (1955) / Steinhauser (1998) QED lepton VP shift:
+  #   `Delta(1/alpha)_l^(2)(M_Z) = (alpha / pi^2) * [ (1/4)*ln(M_Z^2/m_l^2) + zeta(3) - 5/24 ]`
+  let z3_ks = apery_10()
+  let delta_inv_a_2lp_shift =
+    (alpha_0 / pi_ks^2) * ((1 / 2) * sum_ln_mz + 3 * (z3_ks - 5 / 24))
+  let delta_inv_a_1_plus_2 = delta_inv_a_1lp + delta_inv_a_2lp_shift
+
+  claim ks_2lp_shift_bracket_lo : delta_inv_a_2lp_shift >= 106 / 10^4
+  claim ks_2lp_shift_bracket_hi : delta_inv_a_2lp_shift <= 107 / 10^4
+
+  # THE VERDICT: 1-loop FAILS by 21.6 sigma, 1-loop + 2-loop Kallen-Sabry PASSES at 0.39 sigma!!
+  audit qed_lep_1loop_fails       : delta_inv_a_1lp against obs_delta_inv_alpha_lep_mz expect FAIL
+  audit qed_lep_2loop_CLOSES_GAP  : delta_inv_a_1_plus_2 against obs_delta_inv_alpha_lep_mz expect PASS
+  audit nc_qed_lep_wrong_sign_2lp : delta_inv_a_1lp - delta_inv_a_2lp_shift against obs_delta_inv_alpha_lep_mz expect FAIL
+}
+
+# ============================================================================
+# SPACE 3 (Stage 4): Honest 2-Loop SM Gauge Coupling RG, Pati-Salam Consistency,
+#                    & `137 -> 137.035999206(11)` QED Threshold Bounds
+# ============================================================================
+
+space Frontier_Gauge_2Loop_And_137_Stage4 (stage 4) {
+  reflect from_sm_b1 from Gauge_Couplings_Layer3_Stage2.sm_b1_eq_41_10
+  reflect from_sm_b2 from Gauge_Couplings_Layer3_Stage2.sm_b2_eq_neg_19_6
+  reflect from_sm_b3 from Gauge_Couplings_Layer3_Stage2.sm_b3_eq_neg_7
+  reflect from_b_ratio from Gauge_Couplings_Layer3_Stage2.b_ratio_sm_eq_115_218
+  reflect from_ps_conv from Gauge_Couplings_Layer3_Stage2.ps_converges_above_mps
+  reflect from_ch_137 from Gauge_Couplings_Layer3_Stage2.ch_cum3_eq_137
+  reflect from_pi15 from Frontier_Transcendentals_Stage3.pi_15_gap_1e12
+
+  # Use compact constructive Machin `pi_compact()` (only 8-digit denominator, `2.8e-5` error —
+  # keeps exact rational RK2 & Picard RG denominators well under 150 digits for fast exact checks!):
+  let pi_r  = pi_compact()
+  let twopi = 2 * pi_r
+  let eipi2 = 8 * pi_r^2
+  let fpi   = 4 * pi_r
+
+  # Initial PDG 2024 MS-bar inverse couplings at M_Z:
+  let x1_0 = obs_inv_a1_mz()
+  let x2_0 = obs_inv_a2_mz()
+  let x3_0 = obs_inv_a3_mz()
+
+  # Derived 1-loop SM beta slopes:
+  let b1 = b1_sm()
+  let b2 = b2_sm()
+  let b3 = b3_sm()
+
+  # Top Yukawa coupling `alpha_t = y_t^2 / (4*pi) ~ 0.078 = 39/500`:
+  let a_top = 39 / 500
+
+  # --- 1. Exact 1-Loop Crossing Scale `t_12 = 25.45` (`M_12 ~ 1.03 x 10^13 GeV`) ---
+  let t12_1lp = (x1_0 - x2_0) * twopi / (b1 - b2)
+  let x1_1lp_12 = x1_0 - (b1 / twopi) * t12_1lp
+  let x2_1lp_12 = x2_0 - (b2 / twopi) * t12_1lp
+  let x3_1lp_12 = x3_0 - (b3 / twopi) * t12_1lp
+  let miss_1lp  = x3_1lp_12 - x1_1lp_12
+
+  claim sm_1lp_x1_eq_x2_at_t12 : x1_1lp_12 == x2_1lp_12
+  claim sm_1lp_miss_below_neg55 : miss_1lp <= -55 / 10
+
+  # --- 2. Exact 2-Loop SM RG Integration (Method A: Exact Picard Logarithmic Integral) ---
+  #   `d(x_i)/dt = -b_i/(2*pi) - (1/(8*pi^2)) * (sum_j b_ij / x_j + c_it * alpha_t)`
+  #   Integrating analytically along the exact 1-loop trajectory `x_j^(1)(t)`:
+  #   `x_i^(2)(T) = x_i^(1)(T) + sum_j (b_ij / (4*pi*b_j)) * ln(x_j^(1)(T) / x_j(0)) - (c_it * alpha_t / (8*pi^2)) * T`
+  let T12 = 2551 / 100
+  let p1_end = x1_0 - (b1 / twopi) * T12
+  let p2_end = x2_0 - (b2 / twopi) * T12
+  let p3_end = x3_0 - (b3 / twopi) * T12
+
+  # Constructive logs of endpoint ratios (`p1_end < x1_0` so `ln(p1_end/x1_0) = -ln(x1_0/p1_end)`):
+  let ln_r1_12 = -ln_rg_near1(x1_0 / p1_end)
+  let ln_r2_12 =  ln_rg_near1(p2_end / x2_0)
+  let ln_r3_12 =  ln_rg_red2(p3_end / x3_0)
+
+  let x1_pic_12 = p1_end
+    + (b2_11() / (fpi * b1)) * ln_r1_12
+    + (b2_12() / (fpi * b2)) * ln_r2_12
+    + (b2_13() / (fpi * b3)) * ln_r3_12
+    - (yt_2lp_1() * a_top / eipi2) * T12
+
+  let x2_pic_12 = p2_end
+    + (b2_21() / (fpi * b1)) * ln_r1_12
+    + (b2_22() / (fpi * b2)) * ln_r2_12
+    + (b2_23() / (fpi * b3)) * ln_r3_12
+    - (yt_2lp_2() * a_top / eipi2) * T12
+
+  let x3_pic_12 = p3_end
+    + (b2_31() / (fpi * b1)) * ln_r1_12
+    + (b2_32() / (fpi * b2)) * ln_r2_12
+    + (b2_33() / (fpi * b3)) * ln_r3_12
+    - (yt_2lp_3() * a_top / eipi2) * T12
+
+  # --- 3. Exact 2-Loop SM RG Integration (Method B: Exact 2-Step Rational RK2!) ---
+  let h_rk = T12 / 2
+
+  # RK2 Step 1 (`t = 0 -> T12/2`):
+  let k1a_1 = -b1 / twopi - (b2_11() / x1_0 + b2_12() / x2_0 + b2_13() / x3_0 + yt_2lp_1() * a_top) / eipi2
+  let k1a_2 = -b2 / twopi - (b2_21() / x1_0 + b2_22() / x2_0 + b2_23() / x3_0 + yt_2lp_2() * a_top) / eipi2
+  let k1a_3 = -b3 / twopi - (b2_31() / x1_0 + b2_32() / x2_0 + b2_33() / x3_0 + yt_2lp_3() * a_top) / eipi2
+
+  let xm1_1 = x1_0 + (h_rk / 2) * k1a_1
+  let xm1_2 = x2_0 + (h_rk / 2) * k1a_2
+  let xm1_3 = x3_0 + (h_rk / 2) * k1a_3
+
+  let k2a_1 = -b1 / twopi - (b2_11() / xm1_1 + b2_12() / xm1_2 + b2_13() / xm1_3 + yt_2lp_1() * a_top) / eipi2
+  let k2a_2 = -b2 / twopi - (b2_21() / xm1_1 + b2_22() / xm1_2 + b2_23() / xm1_3 + yt_2lp_2() * a_top) / eipi2
+  let k2a_3 = -b3 / twopi - (b2_31() / xm1_1 + b2_32() / xm1_2 + b2_33() / xm1_3 + yt_2lp_3() * a_top) / eipi2
+
+  let xa_1 = x1_0 + h_rk * k2a_1
+  let xa_2 = x2_0 + h_rk * k2a_2
+  let xa_3 = x3_0 + h_rk * k2a_3
+
+  # RK2 Step 2 (`t = T12/2 -> T12`):
+  let k1b_1 = -b1 / twopi - (b2_11() / xa_1 + b2_12() / xa_2 + b2_13() / xa_3 + yt_2lp_1() * a_top) / eipi2
+  let k1b_2 = -b2 / twopi - (b2_21() / xa_1 + b2_22() / xa_2 + b2_23() / xa_3 + yt_2lp_2() * a_top) / eipi2
+  let k1b_3 = -b3 / twopi - (b2_31() / xa_1 + b2_32() / xa_2 + b2_33() / xa_3 + yt_2lp_3() * a_top) / eipi2
+
+  let xm2_1 = xa_1 + (h_rk / 2) * k1b_1
+  let xm2_2 = xa_2 + (h_rk / 2) * k1b_2
+  let xm2_3 = xa_3 + (h_rk / 2) * k1b_3
+
+  let k2b_1 = -b1 / twopi - (b2_11() / xm2_1 + b2_12() / xm2_2 + b2_13() / xm2_3 + yt_2lp_1() * a_top) / eipi2
+  let k2b_2 = -b2 / twopi - (b2_21() / xm2_1 + b2_22() / xm2_2 + b2_23() / xm2_3 + yt_2lp_2() * a_top) / eipi2
+  let k2b_3 = -b3 / twopi - (b2_31() / xm2_1 + b2_32() / xm2_2 + b2_33() / xm2_3 + yt_2lp_3() * a_top) / eipi2
+
+  let x1_rk_12 = xa_1 + h_rk * k2b_1
+  let x2_rk_12 = xa_2 + h_rk * k2b_2
+  let x3_rk_12 = xa_3 + h_rk * k2b_3
+
+  # Cross-check Picard vs RK2 agreement at `T12 = 25.51`:
+  claim sm_2lp_pic_vs_rk_x1 : x1_rk_12 - x1_pic_12 <= 1 / 50
+  claim sm_2lp_pic_vs_rk_x2 : x2_rk_12 - x2_pic_12 <= 1 / 50
+  claim sm_2lp_pic_vs_rk_x3 : x3_pic_12 - x3_rk_12 <= 1 / 25
+
+  # VERDICT 1 (2-Loop Minimal SM Unification):
+  #   `x1 = x2 ~ 42.22` at `T12 = 25.51`, while `x3 ~ 37.33`:
+  #   miss `x3 - x12 ~ -4.89` (improves 1-loop `-5.58` by only +0.69 = 12%, STILL ~76 sigma FAIL!).
+  let miss_2lp_pic = x3_pic_12 - x1_pic_12
+  claim sm_2lp_x1_x2_meet_hi : x1_pic_12 - x2_pic_12 <= 1 / 100
+  claim sm_2lp_x1_x2_meet_lo : x2_pic_12 - x1_pic_12 <= 1 / 100
+  claim sm_2lp_improves_1lp_slightly : miss_2lp_pic - miss_1lp >= 6 / 10
+  claim sm_2lp_still_misses_by_gt_48 : -miss_2lp_pic >= 48 / 10
+
+  # Implied 2-loop unified-SM prediction for `alpha_s(M_Z) ~ 0.0748` vs PDG `0.1180(9)` (~48 sigma FAIL!):
+  let alpha_s_mz_if_sm_unified_2lp = 1 / (x3_0 - miss_2lp_pic)
+  audit frontier_sm_2lp_unif_alpha_s_FAIL : alpha_s_mz_if_sm_unified_2lp against obs_alpha_s_mz_pdg expect FAIL
+
+  # --- 4. VERDICT 2: 2-Loop Pati-Salam `M_I / M_GUT` Consistency Check ---
+  #   Run 2-loop SM couplings up to L-R symmetric Pati-Salam scale `T_PS = 26.90` (`M_PS ~ 4.4 x 10^13 GeV`):
+  let T_ps = 2690 / 100
+  let p1_ps = x1_0 - (b1 / twopi) * T_ps
+  let p2_ps = x2_0 - (b2 / twopi) * T_ps
+  let p3_ps = x3_0 - (b3 / twopi) * T_ps
+
+  let ln_r1_ps = -ln_rg_near1(x1_0 / p1_ps)
+  let ln_r2_ps =  ln_rg_near1(p2_ps / x2_0)
+  let ln_r3_ps =  ln_rg_red2(p3_ps / x3_0)
+
+  let x1_ps = p1_ps
+    + (b2_11() / (fpi * b1)) * ln_r1_ps
+    + (b2_12() / (fpi * b2)) * ln_r2_ps
+    + (b2_13() / (fpi * b3)) * ln_r3_ps
+    - (yt_2lp_1() * a_top / eipi2) * T_ps
+
+  let x2_ps = p2_ps
+    + (b2_21() / (fpi * b1)) * ln_r1_ps
+    + (b2_22() / (fpi * b2)) * ln_r2_ps
+    + (b2_23() / (fpi * b3)) * ln_r3_ps
+    - (yt_2lp_2() * a_top / eipi2) * T_ps
+
+  let x3_ps = p3_ps
+    + (b2_31() / (fpi * b1)) * ln_r1_ps
+    + (b2_32() / (fpi * b2)) * ln_r2_ps
+    + (b2_33() / (fpi * b3)) * ln_r3_ps
+    - (yt_2lp_3() * a_top / eipi2) * T_ps
+
+  # Exact Pati-Salam boundary condition `1/a1(M_PS) == (3/5)*(1/a2R) + (2/5)*(1/a4)` with `a2R=a2L, a4=a3`:
+  let ps_match_rhs = ps_a1_match(x2_ps, x3_ps)
+  claim ps_2lp_matching_hi : x1_ps - ps_match_rhs <= 1 / 50
+  claim ps_2lp_matching_lo : ps_match_rhs - x1_ps <= 1 / 50
+  claim ps_2lp_x2_gt_x4    : x2_ps - x3_ps >= 4
+
+  # Above `M_PS`, `SU(4)_c x SU(2)_L x SU(2)_R` converges (`b_2L - b_4 = +22/3 > 0`):
+  let dt_ps_to_gut = (x2_ps - x3_ps) * twopi / (ps_b2L_3gen() - ps_b4_3gen())
+  let t_gut_ps     = T_ps + dt_ps_to_gut
+  let inv_a_gut_ps = x2_ps - (ps_b2L_3gen() / twopi) * dt_ps_to_gut
+
+  claim ps_2lp_dt_above_positive : dt_ps_to_gut >= 3
+  claim ps_2lp_t_gut_bracket_lo  : t_gut_ps >= 30
+  claim ps_2lp_t_gut_bracket_hi  : t_gut_ps <= 31
+  claim ps_2lp_inv_a_gut_lo      : inv_a_gut_ps >= 44
+  claim ps_2lp_inv_a_gut_hi      : inv_a_gut_ps <= 46
+
+  # --- 5. VERDICT 3: Honest `137 -> 137.035999206(11)` QED Threshold Bounds Audit ---
+  #   Bare Combinatorial Hierarchy sum `3 + 7 + 127 = 137` leaves a `+0.035999206` gap.
+  #   Exact spacelike 1-loop electron VP `Delta(1/alpha)_e(Q) = (2/pi)*int_0^1 x(1-x) ln(1 + (Q/m_e)^2 x(1-x)) dx`:
+  let gap_137_obs = obs_inv_alpha_0_val() - 137
+
+  # At `Q = m_e` (`r = 1`): alternating Beta-integral brackets prove `0.019234 <= Delta(m_e) <= 0.019238 < 0.035999`!
+  let vp_me_lo = (2 / pi_hi_machin()) * vp_beta_sum_6_lo(1)
+  let vp_me_hi = (2 / pi_lo_machin()) * vp_beta_sum_5_hi(1)
+  let vp_me_mid = (vp_me_lo + vp_me_hi) / 2
+
+  claim vp_me_bracket_lo : vp_me_lo >= 1923 / 10^5
+  claim vp_me_bracket_hi : vp_me_hi <= 1924 / 10^5
+  claim vp_me_strictly_below_gap : gap_137_obs - vp_me_hi >= 167 / 10^4
+
+  # At `Q = 2*m_e` (`r = 4`): alternating Beta-integral brackets prove `0.0589 <= Delta(2*m_e) <= 0.0646 > 0.035999`!
+  let vp_2me_lo = (2 / pi_hi_machin()) * vp_beta_sum_8_lo(4)
+  let vp_2me_hi = (2 / pi_lo_machin()) * vp_beta_sum_7_hi(4)
+  let vp_2me_mid = (vp_2me_lo + vp_2me_hi) / 2
+
+  claim vp_2me_bracket_lo : vp_2me_lo >= 589 / 10^4
+  claim vp_2me_bracket_hi : vp_2me_hi <= 646 / 10^4
+  claim vp_2me_strictly_above_gap : vp_2me_lo - gap_137_obs >= 229 / 10^4
+
+  # Honest precision audits: neither bare `137`, nor `137 + Delta_e(m_e)`, nor `137 + Delta_e(2*m_e)`
+  # closes Morel 2020 `137.035999206(11)` — the `+0.035999206` shift remains HONESTLY OPEN!
+  audit frontier_ch_137_bare_OPEN  : 137 against obs_inv_alpha_0_morel2020 expect FAIL
+  audit frontier_ch_137_me_OPEN    : 137 + vp_me_mid against obs_inv_alpha_0_morel2020 expect FAIL
+  audit frontier_ch_137_2me_OPEN   : 137 + vp_2me_mid against obs_inv_alpha_0_morel2020 expect FAIL
+
+  # Lob Arrow-of-Time guard: Stage 4 cannot self-reflect Stage 4!
+  probe_lob lob_stage4_self_blocked from Frontier_Gauge_2Loop_And_137_Stage4.sm_2lp_still_misses_by_gt_48
+}

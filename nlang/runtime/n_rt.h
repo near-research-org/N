@@ -563,11 +563,13 @@ static inline void nbig_divmod_abs(const NBig *a, const NBig *b, NBig **q_out, N
         uint32_t digit = a->d[idx - 1];
         /* rem = rem * BASE + digit */
         if (rem->sign != 0 || digit != 0) {
-            for (size_t k = rem->len; k > 0; k--) rem->d[k] = rem->d[k - 1];
-            rem->d[0] = digit;
-            rem->len++;
-            rem->sign = 1;
-            nbig_trim(rem);
+            NBig *grown = nbig_alloc(rem->len + 1);
+            grown->d[0] = digit;
+            if (rem->len > 0) memcpy(grown->d + 1, rem->d, sizeof(uint32_t) * rem->len);
+            grown->sign = 1;
+            nbig_trim(grown);
+            free(rem);
+            rem = grown;
         }
         if (nbig_cmp_abs(rem, b) < 0) {
             q->d[idx - 1] = 0;
