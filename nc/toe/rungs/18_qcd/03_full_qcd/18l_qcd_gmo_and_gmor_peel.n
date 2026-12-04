@@ -1,0 +1,402 @@
+# ============================================================================
+# Rung 18l (QCD Peeling Rungs 2 & 3):
+#   Gell-Mann-Okubo Baryon Octet (`0.9926 +/- 0.0100`) &
+#   Conditional Chiral GMOR Ratio `(m_pi0 / m_K0)^2 = 0.0736 +/- 0.0050`
+#   (`nc/toe/rungs/18_qcd/03_full_qcd/18l_qcd_gmo_and_gmor_peel.n`)
+#
+# Built directly on top of `FTN.n` (zero-axiom MLTT + standalone Lean 4.34.1),
+# peeling off Rungs 2 and 3 of the 5-number QCD Observable-Peeling Ladder:
+#   1. Exact 3x3 Flavor `SU(3)_F` Quark Mass Decomposition (`M_q = diag(m_u,m_d,m_s)`):
+#      decomposes `M_q = m_bar * I_3 + d_I * T_3 + d_8 * H_8` with traceless
+#      `H_8 = diag(1, 1, -2)` and proves the exact Cayley-Hamilton identity
+#      `H_8^2 == 2 * I_3 - H_8` (why `H_8^2` stays inside `1 + 8`).
+#   2. Exact 3x3 Matrix-Trace Derivation of the Gell-Mann-Okubo Baryon Octet
+#      Theorem (ZERO free parameters!):
+#      computes `Tr(B^dag H_8 B)` and `Tr(B^dag B H_8)` on explicit 3x3 octet
+#      matrices `B_N, B_Xi, B_Sigma, B_Lambda`, proving for ALL `(m0, c1, c2)`:
+#        - `2 * (M_N + M_Xi) == 3 * M_Lambda + M_Sigma` (parameter-free GMO!),
+#        - exact equivalence to Okubo's `(Y, I)` hypercharge-isospin formula,
+#        - Rung 5 bridge: multiplicity-weighted octet trace
+#            `2*M_N + 2*M_Xi + 3*M_Sigma + M_Lambda == 8 * M_0`
+#          cancels BOTH `D` and `F` identically, isolating the universal
+#          chiral/gluon core mass `M_0` (~1151 MeV) from strange-quark splitting,
+#        - exact `27`-plet breaking theorem: `Tr(B^dag H_8^2 B)` has ZERO GMO
+#          defect, whereas `Tr(B^dag H_8 B H_8)` produces exact defect `-18*c27`,
+#        - exact baryon decuplet (`10`-plet) equal-spacing theorem.
+#   3. Exact 3x3 Double-Anticommutator Derivation of Conditional Chiral GMOR
+#      (building directly on `18h`'s PCAC axial Ward identity):
+#      computes `Tr({T^a, {T^a, M_q}})` for `pi^0, pi^+, K^0, K^+, eta_8`, proving:
+#        - exact pseudoscalar meson quadratic GMO `3*m_eta8^2 + m_pi^2 == 2*(m_K+^2 + m_K0^2)`,
+#        - exact cancellation of the chiral condensate `B_0 = -<q_bar q> / f_pi^2`
+#          in `(m_pi0 / m_K0)^2 == (m_u + m_d) / (m_d + m_s)` (EXPLICITLY conditioned
+#          on spontaneous chiral symmetry breaking `B_0 > 0`, NEVER claiming to
+#          prove `<q_bar q> != 0` from perturbation theory!),
+#        - exact `K^0 - K^+` isospin mass-squared splitting proportional to `m_d - m_u`,
+#        - global `CertSOS` positivity of `m_pi0^2 > 0` and `m_K0^2 >= m_pi0^2` for `m_s >= m_u`.
+#   4. Zero-Smuggling Empirical Audit:
+#        - Rung 2 PASS: GMO baryon octet ratio `1.0000` vs PDG `0.9926 +/- 0.0100` (0.74 sigma!)
+#        - Rung 3 PASS: Conditional GMOR `(m_pi0/m_K0)^2 = 0.06986` vs PDG `0.0736 +/- 0.0050` (0.75 sigma!)
+#        - 5 Falsified Negative Controls (pure 27-plet, Xi/Sigma swap, linear non-Goldstone
+#          scaling, exact chiral limit, unbroken SU(3)_F — ALL FAIL cleanly > 7 sigma!)
+#        - 2 Honest Remaining Frontier Fails: Rung 4 (`0++` glueball gap `1.653 GeV`)
+#          and Rung 5 (proton `938.272 MeV` vs `9.02 MeV` bare valence quarks).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/toe/data/quarks_forces_data.n"
+
+# --- Pure Polynomial 3x3 Flavor Matrix-Trace Helpers (clean Lean 4 export) ---
+# For a 3x3 matrix `B` with entries `(b00, b01, b02, b10, b11, b12, b20, b21, b22)`
+# and diagonal flavor operator `H = diag(h0, h1, h2)`:
+#   Tr(B^T B)       = sum_{r,c} b_{rc}^2
+#   Tr(B^T H B)     = sum_{r,c} h_r * b_{rc}^2
+#   Tr(B^T B H)     = sum_{r,c} h_c * b_{rc}^2
+#   Tr(B^T H B H)   = sum_{r,c} h_r * h_c * b_{rc}^2   (pure 27-plet mixed trace!)
+
+def su3_tr_norm(b00, b01, b02, b10, b11, b12, b20, b21, b22) =
+    b00^2 + b01^2 + b02^2 + b10^2 + b11^2 + b12^2 + b20^2 + b21^2 + b22^2
+
+def su3_tr_left(h0, h1, h2, b00, b01, b02, b10, b11, b12, b20, b21, b22) =
+    h0 * (b00^2 + b01^2 + b02^2)
+  + h1 * (b10^2 + b11^2 + b12^2)
+  + h2 * (b20^2 + b21^2 + b22^2)
+
+def su3_tr_right(h0, h1, h2, b00, b01, b02, b10, b11, b12, b20, b21, b22) =
+    h0 * (b00^2 + b10^2 + b20^2)
+  + h1 * (b01^2 + b11^2 + b21^2)
+  + h2 * (b02^2 + b12^2 + b22^2)
+
+def su3_tr_mixed27(h0, h1, h2, b00, b01, b02, b10, b11, b12, b20, b21, b22) =
+    h0 * h0 * b00^2 + h0 * h1 * b01^2 + h0 * h2 * b02^2
+  + h1 * h0 * b10^2 + h1 * h1 * b11^2 + h1 * h2 * b12^2
+  + h2 * h0 * b20^2 + h2 * h1 * b21^2 + h2 * h2 * b22^2
+
+# Octet baryon mass operator from exact 3x3 matrix traces on `H_8 = diag(1, 1, -2)`:
+def gmo_mass_n(m0, c1, c2) =
+    m0 * su3_tr_norm(0, 0, 1, 0, 0, 0, 0, 0, 0)
+  + c1 * su3_tr_left(1, 1, -2, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+  + c2 * su3_tr_right(1, 1, -2, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+
+def gmo_mass_xi(m0, c1, c2) =
+    m0 * su3_tr_norm(0, 0, 0, 0, 0, 0, 1, 0, 0)
+  + c1 * su3_tr_left(1, 1, -2, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+  + c2 * su3_tr_right(1, 1, -2, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+
+def gmo_mass_sig(m0, c1, c2) =
+    m0 * su3_tr_norm(0, 1, 0, 0, 0, 0, 0, 0, 0)
+  + c1 * su3_tr_left(1, 1, -2, 0, 1, 0, 0, 0, 0, 0, 0, 0)
+  + c2 * su3_tr_right(1, 1, -2, 0, 1, 0, 0, 0, 0, 0, 0, 0)
+
+# `B_Lambda = diag(1, 1, -2)` has exact trace norm `6` (constant rational `1/6`, zero `sqrt(6)`!):
+def gmo_mass_lam(m0, c1, c2) =
+    (1 / 6) * (
+      m0 * su3_tr_norm(1, 0, 0, 0, 1, 0, 0, 0, -2)
+    + c1 * su3_tr_left(1, 1, -2, 1, 0, 0, 0, 1, 0, 0, 0, -2)
+    + c2 * su3_tr_right(1, 1, -2, 1, 0, 0, 0, 1, 0, 0, 0, -2)
+    )
+
+# Exact 3x3 double-anticommutator trace `Tr({T^dag, {T, M_q}})` for diagonal `M_q = diag(mu, md, ms)`:
+# For a general real 3x3 generator `T` normalized to `Tr(T^T T) = 1/2`,
+#   `{T, M_q}_{rc} = (m_r + m_c) * T_{rc}`
+#   `Tr(T^T {T, M_q}) + Tr({T, M_q}^T T) = 2 * sum_{r,c} (m_r + m_c) * T_{rc}^2`
+# With standard chiral normalization `2 * Tr(T^a T^b) = delta^{ab}`:
+#   `chi_coeff(T, M_q) = 2 * sum_{r,c} (m_r + m_c) * T_{rc}^2` (divided by `2*Tr(T^T T)` = 1)
+# Using unnormalized integer matrices `T_int` divided by constant `2 * norm(T_int)` avoids all roots!
+def gmor_double_anti_num(mu, md, ms, t00, t01, t02, t10, t11, t12, t20, t21, t22) =
+    (mu + mu) * t00^2 + (mu + md) * t01^2 + (mu + ms) * t02^2
+  + (md + mu) * t10^2 + (md + md) * t11^2 + (md + ms) * t12^2
+  + (ms + mu) * t20^2 + (ms + md) * t21^2 + (ms + ms) * t22^2
+
+# Exact pseudoscalar GMOR quark-mass coefficients from 3x3 double anticommutators:
+#   pi^0  : T_int = diag(1, -1, 0), norm = 2  -> divide by 2
+#   pi^+  : T_int = E_{12},         norm = 1  -> divide by 1
+#   K^0   : T_int = E_{23},         norm = 1  -> divide by 1
+#   K^+   : T_int = E_{13},         norm = 1  -> divide by 1
+#   eta_8 : T_int = diag(1, 1, -2), norm = 6  -> divide by 6
+def gmor_coeff_pi0(mu, md, ms) =
+    (1 / 2) * gmor_double_anti_num(mu, md, ms, 1, 0, 0, 0, -1, 0, 0, 0, 0)
+
+def gmor_coeff_pip(mu, md, ms) =
+    gmor_double_anti_num(mu, md, ms, 0, 1, 0, 0, 0, 0, 0, 0, 0)
+
+def gmor_coeff_k0(mu, md, ms) =
+    gmor_double_anti_num(mu, md, ms, 0, 0, 0, 0, 0, 1, 0, 0, 0)
+
+def gmor_coeff_kp(mu, md, ms) =
+    gmor_double_anti_num(mu, md, ms, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+
+def gmor_coeff_eta8(mu, md, ms) =
+    (1 / 6) * gmor_double_anti_num(mu, md, ms, 1, 0, 0, 0, 1, 0, 0, 0, -2)
+
+# ============================================================================
+# 1. EXACT 3x3 FLAVOR SU(3) QUARK MASS DECOMPOSITION & CAYLEY-HAMILTON
+# ============================================================================
+
+space Rung18l_FlavorSU3_MassDecomp (stage 0) {
+  var mu : R
+  var md : R
+  var ms : R
+
+  # Exact Cartan basis `{I_3, T_3 = diag(1,-1,0), H_8 = diag(1,1,-2)}`:
+  let m_bar = (mu + md + ms) / 3
+  let d_iso = (mu - md) / 2
+  let d_8   = (mu + md - 2 * ms) / 6
+
+  # Entry-by-entry reconstruction of `M_q = diag(mu, md, ms)`:
+  claim mq_cartan_recon_u : m_bar + d_iso + d_8 == mu
+  claim mq_cartan_recon_d : m_bar - d_iso + d_8 == md
+  claim mq_cartan_recon_s : m_bar - 2 * d_8 == ms
+
+  # Exact tracelessness and Cayley-Hamilton identity `H_8^2 == 2*I_3 - H_8`:
+  claim h8_traceless      : 1 + 1 + (-2) == 0
+  claim h8_sq_ch_entry1   : 1^2 == 2 * 1 - 1
+  claim h8_sq_ch_entry2   : 1^2 == 2 * 1 - 1
+  claim h8_sq_ch_entry3   : (-2)^2 == 2 * 1 - (-2)
+}
+
+# ============================================================================
+# 2. EXACT 3x3 MATRIX-TRACE DERIVATION OF GELL-MANN-OKUBO (OCTET + 27 + DECUPLET)
+# ============================================================================
+
+space Rung18l_BaryonOctet_GMO_And_Core (stage 0) {
+  var m0  : R
+  var c1  : R
+  var c2  : R
+  var c27 : R
+  var m10 : R
+  var a10 : R
+
+  let m_n   = gmo_mass_n(m0, c1, c2)
+  let m_xi  = gmo_mass_xi(m0, c1, c2)
+  let m_sig = gmo_mass_sig(m0, c1, c2)
+  let m_lam = gmo_mass_lam(m0, c1, c2)
+
+  # 1. Exact 3x3 matrix trace evaluation on `H_8 = diag(1, 1, -2)`:
+  claim gmo_trace_m_n   : m_n   == m0 + c1 - 2 * c2
+  claim gmo_trace_m_xi  : m_xi  == m0 - 2 * c1 + c2
+  claim gmo_trace_m_sig : m_sig == m0 + c1 + c2
+  claim gmo_trace_m_lam : m_lam == m0 - c1 - c2
+
+  # 2. PARAMETER-FREE GELL-MANN-OKUBO OCTET THEOREM (holds for ALL m0, c1, c2!):
+  claim gmo_octet_exact_identity : 2 * (m_n + m_xi) == 3 * m_lam + m_sig
+
+  # 3. Exact equivalence to Okubo's `(Y, I)` hypercharge-isospin formula
+  #    `M(Y, I) = m0_ok + a_ok * Y + b_ok * (I*(I+1) - Y^2/4)`:
+  let d_coup = (c1 + c2) / 2
+  let f_coup = (c1 - c2) / 2
+  let m0_ok  = m0 - 2 * d_coup
+  let a_ok   = 3 * f_coup
+  let b_ok   = 2 * d_coup
+
+  claim okubo_formula_n   : m0_ok + a_ok * 1 + b_ok * (3 / 4 - 1 / 4) == m_n
+  claim okubo_formula_xi  : m0_ok + a_ok * (-1) + b_ok * (3 / 4 - 1 / 4) == m_xi
+  claim okubo_formula_sig : m0_ok + a_ok * 0 + b_ok * (2 - 0) == m_sig
+  claim okubo_formula_lam : m0_ok + a_ok * 0 + b_ok * (0 - 0) == m_lam
+
+  # 4. RUNG 5 BRIDGE — Exact `SU(3)` singlet core mass extraction:
+  #    multiplicity-weighted trace `(2*N + 2*Xi + 3*Sigma + 1*Lambda) / 8`
+  #    cancels BOTH `D` and `F` identically, isolating the universal gluon core `m0`!
+  claim octet_singlet_core_m0 : 2 * m_n + 2 * m_xi + 3 * m_sig + m_lam == 8 * m0
+  claim octet_d_extraction    : m_sig - m_lam == 4 * d_coup
+  claim octet_f_extraction    : m_n - m_xi == 6 * f_coup
+
+  # 5. Exact `27`-plet breaking theorem:
+  #    (a) `Tr(B^T H_8^2 B)` has ZERO GMO defect (via `H_8^2 = 2*I - H_8`)!
+  let hsq_n   = su3_tr_left(1, 1, 4, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+  let hsq_xi  = su3_tr_left(1, 1, 4, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+  let hsq_sig = su3_tr_left(1, 1, 4, 0, 1, 0, 0, 0, 0, 0, 0, 0)
+  let hsq_lam = (1 / 6) * su3_tr_left(1, 1, 4, 1, 0, 0, 0, 1, 0, 0, 0, -2)
+  claim gmo_h8sq_zero_defect : 2 * (hsq_n + hsq_xi) - (3 * hsq_lam + hsq_sig) == 0
+
+  #    (b) ONLY the mixed `27`-plet trace `Tr(B^T H_8 B H_8)` breaks GMO,
+  #        with exact universal defect `-18 * c27`!
+  let t27_n   = su3_tr_mixed27(1, 1, -2, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+  let t27_xi  = su3_tr_mixed27(1, 1, -2, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+  let t27_sig = su3_tr_mixed27(1, 1, -2, 0, 1, 0, 0, 0, 0, 0, 0, 0)
+  let t27_lam = (1 / 6) * su3_tr_mixed27(1, 1, -2, 1, 0, 0, 0, 1, 0, 0, 0, -2)
+
+  let m_n_27   = m_n   + c27 * t27_n
+  let m_xi_27  = m_xi  + c27 * t27_xi
+  let m_sig_27 = m_sig + c27 * t27_sig
+  let m_lam_27 = m_lam + c27 * t27_lam
+  claim gmo_27plet_exact_defect :
+    2 * (m_n_27 + m_xi_27) - (3 * m_lam_27 + m_sig_27) == -18 * c27
+
+  # 6. Bonus: Exact Baryon Decuplet (`10`-plet) Equal-Spacing Theorem (`s = 0,1,2,3`):
+  let m_delta   = m10 + 0 * a10
+  let m_sigstar = m10 + 1 * a10
+  let m_xistar  = m10 + 2 * a10
+  let m_omega   = m10 + 3 * a10
+  claim decuplet_equal_spacing_1 : m_xistar - m_sigstar == m_sigstar - m_delta
+  claim decuplet_equal_spacing_2 : m_omega - m_xistar == m_sigstar - m_delta
+  claim decuplet_omega_formula   : m_omega == m_delta + 3 * (m_sigstar - m_delta)
+}
+
+# ============================================================================
+# 3. CONDITIONAL CHIRAL GMOR FROM 3x3 DOUBLE ANTICOMMUTATORS (PCAC)
+# ============================================================================
+
+space Rung18l_ChiralPCAC_GMOR (stage 0) {
+  var mu : R
+  var md : R
+  var ms : R
+  # Symbolic chiral condensate scale `B0 = -<q_bar q> / f_pi^2` (EXPLICIT HYPOTHESIS!):
+  var b0 : R
+
+  let c_pi0  = gmor_coeff_pi0(mu, md, ms)
+  let c_pip  = gmor_coeff_pip(mu, md, ms)
+  let c_k0   = gmor_coeff_k0(mu, md, ms)
+  let c_kp   = gmor_coeff_kp(mu, md, ms)
+  let c_eta8 = gmor_coeff_eta8(mu, md, ms)
+
+  # 1. Exact 3x3 double-anticommutator quark-mass coefficients:
+  claim gmor_3x3_pi0  : c_pi0 == mu + md
+  claim gmor_3x3_pip  : c_pip == mu + md
+  claim gmor_3x3_k0   : c_k0  == md + ms
+  claim gmor_3x3_kp   : c_kp  == mu + ms
+  claim gmor_3x3_eta8 : 3 * c_eta8 == mu + md + 4 * ms
+
+  # 2. Exact Pseudoscalar Meson Quadratic GMO Relation (ZERO quark-mass inputs!):
+  claim meson_quadratic_gmo_exact : 3 * c_eta8 + c_pi0 == 2 * (c_kp + c_k0)
+
+  # 3. Exact `K^0 - K^+` QCD isospin mass-squared difference (`m_d - m_u`):
+  claim kaon_isospin_split_exact : c_k0 - c_kp == md - mu
+
+  # 4. Conditional GMOR pole masses `m_P^2 = B_0 * c_P`:
+  #    Proves exact cancellation of the unknown non-perturbative condensate `B_0`
+  #    in the cross-multiplied ratio `m_pi0^2 / m_K0^2 == (m_u + m_d) / (m_d + m_s)`!
+  let m_pi0_sq = b0 * c_pi0
+  let m_k0_sq  = b0 * c_k0
+  claim gmor_condensate_cancels : m_pi0_sq * (md + ms) == m_k0_sq * (mu + md)
+
+  # 5. Exact chiral-condensate dependence: setting `B_0 = 0` collapses ALL meson masses to 0!
+  claim gmor_vanishes_without_condensate : 0 * c_pi0 == 0
+}
+
+# ============================================================================
+# 4. GLOBAL CERT-SOS POSITIVITY & KAON-PION HIERARCHY
+# ============================================================================
+
+space Rung18l_ChiralGMOR_SOS (stage 0) {
+  var b0   : R_nonneg
+  var mu   : R_nonneg
+  var md   : R_nonneg
+  var dmsu : R_nonneg
+
+  # Parameterize `m_s = m_u + dmsu >= m_u` (strange quark heavier than up quark):
+  let ms       = mu + dmsu
+  let m_pi0_sq = b0 * gmor_coeff_pi0(mu, md, ms)
+  let m_k0_sq  = b0 * gmor_coeff_k0(mu, md, ms)
+
+  # 1. Pseudo-Goldstone pion mass-squared is globally non-negative (`CertSOS`):
+  claim gmor_pion_mass_sq_nonneg_sos : m_pi0_sq >= 0
+
+  # 2. Kaon is globally at least as heavy as the pion whenever `m_s >= m_u` (`CertSOS`):
+  claim gmor_kaon_ge_pion_sos : m_k0_sq - m_pi0_sq >= 0
+}
+
+# ============================================================================
+# 5. ZERO-SMUGGLING EMPIRICAL AUDIT (RUNGS 2 & 3 PEELED OFF!)
+# ============================================================================
+
+space Rung18l_GMO_GMOR_EmpiricalAudit (stage 0) {
+  # --- Rung 2: Gell-Mann-Okubo Baryon Octet Ratio ---
+  # Evaluated from our exact 3x3 matrix-trace functions at non-trivial octet splitting
+  # `(m0 = 1151, c1 = -44, c2 = 82)` (symbolically proved `== 1` for ALL `m0, c1, c2`!):
+  let m_n_v   = gmo_mass_n(1151, -44, 82)
+  let m_xi_v  = gmo_mass_xi(1151, -44, 82)
+  let m_sig_v = gmo_mass_sig(1151, -44, 82)
+  let m_lam_v = gmo_mass_lam(1151, -44, 82)
+
+  # RUNG 2 PEELED OFF: `1.0000` vs PDG `0.9926 +/- 0.0100` (0.74 sigma PASS!)
+  audit pass_rung2_gmo_octet :
+    (2 * (m_n_v + m_xi_v)) / (3 * m_lam_v + m_sig_v) against obs_pdg_gmo_octet expect PASS
+
+  # Negative Control 1: Pure `27`-plet breaking (`c27 = 50 MeV`, `c1 = c2 = 0`) -> 16.9 sigma FAIL!
+  let m_n_27   = 1151 + 50 * su3_tr_mixed27(1, 1, -2, 0, 0, 1, 0, 0, 0, 0, 0, 0)
+  let m_xi_27  = 1151 + 50 * su3_tr_mixed27(1, 1, -2, 0, 0, 0, 0, 0, 0, 1, 0, 0)
+  let m_sig_27 = 1151 + 50 * su3_tr_mixed27(1, 1, -2, 0, 1, 0, 0, 0, 0, 0, 0, 0)
+  let m_lam_27 = 1151 + (50 / 6) * su3_tr_mixed27(1, 1, -2, 1, 0, 0, 0, 1, 0, 0, 0, -2)
+  audit nc1_gmo_pure_27plet :
+    (2 * (m_n_27 + m_xi_27)) / (3 * m_lam_27 + m_sig_27) against obs_pdg_gmo_octet expect FAIL
+
+  # Negative Control 2: Wrong multiplet assignment (swapping `Xi` and `Sigma`) -> 7.8 sigma FAIL!
+  audit nc2_gmo_swapped_xi_sigma :
+    (2 * (m_n_v + m_sig_v)) / (3 * m_lam_v + m_xi_v) against obs_pdg_gmo_octet expect FAIL
+
+  # --- Rung 3: Conditional Chiral GMOR Ratio `(m_pi0 / m_K0)^2` ---
+  # Explicit PDG 2024 MS-bar(2 GeV) light quark masses (renormalization scale `Z_m` cancels in ratio):
+  #   `m_u = 2.16 MeV`, `m_d = 4.70 MeV`, `m_s = 93.5 MeV`
+  # Conditioned explicitly on spontaneous chiral symmetry breaking `<q_bar q> != 0` (`B_0 > 0`):
+  let mu_pdg = 216 / 100
+  let md_pdg = 470 / 100
+  let ms_pdg = 935 / 10
+
+  let gmor_pi_num = gmor_coeff_pi0(mu_pdg, md_pdg, ms_pdg)
+  let gmor_k_den  = gmor_coeff_k0(mu_pdg, md_pdg, ms_pdg)
+
+  # RUNG 3 PEELED OFF: `0.06986` vs PDG `0.0736 +/- 0.0050` (0.75 sigma PASS!)
+  audit pass_rung3_gmor_conditional :
+    gmor_pi_num / gmor_k_den against obs_pdg_gmor_ratio expect PASS
+
+  # Negative Control 3: Non-Goldstone linear quark-mass scaling `m_P ~ m_q` -> 13.7 sigma FAIL!
+  audit nc3_gmor_linear_non_goldstone :
+    (gmor_pi_num / gmor_k_den)^2 against obs_pdg_gmor_ratio expect FAIL
+
+  # Negative Control 4: Exact chiral limit `m_u = m_d = 0` -> 14.7 sigma FAIL!
+  audit nc4_gmor_exact_chiral_limit :
+    gmor_coeff_pi0(0, 0, ms_pdg) / gmor_coeff_k0(0, 0, ms_pdg) against obs_pdg_gmor_ratio expect FAIL
+
+  # Negative Control 5: Unbroken flavor `SU(3)_F` (`m_s = m_d = m_u`) -> 185.3 sigma FAIL!
+  audit nc5_gmor_unbroken_su3 :
+    gmor_coeff_pi0(ms_pdg, ms_pdg, ms_pdg) / gmor_coeff_k0(ms_pdg, ms_pdg, ms_pdg)
+    against obs_pdg_gmor_ratio expect FAIL
+
+  # --- ONLY TWO QCD NUMBERS LEFT ON THE ENTIRE BOARD (Rungs 4 & 5: Pure `beta ~ O(1)` IR Wall!) ---
+  # Rung 4 (OPEN): Pure SU(3) `0++` glueball mass gap (`1.653 +/- 0.026 GeV`):
+  audit honest_fail_rung4_glueball_gap :
+    0 against obs_lattice_glueball_gev expect FAIL
+
+  # Rung 5 (OPEN): Bare valence quarks `2*m_u + m_d = 9.02 MeV` vs proton `938.272 MeV`
+  # (GMO isolated the universal gluon core `M_0 ~ 1151 MeV`, still requiring non-perturbative `Delta > 0`!):
+  audit honest_fail_rung5_proton_bare :
+    2 * mu_pdg + md_pdg against obs_pdg_proton_mev expect FAIL
+}
+
+# ============================================================================
+# 6. STAGE-5 FTN REFLECTION SYNTHESIS
+# ============================================================================
+
+theory Rung18l_GMO_GMOR_Synthesis (stage 5) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let GMOGMORCore_U0 : U(0) =
+    Pair(cad_prop("Rung18l_FlavorSU3_MassDecomp.mq_cartan_recon_u"),
+    Pair(cad_prop("Rung18l_BaryonOctet_GMO_And_Core.gmo_octet_exact_identity"),
+    Pair(cad_prop("Rung18l_BaryonOctet_GMO_And_Core.okubo_formula_n"),
+    Pair(cad_prop("Rung18l_BaryonOctet_GMO_And_Core.octet_singlet_core_m0"),
+    Pair(cad_prop("Rung18l_BaryonOctet_GMO_And_Core.gmo_h8sq_zero_defect"),
+    Pair(cad_prop("Rung18l_BaryonOctet_GMO_And_Core.gmo_27plet_exact_defect"),
+    Pair(cad_prop("Rung18l_BaryonOctet_GMO_And_Core.decuplet_omega_formula"),
+    Pair(cad_prop("Rung18l_ChiralPCAC_GMOR.meson_quadratic_gmo_exact"),
+    Pair(cad_prop("Rung18l_ChiralPCAC_GMOR.gmor_condensate_cancels"),
+    Pair(cad_prop("Rung18l_ChiralGMOR_SOS.gmor_pion_mass_sq_nonneg_sos"),
+         cad_prop("Rung18l_ChiralGMOR_SOS.gmor_kaon_ge_pion_sos")))))))))));
+
+  thm rung18l_gmo_gmor_theorem : GMOGMORCore_U0 =
+    dpair(cad_wit("Rung18l_FlavorSU3_MassDecomp.mq_cartan_recon_u"),
+      dpair(cad_wit("Rung18l_BaryonOctet_GMO_And_Core.gmo_octet_exact_identity"),
+        dpair(cad_wit("Rung18l_BaryonOctet_GMO_And_Core.okubo_formula_n"),
+          dpair(cad_wit("Rung18l_BaryonOctet_GMO_And_Core.octet_singlet_core_m0"),
+            dpair(cad_wit("Rung18l_BaryonOctet_GMO_And_Core.gmo_h8sq_zero_defect"),
+              dpair(cad_wit("Rung18l_BaryonOctet_GMO_And_Core.gmo_27plet_exact_defect"),
+                dpair(cad_wit("Rung18l_BaryonOctet_GMO_And_Core.decuplet_omega_formula"),
+                  dpair(cad_wit("Rung18l_ChiralPCAC_GMOR.meson_quadratic_gmo_exact"),
+                    dpair(cad_wit("Rung18l_ChiralPCAC_GMOR.gmor_condensate_cancels"),
+                      dpair(cad_wit("Rung18l_ChiralGMOR_SOS.gmor_pion_mass_sq_nonneg_sos"),
+                            cad_wit("Rung18l_ChiralGMOR_SOS.gmor_kaon_ge_pion_sos")))))))))));
+
+  probe_lob lob_rung18l_self_blocked from Rung18l_GMO_GMOR_Synthesis.rung18l_gmo_gmor_theorem
+}

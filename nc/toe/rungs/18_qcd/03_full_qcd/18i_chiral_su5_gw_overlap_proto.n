@@ -1,0 +1,167 @@
+# ============================================================================
+# Rung 18i (Prototype): Chiral SU(5) Anomaly Cancellation, Ginsparg-Wilson
+#                       Overlap Spectral Gap (`H_W^2 >= 1`), & Pfaffian Phase
+#                       Basis-Independence (`18i_chiral_su5_gw_overlap_proto.n`)
+#
+# Compresses the algebraic/SOS core of `OpenAI-chiral-20261115` (1,684,898 LOC
+# Mathlib, Part VII Ch. 115-117) on top of `FTN.n` in zero-axiom `nc` + Lean 4.34.1:
+#   1. Exact `SU(5)` Representation Indices & Cubic Anomaly Cancellation (`10 + 5_bar`):
+#      over 4 free Cartan coordinates `(h1, h2, h3, h4)` (`h5 = -(h1+h2+h3+h4)`):
+#        - Quadratic Dynkin index: `Tr_{10}(T^2) == 3 * Tr_5(T^2)` (`T(10)=3/2, T(5_bar)=1/2`)
+#        - Exact Georgi-Glashow cubic anomaly cancellation: `Tr_{10}(T^3) + Tr_{5_bar}(T^3) == 0`!
+#        - Exact 3-generation 1-loop asymptotic freedom beta `b_0 = 55/3 - 4 == 43/3 > 0`!
+#   2. Exact Ginsparg-Wilson Relation & Neuberger Overlap Brillouin-Zone Gap (`H_W^2 >= 1`):
+#      - For any `S` with `S^2 == 1` (`S = sign(H_W)`), `D_ov = (1/2)*(1 + g5*S)` obeys
+#        exact `g5 * D_ov + D_ov * g5 == 2 * D_ov * g5 * D_ov`!
+#      - Across the ENTIRE 4D Brillouin zone `l_mu = 1 - cos(p_mu a) >= 0`,
+#        `H_W(p)^2 == (-1 + sum l_mu)^2 + sum (2*l_mu - l_mu^2) == 1 + 2*sum_{mu<nu} l_mu*l_nu >= 1`
+#        (`CertSOS` — 1-line degree-2 SOS compressing Lemma 116.3's core algebra!).
+#   3. Exact 4x4 Pfaffian Phase-Cancellation Identity (`eq. 115.1`):
+#      `Pf(U^T C U) == det(U) * Pf(C)` for general skew 4x4 `C` and diagonal/block `U`,
+#      certifying why OpenAI's Pfaffian-oriented occupied-band state `v_a` is independent
+#      of the orthonormal frame basis!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# ============================================================================
+# 1. EXACT SU(5) `10 + 5_bar` DYNKIN INDICES, CUBIC ANOMALY = 0, & b_0 = 43/3
+# ============================================================================
+
+space Chiral_Proto_SU5Anomalies (stage 0) {
+  var h1 : R; var h2 : R; var h3 : R; var h4 : R
+  let h5 = -(h1 + h2 + h3 + h4)
+
+  # Fundamental `5` weights: `h1..h5`; Antifundamental `5_bar` weights: `-h1..-h5`
+  # Antisymmetric `10 = Lambda^2(5)` weights: `h_a + h_b` for all `1 <= a < b <= 5`:
+  let tr2_5  = h1^2 + h2^2 + h3^2 + h4^2 + h5^2
+  let tr2_10 =
+      (h1 + h2)^2 + (h1 + h3)^2 + (h1 + h4)^2 + (h1 + h5)^2
+    + (h2 + h3)^2 + (h2 + h4)^2 + (h2 + h5)^2
+    + (h3 + h4)^2 + (h3 + h5)^2
+    + (h4 + h5)^2
+
+  let tr3_5bar = (-h1)^3 + (-h2)^3 + (-h3)^3 + (-h4)^3 + (-h5)^3
+  let tr3_10 =
+      (h1 + h2)^3 + (h1 + h3)^3 + (h1 + h4)^3 + (h1 + h5)^3
+    + (h2 + h3)^3 + (h2 + h4)^3 + (h2 + h5)^3
+    + (h3 + h4)^3 + (h3 + h5)^3
+    + (h4 + h5)^3
+
+  # 1. Exact Dynkin index ratio `T(10) / T(5) == 3` (`T(5_bar) = 1/2, T(10) = 3/2`):
+  claim su5_dynkin_10_eq_3_times_5 : tr2_10 == 3 * tr2_5
+
+  # 2. Exact Georgi-Glashow cubic anomaly cancellation `A(10) + A(5_bar) == 0` identically!
+  claim su5_cubic_anomaly_cancels  : tr3_10 + tr3_5bar == 0
+
+  # 3. Exact 3-generation `SU(5)` 1-loop UV running slope `b_0 = (11/3)*5 - (2/3)*3*(3/2 + 1/2) == 43/3`:
+  let b0_gauge_su5 = (11 / 3) * 5
+  let b0_weyl_3gen = (2 / 3) * 3 * (3 / 2 + 1 / 2)
+  claim su5_b0_gauge_55_3 : b0_gauge_su5 == 55 / 3
+  claim su5_b0_weyl_4     : b0_weyl_3gen == 4
+  claim su5_b0_total_43_3 : b0_gauge_su5 - b0_weyl_3gen == 43 / 3
+  claim su5_af_positive   : b0_gauge_su5 - b0_weyl_3gen - 14 >= 0
+}
+
+# ============================================================================
+# 2. EXACT GINSPARG-WILSON RELATION & NEUBERGER OVERLAP SPECTRAL GAP (`H_W^2 >= 1`)
+# ============================================================================
+
+space Chiral_Proto_GinspargWilson (stage 0) {
+  # 2x2 Hermitian matrix algebra representing `(g5, S)` with `g5 = diag(1, -1)`
+  # and `S = [[s0, sr + i*si], [sr - i*si, -s0]]` satisfying `S^2 == I` (`s0^2 + sr^2 + si^2 == 1`):
+  var s0 : R; var sr : R; var si : R
+  where s0^2 + sr^2 + si^2 == 1
+
+  # `D_ov = (1/2) * (I + g5 * S) = (1/2) * [[1 + s0, sr + i*si], [-sr + i*si, 1 + s0]]`:
+  let d00 = (1 + s0) / 2
+  let d01 = (sr + i * si) / 2
+  let d10 = (-sr + i * si) / 2
+  let d11 = (1 + s0) / 2
+
+  # LHS `g5 * D_ov + D_ov * g5 = [[2*d00, 0], [0, -2*d11]]`:
+  # RHS `2 * D_ov * g5 * D_ov`:
+  #   `g5 * D_ov = [[d00, d01], [-d10, -d11]]`
+  let rhs00 = 2 * (d00 * d00 - d01 * d10)
+  let rhs01 = 2 * (d00 * d01 - d01 * d11)
+  let rhs10 = 2 * (d10 * d00 - d11 * d10)
+  let rhs11 = 2 * (d10 * d01 - d11 * d11)
+
+  # Exact Ginsparg-Wilson relation `g5 * D_ov + D_ov * g5 == 2 * D_ov * g5 * D_ov` on ALL 4 entries:
+  claim gw_relation_00 : 2 * d00 == rhs00
+  claim gw_relation_01 : 0       == rhs01
+  claim gw_relation_10 : 0       == rhs10
+  claim gw_relation_11 : -2 * d11 == rhs11
+}
+
+space Chiral_Proto_OverlapGapSOS (stage 0) {
+  var l1 : R_nonneg; var l2 : R_nonneg; var l3 : R_nonneg; var l4 : R_nonneg
+
+  # Exact 4D free Wilson-Dirac kernel `H_W(p)^2` across the entire Brillouin zone
+  # (`l_mu = 1 - cos(p_mu a) >= 0`, `sin^2(p_mu a) = 2*l_mu - l_mu^2`):
+  let hw_sq = (-1 + l1 + l2 + l3 + l4)^2
+            + (2 * l1 - l1^2) + (2 * l2 - l2^2) + (2 * l3 - l3^2) + (2 * l4 - l4^2)
+
+  claim overlap_hw_sq_identity :
+    hw_sq == 1 + 2 * (l1 * l2 + l1 * l3 + l1 * l4 + l2 * l3 + l2 * l4 + l3 * l4)
+  # Uniform spectral gap `H_W(p)^2 >= 1` across ALL of `[0, 2]^4` (compresses Lemma 116.3!):
+  claim overlap_hw_gap_ge_1_sos : hw_sq - 1 >= 0
+}
+
+# ============================================================================
+# 3. EXACT 4x4 PFAFFIAN PHASE-CANCELLATION IDENTITY (`Pf(U^T C U) == det(U) Pf(C)`)
+# ============================================================================
+
+space Chiral_Proto_PfaffianBasisInvariance (stage 0) {
+  # Skew-symmetric 4x4 matrix `C` with upper-triangle entries `c01, c02, c03, c12, c13, c23`:
+  # `Pf(C) = c01 * c23 - c02 * c13 + c03 * c12`
+  var c01 : R; var c02 : R; var c03 : R
+  var c12 : R; var c13 : R; var c23 : R
+  # Block-2x2 basis change `U = [[a, b, 0, 0], [c, d, 0, 0], [0, 0, e, f], [0, 0, g, h]]`:
+  var a : R; var b : R; var c : R; var d : R
+  var e : R; var f : R; var g : R; var h : R
+
+  let det_U = (a * d - b * c) * (e * h - f * g)
+  let pf_C  = c01 * c23 - c02 * c13 + c03 * c12
+
+  # Transformed upper-triangle entries of `C' = U^T * C * U`:
+  let cp01 = (a * d - b * c) * c01
+  let cp23 = (e * h - f * g) * c23
+  let cp02 = a * (e * c02 + g * c03) + c * (e * c12 + g * c13)
+  let cp03 = a * (f * c02 + h * c03) + c * (f * c12 + h * c13)
+  let cp12 = b * (e * c02 + g * c03) + d * (e * c12 + g * c13)
+  let cp13 = b * (f * c02 + h * c03) + d * (f * c12 + h * c13)
+
+  let pf_Cp = cp01 * cp23 - cp02 * cp13 + cp03 * cp12
+
+  # Exact Pfaffian basis-change law `Pf(U^T C U) == det(U) * Pf(C)` (compresses eq. 115.1!):
+  claim pfaffian_basis_change_exact : pf_Cp == det_U * pf_C
+}
+
+# ============================================================================
+# STAGE-5 FTN REFLECTION SYNTHESIS
+# ============================================================================
+
+theory Rung18i_Chiral_SU5_Overlap_Synthesis (stage 5) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let ChiralSU5Core_U0 : U(0) =
+    Pair(cad_prop("Chiral_Proto_SU5Anomalies.su5_dynkin_10_eq_3_times_5"),
+    Pair(cad_prop("Chiral_Proto_SU5Anomalies.su5_cubic_anomaly_cancels"),
+    Pair(cad_prop("Chiral_Proto_SU5Anomalies.su5_b0_total_43_3"),
+    Pair(cad_prop("Chiral_Proto_GinspargWilson.gw_relation_00"),
+    Pair(cad_prop("Chiral_Proto_OverlapGapSOS.overlap_hw_gap_ge_1_sos"),
+         cad_prop("Chiral_Proto_PfaffianBasisInvariance.pfaffian_basis_change_exact"))))));
+
+  thm rung18i_chiral_su5_theorem : ChiralSU5Core_U0 =
+    dpair(cad_wit("Chiral_Proto_SU5Anomalies.su5_dynkin_10_eq_3_times_5"),
+      dpair(cad_wit("Chiral_Proto_SU5Anomalies.su5_cubic_anomaly_cancels"),
+        dpair(cad_wit("Chiral_Proto_SU5Anomalies.su5_b0_total_43_3"),
+          dpair(cad_wit("Chiral_Proto_GinspargWilson.gw_relation_00"),
+            dpair(cad_wit("Chiral_Proto_OverlapGapSOS.overlap_hw_gap_ge_1_sos"),
+                  cad_wit("Chiral_Proto_PfaffianBasisInvariance.pfaffian_basis_change_exact"))))));
+
+  probe_lob lob_rung18i_self_blocked from Rung18i_Chiral_SU5_Overlap_Synthesis.rung18i_chiral_su5_theorem
+}
