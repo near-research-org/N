@@ -280,19 +280,33 @@ fn tterm_uses_grounded_cad(t, ftn_grounded) {
   return false;
 }
 
+fn ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) {
+  if (!ftn_locked) { return true; }
+  let err = mexpr_check_ftn_constructed(e1, user_defs, 0);
+  if (err == "" && !is_nil(e2)) { err = mexpr_check_ftn_constructed(e2, user_defs, 0); }
+  if (err != "") {
+    if (!quiet) { print("  [FAIL   | FTN-GUARD] " + label + " : " + err); }
+    return false;
+  }
+  return true;
+}
+
 fn preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) {
   if (spec_path == "nc/ftn/FTN.n" || str_ends_with(spec_path, "/FTN.n") || spec_path == "FTN.n") {
     return nil;
   }
   let ftn_path = "nc/ftn/FTN.n";
-  if (is_nil(read_file(ftn_path))) {
-    ftn_path = "ftn/FTN.n";
-  }
+  if (is_nil(read_file(ftn_path))) { ftn_path = "ftn/FTN.n"; }
   if (is_nil(read_file(ftn_path))) {
     eprint("FATAL: FTN kernel root 'nc/ftn/FTN.n' not found (nc requires FTN to run first)");
     exit_code(1);
   }
   load_spec_file(ftn_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+  let std_path = "nc/lib/stdlib.n";
+  if (is_nil(read_file(std_path))) { std_path = "lib/stdlib.n"; }
+  if (!is_nil(read_file(std_path))) {
+    load_spec_file(std_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+  }
   return nil;
 }
 
@@ -434,14 +448,8 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               let oi = 0;
               while (oi < vec_len(on_eqs)) {
                 let pr = vec_get(on_eqs, oi);
-                if (ftn_locked) {
-                  let v_err = mexpr_check_ftn_constructed(vec_get(pr, 0), user_defs, 0);
-                  if (v_err == "") { v_err = mexpr_check_ftn_constructed(vec_get(pr, 1), user_defs, 0); }
-                  if (v_err != "") {
-                    sp_guard_ok = false;
-                    unexpected_fails = unexpected_fails + 1;
-                    if (!quiet) { print("  [FAIL   | FTN-GUARD] " + vname + " : " + v_err); }
-                  }
+                if (!ftn_guard_check_exprs(ftn_locked, vname, vec_get(pr, 0), vec_get(pr, 1), user_defs, quiet)) {
+                  sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
                 }
                 let diff = hq_sub(eval_mexpr(vec_get(pr, 0), env, user_defs), eval_mexpr(vec_get(pr, 1), env, user_defs));
                 push_eq_components(orig_eqs, diff);
@@ -451,28 +459,16 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               vec_push(var_decls_json, "{\"name\":" + json_esc(vname) + ",\"type\":" + json_esc(vtype) + ",\"startIdx\":" + int_to_str(start_idx) + "}");
             }
             SpWhereEq(lhs, rhs) => {
-              if (ftn_locked) {
-                let w_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
-                if (w_err == "") { w_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
-                if (w_err != "") {
-                  sp_guard_ok = false;
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | FTN-GUARD] where-eq : " + w_err); }
-                }
+              if (!ftn_guard_check_exprs(ftn_locked, "where-eq", lhs, rhs, user_defs, quiet)) {
+                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
               let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
               push_eq_components(orig_eqs, diff);
               vec_push(eq_labels, "where-eq");
             }
             SpWhereGe(lhs, rhs) => {
-              if (ftn_locked) {
-                let w_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
-                if (w_err == "") { w_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
-                if (w_err != "") {
-                  sp_guard_ok = false;
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | FTN-GUARD] where-ge : " + w_err); }
-                }
+              if (!ftn_guard_check_exprs(ftn_locked, "where-ge", lhs, rhs, user_defs, quiet)) {
+                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
               let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
               let p = hq_w(diff);
@@ -480,25 +476,14 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               vec_push(raw_ge_names, poly_to_str(p, var_names) + " >= 0");
             }
             SpLet(lname, expr) => {
-              if (ftn_locked) {
-                let l_err = mexpr_check_ftn_constructed(expr, user_defs, 0);
-                if (l_err != "") {
-                  sp_guard_ok = false;
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | FTN-GUARD] let " + lname + " : " + l_err); }
-                }
+              if (!ftn_guard_check_exprs(ftn_locked, "let " + lname, expr, nil, user_defs, quiet)) {
+                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
               map_set(env, lname, eval_mexpr(expr, env, user_defs));
             }
             SpClaimEq(cname, lhs, rhs, exp_fail) => {
-              if (ftn_locked) {
-                let c_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
-                if (c_err == "") { c_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
-                if (c_err != "") {
-                  sp_guard_ok = false;
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | FTN-GUARD] " + cname + " : " + c_err); }
-                }
+              if (!ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet)) {
+                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
               let lhq = eval_mexpr(lhs, env, user_defs);
               let rhq = eval_mexpr(rhs, env, user_defs);
@@ -572,14 +557,8 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               }
             }
             SpClaimGe(cname, lhs, rhs, exp_fail) => {
-              if (ftn_locked) {
-                let c_err = mexpr_check_ftn_constructed(lhs, user_defs, 0);
-                if (c_err == "") { c_err = mexpr_check_ftn_constructed(rhs, user_defs, 0); }
-                if (c_err != "") {
-                  sp_guard_ok = false;
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | FTN-GUARD] " + cname + " : " + c_err); }
-                }
+              if (!ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet)) {
+                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
               let lhq = eval_mexpr(lhs, env, user_defs);
               let rhq = eval_mexpr(rhs, env, user_defs);
