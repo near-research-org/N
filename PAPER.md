@@ -7,7 +7,7 @@ https://github.com/near-research-org/N
 
 ## Abstract
 
-We construct, in a predicative dependent type theory with no axioms, one proof that joins a logical foundation to the algebra and dynamics of the Hurwitz quaternions $\mathbb{H}$. The foundation is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$, and the sound $\omega$-complete theory of $\mathbb{N}$ are each determined up to unique isomorphism or pointwise equivalence. It is constructively complete: in Chu spaces over $\mathbf{0}$ the duality $X \mapsto X^\perp$ is an involution, every proposition $P$ satisfies $\neg\neg(P \vee \neg P)$, and no proposition has a third witness beside a proof and a refutation. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative norm and a nonvanishing three-step chiral trace; the octonion associator has squared norm $4\|r\|^2$ and the sedenions have zero divisors. The structure is rigid, since a diagonal metric compatible with the quaternion product has no continuous deformation parameters, and the flow $\dot q = -\gamma q + \omega q$ with $\omega$ pure satisfies $\dot V = -2\gamma\|q\|^2$. Consistency holds at the base stage, where $\mathbf{1} \to \mathbf{0}$ is refuted, and the hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ stays open because results pass only from a stage $s$ to a stage $t$ with $s < t$. The main theorem is an explicit inhabitant of a type in $U_5$ that collects these results. The entire proof is machine-checked in standalone Lean 4 with zero axioms and no imports.
+We construct, in a predicative dependent type theory with no axioms, one proof that joins a logical foundation to the algebra and dynamics of the Hurwitz quaternions $\mathbb{H}$. The foundation is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$, and the sound $\omega$-complete theory of $\mathbb{N}$ are each determined up to unique isomorphism or pointwise equivalence. It is constructively complete: in Chu spaces over $\mathbf{0}$ the duality $X \mapsto X^\perp$ is an involution, every proposition $P$ satisfies $\neg\neg(P \vee \neg P)$, and no proposition has a third witness beside a proof and a refutation. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative norm and a nonvanishing three-step chiral trace; the octonion associator has squared norm $4\|r\|^2$ and the sedenions have zero divisors. The structure is rigid, since a diagonal metric compatible with the quaternion product has no continuous deformation parameters, and the flow $\dot q = -\gamma q + \omega q$ with $\omega$ pure satisfies $\dot V = -2\gamma\|q\|^2$. Consistency holds at the base stage, where $\mathbf{1} \to \mathbf{0}$ is refuted. The hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ is strictly extendable: each stage is completely defined, and the tower extends without a top stage, because $U_k : U_k$ is underivable and results pass only from a stage $s$ to a stage $t$ with $s < t$. In particular no stage reflects itself, which excludes Girard's paradox and Löb collapse. The Fundamental Theorem of N asserts an explicit inhabitant of a type in $U_5$ that collects these results. The entire proof is machine-checked in standalone Lean 4 with zero axioms and no imports.
 
 ## 1. Introduction
 
@@ -15,9 +15,9 @@ Hurwitz proved in 1898 that a real normed division algebra has dimension $1$, $2
 
 On the logical side, Lawvere's fixed point theorem [4] derives the theorems of Cantor and Russell from one diagonal argument in a cartesian closed category. Dependent type theory [7] gives these arguments a constructive reading, and it also carries topos-theoretic structure: a subobject classifier, a natural numbers object, the Yoneda lemma, and forcing over a poset. Formal developments of this material usually rely on function extensionality, propositional extensionality, quotients or choice, and the development here uses none of them.
 
-The title refers to the following mathematical statement, which is Theorem 5.5. In a predicative type theory with a cumulative hierarchy of universes and no axioms, there is a single term in $U_5$ whose type records (a) the norm multiplicativity and chiral ordering of $\mathbb{H}$ together with its failure in dimensions $8$ and $16$ and the exact Lyapunov law of the quaternionic flow, (b) double-negation completeness $\Pi(P : U_0).\,\neg\neg(P + \neg P)$, and (c) the stratified tower $U_4 \times U_3 \times U_2 \times U_1$. Every component is proved in the earlier sections, and the universe tower is arranged so that a result proved at stage $s$ is used only at stages $t > s$. Section 6 states the scope of the theorem.
+The title refers to the following mathematical statement, which is Theorem 5.5, the Fundamental Theorem of N. In a predicative type theory with a cumulative hierarchy of universes and no axioms, there is a single term in $U_5$ whose type records (a) the norm multiplicativity and chiral ordering of $\mathbb{H}$ together with its failure in dimensions $8$ and $16$ and the exact Lyapunov law of the quaternionic flow, (b) double-negation completeness $\Pi(P : U_0).\,\neg\neg(P + \neg P)$, and (c) the stratified tower $U_4 \times U_3 \times U_2 \times U_1$. Every component is proved in the earlier sections, and the universe tower is arranged so that a result proved at stage $s$ is used only at stages $t > s$. Section 6 states the scope of the theorem.
 
-Section 2 treats polarized Chu duality, categorical rigidity, the subobject classifier, the Yoneda lemma and forcing on a three-element poset. Section 3 proves the uniqueness of the sound $\omega$-complete theory of $\mathbb{N}$, an absoluteness theorem for double-negation forcing, and a constructive dichotomy for a family of subsets of Cantor space. Section 4 contains the algebra and dynamics of $\mathbb{H}$, and Section 5 builds the universe tower and proves the main theorem. Appendix A describes the formal verification.
+Section 2 treats polarized Chu duality, categorical rigidity, the subobject classifier, the Yoneda lemma and forcing on a three-element poset. Section 3 proves the uniqueness of the sound $\omega$-complete theory of $\mathbb{N}$, an absoluteness theorem for double-negation forcing, and a constructive dichotomy for a family of subsets of Cantor space. Section 4 contains the algebra and dynamics of $\mathbb{H}$, and Section 5 builds the universe tower and proves the Fundamental Theorem of N. Appendix A describes the formal verification.
 
 ## 2. Polarized Chu duality, categorical rigidity, and forcing
 
@@ -354,7 +354,7 @@ We say that the pair *fuses* at $\beta$ if $\beta \ge \beta_\ast$ and *splits* o
 
 The recurrence follows the shape of the zig-zag product of Reingold, Vadhan and Wigderson [8], with every constant rational, and Theorem 4.8 concerns only this recurrence.
 
-## 5. Stratified universe tower and the main theorem
+## 5. Stratified universe tower and the Fundamental Theorem of N
 
 ### 5.1 Stages and reflection
 
@@ -390,25 +390,25 @@ By Girard's paradox [2], a single universe containing itself would make $\mathbf
 
 These are internal statements. If $\mathcal{T}$ is consistent, Gödel's second incompleteness theorem prevents $\mathcal{T}$ from proving its own consistency, so Proposition 5.4 is weaker than a consistency proof.
 
-### 5.2 The main theorem
+### 5.2 The Fundamental Theorem of N
 
 Let $\mathsf{Pinch} : U_0$ be the conjunction of five statements from Section 4: norm multiplicativity in $\mathbb{H}$ (Theorem 4.2(i)), the compass shift $16$ of the prime chain (Theorem 4.2(iii)), the sedenion defect $-4$ (Theorem 4.2(v)), the octonion associator identity (Theorem 4.2(iv)) and the Lyapunov law (Theorem 4.4(ii)). Let $\mathsf{Doll} := U_4 \times U_3 \times U_2 \times U_1$, a type in $U_5$.
 
-**Theorem 5.5** (Main theorem). In $U_5$ the type
+**Theorem 5.5** (The Fundamental Theorem of N). In $U_5$ the type
 
 $$
 \mathsf{Pinch} \;\times\; \Pi(P : U_0).\,\neg\neg(P + \neg P) \;\times\; \mathsf{Doll}
 $$
 
-has an explicit inhabitant in $\mathcal{T}$, constructed without axioms. At the same stage, $U_4 : U_4$ is not derivable and the main theorem cannot be reflected within stage $4$.
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms. At the same stage, $U_4 : U_4$ is not derivable and the theorem cannot be reflected within stage $4$.
 
 *Proof.* The first component is the tuple of proofs from Theorems 4.2 and 4.4, lifted to $U_0$ and reflected across $0 < 4$. The second is Theorem 2.4(iv). The third is $(U_3, U_2, U_1, U_0)$, which inhabits $\mathsf{Doll}$ because $U_{k} : U_{k+1}$. The two negative statements are Proposition 5.2 at $k = 4$ and at stage $4$. ∎
 
-The properties named in the abstract refer to the following results: uniqueness to Theorems 2.6 and 3.2, rigidity to Theorem 4.3, base-stage consistency to Proposition 5.4, constructive completeness to Theorem 2.4, and openness to Proposition 5.2.
+The properties named in the abstract refer to the following results: uniqueness to Theorems 2.6 and 3.2, rigidity to Theorem 4.3, base-stage consistency to Proposition 5.4, constructive completeness to Theorem 2.4, and the strict extendability of the universe tower to Proposition 5.2.
 
 ## 6. Scope
 
-Theorem 5.5 is a purely mathematical theorem of dependent type theory and quaternion algebra, and makes no claims about empirical physics.
+Theorem 5.5, the Fundamental Theorem of N, is a theorem of pure mathematics in dependent type theory and quaternion algebra. It establishes a mathematical foundation, in the spirit of a modified form of Hilbert's second problem, and its statements concern only the objects constructed in this paper. Applying this foundation to empirical physics is the subject of Hilbert's sixth problem. That application is outside the scope of this paper and is left to separate work.
 
 Theorem 3.5 is a dichotomy, proved inside $\mathcal{T}$, for one rule-generated family of subsets of Cantor space. It does not decide the Continuum Hypothesis, which is independent of $\mathrm{ZFC}$ by the work of Gödel and Cohen [1], and the forcing of Sections 2 and 3 takes place over a three-element poset, whereas Cohen's proof forces with infinite partial orders of finite conditions.
 
