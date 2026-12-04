@@ -215,11 +215,25 @@ fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data
 }
 
 fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
+  let mode = 0;
+  if (json_mode) { mode = 1; }
+  return eval_all_spaces_mode(top_items, user_defs, data_reg, mode);
+}
+
+# mode: 0 = CLI check, 1 = cad-json, 2 = silent check returning structured records
+fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
+  let quiet = (mode != 0);
   let proved_registry = map_new(); # "Space.claim" or "Theory.thm" -> stage_int
   let mltt_ctx = vec_new();
   let mltt_defs = map_new();
   let mltt_cnt = [0];
   let space_jsons = vec_new();
+  let proved_records = vec_new();   # [mod_name, decl_name, stage_num, mod_kind, cert_kind]
+  let proved_map = map_new();       # "Mod.decl" -> [stage_num, mod_kind, cert_kind]
+  let module_summaries = vec_new(); # [mod_name, mod_kind, stage_num, mod_proved, mod_probes]
+  let space_count = 0;
+  let theory_count = 0;
+  let max_stage = 0;
   let total_proved = 0;
   let total_probes = 0;
   let unexpected_fails = 0;
@@ -228,7 +242,11 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
   while (ti < vec_len(top_items)) {
     match (vec_get(top_items, ti)) {
       TopSpace(sp_name, stage_num, items) => {
-        if (!json_mode) {
+        space_count = space_count + 1;
+        if (stage_num > max_stage) { max_stage = stage_num; }
+        let mod_proved = 0;
+        let mod_probes = 0;
+        if (!quiet) {
           print("================================================================================");
           print("SPACE " + sp_name + "  [Stage " + int_to_str(stage_num) + "]");
           print("================================================================================");
@@ -311,11 +329,14 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                 let full_key = sp_name + "." + cname;
                 map_set(proved_registry, full_key, stage_num);
                 total_proved = total_proved + 1;
+                mod_proved = mod_proved + 1;
+                vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertRefl"]);
+                map_set(proved_map, full_key, [stage_num, "space", "CertRefl"]);
                 let nterms = poly_num_terms(hq_w(lhq)) + poly_num_terms(hq_x(lhq)) + poly_num_terms(hq_y(lhq)) + poly_num_terms(hq_z(lhq));
                 let deg = poly_max_deg(hq_w(lhq));
                 if (poly_max_deg(hq_x(lhq)) > deg) { deg = poly_max_deg(hq_x(lhq)); }
                 let msg = "Normalized to 0 in PolyHQ (" + int_to_str(vec_len(var_names)) + " continuous coords, deg " + int_to_str(deg) + ", " + int_to_str(nterms) + " terms)";
-                if (!json_mode) {
+                if (!quiet) {
                   print("  [PROVED | CertRefl ] " + cname + " : " + msg);
                 }
                 vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"PROVED\",\"cert\":\"CertRefl\",\"detail\":" + json_esc(msg) + "}");
@@ -331,8 +352,11 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                   let full_key = sp_name + "." + cname;
                   map_set(proved_registry, full_key, stage_num);
                   total_proved = total_proved + 1;
+                  mod_proved = mod_proved + 1;
+                  vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertIdeal"]);
+                  map_set(proved_map, full_key, [stage_num, "space", "CertIdeal"]);
                   let msg = "Zero modulo Groebner manifold ideal (" + int_to_str(m_eqs) + " surface eqs, " + int_to_str(vec_len(var_names)) + " coords; cofactor identity kernel-verified)";
-                  if (!json_mode) {
+                  if (!quiet) {
                     print("  [PROVED | CertIdeal] " + cname + " : " + msg);
                   }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"PROVED\",\"cert\":\"CertIdeal\",\"detail\":" + json_esc(msg) + "}");
@@ -344,7 +368,8 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                       let t_str = hq_to_str(thq, var_names);
                       if (exp_fail) {
                         total_probes = total_probes + 1;
-                        if (!json_mode) {
+                        mod_probes = mod_probes + 1;
+                        if (!quiet) {
                           print("  [CAD TEAR DETECTED ] " + cname + " :");
                           print("      Tear Tensor  = " + t_str);
                           print("      Max |Tear|   = " + float_to_str(max_v) + " at " + max_s);
@@ -352,7 +377,7 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                         }
                       } else {
                         unexpected_fails = unexpected_fails + 1;
-                        if (!json_mode) {
+                        if (!quiet) {
                           print("  [FAIL   | TEAR     ] " + cname + " : Tear = " + t_str + " | " + hint);
                         }
                       }
@@ -390,8 +415,11 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                 let full_key = sp_name + "." + cname;
                 map_set(proved_registry, full_key, stage_num);
                 total_proved = total_proved + 1;
+                mod_proved = mod_proved + 1;
+                vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertSOS"]);
+                map_set(proved_map, full_key, [stage_num, "space", "CertSOS"]);
                 let sos_s = format_sos_cert(cert, var_names, all_ge_names);
-                if (!json_mode) {
+                if (!quiet) {
                   print("  [PROVED | CertSOS  ] " + cname + " : SOS = " + sos_s);
                 }
                 vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"ge\",\"status\":\"PROVED\",\"cert\":\"CertSOS\",\"detail\":" + json_esc(sos_s) + "}");
@@ -402,14 +430,15 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                   OutSaddle(pt_s, ex_s, m_flt, coords) => {
                     if (exp_fail) {
                       total_probes = total_probes + 1;
-                      if (!json_mode) {
+                      mod_probes = mod_probes + 1;
+                      if (!quiet) {
                         print("  [CAD SADDLE FOUND  ] " + cname + " :");
                         print("      Min Value    = " + ex_s + " < 0");
                         print("      Saddle Point = " + pt_s);
                       }
                     } else {
                       unexpected_fails = unexpected_fails + 1;
-                      if (!json_mode) {
+                      if (!quiet) {
                         print("  [FAIL   | SADDLE   ] " + cname + " : min = " + ex_s + " at " + pt_s);
                       }
                     }
@@ -424,12 +453,12 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
               let pr = poly_const_rat_or_nil(hq_w(phq));
               if (!hq_is_scalar(phq) || is_nil(pr)) {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) {
+                if (!quiet) {
                   print("  [FAIL   | AUDIT    ] " + aname + " : prediction must evaluate to a constant rational");
                 }
               } else if (!map_has(data_reg, target_name)) {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) {
+                if (!quiet) {
                   print("  [FAIL   | AUDIT    ] " + aname + " : unknown data/bound '" + target_name + "'");
                 }
               } else {
@@ -467,17 +496,22 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                 }
                 if (verdict == exp_v) {
                   if (verdict == "PASS") {
-                    map_set(proved_registry, sp_name + "." + aname, stage_num);
+                    let full_key = sp_name + "." + aname;
+                    map_set(proved_registry, full_key, stage_num);
                     total_proved = total_proved + 1;
-                    if (!json_mode) { print("  [PROVED | AuditPASS] " + aname + " : " + detail); }
+                    mod_proved = mod_proved + 1;
+                    vec_push(proved_records, [sp_name, aname, stage_num, "space", "AuditPASS"]);
+                    map_set(proved_map, full_key, [stage_num, "space", "AuditPASS"]);
+                    if (!quiet) { print("  [PROVED | AuditPASS] " + aname + " : " + detail); }
                   } else {
                     total_probes = total_probes + 1;
-                    if (!json_mode) { print("  [AUDIT  | " + verdict + " (exp)] " + aname + " : " + detail); }
+                    mod_probes = mod_probes + 1;
+                    if (!quiet) { print("  [AUDIT  | " + verdict + " (exp)] " + aname + " : " + detail); }
                   }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}");
                 } else {
                   unexpected_fails = unexpected_fails + 1;
-                  if (!json_mode) { print("  [FAIL   | AUDIT    ] " + aname + " : got " + verdict + ", expected " + exp_v + " | " + detail); }
+                  if (!quiet) { print("  [FAIL   | AUDIT    ] " + aname + " : got " + verdict + ", expected " + exp_v + " | " + detail); }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":\"MISMATCH\",\"got\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}");
                 }
               }
@@ -550,7 +584,8 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                 s = s + 1;
               }
               total_probes = total_probes + 1;
-              if (!json_mode) {
+              mod_probes = mod_probes + 1;
+              if (!quiet) {
                 print("  [CAD PHASE SWEEP   ] " + sname + " (" + param + " in [" + rat_to_str(lo_r) + ", " + rat_to_str(hi_r) + "]) -> critical threshold " + param + "* = " + crit_str);
               }
               let pts_joined = "[";
@@ -567,7 +602,7 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
               let key = src_sp + "." + src_cl;
               if (!map_has(proved_registry, key)) {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) {
+                if (!quiet) {
                   print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key);
                 }
               } else {
@@ -576,12 +611,13 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                   let msg = "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)";
                   if (exp_fail) {
                     total_probes = total_probes + 1;
-                    if (!json_mode) {
+                    mod_probes = mod_probes + 1;
+                    if (!quiet) {
                       print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg);
                     }
                   } else {
                     unexpected_fails = unexpected_fails + 1;
-                    if (!json_mode) {
+                    if (!quiet) {
                       print("  [FAIL   | LOB      ] " + rname + " : " + msg);
                     }
                   }
@@ -590,8 +626,11 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
                   let new_key = sp_name + "." + rname;
                   map_set(proved_registry, new_key, stage_num);
                   total_proved = total_proved + 1;
+                  mod_proved = mod_proved + 1;
+                  vec_push(proved_records, [sp_name, rname, stage_num, "space", "CertReflected"]);
+                  map_set(proved_map, new_key, [stage_num, "space", "CertReflected"]);
                   let msg = "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)";
-                  if (!json_mode) {
+                  if (!quiet) {
                     print("  [PROVED | Reflect  ] " + rname + " : " + msg);
                   }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(rname) + ",\"kind\":\"reflect\",\"status\":\"PROVED\",\"cert\":\"CertReflected\",\"srcStage\":" + int_to_str(src_st) + ",\"dstStage\":" + int_to_str(stage_num) + ",\"detail\":" + json_esc(msg) + "}");
@@ -602,6 +641,8 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
           }
           ii = ii + 1;
         }
+
+        vec_push(module_summaries, [sp_name, "space", stage_num, mod_proved, mod_probes]);
 
         # Assemble JSON object for this space:
         let vd_s = "[";
@@ -634,7 +675,11 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
         vec_push(space_jsons, "{\"space\":" + json_esc(sp_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":" + json_str_vec(var_names) + ",\"vars\":" + vd_s + ",\"numEqs\":" + int_to_str(vec_len(orig_eqs)) + ",\"numGes\":" + int_to_str(vec_len(raw_ges)) + ",\"claims\":" + cj_s + ",\"sweeps\":" + sj_s + "}");
       }
       TopTheory(th_name, stage_num, th_items) => {
-        if (!json_mode) {
+        theory_count = theory_count + 1;
+        if (stage_num > max_stage) { max_stage = stage_num; }
+        let mod_proved = 0;
+        let mod_probes = 0;
+        if (!quiet) {
           print("================================================================================");
           print("THEORY " + th_name + "  [Stage " + int_to_str(stage_num) + " | MLTT + U(0):U(1):...]");
           print("================================================================================");
@@ -647,12 +692,12 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
               if (!vec_get(rt, 0)) {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) { print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(rt, 1)); }
+                if (!quiet) { print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(rt, 1)); }
               } else {
                 let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, val_t, ty_t, mltt_cnt);
                 if (!vec_get(rv, 0)) {
                   unexpected_fails = unexpected_fails + 1;
-                  if (!json_mode) { print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1)); }
+                  if (!quiet) { print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1)); }
                 } else {
                   vec_push(mltt_ctx, [dname, ty_t]);
                   map_set(mltt_defs, dname, val_t);
@@ -663,20 +708,25 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
               if (!vec_get(rt, 0)) {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) { print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(rt, 1)); }
+                if (!quiet) { print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(rt, 1)); }
               } else {
                 let ulvl = vec_get(rt, 1);
                 let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, pf_t, ty_t, mltt_cnt);
                 if (!vec_get(rv, 0)) {
                   unexpected_fails = unexpected_fails + 1;
-                  if (!json_mode) { print("  [FAIL   | MLTT-THM] " + tname + " : " + vec_get(rv, 1)); }
+                  if (!quiet) { print("  [FAIL   | MLTT-THM] " + tname + " : " + vec_get(rv, 1)); }
                 } else {
                   vec_push(mltt_ctx, [tname, ty_t]);
                   map_set(mltt_defs, tname, pf_t);
-                  map_set(proved_registry, th_name + "." + tname, stage_num);
+                  let full_key = th_name + "." + tname;
+                  let cert_lbl = "CertMLTT (U" + int_to_str(ulvl) + ")";
+                  map_set(proved_registry, full_key, stage_num);
                   total_proved = total_proved + 1;
+                  mod_proved = mod_proved + 1;
+                  vec_push(proved_records, [th_name, tname, stage_num, "theory", cert_lbl]);
+                  map_set(proved_map, full_key, [stage_num, "theory", cert_lbl]);
                   let msg = "Zero-axiom MLTT proof term verified in U(" + int_to_str(ulvl) + ") (mandatory termination)";
-                  if (!json_mode) { print("  [PROVED | CertMLTT ] " + tname + " : " + msg); }
+                  if (!quiet) { print("  [PROVED | CertMLTT ] " + tname + " : " + msg); }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(tname) + ",\"kind\":\"mltt\",\"status\":\"PROVED\",\"cert\":\"CertMLTT\",\"detail\":" + json_esc(msg) + "}");
                 }
               }
@@ -697,34 +747,40 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
               }
               if (rejected) {
                 total_probes = total_probes + 1;
-                if (!json_mode) { print("  [PARADOX BLOCKED   ] " + pname + " : Kernel rejected (" + why + ")"); }
+                mod_probes = mod_probes + 1;
+                if (!quiet) { print("  [PARADOX BLOCKED   ] " + pname + " : Kernel rejected (" + why + ")"); }
                 vec_push(claim_jsons, "{\"name\":" + json_esc(pname) + ",\"kind\":\"paradox\",\"status\":\"BLOCKED\",\"expected\":true,\"detail\":" + json_esc(why) + "}");
               } else {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) { print("  [FAIL   | UNSOUND  ] " + pname + " : Expected rejection, but typechecked!"); }
+                if (!quiet) { print("  [FAIL   | UNSOUND  ] " + pname + " : Expected rejection, but typechecked!"); }
               }
             }
             ThReflect(rname, src_sp, src_cl, exp_fail) => {
               let key = src_sp + "." + src_cl;
               if (!map_has(proved_registry, key)) {
                 unexpected_fails = unexpected_fails + 1;
-                if (!json_mode) { print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key); }
+                if (!quiet) { print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key); }
               } else {
                 let src_st = map_get(proved_registry, key);
                 if (src_st >= stage_num) {
                   let msg = "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)";
                   if (exp_fail) {
                     total_probes = total_probes + 1;
-                    if (!json_mode) { print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg); }
+                    mod_probes = mod_probes + 1;
+                    if (!quiet) { print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg); }
                   } else {
                     unexpected_fails = unexpected_fails + 1;
-                    if (!json_mode) { print("  [FAIL   | LOB      ] " + rname + " : " + msg); }
+                    if (!quiet) { print("  [FAIL   | LOB      ] " + rname + " : " + msg); }
                   }
                 } else {
-                  map_set(proved_registry, th_name + "." + rname, stage_num);
+                  let full_key = th_name + "." + rname;
+                  map_set(proved_registry, full_key, stage_num);
                   total_proved = total_proved + 1;
+                  mod_proved = mod_proved + 1;
+                  vec_push(proved_records, [th_name, rname, stage_num, "theory", "CertReflected"]);
+                  map_set(proved_map, full_key, [stage_num, "theory", "CertReflected"]);
                   let msg = "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)";
-                  if (!json_mode) { print("  [PROVED | Reflect  ] " + rname + " : " + msg); }
+                  if (!quiet) { print("  [PROVED | Reflect  ] " + rname + " : " + msg); }
                   if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
                 }
               }
@@ -732,6 +788,7 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
           }
           ii = ii + 1;
         }
+        vec_push(module_summaries, [th_name, "theory", stage_num, mod_proved, mod_probes]);
         let cj_s = "[";
         let k = 0;
         while (k < vec_len(claim_jsons)) {
@@ -747,7 +804,10 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
     ti = ti + 1;
   }
 
-  if (json_mode) {
+  if (mode == 2) {
+    return [unexpected_fails, total_proved, total_probes, space_count, theory_count, max_stage, proved_records, proved_map, module_summaries];
+  }
+  if (mode == 1) {
     let sj = "[";
     let i = 0;
     while (i < vec_len(space_jsons)) {
@@ -762,14 +822,242 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
     print("KERNEL SUMMARY: " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " CAD tear/saddle/Lob probes verified, " + int_to_str(unexpected_fails) + " unexpected failures.");
     print("================================================================================");
   }
-  if (unexpected_fails > 0 && !json_mode) {
+  if (unexpected_fails > 0 && mode == 0) {
     exit_code(1);
   }
+  return nil;
 }
 
 fn if_str(cond, a, b) {
   if (cond) { return a; }
   return b;
+}
+
+# --- Literate LaTeX Table Emitter & Citation Sync Checker ---
+
+fn tex_escape(s) {
+  let out = "";
+  let i = 0;
+  let n = str_len(s);
+  while (i < n) {
+    let b = str_byte_at(s, i);
+    if (b == 95) { out = out + "\\_"; }
+    else if (b == 37) { out = out + "\\%"; }
+    else if (b == 38) { out = out + "\\&"; }
+    else if (b == 35) { out = out + "\\#"; }
+    else if (b == 36) { out = out + "\\$"; }
+    else { out = out + str_from_byte(b); }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn emit_tex_table(spec_path, eval_res) {
+  let total_proved = vec_get(eval_res, 1);
+  let total_probes = vec_get(eval_res, 2);
+  let space_count = vec_get(eval_res, 3);
+  let theory_count = vec_get(eval_res, 4);
+  let max_stage = vec_get(eval_res, 5);
+  let proved_records = vec_get(eval_res, 6);
+  let module_summaries = vec_get(eval_res, 8);
+  let mod_count = space_count + theory_count;
+
+  let lines = vec_new();
+  vec_push(lines, "% ============================================================================");
+  vec_push(lines, "% Auto-generated by `nc export-tex-table` from `" + spec_path + "`");
+  vec_push(lines, "% Verified counts: " + int_to_str(total_proved) + " proved declarations, " + int_to_str(total_probes) + " probes, 0 unexpected failures");
+  vec_push(lines, "% Packages required: \\usepackage{booktabs,array,longtable} (+ \\usepackage{hyperref} or \\usepackage{url})");
+  vec_push(lines, "% ============================================================================");
+  vec_push(lines, "");
+  vec_push(lines, "% Verified count macros (zero drift with kernel-checked .n source)");
+  vec_push(lines, "\\providecommand{\\FTNTheoremCount}{" + int_to_str(total_proved) + "}");
+  vec_push(lines, "\\providecommand{\\FTNProbeCount}{" + int_to_str(total_probes) + "}");
+  vec_push(lines, "\\providecommand{\\FTNSpaceCount}{" + int_to_str(space_count) + "}");
+  vec_push(lines, "\\providecommand{\\FTNTheoryCount}{" + int_to_str(theory_count) + "}");
+  vec_push(lines, "\\providecommand{\\FTNModuleCount}{" + int_to_str(mod_count) + "}");
+  vec_push(lines, "\\providecommand{\\FTNMaxStage}{" + int_to_str(max_stage) + "}");
+  vec_push(lines, "\\providecommand{\\lean}[1]{{\\small\\texttt{\\nolinkurl{#1}}}}");
+  vec_push(lines, "");
+  vec_push(lines, "% Module-level summary table");
+  vec_push(lines, "\\begin{table}[htbp]");
+  vec_push(lines, "\\centering");
+  vec_push(lines, "\\caption{Kernel-verified modules in \\lean{" + spec_path + "} (\\FTNTheoremCount{} proved declarations, \\FTNProbeCount{} negative/boundary probes).}");
+  vec_push(lines, "\\label{tab:ftn-modules}");
+  vec_push(lines, "\\footnotesize");
+  vec_push(lines, "\\begin{tabular}{@{} l l c r r @{}}");
+  vec_push(lines, "\\toprule");
+  vec_push(lines, "Module & Layer & Stage & Proved & Probes \\\\");
+  vec_push(lines, "\\midrule");
+
+  let mi = 0;
+  while (mi < vec_len(module_summaries)) {
+    let ms = vec_get(module_summaries, mi);
+    let mname = vec_get(ms, 0);
+    let mkind = vec_get(ms, 1);
+    let mstage = vec_get(ms, 2);
+    let mproved = vec_get(ms, 3);
+    let mprobes = vec_get(ms, 4);
+    let layer_lbl = if_str(mkind == "space", "Space", "Theory");
+    vec_push(lines, "\\lean{" + mname + "} & " + layer_lbl + " & " + int_to_str(mstage) + " & " + int_to_str(mproved) + " & " + int_to_str(mprobes) + " \\\\");
+    mi = mi + 1;
+  }
+
+  vec_push(lines, "\\midrule");
+  vec_push(lines, "\\textbf{Total (\\FTNModuleCount{} modules)} & \\FTNSpaceCount{} spaces, \\FTNTheoryCount{} theories & $0$--\\FTNMaxStage{} & \\textbf{\\FTNTheoremCount{}} & \\textbf{\\FTNProbeCount{}} \\\\");
+  vec_push(lines, "\\bottomrule");
+  vec_push(lines, "\\end{tabular}");
+  vec_push(lines, "\\end{table}");
+  vec_push(lines, "");
+  vec_push(lines, "% Appendix A: Complete Formal Declaration Index (multi-page longtable)");
+  vec_push(lines, "\\begingroup");
+  vec_push(lines, "\\footnotesize");
+  vec_push(lines, "\\begin{longtable}{@{} r c l >{\\raggedright\\arraybackslash}p{3.6in} @{}}");
+  vec_push(lines, "\\caption{Complete index of all \\FTNTheoremCount{} kernel-verified declarations in \\lean{" + spec_path + "}.}");
+  vec_push(lines, "\\label{tab:ftn-declarations} \\\\");
+  vec_push(lines, "\\toprule");
+  vec_push(lines, "\\# & Stage & Certificate & Lean declaration \\\\");
+  vec_push(lines, "\\midrule");
+  vec_push(lines, "\\endfirsthead");
+  vec_push(lines, "\\multicolumn{4}{@{}l}{\\emph{(continued from previous page)}} \\\\");
+  vec_push(lines, "\\toprule");
+  vec_push(lines, "\\# & Stage & Certificate & Lean declaration \\\\");
+  vec_push(lines, "\\midrule");
+  vec_push(lines, "\\endhead");
+  vec_push(lines, "\\midrule");
+  vec_push(lines, "\\multicolumn{4}{r@{}}{\\emph{(continued on next page)}} \\\\");
+  vec_push(lines, "\\endfoot");
+  vec_push(lines, "\\bottomrule");
+  vec_push(lines, "\\endlastfoot");
+
+  let ri = 0;
+  while (ri < vec_len(proved_records)) {
+    let rec = vec_get(proved_records, ri);
+    let rmod = vec_get(rec, 0);
+    let rdecl = vec_get(rec, 1);
+    let rstage = vec_get(rec, 2);
+    let rcert = vec_get(rec, 4);
+    vec_push(lines, int_to_str(ri + 1) + " & " + int_to_str(rstage) + " & " + tex_escape(rcert) + " & \\lean{" + rmod + "." + rdecl + "} \\\\");
+    ri = ri + 1;
+  }
+
+  vec_push(lines, "\\end{longtable}");
+  vec_push(lines, "\\endgroup");
+  vec_push(lines, "");
+  return lt_join_lines(lines);
+}
+
+fn tex_is_ident_start(b) {
+  return (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
+}
+
+fn tex_is_ident_char(b) {
+  return tex_is_ident_start(b) || (b >= 48 && b <= 57);
+}
+
+fn tex_is_ident_str(s) {
+  let n = str_len(s);
+  if (n <= 0) { return false; }
+  if (!tex_is_ident_start(str_byte_at(s, 0))) { return false; }
+  let i = 1;
+  while (i < n) {
+    if (!tex_is_ident_char(str_byte_at(s, i))) { return false; }
+    i = i + 1;
+  }
+  return true;
+}
+
+fn tex_is_qual_decl(arg) {
+  let n = str_len(arg);
+  let dot = -1;
+  let i = 0;
+  while (i < n) {
+    if (str_byte_at(arg, i) == 46) {
+      if (dot >= 0) { return false; }
+      dot = i;
+    }
+    i = i + 1;
+  }
+  if (dot <= 0 || dot >= n - 1) { return false; }
+  let ns = str_slice(arg, 0, dot);
+  let nm = str_slice(arg, dot + 1, n);
+  if (!tex_is_ident_str(ns) || !tex_is_ident_str(nm)) { return false; }
+  # Exclude built-in Lean 4 kernel/axiom symbols mentioned in prose:
+  if (arg == "Classical.choice" || arg == "Quot.sound" || arg == "Lean.ofReduceBool" || arg == "Lean.trustCompiler") {
+    return false;
+  }
+  return true;
+}
+
+fn check_tex_citations(tex_path, spec_path, eval_res) {
+  let tex_src = read_file(tex_path);
+  if (is_nil(tex_src)) {
+    eprint("Cannot read TeX file: " + tex_path);
+    exit_code(1);
+  }
+  let total_proved = vec_get(eval_res, 1);
+  let total_probes = vec_get(eval_res, 2);
+  let proved_map = vec_get(eval_res, 7);
+
+  let n = str_len(tex_src);
+  let i = 0;
+  let line_num = 1;
+  let in_comment = false;
+  let n_checked = 0;
+  let n_ok = 0;
+  let n_missing = 0;
+
+  while (i < n) {
+    let b = str_byte_at(tex_src, i);
+    if (b == 10) {
+      line_num = line_num + 1;
+      in_comment = false;
+      i = i + 1;
+    } else if (in_comment) {
+      i = i + 1;
+    } else if (b == 37) {
+      in_comment = true;
+      i = i + 1;
+    } else if (b == 92) {
+      if (i + 1 < n && str_byte_at(tex_src, i + 1) == 37) {
+        i = i + 2;
+      } else if (i + 6 <= n && str_slice(tex_src, i, i + 6) == "\\lean{") {
+        let cite_line = line_num;
+        let j = i + 6;
+        let depth = 1;
+        while (j < n && depth > 0) {
+          let cj = str_byte_at(tex_src, j);
+          if (cj == 123) { depth = depth + 1; }
+          else if (cj == 125) { depth = depth - 1; }
+          else if (cj == 10) { line_num = line_num + 1; }
+          if (depth > 0) { j = j + 1; }
+        }
+        let arg = str_slice(tex_src, i + 6, j);
+        if (tex_is_qual_decl(arg)) {
+          n_checked = n_checked + 1;
+          if (map_has(proved_map, arg)) {
+            let info = map_get(proved_map, arg);
+            let st = vec_get(info, 0);
+            let cert = vec_get(info, 2);
+            print("  [OK     | Stage " + int_to_str(st) + " | " + cert + "] " + arg + " (line " + int_to_str(cite_line) + ")");
+            n_ok = n_ok + 1;
+          } else {
+            print("  [MISSING] " + arg + " (line " + int_to_str(cite_line) + ") -- not a proved declaration in " + spec_path);
+            n_missing = n_missing + 1;
+          }
+        }
+        if (j < n) { i = j + 1; } else { i = j; }
+      } else {
+        i = i + 1;
+      }
+    } else {
+      i = i + 1;
+    }
+  }
+
+  print("[TEX SYNC] " + tex_path + " vs " + spec_path + ": " + int_to_str(n_ok) + "/" + int_to_str(n_checked) + " cited \\lean{Namespace.decl} declarations verified proved (" + int_to_str(n_missing) + " missing; spec has " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " probes).");
+  if (n_missing > 0) {
+    exit_code(1);
+  }
 }
 
 fn main() {
@@ -783,6 +1071,8 @@ fn main() {
     print("  nc cad-json <spec.n>");
     print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]");
     print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]");
+    print("  nc export-tex-table <spec.n> [-o <out.tex>]");
+    print("  nc check-tex <paper.tex> <spec.n>");
     exit_code(1);
   }
   let cmd = vec_get(args, 1);
@@ -875,6 +1165,70 @@ fn main() {
     } else {
       print(lean_code);
     }
+  } else if (cmd == "export-tex-table") {
+    let spec_path = "";
+    let out_file = "";
+    let i = 2;
+    while (i < n) {
+      let a = vec_get(args, i);
+      if (a == "-o") {
+        if (i + 1 >= n) {
+          eprint("Missing output path after -o");
+          exit_code(1);
+        }
+        out_file = vec_get(args, i + 1);
+        i = i + 2;
+      } else {
+        spec_path = a;
+        i = i + 1;
+      }
+    }
+    if (spec_path == "") {
+      eprint("Missing <spec.n> input file");
+      exit_code(1);
+    }
+    let loaded_paths = map_new();
+    let out_spaces = vec_new();
+    let user_defs = map_new();
+    let data_reg = map_new();
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+    let eval_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
+    let unexp = vec_get(eval_res, 0);
+    if (unexp > 0) {
+      eprint("TeX table export aborted: " + int_to_str(unexp) + " unexpected kernel failures in " + spec_path);
+      exit_code(1);
+    }
+    let tex_code = emit_tex_table(spec_path, eval_res);
+    let n_proved = vec_get(eval_res, 1);
+    let n_probes = vec_get(eval_res, 2);
+    if (out_file != "") {
+      if (!write_file(out_file, tex_code)) {
+        eprint("Cannot write output TeX file: " + out_file);
+        exit_code(1);
+      }
+      print("[TEX TABLE EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " proved declarations, " + int_to_str(n_probes) + " probes)");
+    } else {
+      print(tex_code);
+    }
+  } else if (cmd == "check-tex") {
+    if (n < 4) {
+      eprint("Usage: nc check-tex <paper.tex> <spec.n>");
+      exit_code(1);
+    }
+    let tex_path = vec_get(args, 2);
+    let spec_path = vec_get(args, 3);
+    let loaded_paths = map_new();
+    let out_spaces = vec_new();
+    let user_defs = map_new();
+    let data_reg = map_new();
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
+    let eval_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
+    let unexp = vec_get(eval_res, 0);
+    if (unexp > 0) {
+      eprint("TeX sync check aborted: " + int_to_str(unexp) + " unexpected kernel failures in " + spec_path);
+      exit_code(1);
+    }
+    check_tex_citations(tex_path, spec_path, eval_res);
   } else {
     eprint("Unknown command: " + cmd);
     exit_code(1);

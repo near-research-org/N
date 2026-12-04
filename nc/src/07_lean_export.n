@@ -1549,9 +1549,9 @@ fn export_lean_module(spec_path, top_items, user_defs, print_axioms) {
       let pinfo = map_get(proved_registry, pk);
       let pst = vec_get(pinfo, 0);
       let pref = vec_get(pinfo, 1);
-      let prop_e = "(NPropLift.{" + int_to_str(pst) + "} (" + pref + ".prop))";
-      let wit_e = "(NPropLift.mk (" + pref + ".proof))";
-      let stg_e = "(NStaged.mk (NPropLift.mk (" + pref + ".proof)))";
+      let prop_e = "NPropLift.{" + int_to_str(pst) + "} " + pref + ".prop";
+      let wit_e = "NPropLift.mk " + pref + ".proof";
+      let stg_e = "(NStaged.mk (NPropLift.mk " + pref + ".proof))";
       map_set(cad_hooks, pk, [prop_e, wit_e, stg_e, pst]);
       pki = pki + 1;
     }
