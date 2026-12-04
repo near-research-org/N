@@ -61,7 +61,7 @@ Every `.lean` file in `nc/lean_out/` (`FTN.lean`, `NearsCorridor.lean`, `PlayFro
 ./nc/bin/nc check nc/toe/ToE.n
 ```
 
-## Demos and HyperTUI CAD server
+## Demos
 
 Run a demo space or emit CAD JSON:
 
@@ -69,16 +69,3 @@ Run a demo space or emit CAD JSON:
 ./nc/bin/nc check nc/demos/showcase.n
 ./nc/bin/nc cad-json nc/demos/showcase.n
 ```
-
-Start the local CAD server for HyperTUI:
-
-```bash
-python3 nc/hypertui_cad_server.py
-```
-
-In HyperTUI:
-
-- `:o! http://127.0.0.1:7778/`
-- `:cad_prove "<declarative .n space>"`
-- `:load_preset showcase`
-- `:append_claim "claim ..."`
