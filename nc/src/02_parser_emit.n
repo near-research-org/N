@@ -758,6 +758,10 @@ fn parse_tatom(st) {
   let t = p_cur(st);
   let k = tok_kind(t);
   let v = tok_val(t);
+  if (k == "INT") {
+    p_adv(st);
+    return build_nat_lit(str_to_int(v));
+  }
   if (k == "IDENT" || k == "KW") {
     p_adv(st);
     if (v == "Empty")  { return TEmpty; }

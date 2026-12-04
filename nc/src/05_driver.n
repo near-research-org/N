@@ -24,11 +24,19 @@ fn eval_mexpr(e, env, user_defs) {
     MBasisJ => { return hq_j(); }
     MBasisK => { return hq_k(); }
     MVar(name) => {
-      if (!map_has(env, name)) {
-        eprint("Unknown variable or let-binding '" + name + "' in space");
-        exit_code(1);
+      if (map_has(env, name)) {
+        return map_get(env, name);
       }
-      return map_get(env, name);
+      if (map_has(user_defs, name)) {
+        let def_entry = map_get(user_defs, name);
+        let dparams = vec_get(def_entry, 0);
+        let dbody   = vec_get(def_entry, 1);
+        if (vec_len(dparams) == 0) {
+          return eval_mexpr(dbody, map_new(), user_defs);
+        }
+      }
+      eprint("Unknown variable or let-binding '" + name + "' in space");
+      exit_code(1);
     }
     MUn(op, sub) => {
       let sq = eval_mexpr(sub, env, user_defs);
@@ -188,18 +196,17 @@ fn mexpr_is_bare_literal(e) {
   return false;
 }
 
-fn is_ftn_base_digit(v) {
-  return v == "0" || v == "1";
-}
-
 # Returns "" if OK, or a human-readable FTN-GUARD violation reason if an expression
-# smuggles unconstructed integer literals (outside NNO {0, 1}) or >8-arity matrix macros (recursing into user_defs).
+# calls a >8-arity non-HQ matrix macro (recursing into user_defs).
 fn mexpr_check_ftn_constructed(e, user_defs, depth) {
   if (depth > 16) { return ""; }
   match (e) {
-    MInt(v) => {
-      if (!is_ftn_base_digit(v)) {
-        return "unconstructed integer literal '" + v + "' forbidden in post-FTN space (only NNO 0 and 1 allowed; construct all other numbers via successor)";
+    MVar(name) => {
+      if (map_has(user_defs, name)) {
+        let def_entry = map_get(user_defs, name);
+        if (vec_len(vec_get(def_entry, 0)) == 0) {
+          return mexpr_check_ftn_constructed(vec_get(def_entry, 1), user_defs, depth + 1);
+        }
       }
       return "";
     }

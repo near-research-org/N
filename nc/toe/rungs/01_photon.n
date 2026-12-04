@@ -3,9 +3,9 @@
 #
 # Built directly above `nc/ftn/FTN.n` (Stage 5 spaces, Stage 6 synthesis)
 # using the N standard library (`nc/lib/stdlib.n`, auto-loaded by `nc`):
-#   - Pure Lambek NNO numbers (`0`, `1`, `n_succ`) — zero hardcoded constants
+#   - Clean symbolic math (`P5`, `4/3`, `1/2`, `3^4`) lowered natively to
+#     zero-axiom inductive `Pos`/`ZInt`/`QRat`/`HQ` in Lean 4.34.1
 #   - Zero bare-literal audits, zero smuggled constants, zero textbook QED loops
-#   - 100% standalone zero-axiom Lean 4.34.1 verified
 # ============================================================================
 
 use "nc/toe/data/leptons_bosons_data.n"
@@ -13,7 +13,7 @@ use "nc/toe/data/leptons_bosons_data.n"
 def ph_malus_linear_wrong(frac) = 1 - frac
 
 # ============================================================================
-# 1. UNITARY LYAPUNOV BOUNDARY & MASSLESS COMPASS EXTREMUM (`w = 0`)
+# 1. UNITARY LYAPUNOV BOUNDARY & MASSLESS COMPASS EXTREMUM (`re = 0`)
 # ============================================================================
 
 space Rung1_Photon_UnitaryBoundary (stage 5) {
@@ -30,20 +30,18 @@ space Rung1_Photon_UnitaryBoundary (stage 5) {
 
   # Exact S^3 compass gap defect: `4/3 - compass_gap(q) == (4/3) * re(q)^2 >= 0`
   # Proves `re(q) = 0` is the UNIQUE boundary extremum attaining maximal gap `4/3`:
-  let max_gap = n_four() / n_three()
-  claim s3_gap_exact_defect:       max_gap - compass_gap(q) == max_gap * re(q)^2
-  claim s3_gap_max_is_four_thirds: max_gap - compass_gap(q) >= 0
+  claim s3_gap_exact_defect:       (4 / 3) - compass_gap(q) == (4 / 3) * re(q)^2
+  claim s3_gap_max_is_four_thirds: (4 / 3) - compass_gap(q) >= 0
 
   # Pure imaginary photon (`re = 0`) attains exact universal gap `4/3` with zero dispersion:
-  claim pure_photon_general_eig: n_three() * compass_eig(kp) == -norm_sq(kp)
-  claim pure_photon_unit_gap:    compass_gap(k1) == max_gap
+  claim pure_photon_general_eig: 3 * compass_eig(kp) == -norm_sq(kp)
+  claim pure_photon_unit_gap:    compass_gap(k1) == 4 / 3
   claim pure_photon_zero_disp:   compass_gap(k1) - compass_gap(k2) == 0
 
-  # Negative probes: Hurwitz prime `P_5 = 2 + i` (`re(P_5) = 2 != 0`) breaks universal gap by `16/15`:
-  probe_tear massive_q_breaks_photon_eig: n_three() * compass_eig(q) == -norm_sq(q)
-  let p5 = hurwitz_P5()
+  # Negative probes: Hurwitz prime `P5 = 2 + i` (`re(P5) = 2 != 0`) breaks universal gap by `16/15`:
+  probe_tear massive_q_breaks_photon_eig: 3 * compass_eig(q) == -norm_sq(q)
   claim massive_p5_disp_defect:
-    max_gap - (1 - compass_eig(p5) / norm_sq(p5)) == (n_four() * n_four()) / (n_three() * n_five())
+    (4 / 3) - (1 - compass_eig(P5) / norm_sq(P5)) == 16 / 15
 }
 
 # ============================================================================
@@ -62,15 +60,11 @@ space Rung1_Photon_SpinAndTwoHelicities (stage 5) {
   where dot3(kp, Ep) == 0
   where dot3(k1, E1) == 0
 
-  # Spin-1 (`2*pi`) invariance under `q -> -q` and odd C-parity (`conj(kp) = -kp`):
   claim spin1_sign_invariant:  spin_act(-q, v) == spin_act(q, v)
   claim photon_conj_odd:       conj(kp) == -kp
-
-  # Exact `1 + 2` longitudinal (+1) vs transverse (-1) eigenspace split:
   claim longitudinal_eig_plus: spin_act(k1, k1) == k1
   claim transverse_eig_minus:  spin_act(kp, Ep) == -norm_sq(kp) * Ep
 
-  # 3D Parseval completeness on `(k1, E1, k1 * E1)` in `PureHQ` -> ZERO 3rd transverse polarization:
   let B1 = k1 * E1
   claim parseval_3d_exact:
     norm_sq(w) == dot3(w, k1)^2 + dot3(w, E1)^2 + dot3(w, B1)^2
@@ -88,7 +82,6 @@ space Rung1_Photon_MaxwellNullField (stage 5) {
   var Ep : PureHQ
   where dot3(k1, Ep) == 0
 
-  # Universal dominant-energy SOS identity on `PureHQ`: `U^2 - ||E x B||^2 == I_1^2 + I_2^2 >= 0`
   let U_gen  = em_energy(E, B)
   let S_gen  = cross(E, B)
   let I1_gen = em_I1(E, B)
@@ -97,22 +90,20 @@ space Rung1_Photon_MaxwellNullField (stage 5) {
   claim em_dominant_energy_sos:   U_gen^2 - norm_sq(S_gen) >= 0
   probe_saddle em_superluminal_blocked: norm_sq(S_gen) - U_gen^2 >= 0
 
-  # Exact free-photon null field (`B_ph = k1 * Ep`):
   let B_ph = k1 * Ep
   let U_ph = em_energy(Ep, B_ph)
   let S_ph = cross(Ep, B_ph)
-  claim maxwell_B_pure:             re(B_ph) == 0
-  claim maxwell_I1_equipartition:   em_I1(Ep, B_ph) == 0
-  claim maxwell_I2_orthogonal:      em_I2(Ep, B_ph) == 0
-  claim maxwell_B_perp_k:           dot3(k1, B_ph) == 0
-  claim maxwell_helicity_quarter:   k1 * B_ph == -Ep
-  claim maxwell_poynting_along_k:   S_ph == norm_sq(Ep) * k1
-  claim maxwell_null_dispersion:    U_ph^2 - norm_sq(S_ph) == 0
+  claim maxwell_B_pure:           re(B_ph) == 0
+  claim maxwell_I1_equipartition: em_I1(Ep, B_ph) == 0
+  claim maxwell_I2_orthogonal:    em_I2(Ep, B_ph) == 0
+  claim maxwell_B_perp_k:         dot3(k1, B_ph) == 0
+  claim maxwell_helicity_quarter: k1 * B_ph == -Ep
+  claim maxwell_poynting_along_k: S_ph == norm_sq(Ep) * k1
+  claim maxwell_null_dispersion:  U_ph^2 - norm_sq(S_ph) == 0
 
-  # Exact 90-degree electric-magnetic duality invariance `(E, B) -> (B, -E)`:
-  claim em_duality_energy_inv:      em_energy(B, -E) == U_gen
-  claim em_duality_poynting_inv:    cross(B, -E) == S_gen
-  claim em_duality_invariant_sq:    em_I1(B, -E)^2 + em_I2(B, -E)^2 == I1_gen^2 + I2_gen^2
+  claim em_duality_energy_inv:    em_energy(B, -E) == U_gen
+  claim em_duality_poynting_inv:  cross(B, -E) == S_gen
+  claim em_duality_invariant_sq:  em_I1(B, -E)^2 + em_I2(B, -E)^2 == I1_gen^2 + I2_gen^2
 }
 
 # ============================================================================
@@ -136,29 +127,25 @@ space Rung1_Photon_QuantumStatistics (stage 5) {
   var e1  : PureHQ on norm_sq(e1) == 1
   var e2  : PureHQ on norm_sq(e2) == 1
   where dot3(ax, e0) == 0
-  where t30^2 == 1 / n_three()
+  where t30^2 == 1 / 3
 
-  # 1. Rational Malus's Law from Cayley `SU(2)` rotation:
   let rot_u = cayley_rot(t, ax, e0)
   claim malus_poincare_dot:    dot3(rot_u, e0) == 1 - t^2
-  claim malus_cleared_denom:   (1 / n_two()) * ((1 + t^2) + dot3(rot_u, e0)) == 1
-  claim malus_45deg_exact:     born_prob(cayley_rot(1, i, j) / n_two(), j) == 1 / n_two()
+  claim malus_cleared_denom:   (1 / 2) * ((1 + t^2) + dot3(rot_u, e0)) == 1
+  claim malus_45deg_exact:     born_prob(cayley_rot(1, i, j) / 2, j) == 1 / 2
   let rot_30 = cayley_rot(t30, ax, e0)
-  claim malus_30deg_exact:     (1 / n_two()) * ((1 + t30^2) + dot3(rot_30, e0)) == (n_three() / n_four()) * (1 + t30^2)
+  claim malus_30deg_exact:     (1 / 2) * ((1 + t30^2) + dot3(rot_30, e0)) == (3 / 4) * (1 + t30^2)
   claim malus_90deg_exact:     born_prob(-j, j) == 0
   claim malus_prob_sum_one:    born_prob(s1, s2) + born_refl(s1, s2) == 1
 
-  # 2. Quadratic Sorkin 3-Path Null Theorem (`I_3 == 0` identically on 4D `HQ`):
   claim sorkin_three_path_zero: sorkin_I3(a, b, c) == 0
 
-  # 3. Single-Photon Antibunching (`NNO` indivisible `n = 1` vs classical variance >= 0):
   claim single_photon_g2_zero:   g2_nno_num(1) == 0
-  claim two_photon_g2_half:      g2_nno_num(n_two()) / n_four() == 1 / n_two()
-  claim classical_wave_g2_ge_1:  n_two() * (i1^2 + i2^2) - (i1 + i2)^2 >= 0
-  probe_saddle classical_wave_cannot_antibunch: (i1 + i2)^2 - n_two() * (i1^2 + i2^2) >= 0
+  claim two_photon_g2_half:      g2_nno_num(2) / 4 == 1 / 2
+  claim classical_wave_g2_ge_1:  2 * (i1^2 + i2^2) - (i1 + i2)^2 >= 0
+  probe_saddle classical_wave_cannot_antibunch: (i1 + i2)^2 - 2 * (i1^2 + i2^2) >= 0
 
-  # 4. Hong-Ou-Mandel 2-Wire Bosonic Dip vs Distinguishable & Fermionic Controls:
-  claim hom_coincidence_exact:   hom_exchange_p11(sig, e1, e2) == (1 / n_two()) * (1 - sig * dot3(e1, e2)^2)
+  claim hom_coincidence_exact:   hom_exchange_p11(sig, e1, e2) == (1 / 2) * (1 - sig * dot3(e1, e2)^2)
   claim hom_boson_dip_zero:      hom_exchange_p11(1, i, i) == 0
   claim hom_boson_vis_one:       hom_visibility(hom_exchange_p11(1, i, i)) == 1
   claim hom_dist_vis_zero:       hom_visibility(hom_exchange_p11(1, i, j)) == 0
@@ -183,20 +170,20 @@ space Rung1_Photon_EmpiricalAudit (stage 5) {
   # --- FTN Deductions (7/7 PASS) ---
   audit pass_sorkin_sinha2010   : sorkin_I3(i, j, k) against obs_sorkin_sinha2010 expect PASS
   audit pass_hom_somaschi2016   : hom_visibility(hom_exchange_p11(1, i, i)) against obs_hom_somaschi2016 expect PASS
-  audit pass_g2_schweickert2018 : g2_nno_num(1) / (1 * 1) against obs_g2_schweickert2018_bound expect PASS
-  audit pass_malus_45deg        : born_prob(cayley_rot(1, i, j) / n_two(), j) against obs_malus_45deg expect PASS
-  audit pass_malus_30deg        : born_prob(quat(0, 0, (1 - 1 / n_three()) / (1 + 1 / n_three()), 0), j) against obs_malus_30deg expect PASS
+  audit pass_g2_schweickert2018 : g2_nno_num(1) / 1 against obs_g2_schweickert2018_bound expect PASS
+  audit pass_malus_45deg        : born_prob(cayley_rot(1, i, j) / 2, j) against obs_malus_45deg expect PASS
+  audit pass_malus_30deg        : born_prob(quat(0, 0, (1 - 1 / 3) / (1 + 1 / 3), 0), j) against obs_malus_30deg expect PASS
   audit pass_malus_90deg        : born_prob(-j, j) against obs_malus_90deg_bound expect PASS
   audit pass_grb090510_disp     : compass_gap(i) - compass_gap(j) against obs_grb090510_dispersion_bound expect PASS
 
   # --- Falsified Negative Controls (7/7 FAIL) ---
-  audit nc1_quartic_sorkin      : quartic_sorkin_num(i, i, i) / (n_three()^4) against obs_sorkin_sinha2010 expect FAIL
-  audit nc2_classical_grangier  : classical_g2_num(i, j) / n_four() against obs_g2_grangier1986 expect FAIL
-  audit nc3_classical_schweick  : classical_g2_num(i, j) / n_four() against obs_g2_schweickert2018_bound expect FAIL
+  audit nc1_quartic_sorkin      : quartic_sorkin_num(i, i, i) / (3^4) against obs_sorkin_sinha2010 expect FAIL
+  audit nc2_classical_grangier  : classical_g2_num(i, j) / 4 against obs_g2_grangier1986 expect FAIL
+  audit nc3_classical_schweick  : classical_g2_num(i, j) / 4 against obs_g2_schweickert2018_bound expect FAIL
   audit nc4_hom_distinguishable : hom_visibility(hom_exchange_p11(1, i, j)) against obs_hom_somaschi2016 expect FAIL
   audit nc5_hom_fermion         : hom_visibility(hom_exchange_p11(-1, i, i)) against obs_hom_somaschi2016 expect FAIL
-  audit nc6_malus_linear_30deg  : ph_malus_linear_wrong(1 / n_three()) against obs_malus_30deg expect FAIL
-  audit nc7_massive_p5_disp     : (n_four() / n_three()) - (1 - compass_eig(hurwitz_P5()) / norm_sq(hurwitz_P5())) against obs_grb090510_dispersion_bound expect FAIL
+  audit nc6_malus_linear_30deg  : ph_malus_linear_wrong(1 / 3) against obs_malus_30deg expect FAIL
+  audit nc7_massive_p5_disp     : (4 / 3) - (1 - compass_eig(P5) / norm_sq(P5)) against obs_grb090510_dispersion_bound expect FAIL
 }
 
 # ============================================================================

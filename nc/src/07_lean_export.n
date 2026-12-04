@@ -486,13 +486,21 @@ fn lean_emit_mexpr_ast(e, is_def_mode, var_info_map, let_map, let_depth, def_par
     MBasisK => { return "HQExpr.basisK"; }
     MVar(name) => {
       if (is_def_mode) {
-        let pidx = map_get(def_param_map, name);
-        return "(HQExpr.lvar " + lean_emit_pnat(pidx) + ")";
+        if (map_has(def_param_map, name)) {
+          let pidx = map_get(def_param_map, name);
+          return "(HQExpr.lvar " + lean_emit_pnat(pidx) + ")";
+        }
+        if (map_has(user_defs, name)) {
+          return lean_ident(name) + "_hq_ast";
+        }
       }
       if (map_has(let_map, name)) {
         let seq = map_get(let_map, name);
         let lidx = (let_depth - 1) - seq;
         return "(HQExpr.lvar " + lean_emit_pnat(lidx) + ")";
+      }
+      if (!map_has(var_info_map, name) && map_has(user_defs, name)) {
+        return lean_ident(name) + "_hq_ast";
       }
       let vinfo = map_get(var_info_map, name);
       let vt = vec_get(vinfo, 0);
@@ -795,6 +803,13 @@ fn lean_build_ideal_expr(e, var_info_map, let_decls, let_expr_map, ie_memo, env,
         let res = lean_build_ideal_expr(sub_e, var_info_map, let_decls, let_expr_map, ie_memo, env, gb, m_eqs, orig_eqs, user_defs, allow_top_reduce);
         map_set(ie_memo, mkey, res);
         return res;
+      }
+      if (!map_has(env, name) && map_has(user_defs, name)) {
+        let de = map_get(user_defs, name);
+        let dbody = vec_get(de, 1);
+        let hq_atom = lean_ident(name) + "_hq_ast";
+        let vq = eval_mexpr(dbody, map_new(), user_defs);
+        return ["(IdealExpr.atom " + hq_atom + ")", vq];
       }
       let hq_atom = lean_emit_mexpr_ast(e, false, var_info_map, map_new(), 0, map_new(), user_defs);
       let vq = map_get(env, name);

@@ -5,45 +5,31 @@
 # porting the core reusable primitives of `stdlib/{compass,gauge,time,
 # spin_exchange,convolution,solids}.bend` into pure zero-axiom N:
 #
-#   1. Lambek NNO Generator (`0`, `1`, `n_succ`) & Constructed Numerals
-#   2. 4D Hamilton / Hurwitz Quaternion & `SU(2)` Frame Primitives
-#   3. Hurwitz Quaternionic Primes (`P_3, P_5, P_7`) & 24-Cell (`2T` / `A_4`)
-#   4. 2-Wire Spin Exchange, Born / Sorkin / NNO Quantum Statistics & `PureHQ`
-#   5. Complexified Quaternions (`C x HQ`) & Spatial Mitosis Helpers
+#   1. 4D Hamilton / Hurwitz Quaternion, Compass, Time & `SU(2)` Frame Ops
+#   2. Hurwitz Quaternionic Primes (`P3, P5, P7`) & 24-Cell (`2T` / `A_4`) Unit `h1`
+#   3. 2-Wire Spin Exchange, Born / Sorkin / NNO Quantum Statistics & `PureHQ`
+#   4. Complexified Quaternions (`C x HQ`) & Spatial Mitosis Helpers
 # ============================================================================
 
-# --- 1. Lambek NNO Generator (`0`, `1`, `succ`) ---
-def n_succ(x) = x + 1
-def n_two()   = n_succ(1)
-def n_three() = n_succ(n_two())
-def n_four()  = n_succ(n_three())
-def n_five()  = n_succ(n_four())
-def n_six()   = n_succ(n_five())
-def n_seven() = n_succ(n_six())
-def n_eight() = n_succ(n_seven())
-def n_nine()  = n_three() * n_three()
-def n_twelve() = n_three() * n_four()
+# --- 1. 4D Quaternion, Compass, Time Precession & `SU(2)` Gauge Frame ---
+def dot3(a, b)           = qx(a) * qx(b) + qy(a) * qy(b) + qz(a) * qz(b)
+def dot4(a, b)           = re(a) * re(b) + qx(a) * qx(b) + qy(a) * qy(b) + qz(a) * qz(b)
+def spin_act(q, v)       = q * v * conj(q)
+def cayley_rot(t, ax, e) = (1 + t * ax) * e * conj(1 + t * ax)
+def compass_gap(q)       = 1 - compass_eig(q)
+def wilson_action(w)     = 1 - re(w)
+def precession_dt(om, a) = comm(om, a)
+def lyapunov_dV(q, dq)   = 2 * dot4(q, dq)
 
-# --- 2. 4D Quaternion, Compass, Time Precession & `SU(2)` Gauge Frame ---
-def dot3(a, b) = qx(a) * qx(b) + qy(a) * qy(b) + qz(a) * qz(b)
-def dot4(a, b) = re(a) * re(b) + qx(a) * qx(b) + qy(a) * qy(b) + qz(a) * qz(b)
+# --- 2. Hurwitz Quaternionic Primes & 24-Cell (`2T` / `A_4`) Unit Generator ---
+def P3 = quat(1, 1, 1, 0)
+def P5 = quat(2, 1, 0, 0)
+def P7 = quat(2, 1, 1, 1)
+def h1 = quat(1, 1, 1, 1) / 2
 
-def spin_act(q, v)          = q * v * conj(q)
-def cayley_rot(t, ax, e)    = (1 + t * ax) * e * conj(1 + t * ax)
-def compass_gap(q)          = 1 - compass_eig(q)
-def wilson_action(w)        = 1 - re(w)
-def precession_dt(om, a)    = comm(om, a)
-def lyapunov_dV(q, dq)      = n_two() * dot4(q, dq)
-
-# --- 3. Hurwitz Quaternionic Primes & 24-Cell (`2T` / `A_4`) Units ---
-def hurwitz_P3() = quat(1, 1, 1, 0)
-def hurwitz_P5() = quat(n_two(), 1, 0, 0)
-def hurwitz_P7() = quat(n_two(), 1, 1, 1)
-def hurwitz_h1() = quat(1, 1, 1, 1) / n_two()
-
-# --- 4. 2-Wire Spin Exchange, Born / Sorkin / NNO Quantum Statistics ---
-def born_prob(s1, s2) = (1 / n_two()) * (1 + dot3(s1, s2))
-def born_refl(s1, s2) = (1 / n_two()) * (1 - dot3(s1, s2))
+# --- 3. 2-Wire Spin Exchange, Born / Sorkin / NNO Quantum Statistics ---
+def born_prob(s1, s2) = (1 / 2) * (1 + dot3(s1, s2))
+def born_refl(s1, s2) = (1 / 2) * (1 - dot3(s1, s2))
 
 def sorkin_I3(a, b, c) =
   norm_sq(a + b + c) - norm_sq(a + b) - norm_sq(a + c) - norm_sq(b + c)
@@ -53,21 +39,21 @@ def quartic_sorkin_num(a, b, c) =
   norm_sq(a + b + c)^2 - norm_sq(a + b)^2 - norm_sq(a + c)^2 - norm_sq(b + c)^2
   + norm_sq(a)^2 + norm_sq(b)^2 + norm_sq(c)^2
 
-def g2_nno_num(n) = n * (n - 1)
-def classical_g2_num(a, b) = n_two() * (norm_sq(a)^2 + norm_sq(b)^2)
+def g2_nno_num(n)          = n * (n - 1)
+def classical_g2_num(a, b) = 2 * (norm_sq(a)^2 + norm_sq(b)^2)
 
 def hom_exchange_p11(sig, e1, e2) =
-  (1 / n_four()) * (dot3(e1, e1) * dot3(e2, e2)
-                    + sig^2 * dot3(e2, e2) * dot3(e1, e1)
-                    - n_two() * sig * dot3(e1, e2)^2)
+  (1 / 4) * (dot3(e1, e1) * dot3(e2, e2)
+             + sig^2 * dot3(e2, e2) * dot3(e1, e1)
+             - 2 * sig * dot3(e1, e2)^2)
 
-def hom_visibility(p11) = 1 - n_two() * p11
+def hom_visibility(p11) = 1 - 2 * p11
 
-def em_energy(E, B) = (1 / n_two()) * (norm_sq(E) + norm_sq(B))
-def em_I1(E, B)     = (1 / n_two()) * (norm_sq(E) - norm_sq(B))
+def em_energy(E, B) = (1 / 2) * (norm_sq(E) + norm_sq(B))
+def em_I1(E, B)     = (1 / 2) * (norm_sq(E) - norm_sq(B))
 def em_I2(E, B)     = dot3(E, B)
 
-# --- 5. Complexified Quaternions (`C x HQ`) & Spatial Mitosis ---
+# --- 4. Complexified Quaternions (`C x HQ`) & Spatial Mitosis ---
 def bihq_mul_re(ar, ai, br, bi) = ar * br - ai * bi
 def bihq_mul_im(ar, ai, br, bi) = ar * bi + ai * br
 def bihq_conj_re(ar, ai)        = conj(ar)
