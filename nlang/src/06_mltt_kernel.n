@@ -75,6 +75,26 @@ fn t_has_free(t, v) {
     }
     TCadProp(_) => { return false; }
     TCadWit(_) => { return false; }
+    TLamC(x, body) => {
+      if (x == v) { return false; }
+      return t_has_free(body, v);
+    }
+    TDpairC(a, b) => { return t_has_free(a, v) || t_has_free(b, v); }
+    TInlC(a) => { return t_has_free(a, v); }
+    TInrC(b) => { return t_has_free(b, v); }
+    TReflC => { return false; }
+    TReflC1(x) => { return t_has_free(x, v); }
+    TEmptyElimC(e) => { return t_has_free(e, v); }
+    TLet(x, val_t, body) => {
+      if (t_has_free(val_t, v)) { return true; }
+      if (x == v) { return false; }
+      return t_has_free(body, v);
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      if (t_has_free(ty_t, v) || t_has_free(val_t, v)) { return true; }
+      if (x == v) { return false; }
+      return t_has_free(body, v);
+    }
   }
   return false;
 }
@@ -156,6 +176,42 @@ fn t_subst(t, v, val, cnt) {
     }
     TCadProp(_) => { return t; }
     TCadWit(_) => { return t; }
+    TLamC(x, body) => {
+      if (x == v) { return t; }
+      if (x != "_" && t_has_free(val, x)) {
+        let nx = mltt_fresh(cnt, x);
+        let b_ren = t_subst(body, x, TVar(nx), cnt);
+        return TLamC(nx, t_subst(b_ren, v, val, cnt));
+      }
+      return TLamC(x, t_subst(body, v, val, cnt));
+    }
+    TDpairC(a, b) => { return TDpairC(t_subst(a, v, val, cnt), t_subst(b, v, val, cnt)); }
+    TInlC(a) => { return TInlC(t_subst(a, v, val, cnt)); }
+    TInrC(b) => { return TInrC(t_subst(b, v, val, cnt)); }
+    TReflC => { return t; }
+    TReflC1(x) => { return TReflC1(t_subst(x, v, val, cnt)); }
+    TEmptyElimC(e) => { return TEmptyElimC(t_subst(e, v, val, cnt)); }
+    TLet(x, val_t, body) => {
+      let v2 = t_subst(val_t, v, val, cnt);
+      if (x == v) { return TLet(x, v2, body); }
+      if (x != "_" && t_has_free(val, x)) {
+        let nx = mltt_fresh(cnt, x);
+        let b_ren = t_subst(body, x, TVar(nx), cnt);
+        return TLet(nx, v2, t_subst(b_ren, v, val, cnt));
+      }
+      return TLet(x, v2, t_subst(body, v, val, cnt));
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let ty2 = t_subst(ty_t, v, val, cnt);
+      let v2 = t_subst(val_t, v, val, cnt);
+      if (x == v) { return TLetAnn(x, ty2, v2, body); }
+      if (x != "_" && t_has_free(val, x)) {
+        let nx = mltt_fresh(cnt, x);
+        let b_ren = t_subst(body, x, TVar(nx), cnt);
+        return TLetAnn(nx, ty2, v2, t_subst(b_ren, v, val, cnt));
+      }
+      return TLetAnn(x, ty2, v2, t_subst(body, v, val, cnt));
+    }
   }
   return t;
 }
@@ -174,10 +230,22 @@ fn t_whnf(t, defs, cnt) {
           return cur;
         }
       }
+      TLet(x, v, body) => {
+        if (x == "_") { cur = body; }
+        else { cur = t_subst(body, x, v, cnt); }
+      }
+      TLetAnn(x, _, v, body) => {
+        if (x == "_") { cur = body; }
+        else { cur = t_subst(body, x, v, cnt); }
+      }
       TApp(f, a) => {
         let fw = t_whnf(f, defs, cnt);
         match (fw) {
           TLam(x, _, body) => {
+            if (x == "_") { cur = body; }
+            else { cur = t_subst(body, x, a, cnt); }
+          }
+          TLamC(x, body) => {
             if (x == "_") { cur = body; }
             else { cur = t_subst(body, x, a, cnt); }
           }
@@ -188,6 +256,7 @@ fn t_whnf(t, defs, cnt) {
         let pw = t_whnf(p, defs, cnt);
         match (pw) {
           TDpair(a, _, _) => { cur = a; }
+          TDpairC(a, _) => { cur = a; }
           _ => { return TFst(pw); }
         }
       }
@@ -195,6 +264,7 @@ fn t_whnf(t, defs, cnt) {
         let pw = t_whnf(p, defs, cnt);
         match (pw) {
           TDpair(_, b, _) => { cur = b; }
+          TDpairC(_, b) => { cur = b; }
           _ => { return TSnd(pw); }
         }
       }
@@ -202,7 +272,9 @@ fn t_whnf(t, defs, cnt) {
         let sw = t_whnf(s, defs, cnt);
         match (sw) {
           TInl(a, _) => { cur = TApp(lf, a); }
+          TInlC(a) => { cur = TApp(lf, a); }
           TInr(b, _) => { cur = TApp(rf, b); }
+          TInrC(b) => { cur = TApp(rf, b); }
           _ => { return TSumInd(m, sw, lf, rf); }
         }
       }
@@ -233,6 +305,8 @@ fn t_whnf(t, defs, cnt) {
         let pw = t_whnf(pf, defs, cnt);
         match (pw) {
           TRefl(_, _) => { cur = base_t; }
+          TReflC => { cur = base_t; }
+          TReflC1(_) => { cur = base_t; }
           _ => { return TEqInd(ty, x, m, base_t, y, pw); }
         }
       }
@@ -274,6 +348,29 @@ fn t_conv(a, b, defs, cnt) {
           let b2s = b2; if (x2 != "_") { b2s = t_subst(b2, x2, fv, cnt); }
           return t_conv(b1s, b2s, defs, cnt);
         }
+        TLamC(x2, b2) => {
+          let fv = TVar(mltt_fresh(cnt, "$l"));
+          let b1s = b1; if (x1 != "_") { b1s = t_subst(b1, x1, fv, cnt); }
+          let b2s = b2; if (x2 != "_") { b2s = t_subst(b2, x2, fv, cnt); }
+          return t_conv(b1s, b2s, defs, cnt);
+        }
+        _ => { return false; }
+      }
+    }
+    TLamC(x1, b1) => {
+      match (bw) {
+        TLam(x2, _, b2) => {
+          let fv = TVar(mltt_fresh(cnt, "$l"));
+          let b1s = b1; if (x1 != "_") { b1s = t_subst(b1, x1, fv, cnt); }
+          let b2s = b2; if (x2 != "_") { b2s = t_subst(b2, x2, fv, cnt); }
+          return t_conv(b1s, b2s, defs, cnt);
+        }
+        TLamC(x2, b2) => {
+          let fv = TVar(mltt_fresh(cnt, "$l"));
+          let b1s = b1; if (x1 != "_") { b1s = t_subst(b1, x1, fv, cnt); }
+          let b2s = b2; if (x2 != "_") { b2s = t_subst(b2, x2, fv, cnt); }
+          return t_conv(b1s, b2s, defs, cnt);
+        }
         _ => { return false; }
       }
     }
@@ -298,6 +395,14 @@ fn t_conv(a, b, defs, cnt) {
     TDpair(a1, b1, _) => {
       match (bw) {
         TDpair(a2, b2, _) => { return t_conv(a1, a2, defs, cnt) && t_conv(b1, b2, defs, cnt); }
+        TDpairC(a2, b2) => { return t_conv(a1, a2, defs, cnt) && t_conv(b1, b2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
+    TDpairC(a1, b1) => {
+      match (bw) {
+        TDpair(a2, b2, _) => { return t_conv(a1, a2, defs, cnt) && t_conv(b1, b2, defs, cnt); }
+        TDpairC(a2, b2) => { return t_conv(a1, a2, defs, cnt) && t_conv(b1, b2, defs, cnt); }
         _ => { return false; }
       }
     }
@@ -306,8 +411,34 @@ fn t_conv(a, b, defs, cnt) {
     TSum(a1, b1) => {
       match (bw) { TSum(a2, b2) => { return t_conv(a1, a2, defs, cnt) && t_conv(b1, b2, defs, cnt); } _ => { return false; } }
     }
-    TInl(a1, _) => { match (bw) { TInl(a2, _) => { return t_conv(a1, a2, defs, cnt); } _ => { return false; } } }
-    TInr(b1, _) => { match (bw) { TInr(b2, _) => { return t_conv(b1, b2, defs, cnt); } _ => { return false; } } }
+    TInl(a1, _) => {
+      match (bw) {
+        TInl(a2, _) => { return t_conv(a1, a2, defs, cnt); }
+        TInlC(a2) => { return t_conv(a1, a2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
+    TInlC(a1) => {
+      match (bw) {
+        TInl(a2, _) => { return t_conv(a1, a2, defs, cnt); }
+        TInlC(a2) => { return t_conv(a1, a2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
+    TInr(b1, _) => {
+      match (bw) {
+        TInr(b2, _) => { return t_conv(b1, b2, defs, cnt); }
+        TInrC(b2) => { return t_conv(b1, b2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
+    TInrC(b1) => {
+      match (bw) {
+        TInr(b2, _) => { return t_conv(b1, b2, defs, cnt); }
+        TInrC(b2) => { return t_conv(b1, b2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
     TSumInd(m1, s1, l1, r1) => {
       match (bw) {
         TSumInd(m2, s2, l2, r2) => {
@@ -323,7 +454,28 @@ fn t_conv(a, b, defs, cnt) {
       }
     }
     TRefl(ty1, x1) => {
-      match (bw) { TRefl(ty2, x2) => { return t_conv(ty1, ty2, defs, cnt) && t_conv(x1, x2, defs, cnt); } _ => { return false; } }
+      match (bw) {
+        TRefl(ty2, x2) => { return t_conv(ty1, ty2, defs, cnt) && t_conv(x1, x2, defs, cnt); }
+        TReflC => { return true; }
+        TReflC1(x2) => { return t_conv(x1, x2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
+    TReflC => {
+      match (bw) {
+        TRefl(_, _) => { return true; }
+        TReflC => { return true; }
+        TReflC1(_) => { return true; }
+        _ => { return false; }
+      }
+    }
+    TReflC1(x1) => {
+      match (bw) {
+        TRefl(_, x2) => { return t_conv(x1, x2, defs, cnt); }
+        TReflC => { return true; }
+        TReflC1(x2) => { return t_conv(x1, x2, defs, cnt); }
+        _ => { return false; }
+      }
     }
     TEqInd(ty1, x1, m1, b1, y1, p1) => {
       match (bw) {
@@ -335,7 +487,18 @@ fn t_conv(a, b, defs, cnt) {
     }
     TEmpty => { match (bw) { TEmpty => { return true; } _ => { return false; } } }
     TEmptyElim(t1, e1) => {
-      match (bw) { TEmptyElim(t2, e2) => { return t_conv(t1, t2, defs, cnt) && t_conv(e1, e2, defs, cnt); } _ => { return false; } }
+      match (bw) {
+        TEmptyElim(t2, e2) => { return t_conv(t1, t2, defs, cnt) && t_conv(e1, e2, defs, cnt); }
+        TEmptyElimC(e2) => { return t_conv(e1, e2, defs, cnt); }
+        _ => { return false; }
+      }
+    }
+    TEmptyElimC(e1) => {
+      match (bw) {
+        TEmptyElim(_, e2) => { return t_conv(e1, e2, defs, cnt); }
+        TEmptyElimC(e2) => { return t_conv(e1, e2, defs, cnt); }
+        _ => { return false; }
+      }
     }
     TUnit => { match (bw) { TUnit => { return true; } _ => { return false; } } }
     TTt => { match (bw) { TTt => { return true; } _ => { return false; } } }
@@ -445,7 +608,184 @@ fn t_infer_univ(ctx, defs, cad_reg, stage, ty_t, cnt) {
   return t_err("Expected a type in some universe U(k)");
 }
 
+fn t_check_motive1(ctx, defs, cad_reg, stage, motive, dom_ty, cnt) {
+  match (motive) {
+    TLamC(x, body) => {
+      let ctx2 = ctx;
+      let body2 = body;
+      if (x != "_") {
+        let fx = mltt_fresh(cnt, x);
+        body2 = t_subst(body, x, TVar(fx), cnt);
+        ctx2 = ctx_push(ctx, fx, dom_ty);
+      }
+      let rk = t_infer_univ(ctx2, defs, cad_reg, stage, body2, cnt);
+      if (!vec_get(rk, 0)) { return rk; }
+      return t_ok(TUniv(vec_get(rk, 1)));
+    }
+    _ => {}
+  }
+  let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+  if (!vec_get(rm, 0)) { return rm; }
+  let mw = t_whnf(vec_get(rm, 1), defs, cnt);
+  match (mw) {
+    TPi(_, mdom, mcod) => {
+      if (!t_conv(mdom, dom_ty, defs, cnt)) { return t_err("Inductor motive domain mismatch"); }
+      let mcw = t_whnf(mcod, defs, cnt);
+      match (mcw) { TUniv(k) => { return t_ok(TUniv(k)); } _ => { return t_err("Inductor motive must return U(k)"); } }
+    }
+    _ => { return t_err("Inductor motive must be a function into U(k)"); }
+  }
+  return t_err("Inductor motive must be a function into U(k)");
+}
+
 fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
+  match (term) {
+    TLamC(x, body) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TPi(px, dom, cod) => {
+          let ctx2 = ctx;
+          let body2 = body;
+          let cod2 = cod;
+          if (x != "_" || px != "_") {
+            let bname = x;
+            if (bname == "_") { bname = px; }
+            let fx = mltt_fresh(cnt, bname);
+            if (x != "_") { body2 = t_subst(body, x, TVar(fx), cnt); }
+            if (px != "_") { cod2 = t_subst(cod, px, TVar(fx), cnt); }
+            ctx2 = ctx_push(ctx, fx, dom);
+          }
+          let rb = t_check(ctx2, defs, cad_reg, stage, body2, cod2, cnt);
+          if (!vec_get(rb, 0)) { return rb; }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("Unannotated lam requires a Pi/function expected type"); }
+      }
+    }
+    TLam(x, dom, body) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TPi(px, edom, ecod) => {
+          let r1 = t_infer_univ(ctx, defs, cad_reg, stage, dom, cnt);
+          if (!vec_get(r1, 0)) { return r1; }
+          if (!t_conv(dom, edom, defs, cnt)) {
+            return t_err("Type mismatch: lambda domain does not match expected Pi domain");
+          }
+          let ctx2 = ctx;
+          let body2 = body;
+          let cod2 = ecod;
+          if (x != "_" || px != "_") {
+            let bname = x;
+            if (bname == "_") { bname = px; }
+            let fx = mltt_fresh(cnt, bname);
+            if (x != "_") { body2 = t_subst(body, x, TVar(fx), cnt); }
+            if (px != "_") { cod2 = t_subst(ecod, px, TVar(fx), cnt); }
+            ctx2 = ctx_push(ctx, fx, dom);
+          }
+          let rb = t_check(ctx2, defs, cad_reg, stage, body2, cod2, cnt);
+          if (!vec_get(rb, 0)) { return rb; }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("Type mismatch: lambda cannot be checked against non-Pi type"); }
+      }
+    }
+    TDpairC(a, b) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSig(x, dom, cod) => {
+          let ra = t_check(ctx, defs, cad_reg, stage, a, dom, cnt);
+          if (!vec_get(ra, 0)) { return ra; }
+          let exp_b = cod;
+          if (x != "_") { exp_b = t_subst(cod, x, a, cnt); }
+          let rb = t_check(ctx, defs, cad_reg, stage, b, exp_b, cnt);
+          if (!vec_get(rb, 0)) { return rb; }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("Unannotated dpair requires a Sig/Pair expected type"); }
+      }
+    }
+    TInlC(a) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSum(lty, _) => {
+          let ra = t_check(ctx, defs, cad_reg, stage, a, lty, cnt);
+          if (!vec_get(ra, 0)) { return ra; }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("Unannotated inl requires a Sum expected type"); }
+      }
+    }
+    TInrC(b) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TSum(_, rty) => {
+          let rb = t_check(ctx, defs, cad_reg, stage, b, rty, cnt);
+          if (!vec_get(rb, 0)) { return rb; }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("Unannotated inr requires a Sum expected type"); }
+      }
+    }
+    TReflC => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TEq(_, lhs, rhs) => {
+          if (!t_conv(lhs, rhs, defs, cnt)) {
+            return t_err("Type mismatch: refl requires convertible lhs and rhs");
+          }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("Unannotated refl requires an Eq expected type"); }
+      }
+    }
+    TReflC1(x) => {
+      let ew = t_whnf(expected_ty, defs, cnt);
+      match (ew) {
+        TEq(ty, lhs, rhs) => {
+          let rx = t_check(ctx, defs, cad_reg, stage, x, ty, cnt);
+          if (!vec_get(rx, 0)) { return rx; }
+          if (!t_conv(x, lhs, defs, cnt) || !t_conv(x, rhs, defs, cnt)) {
+            return t_err("Type mismatch: refl(x) does not match both sides of Eq");
+          }
+          return t_ok(expected_ty);
+        }
+        _ => { return t_err("1-arg refl(x) requires an Eq expected type"); }
+      }
+    }
+    TEmptyElimC(e) => {
+      let re_r = t_check(ctx, defs, cad_reg, stage, e, TEmpty, cnt);
+      if (!vec_get(re_r, 0)) { return re_r; }
+      return t_ok(expected_ty);
+    }
+    TLet(x, val_t, body) => {
+      let rv = t_infer(ctx, defs, cad_reg, stage, val_t, cnt);
+      if (!vec_get(rv, 0)) { return rv; }
+      let vty = vec_get(rv, 1);
+      if (x == "_") {
+        return t_check(ctx, defs, cad_reg, stage, body, expected_ty, cnt);
+      }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, vty);
+      map_set(defs, fx, val_t);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      return t_check(ctx2, defs, cad_reg, stage, body2, expected_ty, cnt);
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let rt = t_infer_univ(ctx, defs, cad_reg, stage, ty_t, cnt);
+      if (!vec_get(rt, 0)) { return rt; }
+      let rv = t_check(ctx, defs, cad_reg, stage, val_t, ty_t, cnt);
+      if (!vec_get(rv, 0)) { return rv; }
+      if (x == "_") {
+        return t_check(ctx, defs, cad_reg, stage, body, expected_ty, cnt);
+      }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, ty_t);
+      map_set(defs, fx, val_t);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      return t_check(ctx2, defs, cad_reg, stage, body2, expected_ty, cnt);
+    }
+    _ => {}
+  }
   let r = t_infer(ctx, defs, cad_reg, stage, term, cnt);
   if (!vec_get(r, 0)) { return r; }
   let got_ty = vec_get(r, 1);
@@ -644,17 +984,8 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       let sw = t_whnf(st_raw, defs, cnt);
       match (sw) {
         TSum(lty, rty) => {
-          let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+          let rm = t_check_motive1(ctx, defs, cad_reg, stage, motive, sw, cnt);
           if (!vec_get(rm, 0)) { return rm; }
-          let mw = t_whnf(vec_get(rm, 1), defs, cnt);
-          match (mw) {
-            TPi(_, mdom, mcod) => {
-              if (!t_conv(mdom, sw, defs, cnt)) { return t_err("sum_ind motive domain mismatch"); }
-              let mcw = t_whnf(mcod, defs, cnt);
-              match (mcw) { TUniv(_) => {} _ => { return t_err("sum_ind motive must return U(k)"); } }
-            }
-            _ => { return t_err("sum_ind motive must be a function Sum(A,B) -> U(k)"); }
-          }
           let lx = mltt_fresh(cnt, "xl");
           let rx = mltt_fresh(cnt, "xr");
           let exp_l = TPi(lx, lty, TApp(motive, TInl(TVar(lx), sw)));
@@ -693,28 +1024,40 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       if (!vec_get(ry, 0)) { return ry; }
       let rpf = t_check(ctx, defs, cad_reg, stage, pf_t, TEq(ty, x_t, y_t), cnt);
       if (!vec_get(rpf, 0)) { return rpf; }
-      let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
-      if (!vec_get(rm, 0)) { return rm; }
-      let mw = t_whnf(vec_get(rm, 1), defs, cnt);
-      match (mw) {
-        TPi(my, mdom, mcod) => {
-          if (!t_conv(mdom, ty, defs, cnt)) { return t_err("eq_ind motive first domain mismatch"); }
-          let mc2 = mcod;
+      match (motive) {
+        TLamC(my, inner) => {
           let fy = mltt_fresh(cnt, "ey");
-          if (my != "_") { mc2 = t_subst(mcod, my, TVar(fy), cnt); }
-          let mc2w = t_whnf(mc2, defs, cnt);
-          match (mc2w) {
-            TPi(_, pdom, pcod) => {
-              if (!t_conv(pdom, TEq(ty, x_t, TVar(fy)), defs, cnt)) {
-                return t_err("eq_ind motive second domain must be Eq(A, x, y)");
+          let ctx2 = ctx_push(ctx, fy, ty);
+          let inner2 = inner;
+          if (my != "_") { inner2 = t_subst(inner, my, TVar(fy), cnt); }
+          let rm = t_check_motive1(ctx2, defs, cad_reg, stage, inner2, TEq(ty, x_t, TVar(fy)), cnt);
+          if (!vec_get(rm, 0)) { return rm; }
+        }
+        _ => {
+          let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+          if (!vec_get(rm, 0)) { return rm; }
+          let mw = t_whnf(vec_get(rm, 1), defs, cnt);
+          match (mw) {
+            TPi(my, mdom, mcod) => {
+              if (!t_conv(mdom, ty, defs, cnt)) { return t_err("eq_ind motive first domain mismatch"); }
+              let mc2 = mcod;
+              let fy = mltt_fresh(cnt, "ey");
+              if (my != "_") { mc2 = t_subst(mcod, my, TVar(fy), cnt); }
+              let mc2w = t_whnf(mc2, defs, cnt);
+              match (mc2w) {
+                TPi(_, pdom, pcod) => {
+                  if (!t_conv(pdom, TEq(ty, x_t, TVar(fy)), defs, cnt)) {
+                    return t_err("eq_ind motive second domain must be Eq(A, x, y)");
+                  }
+                  let pcw = t_whnf(pcod, defs, cnt);
+                  match (pcw) { TUniv(_) => {} _ => { return t_err("eq_ind motive must return U(k)"); } }
+                }
+                _ => { return t_err("eq_ind motive must take (y : A) -> (p : Eq(A, x, y)) -> U(k)"); }
               }
-              let pcw = t_whnf(pcod, defs, cnt);
-              match (pcw) { TUniv(_) => {} _ => { return t_err("eq_ind motive must return U(k)"); } }
             }
-            _ => { return t_err("eq_ind motive must take (y : A) -> (p : Eq(A, x, y)) -> U(k)"); }
+            _ => { return t_err("eq_ind motive must be a function"); }
           }
         }
-        _ => { return t_err("eq_ind motive must be a function"); }
       }
       let exp_base = TApp(TApp(motive, x_t), TRefl(ty, x_t));
       let rb = t_check(ctx, defs, cad_reg, stage, base_t, exp_base, cnt);
@@ -731,17 +1074,8 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
     TUnitInd(motive, scrut, base_t) => {
       let rs = t_check(ctx, defs, cad_reg, stage, scrut, TUnit, cnt);
       if (!vec_get(rs, 0)) { return rs; }
-      let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+      let rm = t_check_motive1(ctx, defs, cad_reg, stage, motive, TUnit, cnt);
       if (!vec_get(rm, 0)) { return rm; }
-      let mw = t_whnf(vec_get(rm, 1), defs, cnt);
-      match (mw) {
-        TPi(_, mdom, mcod) => {
-          if (!t_conv(mdom, TUnit, defs, cnt)) { return t_err("unit_ind motive domain must be Unit"); }
-          let mcw = t_whnf(mcod, defs, cnt);
-          match (mcw) { TUniv(_) => {} _ => { return t_err("unit_ind motive must return U(k)"); } }
-        }
-        _ => { return t_err("unit_ind motive must be Unit -> U(k)"); }
-      }
       let r1 = t_check(ctx, defs, cad_reg, stage, base_t, TApp(motive, TTt), cnt);
       if (!vec_get(r1, 0)) { return r1; }
       return t_ok(TApp(motive, scrut));
@@ -749,17 +1083,8 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
     TBoolInd(motive, scrut, tc, fc) => {
       let rs = t_check(ctx, defs, cad_reg, stage, scrut, TBool, cnt);
       if (!vec_get(rs, 0)) { return rs; }
-      let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+      let rm = t_check_motive1(ctx, defs, cad_reg, stage, motive, TBool, cnt);
       if (!vec_get(rm, 0)) { return rm; }
-      let mw = t_whnf(vec_get(rm, 1), defs, cnt);
-      match (mw) {
-        TPi(_, mdom, mcod) => {
-          if (!t_conv(mdom, TBool, defs, cnt)) { return t_err("bool_ind motive domain must be Bool"); }
-          let mcw = t_whnf(mcod, defs, cnt);
-          match (mcw) { TUniv(_) => {} _ => { return t_err("bool_ind motive must return U(k)"); } }
-        }
-        _ => { return t_err("bool_ind motive must be Bool -> U(k)"); }
-      }
       let r1 = t_check(ctx, defs, cad_reg, stage, tc, TApp(motive, TBTrue), cnt);
       if (!vec_get(r1, 0)) { return r1; }
       let r2 = t_check(ctx, defs, cad_reg, stage, fc, TApp(motive, TBFalse), cnt);
@@ -769,17 +1094,8 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
     TNatInd(motive, scrut, zc, sc) => {
       let rs = t_check(ctx, defs, cad_reg, stage, scrut, TNat, cnt);
       if (!vec_get(rs, 0)) { return rs; }
-      let rm = t_infer(ctx, defs, cad_reg, stage, motive, cnt);
+      let rm = t_check_motive1(ctx, defs, cad_reg, stage, motive, TNat, cnt);
       if (!vec_get(rm, 0)) { return rm; }
-      let mw = t_whnf(vec_get(rm, 1), defs, cnt);
-      match (mw) {
-        TPi(_, mdom, mcod) => {
-          if (!t_conv(mdom, TNat, defs, cnt)) { return t_err("nat_ind motive domain must be Nat"); }
-          let mcw = t_whnf(mcod, defs, cnt);
-          match (mcw) { TUniv(_) => {} _ => { return t_err("nat_ind motive must return U(k)"); } }
-        }
-        _ => { return t_err("nat_ind motive must be Nat -> U(k)"); }
-      }
       let r1 = t_check(ctx, defs, cad_reg, stage, zc, TApp(motive, TZero), cnt);
       if (!vec_get(r1, 0)) { return r1; }
       let nk = mltt_fresh(cnt, "nk");
@@ -788,6 +1104,44 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       if (!vec_get(r2, 0)) { return r2; }
       return t_ok(TApp(motive, scrut));
     }
+    TLet(x, val_t, body) => {
+      let rv = t_infer(ctx, defs, cad_reg, stage, val_t, cnt);
+      if (!vec_get(rv, 0)) { return rv; }
+      let vty = vec_get(rv, 1);
+      if (x == "_") { return t_infer(ctx, defs, cad_reg, stage, body, cnt); }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, vty);
+      map_set(defs, fx, val_t);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      let rb = t_infer(ctx2, defs, cad_reg, stage, body2, cnt);
+      if (!vec_get(rb, 0)) { return rb; }
+      let rty = vec_get(rb, 1);
+      if (t_has_free(rty, fx)) { rty = t_subst(rty, fx, val_t, cnt); }
+      return t_ok(rty);
+    }
+    TLetAnn(x, ty_t, val_t, body) => {
+      let rt = t_infer_univ(ctx, defs, cad_reg, stage, ty_t, cnt);
+      if (!vec_get(rt, 0)) { return rt; }
+      let rv = t_check(ctx, defs, cad_reg, stage, val_t, ty_t, cnt);
+      if (!vec_get(rv, 0)) { return rv; }
+      if (x == "_") { return t_infer(ctx, defs, cad_reg, stage, body, cnt); }
+      let fx = mltt_fresh(cnt, x);
+      let ctx2 = ctx_push(ctx, fx, ty_t);
+      map_set(defs, fx, val_t);
+      let body2 = t_subst(body, x, TVar(fx), cnt);
+      let rb = t_infer(ctx2, defs, cad_reg, stage, body2, cnt);
+      if (!vec_get(rb, 0)) { return rb; }
+      let rty = vec_get(rb, 1);
+      if (t_has_free(rty, fx)) { rty = t_subst(rty, fx, val_t, cnt); }
+      return t_ok(rty);
+    }
+    TLamC(_, _) => { return t_err("Unannotated lam requires an expected Pi/function type"); }
+    TDpairC(_, _) => { return t_err("Unannotated dpair requires an expected Sig/Pair type"); }
+    TInlC(_) => { return t_err("Unannotated inl requires an expected Sum type"); }
+    TInrC(_) => { return t_err("Unannotated inr requires an expected Sum type"); }
+    TReflC => { return t_err("Unannotated refl requires an expected Eq type"); }
+    TReflC1(_) => { return t_err("1-arg refl(x) requires an expected Eq type"); }
+    TEmptyElimC(_) => { return t_err("1-arg empty_elim(e) requires an expected type"); }
   }
   return t_err("Unsupported term in MLTT kernel");
 }

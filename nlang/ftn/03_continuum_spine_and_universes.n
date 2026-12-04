@@ -1,457 +1,182 @@
 # ============================================================================
-# Fundamental Theorem of N (FTN) — Continuous 4D Spine, 2-Cell Bochner-Ricci,
-# K4 Mitosis, Async T7/T5 Fusion, RVW q=163 Tower, & Russian-Doll Universes
+# FTN Pillars 5–10 — Continuous 4D Spine, 2-Cell Bochner-Ricci, K4 Mitosis,
+# Async T7/T5 Fusion, RVW q=163 Tower, & Russian-Doll Universes
 # (`nlang/ftn/03_continuum_spine_and_universes.n`)
-#
-# Ports Pillars 5–10 of FTN natively into `.n` (`space` CAD/SOS + `theory` MLTT):
-#   1. `space FTN_ArrowOfTime (stage 0)` — Equilibrium Arrow of Time
-#   2. `space FTN_Hurwitz_4D_Spine (stage 0)` — 4D 1+3 Hurwitz Spine, `A_4`
-#      Shell Commutativity, 4-Axis Cancellation, `T3` -> `K4` (`9/4`) Birth
-#   3. `space FTN_Bochner_2Cell_Lichnerowicz (stage 0)` — 2-Cell Forman-Bochner,
-#      `K4` gap 4, `Q3` gap 2, `K4 x P2` prism (`8 - 16 + 14 == 6`), Lichnerowicz
-#   4. `space FTN_Async_T7_T5_Fusion (stage 0)` — Exact Async Shift Identity &
-#      `T7 x T5` Catalysis (`2343/571 < 5 < 6`)
-#   5. `space FTN_RVW_163_ContinuumTower (stage 0)` — Constant-Degree `q = 163`
-#      RVW Zig-Zag + Tensor + Square Spectral Algebra (`s = 1/4`, `mu >= 1/2`,
-#      mitosis primality for all `beta >= 6`)
-#   6. `theory FTN_Universe_Tower (stage 1)` -> `FTN_Universe_Stage2 (stage 2)`
-#      -> `FTN_Universe_Stage3 (stage 3)` — Explicit Tarski-Grothendieck
-#      Russian-Doll Universe Nesting `U(0) : U(1) : U(2) : U(3)`, full
-#      `cad_prop`/`cad_wit` lifting into `U(0)`, unified stage-reflected record,
-#      and Girard (`U(k) : U(k)`) + Lob (`s >= t`) negative probes!
 # ============================================================================
 
 use "nlang/lib/categories.n"
 
-# --- 1. Equilibrium Arrow of Time (Continuous Dissipation & Irreversibility) ---
+# --- 1. Equilibrium Arrow of Time ---
 space FTN_ArrowOfTime (stage 0) {
-  var phi_A : R
-  var phi_B : R
-  var phi_C : R
-  var eps   : R_nonneg
-  # Morphisms `f : A -> B` and `g : B -> C` are equilibrium-contractive (`phi` non-increasing):
-  where phi_A >= phi_B
-  where phi_B >= phi_C
-
-  let erased_f  = phi_A - phi_B
-  let erased_g  = phi_B - phi_C
-  let erased_gf = phi_A - phi_C
-
-  # 1. Non-negative erasure (`catErased >= 0`):
-  claim cat_erased_nonneg: erased_f >= 0
-
-  # 2. Exact additivity along composition (`catErased(g o f) == catErased(f) + catErased(g)`):
-  claim erasure_comp_additive: erased_gf == erased_f + erased_g
-
-  # 3. Reversible isomorphism (`phi_A == phi_B`) forces zero erasure;
-  #    conversely, strict erasure `phi_A - phi_B == 1 + eps > 0` blocks any equilibrium inverse
-  #    (`phi_B >= phi_A` has a strict negative saddle `-1 < 0`!):
-  let iso_erasure = phi_A - phi_A
-  claim iso_forces_zero_erasure: iso_erasure == 0
-
-  # Strict erasure (`d_strict = 1 + eps >= 1 > 0`) forbids a non-increasing inverse (`-d_strict >= 0` fails!):
+  var phi_A : R; var phi_B : R; var phi_C : R; var eps : R_nonneg;
+  where phi_A >= phi_B; where phi_B >= phi_C;
+  let erased_f = phi_A - phi_B; let erased_g = phi_B - phi_C; let erased_gf = phi_A - phi_C;
+  claim cat_erased_nonneg:       erased_f >= 0
+  claim erasure_comp_additive:   erased_gf == erased_f + erased_g
+  claim iso_forces_zero_erasure: phi_A - phi_A == 0
   probe_saddle strict_erasure_blocks_inverse: -(1 + eps) >= 0
 }
 
-# --- 2. Hurwitz 4D `1+3` Spine, 4-Axis Cancellation, `T3` -> `K4` (`9/4`) Birth ---
+# --- 2. Hurwitz 4D `1+3` Spine, 4-Axis Cancellation, & `T3` -> `K4` (`9/4`) Birth ---
 space FTN_Hurwitz_4D_Spine (stage 0) {
-  var p : HQ
-  var q : HQ on norm_sq(q) == 1
-  var v : PureHQ
-  var beta : R
-  var f1 : R
-  var f2 : R
-  var f3 : R
-  var f4 : R
-  var vA : R_nonneg
-  var vB : R_nonneg
-  var wCut : R_nonneg
-  var V : R_nonneg
-  var g : R_nonneg
-  where f1 + f2 + f3 + f4 == 0
-  where f1^2 + f2^2 + f3^2 + f4^2 == 1
-  where beta >= 9/4
+  var p : HQ; var q : HQ on norm_sq(q) == 1; var v : PureHQ; var beta : R;
+  var f1 : R; var f2 : R; var f3 : R; var f4 : R;
+  var vA : R_nonneg; var vB : R_nonneg; var wCut : R_nonneg; var V : R_nonneg; var g : R_nonneg;
+  where f1 + f2 + f3 + f4 == 0; where f1^2 + f2^2 + f3^2 + f4^2 == 1; where beta >= 9/4;
 
-  # 1. Universal 11-Variable `A_4` Hurwitz Shell Commutativity (`T_p(T_q(v)) == T_q(T_p(v))`):
   claim a4_shell_commutes: compass(p, compass(q, v)) == compass(q, compass(p, v))
 
-  # 2. Universal 4-Axis Cancellation (`4D -> 1+3` Spacetime Symmetry Breaking):
-  #    Cyclic axis rotations `(w,x,y,z) -> (x,y,z,w) -> (y,z,w,x) -> (z,w,x,y)`:
   let q_rot1 = quat(qx(q), qy(q), qz(q), re(q))
   let q_rot2 = quat(qy(q), qz(q), re(q), qx(q))
   let q_rot3 = quat(qz(q), re(q), qx(q), qy(q))
-
-  claim four_axis_eig_cancellation:
-    compass_eig(q) + compass_eig(q_rot1) + compass_eig(q_rot2) + compass_eig(q_rot3) == 0
-
-  claim four_axis_shell_cancellation:
-    compass(q, v) + compass(q_rot1, v) + compass(q_rot2, v) + compass(q_rot3, v) == 0
-
-  # 3. Universal S^3 Light-Cone Slab `-1/3 <= compass_eig(q) <= 1`:
+  claim four_axis_eig_cancellation:   compass_eig(q) + compass_eig(q_rot1) + compass_eig(q_rot2) + compass_eig(q_rot3) == 0
+  claim four_axis_shell_cancellation: compass(q, v) + compass(q_rot1, v) + compass(q_rot2, v) + compass(q_rot3, v) == 0
   claim s3_compass_lower_slab: compass_eig(q) >= -1/3
   claim s3_compass_upper_slab: compass_eig(q) <= 1
 
-  # 4. Canonical `T3` Hurwitz Prime (`q_T3 = i + j + k`, norm `3`):
-  #    Eigenvalue `(4*0^2 - 3)/(3*3) = -1/3`, Compass Gap `1 - (-1/3) = 4/3`,
-  #    hitting exact `K4` tetrahedral birth `(9/4) * (4/3) == 3`!
-  let q_T3   = i + j + k
-  let eig_T3 = (4 * re(q_T3)^2 - norm_sq(q_T3)) / 9
-  let gap_T3 = 1 - eig_T3
-
+  let q_T3 = i + j + k; let gap_T3 = 1 - (4 * re(q_T3)^2 - norm_sq(q_T3)) / 9;
   claim t3_compass_gap_four_thirds: gap_T3 == 4/3
   claim t3_hits_k4_birth_three:     (9/4) * gap_T3 == 3
 
-  # 5. `K4` Tetrahedron `1+3` Primality for ALL `beta >= 9/4` & Cubic Mitosis-Laplacian Bridge:
   let lap_k4 = (f1 - f2)^2 + (f1 - f3)^2 + (f1 - f4)^2 + (f2 - f3)^2 + (f2 - f4)^2 + (f3 - f4)^2
   claim k4_1plus3_prime_above_9_4: beta * lap_k4 >= 9
-
-  # Probe sub-critical splitting at `beta = 2 < 9/4`:
   probe_saddle k4_splits_at_beta_2: 2 * lap_k4 - 9 >= 0
 
-  # Exact Cubic Mitosis <-> Laplacian Bridge & Two-Prime Fusion Boundary:
-  let unified_cost = (vA + vB)^3
-  let mitosis_cost = vA^3 + vB^3 + beta * (vA + vB)^2 * wCut
   claim cubic_mitosis_laplacian_bridge:
-    unified_cost - mitosis_cost == 3 * vA * vB * (vA + vB) - beta * (vA + vB)^2 * wCut
-
+    (vA + vB)^3 - (vA^3 + vB^3 + beta * (vA + vB)^2 * wCut) == 3 * vA * vB * (vA + vB) - beta * (vA + vB)^2 * wCut
   claim two_prime_fusion_identity:
     (2 * V)^3 - (V^3 + V^3 + beta * (2 * V)^2 * g) == 2 * V^2 * (3 * V - 2 * beta * g)
 }
 
 # --- 3. 2-Cell Forman-Bochner, Euler Characteristic, & Lichnerowicz `kappa <= mu` ---
 space FTN_Bochner_2Cell_Lichnerowicz (stage 0) {
-  var c_abs : R_nonneg
-  var a : R
-  var b : R
-  # `K4` tetrahedron zero-mean unit vector:
-  var f1 : R
-  var f2 : R
-  var f3 : R
-  var f4 : R
-  where f1 + f2 + f3 + f4 == 0
-  where f1^2 + f2^2 + f3^2 + f4^2 == 1
-  # `Q3` 3-cube mean-zero Walsh-Hadamard spectral modes (`7` modes covering all 8 vertices):
-  var c1 : R
-  var c2 : R
-  var c3 : R
-  var c12 : R
-  var c13 : R
-  var c23 : R
-  var c123 : R
-  # Lichnerowicz positive-curvature eigenmode (`||L0 f||^2 >= kappa * <f, L0 f>`, `L0 f = mu * f`):
-  # Parameterize `mu = kappa + d_gap` (`d_gap >= 0`, i.e., `kappa <= mu`) and `beta_l * kappa = 3 + d_thr` (`d_thr >= 0`):
-  var kappa  : R_nonneg
-  var d_gap  : R_nonneg
-  var beta_l : R_nonneg
-  var d_thr  : R_nonneg
-  where beta_l * kappa == 3 + d_thr
+  var c_abs : R_nonneg; var a : R; var b : R;
+  var f1 : R; var f2 : R; var f3 : R; var f4 : R;
+  where f1 + f2 + f3 + f4 == 0; where f1^2 + f2^2 + f3^2 + f4^2 == 1;
+  var c1 : R; var c2 : R; var c3 : R; var c12 : R; var c13 : R; var c23 : R; var c123 : R;
+  var kappa : R_nonneg; var d_gap : R_nonneg; var beta_l : R_nonneg; var d_thr : R_nonneg;
+  where beta_l * kappa == 3 + d_thr;
 
-  # 1. Elementary Quadratic Bochner-Weitzenbock Inequality (`|c|*(a^2+b^2) +/- 2*|c|*a*b >= 0`):
   claim bochner_pair_pos: c_abs * (a^2 + b^2) + 2 * c_abs * a * b >= 0
   claim bochner_pair_neg: c_abs * (a^2 + b^2) - 2 * c_abs * a * b >= 0
 
-  # 2. `K4` 2-Cell Complex Exact Spectral Gap `lambda_1(K4) == 4` & Birth `(9/4)*(4/3) == 3`:
   let lap_k4 = (f1 - f2)^2 + (f1 - f3)^2 + (f1 - f4)^2 + (f2 - f3)^2 + (f2 - f4)^2 + (f3 - f4)^2
   claim k4_bochner_gap_exact_four: lap_k4 == 4
   claim k4_bochner_gap_ge_four:    lap_k4 >= 4
 
-  # 3. `Q3` 3-Cube Exact 12-Edge Laplacian (`8` vertices on `{-1, +1}^3`) & Spectral Gap `>= 2`:
-  let q_ppp =  c1 + c2 + c3 + c12 + c13 + c23 + c123
-  let q_ppm =  c1 + c2 - c3 + c12 - c13 - c23 - c123
-  let q_pmp =  c1 - c2 + c3 - c12 + c13 - c23 - c123
-  let q_pmm =  c1 - c2 - c3 - c12 - c13 + c23 + c123
-  let q_mpp = -c1 + c2 + c3 - c12 - c13 + c23 - c123
-  let q_mpm = -c1 + c2 - c3 - c12 + c13 - c23 + c123
-  let q_mmp = -c1 - c2 + c3 + c12 - c13 - c23 + c123
-  let q_mmm = -c1 - c2 - c3 + c12 + c13 + c23 - c123
-
+  let q_ppp =  c1 + c2 + c3 + c12 + c13 + c23 + c123; let q_ppm =  c1 + c2 - c3 + c12 - c13 - c23 - c123;
+  let q_pmp =  c1 - c2 + c3 - c12 + c13 - c23 - c123; let q_pmm =  c1 - c2 - c3 - c12 - c13 + c23 + c123;
+  let q_mpp = -c1 + c2 + c3 - c12 - c13 + c23 - c123; let q_mpm = -c1 + c2 - c3 - c12 + c13 - c23 + c123;
+  let q_mmp = -c1 - c2 + c3 + c12 - c13 - c23 + c123; let q_mmm = -c1 - c2 - c3 + c12 + c13 + c23 - c123;
   let q3_norm_sq = q_ppp^2 + q_ppm^2 + q_pmp^2 + q_pmm^2 + q_mpp^2 + q_mpm^2 + q_mmp^2 + q_mmm^2
   let q3_lap =
       (q_ppp - q_ppm)^2 + (q_pmp - q_pmm)^2 + (q_mpp - q_mpm)^2 + (q_mmp - q_mmm)^2
     + (q_ppp - q_pmp)^2 + (q_ppm - q_pmm)^2 + (q_mpp - q_mmp)^2 + (q_mpm - q_mmm)^2
     + (q_ppp - q_mpp)^2 + (q_ppm - q_mpm)^2 + (q_pmp - q_mmp)^2 + (q_pmm - q_mmm)^2
+  claim q3_zero_mean:             q_ppp + q_ppm + q_pmp + q_pmm + q_mpp + q_mpm + q_mmp + q_mmm == 0
+  claim q3_bochner_gap_ge_two:    q3_lap - 2 * q3_norm_sq >= 0
+  claim q3_birth_threshold_three: (9/2) * (2/3) == 3
 
-  claim q3_zero_mean:
-    q_ppp + q_ppm + q_pmp + q_pmm + q_mpp + q_mpm + q_mmp + q_mmm == 0
-  claim q3_bochner_gap_ge_two:     q3_lap - 2 * q3_norm_sq >= 0
-  claim q3_birth_threshold_three:  (9/2) * (2/3) == 3
+  claim k4_prism_euler_char_six: 8 - 16 + 14 == 6
+  claim k4_prism_faces_decomp:   8 + 6 == 14
 
-  # 4. `K4 x P2` Full 2-Cell Prism Euler Characteristic (`V=8, E=16, F=14 = 8 tri + 6 rect`):
-  claim k4_prism_euler_char_six:   8 - 16 + 14 == 6
-  claim k4_prism_faces_decomp:     8 + 6 == 14
-
-  # 5. Lichnerowicz Curvature-to-Gap & Mitosis Primality Bridge (`kappa <= mu` & `beta*kappa >= 3 => beta*mu >= 3`):
   let mu = kappa + d_gap
   claim lichnerowicz_gap_ge_kappa:    mu - kappa >= 0
   claim lichnerowicz_operator_factor: mu^2 - kappa * mu == mu * (mu - kappa)
   claim lichnerowicz_forces_mitosis:  beta_l * mu - 3 >= 0
 }
 
-# --- 4. Async `T7/T5` Clock-Desynchronization Fusion & Exact Shift Identity ---
+# --- 4. Async `T7/T5` Clock-Desynchronization Fusion ---
 space FTN_Async_T7_T5_Fusion (stage 0) {
-  var d  : R_nonneg
-  var g0 : R_nonneg
-  var x  : R
-  var y  : R
-  where d >= g0
+  var d : R_nonneg; var g0 : R_nonneg; var x : R; var y : R;
+  where d >= g0;
+  let sum_vol = d * (x^2 + y^2) + 2 * g0 * x * y; let cross_v = (d * x + g0 * y) * (d * y + g0 * x);
+  claim async_fusion_exact_shift:      (d + g0) * sum_vol - 2 * cross_v == d * (d - g0) * (x - y)^2
+  claim async_desync_catalyzes_nonneg: (d + g0) * sum_vol - 2 * cross_v >= 0
+  claim async_critical_zero_shift:     (d + d) * (d * (x^2 + y^2) + 2 * d * x * y) - 2 * (d * x + d * y) * (d * y + d * x) == 0
 
-  # Exact Asynchronous Fusion Shift Identity:
-  #   `(d + g0) * (d*(x^2 + y^2) + 2*g0*x*y) - 2*(d*x + g0*y)*(d*y + g0*x) == d*(d - g0)*(x - y)^2`
-  let sum_vol = d * (x^2 + y^2) + 2 * g0 * x * y
-  let cross_v = (d * x + g0 * y) * (d * y + g0 * x)
-
-  claim async_fusion_exact_shift:
-    (d + g0) * sum_vol - 2 * cross_v == d * (d - g0) * (x - y)^2
-
-  # Desynchronization catalyzes fusion whenever `d >= g0` (non-negative shift):
-  claim async_desync_catalyzes_nonneg:
-    (d + g0) * sum_vol - 2 * cross_v >= 0
-
-  # Critical coupling `g0 = d` locks `beta_async == 3` identically (zero shift):
-  let sum_vol_crit = d * (x^2 + y^2) + 2 * d * x * y
-  let cross_v_crit = (d * x + d * y) * (d * y + d * x)
-  claim async_critical_zero_shift:
-    (d + d) * sum_vol_crit - 2 * cross_v_crit == 0
-
-  # Concrete `T7` (`|eig| = 3/7`) x `T5` (`|eig| = 1/15`) on `K4 x_1 K4` (`d = 3, g0 = 1`):
-  #   `beta_sync = 3*(3+1)/(2*1) = 6`, whereas `beta_async = 2343 / 571 < 5 < 6`!
-  let x7 = 3/7
-  let y5 = 1/15
-  let vA_75 = 3 * x7^2 + x7 * y5
-  let vB_75 = 3 * y5^2 + x7 * y5
-  let w_75  = x7 * y5
-  let beta_sync_k4 = 3 * (3 + 1) / 2
-  # `beta_async = 3 * vA * vB / ((vA + vB) * w)`:
-  let num_75 = 3 * vA_75 * vB_75
-  let den_75 = (vA_75 + vB_75) * w_75
-
-  claim k4_sync_beta_six:        beta_sync_k4 == 6
+  let x7 = 3/7; let y5 = 1/15;
+  let vA_75 = 3 * x7^2 + x7 * y5; let vB_75 = 3 * y5^2 + x7 * y5;
+  let num_75 = 3 * vA_75 * vB_75; let den_75 = (vA_75 + vB_75) * (x7 * y5);
+  claim k4_sync_beta_six:        3 * (3 + 1) / 2 == 6
   claim k4_t7_t5_exact_2343_571: 571 * num_75 == 2343 * den_75
   claim k4_t7_t5_fuses_at_five:  5 * den_75 - num_75 >= 0
-  # At `beta = 5`, synchronous `K4 x_1 K4` (`vA=4, vB=4, w=1`) splits (`mitosis < unified`):
   probe_saddle k4_sync_splits_at_five: (4^3 + 4^3 + 5 * 8^2 * 1) - 8^3 >= 0
 }
 
-# --- 5. Constant-Degree `q = 163` RVW Zig-Zag + Tensor + Square Continuum Tower ---
+# --- 5. Constant-Degree `q = 163` RVW Continuum Expander Tower ---
 space FTN_RVW_163_ContinuumTower (stage 0) {
-  var s    : R
-  var s_G  : R_nonneg
-  var d_G  : R_nonneg
-  var d_H  : R_nonneg
-  var q    : R
-  var beta : R
-  # Universal RVW fixed-point parameterization:
-  #   `0 <= s_G <= B` where `B = s_G + d_G` (`B = 1/4` is the unique non-zero fixed point `4*B^2 == B`),
-  #   `s_H = B^2 - d_H <= B^2` (`<= 1/16` at `B = 1/4`), `q >= 160`, `beta >= 6`:
-  where q >= 160
-  where beta >= 6
-
-  # 1. RVW Spectral Combinators (`Square`, `Zig-Zag`, `Tensor`):
-  let B_rad = s_G + d_G
-  let s_H   = B_rad^2 - d_H
-  let s_sq  = s^2
-  let s_zig = 2 * (s_G + s_H)
-  claim rvw_square_identity: s_sq == s * s
-  claim rvw_zigzag_identity: s_zig == 2 * s_G + 2 * s_H
-
-  # 2. Cloud-Size Lift `H_0 -> H_sq = H_0 (x) H_0 -> H_star = H_sq (z) H_0 -> H_ss = H_star (z) H_0`:
-  #    With `s_0 = 1/q`, `s(H_star) = 2*(1/q + 1/q) = 4/q`, `s(H_ss) = 2*(4/q + 1/q) = 10/q <= 1/16` for ALL `q >= 160`!
-  #    Cleared denominator: `q >= 160` iff `16 * 10 <= q`:
+  var s : R; var s_G : R_nonneg; var d_G : R_nonneg; var d_H : R_nonneg; var q : R; var beta : R;
+  where q >= 160; where beta >= 6;
+  let B_rad = s_G + d_G; let s_H = B_rad^2 - d_H;
+  claim rvw_square_identity: s^2 == s * s
+  claim rvw_zigzag_identity: 2 * (s_G + s_H) == 2 * s_G + 2 * s_H
   claim rvw_cloud_lift_10_over_q: 2 * (2 * (1 + 1) + 1) == 10
   claim rvw_q_ge_160_bound:       q - 16 * 10 >= 0
-
-  # 3. Exact Prime Field `q = 163` Seed & Base Graph `G_0 = H_ss^2`:
   let s_ss_163 = 10 / 163
-  let s_g0_163 = s_ss_163^2
   claim rvw_q163_hss_le_sixteenth:  1/16 - s_ss_163 >= 0
-  claim rvw_q163_g0_le_quarter:     1/4 - s_g0_163 >= 0
-
-  # 4. Universal Tower Fixed-Point Step `G_{k+1} = G_k^2 (z) H_ss`:
-  #    Fixed point `4 * B^2 == B` at `B = 1/4` (`B^2 = 1/16`), AND for EVERY `0 <= s_G <= B` and `s_H <= B^2`:
-  #    `4 * B^2 - 2*(s_G^2 + s_H) == 4*s_G*d_G + 2*d_G^2 + 2*d_H >= 0`!
-  let s_next = 2 * (s_G^2 + s_H)
-  claim rvw_fixed_point_quarter:     4 * (1/4)^2 == 1/4
-  claim rvw_tower_invariant_quarter: 4 * B_rad^2 - s_next >= 0
-
-  # 5. Normalized Laplacian Gap `mu >= 1/2` (since `s <= 1/4 = (1/2)^2` -> `1 - 1/2 = 1/2`)
-  #    & Universal Mitosis Primality for ALL `beta >= 6` (`beta * (1/2) >= 3`!):
+  claim rvw_q163_g0_le_quarter:     1/4 - s_ss_163^2 >= 0
+  claim rvw_fixed_point_quarter:    4 * (1/4)^2 == 1/4
+  claim rvw_tower_invariant_quarter: 4 * B_rad^2 - 2 * (s_G^2 + s_H) >= 0
   let mu_tower = 1 - 1/2
-  claim rvw_tower_laplacian_gap_half:   mu_tower == 1/2
-  claim rvw_tower_mitosis_prime_beta6:  beta * mu_tower - 3 >= 0
-
-  # Probe sub-critical threshold: `beta = 5` does NOT satisfy `beta * (1/2) >= 3`:
+  claim rvw_tower_laplacian_gap_half:  mu_tower == 1/2
+  claim rvw_tower_mitosis_prime_beta6: beta * mu_tower - 3 >= 0
   probe_saddle rvw_tower_beta5_below_three: 5 * mu_tower - 3 >= 0
 }
 
-# --- 6. Explicit Russian-Doll Universe-in-Universe Tower (Stages 1 -> 2 -> 3) ---
-# Certifies `U(0) : U(1)`, `U(1) : U(2)`, `U(2) : U(3)` (genuine Tarski-Grothendieck
-# nesting `E_0 in E_1 in E_2 in E_3`), lifts ALL verified Stage-0 continuous `space`
-# theorems into `U(0)` via `cad_prop`/`cad_wit`, bundles them with discrete MLTT
-# equilibrium-arrow proofs, and enforces Girard + Lob negative barriers!
-
+# --- 6. Russian-Doll Universe-in-Universe Tower (Stages 1 -> 2 -> 3) ---
 theory FTN_Universe_Tower (stage 1) {
-  let Not1 : U(0) -> U(0) = lam(A : U(0)) => A -> Empty;
-
-  # 1. Explicit Tarski-Grothendieck Universe Nesting Witnesses (`E_0 : E_1 : E_2 : E_3`):
+  let Not1 : U(0) -> U(0) = lam(A) => A -> Empty;
   thm univ_0_in_1 : U(1) = U(0);
   thm univ_1_in_2 : U(2) = U(1);
   thm univ_2_in_3 : U(3) = U(2);
 
-  # Bundled Russian-doll tower witness `E_0 in E_1 in E_2 in E_3` living in `U(4)`:
-  let RussianDollChainType : U(4) =
-    Pair(U(1), Pair(U(2), U(3)));
+  let RussianDollChainType : U(4) = Pair(U(1), Pair(U(2), U(3)));
+  thm russian_doll_e0_e1_e2_e3 : RussianDollChainType = dpair(U(0), dpair(U(1), U(2)));
 
-  thm russian_doll_e0_e1_e2_e3 : RussianDollChainType =
-    dpair(
-      U(0),
-      dpair(U(1), U(2), Pair(U(2), U(3))),
-      RussianDollChainType
-    );
-
-  # 2. Lift ALL Verified Continuous `space` Theorems into `U(0)` via `cad_prop` / `cad_wit`:
-  let P_Arrow     : U(0) = Pair(cad_prop("FTN_ArrowOfTime.cat_erased_nonneg"),
-                           Pair(cad_prop("FTN_ArrowOfTime.erasure_comp_additive"),
-                                cad_prop("FTN_ArrowOfTime.iso_forces_zero_erasure")));
-
-  let P_Hurwitz   : U(0) = Pair(cad_prop("FTN_Hurwitz_4D_Spine.a4_shell_commutes"),
-                           Pair(cad_prop("FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation"),
-                           Pair(cad_prop("FTN_Hurwitz_4D_Spine.t3_hits_k4_birth_three"),
-                                cad_prop("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4"))));
-
-  let P_Bochner   : U(0) = Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four"),
-                           Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two"),
-                           Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.k4_prism_euler_char_six"),
-                                cad_prop("FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis"))));
-
-  let P_Async     : U(0) = Pair(cad_prop("FTN_Async_T7_T5_Fusion.async_fusion_exact_shift"),
-                           Pair(cad_prop("FTN_Async_T7_T5_Fusion.k4_t7_t5_exact_2343_571"),
-                                cad_prop("FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five")));
-
-  let P_RVW163    : U(0) = Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_q163_hss_le_sixteenth"),
-                           Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_invariant_quarter"),
-                           Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_laplacian_gap_half"),
-                                cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6"))));
+  let P_Arrow   : U(0) = Pair(cad_prop("FTN_ArrowOfTime.cat_erased_nonneg"),
+                         Pair(cad_prop("FTN_ArrowOfTime.erasure_comp_additive"), cad_prop("FTN_ArrowOfTime.iso_forces_zero_erasure")));
+  let P_Hurwitz : U(0) = Pair(cad_prop("FTN_Hurwitz_4D_Spine.a4_shell_commutes"),
+                         Pair(cad_prop("FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation"),
+                         Pair(cad_prop("FTN_Hurwitz_4D_Spine.t3_hits_k4_birth_three"), cad_prop("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4"))));
+  let P_Bochner : U(0) = Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four"),
+                         Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two"),
+                         Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.k4_prism_euler_char_six"), cad_prop("FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis"))));
+  let P_Async   : U(0) = Pair(cad_prop("FTN_Async_T7_T5_Fusion.async_fusion_exact_shift"),
+                         Pair(cad_prop("FTN_Async_T7_T5_Fusion.k4_t7_t5_exact_2343_571"), cad_prop("FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five")));
+  let P_RVW163  : U(0) = Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_q163_hss_le_sixteenth"),
+                         Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_invariant_quarter"),
+                         Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_laplacian_gap_half"), cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6"))));
 
   thm lift_arrow_in_u0 : P_Arrow =
-    dpair(
-      cad_wit("FTN_ArrowOfTime.cat_erased_nonneg"),
-      dpair(
-        cad_wit("FTN_ArrowOfTime.erasure_comp_additive"),
-        cad_wit("FTN_ArrowOfTime.iso_forces_zero_erasure"),
-        Pair(cad_prop("FTN_ArrowOfTime.erasure_comp_additive"),
-             cad_prop("FTN_ArrowOfTime.iso_forces_zero_erasure"))
-      ),
-      P_Arrow
-    );
-
+    dpair(cad_wit("FTN_ArrowOfTime.cat_erased_nonneg"),
+      dpair(cad_wit("FTN_ArrowOfTime.erasure_comp_additive"), cad_wit("FTN_ArrowOfTime.iso_forces_zero_erasure")));
   thm lift_hurwitz_in_u0 : P_Hurwitz =
-    dpair(
-      cad_wit("FTN_Hurwitz_4D_Spine.a4_shell_commutes"),
-      dpair(
-        cad_wit("FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation"),
-        dpair(
-          cad_wit("FTN_Hurwitz_4D_Spine.t3_hits_k4_birth_three"),
-          cad_wit("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4"),
-          Pair(cad_prop("FTN_Hurwitz_4D_Spine.t3_hits_k4_birth_three"),
-               cad_prop("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4"))
-        ),
-        Pair(cad_prop("FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation"),
-             Pair(cad_prop("FTN_Hurwitz_4D_Spine.t3_hits_k4_birth_three"),
-                  cad_prop("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4")))
-      ),
-      P_Hurwitz
-    );
-
+    dpair(cad_wit("FTN_Hurwitz_4D_Spine.a4_shell_commutes"), dpair(cad_wit("FTN_Hurwitz_4D_Spine.four_axis_shell_cancellation"),
+      dpair(cad_wit("FTN_Hurwitz_4D_Spine.t3_hits_k4_birth_three"), cad_wit("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4"))));
   thm lift_bochner_in_u0 : P_Bochner =
-    dpair(
-      cad_wit("FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four"),
-      dpair(
-        cad_wit("FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two"),
-        dpair(
-          cad_wit("FTN_Bochner_2Cell_Lichnerowicz.k4_prism_euler_char_six"),
-          cad_wit("FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis"),
-          Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.k4_prism_euler_char_six"),
-               cad_prop("FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis"))
-        ),
-        Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two"),
-             Pair(cad_prop("FTN_Bochner_2Cell_Lichnerowicz.k4_prism_euler_char_six"),
-                  cad_prop("FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis")))
-      ),
-      P_Bochner
-    );
-
+    dpair(cad_wit("FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four"), dpair(cad_wit("FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two"),
+      dpair(cad_wit("FTN_Bochner_2Cell_Lichnerowicz.k4_prism_euler_char_six"), cad_wit("FTN_Bochner_2Cell_Lichnerowicz.lichnerowicz_forces_mitosis"))));
   thm lift_async_in_u0 : P_Async =
-    dpair(
-      cad_wit("FTN_Async_T7_T5_Fusion.async_fusion_exact_shift"),
-      dpair(
-        cad_wit("FTN_Async_T7_T5_Fusion.k4_t7_t5_exact_2343_571"),
-        cad_wit("FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five"),
-        Pair(cad_prop("FTN_Async_T7_T5_Fusion.k4_t7_t5_exact_2343_571"),
-             cad_prop("FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five"))
-      ),
-      P_Async
-    );
-
+    dpair(cad_wit("FTN_Async_T7_T5_Fusion.async_fusion_exact_shift"),
+      dpair(cad_wit("FTN_Async_T7_T5_Fusion.k4_t7_t5_exact_2343_571"), cad_wit("FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five")));
   thm lift_rvw163_in_u0 : P_RVW163 =
-    dpair(
-      cad_wit("FTN_RVW_163_ContinuumTower.rvw_q163_hss_le_sixteenth"),
-      dpair(
-        cad_wit("FTN_RVW_163_ContinuumTower.rvw_tower_invariant_quarter"),
-        dpair(
-          cad_wit("FTN_RVW_163_ContinuumTower.rvw_tower_laplacian_gap_half"),
-          cad_wit("FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6"),
-          Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_laplacian_gap_half"),
-               cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6"))
-        ),
-        Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_invariant_quarter"),
-             Pair(cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_laplacian_gap_half"),
-                  cad_prop("FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6")))
-      ),
-      P_RVW163
-    );
+    dpair(cad_wit("FTN_RVW_163_ContinuumTower.rvw_q163_hss_le_sixteenth"), dpair(cad_wit("FTN_RVW_163_ContinuumTower.rvw_tower_invariant_quarter"),
+      dpair(cad_wit("FTN_RVW_163_ContinuumTower.rvw_tower_laplacian_gap_half"), cad_wit("FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6"))));
 
-  # 3. Unified Continuous-Discrete Stage-0 Spine Record living inside `U(0)`:
-  let FTN_ContinuousSpine_U0 : U(0) =
-    Pair(P_Arrow, Pair(P_Hurwitz, Pair(P_Bochner, Pair(P_Async, P_RVW163))));
-
+  let FTN_ContinuousSpine_U0 : U(0) = Pair(P_Arrow, Pair(P_Hurwitz, Pair(P_Bochner, Pair(P_Async, P_RVW163))));
   thm ftn_continuous_spine_bundle : FTN_ContinuousSpine_U0 =
-    dpair(
-      lift_arrow_in_u0,
-      dpair(
-        lift_hurwitz_in_u0,
-        dpair(
-          lift_bochner_in_u0,
-          dpair(lift_async_in_u0, lift_rvw163_in_u0, Pair(P_Async, P_RVW163)),
-          Pair(P_Bochner, Pair(P_Async, P_RVW163))
-        ),
-        Pair(P_Hurwitz, Pair(P_Bochner, Pair(P_Async, P_RVW163)))
-      ),
-      FTN_ContinuousSpine_U0
-    );
+    dpair(lift_arrow_in_u0, dpair(lift_hurwitz_in_u0, dpair(lift_bochner_in_u0, dpair(lift_async_in_u0, lift_rvw163_in_u0))));
 
-  # Bundle the Stage-0 Spine witness WITH its enclosing universe `U(0) : U(1)` (lives in `U(2)`!):
-  let Stage1_ReflectedRecord : U(2) =
-    Sig(BaseUniv : U(1)) => Pair(FTN_ContinuousSpine_U0, Pi(A : U(0)) => A -> A);
+  let Stage1_ReflectedRecord : U(2) = Sig(BaseUniv : U(1)) => Pair(FTN_ContinuousSpine_U0, Pi(A : U(0)) => A -> A);
+  thm stage1_unified_record : Stage1_ReflectedRecord = dpair(U(0), dpair(ftn_continuous_spine_bundle, lam(A, x) => x));
 
-  thm stage1_unified_record : Stage1_ReflectedRecord =
-    dpair(
-      U(0),
-      dpair(
-        ftn_continuous_spine_bundle,
-        lam(A : U(0), x : A) => x,
-        Pair(FTN_ContinuousSpine_U0, Pi(A : U(0)) => A -> A)
-      ),
-      Stage1_ReflectedRecord
-    );
-
-  # 4. Strict Russian-Doll `Stage 0 -> Stage 1` Reflection (`0 < 1`):
   reflect stage1_ref_arrow   from FTN_ArrowOfTime.cat_erased_nonneg;
   reflect stage1_ref_hurwitz from FTN_Hurwitz_4D_Spine.a4_shell_commutes;
   reflect stage1_ref_bochner from FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two;
   reflect stage1_ref_async   from FTN_Async_T7_T5_Fusion.async_fusion_exact_shift;
   reflect stage1_ref_rvw163  from FTN_RVW_163_ContinuumTower.rvw_tower_invariant_quarter;
 
-  # 5. NEGATIVE PROBES: Girard's `U(k) : U(k)` AND Lob's Same-Stage `1 >= 1` Self-Reflection!
   probe_paradox girard_u0_in_u0 : U(0) = U(0);
   probe_paradox girard_u1_in_u1 : U(1) = U(1);
   probe_paradox girard_u2_in_u2 : U(2) = U(2);
@@ -459,47 +184,17 @@ theory FTN_Universe_Tower (stage 1) {
 }
 
 theory FTN_Universe_Stage2 (stage 2) {
-  # Stage 2 reflects Stage 1 (`1 < 2`) and wraps `Stage1_ReflectedRecord : U(2)` with `U(1) : U(2)` inside `U(3)`:
   reflect stage2_ref_record from FTN_Universe_Tower.stage1_unified_record;
   reflect stage2_ref_rvw    from FTN_Universe_Tower.stage1_ref_rvw163;
-
-  let Stage2_ReflectedRecord : U(3) =
-    Sig(U1_Level : U(2)) => Pair(Stage1_ReflectedRecord, cad_prop("FTN_Universe_Tower.stage1_unified_record"));
-
-  thm stage2_unified_record : Stage2_ReflectedRecord =
-    dpair(
-      U(1),
-      dpair(
-        stage1_unified_record,
-        cad_wit("FTN_Universe_Tower.stage1_unified_record"),
-        Pair(Stage1_ReflectedRecord, cad_prop("FTN_Universe_Tower.stage1_unified_record"))
-      ),
-      Stage2_ReflectedRecord
-    );
-
-  # Same-stage `2 >= 2` self-reflection blocked by Lob guard:
+  let Stage2_ReflectedRecord : U(3) = Sig(U1_Level : U(2)) => Pair(Stage1_ReflectedRecord, cad_prop("FTN_Universe_Tower.stage1_unified_record"));
+  thm stage2_unified_record : Stage2_ReflectedRecord = dpair(U(1), dpair(stage1_unified_record, cad_wit("FTN_Universe_Tower.stage1_unified_record")));
   probe_lob lob_stage2_self_blocked from FTN_Universe_Stage2.stage2_unified_record;
 }
 
 theory FTN_Universe_Stage3 (stage 3) {
-  # Stage 3 reflects Stage 2 (`2 < 3`) and seals the 4-level Russian-doll tower `E_0 in E_1 in E_2 in E_3` in `U(4)`:
   reflect stage3_ref_stage2 from FTN_Universe_Stage2.stage2_unified_record;
-
-  let Stage3_ReflectedRecord : U(4) =
-    Sig(U2_Level : U(3)) => Pair(Stage2_ReflectedRecord, cad_prop("FTN_Universe_Stage2.stage2_unified_record"));
-
-  thm stage3_unified_record : Stage3_ReflectedRecord =
-    dpair(
-      U(2),
-      dpair(
-        stage2_unified_record,
-        cad_wit("FTN_Universe_Stage2.stage2_unified_record"),
-        Pair(Stage2_ReflectedRecord, cad_prop("FTN_Universe_Stage2.stage2_unified_record"))
-      ),
-      Stage3_ReflectedRecord
-    );
-
-  # Negative probes at Stage 3: Girard `U(3) : U(3)` & Lob `3 >= 3` blocked!
+  let Stage3_ReflectedRecord : U(4) = Sig(U2_Level : U(3)) => Pair(Stage2_ReflectedRecord, cad_prop("FTN_Universe_Stage2.stage2_unified_record"));
+  thm stage3_unified_record : Stage3_ReflectedRecord = dpair(U(2), dpair(stage2_unified_record, cad_wit("FTN_Universe_Stage2.stage2_unified_record")));
   probe_paradox girard_u3_in_u3 : U(3) = U(3);
   probe_lob lob_stage3_self_blocked from FTN_Universe_Stage3.stage3_unified_record;
 }

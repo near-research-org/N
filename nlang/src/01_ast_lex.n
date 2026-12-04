@@ -70,7 +70,16 @@ enum TTerm {
   TSucc(n_t),
   TNatInd(motive, scrut, z_case, s_case),
   TCadProp(key),
-  TCadWit(key)
+  TCadWit(key),
+  TLamC(x, body),
+  TDpairC(fst_t, snd_t),
+  TInlC(val_t),
+  TInrC(val_t),
+  TReflC,
+  TReflC1(val_t),
+  TEmptyElimC(e_t),
+  TLet(x, val_t, body),
+  TLetAnn(x, ty_t, val_t, body)
 }
 
 enum VariantDef {

@@ -1,715 +1,183 @@
 # ============================================================================
-# Fundamental Theorem of N (FTN) — Native `.n` Pillar 3 & Woodin Continuum
-# (`nlang/ftn/02_omega_woodin_continuum.n`)
-#
-# Zero-axiom Martin-Lof Dependent Type Theory (`U(0) : U(1) : ...`),
-# mandatory structural termination (`nat_ind`, `bool_ind`, `sum_ind`, `eq_ind`):
-#
-#   1. `theory FTN_Omega_Maximality (stage 0)`:
-#      - Constructive logic combinators (`Not`, `Iff`, `sym`, `trans`, `cong`,
-#        `bnot`, `btrue_ne_bfalse`, `bnot_no_fixpoint`).
-#      - Constructive `Nat` arithmetic proved by genuine `nat_ind`:
-#        `add`, `add_zero`, `add_succ`, `add_comm`, `add_assoc`,
-#        `nat_zero_ne_succ`, `nat_succ_inj`, and full decidable equality
-#        `nat_eq_dec : Pi(a : Nat, b : Nat) => Sum(Eq(Nat, a, b), Not(Eq(Nat, a, b)))`.
-#      - Small `omega`-completeness calculus (`OmegaProof`, `omega_rule`,
-#        `omega_sound`, `omega_complete`, `omega_cut`, `omega_consistent : Not(OmegaProof(Empty))`).
-#      - Global `omega`-Maximality & Uniqueness (`sound_theory_embeds_in_omega`,
-#        `omega_no_proper_sound_extension`, `omega_maximality`,
-#        `omega_vs_truth_unique`, `qf_nat_eq_syntactic_dichotomy`).
-#
-#   2. `theory FTN_Woodin_Continuum_CH (stage 0)`:
-#      - Constructive Cohen Splitting Poset (`SplitCond = Sum(Unit, Bool)`,
-#        `Root`, `Left`, `Right`, `SplitLe`, `split_le_refl`, `split_le_trans`).
-#      - Double-negation dense-extension Boolean forcing (`BForces`) proving:
-#        * `bforces_lem` & `root_bforces_lem` (classical LEM in `BForces` at 0 axioms!),
-#        * Coexisting independent generic worlds (`left_forces_G`, `right_forces_not_G`,
-#          `root_not_forces_G`, `root_not_forces_not_G`),
-#        * Capital Woodin `Omega`-Logic (`OmegaValid`) & Shoenfield Absoluteness
-#          (`shoenfield_upward_absoluteness`, `shoenfield_downward_absoluteness`,
-#           `shoenfield_qf_exact_absoluteness`, `shoenfield_extension_invariance`,
-#           `woodin_omega_consistent`).
-#      - Continuous Compass (`dt = 2^(-k)`) & Constructive Continuum Dichotomy (`CH`):
-#        * `ZoomPath = Nat -> Bool`,
-#        * Cantor Diagonalization (`zoom_path_diag`, `zoom_path_uncountable`),
-#        * `EnumerableTree` (`<= aleph_0`) vs `PerfectMitosisKernel` (`2^aleph_0`),
-#        * `perfect_kernel_injective`,
-#        * Mutual Exclusion (`dichotomy_exclusive : EnumerableTree -> PerfectMitosisKernel -> Empty`),
-#        * `MitosisPhase = Sum(Nat, ZoomPath)`, `scale_phase_continuum_dichotomy`,
-#          and `scale_phase_exclusive_dichotomy` (no intermediate cardinalities!).
+# FTN Pillar 3 & Woodin Continuum — `omega`-Maximality, Shoenfield Absoluteness,
+# & Constructive Continuum Dichotomy (`nlang/ftn/02_omega_woodin_continuum.n`)
 # ============================================================================
 
 theory FTN_Omega_Maximality (stage 0) {
-  # --- 1. Constructive Logic & Equality Combinators in U(0) ---
-  let Not : U(0) -> U(0) =
-    lam(A : U(0)) => A -> Empty;
-
-  let Iff : U(0) -> U(0) -> U(0) =
-    lam(A : U(0), B : U(0)) => Pair(A -> B, B -> A);
-
-  let sym : Pi(A : U(0), x : A, y : A) => Eq(A, x, y) -> Eq(A, y, x) =
-    lam(A : U(0), x : A, y : A, p : Eq(A, x, y)) =>
-      eq_ind(
-        A, x,
-        lam(z : A, _ : Eq(A, x, z)) => Eq(A, z, x),
-        refl(A, x),
-        y, p
-      );
-
+  # --- 1. Logic, Equality & Boolean Core ---
+  let Not   : U(0) -> U(0) = lam(A) => A -> Empty;
+  let Iff   : U(0) -> U(0) -> U(0) = lam(A, B) => Pair(A -> B, B -> A);
+  let sym   : Pi(A : U(0), x : A, y : A) => Eq(A, x, y) -> Eq(A, y, x) = lam(A, x, y, p) => eq_ind(A, x, lam(z, _) => Eq(A, z, x), refl, y, p);
   let trans : Pi(A : U(0), x : A, y : A, z : A) => Eq(A, x, y) -> Eq(A, y, z) -> Eq(A, x, z) =
-    lam(A : U(0), x : A, y : A, z : A, p : Eq(A, x, y), q : Eq(A, y, z)) =>
-      eq_ind(
-        A, y,
-        lam(w : A, _ : Eq(A, y, w)) => Eq(A, x, w),
-        p,
-        z, q
-      );
-
-  let cong : Pi(A : U(0), B : U(0), f : A -> B, x : A, y : A) => Eq(A, x, y) -> Eq(B, f(x), f(y)) =
-    lam(A : U(0), B : U(0), f : A -> B, x : A, y : A, p : Eq(A, x, y)) =>
-      eq_ind(
-        A, x,
-        lam(z : A, _ : Eq(A, x, z)) => Eq(B, f(x), f(z)),
-        refl(B, f(x)),
-        y, p
-      );
-
+    lam(A, x, y, z, p, q) => eq_ind(A, y, lam(w, _) => Eq(A, x, w), p, z, q);
+  let cong  : Pi(A : U(0), B : U(0), f : A -> B, x : A, y : A) => Eq(A, x, y) -> Eq(B, f(x), f(y)) =
+    lam(A, B, f, x, y, p) => eq_ind(A, x, lam(z, _) => Eq(B, f(x), f(z)), refl, y, p);
   let subst : Pi(A : U(0), P : A -> U(0), x : A, y : A) => Eq(A, x, y) -> P(x) -> P(y) =
-    lam(A : U(0), P : A -> U(0), x : A, y : A, p : Eq(A, x, y), hx : P(x)) =>
-      eq_ind(
-        A, x,
-        lam(z : A, _ : Eq(A, x, z)) => P(z),
-        hx,
-        y, p
-      );
-
-  # --- 2. Constructive Boolean Discrimination (`btrue != bfalse`, `bnot(b) != b`) ---
-  let bnot : Bool -> Bool =
-    lam(b : Bool) => bool_ind(lam(_ : Bool) => Bool, b, bfalse, btrue);
-
-  let IsBTrue : Bool -> U(0) =
-    lam(b : Bool) => bool_ind(lam(_ : Bool) => U(0), b, Unit, Empty);
-
-  thm btrue_ne_bfalse : Not(Eq(Bool, btrue, bfalse)) =
-    lam(p : Eq(Bool, btrue, bfalse)) =>
-      subst(Bool, IsBTrue, btrue, bfalse, p, tt);
-
-  thm bfalse_ne_btrue : Not(Eq(Bool, bfalse, btrue)) =
-    lam(p : Eq(Bool, bfalse, btrue)) =>
-      btrue_ne_bfalse(sym(Bool, bfalse, btrue, p));
-
+    lam(A, P, x, y, p, hx) => eq_ind(A, x, lam(z, _) => P(z), hx, y, p);
+  let bnot    : Bool -> Bool = lam(b) => bool_ind(lam(_) => Bool, b, bfalse, btrue);
+  let IsBTrue : Bool -> U(0) = lam(b) => bool_ind(lam(_) => U(0), b, Unit, Empty);
+  thm btrue_ne_bfalse  : Not(Eq(Bool, btrue, bfalse)) = lam(p) => subst(Bool, IsBTrue, btrue, bfalse, p, tt);
+  thm bfalse_ne_btrue  : Not(Eq(Bool, bfalse, btrue)) = lam(p) => btrue_ne_bfalse(sym(Bool, bfalse, btrue, p));
   thm bnot_no_fixpoint : Pi(b : Bool) => Not(Eq(Bool, bnot(b), b)) =
-    lam(b : Bool) =>
-      bool_ind(
-        lam(x : Bool) => Not(Eq(Bool, bnot(x), x)),
-        b,
-        bfalse_ne_btrue,
-        btrue_ne_bfalse
-      );
+    lam(b) => bool_ind(lam(x) => Not(Eq(Bool, bnot(x), x)), b, bfalse_ne_btrue, btrue_ne_bfalse);
 
-  # --- 3. Constructive `Nat` Arithmetic via Genuine `nat_ind` ---
-  let add : Nat -> Nat -> Nat =
-    lam(n : Nat, m : Nat) =>
-      nat_ind(
-        lam(_ : Nat) => Nat,
-        n,
-        m,
-        lam(_ : Nat, acc : Nat) => succ(acc)
-      );
-
-  let pred : Nat -> Nat =
-    lam(n : Nat) =>
-      nat_ind(
-        lam(_ : Nat) => Nat,
-        n,
-        zero,
-        lam(k : Nat, _ : Nat) => k
-      );
-
-  let IsZero : Nat -> U(0) =
-    lam(n : Nat) =>
-      nat_ind(
-        lam(_ : Nat) => U(0),
-        n,
-        Unit,
-        lam(_ : Nat, _ : U(0)) => Empty
-      );
-
-  thm nat_zero_ne_succ : Pi(n : Nat) => Not(Eq(Nat, zero, succ(n))) =
-    lam(n : Nat, p : Eq(Nat, zero, succ(n))) =>
-      subst(Nat, IsZero, zero, succ(n), p, tt);
-
-  thm nat_succ_ne_zero : Pi(n : Nat) => Not(Eq(Nat, succ(n), zero)) =
-    lam(n : Nat, p : Eq(Nat, succ(n), zero)) =>
-      nat_zero_ne_succ(n, sym(Nat, succ(n), zero, p));
-
-  thm nat_succ_inj : Pi(a : Nat, b : Nat) => Eq(Nat, succ(a), succ(b)) -> Eq(Nat, a, b) =
-    lam(a : Nat, b : Nat, p : Eq(Nat, succ(a), succ(b))) =>
-      cong(Nat, Nat, pred, succ(a), succ(b), p);
-
+  # --- 2. Constructive `Nat` Arithmetic via `nat_ind` ---
+  let add    : Nat -> Nat -> Nat = lam(n, m) => nat_ind(lam(_) => Nat, n, m, lam(_, acc) => succ(acc));
+  let pred   : Nat -> Nat        = lam(n) => nat_ind(lam(_) => Nat, n, zero, lam(k, _) => k);
+  let IsZero : Nat -> U(0)       = lam(n) => nat_ind(lam(_) => U(0), n, Unit, lam(_, _) => Empty);
+  thm nat_zero_ne_succ : Pi(n : Nat) => Not(Eq(Nat, zero, succ(n))) = lam(n, p) => subst(Nat, IsZero, zero, succ(n), p, tt);
+  thm nat_succ_ne_zero : Pi(n : Nat) => Not(Eq(Nat, succ(n), zero)) = lam(n, p) => nat_zero_ne_succ(n, sym(Nat, succ(n), zero, p));
+  thm nat_succ_inj     : Pi(a : Nat, b : Nat) => Eq(Nat, succ(a), succ(b)) -> Eq(Nat, a, b) = lam(a, b, p) => cong(Nat, Nat, pred, succ(a), succ(b), p);
   thm add_zero : Pi(n : Nat) => Eq(Nat, add(n, zero), n) =
-    lam(n : Nat) =>
-      nat_ind(
-        lam(k : Nat) => Eq(Nat, add(k, zero), k),
-        n,
-        refl(Nat, zero),
-        lam(k : Nat, ih : Eq(Nat, add(k, zero), k)) =>
-          cong(Nat, Nat, lam(x : Nat) => succ(x), add(k, zero), k, ih)
-      );
-
+    lam(n) => nat_ind(lam(k) => Eq(Nat, add(k, zero), k), n, refl, lam(k, ih) => cong(Nat, Nat, lam(x) => succ(x), add(k, zero), k, ih));
   thm add_succ : Pi(n : Nat, m : Nat) => Eq(Nat, add(n, succ(m)), succ(add(n, m))) =
-    lam(n : Nat, m : Nat) =>
-      nat_ind(
-        lam(k : Nat) => Eq(Nat, add(k, succ(m)), succ(add(k, m))),
-        n,
-        refl(Nat, succ(m)),
-        lam(k : Nat, ih : Eq(Nat, add(k, succ(m)), succ(add(k, m)))) =>
-          cong(Nat, Nat, lam(x : Nat) => succ(x), add(k, succ(m)), succ(add(k, m)), ih)
-      );
-
+    lam(n, m) => nat_ind(lam(k) => Eq(Nat, add(k, succ(m)), succ(add(k, m))), n, refl,
+      lam(k, ih) => cong(Nat, Nat, lam(x) => succ(x), add(k, succ(m)), succ(add(k, m)), ih));
   thm add_comm : Pi(n : Nat, m : Nat) => Eq(Nat, add(n, m), add(m, n)) =
-    lam(n : Nat, m : Nat) =>
-      nat_ind(
-        lam(k : Nat) => Eq(Nat, add(k, m), add(m, k)),
-        n,
-        sym(Nat, add(m, zero), m, add_zero(m)),
-        lam(k : Nat, ih : Eq(Nat, add(k, m), add(m, k))) =>
-          trans(
-            Nat,
-            succ(add(k, m)),
-            succ(add(m, k)),
-            add(m, succ(k)),
-            cong(Nat, Nat, lam(x : Nat) => succ(x), add(k, m), add(m, k), ih),
-            sym(Nat, add(m, succ(k)), succ(add(m, k)), add_succ(m, k))
-          )
-      );
-
+    lam(n, m) => nat_ind(lam(k) => Eq(Nat, add(k, m), add(m, k)), n, sym(Nat, add(m, zero), m, add_zero(m)),
+      lam(k, ih) => trans(Nat, succ(add(k, m)), succ(add(m, k)), add(m, succ(k)),
+        cong(Nat, Nat, lam(x) => succ(x), add(k, m), add(m, k), ih), sym(Nat, add(m, succ(k)), succ(add(m, k)), add_succ(m, k))));
   thm add_assoc : Pi(a : Nat, b : Nat, c : Nat) => Eq(Nat, add(add(a, b), c), add(a, add(b, c))) =
-    lam(a : Nat, b : Nat, c : Nat) =>
-      nat_ind(
-        lam(k : Nat) => Eq(Nat, add(add(k, b), c), add(k, add(b, c))),
-        a,
-        refl(Nat, add(b, c)),
-        lam(k : Nat, ih : Eq(Nat, add(add(k, b), c), add(k, add(b, c)))) =>
-          cong(Nat, Nat, lam(x : Nat) => succ(x), add(add(k, b), c), add(k, add(b, c)), ih)
-      );
-
-  # Decidable equality on `Nat` by genuine double `nat_ind` (powers QF syntactic dichotomy!):
+    lam(a, b, c) => nat_ind(lam(k) => Eq(Nat, add(add(k, b), c), add(k, add(b, c))), a, refl,
+      lam(k, ih) => cong(Nat, Nat, lam(x) => succ(x), add(add(k, b), c), add(k, add(b, c)), ih));
   thm nat_eq_dec : Pi(a : Nat, b : Nat) => Sum(Eq(Nat, a, b), Not(Eq(Nat, a, b))) =
-    lam(a : Nat) =>
-      nat_ind(
-        lam(x : Nat) => Pi(y : Nat) => Sum(Eq(Nat, x, y), Not(Eq(Nat, x, y))),
-        a,
-        lam(y : Nat) =>
-          nat_ind(
-            lam(z : Nat) => Sum(Eq(Nat, zero, z), Not(Eq(Nat, zero, z))),
-            y,
-            inl(refl(Nat, zero), Sum(Eq(Nat, zero, zero), Not(Eq(Nat, zero, zero)))),
-            lam(k : Nat, _ : Sum(Eq(Nat, zero, k), Not(Eq(Nat, zero, k)))) =>
-              inr(nat_zero_ne_succ(k), Sum(Eq(Nat, zero, succ(k)), Not(Eq(Nat, zero, succ(k)))))
-          ),
-        lam(k : Nat, ih : Pi(y : Nat) => Sum(Eq(Nat, k, y), Not(Eq(Nat, k, y))), y : Nat) =>
-          nat_ind(
-            lam(z : Nat) => Sum(Eq(Nat, succ(k), z), Not(Eq(Nat, succ(k), z))),
-            y,
-            inr(nat_succ_ne_zero(k), Sum(Eq(Nat, succ(k), zero), Not(Eq(Nat, succ(k), zero)))),
-            lam(j : Nat, _ : Sum(Eq(Nat, succ(k), j), Not(Eq(Nat, succ(k), j)))) =>
-              sum_ind(
-                lam(_ : Sum(Eq(Nat, k, j), Not(Eq(Nat, k, j)))) =>
-                  Sum(Eq(Nat, succ(k), succ(j)), Not(Eq(Nat, succ(k), succ(j)))),
-                ih(j),
-                lam(eq_kj : Eq(Nat, k, j)) =>
-                  inl(
-                    cong(Nat, Nat, lam(x : Nat) => succ(x), k, j, eq_kj),
-                    Sum(Eq(Nat, succ(k), succ(j)), Not(Eq(Nat, succ(k), succ(j))))
-                  ),
-                lam(ne_kj : Not(Eq(Nat, k, j))) =>
-                  inr(
-                    lam(eq_skj : Eq(Nat, succ(k), succ(j))) => ne_kj(nat_succ_inj(k, j, eq_skj)),
-                    Sum(Eq(Nat, succ(k), succ(j)), Not(Eq(Nat, succ(k), succ(j))))
-                  )
-              )
-          )
-      );
+    lam(a) => nat_ind(lam(x) => Pi(y : Nat) => Sum(Eq(Nat, x, y), Not(Eq(Nat, x, y))), a,
+      lam(y) => nat_ind(lam(z) => Sum(Eq(Nat, zero, z), Not(Eq(Nat, zero, z))), y, inl(refl), lam(k, _) => inr(nat_zero_ne_succ(k))),
+      lam(k, ih, y) => nat_ind(lam(z) => Sum(Eq(Nat, succ(k), z), Not(Eq(Nat, succ(k), z))), y, inr(nat_succ_ne_zero(k)),
+        lam(j, _) => sum_ind(lam(_) => Sum(Eq(Nat, succ(k), succ(j)), Not(Eq(Nat, succ(k), succ(j)))), ih(j),
+          lam(heq) => inl(cong(Nat, Nat, lam(x) => succ(x), k, j, heq)),
+          lam(hne) => inr(lam(h) => hne(nat_succ_inj(k, j, h))))));
 
-  # --- 4. Small `omega`-Completeness & Global `omega`-Maximality ---
-  # Sentences of Stage-0 arithmetic/type logic (`Form = U(0)` lives in `U(1)`):
-  let Form : U(1) = U(0);
-
-  # Standard-model semantic truth `HoldsInN` and infinitary `omega`-rule proof object `OmegaProof`:
-  let HoldsInN : Form -> U(0) =
-    lam(f : Form) => f;
-
-  let OmegaProof : Form -> U(0) =
-    lam(f : Form) => Pi(k : Nat) => f;
-
-  let TheorySound : (Form -> U(0)) -> U(1) =
-    lam(T : Form -> U(0)) => Pi(f : Form) => T(f) -> HoldsInN(f);
-
-  let TheoryOmegaComplete : (Form -> U(0)) -> U(1) =
-    lam(T : Form -> U(0)) => Pi(f : Form) => HoldsInN(f) -> T(f);
-
-  # Constructive omega-rule (if every numeral instance `P(n)` has an `OmegaProof`, so does `Pi(n:Nat)=>P(n)`):
-  thm omega_rule : Pi(P : Nat -> Form) => (Pi(n : Nat) => OmegaProof(P(n))) -> OmegaProof(Pi(n : Nat) => P(n)) =
-    lam(P : Nat -> Form, h : Pi(n : Nat) => OmegaProof(P(n)), k : Nat, n : Nat) => h(n, k);
-
-  thm omega_sound : TheorySound(OmegaProof) =
-    lam(f : Form, p : OmegaProof(f)) => p(zero);
-
-  thm omega_complete : TheoryOmegaComplete(OmegaProof) =
-    lam(f : Form, h : HoldsInN(f), _ : Nat) => h;
-
-  thm omega_consistent : Not(OmegaProof(Empty)) =
-    lam(p : OmegaProof(Empty)) => omega_sound(Empty, p);
-
+  # --- 3. Small `omega`-Completeness & Global `omega`-Maximality ---
+  let Form                : U(1) = U(0);
+  let HoldsInN            : Form -> U(0) = lam(f) => f;
+  let OmegaProof          : Form -> U(0) = lam(f) => Pi(k : Nat) => f;
+  let TheorySound         : (Form -> U(0)) -> U(1) = lam(T) => Pi(f : Form) => T(f) -> HoldsInN(f);
+  let TheoryOmegaComplete : (Form -> U(0)) -> U(1) = lam(T) => Pi(f : Form) => HoldsInN(f) -> T(f);
+  thm omega_rule             : Pi(P : Nat -> Form) => (Pi(n : Nat) => OmegaProof(P(n))) -> OmegaProof(Pi(n : Nat) => P(n)) =
+    lam(P, h, k, n) => h(n, k);
+  thm omega_sound            : TheorySound(OmegaProof) = lam(f, p) => p(zero);
+  thm omega_complete         : TheoryOmegaComplete(OmegaProof) = lam(f, h, _) => h;
+  thm omega_consistent       : Not(OmegaProof(Empty)) = lam(p) => omega_sound(Empty, p);
   thm omega_no_contradiction : Pi(f : Form) => Not(Pair(OmegaProof(f), OmegaProof(Not(f)))) =
-    lam(f : Form, pr : Pair(OmegaProof(f), OmegaProof(Not(f)))) =>
-      omega_sound(Not(f), snd(pr))(omega_sound(f, fst(pr)));
-
-  thm omega_cut : Pi(A : Form, B : Form) => OmegaProof(A) -> OmegaProof(A -> B) -> OmegaProof(B) =
-    lam(A : Form, B : Form, pA : OmegaProof(A), pAB : OmegaProof(A -> B)) =>
-      omega_complete(B, omega_sound(A -> B, pAB)(omega_sound(A, pA)));
-
-  thm omega_proves_add_comm : OmegaProof(Pi(n : Nat, m : Nat) => Eq(Nat, add(n, m), add(m, n))) =
+    lam(f, pr) => omega_sound(Not(f), snd(pr))(omega_sound(f, fst(pr)));
+  thm omega_cut              : Pi(A : Form, B : Form) => OmegaProof(A) -> OmegaProof(A -> B) -> OmegaProof(B) =
+    lam(A, B, pA, pAB) => omega_complete(B, omega_sound(A -> B, pAB)(omega_sound(A, pA)));
+  thm omega_proves_add_comm  : OmegaProof(Pi(n : Nat, m : Nat) => Eq(Nat, add(n, m), add(m, n))) =
     omega_complete(Pi(n : Nat, m : Nat) => Eq(Nat, add(n, m), add(m, n)), add_comm);
-
-  # Universal embedding of every sound arithmetic theory into `OmegaProof`:
-  thm sound_theory_embeds_in_omega :
-    Pi(T : Form -> U(0)) => TheorySound(T) -> Pi(f : Form) => T(f) -> OmegaProof(f) =
-    lam(T : Form -> U(0), hs : TheorySound(T), f : Form, ht : T(f)) =>
-      omega_complete(f, hs(f, ht));
-
-  # No proper sound extension of `OmegaProof`:
+  thm sound_theory_embeds_in_omega : Pi(T : Form -> U(0)) => TheorySound(T) -> Pi(f : Form) => T(f) -> OmegaProof(f) =
+    lam(T, hs, f, ht) => omega_complete(f, hs(f, ht));
   thm omega_no_proper_sound_extension :
-    Pi(T : Form -> U(0)) =>
-      (Pi(f : Form) => OmegaProof(f) -> T(f)) ->
-      TheorySound(T) ->
-      Pi(f : Form) => Iff(T(f), OmegaProof(f)) =
-    lam(T : Form -> U(0), hext : Pi(f : Form) => OmegaProof(f) -> T(f), hs : TheorySound(T), f : Form) =>
-      dpair(
-        lam(ht : T(f)) => omega_complete(f, hs(f, ht)),
-        lam(dp : OmegaProof(f)) => hext(f, dp),
-        Iff(T(f), OmegaProof(f))
-      );
-
-  # GLOBAL OMEGA-MAXIMALITY & UNIQUENESS THEOREM:
-  # Any two sound and `omega`-complete systems `T1, T2 : Form -> U(0)` prove the
-  # EXACT same sentences `Pi(f : Form) => Iff(T1(f), T2(f))`!
+    Pi(T : Form -> U(0)) => (Pi(f : Form) => OmegaProof(f) -> T(f)) -> TheorySound(T) -> Pi(f : Form) => Iff(T(f), OmegaProof(f)) =
+    lam(T, hext, hs, f) => dpair(lam(ht) => omega_complete(f, hs(f, ht)), lam(dp) => hext(f, dp));
   thm omega_maximality :
     Pi(T1 : Form -> U(0), T2 : Form -> U(0)) =>
-      TheorySound(T1) ->
-      TheoryOmegaComplete(T1) ->
-      TheorySound(T2) ->
-      TheoryOmegaComplete(T2) ->
-      Pi(f : Form) => Iff(T1(f), T2(f)) =
-    lam(T1 : Form -> U(0), T2 : Form -> U(0),
-        hs1 : TheorySound(T1), hc1 : TheoryOmegaComplete(T1),
-        hs2 : TheorySound(T2), hc2 : TheoryOmegaComplete(T2),
-        f : Form) =>
-      dpair(
-        lam(h1 : T1(f)) => hc2(f, hs1(f, h1)),
-        lam(h2 : T2(f)) => hc1(f, hs2(f, h2)),
-        Iff(T1(f), T2(f))
-      );
-
-  # Concrete anti-vacuity instantiation: `OmegaProof` <-> `HoldsInN` (`TruthTheory`):
-  thm truth_sound : TheorySound(HoldsInN) =
-    lam(f : Form, h : HoldsInN(f)) => h;
-
-  thm truth_omega_complete : TheoryOmegaComplete(HoldsInN) =
-    lam(f : Form, h : HoldsInN(f)) => h;
-
+      TheorySound(T1) -> TheoryOmegaComplete(T1) -> TheorySound(T2) -> TheoryOmegaComplete(T2) -> Pi(f : Form) => Iff(T1(f), T2(f)) =
+    lam(T1, T2, hs1, hc1, hs2, hc2, f) => dpair(lam(h1) => hc2(f, hs1(f, h1)), lam(h2) => hc1(f, hs2(f, h2)));
+  thm truth_sound           : TheorySound(HoldsInN) = lam(f, h) => h;
+  thm truth_omega_complete  : TheoryOmegaComplete(HoldsInN) = lam(f, h) => h;
   thm omega_vs_truth_unique : Pi(f : Form) => Iff(OmegaProof(f), HoldsInN(f)) =
     omega_maximality(OmegaProof, HoldsInN, omega_sound, omega_complete, truth_sound, truth_omega_complete);
-
-  # Quantifier-Free Arithmetic Equality Syntactic Dichotomy inside `OmegaProof`:
   thm qf_nat_eq_syntactic_dichotomy :
     Pi(a : Nat, b : Nat) => Sum(OmegaProof(Eq(Nat, a, b)), OmegaProof(Not(Eq(Nat, a, b)))) =
-    lam(a : Nat, b : Nat) =>
-      sum_ind(
-        lam(_ : Sum(Eq(Nat, a, b), Not(Eq(Nat, a, b)))) =>
-          Sum(OmegaProof(Eq(Nat, a, b)), OmegaProof(Not(Eq(Nat, a, b)))),
-        nat_eq_dec(a, b),
-        lam(heq : Eq(Nat, a, b)) =>
-          inl(
-            omega_complete(Eq(Nat, a, b), heq),
-            Sum(OmegaProof(Eq(Nat, a, b)), OmegaProof(Not(Eq(Nat, a, b))))
-          ),
-        lam(hne : Not(Eq(Nat, a, b))) =>
-          inr(
-            omega_complete(Not(Eq(Nat, a, b)), hne),
-            Sum(OmegaProof(Eq(Nat, a, b)), OmegaProof(Not(Eq(Nat, a, b))))
-          )
-      );
+    lam(a, b) => sum_ind(lam(_) => Sum(OmegaProof(Eq(Nat, a, b)), OmegaProof(Not(Eq(Nat, a, b)))), nat_eq_dec(a, b),
+      lam(heq) => inl(omega_complete(Eq(Nat, a, b), heq)), lam(hne) => inr(omega_complete(Not(Eq(Nat, a, b)), hne)));
 }
 
 theory FTN_Woodin_Continuum_CH (stage 0) {
-  # --- 1. Constructive Cohen Splitting Poset (`SplitPoset`) ---
-  # `Root = inl(tt)`, `Left = inr(btrue)`, `Right = inr(bfalse)`:
+  # --- 1. Constructive Cohen Splitting Poset (`SplitCond = Sum(Unit, Bool)`) ---
   let SplitCond : U(0) = Sum(Unit, Bool);
-  let Root  : SplitCond = inl(tt, SplitCond);
-  let Left  : SplitCond = inr(btrue, SplitCond);
-  let Right : SplitCond = inr(bfalse, SplitCond);
-
-  # Partial order `SplitLe(q, p)` ("q refines / extends p"):
-  let SplitLe : SplitCond -> SplitCond -> U(0) =
-    lam(q : SplitCond, p : SplitCond) =>
-      sum_ind(
-        lam(_ : SplitCond) => U(0),
-        p,
-        lam(_ : Unit) => Unit,
-        lam(bp : Bool) =>
-          sum_ind(
-            lam(_ : SplitCond) => U(0),
-            q,
-            lam(_ : Unit) => Empty,
-            lam(bq : Bool) => Eq(Bool, bq, bp)
-          )
-      );
-
-  thm split_le_refl : Pi(p : SplitCond) => SplitLe(p, p) =
-    lam(p : SplitCond) =>
-      sum_ind(
-        lam(x : SplitCond) => SplitLe(x, x),
-        p,
-        lam(_ : Unit) => tt,
-        lam(b : Bool) => refl(Bool, b)
-      );
-
+  let Root : SplitCond = inl(tt); let Left : SplitCond = inr(btrue); let Right : SplitCond = inr(bfalse);
+  let SplitLe : SplitCond -> SplitCond -> U(0) = lam(q, p) =>
+    sum_ind(lam(_) => U(0), p, lam(_) => Unit, lam(bp) => sum_ind(lam(_) => U(0), q, lam(_) => Empty, lam(bq) => Eq(Bool, bq, bp)));
+  thm split_le_refl : Pi(p : SplitCond) => SplitLe(p, p) = lam(p) => sum_ind(lam(x) => SplitLe(x, x), p, lam(_) => tt, lam(b) => refl);
   thm split_le_trans : Pi(r : SplitCond, q : SplitCond, p : SplitCond) => SplitLe(r, q) -> SplitLe(q, p) -> SplitLe(r, p) =
-    lam(r : SplitCond, q : SplitCond, p : SplitCond) =>
-      sum_ind(
-        lam(pp : SplitCond) => SplitLe(r, q) -> SplitLe(q, pp) -> SplitLe(r, pp),
-        p,
-        lam(_ : Unit, _ : SplitLe(r, q), _ : Unit) => tt,
-        lam(bp : Bool) =>
-          sum_ind(
-            lam(qq : SplitCond) => SplitLe(r, qq) -> SplitLe(qq, inr(bp, SplitCond)) -> SplitLe(r, inr(bp, SplitCond)),
-            q,
-            lam(_ : Unit, _ : SplitLe(r, Root), h_empty : Empty) =>
-              empty_elim(SplitLe(r, inr(bp, SplitCond)), h_empty),
-            lam(bq : Bool) =>
-              sum_ind(
-                lam(rr : SplitCond) => SplitLe(rr, inr(bq, SplitCond)) -> Eq(Bool, bq, bp) -> SplitLe(rr, inr(bp, SplitCond)),
-                r,
-                lam(_ : Unit, h_empty : Empty, _ : Eq(Bool, bq, bp)) => h_empty,
-                lam(br : Bool, h1 : Eq(Bool, br, bq), h2 : Eq(Bool, bq, bp)) =>
-                  trans(Bool, br, bq, bp, h1, h2)
-              )
-          )
-      );
+    lam(r, q, p) => sum_ind(lam(pp) => SplitLe(r, q) -> SplitLe(q, pp) -> SplitLe(r, pp), p, lam(_, _, _) => tt,
+      lam(bp) => sum_ind(lam(qq) => SplitLe(r, qq) -> SplitLe(qq, inr(bp, SplitCond)) -> SplitLe(r, inr(bp, SplitCond)), q,
+        lam(_, _, e) => empty_elim(e),
+        lam(bq) => sum_ind(lam(rr) => SplitLe(rr, inr(bq, SplitCond)) -> Eq(Bool, bq, bp) -> SplitLe(rr, inr(bp, SplitCond)), r,
+          lam(_, e, _) => e, lam(br, h1, h2) => trans(Bool, br, bq, bp, h1, h2))));
 
-  # --- 2. Double-Negation Dense-Extension Boolean Forcing (`BForces`) & Woodin Omega-Logic ---
-  let DN : U(0) -> U(0) =
-    lam(A : U(0)) => Not(Not(A));
-
-  let FPred : U(1) = SplitCond -> U(0);
-
-  let FNot : FPred -> FPred =
-    lam(Phi : FPred, p : SplitCond) =>
-      Pi(q : SplitCond) => SplitLe(q, p) -> Not(Phi(q));
-
-  let FOr : FPred -> FPred -> FPred =
-    lam(Phi : FPred, Psi : FPred, p : SplitCond) =>
-      Sum(Phi(p), Psi(p));
-
-  let ExistsExt : SplitCond -> FPred -> U(0) =
-    lam(q : SplitCond, Phi : FPred) =>
-      Sig(r : SplitCond) => Pair(SplitLe(r, q), Phi(r));
-
-  # Cohen Boolean forcing `p ||-* Phi := forall q <= p, ~~(exists r <= q, r ||- Phi)`:
-  let BForces : SplitCond -> FPred -> U(0) =
-    lam(p : SplitCond, Phi : FPred) =>
-      Pi(q : SplitCond) => SplitLe(q, p) -> DN(ExistsExt(q, Phi));
-
-  # Capital Woodin `Omega`-validity across ALL forcing extensions of the multiverse:
-  let OmegaValid : FPred -> U(0) =
-    lam(Phi : FPred) => Pi(p : SplitCond) => BForces(p, Phi);
-
-  thm bforces_monotone :
-    Pi(p : SplitCond, q : SplitCond, Phi : FPred) => SplitLe(q, p) -> BForces(p, Phi) -> BForces(q, Phi) =
-    lam(p : SplitCond, q : SplitCond, Phi : FPred, hqp : SplitLe(q, p), hb : BForces(p, Phi),
-        r : SplitCond, hrq : SplitLe(r, q)) =>
-      hb(r, split_le_trans(r, q, p, hrq, hqp));
-
-  # THEOREM (COHEN BOOLEAN FORCING OF EXCLUDED MIDDLE AT ZERO AXIOMS):
+  # --- 2. Double-Negation Boolean Forcing (`BForces`) & Woodin `Omega`-Logic ---
+  let DN         : U(0) -> U(0) = lam(A) => Not(Not(A));
+  let FPred      : U(1) = SplitCond -> U(0);
+  let FNot       : FPred -> FPred = lam(Phi, p) => Pi(q : SplitCond) => SplitLe(q, p) -> Not(Phi(q));
+  let FOr        : FPred -> FPred -> FPred = lam(Phi, Psi, p) => Sum(Phi(p), Psi(p));
+  let ExistsExt  : SplitCond -> FPred -> U(0) = lam(q, Phi) => Sig(r : SplitCond) => Pair(SplitLe(r, q), Phi(r));
+  let BForces    : SplitCond -> FPred -> U(0) = lam(p, Phi) => Pi(q : SplitCond) => SplitLe(q, p) -> DN(ExistsExt(q, Phi));
+  let OmegaValid : FPred -> U(0) = lam(Phi) => Pi(p : SplitCond) => BForces(p, Phi);
+  thm bforces_monotone : Pi(p : SplitCond, q : SplitCond, Phi : FPred) => SplitLe(q, p) -> BForces(p, Phi) -> BForces(q, Phi) =
+    lam(p, q, Phi, hqp, hb, r, hrq) => hb(r, split_le_trans(r, q, p, hrq, hqp));
   thm bforces_lem : Pi(p : SplitCond, Phi : FPred) => BForces(p, FOr(Phi, FNot(Phi))) =
-    lam(p : SplitCond, Phi : FPred, q : SplitCond, _ : SplitLe(q, p),
-        k : Not(ExistsExt(q, FOr(Phi, FNot(Phi))))) =>
-      k(dpair(
-          q,
-          dpair(
-            split_le_refl(q),
-            inr(
-              lam(r : SplitCond, hrq : SplitLe(r, q), hphi : Phi(r)) =>
-                k(dpair(
-                    r,
-                    dpair(
-                      hrq,
-                      inl(hphi, FOr(Phi, FNot(Phi))(r)),
-                      Pair(SplitLe(r, q), FOr(Phi, FNot(Phi))(r))
-                    ),
-                    ExistsExt(q, FOr(Phi, FNot(Phi)))
-                  )),
-              FOr(Phi, FNot(Phi))(q)
-            ),
-            Pair(SplitLe(q, q), FOr(Phi, FNot(Phi))(q))
-          ),
-          ExistsExt(q, FOr(Phi, FNot(Phi)))
-        ));
+    lam(p, Phi, q, _, k) => k(dpair(q, dpair(split_le_refl(q), inr(lam(r, hrq, hphi) => k(dpair(r, dpair(hrq, inl(hphi))))))));
+  thm root_bforces_lem : Pi(Phi : FPred) => BForces(Root, FOr(Phi, FNot(Phi))) = lam(Phi) => bforces_lem(Root, Phi);
+  thm omega_valid_lem  : Pi(Phi : FPred) => OmegaValid(FOr(Phi, FNot(Phi)))    = lam(Phi, p) => bforces_lem(p, Phi);
 
-  thm root_bforces_lem : Pi(Phi : FPred) => BForces(Root, FOr(Phi, FNot(Phi))) =
-    lam(Phi : FPred) => bforces_lem(Root, Phi);
-
-  thm omega_valid_lem : Pi(Phi : FPred) => OmegaValid(FOr(Phi, FNot(Phi))) =
-    lam(Phi : FPred, p : SplitCond) => bforces_lem(p, Phi);
-
-  # Coexisting Incompatible Generic Worlds `G` (`Left ||- G`, `Right ||- ~G`, `Root` undecidable):
-  let GenAtom : FPred =
-    lam(p : SplitCond) => SplitLe(p, Left);
-
-  thm left_forces_G : GenAtom(Left) =
-    refl(Bool, btrue);
-
+  let GenAtom : FPred = lam(p) => SplitLe(p, Left);
+  thm left_forces_G : GenAtom(Left) = refl;
   thm right_forces_not_G : FNot(GenAtom)(Right) =
-    lam(q : SplitCond, hqR : SplitLe(q, Right), hqL : GenAtom(q)) =>
-      sum_ind(
-        lam(qq : SplitCond) => SplitLe(qq, Right) -> SplitLe(qq, Left) -> Empty,
-        q,
-        lam(_ : Unit, e : Empty, _ : Empty) => e,
-        lam(bq : Bool, eqR : Eq(Bool, bq, bfalse), eqL : Eq(Bool, bq, btrue)) =>
-          btrue_ne_bfalse(trans(Bool, btrue, bq, bfalse, sym(Bool, bq, btrue, eqL), eqR))
-      )(hqR, hqL);
+    lam(q, hqR, hqL) => sum_ind(lam(qq) => SplitLe(qq, Right) -> SplitLe(qq, Left) -> Empty, q,
+      lam(_, e, _) => e, lam(bq, eqR, eqL) => btrue_ne_bfalse(trans(Bool, btrue, bq, bfalse, sym(Bool, bq, btrue, eqL), eqR)))(hqR, hqL);
+  thm root_not_forces_G     : Not(GenAtom(Root)) = lam(e) => e;
+  thm root_not_forces_not_G : Not(FNot(GenAtom)(Root)) = lam(h) => h(Left, tt, left_forces_G);
+  thm root_bforces_G_lem    : BForces(Root, FOr(GenAtom, FNot(GenAtom))) = root_bforces_lem(GenAtom);
 
-  thm root_not_forces_G : Not(GenAtom(Root)) =
-    lam(e : Empty) => e;
-
-  thm root_not_forces_not_G : Not(FNot(GenAtom)(Root)) =
-    lam(h : FNot(GenAtom)(Root)) => h(Left, tt, left_forces_G);
-
-  thm root_bforces_G_lem : BForces(Root, FOr(GenAtom, FNot(GenAtom))) =
-    root_bforces_lem(GenAtom);
-
-  # --- 3. Shoenfield Absoluteness Preservation Across Forcing Extensions ---
-  let ConstPred : U(0) -> FPred =
-    lam(P : U(0), _ : SplitCond) => P;
-
-  # Upward absoluteness: ground truth `P` is Woodin `Omega`-valid across EVERY extension!
+  # --- 3. Shoenfield Absoluteness Across Forcing Extensions ---
+  let ConstPred : U(0) -> FPred = lam(P, _) => P;
   thm shoenfield_upward_absoluteness : Pi(P : U(0)) => P -> OmegaValid(ConstPred(P)) =
-    lam(P : U(0), hp : P, p : SplitCond, q : SplitCond, _ : SplitLe(q, p),
-        k : Not(ExistsExt(q, ConstPred(P)))) =>
-      k(dpair(
-          q,
-          dpair(split_le_refl(q), hp, Pair(SplitLe(q, q), P)),
-          ExistsExt(q, ConstPred(P))
-        ));
-
-  # Downward absoluteness: forcing `P` at ANY condition `p` forces `~~P` in the ground universe!
+    lam(P, hp, p, q, _, k) => k(dpair(q, dpair(split_le_refl(q), hp)));
   thm shoenfield_downward_absoluteness : Pi(P : U(0), p : SplitCond) => BForces(p, ConstPred(P)) -> DN(P) =
-    lam(P : U(0), p : SplitCond, hb : BForces(p, ConstPred(P)), np : Not(P)) =>
-      hb(p, split_le_refl(p), lam(ex : ExistsExt(p, ConstPred(P))) => np(snd(snd(ex))));
-
-  # Exact constructive Shoenfield absoluteness for decidable arithmetic sentences (`Sum(P, Not(P))`):
-  thm shoenfield_qf_exact_absoluteness :
-    Pi(P : U(0), p : SplitCond) => Sum(P, Not(P)) -> BForces(p, ConstPred(P)) -> P =
-    lam(P : U(0), p : SplitCond, dec : Sum(P, Not(P)), hb : BForces(p, ConstPred(P))) =>
-      sum_ind(
-        lam(_ : Sum(P, Not(P))) => P,
-        dec,
-        lam(hp : P) => hp,
-        lam(np : Not(P)) => empty_elim(P, shoenfield_downward_absoluteness(P, p, hb, np))
-      );
-
-  # Extension-to-extension invariance: even incompatible worlds `p, q` (like `Left` vs `Right`)
-  # agree identically on every decidable/Shoenfield-absolute sentence `P`!
+    lam(P, p, hb, np) => hb(p, split_le_refl(p), lam(ex) => np(snd(snd(ex))));
+  thm shoenfield_qf_exact_absoluteness : Pi(P : U(0), p : SplitCond) => Sum(P, Not(P)) -> BForces(p, ConstPred(P)) -> P =
+    lam(P, p, dec, hb) => sum_ind(lam(_) => P, dec, lam(hp) => hp, lam(np) => empty_elim(shoenfield_downward_absoluteness(P, p, hb, np)));
   thm shoenfield_extension_invariance :
-    Pi(P : U(0), p : SplitCond, q : SplitCond) =>
-      Sum(P, Not(P)) -> Iff(BForces(p, ConstPred(P)), BForces(q, ConstPred(P))) =
-    lam(P : U(0), p : SplitCond, q : SplitCond, dec : Sum(P, Not(P))) =>
-      dpair(
-        lam(hbp : BForces(p, ConstPred(P))) =>
-          shoenfield_upward_absoluteness(P, shoenfield_qf_exact_absoluteness(P, p, dec, hbp), q),
-        lam(hbq : BForces(q, ConstPred(P))) =>
-          shoenfield_upward_absoluteness(P, shoenfield_qf_exact_absoluteness(P, q, dec, hbq), p),
-        Iff(BForces(p, ConstPred(P)), BForces(q, ConstPred(P)))
-      );
-
+    Pi(P : U(0), p : SplitCond, q : SplitCond) => Sum(P, Not(P)) -> Iff(BForces(p, ConstPred(P)), BForces(q, ConstPred(P))) =
+    lam(P, p, q, dec) => dpair(
+      lam(hbp) => shoenfield_upward_absoluteness(P, shoenfield_qf_exact_absoluteness(P, p, dec, hbp), q),
+      lam(hbq) => shoenfield_upward_absoluteness(P, shoenfield_qf_exact_absoluteness(P, q, dec, hbq), p));
   thm woodin_omega_consistent : Not(OmegaValid(ConstPred(Empty))) =
-    lam(h : OmegaValid(ConstPred(Empty))) =>
-      shoenfield_downward_absoluteness(Empty, Root, h(Root), lam(e : Empty) => e);
+    lam(h) => shoenfield_downward_absoluteness(Empty, Root, h(Root), lam(e) => e);
 
   # --- 4. Continuous Compass (`dt = 2^(-k)`) & Constructive Continuum Dichotomy (`CH`) ---
-  let ZoomPath : U(0) = Nat -> Bool;
+  let ZoomPath  : U(0) = Nat -> Bool;
+  let zoom_diag : (Nat -> ZoomPath) -> ZoomPath = lam(f, n) => bnot(f(n, n));
+  thm zoom_path_diag : Pi(f : Nat -> ZoomPath) => Sig(d : ZoomPath) => Pi(n : Nat) => Not(Eq(ZoomPath, f(n), d)) =
+    lam(f) => dpair(zoom_diag(f), lam(n, eq_fn) =>
+      bnot_no_fixpoint(f(n, n), sym(Bool, f(n, n), bnot(f(n, n)), cong(ZoomPath, Bool, lam(g) => g(n), f(n), zoom_diag(f), eq_fn))));
+  thm zoom_path_uncountable : Not(Sig(f : Nat -> ZoomPath) => Pi(p : ZoomPath) => Sig(n : Nat) => Eq(ZoomPath, f(n), p)) =
+    lam(surj) => let d = zoom_path_diag(fst(surj)) in let hit = snd(surj)(fst(d)) in snd(d)(fst(hit), snd(hit));
 
-  # Cantor Diagonalization on `ZoomPath` (no surjection `Nat -> (Nat -> Bool)`!):
-  let zoom_diag : (Nat -> ZoomPath) -> ZoomPath =
-    lam(f : Nat -> ZoomPath, n : Nat) => bnot(f(n, n));
-
-  thm zoom_path_diag :
-    Pi(f : Nat -> ZoomPath) =>
-      Sig(d : ZoomPath) => Pi(n : Nat) => Not(Eq(ZoomPath, f(n), d)) =
-    lam(f : Nat -> ZoomPath) =>
-      dpair(
-        zoom_diag(f),
-        lam(n : Nat, eq_fn : Eq(ZoomPath, f(n), zoom_diag(f))) =>
-          bnot_no_fixpoint(
-            f(n, n),
-            sym(
-              Bool,
-              f(n, n),
-              bnot(f(n, n)),
-              cong(ZoomPath, Bool, lam(g : ZoomPath) => g(n), f(n), zoom_diag(f), eq_fn)
-            )
-          ),
-        Sig(d : ZoomPath) => Pi(n : Nat) => Not(Eq(ZoomPath, f(n), d))
-      );
-
-  thm zoom_path_uncountable :
-    Not(Sig(f : Nat -> ZoomPath) => Pi(p : ZoomPath) => Sig(n : Nat) => Eq(ZoomPath, f(n), p)) =
-    lam(surj : Sig(f : Nat -> ZoomPath) => Pi(p : ZoomPath) => Sig(n : Nat) => Eq(ZoomPath, f(n), p)) =>
-      snd(zoom_path_diag(fst(surj)))(
-        fst(snd(surj)(fst(zoom_path_diag(fst(surj))))),
-        snd(snd(surj)(fst(zoom_path_diag(fst(surj)))))
-      );
-
-  # Countable (`<= aleph_0`) vs Perfect Mitosis Continuum Kernel (`2^aleph_0`):
   let EnumerableTree : (ZoomPath -> U(0)) -> U(0) =
-    lam(S : ZoomPath -> U(0)) =>
-      Sig(enum : Nat -> ZoomPath) =>
-        Pi(p : ZoomPath) => S(p) -> Sig(n : Nat) => Eq(ZoomPath, enum(n), p);
-
-  # A Perfect Mitosis Kernel is a constructive Cantor-tree retract embedding `2^aleph_0 -> S`:
+    lam(S) => Sig(enum : Nat -> ZoomPath) => Pi(p : ZoomPath) => S(p) -> Sig(n : Nat) => Eq(ZoomPath, enum(n), p);
   let PerfectMitosisKernel : (ZoomPath -> U(0)) -> U(0) =
-    lam(S : ZoomPath -> U(0)) =>
-      Sig(embed : ZoomPath -> ZoomPath) =>
-        Sig(decode : ZoomPath -> ZoomPath) =>
-          Pair(
-            Pi(p : ZoomPath) => S(embed(p)),
-            Pi(p : ZoomPath) => Eq(ZoomPath, decode(embed(p)), p)
-          );
-
+    lam(S) => Sig(embed : ZoomPath -> ZoomPath) => Sig(decode : ZoomPath -> ZoomPath) =>
+      Pair(Pi(p : ZoomPath) => S(embed(p)), Pi(p : ZoomPath) => Eq(ZoomPath, decode(embed(p)), p));
   thm perfect_kernel_injective :
-    Pi(S : ZoomPath -> U(0), K : PerfectMitosisKernel(S), p : ZoomPath, q : ZoomPath) =>
-      Eq(ZoomPath, fst(K)(p), fst(K)(q)) -> Eq(ZoomPath, p, q) =
-    lam(S : ZoomPath -> U(0), K : PerfectMitosisKernel(S), p : ZoomPath, q : ZoomPath,
-        heq : Eq(ZoomPath, fst(K)(p), fst(K)(q))) =>
-      trans(
-        ZoomPath,
-        p,
-        fst(snd(K))(fst(K)(p)),
-        q,
-        sym(ZoomPath, fst(snd(K))(fst(K)(p)), p, snd(snd(snd(K)))(p)),
-        trans(
-          ZoomPath,
-          fst(snd(K))(fst(K)(p)),
-          fst(snd(K))(fst(K)(q)),
-          q,
-          cong(ZoomPath, ZoomPath, fst(snd(K)), fst(K)(p), fst(K)(q), heq),
-          snd(snd(snd(K)))(q)
-        )
-      );
+    Pi(S : ZoomPath -> U(0), K : PerfectMitosisKernel(S), p : ZoomPath, q : ZoomPath) => Eq(ZoomPath, fst(K)(p), fst(K)(q)) -> Eq(ZoomPath, p, q) =
+    lam(S, K, p, q, heq) =>
+      let emb = fst(K) in let dec = fst(snd(K)) in let ret = snd(snd(snd(K))) in
+      trans(ZoomPath, p, dec(emb(p)), q, sym(ZoomPath, dec(emb(p)), p, ret(p)),
+        trans(ZoomPath, dec(emb(p)), dec(emb(q)), q, cong(ZoomPath, ZoomPath, dec, emb(p), emb(q), heq), ret(q)));
+  thm dichotomy_exclusive : Pi(S : ZoomPath -> U(0)) => EnumerableTree(S) -> PerfectMitosisKernel(S) -> Empty =
+    lam(S, E, K) =>
+      let emb = fst(K) in let dec = fst(snd(K)) in
+      let dw = zoom_path_diag(lam(n) => dec(fst(E)(n))) in
+      let hit = snd(E)(emb(fst(dw)), fst(snd(snd(K)))(fst(dw))) in
+      snd(dw)(fst(hit), trans(ZoomPath, dec(fst(E)(fst(hit))), dec(emb(fst(dw))), fst(dw),
+        cong(ZoomPath, ZoomPath, dec, fst(E)(fst(hit)), emb(fst(dw)), snd(hit)), snd(snd(snd(K)))(fst(dw))));
 
-  # MUTUAL EXCLUSION THEOREM (`<= aleph_0` vs `2^aleph_0` are strictly disjoint!):
-  thm dichotomy_exclusive :
-    Pi(S : ZoomPath -> U(0)) => EnumerableTree(S) -> PerfectMitosisKernel(S) -> Empty =
-    lam(S : ZoomPath -> U(0), E : EnumerableTree(S), K : PerfectMitosisKernel(S)) =>
-      (lam(diag_wit : Sig(d : ZoomPath) => Pi(n : Nat) => Not(Eq(ZoomPath, fst(snd(K))(fst(E)(n)), d))) =>
-        (lam(hit : Sig(n : Nat) => Eq(ZoomPath, fst(E)(n), fst(K)(fst(diag_wit)))) =>
-          snd(diag_wit)(
-            fst(hit),
-            trans(
-              ZoomPath,
-              fst(snd(K))(fst(E)(fst(hit))),
-              fst(snd(K))(fst(K)(fst(diag_wit))),
-              fst(diag_wit),
-              cong(ZoomPath, ZoomPath, fst(snd(K)), fst(E)(fst(hit)), fst(K)(fst(diag_wit)), snd(hit)),
-              snd(snd(snd(K)))(fst(diag_wit))
-            )
-          )
-        )(snd(E)(fst(K)(fst(diag_wit)), fst(snd(snd(K)))(fst(diag_wit))))
-      )(zoom_path_diag(lam(n : Nat) => fst(snd(K))(fst(E)(n))));
-
-  # Scale-Phase Continuum Dichotomy on `MitosisPhase = Sum(Nat, ZoomPath)`:
   let MitosisPhase : U(0) = Sum(Nat, ZoomPath);
-
-  # Each discrete scale `k : Nat` produces a countable singleton dyadic pulse path;
-  # each continuous mitosis branch `base : ZoomPath` spans a full `2^aleph_0` continuum kernel!
-  let pulse_path : Nat -> ZoomPath =
-    lam(k : Nat, n : Nat) =>
-      sum_ind(
-        lam(_ : Sum(Eq(Nat, k, n), Not(Eq(Nat, k, n)))) => Bool,
-        nat_eq_dec(k, n),
-        lam(_ : Eq(Nat, k, n)) => btrue,
-        lam(_ : Not(Eq(Nat, k, n))) => bfalse
-      );
-
+  let pulse_path : Nat -> ZoomPath = lam(k, n) => sum_ind(lam(_) => Bool, nat_eq_dec(k, n), lam(_) => btrue, lam(_) => bfalse);
   let PhaseSubset : MitosisPhase -> (ZoomPath -> U(0)) =
-    lam(ph : MitosisPhase) =>
-      sum_ind(
-        lam(_ : MitosisPhase) => ZoomPath -> U(0),
-        ph,
-        lam(k : Nat) => lam(p : ZoomPath) => Eq(ZoomPath, p, pulse_path(k)),
-        lam(_ : ZoomPath) => lam(_ : ZoomPath) => Unit
-      );
-
+    lam(ph) => sum_ind(lam(_) => ZoomPath -> U(0), ph, lam(k, p) => Eq(ZoomPath, p, pulse_path(k)), lam(_, _) => Unit);
   thm scale_phase_continuum_dichotomy :
-    Pi(ph : MitosisPhase) =>
-      Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))) =
-    lam(ph : MitosisPhase) =>
-      sum_ind(
-        lam(x : MitosisPhase) =>
-          Sum(EnumerableTree(PhaseSubset(x)), PerfectMitosisKernel(PhaseSubset(x))),
-        ph,
-        lam(k : Nat) =>
-          inl(
-            dpair(
-              lam(_ : Nat) => pulse_path(k),
-              lam(p : ZoomPath, hp : Eq(ZoomPath, p, pulse_path(k))) =>
-                dpair(
-                  zero,
-                  sym(ZoomPath, p, pulse_path(k), hp),
-                  Sig(n : Nat) => Eq(ZoomPath, pulse_path(k), p)
-                ),
-              EnumerableTree(PhaseSubset(inl(k, MitosisPhase)))
-            ),
-            Sum(EnumerableTree(PhaseSubset(inl(k, MitosisPhase))),
-                PerfectMitosisKernel(PhaseSubset(inl(k, MitosisPhase))))
-          ),
-        lam(base : ZoomPath) =>
-          inr(
-            dpair(
-              lam(q : ZoomPath) => q,
-              dpair(
-                lam(q : ZoomPath) => q,
-                dpair(
-                  lam(_ : ZoomPath) => tt,
-                  lam(q : ZoomPath) => refl(ZoomPath, q),
-                  Pair(Pi(p : ZoomPath) => Unit, Pi(p : ZoomPath) => Eq(ZoomPath, p, p))
-                ),
-                Sig(decode : ZoomPath -> ZoomPath) =>
-                  Pair(Pi(p : ZoomPath) => Unit, Pi(p : ZoomPath) => Eq(ZoomPath, decode(p), p))
-              ),
-              PerfectMitosisKernel(PhaseSubset(inr(base, MitosisPhase)))
-            ),
-            Sum(EnumerableTree(PhaseSubset(inr(base, MitosisPhase))),
-                PerfectMitosisKernel(PhaseSubset(inr(base, MitosisPhase))))
-          )
-      );
-
+    Pi(ph : MitosisPhase) => Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))) =
+    lam(ph) => sum_ind(lam(x) => Sum(EnumerableTree(PhaseSubset(x)), PerfectMitosisKernel(PhaseSubset(x))), ph,
+      lam(k) => inl(dpair(lam(_) => pulse_path(k), lam(p, hp) => dpair(zero, sym(ZoomPath, p, pulse_path(k), hp)))),
+      lam(base) => inr(dpair(lam(q) => q, dpair(lam(q) => q, dpair(lam(_) => tt, lam(q) => refl)))));
   thm scale_phase_exclusive_dichotomy :
     Pi(ph : MitosisPhase) =>
-      Pair(
-        Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))),
-        Not(Pair(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))))
-      ) =
-    lam(ph : MitosisPhase) =>
-      dpair(
-        scale_phase_continuum_dichotomy(ph),
-        lam(both : Pair(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph)))) =>
-          dichotomy_exclusive(PhaseSubset(ph), fst(both), snd(both)),
-        Pair(
-          Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))),
-          Not(Pair(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))))
-        )
-      );
+      Pair(Sum(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))),
+           Not(Pair(EnumerableTree(PhaseSubset(ph)), PerfectMitosisKernel(PhaseSubset(ph))))) =
+    lam(ph) => dpair(scale_phase_continuum_dichotomy(ph), lam(both) => dichotomy_exclusive(PhaseSubset(ph), fst(both), snd(both)));
 }

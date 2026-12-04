@@ -1,1574 +1,394 @@
 # ============================================================================
-# Fundamental Theorem of N (FTN) — Pillars 1, 2, and 4 in Native `.n`
-# (`nlang/ftn/01_logic_topos_forcing.n`)
-#
-# Verified 100% by the self-hosted zero-axiom Martin-Lof Dependent Type Theory
-# & Cumulative Universe (`U(0) : U(1) : U(2) : ...`) kernel (`nlang/bin/nc`).
-#
-# Zero axioms. Zero general recursion. Mandatory structural termination.
-#
-# Contents:
-#   1. `FTN_Logic_And_Boundary` (stage 0):
-#      - Propositional logic & Martin-Lof equality core (`Not`, `Iff`,
-#        `eq_sym`, `eq_trans`, `eq_cong`, `transport`, `unit_eta`, `unit_eq`)
-#      - Boolean large-elimination discriminator (`bool_neg`, `btrue_ne_bfalse`,
-#        `bool_neg_involution`, `bool_neg_no_fixpoint`)
-#      - Lawvere's Fixed-Point Theorem (`lawvere_fixed_point_pointwise`,
-#        `lawvere_fixed_point`) & Cantor's Theorem (`cantor_no_surjection`,
-#        `cantor_no_point_surjection`, `cantor_nat_no_surjection`)
-#      - Propositional diagonal & Russell's Paradox Boundary
-#      - Girard/Russell flat-universe & falsehood `probe_paradox` rejections +
-#        cumulative universe certifications (`U(0) : U(1)`, `U(1) : U(2)`, `U(0) : U(2)`)
-#   2. `FTN_Topos_NNO_Yoneda` (stage 1):
-#      - Cross-stage reflection from Stage 0 -> Stage 1 + Lob barrier probe
-#      - `SmallCat` in `U(1)` & Terminal Object Unique Up To Unique Isomorphism
-#        (`terminal_iso_unique`)
-#      - General constructive Pullbacks (`PullbackObj`, `pullback_universal`)
-#      - Decidable Boolean classifier `true : Unit -> Bool` pullback square
-#        witness (`true_bool_pullback_square`, `true_point_classified_by_id`)
-#      - Constructive Subobject Classifier `Omega = U(0)` pullback square
-#        (`omega_subobject_classifier_pullback`, `omega_classifier_unique_iff`)
-#      - Natural Numbers Object universal property (`nno_universal`) &
-#        Constructive Lambek's Lemma `1 + Nat ~= Nat` (`lambek_nat_iso`)
-#      - Covariant Yoneda Lemma (`yoneda_lemma`: `NatTrans(Hom(A,-), F) <-> F(A)`)
-#        & Full-and-Faithful Yoneda Embedding (`yoneda_full_faithful`:
-#        `NatTrans(Hom(A,-), Hom(B,-)) <-> Hom(B, A)`)
-#   3. `FTN_Syntactic_Forcing` (stage 1):
-#      - Internal Lawvere-Tierney Double-Negation `¬¬` Classical Boolean Logic
-#        (`dn_lem`, `dn_peirce`, `dn_elim_on_neg`, `dn_idempotent`,
-#        `dn_preserves_and`, `dn_de_morgan`, `dn_contraposition`)
-#      - Kripke `SplitPoset` (`Root = nat(0)`, `Left = nat(1)`, `Right = nat(2)`)
-#        with monotone `SplitLe` and `Forces(cond, atom)`:
-#        `left_forces_G`, `right_forces_not_G`, `root_forcing_independent`,
-#        `split_left_right_incompatible`, `split_root_dense_decides_G`,
-#        `split_root_bforces_lem_G`, and `split_poset_embeds_via_yoneda`!
-# ============================================================================
-
-
-# ============================================================================
-# PILLAR 1: CONSTRUCTIVE LOGIC, LAWVERE FIXED-POINT, CANTOR & UNIVERSE BOUNDARY
+# FTN Pillars 1, 2, and 4 — Constructive Logic, Elementary Topos, NNO, Yoneda,
+# & Syntactic Forcing (`nlang/ftn/01_logic_topos_forcing.n`)
+# Zero-axiom bidirectional MLTT + Cumulative Universes `U(0) : U(1) : ...`
 # ============================================================================
 
 theory FTN_Logic_And_Boundary (stage 0) {
-
   # --- 1.1 Propositional Logic & Martin-Lof Identity Core ---
-
-  let Not : U(0) -> U(0) =
-    lam(P : U(0)) => P -> Empty;
-
-  let Iff : U(0) -> U(0) -> U(0) =
-    lam(P : U(0), Q : U(0)) => Pair(P -> Q, Q -> P);
-
-  thm iff_refl : Pi(P : U(0)) => Iff(P, P) =
-    lam(P : U(0)) =>
-      dpair(lam(x : P) => x, lam(x : P) => x, Pair(P -> P, P -> P));
-
-  thm iff_sym : Pi(P : U(0), Q : U(0)) => Iff(P, Q) -> Iff(Q, P) =
-    lam(P : U(0), Q : U(0), h : Iff(P, Q)) =>
-      dpair(snd(h), fst(h), Pair(Q -> P, P -> Q));
-
+  let Not : U(0) -> U(0) = lam(P) => P -> Empty;
+  let Iff : U(0) -> U(0) -> U(0) = lam(P, Q) => Pair(P -> Q, Q -> P);
+  thm iff_refl : Pi(P : U(0)) => Iff(P, P) = lam(P) => dpair(lam(x) => x, lam(x) => x);
+  thm iff_sym  : Pi(P : U(0), Q : U(0)) => Iff(P, Q) -> Iff(Q, P) = lam(P, Q, h) => dpair(snd(h), fst(h));
   thm iff_trans : Pi(P : U(0), Q : U(0), R : U(0)) => Iff(P, Q) -> Iff(Q, R) -> Iff(P, R) =
-    lam(P : U(0), Q : U(0), R : U(0), h1 : Iff(P, Q), h2 : Iff(Q, R)) =>
-      dpair(
-        lam(p : P) => fst(h2)(fst(h1)(p)),
-        lam(r : R) => snd(h1)(snd(h2)(r)),
-        Pair(P -> R, R -> P)
-      );
-
+    lam(P, Q, R, h1, h2) => dpair(lam(p) => fst(h2)(fst(h1)(p)), lam(r) => snd(h1)(snd(h2)(r)));
   thm eq_sym : Pi(A : U(0), x : A, y : A) => Eq(A, x, y) -> Eq(A, y, x) =
-    lam(A : U(0), x : A, y : A, p : Eq(A, x, y)) =>
-      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => Eq(A, z, x), refl(A, x), y, p);
-
+    lam(A, x, y, p) => eq_ind(A, x, lam(z, _) => Eq(A, z, x), refl, y, p);
   thm eq_trans : Pi(A : U(0), x : A, y : A, z : A) => Eq(A, x, y) -> Eq(A, y, z) -> Eq(A, x, z) =
-    lam(A : U(0), x : A, y : A, z : A, p : Eq(A, x, y), q : Eq(A, y, z)) =>
-      eq_ind(A, y, lam(w : A, _ : Eq(A, y, w)) => Eq(A, x, w), p, z, q);
-
+    lam(A, x, y, z, p, q) => eq_ind(A, y, lam(w, _) => Eq(A, x, w), p, z, q);
   thm eq_cong : Pi(A : U(0), B : U(0), f : A -> B, x : A, y : A) => Eq(A, x, y) -> Eq(B, f(x), f(y)) =
-    lam(A : U(0), B : U(0), f : A -> B, x : A, y : A, p : Eq(A, x, y)) =>
-      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => Eq(B, f(x), f(z)), refl(B, f(x)), y, p);
-
+    lam(A, B, f, x, y, p) => eq_ind(A, x, lam(z, _) => Eq(B, f(x), f(z)), refl, y, p);
   thm transport : Pi(A : U(0), P : A -> U(0), x : A, y : A) => Eq(A, x, y) -> P(x) -> P(y) =
-    lam(A : U(0), P : A -> U(0), x : A, y : A, p : Eq(A, x, y), px : P(x)) =>
-      eq_ind(A, x, lam(z : A, _ : Eq(A, x, z)) => P(z), px, y, p);
-
-  thm unit_eta : Pi(u : Unit) => Eq(Unit, u, tt) =
-    lam(u : Unit) =>
-      unit_ind(lam(w : Unit) => Eq(Unit, w, tt), u, refl(Unit, tt));
-
-  thm unit_eq : Pi(u : Unit, v : Unit) => Eq(Unit, u, v) =
-    lam(u : Unit, v : Unit) =>
-      eq_trans(Unit, u, tt, v, unit_eta(u), eq_sym(Unit, v, tt, unit_eta(v)));
-
-  thm unit_ne_empty_iff : Not(Iff(Unit, Empty)) =
-    lam(h : Iff(Unit, Empty)) => fst(h)(tt);
+    lam(A, P, x, y, p, px) => eq_ind(A, x, lam(z, _) => P(z), px, y, p);
+  thm unit_eta : Pi(u : Unit) => Eq(Unit, u, tt) = lam(u) => unit_ind(lam(w) => Eq(Unit, w, tt), u, refl);
+  thm unit_eq  : Pi(u : Unit, v : Unit) => Eq(Unit, u, v) =
+    lam(u, v) => eq_trans(Unit, u, tt, v, unit_eta(u), eq_sym(Unit, v, tt, unit_eta(v)));
+  thm unit_ne_empty_iff : Not(Iff(Unit, Empty)) = lam(h) => fst(h)(tt);
 
   # --- 1.2 Boolean Negation & Large-Elimination Discriminator (`btrue != bfalse`) ---
-
-  let bool_neg : Bool -> Bool =
-    lam(b : Bool) =>
-      bool_ind(lam(_ : Bool) => Bool, b, bfalse, btrue);
-
-  let BoolIsTrue : Bool -> U(0) =
-    lam(b : Bool) =>
-      bool_ind(lam(_ : Bool) => U(0), b, Unit, Empty);
-
-  thm btrue_ne_bfalse : Not(Eq(Bool, btrue, bfalse)) =
-    lam(h : Eq(Bool, btrue, bfalse)) =>
-      transport(Bool, BoolIsTrue, btrue, bfalse, h, tt);
-
+  let bool_neg   : Bool -> Bool = lam(b) => bool_ind(lam(_) => Bool, b, bfalse, btrue);
+  let BoolIsTrue : Bool -> U(0) = lam(b) => bool_ind(lam(_) => U(0), b, Unit, Empty);
+  thm btrue_ne_bfalse     : Not(Eq(Bool, btrue, bfalse)) = lam(h) => transport(Bool, BoolIsTrue, btrue, bfalse, h, tt);
   thm bool_neg_involution : Pi(b : Bool) => Eq(Bool, bool_neg(bool_neg(b)), b) =
-    lam(b : Bool) =>
-      bool_ind(
-        lam(x : Bool) => Eq(Bool, bool_neg(bool_neg(x)), x),
-        b,
-        refl(Bool, btrue),
-        refl(Bool, bfalse)
-      );
-
+    lam(b) => bool_ind(lam(x) => Eq(Bool, bool_neg(bool_neg(x)), x), b, refl, refl);
   thm bool_neg_no_fixpoint : Pi(b : Bool) => Not(Eq(Bool, bool_neg(b), b)) =
-    lam(b : Bool) =>
-      bool_ind(
-        lam(x : Bool) => Not(Eq(Bool, bool_neg(x), x)),
-        b,
-        lam(h : Eq(Bool, bfalse, btrue)) => btrue_ne_bfalse(eq_sym(Bool, bfalse, btrue, h)),
-        btrue_ne_bfalse
-      );
+    lam(b) => bool_ind(lam(x) => Not(Eq(Bool, bool_neg(x), x)), b,
+      lam(h) => btrue_ne_bfalse(eq_sym(Bool, bfalse, btrue, h)), btrue_ne_bfalse);
 
   # --- 1.3 Lawvere's Fixed-Point Theorem & Cantor's Theorem ---
-
-  let Surjective : Pi(X : U(0), Y : U(0)) => (X -> Y) -> U(0) =
-    lam(X : U(0), Y : U(0), f : X -> Y) =>
-      Pi(y : Y) => Sig(x : X) => Eq(Y, f(x), y);
-
-  let PointSurj : Pi(A : U(0), B : U(0)) => (A -> A -> B) -> U(0) =
-    lam(A : U(0), B : U(0), f : A -> A -> B) =>
-      Pi(h : A -> B) => Sig(a : A) => Pi(x : A) => Eq(B, f(a, x), h(x));
-
-  thm surj_to_point_surj :
-    Pi(A : U(0), B : U(0), f : A -> A -> B) =>
-      Surjective(A, A -> B, f) -> PointSurj(A, B, f) =
-    lam(A : U(0), B : U(0), f : A -> A -> B, surj : Surjective(A, A -> B, f), h : A -> B) =>
-      dpair(
-        fst(surj(h)),
-        lam(x : A) => eq_cong(A -> B, B, lam(k : A -> B) => k(x), f(fst(surj(h))), h, snd(surj(h))),
-        Sig(a : A) => Pi(x : A) => Eq(B, f(a, x), h(x))
-      );
-
+  let Surjective : Pi(X : U(0), Y : U(0)) => (X -> Y) -> U(0) = lam(X, Y, f) => Pi(y : Y) => Sig(x : X) => Eq(Y, f(x), y);
+  let PointSurj  : Pi(A : U(0), B : U(0)) => (A -> A -> B) -> U(0) =
+    lam(A, B, f) => Pi(h : A -> B) => Sig(a : A) => Pi(x : A) => Eq(B, f(a, x), h(x));
+  thm surj_to_point_surj : Pi(A : U(0), B : U(0), f : A -> A -> B) => Surjective(A, A -> B, f) -> PointSurj(A, B, f) =
+    lam(A, B, f, surj, h) => let s = surj(h) in dpair(fst(s), lam(x) => eq_cong(A -> B, B, lam(k) => k(x), f(fst(s)), h, snd(s)));
   thm lawvere_fixed_point_pointwise :
-    Pi(A : U(0), B : U(0), f : A -> A -> B) =>
-      PointSurj(A, B, f) ->
-      Pi(g : B -> B) => Sig(b : B) => Eq(B, g(b), b) =
-    lam(A : U(0), B : U(0), f : A -> A -> B, psurj : PointSurj(A, B, f), g : B -> B) =>
-      (lam(w : Sig(a : A) => Pi(x : A) => Eq(B, f(a, x), g(f(x, x)))) =>
-        dpair(
-          f(fst(w), fst(w)),
-          eq_sym(B, f(fst(w), fst(w)), g(f(fst(w), fst(w))), snd(w)(fst(w))),
-          Sig(b : B) => Eq(B, g(b), b)
-        ))(psurj(lam(x : A) => g(f(x, x))));
-
+    Pi(A : U(0), B : U(0), f : A -> A -> B) => PointSurj(A, B, f) -> Pi(g : B -> B) => Sig(b : B) => Eq(B, g(b), b) =
+    lam(A, B, f, psurj, g) =>
+      let w = psurj(lam(x) => g(f(x, x))) in
+      dpair(f(fst(w), fst(w)), eq_sym(B, f(fst(w), fst(w)), g(f(fst(w), fst(w))), snd(w)(fst(w))));
   thm lawvere_fixed_point :
-    Pi(A : U(0), B : U(0), f : A -> A -> B) =>
-      Surjective(A, A -> B, f) ->
-      Pi(g : B -> B) => Sig(b : B) => Eq(B, g(b), b) =
-    lam(A : U(0), B : U(0), f : A -> A -> B, surj : Surjective(A, A -> B, f), g : B -> B) =>
-      lawvere_fixed_point_pointwise(A, B, f, surj_to_point_surj(A, B, f, surj), g);
-
-  thm cantor_no_point_surjection :
-    Pi(A : U(0), f : A -> A -> Bool) => Not(PointSurj(A, Bool, f)) =
-    lam(A : U(0), f : A -> A -> Bool, psurj : PointSurj(A, Bool, f)) =>
-      (lam(fp : Sig(b : Bool) => Eq(Bool, bool_neg(b), b)) =>
-        bool_neg_no_fixpoint(fst(fp), snd(fp)))(
-        lawvere_fixed_point_pointwise(A, Bool, f, psurj, bool_neg)
-      );
-
-  thm cantor_no_surjection :
-    Pi(A : U(0), f : A -> A -> Bool) => Not(Surjective(A, A -> Bool, f)) =
-    lam(A : U(0), f : A -> A -> Bool, surj : Surjective(A, A -> Bool, f)) =>
-      (lam(fp : Sig(b : Bool) => Eq(Bool, bool_neg(b), b)) =>
-        bool_neg_no_fixpoint(fst(fp), snd(fp)))(
-        lawvere_fixed_point(A, Bool, f, surj, bool_neg)
-      );
-
-  thm cantor_nat_no_surjection :
-    Pi(f : Nat -> Nat -> Bool) => Not(Surjective(Nat, Nat -> Bool, f)) =
-    lam(f : Nat -> Nat -> Bool) => cantor_no_surjection(Nat, f);
+    Pi(A : U(0), B : U(0), f : A -> A -> B) => Surjective(A, A -> B, f) -> Pi(g : B -> B) => Sig(b : B) => Eq(B, g(b), b) =
+    lam(A, B, f, surj, g) => lawvere_fixed_point_pointwise(A, B, f, surj_to_point_surj(A, B, f, surj), g);
+  thm cantor_no_point_surjection : Pi(A : U(0), f : A -> A -> Bool) => Not(PointSurj(A, Bool, f)) =
+    lam(A, f, psurj) => let fp = lawvere_fixed_point_pointwise(A, Bool, f, psurj, bool_neg) in bool_neg_no_fixpoint(fst(fp), snd(fp));
+  thm cantor_no_surjection : Pi(A : U(0), f : A -> A -> Bool) => Not(Surjective(A, A -> Bool, f)) =
+    lam(A, f, surj) => let fp = lawvere_fixed_point(A, Bool, f, surj, bool_neg) in bool_neg_no_fixpoint(fst(fp), snd(fp));
+  thm cantor_nat_no_surjection : Pi(f : Nat -> Nat -> Bool) => Not(Surjective(Nat, Nat -> Bool, f)) =
+    lam(f) => cantor_no_surjection(Nat, f);
 
   # --- 1.4 Propositional Diagonal & Russell Comprehension Boundary ---
-
   thm prop_not_no_fixpoint : Pi(P : U(0)) => Not(Iff(Not(P), P)) =
-    lam(P : U(0), h : Iff(Not(P), P)) =>
-      (lam(np : Not(P)) => np(fst(h)(np)))(
-        lam(p : P) => snd(h)(p, p)
-      );
-
+    lam(P, h) => let np : Not(P) = lam(p) => snd(h)(p, p) in np(fst(h)(np));
   thm russell_no_naive_comprehension :
-    Pi(A : U(0), mem : A -> A -> U(0)) =>
-      (Pi(P : A -> U(0)) => Sig(r : A) => Pi(x : A) => Iff(mem(r, x), P(x))) -> Empty =
-    lam(A : U(0), mem : A -> A -> U(0), comp : Pi(P : A -> U(0)) => Sig(r : A) => Pi(x : A) => Iff(mem(r, x), P(x))) =>
-      (lam(w : Sig(r : A) => Pi(x : A) => Iff(mem(r, x), Not(mem(x, x)))) =>
-        prop_not_no_fixpoint(
-          mem(fst(w), fst(w)),
-          iff_sym(mem(fst(w), fst(w)), Not(mem(fst(w), fst(w))), snd(w)(fst(w)))
-        ))(comp(lam(x : A) => Not(mem(x, x))));
+    Pi(A : U(0), mem : A -> A -> U(0)) => (Pi(P : A -> U(0)) => Sig(r : A) => Pi(x : A) => Iff(mem(r, x), P(x))) -> Empty =
+    lam(A, mem, comp) =>
+      let w = comp(lam(x) => Not(mem(x, x))) in let m = mem(fst(w), fst(w)) in
+      prop_not_no_fixpoint(m, iff_sym(m, Not(m), snd(w)(fst(w))));
 
-  # --- 1.5 Girard / Russell Flat-Universe Paradox Probes & Universe Stratification ---
-
+  # --- 1.5 Girard/Russell Paradox Probes & Cumulative Universes ---
   probe_paradox girard_flat_u0 : U(0) = U(0);
   probe_paradox girard_flat_u1 : U(1) = U(1);
-  probe_paradox false_bool_eq_refl : Eq(Bool, btrue, bfalse) = refl(Bool, btrue);
+  probe_paradox false_bool_eq_refl : Eq(Bool, btrue, bfalse) = refl;
   probe_paradox empty_inhabited_by_tt : Empty = tt;
-
   thm univ_u0_in_u1 : U(1) = U(0);
   thm univ_u1_in_u2 : U(2) = U(1);
   thm univ_cumul_u0_in_u2 : U(2) = U(0);
 }
 
-
-# ============================================================================
-# PILLAR 2: CONSTRUCTIVE ELEMENTARY TOPOS, PULLBACKS, OMEGA, NNO, LAMBEK & YONEDA
-# ============================================================================
-
 theory FTN_Topos_NNO_Yoneda (stage 1) {
-
-  # --- 2.0 Russian-Doll Cross-Stage Reflection & Lob Arrow-of-Time Barrier ---
-
+  # --- 2.0 Russian-Doll Reflection & Lob Barrier ---
   reflect reflected_lawvere from FTN_Logic_And_Boundary.lawvere_fixed_point;
-  reflect reflected_cantor from FTN_Logic_And_Boundary.cantor_no_surjection;
+  reflect reflected_cantor  from FTN_Logic_And_Boundary.cantor_no_surjection;
   probe_lob lob_same_stage_blocked from FTN_Topos_NNO_Yoneda.reflected_lawvere;
 
   # --- 2.1 Small Categories in `U(1)` & Terminal Object Unique Up To Unique Iso ---
-
   let SmallCat : U(1) =
-    Sig(Obj : U(0)) =>
-    Sig(Hom : Obj -> Obj -> U(0)) =>
-    Sig(id : Pi(A : Obj) => Hom(A, A)) =>
+    Sig(Obj : U(0)) => Sig(Hom : Obj -> Obj -> U(0)) => Sig(id : Pi(A : Obj) => Hom(A, A)) =>
     Sig(comp : Pi(A : Obj, B : Obj, C : Obj) => Hom(B, C) -> Hom(A, B) -> Hom(A, C)) =>
     Sig(id_l : Pi(A : Obj, B : Obj, f : Hom(A, B)) => Eq(Hom(A, B), comp(A, B, B, id(B), f), f)) =>
     Sig(id_r : Pi(A : Obj, B : Obj, f : Hom(A, B)) => Eq(Hom(A, B), comp(A, A, B, f, id(A)), f)) =>
     Pi(A : Obj, B : Obj, C : Obj, D : Obj, h : Hom(C, D), g : Hom(B, C), f : Hom(A, B)) =>
       Eq(Hom(A, D), comp(A, B, D, comp(B, C, D, h, g), f), comp(A, C, D, h, comp(A, B, C, g, f)));
-
-  let CatObj : SmallCat -> U(0) =
-    lam(C : SmallCat) => fst(C);
-
-  let CatHom : Pi(C : SmallCat) => CatObj(C) -> CatObj(C) -> U(0) =
-    lam(C : SmallCat) => fst(snd(C));
-
-  let CatId : Pi(C : SmallCat, A : CatObj(C)) => CatHom(C, A, A) =
-    lam(C : SmallCat) => fst(snd(snd(C)));
-
+  let CatObj  : SmallCat -> U(0) = lam(C) => fst(C);
+  let CatHom  : Pi(C : SmallCat) => CatObj(C) -> CatObj(C) -> U(0) = lam(C) => fst(snd(C));
+  let CatId   : Pi(C : SmallCat, A : CatObj(C)) => CatHom(C, A, A) = lam(C) => fst(snd(snd(C)));
   let CatComp : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), D : CatObj(C)) =>
-    CatHom(C, B, D) -> CatHom(C, A, B) -> CatHom(C, A, D) =
-    lam(C : SmallCat) => fst(snd(snd(snd(C))));
-
-  let CatIdL : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), f : CatHom(C, A, B)) =>
-    Eq(CatHom(C, A, B), CatComp(C, A, B, B, CatId(C, B), f), f) =
-    lam(C : SmallCat) => fst(snd(snd(snd(snd(C)))));
-
-  let CatIdR : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), f : CatHom(C, A, B)) =>
-    Eq(CatHom(C, A, B), CatComp(C, A, A, B, f, CatId(C, A)), f) =
-    lam(C : SmallCat) => fst(snd(snd(snd(snd(snd(C))))));
-
+    CatHom(C, B, D) -> CatHom(C, A, B) -> CatHom(C, A, D) = lam(C) => fst(snd(snd(snd(C))));
+  let CatIdL  : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), f : CatHom(C, A, B)) =>
+    Eq(CatHom(C, A, B), CatComp(C, A, B, B, CatId(C, B), f), f) = lam(C) => fst(snd(snd(snd(snd(C)))));
+  let CatIdR  : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), f : CatHom(C, A, B)) =>
+    Eq(CatHom(C, A, B), CatComp(C, A, A, B, f, CatId(C, A)), f) = lam(C) => fst(snd(snd(snd(snd(snd(C))))));
   let CatAssoc : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), D : CatObj(C), E : CatObj(C),
     h : CatHom(C, D, E), g : CatHom(C, B, D), f : CatHom(C, A, B)) =>
-    Eq(CatHom(C, A, E),
-      CatComp(C, A, B, E, CatComp(C, B, D, E, h, g), f),
-      CatComp(C, A, D, E, h, CatComp(C, A, B, D, g, f))) =
-    lam(C : SmallCat) => snd(snd(snd(snd(snd(snd(C))))));
-
+    Eq(CatHom(C, A, E), CatComp(C, A, B, E, CatComp(C, B, D, E, h, g), f), CatComp(C, A, D, E, h, CatComp(C, A, B, D, g, f))) =
+    lam(C) => snd(snd(snd(snd(snd(snd(C))))));
   let Iso : Pi(C : SmallCat) => CatObj(C) -> CatObj(C) -> U(0) =
-    lam(C : SmallCat, A : CatObj(C), B : CatObj(C)) =>
-      Sig(to : CatHom(C, A, B)) =>
-      Sig(from : CatHom(C, B, A)) =>
-      Pair(
-        Eq(CatHom(C, A, A), CatComp(C, A, B, A, from, to), CatId(C, A)),
-        Eq(CatHom(C, B, B), CatComp(C, B, A, B, to, from), CatId(C, B))
-      );
-
+    lam(C, A, B) => Sig(to : CatHom(C, A, B)) => Sig(from : CatHom(C, B, A)) =>
+      Pair(Eq(CatHom(C, A, A), CatComp(C, A, B, A, from, to), CatId(C, A)),
+           Eq(CatHom(C, B, B), CatComp(C, B, A, B, to, from), CatId(C, B)));
   let IsTerminal : Pi(C : SmallCat) => CatObj(C) -> U(0) =
-    lam(C : SmallCat, T : CatObj(C)) =>
-      Sig(bang : Pi(X : CatObj(C)) => CatHom(C, X, T)) =>
+    lam(C, T) => Sig(bang : Pi(X : CatObj(C)) => CatHom(C, X, T)) =>
       Pi(X : CatObj(C), f : CatHom(C, X, T)) => Eq(CatHom(C, X, T), f, bang(X));
 
   thm terminal_iso_unique :
-    Pi(C : SmallCat, T1 : CatObj(C), T2 : CatObj(C),
-       h1 : IsTerminal(C, T1), h2 : IsTerminal(C, T2)) =>
-      Sig(iso : Iso(C, T1, T2)) =>
-      Pi(other : Iso(C, T1, T2)) =>
-        Pair(
-          Eq(CatHom(C, T1, T2), fst(other), fst(iso)),
-          Eq(CatHom(C, T2, T1), fst(snd(other)), fst(snd(iso)))
-        ) =
-    lam(C : SmallCat, T1 : CatObj(C), T2 : CatObj(C),
-        h1 : IsTerminal(C, T1), h2 : IsTerminal(C, T2)) =>
-      dpair(
-        dpair(
-          fst(h2)(T1),
-          dpair(
-            fst(h1)(T2),
-            dpair(
-              eq_trans(
-                CatHom(C, T1, T1),
-                CatComp(C, T1, T2, T1, fst(h1)(T2), fst(h2)(T1)),
-                fst(h1)(T1),
-                CatId(C, T1),
-                snd(h1)(T1, CatComp(C, T1, T2, T1, fst(h1)(T2), fst(h2)(T1))),
-                eq_sym(CatHom(C, T1, T1), CatId(C, T1), fst(h1)(T1), snd(h1)(T1, CatId(C, T1)))
-              ),
-              eq_trans(
-                CatHom(C, T2, T2),
-                CatComp(C, T2, T1, T2, fst(h2)(T1), fst(h1)(T2)),
-                fst(h2)(T2),
-                CatId(C, T2),
-                snd(h2)(T2, CatComp(C, T2, T1, T2, fst(h2)(T1), fst(h1)(T2))),
-                eq_sym(CatHom(C, T2, T2), CatId(C, T2), fst(h2)(T2), snd(h2)(T2, CatId(C, T2)))
-              ),
-              Pair(
-                Eq(CatHom(C, T1, T1), CatComp(C, T1, T2, T1, fst(h1)(T2), fst(h2)(T1)), CatId(C, T1)),
-                Eq(CatHom(C, T2, T2), CatComp(C, T2, T1, T2, fst(h2)(T1), fst(h1)(T2)), CatId(C, T2))
-              )
-            ),
-            Sig(from : CatHom(C, T2, T1)) =>
-              Pair(
-                Eq(CatHom(C, T1, T1), CatComp(C, T1, T2, T1, from, fst(h2)(T1)), CatId(C, T1)),
-                Eq(CatHom(C, T2, T2), CatComp(C, T2, T1, T2, fst(h2)(T1), from), CatId(C, T2))
-              )
-          ),
-          Iso(C, T1, T2)
-        ),
-        lam(other : Iso(C, T1, T2)) =>
-          dpair(
-            snd(h2)(T1, fst(other)),
-            snd(h1)(T2, fst(snd(other))),
-            Pair(
-              Eq(CatHom(C, T1, T2), fst(other), fst(h2)(T1)),
-              Eq(CatHom(C, T2, T1), fst(snd(other)), fst(h1)(T2))
-            )
-          ),
-        Sig(iso : Iso(C, T1, T2)) =>
-          Pi(other : Iso(C, T1, T2)) =>
-            Pair(
-              Eq(CatHom(C, T1, T2), fst(other), fst(iso)),
-              Eq(CatHom(C, T2, T1), fst(snd(other)), fst(snd(iso)))
-            )
-      );
+    Pi(C : SmallCat, T1 : CatObj(C), T2 : CatObj(C), h1 : IsTerminal(C, T1), h2 : IsTerminal(C, T2)) =>
+      Sig(iso : Iso(C, T1, T2)) => Pi(other : Iso(C, T1, T2)) =>
+        Pair(Eq(CatHom(C, T1, T2), fst(other), fst(iso)), Eq(CatHom(C, T2, T1), fst(snd(other)), fst(snd(iso)))) =
+    lam(C, T1, T2, h1, h2) =>
+      let f = fst(h2)(T1) in let g = fst(h1)(T2) in
+      dpair(dpair(f, dpair(g, dpair(
+        eq_trans(CatHom(C, T1, T1), CatComp(C, T1, T2, T1, g, f), fst(h1)(T1), CatId(C, T1),
+          snd(h1)(T1, CatComp(C, T1, T2, T1, g, f)), eq_sym(CatHom(C, T1, T1), CatId(C, T1), fst(h1)(T1), snd(h1)(T1, CatId(C, T1)))),
+        eq_trans(CatHom(C, T2, T2), CatComp(C, T2, T1, T2, f, g), fst(h2)(T2), CatId(C, T2),
+          snd(h2)(T2, CatComp(C, T2, T1, T2, f, g)), eq_sym(CatHom(C, T2, T2), CatId(C, T2), fst(h2)(T2), snd(h2)(T2, CatId(C, T2))))))),
+        lam(other) => dpair(snd(h2)(T1, fst(other)), snd(h1)(T2, fst(snd(other)))));
 
-  # --- 2.2 Constructive Pullbacks, `true : Unit -> Bool` Square & Subobject Classifier `Omega = U(0)` ---
-
+  # --- 2.2 Constructive Pullbacks, Boolean Classifier & Subobject Classifier `Omega = U(0)` ---
   let PullbackObj : Pi(A : U(0), B : U(0), D : U(0)) => (A -> D) -> (B -> D) -> U(0) =
-    lam(A : U(0), B : U(0), D : U(0), f : A -> D, g : B -> D) =>
-      Sig(a : A, b : B) => Eq(D, f(a), g(b));
-
+    lam(A, B, D, f, g) => Sig(a : A, b : B) => Eq(D, f(a), g(b));
   thm pullback_universal :
     Pi(A : U(0), B : U(0), D : U(0), f : A -> D, g : B -> D,
-       X : U(0), u : X -> A, v : X -> B,
-       h : Pi(x : X) => Eq(D, f(u(x)), g(v(x)))) =>
+       X : U(0), u : X -> A, v : X -> B, h : Pi(x : X) => Eq(D, f(u(x)), g(v(x)))) =>
       Sig(med : X -> PullbackObj(A, B, D, f, g)) =>
-        Pair(
-          Pi(x : X) => Eq(A, fst(med(x)), u(x)),
-          Pair(
-            Pi(x : X) => Eq(B, fst(snd(med(x))), v(x)),
-            Pi(m : X -> PullbackObj(A, B, D, f, g)) =>
-              (Pi(x : X) => Eq(A, fst(m(x)), u(x))) ->
-              (Pi(x : X) => Eq(B, fst(snd(m(x))), v(x))) ->
-              Pi(x : X) =>
-                Pair(
-                  Eq(A, fst(m(x)), fst(med(x))),
-                  Eq(B, fst(snd(m(x))), fst(snd(med(x))))
-                )
-          )
-        ) =
-    lam(A : U(0), B : U(0), D : U(0), f : A -> D, g : B -> D,
-        X : U(0), u : X -> A, v : X -> B,
-        h : Pi(x : X) => Eq(D, f(u(x)), g(v(x)))) =>
-      dpair(
-        lam(x : X) =>
-          dpair(
-            u(x),
-            dpair(v(x), h(x), Sig(b : B) => Eq(D, f(u(x)), g(b))),
-            PullbackObj(A, B, D, f, g)
-          ),
-        dpair(
-          lam(x : X) => refl(A, u(x)),
-          dpair(
-            lam(x : X) => refl(B, v(x)),
-            lam(m : X -> PullbackObj(A, B, D, f, g),
-                hu : Pi(x : X) => Eq(A, fst(m(x)), u(x)),
-                hv : Pi(x : X) => Eq(B, fst(snd(m(x))), v(x)),
-                x : X) =>
-              dpair(
-                hu(x),
-                hv(x),
-                Pair(Eq(A, fst(m(x)), u(x)), Eq(B, fst(snd(m(x))), v(x)))
-              ),
-            Pair(
-              Pi(x : X) => Eq(B, v(x), v(x)),
-              Pi(m : X -> PullbackObj(A, B, D, f, g)) =>
-                (Pi(x : X) => Eq(A, fst(m(x)), u(x))) ->
-                (Pi(x : X) => Eq(B, fst(snd(m(x))), v(x))) ->
-                Pi(x : X) =>
-                  Pair(Eq(A, fst(m(x)), u(x)), Eq(B, fst(snd(m(x))), v(x)))
-            )
-          ),
-          Pair(
-            Pi(x : X) => Eq(A, u(x), u(x)),
-            Pair(
-              Pi(x : X) => Eq(B, v(x), v(x)),
-              Pi(m : X -> PullbackObj(A, B, D, f, g)) =>
-                (Pi(x : X) => Eq(A, fst(m(x)), u(x))) ->
-                (Pi(x : X) => Eq(B, fst(snd(m(x))), v(x))) ->
-                Pi(x : X) =>
-                  Pair(Eq(A, fst(m(x)), u(x)), Eq(B, fst(snd(m(x))), v(x)))
-            )
-          )
-        ),
-        Sig(med : X -> PullbackObj(A, B, D, f, g)) =>
-          Pair(
-            Pi(x : X) => Eq(A, fst(med(x)), u(x)),
-            Pair(
-              Pi(x : X) => Eq(B, fst(snd(med(x))), v(x)),
-              Pi(m : X -> PullbackObj(A, B, D, f, g)) =>
-                (Pi(x : X) => Eq(A, fst(m(x)), u(x))) ->
-                (Pi(x : X) => Eq(B, fst(snd(m(x))), v(x))) ->
-                Pi(x : X) =>
-                  Pair(
-                    Eq(A, fst(m(x)), fst(med(x))),
-                    Eq(B, fst(snd(m(x))), fst(snd(med(x))))
-                  )
-            )
-          )
-      );
+        Pair(Pi(x : X) => Eq(A, fst(med(x)), u(x)),
+        Pair(Pi(x : X) => Eq(B, fst(snd(med(x))), v(x)),
+             Pi(m : X -> PullbackObj(A, B, D, f, g)) =>
+               (Pi(x : X) => Eq(A, fst(m(x)), u(x))) -> (Pi(x : X) => Eq(B, fst(snd(m(x))), v(x))) ->
+               Pi(x : X) => Pair(Eq(A, fst(m(x)), fst(med(x))), Eq(B, fst(snd(m(x))), fst(snd(med(x))))))) =
+    lam(A, B, D, f, g, X, u, v, h) =>
+      dpair(lam(x) => dpair(u(x), dpair(v(x), h(x))),
+        dpair(lam(x) => refl, dpair(lam(x) => refl, lam(m, hu, hv, x) => dpair(hu(x), hv(x)))));
 
-  let true_arrow : Unit -> Bool =
-    lam(_ : Unit) => btrue;
+  let true_arrow : Unit -> Bool = lam(_) => btrue;
+  let bang_unit  : Pi(A : U(0)) => A -> Unit = lam(A, _) => tt;
+  let SubBool    : Pi(B : U(0)) => (B -> Bool) -> U(0) = lam(B, chi) => Sig(b : B) => Eq(Bool, chi(b), btrue);
+  let SubMed     : Pi(B : U(0), S : U(0), pr : S -> B, X : U(0)) => (X -> B) -> (X -> Unit) -> U(0) =
+    lam(B, S, pr, X, u, v) => Sig(med : X -> S) =>
+      Pair(Pi(x : X) => Eq(B, pr(med(x)), u(x)),
+      Pair(Pi(x : X) => Eq(Unit, bang_unit(S, med(x)), v(x)),
+           Pi(m : X -> S) => (Pi(x : X) => Eq(B, pr(m(x)), u(x))) -> Pi(x : X) => Eq(B, pr(m(x)), pr(med(x)))));
 
-  let bang_unit : Pi(A : U(0)) => A -> Unit =
-    lam(A : U(0), _ : A) => tt;
-
-  let SubBool : Pi(B : U(0)) => (B -> Bool) -> U(0) =
-    lam(B : U(0), chi : B -> Bool) =>
-      Sig(b : B) => Eq(Bool, chi(b), btrue);
-
-  # Pullback square witness for `true : Unit -> Bool` classifying any `chi : B -> Bool`:
-  #   SubBool(B, chi) ---bang_unit---> Unit
-  #          |                          |
-  #         fst                     true_arrow
-  #          v                          v
-  #          B ----------chi---------> Bool
   thm true_bool_pullback_square :
     Pi(B : U(0), chi : B -> Bool) =>
-      Pair(
-        Pi(s : SubBool(B, chi)) =>
-          Eq(Bool, chi(fst(s)), true_arrow(bang_unit(SubBool(B, chi), s))),
-        Pi(X : U(0), u : X -> B, v : X -> Unit,
-           comm : Pi(x : X) => Eq(Bool, chi(u(x)), true_arrow(v(x)))) =>
-          Sig(med : X -> SubBool(B, chi)) =>
-            Pair(
-              Pi(x : X) => Eq(B, fst(med(x)), u(x)),
-              Pair(
-                Pi(x : X) => Eq(Unit, bang_unit(SubBool(B, chi), med(x)), v(x)),
-                Pi(m : X -> SubBool(B, chi)) =>
-                  (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                  Pi(x : X) => Eq(B, fst(m(x)), fst(med(x)))
-              )
-            )
-      ) =
-    lam(B : U(0), chi : B -> Bool) =>
-      dpair(
-        lam(s : SubBool(B, chi)) => snd(s),
-        lam(X : U(0), u : X -> B, v : X -> Unit,
-            comm : Pi(x : X) => Eq(Bool, chi(u(x)), true_arrow(v(x)))) =>
-          dpair(
-            lam(x : X) => dpair(u(x), comm(x), SubBool(B, chi)),
-            dpair(
-              lam(x : X) => refl(B, u(x)),
-              dpair(
-                lam(x : X) => unit_eq(tt, v(x)),
-                lam(m : X -> SubBool(B, chi), hu : Pi(x : X) => Eq(B, fst(m(x)), u(x)), x : X) => hu(x),
-                Pair(
-                  Pi(x : X) => Eq(Unit, tt, v(x)),
-                  Pi(m : X -> SubBool(B, chi)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), u(x))
-                )
-              ),
-              Pair(
-                Pi(x : X) => Eq(B, u(x), u(x)),
-                Pair(
-                  Pi(x : X) => Eq(Unit, tt, v(x)),
-                  Pi(m : X -> SubBool(B, chi)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), u(x))
-                )
-              )
-            ),
-            Sig(med : X -> SubBool(B, chi)) =>
-              Pair(
-                Pi(x : X) => Eq(B, fst(med(x)), u(x)),
-                Pair(
-                  Pi(x : X) => Eq(Unit, bang_unit(SubBool(B, chi), med(x)), v(x)),
-                  Pi(m : X -> SubBool(B, chi)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), fst(med(x)))
-                )
-              )
-          ),
-        Pair(
-          Pi(s : SubBool(B, chi)) =>
-            Eq(Bool, chi(fst(s)), true_arrow(bang_unit(SubBool(B, chi), s))),
-          Pi(X : U(0), u : X -> B, v : X -> Unit,
-             comm : Pi(x : X) => Eq(Bool, chi(u(x)), true_arrow(v(x)))) =>
-            Sig(med : X -> SubBool(B, chi)) =>
-              Pair(
-                Pi(x : X) => Eq(B, fst(med(x)), u(x)),
-                Pair(
-                  Pi(x : X) => Eq(Unit, bang_unit(SubBool(B, chi), med(x)), v(x)),
-                  Pi(m : X -> SubBool(B, chi)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), fst(med(x)))
-                )
-              )
-        )
-      );
+      Pair(Pi(s : SubBool(B, chi)) => Eq(Bool, chi(fst(s)), true_arrow(bang_unit(SubBool(B, chi), s))),
+           Pi(X : U(0), u : X -> B, v : X -> Unit, comm : Pi(x : X) => Eq(Bool, chi(u(x)), true_arrow(v(x)))) =>
+             SubMed(B, SubBool(B, chi), lam(s : SubBool(B, chi)) => fst(s), X, u, v)) =
+    lam(B, chi) => dpair(lam(s) => snd(s), lam(X, u, v, comm) =>
+      dpair(lam(x) => dpair(u(x), comm(x)), dpair(lam(x) => refl, dpair(lam(x) => unit_eq(tt, v(x)), lam(m, hu, x) => hu(x)))));
 
-  # Canonical subobject `true_arrow : Unit -> Bool` classified by `id_Bool : Bool -> Bool`:
-  thm true_point_classified_by_id :
-    Iff(SubBool(Bool, lam(b : Bool) => b), Unit) =
-    dpair(
-      lam(_ : SubBool(Bool, lam(b : Bool) => b)) => tt,
-      lam(_ : Unit) => dpair(btrue, refl(Bool, btrue), SubBool(Bool, lam(b : Bool) => b)),
-      Pair(SubBool(Bool, lam(b : Bool) => b) -> Unit, Unit -> SubBool(Bool, lam(b : Bool) => b))
-    );
+  thm true_point_classified_by_id : Iff(SubBool(Bool, lam(b : Bool) => b), Unit) =
+    dpair(lam(_) => tt, lam(_) => dpair(btrue, refl));
 
-  # Constructive Subobject Classifier `Omega = U(0)` with `omega_true : Unit -> Omega`:
   let Omega : U(1) = U(0);
-
-  let omega_true : Unit -> Omega =
-    lam(_ : Unit) => Unit;
-
-  let Sub : Pi(B : U(0)) => (B -> Omega) -> U(0) =
-    lam(B : U(0), P : B -> Omega) =>
-      Sig(b : B) => P(b);
+  let omega_true : Unit -> Omega = lam(_) => Unit;
+  let Sub : Pi(B : U(0)) => (B -> Omega) -> U(0) = lam(B, P) => Sig(b : B) => P(b);
 
   thm omega_subobject_classifier_pullback :
     Pi(B : U(0), P : B -> Omega) =>
-      Pair(
-        Pi(s : Sub(B, P)) => Iff(P(fst(s)), omega_true(bang_unit(Sub(B, P), s))),
-        Pi(X : U(0), u : X -> B, v : X -> Unit,
-           comm : Pi(x : X) => omega_true(v(x)) -> P(u(x))) =>
-          Sig(med : X -> Sub(B, P)) =>
-            Pair(
-              Pi(x : X) => Eq(B, fst(med(x)), u(x)),
-              Pair(
-                Pi(x : X) => Eq(Unit, bang_unit(Sub(B, P), med(x)), v(x)),
-                Pi(m : X -> Sub(B, P)) =>
-                  (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                  Pi(x : X) => Eq(B, fst(m(x)), fst(med(x)))
-              )
-            )
-      ) =
-    lam(B : U(0), P : B -> Omega) =>
-      dpair(
-        lam(s : Sub(B, P)) =>
-          dpair(
-            lam(_ : P(fst(s))) => tt,
-            lam(_ : Unit) => snd(s),
-            Pair(P(fst(s)) -> Unit, Unit -> P(fst(s)))
-          ),
-        lam(X : U(0), u : X -> B, v : X -> Unit,
-            comm : Pi(x : X) => omega_true(v(x)) -> P(u(x))) =>
-          dpair(
-            lam(x : X) => dpair(u(x), comm(x, tt), Sub(B, P)),
-            dpair(
-              lam(x : X) => refl(B, u(x)),
-              dpair(
-                lam(x : X) => unit_eq(tt, v(x)),
-                lam(m : X -> Sub(B, P), hu : Pi(x : X) => Eq(B, fst(m(x)), u(x)), x : X) => hu(x),
-                Pair(
-                  Pi(x : X) => Eq(Unit, tt, v(x)),
-                  Pi(m : X -> Sub(B, P)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), u(x))
-                )
-              ),
-              Pair(
-                Pi(x : X) => Eq(B, u(x), u(x)),
-                Pair(
-                  Pi(x : X) => Eq(Unit, tt, v(x)),
-                  Pi(m : X -> Sub(B, P)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), u(x))
-                )
-              )
-            ),
-            Sig(med : X -> Sub(B, P)) =>
-              Pair(
-                Pi(x : X) => Eq(B, fst(med(x)), u(x)),
-                Pair(
-                  Pi(x : X) => Eq(Unit, bang_unit(Sub(B, P), med(x)), v(x)),
-                  Pi(m : X -> Sub(B, P)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), fst(med(x)))
-                )
-              )
-          ),
-        Pair(
-          Pi(s : Sub(B, P)) => Iff(P(fst(s)), omega_true(bang_unit(Sub(B, P), s))),
-          Pi(X : U(0), u : X -> B, v : X -> Unit,
-             comm : Pi(x : X) => omega_true(v(x)) -> P(u(x))) =>
-            Sig(med : X -> Sub(B, P)) =>
-              Pair(
-                Pi(x : X) => Eq(B, fst(med(x)), u(x)),
-                Pair(
-                  Pi(x : X) => Eq(Unit, bang_unit(Sub(B, P), med(x)), v(x)),
-                  Pi(m : X -> Sub(B, P)) =>
-                    (Pi(x : X) => Eq(B, fst(m(x)), u(x))) ->
-                    Pi(x : X) => Eq(B, fst(m(x)), fst(med(x)))
-                )
-              )
-        )
-      );
+      Pair(Pi(s : Sub(B, P)) => Iff(P(fst(s)), omega_true(bang_unit(Sub(B, P), s))),
+           Pi(X : U(0), u : X -> B, v : X -> Unit, comm : Pi(x : X) => omega_true(v(x)) -> P(u(x))) =>
+             SubMed(B, Sub(B, P), lam(s : Sub(B, P)) => fst(s), X, u, v)) =
+    lam(B, P) => dpair(lam(s) => dpair(lam(_) => tt, lam(_) => snd(s)), lam(X, u, v, comm) =>
+      dpair(lam(x) => dpair(u(x), comm(x, tt)), dpair(lam(x) => refl, dpair(lam(x) => unit_eq(tt, v(x)), lam(m, hu, x) => hu(x)))));
 
   thm omega_classifier_unique_iff :
-    Pi(B : U(0), P : B -> Omega, Q : B -> Omega) =>
-      (Pi(b : B) => Iff(P(b), Q(b))) ->
-      Iff(Sub(B, P), Sub(B, Q)) =
-    lam(B : U(0), P : B -> Omega, Q : B -> Omega, eqv : Pi(b : B) => Iff(P(b), Q(b))) =>
-      dpair(
-        lam(s : Sub(B, P)) => dpair(fst(s), fst(eqv(fst(s)))(snd(s)), Sub(B, Q)),
-        lam(s : Sub(B, Q)) => dpair(fst(s), snd(eqv(fst(s)))(snd(s)), Sub(B, P)),
-        Pair(Sub(B, P) -> Sub(B, Q), Sub(B, Q) -> Sub(B, P))
-      );
+    Pi(B : U(0), P : B -> Omega, Q : B -> Omega) => (Pi(b : B) => Iff(P(b), Q(b))) -> Iff(Sub(B, P), Sub(B, Q)) =
+    lam(B, P, Q, eqv) => dpair(lam(s) => dpair(fst(s), fst(eqv(fst(s)))(snd(s))), lam(s) => dpair(fst(s), snd(eqv(fst(s)))(snd(s))));
 
   # --- 2.3 Natural Numbers Object (NNO) & Constructive Lambek's Lemma (`1 + Nat ~= Nat`) ---
-
-  let nno_rec : Pi(X : U(0)) => X -> (X -> X) -> Nat -> X =
-    lam(X : U(0), z : X, s : X -> X, n : Nat) =>
-      nat_ind(lam(_ : Nat) => X, n, z, lam(_ : Nat, ih : X) => s(ih));
-
+  let nno_rec : Pi(X : U(0)) => X -> (X -> X) -> Nat -> X = lam(X, z, s, n) => nat_ind(lam(_) => X, n, z, lam(_, ih) => s(ih));
   thm nno_universal :
-    Pi(X : U(0), z : X, s : X -> X) =>
-      Sig(rec : Nat -> X) =>
-        Pair(
-          Eq(X, rec(zero), z),
-          Pair(
-            Pi(n : Nat) => Eq(X, rec(succ(n)), s(rec(n))),
-            Pi(h : Nat -> X) =>
-              Eq(X, h(zero), z) ->
-              (Pi(n : Nat) => Eq(X, h(succ(n)), s(h(n)))) ->
-              Pi(n : Nat) => Eq(X, h(n), rec(n))
-          )
-        ) =
-    lam(X : U(0), z : X, s : X -> X) =>
-      dpair(
-        nno_rec(X, z, s),
-        dpair(
-          refl(X, z),
-          dpair(
-            lam(n : Nat) => refl(X, s(nno_rec(X, z, s, n))),
-            lam(h : Nat -> X, hz : Eq(X, h(zero), z), hs : Pi(n : Nat) => Eq(X, h(succ(n)), s(h(n))), n : Nat) =>
-              nat_ind(
-                lam(k : Nat) => Eq(X, h(k), nno_rec(X, z, s, k)),
-                n,
-                hz,
-                lam(k : Nat, ih : Eq(X, h(k), nno_rec(X, z, s, k))) =>
-                  eq_trans(
-                    X,
-                    h(succ(k)),
-                    s(h(k)),
-                    s(nno_rec(X, z, s, k)),
-                    hs(k),
-                    eq_cong(X, X, s, h(k), nno_rec(X, z, s, k), ih)
-                  )
-              ),
-            Pair(
-              Pi(n : Nat) => Eq(X, nno_rec(X, z, s, succ(n)), s(nno_rec(X, z, s, n))),
-              Pi(h : Nat -> X) =>
-                Eq(X, h(zero), z) ->
-                (Pi(n : Nat) => Eq(X, h(succ(n)), s(h(n)))) ->
-                Pi(n : Nat) => Eq(X, h(n), nno_rec(X, z, s, n))
-            )
-          ),
-          Pair(
-            Eq(X, nno_rec(X, z, s, zero), z),
-            Pair(
-              Pi(n : Nat) => Eq(X, nno_rec(X, z, s, succ(n)), s(nno_rec(X, z, s, n))),
-              Pi(h : Nat -> X) =>
-                Eq(X, h(zero), z) ->
-                (Pi(n : Nat) => Eq(X, h(succ(n)), s(h(n)))) ->
-                Pi(n : Nat) => Eq(X, h(n), nno_rec(X, z, s, n))
-            )
-          )
-        ),
-        Sig(rec : Nat -> X) =>
-          Pair(
-            Eq(X, rec(zero), z),
-            Pair(
-              Pi(n : Nat) => Eq(X, rec(succ(n)), s(rec(n))),
-              Pi(h : Nat -> X) =>
-                Eq(X, h(zero), z) ->
-                (Pi(n : Nat) => Eq(X, h(succ(n)), s(h(n)))) ->
-                Pi(n : Nat) => Eq(X, h(n), rec(n))
-            )
-          )
-      );
+    Pi(X : U(0), z : X, s : X -> X) => Sig(rec : Nat -> X) =>
+      Pair(Eq(X, rec(zero), z),
+      Pair(Pi(n : Nat) => Eq(X, rec(succ(n)), s(rec(n))),
+           Pi(h : Nat -> X) => Eq(X, h(zero), z) -> (Pi(n : Nat) => Eq(X, h(succ(n)), s(h(n)))) -> Pi(n : Nat) => Eq(X, h(n), rec(n)))) =
+    lam(X, z, s) => dpair(nno_rec(X, z, s), dpair(refl, dpair(lam(n) => refl,
+      lam(h, hz, hs, n) => nat_ind(lam(k) => Eq(X, h(k), nno_rec(X, z, s, k)), n, hz,
+        lam(k, ih) => eq_trans(X, h(succ(k)), s(h(k)), s(nno_rec(X, z, s, k)), hs(k), eq_cong(X, X, s, h(k), nno_rec(X, z, s, k), ih))))));
 
-  let lambek_to : Sum(Unit, Nat) -> Nat =
-    lam(s : Sum(Unit, Nat)) =>
-      sum_ind(
-        lam(_ : Sum(Unit, Nat)) => Nat,
-        s,
-        lam(_ : Unit) => zero,
-        lam(n : Nat) => succ(n)
-      );
-
-  let lambek_from : Nat -> Sum(Unit, Nat) =
-    lam(n : Nat) =>
-      nat_ind(
-        lam(_ : Nat) => Sum(Unit, Nat),
-        n,
-        inl(tt, Sum(Unit, Nat)),
-        lam(k : Nat, _ : Sum(Unit, Nat)) => inr(k, Sum(Unit, Nat))
-      );
-
+  let lambek_to   : Sum(Unit, Nat) -> Nat = lam(s) => sum_ind(lam(_) => Nat, s, lam(_) => zero, lam(n) => succ(n));
+  let lambek_from : Nat -> Sum(Unit, Nat) = lam(n) => nat_ind(lam(_) => Sum(Unit, Nat), n, inl(tt), lam(k, _) => inr(k));
   thm lambek_to_from : Pi(n : Nat) => Eq(Nat, lambek_to(lambek_from(n)), n) =
-    lam(n : Nat) =>
-      nat_ind(
-        lam(k : Nat) => Eq(Nat, lambek_to(lambek_from(k)), k),
-        n,
-        refl(Nat, zero),
-        lam(k : Nat, _ : Eq(Nat, lambek_to(lambek_from(k)), k)) => refl(Nat, succ(k))
-      );
-
+    lam(n) => nat_ind(lam(k) => Eq(Nat, lambek_to(lambek_from(k)), k), n, refl, lam(k, _) => refl);
   thm lambek_from_to : Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), lambek_from(lambek_to(s)), s) =
-    lam(s : Sum(Unit, Nat)) =>
-      sum_ind(
-        lam(x : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), lambek_from(lambek_to(x)), x),
-        s,
-        lam(u : Unit) =>
-          eq_cong(
-            Unit,
-            Sum(Unit, Nat),
-            lam(w : Unit) => inl(w, Sum(Unit, Nat)),
-            tt,
-            u,
-            unit_eq(tt, u)
-          ),
-        lam(n : Nat) => refl(Sum(Unit, Nat), inr(n, Sum(Unit, Nat)))
-      );
-
+    lam(s) => sum_ind(lam(x) => Eq(Sum(Unit, Nat), lambek_from(lambek_to(x)), x), s,
+      lam(u) => eq_cong(Unit, Sum(Unit, Nat), lam(w) => inl(w), tt, u, unit_eq(tt, u)), lam(n) => refl);
   thm lambek_nat_iso :
-    Sig(to : Sum(Unit, Nat) -> Nat) =>
-    Sig(from : Nat -> Sum(Unit, Nat)) =>
-      Pair(
-        Pi(n : Nat) => Eq(Nat, to(from(n)), n),
-        Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), from(to(s)), s)
-      ) =
-    dpair(
-      lambek_to,
-      dpair(
-        lambek_from,
-        dpair(
-          lambek_to_from,
-          lambek_from_to,
-          Pair(
-            Pi(n : Nat) => Eq(Nat, lambek_to(lambek_from(n)), n),
-            Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), lambek_from(lambek_to(s)), s)
-          )
-        ),
-        Sig(from : Nat -> Sum(Unit, Nat)) =>
-          Pair(
-            Pi(n : Nat) => Eq(Nat, lambek_to(from(n)), n),
-            Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), from(lambek_to(s)), s)
-          )
-      ),
-      Sig(to : Sum(Unit, Nat) -> Nat) =>
-      Sig(from : Nat -> Sum(Unit, Nat)) =>
-        Pair(
-          Pi(n : Nat) => Eq(Nat, to(from(n)), n),
-          Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), from(to(s)), s)
-        )
-    );
+    Sig(to : Sum(Unit, Nat) -> Nat) => Sig(from : Nat -> Sum(Unit, Nat)) =>
+      Pair(Pi(n : Nat) => Eq(Nat, to(from(n)), n), Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), from(to(s)), s)) =
+    dpair(lambek_to, dpair(lambek_from, dpair(lambek_to_from, lambek_from_to)));
 
-  # --- 2.4 Yoneda Lemma (`NatTrans(Hom(A, -), F) <-> F(A)`) & Full-and-Faithful Yoneda Embedding ---
-
-  let CovFunctor : SmallCat -> U(1) =
-    lam(C : SmallCat) =>
-      Sig(ObjM : CatObj(C) -> U(0)) =>
-      Sig(MapM : Pi(X : CatObj(C), Y : CatObj(C)) => CatHom(C, X, Y) -> ObjM(X) -> ObjM(Y)) =>
-      Sig(IdM  : Pi(X : CatObj(C), x : ObjM(X)) => Eq(ObjM(X), MapM(X, X, CatId(C, X), x), x)) =>
-      Pi(X : CatObj(C), Y : CatObj(C), Z : CatObj(C),
-         g : CatHom(C, Y, Z), f : CatHom(C, X, Y), x : ObjM(X)) =>
-        Eq(ObjM(Z), MapM(X, Z, CatComp(C, X, Y, Z, g, f), x), MapM(Y, Z, g, MapM(X, Y, f, x)));
-
-  let FObj : Pi(C : SmallCat) => CovFunctor(C) -> CatObj(C) -> U(0) =
-    lam(C : SmallCat, F : CovFunctor(C)) => fst(F);
-
-  let FMap : Pi(C : SmallCat, F : CovFunctor(C), X : CatObj(C), Y : CatObj(C)) =>
-    CatHom(C, X, Y) -> FObj(C, F, X) -> FObj(C, F, Y) =
-    lam(C : SmallCat, F : CovFunctor(C)) => fst(snd(F));
-
-  let FId : Pi(C : SmallCat, F : CovFunctor(C), X : CatObj(C), x : FObj(C, F, X)) =>
-    Eq(FObj(C, F, X), FMap(C, F, X, X, CatId(C, X), x), x) =
-    lam(C : SmallCat, F : CovFunctor(C)) => fst(snd(snd(F)));
-
+  # --- 2.4 Yoneda Lemma & Full-and-Faithful Yoneda Embedding ---
+  let CovFunctor : SmallCat -> U(1) = lam(C) =>
+    Sig(ObjM : CatObj(C) -> U(0)) =>
+    Sig(MapM : Pi(X : CatObj(C), Y : CatObj(C)) => CatHom(C, X, Y) -> ObjM(X) -> ObjM(Y)) =>
+    Sig(IdM  : Pi(X : CatObj(C), x : ObjM(X)) => Eq(ObjM(X), MapM(X, X, CatId(C, X), x), x)) =>
+    Pi(X : CatObj(C), Y : CatObj(C), Z : CatObj(C), g : CatHom(C, Y, Z), f : CatHom(C, X, Y), x : ObjM(X)) =>
+      Eq(ObjM(Z), MapM(X, Z, CatComp(C, X, Y, Z, g, f), x), MapM(Y, Z, g, MapM(X, Y, f, x)));
+  let FObj  : Pi(C : SmallCat) => CovFunctor(C) -> CatObj(C) -> U(0) = lam(C, F) => fst(F);
+  let FMap  : Pi(C : SmallCat, F : CovFunctor(C), X : CatObj(C), Y : CatObj(C)) =>
+    CatHom(C, X, Y) -> FObj(C, F, X) -> FObj(C, F, Y) = lam(C, F) => fst(snd(F));
+  let FId   : Pi(C : SmallCat, F : CovFunctor(C), X : CatObj(C), x : FObj(C, F, X)) =>
+    Eq(FObj(C, F, X), FMap(C, F, X, X, CatId(C, X), x), x) = lam(C, F) => fst(snd(snd(F)));
   let FComp : Pi(C : SmallCat, F : CovFunctor(C), X : CatObj(C), Y : CatObj(C), Z : CatObj(C),
     g : CatHom(C, Y, Z), f : CatHom(C, X, Y), x : FObj(C, F, X)) =>
-    Eq(FObj(C, F, Z),
-      FMap(C, F, X, Z, CatComp(C, X, Y, Z, g, f), x),
-      FMap(C, F, Y, Z, g, FMap(C, F, X, Y, f, x))) =
-    lam(C : SmallCat, F : CovFunctor(C)) => snd(snd(snd(F)));
-
-  # Representable covariant functor `Hom(A, -) : C -> Set`:
-  let HomFunctor : Pi(C : SmallCat) => CatObj(C) -> CovFunctor(C) =
-    lam(C : SmallCat, A : CatObj(C)) =>
-      dpair(
-        lam(X : CatObj(C)) => CatHom(C, A, X),
-        dpair(
-          lam(X : CatObj(C), Y : CatObj(C), f : CatHom(C, X, Y), h : CatHom(C, A, X)) =>
-            CatComp(C, A, X, Y, f, h),
-          dpair(
-            lam(X : CatObj(C), h : CatHom(C, A, X)) => CatIdL(C, A, X, h),
-            lam(X : CatObj(C), Y : CatObj(C), Z : CatObj(C),
-                g : CatHom(C, Y, Z), f : CatHom(C, X, Y), h : CatHom(C, A, X)) =>
-              CatAssoc(C, A, X, Y, Z, g, f, h),
-            Sig(IdM : Pi(X : CatObj(C), x : CatHom(C, A, X)) =>
-              Eq(CatHom(C, A, X), CatComp(C, A, X, X, CatId(C, X), x), x)) =>
-            Pi(X : CatObj(C), Y : CatObj(C), Z : CatObj(C),
-               g : CatHom(C, Y, Z), f : CatHom(C, X, Y), x : CatHom(C, A, X)) =>
-              Eq(CatHom(C, A, Z),
-                CatComp(C, A, X, Z, CatComp(C, X, Y, Z, g, f), x),
-                CatComp(C, A, Y, Z, g, CatComp(C, A, X, Y, f, x)))
-          ),
-          Sig(MapM : Pi(X : CatObj(C), Y : CatObj(C)) => CatHom(C, X, Y) -> CatHom(C, A, X) -> CatHom(C, A, Y)) =>
-          Sig(IdM  : Pi(X : CatObj(C), x : CatHom(C, A, X)) => Eq(CatHom(C, A, X), MapM(X, X, CatId(C, X), x), x)) =>
-          Pi(X : CatObj(C), Y : CatObj(C), Z : CatObj(C),
-             g : CatHom(C, Y, Z), f : CatHom(C, X, Y), x : CatHom(C, A, X)) =>
-            Eq(CatHom(C, A, Z), MapM(X, Z, CatComp(C, X, Y, Z, g, f), x), MapM(Y, Z, g, MapM(X, Y, f, x)))
-        ),
-        CovFunctor(C)
-      );
-
-  let NatTrans : Pi(C : SmallCat) => CovFunctor(C) -> CovFunctor(C) -> U(0) =
-    lam(C : SmallCat, F : CovFunctor(C), G : CovFunctor(C)) =>
-      Sig(eta : Pi(X : CatObj(C)) => FObj(C, F, X) -> FObj(C, G, X)) =>
-      Pi(X : CatObj(C), Y : CatObj(C), f : CatHom(C, X, Y), x : FObj(C, F, X)) =>
-        Eq(FObj(C, G, Y), eta(Y, FMap(C, F, X, Y, f, x)), FMap(C, G, X, Y, f, eta(X, x)));
-
-  let NatEq : Pi(C : SmallCat, F : CovFunctor(C), G : CovFunctor(C)) =>
-    NatTrans(C, F, G) -> NatTrans(C, F, G) -> U(0) =
-    lam(C : SmallCat, F : CovFunctor(C), G : CovFunctor(C),
-        alpha : NatTrans(C, F, G), beta : NatTrans(C, F, G)) =>
-      Pi(X : CatObj(C), x : FObj(C, F, X)) =>
-        Eq(FObj(C, G, X), fst(alpha)(X, x), fst(beta)(X, x));
-
+    Eq(FObj(C, F, Z), FMap(C, F, X, Z, CatComp(C, X, Y, Z, g, f), x), FMap(C, F, Y, Z, g, FMap(C, F, X, Y, f, x))) =
+    lam(C, F) => snd(snd(snd(F)));
+  let HomFunctor : Pi(C : SmallCat) => CatObj(C) -> CovFunctor(C) = lam(C, A) =>
+    dpair(lam(X) => CatHom(C, A, X), dpair(lam(X, Y, f, h) => CatComp(C, A, X, Y, f, h),
+      dpair(lam(X, h) => CatIdL(C, A, X, h), lam(X, Y, Z, g, f, h) => CatAssoc(C, A, X, Y, Z, g, f, h))));
+  let NatTrans : Pi(C : SmallCat) => CovFunctor(C) -> CovFunctor(C) -> U(0) = lam(C, F, G) =>
+    Sig(eta : Pi(X : CatObj(C)) => FObj(C, F, X) -> FObj(C, G, X)) =>
+    Pi(X : CatObj(C), Y : CatObj(C), f : CatHom(C, X, Y), x : FObj(C, F, X)) =>
+      Eq(FObj(C, G, Y), eta(Y, FMap(C, F, X, Y, f, x)), FMap(C, G, X, Y, f, eta(X, x)));
+  let NatEq : Pi(C : SmallCat, F : CovFunctor(C), G : CovFunctor(C)) => NatTrans(C, F, G) -> NatTrans(C, F, G) -> U(0) =
+    lam(C, F, G, a, b) => Pi(X : CatObj(C), x : FObj(C, F, X)) => Eq(FObj(C, G, X), fst(a)(X, x), fst(b)(X, x));
   let nat_id : Pi(C : SmallCat, F : CovFunctor(C)) => NatTrans(C, F, F) =
-    lam(C : SmallCat, F : CovFunctor(C)) =>
-      dpair(
-        lam(X : CatObj(C), x : FObj(C, F, X)) => x,
-        lam(X : CatObj(C), Y : CatObj(C), f : CatHom(C, X, Y), x : FObj(C, F, X)) =>
-          refl(FObj(C, F, Y), FMap(C, F, X, Y, f, x)),
-        NatTrans(C, F, F)
-      );
-
+    lam(C, F) => dpair(lam(X, x) => x, lam(X, Y, f, x) => refl);
   let nat_comp : Pi(C : SmallCat, F : CovFunctor(C), G : CovFunctor(C), H : CovFunctor(C)) =>
-    NatTrans(C, G, H) -> NatTrans(C, F, G) -> NatTrans(C, F, H) =
-    lam(C : SmallCat, F : CovFunctor(C), G : CovFunctor(C), H : CovFunctor(C),
-        beta : NatTrans(C, G, H), alpha : NatTrans(C, F, G)) =>
-      dpair(
-        lam(X : CatObj(C), x : FObj(C, F, X)) => fst(beta)(X, fst(alpha)(X, x)),
-        lam(X : CatObj(C), Y : CatObj(C), f : CatHom(C, X, Y), x : FObj(C, F, X)) =>
-          eq_trans(
-            FObj(C, H, Y),
-            fst(beta)(Y, fst(alpha)(Y, FMap(C, F, X, Y, f, x))),
-            fst(beta)(Y, FMap(C, G, X, Y, f, fst(alpha)(X, x))),
-            FMap(C, H, X, Y, f, fst(beta)(X, fst(alpha)(X, x))),
-            eq_cong(
-              FObj(C, G, Y),
-              FObj(C, H, Y),
-              fst(beta)(Y),
-              fst(alpha)(Y, FMap(C, F, X, Y, f, x)),
-              FMap(C, G, X, Y, f, fst(alpha)(X, x)),
-              snd(alpha)(X, Y, f, x)
-            ),
-            snd(beta)(X, Y, f, fst(alpha)(X, x))
-          ),
-        NatTrans(C, F, H)
-      );
+    NatTrans(C, G, H) -> NatTrans(C, F, G) -> NatTrans(C, F, H) = lam(C, F, G, H, beta, alpha) =>
+    dpair(lam(X, x) => fst(beta)(X, fst(alpha)(X, x)), lam(X, Y, f, x) =>
+      eq_trans(FObj(C, H, Y), fst(beta)(Y, fst(alpha)(Y, FMap(C, F, X, Y, f, x))),
+        fst(beta)(Y, FMap(C, G, X, Y, f, fst(alpha)(X, x))), FMap(C, H, X, Y, f, fst(beta)(X, fst(alpha)(X, x))),
+        eq_cong(FObj(C, G, Y), FObj(C, H, Y), fst(beta)(Y),
+          fst(alpha)(Y, FMap(C, F, X, Y, f, x)), FMap(C, G, X, Y, f, fst(alpha)(X, x)), snd(alpha)(X, Y, f, x)),
+        snd(beta)(X, Y, f, fst(alpha)(X, x))));
+  let yoneda_to : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) => NatTrans(C, HomFunctor(C, A), F) -> FObj(C, F, A) =
+    lam(C, A, F, alpha) => fst(alpha)(A, CatId(C, A));
+  let yoneda_from : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) => FObj(C, F, A) -> NatTrans(C, HomFunctor(C, A), F) =
+    lam(C, A, F, u) => dpair(lam(X, h) => FMap(C, F, A, X, h, u), lam(X, Y, f, h) => FComp(C, F, A, X, Y, f, h, u));
 
-  let yoneda_to : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) =>
-    NatTrans(C, HomFunctor(C, A), F) -> FObj(C, F, A) =
-    lam(C : SmallCat, A : CatObj(C), F : CovFunctor(C), alpha : NatTrans(C, HomFunctor(C, A), F)) =>
-      fst(alpha)(A, CatId(C, A));
+  thm yoneda_to_from : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C), u : FObj(C, F, A)) =>
+    Eq(FObj(C, F, A), yoneda_to(C, A, F, yoneda_from(C, A, F, u)), u) = lam(C, A, F, u) => FId(C, F, A, u);
+  thm yoneda_from_to : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C), alpha : NatTrans(C, HomFunctor(C, A), F)) =>
+    NatEq(C, HomFunctor(C, A), F, yoneda_from(C, A, F, yoneda_to(C, A, F, alpha)), alpha) = lam(C, A, F, alpha, X, h) =>
+    eq_trans(FObj(C, F, X), FMap(C, F, A, X, h, fst(alpha)(A, CatId(C, A))), fst(alpha)(X, CatComp(C, A, A, X, h, CatId(C, A))),
+      fst(alpha)(X, h), eq_sym(FObj(C, F, X), fst(alpha)(X, CatComp(C, A, A, X, h, CatId(C, A))),
+        FMap(C, F, A, X, h, fst(alpha)(A, CatId(C, A))), snd(alpha)(A, X, h, CatId(C, A))),
+      eq_cong(CatHom(C, A, X), FObj(C, F, X), fst(alpha)(X), CatComp(C, A, A, X, h, CatId(C, A)), h, CatIdR(C, A, X, h)));
 
-  let yoneda_from : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) =>
-    FObj(C, F, A) -> NatTrans(C, HomFunctor(C, A), F) =
-    lam(C : SmallCat, A : CatObj(C), F : CovFunctor(C), u : FObj(C, F, A)) =>
-      dpair(
-        lam(X : CatObj(C), h : CatHom(C, A, X)) => FMap(C, F, A, X, h, u),
-        lam(X : CatObj(C), Y : CatObj(C), f : CatHom(C, X, Y), h : CatHom(C, A, X)) =>
-          FComp(C, F, A, X, Y, f, h, u),
-        NatTrans(C, HomFunctor(C, A), F)
-      );
+  let YonedaIso : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) => U(0) = lam(C, A, F) =>
+    Sig(to : NatTrans(C, HomFunctor(C, A), F) -> FObj(C, F, A)) => Sig(from : FObj(C, F, A) -> NatTrans(C, HomFunctor(C, A), F)) =>
+      Pair(Pi(u : FObj(C, F, A)) => Eq(FObj(C, F, A), to(from(u)), u),
+           Pi(alpha : NatTrans(C, HomFunctor(C, A), F)) => NatEq(C, HomFunctor(C, A), F, from(to(alpha)), alpha));
+  thm yoneda_lemma : Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) => YonedaIso(C, A, F) =
+    lam(C, A, F) => dpair(yoneda_to(C, A, F), dpair(yoneda_from(C, A, F), dpair(yoneda_to_from(C, A, F), yoneda_from_to(C, A, F))));
 
-  thm yoneda_to_from :
-    Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C), u : FObj(C, F, A)) =>
-      Eq(FObj(C, F, A), yoneda_to(C, A, F, yoneda_from(C, A, F, u)), u) =
-    lam(C : SmallCat, A : CatObj(C), F : CovFunctor(C), u : FObj(C, F, A)) =>
-      FId(C, F, A, u);
+  let yoneda_map : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C)) => CatHom(C, B, A) -> NatTrans(C, HomFunctor(C, A), HomFunctor(C, B)) =
+    lam(C, A, B, f) => yoneda_from(C, A, HomFunctor(C, B), f);
+  thm yoneda_preserves_id : Pi(C : SmallCat, A : CatObj(C)) =>
+    NatEq(C, HomFunctor(C, A), HomFunctor(C, A), yoneda_map(C, A, A, CatId(C, A)), nat_id(C, HomFunctor(C, A))) =
+    lam(C, A, X, h) => CatIdR(C, A, X, h);
+  thm yoneda_preserves_comp : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), D : CatObj(C), g : CatHom(C, D, B), f : CatHom(C, B, A)) =>
+    NatEq(C, HomFunctor(C, A), HomFunctor(C, D), yoneda_map(C, A, D, CatComp(C, D, B, A, f, g)),
+      nat_comp(C, HomFunctor(C, A), HomFunctor(C, B), HomFunctor(C, D), yoneda_map(C, B, D, g), yoneda_map(C, A, B, f))) =
+    lam(C, A, B, D, g, f, X, h) => eq_sym(CatHom(C, D, X), CatComp(C, D, B, X, CatComp(C, B, A, X, h, f), g),
+      CatComp(C, D, A, X, h, CatComp(C, D, B, A, f, g)), CatAssoc(C, D, B, A, X, h, f, g));
+  thm yoneda_faithful : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), f : CatHom(C, B, A), g : CatHom(C, B, A)) =>
+    NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g)) -> Eq(CatHom(C, B, A), f, g) =
+    lam(C, A, B, f, g, heq) => eq_trans(CatHom(C, B, A), f, CatComp(C, B, A, A, CatId(C, A), f), g,
+      eq_sym(CatHom(C, B, A), CatComp(C, B, A, A, CatId(C, A), f), f, CatIdL(C, B, A, f)),
+      eq_trans(CatHom(C, B, A), CatComp(C, B, A, A, CatId(C, A), f), CatComp(C, B, A, A, CatId(C, A), g), g,
+        heq(A, CatId(C, A)), CatIdL(C, B, A, g)));
+  thm yoneda_full : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
+    Sig(f : CatHom(C, B, A)) => NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha) =
+    lam(C, A, B, alpha) => dpair(yoneda_to(C, A, HomFunctor(C, B), alpha), yoneda_from_to(C, A, HomFunctor(C, B), alpha));
 
-  thm yoneda_from_to :
-    Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C), alpha : NatTrans(C, HomFunctor(C, A), F)) =>
-      NatEq(C, HomFunctor(C, A), F, yoneda_from(C, A, F, yoneda_to(C, A, F, alpha)), alpha) =
-    lam(C : SmallCat, A : CatObj(C), F : CovFunctor(C), alpha : NatTrans(C, HomFunctor(C, A), F),
-        X : CatObj(C), h : CatHom(C, A, X)) =>
-      eq_trans(
-        FObj(C, F, X),
-        FMap(C, F, A, X, h, fst(alpha)(A, CatId(C, A))),
-        fst(alpha)(X, CatComp(C, A, A, X, h, CatId(C, A))),
-        fst(alpha)(X, h),
-        eq_sym(
-          FObj(C, F, X),
-          fst(alpha)(X, CatComp(C, A, A, X, h, CatId(C, A))),
-          FMap(C, F, A, X, h, fst(alpha)(A, CatId(C, A))),
-          snd(alpha)(A, X, h, CatId(C, A))
-        ),
-        eq_cong(
-          CatHom(C, A, X),
-          FObj(C, F, X),
-          fst(alpha)(X),
-          CatComp(C, A, A, X, h, CatId(C, A)),
-          h,
-          CatIdR(C, A, X, h)
-        )
-      );
-
-  # YONEDA LEMMA: `NatTrans(Hom(A, -), F) <-> F(A)` with both round-trips proved!
-  thm yoneda_lemma :
-    Pi(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) =>
-      Sig(to : NatTrans(C, HomFunctor(C, A), F) -> FObj(C, F, A)) =>
-      Sig(from : FObj(C, F, A) -> NatTrans(C, HomFunctor(C, A), F)) =>
-        Pair(
-          Pi(u : FObj(C, F, A)) => Eq(FObj(C, F, A), to(from(u)), u),
-          Pi(alpha : NatTrans(C, HomFunctor(C, A), F)) =>
-            NatEq(C, HomFunctor(C, A), F, from(to(alpha)), alpha)
-        ) =
-    lam(C : SmallCat, A : CatObj(C), F : CovFunctor(C)) =>
-      dpair(
-        yoneda_to(C, A, F),
-        dpair(
-          yoneda_from(C, A, F),
-          dpair(
-            yoneda_to_from(C, A, F),
-            yoneda_from_to(C, A, F),
-            Pair(
-              Pi(u : FObj(C, F, A)) =>
-                Eq(FObj(C, F, A), yoneda_to(C, A, F, yoneda_from(C, A, F, u)), u),
-              Pi(alpha : NatTrans(C, HomFunctor(C, A), F)) =>
-                NatEq(C, HomFunctor(C, A), F, yoneda_from(C, A, F, yoneda_to(C, A, F, alpha)), alpha)
-            )
-          ),
-          Sig(from : FObj(C, F, A) -> NatTrans(C, HomFunctor(C, A), F)) =>
-            Pair(
-              Pi(u : FObj(C, F, A)) => Eq(FObj(C, F, A), yoneda_to(C, A, F, from(u)), u),
-              Pi(alpha : NatTrans(C, HomFunctor(C, A), F)) =>
-                NatEq(C, HomFunctor(C, A), F, from(yoneda_to(C, A, F, alpha)), alpha)
-            )
-        ),
-        Sig(to : NatTrans(C, HomFunctor(C, A), F) -> FObj(C, F, A)) =>
-        Sig(from : FObj(C, F, A) -> NatTrans(C, HomFunctor(C, A), F)) =>
-          Pair(
-            Pi(u : FObj(C, F, A)) => Eq(FObj(C, F, A), to(from(u)), u),
-            Pi(alpha : NatTrans(C, HomFunctor(C, A), F)) =>
-              NatEq(C, HomFunctor(C, A), F, from(to(alpha)), alpha)
-          )
-      );
-
-  # Contravariant Yoneda map `y : Hom(B, A) -> NatTrans(Hom(A, -), Hom(B, -))`:
-  let yoneda_map : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C)) =>
-    CatHom(C, B, A) -> NatTrans(C, HomFunctor(C, A), HomFunctor(C, B)) =
-    lam(C : SmallCat, A : CatObj(C), B : CatObj(C), f : CatHom(C, B, A)) =>
-      yoneda_from(C, A, HomFunctor(C, B), f);
-
-  thm yoneda_preserves_id :
-    Pi(C : SmallCat, A : CatObj(C)) =>
-      NatEq(C, HomFunctor(C, A), HomFunctor(C, A),
-        yoneda_map(C, A, A, CatId(C, A)),
-        nat_id(C, HomFunctor(C, A))) =
-    lam(C : SmallCat, A : CatObj(C), X : CatObj(C), h : CatHom(C, A, X)) =>
-      CatIdR(C, A, X, h);
-
-  thm yoneda_preserves_comp :
-    Pi(C : SmallCat, A : CatObj(C), B : CatObj(C), D : CatObj(C),
-       g : CatHom(C, D, B), f : CatHom(C, B, A)) =>
-      NatEq(C, HomFunctor(C, A), HomFunctor(C, D),
-        yoneda_map(C, A, D, CatComp(C, D, B, A, f, g)),
-        nat_comp(C, HomFunctor(C, A), HomFunctor(C, B), HomFunctor(C, D),
-          yoneda_map(C, B, D, g), yoneda_map(C, A, B, f))) =
-    lam(C : SmallCat, A : CatObj(C), B : CatObj(C), D : CatObj(C),
-        g : CatHom(C, D, B), f : CatHom(C, B, A),
-        X : CatObj(C), h : CatHom(C, A, X)) =>
-      eq_sym(
-        CatHom(C, D, X),
-        CatComp(C, D, B, X, CatComp(C, B, A, X, h, f), g),
-        CatComp(C, D, A, X, h, CatComp(C, D, B, A, f, g)),
-        CatAssoc(C, D, B, A, X, h, f, g)
-      );
-
-  thm yoneda_faithful :
-    Pi(C : SmallCat, A : CatObj(C), B : CatObj(C),
-       f : CatHom(C, B, A), g : CatHom(C, B, A)) =>
-      NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g)) ->
-      Eq(CatHom(C, B, A), f, g) =
-    lam(C : SmallCat, A : CatObj(C), B : CatObj(C),
-        f : CatHom(C, B, A), g : CatHom(C, B, A),
-        heq : NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g))) =>
-      eq_trans(
-        CatHom(C, B, A),
-        f,
-        CatComp(C, B, A, A, CatId(C, A), f),
-        g,
-        eq_sym(CatHom(C, B, A), CatComp(C, B, A, A, CatId(C, A), f), f, CatIdL(C, B, A, f)),
-        eq_trans(
-          CatHom(C, B, A),
-          CatComp(C, B, A, A, CatId(C, A), f),
-          CatComp(C, B, A, A, CatId(C, A), g),
-          g,
-          heq(A, CatId(C, A)),
-          CatIdL(C, B, A, g)
-        )
-      );
-
-  thm yoneda_full :
-    Pi(C : SmallCat, A : CatObj(C), B : CatObj(C),
-       alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-      Sig(f : CatHom(C, B, A)) =>
-        NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha) =
-    lam(C : SmallCat, A : CatObj(C), B : CatObj(C),
-        alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-      dpair(
-        yoneda_to(C, A, HomFunctor(C, B), alpha),
-        yoneda_from_to(C, A, HomFunctor(C, B), alpha),
-        Sig(f : CatHom(C, B, A)) =>
-          NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha)
-      );
-
-  # FULL-AND-FAITHFUL YONEDA EMBEDDING: `NatTrans(Hom(A, -), Hom(B, -)) <-> Hom(B, A)`
-  thm yoneda_full_faithful :
-    Pi(C : SmallCat, A : CatObj(C), B : CatObj(C)) =>
-      Pair(
-        Sig(to : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B)) -> CatHom(C, B, A)) =>
-        Sig(from : CatHom(C, B, A) -> NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-          Pair(
-            Pi(f : CatHom(C, B, A)) => Eq(CatHom(C, B, A), to(from(f)), f),
-            Pi(alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-              NatEq(C, HomFunctor(C, A), HomFunctor(C, B), from(to(alpha)), alpha)
-          ),
-        Pair(
-          Pi(f : CatHom(C, B, A), g : CatHom(C, B, A)) =>
-            NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g)) ->
-            Eq(CatHom(C, B, A), f, g),
-          Pi(alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-            Sig(f : CatHom(C, B, A)) =>
-              NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha)
-        )
-      ) =
-    lam(C : SmallCat, A : CatObj(C), B : CatObj(C)) =>
-      dpair(
-        yoneda_lemma(C, A, HomFunctor(C, B)),
-        dpair(
-          yoneda_faithful(C, A, B),
-          yoneda_full(C, A, B),
-          Pair(
-            Pi(f : CatHom(C, B, A), g : CatHom(C, B, A)) =>
-              NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g)) ->
-              Eq(CatHom(C, B, A), f, g),
-            Pi(alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-              Sig(f : CatHom(C, B, A)) =>
-                NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha)
-          )
-        ),
-        Pair(
-          Sig(to : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B)) -> CatHom(C, B, A)) =>
-          Sig(from : CatHom(C, B, A) -> NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-            Pair(
-              Pi(f : CatHom(C, B, A)) => Eq(CatHom(C, B, A), to(from(f)), f),
-              Pi(alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-                NatEq(C, HomFunctor(C, A), HomFunctor(C, B), from(to(alpha)), alpha)
-            ),
-          Pair(
-            Pi(f : CatHom(C, B, A), g : CatHom(C, B, A)) =>
-              NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g)) ->
-              Eq(CatHom(C, B, A), f, g),
-            Pi(alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
-              Sig(f : CatHom(C, B, A)) =>
-                NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha)
-          )
-        )
-      );
+  let YonedaFF : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C)) => U(0) = lam(C, A, B) =>
+    Pair(YonedaIso(C, A, HomFunctor(C, B)),
+      Pair(Pi(f : CatHom(C, B, A), g : CatHom(C, B, A)) =>
+             NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), yoneda_map(C, A, B, g)) -> Eq(CatHom(C, B, A), f, g),
+           Pi(alpha : NatTrans(C, HomFunctor(C, A), HomFunctor(C, B))) =>
+             Sig(f : CatHom(C, B, A)) => NatEq(C, HomFunctor(C, A), HomFunctor(C, B), yoneda_map(C, A, B, f), alpha)));
+  thm yoneda_full_faithful : Pi(C : SmallCat, A : CatObj(C), B : CatObj(C)) => YonedaFF(C, A, B) =
+    lam(C, A, B) => dpair(yoneda_lemma(C, A, HomFunctor(C, B)), dpair(yoneda_faithful(C, A, B), yoneda_full(C, A, B)));
 }
 
-
-# ============================================================================
-# PILLAR 4: SYNTACTIC FORCING, DOUBLE-NEGATION CLASSICAL LOGIC & SPLIT POSET
-# ============================================================================
-
 theory FTN_Syntactic_Forcing (stage 1) {
+  # --- 4.1 Internal Double-Negation `~~` Classical Boolean Logic ---
+  let DN : U(0) -> U(0) = lam(P) => Not(Not(P));
+  thm dn_inflationary   : Pi(P : U(0)) => P -> DN(P) = lam(P, p, np) => np(p);
+  thm dn_monotone       : Pi(P : U(0), Q : U(0)) => (P -> Q) -> DN(P) -> DN(Q) = lam(P, Q, f, dnp, nq) => dnp(lam(p) => nq(f(p)));
+  thm dn_elim_on_neg    : Pi(P : U(0)) => Not(Not(Not(P))) -> Not(P) = lam(P, nnnp, p) => nnnp(lam(np) => np(p));
+  thm dn_idempotent     : Pi(P : U(0)) => DN(DN(P)) -> DN(P) = lam(P) => dn_elim_on_neg(Not(P));
+  thm dn_preserves_and  : Pi(P : U(0), Q : U(0)) => Pair(DN(P), DN(Q)) -> DN(Pair(P, Q)) =
+    lam(P, Q, pq, npq) => fst(pq)(lam(p) => snd(pq)(lam(q) => npq(dpair(p, q))));
+  thm dn_lem            : Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))) = lam(P, h) => h(inr(lam(p) => h(inl(p))));
+  thm dn_peirce         : Pi(P : U(0), Q : U(0)) => Not(Not(((P -> Q) -> P) -> P)) =
+    lam(P, Q, h) => h(lam(f) => f(lam(p) => empty_elim(h(lam(_) => p))));
+  thm dn_de_morgan      : Pi(P : U(0), Q : U(0)) => Not(Pair(P, Q)) -> DN(Sum(Not(P), Not(Q))) =
+    lam(P, Q, h, k) => k(inl(lam(p) => k(inr(lam(q) => h(dpair(p, q))))));
+  thm dn_contraposition : Pi(P : U(0), Q : U(0)) => (Not(Q) -> Not(P)) -> P -> DN(Q) = lam(P, Q, h, p, nq) => h(nq, p);
 
-  # --- 4.1 Internal Double-Negation `¬¬` Classical Boolean Logic ---
-
-  let DN : U(0) -> U(0) =
-    lam(P : U(0)) => Not(Not(P));
-
-  thm dn_inflationary : Pi(P : U(0)) => P -> DN(P) =
-    lam(P : U(0), p : P, np : Not(P)) => np(p);
-
-  thm dn_monotone : Pi(P : U(0), Q : U(0)) => (P -> Q) -> DN(P) -> DN(Q) =
-    lam(P : U(0), Q : U(0), f : P -> Q, dnp : DN(P), nq : Not(Q)) =>
-      dnp(lam(p : P) => nq(f(p)));
-
-  thm dn_elim_on_neg : Pi(P : U(0)) => Not(Not(Not(P))) -> Not(P) =
-    lam(P : U(0), nnnp : Not(Not(Not(P))), p : P) =>
-      nnnp(lam(np : Not(P)) => np(p));
-
-  thm dn_idempotent : Pi(P : U(0)) => DN(DN(P)) -> DN(P) =
-    lam(P : U(0)) => dn_elim_on_neg(Not(P));
-
-  thm dn_preserves_and : Pi(P : U(0), Q : U(0)) => Pair(DN(P), DN(Q)) -> DN(Pair(P, Q)) =
-    lam(P : U(0), Q : U(0), pq : Pair(DN(P), DN(Q)), npq : Not(Pair(P, Q))) =>
-      fst(pq)(lam(p : P) => snd(pq)(lam(q : Q) => npq(dpair(p, q, Pair(P, Q)))));
-
-  thm dn_lem : Pi(P : U(0)) => Not(Not(Sum(P, Not(P)))) =
-    lam(P : U(0), h : Not(Sum(P, Not(P)))) =>
-      h(inr(lam(p : P) => h(inl(p, Sum(P, Not(P)))), Sum(P, Not(P))));
-
-  thm dn_peirce : Pi(P : U(0), Q : U(0)) => Not(Not(((P -> Q) -> P) -> P)) =
-    lam(P : U(0), Q : U(0), h : Not(((P -> Q) -> P) -> P)) =>
-      h(lam(f : (P -> Q) -> P) =>
-        f(lam(p : P) => empty_elim(Q, h(lam(_ : (P -> Q) -> P) => p))));
-
-  thm dn_de_morgan : Pi(P : U(0), Q : U(0)) => Not(Pair(P, Q)) -> DN(Sum(Not(P), Not(Q))) =
-    lam(P : U(0), Q : U(0), h : Not(Pair(P, Q)), k : Not(Sum(Not(P), Not(Q)))) =>
-      k(inl(
-        lam(p : P) => k(inr(lam(q : Q) => h(dpair(p, q, Pair(P, Q))), Sum(Not(P), Not(Q)))),
-        Sum(Not(P), Not(Q))
-      ));
-
-  thm dn_contraposition : Pi(P : U(0), Q : U(0)) => (Not(Q) -> Not(P)) -> P -> DN(Q) =
-    lam(P : U(0), Q : U(0), h : Not(Q) -> Not(P), p : P, nq : Not(Q)) =>
-      h(nq, p);
-
-  # --- 4.2 Kripke `SplitPoset` (`Root = nat(0)`, `Left = nat(1)`, `Right = nat(2)`) ---
-
-  let Root  : Nat = nat(0);
-  let Left  : Nat = nat(1);
-  let Right : Nat = nat(2);
-
-  let nat_match3 : Nat -> U(0) -> U(0) -> U(0) -> U(0) -> U(0) =
-    lam(n : Nat, z : U(0), o : U(0), t : U(0), d : U(0)) =>
-      nat_ind(
-        lam(_ : Nat) => U(0),
-        n,
-        z,
-        lam(k : Nat, _ : U(0)) =>
-          nat_ind(
-            lam(_ : Nat) => U(0),
-            k,
-            o,
-            lam(m : Nat, _ : U(0)) =>
-              nat_ind(lam(_ : Nat) => U(0), m, t, lam(_ : Nat, _ : U(0)) => d)
-          )
-      );
-
-  let nat_dep3 :
-    Pi(P : Nat -> U(0)) =>
-      P(nat(0)) ->
-      P(nat(1)) ->
-      P(nat(2)) ->
-      (Pi(m : Nat) => P(succ(succ(succ(m))))) ->
-      Pi(n : Nat) => P(n) =
-    lam(P : Nat -> U(0), p0 : P(nat(0)), p1 : P(nat(1)), p2 : P(nat(2)),
-        pm : Pi(m : Nat) => P(succ(succ(succ(m)))), n : Nat) =>
-      nat_ind(
-        P,
-        n,
-        p0,
-        lam(k : Nat, _ : P(k)) =>
-          nat_ind(
-            lam(j : Nat) => P(succ(j)),
-            k,
-            p1,
-            lam(j : Nat, _ : P(succ(j))) =>
-              nat_ind(
-                lam(m : Nat) => P(succ(succ(m))),
-                j,
-                p2,
-                lam(m : Nat, _ : P(succ(succ(m)))) => pm(m)
-              )
-          )
-      );
-
-  let IsSplitCond : Nat -> U(0) =
-    lam(p : Nat) => nat_match3(p, Unit, Unit, Unit, Empty);
-
-  # `SplitLe(q, p)` means condition `q` extends condition `p` (`q <= p`):
-  #   Root <= Root;  Left <= Root, Left <= Left;  Right <= Root, Right <= Right.
-  let SplitLe : Nat -> Nat -> U(0) =
-    lam(q : Nat, p : Nat) =>
-      nat_match3(
-        q,
-        nat_match3(p, Unit, Empty, Empty, Empty),
-        nat_match3(p, Unit, Unit,  Empty, Empty),
-        nat_match3(p, Unit, Empty, Unit,  Empty),
-        Empty
-      );
+  # --- 4.2 Kripke `SplitPoset` (`Root=0`, `Left=1`, `Right=2`) ---
+  let Root : Nat = nat(0); let Left : Nat = nat(1); let Right : Nat = nat(2);
+  let nat_match3 : Nat -> U(0) -> U(0) -> U(0) -> U(0) -> U(0) = lam(n, z, o, t, d) =>
+    nat_ind(lam(_) => U(0), n, z, lam(k, _) => nat_ind(lam(_) => U(0), k, o, lam(m, _) => nat_ind(lam(_) => U(0), m, t, lam(_, _) => d)));
+  let nat_dep3 : Pi(P : Nat -> U(0)) => P(nat(0)) -> P(nat(1)) -> P(nat(2)) -> (Pi(m : Nat) => P(succ(succ(succ(m))))) -> Pi(n : Nat) => P(n) =
+    lam(P, p0, p1, p2, pm, n) => nat_ind(P, n, p0, lam(k, _) =>
+      nat_ind(lam(j) => P(succ(j)), k, p1, lam(j, _) => nat_ind(lam(m) => P(succ(succ(m))), j, p2, lam(m, _) => pm(m))));
+  let IsSplitCond : Nat -> U(0) = lam(p) => nat_match3(p, Unit, Unit, Unit, Empty);
+  let SplitLe : Nat -> Nat -> U(0) = lam(q, p) => nat_match3(q,
+    nat_match3(p, Unit, Empty, Empty, Empty), nat_match3(p, Unit, Unit, Empty, Empty), nat_match3(p, Unit, Empty, Unit, Empty), Empty);
 
   thm split_le_refl : Pi(p : Nat) => IsSplitCond(p) -> SplitLe(p, p) =
-    nat_dep3(
-      lam(p : Nat) => IsSplitCond(p) -> SplitLe(p, p),
-      lam(_ : Unit) => tt,
-      lam(_ : Unit) => tt,
-      lam(_ : Unit) => tt,
-      lam(m : Nat, e : Empty) => e
-    );
-
+    nat_dep3(lam(p) => IsSplitCond(p) -> SplitLe(p, p), lam(_) => tt, lam(_) => tt, lam(_) => tt, lam(m, e) => e);
   thm split_le_trans : Pi(r : Nat, q : Nat, p : Nat) => SplitLe(r, q) -> SplitLe(q, p) -> SplitLe(r, p) =
-    nat_dep3(
-      lam(r : Nat) => Pi(q : Nat, p : Nat) => SplitLe(r, q) -> SplitLe(q, p) -> SplitLe(r, p),
-      # r = Root
-      nat_dep3(
-        lam(q : Nat) => Pi(p : Nat) => SplitLe(Root, q) -> SplitLe(q, p) -> SplitLe(Root, p),
-        lam(p : Nat, _ : Unit, hqp : SplitLe(Root, p)) => hqp,
-        lam(p : Nat, e : Empty, _ : SplitLe(Left, p)) => empty_elim(SplitLe(Root, p), e),
-        lam(p : Nat, e : Empty, _ : SplitLe(Right, p)) => empty_elim(SplitLe(Root, p), e),
-        lam(m : Nat, p : Nat, e : Empty, _ : SplitLe(succ(succ(succ(m))), p)) => empty_elim(SplitLe(Root, p), e)
-      ),
-      # r = Left
-      nat_dep3(
-        lam(q : Nat) => Pi(p : Nat) => SplitLe(Left, q) -> SplitLe(q, p) -> SplitLe(Left, p),
-        nat_dep3(
-          lam(p : Nat) => SplitLe(Left, Root) -> SplitLe(Root, p) -> SplitLe(Left, p),
-          lam(_ : Unit, _ : Unit) => tt,
-          lam(_ : Unit, e : Empty) => empty_elim(Unit, e),
-          lam(_ : Unit, e : Empty) => e,
-          lam(m : Nat, _ : Unit, e : Empty) => e
-        ),
-        lam(p : Nat, _ : Unit, hqp : SplitLe(Left, p)) => hqp,
-        lam(p : Nat, e : Empty, _ : SplitLe(Right, p)) => empty_elim(SplitLe(Left, p), e),
-        lam(m : Nat, p : Nat, e : Empty, _ : SplitLe(succ(succ(succ(m))), p)) => empty_elim(SplitLe(Left, p), e)
-      ),
-      # r = Right
-      nat_dep3(
-        lam(q : Nat) => Pi(p : Nat) => SplitLe(Right, q) -> SplitLe(q, p) -> SplitLe(Right, p),
-        nat_dep3(
-          lam(p : Nat) => SplitLe(Right, Root) -> SplitLe(Root, p) -> SplitLe(Right, p),
-          lam(_ : Unit, _ : Unit) => tt,
-          lam(_ : Unit, e : Empty) => e,
-          lam(_ : Unit, e : Empty) => empty_elim(Unit, e),
-          lam(m : Nat, _ : Unit, e : Empty) => e
-        ),
-        lam(p : Nat, e : Empty, _ : SplitLe(Left, p)) => empty_elim(SplitLe(Right, p), e),
-        lam(p : Nat, _ : Unit, hqp : SplitLe(Right, p)) => hqp,
-        lam(m : Nat, p : Nat, e : Empty, _ : SplitLe(succ(succ(succ(m))), p)) => empty_elim(SplitLe(Right, p), e)
-      ),
-      # r >= 3
-      lam(m : Nat, q : Nat, p : Nat, e : Empty, _ : SplitLe(q, p)) => e
-    );
-
-  # Proof-irrelevance of `SplitLe(q, p)` (every hom-set of `SplitPoset` is subsingleton):
+    nat_dep3(lam(r) => Pi(q : Nat, p : Nat) => SplitLe(r, q) -> SplitLe(q, p) -> SplitLe(r, p),
+      nat_dep3(lam(q) => Pi(p : Nat) => SplitLe(Root, q) -> SplitLe(q, p) -> SplitLe(Root, p),
+        lam(p, _, hqp) => hqp, lam(p, e, _) => empty_elim(e), lam(p, e, _) => empty_elim(e), lam(m, p, e, _) => empty_elim(e)),
+      nat_dep3(lam(q) => Pi(p : Nat) => SplitLe(Left, q) -> SplitLe(q, p) -> SplitLe(Left, p),
+        nat_dep3(lam(p) => SplitLe(Left, Root) -> SplitLe(Root, p) -> SplitLe(Left, p),
+          lam(_, _) => tt, lam(_, e) => empty_elim(e), lam(_, e) => e, lam(m, _, e) => e),
+        lam(p, _, hqp) => hqp, lam(p, e, _) => empty_elim(e), lam(m, p, e, _) => empty_elim(e)),
+      nat_dep3(lam(q) => Pi(p : Nat) => SplitLe(Right, q) -> SplitLe(q, p) -> SplitLe(Right, p),
+        nat_dep3(lam(p) => SplitLe(Right, Root) -> SplitLe(Root, p) -> SplitLe(Right, p),
+          lam(_, _) => tt, lam(_, e) => e, lam(_, e) => empty_elim(e), lam(m, _, e) => e),
+        lam(p, e, _) => empty_elim(e), lam(p, _, hqp) => hqp, lam(m, p, e, _) => empty_elim(e)),
+      lam(m, q, p, e, _) => e);
   thm split_le_irrel : Pi(q : Nat, p : Nat, h1 : SplitLe(q, p), h2 : SplitLe(q, p)) => Eq(SplitLe(q, p), h1, h2) =
-    nat_dep3(
-      lam(q : Nat) => Pi(p : Nat, h1 : SplitLe(q, p), h2 : SplitLe(q, p)) => Eq(SplitLe(q, p), h1, h2),
-      nat_dep3(
-        lam(p : Nat) => Pi(h1 : SplitLe(Root, p), h2 : SplitLe(Root, p)) => Eq(SplitLe(Root, p), h1, h2),
-        unit_eq,
-        lam(h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1),
-        lam(h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1),
-        lam(m : Nat, h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1)
-      ),
-      nat_dep3(
-        lam(p : Nat) => Pi(h1 : SplitLe(Left, p), h2 : SplitLe(Left, p)) => Eq(SplitLe(Left, p), h1, h2),
-        unit_eq,
-        unit_eq,
-        lam(h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1),
-        lam(m : Nat, h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1)
-      ),
-      nat_dep3(
-        lam(p : Nat) => Pi(h1 : SplitLe(Right, p), h2 : SplitLe(Right, p)) => Eq(SplitLe(Right, p), h1, h2),
-        unit_eq,
-        lam(h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1),
-        unit_eq,
-        lam(m : Nat, h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1)
-      ),
-      lam(m : Nat, p : Nat, h1 : Empty, h2 : Empty) => empty_elim(Eq(Empty, h1, h2), h1)
-    );
+    nat_dep3(lam(q) => Pi(p : Nat, h1 : SplitLe(q, p), h2 : SplitLe(q, p)) => Eq(SplitLe(q, p), h1, h2),
+      nat_dep3(lam(p) => Pi(h1 : SplitLe(Root, p), h2 : SplitLe(Root, p)) => Eq(SplitLe(Root, p), h1, h2),
+        unit_eq, lam(h1, _) => empty_elim(h1), lam(h1, _) => empty_elim(h1), lam(m, h1, _) => empty_elim(h1)),
+      nat_dep3(lam(p) => Pi(h1 : SplitLe(Left, p), h2 : SplitLe(Left, p)) => Eq(SplitLe(Left, p), h1, h2),
+        unit_eq, unit_eq, lam(h1, _) => empty_elim(h1), lam(m, h1, _) => empty_elim(h1)),
+      nat_dep3(lam(p) => Pi(h1 : SplitLe(Right, p), h2 : SplitLe(Right, p)) => Eq(SplitLe(Right, p), h1, h2),
+        unit_eq, lam(h1, _) => empty_elim(h1), unit_eq, lam(m, h1, _) => empty_elim(h1)),
+      lam(m, p, h1, _) => empty_elim(h1));
 
-  # Atomic forcing `Forces(cond, atom)`:
-  # Generic atom `G = nat(0)` is forced TRUE at `Left`, UNDECIDED at `Root`, FALSE at `Right`.
+  # --- 4.3 Atomic Forcing & Independence on `SplitPoset` ---
   let G : Nat = nat(0);
-
   let Forces : Nat -> Nat -> U(0) =
-    lam(cond : Nat, atom : Nat) =>
-      nat_ind(
-        lam(_ : Nat) => U(0),
-        atom,
-        nat_match3(cond, Empty, Unit, Empty, Empty),
-        lam(_ : Nat, _ : U(0)) => Empty
-      );
-
-  # Kripke negation forcing: `p ⊩ ¬φ  :=  ∀ q ≤ p, ¬(q ⊩ φ)`
-  let ForcesNot : Nat -> (Nat -> U(0)) -> U(0) =
-    lam(p : Nat, phi : Nat -> U(0)) =>
-      Pi(q : Nat) => SplitLe(q, p) -> Not(phi(q));
-
-  let ForcesG : Nat -> U(0) =
-    lam(p : Nat) => Forces(p, G);
-
-  let ForcesNotG : Nat -> U(0) =
-    lam(p : Nat) => ForcesNot(p, ForcesG);
+    lam(cond, atom) => nat_ind(lam(_) => U(0), atom, nat_match3(cond, Empty, Unit, Empty, Empty), lam(_, _) => Empty);
+  let ForcesNot : Nat -> (Nat -> U(0)) -> U(0) = lam(p, phi) => Pi(q : Nat) => SplitLe(q, p) -> Not(phi(q));
+  let ForcesG : Nat -> U(0) = lam(p) => Forces(p, G);
+  let ForcesNotG : Nat -> U(0) = lam(p) => ForcesNot(p, ForcesG);
 
   thm forces_mono : Pi(p : Nat, q : Nat, atom : Nat) => SplitLe(q, p) -> Forces(p, atom) -> Forces(q, atom) =
-    lam(p : Nat, q : Nat, atom : Nat) =>
-      nat_ind(
-        lam(a : Nat) => SplitLe(q, p) -> Forces(p, a) -> Forces(q, a),
-        atom,
-        nat_dep3(
-          lam(x : Nat) => SplitLe(q, x) -> Forces(x, G) -> Forces(q, G),
-          lam(_ : SplitLe(q, Root), e : Empty) => empty_elim(Forces(q, G), e),
-          nat_dep3(
-            lam(y : Nat) => SplitLe(y, Left) -> Forces(Left, G) -> Forces(y, G),
-            lam(e : Empty, _ : Unit) => e,
-            lam(_ : Unit, _ : Unit) => tt,
-            lam(e : Empty, _ : Unit) => e,
-            lam(m : Nat, e : Empty, _ : Unit) => e
-          )(q),
-          lam(_ : SplitLe(q, Right), e : Empty) => empty_elim(Forces(q, G), e),
-          lam(m : Nat, _ : SplitLe(q, succ(succ(succ(m)))), e : Empty) => empty_elim(Forces(q, G), e)
-        )(p),
-        lam(a : Nat, _ : SplitLe(q, p) -> Forces(p, a) -> Forces(q, a), _ : SplitLe(q, p), e : Empty) => e
-      );
-
+    lam(p, q, atom) => nat_ind(lam(a) => SplitLe(q, p) -> Forces(p, a) -> Forces(q, a), atom,
+      nat_dep3(lam(x) => SplitLe(q, x) -> Forces(x, G) -> Forces(q, G), lam(_, e) => empty_elim(e),
+        nat_dep3(lam(y) => SplitLe(y, Left) -> Forces(Left, G) -> Forces(y, G),
+          lam(e, _) => e, lam(_, _) => tt, lam(e, _) => e, lam(m, e, _) => e)(q),
+        lam(_, e) => empty_elim(e), lam(m, _, e) => empty_elim(e))(p),
+      lam(a, _, _, e) => e);
   thm forces_not_mono : Pi(p : Nat, q : Nat, phi : Nat -> U(0)) => SplitLe(q, p) -> ForcesNot(p, phi) -> ForcesNot(q, phi) =
-    lam(p : Nat, q : Nat, phi : Nat -> U(0), hqp : SplitLe(q, p), hp : ForcesNot(p, phi),
-        r : Nat, hrq : SplitLe(r, q)) =>
-      hp(r, split_le_trans(r, q, p, hrq, hqp));
-
-  # --- 4.3 Core Independence Theorems on `SplitPoset` ---
-
+    lam(p, q, phi, hqp, hp, r, hrq) => hp(r, split_le_trans(r, q, p, hrq, hqp));
   thm left_forces_G : Forces(Left, G) = tt;
-
   thm right_forces_not_G : ForcesNot(Right, ForcesG) =
-    nat_dep3(
-      lam(q : Nat) => SplitLe(q, Right) -> Not(Forces(q, G)),
-      lam(e : Empty, _ : Empty) => e,
-      lam(e : Empty, _ : Unit) => e,
-      lam(_ : Unit, e : Empty) => e,
-      lam(m : Nat, e : Empty, _ : Empty) => e
-    );
-
-  thm root_not_forces_G : Not(Forces(Root, G)) =
-    lam(h : Forces(Root, G)) => h;
-
-  thm root_not_forces_not_G : Not(ForcesNot(Root, ForcesG)) =
-    lam(h : ForcesNot(Root, ForcesG)) => h(Left, tt, left_forces_G);
-
-  thm root_forcing_independent :
-    Pair(Not(Forces(Root, G)), Not(ForcesNot(Root, ForcesG))) =
-    dpair(
-      root_not_forces_G,
-      root_not_forces_not_G,
-      Pair(Not(Forces(Root, G)), Not(ForcesNot(Root, ForcesG)))
-    );
-
+    nat_dep3(lam(q) => SplitLe(q, Right) -> Not(Forces(q, G)), lam(e, _) => e, lam(e, _) => e, lam(_, e) => e, lam(m, e, _) => e);
+  thm root_not_forces_G : Not(Forces(Root, G)) = lam(h) => h;
+  thm root_not_forces_not_G : Not(ForcesNot(Root, ForcesG)) = lam(h) => h(Left, tt, left_forces_G);
+  thm root_forcing_independent : Pair(Not(Forces(Root, G)), Not(ForcesNot(Root, ForcesG))) =
+    dpair(root_not_forces_G, root_not_forces_not_G);
   thm split_left_right_incompatible : Pi(r : Nat) => SplitLe(r, Left) -> SplitLe(r, Right) -> Empty =
-    nat_dep3(
-      lam(r : Nat) => SplitLe(r, Left) -> SplitLe(r, Right) -> Empty,
-      lam(hl : Empty, _ : Empty) => hl,
-      lam(_ : Unit, hr : Empty) => hr,
-      lam(hl : Empty, _ : Unit) => hl,
-      lam(m : Nat, hl : Empty, _ : Empty) => hl
-    );
-
-  thm split_no_contradiction :
-    Pi(p : Nat) => IsSplitCond(p) -> Not(Pair(Forces(p, G), ForcesNot(p, ForcesG))) =
-    lam(p : Nat, hp : IsSplitCond(p), pair : Pair(Forces(p, G), ForcesNot(p, ForcesG))) =>
-      snd(pair)(p, split_le_refl(p, hp), fst(pair));
-
+    nat_dep3(lam(r) => SplitLe(r, Left) -> SplitLe(r, Right) -> Empty, lam(hl, _) => hl, lam(_, hr) => hr, lam(hl, _) => hl, lam(m, hl, _) => hl);
+  thm split_no_contradiction : Pi(p : Nat) => IsSplitCond(p) -> Not(Pair(Forces(p, G), ForcesNot(p, ForcesG))) =
+    lam(p, hp, pr) => snd(pr)(p, split_le_refl(p, hp), fst(pr));
   thm split_root_dense_decides_G :
-    Pi(q : Nat) => SplitLe(q, Root) ->
-      Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG))) =
-    nat_dep3(
-      lam(q : Nat) => SplitLe(q, Root) ->
-        Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG))),
-      lam(_ : Unit) =>
-        dpair(
-          Left,
-          dpair(tt, inl(left_forces_G, Sum(Forces(Left, G), ForcesNot(Left, ForcesG))),
-                Pair(SplitLe(Left, Root), Sum(Forces(Left, G), ForcesNot(Left, ForcesG)))),
-          Sig(r : Nat) => Pair(SplitLe(r, Root), Sum(Forces(r, G), ForcesNot(r, ForcesG)))
-        ),
-      lam(_ : Unit) =>
-        dpair(
-          Left,
-          dpair(tt, inl(left_forces_G, Sum(Forces(Left, G), ForcesNot(Left, ForcesG))),
-                Pair(SplitLe(Left, Left), Sum(Forces(Left, G), ForcesNot(Left, ForcesG)))),
-          Sig(r : Nat) => Pair(SplitLe(r, Left), Sum(Forces(r, G), ForcesNot(r, ForcesG)))
-        ),
-      lam(_ : Unit) =>
-        dpair(
-          Right,
-          dpair(tt, inr(right_forces_not_G, Sum(Forces(Right, G), ForcesNot(Right, ForcesG))),
-                Pair(SplitLe(Right, Right), Sum(Forces(Right, G), ForcesNot(Right, ForcesG)))),
-          Sig(r : Nat) => Pair(SplitLe(r, Right), Sum(Forces(r, G), ForcesNot(r, ForcesG)))
-        ),
-      lam(m : Nat, e : Empty) =>
-        empty_elim(
-          Sig(r : Nat) => Pair(SplitLe(r, succ(succ(succ(m)))), Sum(Forces(r, G), ForcesNot(r, ForcesG))),
-          e
-        )
-    );
-
-  # Cohen double-negation Boolean forcing of excluded middle at `Root`:
+    Pi(q : Nat) => SplitLe(q, Root) -> Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG))) =
+    nat_dep3(lam(q) => SplitLe(q, Root) -> Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG))),
+      lam(_) => dpair(Left, dpair(tt, inl(left_forces_G))), lam(_) => dpair(Left, dpair(tt, inl(left_forces_G))),
+      lam(_) => dpair(Right, dpair(tt, inr(right_forces_not_G))), lam(m, e) => empty_elim(e));
   thm split_root_bforces_lem_G :
-    Pi(q : Nat) => SplitLe(q, Root) ->
-      DN(Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG)))) =
-    lam(q : Nat, hle : SplitLe(q, Root)) =>
-      dn_inflationary(
-        Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG))),
-        split_root_dense_decides_G(q, hle)
-      );
+    Pi(q : Nat) => SplitLe(q, Root) -> DN(Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG)))) =
+    lam(q, hle) => dn_inflationary(Sig(r : Nat) => Pair(SplitLe(r, q), Sum(Forces(r, G), ForcesNot(r, ForcesG))),
+      split_root_dense_decides_G(q, hle));
 
-  # --- 4.4 Unifying Bridge: `SplitPoset` IS a `SmallCat` and Embeds via Yoneda ---
-
+  # --- 4.4 `SplitPoset` IS a `SmallCat` and Embeds via Yoneda ---
   let SplitObj : U(0) = Sig(p : Nat) => IsSplitCond(p);
-
   let SplitPosetCat : SmallCat =
-    dpair(
-      SplitObj,
-      dpair(
-        lam(A : SplitObj, B : SplitObj) => SplitLe(fst(A), fst(B)),
-        dpair(
-          lam(A : SplitObj) => split_le_refl(fst(A), snd(A)),
-          dpair(
-            lam(A : SplitObj, B : SplitObj, D : SplitObj,
-                g : SplitLe(fst(B), fst(D)), f : SplitLe(fst(A), fst(B))) =>
-              split_le_trans(fst(A), fst(B), fst(D), f, g),
-            dpair(
-              lam(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-                split_le_irrel(fst(A), fst(B),
-                  split_le_trans(fst(A), fst(B), fst(B), f, split_le_refl(fst(B), snd(B))), f),
-              dpair(
-                lam(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-                  split_le_irrel(fst(A), fst(B),
-                    split_le_trans(fst(A), fst(A), fst(B), split_le_refl(fst(A), snd(A)), f), f),
-                lam(A : SplitObj, B : SplitObj, D : SplitObj, E : SplitObj,
-                    h : SplitLe(fst(D), fst(E)), g : SplitLe(fst(B), fst(D)), f : SplitLe(fst(A), fst(B))) =>
-                  split_le_irrel(fst(A), fst(E),
-                    split_le_trans(fst(A), fst(B), fst(E), f, split_le_trans(fst(B), fst(D), fst(E), g, h)),
-                    split_le_trans(fst(A), fst(D), fst(E), split_le_trans(fst(A), fst(B), fst(D), f, g), h)),
-                Sig(id_r : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-                  Eq(SplitLe(fst(A), fst(B)),
-                    split_le_trans(fst(A), fst(A), fst(B), split_le_refl(fst(A), snd(A)), f), f)) =>
-                Pi(A : SplitObj, B : SplitObj, D : SplitObj, E : SplitObj,
-                   h : SplitLe(fst(D), fst(E)), g : SplitLe(fst(B), fst(D)), f : SplitLe(fst(A), fst(B))) =>
-                  Eq(SplitLe(fst(A), fst(E)),
-                    split_le_trans(fst(A), fst(B), fst(E), f, split_le_trans(fst(B), fst(D), fst(E), g, h)),
-                    split_le_trans(fst(A), fst(D), fst(E), split_le_trans(fst(A), fst(B), fst(D), f, g), h))
-              ),
-              Sig(id_l : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-                Eq(SplitLe(fst(A), fst(B)),
-                  split_le_trans(fst(A), fst(B), fst(B), f, split_le_refl(fst(B), snd(B))), f)) =>
-              Sig(id_r : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-                Eq(SplitLe(fst(A), fst(B)),
-                  split_le_trans(fst(A), fst(A), fst(B), split_le_refl(fst(A), snd(A)), f), f)) =>
-              Pi(A : SplitObj, B : SplitObj, D : SplitObj, E : SplitObj,
-                 h : SplitLe(fst(D), fst(E)), g : SplitLe(fst(B), fst(D)), f : SplitLe(fst(A), fst(B))) =>
-                Eq(SplitLe(fst(A), fst(E)),
-                  split_le_trans(fst(A), fst(B), fst(E), f, split_le_trans(fst(B), fst(D), fst(E), g, h)),
-                  split_le_trans(fst(A), fst(D), fst(E), split_le_trans(fst(A), fst(B), fst(D), f, g), h))
-            ),
-            Sig(comp : Pi(A : SplitObj, B : SplitObj, D : SplitObj) =>
-              SplitLe(fst(B), fst(D)) -> SplitLe(fst(A), fst(B)) -> SplitLe(fst(A), fst(D))) =>
-            Sig(id_l : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-              Eq(SplitLe(fst(A), fst(B)), comp(A, B, B, split_le_refl(fst(B), snd(B)), f), f)) =>
-            Sig(id_r : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-              Eq(SplitLe(fst(A), fst(B)), comp(A, A, B, f, split_le_refl(fst(A), snd(A))), f)) =>
-            Pi(A : SplitObj, B : SplitObj, D : SplitObj, E : SplitObj,
-               h : SplitLe(fst(D), fst(E)), g : SplitLe(fst(B), fst(D)), f : SplitLe(fst(A), fst(B))) =>
-              Eq(SplitLe(fst(A), fst(E)), comp(A, B, E, comp(B, D, E, h, g), f), comp(A, D, E, h, comp(A, B, D, g, f)))
-          ),
-          Sig(id : Pi(A : SplitObj) => SplitLe(fst(A), fst(A))) =>
-          Sig(comp : Pi(A : SplitObj, B : SplitObj, D : SplitObj) =>
-            SplitLe(fst(B), fst(D)) -> SplitLe(fst(A), fst(B)) -> SplitLe(fst(A), fst(D))) =>
-          Sig(id_l : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-            Eq(SplitLe(fst(A), fst(B)), comp(A, B, B, id(B), f), f)) =>
-          Sig(id_r : Pi(A : SplitObj, B : SplitObj, f : SplitLe(fst(A), fst(B))) =>
-            Eq(SplitLe(fst(A), fst(B)), comp(A, A, B, f, id(A)), f)) =>
-          Pi(A : SplitObj, B : SplitObj, D : SplitObj, E : SplitObj,
-             h : SplitLe(fst(D), fst(E)), g : SplitLe(fst(B), fst(D)), f : SplitLe(fst(A), fst(B))) =>
-            Eq(SplitLe(fst(A), fst(E)), comp(A, B, E, comp(B, D, E, h, g), f), comp(A, D, E, h, comp(A, B, D, g, f)))
-        ),
-        Sig(Hom : SplitObj -> SplitObj -> U(0)) =>
-        Sig(id : Pi(A : SplitObj) => Hom(A, A)) =>
-        Sig(comp : Pi(A : SplitObj, B : SplitObj, D : SplitObj) => Hom(B, D) -> Hom(A, B) -> Hom(A, D)) =>
-        Sig(id_l : Pi(A : SplitObj, B : SplitObj, f : Hom(A, B)) => Eq(Hom(A, B), comp(A, B, B, id(B), f), f)) =>
-        Sig(id_r : Pi(A : SplitObj, B : SplitObj, f : Hom(A, B)) => Eq(Hom(A, B), comp(A, A, B, f, id(A)), f)) =>
-        Pi(A : SplitObj, B : SplitObj, D : SplitObj, E : SplitObj, h : Hom(D, E), g : Hom(B, D), f : Hom(A, B)) =>
-          Eq(Hom(A, E), comp(A, B, E, comp(B, D, E, h, g), f), comp(A, D, E, h, comp(A, B, D, g, f)))
-      ),
-      SmallCat
-    );
-
-  let SplitRootObj : SplitObj = dpair(Root, tt, SplitObj);
-
+    dpair(SplitObj, dpair(lam(A, B) => SplitLe(fst(A), fst(B)), dpair(lam(A) => split_le_refl(fst(A), snd(A)),
+      dpair(lam(A, B, D, g, f) => split_le_trans(fst(A), fst(B), fst(D), f, g),
+        dpair(lam(A, B, f) => split_le_irrel(fst(A), fst(B), split_le_trans(fst(A), fst(B), fst(B), f, split_le_refl(fst(B), snd(B))), f),
+          dpair(lam(A, B, f) => split_le_irrel(fst(A), fst(B), split_le_trans(fst(A), fst(A), fst(B), split_le_refl(fst(A), snd(A)), f), f),
+            lam(A, B, D, E, h, g, f) => split_le_irrel(fst(A), fst(E),
+              split_le_trans(fst(A), fst(B), fst(E), f, split_le_trans(fst(B), fst(D), fst(E), g, h)),
+              split_le_trans(fst(A), fst(D), fst(E), split_le_trans(fst(A), fst(B), fst(D), f, g), h))))))));
+  let SplitRootObj  : SplitObj = dpair(Root, tt);
+  let split_to_root : Pi(p : Nat) => IsSplitCond(p) -> SplitLe(p, Root) =
+    nat_dep3(lam(p) => IsSplitCond(p) -> SplitLe(p, Root), lam(_) => tt, lam(_) => tt, lam(_) => tt, lam(m, e) => e);
   thm split_root_is_terminal : IsTerminal(SplitPosetCat, SplitRootObj) =
-    dpair(
-      lam(X : SplitObj) =>
-        nat_dep3(
-          lam(p : Nat) => IsSplitCond(p) -> SplitLe(p, Root),
-          lam(_ : Unit) => tt,
-          lam(_ : Unit) => tt,
-          lam(_ : Unit) => tt,
-          lam(m : Nat, e : Empty) => e
-        )(fst(X), snd(X)),
-      lam(X : SplitObj, f : SplitLe(fst(X), Root)) =>
-        split_le_irrel(
-          fst(X),
-          Root,
-          f,
-          nat_dep3(
-            lam(p : Nat) => IsSplitCond(p) -> SplitLe(p, Root),
-            lam(_ : Unit) => tt,
-            lam(_ : Unit) => tt,
-            lam(_ : Unit) => tt,
-            lam(m : Nat, e : Empty) => e
-          )(fst(X), snd(X))
-        ),
-      IsTerminal(SplitPosetCat, SplitRootObj)
-    );
-
-  thm split_poset_embeds_via_yoneda :
-    Pi(A : SplitObj, B : SplitObj) =>
-      Pair(
-        Sig(to : NatTrans(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B)) ->
-                 CatHom(SplitPosetCat, B, A)) =>
-        Sig(from : CatHom(SplitPosetCat, B, A) ->
-                   NatTrans(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B))) =>
-          Pair(
-            Pi(f : CatHom(SplitPosetCat, B, A)) => Eq(CatHom(SplitPosetCat, B, A), to(from(f)), f),
-            Pi(alpha : NatTrans(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B))) =>
-              NatEq(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B), from(to(alpha)), alpha)
-          ),
-        Pair(
-          Pi(f : CatHom(SplitPosetCat, B, A), g : CatHom(SplitPosetCat, B, A)) =>
-            NatEq(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B),
-              yoneda_map(SplitPosetCat, A, B, f), yoneda_map(SplitPosetCat, A, B, g)) ->
-            Eq(CatHom(SplitPosetCat, B, A), f, g),
-          Pi(alpha : NatTrans(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B))) =>
-            Sig(f : CatHom(SplitPosetCat, B, A)) =>
-              NatEq(SplitPosetCat, HomFunctor(SplitPosetCat, A), HomFunctor(SplitPosetCat, B),
-                yoneda_map(SplitPosetCat, A, B, f), alpha)
-        )
-      ) =
-    lam(A : SplitObj, B : SplitObj) => yoneda_full_faithful(SplitPosetCat, A, B);
+    dpair(lam(X) => split_to_root(fst(X), snd(X)), lam(X, f) => split_le_irrel(fst(X), Root, f, split_to_root(fst(X), snd(X))));
+  thm split_poset_embeds_via_yoneda : Pi(A : SplitObj, B : SplitObj) => YonedaFF(SplitPosetCat, A, B) =
+    lam(A, B) => yoneda_full_faithful(SplitPosetCat, A, B);
 }
