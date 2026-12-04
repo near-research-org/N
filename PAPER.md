@@ -2,6 +2,7 @@
 
 PedroAVJ  
 Near Research  
+Proved with a very early version of N1  
 https://github.com/near-research-org/N
 
 ## Abstract
