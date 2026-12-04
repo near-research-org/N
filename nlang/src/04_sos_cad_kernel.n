@@ -1,0 +1,912 @@
+# ============================================================================
+# Self-Hosted N Compiler & Continuous CAD Prover — Part 4:
+# Exact Rational `LDLT` Sum-of-Squares Positivstellensatz Solver, Independent
+# Soundness-Critical Kernel Verifier, Stage `s < t` Reflection, & 4D S^3
+# Riemannian CAD Tear / Saddle / Phase-Sweep Engine (`nlang/src/04_sos_cad_kernel.n`)
+# ============================================================================
+
+# --- 1. Exact Rational Newton-Filtered Gram Matrix + Pivoted LDL^T SOS ---
+
+fn exact_sos_poly(p) {
+  # Attempts to decompose `p(x) == sum_k w_k * S_k(x)^2` with `w_k > 0` in Q[x].
+  # Returns `Vec<SqTerm>` on success, or `nil` if `p` is not a direct SOS.
+  if (poly_is_zero(p)) {
+    return vec_new();
+  }
+  let c_only = poly_const_rat_or_nil(p);
+  if (!is_nil(c_only)) {
+    if (rat_is_pos(c_only)) {
+      let sqs = vec_new();
+      vec_push(sqs, SqTerm(c_only, poly_int(1)));
+      return sqs;
+    }
+    return nil;
+  }
+
+  # Collect Newton-diagonal candidate basis monomials `u` where `coeff(p, u^2) > 0`:
+  let ts = poly_terms_sorted(p);
+  let max_d = mono_deg(vec_get(vec_get(ts, 0), 0));
+  if (max_d % 2 != 0) { return nil; }
+
+  let basis_monos = vec_new();
+  let basis_idx = map_new();
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let c = vec_get(en, 1);
+    let u = mono_is_even_square(m);
+    if (!is_nil(u)) {
+      if (rat_is_pos(c)) {
+        let uk = mono_key(u);
+        if (!map_has(basis_idx, uk)) {
+          map_set(basis_idx, uk, vec_len(basis_monos));
+          vec_push(basis_monos, u);
+        }
+      }
+    }
+    i = i + 1;
+  }
+
+  let k_dim = vec_len(basis_monos);
+  if (k_dim == 0 || k_dim > 36) { return nil; }
+
+  # Initialize K x K rational Gram matrix Q = 0:
+  let qmat = vec_new();
+  let r = 0;
+  while (r < k_dim) {
+    let row = vec_new();
+    let c = 0;
+    while (c < k_dim) { vec_push(row, rat_zero()); c = c + 1; }
+    vec_push(qmat, row);
+    r = r + 1;
+  }
+
+  # Check which basis monomials participate in pure cross-terms of `p`:
+  let has_cross = vec_new();
+  r = 0;
+  while (r < k_dim) { vec_push(has_cross, false); r = r + 1; }
+  i = 0;
+  while (i < vec_len(ts)) {
+    let m = vec_get(vec_get(ts, i), 0);
+    if (is_nil(mono_is_even_square(m))) {
+      let a = 0;
+      while (a < k_dim) {
+        let b = a + 1;
+        while (b < k_dim) {
+          if (mono_cmp(mono_mul(vec_get(basis_monos, a), vec_get(basis_monos, b)), m) == 0) {
+            vec_set(has_cross, a, true);
+            vec_set(has_cross, b, true);
+          }
+          b = b + 1;
+        }
+        a = a + 1;
+      }
+    }
+    i = i + 1;
+  }
+
+  # Populate Gram matrix Q so `m^T Q m == p`:
+  i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let coef = vec_get(en, 1);
+
+    let diag_d = -1;
+    let u = mono_is_even_square(m);
+    if (!is_nil(u)) {
+      let uk = mono_key(u);
+      if (map_has(basis_idx, uk)) {
+        diag_d = map_get(basis_idx, uk);
+      }
+    }
+
+    let off_pairs = vec_new();
+    let a = 0;
+    while (a < k_dim) {
+      let b = a + 1;
+      while (b < k_dim) {
+        if (mono_cmp(mono_mul(vec_get(basis_monos, a), vec_get(basis_monos, b)), m) == 0) {
+          vec_push(off_pairs, [a, b]);
+        }
+        b = b + 1;
+      }
+      a = a + 1;
+    }
+
+    let n_off = vec_len(off_pairs);
+    if (diag_d >= 0 && (n_off == 0 || vec_get(has_cross, diag_d) || rat_is_pos(coef))) {
+      let row_d = vec_get(qmat, diag_d);
+      vec_set(row_d, diag_d, rat_add(vec_get(row_d, diag_d), coef));
+    } else if (n_off > 0) {
+      let share = rat_div(coef, rat_int(2 * n_off));
+      let pi = 0;
+      while (pi < n_off) {
+        let pr = vec_get(off_pairs, pi);
+        let ia = vec_get(pr, 0);
+        let ib = vec_get(pr, 1);
+        let ra = vec_get(qmat, ia);
+        let rb = vec_get(qmat, ib);
+        vec_set(ra, ib, rat_add(vec_get(ra, ib), share));
+        vec_set(rb, ia, rat_add(vec_get(rb, ia), share));
+        pi = pi + 1;
+      }
+    } else if (diag_d >= 0) {
+      let row_d = vec_get(qmat, diag_d);
+      vec_set(row_d, diag_d, rat_add(vec_get(row_d, diag_d), coef));
+    } else {
+      return nil;
+    }
+    i = i + 1;
+  }
+
+  # Exact Rational Pivoted LDL^T Cholesky Decomposition:
+  let squares = vec_new();
+  let used = vec_new();
+  r = 0;
+  while (r < k_dim) { vec_push(used, false); r = r + 1; }
+
+  let step = 0;
+  while (step < k_dim) {
+    step = step + 1;
+    # Check for any strictly negative diagonal -> not PSD!
+    let neg_diag = false;
+    let pivot = -1;
+    let idx = 0;
+    while (idx < k_dim) {
+      if (!vec_get(used, idx)) {
+        let dval = vec_get(vec_get(qmat, idx), idx);
+        if (rat_is_neg(dval)) { neg_diag = true; break; }
+        if (rat_is_pos(dval) && pivot < 0) { pivot = idx; }
+      }
+      idx = idx + 1;
+    }
+    if (neg_diag) { return nil; }
+    if (pivot < 0) { break; }
+
+    vec_set(used, pivot, true);
+    let prow = vec_get(qmat, pivot);
+    let w = vec_get(prow, pivot);
+
+    # Construct linear form S_p(x) = m_pivot + sum_{q != pivot} (Q[pivot][q] / w) * m_q:
+    let sp = poly_mono_term(vec_get(basis_monos, pivot), rat_one());
+    let q = 0;
+    while (q < k_dim) {
+      if (q != pivot && !vec_get(used, q)) {
+        let qpq = vec_get(prow, q);
+        if (!rat_is_zero(qpq)) {
+          sp = poly_add(sp, poly_mono_term(vec_get(basis_monos, q), rat_div(qpq, w)));
+        }
+      }
+      q = q + 1;
+    }
+    vec_push(squares, SqTerm(w, sp));
+
+    # Schur complement update: Q[a][b] -= Q[pivot][a] * Q[pivot][b] / w
+    let a = 0;
+    while (a < k_dim) {
+      if (!vec_get(used, a)) {
+        let qpa = vec_get(prow, a);
+        if (!rat_is_zero(qpa)) {
+          let row_a = vec_get(qmat, a);
+          let b = 0;
+          while (b < k_dim) {
+            if (!vec_get(used, b)) {
+              let qpb = vec_get(prow, b);
+              if (!rat_is_zero(qpb)) {
+                let delta = rat_div(rat_mul(qpa, qpb), w);
+                vec_set(row_a, b, rat_sub(vec_get(row_a, b), delta));
+              }
+            }
+            b = b + 1;
+          }
+        }
+      }
+      a = a + 1;
+    }
+    let zc = 0;
+    while (zc < k_dim) {
+      vec_set(prow, zc, rat_zero());
+      vec_set(vec_get(qmat, zc), pivot, rat_zero());
+      zc = zc + 1;
+    }
+  }
+
+  # Verify residual matrix Q == 0:
+  r = 0;
+  while (r < k_dim) {
+    let row = vec_get(qmat, r);
+    let c = 0;
+    while (c < k_dim) {
+      if (!rat_is_zero(vec_get(row, c))) { return nil; }
+      c = c + 1;
+    }
+    r = r + 1;
+  }
+
+  # Sanity check expansion == p:
+  let recon = expand_sq_terms(squares);
+  if (!poly_eq(recon, p)) { return nil; }
+  return squares;
+}
+
+fn expand_sq_terms(sqs) {
+  let acc = poly_zero();
+  let i = 0;
+  while (i < vec_len(sqs)) {
+    match (vec_get(sqs, i)) {
+      SqTerm(w, sp) => {
+        acc = poly_add(acc, poly_scale(w, poly_mul(sp, sp)));
+      }
+    }
+    i = i + 1;
+  }
+  return acc;
+}
+
+# Detect unit-sphere manifold equations `g_i == sum_{v in S} x_v^2 - 1` -> returns `[i, S_poly]` list:
+fn detect_unit_spheres(orig_eqs) {
+  let spheres = vec_new();
+  let i = 0;
+  while (i < vec_len(orig_eqs)) {
+    let g = vec_get(orig_eqs, i);
+    # Check if `g + 1` has only `1 * x_v^2` terms:
+    let gp1 = poly_add(g, poly_int(1));
+    let ts = poly_terms_sorted(gp1);
+    if (vec_len(ts) >= 2) {
+      let ok = true;
+      let j = 0;
+      while (j < vec_len(ts)) {
+        let m = vec_get(vec_get(ts, j), 0);
+        let c = vec_get(vec_get(ts, j), 1);
+        if (!rat_eq(c, rat_one()) || vec_len(m) != 1 || vec_get(vec_get(m, 0), 1) != 2) {
+          ok = false; break;
+        }
+        j = j + 1;
+      }
+      if (ok) {
+        vec_push(spheres, [i, gp1]);
+      }
+    }
+    i = i + 1;
+  }
+  return spheres;
+}
+
+# Detect affine bound `h_j == x_v - c` or `c - x_v` -> returns `[v_idx, c_rat, sign_int]` or `nil`:
+fn detect_var_bound(h) {
+  let ts = poly_terms_sorted(h);
+  if (vec_len(ts) == 1) {
+    let m = vec_get(vec_get(ts, 0), 0);
+    let c = vec_get(vec_get(ts, 0), 1);
+    if (vec_len(m) == 1 && vec_get(vec_get(m, 0), 1) == 1 && rat_eq(c, rat_one())) {
+      return [vec_get(vec_get(m, 0), 0), rat_zero(), 1];
+    }
+  } else if (vec_len(ts) == 2) {
+    let m0 = vec_get(vec_get(ts, 0), 0);
+    let c0 = vec_get(vec_get(ts, 0), 1);
+    let m1 = vec_get(vec_get(ts, 1), 0);
+    let c1 = vec_get(vec_get(ts, 1), 1);
+    if (vec_len(m0) == 1 && vec_get(vec_get(m0, 0), 1) == 1 && vec_len(m1) == 0 && rat_eq(c0, rat_one())) {
+      # x_v + c1 >= 0  =>  x_v >= -c1
+      return [vec_get(vec_get(m0, 0), 0), rat_neg(c1), 1];
+    }
+  }
+  return nil;
+}
+
+# Substitute `x_v -> sub_poly` across all terms of `p`:
+fn poly_subst_var(p, v_idx, sub_poly) {
+  let ts = poly_terms_sorted(p);
+  let out = poly_zero();
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let c = vec_get(en, 1);
+    let rest_m = vec_new();
+    let v_exp = 0;
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr = vec_get(m, j);
+      if (vec_get(pr, 0) == v_idx) {
+        v_exp = vec_get(pr, 1);
+      } else {
+        vec_push(rest_m, pr);
+      }
+      j = j + 1;
+    }
+    let term_p = poly_mono_term(rest_m, c);
+    if (v_exp > 0) {
+      term_p = poly_mul(term_p, poly_pow(sub_poly, v_exp));
+    }
+    out = poly_add(out, term_p);
+    i = i + 1;
+  }
+  return out;
+}
+
+# Split `p` by powers of `x_v` -> Vec `[A_0, A_1, ..., A_d]` without `x_v`:
+fn poly_coeffs_in_var(p, v_idx) {
+  let max_e = 0;
+  let ts = poly_terms_sorted(p);
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let m = vec_get(vec_get(ts, i), 0);
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr = vec_get(m, j);
+      if (vec_get(pr, 0) == v_idx && vec_get(pr, 1) > max_e) {
+        max_e = vec_get(pr, 1);
+      }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  let coeffs = vec_new();
+  let e = 0;
+  while (e <= max_e) { vec_push(coeffs, poly_zero()); e = e + 1; }
+  i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let c = vec_get(en, 1);
+    let rest_m = vec_new();
+    let ve = 0;
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr = vec_get(m, j);
+      if (vec_get(pr, 0) == v_idx) { ve = vec_get(pr, 1); }
+      else { vec_push(rest_m, pr); }
+      j = j + 1;
+    }
+    vec_set(coeffs, ve, poly_add(vec_get(coeffs, ve), poly_mono_term(rest_m, c)));
+    i = i + 1;
+  }
+  return coeffs;
+}
+
+# Master Continuous Positivstellensatz / SOS Prover (`prove_ge_sos`):
+fn prove_ge_sos(goal_poly, orig_eqs, gb, all_ges) {
+  let m_eqs = vec_len(orig_eqs);
+  let zero_cofs = make_zero_cofs(m_eqs);
+
+  # 1. Direct global SOS:
+  let s1 = exact_sos_poly(goal_poly);
+  if (!is_nil(s1)) {
+    return CertSOS(zero_cofs, s1, vec_new());
+  }
+
+  # 2. Groebner Ideal-Reduced SOS:
+  let div_r = poly_div_by_basis(goal_poly, gb, m_eqs);
+  let rem = vec_get(div_r, 0);
+  let rem_cofs = vec_get(div_r, 1);
+  let s2 = exact_sos_poly(rem);
+  if (!is_nil(s2)) {
+    return CertSOS(rem_cofs, s2, vec_new());
+  }
+
+  # 3. Unit-Sphere Homogenization (`1 == S_i` and `1 == S_i * S_j` on S^3 and S^3 x S^3!):
+  let spheres = detect_unit_spheres(orig_eqs);
+  let const_c = rat_zero();
+  if (map_has(goal_poly, "")) {
+    const_c = vec_get(map_get(goal_poly, ""), 1);
+  }
+  if (!rat_is_zero(const_c)) {
+    # 3a. Single-sphere homogenization: `goal_poly == (goal_poly + c0 * g_i) + (-c0) * g_i`
+    let si = 0;
+    while (si < vec_len(spheres)) {
+      let sp_info = vec_get(spheres, si);
+      let eq_idx = vec_get(sp_info, 0);
+      let g_i = vec_get(orig_eqs, eq_idx);
+      let p_hom = poly_add(goal_poly, poly_scale(const_c, g_i));
+      let s_hom = exact_sos_poly(p_hom);
+      if (!is_nil(s_hom)) {
+        let cofs = make_zero_cofs(m_eqs);
+        vec_set(cofs, eq_idx, poly_const(rat_neg(const_c)));
+        return CertSOS(cofs, s_hom, vec_new());
+      }
+      si = si + 1;
+    }
+    # 3b. Two-sphere product homogenization (`S_i * S_j - 1 == g_i + S_i * g_j`):
+    si = 0;
+    while (si < vec_len(spheres)) {
+      let sj = si + 1;
+      while (sj < vec_len(spheres)) {
+        let sp_a = vec_get(spheres, si);
+        let sp_b = vec_get(spheres, sj);
+        let idx_a = vec_get(sp_a, 0);
+        let s_poly_a = vec_get(sp_a, 1);
+        let idx_b = vec_get(sp_b, 0);
+        let g_a = vec_get(orig_eqs, idx_a);
+        let g_b = vec_get(orig_eqs, idx_b);
+        let lift = poly_add(g_a, poly_mul(s_poly_a, g_b));
+        let p_hom2 = poly_add(goal_poly, poly_scale(const_c, lift));
+        let s_hom2 = exact_sos_poly(p_hom2);
+        if (!is_nil(s_hom2)) {
+          let cofs = make_zero_cofs(m_eqs);
+          vec_set(cofs, idx_a, poly_const(rat_neg(const_c)));
+          vec_set(cofs, idx_b, poly_scale(rat_neg(const_c), s_poly_a));
+          return CertSOS(cofs, s_hom2, vec_new());
+        }
+        sj = sj + 1;
+      }
+      si = si + 1;
+    }
+  }
+  # Also try sphere homogenization on Groebner-reduced `rem`:
+  let rem_c = rat_zero();
+  if (map_has(rem, "")) { rem_c = vec_get(map_get(rem, ""), 1); }
+  if (!rat_is_zero(rem_c) && vec_len(spheres) >= 2) {
+    let sp_a = vec_get(spheres, 0);
+    let sp_b = vec_get(spheres, 1);
+    let idx_a = vec_get(sp_a, 0);
+    let s_poly_a = vec_get(sp_a, 1);
+    let idx_b = vec_get(sp_b, 0);
+    let lift = poly_add(vec_get(orig_eqs, idx_a), poly_mul(s_poly_a, vec_get(orig_eqs, idx_b)));
+    let p_hom_r = poly_add(rem, poly_scale(rem_c, lift));
+    let s_hom_r = exact_sos_poly(p_hom_r);
+    if (!is_nil(s_hom_r)) {
+      let cofs = vec_clone(rem_cofs);
+      vec_set(cofs, idx_a, poly_sub(vec_get(cofs, idx_a), poly_const(rem_c)));
+      vec_set(cofs, idx_b, poly_sub(vec_get(cofs, idx_b), poly_scale(rem_c, s_poly_a)));
+      return CertSOS(cofs, s_hom_r, vec_new());
+    }
+  }
+
+  # 4. Positivstellensatz Half-Space & Cone Multipliers (`where h_j >= 0`):
+  # 4a. Affine shift `x_v = c + h_j` (`h_j = x_v - c >= 0`):
+  let hi = 0;
+  while (hi < vec_len(all_ges)) {
+    let h_poly = vec_get(all_ges, hi);
+    let bnd = detect_var_bound(h_poly);
+    if (!is_nil(bnd)) {
+      let v_idx = vec_get(bnd, 0);
+      let c_rat = vec_get(bnd, 1);
+      # Shift `x_v -> c_rat + x_v` (treating shifted `x_v` temporarily as `delta = h_j >= 0`):
+      let sub_p = poly_add(poly_const(c_rat), poly_var(v_idx));
+      let shifted = poly_subst_var(rem, v_idx, sub_p);
+      let parts = poly_coeffs_in_var(shifted, v_idx);
+      let all_ok = true;
+      let base_sqs = vec_new();
+      let hyp_ts = vec_new();
+      let d = 0;
+      while (d < vec_len(parts)) {
+        let pd = vec_get(parts, d);
+        if (!poly_is_zero(pd)) {
+          let sd = exact_sos_poly(pd);
+          if (is_nil(sd)) { all_ok = false; break; }
+          let hp_pow = poly_pow(h_poly, d / 2);
+          if (d % 2 == 0) {
+            let si2 = 0;
+            while (si2 < vec_len(sd)) {
+              match (vec_get(sd, si2)) {
+                SqTerm(w, sp) => { vec_push(base_sqs, SqTerm(w, poly_mul(hp_pow, sp))); }
+              }
+              si2 = si2 + 1;
+            }
+          } else {
+            let lifted_sqs = vec_new();
+            let si2 = 0;
+            while (si2 < vec_len(sd)) {
+              match (vec_get(sd, si2)) {
+                SqTerm(w, sp) => { vec_push(lifted_sqs, SqTerm(w, poly_mul(hp_pow, sp))); }
+              }
+              si2 = si2 + 1;
+            }
+            vec_push(hyp_ts, HypTerm(hi, rat_zero(), lifted_sqs));
+          }
+        }
+        d = d + 1;
+      }
+      if (all_ok) {
+        return CertSOS(rem_cofs, base_sqs, hyp_ts);
+      }
+    }
+    hi = hi + 1;
+  }
+
+  # 4b. Greedy non-negative cone subtraction (`rem = sum_j c_j * h_j + SOS` where leading monomials match):
+  if (vec_len(all_ges) > 0) {
+    let cur = rem;
+    let hyp_ts = vec_new();
+    let changed = true;
+    let iter = 0;
+    while (changed && iter < 32) {
+      iter = iter + 1;
+      changed = false;
+      let j = 0;
+      while (j < vec_len(all_ges)) {
+        let hj = vec_get(all_ges, j);
+        let h_ts = poly_terms_sorted(hj);
+        if (vec_len(h_ts) == 1) {
+          let hm = vec_get(vec_get(h_ts, 0), 0);
+          let hc = vec_get(vec_get(h_ts, 0), 1);
+          let hk = mono_key(hm);
+          if (rat_is_pos(hc) && map_has(cur, hk)) {
+            let cc = vec_get(map_get(cur, hk), 1);
+            if (rat_is_pos(cc)) {
+              let mul_r = rat_div(cc, hc);
+              cur = poly_sub(cur, poly_scale(mul_r, hj));
+              vec_push(hyp_ts, HypTerm(j, mul_r, vec_new()));
+              changed = true;
+            }
+          }
+        }
+        j = j + 1;
+      }
+    }
+    let s_rem = exact_sos_poly(cur);
+    if (!is_nil(s_rem)) {
+      return CertSOS(rem_cofs, s_rem, hyp_ts);
+    }
+  }
+
+  return nil;
+}
+
+# --- 2. Independent Soundness-Critical Kernel Verifier (`kernel_verify_cert`) ---
+# NEVER trusts solver heuristics! Expands all polynomial cofactors, squares,
+# non-negative cone multipliers, and stage inequalities in exact `PolyHQ`.
+
+fn kernel_verify_eq(lhs_hq, rhs_hq, orig_eqs, cert) {
+  let diff = hq_sub(lhs_hq, rhs_hq);
+  match (cert) {
+    CertRefl => {
+      return hq_is_zero(diff);
+    }
+    CertIdeal(cofs_4) => {
+      let comp = 0;
+      while (comp < 4) {
+        let p_diff = vec_get(diff, comp);
+        let cofs = vec_get(cofs_4, comp);
+        let comb = poly_zero();
+        let i = 0;
+        while (i < vec_len(orig_eqs)) {
+          comb = poly_add(comb, poly_mul(vec_get(cofs, i), vec_get(orig_eqs, i)));
+          i = i + 1;
+        }
+        if (!poly_eq(p_diff, comb)) { return false; }
+        comp = comp + 1;
+      }
+      return true;
+    }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn kernel_verify_ge(lhs_hq, rhs_hq, orig_eqs, all_ges, cert) {
+  if (!hq_is_scalar(lhs_hq) || !hq_is_scalar(rhs_hq)) { return false; }
+  let goal = poly_sub(hq_w(lhs_hq), hq_w(rhs_hq));
+  match (cert) {
+    CertSOS(ideal_cofs, base_sqs, hyp_terms) => {
+      let rhs_recon = poly_zero();
+      let i = 0;
+      while (i < vec_len(orig_eqs)) {
+        rhs_recon = poly_add(rhs_recon, poly_mul(vec_get(ideal_cofs, i), vec_get(orig_eqs, i)));
+        i = i + 1;
+      }
+      let k = 0;
+      while (k < vec_len(base_sqs)) {
+        match (vec_get(base_sqs, k)) {
+          SqTerm(w, sp) => {
+            if (!rat_is_pos(w)) { return false; }
+            rhs_recon = poly_add(rhs_recon, poly_scale(w, poly_mul(sp, sp)));
+          }
+        }
+        k = k + 1;
+      }
+      let h = 0;
+      while (h < vec_len(hyp_terms)) {
+        match (vec_get(hyp_terms, h)) {
+          HypTerm(hidx, c_rat, h_sqs) => {
+            if (!rat_is_nonneg(c_rat)) { return false; }
+            let mult_p = poly_const(c_rat);
+            let s = 0;
+            while (s < vec_len(h_sqs)) {
+              match (vec_get(h_sqs, s)) {
+                SqTerm(w, sp) => {
+                  if (!rat_is_pos(w)) { return false; }
+                  mult_p = poly_add(mult_p, poly_scale(w, poly_mul(sp, sp)));
+                }
+              }
+              s = s + 1;
+            }
+            rhs_recon = poly_add(rhs_recon, poly_mul(vec_get(all_ges, hidx), mult_p));
+          }
+        }
+        h = h + 1;
+      }
+      return poly_eq(goal, rhs_recon);
+    }
+    _ => { return false; }
+  }
+  return false;
+}
+
+fn format_sos_cert(cert, var_names, ge_names) {
+  match (cert) {
+    CertSOS(_, base_sqs, hyp_terms) => {
+      let parts = vec_new();
+      let i = 0;
+      while (i < vec_len(base_sqs)) {
+        match (vec_get(base_sqs, i)) {
+          SqTerm(w, sp) => {
+            let ws = rat_to_str(w);
+            let ps = poly_to_str(sp, var_names);
+            if (ps == "1") {
+              vec_push(parts, ws);
+            } else if (ws == "1") {
+              vec_push(parts, "(" + ps + ")^2");
+            } else {
+              vec_push(parts, ws + "*(" + ps + ")^2");
+            }
+          }
+        }
+        i = i + 1;
+      }
+      let h = 0;
+      while (h < vec_len(hyp_terms)) {
+        match (vec_get(hyp_terms, h)) {
+          HypTerm(hidx, c_rat, h_sqs) => {
+            let hn = vec_get(ge_names, hidx);
+            if (!rat_is_zero(c_rat)) {
+              vec_push(parts, rat_to_str(c_rat) + "*[" + hn + "]");
+            }
+            if (vec_len(h_sqs) > 0) {
+              vec_push(parts, "[" + hn + "]*SOS(" + int_to_str(vec_len(h_sqs)) + " sq)");
+            }
+          }
+        }
+        h = h + 1;
+      }
+      if (vec_len(parts) == 0) { return "0 (exact ideal boundary)"; }
+      let out = "";
+      let j = 0;
+      let lim = vec_len(parts);
+      if (lim > 4) { lim = 4; }
+      while (j < lim) {
+        if (j > 0) { out = out + " + "; }
+        out = out + vec_get(parts, j);
+        j = j + 1;
+      }
+      if (vec_len(parts) > lim) {
+        out = out + " + ... (" + int_to_str(vec_len(parts)) + " SOS terms)";
+      }
+      return out;
+    }
+    _ => { return ""; }
+  }
+  return "";
+}
+
+# --- 3. 4D S^3 Riemannian CAD Saddle, Tear, & Phase-Sweep Engine ---
+
+fn project_to_constraints(pt, orig_eqs, raw_ges, nvars) {
+  # Projects `pt` onto manifold equations `orig_eqs == 0` and clamps `raw_ges >= 0`!
+  let iter = 0;
+  while (iter < 18) {
+    iter = iter + 1;
+    let gi = 0;
+    while (gi < vec_len(orig_eqs)) {
+      let g = vec_get(orig_eqs, gi);
+      let val = poly_eval_float(g, pt);
+      if (fl_abs(val) > 0.000000001) {
+        let grad = poly_grad_float(g, pt, nvars);
+        let gn2 = 0.0;
+        let k = 0;
+        while (k < nvars) { gn2 = gn2 + vec_get(grad, k) * vec_get(grad, k); k = k + 1; }
+        if (gn2 > 0.000000000001) {
+          let step = val / gn2;
+          k = 0;
+          while (k < nvars) {
+            vec_set(pt, k, vec_get(pt, k) - step * vec_get(grad, k));
+            k = k + 1;
+          }
+        } else {
+          # Escape singular origin (e.g. f=0 on sphere f^2 - 1 == 0) along variables of `g`:
+          let gts = poly_nonzero_entries(g);
+          let ti = 0;
+          while (ti < vec_len(gts)) {
+            let gm = vec_get(vec_get(gts, ti), 0);
+            if (vec_len(gm) > 0) {
+              let v0 = vec_get(vec_get(gm, 0), 0);
+              let sign_alt = 0.61;
+              if (ti % 2 == 1) { sign_alt = -0.53; }
+              vec_set(pt, v0, vec_get(pt, v0) + sign_alt);
+            }
+            ti = ti + 1;
+          }
+        }
+      }
+      gi = gi + 1;
+    }
+    # Project active inequality boundaries `h_j(pt) < 0`:
+    let hi = 0;
+    while (hi < vec_len(raw_ges)) {
+      let h = vec_get(raw_ges, hi);
+      let hv = poly_eval_float(h, pt);
+      if (hv < 0.0) {
+        let hgrad = poly_grad_float(h, pt, nvars);
+        let hn2 = 0.0;
+        let k = 0;
+        while (k < nvars) { hn2 = hn2 + vec_get(hgrad, k) * vec_get(hgrad, k); k = k + 1; }
+        if (hn2 > 0.000000000001) {
+          let step = hv / hn2;
+          k = 0;
+          while (k < nvars) {
+            vec_set(pt, k, vec_get(pt, k) - step * vec_get(hgrad, k));
+            k = k + 1;
+          }
+        }
+      }
+      hi = hi + 1;
+    }
+  }
+  return pt;
+}
+
+fn generate_cad_seeds(nvars, orig_eqs, raw_ges) {
+  let seeds = vec_new();
+  if (nvars == 0) {
+    vec_push(seeds, vec_new());
+    return seeds;
+  }
+  # Seed 0: balanced alternating dipole `(0.5, -0.5, 0.5, -0.5, ...)`
+  let s0 = vec_new();
+  let i = 0;
+  while (i < nvars) {
+    if (i % 2 == 0) { vec_push(s0, 0.5); } else { vec_push(s0, -0.5); }
+    i = i + 1;
+  }
+  vec_push(seeds, project_to_constraints(s0, orig_eqs, raw_ges, nvars));
+
+  # Asymmetric non-commuting trigonometric seeds across all variables:
+  let s_idx = 0;
+  while (s_idx < 14) {
+    let pt = vec_new();
+    let v = 0;
+    while (v < nvars) {
+      let angle = fl_from_int((s_idx + 1) * (v + 2)) * 1.178097 + fl_from_int(v) * 0.71;
+      let val = fl_cos(angle);
+      vec_push(pt, val);
+      v = v + 1;
+    }
+    vec_push(seeds, project_to_constraints(pt, orig_eqs, raw_ges, nvars));
+    s_idx = s_idx + 1;
+  }
+  return seeds;
+}
+
+fn snap_float_to_rat(x) {
+  # Snaps near-clean rationals with small denominator `d <= 24`:
+  let best_n = 0;
+  let best_d = 1;
+  let best_err = 999.0;
+  let d = 1;
+  while (d <= 24) {
+    let scaled = x * fl_from_int(d);
+    let n_approx = str_to_int(float_to_str(scaled));
+    # Check n_approx - 1, n_approx, n_approx + 1:
+    let delta = -1;
+    while (delta <= 1) {
+      let cand = n_approx + delta;
+      let err = fl_abs(x - fl_from_int(cand) / fl_from_int(d));
+      if (err < best_err) {
+        best_err = err;
+        best_n = cand;
+        best_d = d;
+      }
+      delta = delta + 1;
+    }
+    d = d + 1;
+  }
+  if (best_err < 0.002) {
+    return rat_frac(best_n, best_d);
+  }
+  let milli = str_to_int(float_to_str(x * 1000.0));
+  return rat_frac(milli, 1000);
+}
+
+fn format_point_summary(pt, var_names) {
+  let n = vec_len(pt);
+  let lim = n;
+  if (lim > 6) { lim = 6; }
+  let out = "(";
+  let i = 0;
+  while (i < lim) {
+    if (i > 0) { out = out + ", "; }
+    out = out + vec_get(var_names, i) + "=" + float_to_str(vec_get(pt, i));
+    i = i + 1;
+  }
+  if (n > lim) { out = out + ", ..."; }
+  return out + ")";
+}
+
+fn cad_find_min_on_manifold(goal_poly, orig_eqs, raw_ges, nvars, var_names) {
+  let seeds = generate_cad_seeds(nvars, orig_eqs, raw_ges);
+  let best_pt = vec_get(seeds, 0);
+  let best_val = poly_eval_float(goal_poly, best_pt);
+
+  let si = 0;
+  while (si < vec_len(seeds)) {
+    let pt = vec_clone(vec_get(seeds, si));
+    let lr = 0.18;
+    let step = 0;
+    while (step < 45) {
+      step = step + 1;
+      let grad = poly_grad_float(goal_poly, pt, nvars);
+      let gnorm = 0.0;
+      let k = 0;
+      while (k < nvars) { gnorm = gnorm + vec_get(grad, k) * vec_get(grad, k); k = k + 1; }
+      gnorm = fl_sqrt(gnorm);
+      if (gnorm > 0.0000001) {
+        k = 0;
+        while (k < nvars) {
+          vec_set(pt, k, vec_get(pt, k) - lr * vec_get(grad, k) / gnorm);
+          k = k + 1;
+        }
+        pt = project_to_constraints(pt, orig_eqs, raw_ges, nvars);
+      }
+      lr = lr * 0.93;
+    }
+    let val = poly_eval_float(goal_poly, pt);
+    if (val < best_val) {
+      best_val = val;
+      best_pt = pt;
+    }
+    si = si + 1;
+  }
+
+  # Try snapping to an exact rational counterexample point!
+  let rpt = vec_new();
+  let i = 0;
+  while (i < nvars) {
+    vec_push(rpt, snap_float_to_rat(vec_get(best_pt, i)));
+    i = i + 1;
+  }
+  let snap_ok = true;
+  let gi = 0;
+  while (gi < vec_len(orig_eqs)) {
+    if (!rat_is_zero(poly_eval_rat(vec_get(orig_eqs, gi), rpt))) { snap_ok = false; break; }
+    gi = gi + 1;
+  }
+  let hi = 0;
+  while (hi < vec_len(raw_ges)) {
+    if (!rat_is_nonneg(poly_eval_rat(vec_get(raw_ges, hi), rpt))) { snap_ok = false; break; }
+    hi = hi + 1;
+  }
+  let exact_str = float_to_str(best_val);
+  if (snap_ok) {
+    let rval = poly_eval_rat(goal_poly, rpt);
+    if (rat_is_neg(rval)) {
+      exact_str = rat_to_str(rval) + " (exact rational witness!)";
+    }
+  }
+  return OutSaddle(format_point_summary(best_pt, var_names), exact_str, best_val, best_pt);
+}
+
+fn cad_analyze_tear(rem_hq, orig_eqs, raw_ges, nvars, var_names) {
+  let re_zero = poly_is_zero(hq_w(rem_hq));
+  let tear_norm_sq = hq_norm_sq_poly(rem_hq);
+  let neg_norm = poly_neg(tear_norm_sq);
+  let min_res = cad_find_min_on_manifold(neg_norm, orig_eqs, raw_ges, nvars, var_names);
+  let max_pt_str = "()";
+  let max_mag = 0.0;
+  let max_coords = vec_new();
+  match (min_res) {
+    OutSaddle(pstr, _, mval, coords) => {
+      max_pt_str = pstr;
+      if (-mval > 0.0) { max_mag = fl_sqrt(-mval); }
+      max_coords = coords;
+    }
+    _ => {}
+  }
+  let hint = "Zero-locus submanifold: set all 4 quaternion components of Tear == 0";
+  if (re_zero) {
+    hint = "Scalar trace re(Tear) == 0 IDENTICALLY! Taking real trace re(...) closes this non-Abelian tear across the entire manifold!";
+  }
+  return OutTear(rem_hq, re_zero, max_pt_str, max_mag, hint, max_coords);
+}

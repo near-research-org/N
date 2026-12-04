@@ -1,0 +1,1036 @@
+# ============================================================================
+# Self-Hosted N Compiler & Continuous CAD Prover — Part 3:
+# Arbitrary-Precision Rationals, Multivariate Polynomial Ring, 4D Quaternionic
+# Algebra (`PolyHQ`), Universal A_4 Shell, & Cofactor-Tracked Groebner Reducer
+# (`nlang/src/03_poly_hq.n`)
+# ============================================================================
+
+# --- 1. Exact Arbitrary-Precision Rationals (`Rat` = `[num_bi, den_bi]`) ---
+
+fn rat_norm(num_bi, den_bi) {
+  let ds = bi_sign(den_bi);
+  if (ds == 0) {
+    eprint("Kernel math error: division by zero rational");
+    exit_code(1);
+  }
+  if (bi_sign(num_bi) == 0) {
+    return [bi_from_int(0), bi_from_int(1)];
+  }
+  let n = num_bi;
+  let d = den_bi;
+  if (ds < 0) {
+    n = bi_neg(n);
+    d = bi_neg(d);
+  }
+  let g = bi_gcd(n, d);
+  return [bi_div(n, g), bi_div(d, g)];
+}
+
+fn rat_zero() { return [bi_from_int(0), bi_from_int(1)]; }
+fn rat_one()  { return [bi_from_int(1), bi_from_int(1)]; }
+fn rat_int(k) { return [bi_from_int(k), bi_from_int(1)]; }
+fn rat_from_int_str(s) { return [bi_from_str(s), bi_from_int(1)]; }
+fn rat_frac(a, b) { return rat_norm(bi_from_int(a), bi_from_int(b)); }
+
+fn rat_is_zero(r)   { return bi_sign(vec_get(r, 0)) == 0; }
+fn rat_is_pos(r)    { return bi_sign(vec_get(r, 0)) > 0; }
+fn rat_is_neg(r)    { return bi_sign(vec_get(r, 0)) < 0; }
+fn rat_is_nonneg(r) { return bi_sign(vec_get(r, 0)) >= 0; }
+
+fn rat_neg(r) { return [bi_neg(vec_get(r, 0)), vec_get(r, 1)]; }
+fn rat_abs(r) { return [bi_abs(vec_get(r, 0)), vec_get(r, 1)]; }
+
+fn rat_add(a, b) {
+  let an = vec_get(a, 0); let ad = vec_get(a, 1);
+  let bn = vec_get(b, 0); let bd = vec_get(b, 1);
+  if (bi_sign(an) == 0) { return b; }
+  if (bi_sign(bn) == 0) { return a; }
+  return rat_norm(bi_add(bi_mul(an, bd), bi_mul(bn, ad)), bi_mul(ad, bd));
+}
+
+fn rat_sub(a, b) { return rat_add(a, rat_neg(b)); }
+
+fn rat_mul(a, b) {
+  let an = vec_get(a, 0); let ad = vec_get(a, 1);
+  let bn = vec_get(b, 0); let bd = vec_get(b, 1);
+  if (bi_sign(an) == 0 || bi_sign(bn) == 0) { return rat_zero(); }
+  return rat_norm(bi_mul(an, bn), bi_mul(ad, bd));
+}
+
+fn rat_div(a, b) {
+  let bn = vec_get(b, 0); let bd = vec_get(b, 1);
+  return rat_mul(a, [bd, bn]);
+}
+
+fn rat_cmp(a, b) {
+  let lhs = bi_mul(vec_get(a, 0), vec_get(b, 1));
+  let rhs = bi_mul(vec_get(b, 0), vec_get(a, 1));
+  return bi_cmp(lhs, rhs);
+}
+
+fn rat_eq(a, b) {
+  return bi_cmp(vec_get(a, 0), vec_get(b, 0)) == 0 && bi_cmp(vec_get(a, 1), vec_get(b, 1)) == 0;
+}
+
+fn rat_to_str(r) {
+  let n = vec_get(r, 0);
+  let d = vec_get(r, 1);
+  if (bi_cmp(d, bi_from_int(1)) == 0) {
+    return bi_to_str(n);
+  }
+  return bi_to_str(n) + "/" + bi_to_str(d);
+}
+
+fn rat_to_float(r) {
+  return bi_to_float(vec_get(r, 0)) / bi_to_float(vec_get(r, 1));
+}
+
+# --- 2. Sparse Monomials (`Mono` = sorted Vec of `[var_idx, exp]`, `exp > 0`) ---
+
+fn mono_one() { return vec_new(); }
+
+fn mono_var(v_idx, exp) {
+  let m = vec_new();
+  if (exp > 0) {
+    vec_push(m, [v_idx, exp]);
+  }
+  return m;
+}
+
+fn mono_key(m) {
+  let n = vec_len(m);
+  if (n == 0) { return ""; }
+  let out = "";
+  let i = 0;
+  while (i < n) {
+    let pr = vec_get(m, i);
+    if (i > 0) { out = out + ","; }
+    out = out + int_to_str(vec_get(pr, 0)) + ":" + int_to_str(vec_get(pr, 1));
+    i = i + 1;
+  }
+  return out;
+}
+
+fn mono_deg(m) {
+  let d = 0;
+  let i = 0;
+  while (i < vec_len(m)) {
+    d = d + vec_get(vec_get(m, i), 1);
+    i = i + 1;
+  }
+  return d;
+}
+
+fn mono_mul(a, b) {
+  let out = vec_new();
+  let i = 0; let j = 0;
+  let na = vec_len(a); let nb = vec_len(b);
+  while (i < na && j < nb) {
+    let pa = vec_get(a, i);
+    let pb = vec_get(b, j);
+    let va = vec_get(pa, 0);
+    let vb = vec_get(pb, 0);
+    if (va < vb) {
+      vec_push(out, pa);
+      i = i + 1;
+    } else if (vb < va) {
+      vec_push(out, pb);
+      j = j + 1;
+    } else {
+      vec_push(out, [va, vec_get(pa, 1) + vec_get(pb, 1)]);
+      i = i + 1;
+      j = j + 1;
+    }
+  }
+  while (i < na) { vec_push(out, vec_get(a, i)); i = i + 1; }
+  while (j < nb) { vec_push(out, vec_get(b, j)); j = j + 1; }
+  return out;
+}
+
+fn mono_divides(d, m) {
+  # Does monomial `d` divide `m`? If yes, returns quotient `Mono`; else `nil`.
+  let out = vec_new();
+  let i = 0; let j = 0;
+  let nd = vec_len(d); let nm = vec_len(m);
+  while (i < nd && j < nm) {
+    let pd = vec_get(d, i);
+    let pm = vec_get(m, j);
+    let vd = vec_get(pd, 0);
+    let vm = vec_get(pm, 0);
+    if (vd < vm) {
+      return nil;
+    } else if (vm < vd) {
+      vec_push(out, pm);
+      j = j + 1;
+    } else {
+      let ed = vec_get(pd, 1);
+      let em = vec_get(pm, 1);
+      if (ed > em) { return nil; }
+      if (em > ed) { vec_push(out, [vm, em - ed]); }
+      i = i + 1;
+      j = j + 1;
+    }
+  }
+  if (i < nd) { return nil; }
+  while (j < nm) { vec_push(out, vec_get(m, j)); j = j + 1; }
+  return out;
+}
+
+fn mono_lcm(a, b) {
+  let out = vec_new();
+  let i = 0; let j = 0;
+  let na = vec_len(a); let nb = vec_len(b);
+  while (i < na && j < nb) {
+    let pa = vec_get(a, i);
+    let pb = vec_get(b, j);
+    let va = vec_get(pa, 0);
+    let vb = vec_get(pb, 0);
+    if (va < vb) {
+      vec_push(out, pa); i = i + 1;
+    } else if (vb < va) {
+      vec_push(out, pb); j = j + 1;
+    } else {
+      let ea = vec_get(pa, 1);
+      let eb = vec_get(pb, 1);
+      let mx = ea; if (eb > mx) { mx = eb; }
+      vec_push(out, [va, mx]);
+      i = i + 1; j = j + 1;
+    }
+  }
+  while (i < na) { vec_push(out, vec_get(a, i)); i = i + 1; }
+  while (j < nb) { vec_push(out, vec_get(b, j)); j = j + 1; }
+  return out;
+}
+
+fn mono_coprime(a, b) {
+  let i = 0; let j = 0;
+  while (i < vec_len(a) && j < vec_len(b)) {
+    let va = vec_get(vec_get(a, i), 0);
+    let vb = vec_get(vec_get(b, j), 0);
+    if (va == vb) { return false; }
+    if (va < vb) { i = i + 1; } else { j = j + 1; }
+  }
+  return true;
+}
+
+# Graded Lexicographic order (`deg` higher first, then lower `var_idx` higher exponent first -> `w^2 > x^2 > y^2 > z^2`!):
+fn mono_cmp(a, b) {
+  let da = mono_deg(a);
+  let db = mono_deg(b);
+  if (da != db) {
+    if (da > db) { return 1; }
+    return -1;
+  }
+  let i = 0; let j = 0;
+  let na = vec_len(a); let nb = vec_len(b);
+  while (i < na && j < nb) {
+    let pa = vec_get(a, i);
+    let pb = vec_get(b, j);
+    let va = vec_get(pa, 0);
+    let vb = vec_get(pb, 0);
+    if (va != vb) {
+      # Lower var_idx has nonzero exponent in the one with smaller var_idx!
+      if (va < vb) { return 1; }
+      return -1;
+    }
+    let ea = vec_get(pa, 1);
+    let eb = vec_get(pb, 1);
+    if (ea != eb) {
+      if (ea > eb) { return 1; }
+      return -1;
+    }
+    i = i + 1; j = j + 1;
+  }
+  if (i < na) { return 1; }
+  if (j < nb) { return -1; }
+  return 0;
+}
+
+fn mono_is_even_square(m) {
+  # If `m = u^2`, returns `u`; else `nil`.
+  let half = vec_new();
+  let i = 0;
+  while (i < vec_len(m)) {
+    let pr = vec_get(m, i);
+    let e = vec_get(pr, 1);
+    if (e % 2 != 0) { return nil; }
+    vec_push(half, [vec_get(pr, 0), e / 2]);
+    i = i + 1;
+  }
+  return half;
+}
+
+# --- 3. Sparse Multivariate Polynomials (`Poly` = Map<mono_key, [Mono, Rat]>) ---
+
+fn poly_zero() { return map_new(); }
+
+fn poly_add_term_mut(p, mono, coef) {
+  if (rat_is_zero(coef)) { return p; }
+  let k = mono_key(mono);
+  if (map_has(p, k)) {
+    let cur = map_get(p, k);
+    let sum_c = rat_add(vec_get(cur, 1), coef);
+    map_set(p, k, [mono, sum_c]);
+  } else {
+    map_set(p, k, [mono, coef]);
+  }
+  return p;
+}
+
+fn poly_clean(p) {
+  let out = map_new();
+  let ks = map_keys(p);
+  let i = 0;
+  while (i < vec_len(ks)) {
+    let k = vec_get(ks, i);
+    let entry = map_get(p, k);
+    if (!rat_is_zero(vec_get(entry, 1))) {
+      map_set(out, k, entry);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn poly_const(r) {
+  let p = map_new();
+  if (!rat_is_zero(r)) {
+    map_set(p, "", [mono_one(), r]);
+  }
+  return p;
+}
+
+fn poly_int(k) { return poly_const(rat_int(k)); }
+
+fn poly_var(v_idx) {
+  let p = map_new();
+  let m = mono_var(v_idx, 1);
+  map_set(p, mono_key(m), [m, rat_one()]);
+  return p;
+}
+
+fn poly_mono_term(mono, coef) {
+  let p = map_new();
+  if (!rat_is_zero(coef)) {
+    map_set(p, mono_key(mono), [mono, coef]);
+  }
+  return p;
+}
+
+fn poly_nonzero_entries(p) {
+  let arr = vec_new();
+  let ks = map_keys(p);
+  let i = 0;
+  let n = vec_len(ks);
+  while (i < n) {
+    let entry = map_get(p, vec_get(ks, i));
+    if (!rat_is_zero(vec_get(entry, 1))) {
+      vec_push(arr, entry);
+    }
+    i = i + 1;
+  }
+  return arr;
+}
+
+fn poly_leading_term(p) {
+  let ks = map_keys(p);
+  let n = vec_len(ks);
+  let best = nil;
+  let i = 0;
+  while (i < n) {
+    let entry = map_get(p, vec_get(ks, i));
+    if (!rat_is_zero(vec_get(entry, 1))) {
+      if (is_nil(best) || mono_cmp(vec_get(entry, 0), vec_get(best, 0)) > 0) {
+        best = entry;
+      }
+    }
+    i = i + 1;
+  }
+  return best;
+}
+
+fn merge_term_runs(arr, lo, hi) {
+  if (hi - lo <= 1) {
+    let single = vec_new();
+    if (hi > lo) { vec_push(single, vec_get(arr, lo)); }
+    return single;
+  }
+  let mid = lo + (hi - lo) / 2;
+  let left = merge_term_runs(arr, lo, mid);
+  let right = merge_term_runs(arr, mid, hi);
+  let out = vec_new();
+  let i = 0; let j = 0;
+  let nl = vec_len(left); let nr = vec_len(right);
+  while (i < nl && j < nr) {
+    let el = vec_get(left, i);
+    let er = vec_get(right, j);
+    if (mono_cmp(vec_get(el, 0), vec_get(er, 0)) >= 0) {
+      vec_push(out, el); i = i + 1;
+    } else {
+      vec_push(out, er); j = j + 1;
+    }
+  }
+  while (i < nl) { vec_push(out, vec_get(left, i)); i = i + 1; }
+  while (j < nr) { vec_push(out, vec_get(right, j)); j = j + 1; }
+  return out;
+}
+
+fn poly_terms_sorted(p) {
+  let arr = poly_nonzero_entries(p);
+  return merge_term_runs(arr, 0, vec_len(arr));
+}
+
+fn poly_is_zero(p) {
+  let ks = map_keys(p);
+  let i = 0;
+  while (i < vec_len(ks)) {
+    let entry = map_get(p, vec_get(ks, i));
+    if (!rat_is_zero(vec_get(entry, 1))) { return false; }
+    i = i + 1;
+  }
+  return true;
+}
+
+fn poly_num_terms(p) {
+  return vec_len(poly_terms_sorted(p));
+}
+
+fn poly_max_deg(p) {
+  let ts = poly_terms_sorted(p);
+  if (vec_len(ts) == 0) { return 0; }
+  return mono_deg(vec_get(vec_get(ts, 0), 0));
+}
+
+fn poly_neg(a) {
+  let out = map_new();
+  let ks = map_keys(a);
+  let i = 0;
+  while (i < vec_len(ks)) {
+    let k = vec_get(ks, i);
+    let en = map_get(a, k);
+    let c = vec_get(en, 1);
+    if (!rat_is_zero(c)) {
+      map_set(out, k, [vec_get(en, 0), rat_neg(c)]);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn poly_scale(r, a) {
+  if (rat_is_zero(r)) { return poly_zero(); }
+  let out = map_new();
+  let ks = map_keys(a);
+  let i = 0;
+  while (i < vec_len(ks)) {
+    let k = vec_get(ks, i);
+    let en = map_get(a, k);
+    let c = rat_mul(r, vec_get(en, 1));
+    if (!rat_is_zero(c)) {
+      map_set(out, k, [vec_get(en, 0), c]);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn poly_add(a, b) {
+  let out = map_new();
+  let ka = map_keys(a);
+  let i = 0;
+  while (i < vec_len(ka)) {
+    let k = vec_get(ka, i);
+    let en = map_get(a, k);
+    if (!rat_is_zero(vec_get(en, 1))) {
+      map_set(out, k, en);
+    }
+    i = i + 1;
+  }
+  let kb = map_keys(b);
+  let j = 0;
+  while (j < vec_len(kb)) {
+    let en = map_get(b, vec_get(kb, j));
+    poly_add_term_mut(out, vec_get(en, 0), vec_get(en, 1));
+    j = j + 1;
+  }
+  return poly_clean(out);
+}
+
+fn poly_sub(a, b) { return poly_add(a, poly_neg(b)); }
+
+fn poly_mul(a, b) {
+  let ta = poly_nonzero_entries(a);
+  let tb = poly_nonzero_entries(b);
+  if (vec_len(ta) == 0 || vec_len(tb) == 0) { return poly_zero(); }
+  let out = map_new();
+  let i = 0;
+  while (i < vec_len(ta)) {
+    let ea = vec_get(ta, i);
+    let ma = vec_get(ea, 0);
+    let ca = vec_get(ea, 1);
+    let j = 0;
+    while (j < vec_len(tb)) {
+      let eb = vec_get(tb, j);
+      let mb = vec_get(eb, 0);
+      let cb = vec_get(eb, 1);
+      poly_add_term_mut(out, mono_mul(ma, mb), rat_mul(ca, cb));
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  return poly_clean(out);
+}
+
+fn poly_pow(p, exp_int) {
+  if (exp_int <= 0) { return poly_int(1); }
+  let acc = poly_int(1);
+  let base = p;
+  let e = exp_int;
+  while (e > 0) {
+    if (e % 2 == 1) { acc = poly_mul(acc, base); }
+    e = e / 2;
+    if (e > 0) { base = poly_mul(base, base); }
+  }
+  return acc;
+}
+
+fn poly_eq(a, b) {
+  return poly_is_zero(poly_sub(a, b));
+}
+
+fn poly_const_rat_or_nil(p) {
+  let ts = poly_terms_sorted(p);
+  if (vec_len(ts) == 0) { return rat_zero(); }
+  if (vec_len(ts) == 1 && vec_len(vec_get(vec_get(ts, 0), 0)) == 0) {
+    return vec_get(vec_get(ts, 0), 1);
+  }
+  return nil;
+}
+
+fn mono_to_str(m, var_names) {
+  if (vec_len(m) == 0) { return "1"; }
+  let out = "";
+  let i = 0;
+  while (i < vec_len(m)) {
+    let pr = vec_get(m, i);
+    let vname = vec_get(var_names, vec_get(pr, 0));
+    let e = vec_get(pr, 1);
+    if (i > 0) { out = out + "*"; }
+    if (e == 1) {
+      out = out + vname;
+    } else {
+      out = out + vname + "^" + int_to_str(e);
+    }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn poly_to_str(p, var_names) {
+  let ts = poly_terms_sorted(p);
+  let n = vec_len(ts);
+  if (n == 0) { return "0"; }
+  let out = "";
+  let limit = n;
+  if (limit > 8) { limit = 8; }
+  let i = 0;
+  while (i < limit) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let c = vec_get(en, 1);
+    let neg = rat_is_neg(c);
+    let ac = rat_abs(c);
+    let ac_s = rat_to_str(ac);
+    let ms = mono_to_str(m, var_names);
+    let term_s = "";
+    if (vec_len(m) == 0) {
+      term_s = ac_s;
+    } else if (ac_s == "1") {
+      term_s = ms;
+    } else {
+      term_s = ac_s + "*" + ms;
+    }
+    if (i == 0) {
+      if (neg) { out = "-" + term_s; } else { out = term_s; }
+    } else {
+      if (neg) { out = out + " - " + term_s; } else { out = out + " + " + term_s; }
+    }
+    i = i + 1;
+  }
+  if (n > limit) {
+    out = out + " + ... (" + int_to_str(n - limit) + " more terms)";
+  }
+  return out;
+}
+
+fn poly_eval_float(p, pt) {
+  let ts = poly_nonzero_entries(p);
+  let sum = 0.0;
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let prod = rat_to_float(vec_get(en, 1));
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr = vec_get(m, j);
+      let xv = vec_get(pt, vec_get(pr, 0));
+      let e = vec_get(pr, 1);
+      let k = 0;
+      while (k < e) { prod = prod * xv; k = k + 1; }
+      j = j + 1;
+    }
+    sum = sum + prod;
+    i = i + 1;
+  }
+  return sum;
+}
+
+fn poly_eval_rat(p, rpt) {
+  let ts = poly_nonzero_entries(p);
+  let sum = rat_zero();
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let prod = vec_get(en, 1);
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr = vec_get(m, j);
+      let xv = vec_get(rpt, vec_get(pr, 0));
+      let e = vec_get(pr, 1);
+      let k = 0;
+      while (k < e) { prod = rat_mul(prod, xv); k = k + 1; }
+      j = j + 1;
+    }
+    sum = rat_add(sum, prod);
+    i = i + 1;
+  }
+  return sum;
+}
+
+fn poly_grad_float(p, pt, nvars) {
+  let g = vec_new();
+  let v = 0;
+  while (v < nvars) { vec_push(g, 0.0); v = v + 1; }
+  let ts = poly_nonzero_entries(p);
+  let i = 0;
+  while (i < vec_len(ts)) {
+    let en = vec_get(ts, i);
+    let m = vec_get(en, 0);
+    let cf = rat_to_float(vec_get(en, 1));
+    let j = 0;
+    while (j < vec_len(m)) {
+      let pr_j = vec_get(m, j);
+      let vj = vec_get(pr_j, 0);
+      let ej = vec_get(pr_j, 1);
+      let dval = cf * fl_from_int(ej);
+      let k = 0;
+      while (k < vec_len(m)) {
+        let pr_k = vec_get(m, k);
+        let vk = vec_get(pr_k, 0);
+        let ek = vec_get(pr_k, 1);
+        if (k == j) { ek = ek - 1; }
+        let xv = vec_get(pt, vk);
+        let u = 0;
+        while (u < ek) { dval = dval * xv; u = u + 1; }
+        k = k + 1;
+      }
+      vec_set(g, vj, vec_get(g, vj) + dval);
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  return g;
+}
+
+# --- 4. 4D Quaternionic Polynomial Algebra (`PolyHQ` = `[pw, px, py, pz]`) ---
+
+fn hq_make(pw, px, py, pz) { return [pw, px, py, pz]; }
+fn hq_zero() { let z = poly_zero(); return [z, z, z, z]; }
+fn hq_scalar(p) { let z = poly_zero(); return [p, z, z, z]; }
+fn hq_int(k) { return hq_scalar(poly_int(k)); }
+fn hq_i() { let z = poly_zero(); return [z, poly_int(1), z, z]; }
+fn hq_j() { let z = poly_zero(); return [z, z, poly_int(1), z]; }
+fn hq_k() { let z = poly_zero(); return [z, z, z, poly_int(1)]; }
+
+fn hq_w(q) { return vec_get(q, 0); }
+fn hq_x(q) { return vec_get(q, 1); }
+fn hq_y(q) { return vec_get(q, 2); }
+fn hq_z(q) { return vec_get(q, 3); }
+
+fn hq_is_zero(q) {
+  return poly_is_zero(hq_w(q)) && poly_is_zero(hq_x(q)) && poly_is_zero(hq_y(q)) && poly_is_zero(hq_z(q));
+}
+
+fn hq_is_scalar(q) {
+  return poly_is_zero(hq_x(q)) && poly_is_zero(hq_y(q)) && poly_is_zero(hq_z(q));
+}
+
+fn hq_add(a, b) {
+  return [
+    poly_add(hq_w(a), hq_w(b)),
+    poly_add(hq_x(a), hq_x(b)),
+    poly_add(hq_y(a), hq_y(b)),
+    poly_add(hq_z(a), hq_z(b))
+  ];
+}
+
+fn hq_sub(a, b) {
+  return [
+    poly_sub(hq_w(a), hq_w(b)),
+    poly_sub(hq_x(a), hq_x(b)),
+    poly_sub(hq_y(a), hq_y(b)),
+    poly_sub(hq_z(a), hq_z(b))
+  ];
+}
+
+fn hq_neg(a) {
+  return [poly_neg(hq_w(a)), poly_neg(hq_x(a)), poly_neg(hq_y(a)), poly_neg(hq_z(a))];
+}
+
+fn hq_scale_rat(r, q) {
+  return [poly_scale(r, hq_w(q)), poly_scale(r, hq_x(q)), poly_scale(r, hq_y(q)), poly_scale(r, hq_z(q))];
+}
+
+fn hq_conj(q) {
+  return [hq_w(q), poly_neg(hq_x(q)), poly_neg(hq_y(q)), poly_neg(hq_z(q))];
+}
+
+fn hq_re(q) { return hq_scalar(hq_w(q)); }
+fn hq_im(q) { return [poly_zero(), hq_x(q), hq_y(q), hq_z(q)]; }
+
+fn hq_mul(a, b) {
+  let aw = hq_w(a); let ax = hq_x(a); let ay = hq_y(a); let az = hq_z(a);
+  let bw = hq_w(b); let bx = hq_x(b); let by = hq_y(b); let bz = hq_z(b);
+  # Fast scalar shortcuts when multiplying by pure scalars!
+  if (hq_is_scalar(a)) {
+    return [poly_mul(aw, bw), poly_mul(aw, bx), poly_mul(aw, by), poly_mul(aw, bz)];
+  }
+  if (hq_is_scalar(b)) {
+    return [poly_mul(aw, bw), poly_mul(ax, bw), poly_mul(ay, bw), poly_mul(az, bw)];
+  }
+  let rw = poly_sub(poly_sub(poly_sub(poly_mul(aw, bw), poly_mul(ax, bx)), poly_mul(ay, by)), poly_mul(az, bz));
+  let rx = poly_sub(poly_add(poly_add(poly_mul(aw, bx), poly_mul(ax, bw)), poly_mul(ay, bz)), poly_mul(az, by));
+  let ry = poly_add(poly_add(poly_sub(poly_mul(aw, by), poly_mul(ax, bz)), poly_mul(ay, bw)), poly_mul(az, bx));
+  let rz = poly_add(poly_sub(poly_add(poly_mul(aw, bz), poly_mul(ax, by)), poly_mul(ay, bx)), poly_mul(az, bw));
+  return [rw, rx, ry, rz];
+}
+
+fn hq_pow(q, e) {
+  if (e <= 0) { return hq_int(1); }
+  let acc = hq_int(1);
+  let base = q;
+  let k = e;
+  while (k > 0) {
+    if (k % 2 == 1) { acc = hq_mul(acc, base); }
+    k = k / 2;
+    if (k > 0) { base = hq_mul(base, base); }
+  }
+  return acc;
+}
+
+fn hq_norm_sq_poly(q) {
+  return poly_add(
+    poly_add(poly_mul(hq_w(q), hq_w(q)), poly_mul(hq_x(q), hq_x(q))),
+    poly_add(poly_mul(hq_y(q), hq_y(q)), poly_mul(hq_z(q), hq_z(q)))
+  );
+}
+
+fn hq_norm_sq(q) { return hq_scalar(hq_norm_sq_poly(q)); }
+
+fn hq_dot(a, b) {
+  let d = poly_add(
+    poly_add(poly_mul(hq_w(a), hq_w(b)), poly_mul(hq_x(a), hq_x(b))),
+    poly_add(poly_mul(hq_y(a), hq_y(b)), poly_mul(hq_z(a), hq_z(b)))
+  );
+  return hq_scalar(d);
+}
+
+fn hq_cross(a, b) {
+  let ax = hq_x(a); let ay = hq_y(a); let az = hq_z(a);
+  let bx = hq_x(b); let by = hq_y(b); let bz = hq_z(b);
+  return [
+    poly_zero(),
+    poly_sub(poly_mul(ay, bz), poly_mul(az, by)),
+    poly_sub(poly_mul(az, bx), poly_mul(ax, bz)),
+    poly_sub(poly_mul(ax, by), poly_mul(ay, bx))
+  ];
+}
+
+fn hq_comm(a, b) { return hq_sub(hq_mul(a, b), hq_mul(b, a)); }
+
+fn hq_plaquette(a, b) {
+  return hq_mul(hq_mul(a, b), hq_mul(hq_conj(a), hq_conj(b)));
+}
+
+# Universal 12-Term A_4 Hurwitz Compass Shell Operator:
+# Sums `(g * q) * v * conj(g * q)` over all 12 A_4 symmetry elements (4 Klein-4 sign flips x 3 cyclic axis turns) / 12!
+fn hq_compass(q, v) {
+  let qw = hq_w(q); let qx = hq_x(q); let qy = hq_y(q); let qz = hq_z(q);
+  let kleins = [
+    [qw, qx, qy, qz],
+    [qw, qx, poly_neg(qy), poly_neg(qz)],
+    [qw, poly_neg(qx), qy, poly_neg(qz)],
+    [qw, poly_neg(qx), poly_neg(qy), qz]
+  ];
+  let sum = hq_zero();
+  let ki = 0;
+  while (ki < 4) {
+    let kq = vec_get(kleins, ki);
+    let w = vec_get(kq, 0);
+    let a = vec_get(kq, 1);
+    let b = vec_get(kq, 2);
+    let c = vec_get(kq, 3);
+    let cyc = [
+      [w, a, b, c],
+      [w, b, c, a],
+      [w, c, a, b]
+    ];
+    let ci = 0;
+    while (ci < 3) {
+      let gq = vec_get(cyc, ci);
+      let term = hq_mul(hq_mul(gq, v), hq_conj(gq));
+      sum = hq_add(sum, term);
+      ci = ci + 1;
+    }
+    ki = ki + 1;
+  }
+  return hq_scale_rat(rat_frac(1, 12), sum);
+}
+
+fn hq_compass_eig(q) {
+  let w2 = poly_mul(hq_w(q), hq_w(q));
+  let n2 = hq_norm_sq_poly(q);
+  let num = poly_sub(poly_scale(rat_int(4), w2), n2);
+  return hq_scalar(poly_scale(rat_frac(1, 3), num));
+}
+
+fn hq_to_str(q, var_names) {
+  if (hq_is_zero(q)) { return "0"; }
+  let parts = vec_new();
+  if (!poly_is_zero(hq_w(q))) { vec_push(parts, "(" + poly_to_str(hq_w(q), var_names) + ")"); }
+  if (!poly_is_zero(hq_x(q))) { vec_push(parts, "(" + poly_to_str(hq_x(q), var_names) + ")*i"); }
+  if (!poly_is_zero(hq_y(q))) { vec_push(parts, "(" + poly_to_str(hq_y(q), var_names) + ")*j"); }
+  if (!poly_is_zero(hq_z(q))) { vec_push(parts, "(" + poly_to_str(hq_z(q), var_names) + ")*k"); }
+  let out = "";
+  let idx = 0;
+  while (idx < vec_len(parts)) {
+    if (idx > 0) { out = out + " + "; }
+    out = out + vec_get(parts, idx);
+    idx = idx + 1;
+  }
+  return out;
+}
+
+# --- 5. Cofactor-Tracked Multivariate Groebner / Ideal Reduction ---
+# Each basis entry is `[poly_monic, lineage_vec_of_polys]` such that:
+#   `poly_monic == sum_{i=0}^{m-1} lineage[i] * orig_eqs[i]` IDENTICALLY!
+
+fn make_zero_cofs(m) {
+  let c = vec_new();
+  let i = 0;
+  while (i < m) { vec_push(c, poly_zero()); i = i + 1; }
+  return c;
+}
+
+fn cofs_scale(r, cofs) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(cofs)) {
+    vec_push(out, poly_scale(r, vec_get(cofs, i)));
+    i = i + 1;
+  }
+  return out;
+}
+
+fn cofs_mul_poly(p, cofs) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(cofs)) {
+    vec_push(out, poly_mul(p, vec_get(cofs, i)));
+    i = i + 1;
+  }
+  return out;
+}
+
+fn cofs_add(a, b) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(a)) {
+    vec_push(out, poly_add(vec_get(a, i), vec_get(b, i)));
+    i = i + 1;
+  }
+  return out;
+}
+
+fn cofs_sub(a, b) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(a)) {
+    vec_push(out, poly_sub(vec_get(a, i), vec_get(b, i)));
+    i = i + 1;
+  }
+  return out;
+}
+
+fn poly_div_by_basis(f, basis, m_orig) {
+  # Returns `[rem_poly, cofs_to_orig]` with `f - rem == sum_i cofs[i] * orig_eqs[i]`!
+  let nb = vec_len(basis);
+  let cofs = make_zero_cofs(m_orig);
+  if (nb == 0) {
+    return [f, cofs];
+  }
+  let p = poly_clean(f);
+  let rem = poly_zero();
+  # Precompute entries, leading monomial, & leading coef of each basis element once!
+  let b_lms = vec_new();
+  let b_lcs = vec_new();
+  let b_ents = vec_new();
+  let bi0 = 0;
+  while (bi0 < nb) {
+    let bp0 = vec_get(vec_get(basis, bi0), 0);
+    let blt = poly_leading_term(bp0);
+    vec_push(b_lms, vec_get(blt, 0));
+    vec_push(b_lcs, vec_get(blt, 1));
+    vec_push(b_ents, poly_nonzero_entries(bp0));
+    bi0 = bi0 + 1;
+  }
+  let guard = 0;
+  while (guard < 200000) {
+    guard = guard + 1;
+    if (guard % 256 == 0) {
+      p = poly_clean(p);
+    }
+    let lt = poly_leading_term(p);
+    if (is_nil(lt)) { break; }
+    let lm = vec_get(lt, 0);
+    let lc = vec_get(lt, 1);
+    let reduced = false;
+    let bi = 0;
+    while (bi < nb) {
+      let b_lm = vec_get(b_lms, bi);
+      let q_mono = mono_divides(b_lm, lm);
+      if (!is_nil(q_mono)) {
+        let b_lc = vec_get(b_lcs, bi);
+        let q_coef = rat_div(lc, b_lc);
+        let neg_q = rat_neg(q_coef);
+        let bterms = vec_get(b_ents, bi);
+        let ti = 0;
+        while (ti < vec_len(bterms)) {
+          let bt = vec_get(bterms, ti);
+          poly_add_term_mut(p, mono_mul(q_mono, vec_get(bt, 0)), rat_mul(neg_q, vec_get(bt, 1)));
+          ti = ti + 1;
+        }
+        let blin = vec_get(vec_get(basis, bi), 1);
+        let li = 0;
+        while (li < m_orig) {
+          let lpoly = vec_get(blin, li);
+          let lterms = poly_nonzero_entries(lpoly);
+          let lti = 0;
+          let dst_cof = vec_get(cofs, li);
+          while (lti < vec_len(lterms)) {
+            let lt_e = vec_get(lterms, lti);
+            poly_add_term_mut(dst_cof, mono_mul(q_mono, vec_get(lt_e, 0)), rat_mul(q_coef, vec_get(lt_e, 1)));
+            lti = lti + 1;
+          }
+          li = li + 1;
+        }
+        reduced = true;
+        break;
+      }
+      bi = bi + 1;
+    }
+    if (!reduced) {
+      poly_add_term_mut(rem, lm, lc);
+      map_set(p, mono_key(lm), [lm, rat_zero()]);
+    }
+  }
+  rem = poly_clean(rem);
+  let ci = 0;
+  while (ci < m_orig) {
+    vec_set(cofs, ci, poly_clean(vec_get(cofs, ci)));
+    ci = ci + 1;
+  }
+  if (!poly_is_zero(p)) {
+    rem = poly_add(rem, p);
+  }
+  return [rem, cofs];
+}
+
+fn build_groebner_basis(orig_eqs) {
+  let m = vec_len(orig_eqs);
+  let basis = vec_new();
+  let i = 0;
+  while (i < m) {
+    let g = vec_get(orig_eqs, i);
+    if (!poly_is_zero(g)) {
+      let ts = poly_terms_sorted(g);
+      let lc = vec_get(vec_get(ts, 0), 1);
+      let inv_lc = rat_div(rat_one(), lc);
+      let g_monic = poly_scale(inv_lc, g);
+      let lin = make_zero_cofs(m);
+      vec_set(lin, i, poly_const(inv_lc));
+      vec_push(basis, [g_monic, lin]);
+    }
+    i = i + 1;
+  }
+  # Bounded Buchberger S-polynomial completion (skips coprime LMs by Buchberger's 1st Criterion!):
+  let pairs = vec_new();
+  let a = 0;
+  while (a < vec_len(basis)) {
+    let b = a + 1;
+    while (b < vec_len(basis)) {
+      vec_push(pairs, [a, b]);
+      b = b + 1;
+    }
+    a = a + 1;
+  }
+  let pi = 0;
+  while (pi < vec_len(pairs) && vec_len(basis) < 24) {
+    let pr = vec_get(pairs, pi);
+    pi = pi + 1;
+    let ea = vec_get(basis, vec_get(pr, 0));
+    let eb = vec_get(basis, vec_get(pr, 1));
+    let pa = vec_get(ea, 0); let la = vec_get(ea, 1);
+    let pb = vec_get(eb, 0); let lb = vec_get(eb, 1);
+    let lma = vec_get(vec_get(poly_terms_sorted(pa), 0), 0);
+    let lmb = vec_get(vec_get(poly_terms_sorted(pb), 0), 0);
+    if (!mono_coprime(lma, lmb)) {
+      let lcm = mono_lcm(lma, lmb);
+      let ma = poly_mono_term(mono_divides(lma, lcm), rat_one());
+      let mb = poly_mono_term(mono_divides(lmb, lcm), rat_one());
+      let spoly = poly_sub(poly_mul(ma, pa), poly_mul(mb, pb));
+      let slin = cofs_sub(cofs_mul_poly(ma, la), cofs_mul_poly(mb, lb));
+      let div_r = poly_div_by_basis(spoly, basis, m);
+      let rem = vec_get(div_r, 0);
+      let q_cofs = vec_get(div_r, 1);
+      if (!poly_is_zero(rem)) {
+        let rem_lin = cofs_sub(slin, q_cofs);
+        let rts = poly_terms_sorted(rem);
+        let rlc = vec_get(vec_get(rts, 0), 1);
+        let inv_rlc = rat_div(rat_one(), rlc);
+        let r_monic = poly_scale(inv_rlc, rem);
+        let r_lin_monic = cofs_scale(inv_rlc, rem_lin);
+        let new_idx = vec_len(basis);
+        vec_push(basis, [r_monic, r_lin_monic]);
+        let k = 0;
+        while (k < new_idx) {
+          vec_push(pairs, [k, new_idx]);
+          k = k + 1;
+        }
+      }
+    }
+  }
+  return basis;
+}
+
+fn ideal_reduce_hq(q, basis, m_orig) {
+  let rw = poly_div_by_basis(hq_w(q), basis, m_orig);
+  let rx = poly_div_by_basis(hq_x(q), basis, m_orig);
+  let ry = poly_div_by_basis(hq_y(q), basis, m_orig);
+  let rz = poly_div_by_basis(hq_z(q), basis, m_orig);
+  let rem_hq = [vec_get(rw, 0), vec_get(rx, 0), vec_get(ry, 0), vec_get(rz, 0)];
+  let cofs_4 = [vec_get(rw, 1), vec_get(rx, 1), vec_get(ry, 1), vec_get(rz, 1)];
+  return [rem_hq, cofs_4];
+}
