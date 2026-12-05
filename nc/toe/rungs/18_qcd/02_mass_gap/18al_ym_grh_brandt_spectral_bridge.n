@@ -1,0 +1,162 @@
+# ============================================================================
+# Rung 18al (Experiment E — Strictly 4D `HQ` Bridge Between Yang-Mills `compass`
+#   Spectral Gap, GL(2) Brandt-Ramanujan `4*p - a_p^2 >= 0`, Quaternionic Li
+#   Critical-Circle Positivity & Non-CM Chiral Accumulation vs `U(1)` Freezing)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18al_ym_grh_brandt_spectral_bridge.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers:
+#
+#   1. EXACT ALGEBRAIC IDENTITY BETWEEN YANG-MILLS `compass` GAP & GL(2)
+#      RAMANUJAN-PETERSSON DISCRIMINANT FOR EVERY QUATERNION `q : HQ`:
+#      `3 * (norm_sq(q) - compass_eig(q)) == 4 * norm_sq(q) - (2 * re(q))^2
+#                                         == 4 * norm_sq(im(q)) >= 0` (`CertSOS`!)
+#      For a Hurwitz prime `q` of norm `p = norm_sq(q)` and trace `a_p = 2*re(q)`,
+#      `FTN`'s `compass` spectral gap IS literally `(1/3)` of the GL(2) Satake
+#      Ramanujan discriminant `4*p - a_p^2`!
+#   2. EXACT QUATERNIONIC LI / WEIL CRITICAL-CIRCLE POSITIVITY = WILSON + COMPASS:
+#      On the critical 3-sphere `u : HQ` (`norm_sq(u) == 1`):
+#      - Mode `n = 1`: `1 - re(u) == (1/2) * norm_sq(1 - u)` (Wilson action!).
+#      - Mode `n = 2`: `1 - re(u^2) == (3/2) * (1 - compass_eig(u)) == 2*||Im(u)||^2`.
+#      - Mode `n = 3`: `1 - re(u^3) == (1 - re(u)) * (1 + 2*re(u))^2`.
+#      - Mode `n = 4`: `1 - re(u^4) == 8 * re(u)^2 * norm_sq(im(u)) >= 0`.
+#      Off-line rogue Satake parameter (`r = 2 + norm_sq(q_off) > 1`) immediately
+#      breaks Ramanujan/Li positivity (`4*r^2 - (r^2 + 1)^2 < 0`, `probe_saddle`).
+#   3. NON-CM `HQ` CHIRAL ACCUMULATION VS CM / `U(1)` FREEZING:
+#      - Orthogonal non-commuting `HQ` steps (`dot(im(q1), im(q2)) == 0`) accumulate
+#        `1 - compass_eig(q1 * q2)` additively at leading order with zero destructive
+#        cancellation, while `U(1)` centralizer (`z*i == i*z`) cancels `z*conj(z) == 1`
+#        and has identically zero 3-step chiral ordering (`re(z1*z2*z3) == re(z2*z1*z3)`).
+#      - Exact Euler norm multiplicativity `norm_sq(q1*q2) == norm_sq(q1)*norm_sq(q2)`
+#        and `FTN`'s chiral Hurwitz prime worm `P3, P5, P7` (`gap == 16`).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18al_CompassEqualsRamanujanDiscriminant (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q : HQ
+
+  let p   = norm_sq(q)
+  let a_p = 2 * re(q)
+
+  # 1. EXACT 4D `HQ` IDENTITY: `3*(||q||^2 - compass_eig(q)) == 4*p - a_p^2 == 4*||Im(q)||^2`:
+  claim compass_gap_equals_ramanujan_disc :
+    3 * (p - compass_eig(q)) == 4 * p - a_p^2
+  claim ramanujan_disc_equals_4_im_sq :
+    4 * p - a_p^2 == 4 * norm_sq(im(q))
+  claim ramanujan_disc_nonneg_sos :
+    4 * p - a_p^2 >= 0
+
+  # 2. Exact evaluations on `FTN`'s Hurwitz primes `P3, P5, P7`:
+  #    `P3`: `4*3 - 2^2 = 8`; `P5`: `4*5 - 4^2 = 4`; `P7`: `4*7 - 4^2 = 12` (all strictly > 0!):
+  claim hurwitz_p3_ramanujan_disc_8  : 4 * norm_sq(P3) - (2 * re(P3))^2 == 8
+  claim hurwitz_p5_ramanujan_disc_4  : 4 * norm_sq(P5) - (2 * re(P5))^2 == 4
+  claim hurwitz_p7_ramanujan_disc_12 : 4 * norm_sq(P7) - (2 * re(P7))^2 == 12
+}
+
+space YM_18al_QuaternionicLiCriticalCircle (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var u     : HQ on norm_sq(u) == 1
+  var q_off : HQ
+
+  let one_q = quat(1, 0, 0, 0)
+  let u2    = u * u
+  let u3    = u2 * u
+  let u4    = u2 * u2
+
+  # 1. Quaternionic Li modes `n = 1, 2, 3, 4` on the critical 3-sphere `S^3`:
+  claim li_mode1_equals_wilson_exact :
+    1 - re(u) == (1 / 2) * norm_sq(one_q - u)
+  claim li_mode2_equals_compass_exact :
+    1 - re(u2) == (3 / 2) * (1 - compass_eig(u))
+  claim li_mode2_equals_2_im_sq :
+    1 - re(u2) == 2 * norm_sq(im(u))
+  claim li_mode3_factored_exact :
+    1 - re(u3) == (1 - re(u)) * (1 + 2 * re(u))^2
+  claim li_mode4_factored_exact :
+    1 - re(u4) == 8 * re(u)^2 * norm_sq(im(u))
+
+  # 2. Honest off-line GRH zero / non-unitary Satake blowup (`probe_saddle`):
+  #    An off-line parameter `r = 2 + norm_sq(q_off) > 1` breaks `4*r^2 - (r^2 + 1)^2 >= 0`!
+  let r_off = 2 + norm_sq(q_off)
+  claim offline_satake_exact_neg_sq :
+    4 * r_off^2 - (r_off^2 + 1)^2 == -(r_off^2 - 1)^2
+  probe_saddle offline_grh_zero_breaks_ramanujan_li :
+    4 * r_off^2 - (r_off^2 + 1)^2 >= 0
+}
+
+space YM_18al_LiPositivitySOS (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var u : HQ
+
+  # Unconditional `CertSOS` certificates for Li modes `n = 1, 2, 4` in `HQ`:
+  claim li_mode1_wilson_sos  : (1 / 2) * norm_sq(quat(1, 0, 0, 0) - u) >= 0
+  claim li_mode2_compass_sos : 2 * norm_sq(im(u)) >= 0
+  claim li_mode4_quartic_sos : 8 * re(u)^2 * norm_sq(im(u)) >= 0
+}
+
+space YM_18al_NonCMChiralAccumulationVsU1 (stage 5) {
+  reflect ftn_worm from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
+  var q1 : HQ on norm_sq(q1) == 1
+  var q2 : HQ on norm_sq(q2) == 1
+  var z1 : HQ on norm_sq(z1) == 1
+  var z2 : HQ on norm_sq(z2) == 1
+  var z3 : HQ on norm_sq(z3) == 1
+  where dot(im(q1), im(q2)) == 0
+  where z1 * i == i * z1
+  where z2 * i == i * z2
+  where z3 * i == i * z3
+
+  # 1. Orthogonal non-commuting `HQ` steps accumulate `compass` gap additively
+  #    with zero destructive cancellation:
+  let g1  = 1 - compass_eig(q1)
+  let g2  = 1 - compass_eig(q2)
+  let g12 = 1 - compass_eig(q1 * q2)
+  claim ortho_hq_product_re_multiplicative :
+    re(q1 * q2) == re(q1) * re(q2)
+  claim ortho_hq_compass_gap_accumulation :
+    g12 == g1 + g2 - (3 / 4) * g1 * g2
+
+  # 2. Abelian / CM centralizer (`z*i == i*z`) has zero commutator, exact
+  #    inverse cancellation, and zero 3-step chiral ordering:
+  claim u1_cm_commutator_zero :
+    comm(z1, z2) == quat(0, 0, 0, 0)
+  claim u1_cm_inverse_cancels_compass :
+    1 - compass_eig(z1 * conj(z1)) == 0
+  claim u1_cm_3step_chiral_dead :
+    re((z1 * z2) * z3) - re((z2 * z1) * z3) == 0
+
+  # 3. Non-CM Hurwitz prime worm `P3, P5, P7` (`FTN`) preserves norm multiplicativity
+  #    and breaks chiral order symmetry by `16`:
+  claim hurwitz_non_cm_euler_norm_105 :
+    norm_sq((P3 * P5) * P7) == norm_sq(P3) * norm_sq(P5) * norm_sq(P7)
+  claim hurwitz_non_cm_chiral_compass_16 :
+    compass_eig((P5 * P3) * P7) - compass_eig((P3 * P5) * P7) == 16
+}
+
+theory Rung18al_YM_GRH_BrandtSpectralBridge_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_worm         from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
+
+  let YM_GRH_Bridge_U0 : U(0) =
+    Pair(cad_prop("YM_18al_CompassEqualsRamanujanDiscriminant.compass_gap_equals_ramanujan_disc"),
+    Pair(cad_prop("YM_18al_CompassEqualsRamanujanDiscriminant.ramanujan_disc_nonneg_sos"),
+    Pair(cad_prop("YM_18al_QuaternionicLiCriticalCircle.li_mode1_equals_wilson_exact"),
+    Pair(cad_prop("YM_18al_QuaternionicLiCriticalCircle.li_mode2_equals_compass_exact"),
+    Pair(cad_prop("YM_18al_LiPositivitySOS.li_mode4_quartic_sos"),
+    Pair(cad_prop("YM_18al_NonCMChiralAccumulationVsU1.ortho_hq_compass_gap_accumulation"),
+         cad_prop("YM_18al_NonCMChiralAccumulationVsU1.u1_cm_3step_chiral_dead")))))));
+
+  thm rung18al_ym_grh_brandt_spectral_bridge_theorem : YM_GRH_Bridge_U0 =
+    dpair(cad_wit("YM_18al_CompassEqualsRamanujanDiscriminant.compass_gap_equals_ramanujan_disc"),
+      dpair(cad_wit("YM_18al_CompassEqualsRamanujanDiscriminant.ramanujan_disc_nonneg_sos"),
+        dpair(cad_wit("YM_18al_QuaternionicLiCriticalCircle.li_mode1_equals_wilson_exact"),
+          dpair(cad_wit("YM_18al_QuaternionicLiCriticalCircle.li_mode2_equals_compass_exact"),
+            dpair(cad_wit("YM_18al_LiPositivitySOS.li_mode4_quartic_sos"),
+              dpair(cad_wit("YM_18al_NonCMChiralAccumulationVsU1.ortho_hq_compass_gap_accumulation"),
+                    cad_wit("YM_18al_NonCMChiralAccumulationVsU1.u1_cm_3step_chiral_dead")))))));
+
+  probe_lob lob_rung18al_self_blocked from Rung18al_YM_GRH_BrandtSpectralBridge_Synthesis.rung18al_ym_grh_brandt_spectral_bridge_theorem
+}
