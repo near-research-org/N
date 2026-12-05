@@ -27,10 +27,12 @@ fn main() {
     i = i + 1;
   }
   print(bi_to_str(bi_mul(bi_from_str("12345678901234567890"), bi_from_int(-7))));
+  print(float_to_str(fl_sin(6.28)));
+  print(float_to_str(fl_cos(str_to_float("1e100"))));
 }
 N
 "$tmp/numbers" 1.234565 999999.5 -0.0 5e-324 1e309 0.0000123456 > "$tmp/actual"
-printf '%s\n' 1.23456 1e+06 -0 4.94066e-324 inf 1.23456e-05 -86419752308641975230 > "$tmp/expected"
+printf '%s\n' 1.23456 1e+06 -0 4.94066e-324 inf 1.23456e-05 -86419752308641975230 -0.0031853 0.924724 > "$tmp/expected"
 cmp "$tmp/expected" "$tmp/actual"
 cp "$tmp/list" "$tmp/before"
 if nc/compile-arm64 /dev/stdin -o "$tmp/list" <<< 'fn main() { uio_disk_fsync(); }'; then

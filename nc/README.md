@@ -50,7 +50,8 @@ The driver's `emit-arm64` command produces the unsigned image. The `nc/compile-a
 ### Remaining migration work
 
 - The MCP bootstrap and its executable Universal IO harness, the default CI bootstrap, and the non-Darwin build still use the C target. Migrate those callers and the fixed-point checks before deleting `stage0_boot.py` and `nc/runtime/n_rt.h`.
-- Native programs support the `fn` and `enum` programming AST. High-level chalkboard programs need frontend lowering and effect checks. The native runtime still needs the monotonic clock and disk staging, fsync, commit, power-loss injection and hostile read-chunk controls used by the harness. Unsupported calls are diagnosed by the emitter. The native sine and cosine routines use finite series and need a libm-parity audit for wide arguments.
+- Native programs support the `fn` and `enum` programming AST. High-level chalkboard programs need frontend lowering and effect checks. The native runtime still needs the monotonic clock and disk staging, fsync, commit, power-loss injection and hostile read-chunk controls used by the harness. Unsupported calls are diagnosed by the emitter.
+- The native kernel passes the 302-proof and 30-probe FTN check. Its trigonometric range reduction and series can round differently from Darwin libm. The numeric search for `three_step_chiral_order_alive` selects a different point and reports `2.10734e-08` where the reference export reports `3.332e-08`. Reconcile that witness comment before moving the byte-for-byte Lean export gate to the native backend.
 - The raw guest path uses a separate typed frontend, fixed guest addresses and HVC calls. Move its remaining programs and VM modes to native entry points, or provide an N1 host implementing their block devices and crash semantics, before retiring `nc/vm/n_hv.c`. The raw Python emitter imports `n_lean.py` for its Lean mode.
 
 ## Bootstrap fixed point

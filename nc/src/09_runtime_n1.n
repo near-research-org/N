@@ -255,45 +255,71 @@ fn fl_abs(xv) {
   return __f_abs(fl_from_int(xv));
 }
 
-fn fl_sin(xv) {
-  let x = fl_from_int(xv);
-  let pi = __f_div(__f_from_i(3141592653589793), __f_from_i(1000000000000000));
-  let twopi = __f_mul(pi, __f_from_i(2));
-  let k = __f_to_i(__f_div(x, twopi));
-  x = __f_sub(x, __f_mul(__f_from_i(k), twopi));
-  let term = x;
-  let sum = x;
-  let x2 = __f_mul(x, x);
-  let i = 1;
-  while (__i_le(i, 12)) {
-    let d1 = __f_from_i(__i_mul(2, i));
-    let d2 = __f_from_i(__i_add(__i_mul(2, i), 1));
-    term = __f_neg(__f_div(__f_mul(term, x2), __f_mul(d1, d2)));
-    sum = __f_add(sum, term);
-    i = __i_add(i, 1);
+# Reduce |x| to q*pi/2 + r with |r| <= pi/4 before summing the series.
+# The high part of pi/2 has 33 significant bits so q*high is exact for
+# the small-input path. Constants below are binary64 bit patterns.
+fn rt_quadrant(x) {
+  if (__f_lt(x, __f_from_i(524288))) {
+    let k = __f_to_i(__f_add(__f_mul(x, __pack(3, 4603909380684499075)), __pack(3, 4602678819172646912)));
+    let q = __f_from_i(k);
+    let hi = __f_sub(x, __f_mul(q, __pack(3, 4609753056924401664)));
+    let r = __f_sub(hi, __f_mul(q, __pack(3, 4454258360616903473)));
+    return [__i_and(k, 3), r];
   }
+  # Fixed-point range reduction for every larger finite binary64 input.
+  # pi_units = round((pi/2)*2^1200). At the largest binary64 exponent
+  # this retains over 170 bits of absolute remainder precision.
+  let bits = __raw(x);
+  let exp = __i_ushr(bits, 52);
+  let mant = __i_add(__i_and(bits, 4503599627370495), 4503599627370496);
+  let units = bi_mul(bi_from_int(mant), rt_big_pow(2, exp + 125));
+  let pi_units = bi_from_str("27046724283084125417797465026808203009256108362476063863258026413100349889103823912611911356527403947915963110197652931481024572262852823450899406945907248218945401699285611952250528430656009690857403590650817399623132093133728097485080149752727187535536512224208748711530973100814085743594867780352646821739039488199920104833588129721506111399380676955595358475");
+  let qr = nbig_divmod_abs(__raw(units), __raw(pi_units));
+  let qptr = __ld64(qr);
+  let quadrant = __i_and(__ld64(__ld64(__i_add(qptr, 16))), 3);
+  let rem = __pack(5, __ld64(__i_add(qr, 8)));
+  if (bi_cmp(bi_add(rem, rem), pi_units) > 0) {
+    rem = bi_sub(rem, pi_units);
+    quadrant = __i_and(quadrant + 1, 3);
+  }
+  let digits = bi_to_str(bi_mul(rem, rt_big_pow(5, 1200)));
+  return [quadrant, str_to_float(digits + "e-1200")];
+}
+fn rt_trig(xv, cosine) {
+  let x = fl_from_int(xv);
+  let bits = __raw(x);
+  if (__i_eq(__i_and(__i_ushr(bits, 52), 2047), 2047)) {
+    return __f_sub(x, x);
+  }
+  if (__f_eq(x, __f_from_i(0))) {
+    if (cosine) { return __f_from_i(1); }
+    return x;
+  }
+  let reduction = rt_quadrant(__f_abs(x));
+  let quadrant = vec_get(reduction, 0);
+  if (cosine) { quadrant = __i_and(quadrant + 1, 3); }
+  let r = vec_get(reduction, 1);
+  let square = __f_neg(__f_mul(r, r));
+  let term = r;
+  let degree = 1;
+  if (__i_eq(__i_and(quadrant, 1), 1)) { term = __f_from_i(1); degree = 0; }
+  let sum = term;
+  let lost = __f_from_i(0);
+  while (degree < 20) {
+    let divisor = __f_from_i((degree + 1) * (degree + 2));
+    term = __f_div(__f_mul(term, square), divisor);
+    let addend = __f_sub(term, lost);
+    let next = __f_add(sum, addend);
+    lost = __f_sub(__f_sub(next, sum), addend);
+    sum = next;
+    degree = degree + 2;
+  }
+  if (quadrant >= 2) { sum = __f_neg(sum); }
+  if (!cosine && __i_lt(bits, 0)) { sum = __f_neg(sum); }
   return sum;
 }
-
-fn fl_cos(xv) {
-  let x = fl_from_int(xv);
-  let pi = __f_div(__f_from_i(3141592653589793), __f_from_i(1000000000000000));
-  let twopi = __f_mul(pi, __f_from_i(2));
-  let k = __f_to_i(__f_div(x, twopi));
-  x = __f_sub(x, __f_mul(__f_from_i(k), twopi));
-  let term = __f_from_i(1);
-  let sum = __f_from_i(1);
-  let x2 = __f_mul(x, x);
-  let i = 1;
-  while (__i_le(i, 12)) {
-    let d1 = __f_from_i(__i_sub(__i_mul(2, i), 1));
-    let d2 = __f_from_i(__i_mul(2, i));
-    term = __f_neg(__f_div(__f_mul(term, x2), __f_mul(d1, d2)));
-    sum = __f_add(sum, term);
-    i = __i_add(i, 1);
-  }
-  return sum;
-}
+fn fl_sin(x) { return rt_trig(x, false); }
+fn fl_cos(x) { return rt_trig(x, true); }
 
 # Decimal conversion uses exact integers until the single binary64 rounding
 # step. Keep sign and exponent bits even for zero and subnormal values.
