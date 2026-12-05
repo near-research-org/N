@@ -1,31 +1,16 @@
 # ============================================================================
-# Rung 18ah (Experiment C3 — Orthogonal 4D `Z_2` Center-Vortex Sheet
-#   Intersection: Exact 50%-75% Non-Abelian Bianchi Crossing Discount, Zero
-#   Pontryagin Charge at Perpendicular Axes & Thick-Vortex `O(s^4)` Scaling)
+# Rung 18ah (Experiment C3 — Strictly 4D `HQ` Orthogonal 4D `Z_2` Center-Vortex
+#   Sheet Intersection: Exact 50%-75% Non-Abelian Bianchi Crossing Discount,
+#   Zero Pontryagin Charge at Perpendicular Axes & Thick-Vortex Scaling)
 #   (`nc/toe/rungs/18_qcd/02_mass_gap/18ah_ym_orthogonal_4d_vortex_intersection.n`)
 #
-# Built directly on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
-# Tests two perpendicular 4D vortex sheets `(x, y)` and `(z, t)` intersecting
-# at a 4D point with core plaquettes `P_1 = c + s*n_1`, `P_2 = c + s*n_2`:
-#
-#   1. EXACT DIRECT-COMPOSITION CROSSING DISCOUNT:
-#      `1 - Re(P_1 * P_2) == s^2 * (1 + dot(n_1, n_2))` — `2*s^2` parallel
-#      (`U(1)`) vs `s^2` orthogonal (`SU(2)` perpendicular axes, exact 2x drop!).
-#   2. EXACT NON-ABELIAN BIANCHI-COUPLED CROSSING DISCOUNT:
-#      `Re(((P_1 * P_2) * conj(P_1)) * P_2) - Re(P_2^2) == (1/2)*||[P_1, P_2]||^2`
-#      gives `1 - Re(W_cross) == 2*s^2*(c^2 + s^2*dot(n_1, n_2)^2) >= 0`:
-#      - On `U(1)` (`dot^2 == 1`): ALWAYS `2*s^2` (ZERO discount!).
-#      - On `SU(2)` orthogonal (`dot == 0`): drops by `-2*s^4`, giving an exact
-#        75% discount at Hurwitz `N = 3` (`3/8` vs `3/2`, 4x drop!) and exact
-#        50% discount at `N = 4` (`1/2` vs `1`, 2x drop!), and ZERO cost at
-#        the equator `c = 0` (`i*j*(-i)*j == +1`)!
-#   3. TOPOLOGICAL / PONTRYAGIN CHARGE SEPARATION & HONEST THICK SCALING:
-#      Orthogonal crossings carry ZERO Pontryagin charge `2*<E, B> == 0` while
-#      parallel crossings saturate the Bogomolny bound `|E|^2 + |B|^2 == 2*<E,B>`.
-#      HONEST OBSTRUCTION (`probe_saddle`): the fractional discount equals
-#      `s^2 = sin^2(pi/N)`, dropping below 50% for `N >= 5` (`2*s^2 - 1 < 0`),
-#      so crossing discounts power the thin/crossover window (`N = 3, 4`) while
-#      turning `O(1/N^4)` perturbative on very thick vortices!
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers:
+#   - Two intersecting 4D vortex plaquettes `p1, p2 : HQ` (`norm_sq == 1`, `re(p1) == re(p2)`),
+#   - Direct crossing `1 - Re(p1*p2) == ||Im(p1)||^2 + <Im(p1), Im(p2)>`,
+#   - Bianchi crossing `Re(((p1*p2)*conj(p1))*p2) - Re(p2^2) == (1/2)*||[p1, p2]||^2`,
+#   - Exact 75% discount at Hurwitz `N = 3`, 50% at `N = 4`, 0 cost at equator `i*j*(-i)*j == 1`,
+#   - Honest `probe_saddle`: fractional discount `||Im(p1)||^2` drops below 50% for `N >= 5`.
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -36,7 +21,7 @@ space YM_18ah_QuaternionCrossingIdentity (stage 5) {
   var p2 : HQ on norm_sq(p2) == 1
 
   let w_cross = ((p1 * p2) * conj(p1)) * p2
-  let comm12  = p1 * p2 - p2 * p1
+  let comm12  = comm(p1, p2)
 
   # Exact non-Abelian Bianchi crossing lift on `S^3 x S^3`:
   claim bianchi_crossing_commutator_exact :
@@ -47,44 +32,35 @@ space YM_18ah_QuaternionCrossingIdentity (stage 5) {
     (1 / 2) * norm_sq(comm12) >= 0
 
   # Equatorial exact zero-cost orthogonal crossing: `i * j * (-i) * j == +1`!
-  let qi = quat(0, 1, 0, 0)
-  let qj = quat(0, 0, 1, 0)
   claim equatorial_orthogonal_zero_cost :
-    1 - re(((qi * qj) * conj(qi)) * qj) == 0
+    1 - re(((i * j) * conj(i)) * j) == 0
 }
 
 space YM_18ah_Orthogonal4DVortexCrossing (stage 5) {
   reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
-  var c  : R; var s  : R
-  var a1 : R; var a2 : R; var a3 : R
-  var b1 : R; var b2 : R; var b3 : R
-  where c^2 + s^2 == 1
-  where a1^2 + a2^2 + a3^2 == 1
-  where b1^2 + b2^2 + b3^2 == 1
+  var p1 : HQ on norm_sq(p1) == 1
+  var p2 : HQ on norm_sq(p2) == 1
+  where re(p1) == re(p2)
 
-  let p1    = quat(c, s * a1, s * a2, s * a3)
-  let p2    = quat(c, s * b1, s * b2, s * b3)
-  let dot12 = a1 * b1 + a2 * b2 + a3 * b3
-  let cx    = a2 * b3 - a3 * b2
-  let cy    = a3 * b1 - a1 * b3
-  let cz    = a1 * b2 - a2 * b1
-  let cross_sq = cx^2 + cy^2 + cz^2
+  let im1   = im(p1)
+  let im2   = im(p2)
+  let s_sq  = norm_sq(im1)
+  let dot12 = dot(im1, im2)
+  let cr12  = cross(im1, im2)
 
-  # 1. Exact direct-composition action at 4D crossing: `2*s^2` parallel vs `s^2` orthogonal:
+  # 1. Direct crossing action in pure 4D `HQ`: `2*s^2` parallel vs `s^2` orthogonal:
   claim direct_crossing_action_exact :
-    1 - re(p1 * p2) == s^2 * (1 + dot12)
-  claim direct_crossing_vs_parallel_sos :
-    2 * s^2 - (1 - re(p1 * p2)) == (1 / 2) * s^2 * ((a1 - b1)^2 + (a2 - b2)^2 + (a3 - b3)^2)
+    1 - re(p1 * p2) == s_sq + dot12
+  claim direct_crossing_vs_parallel_exact :
+    2 * s_sq - (1 - re(p1 * p2)) == (1 / 2) * norm_sq(im1 - im2)
 
-  # 2. Exact commutator `p1*p2 - p2*p1` & Lagrange factorization of Bianchi crossing action:
+  # 2. Exact commutator & Lagrange identity directly in `HQ`:
   claim crossing_commutator_cross_exact :
-    p1 * p2 - p2 * p1 == quat(0, 2 * s^2 * cx, 2 * s^2 * cy, 2 * s^2 * cz)
+    comm(p1, p2) == 2 * cr12
   claim crossing_p2_sq_action_exact :
-    1 - re(p2 * p2) == 2 * s^2
+    1 - re(p2 * p2) == 2 * s_sq
   claim crossing_lagrange_exact :
-    cross_sq + dot12^2 == 1
-  claim bianchi_crossing_factor_exact :
-    1 - s^2 * (1 - dot12^2) == c^2 + s^2 * dot12^2
+    norm_sq(cr12) + dot12^2 == s_sq^2
 
   # Exact rational discounts at Hurwitz `N = 3` (`s^2 = 3/4`) and `N = 4` (`s^2 = 1/2`):
   claim n3_orthogonal_75pct_discount_exact :
@@ -92,19 +68,15 @@ space YM_18ah_Orthogonal4DVortexCrossing (stage 5) {
   claim n4_orthogonal_50pct_discount_exact :
     2 * (1 / 2) - 2 * (1 / 2) * (1 / 2) == 1 / 2
 
-  # 3. Exact Bogomolny / Pontryagin topological charge separation:
-  #    Parallel (`n1 = n2`): `Q_top = 2*s^2` (saturates Bogomolny); orthogonal: `Q_top = 0`!
-  let e_sq  = s^2 * (a1^2 + a2^2 + a3^2)
-  let b_sq  = s^2 * (b1^2 + b2^2 + b3^2)
-  let q_top = 2 * s^2 * dot12
+  # 3. Exact Bogomolny / Pontryagin topological charge separation in `HQ`:
   claim bogomolny_crossing_minus_exact :
-    e_sq + b_sq - q_top == s^2 * ((a1 - b1)^2 + (a2 - b2)^2 + (a3 - b3)^2)
+    norm_sq(im1) + norm_sq(im2) - 2 * dot12 == norm_sq(im1 - im2)
   claim bogomolny_crossing_plus_exact :
-    e_sq + b_sq + q_top == s^2 * ((a1 + b1)^2 + (a2 + b2)^2 + (a3 + b3)^2)
+    norm_sq(im1) + norm_sq(im2) + 2 * dot12 == norm_sq(im1 + im2)
 
   # 4. Honest thick-vortex scaling obstruction (`probe_saddle`):
   #    Fractional discount `s^2 >= 1/2` holds at `N = 3, 4` but FAILS for `N >= 5`!
-  probe_saddle thick_vortex_crossing_discount_drops_below_half : 2 * s^2 - 1 >= 0
+  probe_saddle thick_vortex_crossing_discount_drops_below_half : 2 * s_sq - 1 >= 0
 }
 
 theory Rung18ah_Orthogonal4DVortexCrossing_Synthesis (stage 6) {
@@ -117,7 +89,7 @@ theory Rung18ah_Orthogonal4DVortexCrossing_Synthesis (stage 6) {
     Pair(cad_prop("YM_18ah_QuaternionCrossingIdentity.equatorial_orthogonal_zero_cost"),
     Pair(cad_prop("YM_18ah_Orthogonal4DVortexCrossing.direct_crossing_action_exact"),
     Pair(cad_prop("YM_18ah_Orthogonal4DVortexCrossing.crossing_commutator_cross_exact"),
-    Pair(cad_prop("YM_18ah_Orthogonal4DVortexCrossing.bianchi_crossing_factor_exact"),
+    Pair(cad_prop("YM_18ah_Orthogonal4DVortexCrossing.crossing_lagrange_exact"),
     Pair(cad_prop("YM_18ah_Orthogonal4DVortexCrossing.n3_orthogonal_75pct_discount_exact"),
          cad_prop("YM_18ah_Orthogonal4DVortexCrossing.bogomolny_crossing_minus_exact")))))));
 
@@ -126,7 +98,7 @@ theory Rung18ah_Orthogonal4DVortexCrossing_Synthesis (stage 6) {
       dpair(cad_wit("YM_18ah_QuaternionCrossingIdentity.equatorial_orthogonal_zero_cost"),
         dpair(cad_wit("YM_18ah_Orthogonal4DVortexCrossing.direct_crossing_action_exact"),
           dpair(cad_wit("YM_18ah_Orthogonal4DVortexCrossing.crossing_commutator_cross_exact"),
-            dpair(cad_wit("YM_18ah_Orthogonal4DVortexCrossing.bianchi_crossing_factor_exact"),
+            dpair(cad_wit("YM_18ah_Orthogonal4DVortexCrossing.crossing_lagrange_exact"),
               dpair(cad_wit("YM_18ah_Orthogonal4DVortexCrossing.n3_orthogonal_75pct_discount_exact"),
                     cad_wit("YM_18ah_Orthogonal4DVortexCrossing.bogomolny_crossing_minus_exact")))))));
 

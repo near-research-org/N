@@ -1,56 +1,39 @@
 # ============================================================================
-# Rung 18af (Experiment C1 — Thickened `N = 4` & General-`N` `Z_2` Center-Vortex
-#   Global Minimum, Exact `N = 4` Transverse Cholesky SOS Hessian & Honest 2D
-#   Goldstone Saturation Law `beta * G_N == 2*(1 + c)*(beta * S_N)`)
+# Rung 18af (Experiment C1 — Strictly 4D `HQ` Thickened `N = 4` & General-`N`
+#   `Z_2` Center-Vortex Global Minimum, Exact Cholesky SOS Hessian & Honest 2D
+#   Goldstone Saturation Law `beta * G_N == 2*(1 + Re(q))*(beta * S_N)`)
 #   (`nc/toe/rungs/18_qcd/02_mass_gap/18af_ym_vortex_thickening_n4_and_general_n.n`)
 #
-# Built directly on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
-# Tests whether thickening a 2D `Z_2`-twisted vortex core from `N = 3` (`18ae`)
-# to `N = 4` and general `N` (`P_1 * ... * P_N == -1`) preserves or amplifies
-# the `S^2` Goldstone entropy advantage over `U(1)`:
-#
-#   1. EXACT TWO-SQUARE GLOBAL MINIMUM ON ALL OF `S^3 x S^3 x S^3` (`N = 4`):
-#      `4*c*S_4(P_1, P_2, P_3) - (16*c - 8) == ||P_1 + conj(P_2) - 2*c||^2
-#                                            + ||2*c*P_3 - 1 + conj(P_1*P_2)||^2 >= 0`
-#      where `c^2 == 1/2` (`c = 1/sqrt(2)`). Proves `S_4 >= 4*(1 - 1/sqrt(2))`
-#      globally, strictly lower than `N = 3`'s `3/2` (`64*c^2 - 25 == 7 > 0`),
-#      sweeping a full `S^2` Goldstone zero-mode valley `g * q0 * conj(g)`
-#      while `U(1)` remains isolated (`0` continuous modes).
-#   2. EXACT `N = 4` QUADRATIC FLUCTUATION HESSIAN (`PolyHQ` + 4-SQUARE SOS):
-#      Direct quaternion 2nd-order variation around `q0 = (c, c, 0, 0)` equals
-#      `c * (u1^2 + u2^2 + u3^2 + u1*u2 + u1*u3 + u2*u3) + c * m4_trans`, where
-#      `m4_trans == (x1 - (x2+y2+x3-y3)/2)^2 + (y1 - (y2-x2+y3+x3)/2)^2
-#                  + (1/2)*(x2 - x3)^2 + (1/2)*(y2 - y3)^2 >= 0` (`CertSOS`!),
-#      exhibiting 2 exact Goldstone zero modes (`x1=x2=x3, y1=y2=y3`) and exact
-#      massive determinant ratio `det_untwist / det'_twist = (1/2)/(3/4) = 2/3`
-#      (down from `3/4` at `N = 3`).
-#   3. HONEST 2D SCALING VERDICT (EXACT GENERAL-`N` IDENTITY):
-#      For ANY thickness `N` (`c^2 + s^2 == 1`), the `S^2` Goldstone prefactor
-#      `G_N = 2*N*s^2` and classical core action `S_N = N*(1 - c)` satisfy
-#      `G_N == 2*(1 + c)*S_N <= 4*S_N` IDENTICALLY! Thickening to `N ~ beta`
-#      makes `beta*S_N = O(1)` AND drops `beta*G_N` back to `O(1)` (`probe_saddle`),
-#      ruling out unbounded 2D Goldstone runaway and pointing directly to 4D
-#      worldsheet stacking (`18ag`).
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers:
+#   - `N = 4` saddle `q0 : HQ` (`norm_sq(q0) == 1`, `q0^2 == i`, `q0^4 == -1`),
+#   - Exact two-square global floor `4*Re(q0)*S_4 - (16*Re(q0) - 8) == ||res1||^2 + ||res2||^2`,
+#   - `U(1)` subgroup defined intrinsically inside `HQ` as the centralizer `z*i == i*z`,
+#   - Exact 2nd-order variation on pure tangent quaternions `v1, v2, v3 : HQ` (`Re(v_a) == 0`),
+#   - Exact general-`N` 2D Goldstone-action lock directly on `q : HQ` (`norm_sq(q) == 1`).
 # ============================================================================
 
 use "nc/ftn/FTN.n"
 
 space YM_18af_N4GlobalTwoSquareFloor (stage 5) {
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var c  : R
+  var q0 : HQ on norm_sq(q0) == 1
   var p1 : HQ on norm_sq(p1) == 1
   var p2 : HQ on norm_sq(p2) == 1
   var p3 : HQ on norm_sq(p3) == 1
-  where c^2 == 1 / 2
+  where q0 * q0 == i
+  where re(q0) == qx(q0)
+  where qy(q0) == 0
+  where qz(q0) == 0
 
   let one_q = quat(1, 0, 0, 0)
-  let c2_q  = quat(2 * c, 0, 0, 0)
+  let c     = re(q0)
   let q12   = p1 * p2
   let s4    = 4 - re(p1) - re(p2) - re(p3) + re(q12 * p3)
 
-  # EXACT TWO-SQUARE GLOBAL FLOOR ON ALL OF `S^3 x S^3 x S^3`:
-  let res1 = p1 + conj(p2) - c2_q
-  let res2 = (2 * c) * p3 - one_q + conj(q12)
+  # EXACT TWO-SQUARE GLOBAL FLOOR ON ALL OF `S^3 x S^3 x S^3` IN PURE 4D `HQ`:
+  let res1 = p1 + conj(p2) - 2 * c
+  let res2 = 2 * c * p3 - one_q + conj(q12)
   claim n4_twisted_global_two_sq_exact :
     4 * c * s4 - (16 * c - 8) == norm_sq(res1) + norm_sq(res2)
 }
@@ -60,60 +43,71 @@ space YM_18af_N4ResidualSOS (stage 5) {
   var ra : HQ
   var rb : HQ
 
-  # Universal 8-square `CertSOS` nonnegativity of `||res1||^2 + ||res2||^2 >= 0` for all `ra, rb in HQ`:
+  # Universal 8-square `CertSOS` nonnegativity of `||res1||^2 + ||res2||^2 >= 0` on `HQ x HQ`:
   claim n4_twisted_global_residual_sos :
     norm_sq(ra) + norm_sq(rb) >= 0
 }
 
 space YM_18af_N4GoldstoneValley (stage 5) {
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var c : R
-  var g : HQ on norm_sq(g) == 1
-  var z : C  on norm_sq(z) == 1
-  var h : C  on norm_sq(h) == 1
-  where c^2 == 1 / 2
+  var q0 : HQ on norm_sq(q0) == 1
+  var g  : HQ on norm_sq(g)  == 1
+  var z  : HQ on norm_sq(z)  == 1
+  var h  : HQ on norm_sq(h)  == 1
+  where q0 * q0 == i
+  where re(q0) == qx(q0)
+  where qy(q0) == 0
+  where qz(q0) == 0
+  where z * i == i * z
+  where h * i == i * h
 
   let one_q = quat(1, 0, 0, 0)
-  let q0    = quat(c, c, 0, 0)
+  let c     = re(q0)
   let q0_2  = q0 * q0
   let q_g   = g * q0 * conj(g)
   let qg_2  = g * q0_2 * conj(g)
 
-  claim n4_saddle_unit_norm       : norm_sq(q0) == 1
   claim n4_saddle_fourth_minus1   : q0_2 * q0_2 == -one_q
   claim n4_conj_square_hom        : q_g * q_g == qg_2
   claim n4_s2_valley_action_exact : 4 - 3 * re(q_g) + re(qg_2 * q_g) == 4 - 4 * c
   claim n4_action_beats_n3_exact  : 64 * c^2 - 25 == 7
   probe_tear n4_s2_valley_nontrivial : q_g - q0 == quat(0, 0, 0, 0)
 
-  # `U(1)` remains rigid (`0` continuous modes):
+  # `U(1)` centralizer (`z*i == i*z`, `h*i == i*h`) inside `HQ` is rigid (`0` continuous modes):
   claim u1_n4_zero_goldstone_modes : h * z * conj(h) == z
 }
 
 space YM_18af_N4HessianAndGeneralNScaling (stage 5) {
   reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
-  var c  : R
-  var u1 : R; var u2 : R; var u3 : R
-  var x1 : R; var y1 : R
-  var x2 : R; var y2 : R
-  var x3 : R; var y3 : R
-  where c^2 == 1 / 2
+  var q0 : HQ on norm_sq(q0) == 1
+  var v1 : HQ
+  var v2 : HQ
+  var v3 : HQ
+  where q0 * q0 == i
+  where re(q0) == qx(q0)
+  where qy(q0) == 0
+  where qz(q0) == 0
+  where re(v1) == 0
+  where re(v2) == 0
+  where re(v3) == 0
 
-  let q0   = quat(c, c, 0, 0)
+  let c    = re(q0)
   let q0_2 = q0 * q0
   let q0_3 = q0_2 * q0
-  let v1   = quat(0, u1, x1, y1)
-  let v2   = quat(0, u2, x2, y2)
-  let v3   = quat(0, u3, x3, y3)
 
   # Exact parallel-transported tangent generators in `P_1 * P_2 * P_3`:
   let t1 = conj(q0_2) * v1 * q0_2
   let t2 = conj(q0) * v2 * q0
 
-  # Exact 2nd-order variation `d^2 S_4` directly from quaternion multiplication:
+  # Exact 2nd-order variation `d^2 S_4` directly from 4D quaternion multiplication:
   let d2_s4_hq = (c / 2) * (norm_sq(v1) + norm_sq(v2) + norm_sq(v3))
                  + re(q0_3 * ((1 / 2) * (t1 * t1 + t2 * t2 + v3 * v3)
                               + t1 * t2 + t1 * v3 + t2 * v3))
+
+  let u1 = qx(v1); let u2 = qx(v2); let u3 = qx(v3)
+  let x1 = qy(v1); let y1 = qz(v1)
+  let x2 = qy(v2); let y2 = qz(v2)
+  let x3 = qy(v3); let y3 = qz(v3)
 
   let m4_long  = u1^2 + u2^2 + u3^2 + u1 * u2 + u1 * u3 + u2 * u3
   let m4_trans = (x1^2 + y1^2) + (x2^2 + y2^2) + (x3^2 + y3^2)
@@ -131,7 +125,7 @@ space YM_18af_N4HessianAndGeneralNScaling (stage 5) {
   claim n4_longitudinal_psd_sos        :
     2 * m4_long == u1^2 + u2^2 + u3^2 + (u1 + u2 + u3)^2
 
-  # 2. Exact 2D Goldstone zero-mode nullspace (`x1=x2=x3, y1=y2=y3`):
+  # 2. Exact 2D Goldstone zero-mode nullspace (`v1_perp == v2_perp == v3_perp`):
   let z_ch1 = x1 - (1 / 2) * (x1 + y1 + x1 - y1)
   let z_ch2 = y1 - (1 / 2) * (y1 - x1 + y1 + x1)
   claim n4_transverse_goldstone_zero   : z_ch1^2 + z_ch2^2 == 0
@@ -143,30 +137,27 @@ space YM_18af_N4HessianAndGeneralNScaling (stage 5) {
 
 space YM_18af_GeneralN2DSaturationLaw (stage 5) {
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
-  var sg    : R
-  var cg    : R
-  var rn    : R
-  var rb    : R
-  var s_act : R
-  where cg^2 + sg^2 == 1
+  var q  : HQ on norm_sq(q) == 1
+  var qn : HQ
+  var qb : HQ
+  var qs : HQ
 
-  # General-`N` thickened 2D vortex (`n = 3 + rn^2`, `beta = 1 + rb^2`):
-  #   Core action `beta * S_N = beta * n * (1 - cg)`.
-  #   `S^2` Goldstone orbit prefactor `beta * G_N = 2 * beta * n * sg^2`.
-  # Exact trigonometric lock `G_N == 2*(1 + cg)*S_N <= 4*S_N` for ALL `N`:
-  let n_val = 3 + rn^2
-  let b_val = 1 + rb^2
-  let b_sn  = b_val * n_val * (1 - cg)
-  let b_gn  = 2 * b_val * n_val * sg^2
+  # General-`N` thickened 2D vortex purely in `HQ`:
+  #   Core action `beta * S_N = beta * n * (1 - Re(q))`.
+  #   `S^2` Goldstone orbit prefactor `beta * G_N = 2 * beta * n * ||Im(q)||^2`.
+  let n_val = 3 + norm_sq(qn)
+  let b_val = 1 + norm_sq(qb)
+  let b_sn  = b_val * n_val * (1 - re(q))
+  let b_gn  = 2 * b_val * n_val * norm_sq(im(q))
 
   claim general_n_goldstone_action_lock :
-    b_gn == 2 * (1 + cg) * b_sn
+    b_gn == 2 * (1 + re(q)) * b_sn
   claim general_n_goldstone_upper_4x_sos :
-    4 * b_sn - b_gn == 2 * b_val * n_val * (1 - cg)^2
+    4 * b_sn - b_gn == 2 * b_val * n_val * (1 - re(q))^2
 
-  # Honest 2D saturation witness (`probe_saddle`): holding `beta * S_N = 1/(1 + s_act^2) <= 1`
-  # caps `beta * G_N <= 4 < 5` (cleared of denominator `1 + s_act^2 > 0`).
-  probe_saddle twod_thick_vortex_no_unbounded_runaway : 4 - 5 * (1 + s_act^2) >= 0
+  # Honest 2D saturation witness (`probe_saddle`): holding `beta * S_N <= 1`
+  # caps `beta * G_N <= 4 < 5`!
+  probe_saddle twod_thick_vortex_no_unbounded_runaway : 4 - 5 * (1 + norm_sq(qs)) >= 0
 }
 
 theory Rung18af_VortexThickeningN4_Synthesis (stage 6) {
