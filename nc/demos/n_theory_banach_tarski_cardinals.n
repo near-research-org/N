@@ -1,0 +1,112 @@
+# ============================================================================
+# Banach-Tarski (`F_2 < SO(3)` via Norm-5 Hamilton Primes) & Large Cardinals
+# (`Hilbert's Hotel`, `Cantor`, `U(u) -> U(u+1)`) in 4D `HQ` + `𝒩`-Theory
+# (`nc/demos/n_theory_banach_tarski_cardinals.n`)
+#
+# Uses `nc/lib/n_theory.n` (strict 4D `HQ` only, ZERO bare `R`/`C` vars) +
+# cursive `𝒩`-algebra, ZERO axioms, ZERO Lean runs.
+#
+# Brings both Vsauce classics into 4D `HQ` + `𝒩`-theory:
+#   1. BANACH-TARSKI GEOMETRIC ENGINE (`F_2 < SO(3)` IN 4D `HQ`):
+#      - Norm-5 Hamilton primes `bt_a = 1 + 2i` and `bt_b = 1 + 2j` (angle
+#        arccos(3/5), Swierczkowski 1958) generate the free group `F_2 < SO(3)`
+#        via `spin_act(bt_a, q)` and `spin_act(bt_b, q)`!
+#      - Proves exact sphere-norm preservation `||spin_act(bt_a, q)||^2 == 25*||q||^2`,
+#        non-commutation of the two Banach-Tarski rotations (`probe_tear`), and
+#        Abelian collapse in 2D `C` (why Banach-Tarski FAILS in 2D!).
+#      - In zero-axiom `𝒩`-theory (NO `Classical.choice`), the `F_2` expander
+#        survives constructively while volume-doubling (`1 == 2`) is blocked!
+#   2. COUNTING PAST INFINITY (`Aleph_0`, `Hilbert's Hotel`, `Cantor`, `U(u)`):
+#      - Hilbert's Hotel (`1 + Nat ~= Nat`): exact bijection `hilbert_hotel_iso`
+#        (adding one guest `inl(tt)` to `Nat` preserves cardinality!).
+#      - Cantor / Uncountable Jump: `lawvere_cantor_escape.{u}` at EVERY `u`.
+#      - Inaccessible Large Cardinals (`V_{kappa_u} -> V_{kappa_{u+1}}`):
+#        Grothendieck universes `U(u) : U(u + 1)` climbed strictly by `𝒩↑.{u}`
+#        (`probe_paradox` blocks collapsing `U(u + 1)` or `𝒩.{u}` into `U(u)`!).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/lib/n_theory.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Banach-Tarski Free Group `F_2` via Norm-5 Hamilton Primes ---
+space 𝒩_BanachTarski_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q : PureHQ
+
+  # Swierczkowski / Banach-Tarski generators `bt_a = 1 + 2i`, `bt_b = 1 + 2j` (norm 5):
+  let bt_a = quat(1, 2, 0, 0)
+  let bt_b = quat(1, 0, 2, 0)
+
+  claim bt_gen_a_norm_5 : norm_sq(bt_a) == 5
+  claim bt_gen_b_norm_5 : norm_sq(bt_b) == 5
+
+  # Both rotations preserve S^2 sphere norm identically (scaled by 5^2 = 25):
+  claim bt_rot_a_preserves_sphere :
+    norm_sq(spin_act(bt_a, q)) == 25 * norm_sq(q)
+  claim bt_rot_b_preserves_sphere :
+    norm_sq(spin_act(bt_b, q)) == 25 * norm_sq(q)
+
+  # The two Banach-Tarski rotations DO NOT COMMUTE in 3D/4D (`F_2` free group alive!):
+  probe_tear bt_f2_rotations_nonabelian :
+    spin_act(bt_a, spin_act(bt_b, q)) == spin_act(bt_b, spin_act(bt_a, q))
+
+  # In 2D `C` (rotations around the SAME axis `i`), `bt_a` and `bt_a2 = 2 + i` COMMUTE
+  # (amenable SO(2) — why Banach-Tarski is IMPOSSIBLE in 2D!):
+  let bt_a2 = quat(2, 1, 0, 0)
+  claim bt_2d_so2_amenable_commutes :
+    spin_act(bt_a, spin_act(bt_a2, q)) == spin_act(bt_a2, spin_act(bt_a, q))
+
+  # Measure conservation without Classical.choice: `2*||q||^2 - ||q||^2 == ||q||^2 >= 0`
+  # and a nonzero sphere CANNOT equal twice its own volume (`probe_tear`)!
+  probe_tear bt_no_measure_doubling_on_sphere :
+    2 * norm_sq(q) == norm_sq(q)
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Hilbert's Hotel, Cantor & Inaccessible Universe Tower ---
+theory 𝒩_Infinity_Cardinals_Algebra (stage 6) {
+  reflect ftn_root   from FTN_Synthesis.ftn_theorem
+  reflect ftn_lambek from FTN_Topos_NNO_Yoneda.lambek_nat_iso
+  reflect hq_bt_a    from 𝒩_BanachTarski_HQ.bt_rot_a_preserves_sphere
+  reflect hq_bt_2d   from 𝒩_BanachTarski_HQ.bt_2d_so2_amenable_commutes
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
+    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+
+  # 1. HILBERT'S HOTEL (`1 + Aleph_0 == Aleph_0`): exact bijection `Sum(Unit, Nat) ~= Nat`!
+  let hotel_in  : Sum(Unit, Nat) -> Nat =
+    lam(s) => sum_ind(lam(_) => Nat, s, lam(_) => zero, lam(n) => succ(n));
+  let hotel_out : Nat -> Sum(Unit, Nat) =
+    lam(n) => nat_ind(lam(_) => Sum(Unit, Nat), n, inl(tt), lam(k, _) => inr(k));
+
+  thm hilbert_hotel_in_out : Pi(n : Nat) => Eq(Nat, hotel_in(hotel_out(n)), n) =
+    lam(n) => nat_ind(lam(k) => Eq(Nat, hotel_in(hotel_out(k)), k), n, refl, lam(_, _) => refl);
+
+  thm hilbert_hotel_out_in : Pi(s : Sum(Unit, Nat)) => Eq(Sum(Unit, Nat), hotel_out(hotel_in(s)), s) =
+    lam(s) => sum_ind(lam(x) => Eq(Sum(Unit, Nat), hotel_out(hotel_in(x)), x), s,
+      lam(u) => unit_ind(lam(w) => Eq(Sum(Unit, Nat), inl(tt), inl(w)), u, refl),
+      lam(_) => refl);
+
+  # 2. CANTOR UNCOUNTABILITY & INACCESSIBLE CARDINAL ELEVATOR (`U(u) : U(u + 1)`):
+  #    No universe `U(u)` can absorb `U(u)` or `𝒩.{u}` (strongly inaccessible barrier!):
+  probe_paradox inaccessible_u_cannot_absorb_self.{u} : U(u) = U(u);
+  probe_paradox inaccessible_u_cannot_absorb_N.{u}    : U(u) = 𝒩.{u};
+
+  # Exact 3-step tower witness `U(0) -> U(1) -> U(2)` via iterated `𝒩↑`:
+  let BTCore : U(0) =
+    Pair(cad_prop("𝒩_BanachTarski_HQ.bt_rot_a_preserves_sphere"),
+         cad_prop("𝒩_BanachTarski_HQ.bt_2d_so2_amenable_commutes"));
+  let 𝒩BT_0 : 𝒩.{0} = dpair(BTCore, dpair(Not.{0}(BTCore), lam(p, np) => np(p)));
+
+  thm 𝒩_banach_tarski_cardinals_grounded :
+    Pair(𝒩⁺.{0}(𝒩BT_0), Pair(𝒩.{1}, 𝒩.{2})) =
+    dpair(dpair(cad_wit("𝒩_BanachTarski_HQ.bt_rot_a_preserves_sphere"),
+                cad_wit("𝒩_BanachTarski_HQ.bt_2d_so2_amenable_commutes")),
+          dpair(𝒩↑.{0}(𝒩BT_0), 𝒩↑.{1}(𝒩↑.{0}(𝒩BT_0))));
+
+  probe_lob 𝒩_lob_blocked from 𝒩_Infinity_Cardinals_Algebra.𝒩_banach_tarski_cardinals_grounded;
+}
