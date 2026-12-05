@@ -1,0 +1,154 @@
+# ============================================================================
+# Rung 18ak (Experiment D — Strictly 4D `HQ` Test of `FTN`'s `compass` &
+#   Hurwitz-Prime `P3, P5, P7` Ramanujan-Hecke Transfer Mechanism vs Large-`beta`
+#   Gibbs Suppression)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18ak_ym_ftn_compass_hecke_ramanujan_transfer.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
+# Tests whether `FTN`'s own 12-term `A_4` `compass` operator and Hurwitz-prime
+# (`P3, P5, P7`) Ramanujan-Hecke spectral gap can power a 4D `SU(2)` transfer
+# contraction past the Abelian `U(1)` centralizer (`z * i == i * z`):
+#
+#   1. `compass` IS AUTOMATICALLY `Z_2`-CENTER INVARIANT & KILLS THE TORON VALLEY:
+#      - `compass(-u1, im(u2)) == compass(u1, im(u2))` and
+#        `1 - compass_eig(u1) == (4/3)*||Im(u1)||^2 == (4/3)*(1 + Re(u1))*S_W(u1)`.
+#      - On a single plaquette along the `U(1)` Toron line (`z1*i == i*z1`,
+#        `z2*i == i*z2`), `1 - Re(plaquette(z1, z2)) == 0` and `U(1)` adjoint
+#        contraction is identically `0`, YET `FTN`'s `A_4` `compass` lifts even
+#        the Toron line to `(4/3)*||Im(z1)||^2*||Im(z2)||^2 >= 0` (`CertSOS`!)!
+#   2. EXACT HURWITZ-PRIME (`P3, P5, P7`) `compass` & RAMANUJAN-HECKE GAPS:
+#      - `compass(P3, v) == (1/3)*v` (normalized gap `8/9`),
+#        `compass(P5, v) == (11/3)*v` (gap `4/15`),
+#        `compass(P7, v) == 3*v` (gap `4/7`), with non-commuting Hurwitz primes
+#        `||comm(P3, P5)||^2 == 4`, `||comm(P3, P7)||^2 == 8`.
+#      - Universal Ramanujan-Petersson Hecke gap `(p + 1)^2 - 4*p == (p - 1)^2 >= 0`
+#        (`CertSOS`!) on `p = norm_sq(qp)` (`4, 16, 36` at `P3, P5, P7`).
+#   3. HONEST LARGE-`beta` GIBBS OBSTRUCTION (`probe_saddle` + Action Floor):
+#      - Single-step `compass` gap `1 - compass_eig(q)` vanishes continuously as
+#        `q -> 1` (`probe_saddle` on `(1 - compass_eig(q)) - 1/10 >= 0`).
+#      - Direct Hurwitz-prime jumps pay finite Wilson action (`1 - Re(P3)/sqrt(3) > 2/5`,
+#        `1 - Re(P5)/sqrt(5) > 1/10`), exponentially suppressed by `e^{-c*beta}`
+#        in the Gibbs measure! Turning the Ramanujan gap into a large-`beta`
+#        mass-gap proof requires multi-step composition reaching the Hurwitz
+#        prime angle scale without locking near `1` like `U(1)`.
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18ak_CompassToronKillAndZ2Invariance (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var u1 : HQ on norm_sq(u1) == 1
+  var u2 : HQ on norm_sq(u2) == 1
+  var z1 : HQ on norm_sq(z1) == 1
+  var z2 : HQ on norm_sq(z2) == 1
+  where z1 * i == i * z1
+  where z2 * i == i * z2
+
+  # 1. Exact `Z_2` center invariance of `FTN`'s `compass` operator & eigenvalue:
+  claim compass_z2_center_invariant :
+    compass(-u1, im(u2)) == compass(u1, im(u2))
+  claim compass_eig_z2_center_invariant :
+    compass_eig(-u1) == compass_eig(u1)
+
+  # 2. Exact `compass` spectral gap vs Wilson action (`8/3`x steeper near `1`!):
+  claim compass_gap_is_four_thirds_im_sq :
+    1 - compass_eig(u1) == (4 / 3) * norm_sq(im(u1))
+  claim compass_gap_vs_wilson_exact :
+    1 - compass_eig(u1) == (4 / 3) * (1 + re(u1)) * (1 - re(u1))
+
+  # 3. `compass` destroys the Abelian Toron flat valley where `plaquette == 1`:
+  let c_diff_su2 = im(u2) - compass(u1, im(u2))
+  let c_diff_tor = im(z2) - compass(z1, im(z2))
+  claim compass_kills_toron_valley_exact :
+    dot(im(u2), c_diff_su2) == (4 / 3) * norm_sq(im(u1)) * norm_sq(im(u2))
+  claim u1_single_plaquette_toron_zero :
+    1 - re(plaquette(z1, z2)) == 0
+  claim u1_adjoint_zero_contraction :
+    dot(im(z2), im(z2) - z1 * im(z2) * conj(z1)) == 0
+  claim su2_compass_positive_even_on_toron_line :
+    dot(im(z2), c_diff_tor) == (4 / 3) * norm_sq(im(z1)) * norm_sq(im(z2))
+}
+
+space YM_18ak_ToronSOSCertificate (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var u1 : HQ
+  var u2 : HQ
+
+  # Unconditional 9-square `CertSOS` positivity of the `compass` Toron lift:
+  claim compass_toron_lift_nonneg_sos :
+    (4 / 3) * norm_sq(im(u1)) * norm_sq(im(u2)) >= 0
+}
+
+space YM_18ak_HurwitzPrimeRamanujanSpectralGap (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var qp : HQ
+  var v  : HQ
+  where re(v) == 0
+
+  # 1. Exact `compass` contractions of `FTN`'s Hurwitz primes `P3, P5, P7`:
+  #    Normalized eigenvalues `1/9, 11/15, 3/7` -> gaps `8/9, 4/15, 4/7`!
+  claim p3_compass_contraction_exact : compass(P3, v) == (1 / 3) * v
+  claim p5_compass_contraction_exact : compass(P5, v) == (11 / 3) * v
+  claim p7_compass_contraction_exact : compass(P7, v) == 3 * v
+  claim p3_normalized_compass_gap    : 1 - compass_eig(P3) / 3 == 8 / 9
+  claim p5_normalized_compass_gap    : 1 - compass_eig(P5) / 5 == 4 / 15
+  claim p7_normalized_compass_gap    : 1 - compass_eig(P7) / 7 == 4 / 7
+
+  # 2. Non-Abelian Hurwitz-prime commutators (`SU(2)` expansion vs dead `U(1)`):
+  claim hurwitz_p3_p5_noncommuting_norm : norm_sq(comm(P3, P5)) == 4
+  claim hurwitz_p3_p7_noncommuting_norm : norm_sq(comm(P3, P7)) == 8
+
+  # 3. Universal Ramanujan-Petersson Hecke gap `(p + 1)^2 - 4*p == (p - 1)^2 >= 0`:
+  let p = norm_sq(qp)
+  claim ramanujan_hecke_gap_exact : (p + 1)^2 - 4 * p == (p - 1)^2
+  claim ramanujan_hecke_gap_sos   : (p + 1)^2 - 4 * p >= 0
+  claim ramanujan_p3_gap_exact    : (norm_sq(P3) + 1)^2 - 4 * norm_sq(P3) == 4
+  claim ramanujan_p5_gap_exact    : (norm_sq(P5) + 1)^2 - 4 * norm_sq(P5) == 16
+  claim ramanujan_p7_gap_exact    : (norm_sq(P7) + 1)^2 - 4 * norm_sq(P7) == 36
+}
+
+space YM_18ak_HonestGibbsSmallAngleObstruction (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q : HQ on norm_sq(q) == 1
+
+  # 1. Honest Obstruction 1 (`probe_saddle`): single-step `compass` gap vanishes
+  #    continuously as `q -> 1` in the large-`beta` small-field ball!
+  probe_saddle single_step_compass_gap_vanishes_near_id :
+    (1 - compass_eig(q)) - 1 / 10 >= 0
+
+  # 2. Honest Obstruction 2: direct Hurwitz-prime jumps pay finite Wilson action
+  #    (`Re(P3)/sqrt(3) < 3/5 => S_W > 2/5`; `Re(P5)/sqrt(5) < 9/10 => S_W > 1/10`),
+  #    so the Gibbs weight `e^{-beta*S_W}` exponentially suppresses single-step
+  #    Hurwitz-prime jumps at large `beta`!
+  claim p3_direct_jump_action_exceeds_two_fifths :
+    9 * norm_sq(P3) - 25 * re(P3)^2 == 2
+  claim p5_direct_jump_action_exceeds_one_tenth :
+    81 * norm_sq(P5) - 100 * re(P5)^2 == 5
+}
+
+theory Rung18ak_CompassHeckeRamanujan_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let CompassRamanujan_U0 : U(0) =
+    Pair(cad_prop("YM_18ak_CompassToronKillAndZ2Invariance.compass_z2_center_invariant"),
+    Pair(cad_prop("YM_18ak_CompassToronKillAndZ2Invariance.compass_kills_toron_valley_exact"),
+    Pair(cad_prop("YM_18ak_CompassToronKillAndZ2Invariance.u1_adjoint_zero_contraction"),
+    Pair(cad_prop("YM_18ak_ToronSOSCertificate.compass_toron_lift_nonneg_sos"),
+    Pair(cad_prop("YM_18ak_HurwitzPrimeRamanujanSpectralGap.p3_normalized_compass_gap"),
+    Pair(cad_prop("YM_18ak_HurwitzPrimeRamanujanSpectralGap.ramanujan_hecke_gap_sos"),
+         cad_prop("YM_18ak_HonestGibbsSmallAngleObstruction.p3_direct_jump_action_exceeds_two_fifths")))))));
+
+  thm rung18ak_compass_hecke_ramanujan_theorem : CompassRamanujan_U0 =
+    dpair(cad_wit("YM_18ak_CompassToronKillAndZ2Invariance.compass_z2_center_invariant"),
+      dpair(cad_wit("YM_18ak_CompassToronKillAndZ2Invariance.compass_kills_toron_valley_exact"),
+        dpair(cad_wit("YM_18ak_CompassToronKillAndZ2Invariance.u1_adjoint_zero_contraction"),
+          dpair(cad_wit("YM_18ak_ToronSOSCertificate.compass_toron_lift_nonneg_sos"),
+            dpair(cad_wit("YM_18ak_HurwitzPrimeRamanujanSpectralGap.p3_normalized_compass_gap"),
+              dpair(cad_wit("YM_18ak_HurwitzPrimeRamanujanSpectralGap.ramanujan_hecke_gap_sos"),
+                    cad_wit("YM_18ak_HonestGibbsSmallAngleObstruction.p3_direct_jump_action_exceeds_two_fifths")))))));
+
+  probe_lob lob_rung18ak_self_blocked from Rung18ak_CompassHeckeRamanujan_Synthesis.rung18ak_compass_hecke_ramanujan_theorem
+}
