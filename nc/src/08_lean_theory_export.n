@@ -1870,9 +1870,11 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
         let ii = 0;
         while (ii < vec_len(th_items)) {
           match (vec_get(th_items, ii)) {
-            ThDef(_, _, ty_t, val_t) => {
-              lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
-              lt_collect_cad_keys_term(val_t, ref_keys_map, ref_keys_vec);
+            ThDef(dname_p1, _, ty_t, val_t) => {
+              if (!str_starts_with(dname_p1, "$")) {
+                lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
+                lt_collect_cad_keys_term(val_t, ref_keys_map, ref_keys_vec);
+              }
             }
             ThThm(_, _, ty_t, pf_t) => {
               lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
@@ -1984,9 +1986,30 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
         while (ii < vec_len(th_items)) {
           match (vec_get(th_items, ii)) {
             ThDef(dname, uparams, ty_raw, val_raw) => {
+              if (str_starts_with(dname, "$rec$")) {
+                let rfl = t_decode_str_list(val_raw);
+                let rbare = str_slice(dname, 5, str_len(dname));
+                map_set(mltt_defs, dname, rfl);
+                map_set(mltt_defs, "$rec$" + th_name + "." + rbare, rfl);
+              } else if (str_starts_with(dname, "$impl$")) {
+                let ic = t_decode_nat_int(val_raw);
+                let ibare = str_slice(dname, 6, str_len(dname));
+                map_set(mltt_defs, dname, ic);
+                map_set(mltt_defs, "$impl$" + th_name + "." + ibare, ic);
+              } else if (str_starts_with(dname, "$uncond$")) {
+                let ubare = str_slice(dname, 8, str_len(dname));
+                map_set(mltt_defs, dname, true);
+                map_set(mltt_defs, "$uncond$" + th_name + "." + ubare, true);
+              } else {
               let empty_bv = vec_new();
-              let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
-              let val_q = lt_qualify_term(val_raw, scope_map, empty_bv);
+              let ty_q0 = lt_qualify_term(ty_raw, scope_map, empty_bv);
+              let val_q0 = lt_qualify_term(val_raw, scope_map, empty_bv);
+              let rty_el = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_q0, nil, mltt_cnt);
+              let ty_q = ty_q0;
+              if (vec_get(rty_el, 0)) { ty_q = vec_get(rty_el, 1); }
+              let rval_el = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, val_q0, ty_q, mltt_cnt);
+              let val_q = val_q0;
+              if (vec_get(rval_el, 0)) { val_q = vec_get(rval_el, 1); }
 
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
               if (!vec_get(rt, 0)) {
@@ -2025,11 +2048,18 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                   map_set(scope_map, dname, qname);
                 }
               }
+              }
             }
             ThThm(tname, uparams, ty_raw, pf_raw) => {
               let empty_bv = vec_new();
-              let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
-              let pf_q = lt_qualify_term(pf_raw, scope_map, empty_bv);
+              let ty_q0 = lt_qualify_term(ty_raw, scope_map, empty_bv);
+              let pf_q0 = lt_qualify_term(pf_raw, scope_map, empty_bv);
+              let rty_el = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_q0, nil, mltt_cnt);
+              let ty_q = ty_q0;
+              if (vec_get(rty_el, 0)) { ty_q = vec_get(rty_el, 1); }
+              let rpf_el = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, pf_q0, ty_q, mltt_cnt);
+              let pf_q = pf_q0;
+              if (vec_get(rpf_el, 0)) { pf_q = vec_get(rpf_el, 1); }
 
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
               if (!vec_get(rt, 0)) {
@@ -2107,7 +2137,11 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
               }
               if (rejected) {
                 total_probes = total_probes + 1;
-                vec_push(lines, "-- [PARADOX PROBE BLOCKED] " + pname + " : " + why);
+                let lean_why = why;
+                if (str_starts_with(why, "Type mismatch: expected ")) {
+                  lean_why = "Type mismatch: inferred type is not convertible/subtype of expected type";
+                }
+                vec_push(lines, "-- [PARADOX PROBE BLOCKED] " + pname + " : " + lean_why);
                 vec_push(lines, "");
               } else {
                 unexpected_fails = unexpected_fails + 1;

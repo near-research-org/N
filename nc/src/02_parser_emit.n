@@ -472,7 +472,11 @@ fn parse_space_def(st) {
   let items = vec_new();
   while (!p_match(st, "OP", "}")) {
     if (p_match_word(st, "var")) {
-      let vname = p_eat_word(st);
+      let vnames = vec_new();
+      vec_push(vnames, p_eat_word(st));
+      while (p_match(st, "OP", ",")) {
+        vec_push(vnames, p_eat_word(st));
+      }
       p_eat(st, "OP", ":");
       let vtype = p_eat_word(st);
       let on_eqs = vec_new();
@@ -486,7 +490,11 @@ fn parse_space_def(st) {
         vec_push(on_eqs, pair);
       }
       p_match(st, "OP", ";");
-      vec_push(items, SpVar(vname, vtype, on_eqs));
+      let vi = 0;
+      while (vi < vec_len(vnames)) {
+        vec_push(items, SpVar(vec_get(vnames, vi), vtype, on_eqs));
+        vi = vi + 1;
+      }
     } else if (p_match_word(st, "where")) {
       let lhs = parse_mexpr(st);
       if (p_match(st, "OP", "==")) {
@@ -571,13 +579,31 @@ fn parse_space_def(st) {
     } else if (p_is_word(st, "reflect") || p_is_word(st, "probe_lob")) {
       let kw = p_eat_word(st);
       let exp_fail = (kw == "probe_lob");
-      let rname = p_eat_word(st);
-      p_match_word(st, "from");
-      let src_sp = p_eat_word(st);
-      p_eat(st, "OP", ".");
-      let src_cl = p_eat_word(st);
-      p_match(st, "OP", ";");
-      vec_push(items, SpReflect(rname, src_sp, src_cl, exp_fail));
+      let first_w = p_eat_word(st);
+      if (p_match(st, "OP", ".")) {
+        if (p_match(st, "OP", "{")) {
+          while (!p_match(st, "OP", "}")) {
+            let src_cl = p_eat_word(st);
+            vec_push(items, SpReflect(src_cl, first_w, src_cl, exp_fail));
+            if (!p_match(st, "OP", ",")) {
+              p_eat(st, "OP", "}");
+              break;
+            }
+          }
+          p_match(st, "OP", ";");
+        } else {
+          let src_cl = p_eat_word(st);
+          p_match(st, "OP", ";");
+          vec_push(items, SpReflect(src_cl, first_w, src_cl, exp_fail));
+        }
+      } else {
+        p_match_word(st, "from");
+        let src_sp = p_eat_word(st);
+        p_eat(st, "OP", ".");
+        let src_cl = p_eat_word(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpReflect(first_w, src_sp, src_cl, exp_fail));
+      }
     } else if (p_match(st, "OP", "<-")) {
       let src_sp = p_eat_word(st);
       p_eat(st, "OP", ".");
@@ -695,6 +721,277 @@ fn parse_uparams(st) {
   return up;
 }
 
+fn encode_str_list_t(strs) {
+  let acc = TTt;
+  let i = vec_len(strs) - 1;
+  while (i >= 0) {
+    acc = TApp(TVar(vec_get(strs, i)), acc);
+    i = i - 1;
+  }
+  return acc;
+}
+
+fn parse_tbinders_delim(st, open_ch, close_ch) {
+  p_eat(st, "OP", open_ch);
+  let binds = vec_new();
+  while (!p_match(st, "OP", close_ch)) {
+    let group = vec_new();
+    vec_push(group, p_eat_word(st));
+    while (p_match(st, "OP", ",")) {
+      vec_push(group, p_eat_word(st));
+    }
+    p_eat(st, "OP", ":");
+    let bty = parse_tterm(st);
+    let gi = 0;
+    while (gi < vec_len(group)) {
+      vec_push(binds, [vec_get(group, gi), bty]);
+      gi = gi + 1;
+    }
+    if (!p_match(st, "OP", ",")) {
+      p_eat(st, "OP", close_ch);
+      break;
+    }
+  }
+  return binds;
+}
+
+fn parse_tbinders(st) {
+  return parse_tbinders_delim(st, "(", ")");
+}
+
+fn p_is_brace_binders(st) {
+  if (!p_is(st, "OP", "{")) { return false; }
+  let t1 = p_peek(st, 1);
+  let t2 = p_peek(st, 2);
+  let k1 = tok_kind(t1);
+  if (k1 != "IDENT" && k1 != "KW") { return false; }
+  return tok_kind(t2) == "OP" && (tok_val(t2) == ":" || tok_val(t2) == ",");
+}
+
+fn parse_fn_param_groups(st) {
+  let impl_binds = vec_new();
+  let expl_binds = vec_new();
+  while (p_is_brace_binders(st)) {
+    let bs = parse_tbinders_delim(st, "{", "}");
+    let i = 0;
+    while (i < vec_len(bs)) {
+      vec_push(impl_binds, vec_get(bs, i));
+      i = i + 1;
+    }
+  }
+  while (p_is(st, "OP", "(")) {
+    let bs = parse_tbinders_delim(st, "(", ")");
+    let i = 0;
+    while (i < vec_len(bs)) {
+      vec_push(expl_binds, vec_get(bs, i));
+      i = i + 1;
+    }
+  }
+  return [impl_binds, expl_binds];
+}
+
+fn wrap_pi_binds(binds, body) {
+  let out = body;
+  let i = vec_len(binds) - 1;
+  while (i >= 0) {
+    let b = vec_get(binds, i);
+    out = TPi(vec_get(b, 0), vec_get(b, 1), out);
+    i = i - 1;
+  }
+  return out;
+}
+
+fn wrap_lamc_binds(binds, body) {
+  let out = body;
+  let i = vec_len(binds) - 1;
+  while (i >= 0) {
+    let b = vec_get(binds, i);
+    out = TLamC(vec_get(b, 0), out);
+    i = i - 1;
+  }
+  return out;
+}
+
+fn concat_vecs(a, b) {
+  let out = vec_clone(a);
+  let i = 0;
+  while (i < vec_len(b)) {
+    vec_push(out, vec_get(b, i));
+    i = i + 1;
+  }
+  return out;
+}
+
+fn parse_theory_items(st, name, items, ctx_impl, ctx_expl) {
+  while (!p_match(st, "OP", "}")) {
+    if (p_match_word(st, "context")) {
+      let pg = parse_fn_param_groups(st);
+      p_eat(st, "OP", "{");
+      let ni = concat_vecs(ctx_impl, vec_get(pg, 0));
+      let ne = concat_vecs(ctx_expl, vec_get(pg, 1));
+      parse_theory_items(st, name, items, ni, ne);
+    } else if (p_match_word(st, "record")) {
+      let rname = p_eat_word(st);
+      let up = parse_uparams(st);
+      let pg = parse_fn_param_groups(st);
+      let all_impl = concat_vecs(ctx_impl, vec_get(pg, 0));
+      let all_expl = concat_vecs(ctx_expl, vec_get(pg, 1));
+      let all_binds = concat_vecs(all_impl, all_expl);
+      let ret_u = TUniv(ulvl_const(1));
+      if (p_match(st, "OP", ":")) {
+        ret_u = parse_tterm(st);
+      }
+      p_eat(st, "OP", "{");
+      let fnames = vec_new();
+      let ftypes = vec_new();
+      while (!p_match(st, "OP", "}")) {
+        let fnm = p_eat_word(st);
+        p_eat(st, "OP", ":");
+        let fty = parse_tterm(st);
+        vec_push(fnames, fnm);
+        vec_push(ftypes, fty);
+        if (!p_match(st, "OP", ",") && !p_match(st, "OP", ";")) {
+          p_eat(st, "OP", "}");
+          break;
+        }
+      }
+      p_match(st, "OP", ";");
+      let sig_body = TUnit;
+      let nf = vec_len(fnames);
+      if (nf > 0) {
+        sig_body = vec_get(ftypes, nf - 1);
+        let fi = nf - 2;
+        while (fi >= 0) {
+          sig_body = TSig(vec_get(fnames, fi), vec_get(ftypes, fi), sig_body);
+          fi = fi - 1;
+        }
+      }
+      let full_ty = wrap_pi_binds(all_binds, ret_u);
+      let full_val = wrap_lamc_binds(all_binds, sig_body);
+      vec_push(items, ThDef("$rec$" + rname, vec_new(), TUnit, encode_str_list_t(fnames)));
+      if (vec_len(all_impl) > 0) {
+        vec_push(items, ThDef("$impl$" + rname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))));
+      }
+      vec_push(items, ThDef(rname, up, full_ty, full_val));
+    } else if (p_match_word(st, "let") || p_match_word(st, "def")) {
+      let dname = p_eat_word(st);
+      let up = parse_uparams(st);
+      let pg = parse_fn_param_groups(st);
+      let all_impl = concat_vecs(ctx_impl, vec_get(pg, 0));
+      let all_expl = concat_vecs(ctx_expl, vec_get(pg, 1));
+      let all_binds = concat_vecs(all_impl, all_expl);
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", "=");
+      let val = parse_tterm(st);
+      p_match(st, "OP", ";");
+      let full_ty = wrap_pi_binds(all_binds, ty);
+      let full_val = val;
+      if (vec_len(all_binds) > 0) {
+        let is_a = false;
+        match (val) { TVar(anm) => { if (anm == "auto") { is_a = true; } } _ => {} }
+        if (!is_a) { full_val = wrap_lamc_binds(all_binds, val); }
+      }
+      if (vec_len(all_impl) > 0) {
+        vec_push(items, ThDef("$impl$" + dname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))));
+      }
+      vec_push(items, ThDef(dname, up, full_ty, full_val));
+    } else if (p_is_word(st, "unconditional") || p_is_word(st, "thm") || p_is_word(st, "theorem") || p_is_word(st, "lemma")) {
+      let is_uncond = p_match_word(st, "unconditional");
+      let is_uncond_paradox = false;
+      if (is_uncond) {
+        if (p_match_word(st, "paradox") || p_match_word(st, "probe_paradox")) {
+          is_uncond_paradox = true;
+        } else if (!p_match_word(st, "theorem") && !p_match_word(st, "thm")) {
+          p_eat_word(st);
+        }
+      } else {
+        p_adv(st);
+      }
+      let tname = p_eat_word(st);
+      let up = parse_uparams(st);
+      let pg = parse_fn_param_groups(st);
+      let all_impl = concat_vecs(ctx_impl, vec_get(pg, 0));
+      let all_expl = concat_vecs(ctx_expl, vec_get(pg, 1));
+      let all_binds = concat_vecs(all_impl, all_expl);
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", "=");
+      let pf = parse_tterm(st);
+      p_match(st, "OP", ";");
+      let full_ty = wrap_pi_binds(all_binds, ty);
+      let full_pf = pf;
+      if (vec_len(all_binds) > 0) {
+        let is_a = false;
+        match (pf) { TVar(anm) => { if (anm == "auto") { is_a = true; } } _ => {} }
+        if (!is_a) { full_pf = wrap_lamc_binds(all_binds, pf); }
+      }
+      if (vec_len(all_impl) > 0) {
+        vec_push(items, ThDef("$impl$" + tname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))));
+      }
+      if (is_uncond) {
+        vec_push(items, ThDef("$uncond$" + tname, vec_new(), TUnit, TZero));
+      }
+      if (is_uncond_paradox) {
+        vec_push(items, ThParadox(tname, up, full_ty, full_pf));
+      } else {
+        vec_push(items, ThThm(tname, up, full_ty, full_pf));
+      }
+    } else if (p_match_word(st, "probe_paradox") || p_match_word(st, "paradox")) {
+      let pname = p_eat_word(st);
+      let up = parse_uparams(st);
+      let pg = parse_fn_param_groups(st);
+      let all_binds = concat_vecs(concat_vecs(ctx_impl, vec_get(pg, 0)), concat_vecs(ctx_expl, vec_get(pg, 1)));
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", "=");
+      let bad = parse_tterm(st);
+      p_match(st, "OP", ";");
+      let full_ty = wrap_pi_binds(all_binds, ty);
+      let full_bad = bad;
+      if (vec_len(all_binds) > 0) {
+        let is_a = false;
+        match (bad) { TVar(anm) => { if (anm == "auto") { is_a = true; } } _ => {} }
+        if (!is_a) { full_bad = wrap_lamc_binds(all_binds, bad); }
+      }
+      vec_push(items, ThParadox(pname, up, full_ty, full_bad));
+    } else if (p_is_word(st, "reflect") || p_is_word(st, "probe_lob")) {
+      let kw = p_eat_word(st);
+      let exp_fail = (kw != "reflect");
+      let first_w = p_eat_word(st);
+      if (p_match(st, "OP", ".")) {
+        if (p_match(st, "OP", "{")) {
+          while (!p_match(st, "OP", "}")) {
+            let src_cl = p_eat_word(st);
+            vec_push(items, ThReflect(src_cl, first_w, src_cl, exp_fail));
+            if (!p_match(st, "OP", ",")) {
+              p_eat(st, "OP", "}");
+              break;
+            }
+          }
+          p_match(st, "OP", ";");
+        } else {
+          let src_cl = p_eat_word(st);
+          p_match(st, "OP", ";");
+          vec_push(items, ThReflect(src_cl, first_w, src_cl, exp_fail));
+        }
+      } else {
+        p_match_word(st, "from");
+        let src_sp = p_eat_word(st);
+        p_eat(st, "OP", ".");
+        let src_cl = p_eat_word(st);
+        p_match(st, "OP", ";");
+        vec_push(items, ThReflect(first_w, src_sp, src_cl, exp_fail));
+      }
+    } else {
+      let t = p_cur(st);
+      eprint("Unexpected token '" + tok_val(t) + "' in theory " + name + " at line " + int_to_str(tok_line(t)));
+      exit_code(1);
+    }
+  }
+  return nil;
+}
+
 fn parse_theory_def(st) {
   p_eat_word(st);
   let name = p_eat_word(st);
@@ -707,67 +1004,8 @@ fn parse_theory_def(st) {
   }
   p_eat(st, "OP", "{");
   let items = vec_new();
-  while (!p_match(st, "OP", "}")) {
-    if (p_match_word(st, "let")) {
-      let dname = p_eat_word(st);
-      let up = parse_uparams(st);
-      p_eat(st, "OP", ":");
-      let ty = parse_tterm(st);
-      p_eat(st, "OP", "=");
-      let val = parse_tterm(st);
-      p_match(st, "OP", ";");
-      vec_push(items, ThDef(dname, up, ty, val));
-    } else if (p_match_word(st, "thm")) {
-      let tname = p_eat_word(st);
-      let up = parse_uparams(st);
-      p_eat(st, "OP", ":");
-      let ty = parse_tterm(st);
-      p_eat(st, "OP", "=");
-      let pf = parse_tterm(st);
-      p_match(st, "OP", ";");
-      vec_push(items, ThThm(tname, up, ty, pf));
-    } else if (p_match_word(st, "probe_paradox")) {
-      let pname = p_eat_word(st);
-      let up = parse_uparams(st);
-      p_eat(st, "OP", ":");
-      let ty = parse_tterm(st);
-      p_eat(st, "OP", "=");
-      let bad = parse_tterm(st);
-      p_match(st, "OP", ";");
-      vec_push(items, ThParadox(pname, up, ty, bad));
-    } else if (p_is_word(st, "reflect") || p_is_word(st, "probe_lob")) {
-      let kw = p_eat_word(st);
-      let exp_fail = (kw != "reflect");
-      let rname = p_eat_word(st);
-      p_match_word(st, "from");
-      let src_sp = p_eat_word(st);
-      p_eat(st, "OP", ".");
-      let src_cl = p_eat_word(st);
-      p_match(st, "OP", ";");
-      vec_push(items, ThReflect(rname, src_sp, src_cl, exp_fail));
-    } else {
-      let t = p_cur(st);
-      eprint("Unexpected token '" + tok_val(t) + "' in theory " + name + " at line " + int_to_str(tok_line(t)));
-      exit_code(1);
-    }
-  }
+  parse_theory_items(st, name, items, vec_new(), vec_new());
   return TopTheory(name, stage_num, items);
-}
-
-fn parse_tbinders(st) {
-  p_eat(st, "OP", "(");
-  let binds = vec_new();
-  while (!p_match(st, "OP", ")")) {
-    let bname = p_eat_word(st);
-    p_eat(st, "OP", ":");
-    let bty = parse_tterm(st);
-    vec_push(binds, [bname, bty]);
-    if (!p_match(st, "OP", ",")) {
-      p_eat(st, "OP", ")");
-      break;
-    }
-  }
-  return binds;
 }
 
 fn parse_tlam_binders(st) {
@@ -804,7 +1042,71 @@ fn parse_targs(st) {
 
 fn parse_tterm(st) {
   if (p_match_word(st, "let")) {
+    # Tuple destructuring: let (a, b, c) = val in body
+    if (p_match(st, "OP", "(")) {
+      let pnames = vec_new();
+      vec_push(pnames, p_eat_word(st));
+      while (p_match(st, "OP", ",")) {
+        vec_push(pnames, p_eat_word(st));
+      }
+      p_eat(st, "OP", ")");
+      p_eat(st, "OP", "=");
+      let lval = parse_tterm(st);
+      let ink = p_eat_word(st);
+      if (ink != "in") {
+        eprint("Expected 'in' after destructuring let, got '" + ink + "'");
+        exit_code(1);
+      }
+      let lbody = parse_tterm(st);
+      let tmp = "$tup$" + int_to_str(tok_line(p_cur(st)));
+      let np = vec_len(pnames);
+      let acc = lbody;
+      let pi = np - 1;
+      while (pi >= 0) {
+        let proj = TVar(tmp);
+        let sj = 0;
+        while (sj < pi) {
+          proj = TSnd(proj);
+          sj = sj + 1;
+        }
+        if (pi < np - 1) { proj = TFst(proj); }
+        acc = TLet(vec_get(pnames, pi), proj, acc);
+        pi = pi - 1;
+      }
+      return TLet(tmp, lval, acc);
+    }
     let lname = p_eat_word(st);
+    # Record destructuring: let Rec { f1, f2 = x2 } = val in body
+    if (p_match(st, "OP", "{")) {
+      let fbinds = vec_new();
+      while (!p_match(st, "OP", "}")) {
+        let fnm = p_eat_word(st);
+        let bnm = fnm;
+        if (p_match(st, "OP", "=")) { bnm = p_eat_word(st); }
+        vec_push(fbinds, [fnm, bnm]);
+        if (!p_match(st, "OP", ",")) {
+          p_eat(st, "OP", "}");
+          break;
+        }
+      }
+      p_eat(st, "OP", "=");
+      let lval = parse_tterm(st);
+      let ink = p_eat_word(st);
+      if (ink != "in") {
+        eprint("Expected 'in' after record let, got '" + ink + "'");
+        exit_code(1);
+      }
+      let lbody = parse_tterm(st);
+      let tmp = "$rec$" + int_to_str(tok_line(p_cur(st)));
+      let acc = lbody;
+      let fi = vec_len(fbinds) - 1;
+      while (fi >= 0) {
+        let fb = vec_get(fbinds, fi);
+        acc = TLet(vec_get(fb, 1), TApp(TVar("$proj$" + vec_get(fb, 0)), TVar(tmp)), acc);
+        fi = fi - 1;
+      }
+      return TLet(tmp, lval, acc);
+    }
     if (p_match(st, "OP", ":")) {
       let lty = parse_tterm(st);
       p_eat(st, "OP", "=");
@@ -827,19 +1129,84 @@ fn parse_tterm(st) {
     let lbody = parse_tterm(st);
     return TLet(lname, lval, lbody);
   }
-  if (p_match_word(st, "Pi")) {
-    let binds = parse_tbinders(st);
-    p_eat(st, "OP", "=>");
-    let body = parse_tterm(st);
-    let i = vec_len(binds) - 1;
-    while (i >= 0) {
-      let b = vec_get(binds, i);
-      body = TPi(vec_get(b, 0), vec_get(b, 1), body);
-      i = i - 1;
+  if (p_match_word(st, "cases")) {
+    let scr = parse_tterm(st);
+    p_eat(st, "OP", "{");
+    let tag1 = p_eat_word(st);
+    if (tag1 == "inl") {
+      p_eat(st, "OP", "(");
+      let v1 = p_eat_word(st);
+      p_eat(st, "OP", ")");
+      p_eat(st, "OP", "=>");
+      let b1 = parse_tterm(st);
+      p_match(st, "OP", ",");
+      p_match(st, "OP", ";");
+      let tag2 = p_eat_word(st);
+      if (tag2 != "inr") {
+        eprint("Expected 'inr' branch in cases, got '" + tag2 + "'");
+        exit_code(1);
+      }
+      p_eat(st, "OP", "(");
+      let v2 = p_eat_word(st);
+      p_eat(st, "OP", ")");
+      p_eat(st, "OP", "=>");
+      let b2 = parse_tterm(st);
+      p_match(st, "OP", ",");
+      p_match(st, "OP", ";");
+      p_eat(st, "OP", "}");
+      return TApp(TApp(TApp(TVar("$cases_sum"), scr), TLamC(v1, b1)), TLamC(v2, b2));
     }
-    return body;
+    if (tag1 == "btrue" || tag1 == "true") {
+      p_eat(st, "OP", "=>");
+      let b1 = parse_tterm(st);
+      p_match(st, "OP", ",");
+      p_match(st, "OP", ";");
+      let tag2 = p_eat_word(st);
+      if (tag2 != "bfalse" && tag2 != "false") {
+        eprint("Expected 'bfalse'/'false' branch in cases, got '" + tag2 + "'");
+        exit_code(1);
+      }
+      p_eat(st, "OP", "=>");
+      let b2 = parse_tterm(st);
+      p_match(st, "OP", ",");
+      p_match(st, "OP", ";");
+      p_eat(st, "OP", "}");
+      return TApp(TApp(TApp(TVar("$cases_bool"), scr), b1), b2);
+    }
+    if (tag1 == "zero") {
+      p_eat(st, "OP", "=>");
+      let b1 = parse_tterm(st);
+      p_match(st, "OP", ",");
+      p_match(st, "OP", ";");
+      let tag2 = p_eat_word(st);
+      if (tag2 != "succ") {
+        eprint("Expected 'succ' branch in cases, got '" + tag2 + "'");
+        exit_code(1);
+      }
+      p_eat(st, "OP", "(");
+      let vk = p_eat_word(st);
+      let vih = "_";
+      if (p_match(st, "OP", ",")) {
+        vih = p_eat_word(st);
+      }
+      p_eat(st, "OP", ")");
+      p_eat(st, "OP", "=>");
+      let b2 = parse_tterm(st);
+      p_match(st, "OP", ",");
+      p_match(st, "OP", ";");
+      p_eat(st, "OP", "}");
+      return TApp(TApp(TApp(TVar("$cases_nat"), scr), b1), TLamC(vk, TLamC(vih, b2)));
+    }
+    eprint("Unknown cases branch '" + tag1 + "' (expected inl, true/btrue, or zero)");
+    exit_code(1);
   }
-  if (p_match_word(st, "lam")) {
+  if (p_match_word(st, "Pi") || p_match_word(st, "forall")) {
+    let binds = parse_tbinders(st);
+    if (!p_match(st, "OP", "=>")) { p_eat(st, "OP", "."); }
+    let body = parse_tterm(st);
+    return wrap_pi_binds(binds, body);
+  }
+  if (p_match_word(st, "lam") || p_match_word(st, "fun")) {
     let binds = parse_tlam_binders(st);
     p_eat(st, "OP", "=>");
     let body = parse_tterm(st);
@@ -855,9 +1222,9 @@ fn parse_tterm(st) {
     }
     return body;
   }
-  if (p_match_word(st, "Sig")) {
+  if (p_match_word(st, "Sig") || p_match_word(st, "exists")) {
     let binds = parse_tbinders(st);
-    p_eat(st, "OP", "=>");
+    if (!p_match(st, "OP", "=>")) { p_eat(st, "OP", "."); }
     let body = parse_tterm(st);
     let i = vec_len(binds) - 1;
     while (i >= 0) {
@@ -867,7 +1234,20 @@ fn parse_tterm(st) {
     }
     return body;
   }
-  let lhs = parse_tapp(st);
+  return parse_tiff(st);
+}
+
+fn parse_tiff(st) {
+  let lhs = parse_tarrow(st);
+  if (p_match(st, "OP", "<->")) {
+    let rhs = parse_tterm(st);
+    return TSig("_", TPi("_", lhs, rhs), TPi("_", rhs, lhs));
+  }
+  return lhs;
+}
+
+fn parse_tarrow(st) {
+  let lhs = parse_tor(st);
   if (p_match(st, "OP", "->")) {
     let rhs = parse_tterm(st);
     return TPi("_", lhs, rhs);
@@ -875,14 +1255,113 @@ fn parse_tterm(st) {
   return lhs;
 }
 
+fn parse_tor(st) {
+  let lhs = parse_tand(st);
+  if (p_match(st, "OP", "\\/")) {
+    let rhs = parse_tor(st);
+    return TSum(lhs, rhs);
+  }
+  return lhs;
+}
+
+fn parse_tand(st) {
+  let lhs = parse_teq(st);
+  if (p_match(st, "OP", "/\\")) {
+    let rhs = parse_tand(st);
+    return TSig("_", lhs, rhs);
+  }
+  return lhs;
+}
+
+fn parse_teq(st) {
+  let lhs = parse_tunary(st);
+  if (p_match(st, "OP", "==")) {
+    let rhs = parse_tunary(st);
+    return TEq(TVar("_"), lhs, rhs);
+  }
+  if (p_match(st, "OP", "!=")) {
+    let rhs = parse_tunary(st);
+    return TPi("_", TEq(TVar("_"), lhs, rhs), TEmpty);
+  }
+  return lhs;
+}
+
+fn parse_tunary(st) {
+  if (p_match(st, "OP", "~") || p_match(st, "OP", "not")) {
+    let sub = parse_tunary(st);
+    return TPi("_", sub, TEmpty);
+  }
+  return parse_tpipe(st);
+}
+
+fn parse_tpipe(st) {
+  let e = parse_tapp(st);
+  if (p_is(st, "OP", ">>")) {
+    let chain = vec_new();
+    vec_push(chain, e);
+    while (p_match(st, "OP", ">>")) {
+      vec_push(chain, parse_tapp(st));
+    }
+    let body = TVar("$x");
+    let ci = 0;
+    while (ci < vec_len(chain)) {
+      body = TApp(vec_get(chain, ci), body);
+      ci = ci + 1;
+    }
+    return TLamC("$x", body);
+  }
+  while (p_match(st, "OP", "|>")) {
+    let f = parse_tapp(st);
+    e = TApp(f, e);
+  }
+  return e;
+}
+
 fn parse_tapp(st) {
   let e = parse_tatom(st);
-  while (p_match(st, "OP", "(")) {
-    let args = parse_targs(st);
-    let i = 0;
-    while (i < vec_len(args)) {
-      e = TApp(e, vec_get(args, i));
-      i = i + 1;
+  while (true) {
+    if (p_match(st, "OP", "(")) {
+      let args = parse_targs(st);
+      let i = 0;
+      while (i < vec_len(args)) {
+        e = TApp(e, vec_get(args, i));
+        i = i + 1;
+      }
+    } else if (p_is(st, "OP", ".") && tok_val(p_peek(st, 1)) != "{") {
+      p_adv(st);
+      let pt = p_cur(st);
+      if (tok_kind(pt) == "INT") {
+        let pv = tok_val(p_adv(st));
+        if (pv == "1") { e = TFst(e); }
+        else if (pv == "2") { e = TSnd(e); }
+        else {
+          eprint("Tuple projection supports .1 and .2, got ." + pv + " at line " + int_to_str(tok_line(pt)));
+          exit_code(1);
+        }
+      } else if (tok_kind(pt) == "FLOAT") {
+        let fv = tok_val(p_adv(st));
+        let dot_i = 0;
+        while (dot_i < str_len(fv) && str_slice(fv, dot_i, dot_i + 1) != ".") { dot_i = dot_i + 1; }
+        let p1 = str_slice(fv, 0, dot_i);
+        let p2 = str_slice(fv, dot_i + 1, str_len(fv));
+        if (p1 == "1") { e = TFst(e); }
+        else if (p1 == "2") { e = TSnd(e); }
+        else {
+          eprint("Tuple projection supports .1 and .2, got ." + p1 + " at line " + int_to_str(tok_line(pt)));
+          exit_code(1);
+        }
+        if (p2 == "1") { e = TFst(e); }
+        else if (p2 == "2") { e = TSnd(e); }
+        else {
+          eprint("Tuple projection supports .1 and .2, got ." + p2 + " at line " + int_to_str(tok_line(pt)));
+          exit_code(1);
+        }
+      } else {
+        let fnm = p_eat_word(st);
+        e = TApp(TVar("$proj$" + fnm), e);
+      }
+    } else {
+      break;
     }
   }
   return e;
@@ -900,9 +1379,34 @@ fn build_nat_lit(n) {
 
 fn parse_tatom(st) {
   if (p_match(st, "OP", "(")) {
-    let inner = parse_tterm(st);
+    let first = parse_tterm(st);
+    if (p_match(st, "OP", ",")) {
+      let elems = vec_new();
+      vec_push(elems, first);
+      vec_push(elems, parse_tterm(st));
+      while (p_match(st, "OP", ",")) {
+        vec_push(elems, parse_tterm(st));
+      }
+      p_eat(st, "OP", ")");
+      let acc = vec_get(elems, vec_len(elems) - 1);
+      let ei = vec_len(elems) - 2;
+      while (ei >= 0) {
+        acc = TDpairC(vec_get(elems, ei), acc);
+        ei = ei - 1;
+      }
+      return acc;
+    }
     p_eat(st, "OP", ")");
-    return inner;
+    return first;
+  }
+  if (p_match(st, "OP", "@")) {
+    let w1 = p_eat_word(st);
+    if (p_is(st, "OP", ".") && tok_val(p_peek(st, 1)) != "{") {
+      p_adv(st);
+      let w2 = p_eat_word(st);
+      return TCadProp(w1 + "." + w2);
+    }
+    return TVar("$explicit$" + w1);
   }
   let t = p_cur(st);
   let k = tok_kind(t);
@@ -921,7 +1425,13 @@ fn parse_tatom(st) {
     if (v == "bfalse") { return TBFalse; }
     if (v == "Nat")    { return TNat; }
     if (v == "zero")   { return TZero; }
-    if (v == "U") {
+    if (v == "U0") { return TUniv(ulvl_const(0)); }
+    if (v == "U1") { return TUniv(ulvl_const(1)); }
+    if (v == "U2") { return TUniv(ulvl_const(2)); }
+    if (v == "U3") { return TUniv(ulvl_const(3)); }
+    if (v == "U4") { return TUniv(ulvl_const(4)); }
+    if (v == "U5") { return TUniv(ulvl_const(5)); }
+    if (v == "U" && p_is(st, "OP", "(")) {
       p_eat(st, "OP", "(");
       let lv = parse_ulvl(st);
       p_eat(st, "OP", ")");
@@ -1018,7 +1528,7 @@ fn parse_tatom(st) {
       p_eat(st, "OP", "("); let a = parse_targs(st);
       return TNatInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3));
     }
-    if (p_is(st, "OP", ".")) {
+    if (p_is(st, "OP", ".") && tok_val(p_peek(st, 1)) == "{") {
       p_adv(st);
       p_eat(st, "OP", "{");
       let uargs = vec_new();
@@ -1030,6 +1540,43 @@ fn parse_tatom(st) {
       }
       p_eat(st, "OP", "}");
       return TInst(v, uargs);
+    }
+    let is_rec_lit = false;
+    if (p_is(st, "OP", "{")) {
+      let t1 = p_peek(st, 1);
+      let k1 = tok_kind(t1);
+      let v1 = tok_val(t1);
+      if (v1 == "}") {
+        is_rec_lit = true;
+      } else if (k1 == "IDENT" || k1 == "KW") {
+        let v2 = tok_val(p_peek(st, 2));
+        if (v2 == "=" || v2 == "," || v2 == "}") {
+          is_rec_lit = true;
+        }
+      }
+    }
+    if (is_rec_lit && p_match(st, "OP", "{")) {
+      let acc = TTt;
+      let fentries = vec_new();
+      while (!p_match(st, "OP", "}")) {
+        let fnm = p_eat_word(st);
+        let fval = TVar(fnm);
+        if (p_match(st, "OP", "=")) {
+          fval = parse_tterm(st);
+        }
+        vec_push(fentries, [fnm, fval]);
+        if (!p_match(st, "OP", ",")) {
+          p_eat(st, "OP", "}");
+          break;
+        }
+      }
+      let fi = vec_len(fentries) - 1;
+      while (fi >= 0) {
+        let fe = vec_get(fentries, fi);
+        acc = TApp(TApp(TVar("$fld$" + vec_get(fe, 0)), vec_get(fe, 1)), acc);
+        fi = fi - 1;
+      }
+      return TApp(TVar("$mk$" + v), acc);
     }
     return TVar(v);
   }

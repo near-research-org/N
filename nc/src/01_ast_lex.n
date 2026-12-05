@@ -292,9 +292,9 @@ fn is_utf8_chalk_op(src, j, n) {
   if (b == 226 && j + 2 < n) {
     let b2 = str_byte_at(src, j + 1);
     let b3 = str_byte_at(src, j + 2);
-    if (b2 == 136 && b3 == 146) { return true; }
+    if (b2 == 136 && (b3 == 146 || b3 == 167 || b3 == 168)) { return true; }
     if (b2 == 137 && (b3 == 160 || b3 == 164 || b3 == 165 || b3 == 136 || b3 == 137)) { return true; }
-    if (b2 == 134 && (b3 == 146 || b3 == 144)) { return true; }
+    if (b2 == 134 && (b3 == 146 || b3 == 144 || b3 == 148)) { return true; }
     if (b2 == 135 && b3 == 146) { return true; }
     if (b2 == 132 && (b3 == 141 || b3 == 157 || b3 == 130)) { return true; }
     if (b2 == 138 && (b3 == 165 || b3 == 164)) { return true; }
@@ -321,10 +321,10 @@ fn is_prog_kw(w) {
 }
 
 fn is_one_char_op(b) {
-  # ( ) { } [ ] , ; + - * / % < > ! = : ^ .
+  # ( ) { } [ ] , ; + - * / % < > ! = : ^ . @ ~
   if (b == 40 || b == 41 || b == 123 || b == 125 || b == 91 || b == 93) { return true; }
   if (b == 44 || b == 59 || b == 43 || b == 45 || b == 42 || b == 47 || b == 37) { return true; }
-  if (b == 60 || b == 62 || b == 33 || b == 61 || b == 58 || b == 94 || b == 46 || b == 64) { return true; }
+  if (b == 60 || b == 62 || b == 33 || b == 61 || b == 58 || b == 94 || b == 46 || b == 64 || b == 126) { return true; }
   return false;
 }
 
@@ -344,6 +344,9 @@ fn tokenize_n(src) {
       while (i < n && str_byte_at(src, i) != 10) {
         i = i + 1;
       }
+    } else if (i + 2 < n && str_slice(src, i, i + 3) == "<->") {
+      vec_push(toks, TkOp("<->", line));
+      i = i + 3;
     } else if (i + 1 < n && (
       str_slice(src, i, i + 2) == "==" ||
       str_slice(src, i, i + 2) == "!=" ||
@@ -354,7 +357,11 @@ fn tokenize_n(src) {
       str_slice(src, i, i + 2) == "=>" ||
       str_slice(src, i, i + 2) == "->" ||
       str_slice(src, i, i + 2) == ":=" ||
-      str_slice(src, i, i + 2) == "<-"
+      str_slice(src, i, i + 2) == "<-" ||
+      str_slice(src, i, i + 2) == "/\\" ||
+      str_slice(src, i, i + 2) == "\\/" ||
+      str_slice(src, i, i + 2) == "|>" ||
+      str_slice(src, i, i + 2) == ">>"
     )) {
       vec_push(toks, TkOp(str_slice(src, i, i + 2), line));
       i = i + 2;
@@ -451,6 +458,9 @@ fn tokenize_n(src) {
       let b2 = str_byte_at(src, i + 1);
       let b3 = str_byte_at(src, i + 2);
       if (b2 == 136 && b3 == 146) { vec_push(toks, TkOp("-", line)); i = i + 3; }
+      else if (b2 == 136 && b3 == 167) { vec_push(toks, TkOp("/\\", line)); i = i + 3; }
+      else if (b2 == 136 && b3 == 168) { vec_push(toks, TkOp("\\/", line)); i = i + 3; }
+      else if (b2 == 134 && b3 == 148) { vec_push(toks, TkOp("<->", line)); i = i + 3; }
       else if (b2 == 137 && b3 == 160) { vec_push(toks, TkOp("!=", line)); i = i + 3; }
       else if (b2 == 137 && b3 == 164) { vec_push(toks, TkOp("<=", line)); i = i + 3; }
       else if (b2 == 137 && b3 == 165) { vec_push(toks, TkOp(">=", line)); i = i + 3; }
