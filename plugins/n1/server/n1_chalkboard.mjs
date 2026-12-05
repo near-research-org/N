@@ -1515,8 +1515,8 @@ export function runN1UniversalIO(doc, options = {}) {
 
   const truthy = (v) => (typeof v === "bigint" ? v !== 0n : Boolean(v));
 
-  function evalVal(rawExpr, env) {
-    // Expand Unicode superscripts into multiplication before runtime lexing so `^` remains bitwise XOR!
+  function evalVal(rawExpr, env, { powCaret = false } = {}) {
+    // Expand Unicode superscripts into multiplication before runtime lexing so `^` remains bitwise XOR in fns!
     const preExpr = String(rawExpr)
       .replace(/(\([^()]+\)|[A-Za-z_][A-Za-z0-9_₀-₉]*|\d+)²/g, "(($1)*($1))")
       .replace(/(\([^()]+\)|[A-Za-z_][A-Za-z0-9_₀-₉]*|\d+)³/g, "(($1)*($1)*($1))")
@@ -1550,7 +1550,7 @@ export function runN1UniversalIO(doc, options = {}) {
     };
     const parseBitXor = () => {
       let l = parseBitAnd();
-      while (peek() && peek().v === "^") { eat("^"); l = u64(l ^ parseBitAnd()); }
+      while (!powCaret && peek() && peek().v === "^") { eat("^"); l = u64(l ^ parseBitAnd()); }
       return l;
     };
     const parseBitAnd = () => {
@@ -1595,16 +1595,27 @@ export function runN1UniversalIO(doc, options = {}) {
       return l;
     };
     const parseMul = () => {
-      let l = parseUnary();
+      let l = parsePow();
       while (peek() && (peek().v === "*" || peek().v === "/" || peek().v === "%")) {
         const op = eat().v;
-        const r = parseUnary();
+        const r = parsePow();
         const lv = numVal(l), rv = numVal(r);
         if (op === "*") l = u64(lv * rv);
         else if (op === "/") l = rv === 0n ? 0n : u64(lv / rv);
         else l = rv === 0n ? 0n : u64(lv % rv);
       }
       return l;
+    };
+    const parsePow = () => {
+      let base = parseUnary();
+      if (powCaret && peek() && peek().v === "^") {
+        eat("^");
+        const exp = numVal(parseUnary());
+        let acc = 1n;
+        for (let i = 0n; i < exp; i++) acc = u64(acc * numVal(base));
+        return acc;
+      }
+      return base;
     };
     const parseUnary = () => {
       if (peek() && peek().v === "-") { eat("-"); return u64(-parseUnary()); }
@@ -1680,7 +1691,7 @@ export function runN1UniversalIO(doc, options = {}) {
             const m = mathMap.get(name);
             const subEnv = new Map();
             m.params.forEach((pm, idx) => subEnv.set(pm, args[idx] ?? 0n));
-            return evalVal(m.body, subEnv);
+            return evalVal(m.body, subEnv, { powCaret: true });
           }
           throw new Error(`Unknown function '${name}'`);
         }

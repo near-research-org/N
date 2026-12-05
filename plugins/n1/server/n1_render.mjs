@@ -86,7 +86,7 @@ function prettifyCodeSegment(seg, isCompilerSrc) {
 
   if (!isCompilerSrc) {
     // Mathematical notation upgrades for spaces, theories, libraries, demos, and rungs
-    s = s.replace(/\bnorm_sq\s*\(([^()]+)\)/g, "‖$1‖²");
+    s = s.replace(/(?<!\b(?:math|def)\s+)\bnorm_sq\s*\(([^()]+)\)/g, "‖$1‖²");
     s = s.replace(/\bdot4\s*\(([^(),]+),\s*([^()]+)\)/g, "⟨$1, $2⟩");
     s = s.replace(/\bre\s*\(/g, "Re(");
     s = s.replace(/\bim\s*\(/g, "Im(");

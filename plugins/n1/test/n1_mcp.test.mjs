@@ -306,7 +306,7 @@ async function run() {
       const run1 = await client.callN1({ action: "run", path: ledgerPath, format: "json" });
       assert.equal(run1.isError, false, run1.text);
       assert.equal(run1.json.ok, true);
-      assert.match(run1.json.stdout, /committed gen=2 norm_acc=131/);
+      assert.match(run1.json.stdout, /committed gen=2 norm_acc=131 cube\(3\)=27/);
 
       // Simulate power-loss crash during next run before fsync; disk must stay at gen=2!
       const crashRun = await client.callN1({
