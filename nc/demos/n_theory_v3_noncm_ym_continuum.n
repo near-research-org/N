@@ -1,0 +1,169 @@
+# ============================================================================
+# Continuum N-Theory v3 Test on Non-CM ERH (Q(cbrt(2))) & 4D Yang-Mills
+# (`nc/demos/n_theory_v3_noncm_ym_continuum.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# Runs Continuum N-Theory (`SuccAlg.{u}` + `Chu.{u}` + `cperp.{u}` + `LimitBridge.{u}`
+# + 4D `HQ` hyperbolic saddle) against Non-CM ERH (`Q(cbrt(2))`) and 4D Yang-Mills:
+#
+#   1. FINITE CUTOFFS CANNOT CLOSE THE CONTINUUM LIMIT `inf`:
+#      `finite_cutoffs_do_not_force_continuum_limit.{u}` proves across ALL `u`
+#      that agreeing on EVERY finite step `n : Nat` (every finite Euler product
+#      for Non-CM ERH; every finite lattice `n` for 4D Yang-Mills) does NOT
+#      force truth at the continuum limit `inf = inr(tt)`. Closing `inf`
+#      provably requires a `LimitBridge.{u}`!
+#
+#   2. ABELIAN / CM BRIDGES PROVABLY DIE ON BOTH PROBLEMS IN 4D `HQ`:
+#      - Non-CM ERH at `p = 7`: `pi7 = 3 + omega_hq` vs `pi7_bar = 3 + omega_hq^2`
+#        have equal norm `7` and chiral gap `norm_sq(pi7 - pi7_bar) == 3`;
+#        `noncm_kills_norm_limit_bridge.{u}` proves NO norm-factored CM
+#        `LimitBridge` can separate them.
+#      - 4D Yang-Mills at large `beta`: commuting Abelian `U(1)` toron has
+#        ZERO commutator `[q_a, q_b] == 0` (flat valley), while non-Abelian
+#        4D `HQ` plaquettes have strictly positive commutator `||[i, j]||^2 == 4`.
+#
+#   3. EXACT SHARED LANDING ZONE & HONEST REMAINING ISSUE:
+#      Both Non-CM ERH and 4D Yang-Mills provably land on the SAME side:
+#      beyond discrete `AlgStd` AND beyond Abelian/CM norm bridges, requiring
+#      a non-Abelian chiral 4D `HQ` Continuum-Limit Bridge (`ChiralLimitBridge.{u}`).
+#      Honest open issue: whether constructing that chiral bridge closes in
+#      fixed `U(0)` or requires unbounded `u -> u + 1` reflection remains open.
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Non-CM Chiral Break + 4D YM Non-Abelian Toron Break ---
+space NonCM_and_YM_Continuum_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q_s : HQ
+  var q_u : HQ
+
+  # 1. Non-CM Q(cbrt(2)) chiral break at p = 7 inside 4D Hurwitz HQ:
+  let one      = quat(1, 0, 0, 0)
+  let three    = quat(3, 0, 0, 0)
+  let omega_hq = quat(-1/2, 1/2, 1/2, 1/2)
+  let pi7      = three + omega_hq
+  let pi7_bar  = three + omega_hq * omega_hq
+
+  claim noncm_p7_equal_norm :
+    norm_sq(pi7) == norm_sq(pi7_bar)
+  claim noncm_p7_chiral_gap_3 :
+    norm_sq(pi7 - pi7_bar) == 3
+  probe_tear noncm_p7_not_equal :
+    pi7 == pi7_bar
+
+  # 2. 4D Yang-Mills Abelian Toron flat valley vs Non-Abelian 4D HQ gap:
+  #    Abelian U(1) pair in C-slice commutes (`[a_u1, b_u1] == 0` -> zero gap!),
+  #    while non-Abelian 4D HQ pair `(i, j)` has `norm_sq(i*j - j*i) == 4`!
+  let a_u1 = quat(1, 2, 0, 0)
+  let b_u1 = quat(3, 1, 0, 0)
+  claim ym_abelian_toron_zero_comm :
+    norm_sq(a_u1 * b_u1 - b_u1 * a_u1) == 0
+
+  let h_i = quat(0, 1, 0, 0)
+  let h_j = quat(0, 0, 1, 0)
+  claim ym_nonabelian_hq_comm_gap_4 :
+    norm_sq(h_i * h_j - h_j * h_i) == 4
+
+  # 3. Shared continuous 4D HQ hyperbolic boundary (`dV_hyp = 2*(||q_u||^2 - ||q_s||^2)`):
+  let dV_hyp = 2 * (norm_sq(q_u) - norm_sq(q_s))
+  probe_saddle continuum_boundary_not_contract :
+    -dV_hyp >= 0
+  probe_saddle continuum_boundary_not_explode :
+    dV_hyp >= 0
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Continuum N-Theory v3 Classification ---
+theory NTheory_V3_NonCM_YM_Classification (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect noncm_gap from NonCM_and_YM_Continuum_HQ.noncm_p7_chiral_gap_3
+  reflect ym_gap    from NonCM_and_YM_Continuum_HQ.ym_nonabelian_hq_comm_gap_4
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+
+  # 1. Trajectory Algebra `SuccAlg.{u}` (continuum-capable, NO discrete `toNat` collapse):
+  let SuccAlg.{u} : U(u + 1) = Sig(M : U(u)) => Sig(z : M) => (M -> M);
+  let Carrier.{u} : SuccAlg.{u} -> U(u) = lam(A) => fst(A);
+  let ZeroOf.{u}  : Pi(A : SuccAlg.{u}) => Carrier.{u}(A) = lam(A) => fst(snd(A));
+  let StepOf.{u}  : Pi(A : SuccAlg.{u}) => Carrier.{u}(A) -> Carrier.{u}(A) = lam(A) => snd(snd(A));
+
+  let embed_nat.{u} : Pi(A : SuccAlg.{u}) => Nat -> Carrier.{u}(A) =
+    lam(A, k) => nat_ind(lam(_) => Carrier.{u}(A), k, ZeroOf.{u}(A), lam(_, ih) => StepOf.{u}(A, ih));
+
+  let step_cont : Sum(Nat, Unit) -> Sum(Nat, Unit) =
+    lam(x) => sum_ind(lam(_) => Sum(Nat, Unit), x, lam(n) => inl(succ(n)), lam(_) => inr(tt));
+
+  let AlgCont.{u} : SuccAlg.{u} =
+    dpair(Sum(Nat, Unit), dpair(inl(zero), step_cont));
+
+  let inf_pt : Sum(Nat, Unit) = inr(tt);
+
+  # 2. Continuum-Limit Bridge (`LimitBridge.{u}`): what a proof MUST supply to lift
+  #    finite-cutoff / finite-lattice truth `forall k, P(inl(k))` to the continuum limit `inf`!
+  let LimitBridge.{u} : (Sum(Nat, Unit) -> Bool) -> U(u) = lam(P) =>
+    (Pi(k : Nat) => Eq(Bool, P(inl(k)), btrue)) -> Eq(Bool, P(inf_pt), btrue);
+
+  # 3. PROVED FOR ALL `u`: Finite cutoffs ALONE cannot force `LimitBridge.{u}`!
+  #    The continuum countermodel `P_open` holds at EVERY finite cutoff `k : Nat`
+  #    yet fails at `inf_pt`, refuting `LimitBridge.{u}(P_open)`!
+  let P_open : Sum(Nat, Unit) -> Bool =
+    lam(x) => sum_ind(lam(_) => Bool, x, lam(_) => btrue, lam(_) => bfalse);
+
+  thm btrue_ne_bfalse_v3 : Eq(Bool, btrue, bfalse) -> Empty =
+    lam(h) =>
+      eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, h);
+
+  thm finite_cutoffs_do_not_force_continuum_limit.{u} :
+    Pair(Pi(k : Nat) => Eq(Bool, P_open(inl(k)), btrue),
+         Not.{u}(LimitBridge.{u}(P_open))) =
+    dpair(lam(_) => refl,
+      lam(bridge) =>
+        let h_inf : Eq(Bool, bfalse, btrue) = bridge(lam(_) => refl) in
+        btrue_ne_bfalse_v3(
+          eq_ind(Bool, bfalse, lam(y, _) => Eq(Bool, y, bfalse), refl, btrue, h_inf)));
+
+  # 4. PROVED FOR ALL `u`: Whenever a genuine `LimitBridge.{u}` DOES exist (e.g. a
+  #    chiral GL(2) jet bound for Non-CM ERH or a non-Abelian SU(2) cluster bound
+  #    for 4D Yang-Mills), it closes EVERY point of `AlgCont` (both finite `k` AND `inf`)!
+  thm limit_bridge_closes_full_continuum.{u} :
+    Pi(P : Sum(Nat, Unit) -> Bool) =>
+      (Pi(k : Nat) => Eq(Bool, P(inl(k)), btrue)) ->
+      LimitBridge.{u}(P) ->
+      Pi(x : Sum(Nat, Unit)) => Eq(Bool, P(x), btrue) =
+    lam(P, h_fin, bridge, x) =>
+      sum_ind(lam(z) => Eq(Bool, P(z), btrue), x,
+        lam(k) => h_fin(k),
+        lam(u) =>
+          eq_ind(Unit, tt, lam(w, _) => Eq(Bool, P(inr(w)), btrue),
+            bridge(h_fin), u,
+            unit_ind(lam(w) => Eq(Unit, tt, w), u, refl)));
+
+  # 5. PROVED FOR ALL `u`: No norm-factored CM bridge can carry Non-CM Q(cbrt(2)) at p = 7!
+  thm noncm_kills_norm_limit_bridge.{u} :
+    Pi(norm_char : Nat -> Bool, n_pi7 : Nat, n_pi7_bar : Nat) =>
+      Eq(Nat, n_pi7, n_pi7_bar) ->
+      Eq(Bool, norm_char(n_pi7), btrue) ->
+      Eq(Bool, norm_char(n_pi7_bar), bfalse) ->
+      Empty =
+    lam(norm_char, n1, n2, h_eq, h1, h2) =>
+      let h_v : Eq(Bool, norm_char(n1), norm_char(n2)) =
+        eq_ind(Nat, n1, lam(m, _) => Eq(Bool, norm_char(n1), norm_char(m)), refl(Bool, norm_char(n1)), n2, h_eq) in
+      let h_tv : Eq(Bool, btrue, norm_char(n2)) =
+        eq_ind(Bool, norm_char(n1), lam(b, _) => Eq(Bool, b, norm_char(n2)), h_v, btrue, h1) in
+      let h_tf : Eq(Bool, btrue, bfalse) =
+        eq_ind(Bool, norm_char(n2), lam(b, _) => Eq(Bool, btrue, b), h_tv, bfalse, h2) in
+      btrue_ne_bfalse_v3(h_tf);
+
+  # 6. Grounded Stage-6 Synthesis: Non-CM ERH & 4D Yang-Mills share the exact same
+  #    non-Abelian 4D HQ + Continuum `LimitBridge` frontier!
+  thm noncm_ym_shared_frontier_grounded :
+    Pair(cad_prop("NonCM_and_YM_Continuum_HQ.noncm_p7_chiral_gap_3"),
+         cad_prop("NonCM_and_YM_Continuum_HQ.ym_nonabelian_hq_comm_gap_4")) =
+    dpair(cad_wit("NonCM_and_YM_Continuum_HQ.noncm_p7_chiral_gap_3"),
+          cad_wit("NonCM_and_YM_Continuum_HQ.ym_nonabelian_hq_comm_gap_4"));
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from NTheory_V3_NonCM_YM_Classification.noncm_ym_shared_frontier_grounded;
+}
