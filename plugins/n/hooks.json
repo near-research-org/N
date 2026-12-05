@@ -1,0 +1,16 @@
+{
+  "n-mcp-only-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "edit_file|write_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/enforce-n-mcp",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

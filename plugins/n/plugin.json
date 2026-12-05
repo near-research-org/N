@@ -1,0 +1,11 @@
+{
+  "name": "n",
+  "displayName": "N",
+  "version": "1.0.0",
+  "description": "Unified N compiler MCP server, enforcement hooks, rules, and skill. Makes N available exclusively through the single `n` MCP tool with no CLI and no hand-editing of .n files.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Pedro Antonio Villanueva Juarez"
+  },
+  "repository": "https://github.com/near-research-org/N"
+}

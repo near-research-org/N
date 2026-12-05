@@ -47,7 +47,8 @@
       '';
 
       gitIgnore = pkgs: pkgs.writeText "n-gitignore" ''
-        .agents/
+        .agents/*
+        !.agents/plugins.json
         .build/
         .lake
         .lake/
@@ -536,11 +537,16 @@
         fileset = ./nc;
       };
 
-      ncPkg = pkgs: pkgs.stdenv.mkDerivation {
-        pname = "nc";
-        version = "0.1.0";
-        src = ncSrc pkgs;
-        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils ];
+      nPluginSrc = pkgs: pkgs.lib.fileset.toSource {
+        root = ./.;
+        fileset = pkgs.lib.fileset.unions [ ./nc ./plugins ];
+      };
+
+      nMcpPkg = pkgs: pkgs.stdenv.mkDerivation {
+        pname = "n-mcp";
+        version = "1.0.0";
+        src = nPluginSrc pkgs;
+        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils makeWrapper ];
         dontConfigure = true;
         buildPhase = ''
           runHook preBuild
@@ -552,16 +558,26 @@
         '';
         installPhase = ''
           runHook preInstall
-          install -Dm755 nc/bin/nc "$out/bin/nc"
-          install -Dm644 nc/runtime/n_rt.h "$out/share/nc/n_rt.h"
+          mkdir -p "$out/libexec/nc" "$out/share/n-plugin" "$out/bin"
+          install -Dm755 nc/bin/nc "$out/libexec/nc/nc_core"
+          install -Dm644 nc/runtime/n_rt.h "$out/libexec/nc/n_rt.h"
+          cp -r plugins/n/* "$out/share/n-plugin/"
+          chmod +x "$out/share/n-plugin/bin/launch-n-mcp" \
+            "$out/share/n-plugin/server/n_mcp.mjs" \
+            "$out/share/n-plugin/hooks/enforce-n-mcp" \
+            "$out/share/n-plugin/hooks/enforce-n-mcp.mjs"
+          makeWrapper "${pkgs.nodejs_22}/bin/node" "$out/bin/n-mcp" \
+            --add-flags "$out/share/n-plugin/server/n_mcp.mjs" \
+            --set PLUGIN_ROOT "$out/share/n-plugin" \
+            --prefix PATH : "${pkgs.lib.makeBinPath [ pkgs.clang pkgs.python3 pkgs.coreutils pkgs.git ]}"
           runHook postInstall
         '';
       };
     in
     {
       packages = forAllSystems (system: pkgs: {
-        default = ncPkg pkgs;
-        nc = ncPkg pkgs;
+        default = nMcpPkg pkgs;
+        n-mcp = nMcpPkg pkgs;
         aws-lean-tf-spot = terraform system "x86_64" true;
         aws-lean-tf-ondemand = terraform system "x86_64" false;
         aws-lean-tf-arm64-spot = terraform system "arm64" true;
@@ -570,11 +586,11 @@
       apps = forAllSystems (system: pkgs: {
         default = {
           type = "app";
-          program = "${ncPkg pkgs}/bin/nc";
+          program = "${nMcpPkg pkgs}/bin/n-mcp";
         };
-        nc = {
+        n-mcp = {
           type = "app";
-          program = "${ncPkg pkgs}/bin/nc";
+          program = "${nMcpPkg pkgs}/bin/n-mcp";
         };
         verify-ftn = {
           type = "app";
@@ -624,6 +640,22 @@
             proved_count=$(grep -c '^-- \[PROVED |' nc/lean_out/FTN.lean)
             [[ "$proved_count" == "256" ]] || { echo "ERROR: expected 256 proved entries in FTN.lean, got $proved_count" >&2; exit 1; }
             grep -q '^def ftn_theorem ' nc/lean_out/FTN.lean
+            runHook postCheck
+          '';
+          installPhase = ''
+            touch "$out"
+          '';
+        };
+        n-mcp-check = pkgs.stdenv.mkDerivation {
+          name = "check-n-mcp";
+          src = nPluginSrc pkgs;
+          nativeBuildInputs = with pkgs; [ nodejs_22 python3 coreutils diffutils git ];
+          dontConfigure = true;
+          doCheck = true;
+          checkPhase = ''
+            runHook preCheck
+            export HOME="$TMPDIR"
+            node plugins/n/test/n_mcp.test.mjs
             runHook postCheck
           '';
           installPhase = ''
@@ -706,9 +738,10 @@
       devShells = forAllSystems (system: pkgs: {
         default = pkgs.mkShell {
           packages = [
-            (ncPkg pkgs)
+            (nMcpPkg pkgs)
             (lakeWrapper pkgs)
             (leanAws system pkgs)
+            pkgs.nodejs_22
             pkgs.clang
             pkgs.python3
             pkgs.elan

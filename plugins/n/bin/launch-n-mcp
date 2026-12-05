@@ -1,0 +1,29 @@
+#!/bin/sh
+set -eu
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+
+find_node() {
+  if command -v node >/dev/null 2>&1; then
+    command -v node
+    return 0
+  fi
+  for candidate in \
+    "$HOME/.local/bin/node" \
+    "/opt/homebrew/opt/node@24/bin/node" \
+    "/opt/homebrew/bin/node" \
+    "/usr/local/bin/node"; do
+    if [ -x "$candidate" ]; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+node_bin=$(find_node) || {
+  echo "n-mcp: node not found on PATH or standard Homebrew/local paths" >&2
+  exit 1
+}
+
+exec "$node_bin" "$script_dir/../server/n_mcp.mjs" "$@"

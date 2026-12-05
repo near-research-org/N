@@ -1,6 +1,20 @@
 # The N compiler (`nc`)
 
-This directory holds the self-hosted N compiler and prover (`nc`), the Fundamental Theorem of N proof (`nc/ftn/FTN.n`), its standalone Lean 4.34.1 export (`nc/lean_out/FTN.lean`), and the work-in-progress physics testbed (`nc/toe/ToE.n`).
+This directory holds the single unified self-hosted N compiler and prover (`nc`), the Fundamental Theorem of N proof (`nc/ftn/FTN.n`), its standalone Lean 4.34.1 export (`nc/lean_out/FTN.lean`), and the work-in-progress physics testbed (`nc/toe/ToE.n`).
+
+## Single interface: N MCP plugin (`plugins/n/`)
+
+All agent and developer interaction with N goes exclusively through the unified `n` MCP plugin at [`plugins/n/`](../plugins/n/plugin.json) (registered automatically for workspace discovery via [`.agents/plugins.json`](../.agents/plugins.json)). There is no user-facing N CLI and `.n` files are never edited by hand:
+
+- Single eager MCP tool `n` (`status`, `ls`, `read`, `search`, `check`, `write`, `edit`, `apply`, `delete`, `cad_json`, `export_lean`, `export_tex_table`, `check_tex`, `bootstrap`, `verify_ftn`).
+- Every `write`, `edit`, and `apply` is atomically compile-gated by `nc` before touching disk (compiler edits under `nc/src/*.n` must pass the 3-stage fixed point and `nc/ftn/FTN.n` regression check).
+- `plugins/n/hooks.json` enforces MCP-only access at runtime via `PreToolUse` (blocking raw edits to `.n` files and standalone N CLI invocations).
+
+To start the MCP server via Nix:
+
+```bash
+nix run .#n-mcp
+```
 
 ## Compiler modules (`nc/src/`)
 
@@ -17,55 +31,30 @@ This directory holds the self-hosted N compiler and prover (`nc`), the Fundament
 
 ## Bootstrap fixed point
 
-```bash
-./nc/bootstrap.sh
-```
+The MCP server (`bootstrap` action) and CI verification (`nc/bootstrap.sh`) compile `nc/src/01_ast_lex.n` through `nc/src/08_lean_theory_export.n` (with `05_driver.n` linked last) in three stages inside a private build cache:
 
-The script compiles `nc/src/01_ast_lex.n` through `nc/src/08_lean_theory_export.n` (with `05_driver.n` linked last) in three stages:
-
-1. `stage0_boot.py` compiles `nc/src/*.n` to `nc/build/stage1.c` and builds `nc/bin/nc_stage1`.
-2. `nc_stage1` compiles the same sources to `nc/build/stage2.c` and builds `nc/bin/nc`.
-3. `nc` recompiles itself to `nc/build/stage3.c`.
-4. `cmp` and `sha256sum` / `shasum -a 256` verify `stage1.c == stage2.c == stage3.c` bit-for-bit within the checkout.
+1. `stage0_boot.py` compiles `nc/src/*.n` to `stage1.c` and builds `nc_stage1`.
+2. `nc_stage1` compiles the same sources to `stage2.c` and builds the internal `nc_core` engine.
+3. `nc_core` recompiles itself to `stage3.c`.
+4. SHA-256 verification asserts `stage1.c == stage2.c == stage3.c` bit-for-bit.
 
 ## Verifying FTN
 
-Run the full verification script (bootstrap, `nc check`, Lean 4.34.1 export check, and zero-axiom audit):
+Use the `n` MCP tool:
 
-```bash
-./nc/verify_ftn.sh
-```
-
-Or run individual commands directly:
-
-```bash
-./nc/bin/nc check nc/ftn/FTN.n
-./nc/bin/nc export-lean nc/ftn/FTN.n -o nc/lean_out/FTN.lean
-lean nc/lean_out/FTN.lean
-```
-
-To print axioms for every exported theorem:
-
-```bash
-./nc/bin/nc export-lean nc/ftn/FTN.n -o /tmp/FTN_axioms.lean --print-axioms
-lean /tmp/FTN_axioms.lean
-```
+- `{ "action": "verify_ftn" }` — runs the 3-stage bootstrap, `nc/ftn/FTN.n` check, `nc/lean_out/FTN.lean` parity check, and Lean 4.34.1 verification.
+- `{ "action": "check", "path": "nc/ftn/FTN.n" }` — checks FTN.
+- `{ "action": "export_lean", "path": "nc/ftn/FTN.n", "print_axioms": true, "verify_lean": true }` — exports and audits zero-axiom Lean 4.
 
 Every `.lean` file in `nc/lean_out/` (`FTN.lean`, `NearsCorridor.lean`, `PlayFrontier.lean`, `Showcase.lean`) starts with `prelude` on line 1 and passes standalone Lean 4.34.1 with zero imports and zero axioms.
 
 ## Physics testbed (`nc/toe/rungs/` and `nc/toe/ToE.n`)
 
-Separate from the pure mathematical foundation in `FTN.n`, `nc/toe/rungs/` contains isolated Standard Model representation, gauge-algebra, and perturbative modules (`01_photon.n` through `18_qcd/`) that import `FTN.n` and add standard Lorentz, Dirac, and matrix algebra. Separately, `nc/toe/ToE.n` runs four aggregate audit modules (`01_leptons_and_bosons.n`, `02_quarks_and_forces.n`, `03_loops_and_gauge.n`, `04_electron_2loop_and_gauge_frontier.n`) checking specified models and literature loop expressions against named measurements using exact-rational `data`, `bound`, and `audit` checks:
-
-```bash
-./nc/bin/nc check nc/toe/ToE.n
-```
+Separate from the pure mathematical foundation in `FTN.n`, `nc/toe/rungs/` contains isolated Standard Model representation, gauge-algebra, and perturbative modules (`01_photon.n` through `18_qcd/`) that import `FTN.n` and add standard Lorentz, Dirac, and matrix algebra. Separately, `nc/toe/ToE.n` runs four aggregate audit modules (`01_leptons_and_bosons.n`, `02_quarks_and_forces.n`, `03_loops_and_gauge.n`, `04_electron_2loop_and_gauge_frontier.n`) via `{ "action": "check", "path": "nc/toe/ToE.n" }`.
 
 ## Demos
 
-Run a demo space or emit CAD JSON:
+Run a demo space or emit CAD JSON via the `n` MCP tool:
 
-```bash
-./nc/bin/nc check nc/demos/showcase.n
-./nc/bin/nc cad-json nc/demos/showcase.n
-```
+- `{ "action": "check", "path": "nc/demos/showcase.n" }`
+- `{ "action": "cad_json", "path": "nc/demos/showcase.n" }`
