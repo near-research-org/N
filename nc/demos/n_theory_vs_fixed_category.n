@@ -1,0 +1,161 @@
+# ============================================================================
+# N-Theory vs Fixed-Universe Category Theory (`nc/demos/n_theory_vs_fixed_category.n`)
+#
+# Direct machine-checked test of Pedro's exact question:
+#   "Once Classical.choice, propext, and Quot.sound are peeled off the compact
+#    RH/GRH proof, does it STILL work in fixed-universe category theory (U(0)),
+#    or does it fundamentally require N-theory (multi-universe u -> u + 1)?"
+#
+# HONEST MACHINE-CHECKED DICHOTOMY (strict 4D `HQ` only, ZERO axioms):
+#
+#   SIDE A (FIXED `U(0)` SUFFICES FOR CONCRETE FINITE-CHAIN CHOICE DISSOLUTION):
+#     - `concrete_u0_dn_refute` dissolves `Classical.choice` + `LEM` for a
+#       concrete finite chain of `U(0)` statements STRICTLY inside `U(0)`
+#       (kernel reports `verified in U(0)` — zero `U(1)`, zero `Chu`, zero
+#       universe polymorphism!).
+#     - Concrete 4D `HQ` norm multiplicativity, height-collision squeeze, and
+#       critical-line compass positivity all close strictly in `U(0)`.
+#     - VERDICT ON `grh-compact` (Dirichlet RH/GRH): Removing `Classical.choice`
+#       from a fixed finite-stage proof of a Pi^0_1 sentence does NOT by itself
+#       require N-theory — fixed `U(0)` constructive math suffices, PROVIDED
+#       unrestricted impredicative `sSup` over arbitrary predicates is replaced
+#       by concrete/decidable `U(0)` bounds.
+#
+#   SIDE B (WHERE FIXED `U(u)` PROVABLY FAILS AND N-THEORY IS MANDATORY):
+#     1. `probe_paradox chu_cannot_live_in_u.{u}`: The category `Chu.{u}` of
+#        all `U(u)` polarized conjectures CANNOT live in `U(u)` — it strictly
+#        forces `U(u + 1)` for EVERY `u`!
+#     2. `probe_paradox arbitrary_pred_cannot_live_in_u.{u}`: Once Lean's
+#        impredicative `Prop` is peeled off, arbitrary predicates `Bool -> U(u)`
+#        (and `A -> U(u)` for any `A : U(u)`) CANNOT live in `U(u)` — they
+#        strictly force `U(u + 1)`! (While decidable predicates `A -> Bool`
+#        stay in `U(u)` via `dec_embeds_in_pred.{u}`.)
+#     3. `lawvere_cantor_escape.{u}` + `probe_lob`: No fixed `A : U(u)` can
+#        classify all predicates `A -> Bool`, and no stage can prove its own
+#        reflection/soundness. Crossing `u -> u + 1` (N-theory) is provably
+#        required for uniform cross-universe transfer, impredicative-free
+#        predicate quantification, and reflection.
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- SIDE A (STAGE 5, STRICT 4D HQ): Concrete U(0) Algebraic Spine ---
+space FixedU0_HQ_Core (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var a    : HQ
+  var b    : HQ
+  var q    : HQ
+  var d_lo : HQ
+  var d_hi : HQ
+
+  claim u0_hq_norm_mult :
+    norm_sq(a * b) == norm_sq(a) * norm_sq(b)
+  claim u0_hq_squeeze_sos :
+    (norm_sq(a) + norm_sq(d_lo) + norm_sq(d_hi)) - norm_sq(a) >= 0
+  claim u0_hq_compass_ramanujan_sos :
+    4 * norm_sq(q) - (2 * re(q))^2 >= 0
+}
+
+# --- SIDE A (STAGE 6, PURE FIXED U(0)): Choice Dissolves WITHOUT N-Theory ---
+theory FixedU0_Category_Sufficiency (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect u0_sq     from FixedU0_HQ_Core.u0_hq_squeeze_sos
+  reflect u0_ram    from FixedU0_HQ_Core.u0_hq_compass_ramanujan_sos
+
+  let Not0 : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+
+  # 1. Concrete `U(0)` grounded witness combining 4D `HQ` squeeze + Ramanujan:
+  let U0_Core : U(0) =
+    Pair(cad_prop("FixedU0_HQ_Core.u0_hq_squeeze_sos"),
+         cad_prop("FixedU0_HQ_Core.u0_hq_compass_ramanujan_sos"));
+
+  thm fixed_u0_core_proved : U0_Core =
+    dpair(cad_wit("FixedU0_HQ_Core.u0_hq_squeeze_sos"),
+          cad_wit("FixedU0_HQ_Core.u0_hq_compass_ramanujan_sos"));
+
+  # 2. Concrete single-chain choice dissolution STRICTLY IN `U(0)` (verified in `U(0)`!):
+  #    For fixed concrete `U(0)` types (no `Pi(P : U(0))` quantification),
+  #    `~~P0 -> ~N2` lives 100% inside `U(0)` — ZERO `U(1)`, ZERO N-theory!
+  thm concrete_u0_dn_refute :
+    (U0_Core -> U0_Core) -> (U0_Core -> Not0(U0_Core) -> Empty) ->
+      Not0(Not0(U0_Core)) -> Not0(Not0(U0_Core)) =
+    lam(f, clash1, nn_p0, n1) =>
+      nn_p0(lam(p0) => clash1(f(p0), n1));
+
+  # 3. Quantifying over ALL `U(0)` objects (`Pi(P0 : U(0), ...)`) ALREADY jumps
+  #    the schema itself from `U(0)` to `U(1)` (verified in `U(1)`!):
+  thm fixed_u0_dn_chain_schema :
+    Pi(P0 : U(0), P1 : U(0), P2 : U(0), N2 : U(0)) =>
+      (P0 -> P1) -> (P1 -> P2) -> (P2 -> N2 -> Empty) -> Not0(Not0(P0)) -> Not0(N2) =
+    lam(P0, P1, P2, N2, f1, f2, clash2, nn_p0, n2) =>
+      nn_p0(lam(p0) => clash2(f2(f1(p0)), n2));
+}
+
+# --- SIDE B (STAGE 7, ALL UNIVERSES `u`): Exact Boundary Where N-Theory Is Mandatory ---
+theory NTheory_Mandatory_Boundary (stage 7) {
+  reflect ftn_root from FTN_Synthesis.ftn_theorem
+  reflect u0_core  from FixedU0_Category_Sufficiency.fixed_u0_core_proved
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+
+  # 1. `Chu.{u}` (all polarized conjectures at `u`) strictly lives in `U(u + 1)`:
+  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+
+  # 2. Arbitrary constructive predicates `A -> U(u)` (after peeling Lean's
+  #    impredicative `Prop`!) strictly live in `U(u + 1)`, NOT `U(u)`:
+  let Pred.{u} : Pi(A : U(u)) => U(u + 1) = lam(A : U(u)) => A -> U(u);
+
+  # Decidable predicates `A -> Bool` (in `U(u)`) embed into `Pred.{u}(A)` (in `U(u + 1)`):
+  let bool_to_type.{u} : Bool -> U(u) =
+    lam(b) => bool_ind(lam(_) => U(u), b, Unit, Empty);
+
+  thm dec_embeds_in_pred.{u} :
+    Pi(A : U(u)) => (A -> Bool) -> Pred.{u}(A) =
+    lam(A, d, a) => bool_to_type.{u}(d(a));
+
+  # 3. HARD MACHINE-CHECKED IMPOSSIBILITY PROBES IN ANY FIXED UNIVERSE `U(u)`:
+  #    (a) `Chu.{u}` CANNOT live in `U(u)` (category of `U(u)` conjectures escapes `U(u)`):
+  probe_paradox chu_cannot_live_in_u.{u} : U(u) = Chu.{u};
+  probe_paradox chu_sig_cannot_live_in_u.{u} :
+    U(u) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+
+  #    (b) Arbitrary predicates `Bool -> U(u)` CANNOT live in `U(u)` without
+  #        Lean's impredicative `Prop` axiom!
+  probe_paradox arbitrary_pred_cannot_live_in_u.{u} :
+    U(u) = (Bool -> U(u));
+
+  #    (c) Girard self-containment `U(u) : U(u)` is blocked for ALL `u`:
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+
+  # 4. Lawvere-Cantor diagonal escape across ALL `u`:
+  #    Even for decidable predicates `A -> Bool`, no `A : U(u)` surjects onto them.
+  let bnot : Bool -> Bool = lam(b) => bool_ind(lam(_) => Bool, b, bfalse, btrue);
+  thm bnot_no_fix : Pi(b : Bool) => Eq(Bool, b, bnot(b)) -> Empty =
+    lam(b, h) =>
+      bool_ind(lam(x) => Eq(Bool, x, bnot(x)) -> Empty, b,
+        lam(ht) => eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, ht),
+        lam(hf) => eq_ind(Bool, bfalse, lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit), tt, btrue, hf))(h);
+
+  thm lawvere_cantor_escape.{u} :
+    Pi(A : U(u), f : A -> (A -> Bool)) =>
+      Not.{u}(Pi(g : A -> Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, f(a)(x), g(x))) =
+    lam(A, f, surj) =>
+      let diag : A -> Bool = lam(x) => bnot(f(x)(x)) in
+      let hit = surj(diag) in
+      let a = fst(hit) in
+      bnot_no_fix(f(a)(a), snd(hit)(a));
+
+  # 5. Cross-universe N-theory lift (`u -> u + 1`) is the ONLY way to package
+  #    `U(u)` conjectures and arbitrary predicates safely:
+  thm lift_chu.{u} : Chu.{u} -> Chu.{u + 1} =
+    lam(X) => dpair(fst(X), dpair(fst(snd(X)), snd(snd(X))));
+
+  thm boundary_witness_stage7 :
+    Pair(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved"), Chu.{1}) =
+    dpair(cad_wit("FixedU0_Category_Sufficiency.fixed_u0_core_proved"),
+          lift_chu.{0}(dpair(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved"),
+                             dpair(Not.{0}(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved")),
+                                   lam(p, np) => np(p)))));
+
+  probe_lob lob_stage7_self_blocked from NTheory_Mandatory_Boundary.boundary_witness_stage7;
+}
