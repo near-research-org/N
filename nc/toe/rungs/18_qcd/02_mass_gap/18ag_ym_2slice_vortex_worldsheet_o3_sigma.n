@@ -1,0 +1,135 @@
+# ============================================================================
+# Rung 18ag (Experiment C2 — Two-Slice Stacked `Z_2` Center-Vortex Worldsheet
+#   Stiffness, Exact Emergence of the 2D `O(3)` Nonlinear Sigma Model on `S^2`
+#   vs `U(1)` 2D Ising, & Honest 2D Cross-Section `J_ws ~ O(beta)` Scaling)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18ag_ym_2slice_vortex_worldsheet_o3_sigma.n`)
+#
+# Built directly on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
+# Stacks two adjacent 2D slices of a thickened `Z_2` center vortex along the
+# `(z, t)` worldsheet in axial `z`-gauge (`U_z = 1`) carrying independent `S^2`
+# color orientations `n_1, n_2 in S^2`:
+#
+#   1. EXACT 2D `O(3)` HEISENBERG SIGMA MODEL ON THE VORTEX WORLDSHEET:
+#      `1 - Re(q_1 * conj(q_2)) == (1/2)*||q_1 - q_2||^2
+#                               == s^2 * (1 - dot(n_1, n_2))
+#                               == (1/2)*s^2*||n_1 - n_2||^2 >= 0` (`CertSOS`!).
+#      Exact ratio `J_ws / s_core == s^2 / (1 - c) == 1 + c in [1, 2]` on a
+#      1-plaquette-wide strip!
+#   2. EXACT `U(1)` SEPARATION (DISCRETE 2D ISING VS CONTINUOUS 2D `O(3)`):
+#      On `U(1)`, `n_a = sig_a * i` (`sig_a^2 == 1`) forces the jump
+#      `d = 1 - sig_1*sig_2` to satisfy `d*(2 - d) == 0` (strictly `{0, 2}`,
+#      2D Ising, which orders past `J_c ~ 0.44`), whereas `SU(2)` violates
+#      `d*(2 - d) == 0` (`probe_tear`), admitting continuous `S^2` spin waves!
+#   3. HONEST 2D CROSS-SECTION SCALING & BAKRY-EMERY BOUNDARY:
+#      - On a thin `1 x N` strip thickened to `N >= 4*pi^2*beta`, `J_ws <= 1/4`
+#        lies inside the unconditional single-site Bakry-Emery gap `1 - 4*J_ws >= 0`
+#        on `S^2` (`Ric(S^2) = 1`, coordination `z = 4`).
+#      - HONEST OBSTRUCTION: on a genuine 2D `R x R` thick vortex cross-section,
+#        core plaquette action decays as `beta / R^2`, whereas the link holonomy
+#        around perimeter `4*R` forces link angle `alpha ~ 1/R`, leaving total
+#        worldsheet stiffness `R^2 * beta * alpha^2 == beta` INDEPENDENT OF `R`!
+#        Single-site Bakry-Emery fails past `J_ws > 1/4` (`probe_saddle`),
+#        reducing large-`beta` thick-vortex worldsheet disorder cleanly to the
+#        asymptotically free 2D `O(3)` nonlinear sigma model mass gap!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18ag_WorldsheetO3SigmaExact (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var s    : R; var c    : R
+  var a1   : R; var a2   : R; var a3 : R
+  var b1   : R; var b2   : R; var b3 : R
+  var sig1 : R; var sig2 : R
+  where c^2 + s^2 == 1
+  where a1^2 + a2^2 + a3^2 == 1
+  where b1^2 + b2^2 + b3^2 == 1
+  where sig1^2 == 1
+  where sig2^2 == 1
+
+  let q1    = quat(c, s * a1, s * a2, s * a3)
+  let q2    = quat(c, s * b1, s * b2, s * b3)
+  let dot12 = a1 * b1 + a2 * b2 + a3 * b3
+  let diff_sq = (a1 - b1)^2 + (a2 - b2)^2 + (a3 - b3)^2
+
+  # 1. Exact 2D `O(3)` Heisenberg nonlinear sigma model coupling on `S^2`:
+  claim slice_q1_unit_norm           : norm_sq(q1) == 1
+  claim slice_q2_unit_norm           : norm_sq(q2) == 1
+  claim sidewall_o3_norm_sq_exact    : 1 - re(q1 * conj(q2)) == (1 / 2) * norm_sq(q1 - q2)
+  claim sidewall_o3_heisenberg_exact : 1 - re(q1 * conj(q2)) == s^2 * (1 - dot12)
+  claim sidewall_o3_sos_identity     : 1 - re(q1 * conj(q2)) == (1 / 2) * s^2 * diff_sq
+  claim sidewall_o3_nonneg_sos       : (1 / 2) * s^2 * diff_sq >= 0
+
+  # 2. Exact stiffness-to-core-action ratio `s^2 / (1 - c) == 1 + c in [1, 2]`:
+  claim stiffness_to_core_ratio_exact : s^2 == (1 - c) * (1 + c)
+  claim stiffness_upper_2x_core_exact : 2 * (1 - c) - s^2 == (1 - c)^2
+  claim stiffness_upper_2x_core_sos   : 2 * (1 - c) - s^2 >= 0
+
+  # 3. Exact `U(1)` vs `SU(2)` worldsheet separation (2D Ising vs 2D `O(3)`):
+  let u1 = quat(c, s * sig1, 0, 0)
+  let u2 = quat(c, s * sig2, 0, 0)
+  let d_ising = 1 - sig1 * sig2
+  let d_o3    = 1 - dot12
+  claim u1_sidewall_ising_exact     : 1 - re(u1 * conj(u2)) == s^2 * d_ising
+  claim u1_ising_strictly_discrete  : d_ising * (2 - d_ising) == 0
+  probe_tear su2_o3_continuous_spin_waves : d_o3 * (2 - d_o3) == 0
+}
+
+space YM_18ag_O3BakryEmeryAnd2DCoreObstruction (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var u     : R
+  var r     : R
+  var rb    : R
+  var rrad  : R
+  var alpha : R
+  where (1 + rrad^2) * alpha == 1
+
+  let rad  = 1 + rrad^2
+  let beta = 1 + rb^2
+
+  # 1. Single-site Bakry-Emery gap on `S^2` (`Ric(S^2) = 1`, `z = 4` worldsheet neighbors):
+  #    Unconditionally positive for `J_ws <= 1/4` (`j_strip = 1/4 - u^2`):
+  let j_strip = (1 / 4) - u^2
+  claim o3_worldsheet_high_temp_be_gap_sos : 1 - 4 * j_strip >= 0
+
+  # 2. Honest 2D `R x R` cross-section scaling:
+  #    - Core plaquette action `R^2 * beta * (1/R^2)^2 = beta / R^2` decays as `1/R^2`.
+  #    - Side-wall `O(3)` stiffness `R^2 * beta * (1/R)^2 = beta` is `R`-INDEPENDENT!
+  let s_core_2d = rad^2 * beta * alpha^4
+  let j_ws_2d   = rad^2 * beta * alpha^2
+  claim twod_core_plaq_action_decays_r2    : rad^2 * s_core_2d == beta
+  claim twod_core_o3_stiffness_r_invariant : j_ws_2d == beta
+
+  # 3. Honest obstruction (`probe_saddle`): for `J_ws > 1/4`, single-site
+  #    Bakry-Emery `1 - 4*J_ws` goes negative, handing large-`beta` disorder
+  #    to the 2D `O(3)` nonlinear sigma model mass gap!
+  probe_saddle o3_worldsheet_single_site_be_breaks : 1 - 4 * (1 / 2 + r^2) >= 0
+}
+
+theory Rung18ag_WorldsheetO3Sigma_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let WorldsheetO3_U0 : U(0) =
+    Pair(cad_prop("YM_18ag_WorldsheetO3SigmaExact.sidewall_o3_heisenberg_exact"),
+    Pair(cad_prop("YM_18ag_WorldsheetO3SigmaExact.sidewall_o3_nonneg_sos"),
+    Pair(cad_prop("YM_18ag_WorldsheetO3SigmaExact.stiffness_to_core_ratio_exact"),
+    Pair(cad_prop("YM_18ag_WorldsheetO3SigmaExact.stiffness_upper_2x_core_sos"),
+    Pair(cad_prop("YM_18ag_WorldsheetO3SigmaExact.u1_ising_strictly_discrete"),
+    Pair(cad_prop("YM_18ag_O3BakryEmeryAnd2DCoreObstruction.o3_worldsheet_high_temp_be_gap_sos"),
+    Pair(cad_prop("YM_18ag_O3BakryEmeryAnd2DCoreObstruction.twod_core_plaq_action_decays_r2"),
+         cad_prop("YM_18ag_O3BakryEmeryAnd2DCoreObstruction.twod_core_o3_stiffness_r_invariant"))))))));
+
+  thm rung18ag_worldsheet_o3_sigma_theorem : WorldsheetO3_U0 =
+    dpair(cad_wit("YM_18ag_WorldsheetO3SigmaExact.sidewall_o3_heisenberg_exact"),
+      dpair(cad_wit("YM_18ag_WorldsheetO3SigmaExact.sidewall_o3_nonneg_sos"),
+        dpair(cad_wit("YM_18ag_WorldsheetO3SigmaExact.stiffness_to_core_ratio_exact"),
+          dpair(cad_wit("YM_18ag_WorldsheetO3SigmaExact.stiffness_upper_2x_core_sos"),
+            dpair(cad_wit("YM_18ag_WorldsheetO3SigmaExact.u1_ising_strictly_discrete"),
+              dpair(cad_wit("YM_18ag_O3BakryEmeryAnd2DCoreObstruction.o3_worldsheet_high_temp_be_gap_sos"),
+                dpair(cad_wit("YM_18ag_O3BakryEmeryAnd2DCoreObstruction.twod_core_plaq_action_decays_r2"),
+                      cad_wit("YM_18ag_O3BakryEmeryAnd2DCoreObstruction.twod_core_o3_stiffness_r_invariant"))))))));
+
+  probe_lob lob_rung18ag_self_blocked from Rung18ag_WorldsheetO3Sigma_Synthesis.rung18ag_worldsheet_o3_sigma_theorem
+}

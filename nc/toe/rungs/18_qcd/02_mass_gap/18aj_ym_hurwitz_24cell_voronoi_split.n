@@ -1,0 +1,136 @@
+# ============================================================================
+# Rung 18aj (Experiment C5 — Hurwitz 24-Cell `2T` Voronoi Link Split `U = h * d`:
+#   Global `Re(d) >= 1/sqrt(2) > 2/3` Core Floor, Exact `2T` Conjugation
+#   Invariance & Honest 4-Vertex Antipode / Zassenhaus Obstructions vs 600-Cell `2I`)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18aj_ym_hurwitz_24cell_voronoi_split.n`)
+#
+# Built directly on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
+# Factors every continuous `SU(2) = S^3` gauge link `U = h * delta` into its
+# nearest Hurwitz 24-cell unit `h in 2T` (`|2T| = 24`) times a continuous
+# Voronoi residual `delta in V(1)` (`|x| + |y| + |z| <= w`):
+#
+#   1. EXACT GLOBAL VORONOI CORE FLOOR (`CertSOS`):
+#      Setting `ax = r1^2, ay = r2^2, az = r3^2, sl = rs^2, w = ax + ay + az + sl`:
+#      `2*w^2 - (w^2 + ax^2 + ay^2 + az^2) == sl^2 + 2*sl*(ax+ay+az) + 2*(ax*ay+ay*az+az*ax) >= 0`
+#      Proves `Re(delta) >= 1/sqrt(2) > 2/3` (`9*w^2 - 4*nsq >= (1/2)*nsq > 0`)
+#      GLOBALLY on all of `V(1)`, permanently banning antipode and equator from
+#      every continuous link residual and placing 100% of `V(1)` inside `18v`'s
+#      small-field core `w0 >= 2/3`!
+#   2. EXACT `2T` CONJUGATION INVARIANCE & PLAQUETTE FACTORIZATION (`PolyHQ`):
+#      `omega * q * conj(omega) == quat(re(q), -qy(q), -qz(q), qx(q))` and
+#      `i * q * conj(i) == quat(re(q), qx(q), -qy(q), -qz(q))` act by signed
+#      coordinate permutations on `(x, y, z)`, preserving `V(1)` identically,
+#      and `||h_2||^2*((h_1*d_1)*(h_2*d_2)) == (h_1*h_2)*((conj(h_2)*d_1*h_2)*d_2)`
+#      splits every plaquette into discrete `2T` gauge flux times `V(1)` residuals!
+#   3. TWO HONEST OBSTRUCTIONS (`probe_saddle` + 4-Vertex Antipode):
+#      - Voronoi vertex `v_* = (c, c, 0, 0)` (`c^2 = 1/2`) has `|Im(v_*)|^2 = 1/2 > 1/4`,
+#        poking past `18aa`'s Zassenhaus `1/4` contraction radius (`probe_saddle`).
+#      - Four Voronoi vertices still reach the exact antipode `v_*^4 == -1` on a
+#        single plaquette without an action cutoff (`H_p = 1`, `Delta_p = -1`)!
+#      - Upgrading to the 120-element 600-cell `2I` (`4*c5^2 - 2*c5 - 1 == 0`)
+#        kinematically bans the 4-vertex antipode (`Re(q_5^4) == -c5 > -1`)!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18aj_Hurwitz24CellVoronoiFloor (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var r1 : R; var r2 : R; var r3 : R; var rs : R
+
+  let ax  = r1^2
+  let ay  = r2^2
+  let az  = r3^2
+  let sl  = rs^2
+  let w   = ax + ay + az + sl
+  let nsq = w^2 + ax^2 + ay^2 + az^2
+
+  # 1. Exact SOS identity proving `2*w^2 >= ||delta||^2` (`Re(delta) >= 1/sqrt(2)`):
+  let vor_gap = sl^2 + 2 * sl * (ax + ay + az) + 2 * (ax * ay + ay * az + az * ax)
+  claim voronoi_v1_exact_sos_identity :
+    2 * w^2 - nsq == vor_gap
+  claim voronoi_v1_half_norm_floor_sos :
+    2 * w^2 - nsq >= 0
+
+  # 2. Strictly inside `18v`'s small-field core `w >= 2/3` (`9*w^2 - 4*nsq >= (1/2)*nsq`):
+  claim voronoi_beats_18v_core_two_thirds :
+    9 * w^2 - 4 * nsq == (9 / 2) * (2 * w^2 - nsq) + (1 / 2) * nsq
+  claim voronoi_strictly_inside_18v_core_sos :
+    9 * w^2 - 4 * nsq >= 0
+}
+
+space YM_18aj_2TConjugationAndPlaquetteSplit (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q  : HQ
+  var h1 : HQ
+  var h2 : HQ
+  var d1 : HQ
+  var d2 : HQ
+
+  let omega = quat(1 / 2, 1 / 2, -(1 / 2), 1 / 2)
+  let iq    = quat(0, 1, 0, 0)
+
+  # Exact `2T` generator conjugation acts by signed coordinate permutation on `(x, y, z)`:
+  claim hurwitz_omega_preserves_voronoi_coords :
+    omega * q * conj(omega) == quat(re(q), -qy(q), -qz(q), qx(q))
+  claim hurwitz_i_preserves_voronoi_coords :
+    iq * q * conj(iq) == quat(re(q), qx(q), -qy(q), -qz(q))
+
+  # Exact gauge-covariant link-split plaquette factorization (`U = h * d`):
+  claim link_split_plaquette_factorization :
+    norm_sq(h2) * ((h1 * d1) * (h2 * d2)) == (h1 * h2) * (((conj(h2) * d1) * h2) * d2)
+}
+
+space YM_18aj_VoronoiObstructionsAnd600Cell (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var c  : R
+  var c5 : R
+  var r1 : R; var r2 : R; var r3 : R; var rs : R
+  where c^2 == 1 / 2
+  where 4 * c5^2 - 2 * c5 - 1 == 0
+
+  let one_q  = quat(1, 0, 0, 0)
+  let v_star = quat(c, c, 0, 0)
+
+  # 1. Honest Obstruction 1: Voronoi vertex saturates `1/sqrt(2)` and pokes past Zassenhaus `1/4`:
+  claim voronoi_vertex_unit_norm          : norm_sq(v_star) == 1
+  claim voronoi_vertex_saturates_floor    : re(v_star)^2 == 1 / 2
+  claim voronoi_vertex_exceeds_zassenhaus : norm_sq(v_star - quat(c, 0, 0, 0)) - (1 / 4) == 1 / 4
+  probe_saddle voronoi_24cell_breaks_zassenhaus_quarter :
+    (r1^2 + r2^2 + r3^2 + rs^2)^2 + r1^4 + r2^4 + r3^4 - 4 * (r1^4 + r2^4 + r3^4) >= 0
+
+  # 2. Honest Obstruction 2: Four Voronoi vertices still reach `-1` on a single plaquette!
+  claim four_voronoi_vertices_hit_antipode :
+    (v_star * v_star) * (v_star * v_star) == -one_q
+
+  # 3. 600-Cell `2I` (`cos(pi/5) = c5`) kinematically bans the 4-vertex antipode (`Re(q_5^4) == -c5 > -1`):
+  claim icosahedral_600cell_four_vertex_avoids_antipode :
+    8 * c5^4 - 8 * c5^2 + 1 == -c5
+  claim icosahedral_600cell_im_sq_residual_exact :
+    4 * (1 - c5^2) - 1 == 2 * (1 - c5)
+}
+
+theory Rung18aj_Hurwitz24CellVoronoiSplit_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let VoronoiSplit_U0 : U(0) =
+    Pair(cad_prop("YM_18aj_Hurwitz24CellVoronoiFloor.voronoi_v1_exact_sos_identity"),
+    Pair(cad_prop("YM_18aj_Hurwitz24CellVoronoiFloor.voronoi_v1_half_norm_floor_sos"),
+    Pair(cad_prop("YM_18aj_Hurwitz24CellVoronoiFloor.voronoi_strictly_inside_18v_core_sos"),
+    Pair(cad_prop("YM_18aj_2TConjugationAndPlaquetteSplit.hurwitz_omega_preserves_voronoi_coords"),
+    Pair(cad_prop("YM_18aj_2TConjugationAndPlaquetteSplit.link_split_plaquette_factorization"),
+    Pair(cad_prop("YM_18aj_VoronoiObstructionsAnd600Cell.four_voronoi_vertices_hit_antipode"),
+         cad_prop("YM_18aj_VoronoiObstructionsAnd600Cell.icosahedral_600cell_four_vertex_avoids_antipode")))))));
+
+  thm rung18aj_hurwitz_24cell_voronoi_split_theorem : VoronoiSplit_U0 =
+    dpair(cad_wit("YM_18aj_Hurwitz24CellVoronoiFloor.voronoi_v1_exact_sos_identity"),
+      dpair(cad_wit("YM_18aj_Hurwitz24CellVoronoiFloor.voronoi_v1_half_norm_floor_sos"),
+        dpair(cad_wit("YM_18aj_Hurwitz24CellVoronoiFloor.voronoi_strictly_inside_18v_core_sos"),
+          dpair(cad_wit("YM_18aj_2TConjugationAndPlaquetteSplit.hurwitz_omega_preserves_voronoi_coords"),
+            dpair(cad_wit("YM_18aj_2TConjugationAndPlaquetteSplit.link_split_plaquette_factorization"),
+              dpair(cad_wit("YM_18aj_VoronoiObstructionsAnd600Cell.four_voronoi_vertices_hit_antipode"),
+                    cad_wit("YM_18aj_VoronoiObstructionsAnd600Cell.icosahedral_600cell_four_vertex_avoids_antipode")))))));
+
+  probe_lob lob_rung18aj_self_blocked from Rung18aj_Hurwitz24CellVoronoiSplit_Synthesis.rung18aj_hurwitz_24cell_voronoi_split_theorem
+}

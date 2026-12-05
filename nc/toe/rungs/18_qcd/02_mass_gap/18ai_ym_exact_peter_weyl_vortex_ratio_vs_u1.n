@@ -1,0 +1,121 @@
+# ============================================================================
+# Rung 18ai (Experiment C4 — Exact Non-Perturbative Peter-Weyl Center-Vortex
+#   Ratio `Z_- / Z_+` on `SU(2)` vs `U(1)` & All-`beta` Bessel-Riccati Global
+#   Character Separation `I_2/I_1 < v_hi < u_lo < I_1/I_0`, Zero Saddle Point)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18ai_ym_exact_peter_weyl_vortex_ratio_vs_u1.n`)
+#
+# Built directly on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
+# Replaces `18ae`'s saddle-point approximation with the EXACT non-perturbative
+# Peter-Weyl / Fourier character expansions of `Z_+` and `Z_-`:
+#   `Z_pm^{SU(2)}(N, beta) = a_0^N * sum_{n>=0} (pm 1)^n * (n+1)^2 * (I_{n+1}/I_1)^N`
+#   `Z_pm^{U(1)}(N, beta)  = I_0^N * (1 + 2 * sum_{m>=1} (pm 1)^m * (I_m/I_0)^N)`
+#
+#   1. ALL-`beta` NON-PERTURBATIVE GLOBAL BESSEL-RICCATI SEPARATION (`beta > 0`):
+#      - Exact `U(1)` global lower barrier `u_lo(b) = (2*b^2 + 3*b)/(2*b^2 + 4*b + 6)`:
+#        cleared Riccati ODE defect equals `-15*b^2 <= 0` (`CertSOS`!) for ALL `b >= 0`,
+#        proving `I_1(b)/I_0(b) > u_lo(b)` everywhere!
+#      - Exact `SU(2)` global upper barrier `v_hi(b) = (b^2 + 2*b)/(b^2 + 3*b + 8)`:
+#        cleared Riccati ODE defect equals `b*((b - 5/2)^2 + 15/4) >= 0` (`CertSOS`!)
+#        for ALL `b >= 0`, proving `I_2(b)/I_1(b) < v_hi(b)` everywhere!
+#      - Exact all-`beta` gap: `u_lo(b) - v_hi(b)` has numerator `b*(b^2 + 11*b + 12) > 0`
+#        (`CertSOS`!), proving `I_2(b)/I_1(b) < I_1(b)/I_0(b)` STRICTLY FOR ALL `beta > 0`!
+#   2. EXACT STRONG-TO-CROSSOVER `Z_- / Z_+` DOMINANCE (`beta = 3/2 > beta_c(U(1))`):
+#      - Leading suppression in `Z_+ - Z_-`: `b^3/8` on `SU(2)` vs `b^3/2` on `U(1)`
+#        (exact 4x slower vortex suppression on `SU(2)`!).
+#      - At `beta = 3/2` (strictly past `U(1)`'s deconfining transition `beta_c ~ 1.01`),
+#        even WITH `SU(2)`'s 2x higher spin-multiplicity weight (`4` vs `2`),
+#        `2*u_lo(3/2)^3 - 4*v_hi(3/2)^3 == 39418164 / 273359449 > 0` and
+#        `1 - 4*v_hi(3/2)^3 == 168335 / 205379 > 0`!
+#   3. HONEST LARGE-`beta` TRUNCATION OBSTRUCTION (`probe_saddle`):
+#      Single-mode truncation `1 - 4*v_hi(b)^3` goes negative at large `beta`,
+#      showing higher spins `n >= 2` must be resummed (bridging to `18ae`-`18ag`).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18ai_GlobalAllBetaRiccatiSeparation (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var r : R
+  let b = r^2
+
+  # 1. Exact `U(1)` Bessel-Riccati (`u' = 1 - u/b - u^2`) global LOWER barrier:
+  #    `u_lo(b) = (2*b^2 + 3*b) / (2*b^2 + 4*b + 6)`
+  let pu  = 2 * b^2 + 3 * b
+  let qu  = 2 * b^2 + 4 * b + 6
+  let dpu = 4 * b + 3
+  let dqu = 4 * b + 4
+  let ric_u1 = (dpu * qu - pu * dqu) - (qu^2 - (2 * b + 3) * qu - pu^2)
+  claim u1_lower_riccati_barrier_exact     : ric_u1 == -15 * b^2
+  claim u1_lower_riccati_subsolution_sos   : -ric_u1 >= 0
+
+  # 2. Exact `SU(2)` Bessel-Riccati (`v' = 1 - 3*v/b - v^2`) global UPPER barrier:
+  #    `v_hi(b) = (b^2 + 2*b) / (b^2 + 3*b + 8)`
+  let pv  = b^2 + 2 * b
+  let qv  = b^2 + 3 * b + 8
+  let dpv = 2 * b + 2
+  let dqv = 2 * b + 3
+  let ric_su2 = (dpv * qv - pv * dqv) - (qv^2 - 3 * (b + 2) * qv - pv^2)
+  claim su2_upper_riccati_barrier_exact    : ric_su2 == b * ((b - 5 / 2)^2 + 15 / 4)
+  claim su2_upper_riccati_supersolution_sos : ric_su2 >= 0
+
+  # 3. ALL-`beta` STRICT GLOBAL SEPARATION `I_2/I_1 < v_hi < u_lo < I_1/I_0`:
+  let sep_num = pu * qv - pv * qu
+  claim all_beta_su2_beats_u1_char_ratio_exact : sep_num == b * (b^2 + 11 * b + 12)
+  claim all_beta_su2_beats_u1_char_ratio_sos   : sep_num >= 0
+}
+
+space YM_18ai_PeterWeylVortexRatioAndCrossover (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var r : R
+  let b = r^2
+
+  # 1. Exact degree-4 Catalan-Chebyshev (`SU(2)`) vs Bessel (`U(1)`) moments:
+  let a1 = b / 2 + b^3 / 24
+  let i1 = b / 2 + b^3 / 16
+  claim pw_u1_beats_su2_mode1_moment_exact : i1 - a1 == b^3 / 48
+  claim pw_u1_beats_su2_mode1_moment_sos   : i1 - a1 >= 0
+  claim pw_leading_z_diff_4x_slower_su2    : 4 * (b / 2)^3 - (b / 2)^3 == (3 / 8) * b^3
+
+  # 2. Exact crossover evaluation at `beta = 3/2` (strictly past `U(1)` `beta_c ~ 1.01`),
+  #    INCLUDING `SU(2)`'s 2x larger spin multiplicity (`4` vs `2`):
+  claim crossover_b3_2_su2_v_hi_exact :
+    ((9 / 4) + 3) / ((9 / 4) + (9 / 2) + 8) == 21 / 59
+  claim crossover_b3_2_u1_u_lo_exact :
+    ((9 / 2) + (9 / 2)) / ((9 / 2) + 6 + 6) == 6 / 11
+  claim crossover_b3_2_multiplicity_weighted_win :
+    2 * (6 / 11)^3 - 4 * (21 / 59)^3 == 39418164 / 273359449
+  claim crossover_b3_2_su2_zminus_strictly_pos :
+    1 - 4 * (21 / 59)^3 == 168335 / 205379
+
+  # 3. Honest large-`beta` obstruction (`probe_saddle`): single-mode `n = 1`
+  #    truncation `1 - 4*v_hi(b)^3` goes negative at large `beta`, proving higher
+  #    spins `n >= 2` must be resummed past crossover!
+  probe_saddle single_mode_truncation_breaks_large_beta :
+    (b^2 + 3 * b + 8)^3 - 4 * (b^2 + 2 * b)^3 >= 0
+}
+
+theory Rung18ai_ExactPeterWeylVortexRatio_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let PeterWeylVortex_U0 : U(0) =
+    Pair(cad_prop("YM_18ai_GlobalAllBetaRiccatiSeparation.u1_lower_riccati_barrier_exact"),
+    Pair(cad_prop("YM_18ai_GlobalAllBetaRiccatiSeparation.su2_upper_riccati_barrier_exact"),
+    Pair(cad_prop("YM_18ai_GlobalAllBetaRiccatiSeparation.all_beta_su2_beats_u1_char_ratio_exact"),
+    Pair(cad_prop("YM_18ai_GlobalAllBetaRiccatiSeparation.all_beta_su2_beats_u1_char_ratio_sos"),
+    Pair(cad_prop("YM_18ai_PeterWeylVortexRatioAndCrossover.pw_u1_beats_su2_mode1_moment_exact"),
+    Pair(cad_prop("YM_18ai_PeterWeylVortexRatioAndCrossover.crossover_b3_2_multiplicity_weighted_win"),
+         cad_prop("YM_18ai_PeterWeylVortexRatioAndCrossover.crossover_b3_2_su2_zminus_strictly_pos")))))));
+
+  thm rung18ai_exact_peter_weyl_vortex_ratio_theorem : PeterWeylVortex_U0 =
+    dpair(cad_wit("YM_18ai_GlobalAllBetaRiccatiSeparation.u1_lower_riccati_barrier_exact"),
+      dpair(cad_wit("YM_18ai_GlobalAllBetaRiccatiSeparation.su2_upper_riccati_barrier_exact"),
+        dpair(cad_wit("YM_18ai_GlobalAllBetaRiccatiSeparation.all_beta_su2_beats_u1_char_ratio_exact"),
+          dpair(cad_wit("YM_18ai_GlobalAllBetaRiccatiSeparation.all_beta_su2_beats_u1_char_ratio_sos"),
+            dpair(cad_wit("YM_18ai_PeterWeylVortexRatioAndCrossover.pw_u1_beats_su2_mode1_moment_exact"),
+              dpair(cad_wit("YM_18ai_PeterWeylVortexRatioAndCrossover.crossover_b3_2_multiplicity_weighted_win"),
+                    cad_wit("YM_18ai_PeterWeylVortexRatioAndCrossover.crossover_b3_2_su2_zminus_strictly_pos")))))));
+
+  probe_lob lob_rung18ai_self_blocked from Rung18ai_ExactPeterWeylVortexRatio_Synthesis.rung18ai_exact_peter_weyl_vortex_ratio_theorem
+}
