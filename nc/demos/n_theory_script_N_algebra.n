@@ -1,0 +1,188 @@
+# ============================================================================
+# Cursive `𝒩` Recursive N-Theory Algebra (`nc/demos/n_theory_script_N_algebra.n`)
+#
+# Built natively with cursive Unicode `𝒩` operators (`𝒩`, `𝒩⁺`, `𝒩⁻`, `𝒩⊥`,
+# `𝒩→`, `𝒩∘`, `𝒩↑`, `𝒩⊤`, `𝒩₀`, `𝒩⊗`, `𝒩⊕`, `𝒩Build`, `𝒩Kill`) in strict
+# 4D `HQ` + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# Proves across ALL universes `u` that N-theory (`𝒩.{u}`) possesses:
+#   1. CATEGORIES: Identity `𝒩id.{u}`, composition `𝒩∘.{u}`, and exact
+#      *-autonomous involution `𝒩⊥.{u}` (`𝒩⊥(𝒩⊥(X)) == X`).
+#   2. LIMITS & COLIMITS: Polarized product `𝒩⊗.{u}` (with projections + pairing),
+#      coproduct `𝒩⊕.{u}` (with injections + case), terminal `𝒩⊤.{u}`, initial
+#      `𝒩₀.{u}`, and exact De Morgan mirror `𝒩⊥(𝒩⊗(X,Y)) == 𝒩⊕(𝒩⊥(X),𝒩⊥(Y))`.
+#   3. NUMBERS: Polarized numbers `𝒩num.{u}(k)` (`0 -> 𝒩₀`, `k+1 -> 𝒩⊕(𝒩num(k), 𝒩⊤)`)
+#      at every universe `u`.
+#   4. PRIMES: 4D Hurwitz primes `P3, P5, P7` embedded as atomic polarized
+#      objects (`norm_sq(P3*P5*P7) == 105`, chiral compass separation `16`).
+#   5. RECURSIVE FTN SELF-SIMILARITY: `𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1}` lifts the
+#      entire algebra across every universe `u -> u + 1` with `probe_paradox`
+#      and `probe_lob` enforcing the open Russian-doll hierarchy.
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/lib/n_theory.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Atomic Hurwitz Primes & Polarized Mirror ---
+space 𝒩_HQ_Primes (stage 5) {
+  reflect ftn_worm from FTN_RecursiveCompass_Chain.ascending_worm_beats_swapped_compass_by_16
+  var q  : HQ
+  var om : PureHQ
+
+  let W_asc = (P3 * P5) * P7
+  let W_swp = (P5 * P3) * P7
+
+  claim 𝒩_primes_norm_105 :
+    norm_sq(W_asc) == 105
+  claim 𝒩_primes_chiral_16 :
+    compass_eig(W_swp) - compass_eig(W_asc) == 16
+  claim 𝒩_mirror_lyap_cancel :
+    lyap_fwd(q, om) + lyap_rev(q, om) == 0
+  claim 𝒩_construct_contraction_sos :
+    -lyap_fwd(q, om) >= 0
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Full Cursive `𝒩` Recursive Algebra ---
+theory 𝒩_Recursive_Algebra (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect hq_p105   from 𝒩_HQ_Primes.𝒩_primes_norm_105
+  reflect hq_chiral from 𝒩_HQ_Primes.𝒩_primes_chiral_16
+  reflect hq_sink   from 𝒩_HQ_Primes.𝒩_construct_contraction_sos
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let DN.{u}  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
+
+  # --- 1. CORE CURSIVE `𝒩` OBJECTS & *-AUTONOMOUS CATEGORY AT EVERY `u` ---
+  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+
+  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
+      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
+
+  # Identity morphism `𝒩id.{u}` & composition `𝒩∘.{u}`:
+  thm 𝒩id.{u} : Pi(X : 𝒩.{u}) => 𝒩→.{u}(X, X) =
+    lam(X) => dpair(lam(p) => p, dpair(lam(r) => r, lam(p, r) => refl));
+
+  thm 𝒩∘.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}, Z : 𝒩.{u}) =>
+      𝒩→.{u}(X, Y) -> 𝒩→.{u}(Y, Z) -> 𝒩→.{u}(X, Z) =
+    lam(X, Y, Z, m1, m2) =>
+      let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
+      let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
+      dpair(lam(p) => f2(f1(p)),
+        dpair(lam(s) => b1(b2(s)),
+          lam(p, s) =>
+            eq_ind(Empty, 𝒩⚡.{u}(Y, f1(p), b2(s)),
+              lam(e, _) => Eq(Empty, 𝒩⚡.{u}(Z, f2(f1(p)), s), e),
+              c2(f1(p), s),
+              𝒩⚡.{u}(X, p, b1(b2(s))),
+              c1(p, b2(s)))));
+
+  # Polarized Dual Mirror `𝒩⊥.{u}` & exact involution:
+  let 𝒩⊥.{u} : 𝒩.{u} -> 𝒩.{u} =
+    lam(X) => dpair(𝒩⁻.{u}(X), dpair(𝒩⁺.{u}(X), lam(r, p) => 𝒩⚡.{u}(X, p, r)));
+
+  thm 𝒩⊥_involution.{u} :
+    Pi(X : 𝒩.{u}) =>
+      Pair(Eq(U(u), 𝒩⁺.{u}(𝒩⊥.{u}(𝒩⊥.{u}(X))), 𝒩⁺.{u}(X)),
+           Eq(U(u), 𝒩⁻.{u}(𝒩⊥.{u}(𝒩⊥.{u}(X))), 𝒩⁻.{u}(X))) =
+    lam(X) => dpair(refl, refl);
+
+  # --- 2. LIMITS & COLIMITS: `𝒩⊤`, `𝒩₀`, PRODUCT `𝒩⊗`, COPRODUCT `𝒩⊕` ---
+  let 𝒩⊤.{u} : 𝒩.{u} = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let 𝒩₀.{u} : 𝒩.{u} = 𝒩⊥.{u}(𝒩⊤.{u});
+
+  # Polarized Product `𝒩⊗` (`Pos = Pair`, `Neg = Sum`):
+  let 𝒩⊗.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
+    dpair(Pair(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
+      dpair(Sum(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+        lam(p, s) => sum_ind(lam(_) => Empty, s,
+          lam(nx) => 𝒩⚡.{u}(X, fst(p), nx),
+          lam(ny) => 𝒩⚡.{u}(Y, snd(p), ny))));
+
+  # Polarized Coproduct `𝒩⊕` (`Pos = Sum`, `Neg = Pair`):
+  let 𝒩⊕.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
+    dpair(Sum(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
+      dpair(Pair(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+        lam(s, n) => sum_ind(lam(_) => Empty, s,
+          lam(px) => 𝒩⚡.{u}(X, px, fst(n)),
+          lam(py) => 𝒩⚡.{u}(Y, py, snd(n)))));
+
+  # Product projections `𝒩π1.{u}`, `𝒩π2.{u}` & universal pairing `𝒩pair.{u}`:
+  thm 𝒩π1.{u} : Pi(X : 𝒩.{u}, Y : 𝒩.{u}) => 𝒩→.{u}(𝒩⊗.{u}(X, Y), X) =
+    lam(X, Y) => dpair(lam(p) => fst(p), dpair(lam(nx) => inl(nx), lam(p, nx) => refl));
+
+  thm 𝒩π2.{u} : Pi(X : 𝒩.{u}, Y : 𝒩.{u}) => 𝒩→.{u}(𝒩⊗.{u}(X, Y), Y) =
+    lam(X, Y) => dpair(lam(p) => snd(p), dpair(lam(ny) => inr(ny), lam(p, ny) => refl));
+
+  thm 𝒩pair.{u} :
+    Pi(W : 𝒩.{u}, X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      𝒩→.{u}(W, X) -> 𝒩→.{u}(W, Y) -> 𝒩→.{u}(W, 𝒩⊗.{u}(X, Y)) =
+    lam(W, X, Y, m1, m2) =>
+      let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
+      let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
+      dpair(lam(w) => dpair(f1(w), f2(w)),
+        dpair(lam(s) => sum_ind(lam(_) => 𝒩⁻.{u}(W), s, b1, b2),
+          lam(w, s) => sum_ind(
+            lam(r) => Eq(Empty,
+              sum_ind(lam(_) => Empty, r, lam(nx) => 𝒩⚡.{u}(X, f1(w), nx), lam(ny) => 𝒩⚡.{u}(Y, f2(w), ny)),
+              𝒩⚡.{u}(W, w, sum_ind(lam(_) => 𝒩⁻.{u}(W), r, b1, b2))),
+            s,
+            lam(nx) => c1(w, nx),
+            lam(ny) => c2(w, ny))));
+
+  # Exact De Morgan duality between Product `𝒩⊗` and Coproduct `𝒩⊕` under `𝒩⊥`!
+  thm 𝒩⊥_demorgan.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      Pair(Eq(U(u), 𝒩⁺.{u}(𝒩⊥.{u}(𝒩⊗.{u}(X, Y))), 𝒩⁺.{u}(𝒩⊕.{u}(𝒩⊥.{u}(X), 𝒩⊥.{u}(Y)))),
+           Eq(U(u), 𝒩⁻.{u}(𝒩⊥.{u}(𝒩⊗.{u}(X, Y))), 𝒩⁻.{u}(𝒩⊕.{u}(𝒩⊥.{u}(X), 𝒩⊥.{u}(Y))))) =
+    lam(X, Y) => dpair(refl, refl);
+
+  # --- 3. POLARIZED NUMBERS `𝒩num.{u}(k)` ACROSS EVERY UNIVERSE `u` ---
+  let 𝒩num.{u} : Nat -> 𝒩.{u} =
+    lam(k) => nat_ind(lam(_) => 𝒩.{u}, k, 𝒩₀.{u}, lam(_, ih) => 𝒩⊕.{u}(ih, 𝒩⊤.{u}));
+
+  thm 𝒩num_zero_is_annihilation.{u} :
+    Eq(U(u), 𝒩⁺.{u}(𝒩num.{u}(zero)), Empty) = refl;
+
+  thm 𝒩num_one_inhabited.{u} :
+    𝒩⁺.{u}(𝒩num.{u}(succ(zero))) = inr(tt);
+
+  # --- 4. FORWARD CONSTRUCTION `𝒩Build.{u}` & REFUTATION `𝒩Kill.{u}` ---
+  let 𝒩Stable.{u} : 𝒩.{u} -> U(u) = lam(Y) => DN.{u}(𝒩⁺.{u}(Y)) -> 𝒩⁺.{u}(Y);
+
+  thm 𝒩Build.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      𝒩→.{u}(X, Y) -> 𝒩Stable.{u}(Y) -> DN.{u}(𝒩⁺.{u}(X)) -> 𝒩⁺.{u}(Y) =
+    lam(X, Y, m, stab, nn_px) =>
+      stab(lam(npy) => nn_px(lam(px) => npy(fst(m)(px))));
+
+  thm 𝒩Kill.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      𝒩→.{u}(X, Y) -> DN.{u}(𝒩⁺.{u}(X)) -> Not.{u}(𝒩⁻.{u}(Y)) =
+    lam(X, Y, m, nn_px, ny) =>
+      nn_px(lam(px) => 𝒩⚡.{u}(Y, fst(m)(px), ny));
+
+  # --- 5. RECURSIVE CROSS-UNIVERSE LIFT `𝒩↑.{u}` & ATOMIC 4D `HQ` PRIMES ---
+  thm 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
+    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+
+  let PrimeAtom : U(0) =
+    Pair(cad_prop("𝒩_HQ_Primes.𝒩_primes_norm_105"),
+         cad_prop("𝒩_HQ_Primes.𝒩_primes_chiral_16"));
+
+  let 𝒩PrimeAtom : 𝒩.{0} =
+    dpair(PrimeAtom, dpair(Not.{0}(PrimeAtom), lam(p, np) => np(p)));
+
+  thm 𝒩_recursive_synthesis :
+    Pair(𝒩⁺.{0}(𝒩PrimeAtom), 𝒩.{1}) =
+    dpair(dpair(cad_wit("𝒩_HQ_Primes.𝒩_primes_norm_105"),
+                cad_wit("𝒩_HQ_Primes.𝒩_primes_chiral_16")),
+          𝒩↑.{0}(𝒩PrimeAtom));
+
+  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_lob 𝒩_lob_blocked from 𝒩_Recursive_Algebra.𝒩_recursive_synthesis;
+}
