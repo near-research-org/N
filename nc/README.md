@@ -19,7 +19,7 @@ nix run .#n1-mcp
 
 ## Compiler modules (`nc/src/`)
 
-`nc` is written in `.n` across 8 source files compiled to C17:
+Both compiler targets share the following frontend, kernel, exporters and driver.
 
 1. `01_ast_lex.n`: AST definitions and lexer for both the compiler subset and declarative `space`/`theory` specs.
 2. `02_parser_emit.n`: parser and deterministic C17 code emitter matching `stage0_boot.py`.
@@ -30,9 +30,32 @@ nix run .#n1-mcp
 7. `07_lean_export.n`: standalone `prelude` Lean 4.34.1 exporter for continuous algebraic, Groebner, and SOS `space` certificates.
 8. `08_lean_theory_export.n`: standalone `prelude` Lean 4.34.1 exporter for MLTT `theory` blocks and cross-stage reflections.
 
+`10_arm64_macho.n` lowers the programming AST to AArch64 instructions, resolves branches and literals, and writes the Mach-O load commands. Each native program includes the N runtime from `09_runtime_n1.n`. The compiler itself uses this same target and runtime.
+
+## Direct Apple Silicon bootstrap
+
+Run these maintainer checks from the repository root on Apple Silicon macOS.
+
+```sh
+nc/bootstrap.sh --arm64
+nc/tests/verify-arm64.sh
+nc/compile-arm64 nc/tests/arm64_directory.n -o nc/build/list
+nc/build/list nc/tests arm64_directory.n
+```
+
+The bootstrap decompresses the checked-in executable seed, verifies its ad-hoc signature, and uses it to compile the full compiler to stage 1. Stage 1 emits stage 2, and stage 2 emits stage 3. It compares all three signed files byte for byte before publishing `nc/bin/nc-arm64`. The native path uses no C files, Python, assembler, linker, or hypervisor. The seed is a binary trust input. To reproduce it independently on the same macOS toolchain, run the legacy bootstrap below, run `nc/bootstrap.sh --arm64 nc/bin/nc`, and compare `nc/bin/nc-arm64` with `gzip -dc nc/seed/nc-arm64.gz` using the committed sources. Local source edits change that comparison.
+
+The driver's `emit-arm64` command produces the unsigned image. The `nc/compile-arm64` wrapper signs it with `/usr/bin/codesign -s -`, verifies the signature, sets executable permissions and publishes it by rename. The entry point receives arguments from dyld. The executable has no dylib imports. It performs allocation and file I/O with Darwin `svc #0x80`. `dir_list(path)` returns a vector of immediate entry names in kernel order, excludes `.` and `..`, and returns `nil` on failure.
+
+### Remaining migration work
+
+- The MCP bootstrap and its executable Universal IO harness, the default CI bootstrap, and the non-Darwin build still use the C target. Migrate those callers and the fixed-point checks before deleting `stage0_boot.py` and `nc/runtime/n_rt.h`.
+- Native programs support the `fn` and `enum` programming AST. High-level chalkboard programs need frontend lowering and effect checks. The native runtime still needs the monotonic clock and disk staging, fsync, commit, power-loss injection and hostile read-chunk controls used by the harness. Unsupported calls are diagnosed by the emitter. The native sine and cosine routines use finite series and need a libm-parity audit for wide arguments.
+- The raw guest path uses a separate typed frontend, fixed guest addresses and HVC calls. Move its remaining programs and VM modes to native entry points, or provide an N1 host implementing their block devices and crash semantics, before retiring `nc/vm/n_hv.c`. The raw Python emitter imports `n_lean.py` for its Lean mode.
+
 ## Bootstrap fixed point
 
-The MCP server (`bootstrap` action) and CI verification (`nc/bootstrap.sh`) compile `nc/src/01_ast_lex.n` through `nc/src/08_lean_theory_export.n` (with `05_driver.n` linked last) in three stages inside a private build cache:
+The legacy MCP and CI bootstrap compile the shared compiler sources, including the Mach-O emitter, through C17 with `05_driver.n` linked last:
 
 1. `stage0_boot.py` compiles `nc/src/*.n` to `stage1.c` and builds `nc_stage1`.
 2. `nc_stage1` compiles the same sources to `stage2.c` and builds the internal `nc_core` engine.

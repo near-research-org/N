@@ -2,6 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p nc/build nc/bin
+if [[ ${1:-} == --arm64 ]]; then
+  shift
+  exec nc/bootstrap-arm64.sh "$@"
+fi
 RT_ABS="$(pwd -P)/nc/runtime/n_rt.h"
 
 if [[ -n "${CC:-}" ]]; then
@@ -36,6 +40,7 @@ SRCS=(
   nc/src/06_mltt_kernel.n
   nc/src/07_lean_export.n
   nc/src/08_lean_theory_export.n
+  nc/src/10_arm64_macho.n
   nc/src/05_driver.n
 )
 python3 nc/stage0_boot.py "${SRCS[@]}" -o nc/build/stage1.c

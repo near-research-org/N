@@ -1158,17 +1158,16 @@ fn c_esc_str(s) {
   return out + "\"";
 }
 
-fn join_lines(lines) {
-  let out = "";
-  let i = 0;
-  let n = vec_len(lines);
-  while (i < n) {
-    if (i > 0) { out = out + "\n"; }
-    out = out + vec_get(lines, i);
-    i = i + 1;
-  }
-  return out;
+# Balanced concatenation keeps the deterministic C bootstrap from retaining
+# a separate, nearly complete copy of the translation unit for every line.
+fn join_line_range(lines, first, end) {
+  if (first == end) { return ""; }
+  if (first + 1 == end) { return vec_get(lines, first); }
+  let middle = first + (end - first) / 2;
+  return join_line_range(lines, first, middle) + "\n" + join_line_range(lines, middle, end);
 }
+
+fn join_lines(lines) { return join_line_range(lines, 0, vec_len(lines)); }
 
 fn join_comma(parts) {
   let out = "";

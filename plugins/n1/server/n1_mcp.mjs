@@ -62,6 +62,7 @@ const COMPILER_SRCS = [
   "nc/src/06_mltt_kernel.n",
   "nc/src/07_lean_export.n",
   "nc/src/08_lean_theory_export.n",
+  "nc/src/10_arm64_macho.n",
   "nc/src/05_driver.n",
 ];
 

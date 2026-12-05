@@ -58,6 +58,11 @@ BUILTINS = {
     "is_nil": "is_nil",
     "exit_code": "exit_code",
     "cli_args": "cli_args",
+    "u64_band": "u64_band",
+    "u64_bxor": "u64_bxor",
+    "u64_shr": "u64_shr",
+    "u64_mul": "u64_mul",
+    "u64_from_str": "u64_from_str",
 }
 
 KEYWORDS = {
