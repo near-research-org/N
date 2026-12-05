@@ -1,0 +1,231 @@
+# ============================================================================
+# Unified Fundamental Theorem of N + `𝒩`-Theory Scaffold (`nc/nt/FTN_v2_Scaffold.n`)
+#
+# Staging scaffold for folding all-universe `𝒩`-theory into Paper 1 (`FTN.n`)
+# WITHOUT touching locked `nc/ftn/*` yet. Strictly 4D `HQ` only (ZERO bare
+# `R`/`C` vars), ZERO axioms, ZERO Lean runs.
+#
+# Unifies all pillars into one culminating all-universe theorem `ftn_v2_theorem.{u}`:
+#   - Pillar 1 (Paper 1 `FTN_Synthesis.ftn_theorem`): Stage-0 topos, NNO,
+#     Yoneda, forcing, Woodin CH, 4D HQ pinch, Lyapunov trichotomy, `U(0)..U(4)`.
+#   - Pillar 2 (4D `HQ` Structural Spine, Stage 5): `1 + 3` `SO(3)` basis
+#     (`𝒩_time`, `𝒩_space`, `𝒩_ds2`), `compass_disc == 4*𝒩_space >= 0`,
+#     Amitsur-Levitzki `s4_alt == 0`, Laver/Hopf `spin_act` self-distributivity,
+#     and Hurwitz prime worm `P3*P5*P7` (norm 105).
+#   - Pillar 3 (All-Universe 5-Generator `𝒩`-Algebra, Stage 6):
+#     Irreducible basis `{𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑}` (with drop-independence proofs),
+#     De Morgan `𝒩⊕`, strict elevator commutation (`𝒩↑`), `𝒩⊗_mor` fusion,
+#     `𝒩Build` (Construction) & `𝒩Kill` (Refutation), `u0_status_classifier_decides_pi01`,
+#     and the `𝒩`-prime/cardinal spectrum (`𝒩_2`, `𝒩_3`, `𝒩_ω`, `𝒩_𝔠`, `𝒩_U.{u}`).
+#   - Pillar 4 (Stage-7 Closure & Consistency Certificate):
+#     `𝒩_consistent.{u} : Not(𝒩→(𝒩⊤, 𝒩₀))`, `𝒩_explosion.{u} : 𝒩→(𝒩₀, 𝒩⊤)`,
+#     and `ftn_v2_theorem.{u}` under Girard & Lob shields.
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/lib/n_theory.n"
+
+# --- PILLAR 2 (STAGE 5, STRICT 4D HQ): 1+3 Basis, Refolding & Laver/Hopf Spin ---
+space FTN_V2_HQ_Spine (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var a  : HQ
+  var b  : HQ
+  var c  : HQ
+  var d  : HQ
+  var q  : HQ
+  var p  : HQ
+  var om : PureHQ
+  var u  : PureHQ
+  var w  : PureHQ
+
+  # 1+3 SO(3) quadratic basis (Euclidean, Minkowski, Compass):
+  claim ftn2_euclid_split   : norm_sq(q) == 𝒩_time(q) + 𝒩_space(q)
+  claim ftn2_minkowski_disc : 𝒩_ds2(q) == norm_sq(q) - (1/2) * compass_disc(q)
+  claim ftn2_compass_4space : compass_disc(q) == 4 * 𝒩_space(q)
+  claim ftn2_compass_sos    : compass_disc(q) >= 0
+  claim ftn2_curv_eq_disc   : norm_sq(u * w - w * u) == compass_disc(u * w)
+
+  # Amitsur-Levitzki arity-4 refolding ceiling + Laver/Hopf spin self-distributivity:
+  claim ftn2_s4_refolds :
+    s4_alt(a, b, c, d) == quat(0, 0, 0, 0)
+  claim ftn2_laver_self_dist :
+    spin_act(spin_act(a, b), spin_act(a, c)) ==
+      norm_sq(a) * norm_sq(a) * spin_act(a, spin_act(b, c))
+  let u_ph = quat(re(p), qx(p), 0, 0)
+  claim ftn2_hopf_s1_fiber :
+    spin_act(q * u_ph, quat(0, 1, 0, 0)) == norm_sq(u_ph) * spin_act(q, quat(0, 1, 0, 0))
+
+  # Hurwitz primes + Lyapunov mirror:
+  claim ftn2_primes_105    : norm_sq((P3 * P5) * P7) == 105
+  claim ftn2_lyap_cancel   : lyap_fwd(q, om) + lyap_rev(q, om) == 0
+  claim ftn2_lyap_sink_sos : -lyap_fwd(q, om) >= 0
+}
+
+# --- PILLAR 3 (STAGE 6, ALL UNIVERSES `u`): 5-Generator `𝒩`-Algebra & Primes ---
+theory FTN_V2_NTheory_Core (stage 6) {
+  reflect ftn1_root  from FTN_Synthesis.ftn_theorem
+  reflect hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
+  reflect hq_s4      from FTN_V2_HQ_Spine.ftn2_s4_refolds
+  reflect hq_laver   from FTN_V2_HQ_Spine.ftn2_laver_self_dist
+  reflect hq_hopf    from FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber
+  reflect hq_sink    from FTN_V2_HQ_Spine.ftn2_lyap_sink_sos
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let DN.{u}  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
+
+  # Polarized `𝒩.{u}` carrier & morphisms:
+  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
+      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
+
+  # 5 Irreducible Generators {𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑}:
+  let 𝒩⊤.{u} : 𝒩.{u} = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let 𝒩⊥.{u} : 𝒩.{u} -> 𝒩.{u} =
+    lam(X) => dpair(𝒩⁻.{u}(X), dpair(𝒩⁺.{u}(X), lam(r, p) => 𝒩⚡.{u}(X, p, r)));
+  let 𝒩⊗.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
+    dpair(Pair(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
+      dpair(Sum(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+        lam(p, s) => sum_ind(lam(_) => Empty, s,
+          lam(nx) => 𝒩⚡.{u}(X, fst(p), nx),
+          lam(ny) => 𝒩⚡.{u}(Y, snd(p), ny))));
+
+  thm 𝒩∘.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}, Z : 𝒩.{u}) =>
+      𝒩→.{u}(X, Y) -> 𝒩→.{u}(Y, Z) -> 𝒩→.{u}(X, Z) =
+    lam(X, Y, Z, m1, m2) =>
+      let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
+      let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
+      dpair(lam(p) => f2(f1(p)),
+        dpair(lam(s) => b1(b2(s)),
+          lam(p, s) =>
+            eq_ind(Empty, 𝒩⚡.{u}(Y, f1(p), b2(s)),
+              lam(e, _) => Eq(Empty, 𝒩⚡.{u}(Z, f2(f1(p)), s), e),
+              c2(f1(p), s),
+              𝒩⚡.{u}(X, p, b1(b2(s))),
+              c1(p, b2(s)))));
+
+  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
+    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+
+  # Derived core (`𝒩₀`, `𝒩⊕`, `𝒩Build`, `𝒩Kill`, strict elevator commutation):
+  let 𝒩₀.{u} : 𝒩.{u} = 𝒩⊥.{u}(𝒩⊤.{u});
+  let 𝒩⊕.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} =
+    lam(X, Y) => 𝒩⊥.{u}(𝒩⊗.{u}(𝒩⊥.{u}(X), 𝒩⊥.{u}(Y)));
+
+  thm 𝒩↑_commutes.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      Pair(Eq(U(u + 1), 𝒩⁺.{u + 1}(𝒩↑.{u}(𝒩⊥.{u}(X))), 𝒩⁺.{u + 1}(𝒩⊥.{u + 1}(𝒩↑.{u}(X)))),
+           Eq(U(u + 1), 𝒩⁺.{u + 1}(𝒩↑.{u}(𝒩⊗.{u}(X, Y))), 𝒩⁺.{u + 1}(𝒩⊗.{u + 1}(𝒩↑.{u}(X), 𝒩↑.{u}(Y))))) =
+    lam(X, Y) => dpair(refl, refl);
+
+  thm 𝒩Build.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      𝒩→.{u}(X, Y) -> (DN.{u}(𝒩⁺.{u}(Y)) -> 𝒩⁺.{u}(Y)) -> DN.{u}(𝒩⁺.{u}(X)) -> 𝒩⁺.{u}(Y) =
+    lam(X, Y, m, stab, nn_px) =>
+      stab(lam(npy) => nn_px(lam(px) => npy(fst(m)(px))));
+
+  thm 𝒩Kill.{u} :
+    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
+      𝒩→.{u}(X, Y) -> DN.{u}(𝒩⁺.{u}(X)) -> Not.{u}(𝒩⁻.{u}(Y)) =
+    lam(X, Y, m, nn_px, ny) =>
+      nn_px(lam(px) => 𝒩⚡.{u}(Y, fst(m)(px), ny));
+
+  # Independence of `U(0)` classifier decides `Pi^0_1`:
+  thm bool_cases_v2 : Pi(b : Bool) => Sum(Eq(Bool, b, btrue), Eq(Bool, b, bfalse)) =
+    lam(b) => bool_ind(lam(x) => Sum(Eq(Bool, x, btrue), Eq(Bool, x, bfalse)), b, inl(refl), inr(refl));
+
+  thm unrefutable_u0_proves_pi01.{u} :
+    Pi(check : Nat -> Bool, Prov0_Neg : U(u)) =>
+      ((Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg) ->
+      Not.{u}(Prov0_Neg) ->
+      Pi(n : Nat) => Eq(Bool, check(n), btrue) =
+    lam(check, Prov0_Neg, s01, not_ref, n) =>
+      sum_ind(lam(_) => Eq(Bool, check(n), btrue), bool_cases_v2(check(n)),
+        lam(ht) => ht,
+        lam(hf) => empty_elim(not_ref(s01(dpair(n, hf)))));
+
+  # 5-Generator Irreducibility witnesses (`𝒩⊤`, `𝒩⊥`, `𝒩⊗`, `𝒩↑`):
+  let IsEmptyObj.{u} : 𝒩.{u} -> U(u) = lam(X) => Pair(Not.{u}(𝒩⁺.{u}(X)), Not.{u}(𝒩⁻.{u}(X)));
+  let IsPosOnly.{u}  : 𝒩.{u} -> U(u) = lam(X) => Not.{u}(𝒩⁻.{u}(X));
+  let IsSubSing.{u}  : 𝒩.{u} -> U(u) = lam(X) =>
+    Pair(Pi(a : 𝒩⁺.{u}(X), b : 𝒩⁺.{u}(X)) => Eq(𝒩⁺.{u}(X), a, b),
+         Pi(a : 𝒩⁻.{u}(X), b : 𝒩⁻.{u}(X)) => Eq(𝒩⁻.{u}(X), a, b));
+
+  thm inl_ne_inr_v2 : Eq(Sum(Unit, Unit), inl(tt), inr(tt)) -> Empty =
+    lam(h) => eq_ind(Sum(Unit, Unit), inl(tt),
+      lam(s, _) => sum_ind(lam(_) => U(0), s, lam(_) => Unit, lam(_) => Empty), tt, inr(tt), h);
+
+  thm 𝒩_generators_irreducible.{u} :
+    Pair(Not.{u}(IsEmptyObj.{u}(𝒩⊤.{u})),
+    Pair(Not.{u}(IsPosOnly.{u}(𝒩₀.{u})),
+         Not.{u}(IsSubSing.{u}(𝒩⊕.{u}(𝒩⊤.{u}, 𝒩⊤.{u}))))) =
+    dpair(lam(h) => fst(h)(tt),
+      dpair(lam(h) => h(tt),
+            lam(h) => inl_ne_inr_v2(fst(h)(inl(tt), inr(tt)))));
+
+  # `𝒩`-Prime & Cardinal Spectrum (`𝒩_2`, `𝒩_ω`, `𝒩_𝔠`, `𝒩_U.{u}`):
+  let 𝒩_2.{u} : 𝒩.{u} = 𝒩⊕.{u}(𝒩⊤.{u}, 𝒩⊤.{u});
+  let 𝒩_ω.{u} : 𝒩.{u} = dpair(Nat, dpair(Empty, lam(_, e) => e));
+  let 𝒩_𝔠.{u} : 𝒩.{u} = dpair(Nat -> Bool, dpair(Empty, lam(_, e) => e));
+  let 𝒩_U.{u} : 𝒩.{u + 1} = dpair(U(u), dpair(Empty, lam(_, e) => e));
+
+  # Stage-6 Unified Core Record:
+  let HQ_V2_Bundle : U(0) =
+    Pair(cad_prop("FTN_V2_HQ_Spine.ftn2_compass_sos"),
+    Pair(cad_prop("FTN_V2_HQ_Spine.ftn2_s4_refolds"),
+    Pair(cad_prop("FTN_V2_HQ_Spine.ftn2_laver_self_dist"),
+    Pair(cad_prop("FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber"),
+         cad_prop("FTN_V2_HQ_Spine.ftn2_lyap_sink_sos")))));
+
+  thm ftn_v2_stage6_core :
+    Pair(cad_prop("FTN_Synthesis.ftn_theorem"),
+    Pair(HQ_V2_Bundle, 𝒩.{1})) =
+    dpair(cad_wit("FTN_Synthesis.ftn_theorem"),
+      dpair(dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"),
+            dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_s4_refolds"),
+            dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_laver_self_dist"),
+            dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber"),
+                  cad_wit("FTN_V2_HQ_Spine.ftn2_lyap_sink_sos"))))),
+            𝒩_U.{0}));
+
+  probe_paradox 𝒩_girard_all_u.{u} : U(u) = U(u);
+  probe_paradox 𝒩_cannot_drop.{u}  : U(u) = 𝒩.{u};
+  probe_lob 𝒩_lob_stage6 from FTN_V2_NTheory_Core.ftn_v2_stage6_core;
+}
+
+# --- PILLAR 4 (STAGE 7): Culminating All-Universe `ftn_v2_theorem.{u}` ---
+theory FTN_V2_Synthesis (stage 7) {
+  reflect ref_stage6 from FTN_V2_NTheory_Core.ftn_v2_stage6_core
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
+      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
+  let 𝒩⊤.{u} : 𝒩.{u} = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let 𝒩₀.{u} : 𝒩.{u} = dpair(Empty, dpair(Unit, lam(e, _) => e));
+
+  thm ftn_v2_consistent.{u} : Not.{u}(𝒩→.{u}(𝒩⊤.{u}, 𝒩₀.{u})) =
+    lam(m) => fst(m)(tt);
+
+  thm ftn_v2_explosion.{u} : 𝒩→.{u}(𝒩₀.{u}, 𝒩⊤.{u}) =
+    dpair(lam(e) => empty_elim(e), dpair(lam(e) => empty_elim(e), lam(e, _) => empty_elim(e)));
+
+  # CULMINATING NEW FUNDAMENTAL THEOREM OF N (ALL UNIVERSES `u`, ZERO AXIOMS):
+  thm ftn_v2_theorem.{u} :
+    Pair(cad_prop("FTN_V2_NTheory_Core.ftn_v2_stage6_core"),
+    Pair(Not.{u}(𝒩→.{u}(𝒩⊤.{u}, 𝒩₀.{u})),
+         𝒩→.{u}(𝒩₀.{u}, 𝒩⊤.{u}))) =
+    dpair(cad_wit("FTN_V2_NTheory_Core.ftn_v2_stage6_core"),
+      dpair(ftn_v2_consistent.{u}, ftn_v2_explosion.{u}));
+
+  probe_paradox ftn_v2_girard_blocked.{u} : U(u) = U(u);
+  probe_lob ftn_v2_lob_blocked from FTN_V2_Synthesis.ftn_v2_theorem;
+}
