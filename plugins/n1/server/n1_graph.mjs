@@ -55,18 +55,18 @@ export function chalkExpr(raw) {
   s = s.replace(/\bU\((\d+)\)/g, (_, d) => uTag(Number(d)));
   s = s.replace(/<->/g, "↔").replace(/=>/g, "⇒").replace(/->/g, "→");
   s = s.replace(/!=/g, "≠").replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/==/g, "=");
-  // Nested norm_sq -> ‖...‖² (2 passes for nesting)
+  s = s.replace(/\bconj\s*\(([A-Za-z_][A-Za-z0-9_₀-₉]*)\)/g, "$1\u0304");
+  // Nested norm_sq -> ‖...‖² (3 passes for nesting, after conj so norm_sq(conj(a)) -> ‖ā‖²)
   for (let pass = 0; pass < 3; pass++) {
     s = s.replace(/\bnorm_sq\s*\(([^()]+)\)/g, "‖$1‖²");
   }
-  s = s.replace(/\bconj\s*\(([A-Za-z_][A-Za-z0-9_₀-₉]*)\)/g, "$1\u0304");
   s = s.replace(/\bdot3\s*\(([^(),]+),\s*([^()]+)\)/g, "⟨$1, $2⟩");
   s = s.replace(/\bdot4\s*\(([^(),]+),\s*([^()]+)\)/g, "⟨$1, $2⟩");
   s = s.replace(/\bcompass_eig\s*\(/g, "λ(");
   s = s.replace(/\bcompass_gap\s*\(/g, "gap(");
   s = s.replace(/\blyapunov_dV\s*\(/g, "V̇(");
   s = s.replace(/\bre\s*\(/g, "Re(").replace(/\bim\s*\(/g, "Im(");
-  s = s.replace(/\s*\*\s*/g, "·").replace(/\s+-\s+/g, " − ");
+  s = s.replace(/\s*\*\s*/g, "·").replace(/\s+-\s+/g, " − ").replace(/(^|[(=,]\s*)-(?=[A-Za-z0-9‖(])/g, "$1−");
   s = s.replace(/\^2\b/g, "²").replace(/\^3\b/g, "³").replace(/\^4\b/g, "⁴");
   s = s.replace(/\bPureHQ\b/g, "ℍ₀").replace(/\bHQ\b/g, "ℍ").replace(/\bR_nonneg\b/g, "ℝ≥0");
   s = s.replace(/\bPi\s*\(/g, "∀(").replace(/\bSigma\s*\(/g, "∃(").replace(/\blam\s*\(/g, "λ(");
@@ -206,14 +206,14 @@ export function buildUnifiedGraph(repoRoot, persisted = null) {
           name: "stream_upper",
           effects: ["Ram", "In", "Out"],
           pipeline: ["In(1B*)", "to_upper", "fnv_step", "Out"],
-          raw: "stream_upper : [Ram, In, Out] · In(1B*) ▷ to_upper ▷ fnv_step ▷ Out",
-          verdict: "1B hostile chunk safe",
+          raw: "In(1B*) ▷ to_upper ▷ fnv_step ▷ Out",
+          verdict: "Ram,In,Out · 1B safe",
         },
         {
           op: "io_refute",
           name: "pure_sneak_ram",
-          raw: "refute pure_sneak : @ U₀ ▷ ram.load64(p)",
-          verdict: "effect [Ram] blocked at @ U₀",
+          raw: "¬(@ U₀ ▷ ram.load64(p))",
+          verdict: "Ram blocked at @ U₀",
         },
       ],
     };
@@ -263,16 +263,17 @@ export function ingestFileIntoGraph(graph, src, { rel, group, defaultParent, lea
 
     const entries = [];
     for (const r of doc.reflects) {
-      entries.push({ op: "reflect", name: r.alias, from: r.target, raw: `from ${r.target}` });
+      entries.push({ op: "reflect", name: r.alias, from: r.target, raw: `← ${r.target}` });
     }
     for (const l of doc.laws) {
       const exprC = chalkExpr(l.expr.replace(/\s+/g, " "));
       const isProbe = l.kind === "probe_tear" || l.kind === "probe_saddle";
+      const display = isProbe ? formatRefuteChalk(exprC) : exprC;
       entries.push({
         op: isProbe ? "probe_space" : "claim",
         name: l.name,
         expr: exprC,
-        raw: `${isProbe ? "refute " : ""}${exprC} # ${l.name}`,
+        raw: `${display} # ${l.name}`,
       });
     }
     for (const mr of guards.matchResults) {
@@ -282,7 +283,7 @@ export function ingestFileIntoGraph(graph, src, { rel, group, defaultParent, lea
         name: `m_${mr.obsName}_${mr.line}`,
         obs: mr.obsName,
         expect: mr.refute ? "fail" : "pass",
-        raw: `${mr.refute ? "refute " : ""}${exprC} matches ${mr.obsName}`,
+        raw: `${exprC} ${mr.refute ? "≉" : "≈"} ${mr.obsName}`,
         verdict: `(${mr.lhs} vs ${mr.target})`,
       });
     }
@@ -522,7 +523,7 @@ function extractChalkboardNodeFromCanonical(nid, kind, stage, bodyStr, { group, 
       } else if ((m = /^reflect\s+([A-Za-z_][A-Za-z0-9_]*)\s+from\s+([A-Za-z_][A-Za-z0-9_.]*)/.exec(part))) {
         const srcNode = m[2].split(".")[0];
         if (srcNode && !deps.includes(srcNode)) deps.push(srcNode);
-        entries.push({ op: "reflect", name: m[1], from: m[2], raw: `from ${m[2]}` });
+        entries.push({ op: "reflect", name: m[1], from: m[2], raw: `← ${m[2]}` });
       } else if ((m = /^(claim|thm)\s+([A-Za-z_][A-Za-z0-9_]*)\s*:\s*(.*)/.exec(part))) {
         let rhs = m[3];
         // Collect multi-line theorem/claim type up to `:=` or next declaration keyword
@@ -557,7 +558,7 @@ function extractChalkboardNodeFromCanonical(nid, kind, stage, bodyStr, { group, 
         let typeOnly = rhs.includes(":=") ? rhs.split(":=")[0].trim() : rhs;
         if (m[1] === "thm" && typeOnly.includes(" = ")) typeOnly = typeOnly.split(" = ")[0].trim();
         const exprC = chalkExpr(typeOnly.replace(/\s+/g, " "));
-        entries.push({ op: "probe_space", name: m[2], expr: exprC, raw: `refute ${exprC} # ${m[2]}` });
+        entries.push({ op: "probe_space", name: m[2], expr: exprC, raw: `${formatRefuteChalk(exprC)} # ${m[2]}` });
       } else if ((m = /^sweep\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*:\s*(.*)/.exec(part))) {
         const exprC = chalkExpr(m[3]);
         entries.push({ op: "claim", name: m[1], expr: exprC, raw: `sweep(${m[2]}) ${exprC} # ${m[1]}` });
@@ -624,8 +625,29 @@ export function stageChain(graph, nid) {
   return chain.join(" < ");
 }
 
+function formatRefuteChalk(exprC) {
+  // Turn `lhs = rhs` into `lhs ≠ rhs`; turn inequalities/other props into `¬(...)`
+  if (/ = /.test(exprC) && !/[≥≤<>]/.test(exprC)) {
+    return exprC.replace(" = ", " ≠ ");
+  }
+  return `¬(${exprC})`;
+}
+
 /**
- * Parse ONE zero-boilerplate chalkboard statement inside a node (supports Math, Logic, Obs, AND Universal IO!).
+ * Parse ONE zero-keyword chalkboard statement inside a node (Math, Logic, Obs, AND Universal IO).
+ *
+ * Zero-keyword forms:
+ *   - `UnitHQ := { ‖q‖² = 1 }`                   (refinement subobject of ℍ)
+ *   - `P5_NORM := 5 ± 0` / `ZERO_GAP := ≤ 0`     (quarantined obs)
+ *   - `gen, norm_acc := 0`                       (typed/untyped state)
+ *   - `← Node.decl`                              (strict s < t reflection)
+ *   - `f(q) = ‖q‖² − Re(q)²`                     (pure symbol def)
+ *   - `‖a·b‖² = ‖a‖²·‖b‖²`                       (4D ℍ claim, free vars default to ℍ)
+ *   - `a·b ≠ b·a` / `¬(expr)`                    (refutation / tear probe)
+ *   - `‖P₅‖² ≈ P5_NORM` / `‖P₅‖² ≉ P13_NORM`    (quarantined obs match / mismatch)
+ *   - `In(1B*) ▷ to_upper ▷ Out`                 (Universal IO flow, effects inferred)
+ *   - `write(pay) ▷ fsync() ▷ commit(super)`     (Disk Clean→Dirty→fsync→Clean→commit)
+ *   - `¬(@ U₀ ▷ ram.load64(p))`                  (IO effect refutation)
  */
 export function parseChalkboardStatement(graph, node, rawLine) {
   const raw = rawLine.trim();
@@ -633,13 +655,57 @@ export function parseChalkboardStatement(graph, node, rawLine) {
   const tag = tagMatch ? normalizeSubscripts(tagMatch[1]) : null;
   const body = stripComment(raw).trim();
 
-  // 1. `ports In, Out, Disk(CoW), Ram`
-  let m = /^ports\s+(.+)$/.exec(body);
+  // 0a. Zero-keyword `:=` declarations: subobject `{ ... }`, quarantined obs (`±` / `≤`), or state (`0`)
+  let m = /^([A-Za-z_][A-Za-z0-9_₀-₉,\s]*)\s*:=\s*([\s\S]+)$/.exec(body);
+  if (m) {
+    const lhs = m[1].trim();
+    const rhs = m[2].trim();
+    // Subobject refinement: `UnitHQ := { ‖q‖² = 1 }` or `UnitHQ := { q : ℍ₀, ‖q‖² = 1 }`
+    const braceM = /^\{\s*([\s\S]+?)\s*\}$/.exec(rhs);
+    if (braceM) {
+      const inner = braceM[1].trim();
+      const typedM = /^([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([^,}]+)(?:,\s*([\s\S]+))?$/.exec(inner);
+      if (typedM) {
+        return { op: "type_def", name: lhs, base: chalkType(typedM[2].trim()), on: typedM[3] ? typedM[3].trim() : null, raw };
+      }
+      return { op: "type_def", name: lhs, base: "ℍ", on: inner, raw };
+    }
+    // Quarantined obs bound: `ZERO_GAP := ≤ 0` or `ZERO_GAP := <= 0`
+    const boundM = /^(?:≤|<=)\s*(.+)$/.exec(rhs);
+    if (boundM) {
+      return {
+        op: "obs_def",
+        id: lhs,
+        obs: { id: lhs, kind: "bound", bound: boundM[1].trim(), source: node.id },
+        raw,
+      };
+    }
+    // Quarantined obs measurement: `P5_NORM := 5 ± 0`
+    if (/±|\+-/.test(rhs)) {
+      const parts = rhs.split(/±|\+-/).map((s) => s.trim());
+      return {
+        op: "obs_def",
+        id: lhs,
+        obs: { id: lhs, kind: "data", value: parts[0] || "0", error: parts[1] || "0", source: node.id },
+        raw,
+      };
+    }
+    // State registers: `gen, norm_acc := 0`
+    const names = lhs.split(",").map((s) => s.trim()).filter(Boolean);
+    return {
+      op: "state",
+      items: names.map((nm) => ({ name: nm, type: "u64", init: rhs })),
+      raw,
+    };
+  }
+
+  // 1. Legacy `ports In, Out, Disk(CoW), Ram`
+  m = /^ports\s+(.+)$/.exec(body);
   if (m) {
     return { op: "ports", ports: m[1].split(",").map((s) => s.trim()).filter(Boolean), raw };
   }
 
-  // 2. `state gen:u64 = 0, acc:u64 = 0`
+  // 2. Legacy `state gen:u64 = 0, acc:u64 = 0`
   m = /^state\s+(.+)$/.exec(body);
   if (m) {
     const items = m[1].split(",").map((chunk) => {
@@ -650,25 +716,25 @@ export function parseChalkboardStatement(graph, node, rawLine) {
     return { op: "state", items, raw };
   }
 
-  // 3. `type UnitHQ = { q : ℍ, ‖q‖² = 1 }`
+  // 3. Legacy `type UnitHQ = { q : ℍ, ‖q‖² = 1 }`
   m = /^type\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*([^,}]+)(?:,\s*([^}]+))?\s*\}$/.exec(body);
   if (m) {
     return { op: "type_def", name: m[1], base: chalkType(m[3].trim()), on: m[4] ? m[4].trim() : null, raw };
   }
 
-  // 4. `from Node.decl` (strict s < t reflection!)
-  m = /^from\s+([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/.exec(body);
+  // 4. Reflection: `← Node.decl` or `from Node.decl` (strict s < t!)
+  m = /^(?:←|from)\s+([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/.exec(body);
   if (m) {
     const srcNode = graph.nodes[m[1]];
     if (srcNode && srcNode.stage >= node.stage) {
       throw new Error(`Lob arrow-of-time block: s${node.stage} cannot reflect ${m[1]} (s${srcNode.stage}); requires s < t`);
     }
-    return { op: "reflect", name: tag || `r_${m[2]}`, from: `${m[1]}.${m[2]}`, raw };
+    return { op: "reflect", name: tag || `r_${m[2]}`, from: `${m[1]}.${m[2]}`, raw: `← ${m[1]}.${m[2]}` };
   }
 
-  // 5. `a, b : ℍ` or `vars a:ℍ, b:ℍ | ⟨a,b⟩ = 0`
+  // 5. Subobject / explicit variable annotation: `q : ℍ₀` or `a, b : ℍ` (optional in post-FTN spaces!)
   m = /^(?:vars\s+)?([A-Za-z_][A-Za-z0-9_₀-₉,\s]*)\s*:\s*(ℍ₀|ℍ|ℝ≥0|ℝ|ℂ|HQ|PureHQ|R_nonneg|R|C|UnitHQ|[A-Z][A-Za-z0-9_]*)(?:\s*\|\s*(.+))?$/.exec(body);
-  if (m && !body.includes("▷") && !body.includes("→") && !body.includes("matches")) {
+  if (m && !body.includes("▷") && !body.includes("→") && !body.includes("matches") && !body.includes("≈") && !body.includes("≉")) {
     const vnames = m[1].split(",").map((s) => s.trim()).filter(Boolean);
     const rawType = m[2].trim();
     const vtype = chalkType(rawType);
@@ -681,14 +747,22 @@ export function parseChalkboardStatement(graph, node, rawLine) {
     return { op: "vars", vars: vnames.map((nm) => ({ name: nm, type: vtype })), wheres, raw };
   }
 
-  // 6. Universal IO chalkboard pipeline / typestate check:
-  //    `name : [Ram, Disk] · write(pay) ▷ fsync() ▷ commit(super)`
-  //    `refute name : write(pay) ▷ commit(super)`
+  // 6. Universal IO chalkboard pipeline (`▷`), effects inferred automatically:
+  //    `In(1B*) ▷ to_upper ▷ fnv_step ▷ Out`
+  //    `write(pay) ▷ fsync() ▷ commit(super)`
+  //    `¬(@ U₀ ▷ ram.load64(p))`
   if (body.includes("▷")) {
-    const isRefute = /^refute\s+/.test(body);
-    const rest = isRefute ? body.replace(/^refute\s+/, "") : body;
+    let isRefute = false;
+    let rest = body;
+    if (/^¬\s*\(([\s\S]+)\)$/.test(body)) {
+      isRefute = true;
+      rest = body.replace(/^¬\s*\(([\s\S]+)\)$/, "$1").trim();
+    } else if (/^refute\s+/.test(body)) {
+      isRefute = true;
+      rest = body.replace(/^refute\s+/, "").trim();
+    }
     const nmMatch = /^([A-Za-z_][A-Za-z0-9_₀-₉]*)\s*:\s*([\s\S]+)$/.exec(rest);
-    const name = nmMatch ? nmMatch[1] : (tag || `io_${Date.now() % 10000}`);
+    const name = nmMatch ? nmMatch[1] : (tag || `io_${(node.entries?.length || 0) + 1}`);
     const rhs = nmMatch ? nmMatch[2].trim() : rest;
     const effMatch = /\[([^\]]+)\]/.exec(rhs);
     const declaredEffs = effMatch ? effMatch[1].split(",").map((s) => s.trim()) : null;
@@ -698,28 +772,50 @@ export function parseChalkboardStatement(graph, node, rawLine) {
 
     if (isRefute) {
       if (check.ok) {
-        throw new Error(`refute failed: IO pipeline '${flowPart}' is actually valid (${check.verdict})`);
+        throw new Error(`refutation failed: IO flow '${flowPart}' is actually valid (${check.verdict})`);
       }
-      return { op: "io_refute", name, raw, verdict: check.reason };
+      return { op: "io_refute", name, raw: `¬(${flowPart})`, verdict: check.reason };
     }
     if (!check.ok) {
       throw new Error(check.reason);
     }
-    return { op: "io_flow", name, effects: declaredEffs || check.inferredEffects, pipeline: steps, raw, verdict: check.verdict };
+    const effs = declaredEffs || check.inferredEffects;
+    const effTag = effs.length > 0 ? `${effs.join(",")} · ` : "";
+    return {
+      op: "io_flow",
+      name,
+      effects: effs,
+      pipeline: steps,
+      raw: flowPart,
+      verdict: `${effTag}${check.verdict}`,
+    };
   }
 
-  // 7. Quarantined Obs match / refute: `expr matches OBS` | `refute expr matches OBS`
+  // 7. Quarantined Obs match / mismatch: `expr ≈ OBS` | `expr ≉ OBS` (and legacy `matches`)
+  m = /^([\s\S]+?)\s*(≈|≉)\s*([A-Za-z_][A-Za-z0-9_]*)$/.exec(body);
+  if (m) {
+    const obsId = m[3];
+    if (!graph.obs[obsId]) throw new Error(`unknown obs '${obsId}' (define with '${obsId} := val ± err')`);
+    return {
+      op: "match",
+      name: tag || `m_${obsId}`,
+      expr: m[1].trim(),
+      obs: obsId,
+      expect: m[2] === "≉" ? "fail" : "pass",
+      raw,
+    };
+  }
   m = /^(refute\s+)?([\s\S]+?)\s+matches\s+([A-Za-z_][A-Za-z0-9_]*)$/.exec(body);
   if (m) {
     const obsId = m[3];
-    if (!graph.obs[obsId]) throw new Error(`unknown obs '${obsId}' (register with 'obs ${obsId} = val ± err')`);
+    if (!graph.obs[obsId]) throw new Error(`unknown obs '${obsId}' (define with '${obsId} := val ± err')`);
     return {
       op: "match",
       name: tag || `m_${obsId}`,
       expr: m[2].trim(),
       obs: obsId,
       expect: m[1] ? "fail" : "pass",
-      raw,
+      raw: `${m[2].trim()} ${m[1] ? "≉" : "≈"} ${obsId}`,
     };
   }
 
@@ -728,7 +824,6 @@ export function parseChalkboardStatement(graph, node, rawLine) {
   m = /^([A-Za-z_][A-Za-z0-9_₀-₉]*)\s*\(([^()]*)\)\s*=\s*([^=].*)$/.exec(body);
   if (m && !BUILTINS.has(m[1]) && !body.includes("==")) {
     const params = m[2].split(",").map((s) => s.trim()).filter(Boolean);
-    // Reject obs leaking into pure symbol def!
     for (const oid of Object.keys(graph.obs)) {
       if (new RegExp(`\\b${oid}\\b`).test(m[3])) {
         throw new Error(`obs quarantine violation: '${oid}' cannot enter pure symbol '${m[1]}'`);
@@ -737,18 +832,25 @@ export function parseChalkboardStatement(graph, node, rawLine) {
     return { op: "symbol", name: m[1], params, body: m[3].trim(), raw };
   }
 
-  // 9. Refutation probe: `refute expr # name`
-  m = /^refute\s+(.+)$/.exec(body);
+  // 9. Zero-keyword refutation probes: `a·b ≠ b·a` | `¬(expr)` | legacy `refute expr`
+  if (body.includes("≠") || body.includes("!=")) {
+    const eqExpr = body.replace(/≠|!=/, "=");
+    return { op: "probe_space", name: tag || `tear_${(node.entries?.length || 0) + 1}`, expr: eqExpr, raw };
+  }
+  m = /^¬\s*\(([\s\S]+)\)$/.exec(body);
   if (m) {
     return { op: "probe_space", name: tag || `tear_${(node.entries?.length || 0) + 1}`, expr: m[1].trim(), raw };
   }
+  m = /^refute\s+(.+)$/.exec(body);
+  if (m) {
+    return { op: "probe_space", name: tag || `tear_${(node.entries?.length || 0) + 1}`, expr: m[1].trim(), raw: formatRefuteChalk(m[1].trim()) };
+  }
 
-  // 10. Bare chalkboard claim / equation / inequality: `‖a·b‖² = ‖a‖²·‖b‖² # norm_mult`
-  if (/[=≠≤≥<>]/.test(body)) {
-    // Reject obs leaking into pure claims!
+  // 10. Bare chalkboard claim / equation / inequality: `‖a·b‖² = ‖a‖²·‖b‖²` (free vars default to ℍ)
+  if (/[=≤≥<>]/.test(body)) {
     for (const oid of Object.keys(graph.obs)) {
       if (new RegExp(`\\b${oid}\\b`).test(body)) {
-        throw new Error(`obs quarantine violation: '${oid}' cannot enter pure claim; use '<expr> matches ${oid}'`);
+        throw new Error(`obs quarantine violation: '${oid}' cannot enter pure claim; use '<expr> ≈ ${oid}'`);
       }
     }
     return { op: "claim", name: tag || `law_${(node.entries?.length || 0) + 1}`, expr: body, raw };

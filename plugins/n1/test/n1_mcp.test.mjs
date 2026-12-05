@@ -164,33 +164,42 @@ async function run() {
     const committedLean = fs.readFileSync(path.join(REPO_ROOT, "nc/lean_out/FTN.lean"), "utf8");
     assert.equal(ftnLean.json.lean_code, committedLean);
 
-    // 4. Live N1 HyperTUI v3 Chalkboard (zero boilerplate, stateful diffs, obs quarantine, Universal IO pipelines)
+    // 4. Live N1 HyperTUI v3 Zero-Keyword Chalkboard (no `var`, `type`, `obs`, `refute`, `matches`, `[Eff]` needed!)
     const newBoard = await client.callN1({ input: "new HurwitzChalk space 5 FTN" });
     assert.equal(newBoard.isError, false, newBoard.text);
     assert.match(newBoard.text, /@HurwitzChalk < FTN.*\[U₀ · s5 space/);
 
-    const regObs = await client.callN1({ input: "obs TEST_P5 = 5 ± 0" });
-    assert.equal(regObs.isError, false, regObs.text);
-
     const addLines = await client.callN1({
       input: [
-        "a, b, c : ℍ",
-        "‖a·b‖² = ‖a‖²·‖b‖² # norm_mult",
-        "refute Re((a·b)·c) = Re((b·a)·c) # chiral_3step",
-        "tx_commit : [Ram, Disk] · write(pay) ▷ fsync() ▷ commit(super)",
+        "UnitHQ := { ‖q‖² = 1 }",
+        "TEST_P5 := 5 ± 0",
+        "gen, norm_acc := 0",
+        "‖a·b‖² = ‖a‖²·‖b‖²",
+        "a·b ≠ b·a",
+        "In(1B*) ▷ to_upper ▷ fnv_step ▷ Out",
+        "write(pay) ▷ fsync() ▷ commit(super)",
+        "¬(@ U₀ ▷ ram.load64(p))",
       ].join("\n"),
     });
     assert.equal(addLines.isError, false, addLines.text);
     // Stateful minimal diff on same node!
     assert.match(addLines.text, /@HurwitzChalk/);
-    assert.match(addLines.text, /\+.*‖a·b‖² = ‖a‖²·‖b‖² # norm_mult  ✓/);
-    assert.match(addLines.text, /\+.*refute Re\(\(a·b\)·c\) = Re\(\(b·a\)·c\) # chiral_3step  ⊘/);
-    assert.match(addLines.text, /\+.*tx_commit.*Disk:Clean/);
+    assert.match(addLines.text, /\+   UnitHQ := \{ ‖q‖² = 1 \}/);
+    assert.match(addLines.text, /\+   state  gen, norm_acc := 0/);
+    assert.match(addLines.text, /\+    1  ‖a·b‖² = ‖a‖²·‖b‖²  ✓/);
+    assert.match(addLines.text, /\+    2  a·b ≠ b·a  ⊘/);
+    assert.match(addLines.text, /\+    3  In\(1B\*\) ▷ to_upper ▷ fnv_step ▷ Out  ✓ \[In,Out · streaming IO safe\]/);
+    assert.match(addLines.text, /\+    4  write\(pay\) ▷ fsync\(\) ▷ commit\(super\)  ✓ \[Disk · Disk:Clean\]/);
+    assert.match(addLines.text, /\+    5  ¬\(@ U₀ ▷ ram\.load64\(p\)\)  ⊘/);
 
-    // FTN 4D HQ closure MUST reject bare 1D scalar `R` in post-FTN chalkboard space!
+    // FTN 4D HQ closure MUST reject bare 1D scalar `R` or `C` in post-FTN chalkboard space!
     const bareRBoard = await client.callN1({ input: "x : ℝ" });
     assert.equal(bareRBoard.isError, true, "Bare 1D scalar R must be rejected in post-FTN space");
     assert.match(bareRBoard.text, /FTN-GUARD.*4D HQ/i);
+
+    const bareCBoard = await client.callN1({ input: "z : ℂ" });
+    assert.equal(bareCBoard.isError, true, "Bare 2D C must be rejected in post-FTN space");
+    assert.match(bareCBoard.text, /FTN-GUARD.*4D HQ/i);
 
     // Zero-mutation probe on a false law must fail with diagnostic and leave board untouched
     const badProbe = await client.callN1({ input: "? a·b = b·a" });
@@ -198,7 +207,7 @@ async function run() {
     assert.match(badProbe.text, /⊘ rejected/);
 
     // Dirty->commit without fsync() on Universal IO chalkboard pipeline must be rejected
-    const badIoPipe = await client.callN1({ input: "buggy : [Disk] · write(pay) ▷ commit(super)" });
+    const badIoPipe = await client.callN1({ input: "write(pay) ▷ commit(super)" });
     assert.equal(badIoPipe.isError, true, "Dirty->commit without fsync must be rejected");
     assert.match(badIoPipe.text, /fsync/i);
 

@@ -1004,7 +1004,10 @@ function handleRequest(rawArgs) {
       let needsNcCheck = false;
       for (const line of additions) {
         const stmt = parseChalkboardStatement(graph, cloneNode, line);
-        if (stmt.op === "ports") {
+        if (stmt.op === "obs_def") {
+          graph.obs[stmt.id] = stmt.obs;
+          persisted.obs[stmt.id] = stmt.obs;
+        } else if (stmt.op === "ports") {
           cloneNode.ports = stmt.ports;
         } else if (stmt.op === "state") {
           cloneNode.state = [...(cloneNode.state || []), ...stmt.items];

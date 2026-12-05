@@ -122,17 +122,26 @@ export function renderGraphFrame(graph, note = "") {
   const diskTag = rec.disk ? ` · Disk:${rec.disk}` : "";
   lines.push(`@${stageChain(graph, cur)}  [${uk} · s${n.stage} ${n.kind} · ${status}${diskTag}]`);
 
-  // Refinement types
+  // Refinement subobjects (omit redundant `q : ℍ` when carrier is ℍ)
   for (const [tname, rf] of Object.entries(n.types || {})) {
-    const onS = rf.on ? `, ${rf.on}` : "";
-    lines.push(`  type   ${tname} = { q : ${rf.base}${onS} }`);
+    if (rf.base === "ℍ" && rf.on) {
+      lines.push(`  ${tname} := { ${rf.on} }`);
+    } else {
+      const onS = rf.on ? `, ${rf.on}` : "";
+      lines.push(`  ${tname} := { q : ${rf.base}${onS} }`);
+    }
   }
   // Universal IO ports & typed state (for IO nodes)
   if (n.ports && n.ports.length > 0) {
     lines.push(`  ports  ${n.ports.join(", ")}`);
   }
   if (n.state && n.state.length > 0) {
-    lines.push(`  state  ${n.state.map((s) => `${s.name}:${s.type} = ${s.init}`).join(", ")}`);
+    const allSameInit = n.state.every((s) => s.init === n.state[0].init);
+    if (allSameInit && n.state.length > 1) {
+      lines.push(`  state  ${n.state.map((s) => s.name).join(", ")} := ${n.state[0].init}`);
+    } else {
+      lines.push(`  state  ${n.state.map((s) => `${s.name} := ${s.init}`).join(", ")}`);
+    }
   }
   // Domain vars & where constraints
   if (n.vars && n.vars.length > 0) {
