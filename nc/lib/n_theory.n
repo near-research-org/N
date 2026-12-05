@@ -1,0 +1,30 @@
+# ============================================================================
+# N-Theory 4D HQ Algebra Library (`nc/lib/n_theory.n`)
+#
+# Clean reusable algebraic primitives for N-theory over strict 4D Hurwitz
+# quaternions (`HQ`), built on `nc/lib/stdlib.n`:
+#   1. Polarized 4D `HQ` Lyapunov Mirror (`lyap_fwd`, `lyap_rev`, `lyap_unit`)
+#   2. Hyperbolic Boundary Saddle (`hyp_saddle`) & Compass Discriminant (`compass_disc`)
+#   3. Amitsur-Levitzki Refolding Operators (`s3_alt`, `s4_alt`)
+#   4. Canonical Eisenstein-in-Hurwitz Generators (`omega_hq`, `pi7_chiral`, `pi7_bar`)
+# ============================================================================
+
+use "nc/lib/stdlib.n"
+
+# --- 1. Polarized 4D HQ Lyapunov Mirror (Construct < 0 | Unitary = 0 | Refute > 0) ---
+def lyap_unit(q, om)   = lyapunov_dV(q, om * q)
+def lyap_fwd(q, om)    = lyapunov_dV(q, -(4/3) * q + om * q)
+def lyap_rev(q, om)    = lyapunov_dV(q,  (4/3) * q + om * q)
+
+# --- 2. Hyperbolic Boundary Saddle & GL(2)/Compass Ramanujan Discriminant ---
+def hyp_saddle(qs, qu) = 2 * (norm_sq(qu) - norm_sq(qs))
+def compass_disc(q)    = 4 * norm_sq(q) - (2 * re(q))^2
+
+# --- 3. Amitsur-Levitzki Refolding Operators (Arity 3 Alive, Arity 4 == 0) ---
+def s3_alt(a, b, c)    = a*b*c - a*c*b + b*c*a - b*a*c + c*a*b - c*b*a
+def s4_alt(a, b, c, d) = a * s3_alt(b, c, d) - b * s3_alt(a, c, d) + c * s3_alt(a, b, d) - d * s3_alt(a, b, c)
+
+# --- 4. Canonical Eisenstein Subring Z[omega_hq] Inside 4D Hurwitz HQ ---
+def omega_hq           = quat(-1/2, 1/2, 1/2, 1/2)
+def pi7_chiral         = quat(3, 0, 0, 0) + omega_hq
+def pi7_bar            = quat(3, 0, 0, 0) + omega_hq * omega_hq
