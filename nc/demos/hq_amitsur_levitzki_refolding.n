@@ -1,0 +1,47 @@
+# ============================================================================
+# 4D HQ Amitsur-Levitzki Refolding Ceiling (`s_4(a, b, c, d) == 0`)
+# (`nc/demos/hq_amitsur_levitzki_refolding.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables), ZERO Lean runs.
+#
+# Proves the exact algebraic refolding ceiling of a single 4D `HQ` space:
+#   - Arity 2 (`[a, b] = a*b - b*a`): ALIVE (`probe_tear`, non-Abelian gap)
+#   - Arity 3 (`s_3(a, b, c)`): ALIVE (`probe_tear`, chiral arrow of time)
+#   - Arity 4 (`s_4(a, b, c, d)`): IDENTICALLY ZERO across all 16 continuous
+#     coordinates of 4D `HQ` (`hq_amitsur_levitzki_s4_zero`)!
+#
+# Consequence for narrowing fixed-space (`U(0)`) vs refolding (`u -> u + 1`):
+#   Any observable inside one 4D `HQ` copy MUST refold at arity 4 into lower-
+#   arity 2- and 3-cycles. Only problems that generate genuinely independent
+#   higher-arity observables (`k >= 4`) as scale grows can escape a single
+#   fixed 4D `HQ` space!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space HQ_AmitsurLevitzki_Refolding (stage 5) {
+  reflect ftn_chain from FTN_RecursiveCompass_Chain.prime_comp_associative
+  var a : HQ
+  var b : HQ
+  var c : HQ
+  var d : HQ
+
+  # Arity 2 commutator is alive:
+  probe_tear arity2_comm_alive :
+    a * b - b * a == quat(0, 0, 0, 0)
+
+  # Arity 3 chiral alternating polynomial is alive:
+  let s3_abc = a*b*c - a*c*b + b*c*a - b*a*c + c*a*b - c*b*a
+  probe_tear arity3_chiral_alive :
+    s3_abc == quat(0, 0, 0, 0)
+
+  # Arity 4 Amitsur-Levitzki standard polynomial s_4(a, b, c, d) == 0 IDENTICALLY:
+  let s3_bcd = b*c*d - b*d*c + c*d*b - c*b*d + d*b*c - d*c*b
+  let s3_acd = a*c*d - a*d*c + c*d*a - c*a*d + d*a*c - d*c*a
+  let s3_abd = a*b*d - a*d*b + b*d*a - b*a*d + d*a*b - d*b*a
+  let s4_abcd = a * s3_bcd - b * s3_acd + c * s3_abd - d * s3_abc
+
+  claim hq_amitsur_levitzki_s4_zero :
+    s4_abcd == quat(0, 0, 0, 0)
+}
