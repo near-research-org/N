@@ -554,6 +554,9 @@
           bash ./nc/bootstrap.sh
           cmp -s nc/build/stage1.c nc/build/stage2.c
           cmp -s nc/build/stage2.c nc/build/stage3.c
+          nc/bin/nc compile plugins/n1/hooks/enforce_n1_mcp.n -o nc/build/n1-hook.c --rt n_rt.h
+          "''${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I nc/runtime \
+            nc/build/n1-hook.c -o nc/bin/enforce-n1-mcp -lm
           runHook postBuild
         '';
         installPhase = ''
@@ -562,10 +565,9 @@
           install -Dm755 nc/bin/nc "$out/libexec/nc/nc_core"
           install -Dm644 nc/runtime/n_rt.h "$out/libexec/nc/n_rt.h"
           cp -r plugins/n1/* "$out/share/n1-plugin/"
+          install -Dm755 nc/bin/enforce-n1-mcp "$out/share/n1-plugin/hooks/enforce-n1-mcp"
           chmod +x "$out/share/n1-plugin/bin/launch-n1-mcp" \
-            "$out/share/n1-plugin/server/n1_mcp.mjs" \
-            "$out/share/n1-plugin/hooks/enforce-n1-mcp" \
-            "$out/share/n1-plugin/hooks/enforce-n1-mcp.mjs"
+            "$out/share/n1-plugin/server/n1_mcp.mjs"
           makeWrapper "${pkgs.nodejs_22}/bin/node" "$out/bin/n1-mcp" \
             --add-flags "$out/share/n1-plugin/server/n1_mcp.mjs" \
             --set PLUGIN_ROOT "$out/share/n1-plugin" \
@@ -656,6 +658,7 @@
           checkPhase = ''
             runHook preCheck
             export HOME="$TMPDIR"
+            install -Dm755 "${n1McpPkg pkgs}/libexec/nc/nc_core" nc/bin/nc
             node plugins/n1/test/n1_mcp.test.mjs
             runHook postCheck
           '';

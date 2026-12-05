@@ -10,7 +10,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_ROOT = path.resolve(__dirname, "..");
 const REPO_ROOT = path.resolve(PLUGIN_ROOT, "../..");
 const SERVER_PATH = path.join(PLUGIN_ROOT, "server/n1_mcp.mjs");
-const HOOK_PATH = path.join(PLUGIN_ROOT, "hooks/enforce-n1-mcp.mjs");
+const HOOK_PATH = path.join(PLUGIN_ROOT, "hooks/enforce-n1-mcp");
 
 class McpClient {
   constructor(env = {}, framing = "jsonl") {
@@ -95,7 +95,7 @@ class McpClient {
 }
 
 function runHook(toolCall) {
-  const res = spawnSync(process.execPath, [HOOK_PATH], {
+  const res = spawnSync(HOOK_PATH, [], {
     input: JSON.stringify({ hookEventName: "PreToolUse", toolCall }),
     encoding: "utf8",
   });
@@ -460,6 +460,7 @@ async function run() {
     // 10. PreToolUse enforcement hook tests
     assert.equal(runHook({ name: "edit_file", args: { Path: "/repo/nc/demos/a.n" } }).decision, "deny");
     assert.equal(runHook({ name: "write_file", args: { Path: "/repo/foo.n" } }).decision, "deny");
+    assert.equal(runHook({ name: "delete_file", args: { path: "/repo/foo.N" } }).decision, "deny");
     assert.equal(runHook({ name: "edit_file", args: { Path: "/repo/README.md" } }).decision, "allow");
     assert.equal(runHook({ name: "run_command", args: { CommandLine: "./nc/bin/nc check nc/ftn/FTN.n" } }).decision, "deny");
     assert.equal(runHook({ name: "run_command", args: { CommandLine: "nc check nc/demos/showcase.n" } }).decision, "deny");

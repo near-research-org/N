@@ -2,7 +2,7 @@
   "n1-mcp-only-guard": {
     "PreToolUse": [
       {
-        "matcher": "edit_file|write_file|run_command",
+        "matcher": "edit_file|write_file|delete_file|run_command",
         "hooks": [
           {
             "type": "command",

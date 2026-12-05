@@ -3,27 +3,48 @@ set -eu
 
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
-find_node() {
-  if command -v node >/dev/null 2>&1; then
-    command -v node
-    return 0
-  fi
-  for candidate in \
-    "$HOME/.local/bin/node" \
-    "/opt/homebrew/opt/node@24/bin/node" \
-    "/opt/homebrew/bin/node" \
-    "/usr/local/bin/node"; do
-    if [ -x "$candidate" ]; then
-      printf '%s\n' "$candidate"
-      return 0
-    fi
+find_repo() (
+  for candidate in "${N_REPO_ROOT:-}" "$script_dir" "$PWD" "${N_DEFAULT_ROOT:-}"; do
+    [ -n "$candidate" ] || continue
+    dir=$(CDPATH= cd -- "$candidate" 2>/dev/null && pwd -P) || continue
+    while [ "$dir" != / ]; do
+      if [ -f "$dir/nc/runtime/n_rt.h" ]; then
+        printf '%s\n' "$dir"
+        exit 0
+      fi
+      dir=${dir%/*}
+      dir=${dir:-/}
+    done
   done
-  return 1
-}
+  exit 1
+)
 
-node_bin=$(find_node) || {
-  printf '%s\n' '{"decision":"allow"}'
+repo_dir=$(find_repo) || {
+  printf '%s\n' '{"decision":"deny","reason":"The native N1 hook could not find the N repository."}'
   exit 0
 }
 
-exec "$node_bin" "$script_dir/enforce-n1-mcp.mjs" "$@"
+source_file="$script_dir/enforce_n1_mcp.n"
+runtime_dir="$repo_dir/nc/runtime"
+compiler="$repo_dir/nc/bin/nc"
+binary="$repo_dir/nc/bin/enforce-n1-mcp"
+
+build_hook() (
+  build_dir=$(mktemp -d "$repo_dir/nc/bin/.n1-hook.XXXXXX") || exit 1
+  trap 'rm -rf -- "$build_dir"' EXIT
+  trap 'exit 1' HUP INT TERM
+  "$compiler" compile "$source_file" -o "$build_dir/hook.c" --rt n_rt.h &&
+    "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I "$runtime_dir" \
+      "$build_dir/hook.c" -o "$build_dir/hook" -lm &&
+    mv -f -- "$build_dir/hook" "$binary"
+)
+
+if [ ! -x "$binary" ] || [ "$source_file" -nt "$binary" ] ||
+   [ "$runtime_dir/n_rt.h" -nt "$binary" ] || [ "$compiler" -nt "$binary" ]; then
+  if ! build_hook </dev/null >&2; then
+    printf '%s\n' '{"decision":"deny","reason":"The native N1 hook could not be built."}'
+    exit 0
+  fi
+fi
+
+exec "$binary" "$@"
