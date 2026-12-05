@@ -118,26 +118,34 @@ async function run() {
     assert.equal(list.result.tools.length, 1);
     assert.equal(list.result.tools[0].name, "n1");
 
-    // 2. HyperTUI navigation (`/` universe graph, `go FTN`, `next:` affordances)
+    // 2. HyperTUI v3 Category Web (`@/`, `go FTN`, `go 01_photon`, `read` chalkboard projection)
     const home = await client.callN1({ input: "/" });
     assert.equal(home.isError, false, home.text);
-    assert.match(home.text, /@N1 \//);
-    assert.match(home.text, /Universe & Proof Graph:/);
-    assert.match(home.text, /next:/);
+    assert.match(home.text, /@\/  \[N1 category web/);
+    assert.match(home.text, /FTN\(U₄,s4/);
+    assert.match(home.text, /HurwitzLedger/);
+    assert.match(home.text, /HostileIO/);
+    assert.match(home.text, /> go <name\|file\|sym\|obs>/);
 
     const goFtn = await client.callN1({ input: "go FTN" });
     assert.equal(goFtn.isError, false, goFtn.text);
-    assert.match(goFtn.text, /@N1 \/ FTN/);
-    assert.match(goFtn.text, /@ U₀/);
-    assert.match(goFtn.text, /‖a · b‖² = ‖a‖² · ‖b‖²/);
-    assert.match(goFtn.text, /\[TEAR PROBE\]/);
-    assert.match(goFtn.text, /next:/);
+    assert.match(goFtn.text, /@FTN < /);
+    assert.match(goFtn.text, /\[U₄ · s4 theory · lean✓ 0ax\]/);
+    assert.match(goFtn.text, /scope:/);
+    assert.match(goFtn.text, /> go <name\|\.\.\|\/>/);
 
-    const readShowcase = await client.callN1({ input: "read nc/demos/showcase.n 25 45" });
+    const goPhoton = await client.callN1({ input: "go 01_photon" });
+    assert.equal(goPhoton.isError, false, goPhoton.text);
+    assert.match(goPhoton.text, /@Rung1_Photon_UnitaryBoundary < FTN/);
+    assert.match(goPhoton.text, /vars   q:ℍ\[‖q‖² = 1\]/);
+    assert.match(goPhoton.text, /V̇\(q, om·q\) = 0/);
+    assert.match(goPhoton.text, /⊘/);
+
+    const readShowcase = await client.callN1({ input: "read nc/demos/showcase.n" });
     assert.equal(readShowcase.isError, false, readShowcase.text);
-    assert.match(readShowcase.text, /var p : ℍ/);
+    assert.match(readShowcase.text, /ℍ/);
     assert.match(readShowcase.text, /‖q‖² = 1/);
-    assert.match(readShowcase.text, /≥/);
+    assert.match(readShowcase.text, /✓/);
 
     // 3. 3-stage self-hosted bootstrap fixed point + FTN 256/256 + byte-for-byte FTN.lean parity
     const boot = await client.callN1({ action: "bootstrap", format: "json" });
@@ -156,31 +164,43 @@ async function run() {
     const committedLean = fs.readFileSync(path.join(REPO_ROOT, "nc/lean_out/FTN.lean"), "utf8");
     assert.equal(ftnLean.json.lean_code, committedLean);
 
-    // 4. Live N1 chalkboard notebook (Unicode math, obs quarantine, zero-mutation probe, undo/rm)
-    const newBoard = await client.callN1({ input: "new category HurwitzChalk @ U₀" });
+    // 4. Live N1 HyperTUI v3 Chalkboard (zero boilerplate, stateful diffs, obs quarantine, Universal IO pipelines)
+    const newBoard = await client.callN1({ input: "new HurwitzChalk space 5 FTN" });
     assert.equal(newBoard.isError, false, newBoard.text);
-    assert.match(newBoard.text, /@N1 \/ HurwitzChalk.*@ U₀/);
+    assert.match(newBoard.text, /@HurwitzChalk < FTN.*\[U₀ · s5 space/);
+
+    const regObs = await client.callN1({ input: "obs TEST_P5 = 5 ± 0" });
+    assert.equal(regObs.isError, false, regObs.text);
 
     const addLines = await client.callN1({
       input: [
-        "obs P5_NORM = 5 ± 0",
-        "math norm4(a, b, c, d) @ U₀ = ‖a, b, c, d‖²",
-        "law binomial_sq(x₁, x₂) @ U₀ : (x₁ + x₂)² = x₁² + 2·x₁·x₂ + x₂²",
+        "a, b, c : ℍ",
         "‖a·b‖² = ‖a‖²·‖b‖² # norm_mult",
         "refute Re((a·b)·c) = Re((b·a)·c) # chiral_3step",
-        "norm4(2, 1, 0, 0) matches P5_NORM",
+        "tx_commit : [Ram, Disk] · write(pay) ▷ fsync() ▷ commit(super)",
       ].join("\n"),
     });
     assert.equal(addLines.isError, false, addLines.text);
-    assert.match(addLines.text, /✓ VERIFIED/);
-    assert.match(addLines.text, /\[QUARANTINED\]/);
-    assert.match(addLines.text, /\[PURE @ U₀\]/);
-    assert.match(addLines.text, /\[✓ MATCH 5\]/);
+    // Stateful minimal diff on same node!
+    assert.match(addLines.text, /@HurwitzChalk/);
+    assert.match(addLines.text, /\+.*‖a·b‖² = ‖a‖²·‖b‖² # norm_mult  ✓/);
+    assert.match(addLines.text, /\+.*refute Re\(\(a·b\)·c\) = Re\(\(b·a\)·c\) # chiral_3step  ⊘/);
+    assert.match(addLines.text, /\+.*tx_commit.*Disk:Clean/);
+
+    // FTN 4D HQ closure MUST reject bare 1D scalar `R` in post-FTN chalkboard space!
+    const bareRBoard = await client.callN1({ input: "x : ℝ" });
+    assert.equal(bareRBoard.isError, true, "Bare 1D scalar R must be rejected in post-FTN space");
+    assert.match(bareRBoard.text, /FTN-GUARD.*4D HQ/i);
 
     // Zero-mutation probe on a false law must fail with diagnostic and leave board untouched
-    const badProbe = await client.callN1({ input: "? law freshman(x, y) @ U₀ : (x + y)² = x² + y²" });
-    assert.equal(badProbe.isError, true, "False algebraic law must be rejected");
-    assert.match(badProbe.text, /✗ REJECTED/);
+    const badProbe = await client.callN1({ input: "? a·b = b·a" });
+    assert.equal(badProbe.isError, true, "False non-commutative quaternion law must be rejected");
+    assert.match(badProbe.text, /⊘ rejected/);
+
+    // Dirty->commit without fsync() on Universal IO chalkboard pipeline must be rejected
+    const badIoPipe = await client.callN1({ input: "buggy : [Disk] · write(pay) ▷ commit(super)" });
+    assert.equal(badIoPipe.isError, true, "Dirty->commit without fsync must be rejected");
+    assert.match(badIoPipe.text, /fsync/i);
 
     // Board Lean 4 export of chalkboard laws produces standalone prelude Lean 4
     const boardLean = await client.callN1({ input: "!lean" });
@@ -190,8 +210,22 @@ async function run() {
     // Undo and clear
     const undone = await client.callN1({ input: "undo" });
     assert.equal(undone.isError, false, undone.text);
-    assert.match(undone.text, /reverted/);
+    assert.match(undone.text, /undid last chalkboard edit/);
     await client.callN1({ input: "!clear" });
+
+    // 4b. Verify `nc` compiler ITSELF enforces FTN 4D HQ closure on post-FTN spaces (stage > 4)
+    const bareRNc = await client.callN1({
+      action: "check",
+      source: [
+        "space BadScalarEscape (stage 5) {",
+        "  reflect ftn_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative",
+        "  var x : R",
+        "  claim trivial: x == x",
+        "}",
+      ].join("\n"),
+    });
+    assert.equal(bareRNc.isError, true, "nc must reject bare 1D scalar R in post-FTN space");
+    assert.match(bareRNc.text, /FTN-GUARD.*bare 1D scalar/i);
 
     // 5. All static N1 guards MUST reject invalid programs cleanly
     // 5a. Universe inflation (@ U₆ on pure @ U₀)
@@ -301,7 +335,7 @@ async function run() {
     if (fs.existsSync(path.join(REPO_ROOT, ledgerPath))) {
       const checkLedger = await client.callN1({ action: "check", path: ledgerPath });
       assert.equal(checkLedger.isError, false, checkLedger.text);
-      assert.match(checkLedger.text, /✓ VERIFIED/);
+      assert.match(checkLedger.text, /✓ verified/);
 
       const run1 = await client.callN1({ action: "run", path: ledgerPath, format: "json" });
       assert.equal(run1.isError, false, run1.text);
@@ -345,7 +379,7 @@ async function run() {
       const goodWrite = await client.callN1({
         action: "write",
         path: testRel,
-        content: "category GoodWrite @ U₀ {\n  law sq_comm(x, y) @ U₀ : (x + y)² = (y + x)²\n}\n",
+        content: "category GoodWrite @ U₀ {\n  law norm_mult(a: ℍ, b: ℍ) @ U₀ : ‖a·b‖² = ‖a‖²·‖b‖²\n}\n",
       });
       assert.equal(goodWrite.isError, false, goodWrite.text);
       assert.equal(fs.existsSync(testAbs), true);

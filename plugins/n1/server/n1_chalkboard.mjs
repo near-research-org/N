@@ -474,7 +474,7 @@ export function parseN1Document(src) {
       const params = m[3]
         ? m[3].split(",").map((p) => {
             const [pn, pt] = p.split(":").map((s) => s.trim());
-            return { name: normalizeSubscripts(pn), type: pt ? normalizeMathExpr(pt) : "R" };
+            return { name: normalizeSubscripts(pn), type: pt ? normalizeMathExpr(pt) : "HQ" };
           }).filter((p) => p.name)
         : [];
       const u = m[4] !== undefined ? parseInt(normalizeSubscripts(m[4]), 10) : 0;
@@ -778,6 +778,17 @@ export function runN1StaticGuards(doc) {
   const regionMap = new Map(doc.regions.map((r) => [r.name, r]));
   const fnMap = new Map(doc.fns.map((f) => [f.name, f]));
 
+  // 0. FTN 4D HQ category closure: post-FTN spaces (stage > 4) live in 4D HQ / PureHQ
+  if (doc.stage > 4) {
+    for (const v of doc.vars) {
+      if (v.type === "R" || v.type === "R_nonneg") {
+        errors.push(
+          `FTN-GUARD (line ${v.line}): bare 1D scalar '${v.name} : ${v.type}' leaves FTN's 4D HQ category (use HQ / PureHQ and extract scalars via re(q) or norm_sq(q))`
+        );
+      }
+    }
+  }
+
   // 1. Lowest-universe enforcement (rejects universe inflation on pure U₀ categories/decls)
   const needsHigherUniverse = doc.kind === "theory" || doc.reflects.length > 0;
   if (doc.universeExplicit && doc.universe > 0 && !needsHigherUniverse) {
@@ -1039,13 +1050,33 @@ export function lowerN1ToCanonicalNc(doc) {
   const renameMap = new Map();
   for (const m of doc.maths) {
     if (NC_BUILTINS.has(m.name)) {
-      renameMap.set(m.name, `__n1_${m.name}`);
+      renameMap.set(m.name, { to: `__n1_${m.name}`, arity: m.params.length });
     }
   }
   const applyRenames = (expr) => {
     let out = expr;
-    for (const [from, to] of renameMap.entries()) {
-      out = out.replace(new RegExp(`\\b${from}\\s*\\(`, "g"), `${to}(`);
+    for (const [from, info] of renameMap.entries()) {
+      const re = new RegExp(`\\b${from}\\s*\\(`, "g");
+      let res = "";
+      let last = 0;
+      let match;
+      while ((match = re.exec(out)) !== null) {
+        const openIdx = match.index + match[0].length - 1;
+        let depth = 0, commas = 0, closeIdx = -1;
+        for (let i = openIdx; i < out.length; i++) {
+          if (out[i] === "(") depth++;
+          else if (out[i] === ")") { depth--; if (depth === 0) { closeIdx = i; break; } }
+          else if (out[i] === "," && depth === 1) commas++;
+        }
+        const inner = closeIdx !== -1 ? out.slice(openIdx + 1, closeIdx).trim() : "";
+        const callArity = inner ? commas + 1 : 0;
+        if (callArity === info.arity) {
+          res += out.slice(last, match.index) + `${info.to}(`;
+          last = openIdx + 1;
+        }
+      }
+      res += out.slice(last);
+      out = res;
     }
     return out;
   };
@@ -1055,7 +1086,7 @@ export function lowerN1ToCanonicalNc(doc) {
     lines.push(`use "${u.path}"`);
   }
   for (const m of doc.maths) {
-    const lname = renameMap.get(m.name) || m.name;
+    const lname = renameMap.get(m.name)?.to || m.name;
     const lbody = applyRenames(m.body);
     if (m.params.length === 0) {
       lines.push(`def ${lname} = ${lbody}`);
@@ -1114,7 +1145,7 @@ export function lowerN1ToCanonicalNc(doc) {
     const usesHq = /\b(?:norm_sq|re|im|qx|qy|qz|conj|comm|plaquette|compass|compass_eig|compass_gap|spin_act|dot3|dot4|lyapunov_dV)\s*\(/.test(l.expr);
     for (const id of ids) {
       if (!knownSymbols.has(id) && !/^\d/.test(id)) {
-        const inferredType = usesHq ? "HQ" : "R";
+        const inferredType = "HQ";
         knownSymbols.add(id);
         declaredVars.set(id, inferredType);
         lines.push(`  var ${id} : ${inferredType}`);

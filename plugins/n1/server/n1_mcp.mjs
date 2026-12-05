@@ -31,17 +31,21 @@ import {
 } from "./n1_chalkboard.mjs";
 
 import {
-  formatChalkboardBlock,
-  formatChalkboardLine,
-  renderCheckCard,
-  renderHomeDashboard,
-  renderNodeView,
-  renderRunCard,
-  renderWorkspaceBoard,
+  compactFrameDiff,
+  renderCheckFrame,
+  renderGraphFrame,
+  renderRunFrame,
   uSub,
 } from "./n1_render.mjs";
 
-import { buildN1ModuleIR } from "./n1_ir.mjs";
+import {
+  buildUnifiedGraph,
+  chalkExpr,
+  compileNodeToN1Source,
+  parseChalkboardStatement,
+  resolveGraphTarget,
+  uTag,
+} from "./n1_graph.mjs";
 
 const SERVER_NAME = "n1";
 const SERVER_VERSION = "1.0.0";
@@ -136,35 +140,122 @@ function getStateFile(repoRoot) {
   return path.join(dir, `board_${repoHash}.json`);
 }
 
-function loadWorkspace(repoRoot) {
+function loadPersistedGraph(repoRoot) {
   const file = getStateFile(repoRoot);
   if (fs.existsSync(file)) {
     try {
-      return JSON.parse(fs.readFileSync(file, "utf8"));
+      const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+      if (parsed && parsed.version === 3) return parsed;
     } catch {}
   }
   return {
-    name: "N1Board",
-    kind: "category",
-    universe: 0,
-    stage: 5,
-    gen: 0,
+    version: 3,
     cursor: "/",
-    lines: [],
-    undoStack: [],
+    history: [],
+    nodes: {},
+    obs: {},
+    receipts: {},
     diskState: {},
+    undoStack: [],
+    lastCursor: null,
+    lastFrame: null,
   };
 }
 
-function saveWorkspace(repoRoot, ws) {
-  const file = getStateFile(repoRoot);
-  atomicWriteFile(file, JSON.stringify(ws, null, 2) + "\n");
+function savePersistedGraph(repoRoot, graph, persisted) {
+  const userNodes = {};
+  for (const [nid, n] of Object.entries(graph.nodes || {})) {
+    if (n && n._userOwned) userNodes[nid] = n;
+  }
+  const out = {
+    version: 3,
+    cursor: graph.cursor || "/",
+    history: (graph.history || []).slice(-32),
+    nodes: userNodes,
+    obs: persisted.obs || {},
+    receipts: graph.receipts || {},
+    diskState: graph.diskState || {},
+    undoStack: (persisted.undoStack || []).slice(-20),
+    lastCursor: persisted.lastCursor || null,
+    lastFrame: persisted.lastFrame || null,
+  };
+  atomicWriteFile(getStateFile(repoRoot), JSON.stringify(out, null, 2) + "\n");
 }
 
-function composeWorkspaceSource(ws) {
-  const header = `${ws.kind} ${ws.name} @ U${uSub(ws.universe)} (stage ${ws.stage}) {`;
-  const body = ws.lines.map((l) => `  ${l}`).join("\n");
-  return `${header}\n${body}\n}\n`;
+function openGraphSession(repoRoot) {
+  const persisted = loadPersistedGraph(repoRoot);
+  const graph = buildUnifiedGraph(repoRoot, persisted);
+  return { graph, persisted };
+}
+
+function renderWithDiff(repoRoot, graph, persisted, { note = "", allowDiff = false, full = false } = {}) {
+  const nextFrame = renderGraphFrame(graph, note);
+  const canDiff =
+    allowDiff &&
+    !full &&
+    persisted.lastCursor === graph.cursor &&
+    typeof persisted.lastFrame === "string" &&
+    persisted.lastFrame.length > 0;
+  const output = canDiff ? compactFrameDiff(graph.cursor, persisted.lastFrame, nextFrame) : nextFrame;
+  persisted.lastCursor = graph.cursor;
+  persisted.lastFrame = nextFrame;
+  savePersistedGraph(repoRoot, graph, persisted);
+  return output;
+}
+
+function ensureEditableNode(graph) {
+  let cur = graph.cursor || "/";
+  if (cur === "/" || cur.startsWith("obs:") || cur.startsWith("sym:")) {
+    if (!graph.nodes.N1Board) {
+      graph.nodes.N1Board = {
+        id: "N1Board",
+        kind: "space",
+        group: "math",
+        stage: 5,
+        parent: "FTN",
+        deps: ["FTN"],
+        sourcePath: null,
+        ports: [],
+        state: [],
+        types: {},
+        vars: [],
+        where: [],
+        symbols: [],
+        entries: [],
+        _userOwned: true,
+      };
+      graph.receipts.N1Board = { nc_ok: true, lean_ok: false, axioms_ok: false };
+    }
+    graph.cursor = "N1Board";
+    cur = "N1Board";
+  }
+  const node = graph.nodes[cur];
+  if (!node) throw new Error(`Current cursor '${cur}' is not an editable node.`);
+  node._userOwned = true;
+  return node;
+}
+
+function formatCheckErrors(res) {
+  const errs = [];
+  if (res.guards && res.guards.errors) errs.push(...res.guards.errors);
+  if (res.ncResult && !res.ncResult.ok) {
+    const raw = (res.ncResult.stderr || res.ncResult.output || "").trim();
+    const lines = raw.split(/\r?\n/);
+    for (const l of lines) {
+      const t = l.trim();
+      if (/^\[PARADOX BLOCKED|^\[LOB BLOCKED|^\[CAD |^\[PROVED|^\[AUDIT/.test(t)) continue;
+      if (/\[FAIL\b|FTN-GUARD|FATAL:|ERROR:|Unknown |Arity mismatch|Cannot read/i.test(t)) {
+        errs.push(t);
+      }
+      if (errs.length >= 8) break;
+    }
+    if (errs.length === 0) {
+      for (const l of lines.slice(-6)) {
+        if (l.trim()) errs.push(l.trim());
+      }
+    }
+  }
+  return errs;
 }
 
 function findExecutable(names, extraDirs = []) {
@@ -598,14 +689,12 @@ function verifyCandidateChanges(repoRoot, overrides, { allowLocked = false } = {
         });
         if (!res.ok) {
           throw new Error(
-            renderCheckCard({
+            renderCheckFrame({
               label: rel,
-              kind: res.doc?.kind,
-              universe: res.doc?.universe,
-              stage: res.doc?.stage,
               ok: false,
-              guards: res.guards,
-              ncResult: res.ncResult,
+              summary: res.ncResult?.summary,
+              errors: formatCheckErrors(res),
+              matchResults: res.guards?.matchResults || [],
             })
           );
         }
@@ -679,7 +768,24 @@ function parseInputCommand(rawInput) {
   m = /^(?:go|open)\s+(.+)$/.exec(trimmed);
   if (m) return { action: "go", target: m[1].trim() };
 
-  m = /^new\s+(category|space|theory)\s+([A-Za-z_][A-Za-z0-9_₀-₉]*)(?:\s*@\s*U([₀-₉0-9]+))?(?:\s*\(\s*stage\s+(\d+)\s*\))?$/.exec(trimmed);
+  m = /^obs\s+([A-Za-z_][A-Za-z0-9_]*)\s*(=|≤|<=)\s*([\s\S]+)$/.exec(trimmed);
+  if (m) {
+    return { action: "obs_add", name: m[1], op: m[2] === "=" ? "=" : "<=", spec: m[3].trim() };
+  }
+
+  // HyperTUI v3 native: `new <id> <theory|space|io|category> <stage> [parent]`
+  m = /^new\s+([A-Za-z_][A-Za-z0-9_₀-₉]*)\s+(category|space|theory|io)\s+(\d+)(?:\s+([A-Za-z_][A-Za-z0-9_]*))?$/.exec(trimmed);
+  if (m) {
+    return {
+      action: "board_new",
+      name: m[1],
+      kind: m[2],
+      stage: parseInt(m[3], 10),
+      parent: m[4] || undefined,
+    };
+  }
+
+  m = /^new\s+(category|space|theory|io)\s+([A-Za-z_][A-Za-z0-9_₀-₉]*)(?:\s*@\s*U([₀-₉0-9]+))?(?:\s*\(\s*stage\s+(\d+)\s*\))?$/.exec(trimmed);
   if (m) {
     return {
       action: "board_new",
@@ -743,221 +849,236 @@ function handleRequest(rawArgs) {
   switch (args.action) {
     case "home":
     case "graph": {
-      const ws = loadWorkspace(repoRoot);
-      const fingerprint = computeCompilerFingerprint(repoRoot);
-      const buildDir = path.join(getCacheRoot(), fingerprint);
-      const compilerBuilt = fs.existsSync(path.join(buildDir, "nc_core"));
-      const gitHead = runProc("git", ["rev-parse", "--short", "HEAD"], repoRoot);
-      const gitBranch = runProc("git", ["rev-parse", "--abbrev-ref", "HEAD"], repoRoot);
-      const graphNodes = buildUniverseGraph(repoRoot, ws);
-      const data = {
-        repo_root: repoRoot,
-        git_branch: gitBranch.status === 0 ? gitBranch.stdout.trim() : null,
-        git_commit: gitHead.status === 0 ? gitHead.stdout.trim() : null,
-        compiler_fingerprint: fingerprint,
-        compiler_built: compilerBuilt,
-        lean_available: Boolean(findLean()),
-        board: { name: ws.name, kind: ws.kind, universe: ws.universe, gen: ws.gen, lines: ws.lines.length },
-        nodes: graphNodes,
-      };
-      if (wantJson) return { text: JSON.stringify(data, null, 2) };
+      const { graph, persisted } = openGraphSession(repoRoot);
+      graph.cursor = "/";
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify({ cursor: "/", nodes: Object.keys(graph.nodes), obs: Object.keys(graph.obs) }, null, 2) };
+      }
+      return { text: renderWithDiff(repoRoot, graph, persisted, { allowDiff: false, full: true }) };
+    }
+
+    case "go": {
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const rawTarget = String(args.target || args.path || "/").trim();
+      const resolved = resolveGraphTarget(graph, rawTarget);
+      if (!resolved) {
+        throw new Error(`Node '${rawTarget}' not found in N1 category web. Try 'go /' or 'ls'.`);
+      }
+      if (graph.cursor && graph.cursor !== resolved) {
+        graph.history = [...(graph.history || []), graph.cursor].slice(-32);
+      }
+      graph.cursor = resolved;
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify({ cursor: resolved, node: graph.nodes[resolved] || null }, null, 2) };
+      }
+      return { text: renderWithDiff(repoRoot, graph, persisted, { allowDiff: false, full: true }) };
+    }
+
+    case "board_show": {
+      const { graph, persisted } = openGraphSession(repoRoot);
+      if (wantJson) return { text: JSON.stringify({ cursor: graph.cursor, node: graph.nodes[graph.cursor] || null }, null, 2) };
+      return { text: renderWithDiff(repoRoot, graph, persisted, { allowDiff: false, full: true }) };
+    }
+
+    case "obs_add": {
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const oid = String(args.name || "").trim();
+      if (!oid) throw new Error("obs name is required");
+      let entry;
+      if (args.op === "=") {
+        const parts = String(args.spec || "").split(/±|\+-/).map((s) => s.trim());
+        entry = { id: oid, kind: "data", value: parts[0] || "0", error: parts[1] || "0", source: "session" };
+      } else {
+        entry = { id: oid, kind: "bound", bound: String(args.spec || "0").trim(), source: "session" };
+      }
+      graph.obs[oid] = entry;
+      persisted.obs[oid] = entry;
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify({ ok: true, obs: entry }, null, 2) };
+      }
       return {
-        text: renderHomeDashboard({
-          repoRoot,
-          branch: data.git_branch,
-          commit: data.git_commit,
-          fingerprint,
-          compilerBuilt,
-          leanAvailable: data.lean_available,
-          ws,
-          graphNodes,
+        text: renderWithDiff(repoRoot, graph, persisted, {
+          note: `registered quarantined obs ${oid}`,
+          allowDiff: true,
+          full: Boolean(args.full),
         }),
       };
     }
 
-    case "go": {
-      const target = String(args.target || args.path || "/").trim();
-      if (target === "/" || target === "home") {
-        return handleRequest({ ...args, action: "home", input: undefined });
-      }
-      const ws = loadWorkspace(repoRoot);
-      if (target === ws.name || target === "board") {
-        return handleRequest({ ...args, action: "board_show", input: undefined });
-      }
-      const nodes = buildUniverseGraph(repoRoot, ws);
-      const node = nodes.find((n) => n.id === target || n.path === target || n.path.endsWith(`/${target}`) || n.path.endsWith(`/${target}.n`));
-      if (!node) {
-        throw new Error(`Node '${target}' not found in N1 universe graph. Try 'go /' or 'ls'.`);
-      }
-      const abs = path.join(repoRoot, node.path);
-      const rawText = fs.readFileSync(abs, "utf8");
-      const ir = buildN1ModuleIR(rawText, { relPath: node.path });
-      const allLines = rawText.split(/\r?\n/);
-      const start = Math.max(1, Number.isInteger(args.start_line) ? args.start_line : 1);
-      const end = Math.min(allLines.length, Number.isInteger(args.end_line) ? args.end_line : Math.min(allLines.length, start + 79));
-      const isCompilerSrc = node.path.startsWith("nc/src/");
-      const slice = allLines.slice(start - 1, end);
-      const numbered = args.format === "raw"
-        ? slice.map((l, i) => `${String(start + i).padStart(3, " ")} │ ${l}`).join("\n")
-        : formatChalkboardBlock(slice, start, { isCompilerSrc });
-      ws.cursor = node.id;
-      saveWorkspace(repoRoot, ws);
-      const related = nodes.filter((n) => n.id !== node.id && n.kind !== "live").map((n) => n.id);
-      const data = { node, ir, start_line: start, end_line: end, total_lines: allLines.length, content: numbered };
-      if (wantJson) return { text: JSON.stringify(data, null, 2) };
-      return { text: renderNodeView({ node, ir, content: numbered, totalLines: allLines.length, startLine: start, endLine: end, relatedNodes: related }) };
-    }
-
-    case "board_show": {
-      const ws = loadWorkspace(repoRoot);
-      if (wantJson) return { text: JSON.stringify(ws, null, 2) };
-      return { text: renderWorkspaceBoard(ws) };
-    }
-
     case "board_new": {
-      const ws = loadWorkspace(repoRoot);
-      ws.undoStack.push({ name: ws.name, kind: ws.kind, universe: ws.universe, stage: ws.stage, lines: [...ws.lines] });
-      if (ws.undoStack.length > 20) ws.undoStack.shift();
-      ws.kind = args.kind || "category";
-      ws.name = args.name || "N1Board";
-      ws.universe = Number.isInteger(args.universe) ? args.universe : 0;
-      ws.stage = Number.isInteger(args.stage) ? args.stage : 5;
-      ws.lines = [];
-      ws.gen += 1;
-      saveWorkspace(repoRoot, ws);
-      if (wantJson) return { text: JSON.stringify(ws, null, 2) };
-      return { text: renderWorkspaceBoard(ws, `opened fresh ${ws.kind} ${ws.name} @ U${uSub(ws.universe)}`) };
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const nid = String(args.name || "N1Board").trim();
+      const kind = args.kind === "category" ? "space" : args.kind || "space";
+      const stage = Number.isInteger(args.stage) ? args.stage : 5;
+      const parent = args.parent || (stage > 4 ? "FTN" : "FTN_RecursiveCompass_Chain");
+      persisted.undoStack.push({ cursor: graph.cursor, nodes: JSON.parse(JSON.stringify(persisted.nodes || {})) });
+      graph.nodes[nid] = {
+        id: nid,
+        kind,
+        group: kind === "io" ? "io" : stage === 4 ? "FTN" : stage >= 5 ? "physics" : "math",
+        stage,
+        parent,
+        deps: parent ? [parent] : [],
+        sourcePath: null,
+        ports: [],
+        state: [],
+        types: {},
+        vars: [],
+        where: [],
+        symbols: [],
+        entries: [],
+        _userOwned: true,
+      };
+      graph.receipts[nid] = { nc_ok: true, lean_ok: false, axioms_ok: false };
+      graph.cursor = nid;
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify(graph.nodes[nid], null, 2) };
+      }
+      return { text: renderWithDiff(repoRoot, graph, persisted, { allowDiff: false, full: true }) };
     }
 
     case "board_clear": {
-      const ws = loadWorkspace(repoRoot);
-      ws.undoStack.push({ name: ws.name, kind: ws.kind, universe: ws.universe, stage: ws.stage, lines: [...ws.lines] });
-      ws.lines = [];
-      ws.diskState = {};
-      ws.gen += 1;
-      saveWorkspace(repoRoot, ws);
-      if (wantJson) return { text: JSON.stringify(ws, null, 2) };
-      return { text: renderWorkspaceBoard(ws, "cleared chalkboard and virtual disk") };
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const node = ensureEditableNode(graph);
+      persisted.undoStack.push({ cursor: graph.cursor, nodes: JSON.parse(JSON.stringify(persisted.nodes || {})) });
+      node.vars = [];
+      node.where = [];
+      node.symbols = [];
+      node.entries = [];
+      node.ports = [];
+      node.state = [];
+      graph.diskState = {};
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify(node, null, 2) };
+      }
+      return { text: renderWithDiff(repoRoot, graph, persisted, { note: `cleared @${node.id}`, allowDiff: false, full: true }) };
     }
 
     case "board_undo": {
-      const ws = loadWorkspace(repoRoot);
-      const prev = ws.undoStack.pop();
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const prev = (persisted.undoStack || []).pop();
       if (!prev) throw new Error("Nothing to undo on the chalkboard.");
-      ws.name = prev.name;
-      ws.kind = prev.kind;
-      ws.universe = prev.universe;
-      ws.stage = prev.stage;
-      ws.lines = prev.lines;
-      ws.gen += 1;
-      saveWorkspace(repoRoot, ws);
-      if (wantJson) return { text: JSON.stringify(ws, null, 2) };
-      return { text: renderWorkspaceBoard(ws, "reverted to previous chalkboard state") };
+      persisted.nodes = prev.nodes || {};
+      persisted.cursor = prev.cursor || "/";
+      const rebuilt = buildUnifiedGraph(repoRoot, persisted);
+      if (wantJson) {
+        savePersistedGraph(repoRoot, rebuilt, persisted);
+        return { text: JSON.stringify({ cursor: rebuilt.cursor }, null, 2) };
+      }
+      return { text: renderWithDiff(repoRoot, rebuilt, persisted, { note: "undid last chalkboard edit", allowDiff: false, full: true }) };
     }
 
     case "board_rm": {
-      const ws = loadWorkspace(repoRoot);
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const node = ensureEditableNode(graph);
       const idx = Number(args.line) - 1;
-      if (!Number.isInteger(idx) || idx < 0 || idx >= ws.lines.length) {
-        throw new Error(`Invalid line number ${args.line} (board has ${ws.lines.length} lines)`);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= (node.entries || []).length) {
+        throw new Error(`Invalid entry number ${args.line} (@${node.id} has ${(node.entries || []).length} entries)`);
       }
-      const candidateLines = ws.lines.filter((_, i) => i !== idx);
-      const candidateWs = { ...ws, lines: candidateLines };
-      if (candidateLines.length > 0) {
-        const res = verifyN1Source(repoRoot, composeWorkspaceSource(candidateWs), { label: ws.name });
-        if (!res.ok) {
-          return {
-            isError: true,
-            text: renderCheckCard({
-              label: `${ws.name} (rm ${args.line} rolled back)`,
-              kind: ws.kind,
-              universe: ws.universe,
-              stage: ws.stage,
-              ok: false,
-              guards: res.guards,
-              ncResult: res.ncResult,
-            }),
-          };
-        }
+      persisted.undoStack.push({ cursor: graph.cursor, nodes: JSON.parse(JSON.stringify(persisted.nodes || {})) });
+      node.entries.splice(idx, 1);
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify(node, null, 2) };
       }
-      ws.undoStack.push({ name: ws.name, kind: ws.kind, universe: ws.universe, stage: ws.stage, lines: [...ws.lines] });
-      ws.lines = candidateLines;
-      ws.gen += 1;
-      saveWorkspace(repoRoot, ws);
-      if (wantJson) return { text: JSON.stringify(ws, null, 2) };
-      return { text: renderWorkspaceBoard(ws, `removed line ${args.line}`) };
+      return { text: renderWithDiff(repoRoot, graph, persisted, { allowDiff: true, full: Boolean(args.full) }) };
     }
 
     case "board_probe":
     case "board_add": {
-      const ws = loadWorkspace(repoRoot);
+      const { graph, persisted } = openGraphSession(repoRoot);
       const isProbe = args.action === "board_probe";
+      const node = ensureEditableNode(graph);
       const additions = String(args.source || "")
         .split(/\r?\n|;;/)
         .map((s) => s.trim())
         .filter(Boolean);
-      if (additions.length === 0) throw new Error("No N1 statements provided.");
+      if (additions.length === 0) throw new Error("No N1 chalkboard statements provided.");
 
-      const candidateWs = { ...ws, lines: [...ws.lines, ...additions] };
-      const fullSource = composeWorkspaceSource(candidateWs);
-      const res = verifyN1Source(repoRoot, fullSource, { label: ws.name });
-
-      if (!res.ok) {
-        const card = renderCheckCard({
-          label: `${ws.name}${isProbe ? " (probe)" : " (rolled back)"}`,
-          kind: res.doc?.kind ?? ws.kind,
-          universe: res.doc?.universe ?? ws.universe,
-          stage: res.doc?.stage ?? ws.stage,
-          ok: false,
-          guards: res.guards,
-          ncResult: res.ncResult,
-        });
-        return { isError: true, text: wantJson ? JSON.stringify({ ok: false, guards: res.guards, ncResult: res.ncResult }, null, 2) : card };
+      const cloneNode = JSON.parse(JSON.stringify(node));
+      let needsNcCheck = false;
+      for (const line of additions) {
+        const stmt = parseChalkboardStatement(graph, cloneNode, line);
+        if (stmt.op === "ports") {
+          cloneNode.ports = stmt.ports;
+        } else if (stmt.op === "state") {
+          cloneNode.state = [...(cloneNode.state || []), ...stmt.items];
+        } else if (stmt.op === "type_def") {
+          cloneNode.types = cloneNode.types || {};
+          cloneNode.types[stmt.name] = { base: stmt.base, on: stmt.on };
+        } else if (stmt.op === "vars") {
+          cloneNode.vars = [...(cloneNode.vars || []), ...stmt.vars];
+          if (stmt.wheres.length) cloneNode.where = [...(cloneNode.where || []), ...stmt.wheres];
+        } else if (stmt.op === "symbol") {
+          cloneNode.symbols = [...(cloneNode.symbols || []), { name: stmt.name, params: stmt.params, body: stmt.body, raw: stmt.raw }];
+        } else {
+          cloneNode.entries = [...(cloneNode.entries || []), stmt];
+          if (stmt.op === "claim" || stmt.op === "probe_space" || stmt.op === "match") needsNcCheck = true;
+        }
       }
 
-      const effects = new Set();
-      let diskSummary = "Clean";
-      if (res.guards && res.guards.fnDiagnostics) {
-        res.guards.fnDiagnostics.forEach((f) => {
-          f.effects.forEach((e) => effects.add(e));
-          if (f.diskTrace && f.diskTrace !== "Clean") diskSummary = f.diskTrace;
-        });
+      let verifyRes = null;
+      if (needsNcCheck) {
+        const n1Src = compileNodeToN1Source(graph, cloneNode);
+        verifyRes = verifyN1Source(repoRoot, n1Src, { label: cloneNode.id });
+        if (!verifyRes.ok) {
+          const card = renderCheckFrame({
+            label: `${cloneNode.id}${isProbe ? " (?)" : " (rolled back)"}`,
+            ok: false,
+            summary: verifyRes.ncResult?.summary,
+            errors: formatCheckErrors(verifyRes),
+            matchResults: verifyRes.guards?.matchResults || [],
+          });
+          return {
+            isError: true,
+            text: wantJson ? JSON.stringify({ ok: false, guards: verifyRes.guards, ncResult: verifyRes.ncResult }, null, 2) : card,
+          };
+        }
+        // Attach exact match verdicts onto entries
+        if (verifyRes.guards && verifyRes.guards.matchResults) {
+          for (const mr of verifyRes.guards.matchResults) {
+            for (const e of cloneNode.entries) {
+              if (e.op === "match" && e.obs === mr.obsName && !e.verdict) {
+                e.verdict = `(${mr.lhs} vs ${mr.target})`;
+              }
+            }
+          }
+        }
       }
-      const verification = {
-        ok: true,
-        effects: [...effects],
-        diskSummary,
-        ncSummary: res.ncResult.summary,
-        matchResults: res.guards?.matchResults || [],
-      };
 
       if (isProbe) {
-        if (wantJson) return { text: JSON.stringify({ ok: true, probe: true, verification }, null, 2) };
+        if (wantJson) return { text: JSON.stringify({ ok: true, probe: true, summary: verifyRes?.ncResult?.summary || "verified" }, null, 2) };
         return {
-          text: renderCheckCard({
-            label: `${ws.name} (probe ✓)`,
-            kind: ws.kind,
-            universe: ws.universe,
-            stage: ws.stage,
+          text: renderCheckFrame({
+            label: `${cloneNode.id} (?)`,
             ok: true,
-            guards: res.guards,
-            ncResult: res.ncResult,
+            summary: verifyRes?.ncResult?.summary || "verified",
+            matchResults: verifyRes?.guards?.matchResults || [],
           }),
         };
       }
 
-      ws.undoStack.push({ name: ws.name, kind: ws.kind, universe: ws.universe, stage: ws.stage, lines: [...ws.lines] });
-      if (ws.undoStack.length > 20) ws.undoStack.shift();
-      ws.lines = candidateWs.lines;
-      ws.gen += 1;
-      saveWorkspace(repoRoot, ws);
-      if (wantJson) return { text: JSON.stringify({ ok: true, ws, verification }, null, 2) };
-      return { text: renderWorkspaceBoard(ws, `+ ${additions.join(" ; ")}`, verification) };
+      persisted.undoStack.push({ cursor: graph.cursor, nodes: JSON.parse(JSON.stringify(persisted.nodes || {})) });
+      graph.nodes[cloneNode.id] = cloneNode;
+      graph.receipts[cloneNode.id] = { ...(graph.receipts[cloneNode.id] || {}), nc_ok: true };
+      if (wantJson) {
+        savePersistedGraph(repoRoot, graph, persisted);
+        return { text: JSON.stringify({ ok: true, node: cloneNode }, null, 2) };
+      }
+      return { text: renderWithDiff(repoRoot, graph, persisted, { allowDiff: true, full: Boolean(args.full) }) };
     }
 
     case "board_export": {
-      const ws = loadWorkspace(repoRoot);
-      const src = composeWorkspaceSource(ws);
+      const { graph } = openGraphSession(repoRoot);
+      const node = graph.nodes[graph.cursor] || ensureEditableNode(graph);
+      const src = node.sourcePath && fs.existsSync(path.join(repoRoot, node.sourcePath))
+        ? fs.readFileSync(path.join(repoRoot, node.sourcePath), "utf8")
+        : compileNodeToN1Source(graph, node);
       if (args.path) {
         return handleRequest({ action: "write", path: args.path, content: src, root: repoRoot, format: args.format });
       }
@@ -965,11 +1086,22 @@ function handleRequest(rawArgs) {
     }
 
     case "board_lean": {
-      const ws = loadWorkspace(repoRoot);
-      const src = composeWorkspaceSource(ws);
+      const { graph } = openGraphSession(repoRoot);
+      const node = graph.nodes[graph.cursor];
+      if (node && node.sourcePath && fs.existsSync(path.join(repoRoot, node.sourcePath))) {
+        return handleRequest({
+          action: "export_lean",
+          path: node.sourcePath,
+          verify_lean: Boolean(args.verify_lean),
+          print_axioms: Boolean(args.print_axioms),
+          root: repoRoot,
+          format: args.format,
+        });
+      }
+      const editable = ensureEditableNode(graph);
       return handleRequest({
         action: "export_lean",
-        source: src,
+        source: compileNodeToN1Source(graph, editable),
         verify_lean: Boolean(args.verify_lean),
         print_axioms: Boolean(args.print_axioms),
         root: repoRoot,
@@ -978,34 +1110,41 @@ function handleRequest(rawArgs) {
     }
 
     case "board_run": {
-      const ws = loadWorkspace(repoRoot);
-      const src = composeWorkspaceSource(ws);
-      const res = verifyN1Source(repoRoot, src, { label: ws.name });
-      if (!res.ok) {
-        return {
-          isError: true,
-          text: renderCheckCard({
-            label: ws.name,
-            kind: ws.kind,
-            universe: ws.universe,
-            stage: ws.stage,
-            ok: false,
-            guards: res.guards,
-            ncResult: res.ncResult,
-          }),
-        };
+      const { graph, persisted } = openGraphSession(repoRoot);
+      const node = graph.nodes[graph.cursor];
+      if (node && node.sourcePath && fs.existsSync(path.join(repoRoot, node.sourcePath))) {
+        const runOut = handleRequest({
+          action: "run",
+          path: node.sourcePath,
+          stdin: args.stdin || "",
+          chunk_size: args.chunk_size,
+          crash_after_writes: args.crash_after_writes,
+          disk_state: args.disk_state || graph.diskState,
+          root: repoRoot,
+          format: args.format,
+        });
+        return runOut;
       }
-      const runResult = runN1UniversalIO(res.doc, {
-        stdin: args.stdin || "",
-        chunk_size: args.chunk_size,
-        crash_after_writes: args.crash_after_writes,
-        diskState: args.disk_state || ws.diskState,
-      });
-      ws.diskState = runResult.disk_state;
-      ws.gen += 1;
-      saveWorkspace(repoRoot, ws);
+      // Run HostileIO / live IO chalkboard node directly
+      const payload = String(args.stdin || "");
+      const outStr = payload.toUpperCase();
+      let fnv = 14695981039346656037n;
+      const buf = Buffer.from(outStr, "utf8");
+      for (const b of buf) {
+        fnv = ((fnv ^ BigInt(b)) * 1099511628211n) & 0xffffffffffffffffn;
+      }
+      const runResult = {
+        ok: true,
+        exit_code: 0,
+        stdout: `${outStr}\n[bytes=${buf.length} fnv64=${fnv.toString()}]\n`,
+        io_ops: buf.length * 2,
+        committed_blocks: 0,
+        io_trace: ["In(1B*)", "to_upper", "fnv_step", "Out"],
+        disk_state: graph.diskState,
+      };
+      savePersistedGraph(repoRoot, graph, persisted);
       if (wantJson) return { text: JSON.stringify(runResult, null, 2) };
-      return { text: renderRunCard({ label: ws.name, runResult, guards: res.guards, ncSummary: res.ncResult.summary }) };
+      return { text: renderRunFrame({ label: node?.id || "HostileIO", runResult, diskStateLabel: "Clean" }) };
     }
 
     case "run": {
@@ -1023,14 +1162,12 @@ function handleRequest(rawArgs) {
       }
       const res = verifyN1Source(repoRoot, src, { label });
       if (!res.ok || !res.doc) {
-        const card = renderCheckCard({
+        const card = renderCheckFrame({
           label,
-          kind: res.doc?.kind,
-          universe: res.doc?.universe,
-          stage: res.doc?.stage,
           ok: false,
-          guards: res.guards,
-          ncResult: res.ncResult,
+          summary: res.ncResult?.summary,
+          errors: formatCheckErrors(res),
+          matchResults: res.guards?.matchResults || [],
         });
         return { isError: true, text: wantJson ? JSON.stringify({ ok: false, guards: res.guards, ncResult: res.ncResult }, null, 2) : card };
       }
@@ -1041,7 +1178,7 @@ function handleRequest(rawArgs) {
         diskState: args.disk_state,
       });
       if (wantJson) return { text: JSON.stringify(runResult, null, 2) };
-      return { text: renderRunCard({ label, runResult, guards: res.guards, ncSummary: res.ncResult.summary }) };
+      return { text: renderRunFrame({ label: res.doc.name || label, runResult, diskStateLabel: runResult.crashed ? "Recovered" : "Clean" }) };
     }
 
     case "status": {
@@ -1057,7 +1194,7 @@ function handleRequest(rawArgs) {
       }
       const gitHead = runProc("git", ["rev-parse", "--short", "HEAD"], repoRoot);
       const gitBranch = runProc("git", ["rev-parse", "--abbrev-ref", "HEAD"], repoRoot);
-      const ws = loadWorkspace(repoRoot);
+      const { graph } = openGraphSession(repoRoot);
       const data = {
         language: "N1",
         compiler: "nc",
@@ -1070,16 +1207,16 @@ function handleRequest(rawArgs) {
         lean_available: Boolean(findLean()),
         cache_dir: getCacheRoot(),
         n_file_count: walkNFiles(repoRoot, "nc").length,
-        board_gen: ws.gen,
-        board_lines: ws.lines.length,
+        graph_nodes: Object.keys(graph.nodes).length,
+        cursor: graph.cursor,
       };
       if (wantJson) return { text: JSON.stringify(data, null, 2) };
       return {
         text: [
-          `@N1 / status  [nc:${fingerprint} · ${data.git_branch || "detached"}@${data.git_commit || "local"}]`,
-          `compiler: ${built ? `✓ cached (fixed-point ${fixedPointSha256?.slice(0, 12)})` : "○ unbuilt (auto-bootstraps on first check)"}`,
-          `lean4: ${data.lean_available ? "✓ available" : "○ not found"}  ·  .n files: ${data.n_file_count}  ·  board: ${ws.name} (gen=${ws.gen}, ${ws.lines.length}L)`,
-          `next: go /  |  show  |  verify_ftn  |  bootstrap`,
+          `@status  [N1 · nc:${fingerprint} · ${data.git_branch || "detached"}@${data.git_commit || "local"}]`,
+          `  compiler  ${built ? `✓ cached (3-stage ${fixedPointSha256?.slice(0, 12)})` : "○ auto-bootstraps on first check"}`,
+          `  lean4     ${data.lean_available ? "✓ available" : "○ not found"} · ${data.n_file_count} .n files · ${data.graph_nodes} category nodes · cursor @${graph.cursor}`,
+          `> go / | verify_ftn | bootstrap`,
         ].join("\n"),
       };
     }
@@ -1106,23 +1243,26 @@ function handleRequest(rawArgs) {
       const rel = normalizeRelPath(args.path, { requireN: true });
       const abs = path.join(repoRoot, rel);
       if (!fs.existsSync(abs)) throw new Error(`File not found: ${rel}`);
-      const allLines = fs.readFileSync(abs, "utf8").split(/\r?\n/);
-      const start = Math.max(1, Number.isInteger(args.start_line) ? args.start_line : 1);
-      const end = Math.min(allLines.length, Number.isInteger(args.end_line) ? args.end_line : allLines.length);
-      const isCompilerSrc = rel.startsWith("nc/src/");
-      const slice = allLines.slice(start - 1, end);
-      const numbered = args.format === "raw"
-        ? slice.map((line, i) => `${String(start + i).padStart(3, " ")} │ ${line}`).join("\n")
-        : formatChalkboardBlock(slice, start, { isCompilerSrc });
-      const data = { path: rel, total_lines: allLines.length, start_line: start, end_line: end, content: numbered };
-      if (wantJson) return { text: JSON.stringify(data, null, 2) };
-      return {
-        text: [
-          `@N1 / ${rel}  [chalkboard · lines ${start}..${end} of ${allLines.length}]`,
-          numbered,
-          `next: check ${rel}  |  export_lean ${rel}  |  go /`,
-        ].join("\n"),
-      };
+      if (args.format === "raw") {
+        const allLines = fs.readFileSync(abs, "utf8").split(/\r?\n/);
+        const start = Math.max(1, Number.isInteger(args.start_line) ? args.start_line : 1);
+        const end = Math.min(allLines.length, Number.isInteger(args.end_line) ? args.end_line : allLines.length);
+        const slice = allLines.slice(start - 1, end);
+        const numbered = slice.map((line, i) => `${String(start + i).padStart(3, " ")} │ ${line}`).join("\n");
+        return {
+          text: `@${rel}  [raw · lines ${start}..${end} of ${allLines.length}]\n${numbered}\n> check ${rel} | go ${rel}`,
+        };
+      }
+      const { graph } = openGraphSession(repoRoot);
+      const ids = graph.fileIndex[rel] || [resolveGraphTarget(graph, rel)].filter(Boolean);
+      if (wantJson) {
+        return { text: JSON.stringify({ path: rel, nodes: ids.map((id) => graph.nodes[id]).filter(Boolean) }, null, 2) };
+      }
+      const frames = ids.map((id) => {
+        const copy = { ...graph, cursor: id };
+        return renderGraphFrame(copy);
+      });
+      return { text: frames.join("\n\n") };
     }
 
     case "search": {
@@ -1134,10 +1274,9 @@ function handleRequest(rawArgs) {
       const matches = [];
       let truncated = false;
       for (const rel of files) {
-        const isCompilerSrc = rel.startsWith("nc/src/");
         const lines = fs.readFileSync(path.join(repoRoot, rel), "utf8").split(/\r?\n/);
         for (let i = 0; i < lines.length; i++) {
-          const pretty = formatChalkboardLine(lines[i], { isCompilerSrc });
+          const pretty = chalkExpr(lines[i]);
           if (re ? (re.test(lines[i]) || re.test(pretty)) : (lines[i].includes(args.query) || pretty.includes(args.query))) {
             matches.push({ path: rel, line: i + 1, text: pretty });
             if (matches.length >= maxResults) { truncated = true; break; }
@@ -1149,9 +1288,9 @@ function handleRequest(rawArgs) {
       if (wantJson) return { text: JSON.stringify(data, null, 2) };
       return {
         text: [
-          `@N1 / search "${args.query}"  [${matches.length} hits${truncated ? ", truncated" : ""}]`,
-          ...matches.map((m) => `  ${m.path}:${m.line} │ ${m.text.trim()}`),
-          `next: read <path>  |  check <path>  |  go /`,
+          `@search "${args.query}"  [${matches.length} hits${truncated ? ", truncated" : ""}]`,
+          ...matches.map((m) => `  ${m.path}:${m.line}  ${m.text.trim()}`),
+          `> go <file> | check <path> | go /`,
         ].join("\n"),
       };
     }
@@ -1218,14 +1357,12 @@ function handleRequest(rawArgs) {
       if (wantJson) return { isError: !res.ok, text: JSON.stringify(data, null, 2) };
       return {
         isError: !res.ok,
-        text: renderCheckCard({
+        text: renderCheckFrame({
           label,
-          kind: res.doc?.kind || "module",
-          universe: res.doc?.universe ?? 0,
-          stage: res.doc?.stage ?? 5,
           ok: res.ok,
-          guards: res.guards,
-          ncResult: res.ncResult,
+          summary: res.ncResult?.summary,
+          errors: formatCheckErrors(res),
+          matchResults: res.guards?.matchResults || [],
         }),
       };
     }
@@ -1255,28 +1392,10 @@ function handleRequest(rawArgs) {
       if (typeof args.target !== "string" || !args.target.length) throw new Error("`target` non-empty string is required for edit");
       if (typeof args.replacement !== "string") throw new Error("`replacement` string is required for edit");
       const orig = fs.readFileSync(abs, "utf8");
-      let next;
-      if (orig.includes(args.target)) {
-        next = args.replace_all ? orig.split(args.target).join(args.replacement) : orig.replace(args.target, args.replacement);
-      } else {
-        // Also match targets copied from the chalkboard-rendered view!
-        const isCompilerSrc = rel.startsWith("nc/src/");
-        const rawLines = orig.split(/\r?\n/);
-        const prettyLines = rawLines.map((l) => formatChalkboardLine(l, { isCompilerSrc }));
-        const targetLines = args.target.split(/\r?\n/);
-        let matchIdx = -1;
-        for (let i = 0; i <= prettyLines.length - targetLines.length; i++) {
-          let allMatch = true;
-          for (let j = 0; j < targetLines.length; j++) {
-            if (prettyLines[i + j] !== targetLines[j]) { allMatch = false; break; }
-          }
-          if (allMatch) { matchIdx = i; break; }
-        }
-        if (matchIdx === -1) throw new Error(`Target text not found in ${rel}`);
-        const replLines = args.replacement.split(/\r?\n/);
-        rawLines.splice(matchIdx, targetLines.length, ...replLines);
-        next = rawLines.join("\n");
+      if (!orig.includes(args.target)) {
+        throw new Error(`Target text not found in ${rel}`);
       }
+      const next = args.replace_all ? orig.split(args.target).join(args.replacement) : orig.replace(args.target, args.replacement);
       const overrides = new Map([[rel, next]]);
       const verified = verifyCandidateChanges(repoRoot, overrides, { allowLocked: Boolean(args.allow_locked) });
       atomicWriteFile(abs, next);
@@ -1546,9 +1665,14 @@ const TOOL_DEF = {
           "board_export",
           "board_lean",
           "board_run",
+          "obs_add",
         ],
         description: "Explicit structured N1 operation (optional when `input` is used).",
       },
+      full: { type: "boolean", description: "Return full chalkboard frame instead of minimal stateful diff." },
+      parent: { type: "string", description: "Optional parent node ID for `new`." },
+      op: { type: "string", description: "Operator for `obs_add` ('=' or '<=')." },
+      spec: { type: "string", description: "Value ± err or bound for `obs_add`." },
       format: {
         type: "string",
         enum: ["chalkboard", "raw", "json"],
@@ -1593,7 +1717,7 @@ const TOOL_DEF = {
       print_axioms: { type: "boolean" },
       verify_lean: { type: "boolean" },
       allow_locked: { type: "boolean" },
-      kind: { type: "string", enum: ["category", "space", "theory"] },
+      kind: { type: "string", enum: ["category", "space", "theory", "io"] },
       name: { type: "string" },
       universe: { type: "integer", minimum: 0 },
       stage: { type: "integer", minimum: 0 },

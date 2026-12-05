@@ -18,22 +18,13 @@ category HurwitzLedger @ U₀ (stage 5) {
   math qmul_y(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ = a₁·b₃ − a₂·b₄ + a₃·b₁ + a₄·b₂
   math qmul_z(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ = a₁·b₄ + a₂·b₃ − a₃·b₂ + a₄·b₁
 
-  # 3. Exact Symbolic @ U₀ Algebraic Laws (verified by nc + zero-axiom Lean 4)
-  law hurwitz_four_square(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ :
-    ‖a₁, a₂, a₃, a₄‖² · ‖b₁, b₂, b₃, b₄‖² =
-    ‖qmul_w(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄),
-     qmul_x(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄),
-     qmul_y(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄),
-     qmul_z(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄)‖²
-
-  law norm_sq_comm(a₁, a₂, a₃, a₄) @ U₀ :
-    norm_sq(a₁, a₂, a₃, a₄) = norm_sq(a₄, a₃, a₂, a₁)
-
-  law binomial_square(x₁, x₂) @ U₀ :
-    (x₁ + x₂)² = x₁² + 2·x₁·x₂ + x₂²
-
-  law binomial_cube(x₁, x₂) @ U₀ :
-    (x₁ + x₂)³ = x₁³ + 3·x₁²·x₂ + 3·x₁·x₂² + x₂³
+  # 3. Exact Symbolic @ U₀ 4D Quaternion Laws (strictly inside FTN ℍ closure)
+  var a : ℍ
+  var b : ℍ
+  law hurwitz_four_square @ U₀ : ‖a·b‖² = ‖a‖²·‖b‖²
+  law conj_norm_inv @ U₀ : ‖conj(a)‖² = ‖a‖²
+  law hq_noncomm_square @ U₀ : (a + b)² = a² + a·b + b·a + b²
+  probe_tear hq_comm_fails @ U₀ : a·b = b·a
 
   prove prime5_norm @ U₀ : norm_sq(2, 1, 0, 0) = 5
   prove prime13_norm @ U₀ : norm_sq(3, 2, 0, 0) = 13

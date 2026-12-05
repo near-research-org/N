@@ -425,6 +425,13 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
           match (vec_get(items, ii)) {
             SpVar(vname, vtype, on_eqs) => {
               let start_idx = vec_len(var_names);
+              if (ftn_locked && (vtype == "R" || vtype == "R_nonneg")) {
+                sp_guard_ok = false;
+                unexpected_fails = unexpected_fails + 1;
+                if (!quiet) {
+                  print("  [FAIL   | FTN-GUARD] " + sp_name + "." + vname + " : bare 1D scalar '" + vtype + "' leaves FTN 4D HQ closure (declare HQ / PureHQ; extract scalars via re(q) or norm_sq(q))");
+                }
+              }
               if (vtype == "R" || vtype == "R_nonneg") {
                 vec_push(var_names, vname);
                 let pv = poly_var(start_idx);
