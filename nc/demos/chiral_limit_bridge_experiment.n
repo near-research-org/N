@@ -1,0 +1,117 @@
+# ============================================================================
+# Chiral LimitBridge Experiment: Uniform Single-Floor U(0) vs Reflected u -> u+1
+# (`nc/demos/chiral_limit_bridge_experiment.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# Directly tests the two ways to construct a chiral 4D `HQ` `LimitBridge`:
+#
+#   SHAPE 1 — UNIFORM SINGLE-FLOOR BRIDGE (CLOSES STRICTLY IN `U(0)`):
+#     - If ONE fixed 4D `HQ` invariant holds uniformly across ALL scales
+#       (e.g. `FTN` compass gap `3*(||q||^2 - compass_eig(q)) == 4*||Im(q)||^2 >= 0`
+#       and multiplicative norm contraction `||a*b||^2 == ||a||^2 * ||b||^2`),
+#       then `uniform_chiral_bridge_u0` closes ALL finite scales `k : Nat` AND
+#       the continuum limit `inf` STRICTLY inside `U(0)`!
+#     - Infinitely many scales `k = 0, 1, 2, ...` do NOT by themselves force
+#       `U(1)` — a single `Nat`-indexed invariant in a fixed state space stays in `U(0)`!
+#
+#   SHAPE 2 — REFLECTED MULTI-SCALE BRIDGE (PROVABLY FORCES `u -> u + 1`):
+#     - When a single fixed bound degenerates with scale (`probe_saddle` on
+#       `M - (1 + ||q_scale||^2) >= 0`, as in large-`beta` YM or odd-prime
+#       Congruence Wall) AND closing scale `u + 1` must quantify over the
+#       entire space of scale-`u` polarized bounds (`Chu.{u}`),
+#       `probe_paradox renorm_over_chu_cannot_stay_in_u.{u}` PROVES that the
+#       renormalization/reflection step CANNOT live in `U(u)` — it strictly
+#       forces `U(u + 1)` (`lift_renorm_bridge.{u}`)!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Uniform Chiral Invariant vs Scale-Degenerating Bound ---
+space Chiral_LimitBridge_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q       : HQ
+  var q_step  : HQ
+  var q_scale : HQ
+
+  # 1. SHAPE 1 (UNIFORM 4D HQ INVARIANT):
+  #    Holds identically for ALL `q, q_step : HQ` with ZERO scale degradation!
+  claim hq_uniform_compass_gap_sos :
+    3 * (norm_sq(q) - compass_eig(q)) >= 0
+  claim hq_uniform_product_norm_exact :
+    norm_sq(q * q_step) == norm_sq(q) * norm_sq(q_step)
+  claim hq_uniform_chiral_step_sos :
+    3 * (norm_sq(q * q_step) - compass_eig(q * q_step)) >= 0
+
+  # 2. SHAPE 2 (NON-UNIFORM / SCALE-DEGENERATING BOUND):
+  #    Like naive large-beta YM or flat-rank Congruence Wall: any fixed
+  #    threshold `M = 10` is broken as `norm_sq(q_scale)` grows to `inf`!
+  let scale_cost = 1 + norm_sq(q_scale)
+  probe_saddle non_uniform_fixed_threshold_breaks :
+    10 - scale_cost >= 0
+}
+
+# --- STAGE 6 (FIXED `U(0)` vs ALL-UNIVERSE `u -> u + 1`): Exact Test of Both Shapes ---
+theory Chiral_LimitBridge_Shapes (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect hq_gap    from Chiral_LimitBridge_HQ.hq_uniform_compass_gap_sos
+  reflect hq_step   from Chiral_LimitBridge_HQ.hq_uniform_chiral_step_sos
+
+  let inf_pt : Sum(Nat, Unit) = inr(tt);
+
+  # --------------------------------------------------------------------------
+  # SHAPE 1: UNIFORM SINGLE-FLOOR BRIDGE — VERIFIED STRICTLY IN `U(0)`!
+  # Even across infinitely many scales `k = 0, 1, 2, ...` PLUS `inf_pt`,
+  # a single uniform invariant closes the entire continuum strictly in `U(0)`!
+  # --------------------------------------------------------------------------
+  let UniformGap_U0 : U(0) =
+    Pair(cad_prop("Chiral_LimitBridge_HQ.hq_uniform_compass_gap_sos"),
+         cad_prop("Chiral_LimitBridge_HQ.hq_uniform_chiral_step_sos"));
+
+  thm uniform_gap_witness_u0 : UniformGap_U0 =
+    dpair(cad_wit("Chiral_LimitBridge_HQ.hq_uniform_compass_gap_sos"),
+          cad_wit("Chiral_LimitBridge_HQ.hq_uniform_chiral_step_sos"));
+
+  # Continuum family `ScaleProp : Sum(Nat, Unit) -> U(0)` using the SAME fixed `U(0)` invariant:
+  let ScaleProp : Sum(Nat, Unit) -> U(0) =
+    lam(x) => sum_ind(lam(_) => U(0), x, lam(_) => UniformGap_U0, lam(_) => UniformGap_U0);
+
+  # PROVED STRICTLY IN `U(0)`: Closes EVERY finite scale `inl(k)` AND the continuum limit `inf_pt`!
+  thm uniform_chiral_bridge_closes_continuum_u0 :
+    Pi(x : Sum(Nat, Unit)) => ScaleProp(x) =
+    lam(x) => sum_ind(lam(z) => ScaleProp(z), x,
+      lam(_) => uniform_gap_witness_u0,
+      lam(_) => uniform_gap_witness_u0);
+
+  # --------------------------------------------------------------------------
+  # SHAPE 2: REFLECTED MULTI-SCALE BRIDGE — PROVABLY FORCES `u -> u + 1`!
+  # When closing scale `u + 1` must quantify over ALL polarized scale-`u`
+  # bounds `Chu.{u}` (reflecting the entire scale-`u` space as an object),
+  # the step CANNOT live in `U(u)` — it strictly forces `U(u + 1)`!
+  # --------------------------------------------------------------------------
+  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
+  let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
+  let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+
+  # A scale-`(u+1)` renormalization/reflection bridge quantifies over ALL `X : Chu.{u}`:
+  let ReflectedBridge.{u} : U(u + 1) =
+    Pi(X : Chu.{u}) => Chu.{u};
+
+  # PROVED BLOCKED IN `U(u)` FOR ALL `u`: `ReflectedBridge.{u}` CANNOT stay in `U(u)`!
+  probe_paradox renorm_over_chu_cannot_stay_in_u.{u} :
+    U(u) = ReflectedBridge.{u};
+  probe_paradox renorm_pi_cannot_stay_in_u.{u} :
+    U(u) = (Pi(X : Chu.{u}) => Chu.{u});
+
+  # Constructing the reflected step cleanly in `U(u + 1)` via `cperp` / `lift_chu`:
+  thm lift_chu.{u} : Chu.{u} -> Chu.{u + 1} =
+    lam(X) => dpair(Pos.{u}(X), dpair(Neg.{u}(X), Clash.{u}(X)));
+
+  thm reflected_bridge_step.{u} : ReflectedBridge.{u} =
+    lam(X) => dpair(Pos.{u}(X), dpair(Neg.{u}(X), Clash.{u}(X)));
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from Chiral_LimitBridge_Shapes.uniform_chiral_bridge_closes_continuum_u0;
+}
