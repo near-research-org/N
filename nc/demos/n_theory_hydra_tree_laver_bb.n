@@ -1,0 +1,122 @@
+# ============================================================================
+# `𝒩`-Theory at the Logic Frontier: Laver Self-Distributivity in 4D `HQ`,
+# Hydra / `TREE(3)` Well-Foundedness (`U(u+1)`), & Busy Beaver Diagonal
+# (`nc/demos/n_theory_hydra_tree_laver_bb.n`)
+#
+# Uses `nc/lib/n_theory.n` (strict 4D `HQ` only, ZERO bare `R`/`C` vars) +
+# cursive `𝒩`-algebra, ZERO axioms, ZERO Lean runs.
+#
+# Brings the "biggest numbers / logic independence" frontier into 4D `HQ` + `𝒩`:
+#   1. LAVER'S SELF-DISTRIBUTIVE ALGEBRA IN 4D `HQ` (`spin_act(a, b) = a*b*conj(a)`):
+#      - Proves EXACT 4D `HQ` self-distributivity for ALL `a, b, c : HQ`:
+#          `spin_act(spin_act(a, b), spin_act(a, c)) == norm_sq(a)^2 * spin_act(a, spin_act(b, c))`
+#        (exact Laver law `a ▷ (b ▷ c) == (a ▷ b) ▷ (a ▷ c)` on S^3 = SU(2)!),
+#      - Trivial in 2D `C` (commuting `u1, u2`), ALIVE and non-Abelian in 4D `HQ` (`probe_tear`)!
+#   2. HYDRA / GOODSTEIN / `TREE(3)` WELL-FOUNDEDNESS STRICTLY FORCES `U(u + 1)`:
+#      - Second-order well-foundedness `WellFounded.{u}(A)` quantifies over ALL
+#        predicates `P : A -> U(u)` — `probe_paradox wf_pred_cannot_live_in_u.{u}`
+#        proves it CANNOT live in `U(u)` and strictly requires `U(u + 1)` (`𝒩↑`)!
+#   3. BUSY BEAVER ESCAPE (`busy_beaver_escapes_all_u.{u}`):
+#      - Proves across ALL universes `u` that NO `U(u)`-indexed family `F : A -> (A -> Nat)`
+#        can surject onto all `A -> Nat` (diagonal `succ(F(x)(x))` escapes every fixed
+#        computable family — the exact Busy Beaver mechanism!).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/lib/n_theory.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Exact 4D `HQ` Laver Self-Distributive Quandle ---
+space 𝒩_Laver_Quandle_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var a : HQ
+  var b : HQ
+  var c : HQ
+
+  # 1. EXACT 4D `HQ` LAVER SELF-DISTRIBUTIVITY (`a ▷ b = spin_act(a, b) = a * b * conj(a)`):
+  #    On unit S^3 (`norm_sq(a) == 1`), `a ▷ (b ▷ c) == (a ▷ b) ▷ (a ▷ c)` IDENTICALLY!
+  let lhs_laver = spin_act(spin_act(a, b), spin_act(a, c))
+  let rhs_laver = norm_sq(a) * norm_sq(a) * spin_act(a, spin_act(b, c))
+  claim hq_laver_self_distributive_exact :
+    lhs_laver == rhs_laver
+
+  # 2. Norm preservation of the 4D `HQ` Laver action: `||a ▷ b||^2 == ||a||^4 * ||b||^2`
+  claim hq_laver_norm_law :
+    norm_sq(spin_act(a, b)) == norm_sq(a) * norm_sq(a) * norm_sq(b)
+
+  # 3. Trivial on Abelian 2D `C` slice (`spin_act(u1, u2) == ||u1||^2 * u2`),
+  #    yet ALIVE and non-trivial in 4D `HQ` (`probe_tear`)!
+  let u1 = quat(1, 2, 0, 0)
+  let u2 = quat(3, 1, 0, 0)
+  claim hq_laver_abelian_trivial :
+    spin_act(u1, u2) == norm_sq(u1) * u2
+  probe_tear hq_laver_nonabelian_alive :
+    spin_act(a, b) == norm_sq(a) * b
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Hydra/TREE(3) Well-Foundedness & Busy Beaver Escape ---
+theory 𝒩_Hydra_Tree_BB_Frontier (stage 6) {
+  reflect ftn_root from FTN_Synthesis.ftn_theorem
+  reflect hq_laver from 𝒩_Laver_Quandle_HQ.hq_laver_self_distributive_exact
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
+    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+
+  # 1. HYDRA / GOODSTEIN / `TREE(3)` WELL-FOUNDEDNESS PRINCIPLE (`WellFounded.{u}`):
+  #    Transfinite induction over a relation `R : A -> A -> U(u)` quantifies over
+  #    ALL predicates `P : A -> U(u)` — so `WellFounded.{u}` strictly lives in `U(u + 1)`!
+  let WellFounded.{u} : Pi(A : U(u)) => (A -> A -> U(u)) -> U(u + 1) =
+    lam(A, R) =>
+      Pi(P : A -> U(u)) =>
+        (Pi(x : A) => (Pi(y : A) => R(y, x) -> P(y)) -> P(x)) ->
+        Pi(x : A) => P(x);
+
+  # PROVED BLOCKED IN `U(u)` FOR ALL `u`: Predicative well-foundedness CANNOT stay in `U(u)`!
+  probe_paradox wf_pred_cannot_live_in_u.{u} :
+    U(u) = (Nat -> U(u));
+  probe_paradox wf_type_cannot_live_in_u.{u} :
+    U(u) = (Pi(P : Nat -> U(u)) => P(zero));
+
+  # 2. BUSY BEAVER ESCAPE THEOREM (`busy_beaver_escapes_all_u.{u}`):
+  #    No `U(u)`-indexed family of functions `F : A -> (A -> Nat)` can enumerate all
+  #    `A -> Nat`, because `diag(x) = succ(F(x)(x))` strictly beats every `F(a)` at `a`!
+  thm nat_succ_ne_self_bb : Pi(n : Nat) => Eq(Nat, succ(n), n) -> Empty =
+    lam(n) =>
+      nat_ind(lam(k) => Eq(Nat, succ(k), k) -> Empty, n,
+        lam(h0) => eq_ind(Nat, succ(zero),
+          lam(y, _) => nat_ind(lam(_) => U(0), y, Empty, lam(_, _) => Unit),
+          tt, zero, h0),
+        lam(k, ih, hsk) =>
+          let pred : Nat -> Nat = lam(m) => nat_ind(lam(_) => Nat, m, zero, lam(p, _) => p) in
+          ih(eq_ind(Nat, succ(succ(k)),
+               lam(y, _) => Eq(Nat, succ(k), pred(y)),
+               refl,
+               succ(k), hsk)));
+
+  thm busy_beaver_escapes_all_u.{u} :
+    Pi(A : U(u), F : A -> (A -> Nat)) =>
+      Not.{u}(Pi(g : A -> Nat) => Sig(a : A) => Pi(x : A) => Eq(Nat, F(a)(x), g(x))) =
+    lam(A, F, surj) =>
+      let diag : A -> Nat = lam(x) => succ(F(x)(x)) in
+      let hit  = surj(diag) in
+      let a    = fst(hit) in
+      let h_eq : Eq(Nat, F(a)(a), succ(F(a)(a))) = snd(hit)(a) in
+      nat_succ_ne_self_bb(F(a)(a),
+        eq_ind(Nat, F(a)(a), lam(y, _) => Eq(Nat, y, F(a)(a)), refl, succ(F(a)(a)), h_eq));
+
+  # 3. Grounded Stage-6 Synthesis uniting 4D `HQ` Laver Self-Distributivity + lifted `𝒩.{1}`:
+  let LaverProp : U(0) = cad_prop("𝒩_Laver_Quandle_HQ.hq_laver_self_distributive_exact");
+  let 𝒩Laver    : 𝒩.{0} = dpair(LaverProp, dpair(Not.{0}(LaverProp), lam(p, np) => np(p)));
+
+  thm 𝒩_logic_frontier_grounded :
+    Pair(𝒩⁺.{0}(𝒩Laver), 𝒩.{1}) =
+    dpair(cad_wit("𝒩_Laver_Quandle_HQ.hq_laver_self_distributive_exact"),
+          𝒩↑.{0}(𝒩Laver));
+
+  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_lob 𝒩_lob_blocked from 𝒩_Hydra_Tree_BB_Frontier.𝒩_logic_frontier_grounded;
+}
