@@ -1,0 +1,8 @@
+# N1 Compiler, Chalkboard & Proof Workflow Rules (MCP-Only, Single Unified N1)
+
+- **N1 is available exclusively through the `n1` MCP tool:** Every read, navigation (`go /`, `go FTN`), chalkboard edit, search, verification, Universal IO run, bootstrap, CAD query, and Lean 4 export for `.n` files goes through the single `n1` MCP tool.
+- **No CLI:** Never invoke any standalone N compiler CLI (`nc`, `nc/bin/nc`, `nc/bootstrap.sh`, `nc/verify_ftn.sh`, `nc/stage0_boot.py`, `n_hv`, etc.). All compiler execution happens inside the `n1` MCP server.
+- **No editing `.n` files by hand:** Never use `edit_file`, `write_file`, or shell commands to create, edit, or delete `.n` files. Use `n1` (`write`, `edit`, `apply`, `delete`, or live chalkboard commands), which compile-gate every change atomically before touching disk.
+- **One unified N1 on one N compiler (`nc`):** `nc` (`nc/src/01_ast_lex.n` through `nc/src/08_lean_theory_export.n`) is the single canonical N compiler backend for N1. Never create parallel N dialects, alternate VMs, or secondary N versions.
+- **Respect the universe, quarantine, and Universal IO discipline:** Pure math/laws live at lowest universe `@ U₀` (no universe inflation), `obs` symbols stay strictly quarantined on the RHS of `matches` / `refute ... matches`, and Universal IO functions explicitly declare graded effects (`[Ram, Disk, Sys, In, Out, Clock]`) with `disk.fsync()` before `disk.commit()`.
+- **Respect Fundamental Theorem of N (Paper 1) locked files:** Do not modify `PAPER.*`, `nc/ftn/FTN.n`, `nc/ftn/01..03`, `nc/lean_out/FTN.lean`, or `kernel/` unless explicitly instructed.

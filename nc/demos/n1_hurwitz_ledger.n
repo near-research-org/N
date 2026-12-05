@@ -1,0 +1,239 @@
+# N1 Unified Showcase: Chalkboard Math @ U₀, Zero-Axiom Laws, Obs Quarantine,
+# and Crash-Safe Copy-on-Write Universal IO Ledger in One File!
+
+category HurwitzLedger @ U₀ (stage 5) {
+  # 1. Quarantined Empirical Observations (strictly RHS of matches / refute)
+  obs P5_NORM     = 5 ± 0
+  obs P13_NORM    = 13 ± 0
+  obs P5_P13_PROD = 65 ± 0
+  obs ZERO_GAP   <= 0
+
+  # 2. Pure @ U₀ Chalkboard Mathematics
+  math norm_sq(a, b, c, d) @ U₀ = ‖a, b, c, d‖²
+  math sum_sq(x, y) @ U₀ = x² + y²
+  math cube(x) @ U₀ = x³
+
+  math qmul_w(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ = a₁·b₁ − a₂·b₂ − a₃·b₃ − a₄·b₄
+  math qmul_x(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ = a₁·b₂ + a₂·b₁ + a₃·b₄ − a₄·b₃
+  math qmul_y(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ = a₁·b₃ − a₂·b₄ + a₃·b₁ + a₄·b₂
+  math qmul_z(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ = a₁·b₄ + a₂·b₃ − a₃·b₂ + a₄·b₁
+
+  # 3. Exact Symbolic @ U₀ Algebraic Laws (verified by nc + zero-axiom Lean 4)
+  law hurwitz_four_square(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄) @ U₀ :
+    ‖a₁, a₂, a₃, a₄‖² · ‖b₁, b₂, b₃, b₄‖² =
+    ‖qmul_w(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄),
+     qmul_x(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄),
+     qmul_y(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄),
+     qmul_z(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄)‖²
+
+  law norm_sq_comm(a₁, a₂, a₃, a₄) @ U₀ :
+    norm_sq(a₁, a₂, a₃, a₄) = norm_sq(a₄, a₃, a₂, a₁)
+
+  law binomial_square(x₁, x₂) @ U₀ :
+    (x₁ + x₂)² = x₁² + 2·x₁·x₂ + x₂²
+
+  law binomial_cube(x₁, x₂) @ U₀ :
+    (x₁ + x₂)³ = x₁³ + 3·x₁²·x₂ + 3·x₁·x₂² + x₂³
+
+  prove prime5_norm @ U₀ : norm_sq(2, 1, 0, 0) = 5
+  prove prime13_norm @ U₀ : norm_sq(3, 2, 0, 0) = 13
+  prove brahmagupta_step @ U₀ : sum_sq(2, 1) · sum_sq(3, 2) = sum_sq(4, 7)
+
+  # 4. Quarantined Empirical Assertions
+  norm_sq(2, 1, 0, 0) matches P5_NORM
+  norm_sq(3, 2, 0, 0) matches P13_NORM
+  norm_sq(2, 1, 0, 0) · norm_sq(3, 2, 0, 0) matches P5_P13_PROD
+  refute norm_sq(2, 1, 0, 0) matches P13_NORM
+  norm_sq(1, 0, 0, 0) − 1 matches ZERO_GAP
+
+  # 5. Crash-Safe Typed Universal IO Hurwitz Ledger ([Ram, Disk, Sys])
+  const SUPER_MAGIC = 0x4E553031
+  const PAY_MAGIC   = 0x50553031
+
+  struct Superblock {
+    magic: u64,
+    gen: u64,
+    data_blk: u64,
+    tx_count: u64,
+    norm_acc: u64,
+    crc: u64
+  }
+
+  struct Payload {
+    magic: u64,
+    gen: u64,
+    tx_count: u64,
+    norm_acc: u64,
+    last_norm: u64,
+    crc: u64
+  }
+
+  struct LedgerState {
+    gen: u64,
+    tx_count: u64,
+    norm_acc: u64
+  }
+
+  enum Recovery {
+    Fresh,
+    Ready(gen: u64, cnt: u64, acc: u64),
+    Corrupt
+  }
+
+  region SUPER_A: Superblock
+  region SUPER_B: Superblock
+  region PAY: Payload
+  region STATE: LedgerState
+  region NUM_BUF: u8[32]
+
+  fn mix_crc(a: u64, b: u64, c: u64, d: u64) @ U₀ → u64 {
+    ((a · 1315423911) ^ (b · 2654435761) ^ (c · 2246822519) ^ (d · 3266489917)) + 0x9E3779B97F4A7C15
+  }
+
+  fn print_u64(val: u64) [Ram, Sys] → u64 {
+    if val == 0 {
+      sys.out_str("0")
+      return 0
+    }
+    let mut v = val
+    let mut pos = 31
+    while v > 0 {
+      NUM_BUF[pos] = (v % 10) + 48
+      v = v / 10
+      pos = pos − 1
+    }
+    sys.out(&NUM_BUF + pos + 1, 31 − pos)
+    0
+  }
+
+  fn super_valid(s: *Superblock) [Ram] → u64 {
+    if s.magic ≠ SUPER_MAGIC { return 0 }
+    if s.crc ≠ mix_crc(s.gen, s.data_blk, s.tx_count, s.norm_acc) { return 0 }
+    1
+  }
+
+  fn recover() [Ram, Disk] → Recovery {
+    disk.read(0, &SUPER_A)
+    disk.read(1, &SUPER_B)
+    let va = super_valid(&SUPER_A)
+    let vb = super_valid(&SUPER_B)
+    let mut use_a = 0
+    if va == 1 {
+      if vb == 1 {
+        if SUPER_A.gen ≥ SUPER_B.gen { use_a = 1 }
+      } else {
+        use_a = 1
+      }
+    } else if vb ≠ 1 {
+      return Recovery.Fresh
+    }
+
+    let mut gen = 0
+    let mut dblk = 0
+    let mut cnt = 0
+    let mut acc = 0
+    if use_a == 1 {
+      gen = SUPER_A.gen
+      dblk = SUPER_A.data_blk
+      cnt = SUPER_A.tx_count
+      acc = SUPER_A.norm_acc
+    } else {
+      gen = SUPER_B.gen
+      dblk = SUPER_B.data_blk
+      cnt = SUPER_B.tx_count
+      acc = SUPER_B.norm_acc
+    }
+
+    disk.read(dblk, &PAY)
+    if PAY.magic ≠ PAY_MAGIC { return Recovery.Corrupt }
+    if PAY.gen ≠ gen { return Recovery.Corrupt }
+    if PAY.crc ≠ mix_crc(PAY.gen, PAY.tx_count, PAY.norm_acc, PAY.last_norm) { return Recovery.Corrupt }
+    Recovery.Ready(gen, cnt, acc)
+  }
+
+  fn commit_hurwitz(a₁: u64, a₂: u64, a₃: u64, a₄: u64, b₁: u64, b₂: u64, b₃: u64, b₄: u64) [Ram, Disk] → u64 {
+    let p_norm = norm_sq(a₁, a₂, a₃, a₄) · norm_sq(b₁, b₂, b₃, b₄)
+    let w = qmul_w(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄)
+    let x = qmul_x(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄)
+    let y = qmul_y(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄)
+    let z = qmul_z(a₁, a₂, a₃, a₄, b₁, b₂, b₃, b₄)
+    let q_norm = ‖w, x, y, z‖²
+    if p_norm ≠ q_norm { return 1 }
+
+    let gen = STATE.gen + 1
+    let cnt = STATE.tx_count + 1
+    let acc = STATE.norm_acc + q_norm
+    let next_super = gen & 1
+    let next_pay = 2 + (gen & 1)
+
+    PAY.magic = PAY_MAGIC
+    PAY.gen = gen
+    PAY.tx_count = cnt
+    PAY.norm_acc = acc
+    PAY.last_norm = q_norm
+    PAY.crc = mix_crc(gen, cnt, acc, q_norm)
+    disk.write(next_pay, &PAY)
+
+    disk.fsync()
+
+    SUPER_A.magic = SUPER_MAGIC
+    SUPER_A.gen = gen
+    SUPER_A.data_blk = next_pay
+    SUPER_A.tx_count = cnt
+    SUPER_A.norm_acc = acc
+    SUPER_A.crc = mix_crc(gen, next_pay, cnt, acc)
+    disk.commit(next_super, &SUPER_A)
+
+    STATE.gen = gen
+    STATE.tx_count = cnt
+    STATE.norm_acc = acc
+    0
+  }
+
+  fn main() [Ram, Disk, Sys] → u64 {
+    match recover() {
+      Recovery.Fresh ⇒ {
+        STATE.gen = 0
+        STATE.tx_count = 0
+        STATE.norm_acc = 0
+        sys.out_str("[N1 @ U0] fresh HurwitzLedger -> committing 2 verified quaternion products\n")
+        commit_hurwitz(2, 1, 0, 0, 3, 2, 0, 0)
+        commit_hurwitz(2, 1, 1, 0, 3, 1, 1, 0)
+        sys.out_str("[N1 @ U0] committed gen=")
+        print_u64(STATE.gen)
+        sys.out_str(" norm_acc=")
+        print_u64(STATE.norm_acc)
+        sys.out_str(" cube(3)=")
+        print_u64(cube(3))
+        sys.out_str("\n")
+      }
+      Recovery.Ready(g, c, acc) ⇒ {
+        STATE.gen = g
+        STATE.tx_count = c
+        STATE.norm_acc = acc
+        sys.out_str("[N1 @ U0] recovered gen=")
+        print_u64(g)
+        sys.out_str(" txs=")
+        print_u64(c)
+        sys.out_str(" norm_acc=")
+        print_u64(acc)
+        sys.out_str("\n")
+        if g ≤ 2 {
+          commit_hurwitz(4, 1, 0, 0, 1, 1, 1, 0)
+          sys.out_str("[N1 @ U0] committed gen=")
+          print_u64(STATE.gen)
+          sys.out_str(" norm_acc=")
+          print_u64(STATE.norm_acc)
+          sys.out_str("\n")
+        } else {
+          sys.out_str("[N1 @ U0] durable Hurwitz state verified intact!\n")
+        }
+      }
+      Recovery.Corrupt ⇒ {
+        sys.out_str("[N1 @ U0] CORRUPTION DETECTED!\n")
+        return 1
+      }
+    }
+    0
+  }
+}

@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "n": {
-      "command": "./bin/launch-n-mcp",
+    "n1": {
+      "command": "./bin/launch-n1-mcp",
       "args": [],
       "tools": {
-        "n": {
+        "n1": {
           "eager": true
         }
       }

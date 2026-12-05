@@ -1,12 +1,12 @@
 {
-  "n-mcp-only-guard": {
+  "n1-mcp-only-guard": {
     "PreToolUse": [
       {
         "matcher": "edit_file|write_file|run_command",
         "hooks": [
           {
             "type": "command",
-            "command": "./hooks/enforce-n-mcp",
+            "command": "./hooks/enforce-n1-mcp",
             "timeout": 10
           }
         ]

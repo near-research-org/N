@@ -542,8 +542,8 @@
         fileset = pkgs.lib.fileset.unions [ ./nc ./plugins ];
       };
 
-      nMcpPkg = pkgs: pkgs.stdenv.mkDerivation {
-        pname = "n-mcp";
+      n1McpPkg = pkgs: pkgs.stdenv.mkDerivation {
+        pname = "n1-mcp";
         version = "1.0.0";
         src = nPluginSrc pkgs;
         nativeBuildInputs = with pkgs; [ python3 coreutils diffutils makeWrapper ];
@@ -558,17 +558,17 @@
         '';
         installPhase = ''
           runHook preInstall
-          mkdir -p "$out/libexec/nc" "$out/share/n-plugin" "$out/bin"
+          mkdir -p "$out/libexec/nc" "$out/share/n1-plugin" "$out/bin"
           install -Dm755 nc/bin/nc "$out/libexec/nc/nc_core"
           install -Dm644 nc/runtime/n_rt.h "$out/libexec/nc/n_rt.h"
-          cp -r plugins/n/* "$out/share/n-plugin/"
-          chmod +x "$out/share/n-plugin/bin/launch-n-mcp" \
-            "$out/share/n-plugin/server/n_mcp.mjs" \
-            "$out/share/n-plugin/hooks/enforce-n-mcp" \
-            "$out/share/n-plugin/hooks/enforce-n-mcp.mjs"
-          makeWrapper "${pkgs.nodejs_22}/bin/node" "$out/bin/n-mcp" \
-            --add-flags "$out/share/n-plugin/server/n_mcp.mjs" \
-            --set PLUGIN_ROOT "$out/share/n-plugin" \
+          cp -r plugins/n1/* "$out/share/n1-plugin/"
+          chmod +x "$out/share/n1-plugin/bin/launch-n1-mcp" \
+            "$out/share/n1-plugin/server/n1_mcp.mjs" \
+            "$out/share/n1-plugin/hooks/enforce-n1-mcp" \
+            "$out/share/n1-plugin/hooks/enforce-n1-mcp.mjs"
+          makeWrapper "${pkgs.nodejs_22}/bin/node" "$out/bin/n1-mcp" \
+            --add-flags "$out/share/n1-plugin/server/n1_mcp.mjs" \
+            --set PLUGIN_ROOT "$out/share/n1-plugin" \
             --prefix PATH : "${pkgs.lib.makeBinPath [ pkgs.clang pkgs.python3 pkgs.coreutils pkgs.git ]}"
           runHook postInstall
         '';
@@ -576,8 +576,8 @@
     in
     {
       packages = forAllSystems (system: pkgs: {
-        default = nMcpPkg pkgs;
-        n-mcp = nMcpPkg pkgs;
+        default = n1McpPkg pkgs;
+        n1-mcp = n1McpPkg pkgs;
         aws-lean-tf-spot = terraform system "x86_64" true;
         aws-lean-tf-ondemand = terraform system "x86_64" false;
         aws-lean-tf-arm64-spot = terraform system "arm64" true;
@@ -586,11 +586,11 @@
       apps = forAllSystems (system: pkgs: {
         default = {
           type = "app";
-          program = "${nMcpPkg pkgs}/bin/n-mcp";
+          program = "${n1McpPkg pkgs}/bin/n1-mcp";
         };
-        n-mcp = {
+        n1-mcp = {
           type = "app";
-          program = "${nMcpPkg pkgs}/bin/n-mcp";
+          program = "${n1McpPkg pkgs}/bin/n1-mcp";
         };
         verify-ftn = {
           type = "app";
@@ -646,8 +646,8 @@
             touch "$out"
           '';
         };
-        n-mcp-check = pkgs.stdenv.mkDerivation {
-          name = "check-n-mcp";
+        n1-mcp-check = pkgs.stdenv.mkDerivation {
+          name = "check-n1-mcp";
           src = nPluginSrc pkgs;
           nativeBuildInputs = with pkgs; [ nodejs_22 python3 coreutils diffutils git ];
           dontConfigure = true;
@@ -655,7 +655,7 @@
           checkPhase = ''
             runHook preCheck
             export HOME="$TMPDIR"
-            node plugins/n/test/n_mcp.test.mjs
+            node plugins/n1/test/n1_mcp.test.mjs
             runHook postCheck
           '';
           installPhase = ''
@@ -738,7 +738,7 @@
       devShells = forAllSystems (system: pkgs: {
         default = pkgs.mkShell {
           packages = [
-            (nMcpPkg pkgs)
+            (n1McpPkg pkgs)
             (lakeWrapper pkgs)
             (leanAws system pkgs)
             pkgs.nodejs_22

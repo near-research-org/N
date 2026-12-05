@@ -27,18 +27,18 @@ Paper 1 (`FTN`, [nc/ftn/FTN.n](./nc/ftn/FTN.n)) is strictly pure constructive ma
 
 ## Reproduce the proof
 
-### Unified N MCP plugin (`plugins/n/`)
+### Unified N1 MCP plugin (`plugins/n1/`)
 
-N is exposed exclusively through the single unified MCP plugin in [plugins/n/](./plugins/n/plugin.json) (discovered automatically via [.agents/plugins.json](./.agents/plugins.json)). There is no standalone N CLI and `.n` files are edited exclusively through the compile-gated `n` MCP tool (`verify_ftn`, `check`, `write`, `edit`, `apply`, `export_lean`, `cad_json`, `bootstrap`).
+N1 (backed by the single canonical N compiler `nc`) is exposed exclusively through the unified MCP plugin in [plugins/n1/](./plugins/n1/plugin.json) (discovered automatically via [.agents/plugins.json](./.agents/plugins.json)). There is no standalone N CLI and `.n` files are edited exclusively through the compile-gated `n1` MCP tool, which provides a HyperTUI-style chalkboard workspace, universe-stratified proof verification (`@ U₀..Uₖ`), observation quarantine (`obs` / `matches`), and Universal IO (`[Ram, Disk, Sys, In, Out, Clock]` with Disk `fsync`-before-`commit` typestate).
 
 Run the MCP server or full CI verification pipeline via Nix (or `./nc/verify_ftn.sh` directly in CI):
 
 ```bash
-nix run .#n-mcp
+nix run .#n1-mcp
 nix run .#verify-ftn
 ```
 
-To enter the pinned development shell with `n-mcp`, Lean 4.34.1, and build tools:
+To enter the pinned development shell with `n1-mcp`, Lean 4.34.1, and build tools:
 
 ```bash
 nix develop
@@ -63,7 +63,7 @@ nix develop --command lean-aws up --yes && nix develop --command lean-aws sync &
 | [PAPER.pdf](./PAPER.pdf), [PAPER.md](./PAPER.md) | Technical paper presenting the Mathematical Quasi-Theory of Everything (`FTN`). |
 | [nc/ftn/FTN.n](./nc/ftn/FTN.n) | Main `FTN` entry point (imports `01..03` and `nc/lib/categories.n`; 1,306 + 115 lines, 256 proved declarations, 24 probes). |
 | [nc/lean_out/FTN.lean](./nc/lean_out/FTN.lean) | Standalone `prelude` Lean 4.34.1 proof of all 256 exported `FTN` declarations with zero axioms (8,834 lines). |
-| [plugins/n/](./plugins/n/plugin.json), [.agents/plugins.json](./.agents/plugins.json) | Unified N MCP plugin (`n` tool, `PreToolUse` MCP-only guard hook, rules, and skill). |
+| [plugins/n1/](./plugins/n1/plugin.json), [.agents/plugins.json](./.agents/plugins.json) | Unified N1 MCP plugin (`n1` chalkboard & Universal IO tool, `PreToolUse` MCP-only guard hook, rules, and skill). |
 | [nc/src/](./nc/src/) | Self-hosted 8-module `nc` compiler, exact SOS/ideal verifier, numerical witness search, MLTT kernel, and Lean 4 exporter (`01..08`). |
 | [nc/verify_ftn.sh](./nc/verify_ftn.sh) | One-command verification script for `nc` bootstrap, `FTN.n`, and zero-axiom `FTN.lean`. |
 | [nc/README.md](./nc/README.md) | Developer guide for `nc`, `nc/ftn/`, `nc/lean_out/`, and `nc/toe/`. |

@@ -267,16 +267,58 @@ fn tokenize_n(src) {
       i = j;
     } else if (is_alpha_b(b)) {
       let j = i;
-      while (j < n && is_alnum_b(str_byte_at(src, j))) {
-        j = j + 1;
+      let w = "";
+      while (j < n) {
+        let cb = str_byte_at(src, j);
+        if (is_alnum_b(cb)) {
+          w = w + str_from_byte(cb);
+          j = j + 1;
+        } else if (cb == 226 && j + 2 < n && str_byte_at(src, j + 1) == 130 && str_byte_at(src, j + 2) >= 128 && str_byte_at(src, j + 2) <= 137) {
+          w = w + str_from_byte(48 + (str_byte_at(src, j + 2) - 128));
+          j = j + 3;
+        } else {
+          break;
+        }
       }
-      let w = str_slice(src, i, j);
       if (is_prog_kw(w)) {
         vec_push(toks, TkKw(w, line));
       } else {
         vec_push(toks, TkIdent(w, line));
       }
       i = j;
+    } else if (b == 194 && i + 1 < n) {
+      let b2 = str_byte_at(src, i + 1);
+      if (b2 == 183) { vec_push(toks, TkOp("*", line)); i = i + 2; }
+      else if (b2 == 178) { vec_push(toks, TkOp("^", line)); vec_push(toks, TkInt("2", line)); i = i + 2; }
+      else if (b2 == 179) { vec_push(toks, TkOp("^", line)); vec_push(toks, TkInt("3", line)); i = i + 2; }
+      else if (b2 == 177) { vec_push(toks, TkIdent("pm", line)); i = i + 2; }
+      else { eprint("Lex error: unexpected UTF-8 0xC2 byte " + int_to_str(b2) + " at line " + int_to_str(line)); exit_code(1); }
+    } else if (b == 195 && i + 1 < n) {
+      let b2 = str_byte_at(src, i + 1);
+      if (b2 == 151) { vec_push(toks, TkOp("*", line)); i = i + 2; }
+      else if (b2 == 183) { vec_push(toks, TkOp("/", line)); i = i + 2; }
+      else { eprint("Lex error: unexpected UTF-8 0xC3 byte " + int_to_str(b2) + " at line " + int_to_str(line)); exit_code(1); }
+    } else if (b == 226 && i + 2 < n) {
+      let b2 = str_byte_at(src, i + 1);
+      let b3 = str_byte_at(src, i + 2);
+      if (b2 == 136 && b3 == 146) { vec_push(toks, TkOp("-", line)); i = i + 3; }
+      else if (b2 == 137 && b3 == 160) { vec_push(toks, TkOp("!=", line)); i = i + 3; }
+      else if (b2 == 137 && b3 == 164) { vec_push(toks, TkOp("<=", line)); i = i + 3; }
+      else if (b2 == 137 && b3 == 165) { vec_push(toks, TkOp(">=", line)); i = i + 3; }
+      else if (b2 == 134 && b3 == 146) { vec_push(toks, TkOp("->", line)); i = i + 3; }
+      else if (b2 == 135 && b3 == 146) { vec_push(toks, TkOp("=>", line)); i = i + 3; }
+      else if (b2 == 132 && b3 == 141) {
+        if (i + 5 < n && str_byte_at(src, i + 3) == 226 && str_byte_at(src, i + 4) == 130 && str_byte_at(src, i + 5) == 128) {
+          vec_push(toks, TkIdent("PureHQ", line)); i = i + 6;
+        } else {
+          vec_push(toks, TkIdent("HQ", line)); i = i + 3;
+        }
+      }
+      else if (b2 == 132 && b3 == 157) { vec_push(toks, TkIdent("R", line)); i = i + 3; }
+      else if (b2 == 132 && b3 == 130) { vec_push(toks, TkIdent("C", line)); i = i + 3; }
+      else if (b2 == 138 && b3 == 165) { vec_push(toks, TkIdent("Empty", line)); i = i + 3; }
+      else if (b2 == 138 && b3 == 164) { vec_push(toks, TkIdent("Unit", line)); i = i + 3; }
+      else { eprint("Lex error: unexpected UTF-8 0xE2 bytes at line " + int_to_str(line)); exit_code(1); }
     } else if (is_one_char_op(b)) {
       vec_push(toks, TkOp(str_from_byte(b), line));
       i = i + 1;

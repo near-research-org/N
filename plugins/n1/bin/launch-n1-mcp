@@ -22,8 +22,8 @@ find_node() {
 }
 
 node_bin=$(find_node) || {
-  echo "n-mcp: node not found on PATH or standard Homebrew/local paths" >&2
+  echo "n1-mcp: node not found on PATH or standard Homebrew/local paths" >&2
   exit 1
 }
 
-exec "$node_bin" "$script_dir/../server/n_mcp.mjs" "$@"
+exec "$node_bin" "$script_dir/../server/n1_mcp.mjs" "$@"

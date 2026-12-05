@@ -2,18 +2,19 @@
 
 This directory holds the single unified self-hosted N compiler and prover (`nc`), the Fundamental Theorem of N proof (`nc/ftn/FTN.n`), its standalone Lean 4.34.1 export (`nc/lean_out/FTN.lean`), and the work-in-progress physics testbed (`nc/toe/ToE.n`).
 
-## Single interface: N MCP plugin (`plugins/n/`)
+## Single interface: N1 MCP plugin (`plugins/n1/`)
 
-All agent and developer interaction with N goes exclusively through the unified `n` MCP plugin at [`plugins/n/`](../plugins/n/plugin.json) (registered automatically for workspace discovery via [`.agents/plugins.json`](../.agents/plugins.json)). There is no user-facing N CLI and `.n` files are never edited by hand:
+All agent and developer interaction with N1 goes exclusively through the unified `n1` MCP plugin at [`plugins/n1/`](../plugins/n1/plugin.json) (registered automatically for workspace discovery via [`.agents/plugins.json`](../.agents/plugins.json)). There is no user-facing N CLI and `.n` files are never edited by hand:
 
-- Single eager MCP tool `n` (`status`, `ls`, `read`, `search`, `check`, `write`, `edit`, `apply`, `delete`, `cad_json`, `export_lean`, `export_tex_table`, `check_tex`, `bootstrap`, `verify_ftn`).
+- Single eager MCP tool `n1` supporting both HyperTUI/chalkboard commands (`input`: `"/"`, `"show"`, `"go FTN"`, `"? <stmt>"`, `"!run"`, `"!lean"`, `"!export"`) and structured actions (`status`, `ls`, `read`, `search`, `check`, `run`, `write`, `edit`, `apply`, `delete`, `cad_json`, `export_lean`, `export_tex_table`, `check_tex`, `bootstrap`, `verify_ftn`).
+- Native chalkboard syntax across `@ U₀..Uₖ` universes, quarantined `obs`/`matches`, and Universal IO (`[Ram, Disk, Sys, In, Out, Clock]`, exhaustive `match`, static `region` bounds, and Disk `fsync`-before-`commit` typestate).
 - Every `write`, `edit`, and `apply` is atomically compile-gated by `nc` before touching disk (compiler edits under `nc/src/*.n` must pass the 3-stage fixed point and `nc/ftn/FTN.n` regression check).
-- `plugins/n/hooks.json` enforces MCP-only access at runtime via `PreToolUse` (blocking raw edits to `.n` files and standalone N CLI invocations).
+- `plugins/n1/hooks.json` enforces MCP-only access at runtime via `PreToolUse` (blocking raw edits to `.n` files and standalone N CLI invocations).
 
 To start the MCP server via Nix:
 
 ```bash
-nix run .#n-mcp
+nix run .#n1-mcp
 ```
 
 ## Compiler modules (`nc/src/`)

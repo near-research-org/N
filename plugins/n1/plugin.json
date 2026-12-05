@@ -1,0 +1,11 @@
+{
+  "name": "n1",
+  "displayName": "N1",
+  "version": "1.0.0",
+  "description": "Unified N1 chalkboard compiler, universe-stratified proof assistant, and Universal IO MCP plugin backed by the single self-hosted N compiler (nc). Exclusively MCP-driven: no CLI, no hand-editing of .n files.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "Pedro Antonio Villanueva Juarez"
+  },
+  "repository": "https://github.com/near-research-org/N"
+}

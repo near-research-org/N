@@ -26,4 +26,4 @@ node_bin=$(find_node) || {
   exit 0
 }
 
-exec "$node_bin" "$script_dir/enforce-n-mcp.mjs" "$@"
+exec "$node_bin" "$script_dir/enforce-n1-mcp.mjs" "$@"
