@@ -47,7 +47,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT UNIVERSAL QUATERNION 2-CUBE BIANCHI COMMUTATOR IDENTITY
 # ============================================================================
 
-space YM_18x_2CubeBianchiCommutatorHQ (stage 0) {
+space YM_18x_2CubeBianchiCommutatorHQ (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var m  : HQ
   var w  : HQ
   var b1 : HQ
@@ -73,7 +74,8 @@ space YM_18x_2CubeBianchiCommutatorHQ (stage 0) {
 # 2. EXACT `U(1)` MASSLESS PHOTON LITMUS PASS VS `SU(2)` STAPLE LIFT
 # ============================================================================
 
-space YM_18x_U1PhotonVsSU2AntiScreening (stage 0) {
+space YM_18x_U1PhotonVsSU2AntiScreening (stage 5) {
+  reflect ftn_su2_unitary from FTN_Polarized_Continuum_Pinch.su2_unitary_boundary_zero
   var m2 : R
   var m3 : R
   var w0 : R
@@ -100,7 +102,8 @@ space YM_18x_U1PhotonVsSU2AntiScreening (stage 0) {
 # 3. PYTHAGOREAN SADDLE SEAM COLLAPSE (`O(beta^2) -> O(beta)`) & HONEST FRONTIER
 # ============================================================================
 
-space YM_18x_SeamCollapseToLinearBeta (stage 0) {
+space YM_18x_SeamCollapseToLinearBeta (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var rb : R
 
   # 1. Exact Pythagorean non-abelian saddle `(cos a, sin a) = (1/sqrt(5), 2/sqrt(5))`:
@@ -131,7 +134,7 @@ space YM_18x_SeamCollapseToLinearBeta (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18x_2CubeBianchiAntiScreening_Synthesis (stage 5) {
+theory Rung18x_2CubeBianchiAntiScreening_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

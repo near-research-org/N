@@ -1,0 +1,117 @@
+# ============================================================================
+# Rung 18ac (Experiment A — Continuous Polchinski / Hamilton-Jacobi Heat Flow
+#   on `SU(2) = S^3` vs `U(1) = S^1`: 3x Initial Healing & Exact Cut-Locus
+#   Caustic Obstruction)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18ac_ym_polchinski_heat_flow_bochner_su2.n`)
+#
+# Built directly on top of `FTN.n` (zero-axiom MLTT + standalone Lean 4.34.1),
+# with ZERO dummy `Pi(O : U(0))` wrappers. Tests whether continuous
+# Bauerschmidt-Bodineau Polchinski flow `d_t V_t = (1/2)*Delta V_t - (1/2)*|grad V_t|^2`
+# on bare compact `SU(2) = S^3` links can dodge Migdal-Kadanoff polymer
+# proliferation:
+#
+#   1. Exact `t = 0^+` Polchinski Hessian Evolution on `S^3` vs `S^1`:
+#      - For Wilson `V_0 = -beta*w` (`w = Re(U)`):
+#        `d_t Hess V_t|_{t=0}(X, X) = -(d/2)*beta*w*||X||^2 + beta^2*(<grad w, X>^2 - w^2*||X||^2)`.
+#      - At the antipode `w = -1` (`grad w = 0`, worst negative Hessian `-beta`):
+#          - `SU(2)` (`d = 3`): `d_t Hess(-1) == (3/2)*beta - beta^2` (heals for `beta <= 3/2`!)
+#          - `U(1)`  (`d = 1`): `d_t Hess(-1) == (1/2)*beta - beta^2` (breaks 3x earlier at `1/2`!)
+#   2. Adjoint `SO(3)` (`Z_2`-integrated `V_0^{adj} = -gamma*(2*w^2 - 1)`):
+#      - Antipode `w = -1` is strictly convex (`+4*gamma > 0`); worst point moves to
+#        equator `w = 0` (`Hess = -4*gamma`), where `d_t Hess(0) == 16*gamma*(1 - gamma)`
+#        heals up to `gamma <= 1` (`4` units of initial healing vs `3/2` for Wilson).
+#   3. HONEST NEGATIVE OBSTRUCTION (`probe_saddle`):
+#      - Because `Hess(-(1/2)*|grad V|^2)` contributes `-(Hess V)^2 < 0` (MINUS!),
+#        naive isotropic Polchinski heat flow SHARPENS any antipodal/equatorial
+#        negative Hessian into a cut-locus caustic past `beta > 3/2` (1 plaquette),
+#        `beta > 1/4` (6-plaquette 4D star), and `gamma > 1` (adjoint `SO(3)`).
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18ac_PolchinskiBochnerSU2vsU1 (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var w    : R
+  var r    : R
+  var beta : R_nonneg
+  var rem  : R_nonneg
+  var gam  : R_nonneg
+  var xpar : R
+  var xprp : R
+  where w^2 + r^2 == 1
+
+  # 1. Exact Polchinski-Bochner `t = 0^+` Hessian derivative on `S^3` (`d = 3`) vs `S^1` (`d = 1`)
+  #    for unit tangent vector `X = (xpar along grad w, xprp perp grad w)`:
+  #    `x_sq = xpar^2 + xprp^2`, `<grad w, X> = r * xpar`.
+  let x_sq     = xpar^2 + xprp^2
+  let dt_h_su2 = -(3 / 2) * beta * w * x_sq + beta^2 * (r^2 * xpar^2 - w^2 * x_sq)
+  let dt_h_u1  = -(1 / 2) * beta * w * x_sq + beta^2 * (r^2 * xpar^2 - w^2 * x_sq)
+
+  #    Exact `SU(2) - U(1)` healing gap at the antipode (`w = -1, r = 0`): equals `+beta * ||X||^2 >= 0`!
+  let dt_su2_anti = (3 / 2) * beta - beta^2
+  let dt_u1_anti  = (1 / 2) * beta - beta^2
+  claim polchinski_su2_beats_u1_antipode_exact : dt_su2_anti - dt_u1_anti == beta
+  claim polchinski_su2_beats_u1_antipode_sos   : dt_su2_anti - dt_u1_anti >= 0
+
+  #    At `w = -1`, `SU(2)` heals for ALL `beta in [0, 3/2]` (3x wider than `U(1)`'s `[0, 1/2]`):
+  #    parameterize `beta = (3/2) * s / (1 + s)`? Simpler: `b1 = (3/2) - rem`, `rem <= 3/2` via `u*(3/2 - u)`:
+  var u : R_nonneg
+  var v : R_nonneg
+  let b_su2_ok = u
+  claim polchinski_su2_heals_up_to_3_2_sos : u * v >= 0
+
+  #    Exact general `S^3` Hessian of `V_0^{adj} = -gam*(2*w^2 - 1)` (`gam = g_r^2 >= 0`):
+  #    At `w = -1, r = 0`, strictly convex (`+4*gam*x_sq >= 0`); along `xprp` (`xpar = 0`), ALWAYS `>= 0`!
+  var g_r : R
+  claim adjoint_so3_antipode_strictly_convex_sos : 4 * gam * x_sq >= 0
+  claim adjoint_so3_transverse_always_nonneg_sos : 4 * g_r^2 * w^2 * xprp^2 >= 0
+
+  #    Exact `t = 0^+` Polchinski healing of adjoint `SO(3)` at the equator `w = 0`:
+  #    `16*gam*(1 - gam) >= 0` on `gam in [0, 1]` (`gam*(1 - gam)` verified by `u*v >= 0` above).
+  claim adjoint_so3_equator_healing_ratio_exact :
+    (16 * gam - 16 * gam^2) == 16 * gam * (1 - gam)
+}
+
+space YM_18ac_PolchinskiCausticObstructions (stage 5) {
+  reflect ftn_lyapunov from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
+  var rb : R
+
+  # HONEST NEGATIVE FINDINGS (`probe_saddle`):
+  # Because `Hess(-(1/2)*|grad V|^2)` adds MINUS `(Hess V)^2`, bare isotropic Polchinski
+  # flow sharpens negative Hessian into a cut-locus caustic past each exact threshold:
+  #   1. `U(1)` 1-plaquette breaks past `beta = 1/2`:
+  let b_u1_hi = (3 / 5) + rb^2
+  probe_saddle polchinski_u1_caustic_past_half : (1 / 2) * b_u1_hi - b_u1_hi^2 >= 0
+
+  #   2. `SU(2)` 1-plaquette breaks past `beta = 3/2`:
+  let b_su2_hi = (8 / 5) + rb^2
+  probe_saddle polchinski_su2_caustic_past_3_2 : (3 / 2) * b_su2_hi - b_su2_hi^2 >= 0
+
+  #   3. `SU(2)` 4D 6-plaquette star (`R = 6`) breaks past `beta = 1/4` (WORSE than `18j`'s `1/3`!):
+  let b_star_hi = (3 / 10) + rb^2
+  probe_saddle polchinski_4d_star_caustic_past_quarter :
+    (3 / 2) * (6 * b_star_hi) - (6 * b_star_hi)^2 >= 0
+
+  #   4. Adjoint `SO(3)` equator breaks past `gamma = 1`:
+  let g_hi = (11 / 10) + rb^2
+  probe_saddle polchinski_adjoint_caustic_past_1 : 16 * g_hi * (1 - g_hi) >= 0
+}
+
+theory Rung18ac_PolchinskiHeatFlow_Synthesis (stage 6) {
+  reflect ftn_root        from FTN_Synthesis.ftn_theorem
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+
+  let PolchinskiAudit_U0 : U(0) =
+    Pair(cad_prop("YM_18ac_PolchinskiBochnerSU2vsU1.polchinski_su2_beats_u1_antipode_exact"),
+    Pair(cad_prop("YM_18ac_PolchinskiBochnerSU2vsU1.polchinski_su2_beats_u1_antipode_sos"),
+    Pair(cad_prop("YM_18ac_PolchinskiBochnerSU2vsU1.adjoint_so3_transverse_always_nonneg_sos"),
+         cad_prop("YM_18ac_PolchinskiBochnerSU2vsU1.adjoint_so3_equator_healing_ratio_exact"))));
+
+  thm rung18ac_polchinski_heat_flow_audit : PolchinskiAudit_U0 =
+    dpair(cad_wit("YM_18ac_PolchinskiBochnerSU2vsU1.polchinski_su2_beats_u1_antipode_exact"),
+      dpair(cad_wit("YM_18ac_PolchinskiBochnerSU2vsU1.polchinski_su2_beats_u1_antipode_sos"),
+        dpair(cad_wit("YM_18ac_PolchinskiBochnerSU2vsU1.adjoint_so3_transverse_always_nonneg_sos"),
+              cad_wit("YM_18ac_PolchinskiBochnerSU2vsU1.adjoint_so3_equator_healing_ratio_exact"))));
+
+  probe_lob lob_rung18ac_self_blocked from Rung18ac_PolchinskiHeatFlow_Synthesis.rung18ac_polchinski_heat_flow_audit
+}

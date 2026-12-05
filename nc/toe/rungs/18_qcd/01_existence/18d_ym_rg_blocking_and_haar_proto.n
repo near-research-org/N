@@ -88,7 +88,8 @@ def h24_conv_adj(g, h) =
 # GEAR 1: EXACT CONTINUOUS `SU(2) = S^3` PETER-WEYL HAAR CONVOLUTION (24-CELL 5-DESIGN)
 # ============================================================================
 
-space YM_RG_Gear1_Haar24Cell (stage 0) {
+space YM_RG_Gear1_Haar24Cell (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var g : HQ on norm_sq(g) == 1
   var h : HQ on norm_sq(h) == 1
 
@@ -128,7 +129,8 @@ space YM_RG_Gear1_Haar24Cell (stage 0) {
 # GEAR 2: BALABAN ODD-RATIO (`b = 3`) BLOCKING & SCHUR-COMPLEMENT GAUSSIAN RG
 # ============================================================================
 
-space YM_RG_Gear2_OddBlockCovariance (stage 0) {
+space YM_RG_Gear2_OddBlockCovariance (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var g0 : HQ on norm_sq(g0) == 1
   var g1 : HQ on norm_sq(g1) == 1
   var g2 : HQ on norm_sq(g2) == 1
@@ -146,7 +148,8 @@ space YM_RG_Gear2_OddBlockCovariance (stage 0) {
   claim balaban_b3_block_unitary   : norm_sq(u1 * u2 * u3) == 1
 }
 
-space YM_RG_Gear2_GaussianSchurSOS (stage 0) {
+space YM_RG_Gear2_GaussianSchurSOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var a   : R
   var b   : R
   var c   : R
@@ -177,7 +180,8 @@ space YM_RG_Gear2_GaussianSchurSOS (stage 0) {
 # GEAR 3: KOTECKY-PREISS / BALABAN POLYMER CLUSTER-EXPANSION CONTRACTION
 # ============================================================================
 
-space YM_RG_Gear3_KoteckyPreissSOS (stage 0) {
+space YM_RG_Gear3_KoteckyPreissSOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var margin : R_nonneg
 
   # Polymer tree-graph fixed-point equation `T = 1 + (M * eps) * T^2`:
@@ -193,7 +197,8 @@ space YM_RG_Gear3_KoteckyPreissSOS (stage 0) {
 # GEAR 4: 2x2 CHESSBOARD REFLECTION-POSITIVITY BOUND (`YM/Slice/Reflection.lean`)
 # ============================================================================
 
-space YM_RG_Gear4_ChessboardSOS (stage 0) {
+space YM_RG_Gear4_ChessboardSOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   # 4-cell reflected amplitudes (positive-definite inner product `<A, B> = sum a_i b_i`):
   var a0 : R; var a1 : R
   var b0 : R; var b1 : R
@@ -215,7 +220,7 @@ space YM_RG_Gear4_ChessboardSOS (stage 0) {
 # STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18d_YM_RG_Haar_Synthesis (stage 5) {
+theory Rung18d_YM_RG_Haar_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

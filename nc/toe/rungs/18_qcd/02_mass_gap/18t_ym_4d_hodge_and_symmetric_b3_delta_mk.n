@@ -42,7 +42,8 @@ use "nc/ftn/FTN.n"
 # 1. SYMMETRIC `b = 3` CENTER-PLANE BOND-MOVING CANCELLATION IN `HQ`
 # ============================================================================
 
-space YM_18t_SymmetricB3BondMoving (stage 0) {
+space YM_18t_SymmetricB3BondMoving (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w  : HQ
   var cl : HQ
   var cr : HQ
@@ -83,7 +84,8 @@ space YM_18t_SymmetricB3BondMoving (stage 0) {
   claim sym_b3_vortex_hess_negw : hess_sym_vortex  == -re(w)
 }
 
-space YM_18t_SymmetricB3PositivitySOS (stage 0) {
+space YM_18t_SymmetricB3PositivitySOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w0_pos : R_nonneg
   var sw_c   : R_nonneg
   var beta   : R_nonneg
@@ -105,7 +107,8 @@ space YM_18t_SymmetricB3PositivitySOS (stage 0) {
 # 2. EXACT 4D QUATERNIONIC HODGE STAR (`*F = +/- F`) & BOGOMOLNY BOUND
 # ============================================================================
 
-space YM_18t_4DQuaternionicHodge (stage 0) {
+space YM_18t_4DQuaternionicHodge (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var e1 : R; var e2 : R; var e3 : R
   var b1 : R; var b2 : R; var b3 : R
   var p  : PureHQ
@@ -144,7 +147,7 @@ space YM_18t_4DQuaternionicHodge (stage 0) {
 # 3. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18t_4DHodge_SymmetricB3_Synthesis (stage 5) {
+theory Rung18t_4DHodge_SymmetricB3_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

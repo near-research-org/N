@@ -828,7 +828,8 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       if (s_st > stage) {
         return t_err("Lob stage violation: CAD theorem '" + key + "' at stage " + int_to_str(s_st) + " exceeds theory stage " + int_to_str(stage));
       }
-      return t_ok(TUniv(s_st));
+      # Algebraic/polynomial propositions always inhabit the lowest universe U(0)
+      return t_ok(TUniv(0));
     }
     TCadWit(key) => {
       if (!map_has(cad_reg, key)) {

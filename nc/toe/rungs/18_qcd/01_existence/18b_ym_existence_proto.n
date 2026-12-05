@@ -48,7 +48,8 @@ def ym_im_norm_sq(w) =
 # PILLAR 1: EXACT GAUGE COVARIANCE & ARBITRARY WILSON LOOP INVARIANCE ON SU(2) = S^3
 # ============================================================================
 
-space YM_Existence_Pillar1_GaugeLoop (stage 0) {
+space YM_Existence_Pillar1_GaugeLoop (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var g0 : HQ on norm_sq(g0) == 1
   var g1 : HQ on norm_sq(g1) == 1
   var g2 : HQ on norm_sq(g2) == 1
@@ -74,7 +75,8 @@ space YM_Existence_Pillar1_GaugeLoop (stage 0) {
 # PILLAR 2: OSTERWALDER-SEILER REFLECTION POSITIVITY & OS CAUCHY-SCHWARZ
 # ============================================================================
 
-space YM_Existence_Pillar2_CrossingPlaquette (stage 0) {
+space YM_Existence_Pillar2_CrossingPlaquette (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var Ub : HQ on norm_sq(Ub) == 1
   var Ut : HQ on norm_sq(Ut) == 1
 
@@ -84,7 +86,8 @@ space YM_Existence_Pillar2_CrossingPlaquette (stage 0) {
   claim crossing_plaquette_distance : norm_sq(Ub - Ut) == 2 * (1 - ym_dot4(Ub, Ut))
 }
 
-space YM_Existence_Pillar2_ReflectionPositivitySOS (stage 0) {
+space YM_Existence_Pillar2_ReflectionPositivitySOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   # Factorized positive transfer weights `w_m = r_m^2 >= 0` across the `t = 0` plane:
   var r0 : R; var r1 : R; var r2 : R
   var f0 : R; var f1 : R; var f2 : R
@@ -112,7 +115,8 @@ space YM_Existence_Pillar2_ReflectionPositivitySOS (stage 0) {
 # PILLAR 3: EXACT GLOBAL NON-PERTURBATIVE `SU(2) = S^3` BALABAN COERCIVITY SANDWICH
 # ============================================================================
 
-space YM_Existence_Pillar3_CoercivityIdeal (stage 0) {
+space YM_Existence_Pillar3_CoercivityIdeal (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var W : HQ on norm_sq(W) == 1
 
   # Exact GLOBAL algebraic identity on `SU(2) = S^3` (NO Taylor series needed!):
@@ -122,7 +126,8 @@ space YM_Existence_Pillar3_CoercivityIdeal (stage 0) {
   claim su2_upper_sandwich_id   : ym_im_norm_sq(W) - (1 - re(W)) == re(W) * (1 - re(W))
 }
 
-space YM_Existence_Pillar3_CoercivitySOS (stage 0) {
+space YM_Existence_Pillar3_CoercivitySOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w0  : R
   var sw  : R_nonneg
   var u   : R_nonneg
@@ -149,7 +154,8 @@ space YM_Existence_Pillar3_CoercivitySOS (stage 0) {
 # PILLAR 4: UV ASYMPTOTIC-FREEDOM RG CONTRACTION & PEIERLS AMPLIFICATION
 # ============================================================================
 
-space YM_Existence_Pillar4_UVContraction (stage 0) {
+space YM_Existence_Pillar4_UVContraction (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var beta_k : R_nonneg
   var c_rg   : R_nonneg
   var dlt    : R
@@ -174,7 +180,8 @@ space YM_Existence_Pillar4_UVContraction (stage 0) {
 # PILLAR 5: EXACT DISCRETE 3-CUBE LINEARIZED BIANCHI IDENTITY (`d F = 0`)
 # ============================================================================
 
-space YM_Existence_Pillar5_DiscreteBianchi (stage 0) {
+space YM_Existence_Pillar5_DiscreteBianchi (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   # 12 directed edge fields `A` on the unit 3-cube `[0,1]^3`:
   #   x-edges: ax00, ax01, ax10, ax11 (at (y,z) in {0,1}^2)
   #   y-edges: ay00, ay01, ay10, ay11 (at (x,z) in {0,1}^2)
@@ -200,7 +207,7 @@ space YM_Existence_Pillar5_DiscreteBianchi (stage 0) {
 # STAGE-5 FTN REFLECTION SYNTHESIS (LINKED TO BOCHNER GAP & LYAPUNOV CONTRACTION)
 # ============================================================================
 
-theory Rung18b_YM_ExistenceProto_Synthesis (stage 5) {
+theory Rung18b_YM_ExistenceProto_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   reflect ftn_lyapunov_4d  from FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos

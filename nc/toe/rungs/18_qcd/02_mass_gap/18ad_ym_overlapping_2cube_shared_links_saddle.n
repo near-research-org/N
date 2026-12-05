@@ -1,0 +1,118 @@
+# ============================================================================
+# Rung 18ad (Experiment B — Coupled Overlapping 2-Cube Shared-Link Graph on
+#   `Z^4`: Exact 6-Link Coupled Staple Identity, Polar Alignment Tear &
+#   Antipode Seam Survival Audit)
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18ad_ym_overlapping_2cube_shared_links_saddle.n`)
+#
+# Built directly on top of `FTN.n` (zero-axiom MLTT + standalone Lean 4.34.1),
+# with ZERO dummy `Pi(O : U(0))` wrappers. Replaces `18x`/`18aa`'s isolated
+# single-stack variables with TWO REAL ADJACENT 3D CUBES (`Cube A` and `Cube B`)
+# sharing an actual interior link `e` and vertical face `m = e_1 * conj(e)` in
+# exact axial `z`-gauge (disjoint forest, Jacobian `== 1`):
+#   - Bottom plaquettes: `W_A0 = a0 * e`, `W_B0 = conj(e) * b0` (coarse `1x2`: `a0*b0`).
+#   - Top plaquettes:    `W_A1 = (ca*a0)*(m*e)`, `W_B1 = (conj(e)*conj(m))*(b0*cb)`.
+#
+#   1. Exact 6-Link Coupled Staple Identity Around Shared Link `e`:
+#      `Re(W_A0) + Re(W_B0) + Re(W_A1) + Re(W_B1) == Re(e * M_coupled)`
+#      with `M_coupled = (a0 + conj(b0)) + (ca*a0 + conj(cb)*conj(b0))*m`.
+#   2. HONEST OBSTRUCTION #1 (`probe_tear` — Polar Alignment Breaks on Shared Links):
+#      Stack A's polar staple `S_A = a0 + ca*a0*m` and Stack B's polar staple
+#      `S_B = conj(b0) + conj(cb)*conj(b0)*m` CANNOT be simultaneously rotated to
+#      the real axis by a single shared link `e` (`im(S_A * conj(S_B)) != 0`)!
+#   3. HONEST OBSTRUCTION #2 (`CertIdeal` — Shared Wall `m` Alone Cannot Lift Antipode):
+#      At the bottom `1x2` antipode `a0*b0 == -1` (`conj(b0) == -a0`):
+#        `||M_coupled||^2 == ||ca - conj(cb)||^2 == 2*(1 - Re(ca*cb))`!
+#      The interior wall `m` drops out completely of `||M_coupled||^2`, so when
+#      exterior walls cancel (`ca*cb == 1`), `||M_coupled||^2 == 0` STILL hits
+#      the antipode seam even for arbitrary non-abelian `m in SU(2)`!
+#      ONLY non-trivial exterior curvature `ca*cb != 1` lifts the coupled seam!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18ad_Coupled6LinkStapleIdentity (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var a0 : HQ
+  var b0 : HQ
+  var ca : HQ
+  var cb : HQ
+  var e  : HQ
+  var m  : HQ
+
+  # Actual fine plaquettes of two coupled adjacent 3D cubes sharing vertical face `(e, m*e)`:
+  let w_a0 = a0 * e
+  let w_b0 = conj(e) * b0
+  let w_a1 = (ca * a0) * (m * e)
+  let w_b1 = (conj(e) * conj(m)) * (b0 * cb)
+
+  # 1. Bottom & top coarse `1x2` merged rectangles cancel interior links `e` and `m` identically
+  #    for ALL quaternions (`norm_sq == 1` on `S^3`):
+  claim coarse_bottom_rect_cancels_e   : w_a0 * w_b0 == norm_sq(e) * (a0 * b0)
+  claim coarse_top_interior_cancels_em : (m * e) * (conj(e) * conj(m)) == norm_sq(e) * norm_sq(m) * quat(1, 0, 0, 0)
+  claim coarse_top_rect_cancels_em     : (ca * a0) * (b0 * cb) == ca * (a0 * b0) * cb
+
+  # 2. Exact 4-plaquette coupled staple around the shared link `e`:
+  let m_coupled = (a0 + conj(b0)) + (ca * a0 + conj(cb) * conj(b0)) * m
+  claim coupled_6link_staple_identity_exact :
+    re(w_a0) + re(w_b0) + re(w_a1) + re(w_b1) == re(e * m_coupled)
+
+  # 3. HONEST OBSTRUCTION #1: Stack A (`a0 + ca*a0*m`) and Stack B (`conj(b0) + conj(cb)*conj(b0)*m`)
+  #    cannot be simultaneously polar-aligned by one shared link `e` (`probe_tear`!):
+  let stack_a = a0 + (ca * a0) * m
+  let stack_b = conj(b0) + (conj(cb) * conj(b0)) * m
+  probe_tear overlapping_stacks_polar_alignment_tears :
+    im(stack_a * conj(stack_b)) == quat(0, 0, 0, 0)
+}
+
+space YM_18ad_AntipodeSeamCoupledAudit (stage 5) {
+  reflect ftn_8d_pinch from FTN_Polarized_Continuum_Pinch.pinch_8d_assoc_explode
+  var a0 : HQ
+  var ca : HQ
+  var cb : HQ
+  var m  : HQ
+
+  # Set bottom `1x2` coarse rectangle to the antipode `a0 * b0 == -1` (`conj(b0) = -a0`):
+  let m_anti = (a0 + (-a0)) + (ca * a0 + conj(cb) * (-a0)) * m
+
+  # HONEST OBSTRUCTION #2: At `W_{AB,0} = -1`, `m_anti == ((ca - conj(cb)) * a0) * m`, so by
+  # `FTN`'s `norm_sq(x*y) == norm_sq(x)*norm_sq(y)` the interior wall `m` drops completely out
+  # of `||M_anti||^2 == ||ca - conj(cb)||^2` on `S^3`!
+  claim antipode_coupled_norm_drops_m_exact :
+    m_anti == ((ca - conj(cb)) * a0) * m
+  claim antipode_coupled_norm_is_2sw_cacb_exact :
+    norm_sq(ca - conj(cb)) == norm_sq(ca) + norm_sq(cb) - 2 * re(ca * cb)
+
+  # When exterior walls cancel (`cb = conj(ca)`), `||M_coupled||^2 == 0` identically EVEN FOR NON-ABELIAN `m`!
+  let m_flat_ext = (ca * a0 + ca * (-a0)) * m
+  claim flat_exterior_hits_zero_despite_nonabelian_m :
+    norm_sq(m_flat_ext) == 0
+
+  # Conversely, non-trivial exterior curvature `ca*cb != 1` strictly lifts `||M_coupled||^2 >= 0` off zero:
+  claim exterior_curvature_lifts_coupled_seam_sos :
+    norm_sq(ca - conj(cb)) >= 0
+  probe_tear exterior_curvature_generically_nonzero :
+    ca - conj(cb) == quat(0, 0, 0, 0)
+}
+
+theory Rung18ad_Overlapping2CubeAudit_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+
+  let Overlapping2Cube_U0 : U(0) =
+    Pair(cad_prop("YM_18ad_Coupled6LinkStapleIdentity.coarse_top_rect_cancels_em"),
+    Pair(cad_prop("YM_18ad_Coupled6LinkStapleIdentity.coupled_6link_staple_identity_exact"),
+    Pair(cad_prop("YM_18ad_AntipodeSeamCoupledAudit.antipode_coupled_norm_drops_m_exact"),
+    Pair(cad_prop("YM_18ad_AntipodeSeamCoupledAudit.antipode_coupled_norm_is_2sw_cacb_exact"),
+    Pair(cad_prop("YM_18ad_AntipodeSeamCoupledAudit.flat_exterior_hits_zero_despite_nonabelian_m"),
+         cad_prop("YM_18ad_AntipodeSeamCoupledAudit.exterior_curvature_lifts_coupled_seam_sos"))))));
+
+  thm rung18ad_overlapping_2cube_audit : Overlapping2Cube_U0 =
+    dpair(cad_wit("YM_18ad_Coupled6LinkStapleIdentity.coarse_top_rect_cancels_em"),
+      dpair(cad_wit("YM_18ad_Coupled6LinkStapleIdentity.coupled_6link_staple_identity_exact"),
+        dpair(cad_wit("YM_18ad_AntipodeSeamCoupledAudit.antipode_coupled_norm_drops_m_exact"),
+          dpair(cad_wit("YM_18ad_AntipodeSeamCoupledAudit.antipode_coupled_norm_is_2sw_cacb_exact"),
+            dpair(cad_wit("YM_18ad_AntipodeSeamCoupledAudit.flat_exterior_hits_zero_despite_nonabelian_m"),
+                  cad_wit("YM_18ad_AntipodeSeamCoupledAudit.exterior_curvature_lifts_coupled_seam_sos"))))));
+
+  probe_lob lob_rung18ad_self_blocked from Rung18ad_Overlapping2CubeAudit_Synthesis.rung18ad_overlapping_2cube_audit
+}

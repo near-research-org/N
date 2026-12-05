@@ -41,7 +41,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT NONLINEAR 3D CUBE BOND-MOVING IDENTITY & TRIANGLE PERFECT SQUARE
 # ============================================================================
 
-space YM_OMK_CubeBondMovingHQ (stage 0) {
+space YM_OMK_CubeBondMovingHQ (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w : HQ
   var c : HQ
   var t : R
@@ -80,7 +81,8 @@ space YM_OMK_CubeBondMovingHQ (stage 0) {
 # 2. 3D COLOR-ORTHOGONALITY SUPPRESSION (`SU(2)` vs `U(1)`) & SMALL-FIELD BOUND
 # ============================================================================
 
-space YM_OMK_ColorOrthogonalityAndBounds (stage 0) {
+space YM_OMK_ColorOrthogonalityAndBounds (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w0_pos : R_nonneg
   var sw_c   : R_nonneg
   var sw_w   : R_nonneg
@@ -118,7 +120,8 @@ space YM_OMK_ColorOrthogonalityAndBounds (stage 0) {
 # 3. EXACT LAGRANGE/HOLDER MK UPPER BOUND (`Z_true <= Z_MK`) & HONEST OBSTRUCTION
 # ============================================================================
 
-space YM_OMK_HolderAndVortexObstruction (stage 0) {
+space YM_OMK_HolderAndVortexObstruction (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var f0 : R; var f1 : R
   var g0 : R; var g1 : R
   var beta : R_nonneg
@@ -142,7 +145,7 @@ space YM_OMK_HolderAndVortexObstruction (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18s_BondMoving_DeltaMK_Synthesis (stage 5) {
+theory Rung18s_BondMoving_DeltaMK_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

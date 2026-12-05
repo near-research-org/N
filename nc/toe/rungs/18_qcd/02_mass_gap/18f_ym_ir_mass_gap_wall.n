@@ -71,7 +71,8 @@ def wall_c1(b) = b / 2 + b^3 / 24 + b^5 / 768
 # 1. EXACT 4D 4-PLAQUETTE BRANCHING VERTEX (WHY 4D != 2D!)
 # ============================================================================
 
-space YM_Wall_4DPlaquetteBranching (stage 0) {
+space YM_Wall_4DPlaquetteBranching (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var a1 : HQ
   var a2 : HQ
   var a3 : HQ
@@ -97,7 +98,8 @@ space YM_Wall_4DPlaquetteBranching (stage 0) {
 # 2. THE TWO-REGIME CHASM: STRONG-COUPLING GAP (`beta << 1`) VS WEAK-COUPLING UV (`beta >> 1`)
 # ============================================================================
 
-space YM_Wall_StrongCouplingConvergence (stage 0) {
+space YM_Wall_StrongCouplingConvergence (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var s : R_nonneg
   # Strong-coupling window `0 <= b <= 1/8` (`b = 1/8 - s`? Better: `b >= 0`, `1/8 - b = u >= 0`):
   # Evaluate cleared-denominator 4D Kotecky-Preiss strong-coupling condition
@@ -109,7 +111,8 @@ space YM_Wall_StrongCouplingConvergence (stage 0) {
   probe_saddle strong_coupling_not_global : 2 * wall_c0(1 + s) - 24 * wall_c1(1 + s) >= 0
 }
 
-space YM_Wall_IRLandauCrash (stage 0) {
+space YM_Wall_IRLandauCrash (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var b0_uv : R_nonneg
   var c_rg  : R_nonneg
   var k_ov  : R_nonneg
@@ -126,7 +129,8 @@ space YM_Wall_IRLandauCrash (stage 0) {
 # 3. CONSTRUCTIVE EQUIVALENCE: MASS GAP `Delta > 0` DISSOLVES `Classical.choice` & GELFAND
 # ============================================================================
 
-space YM_Wall_GapImpliesConstructiveUniqueness (stage 0) {
+space YM_Wall_GapImpliesConstructiveUniqueness (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var g   : R_nonneg
   var rem : R_nonneg
   var C   : R
@@ -147,7 +151,7 @@ space YM_Wall_GapImpliesConstructiveUniqueness (stage 0) {
 # STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18f_YM_MassGapWall_Synthesis (stage 5) {
+theory Rung18f_YM_MassGapWall_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

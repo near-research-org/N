@@ -30,7 +30,8 @@ use "nc/ftn/FTN.n"
 # 1. CONSTRUCTIVE SIMPLICITY OF su(2) IN PureHQ (COMPRESSES YM/Examples/SU2.lean)
 # ============================================================================
 
-space YM_Proto_SU2Simplicity (stage 0) {
+space YM_Proto_SU2Simplicity (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w : PureHQ on norm_sq(w) == 1
   var v : PureHQ
 
@@ -49,7 +50,8 @@ space YM_Proto_SU2Simplicity (stage 0) {
 # 2. EXACT RATIONAL CAYLEY CHART ON SU(2) = S^3 (ZERO TRANSCENDENTALS!)
 # ============================================================================
 
-space YM_Proto_RationalCayley (stage 0) {
+space YM_Proto_RationalCayley (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var a : PureHQ
 
   # Cleared-denominator Cayley map `N(a) = (1 - |a|^2/4) + a`, `D(a) = 1 + |a|^2/4`:
@@ -74,7 +76,8 @@ space YM_Proto_RationalCayley (stage 0) {
 # 3. 4D EUCLIDEAN YANG-MILLS STRESS TENSOR TRACELESSNESS & TRACE ANOMALY `b_0` CANCEL
 # ============================================================================
 
-space YM_Proto_StressTensorAndAnomaly (stage 0) {
+space YM_Proto_StressTensorAndAnomaly (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   # 6 independent 4D Euclidean field-strength color vectors in `su(2) = PureHQ`:
   #   F_{01} = E1, F_{02} = E2, F_{03} = E3 (color-electric)
   #   F_{23} = B1, F_{31} = B2, F_{12} = B3 (color-magnetic)
@@ -115,7 +118,7 @@ space YM_Proto_StressTensorAndAnomaly (stage 0) {
 # STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18c_YM_StressTraceSU2_Synthesis (stage 5) {
+theory Rung18c_YM_StressTraceSU2_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
 

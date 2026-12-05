@@ -73,7 +73,8 @@ def wilson_c2(b) =
 # 1. ARBITRARY-DEGREE CONSTRUCTIVE SU(2) PETER-WEYL ORTHONORMALITY (SPIN 0..2)
 # ============================================================================
 
-space YM_Dissolve_ChebyshevHaar (stage 0) {
+space YM_Dissolve_ChebyshevHaar (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var x : R
 
   # 1. Exact Clebsch-Gordan fusion `U_1(x) * U_n(x) == U_{n+1}(x) + U_{n-1}(x)`:
@@ -104,7 +105,8 @@ space YM_Dissolve_ChebyshevHaar (stage 0) {
 # 2. POSITIVE BESSEL-WILSON WEIGHTS & EXACT 2D MASS-GAP CONTRACTION (`lambda_1 < 1`)
 # ============================================================================
 
-space YM_Dissolve_BesselWilsonSOS (stage 0) {
+space YM_Dissolve_BesselWilsonSOS (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var b : R_nonneg
 
   # Exact rational Bessel-Chebyshev formulas derived directly from Catalan Haar functional:
@@ -129,7 +131,7 @@ space YM_Dissolve_BesselWilsonSOS (stage 0) {
 # 3. ZERO-AXIOM MLTT CONSTRUCTIVE GEOMETRIC TAIL CONTRACTION (DISSOLVING CHOICE)
 # ============================================================================
 
-theory Rung18e_YM_Dissolve_Synthesis (stage 5) {
+theory Rung18e_YM_Dissolve_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

@@ -48,7 +48,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT `SU(2) -> SO(3) = SU(2)/Z_2` & HURWITZ `2T / Z_2 = A_4` QUOTIENT
 # ============================================================================
 
-space YM_O2_Z2CenterQuotient (stage 0) {
+space YM_O2_Z2CenterQuotient (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var q   : HQ
   var x   : PureHQ
   var sig : R
@@ -76,7 +77,8 @@ space YM_O2_Z2CenterQuotient (stage 0) {
 # 2. EXACT `Z_2` ACTION SPLIT, ANTIPODAL CURVATURE CURE & EQUATORIAL SEAM
 # ============================================================================
 
-space YM_O2_Z2AntipodalCureAndSeam (stage 0) {
+space YM_O2_Z2AntipodalCureAndSeam (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var beta   : R_nonneg
   var cp     : R_nonneg
   var c_rem  : R_nonneg
@@ -125,7 +127,8 @@ space YM_O2_Z2AntipodalCureAndSeam (stage 0) {
 # 3. EXACT THICK-VORTEX `1/A` SCALING LAW (UNIFYING `O2` BACK TO `O1`!)
 # ============================================================================
 
-space YM_O2_ThickVortexBridgeToO1 (stage 0) {
+space YM_O2_ThickVortexBridgeToO1 (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var beta   : R_nonneg
   var a_ex   : R_nonneg
   var pi_sq  : R_nonneg
@@ -152,7 +155,7 @@ space YM_O2_ThickVortexBridgeToO1 (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18p_Z2_CenterVortex_O2_Synthesis (stage 5) {
+theory Rung18p_Z2_CenterVortex_O2_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

@@ -53,7 +53,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT 2-PLAQUETTE STAPLE NORM & 4D 6-STAPLE LAGRANGE IDENTITY
 # ============================================================================
 
-space YM_O1_StapleNormAnd4D (stage 0) {
+space YM_O1_StapleNormAnd4D (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var u : HQ
   var a : HQ
   var b : HQ
@@ -67,7 +68,8 @@ space YM_O1_StapleNormAnd4D (stage 0) {
   claim two_plaq_staple_norm_sq : norm_sq(a + conj(b)) == 2 + 2 * re(b * a)
 }
 
-space YM_O1_4DSixStapleLagrange (stage 0) {
+space YM_O1_4DSixStapleLagrange (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var a1 : R; var a2 : R; var a3 : R
   var a4 : R; var a5 : R; var a6 : R
 
@@ -89,7 +91,8 @@ space YM_O1_4DSixStapleLagrange (stage 0) {
 # 2. EXACT 2-PLAQUETTE NON-ABELIAN COVARIANT SCHUR COMPLEMENT (`SU(2)` vs `U(1)`)
 # ============================================================================
 
-space YM_O1_CovariantSchurExact (stage 0) {
+space YM_O1_CovariantSchurExact (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var w0 : R
   var r  : R
   var s  : R
@@ -134,7 +137,8 @@ space YM_O1_CovariantSchurExact (stage 0) {
 # 3. SMALL-FIELD STABILITY (`w0 >= 1/2`), EQUATORIAL POLE & 3x SU(2) FLOW
 # ============================================================================
 
-space YM_O1_StabilityAndEquatorialPole (stage 0) {
+space YM_O1_StabilityAndEquatorialPole (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var dw0  : R_nonneg
   var b_sw : R_nonneg
   var rem  : R_nonneg
@@ -169,7 +173,7 @@ space YM_O1_StabilityAndEquatorialPole (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18q_2Plaq_CovariantSchur_O1_Synthesis (stage 5) {
+theory Rung18q_2Plaq_CovariantSchur_O1_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

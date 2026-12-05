@@ -103,15 +103,16 @@ fn parse_program_all(toks) {
       vec_push(items, TopUse(path_s));
     } else if (p_match_word(st, "def")) {
       let dname = p_eat_word(st);
-      p_eat(st, "OP", "(");
       let dparams = vec_new();
-      if (!p_match(st, "OP", ")")) {
-        vec_push(dparams, p_eat_word(st));
-        while (p_match(st, "OP", ",")) {
-          if (p_is(st, "OP", ")")) { break; }
+      if (p_match(st, "OP", "(")) {
+        if (!p_match(st, "OP", ")")) {
           vec_push(dparams, p_eat_word(st));
+          while (p_match(st, "OP", ",")) {
+            if (p_is(st, "OP", ")")) { break; }
+            vec_push(dparams, p_eat_word(st));
+          }
+          p_eat(st, "OP", ")");
         }
-        p_eat(st, "OP", ")");
       }
       p_eat(st, "OP", "=");
       let dbody = parse_mexpr(st);

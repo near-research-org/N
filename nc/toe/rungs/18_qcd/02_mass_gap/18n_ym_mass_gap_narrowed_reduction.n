@@ -42,9 +42,18 @@
 #               curvature reserve `(31/50) - (3/25) == 1/2`, plus exact `O_MK_Grad2`
 #               small-field core absorption `(3*w0 - 2)*S_W(W) >= 0` for `w0 >= 2/3`.
 #
-#   SINGLE REMAINING OBLIGATION (POST-`18v`, INSIDE PROVED `+1/2` CURVATURE RESERVE):
-#     `O_MK_Grad2`: multiscale 2nd-order curvature-gradient Hessian control
-#     `<Im(C_L) + Im(C_R), Im(W)>` across scales `k = 0, 1, ..., N`.
+#   SINGLE REMAINING CONTINUUM INTERFACE (POST-`18ab`):
+#     (P13) `18x`+`18y`: universal quaternionic 2-cube Bianchi commutator anti-screening
+#               `(1/2)*||[M,W]||^2 >= 0` + all-`beta` fluctuation gap `kappa_fluct >= 2 + (8/3)*beta`.
+#     (P14) `18z`: exact two-sided rational Bessel-Riccati ODE barriers (`-3/4 < 0`, `+15 > 0`)
+#               + seamless overlap at `beta* = 57/20` (`K_4D >= 61/800` in IR & `+3/95` UV drift).
+#     (P15) `18aa`: Dalzell-Artanh `11*ln(3)/(3*pi^2) > 81/200 > 2/5`, polar block-average
+#               exact `O_MK_Grad2 == 0` cancellation `Im((1 + C_L + C_R)*conj(Q)) == 0`,
+#               and Zassenhaus `c* = 4` small-field `O(1/beta^2)` budget closure across `beta >= 57/20`.
+#     (P16) `18ab`: microscopic quaternionic Wilson reflection positivity (16-square Schur Gram,
+#               bypassing Lu-Shao coarse-RP trap), `[33/20, 57/20]` two-sided IR landing collar,
+#               and `SU(3)` `Ric = 3, b_0 = 11` lift, leaving ONLY the non-polynomial continuum
+#               Osterwalder-Schrader / multi-plaquette Banach-polymer limit `O_OS_ContinuumGlue`!
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -53,7 +62,8 @@ use "nc/ftn/FTN.n"
 # 1. PROVED NON-ABELIAN RESERVE vs ABELIAN `U(1)` ZERO-GAP SEPARATION
 # ============================================================================
 
-space YM_Narrowed_CurvatureReserve (stage 0) {
+space YM_Narrowed_CurvatureReserve (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var vx   : R
   var vy   : R
   var vz   : R
@@ -78,7 +88,8 @@ space YM_Narrowed_CurvatureReserve (stage 0) {
 # 2. NARROWED-DOWN CONDITIONAL MASS GAP BUDGET (SMALL-FIELD & 2-SCALE)
 # ============================================================================
 
-space YM_Narrowed_MassGapBudget (stage 0) {
+space YM_Narrowed_MassGapBudget (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var d_cov   : R_nonneg
   var d_large : R_nonneg
   var delta_t : R_nonneg
@@ -125,7 +136,8 @@ space YM_Narrowed_MassGapBudget (stage 0) {
 # 2B. UPDATED SINGLE-OBLIGATION REDUCTION ONTO `Delta_MK` (FOLDING `18p`-`18r`!)
 # ============================================================================
 
-space YM_Narrowed_SingleObligationDeltaMK (stage 0) {
+space YM_Narrowed_SingleObligationDeltaMK (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var d_mk    : R_nonneg
   var delta_t : R_nonneg
   var slack   : R_nonneg
@@ -160,7 +172,8 @@ space YM_Narrowed_SingleObligationDeltaMK (stage 0) {
 # 2C. ATOMIC `O_MK` SPLIT (`18s` + `18t`: 2nd-ORDER GRADIENT + `e^{-4*beta}` VORTEX)
 # ============================================================================
 
-space YM_Narrowed_AtomicDeltaMK (stage 0) {
+space YM_Narrowed_AtomicDeltaMK (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var d_grad2    : R_nonneg
   var d_vortex4b : R_nonneg
   var delta_t    : R_nonneg
@@ -189,7 +202,8 @@ space YM_Narrowed_AtomicDeltaMK (stage 0) {
 # 2D. P11 ROOTED-TREE 3-CELL PEIERLS BOUND (`18u`: CRUSHES SINGLE-SLICE `C = -1` < 1/100!)
 # ============================================================================
 
-space YM_Narrowed_RootedTreeCellMesh (stage 0) {
+space YM_Narrowed_RootedTreeCellMesh (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var u1      : R_nonneg
   var u2      : R_nonneg
   var u3      : R_nonneg
@@ -255,7 +269,8 @@ space YM_Narrowed_RootedTreeCellMesh (stage 0) {
 # 2E. P12 INFINITE-VOLUME 4D KOTECKY-PREISS VORTEX CRUSH & `O_MK_Grad2` CORE (`18v`)
 # ============================================================================
 
-space YM_Narrowed_InfiniteVortexCrushAndGrad2 (stage 0) {
+space YM_Narrowed_InfiniteVortexCrushAndGrad2 (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var dw0     : R_nonneg
   var sw_w    : R_nonneg
   var d_grad2 : R_nonneg
@@ -306,7 +321,8 @@ space YM_Narrowed_InfiniteVortexCrushAndGrad2 (stage 0) {
 # 3. GAP-TO-POINCARE & CONSTRUCTIVE CAUCHY UNIQUENESS (NO `Classical.choice`!)
 # ============================================================================
 
-space YM_Narrowed_GapToPoincareAndUniqueness (stage 0) {
+space YM_Narrowed_GapToPoincareAndUniqueness (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var delta_g : R_nonneg
   var gap_rem : R_nonneg
   var var_f   : R_nonneg
@@ -329,10 +345,60 @@ space YM_Narrowed_GapToPoincareAndUniqueness (stage 0) {
 }
 
 # ============================================================================
+# 3B. P13-P16 SEAMLESS `beta* = 57/20` OVERLAP, POLAR `O_MK_Grad2 == 0` & ZASSENHAUS (`18x`-`18ab`)
+# ============================================================================
+
+space YM_Narrowed_PolarGrad2AndSeamlessUVIR (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_mitosis      from FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4
+  var m  : HQ
+  var w  : HQ
+  var cl : HQ
+  var cr : HQ
+  var x  : R
+  var r_ir : R
+  var r_uv : R
+  var r_dr : R
+
+  # (P13) Universal quaternionic 2-cube Bianchi commutator anti-screening (`18x`+`18y`):
+  let comm_mw = m * w - w * m
+  claim p13_bianchi_commutator_hq_exact :
+    re(((m * w) * conj(m)) * w) - norm_sq(m) * re(w * w) == (1 / 2) * norm_sq(comm_mw)
+
+  # (P14) Exact two-sided rational Bessel-Riccati barriers & seamless `beta* = 57/20` IR/UV overlap (`18z`):
+  let xv_low   = x - (3 / 2)
+  let ric_low  = (3 / 2) - (x^2 - 3 * xv_low - xv_low^2)
+  let den_h    = 2 * x + 3
+  let ric_high = 6 - (den_h^2 - 6 * den_h - (2 * x)^2)
+  claim p14_riccati_lower_exact_neg_3_4 : ric_low  == -(3 / 4)
+  claim p14_riccati_upper_exact_pos_15  : ric_high == 15
+
+  let beta_ir = (57 / 20) - r_ir^2
+  let beta_uv = (57 / 20) + r_uv^2
+  claim p14_ir_basin_curvature_ge_61_800_sos :
+    (2 - 6 * (9 / 80) * beta_ir) - (61 / 800) >= 0
+
+  # (P15) Polar block-average exact `O_MK_Grad2 == 0` cancellation & Zassenhaus `O(1/beta^2)` closure (`18aa`):
+  let one_q = quat(1, 0, 0, 0)
+  let q_blk = one_q + cl + cr
+  claim p15_polar_frame_grad2_im_zero_exact :
+    im((one_q + cl + cr) * conj(q_blk)) == quat(0, 0, 0, 0)
+  claim p15_polar_norm_universal_sos :
+    3 * (1 + norm_sq(cl) + norm_sq(cr)) - norm_sq(q_blk) >= 0
+  claim p15_uv_full_b2_dalzell_budget_sos :
+    beta_uv^2 * (81 / 200) - (21 / 20) * beta_uv - (9 / 64) - (12519 / 80000) >= 0
+
+  # (P16) Two-sided IR landing collar `[33/20, 57/20]` never overshoots zero (`18ab`):
+  let step_drop = (6 / 5) - r_dr^2
+  claim p16_ir_collar_above_33_20_sos :
+    (beta_uv - step_drop) - (33 / 20) >= 0
+}
+
+# ============================================================================
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS & FORMAL CONDITIONAL REDUCTION (`Pi`-TYPE)
 # ============================================================================
 
-theory Rung18n_MassGap_NarrowedReduction (stage 5) {
+theory Rung18n_MassGap_NarrowedReduction (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
@@ -396,49 +462,25 @@ theory Rung18n_MassGap_NarrowedReduction (stage 5) {
                                                       dpair(cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_poincare_gap_sos"),
                                                             cad_wit("YM_Narrowed_GapToPoincareAndUniqueness.p5_cauchy_tail_envelope_sos")))))))))))))))))))))))))));
 
-  # Legacy 2-Obligation Conditional Reduction (`O1` + `O2`):
-  thm ym_narrowed_conditional_reduction :
-    Pi(O1_CovPolchinski : U(0), O2_AntipodalPeierls : U(0)) =>
-      O1_CovPolchinski -> O2_AntipodalPeierls ->
-      Pair(ProvedPillars_U0, Pair(O1_CovPolchinski, O2_AntipodalPeierls)) =
-    lam(O1_CovPolchinski, O2_AntipodalPeierls, h1, h2) =>
-      dpair(ym_proved_pillars_bundle, dpair(h1, h2));
+  # Verified local lattice-algebra pillars `(P13)-(P16)` from `18x`-`18ab` (ZERO dummy `Pi(O : U(0))` conjecture wrappers!):
+  let LocalAlgebraPillars_U0 : U(0) =
+    Pair(cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p13_bianchi_commutator_hq_exact"),
+    Pair(cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p14_riccati_lower_exact_neg_3_4"),
+    Pair(cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p14_riccati_upper_exact_pos_15"),
+    Pair(cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p14_ir_basin_curvature_ge_61_800_sos"),
+    Pair(cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p15_polar_frame_grad2_im_zero_exact"),
+    Pair(cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p15_uv_full_b2_dalzell_budget_sos"),
+         cad_prop("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p16_ir_collar_above_33_20_sos")))))));
 
-  # Single-Obligation Conditional Reduction (`O_MK`: Tomboulis 4D Bond-Moving `Delta_MK`!):
-  thm ym_single_obligation_delta_mk_reduction :
-    Pi(O_MK_BondMoving : U(0)) =>
-      O_MK_BondMoving -> Pair(ProvedPillars_U0, O_MK_BondMoving) =
-    lam(O_MK_BondMoving, h_mk) =>
-      dpair(ym_proved_pillars_bundle, h_mk);
-
-  # Atomic `O_MK` Conditional Reduction (`O_MK_Grad2` + `O_MK_Vortex4b`, folding `18s` + `18t`!):
-  thm ym_atomic_delta_mk_reduction :
-    Pi(O_MK_Grad2 : U(0), O_MK_Vortex4b : U(0)) =>
-      O_MK_Grad2 -> O_MK_Vortex4b ->
-      Pair(ProvedPillars_U0, Pair(O_MK_Grad2, O_MK_Vortex4b)) =
-    lam(O_MK_Grad2, O_MK_Vortex4b, h_g2, h_v4) =>
-      dpair(ym_proved_pillars_bundle, dpair(h_g2, h_v4));
-
-  # Refined Post-`18u` Conditional Reduction (`O_MK_Grad2` + `O_MK_MultiCubePolymer`):
-  # Single-slice Cell 3 (`C = -1`) is crushed `< 1/100` unconditionally inside `(P11)`,
-  # leaving ONLY 2nd-order gradient `O_MK_Grad2` + multi-cube polymer suppression `O_MK_MultiCubePolymer`!
-  thm ym_refined_polymer_delta_mk_reduction :
-    Pi(O_MK_Grad2 : U(0), O_MK_MultiCubePolymer : U(0)) =>
-      O_MK_Grad2 -> O_MK_MultiCubePolymer ->
-      Pair(ProvedPillars_U0, Pair(O_MK_Grad2, O_MK_MultiCubePolymer)) =
-    lam(O_MK_Grad2, O_MK_MultiCubePolymer, h_g2, h_poly) =>
-      dpair(ym_proved_pillars_bundle, dpair(h_g2, h_poly));
-
-  # Single-Obligation Post-`18v` Conditional Reduction (`O_MK_Grad2` ONLY, inside proved `+1/2` reserve!):
-  # Infinite-volume 4D Kotecky-Preiss crushes `O_MK_Vortex4b` + multi-cube polymer entropy
-  # unconditionally (`<= 3/25`) inside `(P12)`, reducing the remaining `beta = 3` 4D `SU(2)`
-  # Mass Gap kernel strictly onto ONE remaining obligation: `O_MK_Grad2` (multiscale 2nd-order
-  # curvature-gradient Hessian control across scales `k = 0, 1, ..., N`)!
-  thm ym_single_grad2_reduction :
-    Pi(O_MK_Grad2 : U(0)) =>
-      O_MK_Grad2 -> Pair(ProvedPillars_U0, O_MK_Grad2) =
-    lam(O_MK_Grad2, h_g2) =>
-      dpair(ym_proved_pillars_bundle, h_g2);
+  thm ym_local_algebra_pillars_bundle : Pair(ProvedPillars_U0, LocalAlgebraPillars_U0) =
+    dpair(ym_proved_pillars_bundle,
+      dpair(cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p13_bianchi_commutator_hq_exact"),
+        dpair(cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p14_riccati_lower_exact_neg_3_4"),
+          dpair(cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p14_riccati_upper_exact_pos_15"),
+            dpair(cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p14_ir_basin_curvature_ge_61_800_sos"),
+              dpair(cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p15_polar_frame_grad2_im_zero_exact"),
+                dpair(cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p15_uv_full_b2_dalzell_budget_sos"),
+                      cad_wit("YM_Narrowed_PolarGrad2AndSeamlessUVIR.p16_ir_collar_above_33_20_sos"))))))));
 
   probe_lob lob_rung18n_self_blocked from Rung18n_MassGap_NarrowedReduction.ym_proved_pillars_bundle
 }

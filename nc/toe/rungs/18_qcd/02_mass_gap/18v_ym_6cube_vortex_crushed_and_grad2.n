@@ -47,7 +47,8 @@ use "nc/ftn/FTN.n"
 # 1. 12-TERM RATIONAL `e^9` & INFINITE-VOLUME 4D KOTECKY-PREISS VORTEX CRUSH
 # ============================================================================
 
-space YM_18v_InfiniteVolumeVortexCrush (stage 0) {
+space YM_18v_InfiniteVolumeVortexCrush (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var t_pol : R_nonneg
   var b_ex  : R_nonneg
 
@@ -85,7 +86,8 @@ space YM_18v_InfiniteVolumeVortexCrush (stage 0) {
 # 2. FIRST DIRECT ALGEBRAIC ATTACK ON `O_MK_Grad2` (`<Im(C_L) + Im(C_R), Im(W)>`)
 # ============================================================================
 
-space YM_18v_Grad2FactorizationHQ (stage 0) {
+space YM_18v_Grad2FactorizationHQ (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var c0 : HQ
   var e  : HQ
   var lx : R; var ly : R; var lz : R
@@ -107,7 +109,8 @@ space YM_18v_Grad2FactorizationHQ (stage 0) {
   claim laplacian_3pt_grad2_dom_sos       : 2 * (l_sq + r_sq) - sum_sq >= 0
 }
 
-space YM_18v_Grad2AbsorptionSOS (stage 0) {
+space YM_18v_Grad2AbsorptionSOS (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var dw0  : R_nonneg
   var sw_w : R_nonneg
   var lx   : R
@@ -137,7 +140,7 @@ space YM_18v_Grad2AbsorptionSOS (stage 0) {
 # 3. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18v_VortexCrush_And_Grad2_Synthesis (stage 5) {
+theory Rung18v_VortexCrush_And_Grad2_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

@@ -48,7 +48,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT NON-GAUSSIAN BESSEL RICCATI & SEAM-CURE IDENTITIES (`SU(2)` vs `U(1)`)
 # ============================================================================
 
-space YM_R4_ExactBesselRiccati (stage 0) {
+space YM_R4_ExactBesselRiccati (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var x    : R
   var beta : R
 
@@ -88,7 +89,8 @@ space YM_R4_ExactBesselRiccati (stage 0) {
 # 2. GLOBAL CROSSING PAST `beta = 1` ON ALL OF `S^3` (ZERO TRUNCATION!)
 # ============================================================================
 
-space YM_R4_GlobalCrossingPastBeta1 (stage 0) {
+space YM_R4_GlobalCrossingPastBeta1 (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var b_rem : R_nonneg
   var b_hi  : R_nonneg
   var beta  : R_nonneg
@@ -126,7 +128,8 @@ space YM_R4_GlobalCrossingPastBeta1 (stage 0) {
 # 3. EXACT 3x ENTROPIC DECAY & 4D `b = 3` HIERARCHICAL CROSSOVER SEPARATION
 # ============================================================================
 
-space YM_R4_3xEntropicAndHierarchicalMK (stage 0) {
+space YM_R4_3xEntropicAndHierarchicalMK (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var inv_b : R_nonneg
 
   # 1. Exact 3x entropic character-ratio gap (`d = 3` on `SU(2)` vs `d = 1` on `U(1)`):
@@ -149,7 +152,7 @@ space YM_R4_3xEntropicAndHierarchicalMK (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18r_ExactBessel_SeamCure_Synthesis (stage 5) {
+theory Rung18r_ExactBessel_SeamCure_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

@@ -62,7 +62,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT `Ric(S^3) = C_A = 2` vs `Ric(S^1) = 0` COMMUTATOR IDENTITY
 # ============================================================================
 
-space YM_2Scale_RicciEqualsCasimir (stage 0) {
+space YM_2Scale_RicciEqualsCasimir (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var vx : R
   var vy : R
   var vz : R
@@ -90,7 +91,8 @@ space YM_2Scale_RicciEqualsCasimir (stage 0) {
 # 2. EXACT MULTI-LINK PLAQUETTE HESSIAN ON `SU(2) = S^3` vs `U(1) = S^1`
 # ============================================================================
 
-space YM_2Scale_MultiLinkPlaquetteHessian (stage 0) {
+space YM_2Scale_MultiLinkPlaquetteHessian (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var w0 : R
   var r  : R
   var x  : R
@@ -123,7 +125,8 @@ space YM_2Scale_MultiLinkPlaquetteHessian (stage 0) {
   claim u1_hessian_zero_along_gauge_mode : q_u1 - 2 * w0 * x^2 == 0
 }
 
-space YM_2Scale_SmallFieldShellVsAntipodal (stage 0) {
+space YM_2Scale_SmallFieldShellVsAntipodal (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var beta   : R_nonneg
   var b_rem  : R_nonneg
   var w0_pos : R_nonneg
@@ -150,7 +153,8 @@ space YM_2Scale_SmallFieldShellVsAntipodal (stage 0) {
 # 3. EXACT 2-SCALE NON-ABELIAN COMMUTATOR LIFTING (`U(1)` = 0 vs `SU(2)` > 0)
 # ============================================================================
 
-space YM_2Scale_CommutatorEffectivePotential (stage 0) {
+space YM_2Scale_CommutatorEffectivePotential (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var beta : R_nonneg
   var m0sq : R_nonneg
   var u    : R_nonneg
@@ -195,7 +199,8 @@ space YM_2Scale_CommutatorEffectivePotential (stage 0) {
 # 4. BAUERSCHMIDT-BODINEAU POLCHINSKI MATRIX-SOS STEP & OPPOSITE RG FLOW
 # ============================================================================
 
-space YM_2Scale_PolchinskiAndRGFlow (stage 0) {
+space YM_2Scale_PolchinskiAndRGFlow (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var cdot : R_nonneg
   var h_t  : R_nonneg
   var a_sc : R_nonneg
@@ -226,7 +231,7 @@ space YM_2Scale_PolchinskiAndRGFlow (stage 0) {
 # 5. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18m_2Scale_BakryEmery_Synthesis (stage 5) {
+theory Rung18m_2Scale_BakryEmery_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

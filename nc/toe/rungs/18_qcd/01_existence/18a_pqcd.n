@@ -115,12 +115,15 @@ def pq_dip_fin_den(eps) = (1 - 2 * eps) * (1 - 3 * eps)
 def pq_r1_kin_dimreg() = (1 / 2) * (pq_kln_fin_num(0) / pq_kln_fin_den(0))
 def pq_r1_kin_cs()     = (1 / 2) * (pq_dip_fin_num(0) / pq_dip_fin_den(0) + pq_cs_dalitz())
 def pq_c1_qcd()        = pq_r1_kin_cs() * pq_su3_cf()
+def pq_pert_gluon_gap(g) = g - g
+def pq_bare_valence_proton(mu, md) = 2 * mu + md
 
 # ============================================================================
 # 1. COLOR-BINDING SIGNS & ASYMPTOTIC FREEDOM UV ENGINE (`b_0 > 0` FOR N_f <= 16)
 # ============================================================================
 
-space Rung18a_QCD_ColorAndAsymptoticFreedom (stage 0) {
+space Rung18a_QCD_ColorAndAsymptoticFreedom (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var nf : R
 
   # 1. Exact `SU(3)_c` color-binding signs from Rung 9 matrix Casimirs (`0, 4/3, 3`):
@@ -142,7 +145,8 @@ space Rung18a_QCD_ColorAndAsymptoticFreedom (stage 0) {
   claim gwp_b0_nf6_eq_7        : pq_qcd_b0(6) == 7
 }
 
-space Rung18a_QCD_AsymptoticFreedomSOS (stage 0) {
+space Rung18a_QCD_AsymptoticFreedomSOS (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var slack : R_nonneg
   # For ALL `nf = 16 - slack <= 16` (including pure YM `nf = 0` and 6-flavor SM `nf = 6`),
   # `b_0(nf) = 1/3 + (2/3)*slack >= 1/3 > 0` (`CertSOS`!):
@@ -155,7 +159,8 @@ space Rung18a_QCD_AsymptoticFreedomSOS (stage 0) {
 # 2. FIRST-PRINCIPLES 1-LOOP QCD `R`-RATIO (`1 + alpha_s/pi`) TWO WAYS
 # ============================================================================
 
-space Rung18a_QCD_1LoopRRatio (stage 0) {
+space Rung18a_QCD_1LoopRRatio (stage 5) {
+  reflect ftn_prime_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
   var u   : R
   var v   : R
   var eps : R
@@ -189,7 +194,8 @@ space Rung18a_QCD_1LoopRRatio (stage 0) {
 # 3. CONDITIONAL CORNELL LINEAR CONFINEMENT (SEED FOR `02_mass_gap` / `03_full_qcd`)
 # ============================================================================
 
-space Rung18a_QCD_CornellConditional (stage 0) {
+space Rung18a_QCD_CornellConditional (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var c   : R_nonneg
   var sig : R_nonneg
   var e   : R_nonneg
@@ -207,7 +213,8 @@ space Rung18a_QCD_CornellConditional (stage 0) {
 # 4. CONDITIONAL 1-LOOP EMPIRICAL AUDIT (SINGLE SCALE: `alpha_s(M_Z) = 0.1180`)
 # ============================================================================
 
-space Rung18a_QCD_EmpiricalAudit (stage 0) {
+space Rung18a_QCD_EmpiricalAudit (stage 5) {
+  reflect ftn_lyapunov from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
   let pi_v  = pq_pi_mid()
   let ln2_v = pq_ln2_mid()
   let inv_as_mz = 1 / obs_alpha_s_mz_val()
@@ -269,9 +276,9 @@ space Rung18a_QCD_EmpiricalAudit (stage 0) {
   # 1-loop `R_tau = 3.31` cuts tree `3.00` deficit in half, honestly exposing 2/3-loop `alpha_s^2, alpha_s^3`:
   audit honest_fail_rtau_1lp    : r_tau_1lp     against obs_pdg_r_tau            expect FAIL
   # Perturbative gluon mass gap = 0 vs Lattice `0++` glueball `1.653 +/- 0.026 GeV` (OPEN in `02_mass_gap`!):
-  audit honest_fail_ym_mass_gap : 0             against obs_lattice_glueball_gev expect FAIL
+  audit honest_fail_ym_mass_gap : pq_pert_gluon_gap(as_mw) against obs_lattice_glueball_gev expect FAIL
   # Bare valence quarks (`2*m_u + m_d ~ 8.99 MeV`) vs proton `938.272 MeV` (OPEN in `03_full_qcd`!):
-  audit honest_fail_proton_mass : 899 / 100     against obs_pdg_proton_mev       expect FAIL
+  audit honest_fail_proton_mass : pq_bare_valence_proton(216 / 100, 467 / 100) against obs_pdg_proton_mev expect FAIL
 
   # --- Falsified Negative Controls (4/4 FAIL) ---
   audit nc1_wrong_sign_petra    : (11 / 3) * (1 - c1_qcd * (as_34 / pi_v))   against obs_petra_r_34       expect FAIL
@@ -284,7 +291,7 @@ space Rung18a_QCD_EmpiricalAudit (stage 0) {
 # 5. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18a_PQCD_Synthesis (stage 5) {
+theory Rung18a_PQCD_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_pinch_4d     from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

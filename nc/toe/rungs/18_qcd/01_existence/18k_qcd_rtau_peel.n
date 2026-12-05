@@ -77,7 +77,8 @@ def rt_I_log3() = 2 * (6 / 1^4) - 6 * (6 / 3^4) + 4 * (6 / 4^4)
 # 1. FIRST-PRINCIPLES BNP TAU WEIGHT, LOG MOMENTS, & 2-LOOP CASWELL-JONES BETA
 # ============================================================================
 
-space Rung18k_RTau_BNPMoments (stage 0) {
+space Rung18k_RTau_BNPMoments (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var s  : R_nonneg
   var u  : R_nonneg
   var nf : R
@@ -108,7 +109,8 @@ space Rung18k_RTau_BNPMoments (stage 0) {
 # 2. EMPIRICAL COLLAPSE LADDER: PEELING OFF `R_tau = 3.640 +/- 0.013`
 # ============================================================================
 
-space Rung18k_RTau_EmpiricalAudit (stage 0) {
+space Rung18k_RTau_EmpiricalAudit (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   let pi_v  = rt_pi_compact()
   let ln2_v = rt_ln2_compact()
   let z3_v  = rt_zeta3()
@@ -190,7 +192,7 @@ space Rung18k_RTau_EmpiricalAudit (stage 0) {
 # STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18k_RTau_Synthesis (stage 5) {
+theory Rung18k_RTau_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

@@ -41,7 +41,8 @@ use "nc/ftn/FTN.n"
 # 1. BAKRY-EMERY / LICHNEROWICZ DIMENSION-FREE CURVATURE ON SU(2) = S^3
 # ============================================================================
 
-space YM_Informal_BakryEmeryCurvature (stage 0) {
+space YM_Informal_BakryEmeryCurvature (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var w0    : R
   var beta  : R_nonneg
   var wp    : R_nonneg
@@ -84,7 +85,8 @@ space YM_Informal_BakryEmeryCurvature (stage 0) {
 # 2. EXACT QUADRATIC POINCARE SPECTRAL GAP FROM BAKRY-EMERY `Gamma_2 >= K * Gamma_1`
 # ============================================================================
 
-space YM_Informal_PoincareGapSOS (stage 0) {
+space YM_Informal_PoincareGapSOS (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var K  : R_nonneg
   var g1 : R_nonneg
   var ex : R_nonneg
@@ -98,7 +100,8 @@ space YM_Informal_PoincareGapSOS (stage 0) {
 # 3. LU & SHAO (NOV 2026, arXiv:2611.20084) EXACT OVERLAP RP OBSTRUCTION
 # ============================================================================
 
-space YM_Informal_LuShaoObstruction (stage 0) {
+space YM_Informal_LuShaoObstruction (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var f0 : R
   var f1 : R
   var s  : R_nonneg
@@ -118,7 +121,7 @@ space YM_Informal_LuShaoObstruction (stage 0) {
 # STAGE-5 FTN REFLECTION SYNTHESIS (LINKED TO FTN BOCHNER-LICHNEROWICZ GAP = 4!)
 # ============================================================================
 
-theory Rung18j_Informal_BakryEmery_Synthesis (stage 5) {
+theory Rung18j_Informal_BakryEmery_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

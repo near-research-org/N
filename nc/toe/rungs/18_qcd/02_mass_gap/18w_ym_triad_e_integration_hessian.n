@@ -42,7 +42,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT QUATERNION STAPLE LINEARIZATION OF THE BEND MODE `E`
 # ============================================================================
 
-space YM_18w_TriadQuaternionLinearizationHQ (stage 0) {
+space YM_18w_TriadQuaternionLinearizationHQ (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var c0 : HQ
   var e  : HQ
   var w  : HQ
@@ -69,7 +70,8 @@ space YM_18w_TriadQuaternionLinearizationHQ (stage 0) {
 # 2. EXACT `S^3` TRIAD SCHUR HESSIAN & NORTHERN HEMISPHERE CURE (`w0 >= 0`)
 # ============================================================================
 
-space YM_18w_TriadSchurHessianS3 (stage 0) {
+space YM_18w_TriadSchurHessianS3 (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var g  : R
   var w0 : R
   var w1 : R
@@ -111,7 +113,8 @@ space YM_18w_TriadSchurHessianS3 (stage 0) {
 # 3. BESSEL SEAM CURE (`SU(2)` HALF OF `U(1)`) & HONEST `U(1)` LITMUS BOUNDARY
 # ============================================================================
 
-space YM_18w_BesselSeamAndU1Litmus (stage 0) {
+space YM_18w_BesselSeamAndU1Litmus (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   var b  : R
   var c0 : R
   var rg : R
@@ -144,7 +147,7 @@ space YM_18w_BesselSeamAndU1Litmus (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18w_TriadEIntegration_Synthesis (stage 5) {
+theory Rung18w_TriadEIntegration_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four

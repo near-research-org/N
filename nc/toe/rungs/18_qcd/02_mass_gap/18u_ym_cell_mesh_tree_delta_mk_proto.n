@@ -42,7 +42,8 @@ use "nc/ftn/FTN.n"
 # 1. EXACT 3-CELL PARTITION OF `c0 = Re(C) in [-1, 1]` ON SYMMETRIC `b = 3`
 # ============================================================================
 
-space YM_18u_ThreeCellPartition (stage 0) {
+space YM_18u_ThreeCellPartition (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var u1 : R_nonneg
   var u2 : R_nonneg
   var u3 : R_nonneg
@@ -69,7 +70,8 @@ space YM_18u_ThreeCellPartition (stage 0) {
 # 2. EXACT RATIONAL `CertSOS` PEIERLS SUPPRESSION (ZERO FLOATING POINT!)
 # ============================================================================
 
-space YM_18u_RationalPeierlsSOS (stage 0) {
+space YM_18u_RationalPeierlsSOS (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var x : R_nonneg
 
   # 1. Exact global `CertSOS` proof that `x / (1 + x + x^2/2 + x^3/6) <= 2/5` for ALL `x >= 0`:
@@ -91,7 +93,8 @@ space YM_18u_RationalPeierlsSOS (stage 0) {
 # 3. BOTTOM-UP ROOTED-TREE PSD AGGREGATION (`CellLayerChallenge` PATTERN)
 # ============================================================================
 
-space YM_18u_RootedTreeAggregation (stage 0) {
+space YM_18u_RootedTreeAggregation (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
   var w1 : R_nonneg
   var w2 : R_nonneg
   var w3 : R_nonneg
@@ -128,7 +131,7 @@ space YM_18u_RootedTreeAggregation (stage 0) {
 # 4. STAGE-5 FTN REFLECTION SYNTHESIS
 # ============================================================================
 
-theory Rung18u_CellMeshTree_DeltaMK_Synthesis (stage 5) {
+theory Rung18u_CellMeshTree_DeltaMK_Synthesis (stage 6) {
   reflect ftn_root         from FTN_Synthesis.ftn_theorem
   reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
   reflect ftn_bochner_gap  from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
