@@ -16,7 +16,10 @@ def lyap_unit(q, om)   = lyapunov_dV(q, om * q)
 def lyap_fwd(q, om)    = lyapunov_dV(q, -(4/3) * q + om * q)
 def lyap_rev(q, om)    = lyapunov_dV(q,  (4/3) * q + om * q)
 
-# --- 2. Hyperbolic Boundary Saddle & GL(2)/Compass Ramanujan Discriminant ---
+# --- 2. Canonical 1+3 SO(3) Quadratic Basis (`𝒩_time`, `𝒩_space`, `𝒩_ds2`) & Saddle ---
+def 𝒩_time(q)          = re(q) * re(q)
+def 𝒩_space(q)         = qx(q) * qx(q) + qy(q) * qy(q) + qz(q) * qz(q)
+def 𝒩_ds2(q)           = 𝒩_time(q) - 𝒩_space(q)
 def hyp_saddle(qs, qu) = 2 * (norm_sq(qu) - norm_sq(qs))
 def compass_disc(q)    = 4 * norm_sq(q) - (2 * re(q))^2
 
