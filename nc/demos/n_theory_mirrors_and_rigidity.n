@@ -1,0 +1,190 @@
+# ============================================================================
+# The Two Mirrors of N-Theory & Pi^0_1 Forcing Rigidity
+# (`nc/demos/n_theory_mirrors_and_rigidity.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# Probes what our first N-theory (`Chu.{u}`) was missing compared to `FTN.n`:
+#
+#   1. MIRROR 1 — THE REFUTATION MIRROR (`cperp.{u}` on `Chu.{u}`):
+#      Swaps `Pos` (Constructible) <-> `Neg` (Refutable) across ALL universes `u`,
+#      is an exact involution (`cperp^2 = id`), and reverses every Chu reduction
+#      (`CMor.{u}(X, Y) -> CMor.{u}(cperp(Y), cperp(X))`).
+#
+#   2. MIRROR 2 — THE FORCING / UNITARY-BOUNDARY MIRROR (`ForceChu.{u}`):
+#      Lifts `FTN_Syntactic_Forcing` (`SplitPoset`: `Root`, `Left`, `Right`) and
+#      `FTN_Polarized_Continuum_Pinch` (`dV < 0 | = 0 | > 0`) to ALL universes `u`.
+#      Gives the missing THIRD region — the Unitary/Independent Boundary `Root`
+#      where a conjecture is provably NEITHER forced-`Pos` NOR forced-`Neg`,
+#      while `Left` forces `Pos` and `Right` forces `Neg`!
+#
+#   3. THE PI^0_1 FORCING-RIGIDITY LOCK (`pi01_forcing_rigid_blocks_split.{u}`):
+#      Explains WHY `ForceChu.{u}` proves independence for higher-order statements
+#      (like `CH` in `FTN`) yet CANNOT split a `Pi^0_1` arithmetic sentence (like
+#      RH, CM ERH, or Non-CM ERH): any standard `Nat` counterexample forced at
+#      `Right` is absolute (`Nat` is rigid across forcing extensions), so it
+#      immediately collapses `Pos` at `Root` and `Left` too!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Geometric 3-Way Mirror (Constructible | Unitary | Refutable) ---
+space NTheory_Lyapunov_Mirror_HQ (stage 5) {
+  reflect ftn_pinch from FTN_Polarized_Continuum_Pinch.su2_unitary_boundary_zero
+  var q     : HQ
+  var omega : PureHQ
+
+  # Unitary boundary (`dV == 0`): pure 4D HQ rotation preserves norm_sq identically:
+  let rot_q   = omega * q
+  let dV_unit = 2 * (re(q)*re(rot_q) + qx(q)*qx(rot_q) + qy(q)*qy(rot_q) + qz(q)*qz(rot_q))
+  claim hq_unitary_boundary_exact_zero :
+    dV_unit == 0
+
+  # Constructible interior (`dV_fwd <= 0`, contraction along compass mu_0 = 4/3):
+  let dq_fwd = -(4/3) * q + rot_q
+  let dV_fwd = 2 * (re(q)*re(dq_fwd) + qx(q)*qx(dq_fwd) + qy(q)*qy(dq_fwd) + qz(q)*qz(dq_fwd))
+  claim hq_constructible_interior_sos :
+    -dV_fwd >= 0
+
+  # Refutable exterior (`dV_rev >= 0`, explosion along -mu_0 = -4/3):
+  let dq_rev = (4/3) * q + rot_q
+  let dV_rev = 2 * (re(q)*re(dq_rev) + qx(q)*qx(dq_rev) + qy(q)*qy(dq_rev) + qz(q)*qz(dq_rev))
+  claim hq_refutable_exterior_sos :
+    dV_rev >= 0
+
+  # Exact mirror symmetry (`dV_fwd + dV_rev == 0`, refutation is exact mirror of construction):
+  claim hq_mirror_exact_cancellation :
+    dV_fwd + dV_rev == 0
+
+  # Honest saddle probe: refutable exterior cannot contract!
+  probe_saddle hq_refutable_blocks_contraction :
+    -dV_rev >= 0
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Refutation Mirror + Forcing Mirror + Pi^0_1 Rigidity ---
+theory NTheory_Two_Mirrors_AllUniverse (stage 6) {
+  reflect ftn_root    from FTN_Synthesis.ftn_theorem
+  reflect ftn_forcing from FTN_Syntactic_Forcing.root_forcing_independent
+  reflect hq_mirror   from NTheory_Lyapunov_Mirror_HQ.hq_mirror_exact_cancellation
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
+  let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
+  let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let CMor.{u} : Chu.{u} -> Chu.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : Pos.{u}(X) -> Pos.{u}(Y)) => Sig(b : Neg.{u}(Y) -> Neg.{u}(X)) =>
+      Pi(p : Pos.{u}(X), r : Neg.{u}(Y)) => Eq(Empty, Clash.{u}(Y, f(p), r), Clash.{u}(X, p, b(r)));
+
+  # 1. MIRROR 1 — THE REFUTATION MIRROR (`cperp.{u}`) ACROSS ALL UNIVERSES `u`:
+  let cperp.{u} : Chu.{u} -> Chu.{u} =
+    lam(X) => dpair(Neg.{u}(X), dpair(Pos.{u}(X), lam(r, p) => Clash.{u}(X, p, r)));
+
+  thm cperp_involution.{u} :
+    Pi(X : Chu.{u}) =>
+      Pair(Eq(U(u), Pos.{u}(cperp.{u}(cperp.{u}(X))), Pos.{u}(X)),
+           Eq(U(u), Neg.{u}(cperp.{u}(cperp.{u}(X))), Neg.{u}(X))) =
+    lam(X) => dpair(refl, refl);
+
+  thm cperp_contravariant.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}) =>
+      CMor.{u}(X, Y) -> CMor.{u}(cperp.{u}(Y), cperp.{u}(X)) =
+    lam(X, Y, m) =>
+      let f = fst(m) in let b = fst(snd(m)) in let c = snd(snd(m)) in
+      dpair(b, dpair(f, lam(r, p) =>
+        eq_ind(Empty, Clash.{u}(Y, f(p), r),
+          lam(e, _) => Eq(Empty, e, Clash.{u}(Y, f(p), r)),
+          refl,
+          Clash.{u}(X, p, b(r)),
+          c(p, r))));
+
+  # 2. MIRROR 2 — THE FORCING / UNITARY-BOUNDARY MIRROR (`ForceChu.{u}`) FOR ALL `u`:
+  #    A polarized conjecture indexed over `SplitPoset` (`Root=0`, `Left=1`, `Right=2`):
+  #      - `FPos(w)` = forced Constructible at world `w`
+  #      - `FNeg(w)` = forced Refutable at world `w`
+  #      - `FClash(w)` = no world forces both `Pos` and `Neg`
+  #      - `MonoPos` / `MonoNeg` = forcing persists along `SplitLe`
+  let ForceChu.{u} : U(u + 1) =
+    Sig(FPos : Nat -> U(u)) =>
+    Sig(FNeg : Nat -> U(u)) =>
+      Pi(w : Nat) => FPos(w) -> FNeg(w) -> Empty;
+
+  let FPosOf.{u}  : ForceChu.{u} -> Nat -> U(u) = lam(F) => fst(F);
+  let FNegOf.{u}  : ForceChu.{u} -> Nat -> U(u) = lam(F) => fst(snd(F));
+  let FClashOf.{u} : Pi(F : ForceChu.{u}, w : Nat) => FPosOf.{u}(F, w) -> FNegOf.{u}(F, w) -> Empty =
+    lam(F) => snd(snd(F));
+
+  # Concrete generic forcing conjecture `GenericSplit.{u}` at EVERY universe `u`:
+  #   - Root (0): Empty for Pos, Empty for Neg  (UNITARY / INDEPENDENT BOUNDARY!)
+  #   - Left (1): Unit for Pos, Empty for Neg   (FORCED CONSTRUCTIBLE!)
+  #   - Right(2): Empty for Pos, Unit for Neg   (FORCED REFUTABLE!)
+  let match3.{u} : Nat -> U(u) -> U(u) -> U(u) -> U(u) -> U(u) =
+    lam(n, z, o, t, d) =>
+      nat_ind(lam(_) => U(u), n, z,
+        lam(k, _) => nat_ind(lam(_) => U(u), k, o,
+          lam(m, _) => nat_ind(lam(_) => U(u), m, t, lam(_, _) => d)));
+
+  let GenPos.{u} : Nat -> U(u) = lam(w) => match3.{u}(w, Empty, Unit, Empty, Empty);
+  let GenNeg.{u} : Nat -> U(u) = lam(w) => match3.{u}(w, Empty, Empty, Unit, Empty);
+
+  let GenericSplit.{u} : ForceChu.{u} =
+    dpair(GenPos.{u}, dpair(GenNeg.{u},
+      lam(w) => nat_ind(lam(n) => GenPos.{u}(n) -> GenNeg.{u}(n) -> Empty, w,
+        lam(e, _) => e,
+        lam(k, _) => nat_ind(lam(j) => GenPos.{u}(succ(j)) -> GenNeg.{u}(succ(j)) -> Empty, k,
+          lam(_, e) => e,
+          lam(m, _) => nat_ind(lam(r) => GenPos.{u}(succ(succ(r))) -> GenNeg.{u}(succ(succ(r))) -> Empty, m,
+            lam(e, _) => e,
+            lam(_, _, e, _) => e)))));
+
+  # PROVED FOR ALL UNIVERSES `u`: At `Root` (0), `GenericSplit.{u}` is genuinely
+  # independent (NEITHER forced-Pos NOR forced-Neg), while `Left` (1) forces Pos
+  # and `Right` (2) forces Neg!
+  thm force_chu_boundary_independent.{u} :
+    Pair(Not.{u}(FPosOf.{u}(GenericSplit.{u}, nat(0))),
+    Pair(Not.{u}(FNegOf.{u}(GenericSplit.{u}, nat(0))),
+    Pair(FPosOf.{u}(GenericSplit.{u}, nat(1)),
+         FNegOf.{u}(GenericSplit.{u}, nat(2))))) =
+    dpair(lam(e) => e, dpair(lam(e) => e, dpair(tt, tt)));
+
+  # 3. THE PI^0_1 FORCING-RIGIDITY LOCK (`pi01_forcing_rigid_blocks_split.{u}`):
+  #    Suppose a conjecture `check : Nat -> Bool` is Pi^0_1:
+  #      Pos = Pi(n : Nat) => Eq(Bool, check(n), btrue)
+  #      Neg = Sig(n : Nat) => Eq(Bool, check(n), bfalse)
+  #    Because `Nat` and `check` are standard/absolute across worlds, ANY
+  #    forcing world `w_right` that forces a standard counterexample `Neg`
+  #    IMMEDIATELY contradicts `Pos` at ANY other world `w_left`!
+  #    Therefore NO standard `ForceChu.{u}` split can ever separate `Pos` and `Neg`
+  #    for a Pi^0_1 sentence (RH, GRH, CM ERH, Non-CM ERH)!
+  thm btrue_ne_bfalse_all : Eq(Bool, btrue, bfalse) -> Empty =
+    lam(h) =>
+      eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, h);
+
+  thm pi01_forcing_rigid_blocks_split.{u} :
+    Pi(check : Nat -> Bool, F : ForceChu.{u}, w_left : Nat, w_right : Nat) =>
+      (FPosOf.{u}(F, w_left) -> Pi(n : Nat) => Eq(Bool, check(n), btrue)) ->
+      (FNegOf.{u}(F, w_right) -> Sig(n : Nat) => Eq(Bool, check(n), bfalse)) ->
+      FPosOf.{u}(F, w_left) ->
+      FNegOf.{u}(F, w_right) ->
+      Empty =
+    lam(check, F, wl, wr, sound_pos, sound_neg, hl, hr) =>
+      let ce = sound_neg(hr) in
+      let n  = fst(ce) in
+      let h_f = snd(ce) in
+      let h_t = sound_pos(hl)(n) in
+      let h_tf : Eq(Bool, btrue, bfalse) =
+        eq_ind(Bool, check(n), lam(b, _) => Eq(Bool, b, bfalse), h_f, btrue, h_t) in
+      btrue_ne_bfalse_all(h_tf);
+
+  # 4. Grounded Stage-6 Synthesis uniting the 4D HQ Lyapunov mirror + ForceChu.{0}:
+  thm two_mirrors_grounded_stage6 :
+    Pair(cad_prop("NTheory_Lyapunov_Mirror_HQ.hq_mirror_exact_cancellation"),
+         Pair(FPosOf.{0}(GenericSplit.{0}, nat(1)),
+              FNegOf.{0}(GenericSplit.{0}, nat(2)))) =
+    dpair(cad_wit("NTheory_Lyapunov_Mirror_HQ.hq_mirror_exact_cancellation"),
+          dpair(tt, tt));
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from NTheory_Two_Mirrors_AllUniverse.two_mirrors_grounded_stage6;
+}
