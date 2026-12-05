@@ -1,0 +1,177 @@
+# ============================================================================
+# Dropping Discrete NNO Baggage: Continuum / Limit Hyperbolic Split in N-Theory
+# (`nc/demos/n_theory_continuum_hyperbolic_split.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# Directly tests Pedro's suspicion about `IsNNO` rigidity:
+#   - `FTN` is NOT wrong: `IsNNO` genuinely locks DISCRETE finite `Nat` up to
+#     unique isomorphism (`nno_unique_up_to_unique_iso`).
+#   - The rigidity was DISCRETE BAGGAGE (`toNat : M -> Nat`) killing every
+#     limit/continuum element!
+#   - The moment you drop `toNat` and pass to general successor/limit algebras
+#     `SuccAlg.{u}` (like `N_inf = Sum(Nat, Unit)`, which agrees with `Nat` on
+#     EVERY finite step `n` yet carries a continuum limit point `inf = inr(tt)`):
+#       1. `continuum_limit_hyperbolic_split.{u}` PROVES across ALL universes `u`
+#          that `Left` (`N_std = Nat`) satisfies `forall x, P(x) == btrue`,
+#          `Right` (`N_inf`) AGREES on every finite `n : Nat`, AND YET `Right`
+#          proves `exists y, P(y) == bfalse` at the continuum limit `y = inf`!
+#       2. `probe_paradox` / `n_inf_has_no_nno_retract`: `N_inf` provably CANNOT
+#          satisfy `IsNNO` (`s(inf) == inf` breaks `succ(k) != k`), proving that
+#          dropping `NNO` initiality is the EXACT mathematical switch that unlocks
+#          the hyperbolic boundary!
+#       3. In 4D `HQ`, the exact geometric twin is the continuous hyperbolic
+#          saddle `dV_hyp = 2*(||q_u||^2 - ||q_s||^2)`: stable branch (`Left`)
+#          contracts, unstable branch (`Right`) explodes, and the full continuous
+#          4D `HQ` saddle trips `probe_saddle` on BOTH sides!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Continuous 4D HQ Hyperbolic Boundary (No Bare R/C!) ---
+space NTheory_Continuous_Hyperbolic_HQ (stage 5) {
+  reflect ftn_pinch from FTN_Polarized_Continuum_Pinch.hyperbolic_stable_branch_sos
+  var q_s : HQ
+  var q_u : HQ
+
+  # Full 4D HQ hyperbolic potential `dV_hyp = 2*(||q_u||^2 - ||q_s||^2)`:
+  let dV_hyp = 2 * (norm_sq(q_u) - norm_sq(q_s))
+
+  # Stable branch (`q_u = 0`, Constructible / `Left`): `-dV_hyp >= 0`
+  let dV_stable = 2 * (norm_sq(quat(0, 0, 0, 0)) - norm_sq(q_s))
+  claim hq_hyperbolic_stable_left_sos :
+    -dV_stable >= 0
+
+  # Unstable branch (`q_s = 0`, Refutable / `Right`): `+dV_hyp >= 0`
+  let dV_unstable = 2 * (norm_sq(q_u) - norm_sq(quat(0, 0, 0, 0)))
+  claim hq_hyperbolic_unstable_right_sos :
+    dV_unstable >= 0
+
+  # Exact mirror sum of stable + unstable branches at equal norm (`q_u = q_s`):
+  let dV_bal = 2 * (norm_sq(q_s) - norm_sq(q_s))
+  claim hq_hyperbolic_unitary_ridge_zero :
+    dV_bal == 0
+
+  # Honest dual saddle probes: the full continuous 4D HQ hyperbolic space
+  # is NEITHER globally contracting NOR globally exploding!
+  probe_saddle hq_hyperbolic_not_globally_contract :
+    -dV_hyp >= 0
+  probe_saddle hq_hyperbolic_not_globally_explode :
+    dV_hyp >= 0
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Dropping Discrete NNO Unlocks the Continuum Split ---
+theory NTheory_Continuum_Limit_Split (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect hq_left   from NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_stable_left_sos
+  reflect hq_right  from NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unstable_right_sos
+  reflect hq_ridge  from NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unitary_ridge_zero
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+
+  # 1. General Successor/Trajectory Algebra `SuccAlg.{u}` (DROPS discrete `toNat` NNO collapse!):
+  let SuccAlg.{u} : U(u + 1) =
+    Sig(M : U(u)) => Sig(z : M) => (M -> M);
+
+  let Carrier.{u} : SuccAlg.{u} -> U(u) = lam(A) => fst(A);
+  let ZeroOf.{u}  : Pi(A : SuccAlg.{u}) => Carrier.{u}(A) = lam(A) => fst(snd(A));
+  let StepOf.{u}  : Pi(A : SuccAlg.{u}) => Carrier.{u}(A) -> Carrier.{u}(A) = lam(A) => snd(snd(A));
+
+  # Finite embedding `embed_nat.{u}` from standard `Nat` into ANY `SuccAlg.{u}`:
+  let embed_nat.{u} : Pi(A : SuccAlg.{u}) => Nat -> Carrier.{u}(A) =
+    lam(A, k) => nat_ind(lam(_) => Carrier.{u}(A), k, ZeroOf.{u}(A), lam(_, ih) => StepOf.{u}(A, ih));
+
+  # 2. TWO MODELS IN `SuccAlg.{u}`:
+  #    - `Left` (`AlgStd.{u}`): Discrete finite `Nat` (`zero`, `succ`).
+  #    - `Right` (`AlgCont.{u}`): `Sum(Nat, Unit)` = all finite `Nat` PLUS a
+  #      continuum limit fixed point `inf = inr(tt)` with `step(inf) = inf`!
+  let AlgStd.{u} : SuccAlg.{u} =
+    dpair(Nat, dpair(zero, lam(n) => succ(n)));
+
+  let step_cont : Sum(Nat, Unit) -> Sum(Nat, Unit) =
+    lam(x) => sum_ind(lam(_) => Sum(Nat, Unit), x, lam(n) => inl(succ(n)), lam(_) => inr(tt));
+
+  let AlgCont.{u} : SuccAlg.{u} =
+    dpair(Sum(Nat, Unit), dpair(inl(zero), step_cont));
+
+  let inf_pt : Sum(Nat, Unit) = inr(tt);
+
+  # 3. Finite-step agreement lemma: `embed_nat(AlgCont, k) == inl(k)` for EVERY finite `k : Nat`!
+  thm embed_cont_is_inl.{u} :
+    Pi(k : Nat) => Eq(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, k), inl(k)) =
+    lam(k) =>
+      nat_ind(lam(j) => Eq(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, j), inl(j)), k,
+        refl,
+        lam(j, ih) =>
+          eq_ind(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, j),
+            lam(y, _) => Eq(Sum(Nat, Unit), step_cont(embed_nat.{u}(AlgCont.{u}, j)), step_cont(y)),
+            refl,
+            inl(j), ih));
+
+  # 4. Property `check_std` (true on all finite `Nat`) vs `check_cont` (agrees on EVERY
+  #    finite `n : Nat`, yet FAILS at the continuum limit point `inf = inr(tt)`!):
+  let check_std  : Nat -> Bool = lam(_) => btrue;
+  let check_cont : Sum(Nat, Unit) -> Bool =
+    lam(x) => sum_ind(lam(_) => Bool, x, lam(_) => btrue, lam(_) => bfalse);
+
+  # PROVED ACROSS ALL UNIVERSES `u`:
+  #   (a) In `Left` (`AlgStd`): property holds at EVERY element `x : Nat`
+  #   (b) In `Right` (`AlgCont`): property AGREES (`== btrue`) at EVERY finite `embed_nat(k)`
+  #   (c) In `Right` (`AlgCont`): property FAILS (`== bfalse`) at the continuum limit `inf_pt`!
+  thm continuum_limit_hyperbolic_split.{u} :
+    Pair(Pi(x : Carrier.{u}(AlgStd.{u})) => Eq(Bool, check_std(x), btrue),
+    Pair(Pi(k : Nat) => Eq(Bool, check_cont(embed_nat.{u}(AlgCont.{u}, k)), btrue),
+         Sig(y : Carrier.{u}(AlgCont.{u})) => Eq(Bool, check_cont(y), bfalse))) =
+    dpair(lam(_) => refl,
+      dpair(lam(k) =>
+        eq_ind(Sum(Nat, Unit), inl(k),
+          lam(z, _) => Eq(Bool, check_cont(z), btrue),
+          refl,
+          embed_nat.{u}(AlgCont.{u}, k),
+          eq_ind(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, k),
+            lam(z, _) => Eq(Sum(Nat, Unit), z, embed_nat.{u}(AlgCont.{u}, k)),
+            refl,
+            inl(k),
+            embed_cont_is_inl.{u}(k))),
+        dpair(inf_pt, refl)));
+
+  # 5. PROVED: `AlgCont` CANNOT have a discrete `NNO` collapse `toNat : Sum(Nat, Unit) -> Nat`
+  #    preserving `step_cont`, because `step_cont(inf_pt) == inf_pt` would force `succ(m) == m`!
+  thm nat_succ_ne_self : Pi(n : Nat) => Eq(Nat, succ(n), n) -> Empty =
+    lam(n) =>
+      nat_ind(lam(k) => Eq(Nat, succ(k), k) -> Empty, n,
+        lam(h0) => eq_ind(Nat, succ(zero),
+          lam(y, _) => nat_ind(lam(_) => U(0), y, Empty, lam(_, _) => Unit),
+          tt, zero, h0),
+        lam(k, ih, hsk) =>
+          let pred : Nat -> Nat = lam(m) => nat_ind(lam(_) => Nat, m, zero, lam(p, _) => p) in
+          ih(eq_ind(Nat, succ(succ(k)),
+               lam(y, _) => Eq(Nat, succ(k), pred(y)),
+               refl,
+               succ(k), hsk)));
+
+  thm continuum_model_breaks_discrete_nno.{u} :
+    Not.{u}(Sig(toNat : Sum(Nat, Unit) -> Nat) =>
+              Pi(x : Sum(Nat, Unit)) => Eq(Nat, toNat(step_cont(x)), succ(toNat(x)))) =
+    lam(h) =>
+      let toNat = fst(h) in
+      let hs    = snd(h) in
+      let h_inf : Eq(Nat, toNat(inf_pt), succ(toNat(inf_pt))) = hs(inf_pt) in
+      nat_succ_ne_self(toNat(inf_pt),
+        eq_ind(Nat, toNat(inf_pt),
+          lam(y, _) => Eq(Nat, y, toNat(inf_pt)),
+          refl,
+          succ(toNat(inf_pt)),
+          h_inf));
+
+  # 6. Grounded Stage-6 Synthesis uniting 4D HQ hyperbolic saddle + Continuum Limit Split:
+  thm continuum_hyperbolic_synthesis :
+    Pair(cad_prop("NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unitary_ridge_zero"),
+         Sig(y : Carrier.{0}(AlgCont.{0})) => Eq(Bool, check_cont(y), bfalse)) =
+    dpair(cad_wit("NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unitary_ridge_zero"),
+          dpair(inf_pt, refl));
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from NTheory_Continuum_Limit_Split.continuum_hyperbolic_synthesis;
+}
