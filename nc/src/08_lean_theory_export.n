@@ -2069,9 +2069,9 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                   vec_push(lines, "  NStaged.mk " + t_lid + up_sfx);
                   vec_push(lines, "");
 
-                  # Register real `NPropWitness` bridge in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
-                  let prop_expr = "NPropWitness.{_, " + int_to_str(stage_num) + "} " + ty_arg + " " + q_lean;
-                  let wit_expr = "@NPropWitness.witness.{_, " + int_to_str(stage_num) + "} " + ty_arg + " " + q_lean;
+                  # Register real `NPropWitness` bridge in `Type 0` in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
+                  let prop_expr = "NPropWitness.{_, 0} " + ty_arg + " " + q_lean;
+                  let wit_expr = "@NPropWitness.witness.{_, 0} " + ty_arg + " " + q_lean;
                   map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, ty_inline]);
 
                   if (vec_len(uparams) > 0) {

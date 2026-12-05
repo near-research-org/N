@@ -52,3 +52,36 @@ This log records the multi-model adversarial peer review and tightening audit pe
 - `./nc/bin/nc check-tex PAPER.tex nc/ftn/FTN.n`: `38/38` cited `\lean{Namespace.decl}` declarations verified proved (`0` missing).
 - `./nc/verify_ftn.sh`: 5/5 PASS (`stage1.c == stage2.c == stage3.c`, `256 proved, 24 probes, 0 unexpected failures`, byte-for-byte Lean export parity `8,834` lines, `0` axioms across all `256/256` declarations in standalone Lean 4.34.1).
 - Untouched code check: `git diff --stat kernel/` empty; zero files touched in `nc/toe/rungs/`.
+
+
+---
+
+# Addendum: Constructive Ceiling 5-Model Peer-Review Council (Stages 5..7, 302/302 Zero-Axiom)
+
+Following the addition of the Constructive Ceiling ([nc/ftn/04_n_theory_ceiling.n](../nc/ftn/04_n_theory_ceiling.n), imported by [nc/ftn/FTN.n](../nc/ftn/FTN.n)) and the Paper 1 rewrite (Section 6, Stages 5..7, preserving the title, Acknowledgments, Apologies, and closing epigraph verbatim), a five-model AI peer-review council audited BOTH the paper/docs (`PAPER.tex`, `PAPER.md`, `README.md`, `NEARS_HYPOTHESIS.md`) AND the formal proof (`nc/ftn/04_n_theory_ceiling.n`, `nc/ftn/FTN.n`, `nc/lean_out/FTN.lean`).
+
+## 1. Five-Model Council & Passes
+
+- **Codex (`gpt-6.1-sol`, default service tier, read-only sandbox):** Round 1 line-by-line formal + paper audit; Round 2 verification pass (confirmed 302/302 zero-axiom Lean 4 and flagged 2 remaining wording precisions, both fixed).
+- **Claude Fable 5.2 (`claude-fable-5-2`, read-only):** Round 1 hand-re-derivation of Stage-5 identities + formal/paper audit; Round 2 verification pass (independently ran standalone `lean nc/lean_out/FTN.lean`, confirmed 0 mathematical/count/sync bugs, flagged stale `PAPER.pdf` and pre-patch bootstrap SHA, both fixed).
+- **Claude Opus 5.5 (`claude-opus-5-5`, read-only):** Round 1 formal + paper audit; Round 2 verification pass returning **`ZERO REMAINING BLOCKERS — READY TO PUBLISH`** (plus 1 optional `PProd` prelude-list nit, applied).
+- **Gemini 4 Neon (`gemini-4-neon`, read-only):** Round 1 formal + paper audit; Round 2 verification pass confirming zero formal, count, Lean-export, or `PAPER.tex`/`PAPER.md` parity blockers (flagged the `HQ` bundle specificity, Abstract `N_{U_u}` sentence split, and `PAPER.pdf` rebuild, all fixed).
+- **Argon (`Orchestrator (Argon)`, read-only):** Round 1 formal + paper audit; Round 2 verification pass confirming all Round 1 high-priority items resolved and converging on the same final `PAPER.pdf`, bootstrap SHA, `HQ` bundle, and Abstract `N_{U_u}` polish items (all fixed).
+
+## 2. Substantive Formal & Paper Upgrades Applied
+
+1. **Aligned `NPropWitness` target universe to `Type 0` (`nc/src/08_lean_theory_export.n`):** Changed `NPropWitness.{_, stage_num}` to `NPropWitness.{_, 0}`, making `Cert(D) : Type 0` (`U_0`) literally true in both `nc` and `FTN.lean` and keeping the entire closed development strictly within `Type 0` through `Type 5`.
+2. **Strengthened Stage 5 (`FTN_HQ_Ceiling_Spine`, strictly 4D `HQ`-only):** Renamed `ftn_24cell` to `ftn_a4_shell_commutes` and added five exact Lean-checked rational claims: Hurwitz integrality (`hq_24cell_integral`: `omega_hq^2 == omega_hq - 1`), the compass-eigenvalue bridge (`hq_compass_eig_bridge`: `hq_compass_disc(q) == 3*(norm_sq(q) - compass_eig(q))`), exact non-commutativity and arity-3 non-vanishing witnesses (`hq_comm_ij_nonzero`, `hq_s3_ijk_exact`), and the exact Lyapunov dissipation identity (`hq_lyap_exact`: `dV == -(8/3)*norm_sq(q)`).
+3. **Completed Stage-6 category, functoriality, and pinning laws (`FTN_NTheory_Ceiling`):** Added `NId.{u}`, pointwise unit and associativity laws (`NComp_unit_left`, `NComp_unit_right`, `NComp_assoc`), morphism functors (`NDualHom`, `NLiftHom`), `NPlus_carriers`, `NDual_NTop_eq_NBot`, universal maps (`NTop_terminal`, `NBot_initial`), direct positive-carrier non-subsingleton separation in `N_generators_irreducible`, and pinned `ftn_ceiling_stage6_core`'s third component to `Sig(Uobj : NAlg.{1}) => Eq(U(1), NPos.{1}(Uobj), U(0))` inhabited by `(NUniv.{0}, refl)`.
+4. **Tightened Paper 1 & docs without watering down the thesis:** Fixed Theorem 5.3's reflection tally (`2+5+2+1+24+1+6+1 = 42`), separated universe-polymorphic (`all u`) from base-level (`u = 0`) laws in Section 6, specified the exact five bundled Stage-5 certificates in `HQ`, clarified `NPropLift` vs `NPropWitness.{_, 0}` and `cad_wit` (`s <= t`) vs `reflect` (`s < t`), fixed `H_Q tensor_Q C` and `M_2(C)` embedding in Theorem 6.2(iv)'s proof, added Barr (1979) and en-dash bibliography ranges, replaced the stale `nix profile install . / nc check` snippet in Appendix A with `nix run .#verify-ftn` and `nix flake check`, updated `README.md` and `NEARS_HYPOTHESIS.md` to exact `302 = 260 + 42` / `30` probes / `9,553` Lean lines / `dd8d8ed9...` fixed-point SHA, and rebuilt `PAPER.pdf`.
+
+## 3. Rebutted Critique (Source-Preserving Decision)
+
+- **Critique (Fable 5.2 R1, Argon R1): "Replace `var p : HQ` in `FTN_HQ_Ceiling_Spine` with `var z : C`."**
+  - **Rebuttal:** Intentionally declined to preserve the strict 4D `HQ`-only discipline in all post-FTN `space` blocks (zero bare `R` or `C` variables); constructing the circle phase `u_ph = quat(re(p), qx(p), 0, 0)` directly inside `HQ` keeps Stage 5 purely quaternionic.
+
+## 4. Final Verification Status (Constructive Ceiling Edition)
+
+- `nix run nixpkgs#tectonic -- -X compile PAPER.tex`: 0 errors, 0 warnings (`PAPER.pdf` rebuilt, 26 pages).
+- `nix flake check`: all checks PASS (`nc-ftn-check`, `n1-mcp-check`, `scripts-syntax`, `terranix-*`).
+- `nix run .#verify-ftn`: 5/5 PASS (`stage1.c == stage2.c == stage3.c` fixed point `dd8d8ed92bf17a34ff8d603bea6b0668dbfb2765cf6f3b92f10d656fb2aa92bf`, `302 proved, 30 probes, 0 unexpected failures`, byte-for-byte `nc/lean_out/FTN.lean` parity at `9,553` lines `sha256=c21042300365af6cb2bf7f2ec28c1140d646bd81f39c7e30d4355cffa77ca365`, `prelude` + 0 imports + 0 `sorry` + 0 `axiom`, and `302/302` zero-axiom audit in standalone Lean 4.34.1).

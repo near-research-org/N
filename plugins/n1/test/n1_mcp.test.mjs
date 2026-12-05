@@ -147,7 +147,7 @@ async function run() {
     assert.match(readShowcase.text, /‖q‖² = 1/);
     assert.match(readShowcase.text, /✓/);
 
-    // 3. 3-stage self-hosted bootstrap fixed point + FTN 256/256 + byte-for-byte FTN.lean parity
+    // 3. 3-stage self-hosted bootstrap fixed point + FTN 302/302 + byte-for-byte FTN.lean parity
     const boot = await client.callN1({ action: "bootstrap", format: "json" });
     assert.equal(boot.isError, false, boot.text);
     assert.match(boot.json.fixed_point_sha256, /^[a-f0-9]{64}$/);
@@ -156,7 +156,7 @@ async function run() {
     assert.equal(ftnCheck.isError, false, ftnCheck.text);
     assert.equal(
       ftnCheck.json.summary,
-      "KERNEL SUMMARY: 256 proved, 24 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
+      "KERNEL SUMMARY: 302 proved, 30 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
     );
 
     const ftnLean = await client.callN1({ action: "export_lean", path: "nc/ftn/FTN.n", format: "json" });
@@ -269,7 +269,7 @@ async function run() {
     });
     assert.equal(nativeN1.isError, false, nativeN1.text);
     assert.equal(nativeN1.json.chalkboard, false, "Must bypass JS lowering and run directly in self-hosted nc_core");
-    assert.match(nativeN1.json.summary, /260 proved, 26 CAD tear\/saddle\/Lob probes verified, 0 unexpected failures/);
+    assert.match(nativeN1.json.summary, /306 proved, 32 CAD tear\/saddle\/Lob probes verified, 0 unexpected failures/);
 
     // Native `nc_core` MUST also reject `@ U₆` universe inflation directly!
     const nativeBadU = await client.callN1({

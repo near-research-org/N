@@ -7,19 +7,21 @@ https://github.com/near-research-org/N
 
 ## Abstract
 
-We construct, in a predicative dependent type theory with no axioms, a unified formal development joining constructive foundations to the algebra and polynomial dynamics of the Hamilton quaternions $\mathbb{H}$ (with integral witnesses in the Hurwitz order). Function extensionality, propositional extensionality, quotients and choice are not assumed; we work with the introduction, elimination, computation and conversion rules of the type formers, stating pointwise laws explicitly wherever extensionality would be stronger. Each core structural object is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, and the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$ are unique up to canonical isomorphism (pointwise on functions), and any sound complete internal truth predicate on $U_0$ is pointwise equivalent to $\mathrm{Prov}_\omega$. In polarized Chu spaces over $\mathbf{0}$, double dualization restores both carriers definitionally, and for every small proposition $P$ we prove $\neg\neg(P + \neg P)$ and $\neg(\neg P \times \neg\neg P)$. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative squared norm and an order-dependent three-step trace; for the exhibited octonion triple $((i, 0), (j, 0), (0, r))$ the associator has squared norm $4\|r\|^2$, and the sedenions have zero divisors. Nondegenerate nonnegative diagonal quadratic forms compatible with the basis quaternion products are rigid ($g_0 = g_1 = g_2 = g_3 = 1$), with no continuous deformation parameters, and the directional derivative of $V(q) = \|q\|^2$ along $-\gamma q + \omega q$ with $\omega$ pure satisfies the exact polynomial Lyapunov identity $\dot V = -2\gamma\|q\|^2$. At stage $4$ we prove the internal base-stage refutations $\neg(\mathbf{1} \to \mathbf{0})$ and $\neg(\mathbf{1} \to \mathsf{t} = \mathsf{f})$ (metatheoretic consistency is not claimed). The universe hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ extends without a top stage via $U_k : U_{k+1}$, while explicit cross-stage reflection requires $s < t$ and $U_k : U_k$ is underivable, ruling out Girard self-typing and same-stage reflection. The Fundamental Theorem of N constructs an explicit inhabitant of a culminating type in $U_5$ packaging five quaternion and Lyapunov certificates, double-negated excluded middle, and the universe stack $U_4 \times U_3 \times U_2 \times U_1$. All $256$ formal declarations of the development are machine-checked in standalone `prelude` Lean 4 with zero axioms and no imports, while the syntactic underivability statements are metatheoretic. The theory is called a quasi-theory because this paper establishes only its pure mathematical foundation, motivated by Hilbert's sixth problem; whether empirical physics can be modeled on this construction, which is the content of Near's Hypothesis, is outside the scope of this paper and left to separate work.
+We construct, in a predicative dependent type theory with no axioms, a unified formal development joining constructive foundations to the algebra and polynomial dynamics of the Hamilton quaternions $\mathbb{H}$ (with integral witnesses in the Hurwitz order). Function extensionality, propositional extensionality, quotients and choice are not assumed; we work with the introduction, elimination, computation and conversion rules of the type formers, stating pointwise laws explicitly wherever extensionality would be stronger. Each core structural object is unique: the initial object $\mathbf{0}$, the terminal object $\mathbf{1}$, and the natural numbers object $\mathbb{N}$ with Lambek isomorphism $\mathbf{1} + \mathbb{N} \cong \mathbb{N}$ are unique up to canonical isomorphism (pointwise on functions), and any sound complete internal truth predicate on $U_0$ is pointwise equivalent to $\mathrm{Prov}_\omega$. In polarized Chu spaces over $\mathbf{0}$, double dualization restores both carriers definitionally, and for every small proposition $P$ we prove $\neg\neg(P + \neg P)$ and $\neg(\neg P \times \neg\neg P)$. Among the Cayley-Dickson algebras of dimensions $2$, $4$, $8$ and $16$, only $\mathbb{H}$ is associative with multiplicative squared norm and an order-dependent three-step trace; for the exhibited octonion triple $((i, 0), (j, 0), (0, r))$ the associator has squared norm $4\|r\|^2$, and the sedenions have zero divisors. Nondegenerate nonnegative diagonal quadratic forms compatible with the basis quaternion products are rigid ($g_0 = g_1 = g_2 = g_3 = 1$), with no continuous deformation parameters, and the directional derivative of $V(q) = \|q\|^2$ along $-\gamma q + \omega q$ with $\omega$ pure satisfies the exact polynomial Lyapunov identity $\dot V = -2\gamma\|q\|^2$. At stage $4$ we prove the internal base-stage refutations $\neg(\mathbf{1} \to \mathbf{0})$ and $\neg(\mathbf{1} \to \mathsf{t} = \mathsf{f})$ (metatheoretic consistency is not claimed). The universe hierarchy $U_0 : U_1 : U_2 : U_3 : U_4$ extends without a top stage via $U_k : U_{k+1}$, while explicit cross-stage reflection requires $s < t$ and $U_k : U_k$ is underivable, ruling out Girard self-typing and same-stage reflection. The Fundamental Theorem of N constructs an explicit inhabitant of a culminating type in $U_5$ packaging five quaternion and Lyapunov certificates, double-negated excluded middle, and the universe stack $U_4 \times U_3 \times U_2 \times U_1$. Above it we prove a constructive ceiling in three further stages. At stage $5$, $\mathbb{H}$ satisfies the standard identity $s_4 = 0$ of Amitsur-Levitzki degree $4$ while $s_3$ and the commutator survive, with exact witnesses $\operatorname{Re} s_3(i, j, k) = -6$ and $\|[i, j]\|^2 = 4$; the Hurwitz unit $\omega_\mathbb{H} = \tfrac12(1 + i + j + k)$ satisfies $\omega_\mathbb{H}^2 = \omega_\mathbb{H} - 1$; the squared commutator of pure quaternions equals the compass discriminant $\|[u, w]\|^2 = 4\|q\|^2 - (2\operatorname{Re} q)^2$ at $q = uw$, which also bridges the Euclidean split $\|q\|^2 = (\operatorname{Re} q)^2 + \|\vec q\|^2$ to the signed form $(\operatorname{Re} q)^2 - \|\vec q\|^2$ and to the compass eigenvalue; spin conjugation $\mathrm{spin}(a, b) := ab\bar a$ is left self-distributive up to the scalar $\|a\|^4$; the Hopf map $q \mapsto qi\bar q$ is invariant under the circle phase $q \mapsto qz$, $z \in \mathbb{C}$, up to $\|z\|^2$; and the commutator-perturbed quaternionic flow at rate $\tfrac43$ is a Lyapunov sink with exact dissipation $\dot V = -\tfrac83\|q\|^2$. At stage $6$, the polarized algebra $\mathcal{N}_u : U_{u+1}$, the full type of polarized Chu spaces at level $u$ equipped with $\top$, $\bot$, $\otimes$, duality, the derived sum $\oplus$, identities, composition and the universe lift $\uparrow$, satisfies for every universe level $u$: definitional involution of the carriers under double duality, the exact carriers of $\oplus$, pointwise unit and associativity laws, functoriality of duality and of the lift on morphisms, strict commutation $\uparrow(X^\perp) = (\uparrow X)^\perp$ of the lift with duality, and forward transport of witnesses with backward transport of refutations along every morphism. At the base level $u = 0$ it satisfies $\top^\perp = \bot$ definitionally, every object maps to $\top$ and $\bot$ maps to every object, decidable predicates on $\mathbb{N}$ have a Markov-free $\Pi^0_1$ boundary, and the generators are separated; the constructive spectrum consists of objects with positive carriers $\mathbf{1} + \mathbf{1}$, $\mathbb{N}$ and $2^{\mathbb{N}}$ at level $0$, together with the universe object of positive carrier $U_{u}$ in $\mathcal{N}_{u+1}$ for every $u$. At stage $7$ the Constructive Ceiling Theorem packages the reflected stage-$6$ core, which itself contains the Fundamental Theorem of N, with the internal refutation $\neg\,\mathrm{Hom}(\top, \bot)$ and the explosion morphism $\bot \to \top$. All $302$ formal declarations of the development ($260$ theorems and polynomial claims and $42$ explicit cross-stage reflections) are machine-checked in standalone `prelude` Lean 4 with zero axioms and no imports, universe-polymorphically where stated, while the syntactic underivability statements are metatheoretic. The theory is called a quasi-theory because this paper establishes only its pure mathematical foundation, motivated by Hilbert's sixth problem; whether empirical physics can be modeled on this construction, which is the content of Near's Hypothesis, is outside the scope of this paper and left to separate work.
 
 ## 1. Introduction
 
-Hurwitz proved in 1898 that a positive-definite real composition algebra with unit (equivalently, a real normed division algebra) has dimension $1$, $2$, $4$ or $8$ [4]. The Hamilton quaternions $\mathbb{H}$ are the largest of these that is still associative, and the Cayley-Dickson doubling that produces the octonions $\mathbb{O}$ and then the sedenions $\mathbb{S}$ loses associativity at dimension $8$ and the multiplicativity of the squared norm at dimension $16$. In dimension $2$ the complex numbers are commutative, so every trace of a product is independent of the order of its factors. Dimension $4$ is therefore pinched from both sides, and this paper makes that pinch explicit with polynomial identities over $\mathbb{Q}$.
+Hurwitz proved in 1898 that a positive-definite real composition algebra with unit (equivalently, a real normed division algebra) has dimension $1$, $2$, $4$ or $8$ [7]. The Hamilton quaternions $\mathbb{H}$ are the largest of these that is still associative, and the Cayley-Dickson doubling that produces the octonions $\mathbb{O}$ and then the sedenions $\mathbb{S}$ loses associativity at dimension $8$ and the multiplicativity of the squared norm at dimension $16$. In dimension $2$ the complex numbers are commutative, so every trace of a product is independent of the order of its factors. Dimension $4$ is therefore pinched from both sides, and this paper makes that pinch explicit with polynomial identities over $\mathbb{Q}$.
 
-On the logical side, Lawvere's fixed point theorem [5] derives Cantor's diagonal obstruction in a cartesian closed category, alongside the separate diagonal refutation of Russell's naive comprehension. Dependent type theory [8] gives these arguments a constructive reading, and it also carries categorical structure: pullbacks, a Boolean classifier and propext-free type-family comprehension, a natural numbers object, the Yoneda lemma, and forcing over a preorder. Many formal developments of this material rely on function extensionality, propositional extensionality, quotients or choice; the development here uses none of them.
+On the logical side, Lawvere's fixed point theorem [9] derives Cantor's diagonal obstruction in a cartesian closed category, alongside the separate diagonal refutation of Russell's naive comprehension. Dependent type theory [12] gives these arguments a constructive reading, and it also carries categorical structure: pullbacks, a Boolean classifier and propext-free type-family comprehension, a natural numbers object, the Yoneda lemma, and forcing over a preorder. Many formal developments of this material rely on function extensionality, propositional extensionality, quotients or choice; the development here uses none of them.
 
-Each type former is given by its introduction, elimination, computation and conversion rules: $\mathbf{0}$ and $\mathbf{1}$ as initial and terminal objects, $A \times B$ and $A + B$ as product and coproduct, $\Sigma$ and $\Pi$ as dependent sum and product, and $\mathbb{N}$ as the natural numbers object. Where function or object extensionality would be stronger, we state the required pointwise laws explicitly, so facts that an axiomatic library would postulate are here either derived from these rules or stated as explicit hypotheses. The universe tower has no final stage. Negation on $\mathbf{2}$ has no fixed point, so by Lawvere's theorem no small type $A$ maps pointwise surjectively onto $\mathbf{2}^A$. Girard's paradox [2] excludes a universe that contains itself, and Löb's theorem [7] constrains a stage that reflects its own provability. Rather than closing off at a top stage, the universe rule $U_k : U_{k+1}$ extends upward at every level, and Cohen-style prefix forcing has the same open-ended shape: every finite prefix has proper extensions, and every dense requirement is met by a further extension.
+Each type former is given by its introduction, elimination, computation and conversion rules: $\mathbf{0}$ and $\mathbf{1}$ as initial and terminal objects, $A \times B$ and $A + B$ as product and coproduct, $\Sigma$ and $\Pi$ as dependent sum and product, and $\mathbb{N}$ as the natural numbers object. Where function or object extensionality would be stronger, we state the required pointwise laws explicitly, so facts that an axiomatic library would postulate are here either derived from these rules or stated as explicit hypotheses. The universe tower has no final stage. Negation on $\mathbf{2}$ has no fixed point, so by Lawvere's theorem no small type $A$ maps pointwise surjectively onto $\mathbf{2}^A$. Girard's paradox [4] excludes a universe that contains itself, and Löb's theorem [11] constrains a stage that reflects its own provability. Rather than closing off at a top stage, the universe rule $U_k : U_{k+1}$ extends upward at every level, and Cohen-style prefix forcing has the same open-ended shape: every finite prefix has proper extensions, and every dense requirement is met by a further extension.
 
-The title refers to the culminating statement of this development, Theorem 5.5, the Fundamental Theorem of N (where N denotes the language and proof framework developed in the accompanying repository). In a predicative type theory with a cumulative hierarchy of universes and no axioms, there is a single term whose type lies in $U_5$ and records (a) five polynomial certificates for the norm multiplicativity and chiral ordering of $\mathbb{H}$, the octonion associator and sedenion zero-divisor obstructions in dimensions $8$ and $16$, and the exact Lyapunov identity of the quaternionic flow, (b) double-negated excluded middle $\Pi(P : U_0).\,\neg\neg(P + \neg P)$, and (c) the universe stack $U_4 \times U_3 \times U_2 \times U_1$. Each supporting result is proved in the earlier sections, and explicit cross-stage reflection passes only from stage $s$ to stage $t$ with $s < t$. Section 6 states the scope of the theorem.
+The title refers to the Fundamental Theorem of N, Theorem 5.5 (where N denotes the language and proof framework developed in the accompanying repository), and to its constructive ceiling, Theorem 6.8, which reflects it to stage $7$. In a predicative type theory with a cumulative hierarchy of universes and no axioms, there is a single term whose type lies in $U_5$ and records (a) five polynomial certificates for the norm multiplicativity and chiral ordering of $\mathbb{H}$, the octonion associator and sedenion zero-divisor obstructions in dimensions $8$ and $16$, and the exact Lyapunov identity of the quaternionic flow, (b) double-negated excluded middle $\Pi(P : U_0).\,\neg\neg(P + \neg P)$, and (c) the universe stack $U_4 \times U_3 \times U_2 \times U_1$. Each supporting result is proved in the earlier sections, and explicit cross-stage reflection passes only from stage $s$ to stage $t$ with $s < t$.
 
-Section 2 treats polarized Chu duality, categorical rigidity, pullbacks, Boolean classification and propext-free type-family comprehension, the contravariant Yoneda embedding, and forcing on a three-element poset. Section 3 proves the equivalence of sound complete internal truth predicates on $U_0$. It then develops double-negation forcing and constant-predicate forcing laws over the infinite binary-prefix preorder $2^{<\omega}$, and support escape for fresh coordinates in the synchronized-prefix multi-index preorder $\mathcal{M}_I := \mathbb{N} \times (I \to \mathbb{N} \to \mathbf{2})$ (which differs from finite-support Cohen forcing $\mathrm{Fn}(I \times \omega, 2)$). It shows that a perfect-set dichotomy for all predicates implies excluded middle and fails to be uniformly forced at every finite prefix. It ends with a Cantor-Bendixson-style uncountability theorem: a decidable binary tree equipped with an explicit splitting oracle (which replaces countable choice) has uncountably many branches. Section 4 contains the algebra and polynomial dynamics of $\mathbb{H}$ together with auxiliary discrete Dirichlet-energy, fusion and scalar recurrence estimates, and Section 5 builds the stratified universe tower and proves the Fundamental Theorem of N. Appendix A describes the formal verification.
+Theorem 5.5 is not the top of the development. Section 6 proves its constructive ceiling, Theorem 6.8, at stage $7$. The ceiling has three layers. The first is algebraic: $\mathbb{H}$ satisfies the degree-$4$ standard identity $s_4 = 0$ of Amitsur and Levitzki [1] while the degree-$3$ alternating sum and the commutator do not vanish, so the noncommutativity of $\mathbb{H}$ is bounded exactly at degree $4$; the squared commutator of pure quaternions is the compass discriminant of their product; spin conjugation obeys the left self-distributive law of Laver's LD-systems [8] up to an explicit scalar; the Hopf map [6] has a circle phase fiber; and a commutator-perturbed quaternionic flow is a Lyapunov sink. The second layer is logical and holds at every universe level $u$: the polarized Chu spaces of Section 2, generalized to $\mathcal{N}_u : U_{u+1}$, carry a duality involution and a universe lift $\uparrow : \mathcal{N}_u \to \mathcal{N}_{u+1}$ that commute definitionally, form a category under pointwise unit and associativity laws on which duality and the lift act functorially, and every morphism transports witnesses forward and refutations backward. The third layer is the synthesis: the stage-$6$ core packages the certificate of Theorem 5.5, the algebraic ceiling and the universe object $\mathsf{N}_{U_0}$ of the polarized algebra, and stage $7$ proves that no morphism of $\mathcal{N}_0$ sends the top object to the bottom object. Section 7 states the scope of both theorems.
+
+Section 2 treats polarized Chu duality, categorical rigidity, pullbacks, Boolean classification and propext-free type-family comprehension, the contravariant Yoneda embedding, and forcing on a three-element poset. Section 3 proves the equivalence of sound complete internal truth predicates on $U_0$. It then develops double-negation forcing and constant-predicate forcing laws over the infinite binary-prefix preorder $2^{<\omega}$, and support escape for fresh coordinates in the synchronized-prefix multi-index preorder $\mathcal{M}_I := \mathbb{N} \times (I \to \mathbb{N} \to \mathbf{2})$ (which differs from finite-support Cohen forcing $\mathrm{Fn}(I \times \omega, 2)$). It shows that a perfect-set dichotomy for all predicates implies excluded middle and fails to be uniformly forced at every finite prefix. It ends with a Cantor-Bendixson-style uncountability theorem: a decidable prefix predicate with a splitting oracle (which replaces countable choice) has uncountably many branches. Section 4 contains the algebra and polynomial dynamics of $\mathbb{H}$ together with auxiliary discrete Dirichlet-energy, fusion and scalar recurrence estimates. Section 5 builds the stratified universe tower through stage $7$ and proves the Fundamental Theorem of N, and Section 6 proves the quaternionic ceiling, the all-universe polarized algebra and the Constructive Ceiling Theorem. Appendix A describes the formal verification.
 
 ## 2. Polarized Chu duality, categorical rigidity, and forcing
 
@@ -51,7 +53,7 @@ hold.
 
 ### 2.3 Polarized Chu spaces over the empty type
 
-**Definition 2.3**. A *polarized Chu space over $\mathbf{0}$* is a triple $X = (X^+, X^-, \langle\cdot,\cdot\rangle_X)$ with $X^+, X^- : U_0$ and $\langle\cdot,\cdot\rangle_X : X^+ \to X^- \to \mathbf{0}$. These triples form the type $\mathrm{Chu}(\mathbf{0}) := \Sigma(P : U_0).\,\Sigma(N : U_0).\,(P \to N \to \mathbf{0})$, which lies in $U_1$. Elements of $X^+$ are *witnesses* and elements of $X^-$ are *counter-witnesses*. The *dual* is $X^\perp := (X^-, X^+, \lambda r\,p.\,\langle p, r\rangle_X)$. A *morphism* $X \to Y$ is a pair $f : X^+ \to Y^+$, $b : Y^- \to X^-$ together with $\langle f(p), r\rangle_Y = \langle p, b(r)\rangle_X$ for all $p, r$.
+**Definition 2.3**. A *polarized Chu space over $\mathbf{0}$* is a triple $X = (X^+, X^-, \langle\cdot,\cdot\rangle_X)$ with $X^+, X^- : U_0$ and $\langle\cdot,\cdot\rangle_X : X^+ \to X^- \to \mathbf{0}$. These triples form the type $\mathrm{Chu}(\mathbf{0}) := \Sigma(P : U_0).\,\Sigma(N : U_0).\,(P \to N \to \mathbf{0})$, which lies in $U_1$. Elements of $X^+$ are *witnesses* and elements of $X^-$ are *counter-witnesses*. The *dual* is $X^\perp := (X^-, X^+, \lambda r\,p.\,\langle p, r\rangle_X)$. A *morphism* $X \to Y$ is a pair $f : X^+ \to Y^+$, $b : Y^- \to X^-$ together with $\langle f(p), r\rangle_Y = \langle p, b(r)\rangle_X$ for all $p, r$. This is the Chu construction of Barr and Chu [2] with dualizing object $\mathbf{0}$.
 
 Every type $A$ gives the Chu space $\widehat{A} := (A, \neg A, \lambda a\,n.\,n(a))$, whose counter-witnesses are refutations of $A$.
 
@@ -186,7 +188,7 @@ For $P : U_0$, let $\underline{P}$ denote the constant predicate with value $P$.
 
 (iv) Put $q := p^{\frown}\,\overline{g(|p|)}$. Then $q \le p$ by (i), $|p| < |q|$, and $q(|p|) = \overline{g(|p|)} \ne g(|p|)$ since negation on $\mathbf{2}$ has no fixed point. For the forcing statement, given $q \le p$, the condition supplied by the first part at $q$ is an $r \le q$ with $D_g(r)$, which refutes any refutation. ∎
 
-**Remark 3.6**. In set theory, Shoenfield's theorem [10] asserts that $\Sigma^1_2$ sentences are absolute across forcing extensions. Theorem 3.5(iii) is only the elementary counterpart for constant predicates $\underline{P}$ that do not depend on the condition (and is not a formalization of Shoenfield's theorem): $P$ implies $\models_\omega \underline{P}$, $p \Vdash \underline{P}$ implies $\neg\neg P$, and for decidable $P$ the forcing relation does not depend on the condition.
+**Remark 3.6**. In set theory, Shoenfield's theorem [14] asserts that $\Sigma^1_2$ sentences are absolute across forcing extensions. Theorem 3.5(iii) is only the elementary counterpart for constant predicates $\underline{P}$ that do not depend on the condition (and is not a formalization of Shoenfield's theorem): $P$ implies $\models_\omega \underline{P}$, $p \Vdash \underline{P}$ implies $\neg\neg P$, and for decidable $P$ the forcing relation does not depend on the condition.
 
 Let $I : U_0$ have decidable equality. The *synchronized-prefix multi-index preorder* $\mathcal{M}_I := \mathbb{N} \times (I \to \mathbb{N} \to \mathbf{2})$ has conditions $p = (|p|, s)$, written $p(i, k) := s(i)(k)$, and $q \le p$ means $|p| \le |q|$ and $q(i, k) = p(i, k)$ for all $i : I$ and $k < |p|$. Note that every condition of length $|p|$ fixes the first $|p|$ bits simultaneously across all $i : I$, so $\mathcal{M}_I$ is the length-uniform full-width product $(2^I)^{<\omega}$ rather than the finite-support Cohen forcing $\mathrm{Fn}(I \times \omega, 2)$. For $i_0 : I$ and $b_h, b_o \in \mathbf{2}$, let $p^{\frown}_{i_0}(b_h, b_o)$ have length $|p| + 1$, agree with $p$ at every $k < |p|$, and at $k \ge |p|$ take the value $b_h$ at index $i_0$ and $b_o$ at every index $i \ne i_0$; the case split uses decidable equality on $I$. As in Theorem 3.5(i), $p^{\frown}_{i_0}(b_h, b_o) \le p$ and its bit at $(i_0, |p|)$ is $b_h$. A map $F : \mathcal{M}_I \to \mathbb{N} \to \mathbf{2}$ is *supported on* $J : I \to U_0$ if, whenever $|p_1| = |p_2|$ and $p_1(j, k) = p_2(j, k)$ for all $j$ with $J(j)$ and all $k : \mathbb{N}$, we have $F(p_1, n) = F(p_2, n)$ for all $n : \mathbb{N}$.
 
@@ -382,7 +384,7 @@ which at $v_A = v_B = V$ equals $2V^2(3V - 2\beta w)$.
 (vi) $\beta\mu - 3 = \beta d + d' \ge 0$; the rest is arithmetic.
 (vii) $(v_A + v_B)^3 - v_A^3 - v_B^3 = 3v_Av_B(v_A + v_B)$. ∎
 
-Items (iii) and (v) establish the exact discrete Dirichlet-energy spectral gaps $4$ on $K_4$ and $2$ on $Q_3$ (with $\beta = \tfrac94$ being the threshold at which $\beta\,\mathcal{E}_{K_4}(f)$ reaches the target $9$). Item (vi) checks scalar monotonicity ($\beta\mu \ge 3$ given $\mu \ge \kappa$ and $\beta\kappa \ge 3$) together with the $2$-skeleton Euler count; no discrete curvature operator or Riemannian Lichnerowicz theorem [6] is formalized here.
+Items (iii) and (v) establish the exact discrete Dirichlet-energy spectral gaps $4$ on $K_4$ and $2$ on $Q_3$ (with $\beta = \tfrac94$ being the threshold at which $\beta\,\mathcal{E}_{K_4}(f)$ reaches the target $9$). Item (vi) checks scalar monotonicity ($\beta\mu \ge 3$ given $\mu \ge \kappa$ and $\beta\kappa \ge 3$) together with the $2$-skeleton Euler count; no discrete curvature operator or Riemannian Lichnerowicz theorem [10] is formalized here.
 
 For $v_A, v_B, w > 0$ the bridge term of Theorem 4.6(vii) is $B_\beta := 3v_Av_B(v_A + v_B) - \beta(v_A + v_B)^2 w$. It is nonpositive exactly when $\beta \ge \beta_\ast$, where
 
@@ -414,13 +416,13 @@ We say that the pair *fuses* at $\beta$ if $\beta \ge \beta_\ast$ and *splits* o
 
 *Proof.* (i), (ii) and (iv) are rational arithmetic. For (iii), $4B^2 - 2s_G^2 - 2s_H = 2B^2 - 2s_G^2 + 2d_H = 2d_G^2 + 4s_Gd_G + 2d_H \ge 0$. ∎
 
-Theorem 4.8 certifies only these rational scalar inequalities, inspired by the zig-zag expander recurrence of Reingold, Vadhan and Wigderson [9]; no graph sequence, adjacency operator or spectral limit is constructed here.
+Theorem 4.8 certifies only these rational scalar inequalities, inspired by the zig-zag expander recurrence of Reingold, Vadhan and Wigderson [13]; no graph sequence, adjacency operator or spectral limit is constructed here.
 
 ## 5. Stratified universe tower and the Fundamental Theorem of N
 
 ### 5.1 Stages and reflection
 
-**Definition 5.1**. A *stratified development* is a finite sequence of stages indexed by $s \in \{0, 1, 2, 3, 4\}$. Each stage is a list of definitions and theorems in $\mathcal{T}$ (ordinary lemmas within a stage may be invoked freely at that stage). An explicit *cross-stage reflection* imports a theorem proved at stage $s$ into stage $t$ as a hypothesis-free declaration, and is permitted only when $s < t$. The universe rules are $U_{k} : U_{k+1}$ and $U_{k} \subseteq U_{k+1}$.
+**Definition 5.1**. A *stratified development* is a finite sequence of stages indexed by $s \in \{0, 1, \ldots, 7\}$. Each stage is a list of definitions and theorems in $\mathcal{T}$ (ordinary lemmas within a stage may be invoked freely at that stage). An explicit *cross-stage reflection* imports a theorem proved at stage $s$ into stage $t$ as a hypothesis-free declaration, and is permitted only when $s < t$. The universe rules are $U_{k} : U_{k+1}$ and $U_{k} \subseteq U_{k+1}$.
 
 Each algebraic statement of Section 4 is a proposition about polynomials with rational coefficients. We lift it into $U_0$ as a type whose elements are its proofs (via `NPropLift` in the Lean export), so these statements can be collected into $\Sigma$-types and reflected like any other theorem.
 
@@ -432,7 +434,7 @@ Each algebraic statement of Section 4 is a proposition about polynomials with ra
 
 *Proof.* (i) By universe inversion (together with the fact that distinct universe levels are not definitionally equal under conversion), every derivable judgment $U_{j} : U_{k}$ has $j < k$: the universe rule gives $k = j + 1$, and cumulativity only raises $k$. (ii) Explicit reflection from $s$ to $t$ requires $s < t$, and $<$ is irreflexive. ∎
 
-Proposition 5.2 is a pen-and-paper metatheoretic property of the typing and staging rules (exercised in `nc` by concrete negative probes rejecting $U_k : U_k$ and same-stage `reflect` commands). By Girard's paradox [2], a single universe containing itself would make $\mathbf{0}$ inhabited, and same-stage reflection mirrors the self-reference constrained by Löb's theorem [7]; the universe rule excludes Girard self-typing, and the strict staging discipline prevents same-stage reflection. Since $U_{k} : U_{k+1}$ applies at every $k$, the ambient universe schema has no top stage; the concrete development below uses stages $0$ to $4$ and the universe $U_5$.
+Proposition 5.2 is a pen-and-paper metatheoretic property of the typing and staging rules (exercised in `nc` by concrete negative probes rejecting $U_{k} : U_{k}$ and same-stage `reflect` commands). By Girard's paradox [4], a single universe containing itself would make $\mathbf{0}$ inhabited, and same-stage reflection mirrors the self-reference constrained by Löb's theorem [11]; the universe rule excludes Girard self-typing, and the strict staging discipline prevents same-stage reflection. Since $U_{k} : U_{k+1}$ applies at every $k$, the ambient universe schema has no top stage; the concrete development below uses stages $0$ to $7$, the closed universes $U_0$ to $U_5$, and, in Section 6, universe-polymorphic declarations at the levels $U_{u}$, $U_{u+1}$ and $U_{u+2}$ for an arbitrary level variable $u$. At every such level the polymorphic probes reject $U_{u} : U_{u}$ and the typing $\mathcal{N}_u : U_{u}$ of Definition 6.4.
 
 **Theorem 5.3** (The tower).
 
@@ -440,9 +442,11 @@ Proposition 5.2 is a pen-and-paper metatheoretic property of the typing and stag
 
 (ii) (Stage $1$) Theorems 2.6(i), (iii), 2.7 and 2.9 are proved at stage $1$, with the surjectivity versions of Theorem 2.2(i) and (ii) (`lawvere_fixed_point` and `cantor_no_surjection`) reflected across $0 < 1$. Also $U_2 : U_3$, and $(U_0, U_1, U_2)$ is an element of $U_1 \times U_2 \times U_3$, a type in $U_4$. Eighteen statements from Proposition 4.1 and Theorems 4.6, 4.7 and 4.8 (grouped across five stage-$0$ blocks of sizes $3, 4, 4, 3, 4$) form a conjunction $S_0 : U_0$, and the record $R_1 := \Sigma(B : U_1).\,S_0 \times \Pi(A : U_0).\,(A \to A)$ in $U_2$ is inhabited by $(U_0, s_0, \lambda A\,a.\,a)$, where $s_0$ is the tuple of their proofs. One declaration from each of those five blocks is explicitly reflected across $0 < 1$.
 
-(iii) (Stages $2$ and $3$) Stage $2$ issues an explicit cross-stage reflection of $R_1$ across $1 < 2$ and constructs an inhabited record $R_2$ in $U_3$ wrapping $R_1$; stage $3$ issues an explicit cross-stage reflection of $R_2$ across $2 < 3$ and constructs an inhabited record $R_3$ in $U_4$ wrapping $R_2$.
+(iii) (Stages $2$ and $3$) Stage $2$ issues two explicit cross-stage reflections across $1 < 2$, of $R_1$ and of the stage-$1$ reflection binding of the fifth block (`stage2_ref_rvw`), and constructs an inhabited record $R_2$ in $U_3$ wrapping $R_1$; stage $3$ issues an explicit cross-stage reflection of $R_2$ across $2 < 3$ and constructs an inhabited record $R_3$ in $U_4$ wrapping $R_2$.
 
 (iv) (Stage $4$) Twenty-four declarations of stages $0$, $1$ and $3$ are explicitly reflected across $0 < 4$, $1 < 4$ and $3 < 4$. Theorem 2.4, Theorem 2.6(ii) and (iv), and Proposition 5.4 below are proved at this stage.
+
+(v) (Stages $5$, $6$ and $7$) Stage $5$ reflects the compass-shell commutation of Theorem 4.6(i) across $0 < 5$ and proves Theorem 6.2. Stage $6$ reflects Theorem 5.5 across $4 < 6$ and five certificates of Theorem 6.2 across $5 < 6$, and proves Theorems 6.5 and 6.7. Stage $7$ reflects Theorem 6.7 across $6 < 7$ and proves Theorem 6.8. In total the development issues $2 + 5 + 2 + 1 + 24 + 1 + 6 + 1 = 42$ explicit cross-stage reflections: $2 + 5$ at stage $1$, $2$ at stage $2$, $1$ at stage $3$, $24$ at stage $4$, $1$ at stage $5$, $6$ at stage $6$ and $1$ at stage $7$.
 
 *Proof.* Each item is the construction it describes; every explicit reflection satisfies $s < t$, so Definition 5.1 admits it. ∎
 
@@ -466,13 +470,156 @@ has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
 
 *Proof.* The first component is the tuple of five proofs from Theorems 4.2 and 4.4, lifted to $U_0$ and reflected across $0 < 4$. The second is Theorem 2.4(iv). The third is $(U_3, U_2, U_1, U_0)$, which inhabits $\mathsf{Doll}$ because $U_{k} : U_{k+1}$. ∎
 
-By the metatheoretic Proposition 5.2 at $k = 4$ and stage $4$, $U_4 : U_4$ is not derivable and Theorem 5.5 cannot be cross-stage reflected within stage $4$ (both prohibitions are exercised by negative probes in `nc`). The properties summarized in the abstract refer to the following results: object-level uniqueness to Theorems 2.6 and 3.2, diagonal metric rigidity to Theorem 4.3, internal base-stage refutations to Proposition 5.4, Chu carrier involution and double-negated excluded middle to Theorem 2.4, and the metatheoretic extendability and staging discipline to Proposition 5.2.
+By the metatheoretic Proposition 5.2 at $k = 4$ and stage $4$, $U_4 : U_4$ is not derivable and Theorem 5.5 cannot be cross-stage reflected within stage $4$ (both prohibitions are exercised by negative probes in `nc`). It is reflected upward instead, across $4 < 6$, into the stage-$6$ core of Theorem 6.7. The properties summarized in the abstract refer to the following results: object-level uniqueness to Theorems 2.6 and 3.2, diagonal metric rigidity to Theorem 4.3, internal base-stage refutations to Proposition 5.4, Chu carrier involution and double-negated excluded middle to Theorem 2.4, and the metatheoretic extendability and staging discipline to Proposition 5.2.
 
-## 6. Scope
+## 6. The constructive ceiling
 
-Theorem 5.5, the Fundamental Theorem of N, and its supporting sections are pure mathematics in dependent type theory and quaternion algebra; their claims concern only the mathematical objects constructed in this paper. Near's Hypothesis is the separate physical conjecture that empirical reality can be modeled on this extendable construction. It is motivated by Hilbert's sixth problem, is outside the scope of this paper (which states no physical derivation or experimental falsification criterion), and is left to separate empirical work.
+This section proves the three stages above Theorem 5.5. Stage $5$ establishes the algebraic ceiling of $\mathbb{H}$: the polynomial identities that bound its noncommutativity at degree $4$ and the quadratic, conjugation and flow structure carried by its commutator. Stage $6$ lifts the polarized Chu spaces of Section 2 to every universe level, with a universe lift that commutes strictly with duality, and packages the certificate of Theorem 5.5 with the algebraic ceiling. Stage $7$ proves the Constructive Ceiling Theorem. Every theorem and claim of this section is machine-checked; in Section 6.2, Theorem 6.5(i)–(v) are checked universe-polymorphically in a level variable $u$, and Theorem 6.5(vi)–(viii) at the base level $u = 0$.
 
-The forcing and dichotomy results of Section 3 are proved inside the axiom-free type theory $\mathcal{T}$ over the preorders $2^{<\omega}$ and $\mathcal{M}_I = \mathbb{N} \times (I \to \mathbb{N} \to \mathbf{2})$, rather than over $\mathrm{ZFC}$, where (assuming $\mathrm{ZFC}$ is consistent) the Continuum Hypothesis is independent by the results of Gödel [3] and Cohen [1].
+### 6.1 The quaternionic algebraic ceiling
+
+**Definition 6.1**. For $q = w + xi + yj + zk = w + \vec q \in \mathbb{H}$ put
+
+$$
+\tau(q) := w^2, \qquad \sigma(q) := x^2 + y^2 + z^2, \qquad \mathrm{ds}^2(q) := \tau(q) - \sigma(q), \qquad \Delta(q) := 4\|q\|^2 - (2\operatorname{Re} q)^2 .
+$$
+
+The *compass discriminant* $\Delta(q)$ is the negated discriminant of the reduced characteristic polynomial $t^2 - 2(\operatorname{Re} q)\,t + \|q\|^2$ of $q$, and $\mathrm{ds}^2$ is the quadratic form of signature $(1, 3)$ on the coordinates of $q$. Put $\mathrm{spin}(a, b) := a b \bar a$, and let
+
+$$
+s_3(a, b, c) := abc - acb + bca - bac + cab - cba,
+$$
+
+$$
+s_4(a, b, c, d) := a\,s_3(b, c, d) - b\,s_3(a, c, d) + c\,s_3(a, b, d) - d\,s_3(a, b, c),
+$$
+
+the standard polynomials $s_n = \sum_{\pi \in S_n} \operatorname{sgn}(\pi)\, x_{\pi 1} \cdots x_{\pi n}$ of degrees $3$ and $4$ (the second written as its expansion along the first factor). Finally put $\omega_\mathbb{H} := \tfrac12(1 + i + j + k)$, a unit of the Hurwitz order.
+
+**Theorem 6.2** (Quaternionic ceiling). For all $a, b, c, d, p, q \in \mathbb{H}$ and all pure $u, w \in \mathbb{H}$:
+
+(i) (Hurwitz unit) $\|\omega_\mathbb{H}\|^2 = 1$ and $\omega_\mathbb{H}^2 = \omega_\mathbb{H} - 1$.
+
+(ii) ($1 + 3$ split and discriminant bridges) $\|q\|^2 = \tau(q) + \sigma(q)$, $\mathrm{ds}^2(q) = \|q\|^2 - \tfrac12\Delta(q)$, $\Delta(q) = 4\sigma(q)$, $\Delta(q) = 3\bigl(\|q\|^2 - \lambda(q)\bigr)$ with $\lambda$ the compass eigenvalue of Section 4, and $\Delta(q) \ge 0$.
+
+(iii) (Commutator curvature) $\|uw - wu\|^2 = \Delta(uw)$.
+
+(iv) (Degree-$4$ ceiling) $s_4(a, b, c, d) = 0$, while $\|ij - ji\|^2 = 4$ and $\operatorname{Re} s_3(i, j, k) = -6$. In particular neither $ab = ba$ nor $\operatorname{Re} s_3(a, b, c) = 0$ holds identically.
+
+(v) (Self-distributivity of spin conjugation) $\mathrm{spin}(\mathrm{spin}(a, b), \mathrm{spin}(a, c)) = \|a\|^4\,\mathrm{spin}(a, \mathrm{spin}(b, c))$.
+
+(vi) (Hopf phase fiber) Let $z_p := \operatorname{Re} p + x_p\, i \in \mathbb{C}$, where $x_p$ is the $i$-coordinate of $p$. Then $\mathrm{spin}(q z_p, i) = \|z_p\|^2\,\mathrm{spin}(q, i)$.
+
+(vii) (Lyapunov sink) For $F(q) := -\tfrac43 q + (uq - qu)$ and $\dot V := 2\langle q, F(q)\rangle$, the exact dissipation identity $\dot V = -\tfrac83\|q\|^2$ holds, and $-\dot V \ge 0$.
+
+*Proof.* (i) $\|\omega_\mathbb{H}\|^2 = 4 \cdot \tfrac14 = 1$. Since $(i + j + k)^2 = -3$, $\omega_\mathbb{H}^2 = \tfrac14\bigl(1 + 2(i + j + k) - 3\bigr) = -\tfrac12 + \tfrac12(i + j + k) = \omega_\mathbb{H} - 1$.
+(ii) The first identity is the definition of $\|q\|^2$. Then $\Delta(q) = 4(w^2 + \sigma(q)) - 4w^2 = 4\sigma(q)$, a sum of squares with weight $4$, and $\|q\|^2 - \tfrac12\Delta(q) = w^2 + \sigma(q) - 2\sigma(q) = \mathrm{ds}^2(q)$. With $\lambda(q) = \tfrac13(4w^2 - \|q\|^2)$, $3(\|q\|^2 - \lambda(q)) = 4\|q\|^2 - 4w^2 = \Delta(q)$.
+(iii) For pure $u, w$, $uw = -u \cdot w + u \times w$ and $wu = -u \cdot w - u \times w$, so $uw - wu = 2\,u \times w$ and $\|uw - wu\|^2 = 4\|u \times w\|^2$. By (ii), $\Delta(uw) = 4\sigma(uw) = 4\|u \times w\|^2$.
+(iv) The identity $s_4 = 0$ is a polynomial identity in the sixteen coordinates of $a, b, c, d$, certified by reflective normalization. Conceptually, write $\mathbb{H}_\mathbb{Q}$ for the rational quaternion algebra $\mathbb{H}$ of this paper; then $\mathbb{H}_\mathbb{Q} \otimes_\mathbb{Q} \mathbb{C} \cong M_2(\mathbb{C})$, and $s_4$ vanishes on $M_2(\mathbb{C})$ by the Amitsur-Levitzki theorem [1]; since $\mathbb{H}_\mathbb{Q}$ embeds as a subring of $M_2(\mathbb{C})$, $s_4$ vanishes on $\mathbb{H}_\mathbb{Q}$. At $(a, b, c) = (i, j, k)$ every one of the six terms of $s_3$ equals $-1$, so $\operatorname{Re} s_3(i, j, k) = -6$, and $ij - ji = 2k$ has squared norm $4$. Both values are exact Lean-checked theorems (`hq_s3_ijk_exact` and `hq_comm_ij_nonzero`), in addition to the `nc` tear probes that reject the identities $\operatorname{Re} s_3 = 0$ and $ab = ba$.
+(v) Since $a\bar a = \|a\|^2$ is real and central and $\overline{ab\bar a} = a\bar b\bar a$,
+
+$$
+(ab\bar a)(ac\bar a)(a\bar b\bar a) = \|a\|^4\, a\,(bc\bar b)\,\bar a .
+$$
+
+(vi) $z_p$ lies in $\mathbb{C}$ and so commutes with $i$, hence $(q z_p)\, i\, \overline{q z_p} = q\, i\, z_p \bar z_p\, \bar q = \|z_p\|^2\, q i \bar q$.
+(vii) By Theorem 4.4(i), $\langle q, uq\rangle = 0$, and $\langle q, qu\rangle = \operatorname{Re}(q\bar u\bar q) = \|q\|^2 \operatorname{Re}\bar u = 0$. Hence $\dot V = 2\langle q, -\tfrac43 q\rangle = -\tfrac83\|q\|^2$, which the formal development certifies as an exact polynomial identity, and $-\dot V = \tfrac83\|q\|^2$ is certified as a sum of squares with nonnegative rational weights. ∎
+
+**Remark 6.3**. Item (iv) places the noncommutativity of $\mathbb{H}$ exactly. The commutator ($n = 2$) and the alternating sum $s_3$ do not vanish identically: each is exercised by an `nc` tear probe (the latter already at stage $0$, the former at stage $5$), and at stage $5$ each is backed by an exact Lean-checked witness value, $\|ij - ji\|^2 = 4$ and $\operatorname{Re} s_3(i, j, k) = -6$. By contrast $s_4$ vanishes identically. Since $\mathbb{H}_\mathbb{Q} \otimes_\mathbb{Q} \mathbb{C} \cong M_2(\mathbb{C})$ and $M_2(\mathbb{C})$ satisfies no polynomial identity of degree less than $4$ [1], degree $4$ is the minimal degree of a polynomial identity of $\mathbb{H}$; this minimality is classical and is not part of the formal development. Item (iii) shows that the commutator of two pure quaternions measures the compass discriminant of their product, which by (ii) is four times its spatial norm and links the Euclidean form $\tau + \sigma$ to the signed form $\tau - \sigma$. On unit quaternions, item (v) is the left self-distributive law $x \triangleright (y \triangleright z) = (x \triangleright y) \triangleright (x \triangleright z)$ for $x \triangleright y := \mathrm{spin}(x, y)$, the law of the LD-systems studied by Laver [8], and item (vi) says that the Hopf map $h(q) := q i \bar q$, from $S^3$ to the unit pure quaternions $S^2$ [6], is constant along each circle $q \cdot S^1$ with $S^1 := \{z \in \mathbb{C} : \|z\|^2 = 1\}$. Item (vii) extends Theorem 4.4(iii) to the flow perturbed by the inner derivation $q \mapsto uq - qu$, which is tangent to every sphere $\|q\|^2 = \mathrm{const}$, so the dissipation rate $-\tfrac83\|q\|^2$ is the same exact value as for the unperturbed flow. Item (i) concerns the unit $\omega_\mathbb{H}$ of the Hurwitz order, one of its $24$ units, which form the vertices of the $24$-cell; the formal development certifies its norm and the identity $\omega_\mathbb{H}^2 = \omega_\mathbb{H} - 1$, which exhibits $\omega_\mathbb{H}$ as a root of the monic integer polynomial $t^2 - t + 1$ (hence integral, and a primitive sixth root of unity), and stage $5$ also reflects the compass-shell commutation of Theorem 4.6(i) across $0 < 5$.
+
+### 6.2 The all-universe polarized algebra
+
+**Definition 6.4**. For a universe level $u$ let
+
+$$
+\mathcal{N}_u := \Sigma(P : U_{u}).\,\Sigma(N : U_{u}).\,(P \to N \to \mathbf{0}),
+$$
+
+a type in $U_{u+1}$; thus $\mathcal{N}_0 = \mathrm{Chu}(\mathbf{0})$. For $X : \mathcal{N}_u$ write $X^+$, $X^-$ and $\langle\cdot,\cdot\rangle_X$ as in Definition 2.3, and let $\mathrm{Hom}_u(X, Y) : U_{u}$ be the type of morphisms $(f, b)$ of Definition 2.3. The *polarized algebra* at level $u$ is the full type $\mathcal{N}_u$ equipped with the core operations
+
+$$
+\begin{aligned}
+\top &:= (\mathbf{1}, \mathbf{0}, \lambda \_\,e.\,e), \qquad \bot := (\mathbf{0}, \mathbf{1}, \lambda e\,\_.\,e) \quad \text{in } \mathcal{N}_0, \\
+  X \otimes Y &:= \bigl(X^+ \times Y^+,\; X^- + Y^-,\; \langle (p, p'), \mathrm{inl}\,r\rangle := \langle p, r\rangle_X,\; \langle (p, p'), \mathrm{inr}\,r'\rangle := \langle p', r'\rangle_Y\bigr), \\
+  {\uparrow} X &:= \bigl(U_{u} \times X^+,\; U_{u} \times X^-,\; \lambda (A, p)\,(B, r).\,\langle p, r\rangle_X\bigr) \quad \text{in } \mathcal{N}_{u+1},
+\end{aligned}
+$$
+
+the *duality* $X^\perp := (X^-, X^+, \lambda r\,p.\,\langle p, r\rangle_X)$, the derived sum $X \oplus Y := (X^\perp \otimes Y^\perp)^\perp$, the identities $\mathrm{id}_X := (\lambda p.\,p, \lambda r.\,r)$ and the composition of morphisms (Theorem 6.5(ii)). These operations act on all of $\mathcal{N}_u$; no claim is made that every object is generated from $\top$ and $\bot$ by them. The lift $\uparrow$ multiplies both carriers by $U_{u}$, so it does not preserve their cardinality and needs no primitive universe-lifting type former. The *constructive spectrum* consists of the objects
+
+$$
+\begin{gathered}
+\mathsf{N}_2 := \top \oplus \top, \quad \mathsf{N}_\omega := (\mathbb{N}, \mathbf{0}, \lambda \_\,e.\,e), \quad \mathsf{N}_{\mathfrak c} := (2^{\mathbb{N}}, \mathbf{0}, \lambda \_\,e.\,e) \quad \text{in } \mathcal{N}_0, \\
+\mathsf{N}_{U_{u}} := \bigl(U_{u}, \neg U_{u}, \lambda A\,n.\,n(A)\bigr) \quad \text{in } \mathcal{N}_{u+1},
+\end{gathered}
+$$
+
+where $\mathsf{N}_2$ has positive carrier $\mathbf{1} + \mathbf{1}$ and negative carrier $\mathbf{0} \times \mathbf{0}$.
+
+**Theorem 6.5** (All-universe polarized algebra). For every universe level $u$ and all $W, X, Y, Z : \mathcal{N}_u$:
+
+(i) (Carrier involution and sum carriers) $(X^{\perp\perp})^+ = X^+$ and $(X^{\perp\perp})^- = X^-$ hold definitionally, and so do $(X \oplus Y)^+ = X^+ + Y^+$ and $(X \oplus Y)^- = X^- \times Y^-$.
+
+(ii) (Category laws) There are identities $\mathrm{id}_X : \mathrm{Hom}_u(X, X)$ and a composition $\mathrm{Hom}_u(X, Y) \to \mathrm{Hom}_u(Y, Z) \to \mathrm{Hom}_u(X, Z)$ sending $(f, b)$ and $(g, c)$ to $(g \circ f, b \circ c)$. For all $k : \mathrm{Hom}_u(W, X)$, $m : \mathrm{Hom}_u(X, Y)$ and $n : \mathrm{Hom}_u(Y, Z)$, the forward and backward maps of $m \circ \mathrm{id}_X$ and $\mathrm{id}_Y \circ m$ agree pointwise with those of $m$, and those of $(n \circ m) \circ k$ agree pointwise with those of $n \circ (m \circ k)$, by reflexivity.
+
+(iii) (Functoriality on morphisms) Every $m = (f, b) : \mathrm{Hom}_u(X, Y)$ yields $m^\perp := (b, f) : \mathrm{Hom}_u(Y^\perp, X^\perp)$ and ${\uparrow} m : \mathrm{Hom}_{u+1}({\uparrow} X, {\uparrow} Y)$ with forward map $(A, p) \mapsto (A, f(p))$ and backward map $(A, r) \mapsto (A, b(r))$.
+
+(iv) (Strict elevator commutation) ${\uparrow}(X^\perp) = ({\uparrow} X)^\perp$ in $\mathcal{N}_{u+1}$, by reflexivity.
+
+(v) (Dual transport) Every morphism $(f, b) : \mathrm{Hom}_u(X, Y)$ transports witnesses forward, $X^+ \to Y^+$, and refutations backward, $Y^- \to X^-$.
+
+At the base level $u = 0$:
+
+(vi) (Duality of the generators and universal maps) $\top^\perp = \bot$ in $\mathcal{N}_0$, by reflexivity. For every $X : \mathcal{N}_0$ there are morphisms $X \to \top$ and $\bot \to X$.
+
+(vii) (Markov-free $\Pi^0_1$ boundary) For every $f : \mathbb{N} \to \mathbf{2}$, $\neg\bigl(\Sigma(n : \mathbb{N}).\,f(n) = \mathsf{f}\bigr) \to \Pi(n : \mathbb{N}).\,f(n) = \mathsf{t}$.
+
+(viii) (Generator irreducibility) $\top$ is not empty, $\neg(\neg\top^+ \times \neg\top^-)$; $\bot$ is not purely positive, $\neg\neg\bot^-$; and $\mathsf{N}_2 = \top \oplus \top$ is not a subsingleton: its positive carrier $\mathbf{1} + \mathbf{1}$ contains $\mathrm{inl}\,\star \ne \mathrm{inr}\,\star$.
+
+*Proof.* (i) Dualizing twice swaps the carriers twice; this is Theorem 2.4(i) at every level $u$. The positive carrier of $(X^\perp \otimes Y^\perp)^\perp$ is the negative carrier $X^+ + Y^+$ of $X^\perp \otimes Y^\perp$, and its negative carrier is $X^- \times Y^-$; both identities hold by reflexivity.
+(ii) The adjointness equation of $\mathrm{id}_X$ holds by reflexivity. The adjointness equation of the composite is an identity in $\mathbf{0}$ between two elements of $\mathbf{0}$, and $\langle p, b(c(r))\rangle_X : \mathbf{0}$ proves it by $\mathrm{elim}_\mathbf{0}$. Both sides of each unit and associativity law have convertible forward maps ($p \mapsto f(p)$, respectively $p \mapsto h(g(f(p)))$ for $k = (f, \cdot)$, $m = (g, \cdot)$, $n = (h, \cdot)$) and convertible backward maps, so each pointwise identity holds by reflexivity. (Identity of the adjointness components, which are elements of identity types over $\mathbf{0}$, is not claimed.)
+(iii) In both cases the adjointness equation is an identity in $\mathbf{0}$, proved by $\mathrm{elim}_\mathbf{0}$ from $\langle p, b(r)\rangle_X : \mathbf{0}$.
+(iv) Both sides have carriers $U_{u} \times X^-$ and $U_{u} \times X^+$, and both pairings send $(A, r)$ and $(B, p)$ to $\langle p, r\rangle_X$; the two terms are convertible.
+(v) The two transports are the projections $f$ and $b$.
+(vi) $\top^\perp = (\mathbf{0}, \mathbf{1}, \lambda r\,p.\,\langle p, r\rangle_\top)$, and $\langle p, r\rangle_\top$ reduces to $r$, so $\top^\perp$ and $\bot$ are convertible. The morphism $X \to \top$ has forward map $\lambda \_.\,\star$ and backward map $\mathrm{elim}_\mathbf{0}$; the morphism $\bot \to X$ has forward map $\mathrm{elim}_\mathbf{0}$ and backward map $\lambda \_.\,\star$; in both cases the adjointness equation is quantified over an element of $\mathbf{0}$ and holds by $\mathrm{elim}_\mathbf{0}$.
+(vii) Let $h$ refute $\Sigma(n : \mathbb{N}).\,f(n) = \mathsf{f}$ and let $n : \mathbb{N}$. Boolean case analysis gives $f(n) = \mathsf{t}$ or $f(n) = \mathsf{f}$. In the first case we are done; in the second, $h(n, \cdot) : \mathbf{0}$, and $\mathrm{elim}_\mathbf{0}$ gives $f(n) = \mathsf{t}$. Only Boolean case analysis is used; Markov's principle $\neg\neg\,\Sigma(n : \mathbb{N}).\,f(n) = \mathsf{f} \to \Sigma(n : \mathbb{N}).\,f(n) = \mathsf{f}$ is not used.
+(viii) $\star : \mathbf{1} = \top^+$ refutes $\neg\top^+$, and $\star : \mathbf{1} = \bot^-$ refutes $\neg\bot^-$. A subsingleton proof for $(\top \oplus \top)^+ = \mathbf{1} + \mathbf{1}$ would give $\mathrm{inl}\,\star = \mathrm{inr}\,\star$; transport of $\star$ along this identity in the family sending $\mathrm{inl}$ to $\mathbf{1}$ and $\mathrm{inr}$ to $\mathbf{0}$ yields an element of $\mathbf{0}$. ∎
+
+**Remark 6.6**. Items (i)–(v) are proved once for a level variable $u$ and so hold at every universe level; items (vi)–(viii) concern the generators $\top, \bot : \mathcal{N}_0$ and decidable predicates on $\mathbb{N}$, and are proved at the base level $u = 0$. Item (i) is a definitional involution of the carriers; the pairing of $X^{\perp\perp}$ agrees with that of $X$ up to $\eta$-equivalence, as in Theorem 2.4(i). Item (iv) holds by reflexivity because $\uparrow$ multiplies both carriers by $U_{u}$ instead of wrapping them in a cumulativity type, and item (iii) shows that $\uparrow$ and $(\cdot)^\perp$ are, respectively, covariant and contravariant on morphisms. Item (vi) provides the existence halves of terminality of $\top$ and initiality of $\bot$. Item (vii) is the boundary between $\Pi^0_1$ and $\Sigma^0_1$ statements over decidable predicates: an unrefutable $\Pi^0_1$ statement holds outright, with no appeal to Markov's principle, which is the corresponding step for $\Sigma^0_1$ statements. The constructive spectrum of Definition 6.4 realizes the finite, countable, continuum and universe sizes as objects of the polarized algebra: $\mathsf{N}_2$ has two distinct positive points in its carrier $\mathbf{1} + \mathbf{1}$ by Theorem 6.5(viii), the positive carriers $\mathbb{N}$ of $\mathsf{N}_\omega$ and $2^{\mathbb{N}}$ of $\mathsf{N}_{\mathfrak c}$ admit no surjection $\mathbb{N} \to 2^{\mathbb{N}}$ by Theorem 3.8(i), and the universe object $\mathsf{N}_{U_{u}}$ of level $u$ lies in $\mathcal{N}_{u+1}$. This level shift is forced: the polymorphic probe `N_cannot_drop` rejects the typing $\mathcal{N}_u : U_{u}$ at every level $u$.
+
+### 6.3 The Constructive Ceiling Theorem
+
+For a declaration $D$ checked at stage $s$, write $\mathsf{Cert}(D) : U_0$ for its certificate type. In the Lean export, a polynomial claim $D$ is a `Prop`, and `NPropLift` lifts it to the type in `Type 0` of its proofs; a type-theoretic declaration $D : A$ is represented by `NPropWitness.{_, 0} A D`, a witness-indexed certificate tag in `Type 0` whose single constructor is indexed by the term $D$ itself. Thus $\mathsf{Cert}(D) : U_0$ holds literally in both `nc` and the Lean export. In particular, `FTN_Synthesis.ftn_theorem` and `ftn_ceiling_stage6_core` occur in the signatures of Theorems 6.7 and 6.8 as type-checked dependencies; they are not data projected out of the inhabitants. `nc` admits the certificate type and its canonical inhabitant (`cad_prop` and `cad_wit`) from any stage $t \ge s$, and admits an explicit `reflect` binding only when $s < t$; every certificate used in this section is also bound by a `reflect` across a strict inequality $s < t$. Let $\mathsf{HQ} : U_0$ be the conjunction of five certificate types from Theorem 6.2: pure-quaternion commutator curvature (Theorem 6.2(iii)), the Amitsur-Levitzki vanishing $s_4 = 0$ (Theorem 6.2(iv)), scaled left self-distributivity of spin conjugation (Theorem 6.2(v)), Hopf phase invariance (Theorem 6.2(vi)), and nonnegativity of the Lyapunov dissipation $-\dot V \ge 0$ (Theorem 6.2(vii)).
+
+**Theorem 6.7** (The stage-$6$ core). At stage $6$ the type
+
+$$
+\mathsf{Cert}(\text{Theorem 5.5}) \;\times\; \mathsf{HQ} \;\times\; \Sigma(Y : \mathcal{N}_1).\,\bigl(Y^+ =_{U_1} U_0\bigr)
+$$
+
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+
+*Proof.* The first component is the witness of Theorem 5.5, reflected across $4 < 6$. The second is the tuple of the five certificates of Theorem 6.2, each reflected across $5 < 6$. The third is $(\mathsf{N}_{U_0}, \mathrm{refl})$: the universe object $\mathsf{N}_{U_0}$ of Definition 6.4 has positive carrier $U_0$ definitionally, so the third factor pins it by its carrier rather than accepting an arbitrary element of $\mathcal{N}_1$. ∎
+
+**Theorem 6.8** (The Constructive Ceiling Theorem). At stage $7$ the type
+
+$$
+\mathsf{Cert}(\text{Theorem 6.7}) \;\times\; \neg\,\mathrm{Hom}_0(\top, \bot) \;\times\; \mathrm{Hom}_0(\bot, \top)
+$$
+
+has an explicit inhabitant in $\mathcal{T}$, constructed without axioms.
+
+*Proof.* The first component is the witness of Theorem 6.7, reflected across $6 < 7$. A morphism $(f, b) : \top \to \bot$ has a forward map $f : \mathbf{1} \to \mathbf{0}$, and $f(\star) : \mathbf{0}$. For $\bot \to \top$, the forward map $\mathbf{0} \to \mathbf{1}$, the backward map $\mathbf{0} \to \mathbf{1}$ and the adjointness equation, quantified over $p : \mathbf{0}$, are all given by $\mathrm{elim}_\mathbf{0}$. (Stage $7$ states these components with local level-$0$ copies of $\neg$, $\mathcal{N}_0$, $\mathrm{Hom}_0$, $\top$ and $\bot$, whose definitions coincide with those of Definition 6.4 at $u = 0$.) ∎
+
+**Remark 6.9**. Through the certificate chain $4 < 6 < 7$, the single term of Theorem 6.8 references the Fundamental Theorem of N, the five Stage-$5$ certificates of the algebraic ceiling of $\mathbb{H}$, and the universe object $\mathsf{N}_{U_0}$ pinned by its positive carrier $U_0$, together with the statement that the top object of the polarized algebra admits no morphism to its bottom object while the bottom object maps to the top object. The refutation $\neg\,\mathrm{Hom}_0(\top, \bot)$ is, like Proposition 5.4, an internal inhabitation refutation proved inside $\mathcal{T}$; it is not a metatheoretic consistency proof of $\mathcal{T}$, which Gödel's second incompleteness theorem rules out internally. The staging discipline of Proposition 5.2 is exercised at the new stages by five negative probes: `N_girard_all_u` and `ftn_ceiling_girard_blocked` reject $U_{u} : U_{u}$ for a universe-polymorphic level $u$, `N_cannot_drop` rejects $\mathcal{N}_u : U_{u}$, and `N_lob_stage6` and `ftn_ceiling_lob_blocked` reject the same-stage reflection of Theorems 6.7 and 6.8. Since neither the universe rule nor the staging rule has a final stage, Theorem 6.8 can itself be reflected to stage $8$ and beyond; the present development ends at stage $7$.
+
+## 7. Scope
+
+Theorem 5.5, the Fundamental Theorem of N, Theorem 6.8, the Constructive Ceiling Theorem, and their supporting sections are pure mathematics in dependent type theory and quaternion algebra; their claims concern only the mathematical objects constructed in this paper. Near's Hypothesis is the separate physical conjecture that empirical reality can be modeled on this extendable construction. It is motivated by Hilbert's sixth problem, is outside the scope of this paper (which states no physical derivation or experimental falsification criterion), and is left to separate empirical work.
+
+The forcing and dichotomy results of Section 3 are proved inside the axiom-free type theory $\mathcal{T}$ over the preorders $2^{<\omega}$ and $\mathcal{M}_I = \mathbb{N} \times (I \to \mathbb{N} \to \mathbf{2})$, rather than over $\mathrm{ZFC}$, where (assuming $\mathrm{ZFC}$ is consistent) the Continuum Hypothesis is independent by the results of Gödel [5] and Cohen [3].
+
+The results of Section 6 are polynomial identities and inequalities over $\mathbb{Q}$ and constructions in $\mathcal{T}$. The signed form $\mathrm{ds}^2$ is the quadratic form of signature $(1, 3)$ on the coordinates of a quaternion, the Hopf phase fiber is an identity in $\mathbb{H}$, and the Lyapunov sink is an inequality for a polynomial vector field on $\mathbb{H}$; none of them is asserted to describe spacetime or any other physical system. The refutation $\neg\,\mathrm{Hom}_0(\top, \bot)$ and the base-stage refutations of Proposition 5.4 are internal to $\mathcal{T}$, and the consistency of $\mathcal{T}$ itself is a metatheoretic question that this paper does not settle internally.
 
 ## Acknowledgments
 
@@ -494,32 +641,25 @@ It was truly an act of God that our paths ever crossed in the first place, and I
 
 ## Appendix A. Formal verification and reproduction
 
-The formal development (written across four FTN source modules totaling 1,306 lines plus the 115-line algebra library `nc/lib/categories.n`) is exported to a single Lean 4.34.1 file, `nc/lean_out/FTN.lean` (8,834 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own standard inductive types (`PUnit`, `Empty`, `Eq`, `Bool`, `PNat`, `NNat`, `PSigma`, `PSum`, binary integers and rationals `QRat`), quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and sound checkers for ideal-membership and sum-of-squares certificates. The translation maps $U_0$ to $U_5$ to Lean's `Type 0` through `Type 5` using explicit wrapper lifts (`NULift` for universe cumulativity and `NPropLift` for lifting `Prop` algebraic certificates into `Type 0` records). Standalone Lean 4.34.1 checks all $256$ exported formal declarations ($222$ theorems and polynomial claims plus $34$ explicit cross-stage reflection bindings), and `#print axioms` reports that none depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. The $24$ negative probes (including the Girard and Löb probes exercising Proposition 5.2) are checked natively by `nc` and emitted as comments in `FTN.lean`; the metatheoretic remarks (Proposition 5.2), Lemma 4.5's representation-theoretic proof, and the real-valued ODE/density interpretations of the rational polynomial certificates are given in prose. The file `FTN.lean` is generated deterministically by `nc` from `nc/ftn/FTN.n`, and the verification script rebuilds `nc` from source (verifying `stage1.c == stage2.c == stage3.c` byte for byte within the checkout), regenerates the Lean file, and compares it byte for byte with the committed copy.
+The formal development (written across five FTN source modules totaling 1,585 lines, namely `nc/ftn/FTN.n` (235 lines) and the four modules it imports, `01_logic_topos_forcing.n` (394), `02_omega_woodin_continuum.n` (481), `03_continuum_spine_and_universes.n` (200) and the ceiling module `04_n_theory_ceiling.n` (275), plus the 115-line algebra library `nc/lib/categories.n`) is exported to a single Lean 4.34.1 file, `nc/lean_out/FTN.lean` (9,553 lines), in the repository https://github.com/near-research-org/N. The first line of the file is `prelude`, so Lean's `Init` library is never loaded; the file has no `import` statements, no `axiom` declarations and no `sorry`. It defines its own standard inductive types (`PUnit`, `PProd`, `Empty`, `Eq`, `Bool`, `PNat`, `PSigma`, `PSum`, binary integers and rationals `QRat`), the NMLTT bootstrap types (`NEmpty`, `NUnit`, `NBool`, `NNat`, `NSum`, `NSig`, `NEq`, `NStaged`), quaternions over $\mathbb{Q}$, a reflective normalizer for polynomial identities, and sound checkers for ideal-membership and sum-of-squares certificates. Two of these declarations (`PUnit` and `PProd`) are preceded by `set_option bootstrap.inductiveCheckResultingUniverse false`, which is the same option core Lean uses for its own `PUnit`. The translation maps $U_0$ to $U_5$ to Lean's `Type 0` through `Type 5` using explicit wrapper lifts (`NULift` for universe cumulativity, `NPropLift` for lifting `Prop` algebraic claims into `Type 0`, and `NPropWitness.{_, 0}` for the witness-indexed certificate tags of Section 6.3, also in `Type 0`), so the closed development stays within `Type 0` through `Type 5`. It maps the universe-polymorphic declarations of Section 6 to Lean universe-polymorphic declarations in a level variable `nu_u`, with $U_{u}$ as `Type nu_u` and $\mathcal{N}_u$ in `Type (max 1 (nu_u + 1))`, which is $U_{u+1}$. Standalone Lean 4.34.1 checks all $302$ exported formal declarations ($260$ theorems and polynomial claims, of which $178$ carry type-theoretic certificates, $49$ reflective-normalization certificates, $27$ sum-of-squares certificates and $6$ ideal-membership certificates, plus $42$ explicit cross-stage reflection bindings), and `#print axioms` reports that none depends on any axiom; in particular `propext`, `Quot.sound` and `Classical.choice` are never used. Section 6 contributes $46$ of these declarations: $38$ theorems and claims ($15$ at stage $5$, $20$ at stage $6$ and $3$ at stage $7$) and $8$ reflections. The $30$ negative probes ($12$ paradox probes rejecting Girard self-typing $U_{k} : U_{k}$ at fixed and universe-polymorphic levels, the typing $\mathcal{N}_u : U_{u}$, and ill-typed proofs of $\mathbf{0}$ and of $\mathsf{t} = \mathsf{f}$; $7$ Löb probes rejecting same-stage reflection at stages $1$ to $4$, $6$ and $7$, two of them at stage $1$, in `FTN_Topos_NNO_Yoneda` and `FTN_Universe_Tower`; $4$ tear probes; and $7$ saddle probes; the paradox and Löb probes exercise Proposition 5.2) are checked natively by `nc` and emitted as comments in `FTN.lean`; the metatheoretic remarks (Proposition 5.2), Lemma 4.5's representation-theoretic proof, and the real-valued ODE/density interpretations of the rational polynomial certificates are given in prose. The file `FTN.lean` is generated deterministically by `nc` from `nc/ftn/FTN.n`, and the verification script rebuilds `nc` from source (verifying `stage1.c == stage2.c == stage3.c` byte for byte within the checkout), regenerates the Lean file, and compares it byte for byte with the committed copy.
 
-From the repository root, to install `nc` with Nix and check the proof:
+From the repository root, with Nix and the pinned flake, to run the full pipeline (3-stage `nc` bootstrap, `nc check`, byte comparison, Lean check, and the axiom audit of all 302 declarations) and the flake checks:
 
 ```bash
-nix profile install .
-nc check nc/ftn/FTN.n
+nix run .#verify-ftn
+nix flake check
+```
+
+Without Nix, with Lean 4.34.1 on the `PATH`, the same pipeline is:
+
+```bash
+./nc/verify_ftn.sh
 ```
 
 To check the standalone Lean 4.34.1 file directly:
 
 ```bash
 lean nc/lean_out/FTN.lean
-```
-
-To run the full pipeline (3-stage `nc` bootstrap, `nc check`, byte comparison, Lean check, and the axiom audit of all 256 declarations):
-
-```bash
-./nc/verify_ftn.sh
-```
-
-With Nix, using the pinned flake:
-
-```bash
-nix run .#verify-ftn
-nix flake check
 ```
 
 From a controller checkout with the configured AWS NixOS runner:
@@ -556,30 +696,48 @@ Table 1. Selected machine-checked declarations in `nc/lean_out/FTN.lean`.
 | Theorem 4.6(v) | `FTN_Bochner_2Cell_Lichnerowicz.q3_bochner_gap_ge_two` |
 | Theorem 4.7(ii) | `FTN_Async_T7_T5_Fusion.k4_t7_t5_exact_2343_571`, `FTN_Async_T7_T5_Fusion.k4_t7_t5_fuses_at_five` |
 | Theorem 4.8(iv) | `FTN_RVW_163_ContinuumTower.rvw_tower_mitosis_prime_beta6` |
-| Theorem 5.3(iii) | `FTN_Universe_Stage2.stage2_unified_record`, `FTN_Universe_Stage3.stage3_unified_record` |
+| Theorem 5.3(iii) | `FTN_Universe_Stage2.stage2_ref_rvw`, `FTN_Universe_Stage2.stage2_unified_record`, `FTN_Universe_Stage3.stage3_unified_record` |
 | Proposition 5.4 | `FTN_Synthesis.stage0_consistency_shield`, `FTN_Synthesis.stage0_nontrivial_shield` |
 | Theorem 5.5 | `FTN_Synthesis.ftn_theorem` |
+| Theorem 5.3(v) | `FTN_HQ_Ceiling_Spine.ftn_a4_shell_commutes` |
+| Theorem 6.2(i), (ii) | `FTN_HQ_Ceiling_Spine.hq_24cell_unit`, `FTN_HQ_Ceiling_Spine.hq_24cell_integral`, `FTN_HQ_Ceiling_Spine.hq_euclid_1plus3_split`, `FTN_HQ_Ceiling_Spine.hq_minkowski_disc_bridge`, `FTN_HQ_Ceiling_Spine.hq_compass_eq_4space`, `FTN_HQ_Ceiling_Spine.hq_compass_eig_bridge`, `FTN_HQ_Ceiling_Spine.hq_compass_sos` |
+| Theorem 6.2(iii), (iv) | `FTN_HQ_Ceiling_Spine.hq_curv_eq_disc`, `FTN_HQ_Ceiling_Spine.hq_s4_amitsur_levitzki`, `FTN_HQ_Ceiling_Spine.hq_comm_ij_nonzero`, `FTN_HQ_Ceiling_Spine.hq_s3_ijk_exact` |
+| Theorem 6.2(v)–(vii) | `FTN_HQ_Ceiling_Spine.hq_laver_self_dist`, `FTN_HQ_Ceiling_Spine.hq_hopf_s1_fiber`, `FTN_HQ_Ceiling_Spine.hq_lyap_exact`, `FTN_HQ_Ceiling_Spine.hq_lyap_contraction_sos` |
+| Theorem 6.5(i), (ii) | `FTN_NTheory_Ceiling.NDual_involution`, `FTN_NTheory_Ceiling.NPlus_carriers`, `FTN_NTheory_Ceiling.NId`, `FTN_NTheory_Ceiling.NComp`, `FTN_NTheory_Ceiling.NComp_unit_left`, `FTN_NTheory_Ceiling.NComp_unit_right`, `FTN_NTheory_Ceiling.NComp_assoc` |
+| Theorem 6.5(iii)–(v) | `FTN_NTheory_Ceiling.NDualHom`, `FTN_NTheory_Ceiling.NLiftHom`, `FTN_NTheory_Ceiling.NLift_commutes_dual`, `FTN_NTheory_Ceiling.NBuild`, `FTN_NTheory_Ceiling.NKill` |
+| Theorem 6.5(vi) | `FTN_NTheory_Ceiling.NDual_NTop_eq_NBot`, `FTN_NTheory_Ceiling.NTop_terminal`, `FTN_NTheory_Ceiling.NBot_initial` |
+| Theorem 6.5(vii), (viii) | `FTN_NTheory_Ceiling.bool_cases_ceiling`, `FTN_NTheory_Ceiling.unrefutable_u0_proves_pi01`, `FTN_NTheory_Ceiling.inl_ne_inr_ceiling`, `FTN_NTheory_Ceiling.N_generators_irreducible` |
+| Theorem 6.7 | `FTN_NTheory_Ceiling.ftn_ceiling_stage6_core` |
+| Theorem 6.8 | `FTN_Ceiling_Synthesis.ftn_ceiling_consistent`, `FTN_Ceiling_Synthesis.ftn_ceiling_explosion`, `FTN_Ceiling_Synthesis.ftn_ceiling_theorem` |
 
 ## References
 
-[1] P. J. Cohen, The independence of the continuum hypothesis, *Proc. Nat. Acad. Sci. U.S.A.* 50 (1963), 1143-1148.
+[1] S. A. Amitsur and J. Levitzki, Minimal identities for algebras, *Proc. Amer. Math. Soc.* 1 (1950), 449–463.
 
-[2] J.-Y. Girard, *Interprétation fonctionnelle et élimination des coupures de l'arithmétique d'ordre supérieur*, Thèse d'État, Université Paris VII, 1972.
+[2] M. Barr, *\*-Autonomous Categories*, with an appendix by P.-H. Chu, Lecture Notes in Math. 752, Springer, 1979.
 
-[3] K. Gödel, *The Consistency of the Continuum Hypothesis*, Annals of Mathematics Studies 3, Princeton University Press, 1940.
+[3] P. J. Cohen, The independence of the continuum hypothesis, *Proc. Nat. Acad. Sci. U.S.A.* 50 (1963), 1143–1148.
 
-[4] A. Hurwitz, Über die Composition der quadratischen Formen von beliebig vielen Variablen, *Nachr. Ges. Wiss. Göttingen* (1898), 309-316.
+[4] J.-Y. Girard, *Interprétation fonctionnelle et élimination des coupures de l'arithmétique d'ordre supérieur*, Thèse d'État, Université Paris VII, 1972.
 
-[5] F. W. Lawvere, Diagonal arguments and cartesian closed categories, in *Category Theory, Homology Theory and their Applications II*, Lecture Notes in Math. 92, Springer, 1969, 134-145.
+[5] K. Gödel, *The Consistency of the Continuum Hypothesis*, Annals of Mathematics Studies 3, Princeton University Press, 1940.
 
-[6] A. Lichnerowicz, *Géométrie des groupes de transformations*, Dunod, Paris, 1958.
+[6] H. Hopf, Über die Abbildungen der dreidimensionalen Sphäre auf die Kugelfläche, *Math. Ann.* 104 (1931), 637–665.
 
-[7] M. H. Löb, Solution of a problem of Leon Henkin, *J. Symbolic Logic* 20 (1955), 115-118.
+[7] A. Hurwitz, Über die Composition der quadratischen Formen von beliebig vielen Variablen, *Nachr. Ges. Wiss. Göttingen* (1898), 309–316.
 
-[8] P. Martin-Löf, *Intuitionistic Type Theory*, Bibliopolis, Naples, 1984.
+[8] R. Laver, The left distributive law and the freeness of an algebra of elementary embeddings, *Adv. Math.* 91 (1992), 209–231.
 
-[9] O. Reingold, S. Vadhan and A. Wigderson, Entropy waves, the zig-zag graph product, and new constant-degree expanders, *Ann. of Math.* 155 (2002), 157-187.
+[9] F. W. Lawvere, Diagonal arguments and cartesian closed categories, in *Category Theory, Homology Theory and their Applications II*, Lecture Notes in Math. 92, Springer, 1969, 134–145.
 
-[10] J. R. Shoenfield, The problem of predicativity, in *Essays on the Foundations of Mathematics*, Magnes Press, Jerusalem, 1961, 132-139.
+[10] A. Lichnerowicz, *Géométrie des groupes de transformations*, Dunod, Paris, 1958.
+
+[11] M. H. Löb, Solution of a problem of Leon Henkin, *J. Symbolic Logic* 20 (1955), 115–118.
+
+[12] P. Martin-Löf, *Intuitionistic Type Theory*, Bibliopolis, Naples, 1984.
+
+[13] O. Reingold, S. Vadhan and A. Wigderson, Entropy waves, the zig-zag graph product, and new constant-degree expanders, *Ann. of Math.* 155 (2002), 157–187.
+
+[14] J. R. Shoenfield, The problem of predicativity, in *Essays on the Foundations of Mathematics*, Magnes Press, Jerusalem, 1961, 132–139.
 
 *Follow your curiosity, quell your pain.*

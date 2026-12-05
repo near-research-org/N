@@ -79,7 +79,7 @@ const LOCKED_FTN_FILES = new Set([
 ]);
 
 const EXPECTED_FTN_SUMMARY =
-  "KERNEL SUMMARY: 256 proved, 24 CAD tear/saddle/Lob probes verified, 0 unexpected failures.";
+  "KERNEL SUMMARY: 302 proved, 30 CAD tear/saddle/Lob probes verified, 0 unexpected failures.";
 
 function isNRepoRoot(dir) {
   if (!dir) return false;
@@ -699,7 +699,7 @@ function buildUniverseGraph(repoRoot, ws) {
   ];
 
   const priorityFiles = [
-    { id: "FTN", path: "nc/ftn/FTN.n", kind: "foundation", universe: 0, stage: 4, summary: "256 proved · 24 probes · 0 axioms" },
+    { id: "FTN", path: "nc/ftn/FTN.n", kind: "foundation", universe: 0, stage: 7, summary: "302 proved · 30 probes · 0 axioms" },
     { id: "stdlib", path: "nc/lib/stdlib.n", kind: "library", universe: 0, stage: 0, summary: "HQ, Compass, Born/Sorkin, BiHQ" },
     { id: "categories", path: "nc/lib/categories.n", kind: "library", universe: 0, stage: 0, summary: "Cayley-Dickson 8D/16D + K4/Q3" },
     { id: "n1_hurwitz_ledger", path: "nc/demos/n1_hurwitz_ledger.n", kind: "category", universe: 0, stage: 5, summary: "Chalkboard math + obs + Universal IO" },

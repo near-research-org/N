@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # End-to-end reproducible verification of the Mathematical Quasi-Theory of Everything (FTN):
 #   1. 3-stage self-hosted compiler bootstrap fixed point (stage1.c == stage2.c == stage3.c)
-#   2. Self-hosted `nc check nc/ftn/FTN.n` (256 proved, 24 probes, 0 unexpected failures)
+#   2. Self-hosted `nc check nc/ftn/FTN.n` (302 proved, 30 probes, 0 unexpected failures)
 #   3. Byte-for-byte Lean 4 export parity (`nc export-lean` == committed `nc/lean_out/FTN.lean`)
 #   4. Static hygiene (`prelude`, zero imports, zero `sorry`/`sorryAx`, zero `axiom` declarations)
-#   5. Standalone Lean 4.34.1 verification + exhaustive 256/256 `#print axioms` audit
+#   5. Standalone Lean 4.34.1 verification + exhaustive 302/302 `#print axioms` audit
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$REPO_ROOT"
 
-EXPECTED_PROVED=256
-EXPECTED_PROBES=24
+EXPECTED_PROVED=302
+EXPECTED_PROBES=30
 FTN_SPEC="nc/ftn/FTN.n"
 FTN_LEAN="nc/lean_out/FTN.lean"
 
@@ -112,7 +112,7 @@ echo "[Step 4/5] PASS (line 1 = 'prelude', 0 imports, 0 sorry/sorryAx, 0 axiom d
 
 echo ""
 echo "================================================================================"
-echo "[Step 5/5] Standalone Lean 4.34.1 verification & 256/256 #print axioms audit"
+echo "[Step 5/5] Standalone Lean 4.34.1 verification & 302/302 #print axioms audit"
 echo "================================================================================"
 LEAN_BIN=""
 if command -v lean >/dev/null 2>&1; then
@@ -144,7 +144,7 @@ echo "Standalone check: lean ${FTN_LEAN} exited 0 in ${LEAN_STANDALONE_SEC}s"
 
 # Extract every proved FTN theorem directly from FTN.lean (tracking nested namespaces),
 # cross-check against `nc export-lean --print-axioms`, append `#print axioms` to a temp copy
-# of FTN.lean, and verify all 235/235 theorems depend on zero axioms.
+# of FTN.lean, and verify all 302/302 theorems depend on zero axioms.
 EXPORT_AXIOMS_TMP="$TMPDIR_VERIFY/FTN_export_axioms.lean"
 AUDIT_LEAN="$TMPDIR_VERIFY/FTN_audit.lean"
 AUDIT_NAMES="$TMPDIR_VERIFY/audit_names.txt"
@@ -209,6 +209,8 @@ if missing_decls:
     raise SystemExit(f"Proved names missing theorem/def declaration in {ftn_lean}: {missing_decls[:5]}")
 if "FTN_Synthesis.ftn_theorem" not in proved_names:
     raise SystemExit("Missing flagship theorem FTN_Synthesis.ftn_theorem")
+if "FTN_Ceiling_Synthesis.ftn_ceiling_theorem" not in proved_names:
+    raise SystemExit("Missing ceiling flagship theorem FTN_Ceiling_Synthesis.ftn_ceiling_theorem")
 
 with open(audit_names_path, "w", encoding="utf-8") as f:
     for name in proved_names:
@@ -216,7 +218,7 @@ with open(audit_names_path, "w", encoding="utf-8") as f:
 
 with open(audit_lean, "w", encoding="utf-8") as f:
     f.writelines(src_lines)
-    f.write("\n/-! ## Exhaustive #print axioms Audit (256/256) -/\n")
+    f.write("\n/-! ## Exhaustive #print axioms Audit (302/302) -/\n")
     for name in proved_names:
         f.write(f"#print axioms {name}\n")
 PY
@@ -272,5 +274,5 @@ echo "  Bootstrap fixed point : stage1.c == stage2.c == stage3.c (${STAGE_SHA})"
 echo "  Self-hosted nc check  : ${EXPECTED_PROVED} proved, ${EXPECTED_PROBES} probes, 0 unexpected failures"
 echo "  Lean 4 export parity  : ${FTN_LEAN} (${FTN_LEAN_LINES} lines, sha256=${FTN_LEAN_SHA})"
 echo "  Lean 4 kernel check   : ${LEAN_VER}"
-echo "  Axiom audit           : ${EXPECTED_PROVED}/${EXPECTED_PROVED} zero-axiom theorems (including FTN_Synthesis.ftn_theorem)"
+echo "  Axiom audit           : ${EXPECTED_PROVED}/${EXPECTED_PROVED} zero-axiom theorems (including FTN_Synthesis.ftn_theorem & FTN_Ceiling_Synthesis.ftn_ceiling_theorem)"
 echo "================================================================================"
