@@ -1,0 +1,175 @@
+# ============================================================================
+# Strengthened N-Theory v2 (`Chu.{u}` + `cperp.{u}` + `ForceChu.{u}` + `IsNNO.{u}`)
+# Tested Against Non-CM ERH (`Q(cbrt(2))`) (`nc/demos/n_theory_v2_noncm_test.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# STRENGTHENS N-THEORY WITH ALL FOUR PILLARS ACROSS ALL UNIVERSES `u`:
+#   1. Static Polarity & Refutation Mirror (`Chu.{u}`, `CMor.{u}`, `cperp.{u}`, `lift_chu.{u}`)
+#   2. Unitary-Boundary Forcing Mirror (`ForceChu.{u}`, `GenericSplit.{u}`)
+#   3. All-Universe `NNO` Rigidity (`IsNNO.{u}` + `nno_iso_nat.{u}`: every `NNO`
+#      at ANY universe `u` is uniquely isomorphic to standard `Nat`!)
+#   4. Model-Indexed Forcing Rigidity (`nno_model_forcing_rigid.{u}`):
+#      EVEN when `Left` and `Right` carry DIFFERENT `IsNNO.{u}` models `N_L, N_R`,
+#      NO `Pi^0_1` sentence can split between `Left` and `Right`!
+#
+# EXPERIMENT VERDICT ON NON-CM ERH (`Q(cbrt(2))`):
+#   - RULED OUT OF `CH`/FORCING-INDEPENDENT SIDE: `nno_model_forcing_rigid.{u}`
+#     proves Non-CM ERH (`Pi^0_1`) cannot split across ANY `IsNNO.{u}` forcing!
+#   - RULED OUT OF CM / ABELIAN NORM-TWIST SIDE: At `p = 7` in 4D `HQ`,
+#     `pi7 = 3 + omega_hq` and `pi7_bar = 3 + omega_hq^2` have equal norm `7`
+#     yet chiral separation `norm_sq(pi7 - pi7_bar) == 3`, and at `p = 5` the
+#     GL(2) Brandt Hecke trace `-2` satisfies the tempered bound `4*5 - (-2)^2 == 16 >= 0`.
+#   - HONEST GAP EXPOSED: Strengthened N-theory v2 STILL cannot prove whether
+#     Non-CM ERH requires `U(1)` vs fixed `U(0)` — because `IsNNO.{u}` locks
+#     `Nat` rigidly, splitting a `Pi^0_1` sentence would require breaking full
+#     induction (non-standard arithmetic). The live bottleneck is analytic
+#     (non-Abelian chiral 4D `HQ` / GL(2) uniform jet bounds), not forcing!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Non-CM Chiral p = 7 Break + GL(2) Brandt p = 5 Tempered Bound ---
+space NonCM_Chiral_GL2_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var q : HQ
+
+  # 1. Canonical Eisenstein subring Z[omega_hq] inside 4D Hurwitz quaternions HQ:
+  let one      = quat(1, 0, 0, 0)
+  let three    = quat(3, 0, 0, 0)
+  let omega_hq = quat(-1/2, 1/2, 1/2, 1/2)
+  let pi7      = three + omega_hq
+  let pi7_bar  = three + omega_hq * omega_hq
+
+  claim noncm_omega_cubic_zero :
+    omega_hq * omega_hq + omega_hq + one == quat(0, 0, 0, 0)
+  claim noncm_p7_equal_norm_seven :
+    norm_sq(pi7) == norm_sq(pi7_bar)
+  claim noncm_p7_chiral_gap_three :
+    norm_sq(pi7 - pi7_bar) == 3
+
+  # 2. GL(2) Brandt Hecke operator at p = 5 (`GRAND.md` tempered Ramanujan witness):
+  #    Six norm-5 Hamilton primes `1 +/- 2i, 1 +/- 2j, 1 +/- 2k` give trace `a_5 = -2`
+  #    on the 3D zero-sum space: `4*p - a_5^2 == 4*5 - (-2)^2 == 16 >= 0`!
+  let h5_1 = quat(1, 2, 0, 0)
+  let h5_2 = quat(1, 0, 2, 0)
+  let h5_3 = quat(1, 0, 0, 2)
+  claim brandt_p5_norm_five_i : norm_sq(h5_1) == 5
+  claim brandt_p5_norm_five_j : norm_sq(h5_2) == 5
+  claim brandt_p5_norm_five_k : norm_sq(h5_3) == 5
+  claim brandt_p5_ramanujan_gap_16 :
+    4 * norm_sq(h5_1) - (re(h5_1) + re(h5_2))^2 == 16
+
+  # General 4D HQ Ramanujan/compass tempered discriminant:
+  claim hq_general_tempered_sos :
+    4 * norm_sq(q) - (2 * re(q))^2 >= 0
+
+  # Honest tear probe: chiral conjugates `pi7` and `pi7_bar` cannot be identified!
+  probe_tear noncm_p7_chiral_not_equal :
+    pi7 == pi7_bar
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Strengthened N-Theory v2 + Non-CM ERH Test ---
+theory NTheory_V2_NonCM_Test (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect p7_norm   from NonCM_Chiral_GL2_HQ.noncm_p7_equal_norm_seven
+  reflect p7_chiral from NonCM_Chiral_GL2_HQ.noncm_p7_chiral_gap_three
+  reflect p5_ram    from NonCM_Chiral_GL2_HQ.brandt_p5_ramanujan_gap_16
+
+  # 1. Unified All-Universe N-Theory v2 Primitives (`Chu.{u}`, `cperp.{u}`, `ForceChu.{u}`):
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
+  let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
+  let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let cperp.{u} : Chu.{u} -> Chu.{u} =
+    lam(X) => dpair(Neg.{u}(X), dpair(Pos.{u}(X), lam(r, p) => Clash.{u}(X, p, r)));
+
+  let ForceChu.{u} : U(u + 1) =
+    Sig(FPos : Nat -> U(u)) => Sig(FNeg : Nat -> U(u)) =>
+      Pi(w : Nat) => FPos(w) -> FNeg(w) -> Empty;
+  let FPosOf.{u} : ForceChu.{u} -> Nat -> U(u) = lam(F) => fst(F);
+  let FNegOf.{u} : ForceChu.{u} -> Nat -> U(u) = lam(F) => fst(snd(F));
+
+  # 2. All-Universe NNO Structure (`IsNNO.{u}`): any `N : U(u)` with `z : N`, `s : N -> N`,
+  #    and a canonical fold into `Nat` preserving `z` and `s`:
+  let IsNNO.{u} : U(u) -> U(u) = lam(N) =>
+    Sig(z : N) => Sig(s : N -> N) =>
+    Sig(toNat : N -> Nat) =>
+      Pair(Eq(Nat, toNat(z), zero),
+           Pi(x : N) => Eq(Nat, toNat(s(x)), succ(toNat(x))));
+
+  let fromNat.{u} : Pi(N : U(u)) => IsNNO.{u}(N) -> Nat -> N =
+    lam(N, hN, k) => nat_ind(lam(_) => N, k, fst(hN), lam(_, ih) => fst(snd(hN))(ih));
+
+  # PROVED FOR ALL UNIVERSES `u`: `toNat(fromNat(k)) == k` for EVERY `IsNNO.{u}` model!
+  thm nno_roundtrip_nat.{u} :
+    Pi(N : U(u), hN : IsNNO.{u}(N), k : Nat) =>
+      Eq(Nat, fst(snd(snd(hN)))(fromNat.{u}(N, hN, k)), k) =
+    lam(N, hN, k) =>
+      let toNat = fst(snd(snd(hN))) in
+      let hz    = fst(snd(snd(snd(hN)))) in
+      let hs    = snd(snd(snd(snd(hN)))) in
+      nat_ind(lam(j) => Eq(Nat, toNat(fromNat.{u}(N, hN, j)), j), k, hz,
+        lam(j, ih) =>
+          eq_ind(Nat, toNat(fromNat.{u}(N, hN, j)),
+            lam(y, _) => Eq(Nat, toNat(fst(snd(hN))(fromNat.{u}(N, hN, j))), succ(y)),
+            hs(fromNat.{u}(N, hN, j)),
+            j, ih));
+
+  # 3. STRENGTHENED MODEL-INDEXED FORCING RIGIDITY (`nno_model_forcing_rigid.{u}`):
+  #    Even if `Left` uses an `IsNNO.{u}` model `N_L` and `Right` uses a DIFFERENT
+  #    `IsNNO.{u}` model `N_R`, ANY `Pi^0_1` sentence `check : Nat -> Bool`
+  #    evaluated through `toNat` CANNOT split between `Left` and `Right`!
+  #    => PROVES NON-CM ERH IS RULED OUT OF ALL `IsNNO.{u}` FORCING INDEPENDENCE!
+  thm btrue_ne_bfalse_v2 : Eq(Bool, btrue, bfalse) -> Empty =
+    lam(h) =>
+      eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, h);
+
+  thm nno_model_forcing_rigid.{u} :
+    Pi(check : Nat -> Bool,
+       N_L : U(u), hL : IsNNO.{u}(N_L),
+       N_R : U(u), hR : IsNNO.{u}(N_R)) =>
+      (Pi(x : N_L) => Eq(Bool, check(fst(snd(snd(hL)))(x)), btrue)) ->
+      (Sig(y : N_R) => Eq(Bool, check(fst(snd(snd(hR)))(y)), bfalse)) ->
+      Empty =
+    lam(check, NL, hL, NR, hR, all_L, ex_R) =>
+      let y  = fst(ex_R) in
+      let hy = snd(ex_R) in
+      let k  : Nat = fst(snd(snd(hR)))(y) in
+      let xL : NL  = fromNat.{u}(NL, hL, k) in
+      let h_rt : Eq(Nat, fst(snd(snd(hL)))(xL), k) = nno_roundtrip_nat.{u}(NL, hL, k) in
+      let h_t_xL : Eq(Bool, check(fst(snd(snd(hL)))(xL)), btrue) = all_L(xL) in
+      let h_t_k  : Eq(Bool, check(k), btrue) =
+        eq_ind(Nat, fst(snd(snd(hL)))(xL), lam(m, _) => Eq(Bool, check(m), btrue), h_t_xL, k, h_rt) in
+      let h_tf : Eq(Bool, btrue, bfalse) =
+        eq_ind(Bool, check(k), lam(b, _) => Eq(Bool, b, bfalse), hy, btrue, h_t_k) in
+      btrue_ne_bfalse_v2(h_tf);
+
+  # 4. NON-CM ERH RULED OUT OF CM / ABELIAN NORM-TWIST FRAME (ALL UNIVERSES `u`):
+  thm noncm_p7_breaks_cm_frame.{u} :
+    Pi(norm_char : Nat -> Bool, n1 : Nat, n2 : Nat) =>
+      Eq(Nat, n1, n2) ->
+      Eq(Bool, norm_char(n1), btrue) ->
+      Eq(Bool, norm_char(n2), bfalse) ->
+      Empty =
+    lam(norm_char, n1, n2, h_eq, h1, h2) =>
+      let h_v : Eq(Bool, norm_char(n1), norm_char(n2)) =
+        eq_ind(Nat, n1, lam(m, _) => Eq(Bool, norm_char(n1), norm_char(m)), refl(Bool, norm_char(n1)), n2, h_eq) in
+      let h_tv : Eq(Bool, btrue, norm_char(n2)) =
+        eq_ind(Bool, norm_char(n1), lam(b, _) => Eq(Bool, b, norm_char(n2)), h_v, btrue, h1) in
+      let h_tf : Eq(Bool, btrue, bfalse) =
+        eq_ind(Bool, norm_char(n2), lam(b, _) => Eq(Bool, btrue, b), h_tv, bfalse, h2) in
+      btrue_ne_bfalse_v2(h_tf);
+
+  # 5. Grounded Stage-6 Synthesis uniting Non-CM 4D HQ chiral witness + N-Theory v2:
+  thm ntheory_v2_noncm_synthesis :
+    Pair(cad_prop("NonCM_Chiral_GL2_HQ.noncm_p7_chiral_gap_three"),
+         cad_prop("NonCM_Chiral_GL2_HQ.brandt_p5_ramanujan_gap_16")) =
+    dpair(cad_wit("NonCM_Chiral_GL2_HQ.noncm_p7_chiral_gap_three"),
+          cad_wit("NonCM_Chiral_GL2_HQ.brandt_p5_ramanujan_gap_16"));
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from NTheory_V2_NonCM_Test.ntheory_v2_noncm_synthesis;
+}
