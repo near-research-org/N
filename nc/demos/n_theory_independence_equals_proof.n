@@ -1,0 +1,112 @@
+# ============================================================================
+# Proving Independence from Fixed U(0) Strictly Implies a Proof of S
+# (`nc/demos/n_theory_independence_equals_proof.n`)
+#
+# Built strictly in zero-axiom universe-polymorphic MLTT (`nc`), ZERO axioms,
+# ZERO LEM, ZERO Classical.choice, ZERO Lean runs.
+#
+# Machine-checks Pedro's exact intuition about ruling out all `U(0)` proofs:
+#
+#   Let `S = Pi(n : Nat) => Eq(Bool, check(n), btrue)` be ANY `Pi^0_1` conjecture
+#   (e.g. RH, GRH, CM ERH, Non-CM ERH, or any `Pi^0_1` spectral bound), and let
+#   `Prov0_Pos, Prov0_Neg : U(u)` represent provability/refutability of `S` in
+#   fixed `U(0)`, assuming only:
+#     - `U(0)` is sound: `Prov0_Pos -> S` and `Prov0_Neg -> Not(S)`
+#     - `U(0)` is Sigma^0_1-complete: any concrete counterexample `check(n) = bfalse`
+#       is verifiable in `U(0)` (`(Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg`).
+#
+#   THEOREM 1 (`unrefutable_in_u0_proves_pi01.{u}`):
+#     `Not(Prov0_Neg) -> S` (CONSTRUCTIVELY, ZERO LEM!):
+#     Just proving "`U(0)` cannot refute `S`" ALREADY PROVES `S` ITSELF!
+#
+#   THEOREM 2 (`u0_independence_proves_pi01.{u}`):
+#     `Pair(Not(Prov0_Pos), Not(Prov0_Neg)) -> S`:
+#     Proving `S` is independent of fixed `U(0)` (requires N-theory to decide)
+#     STRICTLY IMPLIES a full proof of `S` in N-theory!
+#
+#   THEOREM 3 (`u0_status_classifier_decides_pi01.{u}`):
+#     `Sum(Prov0_Pos, Sum(Prov0_Neg, Pair(Not(Prov0_Pos), Not(Prov0_Neg)))) -> Sum(S, Not(S))`:
+#     Distinguishing whether `S` is `U(0)`-provable, `U(0)`-refutable, or
+#     `U(0)`-independent is CONSTRUCTIVELY AT LEAST AS STRONG AS DECIDING `S` ITSELF!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+theory NTheory_Independence_Equals_Proof (stage 6) {
+  reflect ftn_root from FTN_Synthesis.ftn_theorem
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+
+  # Helper: `Bool` decidability (`b == btrue` OR `b == bfalse`) in `U(0)`:
+  thm bool_cases :
+    Pi(b : Bool) => Sum(Eq(Bool, b, btrue), Eq(Bool, b, bfalse)) =
+    lam(b) =>
+      bool_ind(lam(x) => Sum(Eq(Bool, x, btrue), Eq(Bool, x, bfalse)), b,
+        inl(refl),
+        inr(refl));
+
+  # 1. THEOREM 1 (`unrefutable_in_u0_proves_pi01.{u}`):
+  #    Assuming `U(0)` verifies concrete counterexamples (`sigma01_comp`),
+  #    proving "`U(0)` cannot refute `S`" CONSTRUCTIVELY PROVES `S` itself!
+  thm unrefutable_in_u0_proves_pi01.{u} :
+    Pi(check : Nat -> Bool, Prov0_Neg : U(u)) =>
+      ((Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg) ->
+      Not.{u}(Prov0_Neg) ->
+      Pi(n : Nat) => Eq(Bool, check(n), btrue) =
+    lam(check, Prov0_Neg, sigma01_comp, not_ref_u0, n) =>
+      sum_ind(lam(_) => Eq(Bool, check(n), btrue), bool_cases(check(n)),
+        lam(ht) => ht,
+        lam(hf) => empty_elim(not_ref_u0(sigma01_comp(dpair(n, hf)))));
+
+  # 2. THEOREM 2 (`u0_independence_proves_pi01.{u}`):
+  #    Proving `S` is independent of fixed `U(0)` (`Not(Prov0_Pos)` AND `Not(Prov0_Neg)`)
+  #    STRICTLY IMPLIES a full proof of `S` in N-theory!
+  thm u0_independence_proves_pi01.{u} :
+    Pi(check : Nat -> Bool, Prov0_Pos : U(u), Prov0_Neg : U(u)) =>
+      ((Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg) ->
+      Pair(Not.{u}(Prov0_Pos), Not.{u}(Prov0_Neg)) ->
+      Pi(n : Nat) => Eq(Bool, check(n), btrue) =
+    lam(check, Prov0_Pos, Prov0_Neg, sigma01_comp, indep) =>
+      unrefutable_in_u0_proves_pi01.{u}(check, Prov0_Neg, sigma01_comp, snd(indep));
+
+  # 3. THEOREM 3 (`u0_status_classifier_decides_pi01.{u}`):
+  #    ANY classifier that distinguishes whether `S` is:
+  #      (a) provable in fixed `U(0)`,
+  #      (b) refutable in fixed `U(0)`, or
+  #      (c) independent of fixed `U(0)` (requires N-theory)
+  #    CONSTRUCTIVELY DECIDES `S` ITSELF (`Sum(S, Not(S))`) with ZERO axioms!
+  thm u0_status_classifier_decides_pi01.{u} :
+    Pi(check : Nat -> Bool, Prov0_Pos : U(u), Prov0_Neg : U(u)) =>
+      (Prov0_Pos -> Pi(n : Nat) => Eq(Bool, check(n), btrue)) ->
+      (Prov0_Neg -> Not.{0}(Pi(n : Nat) => Eq(Bool, check(n), btrue))) ->
+      ((Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg) ->
+      Sum(Prov0_Pos, Sum(Prov0_Neg, Pair(Not.{u}(Prov0_Pos), Not.{u}(Prov0_Neg)))) ->
+      Sum(Pi(n : Nat) => Eq(Bool, check(n), btrue),
+          Not.{0}(Pi(n : Nat) => Eq(Bool, check(n), btrue))) =
+    lam(check, Prov0_Pos, Prov0_Neg, sound_pos, sound_neg, sigma01_comp, status) =>
+      sum_ind(
+        lam(_) => Sum(Pi(n : Nat) => Eq(Bool, check(n), btrue),
+                      Not.{0}(Pi(n : Nat) => Eq(Bool, check(n), btrue))),
+        status,
+        lam(hp) => inl(sound_pos(hp)),
+        lam(rest) =>
+          sum_ind(
+            lam(_) => Sum(Pi(n : Nat) => Eq(Bool, check(n), btrue),
+                          Not.{0}(Pi(n : Nat) => Eq(Bool, check(n), btrue))),
+            rest,
+            lam(hn) => inr(sound_neg(hn)),
+            lam(indep) => inl(u0_independence_proves_pi01.{u}(check, Prov0_Pos, Prov0_Neg, sigma01_comp, indep))));
+
+  # 4. Grounded Stage-6 witness anchored to `FTN_Synthesis.ftn_theorem`:
+  thm grounded_independence_equals_proof.{u} :
+    Pair(cad_prop("FTN_Synthesis.ftn_theorem"),
+         Pi(check : Nat -> Bool, Prov0_Pos : U(u), Prov0_Neg : U(u)) =>
+           ((Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg) ->
+           Pair(Not.{u}(Prov0_Pos), Not.{u}(Prov0_Neg)) ->
+           Pi(n : Nat) => Eq(Bool, check(n), btrue)) =
+    dpair(cad_wit("FTN_Synthesis.ftn_theorem"),
+          u0_independence_proves_pi01.{u});
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from NTheory_Independence_Equals_Proof.grounded_independence_equals_proof;
+}
