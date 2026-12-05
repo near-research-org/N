@@ -152,7 +152,35 @@ fn parse_program_all(toks) {
       }
       p_match(st, "OP", ";");
       vec_push(items, TopBound(bname, lim_e, prov, rep));
-    } else if (p_is(st, "KW", "space")) {
+    } else if (p_match_word(st, "obs")) {
+      let oname = p_eat_word(st);
+      if (p_match(st, "OP", "<=")) {
+        let lim_e = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, TopBound(oname, lim_e, "Quarantined", "Obs"));
+      } else {
+        p_eat(st, "OP", "=");
+        let val_e = parse_mexpr(st);
+        if (!p_match_word(st, "pm") && !p_match_word(st, "err")) { p_eat(st, "OP", ","); }
+        let err_e = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, TopData(oname, val_e, err_e, "Quarantined", "Obs"));
+      }
+    } else if (tok_kind(p_cur(st)) == "IDENT" && tok_kind(p_peek(st, 1)) == "OP" && tok_val(p_peek(st, 1)) == ":=") {
+      let oname = p_eat_word(st);
+      p_eat(st, "OP", ":=");
+      if (p_match(st, "OP", "<=")) {
+        let lim_e = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, TopBound(oname, lim_e, "Quarantined", "Obs"));
+      } else {
+        let val_e = parse_mexpr(st);
+        if (!p_match_word(st, "pm") && !p_match_word(st, "err")) { p_eat(st, "OP", ","); }
+        let err_e = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, TopData(oname, val_e, err_e, "Quarantined", "Obs"));
+      }
+    } else if (p_is(st, "KW", "space") || p_is_word(st, "category")) {
       vec_push(items, parse_space_def(st));
     } else if (p_is_word(st, "theory")) {
       vec_push(items, parse_theory_def(st));
@@ -422,9 +450,19 @@ fn parse_primary_expr(st) {
 # ============================================================================
 
 fn parse_space_def(st) {
-  p_eat(st, "KW", "space");
+  let is_cat = false;
+  if (p_match_word(st, "category")) { is_cat = true; }
+  else { p_eat(st, "KW", "space"); }
   let name = p_eat_word(st);
   let stage_num = 0;
+  if (is_cat) { stage_num = 5; }
+  if (p_match(st, "OP", "@")) {
+    let utag = p_eat_word(st);
+    if (utag != "U0") {
+      eprint("Universe inflation in " + name + ": pure space/category must live at @ U0, got @" + utag);
+      exit_code(1);
+    }
+  }
   if (p_match(st, "OP", "(")) {
     p_match_word(st, "stage");
     stage_num = str_to_int(tok_val(p_eat(st, "INT", "")));
@@ -540,10 +578,67 @@ fn parse_space_def(st) {
       let src_cl = p_eat_word(st);
       p_match(st, "OP", ";");
       vec_push(items, SpReflect(rname, src_sp, src_cl, exp_fail));
+    } else if (p_match(st, "OP", "<-")) {
+      let src_sp = p_eat_word(st);
+      p_eat(st, "OP", ".");
+      let src_cl = p_eat_word(st);
+      p_match(st, "OP", ";");
+      vec_push(items, SpReflect("_r_" + src_cl, src_sp, src_cl, false));
+    } else if (p_match(st, "OP", "not")) {
+      let ln = int_to_str(tok_line(p_cur(st)));
+      p_eat(st, "OP", "(");
+      let lhs = parse_mexpr(st);
+      if (p_match(st, "OP", "==") || p_match(st, "OP", "=")) {
+        let rhs = parse_mexpr(st);
+        p_eat(st, "OP", ")");
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimEq("tear_L" + ln, lhs, rhs, true));
+      } else if (p_match(st, "OP", ">=")) {
+        let rhs = parse_mexpr(st);
+        p_eat(st, "OP", ")");
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimGe("saddle_L" + ln, lhs, rhs, true));
+      } else if (p_match(st, "OP", "<=")) {
+        let rhs = parse_mexpr(st);
+        p_eat(st, "OP", ")");
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimGe("saddle_L" + ln, rhs, lhs, true));
+      } else {
+        eprint("Expected =, ==, >=, or <= inside negation at line " + ln);
+        exit_code(1);
+      }
     } else {
-      let t = p_cur(st);
-      eprint("Unexpected token '" + tok_val(t) + "' in space " + name + " at line " + int_to_str(tok_line(t)));
-      exit_code(1);
+      let ln = int_to_str(tok_line(p_cur(st)));
+      let lhs = parse_mexpr(st);
+      if (p_match(st, "OP", "==") || p_match(st, "OP", "=")) {
+        let rhs = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimEq("law_L" + ln, lhs, rhs, false));
+      } else if (p_match(st, "OP", "!=")) {
+        let rhs = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimEq("tear_L" + ln, lhs, rhs, true));
+      } else if (p_match(st, "OP", ">=")) {
+        let rhs = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimGe("law_L" + ln, lhs, rhs, false));
+      } else if (p_match(st, "OP", "<=")) {
+        let rhs = parse_mexpr(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpClaimGe("law_L" + ln, rhs, lhs, false));
+      } else if (p_match(st, "OP", "~=")) {
+        let obs_nm = p_eat_word(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpAudit("match_L" + ln, lhs, obs_nm, "PASS"));
+      } else if (p_match(st, "OP", "!~=")) {
+        let obs_nm = p_eat_word(st);
+        p_match(st, "OP", ";");
+        vec_push(items, SpAudit("refute_L" + ln, lhs, obs_nm, "FAIL"));
+      } else {
+        let t = p_cur(st);
+        eprint("Unexpected token '" + tok_val(t) + "' in space " + name + " at line " + int_to_str(tok_line(t)));
+        exit_code(1);
+      }
     }
   }
   return TopSpace(name, stage_num, items);
@@ -985,6 +1080,14 @@ fn parse_mprimary(st) {
     p_adv(st);
     return MInt(v);
   }
+  if (p_match(st, "OP", "|||")) {
+    let e = parse_mexpr(st);
+    p_eat(st, "OP", "|||");
+    if (p_match(st, "OP", "^")) { p_eat(st, "INT", "2"); }
+    let nargs = vec_new();
+    vec_push(nargs, e);
+    return MCall("norm_sq", nargs);
+  }
   if (p_match(st, "OP", "(")) {
     let e = parse_mexpr(st);
     p_eat(st, "OP", ")");
@@ -1002,6 +1105,8 @@ fn parse_mprimary(st) {
         }
         p_eat(st, "OP", ")");
       }
+      if (v == "Re") { return MCall("re", args); }
+      if (v == "Im") { return MCall("im", args); }
       return MCall(v, args);
     }
     if (v == "i") { return MBasisI; }

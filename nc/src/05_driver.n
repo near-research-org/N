@@ -15,6 +15,37 @@ fn eval_mexpr_const_rat(e, user_defs) {
   return r;
 }
 
+fn bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) {
+  match (e) {
+    MVar(name) => {
+      if (!map_has(env, name) && !map_has(user_defs, name)) {
+        let start_idx = vec_len(var_names);
+        vec_push(var_names, name + "_w");
+        vec_push(var_names, name + "_x");
+        vec_push(var_names, name + "_y");
+        vec_push(var_names, name + "_z");
+        map_set(env, name, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)));
+        vec_push(var_decls_json, "{\"name\":" + json_esc(name) + ",\"type\":\"HQ\",\"startIdx\":" + int_to_str(start_idx) + "}");
+      }
+    }
+    MUn(_, sub) => { bind_free_hq_vars(sub, env, user_defs, var_names, var_decls_json); }
+    MPow(base, _) => { bind_free_hq_vars(base, env, user_defs, var_names, var_decls_json); }
+    MBin(_, lhs, rhs) => {
+      bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json);
+      bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json);
+    }
+    MCall(_, args) => {
+      let i = 0;
+      while (i < vec_len(args)) {
+        bind_free_hq_vars(vec_get(args, i), env, user_defs, var_names, var_decls_json);
+        i = i + 1;
+      }
+    }
+    _ => {}
+  }
+  return nil;
+}
+
 fn eval_mexpr(e, env, user_defs) {
   match (e) {
     MInt(v) => {
@@ -496,6 +527,10 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               map_set(env, lname, eval_mexpr(expr, env, user_defs));
             }
             SpClaimEq(cname, lhs, rhs, exp_fail) => {
+              if (ftn_locked) {
+                bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json);
+                bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json);
+              }
               if (!ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet)) {
                 sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
@@ -571,6 +606,10 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
               }
             }
             SpClaimGe(cname, lhs, rhs, exp_fail) => {
+              if (ftn_locked) {
+                bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json);
+                bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json);
+              }
               if (!ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet)) {
                 sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
               }
@@ -669,9 +708,14 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                   let er = eval_mexpr_const_rat(vec_get(rec, 2), user_defs);
                   let prov = vec_get(rec, 3);
                   let rep = vec_get(rec, 4);
-                  if (!rat_is_pos(er)) {
+                  if (rat_is_zero(er)) {
+                    let diff = rat_abs(rat_sub(pr, vr));
+                    if (rat_is_zero(diff)) { verdict = "PASS"; }
+                    else { verdict = "FAIL"; }
+                    detail = "pred=" + rat_to_str(pr) + " vs " + target_name + "=" + rat_to_str(vr) + " pm 0 [" + prov + ", " + rep + "]";
+                  } else if (!rat_is_pos(er)) {
                     unexpected_fails = unexpected_fails + 1;
-                    detail = "non-positive uncertainty on " + target_name;
+                    detail = "negative uncertainty on " + target_name;
                   } else {
                     let diff = rat_abs(rat_sub(pr, vr));
                     let sig = rat_div(diff, er);

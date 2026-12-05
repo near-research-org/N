@@ -249,6 +249,36 @@ async function run() {
     assert.equal(bareCNc.isError, true, "nc must reject bare 2D C in post-FTN space");
     assert.match(bareCNc.text, /FTN-GUARD.*non-4D variable/i);
 
+    // 4c. Stage 1 Self-Hosted Native N1: `nc_core` directly lexes, parses, auto-binds 4D HQ,
+    //     and proves zero-keyword N1 chalkboard files with ZERO JS lowering!
+    const nativeN1 = await client.callN1({
+      action: "check",
+      source: [
+        "P5_NORM := 5 ± 0",
+        "P13_NORM := 13 ± 0",
+        "category NativeN1Chalkboard @ U₀ {",
+        "  ← FTN_RecursiveCompass_Chain.prime_norm_multiplicative",
+        "  ‖a·b‖² = ‖a‖²·‖b‖²",
+        "  ‖ā‖² = ‖a‖²",
+        "  a·b ≠ b·a",
+        "  ‖P₅‖² ≈ P5_NORM",
+        "  ‖P₅‖² ≉ P13_NORM",
+        "}",
+      ].join("\n"),
+      format: "json",
+    });
+    assert.equal(nativeN1.isError, false, nativeN1.text);
+    assert.equal(nativeN1.json.chalkboard, false, "Must bypass JS lowering and run directly in self-hosted nc_core");
+    assert.match(nativeN1.json.summary, /260 proved, 26 CAD tear\/saddle\/Lob probes verified, 0 unexpected failures/);
+
+    // Native `nc_core` MUST also reject `@ U₆` universe inflation directly!
+    const nativeBadU = await client.callN1({
+      action: "check",
+      source: "category BadU @ U₆ {\n  ← FTN_RecursiveCompass_Chain.prime_norm_multiplicative\n  ‖a·b‖² = ‖a‖²·‖b‖²\n}\n",
+    });
+    assert.equal(nativeBadU.isError, true, "nc_core must natively reject @ U₆ universe inflation");
+    assert.match(nativeBadU.text, /Universe inflation/i);
+
     // 5. All static N1 guards MUST reject invalid programs cleanly
     // 5a. Universe inflation (@ U₆ on pure @ U₀)
     const badU = await client.callN1({

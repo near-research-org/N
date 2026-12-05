@@ -496,12 +496,20 @@ function walkNFiles(rootDir, subdir = "") {
   return results;
 }
 
+function isNativeNcChalkboard(source) {
+  // Pure zero-keyword N1 chalkboard (`category`/`space`, `←`, `‖·‖²`, `≠`, `≈`, `≉`, `:=`)
+  // without Universal IO/legacy JS-lowered keywords (`fn`, `struct`, `enum`, `region`, `math`, `law`, `prove`, `matches`)
+  const hasNativeForm = /\bcategory\b|←|‖|≈|≉|:=/.test(source);
+  const needsJsLayer = /\b(fn|struct|enum|region|const|math|law|prove|matches)\b|▷/.test(source);
+  return hasNativeForm && !needsJsLayer;
+}
+
 /**
- * Verify either an N1 chalkboard document OR classic canonical `nc` source.
- * Returns unified structured diagnostics + lowered `nc` verification result.
+ * Verify either a native `nc` / zero-keyword N1 file OR a Universal IO N1 document.
+ * Pure N1 chalkboard files go straight to self-hosted `nc_core` with zero JS lowering!
  */
 function verifyN1Source(repoRoot, source, { label = "inline", directRel = null, subcmd = "check", coreBinOverride = null, stageRootOverride = null } = {}) {
-  if (isN1ChalkboardSource(source)) {
+  if (!isNativeNcChalkboard(source) && isN1ChalkboardSource(source)) {
     const doc = parseN1Document(source);
     const guards = runN1StaticGuards(doc);
     const lowered = lowerN1ToCanonicalNc(doc);
