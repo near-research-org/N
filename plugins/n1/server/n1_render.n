@@ -1,0 +1,261 @@
+# Repository chalkboard views. An index marks declarations, not proof receipts.
+fn join_names(names,sep,limit) {
+  let result = "";
+  let i = 0;
+  while (i < vec_len(names) && i < limit) {
+    if (i > 0) { result = result+sep; }
+    result = result+vec_get(names,i);
+    i = i+1;
+  }
+  if (i < vec_len(names)) { result = result+" (+"+int_to_str(vec_len(names)-i)+")"; }
+  return result;
+}
+fn total(table) { return int_to_str(vec_len(map_keys(table))); }
+fn render_home(graph) {
+  let nodes = map_get(graph,"nodes");
+  print("@/  [N1 category web · "+total(map_get(graph,"files"))+" .n files · "+total(nodes)+" nodes]");
+  let groups = map_new();
+  let ids = map_keys(nodes);
+  let i = 0;
+  while (i < vec_len(ids)) {
+    let id = vec_get(ids,i);
+    let n = map_get(nodes,id);
+    let group = map_get(n,"group");
+    if (!map_has(groups,group)) { map_set(groups,group,vec_new()); }
+    let item = id+"("+universe_tag(map_get(n,"universe"))+",s"+int_to_str(map_get(n,"stage"))+","+int_to_str(vec_len(map_get(n,"entries")))+")";
+    vec_push(map_get(groups,group),item);
+    i = i+1;
+  }
+  let keys = map_keys(groups);
+  i = 0;
+  while (i < vec_len(keys)) {
+    let g = vec_get(keys,i);
+    print("  "+g+"  "+join_names(map_get(groups,g),"  ",5));
+    i = i+1;
+  }
+  print("  obs  "+join_names(map_keys(map_get(graph,"obs")),"  ",6));
+  print("> go <node> | search <query> | ls <dir> | read <path> | status");
+}
+fn chalk(s) {
+  let keys = vec_new();
+  let values = vec_new();
+  vec_push(keys,"Pi("); vec_push(values,"∀(");
+  vec_push(keys,"->"); vec_push(values,"→");
+  vec_push(keys,"=>"); vec_push(values,"⇒");
+  vec_push(keys,"=="); vec_push(values,"=");
+  vec_push(keys,"Not("); vec_push(values,"¬(");
+  vec_push(keys,"<="); vec_push(values,"≤");
+  let i = 0;
+  while (i < vec_len(keys)) {
+    let key = vec_get(keys,i);
+    let start = 0;
+    let pos = locate(s,key,0);
+    let out = "";
+    while (pos >= 0) {
+      out = out+str_slice(s,start,pos)+vec_get(values,i);
+      start = pos+str_len(key);
+      pos = locate(s,key,start);
+    }
+    if (start > 0) { s = out+str_slice(s,start,str_len(s)); }
+    i = i+1;
+  }
+  return s;
+}
+fn universe_tag(level) {
+  let n = int_to_str(level);
+  let digits = "₀₁₂₃₄₅₆₇₈₉";
+  let result = "U";
+  let i = 0;
+  while (i < str_len(n)) {
+    let offset = (str_byte_at(n,i)-48)*3;
+    result = result+str_slice(digits,offset,offset+3);
+    i = i+1;
+  }
+  return result;
+}
+fn render_node(graph,id) {
+  let nodes = map_get(graph,"nodes");
+  let n = map_get(nodes,id);
+  let chain = vec_new();
+  let seen = map_new();
+  let cursor = id;
+  while (map_has(nodes,cursor) && !map_has(seen,cursor)) {
+    vec_push(chain,cursor);
+    map_set(seen,cursor,true);
+    cursor = map_get(map_get(nodes,cursor),"parent");
+  }
+  let path = map_get(n,"path");
+  print("@"+join_names(chain," < ",vec_len(chain))+"  ["+universe_tag(map_get(n,"universe"))+" · s"+int_to_str(map_get(n,"stage"))+" "+map_get(n,"kind")+" · "+path+"]");
+  let uses = map_keys(map_get(map_get(graph,"imports"),path));
+  if (vec_len(uses)>0) { print("  use    "+join_names(uses,"  ",12)); }
+  let vars = map_get(n,"vars");
+  if (vec_len(vars)>0) { print("  vars   "+join_names(vars,", ",14)); }
+  let constraints = map_get(n,"constraints");
+  if (vec_len(constraints)>0) { print("  where  "+join_names(constraints,"  ",10)); }
+  let symbols = map_keys(map_get(n,"symbols"));
+  if (vec_len(symbols)>0) { print("  defs   "+join_names(symbols,"  ",14)); }
+  let parents = map_keys(map_get(n,"dependencies"));
+  if (vec_len(parents)>0) { print("  depends on  "+join_names(parents,"  ",8)); }
+  let children = map_keys(map_get(n,"dependents"));
+  if (vec_len(children)>0) { print("  used by     "+join_names(children,"  ",8)); }
+  let entries = map_get(n,"entries");
+  let i = 0;
+  while (i < vec_len(entries) && i < 40) {
+    let e = vec_get(entries,i);
+    print("  "+int_to_str(i+1)+"  "+chalk(map_get(e,"text")));
+    i = i+1;
+  }
+  if (i < vec_len(entries)) { print("  … +"+int_to_str(vec_len(entries)-i)+" more entries"); }
+  print("> go <node> | read "+path+" | go /");
+}
+fn go(graph,target) {
+  if (target == "FTN_Synthesis") { target = "FTN"; }
+  if (target == "/" || target == "home") { render_home(graph); return 0; }
+  if (map_has(map_get(graph,"nodes"),target)) { render_node(graph,target); return 0; }
+  let files = map_get(graph,"files");
+  let paths = map_keys(files);
+  let i = 0;
+  while (i < vec_len(paths)) {
+    let path = vec_get(paths,i);
+    if (target == path || target == stem(path) || target == stem(path)+".n") {
+      render_node(graph,vec_get(map_get(files,path),0)); return 0;
+    }
+    i = i+1;
+  }
+  if (starts(target,"obs:")) { target = str_slice(target,4,str_len(target)); }
+  if (map_has(map_get(graph,"obs"),target)) {
+    print("@obs:"+target+"  ["+map_get(map_get(graph,"obs"),target)+"]");
+    return 0;
+  }
+  if (starts(target,"sym:")) { target = str_slice(target,4,str_len(target)); }
+  let nodes = map_get(graph,"nodes");
+  let ids = map_keys(nodes);
+  i = 0;
+  while (i < vec_len(ids)) {
+    let id = vec_get(ids,i);
+    let symbols = map_get(map_get(nodes,id),"symbols");
+    if (map_has(symbols,target)) {
+      print("@sym:"+target+"  [born in "+id+"]");
+      print("  "+map_get(symbols,target));
+      return 0;
+    }
+    i = i+1;
+  }
+  eprint("Unknown graph target: "+target); exit_code(1);
+}
+fn render_ls(paths,dir) {
+  if (dir == "") { dir = "nc"; }
+  if (str_byte_at(dir,str_len(dir)-1) != 47) { dir = dir+"/"; }
+  let files = vec_new();
+  let i = 0;
+  while (i < vec_len(paths)) {
+    let path = vec_get(paths,i);
+    if (starts(path,dir)) { vec_push(files,path); }
+    i = i+1;
+  }
+  print("@N1 / ls "+str_slice(dir,0,str_len(dir)-1)+"  ["+int_to_str(vec_len(files))+" .n files]");
+  i = 0;
+  while (i < vec_len(files)) { print("  • "+vec_get(files,i)); i = i+1; }
+  print("next: go <file>  |  check <path>  |  search <query>");
+}
+fn render_search(paths,query) {
+  if (query == "") { eprint("Search needs a query"); exit_code(1); }
+  let hits = vec_new();
+  let i = 0;
+  while (i < vec_len(paths) && vec_len(hits)<50) {
+    let path = vec_get(paths,i);
+    let lines = split_lines(read_file(path));
+    let j = 0;
+    while (j < vec_len(lines) && vec_len(hits)<50) {
+      let raw = vec_get(lines,j);
+      if (locate(raw,query,0)>=0 || locate(chalk(raw),query,0)>=0) {
+        vec_push(hits,"  "+path+":"+int_to_str(j+1)+"  "+chalk(trim(raw)));
+      }
+      j = j+1;
+    }
+    i = i+1;
+  }
+  let suffix = "";
+  if (vec_len(hits)==50) { suffix = ", truncated"; }
+  print("@search \""+query+"\"  ["+int_to_str(vec_len(hits))+" hits"+suffix+"]");
+  i = 0;
+  while (i < vec_len(hits)) { print(vec_get(hits,i)); i = i+1; }
+  print("> go <file> | check <path> | go /");
+}
+# Render a real nc process result supplied by the caller.
+fn render_check(label,status,output) {
+  let badge = "✓ verified";
+  if (status != 0) { badge = "⊘ rejected"; }
+  let lines = split_lines(output);
+  let summary = "";
+  let errors = vec_new();
+  let i = 0;
+  while (i < vec_len(lines)) {
+    let s = trim(vec_get(lines,i));
+    if (starts(s,"KERNEL SUMMARY:")) { summary = " · "+trim(str_slice(s,15,str_len(s))); }
+    else if (locate(s,"[FAIL",0)>=0 || (status != 0 && s != "" && str_byte_at(s,0)!=91)) { vec_push(errors,s); }
+    i = i+1;
+  }
+  print("@"+label+"  ["+badge+summary+"]");
+  i = 0;
+  while (i < vec_len(errors)) { print("  ⊘ "+vec_get(errors,i)); i = i+1; }
+  print("> go "+label+" | ? <expr> | go /");
+}
+fn render_index(graph) {
+  let nodes = map_get(graph,"nodes");
+  let ids = map_keys(nodes);
+  let i = 0;
+  while (i < vec_len(ids)) {
+    let id = vec_get(ids,i);
+    print(id+"\t"+map_get(map_get(nodes,id),"path"));
+    i = i+1;
+  }
+}
+fn render_command(graph,command,arg) {
+  let files = map_get(graph,"files");
+  let paths = map_keys(files);
+  if (command == "/" || command == "home") { render_home(graph); }
+  else if (command == "index") { render_index(graph); }
+  else if (command == "go") { go(graph,arg); }
+  else if (command == "ls") { render_ls(paths,arg); }
+  else if (command == "search") { render_search(paths,arg); }
+  else if (command == "status") {
+    print("@status  [N1 · repository chalkboard]");
+    print("  "+total(files)+" .n files · "+total(map_get(graph,"nodes"))+" category nodes · "+total(map_get(graph,"obs"))+" observations");
+  } else if (command == "read" && map_has(files,arg)) {
+    let ids = map_get(files,arg);
+    let i = 0;
+    while (i < vec_len(ids)) { render_node(graph,vec_get(ids,i)); i = i+1; }
+  } else { eprint("Unknown command or path: "+command+" "+arg); exit_code(1); }
+}
+# When the host already enumerates the tree, accept one repository path per argv
+# after --files. Paths are interpreted relative to the repository working directory.
+fn main() {
+  let args = cli_args();
+  if (vec_len(args)<2) { eprint("Usage: chalkboard <command> [argument] --files <paths...>"); exit_code(2); }
+  let command = vec_get(args,1);
+  if (command == "check-summary" && vec_len(args)==5) {
+    let log = read_file(vec_get(args,4));
+    if (is_nil(log)) { eprint("Cannot read check output"); exit_code(1); }
+    render_check(vec_get(args,2),str_to_int(vec_get(args,3)),log);
+    return 0;
+  }
+  let i = 2;
+  let arg = "";
+  while (i < vec_len(args) && vec_get(args,i)!="--files") {
+    if (arg != "") { arg = arg+" "; }
+    arg = arg+vec_get(args,i);
+    i = i+1;
+  }
+  let split = locate(command," ",0);
+  if (split >= 0 && arg == "") {
+    arg = trim(str_slice(command,split+1,str_len(command)));
+    command = str_slice(command,0,split);
+  }
+  let paths = vec_new();
+  i = i+1;
+  while (i < vec_len(args)) { vec_push(paths,vec_get(args,i)); i = i+1; }
+  if (vec_len(paths)==0) { eprint("Supply dynamically enumerated paths after --files"); exit_code(2); }
+  render_command(build_graph(paths),command,arg);
+  return 0;
+}

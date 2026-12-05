@@ -1,0 +1,280 @@
+# Index the same nc/ tree as the repository chalkboard. Keep each declaration's
+# source location so navigation and dependency inspection can return to disk.
+fn starts(s, prefix) {
+  return str_slice(s, 0, str_len(prefix)) == prefix;
+}
+fn trim(s) {
+  let a = 0;
+  let b = str_len(s);
+  while (a < b && str_byte_at(s, a) <= 32) { a = a + 1; }
+  while (b > a && str_byte_at(s, b - 1) <= 32) { b = b - 1; }
+  return str_slice(s, a, b);
+}
+fn locate(s, needle, start) {
+  let i = start;
+  while (i + str_len(needle) <= str_len(s)) {
+    let j = 0;
+    while (j < str_len(needle) && str_byte_at(s, i+j) == str_byte_at(needle,j)) { j = j + 1; }
+    if (j == str_len(needle)) { return i; }
+    i = i + 1;
+  }
+  return -1;
+}
+fn stem(path) {
+  let i = str_len(path)-1;
+  while (i >= 0 && str_byte_at(path,i) != 47) { i = i-1; }
+  return str_slice(path, i+1, str_len(path)-2);
+}
+fn split_lines(source) {
+  let lines = vec_new();
+  let begin = 0;
+  let i = 0;
+  while (i <= str_len(source)) {
+    if (i == str_len(source) || str_byte_at(source,i) == 10) {
+      vec_push(lines,str_slice(source,begin,i));
+      begin = i+1;
+    }
+    i = i+1;
+  }
+  return lines;
+}
+fn ident_byte(b) {
+  return b >= 128 || b == 95 || (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122);
+}
+fn first_word(s) {
+  let i = 0;
+  while (i < str_len(s) && ident_byte(str_byte_at(s,i))) { i = i+1; }
+  return str_slice(s,0,i);
+}
+fn group_for(path) {
+  if (starts(path,"nc/src/")) { return "nc"; }
+  if (starts(path,"nc/ftn/")) { return "FTN"; }
+  if (starts(path,"nc/lib/")) { return "math"; }
+  if (starts(path,"nc/toe/")) { return "physics"; }
+  return "demos";
+}
+fn new_node(id,path,kind,stage,parent) {
+  let n = map_new();
+  map_set(n,"id",id);
+  map_set(n,"path",path);
+  map_set(n,"kind",kind);
+  map_set(n,"group",group_for(path));
+  map_set(n,"stage",stage);
+  map_set(n,"parent",parent);
+  map_set(n,"entries",vec_new());
+  map_set(n,"vars",vec_new());
+  map_set(n,"constraints",vec_new());
+  map_set(n,"symbols",map_new());
+  map_set(n,"reflects",map_new());
+  map_set(n,"dependencies",map_new());
+  map_set(n,"dependents",map_new());
+  map_set(n,"universe",0);
+  return n;
+}
+fn register_node(graph,n,ids) {
+  let id = map_get(n,"id");
+  map_set(map_get(graph,"nodes"),id,n);
+  vec_push(ids,id);
+}
+fn is_proof(k) {
+  return k == "claim" || k == "law" || k == "prove" || k == "thm" || k == "theorem" || k == "lemma" || k == "paradox" || k == "sweep" || starts(k,"probe_") || starts(k,"expect_");
+}
+fn proof_signature(line,lines,number) {
+  let signature = line;
+  let j = number;
+  while (true) {
+    let split = locate(signature," = ",0);
+    if (split >= 0) { return trim(str_slice(signature,0,split)); }
+    split = locate(signature,":=",0);
+    if (split >= 0) { return trim(str_slice(signature,0,split)); }
+    if (str_byte_at(signature,str_len(signature)-1) == 61) {
+      return trim(str_slice(signature,0,str_len(signature)-1));
+    }
+    if (j >= vec_len(lines)) { break; }
+    let next = trim(vec_get(lines,j));
+    let k = first_word(next);
+    if (k == "let" || is_proof(k) || k == "reflect" || starts(next,"}")) { break; }
+    let comment = locate(next,"#",0);
+    if (comment >= 0) { next = trim(str_slice(next,0,comment)); }
+    if (next != "") { signature = signature+" "+next; }
+    j = j+1;
+  }
+  return signature;
+}
+fn record_decl(graph,n,line,number,lines) {
+  let k = first_word(line);
+  let tail = trim(str_slice(line,str_len(k),str_len(line)));
+  if (k == "unconditional") {
+    k = first_word(tail);
+    tail = trim(str_slice(tail,str_len(k),str_len(tail)));
+  }
+  let name = first_word(tail);
+  let display = line;
+  if (k == "var" || k == "where") {
+    if (k == "var") { vec_push(map_get(n,"vars"),tail); }
+    else { vec_push(map_get(n,"constraints"),tail); }
+    return 0;
+  }
+  if (k == "reflect" || k == "expect_lob_block" || k == "probe_lob") {
+    let pos = locate(tail,"from ",0);
+    if (pos >= 0) {
+      let target = trim(str_slice(tail,pos+5,str_len(tail)));
+      map_set(map_get(n,"reflects"),target,name);
+      display = "← " + target;
+      if (k != "reflect") { display = "⊘ "+line; }
+    }
+  } else if (k == "obs" || k == "data" || k == "bound") {
+    map_set(map_get(graph,"obs"),name,line);
+  } else if (k == "fn" || k == "math" || k == "def" || k == "let" || k == "enum" || k == "struct") {
+    map_set(map_get(n,"symbols"),name,line);
+    if (k == "fn" && map_get(n,"kind") == "category") { map_set(n,"group","io"); }
+    if (map_get(n,"kind") != "file" && k != "fn") { return 0; }
+    display = tail;
+  } else if (k == "thm" || k == "lemma" || k == "theorem") {
+    display = proof_signature(tail,lines,number);
+  } else if (!is_proof(k) && locate(line," matches ",0) < 0) { return 0; }
+  track_universe(n,display);
+  let entry = map_new();
+  map_set(entry,"kind",k);
+  map_set(entry,"name",name);
+  map_set(entry,"text",display);
+  map_set(entry,"line",number);
+  vec_push(map_get(n,"entries"),entry);
+  return 0;
+}
+fn stage_of(header) {
+  let pos = locate(header,"stage",0);
+  if (pos < 0) { return 0; }
+  return str_to_int(trim(str_slice(header,pos+5,str_len(header))));
+}
+fn track_universe(n,s) {
+  if (map_get(n,"kind") != "theory") { return 0; }
+  let i = locate(s,"U(",0);
+  while (i >= 0) {
+    let u = str_to_int(str_slice(s,i+2,i+12));
+    if (u > map_get(n,"universe")) { map_set(n,"universe",u); }
+    i = locate(s,"U(",i+2);
+  }
+  return 0;
+}
+fn ingest(graph,path,lines) {
+  let ids = vec_new();
+  let uses = map_new();
+  map_set(map_get(graph,"files"),path,ids);
+  map_set(map_get(graph,"imports"),path,uses);
+  let file_node = new_node(stem(path),path,"file",0,"");
+  let current = file_node;
+  let depth = 0;
+  let parent = "";
+  let header = "";
+  let number = 0;
+  while (number < vec_len(lines)) {
+    let line = vec_get(lines,number);
+    number = number+1;
+    let start = 0;
+    let index = 0;
+    let quoted = false;
+    while (index <= str_len(line)) {
+      let b = str_byte_at(line,index);
+      if (quoted && b == 92) { index = index+1; }
+      else if (b == 34) { quoted = !quoted; }
+      else if (!quoted && b == 123 && str_byte_at(line,index-1) == 46) {
+        let close = locate(line,"}",index+1);
+        if (close >= 0) { index = close; }
+      }
+      else if (!quoted && (b == 35 || b == 59 || b == 123 || b == 125 || b == -1)) {
+        let part = trim(str_slice(line,start,index));
+        if (depth == 0 && header != "" && part != "") { part = header+" "+part; header = ""; }
+        if (depth == 0 && header != "" && b == 123) { part = header; header = ""; }
+        let k = first_word(part);
+        let rest = trim(str_slice(part,str_len(k),str_len(part)));
+        if (depth == 0 && b == 123 && (k == "category" || k == "space" || k == "theory")) {
+          let id = first_word(rest);
+          if (id == "FTN_Synthesis") { id = "FTN"; }
+          current = new_node(id,path,k,stage_of(rest),parent);
+          if (k == "theory" && map_get(current,"stage") == 4) { map_set(current,"universe",4); }
+          register_node(graph,current,ids);
+          parent = id;
+        } else if (depth == 0 && (k == "category" || k == "space" || k == "theory")) {
+          header = part;
+        } else if (depth == 0 && k == "use") {
+          let a = locate(rest,"\"",0);
+          let z = locate(rest,"\"",a+1);
+          if (a >= 0 && z > a) { map_set(uses,str_slice(rest,a+1,z),number); }
+        } else if (str_len(part) > 0 && (depth == 0 || (depth == 1 && map_get(current,"kind") != "file"))) {
+          record_decl(graph,current,part,number,lines);
+        }
+        if (b == 123) { depth = depth+1; }
+        if (b == 125) {
+          depth = depth-1;
+          if (depth == 0) { current = file_node; }
+        }
+        if (b == 35 || b == -1) { break; }
+        start = index+1;
+      }
+      index = index+1;
+    }
+  }
+  if (vec_len(ids) == 0 || vec_len(map_keys(map_get(file_node,"symbols"))) > 0 || vec_len(map_get(file_node,"entries")) > 0) {
+    register_node(graph,file_node,ids);
+  }
+}
+fn imported_path(files,path,raw) {
+  if (map_has(files,raw)) { return raw; }
+  let end = str_len(path)-1;
+  while (end >= 0 && str_byte_at(path,end) != 47) { end = end-1; }
+  return str_slice(path,0,end+1)+raw;
+}
+fn add_edge(nodes,id,target) {
+  if (!map_has(nodes,target)) { return 0; }
+  map_set(map_get(map_get(nodes,id),"dependencies"),target,true);
+  map_set(map_get(map_get(nodes,target),"dependents"),id,true);
+}
+fn link_graph(graph) {
+  let nodes = map_get(graph,"nodes");
+  let files = map_get(graph,"files");
+  let ids = map_keys(nodes);
+  let i = 0;
+  while (i < vec_len(ids)) {
+    let id = vec_get(ids,i);
+    let n = map_get(nodes,id);
+    let path = map_get(n,"path");
+    let uses = map_keys(map_get(map_get(graph,"imports"),path));
+    let j = 0;
+    while (j < vec_len(uses)) {
+      let target = imported_path(files,path,vec_get(uses,j));
+      if (map_has(files,target)) {
+        let exported = map_get(files,target);
+        let k = 0;
+        while (k < vec_len(exported)) { add_edge(nodes,id,vec_get(exported,k)); k = k+1; }
+      }
+      j = j+1;
+    }
+    let refs = map_keys(map_get(n,"reflects"));
+    j = 0;
+    while (j < vec_len(refs)) {
+      let target = first_word(vec_get(refs,j));
+      if (target == "FTN_Synthesis") { target = "FTN"; }
+      add_edge(nodes,id,target);
+      j = j+1;
+    }
+    i = i+1;
+  }
+}
+fn build_graph(paths) {
+  let graph = map_new();
+  map_set(graph,"nodes",map_new());
+  map_set(graph,"files",map_new());
+  map_set(graph,"imports",map_new());
+  map_set(graph,"obs",map_new());
+  let i = 0;
+  while (i < vec_len(paths)) {
+    let path = vec_get(paths,i);
+    let source = read_file(path);
+    if (is_nil(source)) { eprint("Cannot read " + path); exit_code(1); }
+    ingest(graph,path,split_lines(source));
+    i = i+1;
+  }
+  link_graph(graph);
+  return graph;
+}
