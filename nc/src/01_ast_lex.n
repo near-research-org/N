@@ -33,14 +33,15 @@ enum TopItem {
 
 # --- Constructive Dependent Type Theory (MLTT + Cumulative Universes U(0):U(1):...) ---
 enum ThItem {
-  ThDef(name, ty_term, val_term),
-  ThThm(name, ty_term, val_term),
-  ThParadox(name, ty_term, val_term),
+  ThDef(name, uparams, ty_term, val_term),
+  ThThm(name, uparams, ty_term, val_term),
+  ThParadox(name, uparams, ty_term, val_term),
   ThReflect(name, src_sp, src_cl, expect_fail)
 }
 
 enum TTerm {
   TVar(name),
+  TInst(name, uargs),
   TUniv(lvl),
   TPi(x, dom, cod),
   TLam(x, dom, body),
@@ -80,6 +81,124 @@ enum TTerm {
   TEmptyElimC(e_t),
   TLet(x, val_t, body),
   TLetAnn(x, ty_t, val_t, body)
+}
+
+# --- First-Class Universe Level Expressions (`ULvl = [const_int, [[var, off], ...]]`) ---
+fn ulvl_const(k) { return [k, vec_new()]; }
+
+fn ulvl_var(v) {
+  let ps = vec_new();
+  vec_push(ps, [v, 0]);
+  return [0, ps];
+}
+
+fn ulvl_const_part(l) { return vec_get(l, 0); }
+
+fn ulvl_add_const(l, k) {
+  let c = vec_get(l, 0) + k;
+  let ps = vec_get(l, 1);
+  let nps = vec_new();
+  let i = 0;
+  while (i < vec_len(ps)) {
+    let p = vec_get(ps, i);
+    vec_push(nps, [vec_get(p, 0), vec_get(p, 1) + k]);
+    i = i + 1;
+  }
+  return [c, nps];
+}
+
+fn ulvl_succ(l) { return ulvl_add_const(l, 1); }
+
+fn ulvl_lookup_var(ps, v) {
+  let i = 0;
+  while (i < vec_len(ps)) {
+    let p = vec_get(ps, i);
+    if (vec_get(p, 0) == v) { return vec_get(p, 1); }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn ulvl_max(l1, l2) {
+  let c = vec_get(l1, 0);
+  if (vec_get(l2, 0) > c) { c = vec_get(l2, 0); }
+  let ps1 = vec_get(l1, 1);
+  let ps2 = vec_get(l2, 1);
+  let nps = vec_new();
+  let i = 0;
+  while (i < vec_len(ps1)) {
+    let p = vec_get(ps1, i);
+    let vn = vec_get(p, 0);
+    let off = vec_get(p, 1);
+    let off2 = ulvl_lookup_var(ps2, vn);
+    if (off2 > off) { off = off2; }
+    vec_push(nps, [vn, off]);
+    i = i + 1;
+  }
+  i = 0;
+  while (i < vec_len(ps2)) {
+    let p = vec_get(ps2, i);
+    let vn = vec_get(p, 0);
+    if (ulvl_lookup_var(ps1, vn) < 0) {
+      vec_push(nps, [vn, vec_get(p, 1)]);
+    }
+    i = i + 1;
+  }
+  return [c, nps];
+}
+
+fn ulvl_le(l1, l2) {
+  if (vec_get(l1, 0) > vec_get(l2, 0)) { return false; }
+  let ps1 = vec_get(l1, 1);
+  let ps2 = vec_get(l2, 1);
+  let i = 0;
+  while (i < vec_len(ps1)) {
+    let p = vec_get(ps1, i);
+    let off2 = ulvl_lookup_var(ps2, vec_get(p, 0));
+    if (off2 < vec_get(p, 1)) { return false; }
+    i = i + 1;
+  }
+  return true;
+}
+
+fn ulvl_eq(l1, l2) { return ulvl_le(l1, l2) && ulvl_le(l2, l1); }
+fn ulvl_lt(l1, l2) { return ulvl_le(l1, l2) && !ulvl_le(l2, l1); }
+
+fn ulvl_subst(l, umap) {
+  let acc = ulvl_const(vec_get(l, 0));
+  let ps = vec_get(l, 1);
+  let i = 0;
+  while (i < vec_len(ps)) {
+    let p = vec_get(ps, i);
+    let vn = vec_get(p, 0);
+    let off = vec_get(p, 1);
+    if (map_has(umap, vn)) {
+      acc = ulvl_max(acc, ulvl_add_const(map_get(umap, vn), off));
+    } else {
+      let single = vec_new();
+      vec_push(single, [vn, off]);
+      acc = ulvl_max(acc, [off, single]);
+    }
+    i = i + 1;
+  }
+  return acc;
+}
+
+fn ulvl_to_str(l) {
+  let c = vec_get(l, 0);
+  let ps = vec_get(l, 1);
+  if (vec_len(ps) == 0) { return int_to_str(c); }
+  let out = "";
+  let i = 0;
+  while (i < vec_len(ps)) {
+    let p = vec_get(ps, i);
+    let s = vec_get(p, 0);
+    let off = vec_get(p, 1);
+    if (off > 0) { s = s + " + " + int_to_str(off); }
+    if (i == 0) { out = s; } else { out = "max(" + out + ", " + s + ")"; }
+    i = i + 1;
+  }
+  return out;
 }
 
 enum VariantDef {

@@ -918,7 +918,7 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
         let ii = 0;
         while (ii < vec_len(th_items)) {
           match (vec_get(th_items, ii)) {
-            ThDef(dname, ty_t, val_t) => {
+            ThDef(dname, uparams, ty_t, val_t) => {
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
               if (!vec_get(rt, 0)) {
                 unexpected_fails = unexpected_fails + 1;
@@ -929,12 +929,16 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                   unexpected_fails = unexpected_fails + 1;
                   if (!quiet) { print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1)); }
                 } else {
-                  vec_push(mltt_ctx, [dname, ty_t]);
-                  map_set(mltt_defs, dname, val_t);
+                  if (vec_len(uparams) > 0) {
+                    map_set(mltt_defs, "$poly$" + dname, [uparams, ty_t, val_t]);
+                  } else {
+                    vec_push(mltt_ctx, [dname, ty_t]);
+                    map_set(mltt_defs, dname, val_t);
+                  }
                 }
               }
             }
-            ThThm(tname, ty_t, pf_t) => {
+            ThThm(tname, uparams, ty_t, pf_t) => {
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
               if (!vec_get(rt, 0)) {
                 unexpected_fails = unexpected_fails + 1;
@@ -946,16 +950,20 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                   unexpected_fails = unexpected_fails + 1;
                   if (!quiet) { print("  [FAIL   | MLTT-THM] " + tname + " : " + vec_get(rv, 1)); }
                 } else {
-                  vec_push(mltt_ctx, [tname, ty_t]);
-                  map_set(mltt_defs, tname, pf_t);
+                  if (vec_len(uparams) > 0) {
+                    map_set(mltt_defs, "$poly$" + tname, [uparams, ty_t, pf_t]);
+                  } else {
+                    vec_push(mltt_ctx, [tname, ty_t]);
+                    map_set(mltt_defs, tname, pf_t);
+                  }
                   let full_key = th_name + "." + tname;
-                  let cert_lbl = "CertMLTT (U" + int_to_str(ulvl) + ")";
+                  let cert_lbl = "CertMLTT (U" + ulvl_to_str(ulvl) + ")";
                   map_set(proved_registry, full_key, stage_num);
                   total_proved = total_proved + 1;
                   mod_proved = mod_proved + 1;
                   vec_push(proved_records, [th_name, tname, stage_num, "theory", cert_lbl]);
                   map_set(proved_map, full_key, [stage_num, "theory", cert_lbl]);
-                  let msg = "Zero-axiom MLTT proof term verified in U(" + int_to_str(ulvl) + ") (mandatory termination)";
+                  let msg = "Zero-axiom MLTT proof term verified in U(" + ulvl_to_str(ulvl) + ") (mandatory termination)";
                   if (!quiet) { print("  [PROVED | CertMLTT ] " + tname + " : " + msg); }
                   vec_push(claim_jsons, "{\"name\":" + json_esc(tname) + ",\"kind\":\"mltt\",\"status\":\"PROVED\",\"cert\":\"CertMLTT\",\"detail\":" + json_esc(msg) + "}");
                   if (tterm_uses_grounded_cad(pf_t, ftn_grounded)) {
@@ -964,7 +972,7 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                 }
               }
             }
-            ThParadox(pname, ty_t, bad_t) => {
+            ThParadox(pname, uparams, ty_t, bad_t) => {
               let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
               let rejected = false;
               let why = "";

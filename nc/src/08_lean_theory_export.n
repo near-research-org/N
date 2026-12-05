@@ -1031,8 +1031,8 @@ fn lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, 
     TUniv(k1) => {
       match (ew) {
         TUniv(k2) => {
-          if (k1 < k2) {
-            return [45, "@NULift.{" + int_to_str(k1) + ", " + int_to_str(k2) + "} " + lt_wrap(term_res, 100)];
+          if (ulvl_lt(k1, k2)) {
+            return [45, "@NULift.{" + ulvl_to_str(k1) + ", " + ulvl_to_str(k2) + "} " + lt_wrap(term_res, 100)];
           }
           return term_res;
         }
@@ -1382,7 +1382,7 @@ fn lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, c
 fn lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) {
   match (t) {
     TVar(name) => { return [100, lt_env_lookup(lenv, name)]; }
-    TUniv(k) => { return [45, "Type " + int_to_str(k)]; }
+    TUniv(k) => { return [45, "Type " + ulvl_to_str(k)]; }
     TEmpty => { return [100, "NEmpty"]; }
     TUnit  => { return [100, "NUnit"]; }
     TTt    => { return [100, "NUnit.tt"]; }
@@ -1804,11 +1804,11 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
         let ii = 0;
         while (ii < vec_len(th_items)) {
           match (vec_get(th_items, ii)) {
-            ThDef(_, ty_t, val_t) => {
+            ThDef(_, _, ty_t, val_t) => {
               lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
               lt_collect_cad_keys_term(val_t, ref_keys_map, ref_keys_vec);
             }
-            ThThm(_, ty_t, pf_t) => {
+            ThThm(_, _, ty_t, pf_t) => {
               lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
               lt_collect_cad_keys_term(pf_t, ref_keys_map, ref_keys_vec);
             }
@@ -1917,7 +1917,7 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
         let ii = 0;
         while (ii < vec_len(th_items)) {
           match (vec_get(th_items, ii)) {
-            ThDef(dname, ty_raw, val_raw) => {
+            ThDef(dname, _, ty_raw, val_raw) => {
               let empty_bv = vec_new();
               let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
               let val_q = lt_qualify_term(val_raw, scope_map, empty_bv);
@@ -1955,7 +1955,7 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                 }
               }
             }
-            ThThm(tname, ty_raw, pf_raw) => {
+            ThThm(tname, _, ty_raw, pf_raw) => {
               let empty_bv = vec_new();
               let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
               let pf_q = lt_qualify_term(pf_raw, scope_map, empty_bv);
@@ -1984,7 +1984,7 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                   let qname = th_name + "." + tname;
                   let q_lean = th_lid + "." + t_lid;
 
-                  vec_push(lines, "-- [PROVED | CertMLTT | U(" + int_to_str(ulvl) + ")] " + tname);
+                  vec_push(lines, "-- [PROVED | CertMLTT | U(" + ulvl_to_str(ulvl) + ")] " + tname);
                   if (ty_ml) {
                     vec_push(lines, "def " + t_lid + " :");
                     vec_push(lines, ty_s + " :=");
@@ -1998,8 +1998,8 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                   vec_push(lines, "");
 
                   # Register real `NPropWitness` bridge in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
-                  let prop_expr = "NPropWitness.{" + int_to_str(ulvl + 1) + ", " + int_to_str(stage_num) + "} " + ty_arg + " " + q_lean;
-                  let wit_expr = "@NPropWitness.witness.{" + int_to_str(ulvl + 1) + ", " + int_to_str(stage_num) + "} " + ty_arg + " " + q_lean;
+                  let prop_expr = "NPropWitness.{" + ulvl_to_str(ulvl_succ(ulvl)) + ", " + int_to_str(stage_num) + "} " + ty_arg + " " + q_lean;
+                  let wit_expr = "@NPropWitness.witness.{" + ulvl_to_str(ulvl_succ(ulvl)) + ", " + int_to_str(stage_num) + "} " + ty_arg + " " + q_lean;
                   map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, ty_inline]);
 
                   vec_push(mltt_ctx, [qname, ty_e]);
@@ -2011,7 +2011,7 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                 }
               }
             }
-            ThParadox(pname, ty_raw, bad_raw) => {
+            ThParadox(pname, _, ty_raw, bad_raw) => {
               let empty_bv = vec_new();
               let ty_q = lt_qualify_term(ty_raw, scope_map, empty_bv);
               let bad_q = lt_qualify_term(bad_raw, scope_map, empty_bv);

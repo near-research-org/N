@@ -550,6 +550,56 @@ fn parse_space_def(st) {
 }
 
 # --- Constructive Dependent Theory Parser (`theory Name (stage k) { ... }`) ---
+fn parse_ulvl(st) {
+  let res = nil;
+  let t = p_cur(st);
+  let k = tok_kind(t);
+  let v = tok_val(t);
+  if (k == "INT") {
+    p_adv(st);
+    res = ulvl_const(str_to_int(v));
+  } else if (k == "OP" && v == "(") {
+    p_adv(st);
+    res = parse_ulvl(st);
+    p_eat(st, "OP", ")");
+  } else if ((k == "IDENT" || k == "KW") && v == "max") {
+    p_adv(st);
+    p_eat(st, "OP", "(");
+    let a = parse_ulvl(st);
+    p_eat(st, "OP", ",");
+    let b = parse_ulvl(st);
+    p_eat(st, "OP", ")");
+    res = ulvl_max(a, b);
+  } else if (k == "IDENT" || k == "KW") {
+    p_adv(st);
+    res = ulvl_var(v);
+  } else {
+    eprint("Expected universe level expression at line " + int_to_str(tok_line(t)));
+    exit_code(1);
+  }
+  while (p_match(st, "OP", "+")) {
+    let inc = str_to_int(tok_val(p_eat(st, "INT", "")));
+    res = ulvl_add_const(res, inc);
+  }
+  return res;
+}
+
+fn parse_uparams(st) {
+  let up = vec_new();
+  if (p_is(st, "OP", ".")) {
+    p_adv(st);
+    p_eat(st, "OP", "{");
+    if (!p_is(st, "OP", "}")) {
+      vec_push(up, p_eat_word(st));
+      while (p_match(st, "OP", ",")) {
+        vec_push(up, p_eat_word(st));
+      }
+    }
+    p_eat(st, "OP", "}");
+  }
+  return up;
+}
+
 fn parse_theory_def(st) {
   p_eat_word(st);
   let name = p_eat_word(st);
@@ -565,28 +615,31 @@ fn parse_theory_def(st) {
   while (!p_match(st, "OP", "}")) {
     if (p_match_word(st, "let")) {
       let dname = p_eat_word(st);
+      let up = parse_uparams(st);
       p_eat(st, "OP", ":");
       let ty = parse_tterm(st);
       p_eat(st, "OP", "=");
       let val = parse_tterm(st);
       p_match(st, "OP", ";");
-      vec_push(items, ThDef(dname, ty, val));
+      vec_push(items, ThDef(dname, up, ty, val));
     } else if (p_match_word(st, "thm")) {
       let tname = p_eat_word(st);
+      let up = parse_uparams(st);
       p_eat(st, "OP", ":");
       let ty = parse_tterm(st);
       p_eat(st, "OP", "=");
       let pf = parse_tterm(st);
       p_match(st, "OP", ";");
-      vec_push(items, ThThm(tname, ty, pf));
+      vec_push(items, ThThm(tname, up, ty, pf));
     } else if (p_match_word(st, "probe_paradox")) {
       let pname = p_eat_word(st);
+      let up = parse_uparams(st);
       p_eat(st, "OP", ":");
       let ty = parse_tterm(st);
       p_eat(st, "OP", "=");
       let bad = parse_tterm(st);
       p_match(st, "OP", ";");
-      vec_push(items, ThParadox(pname, ty, bad));
+      vec_push(items, ThParadox(pname, up, ty, bad));
     } else if (p_is_word(st, "reflect") || p_is_word(st, "probe_lob")) {
       let kw = p_eat_word(st);
       let exp_fail = (kw != "reflect");
@@ -775,7 +828,7 @@ fn parse_tatom(st) {
     if (v == "zero")   { return TZero; }
     if (v == "U") {
       p_eat(st, "OP", "(");
-      let lv = str_to_int(tok_val(p_eat(st, "INT", "")));
+      let lv = parse_ulvl(st);
       p_eat(st, "OP", ")");
       return TUniv(lv);
     }
@@ -869,6 +922,19 @@ fn parse_tatom(st) {
     if (v == "nat_ind") {
       p_eat(st, "OP", "("); let a = parse_targs(st);
       return TNatInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3));
+    }
+    if (p_is(st, "OP", ".")) {
+      p_adv(st);
+      p_eat(st, "OP", "{");
+      let uargs = vec_new();
+      if (!p_is(st, "OP", "}")) {
+        vec_push(uargs, parse_ulvl(st));
+        while (p_match(st, "OP", ",")) {
+          vec_push(uargs, parse_ulvl(st));
+        }
+      }
+      p_eat(st, "OP", "}");
+      return TInst(v, uargs);
     }
     return TVar(v);
   }

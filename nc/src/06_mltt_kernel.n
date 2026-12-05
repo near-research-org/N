@@ -23,6 +23,7 @@ fn mltt_fresh(cnt, base) {
 fn t_has_free(t, v) {
   match (t) {
     TVar(name) => { return name == v; }
+    TInst(_, _) => { return false; }
     TUniv(_) => { return false; }
     TPi(x, dom, cod) => {
       if (t_has_free(dom, v)) { return true; }
@@ -105,6 +106,7 @@ fn t_subst(t, v, val, cnt) {
       if (name == v) { return val; }
       return t;
     }
+    TInst(_, _) => { return t; }
     TUniv(_) => { return t; }
     TPi(x, dom, cod) => {
       let d2 = t_subst(dom, v, val, cnt);
@@ -216,6 +218,79 @@ fn t_subst(t, v, val, cnt) {
   return t;
 }
 
+fn t_subst_ulvl(t, umap) {
+  match (t) {
+    TVar(_) => { return t; }
+    TInst(name, uargs) => {
+      let nargs = vec_new();
+      let i = 0;
+      while (i < vec_len(uargs)) {
+        vec_push(nargs, ulvl_subst(vec_get(uargs, i), umap));
+        i = i + 1;
+      }
+      return TInst(name, nargs);
+    }
+    TUniv(l) => { return TUniv(ulvl_subst(l, umap)); }
+    TPi(x, d, c) => { return TPi(x, t_subst_ulvl(d, umap), t_subst_ulvl(c, umap)); }
+    TLam(x, d, b) => { return TLam(x, t_subst_ulvl(d, umap), t_subst_ulvl(b, umap)); }
+    TApp(f, a) => { return TApp(t_subst_ulvl(f, umap), t_subst_ulvl(a, umap)); }
+    TSig(x, d, c) => { return TSig(x, t_subst_ulvl(d, umap), t_subst_ulvl(c, umap)); }
+    TDpair(a, b, s) => { return TDpair(t_subst_ulvl(a, umap), t_subst_ulvl(b, umap), t_subst_ulvl(s, umap)); }
+    TFst(p) => { return TFst(t_subst_ulvl(p, umap)); }
+    TSnd(p) => { return TSnd(t_subst_ulvl(p, umap)); }
+    TSum(a, b) => { return TSum(t_subst_ulvl(a, umap), t_subst_ulvl(b, umap)); }
+    TInl(a, s) => { return TInl(t_subst_ulvl(a, umap), t_subst_ulvl(s, umap)); }
+    TInr(b, s) => { return TInr(t_subst_ulvl(b, umap), t_subst_ulvl(s, umap)); }
+    TSumInd(m, s, lf, rf) => {
+      return TSumInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(lf, umap), t_subst_ulvl(rf, umap));
+    }
+    TEq(ty, l, r) => { return TEq(t_subst_ulvl(ty, umap), t_subst_ulvl(l, umap), t_subst_ulvl(r, umap)); }
+    TRefl(ty, x) => { return TRefl(t_subst_ulvl(ty, umap), t_subst_ulvl(x, umap)); }
+    TEqInd(ty, x, m, b, y, pf) => {
+      return TEqInd(t_subst_ulvl(ty, umap), t_subst_ulvl(x, umap), t_subst_ulvl(m, umap), t_subst_ulvl(b, umap), t_subst_ulvl(y, umap), t_subst_ulvl(pf, umap));
+    }
+    TEmpty => { return t; }
+    TEmptyElim(ty, e) => { return TEmptyElim(t_subst_ulvl(ty, umap), t_subst_ulvl(e, umap)); }
+    TUnit => { return t; }
+    TTt => { return t; }
+    TUnitInd(m, s, bc) => { return TUnitInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(bc, umap)); }
+    TBool => { return t; }
+    TBTrue => { return t; }
+    TBFalse => { return t; }
+    TBoolInd(m, s, tc, fc) => {
+      return TBoolInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(tc, umap), t_subst_ulvl(fc, umap));
+    }
+    TNat => { return t; }
+    TZero => { return t; }
+    TSucc(n) => { return TSucc(t_subst_ulvl(n, umap)); }
+    TNatInd(m, s, zc, sc) => {
+      return TNatInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(zc, umap), t_subst_ulvl(sc, umap));
+    }
+    TCadProp(_) => { return t; }
+    TCadWit(_) => { return t; }
+    TLamC(x, b) => { return TLamC(x, t_subst_ulvl(b, umap)); }
+    TDpairC(a, b) => { return TDpairC(t_subst_ulvl(a, umap), t_subst_ulvl(b, umap)); }
+    TInlC(a) => { return TInlC(t_subst_ulvl(a, umap)); }
+    TInrC(b) => { return TInrC(t_subst_ulvl(b, umap)); }
+    TReflC => { return t; }
+    TReflC1(x) => { return TReflC1(t_subst_ulvl(x, umap)); }
+    TEmptyElimC(e) => { return TEmptyElimC(t_subst_ulvl(e, umap)); }
+    TLet(x, v, b) => { return TLet(x, t_subst_ulvl(v, umap), t_subst_ulvl(b, umap)); }
+    TLetAnn(x, ty, v, b) => { return TLetAnn(x, t_subst_ulvl(ty, umap), t_subst_ulvl(v, umap), t_subst_ulvl(b, umap)); }
+  }
+  return t;
+}
+
+fn ulvl_build_map(uparams, uargs) {
+  let umap = map_new();
+  let i = 0;
+  while (i < vec_len(uparams)) {
+    map_set(umap, vec_get(uparams, i), vec_get(uargs, i));
+    i = i + 1;
+  }
+  return umap;
+}
+
 # --- Weak-Head Normal Form (`beta` + `iota` + lazy `delta` unfolding) ---
 fn t_whnf(t, defs, cnt) {
   let cur = t;
@@ -226,6 +301,20 @@ fn t_whnf(t, defs, cnt) {
       TVar(name) => {
         if (map_has(defs, name)) {
           cur = map_get(defs, name);
+        } else {
+          return cur;
+        }
+      }
+      TInst(name, uargs) => {
+        let pkey = "$poly$" + name;
+        if (map_has(defs, pkey)) {
+          let ent = map_get(defs, pkey);
+          let up = vec_get(ent, 0);
+          if (vec_len(up) == vec_len(uargs)) {
+            cur = t_subst_ulvl(vec_get(ent, 2), ulvl_build_map(up, uargs));
+          } else {
+            return cur;
+          }
         } else {
           return cur;
         }
@@ -325,7 +414,7 @@ fn t_conv(a, b, defs, cnt) {
       match (bw) { TVar(n2) => { return n1 == n2; } _ => { return false; } }
     }
     TUniv(l1) => {
-      match (bw) { TUniv(l2) => { return l1 == l2; } _ => { return false; } }
+      match (bw) { TUniv(l2) => { return ulvl_eq(l1, l2); } _ => { return false; } }
     }
     TPi(x1, d1, c1) => {
       match (bw) {
@@ -545,7 +634,7 @@ fn t_subtype(a, b, defs, cnt) {
   match (aw) {
     TUniv(k1) => {
       match (bw) {
-        TUniv(k2) => { return k1 <= k2; }
+        TUniv(k2) => { return ulvl_le(k1, k2); }
         _ => { return false; }
       }
     }
@@ -803,17 +892,29 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       if (is_nil(ty)) { return t_err("Unbound variable '" + name + "'"); }
       return t_ok(ty);
     }
-    TUniv(k) => {
-      if (k < 0) { return t_err("Negative universe level"); }
-      return t_ok(TUniv(k + 1));
+    TInst(name, uargs) => {
+      let pkey = "$poly$" + name;
+      if (!map_has(defs, pkey)) {
+        return t_err("Unknown universe-polymorphic declaration '" + name + "'");
+      }
+      let ent = map_get(defs, pkey);
+      let up = vec_get(ent, 0);
+      if (vec_len(up) != vec_len(uargs)) {
+        return t_err("Universe parameter arity mismatch on '" + name + "'");
+      }
+      return t_ok(t_subst_ulvl(vec_get(ent, 1), ulvl_build_map(up, uargs)));
     }
-    TEmpty => { return t_ok(TUniv(0)); }
-    TUnit  => { return t_ok(TUniv(0)); }
+    TUniv(k) => {
+      if (ulvl_const_part(k) < 0) { return t_err("Negative universe level"); }
+      return t_ok(TUniv(ulvl_succ(k)));
+    }
+    TEmpty => { return t_ok(TUniv(ulvl_const(0))); }
+    TUnit  => { return t_ok(TUniv(ulvl_const(0))); }
     TTt    => { return t_ok(TUnit); }
-    TBool  => { return t_ok(TUniv(0)); }
+    TBool  => { return t_ok(TUniv(ulvl_const(0))); }
     TBTrue => { return t_ok(TBool); }
     TBFalse => { return t_ok(TBool); }
-    TNat   => { return t_ok(TUniv(0)); }
+    TNat   => { return t_ok(TUniv(ulvl_const(0))); }
     TZero  => { return t_ok(TNat); }
     TSucc(n) => {
       let rn = t_check(ctx, defs, cad_reg, stage, n, TNat, cnt);
@@ -829,7 +930,7 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
         return t_err("Lob stage violation: CAD theorem '" + key + "' at stage " + int_to_str(s_st) + " exceeds theory stage " + int_to_str(stage));
       }
       # Algebraic/polynomial propositions always inhabit the lowest universe U(0)
-      return t_ok(TUniv(0));
+      return t_ok(TUniv(ulvl_const(0)));
     }
     TCadWit(key) => {
       if (!map_has(cad_reg, key)) {
@@ -855,7 +956,7 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       let r2 = t_infer_univ(ctx2, defs, cad_reg, stage, cod2, cnt);
       if (!vec_get(r2, 0)) { return r2; }
       let k2 = vec_get(r2, 1);
-      let km = k1; if (k2 > km) { km = k2; }
+      let km = ulvl_max(k1, k2);
       return t_ok(TUniv(km));
     }
     TLam(x, dom, body) => {
@@ -903,7 +1004,7 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       let r2 = t_infer_univ(ctx2, defs, cad_reg, stage, cod2, cnt);
       if (!vec_get(r2, 0)) { return r2; }
       let k2 = vec_get(r2, 1);
-      let km = k1; if (k2 > km) { km = k2; }
+      let km = ulvl_max(k1, k2);
       return t_ok(TUniv(km));
     }
     TDpair(a, b, sig_ty) => {
@@ -949,7 +1050,7 @@ fn t_infer(ctx, defs, cad_reg, stage, t, cnt) {
       if (!vec_get(r1, 0)) { return r1; }
       let r2 = t_infer_univ(ctx, defs, cad_reg, stage, b, cnt);
       if (!vec_get(r2, 0)) { return r2; }
-      let km = vec_get(r1, 1); if (vec_get(r2, 1) > km) { km = vec_get(r2, 1); }
+      let km = ulvl_max(vec_get(r1, 1), vec_get(r2, 1));
       return t_ok(TUniv(km));
     }
     TInl(a, sum_ty) => {
