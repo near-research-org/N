@@ -213,7 +213,7 @@ async function run() {
     assert.match(undone.text, /undid last chalkboard edit/);
     await client.callN1({ input: "!clear" });
 
-    // 4b. Verify `nc` compiler ITSELF enforces FTN 4D HQ closure on post-FTN spaces (stage > 4)
+    // 4b. Verify `nc` compiler ITSELF enforces FTN 4D HQ closure on post-FTN spaces (rejects R, R_nonneg, and C)
     const bareRNc = await client.callN1({
       action: "check",
       source: [
@@ -225,7 +225,20 @@ async function run() {
       ].join("\n"),
     });
     assert.equal(bareRNc.isError, true, "nc must reject bare 1D scalar R in post-FTN space");
-    assert.match(bareRNc.text, /FTN-GUARD.*bare 1D scalar/i);
+    assert.match(bareRNc.text, /FTN-GUARD.*non-4D variable/i);
+
+    const bareCNc = await client.callN1({
+      action: "check",
+      source: [
+        "space BadComplexEscape (stage 5) {",
+        "  reflect ftn_norm from FTN_RecursiveCompass_Chain.prime_norm_multiplicative",
+        "  var z : C",
+        "  claim trivial: z == z",
+        "}",
+      ].join("\n"),
+    });
+    assert.equal(bareCNc.isError, true, "nc must reject bare 2D C in post-FTN space");
+    assert.match(bareCNc.text, /FTN-GUARD.*non-4D variable/i);
 
     // 5. All static N1 guards MUST reject invalid programs cleanly
     // 5a. Universe inflation (@ U₆ on pure @ U₀)

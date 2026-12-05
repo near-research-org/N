@@ -778,12 +778,12 @@ export function runN1StaticGuards(doc) {
   const regionMap = new Map(doc.regions.map((r) => [r.name, r]));
   const fnMap = new Map(doc.fns.map((f) => [f.name, f]));
 
-  // 0. FTN 4D HQ category closure: post-FTN spaces (stage > 4) live in 4D HQ / PureHQ
+  // 0. FTN 4D HQ category closure: post-FTN spaces (stage > 4) live strictly in 4D HQ / PureHQ
   if (doc.stage > 4) {
     for (const v of doc.vars) {
-      if (v.type === "R" || v.type === "R_nonneg") {
+      if (v.type === "R" || v.type === "R_nonneg" || v.type === "C") {
         errors.push(
-          `FTN-GUARD (line ${v.line}): bare 1D scalar '${v.name} : ${v.type}' leaves FTN's 4D HQ category (use HQ / PureHQ and extract scalars via re(q) or norm_sq(q))`
+          `FTN-GUARD (line ${v.line}): non-4D variable '${v.name} : ${v.type}' leaves FTN's 4D HQ closure (use HQ / PureHQ; extract scalars via re(q) or norm_sq(q))`
         );
       }
     }

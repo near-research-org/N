@@ -672,9 +672,9 @@ export function parseChalkboardStatement(graph, node, rawLine) {
     const vnames = m[1].split(",").map((s) => s.trim()).filter(Boolean);
     const rawType = m[2].trim();
     const vtype = chalkType(rawType);
-    if (node.stage > 4 && (rawType === "R" || rawType === "R_nonneg" || rawType === "ℝ" || rawType === "ℝ≥0")) {
+    if (node.stage > 4 && (rawType === "R" || rawType === "R_nonneg" || rawType === "C" || rawType === "ℝ" || rawType === "ℝ≥0" || rawType === "ℂ")) {
       throw new Error(
-        `FTN-GUARD: bare 1D scalar '${rawType}' leaves FTN's 4D HQ category (use ℍ / ℍ₀ and extract scalars via Re(q) or ‖q‖²)`
+        `FTN-GUARD: non-4D variable '${rawType}' leaves FTN's 4D HQ closure (use ℍ / ℍ₀ and extract scalars via Re(q) or ‖q‖²)`
       );
     }
     const wheres = m[3] ? [m[3].trim()] : [];
