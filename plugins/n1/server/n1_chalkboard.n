@@ -1,0 +1,2233 @@
+# Native chalkboard front end. Source positions are UTF-8 byte offsets.
+fn at(s, i, part) {
+  let length = str_len(part);
+  if (i < 0 || i + length > str_len(s)) { return false; }
+  let j = 0;
+  while (j < length && str_byte_at(s, i + j) == str_byte_at(part, j)) { j = j + 1; }
+  return j == length;
+}
+
+fn find(s, part, i) {
+  if (str_len(part) == 0) { return i; }
+  let limit = str_len(s) - str_len(part);
+  let first = str_byte_at(part, 0);
+  while (i <= limit) {
+    if (str_byte_at(s, i) == first && at(s, i, part)) { return i; }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn contains(s, part) { return find(s, part, 0) >= 0; }
+fn rest(s, i) { return str_slice(s, i, str_len(s)); }
+fn digit(b) { return b >= 48 && b <= 57; }
+fn letter(b) { return b == 95 || (b >= 65 && b <= 90) || (b >= 97 && b <= 122); }
+fn word_byte(b) { return letter(b) || digit(b); }
+
+fn whitespace(s, i) {
+  let b = str_byte_at(s, i);
+  if (b == 32 || (b >= 9 && b <= 13)) { return 1; }
+  if (b < 128) { return 0; }
+  if (at(s, i, " ")) { return 2; }
+  if (at(s, i, " ") || at(s, i, " ") || at(s, i, " ") || at(s, i, "　") || at(s, i, "﻿")) { return 3; }
+  if (str_byte_at(s, i) == 226 && str_byte_at(s, i + 1) == 128) {
+    let c = str_byte_at(s, i + 2);
+    if ((c >= 128 && c <= 138) || c == 168 || c == 169) { return 3; }
+  }
+  return 0;
+}
+
+fn skip(s, i) {
+  let width = whitespace(s, i);
+  while (width > 0) {
+    i = i + width;
+    width = whitespace(s, i);
+  }
+  return i;
+}
+
+fn trim(s) {
+  let a = skip(s, 0);
+  let b = str_len(s);
+  while (b > a) {
+    let p = b - 1;
+    while (str_byte_at(s, p) >= 128 && str_byte_at(s, p) <= 191) { p = p - 1; }
+    if (whitespace(s, p) == 0) { break; }
+    b = p;
+  }
+  return str_slice(s, a, b);
+}
+
+fn word_at(s, i, word) {
+  return at(s, i, word) && !word_byte(str_byte_at(s, i - 1)) && !word_byte(str_byte_at(s, i + str_len(word)));
+}
+
+fn find_word(s, word, i) {
+  if (word == "") { return -1; }
+  i = find(s, word, i);
+  while (i >= 0 && !word_at(s, i, word)) { i = find(s, word, i + 1); }
+  return i;
+}
+
+fn subscript(s, i) {
+  let last = str_byte_at(s, i + 2);
+  if (str_byte_at(s, i) == 226 && str_byte_at(s, i + 1) == 130 && last >= 128 && last <= 137) {
+    return last - 128;
+  }
+  return -1;
+}
+
+fn normalize_subscripts(s) {
+  let out = "";
+  let start = 0;
+  let i = 0;
+  while (i < str_len(s)) {
+    let n = subscript(s, i);
+    if (n >= 0) {
+      out = out + str_slice(s, start, i) + int_to_str(n);
+      i = i + 3;
+      start = i;
+    } else { i = i + 1; }
+  }
+  return out + rest(s, start);
+}
+
+fn name_end(s, i) {
+  if (!letter(str_byte_at(s, i))) { return i; }
+  i = i + 1;
+  while (true) {
+    if (word_byte(str_byte_at(s, i))) { i = i + 1; }
+    else if (subscript(s, i) >= 0) { i = i + 3; }
+    else { return i; }
+  }
+}
+
+fn first_word(s) { return str_slice(s, 0, name_end(s, 0)); }
+
+fn split(s, sep) {
+  let parts = vec_new();
+  let start = 0;
+  let i = find(s, sep, start);
+  while (i >= 0) {
+    vec_push(parts, str_slice(s, start, i));
+    start = i + str_len(sep);
+    i = find(s, sep, start);
+  }
+  vec_push(parts, rest(s, start));
+  return parts;
+}
+
+fn join(parts, sep) {
+  return join_range(parts, sep, 0, vec_len(parts));
+}
+
+# Balance concatenations because nc strings are immutable.
+fn join_range(parts, sep, start, end) {
+  if (start == end) { return ""; }
+  if (start + 1 == end) { return vec_get(parts, start); }
+  let middle = start + (end - start) / 2;
+  return join_range(parts, sep, start, middle) + sep + join_range(parts, sep, middle, end);
+}
+
+fn replace(s, part, with) {
+  if (!contains(s, part)) { return s; }
+  return join(split(s, part), with);
+}
+
+fn add_unique(items, value) {
+  let i = 0;
+  while (i < vec_len(items)) {
+    if (vec_get(items, i) == value) { return 0; }
+    i = i + 1;
+  }
+  vec_push(items, value);
+}
+
+fn identifiers(s) {
+  let items = vec_new();
+  let seen = map_new();
+  let i = 0;
+  while (i < str_len(s)) {
+    if (word_byte(str_byte_at(s, i))) {
+      let a = i;
+      while (word_byte(str_byte_at(s, i))) { i = i + 1; }
+      if (letter(str_byte_at(s, a))) {
+        let name = str_slice(s, a, i);
+        if (!map_has(seen, name)) {
+          vec_push(items, name);
+          map_set(seen, name, true);
+        }
+      }
+    } else { i = i + 1; }
+  }
+  return items;
+}
+
+fn quote_end(s, i) {
+  i = i + 1;
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 34) { return i + 1; }
+    if (b == 92) { i = i + 1; }
+    i = i + 1;
+  }
+  return str_len(s);
+}
+
+fn uncomment(s) {
+  let i = 0;
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 35) { return str_slice(s, 0, i); }
+    if (b == 34) { i = quote_end(s, i); }
+    else { i = i + 1; }
+  }
+  return s;
+}
+
+fn balanced_end(s, i, left, right) {
+  let depth = 1;
+  i = i + 1;
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 34) { i = quote_end(s, i); }
+    else if (b == 35) {
+      i = find(s, "\n", i);
+      if (i < 0) { return -1; }
+    } else {
+      if (b == left) { depth = depth + 1; }
+      if (b == right) {
+        depth = depth - 1;
+        if (depth == 0) { return i; }
+      }
+      i = i + 1;
+    }
+  }
+  return -1;
+}
+
+fn split_top(s, delimiter) {
+  let parts = vec_new();
+  let depth = 0;
+  let start = 0;
+  let i = 0;
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 34) { i = quote_end(s, i); }
+    else {
+      if (b == 40 || b == 91 || b == 123) { depth = depth + 1; }
+      else if (b == 41 || b == 93 || b == 125) { depth = depth - 1; }
+      else if (depth == 0 && b == delimiter) {
+        vec_push(parts, str_slice(s, start, i));
+        start = i + 1;
+      }
+      i = i + 1;
+    }
+  }
+  vec_push(parts, rest(s, start));
+  return parts;
+}
+
+fn first_of(a, b) {
+  if (a < 0 || (b >= 0 && b < a)) { return b; }
+  return a;
+}
+
+fn replace_calls(s, name, target) {
+  let out = "";
+  let start = 0;
+  let i = find_word(s, name, 0);
+  while (i >= 0) {
+    let end = skip(s, i + str_len(name));
+    if (at(s, end, "(")) {
+      out = out + str_slice(s, start, i) + target;
+      start = end;
+    }
+    i = find_word(s, name, end);
+  }
+  return out + rest(s, start);
+}
+
+fn normalize_math(raw) {
+  let s = trim(uncomment(raw));
+  let open = find(s, "‖", 0);
+  let count = 0;
+  while (open >= 0 && count < 64) {
+    let close = find(s, "‖", open + 3);
+    if (close < 0) { break; }
+    let inner = trim(str_slice(s, open + 3, close));
+    let parts = split_top(inner, 44);
+    let expr = "norm_sq(" + inner + ")";
+    if (vec_len(parts) > 1) {
+      let terms = vec_new();
+      let i = 0;
+      while (i < vec_len(parts)) {
+        let p = trim(vec_get(parts, i));
+        vec_push(terms, "((" + p + ")*(" + p + "))");
+        i = i + 1;
+      }
+      expr = "(" + join(terms, " + ") + ")";
+    }
+    close = close + 3;
+    if (at(s, close, "²") || at(s, close, "^2")) { close = close + 2; }
+    s = str_slice(s, 0, open) + expr + rest(s, close);
+    open = find(s, "‖", 0);
+    count = count + 1;
+  }
+  let start = find(s, "⟨", 0);
+  while (start >= 0) {
+    let end = find(s, "⟩", start + 3);
+    if (end < 0) { break; }
+    let nested = find(s, "⟨", start + 3);
+    if (nested >= 0 && nested < end) { start = nested; }
+    else {
+      let comma = find(s, ",", start + 3);
+      if (comma > start + 3 && comma < end - 1) {
+        let expr = "dot4(" + str_slice(s, start + 3, comma) + ", " + str_slice(s, comma + 1, end) + ")";
+        s = str_slice(s, 0, start) + expr + rest(s, end + 3);
+      }
+      start = find(s, "⟨", start + 3);
+    }
+  }
+  s = replace_calls(s, "Re", "re");
+  s = replace_calls(s, "Im", "im");
+  s = replace_calls(s, "V̇", "lyapunov_dV");
+  s = replace_calls(s, "gap", "compass_gap");
+  let from = split("· − ÷ ≠ ≤ ≥ ⇒ → ↔ × ℍ₀ ℍ ℝ≥0 ℝ ℂ ² ³ ⁴", " ");
+  let to = split("* - / != <= >= => -> <-> * PureHQ HQ R_nonneg R C ^2 ^3 ^4", " ");
+  let i = 0;
+  while (i < vec_len(from)) {
+    s = replace(s, vec_get(from, i), vec_get(to, i));
+    i = i + 1;
+  }
+  return normalize_subscripts(s);
+}
+
+fn universe_end(s, i) {
+  while (true) {
+    if (digit(str_byte_at(s, i))) { i = i + 1; }
+    else if (subscript(s, i) >= 0) { i = i + 3; }
+    else { return i; }
+  }
+}
+
+fn universe_at(s, i) {
+  if (!at(s, i, "@")) { return -1; }
+  let p = skip(s, i + 1);
+  if (!at(s, p, "U") || universe_end(s, p + 1) == p + 1) { return -1; }
+  return p + 1;
+}
+
+fn is_effect(word) {
+  return word == "Ram" || word == "Disk" || word == "Sys" || word == "In" || word == "Out" || word == "Clock";
+}
+
+fn effect_marker(s, i) {
+  i = i + 1;
+  while (is_effect(first_word(rest(s, i)))) {
+    i = i + str_len(first_word(rest(s, i)));
+    if (at(s, i, "]")) { return true; }
+    i = skip(s, i);
+    if (!at(s, i, ",")) { return false; }
+    i = skip(s, i + 1);
+  }
+  return false;
+}
+
+fn classic_fn_at(s, i) {
+  let a = skip(s, i + 2);
+  if (a == i + 2) { return false; }
+  let b = a;
+  while (word_byte(str_byte_at(s, b))) { b = b + 1; }
+  let open = skip(s, b);
+  if (b == a || !at(s, open, "(")) { return false; }
+  let close = find(s, ")", open + 1);
+  return close >= 0 && !contains(str_slice(s, open, close), ":") && at(s, skip(s, close + 1), "{");
+}
+
+fn next_line_start(s, i) {
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 10 || b == 13) { return i + 1; }
+    if (b == 226 && str_byte_at(s, i + 1) == 128) {
+      let last = str_byte_at(s, i + 2);
+      if (last == 168 || last == 169) { return i + 3; }
+    }
+    i = i + 1;
+  }
+  return i;
+}
+
+fn is_chalkboard(s) {
+  let classic = false;
+  let marked = false;
+  let strong = word_at(s, skip(s, 0), "category");
+  let declarations = split("category math law prove obs struct region const", " ");
+  let i = 0;
+  while (i < str_len(s)) {
+    let start = skip(s, i);
+    if (!marked) {
+      let j = 0;
+      while (j < vec_len(declarations)) {
+        if (word_at(s, start, vec_get(declarations, j))) { marked = true; break; }
+        j = j + 1;
+      }
+    }
+    if (!classic && word_at(s, start, "fn") && classic_fn_at(s, start)) { classic = true; }
+    i = next_line_start(s, start);
+  }
+  if (find_word(s, "matches", 0) >= 0) { marked = true; }
+  let glyphs = split("‖ · − ² ³ ⁴ → ⇒ ≠ ≤ ≥ ↔ ¬ ∀ ∃ λ ⊥ ⊤ ± ℍ ℝ ℂ ℕ 𝔹", " ");
+  i = 0;
+  while (i < vec_len(glyphs)) {
+    if (contains(s, vec_get(glyphs, i))) {
+      marked = true;
+      if (i < 8) { strong = true; }
+    }
+    i = i + 1;
+  }
+  i = 0;
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 64 && universe_at(s, i) >= 0) { return true; }
+    if (subscript(s, i) >= 0 || (b == 91 && effect_marker(s, i))) { marked = true; }
+    i = i + 1;
+  }
+  return marked && (!classic || strong);
+}
+
+# The scanner groups whole declarations or imperative statements and retains the
+# physical line for diagnostics. Braces inside quoted strings and comments are inert.
+fn statements(s, line, imperative) {
+  let out = vec_new();
+  let i = 0;
+  while (i < str_len(s)) {
+    let b = str_byte_at(s, i);
+    if (b == 10) { line = line + 1; }
+    if (b == 35) {
+      i = find(s, "\n", i);
+      if (i < 0) { return out; }
+      continue;
+    }
+    let width = whitespace(s, i);
+    if (width > 0 || (!imperative && b == 59)) {
+      if (width == 0) { width = 1; }
+      i = i + width;
+      continue;
+    }
+    let start = i;
+    let start_line = line;
+    let paren = 0;
+    let brace = 0;
+    while (i < str_len(s)) {
+      b = str_byte_at(s, i);
+      if (b == 34) {
+        let end = quote_end(s, i);
+        while (i < end) {
+          if (str_byte_at(s, i) == 10) { line = line + 1; }
+          i = i + 1;
+        }
+        continue;
+      }
+      if (b == 35) {
+        i = find(s, "\n", i);
+        if (i < 0) { i = str_len(s); }
+        if (brace == 0 && paren == 0) { break; }
+        continue;
+      }
+      if (b == 40) { paren = paren + 1; }
+      if (b == 41 && paren > 0) { paren = paren - 1; }
+      if (b == 123) { brace = brace + 1; }
+      if (b == 125) {
+        brace = brace - 1;
+        if (brace == 0) {
+          i = i + 1;
+          let p = skip(s, i);
+          if (imperative && word_at(s, p, "else")) {
+            while (i < p) {
+              if (str_byte_at(s, i) == 10) { line = line + 1; }
+              i = i + 1;
+            }
+            continue;
+          }
+          break;
+        }
+      }
+      if (b == 10) { line = line + 1; }
+      if (brace == 0 && paren == 0 && (b == 10 || (imperative && b == 59))) {
+        let more = false;
+        if (!imperative) {
+          let prefix = trim(uncomment(str_slice(s, start, i)));
+          let last = str_len(prefix) - 1;
+          let next = i + 1;
+          while (str_byte_at(s, next) == 32 || str_byte_at(s, next) == 9) { next = next + 1; }
+          more = (last >= 0 && contains(":=+-*,(/", str_slice(prefix, last, last + 1))) || at(prefix, last - 1, "·") || at(prefix, last - 2, "−");
+          more = more || at(s, next, "{") || at(s, next, "+") || at(s, next, "−") || at(s, next, "·") || at(s, next, "*");
+        }
+        if (!more) { i = i + 1; break; }
+      }
+      i = i + 1;
+    }
+    let raw = trim(str_slice(s, start, i));
+    if (imperative && at(raw, str_len(raw) - 1, ";")) { raw = trim(str_slice(raw, 0, str_len(raw) - 1)); }
+    if (raw != "") {
+      let entry = map_new();
+      map_set(entry, "line", start_line);
+      map_set(entry, "raw", raw);
+      vec_push(out, entry);
+    }
+  }
+  return out;
+}
+
+fn fail(message) {
+  eprint(message);
+  exit_code(1);
+}
+
+fn line_prefix(line) { return "Line " + int_to_str(line) + ": "; }
+fn decl_prefix(entry) { return line_prefix(map_get(entry, "line")); }
+
+fn name_piece(s, start, end) { return normalize_subscripts(str_slice(s, start, end)); }
+fn remove_semicolon(s) {
+  if (at(s, str_len(s) - 1, ";")) { return trim(str_slice(s, 0, str_len(s) - 1)); }
+  return s;
+}
+
+fn type_end(s, i) {
+  while (word_byte(str_byte_at(s, i)) || at(s, i, "*") || at(s, i, "[") || at(s, i, "]")) { i = i + 1; }
+  return i;
+}
+
+fn digits_end(s, i) {
+  while (digit(str_byte_at(s, i))) { i = i + 1; }
+  return i;
+}
+
+fn parse_parameters(s, default_type, math_types) {
+  let result = vec_new();
+  if (trim(s) == "") { return result; }
+  let pieces = split(s, ",");
+  let i = 0;
+  while (i < vec_len(pieces)) {
+    let parts = split(vec_get(pieces, i), ":");
+    let name = normalize_subscripts(trim(vec_get(parts, 0)));
+    let ty = default_type;
+    if (vec_len(parts) > 1 && trim(vec_get(parts, 1)) != "") { ty = trim(vec_get(parts, 1)); }
+    if (math_types) { ty = normalize_math(ty); }
+    vec_push(result, typed_name(name, ty));
+    i = i + 1;
+  }
+  return result;
+}
+
+fn typed_name(name, type) {
+  let entry = map_new();
+  map_set(entry, "name", name);
+  map_set(entry, "type", type);
+  return entry;
+}
+
+fn enum_variants(s, line) {
+  let result = vec_new();
+  let pieces = split_top(replace(trim(s), "\n", ","), 44);
+  let i = 0;
+  while (i < vec_len(pieces)) {
+    let v = trim(uncomment(vec_get(pieces, i)));
+    i = i + 1;
+    if (v == "") { continue; }
+    let end = name_end(v, 0);
+    let next = skip(v, end);
+    let params = vec_new();
+    if (at(v, next, "(")) {
+      let close = find(v, ")", next + 1);
+      if (close == str_len(v) - 1) {
+        let raw = split(str_slice(v, next + 1, close), ",");
+        let j = 0;
+        while (j < vec_len(raw)) {
+          let p = trim(vec_get(raw, j));
+          let n = name_end(p, 0);
+          let t = skip(p, n);
+          if (at(p, t, ":")) {
+            t = skip(p, t + 1);
+            if (n > 0 && type_end(p, t) == str_len(p) && t < str_len(p)) {
+              vec_push(params, typed_name(name_piece(p, 0, n), rest(p, t)));
+            }
+          } else if (n > 0 && n == str_len(p)) { vec_push(params, typed_name(name_piece(p, 0, n), "u64")); }
+          j = j + 1;
+        }
+        next = close + 1;
+      }
+    }
+    if (end == 0 || next != str_len(v)) { fail(line_prefix(line) + "invalid enum variant '" + v + "'"); }
+    let entry = map_new();
+    map_set(entry, "name", name_piece(v, 0, end));
+    map_set(entry, "params", params);
+    vec_push(result, entry);
+  }
+  return result;
+}
+
+fn struct_fields(s, line) {
+  let out = vec_new();
+  let fields = split(replace(s, "\n", ","), ",");
+  let i = 0;
+  while (i < vec_len(fields)) {
+    let f = trim(uncomment(vec_get(fields, i)));
+    i = i + 1;
+    if (f == "") { continue; }
+    let end = name_end(f, 0);
+    let colon = skip(f, end);
+    let ty = skip(f, colon + 1);
+    if (end == 0 || !at(f, colon, ":") || ty == str_len(f) || type_end(f, ty) != str_len(f)) {
+      fail(line_prefix(line) + "invalid struct field '" + f + "'");
+    }
+    vec_push(out, typed_name(name_piece(f, 0, end), rest(f, ty)));
+  }
+  return out;
+}
+
+fn statement_tag(raw, fallback) {
+  let i = find(raw, "#", 0);
+  while (i >= 0) {
+    let p = skip(raw, i + 1);
+    let end = name_end(raw, p);
+    if (end > p && end == str_len(raw)) { return name_piece(raw, p, end); }
+    i = find(raw, "#", i + 1);
+  }
+  return fallback;
+}
+
+fn parameter_names(params) {
+  let out = vec_new();
+  let i = 0;
+  while (i < vec_len(params)) {
+    let name = map_get(vec_get(params, i), "name");
+    if (name != "") { vec_push(out, name); }
+    i = i + 1;
+  }
+  return out;
+}
+
+fn append_decl(doc, bucket, entry) { vec_push(map_get(doc, bucket), entry); }
+
+fn parse_signature(raw, end, entry, kind) {
+  let p = skip(raw, end);
+  let params = "";
+  let had_parens = at(raw, p, "(");
+  if (had_parens) {
+    let close = find(raw, ")", p + 1);
+    if (close < 0) { return ""; }
+    params = str_slice(raw, p + 1, close);
+    p = skip(raw, close + 1);
+  }
+  let u = universe_at(raw, p);
+  if (u >= 0) {
+    p = universe_end(raw, u);
+    map_set(entry, "universe", str_to_int(name_piece(raw, u, p)));
+    map_set(entry, "universe_explicit", true);
+    p = skip(raw, p);
+  }
+  let default_type = "HQ";
+  if (kind == "fn") { default_type = "u64"; }
+  let parsed = parse_parameters(params, default_type, kind != "fn");
+  map_set(entry, "params", parsed);
+  map_set(entry, "names", parameter_names(parsed));
+  if (kind == "math" || kind == "def") {
+    if (at(raw, p, "=") && skip(raw, p + 1) < str_len(raw)) {
+      map_set(entry, "expr", normalize_math(rest(raw, p + 1)));
+      return "maths";
+    }
+  } else if (kind == "fn") {
+    if (!had_parens) { return ""; }
+    let effects = vec_new();
+    if (at(raw, p, "[")) {
+      let close = find(raw, "]", p + 1);
+      if (close < 0) { return ""; }
+      let pieces = split(str_slice(raw, p + 1, close), ",");
+      let i = 0;
+      while (i < vec_len(pieces)) {
+        let effect = trim(vec_get(pieces, i));
+        if (effect != "") { vec_push(effects, effect); }
+        i = i + 1;
+      }
+      p = skip(raw, close + 1);
+    }
+    let ret = "u64";
+    if (at(raw, p, "->") || at(raw, p, "→")) {
+      if (at(raw, p, "→")) { p = p + 3; }
+      else { p = p + 2; }
+      p = skip(raw, p);
+      let t = type_end(raw, p);
+      if (t == p) { return ""; }
+      ret = str_slice(raw, p, t);
+      p = skip(raw, t);
+    }
+    if (at(raw, p, "{") && at(raw, str_len(raw) - 1, "}")) {
+      map_set(entry, "effects", effects);
+      map_set(entry, "return_type", ret);
+      map_set(entry, "body", str_slice(raw, p + 1, str_len(raw) - 1));
+      return "fns";
+    }
+  } else if (at(raw, p, ":") && skip(raw, p + 1) < str_len(raw)) {
+    map_set(entry, "expr", normalize_math(rest(raw, p + 1)));
+    return "laws";
+  }
+  return "";
+}
+
+fn parse_declaration(doc, entry) {
+  let raw = map_get(entry, "raw");
+  let clean = trim(uncomment(raw));
+  if (clean == "") { return 0; }
+  let short = remove_semicolon(clean);
+  let kind = first_word(raw);
+  let a = skip(raw, str_len(kind));
+  let b = name_end(raw, a);
+  let name = name_piece(raw, a, b);
+  let next = skip(raw, b);
+  let payload = trim(rest(clean, a));
+  let line = map_get(entry, "line");
+  map_set(entry, "kind", kind);
+  map_set(entry, "name", name);
+  map_set(entry, "universe", 0);
+  map_set(entry, "universe_explicit", false);
+  if (kind == "use" && at(short, a, "\"")) {
+    let close = find(short, "\"", a + 1);
+    if (close > a + 1 && close == str_len(short) - 1) {
+      map_set(entry, "path", str_slice(short, a + 1, close));
+      return append_decl(doc, "uses", entry);
+    }
+  }
+  if (kind == "reflect" && name != "" && word_at(short, next, "from")) {
+    let target = trim(rest(short, next + 4));
+    if (letter(str_byte_at(target, 0))) {
+      let end = 1;
+      while (word_byte(str_byte_at(target, end)) || at(target, end, ".")) { end = end + 1; }
+      if (end == str_len(target)) {
+        map_set(entry, "target", target);
+        return append_decl(doc, "reflects", entry);
+      }
+    }
+  }
+  if (kind == "obs" && name != "" && !contains(clean, "\n")) {
+    let op = str_slice(clean, next, next + 2);
+    let size = 2;
+    if (at(clean, next, "≤")) { op = "<="; size = 3; }
+    if (at(clean, next, "≥")) { op = ">="; size = 3; }
+    if (at(clean, next, "=")) { op = "="; size = 1; }
+    let value = trim(rest(clean, next + size));
+    if ((op == "=" || op == "<=" || op == ">=") && value != "") {
+      let tol = "0";
+      if (op == "=") {
+        let pivot = first_of(find(value, "±", 0), find(value, "+/-", 0));
+        if (pivot >= 0) {
+          let width = 2;
+          if (at(value, pivot, "+/-")) { width = 3; }
+          let remainder = rest(value, pivot + width);
+          let stop = first_of(find(remainder, "±", 0), find(remainder, "+/-", 0));
+          if (stop >= 0) { remainder = str_slice(remainder, 0, stop); }
+          if (remainder != "") { tol = remainder; }
+          value = str_slice(value, 0, pivot);
+        }
+      }
+      map_set(entry, "op", op);
+      map_set(entry, "expr", normalize_math(value));
+      map_set(entry, "tol", normalize_math(tol));
+      return append_decl(doc, "obs", entry);
+    }
+  }
+  if (kind == "var" && name != "" && at(short, next, ":")) {
+    let start = skip(short, next + 1);
+    let end = start;
+    while (end < str_len(short) && whitespace(short, end) == 0 && !at(short, end, ";")) { end = end + 1; }
+    let on = skip(short, end);
+    if (end > start && (on == str_len(short) || (word_at(short, on, "on") && skip(short, on + 2) < str_len(short)))) {
+      map_set(entry, "type", normalize_math(str_slice(short, start, end)));
+      map_set(entry, "on", normalize_math(rest(clean, on + 2)));
+      return append_decl(doc, "vars", entry);
+    }
+  }
+  if (kind == "where" && payload != "" && !contains(payload, "\n")) {
+    map_set(entry, "expr", normalize_math(payload));
+    return append_decl(doc, "wheres", entry);
+  }
+  if (kind == "const" && name != "" && at(clean, next, "=") && !contains(clean, "\n") && trim(rest(clean, next + 1)) != "") {
+    map_set(entry, "expr", normalize_math(rest(clean, next + 1)));
+    return append_decl(doc, "consts", entry);
+  }
+  if ((kind == "struct" || kind == "enum") && name != "" && at(raw, next, "{") && at(raw, str_len(raw) - 1, "}")) {
+    let body = str_slice(raw, next + 1, str_len(raw) - 1);
+    if (kind == "struct") {
+      map_set(entry, "fields", struct_fields(body, line));
+      return append_decl(doc, "structs", entry);
+    }
+    map_set(entry, "variants", enum_variants(body, line));
+    return append_decl(doc, "enums", entry);
+  }
+  if (kind == "region" && name != "" && at(short, next, ":")) {
+    let start = skip(short, next + 1);
+    let end = name_end(short, start);
+    let after = end;
+    let length = -1;
+    if (at(short, end, "[")) {
+      let close = digits_end(short, end + 1);
+      if (close > end + 1 && at(short, close, "]")) {
+        length = str_to_int(str_slice(short, end + 1, close));
+        after = close + 1;
+      }
+    }
+    if (end > start && skip(short, after) == str_len(short)) {
+      map_set(entry, "type", str_slice(short, start, end));
+      map_set(entry, "length", length);
+      return append_decl(doc, "regions", entry);
+    }
+  }
+  if (name != "" && (kind == "math" || kind == "def" || kind == "law" || kind == "prove" || kind == "claim" || kind == "probe_tear" || kind == "probe_saddle")) {
+    let bucket = parse_signature(raw, b, entry, kind);
+    if (bucket != "") { return append_decl(doc, bucket, entry); }
+  }
+  if (kind == "let" && name != "" && at(raw, next, "=") && trim(rest(raw, next + 1)) != "") {
+    map_set(entry, "expr", normalize_math(remove_semicolon(rest(raw, next + 1))));
+    return append_decl(doc, "lets", entry);
+  }
+  let refute = kind == "refute" && a > str_len(kind);
+  let start = 0;
+  if (refute) { start = a; }
+  let m = find_word(short, "matches", start);
+  while (m >= 0) {
+    let obs_start = skip(short, m + 7);
+    let before = m - 1;
+    while (before > start && str_byte_at(short, before) >= 128 && str_byte_at(short, before) <= 191) { before = before - 1; }
+    if (m > start && whitespace(short, before) > 0 && obs_start > m + 7 && name_end(short, obs_start) == str_len(short) && obs_start < str_len(short)) {
+      map_set(entry, "refute", refute);
+      map_set(entry, "expr", normalize_math(str_slice(short, start, m)));
+      map_set(entry, "obs", name_piece(short, obs_start, str_len(short)));
+      return append_decl(doc, "matches", entry);
+    }
+    m = find_word(short, "matches", m + 7);
+  }
+  if (refute && payload != "" && !contains(payload, "\n")) {
+    map_set(entry, "kind", "probe_tear");
+    map_set(entry, "name", statement_tag(raw, "refute_L" + int_to_str(line)));
+    map_set(entry, "expr", normalize_math(payload));
+    map_set(entry, "params", vec_new());
+    return append_decl(doc, "laws", entry);
+  }
+  if (kind == "fn" && name != "") {
+    let bucket = parse_signature(raw, b, entry, kind);
+    if (bucket != "") { return append_decl(doc, bucket, entry); }
+  }
+  if (!at(clean, 0, "fn ") && (contains(clean, "=") || contains(clean, "≠") || contains(clean, "≤") || contains(clean, "≥") || contains(clean, "<") || contains(clean, ">"))) {
+    map_set(entry, "kind", "claim");
+    map_set(entry, "name", statement_tag(raw, "law_L" + int_to_str(line)));
+    map_set(entry, "expr", normalize_math(clean));
+    map_set(entry, "params", vec_new());
+    map_set(entry, "universe", 0);
+    return append_decl(doc, "laws", entry);
+  }
+  fail(line_prefix(line) + "unrecognized N1 chalkboard statement:\n  " + raw);
+}
+
+fn parse_document(source) {
+  let doc = map_new();
+  map_set(doc, "kind", "category");
+  map_set(doc, "name", "N1Workspace");
+  map_set(doc, "stage", 5);
+  map_set(doc, "universe", 0);
+  map_set(doc, "universe_explicit", false);
+  map_set(doc, "raw_statements", vec_new());
+  let buckets = split("uses reflects vars wheres obs maths lets laws matches consts structs enums regions fns", " ");
+  let i = 0;
+  while (i < vec_len(buckets)) {
+    map_set(doc, vec_get(buckets, i), vec_new());
+    i = i + 1;
+  }
+  let body = source;
+  let line = 1;
+  let start = skip(source, 0);
+  while (at(source, start, "#")) {
+    let nl = find(source, "\n", start);
+    if (nl < 0) { return doc; }
+    start = skip(source, nl + 1);
+  }
+  let kind = first_word(rest(source, start));
+  let a = skip(source, start + str_len(kind));
+  let b = name_end(source, a);
+  if ((kind == "category" || kind == "space" || kind == "theory") && a > start + str_len(kind) && b > a) {
+    let name = name_piece(source, a, b);
+    let p = skip(source, b);
+    let universe = 0;
+    let u = universe_at(source, p);
+    if (u >= 0) {
+      p = universe_end(source, u);
+      universe = str_to_int(name_piece(source, u, p));
+      p = skip(source, p);
+    }
+    let stage = 5;
+    if (at(source, p, "(")) {
+      let word = skip(source, p + 1);
+      let st = skip(source, word + 5);
+      let end = digits_end(source, st);
+      let close = skip(source, end);
+      if (at(source, word, "stage") && st > word + 5 && end > st && at(source, close, ")")) {
+        stage = str_to_int(str_slice(source, st, end));
+        p = skip(source, close + 1);
+      }
+    }
+    if (at(source, p, "{")) {
+      let close = balanced_end(source, p, 123, 125);
+      if (close < 0) { fail("Unclosed '{' in " + kind + " " + name); }
+      map_set(doc, "kind", kind);
+      map_set(doc, "name", name);
+      map_set(doc, "stage", stage);
+      map_set(doc, "universe", universe);
+      map_set(doc, "universe_explicit", u >= 0);
+      body = str_slice(source, p + 1, close);
+      i = 0;
+      while (i <= p) {
+        if (str_byte_at(source, i) == 10) { line = line + 1; }
+        i = i + 1;
+      }
+    }
+  }
+  let entries = statements(body, line, false);
+  map_set(doc, "raw_statements", entries);
+  i = 0;
+  while (i < vec_len(entries)) {
+    parse_declaration(doc, vec_get(entries, i));
+    i = i + 1;
+  }
+  return doc;
+}
+
+# Expression tokens preserve the canonical string and numeric spellings.
+fn hex_digit(b) {
+  if (digit(b)) { return b - 48; }
+  if (b >= 65 && b <= 70) { return b - 55; }
+  if (b >= 97 && b <= 102) { return b - 87; }
+  return -1;
+}
+
+fn hex_value(s) {
+  let value = bi_from_int(0);
+  let i = 2;
+  while (i < str_len(s)) {
+    value = bi_add(bi_mul(value, bi_from_int(16)), bi_from_int(hex_digit(str_byte_at(s, i))));
+    i = i + 1;
+  }
+  return bi_to_str(value);
+}
+
+fn expression_tokens(s, scalar) {
+  let tokens = vec_new();
+  let i = skip(s, 0);
+  while (i < str_len(s)) {
+    let a = i;
+    let b = str_byte_at(s, i);
+    let kind = "op";
+    let value = "";
+    if (!scalar && b == 34) {
+      kind = "str";
+      i = i + 1;
+      while (i < str_len(s) && str_byte_at(s, i) != 34) {
+        b = str_byte_at(s, i);
+        if (b == 92 && i + 1 < str_len(s)) {
+          i = i + 1;
+          b = str_byte_at(s, i);
+          if (b == 110) { b = 10; }
+          else if (b == 116) { b = 9; }
+          else if (b == 114) { b = 13; }
+        }
+        value = value + str_from_byte(b);
+        i = i + 1;
+      }
+      i = i + 1;
+    } else if (digit(b)) {
+      kind = "num";
+      if (at(s, i, "0x") || at(s, i, "0X")) {
+        i = i + 2;
+        while (hex_digit(str_byte_at(s, i)) >= 0) { i = i + 1; }
+        value = str_slice(s, a, i);
+        if (i > a + 2) { value = hex_value(value); }
+      } else {
+        while (digit(str_byte_at(s, i)) || (scalar && at(s, i, "."))) { i = i + 1; }
+        value = str_slice(s, a, i);
+      }
+    } else if (letter(b)) {
+      kind = "id";
+      i = i + 1;
+      while (word_byte(str_byte_at(s, i))) { i = i + 1; }
+      value = str_slice(s, a, i);
+    } else {
+      let two = str_slice(s, i, i + 2);
+      if (!scalar && str_len(two) == 2 && contains(" == != <= >= && || << >> => -> ** ", " " + two + " ")) { i = i + 2; }
+      else { i = i + 1; }
+      value = str_slice(s, a, i);
+    }
+    let token = map_new();
+    map_set(token, "kind", kind);
+    map_set(token, "value", value);
+    vec_push(tokens, token);
+    i = skip(s, i);
+  }
+  return tokens;
+}
+
+fn cursor(s, scalar) {
+  let c = map_new();
+  map_set(c, "tokens", expression_tokens(s, scalar));
+  map_set(c, "pos", 0);
+  map_set(c, "expr", s);
+  return c;
+}
+
+fn token_at(c) {
+  let tokens = map_get(c, "tokens");
+  let i = map_get(c, "pos");
+  if (i >= vec_len(tokens)) { return nil; }
+  return vec_get(tokens, i);
+}
+
+fn peek(c) {
+  let token = token_at(c);
+  if (is_nil(token)) { return "EOF"; }
+  return map_get(token, "value");
+}
+
+fn peek_op(c, op) {
+  let token = token_at(c);
+  return !is_nil(token) && map_get(token, "kind") == "op" && map_get(token, "value") == op;
+}
+
+fn eat(c) {
+  let value = peek(c);
+  map_set(c, "pos", map_get(c, "pos") + 1);
+  return value;
+}
+
+fn index_decls(entries) {
+  let result = map_new();
+  let i = 0;
+  while (i < vec_len(entries)) {
+    let entry = vec_get(entries, i);
+    map_set(result, map_get(entry, "name"), entry);
+    i = i + 1;
+  }
+  return result;
+}
+
+fn first_named(entries, name, zero_arity) {
+  let i = 0;
+  while (i < vec_len(entries)) {
+    let entry = vec_get(entries, i);
+    if (map_get(entry, "name") == name && (!zero_arity || vec_len(map_get(entry, "names")) == 0)) { return entry; }
+    i = i + 1;
+  }
+  return nil;
+}
+
+# Exact observations use nc's arbitrary-precision integer operations.
+fn rat(n, d) {
+  let result = map_new();
+  let zero = bi_from_int(0);
+  if (bi_cmp(d, zero) < 0) { n = bi_neg(n); d = bi_neg(d); }
+  let gcd = bi_gcd(n, d);
+  map_set(result, "n", bi_div(n, gcd));
+  map_set(result, "d", bi_div(d, gcd));
+  return result;
+}
+
+fn whole(n) { return rat(n, bi_from_int(1)); }
+fn numerator(v) { return map_get(v, "n"); }
+fn denominator(v) { return map_get(v, "d"); }
+
+fn rat_text(v) {
+  let n = bi_to_str(numerator(v));
+  let d = bi_to_str(denominator(v));
+  if (d == "1") { return n; }
+  return n + "/" + d;
+}
+
+fn rat_compare(a, b) {
+  return bi_cmp(bi_mul(numerator(a), denominator(b)), bi_mul(numerator(b), denominator(a)));
+}
+
+fn scalar_error(status, message) {
+  if (map_get(status, "error") == "") { map_set(status, "error", message); }
+  return whole(bi_from_int(0));
+}
+
+fn scalar_expect(c, status, op) {
+  if (!peek_op(c, op)) {
+    scalar_error(status, "Expected '" + op + "' in scalar expression '" + map_get(c, "expr") + "', got '" + peek(c) + "'");
+  } else { eat(c); }
+}
+
+fn scalar_number(status, value) {
+  let dot = find(value, ".", 0);
+  if (at(value, 0, "0x") || at(value, 0, "0X")) {
+    return scalar_error(status, "Cannot convert " + value + " to a BigInt");
+  }
+  if (dot < 0) { return whole(bi_from_str(value)); }
+  let frac = rest(value, dot + 1);
+  let next = find(frac, ".", 0);
+  if (next >= 0) { frac = str_slice(frac, 0, next); }
+  let scale = bi_from_int(1);
+  let i = 0;
+  while (i < str_len(frac)) { scale = bi_mul(scale, bi_from_int(10)); i = i + 1; }
+  return rat(bi_from_str(str_slice(value, 0, dot) + frac), scale);
+}
+
+fn scalar_atom(c, doc, env, status, depth) {
+  let token = token_at(c);
+  let expr = map_get(c, "expr");
+  if (is_nil(token)) { return scalar_error(status, "Unexpected end of expression in '" + expr + "'"); }
+  let kind = map_get(token, "kind");
+  let value = eat(c);
+  if (kind == "num") { return scalar_number(status, value); }
+  if (value == "-") {
+    let v = scalar_atom(c, doc, env, status, depth);
+    return rat(bi_neg(numerator(v)), denominator(v));
+  }
+  if (value == "(") {
+    let v = scalar_expression(c, doc, env, status, depth, 1);
+    scalar_expect(c, status, ")");
+    return v;
+  }
+  if (kind != "id") { return scalar_error(status, "Unexpected token '" + value + "' in '" + expr + "'"); }
+  if (peek_op(c, "(")) {
+    eat(c);
+    let args = vec_new();
+    if (!peek_op(c, ")")) {
+      vec_push(args, scalar_expression(c, doc, env, status, depth, 1));
+      while (peek_op(c, ",")) {
+        eat(c);
+        vec_push(args, scalar_expression(c, doc, env, status, depth, 1));
+      }
+    }
+    scalar_expect(c, status, ")");
+    if (map_get(status, "error") != "") { return whole(bi_from_int(0)); }
+    let fn_decl = first_named(map_get(doc, "maths"), value, false);
+    if (!is_nil(fn_decl)) {
+      let params = map_get(fn_decl, "names");
+      if (vec_len(params) != vec_len(args)) {
+        return scalar_error(status, "Arity mismatch calling '" + value + "': expected " + int_to_str(vec_len(params)) + ", got " + int_to_str(vec_len(args)));
+      }
+      let sub_env = map_new();
+      let i = 0;
+      while (i < vec_len(params)) {
+        map_set(sub_env, vec_get(params, i), vec_get(args, i));
+        i = i + 1;
+      }
+      return evaluate_scalar(map_get(fn_decl, "expr"), doc, sub_env, status, depth + 1);
+    }
+    if (value == "norm_sq" && vec_len(args) == 1) { return vec_get(args, 0); }
+    return scalar_error(status, "Unknown pure math function '" + value + "' in matches expression");
+  }
+  if (map_has(env, value)) { return map_get(env, value); }
+  let decl = first_named(map_get(doc, "consts"), value, false);
+  if (is_nil(decl)) { decl = first_named(map_get(doc, "maths"), value, true); }
+  if (!is_nil(decl)) { return evaluate_scalar(map_get(decl, "expr"), doc, map_new(), status, depth + 1); }
+  return scalar_error(status, "Unbound symbol '" + value + "' in matches expression");
+}
+
+fn scalar_precedence(op) {
+  if (op == "+" || op == "-") { return 1; }
+  if (op == "*" || op == "/") { return 2; }
+  if (op == "^") { return 3; }
+  return 0;
+}
+
+fn scalar_operation(op, a, b, c, status) {
+  let an = numerator(a);
+  let ad = denominator(a);
+  let bn = numerator(b);
+  let bd = denominator(b);
+  let zero = bi_from_int(0);
+  let one = bi_from_int(1);
+  if (op == "+") { return rat(bi_add(bi_mul(an, bd), bi_mul(bn, ad)), bi_mul(ad, bd)); }
+  if (op == "-") { return rat(bi_sub(bi_mul(an, bd), bi_mul(bn, ad)), bi_mul(ad, bd)); }
+  if (op == "*") { return rat(bi_mul(an, bn), bi_mul(ad, bd)); }
+  if (op == "/") {
+    if (bi_cmp(bn, zero) == 0) { return scalar_error(status, "Division by zero"); }
+    return rat(bi_mul(an, bd), bi_mul(ad, bn));
+  }
+  if (bi_cmp(bd, one) != 0 || bi_cmp(bn, zero) < 0) {
+    return scalar_error(status, "Exponent must be non-negative integer in '" + map_get(c, "expr") + "'");
+  }
+  let two = bi_from_int(2);
+  let n = one;
+  let d = one;
+  while (bi_cmp(bn, zero) > 0) {
+    if (bi_cmp(bi_mod(bn, two), one) == 0) { n = bi_mul(n, an); d = bi_mul(d, ad); }
+    bn = bi_div(bn, two);
+    if (bi_cmp(bn, zero) > 0) { an = bi_mul(an, an); ad = bi_mul(ad, ad); }
+  }
+  return rat(n, d);
+}
+
+fn scalar_expression(c, doc, env, status, depth, minimum) {
+  let value = scalar_atom(c, doc, env, status, depth);
+  let powered = false;
+  while (map_get(status, "error") == "") {
+    let op = peek(c);
+    let priority = scalar_precedence(op);
+    if (priority < minimum || (op == "^" && powered)) { break; }
+    eat(c);
+    let rhs = scalar_expression(c, doc, env, status, depth, priority + 1);
+    value = scalar_operation(op, value, rhs, c, status);
+    powered = op == "^";
+  }
+  return value;
+}
+
+fn evaluate_scalar(expr, doc, env, status, depth) {
+  if (map_get(status, "error") != "") { return whole(bi_from_int(0)); }
+  if (depth > 512) { return scalar_error(status, "Maximum call stack size exceeded"); }
+  let c = cursor(expr, true);
+  let value = scalar_expression(c, doc, env, status, depth, 1);
+  if (!is_nil(token_at(c))) { scalar_error(status, "Unexpected trailing token '" + peek(c) + "' in '" + expr + "'"); }
+  return value;
+}
+
+fn check_matches(doc, obs, entry, errors) {
+  let prefix = decl_prefix(entry);
+  let name = map_get(entry, "obs");
+  if (!map_has(obs, name)) {
+    vec_push(errors, prefix + "unknown observation '" + name + "' in matches check.");
+    return 0;
+  }
+  let target = map_get(obs, name);
+  let status = map_new();
+  map_set(status, "error", "");
+  let expr = map_get(entry, "expr");
+  let lhs = evaluate_scalar(expr, doc, map_new(), status, 0);
+  let rhs = evaluate_scalar(map_get(target, "expr"), doc, map_new(), status, 0);
+  let tol = evaluate_scalar(map_get(target, "tol"), doc, map_new(), status, 0);
+  let error = map_get(status, "error");
+  if (error != "") {
+    vec_push(errors, prefix + "could not evaluate matches expression '" + expr + "': " + error);
+    return 0;
+  }
+  let op = map_get(target, "op");
+  let desc = op + " " + rat_text(rhs);
+  let matched = rat_compare(lhs, rhs) <= 0;
+  if (op == "=") {
+    let diff = scalar_operation("-", lhs, rhs, nil, status);
+    let absval = rat(bi_abs(numerator(diff)), denominator(diff));
+    matched = rat_compare(absval, tol) <= 0;
+    desc = rat_text(rhs) + " ± " + rat_text(tol);
+  } else if (op == ">=") { matched = rat_compare(lhs, rhs) >= 0; }
+  let refute = map_get(entry, "refute");
+  if (refute == matched) {
+    if (refute) { prefix = prefix + "refute "; }
+    vec_push(errors, prefix + "matches check failed — " + expr + " evaluated to " + rat_text(lhs) + ", obs " + name + " is " + desc + ".");
+  }
+}
+
+fn next_call(body, q, i) {
+  i = find_word(body, q, i);
+  while (i >= 0) {
+    if (at(body, skip(body, i + str_len(q)), "(")) { return i; }
+    i = find_word(body, q, i + 1);
+  }
+  return -1;
+}
+
+fn calls_any(body, names) {
+  let i = 0;
+  while (i < vec_len(names)) {
+    if (next_call(body, vec_get(names, i), 0) >= 0) { return true; }
+    i = i + 1;
+  }
+  return false;
+}
+
+fn has_effect(declared, effect) {
+  return map_has(declared, effect) ||
+    ((effect == "In" || effect == "Out") && map_has(declared, "Sys")) ||
+    (effect == "Sys" && (map_has(declared, "In") || map_has(declared, "Out")));
+}
+
+fn check_effects(doc, entry, body, errors) {
+  let used = vec_new();
+  let name = map_get(entry, "name");
+  if (calls_any(body, split("ram.load8 ram.load64 ram.store8 ram.store64", " "))) { add_unique(used, "Ram"); }
+  let regions = map_get(doc, "regions");
+  let i = 0;
+  while (i < vec_len(regions)) {
+    if (find_word(body, map_get(vec_get(regions, i), "name"), 0) >= 0) { add_unique(used, "Ram"); }
+    i = i + 1;
+  }
+  let params = map_get(entry, "params");
+  i = 0;
+  while (i < vec_len(params)) {
+    let p = vec_get(params, i);
+    if (at(map_get(p, "type"), 0, "*")) {
+      let owner = map_get(p, "name") + ".";
+      let pos = find(body, owner, 0);
+      while (pos >= 0) {
+        if (!word_byte(str_byte_at(body, pos - 1)) && letter(str_byte_at(body, pos + str_len(owner)))) {
+          add_unique(used, "Ram");
+          break;
+        }
+        pos = find(body, owner, pos + 1);
+      }
+    }
+    i = i + 1;
+  }
+  if (calls_any(body, split("sys.in io.in", " "))) { add_unique(used, "In"); }
+  if (calls_any(body, split("sys.out sys.out_str io.out io.out_str", " "))) { add_unique(used, "Out"); }
+  if (calls_any(body, split("disk.read disk.write disk.fsync disk.commit", " "))) { add_unique(used, "Disk"); }
+  if (next_call(body, "clock.ns", 0) >= 0) { add_unique(used, "Clock"); }
+  let fns = map_get(doc, "fns");
+  i = 0;
+  while (i < vec_len(fns)) {
+    let other = vec_get(fns, i);
+    let other_name = map_get(other, "name");
+    if (other_name != name && next_call(body, other_name, 0) >= 0) {
+      let effects = map_get(other, "effects");
+      let j = 0;
+      while (j < vec_len(effects)) { add_unique(used, vec_get(effects, j)); j = j + 1; }
+    }
+    i = i + 1;
+  }
+  let effects = map_get(entry, "effects");
+  let declared = map_new();
+  i = 0;
+  while (i < vec_len(effects)) { map_set(declared, vec_get(effects, i), true); i = i + 1; }
+  let missing = vec_new();
+  i = 0;
+  while (i < vec_len(used)) {
+    let effect = vec_get(used, i);
+    if (!has_effect(declared, effect)) { vec_push(missing, effect); }
+    i = i + 1;
+  }
+  if (vec_len(missing) > 0) {
+    let display = join(effects, ", ");
+    if (display == "") { display = "pure @ U₀"; }
+    vec_push(errors, decl_prefix(entry) + "effect violation in fn '" + name + "' — declared [" + display + "], but body requires [" + join(missing, ", ") + "].");
+  }
+}
+
+fn check_bounds(regions, body, prefix, errors) {
+  let i = 0;
+  while (i < vec_len(regions)) {
+    let r = vec_get(regions, i);
+    let name = map_get(r, "name");
+    let length = map_get(r, "length");
+    if (length >= 0) {
+      let at_name = find_word(body, name, 0);
+      while (at_name >= 0) {
+        let open = skip(body, at_name + str_len(name));
+        if (at(body, open, "[")) {
+          let start = skip(body, open + 1);
+          let first_digit = start;
+          if (at(body, first_digit, "-")) { first_digit = first_digit + 1; }
+          let end = digits_end(body, first_digit);
+          if (end > first_digit && at(body, skip(body, end), "]")) {
+            let idx = str_to_int(str_slice(body, start, end));
+            if (idx < 0 || idx >= length) {
+              let display = name + "[" + int_to_str(idx) + "]";
+              vec_push(errors, prefix + "out-of-bounds region access '" + display + "' (region " + name + ": " + map_get(r, "type") + "[" + int_to_str(length) + "], valid indices 0.." + int_to_str(length - 1) + ").");
+            }
+          }
+        }
+        at_name = find_word(body, name, at_name + str_len(name));
+      }
+    }
+    i = i + 1;
+  }
+}
+
+fn field_index(fields, field) {
+  let i = 0;
+  while (i < vec_len(fields)) {
+    if (vec_get(fields, i) == field) { return i; }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn struct_field_index(fields, field) {
+  let i = 0;
+  while (i < vec_len(fields)) {
+    if (map_get(vec_get(fields, i), "name") == field) { return i; }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn check_fields(structs, owners, body, prefix, errors, pointer) {
+  let i = 0;
+  while (i < vec_len(owners)) {
+    let entry = vec_get(owners, i);
+    let owner = map_get(entry, "name");
+    let type = map_get(entry, "type");
+    if (pointer && at(type, 0, "*")) { type = rest(type, 1); }
+    if (map_has(structs, type)) {
+      let fields = map_get(map_get(structs, type), "fields");
+      let pos = find_word(body, owner, 0);
+      while (pos >= 0) {
+        let dot = pos + str_len(owner);
+        if (at(body, dot, ".") && letter(str_byte_at(body, dot + 1))) {
+          let field = first_word(rest(body, dot + 1));
+          if (struct_field_index(fields, field) < 0) {
+            vec_push(errors, prefix + "unknown field '" + field + "' on struct '" + type + "' (accessed via '" + owner + "." + field + "').");
+          }
+        }
+        pos = find_word(body, owner, dot);
+      }
+    }
+    i = i + 1;
+  }
+}
+
+fn after_arrow(s, i) {
+  if (at(s, i, "=>")) { return i + 2; }
+  if (at(s, i, "⇒")) { return i + 3; }
+  return -1;
+}
+
+fn check_match_arms(inside, enums, fn_name, prefix, errors) {
+  let enum_name = "";
+  let wildcard = false;
+  let covered = map_new();
+  let i = 0;
+  while (i < str_len(inside)) {
+    let b = str_byte_at(inside, i);
+    if (i == 0 || b == 10 || b == 59 || b == 123) {
+      let p = skip(inside, i);
+      if (p == i && i != 0) { p = skip(inside, i + 1); }
+      if (at(inside, p, "_") && after_arrow(inside, skip(inside, p + 1)) >= 0) { wildcard = true; }
+    }
+    if (letter(b) && !word_byte(str_byte_at(inside, i - 1))) {
+      let end = name_end(inside, i);
+      if (at(inside, end, ".")) {
+        let field_end = name_end(inside, end + 1);
+        let p = skip(inside, field_end);
+        if (at(inside, p, "(")) {
+          let close = find(inside, ")", p + 1);
+          if (close >= 0) { p = skip(inside, close + 1); }
+        }
+        if (field_end > end + 1 && after_arrow(inside, p) >= 0) {
+          enum_name = str_slice(inside, i, end);
+          map_set(covered, str_slice(inside, end + 1, field_end), true);
+        }
+      }
+      i = end;
+    } else { i = i + 1; }
+  }
+  if (wildcard || !map_has(enums, enum_name)) { return 0; }
+  let variants = map_get(map_get(enums, enum_name), "variants");
+  let missing = vec_new();
+  i = 0;
+  while (i < vec_len(variants)) {
+    let name = map_get(vec_get(variants, i), "name");
+    if (!map_has(covered, name)) { vec_push(missing, enum_name + "." + name); }
+    i = i + 1;
+  }
+  if (vec_len(missing) > 0) {
+    vec_push(errors, prefix + "non-exhaustive match on enum '" + enum_name + "' in fn '" + fn_name + "' — missing variant(s): " + join(missing, ", ") + ".");
+  }
+}
+
+fn check_exhaustive(body, enums, fn_name, prefix, errors) {
+  let i = find_word(body, "match", 0);
+  while (i >= 0) {
+    let open = find(body, "{", i + 5);
+    if (open > i + 6 && whitespace(body, i + 5) > 0) {
+      let close = balanced_end(body, open, 123, 125);
+      if (close < 0) { vec_push(errors, prefix + "unclosed match block in fn '" + fn_name + "'."); }
+      else { check_match_arms(str_slice(body, open + 1, close), enums, fn_name, prefix, errors); }
+      i = open + 1;
+    } else { i = i + 5; }
+    i = find_word(body, "match", i);
+  }
+}
+
+fn check_disk(body, name, base_line, errors) {
+  let lines = split(body, "\n");
+  let dirty = false;
+  let i = 0;
+  while (i < vec_len(lines)) {
+    let line = trim(uncomment(vec_get(lines, i)));
+    let q = find_word(line, "disk", 0);
+    while (q >= 0) {
+      if (at(line, q + 4, ".")) {
+        let op = first_word(rest(line, q + 5));
+        if (at(line, skip(line, q + 5 + str_len(op)), "(")) {
+          if (op == "write") { dirty = true; }
+          else if (op == "fsync") { dirty = false; }
+          else if (op == "commit" && dirty) {
+            vec_push(errors, line_prefix(base_line + i) + "crash-safety typestate violation in fn '" + name + "' — disk.commit() called while Disk is Dirty. Insert disk.fsync() barrier before disk.commit().");
+          }
+        }
+      }
+      q = find_word(line, "disk", q + 4);
+    }
+    i = i + 1;
+  }
+}
+
+fn static_guards(doc) {
+  let errors = vec_new();
+  let vars = map_get(doc, "vars");
+  let i = 0;
+  if (map_get(doc, "stage") > 4) {
+    while (i < vec_len(vars)) {
+      let v = vec_get(vars, i);
+      let type = map_get(v, "type");
+      if (type == "R" || type == "R_nonneg" || type == "C") {
+        vec_push(errors, "FTN-GUARD (line " + int_to_str(map_get(v, "line")) + "): non-4D variable '" + map_get(v, "name") + " : " + type + "' leaves FTN's 4D HQ closure (use HQ / PureHQ; extract scalars via re(q) or norm_sq(q))");
+      }
+      i = i + 1;
+    }
+  }
+  let universe = map_get(doc, "universe");
+  let kind = map_get(doc, "kind");
+  if (universe > 0 && kind != "theory" && vec_len(map_get(doc, "reflects")) == 0) {
+    vec_push(errors, "Universe inflation: " + kind + " '" + map_get(doc, "name") + "' declares @ U" + int_to_str(universe) + ", but only uses @ U₀ constructs. Annotate with @ U₀.");
+  }
+  let pure = split("maths laws", " ");
+  let g = 0;
+  while (g < vec_len(pure)) {
+    let entries = map_get(doc, vec_get(pure, g));
+    i = 0;
+    while (i < vec_len(entries)) {
+      let entry = vec_get(entries, i);
+      universe = map_get(entry, "universe");
+      if (universe > 0) {
+        let message = "universe inflation on ";
+        let reason = "; polynomial/HQ laws must sit at @ U₀.";
+        if (g == 0) { message = message + "pure math"; reason = "; pure algebra must sit at @ U₀."; }
+        else { message = message + "law"; }
+        vec_push(errors, decl_prefix(entry) + message + " '" + map_get(entry, "name") + "' (@ U" + int_to_str(universe) + ")" + reason);
+      }
+      i = i + 1;
+    }
+    g = g + 1;
+  }
+  let obs = index_decls(map_get(doc, "obs"));
+  let buckets = split("maths laws lets fns", " ");
+  g = 0;
+  while (g < vec_len(buckets)) {
+    let entries = map_get(doc, vec_get(buckets, g));
+    i = 0;
+    while (i < vec_len(entries)) {
+      let entry = vec_get(entries, i);
+      let k = map_get(entry, "kind");
+      let expr = map_get(entry, "expr");
+      if (g == 0) { k = "math"; }
+      if (g == 3) { expr = normalize_subscripts(map_get(entry, "body")); }
+      let ids = identifiers(expr);
+      let j = 0;
+      while (j < vec_len(ids)) {
+        let id = vec_get(ids, j);
+        if (map_has(obs, id)) {
+          vec_push(errors, decl_prefix(entry) + "observation quarantine violation — obs '" + id + "' cannot appear inside pure " + k + " '" + map_get(entry, "name") + "'. Use '" + id + "' only on the RHS of 'matches' / 'refute ... matches'.");
+        }
+        j = j + 1;
+      }
+      i = i + 1;
+    }
+    g = g + 1;
+  }
+  let matches = map_get(doc, "matches");
+  i = 0;
+  while (i < vec_len(matches)) { check_matches(doc, obs, vec_get(matches, i), errors); i = i + 1; }
+  let structs = index_decls(map_get(doc, "structs"));
+  let enums = index_decls(map_get(doc, "enums"));
+  let regions = map_get(doc, "regions");
+  let fns = map_get(doc, "fns");
+  i = 0;
+  while (i < vec_len(fns)) {
+    let entry = vec_get(fns, i);
+    let body = normalize_subscripts(map_get(entry, "body"));
+    let prefix = decl_prefix(entry);
+    let name = map_get(entry, "name");
+    check_effects(doc, entry, body, errors);
+    check_bounds(regions, body, prefix, errors);
+    check_fields(structs, regions, body, prefix, errors, false);
+    check_fields(structs, map_get(entry, "params"), body, prefix, errors, true);
+    check_exhaustive(body, enums, name, prefix, errors);
+    check_disk(body, name, map_get(entry, "line"), errors);
+    i = i + 1;
+  }
+  return errors;
+}
+
+# Canonical proof lowering keeps one-argument nc primitives available even when
+# a chalkboard definition uses the same name at a different arity.
+fn builtin_renames(maths) {
+  let names = split("norm_sq re im qx qy qz conj dot cross comm plaquette compass compass_eig quat", " ");
+  let result = map_new();
+  let i = 0;
+  while (i < vec_len(maths)) {
+    let entry = vec_get(maths, i);
+    let name = map_get(entry, "name");
+    if (field_index(names, name) >= 0) { map_set(result, name, vec_len(map_get(entry, "names"))); }
+    i = i + 1;
+  }
+  return result;
+}
+
+fn rename_calls(s, renames) {
+  let keys = map_keys(renames);
+  let k = 0;
+  while (k < vec_len(keys)) {
+    let name = vec_get(keys, k);
+    let expected = map_get(renames, name);
+    let out = "";
+    let start = 0;
+    let call = next_call(s, name, 0);
+    while (call >= 0) {
+      let open = skip(s, call + str_len(name));
+      let i = open + 1;
+      let depth = 1;
+      let commas = 0;
+      while (i < str_len(s) && depth > 0) {
+        let b = str_byte_at(s, i);
+        if (b == 40) { depth = depth + 1; }
+        else if (b == 41) { depth = depth - 1; }
+        else if (b == 44 && depth == 1) { commas = commas + 1; }
+        if (depth > 0) { i = i + 1; }
+      }
+      let arity = 0;
+      if (depth == 0 && trim(str_slice(s, open + 1, i)) != "") { arity = commas + 1; }
+      if (arity == expected) {
+        out = out + str_slice(s, start, call) + "__n1_" + name + "(";
+        start = open + 1;
+      }
+      call = next_call(s, name, open + 1);
+    }
+    s = out + rest(s, start);
+    k = k + 1;
+  }
+  return s;
+}
+
+fn nc_relation(s, renames) {
+  s = rename_calls(s, renames);
+  let out = "";
+  let start = 0;
+  let i = find(s, "=", 0);
+  while (i >= 0) {
+    let b = str_byte_at(s, i - 1);
+    if (b != 61 && b != 33 && b != 60 && b != 62 && !at(s, i + 1, "=")) {
+      out = out + str_slice(s, start, i) + "==";
+      start = i + 1;
+    }
+    i = find(s, "=", i + 1);
+  }
+  return out + rest(s, start);
+}
+
+fn add_symbol_names(known, entries) {
+  let i = 0;
+  while (i < vec_len(entries)) {
+    map_set(known, map_get(vec_get(entries, i), "name"), true);
+    i = i + 1;
+  }
+}
+
+fn lower_nc(doc) {
+  let laws = map_get(doc, "laws");
+  let vars = map_get(doc, "vars");
+  let lets = map_get(doc, "lets");
+  if (vec_len(laws) == 0 && vec_len(vars) == 0 && vec_len(lets) == 0) { return ""; }
+  let out = vec_new();
+  let uses = map_get(doc, "uses");
+  let i = 0;
+  while (i < vec_len(uses)) {
+    vec_push(out, "use \"" + map_get(vec_get(uses, i), "path") + "\"");
+    i = i + 1;
+  }
+  let maths = map_get(doc, "maths");
+  let renames = builtin_renames(maths);
+  i = 0;
+  while (i < vec_len(maths)) {
+    let m = vec_get(maths, i);
+    let name = map_get(m, "name");
+    if (map_has(renames, name)) { name = "__n1_" + name; }
+    let params = map_get(m, "names");
+    if (vec_len(params) > 0) { name = name + "(" + join(params, ", ") + ")"; }
+    vec_push(out, "def " + name + " = " + rename_calls(map_get(m, "expr"), renames));
+    i = i + 1;
+  }
+  let stage = map_get(doc, "stage");
+  if (stage < 5) { stage = 5; }
+  vec_push(out, "space " + map_get(doc, "name") + " (stage " + int_to_str(stage) + ") {");
+  let reflects = map_get(doc, "reflects");
+  if (vec_len(reflects) == 0) {
+    vec_push(out, "  reflect _n1_ftn_ground from FTN_RecursiveCompass_Chain.prime_norm_multiplicative");
+  }
+  i = 0;
+  while (i < vec_len(reflects)) {
+    let r = vec_get(reflects, i);
+    vec_push(out, "  reflect " + map_get(r, "name") + " from " + map_get(r, "target"));
+    i = i + 1;
+  }
+  let known = map_new();
+  i = 0;
+  while (i < vec_len(vars)) {
+    let v = vec_get(vars, i);
+    let name = map_get(v, "name");
+    map_set(known, name, true);
+    let line = "  var " + name + " : " + map_get(v, "type");
+    let on = map_get(v, "on");
+    if (on != "") { line = line + " on " + on; }
+    vec_push(out, line);
+    i = i + 1;
+  }
+  i = 0;
+  while (i < vec_len(laws)) {
+    let params = map_get(vec_get(laws, i), "params");
+    let j = 0;
+    while (j < vec_len(params)) {
+      let param = vec_get(params, j);
+      let name = map_get(param, "name");
+      if (name != "" && !map_has(known, name)) {
+        map_set(known, name, true);
+        vec_push(out, "  var " + name + " : " + map_get(param, "type"));
+      }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  add_symbol_names(known, maths);
+  add_symbol_names(known, lets);
+  add_symbol_names(known, map_get(doc, "consts"));
+  let primitives = split("quat re im qx qy qz conj norm_sq dot cross comm plaquette compass compass_eig dot3 dot4 spin_act cayley_rot compass_gap wilson_action precession_dt lyapunov_dV P3 P5 P7 h1 i j k", " ");
+  i = 0;
+  while (i < vec_len(primitives)) { map_set(known, vec_get(primitives, i), true); i = i + 1; }
+  i = 0;
+  while (i < vec_len(laws)) {
+    let ids = identifiers(map_get(vec_get(laws, i), "expr"));
+    let j = 0;
+    while (j < vec_len(ids)) {
+      let name = vec_get(ids, j);
+      if (!map_has(known, name)) {
+        map_set(known, name, true);
+        vec_push(out, "  var " + name + " : HQ");
+      }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  let wheres = map_get(doc, "wheres");
+  i = 0;
+  while (i < vec_len(wheres)) {
+    vec_push(out, "  where " + nc_relation(map_get(vec_get(wheres, i), "expr"), renames));
+    i = i + 1;
+  }
+  i = 0;
+  while (i < vec_len(lets)) {
+    let entry = vec_get(lets, i);
+    vec_push(out, "  let " + map_get(entry, "name") + " = " + rename_calls(map_get(entry, "expr"), renames));
+    i = i + 1;
+  }
+  i = 0;
+  while (i < vec_len(laws)) {
+    let entry = vec_get(laws, i);
+    let kind = map_get(entry, "kind");
+    if (kind != "probe_tear" && kind != "probe_saddle") { kind = "claim"; }
+    vec_push(out, "  " + kind + " " + map_get(entry, "name") + ": " + nc_relation(map_get(entry, "expr"), renames));
+    i = i + 1;
+  }
+  vec_push(out, "}");
+  return join(out, "\n");
+}
+
+# Universal IO lowering uses the same parsed declarations and normalizer as the
+# proof path. The target program uses the nc runtime's byte-addressed RAM and
+# staged disk operations.
+fn uio_number(n) {
+  let limit = bi_from_str("4611686018427387903");
+  let text = bi_to_str(n);
+  if (bi_cmp(n, limit) <= 0) { return text; }
+  return "u64_from_str(\"" + text + "\")";
+}
+
+fn uio_const_value(s, doc) {
+  let status = map_new();
+  map_set(status, "error", "");
+  let value = evaluate_scalar(s, doc, map_new(), status, 0);
+  if (map_get(status, "error") != "") { fail(map_get(status, "error")); }
+  let modulo = bi_from_str("18446744073709551616");
+  let n = bi_mod(bi_div(numerator(value), denominator(value)), modulo);
+  if (bi_sign(n) < 0) { n = bi_add(n, modulo); }
+  return uio_number(n);
+}
+
+fn uio_name(name) {
+  if (name == "main") { return "_n1_main"; }
+  return "_n1_fn_" + name;
+}
+
+fn uio_primitive(owner, field) {
+  if (owner == "ram" && field_index(split("load8 load64 store8 store64", " "), field) >= 0) { return "uio_" + field; }
+  if ((owner == "sys" || owner == "io") && field_index(split("in out out_str", " "), field) >= 0) { return "uio_sys_" + field; }
+  if (owner == "disk" && field_index(split("read write fsync commit", " "), field) >= 0) { return "uio_disk_" + field; }
+  if (owner == "clock" && field == "ns") { return "uio_clock_ns"; }
+  return "";
+}
+
+fn uio_context(doc) {
+  let ctx = map_new();
+  map_set(ctx, "maths", index_decls(map_get(doc, "maths")));
+  map_set(ctx, "fns", index_decls(map_get(doc, "fns")));
+  map_set(ctx, "enums", index_decls(map_get(doc, "enums")));
+  map_set(ctx, "structs", index_decls(map_get(doc, "structs")));
+  let constants = map_new();
+  let entries = map_get(doc, "consts");
+  let i = 0;
+  while (i < vec_len(entries)) {
+    let entry = vec_get(entries, i);
+    map_set(constants, map_get(entry, "name"), uio_const_value(map_get(entry, "expr"), doc));
+    i = i + 1;
+  }
+  map_set(ctx, "consts", constants);
+  let regions = map_new();
+  entries = map_get(doc, "regions");
+  i = 0;
+  let addr = 0;
+  while (i < vec_len(entries)) {
+    let entry = vec_get(entries, i);
+    let region = map_new();
+    map_set(region, "type", map_get(entry, "type"));
+    map_set(region, "address", int_to_str(addr));
+    map_set(regions, map_get(entry, "name"), region);
+    let bytes = map_get(entry, "length");
+    if (bytes < 4096) { bytes = 4096; }
+    addr = addr + bytes;
+    i = i + 1;
+  }
+  map_set(ctx, "regions", regions);
+  map_set(ctx, "pointer_types", map_new());
+  map_set(ctx, "is_math", true);
+  return ctx;
+}
+
+fn uio_region(ctx, name, prefix) {
+  let r = map_get(map_get(ctx, "regions"), name);
+  if (is_nil(r)) { fail(prefix + "'" + name + "'"); }
+  return map_get(r, "address");
+}
+
+fn uio_field(ctx, owner, field) {
+  let addr = owner;
+  let type = "";
+  let structs = map_get(ctx, "structs");
+  let region = map_get(map_get(ctx, "regions"), owner);
+  let pointers = map_get(ctx, "pointer_types");
+  if (!is_nil(region) && map_has(structs, map_get(region, "type"))) {
+    addr = map_get(region, "address");
+    type = map_get(region, "type");
+  } else if (map_has(pointers, owner)) { type = map_get(pointers, owner); }
+  else { return ""; }
+  if (!map_has(structs, type)) { fail("Unknown struct '" + type + "'"); }
+  let idx = struct_field_index(map_get(map_get(structs, type), "fields"), field);
+  if (idx < 0) { fail("Unknown field '" + type + "." + field + "'"); }
+  return "u64_add(" + addr + ", " + int_to_str(idx * 8) + ")";
+}
+
+fn uio_args(c, ctx) {
+  eat(c);
+  let args = vec_new();
+  if (!peek_op(c, ")")) {
+    vec_push(args, uio_expression(c, ctx, 1));
+    while (peek_op(c, ",")) {
+      eat(c);
+      vec_push(args, uio_expression(c, ctx, 1));
+    }
+  }
+  if (peek_op(c, ")")) { eat(c); }
+  return "(" + join(args, ", ") + ")";
+}
+
+fn code_string(value) {
+  let escaped = "\"";
+  let i = 0;
+  while (i < str_len(value)) {
+    let b = str_byte_at(value, i);
+    if (b == 34) { escaped = escaped + "\\\""; }
+    else if (b == 92) { escaped = escaped + "\\\\"; }
+    else if (b == 10) { escaped = escaped + "\\n"; }
+    else if (b == 9) { escaped = escaped + "\\t"; }
+    else if (b == 13) { escaped = escaped + "\\r"; }
+    else if (b == 8) { escaped = escaped + "\\b"; }
+    else if (b == 12) { escaped = escaped + "\\f"; }
+    else if (b < 32) {
+      let hex = "0123456789abcdef";
+      escaped = escaped + "\\u00" + str_slice(hex, b / 16, b / 16 + 1) + str_slice(hex, b % 16, b % 16 + 1);
+    } else { escaped = escaped + str_from_byte(b); }
+    i = i + 1;
+  }
+  return escaped + "\"";
+}
+
+fn uio_atom(c, ctx) {
+  let token = token_at(c);
+  if (is_nil(token)) { return "0"; }
+  let kind = map_get(token, "kind");
+  let name = eat(c);
+  if (kind == "num") {
+    if (at(name, 0, "0x") || at(name, 0, "0X")) { fail("Cannot convert " + name + " to a BigInt"); }
+    return uio_number(bi_from_str(name));
+  }
+  if (kind == "str") { return code_string(name); }
+  if (kind == "op" && name == "-") { return "u64_sub(0, " + uio_atom(c, ctx) + ")"; }
+  if (kind == "op" && name == "&") {
+    return uio_region(ctx, eat(c), "Cannot take address of unknown region ");
+  }
+  if (kind == "op" && name == "(") {
+    let value = uio_expression(c, ctx, 1);
+    if (peek_op(c, ")")) { eat(c); }
+    return value;
+  }
+  if (kind != "id") { fail("Unexpected token '" + name + "' in Universal IO expression '" + map_get(c, "raw") + "'"); }
+  if (peek_op(c, ".")) {
+    eat(c);
+    let field = eat(c);
+    let is_enum = map_has(map_get(ctx, "enums"), name);
+    if (peek_op(c, "(")) {
+      let args = uio_args(c, ctx);
+      let target = uio_primitive(name, field);
+      if (target != "") { return target + args; }
+      if (is_enum) { return name + "_" + field + args; }
+      fail("Unknown qualified call '" + name + "." + field + "'");
+    }
+    if (is_enum) { return name + "_" + field; }
+    let addr = uio_field(ctx, name, field);
+    if (addr == "") { fail("Unknown field access '" + name + "." + field + "'"); }
+    return "uio_load64(" + addr + ")";
+  }
+  if (peek_op(c, "[")) {
+    eat(c);
+    let idx = uio_expression(c, ctx, 1);
+    if (peek_op(c, "]")) { eat(c); }
+    return "uio_load8(u64_add(" + uio_region(ctx, name, "Unknown region ") + ", " + idx + "))";
+  }
+  if (peek_op(c, "(")) {
+    let args = uio_args(c, ctx);
+    if (map_has(map_get(ctx, "maths"), name)) { return "_n1_m_" + name + args; }
+    if (map_has(map_get(ctx, "fns"), name)) { return uio_name(name) + args; }
+    fail("Unknown call '" + name + "'");
+  }
+  if (map_has(map_get(ctx, "consts"), name)) { return map_get(map_get(ctx, "consts"), name); }
+  if (map_has(map_get(ctx, "regions"), name)) { return uio_region(ctx, name, "Unknown region "); }
+  return name;
+}
+
+fn uio_precedence(op) {
+  if (op == "||") { return 1; }
+  if (op == "&&") { return 2; }
+  if (op == "|") { return 3; }
+  if (op == "^") { return 4; }
+  if (op == "&") { return 5; }
+  if (op == "==" || op == "!=") { return 6; }
+  if (op == "<" || op == "<=" || op == ">" || op == ">=") { return 7; }
+  if (op == "<<" || op == ">>") { return 8; }
+  if (op == "+" || op == "-") { return 9; }
+  if (op == "*" || op == "/" || op == "%") { return 10; }
+  if (op == "**") { return 11; }
+  return 0;
+}
+
+fn uio_operation(op, is_math) {
+  if (op == "^" && is_math) { return "u64_pow"; }
+  let ops = split("| ^ & < <= > >= << >> + - * / % **", " ");
+  let names = split("u64_bor u64_bxor u64_band u64_lt u64_le u64_gt u64_ge u64_shl u64_shr u64_add u64_sub u64_mul u64_div u64_mod u64_pow", " ");
+  let idx = field_index(ops, op);
+  if (idx < 0) { return ""; }
+  return vec_get(names, idx);
+}
+
+fn uio_expression(c, ctx, minimum) {
+  let lhs = uio_atom(c, ctx);
+  while (true) {
+    let op = peek(c);
+    let priority = uio_precedence(op);
+    if (priority < minimum || !peek_op(c, op)) { break; }
+    eat(c);
+    let next = priority + 1;
+    if (op == "**") { next = priority; }
+    let rhs = uio_expression(c, ctx, next);
+    let target = uio_operation(op, map_get(ctx, "is_math"));
+    if (target == "") { lhs = "(" + lhs + " " + op + " " + rhs + ")"; }
+    else { lhs = target + "(" + lhs + ", " + rhs + ")"; }
+  }
+  return lhs;
+}
+
+fn emit_expr(raw, ctx) {
+  let c = cursor(normalize_math(raw), false);
+  map_set(c, "raw", raw);
+  return uio_expression(c, ctx, 1);
+}
+
+fn emit_condition(raw, ctx) {
+  let expr = emit_expr(raw, ctx);
+  let k = first_word(expr);
+  if (k == "u64_lt" || k == "u64_le" || k == "u64_gt" || k == "u64_ge" || contains(expr, "==") || contains(expr, "!=") || contains(expr, "&&") || contains(expr, "||")) { return expr; }
+  return "(" + expr + " != 0)";
+}
+
+fn block_end(s, open) {
+  if (open < 0) { fail("Expected '{' in Universal IO statement '" + s + "'"); }
+  let close = balanced_end(s, open, 123, 125);
+  if (close < 0) { fail("Unclosed Universal IO block"); }
+  return close;
+}
+
+fn emit_if(out, s, ctx, indent) {
+  let start = 0;
+  let prefix = "if ";
+  while (start < str_len(s)) {
+    let is_if = word_at(s, start, "if");
+    let open = find(s, "{", start);
+    let close = block_end(s, open);
+    let line = indent + prefix;
+    if (is_if) { line = line + "(" + emit_condition(trim(str_slice(s, start + 2, open)), ctx) + ") "; }
+    vec_push(out, line + "{");
+    emit_block(out, str_slice(s, open + 1, close), ctx, indent + "  ", false);
+    let next = skip(s, close + 1);
+    if (!word_at(s, next, "else")) { break; }
+    start = skip(s, next + 4);
+    prefix = "} else ";
+    if (word_at(s, start, "if")) { prefix = prefix + "if "; }
+  }
+  vec_push(out, indent + "}");
+}
+
+fn uio_pattern(raw) {
+  let dot = find(raw, ".", 0);
+  if (dot < 0) { return "_"; }
+  let open = find(raw, "(", dot + 1);
+  let name = normalize_subscripts(raw);
+  if (open >= 0 && at(raw, str_len(raw) - 1, ")")) { name = normalize_subscripts(str_slice(raw, 0, open)); }
+  let result = replace(name, ".", "_");
+  if (open >= 0) {
+    let params = split(str_slice(raw, open + 1, str_len(raw) - 1), ",");
+    let names = vec_new();
+    let i = 0;
+    while (i < vec_len(params)) {
+      let key = normalize_subscripts(trim(vec_get(params, i)));
+      if (key != "") { vec_push(names, key); }
+      i = i + 1;
+    }
+    if (vec_len(names) > 0) { result = result + "(" + join(names, ", ") + ")"; }
+  }
+  return result;
+}
+
+fn emit_match(out, s, ctx, indent) {
+  let open = find(s, "{", 0);
+  let close = block_end(s, open);
+  let scrutinee = emit_expr(trim(str_slice(s, 5, open)), ctx);
+  vec_push(out, indent + "match (" + scrutinee + ") {");
+  let i = skip(s, open + 1);
+  while (i < close) {
+    if (at(s, i, ",")) { i = skip(s, i + 1); continue; }
+    let arrow = first_of(find(s, "=>", i), find(s, "⇒", i));
+    if (arrow < 0 || arrow >= close) { break; }
+    let pat = uio_pattern(trim(str_slice(s, i, arrow)));
+    let start = skip(s, after_arrow(s, arrow));
+    let end = close;
+    let arm = "";
+    if (at(s, start, "{")) {
+      end = block_end(s, start);
+      arm = str_slice(s, start + 1, end);
+      end = end + 1;
+    } else {
+      let nl = find(s, "\n", start);
+      if (nl >= 0 && nl < close) { end = nl; }
+      arm = str_slice(s, start, end);
+    }
+    vec_push(out, indent + "  " + pat + " => {");
+    emit_block(out, arm, ctx, indent + "    ", false);
+    vec_push(out, indent + "  }");
+    i = skip(s, end);
+  }
+  vec_push(out, indent + "}");
+}
+
+fn emit_assignment(s, ctx) {
+  let end = name_end(s, 0);
+  if (end == 0) { return ""; }
+  let owner = name_piece(s, 0, end);
+  let next = skip(s, end);
+  if (at(s, next, "[")) {
+    let close = balanced_end(s, next, 91, 93);
+    if (close >= 0) {
+      let eq = skip(s, close + 1);
+      if (at(s, eq, "=") && !at(s, eq, "==")) {
+        let addr = uio_region(ctx, owner, "Unknown region ");
+        let idx = emit_expr(str_slice(s, next + 1, close), ctx);
+        let val = emit_expr(rest(s, eq + 1), ctx);
+        return "uio_store8(u64_add(" + addr + ", " + idx + "), " + val + ");";
+      }
+    }
+  }
+  if (at(s, end, ".")) {
+    let field_end = name_end(s, end + 1);
+    let eq = skip(s, field_end);
+    if (field_end > end + 1 && at(s, eq, "=") && !at(s, eq, "==")) {
+      let addr = uio_field(ctx, owner, str_slice(s, end + 1, field_end));
+      if (addr != "") { return "uio_store64(" + addr + ", " + emit_expr(rest(s, eq + 1), ctx) + ");"; }
+    }
+  }
+  if (at(s, next, "=") && !at(s, next, "==")) {
+    return owner + " = " + emit_expr(rest(s, next + 1), ctx) + ";";
+  }
+  return "";
+}
+
+fn emit_statement(out, s, ctx, indent, tail) {
+  let kind = first_word(s);
+  let start = skip(s, str_len(kind));
+  if (s == "break" || s == "continue") { vec_push(out, indent + s + ";"); return 0; }
+  if (kind == "return" && start > 6 && start < str_len(s)) {
+    vec_push(out, indent + "return " + emit_expr(rest(s, start), ctx) + ";");
+    return 0;
+  }
+  if (kind == "let") {
+    if (word_at(s, start, "mut")) { start = skip(s, start + 3); }
+    let end = name_end(s, start);
+    let eq = skip(s, end);
+    if (end > start && at(s, eq, "=")) {
+      vec_push(out, indent + "let " + name_piece(s, start, end) + " = " + emit_expr(rest(s, eq + 1), ctx) + ";");
+      return 0;
+    }
+  }
+  if (kind == "while" && start > 5 && contains(s, "{")) {
+    let open = find(s, "{", start);
+    let close = block_end(s, open);
+    let raw = trim(str_slice(s, start, open));
+    let cond = "true";
+    if (raw != "1") { cond = emit_condition(raw, ctx); }
+    vec_push(out, indent + "while (" + cond + ") {");
+    emit_block(out, str_slice(s, open + 1, close), ctx, indent + "  ", false);
+    vec_push(out, indent + "}");
+    return 0;
+  }
+  if (kind == "if" && start > 2) { return emit_if(out, s, ctx, indent); }
+  if (kind == "match" && start > 5 && contains(s, "{")) { return emit_match(out, s, ctx, indent); }
+  let assignment = emit_assignment(s, ctx);
+  if (assignment != "") { vec_push(out, indent + assignment); return 0; }
+  if (tail) { indent = indent + "return "; }
+  vec_push(out, indent + emit_expr(s, ctx) + ";");
+}
+
+fn emit_block(out, source, ctx, indent, tail) {
+  let entries = statements(source, 1, true);
+  let i = 0;
+  while (i < vec_len(entries)) {
+    let s = map_get(vec_get(entries, i), "raw");
+    emit_statement(out, s, ctx, indent, tail && i == vec_len(entries) - 1);
+    i = i + 1;
+  }
+}
+
+fn lower_uio(doc) {
+  let fns = map_get(doc, "fns");
+  if (is_nil(first_named(fns, "main", false))) { fail("No 'fn main()' found in " + map_get(doc, "name")); }
+  let ctx = uio_context(doc);
+  let out = vec_new();
+  let enums = map_get(doc, "enums");
+  let i = 0;
+  while (i < vec_len(enums)) {
+    let entry = vec_get(enums, i);
+    let name = map_get(entry, "name");
+    let variants = map_get(entry, "variants");
+    let lowered = vec_new();
+    let j = 0;
+    while (j < vec_len(variants)) {
+      let v = vec_get(variants, j);
+      let target = name + "_" + map_get(v, "name");
+      let params = parameter_names(map_get(v, "params"));
+      if (vec_len(params) > 0) { target = target + "(" + join(params, ", ") + ")"; }
+      vec_push(lowered, target);
+      j = j + 1;
+    }
+    vec_push(out, "enum " + name + " { " + join(lowered, ", ") + " }");
+    i = i + 1;
+  }
+  let maths = map_get(doc, "maths");
+  i = 0;
+  while (i < vec_len(maths)) {
+    let m = vec_get(maths, i);
+    let expr = emit_expr(map_get(m, "expr"), ctx);
+    vec_push(out, "fn _n1_m_" + map_get(m, "name") + "(" + join(map_get(m, "names"), ", ") + ") { return " + expr + "; }");
+    i = i + 1;
+  }
+  map_set(ctx, "is_math", false);
+  i = 0;
+  while (i < vec_len(fns)) {
+    let f = vec_get(fns, i);
+    let params = map_get(f, "params");
+    let pointers = map_new();
+    let j = 0;
+    while (j < vec_len(params)) {
+      let p = vec_get(params, j);
+      let type = map_get(p, "type");
+      if (at(type, 0, "*")) { map_set(pointers, map_get(p, "name"), rest(type, 1)); }
+      j = j + 1;
+    }
+    map_set(ctx, "pointer_types", pointers);
+    vec_push(out, "fn " + uio_name(map_get(f, "name")) + "(" + join(map_get(f, "names"), ", ") + ") {");
+    emit_block(out, map_get(f, "body"), ctx, "  ", true);
+    vec_push(out, "}");
+    i = i + 1;
+  }
+  vec_push(out, "fn main() { let rc = _n1_main(); if (rc != 0) { exit_code(rc); } }");
+  return join(out, "\n");
+}
+
+fn read_stdin() {
+  let chunks = vec_new();
+  let count = uio_sys_in(0, 4096);
+  while (count > 0) {
+    let bytes = vec_new();
+    let i = 0;
+    while (i < count) {
+      vec_push(bytes, str_from_byte(uio_load8(i)));
+      i = i + 1;
+    }
+    vec_push(chunks, join(bytes, ""));
+    count = uio_sys_in(0, 4096);
+  }
+  return join(chunks, "");
+}
+
+fn main() {
+  let args = cli_args();
+  if (vec_len(args) < 2 || vec_len(args) > 3) {
+    eprint("Usage: n1_chalkboard {is-chalkboard|guards|lower-nc|lower-uio} [file|-]");
+    exit_code(2);
+  }
+  let command = vec_get(args, 1);
+  if (command != "is-chalkboard" && command != "guards" && command != "lower-nc" && command != "lower-uio") {
+    eprint("Unknown chalkboard command: " + command);
+    exit_code(2);
+  }
+  let path = "-";
+  if (vec_len(args) == 3) { path = vec_get(args, 2); }
+  let source = "";
+  if (path == "-") { source = read_stdin(); }
+  else {
+    source = read_file(path);
+    if (is_nil(source)) { fail("Cannot read input file: " + path); }
+  }
+  if (command == "is-chalkboard") { print(is_chalkboard(source)); return 0; }
+  let doc = parse_document(source);
+  if (command == "guards") {
+    let errors = static_guards(doc);
+    if (vec_len(errors) > 0) { fail(join(errors, "\n")); }
+  } else if (command == "lower-nc") {
+    let output = lower_nc(doc);
+    if (output != "") { print(output); }
+  } else { print(lower_uio(doc)); }
+}
