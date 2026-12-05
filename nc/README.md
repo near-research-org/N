@@ -47,6 +47,20 @@ The bootstrap decompresses the checked-in executable seed, verifies its ad-hoc s
 
 The driver's `emit-arm64` command produces the unsigned image. The `nc/compile-arm64` wrapper signs it with `/usr/bin/codesign -s -`, verifies the signature, sets executable permissions and publishes it by rename. The entry point receives arguments from dyld. The executable has no dylib imports. It performs allocation and file I/O with Darwin `svc #0x80`. `dir_list(path)` returns a vector of immediate entry names in kernel order, excludes `.` and `..`, and returns `nil` on failure.
 
+### Native N1 MCP server on Apple Silicon
+
+Run `plugins/n1/bin/launch-n1-mcp --native` to build and start the signed native server. The resulting `nc/bin/n1-mcp-native` accepts JSONL and Content-Length stdio with MCP protocol version `2024-11-05`. Run the binary from the repository root or pass `--root /path/to/N`. The server indexes the `nc/` source tree when the session starts. Use `/`, `go`, `ls`, `read`, `search` and `status` to inspect it. Pass `{ "action": "guards", "source": "…" }` or `{ "action": "lower-nc", "source": "…" }` to run the static chalkboard front end on inline source. Both actions also accept an indexed `path`.
+
+The default launcher still runs the JavaScript server for the full tool contract, including bootstrap, checks, Lean exports, execution, compile-gated edits and persistent boards. The native server runs graph inspection and chalkboard front-end operations in-process.
+
+Run these commands from the repository root to build and inspect the standalone graph.
+
+```sh
+nc/compile-arm64 plugins/n1/server/n1_graph.n plugins/n1/server/n1_render.n \
+  plugins/n1/server/n1_graph_cli.n -o nc/bin/n1-graph-native
+nc/bin/n1-graph-native status
+```
+
 ### Remaining migration work
 
 - The MCP bootstrap and its executable Universal IO harness, the default CI bootstrap, and the non-Darwin build still use the C target. Migrate those callers and the fixed-point checks before deleting `stage0_boot.py` and `nc/runtime/n_rt.h`.

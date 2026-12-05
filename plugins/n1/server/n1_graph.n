@@ -1,9 +1,14 @@
 # Index the same nc/ tree as the repository chalkboard. Keep each declaration's
 # source location so navigation and dependency inspection can return to disk.
 fn starts(s, prefix) {
-  return str_slice(s, 0, str_len(prefix)) == prefix;
+  let i = 0;
+  while (i < str_len(prefix)) {
+    if (str_byte_at(s, i) != str_byte_at(prefix, i)) { return false; }
+    i = i + 1;
+  }
+  return true;
 }
-fn trim(s) {
+fn graph_trim(s) {
   let a = 0;
   let b = str_len(s);
   while (a < b && str_byte_at(s, a) <= 32) { a = a + 1; }
@@ -41,7 +46,7 @@ fn split_lines(source) {
 fn ident_byte(b) {
   return b >= 128 || b == 95 || (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122);
 }
-fn first_word(s) {
+fn graph_word(s) {
   let i = 0;
   while (i < str_len(s) && ident_byte(str_byte_at(s,i))) { i = i+1; }
   return str_slice(s,0,i);
@@ -84,31 +89,31 @@ fn proof_signature(line,lines,number) {
   let j = number;
   while (true) {
     let split = locate(signature," = ",0);
-    if (split >= 0) { return trim(str_slice(signature,0,split)); }
+    if (split >= 0) { return graph_trim(str_slice(signature,0,split)); }
     split = locate(signature,":=",0);
-    if (split >= 0) { return trim(str_slice(signature,0,split)); }
+    if (split >= 0) { return graph_trim(str_slice(signature,0,split)); }
     if (str_byte_at(signature,str_len(signature)-1) == 61) {
-      return trim(str_slice(signature,0,str_len(signature)-1));
+      return graph_trim(str_slice(signature,0,str_len(signature)-1));
     }
     if (j >= vec_len(lines)) { break; }
-    let next = trim(vec_get(lines,j));
-    let k = first_word(next);
+    let next = graph_trim(vec_get(lines,j));
+    let k = graph_word(next);
     if (k == "let" || is_proof(k) || k == "reflect" || starts(next,"}")) { break; }
     let comment = locate(next,"#",0);
-    if (comment >= 0) { next = trim(str_slice(next,0,comment)); }
+    if (comment >= 0) { next = graph_trim(str_slice(next,0,comment)); }
     if (next != "") { signature = signature+" "+next; }
     j = j+1;
   }
   return signature;
 }
 fn record_decl(graph,n,line,number,lines) {
-  let k = first_word(line);
-  let tail = trim(str_slice(line,str_len(k),str_len(line)));
+  let k = graph_word(line);
+  let tail = graph_trim(str_slice(line,str_len(k),str_len(line)));
   if (k == "unconditional") {
-    k = first_word(tail);
-    tail = trim(str_slice(tail,str_len(k),str_len(tail)));
+    k = graph_word(tail);
+    tail = graph_trim(str_slice(tail,str_len(k),str_len(tail)));
   }
-  let name = first_word(tail);
+  let name = graph_word(tail);
   let display = line;
   if (k == "var" || k == "where") {
     if (k == "var") { vec_push(map_get(n,"vars"),tail); }
@@ -118,7 +123,7 @@ fn record_decl(graph,n,line,number,lines) {
   if (k == "reflect" || k == "expect_lob_block" || k == "probe_lob") {
     let pos = locate(tail,"from ",0);
     if (pos >= 0) {
-      let target = trim(str_slice(tail,pos+5,str_len(tail)));
+      let target = graph_trim(str_slice(tail,pos+5,str_len(tail)));
       map_set(map_get(n,"reflects"),target,name);
       display = "← " + target;
       if (k != "reflect") { display = "⊘ "+line; }
@@ -145,7 +150,7 @@ fn record_decl(graph,n,line,number,lines) {
 fn stage_of(header) {
   let pos = locate(header,"stage",0);
   if (pos < 0) { return 0; }
-  return str_to_int(trim(str_slice(header,pos+5,str_len(header))));
+  return str_to_int(graph_trim(str_slice(header,pos+5,str_len(header))));
 }
 fn track_universe(n,s) {
   if (map_get(n,"kind") != "theory") { return 0; }
@@ -183,13 +188,13 @@ fn ingest(graph,path,lines) {
         if (close >= 0) { index = close; }
       }
       else if (!quoted && (b == 35 || b == 59 || b == 123 || b == 125 || b == -1)) {
-        let part = trim(str_slice(line,start,index));
+        let part = graph_trim(str_slice(line,start,index));
         if (depth == 0 && header != "" && part != "") { part = header+" "+part; header = ""; }
         if (depth == 0 && header != "" && b == 123) { part = header; header = ""; }
-        let k = first_word(part);
-        let rest = trim(str_slice(part,str_len(k),str_len(part)));
+        let k = graph_word(part);
+        let rest = graph_trim(str_slice(part,str_len(k),str_len(part)));
         if (depth == 0 && b == 123 && (k == "category" || k == "space" || k == "theory")) {
-          let id = first_word(rest);
+          let id = graph_word(rest);
           if (id == "FTN_Synthesis") { id = "FTN"; }
           current = new_node(id,path,k,stage_of(rest),parent);
           if (k == "theory" && map_get(current,"stage") == 4) { map_set(current,"universe",4); }
@@ -253,7 +258,7 @@ fn link_graph(graph) {
     let refs = map_keys(map_get(n,"reflects"));
     j = 0;
     while (j < vec_len(refs)) {
-      let target = first_word(vec_get(refs,j));
+      let target = graph_word(vec_get(refs,j));
       if (target == "FTN_Synthesis") { target = "FTN"; }
       add_edge(nodes,id,target);
       j = j+1;
@@ -261,18 +266,82 @@ fn link_graph(graph) {
     i = i+1;
   }
 }
-fn build_graph(paths) {
+# Darwin lstat64: st_mode is the uint16 at offset 4. Inspect entries before
+# recursing or reading so symlinks and special files stay outside the index.
+fn graph_path_kind(path, stat) {
+  let status = __svc(340, __raw(path) + 16, stat, 0, 0, 0, 0);
+  if (status < 0) { return 0; }
+  return u64_band(__ld8(stat + 5), 240);
+}
+fn walk_graph_files(root, dir, stat, paths) {
+  let names = dir_list(root + "/" + dir);
+  if (is_nil(names)) { return "Cannot list " + dir; }
+  let i = 0;
+  while (i < vec_len(names)) {
+    let name = vec_get(names, i);
+    i = i + 1;
+    if (starts(name, ".") || name == "bin" || name == "build") { continue; }
+    let path = dir + "/" + name;
+    let kind = graph_path_kind(root + "/" + path, stat);
+    if (kind == 64) {
+      let error = walk_graph_files(root, path, stat, paths);
+      if (error != "") { return error; }
+    } else if (kind == 128 && str_slice(name, str_len(name) - 2, str_len(name)) == ".n") {
+      vec_push(paths, path);
+    }
+  }
+  return "";
+}
+fn sort_graph_paths(paths, scratch, start, end) {
+  if (end - start < 2) { return 0; }
+  let middle = start + (end - start) / 2;
+  sort_graph_paths(paths, scratch, start, middle);
+  sort_graph_paths(paths, scratch, middle, end);
+  let left = start;
+  let right = middle;
+  let i = start;
+  while (i < end) {
+    if (right == end || (left < middle && vec_get(paths, left) < vec_get(paths, right))) {
+      vec_set(scratch, i, vec_get(paths, left));
+      left = left + 1;
+    } else {
+      vec_set(scratch, i, vec_get(paths, right));
+      right = right + 1;
+    }
+    i = i + 1;
+  }
+  i = start;
+  while (i < end) {
+    vec_set(paths, i, vec_get(scratch, i));
+    i = i + 1;
+  }
+}
+fn discover_graph_files(root, paths) {
+  let stat = __alloc(144);
+  if (graph_path_kind(root + "/nc", stat) != 64) { return "Cannot find repository nc/ directory"; }
+  let error = walk_graph_files(root, "nc", stat, paths);
+  if (error == "") { sort_graph_paths(paths, vec_clone(paths), 0, vec_len(paths)); }
+  return error;
+}
+fn build_graph(root, paths) {
   let graph = map_new();
   map_set(graph,"nodes",map_new());
   map_set(graph,"files",map_new());
   map_set(graph,"imports",map_new());
   map_set(graph,"obs",map_new());
+  map_set(graph,"sources",map_new());
+  map_set(graph,"error","");
   let i = 0;
   while (i < vec_len(paths)) {
     let path = vec_get(paths,i);
-    let source = read_file(path);
-    if (is_nil(source)) { eprint("Cannot read " + path); exit_code(1); }
-    ingest(graph,path,split_lines(source));
+    let source = read_file(root + "/" + path);
+    if (is_nil(source)) {
+      map_set(graph,"error","Cannot read " + path);
+      return graph;
+    }
+    let lines = split_lines(source);
+    map_set(map_get(graph,"sources"),path,lines);
+    ingest(graph,path,lines);
     i = i+1;
   }
   link_graph(graph);

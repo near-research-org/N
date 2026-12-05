@@ -1,0 +1,282 @@
+# Native JSON-RPC stdio entry point. The repository index lives for the session.
+# All allocations for a request are released once its response has been written.
+
+fn rpc_string(object, key) {
+  let value = json_property(object, key);
+  if (json_kind(value) == "string") { return vec_get(value, 1); }
+  return "";
+}
+
+fn rpc_result(id, value) {
+  return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + value + "}";
+}
+
+fn rpc_error(id, code, message) {
+  return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":{\"code\":" +
+    int_to_str(code) + ",\"message\":" + json_quote(message) + "}}";
+}
+
+fn tool_result(id, output, is_error) {
+  let result = "{\"content\":[{\"type\":\"text\",\"text\":" + json_quote(output) + "}]";
+  if (is_error) { result = result + ",\"isError\":true"; }
+  return rpc_result(id, result + "}");
+}
+
+fn tool_definition() {
+  return "{\"tools\":[{\"name\":\"n1\"," +
+    "\"description\":\"Navigate the N1 repository and run static chalkboard guards or lowering.\"," +
+    "\"inputSchema\":{\"type\":\"object\",\"properties\":{" +
+    "\"input\":{\"type\":\"string\",\"description\":\"/, go <node>, ls [dir], read <path>, search <query>, status, guards <source>, or lower-nc <source>\"}," +
+    "\"action\":{\"enum\":[\"home\",\"/\",\"graph\",\"go\",\"ls\",\"read\",\"search\",\"status\",\"guards\",\"lower-nc\"]}," +
+    "\"target\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"query\":{\"type\":\"string\"}," +
+    "\"source\":{\"type\":\"string\"},\"format\":{\"enum\":[\"chalkboard\",\"raw\"]}}," +
+    "\"additionalProperties\":false}}]}";
+}
+
+fn tool_call(graph, id, args) {
+  let action = rpc_string(args, "action");
+  let argument = "";
+  if (action == "") {
+    let input = trim(rpc_string(args, "input"));
+    let end = 0;
+    while (end < str_len(input) && whitespace(input, end) == 0) { end = end + 1; }
+    action = str_slice(input, 0, end);
+    argument = rest(input, skip(input, end));
+  }
+  if (action == "") { action = "home"; }
+  if (action == "open") { action = "go"; }
+  let path = rpc_string(args, "path");
+  if (action == "guards" || action == "lower-nc") {
+    let source = argument;
+    let inline = json_property(args, "source");
+    if (json_kind(inline) == "string") { source = vec_get(inline, 1); }
+    else if (source == "" && path != "") {
+      let error = map_get(graph, "error");
+      if (error != "") { return tool_result(id, error, true); }
+      let lines = map_get(map_get(graph, "sources"), path);
+      if (is_nil(lines)) { return tool_result(id, "Unknown N1 path: " + path, true); }
+      source = join(lines, "\n");
+    }
+    if (trim(source) == "") { return tool_result(id, "Supply chalkboard source or an indexed .n path", true); }
+    let doc = parse_document(source, true);
+    let error = map_get(doc, "error");
+    if (error != "") { return tool_result(id, error, true); }
+    if (action == "guards") {
+      let errors = static_guards(doc);
+      if (vec_len(errors) > 0) { return tool_result(id, join(errors, "\n"), true); }
+      return tool_result(id, "N1 static guards passed.", false);
+    }
+    return tool_result(id, lower_nc(doc), false);
+  }
+  if (action != "home" && action != "/" && action != "graph" && action != "go" &&
+      action != "ls" && action != "read" && action != "search" && action != "status") {
+    return tool_result(id, "Native n1 does not support '" + action +
+      "'. Use the JavaScript N1 MCP server for compiler, Lean, execution and board mutation actions.", true);
+  }
+  let error = map_get(graph, "error");
+  if (error != "") { return tool_result(id, error, true); }
+  if (argument == "") {
+    if (action == "search") { argument = rpc_string(args, "query"); }
+    else if (action == "go") {
+      argument = rpc_string(args, "target");
+      if (argument == "") { argument = path; }
+      if (argument == "") { argument = "/"; }
+    } else { argument = path; }
+  }
+  if (action == "read" && rpc_string(args, "format") == "raw") {
+    let lines = map_get(map_get(graph, "sources"), argument);
+    if (is_nil(lines)) { return tool_result(id, "Unknown N1 path: " + argument, true); }
+    return tool_result(id, join(lines, "\n"), false);
+  }
+  let lines = vec_new();
+  error = render_command(lines, graph, action, argument);
+  if (error != "") { return tool_result(id, error, true); }
+  return tool_result(id, join(lines, "\n"), false);
+}
+
+fn rpc_message(graph, request) {
+  let method = rpc_string(request, "method");
+  let request_id = json_property(request, "id");
+  let kind = json_kind(request_id);
+  if (rpc_string(request, "jsonrpc") != "2.0" || json_kind(json_property(request, "method")) != "string" ||
+      (kind != "missing" && kind != "null" && kind != "string" && kind != "number")) {
+    return rpc_error("null", -32600, "Invalid Request");
+  }
+  # JSON-RPC notifications, including notifications/initialized, have no ID.
+  if (kind == "missing") { return ""; }
+  let id = "null";
+  if (kind == "string") { id = json_quote(vec_get(request_id, 1)); }
+  if (kind == "number") { id = vec_get(request_id, 1); }
+  let params = json_property(request, "params");
+  if (!is_nil(params) && json_kind(params) != "object") {
+    return rpc_error(id, -32602, "Expected named parameters");
+  }
+  if (method == "initialize") {
+    return rpc_result(id, "{\"protocolVersion\":\"2024-11-05\"," +
+      "\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"n1\",\"version\":\"1.0.0\"}}");
+  }
+  if (method == "ping") { return rpc_result(id, "{}"); }
+  if (method == "tools/list") { return rpc_result(id, tool_definition()); }
+  if (method == "tools/call") {
+    if (rpc_string(params, "name") != "n1") { return tool_result(id, "Unknown tool. Use 'n1'.", true); }
+    let args = json_property(params, "arguments");
+    if (!is_nil(args) && json_kind(args) != "object") {
+      return rpc_error(id, -32602, "Tool arguments must be a JSON object");
+    }
+    return tool_call(graph, id, args);
+  }
+  return rpc_error(id, -32601, "Method not found: " + method);
+}
+
+fn rpc_payload(graph, payload) {
+  let request = json_parse(payload);
+  if (is_nil(request)) { return rpc_error("null", -32700, "Parse error"); }
+  if (json_kind(request) != "array") { return rpc_message(graph, request); }
+  let requests = vec_get(request, 1);
+  if (vec_len(requests) == 0) { return rpc_error("null", -32600, "Invalid Request"); }
+  let replies = vec_new();
+  let i = 0;
+  while (i < vec_len(requests)) {
+    let reply = rpc_message(graph, vec_get(requests, i));
+    if (reply != "") { vec_push(replies, reply); }
+    i = i + 1;
+  }
+  if (vec_len(replies) == 0) { return ""; }
+  return "[" + join(replies, ",") + "]";
+}
+
+# The reader stores offsets into a fixed Universal IO RAM window. No temporary
+# string survives a request, even if the window already holds the next frame.
+fn refill(reader) {
+  if (vec_get(reader, 0) < vec_get(reader, 1)) { return true; }
+  let count = uio_sys_in(0, 16384);
+  vec_set(reader, 0, 0);
+  vec_set(reader, 1, count);
+  return count > 0;
+}
+
+fn take_input(reader, end) {
+  let start = vec_get(reader, 0);
+  let length = end - start;
+  let string = n_str_alloc(length);
+  n_memcpy(string + 16, rt_ram(start, length), length);
+  vec_set(reader, 0, end);
+  return n_str_finish(string);
+}
+
+# Read a line without its LF, or exactly length bytes in body mode.
+# An empty line is distinct from end-of-stream (nil).
+fn read_input(reader, length, limit) {
+  let parts = vec_new();
+  let total = 0;
+  while (length < 0 || total < length) {
+    if (!refill(reader)) {
+      if (length < 0 && total > 0) { break; }
+      return nil;
+    }
+    let start = vec_get(reader, 0);
+    let end = vec_get(reader, 1);
+    let stop = end;
+    if (length < 0) {
+      stop = start;
+      while (stop < end && uio_load8(stop) != 10) { stop = stop + 1; }
+    } else if (stop - start > length - total) { stop = start + length - total; }
+    total = total + stop - start;
+    if (total > limit) { return nil; }
+    if (stop > start) { vec_push(parts, take_input(reader, stop)); }
+    if (length < 0 && stop < end) {
+      vec_set(reader, 0, stop + 1);
+      break;
+    }
+  }
+  return json_join(parts, 0, vec_len(parts));
+}
+
+fn header_name(line, colon, expected) {
+  if (colon != str_len(expected)) { return false; }
+  let i = 0;
+  while (i < colon) {
+    let byte = str_byte_at(line, i);
+    if (byte >= 65 && byte <= 90) { byte = byte + 32; }
+    if (byte != str_byte_at(expected, i)) { return false; }
+    i = i + 1;
+  }
+  return true;
+}
+
+fn read_content_length(reader, line, limit) {
+  let length = -1;
+  let used = 0;
+  while (!is_nil(line)) {
+    used = used + str_len(line) + 1;
+    if (used > 8192) { return -1; }
+    if (line == "\r" || line == "") { return length; }
+    let colon = locate(line, ":", 0);
+    if (colon <= 0) { return -1; }
+    if (header_name(line, colon, "content-length")) {
+      let value = graph_trim(str_slice(line, colon + 1, str_len(line)));
+      if (length >= 0 || value == "" || json_digits_end(value, 0) != str_len(value)) { return -1; }
+      length = 0;
+      let i = 0;
+      while (i < str_len(value)) {
+        length = length * 10 + str_byte_at(value, i) - 48;
+        if (length > limit) { return -1; }
+        i = i + 1;
+      }
+    }
+    line = read_input(reader, -1, 8192 - used);
+  }
+  return -1;
+}
+
+fn send_reply(reply, framed) {
+  if (reply == "") { return 0; }
+  if (framed) {
+    uio_sys_out_str("Content-Length: " + int_to_str(str_len(reply)) + "\r\n\r\n");
+    uio_sys_out_str(reply);
+  } else { print(reply); }
+}
+
+fn serve_frame(graph, reader) {
+  let limit = 8388608;
+  let line = read_input(reader, -1, limit);
+  if (is_nil(line)) { return false; }
+  if (json_space_end(line, 0) == str_len(line)) { return true; }
+  let colon = locate(line, ":", 0);
+  if (header_name(line, colon, "content-length") || header_name(line, colon, "content-type")) {
+    let length = read_content_length(reader, line, limit);
+    if (length < 0) {
+      send_reply(rpc_error("null", -32700, "Invalid Content-Length header"), true);
+      return false;
+    }
+    let payload = read_input(reader, length, limit);
+    if (is_nil(payload)) {
+      send_reply(rpc_error("null", -32700, "Incomplete Content-Length body"), true);
+      return false;
+    }
+    send_reply(rpc_payload(graph, payload), true);
+  } else { send_reply(rpc_payload(graph, line), false); }
+  return true;
+}
+
+fn main() {
+  let args = cli_args();
+  let root = ".";
+  if (vec_len(args) == 3 && vec_get(args, 1) == "--root") { root = vec_get(args, 2); }
+  else if (vec_len(args) != 1) {
+    eprint("Usage: n1-mcp-native [--root <N repository>]");
+    exit_code(2);
+  }
+  let paths = vec_new();
+  let error = discover_graph_files(root, paths);
+  let graph = build_graph(root, paths);
+  if (error != "") { map_set(graph, "error", error); }
+
+  let reader = [0, 0];
+  while (true) {
+    rt_begin_temp_allocations();
+    let more = serve_frame(graph, reader);
+    rt_end_temp_allocations();
+    if (!more) { break; }
+  }
+}

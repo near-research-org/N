@@ -1,0 +1,46 @@
+fn read_stdin() {
+  let chunks = vec_new();
+  let count = uio_sys_in(0, 4096);
+  while (count > 0) {
+    let bytes = vec_new();
+    let i = 0;
+    while (i < count) {
+      vec_push(bytes, str_from_byte(uio_load8(i)));
+      i = i + 1;
+    }
+    vec_push(chunks, join(bytes, ""));
+    count = uio_sys_in(0, 4096);
+  }
+  return join(chunks, "");
+}
+
+fn main() {
+  let args = cli_args();
+  if (vec_len(args) < 2 || vec_len(args) > 3) {
+    eprint("Usage: n1_chalkboard {is-chalkboard|guards|lower-nc|lower-uio} [file|-]");
+    exit_code(2);
+  }
+  let command = vec_get(args, 1);
+  if (command != "is-chalkboard" && command != "guards" && command != "lower-nc" && command != "lower-uio") {
+    eprint("Unknown chalkboard command: " + command);
+    exit_code(2);
+  }
+  let path = "-";
+  if (vec_len(args) == 3) { path = vec_get(args, 2); }
+  let source = "";
+  if (path == "-") { source = read_stdin(); }
+  else {
+    source = read_file(path);
+    if (is_nil(source)) { fail("Cannot read input file: " + path); }
+  }
+  if (command == "is-chalkboard") { print(is_chalkboard(source)); return 0; }
+  let doc = parse_document(source, false);
+  if (map_get(doc, "error") != "") { fail(map_get(doc, "error")); }
+  if (command == "guards") {
+    let errors = static_guards(doc);
+    if (vec_len(errors) > 0) { fail(join(errors, "\n")); }
+  } else if (command == "lower-nc") {
+    let output = lower_nc(doc);
+    if (output != "") { print(output); }
+  } else { print(lower_uio(doc)); }
+}

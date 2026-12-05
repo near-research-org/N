@@ -30,10 +30,10 @@ function requireSuccess(result, label) {
   return result.stdout;
 }
 
-function compile(source, name) {
+function compile(source, name, ...modules) {
   const generated = path.join(scratch, `${name}.c`);
   const binary = path.join(scratch, name);
-  requireSuccess(run(nc, ["compile", source, "-o", generated, "--rt", runtime]), `nc compile ${name}`);
+  requireSuccess(run(nc, ["compile", source, ...modules, "-o", generated, "--rt", runtime]), `nc compile ${name}`);
   console.log(`nc compile ${name}: exit 0`);
   requireSuccess(run("cc", [
     "-Wall", "-Werror", "-Wno-unused-variable", "-Wno-unused-function", "-O2",
@@ -172,7 +172,8 @@ const cases = [
 ];
 
 try {
-  const binary = compile(path.join(root, "plugins/n1/server/n1_chalkboard.n"), "n1-chalkboard");
+  const binary = compile(path.join(root, "plugins/n1/server/n1_chalkboard.n"), "n1-chalkboard",
+    path.join(root, "plugins/n1/server/n1_chalkboard_cli.n"));
   const repoFiles = ["nc/demos/n1_hurwitz_ledger.n", "nc/demos/showcase.n", "nc/ftn/FTN.n"];
   const fixtures = repoFiles.map((file) => [file, path.join(root, file)]);
   for (const [label, source] of cases) {

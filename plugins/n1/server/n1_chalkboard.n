@@ -559,13 +559,15 @@ fn enum_variants(s, line) {
         next = close + 1;
       }
     }
-    if (end == 0 || next != str_len(v)) { fail(line_prefix(line) + "invalid enum variant '" + v + "'"); }
+    if (end == 0 || next != str_len(v)) {
+      return [nil, line_prefix(line) + "invalid enum variant '" + v + "'"];
+    }
     let entry = map_new();
     map_set(entry, "name", name_piece(v, 0, end));
     map_set(entry, "params", params);
     vec_push(result, entry);
   }
-  return result;
+  return [result, ""];
 }
 
 fn struct_fields(s, line) {
@@ -580,11 +582,11 @@ fn struct_fields(s, line) {
     let colon = skip(f, end);
     let ty = skip(f, colon + 1);
     if (end == 0 || !at(f, colon, ":") || ty == str_len(f) || type_end(f, ty) != str_len(f)) {
-      fail(line_prefix(line) + "invalid struct field '" + f + "'");
+      return [nil, line_prefix(line) + "invalid struct field '" + f + "'"];
     }
     vec_push(out, typed_name(name_piece(f, 0, end), rest(f, ty)));
   }
-  return out;
+  return [out, ""];
 }
 
 fn statement_tag(raw, fallback) {
@@ -609,7 +611,10 @@ fn parameter_names(params) {
   return out;
 }
 
-fn append_decl(doc, bucket, entry) { vec_push(map_get(doc, bucket), entry); }
+fn append_decl(doc, bucket, entry) {
+  vec_push(map_get(doc, bucket), entry);
+  return "";
+}
 
 fn parse_signature(raw, end, entry, kind) {
   let p = skip(raw, end);
@@ -679,7 +684,7 @@ fn parse_signature(raw, end, entry, kind) {
 fn parse_declaration(doc, entry) {
   let raw = map_get(entry, "raw");
   let clean = trim(uncomment(raw));
-  if (clean == "") { return 0; }
+  if (clean == "") { return ""; }
   let short = remove_semicolon(clean);
   let kind = first_word(raw);
   let a = skip(raw, str_len(kind));
@@ -759,10 +764,14 @@ fn parse_declaration(doc, entry) {
   if ((kind == "struct" || kind == "enum") && name != "" && at(raw, next, "{") && at(raw, str_len(raw) - 1, "}")) {
     let body = str_slice(raw, next + 1, str_len(raw) - 1);
     if (kind == "struct") {
-      map_set(entry, "fields", struct_fields(body, line));
+      let fields = struct_fields(body, line);
+      if (vec_get(fields, 1) != "") { return vec_get(fields, 1); }
+      map_set(entry, "fields", vec_get(fields, 0));
       return append_decl(doc, "structs", entry);
     }
-    map_set(entry, "variants", enum_variants(body, line));
+    let variants = enum_variants(body, line);
+    if (vec_get(variants, 1) != "") { return vec_get(variants, 1); }
+    map_set(entry, "variants", vec_get(variants, 0));
     return append_decl(doc, "enums", entry);
   }
   if (kind == "region" && name != "" && at(short, next, ":")) {
@@ -826,11 +835,22 @@ fn parse_declaration(doc, entry) {
     map_set(entry, "universe", 0);
     return append_decl(doc, "laws", entry);
   }
-  fail(line_prefix(line) + "unrecognized N1 chalkboard statement:\n  " + raw);
+  return line_prefix(line) + "unrecognized N1 chalkboard statement:\n  " + raw;
 }
 
-fn parse_document(source) {
+fn skip_comments(source, start) {
+  start = skip(source, start);
+  while (at(source, start, "#")) {
+    let nl = find(source, "\n", start);
+    if (nl < 0) { return str_len(source); }
+    start = skip(source, nl + 1);
+  }
+  return start;
+}
+
+fn parse_document(source, strict) {
   let doc = map_new();
+  map_set(doc, "error", "");
   map_set(doc, "kind", "category");
   map_set(doc, "name", "N1Workspace");
   map_set(doc, "stage", 5);
@@ -845,12 +865,8 @@ fn parse_document(source) {
   }
   let body = source;
   let line = 1;
-  let start = skip(source, 0);
-  while (at(source, start, "#")) {
-    let nl = find(source, "\n", start);
-    if (nl < 0) { return doc; }
-    start = skip(source, nl + 1);
-  }
+  let start = skip_comments(source, 0);
+  if (start == str_len(source)) { return doc; }
   let kind = first_word(rest(source, start));
   let a = skip(source, start + str_len(kind));
   let b = name_end(source, a);
@@ -877,7 +893,14 @@ fn parse_document(source) {
     }
     if (at(source, p, "{")) {
       let close = balanced_end(source, p, 123, 125);
-      if (close < 0) { fail("Unclosed '{' in " + kind + " " + name); }
+      if (close < 0) {
+        map_set(doc, "error", "Unclosed '{' in " + kind + " " + name);
+        return doc;
+      }
+      if (strict && skip_comments(source, close + 1) < str_len(source)) {
+        map_set(doc, "error", "Expected one chalkboard declaration block");
+        return doc;
+      }
       map_set(doc, "kind", kind);
       map_set(doc, "name", name);
       map_set(doc, "stage", stage);
@@ -895,7 +918,11 @@ fn parse_document(source) {
   map_set(doc, "raw_statements", entries);
   i = 0;
   while (i < vec_len(entries)) {
-    parse_declaration(doc, vec_get(entries, i));
+    let error = parse_declaration(doc, vec_get(entries, i));
+    if (error != "") {
+      map_set(doc, "error", error);
+      break;
+    }
     i = i + 1;
   }
   return doc;
@@ -2184,50 +2211,4 @@ fn lower_uio(doc) {
   }
   vec_push(out, "fn main() { let rc = _n1_main(); if (rc != 0) { exit_code(rc); } }");
   return join(out, "\n");
-}
-
-fn read_stdin() {
-  let chunks = vec_new();
-  let count = uio_sys_in(0, 4096);
-  while (count > 0) {
-    let bytes = vec_new();
-    let i = 0;
-    while (i < count) {
-      vec_push(bytes, str_from_byte(uio_load8(i)));
-      i = i + 1;
-    }
-    vec_push(chunks, join(bytes, ""));
-    count = uio_sys_in(0, 4096);
-  }
-  return join(chunks, "");
-}
-
-fn main() {
-  let args = cli_args();
-  if (vec_len(args) < 2 || vec_len(args) > 3) {
-    eprint("Usage: n1_chalkboard {is-chalkboard|guards|lower-nc|lower-uio} [file|-]");
-    exit_code(2);
-  }
-  let command = vec_get(args, 1);
-  if (command != "is-chalkboard" && command != "guards" && command != "lower-nc" && command != "lower-uio") {
-    eprint("Unknown chalkboard command: " + command);
-    exit_code(2);
-  }
-  let path = "-";
-  if (vec_len(args) == 3) { path = vec_get(args, 2); }
-  let source = "";
-  if (path == "-") { source = read_stdin(); }
-  else {
-    source = read_file(path);
-    if (is_nil(source)) { fail("Cannot read input file: " + path); }
-  }
-  if (command == "is-chalkboard") { print(is_chalkboard(source)); return 0; }
-  let doc = parse_document(source);
-  if (command == "guards") {
-    let errors = static_guards(doc);
-    if (vec_len(errors) > 0) { fail(join(errors, "\n")); }
-  } else if (command == "lower-nc") {
-    let output = lower_nc(doc);
-    if (output != "") { print(output); }
-  } else { print(lower_uio(doc)); }
 }

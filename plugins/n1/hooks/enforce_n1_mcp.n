@@ -1,13 +1,5 @@
 # Antigravity PreToolUse hook. All payload handling and decisions run in N1.
 
-# Join chunks in a balanced tree because the N runtime copies on concatenation.
-fn join(parts, first, end) {
-  if (end == first) { return ""; }
-  if (end == first + 1) { return vec_get(parts, first); }
-  let middle = (first + end) / 2;
-  return join(parts, first, middle) + join(parts, middle, end);
-}
-
 fn read_stdin() {
   let bytes = vec_new();
   let b = 0;
@@ -24,248 +16,10 @@ fn read_stdin() {
       vec_push(parts, vec_get(bytes, uio_load8(i)));
       i = i + 1;
     }
-    vec_push(chunks, join(parts, 0, count));
+    vec_push(chunks, json_join(parts, 0, count));
     count = uio_sys_in(0, 4096);
   }
-  return join(chunks, 0, vec_len(chunks));
-}
-
-fn at(text, i, literal) {
-  let j = 0;
-  while (j < str_len(literal)) {
-    if (str_byte_at(text, i + j) != str_byte_at(literal, j)) { return false; }
-    j = j + 1;
-  }
-  return true;
-}
-
-fn digit(b) { return b >= 48 && b <= 57; }
-
-fn digits_end(text, i) {
-  while (digit(str_byte_at(text, i))) { i = i + 1; }
-  return i;
-}
-
-fn json_space_end(text, i) {
-  let b = str_byte_at(text, i);
-  while (b == 32 || b == 9 || b == 10 || b == 13) {
-    i = i + 1;
-    b = str_byte_at(text, i);
-  }
-  return i;
-}
-
-fn hex4(text, i) {
-  let code = 0;
-  let end = i + 4;
-  while (i < end) {
-    let b = str_byte_at(text, i);
-    if (digit(b)) { code = code * 16 + b - 48; }
-    else if (b >= 65 && b <= 70) { code = code * 16 + b - 55; }
-    else if (b >= 97 && b <= 102) { code = code * 16 + b - 87; }
-    else { return -1; }
-    i = i + 1;
-  }
-  return code;
-}
-
-fn utf8(code) {
-  if (code < 128) { return str_from_byte(code); }
-  if (code < 2048) {
-    return str_from_byte(192 + code / 64) + str_from_byte(128 + code % 64);
-  }
-  let tail = str_from_byte(128 + (code / 64) % 64) + str_from_byte(128 + code % 64);
-  if (code < 65536) { return str_from_byte(224 + code / 4096) + tail; }
-  return str_from_byte(240 + code / 262144) + str_from_byte(128 + (code / 4096) % 64) + tail;
-}
-
-# Consume one UTF-8 sequence, replacing malformed input as a UTF-8 stdin read
-# would. The result is [end offset, replacement needed].
-fn utf8_sequence(text, i, lead) {
-  let width = 2;
-  if (lead >= 224) { width = 3; }
-  if (lead >= 240) { width = 4; }
-  if (lead < 194 || lead > 244) { return [i + 1, true]; }
-  let second = str_byte_at(text, i + 1);
-  if ((lead == 224 && second < 160) || (lead == 237 && second >= 160) ||
-      (lead == 240 && second < 144) || (lead == 244 && second >= 144)) {
-    return [i + 1, true];
-  }
-  let j = i + 1;
-  while (j < i + width) {
-    let b = str_byte_at(text, j);
-    if (b < 128 || b > 191) { return [j, true]; }
-    j = j + 1;
-  }
-  return [j, false];
-}
-
-# Return [decoded text, end offset], or nil for invalid JSON strings.
-fn json_string(text, i) {
-  if (str_byte_at(text, i) != 34) { return nil; }
-  i = i + 1;
-  let start = i;
-  let parts = vec_new();
-  while (i < str_len(text)) {
-    let b = str_byte_at(text, i);
-    if (b == 34) {
-      vec_push(parts, str_slice(text, start, i));
-      return [join(parts, 0, vec_len(parts)), i + 1];
-    }
-    if (b < 32) { return nil; }
-    if (b >= 128) {
-      let seq = utf8_sequence(text, i, b);
-      if (vec_get(seq, 1)) {
-        vec_push(parts, str_slice(text, start, i));
-        vec_push(parts, "�");
-        start = vec_get(seq, 0);
-      }
-      i = vec_get(seq, 0);
-      continue;
-    }
-    if (b == 92) {
-      vec_push(parts, str_slice(text, start, i));
-      let escape = str_byte_at(text, i + 1);
-      i = i + 2;
-      if (escape == 34 || escape == 47 || escape == 92) { b = escape; }
-      else if (escape == 98) { b = 8; }
-      else if (escape == 102) { b = 12; }
-      else if (escape == 110) { b = 10; }
-      else if (escape == 114) { b = 13; }
-      else if (escape == 116) { b = 9; }
-      else if (escape == 117) {
-        let code = hex4(text, i);
-        if (code < 0) { return nil; }
-        i = i + 4;
-        if (code >= 55296 && code <= 56319 && at(text, i, "\\u")) {
-          let low = hex4(text, i + 2);
-          if (low >= 56320 && low <= 57343) {
-            code = 65536 + (code - 55296) * 1024 + low - 56320;
-            i = i + 6;
-          }
-        }
-        # Keep lone UTF-16 surrogates until output quoting can escape them.
-        vec_push(parts, utf8(code));
-        start = i;
-        continue;
-      } else { return nil; }
-      vec_push(parts, str_from_byte(b));
-      start = i;
-    } else { i = i + 1; }
-  }
-  return nil;
-}
-
-fn json_number_end(text, i) {
-  if (str_byte_at(text, i) == 45) { i = i + 1; }
-  let b = str_byte_at(text, i);
-  if (!digit(b)) { return -1; }
-  if (b == 48) { i = i + 1; }
-  else { i = digits_end(text, i); }
-  if (str_byte_at(text, i) == 46) {
-    if (!digit(str_byte_at(text, i + 1))) { return -1; }
-    i = digits_end(text, i + 1);
-  }
-  b = str_byte_at(text, i);
-  if (b == 69 || b == 101) {
-    i = i + 1;
-    b = str_byte_at(text, i);
-    if (b == 43 || b == 45) { i = i + 1; }
-    if (!digit(str_byte_at(text, i))) { return -1; }
-    i = digits_end(text, i);
-  }
-  return i;
-}
-
-fn json_scalar(text, i, b) {
-  if (b == 34) {
-    let result = json_string(text, i);
-    if (is_nil(result)) { return nil; }
-    return [["string", vec_get(result, 0)], vec_get(result, 1)];
-  }
-  if (at(text, i, "true")) { return [["boolean", "true"], i + 4]; }
-  if (at(text, i, "false")) { return [["boolean", "false"], i + 5]; }
-  if (at(text, i, "null")) { return [["null", ""], i + 4]; }
-  let end = json_number_end(text, i);
-  if (end < 0) { return nil; }
-  return [["number", str_slice(text, i, end)], end];
-}
-
-# Parse one full JSON value. Explicit frames keep nesting off the call stack.
-# Each frame holds its tagged container, closing byte, and pending object key.
-fn parse_json(text) {
-  let stack = vec_new();
-  let i = json_space_end(text, 0);
-  while (true) {
-    let depth = vec_len(stack);
-    if (depth > 0) {
-      let frame = vec_get(stack, depth - 1);
-      if (vec_get(frame, 1) == 125) {
-        let key = json_string(text, i);
-        if (is_nil(key)) { return nil; }
-        vec_set(frame, 2, vec_get(key, 0));
-        i = json_space_end(text, vec_get(key, 1));
-        if (str_byte_at(text, i) != 58) { return nil; }
-        i = json_space_end(text, i + 1);
-      }
-    }
-
-    let b = str_byte_at(text, i);
-    let value = nil;
-    if (b == 123 || b == 91) {
-      let close = 93;
-      value = ["array", vec_new()];
-      if (b == 123) {
-        close = 125;
-        value = ["object", map_new()];
-      }
-      i = json_space_end(text, i + 1);
-      if (str_byte_at(text, i) != close) {
-        vec_push(stack, [value, close, nil]);
-        continue;
-      }
-      i = i + 1;
-    } else {
-      let scalar = json_scalar(text, i, b);
-      if (is_nil(scalar)) { return nil; }
-      value = vec_get(scalar, 0);
-      i = vec_get(scalar, 1);
-    }
-
-    # A finished child can close any number of enclosing containers.
-    while (true) {
-      i = json_space_end(text, i);
-      depth = vec_len(stack);
-      if (depth == 0) {
-        if (i == str_len(text)) { return value; }
-        return nil;
-      }
-      let frame = vec_get(stack, depth - 1);
-      let container = vec_get(frame, 0);
-      let close = vec_get(frame, 1);
-      if (close == 125) { map_set(vec_get(container, 1), vec_get(frame, 2), value); }
-      else { vec_push(vec_get(container, 1), value); }
-      b = str_byte_at(text, i);
-      if (b == 44) {
-        i = json_space_end(text, i + 1);
-        break;
-      }
-      if (b != close) { return nil; }
-      vec_pop(stack);
-      value = container;
-      i = i + 1;
-    }
-  }
-}
-
-fn json_kind(value) {
-  if (is_nil(value)) { return "missing"; }
-  return vec_get(value, 0);
-}
-
-fn property(value, key) {
-  if (json_kind(value) != "object") { return nil; }
-  return map_get(vec_get(value, 1), key);
+  return json_join(chunks, 0, vec_len(chunks));
 }
 
 fn json_truthy(value) {
@@ -308,54 +62,13 @@ fn string_value(value) {
   if (!json_truthy(value)) { return ""; }
   let parts = vec_new();
   append_string_parts(parts, value);
-  return join(parts, 0, vec_len(parts));
+  return json_join(parts, 0, vec_len(parts));
 }
 
 fn string_arg(args, primary, fallback) {
-  let value = property(args, primary);
-  if (!json_truthy(value)) { value = property(args, fallback); }
+  let value = json_property(args, primary);
+  if (!json_truthy(value)) { value = json_property(args, fallback); }
   return string_value(value);
-}
-
-fn hex_digit(n) { return str_slice("0123456789abcdef", n, n + 1); }
-
-fn unicode_escape(code) {
-  return "\\u" + hex_digit(code / 4096) + hex_digit((code / 256) % 16) +
-    hex_digit((code / 16) % 16) + hex_digit(code % 16);
-}
-
-fn json_quote(text) {
-  let parts = vec_new();
-  vec_push(parts, "\"");
-  let start = 0;
-  let i = 0;
-  while (i < str_len(text)) {
-    let b = str_byte_at(text, i);
-    let quoted = "";
-    let width = 1;
-    if (b == 34) { quoted = "\\\""; }
-    else if (b == 92) { quoted = "\\\\"; }
-    else if (b == 8) { quoted = "\\b"; }
-    else if (b == 9) { quoted = "\\t"; }
-    else if (b == 10) { quoted = "\\n"; }
-    else if (b == 12) { quoted = "\\f"; }
-    else if (b == 13) { quoted = "\\r"; }
-    else if (b < 32) { quoted = unicode_escape(b); }
-    else if (b == 237 && str_byte_at(text, i + 1) >= 160) {
-      let code = 53248 + (str_byte_at(text, i + 1) - 128) * 64 + str_byte_at(text, i + 2) - 128;
-      quoted = unicode_escape(code);
-      width = 3;
-    }
-    if (quoted != "") {
-      vec_push(parts, str_slice(text, start, i));
-      vec_push(parts, quoted);
-      start = i + width;
-    }
-    i = i + width;
-  }
-  vec_push(parts, str_slice(text, start, i));
-  vec_push(parts, "\"");
-  return join(parts, 0, vec_len(parts));
 }
 
 # ECMAScript whitespace used by the command patterns and path trimming.
@@ -418,7 +131,7 @@ fn tool_is(name, expected) {
 }
 
 fn ascii_word(b) {
-  return digit(b) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
+  return json_digit(b) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
 }
 
 fn shell_separator(b) { return b == 59 || b == 38 || b == 124; }
@@ -439,7 +152,7 @@ fn cli_word_end(cmd, i) {
 
 fn has_path_suffix(cmd, start, end, suffix) {
   let i = end - str_len(suffix);
-  return i >= start && (i == start || str_byte_at(cmd, i - 1) == 47) && at(cmd, i, suffix);
+  return i >= start && (i == start || str_byte_at(cmd, i - 1) == 47) && json_at(cmd, i, suffix);
 }
 
 fn bare_script(word) {
@@ -469,7 +182,7 @@ fn compiler_cli(cmd) {
             has_path_suffix(cmd, i, end, "nc/stage0_boot.py") ||
             has_path_suffix(cmd, i, end, "n_hv")) { return true; }
         let stage = end;
-        while (stage > i && digit(str_byte_at(cmd, stage - 1))) { stage = stage - 1; }
+        while (stage > i && json_digit(str_byte_at(cmd, stage - 1))) { stage = stage - 1; }
         if (stage < end && has_path_suffix(cmd, i, stage, "nc/bin/nc_stage")) { return true; }
 
         let python = at_start && (word == "python" || word == "python3");
@@ -530,7 +243,7 @@ fn redirect_suffixes(cmd) {
 }
 
 fn name_end(cmd, i, name) {
-  if (at(cmd, i, name)) { return i + str_len(name); }
+  if (json_at(cmd, i, name)) { return i + str_len(name); }
   return i;
 }
 
@@ -597,9 +310,9 @@ fn shell_edit(cmd) {
 }
 
 fn main() {
-  let call = property(parse_json(read_stdin()), "toolCall");
-  let name = string_value(property(call, "name"));
-  let args = property(call, "args");
+  let call = json_property(json_parse(read_stdin()), "toolCall");
+  let name = string_value(json_property(call, "name"));
+  let args = json_property(call, "args");
   let file_tool = "";
   if (tool_is(name, "edit_file")) { file_tool = "edit_file"; }
   else if (tool_is(name, "write_file")) { file_tool = "write_file"; }

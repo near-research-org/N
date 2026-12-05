@@ -1312,13 +1312,50 @@ fn __alloc(bytes) {
   if (__i_lt(size, bytes) || __i_lt(bytes, 0)) { exit_code(70); }
   if (__i_eq(cur, 0) || __i_lt(__i_sub(end, cur), size)) {
     let chunk = 1048576;
-    if (__i_lt(chunk, size)) { chunk = size; }
+    let scope = __ld64(__i_add(g, 32));
+    let header = 0;
+    if (rt_i_ne(scope, 0)) { header = 16; }
+    let needed = __i_add(size, header);
+    if (__i_lt(needed, size)) { exit_code(70); }
+    if (__i_lt(chunk, needed)) { chunk = needed; }
     cur = __svc(197, 0, chunk, 3, 4098, -1, 0);
     if (__i_lt(cur, 0)) { exit_code(70); }
     __st64(__i_add(g, 8), __i_add(cur, chunk));
+    if (rt_i_ne(scope, 0)) {
+      __st64(cur, scope);
+      __st64(__i_add(cur, 8), chunk);
+      __st64(__i_add(g, 32), cur);
+      cur = __i_add(cur, header);
+    }
   }
   __st64(g, __i_add(cur, size));
   return cur;
+}
+
+# A non-nesting allocation scope for request-local values. A value allocated in
+# the scope must be consumed before the scope ends.
+fn rt_begin_temp_allocations() {
+  let g = __globals();
+  if (rt_i_ne(__ld64(__i_add(g, 32)), 0)) { exit_code(70); }
+  __st64(__i_add(g, 40), __ld64(g));
+  __st64(__i_add(g, 48), __ld64(__i_add(g, 8)));
+  __st64(__i_add(g, 32), 1);
+  __st64(g, 0);
+  __st64(__i_add(g, 8), 0);
+}
+
+fn rt_end_temp_allocations() {
+  let g = __globals();
+  let chunk = __ld64(__i_add(g, 32));
+  if (__i_eq(chunk, 0)) { exit_code(70); }
+  while (__i_lt(1, chunk)) {
+    let next = __ld64(chunk);
+    __svc(73, chunk, __ld64(__i_add(chunk, 8)), 0, 0, 0, 0);
+    chunk = next;
+  }
+  __st64(g, __ld64(__i_add(g, 40)));
+  __st64(__i_add(g, 8), __ld64(__i_add(g, 48)));
+  __st64(__i_add(g, 32), 0);
 }
 
 fn rt_ram(addr, size) {

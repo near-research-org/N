@@ -546,7 +546,7 @@
         pname = "n1-mcp";
         version = "1.0.0";
         src = nPluginSrc pkgs;
-        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils makeWrapper ];
+        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils gzip makeWrapper ];
         dontConfigure = true;
         buildPhase = ''
           runHook preBuild
@@ -554,9 +554,15 @@
           bash ./nc/bootstrap.sh
           cmp -s nc/build/stage1.c nc/build/stage2.c
           cmp -s nc/build/stage2.c nc/build/stage3.c
-          nc/bin/nc compile plugins/n1/hooks/enforce_n1_mcp.n -o nc/build/n1-hook.c --rt n_rt.h
-          "''${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I nc/runtime \
-            nc/build/n1-hook.c -o nc/bin/enforce-n1-mcp -lm
+          if [[ $(uname -sm) == 'Darwin arm64' ]]; then
+            gzip -dc nc/seed/nc-arm64.gz > nc/bin/nc-arm64
+            chmod +x nc/bin/nc-arm64
+            nc/compile-arm64 plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/bin/enforce-n1-mcp
+          else
+            nc/bin/nc compile plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/build/n1-hook.c --rt n_rt.h
+            "''${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I nc/runtime \
+              nc/build/n1-hook.c -o nc/bin/enforce-n1-mcp -lm
+          fi
           runHook postBuild
         '';
         installPhase = ''
