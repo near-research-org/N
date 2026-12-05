@@ -1,0 +1,154 @@
+# ============================================================================
+# `𝒩`-Theory Chaos Syntax: 4D `HQ` Mandelbrot, Logistic Map & Feigenbaum RG
+# (`nc/demos/n_theory_mandelbrot_chaos_syntax.n`)
+#
+# Uses `nc/lib/n_theory.n` (strict 4D `HQ` only, ZERO bare `R`/`C` vars) +
+# custom cursive `𝒩` chaos operators built on the 5 generators
+# `{𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑}`, ZERO axioms, ZERO Lean runs.
+#
+# Connects Veritasium's chaos trio (Logistic Map, Mandelbrot Set, Feigenbaum RG)
+# directly to `𝒩`-theory in strict 4D `HQ`:
+#   1. EXACT LOGISTIC <-> MANDELBROT CONJUGACY IN FULL 4D `HQ`:
+#      At the period-doubling bifurcation threshold `r = 3` (`c = -3/4`),
+#      `mandel_step(3/2 - 3*x, -3/4) == 3/2 - 3*logistic_step(3, x)` for ALL `x : HQ`!
+#   2. EXACT PERIOD-2 BIFURCATION (`c = -1`):
+#      `mandel_rg2(0, -1) == 0` while `mandel_step(0, -1) != 0` (`probe_tear`)!
+#   3. HURWITZ QUATERNION ESCAPE ORBIT (`c = omega_hq`):
+#      `||q_1||^2 = 1`, `||q_2||^2 = 1`, `||q_3||^2 = 1`, `||q_4||^2 = 4` (on the
+#      escape circle!), and `||q_5||^2 = 13 > 4` (escapes into `𝒩⁻` at step 5!).
+#   4. CUSTOM `𝒩` CHAOS SYNTAX (built purely from `{𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑}`):
+#      `𝒩Chaos.{u}` (polarized dynamical system: Bounded `𝒩⁺` vs Escaping `𝒩⁻`),
+#      `𝒩Attractor.{u}`, `𝒩Escape.{u}`, `𝒩Bifurcate.{u}` (RG period-doubling
+#      diagonal `X -> 𝒩⊗(X, X)`), and `𝒩Escape_is_dual_Attractor.{u}`!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+use "nc/lib/n_theory.n"
+
+# --- Custom 4D HQ Chaos Primitives ---
+def mandel_step(q, c)   = q * q + c
+def mandel_rg2(q, c)    = mandel_step(mandel_step(q, c), c)
+def logistic_step(r, x) = r * x * (quat(1, 0, 0, 0) - x)
+
+# --- STAGE 5 (STRICT 4D HQ): Logistic-Mandelbrot Conjugacy, Period-2 & Hurwitz Escape ---
+space 𝒩_Mandelbrot_Chaos_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var x  : HQ
+  var d  : HQ
+  var dc : HQ
+
+  let z0 = quat(0, 0, 0, 0)
+
+  # 1. Exact Logistic <-> Mandelbrot conjugacy at period-doubling birth `r = 3, c = -3/4`
+  #    IDENTICALLY FOR ALL 4D QUATERNIONS `x : HQ`!
+  let r3         = quat(3, 0, 0, 0)
+  let three_half = quat(3/2, 0, 0, 0)
+  let c_bif      = quat(-3/4, 0, 0, 0)
+  let q_conj     = three_half - 3 * x
+  claim hq_logistic_mandelbrot_conjugacy_r3 :
+    mandel_step(q_conj, c_bif) == three_half - 3 * logistic_step(r3, x)
+
+  # 2. Exact Period-2 Bifurcation Orbit at `c = -1` (fixed under Feigenbaum RG `f ∘ f`!):
+  let c_p2 = quat(-1, 0, 0, 0)
+  let p2_1 = mandel_step(z0, c_p2)
+  let p2_2 = mandel_rg2(z0, c_p2)
+  claim hq_mandel_period2_rg_fixed :
+    p2_2 == z0
+  probe_tear hq_mandel_period2_not_period1 :
+    p2_1 == z0
+
+  # 3. 4D Hurwitz Quaternion Orbit at `c = omega_hq = (-1 + i + j + k)/2`:
+  #    Hugs unit sphere for 3 steps, hits the escape circle `||q_4||^2 == 4`,
+  #    then escapes into `𝒩⁻` at step 5 with `||q_5||^2 == 13`!
+  let h1 = mandel_step(z0, omega_hq)
+  let h2 = mandel_step(h1, omega_hq)
+  let h3 = mandel_step(h2, omega_hq)
+  let h4 = mandel_step(h3, omega_hq)
+  let h5 = mandel_step(h4, omega_hq)
+  claim hq_omega_orbit_step1_unit : norm_sq(h1) == 1
+  claim hq_omega_orbit_step2_unit : norm_sq(h2) == 1
+  claim hq_omega_orbit_step3_unit : norm_sq(h3) == 1
+  claim hq_omega_orbit_step4_rim  : norm_sq(h4) == 4
+  claim hq_omega_orbit_step5_esc  : norm_sq(h5) == 13
+
+  # 4. Exact Escape Barrier SOS (`re(q) = 2 + ||d||^2 >= 2` strictly grows by `>= 2`!):
+  let q_out = quat(2 + norm_sq(d), 0, 0, 0)
+  let c_pos = quat(norm_sq(dc), 0, 0, 0)
+  claim hq_mandel_escape_growth_sos :
+    re(mandel_step(q_out, c_pos)) - re(q_out) >= 2
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Custom `𝒩` Chaos Categorization Syntax ---
+theory 𝒩_Chaos_Syntax (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect hq_conj   from 𝒩_Mandelbrot_Chaos_HQ.hq_logistic_mandelbrot_conjugacy_r3
+  reflect hq_p2     from 𝒩_Mandelbrot_Chaos_HQ.hq_mandel_period2_rg_fixed
+  reflect hq_esc    from 𝒩_Mandelbrot_Chaos_HQ.hq_mandel_escape_growth_sos
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+
+  # Core 5-generator `𝒩`-algebra:
+  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
+      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
+
+  let 𝒩⊥.{u} : 𝒩.{u} -> 𝒩.{u} =
+    lam(X) => dpair(𝒩⁻.{u}(X), dpair(𝒩⁺.{u}(X), lam(r, p) => 𝒩⚡.{u}(X, p, r)));
+  let 𝒩⊗.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
+    dpair(Pair(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
+      dpair(Sum(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+        lam(p, s) => sum_ind(lam(_) => Empty, s,
+          lam(nx) => 𝒩⚡.{u}(X, fst(p), nx),
+          lam(ny) => 𝒩⚡.{u}(Y, snd(p), ny))));
+  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
+    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+
+  # ==========================================================================
+  # CUSTOM CHAOS SYNTAX BUILT PURELY ON THE 5 GENERATORS:
+  #   - `𝒩Chaos.{u}`     : Polarized Mandelbrot/Dynamical space (Bounded | Escaping)
+  #   - `𝒩Attractor.{u}` : Witness that orbit stays bounded (`𝒩⁺`)
+  #   - `𝒩Escape.{u}`    : Witness that orbit escapes to infinity (`𝒩⁻`)
+  #   - `𝒩Bifurcate.{u}` : Period-doubling diagonal morphism `X -> 𝒩⊗(X, X)`!
+  # ==========================================================================
+  let 𝒩Chaos.{u}     : U(u + 1) = 𝒩.{u};
+  let 𝒩Attractor.{u} : 𝒩Chaos.{u} -> U(u) = lam(M) => 𝒩⁺.{u}(M);
+  let 𝒩Escape.{u}    : 𝒩Chaos.{u} -> U(u) = lam(M) => 𝒩⁻.{u}(M);
+
+  # Period-doubling bifurcation operator `𝒩Bifurcate.{u} : 𝒩→(M, 𝒩⊗(M, M))`:
+  thm 𝒩Bifurcate.{u} :
+    Pi(M : 𝒩Chaos.{u}) => 𝒩→.{u}(M, 𝒩⊗.{u}(M, M)) =
+    lam(M) =>
+      dpair(lam(p) => dpair(p, p),
+        dpair(lam(s) => sum_ind(lam(_) => 𝒩⁻.{u}(M), s, lam(e1) => e1, lam(e2) => e2),
+          lam(p, s) => sum_ind(
+            lam(r) => Eq(Empty,
+              sum_ind(lam(_) => Empty, r, lam(e1) => 𝒩⚡.{u}(M, p, e1), lam(e2) => 𝒩⚡.{u}(M, p, e2)),
+              𝒩⚡.{u}(M, p, sum_ind(lam(_) => 𝒩⁻.{u}(M), r, lam(e1) => e1, lam(e2) => e2))),
+            s,
+            lam(_) => refl,
+            lam(_) => refl)));
+
+  # Escape is exact `𝒩⊥` mirror of Attractor (`𝒩Escape(M) == 𝒩Attractor(𝒩⊥(M))`):
+  thm 𝒩Escape_is_dual_Attractor.{u} :
+    Pi(M : 𝒩Chaos.{u}) => Eq(U(u), 𝒩Escape.{u}(M), 𝒩Attractor.{u}(𝒩⊥.{u}(M))) =
+    lam(M) => refl;
+
+  # Grounded Stage-6 Mandelbrot/Logistic/Hurwitz Chaos Witness lifted to `u = 1`:
+  let Period2Prop : U(0) = cad_prop("𝒩_Mandelbrot_Chaos_HQ.hq_mandel_period2_rg_fixed");
+  let EscapeProp  : U(0) = cad_prop("𝒩_Mandelbrot_Chaos_HQ.hq_mandel_escape_growth_sos");
+  let 𝒩Mandel_P2  : 𝒩Chaos.{0} = dpair(Period2Prop, dpair(Not.{0}(Period2Prop), lam(p, np) => np(p)));
+
+  thm 𝒩_chaos_syntax_grounded :
+    Pair(𝒩Attractor.{0}(𝒩Mandel_P2),
+    Pair(EscapeProp, 𝒩Chaos.{1})) =
+    dpair(cad_wit("𝒩_Mandelbrot_Chaos_HQ.hq_mandel_period2_rg_fixed"),
+      dpair(cad_wit("𝒩_Mandelbrot_Chaos_HQ.hq_mandel_escape_growth_sos"),
+            𝒩↑.{0}(𝒩Mandel_P2)));
+
+  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_lob 𝒩_lob_blocked from 𝒩_Chaos_Syntax.𝒩_chaos_syntax_grounded;
+}
