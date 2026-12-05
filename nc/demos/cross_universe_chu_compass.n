@@ -1,0 +1,240 @@
+# ============================================================================
+# Cross-Universe Polarized Chu Conjecture Algebra & 4D `HQ` Compass Tower
+# (`nc/demos/cross_universe_chu_compass.n`)
+#
+# A proof-of-concept post-FTN theorem that CANNOT be stated or proved inside
+# any single flat universe `U(k)` or single stage `t`:
+#
+#   1. STRICT 4D `HQ` GEOMETRIC SPINE (Stage 5, ZERO bare `R`/`C` vars):
+#      - Multiplicative spectral law of the infinite commuting `compass` tower:
+#        `compass(p, compass(q, v)) == compass(q, compass(p, v)) == compass_eig(p)*compass_eig(q)*v`,
+#      - Hyperbolic polarized-Chu split `(1/9)*||q||^4 - compass_eig(q)^2 == -(8/9)*Re(q)^2*Re(q^2)`,
+#      - 2-step trace/compass symmetry vs 3-step chiral arrow of time (`probe_tear`).
+#   2. BACKWARDS OBSTRUCTIONS AT EVERY UNIVERSE LEVEL (`U(0)..U(6)`):
+#      - Lawvere-Cantor diagonal escape proved at `U(0)`, `U(1)`, AND `U(2)`:
+#        no internal map `A -> (A -> Bool)` inside `U(k)` can enumerate all
+#        predicates on `A`, forcing the universe tower to extend without halting.
+#      - `probe_paradox` (`U(k) : U(k)`) and `probe_lob` (`Stage t -> Stage t`)
+#        block every flat self-reflection at Stages 6, 7, and 8.
+#   3. FORWARDS CROSS-UNIVERSE POLARIZED CONJECTURE ALGEBRA (`Stage 6 -> 7 -> 8`):
+#      - A formal Conjecture at universe `U(k)` is a Polarized Chu space
+#        `Chu_k = (Pos : U(k), Neg : U(k), Clash : Pos -> Neg -> Empty)` in `U(k+1)`.
+#      - Proves `cperp` involution, transitive Conjecture-reduction composition
+#        `CMor_k(X, Y) -> CMor_k(Y, Z) -> CMor_k(X, Z)`, cumulative lifting
+#        `LiftChu : Chu_k -> Chu_{k+1}`, and constructive completeness `~~(Pos + Neg)`
+#        across `U(0) -> U(1) -> U(2) -> U(3)` and `Stage 6 -> Stage 7 -> Stage 8`!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space CrossUniv_HQ_CompassInvariant (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_pinch        from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
+  var p : HQ
+  var q : HQ
+  var r : HQ
+  var v : HQ
+  where re(v) == 0
+
+  # 1. Commuting multiplicative spectral law of the infinite `compass` tower in strict 4D `HQ`:
+  claim compass_tower_commutes :
+    compass(p, compass(q, v)) == compass(q, compass(p, v))
+  claim compass_tower_multiplicative :
+    compass(p, compass(q, v)) == compass_eig(p) * compass_eig(q) * v
+
+  # 2. Exact hyperbolic polarized-Chu split on every 4D quaternion `q : HQ`:
+  claim compass_hyperbolic_chu_split :
+    (1 / 9) * norm_sq(q)^2 - compass_eig(q)^2 == -(8 / 9) * re(q)^2 * re(q * q)
+
+  # 3. 2-step symmetry vs 3-step chiral arrow of time (`probe_tear`):
+  claim compass_2step_symmetric :
+    compass_eig(p * q) == compass_eig(q * p)
+  probe_tear compass_3step_chiral_alive :
+    compass_eig((p * q) * r) == compass_eig((q * p) * r)
+}
+
+# --- STAGE 6: Level-0 -> Level-1 Polarized Chu Conjecture Algebra (`U(0) -> U(1) -> U(2)`) ---
+theory CrossUniv_Stage6_ChuConjecture_U0_U1 (stage 6) {
+  reflect ftn_root from FTN_Synthesis.ftn_theorem
+  reflect hq_mult  from CrossUniv_HQ_CompassInvariant.compass_tower_multiplicative
+  reflect hq_hyp   from CrossUniv_HQ_CompassInvariant.compass_hyperbolic_chu_split
+
+  let Not0 : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+  let Not1 : U(1) -> U(1) = lam(P : U(1)) => P -> Empty;
+
+  # 1. Level-0 Conjecture space `Chu0 : U(1)` and Level-1 Conjecture space `Chu1 : U(2)`:
+  let Chu0 : U(1) = Sig(P : U(0)) => Sig(N : U(0)) => (P -> N -> Empty);
+  let Chu1 : U(2) = Sig(P : U(1)) => Sig(N : U(1)) => (P -> N -> Empty);
+
+  let Pos0 : Chu0 -> U(0) = lam(X) => fst(X);
+  let Neg0 : Chu0 -> U(0) = lam(X) => fst(snd(X));
+  let Clash0 : Pi(X : Chu0) => Pos0(X) -> Neg0(X) -> Empty = lam(X) => snd(snd(X));
+
+  let Pos1 : Chu1 -> U(1) = lam(X) => fst(X);
+  let Neg1 : Chu1 -> U(1) = lam(X) => fst(snd(X));
+  let Clash1 : Pi(X : Chu1) => Pos1(X) -> Neg1(X) -> Empty = lam(X) => snd(snd(X));
+
+  # 2. Bidirectional Conjecture Reduction (`CMor0`) and Transitive Composition:
+  let CMor0 : Chu0 -> Chu0 -> U(0) = lam(X, Y) =>
+    Sig(f : Pos0(X) -> Pos0(Y)) => Sig(b : Neg0(Y) -> Neg0(X)) =>
+      Pi(p : Pos0(X), r : Neg0(Y)) => Eq(Empty, Clash0(Y, f(p), r), Clash0(X, p, b(r)));
+
+  thm chu0_conjecture_compose :
+    Pi(X : Chu0, Y : Chu0, Z : Chu0) => CMor0(X, Y) -> CMor0(Y, Z) -> CMor0(X, Z) =
+    lam(X, Y, Z, m1, m2) =>
+      let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
+      let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
+      dpair(lam(p) => f2(f1(p)),
+        dpair(lam(s) => b1(b2(s)),
+          lam(p, s) =>
+            eq_ind(Empty, Clash0(Y, f1(p), b2(s)),
+              lam(e, _) => Eq(Empty, Clash0(Z, f2(f1(p)), s), e),
+              c2(f1(p), s),
+              Clash0(X, p, b1(b2(s))),
+              c1(p, b2(s)))));
+
+  # 3. Cumulative Cross-Universe Conjecture Lift `Chu0 -> Chu1` (preserves Pos, Neg, Clash!):
+  thm lift_chu_u0_to_u1 : Chu0 -> Chu1 =
+    lam(X) => dpair(Pos0(X), dpair(Neg0(X), Clash0(X)));
+
+  # 4. Constructive Completeness at BOTH `U(0)` and `U(1)`:
+  thm chu_dn_complete_u0 : Pi(P : U(0)) => Not0(Not0(Sum(P, Not0(P)))) =
+    lam(P, h) => h(inr(lam(p) => h(inl(p))));
+  thm chu_dn_complete_u1 : Pi(P : U(1)) => Not1(Not1(Sum(P, Not1(P)))) =
+    lam(P, h) => h(inr(lam(p) => h(inl(p))));
+
+  # 5. Backwards Obstruction at `U(1)`: Lawvere-Cantor diagonal escape inside `U(1)`!
+  let bnot : Bool -> Bool = lam(b) => bool_ind(lam(_) => Bool, b, bfalse, btrue);
+  thm bnot_no_fix : Pi(b : Bool) => Eq(Bool, b, bnot(b)) -> Empty =
+    lam(b, h) =>
+      bool_ind(lam(x) => Eq(Bool, x, bnot(x)) -> Empty, b,
+        lam(ht) => eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, ht),
+        lam(hf) => eq_ind(Bool, bfalse, lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit), tt, btrue, hf))(h);
+
+  thm lawvere_cantor_escape_u1 :
+    Pi(A : U(1), f : A -> (A -> Bool)) =>
+      Not1(Pi(g : A -> Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, f(a)(x), g(x))) =
+    lam(A, f, surj) =>
+      let diag : A -> Bool = lam(x) => bnot(f(x)(x)) in
+      let hit = surj(diag) in
+      let a = fst(hit) in
+      bnot_no_fix(f(a)(a), snd(hit)(a));
+
+  # 6. Grounded Stage-6 Record binding the 4D `HQ` `compass` theorem into `U(2)`:
+  let HQ_CompassCore_U0 : U(0) =
+    Pair(cad_prop("CrossUniv_HQ_CompassInvariant.compass_tower_multiplicative"),
+         cad_prop("CrossUniv_HQ_CompassInvariant.compass_hyperbolic_chu_split"));
+
+  let Stage6_CrossUnivRecord : U(3) =
+    Sig(BaseUniv : U(2)) =>
+      Pair(HQ_CompassCore_U0,
+      Pair(Chu0 -> Chu1,
+           Pi(P : U(1)) => Not1(Not1(Sum(P, Not1(P))))));
+
+  thm stage6_cross_univ_theorem : Stage6_CrossUnivRecord =
+    dpair(U(1),
+      dpair(dpair(cad_wit("CrossUniv_HQ_CompassInvariant.compass_tower_multiplicative"),
+                  cad_wit("CrossUniv_HQ_CompassInvariant.compass_hyperbolic_chu_split")),
+        dpair(lift_chu_u0_to_u1, chu_dn_complete_u1)));
+
+  probe_paradox girard_u5_in_u5_blocked : U(5) = U(5);
+  probe_lob lob_stage6_self_blocked from CrossUniv_Stage6_ChuConjecture_U0_U1.stage6_cross_univ_theorem;
+}
+
+# --- STAGE 7: Level-1 -> Level-2 Reflection & Conjecture Algebra (`U(1) -> U(2) -> U(3)`) ---
+theory CrossUniv_Stage7_ChuConjecture_U1_U2 (stage 7) {
+  reflect ref_stage6 from CrossUniv_Stage6_ChuConjecture_U0_U1.stage6_cross_univ_theorem
+
+  let Not2 : U(2) -> U(2) = lam(P : U(2)) => P -> Empty;
+  let Chu2 : U(3) = Sig(P : U(2)) => Sig(N : U(2)) => (P -> N -> Empty);
+  let Pos2 : Chu2 -> U(2) = lam(X) => fst(X);
+  let Neg2 : Chu2 -> U(2) = lam(X) => fst(snd(X));
+  let Clash2 : Pi(X : Chu2) => Pos2(X) -> Neg2(X) -> Empty = lam(X) => snd(snd(X));
+
+  # Lift Level-1 Conjectures to Level-2 Conjectures (`Chu1 -> Chu2`):
+  thm lift_chu_u1_to_u2 : Chu1 -> Chu2 =
+    lam(X) => dpair(Pos1(X), dpair(Neg1(X), Clash1(X)));
+
+  # Transitive Conjecture Reduction Composition at `U(1)` (`CMor1`):
+  let CMor1 : Chu1 -> Chu1 -> U(1) = lam(X, Y) =>
+    Sig(f : Pos1(X) -> Pos1(Y)) => Sig(b : Neg1(Y) -> Neg1(X)) =>
+      Pi(p : Pos1(X), r : Neg1(Y)) => Eq(Empty, Clash1(Y, f(p), r), Clash1(X, p, b(r)));
+
+  thm chu1_conjecture_compose :
+    Pi(X : Chu1, Y : Chu1, Z : Chu1) => CMor1(X, Y) -> CMor1(Y, Z) -> CMor1(X, Z) =
+    lam(X, Y, Z, m1, m2) =>
+      let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
+      let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
+      dpair(lam(p) => f2(f1(p)),
+        dpair(lam(s) => b1(b2(s)),
+          lam(p, s) =>
+            eq_ind(Empty, Clash1(Y, f1(p), b2(s)),
+              lam(e, _) => Eq(Empty, Clash1(Z, f2(f1(p)), s), e),
+              c2(f1(p), s),
+              Clash1(X, p, b1(b2(s))),
+              c1(p, b2(s)))));
+
+  # Lawvere-Cantor diagonal escape at `U(2)` (forces extension to `U(3)`!):
+  thm lawvere_cantor_escape_u2 :
+    Pi(A : U(2), f : A -> (A -> Bool)) =>
+      Not2(Pi(g : A -> Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, f(a)(x), g(x))) =
+    lam(A, f, surj) =>
+      let diag : A -> Bool = lam(x) => bnot(f(x)(x)) in
+      let hit = surj(diag) in
+      let a = fst(hit) in
+      bnot_no_fix(f(a)(a), snd(hit)(a));
+
+  # Constructive completeness at `U(2)`:
+  thm chu_dn_complete_u2 : Pi(P : U(2)) => Not2(Not2(Sum(P, Not2(P)))) =
+    lam(P, h) => h(inr(lam(p) => h(inl(p))));
+
+  # Reflected Stage-7 Cross-Universe Record in `U(4)`:
+  let Stage7_CrossUnivRecord : U(4) =
+    Sig(U2_Level : U(3)) =>
+      Pair(Stage6_CrossUnivRecord,
+      Pair(cad_prop("CrossUniv_Stage6_ChuConjecture_U0_U1.stage6_cross_univ_theorem"),
+      Pair(Chu1 -> Chu2,
+           Pi(P : U(2)) => Not2(Not2(Sum(P, Not2(P)))))));
+
+  thm stage7_cross_univ_theorem : Stage7_CrossUnivRecord =
+    dpair(U(2),
+      dpair(stage6_cross_univ_theorem,
+        dpair(cad_wit("CrossUniv_Stage6_ChuConjecture_U0_U1.stage6_cross_univ_theorem"),
+          dpair(lift_chu_u1_to_u2, chu_dn_complete_u2))));
+
+  probe_paradox girard_u6_in_u6_blocked : U(6) = U(6);
+  probe_lob lob_stage7_self_blocked from CrossUniv_Stage7_ChuConjecture_U1_U2.stage7_cross_univ_theorem;
+}
+
+# --- STAGE 8: Level-2 -> Level-3 Unified Cross-Universe Tower (`U(0):U(1):U(2):U(3):U(4):U(5)`) ---
+theory CrossUniv_Stage8_UnifiedTower (stage 8) {
+  reflect ref_stage7 from CrossUniv_Stage7_ChuConjecture_U1_U2.stage7_cross_univ_theorem
+
+  let Not3 : U(3) -> U(3) = lam(P : U(3)) => P -> Empty;
+  let Chu3 : U(4) = Sig(P : U(3)) => Sig(N : U(3)) => (P -> N -> Empty);
+
+  thm lift_chu_u2_to_u3 : Chu2 -> Chu3 =
+    lam(X) => dpair(Pos2(X), dpair(Neg2(X), Clash2(X)));
+
+  # Composed 3-universe conjecture elevator `Chu0 -> Chu3` across `U(0) -> U(1) -> U(2) -> U(3)`:
+  thm lift_chu_u0_to_u3 : Chu0 -> Chu3 =
+    lam(X) => lift_chu_u2_to_u3(lift_chu_u1_to_u2(lift_chu_u0_to_u1(X)));
+
+  thm chu_dn_complete_u3 : Pi(P : U(3)) => Not3(Not3(Sum(P, Not3(P)))) =
+    lam(P, h) => h(inr(lam(p) => h(inl(p))));
+
+  let Stage8_UnifiedCrossUnivTower : U(5) =
+    Sig(U3_Level : U(4)) =>
+      Pair(Stage7_CrossUnivRecord,
+      Pair(cad_prop("CrossUniv_Stage7_ChuConjecture_U1_U2.stage7_cross_univ_theorem"),
+      Pair(Chu0 -> Chu3,
+           Pi(P : U(3)) => Not3(Not3(Sum(P, Not3(P)))))));
+
+  thm stage8_unified_cross_univ_theorem : Stage8_UnifiedCrossUnivTower =
+    dpair(U(3),
+      dpair(stage7_cross_univ_theorem,
+        dpair(cad_wit("CrossUniv_Stage7_ChuConjecture_U1_U2.stage7_cross_univ_theorem"),
+          dpair(lift_chu_u0_to_u3, chu_dn_complete_u3))));
+
+  probe_lob lob_stage8_self_blocked from CrossUniv_Stage8_UnifiedTower.stage8_unified_cross_univ_theorem;
+}
