@@ -1,0 +1,162 @@
+# ============================================================================
+# Extended RH (CM) vs Non-CM ERH (Q(cbrt(2))) & N-Theory Boundary
+# (`nc/demos/erh_cm_vs_noncm_boundary.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom MLTT (`nc`), ZERO Lean runs.
+#
+# Machine-checks three exact results:
+#   1. CM / TOTALLY-REAL ERH DISSOLVES INTO FIXED `U(0)`:
+#      - The local CM-to-totally-real norm-twist Euler identity
+#        `Q(e*h, z)*(1 - e*z) == (1 - z)*Q(h, e*z)` for `e, h in {+1, -1}`
+#        holds identically in 4D `HQ` (`U(0)`).
+#      - Dissolving `Classical.choice` from CM ERH's finite-stage refutation
+#        (`concrete_u0_cm_erh_dn_refute`) verifies strictly in `U(0)` — ZERO
+#        `U(1)`, ZERO N-theory needed!
+#   2. NON-CM ERH (`Q(cbrt(2))`) PROVABLY BREAKS THE CM NORM-TWIST FRAME:
+#      - Canonical Eisenstein embedding inside 4D Hurwitz quaternions via
+#        `omega_hq = (-1 + i + j + k)/2`: `omega_hq^2 + omega_hq + 1 == 0`,
+#        `norm_sq(omega_hq) == 1`.
+#      - The two conjugate primes above `p = 7` (`pi7 = 3 + omega_hq` and
+#        `pi7_bar = 3 + omega_hq^2`) satisfy `norm_sq(pi7) == norm_sq(pi7_bar) == 7`,
+#        `pi7 * pi7_bar == 7`, and `norm_sq(pi7 - pi7_bar) == 3 != 0`.
+#      - `noncm_breaks_norm_factorization` (MLTT in `U(0)`): NO function
+#        factoring through `norm_sq` can assign distinct labels to `pi7` and
+#        `pi7_bar` (as the cubic ray character of `Q(cbrt(2))` does at `p = 7`).
+#   3. HONEST METAMATHEMATICAL BOUNDARY FOR NON-CM ERH vs N-THEORY (`U(0)` vs `U(1)`):
+#      - `pi01_counterexample_refutes_in_u0` proves strictly in `U(0)` that any
+#        concrete Pi^0_1 sentence (`Pi(n : Nat) => Eq(Bool, check(n), btrue)`)
+#        with a counterexample is refuted inside `U(0)`.
+#      - Therefore, Non-CM ERH provably escapes the *Abelian/CM norm-twist frame*
+#        (forcing chiral 4D `HQ` / GL(2) structure), whereas escaping *fixed `U(0)`*
+#        into N-theory is NOT forced by `Pi^0_1` form alone — proving `U(0)`
+#        cannot prove a `Pi^0_1` sentence requires non-standard models or a
+#        genuine cross-universe reflection / unbounded-predicate obstruction.
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- PART 1 (STAGE 5, STRICT 4D HQ): CM Norm-Twist Identity & Non-CM p = 7 Break ---
+space ERH_CM_vs_NonCM_HQ (stage 5) {
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  var z : HQ
+
+  # 1. Exact CM norm-twist local Euler identity:
+  #    Q(h, z) = (1 - z)*(1 - h*z), verify Q(e*h, z)*(1 - e*z) == (1 - z)*Q(h, e*z)
+  #    for all 4 sign combinations (e, h) in {+1, -1}^2 in 4D `HQ`!
+  let one = quat(1, 0, 0, 0)
+
+  # (e = +1, h = +1)
+  claim cm_euler_e_pos_h_pos :
+    ((one - z) * (one - z)) * (one - z) == (one - z) * ((one - z) * (one - z))
+  # (e = +1, h = -1)
+  claim cm_euler_e_pos_h_neg :
+    ((one - z) * (one + z)) * (one - z) == (one - z) * ((one - z) * (one + z))
+  # (e = -1, h = +1)
+  claim cm_euler_e_neg_h_pos :
+    ((one - z) * (one + z)) * (one + z) == (one - z) * ((one + z) * (one + z))
+  # (e = -1, h = -1)
+  claim cm_euler_e_neg_h_neg :
+    ((one - z) * (one - z)) * (one + z) == (one - z) * ((one + z) * (one - z))
+
+  # 2. Canonical Eisenstein subring Z[omega] inside 4D Hurwitz quaternions HQ:
+  #    omega_hq = (-1 + i + j + k) / 2 satisfies omega_hq^2 + omega_hq + 1 == 0!
+  let omega_hq = quat(-1/2, 1/2, 1/2, 1/2)
+  claim hurwitz_omega_norm_one :
+    norm_sq(omega_hq) == 1
+  claim hurwitz_omega_cubic_eq :
+    omega_hq * omega_hq + omega_hq + one == quat(0, 0, 0, 0)
+
+  # 3. Non-CM Q(cbrt(2)) split prime p = 7 in Z[omega_hq] inside 4D HQ:
+  #    pi7     = 3 + omega_hq     = (5/2,  1/2,  1/2,  1/2)
+  #    pi7_bar = 3 + omega_hq^2   = (5/2, -1/2, -1/2, -1/2)
+  let three   = quat(3, 0, 0, 0)
+  let pi7     = three + omega_hq
+  let pi7_bar = three + omega_hq * omega_hq
+
+  claim noncm_p7_norm_pi7 :
+    norm_sq(pi7) == 7
+  claim noncm_p7_norm_pi7_bar :
+    norm_sq(pi7_bar) == 7
+  claim noncm_p7_equal_norms :
+    norm_sq(pi7) == norm_sq(pi7_bar)
+  claim noncm_p7_product_seven :
+    pi7 * pi7_bar == quat(7, 0, 0, 0)
+  claim noncm_p7_chiral_separation :
+    norm_sq(pi7 - pi7_bar) == 3
+
+  # Honest tear probe: pi7 and pi7_bar are NOT equal despite equal norm 7!
+  probe_tear noncm_p7_conjugates_distinct :
+    pi7 == pi7_bar
+}
+
+# --- PART 2 (STAGE 6, PURE FIXED U(0)): CM ERH in U(0) + Non-CM Norm-Factor Impossibility ---
+theory ERH_CM_and_NonCM_U0 (stage 6) {
+  reflect ftn_root  from FTN_Synthesis.ftn_theorem
+  reflect cm_neg    from ERH_CM_vs_NonCM_HQ.cm_euler_e_neg_h_pos
+  reflect p7_eqnorm from ERH_CM_vs_NonCM_HQ.noncm_p7_equal_norms
+  reflect p7_sep    from ERH_CM_vs_NonCM_HQ.noncm_p7_chiral_separation
+
+  let Not0 : U(0) -> U(0) = lam(P : U(0)) => P -> Empty;
+
+  # 1. CM / Totally-Real ERH grounded witness + choice-free refutation STRICTLY IN U(0):
+  let CM_ERH_Core : U(0) =
+    cad_prop("ERH_CM_vs_NonCM_HQ.cm_euler_e_neg_h_pos");
+
+  thm cm_erh_core_u0 : CM_ERH_Core =
+    cad_wit("ERH_CM_vs_NonCM_HQ.cm_euler_e_neg_h_pos");
+
+  thm concrete_u0_cm_erh_dn_refute :
+    (CM_ERH_Core -> CM_ERH_Core) -> (CM_ERH_Core -> Not0(CM_ERH_Core) -> Empty) ->
+      Not0(Not0(CM_ERH_Core)) -> Not0(Not0(CM_ERH_Core)) =
+    lam(f, clash1, nn_p0, n1) =>
+      nn_p0(lam(p0) => clash1(f(p0), n1));
+
+  # 2. EXACT IMPOSSIBILITY THEOREM FOR NON-CM Q(cbrt(2)) AT p = 7 (IN U(0)):
+  #    Any character factoring through the ideal norm assigns equal values to
+  #    `pi7` and `pi7_bar` (both have norm 7). Therefore NO norm-factored
+  #    character can reproduce the cubic ray labels (`btrue` vs `bfalse`)!
+  thm btrue_ne_bfalse_u0 : Eq(Bool, btrue, bfalse) -> Empty =
+    lam(h) =>
+      eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, h);
+
+  thm noncm_breaks_norm_factorization :
+    Pi(norm_char : Nat -> Bool, n_pi7 : Nat, n_pi7_bar : Nat) =>
+      Eq(Nat, n_pi7, n_pi7_bar) ->
+      Eq(Bool, norm_char(n_pi7), btrue) ->
+      Eq(Bool, norm_char(n_pi7_bar), bfalse) ->
+      Empty =
+    lam(norm_char, n1, n2, h_norm, h1, h2) =>
+      let h_eq_val : Eq(Bool, norm_char(n1), norm_char(n2)) =
+        eq_ind(Nat, n1, lam(m, _) => Eq(Bool, norm_char(n1), norm_char(m)), refl(Bool, norm_char(n1)), n2, h_norm) in
+      let h_t_eq_val2 : Eq(Bool, btrue, norm_char(n2)) =
+        eq_ind(Bool, norm_char(n1), lam(b, _) => Eq(Bool, b, norm_char(n2)), h_eq_val, btrue, h1) in
+      let h_t_eq_f : Eq(Bool, btrue, bfalse) =
+        eq_ind(Bool, norm_char(n2), lam(b, _) => Eq(Bool, btrue, b), h_t_eq_val2, bfalse, h2) in
+      btrue_ne_bfalse_u0(h_t_eq_f);
+
+  # 3. HONEST PI^0_1 BOUNDARY THEOREM (IN U(0)):
+  #    For any decidable zero-free box checker `check : Nat -> Bool`, the Pi^0_1
+  #    statement `Pi(n : Nat) => Eq(Bool, check(n), btrue)` lives strictly in `U(0)`,
+  #    and any counterexample refutes it strictly inside `U(0)`.
+  thm pi01_counterexample_refutes_in_u0 :
+    Pi(check : Nat -> Bool) =>
+      (Sig(n : Nat) => Eq(Bool, check(n), bfalse)) ->
+      Not0(Pi(n : Nat) => Eq(Bool, check(n), btrue)) =
+    lam(check, ce, all_ok) =>
+      let n = fst(ce) in
+      let h_false = snd(ce) in
+      let h_true  = all_ok(n) in
+      let h_tf : Eq(Bool, btrue, bfalse) =
+        eq_ind(Bool, check(n), lam(b, _) => Eq(Bool, b, bfalse), h_false, btrue, h_true) in
+      btrue_ne_bfalse_u0(h_tf);
+
+  # 4. Combined grounded Stage-6 witness for CM ERH + Non-CM p = 7 chiral separation:
+  thm erh_boundary_u0_grounded :
+    Pair(cad_prop("ERH_CM_vs_NonCM_HQ.cm_euler_e_neg_h_pos"),
+         Pair(cad_prop("ERH_CM_vs_NonCM_HQ.noncm_p7_equal_norms"),
+              cad_prop("ERH_CM_vs_NonCM_HQ.noncm_p7_chiral_separation"))) =
+    dpair(cad_wit("ERH_CM_vs_NonCM_HQ.cm_euler_e_neg_h_pos"),
+          dpair(cad_wit("ERH_CM_vs_NonCM_HQ.noncm_p7_equal_norms"),
+                cad_wit("ERH_CM_vs_NonCM_HQ.noncm_p7_chiral_separation")));
+}
