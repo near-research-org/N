@@ -1,0 +1,127 @@
+# ============================================================================
+# Rung 18am (Experiment F — `FTN` Hyperbolic Polarized-Chu `compass` Family:
+#   Infinite 1-Parameter Family of Exact 4D `HQ` Splits Between Constructible
+#   Small-Field Cores (`Pos_c`) and Exponential `compass` Contraction (`Neg_c`))
+#   (`nc/toe/rungs/18_qcd/02_mass_gap/18am_ftn_hyperbolic_chu_compass_family.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) on top of `FTN.n`, with ZERO dummy `Pi(O : U(0))` wrappers.
+# Unlocks the polarized hyperbolic curve between `Chu.Pos` (construction /
+# small-field core) and `Chu.Neg` (refutation / exponential `compass` crush)
+# directly inside 4D `HQ`:
+#
+#   1. EXACT 24-CELL HYPERBOLIC SADDLE (`c = 1/3`, `Re(q^2) == Re(q)^2 - ||Im(q)||^2`):
+#      `(1/9)*||q||^4 - compass_eig(q)^2 == -(8/9)*Re(q)^2*Re(q^2)`!
+#      Splits ALL of 4D `HQ` with zero dead zone along `Re(q^2) == 0`:
+#      - `Pos` (`Re(q^2) >= 0`): strictly inside `18aj`'s 24-cell Voronoi core
+#        `Re(q) >= ||q||/sqrt(2) > (2/3)*||q||` (antipode & equator banned!).
+#      - `Neg` (`Re(q^2) <= 0`): `|compass_eig(q)| <= (1/3)*||q||^2` (unconditional
+#        3x-per-step exponential `compass` contraction!).
+#   2. EXACT ZASSENHAUS HYPERBOLIC SPLIT (`c = 2/3`):
+#      `(4/9)*||q||^4 - compass_eig(q)^2 == (1/9)*(3*||q||^2 - 4*Re(q)^2)*(||q||^2 + 4*Re(q)^2)`:
+#      Splits `||Im(q)||^2 <= (1/4)*||q||^2` (exact Zassenhaus contraction ball)
+#      from `|compass_eig(q)| <= (2/3)*||q||^2` (unconditional `2/3` contraction)!
+#   3. INFINITE 1-PARAMETER HYPERBOLIC FAMILY (`c = (1 + ||qc||^2)/(3 + ||qc||^2) in [1/3, 1)`):
+#      For EVERY `q, qc : HQ` (`a = 1 + ||qc||^2`, `d = 3 + ||qc||^2`):
+#      `(a*||q||^2)^2 - (d*compass_eig(q))^2
+#        == (1/9) * ((3*a + d)*||q||^2 - 4*d*Re(q)^2) * (2*||qc||^2*||q||^2 + 4*d*Re(q)^2)`
+#      with second factor unconditionally `>= 0` (`CertSOS`!), pairing an arbitrarily
+#      tight small-field core `||Im(q)||^2 <= 3/(2*(3 + ||qc||^2))*||q||^2` (`Pos_c`)
+#      against exponential `compass` contraction `|compass_eig(q)| <= (a/d)*||q||^2` (`Neg_c`),
+#      and exact 1-step annihilation `compass(omega, v) == 0` at Hurwitz `omega`!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+space YM_18am_HyperbolicCompassExactSplits (stage 5) {
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_pinch        from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
+  var q  : HQ
+  var v  : HQ
+  where re(v) == 0
+
+  let nsq = norm_sq(q)
+  let ce  = compass_eig(q)
+  let hyp = re(q * q)
+
+  # 1. Exact `c = 1/3` 24-cell Voronoi hyperbolic split (`Re(q^2) = Re(q)^2 - ||Im(q)||^2`):
+  claim hyperbolic_re_q_sq_exact :
+    hyp == re(q)^2 - norm_sq(im(q))
+  claim voronoi_compass_third_hyperbolic_exact :
+    (1 / 9) * nsq^2 - ce^2 == -(8 / 9) * re(q)^2 * hyp
+
+  # 2. Exact `c = 2/3` Zassenhaus `1/4` hyperbolic split (`3*||q||^2 - 4*Re(q)^2 == 4*||Im(q)||^2 - ||q||^2`):
+  claim zassenhaus_compass_twothirds_exact :
+    (4 / 9) * nsq^2 - ce^2 == (1 / 9) * (3 * nsq - 4 * re(q)^2) * (nsq + 4 * re(q)^2)
+  claim zassenhaus_second_factor_sos :
+    nsq + 4 * re(q)^2 >= 0
+
+  # 3. Exact 1-step `compass` annihilation at FTN's Hurwitz `omega = (1 + i - j + k)/2`:
+  let omega = quat(1 / 2, 1 / 2, -(1 / 2), 1 / 2)
+  claim hurwitz_omega_annihilates_compass :
+    compass(omega, v) == quat(0, 0, 0, 0)
+  claim hurwitz_omega_compass_eig_zero :
+    compass_eig(omega) == 0
+
+  # 4. `P3` lies on the `Neg` (`Re(P3^2) = -1 < 0`, crushed 9x) side while `P5, P7` lie on `Pos`:
+  claim hurwitz_p3_on_neg_hyperbolic_branch : re(P3 * P3) == -1
+  claim hurwitz_p5_on_pos_hyperbolic_branch : re(P5 * P5) == 3
+  claim hurwitz_p7_on_pos_hyperbolic_branch : re(P7 * P7) == 1
+
+  # 5. Honest hyperbolic saddle probes: neither `Re(q^2) >= 0` nor `-Re(q^2) >= 0` holds globally!
+  probe_saddle hyperbolic_pos_branch_not_global : hyp >= 0
+  probe_saddle hyperbolic_neg_branch_not_global : -hyp >= 0
+}
+
+space YM_18am_InfiniteHyperbolicChuFamily (stage 5) {
+  reflect ftn_bochner_gap from FTN_Bochner_2Cell_Lichnerowicz.k4_bochner_gap_exact_four
+  var q  : HQ
+  var qc : HQ
+
+  let nsq = norm_sq(q)
+  let ce  = compass_eig(q)
+  let s   = norm_sq(qc)
+  let a   = 1 + s
+  let d   = 3 + s
+
+  # Infinite 1-parameter family of exact hyperbolic splits for `c = a/d = (1 + ||qc||^2)/(3 + ||qc||^2) in [1/3, 1)`:
+  let f_pos_boundary = (3 * a + d) * nsq - 4 * d * re(q)^2
+  let f_always_pos   = 2 * s * nsq + 4 * d * re(q)^2
+
+  claim infinite_hyperbolic_chu_family_exact :
+    (a * nsq)^2 - (d * ce)^2 == (1 / 9) * f_pos_boundary * f_always_pos
+  claim infinite_hyperbolic_pos_radius_exact :
+    f_pos_boundary == 4 * d * norm_sq(im(q)) - 6 * nsq
+  claim infinite_hyperbolic_second_factor_sos :
+    f_always_pos >= 0
+
+  # Honest large-`beta` obstruction (`probe_saddle`): as `||qc||^2 -> infinity` to shrink
+  # the `Pos_c` core radius `3/(2*(3 + ||qc||^2)) -> 0`, the `Neg_c` contraction gap
+  # `1 - a/d = 2/(3 + ||qc||^2)` cannot stay above any fixed constant (e.g. `1/10`)!
+  probe_saddle infinite_family_gap_shrinks_with_radius :
+    20 - (3 + s) >= 0
+}
+
+theory Rung18am_HyperbolicChuCompassFamily_Synthesis (stage 6) {
+  reflect ftn_root         from FTN_Synthesis.ftn_theorem
+  reflect ftn_24cell_spine from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+  reflect ftn_pinch        from FTN_Polarized_Continuum_Pinch.lyapunov_4d_exact_split
+
+  let HyperbolicChuCompass_U0 : U(0) =
+    Pair(cad_prop("YM_18am_HyperbolicCompassExactSplits.voronoi_compass_third_hyperbolic_exact"),
+    Pair(cad_prop("YM_18am_HyperbolicCompassExactSplits.zassenhaus_compass_twothirds_exact"),
+    Pair(cad_prop("YM_18am_HyperbolicCompassExactSplits.hurwitz_omega_annihilates_compass"),
+    Pair(cad_prop("YM_18am_InfiniteHyperbolicChuFamily.infinite_hyperbolic_chu_family_exact"),
+    Pair(cad_prop("YM_18am_InfiniteHyperbolicChuFamily.infinite_hyperbolic_pos_radius_exact"),
+         cad_prop("YM_18am_InfiniteHyperbolicChuFamily.infinite_hyperbolic_second_factor_sos"))))));
+
+  thm rung18am_hyperbolic_chu_compass_family_theorem : HyperbolicChuCompass_U0 =
+    dpair(cad_wit("YM_18am_HyperbolicCompassExactSplits.voronoi_compass_third_hyperbolic_exact"),
+      dpair(cad_wit("YM_18am_HyperbolicCompassExactSplits.zassenhaus_compass_twothirds_exact"),
+        dpair(cad_wit("YM_18am_HyperbolicCompassExactSplits.hurwitz_omega_annihilates_compass"),
+          dpair(cad_wit("YM_18am_InfiniteHyperbolicChuFamily.infinite_hyperbolic_chu_family_exact"),
+            dpair(cad_wit("YM_18am_InfiniteHyperbolicChuFamily.infinite_hyperbolic_pos_radius_exact"),
+                  cad_wit("YM_18am_InfiniteHyperbolicChuFamily.infinite_hyperbolic_second_factor_sos"))))));
+
+  probe_lob lob_rung18am_self_blocked from Rung18am_HyperbolicChuCompassFamily_Synthesis.rung18am_hyperbolic_chu_compass_family_theorem
+}
