@@ -15,7 +15,6 @@ import {
   normalizeSubscripts,
   parseN1Document,
   runN1StaticGuards,
-  runN1UniversalIO,
 } from "./n1_chalkboard.mjs";
 
 const SUB_DIGITS = ["₀", "₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈", "₉"];

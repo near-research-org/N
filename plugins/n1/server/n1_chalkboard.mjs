@@ -1180,691 +1180,472 @@ function toNcRelation(expr) {
   return expr.replace(/(?<![=!<>])=(?!=)/g, "==");
 }
 
+
 /**
- * Deterministic Universal IO Virtual Machine for executing verified N1 `fn main()`.
- * Supports:
- *   - Pure `@ U₀` `math` calls and 64-bit unsigned arithmetic/bitwise ops
- *   - Typed `struct` + `region` memory + `ram.load8/load64/store8/store64`
- *   - Tagged `enum` values + exhaustive `match`
- *   - Hostile chunked `sys.in` / `sys.out` / `sys.out_str` (`In` / `Out` / `Sys`)
- *   - Crash-safe block `disk.read` / `disk.write` / `disk.fsync` / `disk.commit`
- *     (supports power-loss simulation via `crashAfterWrites` and persistent block disk!)
- *   - Deterministic `clock.ns()`
+ * Compile a verified N1 Universal IO document (`const`, `struct`, `enum`, `region`,
+ * `math`, `fn`) directly into canonical `nc` source targeting the native POSIX
+ * Universal IO runtime in `nc/runtime/n_rt.h` — ZERO JS interpreter!
  */
-export function runN1UniversalIO(doc, options = {}) {
+export function emitN1UniversalIOToNc(doc) {
   const mainFn = doc.fns.find((f) => f.name === "main");
-  if (!mainFn) {
-    throw new Error(`No 'fn main()' found in ${doc.name}`);
-  }
-
-  const stdinBuf = Buffer.from(options.stdin || "", "utf8");
-  const chunkSize = Math.max(1, Number(options.chunk_size) || 64);
-  let stdinPos = 0;
-  let stdoutChunks = [];
-  let clockNs = 1_000_000_000n;
-  const ioTrace = [];
-
-  // Block disk (4 KiB blocks, committed + volatile staged writes for crash-safety testing!)
-  const committedDisk = new Map();
-  if (options.diskState && typeof options.diskState === "object") {
-    for (const [blk, b64] of Object.entries(options.diskState)) {
-      committedDisk.set(Number(blk), Buffer.from(b64, "base64"));
-    }
-  }
-  const stagedDisk = new Map();
-  let diskWrites = 0;
-  const crashAfterWrites = options.crash_after_writes ? Number(options.crash_after_writes) : null;
-
-  // Allocate typed regions & raw RAM
-  const regions = new Map();
-  const ram = new Map(); // byte address -> BigInt (u8)
-  const regionAddrs = new Map();
-  let nextAddr = 0x40200000n;
+  if (!mainFn) throw new Error(`No 'fn main()' found in ${doc.name}`);
 
   const structMap = new Map(doc.structs.map((s) => [s.name, s]));
   const enumMap = new Map(doc.enums.map((e) => [e.name, e]));
-  const fnMap = new Map(doc.fns.map((f) => [f.name, f]));
-  const mathMap = new Map(doc.maths.map((m) => [m.name, m]));
   const constMap = new Map();
   for (const c of doc.consts) {
     const val = evalExactScalar(c.expr, doc);
-    constMap.set(c.name, val.n / val.d);
+    constMap.set(c.name, BigInt.asUintN(64, val.n / val.d));
   }
 
+  // Deterministic 4 KiB-aligned byte layout in native `g_uio_ram`
+  const regionMap = new Map();
+  let nextAddr = 0;
   for (const r of doc.regions) {
-    const addr = nextAddr;
-    regionAddrs.set(r.name, addr);
-    if (structMap.has(r.type)) {
-      const s = structMap.get(r.type);
-      const obj = { __kind: "struct", __type: r.type, __addr: addr, fields: {} };
-      for (const f of s.fields) obj.fields[f.name] = 0n;
-      regions.set(r.name, obj);
-      nextAddr += 4096n;
-    } else {
-      const len = r.length || 64;
-      const arr = new Uint8Array(len);
-      regions.set(r.name, { __kind: "bytes", __type: r.type, __addr: addr, data: arr });
-      nextAddr += BigInt(Math.max(4096, len));
+    regionMap.set(r.name, {
+      name: r.name,
+      type: r.type,
+      addr: nextAddr,
+      isStruct: structMap.has(r.type),
+      length: r.length || 64,
+    });
+    nextAddr += Math.max(4096, r.length || 4096);
+  }
+
+  function fieldOffset(structName, fieldName) {
+    const s = structMap.get(structName);
+    if (!s) throw new Error(`Unknown struct '${structName}'`);
+    const idx = s.fields.findIndex((f) => f.name === fieldName);
+    if (idx === -1) throw new Error(`Unknown field '${structName}.${fieldName}'`);
+    return idx * 8;
+  }
+
+  const out = [];
+
+  // 1. Emit enums directly as native `nc` ADTs
+  for (const en of doc.enums) {
+    const vars = en.variants.map((v) =>
+      v.params.length > 0
+        ? `${en.name}_${v.name}(${v.params.map((p) => p.name).join(", ")})`
+        : `${en.name}_${v.name}`
+    );
+    out.push(`enum ${en.name} { ${vars.join(", ")} }`);
+  }
+
+  // 2. Emit pure @ U0 `math` functions as native u64 `nc` functions
+  for (const m of doc.maths) {
+    const expr = emitExpr(m.body, { isMath: true, paramTypes: new Map() });
+    out.push(`fn _n1_m_${m.name}(${m.params.join(", ")}) { return ${expr}; }`);
+  }
+
+  // 3. Emit every N1 Universal IO `fn` as a native `nc` function
+  for (const fn of doc.fns) {
+    const paramTypes = new Map();
+    for (const pr of fn.params) {
+      if (pr.type && pr.type.startsWith("*")) paramTypes.set(pr.name, pr.type.slice(1));
     }
+    const fname = fn.name === "main" ? "_n1_main" : `_n1_fn_${fn.name}`;
+    const bodyLines = emitBlock(fn.body, { isMath: false, paramTypes, isTail: true });
+    out.push(`fn ${fname}(${fn.params.map((p) => p.name).join(", ")}) {`);
+    for (const bl of bodyLines) out.push(`  ${bl}`);
+    out.push("}");
   }
 
-  const addrToRegion = (addr) => {
-    for (const r of regions.values()) {
-      if (addr >= r.__addr && addr < r.__addr + 4096n) return r;
+  out.push("fn main() { let rc = _n1_main(); if (rc != 0) { exit_code(rc); } }");
+  return out.join("\n") + "\n";
+
+  function emitBlock(src, ctx) {
+    const stmts = splitImpStmts(src);
+    const lines = [];
+    for (let i = 0; i < stmts.length; i++) {
+      const st = stmts[i].trim();
+      if (!st) continue;
+      const isLast = ctx.isTail && i === stmts.length - 1;
+      lines.push(...emitStmt(st, { ...ctx, isTail: isLast }));
     }
-    return null;
-  };
+    return lines;
+  }
 
-  const MASK64 = (1n << 64n) - 1n;
-  const u64 = (v) => BigInt.asUintN(64, v);
-
-  function readByte(addr) {
-    const r = addrToRegion(addr);
-    if (r && r.__kind === "bytes") {
-      const off = Number(addr - r.__addr);
-      return BigInt(r.data[off] || 0);
+  function emitStmt(st, ctx) {
+    let m;
+    if (st === "break") return ["break;"];
+    if (st === "continue") return ["continue;"];
+    if ((m = /^return\s+([\s\S]+)$/.exec(st))) {
+      return [`return ${emitExpr(m[1], ctx)};`];
     }
-    return ram.get(addr) ?? 0n;
-  }
-
-  function writeByte(addr, val) {
-    const b = Number(val & 0xffn);
-    const r = addrToRegion(addr);
-    if (r && r.__kind === "bytes") {
-      const off = Number(addr - r.__addr);
-      if (off >= 0 && off < r.data.length) r.data[off] = b;
-      return;
+    if ((m = /^let\s+(?:mut\s+)?([A-Za-z_][A-Za-z0-9_₀-₉]*)\s*=\s*([\s\S]+)$/.exec(st))) {
+      return [`let ${normalizeSubscripts(m[1])} = ${emitExpr(m[2], ctx)};`];
     }
-    ram.set(addr, BigInt(b));
-  }
-
-  function serializeTargetToBlock(target) {
-    const buf = Buffer.alloc(4096);
-    if (target && target.__kind === "struct") {
-      const s = structMap.get(target.__type);
-      s.fields.forEach((f, idx) => {
-        buf.writeBigUInt64LE(u64(target.fields[f.name] ?? 0n), idx * 8);
-      });
-    } else if (target && target.__kind === "bytes") {
-      Buffer.from(target.data).copy(buf, 0);
+    if ((m = /^while\s+([\s\S]+?)\s*\{([\s\S]*)\}$/.exec(st))) {
+      const cond = m[1].trim() === "1" ? "true" : emitCond(m[1], ctx);
+      const inner = emitBlock(m[2], { ...ctx, isTail: false });
+      return [`while (${cond}) {`, ...inner.map((l) => `  ${l}`), "}"];
     }
-    return buf;
-  }
-
-  function deserializeBlockToTarget(buf, target) {
-    if (target && target.__kind === "struct") {
-      const s = structMap.get(target.__type);
-      s.fields.forEach((f, idx) => {
-        target.fields[f.name] = buf.readBigUInt64LE(idx * 8);
-      });
-    } else if (target && target.__kind === "bytes") {
-      buf.copy(Buffer.from(target.data.buffer, target.data.byteOffset, target.data.byteLength), 0, 0, target.data.length);
+    if (/^if\s+/.test(st)) {
+      return emitIfChain(st, ctx);
     }
-  }
-
-  class ReturnSignal {
-    constructor(val) { this.val = val; }
-  }
-  class BreakSignal {}
-  class CrashSignal {
-    constructor(msg) { this.msg = msg; }
-  }
-
-  let stepBudget = 200000;
-
-  function evalFn(fn, argVals) {
-    const env = new Map();
-    fn.params.forEach((p, idx) => env.set(p.name, argVals[idx] ?? 0n));
-    try {
-      return execBlock(normalizeSubscripts(fn.body), env);
-    } catch (sig) {
-      if (sig instanceof ReturnSignal) return sig.val;
-      throw sig;
-    }
-  }
-
-  function execBlock(code, env) {
-    const stmts = splitBlockStmts(code);
-    let last = 0n;
-    for (const s of stmts) {
-      if (--stepBudget <= 0) throw new Error("Execution step budget exceeded (possible infinite loop)");
-      last = execStmt(s, env);
-    }
-    return last;
-  }
-
-  function splitBlockStmts(code) {
-    const out = [];
-    let i = 0;
-    const n = code.length;
-    while (i < n) {
-      while (i < n && /[\s;]/.test(code[i])) i++;
-      if (i >= n) break;
-      if (code[i] === "#") { while (i < n && code[i] !== "\n") i++; continue; }
-      const start = i;
-      let bDepth = 0, pDepth = 0, inStr = false;
-      while (i < n) {
-        const ch = code[i];
-        if (inStr) {
-          if (ch === "\\") { i += 2; continue; }
-          if (ch === '"') inStr = false;
-          i++; continue;
-        }
-        if (ch === '"') { inStr = true; i++; continue; }
-        if (ch === "#") {
-          while (i < n && code[i] !== "\n") i++;
-          if (bDepth === 0 && pDepth === 0) break;
-          continue;
-        }
-        if (ch === "(") pDepth++;
-        else if (ch === ")") pDepth = Math.max(0, pDepth - 1);
-        else if (ch === "{") bDepth++;
-        else if (ch === "}") {
-          bDepth--;
-          if (bDepth === 0 && pDepth === 0) {
-            i++;
-            // Check for `else` / `else if` continuation
-            let k = i;
-            while (k < n && /\s/.test(code[k])) k++;
-            if (code.slice(k).startsWith("else") && !/[A-Za-z0-9_]/.test(code[k + 4] || "")) {
-              i = k;
-              continue;
-            }
-            break;
-          }
-        } else if ((ch === "\n" || ch === ";") && bDepth === 0 && pDepth === 0) {
-          i++; break;
-        }
-        i++;
+    if ((m = /^match\s+([\s\S]+?)\s*\{([\s\S]*)\}$/.exec(st))) {
+      const scr = emitExpr(m[1], ctx);
+      const arms = parseMatchArms(m[2]);
+      const lines = [`match (${scr}) {`];
+      for (const arm of arms) {
+        const pat = arm.variant ? `${arm.enumName}_${arm.variant}${arm.binds.length ? `(${arm.binds.join(", ")})` : ""}` : "_";
+        const body = emitBlock(arm.body, { ...ctx, isTail: false });
+        lines.push(`  ${pat} => {`, ...body.map((l) => `    ${l}`), "  }");
       }
-      const text = code.slice(start, i).trim();
-      if (text) out.push(text);
+      lines.push("}");
+      return lines;
     }
-    return out;
+    // Region byte write: `BUF[idx] = val`
+    if ((m = /^([A-Za-z_][A-Za-z0-9_₀-₉]*)\s*\[([\s\S]+?)\]\s*=\s*([\s\S]+)$/.exec(st))) {
+      const rname = normalizeSubscripts(m[1]);
+      const reg = regionMap.get(rname);
+      if (!reg) throw new Error(`Unknown region '${rname}'`);
+      return [`uio_store8(u64_add(${reg.addr}, ${emitExpr(m[2], ctx)}), ${emitExpr(m[3], ctx)});`];
+    }
+    // Region/pointer struct field write: `OBJ.field = val`
+    if ((m = /^([A-Za-z_][A-Za-z0-9_₀-₉]*)\.([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(st))) {
+      const oname = normalizeSubscripts(m[1]);
+      const reg = regionMap.get(oname);
+      if (reg && reg.isStruct) {
+        const off = fieldOffset(reg.type, m[2]);
+        return [`uio_store64(u64_add(${reg.addr}, ${off}), ${emitExpr(m[3], ctx)});`];
+      }
+      if (ctx.paramTypes.has(oname)) {
+        const off = fieldOffset(ctx.paramTypes.get(oname), m[2]);
+        return [`uio_store64(u64_add(${oname}, ${off}), ${emitExpr(m[3], ctx)});`];
+      }
+    }
+    // Local variable reassignment: `x = val`
+    if ((m = /^([A-Za-z_][A-Za-z0-9_₀-₉]*)\s*=\s*([^=][\s\S]*)$/.exec(st))) {
+      return [`${normalizeSubscripts(m[1])} = ${emitExpr(m[2], ctx)};`];
+    }
+    // Bare expression (tail return if last statement of fn)
+    const e = emitExpr(st, ctx);
+    return [ctx.isTail ? `return ${e};` : `${e};`];
   }
 
-  function execStmt(raw, env) {
-    const s = stripTrailingComment(raw).trim();
-    if (!s) return 0n;
-    if (s === "break") throw new BreakSignal();
-    if (s.startsWith("return")) {
-      const rest = s.slice(6).trim();
-      throw new ReturnSignal(rest ? evalVal(rest, env) : 0n);
-    }
-    let m = /^let\s+(?:mut\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*([\s\S]+)$/.exec(s);
-    if (m) {
-      const val = evalVal(m[2], env);
-      env.set(m[1], val);
-      return val;
-    }
-    if (s.startsWith("while ")) {
-      const openIdx = s.indexOf("{");
-      const closeIdx = findMatchingBrace(s, openIdx);
-      const condStr = s.slice(6, openIdx).trim();
-      const bodyStr = s.slice(openIdx + 1, closeIdx);
-      while (truthy(evalVal(condStr, env))) {
-        if (--stepBudget <= 0) throw new Error("Execution step budget exceeded in while loop");
-        try {
-          execBlock(bodyStr, env);
-        } catch (sig) {
-          if (sig instanceof BreakSignal) break;
-          throw sig;
-        }
-      }
-      return 0n;
-    }
-    if (s.startsWith("if ")) {
-      return execIfChain(s, env);
-    }
-    if (s.startsWith("match ")) {
-      const openIdx = s.indexOf("{");
-      const closeIdx = findMatchingBrace(s, openIdx);
-      const scrut = evalVal(s.slice(6, openIdx).trim(), env);
-      const armsStr = s.slice(openIdx + 1, closeIdx);
-      return execMatch(scrut, armsStr, env);
-    }
-    // Assignment: TARGET = EXPR (where `=` is not `==`, `!=`, `<=`, `>=`)
-    const eqIdx = findAssignEq(s);
-    if (eqIdx !== -1) {
-      const lhs = s.slice(0, eqIdx).trim();
-      const rhs = evalVal(s.slice(eqIdx + 1).trim(), env);
-      assignLhs(lhs, rhs, env);
-      return rhs;
-    }
-    return evalVal(s, env);
-  }
-
-  function execIfChain(s, env) {
-    let cur = s.trim();
-    while (cur.startsWith("if ")) {
-      const openIdx = cur.indexOf("{");
-      const closeIdx = findMatchingBrace(cur, openIdx);
-      const condStr = cur.slice(3, openIdx).trim();
-      const thenBody = cur.slice(openIdx + 1, closeIdx);
-      if (truthy(evalVal(condStr, env))) {
-        return execBlock(thenBody, env);
-      }
-      cur = cur.slice(closeIdx + 1).trim();
-      if (cur.startsWith("else if ")) {
-        cur = cur.slice(5).trim();
-        continue;
-      }
-      if (cur.startsWith("else")) {
-        const eOpen = cur.indexOf("{");
-        const eClose = findMatchingBrace(cur, eOpen);
-        return execBlock(cur.slice(eOpen + 1, eClose), env);
-      }
-      break;
-    }
-    return 0n;
-  }
-
-  function execMatch(scrut, armsStr, env) {
-    let i = 0;
-    const n = armsStr.length;
-    while (i < n) {
-      while (i < n && /[\s,]/.test(armsStr[i])) i++;
-      if (i >= n) break;
-      if (armsStr[i] === "#") { while (i < n && armsStr[i] !== "\n") i++; continue; }
-      const arrowIdx = findArrow(armsStr, i);
-      if (arrowIdx === -1) break;
-      const pat = armsStr.slice(i, arrowIdx).trim();
-      let j = arrowIdx + (armsStr[arrowIdx] === "⇒" ? 1 : 2);
-      while (j < n && /\s/.test(armsStr[j])) j++;
-      let body;
-      if (armsStr[j] === "{") {
-        const close = findMatchingBrace(armsStr, j);
-        body = armsStr.slice(j + 1, close);
-        i = close + 1;
+  function emitIfChain(src, ctx) {
+    const branches = parseIfBranches(src);
+    const lines = [];
+    for (let i = 0; i < branches.length; i++) {
+      const br = branches[i];
+      const inner = emitBlock(br.body, { ...ctx, isTail: false });
+      if (i === 0) {
+        lines.push(`if (${emitCond(br.cond, ctx)}) {`);
+      } else if (br.cond !== null) {
+        lines.push(`} else if (${emitCond(br.cond, ctx)}) {`);
       } else {
-        const start = j;
-        while (j < n && armsStr[j] !== "\n") j++;
-        body = armsStr.slice(start, j).trim();
-        i = j + 1;
+        lines.push("} else {");
       }
-      if (pat === "_") return execBlock(body, new Map(env));
-      const pm = /^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)(?:\(([^)]*)\))?$/.exec(pat);
-      if (pm && scrut && scrut.__kind === "enum" && scrut.__enum === pm[1] && scrut.__variant === pm[2]) {
-        const subEnv = new Map(env);
-        if (pm[3] && pm[3].trim()) {
-          const names = pm[3].split(",").map((x) => x.trim());
-          names.forEach((nm, idx) => subEnv.set(nm, scrut.args[idx] ?? 0n));
-        }
-        return execBlock(body, subEnv);
-      }
+      for (const l of inner) lines.push(`  ${l}`);
     }
-    throw new Error(`No matching arm for value ${JSON.stringify(scrut)}`);
+    lines.push("}");
+    return lines;
   }
 
-  function findArrow(str, from) {
-    for (let i = from; i < str.length; i++) {
-      if (str[i] === "⇒") return i;
-      if (str[i] === "=" && str[i + 1] === ">") return i;
-    }
-    return -1;
+  function emitCond(raw, ctx) {
+    const e = emitExpr(raw, { ...ctx, wantBool: true });
+    if (/^(?:u64_lt|u64_le|u64_gt|u64_ge)\(/.test(e) || /==|!=|&&|\|\|/.test(e)) return e;
+    return `(${e} != 0)`;
   }
 
-  function findAssignEq(s) {
-    let p = 0, b = 0, inStr = false;
-    for (let i = 0; i < s.length; i++) {
-      const ch = s[i];
-      if (inStr) { if (ch === "\\") i++; else if (ch === '"') inStr = false; continue; }
-      if (ch === '"') { inStr = true; continue; }
-      if (ch === "(" || ch === "[") p++;
-      else if (ch === ")" || ch === "]") p--;
-      else if (ch === "{") b++;
-      else if (ch === "}") b--;
-      else if (p === 0 && b === 0 && ch === "=") {
-        const prev = s[i - 1], next = s[i + 1];
-        if (prev !== "=" && prev !== "!" && prev !== "<" && prev !== ">" && next !== "=" && next !== ">") {
-          return i;
-        }
-      }
-    }
-    return -1;
-  }
+  function emitExpr(raw, ctx) {
+    const norm = normalizeMathExpr(raw);
+    const toks = tokenizeImpExpr(norm);
+    let pos = 0;
+    const peek = () => toks[pos];
+    const eat = () => toks[pos++];
 
-  function assignLhs(lhs, rhs, env) {
-    let m = /^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/.exec(lhs);
-    if (m) {
-      const obj = env.get(m[1]) || regions.get(m[1]);
-      if (!obj || obj.__kind !== "struct") throw new Error(`Cannot assign field '${lhs}'`);
-      obj.fields[m[2]] = u64(rhs);
-      return;
-    }
-    m = /^([A-Za-z_][A-Za-z0-9_]*)\[([\s\S]+)\]$/.exec(lhs);
-    if (m) {
-      const r = regions.get(m[1]);
-      const idx = Number(evalVal(m[2], env));
-      if (!r || r.__kind !== "bytes") throw new Error(`Cannot index '${lhs}'`);
-      if (idx < 0 || idx >= r.data.length) throw new Error(`Runtime bounds error: ${m[1]}[${idx}]`);
-      r.data[idx] = Number(rhs & 0xffn);
-      return;
-    }
-    env.set(lhs, rhs);
-  }
-
-  const truthy = (v) => (typeof v === "bigint" ? v !== 0n : Boolean(v));
-
-  function evalVal(rawExpr, env, { powCaret = false } = {}) {
-    // Expand Unicode superscripts into multiplication before runtime lexing so `^` remains bitwise XOR in fns!
-    const preExpr = String(rawExpr)
-      .replace(/(\([^()]+\)|[A-Za-z_][A-Za-z0-9_₀-₉]*|\d+)²/g, "(($1)*($1))")
-      .replace(/(\([^()]+\)|[A-Za-z_][A-Za-z0-9_₀-₉]*|\d+)³/g, "(($1)*($1)*($1))")
-      .replace(/(\([^()]+\)|[A-Za-z_][A-Za-z0-9_₀-₉]*|\d+)⁴/g, "((($1)*($1))*(($1)*($1)))");
-    const expr = normalizeMathExpr(preExpr);
-    const toks = lexRuntime(expr);
-    let p = 0;
-    const peek = () => toks[p];
-    const eat = (v) => {
-      const t = toks[p];
-      if (!t || (v !== undefined && t.v !== v)) throw new Error(`Expected '${v}' in '${expr}', got '${t ? t.v : "EOF"}'`);
-      p++;
-      return t;
-    };
-    const numVal = (v) => (v && typeof v === "object" && typeof v.__addr === "bigint" ? v.__addr : v);
-
-    const parseOr = () => {
+    function parseOr() {
       let l = parseAnd();
-      while (peek() && peek().v === "||") { eat("||"); l = truthy(l) || truthy(parseAnd()) ? 1n : 0n; }
+      while (peek()?.k === "OP" && peek().v === "||") { eat(); l = `(${l} || ${parseAnd()})`; }
       return l;
-    };
-    const parseAnd = () => {
+    }
+    function parseAnd() {
       let l = parseBitOr();
-      while (peek() && peek().v === "&&") { eat("&&"); l = truthy(l) && truthy(parseBitOr()) ? 1n : 0n; }
+      while (peek()?.k === "OP" && peek().v === "&&") { eat(); l = `(${l} && ${parseBitOr()})`; }
       return l;
-    };
-    const parseBitOr = () => {
+    }
+    function parseBitOr() {
       let l = parseBitXor();
-      while (peek() && peek().v === "|") { eat("|"); l = u64(l | parseBitXor()); }
+      while (peek()?.k === "OP" && peek().v === "|") { eat(); l = `u64_bor(${l}, ${parseBitXor()})`; }
       return l;
-    };
-    const parseBitXor = () => {
+    }
+    function parseBitXor() {
       let l = parseBitAnd();
-      while (!powCaret && peek() && peek().v === "^") { eat("^"); l = u64(l ^ parseBitAnd()); }
-      return l;
-    };
-    const parseBitAnd = () => {
-      let l = parseEq();
-      while (peek() && peek().v === "&") { eat("&"); l = u64(l & parseEq()); }
-      return l;
-    };
-    const parseEq = () => {
-      let l = parseCmp();
-      while (peek() && (peek().v === "==" || peek().v === "!=")) {
-        const op = eat().v;
-        const r = parseCmp();
-        l = (op === "==" ? l === r : l !== r) ? 1n : 0n;
+      while (peek()?.k === "OP" && peek().v === "^") {
+        eat();
+        const r = parseBitAnd();
+        l = ctx.isMath ? `u64_pow(${l}, ${r})` : `u64_bxor(${l}, ${r})`;
       }
       return l;
-    };
-    const parseCmp = () => {
+    }
+    function parseBitAnd() {
+      let l = parseEq();
+      while (peek()?.k === "OP" && peek().v === "&") { eat(); l = `u64_band(${l}, ${parseEq()})`; }
+      return l;
+    }
+    function parseEq() {
+      let l = parseRel();
+      while (peek()?.k === "OP" && (peek().v === "==" || peek().v === "!=")) {
+        const op = eat().v;
+        l = `(${l} ${op} ${parseRel()})`;
+      }
+      return l;
+    }
+    function parseRel() {
       let l = parseShift();
-      while (peek() && (peek().v === "<" || peek().v === "<=" || peek().v === ">" || peek().v === ">=")) {
+      while (peek()?.k === "OP" && ["<", "<=", ">", ">="].includes(peek().v)) {
         const op = eat().v;
         const r = parseShift();
-        l = (op === "<" ? l < r : op === "<=" ? l <= r : op === ">" ? l > r : l >= r) ? 1n : 0n;
+        const fn = op === "<" ? "u64_lt" : op === "<=" ? "u64_le" : op === ">" ? "u64_gt" : "u64_ge";
+        l = `${fn}(${l}, ${r})`;
       }
       return l;
-    };
-    const parseShift = () => {
+    }
+    function parseShift() {
       let l = parseAdd();
-      while (peek() && (peek().v === "<<" || peek().v === ">>")) {
+      while (peek()?.k === "OP" && (peek().v === "<<" || peek().v === ">>")) {
         const op = eat().v;
-        const r = parseAdd();
-        l = op === "<<" ? u64(l << (r & 63n)) : u64(l >> (r & 63n));
+        l = `${op === "<<" ? "u64_shl" : "u64_shr"}(${l}, ${parseAdd()})`;
       }
       return l;
-    };
-    const parseAdd = () => {
+    }
+    function parseAdd() {
       let l = parseMul();
-      while (peek() && (peek().v === "+" || peek().v === "-")) {
+      while (peek()?.k === "OP" && (peek().v === "+" || peek().v === "-")) {
         const op = eat().v;
-        const r = parseMul();
-        l = op === "+" ? u64(numVal(l) + numVal(r)) : u64(numVal(l) - numVal(r));
+        l = `${op === "+" ? "u64_add" : "u64_sub"}(${l}, ${parseMul()})`;
       }
       return l;
-    };
-    const parseMul = () => {
+    }
+    function parseMul() {
       let l = parsePow();
-      while (peek() && (peek().v === "*" || peek().v === "/" || peek().v === "%")) {
+      while (peek()?.k === "OP" && (peek().v === "*" || peek().v === "/" || peek().v === "%")) {
         const op = eat().v;
-        const r = parsePow();
-        const lv = numVal(l), rv = numVal(r);
-        if (op === "*") l = u64(lv * rv);
-        else if (op === "/") l = rv === 0n ? 0n : u64(lv / rv);
-        else l = rv === 0n ? 0n : u64(lv % rv);
+        const fn = op === "*" ? "u64_mul" : op === "/" ? "u64_div" : "u64_mod";
+        l = `${fn}(${l}, ${parsePow()})`;
       }
       return l;
-    };
-    const parsePow = () => {
-      let base = parseUnary();
-      if (powCaret && peek() && peek().v === "^") {
-        eat("^");
-        const exp = numVal(parseUnary());
-        let acc = 1n;
-        for (let i = 0n; i < exp; i++) acc = u64(acc * numVal(base));
-        return acc;
+    }
+    function parsePow() {
+      let l = parseUnary();
+      if (peek()?.k === "OP" && peek().v === "**") {
+        eat();
+        l = `u64_pow(${l}, ${parsePow()})`;
       }
-      return base;
-    };
-    const parseUnary = () => {
-      if (peek() && peek().v === "-") { eat("-"); return u64(-parseUnary()); }
-      if (peek() && peek().v === "&") {
-        eat("&");
-        const name = eat().v;
-        const r = regions.get(name);
-        if (!r) throw new Error(`Unknown region '&${name}'`);
-        return r;
+      return l;
+    }
+    function parseUnary() {
+      if (peek()?.k === "OP" && peek().v === "&") {
+        eat();
+        const id = eat().v;
+        const reg = regionMap.get(id);
+        if (!reg) throw new Error(`Cannot take address of unknown region '${id}'`);
+        return String(reg.addr);
       }
-      return parsePostfix();
-    };
-    const parsePostfix = () => {
-      let v = parseAtom();
-      while (peek()) {
-        if (peek().v === ".") {
-          eat(".");
-          const field = eat().v;
-          if (peek() && peek().v === "(") {
-            eat("(");
-            const args = [];
-            if (peek() && peek().v !== ")") {
-              args.push(parseOr());
-              while (peek() && peek().v === ",") { eat(","); args.push(parseOr()); }
-            }
-            eat(")");
-            v = callNamespaced(v, field, args);
-          } else if (v && v.__kind === "enum_ns") {
-            v = { __kind: "enum", __enum: v.__name, __variant: field, args: [] };
-          } else if (v && v.__kind === "struct") {
-            v = v.fields[field] ?? 0n;
-          } else {
-            throw new Error(`Invalid field access '.${field}'`);
-          }
-        } else if (peek().v === "[") {
-          eat("[");
-          const idx = Number(parseOr());
-          eat("]");
-          if (v && v.__kind === "bytes") {
-            v = BigInt(v.data[idx] || 0);
-          } else {
-            throw new Error(`Cannot index non-array value`);
-          }
-        } else if (v && v.__kind === "bytes" && peek().v === "+") {
-          // Pointer arithmetic on `&NUM_BUF + offset`
-          eat("+");
-          const off = parseMul();
-          v = u64(v.__addr + off);
-        } else {
-          break;
-        }
+      if (peek()?.k === "OP" && peek().v === "-") {
+        eat();
+        return `u64_sub(0, ${parseUnary()})`;
       }
-      return v;
-    };
-    const parseAtom = () => {
+      return parsePrimary();
+    }
+    function parsePrimary() {
       const t = peek();
-      if (!t) throw new Error(`Unexpected end of expression '${expr}'`);
-      if (t.k === "NUM") { eat(); return u64(BigInt(t.v)); }
-      if (t.k === "STR") { eat(); return t.v; }
-      if (t.v === "(") { eat("("); const v = parseOr(); eat(")"); return v; }
+      if (!t) return "0";
+      if (t.k === "NUM") {
+        eat();
+        const bi = BigInt(t.v);
+        return bi <= 4611686018427387903n ? bi.toString() : `u64_from_str("${bi.toString()}")`;
+      }
+      if (t.k === "STR") {
+        eat();
+        return JSON.stringify(t.v);
+      }
+      if (t.k === "OP" && t.v === "(") {
+        eat();
+        const e = parseOr();
+        if (peek()?.k === "OP" && peek().v === ")") eat();
+        return e;
+      }
       if (t.k === "ID") {
         const name = eat().v;
-        if (peek() && peek().v === "(") {
-          eat("(");
-          const args = [];
-          if (peek() && peek().v !== ")") {
-            args.push(parseOr());
-            while (peek() && peek().v === ",") { eat(","); args.push(parseOr()); }
+        // Qualified member: `sys.in(...)`, `disk.write(...)`, `Recovery.Ready(...)`, `SUPER_A.gen`
+        if (peek()?.k === "OP" && peek().v === ".") {
+          eat();
+          const field = eat().v;
+          if (peek()?.k === "OP" && peek().v === "(") {
+            const args = parseCallArgs();
+            const q = `${name}.${field}`;
+            const uioMap = {
+              "ram.load8": "uio_load8", "ram.store8": "uio_store8",
+              "ram.load64": "uio_load64", "ram.store64": "uio_store64",
+              "sys.in": "uio_sys_in", "sys.out": "uio_sys_out", "sys.out_str": "uio_sys_out_str",
+              "disk.read": "uio_disk_read", "disk.write": "uio_disk_write",
+              "disk.fsync": "uio_disk_fsync", "disk.commit": "uio_disk_commit",
+              "clock.ns": "uio_clock_ns",
+            };
+            if (uioMap[q]) return `${uioMap[q]}(${args.join(", ")})`;
+            if (enumMap.has(name)) return `${name}_${field}(${args.join(", ")})`;
+            throw new Error(`Unknown qualified call '${q}'`);
           }
-          eat(")");
-          if (fnMap.has(name)) return evalFn(fnMap.get(name), args);
-          if (mathMap.has(name)) {
-            const m = mathMap.get(name);
-            const subEnv = new Map();
-            m.params.forEach((pm, idx) => subEnv.set(pm, args[idx] ?? 0n));
-            return evalVal(m.body, subEnv, { powCaret: true });
-          }
-          throw new Error(`Unknown function '${name}'`);
+          if (enumMap.has(name)) return `${name}_${field}`;
+          const reg = regionMap.get(name);
+          if (reg && reg.isStruct) return `uio_load64(u64_add(${reg.addr}, ${fieldOffset(reg.type, field)}))`;
+          if (ctx.paramTypes.has(name)) return `uio_load64(u64_add(${name}, ${fieldOffset(ctx.paramTypes.get(name), field)}))`;
+          throw new Error(`Unknown field access '${name}.${field}'`);
         }
-        if (env.has(name)) return env.get(name);
-        if (regions.has(name)) return regions.get(name);
-        if (constMap.has(name)) return u64(constMap.get(name));
-        if (enumMap.has(name)) return { __kind: "enum_ns", __name: name };
-        if (name === "sys" || name === "io" || name === "disk" || name === "ram" || name === "clock") {
-          return { __kind: "port", __name: name };
+        // Array index: `BUF[i]`
+        if (peek()?.k === "OP" && peek().v === "[") {
+          eat();
+          const idx = parseOr();
+          if (peek()?.k === "OP" && peek().v === "]") eat();
+          const reg = regionMap.get(name);
+          if (!reg) throw new Error(`Unknown region '${name}'`);
+          return `uio_load8(u64_add(${reg.addr}, ${idx}))`;
         }
-        throw new Error(`Unbound variable '${name}' in '${expr}'`);
-      }
-      throw new Error(`Unexpected token '${t.v}' in '${expr}'`);
-    };
-
-    const res = parseOr();
-    return res;
-  }
-
-  function callNamespaced(ns, method, args) {
-    if (ns && ns.__kind === "enum_ns") {
-      return { __kind: "enum", __enum: ns.__name, __variant: method, args };
-    }
-    if (!ns || ns.__kind !== "port") throw new Error(`Cannot call '.${method}' on non-port`);
-    const port = ns.__name;
-
-    if (port === "sys" || port === "io") {
-      if (method === "out_str") {
-        const s = String(args[0] ?? "");
-        stdoutChunks.push(Buffer.from(s, "utf8"));
-        ioTrace.push(`sys.out_str(${JSON.stringify(s)})`);
-        return BigInt(Buffer.byteLength(s, "utf8"));
-      }
-      if (method === "out") {
-        const ptr = typeof args[0] === "bigint" ? args[0] : args[0].__addr;
-        const len = Number(args[1] ?? 0n);
-        const buf = Buffer.alloc(len);
-        for (let i = 0; i < len; i++) buf[i] = Number(readByte(ptr + BigInt(i)));
-        stdoutChunks.push(buf);
-        ioTrace.push(`sys.out(${len}B)`);
-        return BigInt(len);
-      }
-      if (method === "in") {
-        const ptr = typeof args[0] === "bigint" ? args[0] : args[0].__addr;
-        const cap = Number(args[1] ?? 0n);
-        const rem = stdinBuf.length - stdinPos;
-        if (rem <= 0) return 0n;
-        const take = Math.min(rem, cap, chunkSize);
-        for (let i = 0; i < take; i++) writeByte(ptr + BigInt(i), BigInt(stdinBuf[stdinPos + i]));
-        stdinPos += take;
-        ioTrace.push(`sys.in(${take}B)`);
-        return BigInt(take);
-      }
-    }
-    if (port === "ram") {
-      if (method === "load8") return readByte(args[0]);
-      if (method === "store8") { writeByte(args[0], args[1]); return 0n; }
-      if (method === "load64") {
-        let v = 0n;
-        for (let i = 0; i < 8; i++) v |= readByte(args[0] + BigInt(i)) << BigInt(i * 8);
-        return u64(v);
-      }
-      if (method === "store64") {
-        const val = u64(args[1]);
-        for (let i = 0; i < 8; i++) writeByte(args[0] + BigInt(i), (val >> BigInt(i * 8)) & 0xffn);
-        return 0n;
-      }
-    }
-    if (port === "disk") {
-      if (method === "read") {
-        const blk = Number(args[0]);
-        const target = args[1];
-        const buf = stagedDisk.get(blk) || committedDisk.get(blk) || Buffer.alloc(4096);
-        deserializeBlockToTarget(buf, target);
-        ioTrace.push(`disk.read(blk=${blk})`);
-        return 0n;
-      }
-      if (method === "write") {
-        const blk = Number(args[0]);
-        const target = args[1];
-        stagedDisk.set(blk, serializeTargetToBlock(target));
-        diskWrites++;
-        ioTrace.push(`disk.write(blk=${blk})[Dirty]`);
-        if (crashAfterWrites !== null && diskWrites >= crashAfterWrites) {
-          throw new CrashSignal(`Simulated power-loss after ${diskWrites} un-fsynced disk.write(s)`);
+        // Function / math call
+        if (peek()?.k === "OP" && peek().v === "(") {
+          const args = parseCallArgs();
+          if (doc.maths.some((m) => m.name === name)) return `_n1_m_${name}(${args.join(", ")})`;
+          if (doc.fns.some((f) => f.name === name)) return `_n1_fn_${name}(${args.join(", ")})`;
+          throw new Error(`Unknown call '${name}'`);
         }
-        return 0n;
+        if (constMap.has(name)) {
+          const bi = constMap.get(name);
+          return bi <= 4611686018427387903n ? bi.toString() : `u64_from_str("${bi.toString()}")`;
+        }
+        if (regionMap.has(name)) return String(regionMap.get(name).addr);
+        return name;
       }
-      if (method === "fsync") {
-        for (const [blk, buf] of stagedDisk.entries()) committedDisk.set(blk, buf);
-        stagedDisk.clear();
-        ioTrace.push("disk.fsync()[Clean]");
-        return 0n;
+      throw new Error(`Unexpected token '${t.v}' in Universal IO expression '${raw}'`);
+    }
+    function parseCallArgs() {
+      eat(); // (
+      const args = [];
+      if (!(peek()?.k === "OP" && peek().v === ")")) {
+        args.push(parseOr());
+        while (peek()?.k === "OP" && peek().v === ",") { eat(); args.push(parseOr()); }
       }
-      if (method === "commit") {
-        const blk = Number(args[0]);
-        const target = args[1];
-        for (const [b, buf] of stagedDisk.entries()) committedDisk.set(b, buf);
-        stagedDisk.clear();
-        committedDisk.set(blk, serializeTargetToBlock(target));
-        ioTrace.push(`disk.commit(blk=${blk})[Durable]`);
-        return 0n;
-      }
+      if (peek()?.k === "OP" && peek().v === ")") eat();
+      return args;
     }
-    if (port === "clock" && method === "ns") {
-      clockNs += 1000n;
-      return clockNs;
-    }
-    throw new Error(`Unsupported port operation '${port}.${method}'`);
-  }
 
-  let exitCode = 0n;
-  let crashed = null;
-  try {
-    exitCode = evalFn(mainFn, []);
-  } catch (e) {
-    if (e instanceof CrashSignal) {
-      crashed = e.msg;
-      stagedDisk.clear(); // Un-fsynced volatile writes lost on crash!
-    } else {
-      throw e;
-    }
+    return parseOr();
   }
-
-  const outDiskState = {};
-  for (const [blk, buf] of committedDisk.entries()) {
-    outDiskState[String(blk)] = buf.toString("base64");
-  }
-
-  return {
-    ok: crashed === null && exitCode === 0n,
-    exit_code: Number(exitCode),
-    crashed,
-    stdout: Buffer.concat(stdoutChunks).toString("utf8"),
-    io_ops: ioTrace.length,
-    io_trace: ioTrace.slice(0, 40),
-    committed_blocks: committedDisk.size,
-    disk_state: outDiskState,
-  };
 }
 
-function lexRuntime(expr) {
+function splitImpStmts(body) {
+  const out = [];
+  let i = 0;
+  const n = body.length;
+  while (i < n) {
+    while (i < n && /\s/.test(body[i])) i++;
+    if (i >= n) break;
+    if (body[i] === "#") { while (i < n && body[i] !== "\n") i++; continue; }
+    const start = i;
+    let brace = 0, paren = 0, inStr = false, seenBrace = false;
+    while (i < n) {
+      const ch = body[i];
+      if (inStr) { if (ch === "\\") i += 2; else { if (ch === '"') inStr = false; i++; } continue; }
+      if (ch === '"') { inStr = true; i++; continue; }
+      if (ch === "#") { while (i < n && body[i] !== "\n") i++; if (brace === 0 && paren === 0) break; continue; }
+      if (ch === "(") paren++;
+      else if (ch === ")") paren = Math.max(0, paren - 1);
+      else if (ch === "{") { brace++; seenBrace = true; }
+      else if (ch === "}") {
+        brace--;
+        if (brace === 0 && seenBrace) {
+          i++;
+          // Keep `else if` / `else` attached to `if`
+          let k = i;
+          while (k < n && /\s/.test(body[k])) k++;
+          if (body.slice(k, k + 4) === "else" && /\s|\{/.test(body[k + 4] || " ")) {
+            i = k;
+            seenBrace = false;
+            continue;
+          }
+          break;
+        }
+      } else if ((ch === "\n" || ch === ";") && brace === 0 && paren === 0) {
+        i++;
+        break;
+      }
+      i++;
+    }
+    const text = body.slice(start, i).trim().replace(/;$/, "").trim();
+    if (text) out.push(text);
+  }
+  return out;
+}
+
+function parseIfBranches(src) {
+  const branches = [];
+  let i = 0;
+  const n = src.length;
+  while (i < n) {
+    while (i < n && /\s/.test(src[i])) i++;
+    let cond = null;
+    if (src.slice(i, i + 2) === "if") {
+      i += 2;
+      const braceIdx = src.indexOf("{", i);
+      cond = src.slice(i, braceIdx).trim();
+      i = braceIdx;
+    } else if (src.slice(i, i + 4) === "else") {
+      i += 4;
+      while (i < n && /\s/.test(src[i])) i++;
+      if (src.slice(i, i + 2) === "if") {
+        i += 2;
+        const braceIdx = src.indexOf("{", i);
+        cond = src.slice(i, braceIdx).trim();
+        i = braceIdx;
+      }
+    }
+    const open = src.indexOf("{", i);
+    const close = findMatchingBrace(src, open);
+    branches.push({ cond, body: src.slice(open + 1, close) });
+    i = close + 1;
+  }
+  return branches;
+}
+
+function parseMatchArms(body) {
+  const arms = [];
+  let i = 0;
+  const n = body.length;
+  while (i < n) {
+    while (i < n && /[\s,]/.test(body[i])) i++;
+    if (i >= n) break;
+    const arrow = body.indexOf("=>", i) !== -1 && (body.indexOf("⇒", i) === -1 || body.indexOf("=>", i) < body.indexOf("⇒", i))
+      ? { idx: body.indexOf("=>", i), len: 2 }
+      : { idx: body.indexOf("⇒", i), len: 1 };
+    if (arrow.idx === -1) break;
+    const patRaw = body.slice(i, arrow.idx).trim();
+    i = arrow.idx + arrow.len;
+    while (i < n && /\s/.test(body[i])) i++;
+    let armBody;
+    if (body[i] === "{") {
+      const close = findMatchingBrace(body, i);
+      armBody = body.slice(i + 1, close);
+      i = close + 1;
+    } else {
+      const nl = body.indexOf("\n", i);
+      armBody = nl === -1 ? body.slice(i) : body.slice(i, nl);
+      i = nl === -1 ? n : nl + 1;
+    }
+    const pm = /^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)(?:\(([^)]*)\))?$/.exec(patRaw);
+    arms.push(pm ? {
+      enumName: pm[1],
+      variant: pm[2],
+      binds: pm[3] ? pm[3].split(",").map((s) => normalizeSubscripts(s.trim())).filter(Boolean) : [],
+      body: armBody,
+    } : { enumName: null, variant: null, binds: [], body: armBody });
+  }
+  return arms;
+}
+
+function tokenizeImpExpr(expr) {
   const out = [];
   let i = 0;
   while (i < expr.length) {
@@ -1877,9 +1658,7 @@ function lexRuntime(expr) {
         if (expr[i] === "\\" && i + 1 < expr.length) {
           const e = expr[++i];
           s += e === "n" ? "\n" : e === "t" ? "\t" : e === "r" ? "\r" : e;
-        } else {
-          s += expr[i];
-        }
+        } else s += expr[i];
         i++;
       }
       i++;
@@ -1907,7 +1686,7 @@ function lexRuntime(expr) {
       continue;
     }
     const two = expr.slice(i, i + 2);
-    if (["==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "=>", "->"].includes(two)) {
+    if (["==", "!=", "<=", ">=", "&&", "||", "<<", ">>", "=>", "->", "**"].includes(two)) {
       out.push({ k: "OP", v: two });
       i += 2;
       continue;

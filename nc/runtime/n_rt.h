@@ -7,6 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 #include <math.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <time.h>
 
 /* ============================================================================
  * N Self-Hosted Continuous Prover Runtime (`nc/runtime/n_rt.h`)
@@ -794,6 +797,156 @@ static inline NVal cli_args(void) {
     NVal v = vec_new();
     for (int i = 0; i < g_n_argc; i++) vec_push(v, n_str_lit(g_n_argv[i]));
     return v;
+}
+
+/* --- Native Universal IO Runtime (`[Ram, Disk, Sys, In, Out, Clock]`) --- */
+static uint8_t g_uio_ram[65536];
+static uint8_t g_uio_staged_data[16][4096];
+static uint64_t g_uio_staged_blk[16];
+static int g_uio_staged_cnt = 0;
+static int g_uio_write_cnt = 0;
+
+static inline NVal u64_add(NVal a, NVal b) { return n_int((int64_t)((uint64_t)a.u.i + (uint64_t)b.u.i)); }
+static inline NVal u64_sub(NVal a, NVal b) { return n_int((int64_t)((uint64_t)a.u.i - (uint64_t)b.u.i)); }
+static inline NVal u64_mul(NVal a, NVal b) { return n_int((int64_t)((uint64_t)a.u.i * (uint64_t)b.u.i)); }
+static inline NVal u64_div(NVal a, NVal b) { uint64_t d = (uint64_t)b.u.i; return n_int(d ? (int64_t)((uint64_t)a.u.i / d) : 0); }
+static inline NVal u64_mod(NVal a, NVal b) { uint64_t d = (uint64_t)b.u.i; return n_int(d ? (int64_t)((uint64_t)a.u.i % d) : 0); }
+static inline NVal u64_band(NVal a, NVal b) { return n_int((int64_t)((uint64_t)a.u.i & (uint64_t)b.u.i)); }
+static inline NVal u64_bor(NVal a, NVal b)  { return n_int((int64_t)((uint64_t)a.u.i | (uint64_t)b.u.i)); }
+static inline NVal u64_bxor(NVal a, NVal b) { return n_int((int64_t)((uint64_t)a.u.i ^ (uint64_t)b.u.i)); }
+static inline NVal u64_shl(NVal a, NVal b)  { return n_int((int64_t)((uint64_t)a.u.i << ((uint64_t)b.u.i & 63ULL))); }
+static inline NVal u64_shr(NVal a, NVal b)  { return n_int((int64_t)((uint64_t)a.u.i >> ((uint64_t)b.u.i & 63ULL))); }
+static inline NVal u64_pow(NVal a, NVal b)  {
+    uint64_t base = (uint64_t)a.u.i, exp = (uint64_t)b.u.i, res = 1ULL;
+    while (exp > 0ULL) { if (exp & 1ULL) res *= base; base *= base; exp >>= 1ULL; }
+    return n_int((int64_t)res);
+}
+static inline NVal u64_lt(NVal a, NVal b)  { return n_bool((uint64_t)a.u.i <  (uint64_t)b.u.i); }
+static inline NVal u64_le(NVal a, NVal b)  { return n_bool((uint64_t)a.u.i <= (uint64_t)b.u.i); }
+static inline NVal u64_gt(NVal a, NVal b)  { return n_bool((uint64_t)a.u.i >  (uint64_t)b.u.i); }
+static inline NVal u64_ge(NVal a, NVal b)  { return n_bool((uint64_t)a.u.i >= (uint64_t)b.u.i); }
+static inline NVal u64_from_str(NVal s)    { return n_int((int64_t)strtoull(((NStr *)s.u.p)->data, NULL, 0)); }
+
+static inline NVal uio_load8(NVal addr) {
+    uint64_t a = (uint64_t)addr.u.i;
+    if (a >= sizeof(g_uio_ram)) { fprintf(stderr, "RAM OOB load8\n"); exit(2); }
+    return n_int((int64_t)g_uio_ram[a]);
+}
+static inline NVal uio_store8(NVal addr, NVal val) {
+    uint64_t a = (uint64_t)addr.u.i;
+    if (a >= sizeof(g_uio_ram)) { fprintf(stderr, "RAM OOB store8\n"); exit(2); }
+    g_uio_ram[a] = (uint8_t)((uint64_t)val.u.i & 0xFFULL);
+    return n_int(0);
+}
+static inline NVal uio_load64(NVal addr) {
+    uint64_t a = (uint64_t)addr.u.i;
+    if (a + 8 > sizeof(g_uio_ram)) { fprintf(stderr, "RAM OOB load64\n"); exit(2); }
+    uint64_t v = 0;
+    memcpy(&v, g_uio_ram + a, 8);
+    return n_int((int64_t)v);
+}
+static inline NVal uio_store64(NVal addr, NVal val) {
+    uint64_t a = (uint64_t)addr.u.i;
+    if (a + 8 > sizeof(g_uio_ram)) { fprintf(stderr, "RAM OOB store64\n"); exit(2); }
+    uint64_t v = (uint64_t)val.u.i;
+    memcpy(g_uio_ram + a, &v, 8);
+    return n_int(0);
+}
+
+static inline NVal uio_sys_in(NVal addr, NVal max_len) {
+    uint64_t a = (uint64_t)addr.u.i;
+    size_t want = (size_t)(uint64_t)max_len.u.i;
+    const char *cs = getenv("N1_CHUNK_SIZE");
+    if (cs && atoi(cs) > 0 && (size_t)atoi(cs) < want) want = (size_t)atoi(cs);
+    if (a + want > sizeof(g_uio_ram)) want = sizeof(g_uio_ram) - (size_t)a;
+    ssize_t n = read(STDIN_FILENO, g_uio_ram + a, want);
+    return n_int(n > 0 ? (int64_t)n : 0);
+}
+static inline NVal uio_sys_out(NVal addr, NVal len) {
+    uint64_t a = (uint64_t)addr.u.i;
+    size_t n = (size_t)(uint64_t)len.u.i;
+    if (a + n > sizeof(g_uio_ram)) n = sizeof(g_uio_ram) - (size_t)a;
+    size_t off = 0;
+    while (off < n) {
+        ssize_t w = write(STDOUT_FILENO, g_uio_ram + a + off, n - off);
+        if (w <= 0) break;
+        off += (size_t)w;
+    }
+    return n_int((int64_t)off);
+}
+static inline NVal uio_sys_out_str(NVal s) {
+    NStr *st = (NStr *)s.u.p;
+    size_t off = 0;
+    while (off < st->len) {
+        ssize_t w = write(STDOUT_FILENO, st->data + off, st->len - off);
+        if (w <= 0) break;
+        off += (size_t)w;
+    }
+    return n_int((int64_t)off);
+}
+
+static inline int uio_open_disk(void) {
+    const char *p = getenv("N1_DISK_FILE");
+    if (!p || !*p) return -1;
+    return open(p, O_RDWR | O_CREAT, 0600);
+}
+static inline NVal uio_disk_read(NVal blk_v, NVal addr_v) {
+    uint64_t blk = (uint64_t)blk_v.u.i;
+    uint64_t a = (uint64_t)addr_v.u.i;
+    if (a + 4096 > sizeof(g_uio_ram)) { fprintf(stderr, "DISK OOB read\n"); exit(2); }
+    memset(g_uio_ram + a, 0, 4096);
+    int fd = uio_open_disk();
+    if (fd >= 0) {
+        (void)pread(fd, g_uio_ram + a, 4096, (off_t)(blk * 4096ULL));
+        close(fd);
+    }
+    return n_int(0);
+}
+static inline NVal uio_disk_write(NVal blk_v, NVal addr_v) {
+    uint64_t blk = (uint64_t)blk_v.u.i;
+    uint64_t a = (uint64_t)addr_v.u.i;
+    if (a + 4096 > sizeof(g_uio_ram)) { fprintf(stderr, "DISK OOB write\n"); exit(2); }
+    if (g_uio_staged_cnt < 16) {
+        g_uio_staged_blk[g_uio_staged_cnt] = blk;
+        memcpy(g_uio_staged_data[g_uio_staged_cnt], g_uio_ram + a, 4096);
+        g_uio_staged_cnt++;
+    }
+    g_uio_write_cnt++;
+    const char *crash_env = getenv("N1_CRASH_AFTER_WRITES");
+    if (crash_env && atoi(crash_env) > 0 && g_uio_write_cnt >= atoi(crash_env)) {
+        fprintf(stderr, "POWER_LOSS_AFTER_WRITE_%d\n", g_uio_write_cnt);
+        _exit(99);
+    }
+    return n_int(0);
+}
+static inline NVal uio_disk_fsync(void) {
+    int fd = uio_open_disk();
+    if (fd >= 0) {
+        for (int i = 0; i < g_uio_staged_cnt; i++) {
+            (void)pwrite(fd, g_uio_staged_data[i], 4096, (off_t)(g_uio_staged_blk[i] * 4096ULL));
+        }
+        (void)fsync(fd);
+        close(fd);
+    }
+    g_uio_staged_cnt = 0;
+    return n_int(0);
+}
+static inline NVal uio_disk_commit(NVal blk_v, NVal addr_v) {
+    uint64_t blk = (uint64_t)blk_v.u.i;
+    uint64_t a = (uint64_t)addr_v.u.i;
+    if (a + 4096 > sizeof(g_uio_ram)) { fprintf(stderr, "DISK OOB commit\n"); exit(2); }
+    int fd = uio_open_disk();
+    if (fd >= 0) {
+        (void)pwrite(fd, g_uio_ram + a, 4096, (off_t)(blk * 4096ULL));
+        (void)fsync(fd);
+        close(fd);
+    }
+    return n_int(0);
+}
+static inline NVal uio_clock_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return n_int((int64_t)((uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec));
 }
 
 #endif /* N_RT_H */

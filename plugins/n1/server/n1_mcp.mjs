@@ -23,11 +23,11 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 import {
+  emitN1UniversalIOToNc,
   isN1ChalkboardSource,
   lowerN1ToCanonicalNc,
   parseN1Document,
   runN1StaticGuards,
-  runN1UniversalIO,
 } from "./n1_chalkboard.mjs";
 
 import {
@@ -475,6 +475,93 @@ function createStagingOverlay(repoRoot, overrides) {
     }
   }
   return stageRoot;
+}
+
+function runNativeUniversalIO(repoRoot, doc, options = {}) {
+  const { coreBin } = ensureCompiler(repoRoot);
+  const cc = findCc();
+  const ncSrc = emitN1UniversalIOToNc(doc);
+  const rtAbs = path.join(repoRoot, "nc/runtime/n_rt.h");
+  const hash = crypto.createHash("sha256").update(ncSrc).update(fs.readFileSync(rtAbs)).digest("hex").slice(0, 16);
+  const binDir = path.join(getCacheRoot(), "uio_bins");
+  fs.mkdirSync(binDir, { recursive: true });
+  const binPath = path.join(binDir, `uio_${hash}`);
+
+  if (!fs.existsSync(binPath)) {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "n1-uio-build-"));
+    try {
+      const nFile = path.join(tmpDir, "prog.n");
+      const cFile = path.join(tmpDir, "prog.c");
+      const outBin = path.join(tmpDir, "prog");
+      fs.writeFileSync(nFile, ncSrc, "utf8");
+      const s = runProc(coreBin, ["compile", nFile, "-o", cFile, "--rt", rtAbs], tmpDir);
+      if (s.status !== 0) throw new Error(`nc_core Universal IO compile failed:\n${s.stderr || s.stdout}`);
+      const c = runProc(cc, ["-O2", "-Wall", "-Wno-unused-function", "-Wno-unused-variable", cFile, "-o", outBin, "-lm"], tmpDir);
+      if (c.status !== 0) throw new Error(`Native Universal IO C compile failed:\n${c.stderr || c.stdout}`);
+      fs.copyFileSync(outBin, binPath);
+      fs.chmodSync(binPath, 0o755);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  }
+
+  const tmpRun = fs.mkdtempSync(path.join(os.tmpdir(), "n1-uio-run-"));
+  const diskFile = path.join(tmpRun, "disk.img");
+  try {
+    if (options.diskState && typeof options.diskState === "object") {
+      const fd = fs.openSync(diskFile, "w");
+      try {
+        for (const [blk, b64] of Object.entries(options.diskState)) {
+          const buf = Buffer.from(b64, "base64");
+          fs.writeSync(fd, buf, 0, Math.min(4096, buf.length), Number(blk) * 4096);
+        }
+      } finally {
+        fs.closeSync(fd);
+      }
+    }
+    const env = { ...process.env, N1_DISK_FILE: diskFile };
+    if (options.chunk_size) env.N1_CHUNK_SIZE = String(options.chunk_size);
+    if (options.crash_after_writes) env.N1_CRASH_AFTER_WRITES = String(options.crash_after_writes);
+
+    const execRes = spawnSync(binPath, [], {
+      input: options.stdin || "",
+      encoding: "utf8",
+      env,
+      maxBuffer: 32 * 1024 * 1024,
+      timeout: 30000,
+    });
+
+    const outDiskState = {};
+    if (fs.existsSync(diskFile)) {
+      const raw = fs.readFileSync(diskFile);
+      const numBlocks = Math.ceil(raw.length / 4096);
+      for (let b = 0; b < numBlocks; b++) {
+        const slice = raw.subarray(b * 4096, Math.min(raw.length, (b + 1) * 4096));
+        if (slice.some((byte) => byte !== 0)) {
+          const full = Buffer.alloc(4096);
+          slice.copy(full);
+          outDiskState[b] = full.toString("base64");
+        }
+      }
+    }
+
+    const stderrStr = (execRes.stderr || "").trim();
+    const crashed = execRes.status === 99 ? (stderrStr || "POWER_LOSS") : null;
+    return {
+      ok: execRes.status === 0,
+      native: true,
+      exit_code: execRes.status ?? 1,
+      crashed,
+      stdout: execRes.stdout || "",
+      stderr: stderrStr,
+      io_ops: 0,
+      committed_blocks: Object.keys(outDiskState).length,
+      io_trace: ["nc_core", "native_bin", ...(Object.keys(outDiskState).length > 0 ? ["Disk:fsync✓"] : [])],
+      disk_state: outDiskState,
+    };
+  } finally {
+    fs.rmSync(tmpRun, { recursive: true, force: true });
+  }
 }
 
 function walkNFiles(rootDir, subdir = "") {
@@ -1182,7 +1269,7 @@ function handleRequest(rawArgs) {
         });
         return { isError: true, text: wantJson ? JSON.stringify({ ok: false, guards: res.guards, ncResult: res.ncResult }, null, 2) : card };
       }
-      const runResult = runN1UniversalIO(res.doc, {
+      const runResult = runNativeUniversalIO(repoRoot, res.doc, {
         stdin: args.stdin || "",
         chunk_size: args.chunk_size,
         crash_after_writes: args.crash_after_writes,

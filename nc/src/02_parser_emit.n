@@ -1132,6 +1132,12 @@ fn builtin_c_name(name) {
   if (name == "str_len" || name == "str_byte_at" || name == "str_slice" || name == "str_from_byte" || name == "int_to_str" || name == "float_to_str" || name == "str_to_int" || name == "str_to_float") { return name; }
   if (name == "fl_from_int" || name == "fl_sqrt" || name == "fl_sin" || name == "fl_cos" || name == "fl_abs") { return name; }
   if (name == "read_file" || name == "write_file" || name == "is_nil" || name == "exit_code" || name == "cli_args") { return name; }
+  if (name == "uio_load8" || name == "uio_store8" || name == "uio_load64" || name == "uio_store64") { return name; }
+  if (name == "uio_sys_in" || name == "uio_sys_out" || name == "uio_sys_out_str" || name == "uio_clock_ns") { return name; }
+  if (name == "uio_disk_read" || name == "uio_disk_write" || name == "uio_disk_fsync" || name == "uio_disk_commit") { return name; }
+  if (name == "u64_add" || name == "u64_sub" || name == "u64_mul" || name == "u64_div" || name == "u64_mod" || name == "u64_pow") { return name; }
+  if (name == "u64_band" || name == "u64_bor" || name == "u64_bxor" || name == "u64_shl" || name == "u64_shr") { return name; }
+  if (name == "u64_lt" || name == "u64_le" || name == "u64_gt" || name == "u64_ge" || name == "u64_from_str") { return name; }
   return "";
 }
 

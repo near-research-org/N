@@ -380,6 +380,7 @@ async function run() {
     });
     assert.equal(ioRun.isError, false, ioRun.text);
     assert.equal(ioRun.json.ok, true);
+    assert.equal(ioRun.json.native, true, "HostileIO must execute as a native binary compiled by nc_core");
     assert.equal(ioRun.json.stdout, "HELLO N1!");
 
     // 7. Flagship unified N1 HurwitzLedger showcase (math + obs + crash-safe Disk IO + power-loss recovery!)
