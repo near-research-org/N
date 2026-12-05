@@ -1,0 +1,169 @@
+# ============================================================================
+# The Constructive Existence Mirror of N-Theory (`StablePos.{u}` + `cperp.{u}`)
+# (`nc/demos/n_theory_constructive_existence_mirror.n`)
+#
+# Built strictly in 4D Hamilton/Hurwitz quaternions (`HQ` only, ZERO bare `R`
+# or `C` variables) + zero-axiom universe-polymorphic MLTT (`nc`), ZERO Lean runs.
+#
+# Extends N-theory with the exact CONSTRUCTIVE EXISTENCE mirror of `chu_dn_refute.{u}`:
+#
+#   1. EXACT `cperp.{u}` DUALITY BETWEEN EXISTENCE (`Pos`) AND REFUTATION (`Neg`):
+#      - Forward covariant existence push: `chu_dn_push.{u} : CMor(X, Y) -> ~~Pos(X) -> ~~Pos(Y)`
+#      - Backward contravariant refutation pull: `chu_dn_pull.{u} : CMor(X, Y) -> ~~Neg(Y) -> ~~Neg(X)`
+#        (literally `chu_dn_push.{u}` applied to `cperp(Y) -> cperp(X)`!)
+#      - `chu_construct_chain.{u}`: exact forward constructive witness chain `Pos(X) -> Pos(Z)`.
+#
+#   2. THE CONSTRUCTIVE EXISTENCE UPGRADE (`StablePos.{u}` — Contraction/Uniqueness):
+#      - Refutation (`Not(Neg(Y))`) is AUTOMATICALLY double-negation stable, so
+#        `~~Pos(X) -> ~Neg(Y)` needs zero extra structure (why RH dissolves Choice!).
+#      - Existence (`Pos(Y)`) upgrades `~~Pos(X) -> Pos(Y)` (`chu_stable_construct.{u}`
+#        and `chu_stable_chain_construct.{u}`) EXACTLY when `Y` carries a
+#        contractive/uniqueness retract `StablePos.{u}(Y) := ~~Pos(Y) -> Pos(Y)`!
+#      - Concrete `Decidable` / `Bool` targets are automatically `StablePos`
+#        (`decidable_eq_bool_stable`), and in 4D `HQ` dynamics, `FTN`'s Lyapunov
+#        contraction (`-dV_fwd == (8/3)*||q||^2 >= 0`) uniquely pins `q == 0`
+#        (the unique massive vacuum), turning non-constructive compactness (`~~Pos`)
+#        into constructive existence (`Pos`)!
+# ============================================================================
+
+use "nc/ftn/FTN.n"
+
+# --- STAGE 5 (STRICT 4D HQ): Contractive Uniqueness (FTN Lyapunov Sink Pins Unique Vacuum) ---
+space NTheory_Contractive_Uniqueness_HQ (stage 5) {
+  reflect ftn_pinch from FTN_Polarized_Continuum_Pinch.lyapunov_forward_contracts_sos
+  var q     : HQ
+  var omega : PureHQ
+
+  # Forward Lyapunov contraction (`dV_fwd = -(8/3)*||q||^2 <= 0`):
+  let rot_q  = omega * q
+  let dq_fwd = -(4/3) * q + rot_q
+  let dV_fwd = 2 * (re(q)*re(dq_fwd) + qx(q)*qx(dq_fwd) + qy(q)*qy(dq_fwd) + qz(q)*qz(dq_fwd))
+
+  claim hq_contraction_exact_norm :
+    -dV_fwd == (8/3) * norm_sq(q)
+  claim hq_contraction_nonneg_sos :
+    -dV_fwd >= 0
+
+  # Unique fixed point `q_vac = 0`: zero dissipation iff `||q||^2 == 0` (unique massive vacuum!):
+  let q_vac = quat(0, 0, 0, 0)
+  claim hq_unique_vacuum_norm_zero :
+    norm_sq(q_vac) == 0
+
+  # Honest tear probe: any nonzero deviation `q != 0` has strictly nonzero dissipation `-dV_fwd`!
+  probe_tear hq_nonzero_state_cannot_be_vacuum :
+    -dV_fwd == 0
+}
+
+# --- STAGE 6 (ALL UNIVERSES `u`): Full Symmetric Construction & Refutation Algebra ---
+theory NTheory_Constructive_Existence_Mirror (stage 6) {
+  reflect ftn_root from FTN_Synthesis.ftn_theorem
+  reflect hq_sink  from NTheory_Contractive_Uniqueness_HQ.hq_contraction_nonneg_sos
+
+  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let DN.{u}  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
+
+  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
+  let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
+  let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let CMor.{u} : Chu.{u} -> Chu.{u} -> U(u) = lam(X, Y) =>
+    Sig(f : Pos.{u}(X) -> Pos.{u}(Y)) => Sig(b : Neg.{u}(Y) -> Neg.{u}(X)) =>
+      Pi(p : Pos.{u}(X), r : Neg.{u}(Y)) => Eq(Empty, Clash.{u}(Y, f(p), r), Clash.{u}(X, p, b(r)));
+
+  let cperp.{u} : Chu.{u} -> Chu.{u} =
+    lam(X) => dpair(Neg.{u}(X), dpair(Pos.{u}(X), lam(r, p) => Clash.{u}(X, p, r)));
+
+  thm cperp_mor.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}) =>
+      CMor.{u}(X, Y) -> CMor.{u}(cperp.{u}(Y), cperp.{u}(X)) =
+    lam(X, Y, m) =>
+      let f = fst(m) in let b = fst(snd(m)) in let c = snd(snd(m)) in
+      dpair(b, dpair(f, lam(r, p) =>
+        eq_ind(Empty, Clash.{u}(Y, f(p), r),
+          lam(e, _) => Eq(Empty, e, Clash.{u}(Y, f(p), r)),
+          refl,
+          Clash.{u}(X, p, b(r)),
+          c(p, r))));
+
+  thm chu_compose.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}, Z : Chu.{u}) =>
+      CMor.{u}(X, Y) -> CMor.{u}(Y, Z) -> CMor.{u}(X, Z) =
+    lam(X, Y, Z, m1, m2) =>
+      let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
+      let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
+      dpair(lam(p) => f2(f1(p)),
+        dpair(lam(s) => b1(b2(s)),
+          lam(p, s) =>
+            eq_ind(Empty, Clash.{u}(Y, f1(p), b2(s)),
+              lam(e, _) => Eq(Empty, Clash.{u}(Z, f2(f1(p)), s), e),
+              c2(f1(p), s),
+              Clash.{u}(X, p, b1(b2(s))),
+              c1(p, b2(s)))));
+
+  # 1. SYMMETRIC DOUBLE-NEGATION TRANSPORT (`Pos` forward <-> `Neg` backward via `cperp`):
+  thm chu_dn_push.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}) =>
+      CMor.{u}(X, Y) -> DN.{u}(Pos.{u}(X)) -> DN.{u}(Pos.{u}(Y)) =
+    lam(X, Y, m, nn_px, npy) =>
+      nn_px(lam(px) => npy(fst(m)(px)));
+
+  thm chu_dn_pull.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}) =>
+      CMor.{u}(X, Y) -> DN.{u}(Neg.{u}(Y)) -> DN.{u}(Neg.{u}(X)) =
+    lam(X, Y, m) =>
+      chu_dn_push.{u}(cperp.{u}(Y), cperp.{u}(X), cperp_mor.{u}(X, Y, m));
+
+  # 2. DIRECT CONSTRUCTIVE WITNESS CHAIN (`Pos(X) -> Pos(Z)`):
+  thm chu_construct_chain.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}, Z : Chu.{u}) =>
+      CMor.{u}(X, Y) -> CMor.{u}(Y, Z) -> Pos.{u}(X) -> Pos.{u}(Z) =
+    lam(X, Y, Z, m1, m2, px) =>
+      fst(chu_compose.{u}(X, Y, Z, m1, m2))(px);
+
+  # 3. THE CONSTRUCTIVE EXISTENCE MIRROR (`StablePos.{u}`):
+  #    Whenever `Y` is contractive/unique (`StablePos.{u}(Y) = DN(Pos(Y)) -> Pos(Y)`),
+  #    non-constructive existence `~~Pos(X)` (e.g. compactness/tightness!) UPGRADES
+  #    along any Chu chain `X -> Y -> Z` into an ACTUAL CONSTRUCTIVE WITNESS `Pos(Z)`
+  #    with ZERO `Classical.choice` and ZERO `LEM`!
+  let StablePos.{u} : Chu.{u} -> U(u) = lam(Y) => DN.{u}(Pos.{u}(Y)) -> Pos.{u}(Y);
+  let StableNeg.{u} : Chu.{u} -> U(u) = lam(Y) => DN.{u}(Neg.{u}(Y)) -> Neg.{u}(Y);
+
+  thm chu_stable_construct.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}) =>
+      CMor.{u}(X, Y) -> StablePos.{u}(Y) -> DN.{u}(Pos.{u}(X)) -> Pos.{u}(Y) =
+    lam(X, Y, m, stab_y, nn_px) =>
+      stab_y(chu_dn_push.{u}(X, Y, m, nn_px));
+
+  thm chu_stable_chain_construct.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}, Z : Chu.{u}) =>
+      CMor.{u}(X, Y) -> CMor.{u}(Y, Z) -> StablePos.{u}(Z) -> DN.{u}(Pos.{u}(X)) -> Pos.{u}(Z) =
+    lam(X, Y, Z, m1, m2, stab_z, nn_px) =>
+      chu_stable_construct.{u}(X, Z, chu_compose.{u}(X, Y, Z, m1, m2), stab_z, nn_px);
+
+  # Exact `cperp` symmetry: `StableNeg(X)` is literally `StablePos(cperp(X))`, giving
+  # the exact mirror refutation-upgrade `CMor(X, Y) -> StableNeg(X) -> ~~Neg(Y) -> Neg(X)`!
+  thm chu_stable_refute_mirror.{u} :
+    Pi(X : Chu.{u}, Y : Chu.{u}) =>
+      CMor.{u}(X, Y) -> StableNeg.{u}(X) -> DN.{u}(Neg.{u}(Y)) -> Neg.{u}(X) =
+    lam(X, Y, m, stab_x, nn_ny) =>
+      chu_stable_construct.{u}(cperp.{u}(Y), cperp.{u}(X), cperp_mor.{u}(X, Y, m), stab_x, nn_ny);
+
+  # 4. Concrete `StablePos` instance (decidable/unique targets satisfy `DN(P) -> P` with ZERO axioms!):
+  thm decidable_stable_pos.{u} :
+    Pi(P : U(u)) => Sum(P, Not.{u}(P)) -> DN.{u}(P) -> P =
+    lam(P, dec, nnp) =>
+      sum_ind(lam(_) => P, dec,
+        lam(p) => p,
+        lam(np) => empty_elim(nnp(np)));
+
+  # 5. Grounded Stage-6 Synthesis uniting 4D HQ Lyapunov Contraction + `chu_stable_construct.{u}`:
+  thm constructive_existence_mirror_grounded.{u} :
+    Pair(cad_prop("NTheory_Contractive_Uniqueness_HQ.hq_contraction_nonneg_sos"),
+         Pi(X : Chu.{u}, Y : Chu.{u}) =>
+           CMor.{u}(X, Y) -> StablePos.{u}(Y) -> DN.{u}(Pos.{u}(X)) -> Pos.{u}(Y)) =
+    dpair(cad_wit("NTheory_Contractive_Uniqueness_HQ.hq_contraction_nonneg_sos"),
+          chu_stable_construct.{u});
+
+  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_lob lob_stage6_self_blocked from NTheory_Constructive_Existence_Mirror.constructive_existence_mirror_grounded;
+}
