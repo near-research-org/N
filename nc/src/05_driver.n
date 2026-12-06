@@ -2898,7 +2898,13 @@ sha256_hex(bytes) := {
 syntax_unit(mode) := {
   shared := p_new([])
   vec_push(shared, mode == "--no-if")
+  vec_push(shared, vec_new())
   shared
+}
+
+check_syntax_unit(shared) := {
+  check_match_domains(vec_get(shared, 5), vec_get(shared, 9), 0)
+  check_universe(shared)
 }
 
 parse_source_unit(src, strict_path, shared, docs) := {
@@ -2906,7 +2912,7 @@ parse_source_unit(src, strict_path, shared, docs) := {
   vec_set(st, 3, vec_get(shared, 3))
   vec_set(st, 4, vec_get(shared, 4))
   vec_set(st, 5, vec_get(shared, 5))
-  parse_program_unit(st, docs, strict_path, strict_path ≠ "" ∧ vec_get(shared, 8))
+  parse_program_unit(st, docs, strict_path, strict_path ≠ "" ∧ vec_get(shared, 8), vec_get(shared, 9))
 }
 
 append_items(items, more, i) := {
@@ -2936,13 +2942,24 @@ read_unit_inputs(paths, i, shared, items) := {
   }
 }
 
+runtime_syntax_mode(runtime, mode) := match mode == "--no-if" ∧ runtime ≠ "" {
+  false ↦ mode
+  true ↦ match runtime == arm64_default_runtime() {
+    true ↦ "--pure-morphisms"
+    false ↦ match rt_run_process(["/bin/test", runtime, "-ef", arm64_default_runtime()]) == 0 {
+      true ↦ "--pure-morphisms"
+      false ↦ mode
+    }
+  }
+}
+
 strict_program_items(paths, runtime, mode) := {
-  runtime_mode := match runtime == arm64_default_runtime() { true ↦ "--pure-morphisms", false ↦ mode }
+  runtime_mode := runtime_syntax_mode(runtime, mode)
   shared := syntax_unit(runtime_mode)
   items := match runtime == "" { true ↦ vec_new(), false ↦ read_unit_file(runtime, shared) }
   vec_set(shared, 8, mode == "--no-if")
   read_unit_inputs(paths, 0, shared, items)
-  check_universe(shared)
+  check_syntax_unit(shared)
   items
 }
 
@@ -3008,7 +3025,7 @@ check_command(paths, strict, cad) := {
   shared := if strict ≠ "" then syntax_unit(strict) else nil
   preload_ftn_unit(vec_get(paths, 0), loaded, spaces, defs, data_reg, shared)
   check_inputs(paths, 0, loaded, spaces, defs, data_reg, shared)
-  if strict ≠ "" then check_universe(shared) else 0
+  match strict ≠ "" { true ↦ check_syntax_unit(shared), false ↦ 0 }
   eval_all_spaces(spaces, defs, data_reg, cad)
 }
 

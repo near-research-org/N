@@ -273,6 +273,11 @@ enum Stmt {
   StTail(expr)
 }
 
+# MatchArm stores the scanner's decimal spelling, including a normalized minus.
+bool_pattern(pat) @ U₀ := pat == "true" ∨ pat == "false"
+int_pattern(pat) := is_digit_b(str_byte_at(pat, 0)) ∨ str_byte_at(pat, 0) == 45
+scalar_pattern(pat) := bool_pattern(pat) ∨ int_pattern(pat)
+
 enum MatchArm {
   MatchArm(pat, binders, body)
 }

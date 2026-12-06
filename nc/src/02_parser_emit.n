@@ -155,19 +155,20 @@ parse_program_all(toks) := parse_program_documented(toks, nil)
 
 parse_program_documented(toks, docs) := {
   st := p_new(toks)
-  items := parse_program_unit(st, docs, "", false)
+  items := parse_program_unit(st, docs, "", false, [])
   check_universe(st)
   items
 }
 
 # A compilation unit shares its call graph across all input files. Each file
 # retains its own token cursor, source positions and morphism diagnostic path.
-parse_program_unit(st, docs, strict_path, no_if) := {
+parse_program_unit(st, docs, strict_path, no_if, pending_matches) := {
   items := vec_new()
   vec_push(st, docs)
   vec_push(st, items)
   vec_push(st, strict_path)
   vec_push(st, no_if)
+  vec_push(st, pending_matches)
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
     line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
@@ -300,7 +301,7 @@ parse_enum_def(st) := {
       }
     }
     p_match(st, "OP", ",")
-    map_set(vec_get(st, 5), vname, true)
+    map_set(vec_get(st, 5), vname, [variants, arity])
     vec_push(variants, VariantDef(vname, arity))
   }
   TopEnum(name, variants)
@@ -662,7 +663,7 @@ parse_statement_node(st, line) := {
   } else if p_match(st, "KW", "match") {
     start := vec_get(st, 1) − 1
     scrut := parse_expr(st)
-    arms := parse_arms(st, false)
+    arms := parse_arms(st, false, line)
     op := tok_val(p_cur(st))
     if p_is(st, "OP", "") ∧ (op == "|>" ∨ op == "+" ∨ op == "*" ∨ op == "/" ∨ op == "%" ∨
        (op == "-" ∧ p_continues_expr(st)) ∨ op == "==" ∨ op == "!=" ∨ op == "<" ∨ op == ">" ∨
@@ -721,26 +722,112 @@ parse_arm_pattern(st) :=
   else if p_match(st, "OP", "-") then "-" + tok_val(p_eat(st, "INT", ""))
   else p_eat(st, "IDENT", "") ▷ tok_val
 
-bool_pattern(pat) @ U₀ := pat == "true" ∨ pat == "false"
-scalar_pattern(pat) := bool_pattern(pat) ∨ is_digit_b(str_byte_at(pat, 0)) ∨ str_byte_at(pat, 0) == 45
+# Record just the pattern signatures. Enum declarations may occur in a later file.
+record_pattern(st, line, patterns, pat, arity) := match map_has(patterns, pat) ∧ map_get(patterns, pat) ≠ arity {
+  true ↦ pure_morphism_failure(vec_get(st, 10), line, "inconsistent binder count for " + pat)
+  false ↦ map_set(patterns, pat, arity)
+}
+record_match(st, line, arms, patterns, expression) := {
+  match vec_get(st, 11) {
+    false ↦ arms
+    true ↦ {
+      vec_push(vec_get(st, 12), rt_persist([vec_get(st, 10), line, patterns]))
+      # At an untyped call boundary the dynamic tag can escape the pattern domain.
+      match map_has(patterns, "_") {
+        true ↦ arms
+        false ↦ {
+          stop := ExCall("exit_code", [ExInt("1")])
+          terminal := match expression { true ↦ StTail(stop), false ↦ StExpr(stop) }
+          vec_push(arms, MatchArm("_", [], [terminal]))
+          arms
+        }
+      }
+    }
+  }
+}
 
-parse_arms(st, expression) := {
+missing_pattern(site, name) :=
+  pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "non-exhaustive match (missing " + name + ")")
+require_pattern(site, name) := match map_has(vec_get(site, 2), name) {
+  true ↦ 0, false ↦ missing_pattern(site, name)
+}
+require_variants(site, variants, i) := {
+  match i == vec_len(variants) {
+    true ↦ 0
+    false ↦ {
+      match vec_get(variants, i) { VariantDef(name, _) ↦ require_pattern(site, name) }
+      require_variants(site, variants, i + 1)
+    }
+  }
+}
+check_bool_domain(site) := {
+  require_pattern(site, "true")
+  require_pattern(site, "false")
+}
+check_enum_domain(ctors, site, pat, wildcard) := {
+  info := map_get(ctors, pat)
+  match is_nil(info) {
+    true ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "unknown match constructor " + pat)
+    false ↦ match vec_get(info, 1) == map_get(vec_get(site, 2), pat) {
+      false ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "wrong binder count for " + pat)
+      true ↦ match wildcard { true ↦ 0, false ↦ require_variants(site, vec_get(info, 0), 0) }
+    }
+  }
+}
+check_pattern_domain(ctors, site, pat, wildcard) := match scalar_pattern(pat) {
+  true ↦ match wildcard {
+    true ↦ 0, false ↦ match int_pattern(pat) { true ↦ missing_pattern(site, "_"), false ↦ check_bool_domain(site) }
+  }
+  false ↦ match pat == "_" { true ↦ 0, false ↦ check_enum_domain(ctors, site, pat, wildcard) }
+}
+check_pattern_names(ctors, site, names, wildcard, i) := {
+  match i == vec_len(names) {
+    true ↦ 0
+    false ↦ {
+      check_pattern_domain(ctors, site, vec_get(names, i), wildcard)
+      check_pattern_names(ctors, site, names, wildcard, i + 1)
+    }
+  }
+}
+check_match_domains(ctors, pending, i) := {
+  match i == vec_len(pending) {
+    true ↦ 0
+    false ↦ {
+      site := vec_get(pending, i)
+      patterns := vec_get(site, 2)
+      names := map_keys(patterns)
+      match vec_len(names) { 0 ↦ missing_pattern(site, "_"), _ ↦ 0 }
+      check_pattern_names(ctors, site, names, map_has(patterns, "_"), 0)
+      check_match_domains(ctors, pending, i + 1)
+    }
+  }
+}
+
+parse_arm_binders(st, binders) := {
+  match p_match(st, "OP", ")") {
+    true ↦ binders
+    false ↦ {
+      vec_push(binders, tok_val(p_eat(st, "IDENT", "")))
+      match p_match(st, "OP", ",") {
+        true ↦ parse_arm_binders(st, binders)
+        false ↦ {
+          p_eat(st, "OP", ")")
+          binders
+        }
+      }
+    }
+  }
+}
+
+parse_arms(st, expression, line) := {
   p_eat(st, "OP", "{")
   arms := vec_new()
+  patterns := map_new()
   while ¬p_match(st, "OP", "}") {
     pat := parse_arm_pattern(st)
-    binders := vec_new()
-    if pat ≠ "_" ∧ ¬scalar_pattern(pat) ∧ p_match(st, "OP", "(") {
-      if ¬p_match(st, "OP", ")") {
-        vec_push(binders, tok_val(p_eat(st, "IDENT", "")))
-        while p_match(st, "OP", ",") {
-          if p_is(st, "OP", ")") {
-            break
-          }
-          vec_push(binders, tok_val(p_eat(st, "IDENT", "")))
-        }
-        p_eat(st, "OP", ")")
-      }
+    binders := match pat ≠ "_" ∧ ¬scalar_pattern(pat) ∧ p_match(st, "OP", "(") {
+      true ↦ parse_arm_binders(st, vec_new())
+      false ↦ vec_new()
     }
     p_eat(st, "OP", "=>")
     abody := vec_new()
@@ -751,8 +838,9 @@ parse_arms(st, expression) := {
     }
     p_match(st, "OP", ",")
     vec_push(arms, MatchArm(pat, binders, abody))
+    match vec_get(st, 11) { true ↦ record_pattern(st, line, patterns, pat, vec_len(binders)), false ↦ 0 }
   }
-  arms
+  record_match(st, line, arms, patterns, expression)
 }
 
 parse_expr(st) := {
@@ -785,7 +873,8 @@ parse_call_args(st, args) := {
   nil
 }
 
-p_continues_expr(st) := ¬vec_get(st, 2) ∨ vec_get(st, 7) > 1 ∨ (p_cur(st) ▷ tok_line) == (p_peek(st, −1) ▷ tok_line)
+p_continues_expr(st) := ¬p_signed_arm(st) ∧
+  (¬vec_get(st, 2) ∨ vec_get(st, 7) > 1 ∨ (p_cur(st) ▷ tok_line) == (p_peek(st, −1) ▷ tok_line))
 
 parse_or(st) := {
   lhs := parse_and(st)
@@ -820,6 +909,8 @@ parse_rel(st) := {
   }
   lhs
 }
+
+p_signed_arm(st) := tok_kind(p_peek(st, 1)) == "INT" ∧ tok_val(p_peek(st, 2)) == "=>"
 
 parse_add_expr(st) := {
   lhs := parse_mul_expr(st)
@@ -860,7 +951,7 @@ parse_primary_expr(st) := {
     ExSelect(c, yes, parse_expr(st))
   } else if p_match(st, "KW", "match") {
     x := parse_expr(st)
-    ExCases(x, parse_arms(st, true))
+    ExCases(x, parse_arms(st, true, tok_line(t)))
   } else if k == "INT" {
     p_adv(st)
     ExInt(v)
@@ -2320,7 +2411,7 @@ join_comma(parts) := {
   out
 }
 
-emit_c_expr(e, ctors) := c_expr_fields(e, ctors, nil)
+emit_c_expr(e, ctors) := c_expr_fields(e, ctors, map_get(ctors, "#locals"))
 
 c_expr_fields(e, ctors, fields) := {
   match e {
@@ -2528,6 +2619,38 @@ emit_c_tail(expr, lines, ind, ctors, context) := {
   }
 }
 
+# Expression arms extend this same lexical environment with field projections.
+c_bind_local(ctors, name) := match map_has(ctors, name) {
+  false ↦ 0
+  true ↦ map_set(ctors, "#locals", [name, "v_" + name, map_get(ctors, "#locals")])
+}
+c_bind_names(ctors, names, i) := {
+  match i == vec_len(names) {
+    true ↦ 0
+    false ↦ {
+      c_bind_local(ctors, vec_get(names, i))
+      c_bind_names(ctors, names, i + 1)
+    }
+  }
+}
+emit_c_block(body, names, lines, ind, ctors, context) := {
+  outer := map_get(ctors, "#locals")
+  c_bind_names(ctors, names, 0)
+  emit_c_block_from(body, 0, lines, ind, ctors, context)
+  map_set(ctors, "#locals", outer)
+}
+emit_c_block_from(body, i, lines, ind, ctors, context) := {
+  match i == vec_len(body) {
+    true ↦ 0
+    false ↦ {
+      stmt := vec_get(body, i)
+      emit_c_stmt(stmt, lines, ind, ctors, context)
+      match stmt { StLet(name, _) ↦ c_bind_local(ctors, name), _ ↦ 0 }
+      emit_c_block_from(body, i + 1, lines, ind, ctors, context)
+    }
+  }
+}
+
 emit_c_stmt(st, lines, ind, ctors, mctr_box) := {
   match st {
     StLet(name, expr) ↦ vec_push(lines, ind + "NVal v_" + name + " = " + emit_c_expr(expr, ctors) + ";")
@@ -2538,27 +2661,15 @@ emit_c_stmt(st, lines, ind, ctors, mctr_box) := {
     StExpr(expr) ↦ vec_push(lines, ind + "(void)" + emit_c_expr(expr, ctors) + ";")
     StWhile(cond, body) ↦ {
       vec_push(lines, ind + "while (n_truthy(" + emit_c_expr(cond, ctors) + ")) {")
-      i := 0
-      while i < vec_len(body) {
-        emit_c_stmt(vec_get(body, i), lines, ind + "    ", ctors, mctr_box)
-        i = i + 1
-      }
+      emit_c_block(body, [], lines, ind + "    ", ctors, mctr_box)
       vec_push(lines, ind + "}")
     }
     StIf(cond, then_b, else_b) ↦ {
       vec_push(lines, ind + "if (n_truthy(" + emit_c_expr(cond, ctors) + ")) {")
-      i := 0
-      while i < vec_len(then_b) {
-        emit_c_stmt(vec_get(then_b, i), lines, ind + "    ", ctors, mctr_box)
-        i = i + 1
-      }
+      emit_c_block(then_b, [], lines, ind + "    ", ctors, mctr_box)
       if ¬is_nil(else_b) {
         vec_push(lines, ind + "} else {")
-        j := 0
-        while j < vec_len(else_b) {
-          emit_c_stmt(vec_get(else_b, j), lines, ind + "    ", ctors, mctr_box)
-          j = j + 1
-        }
+        emit_c_block(else_b, [], lines, ind + "    ", ctors, mctr_box)
       }
       vec_push(lines, ind + "}")
     }
@@ -2578,7 +2689,7 @@ emit_c_stmt(st, lines, ind, ctors, mctr_box) := {
               kw = "if"
             }
             if pat == "_" {
-              if kw == "if" then vec_push(lines, ind + "    if (1) {") else vec_push(lines, ind + "    else {")
+              vec_push(lines, ind + "    " + kw + " (1) {")
             } else {
               vec_push(lines, ind + "    " + kw + " (" + c_pattern_test(ctors, pat, "_m" + ms) + ") {")
               b := 0
@@ -2590,11 +2701,7 @@ emit_c_stmt(st, lines, ind, ctors, mctr_box) := {
                 b = b + 1
               }
             }
-            s := 0
-            while s < vec_len(abody) {
-              emit_c_stmt(vec_get(abody, s), lines, ind + "        ", ctors, mctr_box)
-              s = s + 1
-            }
+            emit_c_block(abody, binders, lines, ind + "        ", ctors, mctr_box)
             vec_push(lines, ind + "    }")
           }
         }
@@ -2717,11 +2824,7 @@ emit_c_program(top_items, rt_header_abs) := {
         map_set(ctors, "#cases", slots)
         header := vec_len(lines) − 1
         mctr := [0, fname, vec_len(params), false]
-        s := 0
-        while s < vec_len(body) {
-          emit_c_stmt(vec_get(body, s), lines, "    ", ctors, mctr)
-          s = s + 1
-        }
+        emit_c_block(body, params, lines, "    ", ctors, mctr)
         if vec_len(slots) > 0 {
           vec_set(lines, header, vec_get(lines, header) + "\n    NVal " + join_comma(slots) + ";")
         }

@@ -144,24 +144,26 @@ arm_create_local(frame, name) := {
   map_set(scope, name, 0 − next)
   0 − next
 }
-arm_find_local(frame, name) := {
+# Frame slots are nonzero signed offsets from x29. Zero denotes a free name.
+arm_local_offset(frame, name) := {
   scopes := vec_get(frame, 0)
-  i := vec_len(scopes) − 1
-  arm_find_local_scan(name, scopes, i)
+  arm_local_scan(scopes, vec_len(scopes), name)
 }
-
-arm_find_local_scan(name, scopes, i) := {
-  if i ≥ 0 {
-    if map_has(vec_get(scopes, i), name) {
-      map_get(vec_get(scopes, i), name)
-    } else {
-      i = i − 1
-      arm_find_local_scan(name, scopes, i)
+arm_local_scan(scopes, depth, name) := {
+  match depth {
+    0 ↦ 0
+    _ ↦ {
+      scope := vec_get(scopes, depth − 1)
+      match map_has(scope, name) {
+        true ↦ map_get(scope, name)
+        false ↦ arm_local_scan(scopes, depth − 1, name)
+      }
     }
-  } else {
-    arm_error("unknown local " + name)
-    nil
   }
+}
+arm_find_local(frame, name) := {
+  offset := arm_local_offset(frame, name)
+  match offset { 0 ↦ arm_error("unknown local " + name), _ ↦ offset }
 }
 arm_pair(image, offset, rn, rd, second, store_value) := {
   opcode := if store_value then u64_from_str("0xa9000000") else u64_from_str("0xa9400000")
@@ -286,11 +288,13 @@ arm_inline_rhs(image, frame, expr, tagged) := {
       true
     }
     ExVar(name) ↦ {
-      if is_nil(arm_ctor(image, name)) {
-        arm_slot_at(image, arm_find_local(frame, name), 1, false, tagged)
-        true
-      } else {
-        false
+      offset := arm_local_offset(frame, name)
+      match offset {
+        0 ↦ false
+        _ ↦ {
+          arm_slot_at(image, offset, 1, false, tagged)
+          true
+        }
       }
     }
     _ ↦ false
@@ -370,7 +374,16 @@ arm_expr(image, frame, expr) := {
     ExStr(s) ↦ arm_string(image, s)
     ExBool(b) ↦ if b then arm_val(image, 1, 1) else arm_val(image, 0, 1)
     ExNil ↦ arm_val(image, 0, 0)
-    ExVar(name) ↦ if ¬is_nil(arm_ctor(image, name)) then arm_invoke(image, frame, name, []) else arm_slot(image, arm_find_local(frame, name), false)
+    ExVar(name) ↦ {
+      offset := arm_local_offset(frame, name)
+      match offset {
+        0 ↦ match is_nil(arm_ctor(image, name)) {
+          true ↦ arm_error("unknown local " + name)
+          false ↦ arm_invoke(image, frame, name, [])
+        }
+        _ ↦ arm_slot(image, offset, false)
+      }
+    }
     ExArr(elems) ↦ {
       arm_call(image, "vec_new", 0)
       i := 0
@@ -500,26 +513,57 @@ arm_block(image, frame, stmts, loop_info) := {
   vec_pop(vec_get(frame, 0))
   nil
 }
-# On entry x0/x1 hold the scrutinee and x9 its probed constructor.
+# Scalar tables compare the intact register pair directly.
+arm_match_slot(image, frame, needs_adt) := {
+  match needs_adt {
+    false ↦ 0
+    true ↦ {
+      slot := arm_create_local(frame, "#match")
+      arm_slot(image, slot, true)
+      arm_adt_probe(image)
+      slot
+    }
+  }
+}
+arm_final_wildcard(arms) := match vec_len(arms) {
+  0 ↦ false, _ ↦ match vec_get(arms, vec_len(arms) − 1) { MatchArm(name, _, _) ↦ name == "_" }
+}
+arm_match_needs_adt(arms, i) := match i == vec_len(arms) {
+  true ↦ false
+  false ↦ match vec_get(arms, i) {
+    MatchArm(name, _, _) ↦ match name == "_" ∨ scalar_pattern(name) {
+      true ↦ arm_match_needs_adt(arms, i + 1), false ↦ true
+    }
+  }
+}
+# On entry x0/x1 hold the scrutinee. Constructor tables also have its ID in x9.
 # A failed test leaves all three intact for the following arm.
 arm_pattern_branch(image, name, binders) := {
-  if scalar_pattern(name) {
-    tag := if bool_pattern(name) then 1 else 2
-    value := if name == "true" then 1 else if name == "false" then 0 else str_to_int(name)
-    arm_imm(image, 10, value)
-    arm_word(image, u64_from_str("0xf100003f") + 1024 · tag)
-    # cmp x1,#tag followed by ccmp x0,x10,#0,eq
-    arm_word(image, u64_from_str("0xfa4a0000"))
-  } else {
-    info := arm_ctor(image, name)
-    if is_nil(info) then arm_error("unknown match constructor " + name) else 0
-    if vec_len(binders) ≠ vec_get(info, 1) then arm_error("wrong binder count for " + name) else 0
-    ctor := vec_get(info, 0)
-    if ctor < 4096 {
-      arm_word(image, u64_from_str("0xf100013f") + 1024 · ctor)
-    } else {
-      arm_imm(image, 10, ctor)
-      arm_word(image, u64_from_str("0xeb0a013f"))
+  match scalar_pattern(name) {
+    true ↦ {
+      boolean := bool_pattern(name)
+      tag := match boolean { true ↦ 1, false ↦ 2 }
+      value := match boolean {
+        true ↦ match name == "true" { true ↦ 1, false ↦ 0 }
+        false ↦ str_to_int(name)
+      }
+      arm_imm(image, 10, value)
+      arm_word(image, u64_from_str("0xf100003f") + 1024 · tag)
+      # cmp x1,#tag followed by ccmp x0,x10,#0,eq
+      arm_word(image, u64_from_str("0xfa4a0000"))
+    }
+    false ↦ {
+      info := arm_ctor(image, name)
+      match is_nil(info) { true ↦ arm_error("unknown match constructor " + name), false ↦ 0 }
+      match vec_len(binders) ≠ vec_get(info, 1) { true ↦ arm_error("wrong binder count for " + name), false ↦ 0 }
+      ctor := vec_get(info, 0)
+      match ctor < 4096 {
+        true ↦ arm_word(image, u64_from_str("0xf100013f") + 1024 · ctor)
+        false ↦ {
+          arm_imm(image, 10, ctor)
+          arm_word(image, u64_from_str("0xeb0a013f"))
+        }
+      }
     }
   }
   arm_jump(image, u64_from_str("0x54000001"))
@@ -574,11 +618,9 @@ arm_stmt(image, frame, stmt, loop_info) := {
     StMatch(scrut, arms) ↦ {
       scopes := vec_get(frame, 0)
       vec_push(scopes, map_new())
-      slot := arm_create_local(frame, "#match")
       arm_expr(image, frame, scrut)
-      arm_slot(image, slot, true)
-      arm_adt_probe(image)
-      # Failed arm tests preserve x9. Any executed arm jumps to the end.
+      slot := arm_match_slot(image, frame, arm_match_needs_adt(arms, 0))
+      # A final catch-all falls directly into the continuation.
       ends := vec_new()
       i := 0
       while i < vec_len(arms) {
@@ -600,7 +642,9 @@ arm_stmt(image, frame, stmt, loop_info) := {
             }
             arm_block(image, frame, body, loop_info)
             vec_pop(scopes)
-            vec_push(ends, arm_jump(image, u64_from_str("0x14000000")))
+            match next < 0 ∧ i + 1 == vec_len(arms) {
+              true ↦ 0, false ↦ vec_push(ends, arm_jump(image, u64_from_str("0x14000000")))
+            }
             if next ≥ 0 {
               arm_patch(image, next, arm_pc(image))
             }
@@ -608,7 +652,7 @@ arm_stmt(image, frame, stmt, loop_info) := {
         }
         i = i + 1
       }
-      arm_val(image, 0, 0)
+      match arm_final_wildcard(arms) { true ↦ 0, false ↦ arm_val(image, 0, 0) }
       arm_resolve_list(image, ends)
       vec_pop(scopes)
     }

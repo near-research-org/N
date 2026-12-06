@@ -41,17 +41,31 @@ empty_result() := {
   return;
 }
 N
+cat > "$work/missing-bool.n" <<'N'
+incomplete(x) := [match x { true ↦ 1 }]
+N
+cat > "$work/missing-enum.n" <<'N'
+incomplete(x) := {
+  match x { Box(Empty) ↦ Empty }
+}
+enum E { Box(v), Empty }
+N
+cat > "$work/missing-int.n" <<'N'
+incomplete(x) := match x { -4 ↦ 1, 0 ↦ 2 }
+N
+printf '%s\n' 'incomplete(x) := match x {}' > "$work/no-arms.n"
 
 reject() {
   local command=$1 file=$2 form=$3 flag=$4 status=0
   local args=("$command" "$work/main.n" "$flag" "$work/$file.n")
+  if [[ $command == compile-hv ]]; then args=("$command" "$flag" "$work/$file.n"); fi
   if [[ $command != check ]]; then args+=(-o "$work/output"); fi
   "$compiler" "${args[@]}" > "$work/log" 2>&1 || status=$?
   [[ $status == 1 ]]
   grep -F '[FAIL | FTN-SYNTAX]' "$work/log" | grep -F "$work/$file.n:${5:-}" | grep -F "$form"
   [[ ! -e $work/output ]]
 }
-for command in compile-arm64 compile check; do
+for command in compile-arm64 compile-hv compile check; do
   for flag in --pure-morphisms --no-if; do
     reject "$command" loop StWhile "$flag"
     reject "$command" assign StAssign "$flag"
@@ -60,6 +74,10 @@ for command in compile-arm64 compile check; do
   reject "$command" select ExSelect --no-if
   reject "$command" nil ExNil --no-if
   reject "$command" empty-result ExNil --no-if '2 forbids'
+  reject "$command" missing-bool 'non-exhaustive match (missing false)' --no-if 1
+  reject "$command" missing-enum 'non-exhaustive match (missing Empty)' --no-if 2
+  reject "$command" missing-int 'non-exhaustive match (missing _)' --no-if 1
+  reject "$command" no-arms 'non-exhaustive match (missing _)' --no-if 1
 done
 
 # Check both runtime selection paths using a disposable compiler checkout.
@@ -87,7 +105,10 @@ for fixture in loop assign; do
   reject_runtime "$runtime" "$form" compile-hv --no-if "$work/main.n"
   reject_runtime "$runtime" "$form" build-hv
 done
-reject_runtime "$work/branch.n" StIf compile-arm64 --no-if --runtime "$work/branch.n" "$work/main.n"
+mkdir -p "$work/custom/nc/src"
+custom_runtime="$work/custom/$runtime"
+cp "$work/branch.n" "$custom_runtime"
+reject_runtime "$custom_runtime" StIf compile-arm64 --no-if --runtime "$custom_runtime" "$work/main.n"
 
 # build-hv also checks the implicit host after accepting the runtime.
 cp "$runtime" "$work/build/$runtime"
@@ -105,14 +126,14 @@ count(n, a, b, total, route, other) @ U₀ := {
   match route {
     Left(step) ↦ {
       next := n − step
-      match n == 0 {
-        true ↦ total + a
-        false ↦ count(next, b, a, total + n, other, route)
+      match n {
+        0 ↦ total + a
+        _ ↦ count(next, b, a, total + n, other, route)
       }
     }
-    Right ↦ match n == 0 {
-      true ↦ total + a
-      false ↦ match other {
+    Right ↦ match n {
+      0 ↦ total + a
+      _ ↦ match other {
         Left(step) ↦ count(n − step, b, a, total + n, other, route)
         Right ↦ 0
       }
@@ -123,7 +144,7 @@ main() := print(int_to_str(count(1000001, 17, 91, 0, Left(1), Right)))
 N
 
 printf '%s\n' '500001500092' > "$work/expected"
-"$compiler" compile-arm64 --no-if "$work/count.n" -o "$work/count"
+"$compiler" compile-arm64 --no-if --runtime "$PWD/$runtime" "$work/count.n" -o "$work/count"
 "$work/count" > "$work/native"
 cmp "$work/expected" "$work/native"
 echo "Native ARM64, 1,000,001 steps: $(cat "$work/native")"
@@ -154,11 +175,61 @@ cmp "$work/expected" "$work/c-output"
 cmp "$work/expected" "$work/guest"
 echo "EL1 ARM64, 1,000,001 steps: $(cat "$work/guest")"
 
+# Resolve the enum after reading both files. Exercise statement and expression
+# binders, a parameter in an inline intrinsic, and a block-local declaration.
+cat > "$work/shadow.n" <<'N'
+unbox(x) := {
+  match x { Box(Empty) ↦ Empty, Empty ↦ 0 }
+}
+in_expr(x) := 1 + match x { Box(Empty) ↦ Empty, Empty ↦ 0 }
+param(Empty) := u64_band(15, Empty)
+local(x) := {
+  Empty := x
+  Empty
+}
+main() := {
+  print(int_to_str(unbox(Box(7))))
+  print(int_to_str(in_expr(Box(7))))
+  print(int_to_str(param(23)))
+  print(int_to_str(local(7)))
+  print(int_to_str(unbox(Empty)))
+}
+N
+printf '%s\n' 'enum E { Box(v), Empty }' > "$work/enum.n"
+"$compiler" compile-arm64 --no-if "$work/shadow.n" "$work/enum.n" -o "$work/shadow"
+"$compiler" compile --no-if "$work/shadow.n" "$work/enum.n" -o "$work/shadow.c"
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/shadow.c" -o "$work/shadow-c"
+printf '%s\n' 7 8 7 7 0 > "$work/shadow-expected"
+for binary in shadow shadow-c; do
+  "$work/$binary" > "$work/shadow-output"
+  cmp "$work/shadow-expected" "$work/shadow-output"
+done
+echo 'C and ARM64 shadowing: 7, 8, 7, 7, 0.'
+
+# An exhaustive Boolean table can still receive a foreign tag at an untyped
+# call boundary. Reaching the following print would expose a silent fallback.
+cat > "$work/wrong-tag.n" <<'N'
+bit(x) := match x { true ↦ 1, false ↦ 0 }
+main() := print(int_to_str(bit(1)))
+N
+"$compiler" compile-arm64 --no-if "$work/wrong-tag.n" -o "$work/wrong-tag"
+"$compiler" compile --no-if "$work/wrong-tag.n" -o "$work/wrong-tag.c"
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/wrong-tag.c" -o "$work/wrong-tag-c"
+for binary in wrong-tag wrong-tag-c; do
+  status=0
+  "$work/$binary" > "$work/wrong-tag-output" || status=$?
+  [[ $status == 1 && ! -s $work/wrong-tag-output ]]
+done
+echo 'C and ARM64 reject a foreign tag at the exhaustive Boolean table.'
+
 # Equal payload bits in Bool, Int, and an enum must select different arms.
 cat > "$work/literals.n" <<'N'
 enum Payload { Box(n) }
+enum Marker { Empty }
+integer_arm(v) := match v { 0 ↦ 20, 1 ↦ 21, _ ↦ 22 }
 which(x) := 10 + match x {
-  false ↦ 1, 0 ↦ 2, true ↦ 3, 1 ↦ 4, −9 ↦ 5, 0008 ↦ 6, Box(n) ↦ n, _ ↦ 8
+  false ↦ 1, 0 ↦ 2, true ↦ 3, 1 ↦ 4, −9 ↦ 5, 0008 ↦ 6, Box(n) ↦ n
+  -4 ↦ 9, _ ↦ 8
 }
 main() := {
   print(int_to_str(which(false)))
@@ -169,12 +240,20 @@ main() := {
   print(int_to_str(which(8)))
   print(int_to_str(which(Box(7))))
   print(int_to_str(which(9)))
+  print(int_to_str(which(-4)))
+  print(int_to_str(which([])))
+  print(int_to_str(integer_arm(0)))
+  print(int_to_str(integer_arm(1)))
+  print(int_to_str(integer_arm(false)))
+  print(int_to_str(integer_arm(true)))
+  print(int_to_str(integer_arm(Empty)))
+  print(int_to_str(integer_arm("heap" + int_to_str(1))))
 }
 N
-"$compiler" compile-arm64 --no-if "$work/literals.n" -o "$work/literals"
+"$compiler" compile-arm64 --no-if --runtime "$runtime" "$work/literals.n" -o "$work/literals"
 "$compiler" compile --no-if "$work/literals.n" -o "$work/literals.c"
 "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/literals.c" -o "$work/literals-c"
-printf '%s\n' 11 12 13 14 15 16 17 18 > "$work/literal-expected"
+printf '%s\n' 11 12 13 14 15 16 17 18 19 18 20 21 22 22 22 22 > "$work/literal-expected"
 for binary in literals literals-c; do
   "$work/$binary" > "$work/literal-output"
   cmp "$work/literal-expected" "$work/literal-output"

@@ -475,9 +475,15 @@ class Parser:
         self.eat("OP", "{")
         arms = []
         while not self.match_tok("OP", "}"):
-            pat = self.eat("IDENT")[1]
+            kind, value, _ = self.cur()
+            if kind == "INT" or (kind == "KW" and value in ("true", "false")):
+                pat = self.eat()[1]
+            elif self.match_tok("OP", "-"):
+                pat = "-" + self.eat("INT")[1]
+            else:
+                pat = self.eat("IDENT")[1]
             binders = []
-            if pat != "_" and self.match_tok("OP", "("):
+            if kind == "IDENT" and pat != "_" and self.match_tok("OP", "("):
                 if not self.match_tok("OP", ")"):
                     binders.append(self.eat("IDENT")[1])
                     while self.match_tok("OP", ","):
@@ -525,6 +531,9 @@ class Parser:
         return expr
 
     def continues_expr(self):
+        if (self.cur()[:2] == ("OP", "-") and self.toks[self.pos + 1][0] == "INT"
+                and self.toks[self.pos + 2][:2] == ("OP", "=>")):
+            return False
         return (not self.newline_sensitive or self.expr_depth > 1
                 or self.cur()[2] == self.toks[self.pos - 1][2])
 
@@ -693,7 +702,7 @@ class CEmitter:
             self.match_counter = 0
             ps = ", ".join(f"NVal v_{p}" for p in params) if params else "void"
             lines.append(f"static NVal fn_{fname}({ps}) {{")
-            self.fields = {}
+            self.fields = {param: f"v_{param}" for param in params}
             self.case_count = 0
             self.function = fname
             self.has_backedge = False
@@ -725,11 +734,31 @@ class CEmitter:
         lines.append("")
         return "\n".join(lines)
 
+    def emit_block(self, body, lines, ind, binders=()):
+        outer = self.fields
+        self.fields = outer.copy()
+        self.fields.update({name: f"v_{name}" for name in binders if name != "_"})
+        for stmt in body:
+            self.emit_stmt(stmt, lines, ind)
+        self.fields = outer
+
+    def pattern_test(self, pat, slot):
+        if pat == "_":
+            return "1"
+        if pat in ("true", "false"):
+            return f"({slot}.tag == NTAG_BOOL && {slot}.u.i == {pat})"
+        if pat.lstrip("-").isdigit():
+            value = int(pat)
+            literal = "INT64_MIN" if value == -(1 << 63) else f"{value}LL"
+            return f"({slot}.tag == NTAG_INT && {slot}.u.i == {literal})"
+        return f"n_adt_ctor({slot}) == {self.ctors[pat][0]}"
+
     def emit_stmt(self, st, lines, ind):
         k = st[0]
         if k == "LET":
             _, name, expr = st
             lines.append(f"{ind}NVal v_{name} = {self.emit_expr(expr)};")
+            self.fields[name] = f"v_{name}"
         elif k == "ASSIGN":
             _, name, expr = st
             lines.append(f"{ind}v_{name} = {self.emit_expr(expr)};")
@@ -746,18 +775,15 @@ class CEmitter:
         elif k == "WHILE":
             _, cond, body = st
             lines.append(f"{ind}while (n_truthy({self.emit_expr(cond)})) {{")
-            for s in body:
-                self.emit_stmt(s, lines, ind + "    ")
+            self.emit_block(body, lines, ind + "    ")
             lines.append(f"{ind}}}")
         elif k == "IF":
             _, cond, then_b, else_b = st
             lines.append(f"{ind}if (n_truthy({self.emit_expr(cond)})) {{")
-            for s in then_b:
-                self.emit_stmt(s, lines, ind + "    ")
+            self.emit_block(then_b, lines, ind + "    ")
             if else_b is not None:
                 lines.append(f"{ind}}} else {{")
-                for s in else_b:
-                    self.emit_stmt(s, lines, ind + "    ")
+                self.emit_block(else_b, lines, ind + "    ")
             lines.append(f"{ind}}}")
         elif k == "MATCH":
             _, scrut, arms = st
@@ -765,28 +791,15 @@ class CEmitter:
             self.match_counter += 1
             lines.append(f"{ind}{{")
             lines.append(f"{ind}    NVal _m{mid} = {self.emit_expr(scrut)};")
-            lines.append(f"{ind}    int32_t _t{mid} = n_adt_ctor(_m{mid});")
-            first = True
-            for pat, binders, arm_body in arms:
-                kw = "if" if first else "else if"
-                first = False
-                if pat == "_":
-                    if kw == "if":
-                        lines.append(f"{ind}    if (1) {{")
-                    else:
-                        lines.append(f"{ind}    else {{")
-                    for s in arm_body:
-                        self.emit_stmt(s, lines, ind + "        ")
-                    lines.append(f"{ind}    }}")
-                else:
-                    cid, _arity = self.ctors[pat]
-                    lines.append(f"{ind}    {kw} (_t{mid} == {cid}) {{")
-                    for idx, bname in enumerate(binders):
-                        if bname != "_":
-                            lines.append(f"{ind}        NVal v_{bname} = n_adt_field(_m{mid}, {idx});")
-                    for s in arm_body:
-                        self.emit_stmt(s, lines, ind + "        ")
-                    lines.append(f"{ind}    }}")
+            for index, (pat, binders, arm_body) in enumerate(arms):
+                kw = "if" if index == 0 else "else if"
+                test = self.pattern_test(pat, f"_m{mid}")
+                lines.append(f"{ind}    {kw} ({test}) {{")
+                for idx, bname in enumerate(binders):
+                    if bname != "_":
+                        lines.append(f"{ind}        NVal v_{bname} = n_adt_field(_m{mid}, {idx});")
+                self.emit_block(arm_body, lines, ind + "        ", binders)
+                lines.append(f"{ind}    }}")
             lines.append(f"{ind}}}")
 
     def self_tail(self, e):
@@ -833,7 +846,7 @@ class CEmitter:
                 self.fields = saved
                 if pat == "_":
                     return prefix + value + ")"
-                prefix += f"n_adt_ctor({slot}) == {self.ctors[pat][0]} ? {value} : "
+                prefix += f"{self.pattern_test(pat, slot)} ? {value} : "
             return prefix + "n_nil())"
         if k == "INT":
             return f"n_int({e[1]}LL)"
