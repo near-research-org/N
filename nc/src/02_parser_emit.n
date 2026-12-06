@@ -169,6 +169,7 @@ parse_program_unit(st, docs, strict_path, no_if, pending_matches) := {
   vec_push(st, strict_path)
   vec_push(st, no_if)
   vec_push(st, pending_matches)
+  vec_push(st, [])  # Lexically visible names for --no-if scrutinees.
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
     line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
@@ -284,7 +285,12 @@ parse_enum_def(st) := {
   p_eat(st, "OP", "{")
   variants := vec_new()
   while ¬p_match(st, "OP", "}") {
-    vname := tok_val(p_eat(st, "IDENT", ""))
+    variant := p_eat(st, "IDENT", "")
+    vname := tok_val(variant)
+    match map_has(vec_get(st, 5), vname) {
+      true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(variant), "duplicate constructor " + vname)
+      false ↦ 0
+    }
     arity := 0
     if p_match(st, "OP", "(") {
       if ¬p_match(st, "OP", ")") {
@@ -347,6 +353,8 @@ parse_fn_def(st) := {
     }
     p_eat(st, "OP", ")")
   }
+  outer := vec_get(st, 13)
+  vec_set(st, 13, [params, outer])
   calls := map_new()
   graph := vec_get(st, 3)
   if map_has(graph, name) {
@@ -377,6 +385,7 @@ parse_fn_def(st) := {
   vec_set(st, 2, false)
   map_set(graph, name, rt_persist(calls))
   vec_set(st, 6, nil)
+  vec_set(st, 13, outer)
   item := rt_persist(TopFn(name, params, body))
   rt_end_temp_allocations()
   item
@@ -603,12 +612,23 @@ primitive_effects() := {
   table
 }
 
+match_scope_has(scope, name) := match vec_len(scope) {
+  0 ↦ false
+  _ ↦ vec_has_str(vec_get(scope, 0), name) ∨ match_scope_has(vec_get(scope, 1), name)
+}
+
 parse_block(st) := {
   p_eat(st, "OP", "{")
   stmts := vec_new()
+  outer := vec_get(st, 13)
+  locals := vec_new()
+  vec_set(st, 13, [locals, outer])
   while ¬p_match(st, "OP", "}") {
-    vec_push(stmts, parse_stmt(st))
+    stmt := parse_stmt(st)
+    vec_push(stmts, stmt)
+    match stmt { StLet(name, _) ↦ vec_push(locals, name), _ ↦ 0 }
   }
+  vec_set(st, 13, outer)
   stmts
 }
 
@@ -663,7 +683,7 @@ parse_statement_node(st, line) := {
   } else if p_match(st, "KW", "match") {
     start := vec_get(st, 1) − 1
     scrut := parse_expr(st)
-    arms := parse_arms(st, false, line)
+    arms := parse_arms(st, false, line, scrut)
     op := tok_val(p_cur(st))
     if p_is(st, "OP", "") ∧ (op == "|>" ∨ op == "+" ∨ op == "*" ∨ op == "/" ∨ op == "%" ∨
        (op == "-" ∧ p_continues_expr(st)) ∨ op == "==" ∨ op == "!=" ∨ op == "<" ∨ op == ">" ∨
@@ -727,11 +747,25 @@ record_pattern(st, line, patterns, pat, arity) := match map_has(patterns, pat) �
   true ↦ pure_morphism_failure(vec_get(st, 10), line, "inconsistent binder count for " + pat)
   false ↦ map_set(patterns, pat, arity)
 }
-record_match(st, line, arms, patterns, expression) := {
+# Keep only the part of the scrutinee needed after later enum declarations arrive.
+match_scrutinee_hint(scrut, scope) := match scrut {
+  ExInt(_) ↦ scrut
+  ExBool(_) ↦ scrut
+  ExUn(op, sub) ↦ match op == "-" {
+    true ↦ match sub { ExInt(_) ↦ sub, _ ↦ ExNil }
+    false ↦ ExNil
+  }
+  ExVar(name) ↦ match match_scope_has(scope, name) { true ↦ ExNil, false ↦ scrut }
+  ExCall(name, _) ↦ ExCall(name, [])
+  _ ↦ ExNil
+}
+
+record_match(st, line, arms, patterns, expression, scrut) := {
   match vec_get(st, 11) {
     false ↦ arms
     true ↦ {
-      vec_push(vec_get(st, 12), rt_persist([vec_get(st, 10), line, patterns]))
+      hint := match_scrutinee_hint(scrut, vec_get(st, 13))
+      vec_push(vec_get(st, 12), rt_persist([vec_get(st, 10), line, patterns, hint]))
       # At an untyped call boundary the dynamic tag can escape the pattern domain.
       match map_has(patterns, "_") {
         true ↦ arms
@@ -764,31 +798,58 @@ check_bool_domain(site) := {
   require_pattern(site, "true")
   require_pattern(site, "false")
 }
-check_enum_domain(ctors, site, pat, wildcard) := {
-  info := map_get(ctors, pat)
-  match is_nil(info) {
-    true ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "unknown match constructor " + pat)
-    false ↦ match vec_get(info, 1) == map_get(vec_get(site, 2), pat) {
-      false ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "wrong binder count for " + pat)
-      true ↦ match wildcard { true ↦ 0, false ↦ require_variants(site, vec_get(info, 0), 0) }
+# A family's first constructor uniquely identifies the declaration. The scalar
+# markers cannot be constructor names, even for enums named Bool or Int.
+enum_domain(info) := match vec_get(vec_get(info, 0), 0) { VariantDef(name, _) ↦ name }
+
+scrutinee_domain(ctors, hint) := {
+  match hint {
+    ExInt(_) ↦ "#Int"
+    ExBool(_) ↦ "#Bool"
+    ExCall(name, _) ↦ match map_has(ctors, name) { true ↦ enum_domain(map_get(ctors, name)), false ↦ "" }
+    ExVar(name) ↦ {
+      info := map_get(ctors, name)
+      match ¬is_nil(info) ∧ vec_get(info, 1) == 0 { true ↦ enum_domain(info), false ↦ "" }
     }
+    _ ↦ ""
   }
 }
-check_pattern_domain(ctors, site, pat, wildcard) := match scalar_pattern(pat) {
-  true ↦ match wildcard {
-    true ↦ 0, false ↦ match int_pattern(pat) { true ↦ missing_pattern(site, "_"), false ↦ check_bool_domain(site) }
-  }
-  false ↦ match pat == "_" { true ↦ 0, false ↦ check_enum_domain(ctors, site, pat, wildcard) }
-}
-check_pattern_names(ctors, site, names, wildcard, i) := {
-  match i == vec_len(names) {
-    true ↦ 0
+
+pattern_domain(ctors, site, pat) := {
+  match scalar_pattern(pat) {
+    true ↦ match int_pattern(pat) { true ↦ "#Int", false ↦ "#Bool" }
     false ↦ {
-      check_pattern_domain(ctors, site, vec_get(names, i), wildcard)
-      check_pattern_names(ctors, site, names, wildcard, i + 1)
+      info := map_get(ctors, pat)
+      match is_nil(info) {
+        true ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "unknown match constructor " + pat)
+        false ↦ match vec_get(info, 1) == map_get(vec_get(site, 2), pat) {
+          false ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "wrong binder count for " + pat)
+          true ↦ enum_domain(info)
+        }
+      }
     }
   }
 }
+
+check_pattern_names(ctors, site, names, i, domain) := {
+  match i == vec_len(names) {
+    true ↦ domain
+    false ↦ {
+      pat := vec_get(names, i)
+      match pat == "_" {
+        true ↦ check_pattern_names(ctors, site, names, i + 1, domain)
+        false ↦ {
+          next := pattern_domain(ctors, site, pat)
+          match domain == "" ∨ domain == next {
+            true ↦ check_pattern_names(ctors, site, names, i + 1, next)
+            false ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "mixed match domains at " + pat)
+          }
+        }
+      }
+    }
+  }
+}
+
 check_match_domains(ctors, pending, i) := {
   match i == vec_len(pending) {
     true ↦ 0
@@ -797,7 +858,22 @@ check_match_domains(ctors, pending, i) := {
       patterns := vec_get(site, 2)
       names := map_keys(patterns)
       match vec_len(names) { 0 ↦ missing_pattern(site, "_"), _ ↦ 0 }
-      check_pattern_names(ctors, site, names, map_has(patterns, "_"), 0)
+      domain := check_pattern_names(ctors, site, names, 0, "")
+      expected := scrutinee_domain(ctors, vec_get(site, 3))
+      match expected ≠ "" ∧ domain ≠ "" ∧ expected ≠ domain {
+        true ↦ pure_morphism_failure(vec_get(site, 0), vec_get(site, 1), "match domain contradicts scrutinee")
+        false ↦ 0
+      }
+      match map_has(patterns, "_") {
+        true ↦ 0
+        false ↦ match domain == "#Int" {
+          true ↦ missing_pattern(site, "_")
+          false ↦ match domain == "#Bool" {
+            true ↦ check_bool_domain(site)
+            false ↦ require_variants(site, vec_get(map_get(ctors, domain), 0), 0)
+          }
+        }
+      }
       check_match_domains(ctors, pending, i + 1)
     }
   }
@@ -819,7 +895,7 @@ parse_arm_binders(st, binders) := {
   }
 }
 
-parse_arms(st, expression, line) := {
+parse_arms(st, expression, line, scrut) := {
   p_eat(st, "OP", "{")
   arms := vec_new()
   patterns := map_new()
@@ -830,17 +906,20 @@ parse_arms(st, expression, line) := {
       false ↦ vec_new()
     }
     p_eat(st, "OP", "=>")
+    outer := vec_get(st, 13)
+    vec_set(st, 13, [binders, outer])
     abody := vec_new()
     if ¬expression ∧ p_is(st, "OP", "{") {
       abody = parse_block(st)
     } else {
       vec_push(abody, StTail(parse_expr(st)))
     }
+    vec_set(st, 13, outer)
     p_match(st, "OP", ",")
     vec_push(arms, MatchArm(pat, binders, abody))
     match vec_get(st, 11) { true ↦ record_pattern(st, line, patterns, pat, vec_len(binders)), false ↦ 0 }
   }
-  record_match(st, line, arms, patterns, expression)
+  record_match(st, line, arms, patterns, expression, scrut)
 }
 
 parse_expr(st) := {
@@ -951,7 +1030,7 @@ parse_primary_expr(st) := {
     ExSelect(c, yes, parse_expr(st))
   } else if p_match(st, "KW", "match") {
     x := parse_expr(st)
-    ExCases(x, parse_arms(st, true, tok_line(t)))
+    ExCases(x, parse_arms(st, true, tok_line(t), x))
   } else if k == "INT" {
     p_adv(st)
     ExInt(v)
@@ -2424,7 +2503,7 @@ c_expr_fields(e, ctors, fields) := {
       i := 0
       c_expr_fields_scan(ctors, fields, arms, slot, code, i)
     }
-    ExInt(v) ↦ "n_int(" + v + "LL)"
+    ExInt(v) ↦ "n_int(" + decimal_digits(v, 0) + "LL)"
     ExFloat(v) ↦ "n_float(" + v + ")"
     ExStr(v) ↦ "n_str_lit(" + c_esc_str(v) + ")"
     ExBool(v) ↦ if v then "n_bool(true)" else "n_bool(false)"
@@ -2487,6 +2566,12 @@ c_expr_fields(e, ctors, fields) := {
     }
     _ ↦ "n_nil()"
   }
+}
+
+# Strip padding textually so emitting a literal never narrows its magnitude.
+decimal_digits(digits, i) := match i + 1 < str_len(digits) ∧ str_byte_at(digits, i) == 48 {
+  true ↦ decimal_digits(digits, i + 1)
+  false ↦ match i == 0 { true ↦ digits, false ↦ str_slice(digits, i, str_len(digits)) }
 }
 
 c_int_literal(digits) := {

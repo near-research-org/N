@@ -54,6 +54,17 @@ cat > "$work/missing-int.n" <<'N'
 incomplete(x) := match x { -4 ↦ 1, 0 ↦ 2 }
 N
 printf '%s\n' 'incomplete(x) := match x {}' > "$work/no-arms.n"
+printf '%s\n' 'enum First { Shared }' 'enum Second { Shared(v) }' > "$work/duplicate.n"
+printf '%s\n' 'bad(x) := match x { 1 ↦ 1, true ↦ 2, _ ↦ 0 }' > "$work/mixed-scalars.n"
+printf '%s\n' 'bad(x) := { match x { A ↦ 1, B ↦ 2 } }' \
+  'enum First { A }' 'enum Second { B }' > "$work/mixed-enums.n"
+printf '%s\n' 'bad() := match 1 { true ↦ 1, false ↦ 0 }' > "$work/int-bool.n"
+printf '%s\n' 'bad() := match -010 { true ↦ 1, _ ↦ 0 }' > "$work/neg-bool.n"
+printf '%s\n' 'bad() := match false { 0 ↦ 1, _ ↦ 0 }' > "$work/bool-int.n"
+printf '%s\n' 'bad() := { match Empty { true ↦ 1, false ↦ 0 } }' \
+  'enum E { Empty }' > "$work/enum-bool.n"
+printf '%s\n' 'bad() := match Box(1) { Empty ↦ 1, _ ↦ 0 }' \
+  'enum E { Empty }' 'enum Other { Box(n) }' > "$work/wrong-enum.n"
 
 reject() {
   local command=$1 file=$2 form=$3 flag=$4 status=0
@@ -78,7 +89,27 @@ for command in compile-arm64 compile-hv compile check; do
   reject "$command" missing-enum 'non-exhaustive match (missing Empty)' --no-if 2
   reject "$command" missing-int 'non-exhaustive match (missing _)' --no-if 1
   reject "$command" no-arms 'non-exhaustive match (missing _)' --no-if 1
+  reject "$command" duplicate 'duplicate constructor Shared' --no-if 2
+  for file in mixed-scalars mixed-enums; do
+    reject "$command" "$file" 'mixed match domains' --no-if 1
+  done
+  for file in int-bool neg-bool bool-int enum-bool wrong-enum; do
+    reject "$command" "$file" 'match domain contradicts scrutinee' --no-if 1
+  done
 done
+
+# The constructor namespace is shared across input files in ordinary mode too.
+printf '%s\n' 'enum OtherPath { Walk(n) }' > "$work/duplicate-file.n"
+reject_duplicate() {
+  if "$@" "$work/main.n" "$work/duplicate-file.n" -o "$work/output" > "$work/log" 2>&1; then
+    echo "$* accepted a duplicate constructor" >&2
+    exit 1
+  fi
+  grep -F 'duplicate constructor Walk' "$work/log"
+  [[ ! -e $work/output ]]
+}
+reject_duplicate "$compiler" compile
+reject_duplicate python3 nc/stage0_boot.py
 
 # Check both runtime selection paths using a disposable compiler checkout.
 mkdir -p "$work/build/nc/src"
@@ -182,29 +213,31 @@ unbox(x) := {
   match x { Box(Empty) ↦ Empty, Empty ↦ 0 }
 }
 in_expr(x) := 1 + match x { Box(Empty) ↦ Empty, Empty ↦ 0 }
-param(Empty) := u64_band(15, Empty)
+param(Empty) := match Empty { 23 ↦ u64_band(15, Empty), _ ↦ 0 }
 local(x) := {
   Empty := x
-  Empty
+  match Empty { 7 ↦ Empty, _ ↦ 0 }
 }
+bound(x) := match x { Box(Empty) ↦ match Empty { true ↦ 9, false ↦ 0 }, Empty ↦ 0 }
 main() := {
   print(int_to_str(unbox(Box(7))))
   print(int_to_str(in_expr(Box(7))))
   print(int_to_str(param(23)))
   print(int_to_str(local(7)))
   print(int_to_str(unbox(Empty)))
+  print(int_to_str(bound(Box(true))))
 }
 N
 printf '%s\n' 'enum E { Box(v), Empty }' > "$work/enum.n"
 "$compiler" compile-arm64 --no-if "$work/shadow.n" "$work/enum.n" -o "$work/shadow"
 "$compiler" compile --no-if "$work/shadow.n" "$work/enum.n" -o "$work/shadow.c"
 "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/shadow.c" -o "$work/shadow-c"
-printf '%s\n' 7 8 7 7 0 > "$work/shadow-expected"
+printf '%s\n' 7 8 7 7 0 9 > "$work/shadow-expected"
 for binary in shadow shadow-c; do
   "$work/$binary" > "$work/shadow-output"
   cmp "$work/shadow-expected" "$work/shadow-output"
 done
-echo 'C and ARM64 shadowing: 7, 8, 7, 7, 0.'
+echo 'C and ARM64 shadowing: 7, 8, 7, 7, 0, 9.'
 
 # An exhaustive Boolean table can still receive a foreign tag at an untyped
 # call boundary. Reaching the following print would expose a silent fallback.
@@ -222,7 +255,7 @@ for binary in wrong-tag wrong-tag-c; do
 done
 echo 'C and ARM64 reject a foreign tag at the exhaustive Boolean table.'
 
-# Equal payload bits in Bool, Int, and an enum must select different arms.
+# Ordinary mode permits heterogeneous arms and must distinguish their tags.
 cat > "$work/literals.n" <<'N'
 enum Payload { Box(n) }
 enum Marker { Empty }
@@ -250,14 +283,37 @@ main() := {
   print(int_to_str(integer_arm("heap" + int_to_str(1))))
 }
 N
-"$compiler" compile-arm64 --no-if --runtime "$runtime" "$work/literals.n" -o "$work/literals"
-"$compiler" compile --no-if "$work/literals.n" -o "$work/literals.c"
+"$compiler" compile-arm64 --runtime "$runtime" "$work/literals.n" -o "$work/literals"
+"$compiler" compile "$work/literals.n" -o "$work/literals.c"
 "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/literals.c" -o "$work/literals-c"
 printf '%s\n' 11 12 13 14 15 16 17 18 19 18 20 21 22 22 22 22 > "$work/literal-expected"
 for binary in literals literals-c; do
   "$work/$binary" > "$work/literal-output"
   cmp "$work/literal-expected" "$work/literal-output"
 done
+
+# Both minus spellings and leading zeros denote the same decimal integer.
+cat > "$work/decimal.n" <<'N'
+main() := {
+  print(int_to_str(-010))
+  print(int_to_str(match -010 { −010 ↦ 1, _ ↦ 0 }))
+  print(int_to_str(match −010 { -010 ↦ 2, _ ↦ 0 }))
+  print(int_to_str(match 010 { 10 ↦ 3, _ ↦ 0 }))
+  print(int_to_str(0008))
+  print(int_to_str(match true { _ ↦ 000 }))
+}
+N
+"$compiler" compile-arm64 --no-if "$work/decimal.n" -o "$work/decimal"
+"$compiler" compile --no-if "$work/decimal.n" --rt "$PWD/nc/runtime/n_rt.h" -o "$work/decimal.c"
+python3 nc/stage0_boot.py "$work/decimal.n" -o "$work/decimal-stage0.c"
+cmp "$work/decimal.c" "$work/decimal-stage0.c"
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L "$work/decimal.c" -o "$work/decimal-c"
+printf '%s\n' -10 1 2 3 8 0 > "$work/decimal-expected"
+for binary in decimal decimal-c; do
+  "$work/$binary" > "$work/decimal-output"
+  cmp "$work/decimal-expected" "$work/decimal-output"
+done
+echo 'C, stage0 C, and ARM64 agree on signed decimal literals.'
 
 # Read the actual HVC results in X0, including an empty write and a guest
 # exit whose numeric value coincides with the host framework failure status.

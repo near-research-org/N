@@ -328,7 +328,9 @@ class Parser:
         constructors = set()
         for _, variants in enums:
             for name, _ in variants:
-                if name in constructors or name in self.calls or name in PRIMITIVE_EFFECTS:
+                if name in constructors:
+                    raise SyntaxError(f"duplicate constructor {name}")
+                if name in self.calls or name in PRIMITIVE_EFFECTS:
                     raise SyntaxError(f"Conflicting constructor {name}")
                 constructors.add(name)
 
@@ -849,7 +851,8 @@ class CEmitter:
                 prefix += f"{self.pattern_test(pat, slot)} ? {value} : "
             return prefix + "n_nil())"
         if k == "INT":
-            return f"n_int({e[1]}LL)"
+            digits = e[1].lstrip("0") or "0"
+            return f"n_int({digits}LL)"
         if k == "FLOAT":
             return f"n_float({e[1]})"
         if k == "STR":
