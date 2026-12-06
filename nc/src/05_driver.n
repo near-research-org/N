@@ -2637,7 +2637,9 @@ sha256_hex(bytes) := {
 
 arm64_default_runtime() @ U₀ := "nc/src/09_runtime_n1.n"
 
-arm64_image(sources, runtime) := {
+arm64_image(sources, runtime) := arm64_target_image(sources, runtime, "darwin")
+
+arm64_target_image(sources, runtime, target) := {
   text := read_file(runtime)
   if is_nil(text) {
     arm_error("cannot read native runtime " + runtime)
@@ -2652,7 +2654,7 @@ arm64_image(sources, runtime) := {
     text = text + "\n" + src
     i = i + 1
   }
-  text ▷ parse_compiler_source ▷ emit_arm64_program
+  text |> parse_compiler_source |> emit_arm64_target(target)
 }
 
 arm64_work_dir(output) := {
@@ -2681,15 +2683,23 @@ arm64_work_dir_scan(output, prefix, i) := {
   }
 }
 
-arm64_write_signed(path, image) := {
+arm64_write_signed(path, image) := arm64_write_signed_with(path, image, "")
+
+arm64_write_signed_with(path, image, entitlements) := {
   if ¬write_file(path, image) {
     "cannot write " + path
   } else if ¬rt_chmod_executable(path) {
     "cannot make " + path + " executable"
   } else {
     # A fixed signing identifier makes the image independent of its output name.
-    status := rt_run_process(["/usr/bin/codesign", "--force", "--sign", "-",
-    "--identifier", "org.n1.arm64", "--", path])
+    command := ["/usr/bin/codesign", "--force", "--sign", "-", "--identifier", "org.n1.arm64"]
+    if entitlements ≠ "" {
+      vec_push(command, "--entitlements")
+      vec_push(command, entitlements)
+    }
+    vec_push(command, "--")
+    vec_push(command, path)
+    status := rt_run_process(command)
     if status ≠ 0 {
       "codesign failed for " + path + " (status " + int_to_str(status) + ")"
     } else {
@@ -2697,6 +2707,54 @@ arm64_write_signed(path, image) := {
       if status ≠ 0 then "signature verification failed for " + path + " (status " + int_to_str(status) + ")" else ""
     }
   }
+}
+
+arm64_hv_entitlements() @ U0 :=
+  "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+  "<plist version=\"1.0\"><dict><key>com.apple.security.hypervisor</key><true/></dict></plist>\n"
+
+arm64_stage_image(pending, image, work, target) := {
+  if target == "hv-host" {
+    plist := work + "/entitlements.plist"
+    failure := if write_file(plist, arm64_hv_entitlements()) then
+      arm64_write_signed_with(pending, image, plist) else "cannot write " + plist
+    rt_unlink(plist)
+    failure
+  } else if target == "guest" {
+    if write_file(pending, image) then "" else "cannot write " + pending
+  } else {
+    arm64_write_signed(pending, image)
+  }
+}
+
+arm64_publish(output, image, target) := {
+  work := arm64_work_dir(output)
+  pending := work + "/image"
+  failure := arm64_stage_image(pending, image, work, target)
+  if failure == "" ∧ ¬rt_rename(pending, output) {
+    failure = "cannot publish " + output
+  }
+  rt_unlink(pending)
+  rt_remove_dir(work)
+  if failure ≠ "" {
+    arm_error(failure)
+  }
+  nil
+}
+
+arm64_hv_command(args, host) := {
+  flag := if host then 2 else 3
+  if vec_len(args) ≠ flag + 2 ∨ vec_get(args, flag) ≠ "-o" ∨ vec_get(args, flag + 1) == "" {
+    arm_error(if host then "usage: nc build-hv -o <nc-hv>" else "usage: nc compile-hv <src.n> -o <guest.bin>")
+  }
+  if host ∧ ¬rt_is_darwin_arm64() {
+    arm_error("build-hv requires Apple Silicon macOS")
+  }
+  runtime := arm64_default_runtime()
+  path := if host then dir_of_path(runtime) + "11_hv_host.n" else vec_get(args, 2)
+  target := if host then "hv-host" else "guest"
+  image := arm64_target_image([path], runtime, target)
+  arm64_publish(vec_get(args, flag + 1), image, target)
 }
 
 arm64_compile(args, signed) := {
@@ -2734,18 +2792,7 @@ arm64_compile(args, signed) := {
     }
     nil
   } else {
-    work := arm64_work_dir(output)
-    pending := work + "/image"
-    failure := arm64_write_signed(pending, image)
-    if failure == "" ∧ ¬rt_rename(pending, output) {
-      failure = "cannot publish " + output
-    }
-    rt_unlink(pending)
-    rt_remove_dir(work)
-    if failure ≠ "" {
-      arm_error(failure)
-    }
-    nil
+    arm64_publish(output, image, "darwin")
   }
 }
 
@@ -2825,6 +2872,8 @@ main() := {
     print("  nc compile <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
     print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]")
     print("  nc compile-arm64 <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
+    print("  nc compile-hv <src.n> -o <guest.bin>")
+    print("  nc build-hv -o <nc-hv>")
     print("  nc bootstrap-arm64 [-o <out>]")
     print("  nc check <spec.n>")
     print("  nc cad-json <spec.n>")
@@ -2841,6 +2890,8 @@ main() := {
     paper_command(args, cmd == "export-paper")
   } else if cmd == "emit-arm64" ∨ cmd == "compile-arm64" {
     arm64_compile(args, cmd == "compile-arm64")
+  } else if cmd == "compile-hv" ∨ cmd == "build-hv" {
+    arm64_hv_command(args, cmd == "build-hv")
   } else if cmd == "bootstrap-arm64" {
     arm64_bootstrap(args)
   } else if cmd == "compile" {

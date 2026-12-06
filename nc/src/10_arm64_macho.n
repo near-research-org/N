@@ -671,7 +671,7 @@ arm_intrinsic(image, name, argc, tag, instructions) := {
   arm_word(image, u64_from_str("0xd65f03c0"))
   nil
 }
-arm_intrinsics(image) := {
+arm_intrinsics(image, guest) := {
   arm_intrinsic(image, "__tag", 1, 2, [u64_from_str("0xaa0103e0")])
   # mov x0,x1
   arm_intrinsic(image, "__raw", 1, 2, [])
@@ -751,16 +751,31 @@ arm_intrinsics(image) := {
   # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,lt
   arm_intrinsic(image, "__f_le", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f87e0")])
   # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,le
-  arm_intrinsic(image, "__svc", 7, 2, [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xaa0603e5"), u64_from_str("0xd4001001"), u64_from_str("0xda803400")])
-  # mov x16,x0, mov x0,x1, mov x1,x2, mov x2,x3, mov x3,x4, mov x4,x5, mov x5,x6, svc #0x80, cneg x0,x0,cs
-  # Darwin fork returns a child flag in x1. Normalize the result to 0 in the
-  # child, the PID in the parent, or the negated errno on failure.
-  arm_intrinsic(image, "__fork", 0, 2, [
-    u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), # mov x16,#2 / svc #0x80
-    u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), # b.cc success / neg x0,x0 / b done
-    u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000") # success: cmp x1,#0 / csel x0,x0,xzr,eq
-  ])
+  arm_os_intrinsics(image, guest)
   arm_bulk_intrinsics(image)
+  nil
+}
+
+arm_os_intrinsics(image, guest) := {
+  # x16 = operation, x0 through x5 = arguments.
+  call := [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xaa0603e5")]
+  if guest {
+    vec_push(call, u64_from_str("0xd4000002")) # hvc #0, result already signed
+    arm_intrinsic(image, "__svc", 7, 2, call)
+    arm_intrinsic(image, "__fork", 0, 2, [u64_from_str("0xd2800050"), u64_from_str("0xd4000002")]) # mov x16,#2 / hvc #0
+    arm_intrinsic(image, "__guest_current_el", 0, 2, [u64_from_str("0xd5384240")]) # mrs x0,CurrentEL
+  } else {
+    vec_push(call, u64_from_str("0xd4001001")) # svc #0x80
+    vec_push(call, u64_from_str("0xda803400")) # cneg x0,x0,cs
+    arm_intrinsic(image, "__svc", 7, 2, call)
+    # Darwin fork returns a child flag in x1. Normalize the result to 0 in the
+    # child, the PID in the parent, or the negated errno on failure.
+    arm_intrinsic(image, "__fork", 0, 2, [
+      u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), # mov x16,#2 / svc #0x80
+      u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), # b.cc success / neg x0,x0 / b done
+      u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000") # success: cmp x1,#0 / csel x0,x0,xzr,eq
+    ])
+  }
   nil
 }
 
@@ -848,6 +863,17 @@ arm_entry(image) := {
   arm_word(image, u64_from_str("0xd4001001"))
   nil
 }
+
+arm_guest_entry(image) := {
+  # The host sets SP_EL1 and passes the address of zeroed globals in x0.
+  arm_mov(image, 28, 0)
+  arm_call(image, "main", 0)
+  arm_imm(image, 0, 0)
+  arm_imm(image, 16, 1)
+  arm_word(image, u64_from_str("0xd4000002")) # hvc #0, exit
+  nil
+}
+
 arm_le(value, width) := {
   s := ""
   i := 0
@@ -893,24 +919,147 @@ arm_segment(name, vmaddr, vmsize, fileoff, filesize, prot, section) := {
     arm_le(vmaddr, 8) + arm_le(vmsize, 8) + arm_le(fileoff, 8) + arm_le(filesize, 8) +
     arm_le(prot, 4) + arm_le(prot, 4) + arm_le(count, 4) + arm_le(0, 4) + section
 }
+
+arm_section(name, segment, addr, size, offset, align, flags) :=
+  arm_name(name) + arm_name(segment) + arm_le(addr, 8) + arm_le(size, 8) +
+    arm_le(offset, 4) + arm_le(align, 4) + arm_zeros(8) + arm_le(flags, 4) + arm_zeros(12)
+
+arm_exec_commands(start) :=
+  arm_le(14, 4) + arm_le(32, 4) + arm_le(12, 4) + "/usr/lib/dyld" + arm_zeros(7) +
+    arm_le(50, 4) + arm_le(24, 4) + arm_le(1, 4) + arm_le(720896, 4) + arm_le(720896, 4) + arm_le(0, 4) +
+    arm_le(u64_from_str("0x80000028"), 4) + arm_le(24, 4) + arm_le(start, 8) + arm_le(67108864, 8)
+
+arm_exec_header(cmds, count, flags, start) := {
+  hdr := arm_le(u64_from_str("0xfeedfacf"), 4) + arm_le(u64_from_str("0x0100000c"), 4) + arm_le(0, 4) + arm_le(2, 4) +
+    arm_le(count, 4) + arm_le(str_len(cmds), 4) + arm_le(flags, 4) + arm_le(0, 4) + cmds
+  hdr + arm_zeros(start − str_len(hdr))
+}
+
 arm_macho(code, literals) := {
   base := 4294967296
   start := 1024
   size := arm_align(start + str_len(code) + str_len(literals), 16384)
-  section := arm_name("__text") + arm_name("__TEXT") + arm_le(base + start, 8) +
-    arm_le(str_len(code), 8) + arm_le(start, 4) + arm_le(2, 4) + arm_zeros(8) +
-    arm_le(u64_from_str("0x80000400"), 4) + arm_zeros(12)
+  section := arm_section("__text", "__TEXT", base + start, str_len(code), start, 2, u64_from_str("0x80000400"))
   cmds := arm_segment("__PAGEZERO", 0, base, 0, 0, 0, "") +
     arm_segment("__TEXT", base, size, 0, size, 5, section) +
-    arm_segment("__LINKEDIT", base + size, 0, size, 0, 1, "")
-  cmds = cmds + arm_le(14, 4) + arm_le(32, 4) + arm_le(12, 4) + "/usr/lib/dyld" + arm_zeros(7)
-  cmds = cmds + arm_le(50, 4) + arm_le(24, 4) + arm_le(1, 4) + arm_le(720896, 4) + arm_le(720896, 4) + arm_le(0, 4)
-  cmds = cmds + arm_le(u64_from_str("0x80000028"), 4) + arm_le(24, 4) + arm_le(start, 8) + arm_le(67108864, 8)
-  hdr := arm_le(u64_from_str("0xfeedfacf"), 4) + arm_le(u64_from_str("0x0100000c"), 4) + arm_le(0, 4) + arm_le(2, 4) +
-    arm_le(6, 4) + arm_le(str_len(cmds), 4) + arm_le(u64_from_str("0x200085"), 4) + arm_le(0, 4) + cmds
-  hdr + arm_zeros(start − str_len(hdr)) + code + literals + arm_zeros(size − start − str_len(code) − str_len(literals))
+    arm_segment("__LINKEDIT", base + size, 0, size, 0, 1, "") + arm_exec_commands(start)
+  arm_exec_header(cmds, 6, u64_from_str("0x200085"), start) + code + literals +
+    arm_zeros(size − start − str_len(code) − str_len(literals))
 }
-arm_pack_image(image) := {
+# SDK hv_vm.h and hv_vcpu.h on arm64. All arguments fit in x0..x3, enum
+# arguments use the low word, and each API returns a signed 32-bit hv_return_t.
+arm_hv_imports() := [
+  ["hv_vm_create", 1], ["hv_vm_map", 4], ["hv_vm_destroy", 0],
+  ["hv_vcpu_create", 3], ["hv_vcpu_set_reg", 3], ["hv_vcpu_get_reg", 3],
+  ["hv_vcpu_set_sys_reg", 3], ["hv_vcpu_run", 1], ["hv_vcpu_destroy", 1]
+]
+
+arm_hv_stubs(image) := {
+  imports := arm_hv_imports()
+  i := 0
+  while i < vec_len(imports) {
+    entry := vec_get(imports, i)
+    arm_intrinsic(image, "__" + vec_get(entry, 0), vec_get(entry, 1), 2, [
+      u64_from_str("0xa9bf7ffe"), # stp x30,xzr,[sp,#-16]!
+      u64_from_str("0x90000010"), # adrp x16,slot (patched after layout)
+      u64_from_str("0xf9400210") + i · 1024, # ldr x16,[x16,#8*i]
+      u64_from_str("0xd63f0200"), # blr x16
+      u64_from_str("0xa8c17ffe"), # ldp x30,xzr,[sp],#16
+      u64_from_str("0x93407c00")  # sxtw x0,w0
+    ])
+    i = i + 1
+  }
+  nil
+}
+
+arm_hv_patch_stubs(words, symbols, start, data_offset) := {
+  imports := arm_hv_imports()
+  i := 0
+  while i < vec_len(imports) {
+    entry := vec_get(imports, i)
+    site := map_get(symbols, "__" + vec_get(entry, 0)) + vec_get(entry, 1) + 1
+    pages := data_offset ÷ 4096 − (start + 4 · site) ÷ 4096
+    vec_set(words, site, arm_adrp(pages, 16))
+    i = i + 1
+  }
+  nil
+}
+
+arm_adrp(pages, reg) := {
+  if pages ≥ 1048576 {
+    arm_error("data out of adrp range")
+  }
+  u64_from_str("0x90000000") + (pages % 4) · 536870912 + (pages ÷ 4) · 32 + reg
+}
+
+arm_load_dylib(path) := {
+  size := arm_align(24 + str_len(path) + 1, 8)
+  arm_le(12, 4) + arm_le(size, 4) + arm_le(24, 4) + arm_zeros(12) +
+    path + arm_zeros(size − 24 − str_len(path))
+}
+
+arm_hv_bindings() := {
+  # dyld bind bytecode: dylib ordinal 2, pointer type, __DATA segment offset 0.
+  binds := str_from_byte(18) + str_from_byte(81) + str_from_byte(114) + str_from_byte(0)
+  imports := arm_hv_imports()
+  i := 0
+  while i < vec_len(imports) {
+    # SET_SYMBOL_TRAILING_FLAGS_IMM followed by DO_BIND (advances one pointer).
+    binds = binds + str_from_byte(64) + "_" + vec_get(vec_get(imports, i), 0) +
+      str_from_byte(0) + str_from_byte(144)
+    i = i + 1
+  }
+  binds + str_from_byte(0)
+}
+
+arm_hv_linkedit(offset) := {
+  imports := arm_hv_imports()
+  count := vec_len(imports)
+  binds := arm_hv_bindings()
+  symbols := ""
+  indices := ""
+  names := str_from_byte(0)
+  i := 0
+  while i < count {
+    # nlist_64: N_UNDF | N_EXT, no section, library ordinal 2 in n_desc.
+    symbols = symbols + arm_le(str_len(names), 4) + arm_le(1, 1) + arm_le(0, 1) +
+      arm_le(512, 2) + arm_zeros(8)
+    names = names + "_" + vec_get(vec_get(imports, i), 0) + str_from_byte(0)
+    indices = indices + arm_le(i, 4)
+    i = i + 1
+  }
+  pad := arm_align(str_len(binds), 8) − str_len(binds)
+  symoff := offset + str_len(binds) + pad
+  indirect := symoff + str_len(symbols)
+  stroff := indirect + str_len(indices)
+  cmds := arm_le(u64_from_str("0x80000022"), 4) + arm_le(48, 4) +
+    arm_zeros(8) + arm_le(offset, 4) + arm_le(str_len(binds), 4) + arm_zeros(24)
+  cmds = cmds + arm_le(2, 4) + arm_le(24, 4) + arm_le(symoff, 4) + arm_le(count, 4) +
+    arm_le(stroff, 4) + arm_le(str_len(names), 4)
+  cmds = cmds + arm_le(11, 4) + arm_le(80, 4) + arm_zeros(20) + arm_le(count, 4) +
+    arm_zeros(24) + arm_le(indirect, 4) + arm_le(count, 4) + arm_zeros(16)
+  [cmds, binds + arm_zeros(pad) + symbols + indices + names]
+}
+
+arm_hv_macho(code, literals, start, data_offset) := {
+  base := 4294967296
+  page := 16384
+  linkedit := data_offset + page
+  link := arm_hv_linkedit(linkedit)
+  link_bytes := vec_get(link, 1)
+  section := arm_section("__text", "__TEXT", base + start, str_len(code), start, 2, u64_from_str("0x80000400"))
+  pointers := arm_section("__hv_bind", "__DATA", base + data_offset, 8 · vec_len(arm_hv_imports()), data_offset, 3, 6)
+  cmds := arm_segment("__PAGEZERO", 0, base, 0, 0, 0, "") +
+    arm_segment("__TEXT", base, data_offset, 0, data_offset, 5, section) +
+    arm_segment("__DATA", base + data_offset, page, data_offset, page, 3, pointers) +
+    arm_segment("__LINKEDIT", base + linkedit, page, linkedit, str_len(link_bytes), 1, "") +
+    arm_exec_commands(start) + arm_load_dylib("/usr/lib/libSystem.B.dylib") +
+    arm_load_dylib("/System/Library/Frameworks/Hypervisor.framework/Versions/A/Hypervisor") + vec_get(link, 0)
+  arm_exec_header(cmds, 12, u64_from_str("0x200084"), start) + code + literals +
+    arm_zeros(linkedit − start − str_len(code) − str_len(literals)) + link_bytes
+}
+
+arm_pack_image(image, target) := {
   match image {
     ArmImage(words, symbols, arities, calls, literals, uses, _, _) ↦ {
       i := 0
@@ -926,7 +1075,8 @@ arm_pack_image(image) := {
         arm_patch(image, vec_get(site, 0), map_get(symbols, name))
         i = i + 1
       }
-      cursor := 1024 + 4 · vec_len(words)
+      start := if target == "guest" then 0 else 1024
+      cursor := start + 4 · vec_len(words)
       pad := arm_align(cursor, 8) − cursor
       data := [arm_zeros(pad)]
       cursor = cursor + pad
@@ -951,13 +1101,15 @@ arm_pack_image(image) := {
         use_site := vec_get(uses, i)
         pos := vec_get(use_site, 0)
         dst := map_get(literals, vec_get(use_site, 1))
-        pages := dst ÷ 4096 − (1024 + 4 · pos) ÷ 4096
-        if pages ≥ 1048576 {
-          arm_error("literal out of adrp range")
-        }
-        vec_set(words, pos, u64_from_str("0x90000000") + (pages % 4) · 536870912 + (pages ÷ 4) · 32)
+        pages := dst ÷ 4096 − (start + 4 · pos) ÷ 4096
+        vec_set(words, pos, arm_adrp(pages, 0))
         vec_set(words, pos + 1, u64_from_str("0x91000000") + (dst % 4096) · 1024)
         i = i + 1
+      }
+      data_offset := 0
+      if target == "hv-host" {
+        data_offset = arm_align(cursor, 16384)
+        arm_hv_patch_stubs(words, symbols, start, data_offset)
       }
       octets := vec_new()
       i = 0
@@ -973,17 +1125,29 @@ arm_pack_image(image) := {
           vec_get(octets, (w ÷ 65536) % 256) + vec_get(octets, w ÷ 16777216))
         i = i + 1
       }
-      arm_macho(arm_join(parts, 0, vec_len(parts)), arm_join(data, 0, vec_len(data)))
+      code := arm_join(parts, 0, vec_len(parts))
+      literals_bytes := arm_join(data, 0, vec_len(data))
+      if target == "guest" then code + literals_bytes
+      else if target == "hv-host" then arm_hv_macho(code, literals_bytes, start, data_offset)
+      else arm_macho(code, literals_bytes)
     }
     _ ↦ nil
   }
 }
-emit_arm64_program(items) := {
+emit_arm64_target(items, target) := {
   ctors := map_new()
   count := 0
   image := ArmImage(vec_new(), map_new(), map_new(), vec_new(), map_new(), vec_new(), ctors, map_new())
-  arm_entry(image)
-  arm_intrinsics(image)
+  guest := target == "guest"
+  if guest {
+    arm_guest_entry(image)
+  } else {
+    arm_entry(image)
+  }
+  arm_intrinsics(image, guest)
+  if target == "hv-host" {
+    arm_hv_stubs(image)
+  }
   i := 0
   while i < vec_len(items) {
     match vec_get(items, i) {
@@ -1017,5 +1181,5 @@ emit_arm64_program(items) := {
     }
     i = i + 1
   }
-  arm_pack_image(image)
+  arm_pack_image(image, target)
 }

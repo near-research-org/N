@@ -48,6 +48,20 @@ nc/build/list nc/tests arm64_directory.n
 
 `emit-arm64` writes the unsigned Mach-O image. `compile-arm64` uses the same emitter, sets mode `0755`, launches `/usr/bin/codesign` directly to sign and verify the image, and publishes it by rename. Pass `--runtime <runtime.n>` to supply a runtime path when compiling from another directory. The native executable receives its arguments and environment from dyld, imports zero dylibs, and uses Darwin `svc #0x80` for process and file I/O. `dir_list(path)` returns a vector of immediate entry names in kernel order, excludes `.` and `..`, and returns `nil` on failure.
 
+### Apple Silicon EL1 guests
+
+From the repository root, with the native compiler bootstrapped, run
+
+```sh
+nc/bin/nc-arm64 build-hv -o nc/bin/nc-hv
+nc/bin/nc-arm64 compile-hv nc/tests/arm64_hypervisor.n -o nc/build/guest.bin
+nc/bin/nc-hv nc/build/guest.bin
+```
+
+`build-hv` emits the runner directly from `nc/src/11_hv_host.n` and signs it with `com.apple.security.hypervisor`. The runner uses Hypervisor.framework to enter EL1 with the MMU off and separate executable image and writable RAM mappings. The guest image is raw ARM64 code and literals, up to 8 MiB, with entry at the first instruction.
+
+The guest uses `HVC #0` with the operation in `x16` and arguments in `x0` through `x5`. The runner supports exit (1), writes to stdout or stderr (4), and the guest runtime's bounded bump allocator (197). Results come back in `x0`. Other operation numbers return `-ENOSYS`. SMC and unmapped MMIO terminate the run with a diagnostic. The regression `nc/tests/verify-hypervisor.sh` builds from the native seed and checks the guest output, trap handling, compiler fixed point, and FTN export parity.
+
 ### Native N1 MCP server on Apple Silicon
 
 Run `plugins/n1/bin/launch-n1-mcp --native` to build and start the signed native server. The resulting `nc/bin/n1-mcp-native` accepts JSONL and Content-Length stdio with MCP protocol version `2024-11-05`. Run the binary from the repository root or pass `--root /path/to/N`. The server indexes the `nc/` source tree when the session starts. Use `/`, `go`, `ls`, `read`, `search` and `status` to inspect it. Pass `{ "action": "guards", "source": "…" }` or `{ "action": "lower-nc", "source": "…" }` to run the static chalkboard front end on inline source. Both actions also accept an indexed `path`.
