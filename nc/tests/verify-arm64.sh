@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+trap 'find "$tmp" -depth -delete' EXIT
 nc/bin/nc-arm64 compile-arm64 nc/tests/arm64_directory.n -o "$tmp/list" --runtime nc/src/09_runtime_n1.n
 file "$tmp/list"
 otool -L "$tmp/list"

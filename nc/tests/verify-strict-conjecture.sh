@@ -4,7 +4,7 @@ set -eu
 cd "$(dirname "$0")/../.."
 
 work=$(mktemp -d)
-trap 'rm -rf "$work"' 0
+trap 'find "$work" -depth -delete' 0
 log="$work/output"
 
 fail() {

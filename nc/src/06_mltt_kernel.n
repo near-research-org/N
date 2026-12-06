@@ -4386,18 +4386,42 @@ t_scan_conditional_hyps(ty, defs, cnt) := {
   hyps := vec_new()
   heads := map_new()
   map_set(heads, "$track-limit", true)
-  cur := ty
-  scanning := true
-  while scanning {
-    w := t_whnf_scan(cur, defs, cnt, heads, 0)
-    match w {
-      TPi(x, dom, body) ↦ {
-        if ¬t_is_concrete_domain(dom, defs, cnt, 32) {
-          vec_push(hyps, t_pretty_var(x))
+  pending := [ty]
+  seen := map_new()
+  i := 0
+  while i < vec_len(pending) {
+    w := t_whnf_scan(vec_get(pending, i), defs, cnt, heads, 0)
+    i = i + 1
+    key := t_identity_key(w)
+    if ¬map_has(seen, key) {
+      map_set(seen, key, true)
+      match w {
+        TPi(x, dom, body) ↦ {
+          if ¬t_is_concrete_domain(dom, defs, cnt, 32) {
+            vec_push(hyps, t_pretty_var(x))
+          }
+          vec_push(pending, body)
         }
-        cur = body
+        TBoolInd(_, _, yes, no) ↦ {
+          vec_push(pending, yes)
+          vec_push(pending, no)
+        }
+        TSumInd(_, _, left, right) ↦ {
+          vec_push(pending, left)
+          vec_push(pending, right)
+        }
+        TNatInd(_, _, base, step) ↦ {
+          vec_push(pending, base)
+          vec_push(pending, step)
+        }
+        TEqInd(_, _, _, base, _, _) ↦ vec_push(pending, base)
+        TUnitInd(_, _, base) ↦ vec_push(pending, base)
+        # Sum payloads and the Nat predecessor and induction result are
+        # branch parameters. Only Pi binders in the result are hypotheses.
+        TLam(_, _, body) ↦ vec_push(pending, body)
+        TLamC(_, body) ↦ vec_push(pending, body)
+        _ ↦ nil
       }
-      _ ↦ { scanning = false }
     }
   }
   if map_has(heads, "$limit-reached") { vec_push(hyps, "unresolved telescope") }
