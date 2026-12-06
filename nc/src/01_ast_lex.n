@@ -282,6 +282,39 @@ enum MatchArm {
   MatchArm(pat, binders, body)
 }
 
+# --- Unified surface terms ---
+# `parse_term` reads function bodies and continuous algebra into this one tree.
+# `elab_expr` lowers it to `Expr` and `elab_mexpr` lowers it to `MExpr`.
+# A `TmChu` with an empty binder carries its witness into the first argument
+# of the `TmPipe` stored in `body`. A `TmBlock` ends with its result binding.
+enum Term {
+  TmInt(val, line),
+  TmFloat(val),
+  TmStr(val),
+  TmBool(val),
+  TmNil(line),
+  TmVar(name),
+  TmBin(op, lhs, rhs, line),
+  TmUn(op, sub, line),
+  TmPow(base, exp_term, line),
+  TmNormSq(inner, line),
+  TmCall(name, args, line),
+  TmPipe(lhs, name, args),
+  TmChu(positive, lhs, binder, body, line),
+  TmArr(elems),
+  TmBlock(stmts),
+  TmSelect(cond, yes, no, line),
+  TmMatch(scrut, arms, line)
+}
+
+enum TermBind {
+  TermBind(name, value)
+}
+
+enum TermArm {
+  TermArm(pats, binders, body)
+}
+
 enum Expr {
   ExInt(val),
   ExFloat(val),
