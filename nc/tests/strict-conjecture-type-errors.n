@@ -1,0 +1,8 @@
+theory StrictConjectureTypeErrors (stage 8) {
+  reflect foundation from FTN_Synthesis.ftn_theorem;
+  unconditional thm grounded : cad_prop("FTN_Synthesis.ftn_theorem") = cad_wit("FTN_Synthesis.ftn_theorem");
+  conjecture ill_typed : zero;
+  unconditional thm blocked (hyp : Empty) : Empty = hyp;
+  conjecture open_poly.{u} (A : U(u), a : A) : Eq(A, a, a);
+  probe_paradox use_open_poly : Eq(Nat, zero, zero) = open_poly.{0}(Nat, zero);
+}

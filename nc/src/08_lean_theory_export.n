@@ -1898,6 +1898,10 @@ fn lt_emit_top_type(ctx, defs, cad_reg, cad_info, stage, ty_e, cnt, reserved) {
 
 # --- Main Exporter Entrypoints ---
 
+fn lt_report_unproved_conjecture(th_name, cname) {
+  eprint("Lean export blocked by unproved conjecture: " + th_name + "." + cname);
+}
+
 # `cad_hooks` is either `nil` (standalone theory mode: `space` claims link via
 # zero-axiom `NCadLink` `NUnit`/`NULift` witnesses) OR a map from `"Space.claim"`
 # to `[prop_expr, wit_expr, staged_expr, stage_num]` when fused with `07_lean_export.n`.
@@ -1946,7 +1950,7 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                 lt_collect_cad_keys_term(val_t, ref_keys_map, ref_keys_vec);
               }
             }
-            ThThm(_, _, ty_t, pf_t, _) => {
+            ThThm(_, _, ty_t, pf_t) => {
               lt_collect_cad_keys_term(ty_t, ref_keys_map, ref_keys_vec);
               lt_collect_cad_keys_term(pf_t, ref_keys_map, ref_keys_vec);
             }
@@ -2126,17 +2130,11 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
               }
               }
             }
-            ThConjecture(cname, _, ty_raw) => {
-              let ty_q = lt_qualify_term(ty_raw, scope_map, vec_new());
-              let rt = check_conjecture_type(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_q, mltt_cnt);
-              if (!vec_get(rt, 0)) {
-                unexpected_fails = unexpected_fails + 1;
-                eprint("MLTT-TY fail on conjecture " + th_name + "." + cname + ": " + vec_get(rt, 1));
-              } else {
-                vec_push(lines, "-- [OPEN CONJECTURE] " + cname + " : " + t_pretty(vec_get(rt, 1)) + " (unproved frontier, not an axiom)");
-              }
+            ThConjecture(cname, _, _) => {
+              unexpected_fails = unexpected_fails + 1;
+              lt_report_unproved_conjecture(th_name, cname);
             }
-            ThThm(tname, uparams, ty_raw, pf_raw, _) => {
+            ThThm(tname, uparams, ty_raw, pf_raw) => {
               let empty_bv = vec_new();
               let ty_q0 = lt_qualify_term(ty_raw, scope_map, empty_bv);
               let pf_q0 = lt_qualify_term(pf_raw, scope_map, empty_bv);

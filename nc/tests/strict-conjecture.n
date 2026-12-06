@@ -1,0 +1,7 @@
+theory StrictConjecture (stage 8) {
+  reflect foundation from FTN_Synthesis.ftn_theorem;
+  conjecture open_foo : Empty;
+  probe_paradox use_open_foo : Empty = open_foo;
+  thm downstream : cad_prop("FTN_Synthesis.ftn_theorem") = cad_wit("FTN_Synthesis.ftn_theorem");
+  thm with_hyp (hyp : Empty) : Empty = hyp;
+}

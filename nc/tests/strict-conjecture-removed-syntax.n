@@ -1,0 +1,3 @@
+theory RemovedConditionalSyntax (stage 8) {
+  conditional thm removed (hyp : Empty) : Empty = hyp;
+}
