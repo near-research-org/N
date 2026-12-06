@@ -39,16 +39,16 @@ n1_board_from_json(node) := {
       rpc_string(node, "parent"))
     vec_set(board, 6, rpc_string(node, "program"))
     list := json_property(node, "lines")
-    if json_kind(list) == "array" {
-      entries := vec_get(list, 1)
-      i := 0
-      while i < vec_len(entries) {
-        entry := vec_get(entries, i)
-        if json_kind(entry) == "string" { vec_push(n1_board_lines(board), vec_get(entry, 1)) }
-        i = i + 1
-      }
-    }
+    if json_kind(list) == "array" { n1_board_strings(n1_board_lines(board), vec_get(list, 1), 0) }
     board
+  }
+}
+n1_board_strings(lines, entries, i) := {
+  if i >= vec_len(entries) { lines }
+  else {
+    entry := vec_get(entries, i)
+    if json_kind(entry) == "string" { vec_push(lines, vec_get(entry, 1)) }
+    n1_board_strings(lines, entries, i + 1)
   }
 }
 
@@ -74,28 +74,28 @@ n1_board_decode(doc) := {
   cursor := n1_default(rpc_string(doc, "cursor"), "/")
   boards := map_new()
   values := json_property(doc, "boards")
-  if json_kind(values) == "array" {
-    items := vec_get(values, 1)
-    i := 0
-    while i < vec_len(items) {
-      board := n1_board_from_json(vec_get(items, i))
-      if !is_nil(board) { map_set(boards, vec_get(board, 0), board) }
-      i = i + 1
-    }
-  }
+  if json_kind(values) == "array" { n1_board_decode_boards(boards, vec_get(values, 1), 0) }
   history := vec_new()
   saved := json_property(doc, "undo")
-  if json_kind(saved) == "array" {
-    items := vec_get(saved, 1)
-    i := 0
-    while i < vec_len(items) {
-      record := vec_get(items, i)
-      vec_push(history, [rpc_string(record, "cursor"), rpc_string(record, "name"),
-        n1_board_from_json(json_property(record, "board"))])
-      i = i + 1
-    }
-  }
+  if json_kind(saved) == "array" { n1_board_decode_undo(history, vec_get(saved, 1), 0) }
   [cursor, boards, history, n1_obs_decode(doc)]
+}
+n1_board_decode_boards(boards, items, i) := {
+  if i >= vec_len(items) { boards }
+  else {
+    board := n1_board_from_json(vec_get(items, i))
+    if !is_nil(board) { map_set(boards, vec_get(board, 0), board) }
+    n1_board_decode_boards(boards, items, i + 1)
+  }
+}
+n1_board_decode_undo(history, items, i) := {
+  if i >= vec_len(items) { history }
+  else {
+    record := vec_get(items, i)
+    vec_push(history, [rpc_string(record, "cursor"), rpc_string(record, "name"),
+      n1_board_from_json(json_property(record, "board"))])
+    n1_board_decode_undo(history, items, i + 1)
+  }
 }
 
 legacy_values(node, key) := {
@@ -103,66 +103,62 @@ legacy_values(node, key) := {
   if json_kind(property) == "array" then vec_get(property, 1) else vec_new()
 }
 
-legacy_board_fields(lines, node, key) := {
-  items := legacy_values(node, key)
-  i := 0
-  while i < vec_len(items) {
-    item := vec_get(items, i)
-    line := rpc_string(item, "raw")
-    if key == "vars" { line = rpc_string(item, "name") + " : " + rpc_string(item, "type") }
-    else if key == "where" && json_kind(item) == "string" { line = "where " + vec_get(item, 1) }
-    else if key == "state" {
-      line = "state " + rpc_string(item, "name") + ":" + rpc_string(item, "type") + " = " +
-        n1_default(rpc_string_or_scalar(item, "init"), "0")
-    }
+legacy_field_line(item, key) :=
+  if key == "vars" then rpc_string(item, "name") + " : " + rpc_string(item, "type")
+  else if key == "where" && json_kind(item) == "string" then "where " + vec_get(item, 1)
+  else if key == "state" then "state " + rpc_string(item, "name") + ":" + rpc_string(item, "type") + " = " +
+    n1_default(rpc_string_or_scalar(item, "init"), "0")
+  else rpc_string(item, "raw")
+legacy_field_lines(lines, items, key, i) := {
+  if i >= vec_len(items) { lines }
+  else {
+    line := legacy_field_line(vec_get(items, i), key)
     if line != "" { vec_push(lines, line) }
-    i = i + 1
+    legacy_field_lines(lines, items, key, i + 1)
   }
 }
+legacy_board_fields(lines, node, key) := legacy_field_lines(lines, legacy_values(node, key), key, 0)
 
 n1_legacy_boards(doc) := {
   boards := map_new()
   property := json_property(doc, "nodes")
   if json_kind(property) == "object" {
     nodes := vec_get(property, 1)
-    ids := map_keys(nodes)
-    i := 0
-    while i < vec_len(ids) {
-      id := vec_get(ids, i)
-      node := map_get(nodes, id)
-      board := n1_board_empty(id, n1_default(rpc_string(node, "kind"), "space"),
-        n1_number(rpc_string_or_scalar(node, "stage"), 5), n1_number(rpc_string_or_scalar(node, "universe"), 0),
-        rpc_string(node, "parent"))
-      lines := n1_board_lines(board)
-      legacy_board_fields(lines, node, "vars")
-      legacy_board_fields(lines, node, "where")
-      legacy_board_fields(lines, node, "state")
-      legacy_board_fields(lines, node, "symbols")
-      legacy_board_fields(lines, node, "entries")
-      map_set(boards, id, board)
-      i = i + 1
-    }
+    n1_legacy_board_nodes(boards, nodes, map_keys(nodes), 0)
   }
   boards
 }
+n1_legacy_board_nodes(boards, nodes, ids, i) := {
+  if i >= vec_len(ids) { boards }
+  else {
+    id := vec_get(ids, i)
+    node := map_get(nodes, id)
+    board := n1_board_empty(id, n1_default(rpc_string(node, "kind"), "space"),
+      n1_number(rpc_string_or_scalar(node, "stage"), 5), n1_number(rpc_string_or_scalar(node, "universe"), 0),
+      rpc_string(node, "parent"))
+    lines := n1_board_lines(board)
+    legacy_board_fields(lines, node, "vars")
+    legacy_board_fields(lines, node, "where")
+    legacy_board_fields(lines, node, "state")
+    legacy_board_fields(lines, node, "symbols")
+    legacy_board_fields(lines, node, "entries")
+    map_set(boards, id, board)
+    n1_legacy_board_nodes(boards, nodes, ids, i + 1)
+  }
+}
 
+# The first board whose snapshot differs, otherwise the first board added.
+n1_legacy_differs(previous, next, keys, i) :=
+  if i >= vec_len(keys) then ""
+  else if n1_board_json(map_get(previous, vec_get(keys, i))) != n1_board_json(map_get(next, vec_get(keys, i))) then vec_get(keys, i)
+  else n1_legacy_differs(previous, next, keys, i + 1)
+n1_legacy_added(previous, keys, i) :=
+  if i >= vec_len(keys) then ""
+  else if !map_has(previous, vec_get(keys, i)) then vec_get(keys, i)
+  else n1_legacy_added(previous, keys, i + 1)
 n1_legacy_changed(previous, next) := {
-  name := ""
-  keys := map_keys(previous)
-  i := 0
-  while i < vec_len(keys) && name == "" {
-    key := vec_get(keys, i)
-    if n1_board_json(map_get(previous, key)) != n1_board_json(map_get(next, key)) { name = key }
-    i = i + 1
-  }
-  keys = map_keys(next)
-  i = 0
-  while i < vec_len(keys) && name == "" {
-    key := vec_get(keys, i)
-    if !map_has(previous, key) { name = key }
-    i = i + 1
-  }
-  name
+  differs := n1_legacy_differs(previous, next, map_keys(previous), 0)
+  if differs != "" then differs else n1_legacy_added(previous, map_keys(next), 0)
 }
 
 n1_board_open_legacy(path) := {
@@ -173,9 +169,12 @@ n1_board_open_legacy(path) := {
   cursor := n1_default(rpc_string(doc, "cursor"), "/")
   boards := n1_legacy_boards(doc)
   snapshots := legacy_values(doc, "undoStack")
-  history := vec_new()
-  i := n1_max(0, vec_len(snapshots) - 20)
-  while i < vec_len(snapshots) {
+  history := n1_legacy_history(vec_new(), snapshots, boards, n1_max(0, vec_len(snapshots) - 20))
+  [cursor, boards, history, n1_obs_decode(doc)]
+}
+n1_legacy_history(history, snapshots, boards, i) := {
+  if i >= vec_len(snapshots) { history }
+  else {
     snapshot := vec_get(snapshots, i)
     previous := n1_legacy_boards(snapshot)
     next := if i + 1 < vec_len(snapshots) then n1_legacy_boards(vec_get(snapshots, i + 1)) else boards
@@ -183,9 +182,8 @@ n1_board_open_legacy(path) := {
     if changed != "" {
       vec_push(history, [n1_default(rpc_string(snapshot, "cursor"), "/"), changed, map_get(previous, changed)])
     }
-    i = i + 1
+    n1_legacy_history(history, snapshots, boards, i + 1)
   }
-  [cursor, boards, history, n1_obs_decode(doc)]
 }
 
 n1_obs_decode(doc) := {
@@ -193,22 +191,24 @@ n1_obs_decode(doc) := {
   saved := json_property(doc, "obs")
   if json_kind(saved) == "object" {
     entries := vec_get(saved, 1)
-    names := map_keys(entries)
-    i := 0
-    while i < vec_len(names) {
-      name := vec_get(names, i)
-      entry := map_get(entries, name)
-      kind := rpc_string(entry, "kind")
-      source := n1_default(rpc_string(entry, "source"), "session")
-      if kind == "data" {
-        map_set(registry, name, [name, kind, rpc_string(entry, "value"), rpc_string(entry, "error"), source])
-      } else if kind == "bound" {
-        map_set(registry, name, [name, kind, rpc_string(entry, "bound"), "", source])
-      }
-      i = i + 1
-    }
+    n1_obs_decode_entries(registry, entries, map_keys(entries), 0)
   }
   registry
+}
+n1_obs_decode_entries(registry, entries, names, i) := {
+  if i >= vec_len(names) { registry }
+  else {
+    name := vec_get(names, i)
+    entry := map_get(entries, name)
+    kind := rpc_string(entry, "kind")
+    source := n1_default(rpc_string(entry, "source"), "session")
+    if kind == "data" {
+      map_set(registry, name, [name, kind, rpc_string(entry, "value"), rpc_string(entry, "error"), source])
+    } else if kind == "bound" {
+      map_set(registry, name, [name, kind, rpc_string(entry, "bound"), "", source])
+    }
+    n1_obs_decode_entries(registry, entries, names, i + 1)
+  }
 }
 
 n1_obs_json(entry) := {
@@ -224,39 +224,23 @@ n1_obs_json(entry) := {
   n1_json_object(fields)
 }
 
-n1_obs_registry_json(registry) := {
-  fields := vec_new()
-  names := map_keys(registry)
-  i := 0
-  while i < vec_len(names) {
+n1_obs_fields(fields, registry, names, i) := {
+  if i >= vec_len(names) { fields }
+  else {
     name := vec_get(names, i)
     vec_push(fields, n1_field(name, map_get(registry, name) |> n1_obs_json))
-    i = i + 1
+    n1_obs_fields(fields, registry, names, i + 1)
   }
-  n1_json_object(fields)
 }
+n1_obs_registry_json(registry) := n1_json_object(n1_obs_fields(vec_new(), registry, map_keys(registry), 0))
 
 n1_board_save(path, state) := {
   if path == "" { false }
   else {
     boards := vec_get(state, 1)
-    names := map_keys(boards)
-    items := vec_new()
-    i := 0
-    while i < vec_len(names) {
-      board := map_get(boards, vec_get(names, i))
-      if !is_nil(board) { vec_push(items, n1_board_json(board)) }
-      i = i + 1
-    }
+    items := n1_board_save_boards(vec_new(), boards, map_keys(boards), 0)
     history := vec_get(state, 2)
-    snapshots := vec_new()
-    i = n1_max(0, vec_len(history) - 20)
-    while i < vec_len(history) {
-      record := vec_get(history, i)
-      vec_push(snapshots, n1_json_object([n1_field("cursor", json_quote(vec_get(record, 0))),
-        n1_field("name", json_quote(vec_get(record, 1))), n1_field("board", n1_board_json(vec_get(record, 2)))]))
-      i = i + 1
-    }
+    snapshots := n1_board_save_undo(vec_new(), history, n1_max(0, vec_len(history) - 20))
     content := n1_json_object([n1_field("cursor", json_quote(vec_get(state, 0))),
       n1_field("boards", n1_json_array(items)), n1_field("undo", n1_json_array(snapshots)),
       n1_field("obs", vec_get(state, 3) |> n1_obs_registry_json)])
@@ -264,6 +248,24 @@ n1_board_save(path, state) := {
     ok := write_file(pending, content) && rt_rename(pending, path)
     if !ok { rt_unlink(pending) }
     ok
+  }
+}
+
+n1_board_save_boards(items, boards, names, i) := {
+  if i >= vec_len(names) { items }
+  else {
+    board := map_get(boards, vec_get(names, i))
+    if !is_nil(board) { vec_push(items, n1_board_json(board)) }
+    n1_board_save_boards(items, boards, names, i + 1)
+  }
+}
+n1_board_save_undo(snapshots, history, i) := {
+  if i >= vec_len(history) { snapshots }
+  else {
+    record := vec_get(history, i)
+    vec_push(snapshots, n1_json_object([n1_field("cursor", json_quote(vec_get(record, 0))),
+      n1_field("name", json_quote(vec_get(record, 1))), n1_field("board", n1_board_json(vec_get(record, 2)))]))
+    n1_board_save_undo(snapshots, history, i + 1)
   }
 }
 
@@ -304,10 +306,12 @@ n1_board_guard(board, line) := {
 n1_board_io_guard(line) := {
   steps := split(replace(line, "|>", "▷"), "▷")
   pure := contains(line, "@ U₀") || contains(line, "@ U0")
-  dirty := false
-  error := ""
-  i := 0
-  while i < vec_len(steps) && error == "" {
+  n1_board_io_steps(steps, pure, false, 0)
+}
+# Fold the Disk typestate along the pipeline: write dirties and fsync cleans.
+n1_board_io_steps(steps, pure, dirty, i) := {
+  if i >= vec_len(steps) { "" }
+  else {
     step := vec_get(steps, i) |> trim
     write := contains(step, "write(")
     sync := contains(step, "fsync(")
@@ -315,35 +319,32 @@ n1_board_io_guard(line) := {
     effect := write || sync || commit || contains(step, "read(") || contains(step, "recover(") ||
       contains(step, "ram.") || contains(step, "sys.") || contains(step, "disk.") ||
       contains(step, "clock.") || starts(step, "In(") || starts(step, "Out")
-    if pure && effect { error = "Effect violation in pure @ U0 pipeline" }
-    else if write { dirty = true }
-    else if sync { dirty = false }
-    else if commit && dirty { error = "Disk crash-safety typestate: fsync() must run before commit()" }
-    i = i + 1
+    if pure && effect { "Effect violation in pure @ U0 pipeline" }
+    else if !write && !sync && commit && dirty { "Disk crash-safety typestate: fsync() must run before commit()" }
+    else { n1_board_io_steps(steps, pure, if write then true else if sync then false else dirty, i + 1) }
   }
-  error
 }
 
 n1_board_vars(line, refinements, body) := {
   colon := locate(line, ":", 0)
-  names := str_slice(line, 0, colon) |> trim
-  if starts(names, "vars ") { names = rest(names, 5) }
-  else if starts(names, "var ") { names = rest(names, 4) }
-  names_list := split(names, ",")
+  declared := str_slice(line, 0, colon) |> trim
+  names := if starts(declared, "vars ") then rest(declared, 5)
+    else if starts(declared, "var ") then rest(declared, 4) else declared
   annotation := trim(rest(line, colon + 1))
   guard := locate(annotation, "|", 0)
   type := if guard < 0 then annotation else trim(str_slice(annotation, 0, guard))
   refinement := map_get(refinements, type)
   constraint := if is_nil(refinement) then "" else " on " + refinement
-  if !is_nil(refinement) { type = "HQ" }
-  canonical := normalize_math(type)
-  i := 0
-  while i < vec_len(names_list) {
-    name := vec_get(names_list, i) |> trim
-    vec_push(body, "var " + name + " : " + canonical + constraint)
-    i = i + 1
-  }
+  canonical := normalize_math(if is_nil(refinement) then type else "HQ")
+  n1_board_var_lines(body, split(names, ","), " : " + canonical + constraint, 0)
   if guard >= 0 { vec_push(body, "where " + trim(rest(annotation, guard + 1))) }
+}
+n1_board_var_lines(body, names, suffix, i) := {
+  if i >= vec_len(names) { body }
+  else {
+    vec_push(body, "var " + (vec_get(names, i) |> trim) + suffix)
+    n1_board_var_lines(body, names, suffix, i + 1)
+  }
 }
 
 n1_board_display(line) := {
@@ -372,24 +373,26 @@ n1_board_render(args, board, note, first, diff) := {
     output := ["@" + name + (if parent == "" then "" else " < " + parent) +
       "  [" + universe + " · s" + stage + " " + kind + "]"]
     if note != "" { vec_push(output, "  " + note) }
-    lines := n1_board_lines(board)
-    index := 0
-    i := 0
-    prefix := if diff then "+" else " "
-    while i < vec_len(lines) {
-      line := vec_get(lines, i)
-      display := n1_board_display(line)
-      if n1_board_is_entry(line) {
-        index = index + 1
-        number := int_to_str(index)
-        display = (if index < 10 then "    " else "   ") + number + "  " + display
-      }
-      if i >= first { vec_push(output, prefix + display) }
-      i = i + 1
-    }
+    n1_board_render_lines(output, n1_board_lines(board), if diff then "+" else " ", first, 0, 0)
     if n1_board_program(board) != "" { vec_push(output, n1_board_program(board)) }
     vec_push(output, "> go <name|..|/> | ? <statement> | undo")
     n1_ok(join(output, "\n"))
+  }
+}
+
+# Entries are numbered across the whole board. Lines before `first` are counted
+# and never formatted.
+n1_board_render_lines(output, lines, prefix, first, i, index) := {
+  if i >= vec_len(lines) { output }
+  else {
+    line := vec_get(lines, i)
+    entry := n1_board_is_entry(line)
+    number := if entry then index + 1 else index
+    if i >= first {
+      vec_push(output, if entry then prefix + (if number < 10 then "    " else "   ") + int_to_str(number) + "  " + n1_board_display(line)
+        else prefix + n1_board_display(line))
+    }
+    n1_board_render_lines(output, lines, prefix, first, i + 1, number)
   }
 }
 
@@ -397,29 +400,7 @@ n1_board_source(board, proof_only) := {
   declarations := vec_new()
   body := vec_new()
   refinements := map_new()
-  lines := n1_board_lines(board)
-  explicit := false
-  i := 0
-  while i < vec_len(lines) {
-    line := vec_get(lines, i)
-    if starts(line, "←") { explicit = true }
-    if contains(line, ":=") {
-      assign := locate(line, ":=", 0)
-      rhs := trim(rest(line, assign + 2))
-      if starts(rhs, "{") && n1_ends(rhs, "}") {
-        name := str_slice(line, 0, assign) |> trim
-        map_set(refinements, name, trim(str_slice(rhs, 1, str_len(rhs) - 1)))
-      }
-      if contains(rhs, "±") || starts(rhs, "≤") { vec_push(declarations, line) }
-      else if !proof_only { vec_push(body, "# " + line) }
-    } else if contains(line, "▷") || contains(line, "|>") || starts(line, "ports ") ||
-        starts(line, "state ") || starts(line, "type ") {
-      if !proof_only { vec_push(body, "# " + line) }
-    } else if starts(line, "obs ") { vec_push(declarations, line) }
-    else if n1_board_is_var(line) { n1_board_vars(line, refinements, body) }
-    else { vec_push(body, line) }
-    i = i + 1
-  }
+  explicit := n1_board_source_lines(n1_board_lines(board), proof_only, declarations, body, refinements, 0, false)
   kind := if vec_get(board, 1) == "theory" then "theory" else "category"
   stage := vec_get(board, 2)
   source := vec_new()
@@ -427,53 +408,95 @@ n1_board_source(board, proof_only) := {
   vec_push(source, kind + " " + vec_get(board, 0) + " @ U" + int_to_str(vec_get(board, 3)) +
     " (stage " + int_to_str(stage) + ") {")
   if !explicit && stage > 4 { vec_push(source, "  ← FTN_RecursiveCompass_Chain.prime_norm_multiplicative") }
-  i = 0
-  while i < vec_len(body) {
-    vec_push(source, "  " + vec_get(body, i))
-    i = i + 1
-  }
+  n1_board_indent(source, body, 0)
   vec_push(source, "}\n")
   join(source, "\n")
 }
+n1_board_source_line(line, proof_only, declarations, body, refinements) := {
+  if contains(line, ":=") {
+    assign := locate(line, ":=", 0)
+    rhs := trim(rest(line, assign + 2))
+    if starts(rhs, "{") && n1_ends(rhs, "}") {
+      name := str_slice(line, 0, assign) |> trim
+      map_set(refinements, name, trim(str_slice(rhs, 1, str_len(rhs) - 1)))
+    }
+    if contains(rhs, "±") || starts(rhs, "≤") { vec_push(declarations, line) }
+    else if !proof_only { vec_push(body, "# " + line) }
+  } else if contains(line, "▷") || contains(line, "|>") || starts(line, "ports ") ||
+      starts(line, "state ") || starts(line, "type ") {
+    if !proof_only { vec_push(body, "# " + line) }
+  } else if starts(line, "obs ") { vec_push(declarations, line) }
+  else if n1_board_is_var(line) { n1_board_vars(line, refinements, body) }
+  else { vec_push(body, line) }
+  0
+}
+# Returns whether the board states its own reflection with `←`.
+n1_board_source_lines(lines, proof_only, declarations, body, refinements, i, explicit) := {
+  if i >= vec_len(lines) { explicit }
+  else {
+    line := vec_get(lines, i)
+    n1_board_source_line(line, proof_only, declarations, body, refinements)
+    n1_board_source_lines(lines, proof_only, declarations, body, refinements, i + 1, explicit || starts(line, "←"))
+  }
+}
+n1_board_indent(source, body, i) := {
+  if i >= vec_len(body) { source }
+  else {
+    vec_push(source, "  " + vec_get(body, i))
+    n1_board_indent(source, body, i + 1)
+  }
+}
+
+# Each edit updates the cloned board and returns its error, empty on success.
+n1_board_clear(next) := {
+  vec_set(next, 5, vec_new())
+  vec_set(next, 6, "")
+  ""
+}
+# Copy every line except entry number `index`; returns the entry count.
+n1_board_keep(lines, kept, index, i, count) := {
+  if i >= vec_len(lines) { count }
+  else {
+    line := vec_get(lines, i)
+    entry := n1_board_is_entry(line)
+    seen := if entry then count + 1 else count
+    if !entry || seen != index { vec_push(kept, line) }
+    n1_board_keep(lines, kept, index, i + 1, seen)
+  }
+}
+n1_board_remove(next, lines, index) := {
+  kept := vec_new()
+  count := n1_board_keep(lines, kept, index, 0, 0)
+  if index < 1 || index > count { "Invalid entry number " + int_to_str(index) }
+  else {
+    vec_set(next, 5, kept)
+    ""
+  }
+}
+# Append guarded statements until the first guard error.
+n1_board_additions(next, lines, additions, i) := {
+  line := if i < vec_len(additions) then vec_get(additions, i) |> trim else ""
+  error := if line == "" then "" else n1_board_guard(next, line)
+  if i >= vec_len(additions) || error != "" { error }
+  else {
+    if line != "" { vec_push(lines, line) }
+    n1_board_additions(next, lines, additions, i + 1)
+  }
+}
+n1_board_append(next, lines, before, source) := {
+  additions := split(replace(source, str_from_byte(59) + str_from_byte(59), "\n"), "\n")
+  error := n1_board_additions(next, lines, additions, 0)
+  if error == "" && before == vec_len(lines) then "No N1 chalkboard statements provided" else error
+}
 
 n1_board_edit(session, root, args, state, board, action) := {
-  source := n1_get(args, "source")
   previous := n1_board_lines(board)
   next := vec_clone(board)
   lines := vec_clone(previous)
   vec_set(next, 5, lines)
-  error := ""
-  if action == "board_clear" {
-    vec_set(next, 5, vec_new())
-    vec_set(next, 6, "")
-  }
-  else if action == "board_rm" {
-    index := n1_number(n1_get(args, "line"), 0)
-    count := 0
-    kept := vec_new()
-    i := 0
-    while i < vec_len(lines) {
-      line := vec_get(lines, i)
-      entry := n1_board_is_entry(line)
-      if entry { count = count + 1 }
-      if !entry || count != index { vec_push(kept, line) }
-      i = i + 1
-    }
-    if index < 1 || index > count { error = "Invalid entry number " + int_to_str(index) }
-    else { vec_set(next, 5, kept) }
-  } else {
-    additions := split(replace(source, str_from_byte(59) + str_from_byte(59), "\n"), "\n")
-    i := 0
-    while i < vec_len(additions) && error == "" {
-      line := vec_get(additions, i) |> trim
-      if line != "" {
-        error = n1_board_guard(next, line)
-        if error == "" { vec_push(lines, line) }
-      }
-      i = i + 1
-    }
-    if error == "" && vec_len(previous) == vec_len(lines) { error = "No N1 chalkboard statements provided" }
-  }
+  error := if action == "board_clear" then n1_board_clear(next)
+    else if action == "board_rm" then n1_board_remove(next, lines, n1_number(n1_get(args, "line"), 0))
+    else n1_board_append(next, lines, vec_len(previous), n1_get(args, "source"))
   if error != "" { n1_error(error) }
   else {
     text := n1_board_source(next, true)
@@ -491,20 +514,15 @@ n1_board_edit(session, root, args, state, board, action) := {
   }
 }
 
-n1_board_has_main(source) := {
-  lines := split_lines(source)
-  i := 0
-  found := false
-  while i < vec_len(lines) && !found {
+n1_board_main_line(lines, i) := {
+  if i >= vec_len(lines) { false }
+  else {
     line := vec_get(lines, i) |> graph_trim
-    if starts(line, "fn") && whitespace(line, 2) > 0 {
-      line = rest(line, 2) |> graph_trim
-    }
-    found = starts(line, "main") && starts(rest(line, 4) |> graph_trim, "(")
-    i = i + 1
+    head := if starts(line, "fn") && whitespace(line, 2) > 0 then rest(line, 2) |> graph_trim else line
+    if starts(head, "main") && starts(rest(head, 4) |> graph_trim, "(") then true else n1_board_main_line(lines, i + 1)
   }
-  found
 }
+n1_board_has_main(source) := n1_board_main_line(split_lines(source), 0)
 
 n1_board_set_program(session, root, args, state, board, source) := {
   compiler := n1_compiler(session, root)
@@ -523,18 +541,19 @@ n1_board_set_program(session, root, args, state, board, source) := {
   }
 }
 
+n1_obs_data(name, parts) := {
+  value := if vec_len(parts) > 0 then vec_get(parts, 0) |> trim else ""
+  uncertainty := if vec_len(parts) > 1 then vec_get(parts, 1) |> trim else ""
+  [name, "data", n1_default(value, "0"), n1_default(uncertainty, "0"), "session"]
+}
+
 n1_board_obs(root, state, args) := {
   name := n1_get(args, "name") |> trim
   if name == "" { n1_error("obs name is required") }
   else {
     spec := n1_get(args, "spec")
-    entry := [name, "bound", n1_default(spec, "0") |> trim, "", "session"]
-    if n1_get(args, "op") == "=" {
-      parts := spec |> replace("+-", "±") |> split("±")
-      value := if vec_len(parts) > 0 then vec_get(parts, 0) |> trim else ""
-      uncertainty := if vec_len(parts) > 1 then vec_get(parts, 1) |> trim else ""
-      entry = [name, "data", n1_default(value, "0"), n1_default(uncertainty, "0"), "session"]
-    }
+    entry := if n1_get(args, "op") == "=" then n1_obs_data(name, spec |> replace("+-", "±") |> split("±"))
+      else [name, "bound", n1_default(spec, "0") |> trim, "", "session"]
     map_set(vec_get(state, 3), name, entry)
     if n1_get(args, "format") == "json" {
       n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("obs", n1_obs_json(entry))]))
@@ -562,17 +581,19 @@ n1_session_graph(root, state) := {
   graph := n1_graph_load(root)
   observations := map_get(graph, "obs")
   registry := vec_get(state, 3)
-  names := map_keys(registry)
-  i := 0
-  while i < vec_len(names) {
+  n1_session_observations(observations, registry, map_keys(registry), 0)
+  graph
+}
+n1_session_observations(observations, registry, names, i) := {
+  if i >= vec_len(names) { observations }
+  else {
     name := vec_get(names, i)
     entry := map_get(registry, name)
     value := vec_get(entry, 2)
     spec := if vec_get(entry, 1) == "data" then "= " + value + " ± " + vec_get(entry, 3) else "≤ " + value
     map_set(observations, name, spec + " · " + vec_get(entry, 4) + " · quarantined")
-    i = i + 1
+    n1_session_observations(observations, registry, names, i + 1)
   }
-  graph
 }
 
 n1_graph_frame(graph, target, args) := {
@@ -604,20 +625,22 @@ n1_graph_frame(graph, target, args) := {
   } else { n1_ok(frame) }
 }
 
+n1_graph_entries_json(serialized, entries, i) := {
+  if i >= vec_len(entries) { serialized }
+  else {
+    entry := vec_get(entries, i)
+    vec_push(serialized, n1_json_object([n1_field("op", json_quote(map_get(entry, "kind"))),
+      n1_field("name", json_quote(map_get(entry, "name"))),
+      n1_field("raw", json_quote(map_get(entry, "text"))),
+      n1_field("line", int_to_str(map_get(entry, "line")))]))
+    n1_graph_entries_json(serialized, entries, i + 1)
+  }
+}
+
 n1_graph_node_json(node) := {
   if is_nil(node) { "null" }
   else {
-    entries := map_get(node, "entries")
-    serialized := vec_new()
-    i := 0
-    while i < vec_len(entries) {
-      entry := vec_get(entries, i)
-      vec_push(serialized, n1_json_object([n1_field("op", json_quote(map_get(entry, "kind"))),
-        n1_field("name", json_quote(map_get(entry, "name"))),
-        n1_field("raw", json_quote(map_get(entry, "text"))),
-        n1_field("line", int_to_str(map_get(entry, "line")))]))
-      i = i + 1
-    }
+    serialized := n1_graph_entries_json(vec_new(), map_get(node, "entries"), 0)
     n1_json_object([n1_field("id", json_quote(map_get(node, "id"))),
       n1_field("kind", json_quote(map_get(node, "kind"))), n1_field("group", json_quote(map_get(node, "group"))),
       n1_field("parent", json_quote(map_get(node, "parent"))),
@@ -641,36 +664,38 @@ n1_board_show(root, state, args, note) := {
   }
 }
 
+# A file path or stem resolves to the first declaration of that file.
+n1_graph_file_target(files, paths, target, i) := {
+  if i >= vec_len(paths) { target }
+  else {
+    path := vec_get(paths, i)
+    if target == path || target == stem(path) || target == stem(path) + ".n" then vec_get(map_get(files, path), 0)
+    else n1_graph_file_target(files, paths, target, i + 1)
+  }
+}
+
 n1_graph_target(graph, requested) := {
   target := if requested == "FTN_Synthesis" then "FTN" else requested
   files := map_get(graph, "files")
-  paths := map_keys(files)
-  i := 0
-  resolved := target
   nodes := map_get(graph, "nodes")
-  named := map_get(nodes, resolved)
-  while i < vec_len(paths) && (is_nil(named) || map_get(named, "kind") == "file") {
-    path := vec_get(paths, i)
-    if target == path || target == stem(path) || target == stem(path) + ".n" {
-      resolved = vec_get(map_get(files, path), 0)
-      break
-    }
-    i = i + 1
-  }
+  named := map_get(nodes, target)
+  resolved := if is_nil(named) || map_get(named, "kind") == "file" then n1_graph_file_target(files, map_keys(files), target, 0)
+    else target
   if !map_has(nodes, resolved) && map_has(map_get(graph, "obs"), resolved) then "obs:" + resolved else resolved
+}
+
+n1_board_parent(graph, state) := {
+  current := vec_get(state, 0)
+  custom := map_get(vec_get(state, 1), current)
+  base := map_get(map_get(graph, "nodes"), current)
+  if !is_nil(custom) then vec_get(custom, 4)
+  else if !is_nil(base) then n1_default(map_get(base, "parent"), "/") else "/"
 }
 
 n1_board_go(root, state, args, action) := {
   graph := n1_session_graph(root, state)
-  target := if action != "go" then "/" else n1_default(n1_get(args, "target"), n1_default(n1_get(args, "path"), "/"))
-  if target == ".." {
-    current := vec_get(state, 0)
-    custom := map_get(vec_get(state, 1), current)
-    base := map_get(map_get(graph, "nodes"), current)
-    target = if !is_nil(custom) then vec_get(custom, 4)
-      else if !is_nil(base) then n1_default(map_get(base, "parent"), "/") else "/"
-  }
-  target = n1_graph_target(graph, target)
+  requested := if action != "go" then "/" else n1_default(n1_get(args, "target"), n1_default(n1_get(args, "path"), "/"))
+  target := n1_graph_target(graph, if requested == ".." then n1_board_parent(graph, state) else requested)
   board := map_get(vec_get(state, 1), target)
   result := if !is_nil(board) then n1_board_render(args, board, "", 0, false) else n1_graph_frame(graph, target, args)
   if vec_get(result, 0) { vec_set(state, 0, target) }
@@ -684,12 +709,11 @@ n1_board_action(session, root, action, args) := {
   else {
     state := n1_board_open(path)
     result := n1_board_dispatch(session, root, state, action, args)
-    if vec_get(result, 0) && action != "board_probe" && action != "board_show" &&
-        action != "board_lean" && action != "board_export" && action != "board_run" && !n1_board_save(path, state) {
-      result = n1_error("Cannot persist N1 chalkboard state")
-    }
+    changed := vec_get(result, 0) && action != "board_probe" && action != "board_show" &&
+      action != "board_lean" && action != "board_export" && action != "board_run"
+    persisted := !changed || n1_board_save(path, state)
     rt_remove_dir(lock)
-    result
+    if persisted then result else n1_error("Cannot persist N1 chalkboard state")
   }
 }
 
@@ -725,28 +749,24 @@ n1_board_dispatch(session, root, state, action, args) := {
   else if action == "board_lean" { n1_board_forward(session, root, action, args, cursor, board) }
   else if action == "board_run" { n1_board_forward(session, root, action, args, cursor, board) }
   else {
-    if is_nil(board) { board = n1_board_empty("N1Board", "space", 5, 0, "FTN") }
+    active := if is_nil(board) then n1_board_empty("N1Board", "space", 5, 0, "FTN") else board
     source := n1_get(args, "source")
     if action == "board_add" && n1_board_has_main(source) {
-      n1_board_set_program(session, root, args, state, board, source)
-    } else { n1_board_edit(session, root, args, state, board, action) }
+      n1_board_set_program(session, root, args, state, active, source)
+    } else { n1_board_edit(session, root, args, state, active, action) }
   }
 }
 
+n1_board_text(board, action) := {
+  program := n1_board_program(board)
+  if action != "board_lean" && program != "" then program else n1_board_source(board, false)
+}
+
 n1_board_forward(session, root, action, args, cursor, board) := {
-  path := ""
-  text := ""
-  if !is_nil(board) {
-    program := n1_board_program(board)
-    text = if action != "board_lean" && program != "" then program else n1_board_source(board, false)
-  }
-  else if cursor != "/" {
-    node := map_get(map_get(n1_graph_load(root), "nodes"), cursor)
-    if !is_nil(node) {
-      path = map_get(node, "path")
-      if path != "" { text = read_file(root + "/" + path) |> n1_blank }
-    }
-  }
+  node := if is_nil(board) && cursor != "/" then map_get(map_get(n1_graph_load(root), "nodes"), cursor) else nil
+  path := if is_nil(node) then "" else map_get(node, "path")
+  text := if !is_nil(board) then n1_board_text(board, action)
+    else if path != "" then read_file(root + "/" + path) |> n1_blank else ""
   if action == "board_export" {
     if text == "" { n1_error("No active N1 board to export") }
     else if n1_get(args, "path") == "" { n1_ok(text) }
@@ -786,31 +806,31 @@ n1_board_bind_for_lean(session, root, compiler, board, text) := {
   if rpc_string_or_scalar(result, "ok") != "true" {
     n1_error("Cannot verify the chalkboard before Lean export\n" + n1_process_error(checked))
   } else {
-    modules := vec_get(json_property(result, "spaces"), 1)
-    vars := vec_new()
     name := vec_get(board, 0)
-    i := 0
-    while i < vec_len(modules) {
-      module := vec_get(modules, i)
-      if rpc_string(module, "space") == name {
-        vars = vec_get(json_property(module, "vars"), 1)
-      }
-      i = i + 1
-    }
-    declarations := vec_new()
-    i = 0
-    while i < vec_len(vars) {
-      variable := vec_get(vars, i)
-      binding := "  var " + rpc_string(variable, "name") + " : "
-      if !contains(text, binding) {
-        vec_push(declarations, binding + rpc_string(variable, "type"))
-      }
-      i = i + 1
-    }
+    vars := n1_lean_space_vars(vec_get(json_property(result, "spaces"), 1), name, vec_new(), 0)
+    declarations := n1_lean_bindings(vec_new(), vars, text, 0)
     open := locate(text, "{", locate(text, "category " + name, 0))
     if open < 0 || vec_len(declarations) == 0 { n1_ok(text) }
     else {
       n1_ok(str_slice(text, 0, open + 1) + "\n" + join(declarations, "\n") + rest(text, open + 1))
     }
+  }
+}
+# The variables of the last checked space with the board's name.
+n1_lean_space_vars(modules, name, vars, i) := {
+  if i >= vec_len(modules) { vars }
+  else {
+    module := vec_get(modules, i)
+    n1_lean_space_vars(modules, name,
+      if rpc_string(module, "space") == name then vec_get(json_property(module, "vars"), 1) else vars, i + 1)
+  }
+}
+n1_lean_bindings(declarations, vars, text, i) := {
+  if i >= vec_len(vars) { declarations }
+  else {
+    variable := vec_get(vars, i)
+    binding := "  var " + rpc_string(variable, "name") + " : "
+    if !contains(text, binding) { vec_push(declarations, binding + rpc_string(variable, "type")) }
+    n1_lean_bindings(declarations, vars, text, i + 1)
   }
 }

@@ -38,9 +38,11 @@ if [ "$(uname -sm)" = 'Darwin arm64' ]; then
   native=true
   compiler=${NC_ARM64_COMPILER:-"$bin_dir/nc-arm64"}
   runtime=$repo_dir/nc/src/09_runtime_n1.n
-  if [ ! -x "$compiler" ] && [ "$compiler" = "$bin_dir/nc-arm64" ]; then
+  seed=$repo_dir/nc/seed/nc-arm64.gz
+  # Unpack the committed seed when the cached compiler is missing or older.
+  if [ "$compiler" = "$bin_dir/nc-arm64" ] && { [ ! -x "$compiler" ] || [ "$seed" -nt "$compiler" ]; }; then
     prepare_build_dir
-    gzip -dc "$repo_dir/nc/seed/nc-arm64.gz" > "$build_dir/nc-arm64"
+    gzip -dc "$seed" > "$build_dir/nc-arm64"
     chmod 755 "$build_dir/nc-arm64"
     mv "$build_dir/nc-arm64" "$compiler"
   fi
@@ -64,12 +66,12 @@ done
 if "$rebuild"; then
   prepare_build_dir
   if "$native"; then
-    "$compiler" compile-arm64 "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
+    "$compiler" compile-arm64 --pure-morphisms "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
       "$server_dir/n1_render.n" "$server_dir/n1_chalkboard.n" "$server_dir/n1_workspace.n" \
       "$server_dir/n1_execute.n" "$server_dir/n1_board.n" "$server_dir/n1_mcp.n" \
       -o "$build_dir/n1-mcp" --runtime "$runtime" >&2
   else
-    "$compiler" compile "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
+    "$compiler" compile --pure-morphisms "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
       "$server_dir/n1_render.n" "$server_dir/n1_chalkboard.n" "$server_dir/n1_workspace.n" \
       "$server_dir/n1_execute.n" "$server_dir/n1_board.n" "$server_dir/n1_mcp.n" \
       -o "$build_dir/n1-mcp.c" --rt "$runtime" >&2

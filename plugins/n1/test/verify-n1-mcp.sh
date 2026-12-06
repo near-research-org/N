@@ -33,12 +33,12 @@ if [ "$server" = "$root/plugins/n1/bin/launch-n1-mcp" ]; then
   "$server" --build-only
 fi
 if [ "$(uname -sm)" = 'Darwin arm64' ]; then
-  nc/bin/nc-arm64 compile-arm64 "$json_source" "$test_source" -o "$helper"
+  nc/bin/nc-arm64 compile-arm64 --pure-morphisms "$json_source" "$test_source" -o "$helper"
   binary=$server
   if [ "$server" = "$root/plugins/n1/bin/launch-n1-mcp" ]; then binary=$root/nc/bin/n1-mcp; fi
   test "$(/usr/bin/otool -L "$binary")" = "$binary:"
 else
-  nc/bin/nc compile "$json_source" "$test_source" -o "$work/json.c" --rt "$root/nc/runtime/n_rt.h"
+  nc/bin/nc compile --pure-morphisms "$json_source" "$test_source" -o "$work/json.c" --rt "$root/nc/runtime/n_rt.h"
   "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 "$work/json.c" -o "$helper" -lm
 fi
 
