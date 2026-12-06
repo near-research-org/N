@@ -382,6 +382,7 @@ class Parser:
                         break
                 self.eat("OP", "]")
             return (grades, "[" + ", ".join(grades) + "]")
+        # LEGACY(v2-compat): optional explicit badge for the pure default.
         self.eat("IDENT", "U0")
         return (grades, "U₀")
 
@@ -557,7 +558,8 @@ class Parser:
         if self.match_tok("OP", "@"):
             self.declared[name] = self.parse_grade()
         elif self.graded_io:
-            self.fail_effect(f"{self.strict_path}:{head[2]} missing grade annotation on {name}")
+            # An unannotated morphism is pure: checked at U₀ with no grades.
+            self.declared[name] = ([], "U₀")
         self.newline_sensitive = not legacy
         self.callees = self.calls[name] = set()
         if self.match_tok("OP", "->"):

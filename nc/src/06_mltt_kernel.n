@@ -1761,6 +1761,7 @@ t_map_globals(t, defs, uvar, bound) := {
     TVar(name) ↦ {
       if is_nil(uvar) {
         resolved := map_get(defs, name)
+        if is_nil(resolved) { resolved = map_get(defs, "$poly$" + name) }
         if is_nil(resolved) ∨ vec_has_str(bound, name) then t else TVar(resolved)
       } else if ¬vec_has_str(bound, name) ∧ is_poly1_def(defs, name) {
         uargs := vec_new()
@@ -2951,7 +2952,7 @@ t_decode_nat_int(t) @ U₀ := {
 }
 
 t_needs_elab(t, defs) := match t {
-  TVar(nm) ↦ if nm == "_" ∨ nm == "auto" then true else if str_starts_with(nm, "$") then true else if map_has(defs, "$impl$" + nm) then true else false
+  TVar(nm) ↦ if nm == "_" ∨ nm == "auto" then true else if str_starts_with(nm, "$") then true else if map_has(defs, "$impl$" + nm) then true else t_floor_name(defs, nm)
   TInst(nm, _) ↦ if map_has(defs, "$impl$" + nm) then true else false
   TUniv(_) ↦ false
   TPi(_, d, c) ↦ t_needs_elab(d, defs) ∨ t_needs_elab(c, defs)
@@ -3648,6 +3649,8 @@ t_elab_finish3(ctx, lctx, defs, cad_reg, stage, term, expected_ty, cnt) := {
         } else {
           t_err("Unsolved hole '_'")
         }
+      } else if t_floor_head(ctx, defs, term) ≠ "" {
+        t_elab_floor_call(ctx, lctx, defs, cad_reg, stage, nm, vec_new(), expected_ty, cnt)
       } else {
         t_ok(term)
       }
@@ -4134,16 +4137,26 @@ t_elab_finish3(ctx, lctx, defs, cad_reg, stage, term, expected_ty, cnt) := {
       head := vec_get(flat, 0)
       args := vec_get(flat, 1)
       case_kind := ""
+      floor_name := t_floor_head(ctx, defs, head)
       match head {
         TVar(nm) ↦ {
           if (nm == "$cases_sum" ∨ nm == "$cases_bool" ∨ nm == "$cases_nat") ∧ vec_len(args) == 3 {
+            case_kind = nm
+          } else if nm == "$lvl$+" ∨ (nm == "$as$" ∧ vec_len(args) == 2) {
             case_kind = nm
           }
         }
         _ ↦ {
         }
       }
-      if case_kind ≠ "" {
+      if floor_name ≠ "" {
+        rf := t_elab_floor_call(ctx, lctx, defs, cad_reg, stage, floor_name, args, expected_ty, cnt)
+        if ¬vec_get(rf, 0) then rf else t_elab(ctx, lctx, defs, cad_reg, stage, vec_get(rf, 1), expected_ty, cnt)
+      } else if case_kind == "$lvl$+" {
+        t_err("Theory term forbids the arithmetic operator + outside a universe floor; apply a checked Nat map or state it in a space")
+      } else if case_kind == "$as$" {
+        t_elab_ascribed(ctx, lctx, defs, cad_reg, stage, vec_get(args, 0), vec_get(args, 1), expected_ty, cnt)
+      } else if case_kind ≠ "" {
         if is_nil(expected_ty) {
           t_err("cases expression requires an expected result type")
         } else if case_kind == "$cases_sum" {
@@ -4305,6 +4318,288 @@ t_elab_finish3(ctx, lctx, defs, cad_reg, stage, term, expected_ty, cnt) := {
       }
     }
     _ ↦ t_ok(term)
+  }
+}
+
+# --- Universe floors at a call site ---
+# Elaboration only proposes levels. It rewrites `Name(…)` to the instance
+# `TInst(Name, levels)`, which `t_infer` and `t_check` then verify unchanged,
+# so a wrong proposal is a type error and never an unsound acceptance.
+
+# A name takes floors when only its universe-polymorphic entry is in scope.
+t_floor_name(defs, nm) := map_has(defs, "$poly$" + nm) ∧ ¬map_has(defs, nm)
+
+t_floor_head(ctx, defs, head) := match head {
+  TVar(nm) ↦ if t_floor_name(defs, nm) ∧ is_nil(ctx_lookup(ctx, nm)) then nm else ""
+  _ ↦ ""
+}
+
+t_level_name(ctx, defs, v) := is_nil(ctx_lookup(ctx, v)) ∧ ¬map_has(defs, v) ∧ ¬str_starts_with(v, "$")
+
+# Read an argument as a level: a numeral, a level name, `ℓ + k` or `max(ℓ, ℓ′)`.
+t_floor_level(ctx, defs, t) := {
+  match t {
+    TZero ↦ ulvl_const(0)
+    TSucc(n) ↦ {
+      l := t_floor_level(ctx, defs, n)
+      if is_nil(l) then nil else ulvl_succ(l)
+    }
+    TVar(v) ↦ if t_level_name(ctx, defs, v) then ulvl_var(v) else nil
+    TApp(f, b) ↦ {
+      flat := t_flatten_app(t)
+      op := t_head_name(vec_get(flat, 0))
+      args := vec_get(flat, 1)
+      if vec_len(args) ≠ 2 {
+        nil
+      } else {
+        l := t_floor_level(ctx, defs, vec_get(args, 0))
+        if is_nil(l) {
+          nil
+        } else if op == "$lvl$+" {
+          ulvl_add_const(l, t_decode_nat_int(b))
+        } else if op == "max" ∧ t_level_name(ctx, defs, op) {
+          r := t_floor_level(ctx, defs, b)
+          if is_nil(r) then nil else ulvl_max(l, r)
+        } else {
+          nil
+        }
+      }
+    }
+    _ ↦ nil
+  }
+}
+
+# `v + off ≥ m` gives the lower bound `m − off` on the floor `v`.
+t_floor_bound(l, m, free, bounds) := {
+  ps := vec_get(l, 1)
+  i := 0
+  while i < vec_len(ps) {
+    v := vec_get(vec_get(ps, i), 0)
+    off := vec_get(vec_get(ps, i), 1)
+    if vec_has_str(free, v) {
+      c := vec_get(m, 0) − off
+      if c < 0 { c = 0 }
+      mps := vec_get(m, 1)
+      nps := vec_new()
+      j := 0
+      while j < vec_len(mps) {
+        o := vec_get(vec_get(mps, j), 1) − off
+        if o < 0 { o = 0 }
+        vec_push(nps, [vec_get(vec_get(mps, j), 0), o])
+        j = j + 1
+      }
+      bound := [c, nps]
+      if map_has(bounds, v) { bound = ulvl_max(map_get(bounds, v), bound) }
+      map_set(bounds, v, bound)
+    }
+    i = i + 1
+  }
+  nil
+}
+
+t_floor_bounds(ls, ms, i, free, bounds) := {
+  if i < vec_len(ls) ∧ i < vec_len(ms) {
+    t_floor_bound(vec_get(ls, i), vec_get(ms, i), free, bounds)
+    t_floor_bounds(ls, ms, i + 1, free, bounds)
+  } else {
+    nil
+  }
+}
+
+# Walk a parameter type beside the type of its argument and bound each free
+# floor from the universes and instances that face one another.
+t_floor_match(pat, got, free, bounds, defs, cnt, fuel) := {
+  if fuel > 0 {
+    match pat {
+      TUniv(l) ↦ match t_whnf(got, defs, cnt) {
+        TUniv(m) ↦ t_floor_bound(l, m, free, bounds)
+        _ ↦ nil
+      }
+      TInst(n1, ls) ↦ match got {
+        TInst(n2, ms) ↦ if n1 == n2 then t_floor_bounds(ls, ms, 0, free, bounds) else nil
+        _ ↦ nil
+      }
+      TApp(f, a) ↦ match got {
+        TApp(g, b) ↦ {
+          t_floor_match(f, g, free, bounds, defs, cnt, fuel − 1)
+          t_floor_match(a, b, free, bounds, defs, cnt, fuel − 1)
+        }
+        _ ↦ nil
+      }
+      TPi(_, a, b) ↦ match t_whnf(got, defs, cnt) {
+        TPi(_, c, d) ↦ {
+          t_floor_match(a, c, free, bounds, defs, cnt, fuel − 1)
+          t_floor_match(b, d, free, bounds, defs, cnt, fuel − 1)
+        }
+        _ ↦ nil
+      }
+      TSig(_, a, b) ↦ match t_whnf(got, defs, cnt) {
+        TSig(_, c, d) ↦ {
+          t_floor_match(a, c, free, bounds, defs, cnt, fuel − 1)
+          t_floor_match(b, d, free, bounds, defs, cnt, fuel − 1)
+        }
+        _ ↦ nil
+      }
+      TSum(a, b) ↦ match t_whnf(got, defs, cnt) {
+        TSum(c, d) ↦ {
+          t_floor_match(a, c, free, bounds, defs, cnt, fuel − 1)
+          t_floor_match(b, d, free, bounds, defs, cnt, fuel − 1)
+        }
+        _ ↦ nil
+      }
+      TEq(a, _, _) ↦ match t_whnf(got, defs, cnt) {
+        TEq(c, _, _) ↦ t_floor_match(a, c, free, bounds, defs, cnt, fuel − 1)
+        _ ↦ nil
+      }
+      _ ↦ nil
+    }
+  }
+  nil
+}
+
+# `Name(ℓ₁, …, ℓₖ, a₁, …)`: the first k arguments are the declared floors of
+# `Name(u)`, or every floor of a declaration that takes no value argument.
+# The remaining floors are the least levels admitting the argument types.
+t_elab_floor_call(ctx, lctx, defs, cad_reg, stage, nm, args, expected_ty, cnt) := {
+  entry := map_get(defs, "$poly$" + nm)
+  up := vec_get(entry, 0)
+  n := vec_len(up)
+  k := 0
+  if map_has(defs, "$floor$" + nm) {
+    k = map_get(defs, "$floor$" + nm)
+  } else {
+    match vec_get(entry, 1) {
+      TPi(_, _, _) ↦ {
+      }
+      _ ↦ {
+        if vec_len(args) ≥ n { k = n }
+      }
+    }
+  }
+  failure := ""
+  if vec_len(args) < k {
+    failure = "'" + nm + "' takes " + int_to_str(k) + " universe floor argument(s)"
+  }
+  levels := map_new()
+  free := vec_new()
+  i := 0
+  while failure == "" ∧ i < n {
+    if i < k {
+      l := t_floor_level(ctx, defs, vec_get(args, i))
+      if is_nil(l) {
+        failure = "Argument " + int_to_str(i + 1) + " of '" + nm + "' must be a universe floor (a numeral, a level name, l + k or max(l, m))"
+      } else {
+        map_set(levels, vec_get(up, i), l)
+      }
+    } else {
+      vec_push(free, vec_get(up, i))
+    }
+    i = i + 1
+  }
+  if failure ≠ "" {
+    t_err(failure)
+  } else {
+    cur := vec_get(entry, 1)
+    skip := 0
+    if map_has(defs, "$impl$" + nm) { skip = map_get(defs, "$impl$" + nm) }
+    while skip > 0 {
+      match cur {
+        TPi(_, _, cod) ↦ {
+          cur = cod
+        }
+        _ ↦ {
+        }
+      }
+      skip = skip − 1
+    }
+    rest := vec_new()
+    i = k
+    while i < vec_len(args) {
+      a := vec_get(args, i)
+      match cur {
+        TPi(_, dom, cod) ↦ {
+          hole := false
+          match a {
+            TVar(v) ↦ {
+              hole = v == "_"
+            }
+            _ ↦ {
+            }
+          }
+          if vec_len(free) > 0 ∧ ¬hole ∧ ¬t_is_check_only(a) {
+            ra := t_elab(ctx, lctx, defs, cad_reg, stage, a, nil, cnt)
+            if vec_get(ra, 0) {
+              rty := t_infer(ctx, defs, cad_reg, stage, vec_get(ra, 1), cnt)
+              if vec_get(rty, 0) {
+                t_floor_match(dom, vec_get(rty, 1), free, levels, defs, cnt, 16)
+                a = vec_get(ra, 1)
+              }
+            }
+          }
+          cur = cod
+        }
+        _ ↦ {
+        }
+      }
+      vec_push(rest, a)
+      i = i + 1
+    }
+    if ¬is_nil(expected_ty) {
+      # Only a floor that no argument reaches is read off the expected type.
+      wanted := vec_new()
+      i = 0
+      while i < vec_len(free) {
+        if ¬map_has(levels, vec_get(free, i)) { vec_push(wanted, vec_get(free, i)) }
+        i = i + 1
+      }
+      if vec_len(wanted) > 0 { t_floor_match(cur, expected_ty, wanted, levels, defs, cnt, 16) }
+    }
+    uargs := vec_new()
+    i = 0
+    while failure == "" ∧ i < n {
+      if map_has(levels, vec_get(up, i)) {
+        vec_push(uargs, map_get(levels, vec_get(up, i)))
+      } else {
+        failure = "Cannot infer universe floor '" + vec_get(up, i) + "' of '" + nm + "'"
+      }
+      i = i + 1
+    }
+    if failure ≠ "" {
+      t_err(failure)
+    } else {
+      res := TInst(nm, uargs)
+      i = 0
+      while i < vec_len(rest) {
+        res = TApp(res, vec_get(rest, i))
+        i = i + 1
+      }
+      t_ok(res)
+    }
+  }
+}
+
+# `Name(ℓ) { field = … }` checks the record literal at the type `Name(ℓ)`.
+t_elab_ascribed(ctx, lctx, defs, cad_reg, stage, ty_t, lit_t, expected_ty, cnt) := {
+  rty := t_elab(ctx, lctx, defs, cad_reg, stage, ty_t, nil, cnt)
+  if ¬vec_get(rty, 0) {
+    rty
+  } else {
+    ty_e := vec_get(rty, 1)
+    ru := t_infer_univ(ctx, defs, cad_reg, stage, ty_e, cnt)
+    if ¬vec_get(ru, 0) {
+      ru
+    } else {
+      rl := t_elab(ctx, lctx, defs, cad_reg, stage, lit_t, ty_e, cnt)
+      if ¬vec_get(rl, 0) {
+        rl
+      } else if is_nil(expected_ty) {
+        t_ok(TLetAnn("lit", ty_e, vec_get(rl, 1), TVar("lit")))
+      } else if ¬t_subtype(ty_e, expected_ty, defs, cnt) {
+        t_err("Record literal of type " + t_pretty(ty_e) + " where " + t_pretty(expected_ty) + " is expected")
+      } else {
+        rl
+      }
+    }
   }
 }
 

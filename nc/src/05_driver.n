@@ -683,12 +683,20 @@ t_bind_symbol(aliases, name, symbol, mono, poly) := {
     }
     if poly { persist_map_set(aliases, "$poly$" + name, symbol) }
     persist_map_set(aliases, "$mk$" + name, "$mk$" + symbol)
+  } else if mono ∧ map_has(aliases, "$poly$" + name) {
+    # A bare name reads the newest declaration, not an older polymorphic one.
+    persist_map_set(aliases, name, symbol)
   }
 }
+
+# Floors met only in a floor argument, `Chu(u + 1)`, become levels during
+# elaboration. They join the floors the parser found in `U(ℓ)`.
+t_decl_floors(uparams, ty, val) := tterm_ulvl_vars(val, tterm_ulvl_vars(ty, vec_clone(uparams)))
 
 t_metadata_owner(name) := {
   if str_starts_with(name, "$rec$") then str_slice(name, 5, str_len(name))
   else if str_starts_with(name, "$impl$") then str_slice(name, 6, str_len(name))
+  else if str_starts_with(name, "$floor$") then str_slice(name, 7, str_len(name))
   else if str_starts_with(name, "$uncond$") then str_slice(name, 8, str_len(name))
   else name
 }
@@ -1348,6 +1356,8 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
                 persist_map_set(published_defs, "$rec$" + symbol, t_decode_str_list(val_t))
               } else if str_starts_with(dname, "$impl$") {
                 persist_map_set(published_defs, "$impl$" + symbol, t_decode_nat_int(val_t))
+              } else if str_starts_with(dname, "$floor$") {
+                persist_map_set(published_defs, "$floor$" + symbol, t_decode_nat_int(val_t))
               } else if str_starts_with(dname, "$uncond$") {
                 persist_map_set(published_defs, "$uncond$" + symbol, true)
               } else {
@@ -1388,6 +1398,7 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
                         th_guard_ok = false
                         if ¬quiet { print("  [FAIL   | FTN-GUARD] " + dname + " : use HQ via cad_prop, Four-Pillar Nat, or the polarized Chu carrier") }
                       } else {
+                        uparams = t_decl_floors(uparams, ty_e, val_e)
                         mono := vec_len(uparams) == 0
                         poly := ¬mono
                         if mono {
@@ -1477,6 +1488,7 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
                       }
                     } else {
                       promoted := false
+                      uparams = t_decl_floors(uparams, ty_e, pf_actual)
                       mono := vec_len(uparams) == 0
                       if ¬mono {
                         persist_map_set(published_defs, "$poly$" + symbol, [uparams, ty_e, pf_actual])

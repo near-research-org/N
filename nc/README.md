@@ -95,7 +95,59 @@ area(p) @ U₀ := {
 - A record lowers to one constructor of its own name, and a tuple to the built-in pair. A literal is a constructor call and a projection is a `match` on the constructor tag, so the backends need no product-specific code and no map is allocated.
 - Components are evaluated once, in source order, on every target. A projection of a value with another shape exits with status 1.
 - `.f` works for every declared record that has the field `f`, at any index. Declare a record before its first literal, projection or pattern. A missing, duplicate or unknown field is a compile-time `[FAIL | FTN-RECORD]`.
-- Products are pure at `@ U₀`. In the head of `match`, `if` and `while`, write a record literal in parentheses.
+- Products are pure at `U₀`. The `@ U₀` badge in these examples is optional. In the head of `match`, `if` and `while`, write a record literal in parentheses.
+
+### Graded IO: pure by default
+
+Under `--graded-io` a morphism without a grade is pure. It is checked at `U₀` with the empty grade set, so it may not reach `Ram`, `Sys`, `Disk`, `In`, `Out` or `Clock`, directly or through any callee. Only a hardware IO boundary carries a grade.
+
+```text
+hv_page() := 16384                                     -- pure U₀, no annotation
+hv_close(fd) @ [Sys] := __svc(6, fd, 0, 0, 0, 0, 0)    -- hardware boundary
+leak(fd) := hv_close(fd)                               -- [FAIL | FTN-EFFECT] Effect violation in leak:
+                                                       --   hv_close requires Sys outside @ U₀
+```
+
+- `nc/src/11_hv_host.n` follows this rule: its pure morphisms carry no annotation and `build-hv` checks the file under `--graded-io`.
+- `stage0_boot.py` applies the same default and prints the same diagnostics.
+- The stock runtime `nc/src/09_runtime_n1.n` is still read under `--pure-morphisms` when it is linked into a `--graded-io` program, until it is migrated. A runtime passed with `--runtime` and every user or host file are checked under `--graded-io` in full.
+
+### Cumulative universes
+
+In a `theory` the universes are `U(0) : U(1) : U(2) : …`, also written `U₀`, `U₁`, `U₂` or `U0`, `U1`, `U2`. A declaration is polymorphic in every universe floor it mentions. No header is needed.
+
+```text
+let id : Pi(A : U(u), x : A) => A = lam(A, x) => x;    -- u is read from U(u)
+thm at_zero : id(Nat, 2) == 2 = refl;                  -- Nat : U₀ gives u = 0
+thm at_one : id(NAlg(0), NTop) == NTop = refl;         -- NAlg(0) : U₁ gives u = 1
+
+record Span(u) : U(u + 1) {                            -- (u) declares the floor explicitly
+  Src : U(u),
+  Tgt : U(u),
+  rel : Src -> Tgt -> U(u)
+}
+let span0 : Span(0) = Span(0) { Src = Unit, Tgt = Empty, rel = lam(_, e) => Empty };
+let lift : Span(u) -> Span(u + 1) = …;
+let Both(u, v) : U(max(u, v) + 1) = Pair(U(u), U(v));
+```
+
+- **Implicit floors.** The free level names of `U(ℓ)` in the type and then the body of a `let`, `thm` or `record` become its floors, in order of first appearance. A name met only in a floor argument, such as the `u` of `Span(u) -> Span(u + 1)`, joins them during elaboration.
+- **Explicit floors.** `Name(u, v)` is a group of bare names with no `: Type`. It declares floors, and `Name(0, u + 1)` supplies them first. Value parameters keep the form `(x : A)` and follow the floor group. A declaration with implicit floors and no value parameter, such as `let SpanAlias : U(u + 1) = Span(u)`, takes them the same way, `SpanAlias(0)`.
+- **Inferred floors.** Every other call infers its floors from the types of its arguments. Each floor is the least level that admits them.
+- A floor argument is a numeral, a level name, `ℓ + k` or `max(ℓ, ℓ′)`. Elsewhere in a theory `+` stays forbidden.
+- `Span(0) { … }` is the record literal `Span { … }` checked at the type `Span(0)`.
+- Elaboration only proposes levels. It rewrites the call to the instance `TInst(Name, levels)`, and the kernel checks that term as before. `U(u) : U(u)`, `Span(0) : U(0)` and `Span(u + 1) -> Span(u)` by the identity are type errors.
+- The Lean export prints a floor `u` as the universe `nu_u`: `def id.{nu_u} : (A : Type nu_u) -> …`, `Type (max 1 (nu_u + 1))` for `U(u + 1)`, and the instances `id.{1}`, `Span.{0}`. A record is exported as a `def` of nested `N1.Sig`, as before.
+- The FTN guard still applies: a post-FTN theory cannot declare a second Chu carrier with any syntax. Use the foundation's `NAlg(u)` for polarized objects.
+
+### Deprecation / v3 cleanup
+
+Two spellings remain only as `LEGACY(v2-compat)` aliases. They keep the locked v2 baselines (`nc/ftn/FTN.n`, `nc/nt/FTN_v2_4Pillar.n` and their exports `nc/lean_out/FTN.lean`, `nc/lean_out/FTN_v2_4Pillar.lean`) byte-identical. Both will be removed once the v3 FTN replaces those baselines.
+
+- **`.{u}`**: the universe header `let id.{u} : …` and the instance `id.{0}`. Write `U(u)` or `Name(u)` and let the call infer the floor, or pass it as `Name(0)`.
+- **`@ U₀` / `@ U0`**: the optional badge on a pure morphism. It states the `--graded-io` default and can be dropped.
+
+Both paths are marked `LEGACY(v2-compat)` in `nc/src/02_parser_emit.n`.
 
 ### Remaining migration work
 
@@ -114,7 +166,7 @@ Outside Apple Silicon, the C bootstrap (also selected by `bash nc/bootstrap.sh -
 
 ## Conversion regression
 
-Run `nc/tests/verify-poly-typecheck.sh` after the native bootstrap. Pass an older compiler as the first argument to measure a baseline. The test times conversion of independently defined shared type chains at depths 16, 32, 64, and 128. It also checks nested local bindings, cumulative subtyping, and polymorphic instances. `NC_POLY_TIMEOUT` sets the per-fixture timeout in seconds.
+Run `nc/tests/verify-poly-typecheck.sh` after the native bootstrap. Pass an older compiler as the first argument to measure a baseline. The test times conversion of independently defined shared type chains at depths 16, 32, 64, and 128. It also checks nested local bindings, cumulative subtyping, and polymorphic instances. Without an argument it then checks the clean universe syntax: implicit and explicit floors, inferred instances, the level errors the kernel must still report, and the Lean export. `NC_POLY_TIMEOUT` sets the per-fixture timeout in seconds.
 
 ## Verifying FTN
 

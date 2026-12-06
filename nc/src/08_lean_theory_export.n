@@ -2350,6 +2350,11 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                 ibare := str_slice(dname, 6, str_len(dname))
                 persist_map_set(published_defs, dname, ic)
                 persist_map_set(published_defs, "$impl$" + th_name + "." + ibare, ic)
+              } else if str_starts_with(dname, "$floor$") {
+                fc := t_decode_nat_int(val_raw)
+                fbare := str_slice(dname, 7, str_len(dname))
+                persist_map_set(published_defs, dname, fc)
+                persist_map_set(published_defs, "$floor$" + th_name + "." + fbare, fc)
               } else if str_starts_with(dname, "$uncond$") {
                 ubare := str_slice(dname, 8, str_len(dname))
                 persist_map_set(published_defs, dname, true)
@@ -2381,6 +2386,7 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                     ty_e := lt_elab_infer(lean_ctx, lean_defs, proved_registry, stage_num, ty_q, mltt_cnt)
                     val_e := lt_elab_check(lean_ctx, lean_defs, proved_registry, stage_num, val_q, ty_e, mltt_cnt)
                     d_lid := lt_lean_ident(dname)
+                    uparams = t_decl_floors(uparams, ty_q, val_q)
                     up_sfx := lt_uparam_suffix(uparams)
                     ty_fmt := lt_emit_top_type(lean_ctx, lean_defs, proved_registry, cad_info, stage_num, ty_e, mltt_cnt, reserved_names)
                     ty_ml := vec_get(ty_fmt, 0)
@@ -2446,6 +2452,7 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                   ty_e := lt_elab_infer(lean_ctx, lean_defs, proved_registry, stage_num, ty_q, mltt_cnt)
                   pf_e := lt_elab_check(lean_ctx, lean_defs, proved_registry, stage_num, pf_q, ty_e, mltt_cnt)
                   t_lid := lt_lean_ident(tname)
+                  uparams = t_decl_floors(uparams, ty_q, pf_q)
                   up_sfx := lt_uparam_suffix(uparams)
                   ty_fmt := lt_emit_top_type(lean_ctx, lean_defs, proved_registry, cad_info, stage_num, ty_e, mltt_cnt, reserved_names)
                   ty_ml := vec_get(ty_fmt, 0)

@@ -66,9 +66,14 @@ for compiler in nc/bin/nc nc/bin/nc-arm64; do
   fi
   output=$(printf '%s\n' "$output" | sed -n '/^THEORY UnifiedTerm /,$p')
   for name in match_nat match_nat_is_cases match_pred match_sum_is_cases match_bool \
-      match_bool_is_cases tuple_path curried_call compose_pipe right_nested; do
+      match_bool_is_cases tuple_path curried_call compose_pipe right_nested \
+      floor_zero floor_one floor_partial floor_generic floor_theorem floor_record floor_lift \
+      floor_chu_lift floor_legacy floor_cumulative floor_explicit floor_shorthand; do
     match_output "\\[PROVED +\\| CertMLTT *\\] $name :"
   done
+  # The floor of `ident` is inferred per call: `Nat` at U(0), `NAlg(0)` at U(1).
+  match_output '\] floor_zero : \[UNCONDITIONAL\] .* verified in U\(0\)'
+  match_output '\] floor_one : \[UNCONDITIONAL\] .* verified in U\(1\)'
   match_output ' 0 unexpected failures\.'
 
   reject expr-cases 'f(x) := cases x { true ↦ 1, false ↦ 2 }' 'line 1: executable code forbids cases'

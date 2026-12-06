@@ -462,11 +462,12 @@ parse_fn_def(st) := {
     exit_code(1)
   }
   vec_set(st, 6, calls)
+  # Under --graded-io a morphism without a grade is pure: it is checked at
+  # U₀ with the empty grade set, exactly as if it carried `@ U₀`.
   if p_match(st, "OP", "@") {
     map_set(vec_get(st, 4), name, rt_persist(parse_grade(st)))
   } else if vec_get(st, 14) {
-    eprint("[FAIL | FTN-EFFECT] " + vec_get(st, 10) + ":" + int_to_str(tok_line(head)) + " missing grade annotation on " + name)
-    exit_code(1)
+    map_set(vec_get(st, 4), name, rt_persist([vec_new(), "U₀"]))
   }
   if p_match(st, "OP", "->") {
     p_eat(st, "IDENT", "u64")
@@ -551,6 +552,8 @@ parse_grade(st) := {
     }
     [grades, "[" + join_comma(grades) + "]"]
   } else {
+    # LEGACY(v2-compat): `@ U₀` / `@ U0` is an optional explicit badge for the
+    # pure default. Remove it once the legacy files drop the annotation.
     p_eat(st, "IDENT", "U0")
     [grades, "U₀"]
   }
@@ -1451,6 +1454,7 @@ parse_term_member(st, base, line) := match p_cur(st) {
   TkInt(v, _) ↦ term_atom(st, TmProj(base, v, line))
   TkFloat(v, _) ↦ term_atom(st, term_float_path(base, v, str_dot(v, 0), line))
   TkOp(v, _) ↦ match v == "{" {
+    # LEGACY(v2-compat): the explicit instance `c.{ℓ}`. See `parse_uparams`.
     true ↦ {
       p_adv(st)
       TmInst(base, parse_ulvl_list(st, []))
@@ -1568,7 +1572,7 @@ parse_term_name(st, name, line) := {
   p_adv(st)
   match (¬p_exec(st) ∨ p_continues_expr(st)) ∧ p_match(st, "OP", "(") {
     true ↦ match name == "U" ∧ p_theory(st) {
-      false ↦ TmCall(name, parse_term_list(st, [], ")"), line)
+      false ↦ term_floor_literal(st, name, TmCall(name, parse_term_list(st, [], ")"), line), line)
       true ↦ {
         level := parse_ulvl(st)
         p_eat(st, "OP", ")")
@@ -1582,6 +1586,15 @@ parse_term_name(st, name, line) := {
         TmRec(name, parse_term_fields(st, [], true), line)
       }
     }
+  }
+}
+
+# `Chu(0) { Pos = …, … }` is the literal `Chu { … }` ascribed the type `Chu(0)`.
+term_floor_literal(st, name, call, line) := match p_theory(st) ∧ p_record_literal(st) {
+  false ↦ call
+  true ↦ {
+    p_adv(st)
+    TmCall("$as$", [call, TmRec(name, parse_term_fields(st, [], true), line)], line)
   }
 }
 
@@ -2365,9 +2378,23 @@ tterm_line(st) := tok_line(p_peek(st, −1))
 elab_tterms(st, terms, i, out) := match i == vec_len(terms) {
   true ↦ out
   false ↦ {
-    vec_push(out, elab_tterm(vec_get(terms, i), st))
+    vec_push(out, elab_targ(vec_get(terms, i), st))
     elab_tterms(st, terms, i + 1, out)
   }
+}
+
+# An argument may be a universe floor, `Chu(u + 1)`. The parser cannot tell a
+# floor from a value, so `ℓ + k` is kept under the `$lvl$+` head. The kernel
+# reads it as a level where the callee takes a floor and rejects it elsewhere.
+elab_targ(term, st) := match term {
+  TmBin(op, lhs, rhs, _) ↦ match op == "+" {
+    false ↦ elab_tterm(term, st)
+    true ↦ match rhs {
+      TmInt(v, _) ↦ TApp(TApp(TVar("$lvl$+"), elab_targ(lhs, st)), build_nat_lit(ulvl_decimal(v)))
+      _ ↦ elab_tterm(term, st)
+    }
+  }
+  _ ↦ elab_tterm(term, st)
 }
 
 elab_tterm(term, st) := match term {
@@ -3002,6 +3029,10 @@ parse_ulvl(st) := {
   res
 }
 
+# LEGACY(v2-compat): the `name.{u, v}` header and the `c.{ℓ}` instance of
+# `parse_term_member` keep the locked v2 baselines (`nc/ftn/FTN.n`,
+# `nc/nt/FTN_v2_4Pillar.n`) byte-identical. New code declares a floor with
+# `Name(u)` or leaves it implicit in `U(u)`. Remove once v3 replaces v2.
 parse_uparams(st) := {
   up := vec_new()
   if p_is(st, "OP", ".") {
@@ -3016,6 +3047,109 @@ parse_uparams(st) := {
     p_eat(st, "OP", "}")
   }
   up
+}
+
+# --- Universe floors of a declaration ---
+# `Name(u, v)`: a group of bare names, none with `: Type`, binds floors.
+p_floor_group(st) := p_is(st, "OP", "(") ∧ p_floor_group_scan(st, 1)
+
+p_floor_group_scan(st, i) := match tok_kind(p_peek(st, i)) == "IDENT" ∧ tok_kind(p_peek(st, i + 1)) == "OP" {
+  false ↦ false
+  true ↦ match tok_val(p_peek(st, i + 1)) == ")" {
+    true ↦ true
+    false ↦ tok_val(p_peek(st, i + 1)) == "," ∧ p_floor_group_scan(st, i + 2)
+  }
+}
+
+parse_floor_names(st, names) := {
+  vec_push(names, p_eat_word(st))
+  match p_match(st, "OP", ",") {
+    true ↦ parse_floor_names(st, names)
+    false ↦ {
+      p_eat(st, "OP", ")")
+      names
+    }
+  }
+}
+
+# The header of a declaration is `[floors, explicit count, legacy]`.
+parse_decl_floors(st) := match p_is(st, "OP", ".") {
+  true ↦ [parse_uparams(st), 0, true]
+  false ↦ match p_floor_group(st) {
+    false ↦ [vec_new(), 0, false]
+    true ↦ {
+      p_adv(st)
+      floors := parse_floor_names(st, [])
+      [floors, vec_len(floors), false]
+    }
+  }
+}
+
+# Without a legacy header, the free level names of `U(ℓ)` in the type and
+# then the body join the explicit floors in order of first appearance.
+decl_uparams(header, ty, val) := match vec_get(header, 2) {
+  true ↦ vec_get(header, 0)
+  false ↦ tterm_ulvl_vars(val, tterm_ulvl_vars(ty, vec_get(header, 0)))
+}
+
+# The kernel reads the first `$floor$Name` arguments of `Name(…)` as levels.
+decl_floor_item(items, name, header) := match vec_get(header, 1) {
+  0 ↦ nil
+  _ ↦ vec_push(items, ThDef("$floor$" + name, vec_new(), TUnit, build_nat_lit(vec_get(header, 1))))
+}
+
+ulvl_vars(l, acc) := ulvl_vars_scan(vec_get(l, 1), 0, acc)
+
+ulvl_vars_scan(ps, i, acc) := match i == vec_len(ps) {
+  true ↦ acc
+  false ↦ {
+    v := vec_get(vec_get(ps, i), 0)
+    match vec_has_str(acc, v) { true ↦ nil, false ↦ vec_push(acc, v) }
+    ulvl_vars_scan(ps, i + 1, acc)
+  }
+}
+
+ulvl_list_vars(ls, i, acc) := match i == vec_len(ls) {
+  true ↦ acc
+  false ↦ ulvl_list_vars(ls, i + 1, ulvl_vars(vec_get(ls, i), acc))
+}
+
+tterm_ulvl_vars2(a, b, acc) := tterm_ulvl_vars(b, tterm_ulvl_vars(a, acc))
+tterm_ulvl_vars3(a, b, c, acc) := tterm_ulvl_vars(c, tterm_ulvl_vars2(a, b, acc))
+tterm_ulvl_vars4(a, b, c, d, acc) := tterm_ulvl_vars2(c, d, tterm_ulvl_vars2(a, b, acc))
+
+# The level names of a term, appended to `acc` left to right.
+tterm_ulvl_vars(t, acc) := match t {
+  TInst(_, uargs) ↦ ulvl_list_vars(uargs, 0, acc)
+  TUniv(l) ↦ ulvl_vars(l, acc)
+  TPi(_, a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TLam(_, a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TApp(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TSig(_, a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TDpair(a, b, c) ↦ tterm_ulvl_vars3(a, b, c, acc)
+  TFst(a) ↦ tterm_ulvl_vars(a, acc)
+  TSnd(a) ↦ tterm_ulvl_vars(a, acc)
+  TSum(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TInl(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TInr(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TSumInd(a, b, c, d) ↦ tterm_ulvl_vars4(a, b, c, d, acc)
+  TEq(a, b, c) ↦ tterm_ulvl_vars3(a, b, c, acc)
+  TRefl(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TEqInd(a, b, c, d, e, f) ↦ tterm_ulvl_vars2(e, f, tterm_ulvl_vars4(a, b, c, d, acc))
+  TEmptyElim(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TUnitInd(a, b, c) ↦ tterm_ulvl_vars3(a, b, c, acc)
+  TBoolInd(a, b, c, d) ↦ tterm_ulvl_vars4(a, b, c, d, acc)
+  TSucc(a) ↦ tterm_ulvl_vars(a, acc)
+  TNatInd(a, b, c, d) ↦ tterm_ulvl_vars4(a, b, c, d, acc)
+  TLamC(_, a) ↦ tterm_ulvl_vars(a, acc)
+  TDpairC(a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TInlC(a) ↦ tterm_ulvl_vars(a, acc)
+  TInrC(a) ↦ tterm_ulvl_vars(a, acc)
+  TReflC1(a) ↦ tterm_ulvl_vars(a, acc)
+  TEmptyElimC(a) ↦ tterm_ulvl_vars(a, acc)
+  TLet(_, a, b) ↦ tterm_ulvl_vars2(a, b, acc)
+  TLetAnn(_, a, b, c) ↦ tterm_ulvl_vars3(a, b, c, acc)
+  _ ↦ acc
 }
 
 encode_str_list_t(strs) := {
@@ -3107,7 +3241,7 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
     } else if p_match_word(st, "record") {
       rname := p_eat_word(st)
       p_decl_doc(st, line, name + "." + rname)
-      up := parse_uparams(st)
+      header := parse_decl_floors(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
       all_expl := concat_vecs(ctx_expl, vec_get(pg, 1))
@@ -3147,11 +3281,12 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
       if vec_len(all_impl) > 0 {
         vec_push(items, ThDef("$impl$" + rname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))))
       }
-      vec_push(items, ThDef(rname, up, full_ty, full_val))
+      decl_floor_item(items, rname, header)
+      vec_push(items, ThDef(rname, decl_uparams(header, full_ty, full_val), full_ty, full_val))
     } else if p_match_word(st, "let") ∨ p_match_word(st, "def") {
       dname := p_eat_word(st)
       p_decl_doc(st, line, name + "." + dname)
-      up := parse_uparams(st)
+      header := parse_decl_floors(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
       all_expl := concat_vecs(ctx_expl, vec_get(pg, 1))
@@ -3181,17 +3316,19 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
       if vec_len(all_impl) > 0 {
         vec_push(items, ThDef("$impl$" + dname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))))
       }
-      vec_push(items, ThDef(dname, up, full_ty, full_val))
+      decl_floor_item(items, dname, header)
+      vec_push(items, ThDef(dname, decl_uparams(header, full_ty, full_val), full_ty, full_val))
     } else if p_match_word(st, "conjecture") {
       cname := p_eat_word(st)
-      up := parse_uparams(st)
+      header := parse_decl_floors(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
       all_expl := concat_vecs(ctx_expl, vec_get(pg, 1))
       p_eat(st, "OP", ":")
       ty := parse_tterm(st)
       p_eat(st, "OP", ";")
-      vec_push(items, ThConjecture(cname, up, wrap_pi_binds(concat_vecs(all_impl, all_expl), ty)))
+      full_ty := wrap_pi_binds(concat_vecs(all_impl, all_expl), ty)
+      vec_push(items, ThConjecture(cname, decl_uparams(header, full_ty, TTt), full_ty))
     } else if p_is_word(st, "unconditional") ∨ p_is_word(st, "thm") ∨ p_is_word(st, "theorem") ∨ p_is_word(st, "lemma") {
       is_uncond := p_match_word(st, "unconditional")
       is_uncond_paradox := false
@@ -3206,7 +3343,7 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
       }
       tname := p_eat_word(st)
       p_decl_doc(st, line, name + "." + tname)
-      up := parse_uparams(st)
+      header := parse_decl_floors(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
       all_expl := concat_vecs(ctx_expl, vec_get(pg, 1))
@@ -3239,10 +3376,16 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
       if is_uncond {
         vec_push(items, ThDef("$uncond$" + tname, vec_new(), TUnit, TZero))
       }
-      if is_uncond_paradox then vec_push(items, ThParadox(tname, up, full_ty, full_pf)) else vec_push(items, ThThm(tname, up, full_ty, full_pf))
+      up := decl_uparams(header, full_ty, full_pf)
+      if is_uncond_paradox {
+        vec_push(items, ThParadox(tname, up, full_ty, full_pf))
+      } else {
+        decl_floor_item(items, tname, header)
+        vec_push(items, ThThm(tname, up, full_ty, full_pf))
+      }
     } else if p_match_word(st, "probe_paradox") ∨ p_match_word(st, "paradox") {
       pname := p_eat_word(st)
-      up := parse_uparams(st)
+      header := parse_decl_floors(st)
       pg := parse_fn_param_groups(st)
       all_binds := concat_vecs(concat_vecs(ctx_impl, vec_get(pg, 0)), concat_vecs(ctx_expl, vec_get(pg, 1)))
       p_eat(st, "OP", ":")
@@ -3267,7 +3410,7 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
           full_bad = wrap_lamc_binds(all_binds, bad)
         }
       }
-      vec_push(items, ThParadox(pname, up, full_ty, full_bad))
+      vec_push(items, ThParadox(pname, decl_uparams(header, full_ty, full_bad), full_ty, full_bad))
     } else if p_is_word(st, "reflect") ∨ p_is_word(st, "probe_lob") {
       kw := p_eat_word(st)
       exp_fail := (kw ≠ "reflect")

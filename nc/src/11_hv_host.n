@@ -1,15 +1,15 @@
 # Standalone nc-hv. This file is linked only into the entitled runner.
 # The VM starts in EL1h with the MMU off. PC points at the raw image.
 # Only the image pages are executable. The rest of the VM is zeroed RAM.
-hv_image_ipa() @ U₀ := 1073741824
-hv_image_limit() @ U₀ := 8388608
-hv_ram_ipa() @ U₀ := hv_image_ipa() + hv_image_limit()
-hv_ram_size() @ U₀ := 58720256
-hv_stack_top() @ U₀ := hv_ram_ipa() + hv_ram_size()
-hv_heap_start() @ U₀ := hv_ram_ipa() + 81920
-hv_heap_end() @ U₀ := hv_stack_top() − 8388608
-hv_page() @ U₀ := 16384
-hv_page_up(size) @ U₀ := ((size + hv_page() − 1) ÷ hv_page()) · hv_page()
+hv_image_ipa() := 1073741824
+hv_image_limit() := 8388608
+hv_ram_ipa() := hv_image_ipa() + hv_image_limit()
+hv_ram_size() := 58720256
+hv_stack_top() := hv_ram_ipa() + hv_ram_size()
+hv_heap_start() := hv_ram_ipa() + 81920
+hv_heap_end() := hv_stack_top() − 8388608
+hv_page() := 16384
+hv_page_up(size) := ((size + hv_page() − 1) ÷ hv_page()) · hv_page()
 enum HvOutcome { HvGuestExit(code), HvHostFault(message), HvUsage }
 enum HvStep { HvContinue(cursor), HvHalt(outcome) }
 enum HvPtr { HvMapped(address), HvUnmapped }
@@ -21,21 +21,21 @@ record Vm { cpu, event, slot, text, size, ram }
 hv_framework(status, operation) @ [Ram, Sys] := match status {
   0 ↦ Pos(status), _ ↦ Neg(HvHostFault(operation + " failed (" + int_to_str(status) + ")"))
 }
-hv_os_result(value, message) @ U₀ := match value < 0 {
+hv_os_result(value, message) := match value < 0 {
   true ↦ Neg(HvHostFault(message)), false ↦ Pos(value)
 }
 # Both arguments are evaluated. Keep a body fault even when teardown fails.
-hv_finish(outcome, cleanup) @ U₀ := outcome ▷⁺ (value ↦ cleanup ▷⁺ (_ ↦ Pos(value)))
+hv_finish(outcome, cleanup) := outcome ▷⁺ (value ↦ cleanup ▷⁺ (_ ↦ Pos(value)))
 
 hv_map_host(size, message) @ [Sys] := __svc(197, 0, size, 3, 4098, −1, 0) ▷ hv_os_result(message)
 hv_unmap(addr, size) @ [Sys] := __svc(73, addr, size, 0, 0, 0, 0) ▷ hv_os_result("munmap failed")
 hv_close(fd) @ [Sys] := __svc(6, fd, 0, 0, 0, 0, 0) ▷ hv_os_result("close failed")
 
-hv_guest_ptr(addr, len, ipa, host, size) @ U₀ :=
+hv_guest_ptr(addr, len, ipa, host, size) :=
   match u64_le(ipa, addr) ∧ u64_le(addr − ipa, size) ∧ u64_le(len, size − (addr − ipa)) {
     true ↦ HvMapped(host + (addr − ipa)), false ↦ HvUnmapped
   }
-hv_translate(addr, len, vm) @ U₀ := match hv_guest_ptr(addr, len, hv_image_ipa(), vm.text, vm.size) {
+hv_translate(addr, len, vm) := match hv_guest_ptr(addr, len, hv_image_ipa(), vm.text, vm.size) {
   HvMapped(ptr) ↦ HvMapped(ptr), HvUnmapped ↦ hv_guest_ptr(addr, len, hv_ram_ipa(), vm.ram, hv_ram_size())
 }
 hv_write(fd, addr, len, vm) @ [Sys] := match fd {
@@ -48,10 +48,10 @@ hv_write_fd(fd, addr, len, vm) @ [Sys] := match len {
     HvUnmapped ↦ HvBadAddress, HvMapped(ptr) ↦ __svc(4, fd, ptr, len, 0, 0, 0) ▷ hv_write_result
   }
 }
-hv_write_result(count) @ U₀ := match count < 0 { true ↦ HvSysError(−count), false ↦ HvWord(count) }
+hv_write_result(count) := match count < 0 { true ↦ HvSysError(−count), false ↦ HvWord(count) }
 
 # X0 is the guest ABI boundary. Keep each fault distinct until this write.
-hv_x0(reply) @ U₀ := match reply {
+hv_x0(reply) := match reply {
   HvWord(value) ↦ value, HvBadFd ↦ −9, HvNoMemory ↦ −12, HvBadAddress ↦ −14
   HvNoSys ↦ −78, HvSysError(errno) ↦ −errno
 }
@@ -149,7 +149,7 @@ hv_with_vm(mem) @ [Ram, Sys, Out] := __hv_vm_create(0) ▷ hv_framework("hv_vm_c
   })
 
 # After a nonzero read, an interruption advances the image by zero bytes.
-hv_eintr(count) @ U₀ := match count { −4 ↦ 0, _ ↦ count }
+hv_eintr(count) := match count { −4 ↦ 0, _ ↦ count }
 hv_read_image(fd, text, size, limit, path) @ [Sys] := {
   count := match limit − size { 0 ↦ 0, _ ↦ __svc(3, fd, text + size, limit − size, 0, 0, 0) }
   advance := hv_eintr(count)

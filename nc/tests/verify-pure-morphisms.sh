@@ -95,7 +95,16 @@ printf '%s\n' 'id_pos(v) := Pos(v)' 'bad() := Walk ▷⁻ id_pos' > "$work/chu-e
 printf '%s\n' 'bad(x) := match {' '  a := x' '  2' '} { true ↦ 1, false ↦ 0 }' > "$work/bind-int-scrut.n"
 printf '%s\n' 'bad(x) := match {' '  a := x' '  _ := a' '  x == a' '} { 0 ↦ 7, _ ↦ 9 }' > "$work/bind-cmp-scrut.n"
 
-printf '%s\n' 'unannotated(x) := x' > "$work/unannotated.n"
+# Under --graded-io a morphism without a grade is pure U₀. `@ U₀` is the same
+# bound spelled out, and only a hardware boundary carries `@ [...]`.
+printf '%s\n' 'unannotated(x) := x + 1' 'badge(x) @ U₀ := unannotated(x) · 2' 'ascii_badge(x) @ U0 := badge(x) + 1' \
+  'main() @ [Ram, Sys, Out] := print(int_to_str(ascii_badge(1)))' > "$work/unannotated.n"
+printf '%s\n' 'leak_svc(n) := __svc(4, 1, 0, 0, 0, 0, n)' > "$work/pure-svc.n"
+printf '%s\n' 'leak_load(p) := __ld64(p)' > "$work/pure-ld64.n"
+printf '%s\n' 'leak_eprint(n) := {' '  eprint("x")' '  n' '}' > "$work/pure-eprint.n"
+printf '%s\n' 'boundary(fd) @ [Sys] := __svc(6, fd, 0, 0, 0, 0, 0)' 'leak_call(fd) := boundary(fd)' > "$work/pure-callee.n"
+printf '%s\n' 'boundary(fd) @ [Sys] := __svc(6, fd, 0, 0, 0, 0, 0)' 'middle(fd) := boundary(fd)' \
+  'leak_deep(fd) := middle(fd) + 1' > "$work/pure-transitive.n"
 printf '%s\n' 'bad_grade() @ [Bogus] := 0' > "$work/unknown-grade.n"
 printf '%s\n' 'dup_grade() @ [Ram, Ram] := 0' > "$work/dup-grade.n"
 printf '%s\n' 'bad_direct() @ [Sys] := print("nope")' > "$work/direct-grade.n"
@@ -159,7 +168,11 @@ for command in compile-arm64 compile-hv compile check; do
     if [[ $command == compile-hv && $file == chu-enum-scrut ]]; then continue; fi
     reject "$command" "$file" 'match domain contradicts scrutinee' --no-if 2
   done
-  reject_effect "$command" unannotated 'missing grade annotation on unannotated' --graded-io
+  reject_effect "$command" pure-svc 'Effect violation in leak_svc: __svc requires Sys outside @ U₀' --graded-io
+  reject_effect "$command" pure-ld64 'Effect violation in leak_load: __ld64 requires Ram outside @ U₀' --graded-io
+  reject_effect "$command" pure-eprint 'Effect violation in leak_eprint: eprint requires' --graded-io
+  reject_effect "$command" pure-callee 'Effect violation in leak_call: boundary requires Sys outside @ U₀' --graded-io
+  reject_effect "$command" pure-transitive 'Effect violation in middle: boundary requires Sys outside @ U₀' --graded-io
   reject_effect "$command" unknown-grade 'unknown or duplicate grade Bogus' --graded-io
   reject_effect "$command" dup-grade 'unknown or duplicate grade Ram' --graded-io
   reject_effect "$command" direct-grade 'Effect violation in bad_direct: print requires Ram, Out outside @ [Sys]' --graded-io
@@ -172,7 +185,11 @@ done
 
 # Stage0 C bootstrap enforces the same graded-IO violations.
 for spec in \
-  "unannotated|--graded-io|missing grade annotation on unannotated" \
+  "pure-svc|--graded-io|Effect violation in leak_svc: __svc requires Sys outside @ U₀" \
+  "pure-ld64|--graded-io|Effect violation in leak_load: __ld64 requires Ram outside @ U₀" \
+  "pure-eprint|--graded-io|Effect violation in leak_eprint: eprint requires" \
+  "pure-callee|--graded-io|Effect violation in leak_call: boundary requires Sys outside @ U₀" \
+  "pure-transitive|--graded-io|Effect violation in middle: boundary requires Sys outside @ U₀" \
   "unknown-grade|--graded-io|unknown or duplicate grade Bogus" \
   "dup-grade|--graded-io|unknown or duplicate grade Ram" \
   "direct-grade|--graded-io|Effect violation in bad_direct: print requires Ram, Out outside @ [Sys]" \
@@ -187,6 +204,17 @@ for spec in \
   [[ $status != 0 && ! -e $work/output ]]
   grep -F '[FAIL | FTN-EFFECT]' "$work/log" | grep -F "$expected"
 done
+
+# An unannotated pure morphism passes --graded-io on every target and in stage0.
+"$compiler" check --graded-io "$work/unannotated.n" > "$work/log" 2>&1
+"$compiler" compile-arm64 --graded-io "$work/unannotated.n" -o "$work/unannotated"
+[[ $("$work/unannotated") == 5 ]]
+"$compiler" compile --graded-io "$work/unannotated.n" --rt "$PWD/nc/runtime/n_rt.h" -o "$work/unannotated.c"
+python3 nc/stage0_boot.py --graded-io "$work/unannotated.n" -o "$work/unannotated-stage0.c"
+cmp "$work/unannotated.c" "$work/unannotated-stage0.c"
+"$compiler" compile-hv --graded-io "$work/unannotated.n" -o "$work/unannotated.bin"
+unlink "$work/unannotated.bin"
+echo 'Unannotated morphisms default to pure U₀ under --graded-io (check, C, stage0 C, ARM64, EL1).'
 
 # Built-in Pos/Neg redeclaration is also rejected in ordinary mode and stage0.
 for dup_file in dup-pos dup-neg; do
@@ -246,20 +274,32 @@ cp "$work/branch.n" "$custom_runtime"
 reject_runtime "$custom_runtime" StIf compile-arm64 --no-if --runtime "$custom_runtime" "$work/main.n"
 
 # build-hv also checks the implicit host after accepting the runtime. The host
-# is graded, so an ungraded morphism stops at its head and a graded one still
-# reaches the conditional inside its body.
+# is graded: an ungraded morphism is pure U₀, so its body is still read and the
+# conditional inside it is reached with or without a grade.
 cp "$runtime" "$work/build/$runtime"
-cp "$work/select.n" "$work/build/nc/src/11_hv_host.n"
-status=0
-(cd "$work/build" && "$absolute_compiler" build-hv -o "$work/rejected-host") > "$work/log" 2>&1 || status=$?
-[[ $status == 1 && ! -e $work/rejected-host ]]
-grep -F '[FAIL | FTN-EFFECT] nc/src/11_hv_host.n:1' "$work/log" | grep -F 'missing grade annotation on select'
-printf '%s\n' 'select(c) @ [Ram, Sys] := match c { true ↦ [if c then 1 else 2], false ↦ [] }' \
+for host in 'select(c) := match c { true ↦ [if c then 1 else 2], false ↦ [] }' \
+            'select(c) @ [Ram, Sys] := match c { true ↦ [if c then 1 else 2], false ↦ [] }'; do
+  printf '%s\n' "$host" > "$work/build/nc/src/11_hv_host.n"
+  status=0
+  (cd "$work/build" && "$absolute_compiler" build-hv -o "$work/rejected-host") > "$work/log" 2>&1 || status=$?
+  [[ $status == 1 && ! -e $work/rejected-host ]]
+  grep -F '[FAIL | FTN-SYNTAX] nc/src/11_hv_host.n:' "$work/log" | grep -F ExSelect
+done
+
+# The real host with one supervisor call moved into an unannotated morphism
+# must fail at compile time, both through build-hv and through check.
+sed 's/^hv_page() := 16384$/hv_page() := __svc(20, 0, 0, 0, 0, 0, 0)/' nc/src/11_hv_host.n \
   > "$work/build/nc/src/11_hv_host.n"
+! cmp -s nc/src/11_hv_host.n "$work/build/nc/src/11_hv_host.n"
 status=0
 (cd "$work/build" && "$absolute_compiler" build-hv -o "$work/rejected-host") > "$work/log" 2>&1 || status=$?
 [[ $status == 1 && ! -e $work/rejected-host ]]
-grep -F '[FAIL | FTN-SYNTAX] nc/src/11_hv_host.n:' "$work/log" | grep -F ExSelect
+grep -F '[FAIL | FTN-EFFECT] Effect violation in hv_page: __svc requires Sys outside @ U₀' "$work/log"
+status=0
+"$compiler" check --graded-io "$work/build/nc/src/11_hv_host.n" > "$work/log" 2>&1 || status=$?
+[[ $status == 1 ]]
+grep -F '[FAIL | FTN-EFFECT] Effect violation in hv_page: __svc requires Sys outside @ U₀' "$work/log"
+echo 'A supervisor call in an unannotated 11_hv_host.n morphism is rejected at compile time.'
 
 # Alternate the two recursive sites. Each needs the old values of both a and
 # b. A normal call would consume at least 80 bytes per step in arguments alone.
@@ -473,10 +513,12 @@ hook=(plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n)
 "$compiler" check --no-if nc/src/11_hv_host.n > "$work/host-check"
 "$compiler" check --graded-io nc/src/11_hv_host.n > "$work/host-graded-check"
 ! grep -Eq '@ \[[^]]*\b(Disk|Clock)\b' nc/src/11_hv_host.n
+# Pure host morphisms carry no badge. Only hardware boundaries keep `@ [...]`.
+! grep -Eq '@ *(U₀|U0)' nc/src/11_hv_host.n
 "$compiler" check --pure-morphisms "${hook[@]}" > "$work/hook-check"
 "$compiler" compile-arm64 --pure-morphisms "${hook[@]}" -o "$work/hook"
 printf '{}\n' | "$work/hook" | grep -Fx '{"decision":"allow"}'
-echo 'AST & graded-IO audit passed for 11_hv_host.n (--graded-io, zero Disk/Clock), n1_json.n and enforce_n1_mcp.n (--pure-morphisms).'
+echo 'AST & graded-IO audit passed for 11_hv_host.n (--graded-io, zero @ U₀, zero Disk/Clock), n1_json.n and enforce_n1_mcp.n (--pure-morphisms).'
 
 # End-to-end Polarized Chu composition, or-patterns, tag safety, short-circuiting,
 # non-colliding binders, graded IO, and 1,000,001-step ARM64/C/EL1 TCO through ▷⁺.
@@ -947,12 +989,13 @@ otool -tvV "$work/nc-hv" | awk -v names="$host_functions" '
 '
 echo 'nc-hv with record Vm: hv_write_regs, hv_run, hv_boot and hv_read_image loop with zero recursive bl.'
 
-# Verify custom runtime also enforces --graded-io.
-cp "$work/unannotated.n" "$custom_runtime"
+# A custom runtime is checked under --graded-io in full: its unannotated
+# morphisms are pure U₀ too, so one that reaches a supervisor call is rejected.
+cp "$work/pure-svc.n" "$custom_runtime"
 status=0
 (cd "$work/build" && "$absolute_compiler" compile-arm64 --graded-io --runtime "$custom_runtime" "$work/chu_io.n" -o "$work/rejected-graded-rt") > "$work/log" 2>&1 || status=$?
 [[ $status == 1 && ! -e $work/rejected-graded-rt ]]
-grep -F "[FAIL | FTN-EFFECT] $custom_runtime:" "$work/log" | grep -F 'missing grade annotation on unannotated'
+grep -F '[FAIL | FTN-EFFECT] Effect violation in leak_svc: __svc requires Sys outside @ U₀' "$work/log"
 
 # Simulate a checkout upgrade. The cached executable predates the seed and
 # cannot compile a hook. The launcher must provision the real new compiler.
