@@ -140,7 +140,8 @@ ok
 equal "$(data lean_verified)" null
 data lean_code > "$work/FTN.lean"
 cmp "$work/FTN.lean" nc/lean_out/FTN.lean || fail 'FTN.lean differs byte-for-byte'
-if { [ "${CI:-}" = true ] || [ "${N1_VERIFY_LEAN:-0}" = 1 ]; } && command -v lean >/dev/null 2>&1; then
+if [ "${N1_VERIFY_LEAN:-0}" = 1 ]; then
+  command -v lean >/dev/null 2>&1 || fail 'Lean 4 requested but lean is missing from PATH'
   call '{"action":"export_lean","path":"nc/ftn/FTN.n","verify_lean":true,"print_axioms":true,"format":"json"}'
   ok
   equal "$(data lean_verified ok)" true
@@ -151,7 +152,7 @@ if { [ "${CI:-}" = true ] || [ "${N1_VERIFY_LEAN:-0}" = 1 ]; } && command -v lea
   fi
   printf '%s\n' 'Lean 4 verified FTN with 302 zero-axiom results'
 else
-  printf '%s\n' 'Lean 4 verification skipped (lean not on PATH)'
+  printf '%s\n' 'Lean 4 verification skipped (set N1_VERIFY_LEAN=1 to enable)'
 fi
 
 input 'new HurwitzChalk space 5 FTN'

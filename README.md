@@ -39,11 +39,10 @@ Paper 1 (`FTN`, [nc/ftn/FTN.n](./nc/ftn/FTN.n)) is strictly pure constructive ma
 
 N1 (backed by the single canonical N compiler `nc`) is exposed exclusively through the unified MCP plugin in [plugins/n1/](./plugins/n1/plugin.json) (discovered automatically via [.agents/plugins.json](./.agents/plugins.json)). There is no standalone N CLI and `.n` files are edited exclusively through the compile-gated `n1` MCP tool, which provides a HyperTUI-style chalkboard workspace, universe-stratified proof verification (`@ U₀..Uₖ`), observation quarantine (`obs` / `matches`), and Universal IO (`[Ram, Disk, Sys, In, Out, Clock]` with Disk `fsync`-before-`commit` typestate).
 
-Run the MCP server or full CI verification pipeline via Nix (or `./nc/verify_ftn.sh` directly in CI):
+Run the MCP server via Nix:
 
 ```bash
 nix run .#n1-mcp
-nix run .#verify-ftn
 ```
 
 To enter the pinned development shell with `n1-mcp`, Lean 4.34.1, and build tools:
@@ -54,15 +53,17 @@ nix develop
 
 ### AWS NixOS EC2 (controller checkout)
 
-From a controller checkout with the configured `lean-aws` runner:
+From a controller checkout with a running AWS NixOS builder, sync and run both Lean 4.34.1 audits and the N1 MCP integration test on the builder's RAM disk:
 
 ```bash
-nix develop --command lean-aws up --yes && nix develop --command lean-aws sync && nix develop --command lean-aws verify-ftn && nix develop --command lean-aws down --yes
+nix run .#lean-aws -- verify-all
 ```
+
+For a single audit, run `nix run .#lean-aws -- sync` followed by `nix run .#lean-aws -- verify-ftn` or `nix run .#lean-aws -- verify-ftn-v2`.
 
 ### GitHub Actions CI
 
-`.github/workflows/verify-ftn.yml` runs the Nix build, `nc` fixed-point check, and Lean 4.34.1 zero-axiom audit on pushes to `main`, pull requests, and manual dispatch.
+`.github/workflows/verify-ftn.yml` checks the three-stage `nc` bootstrap, kernel results, and byte-for-byte Lean exports for both FTN versions on pushes to `main` and pull requests. Manual dispatch also runs the Lean 4.34.1 zero-axiom audits.
 
 ## Repository map
 

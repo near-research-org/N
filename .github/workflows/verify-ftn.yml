@@ -11,12 +11,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: verify-ftn-${{ github.ref }}
+  group: verify-ftn-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' }}
   cancel-in-progress: true
 
 jobs:
-  verify-ftn:
-    name: Nix Sandbox Check + Full FTN Verification (Lean 4.34.1)
+  nc-checks:
+    name: Native nc Bootstrap, FTN Checks, and Export Parity
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -27,8 +27,43 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@main
 
-      - name: Pure sandboxed Nix flake check (3-stage nc bootstrap, 302/302 FTN check, FTN.lean parity)
-        run: nix flake check --print-build-logs
+      - name: Check the 3-stage bootstrap, 302/302 FTN, 398/398 FTN v2, and byte-for-byte Lean exports
+        run: |
+          nix build --no-link --print-build-logs \
+            .#checks.x86_64-linux.nc-ftn-check \
+            .#checks.x86_64-linux.nc-ftn-v2-check
 
-      - name: Full end-to-end FTN verification (pinned Lean 4.34.1 + 302/302 #print axioms audit)
-        run: nix run .#verify-ftn
+  lean-audit:
+    name: Lean 4.34.1 Axiom Audit (${{ matrix.paper }})
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - paper: FTN (302/302)
+            audit_args: ''
+          - paper: FTN v2 (398/398)
+            audit_args: --v2
+
+    steps:
+      - name: Show RAM-disk AWS verification commands
+        run: |
+          {
+            echo 'On a configured AWS NixOS builder, sync the checkout and run the audits on its RAM disk.'
+            echo '~~~sh'
+            echo 'nix run .#lean-aws -- sync'
+            echo 'nix run .#lean-aws -- verify-ftn'
+            echo 'nix run .#lean-aws -- verify-ftn-v2'
+            echo '~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Nix
+        uses: DeterminateSystems/nix-installer-action@main
+
+      - name: Run full Lean compilation and print axioms audit
+        run: nix run .#verify-ftn -- ${{ matrix.audit_args }}

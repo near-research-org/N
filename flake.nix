@@ -302,7 +302,7 @@
 
       verifyFtn = pkgs: pkgs.writeShellApplication {
         name = "verify-ftn";
-        runtimeInputs = with pkgs; [ clang python3 elan coreutils diffutils gnugrep gawk gnused git ];
+        runtimeInputs = with pkgs; [ clang python3 elan coreutils diffutils findutils gnugrep gawk gnused git ];
         text = ''
           set -euo pipefail
           export ELAN_TOOLCHAIN="${leanToolchain}"
@@ -339,9 +339,11 @@
           usage() {
             cat <<'HELP'
           lean-aws [--arch x86_64|arm64] up [--ondemand] [--yes] [--type TYPE] [--az ZONE] [--idle MINUTES] [--ami-release YY.MM] [--arch x86_64|arm64]
-          lean-aws [--arch x86_64|arm64] ip | status | ssh [COMMAND ...] | sync | verify-ftn | build [TARGET ...] | down [--yes] [--arch x86_64|arm64]
+          lean-aws [--arch x86_64|arm64] ip | status | ssh [COMMAND ...] | sync | verify-ftn | verify-ftn-v2 | verify-all | build [TARGET ...] | down [--yes] [--arch x86_64|arm64]
           Run sync from the N checkout (excludes nc/bin and nc/build so AWS NixOS builds nc from scratch).
           verify-ftn runs ./nc/verify_ftn.sh (3-stage bootstrap, nc check, Lean 4 export parity, and 302/302 zero-axiom audit) on /mnt/ram.
+          verify-ftn-v2 runs the same checks for FTN v2 with a 398/398 zero-axiom audit.
+          verify-all syncs the checkout, runs both audits, and verifies the N1 MCP plugin with Lean enabled.
           build runs Lake in its synced tree on /mnt/ram.
           HELP
           }
@@ -378,7 +380,7 @@
           done
           case "$command" in
             help|-h|--help) usage; exit 0 ;;
-            up|build|verify-ftn|ssh|down|sync|ip|status) ;;
+            up|build|verify-ftn|verify-ftn-v2|verify-all|ssh|down|sync|ip|status) ;;
             *) usage >&2; exit 2 ;;
           esac
           if [[ "$command" != "ssh" && "$command" != "up" && "$command" != "down" ]]; then
@@ -394,9 +396,10 @@
               fi
             done
             set -- "''${filtered_args[@]}"
-            if [[ "$command" == "sync" || "$command" == "ip" || "$command" == "status" || "$command" == "verify-ftn" ]]; then
-              (( $# == 0 )) || die "Unexpected arguments to $command"
-            fi
+            case "$command" in
+              sync|ip|status|verify-ftn|verify-ftn-v2|verify-all)
+                (( $# == 0 )) || die "Unexpected arguments to $command" ;;
+            esac
           fi
 
           tofu_state() { tofu -chdir="$state" "$@"; }
@@ -412,6 +415,21 @@
             local ip
             ip=$(public_ip) || return
             ${sshTransport} "root@$ip" "$@"
+          }
+          sync_repo() {
+            local repo ip
+            repo=$(git rev-parse --show-toplevel)
+            [[ -f "$repo/nc/ftn/FTN.n" || -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
+            ip=$(public_ip)
+            ${sshTransport} "root@$ip" 'mkdir -p /mnt/ram/work/N && git -C /mnt/ram/work/N init -q'
+            rsync -az --delete-delay --delay-updates --exclude=/.git --exclude=/.lake --exclude=/build \
+              --exclude=/nc/bin --exclude=/nc/build --exclude=.DS_Store \
+              -e ${sshTransport} "$repo/" "root@$ip:/mnt/ram/work/N/"
+          }
+          remote_verify() {
+            remote "mountpoint -q /mnt/ram && cd /mnt/ram/work/N &&
+              export PATH=\"/root/.elan/bin:\$PATH\" ELAN_TOOLCHAIN=${leanToolchain} TMPDIR=/mnt/ram/work &&
+              $1"
           }
           lock_state() {
             exec 9>"$state/.lean-aws.lock"
@@ -494,17 +512,14 @@
               ;;
             ip) public_ip ;;
             ssh) remote "$@" ;;
-            sync)
-              repo=$(git rev-parse --show-toplevel)
-              [[ -f "$repo/nc/ftn/FTN.n" || -f "$repo/ToN/Kernel.lean" ]] || die "Run sync from the N checkout"
-              ip=$(public_ip)
-              ${sshTransport} "root@$ip" 'mkdir -p /mnt/ram/work/N && git -C /mnt/ram/work/N init -q'
-              rsync -az --delete-delay --delay-updates --exclude=/.git --exclude=/.lake --exclude=/build \
-                --exclude=/nc/bin --exclude=/nc/build --exclude=.DS_Store \
-                -e ${sshTransport} "$repo/" "root@$ip:/mnt/ram/work/N/"
-              ;;
-            verify-ftn)
-              remote "cd /mnt/ram/work/N && export PATH=\"/root/.elan/bin:\$PATH\" ELAN_TOOLCHAIN=${leanToolchain} && ./nc/verify_ftn.sh"
+            sync) sync_repo ;;
+            verify-ftn) remote_verify './nc/verify_ftn.sh' ;;
+            verify-ftn-v2) remote_verify './nc/verify_ftn.sh --v2' ;;
+            verify-all)
+              remote 'mountpoint -q /mnt/ram'
+              sync_repo
+              remote_verify './nc/verify_ftn.sh && ./nc/verify_ftn.sh --v2 &&
+                N1_VERIFY_LEAN=1 bash plugins/n1/test/verify-n1-mcp.sh'
               ;;
             build)
               build='cd /mnt/ram/work/N && export XDG_CACHE_HOME=/mnt/ram/cache && nix develop path:. --command lake build'
@@ -663,6 +678,10 @@
         verify-ftn = {
           type = "app";
           program = "${verifyFtn pkgs}/bin/verify-ftn";
+        };
+        lean-aws = {
+          type = "app";
+          program = "${leanAws system pkgs}/bin/lean-aws";
         };
         peer-review-paper = {
           type = "app";

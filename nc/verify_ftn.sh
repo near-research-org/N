@@ -1,27 +1,40 @@
 #!/usr/bin/env bash
-# End-to-end reproducible verification of the Mathematical Quasi-Theory of Everything (FTN):
+# End-to-end reproducible verification of FTN or FTN v2 (--v2):
 #   1. 3-stage self-hosted compiler bootstrap fixed point (stage1.c == stage2.c == stage3.c)
-#   2. Self-hosted `nc check nc/ftn/FTN.n` (302 proved, 30 probes, 0 unexpected failures)
-#   3. Byte-for-byte Lean 4 export parity (`nc export-lean` == committed `nc/lean_out/FTN.lean`)
+#   2. Self-hosted `nc check` (302 proved and 30 probes, or 398 proved and 38 probes)
+#   3. Byte-for-byte Lean 4 export parity with the committed artifact
 #   4. Static hygiene (`prelude`, zero imports, zero `sorry`/`sorryAx`, zero `axiom` declarations)
-#   5. Standalone Lean 4.34.1 verification + exhaustive 302/302 `#print axioms` audit
+#   5. Standalone Lean 4.34.1 verification + exhaustive `#print axioms` audit
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 cd "$REPO_ROOT"
 
-EXPECTED_PROVED=302
-EXPECTED_PROBES=30
-FTN_SPEC="nc/ftn/FTN.n"
-FTN_LEAN="nc/lean_out/FTN.lean"
-
-TMPDIR_VERIFY="$(mktemp -d "${TMPDIR:-/tmp}/verify-ftn.XXXXXXXX")"
-trap 'rm -rf "$TMPDIR_VERIFY"' EXIT
-
 die() {
   echo "[verify_ftn] ERROR: $*" >&2
   exit 1
 }
+
+FTN_LABEL=FTN
+EXPECTED_PROVED=302
+EXPECTED_PROBES=30
+FTN_SPEC="nc/ftn/FTN.n"
+FTN_LEAN="nc/lean_out/FTN.lean"
+REQUIRED_THEOREMS=(FTN_Synthesis.ftn_theorem FTN_Ceiling_Synthesis.ftn_ceiling_theorem)
+
+if [[ $# == 1 && "$1" == --v2 ]]; then
+  FTN_LABEL="FTN v2"
+  EXPECTED_PROVED=398
+  EXPECTED_PROBES=38
+  FTN_SPEC="nc/nt/FTN_v2_4Pillar.n"
+  FTN_LEAN="nc/lean_out/FTN_v2_4Pillar.lean"
+  REQUIRED_THEOREMS+=(FTN_V2_Synthesis.ftn_v2_theorem FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem)
+elif [[ $# != 0 ]]; then
+  die "Usage: $0 [--v2]"
+fi
+
+TMPDIR_VERIFY="$(mktemp -d "${TMPDIR:-/tmp}/verify-ftn.XXXXXXXX")"
+trap 'find "$TMPDIR_VERIFY" -depth -delete' EXIT
 
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then
@@ -112,7 +125,7 @@ echo "[Step 4/5] PASS (line 1 = 'prelude', 0 imports, 0 sorry/sorryAx, 0 axiom d
 
 echo ""
 echo "================================================================================"
-echo "[Step 5/5] Standalone Lean 4.34.1 verification & 302/302 #print axioms audit"
+echo "[Step 5/5] Standalone Lean 4.34.1 verification & ${EXPECTED_PROVED}/${EXPECTED_PROVED} #print axioms audit"
 echo "================================================================================"
 LEAN_BIN=""
 if command -v lean >/dev/null 2>&1; then
@@ -132,8 +145,8 @@ fi
 
 LEAN_VER="$("$LEAN_BIN" --version)"
 echo "Using Lean: $LEAN_VER"
-if [[ "${ALLOW_LEAN_VERSION_MISMATCH:-0}" != "1" ]] && [[ "$LEAN_VER" != *"version 4.34."* ]]; then
-  die "Expected Lean 4.34.x (pinned v4.34.1), got: $LEAN_VER (set ALLOW_LEAN_VERSION_MISMATCH=1 to override)"
+if [[ "${ALLOW_LEAN_VERSION_MISMATCH:-0}" != "1" ]] && [[ ! "$LEAN_VER" =~ version[[:space:]]4\.34\.1([,[:space:]]|$) ]]; then
+  die "Expected Lean 4.34.1, got: $LEAN_VER (set ALLOW_LEAN_VERSION_MISMATCH=1 to override)"
 fi
 
 T0="$(now_s)"
@@ -142,9 +155,9 @@ T1="$(now_s)"
 LEAN_STANDALONE_SEC="$(elapsed_s "$T0" "$T1")"
 echo "Standalone check: lean ${FTN_LEAN} exited 0 in ${LEAN_STANDALONE_SEC}s"
 
-# Extract every proved FTN theorem directly from FTN.lean (tracking nested namespaces),
+# Extract every proved theorem from the committed export (tracking nested namespaces),
 # cross-check against `nc export-lean --print-axioms`, append `#print axioms` to a temp copy
-# of FTN.lean, and verify all 302/302 theorems depend on zero axioms.
+# of the export, and verify that every theorem depends on zero axioms.
 EXPORT_AXIOMS_TMP="$TMPDIR_VERIFY/FTN_export_axioms.lean"
 AUDIT_LEAN="$TMPDIR_VERIFY/FTN_audit.lean"
 AUDIT_NAMES="$TMPDIR_VERIFY/audit_names.txt"
@@ -152,7 +165,7 @@ AUDIT_OUT="$TMPDIR_VERIFY/lean_axioms.out"
 
 ./nc/bin/nc export-lean "$FTN_SPEC" -o "$EXPORT_AXIOMS_TMP" --print-axioms >/dev/null
 
-python3 - "$FTN_LEAN" "$EXPORT_AXIOMS_TMP" "$AUDIT_LEAN" "$AUDIT_NAMES" "$EXPECTED_PROVED" <<'PY'
+python3 - "$FTN_LEAN" "$EXPORT_AXIOMS_TMP" "$AUDIT_LEAN" "$AUDIT_NAMES" "$EXPECTED_PROVED" "${REQUIRED_THEOREMS[@]}" <<'PY'
 import re
 import sys
 
@@ -167,12 +180,36 @@ ftn_lean, export_axioms_lean, audit_lean, audit_names_path, expected_count = (
 with open(ftn_lean, "r", encoding="utf-8") as f:
     src_lines = f.readlines()
 
-# Parse nested namespaces and proved FTN declarations directly from FTN.lean.
+# Parse nested namespaces and proved FTN declarations from the committed export.
 ns_stack = []
-declared_decls = set()
 proved_names = []
-for line in src_lines:
+declared_names = set()
+proof_line = None
+reflected = False
+for line_no, line in enumerate(src_lines, 1):
     s = line.strip()
+    if s.startswith("-- [PROVED | "):
+        if proof_line is not None:
+            raise SystemExit(f"{ftn_lean}:{proof_line}: proof marker has no Lean declaration")
+        proof_line = line_no
+        reflected = s.startswith("-- [PROVED | CertReflected]")
+        continue
+    decl = re.match(r"^(?:(?:private|protected)\s+)?(?:theorem|def)\s+([A-Za-z0-9_]+)(?=[.\s]|$)", s)
+    if decl:
+        name = ".".join(ns_stack + [decl.group(1)])
+        declared_names.add(name)
+    if proof_line is not None and s and not s.startswith("--"):
+        if not decl:
+            raise SystemExit(f"{ftn_lean}:{proof_line}: proof marker has no Lean declaration")
+        # Read the emitted name to recover encoded Unicode identifiers. Reflections
+        # emit the staged helper first, followed by the declaration to audit.
+        if reflected:
+            if not name.endswith("_staged"):
+                raise SystemExit(f"{ftn_lean}:{line_no}: expected a staged reflection helper")
+            name = name.removesuffix("_staged")
+        proved_names.append(name)
+        proof_line = None
+        continue
     m_ns = re.match(r"^namespace\s+([A-Za-z0-9_.]+)", s)
     if m_ns:
         ns_stack.append(m_ns.group(1))
@@ -180,16 +217,8 @@ for line in src_lines:
     m_end = re.match(r"^end\s+([A-Za-z0-9_.]+)", s)
     if m_end and ns_stack and ns_stack[-1] == m_end.group(1):
         ns_stack.pop()
-        continue
-    m_decl = re.match(r"^(?:private\s+|protected\s+)?(?:theorem|def)\s+([A-Za-z0-9_]+)", s)
-    if m_decl:
-        full_decl = ".".join(ns_stack + [m_decl.group(1)]) if ns_stack else m_decl.group(1)
-        declared_decls.add(full_decl)
-        continue
-    m_proved = re.match(r"^-- \[PROVED \| [^\]]+\]\s+([A-Za-z0-9_]+)", s)
-    if m_proved:
-        full_name = ".".join(ns_stack + [m_proved.group(1)]) if ns_stack else m_proved.group(1)
-        proved_names.append(full_name)
+if proof_line is not None:
+    raise SystemExit(f"{ftn_lean}:{proof_line}: proof marker has no Lean declaration")
 
 with open(export_axioms_lean, "r", encoding="utf-8") as f:
     export_names = [
@@ -200,17 +229,18 @@ with open(export_axioms_lean, "r", encoding="utf-8") as f:
 
 if len(proved_names) != expected_count:
     raise SystemExit(f"Expected {expected_count} proved FTN declarations in {ftn_lean}, found {len(proved_names)}")
+if len(set(proved_names)) != expected_count:
+    raise SystemExit(f"Duplicate proved declarations in {ftn_lean}")
+missing_decls = [name for name in proved_names if name not in declared_names]
+if missing_decls:
+    raise SystemExit(f"Proved names missing their Lean declarations in {ftn_lean}: {missing_decls[:5]}")
 if proved_names != export_names:
     raise SystemExit(
-        f"Mismatch between FTN.lean proved declarations ({len(proved_names)}) and nc --print-axioms ({len(export_names)})"
+        f"Mismatch between {ftn_lean} proved declarations ({len(proved_names)}) and nc --print-axioms ({len(export_names)})"
     )
-missing_decls = [name for name in proved_names if name not in declared_decls]
-if missing_decls:
-    raise SystemExit(f"Proved names missing theorem/def declaration in {ftn_lean}: {missing_decls[:5]}")
-if "FTN_Synthesis.ftn_theorem" not in proved_names:
-    raise SystemExit("Missing flagship theorem FTN_Synthesis.ftn_theorem")
-if "FTN_Ceiling_Synthesis.ftn_ceiling_theorem" not in proved_names:
-    raise SystemExit("Missing ceiling flagship theorem FTN_Ceiling_Synthesis.ftn_ceiling_theorem")
+for name in sys.argv[6:]:
+    if name not in proved_names:
+        raise SystemExit(f"Missing required theorem {name}")
 
 with open(audit_names_path, "w", encoding="utf-8") as f:
     for name in proved_names:
@@ -218,13 +248,16 @@ with open(audit_names_path, "w", encoding="utf-8") as f:
 
 with open(audit_lean, "w", encoding="utf-8") as f:
     f.writelines(src_lines)
-    f.write("\n/-! ## Exhaustive #print axioms Audit (302/302) -/\n")
+    f.write(f"\n/-! ## Exhaustive #print axioms Audit ({expected_count}/{expected_count}) -/\n")
     for name in proved_names:
         f.write(f"#print axioms {name}\n")
 PY
 
 T0="$(now_s)"
-"$LEAN_BIN" "$AUDIT_LEAN" > "$AUDIT_OUT" 2>&1
+if ! "$LEAN_BIN" "$AUDIT_LEAN" > "$AUDIT_OUT" 2>&1; then
+  cat "$AUDIT_OUT" >&2
+  die "Lean failed during the #print axioms audit"
+fi
 T1="$(now_s)"
 LEAN_AUDIT_SEC="$(elapsed_s "$T0" "$T1")"
 
@@ -269,10 +302,10 @@ echo "[Step 5/5] PASS (${EXPECTED_PROVED}/${EXPECTED_PROVED} theorems print 'doe
 T_ALL_END="$(now_s)"
 echo ""
 echo "================================================================================"
-echo "FTN VERIFICATION PASSED (total $(elapsed_s "$T_ALL_START" "$T_ALL_END")s)"
+echo "${FTN_LABEL} VERIFICATION PASSED (total $(elapsed_s "$T_ALL_START" "$T_ALL_END")s)"
 echo "  Bootstrap fixed point : stage1.c == stage2.c == stage3.c (${STAGE_SHA})"
 echo "  Self-hosted nc check  : ${EXPECTED_PROVED} proved, ${EXPECTED_PROBES} probes, 0 unexpected failures"
 echo "  Lean 4 export parity  : ${FTN_LEAN} (${FTN_LEAN_LINES} lines, sha256=${FTN_LEAN_SHA})"
 echo "  Lean 4 kernel check   : ${LEAN_VER}"
-echo "  Axiom audit           : ${EXPECTED_PROVED}/${EXPECTED_PROVED} zero-axiom theorems (including FTN_Synthesis.ftn_theorem & FTN_Ceiling_Synthesis.ftn_ceiling_theorem)"
+echo "  Axiom audit           : ${EXPECTED_PROVED}/${EXPECTED_PROVED} zero-axiom theorems (including ${REQUIRED_THEOREMS[*]})"
 echo "================================================================================"
