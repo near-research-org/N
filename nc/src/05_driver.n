@@ -1483,14 +1483,242 @@ fn check_tex_citations(tex_path, spec_path, eval_res) {
   }
 }
 
+# SHA-256 operates on binary strings, using FIPS 180-4's 32-bit words.
+fn sha256_rotr(word, count) {
+  return u64_band(u64_bor(u64_shr(word, count), u64_shl(word, 32 - count)), 4294967295);
+}
+
+fn sha256_xor3(a, b, c) { return u64_bxor(u64_bxor(a, b), c); }
+
+fn sha256_hex(bytes) {
+  let state = [u64_from_str("0x6a09e667"), u64_from_str("0xbb67ae85"),
+    u64_from_str("0x3c6ef372"), u64_from_str("0xa54ff53a"),
+    u64_from_str("0x510e527f"), u64_from_str("0x9b05688c"),
+    u64_from_str("0x1f83d9ab"), u64_from_str("0x5be0cd19")];
+  let constants = "428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5" +
+    "d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174" +
+    "e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da" +
+    "983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca635114292967" +
+    "27b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85" +
+    "a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa070" +
+    "19a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3" +
+    "748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2";
+  let k = vec_new();
+  let w = vec_new();
+  let i = 0;
+  while (i < 64) {
+    vec_push(k, u64_from_str("0x" + str_slice(constants, i * 8, (i + 1) * 8)));
+    vec_push(w, 0);
+    i = i + 1;
+  }
+  let len = str_len(bytes);
+  let padded = bytes + str_from_byte(128) + arm_zeros((119 - len % 64) % 64);
+  let shift = 56;
+  while (shift >= 0) {
+    padded = padded + str_from_byte(u64_band(u64_shr(len * 8, shift), 255));
+    shift = shift - 8;
+  }
+  let offset = 0;
+  while (offset < str_len(padded)) {
+    i = 0;
+    while (i < 16) {
+      let j = offset + i * 4;
+      vec_set(w, i, str_byte_at(padded, j) * 16777216 + str_byte_at(padded, j + 1) * 65536 +
+        str_byte_at(padded, j + 2) * 256 + str_byte_at(padded, j + 3));
+      i = i + 1;
+    }
+    while (i < 64) {
+      let x = vec_get(w, i - 15);
+      let y = vec_get(w, i - 2);
+      let s0 = sha256_xor3(sha256_rotr(x, 7), sha256_rotr(x, 18), u64_shr(x, 3));
+      let s1 = sha256_xor3(sha256_rotr(y, 17), sha256_rotr(y, 19), u64_shr(y, 10));
+      vec_set(w, i, u64_band(vec_get(w, i - 16) + s0 + vec_get(w, i - 7) + s1, 4294967295));
+      i = i + 1;
+    }
+    let a = vec_get(state, 0); let b = vec_get(state, 1);
+    let c = vec_get(state, 2); let d = vec_get(state, 3);
+    let e = vec_get(state, 4); let f = vec_get(state, 5);
+    let g = vec_get(state, 6); let h = vec_get(state, 7);
+    i = 0;
+    while (i < 64) {
+      let s1 = sha256_xor3(sha256_rotr(e, 6), sha256_rotr(e, 11), sha256_rotr(e, 25));
+      let ch = u64_bxor(g, u64_band(e, u64_bxor(f, g)));
+      let t1 = h + s1 + ch + vec_get(k, i) + vec_get(w, i);
+      let s0 = sha256_xor3(sha256_rotr(a, 2), sha256_rotr(a, 13), sha256_rotr(a, 22));
+      let maj = u64_bor(u64_band(a, b), u64_band(c, u64_bor(a, b)));
+      h = g; g = f; f = e; e = u64_band(d + t1, 4294967295);
+      d = c; c = b; b = a; a = u64_band(t1 + s0 + maj, 4294967295);
+      i = i + 1;
+    }
+    let words = [a, b, c, d, e, f, g, h];
+    i = 0;
+    while (i < 8) {
+      vec_set(state, i, u64_band(vec_get(state, i) + vec_get(words, i), 4294967295));
+      i = i + 1;
+    }
+    offset = offset + 64;
+  }
+  let hex = "0123456789abcdef";
+  let digest = "";
+  i = 0;
+  while (i < 8) {
+    shift = 28;
+    while (shift >= 0) {
+      let digit = u64_band(u64_shr(vec_get(state, i), shift), 15);
+      digest = digest + str_slice(hex, digit, digit + 1);
+      shift = shift - 4;
+    }
+    i = i + 1;
+  }
+  return digest;
+}
+
+fn arm64_default_runtime() { return "nc/src/09_runtime_n1.n"; }
+
+fn arm64_image(sources, runtime) {
+  let text = read_file(runtime);
+  if (is_nil(text)) { arm_error("cannot read native runtime " + runtime); }
+  let i = 0;
+  while (i < vec_len(sources)) {
+    let path = vec_get(sources, i);
+    let src = read_file(path);
+    if (is_nil(src)) { arm_error("cannot read " + path); }
+    text = text + "\n" + src;
+    i = i + 1;
+  }
+  return emit_arm64_program(parse_program_all(tokenize_n(text)));
+}
+
+fn arm64_work_dir(output) {
+  let prefix = dir_of_path(output) + ".nc-arm64." + int_to_str(rt_process_id()) + ".";
+  let i = 0;
+  while (i < 128) {
+    let path = prefix + int_to_str(i);
+    let status = rt_mkdir(path, 448); # 0700
+    if (status == 0) { return path; }
+    if (status != 1) { break; }
+    i = i + 1;
+  }
+  arm_error("cannot create temporary directory next to " + output);
+}
+
+fn arm64_write_signed(path, image) {
+  if (!write_file(path, image)) { return "cannot write " + path; }
+  if (!rt_chmod_executable(path)) { return "cannot make " + path + " executable"; }
+  # A fixed signing identifier makes the image independent of its output name.
+  let status = rt_run_process(["/usr/bin/codesign", "--force", "--sign", "-",
+    "--identifier", "org.n1.arm64", "--", path]);
+  if (status != 0) { return "codesign failed for " + path + " (status " + int_to_str(status) + ")"; }
+  status = rt_run_process(["/usr/bin/codesign", "--verify", "--strict", "--", path]);
+  if (status != 0) { return "signature verification failed for " + path + " (status " + int_to_str(status) + ")"; }
+  return "";
+}
+
+fn arm64_compile(args, signed) {
+  let sources = vec_new();
+  let runtime = arm64_default_runtime();
+  let output = "";
+  let i = 2;
+  while (i < vec_len(args)) {
+    let arg = vec_get(args, i);
+    if (arg == "-o" || arg == "--runtime") {
+      if (i + 1 >= vec_len(args)) { arm_error("missing value for " + arg); }
+      if (arg == "-o") { output = vec_get(args, i + 1); }
+      else { runtime = vec_get(args, i + 1); }
+      i = i + 2;
+    } else {
+      vec_push(sources, arg);
+      i = i + 1;
+    }
+  }
+  if (output == "" || vec_len(sources) == 0) { arm_error("expected input and -o output"); }
+  if (signed && !rt_is_darwin_arm64()) { arm_error("compile-arm64 requires Apple Silicon macOS"); }
+  let image = arm64_image(sources, runtime);
+  if (!signed) {
+    if (!write_file(output, image)) { arm_error("cannot write " + output); }
+    return nil;
+  }
+
+  let work = arm64_work_dir(output);
+  let pending = work + "/image";
+  let failure = arm64_write_signed(pending, image);
+  if (failure == "" && !rt_rename(pending, output)) { failure = "cannot publish " + output; }
+  rt_unlink(pending);
+  rt_remove_dir(work);
+  if (failure != "") { arm_error(failure); }
+}
+
+fn arm64_bootstrap(args) {
+  let output = "nc/bin/nc-arm64";
+  if (vec_len(args) == 4 && vec_get(args, 2) == "-o" && vec_get(args, 3) != "") {
+    output = vec_get(args, 3);
+  } else if (vec_len(args) != 2) {
+    arm_error("usage: nc bootstrap-arm64 [-o <out>]");
+  }
+  if (!rt_is_darwin_arm64()) { arm_error("bootstrap-arm64 requires Apple Silicon macOS"); }
+  let sources = ["nc/src/01_ast_lex.n", "nc/src/02_parser_emit.n", "nc/src/03_poly_hq.n",
+    "nc/src/04_sos_cad_kernel.n", "nc/src/06_mltt_kernel.n", "nc/src/07_lean_export.n",
+    "nc/src/08_lean_theory_export.n", "nc/src/10_arm64_macho.n", "nc/src/05_driver.n"];
+  let runtime = arm64_default_runtime();
+  # Emit stage1 before creating the workspace, since lexer and emitter errors exit.
+  let image = arm64_image(sources, runtime);
+  if (dir_of_path(output) == "nc/bin/" && rt_mkdir("nc/bin", 493) < 0) {
+    arm_error("cannot create nc/bin");
+  }
+  let work = arm64_work_dir(output);
+  let stages = [work + "/stage1", work + "/stage2", work + "/stage3"];
+  let failure = arm64_write_signed(vec_get(stages, 0), image);
+  let stage = 1;
+  while (stage < 3 && failure == "") {
+    let command = [vec_get(stages, stage - 1), "compile-arm64", "-o", vec_get(stages, stage),
+      "--runtime", runtime];
+    let i = 0;
+    while (i < vec_len(sources)) {
+      vec_push(command, vec_get(sources, i));
+      i = i + 1;
+    }
+    let status = rt_run_process(command);
+    if (status != 0) {
+      failure = "stage" + int_to_str(stage + 1) + " build failed (status " + int_to_str(status) + ")";
+    }
+    stage = stage + 1;
+  }
+
+  let digest = "";
+  if (failure == "") {
+    let stage1 = read_file(vec_get(stages, 0));
+    let stage2 = read_file(vec_get(stages, 1));
+    let stage3 = read_file(vec_get(stages, 2));
+    if (is_nil(stage1) || is_nil(stage2) || is_nil(stage3)) {
+      failure = "cannot read all three bootstrap stages";
+    } else if (stage1 != stage2 || stage2 != stage3) {
+      failure = "bootstrap stages differ";
+    } else {
+      digest = sha256_hex(stage3);
+      if (!rt_rename(vec_get(stages, 2), output)) { failure = "cannot publish " + output; }
+    }
+  }
+  stage = 0;
+  while (stage < vec_len(stages)) {
+    rt_unlink(vec_get(stages, stage));
+    stage = stage + 1;
+  }
+  rt_remove_dir(work);
+  if (failure != "") { arm_error(failure); }
+  print("SHA-256 " + digest);
+  print("Native fixed point verified: stage1 == stage2 == stage3 -> " + output);
+}
+
 fn main() {
   let args = cli_args();
   let n = vec_len(args);
-  if (n < 3) {
+  if (n < 2 || (n < 3 && vec_get(args, 1) != "bootstrap-arm64")) {
     print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)");
     print("Usage:");
     print("  nc compile <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]");
     print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]");
+    print("  nc compile-arm64 <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]");
+    print("  nc bootstrap-arm64 [-o <out>]");
     print("  nc check <spec.n>");
     print("  nc cad-json <spec.n>");
     print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]");
@@ -1500,36 +1728,10 @@ fn main() {
     exit_code(1);
   }
   let cmd = vec_get(args, 1);
-  if (cmd == "emit-arm64") {
-    let sources = vec_new();
-    let runtime = "nc/src/09_runtime_n1.n";
-    let output = "";
-    let i = 2;
-    while (i < n) {
-      let arg = vec_get(args, i);
-      if (arg == "-o" || arg == "--runtime") {
-        if (i + 1 >= n) { arm_error("missing value for " + arg); }
-        if (arg == "-o") { output = vec_get(args, i + 1); }
-        else { runtime = vec_get(args, i + 1); }
-        i = i + 2;
-      } else {
-        vec_push(sources, arg);
-        i = i + 1;
-      }
-    }
-    if (output == "" || vec_len(sources) == 0) { arm_error("expected input and -o output"); }
-    let text = read_file(runtime);
-    if (is_nil(text)) { arm_error("cannot read native runtime " + runtime); }
-    i = 0;
-    while (i < vec_len(sources)) {
-      let path = vec_get(sources, i);
-      let src = read_file(path);
-      if (is_nil(src)) { arm_error("cannot read " + path); }
-      text = text + "\n" + src;
-      i = i + 1;
-    }
-    let binary = emit_arm64_program(parse_program_all(tokenize_n(text)));
-    if (!write_file(output, binary)) { arm_error("cannot write " + output); }
+  if (cmd == "emit-arm64" || cmd == "compile-arm64") {
+    arm64_compile(args, cmd == "compile-arm64");
+  } else if (cmd == "bootstrap-arm64") {
+    arm64_bootstrap(args);
   } else if (cmd == "compile") {
     let in_files = vec_new();
     let out_file = "";

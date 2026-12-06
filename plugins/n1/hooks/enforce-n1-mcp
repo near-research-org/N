@@ -35,16 +35,14 @@ if [ "$(uname -s)" = Darwin ] && [ "$(uname -m)" = arm64 ]; then
   native=true
   compiler=${NC_ARM64_COMPILER:-"$repo_dir/nc/bin/nc-arm64"}
   runtime="$repo_dir/nc/src/09_runtime_n1.n"
-  build_script="$repo_dir/nc/compile-arm64"
 else
   runtime="$runtime_dir/n_rt.h"
-  build_script="$script_dir/enforce-n1-mcp"
 fi
 
 build_hook() (
   mkdir -p "$repo_dir/nc/bin" || exit 1
   if "$native"; then
-    "$build_script" "$json_file" "$source_file" -o "$binary"
+    "$compiler" compile-arm64 "$json_file" "$source_file" -o "$binary" --runtime "$runtime"
     exit $?
   fi
   build_dir=$(mktemp -d "$repo_dir/nc/bin/.n1-hook.XXXXXX") || exit 1
@@ -57,7 +55,8 @@ build_hook() (
 )
 
 if [ ! -x "$binary" ] || [ "$source_file" -nt "$binary" ] || [ "$json_file" -nt "$binary" ] ||
-   [ "$runtime" -nt "$binary" ] || [ "$compiler" -nt "$binary" ] || [ "$build_script" -nt "$binary" ] ||
+   [ "$runtime" -nt "$binary" ] || [ "$compiler" -nt "$binary" ] ||
+   [ "$script_dir/enforce-n1-mcp" -nt "$binary" ] ||
    { "$native" && [ "$(/usr/bin/otool -L "$binary")" != "$binary:" ]; }; then
   if ! build_hook </dev/null >&2; then
     printf '%s\n' '{"decision":"deny","reason":"The native N1 hook could not be built."}'

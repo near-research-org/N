@@ -4,7 +4,20 @@ cd "$(dirname "$0")/.."
 mkdir -p nc/build nc/bin
 if [[ ${1:-} == --arm64 ]]; then
   shift
-  exec nc/bootstrap-arm64.sh "$@"
+  [[ $(uname -sm) == 'Darwin arm64' ]] || { echo 'Native bootstrap requires Apple Silicon macOS' >&2; exit 2; }
+  if [[ $# -gt 0 && $1 != -o ]]; then
+    seed=$1
+    shift
+  else
+    seed=nc/build/nc-arm64-seed
+    pending=$(mktemp nc/build/.nc-arm64-seed.XXXXXXXX)
+    trap 'rm -f "$pending"' EXIT
+    gzip -dc nc/seed/nc-arm64.gz > "$pending"
+    chmod 755 "$pending"
+    mv -f "$pending" "$seed"
+    trap - EXIT
+  fi
+  exec "$seed" bootstrap-arm64 "$@"
 fi
 RT_ABS="$(pwd -P)/nc/runtime/n_rt.h"
 

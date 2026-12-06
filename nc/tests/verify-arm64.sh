@@ -3,7 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-nc/compile-arm64 nc/tests/arm64_directory.n -o "$tmp/list"
+nc/bin/nc-arm64 compile-arm64 nc/tests/arm64_directory.n -o "$tmp/list" --runtime nc/src/09_runtime_n1.n
 file "$tmp/list"
 otool -L "$tmp/list"
 [[ $(otool -L "$tmp/list" | wc -l) -eq 1 ]]
@@ -18,7 +18,7 @@ rc=0
 
 # Supply a complete program on stdin to the native compiler. Check binary64
 # ties, subnormals and scientific output alongside arbitrary-size arithmetic.
-nc/compile-arm64 /dev/stdin -o "$tmp/numbers" <<'N'
+nc/bin/nc-arm64 compile-arm64 /dev/stdin -o "$tmp/numbers" <<'N'
 fn main() {
   let args = cli_args();
   let i = 1;
@@ -35,9 +35,14 @@ N
 printf '%s\n' 1.23456 1e+06 -0 4.94066e-324 inf 1.23456e-05 -86419752308641975230 -0.0031853 0.924724 > "$tmp/expected"
 cmp "$tmp/expected" "$tmp/actual"
 cp "$tmp/list" "$tmp/before"
-if nc/compile-arm64 /dev/stdin -o "$tmp/list" <<< 'fn main() { uio_disk_fsync(); }'; then
+if nc/bin/nc-arm64 compile-arm64 /dev/stdin -o "$tmp/list" <<< 'fn main() { uio_disk_fsync(); }'; then
   echo 'unsupported disk primitive compiled' >&2
   exit 1
 fi
 cmp "$tmp/list" "$tmp/before"
+if nc/bin/nc-arm64 compile-arm64 nc/tests/arm64_directory.n -o "$tmp/input"; then
+  echo 'published over a directory' >&2
+  exit 1
+fi
+[[ -z $(find "$tmp" -name '.nc-arm64.*' -print) ]]
 echo 'Native directory, exit status, numeric conversion and failed-publication checks passed.'

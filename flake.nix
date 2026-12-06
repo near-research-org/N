@@ -557,7 +557,7 @@
           if [[ $(uname -sm) == 'Darwin arm64' ]]; then
             gzip -dc nc/seed/nc-arm64.gz > nc/bin/nc-arm64
             chmod +x nc/bin/nc-arm64
-            nc/compile-arm64 plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/bin/enforce-n1-mcp
+            nc/bin/nc-arm64 compile-arm64 plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/bin/enforce-n1-mcp
           else
             nc/bin/nc compile plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/build/n1-hook.c --rt n_rt.h
             "''${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I nc/runtime \

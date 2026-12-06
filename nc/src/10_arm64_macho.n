@@ -368,8 +368,16 @@ fn arm_intrinsics(image) {
   arm_intrinsic(image, "__f_lt", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f57e0")]); # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,lt
   arm_intrinsic(image, "__f_le", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f87e0")]); # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,le
   arm_intrinsic(image, "__svc", 7, 2, [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xaa0603e5"), u64_from_str("0xd4001001"), u64_from_str("0xda803400")]); # mov x16,x0, mov x0,x1, mov x1,x2, mov x2,x3, mov x3,x4, mov x4,x5, mov x5,x6, svc #0x80, cneg x0,x0,cs
+  # Darwin fork returns a child flag in x1. Normalize the result to 0 in the
+  # child, the PID in the parent, or the negated errno on failure.
+  arm_intrinsic(image, "__fork", 0, 2, [
+    u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), # mov x16,#2; svc #0x80
+    u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), # b.cc success; neg x0,x0; b done
+    u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000") # success: cmp x1,#0; csel x0,x0,xzr,eq
+  ]);
 }
 fn arm_entry(image) {
+  arm_word(image, u64_from_str("0xa9bf7fe2")); # save dyld envp (x2)
   arm_word(image, u64_from_str("0xa9bf07e0")); # save dyld argc, argv
   arm_imm(image, 0, 0); arm_imm(image, 1, 81920); arm_imm(image, 2, 3);
   arm_imm(image, 3, 4098); arm_imm(image, 4, -1); arm_imm(image, 5, 0);
@@ -377,7 +385,9 @@ fn arm_entry(image) {
   let failed = arm_jump(image, u64_from_str("0x54000002")); # b.cs
   arm_word(image, u64_from_str("0xaa0003fc")); # mov x28,x0
   arm_word(image, u64_from_str("0xa8c107e0")); # ldp x0,x1,[sp],#16
+  arm_word(image, u64_from_str("0xa8c17fe2")); # ldp x2,xzr,[sp],#16
   arm_word(image, u64_from_str("0xa9010780")); # stp x0,x1,[x28,#16]
+  arm_word(image, u64_from_str("0xf9001f82")); # str x2,[x28,#56]
   arm_call(image, "main", 0);
   arm_imm(image, 0, 0); # nc main returns process status via exit_code
   let halt = arm_jump(image, u64_from_str("0x14000000"));

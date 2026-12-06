@@ -10,6 +10,9 @@
 #include <unistd.h>
 #include <fcntl.h>
 #include <time.h>
+#include <errno.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
 
 /* ============================================================================
  * N Self-Hosted Continuous Prover Runtime (`nc/runtime/n_rt.h`)
@@ -765,14 +768,18 @@ static inline NVal read_file(NVal path_v) {
     const char *path = ((NStr *)path_v.u.p)->data;
     FILE *f = fopen(path, "rb");
     if (!f) return n_nil();
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    if (sz < 0) { fclose(f); return n_nil(); }
-    char *buf = (char *)n_alloc((size_t)sz + 1);
-    size_t rd = sz > 0 ? fread(buf, 1, (size_t)sz, f) : 0;
+    size_t len = 0, cap = 16384;
+    char *buf = (char *)n_alloc(cap);
+    while (true) {
+        len += fread(buf + len, 1, cap - len, f);
+        if (len < cap || cap > SIZE_MAX / 2) break;
+        cap *= 2;
+        char *larger = (char *)realloc(buf, cap);
+        if (!larger) { free(buf); fclose(f); return n_nil(); }
+        buf = larger;
+    }
+    NVal res = feof(f) && !ferror(f) ? n_str_n(buf, len) : n_nil();
     fclose(f);
-    NVal res = n_str_n(buf, rd);
     free(buf);
     return res;
 }
@@ -782,9 +789,8 @@ static inline NVal write_file(NVal path_v, NVal content_v) {
     NStr *st = (NStr *)content_v.u.p;
     FILE *f = fopen(path, "wb");
     if (!f) return n_bool(false);
-    if (st->len > 0) fwrite(st->data, 1, st->len, f);
-    fclose(f);
-    return n_bool(true);
+    bool ok = fwrite(st->data, 1, st->len, f) == st->len;
+    return n_bool(fclose(f) == 0 && ok);
 }
 
 static inline NVal is_nil(NVal v) { return n_bool(v.tag == NTAG_NIL); }
@@ -797,6 +803,63 @@ static inline NVal cli_args(void) {
     NVal v = vec_new();
     for (int i = 0; i < g_n_argc; i++) vec_push(v, n_str_lit(g_n_argv[i]));
     return v;
+}
+
+static inline NVal rt_is_darwin_arm64(void) {
+#if defined(__APPLE__) && defined(__aarch64__)
+    return n_bool(true);
+#else
+    return n_bool(false);
+#endif
+}
+
+/* Return 0 on success, 1 if the path exists, or -1 on other errors. */
+static inline NVal rt_mkdir(NVal path, NVal mode) {
+    if (mkdir(((NStr *)path.u.p)->data, (mode_t)mode.u.i) == 0) return n_int(0);
+    return n_int(errno == EEXIST ? 1 : -1);
+}
+
+static inline NVal rt_process_id(void) { return n_int(getpid()); }
+
+static inline NVal rt_remove_dir(NVal path) {
+    return n_bool(rmdir(((NStr *)path.u.p)->data) == 0);
+}
+
+static inline NVal rt_unlink(NVal path) {
+    return n_bool(unlink(((NStr *)path.u.p)->data) == 0);
+}
+
+static inline NVal rt_rename(NVal from, NVal to) {
+    return n_bool(rename(((NStr *)from.u.p)->data, ((NStr *)to.u.p)->data) == 0);
+}
+
+static inline NVal rt_chmod_executable(NVal path) {
+    return n_bool(chmod(((NStr *)path.u.p)->data, 0755) == 0);
+}
+
+/* argv[0] is an explicit executable path. Inherit the current environment. */
+static inline NVal rt_run_process(NVal args) {
+    extern char **environ;
+    NVec *vec = (NVec *)args.u.p;
+    size_t len = vec->len;
+    if (len == 0) return n_int(-1);
+    char **argv = (char **)n_alloc((len + 1) * sizeof(*argv));
+    for (size_t i = 0; i < len; i++) {
+        argv[i] = ((NStr *)vec->items[i].u.p)->data;
+    }
+    pid_t pid = fork();
+    if (pid == 0) {
+        execve(argv[0], argv, environ);
+        _exit(127);
+    }
+    free(argv);
+    if (pid < 0) return n_int(-1);
+    int status;
+    pid_t waited;
+    do { waited = waitpid(pid, &status, 0); } while (waited < 0 && errno == EINTR);
+    if (waited < 0) return n_int(-1);
+    if (WIFEXITED(status)) return n_int(WEXITSTATUS(status));
+    return n_int(128 + WTERMSIG(status));
 }
 
 /* --- Native Universal IO Runtime (`[Ram, Disk, Sys, In, Out, Clock]`) --- */

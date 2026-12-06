@@ -25,7 +25,7 @@ Both compiler targets share the following frontend, kernel, exporters and driver
 2. `02_parser_emit.n`: parser and deterministic C17 code emitter matching `stage0_boot.py`.
 3. `03_poly_hq.n`: arbitrary-precision rationals, multivariate polynomial ring, 4D Hamilton quaternions (`PolyHQ`), and cofactor-tracked Groebner reduction.
 4. `04_sos_cad_kernel.n`: exact rational `LDLT` sum-of-squares Positivstellensatz solver and certificate verifier, `s < t` reflection guard, and numeric multi-seed manifold tear/saddle witness finder with rational snapping and parameter sweeps.
-5. `05_driver.n`: CLI driver (`compile`, `check`, `cad-json`, `export-lean`, `lean`, `export-tex-table`, `check-tex`), space evaluator, and JSON serializer.
+5. `05_driver.n`: CLI driver (`compile`, `emit-arm64`, `compile-arm64`, `bootstrap-arm64`, `check`, `cad-json`, `export-lean`, `lean`, `export-tex-table`, `check-tex`), space evaluator, and JSON serializer.
 6. `06_mltt_kernel.n`: zero-axiom bidirectional Martin-Lof dependent type theory kernel with cumulative universes `U(0) : U(1) : ...` and Lob/Girard probes.
 7. `07_lean_export.n`: standalone `prelude` Lean 4.34.1 exporter for continuous algebraic, Groebner, and SOS `space` certificates.
 8. `08_lean_theory_export.n`: standalone `prelude` Lean 4.34.1 exporter for MLTT `theory` blocks and cross-stage reflections.
@@ -38,14 +38,15 @@ Run these maintainer checks from the repository root on Apple Silicon macOS.
 
 ```sh
 nc/bootstrap.sh --arm64
+nc/bin/nc-arm64 bootstrap-arm64
 nc/tests/verify-arm64.sh
-nc/compile-arm64 nc/tests/arm64_directory.n -o nc/build/list
+nc/bin/nc-arm64 compile-arm64 nc/tests/arm64_directory.n -o nc/build/list
 nc/build/list nc/tests arm64_directory.n
 ```
 
-The bootstrap decompresses the checked-in executable seed, verifies its ad-hoc signature, and uses it to compile the full compiler to stage 1. Stage 1 emits stage 2, and stage 2 emits stage 3. It compares all three signed files byte for byte before publishing `nc/bin/nc-arm64`. The native path uses no C files, Python, assembler, linker, or hypervisor. The seed is a binary trust input. To reproduce it independently on the same macOS toolchain, run the legacy bootstrap below, run `nc/bootstrap.sh --arm64 nc/bin/nc`, and compare `nc/bin/nc-arm64` with `gzip -dc nc/seed/nc-arm64.gz` using the committed sources. Local source edits change that comparison.
+`nc/bootstrap.sh --arm64` decompresses the checked-in seed and delegates to its `bootstrap-arm64` command. The running compiler emits stage 1, which compiles stage 2, which compiles stage 3. The driver compares the three signed files byte for byte, prints their SHA-256, and atomically installs stage 3. Use `bootstrap-arm64 -o <out>` to choose a destination. The seed is a binary trust input. To reproduce it independently on the same macOS toolchain, run the C bootstrap below, run `nc/bin/nc bootstrap-arm64`, and compare `nc/bin/nc-arm64` with the decompressed seed using the committed sources. Local source edits change that comparison.
 
-The driver's `emit-arm64` command produces the unsigned image. The `nc/compile-arm64` wrapper signs it with `/usr/bin/codesign -s -`, verifies the signature, sets executable permissions and publishes it by rename. The entry point receives arguments from dyld. The executable has no dylib imports. It performs allocation and file I/O with Darwin `svc #0x80`. `dir_list(path)` returns a vector of immediate entry names in kernel order, excludes `.` and `..`, and returns `nil` on failure.
+`emit-arm64` writes the unsigned Mach-O image. `compile-arm64` uses the same emitter, sets mode `0755`, launches `/usr/bin/codesign` directly to sign and verify the image, and publishes it by rename. Pass `--runtime <runtime.n>` to supply a runtime path when compiling from another directory. The native executable receives its arguments and environment from dyld, imports zero dylibs, and uses Darwin `svc #0x80` for process and file I/O. `dir_list(path)` returns a vector of immediate entry names in kernel order, excludes `.` and `..`, and returns `nil` on failure.
 
 ### Native N1 MCP server on Apple Silicon
 
@@ -56,7 +57,7 @@ The default launcher still runs the JavaScript server for the full tool contract
 Run these commands from the repository root to build and inspect the standalone graph.
 
 ```sh
-nc/compile-arm64 plugins/n1/server/n1_graph.n plugins/n1/server/n1_render.n \
+nc/bin/nc-arm64 compile-arm64 plugins/n1/server/n1_graph.n plugins/n1/server/n1_render.n \
   plugins/n1/server/n1_graph_cli.n -o nc/bin/n1-graph-native
 nc/bin/n1-graph-native status
 ```

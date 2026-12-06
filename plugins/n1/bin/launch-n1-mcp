@@ -11,20 +11,21 @@ if [ "${1:-}" = "--native" ]; then
   fi
   repo_dir=$(CDPATH= cd -- "${N_REPO_ROOT:-"$script_dir/../../.."}" && pwd -P)
   server_dir="$script_dir/../server"
-  driver="$repo_dir/nc/compile-arm64"
   compiler=${NC_ARM64_COMPILER:-"$repo_dir/nc/bin/nc-arm64"}
+  runtime="$repo_dir/nc/src/09_runtime_n1.n"
   binary="$repo_dir/nc/bin/n1-mcp-native"
   rebuild=false
   [ -x "$binary" ] || rebuild=true
-  for dep in "$driver" "$compiler" "$repo_dir/nc/src/09_runtime_n1.n" \
+  for dep in "$compiler" "$runtime" \
     "$server_dir/n1_json.n" "$server_dir/n1_graph.n" "$server_dir/n1_render.n" \
     "$server_dir/n1_chalkboard.n" "$server_dir/n1_mcp.n"; do
     [ "$dep" -nt "$binary" ] && rebuild=true
   done
   if "$rebuild"; then
     mkdir -p "$repo_dir/nc/bin"
-    "$driver" "$server_dir/n1_json.n" "$server_dir/n1_graph.n" "$server_dir/n1_render.n" \
-      "$server_dir/n1_chalkboard.n" "$server_dir/n1_mcp.n" -o "$binary" >&2
+    "$compiler" compile-arm64 "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
+      "$server_dir/n1_render.n" "$server_dir/n1_chalkboard.n" "$server_dir/n1_mcp.n" \
+      -o "$binary" --runtime "$runtime" >&2
   fi
   if [ "$#" -eq 0 ]; then set -- --root "$repo_dir"; fi
   exec "$binary" "$@"
