@@ -449,12 +449,19 @@ ftn_nat_coordinates(t, defs, cnt) := match t_whnf(t, defs, cnt) {
 
 # A transparent pair of indices is also used for bookkeeping. Its use as
 # both operands and the result of a binary operation introduces a carrier.
-ftn_coordinate_operation(ty, defs, cnt) := match t_whnf(ty, defs, cnt) {
-  TPi(_, a, rest) ↦ ftn_nat_coordinates(a, defs, cnt) ∧ (match t_whnf(rest, defs, cnt) {
-    TPi(_, b, result) ↦ ftn_nat_coordinates(b, defs, cnt) ∧ ftn_nat_coordinates(result, defs, cnt)
-    _ ↦ false
-  })
-  _ ↦ false
+ftn_coordinate_operation(ty, defs, cnt) := {
+  operands := 0
+  result := t_whnf(ty, defs, cnt)
+  while true {
+    match result {
+      TPi(_, dom, body) ↦ {
+        if ftn_nat_coordinates(dom, defs, cnt) { operands = operands + 1 }
+        result = t_whnf(body, defs, cnt)
+      }
+      _ ↦ { break }
+    }
+  }
+  operands ≥ 2 ∧ ftn_nat_coordinates(result, defs, cnt)
 }
 
 ftn_sequence(t, defs, cnt) := match t_whnf(t, defs, cnt) {
@@ -473,9 +480,9 @@ ftn_chu_pairing(t, p, n, defs, cnt) := match t_whnf(t, defs, cnt) {
 }
 
 ftn_chu_carrier(t, defs, cnt) := match t {
-  TSig(p, a, tail) ↦ match a {
+  TSig(p, a, tail) ↦ match t_whnf(a, defs, cnt) {
     TUniv(u) ↦ match tail {
-      TSig(n, b, pairing) ↦ match b {
+      TSig(n, b, pairing) ↦ match t_whnf(b, defs, cnt) {
         TUniv(v) ↦ p ≠ n ∧ ulvl_eq(u, v) ∧ ftn_chu_pairing(pairing, p, n, defs, cnt)
         _ ↦ false
       }

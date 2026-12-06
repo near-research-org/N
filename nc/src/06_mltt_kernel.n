@@ -4382,6 +4382,22 @@ t_is_concrete_domain(dom, defs, cnt, fuel) := {
   }
 }
 
+# A sum payload or the two Nat step parameters precede the result family.
+# Open them with fresh neutrals before applying arguments supplied to that family.
+t_apply_branch_spine(branch, parameters, args, cnt) := {
+  i := 0
+  while i < parameters {
+    branch = TApp(branch, TVar(mltt_fresh(cnt, "$branch")))
+    i = i + 1
+  }
+  i = 0
+  while i < vec_len(args) {
+    branch = TApp(branch, vec_get(args, i))
+    i = i + 1
+  }
+  branch
+}
+
 t_scan_conditional_hyps(ty, defs, cnt) := {
   hyps := vec_new()
   heads := map_new()
@@ -4395,7 +4411,9 @@ t_scan_conditional_hyps(ty, defs, cnt) := {
     key := t_identity_key(w)
     if ¬map_has(seen, key) {
       map_set(seen, key, true)
-      match w {
+      spine := t_flatten_app(w)
+      args := vec_get(spine, 1)
+      match vec_get(spine, 0) {
         TPi(x, dom, body) ↦ {
           if ¬t_is_concrete_domain(dom, defs, cnt, 32) {
             vec_push(hyps, t_pretty_var(x))
@@ -4403,19 +4421,19 @@ t_scan_conditional_hyps(ty, defs, cnt) := {
           vec_push(pending, body)
         }
         TBoolInd(_, _, yes, no) ↦ {
-          vec_push(pending, yes)
-          vec_push(pending, no)
+          vec_push(pending, t_apply_branch_spine(yes, 0, args, cnt))
+          vec_push(pending, t_apply_branch_spine(no, 0, args, cnt))
         }
         TSumInd(_, _, left, right) ↦ {
-          vec_push(pending, left)
-          vec_push(pending, right)
+          vec_push(pending, t_apply_branch_spine(left, 1, args, cnt))
+          vec_push(pending, t_apply_branch_spine(right, 1, args, cnt))
         }
         TNatInd(_, _, base, step) ↦ {
-          vec_push(pending, base)
-          vec_push(pending, step)
+          vec_push(pending, t_apply_branch_spine(base, 0, args, cnt))
+          vec_push(pending, t_apply_branch_spine(step, 2, args, cnt))
         }
-        TEqInd(_, _, _, base, _, _) ↦ vec_push(pending, base)
-        TUnitInd(_, _, base) ↦ vec_push(pending, base)
+        TEqInd(_, _, _, base, _, _) ↦ vec_push(pending, t_apply_branch_spine(base, 0, args, cnt))
+        TUnitInd(_, _, base) ↦ vec_push(pending, t_apply_branch_spine(base, 0, args, cnt))
         # Sum payloads and the Nat predecessor and induction result are
         # branch parameters. Only Pi binders in the result are hypotheses.
         TLam(_, _, body) ↦ vec_push(pending, body)

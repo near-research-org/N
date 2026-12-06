@@ -60,6 +60,12 @@ reject 'both Boolean branches' 'COND-BLK\] byFlag .*yesHyp.*noHyp' <<'N'
     lam(b) => bool_ind(lam(v) => bool_ind(lam(_) => U(0), v,
       Pi(h : Empty) => Unit, Pi(h : Empty) => Nat), b, lam(_) => tt, lam(_) => zero);
 N
+reject 'applied Boolean type family' 'FAIL *\| COND-BLK\] byAppliedFlag .*h\b' <<'N'
+  def FlagFamily (b : Bool) : Nat -> U(0) =
+    bool_ind(lam(_) => Nat -> U(0),b,lam(_) => Pi(h : Empty) => Unit,lam(_) => Unit);
+  unconditional thm byAppliedFlag (b : Bool) : FlagFamily(b)(zero) =
+    bool_ind(lam(v) => FlagFamily(v)(zero),b,lam(_) => tt,tt);
+N
 reject 'both sum branches' 'COND-BLK\] bySide .*leftHyp.*rightHyp' <<'N'
   def Side (s : Sum(Unit,Nat)) : U(0) = sum_ind(lam(_) => U(0),s,
     lam(_) => Pi(leftHyp : Empty) => Unit,lam(_) => Pi(rightHyp : Empty) => Nat);
@@ -101,6 +107,10 @@ reject 'aliased Chu codomain' 'FTN-GUARD\] Clone :' <<'N'
   def Void : U(0) = Empty;
   def Clone : U(1) = Sig(P : U(0)) => Sig(N : U(0)) => P -> N -> Void;
 N
+reject 'aliased Chu universes' 'FTN-GUARD\] Clone :' <<'N'
+  def Small : U(1) = U(0);
+  def Clone : U(1) = Sig(P : Small) => Sig(N : Small) => P -> N -> Empty;
+N
 reject 'arbitrary coordinate fields' 'FTN-GUARD\] Q2 :' <<'N'
   def Count : U(0) = Nat;
   record Q2 : U(0) { a : Count, b : Count }
@@ -108,6 +118,10 @@ N
 reject 'anonymous coordinate arithmetic' 'FTN-GUARD\] combine :' <<'N'
   def Q2 : U(0) = Pair(Nat,Nat);
   def combine (x : Q2,y : Q2) : Q2 = dpair(add(fst(x),fst(y)),add(snd(x),snd(y)));
+N
+reject 'parameterized coordinate arithmetic' 'FTN-GUARD\] combineAt :' <<'N'
+  def combineAt : Pi(k : Nat) => Pair(Nat,Nat) -> Pair(Nat,Nat) -> Pair(Nat,Nat) =
+    lam(k,x,y) => dpair(add(k,add(fst(x),fst(y))),add(snd(x),snd(y)));
 N
 
 cat > "$work/positive.n" <<'N'
