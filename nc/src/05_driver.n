@@ -430,11 +430,16 @@ load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_re
     map_set(loaded_paths, resolved, true)
     cur_dir := dir_of_path(resolved)
     rt_begin_temp_allocations()
-    items := rt_persist(parse_program_all(tokenize_n(src)))
+    docs := nil
+    if map_has(loaded_paths, "$leanDocs") {
+      docs = src ▷ source_doc_lines
+    }
+    items := rt_persist(parse_program_documented(tokenize_n(src), docs))
     rt_end_temp_allocations()
     idx := 0
     while idx < vec_len(items) {
       match vec_get(items, idx) {
+        TopDoc(key, body) ↦ vec_push(out_spaces, TopDoc(key, body))
         TopUse(upath) ↦ load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs, data_reg)
         TopDef(dname, dparams, dbody) ↦ map_set(user_defs, dname, [dparams, dbody])
         TopData(dname, val_e, err_e, prov, rep) ↦ map_set(data_reg, dname, ["MEAS", val_e, err_e, prov, rep])
@@ -2066,6 +2071,7 @@ main() := {
       exit_code(1)
     }
     loaded_paths := map_new()
+    map_set(loaded_paths, "$leanDocs", true)
     out_spaces := vec_new()
     user_defs := map_new()
     data_reg := map_new()

@@ -24,7 +24,8 @@ enum TopItem {
   TopData(name, val_expr, err_expr, prov, rep),
   TopBound(name, lim_expr, prov, rep),
   TopSpace(name, stage_num, items),
-  TopTheory(name, stage_num, items)
+  TopTheory(name, stage_num, items),
+  TopDoc(key, body)
 }
 
 # --- Constructive Dependent Type Theory (MLTT + Cumulative Universes U(0):U(1):...) ---

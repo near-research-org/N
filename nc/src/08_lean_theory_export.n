@@ -6,8 +6,8 @@
 # Exports all `theory` blocks (`TopTheory` items: `ThDef`, `ThThm`,
 # `ThParadox`, `ThReflect`) into a standalone Lean 4.34.1 module starting with
 # `prelude` at line 1 (ZERO `import`, ZERO `Init`, ZERO Mathlib, ZERO axioms,
-# ZERO `sorry`) where every base type (`NEmpty`, `NUnit`, `NBool`, `NNat`,
-# `NSum`, `NSig`, `NEq`, `NULift`, `NStaged`, `NPropWitness`) is defined from
+# ZERO `sorry`) where every base type (`N1.Empty`, `N1.Unit`, `N1.Bool`, `Nat`,
+# `N1.Sum`, `N1.Sig`, `N1.Eq`, `N1.ULift`, `N1.Staged`, `N1.PropWitness`) is defined from
 # scratch as raw `inductive` declarations.
 # ============================================================================
 
@@ -179,6 +179,8 @@ lt_is_lean_kw(w) @ U₀ := {
   } else if w == "NEq" ∨ w == "NULift" ∨ w == "NNatLe" ∨ w == "NNatLt" ∨ w == "NStaged" {
     true
   } else if w == "NPropLift" ∨ w == "NPropWitness" ∨ w == "NMLTT" ∨ w == "NCadLink" ∨ w == "Staged" {
+    true
+  } else if w == "N1" ∨ w == "Nat" ∨ w == "OfNat" ∨ w == "HAdd" ∨ w == "Add" {
     true
   } else if w == "PUnit" ∨ w == "Unit" ∨ w == "Empty" ∨ w == "Eq" ∨ w == "HEq" ∨ w == "Bool" {
     true
@@ -395,27 +397,15 @@ lt_spaces(n) @ U₀ := {
 
 lt_cad_expr_pair(s) := if str_len(s) > 0 ∧ str_byte_at(s, 0) == 40 then [100, s] else if lt_str_contains_byte(s, 32) then [45, s] else [100, s]
 
-lt_nnat_lit(k) @ U₀ := {
-  if k ≤ 0 {
-    "NNat.zero"
-  } else {
-    s := "NNat.zero"
-    i := 0
-    while i < k {
-      s = "(NNat.succ " + s + ")"
-      i = i + 1
-    }
-    s
-  }
-}
+lt_nnat_lit(k) := int_to_str(k)
 
-lt_nnat_lt_proof(s, t) @ U₀ := {
-  # Proves NNatLt s t := NNatLe (s + 1) t, assuming s < t.
+lt_nnat_lt_proof(s, t) := {
+  # Proves N1.NatLt s t := N1.NatLe (s + 1) t, assuming s < t.
   lo := s + 1
   if lo == t {
-    "(NNatLe.refl " + lt_nnat_lit(t) + ")"
+    "(N1.NatLe.refl " + lt_nnat_lit(t) + ")"
   } else {
-    "(NNatLe.step " + lt_nnat_lit(lo) + " " + lt_nnat_lit(t − 1) + " " + lt_nnat_lt_proof(s, t − 1) + ")"
+    "(N1.NatLe.step " + lt_nnat_lit(lo) + " " + lt_nnat_lit(t − 1) + " " + lt_nnat_lt_proof(s, t − 1) + ")"
   }
 }
 
@@ -433,101 +423,152 @@ lt_lean_noprelude_header_mode(spec_path, embedded) := {
     vec_push(p, "-/")
     vec_push(p, "")
     vec_push(p, "set_option linter.unusedVariables false")
+    vec_push(p, "set_option genCtorIdx false")
+    vec_push(p, "noncomputable section")
     vec_push(p, "")
     vec_push(p, "/-- Empty inductive markers required by Lean 4's LCNF compiler in `prelude` mode (zero axioms). -/")
     vec_push(p, "inductive lcErased : Type where")
     vec_push(p, "inductive lcAny : Type where")
     vec_push(p, "inductive lcVoid : Type where")
     vec_push(p, "")
-  } else {
-    vec_push(p, "/- ============================================================================")
-    vec_push(p, "   Zero-Axiom Martin-Lof Dependent Type Theory & Cumulative Universe Stack (`NMLTT`)")
-    vec_push(p, "   Linked directly to the verified continuous `space` theorems above via `NPropLift`.")
-    vec_push(p, "   ============================================================================ -/")
+  }
+  vec_push(p, "/-! ## N1 types, stages, and proof terms -/")
+  vec_push(p, "")
+  vec_push(p, "inductive Nat where")
+  vec_push(p, "  | zero")
+  vec_push(p, "  | succ (n : Nat)")
+  vec_push(p, "")
+  vec_push(p, "class OfNat (A : Type u) (_ : Nat) where")
+  vec_push(p, "  ofNat : A")
+  vec_push(p, "")
+  vec_push(p, "@[default_instance 100] instance (n : Nat) : OfNat Nat n where")
+  vec_push(p, "  ofNat := n")
+  vec_push(p, "")
+  vec_push(p, "/-! Lean reduces offsets in dependent Nat types through these addition instances. -/")
+  vec_push(p, "class Add (A : Type u) where")
+  vec_push(p, "  add : A → A → A")
+  vec_push(p, "")
+  vec_push(p, "class HAdd (A : Type u) (B : Type v) (C : Type w) where")
+  vec_push(p, "  hAdd : A → B → C")
+  vec_push(p, "")
+  vec_push(p, "instance instHAdd {A : Type u} [inst : Add A] : HAdd A A A where")
+  vec_push(p, "  hAdd := inst.add")
+  vec_push(p, "")
+  vec_push(p, "protected def Nat.add (n m : Nat) : Nat :=")
+  vec_push(p, "  Nat.rec n (fun _ k => Nat.succ k) m")
+  vec_push(p, "")
+  vec_push(p, "instance instAddNat : Add Nat where")
+  vec_push(p, "  add := Nat.add")
+  vec_push(p, "")
+  if embedded {
+    vec_push(p, "instance (n : Nat) : OfNat PNat n where")
+    vec_push(p, "  ofNat := Nat.rec PNat.zero (fun _ k => PNat.succ k) n")
     vec_push(p, "")
   }
-  vec_push(p, "noncomputable section")
+  vec_push(p, "namespace N1")
   vec_push(p, "")
-  vec_push(p, "/-! ## 1. Raw Zero-Axiom Martin-Lof Base Inductive Types -/")
+  if embedded {
+    vec_push(p, "/-- Four rational coordinates with Hamilton multiplication. -/")
+    vec_push(p, "abbrev HQ := NCLean.HQ")
+    vec_push(p, "")
+    vec_push(p, "/-- Exact signed rationals with a positive denominator. -/")
+    vec_push(p, "abbrev QRat := NCLean.QRat")
+    vec_push(p, "")
+  }
+  vec_push(p, "/-- A checked CAD proposition carried into a type universe. -/")
+  vec_push(p, "inductive PropLift.{mu} (P : Prop) : Type mu where")
+  vec_push(p, "  | mk (proof : P) : PropLift P")
   vec_push(p, "")
-  vec_push(p, "inductive NPropLift.{mu} (P : Prop) : Type mu where")
-  vec_push(p, "  | mk (proof : P) : NPropLift P")
+  vec_push(p, "/-- The type with no constructors. -/")
+  vec_push(p, "inductive Empty : Type 0 where")
   vec_push(p, "")
-  vec_push(p, "inductive NEmpty : Type 0 where")
+  vec_push(p, "/-- The type with one inhabitant. -/")
+  vec_push(p, "inductive Unit : Type 0 where")
+  vec_push(p, "  | tt : Unit")
   vec_push(p, "")
-  vec_push(p, "inductive NUnit : Type 0 where")
-  vec_push(p, "  | tt : NUnit")
+  vec_push(p, "/-- The two Boolean values of N1. -/")
+  vec_push(p, "inductive Bool : Type 0 where")
+  vec_push(p, "  | btrue : Bool")
+  vec_push(p, "  | bfalse : Bool")
   vec_push(p, "")
-  vec_push(p, "inductive NBool : Type 0 where")
-  vec_push(p, "  | btrue : NBool")
-  vec_push(p, "  | bfalse : NBool")
+  vec_push(p, "/-- Natural numbers used for induction and stage indices. -/")
+  vec_push(p, "abbrev Nat := _root_.Nat")
   vec_push(p, "")
-  vec_push(p, "inductive NNat : Type 0 where")
-  vec_push(p, "  | zero : NNat")
-  vec_push(p, "  | succ : NNat -> NNat")
+  vec_push(p, "/-- A choice between an inhabitant of A and one of B. -/")
+  vec_push(p, "inductive Sum.{mu, mv} (A : Type mu) (B : Type mv) : Type (max mu mv) where")
+  vec_push(p, "  | inl (a : A) : Sum A B")
+  vec_push(p, "  | inr (b : B) : Sum A B")
   vec_push(p, "")
-  vec_push(p, "inductive NSum.{mu, mv} (A : Type mu) (B : Type mv) : Type (max mu mv) where")
-  vec_push(p, "  | inl (a : A) : NSum A B")
-  vec_push(p, "  | inr (b : B) : NSum A B")
+  vec_push(p, "/-- A pair whose second component may depend on its first. -/")
+  vec_push(p, "inductive Sig.{mu, mv} (A : Type mu) (B : A -> Type mv) : Type (max mu mv) where")
+  vec_push(p, "  | mk (fst : A) (snd : B fst) : Sig A B")
   vec_push(p, "")
-  vec_push(p, "inductive NSig.{mu, mv} (A : Type mu) (B : A -> Type mv) : Type (max mu mv) where")
-  vec_push(p, "  | mk (fst : A) (snd : B fst) : NSig A B")
+  vec_push(p, "/-- A pair with an independent second component. -/")
+  vec_push(p, "abbrev Pair (A : Type u) (B : Type v) := Sig A (fun _ => B)")
   vec_push(p, "")
-  vec_push(p, "inductive NEq.{mu} (A : Type mu) (a : A) : A -> Type mu where")
-  vec_push(p, "  | refl : NEq A a a")
+  vec_push(p, "/-- The identity type of N1. Its sole constructor is reflexivity. -/")
+  vec_push(p, "inductive Eq.{mu} (A : Type mu) (a : A) : A -> Type mu where")
+  vec_push(p, "  | refl : Eq A a a")
   vec_push(p, "")
-  vec_push(p, "inductive NULift.{mu, mv} (A : Type mu) : Type (max mu mv) where")
-  vec_push(p, "  | up (down : A) : NULift A")
+  vec_push(p, "/-- An explicit embedding into a larger type universe. -/")
+  vec_push(p, "inductive ULift.{mu, mv} (A : Type mu) : Type (max mu mv) where")
+  vec_push(p, "  | up (down : A) : ULift A")
   vec_push(p, "")
-  vec_push(p, "inductive NNatLe : NNat -> NNat -> Type 0 where")
-  vec_push(p, "  | refl (n : NNat) : NNatLe n n")
-  vec_push(p, "  | step (n m : NNat) (h : NNatLe n m) : NNatLe n (NNat.succ m)")
+  vec_push(p, "inductive NatLe : Nat -> Nat -> Type 0 where")
+  vec_push(p, "  | refl (n : Nat) : NatLe n n")
+  vec_push(p, "  | step (n m : Nat) (h : NatLe n m) : NatLe n (Nat.succ m)")
   vec_push(p, "")
-  vec_push(p, "def NNatLt (s t : NNat) : Type 0 := NNatLe (NNat.succ s) t")
+  vec_push(p, "def NatLt (s t : Nat) : Type 0 := NatLe (Nat.succ s) t")
   vec_push(p, "")
-  vec_push(p, "inductive NStaged.{mu} (stage : NNat) (P : Type mu) : Type mu where")
-  vec_push(p, "  | mk (proof : P) : NStaged stage P")
+  vec_push(p, "/-- A proof tagged with the stage where it became available. -/")
+  vec_push(p, "inductive Staged.{mu} (stage : Nat) (P : Type mu) : Type mu where")
+  vec_push(p, "  | mk (proof : P) : Staged stage P")
   vec_push(p, "")
-  vec_push(p, "def NStaged.proof.{mu} {stage : NNat} {P : Type mu} (s : NStaged stage P) : P :=")
-  vec_push(p, "  NStaged.rec (motive := fun _ => P) (fun p => p) s")
+  vec_push(p, "def Staged.proof.{mu} {stage : Nat} {P : Type mu} (s : Staged stage P) : P :=")
+  vec_push(p, "  Staged.rec (motive := fun _ => P) (fun p => p) s")
   vec_push(p, "")
-  vec_push(p, "def NStaged.reflect.{mu} {s t : NNat} {P : Type mu} (_hlt : NNatLt s t) (h : NStaged s P) : NStaged t P :=")
-  vec_push(p, "  NStaged.rec (motive := fun _ => NStaged t P) (fun p => NStaged.mk p) h")
+  vec_push(p, "def Staged.reflect.{mu} {s t : Nat} {P : Type mu} (_hlt : NatLt s t) (h : Staged s P) : Staged t P :=")
+  vec_push(p, "  Staged.rec (motive := fun _ => Staged t P) (fun p => Staged.mk p) h")
   vec_push(p, "")
-  vec_push(p, "inductive NPropWitness.{mu, mv} (P : Sort mu) (w : P) : Type mv where")
-  vec_push(p, "  | witness : NPropWitness P w")
+  vec_push(p, "/-- A type inhabited by the witness of a specific proved declaration. -/")
+  vec_push(p, "inductive PropWitness.{mu, mv} {P : Sort mu} (w : P) : Type mv where")
+  vec_push(p, "  | witness : PropWitness w")
   vec_push(p, "")
-  vec_push(p, "/-! ## 2. Total Structural Eliminators (`NMLTT`) -/")
+  vec_push(p, "/-- Attach a stage to a proof while inferring its full dependent type. -/")
+  vec_push(p, "def atStage (s : Nat) {P : Type u} (p : P) : Staged s P := Staged.mk p")
   vec_push(p, "")
-  vec_push(p, "namespace NMLTT")
+  vec_push(p, "/-! ### Projections and structural induction -/")
   vec_push(p, "")
-  vec_push(p, "def fst.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : NSig A B) : A :=")
-  vec_push(p, "  NSig.rec (motive := fun _ => A) (fun a _ => a) p")
+  vec_push(p, "def fst.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : Sig A B) : A :=")
+  vec_push(p, "  Sig.rec (motive := fun _ => A) (fun a _ => a) p")
   vec_push(p, "")
-  vec_push(p, "def snd.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : NSig A B) : B (fst p) :=")
-  vec_push(p, "  NSig.rec (motive := fun q => B (fst q)) (fun _ b => b) p")
+  vec_push(p, "def snd.{mu, mv} {A : Type mu} {B : A -> Type mv} (p : Sig A B) : B (fst p) :=")
+  vec_push(p, "  Sig.rec (motive := fun q => B (fst q)) (fun _ b => b) p")
   vec_push(p, "")
-  vec_push(p, "def empty_elim.{mu} (C : Type mu) (e : NEmpty) : C :=")
-  vec_push(p, "  NEmpty.rec (motive := fun _ => C) e")
+  vec_push(p, "def empty_elim.{mu} (C : Type mu) (e : Empty) : C :=")
+  vec_push(p, "  Empty.rec (motive := fun _ => C) e")
   vec_push(p, "")
-  vec_push(p, "def unit_ind.{mu} (motive : NUnit -> Type mu) (s : NUnit) (bc : motive NUnit.tt) : motive s :=")
-  vec_push(p, "  NUnit.rec (motive := motive) bc s")
+  vec_push(p, "def unit_ind.{mu} (motive : Unit -> Type mu) (s : Unit) (bc : motive Unit.tt) : motive s :=")
+  vec_push(p, "  Unit.rec (motive := motive) bc s")
   vec_push(p, "")
-  vec_push(p, "def bool_ind.{mu} (motive : NBool -> Type mu) (s : NBool) (tc : motive NBool.btrue) (fc : motive NBool.bfalse) : motive s :=")
-  vec_push(p, "  NBool.rec (motive := motive) tc fc s")
+  vec_push(p, "def bool_ind.{mu} (motive : Bool -> Type mu) (s : Bool) (tc : motive Bool.btrue) (fc : motive Bool.bfalse) : motive s :=")
+  vec_push(p, "  Bool.rec (motive := motive) tc fc s")
   vec_push(p, "")
-  vec_push(p, "def nat_ind.{mu} (motive : NNat -> Type mu) (s : NNat) (zc : motive NNat.zero) (sc : (k : NNat) -> motive k -> motive (NNat.succ k)) : motive s :=")
-  vec_push(p, "  NNat.rec (motive := motive) zc sc s")
+  vec_push(p, "def nat_ind.{mu} (motive : Nat -> Type mu) (s : Nat) (zc : motive Nat.zero) (sc : (k : Nat) -> motive k -> motive (Nat.succ k)) : motive s :=")
+  vec_push(p, "  Nat.rec (motive := motive) zc sc s")
   vec_push(p, "")
-  vec_push(p, "def sum_ind.{mu, mv, mw} {A : Type mu} {B : Type mv} (motive : NSum A B -> Type mw) (s : NSum A B)")
-  vec_push(p, "    (lf : (a : A) -> motive (NSum.inl a)) (rf : (b : B) -> motive (NSum.inr b)) : motive s :=")
-  vec_push(p, "  NSum.rec (motive := motive) lf rf s")
+  vec_push(p, "def sum_ind.{mu, mv, mw} {A : Type mu} {B : Type mv} (motive : Sum A B -> Type mw) (s : Sum A B)")
+  vec_push(p, "    (lf : (a : A) -> motive (Sum.inl a)) (rf : (b : B) -> motive (Sum.inr b)) : motive s :=")
+  vec_push(p, "  Sum.rec (motive := motive) lf rf s")
   vec_push(p, "")
-  vec_push(p, "def eq_ind.{mu, mv} (A : Type mu) (x : A) (motive : (y : A) -> NEq A x y -> Type mv)")
-  vec_push(p, "    (base : motive x (@NEq.refl A x)) (y : A) (pf : NEq A x y) : motive y pf :=")
-  vec_push(p, "  NEq.rec (motive := motive) base pf")
+  vec_push(p, "def eq_ind.{mu, mv} (A : Type mu) (x : A) (motive : (y : A) -> Eq A x y -> Type mv)")
+  vec_push(p, "    (base : motive x (@Eq.refl A x)) (y : A) (pf : Eq A x y) : motive y pf :=")
+  vec_push(p, "  Eq.rec (motive := motive) base pf")
   vec_push(p, "")
-  vec_push(p, "end NMLTT")
+  vec_push(p, "end N1")
+  if ¬embedded {
+    vec_push(p, "end")
+  }
   vec_push(p, "")
   p
 }
@@ -824,7 +865,7 @@ lt_lift_payload(w) @ U₀ := match w {
   _ ↦ nil
 }
 
-lt_down(term_res) := [45, "NULift.rec (motive := fun _ => _) (fun value => value) " + lt_wrap(term_res, 100)]
+lt_down(term_res) := [45, "N1.ULift.rec (motive := fun _ => _) (fun value => value) " + lt_wrap(term_res, 100)]
 
 lt_elab_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) := {
   match term {
@@ -1227,13 +1268,13 @@ lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt
       lt_coerce_sub(lt_down(term_res), got_payload, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt, lenv)
     } else {
       inner := lt_coerce_sub(term_res, got_ty, exp_payload, ctx, defs, cad_reg, cad_info, stage, cnt, lenv)
-      [45, "NULift.up " + lt_wrap(inner, 100)]
+      [45, "N1.ULift.up " + lt_wrap(inner, 100)]
     }
   } else {
     match gw {
       TUniv(k1) ↦ {
         match ew {
-          TUniv(k2) ↦ if ulvl_lt(k1, k2) then [45, "@NULift.{" + lt_ulvl_to_lean(k1) + ", " + lt_ulvl_to_lean(k2) + "} " + lt_wrap(term_res, 100)] else term_res
+          TUniv(k2) ↦ if ulvl_lt(k1, k2) then [45, "@N1.ULift.{" + lt_ulvl_to_lean(k1) + ", " + lt_ulvl_to_lean(k2) + "} " + lt_wrap(term_res, 100)] else term_res
           _ ↦ term_res
         }
       }
@@ -1302,7 +1343,7 @@ lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt
               d2_arg := lt_wrap(d2_res, 100)
               ctx2 := ctx_push(ctx, fx, d2)
               c2_s := lt_wrap(lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, c2s, cnt, lenv2), 0)
-              fst_base := [45, "NMLTT.fst " + lt_wrap(term_res, 100)]
+              fst_base := [45, "N1.fst " + lt_wrap(term_res, 100)]
               fst_res := lt_coerce_sub(fst_base, d1, d2, ctx, defs, cad_reg, cad_info, stage, cnt, lenv)
               c1f := c1
               if x1 ≠ "_" {
@@ -1312,9 +1353,9 @@ lt_coerce_sub(term_res, got_ty, exp_ty, ctx, defs, cad_reg, cad_info, stage, cnt
               if x2 ≠ "_" {
                 c2f = t_subst(c2, x2, TFst(TVar(fx)), cnt)
               }
-              snd_base := [45, "NMLTT.snd " + lt_wrap(term_res, 100)]
+              snd_base := [45, "N1.snd " + lt_wrap(term_res, 100)]
               snd_res := lt_coerce_sub(snd_base, c1f, c2f, ctx, defs, cad_reg, cad_info, stage, cnt, lenv)
-              [45, "@NSig.mk " + d2_arg + " (fun (" + disp + " : " + d2_top + ") => " + c2_s + ") " + lt_wrap(fst_res, 100) + " " + lt_wrap(snd_res, 100)]
+              [45, "@N1.Sig.mk " + d2_arg + " (fun (" + disp + " : " + d2_top + ") => " + c2_s + ") " + lt_wrap(fst_res, 100) + " " + lt_wrap(snd_res, 100)]
             }
           }
           _ ↦ term_res
@@ -1367,14 +1408,14 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
     payload := lt_lift_payload(lt_repr_whnf(expected_ty, defs, cnt))
     if ¬is_nil(payload) {
       inner := lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, payload, cnt, lenv, ind)
-      [45, "NULift.up " + lt_wrap(inner, 100)]
+      [45, "N1.ULift.up " + lt_wrap(inner, 100)]
     } else {
       cur_e := expected_ty
       cur_ctx := ctx
       cur_env := lenv
       loop_on := true
       while loop_on {
-        # A lifted codomain starts a new introduction under NULift.up.
+        # A lifted codomain starts a new introduction under N1.ULift.up.
         ew := lt_repr_whnf(cur_e, defs, cnt)
         is_pi := false
         px := "_"
@@ -1421,7 +1462,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
                 if px ≠ "_" {
                   cod2 = t_subst(pcod, px, TVar(fx), cnt)
                 }
-                vec_push(binders, "(" + disp + " : " + dom_s + ")")
+                vec_push(binders, if ind ≥ 0 then disp else "(" + disp + " : " + dom_s + ")")
                 cur_ctx = ctx_push(cur_ctx, fx, pdom)
                 cur_env = env2
                 cur_t = body2
@@ -1451,7 +1492,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
                 if px ≠ "_" {
                   cod2 = t_subst(pcod, px, TVar(fx), cnt)
                 }
-                vec_push(binders, "(" + disp + " : " + dom_s + ")")
+                vec_push(binders, if ind ≥ 0 then disp else "(" + disp + " : " + dom_s + ")")
                 cur_ctx = ctx_push(cur_ctx, fx, dom)
                 cur_env = env2
                 cur_t = body2
@@ -1487,6 +1528,33 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
     }
   } else {
     match term {
+      TDpair(a, b, sig_ty) ↦ {
+        # A checked introduction already has its family from the declaration.
+        # Keep explicit annotations in inference positions and across coercions.
+        ew := lt_repr_whnf(expected_ty, defs, cnt)
+        match ew {
+          TSig(x, dom, cod) ↦ {
+            if ind ≥ 0 ∧ t_conv(sig_ty, expected_ty, defs, cnt) {
+              tail_ty := cod
+              if x ≠ "_" {
+                tail_ty = t_subst(cod, x, a, cnt)
+              }
+              first := lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, a, dom, cnt, lenv, ind + 2)
+              second := lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, b, tail_ty, cnt, lenv, ind + 2)
+              lhs := lt_wrap(first, 0)
+              rhs := lt_wrap(second, 0)
+              sep := ", "
+              if ind + str_len(lhs) + str_len(rhs) > 96 {
+                sep = ",\n" + lt_spaces(ind + 2)
+              }
+              [100, "⟨" + lhs + sep + rhs + "⟩"]
+            } else {
+              lt_emit_check_block_finish(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv)
+            }
+          }
+          _ ↦ lt_emit_check_block_finish(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt, lenv)
+        }
+      }
       TDpairC(a, b) ↦ {
         ew := t_whnf(expected_ty, defs, cnt)
         match ew {
@@ -1514,7 +1582,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
               exp_b = t_subst(cod, x, a, cnt)
             }
             b_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, exp_b, cnt, lenv), 100)
-            [45, "@NSig.mk " + dom_arg + " " + cod_lam_s + " " + a_s + " " + b_s]
+            [45, "@N1.Sig.mk " + dom_arg + " " + cod_lam_s + " " + a_s + " " + b_s]
           }
           _ ↦ {
             eprint("Lean theory export error: TDpairC checked against non-Sig type")
@@ -1530,7 +1598,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
             l_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv), 100)
             r_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv), 100)
             a_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, a, lty, cnt, lenv), 100)
-            [45, "@NSum.inl " + l_s + " " + r_s + " " + a_s]
+            [45, "@N1.Sum.inl " + l_s + " " + r_s + " " + a_s]
           }
           _ ↦ {
             eprint("Lean theory export error: TInlC checked against non-Sum type")
@@ -1546,7 +1614,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
             l_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv), 100)
             r_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv), 100)
             b_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, rty, cnt, lenv), 100)
-            [45, "@NSum.inr " + l_s + " " + r_s + " " + b_s]
+            [45, "@N1.Sum.inr " + l_s + " " + r_s + " " + b_s]
           }
           _ ↦ {
             eprint("Lean theory export error: TInrC checked against non-Sum type")
@@ -1561,7 +1629,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
           TEq(ty, lhs, _) ↦ {
             ty_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv), 100)
             lhs_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, lhs, ty, cnt, lenv), 100)
-            [45, "@NEq.refl " + ty_s + " " + lhs_s]
+            [45, "@N1.Eq.refl " + ty_s + " " + lhs_s]
           }
           _ ↦ {
             eprint("Lean theory export error: TReflC checked against non-Eq type")
@@ -1576,7 +1644,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
           TEq(ty, _, _) ↦ {
             ty_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv), 100)
             x_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, x, ty, cnt, lenv), 100)
-            [45, "@NEq.refl " + ty_s + " " + x_s]
+            [45, "@N1.Eq.refl " + ty_s + " " + x_s]
           }
           _ ↦ {
             eprint("Lean theory export error: TReflC1 checked against non-Eq type")
@@ -1588,7 +1656,7 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
       TEmptyElimC(e) ↦ {
         ty_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, expected_ty, cnt, lenv), 100)
         e_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, e, TEmpty, cnt, lenv), 100)
-        [45, "NMLTT.empty_elim " + ty_s + " " + e_s]
+        [45, "N1.empty_elim " + ty_s + " " + e_s]
       }
       TLet(x, val_t, body) ↦ {
         rv := t_infer(ctx, defs, cad_reg, stage, val_t, cnt)
@@ -1597,9 +1665,9 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
         if x == "_" {
           body_s := lt_wrap(lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, body, expected_ty, cnt, lenv, ind), 0)
           if ind ≥ 0 {
-            [10, "let _ := " + val_s + ";\n" + lt_spaces(ind) + body_s]
+            [10, "let _ := (" + val_s + ");\n" + lt_spaces(ind) + body_s]
           } else {
-            [10, "let _ := " + val_s + "; " + body_s]
+            [10, "let _ := (" + val_s + "); " + body_s]
           }
         } else {
           bn := lt_env_bind(lenv, x, cnt)
@@ -1611,9 +1679,9 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
           body2 := t_subst(body, x, TVar(fx), cnt)
           body_s := lt_wrap(lt_emit_check_block(ctx2, defs, cad_reg, cad_info, stage, body2, expected_ty, cnt, lenv2, ind), 0)
           if ind ≥ 0 {
-            [10, "let " + disp + " := " + val_s + ";\n" + lt_spaces(ind) + body_s]
+            [10, "let " + disp + " := (" + val_s + ");\n" + lt_spaces(ind) + body_s]
           } else {
-            [10, "let " + disp + " := " + val_s + "; " + body_s]
+            [10, "let " + disp + " := (" + val_s + "); " + body_s]
           }
         }
       }
@@ -1623,9 +1691,9 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
         if x == "_" {
           body_s := lt_wrap(lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, body, expected_ty, cnt, lenv, ind), 0)
           if ind ≥ 0 {
-            [10, "let _ : " + ty_s + " := " + val_s + ";\n" + lt_spaces(ind) + body_s]
+            [10, "let _ : (" + ty_s + ") := (" + val_s + ");\n" + lt_spaces(ind) + body_s]
           } else {
-            [10, "let _ : " + ty_s + " := " + val_s + "; " + body_s]
+            [10, "let _ : (" + ty_s + ") := (" + val_s + "); " + body_s]
           }
         } else {
           bn := lt_env_bind(lenv, x, cnt)
@@ -1637,9 +1705,9 @@ lt_emit_check_block(ctx, defs, cad_reg, cad_info, stage, term, expected_ty, cnt,
           body2 := t_subst(body, x, TVar(fx), cnt)
           body_s := lt_wrap(lt_emit_check_block(ctx2, defs, cad_reg, cad_info, stage, body2, expected_ty, cnt, lenv2, ind), 0)
           if ind ≥ 0 {
-            [10, "let " + disp + " : " + ty_s + " := " + val_s + ";\n" + lt_spaces(ind) + body_s]
+            [10, "let " + disp + " : (" + ty_s + ") := (" + val_s + ");\n" + lt_spaces(ind) + body_s]
           } else {
-            [10, "let " + disp + " : " + ty_s + " := " + val_s + "; " + body_s]
+            [10, "let " + disp + " : (" + ty_s + ") := (" + val_s + "); " + body_s]
           }
         }
       }
@@ -1667,22 +1735,35 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
         ui = ui + 1
       }
       if name == "$lift" {
-        base = "@NULift"
+        base = "@N1.ULift"
       }
       [100, base + ".{" + lt_join_range(ustrs, 0, vec_len(ustrs), ", ") + "}"]
     }
     TUniv(k) ↦ [45, "Type " + lt_ulvl_arg(k)]
-    TEmpty ↦ [100, "NEmpty"]
-    TUnit ↦ [100, "NUnit"]
-    TTt ↦ [100, "NUnit.tt"]
-    TBool ↦ [100, "NBool"]
-    TBTrue ↦ [100, "NBool.btrue"]
-    TBFalse ↦ [100, "NBool.bfalse"]
-    TNat ↦ [100, "NNat"]
-    TZero ↦ [100, "NNat.zero"]
+    TEmpty ↦ [100, "N1.Empty"]
+    TUnit ↦ [100, "N1.Unit"]
+    TTt ↦ [100, "N1.Unit.tt"]
+    TBool ↦ [100, "N1.Bool"]
+    TBTrue ↦ [100, "N1.Bool.btrue"]
+    TBFalse ↦ [100, "N1.Bool.bfalse"]
+    TNat ↦ [100, "Nat"]
+    TZero ↦ [100, "0"]
     TSucc(n) ↦ {
-      n_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, n, TNat, cnt, lenv), 100)
-      [45, "NNat.succ " + n_s]
+      count := 1
+      tail := n
+      while true {
+        match tail {
+          TSucc(k) ↦ {
+            count = count + 1
+            tail = k
+          }
+          _ ↦ { break }
+        }
+      }
+      match tail {
+        TZero ↦ [100, int_to_str(count)]
+        _ ↦ [45, "Nat.succ " + lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, n, TNat, cnt, lenv), 100)]
+      }
     }
     TCadProp(key) ↦ {
       info := map_get(cad_info, key)
@@ -1770,8 +1851,8 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
       dom_top := lt_wrap(dom_res, 0)
       dom_arg := lt_wrap(dom_res, 100)
       if x == "_" {
-        cod_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, cod, cnt, lenv), 0)
-        [45, "NSig " + dom_arg + " (fun (_ : " + dom_top + ") => " + cod_s + ")"]
+        cod_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, cod, cnt, lenv), 100)
+        [45, "N1.Pair " + dom_arg + " " + cod_s]
       } else {
         bn := lt_env_bind(lenv, x, cnt)
         fx := vec_get(bn, 0)
@@ -1780,7 +1861,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
         cod2 := t_subst(cod, x, TVar(fx), cnt)
         ctx2 := ctx_push(ctx, fx, dom)
         cod_s := lt_wrap(lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, cod2, cnt, lenv2), 0)
-        [45, "NSig " + dom_arg + " (fun (" + disp + " : " + dom_top + ") => " + cod_s + ")"]
+        [45, "N1.Sig " + dom_arg + " (fun (" + disp + " : " + dom_top + ") => " + cod_s + ")"]
       }
     }
     TDpair(a, b, sig_ty) ↦ {
@@ -1810,7 +1891,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
             exp_b = t_subst(cod, x, a, cnt)
           }
           b_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, exp_b, cnt, lenv), 100)
-          [45, "@NSig.mk " + dom_arg + " " + cod_lam_s + " " + a_s + " " + b_s]
+          [45, "@N1.Sig.mk " + dom_arg + " " + cod_lam_s + " " + a_s + " " + b_s]
         }
         _ ↦ {
           eprint("Lean theory export error: TDpair annotation not a Sig type")
@@ -1821,16 +1902,16 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
     }
     TFst(p) ↦ {
       p_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, p, cnt, lenv), 100)
-      [45, "NMLTT.fst " + p_s]
+      [45, "N1.fst " + p_s]
     }
     TSnd(p) ↦ {
       p_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, p, cnt, lenv), 100)
-      [45, "NMLTT.snd " + p_s]
+      [45, "N1.snd " + p_s]
     }
     TSum(a, b) ↦ {
       a_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, a, cnt, lenv), 100)
       b_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, b, cnt, lenv), 100)
-      [45, "NSum " + a_s + " " + b_s]
+      [45, "N1.Sum " + a_s + " " + b_s]
     }
     TInl(a, sum_ty) ↦ {
       sw := t_whnf(sum_ty, defs, cnt)
@@ -1839,7 +1920,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
           l_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv), 100)
           r_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv), 100)
           a_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, a, lty, cnt, lenv), 100)
-          [45, "@NSum.inl " + l_s + " " + r_s + " " + a_s]
+          [45, "@N1.Sum.inl " + l_s + " " + r_s + " " + a_s]
         }
         _ ↦ {
           eprint("Lean theory export error: TInl annotation not a Sum type")
@@ -1855,7 +1936,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
           l_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, lty, cnt, lenv), 100)
           r_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, rty, cnt, lenv), 100)
           b_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, b, rty, cnt, lenv), 100)
-          [45, "@NSum.inr " + l_s + " " + r_s + " " + b_s]
+          [45, "@N1.Sum.inr " + l_s + " " + r_s + " " + b_s]
         }
         _ ↦ {
           eprint("Lean theory export error: TInr annotation not a Sum type")
@@ -1879,7 +1960,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
           exp_r := TPi(rx, rty, TApp(motive, TInr(TVar(rx), sw)))
           lf_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, lfn, exp_l, cnt, lenv), 100)
           rf_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, rfn, exp_r, cnt, lenv), 100)
-          [45, "@NMLTT.sum_ind " + l_s + " " + r_s + " " + m_s + " " + s_s + " " + lf_s + " " + rf_s]
+          [45, "@N1.sum_ind " + l_s + " " + r_s + " " + m_s + " " + s_s + " " + lf_s + " " + rf_s]
         }
         _ ↦ {
           eprint("Lean theory export error: TSumInd scrutinee not a Sum type")
@@ -1892,12 +1973,12 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
       ty_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv), 100)
       l_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, l, ty, cnt, lenv), 100)
       r_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, r, ty, cnt, lenv), 100)
-      [45, "NEq " + ty_s + " " + l_s + " " + r_s]
+      [45, "N1.Eq " + ty_s + " " + l_s + " " + r_s]
     }
     TRefl(ty, x) ↦ {
       ty_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv), 100)
       x_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, x, ty, cnt, lenv), 100)
-      [45, "@NEq.refl " + ty_s + " " + x_s]
+      [45, "@N1.Eq.refl " + ty_s + " " + x_s]
     }
     TEqInd(ty, x_t, motive, base_t, y_t, pf_t) ↦ {
       ty_res := lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv)
@@ -1925,7 +2006,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
           eq_ty_y := TEq(ty, x_t, TVar(fy))
           match inner2 {
             TLamC(mp, mbody) ↦ {
-              eq_s := "NEq " + ty_arg + " " + x_s + " " + dy
+              eq_s := "N1.Eq " + ty_arg + " " + x_s + " " + dy
               if mp == "_" {
                 mb_s := lt_wrap(lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, mbody, cnt, lenv2), 0)
                 m_s = "(fun (" + dy + " : " + ty_top + ") (_ : " + eq_s + ") => " + mb_s + ")"
@@ -1952,25 +2033,25 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
       }
       exp_base := TApp(TApp(motive, x_t), TRefl(ty, x_t))
       b_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, base_t, exp_base, cnt, lenv), 100)
-      [45, "NMLTT.eq_ind " + ty_arg + " " + x_s + " " + m_s + " " + b_s + " " + y_s + " " + pf_s]
+      [45, "N1.eq_ind " + ty_arg + " " + x_s + " " + m_s + " " + b_s + " " + y_s + " " + pf_s]
     }
     TEmptyElim(ty, e) ↦ {
       ty_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, ty, cnt, lenv), 100)
       e_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, e, TEmpty, cnt, lenv), 100)
-      [45, "NMLTT.empty_elim " + ty_s + " " + e_s]
+      [45, "N1.empty_elim " + ty_s + " " + e_s]
     }
     TUnitInd(motive, scrut, base_t) ↦ {
       m_s := lt_wrap(lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, TUnit, cnt, lenv), 100)
       s_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, scrut, TUnit, cnt, lenv), 100)
       b_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, base_t, TApp(motive, TTt), cnt, lenv), 100)
-      [45, "NMLTT.unit_ind " + m_s + " " + s_s + " " + b_s]
+      [45, "N1.unit_ind " + m_s + " " + s_s + " " + b_s]
     }
     TBoolInd(motive, scrut, tc, fc) ↦ {
       m_s := lt_wrap(lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, TBool, cnt, lenv), 100)
       s_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, scrut, TBool, cnt, lenv), 100)
       t_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, tc, TApp(motive, TBTrue), cnt, lenv), 100)
       f_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, fc, TApp(motive, TBFalse), cnt, lenv), 100)
-      [45, "NMLTT.bool_ind " + m_s + " " + s_s + " " + t_s + " " + f_s]
+      [45, "N1.bool_ind " + m_s + " " + s_s + " " + t_s + " " + f_s]
     }
     TNatInd(motive, scrut, zc, sc) ↦ {
       m_s := lt_wrap(lt_emit_motive1(ctx, defs, cad_reg, cad_info, stage, motive, TNat, cnt, lenv), 100)
@@ -1979,7 +2060,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
       nk := mltt_fresh(cnt, "nk")
       exp_s := TPi(nk, TNat, TPi("_", TApp(motive, TVar(nk)), TApp(motive, TSucc(TVar(nk)))))
       sc_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, sc, exp_s, cnt, lenv), 100)
-      [45, "NMLTT.nat_ind " + m_s + " " + s_s + " " + z_s + " " + sc_s]
+      [45, "N1.nat_ind " + m_s + " " + s_s + " " + z_s + " " + sc_s]
     }
     TLet(x, val_t, body) ↦ {
       rv := t_infer(ctx, defs, cad_reg, stage, val_t, cnt)
@@ -1987,7 +2068,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
       val_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, val_t, cnt, lenv), 25)
       if x == "_" {
         body_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, body, cnt, lenv), 0)
-        [10, "let _ := " + val_s + "; " + body_s]
+        [10, "let _ := (" + val_s + "); " + body_s]
       } else {
         bn := lt_env_bind(lenv, x, cnt)
         fx := vec_get(bn, 0)
@@ -1997,7 +2078,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
         map_set(defs, fx, val_t)
         body2 := t_subst(body, x, TVar(fx), cnt)
         body_s := lt_wrap(lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, body2, cnt, lenv2), 0)
-        [10, "let " + disp + " := " + val_s + "; " + body_s]
+        [10, "let " + disp + " := (" + val_s + "); " + body_s]
       }
     }
     TLetAnn(x, ty_t, val_t, body) ↦ {
@@ -2005,7 +2086,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
       val_s := lt_wrap(lt_emit_check(ctx, defs, cad_reg, cad_info, stage, val_t, ty_t, cnt, lenv), 25)
       if x == "_" {
         body_s := lt_wrap(lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, body, cnt, lenv), 0)
-        [10, "let _ : " + ty_s + " := " + val_s + "; " + body_s]
+        [10, "let _ : (" + ty_s + ") := (" + val_s + "); " + body_s]
       } else {
         bn := lt_env_bind(lenv, x, cnt)
         fx := vec_get(bn, 0)
@@ -2015,7 +2096,7 @@ lt_emit_infer(ctx, defs, cad_reg, cad_info, stage, t, cnt, lenv) := {
         map_set(defs, fx, val_t)
         body2 := t_subst(body, x, TVar(fx), cnt)
         body_s := lt_wrap(lt_emit_infer(ctx2, defs, cad_reg, cad_info, stage, body2, cnt, lenv2), 0)
-        [10, "let " + disp + " : " + ty_s + " := " + val_s + "; " + body_s]
+        [10, "let " + disp + " : (" + ty_s + ") := (" + val_s + "); " + body_s]
       }
     }
     _ ↦ {
@@ -2084,10 +2165,15 @@ lt_report_unproved_conjecture(th_name, cname) := {
 }
 
 # `cad_hooks` is either `nil` (standalone theory mode: `space` claims link via
-# zero-axiom `NCadLink` `NUnit`/`NULift` witnesses) OR a map from `"Space.claim"`
+# zero-axiom `NCadLink` `N1.Unit`/`N1.ULift` witnesses) OR a map from `"Space.claim"`
 # to `[prop_expr, wit_expr, staged_expr, stage_num]` when fused with `07_lean_export.n`.
 export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedded) := {
-  output := lt_lean_noprelude_header_mode(spec_path, embedded)
+  output := vec_new()
+  if ¬embedded {
+    output = lt_lean_noprelude_header_mode(spec_path, false)
+  }
+  vec_push(output, "noncomputable section")
+  docs := lean_docs(out_spaces)
   # Pass 1: Collect positive `space` claim names/stages, reserved namespace names, AND referenced `cad_prop`/`cad_wit`/`reflect` keys.
   space_claims := map_new()
   # "Space.claim" -> stage_num
@@ -2187,13 +2273,13 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
         w_id := flat + "_wit"
         s_id := flat + "_staged"
         if s_st == 0 {
-          vec_push(link_lines, "def " + p_id + " : Type 0 := NUnit")
-          vec_push(link_lines, "def " + w_id + " : " + p_id + " := NUnit.tt")
+          vec_push(link_lines, "def " + p_id + " : Type 0 := N1.Unit")
+          vec_push(link_lines, "def " + w_id + " : " + p_id + " := N1.Unit.tt")
         } else {
-          vec_push(link_lines, "def " + p_id + " : Type " + int_to_str(s_st) + " := NULift.{0, " + int_to_str(s_st) + "} NUnit")
-          vec_push(link_lines, "def " + w_id + " : " + p_id + " := NULift.up NUnit.tt")
+          vec_push(link_lines, "def " + p_id + " : Type " + int_to_str(s_st) + " := N1.ULift.{0, " + int_to_str(s_st) + "} N1.Unit")
+          vec_push(link_lines, "def " + w_id + " : " + p_id + " := N1.ULift.up N1.Unit.tt")
         }
-        vec_push(link_lines, "def " + s_id + " : NStaged " + lt_nnat_lit(s_st) + " " + p_id + " := NStaged.mk " + w_id)
+        vec_push(link_lines, "def " + s_id + " : N1.Staged " + lt_nnat_lit(s_st) + " " + p_id + " := N1.Staged.mk " + w_id)
         map_set(cad_info, k, ["NCadLink." + p_id, "NCadLink." + w_id, "NCadLink." + s_id, s_st, "NCadLink." + p_id, ""])
       }
     }
@@ -2243,6 +2329,7 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
         th_lid := lt_lean_ident(th_name)
         vec_push(output, "/-! ## Theory `" + th_name + "` (Stage " + int_to_str(stage_num) + ") -/")
         vec_push(output, "")
+        lean_add_doc(output, docs, "module." + th_name)
         vec_push(output, "namespace " + th_lid)
         vec_push(output, "")
         ii := 0
@@ -2299,6 +2386,11 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                     ty_ml := vec_get(ty_fmt, 0)
                     ty_s := vec_get(ty_fmt, 1)
                     val_s := lt_wrap(lt_emit_check_block(lean_ctx, lean_defs, proved_registry, cad_info, stage_num, val_e, ty_e, mltt_cnt, lt_env_new(reserved_names), 2), 0)
+                    if map_has(published_defs, "$rec$" + th_name + "." + dname) {
+                      fields := map_get(published_defs, "$rec$" + th_name + "." + dname)
+                      vec_push(lines, "-- Record fields: " + lt_join_range(fields, 0, vec_len(fields), ", "))
+                    }
+                    lean_add_doc(lines, docs, th_name + "." + dname)
                     if ty_ml {
                       vec_push(lines, "def " + d_lid + up_sfx + " :")
                       vec_push(lines, ty_s + " :=")
@@ -2360,11 +2452,11 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                   ty_s := vec_get(ty_fmt, 1)
                   ty_inline_pair := vec_get(ty_fmt, 2)
                   ty_inline := vec_get(ty_inline_pair, 1)
-                  ty_arg := lt_wrap(ty_inline_pair, 100)
                   pf_s := lt_wrap(lt_emit_check_block(lean_ctx, lean_defs, proved_registry, cad_info, stage_num, pf_e, ty_e, mltt_cnt, lt_env_new(reserved_names), 2), 0)
                   qname := th_name + "." + tname
                   q_lean := th_lid + "." + t_lid
                   vec_push(lines, "-- [PROVED | CertMLTT | U(" + ulvl_to_str(ulvl) + ")] " + tname)
+                  lean_add_doc(lines, docs, qname)
                   if ty_ml {
                     vec_push(lines, "def " + t_lid + up_sfx + " :")
                     vec_push(lines, ty_s + " :=")
@@ -2373,12 +2465,11 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                   }
                   vec_push(lines, "  " + pf_s)
                   vec_push(lines, "")
-                  vec_push(lines, "def " + t_lid + "_staged" + up_sfx + " : NStaged " + lt_nnat_lit(stage_num) + " " + ty_arg + " :=")
-                  vec_push(lines, "  NStaged.mk " + t_lid + up_sfx)
+                  vec_push(lines, "def " + t_lid + "_staged" + up_sfx + " := N1.atStage " + lt_nnat_lit(stage_num) + " " + t_lid + up_sfx)
                   vec_push(lines, "")
-                  # Register real `NPropWitness` bridge in `Type 0` in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
-                  prop_expr := "NPropWitness.{_, 0} " + ty_arg + " " + q_lean
-                  wit_expr := "@NPropWitness.witness.{_, 0} " + ty_arg + " " + q_lean
+                  # Register real `N1.PropWitness` bridge in `Type 0` in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
+                  prop_expr := "N1.PropWitness.{_, 0} " + q_lean
+                  wit_expr := "@N1.PropWitness.witness.{_, 0} _ " + q_lean
                   persist_map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, ty_inline, up_sfx])
                   if vec_len(uparams) > 0 {
                     persist_map_set(published_defs, "$poly$" + qname, [uparams, ty_q, pf_q])
@@ -2465,11 +2556,11 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
                     src_ty_arg = "(" + src_ty_s + ")"
                   }
                   vec_push(lines, "-- [PROVED | CertReflected] " + rname + " from " + key + " (Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + ")")
-                  vec_push(lines, "def " + r_lid + "_staged" + up_sfx + " : NStaged " + lt_nnat_lit(stage_num) + " " + src_ty_arg + " :=")
-                  vec_push(lines, "  NStaged.reflect " + lt_pf + " " + src_staged + up_sfx)
+                  vec_push(lines, "def " + r_lid + "_staged" + up_sfx + " : N1.Staged " + lt_nnat_lit(stage_num) + " " + src_ty_arg + " :=")
+                  vec_push(lines, "  N1.Staged.reflect " + lt_pf + " " + src_staged + up_sfx)
                   vec_push(lines, "")
                   vec_push(lines, "def " + r_lid + up_sfx + " : " + src_ty_s + " :=")
-                  vec_push(lines, "  NStaged.proof " + r_lid + "_staged" + up_sfx)
+                  vec_push(lines, "  N1.Staged.proof " + r_lid + "_staged" + up_sfx)
                   vec_push(lines, "")
                   prop_expr := vec_get(sinfo, 0)
                   wit_expr := vec_get(sinfo, 1)

@@ -84,10 +84,75 @@ p_match_word(st, val) := {
 }
 
 # --- Top-Level Program Parser ---
-parse_program_all(toks) := {
+# Index consecutive whole-line comments by the line of their declaration.
+source_doc_lines(src) := {
+  docs := map_new()
+  start := 0
+  line := 1
+  pending := ""
+  size := str_len(src)
+  while start < size {
+    stop := start
+    while stop < size ∧ str_byte_at(src, stop) ≠ 10 {
+      stop = stop + 1
+    }
+    pos := start
+    while pos < stop ∧ (str_byte_at(src, pos) == 32 ∨ str_byte_at(src, pos) == 9) {
+      pos = pos + 1
+    }
+    if pos < stop ∧ str_byte_at(src, pos) == 35 {
+      last := stop
+      if last > pos ∧ str_byte_at(src, last − 1) == 13 {
+        last = last − 1
+      }
+      if pending ≠ "" {
+        pending = pending + "\n"
+      }
+      pending = pending + "--" + str_slice(src, pos + 1, last)
+    } else if pending ≠ "" {
+      if pos < stop {
+        map_set(docs, int_to_str(line), pending)
+      }
+      pending = ""
+    }
+    start = stop + 1
+    line = line + 1
+  }
+  docs
+}
+
+# Only the first token on a physical line can follow a documentation block.
+p_decl_line(st) := {
+  if is_nil(vec_get(st, 8)) {
+    0
+  } else {
+    line := p_cur(st) ▷ tok_line
+    pos := vec_get(st, 1)
+    if pos > 0 ∧ tok_line(vec_get(vec_get(st, 0), pos − 1)) == line then 0 else line
+  }
+}
+
+p_decl_doc(st, line, key) := {
+  docs := vec_get(st, 8)
+  if ¬is_nil(docs) {
+    line_key := int_to_str(line)
+    body := map_get(docs, line_key)
+    if ¬is_nil(body) ∨ str_starts_with(key, "def.") {
+      vec_push(vec_get(st, 9), TopDoc(key, body))
+    }
+  }
+  nil
+}
+
+parse_program_all(toks) := parse_program_documented(toks, nil)
+
+parse_program_documented(toks, docs) := {
   st := p_new(toks)
   items := vec_new()
+  vec_push(st, docs)
+  vec_push(st, items)
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
+    line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
       vec_push(items, parse_enum_def(st))
     } else if p_is(st, "KW", "fn") ∨ (p_is(st, "IDENT", "") ∧ (p_peek(st, 1) ▷ tok_kind) == "OP" ∧ (p_peek(st, 1) ▷ tok_val) == "(") {
@@ -98,6 +163,7 @@ parse_program_all(toks) := {
       vec_push(items, TopUse(path_s))
     } else if p_match_word(st, "def") {
       dname := p_eat_word(st)
+      p_decl_doc(st, line, "def." + dname)
       dparams := vec_new()
       if p_match(st, "OP", "(") {
         if ¬p_match(st, "OP", ")") {
@@ -804,6 +870,7 @@ parse_primary_expr(st) := {
 # ============================================================================
 
 parse_space_def(st, program) := {
+  line := p_decl_line(st)
   is_cat := false
   if p_match_word(st, "category") {
     is_cat = true
@@ -811,6 +878,7 @@ parse_space_def(st, program) := {
     p_eat(st, "KW", "space")
   }
   name := p_eat_word(st)
+  p_decl_doc(st, line, "module." + name)
   stage_num := 0
   if is_cat {
     stage_num = 5
@@ -830,6 +898,7 @@ parse_space_def(st, program) := {
   p_eat(st, "OP", "{")
   items := vec_new()
   while ¬p_match(st, "OP", "}") {
+    line = p_decl_line(st)
     if is_cat ∧ p_function_head(st) {
       vec_push(program, parse_fn_def(st))
     } else if is_cat ∧ p_is(st, "KW", "enum") {
@@ -886,6 +955,7 @@ parse_space_def(st, program) := {
       kw := p_eat_word(st)
       exp_fail := (kw ≠ "claim")
       cname := p_eat_word(st)
+      p_decl_doc(st, line, name + "." + cname)
       p_eat(st, "OP", ":")
       lhs := parse_mexpr(st)
       if p_match(st, "OP", "==") {
@@ -1187,6 +1257,7 @@ concat_vecs(a, b) := {
 
 parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
   while ¬p_match(st, "OP", "}") {
+    line := p_decl_line(st)
     if p_match_word(st, "context") {
       pg := parse_fn_param_groups(st)
       p_eat(st, "OP", "{")
@@ -1195,6 +1266,7 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
       parse_theory_items(st, name, items, ni, ne)
     } else if p_match_word(st, "record") {
       rname := p_eat_word(st)
+      p_decl_doc(st, line, name + "." + rname)
       up := parse_uparams(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
@@ -1238,6 +1310,7 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
       vec_push(items, ThDef(rname, up, full_ty, full_val))
     } else if p_match_word(st, "let") ∨ p_match_word(st, "def") {
       dname := p_eat_word(st)
+      p_decl_doc(st, line, name + "." + dname)
       up := parse_uparams(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
@@ -1292,6 +1365,7 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
         p_adv(st)
       }
       tname := p_eat_word(st)
+      p_decl_doc(st, line, name + "." + tname)
       up := parse_uparams(st)
       pg := parse_fn_param_groups(st)
       all_impl := concat_vecs(ctx_impl, vec_get(pg, 0))
@@ -1392,8 +1466,10 @@ parse_theory_items(st, name, items, ctx_impl, ctx_expl) := {
 }
 
 parse_theory_def(st) := {
+  line := p_decl_line(st)
   p_eat_word(st)
   name := p_eat_word(st)
+  p_decl_doc(st, line, "module." + name)
   stage_num := 0
   if p_match(st, "OP", "(") {
     if p_match_word(st, "stage") {
