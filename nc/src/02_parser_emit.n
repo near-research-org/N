@@ -155,18 +155,19 @@ parse_program_all(toks) := parse_program_documented(toks, nil)
 
 parse_program_documented(toks, docs) := {
   st := p_new(toks)
-  items := parse_program_unit(st, docs, "")
+  items := parse_program_unit(st, docs, "", false)
   check_universe(st)
   items
 }
 
 # A compilation unit shares its call graph across all input files. Each file
 # retains its own token cursor, source positions and morphism diagnostic path.
-parse_program_unit(st, docs, strict_path) := {
+parse_program_unit(st, docs, strict_path, no_if) := {
   items := vec_new()
   vec_push(st, docs)
   vec_push(st, items)
   vec_push(st, strict_path)
+  vec_push(st, no_if)
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
     line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
@@ -615,9 +616,12 @@ pure_morphism_failure(path, line, form) := {
   exit_code(1)
 }
 
+no_if_guard(st, line, form) :=
+  if vec_get(st, 11) then pure_morphism_failure(vec_get(st, 10), line, form) else 0
+
 parse_stmt(st) := {
   line := p_cur(st) ▷ tok_line
-  stmt := parse_statement_node(st)
+  stmt := parse_statement_node(st, line)
   path := vec_get(st, 10)
   if path ≠ "" then match stmt {
     StWhile(_, _) ↦ pure_morphism_failure(path, line, "while (StWhile)")
@@ -627,7 +631,7 @@ parse_stmt(st) := {
   stmt
 }
 
-parse_statement_node(st) := {
+parse_statement_node(st, line) := {
   if p_match(st, "KW", "let") {
     name := tok_val(p_eat(st, "IDENT", ""))
     p_eat(st, "OP", "=")
@@ -636,6 +640,7 @@ parse_statement_node(st) := {
     StLet(name, e)
   } else if p_match(st, "KW", "return") {
     if p_match(st, "OP", ";") {
+      no_if_guard(st, line, "empty result (ExNil)")
       StRet(ExNil)
     } else {
       e := parse_expr(st)
@@ -687,14 +692,16 @@ parse_statement_node(st) := {
 }
 
 parse_if_stmt(st) := {
-  p_eat(st, "KW", "if")
+  line := tok_line(p_eat(st, "KW", "if"))
   cond := parse_expr(st)
   if p_match_word(st, "then") {
+    no_if_guard(st, line, "conditional expression (ExSelect)")
     yes := parse_expr(st)
     p_eat(st, "KW", "else")
     expr := ExSelect(cond, yes, parse_expr(st))
     if p_end_stmt(st) then StExpr(expr) else StTail(expr)
   } else {
+    no_if_guard(st, line, "conditional statement (StIf)")
     then_b := parse_block(st)
     else_b := nil
     if p_match(st, "KW", "else") {
@@ -709,13 +716,21 @@ parse_if_stmt(st) := {
   }
 }
 
+parse_arm_pattern(st) :=
+  if p_is(st, "KW", "true") ∨ p_is(st, "KW", "false") ∨ p_is(st, "INT", "") then p_adv(st) ▷ tok_val
+  else if p_match(st, "OP", "-") then "-" + tok_val(p_eat(st, "INT", ""))
+  else p_eat(st, "IDENT", "") ▷ tok_val
+
+bool_pattern(pat) @ U₀ := pat == "true" ∨ pat == "false"
+scalar_pattern(pat) := bool_pattern(pat) ∨ is_digit_b(str_byte_at(pat, 0)) ∨ str_byte_at(pat, 0) == 45
+
 parse_arms(st, expression) := {
   p_eat(st, "OP", "{")
   arms := vec_new()
   while ¬p_match(st, "OP", "}") {
-    pat := tok_val(p_eat(st, "IDENT", ""))
+    pat := parse_arm_pattern(st)
     binders := vec_new()
-    if pat ≠ "_" ∧ p_match(st, "OP", "(") {
+    if pat ≠ "_" ∧ ¬scalar_pattern(pat) ∧ p_match(st, "OP", "(") {
       if ¬p_match(st, "OP", ")") {
         vec_push(binders, tok_val(p_eat(st, "IDENT", "")))
         while p_match(st, "OP", ",") {
@@ -837,6 +852,7 @@ parse_primary_expr(st) := {
   k := tok_kind(t)
   v := tok_val(t)
   if p_match(st, "KW", "if") {
+    no_if_guard(st, tok_line(t), "conditional expression (ExSelect)")
     c := parse_expr(st)
     p_eat(st, "IDENT", "then")
     yes := parse_expr(st)
@@ -861,6 +877,7 @@ parse_primary_expr(st) := {
     p_adv(st)
     ExBool(false)
   } else if k == "KW" ∧ v == "nil" {
+    no_if_guard(st, tok_line(t), "nil (ExNil)")
     p_adv(st)
     ExNil
   } else if p_match(st, "OP", "(") {
@@ -2381,6 +2398,16 @@ c_expr_fields(e, ctors, fields) := {
   }
 }
 
+c_int_literal(digits) := {
+  value := str_to_int(digits) ▷ int_to_str
+  if value == "-9223372036854775808" then "INT64_MIN" else value + "LL"
+}
+
+c_pattern_test(ctors, pat, slot) :=
+  if bool_pattern(pat) then "(" + slot + ".tag == NTAG_BOOL && " + slot + ".u.i == " + pat + ")"
+  else if scalar_pattern(pat) then "(" + slot + ".tag == NTAG_INT && " + slot + ".u.i == " + c_int_literal(pat) + ")"
+  else "n_adt_ctor(" + slot + ") == " + int_to_str(vec_get(map_get(ctors, pat), 0))
+
 c_expr_fields_scan(ctors, fields, arms, slot, code, i) := {
   if i < vec_len(arms) {
     match vec_get(arms, i) {
@@ -2400,9 +2427,8 @@ c_expr_fields_scan(ctors, fields, arms, slot, code, i) := {
             if pat == "_" {
               code + val + ")"
             } else {
-              code = code + "n_adt_ctor(" + slot + ") == " + int_to_str(vec_get(map_get(ctors, pat), 0)) + " ? " + val + " : "
-              i = i + 1
-              c_expr_fields_scan(ctors, fields, arms, slot, code, i)
+              prefix := code + c_pattern_test(ctors, pat, slot) + " ? " + val + " : "
+              c_expr_fields_scan(ctors, fields, arms, slot, prefix, i + 1)
             }
           }
           _ ↦ {
@@ -2542,7 +2568,6 @@ emit_c_stmt(st, lines, ind, ctors, mctr_box) := {
       ms := int_to_str(mid)
       vec_push(lines, ind + "{")
       vec_push(lines, ind + "    NVal _m" + ms + " = " + emit_c_expr(scrut, ctors) + ";")
-      vec_push(lines, ind + "    int32_t _t" + ms + " = n_adt_ctor(_m" + ms + ");")
       a := 0
       while a < vec_len(arms) {
         arm := vec_get(arms, a)
@@ -2555,9 +2580,7 @@ emit_c_stmt(st, lines, ind, ctors, mctr_box) := {
             if pat == "_" {
               if kw == "if" then vec_push(lines, ind + "    if (1) {") else vec_push(lines, ind + "    else {")
             } else {
-              info := map_get(ctors, pat)
-              cid := vec_get(info, 0)
-              vec_push(lines, ind + "    " + kw + " (_t" + ms + " == " + int_to_str(cid) + ") {")
+              vec_push(lines, ind + "    " + kw + " (" + c_pattern_test(ctors, pat, "_m" + ms) + ") {")
               b := 0
               while b < vec_len(binders) {
                 bname := vec_get(binders, b)

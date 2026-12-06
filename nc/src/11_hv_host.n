@@ -10,151 +10,299 @@ hv_heap_start() @ U₀ := hv_ram_ipa() + 81920
 hv_heap_end() @ U₀ := hv_stack_top() − 8388608
 hv_page() @ U₀ := 16384
 hv_page_up(size) @ U₀ := ((size + hv_page() − 1) ÷ hv_page()) · hv_page()
+enum HvResult { HvOk(value), HvErr(fault) }
+enum HvOutcome { HvGuestExit(code), HvHostFault, HvUsage }
+enum HvStep { HvContinue(cursor), HvHalt(outcome) }
+enum HvPtr { HvMapped(address), HvUnmapped }
+enum HvReply { HvWord(value), HvBadFd, HvNoMemory, HvBadAddress, HvNoSys, HvSysError(errno) }
 
 hv_error(message) := {
   eprint("nc-hv: " + message)
-  70
+  HvHostFault
 }
 
-hv_check(status, operation) :=
-  if status == 0 then true else hv_error(operation + " failed (" + int_to_str(status) + ")") == 0
+hv_framework(status, operation) := match status == 0 {
+  true ↦ HvOk(status)
+  false ↦ HvErr(hv_error(operation + " failed (" + int_to_str(status) + ")"))
+}
 
-hv_map_host(size) := __svc(197, 0, size, 3, 4098, −1, 0)
+hv_os_result(value, message) := match value < 0 {
+  true ↦ HvErr(hv_error(message))
+  false ↦ HvOk(value)
+}
+
+hv_map_host(size, message) := __svc(197, 0, size, 3, 4098, −1, 0) ▷ hv_os_result(message)
 hv_unmap_host(addr, size) := __svc(73, addr, size, 0, 0, 0, 0)
-hv_read_reg(cpu, reg, slot) := __hv_vcpu_get_reg(cpu, reg, slot) ▷ hv_check("hv_vcpu_get_reg")
+hv_close(fd) := __svc(6, fd, 0, 0, 0, 0, 0)
 
 hv_guest_ptr(addr, len, ipa, host, size) @ U₀ :=
-  if u64_le(ipa, addr) ∧ u64_le(addr − ipa, size) ∧ u64_le(len, size − (addr − ipa))
-  then host + (addr − ipa) else 0
+  match u64_le(ipa, addr) ∧ u64_le(addr − ipa, size) ∧ u64_le(len, size − (addr − ipa)) {
+    true ↦ HvMapped(host + (addr − ipa))
+    false ↦ HvUnmapped
+  }
 
-hv_write(fd, addr, len, text, text_size, ram) := {
-  image_ptr := hv_guest_ptr(addr, len, hv_image_ipa(), text, text_size)
-  ptr := if image_ptr == 0 then hv_guest_ptr(addr, len, hv_ram_ipa(), ram, hv_ram_size()) else image_ptr
-  if fd ≠ 1 ∧ fd ≠ 2 then −9
-  else if len == 0 then 0
-  else if ptr == 0 then −14
-  else __svc(4, fd, ptr, len, 0, 0, 0)
+hv_translate(addr, len, text, size, ram) @ U₀ := match hv_guest_ptr(addr, len, hv_image_ipa(), text, size) {
+  HvMapped(ptr) ↦ HvMapped(ptr)
+  HvUnmapped ↦ hv_guest_ptr(addr, len, hv_ram_ipa(), ram, hv_ram_size())
 }
 
-# A guest result travels to X0. A framework fault stops the host with status
-# 70. Resume values are guest heap addresses, disjoint from all exit statuses.
-hv_resume(cpu, result, cursor) :=
-  if __hv_vcpu_set_reg(cpu, 0, result) ▷ hv_check("hv_vcpu_set_reg(X0)") then cursor else 70
-
-hv_allocate(cpu, size, cursor) :=
-  if size == 0 ∨ ¬u64_le(size, hv_heap_end() − cursor) then hv_resume(cpu, −12, cursor)
-  else hv_resume(cpu, cursor, cursor + hv_page_up(size))
-
-hv_hvc(cpu, slots, text, text_size, ram, cursor) := {
-  op := __ld64(slots)
-  if op == 1 then
-    if hv_read_reg(cpu, 0, slots) then u64_band(__ld64(slots), 255) else 70
-  else if op == 4 then
-    if hv_read_reg(cpu, 0, slots) ∧ hv_read_reg(cpu, 1, slots + 8) ∧ hv_read_reg(cpu, 2, slots + 16)
-    then hv_resume(cpu, hv_write(__ld64(slots), __ld64(slots + 8), __ld64(slots + 16), text, text_size, ram), cursor)
-    else 70
-  else if op == 197 then
-    if hv_read_reg(cpu, 1, slots) then hv_allocate(cpu, __ld64(slots), cursor) else 70
-  else hv_resume(cpu, −78, cursor)
+hv_write(fd, addr, len, text, size, ram) := match fd == 1 ∨ fd == 2 {
+  false ↦ HvBadFd
+  true ↦ match len == 0 {
+    true ↦ HvWord(0)
+    false ↦ match hv_translate(addr, len, text, size, ram) {
+      HvUnmapped ↦ HvBadAddress
+      HvMapped(ptr) ↦ hv_write_result(__svc(4, fd, ptr, len, 0, 0, 0))
+    }
+  }
 }
 
-hv_exception(cpu, event, slots, text, text_size, ram, cursor) := {
+hv_write_result(count) @ U₀ := match count < 0 {
+  true ↦ HvSysError(−count)
+  false ↦ HvWord(count)
+}
+
+# X0 is the guest ABI boundary. Keep each fault distinct until this write.
+hv_x0(reply) @ U₀ := match reply {
+  HvWord(value) ↦ value
+  HvBadFd ↦ −9
+  HvNoMemory ↦ −12
+  HvBadAddress ↦ −14
+  HvNoSys ↦ −78
+  HvSysError(errno) ↦ −errno
+}
+
+hv_resume(cpu, reply, cursor) :=
+  match __hv_vcpu_set_reg(cpu, 0, hv_x0(reply)) ▷ hv_framework("hv_vcpu_set_reg(X0)") {
+    HvOk(_) ↦ HvContinue(cursor)
+    HvErr(fault) ↦ HvHalt(fault)
+  }
+
+hv_allocate(cpu, size, cursor) := match size ≠ 0 ∧ u64_le(size, hv_heap_end() − cursor) {
+  true ↦ hv_resume(cpu, HvWord(cursor), cursor + hv_page_up(size))
+  false ↦ hv_resume(cpu, HvNoMemory, cursor)
+}
+
+hv_read_reg(cpu, reg, slot) :=
+  match __hv_vcpu_get_reg(cpu, reg, slot) ▷ hv_framework("hv_vcpu_get_reg") {
+    HvOk(_) ↦ HvOk(__ld64(slot))
+    HvErr(fault) ↦ HvErr(fault)
+  }
+
+hv_write_regs(cpu, slot, text, size, ram, cursor) :=
+  match hv_read_reg(cpu, 0, slot) {
+    HvErr(fault) ↦ HvHalt(fault)
+    HvOk(fd) ↦ match hv_read_reg(cpu, 1, slot) {
+      HvErr(fault) ↦ HvHalt(fault)
+      HvOk(addr) ↦ match hv_read_reg(cpu, 2, slot) {
+        HvErr(fault) ↦ HvHalt(fault)
+        HvOk(len) ↦ hv_resume(cpu, hv_write(fd, addr, len, text, size, ram), cursor)
+      }
+    }
+  }
+
+hv_hvc(cpu, slot, text, size, ram, cursor, op) := match op == 1 {
+  true ↦ match hv_read_reg(cpu, 0, slot) {
+    HvOk(code) ↦ HvHalt(HvGuestExit(u64_band(code, 255)))
+    HvErr(fault) ↦ HvHalt(fault)
+  }
+  false ↦ match op == 4 {
+    true ↦ hv_write_regs(cpu, slot, text, size, ram, cursor)
+    false ↦ match op == 197 {
+      true ↦ match hv_read_reg(cpu, 1, slot) {
+        HvOk(bytes) ↦ hv_allocate(cpu, bytes, cursor)
+        HvErr(fault) ↦ HvHalt(fault)
+      }
+      false ↦ hv_resume(cpu, HvNoSys, cursor)
+    }
+  }
+}
+
+hv_exception(cpu, event, slot, text, size, ram, cursor) := {
   syndrome := __ld64(event + 8)
   kind := u64_band(u64_shr(syndrome, 26), 63)
   immediate := u64_band(syndrome, 65535)
-  if kind == 22 ∧ immediate == 0 then
-    if hv_read_reg(cpu, 16, slots) then hv_hvc(cpu, slots, text, text_size, ram, cursor) else 70
-  else if kind == 22 then hv_error("unsupported HVC immediate " + int_to_str(immediate))
-  else if kind == 23 then hv_error("unsupported SMC")
-  else if kind == 36 ∨ kind == 37 then
-    hv_error("guest data abort or unmapped MMIO at IPA " + (__ld64(event + 24) ▷ int_to_str))
-  else hv_error("guest exception class " + int_to_str(kind) + " (ESR " + int_to_str(syndrome) + ")")
+  match kind == 22 {
+    true ↦ match immediate == 0 {
+      false ↦ HvHalt(hv_error("unsupported HVC immediate " + int_to_str(immediate)))
+      true ↦ match hv_read_reg(cpu, 16, slot) {
+        HvOk(op) ↦ hv_hvc(cpu, slot, text, size, ram, cursor, op)
+        HvErr(fault) ↦ HvHalt(fault)
+      }
+    }
+    false ↦ match kind == 23 {
+      true ↦ HvHalt(hv_error("unsupported SMC"))
+      false ↦ match kind == 36 ∨ kind == 37 {
+        true ↦ HvHalt(hv_error("guest data abort or unmapped MMIO at IPA " + int_to_str(__ld64(event + 24))))
+        false ↦ HvHalt(hv_error("guest exception class " + int_to_str(kind) + " (ESR " + int_to_str(syndrome) + ")"))
+      }
+    }
+  }
 }
 
-hv_dispatch(cpu, event, slots, text, text_size, ram, cursor) := {
+hv_dispatch(cpu, event, slot, text, size, ram, cursor) := {
   reason := u64_band(__ld64(event), 4294967295)
-  if reason == 1 then hv_exception(cpu, event, slots, text, text_size, ram, cursor)
-  else hv_error("unexpected vCPU exit reason " + int_to_str(reason))
+  match reason == 1 {
+    true ↦ hv_exception(cpu, event, slot, text, size, ram, cursor)
+    false ↦ HvHalt(hv_error("unexpected vCPU exit reason " + int_to_str(reason)))
+  }
 }
 
-hv_run(cpu, event, slots, text, text_size, ram, cursor) := {
-  next := if __hv_vcpu_run(cpu) ▷ hv_check("hv_vcpu_run")
-    then hv_dispatch(cpu, event, slots, text, text_size, ram, cursor) else 70
-  if next < hv_heap_start() then next else hv_run(cpu, event, slots, text, text_size, ram, next)
+hv_run(cpu, event, slot, text, size, ram, cursor) := {
+  # Retire the transient witnesses before the next vCPU entry.
+  rt_begin_temp_allocations()
+  step := match __hv_vcpu_run(cpu) ▷ hv_framework("hv_vcpu_run") {
+    HvOk(_) ↦ hv_dispatch(cpu, event, slot, text, size, ram, cursor)
+    HvErr(fault) ↦ HvHalt(fault)
+  }
+  match step {
+    HvContinue(next) ↦ {
+      rt_end_temp_allocations()
+      hv_run(cpu, event, slot, text, size, ram, next)
+    }
+    HvHalt(outcome) ↦ {
+      result := rt_persist(outcome)
+      rt_end_temp_allocations()
+      result
+    }
+  }
 }
 
-hv_boot(cpu) := {
-  # SCTLR_EL1 reset RES1 bits with MMU and caches off, CPACR_EL1.FPEN=3.
-  # CPSR=0x3c5 selects EL1h and masks DAIF. PC=31 and CPSR=34 in hv_reg_t.
-  (__hv_vcpu_set_sys_reg(cpu, 49280, 818939904) ▷ hv_check("SCTLR_EL1")) ∧
-  (__hv_vcpu_set_sys_reg(cpu, 49282, 3145728) ▷ hv_check("CPACR_EL1")) ∧
-  (__hv_vcpu_set_sys_reg(cpu, 57864, hv_stack_top()) ▷ hv_check("SP_EL1")) ∧
-  (__hv_vcpu_set_reg(cpu, 34, 965) ▷ hv_check("CPSR")) ∧
-  (__hv_vcpu_set_reg(cpu, 31, hv_image_ipa()) ▷ hv_check("PC")) ∧
-  (__hv_vcpu_set_reg(cpu, 0, hv_ram_ipa()) ▷ hv_check("X0"))
+enum HvRegister { HvSysReg(id, value, name), HvReg(id, value, name) }
+hv_install(cpu, setting) := match setting {
+  HvSysReg(id, value, name) ↦ __hv_vcpu_set_sys_reg(cpu, id, value) ▷ hv_framework(name)
+  HvReg(id, value, name) ↦ __hv_vcpu_set_reg(cpu, id, value) ▷ hv_framework(name)
+}
+
+hv_boot(cpu, settings, i) := match i == vec_len(settings) {
+  true ↦ HvOk(cpu)
+  false ↦ match hv_install(cpu, vec_get(settings, i)) {
+    HvOk(_) ↦ hv_boot(cpu, settings, i + 1)
+    HvErr(fault) ↦ HvErr(fault)
+  }
 }
 
 hv_cpu_status(cpu, event, text, size, ram) := {
-  status := if hv_boot(cpu) then hv_run(cpu, event, __alloc(24), text, size, ram, hv_heap_start()) else 70
-  if __hv_vcpu_destroy(cpu) ▷ hv_check("hv_vcpu_destroy") then status else 70
+  # MMU and caches off, FP enabled, DAIF masked in EL1h.
+  settings := [HvSysReg(49280, 818939904, "SCTLR_EL1"), HvSysReg(49282, 3145728, "CPACR_EL1"),
+    HvSysReg(57864, hv_stack_top(), "SP_EL1"), HvReg(34, 965, "CPSR"),
+    HvReg(31, hv_image_ipa(), "PC"), HvReg(0, hv_ram_ipa(), "X0")]
+  outcome := match hv_boot(cpu, settings, 0) {
+    HvOk(_) ↦ hv_run(cpu, event, __alloc(8), text, size, ram, hv_heap_start())
+    HvErr(fault) ↦ fault
+  }
+  match __hv_vcpu_destroy(cpu) ▷ hv_framework("hv_vcpu_destroy") {
+    HvOk(_) ↦ outcome
+    HvErr(fault) ↦ fault
+  }
 }
 
 hv_with_cpu(text, size, ram) := {
   slots := __alloc(16)
-  if __hv_vcpu_create(slots, slots + 8, 0) ▷ hv_check("hv_vcpu_create")
-    then hv_cpu_status(__ld64(slots), __ld64(slots + 8), text, size, ram) else 70
+  match __hv_vcpu_create(slots, slots + 8, 0) ▷ hv_framework("hv_vcpu_create") {
+    HvOk(_) ↦ hv_cpu_status(__ld64(slots), __ld64(slots + 8), text, size, ram)
+    HvErr(fault) ↦ fault
+  }
 }
 
-hv_map_vm(text, size, ram) := {
-  mapped := (__hv_vm_map(text, hv_image_ipa(), size, 5) ▷ hv_check("hv_vm_map(text)")) ∧
-    (__hv_vm_map(ram, hv_ram_ipa(), hv_ram_size(), 3) ▷ hv_check("hv_vm_map(RAM)"))
-  status := if mapped then hv_with_cpu(text, size, ram) else 70
-  if __hv_vm_destroy() ▷ hv_check("hv_vm_destroy") then status else 70
+hv_map_vm(text, size, ram) :=
+  match __hv_vm_map(text, hv_image_ipa(), size, 5) ▷ hv_framework("hv_vm_map(text)") {
+    HvErr(fault) ↦ fault
+    HvOk(_) ↦ match __hv_vm_map(ram, hv_ram_ipa(), hv_ram_size(), 3) ▷ hv_framework("hv_vm_map(RAM)") {
+      HvErr(fault) ↦ fault
+      HvOk(_) ↦ hv_with_cpu(text, size, ram)
+    }
+  }
+
+hv_with_vm(text, size, ram) := {
+  match __hv_vm_create(0) ▷ hv_framework("hv_vm_create") {
+    HvErr(fault) ↦ fault
+    HvOk(_) ↦ {
+      outcome := hv_map_vm(text, size, ram)
+      match __hv_vm_destroy() ▷ hv_framework("hv_vm_destroy") {
+        HvOk(_) ↦ outcome
+        HvErr(fault) ↦ fault
+      }
+    }
+  }
 }
 
-hv_with_vm(text, size, ram) :=
-  if __hv_vm_create(0) ▷ hv_check("hv_vm_create") then hv_map_vm(text, size, ram) else 70
+# Darwin read(2) reports an interrupted system call as negative EINTR.
+hv_eintr() @ U₀ := −4
 
-hv_read_image(fd, text, size, limit) := {
-  count := if size == limit then 0 else __svc(3, fd, text + size, limit − size, 0, 0, 0)
-  if count == 0 then size
-  else if count == −4 then hv_read_image(fd, text, size, limit)
-  else if count < 0 then count
-  else hv_read_image(fd, text, size + count, limit)
-}
-
-hv_load(fd, path, capacity) := {
-  text := hv_map_host(capacity)
-  size := if text < 0 then −1 else hv_read_image(fd, text, 0, hv_image_limit() + 1)
-  __svc(6, fd, 0, 0, 0, 0, 0)
-  status := if text < 0 then hv_error("cannot allocate guest image backing")
-    else if size < 0 then hv_error("cannot read " + path)
-    else if size < 4 ∨ size > hv_image_limit() ∨ size % 4 ≠ 0 then
-      hv_error("expected a word-aligned raw ARM64 image of 4 bytes to 8 MiB")
-    else hv_start(text, hv_page_up(size))
-  if text ≥ 0 then hv_unmap_host(text, capacity) else 0
-  status
+hv_read_image(fd, text, size, limit, path) := {
+  match size == limit {
+    true ↦ HvOk(size)
+    false ↦ {
+      count := __svc(3, fd, text + size, limit − size, 0, 0, 0)
+      match count == 0 {
+        true ↦ HvOk(size)
+        false ↦ match count == hv_eintr() {
+          true ↦ hv_read_image(fd, text, size, limit, path)
+          false ↦ match count < 0 {
+            true ↦ HvErr(hv_error("cannot read " + path))
+            false ↦ hv_read_image(fd, text, size + count, limit, path)
+          }
+        }
+      }
+    }
+  }
 }
 
 hv_start(text, size) := {
-  ram := hv_map_host(hv_ram_size())
-  status := if ram < 0 then hv_error("cannot allocate guest RAM backing") else hv_with_vm(text, size, ram)
-  if ram ≥ 0 then hv_unmap_host(ram, hv_ram_size()) else 0
-  status
+  match hv_map_host(hv_ram_size(), "cannot allocate guest RAM backing") {
+    HvErr(fault) ↦ fault
+    HvOk(ram) ↦ {
+      outcome := hv_with_vm(text, size, ram)
+      hv_unmap_host(ram, hv_ram_size())
+      outcome
+    }
+  }
 }
 
-hv_run_image(path) := {
-  fd := __svc(5, __raw(path) + 16, 0, 0, 0, 0, 0)
-  if fd < 0 then hv_error("cannot open " + path) else hv_load(fd, path, hv_image_limit() + hv_page())
+hv_load(fd, path, capacity) := {
+  match hv_map_host(capacity, "cannot allocate guest image backing") {
+    HvErr(fault) ↦ {
+      hv_close(fd)
+      fault
+    }
+    HvOk(text) ↦ {
+      image := hv_read_image(fd, text, 0, hv_image_limit() + 1, path)
+      hv_close(fd)
+      outcome := match image {
+        HvErr(fault) ↦ fault
+        HvOk(size) ↦ match size ≥ 4 ∧ size ≤ hv_image_limit() ∧ size % 4 == 0 {
+          true ↦ hv_start(text, hv_page_up(size))
+          false ↦ hv_error("expected a word-aligned raw ARM64 image of 4 bytes to 8 MiB")
+        }
+      }
+      hv_unmap_host(text, capacity)
+      outcome
+    }
+  }
+}
+
+hv_run_image(path) := match __svc(5, __raw(path) + 16, 0, 0, 0, 0, 0) ▷ hv_os_result("cannot open " + path) {
+  HvOk(fd) ↦ hv_load(fd, path, hv_image_limit() + hv_page())
+  HvErr(fault) ↦ fault
 }
 
 hv_usage() := {
   eprint("usage: nc-hv <guest.bin>")
-  64
+  HvUsage
+}
+
+hv_exit_status(outcome) @ U₀ := match outcome {
+  HvGuestExit(code) ↦ code
+  HvHostFault ↦ 70
+  HvUsage ↦ 64
 }
 
 main() := {
   args := cli_args()
-  status := if vec_len(args) == 2 then vec_get(args, 1) ▷ hv_run_image else hv_usage()
-  exit_code(status)
+  outcome := match vec_len(args) == 2 {
+    true ↦ vec_get(args, 1) ▷ hv_run_image
+    false ↦ hv_usage()
+  }
+  exit_code(hv_exit_status(outcome))
 }

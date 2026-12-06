@@ -2895,12 +2895,18 @@ sha256_hex(bytes) := {
 
 # The shared parser state owns the call graph, pure roots and constructors.
 # Resolve forward references and universe bounds once the whole unit is read.
+syntax_unit(mode) := {
+  shared := p_new([])
+  vec_push(shared, mode == "--no-if")
+  shared
+}
+
 parse_source_unit(src, strict_path, shared, docs) := {
   st := p_new(tokenize_n(src))
   vec_set(st, 3, vec_get(shared, 3))
   vec_set(st, 4, vec_get(shared, 4))
   vec_set(st, 5, vec_get(shared, 5))
-  parse_program_unit(st, docs, strict_path)
+  parse_program_unit(st, docs, strict_path, strict_path ≠ "" ∧ vec_get(shared, 8))
 }
 
 append_items(items, more, i) := {
@@ -2915,7 +2921,7 @@ append_items(items, more, i) := {
 
 read_unit_file(path, shared) := {
   src := read_file(path)
-  if is_nil(src) then arm_error("cannot read " + path) else 0
+  match is_nil(src) { true ↦ arm_error("cannot read " + path), false ↦ 0 }
   parse_source_unit(src, path, shared, nil)
 }
 
@@ -2930,9 +2936,11 @@ read_unit_inputs(paths, i, shared, items) := {
   }
 }
 
-strict_program_items(paths, runtime) := {
-  shared := p_new([])
-  items := if runtime == "" then vec_new() else read_unit_file(runtime, shared)
+strict_program_items(paths, runtime, mode) := {
+  runtime_mode := match runtime == arm64_default_runtime() { true ↦ "--pure-morphisms", false ↦ mode }
+  shared := syntax_unit(runtime_mode)
+  items := match runtime == "" { true ↦ vec_new(), false ↦ read_unit_file(runtime, shared) }
+  vec_set(shared, 8, mode == "--no-if")
   read_unit_inputs(paths, 0, shared, items)
   check_universe(shared)
   items
@@ -2947,22 +2955,25 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) := {
     UnitDone ↦ Inputs(paths, output, runtime, strict)
     UnitMore ↦ {
       arg := vec_get(args, i)
-      if runtime_flag == "" ∧ arg == "-o" then arm_error("unexpected -o for check") else 0
+      if arg == "-o" ∧ (vec_get(args, 1) == "check" ∨ vec_get(args, 1) == "cad-json") then arm_error("unexpected -o for check") else 0
       takes_value := arg == "-o" ∨ (runtime_flag ≠ "" ∧ arg == runtime_flag)
       if takes_value ∧ i + 1 ≥ vec_len(args) then arm_error("missing value for " + arg) else 0
-      if ¬takes_value ∧ arg ≠ "--pure-morphisms" then vec_push(paths, arg) else 0
+      syntax_flag := arg == "--pure-morphisms" ∨ arg == "--no-if"
+      if ¬takes_value ∧ ¬syntax_flag then vec_push(paths, arg) else 0
       compile_options(args, if takes_value then i + 2 else i + 1, paths,
         if arg == "-o" then vec_get(args, i + 1) else output,
         if runtime_flag ≠ "" ∧ arg == runtime_flag then vec_get(args, i + 1) else runtime,
-        strict ∨ arg == "--pure-morphisms", runtime_flag)
+        if syntax_flag ∧ strict ≠ "--no-if" then arg else strict, runtime_flag)
     }
   }
 }
 
 compile_c_inputs(paths, output, rt_path, strict) := {
   if output == "" ∨ vec_len(paths) == 0 then arm_error("expected input and -o output") else 0
-  items := if strict then strict_program_items(paths, "")
-    else collect_source_text(paths, 0, "") ▷ parse_compiler_source
+  items := match strict == "" {
+    true ↦ collect_source_text(paths, 0, "") ▷ parse_compiler_source
+    false ↦ strict_program_items(paths, "", strict)
+  }
   if write_file(output, emit_c_program(items, rt_path)) then 0 else arm_error("cannot write " + output)
 }
 
@@ -2994,10 +3005,10 @@ check_command(paths, strict, cad) := {
   spaces := vec_new()
   defs := map_new()
   data_reg := map_new()
-  shared := if strict then p_new([]) else nil
+  shared := if strict ≠ "" then syntax_unit(strict) else nil
   preload_ftn_unit(vec_get(paths, 0), loaded, spaces, defs, data_reg, shared)
   check_inputs(paths, 0, loaded, spaces, defs, data_reg, shared)
-  if strict then check_universe(shared) else 0
+  if strict ≠ "" then check_universe(shared) else 0
   eval_all_spaces(spaces, defs, data_reg, cad)
 }
 
@@ -3108,24 +3119,32 @@ arm64_publish(output, image, target) := {
   nil
 }
 
-arm64_hv_command(args, host) := {
-  flag := if host then 2 else 3
-  if vec_len(args) ≠ flag + 2 ∨ vec_get(args, flag) ≠ "-o" ∨ vec_get(args, flag + 1) == "" {
-    arm_error(if host then "usage: nc build-hv -o <nc-hv>" else "usage: nc compile-hv <src.n> -o <guest.bin>")
-  }
-  if host ∧ ¬rt_is_darwin_arm64() {
-    arm_error("build-hv requires Apple Silicon macOS")
-  }
+arm64_build_hv(args) := {
+  if vec_len(args) ≠ 4 ∨ vec_get(args, 2) ≠ "-o" ∨ vec_get(args, 3) == "" then arm_error("usage: nc build-hv -o <nc-hv>") else 0
+  if ¬rt_is_darwin_arm64() then arm_error("build-hv requires Apple Silicon macOS") else 0
   runtime := arm64_default_runtime()
-  path := if host then dir_of_path(runtime) + "11_hv_host.n" else vec_get(args, 2)
-  target := if host then "hv-host" else "guest"
-  image := if host then strict_program_items([path], runtime) ▷ emit_arm64_target(target)
-    else arm64_target_image([path], runtime, target)
-  arm64_publish(vec_get(args, flag + 1), image, target)
+  path := dir_of_path(runtime) + "11_hv_host.n"
+  image := strict_program_items([path], runtime, "--no-if") ▷ emit_arm64_target("hv-host")
+  arm64_publish(vec_get(args, 3), image, "hv-host")
+}
+
+arm64_compile_guest(args) :=
+  match compile_options(args, 2, vec_new(), "", "", "", "") {
+    Inputs(paths, output, _, mode) ↦ arm64_guest_inputs(paths, output, mode)
+  }
+
+arm64_guest_inputs(paths, output, mode) := {
+  if vec_len(paths) ≠ 1 ∨ output == "" then arm_error("usage: nc compile-hv [--no-if] <src.n> -o <guest.bin>") else 0
+  runtime := arm64_default_runtime()
+  image := match mode == "" {
+    true ↦ arm64_target_image(paths, runtime, "guest")
+    false ↦ strict_program_items(paths, runtime, mode) ▷ emit_arm64_target("guest")
+  }
+  arm64_publish(output, image, "guest")
 }
 
 arm64_compile(args, signed) :=
-  match compile_options(args, 2, vec_new(), "", "", false, "--runtime") {
+  match compile_options(args, 2, vec_new(), "", "", "", "--runtime") {
     Inputs(paths, output, runtime, strict) ↦ arm64_compile_inputs(paths, output, runtime, strict, signed)
   }
 
@@ -3133,8 +3152,10 @@ arm64_compile_inputs(sources, output, runtime_arg, strict, signed) := {
   if output == "" ∨ vec_len(sources) == 0 then arm_error("expected input and -o output") else 0
   if signed ∧ ¬rt_is_darwin_arm64() then arm_error("compile-arm64 requires Apple Silicon macOS") else 0
   runtime := if runtime_arg == "" then arm64_default_runtime() else runtime_arg
-  image := if strict then strict_program_items(sources, runtime) ▷ emit_arm64_target("darwin")
-    else arm64_image(sources, runtime)
+  image := match strict == "" {
+    true ↦ arm64_image(sources, runtime)
+    false ↦ strict_program_items(sources, runtime, strict) ▷ emit_arm64_target("darwin")
+  }
   if ¬signed {
     if ¬write_file(output, image) {
       arm_error("cannot write " + output)
@@ -3218,13 +3239,13 @@ main() := {
   if n < 2 ∨ (n < 3 ∧ vec_get(args, 1) ≠ "bootstrap-arm64") {
     print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)")
     print("Usage:")
-    print("  nc compile [--pure-morphisms] <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
+    print("  nc compile [--pure-morphisms | --no-if] <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
     print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]")
-    print("  nc compile-arm64 [--pure-morphisms] <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
-    print("  nc compile-hv <src.n> -o <guest.bin>")
+    print("  nc compile-arm64 [--pure-morphisms | --no-if] <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
+    print("  nc compile-hv [--pure-morphisms | --no-if] <src.n> -o <guest.bin>")
     print("  nc build-hv -o <nc-hv>")
     print("  nc bootstrap-arm64 [-o <out>]")
-    print("  nc check [--pure-morphisms] <spec.n> [spec2.n ...]")
+    print("  nc check [--pure-morphisms | --no-if] <spec.n> [spec2.n ...]")
     print("  nc cad-json <spec.n>")
     print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]")
     print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]")
@@ -3240,15 +3261,18 @@ main() := {
   } else if cmd == "emit-arm64" ∨ cmd == "compile-arm64" {
     arm64_compile(args, cmd == "compile-arm64")
   } else if cmd == "compile-hv" ∨ cmd == "build-hv" {
-    arm64_hv_command(args, cmd == "build-hv")
+    match cmd == "build-hv" {
+      true ↦ arm64_build_hv(args)
+      false ↦ arm64_compile_guest(args)
+    }
   } else if cmd == "bootstrap-arm64" {
     arm64_bootstrap(args)
   } else if cmd == "compile" {
-    match compile_options(args, 2, vec_new(), "", "n_rt.h", false, "--rt") {
+    match compile_options(args, 2, vec_new(), "", "n_rt.h", "", "--rt") {
       Inputs(paths, output, runtime, strict) ↦ compile_c_inputs(paths, output, runtime, strict)
     }
   } else if cmd == "check" ∨ cmd == "cad-json" {
-    match compile_options(args, 2, vec_new(), "", "", false, "") {
+    match compile_options(args, 2, vec_new(), "", "", "", "") {
       Inputs(paths, _, _, strict) ↦ check_command(paths, strict, cmd == "cad-json")
     }
   } else if cmd == "export-lean" ∨ cmd == "lean" {
