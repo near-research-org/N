@@ -442,7 +442,7 @@ fn arm_macho(code, literals) {
     arm_segment("__LINKEDIT", base + size, 0, size, 0, 1, "");
   cmds = cmds + arm_le(14, 4) + arm_le(32, 4) + arm_le(12, 4) + "/usr/lib/dyld" + arm_zeros(7);
   cmds = cmds + arm_le(50, 4) + arm_le(24, 4) + arm_le(1, 4) + arm_le(720896, 4) + arm_le(720896, 4) + arm_le(0, 4);
-  cmds = cmds + arm_le(u64_from_str("0x80000028"), 4) + arm_le(24, 4) + arm_le(start, 8) + arm_le(0, 8);
+  cmds = cmds + arm_le(u64_from_str("0x80000028"), 4) + arm_le(24, 4) + arm_le(start, 8) + arm_le(67108864, 8);
   let hdr = arm_le(u64_from_str("0xfeedfacf"), 4) + arm_le(u64_from_str("0x0100000c"), 4) + arm_le(0, 4) + arm_le(2, 4) +
     arm_le(6, 4) + arm_le(str_len(cmds), 4) + arm_le(u64_from_str("0x200085"), 4) + arm_le(0, 4) + cmds;
   return hdr + arm_zeros(start - str_len(hdr)) + code + literals + arm_zeros(size - start - str_len(code) - str_len(literals));

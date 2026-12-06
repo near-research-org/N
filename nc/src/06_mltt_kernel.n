@@ -14,6 +14,25 @@
 #     continuous 4D HQ CAD/SOS certificates into `U(stage)`.
 # ============================================================================
 
+# Only published values cross a declaration's allocation boundary. Collection
+# backing storage grows in the collection's own arena on both backends.
+fn persist_vec_push(v, x) { return vec_push(v, rt_persist(x)); }
+fn persist_map_set(m, k, x) { return map_set(m, rt_persist(k), rt_persist(x)); }
+
+# Let-elaboration records fresh local binders in defs. Borrow published
+# declarations in a shallow table so those fresh entries die with this item.
+fn t_local_defs(published) {
+  let local = map_new();
+  let keys = map_keys(published);
+  let i = 0;
+  while (i < vec_len(keys)) {
+    let k = vec_get(keys, i);
+    map_set(local, k, map_get(published, k));
+    i = i + 1;
+  }
+  return local;
+}
+
 fn mltt_fresh(cnt, base) {
   let id = vec_get(cnt, 0);
   vec_set(cnt, 0, id + 1);
@@ -407,6 +426,13 @@ fn t_whnf(t, defs, cnt) {
 
 # --- Alpha-Equivalence & Beta-Iota-Delta Definitional Conversion ---
 fn t_conv(a, b, defs, cnt) {
+  rt_begin_temp_allocations();
+  let equal = t_conv_scoped(a, b, defs, cnt);
+  rt_end_temp_allocations();
+  return equal;
+}
+
+fn t_conv_scoped(a, b, defs, cnt) {
   let aw = t_whnf(a, defs, cnt);
   let bw = t_whnf(b, defs, cnt);
   match (aw) {
@@ -1498,7 +1524,7 @@ fn t_shift_to_poly(t, defs, uvar, bound) {
   return t;
 }
 
-fn t_try_autopoly(ctx, defs, cad_reg, stage, name, ty_t, val_t, cnt) {
+fn t_try_autopoly(ctx, defs, published_defs, cad_reg, stage, name, ty_t, val_t, cnt) {
   let empty_b = vec_new();
   if (!t_has_shiftable_u(ty_t, defs, empty_b) && !t_has_shiftable_u(val_t, defs, empty_b)) {
     return false;
@@ -1511,7 +1537,7 @@ fn t_try_autopoly(ctx, defs, cad_reg, stage, name, ty_t, val_t, cnt) {
   if (!vec_get(rv, 0)) { return false; }
   let uparams = vec_new();
   vec_push(uparams, "u");
-  map_set(defs, "$poly$" + name, [uparams, ty_p, val_p]);
+  persist_map_set(published_defs, "$poly$" + name, [uparams, ty_p, val_p]);
   return true;
 }
 

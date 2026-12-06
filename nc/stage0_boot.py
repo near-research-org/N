@@ -12,6 +12,9 @@ import sys
 import os
 
 BUILTINS = {
+    "rt_begin_temp_allocations": "rt_begin_temp_allocations",
+    "rt_end_temp_allocations": "rt_end_temp_allocations",
+    "rt_persist": "rt_persist",
     "vec_new": "vec_new",
     "vec_push": "vec_push",
     "vec_len": "vec_len",

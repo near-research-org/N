@@ -596,7 +596,7 @@ fn vec_push(rv, x) {
   let data = __ld64(__i_add(p, 16));
   if (rt_i_ge(len, cap)) {
     let ncap = __i_mul(cap, 2);
-    let ndata = __alloc(__i_mul(ncap, 16));
+    let ndata = rt_alloc_in(rt_owner(p), __i_mul(ncap, 16));
     let i = 0;
     while (__i_lt(i, len)) {
       let off = __i_mul(i, 16);
@@ -682,7 +682,7 @@ fn n_map_grow(p) {
   let ocap = __ld64(__i_add(p, 8));
   let ob = __ld64(__i_add(p, 16));
   let ncap = __i_mul(ocap, 2);
-  let nb = __alloc(__i_mul(ncap, 40));
+  let nb = rt_alloc_in(rt_owner(p), __i_mul(ncap, 40));
   let mask = __i_sub(ncap, 1);
   let i = 0;
   while (__i_lt(i, ocap)) {
@@ -1356,59 +1356,149 @@ fn rt_run_process(args) {
   return __i_add(128, signal);
 }
 
-# Fresh anonymous mappings are zero-filled. Hand out disjoint aligned slices.
-fn __alloc(bytes) {
-  let size = __i_and(__i_add(bytes, 15), -16);
+# The global slab supplies the permanent cursor and end at offsets 0 and 8.
+# Temporary descriptors hold cursor, end, mapping list, parent and child.
+fn rt_alloc_in(arena, bytes) {
   let g = __globals();
-  let cur = __ld64(g);
-  let end = __ld64(__i_add(g, 8));
+  let temp = rt_i_ne(arena, g);
+  let size = __i_and(__i_add(bytes, 15), -16);
+  if (temp) { size = __i_add(size, 16); } # snapshot generation and forwarding address
   if (__i_lt(size, bytes) || __i_lt(bytes, 0)) { exit_code(70); }
+  let cur = __ld64(arena);
+  let end = __ld64(__i_add(arena, 8));
   if (__i_eq(cur, 0) || __i_lt(__i_sub(end, cur), size)) {
     let chunk = 1048576;
-    let scope = __ld64(__i_add(g, 32));
-    let header = 0;
-    if (rt_i_ne(scope, 0)) { header = 16; }
-    let needed = __i_add(size, header);
+    let needed = size;
+    if (temp) { chunk = 65536; needed = __i_add(size, 16); }
     if (__i_lt(needed, size)) { exit_code(70); }
     if (__i_lt(chunk, needed)) { chunk = needed; }
     cur = __svc(197, 0, chunk, 3, 4098, -1, 0);
     if (__i_lt(cur, 0)) { exit_code(70); }
-    __st64(__i_add(g, 8), __i_add(cur, chunk));
-    if (rt_i_ne(scope, 0)) {
-      __st64(cur, scope);
+    __st64(__i_add(arena, 8), __i_add(cur, chunk));
+    if (temp) {
+      __st64(cur, __ld64(__i_add(arena, 16)));
       __st64(__i_add(cur, 8), chunk);
-      __st64(__i_add(g, 32), cur);
-      cur = __i_add(cur, header);
+      __st64(__i_add(arena, 16), cur);
+      cur = __i_add(cur, 16);
     }
   }
-  __st64(g, __i_add(cur, size));
+  __st64(arena, __i_add(cur, size));
+  if (temp) { return __i_add(cur, 16); }
   return cur;
 }
 
-# A non-nesting allocation scope for request-local values. A value allocated in
-# the scope must be consumed before the scope ends.
+fn __alloc(bytes) {
+  let g = __globals();
+  let arena = __ld64(__i_add(g, 32));
+  if (__i_eq(arena, 0) || __ld64(__i_add(g, 40))) { arena = g; }
+  return rt_alloc_in(arena, bytes);
+}
+
+# Membership is checked before reading forwarding metadata. Static string
+# literals and permanent objects have no temporary allocation header.
+fn rt_owner(ptr) {
+  let g = __globals();
+  let arena = __ld64(__i_add(g, 32));
+  while (rt_i_ne(arena, 0)) {
+    let block = __ld64(__i_add(arena, 16));
+    while (rt_i_ne(block, 0)) {
+      if (__i_ult(__i_sub(ptr, block), __ld64(__i_add(block, 8)))) { return arena; }
+      block = __ld64(block);
+    }
+    arena = __ld64(__i_add(arena, 24));
+  }
+  return g;
+}
+
 fn rt_begin_temp_allocations() {
   let g = __globals();
-  if (rt_i_ne(__ld64(__i_add(g, 32)), 0)) { exit_code(70); }
-  __st64(__i_add(g, 40), __ld64(g));
-  __st64(__i_add(g, 48), __ld64(__i_add(g, 8)));
-  __st64(__i_add(g, 32), 1);
-  __st64(g, 0);
-  __st64(__i_add(g, 8), 0);
+  let parent = __ld64(__i_add(g, 32));
+  let slot = __i_add(g, 48);
+  if (rt_i_ne(parent, 0)) { slot = __i_add(parent, 32); }
+  let arena = __ld64(slot);
+  if (__i_eq(arena, 0)) {
+    arena = rt_alloc_in(g, 40);
+    __st64(slot, arena);
+    __st64(__i_add(arena, 24), parent);
+  }
+  __st64(__i_add(g, 32), arena);
 }
 
 fn rt_end_temp_allocations() {
   let g = __globals();
-  let chunk = __ld64(__i_add(g, 32));
-  if (__i_eq(chunk, 0)) { exit_code(70); }
-  while (__i_lt(1, chunk)) {
+  let arena = __ld64(__i_add(g, 32));
+  if (__i_eq(arena, 0)) { exit_code(70); }
+  let chunk = __ld64(__i_add(arena, 16));
+  while (rt_i_ne(chunk, 0)) {
     let next = __ld64(chunk);
-    __svc(73, chunk, __ld64(__i_add(chunk, 8)), 0, 0, 0, 0);
+    if (__i_lt(__svc(73, chunk, __ld64(__i_add(chunk, 8)), 0, 0, 0, 0), 0)) { exit_code(70); }
     chunk = next;
   }
-  __st64(g, __ld64(__i_add(g, 40)));
-  __st64(__i_add(g, 8), __ld64(__i_add(g, 48)));
-  __st64(__i_add(g, 32), 0);
+  __st64(arena, 0);
+  __st64(__i_add(arena, 8), 0);
+  __st64(__i_add(arena, 16), 0);
+  __st64(__i_add(g, 32), __ld64(__i_add(arena, 24)));
+}
+
+fn rt_persist_copy(v, generation) {
+  let tag = __tag(v);
+  if (__i_lt(tag, 4)) { return v; }
+  let p = __raw(v);
+  if (__i_eq(rt_owner(p), __globals())) { return v; }
+  if (__i_eq(__ld64(__i_sub(p, 16)), generation)) {
+    return __pack(tag, __ld64(__i_sub(p, 8)));
+  }
+  let copy = nil;
+  if (__i_eq(tag, 4)) {
+    let size = __i_add(__ld64(p), 17);
+    let dst = __alloc(size);
+    n_memcpy(dst, p, size);
+    copy = __pack(4, dst);
+  } else if (__i_eq(tag, 5)) {
+    let len = __ld64(__i_add(p, 8));
+    let dst = nbig_new(__ld64(p), len);
+    n_memcpy(__ld64(__i_add(dst, 16)), __ld64(__i_add(p, 16)), __i_mul(len, 8));
+    copy = __pack(5, dst);
+  } else if (__i_eq(tag, 6)) { copy = vec_new(); }
+  else if (__i_eq(tag, 7)) { copy = map_new(); }
+  else if (__i_eq(tag, 8)) { copy = n_adt_alloc(__ld64(p), __ld64(__i_add(p, 8))); }
+  else { exit_code(70); }
+  __st64(__i_sub(p, 16), generation);
+  __st64(__i_sub(p, 8), __raw(copy));
+  let i = 0;
+  if (__i_eq(tag, 6)) {
+    while (__i_lt(i, vec_len(v))) {
+      vec_push(copy, rt_persist_copy(vec_get(v, i), generation));
+      i = __i_add(i, 1);
+    }
+  } else if (__i_eq(tag, 7)) {
+    let keys = __ld_val(__i_add(p, 24));
+    while (__i_lt(i, vec_len(keys))) {
+      let k = vec_get(keys, i);
+      map_set(copy, rt_persist_copy(k, generation), rt_persist_copy(map_get(v, k), generation));
+      i = __i_add(i, 1);
+    }
+  } else if (__i_eq(tag, 8)) {
+    while (__i_lt(i, __ld64(__i_add(p, 8)))) {
+      n_adt_set(copy, i, rt_persist_copy(n_adt_field(v, i), generation));
+      i = __i_add(i, 1);
+    }
+  }
+  return copy;
+}
+
+fn rt_persist(v) {
+  let g = __globals();
+  if (__i_eq(__ld64(__i_add(g, 32)), 0)) { return v; }
+  # Offset 56 holds dyld's environment pointer for rt_run_process.
+  let generation_slot = __i_add(g, 64);
+  let generation = __i_add(__ld64(generation_slot), 1);
+  if (__i_eq(generation, 0)) { exit_code(70); }
+  __st64(generation_slot, generation);
+  __st64(__i_add(g, 40), 1);
+  let result = rt_persist_copy(v, generation);
+  __st64(__i_add(g, 40), 0);
+  return result;
 }
 
 fn rt_ram(addr, size) {

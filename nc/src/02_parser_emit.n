@@ -1681,6 +1681,7 @@ fn parse_mprimary(st) {
 # ============================================================================
 
 fn builtin_c_name(name) {
+  if (name == "rt_begin_temp_allocations" || name == "rt_end_temp_allocations" || name == "rt_persist") { return name; }
   if (name == "print") { return "n_print"; }
   if (name == "eprint") { return "n_eprint"; }
   if (name == "vec_new" || name == "vec_push" || name == "vec_len" || name == "vec_get" || name == "vec_set" || name == "vec_pop" || name == "vec_clone") { return name; }

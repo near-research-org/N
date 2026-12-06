@@ -1906,7 +1906,7 @@ fn lt_report_unproved_conjecture(th_name, cname) {
 # zero-axiom `NCadLink` `NUnit`/`NULift` witnesses) OR a map from `"Space.claim"`
 # to `[prop_expr, wit_expr, staged_expr, stage_num]` when fused with `07_lean_export.n`.
 fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedded) {
-  let lines = lt_lean_noprelude_header_mode(spec_path, embedded);
+  let output = lt_lean_noprelude_header_mode(spec_path, embedded);
 
   # Pass 1: Collect positive `space` claim names/stages, reserved namespace names, AND referenced `cad_prop`/`cad_wit`/`reflect` keys.
   let space_claims = map_new();   # "Space.claim" -> stage_num
@@ -2022,26 +2022,26 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
   }
 
   if (vec_len(link_lines) > 0) {
-    vec_push(lines, "/-! ## 3. Standalone CAD-Space Claim Bridge (`NCadLink`) -/");
-    vec_push(lines, "");
-    vec_push(lines, "namespace NCadLink");
-    vec_push(lines, "");
+    vec_push(output, "/-! ## 3. Standalone CAD-Space Claim Bridge (`NCadLink`) -/");
+    vec_push(output, "");
+    vec_push(output, "namespace NCadLink");
+    vec_push(output, "");
     let li = 0;
     while (li < vec_len(link_lines)) {
-      vec_push(lines, vec_get(link_lines, li));
+      vec_push(output, vec_get(link_lines, li));
       li = li + 1;
     }
-    vec_push(lines, "");
-    vec_push(lines, "end NCadLink");
-    vec_push(lines, "");
+    vec_push(output, "");
+    vec_push(output, "end NCadLink");
+    vec_push(output, "");
   }
 
   # Pass 2: Verify and emit every `TopTheory` block in order!
   let mltt_ctx = vec_new();
-  let mltt_defs = map_new();
+  let published_defs = map_new();
   let lean_ctx = vec_new();
-  let lean_defs = map_new();
-  map_set(lean_defs, "$poly$" + "$lift", lt_lift_declaration());
+  let published_lean_defs = map_new();
+  map_set(published_lean_defs, "$poly$" + "$lift", lt_lift_declaration());
   let mltt_cnt = [0];
   let scope_map = map_new(); # unqualified name -> qualified "Theory.name"
   let axiom_check_names = vec_new();
@@ -2054,29 +2054,33 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
     match (vec_get(out_spaces, ti)) {
       TopTheory(th_name, stage_num, th_items) => {
         let th_lid = lt_lean_ident(th_name);
-        vec_push(lines, "/-! ## Theory `" + th_name + "` (Stage " + int_to_str(stage_num) + ") -/");
-        vec_push(lines, "");
-        vec_push(lines, "namespace " + th_lid);
-        vec_push(lines, "");
+        vec_push(output, "/-! ## Theory `" + th_name + "` (Stage " + int_to_str(stage_num) + ") -/");
+        vec_push(output, "");
+        vec_push(output, "namespace " + th_lid);
+        vec_push(output, "");
 
         let ii = 0;
         while (ii < vec_len(th_items)) {
+          rt_begin_temp_allocations();
+          let lines = vec_new();
+          let mltt_defs = t_local_defs(published_defs);
+          let lean_defs = t_local_defs(published_lean_defs);
           match (vec_get(th_items, ii)) {
             ThDef(dname, uparams, ty_raw, val_raw) => {
               if (str_starts_with(dname, "$rec$")) {
                 let rfl = t_decode_str_list(val_raw);
                 let rbare = str_slice(dname, 5, str_len(dname));
-                map_set(mltt_defs, dname, rfl);
-                map_set(mltt_defs, "$rec$" + th_name + "." + rbare, rfl);
+                persist_map_set(published_defs, dname, rfl);
+                persist_map_set(published_defs, "$rec$" + th_name + "." + rbare, rfl);
               } else if (str_starts_with(dname, "$impl$")) {
                 let ic = t_decode_nat_int(val_raw);
                 let ibare = str_slice(dname, 6, str_len(dname));
-                map_set(mltt_defs, dname, ic);
-                map_set(mltt_defs, "$impl$" + th_name + "." + ibare, ic);
+                persist_map_set(published_defs, dname, ic);
+                persist_map_set(published_defs, "$impl$" + th_name + "." + ibare, ic);
               } else if (str_starts_with(dname, "$uncond$")) {
                 let ubare = str_slice(dname, 8, str_len(dname));
-                map_set(mltt_defs, dname, true);
-                map_set(mltt_defs, "$uncond$" + th_name + "." + ubare, true);
+                persist_map_set(published_defs, dname, true);
+                persist_map_set(published_defs, "$uncond$" + th_name + "." + ubare, true);
               } else {
               let empty_bv = vec_new();
               let ty_q0 = lt_qualify_term(ty_raw, scope_map, empty_bv);
@@ -2117,15 +2121,15 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
 
                   let qname = th_name + "." + dname;
                   if (vec_len(uparams) > 0) {
-                    map_set(mltt_defs, "$poly$" + qname, [uparams, ty_q, val_q]);
-                    map_set(lean_defs, "$poly$" + qname, [uparams, ty_e, val_e]);
+                    persist_map_set(published_defs, "$poly$" + qname, [uparams, ty_q, val_q]);
+                    persist_map_set(published_lean_defs, "$poly$" + qname, [uparams, ty_e, val_e]);
                   } else {
-                    vec_push(mltt_ctx, [qname, ty_q]);
-                    map_set(mltt_defs, qname, val_q);
-                    vec_push(lean_ctx, [qname, ty_e]);
-                    map_set(lean_defs, qname, val_e);
+                    persist_vec_push(mltt_ctx, [qname, ty_q]);
+                    persist_map_set(published_defs, qname, val_q);
+                    persist_vec_push(lean_ctx, [qname, ty_e]);
+                    persist_map_set(published_lean_defs, qname, val_e);
                   }
-                  map_set(scope_map, dname, qname);
+                  persist_map_set(scope_map, dname, qname);
                 }
               }
               }
@@ -2186,20 +2190,20 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
                   # Register real `NPropWitness` bridge in `Type 0` in case later stages cite `cad_prop("Th.thm")` / `cad_wit("Th.thm")`:
                   let prop_expr = "NPropWitness.{_, 0} " + ty_arg + " " + q_lean;
                   let wit_expr = "@NPropWitness.witness.{_, 0} " + ty_arg + " " + q_lean;
-                  map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, ty_inline, up_sfx]);
+                  persist_map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, ty_inline, up_sfx]);
 
                   if (vec_len(uparams) > 0) {
-                    map_set(mltt_defs, "$poly$" + qname, [uparams, ty_q, pf_q]);
-                    map_set(lean_defs, "$poly$" + qname, [uparams, ty_e, pf_e]);
+                    persist_map_set(published_defs, "$poly$" + qname, [uparams, ty_q, pf_q]);
+                    persist_map_set(published_lean_defs, "$poly$" + qname, [uparams, ty_e, pf_e]);
                   } else {
-                    vec_push(mltt_ctx, [qname, ty_q]);
-                    map_set(mltt_defs, qname, pf_q);
-                    vec_push(lean_ctx, [qname, ty_e]);
-                    map_set(lean_defs, qname, pf_e);
+                    persist_vec_push(mltt_ctx, [qname, ty_q]);
+                    persist_map_set(published_defs, qname, pf_q);
+                    persist_vec_push(lean_ctx, [qname, ty_e]);
+                    persist_map_set(published_lean_defs, qname, pf_e);
                   }
-                  map_set(scope_map, tname, qname);
-                  map_set(proved_registry, qname, stage_num);
-                  vec_push(axiom_check_names, q_lean);
+                  persist_map_set(scope_map, tname, qname);
+                  persist_map_set(proved_registry, qname, stage_num);
+                  persist_vec_push(axiom_check_names, q_lean);
                   total_proved = total_proved + 1;
                 }
               }
@@ -2276,19 +2280,21 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
 
                   let prop_expr = vec_get(sinfo, 0);
                   let wit_expr = vec_get(sinfo, 1);
-                  map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, src_ty_s, up_sfx]);
-                  map_set(proved_registry, qname, stage_num);
-                  vec_push(axiom_check_names, q_lean);
+                  persist_map_set(cad_info, qname, [prop_expr, wit_expr, q_lean + "_staged", stage_num, src_ty_s, up_sfx]);
+                  persist_map_set(proved_registry, qname, stage_num);
+                  persist_vec_push(axiom_check_names, q_lean);
                   total_proved = total_proved + 1;
                 }
               }
             }
           }
+          lean_publish_lines(output, lines);
+          rt_end_temp_allocations();
           ii = ii + 1;
         }
 
-        vec_push(lines, "end " + th_lid);
-        vec_push(lines, "");
+        vec_push(output, "end " + th_lid);
+        vec_push(output, "");
       }
       _ => {}
     }
@@ -2300,20 +2306,20 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
     exit_code(1);
   }
 
-  vec_push(lines, "end");
-  vec_push(lines, "");
+  vec_push(output, "end");
+  vec_push(output, "");
 
   if (print_axioms && vec_len(axiom_check_names) > 0) {
-    vec_push(lines, "/-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/");
+    vec_push(output, "/-! ## Axiom Audit (`#print axioms` -- Literal Zero Axioms) -/");
     let ai = 0;
     while (ai < vec_len(axiom_check_names)) {
-      vec_push(lines, "#print axioms " + vec_get(axiom_check_names, ai));
+      vec_push(output, "#print axioms " + vec_get(axiom_check_names, ai));
       ai = ai + 1;
     }
-    vec_push(lines, "");
+    vec_push(output, "");
   }
 
-  return [lt_join_lines(lines), total_proved, total_probes];
+  return [lt_join_lines(output), total_proved, total_probes];
 }
 
 fn export_lean_theories_with_hooks(spec_path, out_spaces, print_axioms, cad_hooks) {

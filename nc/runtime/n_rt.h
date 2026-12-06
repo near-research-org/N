@@ -93,10 +93,76 @@ struct NAdt {
     NVal fields[];
 };
 
-static inline void *n_alloc(size_t sz) {
-    void *p = calloc(1, sz ? sz : 1);
-    if (!p) { fprintf(stderr, "n_rt: out of memory (%zu bytes)\n", sz); exit(1); }
+/* Every payload carries its owner, including collection backing arrays.
+ * calloc keeps fresh arena slices zero-filled. Released blocks are never
+ * reused without clearing (maps depend on empty buckets being zero). */
+typedef struct NArena NArena;
+typedef struct NBlock {
+    struct NBlock *next;
+    size_t used, capacity;
+    unsigned char data[];
+} NBlock;
+struct NArena { NArena *parent; NBlock *blocks; };
+typedef struct {
+    NArena *owner;
+    uint64_t generation;
+    void *copy;
+} NAllocation;
+static NArena *n_arena;
+static uint64_t n_copy_generation;
+
+static inline void *n_calloc(size_t size) {
+    void *p = calloc(1, size);
+    if (!p) { fprintf(stderr, "n_rt: out of memory (%zu bytes)\n", size); exit(1); }
     return p;
+}
+
+static inline void *n_alloc_in(NArena *owner, size_t sz) {
+    if (sz > SIZE_MAX - sizeof(NAllocation) - 7 - sizeof(NBlock)) exit(70);
+    size_t size = (sz + sizeof(NAllocation) + 7) & ~(size_t)7;
+    NAllocation *header;
+    if (owner) {
+        NBlock *b = owner->blocks;
+        if (!b || b->capacity - b->used < size) {
+            size_t capacity = size > 65536 ? size : 65536;
+            b = n_calloc(sizeof(NBlock) + capacity);
+            b->capacity = capacity;
+            b->next = owner->blocks;
+            owner->blocks = b;
+        }
+        header = (NAllocation *)(b->data + b->used);
+        b->used += size;
+    } else {
+        header = n_calloc(size);
+    }
+    header->owner = owner;
+    return header + 1;
+}
+
+static inline void *n_alloc(size_t size) { return n_alloc_in(n_arena, size); }
+static inline NAllocation *n_header(void *p) { return (NAllocation *)p - 1; }
+static inline void n_free(void *p) {
+    if (p && !n_header(p)->owner) free(n_header(p));
+}
+
+static inline NVal rt_begin_temp_allocations(void) {
+    NArena *a = n_calloc(sizeof(NArena));
+    a->parent = n_arena;
+    n_arena = a;
+    return (NVal){0};
+}
+
+static inline NVal rt_end_temp_allocations(void) {
+    NArena *a = n_arena;
+    if (!a) exit(70);
+    n_arena = a->parent;
+    while (a->blocks) {
+        NBlock *b = a->blocks;
+        a->blocks = b->next;
+        free(b);
+    }
+    free(a);
+    return (NVal){0};
 }
 
 static inline uint64_t n_hash_bytes(const char *s, size_t len) {
@@ -251,8 +317,10 @@ static inline NVal vec_push(NVal rv, NVal x) {
     NVec *v = (NVec *)rv.u.p;
     if (v->len >= v->cap) {
         v->cap *= 2;
-        v->items = (NVal *)realloc(v->items, sizeof(NVal) * v->cap);
-        if (!v->items) { fprintf(stderr, "n_rt: vec realloc failed\n"); exit(1); }
+        NVal *items = n_alloc_in(n_header(v)->owner, sizeof(NVal) * v->cap);
+        memcpy(items, v->items, sizeof(NVal) * v->len);
+        n_free(v->items);
+        v->items = items;
     }
     v->items[v->len++] = x;
     return rv;
@@ -309,7 +377,7 @@ static inline void n_map_grow(NMap *m) {
     size_t old_cap = m->cap;
     NMapEntry *old = m->entries;
     m->cap *= 2;
-    m->entries = (NMapEntry *)n_alloc(sizeof(NMapEntry) * m->cap);
+    m->entries = (NMapEntry *)n_alloc_in(n_header(m)->owner, sizeof(NMapEntry) * m->cap);
     size_t mask = m->cap - 1;
     for (size_t i = 0; i < old_cap; i++) {
         if (old[i].used) {
@@ -318,7 +386,7 @@ static inline void n_map_grow(NMap *m) {
             m->entries[slot] = old[i];
         }
     }
-    free(old);
+    n_free(old);
 }
 
 static inline NVal map_set(NVal rm, NVal k, NVal val) {
@@ -532,6 +600,67 @@ static inline NBig *nbig_mul_raw(const NBig *a, const NBig *b) {
     return nbig_trim(r);
 }
 
+/* Snapshot a graph into the permanent heap. Forward references preserve
+ * sharing and cycles within this snapshot. Permanent nodes are borrowed. */
+static NVal n_persist_copy(NVal v, uint64_t generation) {
+    if (v.tag < NTAG_STR) return v;
+    NAllocation *h = n_header(v.u.p);
+    if (!h->owner) return v;
+    if (h->generation == generation) { v.u.p = h->copy; return v; }
+    NVal copy = v;
+    switch (v.tag) {
+    case NTAG_STR: {
+        NStr *s = v.u.p;
+        copy = n_str_n(s->data, s->len);
+        break;
+    }
+    case NTAG_BIG: {
+        NBig *b = v.u.p;
+        size_t size = sizeof(NBig) + sizeof(uint32_t) * b->len;
+        copy.u.p = n_alloc(size);
+        memcpy(copy.u.p, b, size);
+        break;
+    }
+    case NTAG_VEC: copy = vec_new(); break;
+    case NTAG_MAP: copy = map_new(); break;
+    case NTAG_ADT: {
+        NAdt *a = v.u.p;
+        copy = n_adt_make(a->ctor_id, a->arity, a->fields);
+        break;
+    }
+    default: exit(70);
+    }
+    h->copy = copy.u.p;
+    h->generation = generation;
+    if (v.tag == NTAG_VEC) {
+        NVec *a = v.u.p;
+        for (size_t i = 0; i < a->len; ++i)
+            vec_push(copy, n_persist_copy(a->items[i], generation));
+    } else if (v.tag == NTAG_MAP) {
+        NMap *m = v.u.p;
+        for (size_t i = 0; i < m->order->len; ++i) {
+            NVal key = m->order->items[i];
+            map_set(copy, n_persist_copy(key, generation),
+                    n_persist_copy(map_get(v, key), generation));
+        }
+    } else if (v.tag == NTAG_ADT) {
+        NAdt *a = v.u.p, *dest = copy.u.p;
+        for (int i = 0; i < a->arity; ++i)
+            dest->fields[i] = n_persist_copy(a->fields[i], generation);
+    }
+    return copy;
+}
+
+static inline NVal rt_persist(NVal v) {
+    NArena *saved = n_arena;
+    if (!saved) return v;
+    n_arena = NULL;
+    if (!++n_copy_generation) exit(70);
+    NVal result = n_persist_copy(v, n_copy_generation);
+    n_arena = saved;
+    return result;
+}
+
 /* Unsigned division/remainder |a| = q * |b| + rem via binary / Knuth D */
 static inline void nbig_divmod_abs(const NBig *a, const NBig *b, NBig **q_out, NBig **r_out) {
     if (b->sign == 0) { fprintf(stderr, "n_rt: BigInt division by zero\n"); exit(1); }
@@ -557,7 +686,7 @@ static inline void nbig_divmod_abs(const NBig *a, const NBig *b, NBig **q_out, N
         }
         q->sign = 1;
         nbig_trim(q);
-        if (q_out) *q_out = q; else free(q);
+        if (q_out) *q_out = q; else n_free(q);
         if (r_out) *r_out = nbig_from_i64_raw((int64_t)rem);
         return;
     }
@@ -574,7 +703,7 @@ static inline void nbig_divmod_abs(const NBig *a, const NBig *b, NBig **q_out, N
             if (rem->len > 0) memcpy(grown->d + 1, rem->d, sizeof(uint32_t) * rem->len);
             grown->sign = 1;
             nbig_trim(grown);
-            free(rem);
+            n_free(rem);
             rem = grown;
         }
         if (nbig_cmp_abs(rem, b) < 0) {
@@ -589,7 +718,7 @@ static inline void nbig_divmod_abs(const NBig *a, const NBig *b, NBig **q_out, N
             NBig *prod = nbig_mul_raw(b, mval);
             prod->sign = 1;
             int c = nbig_cmp_abs(prod, rem);
-            free(mval); free(prod);
+            n_free(mval); n_free(prod);
             if (c <= 0) { best = mid; lo = mid + 1; }
             else { hi = mid - 1; }
         }
@@ -598,13 +727,13 @@ static inline void nbig_divmod_abs(const NBig *a, const NBig *b, NBig **q_out, N
         NBig *prod = nbig_mul_raw(b, bval);
         prod->sign = 1;
         NBig *nrem = nbig_sub_abs(rem, prod);
-        free(bval); free(prod); free(rem);
+        n_free(bval); n_free(prod); n_free(rem);
         rem = nrem;
     }
     q->sign = 1;
     nbig_trim(q);
-    if (q_out) *q_out = q; else free(q);
-    if (r_out) *r_out = rem; else free(rem);
+    if (q_out) *q_out = q; else n_free(q);
+    if (r_out) *r_out = rem; else n_free(rem);
 }
 
 static inline NBig *nbig_gcd_raw(const NBig *a, const NBig *b) {
@@ -617,11 +746,11 @@ static inline NBig *nbig_gcd_raw(const NBig *a, const NBig *b) {
     while (y->sign != 0) {
         NBig *rem = NULL;
         nbig_divmod_abs(x, y, NULL, &rem);
-        free(x);
+        n_free(x);
         x = y;
         y = rem;
     }
-    free(y);
+    n_free(y);
     return x;
 }
 
@@ -642,10 +771,10 @@ static inline NVal bi_from_str(NVal sv) {
         NBig *p = nbig_mul_raw(acc, ten);
         NBig *d = nbig_from_i64_raw((int64_t)(c - '0'));
         NBig *nx = nbig_add_raw(p, d);
-        free(acc); free(p); free(d);
+        n_free(acc); n_free(p); n_free(d);
         acc = nx;
     }
-    free(ten);
+    n_free(ten);
     if (acc->sign != 0) acc->sign = sign;
     return n_big_wrap(acc);
 }
@@ -662,7 +791,7 @@ static inline NVal bi_to_str(NVal bv) {
         pos += (size_t)snprintf(buf + pos, cap - pos, "%09u", b->d[i - 1]);
     }
     NVal res = n_str_n(buf, pos);
-    free(buf);
+    n_free(buf);
     return res;
 }
 
@@ -671,7 +800,7 @@ static inline NVal bi_neg(NVal a) { return n_big_wrap(nbig_neg_raw((NBig *)a.u.p
 static inline NVal bi_sub(NVal a, NVal b) {
     NBig *nb = nbig_neg_raw((NBig *)b.u.p);
     NBig *r = nbig_add_raw((NBig *)a.u.p, nb);
-    free(nb);
+    n_free(nb);
     return n_big_wrap(r);
 }
 static inline NVal bi_mul(NVal a, NVal b) { return n_big_wrap(nbig_mul_raw((NBig *)a.u.p, (NBig *)b.u.p)); }
@@ -769,7 +898,7 @@ static inline NVal read_file(NVal path_v) {
     FILE *f = fopen(path, "rb");
     if (!f) return n_nil();
     size_t len = 0, cap = 16384;
-    char *buf = (char *)n_alloc(cap);
+    char *buf = (char *)n_calloc(cap);
     while (true) {
         len += fread(buf + len, 1, cap - len, f);
         if (len < cap || cap > SIZE_MAX / 2) break;
@@ -852,7 +981,7 @@ static inline NVal rt_run_process(NVal args) {
         execve(argv[0], argv, environ);
         _exit(127);
     }
-    free(argv);
+    n_free(argv);
     if (pid < 0) return n_int(-1);
     int status;
     pid_t waited;
