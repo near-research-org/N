@@ -1,5 +1,5 @@
 const PAPER_REF = "__PAPER_REF__";
-const PINNED_REF = PAPER_REF === "__PAPER_REF__" ? "main" : PAPER_REF;
+const PINNED_REF = PAPER_REF.startsWith("__") ? "main" : PAPER_REF;
 const RAW_PDF_V2 = `https://raw.githubusercontent.com/near-research-org/N/${PINNED_REF}/PAPER_v2.pdf`;
 const RAW_PDF_V1 = `https://raw.githubusercontent.com/near-research-org/N/${PINNED_REF}/PAPER.pdf`;
 
