@@ -1,0 +1,30 @@
+# Read a value by object key or array index for the POSIX MCP tests.
+
+test_get(node, args, start) := {
+  i := start
+  while i < vec_len(args) && !is_nil(node) {
+    key := vec_get(args, i)
+    if json_kind(node) == "array" { node = vec_get(vec_get(node, 1), str_to_int(key)) }
+    else if key == "--parse" { node = json_parse(vec_get(node, 1)) }
+    else { node = json_property(node, key) }
+    i = i + 1
+  }
+  node
+}
+
+main() := {
+  args := cli_args()
+  mode := vec_get(args, 1)
+  value := vec_get(args, 2)
+  if mode == "quote" { value |> json_quote |> print }
+  else {
+    node := read_file(value) |> json_parse
+    selected := test_get(node, args, 3)
+    kind := json_kind(selected)
+    if kind == "string" || kind == "number" || kind == "boolean" { vec_get(selected, 1) |> uio_sys_out_str }
+    else if kind == "object" { "{}" |> print }
+    else if kind == "array" { vec_len(vec_get(selected, 1)) |> print }
+    else if kind == "null" { "null" |> print }
+    else { exit_code(1) }
+  }
+}

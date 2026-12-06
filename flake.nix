@@ -609,21 +609,19 @@
         pname = "n1-mcp";
         version = "1.0.0";
         src = nPluginSrc pkgs;
-        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils gzip makeWrapper ];
+        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils gzip ];
         dontConfigure = true;
+        dontStrip = true;
         buildPhase = ''
           runHook preBuild
-          rm -rf nc/bin nc/build
-          bash ./nc/bootstrap.sh
-          cmp -s nc/build/stage1.c nc/build/stage2.c
-          cmp -s nc/build/stage2.c nc/build/stage3.c
+          sh plugins/n1/bin/launch-n1-mcp --build-only
           if [[ $(uname -sm) == 'Darwin arm64' ]]; then
-            gzip -dc nc/seed/nc-arm64.gz > nc/bin/nc-arm64
-            chmod +x nc/bin/nc-arm64
-            nc/bin/nc-arm64 compile-arm64 plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/bin/enforce-n1-mcp
+            nc/bin/nc-arm64 compile-arm64 plugins/n1/server/n1_json.n \
+              plugins/n1/hooks/enforce_n1_mcp.n -o nc/bin/enforce-n1-mcp
           else
-            nc/bin/nc compile plugins/n1/server/n1_json.n plugins/n1/hooks/enforce_n1_mcp.n -o nc/build/n1-hook.c --rt n_rt.h
-            "''${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I nc/runtime \
+            nc/bin/nc compile plugins/n1/server/n1_json.n \
+              plugins/n1/hooks/enforce_n1_mcp.n -o nc/build/n1-hook.c --rt n_rt.h
+            "$CC" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 -I nc/runtime \
               nc/build/n1-hook.c -o nc/bin/enforce-n1-mcp -lm
           fi
           runHook postBuild
@@ -631,16 +629,15 @@
         installPhase = ''
           runHook preInstall
           mkdir -p "$out/libexec/nc" "$out/share/n1-plugin" "$out/bin"
-          install -Dm755 nc/bin/nc "$out/libexec/nc/nc_core"
-          install -Dm644 nc/runtime/n_rt.h "$out/libexec/nc/n_rt.h"
+          if [[ $(uname -sm) == 'Darwin arm64' ]]; then
+            install -m755 nc/bin/nc-arm64 "$out/libexec/nc/nc-arm64"
+          else
+            install -m755 nc/bin/nc "$out/libexec/nc/nc"
+          fi
+          install -m755 nc/bin/n1-mcp "$out/bin/n1-mcp"
           cp -r plugins/n1/* "$out/share/n1-plugin/"
-          install -Dm755 nc/bin/enforce-n1-mcp "$out/share/n1-plugin/hooks/enforce-n1-mcp"
-          chmod +x "$out/share/n1-plugin/bin/launch-n1-mcp" \
-            "$out/share/n1-plugin/server/n1_mcp.mjs"
-          makeWrapper "${pkgs.nodejs_22}/bin/node" "$out/bin/n1-mcp" \
-            --add-flags "$out/share/n1-plugin/server/n1_mcp.mjs" \
-            --set PLUGIN_ROOT "$out/share/n1-plugin" \
-            --prefix PATH : "${pkgs.lib.makeBinPath [ pkgs.clang pkgs.python3 pkgs.coreutils pkgs.git ]}"
+          install -m755 nc/bin/enforce-n1-mcp "$out/share/n1-plugin/hooks/enforce-n1-mcp"
+          ln -sf ../../../bin/n1-mcp "$out/share/n1-plugin/bin/launch-n1-mcp"
           runHook postInstall
         '';
       };
@@ -690,15 +687,20 @@
         n1-mcp-check = pkgs.stdenv.mkDerivation {
           name = "check-n1-mcp";
           src = nPluginSrc pkgs;
-          nativeBuildInputs = with pkgs; [ nodejs_22 python3 coreutils diffutils git ];
+          nativeBuildInputs = with pkgs; [ python3 coreutils diffutils git ];
           dontConfigure = true;
           doCheck = true;
           checkPhase = ''
             runHook preCheck
             export HOME="$TMPDIR"
-            install -Dm755 "${n1McpPkg pkgs}/libexec/nc/nc_core" nc/bin/nc
+            if [[ $(uname -sm) == 'Darwin arm64' ]]; then
+              install -Dm755 "${n1McpPkg pkgs}/libexec/nc/nc-arm64" nc/bin/nc-arm64
+            else
+              install -Dm755 "${n1McpPkg pkgs}/libexec/nc/nc" nc/bin/nc
+            fi
+            install -Dm755 "${n1McpPkg pkgs}/bin/n1-mcp" nc/bin/n1-mcp
             install -Dm755 "${n1McpPkg pkgs}/share/n1-plugin/hooks/enforce-n1-mcp" nc/bin/enforce-n1-mcp
-            node plugins/n1/test/n1_mcp.test.mjs
+            sh plugins/n1/test/verify-n1-mcp.sh "$PWD/nc/bin/n1-mcp"
             runHook postCheck
           '';
           installPhase = ''
@@ -784,7 +786,6 @@
             (n1McpPkg pkgs)
             (lakeWrapper pkgs)
             (leanAws system pkgs)
-            pkgs.nodejs_22
             pkgs.clang
             pkgs.python3
             pkgs.elan

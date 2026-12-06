@@ -1,282 +1,723 @@
-# Native JSON-RPC stdio entry point. The repository index lives for the session.
-# All allocations for a request are released once its response has been written.
+# N1 MCP stdio transport and tool dispatch.
 
-fn rpc_string(object, key) {
-  let value = json_property(object, key);
-  if (json_kind(value) == "string") { return vec_get(value, 1); }
-  return "";
+rpc_string(object, key) := {
+  value := json_property(object, key)
+  if json_kind(value) == "string" then vec_get(value, 1) else ""
 }
 
-fn rpc_result(id, value) {
-  return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + value + "}";
+rpc_result(id, value) := "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"result\":" + value + "}"
+rpc_error(id, code, message) := "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":{\"code\":" +
+  int_to_str(code) + ",\"message\":" + json_quote(message) + "}}"
+
+tool_result(id, response) := {
+  encoded := "{\"content\":[{\"type\":\"text\",\"text\":" + json_quote(vec_get(response, 1)) + "}]"
+  flags := if vec_get(response, 0) then "" else ",\"isError\":true"
+  rpc_result(id, encoded + flags + "}")
 }
 
-fn rpc_error(id, code, message) {
-  return "{\"jsonrpc\":\"2.0\",\"id\":" + id + ",\"error\":{\"code\":" +
-    int_to_str(code) + ",\"message\":" + json_quote(message) + "}}";
+tool_actions() := "home graph go status ls read search check run write edit apply delete cad_json export_lean export_tex_table check_tex bootstrap verify_ftn board_show board_new board_add board_probe board_rm board_undo board_clear board_export board_lean board_run obs_add guards lower-nc"
+
+tool_strings() := "input target path query source root parent name kind op spec content replacement stdin pattern output_path tex_path"
+tool_integers() := "line start_line end_line max_results chunk_size crash_after_writes stage universe"
+tool_booleans() := "full replace_all regex verify_lean print_axioms allow_locked delete"
+tool_schema_fields(fields, keys, kind) := {
+  names := split(keys, " ")
+  i := 0
+  while i < vec_len(names) {
+    vec_push(fields, n1_field(vec_get(names, i), "{\"type\":" + json_quote(kind) + "}"))
+    i = i + 1
+  }
 }
 
-fn tool_result(id, output, is_error) {
-  let result = "{\"content\":[{\"type\":\"text\",\"text\":" + json_quote(output) + "}]";
-  if (is_error) { result = result + ",\"isError\":true"; }
-  return rpc_result(id, result + "}");
+tool_definition() := {
+  fields := vec_new()
+  tool_schema_fields(fields, tool_strings(), "string")
+  tool_schema_fields(fields, tool_integers(), "integer")
+  tool_schema_fields(fields, tool_booleans(), "boolean")
+  tool_schema_fields(fields, "disk_state", "object")
+  tool_schema_fields(fields, "changes", "array")
+  actions := split(tool_actions(), " ")
+  quoted := vec_new()
+  i := 0
+  while i < vec_len(actions) {
+    vec_push(quoted, vec_get(actions, i) |> json_quote)
+    i = i + 1
+  }
+  vec_push(fields, n1_field("action", "{\"enum\":" + n1_json_array(quoted) + "}"))
+  vec_push(fields, n1_field("format", "{\"enum\":[\"chalkboard\",\"raw\",\"json\"]}"))
+  "{\"tools\":[{\"name\":\"n1\",\"description\":\"Navigate, verify, edit, and run N1 through the self-hosted nc compiler. Use input for HyperTUI commands or action for structured requests.\"," +
+    "\"inputSchema\":{\"type\":\"object\",\"properties\":" + n1_json_object(fields) + ",\"additionalProperties\":false}}]}"
 }
 
-fn tool_definition() {
-  return "{\"tools\":[{\"name\":\"n1\"," +
-    "\"description\":\"Navigate the N1 repository and run static chalkboard guards or lowering.\"," +
-    "\"inputSchema\":{\"type\":\"object\",\"properties\":{" +
-    "\"input\":{\"type\":\"string\",\"description\":\"/, go <node>, ls [dir], read <path>, search <query>, status, guards <source>, or lower-nc <source>\"}," +
-    "\"action\":{\"enum\":[\"home\",\"/\",\"graph\",\"go\",\"ls\",\"read\",\"search\",\"status\",\"guards\",\"lower-nc\"]}," +
-    "\"target\":{\"type\":\"string\"},\"path\":{\"type\":\"string\"},\"query\":{\"type\":\"string\"}," +
-    "\"source\":{\"type\":\"string\"},\"format\":{\"enum\":[\"chalkboard\",\"raw\"]}}," +
-    "\"additionalProperties\":false}}]}";
-}
+n1_member(words, key) := contains(" " + words + " ", " " + key + " ")
 
-fn tool_call(graph, id, args) {
-  let action = rpc_string(args, "action");
-  let argument = "";
-  if (action == "") {
-    let input = trim(rpc_string(args, "input"));
-    let end = 0;
-    while (end < str_len(input) && whitespace(input, end) == 0) { end = end + 1; }
-    action = str_slice(input, 0, end);
-    argument = rest(input, skip(input, end));
-  }
-  if (action == "") { action = "home"; }
-  if (action == "open") { action = "go"; }
-  let path = rpc_string(args, "path");
-  if (action == "guards" || action == "lower-nc") {
-    let source = argument;
-    let inline = json_property(args, "source");
-    if (json_kind(inline) == "string") { source = vec_get(inline, 1); }
-    else if (source == "" && path != "") {
-      let error = map_get(graph, "error");
-      if (error != "") { return tool_result(id, error, true); }
-      let lines = map_get(map_get(graph, "sources"), path);
-      if (is_nil(lines)) { return tool_result(id, "Unknown N1 path: " + path, true); }
-      source = join(lines, "\n");
-    }
-    if (trim(source) == "") { return tool_result(id, "Supply chalkboard source or an indexed .n path", true); }
-    let doc = parse_document(source, true);
-    let error = map_get(doc, "error");
-    if (error != "") { return tool_result(id, error, true); }
-    if (action == "guards") {
-      let errors = static_guards(doc);
-      if (vec_len(errors) > 0) { return tool_result(id, join(errors, "\n"), true); }
-      return tool_result(id, "N1 static guards passed.", false);
-    }
-    return tool_result(id, lower_nc(doc), false);
-  }
-  if (action != "home" && action != "/" && action != "graph" && action != "go" &&
-      action != "ls" && action != "read" && action != "search" && action != "status") {
-    return tool_result(id, "Native n1 does not support '" + action +
-      "'. Use the JavaScript N1 MCP server for compiler, Lean, execution and board mutation actions.", true);
-  }
-  let error = map_get(graph, "error");
-  if (error != "") { return tool_result(id, error, true); }
-  if (argument == "") {
-    if (action == "search") { argument = rpc_string(args, "query"); }
-    else if (action == "go") {
-      argument = rpc_string(args, "target");
-      if (argument == "") { argument = path; }
-      if (argument == "") { argument = "/"; }
-    } else { argument = path; }
-  }
-  if (action == "read" && rpc_string(args, "format") == "raw") {
-    let lines = map_get(map_get(graph, "sources"), argument);
-    if (is_nil(lines)) { return tool_result(id, "Unknown N1 path: " + argument, true); }
-    return tool_result(id, join(lines, "\n"), false);
-  }
-  let lines = vec_new();
-  error = render_command(lines, graph, action, argument);
-  if (error != "") { return tool_result(id, error, true); }
-  return tool_result(id, join(lines, "\n"), false);
-}
-
-fn rpc_message(graph, request) {
-  let method = rpc_string(request, "method");
-  let request_id = json_property(request, "id");
-  let kind = json_kind(request_id);
-  if (rpc_string(request, "jsonrpc") != "2.0" || json_kind(json_property(request, "method")) != "string" ||
-      (kind != "missing" && kind != "null" && kind != "string" && kind != "number")) {
-    return rpc_error("null", -32600, "Invalid Request");
-  }
-  # JSON-RPC notifications, including notifications/initialized, have no ID.
-  if (kind == "missing") { return ""; }
-  let id = "null";
-  if (kind == "string") { id = json_quote(vec_get(request_id, 1)); }
-  if (kind == "number") { id = vec_get(request_id, 1); }
-  let params = json_property(request, "params");
-  if (!is_nil(params) && json_kind(params) != "object") {
-    return rpc_error(id, -32602, "Expected named parameters");
-  }
-  if (method == "initialize") {
-    return rpc_result(id, "{\"protocolVersion\":\"2024-11-05\"," +
-      "\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"n1\",\"version\":\"1.0.0\"}}");
-  }
-  if (method == "ping") { return rpc_result(id, "{}"); }
-  if (method == "tools/list") { return rpc_result(id, tool_definition()); }
-  if (method == "tools/call") {
-    if (rpc_string(params, "name") != "n1") { return tool_result(id, "Unknown tool. Use 'n1'.", true); }
-    let args = json_property(params, "arguments");
-    if (!is_nil(args) && json_kind(args) != "object") {
-      return rpc_error(id, -32602, "Tool arguments must be a JSON object");
-    }
-    return tool_call(graph, id, args);
-  }
-  return rpc_error(id, -32601, "Method not found: " + method);
-}
-
-fn rpc_payload(graph, payload) {
-  let request = json_parse(payload);
-  if (is_nil(request)) { return rpc_error("null", -32700, "Parse error"); }
-  if (json_kind(request) != "array") { return rpc_message(graph, request); }
-  let requests = vec_get(request, 1);
-  if (vec_len(requests) == 0) { return rpc_error("null", -32600, "Invalid Request"); }
-  let replies = vec_new();
-  let i = 0;
-  while (i < vec_len(requests)) {
-    let reply = rpc_message(graph, vec_get(requests, i));
-    if (reply != "") { vec_push(replies, reply); }
-    i = i + 1;
-  }
-  if (vec_len(replies) == 0) { return ""; }
-  return "[" + join(replies, ",") + "]";
-}
-
-# The reader stores offsets into a fixed Universal IO RAM window. No temporary
-# string survives a request, even if the window already holds the next frame.
-fn refill(reader) {
-  if (vec_get(reader, 0) < vec_get(reader, 1)) { return true; }
-  let count = uio_sys_in(0, 16384);
-  vec_set(reader, 0, 0);
-  vec_set(reader, 1, count);
-  return count > 0;
-}
-
-fn take_input(reader, end) {
-  let start = vec_get(reader, 0);
-  let length = end - start;
-  let string = n_str_alloc(length);
-  n_memcpy(string + 16, rt_ram(start, length), length);
-  vec_set(reader, 0, end);
-  return n_str_finish(string);
-}
-
-# Read a line without its LF, or exactly length bytes in body mode.
-# An empty line is distinct from end-of-stream (nil).
-fn read_input(reader, length, limit) {
-  let parts = vec_new();
-  let total = 0;
-  while (length < 0 || total < length) {
-    if (!refill(reader)) {
-      if (length < 0 && total > 0) { break; }
-      return nil;
-    }
-    let start = vec_get(reader, 0);
-    let end = vec_get(reader, 1);
-    let stop = end;
-    if (length < 0) {
-      stop = start;
-      while (stop < end && uio_load8(stop) != 10) { stop = stop + 1; }
-    } else if (stop - start > length - total) { stop = start + length - total; }
-    total = total + stop - start;
-    if (total > limit) { return nil; }
-    if (stop > start) { vec_push(parts, take_input(reader, stop)); }
-    if (length < 0 && stop < end) {
-      vec_set(reader, 0, stop + 1);
-      break;
-    }
-  }
-  return json_join(parts, 0, vec_len(parts));
-}
-
-fn header_name(line, colon, expected) {
-  if (colon != str_len(expected)) { return false; }
-  let i = 0;
-  while (i < colon) {
-    let byte = str_byte_at(line, i);
-    if (byte >= 65 && byte <= 90) { byte = byte + 32; }
-    if (byte != str_byte_at(expected, i)) { return false; }
-    i = i + 1;
-  }
-  return true;
-}
-
-fn read_content_length(reader, line, limit) {
-  let length = -1;
-  let used = 0;
-  while (!is_nil(line)) {
-    used = used + str_len(line) + 1;
-    if (used > 8192) { return -1; }
-    if (line == "\r" || line == "") { return length; }
-    let colon = locate(line, ":", 0);
-    if (colon <= 0) { return -1; }
-    if (header_name(line, colon, "content-length")) {
-      let value = graph_trim(str_slice(line, colon + 1, str_len(line)));
-      if (length >= 0 || value == "" || json_digits_end(value, 0) != str_len(value)) { return -1; }
-      length = 0;
-      let i = 0;
-      while (i < str_len(value)) {
-        length = length * 10 + str_byte_at(value, i) - 48;
-        if (length > limit) { return -1; }
-        i = i + 1;
+n1_validate_args(node) := {
+  error := ""
+  if json_kind(node) == "object" {
+    object := vec_get(node, 1)
+    keys := map_keys(object)
+    i := 0
+    while i < vec_len(keys) && error == "" {
+      key := vec_get(keys, i)
+      value := map_get(object, key)
+      kind := json_kind(value)
+      expected := if n1_member(tool_strings() + " action format", key) then "string"
+        else if n1_member(tool_integers(), key) then "number"
+        else if n1_member(tool_booleans(), key) then "boolean"
+        else if key == "changes" then "array"
+        else if key == "disk_state" then "object"
+        else kind
+      if kind != expected { error = "Invalid " + key + ": expected " + expected }
+      else if expected == "number" {
+        number := vec_get(value, 1)
+        if json_digits_end(number, 0) != str_len(number) || str_len(number) > 9 {
+          error = "Invalid " + key + ": expected a nonnegative integer"
+        }
+      } else if key == "changes" {
+        items := vec_get(value, 1)
+        j := 0
+        while j < vec_len(items) && error == "" {
+          change := vec_get(items, j)
+          error = if json_kind(change) == "object" then n1_validate_args(change) else "Invalid change entry"
+          j = j + 1
+        }
       }
+      i = i + 1
     }
-    line = read_input(reader, -1, 8192 - used);
   }
-  return -1;
+  error
 }
 
-fn send_reply(reply, framed) {
-  if (reply == "") { return 0; }
-  if (framed) {
-    uio_sys_out_str("Content-Length: " + int_to_str(str_len(reply)) + "\r\n\r\n");
-    uio_sys_out_str(reply);
-  } else { print(reply); }
+n1_word_end(text, index) := {
+  while index < str_len(text) && whitespace(text, index) == 0 { index = index + 1 }
+  index
 }
 
-fn serve_frame(graph, reader) {
-  let limit = 8388608;
-  let line = read_input(reader, -1, limit);
-  if (is_nil(line)) { return false; }
-  if (json_space_end(line, 0) == str_len(line)) { return true; }
-  let colon = locate(line, ":", 0);
-  if (header_name(line, colon, "content-length") || header_name(line, colon, "content-type")) {
-    let length = read_content_length(reader, line, limit);
-    if (length < 0) {
-      send_reply(rpc_error("null", -32700, "Invalid Content-Length header"), true);
-      return false;
+n1_command_token(text, start) := {
+  start = skip(text, start)
+  end := n1_word_end(text, start)
+  [str_slice(text, start, end), end]
+}
+
+n1_new_command(args, text) := {
+  first := n1_command_token(text, 0)
+  second := n1_command_token(text, vec_get(first, 1))
+  third := n1_command_token(text, vec_get(second, 1))
+  a := vec_get(first, 0)
+  b := vec_get(second, 0)
+  c := vec_get(third, 0)
+  tail := trim(rest(text, vec_get(second, 1)))
+  if n1_member("category space theory io", a) {
+    map_set(args, "kind", a)
+    map_set(args, "name", b)
+    u := universe_at(tail, 0)
+    if u >= 0 {
+      end := universe_end(tail, u)
+      map_set(args, "universe", name_piece(tail, u, end))
     }
-    let payload = read_input(reader, length, limit);
-    if (is_nil(payload)) {
-      send_reply(rpc_error("null", -32700, "Incomplete Content-Length body"), true);
-      return false;
+    stage := locate(tail, "stage", 0)
+    if stage >= 0 {
+      start := skip(tail, stage + 5)
+      map_set(args, "stage", str_slice(tail, start, digits_end(tail, start)))
     }
-    send_reply(rpc_payload(graph, payload), true);
-  } else { send_reply(rpc_payload(graph, line), false); }
-  return true;
-}
-
-fn main() {
-  let args = cli_args();
-  let root = ".";
-  if (vec_len(args) == 3 && vec_get(args, 1) == "--root") { root = vec_get(args, 2); }
-  else if (vec_len(args) != 1) {
-    eprint("Usage: n1-mcp-native [--root <N repository>]");
-    exit_code(2);
+  } else {
+    map_set(args, "name", a)
+    map_set(args, "kind", b)
+    map_set(args, "stage", c)
+    map_set(args, "parent", trim(rest(text, vec_get(third, 1))))
   }
-  let paths = vec_new();
-  let error = discover_graph_files(root, paths);
-  let graph = build_graph(root, paths);
-  if (error != "") { map_set(graph, "error", error); }
+  "board_new"
+}
 
-  let reader = [0, 0];
-  while (true) {
-    rt_begin_temp_allocations();
-    let more = serve_frame(graph, reader);
-    rt_end_temp_allocations();
-    if (!more) { break; }
+n1_parse_command(args) := {
+  text := trim(n1_get(args, "input"))
+  token := n1_command_token(text, 0)
+  verb := vec_get(token, 0)
+  payload := trim(rest(text, vec_get(token, 1)))
+  if verb == "" || verb == "show" { "board_show" }
+  else if verb == "new" { n1_new_command(args, payload) }
+  else if verb == "go" || verb == "open" {
+    map_set(args, "target", payload)
+    "go"
+  } else if verb == "search" {
+    map_set(args, "query", payload)
+    verb
+  } else if verb == "obs" {
+    name := n1_command_token(payload, 0)
+    definition := trim(rest(payload, vec_get(name, 1)))
+    op := if starts(definition, "<=") || starts(definition, "≤") then "<=" else "="
+    width := if starts(definition, "≤") then 3 else str_len(op)
+    map_set(args, "name", vec_get(name, 0))
+    map_set(args, "op", op)
+    map_set(args, "spec", trim(rest(definition, width)))
+    "obs_add"
+  } else if verb == "?" {
+    map_set(args, "source", payload)
+    "board_probe"
+  } else if verb == "rm" {
+    map_set(args, "line", payload)
+    "board_rm"
+  } else if verb == "undo" { "board_undo" }
+  else if verb == "!clear" { "board_clear" }
+  else if verb == "!lean" {
+    if payload == "verify" { map_set(args, "verify_lean", "true") }
+    "board_lean"
+  } else if verb == "!run" {
+    map_set(args, "stdin", payload)
+    "board_run"
+  } else if verb == "!export" {
+    map_set(args, "path", payload)
+    "board_export"
+  } else if verb == "ls" || verb == "delete" || verb == "guards" || verb == "lower-nc" {
+    map_set(args, "path", payload)
+    verb
+  } else if n1_member("read check cad_json run write export_lean", verb) {
+    file := n1_command_token(payload, 0)
+    path := vec_get(file, 0)
+    tail := trim(rest(payload, vec_get(file, 1)))
+    map_set(args, "path", path)
+    if verb == "read" && tail != "" {
+      first := n1_command_token(tail, 0)
+      map_set(args, "start_line", vec_get(first, 0))
+      map_set(args, "end_line", trim(rest(tail, vec_get(first, 1))))
+      if n1_get(args, "format") == "" { map_set(args, "format", "raw") }
+    } else if verb == "run" { map_set(args, "stdin", tail) }
+    else if verb == "write" { map_set(args, "content", rest(payload, vec_get(file, 1) + 1)) }
+    else if verb == "export_lean" && tail == "verify" { map_set(args, "verify_lean", "true") }
+    verb
+  } else if n1_member("/ home graph status bootstrap verify_ftn", verb) && payload == "" { verb }
+  else {
+    map_set(args, "source", text)
+    "board_add"
+  }
+}
+
+n1_digest(session, root) := n1_blank(map_get(map_get(session, "digests"), root))
+n1_boot_action(session, root, compiler, action, args) := {
+  boot := n1_bootstrap(session, root, compiler)
+  if !vec_get(boot, 0) { boot }
+  else {
+    hash := vec_get(boot, 1)
+    map_set(map_get(session, "digests"), rt_persist(root), rt_persist(hash))
+    if action == "verify_ftn" { n1_verify_ftn(session, root, compiler, args, hash) }
+    else if n1_get(args, "format") == "json" {
+      n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("fixed_point_sha256", json_quote(hash)),
+        n1_field("fingerprint", json_quote(str_slice(hash, 0, 16))),
+        n1_field("message", json_quote("Self-hosted fixed point verified: stage1 == stage2 == stage3"))]))
+    } else { n1_ok("@N1 / bootstrap  ✓ FIXED POINT VERIFIED\nstage1 == stage2 == stage3  (" + hash + ")") }
+  }
+}
+
+n1_compiler_action(session, root, action, args) := {
+  compiler := n1_compiler(session, root)
+  if action == "bootstrap" || action == "verify_ftn" { n1_boot_action(session, root, compiler, action, args) }
+  else {
+    source := n1_source(session, root, args)
+    error := vec_get(source, 3)
+    if error != "" { n1_error(error) }
+    else if action == "guards" || action == "lower-nc" {
+      doc := parse_document(vec_get(source, 0), true)
+      message := map_get(doc, "error")
+      if message != "" { n1_error(message) }
+      else if action == "lower-nc" { n1_ok(lower_nc(doc)) }
+      else {
+        issues := static_guards(doc)
+        if vec_len(issues) > 0 { n1_error(join(issues, "\n")) } else { n1_ok("N1 static guards passed.") }
+      }
+    } else if compiler == "" { n1_error("Cannot find the self-hosted nc compiler. Run the N1 MCP launcher from the checkout.") }
+    else if action == "export_lean" { n1_lean(session, root, compiler, args, source) }
+    else if action == "run" { n1_run(session, root, compiler, args, source) }
+    else if action == "check_tex" || action == "export_tex_table" { n1_tex(session, root, compiler, action, args, source) }
+    else {
+      cad := action == "cad_json"
+      command := if cad then "cad-json" else "check"
+      result := n1_nc_check(session, root, compiler, command, vec_get(source, 1), vec_get(source, 0))
+      n1_check_reply(args, vec_get(source, 2), result, cad)
+    }
+  }
+}
+
+n1_tool_call(session, node) := {
+  error := n1_validate_args(node)
+  if error != "" { n1_error(error) }
+  else {
+    args := n1_options(node)
+    request_root := n1_get(args, "root")
+    root := if request_root == "" then map_get(session, "root") else n1_locate_root(map_get(session, "work"), request_root)
+    action := n1_get(args, "action")
+    if action == "" { action = if map_has(args, "input") then n1_parse_command(args) else "home" }
+    if root == "" { n1_error("Could not locate N repository. Pass root or set N_REPO_ROOT.") }
+    else if (starts(action, "board_") && n1_member(tool_actions(), action)) || n1_member("home / graph go obs_add", action) {
+      n1_board_action(session, root, action, args)
+    } else if n1_member("status ls read search", action) {
+      n1_navigation(session, root, action, args)
+    } else if n1_member("write edit apply delete", action) {
+      n1_transaction(session, root, action, args)
+    } else if n1_member(tool_actions(), action) {
+      n1_compiler_action(session, root, action, args)
+    } else { n1_error("Unknown N1 action '" + action + "'") }
+  }
+}
+
+rpc_message(session, request) := {
+  method := rpc_string(request, "method")
+  request_id := json_property(request, "id")
+  kind := json_kind(request_id)
+  if rpc_string(request, "jsonrpc") != "2.0" || json_kind(json_property(request, "method")) != "string" ||
+      (kind != "missing" && kind != "null" && kind != "string" && kind != "number") {
+    rpc_error("null", -32600, "Invalid Request")
+  } else if kind == "missing" { "" }
+  else {
+    id := if kind == "string" then vec_get(request_id, 1) |> json_quote
+      else if kind == "number" then vec_get(request_id, 1) else "null"
+    params := json_property(request, "params")
+    if !is_nil(params) && json_kind(params) != "object" { rpc_error(id, -32602, "Expected named parameters") }
+    else {
+      if method == "initialize" {
+        version := n1_default(rpc_string(params, "protocolVersion"), "2024-11-05")
+        rpc_result(id, "{\"protocolVersion\":" + json_quote(version) +
+          ",\"capabilities\":{\"tools\":{}},\"serverInfo\":{\"name\":\"n1\",\"version\":\"1.0.0\"}}")
+      }
+      else if method == "ping" { rpc_result(id, "{}") }
+      else if method == "tools/list" { rpc_result(id, tool_definition()) }
+      else if method == "tools/call" {
+        args := json_property(params, "arguments")
+        if rpc_string(params, "name") != "n1" { tool_result(id, n1_error("Unknown tool. Use 'n1'.")) }
+        else if !is_nil(args) && json_kind(args) != "object" { rpc_error(id, -32602, "Tool arguments must be a JSON object") }
+        else { tool_result(id, n1_tool_call(session, args)) }
+      }
+      else { rpc_error(id, -32601, "Method not found: " + method) }
+    }
+  }
+}
+
+rpc_payload(session, payload) := {
+  request := json_parse(payload)
+  if is_nil(request) { rpc_error("null", -32700, "Parse error") }
+  else if json_kind(request) != "array" { rpc_message(session, request) }
+  else {
+    requests := vec_get(request, 1)
+    replies := vec_new()
+    i := 0
+    while i < vec_len(requests) {
+      reply := rpc_message(session, vec_get(requests, i))
+      if reply != "" { vec_push(replies, reply) }
+      i = i + 1
+    }
+    if vec_len(requests) == 0 { rpc_error("null", -32600, "Invalid Request") }
+    else if vec_len(replies) == 0 { "" }
+    else { n1_json_array(replies) }
+  }
+}
+
+# The reader keeps offsets into the Universal IO RAM window between frames.
+refill(reader) := {
+  if vec_get(reader, 0) < vec_get(reader, 1) { true }
+  else {
+    count := uio_sys_in(0, 16384)
+    vec_set(reader, 0, 0)
+    vec_set(reader, 1, count)
+    count > 0
+  }
+}
+
+take_input(reader, end) := {
+  start := vec_get(reader, 0)
+  bytes := vec_get(reader, 2)
+  parts := vec_new()
+  i := start
+  while i < end {
+    vec_push(parts, vec_get(bytes, uio_load8(i)))
+    i = i + 1
+  }
+  vec_set(reader, 0, end)
+  json_join(parts, 0, vec_len(parts))
+}
+
+# A line excludes its LF. Body mode consumes exactly the declared byte count.
+read_input(reader, length, limit) := {
+  parts := vec_new()
+  total := 0
+  complete := length == 0
+  while !complete {
+    if !refill(reader) {
+      complete = length < 0 && total > 0
+      break
+    }
+    start := vec_get(reader, 0)
+    end := vec_get(reader, 1)
+    stop := end
+    if length < 0 {
+      stop = start
+      while stop < end && uio_load8(stop) != 10 { stop = stop + 1 }
+    } else { stop = n1_min(stop, start + length - total) }
+    total = total + stop - start
+    if total > limit { break }
+    if stop > start { vec_push(parts, take_input(reader, stop)) }
+    if length < 0 && stop < end {
+      vec_set(reader, 0, stop + 1)
+      complete = true
+    } else if length >= 0 && total == length { complete = true }
+  }
+  if complete then json_join(parts, 0, vec_len(parts)) else nil
+}
+
+rpc_ascii_lower(byte) @ U0 := if byte >= 65 && byte <= 90 then byte + 32 else byte
+
+header_name(line, colon, expected) := {
+  i := 0
+  while i < colon && (str_byte_at(line, i) |> rpc_ascii_lower) == str_byte_at(expected, i) { i = i + 1 }
+  colon == str_len(expected) && i == colon
+}
+
+read_content_length(reader, line, limit) := {
+  length := -1
+  used := 0
+  complete := false
+  while !is_nil(line) {
+    used = used + str_len(line) + 1
+    if used > 8192 { break }
+    if line == "\r" || line == "" {
+      complete = true
+      break
+    }
+    colon := locate(line, ":", 0)
+    if colon <= 0 { break }
+    if header_name(line, colon, "content-length") {
+      value := graph_trim(str_slice(line, colon + 1, str_len(line)))
+      if length >= 0 || value == "" || json_digits_end(value, 0) != str_len(value) { break }
+      length = 0
+      i := 0
+      while i < str_len(value) && length <= limit {
+        length = length * 10 + str_byte_at(value, i) - 48
+        i = i + 1
+      }
+      if length > limit { break }
+    }
+    line = read_input(reader, -1, 8192 - used)
+  }
+  if complete then length else -1
+}
+
+send_reply(reply, framed) := {
+  if reply != "" {
+    if framed {
+      uio_sys_out_str("Content-Length: " + int_to_str(str_len(reply)) + "\r\n\r\n")
+      reply |> uio_sys_out_str
+    } else { reply |> print }
+  }
+}
+
+serve_frame(session, reader) := {
+  limit := 8388608
+  line := read_input(reader, -1, limit)
+  if is_nil(line) { false }
+  else if json_space_end(line, 0) == str_len(line) { true }
+  else {
+    colon := locate(line, ":", 0)
+    if header_name(line, colon, "content-length") || header_name(line, colon, "content-type") {
+      length := read_content_length(reader, line, limit)
+      if length < 0 {
+        send_reply(rpc_error("null", -32700, "Invalid Content-Length header"), true)
+        false
+      } else {
+        payload := read_input(reader, length, limit)
+        if is_nil(payload) {
+          send_reply(rpc_error("null", -32700, "Incomplete Content-Length body"), true)
+          false
+        } else {
+          rpc_payload(session, payload) |> send_reply(true)
+          true
+        }
+      }
+    } else {
+      rpc_payload(session, line) |> send_reply(false)
+      true
+    }
+  }
+}
+
+n1_serve(args) := {
+  requested := ""
+  if vec_len(args) == 3 && vec_get(args, 1) == "--root" { requested = vec_get(args, 2) }
+  else if vec_len(args) != 1 {
+    eprint("Usage: n1-mcp [--root <N repository>]")
+    exit_code(2)
+  }
+  work := "/tmp/n1-mcp-" + int_to_str(rt_process_id())
+  if rt_mkdir(work, 448) != 0 {
+    eprint("Cannot create the private N1 MCP workspace")
+    exit_code(1)
+  }
+  session := map_new()
+  map_set(session, "work", work)
+  map_set(session, "root", n1_locate_root(work, requested))
+  map_set(session, "executable", vec_get(args, 0))
+  map_set(session, "digests", map_new())
+  bytes := vec_new()
+  i := 0
+  while i < 256 {
+    vec_push(bytes, str_from_byte(i))
+    i = i + 1
+  }
+  reader := [0, 0, bytes]
+  more := true
+  while more {
+    rt_begin_temp_allocations()
+    more = serve_frame(session, reader)
+    rt_end_temp_allocations()
+  }
+  n1_remove_tree(work, work)
+}
+
+main() := {
+  args := cli_args()
+  if vec_len(args) == 4 && vec_get(args, 1) == "--lower-uio" {
+    n1_lower_worker(vec_get(args, 2), vec_get(args, 3))
+  } else { n1_serve(args) }
+}
+
+n1_match_lines(work, pattern, lines) := {
+  input := work + "/regex-input"
+  write_file(input, join(lines, "\n") + "\n")
+  result := n1_shell(work, "exec grep -n -E -e \"$1\" -- \"$2\"", [pattern, input])
+  hits := map_new()
+  if vec_get(result, 0) == 0 {
+    out := split_lines(vec_get(result, 1))
+    i := 0
+    while i < vec_len(out) {
+      line := vec_get(out, i)
+      colon := locate(line, ":", 0)
+      if colon > 0 { map_set(hits, str_to_int(str_slice(line, 0, colon)), true) }
+      i = i + 1
+    }
+  }
+  [vec_get(result, 0) < 2, hits, vec_get(result, 1)]
+}
+
+n1_scoped_paths(graph, prefix) := {
+  paths := map_keys(map_get(graph, "sources"))
+  result := vec_new()
+  i := 0
+  while i < vec_len(paths) {
+    path := vec_get(paths, i)
+    if path == prefix || starts(path, prefix + "/") { vec_push(result, path) }
+    i = i + 1
+  }
+  result
+}
+
+n1_projection(text) := {
+  text = text |> replace("PureHQ", "ℍ₀") |> replace("HQ", "ℍ") |>
+    replace("lyapunov_dV(", "V̇(") |> replace(" * ", "·")
+  parts := vec_new()
+  start := 0
+  next := locate(text, "norm_sq(", start)
+  while next >= 0 {
+    close := balanced_end(text, next + 7, 40, 41)
+    if close < 0 { break }
+    vec_push(parts, str_slice(text, start, next))
+    vec_push(parts, "‖" + str_slice(text, next + 8, close) + "‖²")
+    start = close + 1
+    next = locate(text, "norm_sq(", start)
+  }
+  vec_push(parts, rest(text, start))
+  projected := join(parts, "")
+  lines := split_lines(projected)
+  i := 0
+  while i < vec_len(lines) {
+    line := vec_get(lines, i)
+    if starts(line, "  vars   ") {
+      vars := split(rest(line, 9), ", ")
+      j := 0
+      while j < vec_len(vars) {
+        value := vec_get(vars, j)
+        colon := locate(value, ":", 0)
+        if colon >= 0 {
+          name := str_slice(value, 0, colon) |> trim
+          type := rest(value, colon + 1) |> trim
+          condition := locate(type, " on ", 0)
+          if condition >= 0 {
+            guard := rest(type, condition + 4)
+            guard = guard |> chalk |> replace("‖" + name + "‖²", "‖q‖²")
+            type = str_slice(type, 0, condition) + "[" + guard + "]"
+          }
+          vec_set(vars, j, name + ":" + type)
+        }
+        j = j + 1
+      }
+      vec_set(lines, i, "  vars   " + join(vars, ", "))
+    } else if contains(line, "  claim ") {
+      vec_set(lines, i, line + "  ✓")
+    } else if contains(line, "  probe_tear ") || contains(line, "  probe_saddle ") {
+      vec_set(lines, i, line + "  ⊘")
+    }
+    i = i + 1
+  }
+  join(lines, "\n")
+}
+
+n1_ls(work, args, dir, paths) := {
+  pattern := n1_get(args, "pattern")
+  matched := if pattern == "" then [true, map_new(), ""] else n1_match_lines(work, pattern, paths)
+  if !vec_get(matched, 0) { n1_error(vec_get(matched, 2)) }
+  else {
+    files := vec_new()
+    out := vec_new()
+    i := 0
+    while i < vec_len(paths) {
+      path := vec_get(paths, i)
+      if pattern == "" || map_has(vec_get(matched, 1), i + 1) {
+        vec_push(files, json_quote(path))
+        vec_push(out, "  • " + path)
+      }
+      i = i + 1
+    }
+    count := int_to_str(vec_len(files))
+    if n1_get(args, "format") == "json" {
+      n1_ok(n1_json_object([n1_field("root", json_quote(dir)), n1_field("count", count),
+        n1_field("files", n1_json_array(files))]))
+    } else {
+      n1_ok("@N1 / ls " + dir + "  [" + count + " .n files]\n" +
+        join(out, "\n") + "\nnext: go <file> | check <path> | search <query>")
+    }
+  }
+}
+
+n1_search(work, args, graph, paths) := {
+  query := n1_get(args, "query")
+  if query == "" { n1_error("query is required for search") }
+  else {
+    max_results := n1_number(n1_get(args, "max_results"), 50) |> n1_max(1) |> n1_min(200)
+    regex := n1_flag(args, "regex")
+    hits := vec_new()
+    found := vec_new()
+    error := ""
+    i := 0
+    while i < vec_len(paths) && vec_len(hits) < max_results && error == "" {
+      path := vec_get(paths, i)
+      raw := map_get(map_get(graph, "sources"), path)
+      pretty := vec_new()
+      j := 0
+      if regex {
+        while j < vec_len(raw) {
+          vec_push(pretty, vec_get(raw, j) |> chalk)
+          j = j + 1
+        }
+      }
+      matches := if regex then n1_match_lines(work, query, raw) else [true, map_new(), ""]
+      chalk_matches := if regex && vec_get(matches, 0) then n1_match_lines(work, query, pretty) else matches
+      if !vec_get(matches, 0) { error = vec_get(matches, 2) }
+      j = 0
+      while j < vec_len(raw) && vec_len(hits) < max_results && error == "" {
+        line := vec_get(raw, j)
+        display := if regex then vec_get(pretty, j) else chalk(line)
+        selected := if regex then map_has(vec_get(matches, 1), j + 1) || map_has(vec_get(chalk_matches, 1), j + 1)
+          else contains(line, query) || contains(display, query)
+        if selected {
+          number := int_to_str(j + 1)
+          vec_push(hits, "  " + path + ":" + number + "  " + graph_trim(display))
+          vec_push(found, n1_json_object([n1_field("path", json_quote(path)), n1_field("line", number),
+            n1_field("text", json_quote(display))]))
+        }
+        j = j + 1
+      }
+      i = i + 1
+    }
+    truncated := vec_len(hits) == max_results
+    if error != "" { n1_error(error) }
+    else if n1_get(args, "format") == "json" {
+      n1_ok(n1_json_object([n1_field("query", json_quote(query)), n1_field("truncated", n1_bool(truncated)),
+        n1_field("matches", n1_json_array(found))]))
+    } else {
+      n1_ok("@search " + json_quote(query) + "  [" + int_to_str(vec_len(hits)) + " hits" +
+        (if truncated then ", truncated" else "") + "]\n" + join(hits, "\n") + "\n> go <file> | check <path> | go /")
+    }
+  }
+}
+
+n1_read_path(session, root, graph, args) := {
+  source := n1_source(session, root, args)
+  path := vec_get(source, 1)
+  text := vec_get(source, 0)
+  label := vec_get(source, 2)
+  error := vec_get(source, 3)
+  format := n1_get(args, "format")
+  if error != "" { n1_error(error) }
+  else if format == "raw" {
+    lines := split_lines(text)
+    first := n1_number(n1_get(args, "start_line"), 1) |> n1_max(1)
+    last := n1_number(n1_get(args, "end_line"), vec_len(lines)) |> n1_min(vec_len(lines))
+    out := vec_new()
+    i := first
+    while i <= last {
+      number := int_to_str(i)
+      padding := str_slice("   ", 0, n1_max(0, 3 - str_len(number)))
+      vec_push(out, padding + number + " │ " + vec_get(lines, i - 1))
+      i = i + 1
+    }
+    n1_ok("@" + label + "  [raw · lines " + int_to_str(first) + ".." + int_to_str(last) +
+      " of " + int_to_str(vec_len(lines)) + "]\n" + join(out, "\n") + "\n> check " + path + " | go " + path)
+  } else {
+    frames := vec_new()
+    ids := map_get(map_get(graph, "files"), path)
+    nodes := vec_new()
+    i := 0
+    while !is_nil(ids) && i < vec_len(ids) {
+      id := vec_get(ids, i)
+      lines := vec_new()
+      render_node(lines, graph, id)
+      frame := join(lines, "\n") |> n1_projection
+      vec_push(frames, frame)
+      vec_push(nodes, map_get(map_get(graph, "nodes"), id) |> n1_graph_node_json)
+      i = i + 1
+    }
+    if format == "json" {
+      n1_ok(n1_json_object([n1_field("path", json_quote(path)), n1_field("nodes", n1_json_array(nodes))]))
+    } else if vec_len(frames) != 0 { n1_ok(join(frames, "\n\n")) }
+    else { n1_ok("@" + label + "\n" + chalk(text)) }
+  }
+}
+
+n1_status(session, root, graph, args) := {
+  work := map_get(session, "work")
+  digest := n1_digest(session, root)
+  compiler := n1_compiler(session, root)
+  branch := vec_get(n1_process(work, root, ["git", "rev-parse", "--abbrev-ref", "HEAD"]), 1) |> graph_trim
+  commit := vec_get(n1_process(work, root, ["git", "rev-parse", "--short", "HEAD"]), 1) |> graph_trim
+  state := n1_board_open(n1_board_cache(session, root))
+  cursor := vec_get(state, 0)
+  files := total(map_get(graph, "sources"))
+  nodes := total(map_get(graph, "nodes"))
+  if n1_get(args, "format") == "json" {
+    lean := vec_get(n1_shell(work, "command -v lean", []), 0) == 0
+    n1_ok(n1_json_object([n1_field("language", "\"N1\""), n1_field("compiler", "\"nc\""),
+      n1_field("repo_root", json_quote(root)), n1_field("git_branch", if branch == "" then "null" else json_quote(branch)),
+      n1_field("git_commit", if commit == "" then "null" else json_quote(commit)),
+      n1_field("compiler_built", n1_bool(compiler != "")),
+      n1_field("fixed_point_sha256", if digest == "" then "null" else json_quote(digest)),
+      n1_field("lean_available", n1_bool(lean)), n1_field("n_file_count", files),
+      n1_field("graph_nodes", nodes), n1_field("cursor", json_quote(cursor))]))
+  } else {
+    n1_ok("@status  [N1 · " + n1_default(branch, "detached") + "@" + n1_default(commit, "local") + "]\n" +
+      "  " + files + " .n files · " + nodes + " category nodes · cursor @" + cursor)
+  }
+}
+
+n1_navigation(session, root, action, args) := {
+  graph := n1_graph_load(root)
+  error := map_get(graph, "error")
+  if error != "" { n1_error(error) }
+  else if action == "status" { n1_status(session, root, graph, args) }
+  else if action == "read" { n1_read_path(session, root, graph, args) }
+  else {
+    work := map_get(session, "work")
+    dir := n1_default(n1_get(args, "path"), "nc") |> n1_path
+    if dir == "" { n1_error("Path must be repository-relative") }
+    else {
+      paths := n1_scoped_paths(graph, dir)
+      if action == "ls" { n1_ls(work, args, dir, paths) }
+      else { n1_search(work, args, graph, paths) }
+    }
   }
 }

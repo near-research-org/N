@@ -1,0 +1,306 @@
+# Compiler exports and deterministic Universal IO execution.
+
+n1_source(session, root, args) := {
+  inline := map_get(args, "source")
+  work := map_get(session, "work")
+  path := n1_path(n1_get(args, "path"))
+  if !is_nil(inline) { [inline, "", "inline", ""] }
+  else if path == "" || !n1_ends(path, ".n") { ["", "", "", "Path must target a repository-relative .n file"] }
+  else if n1_path_kind(work, root, path) != 0 { ["", "", "", "File not found or not a regular N1 source: " + path] }
+  else {
+    source := read_file(root + "/" + path)
+    if is_nil(source) then ["", "", "", "Cannot read " + path] else [source, path, path, ""]
+  }
+}
+
+n1_output(session, root, args, content, extension) := {
+  work := map_get(session, "work")
+  path := n1_path(n1_get(args, "output_path"))
+  lock := root + "/.n1-mcp-write-lock"
+  if n1_locked(path) && !n1_flag(args, "allow_locked") { n1_error("Refusing to modify Paper 1 locked file '" + path + "'") }
+  else if path == "" || (extension != "" && !n1_ends(path, extension)) { n1_error("Invalid output_path: " + path) }
+  else if rt_mkdir(lock, 448) != 0 { n1_error("Cannot acquire N1 repository write lock: " + lock) }
+  else {
+    overrides := map_new()
+    map_set(overrides, path, content)
+    error := n1_publish(work, root, lock, overrides, [path])
+    n1_remove_tree(work, lock)
+    if error == "" then n1_ok(path) else n1_error(error)
+  }
+}
+
+n1_lean(session, root, compiler, args, source) := {
+  work := map_get(session, "work")
+  prepared := vec_get(source, 0) |> n1_prepare
+  doc := vec_get(prepared, 1)
+  error := vec_get(prepared, 2)
+  label := vec_get(source, 2)
+  if error != "" { n1_error(error) }
+  else if !is_nil(doc) && vec_get(prepared, 0) == "" { n1_error("No pure N1 laws to export in " + label) }
+  else {
+    target := if !is_nil(doc) || vec_get(source, 1) == "" then n1_inline_file(work, vec_get(prepared, 0)) else vec_get(source, 1)
+    output := work + "/export.lean"
+    command := [compiler, "export-lean", target, "-o", output]
+    if n1_flag(args, "print_axioms") { vec_push(command, "--print-axioms") }
+    result := n1_process(work, root, command)
+    if vec_get(result, 0) != 0 { n1_error("Lean export failed\n" + n1_process_error(result)) }
+    else {
+      verified := "null"
+      if n1_flag(args, "verify_lean") {
+        audit := n1_process(work, root, ["lean", output])
+        if vec_get(audit, 0) != 0 { error = "Lean 4 verification failed\n" + n1_process_error(audit) }
+        else {
+          verified = n1_json_object([n1_field("ok", "true"), n1_field("output", json_quote(vec_get(audit, 1) |> graph_trim))])
+        }
+      }
+      if error != "" { n1_error(error) }
+      else { n1_lean_reply(session, root, args, read_file(output) |> n1_blank, vec_get(result, 1), verified, label) }
+    }
+  }
+}
+
+n1_lean_reply(session, root, args, code, summary, verified, label) := {
+  fields := [n1_field("ok", "true"), n1_field("summary", json_quote(graph_trim(summary))),
+    n1_field("lines", int_to_str(vec_len(split_lines(code)))), n1_field("lean_verified", verified)]
+  path := n1_get(args, "output_path")
+  if path == "" {
+    vec_push(fields, n1_field("lean_code", json_quote(code)))
+    if n1_get(args, "format") == "json" then n1_ok(n1_json_object(fields))
+    else n1_ok("@N1 / export_lean " + label + "  ✓ EXPORTED\n" + code)
+  } else {
+    result := n1_output(session, root, args, code, ".lean")
+    if !vec_get(result, 0) { result }
+    else if n1_get(args, "format") == "json" {
+      vec_push(fields, n1_field("output_path", json_quote(vec_get(result, 1))))
+      n1_ok(n1_json_object(fields))
+    } else { n1_ok("@N1 / export_lean → " + vec_get(result, 1) + "  ✓ EXPORTED") }
+  }
+}
+
+n1_tex(session, root, compiler, action, args, source) := {
+  work := map_get(session, "work")
+  path := vec_get(source, 1)
+  if path == "" { n1_error("A repository-relative N1 path is required") }
+  else if action == "check_tex" {
+    tex := n1_path(n1_get(args, "tex_path"))
+    if tex == "" || n1_path_kind(work, root, tex) != 0 { n1_error("Invalid tex_path") }
+    else {
+      result := n1_process(work, root, [compiler, "check-tex", tex, path])
+      ok := vec_get(result, 0) == 0
+      output := graph_trim(vec_get(result, 1))
+      error := graph_trim(vec_get(result, 2))
+      if n1_get(args, "format") == "json" {
+        [ok, n1_json_object([n1_field("ok", n1_bool(ok)), n1_field("exit_code", int_to_str(vec_get(result, 0))),
+          n1_field("output", json_quote(output)), n1_field("stderr", json_quote(error))])]
+      } else { [ok, "@N1 / check_tex  " + (if ok then "✓ PASS" else "✗ FAIL") + "\n" + output + error] }
+    }
+  } else {
+    result := n1_process(work, root, [compiler, "export-tex-table", path])
+    output := vec_get(result, 1)
+    if vec_get(result, 0) != 0 { n1_error("TeX table export failed\n" + n1_process_error(result)) }
+    else if n1_get(args, "output_path") != "" {
+      written := n1_output(session, root, args, output, "")
+      if !vec_get(written, 0) { written }
+      else if n1_get(args, "format") == "json" {
+        n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("output_path", json_quote(vec_get(written, 1)))]))
+      } else { n1_ok("@N1 / export_tex_table → " + vec_get(written, 1) + "  ✓ EXPORTED") }
+    } else if n1_get(args, "format") == "json" {
+      n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("tex", json_quote(output))]))
+    } else { n1_ok(output) }
+  }
+}
+
+n1_verify_ftn(session, root, compiler, args, digest) := {
+  work := map_get(session, "work")
+  result := n1_process(work, root, [compiler, "check", "nc/ftn/FTN.n"])
+  summary := n1_summary(vec_get(result, 1))
+  if vec_get(result, 0) != 0 || summary != n1_ftn_summary() {
+    n1_error("FTN check failed\n" + n1_process_error(result))
+  } else {
+    lean := work + "/FTN.lean"
+    artifact := root + "/nc/lean_out/FTN.lean"
+    exported := n1_process(work, root, [compiler, "export-lean", "nc/ftn/FTN.n", "-o", lean])
+    if vec_get(exported, 0) != 0 { n1_error("FTN Lean export failed\n" + n1_process_error(exported)) }
+    else if read_file(lean) != read_file(artifact) { n1_error("FTN.lean parity mismatch") }
+    else {
+      available := n1_shell(work, "command -v lean", [])
+      audit := "skipped (lean not on PATH)"
+      error := ""
+      if vec_get(available, 0) == 0 {
+        checked := n1_process(work, root, ["lean", artifact])
+        if vec_get(checked, 0) != 0 { error = "Lean 4 check of FTN.lean failed\n" + n1_process_error(checked) }
+        else { audit = "passed" }
+      }
+      hash := n1_sha(work, artifact)
+      if error != "" { n1_error(error) }
+      else if n1_get(args, "format") == "json" {
+        n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("fixed_point_sha256", json_quote(digest)),
+          n1_field("ftn_summary", json_quote(summary)), n1_field("ftn_lean_sha256", json_quote(hash)),
+          n1_field("lean_check", json_quote(audit))]))
+      } else { n1_ok("@N1 / verify_ftn  ✓ " + summary + "\nFTN.lean parity " + hash + "\nLean 4 " + audit) }
+    }
+  }
+}
+
+n1_base64_digits() := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+n1_base64_digit(n) := str_slice(n1_base64_digits(), n, n + 1)
+
+n1_base64_encode(data) := {
+  parts := vec_new()
+  i := 0
+  while i < str_len(data) {
+    a := str_byte_at(data, i)
+    b := str_byte_at(data, i + 1)
+    c := str_byte_at(data, i + 2)
+    vec_push(parts, n1_base64_digit(a / 4))
+    vec_push(parts, n1_base64_digit((a % 4) * 16 + n1_max(b, 0) / 16))
+    vec_push(parts, if b < 0 then "=" else n1_base64_digit((b % 16) * 4 + n1_max(c, 0) / 64))
+    vec_push(parts, if c < 0 then "=" else n1_base64_digit(c % 64))
+    i = i + 3
+  }
+  json_join(parts, 0, vec_len(parts))
+}
+
+n1_base64_value(data, index) := locate(n1_base64_digits(), str_slice(data, index, index + 1), 0)
+n1_base64_decode(data) := {
+  parts := vec_new()
+  good := str_len(data) % 4 == 0
+  i := 0
+  while i < str_len(data) && good {
+    a := n1_base64_value(data, i)
+    b := n1_base64_value(data, i + 1)
+    c := n1_base64_value(data, i + 2)
+    d := n1_base64_value(data, i + 3)
+    if a < 0 || b < 0 || (c < 0 && str_byte_at(data, i + 2) != 61) ||
+        (d < 0 && str_byte_at(data, i + 3) != 61) ||
+        ((c < 0 || d < 0) && i + 4 != str_len(data)) || (c < 0 && d >= 0) {
+      good = false
+    } else {
+      vec_push(parts, str_from_byte(a * 4 + b / 16))
+      if c >= 0 { vec_push(parts, str_from_byte((b % 16) * 16 + c / 4)) }
+      if d >= 0 { vec_push(parts, str_from_byte((c % 4) * 64 + d)) }
+    }
+    i = i + 4
+  }
+  if good then json_join(parts, 0, vec_len(parts)) else nil
+}
+
+n1_disk_restore(work, path, state) := {
+  ok := write_file(path, "")
+  if json_kind(state) == "object" {
+    object := vec_get(state, 1)
+    keys := map_keys(object)
+    i := 0
+    while i < vec_len(keys) && ok {
+      block := vec_get(keys, i)
+      node := map_get(object, block)
+      if block == "" || str_len(block) > 4 || json_digits_end(block, 0) != str_len(block) || json_kind(node) != "string" {
+        ok = false
+      } else {
+        data := n1_base64_decode(vec_get(node, 1))
+        if is_nil(data) || str_len(data) != 4096 || !write_file(work + "/disk-block", data) { ok = false }
+        else {
+          result := n1_shell(work, "exec dd if=\"$1\" of=\"$2\" bs=4096 count=1 seek=\"$3\" conv=notrunc",
+            [work + "/disk-block", path, block])
+          ok = vec_get(result, 0) == 0
+        }
+      }
+      i = i + 1
+    }
+  }
+  ok
+}
+
+n1_disk_snapshot(data) := {
+  fields := vec_new()
+  i := 0
+  while i * 4096 < str_len(data) {
+    start := i * 4096
+    end := n1_min(start + 4096, str_len(data))
+    pos := start
+    while pos < end && str_byte_at(data, pos) == 0 { pos = pos + 1 }
+    if pos < end {
+      vec_push(fields, n1_field(int_to_str(i), str_slice(data, start, end) |> n1_base64_encode |> json_quote))
+    }
+    i = i + 1
+  }
+  fields
+}
+
+n1_run_reply(args, label, status, stdout, stderr, disk) := {
+  ok := status == 0
+  crashed := if status == 99 then json_quote(n1_default(stderr, "POWER_LOSS")) else "null"
+  completed := ok || status == 99
+  if n1_get(args, "format") == "json" {
+    [completed, n1_json_object([n1_field("ok", n1_bool(ok)), n1_field("native", "true"),
+      n1_field("exit_code", int_to_str(status)), n1_field("crashed", crashed),
+      n1_field("stdout", json_quote(stdout)), n1_field("stderr", json_quote(stderr)),
+      n1_field("io_ops", "0"), n1_field("committed_blocks", int_to_str(vec_len(disk))),
+      n1_field("io_trace", if vec_len(disk) == 0 then "[\"nc_core\",\"native_bin\"]" else "[\"nc_core\",\"native_bin\",\"Disk:fsync✓\"]"),
+      n1_field("disk_state", n1_json_object(disk))])]
+  } else {
+    badge := if ok then "✓ ran" else if status == 99 then "⊘ simulated power loss" else "⊘ run failed"
+    [completed, "@" + label + "  [" + badge + "]\n" + stdout + stderr]
+  }
+}
+
+n1_execute(session, root, args, label, binary) := {
+  work := map_get(session, "work")
+  input := work + "/run-input"
+  output := work + "/run-output"
+  stderr := work + "/run-stderr"
+  disk := work + "/run-disk"
+  if !write_file(input, n1_get(args, "stdin")) || !n1_disk_restore(work, disk, map_get(args, "disk_state")) {
+    n1_error("Cannot prepare Universal IO input or disk_state")
+  } else {
+    rt_unlink(output)
+    rt_unlink(stderr)
+    chunk := n1_get(args, "chunk_size")
+    crash := n1_get(args, "crash_after_writes")
+    result := n1_shell(work, "cd -- \"$1\" || exit 126\n" +
+      "export N1_DISK_FILE=$5 N1_CHUNK_SIZE=$6 N1_CRASH_AFTER_WRITES=$7\n" +
+      "exec <\"$2\" >\"$3\" 2>\"$4\"\nshift 7\n" +
+      "if command -v timeout >/dev/null 2>&1\nthen\n  exec timeout 30 \"$@\"\nfi\nexec \"$@\"",
+      [root, input, output, stderr, disk, chunk, crash, binary])
+    stdout := read_file(output) |> n1_blank
+    error := read_file(stderr) |> n1_blank |> graph_trim
+    snapshot := read_file(disk) |> n1_blank |> n1_disk_snapshot
+    n1_run_reply(args, label, vec_get(result, 0), stdout, n1_default(error, vec_get(result, 1)), snapshot)
+  }
+}
+
+n1_run(session, root, compiler, args, source) := {
+  work := map_get(session, "work")
+  label := vec_get(source, 2)
+  text := vec_get(source, 0)
+  checked := n1_nc_check(session, root, compiler, "check", vec_get(source, 1), text)
+  if vec_get(checked, 0) != 0 { n1_check_reply(args, label, checked, false) }
+  else {
+    input := n1_inline_file(work, text)
+    program := work + "/program.n"
+    binary := work + "/program"
+    lowered := if n1_typed(text) then n1_process(work, root,
+      [map_get(session, "executable"), "--lower-uio", input, program])
+      else [if write_file(program, text) then 0 else 1, "", "Cannot stage Universal IO program"]
+    if vec_get(lowered, 0) != 0 { n1_error(n1_process_error(lowered)) }
+    else {
+      c := work + "/program.c"
+      header := root + "/nc/runtime/n_rt.h"
+      compiled := n1_process(work, root, [compiler, "compile", program, "-o", c, "--rt", header])
+      if vec_get(compiled, 0) != 0 { n1_error(n1_process_error(compiled)) }
+      else {
+        linked := n1_shell(work, "exec \"${CC:-cc}\" -O2 -std=c17 -D_POSIX_C_SOURCE=200809L \"$1\" -o \"$2\" -lm", [c, binary])
+        if vec_get(linked, 0) != 0 then n1_error(vec_get(linked, 1))
+        else n1_execute(session, root, args, label, binary)
+      }
+    }
+  }
+}
+
+n1_lower_worker(input, output) := {
+  source := read_file(input)
+  if is_nil(source) { exit_code(1) }
+  doc := parse_document(source, false)
+  lowered := lower_uio(doc)
+  if !write_file(output, lowered) { exit_code(1) }
+}

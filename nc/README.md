@@ -62,11 +62,11 @@ nc/bin/nc-hv nc/build/guest.bin
 
 The guest uses `HVC #0` with the operation in `x16` and arguments in `x0` through `x5`. The runner supports exit (1), writes to stdout or stderr (4), and the guest runtime's bounded bump allocator (197). Results come back in `x0`. Other operation numbers return `-ENOSYS`. SMC and unmapped MMIO terminate the run with a diagnostic. The regression `nc/tests/verify-hypervisor.sh` builds from the native seed and checks the guest output, trap handling, compiler fixed point, and FTN export parity.
 
-### Native N1 MCP server on Apple Silicon
+### Native N1 MCP server
 
-Run `plugins/n1/bin/launch-n1-mcp --native` to build and start the signed native server. The resulting `nc/bin/n1-mcp-native` accepts JSONL and Content-Length stdio with MCP protocol version `2024-11-05`. Run the binary from the repository root or pass `--root /path/to/N`. The server indexes the `nc/` source tree when the session starts. Use `/`, `go`, `ls`, `read`, `search` and `status` to inspect it. Pass `{ "action": "guards", "source": "…" }` or `{ "action": "lower-nc", "source": "…" }` to run the static chalkboard front end on inline source. Both actions also accept an indexed `path`.
+Run `plugins/n1/bin/launch-n1-mcp` to build and start `nc/bin/n1-mcp`. The launcher emits a signed, dylib-free Mach-O on Apple Silicon and builds an executable through `nc` and `cc` on Linux. Both builds accept JSONL and Content-Length stdio. Start the binary from the repository root or pass `--root /path/to/N`.
 
-The default launcher still runs the JavaScript server for the full tool contract, including bootstrap, checks, Lean exports, execution, compile-gated edits and persistent boards. The native server runs graph inspection and chalkboard front-end operations in-process.
+Run `plugins/n1/test/verify-n1-mcp.sh` to exercise the MCP tool contract, including the compiler fixed point, FTN Lean export parity, compile-gated edits, Universal IO, and the PreToolUse hook.
 
 Run these commands from the repository root to build and inspect the standalone graph.
 
@@ -78,14 +78,13 @@ nc/bin/n1-graph-native status
 
 ### Remaining migration work
 
-- The MCP bootstrap and its executable Universal IO harness, the default CI bootstrap, and the non-Darwin build still use the C target. Migrate those callers and the fixed-point checks before deleting `stage0_boot.py` and `nc/runtime/n_rt.h`.
+- The Universal IO harness, the default CI bootstrap, and the non-Darwin build use the C target. The MCP bootstrap uses the native fixed point on Apple Silicon.
 - Native programs support the `fn` and `enum` programming AST. High-level chalkboard programs need frontend lowering and effect checks. The native runtime still needs the monotonic clock and disk staging, fsync, commit, power-loss injection and hostile read-chunk controls used by the harness. Unsupported calls are diagnosed by the emitter.
-- The native kernel passes the 302-proof and 30-probe FTN check. Its trigonometric range reduction and series can round differently from Darwin libm. The numeric search for `three_step_chiral_order_alive` selects a different point and reports `2.10734e-08` where the reference export reports `3.332e-08`. Reconcile that witness comment before moving the byte-for-byte Lean export gate to the native backend.
 - The raw guest path uses a separate typed frontend, fixed guest addresses and HVC calls. Move its remaining programs and VM modes to native entry points, or provide an N1 host implementing their block devices and crash semantics, before retiring `nc/vm/n_hv.c`. The raw Python emitter imports `n_lean.py` for its Lean mode.
 
 ## Bootstrap fixed point
 
-The legacy MCP and CI bootstrap compile the shared compiler sources, including the Mach-O emitter, through C17 with `05_driver.n` linked last:
+The C bootstrap and CI compile the shared compiler sources, including the Mach-O emitter, through C17 with `05_driver.n` linked last:
 
 1. `stage0_boot.py` compiles `nc/src/*.n` to `stage1.c` and builds `nc_stage1`.
 2. `nc_stage1` compiles the same sources to `stage2.c` and builds the internal `nc_core` engine.
@@ -94,7 +93,7 @@ The legacy MCP and CI bootstrap compile the shared compiler sources, including t
 
 ## Verifying FTN
 
-Use the `n` MCP tool:
+Use the `n1` MCP tool:
 
 - `{ "action": "verify_ftn" }` — runs the 3-stage bootstrap, `nc/ftn/FTN.n` check, `nc/lean_out/FTN.lean` parity check, and Lean 4.34.1 verification.
 - `{ "action": "check", "path": "nc/ftn/FTN.n" }` — checks FTN.

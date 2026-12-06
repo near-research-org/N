@@ -266,62 +266,60 @@ fn link_graph(graph) {
     i = i+1;
   }
 }
-# Darwin lstat64: st_mode is the uint16 at offset 4. Inspect entries before
-# recursing or reading so symlinks and special files stay outside the index.
-fn graph_path_kind(path, stat) {
-  let status = __svc(340, __raw(path) + 16, stat, 0, 0, 0, 0);
-  if (status < 0) { return 0; }
-  return u64_band(__ld8(stat + 5), 240);
-}
-fn walk_graph_files(root, dir, stat, paths) {
-  let names = dir_list(root + "/" + dir);
-  if (is_nil(names)) { return "Cannot list " + dir; }
-  let i = 0;
-  while (i < vec_len(names)) {
-    let name = vec_get(names, i);
-    i = i + 1;
-    if (starts(name, ".") || name == "bin" || name == "build") { continue; }
-    let path = dir + "/" + name;
-    let kind = graph_path_kind(root + "/" + path, stat);
-    if (kind == 64) {
-      let error = walk_graph_files(root, path, stat, paths);
-      if (error != "") { return error; }
-    } else if (kind == 128 && str_slice(name, str_len(name) - 2, str_len(name)) == ".n") {
-      vec_push(paths, path);
+sort_graph_paths(paths, scratch, start, end) := {
+  if end - start >= 2 {
+    middle := start + (end - start) / 2
+    sort_graph_paths(paths, scratch, start, middle)
+    sort_graph_paths(paths, scratch, middle, end)
+    left := start
+    right := middle
+    i := start
+    while i < end {
+      if right == end || (left < middle && vec_get(paths, left) < vec_get(paths, right)) {
+        vec_set(scratch, i, vec_get(paths, left))
+        left = left + 1
+      } else {
+        vec_set(scratch, i, vec_get(paths, right))
+        right = right + 1
+      }
+      i = i + 1
+    }
+    i = start
+    while i < end {
+      vec_set(paths, i, vec_get(scratch, i))
+      i = i + 1
     }
   }
-  return "";
 }
-fn sort_graph_paths(paths, scratch, start, end) {
-  if (end - start < 2) { return 0; }
-  let middle = start + (end - start) / 2;
-  sort_graph_paths(paths, scratch, start, middle);
-  sort_graph_paths(paths, scratch, middle, end);
-  let left = start;
-  let right = middle;
-  let i = start;
-  while (i < end) {
-    if (right == end || (left < middle && vec_get(paths, left) < vec_get(paths, right))) {
-      vec_set(scratch, i, vec_get(paths, left));
-      left = left + 1;
+# find uses physical traversal by default. NUL delimiters preserve path bytes.
+discover_graph_files(root, paths) := {
+  work := "/tmp/n1-index-" + int_to_str(rt_process_id())
+  if rt_mkdir(work, 448) != 0 {
+    "Cannot create private repository index directory"
+  } else {
+    log := work + "/paths"
+    status := rt_run_process_logged(["/bin/sh", "-c",
+      "cd -- \"$1\" && exec find nc -type d \\( -name '.*' -o -name bin -o -name build \\) -prune -o -type f -name '*.n' ! -name '.*' -print0",
+      "n1-index", root], log)
+    output := read_file(log)
+    rt_unlink(log)
+    rt_remove_dir(work)
+    if status != 0 || is_nil(output) {
+      "Cannot list repository nc/ directory"
     } else {
-      vec_set(scratch, i, vec_get(paths, right));
-      right = right + 1;
+      first := 0
+      i := 0
+      while i < str_len(output) {
+        if str_byte_at(output, i) == 0 {
+          vec_push(paths, str_slice(output, first, i))
+          first = i + 1
+        }
+        i = i + 1
+      }
+      sort_graph_paths(paths, vec_clone(paths), 0, vec_len(paths))
+      ""
     }
-    i = i + 1;
   }
-  i = start;
-  while (i < end) {
-    vec_set(paths, i, vec_get(scratch, i));
-    i = i + 1;
-  }
-}
-fn discover_graph_files(root, paths) {
-  let stat = __alloc(144);
-  if (graph_path_kind(root + "/nc", stat) != 64) { return "Cannot find repository nc/ directory"; }
-  let error = walk_graph_files(root, "nc", stat, paths);
-  if (error == "") { sort_graph_paths(paths, vec_clone(paths), 0, vec_len(paths)); }
-  return error;
 }
 fn build_graph(root, paths) {
   let graph = map_new();

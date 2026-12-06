@@ -1,57 +1,88 @@
 #!/bin/sh
 set -eu
 
-script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+repo_dir=$(CDPATH= cd -- "$script_dir/../../.." && pwd -P)
+server_dir=$script_dir/../server
+bin_dir=$repo_dir/nc/bin
+binary=$bin_dir/n1-mcp
+build_only=false
 
-if [ "${1:-}" = "--native" ]; then
+if [ "${1:-}" = --build-only ]; then
+  build_only=true
   shift
-  if [ "$(uname -sm)" != "Darwin arm64" ]; then
-    echo "n1-mcp: the native server requires Darwin arm64" >&2
-    exit 2
-  fi
-  repo_dir=$(CDPATH= cd -- "${N_REPO_ROOT:-"$script_dir/../../.."}" && pwd -P)
-  server_dir="$script_dir/../server"
-  compiler=${NC_ARM64_COMPILER:-"$repo_dir/nc/bin/nc-arm64"}
-  runtime="$repo_dir/nc/src/09_runtime_n1.n"
-  binary="$repo_dir/nc/bin/n1-mcp-native"
-  rebuild=false
-  [ -x "$binary" ] || rebuild=true
-  for dep in "$compiler" "$runtime" \
-    "$server_dir/n1_json.n" "$server_dir/n1_graph.n" "$server_dir/n1_render.n" \
-    "$server_dir/n1_chalkboard.n" "$server_dir/n1_mcp.n"; do
-    [ "$dep" -nt "$binary" ] && rebuild=true
-  done
-  if "$rebuild"; then
-    mkdir -p "$repo_dir/nc/bin"
-    "$compiler" compile-arm64 "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
-      "$server_dir/n1_render.n" "$server_dir/n1_chalkboard.n" "$server_dir/n1_mcp.n" \
-      -o "$binary" --runtime "$runtime" >&2
-  fi
-  if [ "$#" -eq 0 ]; then set -- --root "$repo_dir"; fi
-  exec "$binary" "$@"
+elif [ "${1:-}" = --native ]; then
+  shift
 fi
 
-find_node() {
-  if command -v node >/dev/null 2>&1; then
-    command -v node
-    return 0
+mkdir -p "$bin_dir"
+build_dir=
+cleanup() {
+  if [ -n "$build_dir" ]; then
+    for file in "$build_dir"/*; do
+      [ ! -f "$file" ] || unlink "$file"
+    done
+    rmdir "$build_dir"
   fi
-  for candidate in \
-    "$HOME/.local/bin/node" \
-    "/opt/homebrew/opt/node@24/bin/node" \
-    "/opt/homebrew/bin/node" \
-    "/usr/local/bin/node"; do
-    if [ -x "$candidate" ]; then
-      printf '%s\n' "$candidate"
-      return 0
-    fi
-  done
-  return 1
+}
+prepare_build_dir() {
+  if [ -z "$build_dir" ]; then
+    build_dir=$(mktemp -d "$bin_dir/.n1-mcp.XXXXXX")
+    trap cleanup EXIT
+    trap 'exit 1' HUP INT TERM
+  fi
 }
 
-node_bin=$(find_node) || {
-  echo "n1-mcp: node not found on PATH or standard Homebrew/local paths" >&2
-  exit 1
-}
+native=false
+if [ "$(uname -sm)" = 'Darwin arm64' ]; then
+  native=true
+  compiler=${NC_ARM64_COMPILER:-"$bin_dir/nc-arm64"}
+  runtime=$repo_dir/nc/src/09_runtime_n1.n
+  if [ ! -x "$compiler" ] && [ "$compiler" = "$bin_dir/nc-arm64" ]; then
+    prepare_build_dir
+    gzip -dc "$repo_dir/nc/seed/nc-arm64.gz" > "$build_dir/nc-arm64"
+    chmod 755 "$build_dir/nc-arm64"
+    mv "$build_dir/nc-arm64" "$compiler"
+  fi
+else
+  compiler=${NC_COMPILER:-"$bin_dir/nc"}
+  runtime=$repo_dir/nc/runtime/n_rt.h
+  if [ ! -x "$compiler" ] && [ "$compiler" = "$bin_dir/nc" ]; then
+    bash "$repo_dir/nc/bootstrap.sh" >&2
+  fi
+fi
 
-exec "$node_bin" "$script_dir/../server/n1_mcp.mjs" "$@"
+rebuild=false
+[ -x "$binary" ] || rebuild=true
+for dep in "$compiler" "$runtime" "$script_dir/launch-n1-mcp" \
+  "$server_dir/n1_json.n" "$server_dir/n1_graph.n" "$server_dir/n1_render.n" \
+  "$server_dir/n1_chalkboard.n" "$server_dir/n1_workspace.n" "$server_dir/n1_execute.n" \
+  "$server_dir/n1_board.n" "$server_dir/n1_mcp.n"; do
+  [ ! "$dep" -nt "$binary" ] || rebuild=true
+done
+
+if "$rebuild"; then
+  prepare_build_dir
+  if "$native"; then
+    "$compiler" compile-arm64 "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
+      "$server_dir/n1_render.n" "$server_dir/n1_chalkboard.n" "$server_dir/n1_workspace.n" \
+      "$server_dir/n1_execute.n" "$server_dir/n1_board.n" "$server_dir/n1_mcp.n" \
+      -o "$build_dir/n1-mcp" --runtime "$runtime" >&2
+  else
+    "$compiler" compile "$server_dir/n1_json.n" "$server_dir/n1_graph.n" \
+      "$server_dir/n1_render.n" "$server_dir/n1_chalkboard.n" "$server_dir/n1_workspace.n" \
+      "$server_dir/n1_execute.n" "$server_dir/n1_board.n" "$server_dir/n1_mcp.n" \
+      -o "$build_dir/n1-mcp.c" --rt "$runtime" >&2
+    "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -O2 \
+      "$build_dir/n1-mcp.c" -o "$build_dir/n1-mcp" -lm >&2
+  fi
+  mv "$build_dir/n1-mcp" "$binary"
+fi
+
+cleanup
+trap - EXIT HUP INT TERM
+if "$build_only"; then exit 0; fi
+if [ "$#" -eq 0 ]; then
+  set -- --root "${N_REPO_ROOT:-$repo_dir}"
+fi
+exec "$binary" "$@"
