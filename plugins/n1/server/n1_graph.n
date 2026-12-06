@@ -249,6 +249,7 @@ merge_graph_paths(paths, scratch, start, end) := {
   if end - start < 2 { 0 } else {
     middle := start + (end - start) / 2
     merge_graph_paths(paths, scratch, start, middle)
+    merge_graph_paths(paths, scratch, middle, end)
     merge_graph_range(paths, scratch, middle, end, start, middle, start)
     copy_graph_range(paths, scratch, start, end)
   }

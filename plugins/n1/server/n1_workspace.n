@@ -358,9 +358,12 @@ n1_add_changes(work, root, overrides, action, args) := {
   if action != "apply" { n1_change(work, root, overrides, action, args) }
   else {
     changes := map_get(args, "changes")
-    items := vec_get(changes, 1)
-    if json_kind(changes) != "array" || vec_len(items) == 0 then "changes must be a non-empty array"
-    else n1_add_change_items(work, root, overrides, items, n1_get(args, "allow_locked"), 0)
+    if json_kind(changes) != "array" { "changes must be a non-empty array" }
+    else {
+      items := vec_get(changes, 1)
+      if vec_len(items) == 0 then "changes must be a non-empty array"
+      else n1_add_change_items(work, root, overrides, items, n1_get(args, "allow_locked"), 0)
+    }
   }
 }
 n1_add_change_items(work, root, overrides, items, allow_locked, i) := {
