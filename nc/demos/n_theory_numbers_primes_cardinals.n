@@ -1,5 +1,5 @@
 # ============================================================================
-# `𝒩`-Numbers, `𝒩`-Primes, & Transfinite `𝒩`-Cardinals (`𝒩_ω`, `𝒩_𝔠`, `𝒩_U.{u}`)
+# `𝒩`-Numbers, `𝒩`-Primes, & Transfinite `𝒩`-Cardinals (`𝒩_ω`, `𝒩_𝔠`, `𝒩_U(u)`)
 # (`nc/demos/n_theory_numbers_primes_cardinals.n`)
 #
 # Uses `nc/lib/n_theory.n` (strict 4D `HQ` only, ZERO bare `R`/`C` vars) +
@@ -15,11 +15,11 @@
 #        (`2 * 2 = 4`), while on the 4D `HQ` layer Hurwitz primes `P3, P5, P7`
 #        give multiplicative norms `3 * 5 * 7 = 105`.
 #   3. TRANSFINITE `𝒩`-CARDINALS (`𝒩_ω` = Aleph_0, `𝒩_𝔠` = 2^{Aleph_0}):
-#      - `𝒩_ω.{u} = (Nat, Empty)` (countable infinity, with `1 ⊕ 𝒩_ω ~= 𝒩_ω`!),
-#      - `𝒩_𝔠.{u} = (Nat -> Bool, Empty)` (continuum, strictly escaping `𝒩_ω`
+#      - `𝒩_ω(u) = (Nat, Empty)` (countable infinity, with `1 ⊕ 𝒩_ω ~= 𝒩_ω`!),
+#      - `𝒩_𝔠(u) = (Nat -> Bool, Empty)` (continuum, strictly escaping `𝒩_ω`
 #        via `cantor_continuum_beats_omega` — no surjection `Nat -> (Nat -> Bool)`!).
-#   4. UNIVERSE / INACCESSIBLE `𝒩`-PRIMES (`𝒩_U.{u} = (U(u), Empty) : 𝒩.{u + 1}`):
-#      - Each universe `U(u)` mints an irreducible transfinite `𝒩`-prime `𝒩_U.{u}`
+#   4. UNIVERSE / INACCESSIBLE `𝒩`-PRIMES (`𝒩_U(u) = (U(u), Empty) : 𝒩(u + 1)`):
+#      - Each universe `U(u)` mints an irreducible transfinite `𝒩`-prime `𝒩_U(u)`
 #        at level `u + 1` that CANNOT live in `U(u)` (`probe_paradox`)!
 # ============================================================================
 
@@ -37,35 +37,35 @@ space 𝒩_Hurwitz_Prime_Spectrum_HQ (stage 5) {
   claim prime_3_5_7_product : norm_sq((P3 * P5) * P7) == 105
 }
 
-# --- STAGE 6 (ALL UNIVERSES `u`): Finite `𝒩`-Primes -> `𝒩_ω` -> `𝒩_𝔠` -> `𝒩_U.{u}` ---
+# --- STAGE 6 (ALL UNIVERSES `u`): Finite `𝒩`-Primes -> `𝒩_ω` -> `𝒩_𝔠` -> `𝒩_U(u)` ---
 theory 𝒩_Numbers_Primes_Cardinals (stage 6) {
   reflect ftn_root from FTN_Synthesis.ftn_theorem
   reflect hq_p105  from 𝒩_Hurwitz_Prime_Spectrum_HQ.prime_3_5_7_product
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
 
-  let 𝒩⊤.{u} : 𝒩.{u} = dpair(Unit, dpair(Empty, lam(_, e) => e));
-  let 𝒩⊥.{u} : 𝒩.{u} -> 𝒩.{u} =
-    lam(X) => dpair(𝒩⁻.{u}(X), dpair(𝒩⁺.{u}(X), lam(r, p) => 𝒩⚡.{u}(X, p, r)));
-  let 𝒩⊗.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
-    dpair(Pair(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
-      dpair(Sum(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+  let 𝒩⊤ : 𝒩(u) = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let 𝒩⊥(u) : 𝒩(u) -> 𝒩(u) =
+    lam(X) => dpair(𝒩⁻(u, X), dpair(𝒩⁺(u, X), lam(r, p) => 𝒩⚡(u, X, p, r)));
+  let 𝒩⊗(u) : 𝒩(u) -> 𝒩(u) -> 𝒩(u) = lam(X, Y) =>
+    dpair(Pair(𝒩⁺(u, X), 𝒩⁺(u, Y)),
+      dpair(Sum(𝒩⁻(u, X), 𝒩⁻(u, Y)),
         lam(p, s) => sum_ind(lam(_) => Empty, s,
-          lam(nx) => 𝒩⚡.{u}(X, fst(p), nx),
-          lam(ny) => 𝒩⚡.{u}(Y, snd(p), ny))));
-  let 𝒩₀.{u} : 𝒩.{u} = 𝒩⊥.{u}(𝒩⊤.{u});
-  let 𝒩⊕.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} =
-    lam(X, Y) => 𝒩⊥.{u}(𝒩⊗.{u}(𝒩⊥.{u}(X), 𝒩⊥.{u}(Y)));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+          lam(nx) => 𝒩⚡(u, X, fst(p), nx),
+          lam(ny) => 𝒩⚡(u, Y, snd(p), ny))));
+  let 𝒩₀ : 𝒩(u) = 𝒩⊥(u, 𝒩⊤(u));
+  let 𝒩⊕(u) : 𝒩(u) -> 𝒩(u) -> 𝒩(u) =
+    lam(X, Y) => 𝒩⊥(u, 𝒩⊗(u, 𝒩⊥(u, X), 𝒩⊥(u, Y)));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
   # 1. FINITE `𝒩`-NUMBERS & FIRST `𝒩`-PRIME `𝒩_2 = 𝒩⊕(𝒩⊤, 𝒩⊤)` (`Pos = Sum(Unit, Unit)`):
-  let 𝒩_2.{u} : 𝒩.{u} = 𝒩⊕.{u}(𝒩⊤.{u}, 𝒩⊤.{u});
-  let 𝒩_4.{u} : 𝒩.{u} = 𝒩⊗.{u}(𝒩_2.{u}, 𝒩_2.{u});
+  let 𝒩_2 : 𝒩(u) = 𝒩⊕(u, 𝒩⊤(u), 𝒩⊤(u));
+  let 𝒩_4 : 𝒩(u) = 𝒩⊗(u, 𝒩_2(u), 𝒩_2(u));
 
   thm inl_ne_inr_prime2 : Eq(Sum(Unit, Unit), inl(tt), inr(tt)) -> Empty =
     lam(h) =>
@@ -74,21 +74,21 @@ theory 𝒩_Numbers_Primes_Cardinals (stage 6) {
         tt, inr(tt), h);
 
   # `𝒩_2` has two distinct positive atoms (`0` and `1`), and `𝒩_4 = 𝒩_2 ⊗ 𝒩_2` has `(0,0) != (1,1)`:
-  thm 𝒩_prime2_nontrivial.{u} :
-    Not.{u}(Eq(𝒩⁺.{u}(𝒩_2.{u}), inl(tt), inr(tt))) =
+  thm 𝒩_prime2_nontrivial :
+    Not.{u}(Eq(𝒩⁺(u, 𝒩_2(u)), inl(tt), inr(tt))) =
     inl_ne_inr_prime2;
 
-  thm 𝒩_4_is_2_times_2_witness.{u} : 𝒩⁺.{u}(𝒩_4.{u}) =
+  thm 𝒩_4_is_2_times_2_witness : 𝒩⁺(u, 𝒩_4(u)) =
     dpair(inl(tt), inr(tt));
 
   # 2. TRANSFINITE `𝒩`-CARDINALS: `𝒩_ω` (Aleph_0) & `𝒩_𝔠` (Continuum 2^{Aleph_0}):
-  let 𝒩_ω.{u} : 𝒩.{u} = dpair(Nat, dpair(Empty, lam(_, e) => e));
-  let 𝒩_𝔠.{u} : 𝒩.{u} = dpair(Nat -> Bool, dpair(Empty, lam(_, e) => e));
+  let 𝒩_ω : 𝒩(u) = dpair(Nat, dpair(Empty, lam(_, e) => e));
+  let 𝒩_𝔠 : 𝒩(u) = dpair(Nat -> Bool, dpair(Empty, lam(_, e) => e));
 
   # `𝒩_ω` strictly absorbs `𝒩⊤` under `𝒩⊕` (`1 + Aleph_0 == Aleph_0`):
-  let absorb_to : 𝒩⁺.{0}(𝒩⊕.{0}(𝒩⊤.{0}, 𝒩_ω.{0})) -> 𝒩⁺.{0}(𝒩_ω.{0}) =
+  let absorb_to : 𝒩⁺(0, 𝒩⊕(0, 𝒩⊤(0), 𝒩_ω(0))) -> 𝒩⁺(0, 𝒩_ω(0)) =
     lam(s) => sum_ind(lam(_) => Nat, s, lam(_) => zero, lam(n) => succ(n));
-  let absorb_from : 𝒩⁺.{0}(𝒩_ω.{0}) -> 𝒩⁺.{0}(𝒩⊕.{0}(𝒩⊤.{0}, 𝒩_ω.{0})) =
+  let absorb_from : 𝒩⁺(0, 𝒩_ω(0)) -> 𝒩⁺(0, 𝒩⊕(0, 𝒩⊤(0), 𝒩_ω(0))) =
     lam(n) => nat_ind(lam(_) => Sum(Unit, Nat), n, inl(tt), lam(k, _) => inr(k));
 
   thm 𝒩_omega_absorbs_one :
@@ -103,27 +103,27 @@ theory 𝒩_Numbers_Primes_Cardinals (stage 6) {
         lam(ht) => eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, ht),
         lam(hf) => eq_ind(Bool, bfalse, lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit), tt, btrue, hf))(h);
 
-  thm 𝒩_continuum_beats_omega.{u} :
-    Pi(F : 𝒩⁺.{u}(𝒩_ω.{u}) -> 𝒩⁺.{u}(𝒩_𝔠.{u})) =>
-      Not.{u}(Pi(g : 𝒩⁺.{u}(𝒩_𝔠.{u})) => Sig(n : Nat) => Pi(k : Nat) => Eq(Bool, F(n)(k), g(k))) =
+  thm 𝒩_continuum_beats_omega(u) :
+    Pi(F : 𝒩⁺(u, 𝒩_ω(u)) -> 𝒩⁺(u, 𝒩_𝔠(u))) =>
+      Not.{u}(Pi(g : 𝒩⁺(u, 𝒩_𝔠(u))) => Sig(n : Nat) => Pi(k : Nat) => Eq(Bool, F(n)(k), g(k))) =
     lam(F, surj) =>
       let diag : Nat -> Bool = lam(k) => bnot_c(F(k)(k)) in
       let hit  = surj(diag) in
       bnot_no_fix_p(F(fst(hit))(fst(hit)), snd(hit)(fst(hit)));
 
-  # 3. UNIVERSE / INACCESSIBLE `𝒩`-PRIMES: `𝒩_U.{u} = (U(u), Empty) : 𝒩.{u + 1}`!
-  #    Every universe `U(u)` mints a strictly higher irreducible cardinal atom `𝒩_U.{u}`!
-  let 𝒩_U.{u} : 𝒩.{u + 1} = dpair(U(u), dpair(Empty, lam(_, e) => e));
+  # 3. UNIVERSE / INACCESSIBLE `𝒩`-PRIMES: `𝒩_U(u) = (U(u), Empty) : 𝒩(u + 1)`!
+  #    Every universe `U(u)` mints a strictly higher irreducible cardinal atom `𝒩_U(u)`!
+  let 𝒩_U : 𝒩(u + 1) = dpair(U(u), dpair(Empty, lam(_, e) => e));
 
-  probe_paradox 𝒩_U_cannot_live_in_u.{u} : U(u) = 𝒩⁺.{u + 1}(𝒩_U.{u});
-  probe_paradox 𝒩_girard_blocked.{u}     : U(u) = U(u);
+  probe_paradox 𝒩_U_cannot_live_in_u : U(u) = 𝒩⁺.{u + 1}(𝒩_U.{u});
+  probe_paradox 𝒩_girard_blocked     : U(u) = U(u);
 
-  # Grounded Stage-6 Synthesis uniting Hurwitz Primes (`3*5*7=105`), `𝒩_2`, `𝒩_ω`, `𝒩_𝔠`, & `𝒩_U.{0}`:
+  # Grounded Stage-6 Synthesis uniting Hurwitz Primes (`3*5*7=105`), `𝒩_2`, `𝒩_ω`, `𝒩_𝔠`, & `𝒩_U(0)`:
   thm 𝒩_cardinal_prime_spectrum_grounded :
     Pair(cad_prop("𝒩_Hurwitz_Prime_Spectrum_HQ.prime_3_5_7_product"),
-    Pair(𝒩⁺.{0}(𝒩_4.{0}), 𝒩.{1})) =
+    Pair(𝒩⁺(0, 𝒩_4(0)), 𝒩(1))) =
     dpair(cad_wit("𝒩_Hurwitz_Prime_Spectrum_HQ.prime_3_5_7_product"),
-      dpair(𝒩_4_is_2_times_2_witness.{0}, 𝒩_U.{0}));
+      dpair(𝒩_4_is_2_times_2_witness(0), 𝒩_U(0)));
 
   probe_lob 𝒩_lob_blocked from 𝒩_Numbers_Primes_Cardinals.𝒩_cardinal_prime_spectrum_grounded;
 }

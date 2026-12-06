@@ -20,10 +20,10 @@
 #     - When a single fixed bound degenerates with scale (`probe_saddle` on
 #       `M - (1 + ||q_scale||^2) >= 0`, as in large-`beta` YM or odd-prime
 #       Congruence Wall) AND closing scale `u + 1` must quantify over the
-#       entire space of scale-`u` polarized bounds (`Chu.{u}`),
-#       `probe_paradox renorm_over_chu_cannot_stay_in_u.{u}` PROVES that the
+#       entire space of scale-`u` polarized bounds (`Chu(u)`),
+#       `probe_paradox renorm_over_chu_cannot_stay_in_u(u)` PROVES that the
 #       renormalization/reflection step CANNOT live in `U(u)` — it strictly
-#       forces `U(u + 1)` (`lift_renorm_bridge.{u}`)!
+#       forces `U(u + 1)` (`lift_renorm_bridge(u)`)!
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -87,31 +87,31 @@ theory Chiral_LimitBridge_Shapes (stage 6) {
   # --------------------------------------------------------------------------
   # SHAPE 2: REFLECTED MULTI-SCALE BRIDGE — PROVABLY FORCES `u -> u + 1`!
   # When closing scale `u + 1` must quantify over ALL polarized scale-`u`
-  # bounds `Chu.{u}` (reflecting the entire scale-`u` space as an object),
+  # bounds `Chu(u)` (reflecting the entire scale-`u` space as an object),
   # the step CANNOT live in `U(u)` — it strictly forces `U(u + 1)`!
   # --------------------------------------------------------------------------
-  let Chu.{u} : U(u + 1) = NAlg.{u};
-  let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
-  let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
-  let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let Chu : U(u + 1) = NAlg(u);
+  let Pos(u) : Chu(u) -> U(u) = lam(X) => fst(X);
+  let Neg(u) : Chu(u) -> U(u) = lam(X) => fst(snd(X));
+  let Clash(u) : Pi(X : Chu(u)) => Pos(u, X) -> Neg(u, X) -> Empty = lam(X) => snd(snd(X));
 
-  # A scale-`(u+1)` renormalization/reflection bridge quantifies over ALL `X : Chu.{u}`:
-  let ReflectedBridge.{u} : U(u + 1) =
-    Pi(X : Chu.{u}) => Chu.{u};
+  # A scale-`(u+1)` renormalization/reflection bridge quantifies over ALL `X : Chu(u)`:
+  let ReflectedBridge : U(u + 1) =
+    Pi(X : Chu(u)) => Chu(u);
 
-  # PROVED BLOCKED IN `U(u)` FOR ALL `u`: `ReflectedBridge.{u}` CANNOT stay in `U(u)`!
-  probe_paradox renorm_over_chu_cannot_stay_in_u.{u} :
+  # PROVED BLOCKED IN `U(u)` FOR ALL `u`: `ReflectedBridge(u)` CANNOT stay in `U(u)`!
+  probe_paradox renorm_over_chu_cannot_stay_in_u :
     U(u) = ReflectedBridge.{u};
-  probe_paradox renorm_pi_cannot_stay_in_u.{u} :
+  probe_paradox renorm_pi_cannot_stay_in_u :
     U(u) = (Pi(X : Chu.{u}) => Chu.{u});
 
   # Constructing the reflected step cleanly in `U(u + 1)` via `cperp` / `lift_chu`:
-  thm lift_chu.{u} : Chu.{u} -> Chu.{u + 1} =
-    lam(X) => dpair(Pos.{u}(X), dpair(Neg.{u}(X), Clash.{u}(X)));
+  thm lift_chu(u) : Chu(u) -> Chu(u + 1) =
+    lam(X) => dpair(Pos(u, X), dpair(Neg(u, X), Clash(u, X)));
 
-  thm reflected_bridge_step.{u} : ReflectedBridge.{u} =
-    lam(X) => dpair(Pos.{u}(X), dpair(Neg.{u}(X), Clash.{u}(X)));
+  thm reflected_bridge_step : ReflectedBridge(u) =
+    lam(X) => dpair(Pos(u, X), dpair(Neg(u, X), Clash(u, X)));
 
-  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_paradox girard_all_u_blocked : U(u) = U(u);
   probe_lob lob_stage6_self_blocked from Chiral_LimitBridge_Shapes.uniform_chiral_bridge_closes_continuum_u0;
 }

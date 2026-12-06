@@ -98,7 +98,7 @@ done | reject 'parallel type names' "${diagnostics[@]}"
 reject Foo 'FTN-GUARD\] Foo :' <<< 'record Foo : U(0) { num : Nat, den : Nat }'
 reject Bar 'FTN-GUARD\] Bar :' <<< 'record Bar : U(0) { re : Nat, im : Nat }'
 reject Stream 'FTN-GUARD\] Stream :' <<< 'def Stream : U(0) = Nat -> Pair(Nat,Nat);'
-reject Clone 'FTN-GUARD\] Clone :' <<< 'def Clone.{u} : U(u+1) = Sig(A : U(u)) => Sig(B : U(u)) => (A -> B -> Empty);'
+reject Clone 'FTN-GUARD\] Clone :' <<< 'def Clone : U(u + 1) = Sig(A : U(u)) => Sig(B : U(u)) => (A -> B -> Empty);'
 reject 'type-valued theorem' 'FTN-GUARD\] Fraction :' <<'N'
   def Level : U(1) = U(0);
   thm Fraction : Level = Pair(Nat,Nat);
@@ -137,7 +137,7 @@ theory SoundFoundation (stage 10) {
   reflect generators from FTN_V2_NTheory_Core.𝒩_generators_irreducible
   reflect composition from FTN_V2_NTheory_Core.𝒩∘
   reflect slice from SoundGeometry.slice_norm
-  def lifted : 𝒩.{1} = 𝒩↑.{0}(𝒩⊗.{0}(𝒩⊤,𝒩⊥.{0}(𝒩⊤)));
+  def lifted : 𝒩(1) = 𝒩↑(0,𝒩⊗(0,𝒩⊤,𝒩⊥(0,𝒩⊤)));
   thm neutral (n : Nat) : Eq(Nat,add(n,zero),n) = add_zero_r(n);
   thm geometry : cad_prop("SoundGeometry.slice_norm") = cad_wit("SoundGeometry.slice_norm");
   record CertifiedCoordinates : U(0) {
@@ -161,10 +161,10 @@ theory StripRegression (stage 12) {
   reflect ladder from RH_Divisors.rh_ladder_map_architecture
   thm geometry : cad_prop("RH_Spectral_Geometry.shifted_reciprocal_numerator") =
     cad_wit("RH_Spectral_Geometry.shifted_reciprocal_numerator");
-  thm atEveryPoint.{u} (S : U(u),atCenter : S -> Bool,s : S) :
+  thm atEveryPoint (S : U(u),atCenter : S -> Bool,s : S) :
     Eq(LocalOrder,productOrder(ShiftedOffLineCountermodel(atCenter(s)),
       PoleAtThreeQuartersCofactor(atCenter(s))),regularOrder(zero)) =
-    pole_cancellation_countermodel.{u}.reciprocalOrders.productIsUnit(S,atCenter,s);
+    pole_cancellation_countermodel(u).reciprocalOrders.productIsUnit(S,atCenter,s);
 }
 N
 "$compiler" check "$work/strip.n" > "$work/log" || { cat "$work/log" >&2; exit 1; }

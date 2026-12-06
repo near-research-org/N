@@ -22,15 +22,15 @@
 #       by concrete/decidable `U(0)` bounds.
 #
 #   SIDE B (WHERE FIXED `U(u)` PROVABLY FAILS AND N-THEORY IS MANDATORY):
-#     1. `probe_paradox chu_cannot_live_in_u.{u}`: The category `Chu.{u}` of
+#     1. `probe_paradox chu_cannot_live_in_u(u)`: The category `Chu(u)` of
 #        all `U(u)` polarized conjectures CANNOT live in `U(u)` — it strictly
 #        forces `U(u + 1)` for EVERY `u`!
-#     2. `probe_paradox arbitrary_pred_cannot_live_in_u.{u}`: Once Lean's
+#     2. `probe_paradox arbitrary_pred_cannot_live_in_u(u)`: Once Lean's
 #        impredicative `Prop` is peeled off, arbitrary predicates `Bool -> U(u)`
 #        (and `A -> U(u)` for any `A : U(u)`) CANNOT live in `U(u)` — they
 #        strictly force `U(u + 1)`! (While decidable predicates `A -> Bool`
-#        stay in `U(u)` via `dec_embeds_in_pred.{u}`.)
-#     3. `lawvere_cantor_escape.{u}` + `probe_lob`: No fixed `A : U(u)` can
+#        stay in `U(u)` via `dec_embeds_in_pred(u)`.)
+#     3. `lawvere_cantor_escape(u)` + `probe_lob`: No fixed `A : U(u)` can
 #        classify all predicates `A -> Bool`, and no stage can prove its own
 #        reflection/soundness. Crossing `u -> u + 1` (N-theory) is provably
 #        required for uniform cross-universe transfer, impredicative-free
@@ -96,36 +96,36 @@ theory NTheory_Mandatory_Boundary (stage 7) {
   reflect ftn_root from FTN_Synthesis.ftn_theorem
   reflect u0_core  from FixedU0_Category_Sufficiency.fixed_u0_core_proved
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
 
-  # 1. `Chu.{u}` (all polarized conjectures at `u`) strictly lives in `U(u + 1)`:
-  let Chu.{u} : U(u + 1) = NAlg.{u};
+  # 1. `Chu(u)` (all polarized conjectures at `u`) strictly lives in `U(u + 1)`:
+  let Chu : U(u + 1) = NAlg(u);
 
   # 2. Arbitrary constructive predicates `A -> U(u)` (after peeling Lean's
   #    impredicative `Prop`!) strictly live in `U(u + 1)`, NOT `U(u)`:
-  let Pred.{u} : Pi(A : U(u)) => U(u + 1) = lam(A : U(u)) => A -> U(u);
+  let Pred(u) : Pi(A : U(u)) => U(u + 1) = lam(A : U(u)) => A -> U(u);
 
-  # Decidable predicates `A -> Bool` (in `U(u)`) embed into `Pred.{u}(A)` (in `U(u + 1)`):
-  let bool_to_type.{u} : Bool -> U(u) =
+  # Decidable predicates `A -> Bool` (in `U(u)`) embed into `Pred(u, A)` (in `U(u + 1)`):
+  let bool_to_type(u) : Bool -> U(u) =
     lam(b) => bool_ind(lam(_) => U(u), b, Unit, Empty);
 
-  thm dec_embeds_in_pred.{u} :
-    Pi(A : U(u)) => (A -> Bool) -> Pred.{u}(A) =
-    lam(A, d, a) => bool_to_type.{u}(d(a));
+  thm dec_embeds_in_pred(u) :
+    Pi(A : U(u)) => (A -> Bool) -> Pred(u, A) =
+    lam(A, d, a) => bool_to_type(u, d(a));
 
   # 3. HARD MACHINE-CHECKED IMPOSSIBILITY PROBES IN ANY FIXED UNIVERSE `U(u)`:
-  #    (a) `Chu.{u}` CANNOT live in `U(u)` (category of `U(u)` conjectures escapes `U(u)`):
-  probe_paradox chu_cannot_live_in_u.{u} : U(u) = Chu.{u};
-  probe_paradox chu_sig_cannot_live_in_u.{u} :
+  #    (a) `Chu(u)` CANNOT live in `U(u)` (category of `U(u)` conjectures escapes `U(u)`):
+  probe_paradox chu_cannot_live_in_u : U(u) = Chu.{u};
+  probe_paradox chu_sig_cannot_live_in_u :
     U(u) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
 
   #    (b) Arbitrary predicates `Bool -> U(u)` CANNOT live in `U(u)` without
   #        Lean's impredicative `Prop` axiom!
-  probe_paradox arbitrary_pred_cannot_live_in_u.{u} :
+  probe_paradox arbitrary_pred_cannot_live_in_u :
     U(u) = (Bool -> U(u));
 
   #    (c) Girard self-containment `U(u) : U(u)` is blocked for ALL `u`:
-  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_paradox girard_all_u_blocked : U(u) = U(u);
 
   # 4. Lawvere-Cantor diagonal escape across ALL `u`:
   #    Even for decidable predicates `A -> Bool`, no `A : U(u)` surjects onto them.
@@ -136,7 +136,7 @@ theory NTheory_Mandatory_Boundary (stage 7) {
         lam(ht) => eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, ht),
         lam(hf) => eq_ind(Bool, bfalse, lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit), tt, btrue, hf))(h);
 
-  thm lawvere_cantor_escape.{u} :
+  thm lawvere_cantor_escape(u) :
     Pi(A : U(u), f : A -> (A -> Bool)) =>
       Not.{u}(Pi(g : A -> Bool) => Sig(a : A) => Pi(x : A) => Eq(Bool, f(a)(x), g(x))) =
     lam(A, f, surj) =>
@@ -147,13 +147,13 @@ theory NTheory_Mandatory_Boundary (stage 7) {
 
   # 5. Cross-universe N-theory lift (`u -> u + 1`) is the ONLY way to package
   #    `U(u)` conjectures and arbitrary predicates safely:
-  thm lift_chu.{u} : Chu.{u} -> Chu.{u + 1} =
+  thm lift_chu(u) : Chu(u) -> Chu(u + 1) =
     lam(X) => dpair(fst(X), dpair(fst(snd(X)), snd(snd(X))));
 
   thm boundary_witness_stage7 :
-    Pair(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved"), Chu.{1}) =
+    Pair(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved"), Chu(1)) =
     dpair(cad_wit("FixedU0_Category_Sufficiency.fixed_u0_core_proved"),
-          lift_chu.{0}(dpair(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved"),
+          lift_chu(0, dpair(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved"),
                              dpair(Not.{0}(cad_prop("FixedU0_Category_Sufficiency.fixed_u0_core_proved")),
                                    lam(p, np) => np(p)))));
 

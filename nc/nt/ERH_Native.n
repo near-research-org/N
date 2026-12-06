@@ -325,20 +325,20 @@ theory ERH_Dedekind (stage 10) {
 
   def OffLineZero_K (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),K : NumberFieldData) :
     U(0) = Sig(s : A.Point) => Pair(ZeroAt(A,Z(K),s),A.onLine(s) -> Empty);
-  def Refutes.{u} (P : U(u)) : U(u) = P -> Empty;
-  thm erh_chu_peel.{u} (X : Polar.{u}) :
-    Refutes.{u}(Refutes.{u}(fst(X))) -> Refutes.{u}(fst(snd(X))) =
+  def Refutes(u) (P : U(u)) : U(u) = P -> Empty;
+  thm erh_chu_peel(u) (X : Polar(u)) :
+    Refutes(u, Refutes(u, fst(X))) -> Refutes(u, fst(snd(X))) =
     lam(nn,obstruction) => nn(lam(fit) => snd(snd(X))(fit,obstruction));
 
   # Pull a genuine off-line strip zero back to a refutation of Fit in U(u).
   # The averaging step may supply only double negation of the fit witness.
-  thm erh_fit_twists_refute_offline.{u} (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+  thm erh_fit_twists_refute_offline(u) (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
     O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData,Fit : U(u),
     scales : Fit -> DedekindScaleBundle(O,S,K),landau : LandauInput(A,Z,O,S,K),
     fe : FunctionalEquation(A,Z,O,S,K)) :
-    Refutes.{u}(Refutes.{u}(Fit)) -> (OffLineZero_K(A,Z,K) -> Empty) =
-    let poles : Polar.{u} = dpair(Fit,dpair(Refutes.{u}(Fit),lam(fit,refute) => refute(fit))) in
-    lam(nn,bad) => erh_chu_peel.{u}(poles,nn,lam(fit) =>
+    Refutes(u, Refutes(u, Fit)) -> (OffLineZero_K(A,Z,K) -> Empty) =
+    let poles : Polar(u) = dpair(Fit,dpair(Refutes(u, Fit),lam(fit,refute) => refute(fit))) in
+    lam(nn,bad) => erh_chu_peel(u, poles,nn,lam(fit) =>
       snd(snd(bad))(erh_of_star_bound(A,Z,O,S,K,landau,fe,
         erh_star_from_abc(O,S,K,scales(fit)),fst(bad),fst(snd(bad)))));
 
@@ -405,7 +405,7 @@ theory ERH_Dedekind (stage 10) {
 
   # Closed inhabitants are proofs of the following implications.
   # Their types retain every realization, scale and analytic premise.
-  record ERHArchitecture.{u} : U(u+1) {
+  record ERHArchitecture(u) : U(u+1) {
     localFactors : LocalCertificates,
     arithmetic : Pi(K : NumberFieldData,i : K.Ideal,j : K.Ideal) =>
       Pair(Factorization(ideal_norm(K,K.idealMul(i,j))),
@@ -427,11 +427,11 @@ theory ERH_Dedekind (stage 10) {
     twistPeel : Pi(A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
       O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData,Fit : U(u)) =>
       (Fit -> DedekindScaleBundle(O,S,K)) -> LandauInput(A,Z,O,S,K) -> FunctionalEquation(A,Z,O,S,K) ->
-      Refutes.{u}(Refutes.{u}(Fit)) -> (OffLineZero_K(A,Z,K) -> Empty),
+      Refutes(u, Refutes(u, Fit)) -> (OffLineZero_K(A,Z,K) -> Empty),
     artinTransfer : Pi(A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),F : ArtinProductData(A,Z)) =>
       ArtinHolomorphy(A,Z,F) -> DedekindERH(A,Z) -> Pi(rho : F.Rep) => StripRH(A,F.artinL(rho))
   }
-  unconditional thm erh_native_architecture.{u} : ERHArchitecture.{u} =
+  unconditional thm erh_native_architecture : ERHArchitecture(u) =
     ERHArchitecture {
       localFactors = erh_local_certificates, arithmetic = factor_ideal_product,
       scaleBound = erh_star_from_abc, dedekindEndgame = erh_of_star_bound,
@@ -439,8 +439,8 @@ theory ERH_Dedekind (stage 10) {
         dpair(dedekind_erh_implies_dirichlet_grh(A,Z,D,C),
               dirichlet_grh_implies_classical_rh(A,D,zeta,principal)),
       abelianAscent = dirichlet_grh_implies_abelian_erh,
-      twistPeel = erh_fit_twists_refute_offline.{u}, artinTransfer = noncm_artin_rh_conditional
+      twistPeel = erh_fit_twists_refute_offline(u), artinTransfer = noncm_artin_rh_conditional
     };
-  probe_paradox predicative_universes.{u} : U(u) = U(u);
+  probe_paradox predicative_universes : U(u) = U(u);
   probe_lob same_stage_reflection from ERH_Dedekind.erh_native_architecture;
 }

@@ -14,9 +14,9 @@
 #   1. ABELIAN CHECK (4D HQ): FAILS on all 3 rungs — Abelian U(1) toron has
 #      zero commutator `[a_u1, b_u1] == 0`, while non-Abelian 4D HQ has
 #      `||[i, j]||^2 == 4` and positive compass gap `3*(||q||^2 - compass_eig(q)) >= 0`.
-#   2. CONTINUUM-LIMIT `inf` CHECK (`SuccAlg.{u}`): FAILS on all 3 rungs —
+#   2. CONTINUUM-LIMIT `inf` CHECK (`SuccAlg(u)`): FAILS on all 3 rungs —
 #      finite-lattice existence / strong-coupling gap (`k : Nat`) NEVER forces
-#      the continuum limit `inf` (`ym_finite_lattice_does_not_force_continuum.{u}`).
+#      the continuum limit `inf` (`ym_finite_lattice_does_not_force_continuum(u)`).
 #   3. REFOLDING CEILING (`s_4 == 0`) & LARGE-`beta` SADDLE: A single 4D HQ copy
 #      hits `s_4(a, b, c, d) == 0`, and any fixed strong-coupling threshold
 #      trips `probe_saddle` at large `beta` (`ym_large_beta_breaks_fixed_threshold`).
@@ -76,16 +76,16 @@ theory NTheory_YM_QCD_Battery (stage 6) {
   reflect ym_comm   from YM_QCD_CheapChecks_HQ.ym_check1_nonabelian_gap_4
   reflect ym_s4     from YM_QCD_CheapChecks_HQ.ym_check2_hq_refolding_s4_zero
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let Chu.{u} : U(u + 1) = NAlg.{u};
-  let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
-  let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
-  let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let Chu : U(u + 1) = NAlg(u);
+  let Pos(u) : Chu(u) -> U(u) = lam(X) => fst(X);
+  let Neg(u) : Chu(u) -> U(u) = lam(X) => fst(snd(X));
+  let Clash(u) : Pi(X : Chu(u)) => Pos(u, X) -> Neg(u, X) -> Empty = lam(X) => snd(snd(X));
 
   let inf_pt : Sum(Nat, Unit) = inr(tt);
 
   # Continuum LimitBridge for a lattice-to-continuum property `P : Sum(Nat, Unit) -> Bool`:
-  let LimitBridge.{u} : (Sum(Nat, Unit) -> Bool) -> U(u) = lam(P) =>
+  let LimitBridge(u) : (Sum(Nat, Unit) -> Bool) -> U(u) = lam(P) =>
     (Pi(k : Nat) => Eq(Bool, P(inl(k)), btrue)) -> Eq(Bool, P(inf_pt), btrue);
 
   let P_lattice_only : Sum(Nat, Unit) -> Bool =
@@ -97,9 +97,9 @@ theory NTheory_YM_QCD_Battery (stage 6) {
 
   # CHECK A (ALL 3 RUNGS — YM Existence, Rank-4 Mass Gap, Rank-5 Full QCD):
   # Finite-lattice truth (`forall k : Nat`) NEVER forces the continuum limit `inf`!
-  thm ym_finite_lattice_does_not_force_continuum.{u} :
+  thm ym_finite_lattice_does_not_force_continuum :
     Pair(Pi(k : Nat) => Eq(Bool, P_lattice_only(inl(k)), btrue),
-         Not.{u}(LimitBridge.{u}(P_lattice_only))) =
+         Not.{u}(LimitBridge(u, P_lattice_only))) =
     dpair(lam(_) => refl,
       lam(bridge) =>
         let h_inf : Eq(Bool, bfalse, btrue) = bridge(lam(_) => refl) in
@@ -109,16 +109,16 @@ theory NTheory_YM_QCD_Battery (stage 6) {
   # CHECK B (EXISTENCE vs REFUTATION ASYMMETRY):
   # Double-negated existence `~~Pos(X)` (e.g. non-constructive compactness / Prokhorov
   # tightness in YM Existence!) ONLY refutes `Neg(X)` — it yields `Not(Neg(X))`, NOT `Pos(X)`!
-  thm dn_existence_only_refutes_neg.{u} :
-    Pi(X : Chu.{u}) =>
-      Not.{u}(Not.{u}(Pos.{u}(X))) -> Not.{u}(Neg.{u}(X)) =
+  thm dn_existence_only_refutes_neg(u) :
+    Pi(X : Chu(u)) =>
+      Not.{u}(Not.{u}(Pos(u, X))) -> Not.{u}(Neg(u, X)) =
     lam(X, nn_pos, neg_x) =>
-      nn_pos(lam(pos_x) => Clash.{u}(X, pos_x, neg_x));
+      nn_pos(lam(pos_x) => Clash(u, X, pos_x, neg_x));
 
   # CHECK C (REFLECTED RENORMALIZATION STEP CANNOT STAY IN `U(u)`):
   # If closing continuum RG across unboundedly many effective spaces requires
-  # quantifying over all scale-`u` polarized states `Chu.{u}`, it strictly forces `U(u + 1)`!
-  probe_paradox ym_reflected_rg_cannot_stay_in_u.{u} :
+  # quantifying over all scale-`u` polarized states `Chu(u)`, it strictly forces `U(u + 1)`!
+  probe_paradox ym_reflected_rg_cannot_stay_in_u :
     U(u) = (Pi(X : Chu.{u}) => Chu.{u});
 
   # Grounded Stage-6 Synthesis for the 3-rung YM/QCD battery:
@@ -128,6 +128,6 @@ theory NTheory_YM_QCD_Battery (stage 6) {
     dpair(cad_wit("YM_QCD_CheapChecks_HQ.ym_check1_nonabelian_gap_4"),
           cad_wit("YM_QCD_CheapChecks_HQ.ym_check2_hq_refolding_s4_zero"));
 
-  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_paradox girard_all_u_blocked : U(u) = U(u);
   probe_lob lob_stage6_self_blocked from NTheory_YM_QCD_Battery.ym_qcd_battery_grounded;
 }

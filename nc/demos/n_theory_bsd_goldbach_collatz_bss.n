@@ -95,30 +95,30 @@ theory 𝒩_MasterBridge_BSS_Algebra (stage 6) {
   reflect hq_collatz from 𝒩_MasterBridge_Goldbach_Collatz_HQ.collatz_even_contracts_sos
   reflect hq_bss     from 𝒩_MasterBridge_Goldbach_Collatz_HQ.bss_hq_infeasible_sos
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let DN.{u}  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let DN(u)  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
 
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
-    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
-      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→(u) : 𝒩(u) -> 𝒩(u) -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺(u, X) -> 𝒩⁺(u, Y)) => Sig(b : 𝒩⁻(u, Y) -> 𝒩⁻(u, X)) =>
+      Pi(p : 𝒩⁺(u, X), r : 𝒩⁻(u, Y)) => Eq(Empty, 𝒩⚡(u, Y, f(p), r), 𝒩⚡(u, X, p, b(r)));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
-  # Continuous BSS `P_HQ vs NP_HQ` polarized formulation (`𝒩BSS.{u}`):
+  # Continuous BSS `P_HQ vs NP_HQ` polarized formulation (`𝒩BSS(u)`):
   #   - `𝒩⁺(F)` = Polynomial-time CONSTRUCTIVE root witness (`P_HQ` / `𝒩Build`!)
   #   - `𝒩⁻(F)` = SOS / Positivstellensatz REFUTATION (`coNP_HQ` / `𝒩Kill`!)
-  #   - `BSS_Collapse.{u}(F)`: `DN(𝒩⁺(F)) -> 𝒩⁺(F)` (existence of a root collapses
-  #     to constructing it — literally `StablePos.{u}(F)`!)
-  let 𝒩BSS.{u} : U(u + 1) = 𝒩.{u};
-  let BSS_Collapse.{u} : 𝒩BSS.{u} -> U(u) = lam(F) => DN.{u}(𝒩⁺.{u}(F)) -> 𝒩⁺.{u}(F);
+  #   - `BSS_Collapse(u, F)`: `DN(𝒩⁺(F)) -> 𝒩⁺(F)` (existence of a root collapses
+  #     to constructing it — literally `StablePos(u, F)`!)
+  let 𝒩BSS : U(u + 1) = 𝒩(u);
+  let BSS_Collapse(u) : 𝒩BSS(u) -> U(u) = lam(F) => DN.{u}(𝒩⁺(u, F)) -> 𝒩⁺(u, F);
 
-  thm bss_hq_construct_from_collapse.{u} :
-    Pi(F : 𝒩BSS.{u}, G : 𝒩BSS.{u}) =>
-      𝒩→.{u}(F, G) -> BSS_Collapse.{u}(G) -> DN.{u}(𝒩⁺.{u}(F)) -> 𝒩⁺.{u}(G) =
+  thm bss_hq_construct_from_collapse(u) :
+    Pi(F : 𝒩BSS(u), G : 𝒩BSS(u)) =>
+      𝒩→(u, F, G) -> BSS_Collapse(u, G) -> DN.{u}(𝒩⁺(u, F)) -> 𝒩⁺(u, G) =
     lam(F, G, red, col_g, nn_f) =>
       col_g(lam(ng) => nn_f(lam(pf) => ng(fst(red)(pf))));
 
@@ -128,15 +128,15 @@ theory 𝒩_MasterBridge_BSS_Algebra (stage 6) {
     Pair(cad_prop("𝒩_MasterBridge_Goldbach_Collatz_HQ.bsd_master_bridge_identity"),
     Pair(cad_prop("𝒩_MasterBridge_Goldbach_Collatz_HQ.collatz_even_contracts_sos"),
          cad_prop("𝒩_MasterBridge_Goldbach_Collatz_HQ.bss_hq_infeasible_sos")));
-  let 𝒩Master : 𝒩.{0} = dpair(BridgeCore, dpair(Not.{0}(BridgeCore), lam(p, np) => np(p)));
+  let 𝒩Master : 𝒩(0) = dpair(BridgeCore, dpair(Not.{0}(BridgeCore), lam(p, np) => np(p)));
 
   thm 𝒩_master_bridge_bss_grounded :
-    Pair(𝒩⁺.{0}(𝒩Master), 𝒩.{1}) =
+    Pair(𝒩⁺(0, 𝒩Master), 𝒩(1)) =
     dpair(dpair(cad_wit("𝒩_MasterBridge_Goldbach_Collatz_HQ.bsd_master_bridge_identity"),
           dpair(cad_wit("𝒩_MasterBridge_Goldbach_Collatz_HQ.collatz_even_contracts_sos"),
                 cad_wit("𝒩_MasterBridge_Goldbach_Collatz_HQ.bss_hq_infeasible_sos"))),
-          𝒩↑.{0}(𝒩Master));
+          𝒩↑(0, 𝒩Master));
 
-  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox 𝒩_girard_blocked : U(u) = U(u);
   probe_lob 𝒩_lob_blocked from 𝒩_MasterBridge_BSS_Algebra.𝒩_master_bridge_bss_grounded;
 }

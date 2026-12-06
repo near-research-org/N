@@ -11,9 +11,9 @@
 #   - The rigidity was DISCRETE BAGGAGE (`toNat : M -> Nat`) killing every
 #     limit/continuum element!
 #   - The moment you drop `toNat` and pass to general successor/limit algebras
-#     `SuccAlg.{u}` (like `N_inf = Sum(Nat, Unit)`, which agrees with `Nat` on
+#     `SuccAlg(u)` (like `N_inf = Sum(Nat, Unit)`, which agrees with `Nat` on
 #     EVERY finite step `n` yet carries a continuum limit point `inf = inr(tt)`):
-#       1. `continuum_limit_hyperbolic_split.{u}` PROVES across ALL universes `u`
+#       1. `continuum_limit_hyperbolic_split(u)` PROVES across ALL universes `u`
 #          that `Left` (`N_std = Nat`) satisfies `forall x, P(x) == btrue`,
 #          `Right` (`N_inf`) AGREES on every finite `n : Nat`, AND YET `Right`
 #          proves `exists y, P(y) == bfalse` at the continuum limit `y = inf`!
@@ -68,44 +68,44 @@ theory NTheory_Continuum_Limit_Split (stage 6) {
   reflect hq_right  from NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unstable_right_sos
   reflect hq_ridge  from NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unitary_ridge_zero
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
 
-  # 1. General Successor/Trajectory Algebra `SuccAlg.{u}` (DROPS discrete `toNat` NNO collapse!):
-  let SuccAlg.{u} : U(u + 1) =
+  # 1. General Successor/Trajectory Algebra `SuccAlg(u)` (DROPS discrete `toNat` NNO collapse!):
+  let SuccAlg : U(u + 1) =
     Sig(M : U(u)) => Sig(z : M) => (M -> M);
 
-  let Carrier.{u} : SuccAlg.{u} -> U(u) = lam(A) => fst(A);
-  let ZeroOf.{u}  : Pi(A : SuccAlg.{u}) => Carrier.{u}(A) = lam(A) => fst(snd(A));
-  let StepOf.{u}  : Pi(A : SuccAlg.{u}) => Carrier.{u}(A) -> Carrier.{u}(A) = lam(A) => snd(snd(A));
+  let Carrier(u) : SuccAlg(u) -> U(u) = lam(A) => fst(A);
+  let ZeroOf(u)  : Pi(A : SuccAlg(u)) => Carrier(u, A) = lam(A) => fst(snd(A));
+  let StepOf(u)  : Pi(A : SuccAlg(u)) => Carrier(u, A) -> Carrier(u, A) = lam(A) => snd(snd(A));
 
-  # Finite embedding `embed_nat.{u}` from standard `Nat` into ANY `SuccAlg.{u}`:
-  let embed_nat.{u} : Pi(A : SuccAlg.{u}) => Nat -> Carrier.{u}(A) =
-    lam(A, k) => nat_ind(lam(_) => Carrier.{u}(A), k, ZeroOf.{u}(A), lam(_, ih) => StepOf.{u}(A, ih));
+  # Finite embedding `embed_nat(u)` from standard `Nat` into ANY `SuccAlg(u)`:
+  let embed_nat(u) : Pi(A : SuccAlg(u)) => Nat -> Carrier(u, A) =
+    lam(A, k) => nat_ind(lam(_) => Carrier(u, A), k, ZeroOf(u, A), lam(_, ih) => StepOf(u, A, ih));
 
-  # 2. TWO MODELS IN `SuccAlg.{u}`:
-  #    - `Left` (`AlgStd.{u}`): Discrete finite `Nat` (`zero`, `succ`).
-  #    - `Right` (`AlgCont.{u}`): `Sum(Nat, Unit)` = all finite `Nat` PLUS a
+  # 2. TWO MODELS IN `SuccAlg(u)`:
+  #    - `Left` (`AlgStd(u)`): Discrete finite `Nat` (`zero`, `succ`).
+  #    - `Right` (`AlgCont(u)`): `Sum(Nat, Unit)` = all finite `Nat` PLUS a
   #      continuum limit fixed point `inf = inr(tt)` with `step(inf) = inf`!
-  let AlgStd.{u} : SuccAlg.{u} =
+  let AlgStd : SuccAlg(u) =
     dpair(Nat, dpair(zero, lam(n) => succ(n)));
 
   let step_cont : Sum(Nat, Unit) -> Sum(Nat, Unit) =
     lam(x) => sum_ind(lam(_) => Sum(Nat, Unit), x, lam(n) => inl(succ(n)), lam(_) => inr(tt));
 
-  let AlgCont.{u} : SuccAlg.{u} =
+  let AlgCont : SuccAlg(u) =
     dpair(Sum(Nat, Unit), dpair(inl(zero), step_cont));
 
   let inf_pt : Sum(Nat, Unit) = inr(tt);
 
   # 3. Finite-step agreement lemma: `embed_nat(AlgCont, k) == inl(k)` for EVERY finite `k : Nat`!
-  thm embed_cont_is_inl.{u} :
-    Pi(k : Nat) => Eq(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, k), inl(k)) =
+  thm embed_cont_is_inl(u) :
+    Pi(k : Nat) => Eq(Sum(Nat, Unit), embed_nat(u, AlgCont(u), k), inl(k)) =
     lam(k) =>
-      nat_ind(lam(j) => Eq(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, j), inl(j)), k,
+      nat_ind(lam(j) => Eq(Sum(Nat, Unit), embed_nat(u, AlgCont(u), j), inl(j)), k,
         refl,
         lam(j, ih) =>
-          eq_ind(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, j),
-            lam(y, _) => Eq(Sum(Nat, Unit), step_cont(embed_nat.{u}(AlgCont.{u}, j)), step_cont(y)),
+          eq_ind(Sum(Nat, Unit), embed_nat(u, AlgCont(u), j),
+            lam(y, _) => Eq(Sum(Nat, Unit), step_cont(embed_nat(u, AlgCont(u), j)), step_cont(y)),
             refl,
             inl(j), ih));
 
@@ -119,21 +119,21 @@ theory NTheory_Continuum_Limit_Split (stage 6) {
   #   (a) In `Left` (`AlgStd`): property holds at EVERY element `x : Nat`
   #   (b) In `Right` (`AlgCont`): property AGREES (`== btrue`) at EVERY finite `embed_nat(k)`
   #   (c) In `Right` (`AlgCont`): property FAILS (`== bfalse`) at the continuum limit `inf_pt`!
-  thm continuum_limit_hyperbolic_split.{u} :
-    Pair(Pi(x : Carrier.{u}(AlgStd.{u})) => Eq(Bool, check_std(x), btrue),
-    Pair(Pi(k : Nat) => Eq(Bool, check_cont(embed_nat.{u}(AlgCont.{u}, k)), btrue),
-         Sig(y : Carrier.{u}(AlgCont.{u})) => Eq(Bool, check_cont(y), bfalse))) =
+  thm continuum_limit_hyperbolic_split :
+    Pair(Pi(x : Carrier(u, AlgStd(u))) => Eq(Bool, check_std(x), btrue),
+    Pair(Pi(k : Nat) => Eq(Bool, check_cont(embed_nat(u, AlgCont(u), k)), btrue),
+         Sig(y : Carrier(u, AlgCont(u))) => Eq(Bool, check_cont(y), bfalse))) =
     dpair(lam(_) => refl,
       dpair(lam(k) =>
         eq_ind(Sum(Nat, Unit), inl(k),
           lam(z, _) => Eq(Bool, check_cont(z), btrue),
           refl,
-          embed_nat.{u}(AlgCont.{u}, k),
-          eq_ind(Sum(Nat, Unit), embed_nat.{u}(AlgCont.{u}, k),
-            lam(z, _) => Eq(Sum(Nat, Unit), z, embed_nat.{u}(AlgCont.{u}, k)),
+          embed_nat(u, AlgCont(u), k),
+          eq_ind(Sum(Nat, Unit), embed_nat(u, AlgCont(u), k),
+            lam(z, _) => Eq(Sum(Nat, Unit), z, embed_nat(u, AlgCont(u), k)),
             refl,
             inl(k),
-            embed_cont_is_inl.{u}(k))),
+            embed_cont_is_inl(u, k))),
         dpair(inf_pt, refl)));
 
   # 5. PROVED: `AlgCont` CANNOT have a discrete `NNO` collapse `toNat : Sum(Nat, Unit) -> Nat`
@@ -151,7 +151,7 @@ theory NTheory_Continuum_Limit_Split (stage 6) {
                refl,
                succ(k), hsk)));
 
-  thm continuum_model_breaks_discrete_nno.{u} :
+  thm continuum_model_breaks_discrete_nno :
     Not.{u}(Sig(toNat : Sum(Nat, Unit) -> Nat) =>
               Pi(x : Sum(Nat, Unit)) => Eq(Nat, toNat(step_cont(x)), succ(toNat(x)))) =
     lam(h) =>
@@ -168,10 +168,10 @@ theory NTheory_Continuum_Limit_Split (stage 6) {
   # 6. Grounded Stage-6 Synthesis uniting 4D HQ hyperbolic saddle + Continuum Limit Split:
   thm continuum_hyperbolic_synthesis :
     Pair(cad_prop("NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unitary_ridge_zero"),
-         Sig(y : Carrier.{0}(AlgCont.{0})) => Eq(Bool, check_cont(y), bfalse)) =
+         Sig(y : Carrier(0, AlgCont(0))) => Eq(Bool, check_cont(y), bfalse)) =
     dpair(cad_wit("NTheory_Continuous_Hyperbolic_HQ.hq_hyperbolic_unitary_ridge_zero"),
           dpair(inf_pt, refl));
 
-  probe_paradox girard_all_u_blocked.{u} : U(u) = U(u);
+  probe_paradox girard_all_u_blocked : U(u) = U(u);
   probe_lob lob_stage6_self_blocked from NTheory_Continuum_Limit_Split.continuum_hyperbolic_synthesis;
 }

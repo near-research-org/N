@@ -21,7 +21,7 @@
 #        `S_CHSH_num^2 == 16` at norm factor `2` => `S_CHSH^2 == 8 > 4`
 #        (violates classical Bell bound `4` by exact factor `2`, hitting Tsirelson's
 #        quantum ceiling `2*sqrt(2)`!).
-#      - Measurement collapse modeled by `Force𝒩.{u}` (`Root` superposed ->
+#      - Measurement collapse modeled by `Force𝒩(u)` (`Root` superposed ->
 #        `Left` |0> or `Right` |1>).
 #   4. COSMOLOGICAL CONSTANT (`𝒩Cosmo`):
 #      - Exact `𝒩⊥` mirror symmetry cancels vacuum drift (`lyap_fwd + lyap_rev == 0`),
@@ -106,46 +106,46 @@ theory 𝒩_Physics_Paradox_Algebra (stage 6) {
   reflect hq_bell   from 𝒩_Physics_Paradox_HQ.qm_bell_violation_excess_8
   reflect hq_chem   from 𝒩_Physics_Paradox_HQ.chem_shell_refolding_s4_zero
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
-  # Quantum Measurement Superposition (`Force𝒩.{u}`):
+  # Quantum Measurement Superposition (`Force𝒩(u)`):
   #   - World 0 (`Root` = pre-measurement superposition): neither |0> nor |1> forced!
   #   - World 1 (`Left` = measured |0>): forces `Unit`
   #   - World 2 (`Right` = measured |1>): forces `Unit`
-  let Force𝒩.{u} : U(u + 1) =
+  let Force𝒩 : U(u + 1) =
     Sig(FPos : Nat -> U(u)) => Sig(FNeg : Nat -> U(u)) =>
       Pi(w : Nat) => FPos(w) -> FNeg(w) -> Empty;
 
-  let match3.{u} : Nat -> U(u) -> U(u) -> U(u) -> U(u) -> U(u) =
+  let match3(u) : Nat -> U(u) -> U(u) -> U(u) -> U(u) -> U(u) =
     lam(n, z, o, t, d) =>
       nat_ind(lam(_) => U(u), n, z,
         lam(k, _) => nat_ind(lam(_) => U(u), k, o,
           lam(m, _) => nat_ind(lam(_) => U(u), m, t, lam(_, _) => d)));
 
-  let SpinUp.{u}   : Nat -> U(u) = lam(w) => match3.{u}(w, Empty, Unit, Empty, Empty);
-  let SpinDown.{u} : Nat -> U(u) = lam(w) => match3.{u}(w, Empty, Empty, Unit, Empty);
+  let SpinUp(u)   : Nat -> U(u) = lam(w) => match3(u, w, Empty, Unit, Empty, Empty);
+  let SpinDown(u) : Nat -> U(u) = lam(w) => match3(u, w, Empty, Empty, Unit, Empty);
 
-  let 𝒩QM_Measurement.{u} : Force𝒩.{u} =
-    dpair(SpinUp.{u}, dpair(SpinDown.{u},
-      lam(w) => nat_ind(lam(n) => SpinUp.{u}(n) -> SpinDown.{u}(n) -> Empty, w,
+  let 𝒩QM_Measurement : Force𝒩(u) =
+    dpair(SpinUp(u), dpair(SpinDown(u),
+      lam(w) => nat_ind(lam(n) => SpinUp(u, n) -> SpinDown(u, n) -> Empty, w,
         lam(e, _) => e,
-        lam(k, _) => nat_ind(lam(j) => SpinUp.{u}(succ(j)) -> SpinDown.{u}(succ(j)) -> Empty, k,
+        lam(k, _) => nat_ind(lam(j) => SpinUp(u, succ(j)) -> SpinDown(u, succ(j)) -> Empty, k,
           lam(_, e) => e,
-          lam(m, _) => nat_ind(lam(r) => SpinUp.{u}(succ(succ(r))) -> SpinDown.{u}(succ(succ(r))) -> Empty, m,
+          lam(m, _) => nat_ind(lam(r) => SpinUp(u, succ(succ(r))) -> SpinDown(u, succ(succ(r))) -> Empty, m,
             lam(e, _) => e,
             lam(_, _, e, _) => e)))));
 
-  thm qm_superposition_measurement_split.{u} :
-    Pair(Not.{u}(fst(𝒩QM_Measurement.{u})(nat(0))),
-    Pair(Not.{u}(fst(snd(𝒩QM_Measurement.{u}))(nat(0))),
-    Pair(fst(𝒩QM_Measurement.{u})(nat(1)),
-         fst(snd(𝒩QM_Measurement.{u}))(nat(2))))) =
+  thm qm_superposition_measurement_split :
+    Pair(Not.{u}(fst(𝒩QM_Measurement(u))(nat(0))),
+    Pair(Not.{u}(fst(snd(𝒩QM_Measurement(u)))(nat(0))),
+    Pair(fst(𝒩QM_Measurement(u))(nat(1)),
+         fst(snd(𝒩QM_Measurement(u)))(nat(2))))) =
     dpair(lam(e) => e, dpair(lam(e) => e, dpair(tt, tt)));
 
   # Grounded Stage-6 Physics Paradox Synthesis lifted to `u = 1`:
@@ -154,16 +154,16 @@ theory 𝒩_Physics_Paradox_Algebra (stage 6) {
     Pair(cad_prop("𝒩_Physics_Paradox_HQ.bh_page_cosmo_mirror_cancel"),
     Pair(cad_prop("𝒩_Physics_Paradox_HQ.qm_bell_violation_excess_8"),
          cad_prop("𝒩_Physics_Paradox_HQ.chem_shell_refolding_s4_zero"))));
-  let 𝒩Phys : 𝒩.{0} = dpair(PhysicsCore, dpair(Not.{0}(PhysicsCore), lam(p, np) => np(p)));
+  let 𝒩Phys : 𝒩(0) = dpair(PhysicsCore, dpair(Not.{0}(PhysicsCore), lam(p, np) => np(p)));
 
   thm 𝒩_physics_blender_grounded :
-    Pair(𝒩⁺.{0}(𝒩Phys), 𝒩.{1}) =
+    Pair(𝒩⁺(0, 𝒩Phys), 𝒩(1)) =
     dpair(dpair(cad_wit("𝒩_Physics_Paradox_HQ.grav_minkowski_is_compass_disc"),
           dpair(cad_wit("𝒩_Physics_Paradox_HQ.bh_page_cosmo_mirror_cancel"),
           dpair(cad_wit("𝒩_Physics_Paradox_HQ.qm_bell_violation_excess_8"),
                 cad_wit("𝒩_Physics_Paradox_HQ.chem_shell_refolding_s4_zero")))),
-          𝒩↑.{0}(𝒩Phys));
+          𝒩↑(0, 𝒩Phys));
 
-  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox 𝒩_girard_blocked : U(u) = U(u);
   probe_lob 𝒩_lob_blocked from 𝒩_Physics_Paradox_Algebra.𝒩_physics_blender_grounded;
 }

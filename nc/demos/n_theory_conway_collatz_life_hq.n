@@ -17,7 +17,7 @@
 #      Competes strict contraction (`||q||^2 - ||q/2||^2 == (3/4)*||q||^2 >= 0`)
 #      against expansion (`probe_saddle`), locking the `1 -> 2 -> 1` cycle.
 #   3. `FTN` HALTING DIAGONAL & `Pi^0_2` TERMINATION (`𝒩`-THEORY):
-#      - `conway_halting_diagonal.{u}` proves via `FTN`'s Lawvere-Cantor diagonal
+#      - `conway_halting_diagonal(u)` proves via `FTN`'s Lawvere-Cantor diagonal
 #        that NO total decider inside `U(u)` can classify all Turing-complete
 #        generalized Collatz / Game of Life trajectories.
 #      - Unlike RH (`Pi^0_1`), Collatz is `Pi^0_2` (`forall n, exists k, T^k(n) = 1`),
@@ -69,13 +69,13 @@ theory 𝒩_Conway_Halting_Algebra (stage 6) {
   reflect hq_life   from 𝒩_Conway_Life_Collatz_HQ.life_ftn_threshold_9_4_alive
   reflect hq_col    from 𝒩_Conway_Life_Collatz_HQ.collatz_1_2_1_fixed
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
   # 1. `FTN` Lawvere-Cantor Halting Diagonal across ALL universes `u`:
   #    No total decider `H : Prog -> (Prog -> Bool)` in `U(u)` can classify every
@@ -87,7 +87,7 @@ theory 𝒩_Conway_Halting_Algebra (stage 6) {
         lam(ht) => eq_ind(Bool, btrue, lam(y, _) => bool_ind(lam(_) => U(0), y, Unit, Empty), tt, bfalse, ht),
         lam(hf) => eq_ind(Bool, bfalse, lam(y, _) => bool_ind(lam(_) => U(0), y, Empty, Unit), tt, btrue, hf))(h);
 
-  thm conway_halting_diagonal.{u} :
+  thm conway_halting_diagonal(u) :
     Pi(Prog : U(u), H : Prog -> (Prog -> Bool)) =>
       Not.{u}(Pi(spec : Prog -> Bool) => Sig(p : Prog) => Pi(x : Prog) => Eq(Bool, H(p)(x), spec(x))) =
     lam(Prog, H, total_decider) =>
@@ -105,18 +105,18 @@ theory 𝒩_Conway_Halting_Algebra (stage 6) {
     lam(n) => dpair(zero, refl);
 
   # 3. Grounded Stage-6 Synthesis uniting Conway Life (`V_life(9/4) == 3/16`),
-  #    Collatz `1 -> 2 -> 1`, and lifted `𝒩.{1}`:
+  #    Collatz `1 -> 2 -> 1`, and lifted `𝒩(1)`:
   let ConwayCore : U(0) =
     Pair(cad_prop("𝒩_Conway_Life_Collatz_HQ.life_ftn_threshold_9_4_alive"),
          cad_prop("𝒩_Conway_Life_Collatz_HQ.collatz_1_2_1_fixed"));
-  let 𝒩Conway : 𝒩.{0} = dpair(ConwayCore, dpair(Not.{0}(ConwayCore), lam(p, np) => np(p)));
+  let 𝒩Conway : 𝒩(0) = dpair(ConwayCore, dpair(Not.{0}(ConwayCore), lam(p, np) => np(p)));
 
   thm 𝒩_conway_collatz_grounded :
-    Pair(𝒩⁺.{0}(𝒩Conway), 𝒩.{1}) =
+    Pair(𝒩⁺(0, 𝒩Conway), 𝒩(1)) =
     dpair(dpair(cad_wit("𝒩_Conway_Life_Collatz_HQ.life_ftn_threshold_9_4_alive"),
                 cad_wit("𝒩_Conway_Life_Collatz_HQ.collatz_1_2_1_fixed")),
-          𝒩↑.{0}(𝒩Conway));
+          𝒩↑(0, 𝒩Conway));
 
-  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox 𝒩_girard_blocked : U(u) = U(u);
   probe_lob 𝒩_lob_blocked from 𝒩_Conway_Halting_Algebra.𝒩_conway_collatz_grounded;
 }

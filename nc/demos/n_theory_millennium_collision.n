@@ -82,60 +82,60 @@ theory 𝒩_Millennium_Collision_Algebra (stage 6) {
   reflect hq_sos    from 𝒩_Millennium_Collision_HQ.quadruple_identity_sos
   reflect hq_damp   from 𝒩_Millennium_Collision_HQ.viscous_massgap_damping_sos
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let DN.{u}  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let DN(u)  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
 
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
-    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
-      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→(u) : 𝒩(u) -> 𝒩(u) -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺(u, X) -> 𝒩⁺(u, Y)) => Sig(b : 𝒩⁻(u, Y) -> 𝒩⁻(u, X)) =>
+      Pi(p : 𝒩⁺(u, X), r : 𝒩⁻(u, Y)) => Eq(Empty, 𝒩⚡(u, Y, f(p), r), 𝒩⚡(u, X, p, b(r)));
 
-  let 𝒩⊗.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
-    dpair(Pair(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
-      dpair(Sum(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+  let 𝒩⊗(u) : 𝒩(u) -> 𝒩(u) -> 𝒩(u) = lam(X, Y) =>
+    dpair(Pair(𝒩⁺(u, X), 𝒩⁺(u, Y)),
+      dpair(Sum(𝒩⁻(u, X), 𝒩⁻(u, Y)),
         lam(p, s) => sum_ind(lam(_) => Empty, s,
-          lam(nx) => 𝒩⚡.{u}(X, fst(p), nx),
-          lam(ny) => 𝒩⚡.{u}(Y, snd(p), ny))));
+          lam(nx) => 𝒩⚡(u, X, fst(p), nx),
+          lam(ny) => 𝒩⚡(u, Y, snd(p), ny))));
 
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
   # Custom Millennium `𝒩`-Categories:
-  let 𝒩Fluid.{u} : U(u + 1) = 𝒩.{u};
-  let 𝒩Gauge.{u} : U(u + 1) = 𝒩.{u};
-  let 𝒩Zeta.{u}  : U(u + 1) = 𝒩.{u};
+  let 𝒩Fluid : U(u + 1) = 𝒩(u);
+  let 𝒩Gauge : U(u + 1) = 𝒩(u);
+  let 𝒩Zeta  : U(u + 1) = 𝒩(u);
 
   # Triple-Collision Theorem across ALL universes `u`:
   # Any joint bridge `m_tri : 𝒩Zeta -> (𝒩Fluid ⊗ 𝒩Gauge)` transports weak
   # Ramanujan tempering `~~Pos(𝒩Zeta)` to simultaneously annihilate BOTH
   # Fluid Blowup (`Neg(𝒩Fluid)`) AND Massless Gauge Toron (`Neg(𝒩Gauge)`)!
-  thm 𝒩_triple_collision_annihilate.{u} :
-    Pi(Z : 𝒩Zeta.{u}, F : 𝒩Fluid.{u}, G : 𝒩Gauge.{u}) =>
-      𝒩→.{u}(Z, 𝒩⊗.{u}(F, G)) ->
-      DN.{u}(𝒩⁺.{u}(Z)) ->
-      Pair(Not.{u}(𝒩⁻.{u}(F)), Not.{u}(𝒩⁻.{u}(G))) =
+  thm 𝒩_triple_collision_annihilate(u) :
+    Pi(Z : 𝒩Zeta(u), F : 𝒩Fluid(u), G : 𝒩Gauge(u)) =>
+      𝒩→(u, Z, 𝒩⊗(u, F, G)) ->
+      DN.{u}(𝒩⁺(u, Z)) ->
+      Pair(Not.{u}(𝒩⁻(u, F)), Not.{u}(𝒩⁻(u, G))) =
     lam(Z, F, G, m_tri, nn_z) =>
       dpair(
-        lam(nf) => nn_z(lam(pz) => 𝒩⚡.{u}(𝒩⊗.{u}(F, G), fst(m_tri)(pz), inl(nf))),
-        lam(ng) => nn_z(lam(pz) => 𝒩⚡.{u}(𝒩⊗.{u}(F, G), fst(m_tri)(pz), inr(ng))));
+        lam(nf) => nn_z(lam(pz) => 𝒩⚡(u, 𝒩⊗(u, F, G), fst(m_tri)(pz), inl(nf))),
+        lam(ng) => nn_z(lam(pz) => 𝒩⚡(u, 𝒩⊗(u, F, G), fst(m_tri)(pz), inr(ng))));
 
-  # Grounded Stage-6 Synthesis uniting the exact 4D HQ quadruple identity + lifted `𝒩.{1}`:
+  # Grounded Stage-6 Synthesis uniting the exact 4D HQ quadruple identity + lifted `𝒩(1)`:
   let QuadProp : U(0) =
     Pair(cad_prop("𝒩_Millennium_Collision_HQ.zeta_equals_ym_curvature"),
     Pair(cad_prop("𝒩_Millennium_Collision_HQ.ym_curvature_equals_4_ns_lamb"),
          cad_prop("𝒩_Millennium_Collision_HQ.quadruple_identity_sos")));
-  let X_Quad : 𝒩.{0} = dpair(QuadProp, dpair(Not.{0}(QuadProp), lam(p, np) => np(p)));
+  let X_Quad : 𝒩(0) = dpair(QuadProp, dpair(Not.{0}(QuadProp), lam(p, np) => np(p)));
 
   thm 𝒩_millennium_collision_grounded :
-    Pair(𝒩⁺.{0}(X_Quad), 𝒩.{1}) =
+    Pair(𝒩⁺(0, X_Quad), 𝒩(1)) =
     dpair(dpair(cad_wit("𝒩_Millennium_Collision_HQ.zeta_equals_ym_curvature"),
           dpair(cad_wit("𝒩_Millennium_Collision_HQ.ym_curvature_equals_4_ns_lamb"),
                 cad_wit("𝒩_Millennium_Collision_HQ.quadruple_identity_sos"))),
-          𝒩↑.{0}(X_Quad));
+          𝒩↑(0, X_Quad));
 
-  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox 𝒩_girard_blocked : U(u) = U(u);
   probe_lob 𝒩_lob_blocked from 𝒩_Millennium_Collision_Algebra.𝒩_millennium_collision_grounded;
 }

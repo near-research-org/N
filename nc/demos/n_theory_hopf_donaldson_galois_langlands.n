@@ -23,8 +23,8 @@
 #      `spin_act` rotates `j -> k` (`pi/2` cube symmetry!) — the exact non-Abelian
 #      ladder leading to non-solvable `2I` (`A_5`, quintic obstruction).
 #   4. LANGLANDS RECIPROCITY & HOMOLOGICAL MIRROR SYMMETRY IN `𝒩`-ALGEBRA:
-#      Formalizes `𝒩_langlands_mirror_duality.{u}` as an exact bidirectional
-#      `𝒩→(Galois, Auto)` equivalence preserved across all universes by `𝒩↑.{u}`!
+#      Formalizes `𝒩_langlands_mirror_duality(u)` as an exact bidirectional
+#      `𝒩→(Galois, Auto)` equivalence preserved across all universes by `𝒩↑(u)`!
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -79,58 +79,58 @@ theory 𝒩_Langlands_Mirror_Algebra (stage 6) {
   reflect hq_bps   from 𝒩_Hopf_Donaldson_Galois_HQ.donaldson_bps_pos_sos
   reflect hq_2o    from 𝒩_Hopf_Donaldson_Galois_HQ.mckay_2o_rotates_j_to_k
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
-    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
-      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
-  let 𝒩⊥.{u} : 𝒩.{u} -> 𝒩.{u} =
-    lam(X) => dpair(𝒩⁻.{u}(X), dpair(𝒩⁺.{u}(X), lam(r, p) => 𝒩⚡.{u}(X, p, r)));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→(u) : 𝒩(u) -> 𝒩(u) -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺(u, X) -> 𝒩⁺(u, Y)) => Sig(b : 𝒩⁻(u, Y) -> 𝒩⁻(u, X)) =>
+      Pi(p : 𝒩⁺(u, X), r : 𝒩⁻(u, Y)) => Eq(Empty, 𝒩⚡(u, Y, f(p), r), 𝒩⚡(u, X, p, b(r)));
+  let 𝒩⊥(u) : 𝒩(u) -> 𝒩(u) =
+    lam(X) => dpair(𝒩⁻(u, X), dpair(𝒩⁺(u, X), lam(r, p) => 𝒩⚡(u, X, p, r)));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
-  # Langlands / Mirror Symmetry Bidirectional Equivalence `𝒩Equiv.{u}(A, B)`:
-  let 𝒩Equiv.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(A, B) =>
-    Pair(𝒩→.{u}(A, B), 𝒩→.{u}(B, A));
+  # Langlands / Mirror Symmetry Bidirectional Equivalence `𝒩Equiv(u, A, B)`:
+  let 𝒩Equiv(u) : 𝒩(u) -> 𝒩(u) -> U(u) = lam(A, B) =>
+    Pair(𝒩→(u, A, B), 𝒩→(u, B, A));
 
   # Mirror Symmetry Duality Theorem across ALL universes `u`:
   # Any Langlands / Mirror equivalence `A <-> B` induces the exact dual equivalence
   # `𝒩⊥(A) <-> 𝒩⊥(B)` (swapping A-model / B-model or Galois / Automorphic polarities)!
-  thm 𝒩⊥_mor_lm.{u} :
-    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
-      𝒩→.{u}(X, Y) -> 𝒩→.{u}(𝒩⊥.{u}(Y), 𝒩⊥.{u}(X)) =
+  thm 𝒩⊥_mor_lm(u) :
+    Pi(X : 𝒩(u), Y : 𝒩(u)) =>
+      𝒩→(u, X, Y) -> 𝒩→(u, 𝒩⊥(u, Y), 𝒩⊥(u, X)) =
     lam(X, Y, m) =>
       let f = fst(m) in let b = fst(snd(m)) in let c = snd(snd(m)) in
       dpair(b, dpair(f, lam(r, p) =>
-        eq_ind(Empty, 𝒩⚡.{u}(Y, f(p), r),
-          lam(e, _) => Eq(Empty, e, 𝒩⚡.{u}(Y, f(p), r)),
+        eq_ind(Empty, 𝒩⚡(u, Y, f(p), r),
+          lam(e, _) => Eq(Empty, e, 𝒩⚡(u, Y, f(p), r)),
           refl,
-          𝒩⚡.{u}(X, p, b(r)),
+          𝒩⚡(u, X, p, b(r)),
           c(p, r))));
 
-  thm 𝒩_langlands_mirror_duality.{u} :
-    Pi(Galois : 𝒩.{u}, Auto : 𝒩.{u}) =>
-      𝒩Equiv.{u}(Galois, Auto) -> 𝒩Equiv.{u}(𝒩⊥.{u}(Galois), 𝒩⊥.{u}(Auto)) =
+  thm 𝒩_langlands_mirror_duality(u) :
+    Pi(Galois : 𝒩(u), Auto : 𝒩(u)) =>
+      𝒩Equiv(u, Galois, Auto) -> 𝒩Equiv(u, 𝒩⊥(u, Galois), 𝒩⊥(u, Auto)) =
     lam(G, A, eqv) =>
-      dpair(𝒩⊥_mor_lm.{u}(A, G, snd(eqv)), 𝒩⊥_mor_lm.{u}(G, A, fst(eqv)));
+      dpair(𝒩⊥_mor_lm(u, A, G, snd(eqv)), 𝒩⊥_mor_lm(u, G, A, fst(eqv)));
 
   # Grounded Stage-6 Synthesis uniting Hopf Fibration + Donaldson BPS + McKay `2O` + `𝒩↑`:
   let FinalBlenderCore : U(0) =
     Pair(cad_prop("𝒩_Hopf_Donaldson_Galois_HQ.hopf_s1_fiber_invariance"),
     Pair(cad_prop("𝒩_Hopf_Donaldson_Galois_HQ.donaldson_bps_pos_sos"),
          cad_prop("𝒩_Hopf_Donaldson_Galois_HQ.mckay_2o_rotates_j_to_k")));
-  let 𝒩Final : 𝒩.{0} = dpair(FinalBlenderCore, dpair(Not.{0}(FinalBlenderCore), lam(p, np) => np(p)));
+  let 𝒩Final : 𝒩(0) = dpair(FinalBlenderCore, dpair(Not.{0}(FinalBlenderCore), lam(p, np) => np(p)));
 
   thm 𝒩_final_blender_grounded :
-    Pair(𝒩⁺.{0}(𝒩Final), 𝒩.{1}) =
+    Pair(𝒩⁺(0, 𝒩Final), 𝒩(1)) =
     dpair(dpair(cad_wit("𝒩_Hopf_Donaldson_Galois_HQ.hopf_s1_fiber_invariance"),
           dpair(cad_wit("𝒩_Hopf_Donaldson_Galois_HQ.donaldson_bps_pos_sos"),
                 cad_wit("𝒩_Hopf_Donaldson_Galois_HQ.mckay_2o_rotates_j_to_k"))),
-          𝒩↑.{0}(𝒩Final));
+          𝒩↑(0, 𝒩Final));
 
-  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox 𝒩_girard_blocked : U(u) = U(u);
   probe_lob 𝒩_lob_blocked from 𝒩_Langlands_Mirror_Algebra.𝒩_final_blender_grounded;
 }

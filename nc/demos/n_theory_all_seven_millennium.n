@@ -24,7 +24,7 @@
 #   CLUSTER C — ORTHOGONAL TO `compass_disc` (`𝒩Comp` — P vs NP):
 #     - Does NOT live on the `compass_disc` polynomial!
 #     - Lives on `𝒩`-theory's pure logical/erasure asymmetry: `𝒩Kill` (refutation)
-#       vs `𝒩Build` (witness construction needing `StablePos`) + `ForceChu.{u}`
+#       vs `𝒩Build` (witness construction needing `StablePos`) + `ForceChu(u)`
 #       oracle splitting (`P^A = NP^A` in `Left` vs `P^B != NP^B` in `Right`,
 #       Baker-Gill-Solovay)!
 # ============================================================================
@@ -86,63 +86,63 @@ theory 𝒩_AllSeven_Algebra (stage 6) {
   reflect hq_m5     from 𝒩_AllSeven_HQ.m5_cluster_sos
   reflect hq_bsd    from 𝒩_AllSeven_HQ.m6_bsd_neron_tate_parallelogram
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
-  # CLUSTER C (P vs NP = `𝒩Comp` — ORTHOGONAL to `compass_disc`, lives on `ForceChu.{u}`!):
-  # Baker-Gill-Solovay oracle split modeled directly in `ForceChu.{u}`:
+  # CLUSTER C (P vs NP = `𝒩Comp` — ORTHOGONAL to `compass_disc`, lives on `ForceChu(u)`!):
+  # Baker-Gill-Solovay oracle split modeled directly in `ForceChu(u)`:
   #   - World 0 (Root / unrelativized): NEITHER forced `P = NP` NOR forced `P != NP`
   #   - World 1 (Left / PSPACE oracle A): forces `P^A = NP^A` (`Unit`)
   #   - World 2 (Right / random oracle B): forces `P^B != NP^B` (`Unit`)
-  let Force𝒩.{u} : U(u + 1) =
+  let Force𝒩 : U(u + 1) =
     Sig(FPos : Nat -> U(u)) => Sig(FNeg : Nat -> U(u)) =>
       Pi(w : Nat) => FPos(w) -> FNeg(w) -> Empty;
 
-  let match3.{u} : Nat -> U(u) -> U(u) -> U(u) -> U(u) -> U(u) =
+  let match3(u) : Nat -> U(u) -> U(u) -> U(u) -> U(u) -> U(u) =
     lam(n, z, o, t, d) =>
       nat_ind(lam(_) => U(u), n, z,
         lam(k, _) => nat_ind(lam(_) => U(u), k, o,
           lam(m, _) => nat_ind(lam(_) => U(u), m, t, lam(_, _) => d)));
 
-  let OracleEq.{u}  : Nat -> U(u) = lam(w) => match3.{u}(w, Empty, Unit, Empty, Empty);
-  let OracleNeq.{u} : Nat -> U(u) = lam(w) => match3.{u}(w, Empty, Empty, Unit, Empty);
+  let OracleEq(u)  : Nat -> U(u) = lam(w) => match3(u, w, Empty, Unit, Empty, Empty);
+  let OracleNeq(u) : Nat -> U(u) = lam(w) => match3(u, w, Empty, Empty, Unit, Empty);
 
-  let 𝒩Comp_OracleSplit.{u} : Force𝒩.{u} =
-    dpair(OracleEq.{u}, dpair(OracleNeq.{u},
-      lam(w) => nat_ind(lam(n) => OracleEq.{u}(n) -> OracleNeq.{u}(n) -> Empty, w,
+  let 𝒩Comp_OracleSplit : Force𝒩(u) =
+    dpair(OracleEq(u), dpair(OracleNeq(u),
+      lam(w) => nat_ind(lam(n) => OracleEq(u, n) -> OracleNeq(u, n) -> Empty, w,
         lam(e, _) => e,
-        lam(k, _) => nat_ind(lam(j) => OracleEq.{u}(succ(j)) -> OracleNeq.{u}(succ(j)) -> Empty, k,
+        lam(k, _) => nat_ind(lam(j) => OracleEq(u, succ(j)) -> OracleNeq(u, succ(j)) -> Empty, k,
           lam(_, e) => e,
-          lam(m, _) => nat_ind(lam(r) => OracleEq.{u}(succ(succ(r))) -> OracleNeq.{u}(succ(succ(r))) -> Empty, m,
+          lam(m, _) => nat_ind(lam(r) => OracleEq(u, succ(succ(r))) -> OracleNeq(u, succ(succ(r))) -> Empty, m,
             lam(e, _) => e,
             lam(_, _, e, _) => e)))));
 
-  thm p_vs_np_oracle_relativization_split.{u} :
-    Pair(Not.{u}(fst(𝒩Comp_OracleSplit.{u})(nat(0))),
-    Pair(Not.{u}(fst(snd(𝒩Comp_OracleSplit.{u}))(nat(0))),
-    Pair(fst(𝒩Comp_OracleSplit.{u})(nat(1)),
-         fst(snd(𝒩Comp_OracleSplit.{u}))(nat(2))))) =
+  thm p_vs_np_oracle_relativization_split :
+    Pair(Not.{u}(fst(𝒩Comp_OracleSplit(u))(nat(0))),
+    Pair(Not.{u}(fst(snd(𝒩Comp_OracleSplit(u)))(nat(0))),
+    Pair(fst(𝒩Comp_OracleSplit(u))(nat(1)),
+         fst(snd(𝒩Comp_OracleSplit(u)))(nat(2))))) =
     dpair(lam(e) => e, dpair(lam(e) => e, dpair(tt, tt)));
 
   # Grounded Stage-6 Synthesis uniting Cluster A (5 problems) + Cluster B (BSD) + Cluster C (P vs NP):
   let AllSevenCore : U(0) =
     Pair(cad_prop("𝒩_AllSeven_HQ.m5_cluster_sos"),
          cad_prop("𝒩_AllSeven_HQ.m6_bsd_neron_tate_parallelogram"));
-  let 𝒩AllSeven : 𝒩.{0} = dpair(AllSevenCore, dpair(Not.{0}(AllSevenCore), lam(p, np) => np(p)));
+  let 𝒩AllSeven : 𝒩(0) = dpair(AllSevenCore, dpair(Not.{0}(AllSevenCore), lam(p, np) => np(p)));
 
   thm 𝒩_all_seven_millennium_grounded :
-    Pair(𝒩⁺.{0}(𝒩AllSeven),
-    Pair(fst(𝒩Comp_OracleSplit.{0})(nat(1)),
-         𝒩.{1})) =
+    Pair(𝒩⁺(0, 𝒩AllSeven),
+    Pair(fst(𝒩Comp_OracleSplit(0))(nat(1)),
+         𝒩(1))) =
     dpair(dpair(cad_wit("𝒩_AllSeven_HQ.m5_cluster_sos"),
                 cad_wit("𝒩_AllSeven_HQ.m6_bsd_neron_tate_parallelogram")),
-          dpair(tt, 𝒩↑.{0}(𝒩AllSeven)));
+          dpair(tt, 𝒩↑(0, 𝒩AllSeven)));
 
-  probe_paradox 𝒩_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox 𝒩_girard_blocked : U(u) = U(u);
   probe_lob 𝒩_lob_blocked from 𝒩_AllSeven_Algebra.𝒩_all_seven_millennium_grounded;
 }

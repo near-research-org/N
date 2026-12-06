@@ -55,78 +55,78 @@ theory FTN_V2_NTheory_Core (stage 6) {
   reflect hq_hopf    from FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber
   reflect hq_sink    from FTN_V2_HQ_Spine.ftn2_lyap_sink_sos
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let DN.{u}  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let DN(u)  : U(u) -> U(u) = lam(P : U(u)) => Not.{u}(Not.{u}(P));
 
   # Polarized `𝒩.{u}` carrier & morphisms (valid in BOTH cumulative `nc` AND non-cumulative Lean 4!):
-  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
-    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
-      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
+  let 𝒩  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→(u) : 𝒩(u) -> 𝒩(u) -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺(u, X) -> 𝒩⁺(u, Y)) => Sig(b : 𝒩⁻(u, Y) -> 𝒩⁻(u, X)) =>
+      Pi(p : 𝒩⁺(u, X), r : 𝒩⁻(u, Y)) => Eq(Empty, 𝒩⚡(u, Y, f(p), r), 𝒩⚡(u, X, p, b(r)));
 
   # 5 Irreducible Generators {𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑}:
-  let 𝒩⊤ : 𝒩.{0} = dpair(Unit, dpair(Empty, lam(_, e) => e));
-  let 𝒩⊥.{u} : 𝒩.{u} -> 𝒩.{u} =
-    lam(X) => dpair(𝒩⁻.{u}(X), dpair(𝒩⁺.{u}(X), lam(r, p) => 𝒩⚡.{u}(X, p, r)));
-  let 𝒩⊗.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} = lam(X, Y) =>
-    dpair(Pair(𝒩⁺.{u}(X), 𝒩⁺.{u}(Y)),
-      dpair(Sum(𝒩⁻.{u}(X), 𝒩⁻.{u}(Y)),
+  let 𝒩⊤ : 𝒩(0) = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let 𝒩⊥(u) : 𝒩(u) -> 𝒩(u) =
+    lam(X) => dpair(𝒩⁻(u, X), dpair(𝒩⁺(u, X), lam(r, p) => 𝒩⚡(u, X, p, r)));
+  let 𝒩⊗(u) : 𝒩(u) -> 𝒩(u) -> 𝒩(u) = lam(X, Y) =>
+    dpair(Pair(𝒩⁺(u, X), 𝒩⁺(u, Y)),
+      dpair(Sum(𝒩⁻(u, X), 𝒩⁻(u, Y)),
         lam(p, s) => sum_ind(lam(_) => Empty, s,
-          lam(nx) => 𝒩⚡.{u}(X, fst(p), nx),
-          lam(ny) => 𝒩⚡.{u}(Y, snd(p), ny))));
+          lam(nx) => 𝒩⚡(u, X, fst(p), nx),
+          lam(ny) => 𝒩⚡(u, Y, snd(p), ny))));
 
-  thm 𝒩∘.{u} :
-    Pi(X : 𝒩.{u}, Y : 𝒩.{u}, Z : 𝒩.{u}) =>
-      𝒩→.{u}(X, Y) -> 𝒩→.{u}(Y, Z) -> 𝒩→.{u}(X, Z) =
+  thm 𝒩∘(u) :
+    Pi(X : 𝒩(u), Y : 𝒩(u), Z : 𝒩(u)) =>
+      𝒩→(u, X, Y) -> 𝒩→(u, Y, Z) -> 𝒩→(u, X, Z) =
     lam(X, Y, Z, m1, m2) =>
       let f1 = fst(m1) in let b1 = fst(snd(m1)) in let c1 = snd(snd(m1)) in
       let f2 = fst(m2) in let b2 = fst(snd(m2)) in let c2 = snd(snd(m2)) in
       dpair(lam(p) => f2(f1(p)),
         dpair(lam(s) => b1(b2(s)),
           lam(p, s) =>
-            eq_ind(Empty, 𝒩⚡.{u}(Y, f1(p), b2(s)),
+            eq_ind(Empty, 𝒩⚡(u, Y, f1(p), b2(s)),
               lam(e, _) => Eq(Empty, 𝒩⚡.{u}(Z, f2(f1(p)), s), e),
               c2(f1(p), s),
-              𝒩⚡.{u}(X, p, b1(b2(s))),
+              𝒩⚡(u, X, p, b1(b2(s))),
               c1(p, b2(s)))));
 
   # Explicit non-cumulative-safe cross-universe elevator `𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1}`:
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(Pair(U(u), 𝒩⁺.{u}(X)),
-      dpair(Pair(U(u), 𝒩⁻.{u}(X)),
-        lam(p, r) => 𝒩⚡.{u}(X, snd(p), snd(r))));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(Pair(U(u), 𝒩⁺(u, X)),
+      dpair(Pair(U(u), 𝒩⁻(u, X)),
+        lam(p, r) => 𝒩⚡(u, X, snd(p), snd(r))));
 
   # Derived core (`𝒩₀`, `𝒩⊕`, `𝒩Build`, `𝒩Kill`, strict elevator commutation with `𝒩⊥`!):
-  let 𝒩₀ : 𝒩.{0} = 𝒩⊥.{0}(𝒩⊤);
-  let 𝒩⊕.{u} : 𝒩.{u} -> 𝒩.{u} -> 𝒩.{u} =
-    lam(X, Y) => 𝒩⊥.{u}(𝒩⊗.{u}(𝒩⊥.{u}(X), 𝒩⊥.{u}(Y)));
+  let 𝒩₀ : 𝒩(0) = 𝒩⊥(0, 𝒩⊤);
+  let 𝒩⊕(u) : 𝒩(u) -> 𝒩(u) -> 𝒩(u) =
+    lam(X, Y) => 𝒩⊥(u, 𝒩⊗(u, 𝒩⊥(u, X), 𝒩⊥(u, Y)));
 
-  thm 𝒩↑_commutes_dual.{u} :
-    Pi(X : 𝒩.{u}) =>
-      Pair(Eq(U(u + 1), 𝒩⁺.{u + 1}(𝒩↑.{u}(𝒩⊥.{u}(X))), 𝒩⁺.{u + 1}(𝒩⊥.{u + 1}(𝒩↑.{u}(X)))),
-           Eq(U(u + 1), 𝒩⁻.{u + 1}(𝒩↑.{u}(𝒩⊥.{u}(X))), 𝒩⁻.{u + 1}(𝒩⊥.{u + 1}(𝒩↑.{u}(X))))) =
+  thm 𝒩↑_commutes_dual(u) :
+    Pi(X : 𝒩(u)) =>
+      Pair(Eq(U(u + 1), 𝒩⁺(u + 1, 𝒩↑(u, 𝒩⊥(u, X))), 𝒩⁺(u + 1, 𝒩⊥(u + 1, 𝒩↑(u, X)))),
+           Eq(U(u + 1), 𝒩⁻(u + 1, 𝒩↑(u, 𝒩⊥(u, X))), 𝒩⁻(u + 1, 𝒩⊥(u + 1, 𝒩↑(u, X))))) =
     lam(X) => dpair(refl, refl);
 
-  thm 𝒩Build.{u} :
-    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
-      𝒩→.{u}(X, Y) -> (DN.{u}(𝒩⁺.{u}(Y)) -> 𝒩⁺.{u}(Y)) -> DN.{u}(𝒩⁺.{u}(X)) -> 𝒩⁺.{u}(Y) =
+  thm 𝒩Build(u) :
+    Pi(X : 𝒩(u), Y : 𝒩(u)) =>
+      𝒩→(u, X, Y) -> (DN.{u}(𝒩⁺(u, Y)) -> 𝒩⁺(u, Y)) -> DN.{u}(𝒩⁺(u, X)) -> 𝒩⁺(u, Y) =
     lam(X, Y, m, stab, nn_px) =>
       stab(lam(npy) => nn_px(lam(px) => npy(fst(m)(px))));
 
-  thm 𝒩Kill.{u} :
-    Pi(X : 𝒩.{u}, Y : 𝒩.{u}) =>
-      𝒩→.{u}(X, Y) -> DN.{u}(𝒩⁺.{u}(X)) -> Not.{u}(𝒩⁻.{u}(Y)) =
+  thm 𝒩Kill(u) :
+    Pi(X : 𝒩(u), Y : 𝒩(u)) =>
+      𝒩→(u, X, Y) -> DN.{u}(𝒩⁺(u, X)) -> Not.{u}(𝒩⁻(u, Y)) =
     lam(X, Y, m, nn_px, ny) =>
-      nn_px(lam(px) => 𝒩⚡.{u}(Y, fst(m)(px), ny));
+      nn_px(lam(px) => 𝒩⚡(u, Y, fst(m)(px), ny));
 
   # Independence of `U(0)` classifier decides `Pi^0_1`:
   thm bool_cases_v2 : Pi(b : Bool) => Sum(Eq(Bool, b, btrue), Eq(Bool, b, bfalse)) =
     lam(b) => bool_ind(lam(x) => Sum(Eq(Bool, x, btrue), Eq(Bool, x, bfalse)), b, inl(refl), inr(refl));
 
-  thm unrefutable_u0_proves_pi01.{u} :
+  thm unrefutable_u0_proves_pi01(u) :
     Pi(check : Nat -> Bool, Prov0_Neg : U(u)) =>
       ((Sig(n : Nat) => Eq(Bool, check(n), bfalse)) -> Prov0_Neg) ->
       Not.{u}(Prov0_Neg) ->
@@ -137,29 +137,29 @@ theory FTN_V2_NTheory_Core (stage 6) {
         lam(hf) => empty_elim(not_ref(s01(dpair(n, hf)))));
 
   # 5-Generator Irreducibility witnesses (`𝒩⊤`, `𝒩⊥`, `𝒩⊗`, `𝒩↑`):
-  let IsEmptyObj.{u} : 𝒩.{u} -> U(u) = lam(X) => Pair(Not.{u}(𝒩⁺.{u}(X)), Not.{u}(𝒩⁻.{u}(X)));
-  let IsPosOnly.{u}  : 𝒩.{u} -> U(u) = lam(X) => Not.{u}(𝒩⁻.{u}(X));
-  let IsSubSing.{u}  : 𝒩.{u} -> U(u) = lam(X) =>
-    Pair(Pi(a : 𝒩⁺.{u}(X), b : 𝒩⁺.{u}(X)) => Eq(𝒩⁺.{u}(X), a, b),
-         Pi(a : 𝒩⁻.{u}(X), b : 𝒩⁻.{u}(X)) => Eq(𝒩⁻.{u}(X), a, b));
+  let IsEmptyObj(u) : 𝒩(u) -> U(u) = lam(X) => Pair(Not.{u}(𝒩⁺(u, X)), Not.{u}(𝒩⁻(u, X)));
+  let IsPosOnly(u)  : 𝒩(u) -> U(u) = lam(X) => Not.{u}(𝒩⁻(u, X));
+  let IsSubSing(u)  : 𝒩(u) -> U(u) = lam(X) =>
+    Pair(Pi(a : 𝒩⁺(u, X), b : 𝒩⁺(u, X)) => Eq(𝒩⁺(u, X), a, b),
+         Pi(a : 𝒩⁻(u, X), b : 𝒩⁻(u, X)) => Eq(𝒩⁻(u, X), a, b));
 
   thm inl_ne_inr_v2 : Eq(Sum(Unit, Unit), inl(tt), inr(tt)) -> Empty =
     lam(h) => eq_ind(Sum(Unit, Unit), inl(tt),
       lam(s, _) => sum_ind(lam(_) => U(0), s, lam(_) => Unit, lam(_) => Empty), tt, inr(tt), h);
 
   thm 𝒩_generators_irreducible :
-    Pair(Not.{0}(IsEmptyObj.{0}(𝒩⊤)),
-    Pair(Not.{0}(IsPosOnly.{0}(𝒩₀)),
-         Not.{0}(IsSubSing.{0}(𝒩⊕.{0}(𝒩⊤, 𝒩⊤))))) =
+    Pair(Not.{0}(IsEmptyObj(0, 𝒩⊤)),
+    Pair(Not.{0}(IsPosOnly(0, 𝒩₀)),
+         Not.{0}(IsSubSing(0, 𝒩⊕(0, 𝒩⊤, 𝒩⊤))))) =
     dpair(lam(h) => fst(h)(tt),
       dpair(lam(h) => h(tt),
             lam(h) => inl_ne_inr_v2(fst(h)(inl(tt), inr(tt)))));
 
   # `𝒩`-Prime & Cardinal Spectrum (`𝒩_2`, `𝒩_ω`, `𝒩_𝔠`, `𝒩_U.{u}`):
-  let 𝒩_2 : 𝒩.{0} = 𝒩⊕.{0}(𝒩⊤, 𝒩⊤);
-  let 𝒩_ω : 𝒩.{0} = dpair(Nat, dpair(Empty, lam(_, e) => e));
-  let 𝒩_𝔠 : 𝒩.{0} = dpair(Nat -> Bool, dpair(Empty, lam(_, e) => e));
-  let 𝒩_U.{u} : 𝒩.{u + 1} = dpair(U(u), dpair(Not.{u + 1}(U(u)), lam(A, nA) => nA(A)));
+  let 𝒩_2 : 𝒩(0) = 𝒩⊕(0, 𝒩⊤, 𝒩⊤);
+  let 𝒩_ω : 𝒩(0) = dpair(Nat, dpair(Empty, lam(_, e) => e));
+  let 𝒩_𝔠 : 𝒩(0) = dpair(Nat -> Bool, dpair(Empty, lam(_, e) => e));
+  let 𝒩_U : 𝒩(u + 1) = dpair(U(u), dpair(Not.{u + 1}(U(u)), lam(A, nA) => nA(A)));
 
   # Stage-6 Unified Core Record (anchors full FTN1 `ftn_theorem` + 4D HQ Spine + `𝒩_U.{0}`):
   let HQ_V2_Bundle : U(0) =
@@ -171,7 +171,7 @@ theory FTN_V2_NTheory_Core (stage 6) {
          cad_prop("FTN_V2_HQ_Spine.ftn2_lyap_sink_sos"))))));
 
   thm ftn_v2_stage6_core :
-    Pair(cad_prop("FTN_Synthesis.ftn_theorem"), Pair(HQ_V2_Bundle, 𝒩.{1})) =
+    Pair(cad_prop("FTN_Synthesis.ftn_theorem"), Pair(HQ_V2_Bundle, 𝒩(1))) =
     dpair(cad_wit("FTN_Synthesis.ftn_theorem"),
       dpair(dpair(cad_wit("FTN_Hurwitz_4D_Spine.k4_1plus3_prime_above_9_4"),
             dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_compass_sos"),
@@ -179,10 +179,10 @@ theory FTN_V2_NTheory_Core (stage 6) {
             dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_laver_self_dist"),
             dpair(cad_wit("FTN_V2_HQ_Spine.ftn2_hopf_s1_fiber"),
                   cad_wit("FTN_V2_HQ_Spine.ftn2_lyap_sink_sos")))))),
-            𝒩_U.{0}));
+            𝒩_U(0)));
 
-  probe_paradox 𝒩_girard_all_u.{u} : U(u) = U(u);
-  probe_paradox 𝒩_cannot_drop.{u}  : U(u) = 𝒩.{u};
+  probe_paradox 𝒩_girard_all_u : U(u) = U(u);
+  probe_paradox 𝒩_cannot_drop  : U(u) = 𝒩.{u};
   probe_lob 𝒩_lob_stage6 from FTN_V2_NTheory_Core.ftn_v2_stage6_core;
 }
 
@@ -190,31 +190,31 @@ theory FTN_V2_NTheory_Core (stage 6) {
 theory FTN_V2_Synthesis (stage 7) {
   reflect ref_stage6 from FTN_V2_NTheory_Core.ftn_v2_stage6_core
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩→.{u} : 𝒩.{u} -> 𝒩.{u} -> U(u) = lam(X, Y) =>
-    Sig(f : 𝒩⁺.{u}(X) -> 𝒩⁺.{u}(Y)) => Sig(b : 𝒩⁻.{u}(Y) -> 𝒩⁻.{u}(X)) =>
-      Pi(p : 𝒩⁺.{u}(X), r : 𝒩⁻.{u}(Y)) => Eq(Empty, 𝒩⚡.{u}(Y, f(p), r), 𝒩⚡.{u}(X, p, b(r)));
-  let 𝒩⊤ : 𝒩.{0} = dpair(Unit, dpair(Empty, lam(_, e) => e));
-  let 𝒩₀ : 𝒩.{0} = dpair(Empty, dpair(Unit, lam(e, _) => e));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩→(u) : 𝒩(u) -> 𝒩(u) -> U(u) = lam(X, Y) =>
+    Sig(f : 𝒩⁺(u, X) -> 𝒩⁺(u, Y)) => Sig(b : 𝒩⁻(u, Y) -> 𝒩⁻(u, X)) =>
+      Pi(p : 𝒩⁺(u, X), r : 𝒩⁻(u, Y)) => Eq(Empty, 𝒩⚡(u, Y, f(p), r), 𝒩⚡(u, X, p, b(r)));
+  let 𝒩⊤ : 𝒩(0) = dpair(Unit, dpair(Empty, lam(_, e) => e));
+  let 𝒩₀ : 𝒩(0) = dpair(Empty, dpair(Unit, lam(e, _) => e));
 
-  thm ftn_v2_consistent : Not.{0}(𝒩→.{0}(𝒩⊤, 𝒩₀)) =
+  thm ftn_v2_consistent : Not.{0}(𝒩→(0, 𝒩⊤, 𝒩₀)) =
     lam(m) => fst(m)(tt);
 
-  thm ftn_v2_explosion : 𝒩→.{0}(𝒩₀, 𝒩⊤) =
+  thm ftn_v2_explosion : 𝒩→(0, 𝒩₀, 𝒩⊤) =
     dpair(lam(e) => empty_elim(e), dpair(lam(e) => empty_elim(e), lam(e, _) => empty_elim(e)));
 
   # CULMINATING NEW FUNDAMENTAL THEOREM OF N (ZERO AXIOMS IN BOTH `nc` AND LEAN 4!):
   thm ftn_v2_theorem :
     Pair(cad_prop("FTN_V2_NTheory_Core.ftn_v2_stage6_core"),
-    Pair(Not.{0}(𝒩→.{0}(𝒩⊤, 𝒩₀)),
-         𝒩→.{0}(𝒩₀, 𝒩⊤))) =
+    Pair(Not.{0}(𝒩→(0, 𝒩⊤, 𝒩₀)),
+         𝒩→(0, 𝒩₀, 𝒩⊤))) =
     dpair(cad_wit("FTN_V2_NTheory_Core.ftn_v2_stage6_core"),
       dpair(ftn_v2_consistent, ftn_v2_explosion));
 
-  probe_paradox ftn_v2_girard_blocked.{u} : U(u) = U(u);
+  probe_paradox ftn_v2_girard_blocked : U(u) = U(u);
   probe_lob ftn_v2_lob_blocked from FTN_V2_Synthesis.ftn_v2_theorem;
 }

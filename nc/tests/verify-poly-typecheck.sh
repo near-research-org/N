@@ -4,6 +4,10 @@ cd "$(dirname "$0")/../.."
 
 compiler=${1:-nc/bin/nc-arm64}
 limit=${NC_POLY_TIMEOUT:-30}
+# A declaration reads its floor from `U(u)` and `left0(0)` supplies it. An older
+# compiler given for the baseline only knows the LEGACY(v2-compat) `.{u}`.
+head='' open='(' close=')'
+if [[ $# != 0 ]]; then head='.{u}' open='.{' close='}'; fi
 work=$(mktemp -d)
 trap 'find "$work" -depth -delete' EXIT
 
@@ -17,15 +21,13 @@ theory SharedConversion (stage 8) {
   thm grounded : cad_prop("FTN_Synthesis.ftn_theorem") = cad_wit("FTN_Synthesis.ftn_theorem");
 N
   if [[ $shape == polymorphic ]]; then
-    cat <<'N'
-  def left0.{u} : U(u + 1) = U(u);
-  def right0.{u} : U(u + 1) = U(u);
-  probe_paradox distinct_universes : Eq(U(2), left0.{0}, left0.{1}) = refl;
-N
+    printf '  def left0%s : U(u + 1) = U(u);\n  def right0%s : U(u + 1) = U(u);\n' "$head" "$head"
+    printf '  probe_paradox distinct_universes : Eq(U(2), left0%s0%s, left0%s1%s) = refl;\n' \
+      "$open" "$close" "$open" "$close"
     for ((i = 1; i <= depth; i++)); do
       for side in left right; do
-        printf '  def %s%d.{u} : U(u + 1) = Sum(%s%d.{u}, %s%d.{u});\n' \
-          "$side" "$i" "$side" "$((i - 1))" "$side" "$((i - 1))"
+        printf '  def %s%d%s : U(u + 1) = Sum(%s%d%su%s, %s%d%su%s);\n' "$side" "$i" "$head" \
+          "$side" "$((i - 1))" "$open" "$close" "$side" "$((i - 1))" "$open" "$close"
       done
     done
   elif [[ $shape == nested ]]; then
@@ -64,7 +66,8 @@ N
   if [[ $shape == subtype ]]; then
     printf '  thm shared : left%d -> right%d = lam(x) => x;\n}\n' "$depth" "$depth"
   elif [[ $shape == polymorphic ]]; then
-    printf '  thm shared : Eq(U(1), left%d.{0}, right%d.{0}) = refl;\n}\n' "$depth" "$depth"
+    printf '  thm shared : Eq(U(1), left%d%s0%s, right%d%s0%s) = refl;\n}\n' \
+      "$depth" "$open" "$close" "$depth" "$open" "$close"
   else
     printf '  thm shared : Eq(U(0), left%d, right%d) = refl;\n}\n' "$depth" "$depth"
   fi

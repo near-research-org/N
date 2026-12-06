@@ -19,10 +19,10 @@
 #   2. COUNTING PAST INFINITY (`Aleph_0`, `Hilbert's Hotel`, `Cantor`, `U(u)`):
 #      - Hilbert's Hotel (`1 + Nat ~= Nat`): exact bijection `hilbert_hotel_iso`
 #        (adding one guest `inl(tt)` to `Nat` preserves cardinality!).
-#      - Cantor / Uncountable Jump: `lawvere_cantor_escape.{u}` at EVERY `u`.
+#      - Cantor / Uncountable Jump: `lawvere_cantor_escape(u)` at EVERY `u`.
 #      - Inaccessible Large Cardinals (`V_{kappa_u} -> V_{kappa_{u+1}}`):
-#        Grothendieck universes `U(u) : U(u + 1)` climbed strictly by `𝒩↑.{u}`
-#        (`probe_paradox` blocks collapsing `U(u + 1)` or `𝒩.{u}` into `U(u)`!).
+#        Grothendieck universes `U(u) : U(u + 1)` climbed strictly by `𝒩↑(u)`
+#        (`probe_paradox` blocks collapsing `U(u + 1)` or `𝒩(u)` into `U(u)`!).
 # ============================================================================
 
 use "nc/ftn/FTN.n"
@@ -69,13 +69,13 @@ theory 𝒩_Infinity_Cardinals_Algebra (stage 6) {
   reflect hq_bt_a    from 𝒩_BanachTarski_HQ.bt_rot_a_preserves_sphere
   reflect hq_bt_2d   from 𝒩_BanachTarski_HQ.bt_2d_so2_amenable_commutes
 
-  let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
-  let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
-  let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
-  let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));
-  let 𝒩↑.{u} : 𝒩.{u} -> 𝒩.{u + 1} =
-    lam(X) => dpair(𝒩⁺.{u}(X), dpair(𝒩⁻.{u}(X), 𝒩⚡.{u}(X)));
+  let Not(u) : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
+  let 𝒩  : U(u + 1) = NAlg(u);
+  let 𝒩⁺(u) : 𝒩(u) -> U(u) = lam(X) => fst(X);
+  let 𝒩⁻(u) : 𝒩(u) -> U(u) = lam(X) => fst(snd(X));
+  let 𝒩⚡(u) : Pi(X : 𝒩(u)) => 𝒩⁺(u, X) -> 𝒩⁻(u, X) -> Empty = lam(X) => snd(snd(X));
+  let 𝒩↑(u) : 𝒩(u) -> 𝒩(u + 1) =
+    lam(X) => dpair(𝒩⁺(u, X), dpair(𝒩⁻(u, X), 𝒩⚡(u, X)));
 
   # 1. HILBERT'S HOTEL (`1 + Aleph_0 == Aleph_0`): exact bijection `Sum(Unit, Nat) ~= Nat`!
   let hotel_in  : Sum(Unit, Nat) -> Nat =
@@ -92,21 +92,21 @@ theory 𝒩_Infinity_Cardinals_Algebra (stage 6) {
       lam(_) => refl);
 
   # 2. CANTOR UNCOUNTABILITY & INACCESSIBLE CARDINAL ELEVATOR (`U(u) : U(u + 1)`):
-  #    No universe `U(u)` can absorb `U(u)` or `𝒩.{u}` (strongly inaccessible barrier!):
-  probe_paradox inaccessible_u_cannot_absorb_self.{u} : U(u) = U(u);
-  probe_paradox inaccessible_u_cannot_absorb_N.{u}    : U(u) = 𝒩.{u};
+  #    No universe `U(u)` can absorb `U(u)` or `𝒩(u)` (strongly inaccessible barrier!):
+  probe_paradox inaccessible_u_cannot_absorb_self : U(u) = U(u);
+  probe_paradox inaccessible_u_cannot_absorb_N    : U(u) = 𝒩.{u};
 
   # Exact 3-step tower witness `U(0) -> U(1) -> U(2)` via iterated `𝒩↑`:
   let BTCore : U(0) =
     Pair(cad_prop("𝒩_BanachTarski_HQ.bt_rot_a_preserves_sphere"),
          cad_prop("𝒩_BanachTarski_HQ.bt_2d_so2_amenable_commutes"));
-  let 𝒩BT_0 : 𝒩.{0} = dpair(BTCore, dpair(Not.{0}(BTCore), lam(p, np) => np(p)));
+  let 𝒩BT_0 : 𝒩(0) = dpair(BTCore, dpair(Not.{0}(BTCore), lam(p, np) => np(p)));
 
   thm 𝒩_banach_tarski_cardinals_grounded :
-    Pair(𝒩⁺.{0}(𝒩BT_0), Pair(𝒩.{1}, 𝒩.{2})) =
+    Pair(𝒩⁺(0, 𝒩BT_0), Pair(𝒩(1), 𝒩(2))) =
     dpair(dpair(cad_wit("𝒩_BanachTarski_HQ.bt_rot_a_preserves_sphere"),
                 cad_wit("𝒩_BanachTarski_HQ.bt_2d_so2_amenable_commutes")),
-          dpair(𝒩↑.{0}(𝒩BT_0), 𝒩↑.{1}(𝒩↑.{0}(𝒩BT_0))));
+          dpair(𝒩↑(0, 𝒩BT_0), 𝒩↑(1, 𝒩↑(0, 𝒩BT_0))));
 
   probe_lob 𝒩_lob_blocked from 𝒩_Infinity_Cardinals_Algebra.𝒩_banach_tarski_cardinals_grounded;
 }

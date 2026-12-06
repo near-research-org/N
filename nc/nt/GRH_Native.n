@@ -353,14 +353,14 @@ theory GRH_Native (stage 10) {
 
   # Polar and Morphism in the Four Pillars are the Chu carrier and its
   # adjoint forward/backward maps, including the clash compatibility proof.
-  let Chu.{u} : U(u + 1) = Polar.{u};
-  thm fit_twists_peel.{u} (fit : Chu.{u},zeros : Chu.{u},step : Morphism.{u}(fit,zeros),
+  let Chu : U(u + 1) = Polar(u);
+  thm fit_twists_peel(u) (fit : Chu(u),zeros : Chu(u),step : Morphism.{u}(fit,zeros),
       nnFit : Not.{u}(Not.{u}(fst(fit))),offLine : fst(snd(zeros))) : Empty =
     nnFit(lam(twist) => snd(snd(fit))(twist,fst(snd(step))(offLine)));
-  thm fit_height_zero_peel.{u} (fit : Chu.{u},height : Chu.{u},zeros : Chu.{u},
+  thm fit_height_zero_peel(u) (fit : Chu(u),height : Chu(u),zeros : Chu(u),
       collision : Morphism.{u}(fit,height),exclusion : Morphism.{u}(height,zeros),
       nnFit : Not.{u}(Not.{u}(fst(fit))),offLine : fst(snd(zeros))) : Empty =
-    fit_twists_peel.{u}(fit,height,collision,nnFit,fst(snd(exclusion))(offLine));
+    fit_twists_peel(u, fit,height,collision,nnFit,fst(snd(exclusion))(offLine));
 
   # Euclid's argument ties the projection obstruction to actual unbounded
   # primes. CommonUpTo(n) stores a positive multiple of 1,...,n as succ(t).
@@ -498,39 +498,39 @@ theory GRH_Native (stage 10) {
       specializeZeta = grh_implies_rh
     };
 
-  record ChuPeel.{u} : U(u + 1) {
-    peel : Pi(fit : Chu.{u},zeros : Chu.{u},step : Morphism.{u}(fit,zeros),
+  record ChuPeel(u) : U(u + 1) {
+    peel : Pi(fit : Chu(u),zeros : Chu(u),step : Morphism.{u}(fit,zeros),
       nnFit : Not.{u}(Not.{u}(fst(fit))),offLine : fst(snd(zeros))) => Empty;
-    peelThroughHeights : Pi(fit : Chu.{u},height : Chu.{u},zeros : Chu.{u},
+    peelThroughHeights : Pi(fit : Chu(u),height : Chu(u),zeros : Chu(u),
       collision : Morphism.{u}(fit,height),exclusion : Morphism.{u}(height,zeros),
       nnFit : Not.{u}(Not.{u}(fst(fit))),offLine : fst(snd(zeros))) => Empty
   }
-  unconditional thm ChuPeel_witness.{u} : ChuPeel.{u} =
+  unconditional thm ChuPeel_witness : ChuPeel(u) =
     ChuPeel {
-      peel = fit_twists_peel.{u},
-      peelThroughHeights = fit_height_zero_peel.{u}
+      peel = fit_twists_peel(u),
+      peelThroughHeights = fit_height_zero_peel(u)
     };
 
   # Closed proofs of the reductions, including their hypotheses in each
   # field type. The global analytic estimate has no inhabitant supplied here.
-  record GRHArchitecture.{u} : U(u + 1) {
+  record GRHArchitecture(u) : U(u + 1) {
     geometry : HQGeometry; arithmeticLinks : FourPillarLinks;
-    fourPillars : Pair(Irreducibility,Pair(Decomposition.{u},Pair(PhaseDichotomy,VerticalFrontier.{u})));
+    fourPillars : Pair(Irreducibility,Pair(Decomposition(u),Pair(PhaseDichotomy,VerticalFrontier(u))));
     factorArithmetic : PrimeArithmetic; polynomialArithmetic : PolynomialReflection;
     primeEscape : Pi(n : Nat) => PrimeBeyond(n);
     scales : ScaleReduction; analytic : LandauReduction;
-    principal : PrincipalSpecialization; axiomPeel : ChuPeel.{u}
+    principal : PrincipalSpecialization; axiomPeel : ChuPeel(u)
   }
-  unconditional thm grh_native_architecture.{u} : GRHArchitecture.{u} =
+  unconditional thm grh_native_architecture : GRHArchitecture(u) =
     GRHArchitecture {
       geometry = HQGeometry_witness, arithmeticLinks = FourPillarLinks_witness,
-      fourPillars = ftn_v2_4pillar_theorem.{u},
+      fourPillars = ftn_v2_4pillar_theorem(u),
       factorArithmetic = PrimeArithmetic_witness, polynomialArithmetic = PolynomialReflection_witness,
       primeEscape = flat_frame_prime_escape,
       scales = ScaleReduction_witness, analytic = LandauReduction_witness,
-      principal = PrincipalSpecialization_witness, axiomPeel = ChuPeel_witness.{u}
+      principal = PrincipalSpecialization_witness, axiomPeel = ChuPeel_witness(u)
     };
 
-  probe_paradox flat_universe_collapse.{u} : U(u) = U(u);
+  probe_paradox flat_universe_collapse : U(u) = U(u);
   probe_lob self_reflection from GRH_Native.grh_native_architecture;
 }
