@@ -140,7 +140,7 @@ ok
 equal "$(data lean_verified)" null
 data lean_code > "$work/FTN.lean"
 cmp "$work/FTN.lean" nc/lean_out/FTN.lean || fail 'FTN.lean differs byte-for-byte'
-if command -v lean >/dev/null 2>&1; then
+if { [ "${CI:-}" = true ] || [ "${N1_VERIFY_LEAN:-0}" = 1 ]; } && command -v lean >/dev/null 2>&1; then
   call '{"action":"export_lean","path":"nc/ftn/FTN.n","verify_lean":true,"print_axioms":true,"format":"json"}'
   ok
   equal "$(data lean_verified ok)" true
