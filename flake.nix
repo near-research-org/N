@@ -537,6 +537,69 @@
         fileset = ./nc;
       };
 
+      ncCompiler = pkgs: pkgs.stdenv.mkDerivation {
+        name = "nc";
+        src = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [ ./nc/bootstrap.sh ./nc/stage0_boot.py ./nc/src ./nc/runtime ];
+        };
+        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils ];
+        dontConfigure = true;
+        buildPhase = ''
+          runHook preBuild
+          bash ./nc/bootstrap.sh
+          runHook postBuild
+        '';
+        installPhase = ''
+          runHook preInstall
+          install -Dm755 nc/bin/nc "$out/bin/nc"
+          runHook postInstall
+        '';
+      };
+
+      peerReviewPaper = pkgs: pkgs.writeShellApplication {
+        name = "peer-review-paper";
+        runtimeInputs = with pkgs; [ elan tectonic ];
+        text = ''
+          export ELAN_TOOLCHAIN="${leanToolchain}"
+          exec ${ncCompiler pkgs}/bin/nc peer-review-paper "$@"
+        '';
+      };
+
+      ncFtnCheck = pkgs: { name, spec, artifact, proved, probes }:
+        pkgs.runCommand name {
+          src = ncSrc pkgs;
+          nativeBuildInputs = with pkgs; [ (ncCompiler pkgs) coreutils diffutils gnugrep python3 ];
+        } ''
+          cd "$src"
+          nc check ${spec} > "$TMPDIR/nc-check.log"
+          grep -Fx 'KERNEL SUMMARY: ${toString proved} proved, ${toString probes} CAD tear/saddle/Lob probes verified, 0 unexpected failures.' \
+            "$TMPDIR/nc-check.log"
+
+          lean_out="$TMPDIR/FTN.lean"
+          nc export-lean ${spec} -o "$lean_out"
+          cmp "$lean_out" ${artifact}
+          test "$(head -n 1 "$lean_out")" = prelude
+          if grep -nE '^[[:space:]]*((private|protected)[[:space:]]+)?(import|axiom)([[:space:]]|$)|(^|[^[:alnum:]_])(sorry|sorryAx)([^[:alnum:]_]|$)' "$lean_out"; then
+            echo "ERROR: forbidden import, axiom, or sorry in ${artifact}" >&2
+            exit 1
+          fi
+          test "$(grep -c '^-- \[PROVED |' "$lean_out")" -eq ${toString proved}
+          grep -qE '^(def|theorem) ftn_theorem[[:space:]]*:' "$lean_out"
+          grep -qE '^(def|theorem) ftn_ceiling_theorem[[:space:]]*:' "$lean_out"
+          python3 - "$lean_out" <<'PY'
+          from pathlib import Path
+          import sys
+
+          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
+          width = max(map(len, lines))
+          if width > 160:
+              raise SystemExit(f"ERROR: Lean max line width {width} exceeds 160")
+          print(f"Lean max line width {width} <= 160")
+          PY
+          touch "$out"
+        '';
+
       nPluginSrc = pkgs: pkgs.lib.fileset.toSource {
         root = ./.;
         fileset = pkgs.lib.fileset.unions [ ./nc ./plugins ];
@@ -604,56 +667,25 @@
           type = "app";
           program = "${verifyFtn pkgs}/bin/verify-ftn";
         };
+        peer-review-paper = {
+          type = "app";
+          program = "${peerReviewPaper pkgs}/bin/peer-review-paper";
+        };
       });
       checks = forAllSystems (system: pkgs: {
-        nc-ftn-check = pkgs.stdenv.mkDerivation {
+        nc-ftn-check = ncFtnCheck pkgs {
           name = "check-nc-ftn";
-          src = ncSrc pkgs;
-          nativeBuildInputs = with pkgs; [ python3 coreutils diffutils gnugrep gawk ];
-          dontConfigure = true;
-          buildPhase = ''
-            runHook preBuild
-            rm -rf nc/bin nc/build
-            bash ./nc/bootstrap.sh
-            cmp -s nc/build/stage1.c nc/build/stage2.c
-            cmp -s nc/build/stage2.c nc/build/stage3.c
-            runHook postBuild
-          '';
-          doCheck = true;
-          checkPhase = ''
-            runHook preCheck
-            ./nc/bin/nc check nc/ftn/FTN.n > nc_check.log
-            summary=$(grep 'KERNEL SUMMARY:' nc_check.log || true)
-            echo "$summary"
-            expected="KERNEL SUMMARY: 302 proved, 30 CAD tear/saddle/Lob probes verified, 0 unexpected failures."
-            if [[ "$summary" != "$expected" ]]; then
-              echo "ERROR: unexpected nc check summary: $summary" >&2
-              exit 1
-            fi
-
-            ./nc/bin/nc export-lean nc/ftn/FTN.n -o "$TMPDIR/FTN_export.lean"
-            cmp -s "$TMPDIR/FTN_export.lean" nc/lean_out/FTN.lean
-
-            first_line=$(head -n 1 nc/lean_out/FTN.lean)
-            [[ "$first_line" == "prelude" ]] || { echo "ERROR: line 1 is '$first_line', expected 'prelude'" >&2; exit 1; }
-            if grep -nE '^[[:space:]]*import([[:space:]]|$)' nc/lean_out/FTN.lean >&2; then
-              echo "ERROR: forbidden import in FTN.lean" >&2; exit 1
-            fi
-            if grep -nE '(^|[^[:alnum:]_])(sorry|sorryAx)([^[:alnum:]_]|$)' nc/lean_out/FTN.lean >&2; then
-              echo "ERROR: forbidden sorry/sorryAx in FTN.lean" >&2; exit 1
-            fi
-            if grep -nE '^[[:space:]]*(private[[:space:]]+|protected[[:space:]]+)?axiom([[:space:]]|$)' nc/lean_out/FTN.lean >&2; then
-              echo "ERROR: forbidden axiom declaration in FTN.lean" >&2; exit 1
-            fi
-            proved_count=$(grep -c '^-- \[PROVED |' nc/lean_out/FTN.lean)
-            [[ "$proved_count" == "302" ]] || { echo "ERROR: expected 302 proved entries in FTN.lean, got $proved_count" >&2; exit 1; }
-            grep -q '^def ftn_theorem ' nc/lean_out/FTN.lean
-            grep -q '^def ftn_ceiling_theorem ' nc/lean_out/FTN.lean
-            runHook postCheck
-          '';
-          installPhase = ''
-            touch "$out"
-          '';
+          spec = "nc/ftn/FTN.n";
+          artifact = "nc/lean_out/FTN.lean";
+          proved = 302;
+          probes = 30;
+        };
+        nc-ftn-v2-check = ncFtnCheck pkgs {
+          name = "check-nc-ftn-v2";
+          spec = "nc/nt/FTN_v2_4Pillar.n";
+          artifact = "nc/lean_out/FTN_v2_4Pillar.lean";
+          proved = 398;
+          probes = 38;
         };
         n1-mcp-check = pkgs.stdenv.mkDerivation {
           name = "check-n1-mcp";
@@ -755,6 +787,7 @@
             pkgs.clang
             pkgs.python3
             pkgs.elan
+            pkgs.tectonic
             pkgs.git
             pkgs.nil
             pkgs.nixfmt

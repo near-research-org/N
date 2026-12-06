@@ -84,6 +84,12 @@ p_match_word(st, val) := {
 }
 
 # --- Top-Level Program Parser ---
+source_doc_marker(src, pos, stop) := {
+  if pos < stop ∧ str_byte_at(src, pos) == 35 then 1
+  else if pos + 1 < stop ∧ str_byte_at(src, pos) == 45 ∧ str_byte_at(src, pos + 1) == 45 then 2
+  else 0
+}
+
 # Index consecutive whole-line comments by the line of their declaration.
 source_doc_lines(src) := {
   docs := map_new()
@@ -100,7 +106,8 @@ source_doc_lines(src) := {
     while pos < stop ∧ (str_byte_at(src, pos) == 32 ∨ str_byte_at(src, pos) == 9) {
       pos = pos + 1
     }
-    if pos < stop ∧ str_byte_at(src, pos) == 35 {
+    marker := source_doc_marker(src, pos, stop)
+    if marker > 0 {
       last := stop
       if last > pos ∧ str_byte_at(src, last − 1) == 13 {
         last = last − 1
@@ -108,7 +115,7 @@ source_doc_lines(src) := {
       if pending ≠ "" {
         pending = pending + "\n"
       }
-      pending = pending + "--" + str_slice(src, pos + 1, last)
+      pending = pending + "--" + str_slice(src, pos + marker, last)
     } else if pending ≠ "" {
       if pos < stop {
         map_set(docs, int_to_str(line), pending)

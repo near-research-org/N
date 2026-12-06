@@ -1,5 +1,5 @@
 # --- Quaternion identities ---
-#! The norm of the real scalar one is one.
+-- The norm of the real scalar one is one.
 space PaperAlgebra (stage 8) {
   reflect foundation from FTN_HQ_Ceiling_Spine.hq_24cell_unit
   #! The certificate proves the identity by exact normalization.
@@ -10,7 +10,7 @@ space PaperAlgebra (stage 8) {
 #! The kernel checks the unit witness with a reflected FTN proof.
 theory PaperWitness (stage 8) {
   reflect foundation from FTN_Synthesis.ftn_theorem
-  #! This declaration exhibits the canonical inhabitant of Unit.
+  -- This declaration exhibits the canonical inhabitant of Unit.
   unconditional thm unit_witness : Pair(Unit, cad_prop("FTN_Synthesis.ftn_theorem")) =
     dpair(tt, cad_wit("FTN_Synthesis.ftn_theorem"))
 }
