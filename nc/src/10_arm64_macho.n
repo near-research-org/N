@@ -1,8 +1,8 @@
 # Direct AArch64 code generation from the canonical programming AST.
-# Private ABI: x0 payload, x1 tag; arguments pushed left to right, 16 bytes each.
+# Private ABI: x0 payload, x1 tag. Arguments pushed left to right, 16 bytes each.
 # x29 is the frame pointer. x28 points to mmap-backed process-global storage.
 enum ArmImage {
-  ArmImage(words, symbols, arities, calls, literals, literal_uses, constructors)
+  ArmImage(words, symbols, arities, calls, literals, literal_uses, constructors, intrinsics)
 }
 
 arm_error(msg) := {
@@ -11,7 +11,7 @@ arm_error(msg) := {
   nil
 }
 arm_words(image) @ U₀ := match image {
-  ArmImage(w, _, _, _, _, _, _) ↦ w
+  ArmImage(w, _, _, _, _, _, _, _) ↦ w
   _ ↦ nil
 }
 arm_pc(image) := (arm_words(image) ▷ vec_len)
@@ -21,7 +21,7 @@ arm_word(image, word) := {
 }
 arm_mark(image, name, arity) := {
   match image {
-    ArmImage(_, symbols, arities, _, _, _, _) ↦ {
+    ArmImage(_, symbols, arities, _, _, _, _, _) ↦ {
       if map_has(symbols, name) {
         arm_error("duplicate function " + name)
       }
@@ -43,24 +43,34 @@ arm_imm(image, rd, value) := {
   }
   nil
 }
-arm_val(image, value, tag) := {
-  arm_imm(image, 0, value)
-  arm_imm(image, 1, tag)
+arm_mov(image, rd, rn) := arm_word(image, u64_from_str("0xaa0003e0") + 65536 · rn + rd)
+
+arm_val_at(image, rd, value, tag, tagged) := {
+  arm_imm(image, rd, value)
+  if tagged {
+    arm_imm(image, rd + 1, tag)
+  }
   nil
 }
+arm_val(image, value, tag) := arm_val_at(image, 0, value, tag, true)
 arm_push(image) := {
   arm_word(image, u64_from_str("0xa9bf07e0"))
   nil
 } # stp x0,x1,[sp,#-16]!
 arm_call(image, name, nargs) := {
   match image {
-    ArmImage(_, _, _, calls, _, _, _) ↦ vec_push(calls, [arm_pc(image), name, nargs])
+    ArmImage(_, _, _, calls, _, _, _, _) ↦ vec_push(calls, [arm_pc(image), name, nargs])
   }
   arm_word(image, u64_from_str("0x94000000"))
   if nargs > 0 {
-    arm_imm(image, 9, 16 · nargs)
-    arm_word(image, u64_from_str("0x8b2963ff"))
-    # add sp,sp,x9
+    if nargs < 256 {
+      # add sp,sp,#(16*nargs)
+      arm_word(image, u64_from_str("0x910003ff") + 16384 · nargs)
+    } else {
+      arm_imm(image, 9, 16 · nargs)
+      arm_word(image, u64_from_str("0x8b2963ff"))
+      # add sp,sp,x9
+    }
   }
   nil
 }
@@ -86,23 +96,29 @@ arm_patch(image, pos, dest) := {
   }
   nil
 }
-arm_truth(image) := {
+arm_truth_flags(image) := {
+  # References and floats are truthy regardless of their payload.
   arm_word(image, u64_from_str("0xf1000c3f"))
-  # cmp x1,#3 (float and reference values are truthy)
-  arm_word(image, u64_from_str("0x9a9f37e9"))
-  # cset x9,hs
-  arm_word(image, u64_from_str("0xaa090000"))
-  # orr x0,x0,x9
-  arm_word(image, u64_from_str("0xf100001f"))
-  # cmp x0,#0
+  # cmp x1,#3
+  arm_word(image, u64_from_str("0xfa403800"))
+  # ccmp x0,#0,#0,lo
+}
+
+arm_truth(image) := {
+  arm_truth_flags(image)
   arm_word(image, u64_from_str("0x9a9f07e0"))
   # cset x0,ne
   arm_imm(image, 1, 1)
   nil
 }
+
+arm_branch_false(image) := {
+  arm_truth_flags(image)
+  arm_jump(image, u64_from_str("0x54000000"))
+}
 arm_string(image, s) := {
   match image {
-    ArmImage(_, _, _, _, literals, uses, _) ↦ {
+    ArmImage(_, _, _, _, literals, uses, _, _) ↦ {
       map_set(literals, s, 0)
       vec_push(uses, [arm_pc(image), s])
     }
@@ -147,21 +163,71 @@ arm_find_local_scan(name, scopes, i) := {
     nil
   }
 }
-arm_slot(image, offset, store_value) := {
-  if offset < 0 {
-    arm_imm(image, 9, 0 − offset)
-    arm_word(image, u64_from_str("0xcb0903a9"))
-    # sub x9,x29,x9
-  } else {
-    arm_imm(image, 9, offset)
-    arm_word(image, u64_from_str("0x8b0903a9"))
+arm_pair(image, offset, rn, rd, second, store_value) := {
+  opcode := if store_value then u64_from_str("0xa9000000") else u64_from_str("0xa9400000")
+  arm_word(image, opcode + 32768 · u64_band(offset ÷ 8, 127) + 1024 · second + 32 · rn + rd)
+}
+
+# Tagged stack slots are 16-byte aligned, so a single pair access handles
+# offsets from -512 to 496. Large frames use x9 as an address scratch.
+arm_slot_at(image, offset, rd, store_value, tagged) := {
+  rn := 29
+  if offset < −512 ∨ offset > 496 {
+    if offset < 0 {
+      arm_imm(image, 9, 0 − offset)
+      arm_word(image, u64_from_str("0xcb0903a9"))
+      # sub x9,x29,x9
+    } else {
+      arm_imm(image, 9, offset)
+      arm_word(image, u64_from_str("0x8b0903a9"))
+      # add x9,x29,x9
+    }
+    rn = 9
+    offset = 0
   }
-  if store_value then arm_word(image, u64_from_str("0xa9000520")) else arm_word(image, u64_from_str("0xa9400520"))
+  if tagged {
+    arm_pair(image, offset, rn, rd, rd + 1, store_value)
+  } else {
+    # ldur supports signed byte offsets down to -256.
+    if offset < −256 {
+      arm_pair(image, offset, rn, rd, rd + 1, false)
+    } else if offset < 0 {
+      arm_word(image, u64_from_str("0xf8400000") + 4096 · u64_band(offset, 511) + 32 · rn + rd)
+    } else {
+      arm_word(image, u64_from_str("0xf9400000") + 1024 · (offset ÷ 8) + 32 · rn + rd)
+    }
+  }
   nil
+}
+arm_slot(image, offset, store_value) := arm_slot_at(image, offset, 0, store_value, true)
+
+# The native ADT header holds the constructor and arity, followed by
+# 16-byte tagged fields. x11 is scratch for large field offsets.
+arm_adt_field(image, index, rn, store_value) := {
+  offset := 16 · (index + 1)
+  if offset > 496 {
+    arm_imm(image, 11, offset)
+    arm_word(image, u64_from_str("0x8b0b000b") + 32 · rn)
+    # add x11,xn,x11
+    rn = 11
+    offset = 0
+  }
+  arm_pair(image, offset, rn, 0, 1, store_value)
+}
+
+arm_adt_probe(image) := {
+  arm_word(image, u64_from_str("0x92800009"))
+  # mov x9,#-1
+  arm_word(image, u64_from_str("0xf100203f"))
+  # cmp x1,#8
+  arm_word(image, u64_from_str("0x54000041"))
+  # b.ne past the load
+  arm_word(image, u64_from_str("0xf9400009"))
+  # ldr x9,[x0]
 }
 
 arm_ctor(image, name) := match image {
-  ArmImage(_, _, _, _, _, _, ctors) ↦ map_get(ctors, name)
+  ArmImage(_, _, _, _, _, _, ctors, _) ↦ map_get(ctors, name)
   _ ↦ nil
 }
 arm_invoke(image, frame, name, args) := {
@@ -178,22 +244,86 @@ arm_invoke(image, frame, name, args) := {
     arm_call(image, "n_adt_alloc", 2)
     while i < vec_len(args) {
       arm_push(image)
-      arm_val(image, i, 2)
-      arm_push(image)
       arm_expr(image, frame, vec_get(args, i))
-      arm_push(image)
-      arm_call(image, "n_adt_set", 3)
+      arm_word(image, u64_from_str("0xa8c12be9"))
+      # ldp x9,x10,[sp],#16
+      arm_adt_field(image, i, 9, true)
+      arm_mov(image, 0, 9)
+      arm_mov(image, 1, 10)
       i = i + 1
     }
   } else {
-    while i < vec_len(args) {
-      arm_expr(image, frame, vec_get(args, i))
-      arm_push(image)
-      i = i + 1
+    intrinsic := arm_inline_info(image, name)
+    if is_nil(intrinsic) {
+      while i < vec_len(args) {
+        arm_expr(image, frame, vec_get(args, i))
+        arm_push(image)
+        i = i + 1
+      }
+      arm_call(image, name, vec_len(args))
+    } else {
+      arm_inline_call(image, frame, name, args, intrinsic)
     }
-    arm_call(image, name, vec_len(args))
   }
   nil
+}
+
+arm_inline_info(image, name) := match image {
+  ArmImage(_, _, _, _, _, _, _, intrinsics) ↦ map_get(intrinsics, name)
+  _ ↦ nil
+}
+
+# An atomic right operand can go directly into the primitive's argument
+# registers. More complex operands are evaluated in order using one spill.
+arm_inline_rhs(image, frame, expr, tagged) := {
+  match expr {
+    ExInt(v) ↦ {
+      arm_val_at(image, 1, u64_from_str(v), 2, tagged)
+      true
+    }
+    ExBool(v) ↦ {
+      arm_val_at(image, 1, if v then 1 else 0, 1, tagged)
+      true
+    }
+    ExNil ↦ {
+      arm_val_at(image, 1, 0, 0, tagged)
+      true
+    }
+    ExVar(name) ↦ {
+      if is_nil(arm_ctor(image, name)) {
+        arm_slot_at(image, arm_find_local(frame, name), 1, false, tagged)
+        true
+      } else {
+        false
+      }
+    }
+    _ ↦ false
+  }
+}
+
+arm_inline_call(image, frame, name, args, info) := {
+  argc := vec_get(info, 0)
+  if vec_len(args) ≠ argc {
+    arm_error("wrong argument count for " + name)
+  }
+  if argc > 0 {
+    arm_expr(image, frame, vec_get(args, 0))
+  }
+  if argc == 2 {
+    tagged := name == "__st_val"
+    rhs := vec_get(args, 1)
+    if ¬arm_inline_rhs(image, frame, rhs, tagged) {
+      arm_push(image)
+      arm_expr(image, frame, rhs)
+      if tagged {
+        arm_mov(image, 2, 1)
+      }
+      arm_mov(image, 1, 0)
+      arm_word(image, u64_from_str("0xf84107e0"))
+      # ldr x0,[sp],#16 (the left tag is unused)
+    }
+  }
+  arm_intrinsic_body(image, vec_get(info, 1), vec_get(info, 2))
 }
 arm_operator(op) := {
   if op == "+" {
@@ -227,8 +357,7 @@ arm_expr(image, frame, expr) := {
   match expr {
     ExSelect(cond, yes, no) ↦ {
       arm_expr(image, frame, cond)
-      arm_truth(image)
-      otherwise := arm_jump(image, u64_from_str("0xb4000000"))
+      otherwise := arm_branch_false(image)
       arm_expr(image, frame, yes)
       done := arm_jump(image, u64_from_str("0x14000000"))
       arm_patch(image, otherwise, arm_pc(image))
@@ -259,8 +388,19 @@ arm_expr(image, frame, expr) := {
     }
     ExUn(op, sub) ↦ {
       arm_expr(image, frame, sub)
-      arm_push(image)
-      if op == "-" then arm_call(image, "n_neg", 1) else arm_call(image, "n_not", 1)
+      if op == "-" {
+        arm_push(image)
+        arm_call(image, "n_neg", 1)
+      } else {
+        arm_truth_flags(image)
+        arm_word(image, u64_from_str("0x9a9f17e0"))
+        # cset x0,eq
+        arm_word(image, u64_from_str("0xf100003f"))
+        # cmp x1,#0 (n_not treats any nil payload as false)
+        arm_word(image, u64_from_str("0x9a9f1400"))
+        # csinc x0,x0,xzr,ne
+        arm_imm(image, 1, 1)
+      }
     }
     ExBin(op, a, b) ↦ {
       arm_expr(image, frame, a)
@@ -315,8 +455,7 @@ arm_tail(image, frame, expr) := {
     }
     ExSelect(cond, yes, no) ↦ {
       arm_expr(image, frame, cond)
-      arm_truth(image)
-      otherwise := arm_jump(image, u64_from_str("0xb4000000"))
+      otherwise := arm_branch_false(image)
       arm_tail(image, frame, yes)
       arm_patch(image, otherwise, arm_pc(image))
       arm_tail(image, frame, no)
@@ -373,8 +512,7 @@ arm_stmt(image, frame, stmt, loop_info) := {
     StRet(expr) ↦ arm_tail(image, frame, expr)
     StIf(cond, yes, no) ↦ {
       arm_expr(image, frame, cond)
-      arm_truth(image)
-      otherwise := arm_jump(image, u64_from_str("0xb4000000"))
+      otherwise := arm_branch_false(image)
       arm_block(image, frame, yes, loop_info)
       if is_nil(no) {
         arm_patch(image, otherwise, arm_pc(image))
@@ -388,8 +526,7 @@ arm_stmt(image, frame, stmt, loop_info) := {
     StWhile(cond, body) ↦ {
       top := arm_pc(image)
       arm_expr(image, frame, cond)
-      arm_truth(image)
-      exits := [arm_jump(image, u64_from_str("0xb4000000"))]
+      exits := [arm_branch_false(image)]
       arm_block(image, frame, body, [top, exits])
       arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), top)
       arm_resolve_list(image, exits)
@@ -412,6 +549,8 @@ arm_stmt(image, frame, stmt, loop_info) := {
       slot := arm_create_local(frame, "#match")
       arm_expr(image, frame, scrut)
       arm_slot(image, slot, true)
+      arm_adt_probe(image)
+      # Failed arm tests preserve x9. Any executed arm jumps to the end.
       ends := vec_new()
       i := 0
       while i < vec_len(arms) {
@@ -427,23 +566,23 @@ arm_stmt(image, frame, stmt, loop_info) := {
               if vec_len(binders) ≠ vec_get(info, 1) {
                 arm_error("wrong binder count for " + name)
               }
-              arm_slot(image, slot, false)
-              arm_push(image)
-              arm_call(image, "n_adt_ctor", 1)
-              arm_imm(image, 9, vec_get(info, 0))
-              arm_word(image, u64_from_str("0xeb09001f"))
-              # cmp x0,x9
+              ctor := vec_get(info, 0)
+              if ctor < 4096 {
+                arm_word(image, u64_from_str("0xf100013f") + 1024 · ctor)
+                # cmp x9,#ctor
+              } else {
+                arm_imm(image, 10, ctor)
+                arm_word(image, u64_from_str("0xeb0a013f"))
+                # cmp x9,x10
+              }
               next = arm_jump(image, u64_from_str("0x54000001"))
               # b.ne
               j := 0
               while j < vec_len(binders) {
                 b := vec_get(binders, j)
                 if b ≠ "_" {
-                  arm_slot(image, slot, false)
-                  arm_push(image)
-                  arm_val(image, j, 2)
-                  arm_push(image)
-                  arm_call(image, "n_adt_field", 2)
+                  arm_slot_at(image, slot, 0, false, false)
+                  arm_adt_field(image, j, 0, false)
                   arm_slot(image, arm_create_local(frame, b), true)
                 }
                 j = j + 1
@@ -490,16 +629,11 @@ arm_function(image, name, params, body) := {
   nil
 }
 
-# Intrinsic bodies use the same stack ABI as ordinary N functions.
-arm_intrinsic(image, name, argc, tag, instructions) := {
-  arm_mark(image, name, argc)
+# Small intrinsics share one register body between inline sites and calls.
+# Unary inputs are in x0/x1. Binary inputs use payloads x0/x1, with the
+# second tag in x2 for __st_val.
+arm_intrinsic_body(image, tag, instructions) := {
   i := 0
-  while i < argc {
-    arm_word(image, u64_from_str("0xf94003e0") + 2048 · (argc − 1 − i) + i)
-    # ldr xi,[sp,#offset]
-    i = i + 1
-  }
-  i = 0
   while i < vec_len(instructions) {
     arm_word(image, vec_get(instructions, i))
     i = i + 1
@@ -507,12 +641,39 @@ arm_intrinsic(image, name, argc, tag, instructions) := {
   if tag ≥ 0 {
     arm_imm(image, 1, tag)
   }
+  nil
+}
+
+arm_intrinsic(image, name, argc, tag, instructions) := {
+  arm_mark(image, name, argc)
+  if argc ≤ 2 ∧ vec_len(instructions) ≤ 4 {
+    match image {
+      ArmImage(_, _, _, _, _, _, _, intrinsics) ↦ {
+        map_set(intrinsics, name, [argc, tag, instructions])
+      }
+    }
+  }
+  i := 0
+  while i < argc {
+    if name == "__tag" {
+      arm_word(image, u64_from_str("0xf94007e1"))
+      # ldr x1,[sp,#8]
+    } else if name == "__st_val" ∧ i == 1 {
+      arm_word(image, u64_from_str("0xa9400be1"))
+      # ldp x1,x2,[sp]
+    } else {
+      arm_word(image, u64_from_str("0xf94003e0") + 2048 · (argc − 1 − i) + i)
+      # ldr xi,[sp,#offset]
+    }
+    i = i + 1
+  }
+  arm_intrinsic_body(image, tag, instructions)
   arm_word(image, u64_from_str("0xd65f03c0"))
   nil
 }
 arm_intrinsics(image) := {
-  arm_intrinsic(image, "__tag", 1, 2, [u64_from_str("0xf94007e0")])
-  # ldr x0,[sp,#8]
+  arm_intrinsic(image, "__tag", 1, 2, [u64_from_str("0xaa0103e0")])
+  # mov x0,x1
   arm_intrinsic(image, "__raw", 1, 2, [])
   arm_intrinsic(image, "__pack", 2, −1, [u64_from_str("0xaa0003e9"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0903e1")])
   # mov x9,x0, mov x0,x1, mov x1,x9
@@ -528,8 +689,8 @@ arm_intrinsics(image) := {
   # strb w1,[x0], mov x0,#0
   arm_intrinsic(image, "__ld_val", 1, −1, [u64_from_str("0xa9400400")])
   # ldp x0,x1,[x0]
-  arm_intrinsic(image, "__st_val", 2, 0, [u64_from_str("0xa9400be1"), u64_from_str("0xa9000801"), u64_from_str("0xd2800000")])
-  # ldp x1,x2,[sp], stp x1,x2,[x0], mov x0,#0
+  arm_intrinsic(image, "__st_val", 2, 0, [u64_from_str("0xa9000801"), u64_from_str("0xd2800000")])
+  # stp x1,x2,[x0], mov x0,#0
   arm_intrinsic(image, "__i_add", 2, 2, [u64_from_str("0x8b010000")])
   # add
   arm_intrinsic(image, "__i_sub", 2, 2, [u64_from_str("0xcb010000")])
@@ -595,12 +756,61 @@ arm_intrinsics(image) := {
   # Darwin fork returns a child flag in x1. Normalize the result to 0 in the
   # child, the PID in the parent, or the negated errno on failure.
   arm_intrinsic(image, "__fork", 0, 2, [
-    u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), # mov x16,#2; svc #0x80
-    u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), # b.cc success; neg x0,x0; b done
-    u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000") # success: cmp x1,#0; csel x0,x0,xzr,eq
+    u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), # mov x16,#2 / svc #0x80
+    u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), # b.cc success / neg x0,x0 / b done
+    u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000") # success: cmp x1,#0 / csel x0,x0,xzr,eq
+  ])
+  arm_bulk_intrinsics(image)
+  nil
+}
+
+arm_bulk_intrinsics(image) := {
+  # Copy disjoint ranges, in 32-byte runs, then words and bytes.
+  arm_intrinsic(image, "__copy_bytes", 3, 0, [
+    u64_from_str("0xf100805f"), u64_from_str("0x5400010b"), # cmp len,#32 / b.lt words
+    u64_from_str("0xa8c11023"), u64_from_str("0xa8c11825"), # load 32 bytes and advance src
+    u64_from_str("0xa8811003"), u64_from_str("0xa8811805"), # store 32 bytes and advance dst
+    u64_from_str("0xd1008042"), u64_from_str("0xf100805f"), u64_from_str("0x54ffff4a"), # repeat for remaining 32-byte runs
+    u64_from_str("0xf100205f"), u64_from_str("0x540000cb"), # words: cmp len,#8 / b.lt bytes
+    u64_from_str("0xf8408423"), u64_from_str("0xf8008403"), # copy one word and advance
+    u64_from_str("0xd1002042"), u64_from_str("0xf100205f"), u64_from_str("0x54ffff8a"), # repeat for remaining words
+    u64_from_str("0xf100005f"), u64_from_str("0x540000ad"), # bytes: cmp len,#0 / b.le done
+    u64_from_str("0x38401423"), u64_from_str("0x38001403"), # copy one byte and advance
+    u64_from_str("0xf1000442"), u64_from_str("0x54ffffa1"), # repeat for remaining bytes
+    u64_from_str("0xd2800000") # done: mov x0,#0
+  ])
+  # Compare bounded ranges without reading past their ends.
+  arm_intrinsic(image, "__equal_bytes", 3, 1, [
+    u64_from_str("0xf100205f"), u64_from_str("0x5400010b"), # cmp len,#8 / b.lt bytes
+    u64_from_str("0xf8408403"), u64_from_str("0xf8408424"), # read two words and advance
+    u64_from_str("0xeb04007f"), u64_from_str("0x540001c1"), # compare words / b.ne different
+    u64_from_str("0xd1002042"), u64_from_str("0xf100205f"), u64_from_str("0x54ffff4a"), # repeat for remaining words
+    u64_from_str("0xf100005f"), u64_from_str("0x540000ed"), # bytes: cmp len,#0 / b.le same
+    u64_from_str("0x38401403"), u64_from_str("0x38401424"), # read two bytes and advance
+    u64_from_str("0x6b04007f"), u64_from_str("0x540000a1"), # compare bytes / b.ne different
+    u64_from_str("0xf1000442"), u64_from_str("0x54ffff61"), # repeat for remaining bytes
+    u64_from_str("0xd2800020"), u64_from_str("0x14000002"), # same: mov x0,#1 / b done
+    u64_from_str("0xd2800000") # different: mov x0,#0
+  ])
+  # FNV-1a with the runtime's existing offset basis and prime.
+  arm_intrinsic(image, "__hash_bytes", 2, 2, [
+    u64_from_str("0xd2807062"), u64_from_str("0xf2ae73a2"), u64_from_str("0xf2c1f602"), u64_from_str("0xf2e28ca2"), # x2 = 1469598103934665603
+    u64_from_str("0xd2803663"), u64_from_str("0xf2c02003"), # x3 = 1099511628211
+    u64_from_str("0xf100003f"), u64_from_str("0x540000cd"), # cmp len,#0 / b.le done
+    u64_from_str("0x38401404"), u64_from_str("0xca040042"), u64_from_str("0x9b037c42"), # load byte, XOR, multiply
+    u64_from_str("0xf1000421"), u64_from_str("0x54ffff81"), # repeat for remaining bytes
+    u64_from_str("0xaa0203e0") # done: mov x0,x2
+  ])
+  # Clear a half-open range with 16-byte-aligned endpoints.
+  arm_intrinsic(image, "__zero16", 2, 0, [
+    u64_from_str("0xeb01001f"), u64_from_str("0x54000082"), # cmp x0,x1 / b.hs done
+    u64_from_str("0xa8817c1f"), # stp xzr,xzr,[x0],#16
+    u64_from_str("0xeb01001f"), u64_from_str("0x54ffffc3"), # cmp x0,x1 / b.lo clear
+    u64_from_str("0xd2800000") # done: mov x0,#0
   ])
   nil
 }
+
 arm_entry(image) := {
   arm_word(image, u64_from_str("0xa9bf7fe2"))
   # save dyld envp (x2)
@@ -702,7 +912,7 @@ arm_macho(code, literals) := {
 }
 arm_pack_image(image) := {
   match image {
-    ArmImage(words, symbols, arities, calls, literals, uses, _) ↦ {
+    ArmImage(words, symbols, arities, calls, literals, uses, _, _) ↦ {
       i := 0
       while i < vec_len(calls) {
         site := vec_get(calls, i)
@@ -771,7 +981,7 @@ arm_pack_image(image) := {
 emit_arm64_program(items) := {
   ctors := map_new()
   count := 0
-  image := ArmImage(vec_new(), map_new(), map_new(), vec_new(), map_new(), vec_new(), ctors)
+  image := ArmImage(vec_new(), map_new(), map_new(), vec_new(), map_new(), vec_new(), ctors, map_new())
   arm_entry(image)
   arm_intrinsics(image)
   i := 0
