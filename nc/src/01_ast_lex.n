@@ -34,7 +34,8 @@ enum TopItem {
 # --- Constructive Dependent Type Theory (MLTT + Cumulative Universes U(0):U(1):...) ---
 enum ThItem {
   ThDef(name, uparams, ty_term, val_term),
-  ThThm(name, uparams, ty_term, val_term),
+  ThThm(name, uparams, ty_term, val_term, intent),
+  ThConjecture(name, uparams, ty_term),
   ThParadox(name, uparams, ty_term, val_term),
   ThReflect(name, src_sp, src_cl, expect_fail)
 }

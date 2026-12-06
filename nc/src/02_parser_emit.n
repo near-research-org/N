@@ -896,14 +896,31 @@ fn parse_theory_items(st, name, items, ctx_impl, ctx_expl) {
         vec_push(items, ThDef("$impl$" + dname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))));
       }
       vec_push(items, ThDef(dname, up, full_ty, full_val));
-    } else if (p_is_word(st, "unconditional") || p_is_word(st, "thm") || p_is_word(st, "theorem") || p_is_word(st, "lemma")) {
-      let is_uncond = p_match_word(st, "unconditional");
+    } else if (p_match_word(st, "conjecture")) {
+      let cname = p_eat_word(st);
+      let up = parse_uparams(st);
+      let pg = parse_fn_param_groups(st);
+      let all_impl = concat_vecs(ctx_impl, vec_get(pg, 0));
+      let all_expl = concat_vecs(ctx_expl, vec_get(pg, 1));
+      p_eat(st, "OP", ":");
+      let ty = parse_tterm(st);
+      p_eat(st, "OP", ";");
+      vec_push(items, ThConjecture(cname, up, wrap_pi_binds(concat_vecs(all_impl, all_expl), ty)));
+    } else if (p_is_word(st, "unconditional") || p_is_word(st, "conditional") || p_is_word(st, "thm") || p_is_word(st, "theorem") || p_is_word(st, "lemma")) {
+      let intent = "";
       let is_uncond_paradox = false;
-      if (is_uncond) {
+      if (p_match_word(st, "unconditional")) {
+        intent = "unconditional";
         if (p_match_word(st, "paradox") || p_match_word(st, "probe_paradox")) {
           is_uncond_paradox = true;
         } else if (!p_match_word(st, "theorem") && !p_match_word(st, "thm")) {
           p_eat_word(st);
+        }
+      } else if (p_match_word(st, "conditional")) {
+        intent = "conditional";
+        if (!p_match_word(st, "theorem") && !p_match_word(st, "thm")) {
+          eprint("Parse error at line " + int_to_str(tok_line(p_cur(st))) + ": expected thm or theorem after conditional");
+          exit_code(1);
         }
       } else {
         p_adv(st);
@@ -929,13 +946,11 @@ fn parse_theory_items(st, name, items, ctx_impl, ctx_expl) {
       if (vec_len(all_impl) > 0) {
         vec_push(items, ThDef("$impl$" + tname, vec_new(), TUnit, build_nat_lit(vec_len(all_impl))));
       }
-      if (is_uncond) {
-        vec_push(items, ThDef("$uncond$" + tname, vec_new(), TUnit, TZero));
-      }
       if (is_uncond_paradox) {
+        vec_push(items, ThDef("$uncond$" + tname, vec_new(), TUnit, TZero));
         vec_push(items, ThParadox(tname, up, full_ty, full_pf));
       } else {
-        vec_push(items, ThThm(tname, up, full_ty, full_pf));
+        vec_push(items, ThThm(tname, up, full_ty, full_pf, intent));
       }
     } else if (p_match_word(st, "probe_paradox") || p_match_word(st, "paradox")) {
       let pname = p_eat_word(st);

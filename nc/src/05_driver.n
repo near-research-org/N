@@ -398,6 +398,15 @@ fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
   return eval_all_spaces_mode(top_items, user_defs, data_reg, mode);
 }
 
+fn check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) {
+  let re = t_elab(ctx, vec_new(), defs, cad_reg, stage, ty, nil, cnt);
+  if (!vec_get(re, 0)) { return re; }
+  let ty_e = vec_get(re, 1);
+  let rt = t_infer_univ(ctx, defs, cad_reg, stage, ty_e, cnt);
+  if (!vec_get(rt, 0)) { return rt; }
+  return t_ok(ty_e);
+}
+
 # mode: 0 = CLI check, 1 = cad-json, 2 = silent check returning structured records
 fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
   let quiet = (mode != 0);
@@ -414,6 +423,12 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
   let max_stage = 0;
   let total_proved = 0;
   let total_probes = 0;
+  let n_unconditional = 0;
+  let n_explicit = 0;
+  let n_implicit = 0;
+  let open_conjectures = vec_new();
+  # U+2014 encoded as UTF-8 bytes for the stage 0 C emitter.
+  let em_dash = str_from_byte(226) + str_from_byte(128) + str_from_byte(148);
   let unexpected_fails = 0;
   let ftn_locked = false;
   let ftn_root_stage = 4;
@@ -1005,7 +1020,19 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                 }
               }
             }
-            ThThm(tname, uparams, ty_t, pf_t) => {
+            ThConjecture(cname, _, ty_t) => {
+              let rt = check_conjecture_type(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
+              if (!vec_get(rt, 0)) {
+                unexpected_fails = unexpected_fails + 1;
+                if (!quiet) { print("  [FAIL   | MLTT-TY ] " + cname + " : " + vec_get(rt, 1)); }
+              } else {
+                vec_push(open_conjectures, cname);
+                if (!quiet) {
+                  print("  [OPEN CONJECTURE   ] " + cname + " : " + t_pretty(vec_get(rt, 1)) + " (UNPROVED FRONTIER " + em_dash + " NOT AN AXIOM)");
+                }
+              }
+            }
+            ThThm(tname, uparams, ty_t, pf_t, intent) => {
               let re_ty = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt);
               if (!vec_get(re_ty, 0)) {
                 unexpected_fails = unexpected_fails + 1;
@@ -1034,7 +1061,7 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                   } else {
                     let cond_hyps = t_scan_conditional_hyps(ty_e, mltt_defs, mltt_cnt);
                     let n_cond = vec_len(cond_hyps);
-                    let req_uncond = map_has(mltt_defs, "$uncond$" + tname);
+                    let req_uncond = intent == "unconditional";
                     if (req_uncond && n_cond > 0) {
                       unexpected_fails = unexpected_fails + 1;
                       if (!quiet) {
@@ -1059,10 +1086,16 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                       map_set(proved_map, full_key, [stage_num, "theory", cert_lbl]);
                       let msg = "Zero-axiom MLTT proof term verified in U(" + ulvl_to_str(ulvl) + ") (mandatory termination)";
                       let cond_json = "false";
-                      if (n_cond > 0) {
+                      if (intent == "conditional") {
+                        n_explicit = n_explicit + 1;
                         cond_json = "true";
-                        msg = "[CONDITIONAL: " + int_to_str(n_cond) + " hyps (" + t_join_hyps(cond_hyps) + ")] " + msg;
+                        msg = "[CONDITIONAL | EXPLICIT: " + int_to_str(n_cond) + " hyps (" + t_join_hyps(cond_hyps) + ")] " + msg;
+                      } else if (n_cond > 0) {
+                        n_implicit = n_implicit + 1;
+                        cond_json = "true";
+                        msg = "[CONDITIONAL: " + int_to_str(n_cond) + " hyps (" + t_join_hyps(cond_hyps) + ") | NEON-WARN: implicit conditional " + em_dash + " mark 'conditional thm' if intentional, or 'unconditional thm' to prove outright] " + msg;
                       } else {
+                        n_unconditional = n_unconditional + 1;
                         msg = "[UNCONDITIONAL] " + msg;
                       }
                       if (auto_used) { msg = msg + " +auto"; }
@@ -1219,6 +1252,17 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
     print("================================================================================");
     print("KERNEL SUMMARY: " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " CAD tear/saddle/Lob probes verified, " + int_to_str(unexpected_fails) + " unexpected failures.");
     print("================================================================================");
+    let n_conditional = n_explicit + n_implicit;
+    let n_conjectures = vec_len(open_conjectures);
+    if (n_conditional > 0 || n_conjectures > 0) {
+      print("*** CONDITIONAL / OPEN FRONTIER AUDIT ***");
+      print("  Unconditional theorems : " + int_to_str(n_unconditional));
+      print("  Conditional theorems   : " + int_to_str(n_conditional) + " (" + int_to_str(n_explicit) + " explicit, " + int_to_str(n_implicit) + " implicit " + em_dash + " review!)");
+      let conjecture_names = "";
+      if (n_conjectures > 0) { conjecture_names = " [" + t_join_hyps(open_conjectures) + "]"; }
+      print("  Open conjectures       : " + int_to_str(n_conjectures) + conjecture_names);
+      print("*****************************************");
+    }
   }
   if (unexpected_fails > 0 && mode == 0) {
     exit_code(1);
