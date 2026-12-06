@@ -5,9 +5,12 @@ on:
     branches:
       - main
     paths:
+      - 'PAPER_v2.pdf'
       - 'PAPER.pdf'
       - 'site/**'
       - '.github/workflows/deploy-site.yml'
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -32,8 +35,7 @@ jobs:
           PAPER_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          SHORT_SHA="${PAPER_SHA:0:7}"
-          sed "s/__PAPER_REF__/${SHORT_SHA}/g" site/worker.js > /tmp/worker.js
+          sed "s/__PAPER_REF__/${PAPER_SHA}/g" site/worker.js > /tmp/worker.js
           printf '{"main_module":"worker.js","compatibility_date":"2026-11-01"}' > /tmp/metadata.json
           curl -fsS -X PUT \
             "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/workers/scripts/n-site" \

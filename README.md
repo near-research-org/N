@@ -2,7 +2,7 @@
 
 [![Verify FTN (Nix + Zero-Axiom Lean 4)](https://github.com/near-research-org/N/actions/workflows/verify-ftn.yml/badge.svg)](https://github.com/near-research-org/N/actions/workflows/verify-ftn.yml)
 
-Technical paper: [PAPER.pdf](./PAPER.pdf) | [PAPER.md](./PAPER.md)
+Technical paper (Version 2, Four-Pillar FTN): [PAPER_v2.pdf](./PAPER_v2.pdf) | [PAPER_v2.md](./PAPER_v2.md) (Version 1: [PAPER.pdf](./PAPER.pdf) | [PAPER.md](./PAPER.md))
 
 This repository contains a machine-checked proof of the Mathematical Quasi-Theory of Everything, internally called the Fundamental Theorem of N (`FTN`). The proof is verified natively by `nc` and exported to standalone `prelude` Lean 4.34.1 with zero axioms.
 

@@ -1,5 +1,7 @@
 const PAPER_REF = "__PAPER_REF__";
-const RAW_PDF = `https://raw.githubusercontent.com/near-research-org/N/${PAPER_REF === "__PAPER_REF__" ? "main" : PAPER_REF}/PAPER.pdf`;
+const PINNED_REF = PAPER_REF === "__PAPER_REF__" ? "main" : PAPER_REF;
+const RAW_PDF_V2 = `https://raw.githubusercontent.com/near-research-org/N/${PINNED_REF}/PAPER_v2.pdf`;
+const RAW_PDF_V1 = `https://raw.githubusercontent.com/near-research-org/N/${PINNED_REF}/PAPER.pdf`;
 
 const HOME_HTML = `<!doctype html>
 <html lang="en">
@@ -171,12 +173,13 @@ const HOME_HTML = `<!doctype html>
     <a class="paper-row" href="/quasi-toe.pdf">
       <div>
         <div class="paper-title">A Proof of the Mathematical Quasi-Theory of Everything</div>
-        <p class="paper-sub">The Fundamental Theorem of N &middot; First step toward Hilbert's 6th Problem</p>
+        <p class="paper-sub">Version 2: The Four-Pillar Fundamental Theorem of N &middot; First step toward Hilbert's 6th Problem</p>
       </div>
       <span class="paper-action">PDF &#8599;</span>
     </a>
     <div class="meta-links">
       <a href="/proof">Lean 4 proof</a>
+      <a href="/quasi-toe-v1.pdf">Version 1 PDF</a>
       <a href="/repo">GitHub</a>
     </div>
   </main>
@@ -367,24 +370,45 @@ export default {
       });
     }
 
-    if (path === "/proof" || path === "/FTN.lean") {
-      return Response.redirect("https://github.com/near-research-org/N/blob/main/nc/lean_out/FTN.lean", 302);
+    if (path === "/proof" || path === "/FTN_v2_4Pillar.lean") {
+      return Response.redirect(`https://github.com/near-research-org/N/blob/${PINNED_REF}/nc/lean_out/FTN_v2_4Pillar.lean`, 302);
+    }
+
+    if (path === "/FTN.lean" || path === "/proof-v1") {
+      return Response.redirect(`https://github.com/near-research-org/N/blob/${PINNED_REF}/nc/lean_out/FTN.lean`, 302);
     }
 
     if (path === "/repo" || path === "/github") {
-      return Response.redirect("https://github.com/near-research-org/N", 302);
+      return Response.redirect(`https://github.com/near-research-org/N/tree/${PINNED_REF}`, 302);
     }
 
-    if (path === "/quasi-toe.pdf" || path === "/quasi-toe" || path === "/paper" || path === "/paper.pdf") {
-      const upstream = await fetch(RAW_PDF, {
+    if (path === "/quasi-toe.pdf" || path === "/quasi-toe" || path === "/paper" || path === "/paper.pdf" || path === "/quasi-toe-v2.pdf") {
+      const upstream = await fetch(RAW_PDF_V2, {
         cf: { cacheEverything: true, cacheTtl: 300 }
       });
       if (!upstream.ok) {
-        return Response.redirect("https://github.com/near-research-org/N/blob/main/PAPER.pdf", 302);
+        return Response.redirect(`https://github.com/near-research-org/N/blob/${PINNED_REF}/PAPER_v2.pdf`, 302);
       }
       const headers = new Headers();
       headers.set("Content-Type", "application/pdf");
-      headers.set("Content-Disposition", 'inline; filename="quasi-toe.pdf"');
+      headers.set("Content-Disposition", 'inline; filename="quasi-toe-v2.pdf"');
+      headers.set("Cache-Control", "public, max-age=60");
+      return new Response(request.method === "HEAD" ? null : upstream.body, {
+        status: 200,
+        headers
+      });
+    }
+
+    if (path === "/quasi-toe-v1.pdf" || path === "/v1") {
+      const upstream = await fetch(RAW_PDF_V1, {
+        cf: { cacheEverything: true, cacheTtl: 300 }
+      });
+      if (!upstream.ok) {
+        return Response.redirect(`https://github.com/near-research-org/N/blob/${PINNED_REF}/PAPER.pdf`, 302);
+      }
+      const headers = new Headers();
+      headers.set("Content-Type", "application/pdf");
+      headers.set("Content-Disposition", 'inline; filename="quasi-toe-v1.pdf"');
       headers.set("Cache-Control", "public, max-age=60");
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: 200,
