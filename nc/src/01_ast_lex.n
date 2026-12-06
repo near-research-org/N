@@ -294,6 +294,7 @@ enum Expr {
   ExBin(op, lhs, rhs),
   ExCall(name, args),
   ExSelect(cond, yes, no),
+  ExBind(name, value, body),
   ExCases(scrut, arms)
 }
 
@@ -393,7 +394,7 @@ is_one_char_op(b) @ U₀ := {
   } else if b == 44 ∨ b == 59 ∨ b == 43 ∨ b == 45 ∨ b == 42 ∨ b == 47 ∨ b == 37 {
     true
   } else {
-    if b == 60 ∨ b == 62 ∨ b == 33 ∨ b == 61 ∨ b == 58 ∨ b == 94 ∨ b == 46 ∨ b == 64 ∨ b == 126 then true else false
+    if b == 60 ∨ b == 62 ∨ b == 33 ∨ b == 61 ∨ b == 58 ∨ b == 94 ∨ b == 46 ∨ b == 64 ∨ b == 126 ∨ b == 124 then true else false
   }
 }
 
@@ -453,6 +454,9 @@ tokenize_n(src) := {
       }
     } else if b == 60 ∧ i + 2 < n ∧ str_byte_at(src, i + 1) == 45 ∧ str_byte_at(src, i + 2) == 62 {
       vec_push(toks, TkOp("<->", line))
+      i = i + 3
+    } else if b == 124 ∧ i + 2 < n ∧ (str_slice(src, i, i + 3) == "|+>" ∨ str_slice(src, i, i + 3) == "|->" ∨ str_slice(src, i, i + 3) == "|||") {
+      vec_push(toks, TkOp(str_slice(src, i, i + 3), line))
       i = i + 3
     } else if i + 1 < n ∧ lex_pair_start(b) ∧ lex_pair(str_slice(src, i, i + 2)) {
       vec_push(toks, TkOp(str_slice(src, i, i + 2), line))
@@ -666,8 +670,13 @@ tokenize_n(src) := {
         i = i + 3
       }
       else if b2 == 150 ∧ b3 == 183 {
-        vec_push(toks, TkOp("|>", line))
-        i = i + 3
+        if i + 6 ≤ n ∧ (str_slice(src, i, i + 6) == "▷⁺" ∨ str_slice(src, i, i + 6) == "▷⁻") {
+          vec_push(toks, TkOp(if str_byte_at(src, i + 5) == 186 then "|+>" else "|->", line))
+          i = i + 6
+        } else {
+          vec_push(toks, TkOp("|>", line))
+          i = i + 3
+        }
       }
       else {
         eprint("Lex error: unexpected UTF-8 0xE2 bytes at line " + int_to_str(line))

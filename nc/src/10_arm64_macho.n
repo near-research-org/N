@@ -353,6 +353,15 @@ arm_operator(op) := {
     nil
   }
 }
+arm_bind(image, frame, name, value, body, tail) := {
+  scopes := vec_get(frame, 0)
+  arm_expr(image, frame, value)
+  vec_push(scopes, map_new())
+  if name ≠ "" ∧ name ≠ "_" { arm_slot(image, arm_create_local(frame, name), true) }
+  if tail then arm_tail(image, frame, body) else arm_expr(image, frame, body)
+  vec_pop(scopes)
+}
+
 arm_expr(image, frame, expr) := {
   match expr {
     ExSelect(cond, yes, no) ↦ {
@@ -364,6 +373,7 @@ arm_expr(image, frame, expr) := {
       arm_expr(image, frame, no)
       arm_patch(image, done, arm_pc(image))
     }
+    ExBind(name, value, body) ↦ arm_bind(image, frame, name, value, body, false)
     ExCases(scrut, arms) ↦ arm_stmt(image, frame, StMatch(scrut, arms), nil)
     ExInt(v) ↦ arm_val(image, u64_from_str(v), 2)
     ExFloat(v) ↦ {
@@ -464,6 +474,7 @@ arm_tail(image, frame, expr) := {
         arm_tail_finish(image, frame, expr)
       }
     }
+    ExBind(name, value, body) ↦ arm_bind(image, frame, name, value, body, true)
     ExCases(scrut, arms) ↦ {
       arm_stmt(image, frame, StMatch(scrut, tail_arms(arms)), nil)
       arm_return(image)
@@ -531,14 +542,39 @@ arm_final_wildcard(arms) := match vec_len(arms) {
 arm_match_needs_adt(arms, i) := match i == vec_len(arms) {
   true ↦ false
   false ↦ match vec_get(arms, i) {
-    MatchArm(name, _, _) ↦ match name == "_" ∨ scalar_pattern(name) {
+    MatchArm(name, _, _) ↦ match name == "_" ∨ pattern_is_scalar(name) {
       true ↦ arm_match_needs_adt(arms, i + 1), false ↦ true
     }
   }
 }
+pattern_is_scalar(name) := {
+  if str_byte_at(name, 0) ≠ 124 { scalar_pattern(name) } else {
+    pats := or_patterns(name)
+    i := 0
+    while i < vec_len(pats) ∧ scalar_pattern(vec_get(pats, i)) { i = i + 1 }
+    i == vec_len(pats)
+  }
+}
+
 # On entry x0/x1 hold the scrutinee. Constructor tables also have its ID in x9.
 # A failed test leaves all three intact for the following arm.
 arm_pattern_branch(image, name, binders) := {
+  if str_byte_at(name, 0) ≠ 124 { arm_pattern_compare(image, name, binders) } else {
+    pats := or_patterns(name)
+    hits := vec_new()
+    i := 0
+    while i < vec_len(pats) {
+      arm_pattern_compare(image, vec_get(pats, i), binders)
+      if i + 1 < vec_len(pats) { vec_push(hits, arm_jump(image, u64_from_str("0x54000000"))) }
+      i = i + 1
+    }
+    # Earlier hits arrive with EQ set, so the final B.NE falls through.
+    arm_resolve_list(image, hits)
+  }
+  arm_jump(image, u64_from_str("0x54000001"))
+}
+
+arm_pattern_compare(image, name, binders) := {
   match scalar_pattern(name) {
     true ↦ {
       boolean := bool_pattern(name)
@@ -566,7 +602,6 @@ arm_pattern_branch(image, name, binders) := {
       }
     }
   }
-  arm_jump(image, u64_from_str("0x54000001"))
 }
 
 arm_stmt(image, frame, stmt, loop_info) := {
@@ -1188,7 +1223,8 @@ arm_pack_image(image, target) := {
     _ ↦ nil
   }
 }
-emit_arm64_target(items, target) := {
+emit_arm64_target(input, target) := {
+  items := with_chu_carrier(input)
   ctors := map_new()
   count := 0
   image := ArmImage(vec_new(), map_new(), map_new(), vec_new(), map_new(), vec_new(), ctors, map_new())

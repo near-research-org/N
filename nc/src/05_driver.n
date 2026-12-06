@@ -2897,7 +2897,7 @@ sha256_hex(bytes) := {
 # Resolve forward references and universe bounds once the whole unit is read.
 syntax_unit(mode) := {
   shared := p_new([])
-  vec_push(shared, mode == "--no-if")
+  vec_push(shared, mode)
   vec_push(shared, vec_new())
   shared
 }
@@ -2912,7 +2912,7 @@ parse_source_unit(src, strict_path, shared, docs) := {
   vec_set(st, 3, vec_get(shared, 3))
   vec_set(st, 4, vec_get(shared, 4))
   vec_set(st, 5, vec_get(shared, 5))
-  parse_program_unit(st, docs, strict_path, strict_path ≠ "" ∧ vec_get(shared, 8), vec_get(shared, 9))
+  parse_program_unit(st, docs, strict_path, strict_path ≠ "" ∧ strict_no_if(vec_get(shared, 8)), vec_get(shared, 9), strict_path ≠ "" ∧ vec_get(shared, 8) == "--graded-io")
 }
 
 append_items(items, more, i) := {
@@ -2942,7 +2942,9 @@ read_unit_inputs(paths, i, shared, items) := {
   }
 }
 
-runtime_syntax_mode(runtime, mode) := match mode == "--no-if" ∧ runtime ≠ "" {
+strict_no_if(mode) @ U₀ := mode == "--no-if" ∨ mode == "--graded-io"
+
+runtime_syntax_mode(runtime, mode) := match strict_no_if(mode) ∧ runtime ≠ "" {
   false ↦ mode
   true ↦ match runtime == arm64_default_runtime() {
     true ↦ "--pure-morphisms"
@@ -2957,7 +2959,7 @@ strict_program_items(paths, runtime, mode) := {
   runtime_mode := runtime_syntax_mode(runtime, mode)
   shared := syntax_unit(runtime_mode)
   items := match runtime == "" { true ↦ vec_new(), false ↦ read_unit_file(runtime, shared) }
-  vec_set(shared, 8, mode == "--no-if")
+  vec_set(shared, 8, mode)
   read_unit_inputs(paths, 0, shared, items)
   check_syntax_unit(shared)
   items
@@ -2975,12 +2977,12 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) := {
       if arg == "-o" ∧ (vec_get(args, 1) == "check" ∨ vec_get(args, 1) == "cad-json") then arm_error("unexpected -o for check") else 0
       takes_value := arg == "-o" ∨ (runtime_flag ≠ "" ∧ arg == runtime_flag)
       if takes_value ∧ i + 1 ≥ vec_len(args) then arm_error("missing value for " + arg) else 0
-      syntax_flag := arg == "--pure-morphisms" ∨ arg == "--no-if"
+      syntax_flag := arg == "--pure-morphisms" ∨ strict_no_if(arg)
       if ¬takes_value ∧ ¬syntax_flag then vec_push(paths, arg) else 0
       compile_options(args, if takes_value then i + 2 else i + 1, paths,
         if arg == "-o" then vec_get(args, i + 1) else output,
         if runtime_flag ≠ "" ∧ arg == runtime_flag then vec_get(args, i + 1) else runtime,
-        if syntax_flag ∧ strict ≠ "--no-if" then arg else strict, runtime_flag)
+        if arg == "--graded-io" ∨ (syntax_flag ∧ ¬strict_no_if(strict)) then arg else strict, runtime_flag)
     }
   }
 }
@@ -3141,7 +3143,7 @@ arm64_build_hv(args) := {
   if ¬rt_is_darwin_arm64() then arm_error("build-hv requires Apple Silicon macOS") else 0
   runtime := arm64_default_runtime()
   path := dir_of_path(runtime) + "11_hv_host.n"
-  image := strict_program_items([path], runtime, "--no-if") ▷ emit_arm64_target("hv-host")
+  image := strict_program_items([path], runtime, "--graded-io") ▷ emit_arm64_target("hv-host")
   arm64_publish(vec_get(args, 3), image, "hv-host")
 }
 
@@ -3151,7 +3153,7 @@ arm64_compile_guest(args) :=
   }
 
 arm64_guest_inputs(paths, output, mode) := {
-  if vec_len(paths) ≠ 1 ∨ output == "" then arm_error("usage: nc compile-hv [--no-if] <src.n> -o <guest.bin>") else 0
+  if vec_len(paths) ≠ 1 ∨ output == "" then arm_error("usage: nc compile-hv [--graded-io | --no-if] <src.n> -o <guest.bin>") else 0
   runtime := arm64_default_runtime()
   image := match mode == "" {
     true ↦ arm64_target_image(paths, runtime, "guest")
@@ -3256,13 +3258,13 @@ main() := {
   if n < 2 ∨ (n < 3 ∧ vec_get(args, 1) ≠ "bootstrap-arm64") {
     print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)")
     print("Usage:")
-    print("  nc compile [--pure-morphisms | --no-if] <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
+    print("  nc compile [--pure-morphisms | --no-if | --graded-io] <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
     print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]")
-    print("  nc compile-arm64 [--pure-morphisms | --no-if] <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
-    print("  nc compile-hv [--pure-morphisms | --no-if] <src.n> -o <guest.bin>")
+    print("  nc compile-arm64 [--pure-morphisms | --no-if | --graded-io] <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
+    print("  nc compile-hv [--pure-morphisms | --no-if | --graded-io] <src.n> -o <guest.bin>")
     print("  nc build-hv -o <nc-hv>")
     print("  nc bootstrap-arm64 [-o <out>]")
-    print("  nc check [--pure-morphisms | --no-if] <spec.n> [spec2.n ...]")
+    print("  nc check [--pure-morphisms | --no-if | --graded-io] <spec.n> [spec2.n ...]")
     print("  nc cad-json <spec.n>")
     print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]")
     print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]")
