@@ -47,4 +47,32 @@ theory UnifiedTerm (stage 8) {
   thm floor_explicit : Both(0, 1) /\ SpanAlias(0) = ((Nat, NAlg(0)), span0);
   thm floor_shorthand : (U(0) == U0) /\ (U0 == U₀) /\ (U(1) == U1) /\ (U1 == U₁) /\ (U(2) == U2) /\ (U2 == U₂) =
     (refl, refl, refl, refl, refl, refl);
+  # Polarized surface. `x ↦ b` is the map and `(x : A) -> B` its dependent type.
+  # Each theorem equates the form with its `lam`/`Pi`/`Sum` spelling by `refl`.
+  let PolyId : U₁ = (A : U₀) -> A -> A;
+  let poly_id : PolyId = A ↦ x ↦ x;
+  thm map_is_lam : poly_id == (lam(A, x) => x) = refl;
+  thm arrow_is_pi : PolyId == (Pi(A : U₀) => A -> A) = refl;
+  let konst : (A : U₀, B : U₀) -> A -> B -> A = (A, B) ↦ (x, y) ↦ x;
+  thm map_tuple : konst == (lam(A, B, x, y) => x) = refl;
+  thm arrow_groups : ((A : U₀, B : U₀) -> A -> B -> A) == (Pi(A : U₀, B : U₀) => A -> B -> A) = refl;
+  let typed_id : (n : Nat) -> Nat = (n : Nat) ↦ n;
+  thm map_typed : typed_id == (lam(n : Nat) => n) = refl;
+  let first_of : (m : Nat, n : Nat) -> Nat = (m : Nat, n : Nat) ↦ m;
+  thm map_typed_groups : first_of == (lam(m : Nat, n : Nat) => m) = refl;
+  thm arrow_shared : ((m, n : Nat) -> m == n -> n == m) == (Pi(m : Nat, n : Nat) => m == n -> n == m) = refl;
+  thm arrow_dependent : (A : U₀, x : A) -> ident(A, x) == x = (A, x) ↦ refl;
+  thm map_wildcard : ((_ : Nat) ↦ zero) == (lam(n : Nat) => zero) = refl;
+  let always : Nat -> Nat -> Nat = k ↦ _ ↦ k;
+  thm map_pipe : (2 |> ((n : Nat) ↦ succ(n)) |> always(5)) == 5 = refl;
+  thm plus_is_sum : (A : U₀, B : U₀) -> (A + B) == Sum(A, B) = (A, B) ↦ refl;
+  let swap_plus : (A : U₀, B : U₀) -> A + B -> B + A = (A, B) ↦ s ↦ match s { inl(a) ↦ inr(a), inr(b) ↦ inl(b) };
+  thm plus_swap : (A : U₀, B : U₀, s : A + B) -> swap_plus(A, B, s) == swap(A, B, s) = (A, B, s) ↦ refl;
+  thm plus_left : (A : U₀, B : U₀, C : U₀) -> (A + B + C) == Sum(Sum(A, B), C) = (A, B, C) ↦ refl;
+  # `X⊥` is the Chu dual `NDual(X)`. A free-standing `⊥` is still the empty type.
+  thm dual_is_ndual : (X : NAlg(0)) -> X⊥ == NDual(X) = X ↦ refl;
+  thm dual_top : NTop⊥ == NBot = refl;
+  thm dual_floor : (X : NAlg(u)) -> NLift(X)⊥ == NDual(NLift(X)) = X ↦ refl;
+  thm dual_twice : (X : NAlg(0)) -> (X⊥)⊥ == NDual(NDual(X)) = X ↦ refl;
+  thm bottom_is_empty : (⊥ == Empty) /\ ((Nat -> ⊥) == (Nat -> Empty)) = (refl, refl);
 }

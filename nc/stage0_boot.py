@@ -162,9 +162,11 @@ PRIMITIVE_EFFECTS = {
     ).split(), 32),
 }
 GLYPHS = {"·": "*", "−": "-", "÷": "/", "≠": "!=", "≤": "<=", "≥": ">=",
-          "∧": "&&", "∨": "||", "¬": "!", "↦": "=>", "⇒": "=>", "→": "->", "▷": "|>"}
+          "∧": "&&", "∨": "||", "¬": "!", "↦": "=>", "⇒": "=>", "→": "->", "▷": "|>", "⇄": "<=>"}
 
-THREE_CHAR_OPS = {"|+>", "|->", "|||"}
+THREE_CHAR_OPS = {"|+>", "|->", "|||", "<=>", ":=+"}
+# A `⊥` attached to the term it follows is the postfix polarity flip.
+TERM_END = set(")]}_⊥₀₁₂₃₄₅₆₇₈₉")
 TWO_CHAR_OPS = {"==", "!=", "<=", ">=", "&&", "||", "=>", "->", ":=", "|>"}
 ONE_CHAR_TOK = set("(){}[],;+-*/%<>!=:@|")
 
@@ -190,6 +192,14 @@ def tokenize(src: str):
         if c == "▷" and i + 1 < n and src[i + 1] in ("⁺", "⁻"):
             tokens.append(("OP", "|+>" if src[i + 1] == "⁺" else "|->", line))
             i += 2
+            continue
+        if c == ":" and src[i : i + 3] == ":=⁺":
+            tokens.append(("OP", ":=+", line))
+            i += 3
+            continue
+        if c == "⊥" and i > 0 and (src[i - 1] in TERM_END or (src[i - 1].isascii() and src[i - 1].isalnum())):
+            tokens.append(("OP", "_|_", line))
+            i += 1
             continue
         if c in GLYPHS:
             tokens.append(("OP", GLYPHS[c], line))
@@ -662,10 +672,19 @@ class Parser:
                 expr = self.parse_expr()
                 return ("EXPR" if self.end_stmt() else "TAIL", expr)
             return ("MATCH", scrut, arms)
-        if t[0] == "IDENT" and self.toks[self.pos + 1][:2] in (("OP", "="), ("OP", ":=")):
+        if t[0] == "IDENT" and self.toks[self.pos + 1][:2] in (("OP", "="), ("OP", ":="), ("OP", ":=+")):
             name = self.eat("IDENT")[1]
             op = self.eat()[1]
             expr = self.parse_expr()
+            if op == ":=+" or (op == ":=" and self.cur()[:2] == ("OP", "<=>")):
+                # The term grammar reads the rest of the block. Its closing
+                # brace stays with the enclosing statement block.
+                depth = self.expr_depth
+                self.expr_depth = 0
+                expr = self.parse_chu_bind(name, expr, op == ":=+", line)
+                self.expr_depth = depth
+                self.pos -= 1
+                return ("TAIL", expr)
             self.end_stmt()
             if op == "=" and self.pure_mode:
                 self.fail_syntax(line, f"reassignment of {name} (StAssign)")
@@ -749,7 +768,54 @@ class Parser:
             args.extend(self.call_args())
         return ("CALL", name, args)
 
+    def chu_cases(self, scrut, arms, line):
+        return ("CASES", scrut, self.record_match(line, arms, {"Pos": 1, "Neg": 1}, True, scrut))
+
+    # `name :=+ step` is `step |+> (name => rest)`. `name := acquire <=> release`
+    # also runs `release` once the rest of the block has finished:
+    #   out := rest; clean := release
+    #   match out { Pos(v) => match clean { Pos(_) => Pos(v), Neg(e) => Neg(e) }, Neg(f) => Neg(f) }
+    def parse_chu_bind(self, name, scrut, forward, line):
+        binder = self.chu_fresh()
+        pass_name = self.chu_fresh()
+        if name != "_":
+            binder = name
+        if not forward:
+            out, clean, kept, done, late, fault = [self.chu_fresh() for _ in range(6)]
+            self.eat("OP", "<=>")
+            self.scopes.append([binder])
+            release = self.parse_expr()
+            self.scopes.pop()
+        if self.cur()[:2] == ("OP", "}"):
+            self.fail_syntax(self.cur()[2], "Chu binding without a block result")
+        self.end_stmt()
+        self.scopes.append([binder])
+        value = self.parse_sequence()
+        self.scopes.pop()
+        if not forward:
+            closed = self.chu_cases(("VAR", clean), [
+                ("Pos", [done], [("TAIL", ("CALL", "Pos", [("VAR", kept)]))]),
+                ("Neg", [late], [("TAIL", ("CALL", "Neg", [("VAR", late)]))])], line)
+            value = ("BIND", out, value, ("BIND", clean, release, self.chu_cases(("VAR", out), [
+                ("Pos", [kept], [("TAIL", closed)]),
+                ("Neg", [fault], [("TAIL", ("CALL", "Neg", [("VAR", fault)]))])], line)))
+        return self.chu_cases(scrut, [
+            ("Pos", [binder], [("TAIL", value)]),
+            ("Neg", [pass_name], [("TAIL", ("CALL", "Neg", [("VAR", pass_name)]))])], line)
+
     def parse_chu_pipe(self, scrut, op, line):
+        if op == "|>":
+            # `x |> (v => body)` binds `v` to `x` itself.
+            self.eat("OP", "(")
+            name = self.eat("IDENT")[1]
+            if name == "_":
+                name = ""
+            self.eat("OP", "=>")
+            self.scopes.append([name])
+            body = self.parse_expr()
+            self.scopes.pop()
+            self.eat("OP", ")")
+            return ("BIND", name, scrut, body)
         binder = self.chu_fresh()
         pass_name = self.chu_fresh()
         if self.match_tok("OP", "("):
@@ -775,7 +841,8 @@ class Parser:
         expr = self.parse_or()
         while self.cur()[0] == "OP" and self.cur()[1] in ("|>", "|+>", "|->"):
             _, op, line = self.eat()
-            expr = self.pipeline_call(expr) if op == "|>" else self.parse_chu_pipe(expr, op, line)
+            call = op == "|>" and self.cur()[:2] != ("OP", "(")
+            expr = self.pipeline_call(expr) if call else self.parse_chu_pipe(expr, op, line)
         self.expr_depth -= 1
         return expr
 
@@ -831,14 +898,27 @@ class Parser:
             return ("UN", "-", self.parse_unary())
         if self.match_tok("OP", "!"):
             return ("UN", "!", self.parse_unary())
-        return self.parse_primary()
+        expr = self.parse_primary()
+        # `e⊥` swaps the polarity tag.
+        while self.cur()[:2] == ("OP", "_|_") and self.cur()[2] == self.toks[self.pos - 1][2]:
+            line = self.eat()[2]
+            witness = self.chu_fresh()
+            refuter = self.chu_fresh()
+            expr = self.chu_cases(expr, [
+                ("Pos", [witness], [("TAIL", ("CALL", "Neg", [("VAR", witness)]))]),
+                ("Neg", [refuter], [("TAIL", ("CALL", "Pos", [("VAR", refuter)]))])], line)
+        return expr
 
     def parse_sequence(self):
         name = ""
-        if self.cur()[0] == "IDENT" and self.toks[self.pos + 1][:2] == ("OP", ":="):
+        line = self.cur()[2]
+        forward = self.cur()[0] == "IDENT" and self.toks[self.pos + 1][:2] == ("OP", ":=+")
+        if forward or (self.cur()[0] == "IDENT" and self.toks[self.pos + 1][:2] == ("OP", ":=")):
             name = self.eat("IDENT")[1]
-            self.eat("OP", ":=")
+            self.eat()
         value = self.parse_expr()
+        if forward or (name and self.cur()[:2] == ("OP", "<=>")):
+            return self.parse_chu_bind(name, value, forward, line)
         if not self.match_tok("OP", "}"):
             self.end_stmt()
             self.scopes.append([name] if name else [])

@@ -97,6 +97,41 @@ area(p) @ U₀ := {
 - `.f` works for every declared record that has the field `f`, at any index. Declare a record before its first literal, projection or pattern. A missing, duplicate or unknown field is a compile-time `[FAIL | FTN-RECORD]`.
 - Products are pure at `U₀`. The `@ U₀` badge in these examples is optional. In the head of `match`, `if` and `while`, write a record literal in parentheses.
 
+### Bidirectional Chu bindings
+
+A morphism of $\mathcal N_0$ returns `Pos(witness)` or `Neg(fault)`. Inside a block `{ … }` two bindings scope over the rest of the block.
+
+```text
+hv_load_image(path, text) @ [Ram, Sys] := {
+  fd := hv_open(path) ⇄ hv_close(fd)                -- acquire ⇄ release
+  hv_read_image(fd, text, 0, hv_image_limit() + 1, path)
+}
+quarter(n) := {
+  h :=⁺ half(n)                                     -- forward only
+  (q, _) :=⁺ pair(h, 0)
+  Pos(q)
+}
+```
+
+| Form | ASCII | Lowering |
+|---|---|---|
+| `pat :=⁺ step` | `pat :=+ step` | `step ▷⁺ (pat ↦ rest)` |
+| `pat := acquire ⇄ release` | `pat := acquire <=> release` | `acquire ▷⁺ (pat ↦ { out := rest; clean := release; match out { Pos(v) ↦ match clean { Pos(_) ↦ Pos(v), Neg(e) ↦ Neg(e) }, Neg(f) ↦ Neg(f) } })` |
+| `x ▷ (v ↦ body)` | `x \|> (v => body)` | binds `v` to `x` in a stack slot |
+| `e⊥` | | `match e { Pos(v) ↦ Neg(v), Neg(r) ↦ Pos(r) }` |
+
+- `pat` is a name, `_`, a tuple `(a, b)` or a record pattern `Rec { f, g = y }`. `release` is any expression and reads the names of `pat`.
+- A `Neg` from `acquire` or `step` is the value of the block. The rest and `release` do not run.
+- Once `acquire` gives `Pos`, `release` runs exactly once after the rest, whether the rest gave `Pos` or `Neg`. A fault of the rest is kept. A fault of `release` surfaces when the rest succeeded.
+- `a := f1 ⇄ r1` followed by `b := f2 ⇄ r2` runs `f1`, `f2`, the rest, then `r2`, then `r1`.
+- Every form lowers to `match` and stack bindings at parse time. No closure is allocated. The rest after `:=⁺` keeps tail position, so a self-call there is a jump. The rest inside `⇄` is followed by `release` and is not a tail.
+- Calls in `acquire`, `release` and `step` are calls of the enclosing morphism and are checked against its grade under `--graded-io`.
+- A Chu binding cannot be the last line of its block: `[FAIL | FTN-SYNTAX] … forbids Chu binding without a block result`. After a Chu binding the rest of the block is read as bindings and expressions.
+- The flip is written attached to the term it follows: `x⊥`, `Pos(v)⊥`, `(e)⊥`. A free-standing `⊥` is the empty type `Empty`, as before. `(e⊥)⊥` returns `e` with its original tag.
+- `stage0_boot.py` reads the same forms, without tuple and record patterns, and emits the same C.
+
+`nc/src/11_hv_host.n` uses these bindings: `hv_run_image` maps the image, loads it, maps RAM, creates the VM and the vCPU and runs the guest in one flat block, and tears down in reverse order.
+
 ### Graded IO: pure by default
 
 Under `--graded-io` a morphism without a grade is pure. It is checked at `U₀` with the empty grade set, so it may not reach `Ram`, `Sys`, `Disk`, `In`, `Out` or `Clock`, directly or through any callee. Only a hardware IO boundary carries a grade.
@@ -134,20 +169,42 @@ let Both(u, v) : U(max(u, v) + 1) = Pair(U(u), U(v));
 - **Implicit floors.** The free level names of `U(ℓ)` in the type and then the body of a `let`, `thm` or `record` become its floors, in order of first appearance. A name met only in a floor argument, such as the `u` of `Span(u) -> Span(u + 1)`, joins them during elaboration.
 - **Explicit floors.** `Name(u, v)` is a group of bare names with no `: Type`. It declares floors, and `Name(0, u + 1)` supplies them first. Value parameters keep the form `(x : A)` and follow the floor group. A declaration with implicit floors and no value parameter, such as `let SpanAlias : U(u + 1) = Span(u)`, takes them the same way, `SpanAlias(0)`.
 - **Inferred floors.** Every other call infers its floors from the types of its arguments. Each floor is the least level that admits them.
-- A floor argument is a numeral, a level name, `ℓ + k` or `max(ℓ, ℓ′)`. Elsewhere in a theory `+` stays forbidden.
+- A floor argument is a numeral, a level name, `ℓ + k` or `max(ℓ, ℓ′)`. Elsewhere in a theory `A + B` is the sum type and arithmetic stays forbidden.
 - `Span(0) { … }` is the record literal `Span { … }` checked at the type `Span(0)`.
 - Elaboration only proposes levels. It rewrites the call to the instance `TInst(Name, levels)`, and the kernel checks that term as before. `U(u) : U(u)`, `Span(0) : U(0)` and `Span(u + 1) -> Span(u)` by the identity are type errors.
 - The Lean export prints a floor `u` as the universe `nu_u`: `def id.{nu_u} : (A : Type nu_u) -> …`, `Type (max 1 (nu_u + 1))` for `U(u + 1)`, and the instances `id.{1}`, `Span.{0}`. A record is exported as a `def` of nested `N1.Sig`, as before.
 - The FTN guard still applies: a post-FTN theory cannot declare a second Chu carrier with any syntax. Use the foundation's `NAlg(u)` for polarized objects.
 
+### Polarized surface in a theory
+
+A `theory` writes maps, dependent function types, sums and Chu duals with the symbols of the function body.
+
+```text
+let PolyId : U₁ = (A : U₀) -> A -> A;                         -- Pi(A : U₀) => A -> A
+let poly_id : PolyId = A ↦ x ↦ x;                             -- lam(A, x) => x
+let konst : (A : U₀, B : U₀) -> A -> B -> A = (A, B) ↦ (x, y) ↦ x;
+let typed_id : (n : Nat) -> Nat = (n : Nat) ↦ n;
+thm symm_type : ((m, n : Nat) -> m == n -> n == m) == (Pi(m : Nat, n : Nat) => m == n -> n == m) = refl;
+let swap : (A : U₀, B : U₀) -> A + B -> B + A = (A, B) ↦ s ↦ match s { inl(a) ↦ inr(a), inr(b) ↦ inl(b) };
+thm dual_top : NTop⊥ == NBot = refl;                          -- X⊥ is NDual(X)
+```
+
+- `x ↦ b`, `(x, y) ↦ b` and `(x : A, y : B) ↦ b` are maps. `↦` may be written `=>`. An untyped binder takes its type from the expected type, as with `lam`.
+- `(x : A) -> B`, `(x : A, y : B) -> C` and `(x, y : A) -> C` are dependent function types. Every name of a group has the type of its group. `A -> B` is unchanged.
+- `A + B` is `Sum(A, B)` and associates to the left. A numeral is not a type, so `n + 1` is still rejected as arithmetic, and `ℓ + k` in a floor argument is still a level.
+- `X⊥` is `NDual(X)` of the foundation, at the floor of `X`. The theory must have `NDual` in scope, as every theory that reflects the FTN does. A free-standing `⊥` is `Empty`.
+- Each form elaborates to the same kernel term as its `lam`/`Pi`/`Sum`/`NDual` spelling, so the two are equal by `refl` and export to the same Lean.
+
 ### Deprecation / v3 cleanup
 
-Two spellings remain only as `LEGACY(v2-compat)` aliases. They keep the locked v2 baselines (`nc/ftn/FTN.n`, `nc/nt/FTN_v2_4Pillar.n` and their exports `nc/lean_out/FTN.lean`, `nc/lean_out/FTN_v2_4Pillar.lean`) byte-identical. Both will be removed once the v3 FTN replaces those baselines.
+Four spellings remain only as `LEGACY(v2-compat)` aliases. They keep the locked v2 baselines (`nc/ftn/FTN.n`, `nc/nt/FTN_v2_4Pillar.n` and their exports `nc/lean_out/FTN.lean`, `nc/lean_out/FTN_v2_4Pillar.lean`) byte-identical. Both will be removed once the v3 FTN replaces those baselines.
 
 - **`.{u}`**: the universe header `let id.{u} : …` and the instance `id.{0}`. Write `U(u)` or `Name(u)` and let the call infer the floor, or pass it as `Name(0)`.
 - **`@ U₀` / `@ U0`**: the optional badge on a pure morphism. It states the `--graded-io` default and can be dropped.
+- **`lam` / `fun`**: the map `lam(x, y) => b`. Write `(x, y) ↦ b`, or `(x : A) ↦ b` with a type.
+- **`Pi` / `forall`**: the dependent function type `Pi(x : A) => B`. Write `(x : A) -> B`.
 
-Both paths are marked `LEGACY(v2-compat)` in `nc/src/02_parser_emit.n`.
+All four paths are marked `LEGACY(v2-compat)` in `nc/src/02_parser_emit.n`.
 
 ### Remaining migration work
 

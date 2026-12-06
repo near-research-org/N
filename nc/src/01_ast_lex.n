@@ -312,6 +312,8 @@ enum Term {
   TmProj(base, field, line),
   TmPipe(lhs, name, args),
   TmChu(positive, lhs, binder, body, line),
+  TmChuBind(pattern, acquire, release, body, line),
+  TmDual(sub, line),
   TmArr(elems),
   TmTuple(elems),
   TmRec(name, fields, line),
@@ -415,7 +417,7 @@ is_utf8_chalk_op(src, j, n) := {
       true
     } else if b2 == 134 ∧ (b3 == 146 ∨ b3 == 144 ∨ b3 == 148 ∨ b3 == 166) {
       true
-    } else if b2 == 135 ∧ b3 == 146 {
+    } else if b2 == 135 ∧ (b3 == 146 ∨ b3 == 132) {
       true
     } else if b2 == 132 ∧ (b3 == 141 ∨ b3 == 157 ∨ b3 == 130) {
       true
@@ -482,6 +484,20 @@ lex_pair(pair) @ U₀ := pair == "==" ∨
     pair == "|>" ∨
     pair == ">>"
 
+# The byte before `pos` closes a term: a name, a numeral, a closing bracket, a
+# subscript digit or another `⊥`.
+lex_term_end(src, pos) := match pos == 0 {
+  true ↦ false
+  false ↦ {
+    b := str_byte_at(src, pos − 1)
+    match is_digit_b(b) ∨ (b ≥ 65 ∧ b ≤ 90) ∨ (b ≥ 97 ∧ b ≤ 122) ∨ b == 95 ∨ b == 41 ∨ b == 93 ∨ b == 125 {
+      true ↦ true
+      false ↦ pos ≥ 3 ∧ str_byte_at(src, pos − 3) == 226 ∧
+        ((str_byte_at(src, pos − 2) == 130 ∧ b ≥ 128 ∧ b ≤ 137) ∨ (str_byte_at(src, pos − 2) == 138 ∧ b == 165))
+    }
+  }
+}
+
 # A double dash opens a documentation comment at the start of a line.
 lex_line_prefix(src, pos) := {
   i := pos − 1
@@ -509,6 +525,15 @@ tokenize_n(src) := {
     } else if b == 60 ∧ i + 2 < n ∧ str_byte_at(src, i + 1) == 45 ∧ str_byte_at(src, i + 2) == 62 {
       vec_push(toks, TkOp("<->", line))
       i = i + 3
+    } else if b == 60 ∧ i + 2 < n ∧ str_byte_at(src, i + 1) == 61 ∧ str_byte_at(src, i + 2) == 62 {
+      vec_push(toks, TkOp("<=>", line))
+      i = i + 3
+    } else if b == 58 ∧ i + 2 < n ∧ str_byte_at(src, i + 1) == 61 ∧ str_byte_at(src, i + 2) == 43 {
+      vec_push(toks, TkOp(":=+", line))
+      i = i + 3
+    } else if b == 58 ∧ i + 4 < n ∧ str_slice(src, i, i + 5) == ":=⁺" {
+      vec_push(toks, TkOp(":=+", line))
+      i = i + 5
     } else if b == 124 ∧ i + 2 < n ∧ (str_slice(src, i, i + 3) == "|+>" ∨ str_slice(src, i, i + 3) == "|->" ∨ str_slice(src, i, i + 3) == "|||") {
       vec_push(toks, TkOp(str_slice(src, i, i + 3), line))
       i = i + 3
@@ -700,7 +725,17 @@ tokenize_n(src) := {
         i = i + 3
       }
       else if b2 == 138 ∧ b3 == 165 {
-        vec_push(toks, TkIdent("Empty", line))
+        # `⊥` alone is the empty type. Attached to the term it follows, as in
+        # `X⊥` or `Pos(v)⊥`, it is the postfix polarity flip.
+        if lex_term_end(src, i) {
+          vec_push(toks, TkOp("_|_", line))
+        } else {
+          vec_push(toks, TkIdent("Empty", line))
+        }
+        i = i + 3
+      }
+      else if b2 == 135 ∧ b3 == 132 {
+        vec_push(toks, TkOp("<=>", line))
         i = i + 3
       }
       else if b2 == 138 ∧ b3 == 164 {

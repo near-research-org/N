@@ -813,7 +813,8 @@ p_pattern_end(st, i, closer) := {
   inside := tok_kind(t) == "IDENT" ∨ tok_kind(t) == "KW" ∨ (tok_kind(t) == "OP" ∧ (tok_val(t) == "," ∨ tok_val(t) == "="))
   match inside {
     true ↦ p_pattern_end(st, i + 1, closer)
-    false ↦ tok_kind(t) == "OP" ∧ tok_val(t) == closer ∧ tok_kind(p_peek(st, i + 1)) == "OP" ∧ tok_val(p_peek(st, i + 1)) == ":="
+    false ↦ tok_kind(t) == "OP" ∧ tok_val(t) == closer ∧ tok_kind(p_peek(st, i + 1)) == "OP" ∧
+      (tok_val(p_peek(st, i + 1)) == ":=" ∨ tok_val(p_peek(st, i + 1)) == ":=+")
   }
 }
 
@@ -834,12 +835,35 @@ parse_pattern(st) := match p_match(st, "OP", "(") {
 parse_pattern_stmts(st, stmts, locals) := {
   line := tok_line(p_cur(st))
   pattern := parse_pattern(st)
-  p_eat(st, "OP", ":=")
-  value := parse_expr(st)
-  p_end_stmt(st)
-  whole := chu_fresh(st)
-  vec_push(stmts, StLet(whole, value))
-  push_pattern_stmts(pattern_binds(st, pattern, whole, line), 0, stmts, locals)
+  forward := p_match(st, "OP", ":=+")
+  if ¬forward { p_eat(st, "OP", ":=") }
+  term := parse_term(st, mode_expr())
+  if forward ∨ p_is(st, "OP", "<=>") {
+    vec_push(stmts, StTail(parse_chu_stmt(st, pattern, forward, term, line)))
+  } else {
+    value := elab_expr(term, st)
+    p_end_stmt(st)
+    whole := chu_fresh(st)
+    vec_push(stmts, StLet(whole, value))
+    push_pattern_stmts(pattern_binds(st, pattern, whole, line), 0, stmts, locals)
+  }
+}
+
+# A Chu binding scopes over the rest of its block, so the term grammar reads
+# that rest. The closing brace stays with the enclosing statement block.
+parse_chu_stmt(st, pattern, forward, acquire, line) := {
+  mode := vec_get(st, 17)
+  depth := vec_get(st, 7)
+  head := vec_get(st, 19)
+  vec_set(st, 17, mode_expr())
+  vec_set(st, 7, 0)
+  vec_set(st, 19, false)
+  term := parse_chu_bind(st, pattern, forward, acquire, line)
+  vec_set(st, 17, mode)
+  vec_set(st, 7, depth)
+  vec_set(st, 19, head)
+  vec_set(st, 1, vec_get(st, 1) − 1)
+  elab_expr(term, st)
 }
 
 push_pattern_stmts(binds, i, stmts, locals) := match i == vec_len(binds) {
@@ -928,12 +952,17 @@ parse_statement_node(st, line) := {
   } else {
     t0 := p_cur(st)
     t1 := p_peek(st, 1)
-    if tok_kind(t0) == "IDENT" ∧ tok_kind(t1) == "OP" ∧ (tok_val(t1) == "=" ∨ tok_val(t1) == ":=") {
+    if tok_kind(t0) == "IDENT" ∧ tok_kind(t1) == "OP" ∧ (tok_val(t1) == "=" ∨ tok_val(t1) == ":=" ∨ tok_val(t1) == ":=+") {
       name := (p_adv(st) ▷ tok_val)
       op := (p_adv(st) ▷ tok_val)
-      e := parse_expr(st)
-      p_end_stmt(st)
-      if op == ":=" then StLet(name, e) else StAssign(name, e)
+      term := parse_term(st, mode_expr())
+      if op == ":=+" ∨ (op == ":=" ∧ p_is(st, "OP", "<=>")) {
+        StTail(parse_chu_stmt(st, ["", [name]], op == ":=+", term, line))
+      } else {
+        e := elab_expr(term, st)
+        p_end_stmt(st)
+        if op == ":=" then StLet(name, e) else StAssign(name, e)
+      }
     } else {
       e := parse_expr(st)
       if p_end_stmt(st) then StExpr(e) else StTail(e)
@@ -1317,20 +1346,24 @@ term_pipe_rest(st, lhs) := {
   }
 }
 
-# A function body pipes into a named call. A theory pipes into any term, and
-# `f >> g` composes two terms.
+# A function body pipes into a named call or an inline `(v ↦ body)`. A theory
+# pipes into any term, and `f >> g` composes two terms.
 parse_term_stage(st, lhs, op, line) := match op == ">>" ∨ (op == "|>" ∧ p_theory(st)) {
   true ↦ TmBin(op, lhs, parse_term_infix(st, 1), line)
-  false ↦ match op == "|>" {
-    true ↦ parse_term_target(st, lhs)
-    false ↦ match p_match(st, "OP", "(") {
+  false ↦ match p_match(st, "OP", "(") {
+    false ↦ match op == "|>" {
+      true ↦ parse_term_target(st, lhs)
       false ↦ TmChu(op == "|+>", lhs, "", parse_term_target(st, TmVar("")), line)
-      true ↦ {
-        binder := tok_val(p_eat(st, "IDENT", ""))
-        p_eat(st, "OP", "=>")
-        body := parse_open(st)
-        p_eat(st, "OP", ")")
-        TmChu(op == "|+>", lhs, binder, body, line)
+    }
+    true ↦ {
+      binder := tok_val(p_eat(st, "IDENT", ""))
+      p_eat(st, "OP", "=>")
+      body := parse_open(st)
+      p_eat(st, "OP", ")")
+      # `x ▷ (v ↦ body)` binds `v` to `x` itself, in a stack slot.
+      match op == "|>" {
+        true ↦ TmLet(match binder == "_" { true ↦ "", false ↦ binder }, nil, lhs, body, line)
+        false ↦ TmChu(op == "|+>", lhs, binder, body, line)
       }
     }
   }
@@ -1432,19 +1465,23 @@ parse_term_power(st) := {
 }
 
 # A postfix chain applies the result of a term, `f(a)(b)`, instantiates
-# universe levels, `c.{u, v}`, and projects, `p.1`, `p.2` and `r.field`.
-# Outside a theory the chain stays on the line of the term it extends.
+# universe levels, `c.{u, v}`, projects, `p.1`, `p.2` and `r.field`, and flips
+# polarity, `e⊥`. Outside a theory the chain stays on the line of the term it
+# extends. The scanner emits the flip only for a `⊥` attached to that term.
 parse_term_postfix(st, base) := {
   t := p_cur(st)
   op := tok_val(t)
-  match tok_kind(t) == "OP" ∧ (op == "(" ∨ op == ".") ∧
+  match tok_kind(t) == "OP" ∧ (op == "(" ∨ op == "." ∨ op == "_|_") ∧
       (p_theory(st) ∨ tok_line(t) == tok_line(p_peek(st, −1))) {
     false ↦ base
     true ↦ {
       p_adv(st)
       parse_term_postfix(st, match op == "(" {
         true ↦ TmApp(base, parse_term_list(st, [], ")"), tok_line(t))
-        false ↦ parse_term_member(st, base, tok_line(t))
+        false ↦ match op == "." {
+          true ↦ parse_term_member(st, base, tok_line(t))
+          false ↦ TmDual(base, tok_line(t))
+        }
       })
     }
   }
@@ -1545,14 +1582,61 @@ parse_term_constant(st, word, line) := match word == "true" ∨ word == "false" 
   }
 }
 
-# The binding words of a theory. Every other word there is a name.
+# The binding words of a theory. Every other word there is a name, and a name
+# before `↦` is the binder of a map, `x ↦ body`.
+# LEGACY(v2-compat): `Pi`/`forall` and `lam`/`fun` spell `(x : A) -> B` and
+# `x ↦ body` for the locked v2 baselines.
 parse_term_binding(st, word, line) := match word == "let" {
   true ↦ parse_term_let(st, line)
   false ↦ match word == "Pi" ∨ word == "forall" ∨ word == "Sig" ∨ word == "exists" {
     true ↦ parse_term_quantifier(st, word, line)
     false ↦ match word == "lam" ∨ word == "fun" {
       true ↦ parse_term_lambda(st, line)
-      false ↦ parse_term_name(st, word, line)
+      false ↦ match tok_kind(p_peek(st, 1)) == "OP" ∧ tok_val(p_peek(st, 1)) == "=>" {
+        false ↦ parse_term_name(st, word, line)
+        true ↦ {
+          p_adv(st)
+          p_adv(st)
+          TmLam([[word, nil]], parse_subterm(st), line)
+        }
+      }
+    }
+  }
+}
+
+# `(x, y : A, z : B)` opens a typed binder group and `(x, y) ↦` an untyped one.
+p_binder_typed(st, i) := (tok_kind(p_peek(st, i)) == "IDENT" ∨ tok_kind(p_peek(st, i)) == "KW") ∧
+  tok_kind(p_peek(st, i + 1)) == "OP" ∧ match tok_val(p_peek(st, i + 1)) == "," {
+    true ↦ p_binder_typed(st, i + 2)
+    false ↦ tok_val(p_peek(st, i + 1)) == ":"
+  }
+
+p_binder_names(st, i) := (tok_kind(p_peek(st, i)) == "IDENT" ∨ tok_kind(p_peek(st, i)) == "KW") ∧
+  tok_kind(p_peek(st, i + 1)) == "OP" ∧ match tok_val(p_peek(st, i + 1)) == "," {
+    true ↦ p_binder_names(st, i + 2)
+    false ↦ tok_val(p_peek(st, i + 1)) == ")" ∧ tok_kind(p_peek(st, i + 2)) == "OP" ∧ tok_val(p_peek(st, i + 2)) == "=>"
+  }
+
+# `(x : A, y : B) -> C` is the dependent function type and `(x : A) ↦ b` the
+# map. Every name of a group receives the type of its group.
+parse_term_binder_group(st, line) := {
+  groups := parse_term_binders(st, "(", ")")
+  match p_match(st, "OP", "->") {
+    true ↦ TmPi(groups, parse_subterm(st), line)
+    false ↦ {
+      p_eat(st, "OP", "=>")
+      TmLam(group_params(groups, 0, 0, []), parse_subterm(st), line)
+    }
+  }
+}
+
+group_params(groups, i, j, binds) := match i == vec_len(groups) {
+  true ↦ binds
+  false ↦ match j == vec_len(vec_get(vec_get(groups, i), 0)) {
+    true ↦ group_params(groups, i + 1, 0, binds)
+    false ↦ {
+      vec_push(binds, [vec_get(vec_get(vec_get(groups, i), 0), j), vec_get(vec_get(groups, i), 1)])
+      group_params(groups, i, j + 1, binds)
     }
   }
 }
@@ -1741,7 +1825,7 @@ parse_term_groups(st, groups, closer) := match p_match(st, "OP", closer) {
 
 # `lam (x : A, y) => b`. A binder without a type is inferred.
 parse_term_lambda(st, line) := {
-  p_adv(st)
+  match p_is(st, "OP", "(") { true ↦ 0, false ↦ p_adv(st) }
   p_eat(st, "OP", "(")
   binds := parse_term_params(st, [])
   p_eat(st, "OP", "=>")
@@ -1765,7 +1849,17 @@ parse_term_params(st, binds) := match p_match(st, "OP", ")") {
 
 # `(e)` groups and `(a, b, c)` is a tuple. A block opens only a function body.
 parse_term_group(st, op, line) := match op == "(" {
-  true ↦ {
+  true ↦ match p_theory(st) ∧ (p_binder_typed(st, 1) ∨ p_binder_names(st, 1)) {
+    true ↦ match p_binder_typed(st, 1) {
+      true ↦ parse_term_binder_group(st, line)
+      false ↦ parse_term_lambda(st, line)
+    }
+    false ↦ parse_term_group_open(st)
+  }
+  false ↦ parse_term_group_other(st, op, line)
+}
+
+parse_term_group_open(st) := {
     p_adv(st)
     first := parse_open(st)
     match p_match(st, "OP", ",") {
@@ -1775,20 +1869,20 @@ parse_term_group(st, op, line) := match op == "(" {
         first
       }
     }
+}
+
+parse_term_group_other(st, op, line) := match op == "[" {
+  true ↦ {
+    p_adv(st)
+    TmArr(parse_term_list(st, [], "]"))
   }
-  false ↦ match op == "[" {
-    true ↦ {
-      p_adv(st)
-      TmArr(parse_term_list(st, [], "]"))
-    }
-    false ↦ match op == "|||" {
-      true ↦ parse_term_norm(st, line)
-      false ↦ match op == "@" {
-        true ↦ parse_term_at(st)
-        false ↦ match op == "{" ∧ p_exec(st) {
-          true ↦ parse_term_block(st)
-          false ↦ term_unexpected(st)
-        }
+  false ↦ match op == "|||" {
+    true ↦ parse_term_norm(st, line)
+    false ↦ match op == "@" {
+      true ↦ parse_term_at(st)
+      false ↦ match op == "{" ∧ p_exec(st) {
+        true ↦ parse_term_block(st)
+        false ↦ term_unexpected(st)
       }
     }
   }
@@ -1845,37 +1939,80 @@ parse_term_binder(st) := match p_is(st, "IDENT", "") ∧ tok_val(p_peek(st, 1)) 
 # A destructuring binding scopes over the rest of its block.
 parse_term_sequence(st, stmts) := match p_pattern(st) {
   true ↦ {
+    start := tok_line(p_cur(st))
     pattern := parse_pattern(st)
-    p_eat(st, "OP", ":=")
+    forward := p_match(st, "OP", ":=+")
+    match forward { true ↦ 0, false ↦ p_eat(st, "OP", ":=") }
     val := parse_subterm(st)
-    match p_is(st, "OP", "}") {
-      true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(p_cur(st)), "binding without a block result")
-      false ↦ p_end_stmt(st)
+    match forward ∨ p_is(st, "OP", "<=>") {
+      true ↦ vec_push(stmts, TermBind("", parse_chu_bind(st, pattern, forward, val, start)))
+      false ↦ {
+        match p_is(st, "OP", "}") {
+          true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(p_cur(st)), "binding without a block result")
+          false ↦ p_end_stmt(st)
+        }
+        rest := TmBlock(parse_term_sequence(st, []))
+        line := tok_line(p_cur(st))
+        vec_push(stmts, TermBind("", match vec_get(pattern, 0) == "" {
+          true ↦ TmLetTuple(vec_get(pattern, 1), val, rest, line)
+          false ↦ TmLetRec(vec_get(pattern, 0), vec_get(pattern, 1), val, rest, line)
+        }))
+      }
     }
-    rest := TmBlock(parse_term_sequence(st, []))
-    line := tok_line(p_cur(st))
-    vec_push(stmts, TermBind("", match vec_get(pattern, 0) == "" {
-      true ↦ TmLetTuple(vec_get(pattern, 1), val, rest, line)
-      false ↦ TmLetRec(vec_get(pattern, 0), vec_get(pattern, 1), val, rest, line)
-    }))
     stmts
   }
   false ↦ parse_term_named(st, stmts)
 }
 
 parse_term_named(st, stmts) := {
-  name := parse_term_binder(st)
-  vec_push(stmts, TermBind(name, parse_subterm(st)))
-  match p_match(st, "OP", "}") {
-    false ↦ {
-      p_end_stmt(st)
-      parse_term_sequence(st, stmts)
-    }
-    true ↦ match name ≠ "" {
-      true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(p_cur(st)), "binding without a block result")
-      false ↦ stmts
+  forward := p_is(st, "IDENT", "") ∧ tok_val(p_peek(st, 1)) == ":=+"
+  line := tok_line(p_cur(st))
+  name := match forward {
+    false ↦ parse_term_binder(st)
+    true ↦ {
+      word := tok_val(p_adv(st))
+      p_adv(st)
+      word
     }
   }
+  value := parse_subterm(st)
+  match forward ∨ (name ≠ "" ∧ p_is(st, "OP", "<=>")) {
+    true ↦ {
+      vec_push(stmts, TermBind("", parse_chu_bind(st, ["", [name]], forward, value, line)))
+      stmts
+    }
+    false ↦ {
+      vec_push(stmts, TermBind(name, value))
+      match p_match(st, "OP", "}") {
+        false ↦ {
+          p_end_stmt(st)
+          parse_term_sequence(st, stmts)
+        }
+        true ↦ match name ≠ "" {
+          true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(p_cur(st)), "binding without a block result")
+          false ↦ stmts
+        }
+      }
+    }
+  }
+}
+
+# `pat :=⁺ step` binds `pat` under `Pos` for the rest of its block, and
+# `pat := acquire ⇄ release` also runs `release` once that rest has finished.
+# The cursor is after `step`, or at the `⇄` that follows `acquire`.
+parse_chu_bind(st, pattern, forward, acquire, line) := {
+  release := match forward {
+    true ↦ nil
+    false ↦ {
+      p_adv(st)
+      parse_subterm(st)
+    }
+  }
+  match p_is(st, "OP", "}") {
+    true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(p_cur(st)), "Chu binding without a block result")
+    false ↦ p_end_stmt(st)
+  }
+  TmChuBind(pattern, acquire, release, TmBlock(parse_term_sequence(st, [])), line)
 }
 
 # --- Executable elaboration (`Term → Expr`) ---
@@ -1907,6 +2044,8 @@ elab_expr(term, st) := match term {
   TmCall(name, args, _) ↦ elab_call(st, name, args, [])
   TmPipe(lhs, name, args) ↦ elab_call(st, name, args, [elab_expr(lhs, st)])
   TmChu(positive, lhs, binder, body, line) ↦ elab_chu(st, positive, elab_expr(lhs, st), binder, body, line)
+  TmChuBind(pattern, acquire, release, body, line) ↦ elab_chu_bind(st, pattern, elab_expr(acquire, st), release, body, line)
+  TmDual(sub, line) ↦ elab_dual(st, elab_expr(sub, st), line)
   TmArr(elems) ↦ {
     map_set(vec_get(st, 6), "vec_new", true)
     ExArr(elab_terms(st, elems, 0, []))
@@ -2281,14 +2420,73 @@ elab_chu(st, positive, scrut, explicit, body, line) := {
       _ ↦ ExNil
     }
   }
+  chu_stage(st, positive, scrut, binder, pass, value, line)
+}
+
+chu_stage(st, positive, scrut, binder, pass, value, line) := {
   other := match positive { true ↦ "Neg", false ↦ "Pos" }
   active := MatchArm(match positive { true ↦ "Pos", false ↦ "Neg" }, [binder], [StTail(value)])
   skipped := MatchArm(other, [pass], [StTail(ExCall(other, [ExVar(pass)]))])
   arms := match positive { true ↦ [active, skipped], false ↦ [skipped, active] }
+  ExCases(scrut, record_match(st, line, arms, chu_patterns(), true, scrut))
+}
+
+chu_patterns() := {
   patterns := map_new()
   map_set(patterns, "Pos", 1)
   map_set(patterns, "Neg", 1)
-  ExCases(scrut, record_match(st, line, arms, patterns, true, scrut))
+  patterns
+}
+
+# `pat :=⁺ step` is `step ▷⁺ (pat ↦ rest)`. With a release it is the bracket
+# below. Either way the rest of the block is an arm of one `match`, so no
+# closure is allocated. `release` is elaborated before the rest, in source order.
+elab_chu_bind(st, pattern, scrut, release, body, line) := {
+  whole := chu_fresh(st)
+  pass := chu_fresh(st)
+  names := vec_get(pattern, 1)
+  plain := vec_get(pattern, 0) == "" ∧ vec_len(names) == 1
+  binder := match plain {
+    true ↦ match vec_get(names, 0) == "_" { true ↦ whole, false ↦ vec_get(names, 0) }
+    false ↦ whole
+  }
+  binds := match plain { true ↦ [], false ↦ pattern_binds(st, pattern, whole, line) }
+  scope := match plain { true ↦ [binder], false ↦ pattern_names(binds, 0, []) }
+  value := match is_nil(release) {
+    true ↦ elab_scoped(st, scope, body, 0)
+    false ↦ elab_chu_bracket(st, scope, release, body, line)
+  }
+  chu_stage(st, true, scrut, binder, pass, pattern_chain(binds, vec_len(binds) − 1, value), line)
+}
+
+# The bracket of `pat := acquire ⇄ release`, entered once `acquire` gave `Pos`:
+#   out := rest; clean := release
+#   match out { Pos(v) ↦ match clean { Pos(_) ↦ Pos(v), Neg(e) ↦ Neg(e) }, Neg(f) ↦ Neg(f) }
+# `release` always runs after the rest. A fault of the rest outranks its own.
+elab_chu_bracket(st, scope, release, body, line) := {
+  out := chu_fresh(st)
+  clean := chu_fresh(st)
+  kept := chu_fresh(st)
+  done := chu_fresh(st)
+  late := chu_fresh(st)
+  fault := chu_fresh(st)
+  cleanup := elab_scoped(st, scope, release, 0)
+  result := elab_scoped(st, scope, body, 0)
+  closed := ExCases(ExVar(clean), record_match(st, line, [
+    MatchArm("Pos", [done], [StTail(ExCall("Pos", [ExVar(kept)]))]),
+    MatchArm("Neg", [late], [StTail(ExCall("Neg", [ExVar(late)]))])], chu_patterns(), true, ExVar(clean)))
+  ExBind(out, result, ExBind(clean, cleanup, ExCases(ExVar(out), record_match(st, line, [
+    MatchArm("Pos", [kept], [StTail(closed)]),
+    MatchArm("Neg", [fault], [StTail(ExCall("Neg", [ExVar(fault)]))])], chu_patterns(), true, ExVar(out)))))
+}
+
+# `e⊥` swaps the polarity tag: `match e { Pos(v) ↦ Neg(v), Neg(r) ↦ Pos(r) }`.
+elab_dual(st, scrut, line) := {
+  witness := chu_fresh(st)
+  refuter := chu_fresh(st)
+  ExCases(scrut, record_match(st, line, [
+    MatchArm("Pos", [witness], [StTail(ExCall("Neg", [ExVar(witness)]))]),
+    MatchArm("Neg", [refuter], [StTail(ExCall("Pos", [ExVar(refuter)]))])], chu_patterns(), true, scrut))
 }
 
 # --- Continuous elaboration (`Term → MExpr`) ---
@@ -2343,6 +2541,7 @@ elab_mexpr(term, st) := match term {
   TmProj(_, field, line) ↦ elab_mexpr_failure(st, line, "the projection ." + field)
   TmTuple(_) ↦ elab_mexpr_failure(st, tok_line(p_peek(st, −1)), "a tuple")
   TmAt(name, _) ↦ elab_mexpr_failure(st, tok_line(p_peek(st, −1)), "the reference @" + name)
+  TmDual(_, line) ↦ elab_mexpr_failure(st, line, "the polarity flip ⊥")
   _ ↦ elab_mexpr_failure(st, tok_line(p_peek(st, −1)), "an executable form (literal, array, block, branch or pipeline)")
 }
 
@@ -2402,11 +2601,21 @@ elab_tterm(term, st) := match term {
   TmVar(name) ↦ tterm_name(st, name)
   TmBin(op, lhs, rhs, line) ↦ match op == ">>" {
     true ↦ TLamC("$x", tterm_chain(st, term, TVar("$x")))
-    false ↦ {
-      left := elab_tterm(lhs, st)
-      tterm_connective(st, op, left, elab_tterm(rhs, st), line)
+    false ↦ match op == "+" ∧ ¬tterm_numeral(lhs) ∧ ¬tterm_numeral(rhs) {
+      # `A + B` is the binary sum of two types. A numeral is not a type, so
+      # `n + 1` stays the arithmetic that a theory forbids.
+      true ↦ {
+        left := elab_tterm(lhs, st)
+        TSum(left, elab_tterm(rhs, st))
+      }
+      false ↦ {
+        left := elab_tterm(lhs, st)
+        tterm_connective(st, op, left, elab_tterm(rhs, st), line)
+      }
     }
   }
+  # `X⊥` is the Chu dual of the foundation, `NDual(X)`, at the floor of `X`.
+  TmDual(sub, _) ↦ TApp(TVar("NDual"), elab_tterm(sub, st))
   TmUn(op, sub, line) ↦ match op == "-" {
     true ↦ elab_tterm_failure(st, line, "arithmetic negation; ¬A is A → Empty")
     false ↦ TPi("_", elab_tterm(sub, st), TEmpty)
@@ -2461,9 +2670,15 @@ elab_tterm(term, st) := match term {
   }
   TmSelect(_, _, _, line) ↦ elab_tterm_failure(st, line, "if/then/else; eliminate a Bool with match b { true ↦ …, false ↦ … }")
   TmChu(_, _, _, _, line) ↦ elab_tterm_failure(st, line, "a polarized Chu stage (▷⁺ or ▷⁻); it belongs to a function body")
+  TmChuBind(_, _, _, _, line) ↦ elab_tterm_failure(st, line, "a Chu binding (:=⁺ or ⇄); it belongs to a function body")
   TmPow(_, _, line) ↦ elab_tterm_failure(st, line, "exponentiation (^); state it in a space")
   TmNormSq(_, line) ↦ elab_tterm_failure(st, line, "the squared norm ‖·‖; state it in a space")
   _ ↦ elab_tterm_failure(st, tterm_line(st), "an executable form (float, string, array, block or pipeline call)")
+}
+
+tterm_numeral(term) := match term {
+  TmInt(_, _) ↦ true
+  _ ↦ false
 }
 
 tterm_name(st, name) := match theory_word(st, name) {

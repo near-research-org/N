@@ -68,7 +68,10 @@ for compiler in nc/bin/nc nc/bin/nc-arm64; do
   for name in match_nat match_nat_is_cases match_pred match_sum_is_cases match_bool \
       match_bool_is_cases tuple_path curried_call compose_pipe right_nested \
       floor_zero floor_one floor_partial floor_generic floor_theorem floor_record floor_lift \
-      floor_chu_lift floor_legacy floor_cumulative floor_explicit floor_shorthand; do
+      floor_chu_lift floor_legacy floor_cumulative floor_explicit floor_shorthand \
+      map_is_lam arrow_is_pi map_tuple arrow_groups map_typed map_typed_groups arrow_shared \
+      arrow_dependent map_wildcard map_pipe plus_is_sum plus_swap plus_left \
+      dual_is_ndual dual_top dual_floor dual_twice bottom_is_empty; do
     match_output "\\[PROVED +\\| CertMLTT *\\] $name :"
   done
   # The floor of `ident` is inferred per call: `Nat` at U(0), `NAlg(0)` at U(1).
@@ -100,6 +103,24 @@ first(p) @ U₀ := { (a, _) := p
     'Theory term at line 1 forbids if/then/else'
   reject theory-arithmetic 'theory T (stage 8) { let f : Nat -> Nat = lam(n) => n + 1; }' \
     'Theory term at line 1 forbids the arithmetic operator \+'
+  # `A + B` is the sum of two types. A numeral or a value is not a type.
+  reject theory-sum-numeral 'theory T (stage 8) { let f : U0 = Nat + 1; }' \
+    'Theory term at line 1 forbids the arithmetic operator \+'
+  reject theory-sum-value 'theory T (stage 8) { let n : Nat = 2; let f : U0 = n + n; }' \
+    'MLTT-DEF *\] f : Expected a type'
+  reject theory-binder-group 'theory T (stage 8) { let f : Nat -> Nat = (n : Nat) zero; }' \
+    "expected OP =>, got IDENT 'zero'"
+  # The polarized forms of a function body: the flip `e⊥` and the inline stage.
+  accept expr-polarized 'flip(x) @ U₀ := x⊥
+twice(x) @ U₀ := (x⊥)⊥
+step(x) @ U₀ := x ▷ (v ↦ v + 1) ▷ (_ ↦ 0)
+bind(x) @ U₀ := {
+  v :=⁺ x
+  w := Pos(v) ⇄ Pos(w)
+  Pos(w)
+}'
+  reject expr-map 'f(x) := x ↦ x' "expected OP ;, got OP '=>'"
+  reject expr-bottom 'f(x) := x ⊥' 'expected OP ;, got IDENT'
   reject theory-array 'theory T (stage 8) { let f : Nat = [zero]; }' 'Theory term at line 1 forbids an executable form'
   reject theory-chu 'theory T (stage 8) { let f : Nat = zero |+> g; }' 'Theory term at line 1 forbids a polarized Chu stage'
   reject theory-block 'theory T (stage 8) { let f : Nat = { zero }; }' "Unexpected theory term token '\\{' at line 1"

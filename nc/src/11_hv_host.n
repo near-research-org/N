@@ -14,8 +14,7 @@ enum HvOutcome { HvGuestExit(code), HvHostFault(message), HvUsage }
 enum HvStep { HvContinue(cursor), HvHalt(outcome) }
 enum HvPtr { HvMapped(address), HvUnmapped }
 enum HvReply { HvWord(value), HvBadFd, HvNoMemory, HvBadAddress, HvNoSys, HvSysError(errno) }
-# A guest's host backing, alone and with its vCPU. `.text`, `.size` and `.ram` read either product.
-record GuestBacking { text, size, ram }
+# A running guest: its vCPU, exit record and register scratch, and its host backing.
 record Vm { cpu, event, slot, text, size, ram }
 
 hv_framework(status, operation) @ [Ram, Sys] := match status {
@@ -24,9 +23,6 @@ hv_framework(status, operation) @ [Ram, Sys] := match status {
 hv_os_result(value, message) := match value < 0 {
   true ↦ Neg(HvHostFault(message)), false ↦ Pos(value)
 }
-# Both arguments are evaluated. Keep a body fault even when teardown fails.
-hv_finish(outcome, cleanup) := outcome ▷⁺ (value ↦ cleanup ▷⁺ (_ ↦ Pos(value)))
-
 hv_map_host(size, message) @ [Sys] := __svc(197, 0, size, 3, 4098, −1, 0) ▷ hv_os_result(message)
 hv_unmap(addr, size) @ [Sys] := __svc(73, addr, size, 0, 0, 0, 0) ▷ hv_os_result("munmap failed")
 hv_close(fd) @ [Sys] := __svc(6, fd, 0, 0, 0, 0, 0) ▷ hv_os_result("close failed")
@@ -127,27 +123,6 @@ hv_boot(cpu, settings, i) @ [Ram, Sys, Out] := match i == vec_len(settings) {
   false ↦ hv_install(cpu, vec_get(settings, i)) ▷⁺ (_ ↦ hv_boot(cpu, settings, i + 1))
 }
 
-hv_cpu_status(vm) @ [Ram, Sys, Out] := {
-  # MMU and caches off, FP enabled, DAIF masked in EL1h.
-  settings := [HvSysReg(49280, 818939904, "SCTLR_EL1"), HvSysReg(49282, 3145728, "CPACR_EL1"),
-    HvSysReg(57864, hv_stack_top(), "SP_EL1"), HvReg(34, 965, "CPSR"),
-    HvReg(31, hv_image_ipa(), "PC"), HvReg(0, hv_ram_ipa(), "X0")]
-  outcome := hv_boot(vm.cpu, settings, 0) ▷⁺ (_ ↦ hv_run(vm, hv_heap_start()))
-  hv_finish(outcome, __hv_vcpu_destroy(vm.cpu) ▷ hv_framework("hv_vcpu_destroy"))
-}
-hv_create_cpu(slots, mem) @ [Ram, Sys, Out] := __hv_vcpu_create(slots, slots + 8, 0) ▷ hv_framework("hv_vcpu_create")
-  ▷⁺ (_ ↦ hv_cpu_status(Vm { cpu = __ld64(slots), event = __ld64(slots + 8), slot = __alloc(24),
-                              text = mem.text, size = mem.size, ram = mem.ram }))
-
-hv_map_vm(mem) @ [Ram, Sys, Out] := __hv_vm_map(mem.text, hv_image_ipa(), mem.size, 5) ▷ hv_framework("hv_vm_map(text)")
-  ▷⁺ (_ ↦ __hv_vm_map(mem.ram, hv_ram_ipa(), hv_ram_size(), 3) ▷ hv_framework("hv_vm_map(RAM)"))
-  ▷⁺ (_ ↦ hv_create_cpu(__alloc(16), mem))
-hv_with_vm(mem) @ [Ram, Sys, Out] := __hv_vm_create(0) ▷ hv_framework("hv_vm_create")
-  ▷⁺ (_ ↦ {
-    outcome := hv_map_vm(mem)
-    hv_finish(outcome, __hv_vm_destroy() ▷ hv_framework("hv_vm_destroy"))
-  })
-
 # After a nonzero read, an interruption advances the image by zero bytes.
 hv_eintr(count) := match count { −4 ↦ 0, _ ↦ count }
 hv_read_image(fd, text, size, limit, path) @ [Sys] := {
@@ -159,24 +134,37 @@ hv_read_image(fd, text, size, limit, path) @ [Sys] := {
                             false ↦ hv_read_image(fd, text, size + advance, limit, path) }
   }
 }
-hv_start(text, size) @ [Ram, Sys, Out] := hv_map_host(hv_ram_size(), "cannot allocate guest RAM backing")
-  ▷⁺ (ram ↦ {
-    outcome := hv_with_vm(GuestBacking { text, size, ram })
-    hv_finish(outcome, hv_unmap(ram, hv_ram_size()))
-  })
-hv_start_image(size, text) @ [Ram, Sys, Out] := match size ≥ 4 ∧ size ≤ hv_image_limit() ∧ size % 4 == 0 {
-  true ↦ hv_start(text, hv_page_up(size))
+# MMU and caches off, FP enabled, DAIF masked in EL1h.
+hv_settings() @ [Ram, Sys] := [HvSysReg(49280, 818939904, "SCTLR_EL1"), HvSysReg(49282, 3145728, "CPACR_EL1"),
+  HvSysReg(57864, hv_stack_top(), "SP_EL1"), HvReg(34, 965, "CPSR"),
+  HvReg(31, hv_image_ipa(), "PC"), HvReg(0, hv_ram_ipa(), "X0")]
+hv_image_size(size) := match size ≥ 4 ∧ size ≤ hv_image_limit() ∧ size % 4 == 0 {
+  true ↦ Pos(hv_page_up(size))
   false ↦ Neg(HvHostFault("expected a word-aligned raw ARM64 image of 4 bytes to 8 MiB"))
 }
-hv_load(fd, path, capacity) @ [Ram, Sys, Out] := hv_map_host(capacity, "cannot allocate guest image backing")
-  ▷⁻ (fault ↦ hv_finish(Neg(fault), hv_close(fd)))
-  ▷⁺ (text ↦ {
-    image := hv_read_image(fd, text, 0, hv_image_limit() + 1, path)
-    outcome := hv_finish(image, hv_close(fd)) ▷⁺ hv_start_image(text)
-    hv_finish(outcome, hv_unmap(text, capacity))
-  })
-hv_run_image(path) @ [Ram, Sys, Out] := __svc(5, __raw(path) + 16, 0, 0, 0, 0, 0) ▷ hv_os_result("cannot open " + path)
-  ▷⁺ (fd ↦ hv_load(fd, path, hv_image_limit() + hv_page()))
+hv_open(path) @ [Ram, Sys] := __svc(5, __raw(path) + 16, 0, 0, 0, 0, 0) ▷ hv_os_result("cannot open " + path)
+# The descriptor is closed as soon as the image is in memory.
+hv_load_image(path, text) @ [Ram, Sys] := {
+  fd := hv_open(path) ⇄ hv_close(fd)
+  hv_read_image(fd, text, 0, hv_image_limit() + 1, path)
+}
+# Each `⇄` acquires on the way down and releases on the way back, last acquired
+# first. A fault skips what follows it. A body fault outranks a teardown fault.
+hv_run_image(path) @ [Ram, Sys, Out] := {
+  capacity := hv_image_limit() + hv_page()
+  text := hv_map_host(capacity, "cannot allocate guest image backing") ⇄ hv_unmap(text, capacity)
+  size :=⁺ hv_load_image(path, text) ▷⁺ hv_image_size
+  ram := hv_map_host(hv_ram_size(), "cannot allocate guest RAM backing") ⇄ hv_unmap(ram, hv_ram_size())
+  _ := __hv_vm_create(0) ▷ hv_framework("hv_vm_create") ⇄ __hv_vm_destroy() ▷ hv_framework("hv_vm_destroy")
+  _ :=⁺ __hv_vm_map(text, hv_image_ipa(), size, 5) ▷ hv_framework("hv_vm_map(text)")
+  _ :=⁺ __hv_vm_map(ram, hv_ram_ipa(), hv_ram_size(), 3) ▷ hv_framework("hv_vm_map(RAM)")
+  slots := __alloc(16)
+  _ := __hv_vcpu_create(slots, slots + 8, 0) ▷ hv_framework("hv_vcpu_create")
+    ⇄ __hv_vcpu_destroy(__ld64(slots)) ▷ hv_framework("hv_vcpu_destroy")
+  vm := Vm { cpu = __ld64(slots), event = __ld64(slots + 8), slot = __alloc(24), text, size, ram }
+  _ :=⁺ hv_boot(vm.cpu, hv_settings(), 0)
+  hv_run(vm, hv_heap_start())
+}
 
 hv_usage() @ [Ram, Sys, Out] := {
   eprint("usage: nc-hv <guest.bin>")

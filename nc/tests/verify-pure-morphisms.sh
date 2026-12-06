@@ -989,6 +989,224 @@ otool -tvV "$work/nc-hv" | awk -v names="$host_functions" '
 '
 echo 'nc-hv with record Vm: hv_write_regs, hv_run, hv_boot and hv_read_image loop with zero recursive bl.'
 
+# The host lifecycle is one flat `⇄` pipeline. The eight nested helpers are gone.
+! grep -Eq '^hv_(finish|load|start_image|start|with_vm|map_vm|create_cpu|cpu_status)\(' nc/src/11_hv_host.n
+[[ $(grep -c '⇄' nc/src/11_hv_host.n) -ge 5 && $(grep -c ':=⁺' nc/src/11_hv_host.n) -ge 4 ]]
+status=0
+"$work/nc-hv" "$work/no-such-image.bin" > "$work/log" 2>&1 || status=$?
+[[ $status == 70 ]]
+grep -Fx "nc-hv: cannot open $work/no-such-image.bin" "$work/log"
+echo 'nc-hv lifecycle: one flat ⇄ / :=⁺ pipeline, teardown in reverse order.'
+
+# Bidirectional Chu bindings. `pat := acquire ⇄ release` brackets the rest of
+# its block and `pat :=⁺ step` runs it under `Pos`. Both lower to `match`, so
+# they allocate no closure and `:=⁺` keeps the tail position of the block.
+cat > "$work/chu_bind.n" <<'N'
+say(text) @ [Ram, Sys, Out] := print(text)
+acquire(name, ok) @ [Ram, Sys, Out] := {
+  say("a" + name)
+  match ok { true ↦ Pos(name), false ↦ Neg("a" + name + "!") }
+}
+release(name, ok) @ [Ram, Sys, Out] := {
+  say("r" + name)
+  match ok { true ↦ Pos(0), false ↦ Neg("r" + name + "!") }
+}
+work(ok) @ [Ram, Sys, Out] := {
+  say("body")
+  match ok { true ↦ Pos("done"), false ↦ Neg("b!") }
+}
+# Statement path: the bindings open the body of the morphism.
+bracket(ok2, okbody, okr1, okr2) @ [Ram, Sys, Out] := {
+  say("--")
+  a := acquire("1", true) ⇄ release(a, okr1)
+  b := acquire("2", ok2) <=> release(b, okr2)
+  work(okbody)
+}
+# Term path: the bindings sit in a block expression, after a plain binding.
+inner(ok) @ [Ram, Sys, Out] := match ok {
+  _ ↦ {
+    tag := "3"
+    c := acquire(tag, ok) ⇄ release(c, true)
+    _ := Pos(0) ⇄ release("4", true)
+    Pos(c + tag)
+  }
+}
+show(r) @ [Ram, Sys, Out] := match r { Pos(v) ↦ say("Pos " + v), Neg(e) ↦ say("Neg " + e) }
+
+bomb(x) @ [Sys] := {
+  exit_code(99)
+  Pos(x)
+}
+half(n) := match n % 2 { 0 ↦ Pos(n ÷ 2), _ ↦ Neg(n) }
+quarter(n) @ [Sys] := {
+  h :=⁺ half(n)
+  _ :=+ Pos(0)
+  q :=⁺ half(h)
+  Pos(q)
+}
+guarded(n) @ [Sys] := {
+  h :=⁺ half(n)
+  _ :=⁺ bomb(h)
+  Pos(h)
+}
+# 1,000,001 steps: the rest of the block after `:=⁺` keeps tail position.
+count(n, acc) := match n {
+  0 ↦ Pos(acc)
+  _ ↦ {
+    next :=⁺ Pos(n − 1)
+    count(next, acc + n)
+  }
+}
+flip(x) @ U₀ := x⊥
+sign(r) @ U₀ := match r { Pos(v) ↦ v, Neg(e) ↦ −e }
+inline(x) @ U₀ := x ▷ (v ↦ v · v) ▷ (w ↦ w + 1) |> (_ ↦ x + 100)
+num(n) @ [Ram, Sys, Out] := say(int_to_str(n))
+
+main() @ [Ram, Sys, In, Out] := {
+  _args := cli_args()
+  bracket(true, true, true, true) ▷ show
+  bracket(false, true, true, true) ▷ show
+  bracket(true, false, false, false) ▷ show
+  bracket(true, true, true, false) ▷ show
+  bracket(true, true, false, true) ▷ show
+  bracket(true, true, false, false) ▷ show
+  inner(true) ▷ show
+  inner(false) ▷ show
+  num(sign(quarter(12)))
+  num(sign(quarter(6)))
+  num(sign(quarter(5)))
+  num(sign(guarded(7)))
+  num(sign(count(1000001, 0)))
+  num(sign(Pos(7)⊥))
+  num(sign(Neg(9)⊥))
+  num(sign((Pos(7)⊥)⊥))
+  num(sign(flip(flip(Neg(4)))))
+  num(7 ▷ (v ↦ v · v))
+  num(inline(3))
+}
+N
+{
+  # Forward a1 a2 body, unwind r2 r1.
+  printf '%s\n' -- a1 a2 body r2 r1 'Pos done'
+  # Step 2 fails: the body and r2 never run, r1 still does.
+  printf '%s\n' -- a1 a2 r1 'Neg a2!'
+  # The body and both releases fail: the body fault is kept.
+  printf '%s\n' -- a1 a2 body r2 r1 'Neg b!'
+  # The body succeeds and a release fails: that fault surfaces, innermost first.
+  printf '%s\n' -- a1 a2 body r2 r1 'Neg r2!'
+  printf '%s\n' -- a1 a2 body r2 r1 'Neg r1!'
+  printf '%s\n' -- a1 a2 body r2 r1 'Neg r2!'
+  printf '%s\n' a3 r4 r3 'Pos 33' a3 'Neg a3!'
+  printf '%s\n' 3 -3 -5 -7 500001500001 -7 9 7 -4 49 103
+} > "$work/chu-bind-expected"
+"$compiler" compile-arm64 --graded-io "$work/chu_bind.n" -o "$work/chu-bind-native"
+"$work/chu-bind-native" > "$work/chu-bind-native-out"
+cmp "$work/chu-bind-expected" "$work/chu-bind-native-out"
+"$compiler" compile --graded-io "$work/chu_bind.n" --rt "$PWD/nc/runtime/n_rt.h" -o "$work/chu-bind.c"
+python3 nc/stage0_boot.py --graded-io "$work/chu_bind.n" -o "$work/chu-bind-stage0.c"
+cmp "$work/chu-bind.c" "$work/chu-bind-stage0.c"
+# `count` is the one self-recursive morphism: its call after `:=⁺` is a jump.
+[[ $(grep -c 'goto _recur;' "$work/chu-bind.c") == 1 ]]
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L "$work/chu-bind.c" -o "$work/chu-bind-c"
+"$work/chu-bind-c" > "$work/chu-bind-c-out"
+cmp "$work/chu-bind-expected" "$work/chu-bind-c-out"
+"$compiler" compile-hv --graded-io "$work/chu_bind.n" -o "$work/chu-bind.bin"
+"$work/nc-hv" "$work/chu-bind.bin" > "$work/chu-bind-guest-out"
+cmp "$work/chu-bind-expected" "$work/chu-bind-guest-out"
+echo 'Chu bindings (⇄ LIFO unwind, :=⁺ short-circuit, fault priority), inline ▷ (x ↦ b) and e⊥ agree (C, stage0 C, ARM64, EL1) with 1,000,001-step TCO.'
+
+cat > "$work/chu_products.n" <<'N'
+record Handle { fd, size }
+say(text) @ [Ram, Sys, Out] := print(text)
+close(tag, ok) @ [Ram, Sys, Out] := {
+  say("close " + int_to_str(tag))
+  match ok { true ↦ Pos(0), false ↦ Neg(tag) }
+}
+pair(a, b) := Pos((a, b))
+handle(a, b) := match a < 0 { true ↦ Neg(b), false ↦ Pos(Handle { fd = a, size = b }) }
+# Tuple and record patterns bind under both forms. `release` reads the pattern.
+products(k) @ [Ram, Sys, Out] := {
+  (a, b) := pair(k, 2) ⇄ close(a + b, true)
+  Handle { fd, size = n } :=⁺ handle(a, b)
+  (x, _, z) :=+ Pos((fd, 0, n))
+  Handle { size, fd = g } := handle(x − 5, z + 40) <=> close(size + g, true)
+  Pos(x · 1000 + z · 100 + size + g)
+}
+term_products(k) @ [Ram, Sys, Out] := match k {
+  0 ↦ Neg(0)
+  _ ↦ {
+    Handle { fd } := handle(k, 0) ⇄ close(fd, false)
+    (lo, hi) :=⁺ pair(fd, fd + 1)
+    Pos(lo + hi)
+  }
+}
+sign(r) @ U₀ := match r { Pos(v) ↦ v, Neg(e) ↦ −e }
+main() @ [Ram, Sys, In, Out] := {
+  _args := cli_args()
+  say(int_to_str(sign(products(7))))
+  say(int_to_str(sign(products(3))))
+  say(int_to_str(sign(term_products(4))))
+}
+N
+printf '%s\n' 'close 44' 'close 9' 7244 'close 5' -42 'close 4' -4 > "$work/chu-products-expected"
+"$compiler" compile-arm64 --graded-io "$work/chu_products.n" -o "$work/chu-products-native"
+"$work/chu-products-native" > "$work/chu-products-native-out"
+cmp "$work/chu-products-expected" "$work/chu-products-native-out"
+"$compiler" compile --graded-io "$work/chu_products.n" --rt "$PWD/nc/runtime/n_rt.h" -o "$work/chu-products.c"
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L "$work/chu-products.c" -o "$work/chu-products-c"
+"$work/chu-products-c" > "$work/chu-products-c-out"
+cmp "$work/chu-products-expected" "$work/chu-products-c-out"
+"$compiler" compile-hv --graded-io "$work/chu_products.n" -o "$work/chu-products.bin"
+"$work/nc-hv" "$work/chu-products.bin" > "$work/chu-products-guest-out"
+cmp "$work/chu-products-expected" "$work/chu-products-guest-out"
+echo 'Tuple and record patterns destructure under :=⁺ and ⇄ (C, ARM64, EL1).'
+
+# An effect on either side of `⇄`, or in a `:=⁺` step, is a call of the
+# enclosing morphism and must be in its grade.
+loud='loud(v) @ [Ram, Sys, Out] := {
+  print("x")
+  Pos(v)
+}'
+printf '%s\n' "$loud" 'entry(x) @ [Ram] := {' '  v := Pos(x) ⇄ loud(v)' '  Pos(v)' '}' > "$work/chu-release-effect.n"
+printf '%s\n' "$loud" 'entry(x) @ [Ram] := {' '  v := loud(x) <=> Pos(v)' '  Pos(v)' '}' > "$work/chu-acquire-effect.n"
+printf '%s\n' "$loud" 'entry(x) := match x {' '  _ ↦ {' '    v :=⁺ loud(x)' '    Pos(v)' '  }' '}' > "$work/chu-forward-effect.n"
+for spec in \
+  'chu-release-effect|Effect violation in entry: loud requires Sys, Out outside @ [Ram]' \
+  'chu-acquire-effect|Effect violation in entry: loud requires Sys, Out outside @ [Ram]' \
+  'chu-forward-effect|Effect violation in entry: loud requires Ram, Sys, Out outside @ U₀'; do
+  IFS='|' read -r file expected <<< "$spec"
+  for command in compile-arm64 compile-hv compile check; do
+    reject_effect "$command" "$file" "$expected" --graded-io
+  done
+  status=0
+  python3 nc/stage0_boot.py --graded-io "$work/$file.n" -o "$work/output" > "$work/log" 2>&1 || status=$?
+  [[ $status != 0 && ! -e $work/output ]]
+  grep -F '[FAIL | FTN-EFFECT]' "$work/log" | grep -F "$expected"
+done
+echo 'Graded IO: an effect in acquire, in release or in a :=⁺ step is charged to the enclosing morphism.'
+
+# A Chu binding scopes over the rest of its block, so it cannot end one, and
+# `⇄` needs the binding it releases.
+printf '%s\n' 'f(x) := {' '  v := Pos(x) ⇄ Pos(v)' '}' > "$work/chu-bracket-last.n"
+printf '%s\n' 'f(x) := match x {' '  _ ↦ {' '    v :=⁺ Pos(x)' '  }' '}' > "$work/chu-forward-last.n"
+printf '%s\n' 'f(x) := {' '  Pos(x) ⇄ Pos(x)' '  Pos(x)' '}' > "$work/chu-unbound.n"
+for command in compile-arm64 compile-hv compile check; do
+  reject "$command" chu-bracket-last 'Chu binding without a block result' --graded-io 3
+  reject "$command" chu-forward-last 'Chu binding without a block result' --graded-io 4
+  status=0
+  args=("$command" --graded-io "$work/chu-unbound.n")
+  if [[ $command != check ]]; then args+=(-o "$work/output"); fi
+  "$compiler" "${args[@]}" > "$work/log" 2>&1 || status=$?
+  [[ $status == 1 && ! -e $work/output ]]
+  grep -F "got OP '<=>'" "$work/log"
+done
+for file in chu-bracket-last chu-forward-last chu-unbound; do
+  status=0
+  python3 nc/stage0_boot.py --graded-io "$work/$file.n" -o "$work/output" > "$work/log" 2>&1 || status=$?
+  [[ $status != 0 && ! -e $work/output ]]
+done
+echo 'A trailing ⇄ or :=⁺ binding and an unbound ⇄ are rejected at compile time (ARM64, EL1, C, stage0).'
+
 # A custom runtime is checked under --graded-io in full: its unannotated
 # morphisms are pure U₀ too, so one that reaches a supervisor call is rejected.
 cp "$work/pure-svc.n" "$custom_runtime"
