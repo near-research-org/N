@@ -1,0 +1,532 @@
+# RH ladder in the local-order and common-Euler-data representations.
+# ToN/LFactorization.lean takes identities between independently supplied
+# analytic functions as arguments. The two field product identities remain
+# visible below. This module proves how to use them and constructs the
+# trivial Euler inputs; it does not construct analytic continuation, the
+# cyclotomic field identity, or the Artin regular-representation identity.
+# Foote--Murty's splitting-field order bound gives another ERH -> ArtinRH
+# route without Artin holomorphy. The counterexample violates that bound.
+# Reference: https://doi.org/10.1017/S0305004100001316
+#
+# Orders below are signed Laurent orders at a point of the open strip. A positive order means a zero, a
+# negative order a pole. The point type of the general transfer is arbitrary.
+use "nc/nt/FTN_v2_4Pillar.n"
+
+space RH_Spectral_Geometry (stage 9) {
+  reflect norm_law from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var q : HQ
+  var a : HQ
+  var b : HQ
+  let t = re(q)
+  claim euler_norm_product : norm_sq(a*b) == norm_sq(a)*norm_sq(b)
+  claim local_euler_quadratic : norm_sq(1 - t*a) == 1 - 2*t*re(a) + t^2*norm_sq(a)
+  claim critical_mirror : 2*re(1-q)-1 == -(2*re(q)-1)
+  # The normalized local trace 2 Re(a) satisfies the degree-two
+  # Ramanujan bound at norm one. No global coefficient bound follows here.
+  claim ramanujan_trace_margin : 4*norm_sq(a) - (2*re(a))^2 >= 0
+  claim selberg_local_norm_positive_semidefinite : norm_sq(1-t*a) >= 0
+  let center = quat(3/4,0,0,0)
+  let shifted = center-center
+  claim three_quarters_inside_strip : re(center)*(1-re(center)) == 3/16
+  claim shifted_product_norm : norm_sq((q-center)*a) == norm_sq(q-center)*norm_sq(a)
+  claim finite_product_at_center : norm_sq(1-shifted*a) == 1
+  claim shifted_has_zero : norm_sq(shifted) == 0
+  probe_saddle three_quarters_misses_line : -(2*re(center)-1)^2 >= 0
+  # A finite HQ value at the zero cannot multiply it to the constant one.
+  probe_saddle finite_cofactor_cannot_cancel : -norm_sq(1-shifted*a) >= 0
+}
+
+theory RH_Divisors (stage 10) {
+  reflect arithmetic from FTN_V2_Four_Pillars.finite_no_self_succ
+  reflect geometry from RH_Spectral_Geometry.euler_norm_product
+
+  thm divisor_foundation : cad_prop("FTN_V2_Four_Pillars.finite_no_self_succ") =
+    cad_wit("FTN_V2_Four_Pillars.finite_no_self_succ");
+  let LocalOrder : U(0) = Sum(Nat,Nat);
+  let regularOrder : Nat -> LocalOrder = lam(n) => inl(n);
+  let poleOrder : Nat -> LocalOrder = lam(n) => inr(n);
+  let IsRegular : LocalOrder -> U(0) = lam(v) =>
+    sum_ind(lam(_) => U(0), v, lam(_) => Unit, lam(_) => Empty);
+  let IsPole : LocalOrder -> U(0) = lam(v) =>
+    sum_ind(lam(_) => U(0), v, lam(_) => Empty, lam(_) => Unit);
+  let IsZero : LocalOrder -> U(0) = lam(v) =>
+    sum_ind(lam(_) => U(0), v,
+      lam(n) => nat_ind(lam(_) => U(0), n, Empty, lam(_,_) => Unit), lam(_) => Empty);
+
+  let raiseOrder : LocalOrder -> LocalOrder = lam(v) =>
+    sum_ind(lam(_) => LocalOrder, v, lam(n) => regularOrder(succ(n)),
+      lam(n) => nat_ind(lam(_) => LocalOrder, n, regularOrder(zero), lam(k,_) => poleOrder(k)));
+  let lowerOrder : LocalOrder -> LocalOrder = lam(v) =>
+    sum_ind(lam(_) => LocalOrder, v,
+      lam(n) => nat_ind(lam(_) => LocalOrder, n, poleOrder(zero), lam(k,_) => regularOrder(k)),
+      lam(n) => poleOrder(succ(n)));
+  let iterateOrder : (LocalOrder -> LocalOrder) -> Nat -> LocalOrder -> LocalOrder =
+    lam(step,n,v) => nat_ind(lam(_) => LocalOrder,n,v,lam(_,acc) => step(acc));
+  let productOrder : LocalOrder -> LocalOrder -> LocalOrder = lam(g,h) =>
+    sum_ind(lam(_) => LocalOrder,h,
+      lam(n) => iterateOrder(raiseOrder,n,g), lam(n) => iterateOrder(lowerOrder,succ(n),g));
+
+  thm raise_preserves_zero : Pi(g : LocalOrder) => IsZero(g) -> IsZero(raiseOrder(g)) =
+    lam(g) => sum_ind(lam(v) => IsZero(v) -> IsZero(raiseOrder(v)),g,
+      lam(n,h) => tt, lam(n,h) => empty_elim(h));
+  thm regular_cofactor_preserves_zero : Pi(g : LocalOrder,h : LocalOrder) =>
+    IsRegular(h) -> IsZero(g) -> IsZero(productOrder(g,h)) =
+    lam(g,h) => sum_ind(lam(v) => IsRegular(v) -> IsZero(g) -> IsZero(productOrder(g,v)),h,
+      lam(n,regular,z) => nat_ind(lam(k) => IsZero(iterateOrder(raiseOrder,k,g)),n,z,
+        lam(k,ih) => raise_preserves_zero(iterateOrder(raiseOrder,k,g),ih)),
+      lam(n,absurd,z) => empty_elim(absurd));
+
+  # S is the open strip (with its membership witness already carried by the
+  # point). Line is its critical-line predicate. Profiles are divisor data.
+  let Profile.{u} : U(u) -> U(u) = lam(S) => S -> LocalOrder;
+  let OnCriticalLineStrip.{u} : Pi(S : U(u)) => (S -> U(u)) -> Profile.{u}(S) -> U(u) =
+    lam(S,Line,F) => Pi(s : S) => IsZero(F(s)) -> Line(s);
+  let StripFactorization.{u} : Pi(S : U(u)) => Profile.{u}(S) -> Profile.{u}(S) -> Profile.{u}(S) -> U(u) =
+    lam(S,F,G,H) => Pi(s : S) => Pair(Eq(LocalOrder,productOrder(G(s),H(s)),F(s)),IsRegular(H(s)));
+  let StripZeroEquiv.{u} : Pi(S : U(u)) => Profile.{u}(S) -> Profile.{u}(S) -> U(u) =
+    lam(S,F,G) => Pi(s : S) => Pair(IsZero(G(s)) -> IsZero(F(s)),IsZero(F(s)) -> IsZero(G(s)));
+
+  thm strip_factor_preserves_zero.{u} : Pi(S : U(u), F : Profile.{u}(S), G : Profile.{u}(S), H : Profile.{u}(S)) =>
+    StripFactorization.{u}(S,F,G,H) -> Pi(s : S) => IsZero(G(s)) -> IsZero(F(s)) =
+    lam(S,F,G,H,fac,s,z) =>
+      eq_ind(LocalOrder,productOrder(G(s),H(s)),lam(v,_) => IsZero(v),
+        regular_cofactor_preserves_zero(G(s),H(s),snd(fac(s)),z), F(s),fst(fac(s)));
+  thm strip_factor_transfers_rh.{u} : Pi(S : U(u),Line : S -> U(u),
+      F : Profile.{u}(S),G : Profile.{u}(S),H : Profile.{u}(S)) =>
+    StripFactorization.{u}(S,F,G,H) -> OnCriticalLineStrip.{u}(S,Line,F) -> OnCriticalLineStrip.{u}(S,Line,G) =
+    lam(S,Line,F,G,H,fac,rh,s,z) => rh(s,strip_factor_preserves_zero.{u}(S,F,G,H,fac,s,z));
+  thm strip_zero_equiv_transfers_rh.{u} : Pi(S : U(u),Line : S -> U(u),F : Profile.{u}(S),G : Profile.{u}(S)) =>
+    StripZeroEquiv.{u}(S,F,G) -> OnCriticalLineStrip.{u}(S,Line,F) -> OnCriticalLineStrip.{u}(S,Line,G) =
+    lam(S,Line,F,G,eqv,rh,s,z) => rh(s,fst(eqv(s))(z));
+
+  thm raise_preserves_regularity : Pi(g : LocalOrder) => IsRegular(g) -> IsRegular(raiseOrder(g)) =
+    lam(g) => sum_ind(lam(v) => IsRegular(v) -> IsRegular(raiseOrder(v)),g,
+      lam(n,h) => tt,lam(n,e) => empty_elim(e));
+  thm product_regular : Pi(g : LocalOrder,h : LocalOrder) =>
+      IsRegular(g) -> IsRegular(h) -> IsRegular(productOrder(g,h)) =
+    lam(g,h,r) => sum_ind(lam(v) => IsRegular(v) -> IsRegular(productOrder(g,v)),h,
+      lam(n,_) => nat_ind(lam(k) => IsRegular(iterateOrder(raiseOrder,k,g)),n,r,
+        lam(k,ih) => raise_preserves_regularity(iterateOrder(raiseOrder,k,g),ih)),
+      lam(n,e) => empty_elim(e));
+
+  let finiteProductOrder : Nat -> (Nat -> LocalOrder) -> LocalOrder =
+    lam(n,V) => nat_ind(lam(_) => LocalOrder,n,regularOrder(zero),lam(k,acc) => productOrder(acc,V(k)));
+  thm regular_finite_product : Pi(n : Nat,V : Nat -> LocalOrder) =>
+      (Pi(i : Nat) => LT(i,n) -> IsRegular(V(i))) -> IsRegular(finiteProductOrder(n,V)) =
+    lam(n,V) => nat_ind(lam(k) => (Pi(i : Nat) => LT(i,k) -> IsRegular(V(i))) ->
+      IsRegular(finiteProductOrder(k,V)),n,lam(_) => tt,
+      lam(k,ih,r) => product_regular(finiteProductOrder(k,V),V(k),
+        ih(lam(i,l) => r(i,dpair(succ(fst(l)),cong(lam(x) => succ(x),succ(add(fst(l),i)),k,snd(l))))),
+        r(k,dpair(zero,refl))));
+
+  # Factor tables use their distinguished factor and a list of the remaining
+  # factors (with repetitions for multiplicities). The product equation is
+  # an equality of orders, not a zero-transfer hypothesis.
+  let FiniteProductIdentity.{u} (S : U(u),F : Profile.{u}(S),G : Profile.{u}(S),
+      n : Nat,V : Nat -> Profile.{u}(S)) : U(u) =
+    Pi(s : S) => Eq(LocalOrder,productOrder(G(s),finiteProductOrder(n,lam(i) => V(i)(s))),F(s));
+  thm finite_strip_factorization.{u} (S : U(u),F : Profile.{u}(S),G : Profile.{u}(S),
+      n : Nat,V : Nat -> Profile.{u}(S)) :
+    FiniteProductIdentity.{u}(S,F,G,n,V) -> (Pi(i : Nat) => LT(i,n) -> Pi(s : S) => IsRegular(V(i)(s))) ->
+      StripFactorization.{u}(S,F,G,lam(s) => finiteProductOrder(n,lam(i) => V(i)(s))) =
+    lam(fac,r,s) => dpair(fac(s),regular_finite_product(n,lam(i) => V(i)(s),lam(i,h) => r(i,h,s)));
+
+  # For the explicit counterexample, use all rational points of the open
+  # strip: x = (a+1)/(a+b+2), y = (c-d)/(e+1). Every such point is in the
+  # strip. Cross-multiplication gives x=1/2 iff a=b and x=3/4 iff
+  # a+1=3(b+1); y=0 iff c=d. Duplicate presentations give the same tests.
+  let StripRational : U(0) = Pair(Nat,Pair(Nat,Pair(Nat,Pair(Nat,Nat))));
+  let rationalLine : StripRational -> U(0) = lam(p) => E(fst(p),fst(snd(p)));
+  let three_nat_rh : Nat = succ(two_nat);
+  let threeQuarters : StripRational = dpair(two_nat,dpair(zero,dpair(zero,dpair(zero,zero))));
+  let eqFlag : Nat -> Nat -> Bool = lam(a,b) =>
+    sum_ind(lam(_) => Bool,nat_dec(a,b),lam(_) => btrue,lam(_) => bfalse);
+  let atThreeQuarters : StripRational -> Bool = lam(p) =>
+    bool_ind(lam(_) => Bool,eqFlag(succ(fst(p)),mul(three_nat_rh,succ(fst(snd(p))))),
+      eqFlag(fst(snd(snd(p))),fst(snd(snd(snd(p))))),bfalse);
+
+  # Monomials in t = s-3/4 with coefficient 1. Away from the center their
+  # order is 0. At the center the profile returns the actual exponent.
+  let shiftedMonomial : LocalOrder -> Bool -> LocalOrder = lam(v,center) =>
+    bool_ind(lam(_) => LocalOrder,center,v,regularOrder(zero));
+  let ShiftedOffLineCountermodel : Profile.{0}(StripRational) =
+    lam(p) => shiftedMonomial(regularOrder(one_nat),atThreeQuarters(p));
+  let PoleAtThreeQuartersCofactor : Profile.{0}(StripRational) =
+    lam(p) => shiftedMonomial(poleOrder(zero),atThreeQuarters(p));
+  let ConstOneDivisor : Profile.{0}(StripRational) = lam(_) => regularOrder(zero);
+
+  thm monomial_inverse_orders : Pi(center : Bool) =>
+    Eq(LocalOrder,productOrder(shiftedMonomial(regularOrder(one_nat),center),
+       shiftedMonomial(poleOrder(zero),center)),regularOrder(zero)) =
+    lam(center) => bool_ind(lam(b) => Eq(LocalOrder,
+      productOrder(shiftedMonomial(regularOrder(one_nat),b),shiftedMonomial(poleOrder(zero),b)),
+      regularOrder(zero)),center,refl,refl);
+  let PoleCancellationCountermodel : U(0) =
+    Pair(Pi(s : StripRational) => Eq(LocalOrder,
+         productOrder(ShiftedOffLineCountermodel(s),PoleAtThreeQuartersCofactor(s)),ConstOneDivisor(s)),
+    Pair(OnCriticalLineStrip.{0}(StripRational,rationalLine,ConstOneDivisor),
+    Pair(IsZero(ShiftedOffLineCountermodel(threeQuarters)),
+    Pair(IsPole(PoleAtThreeQuartersCofactor(threeQuarters)),
+         OnCriticalLineStrip.{0}(StripRational,rationalLine,ShiftedOffLineCountermodel) -> Empty))));
+  unconditional thm pole_cancellation_countermodel : PoleCancellationCountermodel =
+    dpair(lam(s) => monomial_inverse_orders(atThreeQuarters(s)),
+    dpair(lam(s,z) => empty_elim(z),
+    dpair(tt,dpair(tt,lam(rh) => zero_ne_succ(one_nat,
+      sym(two_nat,zero,rh(threeQuarters,tt)))))));
+
+  let FamilyRH.{u} (S : U(u),Line : S -> U(u),I : U(u),F : I -> Profile.{u}(S)) : U(u) =
+    Pi(i : I) => OnCriticalLineStrip.{u}(S,Line,F(i));
+
+  # Rank is indexed by rank minus one. GL(2) is the rank-two slice of the
+  # cuspidal automorphic family. A classical eigenform realization of this
+  # slice is a separate analytic identification in ToN.AutomorphicBridge.
+  let GrandAutomorphicZeroFree.{u} (S : U(u),Line : S -> U(u),Rep : Nat -> U(u),
+       L : Pi(r : Nat) => Rep(r) -> Profile.{u}(S)) : U(u) =
+    Pi(r : Nat) => FamilyRH.{u}(S,Line,Rep(r),L(r));
+  let GrandGL2Reduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),Rep : Nat -> U(u),
+       L : Pi(r : Nat) => Rep(r) -> Profile.{u}(S)) =>
+    GrandAutomorphicZeroFree.{u}(S,Line,Rep,L) -> FamilyRH.{u}(S,Line,Rep(one_nat),L(one_nat));
+  thm grand_implies_modular_gl2.{u} : GrandGL2Reduction.{u} =
+    lam(S,Line,Rep,L) =>
+    lam(grand) => grand(one_nat);
+
+  # Reciprocity identifies the actual degree and the local orders of L(s,rho)
+  # with those of a member of the automorphic family of that degree.
+  let LanglandsAutomorphy.{u} (S : U(u),Rep : Nat -> U(u),
+       L : Pi(r : Nat) => Rep(r) -> Profile.{u}(S),I : U(u),degreeM1 : I -> Nat,
+       Artin : I -> Profile.{u}(S)) : U(u) =
+    Pi(i : I) => Sig(pi : Rep(degreeM1(i))) =>
+      Pi(s : S) => Eq(LocalOrder,Artin(i)(s),L(degreeM1(i),pi,s));
+  let GrandArtinReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),Rep : Nat -> U(u),
+       L : Pi(r : Nat) => Rep(r) -> Profile.{u}(S),I : U(u),degreeM1 : I -> Nat,
+       Artin : I -> Profile.{u}(S)) =>
+    LanglandsAutomorphy.{u}(S,Rep,L,I,degreeM1,Artin) ->
+      GrandAutomorphicZeroFree.{u}(S,Line,Rep,L) -> FamilyRH.{u}(S,Line,I,Artin);
+  thm grand_and_langlands_imply_artin.{u} : GrandArtinReduction.{u} =
+    lam(S,Line,Rep,L,I,degreeM1,Artin) =>
+    lam(lift,grand,i,s,z) => grand(degreeM1(i),fst(lift(i)),s,
+      eq_ind(LocalOrder,Artin(i)(s),lam(v,_) => IsZero(v),z,
+        L(degreeM1(i),fst(lift(i)),s),snd(lift(i))(s)));
+
+  # Local Euler polynomials are coefficient functions. At a trivial twist
+  # the degree-one polynomial is 1-X at EVERY prime ideal, including
+  # ramified primes (the trivial action fixes the entire line).
+  let LinearEulerPolynomial.{u} (C : U(u),c0 : C,c1 : C,neg : C -> C,alpha : C) : Nat -> C =
+    lam(j) => nat_ind(lam(_) => C,j,c1,lam(k,_) =>
+      nat_ind(lam(_) => C,k,neg(alpha),lam(_,_) => c0));
+  let UntwistedEuler.{u} (P : U(u),C : U(u),c0 : C,c1 : C,neg : C -> C) : P -> Nat -> C =
+    lam(p) => LinearEulerPolynomial.{u}(C,c0,c1,neg,c1);
+  let TwistedEuler.{u} (P : U(u),C : U(u),c0 : C,c1 : C,neg : C -> C,alpha : P -> C) : P -> Nat -> C =
+    lam(p) => LinearEulerPolynomial.{u}(C,c0,c1,neg,alpha(p));
+  thm trivial_euler_identity.{u} (P : U(u),C : U(u),c0 : C,c1 : C,neg : C -> C) :
+    Eq(P -> Nat -> C,TwistedEuler.{u}(P,C,c0,c1,neg,lam(_) => c1),
+      UntwistedEuler.{u}(P,C,c0,c1,neg)) = refl;
+
+  # For L-functions evaluated by one continuation operator on Euler data,
+  # definitionally equal inputs give the same profile. This construction
+  # does not supply a continuation operator for the analytic L-functions.
+  let PrincipalCharIdentity.{u} (S : U(u),P : U(u),C : U(u),c0 : C,c1 : C,neg : C -> C,
+      evalL : (P -> Nat -> C) -> Profile.{u}(S)) : U(u) =
+    Eq(Profile.{u}(S),evalL(TwistedEuler.{u}(P,C,c0,c1,neg,lam(_) => c1)),
+      evalL(UntwistedEuler.{u}(P,C,c0,c1,neg)));
+  thm principal_char_mod_one_identity.{u} (S : U(u),P : U(u),C : U(u),c0 : C,c1 : C,neg : C -> C,
+      evalL : (P -> Nat -> C) -> Profile.{u}(S)) :
+    PrincipalCharIdentity.{u}(S,P,C,c0,c1,neg,evalL) = refl;
+
+  # A degree-one datum consists of its prime values and the evidence that
+  # these values come from the relevant class of characters. The trivial
+  # character is multiplicative in every monoid.
+  let PrimeCharacter.{u} (M : U(u),C : U(u),monOne : M,monMul : M -> M -> M,
+      c1 : C,cmul : C -> C -> C) : U(u) =
+    Sig(chi : M -> C) => Pair(Eq(C,chi(monOne),c1),
+      Pi(x : M,y : M) => Eq(C,chi(monMul(x,y)),cmul(chi(x),chi(y))));
+  thm trivial_character.{u} (M : U(u),C : U(u),monOne : M,monMul : M -> M -> M,
+      c1 : C,cmul : C -> C -> C,unitLaw : Eq(C,c1,cmul(c1,c1))) :
+    PrimeCharacter.{u}(M,C,monOne,monMul,c1,cmul) =
+    dpair(lam(_) => c1,dpair(refl,lam(x,y) => unitLaw));
+
+  # M can be the ideal-character domain, the Galois group for a 1D
+  # unramified trivial representation, or the unit group modulo 1.
+  # Residue and inertia data for nontrivial ramified Artin characters are
+  # outside this specialization. The universal input is the degree-one RH
+  # assertion for this coefficient system.
+  thm rh_at_trivial_character.{u} (S : U(u),Line : S -> U(u),P : U(u),M : U(u),C : U(u),
+      monOne : M,monMul : M -> M -> M,primeClass : P -> M,c0 : C,c1 : C,
+      neg : C -> C,cmul : C -> C -> C,unitLaw : Eq(C,c1,cmul(c1,c1)),
+      evalL : (P -> Nat -> C) -> Profile.{u}(S)) :
+    (Pi(chi : PrimeCharacter.{u}(M,C,monOne,monMul,c1,cmul)) =>
+      OnCriticalLineStrip.{u}(S,Line,evalL(TwistedEuler.{u}(P,C,c0,c1,neg,lam(p) => fst(chi)(primeClass(p))))))
+      -> OnCriticalLineStrip.{u}(S,Line,evalL(UntwistedEuler.{u}(P,C,c0,c1,neg))) =
+    lam(rh) => rh(trivial_character.{u}(M,C,monOne,monMul,c1,cmul,unitLaw));
+
+  let ArtinStripHolomorphy.{u} (S : U(u),I : U(u),Artin : I -> Profile.{u}(S)) : U(u) =
+    Pi(i : I,s : S) => IsRegular(Artin(i)(s));
+
+  # OnlyPoleAtOne, as in ToN.ArtinL. The global domain is partitioned into
+  # the open strip S and its complement Outside, containing the point one.
+  let ArtinHolomorphyConjecture.{u} (S : U(u),Outside : U(u),one : Outside,I : U(u),
+      Artin : I -> Profile.{u}(S),outsideArtin : I -> Profile.{u}(Outside)) : U(u) =
+    Pair(ArtinStripHolomorphy.{u}(S,I,Artin),
+         Pi(i : I,t : Outside) => IsPole(outsideArtin(i,t)) -> Eq(Outside,t,one));
+
+  # The distinguished factor is separated from the others. Repetitions
+  # in the Artin table encode dimensions. For cyclotomic fields the input
+  # profiles must account for the finite Euler factors of imprimitive
+  # characters. This interface exposes precisely the remaining *identity*.
+  record FactorTable.{u} (I : U(u),K : U(u)) : U(u) {
+    fieldOf : I -> K,
+    count : I -> Nat,
+    other : I -> Nat -> I
+  }
+  let FieldProductIdentity.{u} (S : U(u),I : U(u),K : U(u),
+      Z : K -> Profile.{u}(S),L : I -> Profile.{u}(S),table : FactorTable.{u}(I,K)) : U(u) =
+    Pi(i : I) => FiniteProductIdentity.{u}(S,Z(fst(table)(i)),L(i),
+      fst(snd(table))(i),lam(j) => L(snd(snd(table))(i,j)));
+  thm erh_finite_product_transfer.{u} (S : U(u),Line : S -> U(u),I : U(u),K : U(u),
+      Z : K -> Profile.{u}(S),L : I -> Profile.{u}(S),table : FactorTable.{u}(I,K)) :
+    FieldProductIdentity.{u}(S,I,K,Z,L,table) -> (Pi(i : I,s : S) => IsRegular(L(i)(s))) ->
+      FamilyRH.{u}(S,Line,K,Z) -> FamilyRH.{u}(S,Line,I,L) =
+    lam(id,hol,erh,i) =>
+      let n = fst(snd(table))(i) in
+      let f = snd(snd(table))(i) in
+      strip_factor_transfers_rh.{u}(S,Line,Z(fst(table)(i)),L(i),
+        lam(s) => finiteProductOrder(n,lam(j) => L(f(j),s)),
+        finite_strip_factorization.{u}(S,Z(fst(table)(i)),L(i),n,lam(j) => L(f(j)),
+          id(i),lam(j,b,s) => hol(f(j),s)),erh(fst(table)(i)));
+
+  let CyclotomicFactorization.{u} (S : U(u),I : U(u),K : U(u),Z : K -> Profile.{u}(S),
+      D : I -> S -> Nat,table : FactorTable.{u}(I,K)) : U(u) =
+    FieldProductIdentity.{u}(S,I,K,Z,lam(i,s) => regularOrder(D(i,s)),table);
+  let DedekindDirichletReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),
+      I : U(u),K : U(u),Z : K -> Profile.{u}(S),D : I -> S -> Nat,table : FactorTable.{u}(I,K)) =>
+    CyclotomicFactorization.{u}(S,I,K,Z,D,table) -> FamilyRH.{u}(S,Line,K,Z) ->
+      FamilyRH.{u}(S,Line,I,lam(i,s) => regularOrder(D(i,s)));
+  thm dedekind_implies_dirichlet_via_cyclotomic.{u} : DedekindDirichletReduction.{u} =
+    lam(S,Line,I,K,Z,D,table) =>
+    lam(id) => erh_finite_product_transfer.{u}(S,Line,I,K,Z,lam(i,s) => regularOrder(D(i,s)),
+      table,id,lam(i,s) => tt);
+  let DedekindArtinReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),I : U(u),K : U(u),
+      Z : K -> Profile.{u}(S),Artin : I -> Profile.{u}(S),Outside : U(u),one : Outside,outsideArtin : I -> Profile.{u}(Outside),table : FactorTable.{u}(I,K)) =>
+    FieldProductIdentity.{u}(S,I,K,Z,Artin,table) -> ArtinHolomorphyConjecture.{u}(S,Outside,one,I,Artin,outsideArtin) ->
+      FamilyRH.{u}(S,Line,K,Z) -> FamilyRH.{u}(S,Line,I,Artin);
+  thm dedekind_and_holomorphy_imply_artin.{u} : DedekindArtinReduction.{u} =
+    lam(S,Line,I,K,Z,Artin,Outside,one,outsideArtin,table,id,hol) =>
+    erh_finite_product_transfer.{u}(S,Line,I,K,Z,Artin,table,id,fst(hol));
+
+  let SelbergClassMembership.{u} (S : U(u),Selberg : U(u),L : Selberg -> Profile.{u}(S),
+      F : Profile.{u}(S)) : U(u) =
+    Sig(member : Selberg) => Pi(s : S) => Eq(LocalOrder,F(s),L(member,s));
+  let SelbergMemberReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),Selberg : U(u),
+      L : Selberg -> Profile.{u}(S),member : Selberg) =>
+    FamilyRH.{u}(S,Line,Selberg,L) -> OnCriticalLineStrip.{u}(S,Line,L(member));
+  thm selberg_implies_rh_at_member.{u} : SelbergMemberReduction.{u} =
+    lam(S,Line,Selberg,L,member) =>
+    lam(rh) => rh(member);
+
+  # All three restrictions below use the same local Euler data and the same
+  # evaluator at the source and target. An evaluator is indexed by its field,
+  # so the primes, their residue norms and continuation are shared exactly.
+  # A singleton presented in the coefficient universe. Its only point is c1
+  # with its equality witness. Path induction contracts every presentation.
+  let TrivialGroup.{u} (C : U(u),c1 : C) : U(u) = Sig(x : C) => Eq(C,c1,x);
+  let trivialGroupOne.{u} (C : U(u),c1 : C) : TrivialGroup.{u}(C,c1) = dpair(c1,refl);
+  let trivialGroupMul.{u} (C : U(u),c1 : C) : TrivialGroup.{u}(C,c1) -> TrivialGroup.{u}(C,c1) -> TrivialGroup.{u}(C,c1) =
+    lam(_,_) => trivialGroupOne.{u}(C,c1);
+  thm trivial_group_is_singleton.{u} (C : U(u),c1 : C,x : C,h : Eq(C,c1,x)) :
+    Eq(TrivialGroup.{u}(C,c1),trivialGroupOne.{u}(C,c1),dpair(x,h)) =
+    eq_ind(C,c1,lam(y,p) => Eq(TrivialGroup.{u}(C,c1),trivialGroupOne.{u}(C,c1),dpair(y,p)),refl,x,h);
+  let DegreeOneRH.{u} (S : U(u),Line : S -> U(u),P : U(u),M : U(u),C : U(u),
+      e : M,op : M -> M -> M,primeClass : P -> M,c0 : C,c1 : C,
+      neg : C -> C,cmul : C -> C -> C,evalL : (P -> Nat -> C) -> Profile.{u}(S)) : U(u) =
+    Pi(chi : PrimeCharacter.{u}(M,C,e,op,c1,cmul)) =>
+      OnCriticalLineStrip.{u}(S,Line,evalL(TwistedEuler.{u}(P,C,c0,c1,neg,lam(p) => fst(chi)(primeClass(p)))));
+  let UntwistedRH.{u} (S : U(u),Line : S -> U(u),P : U(u),C : U(u),c0 : C,c1 : C,
+      neg : C -> C,evalL : (P -> Nat -> C) -> Profile.{u}(S)) : U(u) =
+    OnCriticalLineStrip.{u}(S,Line,evalL(UntwistedEuler.{u}(P,C,c0,c1,neg)));
+
+  # Gal(K/K) is trivial; det(1-X | 1_K) = 1-X at every prime of K.
+  let ArtinDedekindReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),K : U(u),P : K -> U(u),
+      C : U(u),c0 : C,c1 : C,neg : C -> C,cmul : C -> C -> C,unitLaw : Eq(C,c1,cmul(c1,c1)),
+      evalL : Pi(k : K) => (P(k) -> Nat -> C) -> Profile.{u}(S)) =>
+    (Pi(k : K) => DegreeOneRH.{u}(S,Line,P(k),TrivialGroup.{u}(C,c1),C,trivialGroupOne.{u}(C,c1),
+      trivialGroupMul.{u}(C,c1),lam(_) => trivialGroupOne.{u}(C,c1),c0,c1,neg,cmul,evalL(k))) ->
+      Pi(k : K) => UntwistedRH.{u}(S,Line,P(k),C,c0,c1,neg,evalL(k));
+  thm artin_trivial_rep_implies_dedekind.{u} : ArtinDedekindReduction.{u} =
+    lam(S,Line,K,P,C,c0,c1,neg,cmul,unitLaw,evalL) =>
+    lam(rh,k) => rh_at_trivial_character.{u}(S,Line,P(k),TrivialGroup.{u}(C,c1),C,trivialGroupOne.{u}(C,c1),
+      trivialGroupMul.{u}(C,c1),lam(_) => trivialGroupOne.{u}(C,c1),
+      c0,c1,neg,cmul,unitLaw,evalL(k),rh(k));
+
+  let HeckeDedekindReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),K : U(u),
+      P : K -> U(u),M : K -> U(u),e : Pi(k : K) => M(k),
+      op : Pi(k : K) => M(k) -> M(k) -> M(k),primeClass : Pi(k : K) => P(k) -> M(k),
+      C : U(u),c0 : C,c1 : C,neg : C -> C,cmul : C -> C -> C,unitLaw : Eq(C,c1,cmul(c1,c1)),
+      evalL : Pi(k : K) => (P(k) -> Nat -> C) -> Profile.{u}(S)) =>
+    (Pi(k : K) => DegreeOneRH.{u}(S,Line,P(k),M(k),C,e(k),op(k),primeClass(k),c0,c1,neg,cmul,evalL(k))) ->
+      Pi(k : K) => UntwistedRH.{u}(S,Line,P(k),C,c0,c1,neg,evalL(k));
+  thm hecke_trivial_character_implies_dedekind.{u} : HeckeDedekindReduction.{u} =
+    lam(S,Line,K,P,M,e,op,primeClass,C,c0,c1,neg,cmul,unitLaw,evalL) =>
+    lam(rh,k) => rh_at_trivial_character.{u}(S,Line,P(k),M(k),C,e(k),op(k),primeClass(k),
+      c0,c1,neg,cmul,unitLaw,evalL(k),rh(k));
+
+  # (Z/1Z)^* is the trivial group. All primes participate; the conductor is 1.
+  let DirichletClassicalReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),P : U(u),C : U(u),
+      c0 : C,c1 : C,neg : C -> C,cmul : C -> C -> C,unitLaw : Eq(C,c1,cmul(c1,c1)),
+      evalL : (P -> Nat -> C) -> Profile.{u}(S)) =>
+    DegreeOneRH.{u}(S,Line,P,TrivialGroup.{u}(C,c1),C,trivialGroupOne.{u}(C,c1),
+      trivialGroupMul.{u}(C,c1),lam(_) => trivialGroupOne.{u}(C,c1),c0,c1,neg,cmul,evalL) ->
+      UntwistedRH.{u}(S,Line,P,C,c0,c1,neg,evalL);
+  thm dirichlet_mod_one_implies_classical.{u} : DirichletClassicalReduction.{u} =
+    lam(S,Line,P,C,c0,c1,neg,cmul,unitLaw,evalL) =>
+    rh_at_trivial_character.{u}(S,Line,P,TrivialGroup.{u}(C,c1),C,trivialGroupOne.{u}(C,c1),
+      trivialGroupMul.{u}(C,c1),lam(_) => trivialGroupOne.{u}(C,c1),c0,c1,neg,cmul,unitLaw,evalL);
+
+
+  # Foote--Murty, Zeros and poles of Artin L-series (1989):
+  # sum_chi ord(L_chi)^2 <= ord(zeta_E)^2. In particular, for E/K finite
+  # Galois and s in the strip, |ord(L_chi)| <= ord(zeta_E). This is a known
+  # arithmetic theorem. Its analytic/character-theoretic proof is outside
+  # this divisor model. Its numerical consequence is proved here, including
+  # for negative Artin orders. Artin holomorphy on the line is still open.
+  let absoluteOrder (v : LocalOrder) : Nat =
+    sum_ind(lam(_) => Nat,v,lam(n) => n,lam(k) => succ(k));
+  thm order_bound_detects_zero (v : LocalOrder,n : Nat) :
+    LE(absoluteOrder(v),n) -> IsZero(v) -> IsZero(regularOrder(n)) =
+    lam(bound,z) => nat_ind(lam(k) => LE(absoluteOrder(v),k) -> IsZero(v) -> IsZero(regularOrder(k)),
+      n,
+      sum_ind(lam(w) => LE(absoluteOrder(w),zero) -> IsZero(w) -> Empty,v,
+        lam(k) => nat_ind(lam(j) => LE(j,zero) -> IsZero(regularOrder(j)) -> Empty,k,
+          lam(_,h) => h,lam(j,_,le,h) =>
+            let g = fst(le) in
+            zero_ne_succ(add(g,j),trans(zero,add(g,succ(j)),succ(add(g,j)),
+              sym(add(g,succ(j)),zero,snd(le)),add_succ_r(g,j)))),
+        lam(j,_,h) => h),
+      lam(k,ih,le,h) => tt)(bound,z);
+  let SplittingFieldBoundReduction.{u} : U(u + 1) =
+    Pi(S : U(u),Line : S -> U(u),I : U(u),
+      K : U(u),fieldOf : I -> K,Z : K -> S -> Nat,A : I -> Profile.{u}(S)) =>
+    (Pi(i : I,s : S) => LE(absoluteOrder(A(i,s)),Z(fieldOf(i),s))) ->
+    FamilyRH.{u}(S,Line,K,lam(k,s) => regularOrder(Z(k,s))) -> FamilyRH.{u}(S,Line,I,A);
+  thm splitting_field_bound_transfers_erh.{u} : SplittingFieldBoundReduction.{u} =
+    lam(S,Line,I,K,fieldOf,Z,A,bound,erh,i,s,z) => erh(fieldOf(i),s,order_bound_detects_zero(A(i,s),Z(fieldOf(i),s),bound(i,s),z));
+  thm pole_example_violates_splitting_field_bound :
+    LE(absoluteOrder(ShiftedOffLineCountermodel(threeQuarters)),absoluteOrder(ConstOneDivisor(threeQuarters))) -> Empty =
+    lam(bound) => order_bound_detects_zero(ShiftedOffLineCountermodel(threeQuarters),zero,bound,tt);
+
+  # A meromorphic monomial is a fraction t^a/t^b with t=s-3/4, coefficient
+  # one. Fraction equality is cross-multiplication in the free monoid of
+  # powers of t. This checks the *function* identity t*(1/t)=1 in addition
+  # to the order identities, which alone would determine a divisor only.
+  let LaurentFraction : U(0) = Pair(Nat,Nat);
+  let timesLaurent (x : LaurentFraction,y : LaurentFraction) : LaurentFraction =
+    dpair(add(fst(x),fst(y)),add(snd(x),snd(y)));
+  let equalLaurent (x : LaurentFraction,y : LaurentFraction) : U(0) =
+    Eq(Nat,add(fst(x),snd(y)),add(fst(y),snd(x)));
+  let shiftedLaurent : LaurentFraction = dpair(one_nat,zero);
+  let inverseShiftedLaurent : LaurentFraction = dpair(zero,one_nat);
+  let unitLaurent : LaurentFraction = dpair(zero,zero);
+  let laurentAt (x : LaurentFraction,center : Bool) : LocalOrder =
+    shiftedMonomial(productOrder(regularOrder(fst(x)),iterateOrder(lowerOrder,snd(x),regularOrder(zero))),center);
+  unconditional thm shifted_times_reciprocal_is_one : equalLaurent(timesLaurent(shiftedLaurent,inverseShiftedLaurent),unitLaurent) = auto;
+  thm shifted_rational_function_orders : Pi(s : StripRational) =>
+    Pair(Eq(LocalOrder,laurentAt(shiftedLaurent,atThreeQuarters(s)),ShiftedOffLineCountermodel(s)),
+    Pair(Eq(LocalOrder,laurentAt(inverseShiftedLaurent,atThreeQuarters(s)),PoleAtThreeQuartersCofactor(s)),
+         Eq(LocalOrder,laurentAt(unitLaurent,atThreeQuarters(s)),ConstOneDivisor(s)))) =
+    lam(s) => dpair(refl,dpair(refl,bool_ind(lam(b) => Eq(LocalOrder,laurentAt(unitLaurent,b),regularOrder(zero)),
+      atThreeQuarters(s),refl,refl)));
+
+  # Clear a common positive denominator at each modulus/character/threshold
+  # and scale. Each signed numerator is represented by its positive and
+  # negative parts. m_rem <= threeL + err is then a single Nat inequality.
+  let SignedCount : U(0) = Pair(Nat,Nat);
+  let starInequality (m : SignedCount,threeL : SignedCount,err : SignedCount) : U(0) =
+    LE(add(fst(m),add(snd(threeL),snd(err))),add(snd(m),add(fst(threeL),fst(err))));
+  let StarBound.{u} (Twist : U(u),m : Twist -> Nat -> SignedCount,
+      threeL : Twist -> Nat -> SignedCount,err : Twist -> Nat -> SignedCount) : U(u) =
+    Pi(chi : Twist,k : Nat) => starInequality(m(chi,k),threeL(chi,k),err(chi,k));
+  let RightZeroFree.{u} (S : U(u),right : S -> U(u),I : U(u),L : I -> Profile.{u}(S)) : U(u) =
+    Pi(i : I,s : S) => right(s) -> IsZero(L(i,s)) -> Empty;
+  let ChiralWall.{u} (S : U(u),right : S -> U(u),NonCM : U(u),M : NonCM -> Profile.{u}(S),
+      K : U(u),Z : K -> Profile.{u}(S)) : U(u) =
+    Pair(RightZeroFree.{u}(S,right,NonCM,M),RightZeroFree.{u}(S,right,K,Z));
+
+  # The chiral entry records the analytic zero-free target. No spectral
+  # estimate or equivalence of the GL(2) and number-field targets is assumed.
+  # The Selberg entry concerns a candidate family, not zeta's known membership.
+  record RHOpenFrontiers.{u} (S : U(u),Line : S -> U(u),right : S -> U(u),Twist : U(u),
+      m : Twist -> Nat -> SignedCount,threeL : Twist -> Nat -> SignedCount,err : Twist -> Nat -> SignedCount,
+      NonCM : U(u),M : NonCM -> Profile.{u}(S),K : U(u),Z : K -> Profile.{u}(S),
+      I : U(u),degreeM1 : I -> Nat,A : I -> Profile.{u}(S),Outside : U(u),one : Outside,outsideA : I -> Profile.{u}(Outside),Rep : Nat -> U(u),
+      L : Pi(r : Nat) => Rep(r) -> Profile.{u}(S),Selberg : U(u),SL : Selberg -> Profile.{u}(S),
+      Candidate : U(u),candidateL : Candidate -> Profile.{u}(S)) : U(u) {
+    globalStar : StarBound.{u}(Twist,m,threeL,err),
+    nonCMAndDedekind : ChiralWall.{u}(S,right,NonCM,M,K,Z),
+    artinHolomorphy : ArtinHolomorphyConjecture.{u}(S,Outside,one,I,A,outsideA),
+    automorphy : LanglandsAutomorphy.{u}(S,Rep,L,I,degreeM1,A),
+    membership : Pi(i : Candidate) => SelbergClassMembership.{u}(S,Selberg,SL,candidateL(i)),
+    grand : GrandAutomorphicZeroFree.{u}(S,Line,Rep,L)
+  }
+
+  # Distinct analytic families in LFactorization.lean are parameters without
+  # a common evaluator. This closed refutation checks that ERH for an
+  # arbitrary supplied profile cannot constrain an independently supplied
+  # holomorphic profile. The missing identification is arithmetic data.
+  thm independent_profiles_do_not_transfer :
+    (Pi(F : Profile.{0}(StripRational),G : Profile.{0}(StripRational)) =>
+      (Pi(s : StripRational) => IsRegular(G(s))) ->
+      OnCriticalLineStrip.{0}(StripRational,rationalLine,F) ->
+      OnCriticalLineStrip.{0}(StripRational,rationalLine,G)) -> Empty =
+    lam(transfer) => snd(snd(snd(snd(pole_cancellation_countermodel))))(
+      transfer(ConstOneDivisor,ShiftedOffLineCountermodel,
+        lam(s) => bool_ind(lam(b) => IsRegular(shiftedMonomial(regularOrder(one_nat),b)),
+          atThreeQuarters(s),tt,tt),fst(snd(pole_cancellation_countermodel))));
+
+  # A closed record of reduction functions and witnesses. Each projection
+  # retains its input types, including the two independent field identities.
+  record RHLadderArchitecture.{u} : U(u + 1) {
+    arithmetic : cad_prop("FTN_V2_Four_Pillars.finite_no_self_succ"),
+    normProduct : cad_prop("RH_Spectral_Geometry.euler_norm_product"),
+    criticalMirror : cad_prop("RH_Spectral_Geometry.critical_mirror"),
+    traceMargin : cad_prop("RH_Spectral_Geometry.ramanujan_trace_margin"),
+    eulerPositivity : cad_prop("RH_Spectral_Geometry.selberg_local_norm_positive_semidefinite"),
+    laurentIdentity : equalLaurent(timesLaurent(shiftedLaurent,inverseShiftedLaurent),unitLaurent),
+    cancellation : PoleCancellationCountermodel,
+    splittingFieldBound : SplittingFieldBoundReduction.{u},
+    grandGL2 : GrandGL2Reduction.{u},
+    grandArtin : GrandArtinReduction.{u},
+    artinDedekind : ArtinDedekindReduction.{u},
+    dedekindArtin : DedekindArtinReduction.{u},
+    heckeDedekind : HeckeDedekindReduction.{u},
+    dedekindDirichlet : DedekindDirichletReduction.{u},
+    dirichletClassical : DirichletClassicalReduction.{u},
+    selbergMember : SelbergMemberReduction.{u}
+  }
+  unconditional thm rh_ladder_map_architecture.{u} : RHLadderArchitecture.{u} =
+    dpair(divisor_foundation,
+    dpair(cad_wit("RH_Spectral_Geometry.euler_norm_product"),
+    dpair(cad_wit("RH_Spectral_Geometry.critical_mirror"),
+    dpair(cad_wit("RH_Spectral_Geometry.ramanujan_trace_margin"),
+    dpair(cad_wit("RH_Spectral_Geometry.selberg_local_norm_positive_semidefinite"),
+    dpair(shifted_times_reciprocal_is_one,
+    dpair(pole_cancellation_countermodel,
+    dpair(splitting_field_bound_transfers_erh.{u},
+    dpair(grand_implies_modular_gl2.{u},
+    dpair(grand_and_langlands_imply_artin.{u},
+    dpair(artin_trivial_rep_implies_dedekind.{u},
+    dpair(dedekind_and_holomorphy_imply_artin.{u},
+    dpair(hecke_trivial_character_implies_dedekind.{u},
+    dpair(dedekind_implies_dirichlet_via_cyclotomic.{u},
+    dpair(dirichlet_mod_one_implies_classical.{u},
+    selberg_implies_rh_at_member.{u})))))))))))))));
+
+  probe_paradox ladder_universe_guard.{u} : U(u) = U(u);
+  probe_lob ladder_reflection_guard from RH_Divisors.rh_ladder_map_architecture;
+}
