@@ -697,6 +697,7 @@
             runHook preCheck
             export HOME="$TMPDIR"
             install -Dm755 "${n1McpPkg pkgs}/libexec/nc/nc_core" nc/bin/nc
+            install -Dm755 "${n1McpPkg pkgs}/share/n1-plugin/hooks/enforce-n1-mcp" nc/bin/enforce-n1-mcp
             node plugins/n1/test/n1_mcp.test.mjs
             runHook postCheck
           '';

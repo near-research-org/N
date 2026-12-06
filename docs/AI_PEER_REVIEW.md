@@ -85,3 +85,23 @@ Following the addition of the Constructive Ceiling ([nc/ftn/04_n_theory_ceiling.
 - `nix run nixpkgs#tectonic -- -X compile PAPER.tex`: 0 errors, 0 warnings (`PAPER.pdf` rebuilt, 26 pages).
 - `nix flake check`: all checks PASS (`nc-ftn-check`, `n1-mcp-check`, `scripts-syntax`, `terranix-*`).
 - `nix run .#verify-ftn`: 5/5 PASS (`stage1.c == stage2.c == stage3.c` fixed point `dd8d8ed92bf17a34ff8d603bea6b0668dbfb2765cf6f3b92f10d656fb2aa92bf`, `302 proved, 30 probes, 0 unexpected failures`, byte-for-byte `nc/lean_out/FTN.lean` parity at `9,553` lines `sha256=c21042300365af6cb2bf7f2ec28c1140d646bd81f39c7e30d4355cffa77ca365`, `prelude` + 0 imports + 0 `sorry` + 0 `axiom`, and `302/302` zero-axiom audit in standalone Lean 4.34.1).
+
+## Paper 2, four-pillar edition for human review
+
+The referees reviewed the TeX and Markdown against proof revision `074a1ccf9b6d49579942fe0860e9f584ff68600d`. The generated Lean file has SHA-256 `3724a769e15862ccba542c79886251803d3e997b161e888d0cfc4d9999144716`.
+
+In round one, the mathematical referee (GPT-6.2-Astra) checked the quantifiers, universe levels and certificate dependencies. The revised abstract states multiplicity equality for every natural number and specifies which refutations descend. Remark 3.6 proves that forcing a constant predicate is equivalent to its double negation. Theorem 4.6 identifies the eight triangles and six squares in the two-skeleton of the tetrahedral prism.
+
+The mechanical and prose referee (GPT-6.2-Sol) checked the listings, declaration tables, source links and native-image digest. Section 8.3 quotes the pinned N1 and Lean files, including the complete term for the four-pillar product. Appendix A records the replication commands and the digest reproduced by both bootstrap routes. The Humanizer pass kept the four mathematical factors in the abstract and the declaration counts in Appendix A, Table 1.
+
+In round two, both referees reported zero remaining blockers. The mathematical referee rechecked the corrected proofs and the order of the four factors. The mechanical referee matched every Section 8.3 proof excerpt to the pinned sources, reconciled Table 1 with the formal artifacts, and independently checked every exported declaration with Lean 4.34.1.
+
+The local and Nix paper gates both printed `[PEER REVIEW PASSED]`. All 33 PDF pages rendered identically. On aarch64-darwin, the full `nix flake check` at the pinned proof revision passed both FTN checks and failed the separate N1 plugin test at `plugins/n1/test/n1_mcp.test.mjs:464`. Its test fixture installs the C compiler but omits the native hook executable. The launcher consequently denies the README edit that the test expects it to allow. Installing the already-built hook in an isolated copy of that fixture reproduced the intended decisions for both Markdown and N1 files.
+
+### Foundational thesis and Darwin fixture revision
+
+The Abstract, Introduction and Scope now state the constructive-foundation thesis through the uniform stage-8 witness. The mathematical referee checked the five generators against the three base-level separation witnesses, the quaternionic pinch against the four Cayley–Dickson dimensions examined, and the Hilbert hotel isomorphism against its pointwise inverse laws. The text distinguishes the Cantor diagonal at a fixed level, universe inversion in the cumulative hierarchy and the strict stage inequality for reflection.
+
+The prose referee checked the revised TeX against the Markdown, matched the eight N1 and Lean excerpts to proof revision `63e5b277829b251157bd812f679c4698806c7012`, and verified the six GitHub destinations. The N1 and Lean proof files are byte-identical at the two cited revisions. Appendix A distinguishes the native seed in the paper checkout from the seed at the new proof pin.
+
+The Darwin plugin fixture now installs the packaged hook at `nc/bin/enforce-n1-mcp` before running the existing tests.
