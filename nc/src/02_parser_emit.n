@@ -9,6 +9,10 @@
 
 chu_variants() := [VariantDef("Pos", 1), VariantDef("Neg", 1)]
 
+# The built-in binary product of 𝒯. A tuple nests it to the right, like the
+# theory pair. No source identifier contains `$`, so no declaration can take it.
+pair_variants() := [VariantDef("$Pair", 2)]
+
 with_chu_carrier(items) := {
   result := vec_clone(items)
   vec_push(result, TopEnum("Chu", chu_variants()))
@@ -23,6 +27,14 @@ p_new(toks) := {
   variants := chu_variants()
   map_set(ctors, "Pos", [variants, 1])
   map_set(ctors, "Neg", [variants, 1])
+  map_set(ctors, "$Pair", [pair_variants(), 2])
+  # Record tables share the constructor namespace of the compilation unit:
+  # record -> fields, field -> [[record, index], ...], the projected fields
+  # and a mark, pushed once the unit has declared the pair carrier.
+  map_set(ctors, "#records", map_new())
+  map_set(ctors, "#fields", map_new())
+  map_set(ctors, "#projected", map_new())
+  map_set(ctors, "#tuple", vec_new())
   [toks, 0, false, map_new(), map_new(), ctors, nil, 0]
 }
 
@@ -189,10 +201,13 @@ parse_program_unit(st, docs, strict_path, no_if, pending_matches, graded) := {
   vec_push(st, nil)  # Source identifiers, indexed on first use.
   vec_push(st, mode_expr())     # Domain of the term being parsed.
   vec_push(st, theory_words())  # Reserved formers and eliminators of 𝒯.
+  vec_push(st, false)           # A scrutinee or condition is being parsed.
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
     line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
       vec_push(items, parse_enum_def(st))
+    } else if p_record_head(st) {
+      vec_push(items, parse_record_def(st))
     } else if p_is(st, "KW", "fn") ∨ (p_is(st, "IDENT", "") ∧ (p_peek(st, 1) ▷ tok_kind) == "OP" ∧ (p_peek(st, 1) ▷ tok_val) == "(") {
       vec_push(items, parse_fn_def(st))
     } else if p_match_word(st, "use") {
@@ -296,6 +311,71 @@ parse_program_unit(st, docs, strict_path, no_if, pending_matches, graded) := {
     }
   }
   items
+}
+
+# --- Finite products of 𝒯: `record Name { f, g : T; h }` ---
+# A record is the algebraic product with one constructor `Name` whose arity is
+# the number of fields. Field types are erased. A record is declared before its
+# first literal, projection or pattern.
+record_failure(st, line, message) := {
+  path := vec_get(st, 10)
+  place := match path == "" { true ↦ "line " + int_to_str(line), false ↦ path + ":" + int_to_str(line) }
+  eprint("[FAIL | FTN-RECORD] " + place + " " + message)
+  exit_code(1)
+}
+
+p_record_head(st) := p_is_word(st, "record") ∧ tok_kind(p_peek(st, 1)) == "IDENT" ∧
+  tok_kind(p_peek(st, 2)) == "OP" ∧ tok_val(p_peek(st, 2)) == "{"
+
+parse_record_def(st) := {
+  p_adv(st)
+  head := p_eat(st, "IDENT", "")
+  name := tok_val(head)
+  ctors := vec_get(st, 5)
+  match map_has(ctors, name) {
+    true ↦ record_failure(st, tok_line(head), "duplicate record or constructor " + name)
+    false ↦ 0
+  }
+  p_eat(st, "OP", "{")
+  fields := parse_record_fields(st, name, [])
+  variants := [VariantDef(name, vec_len(fields))]
+  map_set(ctors, name, [variants, vec_len(fields)])
+  map_set(map_get(ctors, "#records"), name, fields)
+  index_record_fields(st, tok_line(head), name, fields, 0)
+  TopEnum(name, variants)
+}
+
+parse_record_fields(st, record, fields) := match p_match(st, "OP", "}") {
+  true ↦ fields
+  false ↦ {
+    field := p_eat(st, "IDENT", "")
+    match vec_has_str(fields, tok_val(field)) {
+      true ↦ record_failure(st, tok_line(field), "duplicate field " + tok_val(field) + " in record " + record)
+      false ↦ 0
+    }
+    vec_push(fields, tok_val(field))
+    match p_match(st, "OP", ":") { true ↦ parse_term(st, mode_theory()), false ↦ nil }
+    match p_match(st, "OP", ",") { true ↦ true, false ↦ p_match(st, "OP", ";") }
+    parse_record_fields(st, record, fields)
+  }
+}
+
+# An earlier projection `.f` dispatches only on the records declared before
+# it, so a later record cannot add the field `f`.
+index_record_fields(st, line, record, fields, i) := match i == vec_len(fields) {
+  true ↦ 0
+  false ↦ {
+    field := vec_get(fields, i)
+    ctors := vec_get(st, 5)
+    match map_has(map_get(ctors, "#projected"), field) {
+      true ↦ record_failure(st, line, "record " + record + " declares field " + field + " after the projection ." + field + "; declare records before their use")
+      false ↦ 0
+    }
+    index := map_get(ctors, "#fields")
+    match map_has(index, field) { true ↦ 0, false ↦ map_set(index, field, vec_new()) }
+    vec_push(map_get(index, field), [record, i])
+    index_record_fields(st, line, record, fields, i + 1)
+  }
 }
 
 parse_enum_def(st) := {
@@ -707,12 +787,66 @@ parse_block(st) := {
   locals := vec_new()
   vec_set(st, 13, [locals, outer])
   while ¬p_match(st, "OP", "}") {
-    stmt := parse_stmt(st)
-    vec_push(stmts, stmt)
-    match stmt { StLet(name, _) ↦ vec_push(locals, name), _ ↦ 0 }
+    if p_pattern(st) {
+      parse_pattern_stmts(st, stmts, locals)
+    } else {
+      stmt := parse_stmt(st)
+      vec_push(stmts, stmt)
+      match stmt { StLet(name, _) ↦ vec_push(locals, name), _ ↦ 0 }
+    }
   }
   vec_set(st, 13, outer)
   stmts
+}
+
+# `(a, b) := v` and `Rec { f, g = y } := v` bind the components of a product.
+p_pattern(st) := match p_is(st, "OP", "(") {
+  true ↦ p_pattern_end(st, 1, ")")
+  false ↦ p_is(st, "IDENT", "") ∧ tok_kind(p_peek(st, 1)) == "OP" ∧ tok_val(p_peek(st, 1)) == "{" ∧ p_pattern_end(st, 2, "}")
+}
+
+p_pattern_end(st, i, closer) := {
+  t := p_peek(st, i)
+  inside := tok_kind(t) == "IDENT" ∨ tok_kind(t) == "KW" ∨ (tok_kind(t) == "OP" ∧ (tok_val(t) == "," ∨ tok_val(t) == "="))
+  match inside {
+    true ↦ p_pattern_end(st, i + 1, closer)
+    false ↦ tok_kind(t) == "OP" ∧ tok_val(t) == closer ∧ tok_kind(p_peek(st, i + 1)) == "OP" ∧ tok_val(p_peek(st, i + 1)) == ":="
+  }
+}
+
+# A pattern is `[record, fields]`. The empty record name marks a tuple of names.
+parse_pattern(st) := match p_match(st, "OP", "(") {
+  true ↦ {
+    names := parse_term_words(st, [])
+    p_eat(st, "OP", ")")
+    ["", names]
+  }
+  false ↦ {
+    name := p_eat_word(st)
+    p_eat(st, "OP", "{")
+    [name, parse_term_fields(st, [], false)]
+  }
+}
+
+parse_pattern_stmts(st, stmts, locals) := {
+  line := tok_line(p_cur(st))
+  pattern := parse_pattern(st)
+  p_eat(st, "OP", ":=")
+  value := parse_expr(st)
+  p_end_stmt(st)
+  whole := chu_fresh(st)
+  vec_push(stmts, StLet(whole, value))
+  push_pattern_stmts(pattern_binds(st, pattern, whole, line), 0, stmts, locals)
+}
+
+push_pattern_stmts(binds, i, stmts, locals) := match i == vec_len(binds) {
+  true ↦ 0
+  false ↦ {
+    bind := vec_get(binds, i)
+    vec_push(stmts, StLet(vec_get(bind, 0), vec_get(bind, 1)))
+    vec_push(locals, vec_get(bind, 0))
+    push_pattern_stmts(binds, i + 1, stmts, locals)
+  }
 }
 
 pure_morphism_failure(path, line, form) := {
@@ -736,12 +870,21 @@ parse_stmt(st) := {
 }
 
 parse_statement_node(st, line) := {
-  if p_match(st, "KW", "let") {
+  if p_is(st, "KW", "let") ∧ tok_kind(p_peek(st, 1)) == "IDENT" ∧ tok_val(p_peek(st, 2)) == "=" {
+    start := vec_get(st, 1)
+    p_adv(st)
     name := tok_val(p_eat(st, "IDENT", ""))
     p_eat(st, "OP", "=")
     e := parse_expr(st)
-    p_end_stmt(st)
-    StLet(name, e)
+    if p_is_word(st, "in") ∧ tok_val(p_peek(st, 1)) ≠ ":=" ∧ tok_val(p_peek(st, 1)) ≠ "=" {
+      # `let x = v in b` is a term. Read it again with the term grammar.
+      vec_set(st, 1, start)
+      expr := parse_expr(st)
+      if p_end_stmt(st) then StExpr(expr) else StTail(expr)
+    } else {
+      p_end_stmt(st)
+      StLet(name, e)
+    }
   } else if p_match(st, "KW", "return") {
     if p_match(st, "OP", ";") {
       no_if_guard(st, line, "empty result (ExNil)")
@@ -758,14 +901,14 @@ parse_statement_node(st, line) := {
     p_end_stmt(st)
     StCont
   } else if p_match(st, "KW", "while") {
-    cond := parse_expr(st)
+    cond := parse_head(st, mode_expr()) ▷ elab_expr(st)
     body := parse_block(st)
     StWhile(cond, body)
   } else if p_is(st, "KW", "if") {
     parse_if_stmt(st)
   } else if p_match(st, "KW", "match") {
     start := vec_get(st, 1) − 1
-    scrut := parse_expr(st)
+    scrut := parse_head(st, mode_expr()) ▷ elab_expr(st)
     arms := parse_arms(st, line, scrut)
     op := tok_val(p_cur(st))
     if p_is(st, "OP", "") ∧ (pipeline_op(op) ∨ op == "+" ∨ op == "*" ∨ op == "/" ∨ op == "%" ∨
@@ -797,7 +940,7 @@ parse_statement_node(st, line) := {
 
 parse_if_stmt(st) := {
   line := tok_line(p_eat(st, "KW", "if"))
-  cond := parse_expr(st)
+  cond := parse_head(st, mode_expr()) ▷ elab_expr(st)
   if p_match_word(st, "then") {
     no_if_guard(st, line, "conditional expression (ExSelect)")
     yes := parse_expr(st)
@@ -1099,8 +1242,9 @@ p_signed_arm(st) := tok_kind(p_peek(st, 1)) == "INT" ∧ (tok_val(p_peek(st, 2))
 # The mode names the domain that will elaborate the term. A function body
 # reserves its keywords and ends a difference or a call at a line break. In a
 # space the relation belongs to the enclosing claim and every word is a name.
-# A theory reads binders, `let … in`, records and universe levels, and nests
-# ∧ and ∨ to the right.
+# A theory reads binders and universe levels, and nests ∧ and ∨ to the right.
+# Tuples, record literals, projections and `let … in` are finite products of 𝒯
+# and read the same in a function body and in a theory.
 # ============================================================================
 
 mode_expr() @ U₀ := 0
@@ -1132,6 +1276,20 @@ parse_term(st, mode) := {
 
 # A nested term stays in the mode of its parent.
 parse_subterm(st) := parse_term(st, vec_get(st, 17))
+
+# The braces after a scrutinee or a condition open its arms or its block, so a
+# function body reads no record literal there. Brackets lift the restriction.
+parse_head(st, mode) := parse_braced(st, mode, true)
+
+parse_open(st) := parse_braced(st, vec_get(st, 17), false)
+
+parse_braced(st, mode, head) := {
+  outer := vec_get(st, 19)
+  vec_set(st, 19, head)
+  term := parse_term(st, mode)
+  vec_set(st, 19, outer)
+  term
+}
 
 # `A → B` and `A ↔ B` extend to the right as far as the term reaches.
 term_arrow_rest(st, lhs) := {
@@ -1167,7 +1325,7 @@ parse_term_stage(st, lhs, op, line) := match op == ">>" ∨ (op == "|>" ∧ p_th
       true ↦ {
         binder := tok_val(p_eat(st, "IDENT", ""))
         p_eat(st, "OP", "=>")
-        body := parse_subterm(st)
+        body := parse_open(st)
         p_eat(st, "OP", ")")
         TmChu(op == "|+>", lhs, binder, body, line)
       }
@@ -1187,7 +1345,7 @@ parse_term_target(st, lhs) := {
 parse_term_list(st, terms, closer) := match p_match(st, "OP", closer) {
   true ↦ terms
   false ↦ {
-    vec_push(terms, parse_subterm(st))
+    vec_push(terms, parse_open(st))
     match p_match(st, "OP", ",") {
       true ↦ parse_term_list(st, terms, closer)
       false ↦ {
@@ -1364,7 +1522,10 @@ parse_term_word(st, word, line, reserved) := match p_space(st) {
       false ↦ match p_theory(st) {
         true ↦ parse_term_binding(st, word, line)
         false ↦ match reserved {
-          true ↦ parse_term_constant(st, word, line)
+          true ↦ match word == "let" {
+            true ↦ parse_term_let(st, line)
+            false ↦ parse_term_constant(st, word, line)
+          }
           false ↦ parse_term_name(st, word, line)
         }
       }
@@ -1397,8 +1558,12 @@ p_record_literal(st) := p_is(st, "OP", "{") ∧ (tok_val(p_peek(st, 1)) == "}" �
    (tok_val(p_peek(st, 2)) == "=" ∨ tok_val(p_peek(st, 2)) == "," ∨ tok_val(p_peek(st, 2)) == "}")))
 
 # A name applies to the arguments that follow it. In a theory `U(ℓ)` is a
-# universe and `Rec { f = v, g }` is a record. The record lookahead requires a
-# field list, so it never takes the braces of `match scr { … }`.
+# universe. `Rec { f = v, g }` is a record. The record lookahead requires a
+# field list, so it never takes the braces of `match scr { … }`. A function
+# body also keeps the literal on the line of its name and outside the head of
+# a `match`, `if` or `while`.
+p_record_site(st, line) := p_theory(st) ∨ (p_exec(st) ∧ ¬vec_get(st, 19) ∧ tok_line(p_cur(st)) == line)
+
 parse_term_name(st, name, line) := {
   p_adv(st)
   match (¬p_exec(st) ∨ p_continues_expr(st)) ∧ p_match(st, "OP", "(") {
@@ -1410,11 +1575,11 @@ parse_term_name(st, name, line) := {
         TmUniv(level)
       }
     }
-    false ↦ match p_theory(st) ∧ p_record_literal(st) {
+    false ↦ match p_record_site(st, line) ∧ p_record_literal(st) {
       false ↦ TmVar(name)
       true ↦ {
         p_adv(st)
-        TmRec(name, parse_term_fields(st, [], true))
+        TmRec(name, parse_term_fields(st, [], true), line)
       }
     }
   }
@@ -1428,7 +1593,7 @@ parse_term_fields(st, fields, literal) := match p_match(st, "OP", "}") {
     name := p_eat_word(st)
     value := match p_match(st, "OP", "=") {
       false ↦ nil
-      true ↦ match literal { true ↦ parse_subterm(st), false ↦ p_eat_word(st) }
+      true ↦ match literal { true ↦ parse_open(st), false ↦ p_eat_word(st) }
     }
     vec_push(fields, [name, value])
     match p_match(st, "OP", ",") {
@@ -1453,7 +1618,7 @@ parse_term_select(st, line) := {
 # `match` and `cases` share one arm grammar.
 parse_term_match(st, word, line) := {
   p_adv(st)
-  scrut := parse_subterm(st)
+  scrut := parse_head(st, vec_get(st, 17))
   p_eat(st, "OP", "{")
   TmMatch(word, scrut, parse_term_arms(st, [], line), line)
 }
@@ -1462,7 +1627,7 @@ parse_term_arms(st, arms, line) := match p_match(st, "OP", "}") {
   true ↦ arms
   false ↦ {
     head := parse_arm_head(st, line)
-    body := parse_subterm(st)
+    body := parse_open(st)
     p_match(st, "OP", ",")
     p_match(st, "OP", ";")
     match head { TermArm(pats, binders, _) ↦ vec_push(arms, TermArm(pats, binders, body)) }
@@ -1493,7 +1658,7 @@ parse_term_let(st, line) := {
       p_eat(st, "OP", "=")
       val := parse_subterm(st)
       body := term_body_in(st, "destructuring let")
-      TmLetTuple(names, val, body, tok_line(p_cur(st)))
+      TmLetTuple(names, val, body, term_let_line(st, line))
     }
     false ↦ {
       name := p_eat_word(st)
@@ -1503,7 +1668,7 @@ parse_term_let(st, line) := {
           p_eat(st, "OP", "=")
           val := parse_subterm(st)
           body := term_body_in(st, "record let")
-          TmLetRec(name, fields, val, body, tok_line(p_cur(st)))
+          TmLetRec(name, fields, val, body, term_let_line(st, line))
         }
         false ↦ {
           ann := match p_match(st, "OP", ":") { true ↦ parse_subterm(st), false ↦ nil }
@@ -1515,6 +1680,10 @@ parse_term_let(st, line) := {
     }
   }
 }
+
+# A theory names the hidden binder by the line after the body. A function
+# body reports the line of its `let`.
+term_let_line(st, line) := match p_exec(st) { true ↦ line, false ↦ tok_line(p_cur(st)) }
 
 parse_term_words(st, names) := {
   vec_push(names, p_eat_word(st))
@@ -1585,7 +1754,7 @@ parse_term_params(st, binds) := match p_match(st, "OP", ")") {
 parse_term_group(st, op, line) := match op == "(" {
   true ↦ {
     p_adv(st)
-    first := parse_subterm(st)
+    first := parse_open(st)
     match p_match(st, "OP", ",") {
       true ↦ TmTuple(parse_term_list(st, [first], ")"))
       false ↦ {
@@ -1642,9 +1811,12 @@ parse_term_norm(st, line) := {
 parse_term_block(st) := {
   p_adv(st)
   depth := vec_get(st, 7)
+  head := vec_get(st, 19)
   vec_set(st, 7, 0)
+  vec_set(st, 19, false)
   stmts := parse_term_sequence(st, [])
   vec_set(st, 7, depth)
+  vec_set(st, 19, head)
   TmBlock(stmts)
 }
 
@@ -1657,7 +1829,28 @@ parse_term_binder(st) := match p_is(st, "IDENT", "") ∧ tok_val(p_peek(st, 1)) 
   }
 }
 
-parse_term_sequence(st, stmts) := {
+# A destructuring binding scopes over the rest of its block.
+parse_term_sequence(st, stmts) := match p_pattern(st) {
+  true ↦ {
+    pattern := parse_pattern(st)
+    p_eat(st, "OP", ":=")
+    val := parse_subterm(st)
+    match p_is(st, "OP", "}") {
+      true ↦ pure_morphism_failure(vec_get(st, 10), tok_line(p_cur(st)), "binding without a block result")
+      false ↦ p_end_stmt(st)
+    }
+    rest := TmBlock(parse_term_sequence(st, []))
+    line := tok_line(p_cur(st))
+    vec_push(stmts, TermBind("", match vec_get(pattern, 0) == "" {
+      true ↦ TmLetTuple(vec_get(pattern, 1), val, rest, line)
+      false ↦ TmLetRec(vec_get(pattern, 0), vec_get(pattern, 1), val, rest, line)
+    }))
+    stmts
+  }
+  false ↦ parse_term_named(st, stmts)
+}
+
+parse_term_named(st, stmts) := {
   name := parse_term_binder(st)
   vec_push(stmts, TermBind(name, parse_subterm(st)))
   match p_match(st, "OP", "}") {
@@ -1720,14 +1913,294 @@ elab_expr(term, st) := match term {
     }
   }
   TmApp(_, _, line) ↦ elab_expr_failure(line, "applying the result of a term; name the function it calls")
-  TmProj(_, field, line) ↦ elab_expr_failure(line, "the projection ." + field)
+  TmProj(base, field, line) ↦ product_proj(st, elab_expr(base, st), field, line)
+  TmTuple(elems) ↦ product_tuple(st, elab_terms(st, elems, 0, []))
+  TmRec(name, fields, line) ↦ elab_record(st, name, fields, line)
   TmPi(_, _, line) ↦ elab_expr_failure(line, "a dependent function type")
   TmSig(_, _, line) ↦ elab_expr_failure(line, "a dependent pair type")
   TmLam(_, _, line) ↦ elab_expr_failure(line, "a lambda abstraction")
-  TmLet(_, _, _, _, line) ↦ elab_expr_failure(line, "let … in; a block binds with :=")
-  TmLetTuple(_, _, _, line) ↦ elab_expr_failure(line, "a destructuring let")
-  TmLetRec(_, _, _, _, line) ↦ elab_expr_failure(line, "a destructuring let")
-  _ ↦ elab_expr_failure(tok_line(p_peek(st, −1)), "a theory form (tuple, record, universe or @-reference)")
+  TmLet(name, _, val, body, _) ↦ {
+    value := elab_expr(val, st)
+    ExBind(name, value, elab_scoped(st, [name], body, 0))
+  }
+  TmLetTuple(names, val, body, line) ↦ elab_pattern_let(st, ["", names], val, body, line)
+  TmLetRec(name, fields, val, body, line) ↦ elab_pattern_let(st, [name, fields], val, body, line)
+  _ ↦ elab_expr_failure(tok_line(p_peek(st, −1)), "a theory form (universe or @-reference)")
+}
+
+# --- Finite products (`Term → Expr`) ---
+# A tuple, a record literal and every projection lower to the algebraic forms
+# both targets already compile: a constructor call and a `match` on one value.
+# They add no call edge, so each is pure at `@ U₀`. A projection checks the
+# constructor tag and stops the program on a value of another shape.
+
+# Components are evaluated once, in source order, on both targets. Two or more
+# components that compute are first bound in that order, because C leaves the
+# order of call arguments open. A name or a literal needs no binding.
+product_inert(e) := match e {
+  ExVar(_) ↦ true
+  ExInt(_) ↦ true
+  ExBool(_) ↦ true
+  ExStr(_) ↦ true
+  ExFloat(_) ↦ true
+  _ ↦ false
+}
+
+product_active(values, i, count) := match i == vec_len(values) {
+  true ↦ count
+  false ↦ product_active(values, i + 1, match product_inert(vec_get(values, i)) { true ↦ count, false ↦ count + 1 })
+}
+
+# `values` are in source order. `build` receives their names in that order.
+product_staged(st, values, order, record) := match product_active(values, 0, 0) < 2 {
+  true ↦ product_build(values, order, record)
+  false ↦ product_stage(st, values, order, record, 0, [])
+}
+
+product_stage(st, values, order, record, i, staged) := match i == vec_len(values) {
+  true ↦ product_build(staged, order, record)
+  false ↦ {
+    value := vec_get(values, i)
+    match product_inert(value) {
+      true ↦ {
+        vec_push(staged, value)
+        product_stage(st, values, order, record, i + 1, staged)
+      }
+      false ↦ {
+        slot := chu_fresh(st)
+        vec_push(staged, ExVar(slot))
+        ExBind(slot, value, product_stage(st, values, order, record, i + 1, staged))
+      }
+    }
+  }
+}
+
+# `order[k]` is the source position of declared field `k`. A tuple has no order.
+product_build(values, order, record) := match record == "" {
+  true ↦ product_pairs(values, 0)
+  false ↦ ExCall(record, product_ordered(values, order, 0, []))
+}
+
+product_ordered(values, order, k, args) := match k == vec_len(order) {
+  true ↦ args
+  false ↦ {
+    vec_push(args, vec_get(values, vec_get(order, k)))
+    product_ordered(values, order, k + 1, args)
+  }
+}
+
+# `(a, b, c)` nests to the right as `$Pair(a, $Pair(b, c))`.
+product_pairs(values, i) := match i + 1 ≥ vec_len(values) {
+  true ↦ vec_get(values, i)
+  false ↦ ExCall("$Pair", [vec_get(values, i), product_pairs(values, i + 1)])
+}
+
+# The first tuple of a compilation unit declares the pair carrier, so a
+# program without tuples keeps its constructor table.
+pair_carrier(st) := {
+  declared := map_get(vec_get(st, 5), "#tuple")
+  match vec_len(declared) {
+    0 ↦ {
+      vec_push(declared, true)
+      vec_push(vec_get(st, 9), rt_persist(TopEnum("$Tuple", pair_variants())))
+    }
+    _ ↦ 0
+  }
+}
+
+product_tuple(st, values) := {
+  pair_carrier(st)
+  product_staged(st, values, [], "")
+}
+
+product_stop() := MatchArm("_", [], [StTail(ExCall("exit_code", [ExInt("1")]))])
+
+# Load field `index` of constructor `name`. Unused fields take no slot.
+product_arm(name, arity, index) := MatchArm(name, product_binders(arity, index, 0, []), [StTail(ExVar("__p"))])
+
+product_binders(arity, index, i, binders) := match i == arity {
+  true ↦ binders
+  false ↦ {
+    vec_push(binders, match i == index { true ↦ "__p", false ↦ "_" })
+    product_binders(arity, index, i + 1, binders)
+  }
+}
+
+product_field(base, name, arity, index) := ExCases(base, [product_arm(name, arity, index), product_stop()])
+
+# `.1` and `.2` read a pair. `.f` reads the field `f` of whichever declared
+# record holds the value: one arm per record that has the field.
+product_proj(st, base, field, line) := match is_digit_b(str_byte_at(field, 0)) {
+  true ↦ match field == "1" ∨ field == "2" {
+    true ↦ {
+      pair_carrier(st)
+      product_field(base, "$Pair", 2, match field == "1" { true ↦ 0, false ↦ 1 })
+    }
+    false ↦ {
+      record_failure(st, line, "unknown tuple projection ." + field + "; a pair has .1 and .2")
+      ExNil
+    }
+  }
+  false ↦ {
+    ctors := vec_get(st, 5)
+    owners := map_get(map_get(ctors, "#fields"), field)
+    match is_nil(owners) {
+      true ↦ {
+        record_failure(st, line, "unknown field ." + field + "; no declared record has it")
+        ExNil
+      }
+      false ↦ {
+        map_set(map_get(ctors, "#projected"), field, true)
+        ExCases(base, product_owner_arms(ctors, owners, 0, []))
+      }
+    }
+  }
+}
+
+product_owner_arms(ctors, owners, i, arms) := match i == vec_len(owners) {
+  true ↦ {
+    vec_push(arms, product_stop())
+    arms
+  }
+  false ↦ {
+    owner := vec_get(owners, i)
+    name := vec_get(owner, 0)
+    vec_push(arms, product_arm(name, vec_get(map_get(ctors, name), 1), vec_get(owner, 1)))
+    product_owner_arms(ctors, owners, i + 1, arms)
+  }
+}
+
+record_fields(st, name, line) := {
+  fields := map_get(map_get(vec_get(st, 5), "#records"), name)
+  match is_nil(fields) {
+    true ↦ record_failure(st, line, "unknown record " + name + "; declare it before its use")
+    false ↦ 0
+  }
+  fields
+}
+
+str_index(names, name, i) := match i == vec_len(names) {
+  true ↦ −1
+  false ↦ match vec_get(names, i) == name {
+    true ↦ i
+    false ↦ str_index(names, name, i + 1)
+  }
+}
+
+# `Rec { g = v, f }` supplies every declared field once, in any order.
+elab_record(st, name, fields, line) := {
+  declared := record_fields(st, name, line)
+  supplied := elab_record_names(st, name, declared, fields, 0, [], line)
+  order := record_order(st, name, declared, supplied, 0, [], line)
+  product_staged(st, elab_record_values(st, fields, 0, []), order, name)
+}
+
+elab_record_names(st, record, declared, fields, i, names, line) := match i == vec_len(fields) {
+  true ↦ names
+  false ↦ {
+    field := vec_get(vec_get(fields, i), 0)
+    match str_index(declared, field, 0) < 0 {
+      true ↦ record_failure(st, line, "unknown field " + field + " in record " + record)
+      false ↦ 0
+    }
+    match vec_has_str(names, field) {
+      true ↦ record_failure(st, line, "duplicate field " + field + " in record " + record)
+      false ↦ 0
+    }
+    vec_push(names, field)
+    elab_record_names(st, record, declared, fields, i + 1, names, line)
+  }
+}
+
+record_order(st, record, declared, supplied, k, order, line) := match k == vec_len(declared) {
+  true ↦ order
+  false ↦ {
+    at := str_index(supplied, vec_get(declared, k), 0)
+    match at < 0 {
+      true ↦ record_failure(st, line, "missing field " + vec_get(declared, k) + " in record " + record)
+      false ↦ 0
+    }
+    vec_push(order, at)
+    record_order(st, record, declared, supplied, k + 1, order, line)
+  }
+}
+
+# A bare field stands for the variable of the same name.
+elab_record_values(st, fields, i, values) := match i == vec_len(fields) {
+  true ↦ values
+  false ↦ {
+    field := vec_get(fields, i)
+    vec_push(values, match is_nil(vec_get(field, 1)) {
+      true ↦ ExVar(vec_get(field, 0))
+      false ↦ elab_expr(vec_get(field, 1), st)
+    })
+    elab_record_values(st, fields, i + 1, values)
+  }
+}
+
+# The bindings `[name, projection]` of a pattern over the value named `whole`.
+# Component `i` of a tuple is `.2` taken `i` times, then `.1` unless it is last.
+pattern_binds(st, pattern, whole, line) := match vec_get(pattern, 0) == "" {
+  true ↦ tuple_binds(st, vec_get(pattern, 1), whole, 0, [], line)
+  false ↦ field_binds(st, vec_get(pattern, 0), record_fields(st, vec_get(pattern, 0), line), vec_get(pattern, 1), whole, 0, [], line)
+}
+
+tuple_binds(st, names, whole, i, binds, line) := match i == vec_len(names) {
+  true ↦ binds
+  false ↦ {
+    name := vec_get(names, i)
+    match name == "_" {
+      true ↦ 0
+      false ↦ {
+        rest := tuple_seconds(st, ExVar(whole), i, line)
+        vec_push(binds, [name, match i + 1 < vec_len(names) { true ↦ product_proj(st, rest, "1", line), false ↦ rest }])
+      }
+    }
+    tuple_binds(st, names, whole, i + 1, binds, line)
+  }
+}
+
+tuple_seconds(st, base, n, line) := match n {
+  0 ↦ base
+  _ ↦ tuple_seconds(st, product_proj(st, base, "2", line), n − 1, line)
+}
+
+field_binds(st, record, declared, fields, whole, i, binds, line) := match i == vec_len(fields) {
+  true ↦ binds
+  false ↦ {
+    field := vec_get(fields, i)
+    index := str_index(declared, vec_get(field, 0), 0)
+    match index < 0 {
+      true ↦ record_failure(st, line, "unknown field " + vec_get(field, 0) + " in record " + record)
+      false ↦ 0
+    }
+    bound := match is_nil(vec_get(field, 1)) { true ↦ vec_get(field, 0), false ↦ vec_get(field, 1) }
+    match bound == "_" {
+      true ↦ 0
+      false ↦ vec_push(binds, [bound, product_field(ExVar(whole), record, vec_len(declared), index)])
+    }
+    field_binds(st, record, declared, fields, whole, i + 1, binds, line)
+  }
+}
+
+elab_pattern_let(st, pattern, val, body, line) := {
+  whole := chu_fresh(st)
+  value := elab_expr(val, st)
+  binds := pattern_binds(st, pattern, whole, line)
+  ExBind(whole, value, pattern_chain(binds, vec_len(binds) − 1, elab_scoped(st, pattern_names(binds, 0, []), body, 0)))
+}
+
+pattern_names(binds, i, names) := match i == vec_len(binds) {
+  true ↦ names
+  false ↦ {
+    vec_push(names, vec_get(vec_get(binds, i), 0))
+    pattern_names(binds, i + 1, names)
+  }
+}
+
+pattern_chain(binds, i, body) := match i < 0 {
+  true ↦ body
+  false ↦ pattern_chain(binds, i − 1, ExBind(vec_get(vec_get(binds, i), 0), vec_get(vec_get(binds, i), 1), body))
 }
 
 elab_expr_failure(line, form) := {
@@ -1922,7 +2395,7 @@ elab_tterm(term, st) := match term {
   }
   TmProj(base, field, line) ↦ tterm_proj(st, elab_tterm(base, st), field, line)
   TmTuple(elems) ↦ tterm_tuple(st, elems, 0)
-  TmRec(name, fields) ↦ TApp(TVar("$mk$" + name), tterm_fields(st, fields, 0))
+  TmRec(name, fields, _) ↦ TApp(TVar("$mk$" + name), tterm_fields(st, fields, 0))
   TmAt(name, sub) ↦ match sub == "" {
     true ↦ TVar("$explicit$" + name)
     false ↦ TCadProp(name + "." + sub)
@@ -2292,6 +2765,8 @@ parse_space_def(st, program) := {
       vec_push(program, parse_fn_def(st))
     } else if is_cat ∧ p_is(st, "KW", "enum") {
       vec_push(program, parse_enum_def(st))
+    } else if is_cat ∧ p_record_head(st) {
+      vec_push(program, parse_record_def(st))
     } else if p_match_word(st, "var") {
       vnames := vec_new()
       vec_push(vnames, p_eat_word(st))
@@ -2957,6 +3432,9 @@ join_comma(parts) := {
 
 emit_c_expr(e, ctors) := c_expr_fields(e, ctors, map_get(ctors, "#locals"))
 
+# The pair carrier has no source name. Every declared constructor keeps `ctor_`.
+c_ctor(name) := match name == "$Pair" { true ↦ "tuple_pair", false ↦ "ctor_" + name }
+
 c_expr_fields(e, ctors, fields) := {
   match e {
     ExBind(name, value, body) ↦ {
@@ -3030,7 +3508,7 @@ c_expr_fields(e, ctors, fields) := {
       }
       joined := join_comma(sargs)
       if map_has(ctors, name) {
-        "ctor_" + name + "(" + joined + ")"
+        c_ctor(name) + "(" + joined + ")"
       } else {
         bn := builtin_c_name(name)
         if bn ≠ "" then bn + "(" + joined + ")" else "fn_" + name + "(" + joined + ")"
@@ -3358,7 +3836,7 @@ emit_c_program(items, rt_header_abs) := {
               info := map_get(ctors, vname)
               id_s := (vec_get(info, 0) ▷ int_to_str)
               if arity == 0 {
-                vec_push(lines, "static inline NVal ctor_" + vname + "(void) { return n_adt_make(" + id_s + ", 0, NULL); }")
+                vec_push(lines, "static inline NVal " + c_ctor(vname) + "(void) { return n_adt_make(" + id_s + ", 0, NULL); }")
               } else {
                 ps := vec_new()
                 fs := vec_new()
@@ -3369,7 +3847,7 @@ emit_c_program(items, rt_header_abs) := {
                   k = k + 1
                 }
                 ar_s := int_to_str(arity)
-                vec_push(lines, "static inline NVal ctor_" + vname + "(" + join_comma(ps) + ") { NVal _f[" + ar_s + "] = {" + join_comma(fs) + "}; return n_adt_make(" + id_s + ", " + ar_s + ", _f); }")
+                vec_push(lines, "static inline NVal " + c_ctor(vname) + "(" + join_comma(ps) + ") { NVal _f[" + ar_s + "] = {" + join_comma(fs) + "}; return n_adt_make(" + id_s + ", " + ar_s + ", _f); }")
               }
             }
           }

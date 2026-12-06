@@ -76,6 +76,27 @@ nc/bin/nc-arm64 compile-arm64 plugins/n1/server/n1_graph.n plugins/n1/server/n1_
 nc/bin/n1-graph-native status
 ```
 
+### Finite products
+
+Tuples and records are the finite products of $\mathcal T$. They read the same in a function body and in a `theory`, and compile on the C, ARM64 and EL1 targets.
+
+```text
+record Point { x, y }                      -- fields may carry an erased type, `x : u64`
+mk(a, b) @ U₀ := Point { y = b, x = a }    -- any field order, `Point { x, y }` puns
+norm1(p) @ U₀ := p.x + p.y
+swap(t) @ U₀ := (t.2, t.1)                 -- (a, b, c) is (a, (b, c)), so c is t.2.2
+sum(t) @ U₀ := let (a, b) = t in a + b
+area(p) @ U₀ := {
+  Point { x, y = height } := p
+  x · height
+}
+```
+
+- A record lowers to one constructor of its own name, and a tuple to the built-in pair. A literal is a constructor call and a projection is a `match` on the constructor tag, so the backends need no product-specific code and no map is allocated.
+- Components are evaluated once, in source order, on every target. A projection of a value with another shape exits with status 1.
+- `.f` works for every declared record that has the field `f`, at any index. Declare a record before its first literal, projection or pattern. A missing, duplicate or unknown field is a compile-time `[FAIL | FTN-RECORD]`.
+- Products are pure at `@ U₀`. In the head of `match`, `if` and `while`, write a record literal in parentheses.
+
 ### Remaining migration work
 
 - The Universal IO harness, Linux CI and the non-Apple-Silicon builds use the C target. The MCP bootstrap uses the native fixed point on Apple Silicon.

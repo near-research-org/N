@@ -25,6 +25,16 @@ reject() {
   match_output "$3"
 }
 
+accept() {
+  printf '%s\n' "$2" > "$work/$1.n"
+  status=0
+  output=$("$compiler" check "$work/$1.n" 2>&1) || status=$?
+  if [ "$status" -ne 0 ]; then
+    printf '%s\n' "$compiler: $1 expected exit 0, got $status" "$output" >&2
+    exit 1
+  fi
+}
+
 for compiler in nc/bin/nc nc/bin/nc-arm64; do
   status=0
   output=$("$compiler" check nc/tests/mltt-stage-a.n 2>&1) || status=$?
@@ -62,8 +72,16 @@ for compiler in nc/bin/nc nc/bin/nc-arm64; do
   match_output ' 0 unexpected failures\.'
 
   reject expr-cases 'f(x) := cases x { true ↦ 1, false ↦ 2 }' 'line 1: executable code forbids cases'
-  reject expr-tuple 'f(x) := (x, x)' 'line 1: executable code forbids a theory form'
-  reject expr-projection 'f(x) := x.1' 'line 1: executable code forbids the projection \.1'
+  # Finite products read the same in a function body and in a theory.
+  accept expr-products 'record P { a, b }
+swap(x) @ U₀ := (x.2, x.1)
+pack(x) @ U₀ := let (a, b) = x in P { b, a }
+open(p) @ U₀ := let P { a, b = other } = p in (a, other).2
+first(p) @ U₀ := { (a, _) := p
+  a }'
+  reject expr-projection 'f(x) := x.nope' 'FTN-RECORD\] line 1 unknown field \.nope'
+  reject expr-pair-index 'f(x) := x.3' 'FTN-RECORD\] line 1 unknown tuple projection \.3'
+  reject expr-record 'f(x) := Q { a = x }' 'FTN-RECORD\] line 1 unknown record Q'
   reject expr-curried 'f(x) := g(x)(x)' 'line 1: executable code forbids applying the result of a term'
   reject expr-arrow 'f(x) := x -> x' 'line 1: executable code forbids the theory connective ->'
   reject expr-compose 'f(x) := x >> x' 'line 1: executable code forbids the theory connective >>'

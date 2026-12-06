@@ -292,6 +292,9 @@ enum MatchArm {
 # A binder group is `[names, type]`, a lambda binder is `[name, type_or_nil]`
 # and a record field is `[name, value_or_nil]`. `TmLetTuple` and `TmLetRec`
 # store the line that follows their body, which names their hidden binder.
+# A function body lowers `(a, b, c)` to the built-in pair `$Pair(a, $Pair(b, c))`
+# and a `record` to its one constructor, so both targets store a product as an
+# ordinary algebraic value.
 enum Term {
   TmInt(val, line),
   TmFloat(val),
@@ -311,7 +314,7 @@ enum Term {
   TmChu(positive, lhs, binder, body, line),
   TmArr(elems),
   TmTuple(elems),
-  TmRec(name, fields),
+  TmRec(name, fields, line),
   TmAt(name, sub),
   TmUniv(ulvl),
   TmBlock(stmts),

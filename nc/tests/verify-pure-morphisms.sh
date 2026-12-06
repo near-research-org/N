@@ -702,6 +702,251 @@ for file in bind-int-scrut bind-cmp-scrut; do
 done
 echo 'Inner binders shadow an enclosing sequence binding (C, stage0 C, ARM64, EL1): 21, 10, 20, 40, 11, 503, 7, 1, 2000002.'
 
+# Finite products of 𝒯: tuples, records, projections and destructuring lower to
+# the pair constructor, one constructor per record and tag-checked matches.
+cat > "$work/products.n" <<'N'
+record Point { x, y }
+record Vm { cpu : u64, event : u64; size
+  ram }
+record Image { size, text }
+record Unit {}
+
+swap(p) @ U₀ := (p.2, p.1)
+triple(a, b, c) @ U₀ := (a, b, c)
+sum3(t) @ U₀ := t.1 + t.2.1 + t.2.2
+let_tuple(t) @ U₀ := let (a, b, c) = t in a · 100 + b · 10 + c
+let_plain(x) @ U₀ := let y = x + 1 in y · 2
+norm1(p) @ U₀ := p.x + p.y
+mk(a, b) @ U₀ := Point { y = b, x = a }
+pun(x, y) @ U₀ := Point { x, y }
+size_of(v) @ U₀ := v.size
+let_rec(p) @ U₀ := let Point { x, y = other } = p in x − other
+block_tuple(t) @ U₀ := {
+  (a, b) := t
+  Point { x = px, y } := Point { x = a, y = b }
+  px · 1000 + y
+}
+expr_block(t) @ U₀ := 1 + {
+  (a, _, c) := t
+  Point { y } := Point { x = a, y = c }
+  a + y
+}
+stmt_let(t) @ U₀ := {
+  let (a, b) = t in a − b
+}
+nested(v) @ U₀ := (v, Point { x = (v, v + 1), y = 0 }).2.x.2
+unit_tag(u) @ U₀ := match u { Unit ↦ 1 }
+tick(log, n) @ [Ram, Sys] := {
+  vec_push(log, n)
+  n
+}
+ordered(log) @ [Ram, Sys] := Point { y = tick(log, 1), x = tick(log, 2) }
+ordered_tuple(log) @ [Ram, Sys] := (tick(log, 3), tick(log, 4), tick(log, 5))
+count(n, acc) @ U₀ := match n {
+  0 ↦ acc.1 + acc.2
+  _ ↦ let (a, b) = acc in count(n − 1, (b, a + 1))
+}
+walk(n, p) @ U₀ := match n {
+  0 ↦ p.x + p.y
+  _ ↦ walk(n − 1, Point { x = p.y, y = p.x + 1 })
+}
+say(n) @ [Ram, Sys, Out] := print(int_to_str(n))
+main() @ [Ram, Sys, In, Out] := {
+  _args := cli_args()
+  say(swap((1, 2)).1)
+  say(sum3(triple(1, 20, 300)))
+  say(let_tuple((1, 2, 3)))
+  say(let_plain(4))
+  say(norm1(mk(3, 4)))
+  say(mk(3, 4).y)
+  say(pun(5, 6).x)
+  say(size_of(Vm { cpu = 1, event = 2, size = 77, ram = 4 }))
+  say(size_of(Image { size = 88, text = 0 }))
+  say(let_rec(Point { x = 9, y = 2 }))
+  say(block_tuple((7, 8)))
+  say(expr_block((1, 2, 3)))
+  say(stmt_let((9, 4)))
+  say(nested(41))
+  say(unit_tag(Unit {}))
+  log := []
+  p := ordered(log)
+  _t := ordered_tuple(log)
+  say(p.x · 10 + p.y)
+  say(vec_get(log, 0) · 10000 + vec_get(log, 1) · 1000 + vec_get(log, 2) · 100 + vec_get(log, 3) · 10 + vec_get(log, 4))
+  say(count(400001, (0, 0)))
+  say(walk(400001, Point { x = 0, y = 0 }))
+}
+N
+printf '%s\n' 2 321 123 10 7 4 5 77 88 7 7008 5 5 42 1 21 12345 400001 400001 > "$work/products-expected"
+"$compiler" check --graded-io "$work/products.n" > "$work/products-check"
+"$compiler" compile-arm64 --graded-io "$work/products.n" -o "$work/products-native"
+"$work/products-native" > "$work/products-native-out"
+cmp "$work/products-expected" "$work/products-native-out"
+# Each step allocates one product in the guest's bounded heap, so the two loops
+# take 400,001 steps each. count and walk precede say and main. Each keeps one
+# back edge and no recursive bl.
+otool -tvV "$work/products-native" | awk '
+  function address(s) { sub(/^0x/, "", s); sub(/^0+/, "", s); return s }
+  $2 == "stp" && $3 == "x29," && $4 == "x30," { ++f; entry[f] = address($1) }
+  $2 == "sub" && $3 == "sp," && $4 == "sp," && $5 == "x9" { body[f] = NR + 1 }
+  NR == body[f] { target[f] = address($1) }
+  $2 == "b" && address($3) == target[f] { ++edges[f] }
+  $2 == "bl" && address($3) == entry[f] { ++calls[f] }
+  END { exit !(f >= 4 && edges[f-2] == 1 && !calls[f-2] && edges[f-3] == 1 && !calls[f-3]) }
+'
+"$compiler" compile --graded-io "$work/products.n" --rt "$PWD/nc/runtime/n_rt.h" -o "$work/products.c"
+[[ $(grep -c 'goto _recur;' "$work/products.c") == 2 ]]
+# Only the test's own unused bindings may warn. No projection binder may.
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -Wall -Wno-unused-function "$work/products.c" -o "$work/products-c" 2> "$work/products-cc-log"
+! grep -E '__p|__chu_' "$work/products-cc-log"
+"$work/products-c" > "$work/products-c-out"
+cmp "$work/products-expected" "$work/products-c-out"
+# A C-built nc/bin/nc lowers products to the same C as the native compiler.
+if [[ -x nc/bin/nc ]]; then
+  nc/bin/nc compile --graded-io "$work/products.n" --rt "$PWD/nc/runtime/n_rt.h" -o "$work/products-nc.c"
+  cmp "$work/products.c" "$work/products-nc.c"
+fi
+"$compiler" compile-hv --graded-io "$work/products.n" -o "$work/products.bin"
+"$work/nc-hv" "$work/products.bin" > "$work/products-guest-out"
+cmp "$work/products-expected" "$work/products-guest-out"
+# A program without tuples declares no pair carrier, and one with tuples has one.
+! grep -q 'tuple_pair' "$work/chu.c"
+[[ $(grep -c '^static inline NVal tuple_pair(' "$work/products.c") == 1 ]]
+echo 'Tuples, records, projections and destructuring agree (C, ARM64, EL1), pure at @ U₀, with 400,001-step TCO.'
+
+# A category declares records too. The legacy statement forms keep their
+# braces: a name before `{` in a condition or a scrutinee is never a record.
+cat > "$work/products_legacy.n" <<'N'
+category Shapes @ U₀ {
+  record Box { w, h }
+  area(b) @ U₀ := b.w · b.h
+}
+fn grow(n) {
+  let total = 0;
+  let i = 0;
+  while i < n { i = i + 1; total = total + i; }
+  if total { return total; }
+  return 0;
+}
+pick(flag, x) := {
+  in := x + 1
+  if flag { in } else { x }
+}
+tag(x) := match x { Box(w, h) ↦ w + h, _ ↦ 0 }
+main() := {
+  print(int_to_str(area(Box { w = 6, h = 7 })))
+  print(int_to_str(grow(4)))
+  print(int_to_str(pick(true, 1) + pick(false, 1)))
+  print(int_to_str(tag(Box { h = 2, w = 1 }) + tag(0)))
+}
+N
+printf '%s\n' 42 10 3 3 > "$work/products-legacy-expected"
+"$compiler" compile-arm64 "$work/products_legacy.n" -o "$work/products-legacy"
+"$compiler" compile "$work/products_legacy.n" -o "$work/products-legacy.c"
+"${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/products-legacy.c" -o "$work/products-legacy-c"
+for binary in products-legacy products-legacy-c; do
+  "$work/$binary" > "$work/products-legacy-out"
+  cmp "$work/products-legacy-expected" "$work/products-legacy-out"
+done
+
+# A projection checks the constructor tag. A value of another shape stops the
+# program with status 1 before it prints.
+printf '%s\n' 'record Point { x, y }' 'record Other { z }' 'get(p) @ U₀ := p.x' \
+  'main() @ [Ram, Sys, Out] := print(int_to_str(get(Other { z = 1 })))' > "$work/wrong-record.n"
+printf '%s\n' 'first(p) @ U₀ := p.1' 'main() @ [Ram, Sys, Out] := print(int_to_str(first(7)))' > "$work/wrong-pair.n"
+printf '%s\n' 'record Point { x, y }' 'record Other { x }' 'open(p) @ U₀ := {' '  Point { x } := p' '  x' '}' \
+  'main() @ [Ram, Sys, Out] := print(int_to_str(open(Other { x = 1 })))' > "$work/wrong-pattern.n"
+for fixture in wrong-record wrong-pair wrong-pattern; do
+  "$compiler" compile-arm64 --graded-io "$work/$fixture.n" -o "$work/$fixture"
+  "$compiler" compile --graded-io "$work/$fixture.n" -o "$work/$fixture.c"
+  "${CC:-cc}" -std=c17 -D_POSIX_C_SOURCE=200809L -I nc/runtime "$work/$fixture.c" -o "$work/$fixture-c"
+  "$compiler" compile-hv --graded-io "$work/$fixture.n" -o "$work/$fixture.bin"
+  for run in "$work/$fixture" "$work/$fixture-c" "$work/nc-hv $work/$fixture.bin"; do
+    status=0
+    $run > "$work/wrong-product-output" || status=$?
+    [[ $status == 1 && ! -s $work/wrong-product-output ]]
+  done
+done
+echo 'C, ARM64 and EL1 stop at a projection or a pattern of the wrong shape.'
+
+# Record errors are static in ordinary mode and in every strict mode.
+printf '%s\n' 'record P { x, y }' 'f() @ U₀ := P { x = 1 }' > "$work/rec-missing.n"
+printf '%s\n' 'record P { x, y }' 'f() @ U₀ := P { x = 1, y = 2, x = 3 }' > "$work/rec-duplicate.n"
+printf '%s\n' 'record P { x, y }' 'f() @ U₀ := P { x = 1, y = 2, z = 3 }' > "$work/rec-unknown.n"
+printf '%s\n' 'record P { x, x }' > "$work/rec-dup-field.n"
+printf '%s\n' 'record P { x }' 'record P { y }' > "$work/rec-dup-name.n"
+printf '%s\n' 'enum E { P }' 'record P { y }' > "$work/rec-dup-ctor.n"
+printf '%s\n' 'record P { x }' 'f(p) @ U₀ := p.nope' > "$work/rec-proj.n"
+printf '%s\n' 'f(p) @ U₀ := p.3' > "$work/rec-tuple-proj.n"
+printf '%s\n' 'f() @ U₀ := Q { a = 1 }' > "$work/rec-undeclared.n"
+printf '%s\n' 'record P { x }' 'f(p) @ U₀ := p.x' 'record Q { x }' > "$work/rec-late.n"
+printf '%s\n' 'record P { x }' 'f(p) @ U₀ := let P { z } = p in z' > "$work/rec-pattern.n"
+printf '%s\n' 'record P { x }' 'f(p) @ U₀ := {' '  P { z } := p' '  z' '}' > "$work/rec-block-pattern.n"
+reject_record() {
+  local command=$1 flag=$2 file=$3 line=$4 message=$5 status=0
+  local args=("$command")
+  if [[ -n $flag ]]; then args+=("$flag"); fi
+  args+=("$work/$file.n")
+  if [[ $command != check ]]; then args+=(-o "$work/output"); fi
+  "$compiler" "${args[@]}" > "$work/log" 2>&1 || status=$?
+  [[ $status == 1 && ! -e $work/output ]]
+  # Ordinary mode reads the runtime and the program as one text and counts
+  # lines from its start. A strict mode names the file and its own line.
+  if [[ -z $flag ]]; then
+    grep -E "^\[FAIL \| FTN-RECORD\] line [0-9]+ " "$work/log" | grep -F " $message"
+  else
+    grep -F "[FAIL | FTN-RECORD] $work/$file.n:$line $message" "$work/log"
+  fi
+}
+for command in compile-arm64 compile-hv compile check; do
+  for flag in '' --pure-morphisms --no-if --graded-io; do
+    reject_record "$command" "$flag" rec-missing 2 'missing field y in record P'
+    reject_record "$command" "$flag" rec-duplicate 2 'duplicate field x in record P'
+    reject_record "$command" "$flag" rec-unknown 2 'unknown field z in record P'
+    reject_record "$command" "$flag" rec-dup-field 1 'duplicate field x in record P'
+    reject_record "$command" "$flag" rec-dup-name 2 'duplicate record or constructor P'
+    reject_record "$command" "$flag" rec-dup-ctor 2 'duplicate record or constructor P'
+    reject_record "$command" "$flag" rec-proj 2 'unknown field .nope; no declared record has it'
+    reject_record "$command" "$flag" rec-tuple-proj 1 'unknown tuple projection .3; a pair has .1 and .2'
+    reject_record "$command" "$flag" rec-undeclared 1 'unknown record Q; declare it before its use'
+    reject_record "$command" "$flag" rec-late 3 'record Q declares field x after the projection .x'
+    reject_record "$command" "$flag" rec-pattern 2 'unknown field z in record P'
+    reject_record "$command" "$flag" rec-block-pattern 3 'unknown field z in record P'
+  done
+done
+# A product is pure, and its components keep their own effects.
+printf '%s\n' 'record P { x }' 'loud(v) @ [Ram, Sys, Out] := print("x")' 'f() @ U₀ := P { x = loud(1) }' > "$work/rec-effect.n"
+printf '%s\n' 'loud(v) @ [Ram, Sys, Out] := print("x")' 'f() @ U₀ := (1, loud(1)).1' > "$work/tuple-effect.n"
+for command in compile-arm64 compile-hv compile check; do
+  reject_effect "$command" rec-effect 'Effect violation in f: loud requires Ram, Sys, Out outside @ U₀' --graded-io
+  reject_effect "$command" tuple-effect 'Effect violation in f: loud requires Ram, Sys, Out outside @ U₀' --graded-io
+done
+echo 'Missing, duplicate and unknown record fields are rejected at compile time in every mode.'
+
+# The host passes one Vm record. Its four loops keep their back edge and make
+# no recursive call. Host functions are the last ones in the image, in source order.
+grep -Fxq 'record Vm { cpu, event, slot, text, size, ram }' nc/src/11_hv_host.n
+! grep -Eq '\((cpu|op|reason), (cpu, )?(event, )?slot, ' nc/src/11_hv_host.n
+host_functions=$(grep -oE '^[a-z_0-9]+\(' nc/src/11_hv_host.n | tr -d '(' | tr '\n' ' ')
+otool -tvV "$work/nc-hv" | awk -v names="$host_functions" '
+  function address(s) { sub(/^0x/, "", s); sub(/^0+/, "", s); return s }
+  BEGIN { n = split(names, name, " ") }
+  $2 == "stp" && $3 == "x29," && $4 == "x30," { ++f; entry[f] = address($1) }
+  $2 == "sub" && $3 == "sp," && $4 == "sp," && $5 == "x9" { body[f] = NR + 1 }
+  NR == body[f] { target[f] = address($1) }
+  $2 == "b" && address($3) == target[f] { ++edges[f] }
+  $2 == "bl" && address($3) == entry[f] { ++calls[f] }
+  END {
+    for (i = 1; i <= n; i++) {
+      k = f - n + i
+      if (calls[k]) exit 1
+      if (edges[k]) loops = loops " " name[i]
+    }
+    exit loops != " hv_write_regs hv_run hv_boot hv_read_image"
+  }
+'
+echo 'nc-hv with record Vm: hv_write_regs, hv_run, hv_boot and hv_read_image loop with zero recursive bl.'
+
 # Verify custom runtime also enforces --graded-io.
 cp "$work/unannotated.n" "$custom_runtime"
 status=0
