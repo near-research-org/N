@@ -3,8 +3,8 @@
 # (`nc/src/02_parser_emit.n`)
 #
 # Equations and IO pipelines lower to the same programming AST on both targets.
-# Function bodies and space algebra share one term parser (`parse_term`).
-# The theory grammar shares the scanner and keeps its own term parser.
+# Function bodies, space algebra and theory proofs share one term parser
+# (`parse_term`). Each domain lowers the shared tree with its own elaborator.
 # ============================================================================
 
 chu_variants() := [VariantDef("Pos", 1), VariantDef("Neg", 1)]
@@ -17,7 +17,8 @@ with_chu_carrier(items) := {
 
 p_new(toks) := {
   # Tokens, cursor, equation mode, calls by function, pure roots, constructors,
-  # current callees and expression nesting depth.
+  # current callees and expression nesting depth. A compilation unit appends
+  # its own slots, ending with the term mode and the theory word table.
   ctors := map_new()
   variants := chu_variants()
   map_set(ctors, "Pos", [variants, 1])
@@ -186,6 +187,8 @@ parse_program_unit(st, docs, strict_path, no_if, pending_matches, graded) := {
   vec_push(st, graded)
   vec_push(st, 0)    # Next synthetic binder.
   vec_push(st, nil)  # Source identifiers, indexed on first use.
+  vec_push(st, mode_expr())     # Domain of the term being parsed.
+  vec_push(st, theory_words())  # Reserved formers and eliminators of 𝒯.
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
     line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
@@ -974,7 +977,7 @@ parse_arm_binders(st, binders) := {
   match p_match(st, "OP", ")") {
     true ↦ binders
     false ↦ {
-      vec_push(binders, tok_val(p_eat(st, "IDENT", "")))
+      vec_push(binders, match p_theory(st) { true ↦ p_eat_word(st), false ↦ tok_val(p_eat(st, "IDENT", "")) })
       match p_match(st, "OP", ",") {
         true ↦ parse_arm_binders(st, binders)
         false ↦ {
@@ -1087,34 +1090,64 @@ p_signed_arm(st) := tok_kind(p_peek(st, 1)) == "INT" ∧ (tok_val(p_peek(st, 2))
 # ============================================================================
 # Unified Surface Term Parser (`parse_term`)
 #
-# Function bodies and continuous algebra share this one grammar. The ladder is
-# pipeline, ∨, ∧, equality, relation, sum, product, prefix, power, primary.
-# The parser moves only the token cursor and the nesting depth. The two
+# Function bodies, continuous algebra and theory proofs share this one grammar.
+# The ladder is binder and branch prefixes, → and ↔, pipeline and composition,
+# ∨, ∧, equality, relation, sum, product, prefix, power, postfix, primary.
+# The parser moves only the token cursor and the nesting depth. The three
 # elaborators below it own every diagnostic, call edge and generated binder.
+#
+# The mode names the domain that will elaborate the term. A function body
+# reserves its keywords and ends a difference or a call at a line break. In a
+# space the relation belongs to the enclosing claim and every word is a name.
+# A theory reads binders, `let … in`, records and universe levels, and nests
+# ∧ and ∨ to the right.
 # ============================================================================
 
-parse_expr(st) := parse_term(st) ▷ elab_expr(st)
+mode_expr() @ U₀ := 0
+mode_space() @ U₀ := 1
+mode_theory() @ U₀ := 2
 
-parse_mexpr(st) := parse_term(st) ▷ elab_mexpr(st)
+p_exec(st) := vec_get(st, 17) == mode_expr()
+p_space(st) := vec_get(st, 17) == mode_space()
+p_theory(st) := vec_get(st, 17) == mode_theory()
 
-# A function body owns a callee set. A term outside one is continuous algebra:
-# its relation belongs to the enclosing claim, a line break never ends a
-# difference, and every word, keyword or not, is a name.
-p_math(st) := is_nil(vec_get(st, 6))
+parse_expr(st) := parse_term(st, mode_expr()) ▷ elab_expr(st)
 
-parse_term(st) := {
+parse_mexpr(st) := parse_term(st, mode_space()) ▷ elab_mexpr(st)
+
+parse_tterm(st) := parse_term(st, mode_theory()) ▷ elab_tterm(st)
+
+parse_term(st, mode) := {
+  outer := vec_get(st, 17)
+  vec_set(st, 17, mode)
   vec_set(st, 7, vec_get(st, 7) + 1)
-  term := match p_math(st) {
+  term := match mode == mode_space() {
     true ↦ parse_term_infix(st, 5)
-    false ↦ term_pipe_rest(st, parse_term_infix(st, 1))
+    false ↦ term_arrow_rest(st, term_pipe_rest(st, parse_term_infix(st, 1)))
   }
   vec_set(st, 7, vec_get(st, 7) − 1)
+  vec_set(st, 17, outer)
   term
+}
+
+# A nested term stays in the mode of its parent.
+parse_subterm(st) := parse_term(st, vec_get(st, 17))
+
+# `A → B` and `A ↔ B` extend to the right as far as the term reaches.
+term_arrow_rest(st, lhs) := {
+  t := p_cur(st)
+  match tok_kind(t) == "OP" ∧ (tok_val(t) == "->" ∨ tok_val(t) == "<->") {
+    false ↦ lhs
+    true ↦ {
+      p_adv(st)
+      TmBin(tok_val(t), lhs, parse_subterm(st), tok_line(t))
+    }
+  }
 }
 
 term_pipe_rest(st, lhs) := {
   t := p_cur(st)
-  match tok_kind(t) == "OP" ∧ pipeline_op(tok_val(t)) {
+  match tok_kind(t) == "OP" ∧ (pipeline_op(tok_val(t)) ∨ tok_val(t) == ">>") {
     false ↦ lhs
     true ↦ {
       p_adv(st)
@@ -1123,16 +1156,21 @@ term_pipe_rest(st, lhs) := {
   }
 }
 
-parse_term_stage(st, lhs, op, line) := match op == "|>" {
-  true ↦ parse_term_target(st, lhs)
-  false ↦ match p_match(st, "OP", "(") {
-    false ↦ TmChu(op == "|+>", lhs, "", parse_term_target(st, TmVar("")), line)
-    true ↦ {
-      binder := tok_val(p_eat(st, "IDENT", ""))
-      p_eat(st, "OP", "=>")
-      body := parse_term(st)
-      p_eat(st, "OP", ")")
-      TmChu(op == "|+>", lhs, binder, body, line)
+# A function body pipes into a named call. A theory pipes into any term, and
+# `f >> g` composes two terms.
+parse_term_stage(st, lhs, op, line) := match op == ">>" ∨ (op == "|>" ∧ p_theory(st)) {
+  true ↦ TmBin(op, lhs, parse_term_infix(st, 1), line)
+  false ↦ match op == "|>" {
+    true ↦ parse_term_target(st, lhs)
+    false ↦ match p_match(st, "OP", "(") {
+      false ↦ TmChu(op == "|+>", lhs, "", parse_term_target(st, TmVar("")), line)
+      true ↦ {
+        binder := tok_val(p_eat(st, "IDENT", ""))
+        p_eat(st, "OP", "=>")
+        body := parse_subterm(st)
+        p_eat(st, "OP", ")")
+        TmChu(op == "|+>", lhs, binder, body, line)
+      }
     }
   }
 }
@@ -1149,7 +1187,7 @@ parse_term_target(st, lhs) := {
 parse_term_list(st, terms, closer) := match p_match(st, "OP", closer) {
   true ↦ terms
   false ↦ {
-    vec_push(terms, parse_term(st))
+    vec_push(terms, parse_subterm(st))
     match p_match(st, "OP", ",") {
       true ↦ parse_term_list(st, terms, closer)
       false ↦ {
@@ -1171,7 +1209,7 @@ term_infix_level(st, t) := match tok_kind(t) == "OP" {
   true ↦ term_op_level(st, tok_val(t))
 }
 
-term_op_level(st, op) := match op == "+" ∨ (op == "-" ∧ (p_math(st) ∨ p_continues_expr(st))) {
+term_op_level(st, op) := match op == "+" ∨ (op == "-" ∧ (¬p_exec(st) ∨ p_continues_expr(st))) {
   true ↦ 5
   false ↦ match op == "*" ∨ op == "/" ∨ op == "%" {
     true ↦ 6
@@ -1190,6 +1228,8 @@ term_op_level(st, op) := match op == "+" ∨ (op == "-" ∧ (p_math(st) ∨ p_co
 
 parse_term_infix(st, min_level) := term_infix_rest(st, min_level, parse_term_prefix(st))
 
+# Operators associate to the left. The theory connectives ∧ and ∨ build
+# Σ and + types, whose nesting is part of the type, and associate to the right.
 term_infix_rest(st, min_level, lhs) := {
   t := p_cur(st)
   level := term_infix_level(st, t)
@@ -1197,7 +1237,7 @@ term_infix_rest(st, min_level, lhs) := {
     false ↦ lhs
     true ↦ {
       p_adv(st)
-      rhs := parse_term_infix(st, level + 1)
+      rhs := parse_term_infix(st, match level ≤ 2 ∧ p_theory(st) { true ↦ level, false ↦ level + 1 })
       term_infix_rest(st, min_level, TmBin(term_op(tok_val(t)), lhs, rhs, tok_line(t)))
     }
   }
@@ -1206,12 +1246,12 @@ term_infix_rest(st, min_level, lhs) := {
 parse_term_prefix(st) := {
   t := p_cur(st)
   op := tok_val(t)
-  match tok_kind(t) == "OP" ∧ (op == "-" ∨ op == "!" ∨ op == "not") {
+  match tok_kind(t) == "OP" ∧ (op == "-" ∨ op == "!" ∨ op == "not" ∨ op == "~") {
     false ↦ parse_term_power(st)
     true ↦ {
       p_adv(st)
       sub := parse_term_prefix(st)
-      TmUn(match op == "-" { true ↦ "-", false ↦ "!" }, sub, tok_line(t))
+      TmUn(match op == "not" { true ↦ "!", false ↦ op }, sub, tok_line(t))
     }
   }
 }
@@ -1219,13 +1259,68 @@ parse_term_prefix(st) := {
 # The exponent is itself a prefix term, so `-x^2` reads as `-(x^2)` and
 # `x^-y^2` reads as `x^(-(y^2))`.
 parse_term_power(st) := {
-  base := parse_term_primary(st)
+  base := parse_term_postfix(st, parse_term_primary(st))
   t := p_cur(st)
   match tok_kind(t) == "OP" ∧ tok_val(t) == "^" {
     false ↦ base
     true ↦ {
       p_adv(st)
       TmPow(base, parse_term_prefix(st), tok_line(t))
+    }
+  }
+}
+
+# A postfix chain applies the result of a term, `f(a)(b)`, instantiates
+# universe levels, `c.{u, v}`, and projects, `p.1`, `p.2` and `r.field`.
+# Outside a theory the chain stays on the line of the term it extends.
+parse_term_postfix(st, base) := {
+  t := p_cur(st)
+  op := tok_val(t)
+  match tok_kind(t) == "OP" ∧ (op == "(" ∨ op == ".") ∧
+      (p_theory(st) ∨ tok_line(t) == tok_line(p_peek(st, −1))) {
+    false ↦ base
+    true ↦ {
+      p_adv(st)
+      parse_term_postfix(st, match op == "(" {
+        true ↦ TmApp(base, parse_term_list(st, [], ")"), tok_line(t))
+        false ↦ parse_term_member(st, base, tok_line(t))
+      })
+    }
+  }
+}
+
+parse_term_member(st, base, line) := match p_cur(st) {
+  TkInt(v, _) ↦ term_atom(st, TmProj(base, v, line))
+  TkFloat(v, _) ↦ term_atom(st, term_float_path(base, v, str_dot(v, 0), line))
+  TkOp(v, _) ↦ match v == "{" {
+    true ↦ {
+      p_adv(st)
+      TmInst(base, parse_ulvl_list(st, []))
+    }
+    false ↦ TmProj(base, p_eat_word(st), line)
+  }
+  _ ↦ TmProj(base, p_eat_word(st), line)
+}
+
+# The scanner reads `.1.2` as a dot and the float `1.2`.
+str_dot(v, i) := match i < str_len(v) ∧ str_byte_at(v, i) ≠ 46 {
+  true ↦ str_dot(v, i + 1)
+  false ↦ i
+}
+
+term_float_path(base, v, dot, line) :=
+  TmProj(TmProj(base, str_slice(v, 0, dot), line), str_slice(v, dot + 1, str_len(v)), line)
+
+parse_ulvl_list(st, levels) := match p_match(st, "OP", "}") {
+  true ↦ levels
+  false ↦ {
+    vec_push(levels, parse_ulvl(st))
+    match p_match(st, "OP", ",") {
+      true ↦ parse_ulvl_list(st, levels)
+      false ↦ {
+        p_eat(st, "OP", "}")
+        levels
+      }
     }
   }
 }
@@ -1237,7 +1332,7 @@ term_atom(st, term) := {
 
 term_unexpected(st) := {
   t := p_cur(st)
-  kind := match p_math(st) { true ↦ "math", false ↦ "primary" }
+  kind := match vec_get(st, 17) { 0 ↦ "primary", 1 ↦ "math", _ ↦ "theory term" }
   eprint("Unexpected " + kind + " token '" + tok_val(t) + "' at line " + (tok_line(t) ▷ int_to_str))
   exit_code(1)
   TmNil(tok_line(t))
@@ -1248,67 +1343,256 @@ parse_term_primary(st) := {
     TkInt(v, line) ↦ term_atom(st, TmInt(v, line))
     TkFloat(v, _) ↦ term_atom(st, TmFloat(v))
     TkStr(v, _) ↦ term_atom(st, TmStr(v))
-    TkIdent(v, line) ↦ parse_term_name(st, v, line)
-    TkKw(v, line) ↦ match p_math(st) {
-      true ↦ parse_term_name(st, v, line)
-      false ↦ parse_term_keyword(st, v, line)
-    }
+    TkIdent(v, line) ↦ parse_term_word(st, v, line, false)
+    TkKw(v, line) ↦ parse_term_word(st, v, line, true)
     TkOp(v, line) ↦ parse_term_group(st, v, line)
     TkEof(_) ↦ term_unexpected(st)
   }
 }
 
-parse_term_name(st, name, line) := {
-  p_adv(st)
-  match (p_math(st) ∨ p_continues_expr(st)) ∧ p_match(st, "OP", "(") {
-    true ↦ TmCall(name, parse_term_list(st, [], ")"), line)
-    false ↦ TmVar(name)
-  }
-}
+# In a function body `cases` stays an ordinary name unless a scrutinee follows
+# it on the same line. That form parses so `elab_expr` can reject it by name.
+p_cases(st) := p_theory(st) ∨ (tok_kind(p_peek(st, 1)) ≠ "OP" ∧ tok_kind(p_peek(st, 1)) ≠ "EOF" ∧
+  tok_line(p_peek(st, 1)) == tok_line(p_cur(st)))
 
-parse_term_keyword(st, word, line) := match word == "if" {
-  true ↦ {
-    p_adv(st)
-    cond := parse_term(st)
-    p_eat(st, "IDENT", "then")
-    yes := parse_term(st)
-    p_eat(st, "KW", "else")
-    TmSelect(cond, yes, parse_term(st), line)
-  }
-  false ↦ match word == "match" {
-    true ↦ {
-      p_adv(st)
-      scrut := parse_term(st)
-      p_eat(st, "OP", "{")
-      TmMatch(scrut, parse_term_arms(st, [], line), line)
-    }
-    false ↦ match word == "true" ∨ word == "false" {
-      true ↦ term_atom(st, TmBool(word == "true"))
-      false ↦ match word == "nil" {
-        true ↦ term_atom(st, TmNil(line))
-        false ↦ term_unexpected(st)
+parse_term_word(st, word, line, reserved) := match p_space(st) {
+  true ↦ parse_term_name(st, word, line)
+  false ↦ match word == "match" ∨ (word == "cases" ∧ p_cases(st)) {
+    true ↦ parse_term_match(st, word, line)
+    false ↦ match word == "if" {
+      true ↦ parse_term_select(st, line)
+      false ↦ match p_theory(st) {
+        true ↦ parse_term_binding(st, word, line)
+        false ↦ match reserved {
+          true ↦ parse_term_constant(st, word, line)
+          false ↦ parse_term_name(st, word, line)
+        }
       }
     }
   }
+}
+
+parse_term_constant(st, word, line) := match word == "true" ∨ word == "false" {
+  true ↦ term_atom(st, TmBool(word == "true"))
+  false ↦ match word == "nil" {
+    true ↦ term_atom(st, TmNil(line))
+    false ↦ term_unexpected(st)
+  }
+}
+
+# The binding words of a theory. Every other word there is a name.
+parse_term_binding(st, word, line) := match word == "let" {
+  true ↦ parse_term_let(st, line)
+  false ↦ match word == "Pi" ∨ word == "forall" ∨ word == "Sig" ∨ word == "exists" {
+    true ↦ parse_term_quantifier(st, word, line)
+    false ↦ match word == "lam" ∨ word == "fun" {
+      true ↦ parse_term_lambda(st, line)
+      false ↦ parse_term_name(st, word, line)
+    }
+  }
+}
+
+p_record_literal(st) := p_is(st, "OP", "{") ∧ (tok_val(p_peek(st, 1)) == "}" ∨
+  ((tok_kind(p_peek(st, 1)) == "IDENT" ∨ tok_kind(p_peek(st, 1)) == "KW") ∧
+   (tok_val(p_peek(st, 2)) == "=" ∨ tok_val(p_peek(st, 2)) == "," ∨ tok_val(p_peek(st, 2)) == "}")))
+
+# A name applies to the arguments that follow it. In a theory `U(ℓ)` is a
+# universe and `Rec { f = v, g }` is a record. The record lookahead requires a
+# field list, so it never takes the braces of `match scr { … }`.
+parse_term_name(st, name, line) := {
+  p_adv(st)
+  match (¬p_exec(st) ∨ p_continues_expr(st)) ∧ p_match(st, "OP", "(") {
+    true ↦ match name == "U" ∧ p_theory(st) {
+      false ↦ TmCall(name, parse_term_list(st, [], ")"), line)
+      true ↦ {
+        level := parse_ulvl(st)
+        p_eat(st, "OP", ")")
+        TmUniv(level)
+      }
+    }
+    false ↦ match p_theory(st) ∧ p_record_literal(st) {
+      false ↦ TmVar(name)
+      true ↦ {
+        p_adv(st)
+        TmRec(name, parse_term_fields(st, [], true))
+      }
+    }
+  }
+}
+
+# A record literal gives `field = term`. A record pattern gives `field = name`.
+# A bare field stands for the variable of the same name.
+parse_term_fields(st, fields, literal) := match p_match(st, "OP", "}") {
+  true ↦ fields
+  false ↦ {
+    name := p_eat_word(st)
+    value := match p_match(st, "OP", "=") {
+      false ↦ nil
+      true ↦ match literal { true ↦ parse_subterm(st), false ↦ p_eat_word(st) }
+    }
+    vec_push(fields, [name, value])
+    match p_match(st, "OP", ",") {
+      true ↦ parse_term_fields(st, fields, literal)
+      false ↦ {
+        p_eat(st, "OP", "}")
+        fields
+      }
+    }
+  }
+}
+
+parse_term_select(st, line) := {
+  p_adv(st)
+  cond := parse_subterm(st)
+  p_eat(st, "IDENT", "then")
+  yes := parse_subterm(st)
+  p_eat(st, "KW", "else")
+  TmSelect(cond, yes, parse_subterm(st), line)
+}
+
+# `match` and `cases` share one arm grammar.
+parse_term_match(st, word, line) := {
+  p_adv(st)
+  scrut := parse_subterm(st)
+  p_eat(st, "OP", "{")
+  TmMatch(word, scrut, parse_term_arms(st, [], line), line)
 }
 
 parse_term_arms(st, arms, line) := match p_match(st, "OP", "}") {
   true ↦ arms
   false ↦ {
     head := parse_arm_head(st, line)
-    body := parse_term(st)
+    body := parse_subterm(st)
     p_match(st, "OP", ",")
+    p_match(st, "OP", ";")
     match head { TermArm(pats, binders, _) ↦ vec_push(arms, TermArm(pats, binders, body)) }
     parse_term_arms(st, arms, line)
   }
 }
 
+term_body_in(st, form) := {
+  word := p_eat_word(st)
+  match word == "in" {
+    true ↦ 0
+    false ↦ {
+      eprint("Expected 'in' after " + form + ", got '" + word + "'")
+      exit_code(1)
+    }
+  }
+  parse_subterm(st)
+}
+
+# `let x = v in b`, `let x : T = v in b`, `let (a, b, c) = v in b` and
+# `let Rec { f, g = y } = v in b`.
+parse_term_let(st, line) := {
+  p_adv(st)
+  match p_match(st, "OP", "(") {
+    true ↦ {
+      names := parse_term_words(st, [])
+      p_eat(st, "OP", ")")
+      p_eat(st, "OP", "=")
+      val := parse_subterm(st)
+      body := term_body_in(st, "destructuring let")
+      TmLetTuple(names, val, body, tok_line(p_cur(st)))
+    }
+    false ↦ {
+      name := p_eat_word(st)
+      match p_match(st, "OP", "{") {
+        true ↦ {
+          fields := parse_term_fields(st, [], false)
+          p_eat(st, "OP", "=")
+          val := parse_subterm(st)
+          body := term_body_in(st, "record let")
+          TmLetRec(name, fields, val, body, tok_line(p_cur(st)))
+        }
+        false ↦ {
+          ann := match p_match(st, "OP", ":") { true ↦ parse_subterm(st), false ↦ nil }
+          p_eat(st, "OP", "=")
+          val := parse_subterm(st)
+          TmLet(name, ann, val, term_body_in(st, "let binding '" + name + "'"), line)
+        }
+      }
+    }
+  }
+}
+
+parse_term_words(st, names) := {
+  vec_push(names, p_eat_word(st))
+  match p_match(st, "OP", ",") {
+    true ↦ parse_term_words(st, names)
+    false ↦ names
+  }
+}
+
+# `Pi (x, y : A, z : B) . C`. Each group `[names, type]` shares one type.
+parse_term_quantifier(st, word, line) := {
+  p_adv(st)
+  binds := parse_term_binders(st, "(", ")")
+  match p_match(st, "OP", "=>") { true ↦ 0, false ↦ p_eat(st, "OP", ".") }
+  body := parse_subterm(st)
+  match word == "Pi" ∨ word == "forall" {
+    true ↦ TmPi(binds, body, line)
+    false ↦ TmSig(binds, body, line)
+  }
+}
+
+parse_term_binders(st, opener, closer) := {
+  p_eat(st, "OP", opener)
+  parse_term_groups(st, [], closer)
+}
+
+parse_term_groups(st, groups, closer) := match p_match(st, "OP", closer) {
+  true ↦ groups
+  false ↦ {
+    names := parse_term_words(st, [])
+    p_eat(st, "OP", ":")
+    vec_push(groups, [names, parse_term(st, mode_theory())])
+    match p_match(st, "OP", ",") {
+      true ↦ parse_term_groups(st, groups, closer)
+      false ↦ {
+        p_eat(st, "OP", closer)
+        groups
+      }
+    }
+  }
+}
+
+# `lam (x : A, y) => b`. A binder without a type is inferred.
+parse_term_lambda(st, line) := {
+  p_adv(st)
+  p_eat(st, "OP", "(")
+  binds := parse_term_params(st, [])
+  p_eat(st, "OP", "=>")
+  TmLam(binds, parse_subterm(st), line)
+}
+
+parse_term_params(st, binds) := match p_match(st, "OP", ")") {
+  true ↦ binds
+  false ↦ {
+    name := p_eat_word(st)
+    vec_push(binds, [name, match p_match(st, "OP", ":") { true ↦ parse_subterm(st), false ↦ nil }])
+    match p_match(st, "OP", ",") {
+      true ↦ parse_term_params(st, binds)
+      false ↦ {
+        p_eat(st, "OP", ")")
+        binds
+      }
+    }
+  }
+}
+
+# `(e)` groups and `(a, b, c)` is a tuple. A block opens only a function body.
 parse_term_group(st, op, line) := match op == "(" {
   true ↦ {
     p_adv(st)
-    inner := parse_term(st)
-    p_eat(st, "OP", ")")
-    inner
+    first := parse_subterm(st)
+    match p_match(st, "OP", ",") {
+      true ↦ TmTuple(parse_term_list(st, [first], ")"))
+      false ↦ {
+        p_eat(st, "OP", ")")
+        first
+      }
+    }
   }
   false ↦ match op == "[" {
     true ↦ {
@@ -1317,10 +1601,26 @@ parse_term_group(st, op, line) := match op == "(" {
     }
     false ↦ match op == "|||" {
       true ↦ parse_term_norm(st, line)
-      false ↦ match op == "{" ∧ ¬p_math(st) {
-        true ↦ parse_term_block(st)
-        false ↦ term_unexpected(st)
+      false ↦ match op == "@" {
+        true ↦ parse_term_at(st)
+        false ↦ match op == "{" ∧ p_exec(st) {
+          true ↦ parse_term_block(st)
+          false ↦ term_unexpected(st)
+        }
       }
+    }
+  }
+}
+
+# `@Space.claim` names a certified claim and `@name` an explicit constant.
+parse_term_at(st) := {
+  p_adv(st)
+  name := p_eat_word(st)
+  match p_is(st, "OP", ".") ∧ tok_val(p_peek(st, 1)) ≠ "{" {
+    false ↦ TmAt(name, "")
+    true ↦ {
+      p_adv(st)
+      TmAt(name, p_eat_word(st))
     }
   }
 }
@@ -1328,7 +1628,7 @@ parse_term_group(st, op, line) := match op == "(" {
 # `‖e‖` and `‖e‖²` both denote the squared norm.
 parse_term_norm(st, line) := {
   p_adv(st)
-  inner := parse_term(st)
+  inner := parse_subterm(st)
   p_eat(st, "OP", "|||")
   match p_match(st, "OP", "^") {
     true ↦ p_eat(st, "INT", "2")
@@ -1359,7 +1659,7 @@ parse_term_binder(st) := match p_is(st, "IDENT", "") ∧ tok_val(p_peek(st, 1)) 
 
 parse_term_sequence(st, stmts) := {
   name := parse_term_binder(st)
-  vec_push(stmts, TermBind(name, parse_term(st)))
+  vec_push(stmts, TermBind(name, parse_subterm(st)))
   match p_match(st, "OP", "}") {
     false ↦ {
       p_end_stmt(st)
@@ -1385,11 +1685,17 @@ elab_expr(term, st) := match term {
     ExNil
   }
   TmVar(name) ↦ ExVar(name)
-  TmBin(op, lhs, rhs, _) ↦ {
-    left := elab_expr(lhs, st)
-    ExBin(op, left, elab_expr(rhs, st))
+  TmBin(op, lhs, rhs, line) ↦ match op == "->" ∨ op == "<->" ∨ op == ">>" ∨ op == "|>" {
+    true ↦ elab_expr_failure(line, "the theory connective " + op)
+    false ↦ {
+      left := elab_expr(lhs, st)
+      ExBin(op, left, elab_expr(rhs, st))
+    }
   }
-  TmUn(op, sub, _) ↦ ExUn(op, elab_expr(sub, st))
+  TmUn(op, sub, line) ↦ match op == "~" {
+    true ↦ elab_expr_failure(line, "the type negation ~; a Bool negates with ¬")
+    false ↦ ExUn(op, elab_expr(sub, st))
+  }
   TmPow(_, _, line) ↦ elab_expr_failure(line, "exponentiation (^); a function body multiplies explicitly")
   TmNormSq(_, line) ↦ elab_expr_failure(line, "the squared norm ‖·‖; state it in a space")
   TmCall(name, args, _) ↦ elab_call(st, name, args, [])
@@ -1406,10 +1712,22 @@ elab_expr(term, st) := match term {
     taken := elab_expr(yes, st)
     ExSelect(test, taken, elab_expr(no, st))
   }
-  TmMatch(scrut, arms, line) ↦ {
-    x := elab_expr(scrut, st)
-    ExCases(x, elab_arms(st, arms, 0, line, x, [], map_new()))
+  TmMatch(word, scrut, arms, line) ↦ match word == "cases" {
+    true ↦ elab_expr_failure(line, "cases; a function body eliminates with match")
+    false ↦ {
+      x := elab_expr(scrut, st)
+      ExCases(x, elab_arms(st, arms, 0, line, x, [], map_new()))
+    }
   }
+  TmApp(_, _, line) ↦ elab_expr_failure(line, "applying the result of a term; name the function it calls")
+  TmProj(_, field, line) ↦ elab_expr_failure(line, "the projection ." + field)
+  TmPi(_, _, line) ↦ elab_expr_failure(line, "a dependent function type")
+  TmSig(_, _, line) ↦ elab_expr_failure(line, "a dependent pair type")
+  TmLam(_, _, line) ↦ elab_expr_failure(line, "a lambda abstraction")
+  TmLet(_, _, _, _, line) ↦ elab_expr_failure(line, "let … in; a block binds with :=")
+  TmLetTuple(_, _, _, line) ↦ elab_expr_failure(line, "a destructuring let")
+  TmLetRec(_, _, _, _, line) ↦ elab_expr_failure(line, "a destructuring let")
+  _ ↦ elab_expr_failure(tok_line(p_peek(st, −1)), "a theory form (tuple, record, universe or @-reference)")
 }
 
 elab_expr_failure(line, form) := {
@@ -1535,7 +1853,405 @@ elab_mexpr(term, st) := match term {
   }
   TmNormSq(inner, _) ↦ MCall("norm_sq", [elab_mexpr(inner, st)])
   TmCall(name, args, _) ↦ MCall(mexpr_head(name), elab_mterms(st, args, 0, []))
+  TmApp(_, _, line) ↦ elab_mexpr_failure(st, line, "applying the result of a term")
+  TmProj(_, field, line) ↦ elab_mexpr_failure(st, line, "the projection ." + field)
+  TmTuple(_) ↦ elab_mexpr_failure(st, tok_line(p_peek(st, −1)), "a tuple")
+  TmAt(name, _) ↦ elab_mexpr_failure(st, tok_line(p_peek(st, −1)), "the reference @" + name)
   _ ↦ elab_mexpr_failure(st, tok_line(p_peek(st, −1)), "an executable form (literal, array, block, branch or pipeline)")
+}
+
+# --- Theory elaboration (`Term → TTerm`) ---
+# The formers and eliminators of 𝒯 are reserved words. A word's code is its
+# index here: 0–13 are constants, 14–29 are heads that take arguments and
+# 30–32 are heads that take one literal.
+theory_words() := theory_word_codes(map_new(), ["Empty", "Unit", "tt", "Bool", "btrue", "bfalse", "Nat", "zero",
+  "U0", "U1", "U2", "U3", "U4", "U5", "refl", "Pair", "dpair", "fst", "snd", "Sum", "inl", "inr", "sum_ind",
+  "Eq", "eq_ind", "empty_elim", "unit_ind", "bool_ind", "succ", "nat_ind", "nat", "cad_prop", "cad_wit"], 0)
+
+theory_word_codes(table, names, i) := match i == vec_len(names) {
+  true ↦ table
+  false ↦ {
+    map_set(table, vec_get(names, i), i)
+    theory_word_codes(table, names, i + 1)
+  }
+}
+
+theory_word(st, name) := match map_has(vec_get(st, 18), name) {
+  true ↦ map_get(vec_get(st, 18), name)
+  false ↦ −1
+}
+
+elab_tterm_failure(st, line, form) := {
+  eprint("Theory term at line " + int_to_str(line) + " forbids " + form)
+  exit_code(1)
+  TTt
+}
+
+tterm_line(st) := tok_line(p_peek(st, −1))
+
+elab_tterms(st, terms, i, out) := match i == vec_len(terms) {
+  true ↦ out
+  false ↦ {
+    vec_push(out, elab_tterm(vec_get(terms, i), st))
+    elab_tterms(st, terms, i + 1, out)
+  }
+}
+
+elab_tterm(term, st) := match term {
+  TmInt(v, _) ↦ build_nat_lit(str_to_int(v))
+  TmVar(name) ↦ tterm_name(st, name)
+  TmBin(op, lhs, rhs, line) ↦ match op == ">>" {
+    true ↦ TLamC("$x", tterm_chain(st, term, TVar("$x")))
+    false ↦ {
+      left := elab_tterm(lhs, st)
+      tterm_connective(st, op, left, elab_tterm(rhs, st), line)
+    }
+  }
+  TmUn(op, sub, line) ↦ match op == "-" {
+    true ↦ elab_tterm_failure(st, line, "arithmetic negation; ¬A is A → Empty")
+    false ↦ TPi("_", elab_tterm(sub, st), TEmpty)
+  }
+  TmCall(name, args, line) ↦ tterm_call(st, name, args, line)
+  TmApp(fn_term, args, _) ↦ {
+    head := elab_tterm(fn_term, st)
+    tterm_apply(head, elab_tterms(st, args, 0, []), 0)
+  }
+  TmInst(base, ulvls) ↦ match base {
+    TmVar(name) ↦ TInst(name, ulvls)
+    _ ↦ elab_tterm_failure(st, tterm_line(st), "universe levels on a compound term")
+  }
+  TmProj(base, field, line) ↦ tterm_proj(st, elab_tterm(base, st), field, line)
+  TmTuple(elems) ↦ tterm_tuple(st, elems, 0)
+  TmRec(name, fields) ↦ TApp(TVar("$mk$" + name), tterm_fields(st, fields, 0))
+  TmAt(name, sub) ↦ match sub == "" {
+    true ↦ TVar("$explicit$" + name)
+    false ↦ TCadProp(name + "." + sub)
+  }
+  TmUniv(ulvl) ↦ TUniv(ulvl)
+  TmMatch(_, scrut, arms, line) ↦ tterm_cases(st, elab_tterm(scrut, st), arms, line)
+  TmPi(binds, body, _) ↦ {
+    typed := elab_tbinds(st, binds, 0, [])
+    wrap_pi_binds(typed, elab_tterm(body, st))
+  }
+  TmSig(binds, body, _) ↦ {
+    typed := elab_tbinds(st, binds, 0, [])
+    tterm_sig(typed, vec_len(typed) − 1, elab_tterm(body, st))
+  }
+  TmLam(binds, body, _) ↦ tterm_lam(st, binds, vec_len(binds) − 1, elab_tterm(body, st))
+  TmLet(name, ann, val, body, _) ↦ match is_nil(ann) {
+    true ↦ {
+      bound := elab_tterm(val, st)
+      TLet(name, bound, elab_tterm(body, st))
+    }
+    false ↦ {
+      ty := elab_tterm(ann, st)
+      bound := elab_tterm(val, st)
+      TLetAnn(name, ty, bound, elab_tterm(body, st))
+    }
+  }
+  TmLetTuple(names, val, body, line) ↦ {
+    tmp := "$tup$" + int_to_str(line)
+    bound := elab_tterm(val, st)
+    TLet(tmp, bound, tterm_tuple_lets(names, tmp, vec_len(names) − 1, elab_tterm(body, st)))
+  }
+  TmLetRec(_, fields, val, body, line) ↦ {
+    tmp := "$rec$" + int_to_str(line)
+    bound := elab_tterm(val, st)
+    TLet(tmp, bound, tterm_field_lets(fields, tmp, vec_len(fields) − 1, elab_tterm(body, st)))
+  }
+  TmSelect(_, _, _, line) ↦ elab_tterm_failure(st, line, "if/then/else; eliminate a Bool with match b { true ↦ …, false ↦ … }")
+  TmChu(_, _, _, _, line) ↦ elab_tterm_failure(st, line, "a polarized Chu stage (▷⁺ or ▷⁻); it belongs to a function body")
+  TmPow(_, _, line) ↦ elab_tterm_failure(st, line, "exponentiation (^); state it in a space")
+  TmNormSq(_, line) ↦ elab_tterm_failure(st, line, "the squared norm ‖·‖; state it in a space")
+  _ ↦ elab_tterm_failure(st, tterm_line(st), "an executable form (float, string, array, block or pipeline call)")
+}
+
+tterm_name(st, name) := match theory_word(st, name) {
+  −1 ↦ TVar(name)
+  0 ↦ TEmpty
+  1 ↦ TUnit
+  2 ↦ TTt
+  3 ↦ TBool
+  4 ↦ TBTrue
+  5 ↦ TBFalse
+  6 ↦ TNat
+  7 ↦ TZero
+  8 ↦ TUniv(ulvl_const(0))
+  9 ↦ TUniv(ulvl_const(1))
+  10 ↦ TUniv(ulvl_const(2))
+  11 ↦ TUniv(ulvl_const(3))
+  12 ↦ TUniv(ulvl_const(4))
+  13 ↦ TUniv(ulvl_const(5))
+  14 ↦ TReflC
+  _ ↦ elab_tterm_failure(st, tterm_line(st), name + " without its arguments")
+}
+
+tterm_connective(st, op, left, right, line) := match op == "->" {
+  true ↦ TPi("_", left, right)
+  false ↦ match op == "==" {
+    true ↦ TEq(TVar("_"), left, right)
+    false ↦ match op == "&&" {
+      true ↦ TSig("_", left, right)
+      false ↦ match op == "||" {
+        true ↦ TSum(left, right)
+        false ↦ match op == "!=" {
+          true ↦ TPi("_", TEq(TVar("_"), left, right), TEmpty)
+          false ↦ match op == "<->" {
+            true ↦ TSig("_", TPi("_", left, right), TPi("_", right, left))
+            false ↦ match op == "|>" {
+              true ↦ TApp(right, left)
+              false ↦ elab_tterm_failure(st, line, "the arithmetic operator " + op + "; apply a checked Nat map or state it in a space")
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# `f >> g >> h` is `λx. h(g(f(x)))`.
+tterm_chain(st, term, seed) := match term {
+  TmBin(op, lhs, rhs, _) ↦ match op == ">>" {
+    true ↦ {
+      inner := tterm_chain(st, lhs, seed)
+      TApp(elab_tterm(rhs, st), inner)
+    }
+    false ↦ TApp(elab_tterm(term, st), seed)
+  }
+  _ ↦ TApp(elab_tterm(term, st), seed)
+}
+
+tterm_apply(head, args, i) := match i == vec_len(args) {
+  true ↦ head
+  false ↦ tterm_apply(TApp(head, vec_get(args, i)), args, i + 1)
+}
+
+tterm_call(st, name, raw, line) := {
+  code := theory_word(st, name)
+  match code ≥ 30 {
+    true ↦ tterm_literal(st, code, name, raw, line)
+    false ↦ {
+      args := elab_tterms(st, raw, 0, [])
+      match code < 14 {
+        true ↦ tterm_apply(tterm_name(st, name), args, 0)
+        false ↦ match vec_len(args) < tterm_arity(code) {
+          true ↦ elab_tterm_failure(st, line, name + " with fewer than " + int_to_str(tterm_arity(code)) + " arguments")
+          false ↦ tterm_head(code, args, vec_len(args))
+        }
+      }
+    }
+  }
+}
+
+tterm_arity(code) @ U₀ := match code {
+  14 ↦ 0
+  17 | 18 | 20 | 21 | 25 | 28 ↦ 1
+  15 | 16 | 19 ↦ 2
+  23 | 26 ↦ 3
+  24 ↦ 6
+  _ ↦ 4
+}
+
+# An argument count selects the checked or the inferred form of a constructor.
+tterm_head(code, a, n) := match code {
+  14 ↦ match n {
+    0 ↦ TReflC
+    1 ↦ TReflC1(vec_get(a, 0))
+    _ ↦ TRefl(vec_get(a, 0), vec_get(a, 1))
+  }
+  15 ↦ TSig("_", vec_get(a, 0), vec_get(a, 1))
+  16 ↦ match n {
+    2 ↦ TDpairC(vec_get(a, 0), vec_get(a, 1))
+    _ ↦ TDpair(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2))
+  }
+  17 ↦ TFst(vec_get(a, 0))
+  18 ↦ TSnd(vec_get(a, 0))
+  19 ↦ TSum(vec_get(a, 0), vec_get(a, 1))
+  20 ↦ match n {
+    1 ↦ TInlC(vec_get(a, 0))
+    _ ↦ TInl(vec_get(a, 0), vec_get(a, 1))
+  }
+  21 ↦ match n {
+    1 ↦ TInrC(vec_get(a, 0))
+    _ ↦ TInr(vec_get(a, 0), vec_get(a, 1))
+  }
+  22 ↦ TSumInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3))
+  23 ↦ TEq(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2))
+  24 ↦ TEqInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3), vec_get(a, 4), vec_get(a, 5))
+  25 ↦ match n {
+    1 ↦ TEmptyElimC(vec_get(a, 0))
+    _ ↦ TEmptyElim(vec_get(a, 0), vec_get(a, 1))
+  }
+  26 ↦ TUnitInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2))
+  27 ↦ TBoolInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3))
+  28 ↦ TSucc(vec_get(a, 0))
+  _ ↦ TNatInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3))
+}
+
+# `nat(k)` takes a numeral. `cad_prop("S.c")` and `cad_wit("S.c")` take a key.
+tterm_literal(st, code, name, raw, line) := match vec_len(raw) == 1 {
+  false ↦ elab_tterm_failure(st, line, name + " without exactly one literal argument")
+  true ↦ match vec_get(raw, 0) {
+    TmInt(v, _) ↦ match code == 30 {
+      true ↦ build_nat_lit(str_to_int(v))
+      false ↦ elab_tterm_failure(st, line, name + " of a numeral; it takes a string key")
+    }
+    TmStr(v) ↦ match code {
+      31 ↦ TCadProp(v)
+      32 ↦ TCadWit(v)
+      _ ↦ elab_tterm_failure(st, line, name + " of a string; it takes a numeral")
+    }
+    _ ↦ elab_tterm_failure(st, line, name + " of a term that is not a literal")
+  }
+}
+
+tterm_proj(st, base, field, line) := match field == "1" {
+  true ↦ TFst(base)
+  false ↦ match field == "2" {
+    true ↦ TSnd(base)
+    false ↦ match is_digit_b(str_byte_at(field, 0)) {
+      true ↦ elab_tterm_failure(st, line, "the tuple projection ." + field + "; a pair has .1 and .2")
+      false ↦ TApp(TVar("$proj$" + field), base)
+    }
+  }
+}
+
+# `(a, b, c)` nests to the right as `(a, (b, c))`.
+tterm_tuple(st, elems, i) := match i + 1 ≥ vec_len(elems) {
+  true ↦ elab_tterm(vec_get(elems, i), st)
+  false ↦ {
+    first := elab_tterm(vec_get(elems, i), st)
+    TDpairC(first, tterm_tuple(st, elems, i + 1))
+  }
+}
+
+tterm_fields(st, fields, i) := match i == vec_len(fields) {
+  true ↦ TTt
+  false ↦ {
+    field := vec_get(fields, i)
+    name := vec_get(field, 0)
+    value := match is_nil(vec_get(field, 1)) {
+      true ↦ TVar(name)
+      false ↦ elab_tterm(vec_get(field, 1), st)
+    }
+    TApp(TApp(TVar("$fld$" + name), value), tterm_fields(st, fields, i + 1))
+  }
+}
+
+tterm_snds(term, n) := match n {
+  0 ↦ term
+  _ ↦ tterm_snds(TSnd(term), n − 1)
+}
+
+# Component `i` of a right-nested tuple is `.2` taken `i` times, then `.1`
+# unless it is the last one.
+tterm_tuple_lets(names, tmp, i, body) := match i < 0 {
+  true ↦ body
+  false ↦ {
+    tail := tterm_snds(TVar(tmp), i)
+    part := match i + 1 < vec_len(names) { true ↦ TFst(tail), false ↦ tail }
+    tterm_tuple_lets(names, tmp, i − 1, TLet(vec_get(names, i), part, body))
+  }
+}
+
+tterm_field_lets(fields, tmp, i, body) := match i < 0 {
+  true ↦ body
+  false ↦ {
+    field := vec_get(fields, i)
+    name := vec_get(field, 0)
+    bound := match is_nil(vec_get(field, 1)) { true ↦ name, false ↦ vec_get(field, 1) }
+    tterm_field_lets(fields, tmp, i − 1, TLet(bound, TApp(TVar("$proj$" + name), TVar(tmp)), body))
+  }
+}
+
+tterm_sig(typed, i, body) := match i < 0 {
+  true ↦ body
+  false ↦ tterm_sig(typed, i − 1, TSig(vec_get(vec_get(typed, i), 0), vec_get(vec_get(typed, i), 1), body))
+}
+
+tterm_lam(st, binds, i, body) := match i < 0 {
+  true ↦ body
+  false ↦ {
+    bind := vec_get(binds, i)
+    name := vec_get(bind, 0)
+    tterm_lam(st, binds, i − 1, match is_nil(vec_get(bind, 1)) {
+      true ↦ TLamC(name, body)
+      false ↦ TLam(name, elab_tterm(vec_get(bind, 1), st), body)
+    })
+  }
+}
+
+# Every name of a binder group receives the one elaborated type.
+elab_tbinds(st, groups, i, typed) := match i == vec_len(groups) {
+  true ↦ typed
+  false ↦ {
+    group := vec_get(groups, i)
+    tbind_names(vec_get(group, 0), elab_tterm(vec_get(group, 1), st), 0, typed)
+    elab_tbinds(st, groups, i + 1, typed)
+  }
+}
+
+tbind_names(names, ty, i, typed) := match i == vec_len(names) {
+  true ↦ typed
+  false ↦ {
+    vec_push(typed, [vec_get(names, i), ty])
+    tbind_names(names, ty, i + 1, typed)
+  }
+}
+
+# A two-arm match eliminates a sum, a Bool or a natural. The kernel infers the
+# motive from the expected type.
+arm_tag(arm) := match arm {
+  TermArm(pats, _, _) ↦ match vec_len(pats) == 1 { true ↦ vec_get(pats, 0), false ↦ "|" }
+}
+
+tterm_arm(st, arms, i, tag, other, least, most, line) := match i == vec_len(arms) {
+  true ↦ elab_tterm_failure(st, line, "a match without its " + tag + " arm")
+  false ↦ match arm_tag(vec_get(arms, i)) == tag ∨ arm_tag(vec_get(arms, i)) == other {
+    false ↦ tterm_arm(st, arms, i + 1, tag, other, least, most, line)
+    true ↦ match vec_get(arms, i) {
+      TermArm(_, binders, _) ↦ match vec_len(binders) < least ∨ vec_len(binders) > most {
+        true ↦ elab_tterm_failure(st, line, "this binder count on the " + tag + " arm")
+        false ↦ vec_get(arms, i)
+      }
+    }
+  }
+}
+
+tterm_arm_body(st, arm) := match arm { TermArm(_, _, body) ↦ elab_tterm(body, st) }
+
+tterm_arm_binder(arm, i) := match arm {
+  TermArm(_, binders, _) ↦ match i < vec_len(binders) { true ↦ vec_get(binders, i), false ↦ "_" }
+}
+
+tterm_cases(st, scrut, arms, line) := {
+  tag := match vec_len(arms) == 2 {
+    true ↦ arm_tag(vec_get(arms, 0))
+    false ↦ elab_tterm_failure(st, line, "a match without exactly two arms (inl/inr, true/false or zero/succ)")
+  }
+  match tag == "inl" ∨ tag == "inr" {
+    true ↦ {
+      left := tterm_arm(st, arms, 0, "inl", "inl", 1, 1, line)
+      right := tterm_arm(st, arms, 0, "inr", "inr", 1, 1, line)
+      on_left := TLamC(tterm_arm_binder(left, 0), tterm_arm_body(st, left))
+      TApp(TApp(TApp(TVar("$cases_sum"), scrut), on_left), TLamC(tterm_arm_binder(right, 0), tterm_arm_body(st, right)))
+    }
+    false ↦ match tag == "true" ∨ tag == "btrue" ∨ tag == "false" ∨ tag == "bfalse" {
+      true ↦ {
+        yes := tterm_arm_body(st, tterm_arm(st, arms, 0, "true", "btrue", 0, 0, line))
+        TApp(TApp(TApp(TVar("$cases_bool"), scrut), yes), tterm_arm_body(st, tterm_arm(st, arms, 0, "false", "bfalse", 0, 0, line)))
+      }
+      false ↦ match tag == "zero" ∨ tag == "succ" {
+        true ↦ {
+          base := tterm_arm_body(st, tterm_arm(st, arms, 0, "zero", "zero", 0, 0, line))
+          step := tterm_arm(st, arms, 0, "succ", "succ", 1, 2, line)
+          TApp(TApp(TApp(TVar("$cases_nat"), scrut), base),
+            TLamC(tterm_arm_binder(step, 0), TLamC(tterm_arm_binder(step, 1), tterm_arm_body(st, step))))
+        }
+        false ↦ elab_tterm_failure(st, line, "the match arm " + tag + " (expected inl/inr, true/false or zero/succ)")
+      }
+    }
+  }
 }
 
 # ============================================================================
@@ -1837,31 +2553,7 @@ encode_str_list_t(strs) := {
   acc
 }
 
-parse_tbinders_delim(st, open_ch, close_ch) := {
-  p_eat(st, "OP", open_ch)
-  binds := vec_new()
-  while ¬p_match(st, "OP", close_ch) {
-    group := vec_new()
-    vec_push(group, p_eat_word(st))
-    while p_match(st, "OP", ",") {
-      vec_push(group, p_eat_word(st))
-    }
-    p_eat(st, "OP", ":")
-    bty := parse_tterm(st)
-    gi := 0
-    while gi < vec_len(group) {
-      vec_push(binds, [vec_get(group, gi), bty])
-      gi = gi + 1
-    }
-    if ¬p_match(st, "OP", ",") {
-      p_eat(st, "OP", close_ch)
-      break
-    }
-  }
-  binds
-}
-
-parse_tbinders(st) := parse_tbinders_delim(st, "(", ")")
+parse_tbinders_delim(st, opener, closer) := elab_tbinds(st, parse_term_binders(st, opener, closer), 0, [])
 
 p_is_brace_binders(st) := {
   if ¬p_is(st, "OP", "{") {
@@ -2156,393 +2848,6 @@ parse_theory_def(st) := {
   TopTheory(name, stage_num, items, "")
 }
 
-parse_tlam_binders(st) := {
-  p_eat(st, "OP", "(")
-  binds := vec_new()
-  while ¬p_match(st, "OP", ")") {
-    bname := p_eat_word(st)
-    if p_match(st, "OP", ":") {
-      bty := parse_tterm(st)
-      vec_push(binds, [bname, bty, true])
-    } else {
-      vec_push(binds, [bname, TTt, false])
-    }
-    if ¬p_match(st, "OP", ",") {
-      p_eat(st, "OP", ")")
-      break
-    }
-  }
-  binds
-}
-
-parse_targs(st) := {
-  args := vec_new()
-  if ¬p_match(st, "OP", ")") {
-    vec_push(args, parse_tterm(st))
-    while p_match(st, "OP", ",") {
-      if p_is(st, "OP", ")") {
-        break
-      }
-      vec_push(args, parse_tterm(st))
-    }
-    p_eat(st, "OP", ")")
-  }
-  args
-}
-
-parse_tterm(st) := {
-  if p_match_word(st, "let") {
-    # Tuple destructuring: let (a, b, c) = val in body
-    if p_match(st, "OP", "(") {
-      pnames := vec_new()
-      vec_push(pnames, p_eat_word(st))
-      while p_match(st, "OP", ",") {
-        vec_push(pnames, p_eat_word(st))
-      }
-      p_eat(st, "OP", ")")
-      p_eat(st, "OP", "=")
-      lval := parse_tterm(st)
-      ink := p_eat_word(st)
-      if ink ≠ "in" {
-        eprint("Expected 'in' after destructuring let, got '" + ink + "'")
-        exit_code(1)
-      }
-      lbody := parse_tterm(st)
-      tmp := "$tup$" + int_to_str((p_cur(st) ▷ tok_line))
-      np := vec_len(pnames)
-      acc := lbody
-      pi := np − 1
-      while pi ≥ 0 {
-        proj := TVar(tmp)
-        sj := 0
-        while sj < pi {
-          proj = TSnd(proj)
-          sj = sj + 1
-        }
-        if pi < np − 1 {
-          proj = TFst(proj)
-        }
-        acc = TLet(vec_get(pnames, pi), proj, acc)
-        pi = pi − 1
-      }
-      TLet(tmp, lval, acc)
-    } else {
-      lname := p_eat_word(st)
-      # Record destructuring: let Rec { f1, f2 = x2 } = val in body
-      if p_match(st, "OP", "{") {
-        fbinds := vec_new()
-        while ¬p_match(st, "OP", "}") {
-          fnm := p_eat_word(st)
-          bnm := fnm
-          if p_match(st, "OP", "=") {
-            bnm = p_eat_word(st)
-          }
-          vec_push(fbinds, [fnm, bnm])
-          if ¬p_match(st, "OP", ",") {
-            p_eat(st, "OP", "}")
-            break
-          }
-        }
-        p_eat(st, "OP", "=")
-        lval := parse_tterm(st)
-        ink := p_eat_word(st)
-        if ink ≠ "in" {
-          eprint("Expected 'in' after record let, got '" + ink + "'")
-          exit_code(1)
-        }
-        lbody := parse_tterm(st)
-        tmp := "$rec$" + int_to_str((p_cur(st) ▷ tok_line))
-        acc := lbody
-        fi := vec_len(fbinds) − 1
-        while fi ≥ 0 {
-          fb := vec_get(fbinds, fi)
-          acc = TLet(vec_get(fb, 1), TApp(TVar("$proj$" + vec_get(fb, 0)), TVar(tmp)), acc)
-          fi = fi − 1
-        }
-        TLet(tmp, lval, acc)
-      } else if p_match(st, "OP", ":") {
-        lty := parse_tterm(st)
-        p_eat(st, "OP", "=")
-        lval := parse_tterm(st)
-        ink := p_eat_word(st)
-        if ink ≠ "in" {
-          eprint("Expected 'in' after let binding '" + lname + "', got '" + ink + "'")
-          exit_code(1)
-        }
-        lbody := parse_tterm(st)
-        TLetAnn(lname, lty, lval, lbody)
-      } else {
-        p_eat(st, "OP", "=")
-        lval := parse_tterm(st)
-        ink := p_eat_word(st)
-        if ink ≠ "in" {
-          eprint("Expected 'in' after let binding '" + lname + "', got '" + ink + "'")
-          exit_code(1)
-        }
-        lbody := parse_tterm(st)
-        TLet(lname, lval, lbody)
-      }
-    }
-  } else if p_match_word(st, "cases") {
-    scr := parse_tterm(st)
-    p_eat(st, "OP", "{")
-    tag1 := p_eat_word(st)
-    if tag1 == "inl" {
-      p_eat(st, "OP", "(")
-      v1 := p_eat_word(st)
-      p_eat(st, "OP", ")")
-      p_eat(st, "OP", "=>")
-      b1 := parse_tterm(st)
-      p_match(st, "OP", ",")
-      p_match(st, "OP", ";")
-      tag2 := p_eat_word(st)
-      if tag2 ≠ "inr" {
-        eprint("Expected 'inr' branch in cases, got '" + tag2 + "'")
-        exit_code(1)
-      }
-      p_eat(st, "OP", "(")
-      v2 := p_eat_word(st)
-      p_eat(st, "OP", ")")
-      p_eat(st, "OP", "=>")
-      b2 := parse_tterm(st)
-      p_match(st, "OP", ",")
-      p_match(st, "OP", ";")
-      p_eat(st, "OP", "}")
-      TApp(TApp(TApp(TVar("$cases_sum"), scr), TLamC(v1, b1)), TLamC(v2, b2))
-    } else if tag1 == "btrue" ∨ tag1 == "true" {
-      p_eat(st, "OP", "=>")
-      b1 := parse_tterm(st)
-      p_match(st, "OP", ",")
-      p_match(st, "OP", ";")
-      tag2 := p_eat_word(st)
-      if tag2 ≠ "bfalse" ∧ tag2 ≠ "false" {
-        eprint("Expected 'bfalse'/'false' branch in cases, got '" + tag2 + "'")
-        exit_code(1)
-      }
-      p_eat(st, "OP", "=>")
-      b2 := parse_tterm(st)
-      p_match(st, "OP", ",")
-      p_match(st, "OP", ";")
-      p_eat(st, "OP", "}")
-      TApp(TApp(TApp(TVar("$cases_bool"), scr), b1), b2)
-    } else if tag1 == "zero" {
-      p_eat(st, "OP", "=>")
-      b1 := parse_tterm(st)
-      p_match(st, "OP", ",")
-      p_match(st, "OP", ";")
-      tag2 := p_eat_word(st)
-      if tag2 ≠ "succ" {
-        eprint("Expected 'succ' branch in cases, got '" + tag2 + "'")
-        exit_code(1)
-      }
-      p_eat(st, "OP", "(")
-      vk := p_eat_word(st)
-      vih := "_"
-      if p_match(st, "OP", ",") {
-        vih = p_eat_word(st)
-      }
-      p_eat(st, "OP", ")")
-      p_eat(st, "OP", "=>")
-      b2 := parse_tterm(st)
-      p_match(st, "OP", ",")
-      p_match(st, "OP", ";")
-      p_eat(st, "OP", "}")
-      TApp(TApp(TApp(TVar("$cases_nat"), scr), b1), TLamC(vk, TLamC(vih, b2)))
-    } else {
-      eprint("Unknown cases branch '" + tag1 + "' (expected inl, true/btrue, or zero)")
-      exit_code(1)
-      parse_tterm_finish(st)
-    }
-  } else {
-    parse_tterm_finish(st)
-  }
-}
-
-parse_tterm_finish(st) := {
-  if p_match_word(st, "Pi") ∨ p_match_word(st, "forall") {
-    binds := parse_tbinders(st)
-    if ¬p_match(st, "OP", "=>") {
-      p_eat(st, "OP", ".")
-    }
-    body := parse_tterm(st)
-    wrap_pi_binds(binds, body)
-  } else if p_match_word(st, "lam") ∨ p_match_word(st, "fun") {
-    binds := parse_tlam_binders(st)
-    p_eat(st, "OP", "=>")
-    body := parse_tterm(st)
-    i := vec_len(binds) − 1
-    while i ≥ 0 {
-      b := vec_get(binds, i)
-      if vec_get(b, 2) {
-        body = TLam(vec_get(b, 0), vec_get(b, 1), body)
-      } else {
-        body = TLamC(vec_get(b, 0), body)
-      }
-      i = i − 1
-    }
-    body
-  } else if p_match_word(st, "Sig") ∨ p_match_word(st, "exists") {
-    binds := parse_tbinders(st)
-    if ¬p_match(st, "OP", "=>") {
-      p_eat(st, "OP", ".")
-    }
-    body := parse_tterm(st)
-    i := vec_len(binds) − 1
-    while i ≥ 0 {
-      b := vec_get(binds, i)
-      body = TSig(vec_get(b, 0), vec_get(b, 1), body)
-      i = i − 1
-    }
-    body
-  } else {
-    parse_tiff(st)
-  }
-}
-
-parse_tiff(st) := {
-  lhs := parse_tarrow(st)
-  if p_match(st, "OP", "<->") {
-    rhs := parse_tterm(st)
-    TSig("_", TPi("_", lhs, rhs), TPi("_", rhs, lhs))
-  } else {
-    lhs
-  }
-}
-
-parse_tarrow(st) := {
-  lhs := parse_tor(st)
-  if p_match(st, "OP", "->") {
-    rhs := parse_tterm(st)
-    TPi("_", lhs, rhs)
-  } else {
-    lhs
-  }
-}
-
-parse_tor(st) := {
-  lhs := parse_tand(st)
-  if p_match(st, "OP", "\\/") {
-    rhs := parse_tor(st)
-    TSum(lhs, rhs)
-  } else {
-    lhs
-  }
-}
-
-parse_tand(st) := {
-  lhs := parse_teq(st)
-  if p_match(st, "OP", "/\\") {
-    rhs := parse_tand(st)
-    TSig("_", lhs, rhs)
-  } else {
-    lhs
-  }
-}
-
-parse_teq(st) := {
-  lhs := parse_tunary(st)
-  if p_match(st, "OP", "==") {
-    rhs := parse_tunary(st)
-    TEq(TVar("_"), lhs, rhs)
-  } else if p_match(st, "OP", "!=") {
-    rhs := parse_tunary(st)
-    TPi("_", TEq(TVar("_"), lhs, rhs), TEmpty)
-  } else {
-    lhs
-  }
-}
-
-parse_tunary(st) := {
-  if p_match(st, "OP", "~") ∨ p_match(st, "OP", "not") {
-    sub := parse_tunary(st)
-    TPi("_", sub, TEmpty)
-  } else {
-    parse_tpipe(st)
-  }
-}
-
-parse_tpipe(st) := {
-  e := parse_tapp(st)
-  if p_is(st, "OP", ">>") {
-    chain := vec_new()
-    vec_push(chain, e)
-    while p_match(st, "OP", ">>") {
-      vec_push(chain, parse_tapp(st))
-    }
-    body := TVar("$x")
-    ci := 0
-    while ci < vec_len(chain) {
-      body = TApp(vec_get(chain, ci), body)
-      ci = ci + 1
-    }
-    TLamC("$x", body)
-  } else {
-    while p_match(st, "OP", "|>") {
-      f := parse_tapp(st)
-      e = TApp(f, e)
-    }
-    e
-  }
-}
-
-parse_tapp(st) := {
-  e := parse_tatom(st)
-  while true {
-    if p_match(st, "OP", "(") {
-      args := parse_targs(st)
-      i := 0
-      while i < vec_len(args) {
-        e = TApp(e, vec_get(args, i))
-        i = i + 1
-      }
-    } else if p_is(st, "OP", ".") ∧ (p_peek(st, 1) ▷ tok_val) ≠ "{" {
-      p_adv(st)
-      pt := p_cur(st)
-      if tok_kind(pt) == "INT" {
-        pv := (p_adv(st) ▷ tok_val)
-        if pv == "1" {
-          e = TFst(e)
-        } else if pv == "2" {
-          e = TSnd(e)
-        } else {
-          eprint("Tuple projection supports .1 and .2, got ." + pv + " at line " + (tok_line(pt) ▷ int_to_str))
-          exit_code(1)
-        }
-      } else if tok_kind(pt) == "FLOAT" {
-        fv := (p_adv(st) ▷ tok_val)
-        dot_i := 0
-        while dot_i < str_len(fv) ∧ str_slice(fv, dot_i, dot_i + 1) ≠ "." {
-          dot_i = dot_i + 1
-        }
-        p1 := str_slice(fv, 0, dot_i)
-        p2 := str_slice(fv, dot_i + 1, str_len(fv))
-        if p1 == "1" {
-          e = TFst(e)
-        } else if p1 == "2" {
-          e = TSnd(e)
-        } else {
-          eprint("Tuple projection supports .1 and .2, got ." + p1 + " at line " + (tok_line(pt) ▷ int_to_str))
-          exit_code(1)
-        }
-        if p2 == "1" {
-          e = TFst(e)
-        } else if p2 == "2" {
-          e = TSnd(e)
-        } else {
-          eprint("Tuple projection supports .1 and .2, got ." + p2 + " at line " + (tok_line(pt) ▷ int_to_str))
-          exit_code(1)
-        }
-      } else {
-        fnm := p_eat_word(st)
-        e = TApp(TVar("$proj$" + fnm), e)
-      }
-    } else {
-      break
-    }
-  }
-  e
-}
-
 build_nat_lit(n) @ U₀ := {
   acc := TZero
   i := 0
@@ -2551,222 +2856,6 @@ build_nat_lit(n) @ U₀ := {
     i = i + 1
   }
   acc
-}
-
-parse_tatom(st) := {
-  if p_match(st, "OP", "(") {
-    first := parse_tterm(st)
-    if p_match(st, "OP", ",") {
-      elems := vec_new()
-      vec_push(elems, first)
-      vec_push(elems, parse_tterm(st))
-      while p_match(st, "OP", ",") {
-        vec_push(elems, parse_tterm(st))
-      }
-      p_eat(st, "OP", ")")
-      acc := vec_get(elems, vec_len(elems) − 1)
-      ei := vec_len(elems) − 2
-      while ei ≥ 0 {
-        acc = TDpairC(vec_get(elems, ei), acc)
-        ei = ei − 1
-      }
-      acc
-    } else {
-      p_eat(st, "OP", ")")
-      first
-    }
-  } else if p_match(st, "OP", "@") {
-    w1 := p_eat_word(st)
-    if p_is(st, "OP", ".") ∧ (p_peek(st, 1) ▷ tok_val) ≠ "{" {
-      p_adv(st)
-      w2 := p_eat_word(st)
-      TCadProp(w1 + "." + w2)
-    } else {
-      TVar("$explicit$" + w1)
-    }
-  } else {
-    t := p_cur(st)
-    k := tok_kind(t)
-    v := tok_val(t)
-    if k == "INT" {
-      p_adv(st)
-      build_nat_lit(str_to_int(v))
-    } else if k == "IDENT" ∨ k == "KW" {
-      p_adv(st)
-      if v == "Empty" {
-        TEmpty
-      } else if v == "Unit" {
-        TUnit
-      } else if v == "tt" {
-        TTt
-      } else if v == "Bool" {
-        TBool
-      } else if v == "btrue" {
-        TBTrue
-      } else if v == "bfalse" {
-        TBFalse
-      } else if v == "Nat" {
-        TNat
-      } else if v == "zero" {
-        TZero
-      } else if v == "U0" {
-        TUniv(ulvl_const(0))
-      } else if v == "U1" {
-        TUniv(ulvl_const(1))
-      } else if v == "U2" {
-        TUniv(ulvl_const(2))
-      } else if v == "U3" {
-        TUniv(ulvl_const(3))
-      } else if v == "U4" {
-        TUniv(ulvl_const(4))
-      } else if v == "U5" {
-        TUniv(ulvl_const(5))
-      } else if v == "U" ∧ p_is(st, "OP", "(") {
-        p_eat(st, "OP", "(")
-        lv := parse_ulvl(st)
-        p_eat(st, "OP", ")")
-        TUniv(lv)
-      } else if v == "nat" {
-        p_eat(st, "OP", "(")
-        nv := str_to_int(tok_val(p_eat(st, "INT", "")))
-        p_eat(st, "OP", ")")
-        build_nat_lit(nv)
-      } else if v == "cad_prop" {
-        p_eat(st, "OP", "(")
-        ks := tok_val(p_eat(st, "STR", ""))
-        p_eat(st, "OP", ")")
-        TCadProp(ks)
-      } else if v == "cad_wit" {
-        p_eat(st, "OP", "(")
-        ks := tok_val(p_eat(st, "STR", ""))
-        p_eat(st, "OP", ")")
-        TCadWit(ks)
-      } else if v == "Pair" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TSig("_", vec_get(a, 0), vec_get(a, 1))
-      } else if v == "dpair" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        if vec_len(a) == 2 then TDpairC(vec_get(a, 0), vec_get(a, 1)) else TDpair(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2))
-      } else if v == "fst" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TFst(vec_get(a, 0))
-      } else if v == "snd" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TSnd(vec_get(a, 0))
-      } else if v == "Sum" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TSum(vec_get(a, 0), vec_get(a, 1))
-      } else if v == "inl" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        if vec_len(a) == 1 then TInlC(vec_get(a, 0)) else TInl(vec_get(a, 0), vec_get(a, 1))
-      } else if v == "inr" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        if vec_len(a) == 1 then TInrC(vec_get(a, 0)) else TInr(vec_get(a, 0), vec_get(a, 1))
-      } else if v == "sum_ind" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TSumInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3))
-      } else if v == "Eq" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TEq(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2))
-      } else if v == "refl" {
-        if p_match(st, "OP", "(") {
-          a := parse_targs(st)
-          if vec_len(a) == 0 then TReflC else if vec_len(a) == 1 then TReflC1(vec_get(a, 0)) else TRefl(vec_get(a, 0), vec_get(a, 1))
-        } else {
-          TReflC
-        }
-      } else if v == "eq_ind" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TEqInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3), vec_get(a, 4), vec_get(a, 5))
-      } else if v == "empty_elim" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        if vec_len(a) == 1 then TEmptyElimC(vec_get(a, 0)) else TEmptyElim(vec_get(a, 0), vec_get(a, 1))
-      } else if v == "unit_ind" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TUnitInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2))
-      } else if v == "bool_ind" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TBoolInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3))
-      } else if v == "succ" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TSucc(vec_get(a, 0))
-      } else if v == "nat_ind" {
-        p_eat(st, "OP", "(")
-        a := parse_targs(st)
-        TNatInd(vec_get(a, 0), vec_get(a, 1), vec_get(a, 2), vec_get(a, 3))
-      } else if p_is(st, "OP", ".") ∧ (p_peek(st, 1) ▷ tok_val) == "{" {
-        p_adv(st)
-        p_eat(st, "OP", "{")
-        uargs := vec_new()
-        if ¬p_is(st, "OP", "}") {
-          vec_push(uargs, parse_ulvl(st))
-          while p_match(st, "OP", ",") {
-            vec_push(uargs, parse_ulvl(st))
-          }
-        }
-        p_eat(st, "OP", "}")
-        TInst(v, uargs)
-      } else {
-        is_rec_lit := false
-        if p_is(st, "OP", "{") {
-          t1 := p_peek(st, 1)
-          k1 := tok_kind(t1)
-          v1 := tok_val(t1)
-          if v1 == "}" {
-            is_rec_lit = true
-          } else if k1 == "IDENT" ∨ k1 == "KW" {
-            v2 := (p_peek(st, 2) ▷ tok_val)
-            if v2 == "=" ∨ v2 == "," ∨ v2 == "}" {
-              is_rec_lit = true
-            }
-          }
-        }
-        if is_rec_lit ∧ p_match(st, "OP", "{") {
-          acc := TTt
-          fentries := vec_new()
-          while ¬p_match(st, "OP", "}") {
-            fnm := p_eat_word(st)
-            fval := TVar(fnm)
-            if p_match(st, "OP", "=") {
-              fval = parse_tterm(st)
-            }
-            vec_push(fentries, [fnm, fval])
-            if ¬p_match(st, "OP", ",") {
-              p_eat(st, "OP", "}")
-              break
-            }
-          }
-          fi := vec_len(fentries) − 1
-          while fi ≥ 0 {
-            fe := vec_get(fentries, fi)
-            acc = TApp(TApp(TVar("$fld$" + vec_get(fe, 0)), vec_get(fe, 1)), acc)
-            fi = fi − 1
-          }
-          TApp(TVar("$mk$" + v), acc)
-        } else {
-          TVar(v)
-        }
-      }
-    } else {
-      eprint("Unexpected theory term token '" + v + "' at line " + (tok_line(t) ▷ int_to_str))
-      exit_code(1)
-      TTt
-    }
-  }
 }
 
 # ============================================================================

@@ -283,10 +283,15 @@ enum MatchArm {
 }
 
 # --- Unified surface terms ---
-# `parse_term` reads function bodies and continuous algebra into this one tree.
-# `elab_expr` lowers it to `Expr` and `elab_mexpr` lowers it to `MExpr`.
+# `parse_term` reads function bodies, continuous algebra and theory proofs into
+# this one tree. `elab_expr` lowers it to `Expr`, `elab_mexpr` to `MExpr` and
+# `elab_tterm` to `TTerm`. Each elaborator rejects the forms outside its domain.
 # A `TmChu` with an empty binder carries its witness into the first argument
 # of the `TmPipe` stored in `body`. A `TmBlock` ends with its result binding.
+# `TmCall` applies a named head and `TmApp` applies the result of a term.
+# A binder group is `[names, type]`, a lambda binder is `[name, type_or_nil]`
+# and a record field is `[name, value_or_nil]`. `TmLetTuple` and `TmLetRec`
+# store the line that follows their body, which names their hidden binder.
 enum Term {
   TmInt(val, line),
   TmFloat(val),
@@ -299,12 +304,25 @@ enum Term {
   TmPow(base, exp_term, line),
   TmNormSq(inner, line),
   TmCall(name, args, line),
+  TmApp(fn_term, args, line),
+  TmInst(base, ulvls),
+  TmProj(base, field, line),
   TmPipe(lhs, name, args),
   TmChu(positive, lhs, binder, body, line),
   TmArr(elems),
+  TmTuple(elems),
+  TmRec(name, fields),
+  TmAt(name, sub),
+  TmUniv(ulvl),
   TmBlock(stmts),
   TmSelect(cond, yes, no, line),
-  TmMatch(scrut, arms, line)
+  TmMatch(word, scrut, arms, line),
+  TmPi(binds, body, line),
+  TmSig(binds, body, line),
+  TmLam(binds, body, line),
+  TmLet(name, ann, val, body, line),
+  TmLetTuple(names, val, body, line),
+  TmLetRec(rec_name, fields, val, body, line)
 }
 
 enum TermBind {

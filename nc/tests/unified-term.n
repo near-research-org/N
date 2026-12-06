@@ -1,0 +1,23 @@
+theory UnifiedTerm (stage 8) {
+  reflect foundation from FTN_Synthesis.ftn_theorem;
+  thm grounded : cad_prop("FTN_Synthesis.ftn_theorem") = cad_wit("FTN_Synthesis.ftn_theorem");
+  let double : Nat -> Nat = lam(n) => match n { zero ↦ zero, succ(k, ih) ↦ succ(succ(ih)) };
+  let double_cases : Nat -> Nat = lam(n) => cases n { zero => zero, succ(k, ih) => succ(succ(ih)) };
+  thm match_nat : Eq(Nat, double(2), 4) = refl;
+  thm match_nat_is_cases : Pi(n : Nat) . double(n) == double_cases(n) = lam(n) => refl;
+  let pred : Nat -> Nat = lam(n) => match n { succ(k) ↦ k; zero ↦ zero };
+  thm match_pred : pred(3) == 2 = refl;
+  let swap : Pi(A : U0, B : U0) . A \/ B -> B \/ A = lam(A, B, s) => match s { inl(a) ↦ inr(a), inr(b) ↦ inl(b) };
+  let swap_cases : Pi(A : U0, B : U0) . A \/ B -> B \/ A = lam(A, B, s) => cases s { inl(a) => inr(a), inr(b) => inl(b) };
+  thm match_sum_is_cases : Pi(A : U0, B : U0, s : A \/ B) . swap(A, B, s) == swap_cases(A, B, s) = lam(A, B, s) => refl;
+  let flip : Bool -> Bool = lam(b) => match b { true ↦ bfalse, false ↦ btrue };
+  let flip_cases : Bool -> Bool = lam(b) => cases b { btrue => bfalse, bfalse => btrue };
+  thm match_bool : flip(btrue) == bfalse /\ flip(bfalse) == btrue = (refl, refl);
+  thm match_bool_is_cases : Pi(b : Bool) . flip(b) == flip_cases(b) = lam(b) => refl;
+  let next : Nat -> Nat = lam(n) => succ(n);
+  thm tuple_path : Pi(p : Nat /\ Nat /\ Nat) . p.2.1 == (let (a, b, c) = p in b) = lam(p) => refl;
+  thm curried_call : Pi(f : Nat -> Nat -> Nat) . f(1)(2) == f(1, 2) = lam(f) => refl;
+  let twice : Nat -> Nat = next >> next;
+  thm compose_pipe : twice(zero) == (zero |> next |> next) = refl;
+  thm right_nested : Pi(A : U0, B : U0, C : U0) . (A /\ B /\ C -> A /\ (B /\ C)) /\ (A \/ B \/ C -> A \/ (B \/ C)) = lam(A, B, C) => (lam(x) => x, lam(x) => x);
+}
