@@ -174,11 +174,27 @@ input '!lean'
 ok
 has prelude
 input '!run hello n1!'
+bad
+has 'No executable N1 program on @HurwitzChalk'
+call '{"action":"obs_add","name":"  MCP_READING  ","op":"=","spec":" 5.25 +- 0.1 ","format":"json"}'
 ok
-has 'HELLO N1!'
+equal "$(data ok)" true
+equal "$(data obs id)" MCP_READING
+equal "$(data obs kind)" data
+equal "$(data obs value)" 5.25
+equal "$(data obs error)" 0.1
+equal "$(data obs source)" session
+call '{"input":"obs MCP_LIMIT ≤ 12","format":"json"}'
+ok
+equal "$(data ok)" true
+equal "$(data obs id)" MCP_LIMIT
+equal "$(data obs kind)" bound
+equal "$(data obs bound)" 12
+equal "$(data obs source)" session
 input '!export'
 ok
 has 'category HurwitzChalk'
+if text | grep -Eq 'MCP_READING|MCP_LIMIT'; then fail 'session observations leaked into the board source'; fi
 input 'rm 5'
 ok
 input undo
@@ -192,6 +208,56 @@ ok
 input show
 ok
 has '@HurwitzChalk'
+input 'go obs:MCP_READING'
+ok
+has '@obs:MCP_READING'
+has '= 5.25 ± 0.1'
+input 'go obs:MCP_LIMIT'
+ok
+has '@obs:MCP_LIMIT'
+has '≤ 12'
+
+printf '%s\n' 'Checking native execution of live board programs'
+input 'new BoardProgram io 5 FTN'
+ok
+input 'score(count) @ U0 := count * 7
+main() := {
+  count := uio_sys_in(0, 32)
+  result := count |> score |> int_to_str
+  output := "BOARD_COMPUTED:" + result
+  output |> uio_sys_out_str
+}'
+ok
+call '{"input":"!run shared","format":"json"}'
+ok
+equal "$(data native)" true
+equal "$(data exit_code)" 0
+equal "$(data stdout)" BOARD_COMPUTED:42
+if [ "$(uname -sm)" = 'Darwin arm64' ]; then
+  equal "$(data io_ops)" 2
+  equal "$(data io_trace 0)" 'In(6B)'
+  equal "$(data io_trace 1)" 'Out(17B)'
+fi
+input 'score() @ U0 := 9 * 9
+main() := {
+  result := score() |> int_to_str
+  output := "BOARD_SECOND:" + result
+  output |> uio_sys_out_str
+  exit_code(23)
+}'
+ok
+call '{"input":"!run shared","format":"json"}'
+bad
+equal "$(data native)" true
+equal "$(data exit_code)" 23
+equal "$(data stdout)" BOARD_SECOND:81
+equal "$(data io_ops)" 1
+equal "$(data io_trace 0)" 'Out(15B)'
+input undo
+ok
+call '{"input":"!run shared","format":"json"}'
+ok
+equal "$(data stdout)" BOARD_COMPUTED:42
 
 for type in R R_nonneg C; do
   check_source "space BadScalarEscape (stage 5) {
@@ -326,7 +392,7 @@ ok
 data stdout | grep -Fq 'recovered gen=2 txs=2 norm_acc=131' || fail 'ledger recovery'
 data stdout | grep -Fq 'committed gen=3 norm_acc=182' || fail 'ledger next commit'
 
-printf '%s\n' 'Checking compile-gated transactions and Paper 1 lock'
+printf '%s\n' 'Checking compile-gated transactions, Paper locks, and TeX export destinations'
 wrong='category BadWrite @ U₀ {
   law wrong(x) @ U₀ : x² = x
 }'
@@ -353,6 +419,25 @@ test -f "$second_path" || fail 'accepted transaction did not create second file'
 call '{"action":"write","path":"nc/ftn/FTN.n","content":"# blocked\n"}'
 bad
 has 'Paper 1 locked'
+for destination in PAPER.tex paper.tex nc/ftn/FTN.n nc/lean_out/FTN.lean; do
+  call '{"action":"export_tex_table","path":"nc/ftn/FTN.n","output_path":"'"$destination"'","allow_locked":true}'
+  bad
+  has 'Paper 1 locked'
+done
+for destination in PAPER_v2.tex nc/nt/FTN_v2_4Pillar.n nc/lean_out/FTN_v2_4Pillar.lean; do
+  call '{"action":"export_tex_table","path":"nc/ftn/FTN.n","output_path":"'"$destination"'","allow_locked":true}'
+  bad
+  has 'Paper 2 locked'
+done
+cp "$test_path" "$work/before-export.n"
+call '{"action":"export_tex_table","path":"nc/ftn/FTN.n","output_path":"'"$test_path"'"}'
+bad
+has 'expected .tex'
+cmp "$work/before-export.n" "$test_path" || fail 'TeX export changed N1 source'
+call '{"action":"export_tex_table","path":"nc/ftn/FTN.n","output_path":"'"$tex_path"'","format":"json"}'
+ok
+equal "$(data output_path)" "$tex_path"
+grep -Fq '\providecommand{\FTNTheoremCount}{302}' "$tex_path" || fail 'missing verified TeX table'
 call '{"action":"delete","path":"'"$test_path"'"}'
 ok
 test ! -e "$test_path" || fail 'file remained after delete'

@@ -1,281 +1,294 @@
 # Index the same nc/ tree as the repository chalkboard. Keep each declaration's
-# source location so navigation and dependency inspection can return to disk.
-fn starts(s, prefix) {
-  let i = 0;
-  while (i < str_len(prefix)) {
-    if (str_byte_at(s, i) != str_byte_at(prefix, i)) { return false; }
-    i = i + 1;
+# source location so navigation and dependency inspection can locate it on disk.
+starts(s, prefix) := {
+  i := 0
+  while i < str_len(prefix) && str_byte_at(s, i) == str_byte_at(prefix, i) {
+    i = i + 1
   }
-  return true;
+  i == str_len(prefix)
 }
-fn graph_trim(s) {
-  let a = 0;
-  let b = str_len(s);
-  while (a < b && str_byte_at(s, a) <= 32) { a = a + 1; }
-  while (b > a && str_byte_at(s, b - 1) <= 32) { b = b - 1; }
-  return str_slice(s, a, b);
+graph_trim(s) := {
+  a := 0
+  b := str_len(s)
+  while (a < b && str_byte_at(s, a) <= 32) { a = a + 1 }
+  while (b > a && str_byte_at(s, b - 1) <= 32) { b = b - 1 }
+  str_slice(s, a, b)
 }
-fn locate(s, needle, start) {
-  let i = start;
-  while (i + str_len(needle) <= str_len(s)) {
-    let j = 0;
-    while (j < str_len(needle) && str_byte_at(s, i+j) == str_byte_at(needle,j)) { j = j + 1; }
-    if (j == str_len(needle)) { return i; }
-    i = i + 1;
+locate(s, needle, start) := {
+  i := start
+  found := -1
+  while i + str_len(needle) <= str_len(s) && found < 0 {
+    j := 0
+    while j < str_len(needle) && str_byte_at(s, i + j) == str_byte_at(needle, j) { j = j + 1 }
+    if j == str_len(needle) { found = i }
+    i = i + 1
   }
-  return -1;
+  found
 }
-fn stem(path) {
-  let i = str_len(path)-1;
-  while (i >= 0 && str_byte_at(path,i) != 47) { i = i-1; }
-  return str_slice(path, i+1, str_len(path)-2);
+stem(path) := {
+  i := str_len(path)-1
+  while (i >= 0 && str_byte_at(path,i) != 47) { i = i-1 }
+  str_slice(path, i+1, str_len(path)-2)
 }
-fn split_lines(source) {
-  let lines = vec_new();
-  let begin = 0;
-  let i = 0;
+split_lines(source) := {
+  lines := vec_new()
+  begin := 0
+  i := 0
   while (i <= str_len(source)) {
     if (i == str_len(source) || str_byte_at(source,i) == 10) {
-      vec_push(lines,str_slice(source,begin,i));
-      begin = i+1;
+      vec_push(lines,str_slice(source,begin,i))
+      begin = i+1
     }
-    i = i+1;
+    i = i+1
   }
-  return lines;
+  lines
 }
-fn ident_byte(b) {
-  return b >= 128 || b == 95 || (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122);
+ident_byte(b) @ U0 := {
+  b >= 128 || b == 95 || (b >= 48 && b <= 57) || (b >= 65 && b <= 90) || (b >= 97 && b <= 122)
 }
-fn graph_word(s) {
-  let i = 0;
-  while (i < str_len(s) && ident_byte(str_byte_at(s,i))) { i = i+1; }
-  return str_slice(s,0,i);
+graph_word(s) := {
+  i := 0
+  while (i < str_len(s) && ident_byte(str_byte_at(s,i))) { i = i+1 }
+  str_slice(s,0,i)
 }
-fn group_for(path) {
-  if (starts(path,"nc/src/")) { return "nc"; }
-  if (starts(path,"nc/ftn/")) { return "FTN"; }
-  if (starts(path,"nc/lib/")) { return "math"; }
-  if (starts(path,"nc/toe/")) { return "physics"; }
-  return "demos";
+group_for(path) := {
+  if starts(path, "nc/src/") then "nc"
+  else if starts(path, "nc/ftn/") then "FTN"
+  else if starts(path, "nc/lib/") then "math"
+  else if starts(path, "nc/toe/") then "physics"
+  else "demos"
 }
-fn new_node(id,path,kind,stage,parent) {
-  let n = map_new();
-  map_set(n,"id",id);
-  map_set(n,"path",path);
-  map_set(n,"kind",kind);
-  map_set(n,"group",group_for(path));
-  map_set(n,"stage",stage);
-  map_set(n,"parent",parent);
-  map_set(n,"entries",vec_new());
-  map_set(n,"vars",vec_new());
-  map_set(n,"constraints",vec_new());
-  map_set(n,"symbols",map_new());
-  map_set(n,"reflects",map_new());
-  map_set(n,"dependencies",map_new());
-  map_set(n,"dependents",map_new());
-  map_set(n,"universe",0);
-  return n;
+new_node(id,path,kind,stage,parent) := {
+  n := map_new()
+  map_set(n,"id",id)
+  map_set(n,"path",path)
+  map_set(n,"kind",kind)
+  map_set(n,"group",group_for(path))
+  map_set(n,"stage",stage)
+  map_set(n,"parent",parent)
+  map_set(n,"entries",vec_new())
+  map_set(n,"vars",vec_new())
+  map_set(n,"constraints",vec_new())
+  map_set(n,"symbols",map_new())
+  map_set(n,"reflects",map_new())
+  map_set(n,"dependencies",map_new())
+  map_set(n,"dependents",map_new())
+  map_set(n,"universe",0)
+  n
 }
-fn register_node(graph,n,ids) {
-  let id = map_get(n,"id");
-  map_set(map_get(graph,"nodes"),id,n);
-  vec_push(ids,id);
+register_node(graph,n,ids) := {
+  id := map_get(n,"id")
+  map_set(map_get(graph,"nodes"),id,n)
+  vec_push(ids,id)
 }
-fn is_proof(k) {
-  return k == "claim" || k == "law" || k == "prove" || k == "thm" || k == "theorem" || k == "lemma" || k == "paradox" || k == "sweep" || starts(k,"probe_") || starts(k,"expect_");
+is_proof(k) := {
+  k == "claim" || k == "law" || k == "prove" || k == "thm" || k == "theorem" || k == "lemma" || k == "paradox" || k == "sweep" || starts(k,"probe_") || starts(k,"expect_")
 }
-fn proof_signature(line,lines,number) {
-  let signature = line;
-  let j = number;
-  while (true) {
-    let split = locate(signature," = ",0);
-    if (split >= 0) { return graph_trim(str_slice(signature,0,split)); }
-    split = locate(signature,":=",0);
-    if (split >= 0) { return graph_trim(str_slice(signature,0,split)); }
-    if (str_byte_at(signature,str_len(signature)-1) == 61) {
-      return graph_trim(str_slice(signature,0,str_len(signature)-1));
+proof_signature(line, lines, number) := {
+  signature := line
+  j := number
+  while true {
+    cut := locate(signature, " = ", 0)
+    if cut < 0 { cut = locate(signature, ":=", 0) }
+    if cut < 0 && str_byte_at(signature, str_len(signature) - 1) == 61 {
+      cut = str_len(signature) - 1
     }
-    if (j >= vec_len(lines)) { break; }
-    let next = graph_trim(vec_get(lines,j));
-    let k = graph_word(next);
-    if (k == "let" || is_proof(k) || k == "reflect" || starts(next,"}")) { break; }
-    let comment = locate(next,"#",0);
-    if (comment >= 0) { next = graph_trim(str_slice(next,0,comment)); }
-    if (next != "") { signature = signature+" "+next; }
-    j = j+1;
+    if cut >= 0 {
+      signature = str_slice(signature, 0, cut) |> graph_trim
+      break
+    }
+    if j >= vec_len(lines) { break }
+    next := vec_get(lines, j) |> graph_trim
+    k := graph_word(next)
+    if k == "let" || is_proof(k) || k == "reflect" || starts(next, "}") { break }
+    comment := locate(next, "#", 0)
+    if comment >= 0 { next = str_slice(next, 0, comment) |> graph_trim }
+    if next != "" { signature = signature + " " + next }
+    j = j + 1
   }
-  return signature;
+  signature
 }
-fn record_decl(graph,n,line,number,lines) {
-  let k = graph_word(line);
-  let tail = graph_trim(str_slice(line,str_len(k),str_len(line)));
+record_decl(graph,n,line,number,lines) := {
+  k := graph_word(line)
+  tail := graph_trim(str_slice(line,str_len(k),str_len(line)))
   if (k == "unconditional") {
-    k = graph_word(tail);
-    tail = graph_trim(str_slice(tail,str_len(k),str_len(tail)));
+    k = graph_word(tail)
+    tail = graph_trim(str_slice(tail,str_len(k),str_len(tail)))
   }
-  let name = graph_word(tail);
-  let display = line;
-  if (k == "var" || k == "where") {
-    if (k == "var") { vec_push(map_get(n,"vars"),tail); }
-    else { vec_push(map_get(n,"constraints"),tail); }
-    return 0;
-  }
-  if (k == "reflect" || k == "expect_lob_block" || k == "probe_lob") {
-    let pos = locate(tail,"from ",0);
+  name := graph_word(tail)
+  display := line
+  entry_visible := true
+  if k == "var" || k == "where" {
+    field := if k == "var" then "vars" else "constraints"
+    vec_push(map_get(n, field), tail)
+    entry_visible = false
+  } else if (k == "reflect" || k == "expect_lob_block" || k == "probe_lob") {
+    pos := locate(tail,"from ",0)
     if (pos >= 0) {
-      let target = graph_trim(str_slice(tail,pos+5,str_len(tail)));
-      map_set(map_get(n,"reflects"),target,name);
-      display = "← " + target;
-      if (k != "reflect") { display = "⊘ "+line; }
+      target := graph_trim(str_slice(tail,pos+5,str_len(tail)))
+      map_set(map_get(n,"reflects"),target,name)
+      display = "← " + target
+      if (k != "reflect") { display = "⊘ "+line }
     }
   } else if (k == "obs" || k == "data" || k == "bound") {
-    map_set(map_get(graph,"obs"),name,line);
+    map_set(map_get(graph,"obs"),name,line)
   } else if (k == "fn" || k == "math" || k == "def" || k == "let" || k == "enum" || k == "struct") {
-    map_set(map_get(n,"symbols"),name,line);
-    if (k == "fn" && map_get(n,"kind") == "category") { map_set(n,"group","io"); }
-    if (map_get(n,"kind") != "file" && k != "fn") { return 0; }
-    display = tail;
+    map_set(map_get(n,"symbols"),name,line)
+    if (k == "fn" && map_get(n,"kind") == "category") { map_set(n,"group","io") }
+    entry_visible = map_get(n, "kind") == "file" || k == "fn"
+    display = tail
   } else if (k == "thm" || k == "lemma" || k == "theorem") {
-    display = proof_signature(tail,lines,number);
-  } else if (!is_proof(k) && locate(line," matches ",0) < 0) { return 0; }
-  track_universe(n,display);
-  let entry = map_new();
-  map_set(entry,"kind",k);
-  map_set(entry,"name",name);
-  map_set(entry,"text",display);
-  map_set(entry,"line",number);
-  vec_push(map_get(n,"entries"),entry);
-  return 0;
-}
-fn stage_of(header) {
-  let pos = locate(header,"stage",0);
-  if (pos < 0) { return 0; }
-  return str_to_int(graph_trim(str_slice(header,pos+5,str_len(header))));
-}
-fn track_universe(n,s) {
-  if (map_get(n,"kind") != "theory") { return 0; }
-  let i = locate(s,"U(",0);
-  while (i >= 0) {
-    let u = str_to_int(str_slice(s,i+2,i+12));
-    if (u > map_get(n,"universe")) { map_set(n,"universe",u); }
-    i = locate(s,"U(",i+2);
+    display = proof_signature(tail,lines,number)
+  } else { entry_visible = is_proof(k) || locate(line, " matches ", 0) >= 0 }
+  if entry_visible {
+    track_universe(n, display)
+    entry := map_new()
+    map_set(entry, "kind", k)
+    map_set(entry, "name", name)
+    map_set(entry, "text", display)
+    map_set(entry, "line", number)
+    vec_push(map_get(n, "entries"), entry)
   }
-  return 0;
 }
-fn ingest(graph,path,lines) {
-  let ids = vec_new();
-  let uses = map_new();
-  map_set(map_get(graph,"files"),path,ids);
-  map_set(map_get(graph,"imports"),path,uses);
-  let file_node = new_node(stem(path),path,"file",0,"");
-  let current = file_node;
-  let depth = 0;
-  let parent = "";
-  let header = "";
-  let number = 0;
+stage_of(header) := {
+  pos := locate(header,"stage",0)
+  if pos < 0 then 0 else str_slice(header, pos + 5, str_len(header)) |> graph_trim |> str_to_int
+}
+track_universe(n,s) := {
+  if map_get(n, "kind") == "theory" {
+    i := locate(s, "U(", 0)
+    while i >= 0 {
+      u := str_slice(s, i + 2, i + 12) |> str_to_int
+      if u > map_get(n, "universe") { map_set(n, "universe", u) }
+      i = locate(s, "U(", i + 2)
+    }
+  }
+}
+ingest(graph,path,lines) := {
+  ids := vec_new()
+  uses := map_new()
+  map_set(map_get(graph,"files"),path,ids)
+  map_set(map_get(graph,"imports"),path,uses)
+  file_node := new_node(stem(path),path,"file",0,"")
+  current := file_node
+  depth := 0
+  parent := ""
+  header := ""
+  number := 0
   while (number < vec_len(lines)) {
-    let line = vec_get(lines,number);
-    number = number+1;
-    let start = 0;
-    let index = 0;
-    let quoted = false;
+    line := vec_get(lines,number)
+    number = number+1
+    start := 0
+    index := 0
+    quoted := false
     while (index <= str_len(line)) {
-      let b = str_byte_at(line,index);
-      if (quoted && b == 92) { index = index+1; }
-      else if (b == 34) { quoted = !quoted; }
+      b := str_byte_at(line,index)
+      if (quoted && b == 92) { index = index+1 }
+      else if (b == 34) { quoted = !quoted }
       else if (!quoted && b == 123 && str_byte_at(line,index-1) == 46) {
-        let close = locate(line,"}",index+1);
-        if (close >= 0) { index = close; }
+        close := locate(line,"}",index+1)
+        if (close >= 0) { index = close }
       }
       else if (!quoted && (b == 35 || b == 59 || b == 123 || b == 125 || b == -1)) {
-        let part = graph_trim(str_slice(line,start,index));
-        if (depth == 0 && header != "" && part != "") { part = header+" "+part; header = ""; }
-        if (depth == 0 && header != "" && b == 123) { part = header; header = ""; }
-        let k = graph_word(part);
-        let rest = graph_trim(str_slice(part,str_len(k),str_len(part)));
+        part := graph_trim(str_slice(line,start,index))
+        if (depth == 0 && header != "" && part != "") { part = header+" "+part
+          header = "" }
+        if (depth == 0 && header != "" && b == 123) { part = header
+          header = "" }
+        k := graph_word(part)
+        rest := graph_trim(str_slice(part,str_len(k),str_len(part)))
         if (depth == 0 && b == 123 && (k == "category" || k == "space" || k == "theory")) {
-          let id = graph_word(rest);
-          if (id == "FTN_Synthesis") { id = "FTN"; }
-          current = new_node(id,path,k,stage_of(rest),parent);
-          if (k == "theory" && map_get(current,"stage") == 4) { map_set(current,"universe",4); }
-          register_node(graph,current,ids);
-          parent = id;
+          id := graph_word(rest)
+          if (id == "FTN_Synthesis") { id = "FTN" }
+          current = new_node(id,path,k,stage_of(rest),parent)
+          if (k == "theory" && map_get(current,"stage") == 4) { map_set(current,"universe",4) }
+          register_node(graph,current,ids)
+          parent = id
         } else if (depth == 0 && (k == "category" || k == "space" || k == "theory")) {
-          header = part;
+          header = part
         } else if (depth == 0 && k == "use") {
-          let a = locate(rest,"\"",0);
-          let z = locate(rest,"\"",a+1);
-          if (a >= 0 && z > a) { map_set(uses,str_slice(rest,a+1,z),number); }
+          a := locate(rest,"\"",0)
+          z := locate(rest,"\"",a+1)
+          if (a >= 0 && z > a) { map_set(uses,str_slice(rest,a+1,z),number) }
         } else if (str_len(part) > 0 && (depth == 0 || (depth == 1 && map_get(current,"kind") != "file"))) {
-          record_decl(graph,current,part,number,lines);
+          record_decl(graph,current,part,number,lines)
         }
-        if (b == 123) { depth = depth+1; }
+        if (b == 123) { depth = depth+1 }
         if (b == 125) {
-          depth = depth-1;
-          if (depth == 0) { current = file_node; }
+          depth = depth-1
+          if (depth == 0) { current = file_node }
         }
-        if (b == 35 || b == -1) { break; }
-        start = index+1;
+        if (b == 35 || b == -1) { break }
+        start = index+1
       }
-      index = index+1;
+      index = index+1
     }
   }
   if (vec_len(ids) == 0 || vec_len(map_keys(map_get(file_node,"symbols"))) > 0 || vec_len(map_get(file_node,"entries")) > 0) {
-    register_node(graph,file_node,ids);
+    register_node(graph,file_node,ids)
   }
 }
-fn imported_path(files,path,raw) {
-  if (map_has(files,raw)) { return raw; }
-  let end = str_len(path)-1;
-  while (end >= 0 && str_byte_at(path,end) != 47) { end = end-1; }
-  return str_slice(path,0,end+1)+raw;
+imported_path(files,path,raw) := {
+  if map_has(files, raw) { raw }
+  else {
+    end := str_len(path) - 1
+    while end >= 0 && str_byte_at(path, end) != 47 { end = end - 1 }
+    str_slice(path, 0, end + 1) + raw
+  }
 }
-fn add_edge(nodes,id,target) {
-  if (!map_has(nodes,target)) { return 0; }
-  map_set(map_get(map_get(nodes,id),"dependencies"),target,true);
-  map_set(map_get(map_get(nodes,target),"dependents"),id,true);
+add_edge(nodes,id,target) := {
+  if map_has(nodes, target) {
+    map_set(map_get(map_get(nodes, id), "dependencies"), target, true)
+    map_set(map_get(map_get(nodes, target), "dependents"), id, true)
+  }
 }
-fn link_graph(graph) {
-  let nodes = map_get(graph,"nodes");
-  let files = map_get(graph,"files");
-  let ids = map_keys(nodes);
-  let i = 0;
+link_graph(graph) := {
+  nodes := map_get(graph,"nodes")
+  files := map_get(graph,"files")
+  ids := map_keys(nodes)
+  i := 0
   while (i < vec_len(ids)) {
-    let id = vec_get(ids,i);
-    let n = map_get(nodes,id);
-    let path = map_get(n,"path");
-    let uses = map_keys(map_get(map_get(graph,"imports"),path));
-    let j = 0;
+    id := vec_get(ids,i)
+    n := map_get(nodes,id)
+    path := map_get(n,"path")
+    uses := map_keys(map_get(map_get(graph,"imports"),path))
+    j := 0
     while (j < vec_len(uses)) {
-      let target = imported_path(files,path,vec_get(uses,j));
+      target := imported_path(files,path,vec_get(uses,j))
       if (map_has(files,target)) {
-        let exported = map_get(files,target);
-        let k = 0;
-        while (k < vec_len(exported)) { add_edge(nodes,id,vec_get(exported,k)); k = k+1; }
+        exported := map_get(files,target)
+        k := 0
+        while k < vec_len(exported) {
+          add_edge(nodes, id, vec_get(exported, k))
+          k = k + 1
+        }
       }
-      j = j+1;
+      j = j+1
     }
-    let refs = map_keys(map_get(n,"reflects"));
-    j = 0;
+    refs := map_keys(map_get(n,"reflects"))
+    j = 0
     while (j < vec_len(refs)) {
-      let target = graph_word(vec_get(refs,j));
-      if (target == "FTN_Synthesis") { target = "FTN"; }
-      add_edge(nodes,id,target);
-      j = j+1;
+      target := graph_word(vec_get(refs,j))
+      if (target == "FTN_Synthesis") { target = "FTN" }
+      add_edge(nodes,id,target)
+      j = j+1
     }
-    i = i+1;
+    i = i+1
   }
 }
-sort_graph_paths(paths, scratch, start, end) := {
+# Compare a pair of path keys without accessing or mutating the merge buffers.
+sort_graph_paths(left, right) @ U0 := left < right
+
+merge_graph_paths(paths, scratch, start, end) := {
   if end - start >= 2 {
     middle := start + (end - start) / 2
-    sort_graph_paths(paths, scratch, start, middle)
-    sort_graph_paths(paths, scratch, middle, end)
+    merge_graph_paths(paths, scratch, start, middle)
+    merge_graph_paths(paths, scratch, middle, end)
     left := start
     right := middle
     i := start
     while i < end {
-      if right == end || (left < middle && vec_get(paths, left) < vec_get(paths, right)) {
+      if right == end || (left < middle && sort_graph_paths(vec_get(paths, left), vec_get(paths, right))) {
         vec_set(scratch, i, vec_get(paths, left))
         left = left + 1
       } else {
@@ -316,32 +329,32 @@ discover_graph_files(root, paths) := {
         }
         i = i + 1
       }
-      sort_graph_paths(paths, vec_clone(paths), 0, vec_len(paths))
+      merge_graph_paths(paths, vec_clone(paths), 0, vec_len(paths))
       ""
     }
   }
 }
-fn build_graph(root, paths) {
-  let graph = map_new();
-  map_set(graph,"nodes",map_new());
-  map_set(graph,"files",map_new());
-  map_set(graph,"imports",map_new());
-  map_set(graph,"obs",map_new());
-  map_set(graph,"sources",map_new());
-  map_set(graph,"error","");
-  let i = 0;
+build_graph(root, paths) := {
+  graph := map_new()
+  map_set(graph,"nodes",map_new())
+  map_set(graph,"files",map_new())
+  map_set(graph,"imports",map_new())
+  map_set(graph,"obs",map_new())
+  map_set(graph,"sources",map_new())
+  map_set(graph,"error","")
+  i := 0
   while (i < vec_len(paths)) {
-    let path = vec_get(paths,i);
-    let source = read_file(root + "/" + path);
+    path := vec_get(paths,i)
+    source := read_file(root + "/" + path)
     if (is_nil(source)) {
-      map_set(graph,"error","Cannot read " + path);
-      return graph;
+      map_set(graph,"error","Cannot read " + path)
+      break
     }
-    let lines = split_lines(source);
-    map_set(map_get(graph,"sources"),path,lines);
-    ingest(graph,path,lines);
-    i = i+1;
+    lines := split_lines(source)
+    map_set(map_get(graph,"sources"),path,lines)
+    ingest(graph,path,lines)
+    i = i+1
   }
-  link_graph(graph);
-  return graph;
+  if map_get(graph, "error") == "" { link_graph(graph) }
+  graph
 }

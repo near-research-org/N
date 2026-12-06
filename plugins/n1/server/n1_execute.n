@@ -13,18 +13,28 @@ n1_source(session, root, args) := {
   }
 }
 
-n1_output(session, root, args, content, extension) := {
-  work := map_get(session, "work")
+n1_output_path(args, extension) := {
   path := n1_path(n1_get(args, "output_path"))
+  key := n1_lock_key(path)
+  if n1_locked(key) { n1_error(n1_lock_error(path, key)) }
+  else if path == "" || !n1_ends(path, extension) ||
+      starts(key, "nc/src/") || starts(key, "nc/bin/") || starts(key, "nc/build/") {
+    n1_error("Invalid output_path (expected " + extension + "): " + path)
+  }
+  else { n1_ok(path) }
+}
+
+n1_output(session, root, destination, content) := {
+  work := map_get(session, "work")
   lock := root + "/.n1-mcp-write-lock"
-  if n1_locked(path) && !n1_flag(args, "allow_locked") { n1_error("Refusing to modify Paper 1 locked file '" + path + "'") }
-  else if path == "" || (extension != "" && !n1_ends(path, extension)) { n1_error("Invalid output_path: " + path) }
+  if !vec_get(destination, 0) { destination }
   else if rt_mkdir(lock, 448) != 0 { n1_error("Cannot acquire N1 repository write lock: " + lock) }
   else {
+    path := vec_get(destination, 1)
     overrides := map_new()
     map_set(overrides, path, content)
     error := n1_publish(work, root, lock, overrides, [path])
-    n1_remove_tree(work, lock)
+    if !contains(error, "Could not restore ") { n1_remove_tree(work, lock) }
     if error == "" then n1_ok(path) else n1_error(error)
   }
 }
@@ -68,7 +78,7 @@ n1_lean_reply(session, root, args, code, summary, verified, label) := {
     if n1_get(args, "format") == "json" then n1_ok(n1_json_object(fields))
     else n1_ok("@N1 / export_lean " + label + "  ✓ EXPORTED\n" + code)
   } else {
-    result := n1_output(session, root, args, code, ".lean")
+    result := n1_output(session, root, n1_output_path(args, ".lean"), code)
     if !vec_get(result, 0) { result }
     else if n1_get(args, "format") == "json" {
       vec_push(fields, n1_field("output_path", json_quote(vec_get(result, 1))))
@@ -94,12 +104,19 @@ n1_tex(session, root, compiler, action, args, source) := {
           n1_field("output", json_quote(output)), n1_field("stderr", json_quote(error))])]
       } else { [ok, "@N1 / check_tex  " + (if ok then "✓ PASS" else "✗ FAIL") + "\n" + output + error] }
     }
-  } else {
+  } else { n1_tex_table(session, root, compiler, args, path) }
+}
+
+n1_tex_table(session, root, compiler, args, path) := {
+  destination := if n1_get(args, "output_path") == "" then n1_ok("") else n1_output_path(args, ".tex")
+  if !vec_get(destination, 0) { destination }
+  else {
+    work := map_get(session, "work")
     result := n1_process(work, root, [compiler, "export-tex-table", path])
     output := vec_get(result, 1)
     if vec_get(result, 0) != 0 { n1_error("TeX table export failed\n" + n1_process_error(result)) }
-    else if n1_get(args, "output_path") != "" {
-      written := n1_output(session, root, args, output, "")
+    else if vec_get(destination, 1) != "" {
+      written := n1_output(session, root, destination, output)
       if !vec_get(written, 0) { written }
       else if n1_get(args, "format") == "json" {
         n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("output_path", json_quote(vec_get(written, 1)))]))
@@ -227,7 +244,7 @@ n1_disk_snapshot(data) := {
   fields
 }
 
-n1_run_reply(args, label, status, stdout, stderr, disk) := {
+n1_run_reply(args, label, status, stdout, stderr, disk, trace) := {
   ok := status == 0
   crashed := if status == 99 then json_quote(n1_default(stderr, "POWER_LOSS")) else "null"
   completed := ok || status == 99
@@ -235,8 +252,8 @@ n1_run_reply(args, label, status, stdout, stderr, disk) := {
     [completed, n1_json_object([n1_field("ok", n1_bool(ok)), n1_field("native", "true"),
       n1_field("exit_code", int_to_str(status)), n1_field("crashed", crashed),
       n1_field("stdout", json_quote(stdout)), n1_field("stderr", json_quote(stderr)),
-      n1_field("io_ops", "0"), n1_field("committed_blocks", int_to_str(vec_len(disk))),
-      n1_field("io_trace", if vec_len(disk) == 0 then "[\"nc_core\",\"native_bin\"]" else "[\"nc_core\",\"native_bin\",\"Disk:fsync✓\"]"),
+      n1_field("io_ops", int_to_str(vec_len(trace))), n1_field("committed_blocks", int_to_str(vec_len(disk))),
+      n1_field("io_trace", n1_json_strings(trace)),
       n1_field("disk_state", n1_json_object(disk))])]
   } else {
     badge := if ok then "✓ ran" else if status == 99 then "⊘ simulated power loss" else "⊘ run failed"
@@ -244,28 +261,104 @@ n1_run_reply(args, label, status, stdout, stderr, disk) := {
   }
 }
 
-n1_execute(session, root, args, label, binary) := {
+n1_execute(session, root, args, label, binary, traced) := {
   work := map_get(session, "work")
   input := work + "/run-input"
   output := work + "/run-output"
   stderr := work + "/run-stderr"
   disk := work + "/run-disk"
+  trace_path := work + "/run-trace"
   if !write_file(input, n1_get(args, "stdin")) || !n1_disk_restore(work, disk, map_get(args, "disk_state")) {
     n1_error("Cannot prepare Universal IO input or disk_state")
   } else {
     rt_unlink(output)
     rt_unlink(stderr)
+    rt_unlink(trace_path)
     chunk := n1_get(args, "chunk_size")
     crash := n1_get(args, "crash_after_writes")
     result := n1_shell(work, "cd -- \"$1\" || exit 126\n" +
       "export N1_DISK_FILE=$5 N1_CHUNK_SIZE=$6 N1_CRASH_AFTER_WRITES=$7\n" +
-      "exec <\"$2\" >\"$3\" 2>\"$4\"\nshift 7\n" +
+      "exec <\"$2\" >\"$3\" 2>\"$4\" 3>\"$8\"\nshift 8\n" +
       "if command -v timeout >/dev/null 2>&1\nthen\n  exec timeout 30 \"$@\"\nfi\nexec \"$@\"",
-      [root, input, output, stderr, disk, chunk, crash, binary])
+      [root, input, output, stderr, disk, chunk, crash, trace_path, binary])
     stdout := read_file(output) |> n1_blank
-    error := read_file(stderr) |> n1_blank |> graph_trim
+    errors := read_file(stderr) |> n1_blank
     snapshot := read_file(disk) |> n1_blank |> n1_disk_snapshot
-    n1_run_reply(args, label, vec_get(result, 0), stdout, n1_default(error, vec_get(result, 1)), snapshot)
+    trace := vec_new()
+    if traced {
+      events := read_file(trace_path) |> n1_blank |> graph_trim |> split_lines
+      i := 0
+      while i < vec_len(events) {
+        event := vec_get(events, i)
+        if event != "" { vec_push(trace, event) }
+        i = i + 1
+      }
+    } else {
+      if stdout != "" { vec_push(trace, "Out(" + int_to_str(str_len(stdout)) + "B)") }
+      if errors != "" { vec_push(trace, "Err(" + int_to_str(str_len(errors)) + "B)") }
+    }
+    n1_run_reply(args, label, vec_get(result, 0), stdout,
+      n1_default(graph_trim(errors), vec_get(result, 1)), snapshot, trace)
+  }
+}
+
+# Trace the native runtime at the I/O boundary. Descriptor 3 is private to
+# the runner so tracing cannot add bytes to the program's stdout or stderr.
+n1_board_runtime(work, root, chunk) := {
+  original := read_file(root + "/nc/src/09_runtime_n1.n") |> n1_blank
+  output := "    r := __svc(4, fd, __i_add(ptr, off), __i_sub(len, off), 0, 0, 0)\n"
+  input := "uio_sys_in(addr, size) := {\n"
+  count := "  if __i_lt(n, 0) then 0 else n\n}\nuio_sys_out"
+  instrumented := original |> replace(output, output +
+    "    if __i_lt(0, r) && (__i_eq(fd, 1) || __i_eq(fd, 2)) {\n" +
+    "      n1_io_event(if __i_eq(fd, 1) then \"Out\" else \"Err\", r)\n    }\n")
+  reads := instrumented |> replace(count, "  if !__i_lt(n, 0) { n1_io_event(\"In\", n) }\n" + count)
+  if chunk > 0 {
+    reads = reads |> replace(input, input +
+      "  if __i_lt(" + int_to_str(chunk) + ", size) { size = " + int_to_str(chunk) + " }\n")
+  }
+  path := work + "/run-runtime.n"
+  logger := "\nn1_io_event(kind, size) := {\n" +
+    "  row := kind + \"(\" + int_to_str(size) + \"B)\\n\"\n" +
+    "  n_write_all_scan(3, __i_add(__raw(row), 16), str_len(row), 0)\n}\n"
+  if !contains(original, input) || !contains(original, count) || instrumented == original ||
+      !write_file(path, reads + logger) then "" else path
+}
+
+n1_compile_board(session, root, compiler, text, chunk, traced) := {
+  work := map_get(session, "work")
+  program := n1_inline_file(work, text)
+  if program == "" { n1_error("Cannot stage the live N1 program") }
+  else {
+    binary := work + "/program"
+    if !rt_is_darwin_arm64() { n1_link_portable(work, root, compiler, program, binary) }
+    else {
+      runtime := if traced then n1_board_runtime(work, root, chunk) else root + "/nc/src/09_runtime_n1.n"
+      if runtime == "" { n1_error("Cannot stage the native I/O trace runtime") }
+      else {
+        compiled := n1_process(work, root, [compiler, "compile-arm64", program, "-o", binary, "--runtime", runtime])
+        if vec_get(compiled, 0) == 0 then n1_ok(binary)
+        else n1_error("Live N1 program compilation failed\n" + n1_process_error(compiled))
+      }
+    }
+  }
+}
+
+n1_run_board(session, root, compiler, args, label, text) := {
+  traced := rt_is_darwin_arm64()
+  compiled := n1_compile_board(session, root, compiler, text, n1_number(n1_get(args, "chunk_size"), 0), traced)
+  if !vec_get(compiled, 0) { compiled }
+  else { n1_execute(session, root, args, label, vec_get(compiled, 1), traced) }
+}
+
+n1_link_portable(work, root, compiler, program, binary) := {
+  c := work + "/program.c"
+  header := root + "/nc/runtime/n_rt.h"
+  compiled := n1_process(work, root, [compiler, "compile", program, "-o", c, "--rt", header])
+  if vec_get(compiled, 0) != 0 { n1_error(n1_process_error(compiled)) }
+  else {
+    linked := n1_shell(work, "exec \"${CC:-cc}\" -O2 -std=c17 -D_POSIX_C_SOURCE=200809L \"$1\" -o \"$2\" -lm", [c, binary])
+    if vec_get(linked, 0) == 0 then n1_ok(binary) else n1_error(vec_get(linked, 1))
   }
 }
 
@@ -284,15 +377,9 @@ n1_run(session, root, compiler, args, source) := {
       else [if write_file(program, text) then 0 else 1, "", "Cannot stage Universal IO program"]
     if vec_get(lowered, 0) != 0 { n1_error(n1_process_error(lowered)) }
     else {
-      c := work + "/program.c"
-      header := root + "/nc/runtime/n_rt.h"
-      compiled := n1_process(work, root, [compiler, "compile", program, "-o", c, "--rt", header])
-      if vec_get(compiled, 0) != 0 { n1_error(n1_process_error(compiled)) }
-      else {
-        linked := n1_shell(work, "exec \"${CC:-cc}\" -O2 -std=c17 -D_POSIX_C_SOURCE=200809L \"$1\" -o \"$2\" -lm", [c, binary])
-        if vec_get(linked, 0) != 0 then n1_error(vec_get(linked, 1))
-        else n1_execute(session, root, args, label, binary)
-      }
+      linked := n1_link_portable(work, root, compiler, program, binary)
+      if !vec_get(linked, 0) { linked }
+      else { n1_execute(session, root, args, label, binary, false) }
     }
   }
 }

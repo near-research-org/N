@@ -2,9 +2,9 @@
 
 n1_ok(text) := [true, text]
 n1_error(text) := [false, text]
-n1_bool(value) := if value then "true" else "false"
-n1_blank(value) := if is_nil(value) then "" else value
-n1_default(value, fallback) := if value == "" then fallback else value
+n1_bool(value) @ U0 := if value then "true" else "false"
+n1_blank(value) @ U0 := if is_nil(value) then "" else value
+n1_default(value, fallback) @ U0 := if value == "" then fallback else value
 n1_number(value, fallback) := if value == "" then fallback else str_to_int(value)
 n1_min(a, b) @ U0 := if a < b then a else b
 n1_max(a, b) @ U0 := if a > b then a else b
@@ -168,8 +168,25 @@ n1_path_kind(work, root, path) := {
   vec_get(result, 0)
 }
 
-n1_locked(path) := starts(path, "PAPER.") || starts(path, "kernel/") ||
-  starts(path, "nc/ftn/") || path == "nc/lean_out/FTN.lean"
+n1_lock_key(path) := {
+  bytes := vec_new()
+  i := 0
+  while i < str_len(path) {
+    vec_push(bytes, str_byte_at(path, i) |> rpc_ascii_lower |> str_from_byte)
+    i = i + 1
+  }
+  json_join(bytes, 0, vec_len(bytes))
+}
+
+n1_locked(key) := starts(key, "paper.") || starts(key, "paper_v2.") ||
+  starts(key, "kernel/") || starts(key, "nc/ftn/") || starts(key, "nc/lean_out/") ||
+  starts(key, "nc/nt/ftn_v2_")
+
+n1_lock_error(path, key) := {
+  paper := if starts(key, "paper_v2.") || starts(key, "nc/nt/ftn_v2_") ||
+    starts(key, "nc/lean_out/ftn_v2_") then "2" else "1"
+  "Refusing to modify Paper " + paper + " locked file '" + path + "'"
+}
 
 n1_stage(work, root, stage) := {
   result := n1_shell(work, "mkdir -p \"$2/nc\" || exit 1\n" +
@@ -323,9 +340,9 @@ n1_bootstrap(session, root, compiler) := {
 
 n1_change(work, root, overrides, action, args) := {
   path := n1_path(n1_get(args, "path"))
-  locked := n1_locked(path)
-  if locked && !n1_flag(args, "allow_locked") {
-    "Refusing to modify Paper 1 locked file '" + path + "'"
+  key := n1_lock_key(path)
+  if n1_locked(key) && !n1_flag(args, "allow_locked") {
+    n1_lock_error(path, key)
   } else if path == "" || !n1_ends(path, ".n") {
     "Path must be repository-relative and target a .n file"
   } else if starts(path, "nc/bin/") || starts(path, "nc/build/") {

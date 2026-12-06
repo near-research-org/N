@@ -1,7 +1,8 @@
 # Live board snapshots use the same JSON reader as the wire protocol.
 
-n1_board_empty(name, kind, stage, universe, parent) := [name, kind, stage, universe, parent, vec_new()]
+n1_board_empty(name, kind, stage, universe, parent) := [name, kind, stage, universe, parent, vec_new(), ""]
 n1_board_lines(board) := vec_get(board, 5)
+n1_board_program(board) := vec_get(board, 6)
 n1_board_new(args) := {
   name := n1_default(n1_get(args, "name"), "N1Board")
   kind := n1_default(n1_get(args, "kind"), "space")
@@ -20,10 +21,13 @@ n1_board_new(args) := {
 n1_board_json(board) := {
   if is_nil(board) { "null" }
   else {
-    n1_json_object([n1_field("id", json_quote(vec_get(board, 0))),
+    fields := [n1_field("id", json_quote(vec_get(board, 0))),
       n1_field("kind", json_quote(vec_get(board, 1))), n1_field("stage", int_to_str(vec_get(board, 2))),
       n1_field("universe", int_to_str(vec_get(board, 3))), n1_field("parent", json_quote(vec_get(board, 4))),
-      n1_field("lines", n1_json_strings(n1_board_lines(board)))])
+      n1_field("lines", n1_json_strings(n1_board_lines(board)))]
+    program := n1_board_program(board)
+    if program != "" { vec_push(fields, n1_field("program", json_quote(program))) }
+    n1_json_object(fields)
   }
 }
 
@@ -33,6 +37,7 @@ n1_board_from_json(node) := {
     board := n1_board_empty(rpc_string(node, "id"), rpc_string(node, "kind"),
       str_to_int(vec_get(json_property(node, "stage"), 1)), str_to_int(vec_get(json_property(node, "universe"), 1)),
       rpc_string(node, "parent"))
+    vec_set(board, 6, rpc_string(node, "program"))
     list := json_property(node, "lines")
     if json_kind(list) == "array" {
       entries := vec_get(list, 1)
@@ -90,7 +95,7 @@ n1_board_decode(doc) := {
       i = i + 1
     }
   }
-  [cursor, boards, history]
+  [cursor, boards, history, n1_obs_decode(doc)]
 }
 
 legacy_values(node, key) := {
@@ -180,7 +185,55 @@ n1_board_open_legacy(path) := {
     }
     i = i + 1
   }
-  [cursor, boards, history]
+  [cursor, boards, history, n1_obs_decode(doc)]
+}
+
+n1_obs_decode(doc) := {
+  registry := map_new()
+  saved := json_property(doc, "obs")
+  if json_kind(saved) == "object" {
+    entries := vec_get(saved, 1)
+    names := map_keys(entries)
+    i := 0
+    while i < vec_len(names) {
+      name := vec_get(names, i)
+      entry := map_get(entries, name)
+      kind := rpc_string(entry, "kind")
+      source := n1_default(rpc_string(entry, "source"), "session")
+      if kind == "data" {
+        map_set(registry, name, [name, kind, rpc_string(entry, "value"), rpc_string(entry, "error"), source])
+      } else if kind == "bound" {
+        map_set(registry, name, [name, kind, rpc_string(entry, "bound"), "", source])
+      }
+      i = i + 1
+    }
+  }
+  registry
+}
+
+n1_obs_json(entry) := {
+  kind := vec_get(entry, 1)
+  value := vec_get(entry, 2) |> json_quote
+  fields := [n1_field("id", vec_get(entry, 0) |> json_quote),
+    n1_field("kind", json_quote(kind))]
+  if kind == "data" {
+    vec_push(fields, n1_field("value", value))
+    vec_push(fields, n1_field("error", vec_get(entry, 3) |> json_quote))
+  } else { vec_push(fields, n1_field("bound", value)) }
+  vec_push(fields, n1_field("source", vec_get(entry, 4) |> json_quote))
+  n1_json_object(fields)
+}
+
+n1_obs_registry_json(registry) := {
+  fields := vec_new()
+  names := map_keys(registry)
+  i := 0
+  while i < vec_len(names) {
+    name := vec_get(names, i)
+    vec_push(fields, n1_field(name, map_get(registry, name) |> n1_obs_json))
+    i = i + 1
+  }
+  n1_json_object(fields)
 }
 
 n1_board_save(path, state) := {
@@ -205,7 +258,8 @@ n1_board_save(path, state) := {
       i = i + 1
     }
     content := n1_json_object([n1_field("cursor", json_quote(vec_get(state, 0))),
-      n1_field("boards", n1_json_array(items)), n1_field("undo", n1_json_array(snapshots))])
+      n1_field("boards", n1_json_array(items)), n1_field("undo", n1_json_array(snapshots)),
+      n1_field("obs", vec_get(state, 3) |> n1_obs_registry_json)])
     pending := path + "." + int_to_str(rt_process_id())
     ok := write_file(pending, content) && rt_rename(pending, path)
     if !ok { rt_unlink(pending) }
@@ -333,6 +387,7 @@ n1_board_render(args, board, note, first, diff) := {
       if i >= first { vec_push(output, prefix + display) }
       i = i + 1
     }
+    if n1_board_program(board) != "" { vec_push(output, n1_board_program(board)) }
     vec_push(output, "> go <name|..|/> | ? <statement> | undo")
     n1_ok(join(output, "\n"))
   }
@@ -388,7 +443,10 @@ n1_board_edit(session, root, args, state, board, action) := {
   lines := vec_clone(previous)
   vec_set(next, 5, lines)
   error := ""
-  if action == "board_clear" { vec_set(next, 5, vec_new()) }
+  if action == "board_clear" {
+    vec_set(next, 5, vec_new())
+    vec_set(next, 6, "")
+  }
   else if action == "board_rm" {
     index := n1_number(n1_get(args, "line"), 0)
     count := 0
@@ -433,38 +491,52 @@ n1_board_edit(session, root, args, state, board, action) := {
   }
 }
 
-n1_board_upper(input) := {
-  chunks := vec_new()
+n1_board_has_main(source) := {
+  lines := split_lines(source)
   i := 0
-  while i < str_len(input) {
-    byte := str_byte_at(input, i)
-    vec_push(chunks, str_from_byte(if byte >= 97 && byte <= 122 then byte - 32 else byte))
+  found := false
+  while i < vec_len(lines) && !found {
+    line := vec_get(lines, i) |> graph_trim
+    found = starts(line, "main") && starts(rest(line, 4) |> graph_trim, "(")
     i = i + 1
   }
-  json_join(chunks, 0, vec_len(chunks))
+  found
 }
 
-n1_board_hash(value) := {
-  hash := u64_from_str("14695981039346656037")
-  i := 0
-  while i < str_len(value) {
-    hash = u64_bxor(hash, str_byte_at(value, i)) |> u64_mul(1099511628211)
-    i = i + 1
+n1_board_set_program(session, root, args, state, board, source) := {
+  compiler := n1_compiler(session, root)
+  if compiler == "" { n1_error("Cannot find the self-hosted nc compiler") }
+  else {
+    compiled := n1_compile_board(session, root, compiler, source, 0, false)
+    if !vec_get(compiled, 0) { compiled }
+    else {
+      next := vec_clone(board)
+      vec_set(next, 6, source)
+      n1_board_record(state, next)
+      diff := !n1_flag(args, "full")
+      first := if diff then vec_len(n1_board_lines(next)) else 0
+      n1_board_render(args, next, "", first, diff)
+    }
   }
-  if hash >= 0 then int_to_str(hash)
-  else bi_add(bi_from_int(hash), bi_from_str("18446744073709551616")) |> bi_to_str
 }
 
-n1_board_run(args, label) := {
-  output := n1_get(args, "stdin") |> n1_board_upper
-  length := str_len(output)
-  stdout := output + "\n[bytes=" + int_to_str(length) + " fnv64=" + n1_board_hash(output) + "]\n"
-  if n1_get(args, "format") == "json" {
-    n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("exit_code", "0"),
-      n1_field("stdout", json_quote(stdout)), n1_field("io_ops", int_to_str(length * 2)),
-      n1_field("committed_blocks", "0"), n1_field("io_trace", "[\"In(1B*)\",\"to_upper\",\"fnv_step\",\"Out\"]"),
-      n1_field("disk_state", "{}")]))
-  } else { n1_ok("@" + label + "  [✓ ran · Disk:Clean]\n" + stdout) }
+n1_board_obs(root, state, args) := {
+  name := n1_get(args, "name") |> trim
+  if name == "" { n1_error("obs name is required") }
+  else {
+    spec := n1_get(args, "spec")
+    entry := [name, "bound", n1_default(spec, "0") |> trim, "", "session"]
+    if n1_get(args, "op") == "=" {
+      parts := spec |> replace("+-", "±") |> split("±")
+      value := if vec_len(parts) > 0 then vec_get(parts, 0) |> trim else ""
+      uncertainty := if vec_len(parts) > 1 then vec_get(parts, 1) |> trim else ""
+      entry = [name, "data", n1_default(value, "0"), n1_default(uncertainty, "0"), "session"]
+    }
+    map_set(vec_get(state, 3), name, entry)
+    if n1_get(args, "format") == "json" {
+      n1_ok(n1_json_object([n1_field("ok", "true"), n1_field("obs", n1_obs_json(entry))]))
+    } else { n1_board_show(root, state, args, "registered quarantined obs " + name) }
+  }
 }
 
 n1_graph_load(root) := {
@@ -480,6 +552,23 @@ n1_graph_load(root) := {
   }
   photon := map_get(nodes, "Rung1_Photon_UnitaryBoundary")
   if !is_nil(photon) { map_set(photon, "parent", "FTN") }
+  graph
+}
+
+n1_session_graph(root, state) := {
+  graph := n1_graph_load(root)
+  observations := map_get(graph, "obs")
+  registry := vec_get(state, 3)
+  names := map_keys(registry)
+  i := 0
+  while i < vec_len(names) {
+    name := vec_get(names, i)
+    entry := map_get(registry, name)
+    value := vec_get(entry, 2)
+    spec := if vec_get(entry, 1) == "data" then "= " + value + " ± " + vec_get(entry, 3) else "≤ " + value
+    map_set(observations, name, spec + " · " + vec_get(entry, 4) + " · quarantined")
+    i = i + 1
+  }
   graph
 }
 
@@ -545,7 +634,7 @@ n1_board_show(root, state, args, note) := {
   board := map_get(vec_get(state, 1), cursor)
   if !is_nil(board) { n1_board_render(args, board, note, 0, false) }
   else {
-    result := n1_graph_frame(n1_graph_load(root), cursor, args)
+    result := n1_graph_frame(n1_session_graph(root, state), cursor, args)
     if note == "" || !vec_get(result, 0) || n1_get(args, "format") == "json" { result }
     else { n1_ok(vec_get(result, 1) + "\n  " + note) }
   }
@@ -567,11 +656,11 @@ n1_graph_target(graph, requested) := {
     }
     i = i + 1
   }
-  resolved
+  if !map_has(nodes, resolved) && map_has(map_get(graph, "obs"), resolved) then "obs:" + resolved else resolved
 }
 
 n1_board_go(root, state, args, action) := {
-  graph := n1_graph_load(root)
+  graph := n1_session_graph(root, state)
   target := if action != "go" then "/" else n1_default(n1_get(args, "target"), n1_default(n1_get(args, "path"), "/"))
   if target == ".." {
     current := vec_get(state, 0)
@@ -612,6 +701,7 @@ n1_board_dispatch(session, root, state, action, args) := {
   else if action == "graph" { n1_board_go(root, state, args, action) }
   else if action == "go" { n1_board_go(root, state, args, action) }
   else if action == "board_show" { n1_board_show(root, state, args, "") }
+  else if action == "obs_add" { n1_board_obs(root, state, args) }
   else if action == "board_new" {
     next := n1_board_new(args)
     if is_nil(next) { n1_error("Invalid board name, kind, universe, stage, or parent") }
@@ -635,14 +725,9 @@ n1_board_dispatch(session, root, state, action, args) := {
   else if action == "board_run" { n1_board_forward(session, root, action, args, cursor, board) }
   else {
     if is_nil(board) { board = n1_board_empty("N1Board", "space", 5, 0, "FTN") }
-    if action == "obs_add" {
-      name := n1_get(args, "name")
-      op := if n1_get(args, "op") == "=" then " = " else " <= "
-      if name == "" || name_end(name, 0) != str_len(name) { n1_error("An observation name is required") }
-      else {
-        map_set(args, "source", "obs " + name + op + n1_default(n1_get(args, "spec"), "0"))
-        n1_board_edit(session, root, args, state, board, "board_add")
-      }
+    source := n1_get(args, "source")
+    if action == "board_add" && n1_board_has_main(source) {
+      n1_board_set_program(session, root, args, state, board, source)
     } else { n1_board_edit(session, root, args, state, board, action) }
   }
 }
@@ -650,12 +735,15 @@ n1_board_dispatch(session, root, state, action, args) := {
 n1_board_forward(session, root, action, args, cursor, board) := {
   path := ""
   text := ""
-  if !is_nil(board) { text = n1_board_source(board, false) }
+  if !is_nil(board) {
+    program := n1_board_program(board)
+    text = if action != "board_lean" && program != "" then program else n1_board_source(board, false)
+  }
   else if cursor != "/" {
     node := map_get(map_get(n1_graph_load(root), "nodes"), cursor)
     if !is_nil(node) {
       path = map_get(node, "path")
-      text = read_file(root + "/" + path) |> n1_blank
+      if path != "" { text = read_file(root + "/" + path) |> n1_blank }
     }
   }
   if action == "board_export" {
@@ -665,14 +753,16 @@ n1_board_forward(session, root, action, args, cursor, board) := {
       map_set(args, "content", text)
       n1_transaction(session, root, "write", args)
     }
-  } else if action == "board_run" && path == "" {
-    n1_board_run(args, if is_nil(board) then "HostileIO" else cursor)
   } else if text == "" { n1_error("No active N1 board") }
   else {
     compiler := n1_compiler(session, root)
     source := [text, path, cursor, ""]
     if compiler == "" { n1_error("Cannot find the self-hosted nc compiler") }
-    else if action == "board_run" { n1_run(session, root, compiler, args, source) }
+    else if action == "board_run" {
+      if path != "" { n1_run(session, root, compiler, args, source) }
+      else if n1_board_program(board) == "" { n1_error("No executable N1 program on @" + cursor) }
+      else { n1_run_board(session, root, compiler, args, cursor, text) }
+    }
     else if path == "" && !is_nil(board) && vec_get(board, 1) != "theory" && !n1_typed(text) {
       bound := n1_board_bind_for_lean(session, root, compiler, board, text)
       if !vec_get(bound, 0) { bound }
