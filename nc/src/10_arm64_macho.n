@@ -255,11 +255,7 @@ arm_invoke(image, frame, name, args) := {
   } else {
     intrinsic := arm_inline_info(image, name)
     if is_nil(intrinsic) {
-      while i < vec_len(args) {
-        arm_expr(image, frame, vec_get(args, i))
-        arm_push(image)
-        i = i + 1
-      }
+      arm_push_call_args(image, frame, args, 0)
       arm_call(image, name, vec_len(args))
     } else {
       arm_inline_call(image, frame, name, args, intrinsic)
@@ -426,22 +422,29 @@ arm_expr(image, frame, expr) := {
   }
   nil
 }
+# Evaluate every argument against the old frame in source order. Each push
+# saves a complete payload and tag. Ordinary calls use this same layout.
+arm_push_call_args(image, frame, args, i) := {
+  if i < vec_len(args) then arm_expr(image, frame, vec_get(args, i)) else 0
+  if i < vec_len(args) then arm_push(image) else 0
+  if i == vec_len(args) then 0 else arm_push_call_args(image, frame, args, i + 1)
+}
+
+# Pop in reverse order into increasing parameter offsets above x29. After
+# the last pop SP is back at the bottom of the existing local frame.
+arm_rebind_tail_args(image, count, offset) := {
+  if count > 0 then arm_word(image, u64_from_str("0xa8c107e0")) else 0
+  if count > 0 then arm_slot(image, offset, true) else 0
+  if count == 0 then 0 else arm_rebind_tail_args(image, count − 1, offset + 16)
+}
+
 arm_tail(image, frame, expr) := {
   match expr {
     ExCall(name, args) ↦ {
       if name == vec_get(frame, 2) ∧ vec_len(args) == (vec_get(frame, 3) ▷ vec_len) {
-        i := 0
-        while i < vec_len(args) {
-          arm_expr(image, frame, vec_get(args, i))
-          arm_push(image)
-          i = i + 1
-        }
-        while i > 0 {
-          i = i − 1
-          arm_word(image, u64_from_str("0xa8c107e0"))
-          # ldp x0,x1,[sp],#16
-          arm_slot(image, 16 · (vec_len(args) − i), true)
-        }
+        arm_push_call_args(image, frame, args, 0)
+        arm_rebind_tail_args(image, vec_len(args), 16)
+        # The body starts after the prologue and frame allocation.
         arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), vec_get(frame, 4))
         nil
       } else {

@@ -576,7 +576,10 @@ ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) := {
   }
 }
 
-preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) := {
+preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) :=
+  preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, nil)
+
+preload_ftn_unit(spec_path, loaded_paths, out_spaces, user_defs, data_reg, shared) := {
   if spec_path == "nc/ftn/FTN.n" ∨ str_ends_with(spec_path, "/FTN.n") ∨ spec_path == "FTN.n" {
     nil
   } else {
@@ -588,19 +591,22 @@ preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) := {
       eprint("FATAL: FTN kernel root 'nc/ftn/FTN.n' not found (nc requires FTN to run first)")
       exit_code(1)
     }
-    load_spec_file(ftn_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    load_spec_unit(ftn_path, "", loaded_paths, out_spaces, user_defs, data_reg, shared)
     std_path := "nc/lib/stdlib.n"
     if is_nil(read_file(std_path)) {
       std_path = "lib/stdlib.n"
     }
     if ¬is_nil(read_file(std_path)) {
-      load_spec_file(std_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+      load_spec_unit(std_path, "", loaded_paths, out_spaces, user_defs, data_reg, shared)
     }
     nil
   }
 }
 
-load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) := {
+load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) :=
+  load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg, nil)
+
+load_spec_unit(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg, shared) := {
   resolved := spec_path
   src := read_file(resolved)
   if is_nil(src) ∧ base_dir ≠ "" {
@@ -616,18 +622,21 @@ load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_re
   } else {
     map_set(loaded_paths, resolved, true)
     cur_dir := dir_of_path(resolved)
-    rt_begin_temp_allocations()
+    strict := ¬is_nil(shared)
+    if ¬strict then rt_begin_temp_allocations() else 0
     docs := nil
     if map_has(loaded_paths, "$leanDocs") {
       docs = src ▷ source_doc_lines
     }
-    items := rt_persist(parse_program_documented(tokenize_n(src), docs))
-    rt_end_temp_allocations()
+    items := rt_persist(if strict then
+      parse_source_unit(src, resolved, shared, docs)
+      else parse_program_documented(tokenize_n(src), docs))
+    if ¬strict then rt_end_temp_allocations() else 0
     idx := 0
     while idx < vec_len(items) {
       match vec_get(items, idx) {
         TopDoc(key, body) ↦ vec_push(out_spaces, TopDoc(key, body))
-        TopUse(upath) ↦ load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs, data_reg)
+        TopUse(upath) ↦ load_spec_unit(upath, cur_dir, loaded_paths, out_spaces, user_defs, data_reg, shared)
         TopDef(dname, dparams, dbody) ↦ map_set(user_defs, dname, [dparams, dbody])
         TopData(dname, val_e, err_e, prov, rep) ↦ map_set(data_reg, dname, ["MEAS", val_e, err_e, prov, rep])
         TopBound(bname, lim_e, prov, rep) ↦ map_set(data_reg, bname, ["BOUND", lim_e, prov, rep])
@@ -2884,6 +2893,114 @@ sha256_hex(bytes) := {
   digest
 }
 
+# The shared parser state owns the call graph, pure roots and constructors.
+# Resolve forward references and universe bounds once the whole unit is read.
+parse_source_unit(src, strict_path, shared, docs) := {
+  st := p_new(tokenize_n(src))
+  vec_set(st, 3, vec_get(shared, 3))
+  vec_set(st, 4, vec_get(shared, 4))
+  vec_set(st, 5, vec_get(shared, 5))
+  parse_program_unit(st, docs, strict_path)
+}
+
+append_items(items, more, i) := {
+  match if i < vec_len(more) then UnitMore else UnitDone {
+    UnitDone ↦ items
+    UnitMore ↦ {
+      vec_push(items, vec_get(more, i))
+      append_items(items, more, i + 1)
+    }
+  }
+}
+
+read_unit_file(path, strict, shared) := {
+  src := read_file(path)
+  if is_nil(src) then arm_error("cannot read " + path) else 0
+  parse_source_unit(src, if strict then path else "", shared, nil)
+}
+
+read_unit_inputs(paths, i, shared, items) := {
+  match if i < vec_len(paths) then UnitMore else UnitDone {
+    UnitDone ↦ items
+    UnitMore ↦ {
+      more := read_unit_file(vec_get(paths, i), true, shared)
+      append_items(items, more, 0)
+      read_unit_inputs(paths, i + 1, shared, items)
+    }
+  }
+}
+
+strict_program_items(paths, runtime, explicit_runtime) := {
+  shared := p_new([])
+  items := if runtime == "" then vec_new() else read_unit_file(runtime, explicit_runtime, shared)
+  read_unit_inputs(paths, 0, shared, items)
+  check_universe(shared)
+  items
+}
+
+enum UnitProgress { UnitMore, UnitDone }
+
+enum CompileArgs { Inputs(paths, output, runtime, strict) }
+
+compile_options(args, i, paths, output, runtime, strict, runtime_flag) := {
+  match if i < vec_len(args) then UnitMore else UnitDone {
+    UnitDone ↦ Inputs(paths, output, runtime, strict)
+    UnitMore ↦ {
+      arg := vec_get(args, i)
+      if runtime_flag == "" ∧ arg == "-o" then arm_error("unexpected -o for check") else 0
+      takes_value := arg == "-o" ∨ (runtime_flag ≠ "" ∧ arg == runtime_flag)
+      if takes_value ∧ i + 1 ≥ vec_len(args) then arm_error("missing value for " + arg) else 0
+      if ¬takes_value ∧ arg ≠ "--pure-morphisms" then vec_push(paths, arg) else 0
+      compile_options(args, if takes_value then i + 2 else i + 1, paths,
+        if arg == "-o" then vec_get(args, i + 1) else output,
+        if runtime_flag ≠ "" ∧ arg == runtime_flag then vec_get(args, i + 1) else runtime,
+        strict ∨ arg == "--pure-morphisms", runtime_flag)
+    }
+  }
+}
+
+compile_c_inputs(paths, output, rt_path, strict) := {
+  if output == "" ∨ vec_len(paths) == 0 then arm_error("expected input and -o output") else 0
+  items := if strict then strict_program_items(paths, "", false)
+    else collect_source_text(paths, 0, "") ▷ parse_compiler_source
+  if write_file(output, emit_c_program(items, rt_path)) then 0 else arm_error("cannot write " + output)
+}
+
+collect_source_text(paths, i, text) := {
+  match if i < vec_len(paths) then UnitMore else UnitDone {
+    UnitDone ↦ text
+    UnitMore ↦ {
+      path := vec_get(paths, i)
+      src := read_file(path)
+      if is_nil(src) then arm_error("cannot read " + path) else 0
+      collect_source_text(paths, i + 1, if i == 0 then src else text + "\n" + src)
+    }
+  }
+}
+
+check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) := {
+  match if i < vec_len(paths) then UnitMore else UnitDone {
+    UnitDone ↦ 0
+    UnitMore ↦ {
+      load_spec_unit(vec_get(paths, i), "", loaded, spaces, defs, data_reg, shared)
+      check_inputs(paths, i + 1, loaded, spaces, defs, data_reg, shared)
+    }
+  }
+}
+
+check_command(paths, strict, cad) := {
+  if vec_len(paths) == 0 then arm_error("expected input for check") else 0
+  loaded := map_new()
+  spaces := vec_new()
+  defs := map_new()
+  data_reg := map_new()
+  shared := if strict then p_new([]) else nil
+  preload_ftn_unit(vec_get(paths, 0), loaded, spaces, defs, data_reg, shared)
+  check_inputs(paths, 0, loaded, spaces, defs, data_reg, shared)
+  if strict then check_universe(shared) else 0
+  eval_all_spaces(spaces, defs, data_reg, cad)
+}
+
 arm64_default_runtime() @ U₀ := "nc/src/09_runtime_n1.n"
 
 arm64_image(sources, runtime) := arm64_target_image(sources, runtime, "darwin")
@@ -3002,39 +3119,22 @@ arm64_hv_command(args, host) := {
   runtime := arm64_default_runtime()
   path := if host then dir_of_path(runtime) + "11_hv_host.n" else vec_get(args, 2)
   target := if host then "hv-host" else "guest"
-  image := arm64_target_image([path], runtime, target)
+  image := if host then strict_program_items([path], runtime, false) ▷ emit_arm64_target(target)
+    else arm64_target_image([path], runtime, target)
   arm64_publish(vec_get(args, flag + 1), image, target)
 }
 
-arm64_compile(args, signed) := {
-  sources := vec_new()
-  runtime := arm64_default_runtime()
-  output := ""
-  i := 2
-  while i < vec_len(args) {
-    arg := vec_get(args, i)
-    if arg == "-o" ∨ arg == "--runtime" {
-      if i + 1 ≥ vec_len(args) {
-        arm_error("missing value for " + arg)
-      }
-      if arg == "-o" {
-        output = vec_get(args, i + 1)
-      } else {
-        runtime = vec_get(args, i + 1)
-      }
-      i = i + 2
-    } else {
-      vec_push(sources, arg)
-      i = i + 1
-    }
+arm64_compile(args, signed) :=
+  match compile_options(args, 2, vec_new(), "", "", false, "--runtime") {
+    Inputs(paths, output, runtime, strict) ↦ arm64_compile_inputs(paths, output, runtime, strict, signed)
   }
-  if output == "" ∨ vec_len(sources) == 0 {
-    arm_error("expected input and -o output")
-  }
-  if signed ∧ ¬rt_is_darwin_arm64() {
-    arm_error("compile-arm64 requires Apple Silicon macOS")
-  }
-  image := arm64_image(sources, runtime)
+
+arm64_compile_inputs(sources, output, runtime_arg, strict, signed) := {
+  if output == "" ∨ vec_len(sources) == 0 then arm_error("expected input and -o output") else 0
+  if signed ∧ ¬rt_is_darwin_arm64() then arm_error("compile-arm64 requires Apple Silicon macOS") else 0
+  runtime := if runtime_arg == "" then arm64_default_runtime() else runtime_arg
+  image := if strict then strict_program_items(sources, runtime, runtime_arg ≠ "") ▷ emit_arm64_target("darwin")
+    else arm64_image(sources, runtime)
   if ¬signed {
     if ¬write_file(output, image) {
       arm_error("cannot write " + output)
@@ -3118,13 +3218,13 @@ main() := {
   if n < 2 ∨ (n < 3 ∧ vec_get(args, 1) ≠ "bootstrap-arm64") {
     print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)")
     print("Usage:")
-    print("  nc compile <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
+    print("  nc compile [--pure-morphisms] <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
     print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]")
-    print("  nc compile-arm64 <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
+    print("  nc compile-arm64 [--pure-morphisms] <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
     print("  nc compile-hv <src.n> -o <guest.bin>")
     print("  nc build-hv -o <nc-hv>")
     print("  nc bootstrap-arm64 [-o <out>]")
-    print("  nc check <spec.n>")
+    print("  nc check [--pure-morphisms] <spec.n> [spec2.n ...]")
     print("  nc cad-json <spec.n>")
     print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]")
     print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]")
@@ -3144,52 +3244,13 @@ main() := {
   } else if cmd == "bootstrap-arm64" {
     arm64_bootstrap(args)
   } else if cmd == "compile" {
-    in_files := vec_new()
-    out_file := ""
-    rt_path := "n_rt.h"
-    i := 2
-    while i < n {
-      a := vec_get(args, i)
-      if a == "-o" {
-        out_file = vec_get(args, i + 1)
-        i = i + 2
-      } else if a == "--rt" {
-        rt_path = vec_get(args, i + 1)
-        i = i + 2
-      } else {
-        vec_push(in_files, a)
-        i = i + 1
-      }
-    }
-    full_src := ""
-    i = 0
-    while i < vec_len(in_files) {
-      content := read_file(vec_get(in_files, i))
-      if is_nil(content) {
-        eprint("Cannot read input file: " + vec_get(in_files, i))
-        exit_code(1)
-      }
-      if i > 0 {
-        full_src = full_src + "\n"
-      }
-      full_src = full_src + content
-      i = i + 1
-    }
-    top_items := full_src ▷ parse_compiler_source
-    c_code := emit_c_program(top_items, rt_path)
-    if ¬write_file(out_file, c_code) {
-      eprint("Cannot write output C file: " + out_file)
-      exit_code(1)
+    match compile_options(args, 2, vec_new(), "", "n_rt.h", false, "--rt") {
+      Inputs(paths, output, runtime, strict) ↦ compile_c_inputs(paths, output, runtime, strict)
     }
   } else if cmd == "check" ∨ cmd == "cad-json" {
-    spec_path := vec_get(args, 2)
-    loaded_paths := map_new()
-    out_spaces := vec_new()
-    user_defs := map_new()
-    data_reg := map_new()
-    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg)
-    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg)
-    eval_all_spaces(out_spaces, user_defs, data_reg, cmd == "cad-json")
+    match compile_options(args, 2, vec_new(), "", "", false, "") {
+      Inputs(paths, _, _, strict) ↦ check_command(paths, strict, cmd == "cad-json")
+    }
   } else if cmd == "export-lean" ∨ cmd == "lean" {
     spec_path := ""
     out_file := ""

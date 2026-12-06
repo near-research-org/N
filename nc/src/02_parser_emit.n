@@ -155,9 +155,18 @@ parse_program_all(toks) := parse_program_documented(toks, nil)
 
 parse_program_documented(toks, docs) := {
   st := p_new(toks)
+  items := parse_program_unit(st, docs, "")
+  check_universe(st)
+  items
+}
+
+# A compilation unit shares its call graph across all input files. Each file
+# retains its own token cursor, source positions and morphism diagnostic path.
+parse_program_unit(st, docs, strict_path) := {
   items := vec_new()
   vec_push(st, docs)
   vec_push(st, items)
+  vec_push(st, strict_path)
   while (p_cur(st) ▷ tok_kind) ≠ "EOF" {
     line := p_decl_line(st)
     if p_is(st, "KW", "enum") {
@@ -264,7 +273,6 @@ parse_program_documented(toks, docs) := {
       exit_code(1)
     }
   }
-  check_universe(st)
   items
 }
 
@@ -602,7 +610,24 @@ parse_block(st) := {
   stmts
 }
 
+pure_morphism_failure(path, line, form) := {
+  eprint("[FAIL | FTN-SYNTAX] " + path + ":" + int_to_str(line) + " forbids " + form)
+  exit_code(1)
+}
+
 parse_stmt(st) := {
+  line := p_cur(st) ▷ tok_line
+  stmt := parse_statement_node(st)
+  path := vec_get(st, 10)
+  if path ≠ "" then match stmt {
+    StWhile(_, _) ↦ pure_morphism_failure(path, line, "while (StWhile)")
+    StAssign(name, _) ↦ pure_morphism_failure(path, line, "reassignment of " + name + " (StAssign)")
+    _ ↦ 0
+  } else 0
+  stmt
+}
+
+parse_statement_node(st) := {
   if p_match(st, "KW", "let") {
     name := tok_val(p_eat(st, "IDENT", ""))
     p_eat(st, "OP", "=")
