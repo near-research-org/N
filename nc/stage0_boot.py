@@ -2,7 +2,7 @@
 """
 Stage-0 Bootstrap Compiler for the Self-Hosted N Language (`nc/stage0_boot.py`).
 
-Compiles `.n` source files (`enum`, `fn`, `let`, `while`, `if`, `match`) to C17
+Compiles N equations, pattern matches and IO pipelines to C17
 targeting `nc/runtime/n_rt.h`. Once `bin/nc_stage1` is built from `nc/src/*.n`,
 `bin/nc_stage1` compiles its own `.n` source to `stage2.c` (`bin/nc`) with ZERO
 dependency on Python!
@@ -69,6 +69,27 @@ BUILTINS = {
     "rt_rename": "rt_rename",
     "rt_chmod_executable": "rt_chmod_executable",
     "rt_run_process": "rt_run_process",
+    "u64_add": "u64_add",
+    "u64_sub": "u64_sub",
+    "u64_div": "u64_div",
+    "u64_mod": "u64_mod",
+    "u64_pow": "u64_pow",
+    "u64_lt": "u64_lt",
+    "u64_le": "u64_le",
+    "u64_gt": "u64_gt",
+    "u64_ge": "u64_ge",
+    "uio_load8": "uio_load8",
+    "uio_store8": "uio_store8",
+    "uio_load64": "uio_load64",
+    "uio_store64": "uio_store64",
+    "uio_sys_in": "uio_sys_in",
+    "uio_sys_out": "uio_sys_out",
+    "uio_sys_out_str": "uio_sys_out_str",
+    "uio_clock_ns": "uio_clock_ns",
+    "uio_disk_read": "uio_disk_read",
+    "uio_disk_write": "uio_disk_write",
+    "uio_disk_fsync": "uio_disk_fsync",
+    "uio_disk_commit": "uio_disk_commit",
     "u64_band": "u64_band",
     "u64_bxor": "u64_bxor",
     "u64_bor": "u64_bor",
@@ -83,8 +104,59 @@ KEYWORDS = {
     "break", "continue", "true", "false", "nil",
 }
 
-TWO_CHAR_OPS = {"==", "!=", "<=", ">=", "&&", "||", "=>"}
-ONE_CHAR_TOK = set("(){}[],;+-*/%<>!=")
+EFFECTS = {"Ram": 1, "Sys": 2, "Disk": 4, "In": 8, "Out": 16, "Clock": 32}
+
+PRIMITIVE_EFFECTS = {
+    **dict.fromkeys((
+        "__f_abs __f_add __f_div __f_eq __f_from_i __f_le __f_lt __f_mul __f_neg "
+        "__f_sqrt __f_sub __f_to_i __i_add __i_and __i_div __i_eq __i_le __i_lt "
+        "__i_mod __i_mul __i_or __i_shl __i_shr __i_sub __i_udiv __i_ule __i_ult "
+        "__i_umod __i_ushr __i_xor __pack __raw __tag fl_abs fl_from_int fl_sqrt "
+        "is_nil u64_add u64_band u64_bor u64_bxor u64_div u64_ge u64_gt u64_le u64_lt "
+        "u64_mod u64_mul u64_pow u64_shl u64_shr u64_sub "
+    ).split(), 0),
+    **dict.fromkeys((
+        "__globals __ld64 __ld8 __ld_val __st64 __st8 __st_val bi_cmp bi_sign "
+        "bi_to_float map_get map_has str_byte_at str_len str_to_int u64_from_str "
+        "vec_len vec_pop "
+    ).split(), 1),
+    **dict.fromkeys((
+        "__fork __svc exit_code rt_is_darwin_arm64 rt_process_id "
+    ).split(), 2),
+    **dict.fromkeys((
+        "__alloc bi_abs bi_add bi_from_int bi_from_str bi_mul bi_neg bi_sub int_to_str "
+        "map_keys map_new map_set rt_alloc_in rt_begin_temp_allocations "
+        "rt_end_temp_allocations str_from_byte str_slice vec_clone vec_new vec_push "
+    ).split(), 3),
+    **dict.fromkeys((
+        "uio_disk_commit uio_disk_fsync uio_disk_read uio_disk_write "
+    ).split(), 4),
+    **dict.fromkeys((
+        "file_exists rt_chmod_executable rt_mkdir rt_remove_dir rt_rename rt_unlink "
+    ).split(), 6),
+    **dict.fromkeys((
+        "dir_list read_file write_file "
+    ).split(), 7),
+    **dict.fromkeys((
+        "cli_args "
+    ).split(), 11),
+    **dict.fromkeys((
+        "bi_div bi_gcd bi_mod bi_to_str eprint fl_cos fl_sin float_to_str print "
+        "rt_persist rt_run_process str_to_float uio_load64 uio_load8 uio_store64 "
+        "uio_store8 uio_sys_out uio_sys_out_str vec_get vec_set write_stdout_raw "
+    ).split(), 19),
+    **dict.fromkeys((
+        "uio_sys_in "
+    ).split(), 27),
+    **dict.fromkeys((
+        "uio_clock_ns "
+    ).split(), 32),
+}
+GLYPHS = {"·": "*", "−": "-", "÷": "/", "≠": "!=", "≤": "<=", "≥": ">=",
+          "∧": "&&", "∨": "||", "¬": "!", "↦": "=>", "⇒": "=>", "→": "->", "▷": "|>"}
+
+TWO_CHAR_OPS = {"==", "!=", "<=", ">=", "&&", "||", "=>", "->", ":=", "|>"}
+ONE_CHAR_TOK = set("(){}[],;+-*/%<>!=:@")
 
 
 def tokenize(src: str):
@@ -104,6 +176,10 @@ def tokenize(src: str):
         if c == "#" or (c == "/" and i + 1 < n and src[i + 1] == "/"):
             while i < n and src[i] != "\n":
                 i += 1
+            continue
+        if c in GLYPHS:
+            tokens.append(("OP", GLYPHS[c], line))
+            i += 1
             continue
         if i + 1 < n and src[i : i + 2] in TWO_CHAR_OPS:
             tokens.append(("OP", src[i : i + 2], line))
@@ -148,7 +224,7 @@ def tokenize(src: str):
             j = i
             while j < n and (src[j].isalnum() or src[j] == "_"):
                 j += 1
-            w = src[i:j]
+            w = src[i:j].translate(str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789"))
             tokens.append(("KW" if w in KEYWORDS else "IDENT", w, line))
             i = j
             continue
@@ -165,6 +241,10 @@ class Parser:
     def __init__(self, tokens):
         self.toks = tokens
         self.pos = 0
+        self.pure_roots = []
+        self.calls = {}
+        self.expr_depth = 0
+        self.newline_sensitive = False
 
     def cur(self):
         return self.toks[self.pos]
@@ -190,13 +270,36 @@ class Parser:
     def parse_program(self):
         enums = []
         fns = []
+        in_category = False
         while self.cur()[0] != "EOF":
+            if self.match_tok("OP", "}"):
+                if not in_category:
+                    raise SyntaxError("Unexpected category terminator")
+                in_category = False
+                continue
+            if self.cur()[:2] == ("IDENT", "category") and self.toks[self.pos + 1][0] == "IDENT":
+                if in_category:
+                    raise SyntaxError("Nested category")
+                self.eat()
+                self.eat("IDENT")
+                self.eat("OP", "@")
+                self.eat("IDENT", "U0")
+                if self.match_tok("OP", "("):
+                    self.eat("IDENT", "stage")
+                    self.eat("INT")
+                    self.eat("OP", ")")
+                self.eat("OP", "{")
+                in_category = True
+                continue
             if self.cur()[:2] == ("KW", "enum"):
                 enums.append(self.parse_enum())
-            elif self.cur()[:2] == ("KW", "fn"):
+            elif self.cur()[:2] == ("KW", "fn") or self.cur()[0] == "IDENT":
                 fns.append(self.parse_fn())
             else:
                 raise SyntaxError(f"Unexpected top-level token {self.cur()}")
+        if in_category:
+            raise SyntaxError("Unclosed category")
+        self.check_effects(enums)
         return enums, fns
 
     def parse_enum(self):
@@ -219,20 +322,92 @@ class Parser:
             variants.append((vname, len(fields)))
         return (name, variants)
 
+    def check_effects(self, enums):
+        constructors = set()
+        for _, variants in enums:
+            for name, _ in variants:
+                if name in constructors or name in self.calls or name in PRIMITIVE_EFFECTS:
+                    raise SyntaxError(f"Conflicting constructor {name}")
+                constructors.add(name)
+
+        # A root inherits the effects of every reachable callee, including cycles.
+        for root in self.pure_roots:
+            pending = [root]
+            seen = set()
+            while pending:
+                name = pending.pop()
+                if name in seen:
+                    continue
+                seen.add(name)
+                mask = PRIMITIVE_EFFECTS.get(name)
+                if mask is None:
+                    mask = 0 if name in self.calls or name in constructors else 64
+                if mask:
+                    effects = ", ".join(label for label, bit in EFFECTS.items() if mask & bit)
+                    raise SyntaxError(f"Effect violation in {root}: {name} requires {effects or 'unknown effects'} outside @ U₀")
+                pending.extend(sorted(self.calls.get(name, ())))
+
+    def param(self):
+        name = self.eat("IDENT")[1]
+        if self.match_tok("OP", ":"):
+            self.eat("IDENT", "u64")
+        return name
+
     def parse_fn(self):
-        self.eat("KW", "fn")
+        legacy = self.match_tok("KW", "fn")
         name = self.eat("IDENT")[1]
         self.eat("OP", "(")
         params = []
         if not self.match_tok("OP", ")"):
-            params.append(self.eat("IDENT")[1])
+            params.append(self.param())
             while self.match_tok("OP", ","):
                 if self.cur()[:2] == ("OP", ")"):
                     break
-                params.append(self.eat("IDENT")[1])
+                params.append(self.param())
             self.eat("OP", ")")
-        body = self.parse_block()
-        return (name, params, body)
+        if name in self.calls:
+            raise SyntaxError(f"Duplicate function {name}")
+        if self.match_tok("OP", "@"):
+            self.eat("IDENT", "U0")
+            self.pure_roots.append(name)
+        self.newline_sensitive = not legacy
+        self.callees = self.calls[name] = set()
+        if self.match_tok("OP", "->"):
+            self.eat("IDENT", "u64")
+        if not legacy:
+            self.eat("OP", ":=")
+        if self.cur()[:2] == ("OP", "{"):
+            body = self.parse_block()
+            if not legacy:
+                self.lower_tails(body, True)
+        else:
+            body = [("RET", self.parse_expr())]
+            self.end_stmt()
+        return name, params, body
+
+    def lower_tails(self, body, tail):
+        for i, stmt in enumerate(body):
+            last = tail and i == len(body) - 1
+            if stmt[0] == "TAIL":
+                body[i] = ("RET" if last else "EXPR", stmt[1])
+            elif stmt[0] == "IF":
+                self.lower_tails(stmt[2], last)
+                self.lower_tails(stmt[3] or [], last)
+            elif stmt[0] == "MATCH":
+                for _, _, arm in stmt[2]:
+                    self.lower_tails(arm, last)
+            elif stmt[0] == "WHILE":
+                self.lower_tails(stmt[2], False)
+
+    def end_stmt(self):
+        if self.match_tok("OP", ";"):
+            return True
+        if not self.newline_sensitive:
+            raise SyntaxError(f"Expected semicolon before {self.cur()}")
+        if (self.cur()[:2] != ("OP", "}") and self.cur()[0] != "EOF"
+                and self.cur()[2] == self.toks[self.pos - 1][2]):
+            raise SyntaxError(f"Expected end of statement before {self.cur()}")
+        return False
 
     def parse_block(self):
         self.eat("OP", "{")
@@ -248,70 +423,83 @@ class Parser:
             name = self.eat("IDENT")[1]
             self.eat("OP", "=")
             expr = self.parse_expr()
-            self.eat("OP", ";")
+            self.end_stmt()
             return ("LET", name, expr)
         if t[:2] == ("KW", "return"):
             self.eat()
             if self.match_tok("OP", ";"):
                 return ("RET", ("NIL",))
             expr = self.parse_expr()
-            self.eat("OP", ";")
+            self.end_stmt()
             return ("RET", expr)
         if t[:2] == ("KW", "break"):
             self.eat()
-            self.eat("OP", ";")
+            self.end_stmt()
             return ("BREAK",)
         if t[:2] == ("KW", "continue"):
             self.eat()
-            self.eat("OP", ";")
+            self.end_stmt()
             return ("CONT",)
         if t[:2] == ("KW", "while"):
             self.eat()
-            self.eat("OP", "(")
             cond = self.parse_expr()
-            self.eat("OP", ")")
             body = self.parse_block()
             return ("WHILE", cond, body)
         if t[:2] == ("KW", "if"):
             return self.parse_if()
         if t[:2] == ("KW", "match"):
+            start = self.pos
             self.eat()
-            self.eat("OP", "(")
             scrut = self.parse_expr()
-            self.eat("OP", ")")
-            self.eat("OP", "{")
-            arms = []
-            while not self.match_tok("OP", "}"):
-                pat = self.eat("IDENT")[1]
-                binders = []
-                if pat != "_" and self.match_tok("OP", "("):
-                    if not self.match_tok("OP", ")"):
-                        binders.append(self.eat("IDENT")[1])
-                        while self.match_tok("OP", ","):
-                            if self.cur()[:2] == ("OP", ")"):
-                                break
-                            binders.append(self.eat("IDENT")[1])
-                        self.eat("OP", ")")
-                self.eat("OP", "=>")
-                arm_body = self.parse_block()
-                self.match_tok("OP", ",")
-                arms.append((pat, binders, arm_body))
+            arms = self.parse_arms(False)
+            kind, op, _ = self.cur()
+            infix = {"|>", "+", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "&&", "||"}
+            if kind == "OP" and (op in infix or op == "-" and self.continues_expr()):
+                self.pos = start
+                expr = self.parse_expr()
+                return ("EXPR" if self.end_stmt() else "TAIL", expr)
             return ("MATCH", scrut, arms)
-        if t[0] == "IDENT" and self.toks[self.pos + 1][:2] == ("OP", "="):
+        if t[0] == "IDENT" and self.toks[self.pos + 1][:2] in (("OP", "="), ("OP", ":=")):
             name = self.eat("IDENT")[1]
-            self.eat("OP", "=")
+            op = self.eat()[1]
             expr = self.parse_expr()
-            self.eat("OP", ";")
-            return ("ASSIGN", name, expr)
+            self.end_stmt()
+            return ("LET" if op == ":=" else "ASSIGN", name, expr)
         expr = self.parse_expr()
-        self.eat("OP", ";")
-        return ("EXPR", expr)
+        terminated = self.end_stmt()
+        return ("EXPR" if terminated else "TAIL", expr)
+
+    def parse_arms(self, expression):
+        self.eat("OP", "{")
+        arms = []
+        while not self.match_tok("OP", "}"):
+            pat = self.eat("IDENT")[1]
+            binders = []
+            if pat != "_" and self.match_tok("OP", "("):
+                if not self.match_tok("OP", ")"):
+                    binders.append(self.eat("IDENT")[1])
+                    while self.match_tok("OP", ","):
+                        if self.cur()[:2] == ("OP", ")"):
+                            break
+                        binders.append(self.eat("IDENT")[1])
+                    self.eat("OP", ")")
+            self.eat("OP", "=>")
+            if not expression and self.cur()[:2] == ("OP", "{"):
+                arm_body = self.parse_block()
+            else:
+                arm_body = [("TAIL", self.parse_expr())]
+            self.match_tok("OP", ",")
+            arms.append((pat, binders, arm_body))
+        return arms
 
     def parse_if(self):
         self.eat("KW", "if")
-        self.eat("OP", "(")
         cond = self.parse_expr()
-        self.eat("OP", ")")
+        if self.match_tok("IDENT", "then"):
+            yes = self.parse_expr()
+            self.eat("KW", "else")
+            expr = ("SELECT", cond, yes, self.parse_expr())
+            return ("EXPR" if self.end_stmt() else "TAIL", expr)
         then_b = self.parse_block()
         else_b = None
         if self.match_tok("KW", "else"):
@@ -322,7 +510,21 @@ class Parser:
         return ("IF", cond, then_b, else_b)
 
     def parse_expr(self):
-        return self.parse_or()
+        self.expr_depth += 1
+        expr = self.parse_or()
+        while self.match_tok("OP", "|>"):
+            name = self.eat("IDENT")[1]
+            self.callees.add(name)
+            args = [expr]
+            if self.match_tok("OP", "("):
+                args.extend(self.call_args())
+            expr = ("CALL", name, args)
+        self.expr_depth -= 1
+        return expr
+
+    def continues_expr(self):
+        return (not self.newline_sensitive or self.expr_depth > 1
+                or self.cur()[2] == self.toks[self.pos - 1][2])
 
     def parse_or(self):
         lhs = self.parse_and()
@@ -352,7 +554,7 @@ class Parser:
 
     def parse_add(self):
         lhs = self.parse_mul()
-        while self.cur()[0] == "OP" and self.cur()[1] in ("+", "-"):
+        while self.cur()[:2] == ("OP", "+") or (self.cur()[:2] == ("OP", "-") and self.continues_expr()):
             op = self.eat()[1]
             lhs = ("BIN", op, lhs, self.parse_mul())
         return lhs
@@ -373,6 +575,14 @@ class Parser:
 
     def parse_primary(self):
         t = self.cur()
+        if self.match_tok("KW", "if"):
+            cond = self.parse_expr()
+            self.eat("IDENT", "then")
+            yes = self.parse_expr()
+            self.eat("KW", "else")
+            return ("SELECT", cond, yes, self.parse_expr())
+        if self.match_tok("KW", "match"):
+            return ("CASES", self.parse_expr(), self.parse_arms(True))
         if t[0] == "INT":
             self.eat()
             return ("INT", t[1])
@@ -396,6 +606,7 @@ class Parser:
             self.eat("OP", ")")
             return e
         if self.match_tok("OP", "["):
+            self.callees.add("vec_new")
             elems = []
             if not self.match_tok("OP", "]"):
                 elems.append(self.parse_expr())
@@ -407,31 +618,33 @@ class Parser:
             return ("ARR", elems)
         if t[0] == "IDENT":
             name = self.eat()[1]
-            if self.match_tok("OP", "("):
-                args = []
-                if not self.match_tok("OP", ")"):
-                    args.append(self.parse_expr())
-                    while self.match_tok("OP", ","):
-                        if self.cur()[:2] == ("OP", ")"):
-                            break
-                        args.append(self.parse_expr())
-                    self.eat("OP", ")")
-                return ("CALL", name, args)
+            if self.continues_expr() and self.match_tok("OP", "("):
+                self.callees.add(name)
+                return ("CALL", name, self.call_args())
             return ("VAR", name)
         raise SyntaxError(f"Unexpected primary token {t} at line {t[2]}")
+
+    def call_args(self):
+        args = []
+        if not self.match_tok("OP", ")"):
+            args.append(self.parse_expr())
+            while self.match_tok("OP", ","):
+                if self.cur()[:2] == ("OP", ")"):
+                    break
+                args.append(self.parse_expr())
+            self.eat("OP", ")")
+        return args
 
 
 def c_escape_str(s: str) -> str:
     out = ['"']
     for ch in s:
-        o = ord(ch)
         if ch == "\\": out.append("\\\\")
         elif ch == '"': out.append('\\"')
         elif ch == "\n": out.append("\\n")
         elif ch == "\t": out.append("\\t")
         elif ch == "\r": out.append("\\r")
-        elif 32 <= o <= 126: out.append(ch)
-        else: out.append(f"\\x{o:02x}")
+        else: out.append(ch)
     out.append('"')
     return "".join(out)
 
@@ -440,6 +653,7 @@ class CEmitter:
     def __init__(self, enums, fns, rt_header_rel):
         self.enums = enums
         self.fns = fns
+        self.arities = {name: len(params) for name, params, _ in fns}
         self.rt_header_rel = rt_header_rel
         self.ctors = {}  # vname -> (ctor_id, arity)
         cid = 0
@@ -477,9 +691,27 @@ class CEmitter:
             self.match_counter = 0
             ps = ", ".join(f"NVal v_{p}" for p in params) if params else "void"
             lines.append(f"static NVal fn_{fname}({ps}) {{")
+            self.fields = {}
+            self.case_count = 0
+            self.function = fname
+            self.has_backedge = False
+            decl = len(lines)
             for st in body:
                 self.emit_stmt(st, lines, "    ")
+            locals_ = []
+            if self.case_count:
+                locals_.append("    NVal " + ", ".join(f"_case{i}" for i in range(self.case_count)) + ";")
+            if self.has_backedge:
+                if params:
+                    locals_.append(f"    NVal _next[{len(params)}];")
+                locals_.append("_body: ;")
+            lines[decl:decl] = locals_
             lines.append("    return n_nil();")
+            if self.has_backedge:
+                lines.append("_recur:")
+                for i, param in enumerate(params):
+                    lines.append(f"    v_{param} = _next[{i}];")
+                lines.append("    goto _body;")
             lines.append("}")
             lines.append("")
         lines.append("int main(int argc, char **argv) {")
@@ -501,7 +733,7 @@ class CEmitter:
             lines.append(f"{ind}v_{name} = {self.emit_expr(expr)};")
         elif k == "RET":
             _, expr = st
-            lines.append(f"{ind}return {self.emit_expr(expr)};")
+            self.emit_tail(expr, lines, ind)
         elif k == "BREAK":
             lines.append(f"{ind}break;")
         elif k == "CONT":
@@ -555,8 +787,52 @@ class CEmitter:
                     lines.append(f"{ind}    }}")
             lines.append(f"{ind}}}")
 
+    def self_tail(self, e):
+        if e[0] == "CALL":
+            return e[1] == self.function
+        if e[0] == "SELECT":
+            return self.self_tail(e[2]) or self.self_tail(e[3])
+        if e[0] == "CASES":
+            return any(self.self_tail(body[0][1]) for _, _, body in e[2])
+        return False
+
+    def emit_tail(self, e, lines, ind):
+        if not self.self_tail(e):
+            lines.append(f"{ind}return {self.emit_expr(e)};")
+        elif e[0] == "SELECT":
+            self.emit_stmt(("IF", e[1], [("RET", e[2])], [("RET", e[3])]), lines, ind)
+        elif e[0] == "CASES":
+            arms = [(pat, names, [("RET", body[0][1])]) for pat, names, body in e[2]]
+            self.emit_stmt(("MATCH", e[1], arms), lines, ind)
+            lines.append(f"{ind}return n_nil();")
+        else:
+            if len(e[2]) != self.arities[self.function]:
+                raise SyntaxError(f"Wrong argument count for {self.function}")
+            self.has_backedge = True
+            for i, arg in enumerate(e[2]):
+                lines.append(f"{ind}_next[{i}] = {self.emit_expr(arg)};")
+            lines.append(f"{ind}goto _recur;")
+
     def emit_expr(self, e) -> str:
         k = e[0]
+        if k == "SELECT":
+            return f"(n_truthy({self.emit_expr(e[1])}) ? {self.emit_expr(e[2])} : {self.emit_expr(e[3])})"
+        if k == "CASES":
+            slot = f"_case{self.case_count}"
+            self.case_count += 1
+            prefix = f"({slot} = {self.emit_expr(e[1])}, "
+            for pat, binders, body in e[2]:
+                saved = self.fields
+                self.fields = dict(saved)
+                for i, name in enumerate(binders):
+                    if name != "_":
+                        self.fields[name] = f"n_adt_field({slot}, {i})"
+                value = self.emit_expr(body[0][1])
+                self.fields = saved
+                if pat == "_":
+                    return prefix + value + ")"
+                prefix += f"n_adt_ctor({slot}) == {self.ctors[pat][0]} ? {value} : "
+            return prefix + "n_nil())"
         if k == "INT":
             return f"n_int({e[1]}LL)"
         if k == "FLOAT":
@@ -569,6 +845,8 @@ class CEmitter:
             return "n_nil()"
         if k == "VAR":
             name = e[1]
+            if name in self.fields:
+                return self.fields[name]
             if name in self.ctors and self.ctors[name][1] == 0:
                 return f"ctor_{name}()"
             return f"v_{name}"

@@ -1,0 +1,2 @@
+# Compilation must reject the reachable syscall before producing an artifact.
+pure(n) @ U₀ := __svc(n, 0, 0, 0, 0, 0, 0)

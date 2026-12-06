@@ -1,0 +1,2 @@
+# A pipeline stage carries the same inferred effects as a direct call.
+pure(path) @ U₀ := path ▷ write_file("forbidden")

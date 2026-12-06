@@ -5,540 +5,807 @@ enum ArmImage {
   ArmImage(words, symbols, arities, calls, literals, literal_uses, constructors)
 }
 
-fn arm_error(msg) { eprint("arm64: " + msg); exit_code(1); }
-fn arm_words(image) { match (image) { ArmImage(w, _, _, _, _, _, _) => { return w; } } }
-fn arm_pc(image) { return vec_len(arm_words(image)); }
-fn arm_word(image, word) { vec_push(arm_words(image), word); }
-fn arm_mark(image, name, arity) {
-  match (image) {
-    ArmImage(_, symbols, arities, _, _, _, _) => {
-      if (map_has(symbols, name)) { arm_error("duplicate function " + name); }
-      map_set(symbols, name, arm_pc(image));
-      map_set(arities, name, arity);
+arm_error(msg) := {
+  eprint("arm64: " + msg)
+  exit_code(1)
+  nil
+}
+arm_words(image) @ U₀ := match image {
+  ArmImage(w, _, _, _, _, _, _) ↦ w
+  _ ↦ nil
+}
+arm_pc(image) := (arm_words(image) ▷ vec_len)
+arm_word(image, word) := {
+  vec_push(arm_words(image), word)
+  nil
+}
+arm_mark(image, name, arity) := {
+  match image {
+    ArmImage(_, symbols, arities, _, _, _, _) ↦ {
+      if map_has(symbols, name) {
+        arm_error("duplicate function " + name)
+      }
+      map_set(symbols, name, arm_pc(image))
+      map_set(arities, name, arity)
     }
   }
+  nil
 }
-fn arm_imm(image, rd, value) {
-  arm_word(image, u64_from_str("0xd2800000") + rd + 32 * u64_band(value, 65535));
-  let k = 1;
-  while (k < 4) {
-    let part = u64_band(u64_shr(value, 16 * k), 65535);
-    if (part != 0) { arm_word(image, u64_from_str("0xf2800000") + k * 2097152 + rd + 32 * part); }
-    k = k + 1;
+arm_imm(image, rd, value) := {
+  arm_word(image, u64_from_str("0xd2800000") + rd + 32 · u64_band(value, 65535))
+  k := 1
+  while k < 4 {
+    part := u64_band(u64_shr(value, 16 · k), 65535)
+    if part ≠ 0 {
+      arm_word(image, u64_from_str("0xf2800000") + k · 2097152 + rd + 32 · part)
+    }
+    k = k + 1
   }
+  nil
 }
-fn arm_val(image, value, tag) { arm_imm(image, 0, value); arm_imm(image, 1, tag); }
-fn arm_push(image) { arm_word(image, u64_from_str("0xa9bf07e0")); } # stp x0,x1,[sp,#-16]!
-fn arm_call(image, name, nargs) {
-  match (image) {
-    ArmImage(_, _, _, calls, _, _, _) => { vec_push(calls, [arm_pc(image), name, nargs]); }
+arm_val(image, value, tag) := {
+  arm_imm(image, 0, value)
+  arm_imm(image, 1, tag)
+  nil
+}
+arm_push(image) := {
+  arm_word(image, u64_from_str("0xa9bf07e0"))
+  nil
+} # stp x0,x1,[sp,#-16]!
+arm_call(image, name, nargs) := {
+  match image {
+    ArmImage(_, _, _, calls, _, _, _) ↦ vec_push(calls, [arm_pc(image), name, nargs])
   }
-  arm_word(image, u64_from_str("0x94000000"));
-  if (nargs > 0) {
-    arm_imm(image, 9, 16 * nargs);
-    arm_word(image, u64_from_str("0x8b2963ff")); # add sp,sp,x9
+  arm_word(image, u64_from_str("0x94000000"))
+  if nargs > 0 {
+    arm_imm(image, 9, 16 · nargs)
+    arm_word(image, u64_from_str("0x8b2963ff"))
+    # add sp,sp,x9
   }
+  nil
 }
-fn arm_jump(image, opcode) {
-  let pos = arm_pc(image);
-  arm_word(image, opcode);
-  return pos;
+arm_jump(image, opcode) := {
+  pos := arm_pc(image)
+  arm_word(image, opcode)
+  pos
 }
-fn arm_patch(image, pos, dest) {
-  let words = arm_words(image);
-  let op = vec_get(words, pos);
-  let delta = dest - pos;
-  if (op == u64_from_str("0x14000000") || op == u64_from_str("0x94000000")) {
-    if (delta < -33554432 || delta >= 33554432) { arm_error("branch beyond 128 MiB"); }
-    vec_set(words, pos, op + u64_band(delta, 67108863));
+arm_patch(image, pos, dest) := {
+  words := arm_words(image)
+  op := vec_get(words, pos)
+  delta := dest − pos
+  if op == u64_from_str("0x14000000") ∨ op == u64_from_str("0x94000000") {
+    if delta < −33554432 ∨ delta ≥ 33554432 {
+      arm_error("branch beyond 128 MiB")
+    }
+    vec_set(words, pos, op + u64_band(delta, 67108863))
   } else {
-    if (delta < -262144 || delta >= 262144) { arm_error("conditional branch beyond 1 MiB"); }
-    vec_set(words, pos, op + 32 * u64_band(delta, 524287));
+    if delta < −262144 ∨ delta ≥ 262144 {
+      arm_error("conditional branch beyond 1 MiB")
+    }
+    vec_set(words, pos, op + 32 · u64_band(delta, 524287))
   }
+  nil
 }
-fn arm_truth(image) {
-  arm_word(image, u64_from_str("0xf1000c3f")); # cmp x1,#3 (float and reference values are truthy)
-  arm_word(image, u64_from_str("0x9a9f37e9")); # cset x9,hs
-  arm_word(image, u64_from_str("0xaa090000")); # orr x0,x0,x9
-  arm_word(image, u64_from_str("0xf100001f")); # cmp x0,#0
-  arm_word(image, u64_from_str("0x9a9f07e0")); # cset x0,ne
-  arm_imm(image, 1, 1);
+arm_truth(image) := {
+  arm_word(image, u64_from_str("0xf1000c3f"))
+  # cmp x1,#3 (float and reference values are truthy)
+  arm_word(image, u64_from_str("0x9a9f37e9"))
+  # cset x9,hs
+  arm_word(image, u64_from_str("0xaa090000"))
+  # orr x0,x0,x9
+  arm_word(image, u64_from_str("0xf100001f"))
+  # cmp x0,#0
+  arm_word(image, u64_from_str("0x9a9f07e0"))
+  # cset x0,ne
+  arm_imm(image, 1, 1)
+  nil
 }
-fn arm_string(image, s) {
-  match (image) {
-    ArmImage(_, _, _, _, literals, uses, _) => {
-      map_set(literals, s, 0);
-      vec_push(uses, [arm_pc(image), s]);
+arm_string(image, s) := {
+  match image {
+    ArmImage(_, _, _, _, literals, uses, _) ↦ {
+      map_set(literals, s, 0)
+      vec_push(uses, [arm_pc(image), s])
     }
   }
-  arm_word(image, u64_from_str("0x90000000")); # adrp x0,literal@page
-  arm_word(image, u64_from_str("0x91000000")); # add x0,x0,literal@pageoff
-  arm_imm(image, 1, 4);
+  arm_word(image, u64_from_str("0x90000000"))
+  # adrp x0,literal@page
+  arm_word(image, u64_from_str("0x91000000"))
+  # add x0,x0,literal@pageoff
+  arm_imm(image, 1, 4)
+  nil
 }
-fn arm_create_local(frame, name) {
-  let scopes = vec_get(frame, 0);
-  let scope = vec_get(scopes, vec_len(scopes) - 1);
-  if (map_has(scope, name)) { arm_error("duplicate local " + name); }
-  let next = vec_get(frame, 1) + 16;
-  if (next > 65520) { arm_error("stack frame exceeds 65520 bytes"); }
-  vec_set(frame, 1, next);
-  map_set(scope, name, 0 - next);
-  return 0 - next;
-}
-fn arm_find_local(frame, name) {
-  let scopes = vec_get(frame, 0);
-  let i = vec_len(scopes) - 1;
-  while (i >= 0) {
-    if (map_has(vec_get(scopes, i), name)) { return map_get(vec_get(scopes, i), name); }
-    i = i - 1;
+arm_create_local(frame, name) := {
+  scopes := vec_get(frame, 0)
+  scope := vec_get(scopes, vec_len(scopes) − 1)
+  if map_has(scope, name) {
+    arm_error("duplicate local " + name)
   }
-  arm_error("unknown local " + name);
-}
-fn arm_slot(image, offset, store_value) {
-  if (offset < 0) {
-    arm_imm(image, 9, 0 - offset);
-    arm_word(image, u64_from_str("0xcb0903a9")); # sub x9,x29,x9
-  } else {
-    arm_imm(image, 9, offset);
-    arm_word(image, u64_from_str("0x8b0903a9"));
+  next := vec_get(frame, 1) + 16
+  if next > 65520 {
+    arm_error("stack frame exceeds 65520 bytes")
   }
-  if (store_value) { arm_word(image, u64_from_str("0xa9000520")); }
-  else { arm_word(image, u64_from_str("0xa9400520")); }
+  vec_set(frame, 1, next)
+  map_set(scope, name, 0 − next)
+  0 − next
+}
+arm_find_local(frame, name) := {
+  scopes := vec_get(frame, 0)
+  i := vec_len(scopes) − 1
+  arm_find_local_scan(name, scopes, i)
 }
 
-fn arm_ctor(image, name) {
-  match (image) { ArmImage(_, _, _, _, _, _, ctors) => { return map_get(ctors, name); } }
-}
-fn arm_invoke(image, frame, name, args) {
-  let ctor = arm_ctor(image, name);
-  let i = 0;
-  if (!is_nil(ctor)) {
-    if (vec_get(ctor, 1) != vec_len(args)) { arm_error("wrong arity for " + name); }
-    arm_val(image, vec_get(ctor, 0), 2);
-    arm_push(image);
-    arm_val(image, vec_len(args), 2);
-    arm_push(image);
-    arm_call(image, "n_adt_alloc", 2);
-    while (i < vec_len(args)) {
-      arm_push(image);
-      arm_val(image, i, 2);
-      arm_push(image);
-      arm_expr(image, frame, vec_get(args, i));
-      arm_push(image);
-      arm_call(image, "n_adt_set", 3);
-      i = i + 1;
+arm_find_local_scan(name, scopes, i) := {
+  if i ≥ 0 {
+    if map_has(vec_get(scopes, i), name) {
+      map_get(vec_get(scopes, i), name)
+    } else {
+      i = i − 1
+      arm_find_local_scan(name, scopes, i)
     }
   } else {
-    while (i < vec_len(args)) {
-      arm_expr(image, frame, vec_get(args, i));
-      arm_push(image);
-      i = i + 1;
-    }
-    arm_call(image, name, vec_len(args));
+    arm_error("unknown local " + name)
+    nil
   }
 }
-fn arm_operator(op) {
-  if (op == "+") { return "n_add"; }
-  if (op == "-") { return "n_sub"; }
-  if (op == "*") { return "n_mul"; }
-  if (op == "/") { return "n_div"; }
-  if (op == "%") { return "n_mod"; }
-  if (op == "==") { return "n_eq"; }
-  if (op == "!=") { return "n_neq"; }
-  if (op == "<") { return "n_lt"; }
-  if (op == "<=") { return "n_le"; }
-  if (op == ">") { return "n_gt"; }
-  if (op == ">=") { return "n_ge"; }
-  arm_error("unknown binary operator " + op);
+arm_slot(image, offset, store_value) := {
+  if offset < 0 {
+    arm_imm(image, 9, 0 − offset)
+    arm_word(image, u64_from_str("0xcb0903a9"))
+    # sub x9,x29,x9
+  } else {
+    arm_imm(image, 9, offset)
+    arm_word(image, u64_from_str("0x8b0903a9"))
+  }
+  if store_value then arm_word(image, u64_from_str("0xa9000520")) else arm_word(image, u64_from_str("0xa9400520"))
+  nil
 }
-fn arm_expr(image, frame, expr) {
-  match (expr) {
-    ExInt(v) => { arm_val(image, u64_from_str(v), 2); }
-    ExFloat(v) => { arm_string(image, v); arm_push(image); arm_call(image, "str_to_float", 1); }
-    ExStr(s) => { arm_string(image, s); }
-    ExBool(b) => { if (b) { arm_val(image, 1, 1); } else { arm_val(image, 0, 1); } }
-    ExNil => { arm_val(image, 0, 0); }
-    ExVar(name) => {
-      if (!is_nil(arm_ctor(image, name))) { arm_invoke(image, frame, name, []); }
-      else { arm_slot(image, arm_find_local(frame, name), false); }
+
+arm_ctor(image, name) := match image {
+  ArmImage(_, _, _, _, _, _, ctors) ↦ map_get(ctors, name)
+  _ ↦ nil
+}
+arm_invoke(image, frame, name, args) := {
+  ctor := arm_ctor(image, name)
+  i := 0
+  if ¬is_nil(ctor) {
+    if vec_get(ctor, 1) ≠ vec_len(args) {
+      arm_error("wrong arity for " + name)
     }
-    ExArr(elems) => {
-      arm_call(image, "vec_new", 0);
-      let i = 0;
-      while (i < vec_len(elems)) {
-        arm_push(image); arm_expr(image, frame, vec_get(elems, i)); arm_push(image);
-        arm_call(image, "vec_push", 2);
-        i = i + 1;
+    arm_val(image, vec_get(ctor, 0), 2)
+    arm_push(image)
+    arm_val(image, vec_len(args), 2)
+    arm_push(image)
+    arm_call(image, "n_adt_alloc", 2)
+    while i < vec_len(args) {
+      arm_push(image)
+      arm_val(image, i, 2)
+      arm_push(image)
+      arm_expr(image, frame, vec_get(args, i))
+      arm_push(image)
+      arm_call(image, "n_adt_set", 3)
+      i = i + 1
+    }
+  } else {
+    while i < vec_len(args) {
+      arm_expr(image, frame, vec_get(args, i))
+      arm_push(image)
+      i = i + 1
+    }
+    arm_call(image, name, vec_len(args))
+  }
+  nil
+}
+arm_operator(op) := {
+  if op == "+" {
+    "n_add"
+  } else if op == "-" {
+    "n_sub"
+  } else if op == "*" {
+    "n_mul"
+  } else if op == "/" {
+    "n_div"
+  } else if op == "%" {
+    "n_mod"
+  } else if op == "==" {
+    "n_eq"
+  } else if op == "!=" {
+    "n_neq"
+  } else if op == "<" {
+    "n_lt"
+  } else if op == "<=" {
+    "n_le"
+  } else if op == ">" {
+    "n_gt"
+  } else if op == ">=" {
+    "n_ge"
+  } else {
+    arm_error("unknown binary operator " + op)
+    nil
+  }
+}
+arm_expr(image, frame, expr) := {
+  match expr {
+    ExSelect(cond, yes, no) ↦ {
+      arm_expr(image, frame, cond)
+      arm_truth(image)
+      otherwise := arm_jump(image, u64_from_str("0xb4000000"))
+      arm_expr(image, frame, yes)
+      done := arm_jump(image, u64_from_str("0x14000000"))
+      arm_patch(image, otherwise, arm_pc(image))
+      arm_expr(image, frame, no)
+      arm_patch(image, done, arm_pc(image))
+    }
+    ExCases(scrut, arms) ↦ arm_stmt(image, frame, StMatch(scrut, arms), nil)
+    ExInt(v) ↦ arm_val(image, u64_from_str(v), 2)
+    ExFloat(v) ↦ {
+      arm_string(image, v)
+      arm_push(image)
+      arm_call(image, "str_to_float", 1)
+    }
+    ExStr(s) ↦ arm_string(image, s)
+    ExBool(b) ↦ if b then arm_val(image, 1, 1) else arm_val(image, 0, 1)
+    ExNil ↦ arm_val(image, 0, 0)
+    ExVar(name) ↦ if ¬is_nil(arm_ctor(image, name)) then arm_invoke(image, frame, name, []) else arm_slot(image, arm_find_local(frame, name), false)
+    ExArr(elems) ↦ {
+      arm_call(image, "vec_new", 0)
+      i := 0
+      while i < vec_len(elems) {
+        arm_push(image)
+        arm_expr(image, frame, vec_get(elems, i))
+        arm_push(image)
+        arm_call(image, "vec_push", 2)
+        i = i + 1
       }
     }
-    ExUn(op, sub) => {
-      arm_expr(image, frame, sub);
-      arm_push(image);
-      if (op == "-") { arm_call(image, "n_neg", 1); }
-      else { arm_call(image, "n_not", 1); }
+    ExUn(op, sub) ↦ {
+      arm_expr(image, frame, sub)
+      arm_push(image)
+      if op == "-" then arm_call(image, "n_neg", 1) else arm_call(image, "n_not", 1)
     }
-    ExBin(op, a, b) => {
-      arm_expr(image, frame, a);
-      if (op == "&&" || op == "||") {
-        arm_truth(image);
-        let opcode = u64_from_str("0xb4000000"); # cbz x0
-        if (op == "||") { opcode = u64_from_str("0xb5000000"); }
-        let skip = arm_jump(image, opcode);
-        arm_expr(image, frame, b);
-        arm_truth(image);
-        arm_patch(image, skip, arm_pc(image));
+    ExBin(op, a, b) ↦ {
+      arm_expr(image, frame, a)
+      if op == "&&" ∨ op == "||" {
+        arm_truth(image)
+        opcode := u64_from_str("0xb4000000")
+        # cbz x0
+        if op == "||" {
+          opcode = u64_from_str("0xb5000000")
+        }
+        skip := arm_jump(image, opcode)
+        arm_expr(image, frame, b)
+        arm_truth(image)
+        arm_patch(image, skip, arm_pc(image))
       } else {
-        arm_push(image); arm_expr(image, frame, b); arm_push(image);
-        arm_call(image, arm_operator(op), 2);
+        arm_push(image)
+        arm_expr(image, frame, b)
+        arm_push(image)
+        arm_call(image, arm_operator(op), 2)
       }
     }
-    ExCall(name, args) => { arm_invoke(image, frame, name, args); }
+    ExCall(name, args) ↦ arm_invoke(image, frame, name, args)
   }
+  nil
 }
-fn arm_return(image) {
-  arm_word(image, u64_from_str("0x910003bf")); # mov sp,x29
-  arm_word(image, u64_from_str("0xa8c17bfd")); # ldp x29,x30,[sp],#16
-  arm_word(image, u64_from_str("0xd65f03c0"));
-}
-fn arm_resolve_list(image, sites) {
-  let i = 0;
-  while (i < vec_len(sites)) { arm_patch(image, vec_get(sites, i), arm_pc(image)); i = i + 1; }
-}
-fn arm_block(image, frame, stmts, loop_info) {
-  vec_push(vec_get(frame, 0), map_new());
-  let i = 0;
-  while (i < vec_len(stmts)) {
-    arm_stmt(image, frame, vec_get(stmts, i), loop_info);
-    i = i + 1;
-  }
-  vec_pop(vec_get(frame, 0));
-}
-fn arm_stmt(image, frame, stmt, loop_info) {
-  match (stmt) {
-    StLet(name, expr) => {
-      arm_expr(image, frame, expr);
-      arm_slot(image, arm_create_local(frame, name), true);
-    }
-    StAssign(name, expr) => { arm_expr(image, frame, expr); arm_slot(image, arm_find_local(frame, name), true); }
-    StExpr(expr) => { arm_expr(image, frame, expr); }
-    StRet(expr) => { arm_expr(image, frame, expr); arm_return(image); }
-    StIf(cond, yes, no) => {
-      arm_expr(image, frame, cond); arm_truth(image);
-      let otherwise = arm_jump(image, u64_from_str("0xb4000000"));
-      arm_block(image, frame, yes, loop_info);
-      if (is_nil(no)) { arm_patch(image, otherwise, arm_pc(image)); }
-      else {
-        let done = arm_jump(image, u64_from_str("0x14000000"));
-        arm_patch(image, otherwise, arm_pc(image));
-        arm_block(image, frame, no, loop_info);
-        arm_patch(image, done, arm_pc(image));
+arm_tail(image, frame, expr) := {
+  match expr {
+    ExCall(name, args) ↦ {
+      if name == vec_get(frame, 2) ∧ vec_len(args) == (vec_get(frame, 3) ▷ vec_len) {
+        i := 0
+        while i < vec_len(args) {
+          arm_expr(image, frame, vec_get(args, i))
+          arm_push(image)
+          i = i + 1
+        }
+        while i > 0 {
+          i = i − 1
+          arm_word(image, u64_from_str("0xa8c107e0"))
+          # ldp x0,x1,[sp],#16
+          arm_slot(image, 16 · (vec_len(args) − i), true)
+        }
+        arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), vec_get(frame, 4))
+        nil
+      } else {
+        arm_tail_finish(image, frame, expr)
       }
     }
-    StWhile(cond, body) => {
-      let top = arm_pc(image);
-      arm_expr(image, frame, cond); arm_truth(image);
-      let exits = [arm_jump(image, u64_from_str("0xb4000000"))];
-      arm_block(image, frame, body, [top, exits]);
-      arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), top);
-      arm_resolve_list(image, exits);
+    ExCases(scrut, arms) ↦ {
+      arm_stmt(image, frame, StMatch(scrut, tail_arms(arms)), nil)
+      arm_return(image)
+      nil
     }
-    StBreak => {
-      if (is_nil(loop_info)) { arm_error("break outside loop"); }
-      vec_push(vec_get(loop_info, 1), arm_jump(image, u64_from_str("0x14000000")));
+    ExSelect(cond, yes, no) ↦ {
+      arm_expr(image, frame, cond)
+      arm_truth(image)
+      otherwise := arm_jump(image, u64_from_str("0xb4000000"))
+      arm_tail(image, frame, yes)
+      arm_patch(image, otherwise, arm_pc(image))
+      arm_tail(image, frame, no)
+      nil
     }
-    StCont => {
-      if (is_nil(loop_info)) { arm_error("continue outside loop"); }
-      arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), vec_get(loop_info, 0));
+    _ ↦ arm_tail_finish(image, frame, expr)
+  }
+}
+
+arm_tail_finish(image, frame, expr) := {
+  arm_expr(image, frame, expr)
+  arm_return(image)
+  nil
+}
+
+arm_return(image) := {
+  arm_word(image, u64_from_str("0x910003bf"))
+  # mov sp,x29
+  arm_word(image, u64_from_str("0xa8c17bfd"))
+  # ldp x29,x30,[sp],#16
+  arm_word(image, u64_from_str("0xd65f03c0"))
+  nil
+}
+arm_resolve_list(image, sites) := {
+  i := 0
+  while i < vec_len(sites) {
+    arm_patch(image, vec_get(sites, i), arm_pc(image))
+    i = i + 1
+  }
+  nil
+}
+arm_block(image, frame, stmts, loop_info) := {
+  vec_push(vec_get(frame, 0), map_new())
+  i := 0
+  while i < vec_len(stmts) {
+    arm_stmt(image, frame, vec_get(stmts, i), loop_info)
+    i = i + 1
+  }
+  vec_pop(vec_get(frame, 0))
+  nil
+}
+arm_stmt(image, frame, stmt, loop_info) := {
+  match stmt {
+    StLet(name, expr) ↦ {
+      arm_expr(image, frame, expr)
+      arm_slot(image, arm_create_local(frame, name), true)
     }
-    StMatch(scrut, arms) => {
-      let scopes = vec_get(frame, 0);
-      vec_push(scopes, map_new());
-      let slot = arm_create_local(frame, "#match");
-      arm_expr(image, frame, scrut); arm_slot(image, slot, true);
-      let ends = vec_new();
-      let i = 0;
-      while (i < vec_len(arms)) {
-        match (vec_get(arms, i)) {
-          MatchArm(name, binders, body) => {
-            vec_push(scopes, map_new());
-            let next = -1;
-            if (name != "_") {
-              let info = arm_ctor(image, name);
-              if (is_nil(info)) { arm_error("unknown match constructor " + name); }
-              if (vec_len(binders) != vec_get(info, 1)) { arm_error("wrong binder count for " + name); }
-              arm_slot(image, slot, false); arm_push(image); arm_call(image, "n_adt_ctor", 1);
-              arm_imm(image, 9, vec_get(info, 0));
-              arm_word(image, u64_from_str("0xeb09001f")); # cmp x0,x9
-              next = arm_jump(image, u64_from_str("0x54000001")); # b.ne
-              let j = 0;
-              while (j < vec_len(binders)) {
-                let b = vec_get(binders, j);
-                if (b != "_") {
-                  arm_slot(image, slot, false); arm_push(image);
-                  arm_val(image, j, 2); arm_push(image); arm_call(image, "n_adt_field", 2);
-                  arm_slot(image, arm_create_local(frame, b), true);
+    StAssign(name, expr) ↦ {
+      arm_expr(image, frame, expr)
+      arm_slot(image, arm_find_local(frame, name), true)
+    }
+    StTail(expr) ↦ arm_expr(image, frame, expr)
+    StExpr(expr) ↦ arm_expr(image, frame, expr)
+    StRet(expr) ↦ arm_tail(image, frame, expr)
+    StIf(cond, yes, no) ↦ {
+      arm_expr(image, frame, cond)
+      arm_truth(image)
+      otherwise := arm_jump(image, u64_from_str("0xb4000000"))
+      arm_block(image, frame, yes, loop_info)
+      if is_nil(no) {
+        arm_patch(image, otherwise, arm_pc(image))
+      } else {
+        done := arm_jump(image, u64_from_str("0x14000000"))
+        arm_patch(image, otherwise, arm_pc(image))
+        arm_block(image, frame, no, loop_info)
+        arm_patch(image, done, arm_pc(image))
+      }
+    }
+    StWhile(cond, body) ↦ {
+      top := arm_pc(image)
+      arm_expr(image, frame, cond)
+      arm_truth(image)
+      exits := [arm_jump(image, u64_from_str("0xb4000000"))]
+      arm_block(image, frame, body, [top, exits])
+      arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), top)
+      arm_resolve_list(image, exits)
+    }
+    StBreak ↦ {
+      if is_nil(loop_info) {
+        arm_error("break outside loop")
+      }
+      vec_push(vec_get(loop_info, 1), arm_jump(image, u64_from_str("0x14000000")))
+    }
+    StCont ↦ {
+      if is_nil(loop_info) {
+        arm_error("continue outside loop")
+      }
+      arm_patch(image, arm_jump(image, u64_from_str("0x14000000")), vec_get(loop_info, 0))
+    }
+    StMatch(scrut, arms) ↦ {
+      scopes := vec_get(frame, 0)
+      vec_push(scopes, map_new())
+      slot := arm_create_local(frame, "#match")
+      arm_expr(image, frame, scrut)
+      arm_slot(image, slot, true)
+      ends := vec_new()
+      i := 0
+      while i < vec_len(arms) {
+        match vec_get(arms, i) {
+          MatchArm(name, binders, body) ↦ {
+            vec_push(scopes, map_new())
+            next := −1
+            if name ≠ "_" {
+              info := arm_ctor(image, name)
+              if is_nil(info) {
+                arm_error("unknown match constructor " + name)
+              }
+              if vec_len(binders) ≠ vec_get(info, 1) {
+                arm_error("wrong binder count for " + name)
+              }
+              arm_slot(image, slot, false)
+              arm_push(image)
+              arm_call(image, "n_adt_ctor", 1)
+              arm_imm(image, 9, vec_get(info, 0))
+              arm_word(image, u64_from_str("0xeb09001f"))
+              # cmp x0,x9
+              next = arm_jump(image, u64_from_str("0x54000001"))
+              # b.ne
+              j := 0
+              while j < vec_len(binders) {
+                b := vec_get(binders, j)
+                if b ≠ "_" {
+                  arm_slot(image, slot, false)
+                  arm_push(image)
+                  arm_val(image, j, 2)
+                  arm_push(image)
+                  arm_call(image, "n_adt_field", 2)
+                  arm_slot(image, arm_create_local(frame, b), true)
                 }
-                j = j + 1;
+                j = j + 1
               }
             }
-            arm_block(image, frame, body, loop_info);
-            vec_pop(scopes);
-            vec_push(ends, arm_jump(image, u64_from_str("0x14000000")));
-            if (next >= 0) { arm_patch(image, next, arm_pc(image)); }
+            arm_block(image, frame, body, loop_info)
+            vec_pop(scopes)
+            vec_push(ends, arm_jump(image, u64_from_str("0x14000000")))
+            if next ≥ 0 {
+              arm_patch(image, next, arm_pc(image))
+            }
           }
         }
-        i = i + 1;
+        i = i + 1
       }
-      arm_resolve_list(image, ends);
-      vec_pop(scopes);
+      arm_val(image, 0, 0)
+      arm_resolve_list(image, ends)
+      vec_pop(scopes)
     }
   }
+  nil
 }
-fn arm_function(image, name, params, body) {
-  arm_mark(image, name, vec_len(params));
-  arm_word(image, u64_from_str("0xa9bf7bfd")); # stp x29,x30,[sp,#-16]!
-  arm_word(image, u64_from_str("0x910003fd")); # mov x29,sp
-  let size_word = arm_pc(image);
-  arm_imm(image, 9, 0);
-  arm_word(image, u64_from_str("0xcb2963ff")); # sub sp,sp,x9
-  let scope = map_new();
-  let i = 0;
-  while (i < vec_len(params)) {
-    map_set(scope, vec_get(params, i), 16 * (vec_len(params) - i));
-    i = i + 1;
+arm_function(image, name, params, body) := {
+  arm_mark(image, name, vec_len(params))
+  arm_word(image, u64_from_str("0xa9bf7bfd"))
+  # stp x29,x30,[sp,#-16]!
+  arm_word(image, u64_from_str("0x910003fd"))
+  # mov x29,sp
+  size_word := arm_pc(image)
+  arm_imm(image, 9, 0)
+  arm_word(image, u64_from_str("0xcb2963ff"))
+  # sub sp,sp,x9
+  scope := map_new()
+  i := 0
+  while i < vec_len(params) {
+    map_set(scope, vec_get(params, i), 16 · (vec_len(params) − i))
+    i = i + 1
   }
-  let frame = [[scope], 0];
-  arm_block(image, frame, body, nil);
-  arm_val(image, 0, 0); arm_return(image);
-  vec_set(arm_words(image), size_word, u64_from_str("0xd2800009") + 32 * vec_get(frame, 1));
+  frame := [[scope], 0, name, params, arm_pc(image)]
+  arm_block(image, frame, body, nil)
+  arm_val(image, 0, 0)
+  arm_return(image)
+  vec_set(arm_words(image), size_word, u64_from_str("0xd2800009") + 32 · vec_get(frame, 1))
+  nil
 }
 
 # Intrinsic bodies use the same stack ABI as ordinary N functions.
-fn arm_intrinsic(image, name, argc, tag, instructions) {
-  arm_mark(image, name, argc);
-  let i = 0;
-  while (i < argc) {
-    arm_word(image, u64_from_str("0xf94003e0") + 2048 * (argc - 1 - i) + i); # ldr xi,[sp,#offset]
-    i = i + 1;
+arm_intrinsic(image, name, argc, tag, instructions) := {
+  arm_mark(image, name, argc)
+  i := 0
+  while i < argc {
+    arm_word(image, u64_from_str("0xf94003e0") + 2048 · (argc − 1 − i) + i)
+    # ldr xi,[sp,#offset]
+    i = i + 1
   }
-  i = 0;
-  while (i < vec_len(instructions)) { arm_word(image, vec_get(instructions, i)); i = i + 1; }
-  if (tag >= 0) { arm_imm(image, 1, tag); }
-  arm_word(image, u64_from_str("0xd65f03c0"));
+  i = 0
+  while i < vec_len(instructions) {
+    arm_word(image, vec_get(instructions, i))
+    i = i + 1
+  }
+  if tag ≥ 0 {
+    arm_imm(image, 1, tag)
+  }
+  arm_word(image, u64_from_str("0xd65f03c0"))
+  nil
 }
-fn arm_intrinsics(image) {
-  arm_intrinsic(image, "__tag", 1, 2, [u64_from_str("0xf94007e0")]); # ldr x0,[sp,#8]
-  arm_intrinsic(image, "__raw", 1, 2, []);
-  arm_intrinsic(image, "__pack", 2, -1, [u64_from_str("0xaa0003e9"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0903e1")]); # mov x9,x0, mov x0,x1, mov x1,x9
-  arm_intrinsic(image, "__globals", 0, 2, [u64_from_str("0xaa1c03e0")]); # mov x0,x28
-  arm_intrinsic(image, "__ld64", 1, 2, [u64_from_str("0xf9400000")]); # ldr x0,[x0]
-  arm_intrinsic(image, "__ld8", 1, 2, [u64_from_str("0x39400000")]); # ldrb w0,[x0]
-  arm_intrinsic(image, "__st64", 2, 0, [u64_from_str("0xf9000001"), u64_from_str("0xd2800000")]); # str x1,[x0], mov x0,#0
-  arm_intrinsic(image, "__st8", 2, 0, [u64_from_str("0x39000001"), u64_from_str("0xd2800000")]); # strb w1,[x0], mov x0,#0
-  arm_intrinsic(image, "__ld_val", 1, -1, [u64_from_str("0xa9400400")]); # ldp x0,x1,[x0]
-  arm_intrinsic(image, "__st_val", 2, 0, [u64_from_str("0xa9400be1"), u64_from_str("0xa9000801"), u64_from_str("0xd2800000")]); # ldp x1,x2,[sp], stp x1,x2,[x0], mov x0,#0
-  arm_intrinsic(image, "__i_add", 2, 2, [u64_from_str("0x8b010000")]); # add
-  arm_intrinsic(image, "__i_sub", 2, 2, [u64_from_str("0xcb010000")]); # sub
-  arm_intrinsic(image, "__i_mul", 2, 2, [u64_from_str("0x9b017c00")]); # mul
-  arm_intrinsic(image, "__i_div", 2, 2, [u64_from_str("0x9ac10c00")]); # div
-  arm_intrinsic(image, "__i_udiv", 2, 2, [u64_from_str("0x9ac10800")]); # udiv
-  arm_intrinsic(image, "__i_and", 2, 2, [u64_from_str("0x8a010000")]); # and
-  arm_intrinsic(image, "__i_or", 2, 2, [u64_from_str("0xaa010000")]); # or
-  arm_intrinsic(image, "__i_xor", 2, 2, [u64_from_str("0xca010000")]); # xor
-  arm_intrinsic(image, "__i_shl", 2, 2, [u64_from_str("0x9ac12000")]); # shl
-  arm_intrinsic(image, "__i_shr", 2, 2, [u64_from_str("0x9ac12800")]); # shr
-  arm_intrinsic(image, "__i_ushr", 2, 2, [u64_from_str("0x9ac12400")]); # ushr
-  arm_intrinsic(image, "__i_mod", 2, 2, [u64_from_str("0x9ac10c02"), u64_from_str("0x9b018040")]); # quotient in x2, msub x0,x2,x1,x0
-  arm_intrinsic(image, "__i_umod", 2, 2, [u64_from_str("0x9ac10802"), u64_from_str("0x9b018040")]); # quotient in x2, msub x0,x2,x1,x0
-  arm_intrinsic(image, "__i_eq", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9f17e0")]); # cmp x0,x1, cset x0,eq
-  arm_intrinsic(image, "__i_lt", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9fa7e0")]); # cmp x0,x1, cset x0,lt
-  arm_intrinsic(image, "__i_le", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9fc7e0")]); # cmp x0,x1, cset x0,le
-  arm_intrinsic(image, "__i_ult", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9f27e0")]); # cmp x0,x1, cset x0,ult
-  arm_intrinsic(image, "__i_ule", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9f87e0")]); # cmp x0,x1, cset x0,ule
-  arm_intrinsic(image, "__f_from_i", 1, 3, [u64_from_str("0x9e620000"), u64_from_str("0x9e660000")]); # scvtf d0,x0, fmov x0,d0
-  arm_intrinsic(image, "__f_to_i", 1, 2, [u64_from_str("0x9e670000"), u64_from_str("0x9e780000")]); # fmov d0,x0, fcvtzs x0,d0
-  arm_intrinsic(image, "__f_add", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612800"), u64_from_str("0x9e660000")]); # fmov d0,x0, fmov d1,x1, fadd, fmov x0,d0
-  arm_intrinsic(image, "__f_sub", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e613800"), u64_from_str("0x9e660000")]); # fmov d0,x0, fmov d1,x1, fsub, fmov x0,d0
-  arm_intrinsic(image, "__f_mul", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e610800"), u64_from_str("0x9e660000")]); # fmov d0,x0, fmov d1,x1, fmul, fmov x0,d0
-  arm_intrinsic(image, "__f_div", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e611800"), u64_from_str("0x9e660000")]); # fmov d0,x0, fmov d1,x1, fdiv, fmov x0,d0
-  arm_intrinsic(image, "__f_neg", 1, 3, [u64_from_str("0x9e670000"), u64_from_str("0x1e614000"), u64_from_str("0x9e660000")]); # fmov d0,x0, fneg, fmov x0,d0
-  arm_intrinsic(image, "__f_abs", 1, 3, [u64_from_str("0x9e670000"), u64_from_str("0x1e60c000"), u64_from_str("0x9e660000")]); # fmov d0,x0, fabs, fmov x0,d0
-  arm_intrinsic(image, "__f_sqrt", 1, 3, [u64_from_str("0x9e670000"), u64_from_str("0x1e61c000"), u64_from_str("0x9e660000")]); # fmov d0,x0, fsqrt, fmov x0,d0
-  arm_intrinsic(image, "__f_eq", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f17e0")]); # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,eq
-  arm_intrinsic(image, "__f_lt", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f57e0")]); # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,lt
-  arm_intrinsic(image, "__f_le", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f87e0")]); # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,le
-  arm_intrinsic(image, "__svc", 7, 2, [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xaa0603e5"), u64_from_str("0xd4001001"), u64_from_str("0xda803400")]); # mov x16,x0, mov x0,x1, mov x1,x2, mov x2,x3, mov x3,x4, mov x4,x5, mov x5,x6, svc #0x80, cneg x0,x0,cs
+arm_intrinsics(image) := {
+  arm_intrinsic(image, "__tag", 1, 2, [u64_from_str("0xf94007e0")])
+  # ldr x0,[sp,#8]
+  arm_intrinsic(image, "__raw", 1, 2, [])
+  arm_intrinsic(image, "__pack", 2, −1, [u64_from_str("0xaa0003e9"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0903e1")])
+  # mov x9,x0, mov x0,x1, mov x1,x9
+  arm_intrinsic(image, "__globals", 0, 2, [u64_from_str("0xaa1c03e0")])
+  # mov x0,x28
+  arm_intrinsic(image, "__ld64", 1, 2, [u64_from_str("0xf9400000")])
+  # ldr x0,[x0]
+  arm_intrinsic(image, "__ld8", 1, 2, [u64_from_str("0x39400000")])
+  # ldrb w0,[x0]
+  arm_intrinsic(image, "__st64", 2, 0, [u64_from_str("0xf9000001"), u64_from_str("0xd2800000")])
+  # str x1,[x0], mov x0,#0
+  arm_intrinsic(image, "__st8", 2, 0, [u64_from_str("0x39000001"), u64_from_str("0xd2800000")])
+  # strb w1,[x0], mov x0,#0
+  arm_intrinsic(image, "__ld_val", 1, −1, [u64_from_str("0xa9400400")])
+  # ldp x0,x1,[x0]
+  arm_intrinsic(image, "__st_val", 2, 0, [u64_from_str("0xa9400be1"), u64_from_str("0xa9000801"), u64_from_str("0xd2800000")])
+  # ldp x1,x2,[sp], stp x1,x2,[x0], mov x0,#0
+  arm_intrinsic(image, "__i_add", 2, 2, [u64_from_str("0x8b010000")])
+  # add
+  arm_intrinsic(image, "__i_sub", 2, 2, [u64_from_str("0xcb010000")])
+  # sub
+  arm_intrinsic(image, "__i_mul", 2, 2, [u64_from_str("0x9b017c00")])
+  # mul
+  arm_intrinsic(image, "__i_div", 2, 2, [u64_from_str("0x9ac10c00")])
+  # div
+  arm_intrinsic(image, "__i_udiv", 2, 2, [u64_from_str("0x9ac10800")])
+  # udiv
+  arm_intrinsic(image, "__i_and", 2, 2, [u64_from_str("0x8a010000")])
+  # and
+  arm_intrinsic(image, "__i_or", 2, 2, [u64_from_str("0xaa010000")])
+  # or
+  arm_intrinsic(image, "__i_xor", 2, 2, [u64_from_str("0xca010000")])
+  # xor
+  arm_intrinsic(image, "__i_shl", 2, 2, [u64_from_str("0x9ac12000")])
+  # shl
+  arm_intrinsic(image, "__i_shr", 2, 2, [u64_from_str("0x9ac12800")])
+  # shr
+  arm_intrinsic(image, "__i_ushr", 2, 2, [u64_from_str("0x9ac12400")])
+  # ushr
+  arm_intrinsic(image, "__i_mod", 2, 2, [u64_from_str("0x9ac10c02"), u64_from_str("0x9b018040")])
+  # quotient in x2, msub x0,x2,x1,x0
+  arm_intrinsic(image, "__i_umod", 2, 2, [u64_from_str("0x9ac10802"), u64_from_str("0x9b018040")])
+  # quotient in x2, msub x0,x2,x1,x0
+  arm_intrinsic(image, "__i_eq", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9f17e0")])
+  # cmp x0,x1, cset x0,eq
+  arm_intrinsic(image, "__i_lt", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9fa7e0")])
+  # cmp x0,x1, cset x0,lt
+  arm_intrinsic(image, "__i_le", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9fc7e0")])
+  # cmp x0,x1, cset x0,le
+  arm_intrinsic(image, "__i_ult", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9f27e0")])
+  # cmp x0,x1, cset x0,ult
+  arm_intrinsic(image, "__i_ule", 2, 1, [u64_from_str("0xeb01001f"), u64_from_str("0x9a9f87e0")])
+  # cmp x0,x1, cset x0,ule
+  arm_intrinsic(image, "__f_from_i", 1, 3, [u64_from_str("0x9e620000"), u64_from_str("0x9e660000")])
+  # scvtf d0,x0, fmov x0,d0
+  arm_intrinsic(image, "__f_to_i", 1, 2, [u64_from_str("0x9e670000"), u64_from_str("0x9e780000")])
+  # fmov d0,x0, fcvtzs x0,d0
+  arm_intrinsic(image, "__f_add", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612800"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fmov d1,x1, fadd, fmov x0,d0
+  arm_intrinsic(image, "__f_sub", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e613800"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fmov d1,x1, fsub, fmov x0,d0
+  arm_intrinsic(image, "__f_mul", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e610800"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fmov d1,x1, fmul, fmov x0,d0
+  arm_intrinsic(image, "__f_div", 2, 3, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e611800"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fmov d1,x1, fdiv, fmov x0,d0
+  arm_intrinsic(image, "__f_neg", 1, 3, [u64_from_str("0x9e670000"), u64_from_str("0x1e614000"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fneg, fmov x0,d0
+  arm_intrinsic(image, "__f_abs", 1, 3, [u64_from_str("0x9e670000"), u64_from_str("0x1e60c000"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fabs, fmov x0,d0
+  arm_intrinsic(image, "__f_sqrt", 1, 3, [u64_from_str("0x9e670000"), u64_from_str("0x1e61c000"), u64_from_str("0x9e660000")])
+  # fmov d0,x0, fsqrt, fmov x0,d0
+  arm_intrinsic(image, "__f_eq", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f17e0")])
+  # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,eq
+  arm_intrinsic(image, "__f_lt", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f57e0")])
+  # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,lt
+  arm_intrinsic(image, "__f_le", 2, 1, [u64_from_str("0x9e670000"), u64_from_str("0x9e670021"), u64_from_str("0x1e612000"), u64_from_str("0x9a9f87e0")])
+  # fmov d0,x0, fmov d1,x1, fcmp d0,d1, cset x0,le
+  arm_intrinsic(image, "__svc", 7, 2, [u64_from_str("0xaa0003f0"), u64_from_str("0xaa0103e0"), u64_from_str("0xaa0203e1"), u64_from_str("0xaa0303e2"), u64_from_str("0xaa0403e3"), u64_from_str("0xaa0503e4"), u64_from_str("0xaa0603e5"), u64_from_str("0xd4001001"), u64_from_str("0xda803400")])
+  # mov x16,x0, mov x0,x1, mov x1,x2, mov x2,x3, mov x3,x4, mov x4,x5, mov x5,x6, svc #0x80, cneg x0,x0,cs
   # Darwin fork returns a child flag in x1. Normalize the result to 0 in the
   # child, the PID in the parent, or the negated errno on failure.
   arm_intrinsic(image, "__fork", 0, 2, [
     u64_from_str("0xd2800050"), u64_from_str("0xd4001001"), # mov x16,#2; svc #0x80
     u64_from_str("0x54000063"), u64_from_str("0xcb0003e0"), u64_from_str("0x14000003"), # b.cc success; neg x0,x0; b done
     u64_from_str("0xf100003f"), u64_from_str("0x9a9f0000") # success: cmp x1,#0; csel x0,x0,xzr,eq
-  ]);
+  ])
+  nil
 }
-fn arm_entry(image) {
-  arm_word(image, u64_from_str("0xa9bf7fe2")); # save dyld envp (x2)
-  arm_word(image, u64_from_str("0xa9bf07e0")); # save dyld argc, argv
-  arm_imm(image, 0, 0); arm_imm(image, 1, 81920); arm_imm(image, 2, 3);
-  arm_imm(image, 3, 4098); arm_imm(image, 4, -1); arm_imm(image, 5, 0);
-  arm_imm(image, 16, 197); arm_word(image, u64_from_str("0xd4001001")); # mmap globals
-  let failed = arm_jump(image, u64_from_str("0x54000002")); # b.cs
-  arm_word(image, u64_from_str("0xaa0003fc")); # mov x28,x0
-  arm_word(image, u64_from_str("0xa8c107e0")); # ldp x0,x1,[sp],#16
-  arm_word(image, u64_from_str("0xa8c17fe2")); # ldp x2,xzr,[sp],#16
-  arm_word(image, u64_from_str("0xa9010780")); # stp x0,x1,[x28,#16]
-  arm_word(image, u64_from_str("0xf9001f82")); # str x2,[x28,#56]
-  arm_call(image, "main", 0);
-  arm_imm(image, 0, 0); # nc main returns process status via exit_code
-  let halt = arm_jump(image, u64_from_str("0x14000000"));
-  arm_patch(image, failed, arm_pc(image));
-  arm_imm(image, 0, 70);
-  arm_patch(image, halt, arm_pc(image));
-  arm_imm(image, 16, 1); arm_word(image, u64_from_str("0xd4001001"));
+arm_entry(image) := {
+  arm_word(image, u64_from_str("0xa9bf7fe2"))
+  # save dyld envp (x2)
+  arm_word(image, u64_from_str("0xa9bf07e0"))
+  # save dyld argc, argv
+  arm_imm(image, 0, 0)
+  arm_imm(image, 1, 81920)
+  arm_imm(image, 2, 3)
+  arm_imm(image, 3, 4098)
+  arm_imm(image, 4, −1)
+  arm_imm(image, 5, 0)
+  arm_imm(image, 16, 197)
+  arm_word(image, u64_from_str("0xd4001001"))
+  # mmap globals
+  failed := arm_jump(image, u64_from_str("0x54000002"))
+  # b.cs
+  arm_word(image, u64_from_str("0xaa0003fc"))
+  # mov x28,x0
+  arm_word(image, u64_from_str("0xa8c107e0"))
+  # ldp x0,x1,[sp],#16
+  arm_word(image, u64_from_str("0xa8c17fe2"))
+  # ldp x2,xzr,[sp],#16
+  arm_word(image, u64_from_str("0xa9010780"))
+  # stp x0,x1,[x28,#16]
+  arm_word(image, u64_from_str("0xf9001f82"))
+  # str x2,[x28,#56]
+  arm_call(image, "main", 0)
+  arm_imm(image, 0, 0)
+  # nc main returns process status via exit_code
+  halt := arm_jump(image, u64_from_str("0x14000000"))
+  arm_patch(image, failed, arm_pc(image))
+  arm_imm(image, 0, 70)
+  arm_patch(image, halt, arm_pc(image))
+  arm_imm(image, 16, 1)
+  arm_word(image, u64_from_str("0xd4001001"))
+  nil
 }
-fn arm_le(value, width) {
-  let s = "";
-  let i = 0;
-  while (i < width) {
-    s = s + str_from_byte(u64_band(value, 255));
-    value = u64_shr(value, 8);
-    i = i + 1;
+arm_le(value, width) := {
+  s := ""
+  i := 0
+  while i < width {
+    s = s + str_from_byte(u64_band(value, 255))
+    value = u64_shr(value, 8)
+    i = i + 1
   }
-  return s;
+  s
 }
-fn arm_zeros(count) {
-  let s = ""; let block = str_from_byte(0);
-  while (count > 0) {
-    if (count % 2 == 1) { s = s + block; }
-    count = count / 2;
-    if (count > 0) { block = block + block; }
-  }
-  return s;
-}
-fn arm_join(parts, lo, hi) {
-  if (hi == lo) { return ""; }
-  if (hi == lo + 1) { return vec_get(parts, lo); }
-  let mid = lo + (hi - lo) / 2;
-  return arm_join(parts, lo, mid) + arm_join(parts, mid, hi);
-}
-fn arm_align(n, size) { return ((n + size - 1) / size) * size; }
-fn arm_name(s) { return s + arm_zeros(16 - str_len(s)); }
-fn arm_segment(name, vmaddr, vmsize, fileoff, filesize, prot, section) {
-  let count = 0;
-  if (str_len(section) != 0) { count = 1; }
-  return arm_le(25, 4) + arm_le(72 + str_len(section), 4) + arm_name(name) +
-    arm_le(vmaddr, 8) + arm_le(vmsize, 8) + arm_le(fileoff, 8) + arm_le(filesize, 8) +
-    arm_le(prot, 4) + arm_le(prot, 4) + arm_le(count, 4) + arm_le(0, 4) + section;
-}
-fn arm_macho(code, literals) {
-  let base = 4294967296;
-  let start = 1024;
-  let size = arm_align(start + str_len(code) + str_len(literals), 16384);
-  let section = arm_name("__text") + arm_name("__TEXT") + arm_le(base + start, 8) +
-    arm_le(str_len(code), 8) + arm_le(start, 4) + arm_le(2, 4) + arm_zeros(8) +
-    arm_le(u64_from_str("0x80000400"), 4) + arm_zeros(12);
-  let cmds = arm_segment("__PAGEZERO", 0, base, 0, 0, 0, "") +
-    arm_segment("__TEXT", base, size, 0, size, 5, section) +
-    arm_segment("__LINKEDIT", base + size, 0, size, 0, 1, "");
-  cmds = cmds + arm_le(14, 4) + arm_le(32, 4) + arm_le(12, 4) + "/usr/lib/dyld" + arm_zeros(7);
-  cmds = cmds + arm_le(50, 4) + arm_le(24, 4) + arm_le(1, 4) + arm_le(720896, 4) + arm_le(720896, 4) + arm_le(0, 4);
-  cmds = cmds + arm_le(u64_from_str("0x80000028"), 4) + arm_le(24, 4) + arm_le(start, 8) + arm_le(67108864, 8);
-  let hdr = arm_le(u64_from_str("0xfeedfacf"), 4) + arm_le(u64_from_str("0x0100000c"), 4) + arm_le(0, 4) + arm_le(2, 4) +
-    arm_le(6, 4) + arm_le(str_len(cmds), 4) + arm_le(u64_from_str("0x200085"), 4) + arm_le(0, 4) + cmds;
-  return hdr + arm_zeros(start - str_len(hdr)) + code + literals + arm_zeros(size - start - str_len(code) - str_len(literals));
-}
-fn arm_pack_image(image) {
-  match (image) {
-    ArmImage(words, symbols, arities, calls, literals, uses, _) => {
-      let i = 0;
-      while (i < vec_len(calls)) {
-        let site = vec_get(calls, i);
-        let name = vec_get(site, 1);
-        if (!map_has(symbols, name)) { arm_error("unimplemented or unknown function " + name); }
-        if (vec_get(site, 2) != map_get(arities, name)) { arm_error("wrong argument count for " + name); }
-        arm_patch(image, vec_get(site, 0), map_get(symbols, name));
-        i = i + 1;
-      }
-      let cursor = 1024 + 4 * vec_len(words);
-      let pad = arm_align(cursor, 8) - cursor;
-      let data = [arm_zeros(pad)];
-      cursor = cursor + pad;
-      let keys = map_keys(literals);
-      i = 0;
-      while (i < vec_len(keys)) {
-        let s = vec_get(keys, i);
-        map_set(literals, s, cursor);
-        let h = 1469598103934665603;
-        let j = 0;
-        while (j < str_len(s)) {
-          h = u64_mul(u64_bxor(h, str_byte_at(s, j)), 1099511628211);
-          j = j + 1;
-        }
-        let bytes = arm_le(str_len(s), 8) + arm_le(h, 8) + s + arm_zeros(arm_align(str_len(s) + 1, 8) - str_len(s));
-        vec_push(data, bytes);
-        cursor = cursor + str_len(bytes);
-        i = i + 1;
-      }
-      i = 0;
-      while (i < vec_len(uses)) {
-        let use_site = vec_get(uses, i);
-        let pos = vec_get(use_site, 0);
-        let dst = map_get(literals, vec_get(use_site, 1));
-        let pages = dst / 4096 - (1024 + 4 * pos) / 4096;
-        if (pages >= 1048576) { arm_error("literal out of adrp range"); }
-        vec_set(words, pos, u64_from_str("0x90000000") + (pages % 4) * 536870912 + (pages / 4) * 32);
-        vec_set(words, pos + 1, u64_from_str("0x91000000") + (dst % 4096) * 1024);
-        i = i + 1;
-      }
-      let octets = vec_new();
-      i = 0;
-      while (i < 256) { vec_push(octets, str_from_byte(i)); i = i + 1; }
-      let parts = vec_new();
-      i = 0;
-      while (i < vec_len(words)) {
-        let w = vec_get(words, i);
-        vec_push(parts, vec_get(octets, w % 256) + vec_get(octets, (w / 256) % 256) +
-          vec_get(octets, (w / 65536) % 256) + vec_get(octets, w / 16777216));
-        i = i + 1;
-      }
-      return arm_macho(arm_join(parts, 0, vec_len(parts)), arm_join(data, 0, vec_len(data)));
+arm_zeros(count) := {
+  s := ""
+  block := str_from_byte(0)
+  while count > 0 {
+    if count % 2 == 1 {
+      s = s + block
+    }
+    count = count ÷ 2
+    if count > 0 {
+      block = block + block
     }
   }
+  s
 }
-fn emit_arm64_program(items) {
-  let ctors = map_new();
-  let count = 0;
-  let image = ArmImage(vec_new(), map_new(), map_new(), vec_new(), map_new(), vec_new(), ctors);
-  arm_entry(image);
-  arm_intrinsics(image);
-  let i = 0;
-  while (i < vec_len(items)) {
-    match (vec_get(items, i)) {
-      TopEnum(_, variants) => {
-        let j = 0;
-        while (j < vec_len(variants)) {
-          match (vec_get(variants, j)) {
-            VariantDef(name, arity) => {
-              if (map_has(ctors, name)) { arm_error("duplicate constructor " + name); }
-              map_set(ctors, name, [count, arity]);
-              count = count + 1;
+arm_join(parts, lo, hi) := {
+  if hi == lo {
+    ""
+  } else if hi == lo + 1 {
+    vec_get(parts, lo)
+  } else {
+    mid := lo + (hi − lo) ÷ 2
+    arm_join(parts, lo, mid) + arm_join(parts, mid, hi)
+  }
+}
+arm_align(n, size) @ U₀ := ((n + size − 1) ÷ size) · size
+arm_name(s) := s + arm_zeros(16 − str_len(s))
+arm_segment(name, vmaddr, vmsize, fileoff, filesize, prot, section) := {
+  count := 0
+  if str_len(section) ≠ 0 {
+    count = 1
+  }
+  arm_le(25, 4) + arm_le(72 + str_len(section), 4) + arm_name(name) +
+    arm_le(vmaddr, 8) + arm_le(vmsize, 8) + arm_le(fileoff, 8) + arm_le(filesize, 8) +
+    arm_le(prot, 4) + arm_le(prot, 4) + arm_le(count, 4) + arm_le(0, 4) + section
+}
+arm_macho(code, literals) := {
+  base := 4294967296
+  start := 1024
+  size := arm_align(start + str_len(code) + str_len(literals), 16384)
+  section := arm_name("__text") + arm_name("__TEXT") + arm_le(base + start, 8) +
+    arm_le(str_len(code), 8) + arm_le(start, 4) + arm_le(2, 4) + arm_zeros(8) +
+    arm_le(u64_from_str("0x80000400"), 4) + arm_zeros(12)
+  cmds := arm_segment("__PAGEZERO", 0, base, 0, 0, 0, "") +
+    arm_segment("__TEXT", base, size, 0, size, 5, section) +
+    arm_segment("__LINKEDIT", base + size, 0, size, 0, 1, "")
+  cmds = cmds + arm_le(14, 4) + arm_le(32, 4) + arm_le(12, 4) + "/usr/lib/dyld" + arm_zeros(7)
+  cmds = cmds + arm_le(50, 4) + arm_le(24, 4) + arm_le(1, 4) + arm_le(720896, 4) + arm_le(720896, 4) + arm_le(0, 4)
+  cmds = cmds + arm_le(u64_from_str("0x80000028"), 4) + arm_le(24, 4) + arm_le(start, 8) + arm_le(67108864, 8)
+  hdr := arm_le(u64_from_str("0xfeedfacf"), 4) + arm_le(u64_from_str("0x0100000c"), 4) + arm_le(0, 4) + arm_le(2, 4) +
+    arm_le(6, 4) + arm_le(str_len(cmds), 4) + arm_le(u64_from_str("0x200085"), 4) + arm_le(0, 4) + cmds
+  hdr + arm_zeros(start − str_len(hdr)) + code + literals + arm_zeros(size − start − str_len(code) − str_len(literals))
+}
+arm_pack_image(image) := {
+  match image {
+    ArmImage(words, symbols, arities, calls, literals, uses, _) ↦ {
+      i := 0
+      while i < vec_len(calls) {
+        site := vec_get(calls, i)
+        name := vec_get(site, 1)
+        if ¬map_has(symbols, name) {
+          arm_error("unimplemented or unknown function " + name)
+        }
+        if vec_get(site, 2) ≠ map_get(arities, name) {
+          arm_error("wrong argument count for " + name)
+        }
+        arm_patch(image, vec_get(site, 0), map_get(symbols, name))
+        i = i + 1
+      }
+      cursor := 1024 + 4 · vec_len(words)
+      pad := arm_align(cursor, 8) − cursor
+      data := [arm_zeros(pad)]
+      cursor = cursor + pad
+      keys := map_keys(literals)
+      i = 0
+      while i < vec_len(keys) {
+        s := vec_get(keys, i)
+        map_set(literals, s, cursor)
+        h := 1469598103934665603
+        j := 0
+        while j < str_len(s) {
+          h = u64_mul(u64_bxor(h, str_byte_at(s, j)), 1099511628211)
+          j = j + 1
+        }
+        bytes := arm_le(str_len(s), 8) + arm_le(h, 8) + s + arm_zeros(arm_align(str_len(s) + 1, 8) − str_len(s))
+        vec_push(data, bytes)
+        cursor = cursor + str_len(bytes)
+        i = i + 1
+      }
+      i = 0
+      while i < vec_len(uses) {
+        use_site := vec_get(uses, i)
+        pos := vec_get(use_site, 0)
+        dst := map_get(literals, vec_get(use_site, 1))
+        pages := dst ÷ 4096 − (1024 + 4 · pos) ÷ 4096
+        if pages ≥ 1048576 {
+          arm_error("literal out of adrp range")
+        }
+        vec_set(words, pos, u64_from_str("0x90000000") + (pages % 4) · 536870912 + (pages ÷ 4) · 32)
+        vec_set(words, pos + 1, u64_from_str("0x91000000") + (dst % 4096) · 1024)
+        i = i + 1
+      }
+      octets := vec_new()
+      i = 0
+      while i < 256 {
+        vec_push(octets, str_from_byte(i))
+        i = i + 1
+      }
+      parts := vec_new()
+      i = 0
+      while i < vec_len(words) {
+        w := vec_get(words, i)
+        vec_push(parts, vec_get(octets, w % 256) + vec_get(octets, (w ÷ 256) % 256) +
+          vec_get(octets, (w ÷ 65536) % 256) + vec_get(octets, w ÷ 16777216))
+        i = i + 1
+      }
+      arm_macho(arm_join(parts, 0, vec_len(parts)), arm_join(data, 0, vec_len(data)))
+    }
+    _ ↦ nil
+  }
+}
+emit_arm64_program(items) := {
+  ctors := map_new()
+  count := 0
+  image := ArmImage(vec_new(), map_new(), map_new(), vec_new(), map_new(), vec_new(), ctors)
+  arm_entry(image)
+  arm_intrinsics(image)
+  i := 0
+  while i < vec_len(items) {
+    match vec_get(items, i) {
+      TopEnum(_, variants) ↦ {
+        j := 0
+        while j < vec_len(variants) {
+          match vec_get(variants, j) {
+            VariantDef(name, arity) ↦ {
+              if map_has(ctors, name) {
+                arm_error("duplicate constructor " + name)
+              }
+              map_set(ctors, name, [count, arity])
+              count = count + 1
             }
           }
-          j = j + 1;
+          j = j + 1
         }
       }
-      TopFn(_, _, _) => {}
-      _ => { arm_error("native target expects fn and enum declarations"); }
+      TopFn(_, _, _) ↦ {
+      }
+      _ ↦ arm_error("native target expects function equations and enum declarations")
     }
-    i = i + 1;
+    i = i + 1
   }
-  i = 0;
-  while (i < vec_len(items)) {
-    match (vec_get(items, i)) {
-      TopFn(name, params, body) => { arm_function(image, name, params, body); }
-      _ => {}
+  i = 0
+  while i < vec_len(items) {
+    match vec_get(items, i) {
+      TopFn(name, params, body) ↦ arm_function(image, name, params, body)
+      _ ↦ {
+      }
     }
-    i = i + 1;
+    i = i + 1
   }
-  return arm_pack_image(image);
+  arm_pack_image(image)
 }

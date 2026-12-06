@@ -2,12 +2,8 @@
 # Self-Hosted N Compiler & Continuous CAD Prover — Part 1: AST & Lexer
 # (`nc/src/01_ast_lex.n`)
 #
-# Written 100% in N itself! Covers both:
-#   1. Programming subset (`enum`, `fn`, `let`, `while`, `if`, `match`) so `nc`
-#      compiles its own source code to C17 (`diff stage1.c stage2.c == 0`).
-#   2. Declarative Continuous CAD & Time-Staged Reflective Prover (`space`,
-#      `stage`, `var`, `on`, `where`, `let`, `claim`, `expect_tear`,
-#      `expect_saddle`, `expect_lob_block`, `sweep`, `reflect`).
+# The programming grammar uses equations, pattern matching and IO pipelines.
+# The proof grammar covers continuous CAD spaces and cumulative MLTT universes.
 # ============================================================================
 
 enum Tok {
@@ -85,121 +81,155 @@ enum TTerm {
 }
 
 # --- First-Class Universe Level Expressions (`ULvl = [const_int, [[var, off], ...]]`) ---
-fn ulvl_const(k) { return [k, vec_new()]; }
+ulvl_const(k) := [k, vec_new()]
 
-fn ulvl_var(v) {
-  let ps = vec_new();
-  vec_push(ps, [v, 0]);
-  return [0, ps];
+ulvl_var(v) := {
+  ps := vec_new()
+  vec_push(ps, [v, 0])
+  [0, ps]
 }
 
-fn ulvl_const_part(l) { return vec_get(l, 0); }
+ulvl_const_part(l) := vec_get(l, 0)
 
-fn ulvl_add_const(l, k) {
-  let c = vec_get(l, 0) + k;
-  let ps = vec_get(l, 1);
-  let nps = vec_new();
-  let i = 0;
-  while (i < vec_len(ps)) {
-    let p = vec_get(ps, i);
-    vec_push(nps, [vec_get(p, 0), vec_get(p, 1) + k]);
-    i = i + 1;
+ulvl_add_const(l, k) := {
+  c := vec_get(l, 0) + k
+  ps := vec_get(l, 1)
+  nps := vec_new()
+  i := 0
+  while i < vec_len(ps) {
+    p := vec_get(ps, i)
+    vec_push(nps, [vec_get(p, 0), vec_get(p, 1) + k])
+    i = i + 1
   }
-  return [c, nps];
+  [c, nps]
 }
 
-fn ulvl_succ(l) { return ulvl_add_const(l, 1); }
+ulvl_succ(l) := ulvl_add_const(l, 1)
 
-fn ulvl_lookup_var(ps, v) {
-  let i = 0;
-  while (i < vec_len(ps)) {
-    let p = vec_get(ps, i);
-    if (vec_get(p, 0) == v) { return vec_get(p, 1); }
-    i = i + 1;
-  }
-  return -1;
+ulvl_lookup_var(ps, v) := {
+  i := 0
+  ulvl_lookup_var_scan(ps, v, i)
 }
 
-fn ulvl_max(l1, l2) {
-  let c = vec_get(l1, 0);
-  if (vec_get(l2, 0) > c) { c = vec_get(l2, 0); }
-  let ps1 = vec_get(l1, 1);
-  let ps2 = vec_get(l2, 1);
-  let nps = vec_new();
-  let i = 0;
-  while (i < vec_len(ps1)) {
-    let p = vec_get(ps1, i);
-    let vn = vec_get(p, 0);
-    let off = vec_get(p, 1);
-    let off2 = ulvl_lookup_var(ps2, vn);
-    if (off2 > off) { off = off2; }
-    vec_push(nps, [vn, off]);
-    i = i + 1;
-  }
-  i = 0;
-  while (i < vec_len(ps2)) {
-    let p = vec_get(ps2, i);
-    let vn = vec_get(p, 0);
-    if (ulvl_lookup_var(ps1, vn) < 0) {
-      vec_push(nps, [vn, vec_get(p, 1)]);
-    }
-    i = i + 1;
-  }
-  return [c, nps];
-}
-
-fn ulvl_le(l1, l2) {
-  if (vec_get(l1, 0) > vec_get(l2, 0)) { return false; }
-  let ps1 = vec_get(l1, 1);
-  let ps2 = vec_get(l2, 1);
-  let i = 0;
-  while (i < vec_len(ps1)) {
-    let p = vec_get(ps1, i);
-    let off2 = ulvl_lookup_var(ps2, vec_get(p, 0));
-    if (off2 < vec_get(p, 1)) { return false; }
-    i = i + 1;
-  }
-  return true;
-}
-
-fn ulvl_eq(l1, l2) { return ulvl_le(l1, l2) && ulvl_le(l2, l1); }
-fn ulvl_lt(l1, l2) { return ulvl_le(l1, l2) && !ulvl_le(l2, l1); }
-
-fn ulvl_subst(l, umap) {
-  let acc = ulvl_const(vec_get(l, 0));
-  let ps = vec_get(l, 1);
-  let i = 0;
-  while (i < vec_len(ps)) {
-    let p = vec_get(ps, i);
-    let vn = vec_get(p, 0);
-    let off = vec_get(p, 1);
-    if (map_has(umap, vn)) {
-      acc = ulvl_max(acc, ulvl_add_const(map_get(umap, vn), off));
+ulvl_lookup_var_scan(ps, v, i) := {
+  if i < vec_len(ps) {
+    p := vec_get(ps, i)
+    if vec_get(p, 0) == v {
+      vec_get(p, 1)
     } else {
-      let single = vec_new();
-      vec_push(single, [vn, off]);
-      acc = ulvl_max(acc, [off, single]);
+      i = i + 1
+      ulvl_lookup_var_scan(ps, v, i)
     }
-    i = i + 1;
+  } else {
+    −1
   }
-  return acc;
 }
 
-fn ulvl_to_str(l) {
-  let c = vec_get(l, 0);
-  let ps = vec_get(l, 1);
-  if (vec_len(ps) == 0) { return int_to_str(c); }
-  let out = "";
-  let i = 0;
-  while (i < vec_len(ps)) {
-    let p = vec_get(ps, i);
-    let s = vec_get(p, 0);
-    let off = vec_get(p, 1);
-    if (off > 0) { s = s + " + " + int_to_str(off); }
-    if (i == 0) { out = s; } else { out = "max(" + out + ", " + s + ")"; }
-    i = i + 1;
+ulvl_max(l1, l2) := {
+  c := vec_get(l1, 0)
+  if vec_get(l2, 0) > c {
+    c = vec_get(l2, 0)
   }
-  return out;
+  ps1 := vec_get(l1, 1)
+  ps2 := vec_get(l2, 1)
+  nps := vec_new()
+  i := 0
+  while i < vec_len(ps1) {
+    p := vec_get(ps1, i)
+    vn := vec_get(p, 0)
+    off := vec_get(p, 1)
+    off2 := ulvl_lookup_var(ps2, vn)
+    if off2 > off {
+      off = off2
+    }
+    vec_push(nps, [vn, off])
+    i = i + 1
+  }
+  i = 0
+  while i < vec_len(ps2) {
+    p := vec_get(ps2, i)
+    vn := vec_get(p, 0)
+    if ulvl_lookup_var(ps1, vn) < 0 {
+      vec_push(nps, [vn, vec_get(p, 1)])
+    }
+    i = i + 1
+  }
+  [c, nps]
+}
+
+ulvl_le(l1, l2) := {
+  if vec_get(l1, 0) > vec_get(l2, 0) {
+    false
+  } else {
+    ps1 := vec_get(l1, 1)
+    ps2 := vec_get(l2, 1)
+    i := 0
+    ulvl_le_scan(ps1, ps2, i)
+  }
+}
+
+ulvl_le_scan(ps1, ps2, i) := {
+  if i < vec_len(ps1) {
+    p := vec_get(ps1, i)
+    off2 := ulvl_lookup_var(ps2, vec_get(p, 0))
+    if off2 < vec_get(p, 1) {
+      false
+    } else {
+      i = i + 1
+      ulvl_le_scan(ps1, ps2, i)
+    }
+  } else {
+    true
+  }
+}
+
+ulvl_eq(l1, l2) := ulvl_le(l1, l2) ∧ ulvl_le(l2, l1)
+ulvl_lt(l1, l2) := ulvl_le(l1, l2) ∧ ¬ulvl_le(l2, l1)
+
+ulvl_subst(l, umap) := {
+  acc := ulvl_const(vec_get(l, 0))
+  ps := vec_get(l, 1)
+  i := 0
+  while i < vec_len(ps) {
+    p := vec_get(ps, i)
+    vn := vec_get(p, 0)
+    off := vec_get(p, 1)
+    if map_has(umap, vn) {
+      acc = ulvl_max(acc, ulvl_add_const(map_get(umap, vn), off))
+    } else {
+      single := vec_new()
+      vec_push(single, [vn, off])
+      acc = ulvl_max(acc, [off, single])
+    }
+    i = i + 1
+  }
+  acc
+}
+
+ulvl_to_str(l) := {
+  c := vec_get(l, 0)
+  ps := vec_get(l, 1)
+  if vec_len(ps) == 0 {
+    int_to_str(c)
+  } else {
+    out := ""
+    i := 0
+    while i < vec_len(ps) {
+      p := vec_get(ps, i)
+      s := vec_get(p, 0)
+      off := vec_get(p, 1)
+      if off > 0 {
+        s = s + " + " + int_to_str(off)
+      }
+      if i == 0 {
+        out = s
+      } else {
+        out = "max(" + out + ", " + s + ")"
+      }
+      i = i + 1
+    }
+    out
+  }
 }
 
 enum VariantDef {
@@ -215,7 +245,8 @@ enum Stmt {
   StWhile(cond, body),
   StIf(cond, then_b, else_b),
   StMatch(scrut, arms),
-  StExpr(expr)
+  StExpr(expr),
+  StTail(expr)
 }
 
 enum MatchArm {
@@ -232,7 +263,9 @@ enum Expr {
   ExArr(elems),
   ExUn(op, sub),
   ExBin(op, lhs, rhs),
-  ExCall(name, args)
+  ExCall(name, args),
+  ExSelect(cond, yes, no),
+  ExCases(scrut, arms)
 }
 
 # --- Declarative Continuous CAD Space & Mathematical AST ---
@@ -283,254 +316,368 @@ enum ClaimOutcome {
   OutLobBlocked(src_stage, dst_stage, msg)
 }
 
-fn is_digit_b(b) {
-  return b >= 48 && b <= 57;
-}
+is_digit_b(b) @ U₀ := b ≥ 48 ∧ b ≤ 57
 
-fn is_utf8_chalk_op(src, j, n) {
-  let b = str_byte_at(src, j);
-  if (b == 194 || b == 195 || b == 204) { return true; }
-  if (b == 226 && j + 2 < n) {
-    let b2 = str_byte_at(src, j + 1);
-    let b3 = str_byte_at(src, j + 2);
-    if (b2 == 136 && (b3 == 146 || b3 == 167 || b3 == 168)) { return true; }
-    if (b2 == 137 && (b3 == 160 || b3 == 164 || b3 == 165 || b3 == 136 || b3 == 137)) { return true; }
-    if (b2 == 134 && (b3 == 146 || b3 == 144 || b3 == 148)) { return true; }
-    if (b2 == 135 && b3 == 146) { return true; }
-    if (b2 == 132 && (b3 == 141 || b3 == 157 || b3 == 130)) { return true; }
-    if (b2 == 138 && (b3 == 165 || b3 == 164)) { return true; }
-    if (b2 == 128 && b3 == 150) { return true; }
-    if (b2 == 150 && b3 == 183) { return true; }
-  }
-  return false;
-}
-
-fn is_alpha_b(b) {
-  return (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95 || b >= 128;
-}
-
-fn is_alnum_b(b) {
-  return is_alpha_b(b) || is_digit_b(b);
-}
-
-fn is_prog_kw(w) {
-  if (w == "enum" || w == "fn" || w == "let" || w == "if" || w == "else") { return true; }
-  if (w == "while" || w == "return" || w == "match" || w == "break" || w == "continue") { return true; }
-  if (w == "true" || w == "false" || w == "nil") { return true; }
-  if (w == "space") { return true; }
-  return false;
-}
-
-fn is_one_char_op(b) {
-  # ( ) { } [ ] , ; + - * / % < > ! = : ^ . @ ~
-  if (b == 40 || b == 41 || b == 123 || b == 125 || b == 91 || b == 93) { return true; }
-  if (b == 44 || b == 59 || b == 43 || b == 45 || b == 42 || b == 47 || b == 37) { return true; }
-  if (b == 60 || b == 62 || b == 33 || b == 61 || b == 58 || b == 94 || b == 46 || b == 64 || b == 126) { return true; }
-  return false;
-}
-
-fn tokenize_n(src) {
-  let toks = vec_new();
-  let i = 0;
-  let n = str_len(src);
-  let line = 1;
-  while (i < n) {
-    let b = str_byte_at(src, i);
-    if (b == 32 || b == 9 || b == 13) {
-      i = i + 1;
-    } else if (b == 10) {
-      line = line + 1;
-      i = i + 1;
-    } else if (b == 35 || (b == 47 && i + 1 < n && str_byte_at(src, i + 1) == 47)) {
-      while (i < n && str_byte_at(src, i) != 10) {
-        i = i + 1;
-      }
-    } else if (i + 2 < n && str_slice(src, i, i + 3) == "<->") {
-      vec_push(toks, TkOp("<->", line));
-      i = i + 3;
-    } else if (i + 1 < n && (
-      str_slice(src, i, i + 2) == "==" ||
-      str_slice(src, i, i + 2) == "!=" ||
-      str_slice(src, i, i + 2) == "<=" ||
-      str_slice(src, i, i + 2) == ">=" ||
-      str_slice(src, i, i + 2) == "&&" ||
-      str_slice(src, i, i + 2) == "||" ||
-      str_slice(src, i, i + 2) == "=>" ||
-      str_slice(src, i, i + 2) == "->" ||
-      str_slice(src, i, i + 2) == ":=" ||
-      str_slice(src, i, i + 2) == "<-" ||
-      str_slice(src, i, i + 2) == "/\\" ||
-      str_slice(src, i, i + 2) == "\\/" ||
-      str_slice(src, i, i + 2) == "|>" ||
-      str_slice(src, i, i + 2) == ">>"
-    )) {
-      vec_push(toks, TkOp(str_slice(src, i, i + 2), line));
-      i = i + 2;
-    } else if (b == 34) {
-      i = i + 1;
-      let acc = "";
-      while (i < n && str_byte_at(src, i) != 34) {
-        let cb = str_byte_at(src, i);
-        if (cb == 92) {
-          i = i + 1;
-          let eb = str_byte_at(src, i);
-          if (eb == 110) { acc = acc + "\n"; }
-          else if (eb == 116) { acc = acc + "\t"; }
-          else if (eb == 114) { acc = acc + "\r"; }
-          else if (eb == 34) { acc = acc + "\""; }
-          else if (eb == 92) { acc = acc + "\\"; }
-          else { acc = acc + str_from_byte(eb); }
-          i = i + 1;
-        } else {
-          acc = acc + str_from_byte(cb);
-          i = i + 1;
-        }
-      }
-      if (i >= n) {
-        eprint("Lex error: unterminated string at line " + int_to_str(line));
-        exit_code(1);
-      }
-      i = i + 1;
-      vec_push(toks, TkStr(acc, line));
-    } else if (is_digit_b(b)) {
-      let j = i;
-      let is_flt = false;
-      while (j < n && is_digit_b(str_byte_at(src, j))) {
-        j = j + 1;
-      }
-      if (j + 1 < n && str_byte_at(src, j) == 46 && is_digit_b(str_byte_at(src, j + 1))) {
-        is_flt = true;
-        j = j + 1;
-        while (j < n && is_digit_b(str_byte_at(src, j))) {
-          j = j + 1;
-        }
-      }
-      let num_s = str_slice(src, i, j);
-      if (is_flt) {
-        vec_push(toks, TkFloat(num_s, line));
-      } else {
-        vec_push(toks, TkInt(num_s, line));
-      }
-      i = j;
-    } else if (is_alpha_b(b) && !is_utf8_chalk_op(src, i, n)) {
-      let j = i;
-      let w = "";
-      let is_script_n = (b == 240);
-      while (j < n) {
-        let cb = str_byte_at(src, j);
-        if (cb == 226 && j + 2 < n && str_byte_at(src, j + 1) == 130 && str_byte_at(src, j + 2) >= 128 && str_byte_at(src, j + 2) <= 137) {
-          w = w + str_from_byte(48 + (str_byte_at(src, j + 2) - 128));
-          j = j + 3;
-        } else if (is_utf8_chalk_op(src, j, n) && !(is_script_n && cb == 226 && j + 2 < n && ((str_byte_at(src, j + 1) == 134 && str_byte_at(src, j + 2) == 146) || (str_byte_at(src, j + 1) == 138 && (str_byte_at(src, j + 2) == 164 || str_byte_at(src, j + 2) == 165))))) {
-          break;
-        } else if (is_alnum_b(cb)) {
-          w = w + str_from_byte(cb);
-          j = j + 1;
-        } else {
-          break;
-        }
-      }
-      if (j + 1 < n && str_byte_at(src, j) == 204 && str_byte_at(src, j + 1) == 132) {
-        vec_push(toks, TkIdent("conj", line));
-        vec_push(toks, TkOp("(", line));
-        vec_push(toks, TkIdent(w, line));
-        vec_push(toks, TkOp(")", line));
-        j = j + 2;
-      } else if (is_prog_kw(w)) {
-        vec_push(toks, TkKw(w, line));
-      } else {
-        vec_push(toks, TkIdent(w, line));
-      }
-      i = j;
-    } else if (b == 194 && i + 1 < n) {
-      let b2 = str_byte_at(src, i + 1);
-      if (b2 == 183) { vec_push(toks, TkOp("*", line)); i = i + 2; }
-      else if (b2 == 178) { vec_push(toks, TkOp("^", line)); vec_push(toks, TkInt("2", line)); i = i + 2; }
-      else if (b2 == 179) { vec_push(toks, TkOp("^", line)); vec_push(toks, TkInt("3", line)); i = i + 2; }
-      else if (b2 == 177) { vec_push(toks, TkIdent("pm", line)); i = i + 2; }
-      else if (b2 == 172) { vec_push(toks, TkOp("not", line)); i = i + 2; }
-      else { eprint("Lex error: unexpected UTF-8 0xC2 byte " + int_to_str(b2) + " at line " + int_to_str(line)); exit_code(1); }
-    } else if (b == 195 && i + 1 < n) {
-      let b2 = str_byte_at(src, i + 1);
-      if (b2 == 151) { vec_push(toks, TkOp("*", line)); i = i + 2; }
-      else if (b2 == 183) { vec_push(toks, TkOp("/", line)); i = i + 2; }
-      else { eprint("Lex error: unexpected UTF-8 0xC3 byte " + int_to_str(b2) + " at line " + int_to_str(line)); exit_code(1); }
-    } else if (b == 226 && i + 2 < n) {
-      let b2 = str_byte_at(src, i + 1);
-      let b3 = str_byte_at(src, i + 2);
-      if (b2 == 136 && b3 == 146) { vec_push(toks, TkOp("-", line)); i = i + 3; }
-      else if (b2 == 136 && b3 == 167) { vec_push(toks, TkOp("/\\", line)); i = i + 3; }
-      else if (b2 == 136 && b3 == 168) { vec_push(toks, TkOp("\\/", line)); i = i + 3; }
-      else if (b2 == 134 && b3 == 148) { vec_push(toks, TkOp("<->", line)); i = i + 3; }
-      else if (b2 == 137 && b3 == 160) { vec_push(toks, TkOp("!=", line)); i = i + 3; }
-      else if (b2 == 137 && b3 == 164) { vec_push(toks, TkOp("<=", line)); i = i + 3; }
-      else if (b2 == 137 && b3 == 165) { vec_push(toks, TkOp(">=", line)); i = i + 3; }
-      else if (b2 == 134 && b3 == 146) { vec_push(toks, TkOp("->", line)); i = i + 3; }
-      else if (b2 == 135 && b3 == 146) { vec_push(toks, TkOp("=>", line)); i = i + 3; }
-      else if (b2 == 132 && b3 == 141) {
-        if (i + 5 < n && str_byte_at(src, i + 3) == 226 && str_byte_at(src, i + 4) == 130 && str_byte_at(src, i + 5) == 128) {
-          vec_push(toks, TkIdent("PureHQ", line)); i = i + 6;
-        } else {
-          vec_push(toks, TkIdent("HQ", line)); i = i + 3;
-        }
-      }
-      else if (b2 == 132 && b3 == 157) { vec_push(toks, TkIdent("R", line)); i = i + 3; }
-      else if (b2 == 132 && b3 == 130) { vec_push(toks, TkIdent("C", line)); i = i + 3; }
-      else if (b2 == 138 && b3 == 165) { vec_push(toks, TkIdent("Empty", line)); i = i + 3; }
-      else if (b2 == 138 && b3 == 164) { vec_push(toks, TkIdent("Unit", line)); i = i + 3; }
-      else if (b2 == 128 && b3 == 150) { vec_push(toks, TkOp("|||", line)); i = i + 3; }
-      else if (b2 == 137 && b3 == 136) { vec_push(toks, TkOp("~=", line)); i = i + 3; }
-      else if (b2 == 137 && b3 == 137) { vec_push(toks, TkOp("!~=", line)); i = i + 3; }
-      else if (b2 == 134 && b3 == 144) { vec_push(toks, TkOp("<-", line)); i = i + 3; }
-      else if (b2 == 150 && b3 == 183) { vec_push(toks, TkOp("|>", line)); i = i + 3; }
-      else { eprint("Lex error: unexpected UTF-8 0xE2 bytes at line " + int_to_str(line)); exit_code(1); }
-    } else if (is_one_char_op(b)) {
-      vec_push(toks, TkOp(str_from_byte(b), line));
-      i = i + 1;
+is_utf8_chalk_op(src, j, n) := {
+  b := str_byte_at(src, j)
+  if b == 194 ∨ b == 195 ∨ b == 204 {
+    true
+  } else if b == 226 ∧ j + 2 < n {
+    b2 := str_byte_at(src, j + 1)
+    b3 := str_byte_at(src, j + 2)
+    if b2 == 136 ∧ (b3 == 146 ∨ b3 == 167 ∨ b3 == 168) {
+      true
+    } else if b2 == 137 ∧ (b3 == 160 ∨ b3 == 164 ∨ b3 == 165 ∨ b3 == 136 ∨ b3 == 137) {
+      true
+    } else if b2 == 134 ∧ (b3 == 146 ∨ b3 == 144 ∨ b3 == 148 ∨ b3 == 166) {
+      true
+    } else if b2 == 135 ∧ b3 == 146 {
+      true
+    } else if b2 == 132 ∧ (b3 == 141 ∨ b3 == 157 ∨ b3 == 130) {
+      true
     } else {
-      eprint("Lex error: unexpected byte " + int_to_str(b) + " at line " + int_to_str(line));
-      exit_code(1);
+      if b2 == 138 ∧ (b3 == 165 ∨ b3 == 164) then true else if b2 == 128 ∧ b3 == 150 then true else if b2 == 150 ∧ b3 == 183 then true else false
+    }
+  } else {
+    false
+  }
+}
+
+is_alpha_b(b) @ U₀ := (b ≥ 65 ∧ b ≤ 90) ∨ (b ≥ 97 ∧ b ≤ 122) ∨ b == 95 ∨ b ≥ 128
+
+is_alnum_b(b) @ U₀ := is_alpha_b(b) ∨ is_digit_b(b)
+
+is_prog_kw(w) @ U₀ := {
+  if w == "enum" ∨ w == "fn" ∨ w == "let" ∨ w == "if" ∨ w == "else" {
+    true
+  } else if w == "while" ∨ w == "return" ∨ w == "match" ∨ w == "break" ∨ w == "continue" {
+    true
+  } else {
+    if w == "true" ∨ w == "false" ∨ w == "nil" then true else if w == "space" then true else false
+  }
+}
+
+is_one_char_op(b) @ U₀ := {
+  # ( ) { } [ ] , ; + - * / % < > ! = : ^ . @ ~
+  if b == 40 ∨ b == 41 ∨ b == 123 ∨ b == 125 ∨ b == 91 ∨ b == 93 {
+    true
+  } else if b == 44 ∨ b == 59 ∨ b == 43 ∨ b == 45 ∨ b == 42 ∨ b == 47 ∨ b == 37 {
+    true
+  } else {
+    if b == 60 ∨ b == 62 ∨ b == 33 ∨ b == 61 ∨ b == 58 ∨ b == 94 ∨ b == 46 ∨ b == 64 ∨ b == 126 then true else false
+  }
+}
+
+join_text_range(parts, lo, hi, sep) := {
+  if hi ≤ lo {
+    ""
+  } else if hi == lo + 1 {
+    vec_get(parts, lo)
+  } else {
+    mid := lo + (hi − lo) ÷ 2
+    left := join_text_range(parts, lo, mid, sep)
+    right := join_text_range(parts, mid, hi, sep)
+    if sep == "" then left + right else left + sep + right
+  }
+}
+
+lex_pair_start(b) @ U₀ := b == 61 ∨ b == 33 ∨ b == 60 ∨ b == 62 ∨ b == 38 ∨ b == 124 ∨ b == 45 ∨ b == 58 ∨ b == 47 ∨ b == 92
+
+lex_pair(pair) @ U₀ := pair == "==" ∨
+    pair == "!=" ∨
+    pair == "<=" ∨
+    pair == ">=" ∨
+    pair == "&&" ∨
+    pair == "||" ∨
+    pair == "=>" ∨
+    pair == "->" ∨
+    pair == ":=" ∨
+    pair == "<-" ∨
+    pair == "/\\" ∨
+    pair == "\\/" ∨
+    pair == "|>" ∨
+    pair == ">>"
+
+tokenize_n(src) := {
+  toks := vec_new()
+  i := 0
+  n := str_len(src)
+  line := 1
+  while i < n {
+    b := str_byte_at(src, i)
+    if b == 32 ∨ b == 9 ∨ b == 13 {
+      i = i + 1
+    } else if b == 10 {
+      line = line + 1
+      i = i + 1
+    } else if b == 35 ∨ (b == 47 ∧ i + 1 < n ∧ str_byte_at(src, i + 1) == 47) {
+      while i < n ∧ str_byte_at(src, i) ≠ 10 {
+        i = i + 1
+      }
+    } else if b == 60 ∧ i + 2 < n ∧ str_byte_at(src, i + 1) == 45 ∧ str_byte_at(src, i + 2) == 62 {
+      vec_push(toks, TkOp("<->", line))
+      i = i + 3
+    } else if i + 1 < n ∧ lex_pair_start(b) ∧ lex_pair(str_slice(src, i, i + 2)) {
+      vec_push(toks, TkOp(str_slice(src, i, i + 2), line))
+      i = i + 2
+    } else if b == 34 {
+      i = i + 1
+      start := i
+      chunks := nil
+      while i < n ∧ str_byte_at(src, i) ≠ 34 {
+        if str_byte_at(src, i) == 92 {
+          if is_nil(chunks) { chunks = vec_new() }
+          vec_push(chunks, str_slice(src, start, i))
+          i = i + 1
+          eb := str_byte_at(src, i)
+          if eb == 110 { vec_push(chunks, "\n") }
+          else if eb == 116 { vec_push(chunks, "\t") }
+          else if eb == 114 { vec_push(chunks, "\r") }
+          else { vec_push(chunks, str_from_byte(eb)) }
+          start = i + 1
+        }
+        i = i + 1
+      }
+      if i ≥ n {
+        eprint("Lex error: unterminated string at line " + int_to_str(line))
+        exit_code(1)
+      }
+      value := str_slice(src, start, i)
+      if ¬is_nil(chunks) {
+        vec_push(chunks, value)
+        value = join_text_range(chunks, 0, vec_len(chunks), "")
+      }
+      i = i + 1
+      vec_push(toks, TkStr(value, line))
+    } else if is_digit_b(b) {
+      j := i
+      is_flt := false
+      while j < n ∧ is_digit_b(str_byte_at(src, j)) {
+        j = j + 1
+      }
+      if j + 1 < n ∧ str_byte_at(src, j) == 46 ∧ is_digit_b(str_byte_at(src, j + 1)) {
+        is_flt = true
+        j = j + 1
+        while j < n ∧ is_digit_b(str_byte_at(src, j)) {
+          j = j + 1
+        }
+      }
+      num_s := str_slice(src, i, j)
+      if is_flt {
+        vec_push(toks, TkFloat(num_s, line))
+      } else {
+        vec_push(toks, TkInt(num_s, line))
+      }
+      i = j
+    } else if is_alpha_b(b) ∧ ¬is_utf8_chalk_op(src, i, n) {
+      j := i
+      w := ""
+      start := j
+      is_script_n := (b == 240)
+      while j < n {
+        cb := str_byte_at(src, j)
+        if cb == 226 ∧ j + 2 < n ∧ str_byte_at(src, j + 1) == 130 ∧ str_byte_at(src, j + 2) ≥ 128 ∧ str_byte_at(src, j + 2) ≤ 137 {
+          w = w + str_slice(src, start, j) + str_from_byte(48 + (str_byte_at(src, j + 2) − 128))
+          j = j + 3
+          start = j
+        } else if is_utf8_chalk_op(src, j, n) ∧ ¬(is_script_n ∧ cb == 226 ∧ j + 2 < n ∧ ((str_byte_at(src, j + 1) == 134 ∧ str_byte_at(src, j + 2) == 146) ∨ (str_byte_at(src, j + 1) == 138 ∧ (str_byte_at(src, j + 2) == 164 ∨ str_byte_at(src, j + 2) == 165)))) {
+          break
+        } else if is_alnum_b(cb) {
+          j = j + 1
+        } else {
+          break
+        }
+      }
+      if start == i { w = str_slice(src, i, j) }
+      else { w = w + str_slice(src, start, j) }
+      if j + 1 < n ∧ str_byte_at(src, j) == 204 ∧ str_byte_at(src, j + 1) == 132 {
+        vec_push(toks, TkIdent("conj", line))
+        vec_push(toks, TkOp("(", line))
+        vec_push(toks, TkIdent(w, line))
+        vec_push(toks, TkOp(")", line))
+        j = j + 2
+      } else if is_prog_kw(w) {
+        vec_push(toks, TkKw(w, line))
+      } else {
+        vec_push(toks, TkIdent(w, line))
+      }
+      i = j
+    } else if b == 194 ∧ i + 1 < n {
+      b2 := str_byte_at(src, i + 1)
+      if b2 == 183 {
+        vec_push(toks, TkOp("*", line))
+        i = i + 2
+      }
+      else if b2 == 178 {
+        vec_push(toks, TkOp("^", line))
+        vec_push(toks, TkInt("2", line))
+        i = i + 2
+      }
+      else if b2 == 179 {
+        vec_push(toks, TkOp("^", line))
+        vec_push(toks, TkInt("3", line))
+        i = i + 2
+      }
+      else if b2 == 177 {
+        vec_push(toks, TkIdent("pm", line))
+        i = i + 2
+      }
+      else if b2 == 172 {
+        vec_push(toks, TkOp("not", line))
+        i = i + 2
+      }
+      else {
+        eprint("Lex error: unexpected UTF-8 0xC2 byte " + int_to_str(b2) + " at line " + int_to_str(line))
+        exit_code(1)
+      }
+    } else if b == 195 ∧ i + 1 < n {
+      b2 := str_byte_at(src, i + 1)
+      if b2 == 151 {
+        vec_push(toks, TkOp("*", line))
+        i = i + 2
+      }
+      else if b2 == 183 {
+        vec_push(toks, TkOp("/", line))
+        i = i + 2
+      }
+      else {
+        eprint("Lex error: unexpected UTF-8 0xC3 byte " + int_to_str(b2) + " at line " + int_to_str(line))
+        exit_code(1)
+      }
+    } else if b == 226 ∧ i + 2 < n {
+      b2 := str_byte_at(src, i + 1)
+      b3 := str_byte_at(src, i + 2)
+      if b2 == 136 ∧ b3 == 146 {
+        vec_push(toks, TkOp("-", line))
+        i = i + 3
+      }
+      else if b2 == 136 ∧ b3 == 167 {
+        vec_push(toks, TkOp("/\\", line))
+        i = i + 3
+      }
+      else if b2 == 136 ∧ b3 == 168 {
+        vec_push(toks, TkOp("\\/", line))
+        i = i + 3
+      }
+      else if b2 == 134 ∧ b3 == 148 {
+        vec_push(toks, TkOp("<->", line))
+        i = i + 3
+      }
+      else if b2 == 137 ∧ b3 == 160 {
+        vec_push(toks, TkOp("!=", line))
+        i = i + 3
+      }
+      else if b2 == 137 ∧ b3 == 164 {
+        vec_push(toks, TkOp("<=", line))
+        i = i + 3
+      }
+      else if b2 == 137 ∧ b3 == 165 {
+        vec_push(toks, TkOp(">=", line))
+        i = i + 3
+      }
+      else if b2 == 134 ∧ b3 == 146 {
+        vec_push(toks, TkOp("->", line))
+        i = i + 3
+      }
+      else if b2 == 134 ∧ b3 == 166 {
+        vec_push(toks, TkOp("=>", line))
+        i = i + 3
+      }
+      else if b2 == 135 ∧ b3 == 146 {
+        vec_push(toks, TkOp("=>", line))
+        i = i + 3
+      }
+      else if b2 == 132 ∧ b3 == 141 {
+        if i + 5 < n ∧ str_byte_at(src, i + 3) == 226 ∧ str_byte_at(src, i + 4) == 130 ∧ str_byte_at(src, i + 5) == 128 {
+          vec_push(toks, TkIdent("PureHQ", line))
+          i = i + 6
+        } else {
+          vec_push(toks, TkIdent("HQ", line))
+          i = i + 3
+        }
+      }
+      else if b2 == 132 ∧ b3 == 157 {
+        vec_push(toks, TkIdent("R", line))
+        i = i + 3
+      }
+      else if b2 == 132 ∧ b3 == 130 {
+        vec_push(toks, TkIdent("C", line))
+        i = i + 3
+      }
+      else if b2 == 138 ∧ b3 == 165 {
+        vec_push(toks, TkIdent("Empty", line))
+        i = i + 3
+      }
+      else if b2 == 138 ∧ b3 == 164 {
+        vec_push(toks, TkIdent("Unit", line))
+        i = i + 3
+      }
+      else if b2 == 128 ∧ b3 == 150 {
+        vec_push(toks, TkOp("|||", line))
+        i = i + 3
+      }
+      else if b2 == 137 ∧ b3 == 136 {
+        vec_push(toks, TkOp("~=", line))
+        i = i + 3
+      }
+      else if b2 == 137 ∧ b3 == 137 {
+        vec_push(toks, TkOp("!~=", line))
+        i = i + 3
+      }
+      else if b2 == 134 ∧ b3 == 144 {
+        vec_push(toks, TkOp("<-", line))
+        i = i + 3
+      }
+      else if b2 == 150 ∧ b3 == 183 {
+        vec_push(toks, TkOp("|>", line))
+        i = i + 3
+      }
+      else {
+        eprint("Lex error: unexpected UTF-8 0xE2 bytes at line " + int_to_str(line))
+        exit_code(1)
+      }
+    } else if is_one_char_op(b) {
+      vec_push(toks, TkOp(str_from_byte(b), line))
+      i = i + 1
+    } else {
+      eprint("Lex error: unexpected byte " + int_to_str(b) + " at line " + int_to_str(line))
+      exit_code(1)
     }
   }
-  vec_push(toks, TkEof(line));
-  return toks;
+  vec_push(toks, TkEof(line))
+  toks
 }
 
-fn tok_kind(t) {
-  match (t) {
-    TkKw(_, _) => { return "KW"; }
-    TkIdent(_, _) => { return "IDENT"; }
-    TkInt(_, _) => { return "INT"; }
-    TkFloat(_, _) => { return "FLOAT"; }
-    TkStr(_, _) => { return "STR"; }
-    TkOp(_, _) => { return "OP"; }
-    TkEof(_) => { return "EOF"; }
-  }
-  return "EOF";
+
+tok_kind(t) @ U₀ := match t {
+  TkKw(_, _) ↦ "KW"
+  TkIdent(_, _) ↦ "IDENT"
+  TkInt(_, _) ↦ "INT"
+  TkFloat(_, _) ↦ "FLOAT"
+  TkStr(_, _) ↦ "STR"
+  TkOp(_, _) ↦ "OP"
+  TkEof(_) ↦ "EOF"
+  _ ↦ "EOF"
 }
 
-fn tok_val(t) {
-  match (t) {
-    TkKw(v, _) => { return v; }
-    TkIdent(v, _) => { return v; }
-    TkInt(v, _) => { return v; }
-    TkFloat(v, _) => { return v; }
-    TkStr(v, _) => { return v; }
-    TkOp(v, _) => { return v; }
-    TkEof(_) => { return ""; }
-  }
-  return "";
+tok_val(t) @ U₀ := match t {
+  TkKw(v, _) ↦ v
+  TkIdent(v, _) ↦ v
+  TkInt(v, _) ↦ v
+  TkFloat(v, _) ↦ v
+  TkStr(v, _) ↦ v
+  TkOp(v, _) ↦ v
+  TkEof(_) ↦ ""
+  _ ↦ ""
 }
 
-fn tok_line(t) {
-  match (t) {
-    TkKw(_, l) => { return l; }
-    TkIdent(_, l) => { return l; }
-    TkInt(_, l) => { return l; }
-    TkFloat(_, l) => { return l; }
-    TkStr(_, l) => { return l; }
-    TkOp(_, l) => { return l; }
-    TkEof(l) => { return l; }
-  }
-  return 0;
+tok_line(t) @ U₀ := match t {
+  TkKw(_, l) ↦ l
+  TkIdent(_, l) ↦ l
+  TkInt(_, l) ↦ l
+  TkFloat(_, l) ↦ l
+  TkStr(_, l) ↦ l
+  TkOp(_, l) ↦ l
+  TkEof(l) ↦ l
+  _ ↦ 0
 }

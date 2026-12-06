@@ -4,1909 +4,2162 @@
 # (`nc/src/05_driver.n`)
 # ============================================================================
 
-fn eval_mexpr_const_rat(e, user_defs) {
-  let env = map_new();
-  let q = eval_mexpr(e, env, user_defs);
-  let r = poly_const_rat_or_nil(hq_w(q));
-  if (is_nil(r)) {
-    eprint("Expected constant rational in sweep range");
-    exit_code(1);
+eval_mexpr_const_rat(e, user_defs) := {
+  env := map_new()
+  q := eval_mexpr(e, env, user_defs)
+  r := poly_const_rat_or_nil(hq_w(q))
+  if is_nil(r) {
+    eprint("Expected constant rational in sweep range")
+    exit_code(1)
   }
-  return r;
+  r
 }
 
-fn bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) {
-  match (e) {
-    MVar(name) => {
-      if (!map_has(env, name) && !map_has(user_defs, name)) {
-        let start_idx = vec_len(var_names);
-        vec_push(var_names, name + "_w");
-        vec_push(var_names, name + "_x");
-        vec_push(var_names, name + "_y");
-        vec_push(var_names, name + "_z");
-        map_set(env, name, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)));
-        vec_push(var_decls_json, "{\"name\":" + json_esc(name) + ",\"type\":\"HQ\",\"startIdx\":" + int_to_str(start_idx) + "}");
+bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) := {
+  match e {
+    MVar(name) ↦ {
+      if ¬map_has(env, name) ∧ ¬map_has(user_defs, name) {
+        start_idx := vec_len(var_names)
+        vec_push(var_names, name + "_w")
+        vec_push(var_names, name + "_x")
+        vec_push(var_names, name + "_y")
+        vec_push(var_names, name + "_z")
+        map_set(env, name, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)))
+        vec_push(var_decls_json, "{\"name\":" + json_esc(name) + ",\"type\":\"HQ\",\"startIdx\":" + int_to_str(start_idx) + "}")
       }
     }
-    MUn(_, sub) => { bind_free_hq_vars(sub, env, user_defs, var_names, var_decls_json); }
-    MPow(base, _) => { bind_free_hq_vars(base, env, user_defs, var_names, var_decls_json); }
-    MBin(_, lhs, rhs) => {
-      bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json);
-      bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json);
+    MUn(_, sub) ↦ bind_free_hq_vars(sub, env, user_defs, var_names, var_decls_json)
+    MPow(base, _) ↦ bind_free_hq_vars(base, env, user_defs, var_names, var_decls_json)
+    MBin(_, lhs, rhs) ↦ {
+      bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json)
+      bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json)
     }
-    MCall(_, args) => {
-      let i = 0;
-      while (i < vec_len(args)) {
-        bind_free_hq_vars(vec_get(args, i), env, user_defs, var_names, var_decls_json);
-        i = i + 1;
+    MCall(_, args) ↦ {
+      i := 0
+      while i < vec_len(args) {
+        bind_free_hq_vars(vec_get(args, i), env, user_defs, var_names, var_decls_json)
+        i = i + 1
       }
     }
-    _ => {}
+    _ ↦ {
+    }
   }
-  return nil;
+  nil
 }
 
-fn eval_mexpr(e, env, user_defs) {
-  match (e) {
-    MInt(v) => {
-      return hq_scalar(poly_const(rat_from_int_str(v)));
-    }
-    MBasisI => { return hq_i(); }
-    MBasisJ => { return hq_j(); }
-    MBasisK => { return hq_k(); }
-    MVar(name) => {
-      if (map_has(env, name)) {
-        return map_get(env, name);
+eval_mexpr(e, env, user_defs) := {
+  match e {
+    MInt(v) ↦ hq_scalar(poly_const(rat_from_int_str(v)))
+    MBasisI ↦ hq_i()
+    MBasisJ ↦ hq_j()
+    MBasisK ↦ hq_k()
+    MVar(name) ↦ {
+      if map_has(env, name) {
+        map_get(env, name)
+      } else if map_has(user_defs, name) {
+        def_entry := map_get(user_defs, name)
+        dparams := vec_get(def_entry, 0)
+        dbody := vec_get(def_entry, 1)
+        if vec_len(dparams) == 0 then eval_mexpr(dbody, map_new(), user_defs) else eval_mexpr_finish(name)
+      } else {
+        eval_mexpr_finish(name)
       }
-      if (map_has(user_defs, name)) {
-        let def_entry = map_get(user_defs, name);
-        let dparams = vec_get(def_entry, 0);
-        let dbody   = vec_get(def_entry, 1);
-        if (vec_len(dparams) == 0) {
-          return eval_mexpr(dbody, map_new(), user_defs);
+    }
+    MUn(op, sub) ↦ {
+      sq := eval_mexpr(sub, env, user_defs)
+      if op == "-" then hq_neg(sq) else sq
+    }
+    MPow(base, exp_int) ↦ hq_pow(eval_mexpr(base, env, user_defs), exp_int)
+    MBin(op, lhs, rhs) ↦ {
+      a := eval_mexpr(lhs, env, user_defs)
+      b := eval_mexpr(rhs, env, user_defs)
+      if op == "+" {
+        hq_add(a, b)
+      } else if op == "-" {
+        hq_sub(a, b)
+      } else if op == "*" {
+        hq_mul(a, b)
+      } else if op == "/" {
+        if ¬hq_is_scalar(b) {
+          eprint("Division by non-scalar quaternion in polynomial expression")
+          exit_code(1)
         }
+        cr := poly_const_rat_or_nil(hq_w(b))
+        if is_nil(cr) ∨ rat_is_zero(cr) {
+          eprint("Division requires non-zero constant scalar denominator in polynomial ring")
+          exit_code(1)
+        }
+        hq_scale_rat(rat_div(rat_one(), cr), a)
+      } else {
+        a
       }
-      eprint("Unknown variable or let-binding '" + name + "' in space");
-      exit_code(1);
     }
-    MUn(op, sub) => {
-      let sq = eval_mexpr(sub, env, user_defs);
-      if (op == "-") { return hq_neg(sq); }
-      return sq;
-    }
-    MPow(base, exp_int) => {
-      return hq_pow(eval_mexpr(base, env, user_defs), exp_int);
-    }
-    MBin(op, lhs, rhs) => {
-      let a = eval_mexpr(lhs, env, user_defs);
-      let b = eval_mexpr(rhs, env, user_defs);
-      if (op == "+") { return hq_add(a, b); }
-      if (op == "-") { return hq_sub(a, b); }
-      if (op == "*") { return hq_mul(a, b); }
-      if (op == "/") {
-        if (!hq_is_scalar(b)) {
-          eprint("Division by non-scalar quaternion in polynomial expression");
-          exit_code(1);
-        }
-        let cr = poly_const_rat_or_nil(hq_w(b));
-        if (is_nil(cr) || rat_is_zero(cr)) {
-          eprint("Division requires non-zero constant scalar denominator in polynomial ring");
-          exit_code(1);
-        }
-        return hq_scale_rat(rat_div(rat_one(), cr), a);
-      }
-      return a;
-    }
-    MCall(fname, args) => {
-      let ev = vec_new();
-      let i = 0;
-      while (i < vec_len(args)) {
-        vec_push(ev, eval_mexpr(vec_get(args, i), env, user_defs));
-        i = i + 1;
+    MCall(fname, args) ↦ {
+      ev := vec_new()
+      i := 0
+      while i < vec_len(args) {
+        vec_push(ev, eval_mexpr(vec_get(args, i), env, user_defs))
+        i = i + 1
       }
       # 1. User-defined `.n` library functions/categories (`def name(...) = ...`)!
-      if (map_has(user_defs, fname)) {
-        let def_entry = map_get(user_defs, fname);
-        let dparams = vec_get(def_entry, 0);
-        let dbody   = vec_get(def_entry, 1);
-        if (vec_len(dparams) != vec_len(ev)) {
-          eprint("Arity mismatch in call to user def '" + fname + "'");
-          exit_code(1);
+      if map_has(user_defs, fname) {
+        def_entry := map_get(user_defs, fname)
+        dparams := vec_get(def_entry, 0)
+        dbody := vec_get(def_entry, 1)
+        if vec_len(dparams) ≠ vec_len(ev) {
+          eprint("Arity mismatch in call to user def '" + fname + "'")
+          exit_code(1)
         }
-        let sub_env = map_new();
-        let pi = 0;
-        while (pi < vec_len(dparams)) {
-          map_set(sub_env, vec_get(dparams, pi), vec_get(ev, pi));
-          pi = pi + 1;
+        sub_env := map_new()
+        pi := 0
+        while pi < vec_len(dparams) {
+          map_set(sub_env, vec_get(dparams, pi), vec_get(ev, pi))
+          pi = pi + 1
         }
-        return eval_mexpr(dbody, sub_env, user_defs);
-      }
-      # 2. Pure 4D Hurwitz Quaternion (`HQ`) Kernel Primitives ONLY:
-      if (fname == "conj") { return hq_conj(vec_get(ev, 0)); }
-      if (fname == "re")   { return hq_re(vec_get(ev, 0)); }
-      if (fname == "im")   { return hq_im(vec_get(ev, 0)); }
-      if (fname == "qx")   { return hq_scalar(hq_x(vec_get(ev, 0))); }
-      if (fname == "qy")   { return hq_scalar(hq_y(vec_get(ev, 0))); }
-      if (fname == "qz")   { return hq_scalar(hq_z(vec_get(ev, 0))); }
-      if (fname == "norm_sq") { return hq_norm_sq(vec_get(ev, 0)); }
-      if (fname == "dot")     { return hq_dot(vec_get(ev, 0), vec_get(ev, 1)); }
-      if (fname == "cross")   { return hq_cross(vec_get(ev, 0), vec_get(ev, 1)); }
-      if (fname == "comm")    { return hq_comm(vec_get(ev, 0), vec_get(ev, 1)); }
-      if (fname == "plaquette") { return hq_plaquette(vec_get(ev, 0), vec_get(ev, 1)); }
-      if (fname == "compass")   { return hq_compass(vec_get(ev, 0), vec_get(ev, 1)); }
-      if (fname == "compass_eig") { return hq_compass_eig(vec_get(ev, 0)); }
-      if (fname == "quat") {
-        return hq_make(
+        eval_mexpr(dbody, sub_env, user_defs)
+      } else {
+        # 2. Pure 4D Hurwitz Quaternion (`HQ`) Kernel Primitives ONLY:
+        if fname == "conj" {
+          hq_conj(vec_get(ev, 0))
+        } else if fname == "re" {
+          hq_re(vec_get(ev, 0))
+        } else if fname == "im" {
+          hq_im(vec_get(ev, 0))
+        } else if fname == "qx" {
+          hq_scalar(hq_x(vec_get(ev, 0)))
+        } else if fname == "qy" {
+          hq_scalar(hq_y(vec_get(ev, 0)))
+        } else if fname == "qz" {
+          hq_scalar(hq_z(vec_get(ev, 0)))
+        } else if fname == "norm_sq" {
+          hq_norm_sq(vec_get(ev, 0))
+        } else if fname == "dot" {
+          hq_dot(vec_get(ev, 0), vec_get(ev, 1))
+        } else if fname == "cross" {
+          hq_cross(vec_get(ev, 0), vec_get(ev, 1))
+        } else if fname == "comm" {
+          hq_comm(vec_get(ev, 0), vec_get(ev, 1))
+        } else if fname == "plaquette" {
+          hq_plaquette(vec_get(ev, 0), vec_get(ev, 1))
+        } else if fname == "compass" {
+          hq_compass(vec_get(ev, 0), vec_get(ev, 1))
+        } else if fname == "compass_eig" {
+          hq_compass_eig(vec_get(ev, 0))
+        } else if fname == "quat" {
+          hq_make(
           hq_w(vec_get(ev, 0)),
           hq_w(vec_get(ev, 1)),
           hq_w(vec_get(ev, 2)),
           hq_w(vec_get(ev, 3))
-        );
+        )
+        } else {
+          eprint("Unknown math operator '" + fname + "'")
+          exit_code(1)
+          hq_zero()
+        }
       }
-      eprint("Unknown math operator '" + fname + "'");
-      exit_code(1);
     }
-  }
-  return hq_zero();
-}
-
-fn json_esc(s) {
-  let out = "\"";
-  let i = 0;
-  let n = str_len(s);
-  while (i < n) {
-    let b = str_byte_at(s, i);
-    if (b == 34) { out = out + "\\\""; }
-    else if (b == 92) { out = out + "\\\\"; }
-    else if (b == 10) { out = out + "\\n"; }
-    else if (b == 9) { out = out + "\\t"; }
-    else if (b == 13) { out = out + ""; }
-    else { out = out + str_from_byte(b); }
-    i = i + 1;
-  }
-  return out + "\"";
-}
-
-fn json_float_vec(v) {
-  let out = "[";
-  let i = 0;
-  while (i < vec_len(v)) {
-    if (i > 0) { out = out + ","; }
-    out = out + float_to_str(vec_get(v, i));
-    i = i + 1;
-  }
-  return out + "]";
-}
-
-fn json_str_vec(v) {
-  let out = "[";
-  let i = 0;
-  while (i < vec_len(v)) {
-    if (i > 0) { out = out + ","; }
-    out = out + json_esc(vec_get(v, i));
-    i = i + 1;
-  }
-  return out + "]";
-}
-
-fn push_eq_components(orig_eqs, diff_hq) {
-  let c = 0;
-  while (c < 4) {
-    let pc = vec_get(diff_hq, c);
-    if (!poly_is_zero(pc)) { vec_push(orig_eqs, pc); }
-    c = c + 1;
+    _ ↦ hq_zero()
   }
 }
 
-fn dir_of_path(p) {
-  let last_slash = -1;
-  let idx = 0;
-  while (idx < str_len(p)) {
-    if (str_byte_at(p, idx) == 47) { last_slash = idx; }
-    idx = idx + 1;
-  }
-  if (last_slash < 0) { return ""; }
-  return str_slice(p, 0, last_slash + 1);
+eval_mexpr_finish(name) := {
+  eprint("Unknown variable or let-binding '" + name + "' in space")
+  exit_code(1)
+  hq_zero()
 }
 
-fn str_ends_with(s, suf) {
-  let ns = str_len(s);
-  let nf = str_len(suf);
-  if (nf > ns) { return false; }
-  return str_slice(s, ns - nf, ns) == suf;
+json_esc(s) := {
+  out := "\""
+  i := 0
+  n := str_len(s)
+  while i < n {
+    b := str_byte_at(s, i)
+    if b == 34 {
+      out = out + "\\\""
+    } else if b == 92 {
+      out = out + "\\\\"
+    } else if b == 10 {
+      out = out + "\\n"
+    } else if b == 9 {
+      out = out + "\\t"
+    } else if b == 13 {
+      out = out + ""
+    } else {
+      out = out + str_from_byte(b)
+    }
+    i = i + 1
+  }
+  out + "\""
 }
 
-fn mexpr_is_bare_literal(e) {
-  match (e) {
-    MInt(_) => { return true; }
-    MUn(_, sub) => { return mexpr_is_bare_literal(sub); }
-    MBin(_, lhs, rhs) => { return mexpr_is_bare_literal(lhs) && mexpr_is_bare_literal(rhs); }
-    MPow(base, _) => { return mexpr_is_bare_literal(base); }
-    _ => { return false; }
+json_float_vec(v) := {
+  out := "["
+  i := 0
+  while i < vec_len(v) {
+    if i > 0 {
+      out = out + ","
+    }
+    out = out + float_to_str(vec_get(v, i))
+    i = i + 1
   }
-  return false;
+  out + "]"
+}
+
+json_str_vec(v) := {
+  out := "["
+  i := 0
+  while i < vec_len(v) {
+    if i > 0 {
+      out = out + ","
+    }
+    out = out + json_esc(vec_get(v, i))
+    i = i + 1
+  }
+  out + "]"
+}
+
+push_eq_components(orig_eqs, diff_hq) := {
+  c := 0
+  while c < 4 {
+    pc := vec_get(diff_hq, c)
+    if ¬poly_is_zero(pc) {
+      vec_push(orig_eqs, pc)
+    }
+    c = c + 1
+  }
+  nil
+}
+
+dir_of_path(p) := {
+  last_slash := −1
+  idx := 0
+  while idx < str_len(p) {
+    if str_byte_at(p, idx) == 47 {
+      last_slash = idx
+    }
+    idx = idx + 1
+  }
+  if last_slash < 0 then "" else str_slice(p, 0, last_slash + 1)
+}
+
+str_ends_with(s, suf) := {
+  ns := str_len(s)
+  nf := str_len(suf)
+  if nf > ns then false else str_slice(s, ns − nf, ns) == suf
+}
+
+mexpr_is_bare_literal(e) @ U₀ := match e {
+  MInt(_) ↦ true
+  MUn(_, sub) ↦ mexpr_is_bare_literal(sub)
+  MBin(_, lhs, rhs) ↦ mexpr_is_bare_literal(lhs) ∧ mexpr_is_bare_literal(rhs)
+  MPow(base, _) ↦ mexpr_is_bare_literal(base)
+  _ ↦ false
 }
 
 # Returns "" if OK, or a human-readable FTN-GUARD violation reason if an expression
 # calls a >8-arity non-HQ matrix macro (recursing into user_defs).
-fn mexpr_check_ftn_constructed(e, user_defs, depth) {
-  if (depth > 16) { return ""; }
-  match (e) {
-    MVar(name) => {
-      if (map_has(user_defs, name)) {
-        let def_entry = map_get(user_defs, name);
-        if (vec_len(vec_get(def_entry, 0)) == 0) {
-          return mexpr_check_ftn_constructed(vec_get(def_entry, 1), user_defs, depth + 1);
+mexpr_check_ftn_constructed(e, user_defs, depth) := {
+  if depth > 16 {
+    ""
+  } else {
+    match e {
+      MVar(name) ↦ {
+        if map_has(user_defs, name) {
+          def_entry := map_get(user_defs, name)
+          if (vec_get(def_entry, 0) ▷ vec_len) == 0 then mexpr_check_ftn_constructed(vec_get(def_entry, 1), user_defs, depth + 1) else ""
+        } else {
+          ""
         }
       }
-      return "";
-    }
-    MUn(_, sub) => { return mexpr_check_ftn_constructed(sub, user_defs, depth + 1); }
-    MBin(_, lhs, rhs) => {
-      let r1 = mexpr_check_ftn_constructed(lhs, user_defs, depth + 1);
-      if (r1 != "") { return r1; }
-      return mexpr_check_ftn_constructed(rhs, user_defs, depth + 1);
-    }
-    MPow(base, _) => { return mexpr_check_ftn_constructed(base, user_defs, depth + 1); }
-    MCall(fname, args) => {
-      if (map_has(user_defs, fname)) {
-        let def_entry = map_get(user_defs, fname);
-        let dparams = vec_get(def_entry, 0);
-        let dbody   = vec_get(def_entry, 1);
-        if (vec_len(dparams) > 8) {
-          return "high-arity non-HQ macro '" + fname + "' (" + int_to_str(vec_len(dparams)) + " args > 8) forbidden in post-FTN space";
+      MUn(_, sub) ↦ mexpr_check_ftn_constructed(sub, user_defs, depth + 1)
+      MBin(_, lhs, rhs) ↦ {
+        r1 := mexpr_check_ftn_constructed(lhs, user_defs, depth + 1)
+        if r1 ≠ "" then r1 else mexpr_check_ftn_constructed(rhs, user_defs, depth + 1)
+      }
+      MPow(base, _) ↦ mexpr_check_ftn_constructed(base, user_defs, depth + 1)
+      MCall(fname, args) ↦ {
+        if map_has(user_defs, fname) {
+          def_entry := map_get(user_defs, fname)
+          dparams := vec_get(def_entry, 0)
+          dbody := vec_get(def_entry, 1)
+          if vec_len(dparams) > 8 {
+            "high-arity non-HQ macro '" + fname + "' (" + (vec_len(dparams) ▷ int_to_str) + " args > 8) forbidden in post-FTN space"
+          } else {
+            rb := mexpr_check_ftn_constructed(dbody, user_defs, depth + 1)
+            if rb ≠ "" {
+              "inside def '" + fname + "': " + rb
+            } else {
+              i := 0
+              mexpr_check_ftn_constructed_scan(user_defs, depth, args, i)
+            }
+          }
+        } else {
+          i := 0
+          mexpr_check_ftn_constructed_scan(user_defs, depth, args, i)
         }
-        let rb = mexpr_check_ftn_constructed(dbody, user_defs, depth + 1);
-        if (rb != "") { return "inside def '" + fname + "': " + rb; }
       }
-      let i = 0;
-      while (i < vec_len(args)) {
-        let ra = mexpr_check_ftn_constructed(vec_get(args, i), user_defs, depth + 1);
-        if (ra != "") { return ra; }
-        i = i + 1;
-      }
-      return "";
+      _ ↦ ""
     }
-    _ => { return ""; }
   }
-  return "";
 }
 
-fn cad_key_mod(key) {
-  let i = 0;
-  let n = str_len(key);
-  while (i < n) {
-    if (str_byte_at(key, i) == 46) { return str_slice(key, 0, i); }
-    i = i + 1;
-  }
-  return key;
-}
-
-fn tterm_uses_grounded_cad(t, ftn_grounded) {
-  match (t) {
-    TCadProp(key) => { return map_has(ftn_grounded, cad_key_mod(key)); }
-    TCadWit(key) => { return map_has(ftn_grounded, cad_key_mod(key)); }
-    TPi(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TLam(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TLamC(_, b) => { return tterm_uses_grounded_cad(b, ftn_grounded); }
-    TApp(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TSig(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TDpair(a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
-    TDpairC(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TFst(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TSnd(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TSum(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TInl(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TInr(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TInlC(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TInrC(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TSumInd(a, b, c, d) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded); }
-    TEq(a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
-    TRefl(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TReflC1(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TEqInd(a, b, c, d, e, f) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded) || tterm_uses_grounded_cad(e, ftn_grounded) || tterm_uses_grounded_cad(f, ftn_grounded); }
-    TEmptyElim(a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TEmptyElimC(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TUnitInd(a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
-    TBoolInd(a, b, c, d) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded); }
-    TSucc(a) => { return tterm_uses_grounded_cad(a, ftn_grounded); }
-    TNatInd(a, b, c, d) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded) || tterm_uses_grounded_cad(d, ftn_grounded); }
-    TLet(_, a, b) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded); }
-    TLetAnn(_, a, b, c) => { return tterm_uses_grounded_cad(a, ftn_grounded) || tterm_uses_grounded_cad(b, ftn_grounded) || tterm_uses_grounded_cad(c, ftn_grounded); }
-    _ => { return false; }
-  }
-  return false;
-}
-
-fn ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) {
-  if (!ftn_locked) { return true; }
-  let err = mexpr_check_ftn_constructed(e1, user_defs, 0);
-  if (err == "" && !is_nil(e2)) { err = mexpr_check_ftn_constructed(e2, user_defs, 0); }
-  if (err != "") {
-    if (!quiet) { print("  [FAIL   | FTN-GUARD] " + label + " : " + err); }
-    return false;
-  }
-  return true;
-}
-
-fn preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) {
-  if (spec_path == "nc/ftn/FTN.n" || str_ends_with(spec_path, "/FTN.n") || spec_path == "FTN.n") {
-    return nil;
-  }
-  let ftn_path = "nc/ftn/FTN.n";
-  if (is_nil(read_file(ftn_path))) { ftn_path = "ftn/FTN.n"; }
-  if (is_nil(read_file(ftn_path))) {
-    eprint("FATAL: FTN kernel root 'nc/ftn/FTN.n' not found (nc requires FTN to run first)");
-    exit_code(1);
-  }
-  load_spec_file(ftn_path, "", loaded_paths, out_spaces, user_defs, data_reg);
-  let std_path = "nc/lib/stdlib.n";
-  if (is_nil(read_file(std_path))) { std_path = "lib/stdlib.n"; }
-  if (!is_nil(read_file(std_path))) {
-    load_spec_file(std_path, "", loaded_paths, out_spaces, user_defs, data_reg);
-  }
-  return nil;
-}
-
-fn load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) {
-  let resolved = spec_path;
-  let src = read_file(resolved);
-  if (is_nil(src) && base_dir != "") {
-    resolved = base_dir + spec_path;
-    src = read_file(resolved);
-  }
-  if (is_nil(src)) {
-    eprint("Cannot read spec/library file: " + spec_path);
-    exit_code(1);
-  }
-  if (map_has(loaded_paths, resolved)) { return nil; }
-  map_set(loaded_paths, resolved, true);
-  let cur_dir = dir_of_path(resolved);
-  rt_begin_temp_allocations();
-  let items = rt_persist(parse_program_all(tokenize_n(src)));
-  rt_end_temp_allocations();
-  let idx = 0;
-  while (idx < vec_len(items)) {
-    match (vec_get(items, idx)) {
-      TopUse(upath) => {
-        load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs, data_reg);
-      }
-      TopDef(dname, dparams, dbody) => {
-        map_set(user_defs, dname, [dparams, dbody]);
-      }
-      TopData(dname, val_e, err_e, prov, rep) => {
-        map_set(data_reg, dname, ["MEAS", val_e, err_e, prov, rep]);
-      }
-      TopBound(bname, lim_e, prov, rep) => {
-        map_set(data_reg, bname, ["BOUND", lim_e, prov, rep]);
-      }
-      TopSpace(sp_name, stage_num, sp_items) => {
-        vec_push(out_spaces, TopSpace(sp_name, stage_num, sp_items));
-      }
-      TopTheory(th_name, stage_num, th_items) => {
-        vec_push(out_spaces, TopTheory(th_name, stage_num, th_items));
-      }
-      _ => {}
+mexpr_check_ftn_constructed_scan(user_defs, depth, args, i) := {
+  if i < vec_len(args) {
+    ra := mexpr_check_ftn_constructed(vec_get(args, i), user_defs, depth + 1)
+    if ra ≠ "" {
+      ra
+    } else {
+      i = i + 1
+      mexpr_check_ftn_constructed_scan(user_defs, depth, args, i)
     }
-    idx = idx + 1;
+  } else {
+    ""
   }
-  return nil;
 }
 
-fn eval_all_spaces(top_items, user_defs, data_reg, json_mode) {
-  let mode = 0;
-  if (json_mode) { mode = 1; }
-  return eval_all_spaces_mode(top_items, user_defs, data_reg, mode);
+cad_key_mod(key) := {
+  i := 0
+  n := str_len(key)
+  cad_key_mod_scan(key, i, n)
 }
 
-fn check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) {
-  let re = t_elab(ctx, vec_new(), defs, cad_reg, stage, ty, nil, cnt);
-  if (!vec_get(re, 0)) { return re; }
-  let ty_e = vec_get(re, 1);
-  let rt = t_infer_univ(ctx, defs, cad_reg, stage, ty_e, cnt);
-  if (!vec_get(rt, 0)) { return rt; }
-  return t_ok(ty_e);
+cad_key_mod_scan(key, i, n) := {
+  if i < n {
+    if str_byte_at(key, i) == 46 {
+      str_slice(key, 0, i)
+    } else {
+      i = i + 1
+      cad_key_mod_scan(key, i, n)
+    }
+  } else {
+    key
+  }
+}
+
+tterm_uses_grounded_cad(t, ftn_grounded) := match t {
+  TCadProp(key) ↦ map_has(ftn_grounded, cad_key_mod(key))
+  TCadWit(key) ↦ map_has(ftn_grounded, cad_key_mod(key))
+  TPi(_, a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TLam(_, a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TLamC(_, b) ↦ tterm_uses_grounded_cad(b, ftn_grounded)
+  TApp(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TSig(_, a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TDpair(a, b, c) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded)
+  TDpairC(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TFst(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TSnd(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TSum(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TInl(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TInr(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TInlC(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TInrC(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TSumInd(a, b, c, d) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded) ∨ tterm_uses_grounded_cad(d, ftn_grounded)
+  TEq(a, b, c) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded)
+  TRefl(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TReflC1(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TEqInd(a, b, c, d, e, f) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded) ∨ tterm_uses_grounded_cad(d, ftn_grounded) ∨ tterm_uses_grounded_cad(e, ftn_grounded) ∨ tterm_uses_grounded_cad(f, ftn_grounded)
+  TEmptyElim(a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TEmptyElimC(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TUnitInd(a, b, c) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded)
+  TBoolInd(a, b, c, d) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded) ∨ tterm_uses_grounded_cad(d, ftn_grounded)
+  TSucc(a) ↦ tterm_uses_grounded_cad(a, ftn_grounded)
+  TNatInd(a, b, c, d) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded) ∨ tterm_uses_grounded_cad(d, ftn_grounded)
+  TLet(_, a, b) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded)
+  TLetAnn(_, a, b, c) ↦ tterm_uses_grounded_cad(a, ftn_grounded) ∨ tterm_uses_grounded_cad(b, ftn_grounded) ∨ tterm_uses_grounded_cad(c, ftn_grounded)
+  _ ↦ false
+}
+
+ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) := {
+  if ¬ftn_locked {
+    true
+  } else {
+    err := mexpr_check_ftn_constructed(e1, user_defs, 0)
+    if err == "" ∧ ¬is_nil(e2) {
+      err = mexpr_check_ftn_constructed(e2, user_defs, 0)
+    }
+    if err ≠ "" {
+      if ¬quiet {
+        print("  [FAIL   | FTN-GUARD] " + label + " : " + err)
+      }
+      false
+    } else {
+      true
+    }
+  }
+}
+
+preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg) := {
+  if spec_path == "nc/ftn/FTN.n" ∨ str_ends_with(spec_path, "/FTN.n") ∨ spec_path == "FTN.n" {
+    nil
+  } else {
+    ftn_path := "nc/ftn/FTN.n"
+    if is_nil(read_file(ftn_path)) {
+      ftn_path = "ftn/FTN.n"
+    }
+    if is_nil(read_file(ftn_path)) {
+      eprint("FATAL: FTN kernel root 'nc/ftn/FTN.n' not found (nc requires FTN to run first)")
+      exit_code(1)
+    }
+    load_spec_file(ftn_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    std_path := "nc/lib/stdlib.n"
+    if is_nil(read_file(std_path)) {
+      std_path = "lib/stdlib.n"
+    }
+    if ¬is_nil(read_file(std_path)) {
+      load_spec_file(std_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    }
+    nil
+  }
+}
+
+load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_reg) := {
+  resolved := spec_path
+  src := read_file(resolved)
+  if is_nil(src) ∧ base_dir ≠ "" {
+    resolved = base_dir + spec_path
+    src = read_file(resolved)
+  }
+  if is_nil(src) {
+    eprint("Cannot read spec/library file: " + spec_path)
+    exit_code(1)
+  }
+  if map_has(loaded_paths, resolved) {
+    nil
+  } else {
+    map_set(loaded_paths, resolved, true)
+    cur_dir := dir_of_path(resolved)
+    rt_begin_temp_allocations()
+    items := rt_persist(parse_program_all(tokenize_n(src)))
+    rt_end_temp_allocations()
+    idx := 0
+    while idx < vec_len(items) {
+      match vec_get(items, idx) {
+        TopUse(upath) ↦ load_spec_file(upath, cur_dir, loaded_paths, out_spaces, user_defs, data_reg)
+        TopDef(dname, dparams, dbody) ↦ map_set(user_defs, dname, [dparams, dbody])
+        TopData(dname, val_e, err_e, prov, rep) ↦ map_set(data_reg, dname, ["MEAS", val_e, err_e, prov, rep])
+        TopBound(bname, lim_e, prov, rep) ↦ map_set(data_reg, bname, ["BOUND", lim_e, prov, rep])
+        TopSpace(sp_name, stage_num, sp_items) ↦ vec_push(out_spaces, TopSpace(sp_name, stage_num, sp_items))
+        TopTheory(th_name, stage_num, th_items) ↦ vec_push(out_spaces, TopTheory(th_name, stage_num, th_items))
+        _ ↦ {
+        }
+      }
+      idx = idx + 1
+    }
+    nil
+  }
+}
+
+eval_all_spaces(top_items, user_defs, data_reg, json_mode) := {
+  mode := 0
+  if json_mode {
+    mode = 1
+  }
+  eval_all_spaces_mode(top_items, user_defs, data_reg, mode)
+}
+
+check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) := {
+  re := t_elab(ctx, vec_new(), defs, cad_reg, stage, ty, nil, cnt)
+  if ¬vec_get(re, 0) {
+    re
+  } else {
+    ty_e := vec_get(re, 1)
+    rt := t_infer_univ(ctx, defs, cad_reg, stage, ty_e, cnt)
+    if ¬vec_get(rt, 0) then rt else t_ok(ty_e)
+  }
 }
 
 # mode: 0 = CLI check, 1 = cad-json, 2 = silent check, 3 = Lean export guard
 # Modes 2 and 3 return structured records.
-fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
-  let quiet = (mode != 0);
-  let proved_registry = map_new(); # "Space.claim" or "Theory.thm" -> stage_int
-  let mltt_ctx = vec_new();
-  let published_defs = map_new();
-  let mltt_cnt = [0];
-  let space_jsons = vec_new();
-  let proved_records = vec_new();   # [mod_name, decl_name, stage_num, mod_kind, cert_kind]
-  let proved_map = map_new();       # "Mod.decl" -> [stage_num, mod_kind, cert_kind]
-  let module_summaries = vec_new(); # [mod_name, mod_kind, stage_num, mod_proved, mod_probes]
-  let space_count = 0;
-  let theory_count = 0;
-  let max_stage = 0;
-  let total_proved = 0;
-  let total_probes = 0;
-  let unexpected_fails = 0;
-  let ftn_locked = false;
-  let ftn_root_stage = 4;
-  let ftn_grounded = map_new();
-
-  let ti = 0;
-  while (ti < vec_len(top_items)) {
-    match (vec_get(top_items, ti)) {
-      TopSpace(sp_name, stage_num, items) => {
-        rt_begin_temp_allocations();
-        space_count = space_count + 1;
-        if (stage_num > max_stage) { max_stage = stage_num; }
-        let mod_proved = 0;
-        let mod_probes = 0;
-        let sp_reflected_ftn = false;
-        let sp_guard_ok = true;
-        if (!quiet) {
-          print("================================================================================");
-          print("SPACE " + sp_name + "  [Stage " + int_to_str(stage_num) + "]");
-          print("================================================================================");
+eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
+  quiet := (mode ≠ 0)
+  proved_registry := map_new()
+  # "Space.claim" or "Theory.thm" -> stage_int
+  mltt_ctx := vec_new()
+  published_defs := map_new()
+  mltt_cnt := [0]
+  space_jsons := vec_new()
+  proved_records := vec_new()
+  # [mod_name, decl_name, stage_num, mod_kind, cert_kind]
+  proved_map := map_new()
+  # "Mod.decl" -> [stage_num, mod_kind, cert_kind]
+  module_summaries := vec_new()
+  # [mod_name, mod_kind, stage_num, mod_proved, mod_probes]
+  space_count := 0
+  theory_count := 0
+  max_stage := 0
+  total_proved := 0
+  total_probes := 0
+  unexpected_fails := 0
+  ftn_locked := false
+  ftn_root_stage := 4
+  ftn_grounded := map_new()
+  ti := 0
+  while ti < vec_len(top_items) {
+    match vec_get(top_items, ti) {
+      TopSpace(sp_name, stage_num, items) ↦ {
+        rt_begin_temp_allocations()
+        space_count = space_count + 1
+        if stage_num > max_stage {
+          max_stage = stage_num
         }
-        if (ftn_locked && stage_num <= ftn_root_stage) {
-          sp_guard_ok = false;
-          unexpected_fails = unexpected_fails + 1;
-          if (!quiet) {
-            print("  [FAIL   | FTN-GUARD] " + sp_name + " : post-FTN space cannot backtrack to stage " + int_to_str(stage_num) + " (must strictly exceed FTN Stage 4)");
+        mod_proved := 0
+        mod_probes := 0
+        sp_reflected_ftn := false
+        sp_guard_ok := true
+        if ¬quiet {
+          print("================================================================================")
+          print("SPACE " + sp_name + "  [Stage " + int_to_str(stage_num) + "]")
+          print("================================================================================")
+        }
+        if ftn_locked ∧ stage_num ≤ ftn_root_stage {
+          sp_guard_ok = false
+          unexpected_fails = unexpected_fails + 1
+          if ¬quiet {
+            print("  [FAIL   | FTN-GUARD] " + sp_name + " : post-FTN space cannot backtrack to stage " + int_to_str(stage_num) + " (must strictly exceed FTN Stage 4)")
           }
         }
-        let var_names = vec_new();
-        let var_decls_json = vec_new();
-        let env = map_new();
-        let orig_eqs = vec_new();
-        let eq_labels = vec_new();
-        let raw_ges = vec_new();
-        let raw_ge_names = vec_new();
-        let claim_jsons = vec_new();
-        let sweep_jsons = vec_new();
-
-        let ii = 0;
-        while (ii < vec_len(items)) {
-          match (vec_get(items, ii)) {
-            SpVar(vname, vtype, on_eqs) => {
-              let start_idx = vec_len(var_names);
-              if (ftn_locked && (vtype == "R" || vtype == "R_nonneg" || vtype == "C")) {
-                sp_guard_ok = false;
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | FTN-GUARD] " + sp_name + "." + vname + " : non-4D variable '" + vtype + "' leaves FTN 4D HQ closure (declare HQ / PureHQ; extract scalars via re(q) or norm_sq(q))");
+        var_names := vec_new()
+        var_decls_json := vec_new()
+        env := map_new()
+        orig_eqs := vec_new()
+        eq_labels := vec_new()
+        raw_ges := vec_new()
+        raw_ge_names := vec_new()
+        claim_jsons := vec_new()
+        sweep_jsons := vec_new()
+        ii := 0
+        while ii < vec_len(items) {
+          match vec_get(items, ii) {
+            SpVar(vname, vtype, on_eqs) ↦ {
+              start_idx := vec_len(var_names)
+              if ftn_locked ∧ (vtype == "R" ∨ vtype == "R_nonneg" ∨ vtype == "C") {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | FTN-GUARD] " + sp_name + "." + vname + " : non-4D variable '" + vtype + "' leaves FTN 4D HQ closure (declare HQ / PureHQ; extract scalars via re(q) or norm_sq(q))")
                 }
               }
-              if (vtype == "R" || vtype == "R_nonneg") {
-                vec_push(var_names, vname);
-                let pv = poly_var(start_idx);
-                map_set(env, vname, hq_scalar(pv));
-                if (vtype == "R_nonneg") {
-                  vec_push(raw_ges, pv);
-                  vec_push(raw_ge_names, vname + " >= 0");
+              if vtype == "R" ∨ vtype == "R_nonneg" {
+                vec_push(var_names, vname)
+                pv := poly_var(start_idx)
+                map_set(env, vname, hq_scalar(pv))
+                if vtype == "R_nonneg" {
+                  vec_push(raw_ges, pv)
+                  vec_push(raw_ge_names, vname + " >= 0")
                 }
-              } else if (vtype == "C") {
-                vec_push(var_names, vname + "_r");
-                vec_push(var_names, vname + "_i");
-                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_zero(), poly_zero()));
-              } else if (vtype == "PureHQ") {
-                vec_push(var_names, vname + "_x");
-                vec_push(var_names, vname + "_y");
-                vec_push(var_names, vname + "_z");
-                map_set(env, vname, hq_make(poly_zero(), poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2)));
-              } else if (vtype == "HQ") {
-                vec_push(var_names, vname + "_w");
-                vec_push(var_names, vname + "_x");
-                vec_push(var_names, vname + "_y");
-                vec_push(var_names, vname + "_z");
-                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)));
+              } else if vtype == "C" {
+                vec_push(var_names, vname + "_r")
+                vec_push(var_names, vname + "_i")
+                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_zero(), poly_zero()))
+              } else if vtype == "PureHQ" {
+                vec_push(var_names, vname + "_x")
+                vec_push(var_names, vname + "_y")
+                vec_push(var_names, vname + "_z")
+                map_set(env, vname, hq_make(poly_zero(), poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2)))
+              } else if vtype == "HQ" {
+                vec_push(var_names, vname + "_w")
+                vec_push(var_names, vname + "_x")
+                vec_push(var_names, vname + "_y")
+                vec_push(var_names, vname + "_z")
+                map_set(env, vname, hq_make(poly_var(start_idx), poly_var(start_idx + 1), poly_var(start_idx + 2), poly_var(start_idx + 3)))
               } else {
-                eprint("Unknown variable manifold type '" + vtype + "' (kernel supports 4D HQ subspaces R, R_nonneg, C, PureHQ, HQ)");
-                exit_code(1);
+                eprint("Unknown variable manifold type '" + vtype + "' (kernel supports 4D HQ subspaces R, R_nonneg, C, PureHQ, HQ)")
+                exit_code(1)
               }
-              let oi = 0;
-              while (oi < vec_len(on_eqs)) {
-                let pr = vec_get(on_eqs, oi);
-                if (!ftn_guard_check_exprs(ftn_locked, vname, vec_get(pr, 0), vec_get(pr, 1), user_defs, quiet)) {
-                  sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
+              oi := 0
+              while oi < vec_len(on_eqs) {
+                pr := vec_get(on_eqs, oi)
+                if ¬ftn_guard_check_exprs(ftn_locked, vname, vec_get(pr, 0), vec_get(pr, 1), user_defs, quiet) {
+                  sp_guard_ok = false
+                  unexpected_fails = unexpected_fails + 1
                 }
-                let diff = hq_sub(eval_mexpr(vec_get(pr, 0), env, user_defs), eval_mexpr(vec_get(pr, 1), env, user_defs));
-                push_eq_components(orig_eqs, diff);
-                vec_push(eq_labels, vname + " on-manifold");
-                oi = oi + 1;
+                diff := hq_sub(eval_mexpr(vec_get(pr, 0), env, user_defs), eval_mexpr(vec_get(pr, 1), env, user_defs))
+                push_eq_components(orig_eqs, diff)
+                vec_push(eq_labels, vname + " on-manifold")
+                oi = oi + 1
               }
-              vec_push(var_decls_json, "{\"name\":" + json_esc(vname) + ",\"type\":" + json_esc(vtype) + ",\"startIdx\":" + int_to_str(start_idx) + "}");
+              vec_push(var_decls_json, "{\"name\":" + json_esc(vname) + ",\"type\":" + json_esc(vtype) + ",\"startIdx\":" + int_to_str(start_idx) + "}")
             }
-            SpWhereEq(lhs, rhs) => {
-              if (!ftn_guard_check_exprs(ftn_locked, "where-eq", lhs, rhs, user_defs, quiet)) {
-                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
+            SpWhereEq(lhs, rhs) ↦ {
+              if ¬ftn_guard_check_exprs(ftn_locked, "where-eq", lhs, rhs, user_defs, quiet) {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
               }
-              let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
-              push_eq_components(orig_eqs, diff);
-              vec_push(eq_labels, "where-eq");
+              diff := hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs))
+              push_eq_components(orig_eqs, diff)
+              vec_push(eq_labels, "where-eq")
             }
-            SpWhereGe(lhs, rhs) => {
-              if (!ftn_guard_check_exprs(ftn_locked, "where-ge", lhs, rhs, user_defs, quiet)) {
-                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
+            SpWhereGe(lhs, rhs) ↦ {
+              if ¬ftn_guard_check_exprs(ftn_locked, "where-ge", lhs, rhs, user_defs, quiet) {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
               }
-              let diff = hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs));
-              let p = hq_w(diff);
-              vec_push(raw_ges, p);
-              vec_push(raw_ge_names, poly_to_str(p, var_names) + " >= 0");
+              diff := hq_sub(eval_mexpr(lhs, env, user_defs), eval_mexpr(rhs, env, user_defs))
+              p := hq_w(diff)
+              vec_push(raw_ges, p)
+              vec_push(raw_ge_names, poly_to_str(p, var_names) + " >= 0")
             }
-            SpLet(lname, expr) => {
-              if (!ftn_guard_check_exprs(ftn_locked, "let " + lname, expr, nil, user_defs, quiet)) {
-                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
+            SpLet(lname, expr) ↦ {
+              if ¬ftn_guard_check_exprs(ftn_locked, "let " + lname, expr, nil, user_defs, quiet) {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
               }
-              map_set(env, lname, eval_mexpr(expr, env, user_defs));
+              map_set(env, lname, eval_mexpr(expr, env, user_defs))
             }
-            SpClaimEq(cname, lhs, rhs, exp_fail) => {
-              if (ftn_locked) {
-                bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json);
-                bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json);
+            SpClaimEq(cname, lhs, rhs, exp_fail) ↦ {
+              if ftn_locked {
+                bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json)
+                bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json)
               }
-              if (!ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet)) {
-                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
+              if ¬ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet) {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
               }
-              let lhq = eval_mexpr(lhs, env, user_defs);
-              let rhq = eval_mexpr(rhs, env, user_defs);
-              let diff = hq_sub(lhq, rhq);
-              let gb = build_groebner_basis(orig_eqs);
-              let m_eqs = vec_len(orig_eqs);
-              if (hq_is_zero(diff)) {
-                let ok_k = kernel_verify_eq(lhq, rhq, orig_eqs, CertRefl);
-                if (!ok_k) { eprint("FATAL: Kernel rejected CertRefl!"); exit_code(1); }
-                let full_key = sp_name + "." + cname;
-                persist_map_set(proved_registry, full_key, stage_num);
-                total_proved = total_proved + 1;
-                mod_proved = mod_proved + 1;
-                persist_vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertRefl"]);
-                persist_map_set(proved_map, full_key, [stage_num, "space", "CertRefl"]);
-                let nterms = poly_num_terms(hq_w(lhq)) + poly_num_terms(hq_x(lhq)) + poly_num_terms(hq_y(lhq)) + poly_num_terms(hq_z(lhq));
-                let deg = poly_max_deg(hq_w(lhq));
-                if (poly_max_deg(hq_x(lhq)) > deg) { deg = poly_max_deg(hq_x(lhq)); }
-                let msg = "Normalized to 0 in PolyHQ (" + int_to_str(vec_len(var_names)) + " continuous coords, deg " + int_to_str(deg) + ", " + int_to_str(nterms) + " terms)";
-                if (!quiet) {
-                  print("  [PROVED | CertRefl ] " + cname + " : " + msg);
+              lhq := eval_mexpr(lhs, env, user_defs)
+              rhq := eval_mexpr(rhs, env, user_defs)
+              diff := hq_sub(lhq, rhq)
+              gb := build_groebner_basis(orig_eqs)
+              m_eqs := vec_len(orig_eqs)
+              if hq_is_zero(diff) {
+                ok_k := kernel_verify_eq(lhq, rhq, orig_eqs, CertRefl)
+                if ¬ok_k {
+                  eprint("FATAL: Kernel rejected CertRefl!")
+                  exit_code(1)
                 }
-                vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"PROVED\",\"cert\":\"CertRefl\",\"detail\":" + json_esc(msg) + "}");
-                if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                full_key := sp_name + "." + cname
+                persist_map_set(proved_registry, full_key, stage_num)
+                total_proved = total_proved + 1
+                mod_proved = mod_proved + 1
+                persist_vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertRefl"])
+                persist_map_set(proved_map, full_key, [stage_num, "space", "CertRefl"])
+                nterms := poly_num_terms(hq_w(lhq)) + poly_num_terms(hq_x(lhq)) + poly_num_terms(hq_y(lhq)) + poly_num_terms(hq_z(lhq))
+                deg := poly_max_deg(hq_w(lhq))
+                if poly_max_deg(hq_x(lhq)) > deg {
+                  deg = poly_max_deg(hq_x(lhq))
+                }
+                msg := "Normalized to 0 in PolyHQ (" + (vec_len(var_names) ▷ int_to_str) + " continuous coords, deg " + int_to_str(deg) + ", " + int_to_str(nterms) + " terms)"
+                if ¬quiet {
+                  print("  [PROVED | CertRefl ] " + cname + " : " + msg)
+                }
+                vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"PROVED\",\"cert\":\"CertRefl\",\"detail\":" + json_esc(msg) + "}")
+                if exp_fail {
+                  unexpected_fails = unexpected_fails + 1
+                }
               } else {
-                let red = ideal_reduce_hq(diff, gb, m_eqs);
-                let rem_hq = vec_get(red, 0);
-                let cofs_4 = vec_get(red, 1);
-                if (hq_is_zero(rem_hq)) {
-                  let cert = CertIdeal(cofs_4);
-                  let ok_k = kernel_verify_eq(lhq, rhq, orig_eqs, cert);
-                  if (!ok_k) { eprint("FATAL: Kernel rejected CertIdeal on " + cname); exit_code(1); }
-                  let full_key = sp_name + "." + cname;
-                  persist_map_set(proved_registry, full_key, stage_num);
-                  total_proved = total_proved + 1;
-                  mod_proved = mod_proved + 1;
-                  persist_vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertIdeal"]);
-                  persist_map_set(proved_map, full_key, [stage_num, "space", "CertIdeal"]);
-                  let msg = "Zero modulo Groebner manifold ideal (" + int_to_str(m_eqs) + " surface eqs, " + int_to_str(vec_len(var_names)) + " coords; cofactor identity kernel-verified)";
-                  if (!quiet) {
-                    print("  [PROVED | CertIdeal] " + cname + " : " + msg);
+                red := ideal_reduce_hq(diff, gb, m_eqs)
+                rem_hq := vec_get(red, 0)
+                cofs_4 := vec_get(red, 1)
+                if hq_is_zero(rem_hq) {
+                  cert := CertIdeal(cofs_4)
+                  ok_k := kernel_verify_eq(lhq, rhq, orig_eqs, cert)
+                  if ¬ok_k {
+                    eprint("FATAL: Kernel rejected CertIdeal on " + cname)
+                    exit_code(1)
                   }
-                  vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"PROVED\",\"cert\":\"CertIdeal\",\"detail\":" + json_esc(msg) + "}");
-                  if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                  full_key := sp_name + "." + cname
+                  persist_map_set(proved_registry, full_key, stage_num)
+                  total_proved = total_proved + 1
+                  mod_proved = mod_proved + 1
+                  persist_vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertIdeal"])
+                  persist_map_set(proved_map, full_key, [stage_num, "space", "CertIdeal"])
+                  msg := "Zero modulo Groebner manifold ideal (" + int_to_str(m_eqs) + " surface eqs, " + (vec_len(var_names) ▷ int_to_str) + " coords; cofactor identity kernel-verified)"
+                  if ¬quiet {
+                    print("  [PROVED | CertIdeal] " + cname + " : " + msg)
+                  }
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"PROVED\",\"cert\":\"CertIdeal\",\"detail\":" + json_esc(msg) + "}")
+                  if exp_fail {
+                    unexpected_fails = unexpected_fails + 1
+                  }
                 } else {
-                  let tear = cad_analyze_tear(rem_hq, orig_eqs, raw_ges, vec_len(var_names), var_names);
-                  match (tear) {
-                    OutTear(thq, re_z, max_s, max_v, hint, max_coords) => {
-                      let t_str = hq_to_str(thq, var_names);
-                      if (exp_fail) {
-                        total_probes = total_probes + 1;
-                        mod_probes = mod_probes + 1;
-                        if (!quiet) {
-                          print("  [CAD TEAR DETECTED ] " + cname + " :");
-                          print("      Tear Tensor  = " + t_str);
-                          print("      Max |Tear|   = " + float_to_str(max_v) + " at " + max_s);
-                          print("      CAD Diagnosis: " + hint);
+                  tear := cad_analyze_tear(rem_hq, orig_eqs, raw_ges, vec_len(var_names), var_names)
+                  match tear {
+                    OutTear(thq, re_z, max_s, max_v, hint, max_coords) ↦ {
+                      t_str := hq_to_str(thq, var_names)
+                      if exp_fail {
+                        total_probes = total_probes + 1
+                        mod_probes = mod_probes + 1
+                        if ¬quiet {
+                          print("  [CAD TEAR DETECTED ] " + cname + " :")
+                          print("      Tear Tensor  = " + t_str)
+                          print("      Max |Tear|   = " + float_to_str(max_v) + " at " + max_s)
+                          print("      CAD Diagnosis: " + hint)
                         }
                       } else {
-                        unexpected_fails = unexpected_fails + 1;
-                        if (!quiet) {
-                          print("  [FAIL   | TEAR     ] " + cname + " : Tear = " + t_str + " | " + hint);
+                        unexpected_fails = unexpected_fails + 1
+                        if ¬quiet {
+                          print("  [FAIL   | TEAR     ] " + cname + " : Tear = " + t_str + " | " + hint)
                         }
                       }
-                      let rz_s = "false"; if (re_z) { rz_s = "true"; }
-                      vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"TEAR\",\"expected\":" + (if_str(exp_fail, "true", "false")) + ",\"tear\":" + json_esc(t_str) + ",\"reZero\":" + rz_s + ",\"maxMag\":" + float_to_str(max_v) + ",\"maxPt\":" + json_esc(max_s) + ",\"coords\":" + json_float_vec(max_coords) + ",\"hint\":" + json_esc(hint) + "}");
+                      rz_s := "false"
+                      if re_z {
+                        rz_s = "true"
+                      }
+                      vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"eq\",\"status\":\"TEAR\",\"expected\":" + (if_str(exp_fail, "true", "false")) + ",\"tear\":" + json_esc(t_str) + ",\"reZero\":" + rz_s + ",\"maxMag\":" + float_to_str(max_v) + ",\"maxPt\":" + json_esc(max_s) + ",\"coords\":" + json_float_vec(max_coords) + ",\"hint\":" + json_esc(hint) + "}")
                     }
-                    _ => {}
+                    _ ↦ {
+                    }
                   }
                 }
               }
             }
-            SpClaimGe(cname, lhs, rhs, exp_fail) => {
-              if (ftn_locked) {
-                bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json);
-                bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json);
+            SpClaimGe(cname, lhs, rhs, exp_fail) ↦ {
+              if ftn_locked {
+                bind_free_hq_vars(lhs, env, user_defs, var_names, var_decls_json)
+                bind_free_hq_vars(rhs, env, user_defs, var_names, var_decls_json)
               }
-              if (!ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet)) {
-                sp_guard_ok = false; unexpected_fails = unexpected_fails + 1;
+              if ¬ftn_guard_check_exprs(ftn_locked, cname, lhs, rhs, user_defs, quiet) {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
               }
-              let lhq = eval_mexpr(lhs, env, user_defs);
-              let rhq = eval_mexpr(rhs, env, user_defs);
-              let goal_poly = poly_sub(hq_w(lhq), hq_w(rhq));
-              let gb = build_groebner_basis(orig_eqs);
+              lhq := eval_mexpr(lhs, env, user_defs)
+              rhq := eval_mexpr(rhs, env, user_defs)
+              goal_poly := poly_sub(hq_w(lhq), hq_w(rhq))
+              gb := build_groebner_basis(orig_eqs)
               # Build cone pool `all_ges` = `raw_ges` + pairwise products `h_a * h_b >= 0`:
-              let all_ges = vec_clone(raw_ges);
-              let all_ge_names = vec_clone(raw_ge_names);
-              let nr = vec_len(raw_ges);
-              let a = 0;
-              while (a < nr && vec_len(all_ges) < 24) {
-                let b = a;
-                while (b < nr && vec_len(all_ges) < 24) {
-                  vec_push(all_ges, poly_mul(vec_get(raw_ges, a), vec_get(raw_ges, b)));
-                  vec_push(all_ge_names, "(" + vec_get(raw_ge_names, a) + ")*(" + vec_get(raw_ge_names, b) + ")");
-                  b = b + 1;
+              all_ges := vec_clone(raw_ges)
+              all_ge_names := vec_clone(raw_ge_names)
+              nr := vec_len(raw_ges)
+              a := 0
+              while a < nr ∧ vec_len(all_ges) < 24 {
+                b := a
+                while b < nr ∧ vec_len(all_ges) < 24 {
+                  vec_push(all_ges, poly_mul(vec_get(raw_ges, a), vec_get(raw_ges, b)))
+                  vec_push(all_ge_names, "(" + vec_get(raw_ge_names, a) + ")*(" + vec_get(raw_ge_names, b) + ")")
+                  b = b + 1
                 }
-                a = a + 1;
+                a = a + 1
               }
-              let cert = prove_ge_sos(goal_poly, orig_eqs, gb, all_ges);
-              if (!is_nil(cert)) {
-                let ok_k = kernel_verify_ge(lhq, rhq, orig_eqs, all_ges, cert);
-                if (!ok_k) { eprint("FATAL: Kernel rejected CertSOS on " + cname); exit_code(1); }
-                let full_key = sp_name + "." + cname;
-                persist_map_set(proved_registry, full_key, stage_num);
-                total_proved = total_proved + 1;
-                mod_proved = mod_proved + 1;
-                persist_vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertSOS"]);
-                persist_map_set(proved_map, full_key, [stage_num, "space", "CertSOS"]);
-                let sos_s = format_sos_cert(cert, var_names, all_ge_names);
-                if (!quiet) {
-                  print("  [PROVED | CertSOS  ] " + cname + " : SOS = " + sos_s);
+              cert := prove_ge_sos(goal_poly, orig_eqs, gb, all_ges)
+              if ¬is_nil(cert) {
+                ok_k := kernel_verify_ge(lhq, rhq, orig_eqs, all_ges, cert)
+                if ¬ok_k {
+                  eprint("FATAL: Kernel rejected CertSOS on " + cname)
+                  exit_code(1)
                 }
-                vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"ge\",\"status\":\"PROVED\",\"cert\":\"CertSOS\",\"detail\":" + json_esc(sos_s) + "}");
-                if (exp_fail) { unexpected_fails = unexpected_fails + 1; }
+                full_key := sp_name + "." + cname
+                persist_map_set(proved_registry, full_key, stage_num)
+                total_proved = total_proved + 1
+                mod_proved = mod_proved + 1
+                persist_vec_push(proved_records, [sp_name, cname, stage_num, "space", "CertSOS"])
+                persist_map_set(proved_map, full_key, [stage_num, "space", "CertSOS"])
+                sos_s := format_sos_cert(cert, var_names, all_ge_names)
+                if ¬quiet {
+                  print("  [PROVED | CertSOS  ] " + cname + " : SOS = " + sos_s)
+                }
+                vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"ge\",\"status\":\"PROVED\",\"cert\":\"CertSOS\",\"detail\":" + json_esc(sos_s) + "}")
+                if exp_fail {
+                  unexpected_fails = unexpected_fails + 1
+                }
               } else {
-                let sad = cad_find_min_on_manifold(goal_poly, orig_eqs, raw_ges, vec_len(var_names), var_names);
-                match (sad) {
-                  OutSaddle(pt_s, ex_s, m_flt, coords) => {
-                    if (exp_fail) {
-                      total_probes = total_probes + 1;
-                      mod_probes = mod_probes + 1;
-                      if (!quiet) {
-                        print("  [CAD SADDLE FOUND  ] " + cname + " :");
-                        print("      Min Value    = " + ex_s + " < 0");
-                        print("      Saddle Point = " + pt_s);
+                sad := cad_find_min_on_manifold(goal_poly, orig_eqs, raw_ges, vec_len(var_names), var_names)
+                match sad {
+                  OutSaddle(pt_s, ex_s, m_flt, coords) ↦ {
+                    if exp_fail {
+                      total_probes = total_probes + 1
+                      mod_probes = mod_probes + 1
+                      if ¬quiet {
+                        print("  [CAD SADDLE FOUND  ] " + cname + " :")
+                        print("      Min Value    = " + ex_s + " < 0")
+                        print("      Saddle Point = " + pt_s)
                       }
                     } else {
-                      unexpected_fails = unexpected_fails + 1;
-                      if (!quiet) {
-                        print("  [FAIL   | SADDLE   ] " + cname + " : min = " + ex_s + " at " + pt_s);
+                      unexpected_fails = unexpected_fails + 1
+                      if ¬quiet {
+                        print("  [FAIL   | SADDLE   ] " + cname + " : min = " + ex_s + " at " + pt_s)
                       }
                     }
-                    vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"ge\",\"status\":\"SADDLE\",\"expected\":" + if_str(exp_fail, "true", "false") + ",\"minVal\":" + float_to_str(m_flt) + ",\"exactWitness\":" + json_esc(ex_s) + ",\"saddlePt\":" + json_esc(pt_s) + ",\"coords\":" + json_float_vec(coords) + "}");
+                    vec_push(claim_jsons, "{\"name\":" + json_esc(cname) + ",\"kind\":\"ge\",\"status\":\"SADDLE\",\"expected\":" + if_str(exp_fail, "true", "false") + ",\"minVal\":" + float_to_str(m_flt) + ",\"exactWitness\":" + json_esc(ex_s) + ",\"saddlePt\":" + json_esc(pt_s) + ",\"coords\":" + json_float_vec(coords) + "}")
                   }
-                  _ => {}
+                  _ ↦ {
+                  }
                 }
               }
             }
-            SpAudit(aname, pred_e, target_name, exp_v) => {
-              let phq = eval_mexpr(pred_e, env, user_defs);
-              let pr = poly_const_rat_or_nil(hq_w(phq));
-              let a_err = "";
-              if (ftn_locked) { a_err = mexpr_check_ftn_constructed(pred_e, user_defs, 0); }
-              if (ftn_locked && mexpr_is_bare_literal(pred_e)) {
-                sp_guard_ok = false;
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | FTN-GUARD] " + aname + " : bare numeric literal audit rejected (prediction must derive from FTN algebra)");
+            SpAudit(aname, pred_e, target_name, exp_v) ↦ {
+              phq := eval_mexpr(pred_e, env, user_defs)
+              pr := poly_const_rat_or_nil(hq_w(phq))
+              a_err := ""
+              if ftn_locked {
+                a_err = mexpr_check_ftn_constructed(pred_e, user_defs, 0)
+              }
+              if ftn_locked ∧ mexpr_is_bare_literal(pred_e) {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | FTN-GUARD] " + aname + " : bare numeric literal audit rejected (prediction must derive from FTN algebra)")
                 }
-              } else if (a_err != "") {
-                sp_guard_ok = false;
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | FTN-GUARD] " + aname + " : " + a_err);
+              } else if a_err ≠ "" {
+                sp_guard_ok = false
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | FTN-GUARD] " + aname + " : " + a_err)
                 }
-              } else if (!hq_is_scalar(phq) || is_nil(pr)) {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | AUDIT    ] " + aname + " : prediction must evaluate to a constant rational");
+              } else if ¬hq_is_scalar(phq) ∨ is_nil(pr) {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | AUDIT    ] " + aname + " : prediction must evaluate to a constant rational")
                 }
-              } else if (!map_has(data_reg, target_name)) {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | AUDIT    ] " + aname + " : unknown data/bound '" + target_name + "'");
+              } else if ¬map_has(data_reg, target_name) {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | AUDIT    ] " + aname + " : unknown data/bound '" + target_name + "'")
                 }
               } else {
-                let rec = map_get(data_reg, target_name);
-                let kind = vec_get(rec, 0);
-                let verdict = "FAIL";
-                let detail = "";
-                if (kind == "MEAS") {
-                  let vr = eval_mexpr_const_rat(vec_get(rec, 1), user_defs);
-                  let er = eval_mexpr_const_rat(vec_get(rec, 2), user_defs);
-                  let prov = vec_get(rec, 3);
-                  let rep = vec_get(rec, 4);
-                  if (rat_is_zero(er)) {
-                    let diff = rat_abs(rat_sub(pr, vr));
-                    if (rat_is_zero(diff)) { verdict = "PASS"; }
-                    else { verdict = "FAIL"; }
-                    detail = "pred=" + rat_to_str(pr) + " vs " + target_name + "=" + rat_to_str(vr) + " pm 0 [" + prov + ", " + rep + "]";
-                  } else if (!rat_is_pos(er)) {
-                    unexpected_fails = unexpected_fails + 1;
-                    detail = "negative uncertainty on " + target_name;
+                rec := map_get(data_reg, target_name)
+                kind := vec_get(rec, 0)
+                verdict := "FAIL"
+                detail := ""
+                if kind == "MEAS" {
+                  vr := eval_mexpr_const_rat(vec_get(rec, 1), user_defs)
+                  er := eval_mexpr_const_rat(vec_get(rec, 2), user_defs)
+                  prov := vec_get(rec, 3)
+                  rep := vec_get(rec, 4)
+                  if rat_is_zero(er) {
+                    diff := rat_abs(rat_sub(pr, vr))
+                    if rat_is_zero(diff) {
+                      verdict = "PASS"
+                    } else {
+                      verdict = "FAIL"
+                    }
+                    detail = "pred=" + rat_to_str(pr) + " vs " + target_name + "=" + rat_to_str(vr) + " pm 0 [" + prov + ", " + rep + "]"
+                  } else if ¬rat_is_pos(er) {
+                    unexpected_fails = unexpected_fails + 1
+                    detail = "negative uncertainty on " + target_name
                   } else {
-                    let diff = rat_abs(rat_sub(pr, vr));
-                    let sig = rat_div(diff, er);
-                    let w2 = rat_cmp(diff, rat_mul(rat_int(2), er)) <= 0;
-                    let w3 = rat_cmp(diff, rat_mul(rat_int(3), er)) <= 0;
-                    if (w2) { verdict = "PASS"; }
-                    else if (w3) { verdict = "TENSION"; }
-                    else { verdict = "FAIL"; }
-                    detail = "pred=" + float_to_str(rat_to_float(pr)) + " vs " + target_name + "=" + float_to_str(rat_to_float(vr)) + " pm " + float_to_str(rat_to_float(er)) + " (" + float_to_str(rat_to_float(sig)) + " sigma) [" + prov + ", " + rep + "]";
+                    diff := rat_abs(rat_sub(pr, vr))
+                    sig := rat_div(diff, er)
+                    w2 := rat_cmp(diff, rat_mul(rat_int(2), er)) ≤ 0
+                    w3 := rat_cmp(diff, rat_mul(rat_int(3), er)) ≤ 0
+                    if w2 {
+                      verdict = "PASS"
+                    } else if w3 {
+                      verdict = "TENSION"
+                    } else {
+                      verdict = "FAIL"
+                    }
+                    detail = "pred=" + float_to_str(rat_to_float(pr)) + " vs " + target_name + "=" + float_to_str(rat_to_float(vr)) + " pm " + float_to_str(rat_to_float(er)) + " (" + float_to_str(rat_to_float(sig)) + " sigma) [" + prov + ", " + rep + "]"
                   }
                 } else {
-                  let lr = eval_mexpr_const_rat(vec_get(rec, 1), user_defs);
-                  let prov = vec_get(rec, 2);
-                  let rep = vec_get(rec, 3);
-                  let ok_lo = rat_is_nonneg(pr);
-                  let ok_hi = rat_cmp(pr, lr) <= 0;
-                  if (ok_lo && ok_hi) { verdict = "PASS"; }
-                  else { verdict = "FAIL"; }
-                  detail = "pred=" + float_to_str(rat_to_float(pr)) + " vs bound " + target_name + "<=" + float_to_str(rat_to_float(lr)) + " [" + prov + ", " + rep + "]";
+                  lr := eval_mexpr_const_rat(vec_get(rec, 1), user_defs)
+                  prov := vec_get(rec, 2)
+                  rep := vec_get(rec, 3)
+                  ok_lo := rat_is_nonneg(pr)
+                  ok_hi := rat_cmp(pr, lr) ≤ 0
+                  if ok_lo ∧ ok_hi {
+                    verdict = "PASS"
+                  } else {
+                    verdict = "FAIL"
+                  }
+                  detail = "pred=" + float_to_str(rat_to_float(pr)) + " vs bound " + target_name + "<=" + float_to_str(rat_to_float(lr)) + " [" + prov + ", " + rep + "]"
                 }
-                if (verdict == exp_v) {
-                  if (verdict == "PASS") {
-                    let full_key = sp_name + "." + aname;
-                    persist_map_set(proved_registry, full_key, stage_num);
-                    total_proved = total_proved + 1;
-                    mod_proved = mod_proved + 1;
-                    persist_vec_push(proved_records, [sp_name, aname, stage_num, "space", "AuditPASS"]);
-                    persist_map_set(proved_map, full_key, [stage_num, "space", "AuditPASS"]);
-                    if (!quiet) { print("  [PROVED | AuditPASS] " + aname + " : " + detail); }
+                if verdict == exp_v {
+                  if verdict == "PASS" {
+                    full_key := sp_name + "." + aname
+                    persist_map_set(proved_registry, full_key, stage_num)
+                    total_proved = total_proved + 1
+                    mod_proved = mod_proved + 1
+                    persist_vec_push(proved_records, [sp_name, aname, stage_num, "space", "AuditPASS"])
+                    persist_map_set(proved_map, full_key, [stage_num, "space", "AuditPASS"])
+                    if ¬quiet {
+                      print("  [PROVED | AuditPASS] " + aname + " : " + detail)
+                    }
                   } else {
-                    total_probes = total_probes + 1;
-                    mod_probes = mod_probes + 1;
-                    if (!quiet) { print("  [AUDIT  | " + verdict + " (exp)] " + aname + " : " + detail); }
+                    total_probes = total_probes + 1
+                    mod_probes = mod_probes + 1
+                    if ¬quiet {
+                      print("  [AUDIT  | " + verdict + " (exp)] " + aname + " : " + detail)
+                    }
                   }
-                  vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}");
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}")
                 } else {
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | AUDIT    ] " + aname + " : got " + verdict + ", expected " + exp_v + " | " + detail); }
-                  vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":\"MISMATCH\",\"got\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}");
+                  unexpected_fails = unexpected_fails + 1
+                  if ¬quiet {
+                    print("  [FAIL   | AUDIT    ] " + aname + " : got " + verdict + ", expected " + exp_v + " | " + detail)
+                  }
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(aname) + ",\"kind\":\"audit\",\"status\":\"MISMATCH\",\"got\":" + json_esc(verdict) + ",\"expected\":" + json_esc(exp_v) + ",\"detail\":" + json_esc(detail) + "}")
                 }
               }
             }
-            SpSweep(sname, param, lo_e, hi_e, nsteps, lhs, rhs) => {
-              let lo_r = eval_mexpr_const_rat(lo_e, user_defs);
-              let hi_r = eval_mexpr_const_rat(hi_e, user_defs);
-              let p_idx = -1;
-              let vi = 0;
-              while (vi < vec_len(var_names)) {
-                if (vec_get(var_names, vi) == param) { p_idx = vi; break; }
-                vi = vi + 1;
+            SpSweep(sname, param, lo_e, hi_e, nsteps, lhs, rhs) ↦ {
+              lo_r := eval_mexpr_const_rat(lo_e, user_defs)
+              hi_r := eval_mexpr_const_rat(hi_e, user_defs)
+              p_idx := −1
+              vi := 0
+              while vi < vec_len(var_names) {
+                if vec_get(var_names, vi) == param {
+                  p_idx = vi
+                  break
+                }
+                vi = vi + 1
               }
-              if (p_idx < 0) {
-                eprint("Sweep parameter '" + param + "' must be a declared R variable in space");
-                exit_code(1);
+              if p_idx < 0 {
+                eprint("Sweep parameter '" + param + "' must be a declared R variable in space")
+                exit_code(1)
               }
               # Build reduced variable list without `param`:
-              let sub_names = vec_new();
-              vi = 0;
-              while (vi < vec_len(var_names)) {
-                if (vi == p_idx) { vec_push(sub_names, param); }
-                else { vec_push(sub_names, vec_get(var_names, vi)); }
-                vi = vi + 1;
+              sub_names := vec_new()
+              vi = 0
+              while vi < vec_len(var_names) {
+                if vi == p_idx then vec_push(sub_names, param) else vec_push(sub_names, vec_get(var_names, vi))
+                vi = vi + 1
               }
-              let goal_full = poly_sub(hq_w(eval_mexpr(lhs, env, user_defs)), hq_w(eval_mexpr(rhs, env, user_defs)));
-              let lo_f = rat_to_float(lo_r);
-              let hi_f = rat_to_float(hi_r);
-              let pts_json = vec_new();
-              let prev_p = lo_f;
-              let prev_v = 0.0;
-              let crit_str = "none";
-              let crit_val = 0.0;
-              let has_crit = false;
-              let s = 0;
-              while (s <= nsteps) {
-                let pval = lo_f + (hi_f - lo_f) * fl_from_int(s) / fl_from_int(nsteps);
-                let eqs_p = vec_clone(orig_eqs);
-                vec_push(eqs_p, poly_sub(poly_var(p_idx), poly_const(snap_float_to_rat(pval))));
-                let sad = cad_find_min_on_manifold(goal_full, eqs_p, raw_ges, vec_len(var_names), sub_names);
-                let mv = 0.0;
-                match (sad) { OutSaddle(_, _, m_flt, _) => { mv = m_flt; } _ => {} }
-                vec_push(pts_json, "[" + float_to_str(pval) + "," + float_to_str(mv) + "]");
-                if (s > 0 && ((prev_v < -0.0001 && mv >= -0.0001) || (prev_v >= -0.0001 && mv < -0.0001))) {
+              goal_full := poly_sub(hq_w(eval_mexpr(lhs, env, user_defs)), hq_w(eval_mexpr(rhs, env, user_defs)))
+              lo_f := rat_to_float(lo_r)
+              hi_f := rat_to_float(hi_r)
+              pts_json := vec_new()
+              prev_p := lo_f
+              prev_v := 0.0
+              crit_str := "none"
+              crit_val := 0.0
+              has_crit := false
+              s := 0
+              while s ≤ nsteps {
+                pval := lo_f + (hi_f − lo_f) · fl_from_int(s) ÷ fl_from_int(nsteps)
+                eqs_p := vec_clone(orig_eqs)
+                vec_push(eqs_p, poly_sub(poly_var(p_idx), poly_const(snap_float_to_rat(pval))))
+                sad := cad_find_min_on_manifold(goal_full, eqs_p, raw_ges, vec_len(var_names), sub_names)
+                mv := 0.0
+                match sad {
+                  OutSaddle(_, _, m_flt, _) ↦ {
+                    mv = m_flt
+                  }
+                  _ ↦ {
+                  }
+                }
+                vec_push(pts_json, "[" + float_to_str(pval) + "," + float_to_str(mv) + "]")
+                if s > 0 ∧ ((prev_v < −0.0001 ∧ mv ≥ −0.0001) ∨ (prev_v ≥ −0.0001 ∧ mv < −0.0001)) {
                   # Bisect critical phase boundary!
-                  let a_b = prev_p; let b_b = pval;
-                  let va = prev_v;
-                  let bi = 0;
-                  while (bi < 18) {
-                    bi = bi + 1;
-                    let mid = 0.5 * (a_b + b_b);
-                    let eq_m = vec_clone(orig_eqs);
-                    let r_mid = rat_frac(str_to_int(float_to_str(mid * 10000.0)), 10000);
-                    vec_push(eq_m, poly_sub(poly_var(p_idx), poly_const(r_mid)));
-                    let sm = cad_find_min_on_manifold(goal_full, eq_m, raw_ges, vec_len(var_names), sub_names);
-                    let vm = 0.0;
-                    match (sm) { OutSaddle(_, _, m_flt, _) => { vm = m_flt; } _ => {} }
-                    if ((va < 0.0 && vm < 0.0) || (va >= 0.0 && vm >= 0.0)) {
-                      a_b = mid; va = vm;
+                  a_b := prev_p
+                  b_b := pval
+                  va := prev_v
+                  bi := 0
+                  while bi < 18 {
+                    bi = bi + 1
+                    mid := 0.5 · (a_b + b_b)
+                    eq_m := vec_clone(orig_eqs)
+                    r_mid := rat_frac((float_to_str(mid · 10000.0) ▷ str_to_int), 10000)
+                    vec_push(eq_m, poly_sub(poly_var(p_idx), poly_const(r_mid)))
+                    sm := cad_find_min_on_manifold(goal_full, eq_m, raw_ges, vec_len(var_names), sub_names)
+                    vm := 0.0
+                    match sm {
+                      OutSaddle(_, _, m_flt, _) ↦ {
+                        vm = m_flt
+                      }
+                      _ ↦ {
+                      }
+                    }
+                    if (va < 0.0 ∧ vm < 0.0) ∨ (va ≥ 0.0 ∧ vm ≥ 0.0) {
+                      a_b = mid
+                      va = vm
                     } else {
-                      b_b = mid;
+                      b_b = mid
                     }
                   }
-                  crit_val = 0.5 * (a_b + b_b);
-                  crit_str = rat_to_str(snap_float_to_rat(crit_val));
-                  has_crit = true;
+                  crit_val = 0.5 · (a_b + b_b)
+                  crit_str = rat_to_str(snap_float_to_rat(crit_val))
+                  has_crit = true
                 }
-                prev_p = pval;
-                prev_v = mv;
-                s = s + 1;
+                prev_p = pval
+                prev_v = mv
+                s = s + 1
               }
-              total_probes = total_probes + 1;
-              mod_probes = mod_probes + 1;
-              if (!quiet) {
-                print("  [CAD PHASE SWEEP   ] " + sname + " (" + param + " in [" + rat_to_str(lo_r) + ", " + rat_to_str(hi_r) + "]) -> critical threshold " + param + "* = " + crit_str);
+              total_probes = total_probes + 1
+              mod_probes = mod_probes + 1
+              if ¬quiet {
+                print("  [CAD PHASE SWEEP   ] " + sname + " (" + param + " in [" + rat_to_str(lo_r) + ", " + rat_to_str(hi_r) + "]) -> critical threshold " + param + "* = " + crit_str)
               }
-              let pts_joined = "[";
-              let pj = 0;
-              while (pj < vec_len(pts_json)) {
-                if (pj > 0) { pts_joined = pts_joined + ","; }
-                pts_joined = pts_joined + vec_get(pts_json, pj);
-                pj = pj + 1;
+              pts_joined := "["
+              pj := 0
+              while pj < vec_len(pts_json) {
+                if pj > 0 {
+                  pts_joined = pts_joined + ","
+                }
+                pts_joined = pts_joined + vec_get(pts_json, pj)
+                pj = pj + 1
               }
-              pts_joined = pts_joined + "]";
-              vec_push(sweep_jsons, "{\"name\":" + json_esc(sname) + ",\"param\":" + json_esc(param) + ",\"criticalRat\":" + json_esc(crit_str) + ",\"hasCritical\":" + if_str(has_crit, "true", "false") + ",\"curve\":" + pts_joined + "}");
+              pts_joined = pts_joined + "]"
+              vec_push(sweep_jsons, "{\"name\":" + json_esc(sname) + ",\"param\":" + json_esc(param) + ",\"criticalRat\":" + json_esc(crit_str) + ",\"hasCritical\":" + if_str(has_crit, "true", "false") + ",\"curve\":" + pts_joined + "}")
             }
-            SpReflect(rname, src_sp, src_cl, exp_fail) => {
-              let key = src_sp + "." + src_cl;
-              if (!map_has(proved_registry, key)) {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key);
+            SpReflect(rname, src_sp, src_cl, exp_fail) ↦ {
+              key := src_sp + "." + src_cl
+              if ¬map_has(proved_registry, key) {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key)
                 }
-              } else if (map_has(proved_map, key) && vec_get(map_get(proved_map, key), 1) != "space") {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) {
-                  print("  [FAIL   | FTN-GUARD] " + rname + " : space reflect target '" + key + "' must be a space claim (reflect theories inside theory blocks)");
+              } else if map_has(proved_map, key) ∧ vec_get(map_get(proved_map, key), 1) ≠ "space" {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | FTN-GUARD] " + rname + " : space reflect target '" + key + "' must be a space claim (reflect theories inside theory blocks)")
                 }
               } else {
-                let src_st = map_get(proved_registry, key);
-                if (src_st >= stage_num) {
-                  let msg = "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)";
-                  if (exp_fail) {
-                    total_probes = total_probes + 1;
-                    mod_probes = mod_probes + 1;
-                    if (!quiet) {
-                      print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg);
+                src_st := map_get(proved_registry, key)
+                if src_st ≥ stage_num {
+                  msg := "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)"
+                  if exp_fail {
+                    total_probes = total_probes + 1
+                    mod_probes = mod_probes + 1
+                    if ¬quiet {
+                      print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg)
                     }
                   } else {
-                    unexpected_fails = unexpected_fails + 1;
-                    if (!quiet) {
-                      print("  [FAIL   | LOB      ] " + rname + " : " + msg);
+                    unexpected_fails = unexpected_fails + 1
+                    if ¬quiet {
+                      print("  [FAIL   | LOB      ] " + rname + " : " + msg)
                     }
                   }
-                  vec_push(claim_jsons, "{\"name\":" + json_esc(rname) + ",\"kind\":\"reflect\",\"status\":\"LOB_BLOCKED\",\"expected\":" + if_str(exp_fail, "true", "false") + ",\"srcStage\":" + int_to_str(src_st) + ",\"dstStage\":" + int_to_str(stage_num) + ",\"detail\":" + json_esc(msg) + "}");
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(rname) + ",\"kind\":\"reflect\",\"status\":\"LOB_BLOCKED\",\"expected\":" + if_str(exp_fail, "true", "false") + ",\"srcStage\":" + int_to_str(src_st) + ",\"dstStage\":" + int_to_str(stage_num) + ",\"detail\":" + json_esc(msg) + "}")
                 } else {
-                  let new_key = sp_name + "." + rname;
-                  persist_map_set(proved_registry, new_key, stage_num);
-                  total_proved = total_proved + 1;
-                  mod_proved = mod_proved + 1;
-                  persist_vec_push(proved_records, [sp_name, rname, stage_num, "space", "CertReflected"]);
-                  persist_map_set(proved_map, new_key, [stage_num, "space", "CertReflected"]);
-                  let msg = "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)";
-                  if (!quiet) {
-                    print("  [PROVED | Reflect  ] " + rname + " : " + msg);
+                  new_key := sp_name + "." + rname
+                  persist_map_set(proved_registry, new_key, stage_num)
+                  total_proved = total_proved + 1
+                  mod_proved = mod_proved + 1
+                  persist_vec_push(proved_records, [sp_name, rname, stage_num, "space", "CertReflected"])
+                  persist_map_set(proved_map, new_key, [stage_num, "space", "CertReflected"])
+                  msg := "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)"
+                  if ¬quiet {
+                    print("  [PROVED | Reflect  ] " + rname + " : " + msg)
                   }
-                  vec_push(claim_jsons, "{\"name\":" + json_esc(rname) + ",\"kind\":\"reflect\",\"status\":\"PROVED\",\"cert\":\"CertReflected\",\"srcStage\":" + int_to_str(src_st) + ",\"dstStage\":" + int_to_str(stage_num) + ",\"detail\":" + json_esc(msg) + "}");
-                  if (exp_fail) {
-                    unexpected_fails = unexpected_fails + 1;
-                  } else if (map_has(ftn_grounded, src_sp)) {
-                    sp_reflected_ftn = true;
+                  vec_push(claim_jsons, "{\"name\":" + json_esc(rname) + ",\"kind\":\"reflect\",\"status\":\"PROVED\",\"cert\":\"CertReflected\",\"srcStage\":" + int_to_str(src_st) + ",\"dstStage\":" + int_to_str(stage_num) + ",\"detail\":" + json_esc(msg) + "}")
+                  if exp_fail {
+                    unexpected_fails = unexpected_fails + 1
+                  } else if map_has(ftn_grounded, src_sp) {
+                    sp_reflected_ftn = true
                   }
                 }
               }
             }
           }
-          ii = ii + 1;
+          ii = ii + 1
         }
-
-        if (ftn_locked) {
-          if (!sp_reflected_ftn) {
-            sp_guard_ok = false;
-            unexpected_fails = unexpected_fails + 1;
-            if (!quiet) {
-              print("  [FAIL   | FTN-GUARD] " + sp_name + " : post-FTN space has zero verified reflections from FTN (detached algebra rejected)");
+        if ftn_locked {
+          if ¬sp_reflected_ftn {
+            sp_guard_ok = false
+            unexpected_fails = unexpected_fails + 1
+            if ¬quiet {
+              print("  [FAIL   | FTN-GUARD] " + sp_name + " : post-FTN space has zero verified reflections from FTN (detached algebra rejected)")
             }
           }
-          if (sp_guard_ok) { persist_map_set(ftn_grounded, sp_name, true); }
+          if sp_guard_ok {
+            persist_map_set(ftn_grounded, sp_name, true)
+          }
         } else {
-          persist_map_set(ftn_grounded, sp_name, true);
+          persist_map_set(ftn_grounded, sp_name, true)
         }
-
-        persist_vec_push(module_summaries, [sp_name, "space", stage_num, mod_proved, mod_probes]);
-
+        persist_vec_push(module_summaries, [sp_name, "space", stage_num, mod_proved, mod_probes])
         # Assemble JSON object for this space:
-        let vd_s = "[";
-        let k = 0;
-        while (k < vec_len(var_decls_json)) {
-          if (k > 0) { vd_s = vd_s + ","; }
-          vd_s = vd_s + vec_get(var_decls_json, k);
-          k = k + 1;
+        vd_s := "["
+        k := 0
+        while k < vec_len(var_decls_json) {
+          if k > 0 {
+            vd_s = vd_s + ","
+          }
+          vd_s = vd_s + vec_get(var_decls_json, k)
+          k = k + 1
         }
-        vd_s = vd_s + "]";
-
-        let cj_s = "[";
-        k = 0;
-        while (k < vec_len(claim_jsons)) {
-          if (k > 0) { cj_s = cj_s + ","; }
-          cj_s = cj_s + vec_get(claim_jsons, k);
-          k = k + 1;
+        vd_s = vd_s + "]"
+        cj_s := "["
+        k = 0
+        while k < vec_len(claim_jsons) {
+          if k > 0 {
+            cj_s = cj_s + ","
+          }
+          cj_s = cj_s + vec_get(claim_jsons, k)
+          k = k + 1
         }
-        cj_s = cj_s + "]";
-
-        let sj_s = "[";
-        k = 0;
-        while (k < vec_len(sweep_jsons)) {
-          if (k > 0) { sj_s = sj_s + ","; }
-          sj_s = sj_s + vec_get(sweep_jsons, k);
-          k = k + 1;
+        cj_s = cj_s + "]"
+        sj_s := "["
+        k = 0
+        while k < vec_len(sweep_jsons) {
+          if k > 0 {
+            sj_s = sj_s + ","
+          }
+          sj_s = sj_s + vec_get(sweep_jsons, k)
+          k = k + 1
         }
-        sj_s = sj_s + "]";
-
-        persist_vec_push(space_jsons, "{\"space\":" + json_esc(sp_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":" + json_str_vec(var_names) + ",\"vars\":" + vd_s + ",\"numEqs\":" + int_to_str(vec_len(orig_eqs)) + ",\"numGes\":" + int_to_str(vec_len(raw_ges)) + ",\"claims\":" + cj_s + ",\"sweeps\":" + sj_s + "}");
-        rt_end_temp_allocations();
+        sj_s = sj_s + "]"
+        persist_vec_push(space_jsons, "{\"space\":" + json_esc(sp_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":" + json_str_vec(var_names) + ",\"vars\":" + vd_s + ",\"numEqs\":" + (vec_len(orig_eqs) ▷ int_to_str) + ",\"numGes\":" + (vec_len(raw_ges) ▷ int_to_str) + ",\"claims\":" + cj_s + ",\"sweeps\":" + sj_s + "}")
+        rt_end_temp_allocations()
       }
-      TopTheory(th_name, stage_num, th_items) => {
-        theory_count = theory_count + 1;
-        if (stage_num > max_stage) { max_stage = stage_num; }
-        let mod_proved = 0;
-        let mod_probes = 0;
-        let th_reflected_ftn = false;
-        let th_used_grounded = false;
-        let th_guard_ok = true;
-        if (!quiet) {
-          print("================================================================================");
-          print("THEORY " + th_name + "  [Stage " + int_to_str(stage_num) + " | MLTT + U(0):U(1):...]");
-          print("================================================================================");
+      TopTheory(th_name, stage_num, th_items) ↦ {
+        theory_count = theory_count + 1
+        if stage_num > max_stage {
+          max_stage = stage_num
         }
-        if (ftn_locked && stage_num <= ftn_root_stage) {
-          th_guard_ok = false;
-          unexpected_fails = unexpected_fails + 1;
-          if (!quiet) {
-            print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory cannot backtrack to stage " + int_to_str(stage_num) + " (must strictly exceed FTN Stage 4)");
+        mod_proved := 0
+        mod_probes := 0
+        th_reflected_ftn := false
+        th_used_grounded := false
+        th_guard_ok := true
+        if ¬quiet {
+          print("================================================================================")
+          print("THEORY " + th_name + "  [Stage " + int_to_str(stage_num) + " | MLTT + U(0):U(1):...]")
+          print("================================================================================")
+        }
+        if ftn_locked ∧ stage_num ≤ ftn_root_stage {
+          th_guard_ok = false
+          unexpected_fails = unexpected_fails + 1
+          if ¬quiet {
+            print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory cannot backtrack to stage " + int_to_str(stage_num) + " (must strictly exceed FTN Stage 4)")
           }
         }
-        let claim_jsons = vec_new();
-        let ii = 0;
-        while (ii < vec_len(th_items)) {
-          rt_begin_temp_allocations();
-          let mltt_defs = t_local_defs(published_defs);
-          match (vec_get(th_items, ii)) {
-            ThDef(dname, uparams, ty_t, val_t) => {
-              if (str_starts_with(dname, "$rec$")) {
-                persist_map_set(published_defs, dname, t_decode_str_list(val_t));
-              } else if (str_starts_with(dname, "$impl$")) {
-                persist_map_set(published_defs, dname, t_decode_nat_int(val_t));
-              } else if (str_starts_with(dname, "$uncond$")) {
-                persist_map_set(published_defs, dname, true);
+        claim_jsons := vec_new()
+        ii := 0
+        while ii < vec_len(th_items) {
+          rt_begin_temp_allocations()
+          mltt_defs := t_local_defs(published_defs)
+          match vec_get(th_items, ii) {
+            ThDef(dname, uparams, ty_t, val_t) ↦ {
+              if str_starts_with(dname, "$rec$") {
+                persist_map_set(published_defs, dname, t_decode_str_list(val_t))
+              } else if str_starts_with(dname, "$impl$") {
+                persist_map_set(published_defs, dname, t_decode_nat_int(val_t))
+              } else if str_starts_with(dname, "$uncond$") {
+                persist_map_set(published_defs, dname, true)
               } else {
-                let re_ty = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt);
-                if (!vec_get(re_ty, 0)) {
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(re_ty, 1)); }
+                re_ty := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt)
+                if ¬vec_get(re_ty, 0) {
+                  unexpected_fails = unexpected_fails + 1
+                  if ¬quiet {
+                    print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(re_ty, 1))
+                  }
                 } else {
-                  let ty_e = vec_get(re_ty, 1);
-                  let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_e, mltt_cnt);
-                  if (!vec_get(rt, 0)) {
-                    unexpected_fails = unexpected_fails + 1;
-                    if (!quiet) { print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(rt, 1)); }
+                  ty_e := vec_get(re_ty, 1)
+                  rt := t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_e, mltt_cnt)
+                  if ¬vec_get(rt, 0) {
+                    unexpected_fails = unexpected_fails + 1
+                    if ¬quiet {
+                      print("  [FAIL   | MLTT-TY ] " + dname + " : " + vec_get(rt, 1))
+                    }
                   } else {
-                    let re_v = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, val_t, ty_e, mltt_cnt);
-                    if (!vec_get(re_v, 0)) {
-                      unexpected_fails = unexpected_fails + 1;
-                      if (!quiet) { print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(re_v, 1)); }
+                    re_v := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, val_t, ty_e, mltt_cnt)
+                    if ¬vec_get(re_v, 0) {
+                      unexpected_fails = unexpected_fails + 1
+                      if ¬quiet {
+                        print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(re_v, 1))
+                      }
                     } else {
-                      let val_e = vec_get(re_v, 1);
-                      let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, val_e, ty_e, mltt_cnt);
-                      if (!vec_get(rv, 0)) {
-                        unexpected_fails = unexpected_fails + 1;
-                        if (!quiet) { print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1)); }
-                      } else {
-                        if (vec_len(uparams) > 0) {
-                          persist_map_set(published_defs, "$poly$" + dname, [uparams, ty_e, val_e]);
-                        } else {
-                          persist_vec_push(mltt_ctx, [dname, ty_e]);
-                          persist_map_set(published_defs, dname, val_e);
-                          map_set(mltt_defs, dname, val_e);
-                          t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, dname, ty_e, val_e, mltt_cnt);
+                      val_e := vec_get(re_v, 1)
+                      rv := t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, val_e, ty_e, mltt_cnt)
+                      if ¬vec_get(rv, 0) {
+                        unexpected_fails = unexpected_fails + 1
+                        if ¬quiet {
+                          print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1))
                         }
+                      } else if vec_len(uparams) > 0 {
+                        persist_map_set(published_defs, "$poly$" + dname, [uparams, ty_e, val_e])
+                      } else {
+                        persist_vec_push(mltt_ctx, [dname, ty_e])
+                        persist_map_set(published_defs, dname, val_e)
+                        map_set(mltt_defs, dname, val_e)
+                        t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, dname, ty_e, val_e, mltt_cnt)
                       }
                     }
                   }
                 }
               }
             }
-            ThConjecture(cname, _, ty_t) => {
-              let rt = check_conjecture_type(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt);
-              unexpected_fails = unexpected_fails + 1;
-              if (!quiet) {
-                if (!vec_get(rt, 0)) {
-                  print("  [FAIL   | MLTT-TY ] " + cname + " : " + vec_get(rt, 1));
+            ThConjecture(cname, _, ty_t) ↦ {
+              rt := check_conjecture_type(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt)
+              unexpected_fails = unexpected_fails + 1
+              if ¬quiet {
+                if ¬vec_get(rt, 0) {
+                  print("  [FAIL   | MLTT-TY ] " + cname + " : " + vec_get(rt, 1))
                 } else {
                   # U+2014 encoded as UTF-8 bytes for the stage 0 C emitter.
-                  let em_dash = str_from_byte(226) + str_from_byte(128) + str_from_byte(148);
-                  print("  [FAIL   | CONJECTURE] " + cname + " : " + t_pretty(vec_get(rt, 1)) + " (UNPROVED CONJECTURE " + em_dash + " BUILD FAILED)");
+                  em_dash := str_from_byte(226) + str_from_byte(128) + str_from_byte(148)
+                  print("  [FAIL   | CONJECTURE] " + cname + " : " + t_pretty(vec_get(rt, 1)) + " (UNPROVED CONJECTURE " + em_dash + " BUILD FAILED)")
                 }
-              } else if (mode == 3) {
-                lt_report_unproved_conjecture(th_name, cname);
+              } else if mode == 3 {
+                lt_report_unproved_conjecture(th_name, cname)
               }
             }
-            ThThm(tname, uparams, ty_t, pf_t) => {
-              let re_ty = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt);
-              if (!vec_get(re_ty, 0)) {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) { print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(re_ty, 1)); }
+            ThThm(tname, uparams, ty_t, pf_t) ↦ {
+              re_ty := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt)
+              if ¬vec_get(re_ty, 0) {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(re_ty, 1))
+                }
               } else {
-                let ty_e = vec_get(re_ty, 1);
-                let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_e, mltt_cnt);
-                if (!vec_get(rt, 0)) {
-                  unexpected_fails = unexpected_fails + 1;
-                  if (!quiet) { print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(rt, 1)); }
-                } else {
-                  let ulvl = vec_get(rt, 1);
-                  let auto_used = t_is_auto_trigger(pf_t);
-                  let pf_actual = pf_t;
-                  let rv = [true, nil];
-                  let re_pf = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, pf_t, ty_e, mltt_cnt);
-                  if (!vec_get(re_pf, 0)) {
-                    rv = re_pf;
-                  } else {
-                    pf_actual = vec_get(re_pf, 1);
-                    rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, pf_actual, ty_e, mltt_cnt);
+                ty_e := vec_get(re_ty, 1)
+                rt := t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_e, mltt_cnt)
+                if ¬vec_get(rt, 0) {
+                  unexpected_fails = unexpected_fails + 1
+                  if ¬quiet {
+                    print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(rt, 1))
                   }
-                  if (!vec_get(rv, 0)) {
-                    unexpected_fails = unexpected_fails + 1;
-                    if (!quiet) { print("  [FAIL   | MLTT-THM] " + tname + " : " + vec_get(rv, 1)); }
+                } else {
+                  ulvl := vec_get(rt, 1)
+                  auto_used := t_is_auto_trigger(pf_t)
+                  pf_actual := pf_t
+                  rv := [true, nil]
+                  re_pf := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, pf_t, ty_e, mltt_cnt)
+                  if ¬vec_get(re_pf, 0) {
+                    rv = re_pf
                   } else {
-                    let cond_hyps = t_scan_conditional_hyps(ty_e, mltt_defs, mltt_cnt);
-                    let n_cond = vec_len(cond_hyps);
-                    let req_uncond = map_has(mltt_defs, "$uncond$" + tname);
-                    if (req_uncond && n_cond > 0) {
-                      unexpected_fails = unexpected_fails + 1;
-                      if (!quiet) {
-                        print("  [FAIL   | COND-BLK] " + tname + " : Unconditional theorem rejected (" + int_to_str(n_cond) + " uninstantiated hypothesis/parameter(s): " + t_join_hyps(cond_hyps) + ")");
+                    pf_actual = vec_get(re_pf, 1)
+                    rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, pf_actual, ty_e, mltt_cnt)
+                  }
+                  if ¬vec_get(rv, 0) {
+                    unexpected_fails = unexpected_fails + 1
+                    if ¬quiet {
+                      print("  [FAIL   | MLTT-THM] " + tname + " : " + vec_get(rv, 1))
+                    }
+                  } else {
+                    cond_hyps := t_scan_conditional_hyps(ty_e, mltt_defs, mltt_cnt)
+                    n_cond := vec_len(cond_hyps)
+                    req_uncond := map_has(mltt_defs, "$uncond$" + tname)
+                    if req_uncond ∧ n_cond > 0 {
+                      unexpected_fails = unexpected_fails + 1
+                      if ¬quiet {
+                        print("  [FAIL   | COND-BLK] " + tname + " : Unconditional theorem rejected (" + int_to_str(n_cond) + " uninstantiated hypothesis/parameter(s): " + t_join_hyps(cond_hyps) + ")")
                       }
                     } else {
-                      let promoted = false;
-                      if (vec_len(uparams) > 0) {
-                        persist_map_set(published_defs, "$poly$" + tname, [uparams, ty_e, pf_actual]);
+                      promoted := false
+                      if vec_len(uparams) > 0 {
+                        persist_map_set(published_defs, "$poly$" + tname, [uparams, ty_e, pf_actual])
                       } else {
-                        persist_vec_push(mltt_ctx, [tname, ty_e]);
-                        persist_map_set(published_defs, tname, pf_actual);
-                        persist_map_set(published_defs, "$theorem$" + tname, true);
-                        map_set(mltt_defs, tname, pf_actual);
-                        map_set(mltt_defs, "$theorem$" + tname, true);
-                        promoted = t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, tname, ty_e, pf_actual, mltt_cnt);
+                        persist_vec_push(mltt_ctx, [tname, ty_e])
+                        persist_map_set(published_defs, tname, pf_actual)
+                        persist_map_set(published_defs, "$theorem$" + tname, true)
+                        map_set(mltt_defs, tname, pf_actual)
+                        map_set(mltt_defs, "$theorem$" + tname, true)
+                        promoted = t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, tname, ty_e, pf_actual, mltt_cnt)
                       }
-                      let full_key = th_name + "." + tname;
-                      let cert_lbl = "CertMLTT (U" + ulvl_to_str(ulvl) + ")";
-                      persist_map_set(proved_registry, full_key, stage_num);
-                      total_proved = total_proved + 1;
-                      mod_proved = mod_proved + 1;
-                      persist_vec_push(proved_records, [th_name, tname, stage_num, "theory", cert_lbl]);
-                      persist_map_set(proved_map, full_key, [stage_num, "theory", cert_lbl]);
-                      let msg = "Zero-axiom MLTT proof term verified in U(" + ulvl_to_str(ulvl) + ") (mandatory termination)";
-                      let cond_json = "false";
-                      if (n_cond > 0) {
-                        cond_json = "true";
-                        msg = "[CONDITIONAL: " + int_to_str(n_cond) + " hyps (" + t_join_hyps(cond_hyps) + ")] " + msg;
+                      full_key := th_name + "." + tname
+                      cert_lbl := "CertMLTT (U" + ulvl_to_str(ulvl) + ")"
+                      persist_map_set(proved_registry, full_key, stage_num)
+                      total_proved = total_proved + 1
+                      mod_proved = mod_proved + 1
+                      persist_vec_push(proved_records, [th_name, tname, stage_num, "theory", cert_lbl])
+                      persist_map_set(proved_map, full_key, [stage_num, "theory", cert_lbl])
+                      msg := "Zero-axiom MLTT proof term verified in U(" + ulvl_to_str(ulvl) + ") (mandatory termination)"
+                      cond_json := "false"
+                      if n_cond > 0 {
+                        cond_json = "true"
+                        msg = "[CONDITIONAL: " + int_to_str(n_cond) + " hyps (" + t_join_hyps(cond_hyps) + ")] " + msg
                       } else {
-                        msg = "[UNCONDITIONAL] " + msg;
+                        msg = "[UNCONDITIONAL] " + msg
                       }
-                      if (auto_used) { msg = msg + " +auto"; }
-                      if (promoted) { msg = msg + " +auto-poly(u)"; }
-                      if (!quiet) { print("  [PROVED | CertMLTT ] " + tname + " : " + msg); }
-                      persist_vec_push(claim_jsons, "{\"name\":" + json_esc(tname) + ",\"kind\":\"mltt\",\"status\":\"PROVED\",\"cert\":\"CertMLTT\",\"conditional\":" + cond_json + ",\"detail\":" + json_esc(msg) + "}");
-                      if (tterm_uses_grounded_cad(pf_actual, ftn_grounded)) {
-                        th_used_grounded = true;
+                      if auto_used {
+                        msg = msg + " +auto"
+                      }
+                      if promoted {
+                        msg = msg + " +auto-poly(u)"
+                      }
+                      if ¬quiet {
+                        print("  [PROVED | CertMLTT ] " + tname + " : " + msg)
+                      }
+                      persist_vec_push(claim_jsons, "{\"name\":" + json_esc(tname) + ",\"kind\":\"mltt\",\"status\":\"PROVED\",\"cert\":\"CertMLTT\",\"conditional\":" + cond_json + ",\"detail\":" + json_esc(msg) + "}")
+                      if tterm_uses_grounded_cad(pf_actual, ftn_grounded) {
+                        th_used_grounded = true
                       }
                     }
                   }
                 }
               }
             }
-            ThParadox(pname, uparams, ty_t, bad_t) => {
-              let rejected = false;
-              let why = "";
-              let re_ty = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt);
-              if (!vec_get(re_ty, 0)) {
-                rejected = true;
-                why = vec_get(re_ty, 1);
+            ThParadox(pname, uparams, ty_t, bad_t) ↦ {
+              rejected := false
+              why := ""
+              re_ty := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt)
+              if ¬vec_get(re_ty, 0) {
+                rejected = true
+                why = vec_get(re_ty, 1)
               } else {
-                let ty_e = vec_get(re_ty, 1);
-                let rt = t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_e, mltt_cnt);
-                if (!vec_get(rt, 0)) {
-                  rejected = true;
-                  why = vec_get(rt, 1);
+                ty_e := vec_get(re_ty, 1)
+                rt := t_infer_univ(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_e, mltt_cnt)
+                if ¬vec_get(rt, 0) {
+                  rejected = true
+                  why = vec_get(rt, 1)
                 } else {
-                  let re_b = t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, bad_t, ty_e, mltt_cnt);
-                  if (!vec_get(re_b, 0)) {
-                    rejected = true;
-                    why = vec_get(re_b, 1);
+                  re_b := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, bad_t, ty_e, mltt_cnt)
+                  if ¬vec_get(re_b, 0) {
+                    rejected = true
+                    why = vec_get(re_b, 1)
                   } else {
-                    let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, vec_get(re_b, 1), ty_e, mltt_cnt);
-                    if (!vec_get(rv, 0)) {
-                      rejected = true;
-                      why = vec_get(rv, 1);
-                    } else if (map_has(mltt_defs, "$uncond$" + pname)) {
-                      let cond_hyps = t_scan_conditional_hyps(ty_e, mltt_defs, mltt_cnt);
-                      if (vec_len(cond_hyps) > 0) {
-                        rejected = true;
-                        why = "Unconditional theorem rejected (" + int_to_str(vec_len(cond_hyps)) + " uninstantiated hypothesis/parameter(s): " + t_join_hyps(cond_hyps) + ")";
+                    rv := t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, vec_get(re_b, 1), ty_e, mltt_cnt)
+                    if ¬vec_get(rv, 0) {
+                      rejected = true
+                      why = vec_get(rv, 1)
+                    } else if map_has(mltt_defs, "$uncond$" + pname) {
+                      cond_hyps := t_scan_conditional_hyps(ty_e, mltt_defs, mltt_cnt)
+                      if vec_len(cond_hyps) > 0 {
+                        rejected = true
+                        why = "Unconditional theorem rejected (" + (vec_len(cond_hyps) ▷ int_to_str) + " uninstantiated hypothesis/parameter(s): " + t_join_hyps(cond_hyps) + ")"
                       }
                     }
                   }
                 }
               }
-              if (rejected) {
-                total_probes = total_probes + 1;
-                mod_probes = mod_probes + 1;
-                if (!quiet) { print("  [PARADOX BLOCKED   ] " + pname + " : Kernel rejected (" + why + ")"); }
-                persist_vec_push(claim_jsons, "{\"name\":" + json_esc(pname) + ",\"kind\":\"paradox\",\"status\":\"BLOCKED\",\"expected\":true,\"detail\":" + json_esc(why) + "}");
+              if rejected {
+                total_probes = total_probes + 1
+                mod_probes = mod_probes + 1
+                if ¬quiet {
+                  print("  [PARADOX BLOCKED   ] " + pname + " : Kernel rejected (" + why + ")")
+                }
+                persist_vec_push(claim_jsons, "{\"name\":" + json_esc(pname) + ",\"kind\":\"paradox\",\"status\":\"BLOCKED\",\"expected\":true,\"detail\":" + json_esc(why) + "}")
               } else {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) { print("  [FAIL   | UNSOUND  ] " + pname + " : Expected rejection, but typechecked!"); }
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | UNSOUND  ] " + pname + " : Expected rejection, but typechecked!")
+                }
               }
             }
-            ThReflect(rname, src_sp, src_cl, exp_fail) => {
-              let key = src_sp + "." + src_cl;
-              if (!map_has(proved_registry, key)) {
-                unexpected_fails = unexpected_fails + 1;
-                if (!quiet) { print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key); }
+            ThReflect(rname, src_sp, src_cl, exp_fail) ↦ {
+              key := src_sp + "." + src_cl
+              if ¬map_has(proved_registry, key) {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet {
+                  print("  [FAIL   | REFLECT  ] " + rname + " : unproved target " + key)
+                }
               } else {
-                let src_st = map_get(proved_registry, key);
-                if (src_st >= stage_num) {
-                  let msg = "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)";
-                  if (exp_fail) {
-                    total_probes = total_probes + 1;
-                    mod_probes = mod_probes + 1;
-                    if (!quiet) { print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg); }
+                src_st := map_get(proved_registry, key)
+                if src_st ≥ stage_num {
+                  msg := "Lob Arrow-of-Time Barrier: stage " + int_to_str(stage_num) + " cannot reflect stage " + int_to_str(src_st) + " (strictly requires s < t)"
+                  if exp_fail {
+                    total_probes = total_probes + 1
+                    mod_probes = mod_probes + 1
+                    if ¬quiet {
+                      print("  [LOB GUARD BLOCKED ] " + rname + " : " + msg)
+                    }
                   } else {
-                    unexpected_fails = unexpected_fails + 1;
-                    if (!quiet) { print("  [FAIL   | LOB      ] " + rname + " : " + msg); }
+                    unexpected_fails = unexpected_fails + 1
+                    if ¬quiet {
+                      print("  [FAIL   | LOB      ] " + rname + " : " + msg)
+                    }
                   }
                 } else {
-                  let full_key = th_name + "." + rname;
-                  persist_map_set(proved_registry, full_key, stage_num);
-                  total_proved = total_proved + 1;
-                  mod_proved = mod_proved + 1;
-                  persist_vec_push(proved_records, [th_name, rname, stage_num, "theory", "CertReflected"]);
-                  persist_map_set(proved_map, full_key, [stage_num, "theory", "CertReflected"]);
-                  let msg = "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)";
-                  if (!quiet) { print("  [PROVED | Reflect  ] " + rname + " : " + msg); }
-                  if (exp_fail) {
-                    unexpected_fails = unexpected_fails + 1;
-                  } else if (map_has(ftn_grounded, src_sp)) {
-                    th_reflected_ftn = true;
+                  full_key := th_name + "." + rname
+                  persist_map_set(proved_registry, full_key, stage_num)
+                  total_proved = total_proved + 1
+                  mod_proved = mod_proved + 1
+                  persist_vec_push(proved_records, [th_name, rname, stage_num, "theory", "CertReflected"])
+                  persist_map_set(proved_map, full_key, [stage_num, "theory", "CertReflected"])
+                  msg := "Reflected verified theorem '" + key + "' across Russian-doll lag Stage " + int_to_str(src_st) + " -> Stage " + int_to_str(stage_num) + " (s < t verified)"
+                  if ¬quiet {
+                    print("  [PROVED | Reflect  ] " + rname + " : " + msg)
+                  }
+                  if exp_fail {
+                    unexpected_fails = unexpected_fails + 1
+                  } else if map_has(ftn_grounded, src_sp) {
+                    th_reflected_ftn = true
                   }
                 }
               }
             }
           }
-          rt_end_temp_allocations();
-          ii = ii + 1;
+          rt_end_temp_allocations()
+          ii = ii + 1
         }
-        if (ftn_locked) {
-          if (!th_reflected_ftn) {
-            th_guard_ok = false;
-            unexpected_fails = unexpected_fails + 1;
-            if (!quiet) {
-              print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory has zero verified reflections from FTN");
+        if ftn_locked {
+          if ¬th_reflected_ftn {
+            th_guard_ok = false
+            unexpected_fails = unexpected_fails + 1
+            if ¬quiet {
+              print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory has zero verified reflections from FTN")
             }
           }
-          if (!th_used_grounded) {
-            th_guard_ok = false;
-            unexpected_fails = unexpected_fails + 1;
-            if (!quiet) {
-              print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory never consumes any grounded FTN/post-FTN witness in a theorem (dead-code reflect rejected)");
+          if ¬th_used_grounded {
+            th_guard_ok = false
+            unexpected_fails = unexpected_fails + 1
+            if ¬quiet {
+              print("  [FAIL   | FTN-GUARD] " + th_name + " : post-FTN theory never consumes any grounded FTN/post-FTN witness in a theorem (dead-code reflect rejected)")
             }
           }
-          if (th_guard_ok) { map_set(ftn_grounded, th_name, true); }
+          if th_guard_ok {
+            map_set(ftn_grounded, th_name, true)
+          }
         } else {
-          map_set(ftn_grounded, th_name, true);
-          if (th_name == "FTN_Synthesis" && map_has(proved_registry, "FTN_Synthesis.ftn_theorem")) {
-            ftn_locked = true;
+          map_set(ftn_grounded, th_name, true)
+          if th_name == "FTN_Synthesis" ∧ map_has(proved_registry, "FTN_Synthesis.ftn_theorem") {
+            ftn_locked = true
           }
         }
-        vec_push(module_summaries, [th_name, "theory", stage_num, mod_proved, mod_probes]);
-        let cj_s = "[";
-        let k = 0;
-        while (k < vec_len(claim_jsons)) {
-          if (k > 0) { cj_s = cj_s + ","; }
-          cj_s = cj_s + vec_get(claim_jsons, k);
-          k = k + 1;
+        vec_push(module_summaries, [th_name, "theory", stage_num, mod_proved, mod_probes])
+        cj_s := "["
+        k := 0
+        while k < vec_len(claim_jsons) {
+          if k > 0 {
+            cj_s = cj_s + ","
+          }
+          cj_s = cj_s + vec_get(claim_jsons, k)
+          k = k + 1
         }
-        cj_s = cj_s + "]";
-        vec_push(space_jsons, "{\"space\":" + json_esc(th_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":[],\"vars\":[],\"numEqs\":0,\"numGes\":0,\"claims\":" + cj_s + ",\"sweeps\":[]}");
+        cj_s = cj_s + "]"
+        vec_push(space_jsons, "{\"space\":" + json_esc(th_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":[],\"vars\":[],\"numEqs\":0,\"numGes\":0,\"claims\":" + cj_s + ",\"sweeps\":[]}")
       }
-      _ => {}
+      _ ↦ {
+      }
     }
-    ti = ti + 1;
+    ti = ti + 1
   }
-
-  if (!ftn_locked) {
-    unexpected_fails = unexpected_fails + 1;
-    if (!quiet) {
-      print("  [FAIL   | FTN-GUARD] FTN_Synthesis.ftn_theorem was not proved (nc requires FTN kernel root)");
+  if ¬ftn_locked {
+    unexpected_fails = unexpected_fails + 1
+    if ¬quiet {
+      print("  [FAIL   | FTN-GUARD] FTN_Synthesis.ftn_theorem was not proved (nc requires FTN kernel root)")
     }
   }
-
-  if (mode >= 2) {
-    return [unexpected_fails, total_proved, total_probes, space_count, theory_count, max_stage, proved_records, proved_map, module_summaries];
-  }
-  if (mode == 1) {
-    let sj = "[";
-    let i = 0;
-    while (i < vec_len(space_jsons)) {
-      if (i > 0) { sj = sj + ","; }
-      sj = sj + vec_get(space_jsons, i);
-      i = i + 1;
-    }
-    sj = sj + "]";
-    print("{\"ok\":" + if_str(unexpected_fails == 0, "true", "false") + ",\"proved\":" + int_to_str(total_proved) + ",\"cadProbes\":" + int_to_str(total_probes) + ",\"unexpectedFails\":" + int_to_str(unexpected_fails) + ",\"spaces\":" + sj + "}");
+  if mode ≥ 2 {
+    [unexpected_fails, total_proved, total_probes, space_count, theory_count, max_stage, proved_records, proved_map, module_summaries]
   } else {
-    print("================================================================================");
-    print("KERNEL SUMMARY: " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " CAD tear/saddle/Lob probes verified, " + int_to_str(unexpected_fails) + " unexpected failures.");
-    print("================================================================================");
+    if mode == 1 {
+      sj := "["
+      i := 0
+      while i < vec_len(space_jsons) {
+        if i > 0 {
+          sj = sj + ","
+        }
+        sj = sj + vec_get(space_jsons, i)
+        i = i + 1
+      }
+      sj = sj + "]"
+      print("{\"ok\":" + if_str(unexpected_fails == 0, "true", "false") + ",\"proved\":" + int_to_str(total_proved) + ",\"cadProbes\":" + int_to_str(total_probes) + ",\"unexpectedFails\":" + int_to_str(unexpected_fails) + ",\"spaces\":" + sj + "}")
+    } else {
+      print("================================================================================")
+      print("KERNEL SUMMARY: " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " CAD tear/saddle/Lob probes verified, " + int_to_str(unexpected_fails) + " unexpected failures.")
+      print("================================================================================")
+    }
+    if unexpected_fails > 0 ∧ mode == 0 {
+      exit_code(1)
+    }
+    nil
   }
-  if (unexpected_fails > 0 && mode == 0) {
-    exit_code(1);
-  }
-  return nil;
 }
 
-fn if_str(cond, a, b) {
-  if (cond) { return a; }
-  return b;
-}
+if_str(cond, a, b) @ U₀ := if cond then a else b
 
 # --- Literate LaTeX Table Emitter & Citation Sync Checker ---
 
-fn tex_escape(s) {
-  let out = "";
-  let i = 0;
-  let n = str_len(s);
-  while (i < n) {
-    let b = str_byte_at(s, i);
-    if (b == 95) { out = out + "\\_"; }
-    else if (b == 37) { out = out + "\\%"; }
-    else if (b == 38) { out = out + "\\&"; }
-    else if (b == 35) { out = out + "\\#"; }
-    else if (b == 36) { out = out + "\\$"; }
-    else { out = out + str_from_byte(b); }
-    i = i + 1;
-  }
-  return out;
-}
-
-fn emit_tex_table(spec_path, eval_res) {
-  let total_proved = vec_get(eval_res, 1);
-  let total_probes = vec_get(eval_res, 2);
-  let space_count = vec_get(eval_res, 3);
-  let theory_count = vec_get(eval_res, 4);
-  let max_stage = vec_get(eval_res, 5);
-  let proved_records = vec_get(eval_res, 6);
-  let module_summaries = vec_get(eval_res, 8);
-  let mod_count = space_count + theory_count;
-
-  let lines = vec_new();
-  vec_push(lines, "% ============================================================================");
-  vec_push(lines, "% Auto-generated by `nc export-tex-table` from `" + spec_path + "`");
-  vec_push(lines, "% Verified counts: " + int_to_str(total_proved) + " proved declarations, " + int_to_str(total_probes) + " probes, 0 unexpected failures");
-  vec_push(lines, "% Packages required: \\usepackage{booktabs,array,longtable} (+ \\usepackage{hyperref} or \\usepackage{url})");
-  vec_push(lines, "% ============================================================================");
-  vec_push(lines, "");
-  vec_push(lines, "% Verified count macros (zero drift with kernel-checked .n source)");
-  vec_push(lines, "\\providecommand{\\FTNTheoremCount}{" + int_to_str(total_proved) + "}");
-  vec_push(lines, "\\providecommand{\\FTNProbeCount}{" + int_to_str(total_probes) + "}");
-  vec_push(lines, "\\providecommand{\\FTNSpaceCount}{" + int_to_str(space_count) + "}");
-  vec_push(lines, "\\providecommand{\\FTNTheoryCount}{" + int_to_str(theory_count) + "}");
-  vec_push(lines, "\\providecommand{\\FTNModuleCount}{" + int_to_str(mod_count) + "}");
-  vec_push(lines, "\\providecommand{\\FTNMaxStage}{" + int_to_str(max_stage) + "}");
-  vec_push(lines, "\\providecommand{\\lean}[1]{{\\small\\texttt{\\nolinkurl{#1}}}}");
-  vec_push(lines, "");
-  vec_push(lines, "% Module-level summary table");
-  vec_push(lines, "\\begin{table}[htbp]");
-  vec_push(lines, "\\centering");
-  vec_push(lines, "\\caption{Kernel-verified modules in \\lean{" + spec_path + "} (\\FTNTheoremCount{} proved declarations, \\FTNProbeCount{} negative/boundary probes).}");
-  vec_push(lines, "\\label{tab:ftn-modules}");
-  vec_push(lines, "\\footnotesize");
-  vec_push(lines, "\\begin{tabular}{@{} l l c r r @{}}");
-  vec_push(lines, "\\toprule");
-  vec_push(lines, "Module & Layer & Stage & Proved & Probes \\\\");
-  vec_push(lines, "\\midrule");
-
-  let mi = 0;
-  while (mi < vec_len(module_summaries)) {
-    let ms = vec_get(module_summaries, mi);
-    let mname = vec_get(ms, 0);
-    let mkind = vec_get(ms, 1);
-    let mstage = vec_get(ms, 2);
-    let mproved = vec_get(ms, 3);
-    let mprobes = vec_get(ms, 4);
-    let layer_lbl = if_str(mkind == "space", "Space", "Theory");
-    vec_push(lines, "\\lean{" + mname + "} & " + layer_lbl + " & " + int_to_str(mstage) + " & " + int_to_str(mproved) + " & " + int_to_str(mprobes) + " \\\\");
-    mi = mi + 1;
-  }
-
-  vec_push(lines, "\\midrule");
-  vec_push(lines, "\\textbf{Total (\\FTNModuleCount{} modules)} & \\FTNSpaceCount{} spaces, \\FTNTheoryCount{} theories & $0$--\\FTNMaxStage{} & \\textbf{\\FTNTheoremCount{}} & \\textbf{\\FTNProbeCount{}} \\\\");
-  vec_push(lines, "\\bottomrule");
-  vec_push(lines, "\\end{tabular}");
-  vec_push(lines, "\\end{table}");
-  vec_push(lines, "");
-  vec_push(lines, "% Appendix A: Complete Formal Declaration Index (multi-page longtable)");
-  vec_push(lines, "\\begingroup");
-  vec_push(lines, "\\footnotesize");
-  vec_push(lines, "\\begin{longtable}{@{} r c l >{\\raggedright\\arraybackslash}p{3.6in} @{}}");
-  vec_push(lines, "\\caption{Complete index of all \\FTNTheoremCount{} kernel-verified declarations in \\lean{" + spec_path + "}.}");
-  vec_push(lines, "\\label{tab:ftn-declarations} \\\\");
-  vec_push(lines, "\\toprule");
-  vec_push(lines, "\\# & Stage & Certificate & Lean declaration \\\\");
-  vec_push(lines, "\\midrule");
-  vec_push(lines, "\\endfirsthead");
-  vec_push(lines, "\\multicolumn{4}{@{}l}{\\emph{(continued from previous page)}} \\\\");
-  vec_push(lines, "\\toprule");
-  vec_push(lines, "\\# & Stage & Certificate & Lean declaration \\\\");
-  vec_push(lines, "\\midrule");
-  vec_push(lines, "\\endhead");
-  vec_push(lines, "\\midrule");
-  vec_push(lines, "\\multicolumn{4}{r@{}}{\\emph{(continued on next page)}} \\\\");
-  vec_push(lines, "\\endfoot");
-  vec_push(lines, "\\bottomrule");
-  vec_push(lines, "\\endlastfoot");
-
-  let ri = 0;
-  while (ri < vec_len(proved_records)) {
-    let rec = vec_get(proved_records, ri);
-    let rmod = vec_get(rec, 0);
-    let rdecl = vec_get(rec, 1);
-    let rstage = vec_get(rec, 2);
-    let rcert = vec_get(rec, 4);
-    vec_push(lines, int_to_str(ri + 1) + " & " + int_to_str(rstage) + " & " + tex_escape(rcert) + " & \\lean{" + rmod + "." + rdecl + "} \\\\");
-    ri = ri + 1;
-  }
-
-  vec_push(lines, "\\end{longtable}");
-  vec_push(lines, "\\endgroup");
-  vec_push(lines, "");
-  return lt_join_lines(lines);
-}
-
-fn tex_is_ident_start(b) {
-  return (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || b == 95;
-}
-
-fn tex_is_ident_char(b) {
-  return tex_is_ident_start(b) || (b >= 48 && b <= 57);
-}
-
-fn tex_is_ident_str(s) {
-  let n = str_len(s);
-  if (n <= 0) { return false; }
-  if (!tex_is_ident_start(str_byte_at(s, 0))) { return false; }
-  let i = 1;
-  while (i < n) {
-    if (!tex_is_ident_char(str_byte_at(s, i))) { return false; }
-    i = i + 1;
-  }
-  return true;
-}
-
-fn tex_is_qual_decl(arg) {
-  let n = str_len(arg);
-  let dot = -1;
-  let i = 0;
-  while (i < n) {
-    if (str_byte_at(arg, i) == 46) {
-      if (dot >= 0) { return false; }
-      dot = i;
+tex_escape(s) := {
+  out := ""
+  i := 0
+  n := str_len(s)
+  while i < n {
+    b := str_byte_at(s, i)
+    if b == 95 {
+      out = out + "\\_"
+    } else if b == 37 {
+      out = out + "\\%"
+    } else if b == 38 {
+      out = out + "\\&"
+    } else if b == 35 {
+      out = out + "\\#"
+    } else if b == 36 {
+      out = out + "\\$"
+    } else {
+      out = out + str_from_byte(b)
     }
-    i = i + 1;
+    i = i + 1
   }
-  if (dot <= 0 || dot >= n - 1) { return false; }
-  let ns = str_slice(arg, 0, dot);
-  let nm = str_slice(arg, dot + 1, n);
-  if (!tex_is_ident_str(ns) || !tex_is_ident_str(nm)) { return false; }
-  # Exclude built-in Lean 4 kernel/axiom symbols mentioned in prose:
-  if (arg == "Classical.choice" || arg == "Quot.sound" || arg == "Lean.ofReduceBool" || arg == "Lean.trustCompiler") {
-    return false;
-  }
-  return true;
+  out
 }
 
-fn check_tex_citations(tex_path, spec_path, eval_res) {
-  let tex_src = read_file(tex_path);
-  if (is_nil(tex_src)) {
-    eprint("Cannot read TeX file: " + tex_path);
-    exit_code(1);
+emit_tex_table(spec_path, eval_res) := {
+  total_proved := vec_get(eval_res, 1)
+  total_probes := vec_get(eval_res, 2)
+  space_count := vec_get(eval_res, 3)
+  theory_count := vec_get(eval_res, 4)
+  max_stage := vec_get(eval_res, 5)
+  proved_records := vec_get(eval_res, 6)
+  module_summaries := vec_get(eval_res, 8)
+  mod_count := space_count + theory_count
+  lines := vec_new()
+  vec_push(lines, "% ============================================================================")
+  vec_push(lines, "% Auto-generated by `nc export-tex-table` from `" + spec_path + "`")
+  vec_push(lines, "% Verified counts: " + int_to_str(total_proved) + " proved declarations, " + int_to_str(total_probes) + " probes, 0 unexpected failures")
+  vec_push(lines, "% Packages required: \\usepackage{booktabs,array,longtable} (+ \\usepackage{hyperref} or \\usepackage{url})")
+  vec_push(lines, "% ============================================================================")
+  vec_push(lines, "")
+  vec_push(lines, "% Verified count macros (zero drift with kernel-checked .n source)")
+  vec_push(lines, "\\providecommand{\\FTNTheoremCount}{" + int_to_str(total_proved) + "}")
+  vec_push(lines, "\\providecommand{\\FTNProbeCount}{" + int_to_str(total_probes) + "}")
+  vec_push(lines, "\\providecommand{\\FTNSpaceCount}{" + int_to_str(space_count) + "}")
+  vec_push(lines, "\\providecommand{\\FTNTheoryCount}{" + int_to_str(theory_count) + "}")
+  vec_push(lines, "\\providecommand{\\FTNModuleCount}{" + int_to_str(mod_count) + "}")
+  vec_push(lines, "\\providecommand{\\FTNMaxStage}{" + int_to_str(max_stage) + "}")
+  vec_push(lines, "\\providecommand{\\lean}[1]{{\\small\\texttt{\\nolinkurl{#1}}}}")
+  vec_push(lines, "")
+  vec_push(lines, "% Module-level summary table")
+  vec_push(lines, "\\begin{table}[htbp]")
+  vec_push(lines, "\\centering")
+  vec_push(lines, "\\caption{Kernel-verified modules in \\lean{" + spec_path + "} (\\FTNTheoremCount{} proved declarations, \\FTNProbeCount{} negative/boundary probes).}")
+  vec_push(lines, "\\label{tab:ftn-modules}")
+  vec_push(lines, "\\footnotesize")
+  vec_push(lines, "\\begin{tabular}{@{} l l c r r @{}}")
+  vec_push(lines, "\\toprule")
+  vec_push(lines, "Module & Layer & Stage & Proved & Probes \\\\")
+  vec_push(lines, "\\midrule")
+  mi := 0
+  while mi < vec_len(module_summaries) {
+    ms := vec_get(module_summaries, mi)
+    mname := vec_get(ms, 0)
+    mkind := vec_get(ms, 1)
+    mstage := vec_get(ms, 2)
+    mproved := vec_get(ms, 3)
+    mprobes := vec_get(ms, 4)
+    layer_lbl := if_str(mkind == "space", "Space", "Theory")
+    vec_push(lines, "\\lean{" + mname + "} & " + layer_lbl + " & " + int_to_str(mstage) + " & " + int_to_str(mproved) + " & " + int_to_str(mprobes) + " \\\\")
+    mi = mi + 1
   }
-  let total_proved = vec_get(eval_res, 1);
-  let total_probes = vec_get(eval_res, 2);
-  let proved_map = vec_get(eval_res, 7);
+  vec_push(lines, "\\midrule")
+  vec_push(lines, "\\textbf{Total (\\FTNModuleCount{} modules)} & \\FTNSpaceCount{} spaces, \\FTNTheoryCount{} theories & $0$--\\FTNMaxStage{} & \\textbf{\\FTNTheoremCount{}} & \\textbf{\\FTNProbeCount{}} \\\\")
+  vec_push(lines, "\\bottomrule")
+  vec_push(lines, "\\end{tabular}")
+  vec_push(lines, "\\end{table}")
+  vec_push(lines, "")
+  vec_push(lines, "% Appendix A: Complete Formal Declaration Index (multi-page longtable)")
+  vec_push(lines, "\\begingroup")
+  vec_push(lines, "\\footnotesize")
+  vec_push(lines, "\\begin{longtable}{@{} r c l >{\\raggedright\\arraybackslash}p{3.6in} @{}}")
+  vec_push(lines, "\\caption{Complete index of all \\FTNTheoremCount{} kernel-verified declarations in \\lean{" + spec_path + "}.}")
+  vec_push(lines, "\\label{tab:ftn-declarations} \\\\")
+  vec_push(lines, "\\toprule")
+  vec_push(lines, "\\# & Stage & Certificate & Lean declaration \\\\")
+  vec_push(lines, "\\midrule")
+  vec_push(lines, "\\endfirsthead")
+  vec_push(lines, "\\multicolumn{4}{@{}l}{\\emph{(continued from previous page)}} \\\\")
+  vec_push(lines, "\\toprule")
+  vec_push(lines, "\\# & Stage & Certificate & Lean declaration \\\\")
+  vec_push(lines, "\\midrule")
+  vec_push(lines, "\\endhead")
+  vec_push(lines, "\\midrule")
+  vec_push(lines, "\\multicolumn{4}{r@{}}{\\emph{(continued on next page)}} \\\\")
+  vec_push(lines, "\\endfoot")
+  vec_push(lines, "\\bottomrule")
+  vec_push(lines, "\\endlastfoot")
+  ri := 0
+  while ri < vec_len(proved_records) {
+    rec := vec_get(proved_records, ri)
+    rmod := vec_get(rec, 0)
+    rdecl := vec_get(rec, 1)
+    rstage := vec_get(rec, 2)
+    rcert := vec_get(rec, 4)
+    vec_push(lines, int_to_str(ri + 1) + " & " + int_to_str(rstage) + " & " + tex_escape(rcert) + " & \\lean{" + rmod + "." + rdecl + "} \\\\")
+    ri = ri + 1
+  }
+  vec_push(lines, "\\end{longtable}")
+  vec_push(lines, "\\endgroup")
+  vec_push(lines, "")
+  lt_join_lines(lines)
+}
 
-  let n = str_len(tex_src);
-  let i = 0;
-  let line_num = 1;
-  let in_comment = false;
-  let n_checked = 0;
-  let n_ok = 0;
-  let n_missing = 0;
+tex_is_ident_start(b) @ U₀ := (b ≥ 65 ∧ b ≤ 90) ∨ (b ≥ 97 ∧ b ≤ 122) ∨ b == 95
 
-  while (i < n) {
-    let b = str_byte_at(tex_src, i);
-    if (b == 10) {
-      line_num = line_num + 1;
-      in_comment = false;
-      i = i + 1;
-    } else if (in_comment) {
-      i = i + 1;
-    } else if (b == 37) {
-      in_comment = true;
-      i = i + 1;
-    } else if (b == 92) {
-      if (i + 1 < n && str_byte_at(tex_src, i + 1) == 37) {
-        i = i + 2;
-      } else if (i + 6 <= n && str_slice(tex_src, i, i + 6) == "\\lean{") {
-        let cite_line = line_num;
-        let j = i + 6;
-        let depth = 1;
-        while (j < n && depth > 0) {
-          let cj = str_byte_at(tex_src, j);
-          if (cj == 123) { depth = depth + 1; }
-          else if (cj == 125) { depth = depth - 1; }
-          else if (cj == 10) { line_num = line_num + 1; }
-          if (depth > 0) { j = j + 1; }
-        }
-        let arg = str_slice(tex_src, i + 6, j);
-        if (tex_is_qual_decl(arg)) {
-          n_checked = n_checked + 1;
-          if (map_has(proved_map, arg)) {
-            let info = map_get(proved_map, arg);
-            let st = vec_get(info, 0);
-            let cert = vec_get(info, 2);
-            print("  [OK     | Stage " + int_to_str(st) + " | " + cert + "] " + arg + " (line " + int_to_str(cite_line) + ")");
-            n_ok = n_ok + 1;
-          } else {
-            print("  [MISSING] " + arg + " (line " + int_to_str(cite_line) + ") -- not a proved declaration in " + spec_path);
-            n_missing = n_missing + 1;
-          }
-        }
-        if (j < n) { i = j + 1; } else { i = j; }
+tex_is_ident_char(b) @ U₀ := tex_is_ident_start(b) ∨ (b ≥ 48 ∧ b ≤ 57)
+
+tex_is_ident_str(s) := {
+  n := str_len(s)
+  if n ≤ 0 {
+    false
+  } else if ¬tex_is_ident_start(str_byte_at(s, 0)) {
+    false
+  } else {
+    i := 1
+    tex_is_ident_str_scan(s, n, i)
+  }
+}
+
+tex_is_ident_str_scan(s, n, i) := {
+  if i < n {
+    if ¬tex_is_ident_char(str_byte_at(s, i)) {
+      false
+    } else {
+      i = i + 1
+      tex_is_ident_str_scan(s, n, i)
+    }
+  } else {
+    true
+  }
+}
+
+tex_is_qual_decl(arg) := {
+  n := str_len(arg)
+  dot := −1
+  i := 0
+  tex_is_qual_decl_scan(arg, n, dot, i)
+}
+
+tex_is_qual_decl_scan(arg, n, dot, i) := {
+  if i < n {
+    if str_byte_at(arg, i) == 46 {
+      if dot ≥ 0 {
+        false
       } else {
-        i = i + 1;
+        dot = i
+        i = i + 1
+        tex_is_qual_decl_scan(arg, n, dot, i)
       }
     } else {
-      i = i + 1;
+      i = i + 1
+      tex_is_qual_decl_scan(arg, n, dot, i)
+    }
+  } else if dot ≤ 0 ∨ dot ≥ n − 1 {
+    false
+  } else {
+    ns := str_slice(arg, 0, dot)
+    nm := str_slice(arg, dot + 1, n)
+    if ¬tex_is_ident_str(ns) ∨ ¬tex_is_ident_str(nm) {
+      false
+    } else {
+      # Exclude built-in Lean 4 kernel/axiom symbols mentioned in prose:
+      if arg == "Classical.choice" ∨ arg == "Quot.sound" ∨ arg == "Lean.ofReduceBool" ∨ arg == "Lean.trustCompiler" then false else true
     }
   }
+}
 
-  print("[TEX SYNC] " + tex_path + " vs " + spec_path + ": " + int_to_str(n_ok) + "/" + int_to_str(n_checked) + " cited \\lean{Namespace.decl} declarations verified proved (" + int_to_str(n_missing) + " missing; spec has " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " probes).");
-  if (n_missing > 0) {
-    exit_code(1);
+check_tex_citations(tex_path, spec_path, eval_res) := {
+  tex_src := read_file(tex_path)
+  if is_nil(tex_src) {
+    eprint("Cannot read TeX file: " + tex_path)
+    exit_code(1)
   }
+  total_proved := vec_get(eval_res, 1)
+  total_probes := vec_get(eval_res, 2)
+  proved_map := vec_get(eval_res, 7)
+  n := str_len(tex_src)
+  i := 0
+  line_num := 1
+  in_comment := false
+  n_checked := 0
+  n_ok := 0
+  n_missing := 0
+  while i < n {
+    b := str_byte_at(tex_src, i)
+    if b == 10 {
+      line_num = line_num + 1
+      in_comment = false
+      i = i + 1
+    } else if in_comment {
+      i = i + 1
+    } else if b == 37 {
+      in_comment = true
+      i = i + 1
+    } else if b == 92 {
+      if i + 1 < n ∧ str_byte_at(tex_src, i + 1) == 37 {
+        i = i + 2
+      } else if i + 6 ≤ n ∧ str_slice(tex_src, i, i + 6) == "\\lean{" {
+        cite_line := line_num
+        j := i + 6
+        depth := 1
+        while j < n ∧ depth > 0 {
+          cj := str_byte_at(tex_src, j)
+          if cj == 123 {
+            depth = depth + 1
+          } else if cj == 125 {
+            depth = depth − 1
+          } else if cj == 10 {
+            line_num = line_num + 1
+          }
+          if depth > 0 {
+            j = j + 1
+          }
+        }
+        arg := str_slice(tex_src, i + 6, j)
+        if tex_is_qual_decl(arg) {
+          n_checked = n_checked + 1
+          if map_has(proved_map, arg) {
+            info := map_get(proved_map, arg)
+            st := vec_get(info, 0)
+            cert := vec_get(info, 2)
+            print("  [OK     | Stage " + int_to_str(st) + " | " + cert + "] " + arg + " (line " + int_to_str(cite_line) + ")")
+            n_ok = n_ok + 1
+          } else {
+            print("  [MISSING] " + arg + " (line " + int_to_str(cite_line) + ") -- not a proved declaration in " + spec_path)
+            n_missing = n_missing + 1
+          }
+        }
+        if j < n {
+          i = j + 1
+        } else {
+          i = j
+        }
+      } else {
+        i = i + 1
+      }
+    } else {
+      i = i + 1
+    }
+  }
+  print("[TEX SYNC] " + tex_path + " vs " + spec_path + ": " + int_to_str(n_ok) + "/" + int_to_str(n_checked) + " cited \\lean{Namespace.decl} declarations verified proved (" + int_to_str(n_missing) + " missing; spec has " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " probes).")
+  if n_missing > 0 {
+    exit_code(1)
+  }
+  nil
 }
 
 # SHA-256 operates on binary strings, using FIPS 180-4's 32-bit words.
-fn sha256_rotr(word, count) {
-  return u64_band(u64_bor(u64_shr(word, count), u64_shl(word, 32 - count)), 4294967295);
-}
+sha256_rotr(word, count) @ U₀ := u64_band(u64_bor(u64_shr(word, count), u64_shl(word, 32 − count)), 4294967295)
 
-fn sha256_xor3(a, b, c) { return u64_bxor(u64_bxor(a, b), c); }
+sha256_xor3(a, b, c) @ U₀ := u64_bxor(u64_bxor(a, b), c)
 
-fn sha256_hex(bytes) {
-  let state = [u64_from_str("0x6a09e667"), u64_from_str("0xbb67ae85"),
+sha256_hex(bytes) := {
+  state := [u64_from_str("0x6a09e667"), u64_from_str("0xbb67ae85"),
     u64_from_str("0x3c6ef372"), u64_from_str("0xa54ff53a"),
     u64_from_str("0x510e527f"), u64_from_str("0x9b05688c"),
-    u64_from_str("0x1f83d9ab"), u64_from_str("0x5be0cd19")];
-  let constants = "428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5" +
+    u64_from_str("0x1f83d9ab"), u64_from_str("0x5be0cd19")]
+  constants := "428a2f9871374491b5c0fbcfe9b5dba53956c25b59f111f1923f82a4ab1c5ed5" +
     "d807aa9812835b01243185be550c7dc372be5d7480deb1fe9bdc06a7c19bf174" +
     "e49b69c1efbe47860fc19dc6240ca1cc2de92c6f4a7484aa5cb0a9dc76f988da" +
     "983e5152a831c66db00327c8bf597fc7c6e00bf3d5a7914706ca635114292967" +
     "27b70a852e1b21384d2c6dfc53380d13650a7354766a0abb81c2c92e92722c85" +
     "a2bfe8a1a81a664bc24b8b70c76c51a3d192e819d6990624f40e3585106aa070" +
     "19a4c1161e376c082748774c34b0bcb5391c0cb34ed8aa4a5b9cca4f682e6ff3" +
-    "748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2";
-  let k = vec_new();
-  let w = vec_new();
-  let i = 0;
-  while (i < 64) {
-    vec_push(k, u64_from_str("0x" + str_slice(constants, i * 8, (i + 1) * 8)));
-    vec_push(w, 0);
-    i = i + 1;
+    "748f82ee78a5636f84c878148cc7020890befffaa4506cebbef9a3f7c67178f2"
+  k := vec_new()
+  w := vec_new()
+  i := 0
+  while i < 64 {
+    vec_push(k, u64_from_str("0x" + str_slice(constants, i · 8, (i + 1) · 8)))
+    vec_push(w, 0)
+    i = i + 1
   }
-  let len = str_len(bytes);
-  let padded = bytes + str_from_byte(128) + arm_zeros((119 - len % 64) % 64);
-  let shift = 56;
-  while (shift >= 0) {
-    padded = padded + str_from_byte(u64_band(u64_shr(len * 8, shift), 255));
-    shift = shift - 8;
+  len := str_len(bytes)
+  padded := bytes + str_from_byte(128) + arm_zeros((119 − len % 64) % 64)
+  shift := 56
+  while shift ≥ 0 {
+    padded = padded + str_from_byte(u64_band(u64_shr(len · 8, shift), 255))
+    shift = shift − 8
   }
-  let offset = 0;
-  while (offset < str_len(padded)) {
-    i = 0;
-    while (i < 16) {
-      let j = offset + i * 4;
-      vec_set(w, i, str_byte_at(padded, j) * 16777216 + str_byte_at(padded, j + 1) * 65536 +
-        str_byte_at(padded, j + 2) * 256 + str_byte_at(padded, j + 3));
-      i = i + 1;
+  offset := 0
+  while offset < str_len(padded) {
+    i = 0
+    while i < 16 {
+      j := offset + i · 4
+      vec_set(w, i, str_byte_at(padded, j) · 16777216 + str_byte_at(padded, j + 1) · 65536 +
+        str_byte_at(padded, j + 2) · 256 + str_byte_at(padded, j + 3))
+      i = i + 1
     }
-    while (i < 64) {
-      let x = vec_get(w, i - 15);
-      let y = vec_get(w, i - 2);
-      let s0 = sha256_xor3(sha256_rotr(x, 7), sha256_rotr(x, 18), u64_shr(x, 3));
-      let s1 = sha256_xor3(sha256_rotr(y, 17), sha256_rotr(y, 19), u64_shr(y, 10));
-      vec_set(w, i, u64_band(vec_get(w, i - 16) + s0 + vec_get(w, i - 7) + s1, 4294967295));
-      i = i + 1;
+    while i < 64 {
+      x := vec_get(w, i − 15)
+      y := vec_get(w, i − 2)
+      s0 := sha256_xor3(sha256_rotr(x, 7), sha256_rotr(x, 18), u64_shr(x, 3))
+      s1 := sha256_xor3(sha256_rotr(y, 17), sha256_rotr(y, 19), u64_shr(y, 10))
+      vec_set(w, i, u64_band(vec_get(w, i − 16) + s0 + vec_get(w, i − 7) + s1, 4294967295))
+      i = i + 1
     }
-    let a = vec_get(state, 0); let b = vec_get(state, 1);
-    let c = vec_get(state, 2); let d = vec_get(state, 3);
-    let e = vec_get(state, 4); let f = vec_get(state, 5);
-    let g = vec_get(state, 6); let h = vec_get(state, 7);
-    i = 0;
-    while (i < 64) {
-      let s1 = sha256_xor3(sha256_rotr(e, 6), sha256_rotr(e, 11), sha256_rotr(e, 25));
-      let ch = u64_bxor(g, u64_band(e, u64_bxor(f, g)));
-      let t1 = h + s1 + ch + vec_get(k, i) + vec_get(w, i);
-      let s0 = sha256_xor3(sha256_rotr(a, 2), sha256_rotr(a, 13), sha256_rotr(a, 22));
-      let maj = u64_bor(u64_band(a, b), u64_band(c, u64_bor(a, b)));
-      h = g; g = f; f = e; e = u64_band(d + t1, 4294967295);
-      d = c; c = b; b = a; a = u64_band(t1 + s0 + maj, 4294967295);
-      i = i + 1;
+    a := vec_get(state, 0)
+    b := vec_get(state, 1)
+    c := vec_get(state, 2)
+    d := vec_get(state, 3)
+    e := vec_get(state, 4)
+    f := vec_get(state, 5)
+    g := vec_get(state, 6)
+    h := vec_get(state, 7)
+    i = 0
+    while i < 64 {
+      s1 := sha256_xor3(sha256_rotr(e, 6), sha256_rotr(e, 11), sha256_rotr(e, 25))
+      ch := u64_bxor(g, u64_band(e, u64_bxor(f, g)))
+      t1 := h + s1 + ch + vec_get(k, i) + vec_get(w, i)
+      s0 := sha256_xor3(sha256_rotr(a, 2), sha256_rotr(a, 13), sha256_rotr(a, 22))
+      maj := u64_bor(u64_band(a, b), u64_band(c, u64_bor(a, b)))
+      h = g
+      g = f
+      f = e
+      e = u64_band(d + t1, 4294967295)
+      d = c
+      c = b
+      b = a
+      a = u64_band(t1 + s0 + maj, 4294967295)
+      i = i + 1
     }
-    let words = [a, b, c, d, e, f, g, h];
-    i = 0;
-    while (i < 8) {
-      vec_set(state, i, u64_band(vec_get(state, i) + vec_get(words, i), 4294967295));
-      i = i + 1;
+    words := [a, b, c, d, e, f, g, h]
+    i = 0
+    while i < 8 {
+      vec_set(state, i, u64_band(vec_get(state, i) + vec_get(words, i), 4294967295))
+      i = i + 1
     }
-    offset = offset + 64;
+    offset = offset + 64
   }
-  let hex = "0123456789abcdef";
-  let digest = "";
-  i = 0;
-  while (i < 8) {
-    shift = 28;
-    while (shift >= 0) {
-      let digit = u64_band(u64_shr(vec_get(state, i), shift), 15);
-      digest = digest + str_slice(hex, digit, digit + 1);
-      shift = shift - 4;
+  hex := "0123456789abcdef"
+  digest := ""
+  i = 0
+  while i < 8 {
+    shift = 28
+    while shift ≥ 0 {
+      digit := u64_band(u64_shr(vec_get(state, i), shift), 15)
+      digest = digest + str_slice(hex, digit, digit + 1)
+      shift = shift − 4
     }
-    i = i + 1;
+    i = i + 1
   }
-  return digest;
+  digest
 }
 
-fn arm64_default_runtime() { return "nc/src/09_runtime_n1.n"; }
+arm64_default_runtime() @ U₀ := "nc/src/09_runtime_n1.n"
 
-fn arm64_image(sources, runtime) {
-  let text = read_file(runtime);
-  if (is_nil(text)) { arm_error("cannot read native runtime " + runtime); }
-  let i = 0;
-  while (i < vec_len(sources)) {
-    let path = vec_get(sources, i);
-    let src = read_file(path);
-    if (is_nil(src)) { arm_error("cannot read " + path); }
-    text = text + "\n" + src;
-    i = i + 1;
+arm64_image(sources, runtime) := {
+  text := read_file(runtime)
+  if is_nil(text) {
+    arm_error("cannot read native runtime " + runtime)
   }
-  return emit_arm64_program(parse_program_all(tokenize_n(text)));
-}
-
-fn arm64_work_dir(output) {
-  let prefix = dir_of_path(output) + ".nc-arm64." + int_to_str(rt_process_id()) + ".";
-  let i = 0;
-  while (i < 128) {
-    let path = prefix + int_to_str(i);
-    let status = rt_mkdir(path, 448); # 0700
-    if (status == 0) { return path; }
-    if (status != 1) { break; }
-    i = i + 1;
+  i := 0
+  while i < vec_len(sources) {
+    path := vec_get(sources, i)
+    src := read_file(path)
+    if is_nil(src) {
+      arm_error("cannot read " + path)
+    }
+    text = text + "\n" + src
+    i = i + 1
   }
-  arm_error("cannot create temporary directory next to " + output);
+  text ▷ parse_compiler_source ▷ emit_arm64_program
 }
 
-fn arm64_write_signed(path, image) {
-  if (!write_file(path, image)) { return "cannot write " + path; }
-  if (!rt_chmod_executable(path)) { return "cannot make " + path + " executable"; }
-  # A fixed signing identifier makes the image independent of its output name.
-  let status = rt_run_process(["/usr/bin/codesign", "--force", "--sign", "-",
-    "--identifier", "org.n1.arm64", "--", path]);
-  if (status != 0) { return "codesign failed for " + path + " (status " + int_to_str(status) + ")"; }
-  status = rt_run_process(["/usr/bin/codesign", "--verify", "--strict", "--", path]);
-  if (status != 0) { return "signature verification failed for " + path + " (status " + int_to_str(status) + ")"; }
-  return "";
+arm64_work_dir(output) := {
+  prefix := dir_of_path(output) + ".nc-arm64." + (rt_process_id() ▷ int_to_str) + "."
+  i := 0
+  arm64_work_dir_scan(output, prefix, i)
 }
 
-fn arm64_compile(args, signed) {
-  let sources = vec_new();
-  let runtime = arm64_default_runtime();
-  let output = "";
-  let i = 2;
-  while (i < vec_len(args)) {
-    let arg = vec_get(args, i);
-    if (arg == "-o" || arg == "--runtime") {
-      if (i + 1 >= vec_len(args)) { arm_error("missing value for " + arg); }
-      if (arg == "-o") { output = vec_get(args, i + 1); }
-      else { runtime = vec_get(args, i + 1); }
-      i = i + 2;
+arm64_work_dir_scan(output, prefix, i) := {
+  if i < 128 {
+    path := prefix + int_to_str(i)
+    status := rt_mkdir(path, 448)
+    # 0700
+    if status == 0 {
+      path
+    } else if status ≠ 1 {
+      arm_error("cannot create temporary directory next to " + output)
+      nil
     } else {
-      vec_push(sources, arg);
-      i = i + 1;
+      i = i + 1
+      arm64_work_dir_scan(output, prefix, i)
     }
+  } else {
+    arm_error("cannot create temporary directory next to " + output)
+    nil
   }
-  if (output == "" || vec_len(sources) == 0) { arm_error("expected input and -o output"); }
-  if (signed && !rt_is_darwin_arm64()) { arm_error("compile-arm64 requires Apple Silicon macOS"); }
-  let image = arm64_image(sources, runtime);
-  if (!signed) {
-    if (!write_file(output, image)) { arm_error("cannot write " + output); }
-    return nil;
-  }
-
-  let work = arm64_work_dir(output);
-  let pending = work + "/image";
-  let failure = arm64_write_signed(pending, image);
-  if (failure == "" && !rt_rename(pending, output)) { failure = "cannot publish " + output; }
-  rt_unlink(pending);
-  rt_remove_dir(work);
-  if (failure != "") { arm_error(failure); }
 }
 
-fn arm64_bootstrap(args) {
-  let output = "nc/bin/nc-arm64";
-  if (vec_len(args) == 4 && vec_get(args, 2) == "-o" && vec_get(args, 3) != "") {
-    output = vec_get(args, 3);
-  } else if (vec_len(args) != 2) {
-    arm_error("usage: nc bootstrap-arm64 [-o <out>]");
+arm64_write_signed(path, image) := {
+  if ¬write_file(path, image) {
+    "cannot write " + path
+  } else if ¬rt_chmod_executable(path) {
+    "cannot make " + path + " executable"
+  } else {
+    # A fixed signing identifier makes the image independent of its output name.
+    status := rt_run_process(["/usr/bin/codesign", "--force", "--sign", "-",
+    "--identifier", "org.n1.arm64", "--", path])
+    if status ≠ 0 {
+      "codesign failed for " + path + " (status " + int_to_str(status) + ")"
+    } else {
+      status = rt_run_process(["/usr/bin/codesign", "--verify", "--strict", "--", path])
+      if status ≠ 0 then "signature verification failed for " + path + " (status " + int_to_str(status) + ")" else ""
+    }
   }
-  if (!rt_is_darwin_arm64()) { arm_error("bootstrap-arm64 requires Apple Silicon macOS"); }
-  let sources = ["nc/src/01_ast_lex.n", "nc/src/02_parser_emit.n", "nc/src/03_poly_hq.n",
+}
+
+arm64_compile(args, signed) := {
+  sources := vec_new()
+  runtime := arm64_default_runtime()
+  output := ""
+  i := 2
+  while i < vec_len(args) {
+    arg := vec_get(args, i)
+    if arg == "-o" ∨ arg == "--runtime" {
+      if i + 1 ≥ vec_len(args) {
+        arm_error("missing value for " + arg)
+      }
+      if arg == "-o" {
+        output = vec_get(args, i + 1)
+      } else {
+        runtime = vec_get(args, i + 1)
+      }
+      i = i + 2
+    } else {
+      vec_push(sources, arg)
+      i = i + 1
+    }
+  }
+  if output == "" ∨ vec_len(sources) == 0 {
+    arm_error("expected input and -o output")
+  }
+  if signed ∧ ¬rt_is_darwin_arm64() {
+    arm_error("compile-arm64 requires Apple Silicon macOS")
+  }
+  image := arm64_image(sources, runtime)
+  if ¬signed {
+    if ¬write_file(output, image) {
+      arm_error("cannot write " + output)
+    }
+    nil
+  } else {
+    work := arm64_work_dir(output)
+    pending := work + "/image"
+    failure := arm64_write_signed(pending, image)
+    if failure == "" ∧ ¬rt_rename(pending, output) {
+      failure = "cannot publish " + output
+    }
+    rt_unlink(pending)
+    rt_remove_dir(work)
+    if failure ≠ "" {
+      arm_error(failure)
+    }
+    nil
+  }
+}
+
+arm64_bootstrap(args) := {
+  output := "nc/bin/nc-arm64"
+  if vec_len(args) == 4 ∧ vec_get(args, 2) == "-o" ∧ vec_get(args, 3) ≠ "" {
+    output = vec_get(args, 3)
+  } else if vec_len(args) ≠ 2 {
+    arm_error("usage: nc bootstrap-arm64 [-o <out>]")
+  }
+  if ¬rt_is_darwin_arm64() {
+    arm_error("bootstrap-arm64 requires Apple Silicon macOS")
+  }
+  sources := ["nc/src/01_ast_lex.n", "nc/src/02_parser_emit.n", "nc/src/03_poly_hq.n",
     "nc/src/04_sos_cad_kernel.n", "nc/src/06_mltt_kernel.n", "nc/src/07_lean_export.n",
-    "nc/src/08_lean_theory_export.n", "nc/src/10_arm64_macho.n", "nc/src/05_driver.n"];
-  let runtime = arm64_default_runtime();
+    "nc/src/08_lean_theory_export.n", "nc/src/10_arm64_macho.n", "nc/src/05_driver.n"]
+  runtime := arm64_default_runtime()
   # Emit stage1 before creating the workspace, since lexer and emitter errors exit.
-  let image = arm64_image(sources, runtime);
-  if (dir_of_path(output) == "nc/bin/" && rt_mkdir("nc/bin", 493) < 0) {
-    arm_error("cannot create nc/bin");
+  image := arm64_image(sources, runtime)
+  if dir_of_path(output) == "nc/bin/" ∧ rt_mkdir("nc/bin", 493) < 0 {
+    arm_error("cannot create nc/bin")
   }
-  let work = arm64_work_dir(output);
-  let stages = [work + "/stage1", work + "/stage2", work + "/stage3"];
-  let failure = arm64_write_signed(vec_get(stages, 0), image);
-  let stage = 1;
-  while (stage < 3 && failure == "") {
-    let command = [vec_get(stages, stage - 1), "compile-arm64", "-o", vec_get(stages, stage),
-      "--runtime", runtime];
-    let i = 0;
-    while (i < vec_len(sources)) {
-      vec_push(command, vec_get(sources, i));
-      i = i + 1;
+  work := arm64_work_dir(output)
+  stages := [work + "/stage1", work + "/stage2", work + "/stage3"]
+  failure := arm64_write_signed(vec_get(stages, 0), image)
+  stage := 1
+  while stage < 3 ∧ failure == "" {
+    command := [vec_get(stages, stage − 1), "compile-arm64", "-o", vec_get(stages, stage),
+      "--runtime", runtime]
+    i := 0
+    while i < vec_len(sources) {
+      vec_push(command, vec_get(sources, i))
+      i = i + 1
     }
-    let status = rt_run_process(command);
-    if (status != 0) {
-      failure = "stage" + int_to_str(stage + 1) + " build failed (status " + int_to_str(status) + ")";
+    status := rt_run_process(command)
+    if status ≠ 0 {
+      failure = "stage" + int_to_str(stage + 1) + " build failed (status " + int_to_str(status) + ")"
     }
-    stage = stage + 1;
+    stage = stage + 1
   }
-
-  let digest = "";
-  if (failure == "") {
-    let stage1 = read_file(vec_get(stages, 0));
-    let stage2 = read_file(vec_get(stages, 1));
-    let stage3 = read_file(vec_get(stages, 2));
-    if (is_nil(stage1) || is_nil(stage2) || is_nil(stage3)) {
-      failure = "cannot read all three bootstrap stages";
-    } else if (stage1 != stage2 || stage2 != stage3) {
-      failure = "bootstrap stages differ";
+  digest := ""
+  if failure == "" {
+    stage1 := read_file(vec_get(stages, 0))
+    stage2 := read_file(vec_get(stages, 1))
+    stage3 := read_file(vec_get(stages, 2))
+    if is_nil(stage1) ∨ is_nil(stage2) ∨ is_nil(stage3) {
+      failure = "cannot read all three bootstrap stages"
+    } else if stage1 ≠ stage2 ∨ stage2 ≠ stage3 {
+      failure = "bootstrap stages differ"
     } else {
-      digest = sha256_hex(stage3);
-      if (!rt_rename(vec_get(stages, 2), output)) { failure = "cannot publish " + output; }
+      digest = sha256_hex(stage3)
+      if ¬rt_rename(vec_get(stages, 2), output) {
+        failure = "cannot publish " + output
+      }
     }
   }
-  stage = 0;
-  while (stage < vec_len(stages)) {
-    rt_unlink(vec_get(stages, stage));
-    stage = stage + 1;
+  stage = 0
+  while stage < vec_len(stages) {
+    rt_unlink(vec_get(stages, stage))
+    stage = stage + 1
   }
-  rt_remove_dir(work);
-  if (failure != "") { arm_error(failure); }
-  print("SHA-256 " + digest);
-  print("Native fixed point verified: stage1 == stage2 == stage3 -> " + output);
+  rt_remove_dir(work)
+  if failure ≠ "" {
+    arm_error(failure)
+  }
+  print("SHA-256 " + digest)
+  print("Native fixed point verified: stage1 == stage2 == stage3 -> " + output)
+  nil
 }
 
-fn main() {
-  let args = cli_args();
-  let n = vec_len(args);
-  if (n < 2 || (n < 3 && vec_get(args, 1) != "bootstrap-arm64")) {
-    print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)");
-    print("Usage:");
-    print("  nc compile <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]");
-    print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]");
-    print("  nc compile-arm64 <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]");
-    print("  nc bootstrap-arm64 [-o <out>]");
-    print("  nc check <spec.n>");
-    print("  nc cad-json <spec.n>");
-    print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]");
-    print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]");
-    print("  nc export-tex-table <spec.n> [-o <out.tex>]");
-    print("  nc check-tex <paper.tex> <spec.n>");
-    exit_code(1);
+main() := {
+  args := cli_args()
+  n := vec_len(args)
+  if n < 2 ∨ (n < 3 ∧ vec_get(args, 1) ≠ "bootstrap-arm64") {
+    print("N Self-Hosted Compiler & Continuous Quaternionic CAD Prover (nc)")
+    print("Usage:")
+    print("  nc compile <in1.n> [in2.n ...] -o <out.c> [--rt <n_rt.h>]")
+    print("  nc emit-arm64 <in.n> [in2.n ...] -o <unsigned-mach-o> [--runtime <runtime.n>]")
+    print("  nc compile-arm64 <in.n> [in2.n ...] -o <executable> [--runtime <runtime.n>]")
+    print("  nc bootstrap-arm64 [-o <out>]")
+    print("  nc check <spec.n>")
+    print("  nc cad-json <spec.n>")
+    print("  nc export-lean <spec.n> -o <out.lean> [--print-axioms]")
+    print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]")
+    print("  nc export-tex-table <spec.n> [-o <out.tex>]")
+    print("  nc check-tex <paper.tex> <spec.n>")
+    exit_code(1)
   }
-  let cmd = vec_get(args, 1);
-  if (cmd == "emit-arm64" || cmd == "compile-arm64") {
-    arm64_compile(args, cmd == "compile-arm64");
-  } else if (cmd == "bootstrap-arm64") {
-    arm64_bootstrap(args);
-  } else if (cmd == "compile") {
-    let in_files = vec_new();
-    let out_file = "";
-    let rt_path = "n_rt.h";
-    let i = 2;
-    while (i < n) {
-      let a = vec_get(args, i);
-      if (a == "-o") {
-        out_file = vec_get(args, i + 1);
-        i = i + 2;
-      } else if (a == "--rt") {
-        rt_path = vec_get(args, i + 1);
-        i = i + 2;
+  cmd := vec_get(args, 1)
+  if cmd == "emit-arm64" ∨ cmd == "compile-arm64" {
+    arm64_compile(args, cmd == "compile-arm64")
+  } else if cmd == "bootstrap-arm64" {
+    arm64_bootstrap(args)
+  } else if cmd == "compile" {
+    in_files := vec_new()
+    out_file := ""
+    rt_path := "n_rt.h"
+    i := 2
+    while i < n {
+      a := vec_get(args, i)
+      if a == "-o" {
+        out_file = vec_get(args, i + 1)
+        i = i + 2
+      } else if a == "--rt" {
+        rt_path = vec_get(args, i + 1)
+        i = i + 2
       } else {
-        vec_push(in_files, a);
-        i = i + 1;
+        vec_push(in_files, a)
+        i = i + 1
       }
     }
-    let full_src = "";
-    i = 0;
-    while (i < vec_len(in_files)) {
-      let content = read_file(vec_get(in_files, i));
-      if (is_nil(content)) {
-        eprint("Cannot read input file: " + vec_get(in_files, i));
-        exit_code(1);
+    full_src := ""
+    i = 0
+    while i < vec_len(in_files) {
+      content := read_file(vec_get(in_files, i))
+      if is_nil(content) {
+        eprint("Cannot read input file: " + vec_get(in_files, i))
+        exit_code(1)
       }
-      if (i > 0) { full_src = full_src + "\n"; }
-      full_src = full_src + content;
-      i = i + 1;
+      if i > 0 {
+        full_src = full_src + "\n"
+      }
+      full_src = full_src + content
+      i = i + 1
     }
-    let toks = tokenize_n(full_src);
-    let top_items = parse_program_all(toks);
-    let c_code = emit_c_program(top_items, rt_path);
-    if (!write_file(out_file, c_code)) {
-      eprint("Cannot write output C file: " + out_file);
-      exit_code(1);
+    top_items := full_src ▷ parse_compiler_source
+    c_code := emit_c_program(top_items, rt_path)
+    if ¬write_file(out_file, c_code) {
+      eprint("Cannot write output C file: " + out_file)
+      exit_code(1)
     }
-  } else if (cmd == "check" || cmd == "cad-json") {
-    let spec_path = vec_get(args, 2);
-    let loaded_paths = map_new();
-    let out_spaces = vec_new();
-    let user_defs = map_new();
-    let data_reg = map_new();
-    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
-    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
-    eval_all_spaces(out_spaces, user_defs, data_reg, cmd == "cad-json");
-  } else if (cmd == "export-lean" || cmd == "lean") {
-    let spec_path = "";
-    let out_file = "";
-    let print_axioms = false;
-    let i = 2;
-    while (i < n) {
-      let a = vec_get(args, i);
-      if (a == "-o") {
-        if (i + 1 >= n) {
-          eprint("Missing output path after -o");
-          exit_code(1);
+  } else if cmd == "check" ∨ cmd == "cad-json" {
+    spec_path := vec_get(args, 2)
+    loaded_paths := map_new()
+    out_spaces := vec_new()
+    user_defs := map_new()
+    data_reg := map_new()
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg)
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    eval_all_spaces(out_spaces, user_defs, data_reg, cmd == "cad-json")
+  } else if cmd == "export-lean" ∨ cmd == "lean" {
+    spec_path := ""
+    out_file := ""
+    print_axioms := false
+    i := 2
+    while i < n {
+      a := vec_get(args, i)
+      if a == "-o" {
+        if i + 1 ≥ n {
+          eprint("Missing output path after -o")
+          exit_code(1)
         }
-        out_file = vec_get(args, i + 1);
-        i = i + 2;
-      } else if (a == "--print-axioms") {
-        print_axioms = true;
-        i = i + 1;
+        out_file = vec_get(args, i + 1)
+        i = i + 2
+      } else if a == "--print-axioms" {
+        print_axioms = true
+        i = i + 1
       } else {
-        spec_path = a;
-        i = i + 1;
+        spec_path = a
+        i = i + 1
       }
     }
-    if (spec_path == "") {
-      eprint("Missing <spec.n> input file");
-      exit_code(1);
+    if spec_path == "" {
+      eprint("Missing <spec.n> input file")
+      exit_code(1)
     }
-    let loaded_paths = map_new();
-    let out_spaces = vec_new();
-    let user_defs = map_new();
-    let data_reg = map_new();
-    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
-    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
-    let guard_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 3);
-    let guard_fails = vec_get(guard_res, 0);
-    if (guard_fails > 0) {
-      eprint("Lean export aborted: " + int_to_str(guard_fails) + " kernel / FTN-guard failures in " + spec_path);
-      exit_code(1);
+    loaded_paths := map_new()
+    out_spaces := vec_new()
+    user_defs := map_new()
+    data_reg := map_new()
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg)
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    guard_res := eval_all_spaces_mode(out_spaces, user_defs, data_reg, 3)
+    guard_fails := vec_get(guard_res, 0)
+    if guard_fails > 0 {
+      eprint("Lean export aborted: " + int_to_str(guard_fails) + " kernel / FTN-guard failures in " + spec_path)
+      exit_code(1)
     }
-    let res = export_lean_module(spec_path, out_spaces, user_defs, print_axioms);
-    let lean_code = vec_get(res, 0);
-    let n_proved = vec_get(res, 1);
-    let n_probes = vec_get(res, 2);
-    if (out_file != "") {
-      if (!write_file(out_file, lean_code)) {
-        eprint("Cannot write output Lean file: " + out_file);
-        exit_code(1);
+    res := export_lean_module(spec_path, out_spaces, user_defs, print_axioms)
+    lean_code := vec_get(res, 0)
+    n_proved := vec_get(res, 1)
+    n_probes := vec_get(res, 2)
+    if out_file ≠ "" {
+      if ¬write_file(out_file, lean_code) {
+        eprint("Cannot write output Lean file: " + out_file)
+        exit_code(1)
       }
-      print("[LEAN 4 EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " theorems, " + int_to_str(n_probes) + " CAD probes)");
+      print("[LEAN 4 EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " theorems, " + int_to_str(n_probes) + " CAD probes)")
     } else {
       # The module already ends in a newline. print adds its own.
-      print(str_slice(lean_code, 0, str_len(lean_code) - 1));
+      print(str_slice(lean_code, 0, str_len(lean_code) − 1))
     }
-  } else if (cmd == "export-tex-table") {
-    let spec_path = "";
-    let out_file = "";
-    let i = 2;
-    while (i < n) {
-      let a = vec_get(args, i);
-      if (a == "-o") {
-        if (i + 1 >= n) {
-          eprint("Missing output path after -o");
-          exit_code(1);
+  } else if cmd == "export-tex-table" {
+    spec_path := ""
+    out_file := ""
+    i := 2
+    while i < n {
+      a := vec_get(args, i)
+      if a == "-o" {
+        if i + 1 ≥ n {
+          eprint("Missing output path after -o")
+          exit_code(1)
         }
-        out_file = vec_get(args, i + 1);
-        i = i + 2;
+        out_file = vec_get(args, i + 1)
+        i = i + 2
       } else {
-        spec_path = a;
-        i = i + 1;
+        spec_path = a
+        i = i + 1
       }
     }
-    if (spec_path == "") {
-      eprint("Missing <spec.n> input file");
-      exit_code(1);
+    if spec_path == "" {
+      eprint("Missing <spec.n> input file")
+      exit_code(1)
     }
-    let loaded_paths = map_new();
-    let out_spaces = vec_new();
-    let user_defs = map_new();
-    let data_reg = map_new();
-    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
-    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
-    let eval_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
-    let unexp = vec_get(eval_res, 0);
-    if (unexp > 0) {
-      eprint("TeX table export aborted: " + int_to_str(unexp) + " unexpected kernel failures in " + spec_path);
-      exit_code(1);
+    loaded_paths := map_new()
+    out_spaces := vec_new()
+    user_defs := map_new()
+    data_reg := map_new()
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg)
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    eval_res := eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2)
+    unexp := vec_get(eval_res, 0)
+    if unexp > 0 {
+      eprint("TeX table export aborted: " + int_to_str(unexp) + " unexpected kernel failures in " + spec_path)
+      exit_code(1)
     }
-    let tex_code = emit_tex_table(spec_path, eval_res);
-    let n_proved = vec_get(eval_res, 1);
-    let n_probes = vec_get(eval_res, 2);
-    if (out_file != "") {
-      if (!write_file(out_file, tex_code)) {
-        eprint("Cannot write output TeX file: " + out_file);
-        exit_code(1);
+    tex_code := emit_tex_table(spec_path, eval_res)
+    n_proved := vec_get(eval_res, 1)
+    n_probes := vec_get(eval_res, 2)
+    if out_file ≠ "" {
+      if ¬write_file(out_file, tex_code) {
+        eprint("Cannot write output TeX file: " + out_file)
+        exit_code(1)
       }
-      print("[TEX TABLE EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " proved declarations, " + int_to_str(n_probes) + " probes)");
+      print("[TEX TABLE EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " proved declarations, " + int_to_str(n_probes) + " probes)")
     } else {
-      print(tex_code);
+      print(tex_code)
     }
-  } else if (cmd == "check-tex") {
-    if (n < 4) {
-      eprint("Usage: nc check-tex <paper.tex> <spec.n>");
-      exit_code(1);
+  } else if cmd == "check-tex" {
+    if n < 4 {
+      eprint("Usage: nc check-tex <paper.tex> <spec.n>")
+      exit_code(1)
     }
-    let tex_path = vec_get(args, 2);
-    let spec_path = vec_get(args, 3);
-    let loaded_paths = map_new();
-    let out_spaces = vec_new();
-    let user_defs = map_new();
-    let data_reg = map_new();
-    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg);
-    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg);
-    let eval_res = eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2);
-    let unexp = vec_get(eval_res, 0);
-    if (unexp > 0) {
-      eprint("TeX sync check aborted: " + int_to_str(unexp) + " unexpected kernel failures in " + spec_path);
-      exit_code(1);
+    tex_path := vec_get(args, 2)
+    spec_path := vec_get(args, 3)
+    loaded_paths := map_new()
+    out_spaces := vec_new()
+    user_defs := map_new()
+    data_reg := map_new()
+    preload_ftn_root(spec_path, loaded_paths, out_spaces, user_defs, data_reg)
+    load_spec_file(spec_path, "", loaded_paths, out_spaces, user_defs, data_reg)
+    eval_res := eval_all_spaces_mode(out_spaces, user_defs, data_reg, 2)
+    unexp := vec_get(eval_res, 0)
+    if unexp > 0 {
+      eprint("TeX sync check aborted: " + int_to_str(unexp) + " unexpected kernel failures in " + spec_path)
+      exit_code(1)
     }
-    check_tex_citations(tex_path, spec_path, eval_res);
+    check_tex_citations(tex_path, spec_path, eval_res)
   } else {
-    eprint("Unknown command: " + cmd);
-    exit_code(1);
+    eprint("Unknown command: " + cmd)
+    exit_code(1)
   }
+  nil
 }
