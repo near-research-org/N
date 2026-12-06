@@ -1047,6 +1047,7 @@ fn eval_all_spaces_mode(top_items, user_defs, data_reg, mode) {
                       } else {
                         vec_push(mltt_ctx, [tname, ty_e]);
                         map_set(mltt_defs, tname, pf_actual);
+                        map_set(mltt_defs, "$theorem$" + tname, true);
                         promoted = t_try_autopoly(mltt_ctx, mltt_defs, proved_registry, stage_num, tname, ty_e, pf_actual, mltt_cnt);
                       }
                       let full_key = th_name + "." + tname;
@@ -1599,7 +1600,8 @@ fn main() {
       }
       print("[LEAN 4 EXPORT] " + spec_path + " -> " + out_file + " (" + int_to_str(n_proved) + " theorems, " + int_to_str(n_probes) + " CAD probes)");
     } else {
-      print(lean_code);
+      # The module already ends in a newline. print adds its own.
+      print(str_slice(lean_code, 0, str_len(lean_code) - 1));
     }
   } else if (cmd == "export-tex-table") {
     let spec_path = "";

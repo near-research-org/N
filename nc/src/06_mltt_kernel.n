@@ -748,7 +748,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           if (!vec_get(rb, 0)) { return rb; }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("Unannotated lam requires a Pi/function expected type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "Unannotated lam requires a Pi/function expected type", cnt); }
       }
     }
     TLam(x, dom, body) => {
@@ -758,7 +758,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           let r1 = t_infer_univ(ctx, defs, cad_reg, stage, dom, cnt);
           if (!vec_get(r1, 0)) { return r1; }
           if (!t_conv(dom, edom, defs, cnt)) {
-            return t_err("Type mismatch: lambda domain does not match expected Pi domain");
+            return t_failure(ctx, defs, edom, dom, "Type mismatch in lambda domain", cnt);
           }
           let ctx2 = ctx;
           let body2 = body;
@@ -775,7 +775,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           if (!vec_get(rb, 0)) { return rb; }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("Type mismatch: lambda cannot be checked against non-Pi type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "Type mismatch: lambda cannot be checked against non-Pi type", cnt); }
       }
     }
     TDpairC(a, b) => {
@@ -790,7 +790,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           if (!vec_get(rb, 0)) { return rb; }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("Unannotated dpair requires a Sig/Pair expected type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "Unannotated dpair requires a Sig/Pair expected type", cnt); }
       }
     }
     TInlC(a) => {
@@ -801,7 +801,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           if (!vec_get(ra, 0)) { return ra; }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("Unannotated inl requires a Sum expected type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "Unannotated inl requires a Sum expected type", cnt); }
       }
     }
     TInrC(b) => {
@@ -812,7 +812,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           if (!vec_get(rb, 0)) { return rb; }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("Unannotated inr requires a Sum expected type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "Unannotated inr requires a Sum expected type", cnt); }
       }
     }
     TReflC => {
@@ -820,11 +820,11 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
       match (ew) {
         TEq(_, lhs, rhs) => {
           if (!t_conv(lhs, rhs, defs, cnt)) {
-            return t_err("Type mismatch: refl requires convertible lhs and rhs");
+            return t_failure(ctx, defs, expected_ty, nil, "Type mismatch: refl requires convertible lhs and rhs", cnt);
           }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("Unannotated refl requires an Eq expected type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "Unannotated refl requires an Eq expected type", cnt); }
       }
     }
     TReflC1(x) => {
@@ -834,11 +834,11 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
           let rx = t_check(ctx, defs, cad_reg, stage, x, ty, cnt);
           if (!vec_get(rx, 0)) { return rx; }
           if (!t_conv(x, lhs, defs, cnt) || !t_conv(x, rhs, defs, cnt)) {
-            return t_err("Type mismatch: refl(x) does not match both sides of Eq");
+            return t_failure(ctx, defs, expected_ty, nil, "Type mismatch: refl(x) does not match both sides of Eq", cnt);
           }
           return t_ok(expected_ty);
         }
-        _ => { return t_err("1-arg refl(x) requires an Eq expected type"); }
+        _ => { return t_failure(ctx, defs, expected_ty, nil, "1-arg refl(x) requires an Eq expected type", cnt); }
       }
     }
     TEmptyElimC(e) => {
@@ -879,7 +879,7 @@ fn t_check(ctx, defs, cad_reg, stage, term, expected_ty, cnt) {
   if (!vec_get(r, 0)) { return r; }
   let got_ty = vec_get(r, 1);
   if (!t_subtype(got_ty, expected_ty, defs, cnt)) {
-    return t_err("Type mismatch: expected " + t_pretty(expected_ty) + ", got " + t_pretty(got_ty));
+    return t_failure(ctx, defs, expected_ty, got_ty, "Type mismatch", cnt);
   }
   return t_ok(expected_ty);
 }
@@ -1551,7 +1551,287 @@ fn t_auto_push_sig(hctx, term, ty, defs, fuel, cnt) {
   return nil;
 }
 
-fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
+# The graph contains only subterms of the goal and local equality hypotheses.
+# A node stores its term, carrier, constructor, child indices, class and edges.
+# Conversion and congruence add at most n-1 forest edges. Each saturation
+# pass either joins classes or stops. Complexity is polynomial in the graph
+# size, counting kernel conversion and typing as separate operations.
+fn cc_children(t) {
+  match (t) {
+    TSucc(a) => { return ["succ", [a]]; }
+    TApp(f, a) => { return ["app", [f, a]]; }
+    TDpair(a, b, _) => { return ["dpair", [a, b]]; }
+    TFst(a) => { return ["fst", [a]]; }
+    TSnd(a) => { return ["snd", [a]]; }
+    TInl(a, _) => { return ["inl", [a]]; }
+    TInr(a, _) => { return ["inr", [a]]; }
+    _ => { return ["", []]; }
+  }
+}
+
+fn cc_node_view(nodes, ctx, defs, reg, stage, term, ty, normalized, cnt) {
+  if (normalized) { term = t_whnf(term, defs, cnt); }
+  # Give check-only constructor syntax its already checked carrier.
+  match (term) {
+    TDpairC(a, b) => { term = TDpair(a, b, ty); }
+    TInlC(a) => { term = TInl(a, ty); }
+    TInrC(a) => { term = TInr(a, ty); }
+    _ => {}
+  }
+  let shape = cc_children(term);
+  let tag = vec_get(shape, 0);
+  let args = vec_get(shape, 1);
+  let children = vec_new();
+  let i = 0;
+  while (i < vec_len(args)) {
+    let arg = vec_get(args, i);
+    let arg_ty = nil;
+    match (term) {
+      TSucc(_) => { arg_ty = TNat; }
+      TApp(_, _) => {
+        if (i == 1) {
+          let fnode = vec_get(nodes, vec_get(children, 0));
+          match (t_whnf(vec_get(fnode, 1), defs, cnt)) {
+            TPi(_, dom, _) => { arg_ty = dom; }
+            _ => {}
+          }
+        }
+      }
+      TDpair(a, _, sig) => {
+        match (t_whnf(sig, defs, cnt)) {
+          TSig(x, dom, cod) => {
+            arg_ty = dom;
+            if (i == 1) {
+              arg_ty = cod;
+              if (x != "_") { arg_ty = t_subst(cod, x, a, cnt); }
+            }
+          }
+          _ => {}
+        }
+      }
+      TInl(_, sum) => { match (t_whnf(sum, defs, cnt)) { TSum(l, _) => { arg_ty = l; } _ => {} } }
+      TInr(_, sum) => { match (t_whnf(sum, defs, cnt)) { TSum(_, r) => { arg_ty = r; } _ => {} } }
+      _ => {}
+    }
+    if (is_nil(arg_ty)) {
+      let inferred = t_infer(ctx, defs, reg, stage, arg, cnt);
+      if (!vec_get(inferred, 0)) {
+        tag = "";
+        children = vec_new();
+        break;
+      }
+      arg_ty = vec_get(inferred, 1);
+    }
+    vec_push(children, cc_node_view(nodes, ctx, defs, reg, stage, arg, arg_ty, normalized, cnt));
+    i = i + 1;
+  }
+  i = 0;
+  while (i < vec_len(nodes)) {
+    let n = vec_get(nodes, i);
+    if (vec_get(n, 2) == tag && t_conv(vec_get(n, 1), ty, defs, cnt)) {
+      let j = 0;
+      while (j < vec_len(children) && vec_get(children, j) == vec_get(vec_get(n, 3), j)) { j = j + 1; }
+      if (j == vec_len(children) && t_conv(vec_get(n, 0), term, defs, cnt)) { return i; }
+    }
+    i = i + 1;
+  }
+  vec_push(nodes, [term, ty, tag, children, i, vec_new()]);
+  return i;
+}
+
+# Keep the surface and reduced constructor views. In an induction step,
+# add(succ(x), zero) exposes succ(add(x, zero)) only after iota reduction.
+fn cc_node(nodes, ctx, defs, reg, stage, term, ty, cnt) {
+  let raw = cc_node_view(nodes, ctx, defs, reg, stage, term, ty, false, cnt);
+  let reduced = cc_node_view(nodes, ctx, defs, reg, stage, term, ty, true, cnt);
+  cc_join(nodes, raw, reduced, TRefl(ty, term));
+  return raw;
+}
+
+fn cc_class(nodes, i) { return vec_get(vec_get(nodes, i), 4); }
+
+fn cc_join(nodes, left, right, proof) {
+  let old = cc_class(nodes, right);
+  let dest = cc_class(nodes, left);
+  if (old == dest) { return false; }
+  vec_push(vec_get(vec_get(nodes, left), 5), [right, proof, false]);
+  vec_push(vec_get(vec_get(nodes, right), 5), [left, proof, true]);
+  let i = 0;
+  while (i < vec_len(nodes)) {
+    if (cc_class(nodes, i) == old) { vec_set(vec_get(nodes, i), 4, dest); }
+    i = i + 1;
+  }
+  return true;
+}
+
+# Transport a base proof along x = y. The motive's proof binder is unused.
+fn cc_transport(ty, x, y, equality, variable, family, base) {
+  let motive = TLam(variable, ty, TLam("_", TEq(ty, x, TVar(variable)), family));
+  return TEqInd(ty, x, motive, base, y, equality);
+}
+
+fn cc_path(nodes, start, finish, cnt) {
+  let source = vec_get(nodes, start);
+  let lhs = vec_get(source, 0);
+  let ty = vec_get(source, 1);
+  if (start == finish) { return TRefl(ty, lhs); }
+  # Search backwards so parent pointers run in proof-composition order.
+  let parent = vec_new();
+  let i = 0;
+  while (i < vec_len(nodes)) { vec_push(parent, nil); i = i + 1; }
+  let queue = [finish];
+  vec_set(parent, finish, [finish]);
+  i = 0;
+  while (i < vec_len(queue) && is_nil(vec_get(parent, start))) {
+    let next = vec_get(queue, i);
+    let edges = vec_get(vec_get(nodes, next), 5);
+    let j = 0;
+    while (j < vec_len(edges)) {
+      let edge = vec_get(edges, j);
+      let child = vec_get(edge, 0);
+      if (is_nil(vec_get(parent, child))) {
+        vec_set(parent, child, [next, vec_get(edge, 1), !vec_get(edge, 2)]);
+        vec_push(queue, child);
+      }
+      j = j + 1;
+    }
+    i = i + 1;
+  }
+  let proof = TRefl(ty, lhs);
+  i = start;
+  while (i != finish) {
+    let step = vec_get(parent, i);
+    let next = vec_get(step, 0);
+    let x = vec_get(vec_get(nodes, i), 0);
+    let y = vec_get(vec_get(nodes, next), 0);
+    let edge = vec_get(step, 1);
+    if (vec_get(step, 2)) {
+      let v = mltt_fresh(cnt, "sym");
+      edge = cc_transport(ty, y, x, edge, v, TEq(ty, TVar(v), y), TRefl(ty, y));
+    }
+    if (i == start) { proof = edge; }
+    else {
+      let v = mltt_fresh(cnt, "trans");
+      proof = cc_transport(ty, x, y, edge, v, TEq(ty, lhs, TVar(v)), proof);
+    }
+    i = next;
+  }
+  return proof;
+}
+
+fn cc_replace_arg(t, slot, v) {
+  match (t) {
+    TSucc(_) => { return TSucc(v); }
+    TApp(f, a) => { if (slot == 0) { return TApp(v, a); } return TApp(f, v); }
+    TDpair(a, b, ty) => { if (slot == 0) { return TDpair(v, b, ty); } return TDpair(a, v, ty); }
+    TFst(_) => { return TFst(v); }
+    TSnd(_) => { return TSnd(v); }
+    TInl(_, ty) => { return TInl(v, ty); }
+    TInr(_, ty) => { return TInr(v, ty); }
+    _ => { return t; }
+  }
+}
+
+fn cc_congruence(nodes, left, right, cnt) {
+  let args = vec_get(left, 3);
+  let targets = vec_get(right, 3);
+  let i = 0;
+  while (i < vec_len(args)) {
+    if (cc_class(nodes, vec_get(args, i)) != cc_class(nodes, vec_get(targets, i))) { return nil; }
+    i = i + 1;
+  }
+  let lhs = vec_get(left, 0);
+  let ty = vec_get(left, 1);
+  let cur = lhs;
+  let proof = TRefl(ty, lhs);
+  i = 0;
+  while (i < vec_len(args)) {
+    let a = vec_get(args, i);
+    let b = vec_get(targets, i);
+    if (a != b) {
+      let child = vec_get(nodes, a);
+      let x = vec_get(child, 0);
+      let y = vec_get(vec_get(nodes, b), 0);
+      let v = mltt_fresh(cnt, "cong");
+      let family = TEq(ty, lhs, cc_replace_arg(cur, i, TVar(v)));
+      proof = cc_transport(vec_get(child, 1), x, y, cc_path(nodes, a, b, cnt), v, family, proof);
+      cur = cc_replace_arg(cur, i, y);
+    }
+    i = i + 1;
+  }
+  return proof;
+}
+
+fn t_cc_solve(ctx, hctx, defs, reg, stage, ty, lhs, rhs, cnt) {
+  let nodes = vec_new();
+  let left = cc_node(nodes, ctx, defs, reg, stage, lhs, ty, cnt);
+  let right = cc_node(nodes, ctx, defs, reg, stage, rhs, ty, cnt);
+  let i = 0;
+  while (i < vec_len(hctx)) {
+    let h = vec_get(hctx, i);
+    match (t_whnf(vec_get(h, 1), defs, cnt)) {
+      TEq(ht, x, y) => {
+        let a = cc_node(nodes, ctx, defs, reg, stage, x, ht, cnt);
+        let b = cc_node(nodes, ctx, defs, reg, stage, y, ht, cnt);
+        cc_join(nodes, a, b, vec_get(h, 0));
+      }
+      _ => {}
+    }
+    i = i + 1;
+  }
+  # Name each derived edge once. Reusing earlier paths cannot expand
+  # the certificate exponentially, even when the same class occurs twice.
+  let bindings = vec_new();
+  let proof_ctx = ctx;
+  let changed = true;
+  while (changed && cc_class(nodes, left) != cc_class(nodes, right)) {
+    changed = false;
+    i = 0;
+    while (i < vec_len(nodes)) {
+      let a = vec_get(nodes, i);
+      let j = i + 1;
+      while (j < vec_len(nodes)) {
+        let b = vec_get(nodes, j);
+        if (cc_class(nodes, i) != cc_class(nodes, j) && t_conv(vec_get(a, 1), vec_get(b, 1), defs, cnt)) {
+          let aty = vec_get(a, 1);
+          let x = vec_get(a, 0);
+          let y = vec_get(b, 0);
+          if (t_conv(x, y, defs, cnt)) {
+            changed = cc_join(nodes, i, j, TRefl(aty, x)) || changed;
+          } else if (vec_get(a, 2) != "" && vec_get(a, 2) == vec_get(b, 2)) {
+            let pf = cc_congruence(nodes, a, b, cnt);
+            if (!is_nil(pf)) {
+              let eq = TEq(aty, x, y);
+              # In dependent families endpoint types alone do not ensure
+              # the intermediate motives type-check. Merge only after checking.
+              if (vec_get(t_check(proof_ctx, defs, reg, stage, pf, eq, cnt), 0)) {
+                let name = mltt_fresh(cnt, "edge");
+                vec_push(bindings, [name, eq, pf]);
+                proof_ctx = ctx_push(proof_ctx, name, eq);
+                cc_join(nodes, i, j, TVar(name));
+                changed = true;
+              }
+            }
+          }
+        }
+        j = j + 1;
+      }
+      i = i + 1;
+    }
+  }
+  if (cc_class(nodes, left) != cc_class(nodes, right)) { return nil; }
+  let result = cc_path(nodes, left, right, cnt);
+  i = vec_len(bindings) - 1;
+  while (i >= 0) {
+    let binding = vec_get(bindings, i);
+    result = TLetAnn(vec_get(binding, 0), vec_get(binding, 1), vec_get(binding, 2), result);
+    i = i - 1;
+  }
+  if (vec_get(t_check(ctx, defs, reg, stage, result, TEq(ty, lhs, rhs), cnt), 0)) { return result; }
+  return nil;
+}
+
+fn t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, goal, depth, cnt) {
   let gw = t_whnf(goal, defs, cnt);
 
   # --- Stage A (100% Halting Invertible & Refutation Core) ---
@@ -1564,58 +1844,15 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
       if (px != "_") { cod2 = t_subst(cod, px, TVar(fx), cnt); }
       let hctx2 = vec_clone(hctx);
       t_auto_push_sig(hctx2, TVar(fx), dom, defs, 12, cnt);
-      let rb = t_auto_solve_hctx(hctx2, defs, cad_reg, stage, cod2, depth, cnt);
+      let rb = t_auto_solve_hctx(ctx_push(ctx, fx, dom), hctx2, defs, cad_reg, stage, cod2, depth, cnt);
       if (vec_get(rb, 0)) { return t_ok(TLamC(fx, vec_get(rb, 1))); }
       return rb;
     }
     TUnit => { return t_ok(TTt); }
     TEq(ety, l, r) => {
-      if (t_conv(l, r, defs, cnt)) { return t_ok(TReflC); }
-      let ei = vec_len(hctx) - 1;
-      while (ei >= 0) {
-        let eent = vec_get(hctx, ei);
-        let ew = t_whnf(vec_get(eent, 1), defs, cnt);
-        match (ew) {
-          TEq(ht, hl, hr) => {
-            if (t_conv(ht, ety, defs, cnt) && t_conv(hl, r, defs, cnt) && t_conv(hr, l, defs, cnt)) {
-              let ey = mltt_fresh(cnt, "ey");
-              let mot = TLam(ey, ht, TLam("_", TEq(ht, hl, TVar(ey)), TEq(ht, TVar(ey), hl)));
-              return t_ok(TEqInd(ht, hl, mot, TRefl(ht, hl), hr, vec_get(eent, 0)));
-            }
-          }
-          _ => {}
-        }
-        ei = ei - 1;
-      }
-      ei = vec_len(hctx) - 1;
-      while (ei >= 0) {
-        let e1 = vec_get(hctx, ei);
-        let w1 = t_whnf(vec_get(e1, 1), defs, cnt);
-        match (w1) {
-          TEq(t1, l1, m1) => {
-            if (t_conv(t1, ety, defs, cnt) && t_conv(l1, l, defs, cnt)) {
-              let ej = vec_len(hctx) - 1;
-              while (ej >= 0) {
-                let e2 = vec_get(hctx, ej);
-                let w2 = t_whnf(vec_get(e2, 1), defs, cnt);
-                match (w2) {
-                  TEq(t2, m2, r2) => {
-                    if (t_conv(t2, ety, defs, cnt) && t_conv(m1, m2, defs, cnt) && t_conv(r2, r, defs, cnt)) {
-                      let ey = mltt_fresh(cnt, "ey");
-                      let mot = TLam(ey, t1, TLam("_", TEq(t1, m1, TVar(ey)), TEq(t1, l1, TVar(ey))));
-                      return t_ok(TEqInd(t1, m1, mot, vec_get(e1, 0), r2, vec_get(e2, 0)));
-                    }
-                  }
-                  _ => {}
-                }
-                ej = ej - 1;
-              }
-            }
-          }
-          _ => {}
-        }
-        ei = ei - 1;
-      }
+      if (t_conv(l, r, defs, cnt)) { return t_ok(TRefl(ety, l)); }
+      let proof = t_cc_solve(ctx, hctx, defs, cad_reg, stage, ety, l, r, cnt);
+      if (!is_nil(proof)) { return t_ok(proof); }
     }
     TCadProp(key) => {
       if (map_has(cad_reg, key) && map_get(cad_reg, key) < stage) {
@@ -1624,9 +1861,9 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
     }
     TSig(sx, dom, cod) => {
       if (sx == "_" || !t_has_free(cod, sx)) {
-        let ra = t_auto_solve_hctx(hctx, defs, cad_reg, stage, dom, depth, cnt);
+        let ra = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, dom, depth, cnt);
         if (vec_get(ra, 0)) {
-          let rb = t_auto_solve_hctx(hctx, defs, cad_reg, stage, cod, depth, cnt);
+          let rb = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, cod, depth, cnt);
           if (vec_get(rb, 0)) {
             return t_ok(TDpairC(vec_get(ra, 1), vec_get(rb, 1)));
           }
@@ -1712,9 +1949,9 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
         }
         t_auto_push_sig(hctx_l, TVar(fa), la, defs, 12, cnt);
         t_auto_push_sig(hctx_r, TVar(fb), lb, defs, 12, cnt);
-        let rl = t_auto_solve_hctx(hctx_l, defs, cad_reg, stage, goal, depth - 1, cnt);
+        let rl = t_auto_solve_hctx(ctx_push(ctx, fa, la), hctx_l, defs, cad_reg, stage, goal, depth - 1, cnt);
         if (vec_get(rl, 0)) {
-          let rr = t_auto_solve_hctx(hctx_r, defs, cad_reg, stage, goal, depth - 1, cnt);
+          let rr = t_auto_solve_hctx(ctx_push(ctx, fb, lb), hctx_r, defs, cad_reg, stage, goal, depth - 1, cnt);
           if (vec_get(rr, 0)) {
             return t_ok(TSumInd(TLam("_", vec_get(ent, 1), goal), vec_get(ent, 0), TLamC(fa, vec_get(rl, 1)), TLamC(fb, vec_get(rr, 1))));
           }
@@ -1728,9 +1965,9 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
   # Disjunction (Sum) & Dependent Existential (Sig) goal heuristics
   match (gw) {
     TSum(lty, rty) => {
-      let rl = t_auto_solve_hctx(hctx, defs, cad_reg, stage, lty, depth - 1, cnt);
+      let rl = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, lty, depth - 1, cnt);
       if (vec_get(rl, 0)) { return t_ok(TInlC(vec_get(rl, 1))); }
-      let rr = t_auto_solve_hctx(hctx, defs, cad_reg, stage, rty, depth - 1, cnt);
+      let rr = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, rty, depth - 1, cnt);
       if (vec_get(rr, 0)) { return t_ok(TInrC(vec_get(rr, 1))); }
     }
     TSig(sx, sdom, scod) => {
@@ -1741,7 +1978,7 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
           if (t_subtype(vec_get(went, 1), sdom, defs, cnt)) {
             let wterm = vec_get(went, 0);
             let scod2 = t_subst(scod, sx, wterm, cnt);
-            let rw = t_auto_solve_hctx(hctx, defs, cad_reg, stage, scod2, depth - 1, cnt);
+            let rw = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, scod2, depth - 1, cnt);
             if (vec_get(rw, 0)) {
               return t_ok(TDpairC(wterm, vec_get(rw, 1)));
             }
@@ -1762,7 +1999,7 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
       TPi(fx, fdom, fcod) => {
         if (fx == "_" || !t_has_free(fcod, fx)) {
           if (t_subtype(fcod, goal, defs, cnt)) {
-            let ra = t_auto_solve_hctx(hctx, defs, cad_reg, stage, fdom, depth - 1, cnt);
+            let ra = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, fdom, depth - 1, cnt);
             if (vec_get(ra, 0)) {
               return t_ok(TApp(vec_get(ent, 0), vec_get(ra, 1)));
             }
@@ -1771,9 +2008,9 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
           match (fcodw) {
             TPi(gx, gdom, gcod) => {
               if ((gx == "_" || !t_has_free(gcod, gx)) && t_subtype(gcod, goal, defs, cnt)) {
-                let ra = t_auto_solve_hctx(hctx, defs, cad_reg, stage, fdom, depth - 1, cnt);
+                let ra = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, fdom, depth - 1, cnt);
                 if (vec_get(ra, 0)) {
-                  let rb = t_auto_solve_hctx(hctx, defs, cad_reg, stage, gdom, depth - 1, cnt);
+                  let rb = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, gdom, depth - 1, cnt);
                   if (vec_get(rb, 0)) {
                     return t_ok(TApp(TApp(vec_get(ent, 0), vec_get(ra, 1)), vec_get(rb, 1)));
                   }
@@ -1796,7 +2033,7 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
               match (instw) {
                 TPi(gx, gdom, gcod) => {
                   if ((gx == "_" || !t_has_free(gcod, gx)) && t_subtype(gcod, goal, defs, cnt)) {
-                    let rb = t_auto_solve_hctx(hctx, defs, cad_reg, stage, gdom, depth - 1, cnt);
+                    let rb = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, gdom, depth - 1, cnt);
                     if (vec_get(rb, 0)) {
                       return t_ok(TApp(TApp(vec_get(ent, 0), wterm), vec_get(rb, 1)));
                     }
@@ -1822,7 +2059,7 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
     match (fw) {
       TPi(fx, fdom, fcod) => {
         if ((fx == "_" || !t_has_free(fcod, fx)) && t_is_empty(fcod, defs, cnt)) {
-          let ra = t_auto_solve_hctx(hctx, defs, cad_reg, stage, fdom, depth - 1, cnt);
+          let ra = t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, fdom, depth - 1, cnt);
           if (vec_get(ra, 0)) {
             let bot = TApp(vec_get(ent, 0), vec_get(ra, 1));
             if (t_is_empty(gw, defs, cnt)) { return t_ok(bot); }
@@ -1835,10 +2072,11 @@ fn t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, depth, cnt) {
     i = i - 1;
   }
 
+  if (depth == 4) { return t_failure(ctx, defs, goal, nil, "auto could not synthesize a proof term for goal", cnt); }
   return t_err("auto could not synthesize a proof term for goal");
 }
 
-fn t_auto_solve_with_lctx(lctx, defs, cad_reg, stage, goal, cnt) {
+fn t_auto_solve_with_lctx(ctx, lctx, defs, cad_reg, stage, goal, cnt) {
   let hctx = vec_new();
   let i = 0;
   while (i < vec_len(lctx)) {
@@ -1846,12 +2084,12 @@ fn t_auto_solve_with_lctx(lctx, defs, cad_reg, stage, goal, cnt) {
     t_auto_push_sig(hctx, TVar(vec_get(ent, 0)), vec_get(ent, 1), defs, 12, cnt);
     i = i + 1;
   }
-  return t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, 4, cnt);
+  return t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, goal, 4, cnt);
 }
 
 fn t_auto_solve(ctx, defs, cad_reg, stage, goal, cnt) {
   let hctx = vec_new();
-  return t_auto_solve_hctx(hctx, defs, cad_reg, stage, goal, 4, cnt);
+  return t_auto_solve_hctx(ctx, hctx, defs, cad_reg, stage, goal, 4, cnt);
 }
 
 # ============================================================================
@@ -1882,37 +2120,208 @@ fn t_pretty_var(nm) {
   return nm;
 }
 
-fn t_pretty_d(t, d) {
+fn t_pretty_d(t, d, defs, cnt) {
   if (d <= 0) { return "..."; }
+  if (!is_nil(defs)) { t = t_whnf(t, defs, cnt); }
   match (t) {
     TVar(nm) => { return t_pretty_var(nm); }
     TInst(nm, _) => { return nm + ".{...}"; }
     TUniv(l) => { return "U(" + ulvl_to_str(l) + ")"; }
     TPi(x, dom, cod) => {
-      if (x == "_") { return "(" + t_pretty_d(dom, d - 1) + " -> " + t_pretty_d(cod, d - 1) + ")"; }
-      return "Pi(" + x + " : " + t_pretty_d(dom, d - 1) + ") => " + t_pretty_d(cod, d - 1);
+      if (!is_nil(defs) && x != "_" && map_has(defs, x)) {
+        let fresh = mltt_fresh(cnt, x);
+        cod = t_subst(cod, x, TVar(fresh), cnt);
+      }
+
+      if (x == "_") { return "(" + t_pretty_d(dom, d - 1, defs, cnt) + " -> " + t_pretty_d(cod, d - 1, defs, cnt) + ")"; }
+      return "Pi(" + t_pretty_var(x) + " : " + t_pretty_d(dom, d - 1, defs, cnt) + ") => " + t_pretty_d(cod, d - 1, defs, cnt);
     }
     TSig(x, dom, cod) => {
-      if (x == "_") { return "(" + t_pretty_d(dom, d - 1) + " /\\ " + t_pretty_d(cod, d - 1) + ")"; }
-      return "Sig(" + x + " : " + t_pretty_d(dom, d - 1) + ") => " + t_pretty_d(cod, d - 1);
+      if (!is_nil(defs) && x != "_" && map_has(defs, x)) {
+        let fresh = mltt_fresh(cnt, x);
+        cod = t_subst(cod, x, TVar(fresh), cnt);
+      }
+
+      if (x == "_") { return "(" + t_pretty_d(dom, d - 1, defs, cnt) + " /\\ " + t_pretty_d(cod, d - 1, defs, cnt) + ")"; }
+      return "Sig(" + t_pretty_var(x) + " : " + t_pretty_d(dom, d - 1, defs, cnt) + ") => " + t_pretty_d(cod, d - 1, defs, cnt);
     }
-    TApp(f, a) => { return t_pretty_d(f, d - 1) + "(" + t_pretty_d(a, d - 1) + ")"; }
-    TSum(a, b) => { return "(" + t_pretty_d(a, d - 1) + " \\/ " + t_pretty_d(b, d - 1) + ")"; }
-    TEq(ty, l, r) => { return "Eq(" + t_pretty_d(ty, d - 1) + ", " + t_pretty_d(l, d - 1) + ", " + t_pretty_d(r, d - 1) + ")"; }
+    TApp(f, a) => { return t_pretty_d(f, d - 1, defs, cnt) + "(" + t_pretty_d(a, d - 1, defs, cnt) + ")"; }
+    TSum(a, b) => { return "(" + t_pretty_d(a, d - 1, defs, cnt) + " \\/ " + t_pretty_d(b, d - 1, defs, cnt) + ")"; }
+    TEq(ty, l, r) => { return "Eq(" + t_pretty_d(ty, d - 1, defs, cnt) + ", " + t_pretty_d(l, d - 1, defs, cnt) + ", " + t_pretty_d(r, d - 1, defs, cnt) + ")"; }
     TEmpty => { return "Empty"; }
     TUnit => { return "Unit"; }
     TTt => { return "tt"; }
     TBool => { return "Bool"; }
     TNat => { return "Nat"; }
     TCadProp(k) => { return "@" + k; }
-    TFst(p) => { return t_pretty_d(p, d - 1) + ".1"; }
-    TSnd(p) => { return t_pretty_d(p, d - 1) + ".2"; }
+    TFst(p) => { return t_pretty_d(p, d - 1, defs, cnt) + ".1"; }
+    TSnd(p) => { return t_pretty_d(p, d - 1, defs, cnt) + ".2"; }
+    TLamC(x, b) => {
+      if (!is_nil(defs) && x != "_" && map_has(defs, x)) {
+        let fresh = mltt_fresh(cnt, x);
+        b = t_subst(b, x, TVar(fresh), cnt);
+      }
+      return "lam(" + t_pretty_var(x) + ") => " + t_pretty_d(b, d - 1, defs, cnt);
+    }
+    TLam(x, dom, b) => {
+      if (!is_nil(defs) && x != "_" && map_has(defs, x)) {
+        let fresh = mltt_fresh(cnt, x);
+        b = t_subst(b, x, TVar(fresh), cnt);
+      }
+      return "lam(" + t_pretty_var(x) + " : " + t_pretty_d(dom, d - 1, defs, cnt) + ") => " + t_pretty_d(b, d - 1, defs, cnt);
+    }
+    TZero => { return "zero"; }
+    TBTrue => { return "btrue"; }
+    TBFalse => { return "bfalse"; }
+    TReflC => { return "refl"; }
+    TCadWit(k) => { return "cad_wit(" + k + ")"; }
+    TSucc(n) => { return "succ(" + t_pretty_d(n, d - 1, defs, cnt) + ")"; }
+    TDpair(a, b, s) => { return "dpair(" + t_pretty_d(a, d - 1, defs, cnt) + ", " + t_pretty_d(b, d - 1, defs, cnt) + ", " + t_pretty_d(s, d - 1, defs, cnt) + ")"; }
+    TDpairC(a, b) => { return "dpair(" + t_pretty_d(a, d - 1, defs, cnt) + ", " + t_pretty_d(b, d - 1, defs, cnt) + ")"; }
+    TInl(a, s) => { return "inl(" + t_pretty_d(a, d - 1, defs, cnt) + ", " + t_pretty_d(s, d - 1, defs, cnt) + ")"; }
+    TInr(a, s) => { return "inr(" + t_pretty_d(a, d - 1, defs, cnt) + ", " + t_pretty_d(s, d - 1, defs, cnt) + ")"; }
+    TInlC(a) => { return "inl(" + t_pretty_d(a, d - 1, defs, cnt) + ")"; }
+    TInrC(a) => { return "inr(" + t_pretty_d(a, d - 1, defs, cnt) + ")"; }
+    TRefl(ty, x) => { return "refl(" + t_pretty_d(ty, d - 1, defs, cnt) + ", " + t_pretty_d(x, d - 1, defs, cnt) + ")"; }
+    TReflC1(x) => { return "refl(" + t_pretty_d(x, d - 1, defs, cnt) + ")"; }
+    TNatInd(m, n, z, s) => { return "nat_ind(" + t_pretty_d(m, d - 1, defs, cnt) + ", " + t_pretty_d(n, d - 1, defs, cnt) + ", " + t_pretty_d(z, d - 1, defs, cnt) + ", " + t_pretty_d(s, d - 1, defs, cnt) + ")"; }
+    TBoolInd(m, b, yes, no) => { return "bool_ind(" + t_pretty_d(m, d - 1, defs, cnt) + ", " + t_pretty_d(b, d - 1, defs, cnt) + ", " + t_pretty_d(yes, d - 1, defs, cnt) + ", " + t_pretty_d(no, d - 1, defs, cnt) + ")"; }
+    TSumInd(m, s, l, r) => { return "sum_ind(" + t_pretty_d(m, d - 1, defs, cnt) + ", " + t_pretty_d(s, d - 1, defs, cnt) + ", " + t_pretty_d(l, d - 1, defs, cnt) + ", " + t_pretty_d(r, d - 1, defs, cnt) + ")"; }
+    TUnitInd(m, s, b) => { return "unit_ind(" + t_pretty_d(m, d - 1, defs, cnt) + ", " + t_pretty_d(s, d - 1, defs, cnt) + ", " + t_pretty_d(b, d - 1, defs, cnt) + ")"; }
+    TEqInd(ty, x, m, b, y, pf) => { return "eq_ind(" + t_pretty_d(ty, d - 1, defs, cnt) + ", " + t_pretty_d(x, d - 1, defs, cnt) + ", " + t_pretty_d(m, d - 1, defs, cnt) + ", " + t_pretty_d(b, d - 1, defs, cnt) + ", " + t_pretty_d(y, d - 1, defs, cnt) + ", " + t_pretty_d(pf, d - 1, defs, cnt) + ")"; }
+    TEmptyElim(ty, e) => { return "empty_elim(" + t_pretty_d(ty, d - 1, defs, cnt) + ", " + t_pretty_d(e, d - 1, defs, cnt) + ")"; }
+    TEmptyElimC(e) => { return "empty_elim(" + t_pretty_d(e, d - 1, defs, cnt) + ")"; }
     _ => { return "<term>"; }
   }
   return "<term>";
 }
 
-fn t_pretty(t) { return t_pretty_d(t, 4); }
+fn t_pretty(t) { return t_pretty_d(t, 6, nil, nil); }
+fn t_pretty_normal(t, defs, cnt) { return t_pretty_d(t, 8, defs, cnt); }
+
+# Prefer matching conclusions requiring fewer additional premises. Ties
+# retain the most recently checked theorem. All unification is diagnostic.
+fn t_theorem_hints(ctx, defs, goal, cnt) {
+  let best = vec_new();
+  let i = vec_len(ctx) - 1;
+  while (i >= 0) {
+    let ent = vec_get(ctx, i);
+    let name = vec_get(ent, 0);
+    if (map_has(defs, "$theorem$" + name)) {
+      let pat = vec_get(ent, 1);
+      let metas = map_new();
+      let binders = 0;
+      let premises = vec_new();
+      while (true) {
+        match (t_whnf(pat, defs, cnt)) {
+          TPi(x, dom, body) => {
+            vec_push(premises, dom);
+            binders = binders + 1;
+            pat = body;
+            if (x != "_") {
+              let m = mltt_fresh(cnt, "$suggest");
+              map_set(metas, m, nil);
+              pat = t_subst(body, x, TVar(m), cnt);
+            }
+          }
+          _ => { break; }
+        }
+      }
+      t_unify_metas(pat, goal, metas, defs, 64, cnt);
+      let matches = t_conv(t_subst_metas(pat, metas, cnt), goal, defs, cnt);
+      let pi = 0;
+      while (matches && pi < vec_len(premises)) {
+        # Suggesting P -> P asks the reader to prove the original goal again.
+        if (t_conv(t_subst_metas(vec_get(premises, pi), metas, cnt), goal, defs, cnt)) { matches = false; }
+        pi = pi + 1;
+      }
+      if (matches) {
+        let keys = map_keys(metas);
+        let missing = binders;
+        let j = 0;
+        while (j < vec_len(keys)) {
+          if (!is_nil(map_get(metas, vec_get(keys, j)))) { missing = missing - 1; }
+          j = j + 1;
+        }
+        let item = [name, missing, binders];
+        j = 0;
+        while (j < vec_len(best)) {
+          let other = vec_get(best, j);
+          if (missing < vec_get(other, 1) || (missing == vec_get(other, 1) && binders < vec_get(other, 2))) { break; }
+          j = j + 1;
+        }
+        if (j < 3) {
+          if (vec_len(best) < 3) { vec_push(best, item); }
+          let k = vec_len(best) - 1;
+          while (k > j) { vec_set(best, k, vec_get(best, k - 1)); k = k - 1; }
+          vec_set(best, j, item);
+        }
+      }
+    }
+    i = i - 1;
+  }
+  let msg = "";
+  i = 0;
+  while (i < vec_len(best)) {
+    if (i == 0) { msg = "\n    matching theorems: "; } else { msg = msg + ", "; }
+    msg = msg + vec_get(vec_get(best, i), 0);
+    i = i + 1;
+  }
+  return msg;
+}
+
+fn t_induction_hint(ctx, defs, term, cnt) {
+  let w = t_whnf(term, defs, cnt);
+  match (w) {
+    TNatInd(_, n, _, _) => { return t_induction_hint(ctx, defs, n, cnt); }
+    TBoolInd(_, b, _, _) => { return t_induction_hint(ctx, defs, b, cnt); }
+    TVar(name) => {
+      let ty = ctx_lookup(ctx, name);
+      if (!is_nil(ty)) {
+        match (t_whnf(ty, defs, cnt)) {
+          TNat => { return "\n    hint: try nat_ind on " + t_pretty_var(name); }
+          TBool => { return "\n    hint: try bool_ind on " + t_pretty_var(name); }
+          _ => {}
+        }
+      }
+    }
+    _ => {
+      let args = vec_get(cc_children(w), 1);
+      let i = 0;
+      while (i < vec_len(args)) {
+        let hint = t_induction_hint(ctx, defs, vec_get(args, i), cnt);
+        if (hint != "") { return hint; }
+        i = i + 1;
+      }
+    }
+  }
+  return "";
+}
+
+fn t_failure(ctx, defs, expected, got, message, cnt) {
+  # Keep the short reason for single-line Lean probe comments.
+  let reason = message;
+  let goal = t_whnf(expected, defs, cnt);
+  let hint = "";
+  match (goal) {
+    TEq(_, lhs, rhs) => {
+      message = message + "\n    lhs: " + t_pretty_normal(lhs, defs, cnt) + "\n    rhs: " + t_pretty_normal(rhs, defs, cnt);
+      hint = t_induction_hint(ctx, defs, lhs, cnt);
+      if (hint == "") { hint = t_induction_hint(ctx, defs, rhs, cnt); }
+    }
+    _ => { hint = t_induction_hint(ctx, defs, goal, cnt); }
+  }
+  if (!is_nil(got)) {
+    if (hint == "") { hint = t_induction_hint(ctx, defs, got, cnt); }
+    message = message + "\n    expected: " + t_pretty_normal(goal, defs, cnt) + "\n    got: " + t_pretty_normal(got, defs, cnt);
+  } else {
+    match (goal) {
+      TEq(_, _, _) => {}
+      _ => { message = message + "\n    expected: " + t_pretty_normal(goal, defs, cnt); }
+    }
+  }
+  return [false, message + t_theorem_hints(ctx, defs, expected, cnt) + hint, reason];
+}
 
 fn t_decode_str_list(t) {
   let out = vec_new();
@@ -2028,6 +2437,10 @@ fn t_subst_metas(t, metas, cnt) {
 }
 
 fn t_unify_metas(pat, tgt, metas, defs, fuel, cnt) {
+  return t_unify_heads(pat, tgt, metas, defs, fuel, true, cnt);
+}
+
+fn t_unify_heads(pat, tgt, metas, defs, fuel, unfold, cnt) {
   if (fuel <= 0) { return nil; }
   let p = t_subst_metas(pat, metas, cnt);
   match (p) {
@@ -2115,13 +2528,74 @@ fn t_unify_metas(pat, tgt, metas, defs, fuel, cnt) {
     TSnd(pa) => {
       match (tgt) { TSnd(ta) => { matched = true; t_unify_metas(pa, ta, metas, defs, fuel - 1, cnt); } _ => {} }
     }
+    TSucc(pa) => {
+      match (tgt) {
+        TSucc(ta) => {
+          matched = true;
+          t_unify_metas(pa, ta, metas, defs, fuel - 1, cnt);
+        }
+        _ => {}
+      }
+    }
+    TDpair(pa, pb, ps) => {
+      match (tgt) {
+        TDpair(ta, tb, ts) => {
+          matched = true;
+          t_unify_metas(pa, ta, metas, defs, fuel - 1, cnt);
+          t_unify_metas(pb, tb, metas, defs, fuel - 1, cnt);
+          t_unify_metas(ps, ts, metas, defs, fuel - 1, cnt);
+        }
+        _ => {}
+      }
+    }
+    TInl(pa, ps) => {
+      match (tgt) {
+        TInl(ta, ts) => {
+          matched = true;
+          t_unify_metas(pa, ta, metas, defs, fuel - 1, cnt);
+          t_unify_metas(ps, ts, metas, defs, fuel - 1, cnt);
+        }
+        _ => {}
+      }
+    }
+    TInr(pa, ps) => {
+      match (tgt) {
+        TInr(ta, ts) => {
+          matched = true;
+          t_unify_metas(pa, ta, metas, defs, fuel - 1, cnt);
+          t_unify_metas(ps, ts, metas, defs, fuel - 1, cnt);
+        }
+        _ => {}
+      }
+    }
+    TNatInd(pm, ps, pz, pf) => {
+      match (tgt) {
+        TNatInd(tm, ts, tz, tf) => {
+          matched = true;
+          t_unify_metas(pm, tm, metas, defs, fuel - 1, cnt);
+          t_unify_metas(ps, ts, metas, defs, fuel - 1, cnt);
+          t_unify_metas(pz, tz, metas, defs, fuel - 1, cnt);
+          t_unify_metas(pf, tf, metas, defs, fuel - 1, cnt);
+        }
+        _ => {}
+      }
+    }
+    TBoolInd(pm, ps, pt, pf) => {
+      match (tgt) {
+        TBoolInd(tm, ts, tt, tf) => {
+          matched = true;
+          t_unify_metas(pm, tm, metas, defs, fuel - 1, cnt);
+          t_unify_metas(ps, ts, metas, defs, fuel - 1, cnt);
+          t_unify_metas(pt, tt, metas, defs, fuel - 1, cnt);
+          t_unify_metas(pf, tf, metas, defs, fuel - 1, cnt);
+        }
+        _ => {}
+      }
+    }
     _ => {}
   }
-  if (matched) { return nil; }
-  let pw = t_whnf(p, defs, cnt);
-  let tw = t_whnf(tgt, defs, cnt);
-  if (!t_conv(pw, p, defs, cnt) || !t_conv(tw, tgt, defs, cnt)) {
-    t_unify_metas(pw, tw, metas, defs, fuel - 1, cnt);
+  if (!matched && unfold) {
+    t_unify_heads(t_whnf(p, defs, cnt), t_whnf(tgt, defs, cnt), metas, defs, fuel - 1, false, cnt);
   }
   return nil;
 }
@@ -2217,7 +2691,7 @@ fn t_elab(ctx, lctx, defs, cad_reg, stage, term, expected_ty, cnt) {
     if (is_nil(expected_ty)) {
       return t_err("auto requires an expected type");
     }
-    return t_auto_solve_with_lctx(lctx, defs, cad_reg, stage, expected_ty, cnt);
+    return t_auto_solve_with_lctx(ctx, lctx, defs, cad_reg, stage, expected_ty, cnt);
   }
 
   # 2. Record literal `$mk$RecName` and Field projection `$proj$field`
@@ -2339,7 +2813,7 @@ fn t_elab(ctx, lctx, defs, cad_reg, stage, term, expected_ty, cnt) {
       }
       if (nm == "_") {
         if (!is_nil(expected_ty)) {
-          let rauto = t_auto_solve_with_lctx(lctx, defs, cad_reg, stage, expected_ty, cnt);
+          let rauto = t_auto_solve_with_lctx(ctx, lctx, defs, cad_reg, stage, expected_ty, cnt);
           if (vec_get(rauto, 0)) { return rauto; }
         }
         return t_err("Unsolved hole '_'");

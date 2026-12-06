@@ -2128,17 +2128,19 @@ fn export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, emb
               if (!vec_get(rt, 0)) {
                 rejected = true;
                 why = vec_get(rt, 1);
+                if (vec_len(rt) > 2) { why = vec_get(rt, 2); }
               } else {
                 let rv = t_check(mltt_ctx, mltt_defs, proved_registry, stage_num, bad_q, ty_q, mltt_cnt);
                 if (!vec_get(rv, 0)) {
                   rejected = true;
                   why = vec_get(rv, 1);
+                  if (vec_len(rv) > 2) { why = vec_get(rv, 2); }
                 }
               }
               if (rejected) {
                 total_probes = total_probes + 1;
                 let lean_why = why;
-                if (str_starts_with(why, "Type mismatch: expected ")) {
+                if (why == "Type mismatch" || str_starts_with(why, "Type mismatch: expected ")) {
                   lean_why = "Type mismatch: inferred type is not convertible/subtype of expected type";
                 }
                 vec_push(lines, "-- [PARADOX PROBE BLOCKED] " + pname + " : " + lean_why);
