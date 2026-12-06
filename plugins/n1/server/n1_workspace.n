@@ -22,35 +22,38 @@ rpc_string_or_scalar(object, key) := {
   if kind == "string" || kind == "number" || kind == "boolean" then vec_get(node, 1) else ""
 }
 
-n1_json_strings(items) := {
-  quoted := vec_new()
-  i := 0
-  while i < vec_len(items) {
+n1_json_strings(items) := n1_json_array(n1_quote_items(items, vec_new(), 0))
+n1_quote_items(items, quoted, i) := {
+  if i >= vec_len(items) { quoted } else {
     vec_push(quoted, vec_get(items, i) |> json_quote)
-    i = i + 1
+    n1_quote_items(items, quoted, i + 1)
   }
-  n1_json_array(quoted)
 }
 
 n1_options(node) := {
   args := map_new()
   if json_kind(node) == "object" {
     object := vec_get(node, 1)
-    keys := map_keys(object)
-    i := 0
-    while i < vec_len(keys) {
-      key := vec_get(keys, i)
-      value := map_get(object, key)
-      kind := json_kind(value)
-      if kind == "string" || kind == "number" || kind == "boolean" {
-        map_set(args, key, vec_get(value, 1))
-      } else if kind != "null" {
-        map_set(args, key, value)
-      }
-      i = i + 1
-    }
+    n1_option_fields(args, object, map_keys(object), 0)
   }
   args
+}
+n1_option_fields(args, object, keys, i) := {
+  if i >= vec_len(keys) { 0 } else {
+    key := vec_get(keys, i)
+    value := map_get(object, key)
+    kind := json_kind(value)
+    if kind == "string" || kind == "number" || kind == "boolean" then map_set(args, key, vec_get(value, 1))
+    else if kind != "null" then map_set(args, key, value) else 0
+    n1_option_fields(args, object, keys, i + 1)
+  }
+}
+
+n1_append_items(out, items, i) := {
+  if i >= vec_len(items) { 0 } else {
+    vec_push(out, vec_get(items, i))
+    n1_append_items(out, items, i + 1)
+  }
 }
 
 # Only fixed scripts are evaluated by the shell. Paths, input and arguments
@@ -58,11 +61,7 @@ n1_options(node) := {
 n1_shell(work, script, arguments) := {
   log := work + "/process.log"
   command := ["/bin/sh", "-c", script, "n1-mcp"]
-  i := 0
-  while i < vec_len(arguments) {
-    vec_push(command, vec_get(arguments, i))
-    i = i + 1
-  }
+  n1_append_items(command, arguments, 0)
   status := rt_run_process_logged(command, log)
   output := read_file(log) |> n1_blank
   [status, output]
@@ -74,11 +73,7 @@ n1_process(work, cwd, command) := {
   rt_unlink(out)
   rt_unlink(err)
   arguments := [cwd, out, err]
-  i := 0
-  while i < vec_len(command) {
-    vec_push(arguments, vec_get(command, i))
-    i = i + 1
-  }
+  n1_append_items(arguments, command, 0)
   result := n1_shell(work,
     "cd -- \"$1\" || exit 126\nexec 1>\"$2\" 2>\"$3\" </dev/null\nshift 3\nexec \"$@\"", arguments)
   stderr := read_file(err) |> n1_blank
@@ -86,16 +81,12 @@ n1_process(work, cwd, command) := {
 }
 
 n1_process_error(result) := n1_default(graph_trim(vec_get(result, 2)), graph_trim(vec_get(result, 1)))
-n1_summary(output) := {
-  lines := split_lines(output)
-  summary := ""
-  i := 0
-  while i < vec_len(lines) && summary == "" {
+n1_summary(output) := n1_summary_line(split_lines(output), 0)
+n1_summary_line(lines, i) := {
+  if i >= vec_len(lines) { "" } else {
     line := vec_get(lines, i) |> graph_trim
-    if starts(line, "KERNEL SUMMARY:") { summary = line }
-    i = i + 1
+    if starts(line, "KERNEL SUMMARY:") then line else n1_summary_line(lines, i + 1)
   }
-  summary
 }
 
 n1_remove_tree(work, path) := n1_shell(work, "find \"$1\" -depth -delete", [path])
@@ -128,26 +119,20 @@ n1_find_root(work) := {
 
 n1_path(raw) := {
   path := trim(raw) |> replace("\\", "/")
-  parts := vec_new()
-  if path != "" && !starts(path, "/") && locate(path, str_from_byte(0), 0) < 0 {
-    pieces := split(path, "/")
-    i := 0
-    while i < vec_len(pieces) {
-      piece := vec_get(pieces, i)
-      if piece == ".." {
-        parts = vec_new()
-        break
-      }
-      if piece != "" && piece != "." { vec_push(parts, piece) }
-      i = i + 1
+  if path == "" || starts(path, "/") || locate(path, str_from_byte(0), 0) >= 0 then ""
+  else n1_path_parts(vec_new(), split(path, "/"), 0)
+}
+n1_path_parts(parts, pieces, i) := {
+  if i >= vec_len(pieces) { join(parts, "/") } else {
+    piece := vec_get(pieces, i)
+    if piece == ".." { "" } else {
+      if piece != "" && piece != "." then vec_push(parts, piece) else 0
+      n1_path_parts(parts, pieces, i + 1)
     }
   }
-  join(parts, "/")
 }
-
 n1_dirname(path) := {
-  last := str_len(path) - 1
-  while last >= 0 && str_byte_at(path, last) != 47 { last = last - 1 }
+  last := path_slash(path, str_len(path) - 1)
   if last < 0 then "." else str_slice(path, 0, last)
 }
 
@@ -156,11 +141,7 @@ n1_dirname(path) := {
 n1_path_kind(work, root, path) := {
   args := [root]
   parts := split(path, "/")
-  i := 0
-  while i < vec_len(parts) {
-    vec_push(args, vec_get(parts, i))
-    i = i + 1
-  }
+  n1_append_items(args, parts, 0)
   result := n1_shell(work, "path=$1\nshift\nfor part\ndo\n" +
     "  test -d \"$path\" || exit 2\n  path=$path/$part\n" +
     "  test ! -L \"$path\" || exit 2\n  test -e \"$path\" || exit 1\ndone\n" +
@@ -168,14 +149,12 @@ n1_path_kind(work, root, path) := {
   vec_get(result, 0)
 }
 
-n1_lock_key(path) := {
-  bytes := vec_new()
-  i := 0
-  while i < str_len(path) {
+n1_lock_key(path) := n1_lock_bytes(path, vec_new(), 0)
+n1_lock_bytes(path, bytes, i) := {
+  if i >= str_len(path) { json_join(bytes, 0, vec_len(bytes)) } else {
     vec_push(bytes, str_byte_at(path, i) |> rpc_ascii_lower |> str_from_byte)
-    i = i + 1
+    n1_lock_bytes(path, bytes, i + 1)
   }
-  json_join(bytes, 0, vec_len(bytes))
 }
 
 n1_locked(key) := starts(key, "paper.") || starts(key, "paper_v2.") ||
@@ -224,8 +203,8 @@ n1_prepare(source) := {
   if !n1_typed(source) { [source, nil, ""] }
   else {
     doc := parse_document(source, false)
-    error := map_get(doc, "error")
-    if error == "" { error = static_guards(doc) |> join("\n") }
+    parse_error := map_get(doc, "error")
+    error := if parse_error == "" then static_guards(doc) |> join("\n") else parse_error
     [if error == "" then lower_nc(doc) else "", doc, error]
   }
 }
@@ -279,14 +258,7 @@ n1_check_reply(args, label, result, cad) := {
       n1_field("output", json_quote(output)),
       n1_field("stderr", json_quote(stderr))
     ]
-    if !cad {
-      guards := "null"
-      if vec_get(result, 4) {
-        errors := if stderr != "" && output == "" then split_lines(stderr) else vec_new()
-        guards = n1_json_object([n1_field("ok", n1_bool(vec_len(errors) == 0)), n1_field("errors", n1_json_strings(errors))])
-      }
-      vec_push(data, n1_field("guards", guards))
-    }
+    if !cad then vec_push(data, n1_field("guards", n1_check_guards(result, stderr, output))) else 0
     [ok, n1_json_object(data)]
   } else {
     badge := if ok then "✓ verified" else "⊘ rejected"
@@ -295,19 +267,27 @@ n1_check_reply(args, label, result, cad) := {
   }
 }
 
-n1_check_diagnostics(stderr, output, summary) := {
-  lines := split_lines(output)
-  failures := vec_new()
-  i := 0
-  while i < vec_len(lines) {
-    line := vec_get(lines, i)
-    if contains(line, "[FAIL") { vec_push(failures, line) }
-    i = i + 1
+n1_check_guards(result, stderr, output) := {
+  if !vec_get(result, 4) { "null" } else {
+    errors := if stderr != "" && output == "" then split_lines(stderr) else []
+    n1_json_object([n1_field("ok", n1_bool(vec_len(errors) == 0)), n1_field("errors", n1_json_strings(errors))])
   }
+}
+
+n1_check_diagnostics(stderr, output, summary) := {
+  failures := n1_failure_lines(vec_new(), split_lines(output), 0)
   if vec_len(failures) == 0 && stderr == "" { output }
   else {
     if summary != "" { vec_push(failures, summary) }
     stderr + join(failures, "\n")
+  }
+}
+
+n1_failure_lines(failures, lines, i) := {
+  if i >= vec_len(lines) { failures } else {
+    line := vec_get(lines, i)
+    if contains(line, "[FAIL") then vec_push(failures, line) else 0
+    n1_failure_lines(failures, lines, i + 1)
   }
 }
 
@@ -378,42 +358,36 @@ n1_add_changes(work, root, overrides, action, args) := {
   if action != "apply" { n1_change(work, root, overrides, action, args) }
   else {
     changes := map_get(args, "changes")
-    if json_kind(changes) != "array" || vec_len(vec_get(changes, 1)) == 0 {
-      "changes must be a non-empty array"
-    } else {
-      items := vec_get(changes, 1)
-      error := ""
-      i := 0
-      while i < vec_len(items) && error == "" {
-        change := vec_get(items, i) |> n1_options
-        map_set(change, "allow_locked", n1_get(args, "allow_locked"))
-        kind := if n1_flag(change, "delete") then "delete" else if map_has(change, "content") then "write" else "edit"
-        error = n1_change(work, root, overrides, kind, change)
-        i = i + 1
-      }
-      error
-    }
+    items := vec_get(changes, 1)
+    if json_kind(changes) != "array" || vec_len(items) == 0 then "changes must be a non-empty array"
+    else n1_add_change_items(work, root, overrides, items, n1_get(args, "allow_locked"), 0)
+  }
+}
+n1_add_change_items(work, root, overrides, items, allow_locked, i) := {
+  if i >= vec_len(items) { "" } else {
+    change := vec_get(items, i) |> n1_options
+    map_set(change, "allow_locked", allow_locked)
+    kind := if n1_flag(change, "delete") then "delete" else if map_has(change, "content") then "write" else "edit"
+    error := n1_change(work, root, overrides, kind, change)
+    if error != "" then error else n1_add_change_items(work, root, overrides, items, allow_locked, i + 1)
   }
 }
 
 n1_mkdirs(work, dir) := vec_get(n1_shell(work, "mkdir -p -- \"$1\"", [dir]), 0) == 0
 
-n1_overlay_changes(work, root, stage, overrides, paths) := {
-  error := ""
-  i := 0
-  while i < vec_len(paths) && error == "" {
+n1_overlay_changes(work, stage, overrides, paths, i) := {
+  if i >= vec_len(paths) { "" } else {
     path := vec_get(paths, i)
     candidate := stage + "/" + path
     value := map_get(overrides, path)
-    if is_nil(value) {
-      if !is_nil(read_file(candidate)) && !rt_unlink(candidate) { error = "Cannot stage removal of " + path }
-    } else if !n1_mkdirs(work, n1_dirname(candidate)) || !write_file(candidate, value) {
-      error = "Cannot stage " + path
-    }
-    i = i + 1
+    error := if is_nil(value) then n1_overlay_remove(path, candidate)
+      else if !n1_mkdirs(work, n1_dirname(candidate)) || !write_file(candidate, value) then "Cannot stage " + path else ""
+    if error != "" then error else n1_overlay_changes(work, stage, overrides, paths, i + 1)
   }
-  error
 }
+
+n1_overlay_remove(path, candidate) :=
+  if !is_nil(read_file(candidate)) && !rt_unlink(candidate) then "Cannot stage removal of " + path else ""
 
 n1_gate_target(path) := {
   if path == "nc/lib/categories.n" || starts(path, "nc/ftn/") { "nc/ftn/FTN.n" }
@@ -425,88 +399,93 @@ n1_gate_target(path) := {
 n1_gate_dependents(session, stage, compiler, paths, overrides) := {
   files := vec_new()
   error := discover_graph_files(stage, files)
-  i := 0
-  while i < vec_len(files) && error == "" {
+  if error != "" then error else n1_gate_files(session, stage, compiler, paths, overrides, files, 0)
+}
+n1_gate_files(session, stage, compiler, paths, overrides, files, i) := {
+  if i >= vec_len(files) { "" } else {
     candidate := vec_get(files, i)
     source := read_file(stage + "/" + candidate)
-    if !is_nil(source) {
-      j := 0
-      while j < vec_len(paths) && error == "" {
-        path := vec_get(paths, j)
-        if is_nil(map_get(overrides, path)) {
-          prefix := n1_dirname(candidate) + "/"
-          relative := if starts(path, prefix) then rest(path, str_len(prefix)) else path
-          if contains(source, "use \"" + path + "\"") || contains(source, "use \"" + relative + "\"") ||
-              contains(source, "use \"" + stem(path) + ".n\"") {
-            result := n1_nc_check(session, stage, compiler, "check", candidate, source)
-            if vec_get(result, 0) != 0 {
-              error = "Compile-gate rejected removal of " + path + "\n" + vec_get(result, 2) + vec_get(result, 1)
-            }
-          }
-        }
-        j = j + 1
-      }
-    }
-    i = i + 1
+    error := if is_nil(source) then "" else n1_gate_removed(session, stage, compiler, paths, overrides, candidate, source, 0)
+    if error != "" then error else n1_gate_files(session, stage, compiler, paths, overrides, files, i + 1)
   }
-  error
+}
+n1_gate_removed(session, stage, compiler, paths, overrides, candidate, source, i) := {
+  if i >= vec_len(paths) { "" } else {
+    path := vec_get(paths, i)
+    error := if is_nil(map_get(overrides, path)) then n1_check_removed(session, stage, compiler, path, candidate, source) else ""
+    if error != "" then error else n1_gate_removed(session, stage, compiler, paths, overrides, candidate, source, i + 1)
+  }
+}
+n1_check_removed(session, stage, compiler, path, candidate, source) := {
+  prefix := n1_dirname(candidate) + "/"
+  relative := if starts(path, prefix) then rest(path, str_len(prefix)) else path
+  if contains(source, "use \"" + path + "\"") || contains(source, "use \"" + relative + "\"") ||
+      contains(source, "use \"" + stem(path) + ".n\"") {
+    result := n1_nc_check(session, stage, compiler, "check", candidate, source)
+    if vec_get(result, 0) != 0 then "Compile-gate rejected removal of " + path + "\n" + vec_get(result, 2) + vec_get(result, 1) else ""
+  } else { "" }
 }
 
-n1_gate(session, stage, compiler, paths, overrides) := {
-  checks := vec_new()
-  error := ""
-  rebuild := false
-  i := 0
-  while i < vec_len(paths) {
-    if starts(vec_get(paths, i), "nc/src/") { rebuild = true }
-    i = i + 1
-  }
-  bootstrap := "null"
-  if rebuild {
+n1_compiler_changed(paths, i) :=
+  if i >= vec_len(paths) then false
+  else if starts(vec_get(paths, i), "nc/src/") then true else n1_compiler_changed(paths, i + 1)
+n1_gate_compiler(session, stage, compiler, paths) := {
+  if !n1_compiler_changed(paths, 0) { ["", compiler, "null"] }
+  else {
     boot := n1_bootstrap(session, stage, compiler)
-    if !vec_get(boot, 0) { error = vec_get(boot, 1) }
-    else {
-      bootstrap = n1_json_object([n1_field("fixedPointSha256", json_quote(vec_get(boot, 1)))])
+    if !vec_get(boot, 0) { [vec_get(boot, 1), compiler, "null"] } else {
+      bootstrap := n1_json_object([n1_field("fixedPointSha256", json_quote(vec_get(boot, 1)))])
       build := map_get(session, "work") + "/bootstrap"
-      compiler = if rt_is_darwin_arm64() then build + "/nc-arm64" else build + "/nc/bin/nc"
-      source := read_file(stage + "/nc/ftn/FTN.n")
-      result := n1_nc_check(session, stage, compiler, "check", "nc/ftn/FTN.n", source |> n1_blank)
-      if vec_get(result, 0) != 0 || vec_get(result, 3) != n1_ftn_summary() {
-        error = "Compiler change failed FTN regression check\n" + vec_get(result, 2) + vec_get(result, 1)
-      }
-    }
-  }
-  i = 0
-  deleted := false
-  while i < vec_len(paths) && error == "" {
-    path := vec_get(paths, i)
-    if is_nil(map_get(overrides, path)) { deleted = true }
-    else if !starts(path, "nc/src/") {
-      target := n1_gate_target(path)
+      rebuilt := if rt_is_darwin_arm64() then build + "/nc-arm64" else build + "/nc/bin/nc"
+      target := "nc/ftn/FTN.n"
       source := read_file(stage + "/" + target) |> n1_blank
-      result := n1_nc_check(session, stage, compiler, "check", target, source)
-      if vec_get(result, 0) != 0 {
-        error = "Compile-gate rejected '" + path + "'\n" + vec_get(result, 2) + vec_get(result, 1)
-      } else {
-        vec_push(checks, n1_json_object([
-          n1_field("target", json_quote(target)),
-          n1_field("summary", json_quote(n1_default(vec_get(result, 3), "N1 guards verified")))
-        ]))
-      }
+      result := n1_nc_check(session, stage, rebuilt, "check", target, source)
+      error := if vec_get(result, 0) != 0 || vec_get(result, 3) != n1_ftn_summary() then
+        "Compiler change failed FTN regression check\n" + vec_get(result, 2) + vec_get(result, 1) else ""
+      [error, rebuilt, bootstrap]
     }
-    i = i + 1
   }
-  if deleted && error == "" { error = n1_gate_dependents(session, stage, compiler, paths, overrides) }
-  [error, n1_json_array(checks), bootstrap]
+}
+n1_gate(session, stage, compiler, paths, overrides) := {
+  boot := n1_gate_compiler(session, stage, compiler, paths)
+  error := vec_get(boot, 0)
+  checks := vec_new()
+  gate_error := if error != "" then error else n1_gate_paths(session, stage, vec_get(boot, 1), paths, overrides, checks, 0, false)
+  [gate_error, n1_json_array(checks), vec_get(boot, 2)]
+}
+n1_gate_paths(session, stage, compiler, paths, overrides, checks, i, deleted) := {
+  if i >= vec_len(paths) {
+    if deleted then n1_gate_dependents(session, stage, compiler, paths, overrides) else ""
+  } else {
+    path := vec_get(paths, i)
+    removed := is_nil(map_get(overrides, path))
+    error := if removed || starts(path, "nc/src/") then "" else n1_gate_path(session, stage, compiler, checks, path)
+    if error != "" then error else n1_gate_paths(session, stage, compiler, paths, overrides, checks, i + 1, deleted || removed)
+  }
+}
+n1_gate_path(session, stage, compiler, checks, path) := {
+  target := n1_gate_target(path)
+  source := read_file(stage + "/" + target) |> n1_blank
+  result := n1_nc_check(session, stage, compiler, "check", target, source)
+  if vec_get(result, 0) != 0 { "Compile-gate rejected '" + path + "'\n" + vec_get(result, 2) + vec_get(result, 1) }
+  else {
+    vec_push(checks, n1_json_object([
+      n1_field("target", json_quote(target)),
+      n1_field("summary", json_quote(n1_default(vec_get(result, 3), "N1 guards verified")))
+    ]))
+    ""
+  }
 }
 
 # Prepare new files and backups on the destination filesystem before the first
 # rename. The lock serializes writers and a failed rename restores prior files.
 n1_publish(work, root, lock, overrides, paths) := {
-  error := ""
   existed := map_new()
-  i := 0
-  while i < vec_len(paths) && error == "" {
+  error := n1_prepare_publish(work, root, lock, overrides, paths, existed, 0)
+  if error != "" then error else n1_publish_paths(root, lock, overrides, paths, existed, 0)
+}
+n1_prepare_publish(work, root, lock, overrides, paths, existed, i) := {
+  if i >= vec_len(paths) { "" } else {
     path := vec_get(paths, i)
     target := root + "/" + path
     value := map_get(overrides, path)
@@ -514,38 +493,37 @@ n1_publish(work, root, lock, overrides, paths) := {
     previous := if kind == 0 then read_file(target) else nil
     pending := lock + "/new-" + int_to_str(i)
     backup := lock + "/old-" + int_to_str(i)
-    if kind >= 2 || (kind == 0 && is_nil(previous)) {
-      error = "Invalid destination " + path
-    } else if !is_nil(previous) && !write_file(backup, previous) {
-      error = "Cannot back up " + path
-    } else if !is_nil(value) && (!n1_mkdirs(work, n1_dirname(target)) || !write_file(pending, value)) {
-      error = "Cannot prepare " + path
+    if kind >= 2 || (kind == 0 && is_nil(previous)) { "Invalid destination " + path }
+    else if !is_nil(previous) && !write_file(backup, previous) { "Cannot back up " + path }
+    else if !is_nil(value) && (!n1_mkdirs(work, n1_dirname(target)) || !write_file(pending, value)) { "Cannot prepare " + path }
+    else {
+      map_set(existed, path, !is_nil(previous))
+      n1_prepare_publish(work, root, lock, overrides, paths, existed, i + 1)
     }
-    map_set(existed, path, !is_nil(previous))
-    i = i + 1
   }
-  committed := 0
-  while committed < vec_len(paths) && error == "" {
-    path := vec_get(paths, committed)
+}
+n1_publish_paths(root, lock, overrides, paths, existed, i) := {
+  if i >= vec_len(paths) { "" } else {
+    path := vec_get(paths, i)
     target := root + "/" + path
     ok := if is_nil(map_get(overrides, path))
       then !map_get(existed, path) || rt_unlink(target)
-      else rt_rename(lock + "/new-" + int_to_str(committed), target)
-    if ok { committed = committed + 1 }
-    else { error = "Cannot publish " + path }
+      else rt_rename(lock + "/new-" + int_to_str(i), target)
+    if ok then n1_publish_paths(root, lock, overrides, paths, existed, i + 1)
+    else n1_restore_paths(root, lock, paths, existed, i, "Cannot publish " + path)
   }
-  if error != "" {
-    while committed > 0 {
-      committed = committed - 1
-      path := vec_get(paths, committed)
-      target := root + "/" + path
-      restored := if map_get(existed, path)
-        then rt_rename(lock + "/old-" + int_to_str(committed), target)
-        else rt_unlink(target)
-      if !restored { error = error + "\nCould not restore " + path + " from " + lock }
-    }
+}
+n1_restore_paths(root, lock, paths, existed, committed, error) := {
+  if committed <= 0 { error } else {
+    i := committed - 1
+    path := vec_get(paths, i)
+    target := root + "/" + path
+    restored := if map_get(existed, path)
+      then rt_rename(lock + "/old-" + int_to_str(i), target)
+      else rt_unlink(target)
+    next := if restored then error else error + "\nCould not restore " + path + " from " + lock
+    n1_restore_paths(root, lock, paths, existed, i, next)
   }
-  error
 }
 
 n1_transaction(session, root, action, args) := {
@@ -570,15 +548,15 @@ n1_transaction_locked(session, root, lock, action, args) := {
     n1_remove_tree(work, stage)
     if !n1_stage(work, root, stage) { n1_error("Cannot create compile-gate overlay") }
     else {
-      error = n1_overlay_changes(work, root, stage, overrides, paths)
+      overlay_error := n1_overlay_changes(work, stage, overrides, paths, 0)
       compiler := n1_compiler(session, root)
-      if error != "" { n1_error(error) }
+      if overlay_error != "" { n1_error(overlay_error) }
       else if compiler == "" { n1_error("Cannot find nc for compile-gated changes") }
       else {
         gate := n1_gate(session, stage, compiler, paths, overrides)
-        error = vec_get(gate, 0)
-        if error == "" { error = n1_publish(work, root, lock, overrides, paths) }
-        if error != "" { n1_error(error) }
+        gate_error := vec_get(gate, 0)
+        publish_error := if gate_error == "" then n1_publish(work, root, lock, overrides, paths) else gate_error
+        if publish_error != "" { n1_error(publish_error) }
         else { n1_change_reply(action, args, paths, gate) }
       }
     }

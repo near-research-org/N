@@ -1,39 +1,46 @@
 # Run from the repository root. --files can still restrict the index.
-fn main() {
-  let args = cli_args();
-  if (vec_len(args)<2) { eprint("Usage: n1-graph <command> [argument] [--files <paths...>]"); exit_code(2); }
-  let command = vec_get(args,1);
-  if (command == "check-summary" && vec_len(args)==5) {
-    let log = read_file(vec_get(args,4));
-    if (is_nil(log)) { eprint("Cannot read check output"); exit_code(1); }
-    render_check(vec_get(args,2),str_to_int(vec_get(args,3)),log);
-    return 0;
+graph_cli_arg(args, i, arg) :=
+  if i >= vec_len(args) || vec_get(args, i) == "--files" then [i, arg]
+  else graph_cli_arg(args, i + 1, arg + (if arg != "" then " " else "") + vec_get(args, i))
+graph_cli_paths(args, paths, i) := {
+  if i >= vec_len(args) { paths } else {
+    vec_push(paths, vec_get(args, i))
+    graph_cli_paths(args, paths, i + 1)
   }
-  let i = 2;
-  let arg = "";
-  while (i < vec_len(args) && vec_get(args,i)!="--files") {
-    if (arg != "") { arg = arg+" "; }
-    arg = arg+vec_get(args,i);
-    i = i+1;
+}
+graph_cli_fail(error, code) := {
+  eprint(error)
+  exit_code(code)
+}
+graph_cli_check(args) := {
+  log := read_file(vec_get(args, 4))
+  if is_nil(log) { graph_cli_fail("Cannot read check output", 1) } else {
+    render_check(vec_get(args, 2), str_to_int(vec_get(args, 3)), log)
+    0
   }
-  let split = locate(command," ",0);
-  if (split >= 0 && arg == "") {
-    arg = graph_trim(str_slice(command,split+1,str_len(command)));
-    command = str_slice(command,0,split);
+}
+graph_cli_render(command, arg, paths) := {
+  discovery := if vec_len(paths) == 0 then discover_graph_files(".", paths) else ""
+  if discovery != "" { graph_cli_fail(discovery, 1) } else {
+    graph := build_graph(".", paths)
+    graph_error := map_get(graph, "error")
+    lines := vec_new()
+    error := if graph_error == "" then render_command(lines, graph, command, arg) else graph_error
+    if error != "" then graph_cli_fail(error, 1) else render_print_lines(lines, "", 0)
   }
-  let paths = vec_new();
-  i = i+1;
-  while (i < vec_len(args)) { vec_push(paths,vec_get(args,i)); i = i+1; }
-  if (vec_len(paths)==0) {
-    let error = discover_graph_files(".",paths);
-    if (error != "") { eprint(error); exit_code(1); }
+}
+main() := {
+  args := cli_args()
+  if vec_len(args) < 2 { graph_cli_fail("Usage: n1-graph <command> [argument] [--files <paths...>]", 2) } else {
+    raw := vec_get(args, 1)
+    if raw == "check-summary" && vec_len(args) == 5 { graph_cli_check(args) } else {
+      parsed := graph_cli_arg(args, 2, "")
+      explicit := vec_get(parsed, 1)
+      split := locate(raw, " ", 0)
+      embedded := split >= 0 && explicit == ""
+      command := if embedded then str_slice(raw, 0, split) else raw
+      arg := if embedded then graph_trim(str_slice(raw, split + 1, str_len(raw))) else explicit
+      graph_cli_render(command, arg, graph_cli_paths(args, vec_new(), vec_get(parsed, 0) + 1))
+    }
   }
-  let graph = build_graph(".",paths);
-  let error = map_get(graph,"error");
-  let lines = vec_new();
-  if (error == "") { error = render_command(lines,graph,command,arg); }
-  if (error != "") { eprint(error); exit_code(1); }
-  i = 0;
-  while (i < vec_len(lines)) { print(vec_get(lines,i)); i = i+1; }
-  return 0;
 }

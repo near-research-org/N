@@ -1,233 +1,249 @@
 # Repository chalkboard views. An index marks declarations, not proof receipts.
-fn join_names(names,sep,limit) {
-  let result = "";
-  let i = 0;
-  while (i < vec_len(names) && i < limit) {
-    if (i > 0) { result = result+sep; }
-    result = result+vec_get(names,i);
-    i = i+1;
-  }
-  if (i < vec_len(names)) { result = result+" (+"+int_to_str(vec_len(names)-i)+")"; }
-  return result;
+join_names(names, sep, limit) := join_names_at(names, sep, limit, 0, "")
+join_names_at(names, sep, limit, i, result) :=
+  if i >= vec_len(names) then result
+  else if i >= limit then result + " (+" + int_to_str(vec_len(names) - i) + ")"
+  else join_names_at(names, sep, limit, i + 1, result + (if i > 0 then sep else "") + vec_get(names, i))
+
+total(table) := int_to_str(vec_len(map_keys(table)))
+render_home(lines, graph) := {
+  nodes := map_get(graph, "nodes")
+  vec_push(lines, "@/  [N1 category web · " + total(map_get(graph, "files")) + " .n files · " + total(nodes) + " nodes]")
+  groups := map_new()
+  group_render_nodes(nodes, map_keys(nodes), groups, 0)
+  render_home_groups(lines, groups, map_keys(groups), 0)
+  vec_push(lines, "  obs  " + join_names(map_keys(map_get(graph, "obs")), "  ", 6))
+  vec_push(lines, "> go <node> | search <query> | ls <dir> | read <path> | status")
 }
-fn total(table) { return int_to_str(vec_len(map_keys(table))); }
-fn render_home(lines,graph) {
-  let nodes = map_get(graph,"nodes");
-  vec_push(lines,"@/  [N1 category web · "+total(map_get(graph,"files"))+" .n files · "+total(nodes)+" nodes]");
-  let groups = map_new();
-  let ids = map_keys(nodes);
-  let i = 0;
-  while (i < vec_len(ids)) {
-    let id = vec_get(ids,i);
-    let n = map_get(nodes,id);
-    let group = map_get(n,"group");
-    if (!map_has(groups,group)) { map_set(groups,group,vec_new()); }
-    let item = id+"("+universe_tag(map_get(n,"universe"))+",s"+int_to_str(map_get(n,"stage"))+","+int_to_str(vec_len(map_get(n,"entries")))+")";
-    vec_push(map_get(groups,group),item);
-    i = i+1;
+group_render_nodes(nodes, ids, groups, i) := {
+  if i >= vec_len(ids) { 0 } else {
+    id := vec_get(ids, i)
+    n := map_get(nodes, id)
+    group := map_get(n, "group")
+    if !map_has(groups, group) then map_set(groups, group, vec_new()) else 0
+    item := id + "(" + universe_tag(map_get(n, "universe")) + ",s" + int_to_str(map_get(n, "stage")) + "," + int_to_str(vec_len(map_get(n, "entries"))) + ")"
+    vec_push(map_get(groups, group), item)
+    group_render_nodes(nodes, ids, groups, i + 1)
   }
-  let keys = map_keys(groups);
-  i = 0;
-  while (i < vec_len(keys)) {
-    let g = vec_get(keys,i);
-    vec_push(lines,"  "+g+"  "+join_names(map_get(groups,g),"  ",5));
-    i = i+1;
-  }
-  vec_push(lines,"  obs  "+join_names(map_keys(map_get(graph,"obs")),"  ",6));
-  vec_push(lines,"> go <node> | search <query> | ls <dir> | read <path> | status");
 }
-fn chalk(s) {
-  let keys = vec_new();
-  let values = vec_new();
-  vec_push(keys,"Pi("); vec_push(values,"∀(");
-  vec_push(keys,"->"); vec_push(values,"→");
-  vec_push(keys,"=>"); vec_push(values,"⇒");
-  vec_push(keys,"=="); vec_push(values,"=");
-  vec_push(keys,"Not("); vec_push(values,"¬(");
-  vec_push(keys,"<="); vec_push(values,"≤");
-  let i = 0;
-  while (i < vec_len(keys)) {
-    let key = vec_get(keys,i);
-    let start = 0;
-    let pos = locate(s,key,0);
-    let out = "";
-    while (pos >= 0) {
-      out = out+str_slice(s,start,pos)+vec_get(values,i);
-      start = pos+str_len(key);
-      pos = locate(s,key,start);
-    }
-    if (start > 0) { s = out+str_slice(s,start,str_len(s)); }
-    i = i+1;
+render_home_groups(lines, groups, keys, i) := {
+  if i >= vec_len(keys) { 0 } else {
+    g := vec_get(keys, i)
+    vec_push(lines, "  " + g + "  " + join_names(map_get(groups, g), "  ", 5))
+    render_home_groups(lines, groups, keys, i + 1)
   }
-  return s;
 }
-fn universe_tag(level) {
-  let n = int_to_str(level);
-  let digits = "₀₁₂₃₄₅₆₇₈₉";
-  let result = "U";
-  let i = 0;
-  while (i < str_len(n)) {
-    let offset = (str_byte_at(n,i)-48)*3;
-    result = result+str_slice(digits,offset,offset+3);
-    i = i+1;
-  }
-  return result;
+chalk(s) := s |> render_replace("Pi(", "∀(") |> render_replace("->", "→") |> render_replace("=>", "⇒") |>
+  render_replace("==", "=") |> render_replace("Not(", "¬(") |> render_replace("<=", "≤")
+render_replace(text, key, value) := render_replace_at(text, key, value, 0, "")
+render_replace_at(text, key, value, start, out) := {
+  pos := locate(text, key, start)
+  if pos < 0 then out + str_slice(text, start, str_len(text))
+  else render_replace_at(text, key, value, pos + str_len(key), out + str_slice(text, start, pos) + value)
 }
-fn render_node(lines,graph,id) {
-  let nodes = map_get(graph,"nodes");
-  let n = map_get(nodes,id);
-  let chain = vec_new();
-  let seen = map_new();
-  let cursor = id;
-  while (map_has(nodes,cursor) && !map_has(seen,cursor)) {
-    vec_push(chain,cursor);
-    map_set(seen,cursor,true);
-    cursor = map_get(map_get(nodes,cursor),"parent");
+universe_tag(level) := universe_digits(int_to_str(level), 0, "U")
+universe_digits(n, i, result) := {
+  if i >= str_len(n) { result } else {
+    offset := (str_byte_at(n, i) - 48) * 3
+    universe_digits(n, i + 1, result + str_slice("₀₁₂₃₄₅₆₇₈₉", offset, offset + 3))
   }
-  let path = map_get(n,"path");
-  vec_push(lines,"@"+join_names(chain," < ",vec_len(chain))+"  ["+universe_tag(map_get(n,"universe"))+" · s"+int_to_str(map_get(n,"stage"))+" "+map_get(n,"kind")+" · "+path+"]");
-  let uses = map_keys(map_get(map_get(graph,"imports"),path));
-  if (vec_len(uses)>0) { vec_push(lines,"  use    "+join_names(uses,"  ",12)); }
-  let vars = map_get(n,"vars");
-  if (vec_len(vars)>0) { vec_push(lines,"  vars   "+join_names(vars,", ",14)); }
-  let constraints = map_get(n,"constraints");
-  if (vec_len(constraints)>0) { vec_push(lines,"  where  "+join_names(constraints,"  ",10)); }
-  let symbols = map_keys(map_get(n,"symbols"));
-  if (vec_len(symbols)>0) { vec_push(lines,"  defs   "+join_names(symbols,"  ",14)); }
-  let parents = map_keys(map_get(n,"dependencies"));
-  if (vec_len(parents)>0) { vec_push(lines,"  depends on  "+join_names(parents,"  ",8)); }
-  let children = map_keys(map_get(n,"dependents"));
-  if (vec_len(children)>0) { vec_push(lines,"  used by     "+join_names(children,"  ",8)); }
-  let entries = map_get(n,"entries");
-  let i = 0;
-  while (i < vec_len(entries) && i < 40) {
-    let e = vec_get(entries,i);
-    vec_push(lines,"  "+int_to_str(i+1)+"  "+chalk(map_get(e,"text")));
-    i = i+1;
-  }
-  if (i < vec_len(entries)) { vec_push(lines,"  … +"+int_to_str(vec_len(entries)-i)+" more entries"); }
-  vec_push(lines,"> go <node> | read "+path+" | go /");
 }
-fn render_go(lines,graph,target) {
-  if (target == "FTN_Synthesis") { target = "FTN"; }
-  if (target == "/" || target == "home") { render_home(lines,graph); return ""; }
-  if (map_has(map_get(graph,"nodes"),target)) { render_node(lines,graph,target); return ""; }
-  let files = map_get(graph,"files");
-  let paths = map_keys(files);
-  let i = 0;
-  while (i < vec_len(paths)) {
-    let path = vec_get(paths,i);
-    if (target == path || target == stem(path) || target == stem(path)+".n") {
-      render_node(lines,graph,vec_get(map_get(files,path),0)); return "";
-    }
-    i = i+1;
+render_chain(nodes, chain, seen, cursor) := {
+  if !map_has(nodes, cursor) || map_has(seen, cursor) { chain } else {
+    vec_push(chain, cursor)
+    map_set(seen, cursor, true)
+    render_chain(nodes, chain, seen, map_get(map_get(nodes, cursor), "parent"))
   }
-  if (starts(target,"obs:")) { target = str_slice(target,4,str_len(target)); }
-  if (map_has(map_get(graph,"obs"),target)) {
-    vec_push(lines,"@obs:"+target+"  ["+map_get(map_get(graph,"obs"),target)+"]");
-    return "";
-  }
-  if (starts(target,"sym:")) { target = str_slice(target,4,str_len(target)); }
-  let nodes = map_get(graph,"nodes");
-  let ids = map_keys(nodes);
-  i = 0;
-  while (i < vec_len(ids)) {
-    let id = vec_get(ids,i);
-    let symbols = map_get(map_get(nodes,id),"symbols");
-    if (map_has(symbols,target)) {
-      vec_push(lines,"@sym:"+target+"  [born in "+id+"]");
-      vec_push(lines,"  "+map_get(symbols,target));
-      return "";
-    }
-    i = i+1;
-  }
-  return "Unknown graph target: "+target;
 }
-fn render_ls(lines,paths,dir) {
-  if (dir == "") { dir = "nc"; }
-  if (str_byte_at(dir,str_len(dir)-1) != 47) { dir = dir+"/"; }
-  let files = vec_new();
-  let i = 0;
-  while (i < vec_len(paths)) {
-    let path = vec_get(paths,i);
-    if (starts(path,dir)) { vec_push(files,path); }
-    i = i+1;
-  }
-  vec_push(lines,"@N1 / ls "+str_slice(dir,0,str_len(dir)-1)+"  ["+int_to_str(vec_len(files))+" .n files]");
-  i = 0;
-  while (i < vec_len(files)) { vec_push(lines,"  • "+vec_get(files,i)); i = i+1; }
-  vec_push(lines,"next: go <file>  |  check <path>  |  search <query>");
+render_node(lines, graph, id) := {
+  nodes := map_get(graph, "nodes")
+  n := map_get(nodes, id)
+  chain := render_chain(nodes, vec_new(), map_new(), id)
+  path := map_get(n,"path")
+  vec_push(lines,"@"+join_names(chain," < ",vec_len(chain))+"  ["+universe_tag(map_get(n,"universe"))+" · s"+int_to_str(map_get(n,"stage"))+" "+map_get(n,"kind")+" · "+path+"]")
+  uses := map_keys(map_get(map_get(graph,"imports"),path))
+  if vec_len(uses)>0 then vec_push(lines,"  use    "+join_names(uses,"  ",12)) else 0
+  vars := map_get(n,"vars")
+  if vec_len(vars)>0 then vec_push(lines,"  vars   "+join_names(vars,", ",14)) else 0
+  constraints := map_get(n,"constraints")
+  if vec_len(constraints)>0 then vec_push(lines,"  where  "+join_names(constraints,"  ",10)) else 0
+  symbols := map_keys(map_get(n,"symbols"))
+  if vec_len(symbols)>0 then vec_push(lines,"  defs   "+join_names(symbols,"  ",14)) else 0
+  parents := map_keys(map_get(n,"dependencies"))
+  if vec_len(parents)>0 then vec_push(lines,"  depends on  "+join_names(parents,"  ",8)) else 0
+  children := map_keys(map_get(n,"dependents"))
+  if vec_len(children)>0 then vec_push(lines,"  used by     "+join_names(children,"  ",8)) else 0
+  entries := map_get(n,"entries")
+  i := render_entries(lines, entries, 0)
+  if i < vec_len(entries) then vec_push(lines, "  … +" + int_to_str(vec_len(entries) - i) + " more entries") else 0
+  vec_push(lines, "> go <node> | read " + path + " | go /")
 }
-fn render_search(lines,sources,paths,query) {
-  let hits = vec_new();
-  let i = 0;
-  while (i < vec_len(paths) && vec_len(hits)<50) {
-    let path = vec_get(paths,i);
-    let source = map_get(sources,path);
-    let j = 0;
-    while (j < vec_len(source) && vec_len(hits)<50) {
-      let raw = vec_get(source,j);
-      if (locate(raw,query,0)>=0 || locate(chalk(raw),query,0)>=0) {
-        vec_push(hits,"  "+path+":"+int_to_str(j+1)+"  "+chalk(graph_trim(raw)));
+render_entries(lines, entries, i) := {
+  if i >= vec_len(entries) || i >= 40 { i } else {
+    vec_push(lines, "  " + int_to_str(i + 1) + "  " + chalk(map_get(vec_get(entries, i), "text")))
+    render_entries(lines, entries, i + 1)
+  }
+}
+
+render_go(lines, graph, name) := {
+  target := if name == "FTN_Synthesis" then "FTN" else name
+  nodes := map_get(graph, "nodes")
+  if target == "/" || target == "home" {
+    render_home(lines, graph)
+    ""
+  } else if map_has(nodes, target) {
+    render_node(lines, graph, target)
+    ""
+  } else {
+    files := map_get(graph, "files")
+    path := render_find_path(map_keys(files), target, 0)
+    if path != "" {
+      render_node(lines, graph, vec_get(map_get(files, path), 0))
+      ""
+    } else {
+      obs := if starts(target, "obs:") then str_slice(target, 4, str_len(target)) else target
+      observations := map_get(graph, "obs")
+      if map_has(observations, obs) {
+        vec_push(lines, "@obs:" + obs + "  [" + map_get(observations, obs) + "]")
+        ""
+      } else {
+        symbol := if starts(obs, "sym:") then str_slice(obs, 4, str_len(obs)) else obs
+        render_find_symbol(lines, nodes, map_keys(nodes), symbol, 0)
       }
-      j = j+1;
     }
-    i = i+1;
   }
-  let suffix = "";
-  if (vec_len(hits)==50) { suffix = ", truncated"; }
-  vec_push(lines,"@search \""+query+"\"  ["+int_to_str(vec_len(hits))+" hits"+suffix+"]");
-  i = 0;
-  while (i < vec_len(hits)) { vec_push(lines,vec_get(hits,i)); i = i+1; }
-  vec_push(lines,"> go <file> | check <path> | go /");
 }
+render_find_path(paths, target, i) := {
+  if i >= vec_len(paths) { "" } else {
+    path := vec_get(paths, i)
+    name := stem(path)
+    if target == path || target == name || target == name + ".n" then path
+    else render_find_path(paths, target, i + 1)
+  }
+}
+render_find_symbol(lines, nodes, ids, target, i) := {
+  if i >= vec_len(ids) { "Unknown graph target: " + target } else {
+    id := vec_get(ids, i)
+    symbols := map_get(map_get(nodes, id), "symbols")
+    if map_has(symbols, target) {
+      vec_push(lines, "@sym:" + target + "  [born in " + id + "]")
+      vec_push(lines, "  " + map_get(symbols, target))
+      ""
+    } else { render_find_symbol(lines, nodes, ids, target, i + 1) }
+  }
+}
+render_ls(lines, paths, raw_dir) := {
+  dir := if raw_dir == "" then "nc" else raw_dir
+  prefix := if str_byte_at(dir, str_len(dir) - 1) == 47 then dir else dir + "/"
+  files := vec_new()
+  render_ls_paths(files, paths, prefix, 0)
+  vec_push(lines, "@N1 / ls " + str_slice(prefix, 0, str_len(prefix) - 1) + "  [" + int_to_str(vec_len(files)) + " .n files]")
+  render_append_lines(lines, files, "  • ", 0)
+  vec_push(lines, "next: go <file>  |  check <path>  |  search <query>")
+}
+render_ls_paths(files, paths, dir, i) := {
+  if i >= vec_len(paths) { 0 } else {
+    path := vec_get(paths, i)
+    if starts(path, dir) then vec_push(files, path) else 0
+    render_ls_paths(files, paths, dir, i + 1)
+  }
+}
+render_append_lines(lines, source, prefix, i) := {
+  if i >= vec_len(source) { 0 } else {
+    vec_push(lines, prefix + vec_get(source, i))
+    render_append_lines(lines, source, prefix, i + 1)
+  }
+}
+render_search(lines, sources, paths, query) := {
+  hits := vec_new()
+  render_search_paths(hits, sources, paths, query, 0)
+  suffix := if vec_len(hits) == 50 then ", truncated" else ""
+  vec_push(lines, "@search \"" + query + "\"  [" + int_to_str(vec_len(hits)) + " hits" + suffix + "]")
+  render_append_lines(lines, hits, "", 0)
+  vec_push(lines, "> go <file> | check <path> | go /")
+}
+render_search_paths(hits, sources, paths, query, i) := {
+  if i >= vec_len(paths) || vec_len(hits) >= 50 { 0 } else {
+    path := vec_get(paths, i)
+    render_search_source(hits, map_get(sources, path), path, query, 0)
+    render_search_paths(hits, sources, paths, query, i + 1)
+  }
+}
+render_search_source(hits, source, path, query, i) := {
+  if i >= vec_len(source) || vec_len(hits) >= 50 { 0 } else {
+    raw := vec_get(source, i)
+    if locate(raw, query, 0) >= 0 || locate(chalk(raw), query, 0) >= 0 then
+      vec_push(hits, "  " + path + ":" + int_to_str(i + 1) + "  " + chalk(graph_trim(raw)))
+    else 0
+    render_search_source(hits, source, path, query, i + 1)
+  }
+}
+
 # Render a real nc process result supplied by the caller.
-fn render_check(label,status,output) {
-  let badge = "✓ verified";
-  if (status != 0) { badge = "⊘ rejected"; }
-  let lines = split_lines(output);
-  let summary = "";
-  let errors = vec_new();
-  let i = 0;
-  while (i < vec_len(lines)) {
-    let s = graph_trim(vec_get(lines,i));
-    if (starts(s,"KERNEL SUMMARY:")) { summary = " · "+graph_trim(str_slice(s,15,str_len(s))); }
-    else if (locate(s,"[FAIL",0)>=0 || (status != 0 && s != "" && str_byte_at(s,0)!=91)) { vec_push(errors,s); }
-    i = i+1;
-  }
-  print("@"+label+"  ["+badge+summary+"]");
-  i = 0;
-  while (i < vec_len(errors)) { print("  ⊘ "+vec_get(errors,i)); i = i+1; }
-  print("> go "+label+" | ? <expr> | go /");
+render_check(label, status, output) := {
+  badge := if status == 0 then "✓ verified" else "⊘ rejected"
+  errors := vec_new()
+  summary := render_check_lines(split_lines(output), status, errors, 0, "")
+  print("@" + label + "  [" + badge + summary + "]")
+  render_print_lines(errors, "  ⊘ ", 0)
+  print("> go " + label + " | ? <expr> | go /")
 }
-fn render_index(lines,graph) {
-  let nodes = map_get(graph,"nodes");
-  let ids = map_keys(nodes);
-  let i = 0;
-  while (i < vec_len(ids)) {
-    let id = vec_get(ids,i);
-    vec_push(lines,id+"\t"+map_get(map_get(nodes,id),"path"));
-    i = i+1;
+render_check_lines(lines, status, errors, i, summary) := {
+  if i >= vec_len(lines) { summary } else {
+    s := graph_trim(vec_get(lines, i))
+    kernel := starts(s, "KERNEL SUMMARY:")
+    if !kernel && (locate(s, "[FAIL", 0) >= 0 || (status != 0 && s != "" && str_byte_at(s, 0) != 91)) then
+      vec_push(errors, s)
+    else 0
+    render_check_lines(lines, status, errors, i + 1, if kernel then " · " + graph_trim(str_slice(s, 15, str_len(s))) else summary)
   }
 }
-fn render_command(lines,graph,command,arg) {
-  let files = map_get(graph,"files");
-  let paths = map_keys(files);
-  if (command == "/" || command == "home" || command == "graph") { render_home(lines,graph); }
-  else if (command == "index") { render_index(lines,graph); }
-  else if (command == "go") { return render_go(lines,graph,arg); }
-  else if (command == "ls") { render_ls(lines,paths,arg); }
-  else if (command == "search") {
-    if (arg == "") { return "Search needs a query"; }
-    render_search(lines,map_get(graph,"sources"),paths,arg);
+render_print_lines(lines, prefix, i) := {
+  if i >= vec_len(lines) { 0 } else {
+    print(prefix + vec_get(lines, i))
+    render_print_lines(lines, prefix, i + 1)
   }
-  else if (command == "status") {
-    vec_push(lines,"@status  [N1 · repository chalkboard]");
-    vec_push(lines,"  "+total(files)+" .n files · "+total(map_get(graph,"nodes"))+" category nodes · "+total(map_get(graph,"obs"))+" observations");
-  } else if (command == "read" && map_has(files,arg)) {
-    let ids = map_get(files,arg);
-    let i = 0;
-    while (i < vec_len(ids)) { render_node(lines,graph,vec_get(ids,i)); i = i+1; }
-  } else { return "Unknown command or path: "+command+" "+arg; }
-  return "";
+}
+render_index(lines, graph) := {
+  nodes := map_get(graph, "nodes")
+  render_index_nodes(lines, nodes, map_keys(nodes), 0)
+}
+render_index_nodes(lines, nodes, ids, i) := {
+  if i >= vec_len(ids) { 0 } else {
+    id := vec_get(ids, i)
+    vec_push(lines, id + "\t" + map_get(map_get(nodes, id), "path"))
+    render_index_nodes(lines, nodes, ids, i + 1)
+  }
+}
+render_file_nodes(lines, graph, ids, i) := {
+  if i >= vec_len(ids) { 0 } else {
+    render_node(lines, graph, vec_get(ids, i))
+    render_file_nodes(lines, graph, ids, i + 1)
+  }
+}
+render_command(lines, graph, command, arg) := {
+  files := map_get(graph, "files")
+  nodes := map_get(graph, "nodes")
+  if command == "go" { render_go(lines, graph, arg) }
+  else if command == "search" && arg == "" { "Search needs a query" }
+  else if command == "/" || command == "home" || command == "graph" {
+    render_home(lines, graph)
+    ""
+  } else if command == "index" {
+    render_index(lines, graph)
+    ""
+  } else if command == "ls" {
+    render_ls(lines, map_keys(files), arg)
+    ""
+  } else if command == "search" {
+    render_search(lines, map_get(graph, "sources"), map_keys(files), arg)
+    ""
+  } else if command == "status" {
+    vec_push(lines, "@status  [N1 · repository chalkboard]")
+    vec_push(lines, "  " + total(files) + " .n files · " + total(nodes) + " category nodes · " + total(map_get(graph, "obs")) + " observations")
+    ""
+  } else if command == "read" && map_has(files, arg) {
+    render_file_nodes(lines, graph, map_get(files, arg), 0)
+    ""
+  } else { "Unknown command or path: " + command + " " + arg }
 }
