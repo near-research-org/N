@@ -1,0 +1,449 @@
+# Dedekind ERH: local certificates and constructive implications.
+use "nc/nt/FTN_v2_4Pillar.n"
+
+space ERH_Hurwitz (stage 9) {
+  reflect norm_floor from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
+  var a : HQ
+  var b : HQ
+  var q : HQ
+  var d_lo : HQ
+  var d_hi : HQ
+  let one = quat(1,0,0,0)
+  let h_low = norm_sq(a)
+  let h_cov = h_low + norm_sq(d_lo)
+  let h_hi = h_cov + norm_sq(d_hi)
+  claim multiplicative_height : norm_sq(a*b) == norm_sq(a)*norm_sq(b)
+  claim lower_height_gap : h_cov - h_low >= 0
+  claim upper_height_gap : h_hi - h_cov >= 0
+  claim height_collision_exact : h_hi - h_low == norm_sq(d_lo) + norm_sq(d_hi)
+  claim height_collision_squeeze : h_hi - h_low >= 0
+  claim compass_positive : 4*norm_sq(q) - (2*re(q))^2 >= 0
+
+  # Q(eh,z)(1-ez) = (1-z)Q(h,ez), Q(h,z)=(1-z)(1-hz).
+  let minus = one-q
+  let plus = one+q
+  claim cm_pp : (minus*minus)*minus == minus*(minus*minus)
+  claim cm_pm : (minus*plus)*minus == minus*(minus*plus)
+  claim cm_mp : (minus*plus)*plus == minus*(plus*plus)
+  claim cm_mm : (minus*minus)*plus == minus*(plus*minus)
+
+  # For X^3-2 the Eisenstein prime is 2 (constant -2, valuation one).
+  # An irreducible cubic with nonsquare discriminant has Galois closure S3.
+  # The negative discriminant excludes a rational square by an HQ SOS.
+  let disc = -27*2^2
+  claim cubic_discriminant : disc == -108
+  claim discriminant_square_gap : re(a)^2-disc-108 >= 0
+
+  # Eisenstein resolvent. Conjugation by flip_axis exchanges the two cubic roots
+  # of unity. Its square is central, so its action is an involution.
+  let w = quat(-1/2,1/2,1/2,1/2)
+  let wb = conj(w)
+  let flip_axis = quat(0,1,-1,0)
+  claim rotation_order_three : w*w*w == one
+  claim conjugate_rotation : w*w == wb
+  claim reflection_square : flip_axis*flip_axis == -2*one
+  claim dihedral_relation : flip_axis*w == wb*flip_axis
+  claim chiral_commutator : norm_sq(flip_axis*w-w*flip_axis) == 6
+  probe_tear general_commutation_fails : a*b == b*a
+
+  let pi7 = 3*one+w
+  let pi13 = 4*one+w
+  claim split_seven : pi7*conj(pi7) == 7*one
+  claim split_thirteen : pi13*conj(pi13) == 13*one
+  claim norm_seven : norm_sq(pi7) == 7
+  claim norm_thirteen : norm_sq(pi13) == 13
+  claim norm_seven_conjugate : norm_sq(conj(pi7)) == 7
+  claim norm_thirteen_conjugate : norm_sq(conj(pi13)) == 13
+
+  # For alpha^3=2, Frobenius sends alpha to 2^((p-1)/3)*alpha.
+  # Integral polynomial divisions certify both Frobenius multipliers.
+  let x = re(q)
+  let cubic = x^3-2
+  let g7 = x*(x^3+2)
+  let g13 = x*(x^9+2*x^6+4*x^3+8)
+  claim frobenius_seven : x^7 - 4*x == cubic*g7
+  claim frobenius_thirteen : x^13 - 16*x == cubic*g13
+  # Bezout certificates with X^p-X and p. No residue-field root, hence
+  # an irreducible cubic and a single degree-three Euler place in each case.
+  claim no_root_seven : 7 - (x^2*(x^7-x) - cubic*(x^2*g7+3)) == 1
+  claim no_root_thirteen : 10*(x^2*(x^13-x) - cubic*(x^2*g13+15)) - 23*13 == 1
+
+  # Lift the cubic residue of 2 to mu_3. Divisibility at each oriented
+  # Eisenstein prime chooses the lift. The two conjugate lifts are distinct.
+  claim symbol_seven : 4*one-w == pi7*(one-w)
+  claim symbol_seven_conjugate : 4*one-wb == conj(pi7)*(one-wb)
+  claim symbol_thirteen : 16*one-wb == pi13*(4*one-w)
+  claim symbol_thirteen_conjugate : 16*one-w == conj(pi13)*(4*one-wb)
+  claim distinct_symbols : norm_sq(w-wb) == 3
+  claim symbol_difference_unit_at_seven : 7 - 2*norm_sq(w-wb) == 1
+  claim symbol_difference_unit_at_thirteen : 13 - 4*norm_sq(w-wb) == 1
+
+  # Any norm-only frame has one value a on a conjugate pair. Even
+  # allowing arbitrary HQ values, its total squared fitting error is >= 3/2.
+  let loss = norm_sq(a-w)+norm_sq(a-wb)
+  claim norm_frame_gap : 2*loss == norm_sq(2*a-w-wb)+3
+  claim norm_frame_floor : 2*loss-3 >= 0
+  probe_saddle norm_frame_cannot_fit : -loss >= 0
+
+  # Unramified cubic Euler denominator on a three-cycle: permutation
+  # representation = trivial + standard, eigenvalues 1, omega, omega^2.
+  claim standard_euler : (one-x*w)*(one-x*wb) == (1+x+x^2)*one
+  claim dedekind_cubic_euler : (1-x)*(1+x+x^2) == 1-x^3
+
+  # Local edge estimate in the GL(2) Brandt tree (t = sqrt(p)).
+  # Polarizing the HQ norm gives both signs of the adjacency estimate.
+  let t = re(q)
+  let edge = 2*t*re(a*conj(b))
+  claim brandt_forward_edge : norm_sq(a)+t^2*norm_sq(b)-edge == norm_sq(a-t*b)
+  claim brandt_reverse_edge : norm_sq(a)+t^2*norm_sq(b)+edge == norm_sq(a+t*b)
+}
+
+theory ERH_Dedekind (stage 10) {
+  reflect prime_floor from FTN_V2_Four_Pillars.fta_existence
+  reflect local_height from ERH_Hurwitz.height_collision_squeeze
+  thm height_floor : cad_prop("ERH_Hurwitz.height_collision_squeeze") =
+    cad_wit("ERH_Hurwitz.height_collision_squeeze");
+
+  # Nonzero integral ideals only. Store positive invariants by predecessor.
+  # The absolute discriminant suffices for the scale estimates.
+  record NumberFieldData : U(1) {
+    degreePred : Nat, absDiscPred : Nat, Ideal : U(0),
+    idealMul : Ideal -> Ideal -> Ideal, normPred : Ideal -> Nat,
+    normProduct : Pi(i : Ideal, j : Ideal) =>
+      Eq(Nat,succ(normPred(idealMul(i,j))),mul(succ(normPred(i)),succ(normPred(j))))
+  }
+  def degree_K (K : NumberFieldData) : Nat = succ(K.degreePred);
+  def discriminant_abs_K (K : NumberFieldData) : Nat = succ(K.absDiscPred);
+  def ideal_norm (K : NumberFieldData, i : K.Ideal) : Nat = succ(K.normPred(i));
+  thm factor_ideal_product (K : NumberFieldData, i : K.Ideal, j : K.Ideal) :
+    Pair(Factorization(ideal_norm(K,K.idealMul(i,j))),
+         Eq(Nat,ideal_norm(K,K.idealMul(i,j)),mul(ideal_norm(K,i),ideal_norm(K,j)))) =
+    dpair(fta_existence(K.normPred(K.idealMul(i,j))),K.normProduct(i,j));
+
+  # Concrete rational instance: the nonzero ideals of Z are indexed by
+  # their positive generators. FTN multiplication computes the product norm.
+  def rationalIdeals : NumberFieldData = NumberFieldData {
+    degreePred = zero, absDiscPred = zero, Ideal = Nat,
+    idealMul = lam(i,j) => add(j,mul(i,succ(j))),
+    normPred = lam(i) => i, normProduct = lam(i,j) => refl
+  };
+  thm rational_ideal_factorization (i : Nat) : Factorization(ideal_norm(rationalIdeals,i)) =
+    fta_existence(i);
+
+  # Ordered height arithmetic at the real places. Realization of the
+  # admissibility predicate includes the field's discriminant and prime data.
+  record ScaleOrder : U(1) {
+    Scalar : U(0), le : Scalar -> Scalar -> U(0), positive : Scalar -> U(0),
+    sub : Scalar -> Scalar -> Scalar, times : Scalar -> Scalar -> Scalar,
+    transLe : Pi(x : Scalar,y : Scalar,z : Scalar) => le(x,y) -> le(y,z) -> le(x,z),
+    cancelPositive : Pi(n : Scalar,x : Scalar,y : Scalar) => positive(n) ->
+      le(times(n,x),times(n,y)) -> le(x,y),
+    reverseDifference : Pi(h : Scalar,x : Scalar,y : Scalar) =>
+      le(sub(h,x),sub(h,y)) -> le(y,x)
+  }
+  record DedekindScaleFamily (O : ScaleOrder) : U(1) {
+    Datum : NumberFieldData -> U(0),
+    validEps : O.Scalar -> U(0),
+    admissible : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> O.Scalar -> U(0),
+    allowed : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> U(0),
+    dimension : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar,
+    mainHeight : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> O.Scalar,
+    covered : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> O.Scalar,
+    weight : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> O.Scalar,
+    remainder : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> O.Scalar,
+    budget : Pi(K : NumberFieldData) => Datum(K) -> O.Scalar -> O.Scalar
+  }
+
+  context (O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData) {
+    def weighted (d : S.Datum(K),v : O.Scalar) : O.Scalar =
+      O.times(S.weight(K,d,v),S.remainder(K,d,v));
+    def heightAt (d : S.Datum(K),v : O.Scalar,cost : O.Scalar) : O.Scalar =
+      O.times(S.dimension(K,d),O.sub(S.mainHeight(K,d,v),cost));
+    def ThmA_K (d : S.Datum(K),v : O.Scalar) : U(0) =
+      O.le(S.covered(K,d,v),heightAt(O,S,K,d,v,weighted(O,S,K,d,v)));
+    def ThmB_K (d : S.Datum(K)) : U(0) = O.positive(S.dimension(K,d));
+    def ThmC_K (d : S.Datum(K),v : O.Scalar) : U(0) =
+      O.le(heightAt(O,S,K,d,v,S.budget(K,d,v)),S.covered(K,d,v));
+
+    def EventuallyScales (P : S.Datum(K) -> O.Scalar -> U(0)) : U(0) =
+      Pi(e : O.Scalar) => S.validEps(e) -> Sig(T : O.Scalar) =>
+      Pi(x : O.Scalar) => O.le(T,x) -> Sig(d : S.Datum(K)) =>
+      Pair(S.admissible(K,d,e,x),Pi(v : O.Scalar) => S.allowed(K,d,v) -> P(d,v));
+    def StarBound_K : U(0) = EventuallyScales(O,S,K,
+      lam(d,v) => O.le(weighted(O,S,K,d,v),S.budget(K,d,v)));
+    def DedekindScaleBundle : U(0) = EventuallyScales(O,S,K,
+      lam(d,v) => Pair(ThmA_K(O,S,K,d,v),Pair(ThmB_K(O,S,K,d),ThmC_K(O,S,K,d,v))));
+
+    thm erh_height_squeeze (d : S.Datum(K),v : O.Scalar,
+      a : ThmA_K(O,S,K,d,v),b : ThmB_K(O,S,K,d),c : ThmC_K(O,S,K,d,v)) :
+      O.le(weighted(O,S,K,d,v),S.budget(K,d,v)) =
+      let m = S.mainHeight(K,d,v) in let r = weighted(O,S,K,d,v) in
+      let B = S.budget(K,d,v) in let low = heightAt(O,S,K,d,v,B) in
+      let hi = heightAt(O,S,K,d,v,r) in
+      O.reverseDifference(m,B,r,O.cancelPositive(S.dimension(K,d),O.sub(m,B),O.sub(m,r),b,
+        O.transLe(low,S.covered(K,d,v),hi,c,a)));
+
+    thm erh_star_from_abc (abc : DedekindScaleBundle(O,S,K)) : StarBound_K(O,S,K) =
+      lam(e,valid) => let tail = abc(e,valid) in
+      dpair(fst(tail),lam(x,large) => let hit = snd(tail)(x,large) in
+        let d = fst(hit) in dpair(d,dpair(fst(snd(hit)),lam(v,allowed) =>
+          let proofs = snd(snd(hit))(v,allowed) in
+          erh_height_squeeze(O,S,K,d,v,fst(proofs),fst(snd(proofs)),snd(snd(proofs))))));
+
+    # Constructive form of a Landau oscillation: at a permitted epsilon,
+    # arbitrarily far out every admissible datum has a violating shift.
+    def LandauExcursion : U(0) = Sig(e : O.Scalar) => Pair(S.validEps(e),
+      Pi(T : O.Scalar) => Sig(x : O.Scalar) => Pair(O.le(T,x),
+        Pi(d : S.Datum(K)) => S.admissible(K,d,e,x) -> Sig(v : O.Scalar) =>
+        Pair(S.allowed(K,d,v),O.le(weighted(O,S,K,d,v),S.budget(K,d,v)) -> Empty)));
+    thm star_excludes_excursion (star : StarBound_K(O,S,K),osc : LandauExcursion(O,S,K)) : Empty =
+      let tail = star(fst(osc),fst(snd(osc))) in
+      let far = snd(snd(osc))(fst(tail)) in
+      let hit = snd(tail)(fst(far),fst(snd(far))) in
+      let bad = snd(snd(far))(fst(hit),fst(snd(hit))) in
+      snd(snd(bad))(snd(snd(hit))(fst(bad),fst(snd(bad))));
+  }
+
+  # A point denotes an element of the open critical strip. Values are in
+  # its coefficient algebra. InCriticalLine is the located real equality
+  # Re(s)=1/2, with tightness expressed by exclusion of either strict side.
+  record StripAlgebra : U(1) {
+    Point : U(0), Value : U(0), zeroV : Value, productV : Value -> Value -> Value,
+    zeroLeft : Pi(y : Value) => Eq(Value,productV(zeroV,y),zeroV),
+    right : Point -> U(0), left : Point -> U(0), onLine : Point -> U(0),
+    locateLine : Pi(s : Point) => (left(s) -> Empty) -> (right(s) -> Empty) -> onLine(s),
+    mirror : Point -> Point, mirrorRight : Pi(s : Point) => left(s) -> right(mirror(s)),
+    holomorphicAt : (Point -> Value) -> Point -> U(0)
+  }
+  context (A : StripAlgebra) {
+    def StripFunction : U(0) = A.Point -> A.Value;
+    def ZeroAt (f : StripFunction(A),s : A.Point) : U(0) = Eq(A.Value,f(s),A.zeroV);
+    def StripRH (f : StripFunction(A)) : U(0) =
+      Pi(s : A.Point) => ZeroAt(A,f,s) -> A.onLine(s);
+    def DedekindERH_K (Z : NumberFieldData -> StripFunction(A),K : NumberFieldData) :
+      U(0) = StripRH(A,Z(K));
+    def DedekindERH (Z : NumberFieldData -> StripFunction(A)) : U(1) =
+      Pi(K : NumberFieldData) => DedekindERH_K(A,Z,K);
+
+    # Equality is at regular cofactor values, so a cancelling pole cannot
+    # enter the product calculation. No nonvanishing condition on H is used.
+    record StripProduct (f : StripFunction(A),g : StripFunction(A),h : StripFunction(A)) : U(0) {
+      regular : Pi(s : A.Point) => A.holomorphicAt(h,s),
+      factorAt : Pi(s : A.Point) => A.holomorphicAt(h,s) ->
+        Eq(A.Value,f(s),A.productV(g(s),h(s)))
+    }
+    thm factor_zero (f : StripFunction(A),g : StripFunction(A),h : StripFunction(A),
+      fac : StripProduct(A,f,g,h),s : A.Point,z : ZeroAt(A,g,s)) : ZeroAt(A,f,s) =
+      let identity = fac.factorAt(s,fac.regular(s)) in let absorbs = A.zeroLeft(h(s)) in auto;
+  }
+  record DirichletFamily (A : StripAlgebra) : U(1) {
+    Character : Nat -> U(0), L : Pi(m : Nat) => Character(m) -> StripFunction(A),
+    principalOne : Character(zero)
+  }
+  def DirichletGRH (A : StripAlgebra,D : DirichletFamily(A)) : U(0) =
+    Pi(m : Nat,chi : D.Character(m)) => StripRH(A,D.L(m,chi));
+  def ClassicalRH (A : StripAlgebra,zeta : StripFunction(A)) : U(0) = StripRH(A,zeta);
+
+  # m represents modulus m+1. The two identities are mathematical data
+  # for the chosen realizations of the functions, as in ToN/LFactorization.
+  record CyclotomicFactorization (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+    D : DirichletFamily(A)) : U(1) {
+    cycloField : Nat -> NumberFieldData,
+    cofactor : Pi(m : Nat) => D.Character(m) -> StripFunction(A),
+    cycloProduct : Pi(m : Nat,chi : D.Character(m)) =>
+      StripProduct(A,Z(cycloField(m)),D.L(m,chi),cofactor(m,chi))
+  }
+  def PrincipalIdentity (A : StripAlgebra,D : DirichletFamily(A),zeta : StripFunction(A)) : U(0) =
+    Pi(s : A.Point) => Eq(A.Value,D.L(zero,D.principalOne,s),zeta(s));
+  thm dedekind_erh_implies_dirichlet_grh (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+    D : DirichletFamily(A),C : CyclotomicFactorization(A,Z,D),erh : DedekindERH(A,Z)) :
+    DirichletGRH(A,D) = lam(m,chi,s,z) =>
+      let K = C.cycloField(m) in erh(K,s,factor_zero(A,Z(K),D.L(m,chi),C.cofactor(m,chi),
+        C.cycloProduct(m,chi),s,z));
+  thm dirichlet_grh_implies_classical_rh (A : StripAlgebra,D : DirichletFamily(A),
+    zeta : StripFunction(A),principal : PrincipalIdentity(A,D,zeta),grh : DirichletGRH(A,D)) :
+    ClassicalRH(A,zeta) = lam(s,z) => let id = principal(s) in
+      let principalZero : ZeroAt(A,D.L(zero,D.principalOne),s) = auto in
+      grh(zero,D.principalOne,s,principalZero);
+
+  # Reverse transfer for abelian extensions of Q with a finite Dirichlet
+  # product on the strip. General CM fields have only the local norm-twist
+  # comparison above unless the requisite global factorization is supplied.
+  record AbelianProduct (A : StripAlgebra,D : DirichletFamily(A),f : StripFunction(A)) : U(0) {
+    conductorPred : Nat, length : Nat, characterAt : Nat -> D.Character(conductorPred),
+    partial : Nat -> StripFunction(A),
+    initialNonzero : Pi(s : A.Point) => ZeroAt(A,partial(zero),s) -> Empty,
+    stepProduct : Pi(n : Nat,s : A.Point) => Eq(A.Value,partial(succ(n),s),
+      A.productV(partial(n,s),D.L(conductorPred,characterAt(n),s))),
+    lastProduct : Pi(s : A.Point) => Eq(A.Value,f(s),partial(length,s))
+  }
+  def NonzeroMul (A : StripAlgebra) : U(0) = Pi(x : A.Value,y : A.Value) =>
+    (Eq(A.Value,x,A.zeroV) -> Empty) -> (Eq(A.Value,y,A.zeroV) -> Empty) ->
+    Eq(A.Value,A.productV(x,y),A.zeroV) -> Empty;
+  thm abelian_product_offline_free (A : StripAlgebra,D : DirichletFamily(A),
+    f : StripFunction(A),P : AbelianProduct(A,D,f),domain : NonzeroMul(A),grh : DirichletGRH(A,D),
+    s : A.Point,off : A.onLine(s) -> Empty) : ZeroAt(A,f,s) -> Empty =
+    let nz = nat_ind(lam(n) => ZeroAt(A,P.partial(n),s) -> Empty,P.length,
+      P.initialNonzero(s),lam(n,ih,bad) =>
+        let chi = P.characterAt(n) in let g = D.L(P.conductorPred,chi) in
+        let stepEq = P.stepProduct(n,s) in
+        let vanishes : Eq(A.Value,A.productV(P.partial(n,s),g(s)),A.zeroV) = auto in
+        domain(P.partial(n,s),g(s),ih,lam(z) => off(grh(P.conductorPred,chi,s,z)),vanishes)) in
+    lam(z) => let last = P.lastProduct(s) in
+      let atLength : ZeroAt(A,P.partial(P.length),s) = auto in nz(atLength);
+  thm dirichlet_grh_implies_abelian_erh (A : StripAlgebra,D : DirichletFamily(A),
+    Z : NumberFieldData -> StripFunction(A),K : NumberFieldData,
+    P : AbelianProduct(A,D,Z(K)),domain : NonzeroMul(A),
+    excludeLeft : Pi(s : A.Point) => A.left(s) -> A.onLine(s) -> Empty,
+    excludeRight : Pi(s : A.Point) => A.right(s) -> A.onLine(s) -> Empty,
+    grh : DirichletGRH(A,D)) : DedekindERH_K(A,Z,K) = lam(s,z) =>
+    let exclude = abelian_product_offline_free(A,D,Z(K),P,domain,grh,s) in
+    A.locateLine(s,lam(l) => exclude(excludeLeft(s,l),z),lam(r) => exclude(excludeRight(s,r),z));
+
+  context (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+           O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData) {
+    # These are the two analytic inputs for an actual Dedekind function.
+    # The Landau input describes arbitrarily large violations. It may be
+    # supplied by an explicit-formula/oscillation theorem for this field.
+    def LandauInput : U(0) = Pi(s : A.Point) =>
+      A.right(s) -> ZeroAt(A,Z(K),s) -> LandauExcursion(O,S,K);
+    def FunctionalEquation : U(0) = Pi(s : A.Point) =>
+      ZeroAt(A,Z(K),s) -> ZeroAt(A,Z(K),A.mirror(s));
+    def RightZeroFree : U(0) = Pi(s : A.Point) => A.right(s) -> ZeroAt(A,Z(K),s) -> Empty;
+    thm erh_landau_zero_free (landau : LandauInput(A,Z,O,S,K),star : StarBound_K(O,S,K)) :
+      RightZeroFree(A,Z,O,S,K) = lam(s,side,z) =>
+      star_excludes_excursion(O,S,K,star,landau(s,side,z));
+    thm erh_funceq_mirror_symmetry (fe : FunctionalEquation(A,Z,O,S,K),
+      free : RightZeroFree(A,Z,O,S,K)) : DedekindERH_K(A,Z,K) =
+      lam(s,z) => A.locateLine(s,
+        lam(leftSide) => free(A.mirror(s),A.mirrorRight(s,leftSide),fe(s,z)),
+        lam(rightSide) => free(s,rightSide,z));
+    thm erh_of_star_bound (landau : LandauInput(A,Z,O,S,K),fe : FunctionalEquation(A,Z,O,S,K),
+      star : StarBound_K(O,S,K)) : DedekindERH_K(A,Z,K) =
+      erh_funceq_mirror_symmetry(A,Z,O,S,K,fe,erh_landau_zero_free(A,Z,O,S,K,landau,star));
+  }
+
+  def OffLineZero_K (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),K : NumberFieldData) :
+    U(0) = Sig(s : A.Point) => Pair(ZeroAt(A,Z(K),s),A.onLine(s) -> Empty);
+  record Chu.{u} : U(u+1) {
+    FitTwists_K : U(u), Obstruction : U(u), clash : FitTwists_K -> Obstruction -> Empty
+  }
+  def Refutes.{u} (P : U(u)) : U(u) = P -> Empty;
+  thm erh_chu_peel.{u} (X : Chu.{u}) :
+    Refutes.{u}(Refutes.{u}(X.FitTwists_K)) -> Refutes.{u}(X.Obstruction) =
+    lam(nn,obstruction) => nn(lam(fit) => X.clash(fit,obstruction));
+
+  # Pull a genuine off-line strip zero back to a refutation of Fit in U(u).
+  # The averaging step may supply only double negation of the fit witness.
+  thm erh_fit_twists_refute_offline.{u} (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+    O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData,Fit : U(u),
+    scales : Fit -> DedekindScaleBundle(O,S,K),landau : LandauInput(A,Z,O,S,K),
+    fe : FunctionalEquation(A,Z,O,S,K)) :
+    Refutes.{u}(Refutes.{u}(Fit)) -> (OffLineZero_K(A,Z,K) -> Empty) =
+    let poles : Chu.{u} = dpair(Fit,dpair(Refutes.{u}(Fit),lam(fit,refute) => refute(fit))) in
+    lam(nn,bad) => erh_chu_peel.{u}(poles,nn,lam(fit) =>
+      snd(snd(bad))(erh_of_star_bound(A,Z,O,S,K,landau,fe,
+        erh_star_from_abc(O,S,K,scales(fit)),fst(bad),fst(snd(bad)))));
+
+  # For Artin/GL(2), the meromorphic product identity is only evaluable
+  # where the cofactor is regular. Strip-wide regularity is an explicit
+  # hypothesis. The local Brandt and cubic certificates above supply no such input.
+  record ArtinProductData (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A)) : U(1) {
+    Rep : U(0), splittingField : Rep -> NumberFieldData, artinL : Rep -> StripFunction(A),
+    artinCofactor : Rep -> StripFunction(A),
+    meromorphicProduct : Pi(rho : Rep,s : A.Point) => A.holomorphicAt(artinCofactor(rho),s) ->
+      Eq(A.Value,Z(splittingField(rho),s),A.productV(artinL(rho,s),artinCofactor(rho,s)))
+  }
+  def ArtinHolomorphy (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+    F : ArtinProductData(A,Z)) : U(0) =
+    Pi(rho : F.Rep,s : A.Point) => A.holomorphicAt(F.artinCofactor(rho),s);
+  thm noncm_artin_rh_conditional (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+    F : ArtinProductData(A,Z),hol : ArtinHolomorphy(A,Z,F),erh : DedekindERH(A,Z)) :
+    Pi(rho : F.Rep) => StripRH(A,F.artinL(rho)) = lam(rho,s,z) =>
+    let K = F.splittingField(rho) in
+    let fac : StripProduct(A,Z(K),F.artinL(rho),F.artinCofactor(rho)) =
+      dpair(hol(rho),F.meromorphicProduct(rho)) in
+    erh(K,s,factor_zero(A,Z(K),F.artinL(rho),F.artinCofactor(rho),fac,s,z));
+
+  record LocalCertificates : U(0) {
+    multiplicative_height : cad_prop("ERH_Hurwitz.multiplicative_height"),
+    height_collision_squeeze : cad_prop("ERH_Hurwitz.height_collision_squeeze"),
+    compass_positive : cad_prop("ERH_Hurwitz.compass_positive"),
+    cm_pp : cad_prop("ERH_Hurwitz.cm_pp"),
+    cm_pm : cad_prop("ERH_Hurwitz.cm_pm"),
+    cm_mp : cad_prop("ERH_Hurwitz.cm_mp"),
+    cm_mm : cad_prop("ERH_Hurwitz.cm_mm"),
+    chiral_commutator : cad_prop("ERH_Hurwitz.chiral_commutator"),
+    no_root_seven : cad_prop("ERH_Hurwitz.no_root_seven"),
+    no_root_thirteen : cad_prop("ERH_Hurwitz.no_root_thirteen"),
+    symbol_seven : cad_prop("ERH_Hurwitz.symbol_seven"),
+    symbol_seven_conjugate : cad_prop("ERH_Hurwitz.symbol_seven_conjugate"),
+    symbol_thirteen : cad_prop("ERH_Hurwitz.symbol_thirteen"),
+    symbol_thirteen_conjugate : cad_prop("ERH_Hurwitz.symbol_thirteen_conjugate"),
+    norm_frame_floor : cad_prop("ERH_Hurwitz.norm_frame_floor"),
+    dedekind_cubic_euler : cad_prop("ERH_Hurwitz.dedekind_cubic_euler"),
+    brandt_forward_edge : cad_prop("ERH_Hurwitz.brandt_forward_edge"),
+    brandt_reverse_edge : cad_prop("ERH_Hurwitz.brandt_reverse_edge")
+  }
+  thm erh_local_certificates : LocalCertificates = LocalCertificates {
+    multiplicative_height = cad_wit("ERH_Hurwitz.multiplicative_height"),
+    height_collision_squeeze = cad_wit("ERH_Hurwitz.height_collision_squeeze"),
+    compass_positive = cad_wit("ERH_Hurwitz.compass_positive"),
+    cm_pp = cad_wit("ERH_Hurwitz.cm_pp"),
+    cm_pm = cad_wit("ERH_Hurwitz.cm_pm"),
+    cm_mp = cad_wit("ERH_Hurwitz.cm_mp"),
+    cm_mm = cad_wit("ERH_Hurwitz.cm_mm"),
+    chiral_commutator = cad_wit("ERH_Hurwitz.chiral_commutator"),
+    no_root_seven = cad_wit("ERH_Hurwitz.no_root_seven"),
+    no_root_thirteen = cad_wit("ERH_Hurwitz.no_root_thirteen"),
+    symbol_seven = cad_wit("ERH_Hurwitz.symbol_seven"),
+    symbol_seven_conjugate = cad_wit("ERH_Hurwitz.symbol_seven_conjugate"),
+    symbol_thirteen = cad_wit("ERH_Hurwitz.symbol_thirteen"),
+    symbol_thirteen_conjugate = cad_wit("ERH_Hurwitz.symbol_thirteen_conjugate"),
+    norm_frame_floor = cad_wit("ERH_Hurwitz.norm_frame_floor"),
+    dedekind_cubic_euler = cad_wit("ERH_Hurwitz.dedekind_cubic_euler"),
+    brandt_forward_edge = cad_wit("ERH_Hurwitz.brandt_forward_edge"),
+    brandt_reverse_edge = cad_wit("ERH_Hurwitz.brandt_reverse_edge")
+  };
+
+  # Closed inhabitants are proofs of the following implications.
+  # Their types retain every realization, scale and analytic premise.
+  record ERHArchitecture.{u} : U(u+1) {
+    localFactors : LocalCertificates,
+    arithmetic : Pi(K : NumberFieldData,i : K.Ideal,j : K.Ideal) =>
+      Pair(Factorization(ideal_norm(K,K.idealMul(i,j))),
+        Eq(Nat,ideal_norm(K,K.idealMul(i,j)),mul(ideal_norm(K,i),ideal_norm(K,j)))),
+    scaleBound : Pi(O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData) =>
+      DedekindScaleBundle(O,S,K) -> StarBound_K(O,S,K),
+    dedekindEndgame : Pi(A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+      O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData) =>
+      LandauInput(A,Z,O,S,K) -> FunctionalEquation(A,Z,O,S,K) ->
+      StarBound_K(O,S,K) -> DedekindERH_K(A,Z,K),
+    descent : Pi(A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),D : DirichletFamily(A),
+      C : CyclotomicFactorization(A,Z,D),zeta : StripFunction(A),principal : PrincipalIdentity(A,D,zeta)) =>
+      Pair(DedekindERH(A,Z) -> DirichletGRH(A,D),DirichletGRH(A,D) -> ClassicalRH(A,zeta)),
+    abelianAscent : Pi(A : StripAlgebra,D : DirichletFamily(A),Z : NumberFieldData -> StripFunction(A),
+      K : NumberFieldData) => AbelianProduct(A,D,Z(K)) -> NonzeroMul(A) ->
+      (Pi(s : A.Point) => A.left(s) -> A.onLine(s) -> Empty) ->
+      (Pi(s : A.Point) => A.right(s) -> A.onLine(s) -> Empty) ->
+      DirichletGRH(A,D) -> DedekindERH_K(A,Z,K),
+    twistPeel : Pi(A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),
+      O : ScaleOrder,S : DedekindScaleFamily(O),K : NumberFieldData,Fit : U(u)) =>
+      (Fit -> DedekindScaleBundle(O,S,K)) -> LandauInput(A,Z,O,S,K) -> FunctionalEquation(A,Z,O,S,K) ->
+      Refutes.{u}(Refutes.{u}(Fit)) -> (OffLineZero_K(A,Z,K) -> Empty),
+    artinTransfer : Pi(A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),F : ArtinProductData(A,Z)) =>
+      ArtinHolomorphy(A,Z,F) -> DedekindERH(A,Z) -> Pi(rho : F.Rep) => StripRH(A,F.artinL(rho))
+  }
+  unconditional thm erh_native_architecture.{u} : ERHArchitecture.{u} =
+    ERHArchitecture {
+      localFactors = erh_local_certificates, arithmetic = factor_ideal_product,
+      scaleBound = erh_star_from_abc, dedekindEndgame = erh_of_star_bound,
+      descent = lam(A,Z,D,C,zeta,principal) =>
+        dpair(dedekind_erh_implies_dirichlet_grh(A,Z,D,C),
+              dirichlet_grh_implies_classical_rh(A,D,zeta,principal)),
+      abelianAscent = dirichlet_grh_implies_abelian_erh,
+      twistPeel = erh_fit_twists_refute_offline.{u}, artinTransfer = noncm_artin_rh_conditional
+    };
+  probe_paradox predicative_universes.{u} : U(u) = U(u);
+  probe_lob same_stage_reflection from ERH_Dedekind.erh_native_architecture;
+}
