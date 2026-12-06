@@ -1,6 +1,21 @@
 # N1, FTN & 𝒩-Theory: Mathematical Foundation, Architecture, and Proving Guide
 
-This reference explains what **N1**, the **Fundamental Theorem of N (`nc/ftn/FTN.n`)**, and **𝒩-Theory (`nc/nt/NTheory.n`)** mean mathematically, how the self-hosted compiler (`nc`) enforces those invariants, and how to design honest, reusable proofs in N1.
+## Single-Language FTN Architecture & Anti-Drift Rules
+
+N constructs programs and proofs recursively in one mathematical language. The canonical session rules
+are in the [root AGENTS.md](../../../../../AGENTS.md). The stage-8 witness inhabits
+$\mathsf{Irr}\times\mathsf{Dec}_u\times\mathsf{Phase}\times\mathsf{Front}_u$ in $U_{u+1}$ for every $u$,
+with zero axioms. It carries the quaternionic pinch through the stage-7 certificate in decomposition.
+See [PAPER_v2.md, Theorem 7.9](../../../../../PAPER_v2.md#77-the-four-pillars).
+
+- Define pure maps in predicative $\mathcal T$ by equations, composition and structural recursion.
+  Use the fixed Four-Pillar `Nat` for prime multiplicities and semiring reflection. Reflect only across $s<t$.
+- Use polarized Chu morphisms for effects and IO. Map valid witnesses forward and faults backward,
+  preserving the pairing. Generate the algebra with $\top_0,(\cdot)^\perp,\otimes,\circ,\uparrow$.
+- Keep real and complex polynomial algebra in 4D `HQ` using `space`, `PolyHQ` and `CertSOS`.
+  Post-FTN `theory` forbids parallel continuum types, unary-`Nat` continuum encodings and duplicate Chu structures.
+- Apply the root syntax rules as legacy code migrates. Historical syntax and stage tables below document
+  existing constructions. New work must reuse checked N terms and exclude C-style control flow and Lean/Mathlib ports.
 
 ---
 
@@ -93,7 +108,7 @@ Across every universe `u`, an `𝒩`-object `X : 𝒩.{u} : U(u + 1)` is a polar
 2. **`𝒩⊥.{u}` (Polarity Duality):** Swaps `Pos` and `Neg` with exact involution.
 3. **`𝒩⊗.{u}` (Polarized Tensor):** `Pos = Pair(𝒩⁺(X), 𝒩⁺(Y))`, `Neg = Sum(𝒩⁻(X), 𝒩⁻(Y))`.
 4. **`𝒩∘.{u}` (Adjoint Composition):** Composes morphisms forward on `Pos` and backward on `Neg`.
-5. **`𝒩↑.{u}` (Universe Elevator):** Lifts `𝒩.{u} -> 𝒩.{u + 1}` while commuting strictly with `𝒩⊥` and `𝒩⊗` (`𝒩↑_strict_commutation.{u}`).
+5. **`𝒩↑.{u}` (Universe Elevator)** lifts `𝒩.{u} -> 𝒩.{u + 1}` and commutes strictly with duality. The equality `↑(X⊥) = (↑X)⊥` holds by reflexivity (`𝒩↑_strict_commutation.{u}`).
 
 From these five generators, everything else is derived:
 - **Annihilation (`𝒩₀ = 𝒩⊥(𝒩⊤)`)** and **Polarized Sum (`𝒩⊕(X, Y) = 𝒩⊥(𝒩⊗(𝒩⊥(X), 𝒩⊥(Y)))`)**.
@@ -105,7 +120,7 @@ From these five generators, everything else is derived:
 - **All-Universe Consistency (`1 != 0`):** `𝒩_consistent_truth_ne_annihilation.{u} : Not.{u}(𝒩→.{u}(𝒩⊤.{u}, 𝒩₀.{u}))` — Truth never reduces to Annihilation at any universe `u`.
 - **Initiality / Explosion (`0 -> 1`):** `𝒩_explosion_0_to_1.{u} : 𝒩→.{u}(𝒩₀.{u}, 𝒩⊤.{u})`.
 - **Internal Hom Closure (`𝒩⊸.{u}`):** `𝒩.{u}` contains its own polarized function spaces (`Pos = 𝒩→(X, Y)`, `Neg = Pair(𝒩⁺(X), 𝒩⁻(Y))`).
-- **Markov-Free `Pi^0_1` Decision & 5-Generator Irreducibility:** In `FTN_NTheory_Ceiling` and `FTN_V2_NTheory_Core`, `unrefutable_u0_proves_pi01` proves that if a decidable `Nat -> Bool` predicate has no counterexample, it holds for all `n : Nat`; `N_generators_irreducible` / `𝒩_generators_irreducible` certifies that none of the generators collapses into another.
+- **Markov-Free `Pi^0_1` Decision and Level-0 Generator Separation.** In `FTN_NTheory_Ceiling` and `FTN_V2_NTheory_Core`, `unrefutable_u0_proves_pi01` proves that if a decidable `Nat -> Bool` predicate has no counterexample, it holds for all `n : Nat`. The level-0 generator certificate (`N_generators_irreducible` / `𝒩_generators_irreducible`) refutes the claims that both carriers of `⊤` are empty, that `⊥` is purely positive, and that both carriers of `⊤ ⊕ ⊤` are subsingletons.
 - **Inexhaustible Openness:** Every universe `u` mints a strictly higher universe-prime `𝒩_U.{u} : 𝒩.{u + 1}` that cannot collapse into `U(u)` (`probe_paradox 𝒩_U_cannot_drop.{u}`), and self-reflection at Stage 7 stays blocked (`probe_lob`).
 
 ---

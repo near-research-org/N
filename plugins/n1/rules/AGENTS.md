@@ -1,9 +1,22 @@
-# N1 Mathematical & Compiler Workflow (`n1` MCP, Single Unified Self-Hosted ARM64 `nc`)
+# N1 plugin workflow
 
-- **Unified `n1` MCP workflow:** Perform every `.n` read, graph navigation (`/` / `go FTN`), live chalkboard proof, atomic edit (`write`, `edit`, `apply`, `delete`), Universal IO run, bootstrap, CAD query, and Lean 4 export through the single `n1` MCP tool. Every write is compile-gated atomically before touching disk; avoid manual `.n` file edits or direct standalone CLI invocations (`nc`, shell/Python wrappers).
-- **One canonical self-hosted ARM64 N1 stack (`nc`):** `nc` (`nc/src/*.n`) is the sole canonical self-hosted N1 compiler—compiling N1 directly to native ARM64 Mach-O executables with zero C, zero Python, zero Node.js, and zero shell wrappers. Keep all N1 work unified on `nc` rather than introducing parallel dialects or alternate VMs.
-- **Mathematical foundations (FTN & `𝒩`-Theory):** Build above `nc/ftn/FTN.n` (Stages 0–7, 302 proved + 30 CAD/Löb probes) and `nc/nt/NTheory.n` (4D `HQ` geometry + 5 irreducible polarized generators `{𝒩⊤, 𝒩⊥, 𝒩⊗, 𝒩∘, 𝒩↑}`), preserving the strict Löb arrow of time (`s < t`) and predicative universe stratification (`U(0) : U(1) : ...`).
-- **Paper 1 immutability:** Preserve the locked Paper 1 baseline (`PAPER.*`, `nc/ftn/FTN.n`, `nc/ftn/01..03`, `nc/lean_out/FTN.lean`, `kernel/`) unless explicitly asked to modify them.
-- **Universe, quarantine, and Universal IO soundness:** Keep pure `math`/`law`/`prove` declarations at lowest universe `@ U₀`, keep empirical `obs` symbols quarantined strictly on the RHS of `matches` / `refute ... matches`, and declare explicit graded effects (`[Ram, Disk, Sys, In, Out, Clock]`) with `disk.fsync()` before `disk.commit()`.
-- **Proof honesty and generality:** Declare unconditional main results with `unconditional theorem` (which `nc` gates with `[FAIL | COND-BLK]` against uninstantiated hypotheses, abstract `U(k)` types, or hypothesis-bearing records). Use `lemma` for helper implications, keep conditional statements explicitly labeled, prefer universally quantified `Pi`/`forall` and symbolic `HQ` proofs over finite numerical checks, and certify genuine boundaries honestly with `probe_tear` / `probe_saddle`.
-- **Standard library reuse & native 4D `HQ`:** Import (`use`) and `reflect` verified definitions from `nc/ftn/FTN.n`, `nc/nt/NTheory.n`, and `nc/lib/` (`stdlib.n`, `categories.n`, `analysis.n`, `number_theory.n`, `l_functions.n`, `grh/`) instead of re-deriving basic arithmetic or series. Embed `R` (`re(q)`) and `C` (`quat(x, y, 0, 0)`) natively inside 4D `HQ` in `space`.
+The repository’s [root AGENTS.md](../../../AGENTS.md) is the canonical FTN architecture specification.
+Build programs and proofs in one language from the zero-axiom stage-8 Four-Pillar theorem.
+
+- **Use the single `n1` MCP tool** for every `.n` read, graph traversal (`/`, `go FTN`), live chalkboard
+  proof, edit (`write`, `edit`, `apply`, `delete`), Universal IO run, bootstrap, CAD query and Lean export.
+  Writes pass the atomic compile gate before reaching disk. Avoid manual `.n` edits and standalone CLI wrappers.
+- On Apple Silicon, `n1-mcp` is the pure-N1 server for the self-hosted `nc-arm64` compiler and pure-N1
+  EL1 hypervisor `nc-hv`. Keep the native stack dylib-free and free of C, Python and Node.js.
+- Reuse (`use`) the checked terms in `nc/ftn/FTN.n`, `nc/nt/NTheory.n`, `nc/nt/FTN_v2_4Pillar.n`
+  and `nc/lib/`. Reflect across `s < t` and consume the reflected witness. Respect cumulative universes.
+- Use `HQ` in `space` for continuous algebra, Four-Pillar `Nat` for discrete arithmetic and Chu morphisms
+  for witness and refutation transport. Follow the root single-syntax rules as each code path migrates.
+- Keep small pure `math`/`law`/`prove` declarations at `@ U₀`. Quarantine `obs` symbols on the right
+  of `matches` or `refute ... matches`. Declare IO grades (`Ram`, `Disk`, `Sys`, `In`, `Out`, `Clock`).
+  Call `disk.fsync()` before `disk.commit()`.
+- State unconditional main results with `unconditional theorem`. Resolve `[FAIL | COND-BLK]` by
+  discharging hypotheses or labeling the result conditional. Use `lemma` for helper implications,
+  `Pi`/`forall` for universal claims, and `probe_tear`/`probe_saddle` for genuine boundaries.
+- Preserve both locked paper baselines and their exports as listed in the root rules. On the Mac Mini
+  check native exports by `cmp`. Run full Lean 4.34.1 axiom audits on AWS.
