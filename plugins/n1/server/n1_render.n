@@ -38,7 +38,8 @@ chalk(s) := s |> render_replace("Pi(", "∀(") |> render_replace("->", "→") |>
 render_replace(text, key, value) := render_replace_at(text, key, value, 0, "")
 render_replace_at(text, key, value, start, out) := {
   pos := locate(text, key, start)
-  if pos < 0 then out + str_slice(text, start, str_len(text))
+  if pos < 0 && start == 0 then text
+  else if pos < 0 then out + str_slice(text, start, str_len(text))
   else render_replace_at(text, key, value, pos + str_len(key), out + str_slice(text, start, pos) + value)
 }
 universe_tag(level) := universe_digits(int_to_str(level), 0, "U")

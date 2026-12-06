@@ -482,10 +482,14 @@ n1_gate_path(session, stage, compiler, checks, path) := {
 
 # Prepare new files and backups on the destination filesystem before the first
 # rename. The lock serializes writers and a failed rename restores prior files.
-n1_publish(work, root, lock, overrides, paths) := {
+n1_publish(work, root, lock, overrides, paths) :=
+  vec_get(n1_publish_outcome(work, root, lock, overrides, paths), 1)
+
+# The publish outcome pairs a rollback-failed flag with the error text.
+n1_publish_outcome(work, root, lock, overrides, paths) := {
   existed := map_new()
   error := n1_prepare_publish(work, root, lock, overrides, paths, existed, 0)
-  if error != "" then error else n1_publish_paths(root, lock, overrides, paths, existed, 0)
+  if error != "" then [false, error] else n1_publish_paths(root, lock, overrides, paths, existed, 0)
 }
 n1_prepare_publish(work, root, lock, overrides, paths, existed, i) := {
   if i >= vec_len(paths) { "" } else {
@@ -506,18 +510,18 @@ n1_prepare_publish(work, root, lock, overrides, paths, existed, i) := {
   }
 }
 n1_publish_paths(root, lock, overrides, paths, existed, i) := {
-  if i >= vec_len(paths) { "" } else {
+  if i >= vec_len(paths) { [false, ""] } else {
     path := vec_get(paths, i)
     target := root + "/" + path
     ok := if is_nil(map_get(overrides, path))
       then !map_get(existed, path) || rt_unlink(target)
       else rt_rename(lock + "/new-" + int_to_str(i), target)
     if ok then n1_publish_paths(root, lock, overrides, paths, existed, i + 1)
-    else n1_restore_paths(root, lock, paths, existed, i, "Cannot publish " + path)
+    else n1_restore_paths(root, lock, paths, existed, i, false, "Cannot publish " + path)
   }
 }
-n1_restore_paths(root, lock, paths, existed, committed, error) := {
-  if committed <= 0 { error } else {
+n1_restore_paths(root, lock, paths, existed, committed, rollback_failed, error) := {
+  if committed <= 0 { [rollback_failed, error] } else {
     i := committed - 1
     path := vec_get(paths, i)
     target := root + "/" + path
@@ -525,7 +529,7 @@ n1_restore_paths(root, lock, paths, existed, committed, error) := {
       then rt_rename(lock + "/old-" + int_to_str(i), target)
       else rt_unlink(target)
     next := if restored then error else error + "\nCould not restore " + path + " from " + lock
-    n1_restore_paths(root, lock, paths, existed, i, next)
+    n1_restore_paths(root, lock, paths, existed, i, rollback_failed || !restored, next)
   }
 }
 
@@ -535,32 +539,38 @@ n1_transaction(session, root, action, args) := {
   if rt_mkdir(lock, 448) != 0 { n1_error("Cannot acquire N1 repository write lock: " + lock) }
   else {
     result := n1_transaction_locked(session, root, lock, action, args)
-    if !contains(vec_get(result, 1), "Could not restore ") { n1_remove_tree(work, lock) }
-    result
+    if !vec_get(result, 0) { n1_remove_tree(work, lock) }
+    vec_get(result, 1)
   }
 }
 
+# The locked transaction pairs the same flag with its RPC reply.
+n1_transaction_error(text) := [false, n1_error(text)]
 n1_transaction_locked(session, root, lock, action, args) := {
   work := map_get(session, "work")
   stage := work + "/transaction"
   overrides := map_new()
   error := n1_add_changes(work, root, overrides, action, args)
-  if error != "" { n1_error(error) }
+  if error != "" { n1_transaction_error(error) }
   else {
     paths := map_keys(overrides)
     n1_remove_tree(work, stage)
-    if !n1_stage(work, root, stage) { n1_error("Cannot create compile-gate overlay") }
+    if !n1_stage(work, root, stage) { n1_transaction_error("Cannot create compile-gate overlay") }
     else {
       overlay_error := n1_overlay_changes(work, stage, overrides, paths, 0)
       compiler := n1_compiler(session, root)
-      if overlay_error != "" { n1_error(overlay_error) }
-      else if compiler == "" { n1_error("Cannot find nc for compile-gated changes") }
+      if overlay_error != "" { n1_transaction_error(overlay_error) }
+      else if compiler == "" { n1_transaction_error("Cannot find nc for compile-gated changes") }
       else {
         gate := n1_gate(session, stage, compiler, paths, overrides)
         gate_error := vec_get(gate, 0)
-        publish_error := if gate_error == "" then n1_publish(work, root, lock, overrides, paths) else gate_error
-        if publish_error != "" { n1_error(publish_error) }
-        else { n1_change_reply(action, args, paths, gate) }
+        if gate_error != "" { n1_transaction_error(gate_error) }
+        else {
+          published := n1_publish_outcome(work, root, lock, overrides, paths)
+          publish_error := vec_get(published, 1)
+          if publish_error != "" { [vec_get(published, 0), n1_error(publish_error)] }
+          else { [false, n1_change_reply(action, args, paths, gate)] }
+        }
       }
     }
   }
