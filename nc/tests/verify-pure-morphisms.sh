@@ -39,12 +39,33 @@ for command in compile-arm64 compile check; do
   reject "$command" assign StAssign
 done
 
-# build-hv selects its own host path. Check that this implicit input also
-# fails closed, without modifying the checked-in host or its signed binary.
+# Check both runtime selection paths using a disposable compiler checkout.
 mkdir -p "$work/build/nc/src"
-cp nc/src/09_runtime_n1.n "$work/build/nc/src/"
-cp "$work/assign.n" "$work/build/nc/src/11_hv_host.n"
 absolute_compiler=$PWD/$compiler
+runtime=nc/src/09_runtime_n1.n
+cp "$work/main.n" "$work/build/nc/src/11_hv_host.n"
+
+reject_runtime() {
+  local path=$1 form=$2 status=0
+  shift 2
+  (cd "$work/build" && "$absolute_compiler" "$@" -o "$work/rejected-runtime") > "$work/log" 2>&1 || status=$?
+  [[ $status == 1 && ! -e $work/rejected-runtime ]]
+  grep -F "[FAIL | FTN-SYNTAX] $path:" "$work/log" | grep -F "$form"
+}
+
+for fixture in loop assign; do
+  form=StWhile
+  if [[ $fixture == assign ]]; then form=StAssign; fi
+  cp "$work/$fixture.n" "$work/build/$runtime"
+  reject_runtime "$work/$fixture.n" "$form" \
+    compile-arm64 --pure-morphisms --runtime "$work/$fixture.n" "$work/main.n"
+  reject_runtime "$runtime" "$form" compile-arm64 --pure-morphisms "$work/main.n"
+  reject_runtime "$runtime" "$form" build-hv
+done
+
+# build-hv also checks the implicit host after accepting the runtime.
+cp "$runtime" "$work/build/$runtime"
+cp "$work/assign.n" "$work/build/nc/src/11_hv_host.n"
 status=0
 (cd "$work/build" && "$absolute_compiler" build-hv -o "$work/rejected-host") > "$work/log" 2>&1 || status=$?
 [[ $status == 1 && ! -e $work/rejected-host ]]

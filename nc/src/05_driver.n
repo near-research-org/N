@@ -2913,26 +2913,26 @@ append_items(items, more, i) := {
   }
 }
 
-read_unit_file(path, strict, shared) := {
+read_unit_file(path, shared) := {
   src := read_file(path)
   if is_nil(src) then arm_error("cannot read " + path) else 0
-  parse_source_unit(src, if strict then path else "", shared, nil)
+  parse_source_unit(src, path, shared, nil)
 }
 
 read_unit_inputs(paths, i, shared, items) := {
   match if i < vec_len(paths) then UnitMore else UnitDone {
     UnitDone ↦ items
     UnitMore ↦ {
-      more := read_unit_file(vec_get(paths, i), true, shared)
+      more := read_unit_file(vec_get(paths, i), shared)
       append_items(items, more, 0)
       read_unit_inputs(paths, i + 1, shared, items)
     }
   }
 }
 
-strict_program_items(paths, runtime, explicit_runtime) := {
+strict_program_items(paths, runtime) := {
   shared := p_new([])
-  items := if runtime == "" then vec_new() else read_unit_file(runtime, explicit_runtime, shared)
+  items := if runtime == "" then vec_new() else read_unit_file(runtime, shared)
   read_unit_inputs(paths, 0, shared, items)
   check_universe(shared)
   items
@@ -2961,7 +2961,7 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) := {
 
 compile_c_inputs(paths, output, rt_path, strict) := {
   if output == "" ∨ vec_len(paths) == 0 then arm_error("expected input and -o output") else 0
-  items := if strict then strict_program_items(paths, "", false)
+  items := if strict then strict_program_items(paths, "")
     else collect_source_text(paths, 0, "") ▷ parse_compiler_source
   if write_file(output, emit_c_program(items, rt_path)) then 0 else arm_error("cannot write " + output)
 }
@@ -3119,7 +3119,7 @@ arm64_hv_command(args, host) := {
   runtime := arm64_default_runtime()
   path := if host then dir_of_path(runtime) + "11_hv_host.n" else vec_get(args, 2)
   target := if host then "hv-host" else "guest"
-  image := if host then strict_program_items([path], runtime, false) ▷ emit_arm64_target(target)
+  image := if host then strict_program_items([path], runtime) ▷ emit_arm64_target(target)
     else arm64_target_image([path], runtime, target)
   arm64_publish(vec_get(args, flag + 1), image, target)
 }
@@ -3133,7 +3133,7 @@ arm64_compile_inputs(sources, output, runtime_arg, strict, signed) := {
   if output == "" ∨ vec_len(sources) == 0 then arm_error("expected input and -o output") else 0
   if signed ∧ ¬rt_is_darwin_arm64() then arm_error("compile-arm64 requires Apple Silicon macOS") else 0
   runtime := if runtime_arg == "" then arm64_default_runtime() else runtime_arg
-  image := if strict then strict_program_items(sources, runtime, runtime_arg ≠ "") ▷ emit_arm64_target("darwin")
+  image := if strict then strict_program_items(sources, runtime) ▷ emit_arm64_target("darwin")
     else arm64_image(sources, runtime)
   if ¬signed {
     if ¬write_file(output, image) {

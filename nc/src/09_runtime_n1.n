@@ -70,7 +70,6 @@ n_str_eq_ptr(pa, pb) := {
   }
 }
 
-
 n_str_concat(a, b) := {
   pa := __raw(a)
   pb := __raw(b)
@@ -95,14 +94,10 @@ str_byte_at(s, idx) := {
 str_slice(s, start_v, end_v) := {
   p := __raw(s)
   l := __ld64(p)
-  st := __raw(start_v)
-  en := __raw(end_v)
-  if __i_lt(st, 0) {
-    st = 0
-  }
-  if __i_lt(l, en) {
-    en = l
-  }
+  start := __raw(start_v)
+  end := __raw(end_v)
+  st := if __i_lt(start, 0) then 0 else start
+  en := if __i_lt(l, end) then l else end
   if __i_le(en, st) {
     n_str_finish(n_str_alloc(0))
   } else {
@@ -122,115 +117,101 @@ str_from_byte(bv) := {
 int_to_str(xv) := {
   x := __raw(xv)
   if __i_eq(x, 0) {
-    p0 := n_str_alloc(1)
-    __st8(__i_add(p0, 16), 48)
-    n_str_finish(p0)
+    str_from_byte(48)
   } else {
-    neg := false
-    ux := x
-    if __i_lt(x, 0) {
-      neg = true
-      ux = __i_sub(0, x)
-    }
-    buf := __alloc(32)
-    cnt := 0
-    while ¬__i_eq(ux, 0) {
-      d := __i_umod(ux, 10)
-      __st8(__i_add(buf, cnt), __i_add(48, d))
-      ux = __i_udiv(ux, 10)
-      cnt = __i_add(cnt, 1)
-    }
-    total := cnt
-    if neg {
-      total = __i_add(cnt, 1)
-    }
-    out := n_str_alloc(total)
-    pos := 0
-    if neg {
-      __st8(__i_add(out, 16), 45)
-      pos = 1
-    }
-    k := 0
-    while __i_lt(k, cnt) {
-      ch := __ld8(__i_add(buf, __i_sub(__i_sub(cnt, 1), k)))
-      __st8(__i_add(__i_add(out, 16), __i_add(pos, k)), ch)
-      k = __i_add(k, 1)
-    }
+    neg := __i_lt(x, 0)
+    ux := if neg then __i_sub(0, x) else x
+    wide := ¬__i_ult(ux, 10000000000)
+    leading := if wide then __i_udiv(ux, 10000000000) else ux
+    digits := __i_add(rt_decimal_width_small(leading), if wide then 10 else 0)
+    len := if neg then __i_add(digits, 1) else digits
+    out := n_str_alloc(len)
+    data := __i_add(out, 16)
+    if neg then __st8(data, 45) else 0
+    rt_decimal_digits(__i_add(data, len), ux)
     n_str_finish(out)
+  }
+}
+
+rt_decimal_width_small(ux) :=
+  if __i_lt(ux, 100000) then
+    if __i_lt(ux, 1000) then
+      if __i_lt(ux, 10) then 1 else if __i_lt(ux, 100) then 2 else 3
+    else if __i_lt(ux, 10000) then 4 else 5
+  else if __i_lt(ux, 100000000) then
+    if __i_lt(ux, 1000000) then 6 else if __i_lt(ux, 10000000) then 7 else 8
+  else if __i_lt(ux, 1000000000) then 9 else 10
+
+# Write digit pairs backwards into the final string using only byte stores.
+rt_decimal_digits(end, ux) := {
+  last := __i_sub(end, 1)
+  if __i_ult(ux, 10) {
+    __st8(last, __i_add(48, ux))
+  } else {
+    quotient := __i_udiv(ux, 100)
+    pair := __i_sub(ux, __i_mul(quotient, 100))
+    tens := __i_udiv(pair, 10)
+    ones := __i_sub(pair, __i_mul(tens, 10))
+    next := __i_sub(last, 1)
+    __st8(next, __i_add(48, tens))
+    __st8(last, __i_add(48, ones))
+    if __i_eq(quotient, 0) then 0 else rt_decimal_digits(next, quotient)
   }
 }
 
 str_to_int(sv) := {
   p := __raw(sv)
   l := __ld64(p)
-  i := 0
-  while __i_lt(i, l) {
-    c := __ld8(__i_add(__i_add(p, 16), i))
-    if ¬__i_eq(c, 32) ∧ ¬__i_eq(c, 9) ∧ ¬__i_eq(c, 10) ∧ ¬__i_eq(c, 13) {
-      break
-    }
-    i = __i_add(i, 1)
+  data := __i_add(p, 16)
+  i := rt_skip_number_space(data, l, 0, true)
+  sign := if __i_lt(i, l) then __ld8(__i_add(data, i)) else 0
+  start := if __i_eq(sign, 45) ∨ __i_eq(sign, 43) then __i_add(i, 1) else i
+  acc := rt_scan_int(data, l, start, 0)
+  if __i_eq(sign, 45) then __i_sub(0, acc) else acc
+}
+
+rt_skip_number_space(data, len, i, multiline) := {
+  if __i_le(len, i) {
+    i
+  } else {
+    c := __ld8(__i_add(data, i))
+    if __i_eq(c, 32) ∨ __i_eq(c, 9) ∨ (multiline ∧ (__i_eq(c, 10) ∨ __i_eq(c, 13)))
+    then rt_skip_number_space(data, len, __i_add(i, 1), multiline) else i
   }
-  neg := false
-  if __i_lt(i, l) {
-    c0 := __ld8(__i_add(__i_add(p, 16), i))
-    if __i_eq(c0, 45) {
-      neg = true
-      i = __i_add(i, 1)
-    } else if __i_eq(c0, 43) {
-      i = __i_add(i, 1)
-    }
+}
+
+rt_scan_int(data, len, i, acc) := {
+  if __i_le(len, i) {
+    acc
+  } else {
+    c := __ld8(__i_add(data, i))
+    if __i_lt(c, 48) ∨ __i_lt(57, c) then acc
+    else rt_scan_int(data, len, __i_add(i, 1), __i_add(__i_mul(acc, 10), __i_sub(c, 48)))
   }
-  acc := 0
-  while __i_lt(i, l) {
-    c := __ld8(__i_add(__i_add(p, 16), i))
-    if __i_lt(c, 48) ∨ __i_lt(57, c) {
-      break
-    }
-    acc = __i_add(__i_mul(acc, 10), __i_sub(c, 48))
-    i = __i_add(i, 1)
-  }
-  if neg then __i_sub(0, acc) else acc
 }
 
 u64_from_str(sv) := {
   p := __raw(sv)
-  l := __ld64(p)
-  i := 0
-  while __i_lt(i, l) {
-    c := __ld8(__i_add(__i_add(p, 16), i))
-    if ¬__i_eq(c, 32) ∧ ¬__i_eq(c, 9) {
-      break
-    }
-    i = __i_add(i, 1)
+  len := __ld64(p)
+  data := __i_add(p, 16)
+  i := rt_skip_number_space(data, len, 0, false)
+  hex := __i_lt(__i_add(i, 1), len) ∧ __i_eq(__ld8(__i_add(data, i)), 48) ∧
+    __i_eq(__i_or(__ld8(__i_add(data, __i_add(i, 1))), 32), 120)
+  if hex then rt_scan_u64(data, len, __i_add(i, 2), 16, 0)
+  else rt_scan_u64(data, len, i, 10, 0)
+}
+
+rt_scan_u64(data, len, i, base, acc) := {
+  if __i_le(len, i) {
+    acc
+  } else {
+    c := __ld8(__i_add(data, i))
+    lower := __i_or(c, 32)
+    d := if __i_le(48, c) ∧ __i_le(c, 57) then __i_sub(c, 48)
+      else if __i_le(97, lower) ∧ __i_le(lower, 102) then __i_sub(lower, 87) else −1
+    if __i_lt(d, 0) ∨ __i_le(base, d) then acc
+    else rt_scan_u64(data, len, __i_add(i, 1), base, __i_add(__i_mul(acc, base), d))
   }
-  base := 10
-  if __i_lt(__i_add(i, 1), l) {
-    c0 := __ld8(__i_add(__i_add(p, 16), i))
-    c1 := __ld8(__i_add(__i_add(p, 16), __i_add(i, 1)))
-    if __i_eq(c0, 48) ∧ (__i_eq(c1, 120) ∨ __i_eq(c1, 88)) {
-      base = 16
-      i = __i_add(i, 2)
-    }
-  }
-  acc := 0
-  while __i_lt(i, l) {
-    c := __ld8(__i_add(__i_add(p, 16), i))
-    d := −1
-    if __i_le(48, c) ∧ __i_le(c, 57) {
-      d = __i_sub(c, 48)
-    } else if __i_le(97, c) ∧ __i_le(c, 102) {
-      d = __i_add(10, __i_sub(c, 97))
-    } else if __i_le(65, c) ∧ __i_le(c, 70) {
-      d = __i_add(10, __i_sub(c, 65))
-    }
-    if __i_lt(d, 0) ∨ __i_le(base, d) {
-      break
-    }
-    acc = __i_add(__i_mul(acc, base), d)
-    i = __i_add(i, 1)
-  }
-  acc
 }
 
 fl_from_int(xv) @ U₀ := if __i_eq(__tag(xv), 3) then xv else __f_from_i(__raw(xv))
@@ -270,8 +251,8 @@ rt_quadrant(x) := {
     pio2_lo := __pack(3, 4454258360616903473)
     tail := __f_mul(q, pio2_lo)
     r := __f_sub(hi, tail)
-    r_lo := __f_sub(__f_sub(__f_sub(hi, r), tail), rt_product_error(q, pio2_lo, tail))
-    r_lo = __f_sub(r_lo, __f_mul(q, __pack(3, 4211270390042469664)))
+    residual := __f_sub(__f_sub(__f_sub(hi, r), tail), rt_product_error(q, pio2_lo, tail))
+    r_lo := __f_sub(residual, __f_mul(q, __pack(3, 4211270390042469664)))
     [__i_and(k, 3), r, r_lo]
   } else {
     # Fixed-point range reduction for every larger finite binary64 input.
@@ -284,13 +265,12 @@ rt_quadrant(x) := {
     pi_units := bi_from_str("27046724283084125417797465026808203009256108362476063863258026413100349889103823912611911356527403947915963110197652931481024572262852823450899406945907248218945401699285611952250528430656009690857403590650817399623132093133728097485080149752727187535536512224208748711530973100814085743594867780352646821739039488199920104833588129721506111399380676955595358475")
     qr := nbig_divmod_abs(__raw(units), __raw(pi_units))
     qptr := __ld64(qr)
-    quadrant := __i_and(__ld64(__ld64(__i_add(qptr, 16))), 3)
+    q := __ld64(__ld64(__i_add(qptr, 16)))
     rem := __pack(5, __ld64(__i_add(qr, 8)))
-    if bi_cmp(bi_add(rem, rem), pi_units) > 0 {
-      rem = bi_sub(rem, pi_units)
-      quadrant = __i_and(quadrant + 1, 3)
-    }
-    digits := bi_to_str(bi_mul(rem, rt_big_pow(5, 1200)))
+    round_up := bi_cmp(bi_add(rem, rem), pi_units) > 0
+    quadrant := __i_and(if round_up then q + 1 else q, 3)
+    remainder := if round_up then bi_sub(rem, pi_units) else rem
+    digits := bi_to_str(bi_mul(remainder, rt_big_pow(5, 1200)))
     [quadrant, str_to_float(digits + "e-1200"), __f_from_i(0)]
   }
 }
@@ -303,46 +283,35 @@ rt_trig(xv, cosine) := {
     if cosine then __f_from_i(1) else x
   } else {
     reduction := rt_quadrant(__f_abs(x))
-    quadrant := vec_get(reduction, 0)
-    if cosine {
-      quadrant = __i_and(quadrant + 1, 3)
-    }
+    quadrant := __i_and(__i_add(vec_get(reduction, 0), if cosine then 1 else 0), 3)
     r := vec_get(reduction, 1)
     r_lo := vec_get(reduction, 2)
     product := __f_mul(r, r)
     square := __f_neg(product)
     square_lo := __f_neg(__f_add(rt_product_error(r, r, product), __f_mul(__f_add(r, r), r_lo)))
-    term := r
-    term_lo := r_lo
-    degree := 1
-    if __i_eq(__i_and(quadrant, 1), 1) {
-      term = __f_from_i(1)
-      term_lo = __f_from_i(0)
-      degree = 0
-    }
-    sum := term
-    sum_lo := term_lo
-    while degree < 24 {
-      divisor := __f_from_i((degree + 1) · (degree + 2))
-      p := __f_mul(term, square)
-      p_lo := __f_add(rt_product_error(term, square, p), __f_add(__f_mul(term_lo, square), __f_mul(term, square_lo)))
-      term = __f_div(p, divisor)
-      rounded := __f_mul(term, divisor)
-      residual := __f_sub(__f_sub(p, rounded), rt_product_error(term, divisor, rounded))
-      term_lo = __f_div(__f_add(residual, p_lo), divisor)
-      next := __f_add(sum, term)
-      sum_lo = __f_add(sum_lo, __f_add(__f_add(__f_sub(sum, next), term), term_lo))
-      sum = next
-      degree = degree + 2
-    }
-    sum = __f_add(sum, sum_lo)
-    if quadrant ≥ 2 {
-      sum = __f_neg(sum)
-    }
-    if ¬cosine ∧ __i_lt(bits, 0) {
-      sum = __f_neg(sum)
-    }
-    sum
+    sine := __i_eq(__i_and(quadrant, 1), 0)
+    term := if sine then r else __f_from_i(1)
+    term_lo := if sine then r_lo else __f_from_i(0)
+    sum := rt_trig_series(square, square_lo, if sine then 1 else 0, term, term_lo, term, term_lo)
+    oriented := if quadrant ≥ 2 then __f_neg(sum) else sum
+    if ¬cosine ∧ __i_lt(bits, 0) then __f_neg(oriented) else oriented
+  }
+}
+
+rt_trig_series(square, square_lo, degree, term, term_lo, sum, sum_lo) := {
+  if degree ≥ 24 {
+    __f_add(sum, sum_lo)
+  } else {
+    divisor := __f_from_i((degree + 1) · (degree + 2))
+    p := __f_mul(term, square)
+    p_lo := __f_add(rt_product_error(term, square, p), __f_add(__f_mul(term_lo, square), __f_mul(term, square_lo)))
+    next_term := __f_div(p, divisor)
+    rounded := __f_mul(next_term, divisor)
+    residual := __f_sub(__f_sub(p, rounded), rt_product_error(next_term, divisor, rounded))
+    next_term_lo := __f_div(__f_add(residual, p_lo), divisor)
+    next := __f_add(sum, next_term)
+    next_lo := __f_add(sum_lo, __f_add(__f_add(__f_sub(sum, next), next_term), next_term_lo))
+    rt_trig_series(square, square_lo, degree + 2, next_term, next_term_lo, next, next_lo)
   }
 }
 fl_sin(x) := rt_trig(x, false)
@@ -350,151 +319,113 @@ fl_cos(x) := rt_trig(x, true)
 
 # Decimal conversion uses exact integers until the single binary64 rounding
 # step. Keep sign and exponent bits even for zero and subnormal values.
-rt_big_pow(base, exponent) := {
-  val := bi_from_int(base)
-  out := bi_from_int(1)
-  while exponent > 0 {
-    if exponent % 2 == 1 {
-      out = bi_mul(out, val)
-    }
-    exponent = exponent ÷ 2
-    if exponent > 0 {
-      val = bi_mul(val, val)
-    }
+rt_big_pow(base, exponent) := rt_big_pow_scan(bi_from_int(base), exponent, bi_from_int(1))
+
+rt_big_pow_scan(val, exponent, out) := {
+  if exponent ≤ 0 {
+    out
+  } else {
+    next := if exponent % 2 == 1 then bi_mul(out, val) else out
+    half := exponent ÷ 2
+    if half == 0 then next else rt_big_pow_scan(bi_mul(val, val), half, next)
   }
-  out
 }
 str_to_float(s) := {
-  i := 0
-  n := str_len(s)
+  i := rt_float_space(s, 0)
   b := str_byte_at(s, i)
-  while b == 32 ∨ (b ≥ 9 ∧ b ≤ 13) {
-    i = i + 1
-    b = str_byte_at(s, i)
-  }
-  sign := 0
-  if b == 45 {
-    sign = __i_shl(1, 63)
-    i = i + 1
-  } else if b == 43 {
-    i = i + 1
-  }
-  digits := bi_from_int(0)
-  ten := bi_from_int(10)
-  frac := false
-  power := 0
-  significant := 0
-  while i < n {
-    b = str_byte_at(s, i)
-    if b == 46 ∧ ¬frac {
-      frac = true
-    } else if b ≥ 48 ∧ b ≤ 57 {
-      digits = bi_add(bi_mul(digits, ten), bi_from_int(b − 48))
-      if significant > 0 ∨ b ≠ 48 {
-        significant = significant + 1
-      }
-      if frac {
-        power = power − 1
-      }
-    } else {
-      break
-    }
-    i = i + 1
-  }
-  if significant == 0 {
+  sign := if b == 45 then __i_shl(1, 63) else 0
+  start := if b == 45 ∨ b == 43 then i + 1 else i
+  rt_float_digits(s, start, str_len(s), sign, bi_from_int(10), false, 0, 0, bi_from_int(0))
+}
+
+rt_float_space(s, i) := {
+  b := str_byte_at(s, i)
+  if b == 32 ∨ (b ≥ 9 ∧ b ≤ 13) then rt_float_space(s, i + 1) else i
+}
+
+rt_float_digits(s, i, len, sign, ten, frac, power, significant, digits) := {
+  b := str_byte_at(s, i)
+  if i < len ∧ b == 46 ∧ ¬frac {
+    rt_float_digits(s, i + 1, len, sign, ten, true, power, significant, digits)
+  } else if i < len ∧ b ≥ 48 ∧ b ≤ 57 {
+    next := bi_add(bi_mul(digits, ten), bi_from_int(b − 48))
+    count := if significant > 0 ∨ b ≠ 48 then significant + 1 else significant
+    rt_float_digits(s, i + 1, len, sign, ten, frac, if frac then power − 1 else power, count, next)
+  } else if significant == 0 {
     __pack(3, sign)
   } else {
-    if b == 69 ∨ b == 101 {
-      i = i + 1
-      esign := 1
-      b = str_byte_at(s, i)
-      if b == 45 {
-        esign = −1
-        i = i + 1
-      } else if b == 43 {
-        i = i + 1
-      }
-      exp := 0
-      b = str_byte_at(s, i)
-      while b ≥ 48 ∧ b ≤ 57 {
-        if exp < n + 512 {
-          exp = exp · 10 + (b − 48)
-        }
-        i = i + 1
-        b = str_byte_at(s, i)
-      }
-      power = power + esign · exp
-    }
-    inf := __i_or(sign, __i_shl(2047, 52))
-    if significant + power > 309 {
-      __pack(3, inf)
-    } else if significant + power < −323 {
-      __pack(3, sign)
-    } else {
-      den := bi_from_int(1)
-      if power > 0 {
-        digits = bi_mul(digits, rt_big_pow(10, power))
-      }
-      if power < 0 {
-        den = rt_big_pow(10, 0 − power)
-      }
-      e := nbig_bit_len(__raw(digits)) − nbig_bit_len(__raw(den))
-      if e ≥ 0 {
-        if bi_cmp(digits, bi_mul(den, rt_big_pow(2, e))) < 0 {
-          e = e − 1
-        }
-      } else if bi_cmp(bi_mul(digits, rt_big_pow(2, 0 − e)), den) < 0 {
-        e = e − 1
-      }
-      if e < −1022 {
-        e = −1022
-      }
-      if e > 1023 {
-        __pack(3, inf)
-      } else {
-        shift := 52 − e
-        if shift ≥ 0 {
-          digits = bi_mul(digits, rt_big_pow(2, shift))
-        } else {
-          den = bi_mul(den, rt_big_pow(2, 0 − shift))
-        }
-        qr := nbig_divmod_abs(__raw(digits), __raw(den))
-        q := __ld64(qr)
-        m := 0
-        j := __ld64(__i_add(q, 8))
-        while j > 0 {
-          j = j − 1
-          m = __i_add(__i_shl(m, 30), __ld64(__i_add(__ld64(__i_add(q, 16)), j · 8)))
-        }
-        rem := __pack(5, __ld64(__i_add(qr, 8)))
-        half := bi_cmp(bi_add(rem, rem), den)
-        if half > 0 ∨ (half == 0 ∧ m % 2 == 1) {
-          m = m + 1
-        }
-        if m == 9007199254740992 {
-          m = 4503599627370496
-          e = e + 1
-        }
-        if e > 1023 {
-          __pack(3, inf)
-        } else {
-          if m ≥ 4503599627370496 {
-            m = __i_or(__i_shl(e + 1023, 52), m − 4503599627370496)
-          }
-          __pack(3, __i_or(sign, m))
-        }
-      }
-    }
+    exponent := if b == 69 ∨ b == 101 then rt_float_exponent(s, i + 1, len) else 0
+    rt_float_convert(digits, power + exponent, significant, sign)
+  }
+}
+
+rt_float_exponent(s, i, len) := {
+  b := str_byte_at(s, i)
+  start := if b == 45 ∨ b == 43 then i + 1 else i
+  magnitude := rt_float_exp_digits(s, start, len + 512, 0)
+  if b == 45 then 0 − magnitude else magnitude
+}
+
+rt_float_exp_digits(s, i, limit, exp) := {
+  b := str_byte_at(s, i)
+  if b < 48 ∨ b > 57 ∨ exp ≥ limit then exp
+  else rt_float_exp_digits(s, i + 1, limit, exp · 10 + (b − 48))
+}
+
+rt_float_convert(digits, power, significant, sign) := {
+  inf := __i_or(sign, __i_shl(2047, 52))
+  if significant + power > 309 {
+    __pack(3, inf)
+  } else if significant + power < −323 {
+    __pack(3, sign)
+  } else {
+    numerator := if power > 0 then bi_mul(digits, rt_big_pow(10, power)) else digits
+    den := if power < 0 then rt_big_pow(10, 0 − power) else bi_from_int(1)
+    estimate := nbig_bit_len(__raw(numerator)) − nbig_bit_len(__raw(den))
+    below := if estimate ≥ 0 then bi_cmp(numerator, bi_mul(den, rt_big_pow(2, estimate))) < 0
+      else bi_cmp(bi_mul(numerator, rt_big_pow(2, 0 − estimate)), den) < 0
+    e := if below then estimate − 1 else estimate
+    if e > 1023 then __pack(3, inf)
+    else rt_float_round(numerator, den, if e < −1022 then −1022 else e, sign, inf)
+  }
+}
+
+rt_float_round(numerator, den, e, sign, inf) := {
+  shift := 52 − e
+  scaled_num := if shift ≥ 0 then bi_mul(numerator, rt_big_pow(2, shift)) else numerator
+  scaled_den := if shift < 0 then bi_mul(den, rt_big_pow(2, 0 − shift)) else den
+  qr := nbig_divmod_abs(__raw(scaled_num), __raw(scaled_den))
+  q := __ld64(qr)
+  m := rt_float_mantissa(__ld64(__i_add(q, 16)), __ld64(__i_add(q, 8)), 0)
+  rem := __pack(5, __ld64(__i_add(qr, 8)))
+  half := bi_cmp(bi_add(rem, rem), scaled_den)
+  rounded := if half > 0 ∨ (half == 0 ∧ m % 2 == 1) then m + 1 else m
+  carry := rounded == 9007199254740992
+  exponent := if carry then e + 1 else e
+  mantissa := if carry then 4503599627370496 else rounded
+  if exponent > 1023 {
+    __pack(3, inf)
+  } else {
+    payload := if mantissa ≥ 4503599627370496
+      then __i_or(__i_shl(exponent + 1023, 52), mantissa − 4503599627370496) else mantissa
+    __pack(3, __i_or(sign, payload))
+  }
+}
+
+rt_float_mantissa(limbs, count, acc) := {
+  if count ≤ 0 {
+    acc
+  } else {
+    j := count − 1
+    next := __i_add(__i_shl(acc, 30), __ld64(__i_add(limbs, j · 8)))
+    rt_float_mantissa(limbs, j, next)
   }
 }
 # C bootstrap's %.6g contract: six significant digits, ties to even,
 # trailing zero suppression and scientific notation outside [-4,5].
 float_to_str(v) := {
   bits := __raw(fl_from_int(v))
-  prefix := ""
-  if __i_lt(bits, 0) {
-    prefix = "-"
-  }
+  prefix := if __i_lt(bits, 0) then "-" else ""
   exp := __i_and(__i_ushr(bits, 52), 2047)
   m := __i_and(bits, 4503599627370495)
   if exp == 2047 {
@@ -502,79 +433,49 @@ float_to_str(v) := {
   } else if exp == 0 ∧ m == 0 {
     prefix + "0"
   } else {
-    power := −1074
-    if exp ≠ 0 {
-      m = m + 4503599627370496
-      power = exp − 1075
-    }
-    big := bi_from_int(m)
-    decimal_shift := 0
-    if power > 0 {
-      big = bi_mul(big, rt_big_pow(2, power))
-    }
-    if power < 0 {
-      big = bi_mul(big, rt_big_pow(5, 0 − power))
-      decimal_shift = power
-    }
-    ds := bi_to_str(big)
-    k := str_len(ds) + decimal_shift − 1
-    if str_len(ds) > 6 {
+    power := if exp == 0 then −1074 else exp − 1075
+    big := bi_from_int(if exp == 0 then m else m + 4503599627370496)
+    scaled := if power > 0 then bi_mul(big, rt_big_pow(2, power))
+      else if power < 0 then bi_mul(big, rt_big_pow(5, 0 − power)) else big
+    ds := bi_to_str(scaled)
+    k := str_len(ds) + (if power < 0 then power else 0) − 1
+    if str_len(ds) ≤ 6 {
+      rt_float_format(prefix, ds, k)
+    } else {
       last := str_byte_at(ds, 5) − 48
       next := str_byte_at(ds, 6) − 48
-      sticky := false
-      j := 7
-      while j < str_len(ds) {
-        if str_byte_at(ds, j) ≠ 48 {
-          sticky = true
-          break
-        }
-        j = j + 1
-      }
-      ds = str_slice(ds, 0, 6)
-      if next > 5 ∨ (next == 5 ∧ (sticky ∨ last % 2 == 1)) {
-        ds = int_to_str(str_to_int(ds) + 1)
-        if str_len(ds) == 7 {
-          k = k + 1
-          ds = "1"
-        }
-      }
-    }
-    end := str_len(ds)
-    while end > 1 ∧ str_byte_at(ds, end − 1) == 48 {
-      end = end − 1
-    }
-    ds = str_slice(ds, 0, end)
-    if k < −4 ∨ k ≥ 6 {
-      tail := ""
-      if end > 1 {
-        tail = "." + str_slice(ds, 1, end)
-      }
-      ex := "+"
-      if k < 0 {
-        ex = "-"
-        k = 0 − k
-      }
-      if k < 10 {
-        ex = ex + "0"
-      }
-      prefix + str_slice(ds, 0, 1) + tail + "e" + ex + int_to_str(k)
-    } else if k < 0 {
-      prefix = prefix + "0."
-      while k < −1 {
-        prefix = prefix + "0"
-        k = k + 1
-      }
-      prefix + ds
-    } else {
-      while str_len(ds) < k + 1 {
-        ds = ds + "0"
-      }
-      if str_len(ds) > k + 1 {
-        ds = str_slice(ds, 0, k + 1) + "." + str_slice(ds, k + 1, end)
-      }
-      prefix + ds
+      digits := str_slice(ds, 0, 6)
+      up := next > 5 ∨ (next == 5 ∧ (last % 2 == 1 ∨ rt_float_sticky(ds, 7, str_len(ds))))
+      rounded := if up then int_to_str(str_to_int(digits) + 1) else digits
+      if str_len(rounded) == 7 then rt_float_format(prefix, "1", k + 1)
+      else rt_float_format(prefix, rounded, k)
     }
   }
+}
+
+rt_float_sticky(ds, i, len) :=
+  if i ≥ len then false
+  else if str_byte_at(ds, i) ≠ 48 then true
+  else rt_float_sticky(ds, i + 1, len)
+
+rt_trim_decimal_zeros(ds, end) :=
+  if end > 1 ∧ str_byte_at(ds, end − 1) == 48 then rt_trim_decimal_zeros(ds, end − 1) else end
+
+rt_decimal_pad(text, len, target) :=
+  if len ≥ target then text else rt_decimal_pad(text + "0", len + 1, target)
+
+rt_float_format(prefix, digits, k) := {
+  end := rt_trim_decimal_zeros(digits, str_len(digits))
+  ds := str_slice(digits, 0, end)
+  if k < −4 ∨ k ≥ 6 {
+    tail := if end > 1 then "." + str_slice(ds, 1, end) else ""
+    ex := if k < 0 then "-" else "+"
+    magnitude := if k < 0 then 0 − k else k
+    zero := if magnitude < 10 then "0" else ""
+    prefix + str_slice(ds, 0, 1) + tail + "e" + ex + zero + int_to_str(magnitude)
+  } else if k < 0 then rt_decimal_pad(prefix + "0.", 0, −1 − k) + ds
+  else if end > k + 1 then prefix + (str_slice(ds, 0, k + 1) + "." + str_slice(ds, k + 1, end))
+  else prefix + rt_decimal_pad(ds, end, k + 1)
 }
 
 # --- Arithmetic & comparison dispatch ---
@@ -615,32 +516,14 @@ n_mod(a, b) @ U₀ := __i_mod(__raw(a), __raw(b))
 
 n_neg(a) @ U₀ := if __i_eq(__tag(a), 3) then __f_neg(a) else __i_sub(0, __raw(a))
 
-rt_str_cmp(a, b) := {
-  i := 0
-  rt_str_cmp_scan(a, b, i)
-}
+rt_str_cmp(a, b) := rt_str_cmp_scan(__i_add(__raw(a), 16), __i_add(__raw(b), 16))
 
-rt_str_cmp_scan(a, b, i) := {
-  if true {
-    ca := str_byte_at(a, i)
-    cb := str_byte_at(b, i)
-    if ca < 0 {
-      ca = 0
-    }
-    if cb < 0 {
-      cb = 0
-    }
-    if ¬__i_eq(ca, cb) {
-      __i_sub(ca, cb)
-    } else if __i_eq(ca, 0) {
-      0
-    } else {
-      i = __i_add(i, 1)
-      rt_str_cmp_scan(a, b, i)
-    }
-  } else {
-    nil
-  }
+rt_str_cmp_scan(a, b) := {
+  ca := __ld8(a)
+  cb := __ld8(b)
+  if ¬__i_eq(ca, cb) then __i_sub(ca, cb)
+  else if __i_eq(ca, 0) then 0
+  else rt_str_cmp_scan(__i_add(a, 1), __i_add(b, 1))
 }
 
 n_lt(a, b) := {
@@ -684,18 +567,15 @@ u64_lt(a, b) @ U₀ := __i_ult(__raw(a), __raw(b))
 u64_le(a, b) @ U₀ := __i_ule(__raw(a), __raw(b))
 u64_gt(a, b) @ U₀ := __i_ult(__raw(b), __raw(a))
 u64_ge(a, b) @ U₀ := __i_ule(__raw(b), __raw(a))
-u64_pow(a, b) @ U₀ := {
-  base := __raw(a)
-  e := __raw(b)
-  r := 1
-  while ¬__i_eq(e, 0) {
-    if ¬__i_eq(__i_and(e, 1), 0) {
-      r = __i_mul(r, base)
-    }
-    base = __i_mul(base, base)
-    e = __i_ushr(e, 1)
+u64_pow(a, b) @ U₀ := rt_u64_pow(__raw(a), __raw(b), 1)
+
+rt_u64_pow(base, e, r) @ U₀ := {
+  if __i_eq(e, 0) {
+    r
+  } else {
+    next := if __i_eq(__i_and(e, 1), 0) then r else __i_mul(r, base)
+    rt_u64_pow(__i_mul(base, base), __i_ushr(e, 1), next)
   }
-  r
 }
 
 # --- Dynamic Vector (NVec: [0]=len, [8]=cap, [16]=data_ptr) ---
@@ -715,22 +595,19 @@ vec_push(rv, x) := {
   len := __ld64(p)
   cap := __ld64(__i_add(p, 8))
   data := __ld64(__i_add(p, 16))
-  if __i_le(cap, len) {
-    ncap := __i_mul(cap, 2)
-    ndata := rt_alloc_in(rt_owner(p), __i_mul(ncap, 16))
-    i := 0
-    while __i_lt(i, len) {
-      off := __i_mul(i, 16)
-      __st_val(__i_add(ndata, off), __ld_val(__i_add(data, off)))
-      i = __i_add(i, 1)
-    }
-    __st64(__i_add(p, 8), ncap)
-    __st64(__i_add(p, 16), ndata)
-    data = ndata
-  }
-  __st_val(__i_add(data, __i_mul(len, 16)), x)
+  dst := if __i_le(cap, len) then rt_vec_grow(p, data, len, cap) else data
+  __st_val(__i_add(dst, __i_mul(len, 16)), x)
   __st64(p, __i_add(len, 1))
   rv
+}
+
+rt_vec_grow(p, data, len, cap) := {
+  ncap := __i_mul(cap, 2)
+  ndata := rt_alloc_in(rt_owner(p), __i_mul(ncap, 16))
+  n_memcpy(ndata, data, __i_mul(len, 16))
+  __st64(__i_add(p, 8), ncap)
+  __st64(__i_add(p, 16), ndata)
+  ndata
 }
 
 vec_get(rv, idx) := {
@@ -762,7 +639,7 @@ vec_pop(rv) := {
   p := __raw(rv)
   len := __ld64(p)
   if __i_le(len, 0) {
-    nil
+    __pack(0, 0)
   } else {
     nlen := __i_sub(len, 1)
     __st64(p, nlen)
@@ -775,18 +652,10 @@ vec_clone(rv) := {
   p := __raw(rv)
   len := __ld64(p)
   data := __ld64(__i_add(p, 16))
-  cap := 8
-  if __i_lt(8, len) {
-    cap = len
-  }
+  cap := if __i_lt(8, len) then len else 8
   np := __alloc(24)
   ndata := __alloc(__i_mul(cap, 16))
-  i := 0
-  while __i_lt(i, len) {
-    off := __i_mul(i, 16)
-    __st_val(__i_add(ndata, off), __ld_val(__i_add(data, off)))
-    i = __i_add(i, 1)
-  }
+  n_memcpy(ndata, data, __i_mul(len, 16))
   __st64(np, len)
   __st64(__i_add(np, 8), cap)
   __st64(__i_add(np, 16), ndata)
@@ -809,67 +678,63 @@ map_new() := {
   __pack(7, p)
 }
 
-n_map_grow(p) := {
-  ocap := __ld64(__i_add(p, 8))
+n_map_grow(p, cap) := {
   ob := __ld64(__i_add(p, 16))
-  ncap := __i_mul(ocap, 2)
+  ncap := __i_mul(cap, 2)
   nb := rt_alloc_in(rt_owner(p), __i_mul(ncap, 40))
-  mask := __i_sub(ncap, 1)
-  i := 0
-  while __i_lt(i, ocap) {
-    bp := __i_add(ob, __i_mul(i, 40))
-    if ¬__i_eq(__ld64(bp), 0) {
-      k := __ld_val(__i_add(bp, 8))
-      v := __ld_val(__i_add(bp, 24))
-      idx := __i_and(n_val_hash(k), mask)
-      while ¬__i_eq(__ld64(__i_add(nb, __i_mul(idx, 40))), 0) {
-        idx = __i_and(__i_add(idx, 1), mask)
-      }
-      dst := __i_add(nb, __i_mul(idx, 40))
-      __st64(dst, 1)
-      __st_val(__i_add(dst, 8), k)
-      __st_val(__i_add(dst, 24), v)
-    }
-    i = __i_add(i, 1)
-  }
+  rt_map_rehash(ob, nb, cap, __i_sub(ncap, 1), 0)
   __st64(__i_add(p, 8), ncap)
   __st64(__i_add(p, 16), nb)
-  nil
+  ncap
+}
+
+rt_map_rehash(old, buckets, cap, mask, i) := {
+  if __i_le(cap, i) {
+    0
+  } else {
+    src := __i_add(old, __i_mul(i, 40))
+    if ¬__i_eq(__ld64(src), 0) {
+      k := __ld_val(__i_add(src, 8))
+      dst := rt_map_empty(buckets, mask, __i_and(n_val_hash(k), mask))
+      n_memcpy(dst, src, 40)
+    } else {
+      0
+    }
+    rt_map_rehash(old, buckets, cap, mask, __i_add(i, 1))
+  }
+}
+
+rt_map_empty(buckets, mask, idx) := {
+  ptr := __i_add(buckets, __i_mul(idx, 40))
+  if __i_eq(__ld64(ptr), 0) then ptr
+  else rt_map_empty(buckets, mask, __i_and(__i_add(idx, 1), mask))
 }
 
 map_set(rm, k, val) := {
   p := __raw(rm)
   len := __ld64(p)
   cap := __ld64(__i_add(p, 8))
-  if __i_le(__i_mul(cap, 7), __i_mul(__i_add(len, 1), 10)) {
-    n_map_grow(p)
-    cap = __ld64(__i_add(p, 8))
-  }
+  current := if __i_le(__i_mul(cap, 7), __i_mul(__i_add(len, 1), 10)) then n_map_grow(p, cap) else cap
   buckets := __ld64(__i_add(p, 16))
-  mask := __i_sub(cap, 1)
+  mask := __i_sub(current, 1)
   idx := __i_and(n_val_hash(k), mask)
-  map_set_scan(rm, k, val, p, len, buckets, mask, idx)
+  map_set_scan(k, val, p, len, buckets, mask, idx)
 }
 
-map_set_scan(rm, k, val, p, len, buckets, mask, idx) := {
-  if true {
-    bp := __i_add(buckets, __i_mul(idx, 40))
-    if __i_eq(__ld64(bp), 0) {
-      __st64(bp, 1)
-      __st_val(__i_add(bp, 8), k)
-      __st_val(__i_add(bp, 24), val)
-      __st64(p, __i_add(len, 1))
-      vec_push(__ld_val(__i_add(p, 24)), k)
-      val
-    } else if n_eq_raw(__ld_val(__i_add(bp, 8)), k) {
-      __st_val(__i_add(bp, 24), val)
-      val
-    } else {
-      idx = __i_and(__i_add(idx, 1), mask)
-      map_set_scan(rm, k, val, p, len, buckets, mask, idx)
-    }
+map_set_scan(k, val, p, len, buckets, mask, idx) := {
+  bp := __i_add(buckets, __i_mul(idx, 40))
+  if __i_eq(__ld64(bp), 0) {
+    __st64(bp, 1)
+    __st_val(__i_add(bp, 8), k)
+    __st_val(__i_add(bp, 24), val)
+    __st64(p, __i_add(len, 1))
+    vec_push(__ld_val(__i_add(p, 24)), k)
+    val
+  } else if n_eq_raw(__ld_val(__i_add(bp, 8)), k) {
+    __st_val(__i_add(bp, 24), val)
+    val
   } else {
-    rm
+    map_set_scan(k, val, p, len, buckets, mask, __i_and(__i_add(idx, 1), mask))
   }
 }
 
@@ -883,19 +748,10 @@ map_has(rm, k) := {
 }
 
 map_has_scan(k, buckets, mask, idx) := {
-  if true {
-    bp := __i_add(buckets, __i_mul(idx, 40))
-    if __i_eq(__ld64(bp), 0) {
-      false
-    } else if n_eq_raw(__ld_val(__i_add(bp, 8)), k) {
-      true
-    } else {
-      idx = __i_and(__i_add(idx, 1), mask)
-      map_has_scan(k, buckets, mask, idx)
-    }
-  } else {
-    false
-  }
+  bp := __i_add(buckets, __i_mul(idx, 40))
+  if __i_eq(__ld64(bp), 0) then false
+  else if n_eq_raw(__ld_val(__i_add(bp, 8)), k) then true
+  else map_has_scan(k, buckets, mask, __i_and(__i_add(idx, 1), mask))
 }
 
 map_get(rm, k) := {
@@ -908,19 +764,10 @@ map_get(rm, k) := {
 }
 
 map_get_scan(k, buckets, mask, idx) := {
-  if true {
-    bp := __i_add(buckets, __i_mul(idx, 40))
-    if __i_eq(__ld64(bp), 0) {
-      nil
-    } else if n_eq_raw(__ld_val(__i_add(bp, 8)), k) {
-      __ld_val(__i_add(bp, 24))
-    } else {
-      idx = __i_and(__i_add(idx, 1), mask)
-      map_get_scan(k, buckets, mask, idx)
-    }
-  } else {
-    nil
-  }
+  bp := __i_add(buckets, __i_mul(idx, 40))
+  if __i_eq(__ld64(bp), 0) then __pack(0, 0)
+  else if n_eq_raw(__ld_val(__i_add(bp, 8)), k) then __ld_val(__i_add(bp, 24))
+  else map_get_scan(k, buckets, mask, __i_and(__i_add(idx, 1), mask))
 }
 
 map_keys(rm) := vec_clone(__ld_val(__i_add(__raw(rm), 24)))
@@ -952,10 +799,7 @@ n_adt_field(v, idx) := {
 
 nbig_new(sign, len) := {
   p := __alloc(24)
-  limbs := 0
-  if __i_lt(0, len) {
-    limbs = __alloc(__i_mul(len, 8))
-  }
+  limbs := if __i_lt(0, len) then __alloc(__i_mul(len, 8)) else 0
   __st64(p, sign)
   __st64(__i_add(p, 8), len)
   __st64(__i_add(p, 16), limbs)
@@ -963,19 +807,19 @@ nbig_new(sign, len) := {
 }
 
 nbig_trim(p) := {
-  len := __ld64(__i_add(p, 8))
-  limbs := __ld64(__i_add(p, 16))
-  while __i_lt(0, len) {
-    if ¬__i_eq(__ld64(__i_add(limbs, __i_mul(__i_sub(len, 1), 8))), 0) {
-      break
-    }
-    len = __i_sub(len, 1)
-  }
+  len := rt_big_trim_len(__ld64(__i_add(p, 16)), __ld64(__i_add(p, 8)))
   __st64(__i_add(p, 8), len)
-  if __i_eq(len, 0) {
-    __st64(p, 0)
-  }
+  if __i_eq(len, 0) then __st64(p, 0) else 0
   p
+}
+
+rt_big_trim_len(limbs, len) := {
+  if __i_le(len, 0) {
+    len
+  } else {
+    last := __i_sub(len, 1)
+    if __i_eq(__ld64(__i_add(limbs, __i_mul(last, 8))), 0) then rt_big_trim_len(limbs, last) else len
+  }
 }
 
 bi_from_int(xv) := {
@@ -983,21 +827,14 @@ bi_from_int(xv) := {
   if __i_eq(x, 0) {
     __pack(5, nbig_new(0, 0))
   } else {
-    sign := 1
-    ux := x
-    if __i_lt(x, 0) {
-      sign = −1
-      ux = __i_sub(0, x)
-    }
-    p := nbig_new(sign, 3)
+    neg := __i_lt(x, 0)
+    ux := if neg then __i_sub(0, x) else x
+    p := nbig_new(if neg then −1 else 1, 3)
     limbs := __ld64(__i_add(p, 16))
-    base := 1073741824
     mask := 1073741823
     __st64(limbs, __i_and(ux, mask))
-    ux = __i_ushr(ux, 30)
-    __st64(__i_add(limbs, 8), __i_and(ux, mask))
-    ux = __i_ushr(ux, 30)
-    __st64(__i_add(limbs, 16), __i_and(ux, mask))
+    __st64(__i_add(limbs, 8), __i_and(__i_ushr(ux, 30), mask))
+    __st64(__i_add(limbs, 16), __i_ushr(ux, 60))
     __pack(5, nbig_trim(p))
   }
 }
@@ -1026,8 +863,7 @@ nbig_cmp_abs_scan(da, db, i) := {
     } else if __i_lt(vb, va) {
       1
     } else {
-      i = __i_sub(i, 1)
-      nbig_cmp_abs_scan(da, db, i)
+      nbig_cmp_abs_scan(da, db, __i_sub(i, 1))
     }
   } else {
     0
@@ -1050,31 +886,27 @@ nbig_cmp_raw(pa, pb) := {
 nbig_add_abs(pa, pb, sign) := {
   la := __ld64(__i_add(pa, 8))
   lb := __ld64(__i_add(pb, 8))
-  da := __ld64(__i_add(pa, 16))
-  db := __ld64(__i_add(pb, 16))
-  n := la
-  if __i_lt(n, lb) {
-    n = lb
-  }
+  n := if __i_lt(la, lb) then lb else la
   out := nbig_new(sign, __i_add(n, 1))
   dout := __ld64(__i_add(out, 16))
-  carry := 0
-  mask := 1073741823
-  i := 0
-  while __i_lt(i, n) {
-    s := carry
-    if __i_lt(i, la) {
-      s = __i_add(s, __ld64(__i_add(da, __i_mul(i, 8))))
-    }
-    if __i_lt(i, lb) {
-      s = __i_add(s, __ld64(__i_add(db, __i_mul(i, 8))))
-    }
-    __st64(__i_add(dout, __i_mul(i, 8)), __i_and(s, mask))
-    carry = __i_ushr(s, 30)
-    i = __i_add(i, 1)
-  }
+  da := __ld64(__i_add(pa, 16))
+  db := __ld64(__i_add(pb, 16))
+  carry := rt_big_add_digits(da, db, dout, la, lb, n, 0, 0)
   __st64(__i_add(dout, __i_mul(n, 8)), carry)
   nbig_trim(out)
+}
+
+rt_big_add_digits(da, db, dst, la, lb, n, i, carry) := {
+  if __i_le(n, i) {
+    carry
+  } else {
+    off := __i_mul(i, 8)
+    a := if __i_lt(i, la) then __ld64(__i_add(da, off)) else 0
+    b := if __i_lt(i, lb) then __ld64(__i_add(db, off)) else 0
+    sum := __i_add(__i_add(carry, a), b)
+    __st64(__i_add(dst, off), __i_and(sum, 1073741823))
+    rt_big_add_digits(da, db, dst, la, lb, n, __i_add(i, 1), __i_ushr(sum, 30))
+  }
 }
 
 nbig_sub_abs(pa, pb, sign) := {
@@ -1083,27 +915,21 @@ nbig_sub_abs(pa, pb, sign) := {
   da := __ld64(__i_add(pa, 16))
   db := __ld64(__i_add(pb, 16))
   out := nbig_new(sign, la)
-  dout := __ld64(__i_add(out, 16))
-  base := 1073741824
-  borrow := 0
-  i := 0
-  while __i_lt(i, la) {
-    va := __ld64(__i_add(da, __i_mul(i, 8)))
-    vb := 0
-    if __i_lt(i, lb) {
-      vb = __ld64(__i_add(db, __i_mul(i, 8)))
-    }
-    d := __i_sub(__i_sub(va, vb), borrow)
-    if __i_lt(d, 0) {
-      d = __i_add(d, base)
-      borrow = 1
-    } else {
-      borrow = 0
-    }
-    __st64(__i_add(dout, __i_mul(i, 8)), d)
-    i = __i_add(i, 1)
-  }
+  rt_big_sub_digits(da, db, __ld64(__i_add(out, 16)), la, lb, 0, 0)
   nbig_trim(out)
+}
+
+rt_big_sub_digits(da, db, dst, la, lb, i, borrow) := {
+  if __i_le(la, i) {
+    0
+  } else {
+    off := __i_mul(i, 8)
+    a := __ld64(__i_add(da, off))
+    b := if __i_lt(i, lb) then __ld64(__i_add(db, off)) else 0
+    d := __i_sub(__i_sub(a, b), borrow)
+    __st64(__i_add(dst, off), __i_and(d, 1073741823))
+    rt_big_sub_digits(da, db, dst, la, lb, __i_add(i, 1), __i_ushr(d, 63))
+  }
 }
 
 nbig_add_raw(pa, pb) := {
@@ -1129,12 +955,7 @@ nbig_neg_raw(pa) := {
     la := __ld64(__i_add(pa, 8))
     da := __ld64(__i_add(pa, 16))
     out := nbig_new(__i_sub(0, sa), la)
-    dout := __ld64(__i_add(out, 16))
-    i := 0
-    while __i_lt(i, la) {
-      __st64(__i_add(dout, __i_mul(i, 8)), __ld64(__i_add(da, __i_mul(i, 8))))
-      i = __i_add(i, 1)
-    }
+    n_memcpy(__ld64(__i_add(out, 16)), da, __i_mul(la, 8))
     out
   }
 }
@@ -1150,26 +971,27 @@ nbig_mul_raw(pa, pb) := {
     da := __ld64(__i_add(pa, 16))
     db := __ld64(__i_add(pb, 16))
     out := nbig_new(__i_mul(sa, sb), __i_add(la, lb))
-    dout := __ld64(__i_add(out, 16))
-    mask := 1073741823
-    i := 0
-    while __i_lt(i, la) {
-      va := __ld64(__i_add(da, __i_mul(i, 8)))
-      carry := 0
-      j := 0
-      while __i_lt(j, lb) {
-        vb := __ld64(__i_add(db, __i_mul(j, 8)))
-        idx := __i_mul(__i_add(i, j), 8)
-        cur := __i_add(__i_add(__ld64(__i_add(dout, idx)), __i_mul(va, vb)), carry)
-        __st64(__i_add(dout, idx), __i_and(cur, mask))
-        carry = __i_ushr(cur, 30)
-        j = __i_add(j, 1)
-      }
-      idx2 := __i_mul(__i_add(i, lb), 8)
-      __st64(__i_add(dout, idx2), __i_add(__ld64(__i_add(dout, idx2)), carry))
-      i = __i_add(i, 1)
-    }
+    rt_big_mul_rows(da, db, __ld64(__i_add(out, 16)), la, lb)
     nbig_trim(out)
+  }
+}
+
+rt_big_mul_rows(da, db, dst, remaining, lb) := {
+  if __i_le(remaining, 0) {
+    0
+  } else {
+    rt_big_mul_digits(db, dst, lb, __ld64(da), 0)
+    rt_big_mul_rows(__i_add(da, 8), db, __i_add(dst, 8), __i_sub(remaining, 1), lb)
+  }
+}
+
+rt_big_mul_digits(db, dst, remaining, a, carry) := {
+  if __i_le(remaining, 0) {
+    __st64(dst, __i_add(__ld64(dst), carry))
+  } else {
+    sum := __i_add(__i_add(__ld64(dst), __i_mul(a, __ld64(db))), carry)
+    __st64(dst, __i_and(sum, 1073741823))
+    rt_big_mul_digits(__i_add(db, 8), __i_add(dst, 8), __i_sub(remaining, 1), a, __i_ushr(sum, 30))
   }
 }
 
@@ -1179,15 +1001,15 @@ nbig_bit_len(pa) := {
     0
   } else {
     da := __ld64(__i_add(pa, 16))
-    top := __ld64(__i_add(da, __i_mul(__i_sub(la, 1), 8)))
-    bits := __i_mul(__i_sub(la, 1), 30)
-    while ¬__i_eq(top, 0) {
-      bits = __i_add(bits, 1)
-      top = __i_ushr(top, 1)
-    }
-    bits
+    last := __i_sub(la, 1)
+    top := __ld64(__i_add(da, __i_mul(last, 8)))
+    rt_big_count_bits(top, __i_mul(last, 30))
   }
 }
+
+rt_big_count_bits(top, bits) :=
+  if __i_eq(top, 0) then bits
+  else rt_big_count_bits(__i_ushr(top, 1), __i_add(bits, 1))
 
 nbig_get_bit(pa, bit) := {
   limb_idx := __i_div(bit, 30)
@@ -1205,18 +1027,18 @@ nbig_shl1_add(pa, bit) := {
   la := __ld64(__i_add(pa, 8))
   da := __ld64(__i_add(pa, 16))
   out := nbig_new(1, __i_add(la, 1))
-  dout := __ld64(__i_add(out, 16))
-  mask := 1073741823
-  carry := bit
-  i := 0
-  while __i_lt(i, la) {
-    v := __i_or(__i_shl(__ld64(__i_add(da, __i_mul(i, 8))), 1), carry)
-    __st64(__i_add(dout, __i_mul(i, 8)), __i_and(v, mask))
-    carry = __i_ushr(v, 30)
-    i = __i_add(i, 1)
-  }
-  __st64(__i_add(dout, __i_mul(la, 8)), carry)
+  rt_big_shift_digits(da, __ld64(__i_add(out, 16)), la, bit)
   nbig_trim(out)
+}
+
+rt_big_shift_digits(src, dst, remaining, carry) := {
+  if __i_le(remaining, 0) {
+    __st64(dst, carry)
+  } else {
+    v := __i_or(__i_shl(__ld64(src), 1), carry)
+    __st64(dst, __i_and(v, 1073741823))
+    rt_big_shift_digits(__i_add(src, 8), __i_add(dst, 8), __i_sub(remaining, 1), __i_ushr(v, 30))
+  }
 }
 
 nbig_set_bit(pa, bit) := {
@@ -1225,64 +1047,63 @@ nbig_set_bit(pa, bit) := {
   off := __i_mul(limb_idx, 8)
   v := __ld64(__i_add(da, off))
   __st64(__i_add(da, off), __i_or(v, __i_shl(1, __i_mod(bit, 30))))
-  nil
+  __pack(0, 0)
 }
 
 nbig_divmod_abs(pa, pb) := {
   if __i_eq(__ld64(pb), 0) {
     eprint("BigInt division by zero")
     exit_code(1)
+  } else {
+    0
   }
   c := nbig_cmp_abs(pa, pb)
   res := __alloc(16)
+  la := __ld64(__i_add(pa, 8))
   if __i_lt(c, 0) {
     __st64(res, nbig_new(0, 0))
-    rcopy := nbig_new(1, __ld64(__i_add(pa, 8)))
-    i := 0
-    la := __ld64(__i_add(pa, 8))
-    da := __ld64(__i_add(pa, 16))
-    dr := __ld64(__i_add(rcopy, 16))
-    while __i_lt(i, la) {
-      __st64(__i_add(dr, __i_mul(i, 8)), __ld64(__i_add(da, __i_mul(i, 8))))
-      i = __i_add(i, 1)
-    }
+    rcopy := nbig_new(1, la)
+    n_memcpy(__ld64(__i_add(rcopy, 16)), __ld64(__i_add(pa, 16)), __i_mul(la, 8))
     __st64(__i_add(res, 8), nbig_trim(rcopy))
     res
   } else {
-    la := __ld64(__i_add(pa, 8))
     q := nbig_new(1, la)
-    r := nbig_new(0, 0)
-    nb := nbig_bit_len(pa)
-    bit := __i_sub(nb, 1)
-    while __i_le(0, bit) {
-      r = nbig_shl1_add(r, nbig_get_bit(pa, bit))
-      if __i_le(0, nbig_cmp_abs(r, pb)) {
-        r = nbig_sub_abs(r, pb, 1)
-        nbig_set_bit(q, bit)
-      }
-      bit = __i_sub(bit, 1)
-    }
+    r := rt_big_divide_bits(pa, pb, q, nbig_new(0, 0), __i_sub(nbig_bit_len(pa), 1))
     __st64(res, nbig_trim(q))
     __st64(__i_add(res, 8), nbig_trim(r))
     res
   }
 }
 
+rt_big_divide_bits(pa, pb, q, r, bit) := {
+  if __i_lt(bit, 0) {
+    r
+  } else {
+    shifted := nbig_shl1_add(r, nbig_get_bit(pa, bit))
+    next_bit := __i_sub(bit, 1)
+    if __i_le(0, nbig_cmp_abs(shifted, pb)) {
+      remainder := nbig_sub_abs(shifted, pb, 1)
+      nbig_set_bit(q, bit)
+      rt_big_divide_bits(pa, pb, q, remainder, next_bit)
+    } else {
+      rt_big_divide_bits(pa, pb, q, shifted, next_bit)
+    }
+  }
+}
+
 nbig_gcd_raw(pa, pb) := {
-  x := pa
-  y := pb
-  if __i_lt(__ld64(x), 0) {
-    x = nbig_neg_raw(x)
-  }
-  if __i_lt(__ld64(y), 0) {
-    y = nbig_neg_raw(y)
-  }
-  while ¬__i_eq(__ld64(y), 0) {
+  x := if __i_lt(__ld64(pa), 0) then nbig_neg_raw(pa) else pa
+  y := if __i_lt(__ld64(pb), 0) then nbig_neg_raw(pb) else pb
+  rt_big_gcd(x, y)
+}
+
+rt_big_gcd(x, y) := {
+  if __i_eq(__ld64(y), 0) {
+    x
+  } else {
     dm := nbig_divmod_abs(x, y)
-    x = y
-    y = __ld64(__i_add(dm, 8))
+    rt_big_gcd(y, __ld64(__i_add(dm, 8)))
   }
-  x
 }
 
 bi_add(a, b) := __pack(5, nbig_add_raw(__raw(a), __raw(b)))
@@ -1322,44 +1143,45 @@ bi_to_float(a) := {
   if __i_eq(sa, 0) {
     __f_from_i(0)
   } else {
-    la := __ld64(__i_add(pa, 8))
     da := __ld64(__i_add(pa, 16))
-    base_f := __f_from_i(1073741824)
-    res := __f_from_i(0)
-    i := __i_sub(la, 1)
-    while __i_le(0, i) {
-      res = __f_add(__f_mul(res, base_f), __f_from_i(__ld64(__i_add(da, __i_mul(i, 8)))))
-      i = __i_sub(i, 1)
-    }
+    la := __ld64(__i_add(pa, 8))
+    res := rt_big_float_digits(da, la, __f_from_i(1073741824), __f_from_i(0))
     if __i_lt(sa, 0) then __f_neg(res) else res
+  }
+}
+
+rt_big_float_digits(limbs, count, base, acc) := {
+  if __i_le(count, 0) {
+    acc
+  } else {
+    i := __i_sub(count, 1)
+    digit := __f_from_i(__ld64(__i_add(limbs, __i_mul(i, 8))))
+    rt_big_float_digits(limbs, i, base, __f_add(__f_mul(acc, base), digit))
   }
 }
 
 bi_from_str(sv) := {
   p := __raw(sv)
-  l := __ld64(p)
-  i := 0
-  neg := false
-  if __i_lt(i, l) {
-    c0 := __ld8(__i_add(__i_add(p, 16), i))
-    if __i_eq(c0, 45) {
-      neg = true
-      i = __i_add(i, 1)
-    } else if __i_eq(c0, 43) {
-      i = __i_add(i, 1)
-    }
-  }
-  acc := bi_from_int(0)
-  ten := bi_from_int(10)
-  while __i_lt(i, l) {
-    c := __ld8(__i_add(__i_add(p, 16), i))
+  len := __ld64(p)
+  data := __i_add(p, 16)
+  sign := if __i_lt(0, len) then __ld8(data) else 0
+  start := if __i_eq(sign, 45) ∨ __i_eq(sign, 43) then 1 else 0
+  acc := rt_big_decimal_input(data, len, start, bi_from_int(0), bi_from_int(10))
+  if __i_eq(sign, 45) then bi_neg(acc) else acc
+}
+
+rt_big_decimal_input(data, len, i, acc, ten) := {
+  if __i_le(len, i) {
+    acc
+  } else {
+    c := __ld8(__i_add(data, i))
     if __i_lt(c, 48) ∨ __i_lt(57, c) {
-      break
+      acc
+    } else {
+      next := bi_add(bi_mul(acc, ten), bi_from_int(__i_sub(c, 48)))
+      rt_big_decimal_input(data, len, __i_add(i, 1), next, ten)
     }
-    acc = bi_add(bi_mul(acc, ten), bi_from_int(__i_sub(c, 48)))
-    i = __i_add(i, 1)
   }
-  if neg then bi_neg(acc) else acc
 }
 
 bi_to_str(bv) := {
@@ -1368,39 +1190,41 @@ bi_to_str(bv) := {
   if __i_eq(sa, 0) {
     "0"
   } else {
-    cur := pa
-    if __i_lt(sa, 0) {
-      cur = nbig_neg_raw(pa)
-    }
+    cur := if __i_lt(sa, 0) then nbig_neg_raw(pa) else pa
     billion := __raw(bi_from_int(1000000000))
-    chunks := vec_new()
-    while ¬__i_eq(__ld64(cur), 0) {
-      dm := nbig_divmod_abs(cur, billion)
-      cur = __ld64(dm)
-      rem_p := __ld64(__i_add(dm, 8))
-      rem_val := 0
-      if __i_lt(0, __ld64(__i_add(rem_p, 8))) {
-        rem_val = __ld64(__ld64(__i_add(rem_p, 16)))
-      }
-      vec_push(chunks, rem_val)
-    }
-    nc := vec_len(chunks)
-    s := int_to_str(vec_get(chunks, __i_sub(nc, 1)))
-    if __i_lt(sa, 0) {
-      s = n_str_concat("-", s)
-    }
-    k := __i_sub(nc, 2)
-    while __i_le(0, k) {
-      cs := (vec_get(chunks, k) ▷ int_to_str)
-      while __i_lt(str_len(cs), 9) {
-        cs = n_str_concat("0", cs)
-      }
-      s = n_str_concat(s, cs)
-      k = __i_sub(k, 1)
-    }
-    s
+    chunks := rt_big_decimal_chunks(cur, billion, vec_new())
+    last := __i_sub(vec_len(chunks), 1)
+    first := vec_get(chunks, last) ▷ int_to_str
+    prefix := if __i_lt(sa, 0) then n_str_concat("-", first) else first
+    rt_big_decimal_join(chunks, __i_sub(last, 1), prefix)
   }
 }
+
+rt_big_decimal_chunks(cur, billion, chunks) := {
+  if __i_eq(__ld64(cur), 0) {
+    chunks
+  } else {
+    dm := nbig_divmod_abs(cur, billion)
+    rem := __ld64(__i_add(dm, 8))
+    val := if __i_lt(0, __ld64(__i_add(rem, 8))) then __ld64(__ld64(__i_add(rem, 16))) else 0
+    vec_push(chunks, val)
+    rt_big_decimal_chunks(__ld64(dm), billion, chunks)
+  }
+}
+
+rt_big_decimal_join(chunks, i, text) := {
+  if __i_lt(i, 0) {
+    text
+  } else {
+    digits := vec_get(chunks, i) ▷ int_to_str
+    next := n_str_concat(text, rt_big_decimal_pad(digits, str_len(digits)))
+    rt_big_decimal_join(chunks, __i_sub(i, 1), next)
+  }
+}
+
+rt_big_decimal_pad(text, len) :=
+  if __i_le(9, len) then text
+  else rt_big_decimal_pad(n_str_concat("0", text), __i_add(len, 1))
 
 # --- Darwin ARM64 OS Syscalls via svc #0x80 ---
 # SYS_exit=1, SYS_fork=2, SYS_read=3, SYS_write=4, SYS_open=5, SYS_close=6,
@@ -1420,8 +1244,7 @@ n_write_all_scan(fd, ptr, len, off) := {
     } else if __i_le(r, 0) {
       false
     } else {
-      off = __i_add(off, r)
-      n_write_all_scan(fd, ptr, len, off)
+      n_write_all_scan(fd, ptr, len, __i_add(off, r))
     }
   } else {
     true
@@ -1430,31 +1253,23 @@ n_write_all_scan(fd, ptr, len, off) := {
 
 print(s) := {
   tag := __tag(s)
-  if __i_eq(tag, 1) {
-    if __raw(s) {
-      s = "true"
-    } else {
-      s = "false"
-    }
-  } else if __i_eq(tag, 2) {
-    s = int_to_str(s)
-  } else if __i_eq(tag, 3) {
-    s = float_to_str(s)
-  } else if ¬__i_eq(tag, 4) {
-    s = "<val:" + int_to_str(tag) + ">"
-  }
-  p := __raw(s)
+  text := if __i_eq(tag, 1) then (if __raw(s) then "true" else "false")
+    else if __i_eq(tag, 2) then int_to_str(s)
+    else if __i_eq(tag, 3) then float_to_str(s)
+    else if __i_eq(tag, 4) then s
+    else "<val:" + int_to_str(tag) + ">"
+  p := __raw(text)
   l := __ld64(p)
   n_write_all(1, __i_add(p, 16), l)
   nl := __alloc(8)
   __st8(nl, 10)
   n_write_all(1, nl, 1)
-  nil
+  __pack(0, 0)
 }
 
 eprint(s) := {
   if ¬__i_eq(__tag(s), 4) {
-    nil
+    __pack(0, 0)
   } else {
     p := __raw(s)
     l := __ld64(p)
@@ -1462,83 +1277,74 @@ eprint(s) := {
     nl := __alloc(8)
     __st8(nl, 10)
     n_write_all(2, nl, 1)
-    nil
+    __pack(0, 0)
   }
 }
 
 write_stdout_raw(s) := {
   p := __raw(s)
   n_write_all(1, __i_add(p, 16), __ld64(p))
-  nil
+  __pack(0, 0)
 }
 
 exit_code(c) := {
   __svc(1, __raw(c), 0, 0, 0, 0, 0)
-  nil
+  __pack(0, 0)
 }
 
 cli_args() := {
   g := __globals()
   argc := __ld64(__i_add(g, 16))
   argv := __ld64(__i_add(g, 24))
-  out := vec_new()
-  i := 0
-  while __i_lt(i, argc) {
-    cstr := __ld64(__i_add(argv, __i_mul(i, 8)))
-    l := 0
-    while ¬__i_eq(__ld8(__i_add(cstr, l)), 0) {
-      l = __i_add(l, 1)
-    }
-    sp := n_str_alloc(l)
-    n_memcpy(__i_add(sp, 16), cstr, l)
-    vec_push(out, n_str_finish(sp))
-    i = __i_add(i, 1)
-  }
-  out
+  rt_cli_args(argv, argc, vec_new(), 0)
 }
 
-read_fd_all(fd) := {
-  cap := 65536
-  buf := __alloc(cap)
-  len := 0
-  read_fd_all_scan(fd, cap, buf, len)
+rt_cli_args(argv, argc, out, i) := {
+  if __i_le(argc, i) {
+    out
+  } else {
+    cstr := __ld64(__i_add(argv, __i_mul(i, 8)))
+    len := rt_cstr_len(cstr, 0)
+    sp := n_str_alloc(len)
+    n_memcpy(__i_add(sp, 16), cstr, len)
+    vec_push(out, n_str_finish(sp))
+    rt_cli_args(argv, argc, out, __i_add(i, 1))
+  }
 }
+
+rt_cstr_len(ptr, len) :=
+  if __i_eq(__ld8(__i_add(ptr, len)), 0) then len
+  else rt_cstr_len(ptr, __i_add(len, 1))
+
+read_fd_all(fd) := read_fd_all_scan(fd, 65536, __alloc(65536), 0)
 
 read_fd_all_scan(fd, cap, buf, len) := {
-  if true {
-    if __i_le(cap, __i_add(len, 16384)) {
-      ncap := __i_mul(cap, 2)
-      nbuf := __alloc(ncap)
-      n_memcpy(nbuf, buf, len)
-      buf = nbuf
-      cap = ncap
-    }
+  if __i_le(cap, __i_add(len, 16384)) {
+    ncap := __i_mul(cap, 2)
+    nbuf := __alloc(ncap)
+    n_memcpy(nbuf, buf, len)
+    read_fd_all_scan(fd, ncap, nbuf, len)
+  } else {
     r := __svc(3, fd, __i_add(buf, len), __i_sub(cap, len), 0, 0, 0)
     if __i_eq(r, −4) {
       read_fd_all_scan(fd, cap, buf, len)
     } else if __i_lt(r, 0) {
-      nil
+      __pack(0, 0)
     } else if __i_eq(r, 0) {
       sp := n_str_alloc(len)
       n_memcpy(__i_add(sp, 16), buf, len)
       n_str_finish(sp)
     } else {
-      len = __i_add(len, r)
-      read_fd_all_scan(fd, cap, buf, len)
+      read_fd_all_scan(fd, cap, buf, __i_add(len, r))
     }
-  } else {
-    sp := n_str_alloc(len)
-    n_memcpy(__i_add(sp, 16), buf, len)
-    n_str_finish(sp)
   }
 }
-
 
 read_file(path_v) := {
   p := __raw(path_v)
   fd := __svc(5, __i_add(p, 16), 0, 0, 0, 0, 0)
   if __i_lt(fd, 0) {
-    nil
+    __pack(0, 0)
   } else {
     res := read_fd_all(fd)
     __svc(6, fd, 0, 0, 0, 0, 0)
@@ -1594,7 +1400,7 @@ rt_rename(from, to) := __i_eq(__svc(128, __i_add(__raw(from), 16), __i_add(__raw
 rt_chmod_executable(path) := __i_eq(__svc(15, __i_add(__raw(path), 16), 493, 0, 0, 0, 0), 0)
 
 # The first argument is the executable path. Preserve dyld's environment.
-rt_run_process(args) := rt_run_process_impl(args, nil)
+rt_run_process(args) := rt_run_process_impl(args, __pack(0, 0))
 
 rt_run_process_logged(args, log) := rt_run_process_impl(args, log)
 
@@ -1604,12 +1410,7 @@ rt_run_process_impl(args, log) := {
     −1
   } else {
     argv := __alloc(__i_mul(__i_add(count, 1), 8))
-    i := 0
-    while __i_lt(i, count) {
-      __st64(__i_add(argv, __i_mul(i, 8)), __i_add(__raw(vec_get(args, i)), 16))
-      i = __i_add(i, 1)
-    }
-    __st64(__i_add(argv, __i_mul(count, 8)), 0)
+    rt_process_argv(args, argv, count, 0)
     envp := __ld64(__i_add(__globals(), 56))
     pid := __fork()
     if __i_lt(pid, 0) {
@@ -1629,12 +1430,7 @@ rt_run_process_impl(args, log) := {
         exit_code(127)
       }
       status_ptr := __alloc(8)
-      # wait4 writes an int
-      result := __svc(7, pid, status_ptr, 0, 0, 0, 0)
-      while __i_eq(result, −4) {
-        result = __svc(7, pid, status_ptr, 0, 0, 0, 0)
-      }
-      # EINTR
+      result := rt_process_wait(pid, status_ptr)
       if __i_lt(result, 0) {
         −1
       } else {
@@ -1644,6 +1440,22 @@ rt_run_process_impl(args, log) := {
       }
     }
   }
+}
+
+rt_process_argv(args, argv, count, i) := {
+  slot := __i_add(argv, __i_mul(i, 8))
+  if __i_le(count, i) {
+    __st64(slot, 0)
+  } else {
+    __st64(slot, __i_add(__raw(vec_get(args, i)), 16))
+    rt_process_argv(args, argv, count, __i_add(i, 1))
+  }
+}
+
+# wait4 writes an int. EINTR retries the same process and status address.
+rt_process_wait(pid, status_ptr) := {
+  result := __svc(7, pid, status_ptr, 0, 0, 0, 0)
+  if __i_eq(result, −4) then rt_process_wait(pid, status_ptr) else result
 }
 
 # The global slab supplies the permanent cursor and end at offsets 0 and 8.
@@ -1674,58 +1486,47 @@ rt_release_chunk(g, chunk, used) := {
   } else if __i_lt(__svc(73, chunk, size, 0, 0, 0, 0), 0) {
     exit_code(70)
   }
-  nil
+  __pack(0, 0)
 }
 
 rt_alloc_in(arena, bytes) := {
   g := __globals()
   temp := ¬__i_eq(arena, g)
-  size := __i_and(__i_add(bytes, 15), −16)
-  if temp {
-    size = __i_add(size, 16)
-  }
-  # snapshot generation and forwarding address
-  if __i_lt(size, bytes) ∨ __i_lt(bytes, 0) {
-    exit_code(70)
-  }
+  aligned := __i_and(__i_add(bytes, 15), −16)
+  # Temporary allocations reserve a generation and forwarding address.
+  size := if temp then __i_add(aligned, 16) else aligned
+  if __i_lt(size, bytes) ∨ __i_lt(bytes, 0) then exit_code(70) else 0
   cur := __ld64(arena)
   end := __ld64(__i_add(arena, 8))
-  if __i_eq(cur, 0) ∨ __i_lt(__i_sub(end, cur), size) {
-    chunk := 1048576
-    needed := size
-    if temp {
-      chunk = 65536
-      needed = __i_add(size, 16)
-    }
-    if __i_lt(needed, size) {
-      exit_code(70)
-    }
-    if __i_lt(chunk, needed) {
-      chunk = needed
-    }
-    cur = rt_acquire_chunk(g, chunk, temp)
-    if __i_lt(cur, 0) {
-      exit_code(70)
-    }
-    __st64(__i_add(arena, 8), __i_add(cur, chunk))
-    if temp {
-      __st64(cur, __ld64(__i_add(arena, 16)))
-      __st64(__i_add(cur, 8), chunk)
-      __st64(__i_add(arena, 16), cur)
-      cur = __i_add(cur, 16)
-    }
+  start := if __i_eq(cur, 0) ∨ __i_lt(__i_sub(end, cur), size)
+    then rt_extend_arena(g, arena, size, temp) else cur
+  __st64(arena, __i_add(start, size))
+  if temp then __i_add(start, 16) else start
+}
+
+rt_extend_arena(g, arena, size, temp) := {
+  minimum := if temp then 65536 else 1048576
+  needed := if temp then __i_add(size, 16) else size
+  if __i_lt(needed, size) then exit_code(70) else 0
+  chunk := if __i_lt(minimum, needed) then needed else minimum
+  cur := rt_acquire_chunk(g, chunk, temp)
+  if __i_lt(cur, 0) then exit_code(70) else 0
+  __st64(__i_add(arena, 8), __i_add(cur, chunk))
+  if temp {
+    __st64(cur, __ld64(__i_add(arena, 16)))
+    __st64(__i_add(cur, 8), chunk)
+    __st64(__i_add(arena, 16), cur)
+    __i_add(cur, 16)
+  } else {
+    cur
   }
-  __st64(arena, __i_add(cur, size))
-  if temp then __i_add(cur, 16) else cur
 }
 
 __alloc(bytes) := {
   g := __globals()
   arena := __ld64(__i_add(g, 32))
-  if __i_eq(arena, 0) ∨ __ld64(__i_add(g, 40)) {
-    arena = g
-  }
-  rt_alloc_in(arena, bytes)
+  owner := if __i_eq(arena, 0) ∨ __ld64(__i_add(g, 40)) then g else arena
+  rt_alloc_in(owner, bytes)
 }
 
 # Membership is checked before reading forwarding metadata. Static string
@@ -1733,73 +1534,61 @@ __alloc(bytes) := {
 rt_owner(ptr) := {
   g := __globals()
   arena := __ld64(__i_add(g, 32))
-  rt_owner_scan(ptr, g, arena)
+  block := if __i_eq(arena, 0) then 0 else __ld64(__i_add(arena, 16))
+  rt_owner_scan(ptr, g, arena, block)
 }
 
-rt_owner_scan2(ptr, g, arena, block) := {
-  if ¬__i_eq(block, 0) {
-    if __i_ult(__i_sub(ptr, block), __ld64(__i_add(block, 8))) {
-      arena
-    } else {
-      block = __ld64(block)
-      rt_owner_scan2(ptr, g, arena, block)
-    }
-  } else {
-    arena = __ld64(__i_add(arena, 24))
-    rt_owner_scan(ptr, g, arena)
-  }
-}
-
-rt_owner_scan(ptr, g, arena) := {
-  if ¬__i_eq(arena, 0) {
-    block := __ld64(__i_add(arena, 16))
-    rt_owner_scan2(ptr, g, arena, block)
-  } else {
+rt_owner_scan(ptr, g, arena, block) := {
+  if __i_eq(arena, 0) {
     g
-  }
+  } else if __i_eq(block, 0) {
+    parent := __ld64(__i_add(arena, 24))
+    first := if __i_eq(parent, 0) then 0 else __ld64(__i_add(parent, 16))
+    rt_owner_scan(ptr, g, parent, first)
+  } else if __i_ult(__i_sub(ptr, block), __ld64(__i_add(block, 8))) then arena
+  else rt_owner_scan(ptr, g, arena, __ld64(block))
 }
 
 rt_begin_temp_allocations() := {
   g := __globals()
   parent := __ld64(__i_add(g, 32))
-  slot := __i_add(g, 48)
-  if ¬__i_eq(parent, 0) {
-    slot = __i_add(parent, 32)
-  }
-  arena := __ld64(slot)
-  if __i_eq(arena, 0) {
-    arena = rt_alloc_in(g, 40)
-    __st64(slot, arena)
-    __st64(__i_add(arena, 24), parent)
-  }
+  slot := if __i_eq(parent, 0) then __i_add(g, 48) else __i_add(parent, 32)
+  saved := __ld64(slot)
+  arena := if __i_eq(saved, 0) then rt_new_temp_arena(g, slot, parent) else saved
   __st64(__i_add(g, 32), arena)
-  nil
+  __pack(0, 0)
+}
+
+rt_new_temp_arena(g, slot, parent) := {
+  fresh := rt_alloc_in(g, 40)
+  __st64(slot, fresh)
+  __st64(__i_add(fresh, 24), parent)
+  fresh
 }
 
 rt_end_temp_allocations() := {
   g := __globals()
   arena := __ld64(__i_add(g, 32))
-  if __i_eq(arena, 0) {
-    exit_code(70)
-  }
+  if __i_eq(arena, 0) then exit_code(70) else 0
   chunk := __ld64(__i_add(arena, 16))
   if ¬__i_eq(chunk, 0) {
-    used := __ld64(arena)
-    while ¬__i_eq(chunk, 0) {
-      next := __ld64(chunk)
-      rt_release_chunk(g, chunk, used)
-      chunk = next
-      if ¬__i_eq(chunk, 0) {
-        # Older chunks may be partially used. Clear the full payload.
-        used = __i_add(chunk, __ld64(__i_add(chunk, 8)))
-      }
-    }
+    rt_release_chunks(g, chunk, __ld64(arena))
     __st64(arena, 0)
     __st64(__i_add(arena, 8), 0)
     __st64(__i_add(arena, 16), 0)
+  } else {
+    0
   }
   __st64(__i_add(g, 32), __ld64(__i_add(arena, 24)))
-  nil
+  __pack(0, 0)
+}
+
+rt_release_chunks(g, chunk, used) := {
+  next := __ld64(chunk)
+  rt_release_chunk(g, chunk, used)
+  # Older chunks may be partially used. Clear the full payload.
+  if __i_eq(next, 0) then 0
+  else rt_release_chunks(g, next, __i_add(next, __ld64(__i_add(next, 8))))
 }
 
 rt_persist_copy(v, generation) := {
@@ -1813,49 +1602,63 @@ rt_persist_copy(v, generation) := {
     } else if __i_eq(__ld64(__i_sub(p, 16)), generation) {
       __pack(tag, __ld64(__i_sub(p, 8)))
     } else {
-      copy := nil
-      if __i_eq(tag, 4) {
-        size := __i_add(__ld64(p), 17)
-        dst := __alloc(size)
-        n_memcpy(dst, p, size)
-        copy = __pack(4, dst)
-      } else if __i_eq(tag, 5) {
-        len := __ld64(__i_add(p, 8))
-        dst := nbig_new(__ld64(p), len)
-        n_memcpy(__ld64(__i_add(dst, 16)), __ld64(__i_add(p, 16)), __i_mul(len, 8))
-        copy = __pack(5, dst)
-      } else if __i_eq(tag, 6) {
-        copy = vec_new()
-      } else if __i_eq(tag, 7) {
-        copy = map_new()
-      } else if __i_eq(tag, 8) {
-        copy = n_adt_alloc(__ld64(p), __ld64(__i_add(p, 8)))
-      } else {
-        exit_code(70)
-      }
+      copy := rt_persist_allocate(tag, p)
+      # Publish the forwarding address before visiting children that can refer back to p.
       __st64(__i_sub(p, 16), generation)
       __st64(__i_sub(p, 8), __raw(copy))
-      i := 0
-      if __i_eq(tag, 6) {
-        while __i_lt(i, vec_len(v)) {
-          vec_push(copy, rt_persist_copy(vec_get(v, i), generation))
-          i = __i_add(i, 1)
-        }
-      } else if __i_eq(tag, 7) {
-        keys := __ld_val(__i_add(p, 24))
-        while __i_lt(i, vec_len(keys)) {
-          k := vec_get(keys, i)
-          map_set(copy, rt_persist_copy(k, generation), rt_persist_copy(map_get(v, k), generation))
-          i = __i_add(i, 1)
-        }
-      } else if __i_eq(tag, 8) {
-        while __i_lt(i, __ld64(__i_add(p, 8))) {
-          n_adt_set(copy, i, rt_persist_copy(n_adt_field(v, i), generation))
-          i = __i_add(i, 1)
-        }
-      }
+      if __i_eq(tag, 6) then rt_persist_vector(v, copy, generation, 0)
+      else if __i_eq(tag, 7) then rt_persist_map(v, copy, generation, __ld_val(__i_add(p, 24)), 0)
+      else if __i_eq(tag, 8) then rt_persist_fields(v, copy, generation, __ld64(__i_add(p, 8)), 0)
+      else 0
       copy
     }
+  }
+}
+
+rt_persist_allocate(tag, p) := {
+  if __i_eq(tag, 4) {
+    size := __i_add(__ld64(p), 17)
+    dst := __alloc(size)
+    n_memcpy(dst, p, size)
+    __pack(4, dst)
+  } else if __i_eq(tag, 5) {
+    len := __ld64(__i_add(p, 8))
+    dst := nbig_new(__ld64(p), len)
+    n_memcpy(__ld64(__i_add(dst, 16)), __ld64(__i_add(p, 16)), __i_mul(len, 8))
+    __pack(5, dst)
+  } else if __i_eq(tag, 6) then vec_new()
+  else if __i_eq(tag, 7) then map_new()
+  else if __i_eq(tag, 8) then n_adt_alloc(__ld64(p), __ld64(__i_add(p, 8)))
+  else exit_code(70)
+}
+
+rt_persist_vector(src, dst, generation, i) := {
+  if __i_le(vec_len(src), i) {
+    0
+  } else {
+    vec_push(dst, rt_persist_copy(vec_get(src, i), generation))
+    rt_persist_vector(src, dst, generation, __i_add(i, 1))
+  }
+}
+
+rt_persist_map(src, dst, generation, keys, i) := {
+  if __i_le(vec_len(keys), i) {
+    0
+  } else {
+    k := vec_get(keys, i)
+    key := rt_persist_copy(k, generation)
+    val := rt_persist_copy(map_get(src, k), generation)
+    map_set(dst, key, val)
+    rt_persist_map(src, dst, generation, keys, __i_add(i, 1))
+  }
+}
+
+rt_persist_fields(src, dst, generation, count, i) := {
+  if __i_le(count, i) {
+    0
+  } else {
+    n_adt_set(dst, i, rt_persist_copy(n_adt_field(src, i), generation))
+    rt_persist_fields(src, dst, generation, count, __i_add(i, 1))
   }
 }
 
@@ -1895,12 +1698,13 @@ uio_store64(addr, val) := {
   __st64(rt_ram(addr, 8), val)
   0
 }
+rt_read_syscall(fd, base, size) := {
+  n := __svc(3, fd, base, size, 0, 0, 0)
+  if __i_eq(n, −4) then rt_read_syscall(fd, base, size) else n
+}
+
 uio_sys_in(addr, size) := {
-  base := rt_ram(addr, size)
-  n := __svc(3, 0, base, size, 0, 0, 0)
-  while __i_eq(n, −4) {
-    n = __svc(3, 0, base, size, 0, 0, 0)
-  }
+  n := rt_read_syscall(0, rt_ram(addr, size), size)
   if __i_lt(n, 0) then 0 else n
 }
 uio_sys_out(addr, len) := if n_write_all(1, rt_ram(addr, len), len) then len else −1
@@ -1913,61 +1717,39 @@ uio_sys_out_str(s) := {
 dir_list(path) := {
   fd := __svc(5, __i_add(__raw(path), 16), 1048576, 0, 0, 0, 0)
   if __i_lt(fd, 0) {
-    nil
+    __pack(0, 0)
   } else {
     names := vec_new()
     buf := __alloc(32768)
     base := __alloc(8)
-    dir_list_scan(fd, names, buf, base)
-  }
-}
-
-dir_list_scan2(fd, names, buf, base, count, off) := {
-  if __i_lt(off, count) {
-    if count − off < 24 {
-      __svc(6, fd, 0, 0, 0, 0, 0)
-      nil
-    } else {
-      ptr := __i_add(buf, off)
-      rec := __i_and(__ld64(__i_add(ptr, 16)), 65535)
-      len := __i_and(__i_ushr(__ld64(__i_add(ptr, 16)), 16), 65535)
-      if __i_lt(rec, __i_add(22, len)) ∨ __i_lt(__i_sub(count, off), rec) {
-        __svc(6, fd, 0, 0, 0, 0, 0)
-        nil
-      } else {
-        s := n_str_alloc(len)
-        n_memcpy(__i_add(s, 16), __i_add(ptr, 21), len)
-        name := n_str_finish(s)
-        if name ≠ "." ∧ name ≠ ".." {
-          vec_push(names, name)
-        }
-        off = __i_add(off, rec)
-        dir_list_scan2(fd, names, buf, base, count, off)
-      }
-    }
-  } else {
-    dir_list_scan(fd, names, buf, base)
-  }
-}
-
-dir_list_scan(fd, names, buf, base) := {
-  if true {
-    count := __svc(344, fd, buf, 32768, base, 0, 0)
-    if __i_eq(count, −4) {
-      dir_list_scan(fd, names, buf, base)
-    } else if __i_lt(count, 0) {
-      names = nil
-      __svc(6, fd, 0, 0, 0, 0, 0)
-      names
-    } else if __i_eq(count, 0) {
-      __svc(6, fd, 0, 0, 0, 0, 0)
-      names
-    } else {
-      off := 0
-      dir_list_scan2(fd, names, buf, base, count, off)
-    }
-  } else {
+    result := dir_list_scan(fd, names, buf, base, 0, 0)
     __svc(6, fd, 0, 0, 0, 0, 0)
-    names
+    result
+  }
+}
+
+dir_list_scan(fd, names, buf, base, count, off) := {
+  if __i_le(count, off) {
+    read := __svc(344, fd, buf, 32768, base, 0, 0)
+    if __i_eq(read, −4) then dir_list_scan(fd, names, buf, base, 0, 0)
+    else if __i_lt(read, 0) then __pack(0, 0)
+    else if __i_eq(read, 0) then names
+    else dir_list_scan(fd, names, buf, base, read, 0)
+  } else if __i_lt(__i_sub(count, off), 24) {
+    __pack(0, 0)
+  } else {
+    ptr := __i_add(buf, off)
+    header := __ld64(__i_add(ptr, 16))
+    rec := __i_and(header, 65535)
+    len := __i_and(__i_ushr(header, 16), 65535)
+    if __i_lt(rec, __i_add(22, len)) ∨ __i_lt(__i_sub(count, off), rec) {
+      __pack(0, 0)
+    } else {
+      s := n_str_alloc(len)
+      n_memcpy(__i_add(s, 16), __i_add(ptr, 21), len)
+      name := n_str_finish(s)
+      if name ≠ "." ∧ name ≠ ".." then vec_push(names, name) else 0
+      dir_list_scan(fd, names, buf, base, count, __i_add(off, rec))
+    }
   }
 }
