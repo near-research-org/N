@@ -1621,6 +1621,29 @@ check_tex_citations(tex_path, spec_path, eval_res) := {
     eprint("Cannot read TeX file: " + tex_path)
     exit_code(1)
   }
+  check_tex_citations_mode(tex_src, tex_path, spec_path, eval_res, false)
+}
+
+paper_qualified_name(name) := {
+  i := 0
+  start := true
+  has_dot := false
+  while i < str_len(name) {
+    b := str_byte_at(name, i)
+    if b == 46 ∧ ¬start {
+      has_dot = true
+      start = true
+    } else if is_alpha_b(b) ∨ (¬start ∧ (is_digit_b(b) ∨ b == 39)) {
+      start = false
+    } else {
+      break
+    }
+    i = i + 1
+  }
+  i == str_len(name) ∧ has_dot ∧ ¬start
+}
+
+check_tex_citations_mode(tex_src, tex_path, spec_path, eval_res, strict) := {
   total_proved := vec_get(eval_res, 1)
   total_probes := vec_get(eval_res, 2)
   proved_map := vec_get(eval_res, 7)
@@ -1643,11 +1666,22 @@ check_tex_citations(tex_path, spec_path, eval_res) := {
       in_comment = true
       i = i + 1
     } else if b == 92 {
-      if i + 1 < n ∧ str_byte_at(tex_src, i + 1) == 37 {
+      if i + 1 < n ∧ (str_byte_at(tex_src, i + 1) == 37 ∨ str_byte_at(tex_src, i + 1) == 92) {
         i = i + 2
-      } else if i + 6 ≤ n ∧ str_slice(tex_src, i, i + 6) == "\\lean{" {
+      } else if paper_at(tex_src, i, "\\lean") ∧ (paper_at(tex_src, i + 5, "{") ∨
+          (strict ∧ (paper_space(str_byte_at(tex_src, i + 5)) ∨ paper_at(tex_src, i + 5, "%")))) {
         cite_line := line_num
-        j := i + 6
+        open := i + 5
+        while strict ∧ open < n ∧ (paper_space(str_byte_at(tex_src, open)) ∨ paper_at(tex_src, open, "%")) {
+          if paper_at(tex_src, open, "%") {
+            while open < n ∧ str_byte_at(tex_src, open) ≠ 10 { open = open + 1 }
+          } else {
+            if str_byte_at(tex_src, open) == 10 { line_num = line_num + 1 }
+            open = open + 1
+          }
+        }
+        if ¬paper_at(tex_src, open, "{") { paper_fail(tex_path + ":" + int_to_str(cite_line) + ": expected a braced Lean citation") }
+        j := open + 1
         depth := 1
         while j < n ∧ depth > 0 {
           cj := str_byte_at(tex_src, j)
@@ -1662,8 +1696,11 @@ check_tex_citations(tex_path, spec_path, eval_res) := {
             j = j + 1
           }
         }
-        arg := str_slice(tex_src, i + 6, j)
-        if tex_is_qual_decl(arg) {
+        if strict ∧ depth > 0 { paper_fail(tex_path + ":" + int_to_str(cite_line) + ": unclosed Lean citation") }
+        raw := str_slice(tex_src, open + 1, j)
+        arg := if strict then paper_trim(raw) else raw
+        qualified := if strict then paper_qualified_name(arg) else tex_is_qual_decl(arg)
+        if qualified {
           n_checked = n_checked + 1
           if map_has(proved_map, arg) {
             info := map_get(proved_map, arg)
@@ -1691,6 +1728,631 @@ check_tex_citations(tex_path, spec_path, eval_res) := {
   print("[TEX SYNC] " + tex_path + " vs " + spec_path + ": " + int_to_str(n_ok) + "/" + int_to_str(n_checked) + " cited \\lean{Namespace.decl} declarations verified proved (" + int_to_str(n_missing) + " missing; spec has " + int_to_str(total_proved) + " proved, " + int_to_str(total_probes) + " probes).")
   if n_missing > 0 {
     exit_code(1)
+  }
+  nil
+}
+
+# --- Native literate paper compiler and pre-review audit ---
+
+paper_fail(message) := {
+  eprint("[PAPER FAIL] " + message)
+  exit_code(1)
+}
+
+paper_at(text, offset, prefix) := {
+  end := offset + str_len(prefix)
+  end ≤ str_len(text) ∧ str_byte_at(text, offset) == str_byte_at(prefix, 0) ∧
+    str_slice(text, offset, end) == prefix
+}
+
+paper_find(text, prefix, start) := {
+  i := start
+  while i + str_len(prefix) ≤ str_len(text) ∧ ¬paper_at(text, i, prefix) {
+    i = i + 1
+  }
+  if i + str_len(prefix) > str_len(text) then −1 else i
+}
+
+paper_space(b) @ U₀ := b == 32 ∨ b == 9 ∨ b == 10 ∨ b == 13
+
+paper_trim(text) := {
+  lo := 0
+  hi := str_len(text)
+  while lo < hi ∧ paper_space(str_byte_at(text, lo)) { lo = lo + 1 }
+  while hi > lo ∧ paper_space(str_byte_at(text, hi − 1)) { hi = hi − 1 }
+  str_slice(text, lo, hi)
+}
+
+paper_lines(text) := {
+  lines := vec_new()
+  pos := 0
+  next := paper_find(text, "\n", pos)
+  while next ≥ 0 {
+    vec_push(lines, str_slice(text, pos, next))
+    pos = next + 1
+    next = paper_find(text, "\n", pos)
+  }
+  vec_push(lines, str_slice(text, pos, str_len(text)))
+  lines
+}
+
+paper_basename(path) := str_slice(path, str_len(dir_of_path(path)), str_len(path))
+
+paper_hex(b) @ U₀ := (b ≥ 48 ∧ b ≤ 57) ∨ (b ≥ 97 ∧ b ≤ 102) ∨ (b ≥ 65 ∧ b ≤ 70)
+
+paper_sha(text) := {
+  i := 0
+  while i < str_len(text) ∧ paper_hex(str_byte_at(text, i)) { i = i + 1 }
+  i == 40 ∧ str_len(text) == 40
+}
+
+paper_lower(text) := {
+  out := ""
+  i := 0
+  while i < str_len(text) {
+    b := str_byte_at(text, i)
+    out = out + str_from_byte(if b ≥ 65 ∧ b ≤ 90 then b + 32 else b)
+    i = i + 1
+  }
+  out
+}
+
+paper_path_url(path) := {
+  hex := "0123456789ABCDEF"
+  out := ""
+  i := 0
+  while i < str_len(path) {
+    b := str_byte_at(path, i)
+    if tex_is_ident_char(b) ∨ b == 45 ∨ b == 46 ∨ b == 47 ∨ b == 126 {
+      out = out + str_from_byte(b)
+    } else {
+      hi := b ÷ 16
+      lo := b % 16
+      out = out + "%" + str_slice(hex, hi, hi + 1) + str_slice(hex, lo, lo + 1)
+    }
+    i = i + 1
+  }
+  out
+}
+
+paper_source_url(spec, commit) := {
+  parent := dir_of_path(spec)
+  if parent == "" { parent = "." }
+  work := arm64_work_dir("/tmp/paper")
+  log := work + "/git.log"
+  sha := commit
+  status := 0
+  if sha == "" {
+    status = rt_run_process_logged(["/usr/bin/env", "git", "-C", parent, "rev-parse", "HEAD"], log)
+    if status == 0 { sha = paper_trim(read_file(log)) }
+  }
+  prefix := ""
+  if status == 0 ∧ paper_sha(sha) {
+    status = rt_run_process_logged(["/usr/bin/env", "git", "-C", parent, "rev-parse", "--show-prefix"], log)
+    if status == 0 { prefix = paper_trim(read_file(log)) }
+  }
+  diagnostic := read_file(log)
+  rt_unlink(log)
+  rt_remove_dir(work)
+  if status ≠ 0 {
+    paper_fail("Git could not resolve the source revision or repository path for " + spec + "\n" + diagnostic)
+  }
+  if ¬paper_sha(sha) { paper_fail("Git HEAD is not a 40-hex commit SHA: " + sha) }
+  "https://github.com/near-research-org/N/blob/" + paper_lower(sha) + "/" + paper_path_url(prefix + paper_basename(spec))
+}
+
+paper_kernel(spec) := {
+  loaded := map_new()
+  modules := vec_new()
+  defs := map_new()
+  data := map_new()
+  preload_ftn_root(spec, loaded, modules, defs, data)
+  load_spec_file(spec, "", loaded, modules, defs, data)
+  checked := eval_all_spaces_mode(modules, defs, data, 2)
+  failures := vec_get(checked, 0)
+  if failures > 0 {
+    eprint("[PAPER FAIL] Kernel verification of " + spec + " found " + int_to_str(failures) + " unexpected failures")
+    eval_all_spaces_mode(modules, defs, data, 0)
+    exit_code(1)
+  }
+  [modules, defs, checked]
+}
+
+paper_tex_escape(text) := {
+  out := ""
+  i := 0
+  while i < str_len(text) {
+    b := str_byte_at(text, i)
+    if b ≥ 128 {
+      end := i + 1
+      while end < str_len(text) ∧ str_byte_at(text, end) ≥ 128 ∧ str_byte_at(text, end) < 192 { end = end + 1 }
+      out = out + "\\paperchar{" + str_slice(text, i, end) + "}"
+      i = end − 1
+    } else if b == 95 {
+      out = out + "\\_\\allowbreak{}"
+    } else if b == 92 {
+      out = out + "\\textbackslash{}"
+    } else if b == 126 {
+      out = out + "\\textasciitilde{}"
+    } else if b == 94 {
+      out = out + "\\textasciicircum{}"
+    } else if b == 123 ∨ b == 125 {
+      out = out + "\\" + str_from_byte(b)
+    } else {
+      out = out + tex_escape(str_from_byte(b))
+    }
+    i = i + 1
+  }
+  out
+}
+
+paper_prose(lines, before, tex, md) := {
+  first := before − 1
+  while first ≥ 0 {
+    line := paper_trim(vec_get(lines, first))
+    if ¬str_starts_with(line, "#!") ∧ ¬str_starts_with(line, "# ---") { break }
+    first = first − 1
+  }
+  i := first + 1
+  while i < before {
+    line := paper_trim(vec_get(lines, i))
+    if str_starts_with(line, "#!") {
+      prose := paper_trim(str_slice(line, 2, str_len(line)))
+      vec_push(tex, paper_tex_escape(prose))
+      vec_push(md, prose)
+    } else {
+      prose := paper_trim(str_slice(line, 5, str_len(line)))
+      while str_ends_with(prose, "-") {
+        prose = str_slice(prose, 0, str_len(prose) − 1)
+      }
+      prose = paper_trim(prose)
+      if prose ≠ "" {
+        vec_push(tex, "\\paragraph{" + paper_tex_escape(prose) + "}")
+        vec_push(md, "**" + prose + "**")
+        vec_push(md, "")
+      }
+    }
+    i = i + 1
+  }
+  if i > first + 1 {
+    vec_push(tex, "")
+    vec_push(md, "")
+  }
+}
+
+# Index the lines emitted by the existing Lean exporter. Its proof definitions
+# start at column one and their continuation lines are indented.
+paper_lean_index(lines) := {
+  index := map_new()
+  ns := ""
+  i := 0
+  while i < vec_len(lines) {
+    line := vec_get(lines, i)
+    if str_starts_with(line, "namespace ") {
+      ns = paper_trim(str_slice(line, 10, str_len(line)))
+    } else if str_starts_with(line, "def ") ∨ str_starts_with(line, "theorem ") {
+      start := if str_starts_with(line, "def ") then 4 else 8
+      end := start
+      while end < str_len(line) ∧ ¬paper_space(str_byte_at(line, end)) ∧ ¬paper_at(line, end, ".{") {
+        end = end + 1
+      }
+      map_set(index, ns + "." + str_slice(line, start, end), i)
+    }
+    i = i + 1
+  }
+  index
+}
+
+paper_indent(line) := {
+  i := 0
+  while i < str_len(line) ∧ paper_space(str_byte_at(line, i)) { i = i + 1 }
+  i
+}
+
+paper_clip(line) := {
+  n := 155
+  if str_len(line) ≤ n {
+    line
+  } else {
+    while str_byte_at(line, n) ≥ 128 ∧ str_byte_at(line, n) < 192 { n = n − 1 }
+    str_slice(line, 0, n) + " ..."
+  }
+}
+
+paper_excerpt(lines, first) := {
+  out := vec_new()
+  indent := paper_indent(vec_get(lines, first))
+  i := first
+  while i < vec_len(lines) {
+    line := vec_get(lines, i)
+    if i > first ∧ (paper_trim(line) == "" ∨ paper_indent(line) ≤ indent) { break }
+    if i == first + 6 {
+      vec_push(out, "...")
+      break
+    }
+    vec_push(out, paper_clip(str_slice(line, indent, str_len(line))))
+    i = i + 1
+  }
+  out
+}
+
+# Each code line has a break opportunity even inside long identifiers.
+paper_tex_code(line) := {
+  pieces := vec_new()
+  start := 0
+  columns := 0
+  i := 0
+  while i < str_len(line) {
+    b := str_byte_at(line, i)
+    if b < 128 ∨ b ≥ 192 { columns = columns + 1 }
+    i = i + 1
+    next := str_byte_at(line, i)
+    if (i == str_len(line) ∨ next < 128 ∨ next ≥ 192) ∧
+        (columns ≥ 16 ∨ b == 32 ∨ b == 44 ∨ b == 46 ∨ b == 95) {
+      vec_push(pieces, paper_tex_escape(str_slice(line, start, i)))
+      start = i
+      columns = 0
+    }
+  }
+  if start < i { vec_push(pieces, paper_tex_escape(str_slice(line, start, i))) }
+  join_text_range(pieces, 0, vec_len(pieces), "\\allowbreak{}")
+}
+
+paper_tex_excerpt(tex, label, lines) := {
+  vec_push(tex, "\\begin{minipage}[t]{.48\\linewidth}\\raggedright")
+  vec_push(tex, "\\textbf{" + label + "}\\par\\smallskip\\footnotesize\\ttfamily")
+  i := 0
+  while i < vec_len(lines) {
+    vec_push(tex, "\\noindent\\hspace*{" + int_to_str(paper_indent(vec_get(lines, i))) + "pt}" + paper_tex_code(vec_get(lines, i)) + "\\par")
+    i = i + 1
+  }
+  vec_push(tex, "\\end{minipage}")
+}
+
+paper_html_code(lines) := {
+  content := lt_join_lines(lines)
+  out := ""
+  i := 0
+  while i < str_len(content) {
+    b := str_byte_at(content, i)
+    entity := if b == 38 then "&amp" else if b == 60 then "&lt" else if b == 62 then "&gt" else ""
+    out = out + (if entity == "" then str_from_byte(b) else entity + str_from_byte(59))
+    i = i + 1
+  }
+  "<td><pre><code>" + out + "</code></pre></td>"
+}
+
+paper_proof(tex, md, lines, first, url, name, info, lean_lines, lean_line) := {
+  stage := int_to_str(vec_get(info, 0))
+  cert := vec_get(info, 2)
+  vec_push(tex, "\\subsection*{\\lean{" + name + "}}")
+  vec_push(tex, "Stage " + stage + " \\quad " + paper_tex_escape(cert) +
+    " \\quad \\href{" + url + "}{N1 source}\\par\\smallskip")
+  vec_push(md, "### " + name)
+  vec_push(md, "")
+  vec_push(md, "Stage " + stage + " · " + cert + " · [N1 source](" + url + ")")
+  vec_push(md, "")
+  paper_prose(lines, first, tex, md)
+  n1 := paper_excerpt(lines, first)
+  lean := paper_excerpt(lean_lines, lean_line)
+  vec_push(tex, "\\noindent")
+  paper_tex_excerpt(tex, "N1", n1)
+  vec_push(tex, "\\hfill")
+  paper_tex_excerpt(tex, "Lean 4", lean)
+  vec_push(tex, "\\par\\medskip")
+  vec_push(md, "<table><thead><tr><th>N1</th><th>Lean 4</th></tr></thead><tbody><tr>")
+  vec_push(md, paper_html_code(n1))
+  vec_push(md, paper_html_code(lean))
+  vec_push(md, "</tr></tbody></table>")
+  vec_push(md, "")
+}
+
+paper_render(source, title, url, checked, lean_code) := {
+  tex := ["\\documentclass[11pt]{article}", "\\usepackage[margin=1in]{geometry}",
+    "\\usepackage{fontspec}", "\\usepackage[hidelinks]{hyperref}", "\\setlength{\\emergencystretch}{3em}",
+    "\\newfontface\\papermath{latinmodern-math.otf}", "\\setmonofont{DejaVuSansMono.ttf}",
+    "\\DeclareRobustCommand{\\paperchar}[1]{\\iffontchar\\font" + str_from_byte(96) + "#1\\relax#1\\else{\\papermath\\iffontchar\\font" + str_from_byte(96) + "#1\\relax#1\\else\\ttfamily#1\\fi}\\fi}",
+    "\\pdfstringdefDisableCommands{\\def\\paperchar#1{#1}}",
+    "\\ExplSyntaxOn", "\\cs_generate_variant:Nn \\tl_map_function:nN { eN }",
+    "\\NewDocumentCommand{\\lean}{m}{\\texttt{\\tl_map_function:eN{\\detokenize{#1}}\\paperchar}}",
+    "\\ExplSyntaxOff", "\\title{" + paper_tex_escape(title) + "}",
+    "\\date{}", "\\begin{document}", "\\maketitle"]
+  md := ["# " + title, ""]
+  lines := paper_lines(source)
+  lean_lines := paper_lines(lean_code)
+  lean_index := paper_lean_index(lean_lines)
+  counts := "Kernel verification: " + int_to_str(vec_get(checked, 1)) + " proved declarations and " +
+    int_to_str(vec_get(checked, 2)) + " verified probes, including imports."
+  vec_push(tex, counts + " \\href{" + url + "#L1}{Read the N1 specification.}\\par\\medskip")
+  vec_push(md, counts + " [Read the N1 specification.](" + url + "#L1)")
+  vec_push(md, "")
+  modules := map_new()
+  summaries := vec_get(checked, 8)
+  mi := 0
+  while mi < vec_len(summaries) {
+    summary := vec_get(summaries, mi)
+    map_set(modules, vec_get(summary, 0), summary)
+    mi = mi + 1
+  }
+  proved := vec_get(checked, 7)
+  tokens := tokenize_n(source)
+  nesting := 0
+  ns := ""
+  kind := ""
+  i := 0
+  while i + 1 < vec_len(tokens) {
+    token := vec_get(tokens, i)
+    word := tok_val(token)
+    line := tok_line(token)
+    if tok_kind(token) == "OP" {
+      if word == "{" { nesting = nesting + 1 }
+      if word == "}" {
+        nesting = nesting − 1
+        if nesting == 0 { ns = "" }
+      }
+    } else if tok_kind(token) == "KW" ∨ tok_kind(token) == "IDENT" {
+      name := tok_val(vec_get(tokens, i + 1))
+      link := url + "#L" + int_to_str(line)
+      if nesting == 0 ∧ (word == "space" ∨ word == "theory" ∨ word == "category") ∧ map_has(modules, name) {
+        ns = name
+        summary := map_get(modules, ns)
+        kind = vec_get(summary, 1)
+        stage := int_to_str(vec_get(summary, 2))
+        vec_push(tex, "\\section{" + paper_tex_escape(ns) + "}")
+        vec_push(tex, kind + " · Stage " + stage + " \\quad \\href{" + link + "}{N1 source}\\par")
+        vec_push(md, "## " + ns)
+        vec_push(md, "")
+        vec_push(md, kind + " · Stage " + stage + " · [N1 source](" + link + ")")
+        vec_push(md, "")
+        paper_prose(lines, line − 1, tex, md)
+      } else if nesting == 1 ∧ ns ≠ "" {
+        if word == "unconditional" ∧ (name == "thm" ∨ name == "theorem" ∨ name == "lemma") {
+          i = i + 1
+          word = name
+          name = tok_val(vec_get(tokens, i + 1))
+        }
+        if word == "claim" ∨ word == "law" ∨ word == "thm" ∨ word == "theorem" ∨ word == "lemma" {
+          key := ns + "." + name
+          lean_key := if kind == "space" then lean_ident(ns) + "." + lean_ident(name) else lt_lean_ident(ns) + "." + lt_lean_ident(name)
+          if map_has(proved, key) ∧ map_has(lean_index, lean_key) {
+            paper_proof(tex, md, lines, line − 1, link, key, map_get(proved, key), lean_lines, map_get(lean_index, lean_key))
+          }
+        }
+      }
+    }
+    i = i + 1
+  }
+  vec_push(tex, "\\end{document}")
+  vec_push(tex, "")
+  [lt_join_lines(tex), lt_join_lines(md) + "\n"]
+}
+
+paper_link_audit(tex, path, commit) := {
+  host := "github.com/near-research-org/n/"
+  line := 1
+  i := 0
+  checked := 0
+  failures := 0
+  while i < str_len(tex) {
+    if str_byte_at(tex, i) == 10 { line = line + 1 }
+    b := str_byte_at(tex, i)
+    if (b == 103 ∨ b == 71) ∧ i + str_len(host) ≤ str_len(tex) ∧
+        paper_lower(str_slice(tex, i, i + str_len(host))) == host {
+      route := i + str_len(host)
+      if paper_at(tex, route, "blob/") ∨ paper_at(tex, route, "tree/") {
+        start := route + 5
+        end := start
+        while end < str_len(tex) ∧ ¬paper_space(str_byte_at(tex, end)) ∧
+            str_byte_at(tex, end) ≠ 47 ∧ str_byte_at(tex, end) ≠ 125 ∧ str_byte_at(tex, end) ≠ 41 ∧
+            str_byte_at(tex, end) ≠ 35 ∧ str_byte_at(tex, end) ≠ 63 ∧ str_byte_at(tex, end) ≠ 34 {
+          end = end + 1
+        }
+        sha := str_slice(tex, start, end)
+        location := path + ":" + int_to_str(line) + ": "
+        checked = checked + 1
+        if ¬paper_sha(sha) {
+          eprint("[PROOF LINK] " + location + str_slice(tex, route, end) + " must use a 40-hex commit SHA")
+          failures = failures + 1
+        } else if commit ≠ "" ∧ paper_lower(sha) ≠ paper_lower(commit) {
+          eprint("[PROOF LINK] " + location + "commit " + sha + " differs from --commit " + commit)
+          failures = failures + 1
+        }
+      }
+    }
+    i = i + 1
+  }
+  if failures > 0 { paper_fail(int_to_str(failures) + " invalid GitHub proof links in " + path) }
+  print("[PROOF LINK] " + int_to_str(checked) + " commit-pinned GitHub links")
+}
+
+paper_lean_audit(spec, kernel, work) := {
+  exported := export_lean_module(spec, vec_get(kernel, 0), vec_get(kernel, 1), true)
+  source := vec_get(exported, 0)
+  input := work + "/PaperProofs.lean"
+  log := work + "/lean.log"
+  if ¬write_file(input, source) { "cannot write temporary Lean input " + input } else {
+    status := rt_run_process_logged(["/usr/bin/env", "lean", "--root=" + work, input], log)
+    if status == 127 {
+      home := work + "/home"
+      if rt_run_process_logged(["/usr/bin/printenv", "HOME"], home) == 0 {
+        launcher := paper_trim(read_file(home)) + "/.elan/bin/lean"
+        status = rt_run_process_logged([launcher, "--root=" + work, input], log)
+      }
+      rt_unlink(home)
+    }
+    output := read_file(log)
+    rt_unlink(input)
+    rt_unlink(log)
+    if status == 127 {
+      "Lean 4 executable unavailable on PATH or at ~/.elan/bin/lean"
+    } else if status ≠ 0 ∨ is_nil(output) {
+      if ¬is_nil(output) { eprint(output) }
+      "Lean 4 failed for " + spec + " (status " + int_to_str(status) + ")"
+    } else {
+      paper_lean_reports(source, output, vec_get(exported, 1))
+    }
+  }
+}
+
+paper_lean_reports(source, output, theorem_count) := {
+  expected := map_new()
+  commands := paper_lines(source)
+  audits := 0
+  i := 0
+  while i < vec_len(commands) {
+    line := vec_get(commands, i)
+    if str_starts_with(line, "#print axioms ") {
+      name := paper_trim(str_slice(line, 14, str_len(line)))
+      map_set(expected, name, false)
+      audits = audits + 1
+    }
+    i = i + 1
+  }
+  reports := paper_lines(output)
+  suffix := "' does not depend on any axioms"
+  seen := 0
+  failure := ""
+  i = 0
+  while i < vec_len(reports) {
+    line := paper_trim(vec_get(reports, i))
+    if paper_find(line, "uses 'sorry'", 0) ≥ 0 ∨ paper_find(line, "depends on axioms", 0) ≥ 0 {
+      eprint("[LEAN AUDIT] " + line)
+      failure = "Lean 4 reported axioms or sorry"
+    } else if str_starts_with(line, "'") ∧ str_ends_with(line, suffix) {
+      name := str_slice(line, 1, str_len(line) − str_len(suffix))
+      if map_has(expected, name) ∧ ¬map_get(expected, name) {
+        map_set(expected, name, true)
+        seen = seen + 1
+      }
+    }
+    i = i + 1
+  }
+  if failure == "" ∧ (audits == 0 ∨ audits ≠ theorem_count ∨ seen ≠ audits) {
+    names := map_keys(expected)
+    i = 0
+    while i < vec_len(names) {
+      name := vec_get(names, i)
+      if ¬map_get(expected, name) { eprint("[LEAN AUDIT] Missing zero-axiom report for " + name) }
+      i = i + 1
+    }
+    failure = "Lean 4 reported " + int_to_str(seen) + " zero-axiom proofs for " + int_to_str(audits) +
+      " audit commands and " + int_to_str(theorem_count) + " exported theorems"
+  }
+  if failure == "" { print("[LEAN AUDIT] " + int_to_str(seen) + " zero-axiom proofs, 0 sorry") }
+  failure
+}
+
+paper_pdf_audit(path, work) := {
+  log := work + "/tectonic-output.txt"
+  base := paper_basename(path)
+  if str_ends_with(base, ".tex") { base = str_slice(base, 0, str_len(base) − 4) }
+  pdf := work + "/" + base + ".pdf"
+  tex_log := work + "/" + base + ".log"
+  status := rt_run_process_logged(["/usr/bin/env", "tectonic", "-X", "compile", "--untrusted", "--keep-logs", "--outdir", work, "--", path], log)
+  output := read_file(log)
+  detail := read_file(tex_log)
+  pdf_exists := ¬is_nil(read_file(pdf))
+  rt_unlink(log)
+  rt_unlink(tex_log)
+  rt_unlink(pdf)
+  if status ≠ 0 ∨ ¬pdf_exists ∨ is_nil(detail) {
+    if ¬is_nil(output) { eprint(output) }
+    "Tectonic PDF build failed for " + path + " (status " + int_to_str(status) + ")"
+  } else {
+    lines := paper_lines(detail + "\n" + output)
+    bad := 0
+    i := 0
+    while i < vec_len(lines) {
+      line := vec_get(lines, i)
+      lower := paper_lower(line)
+      if paper_find(lower, "undefined", 0) ≥ 0 ∧
+          (paper_find(lower, "reference", 0) ≥ 0 ∨ paper_find(lower, "citation", 0) ≥ 0) {
+        eprint("[PDF AUDIT] " + line)
+        bad = bad + 1
+      }
+      i = i + 1
+    }
+    if bad > 0 {
+      "undefined TeX references or citations in " + path
+    } else {
+      print("[PDF AUDIT] PDF built with 0 undefined references or citations")
+      ""
+    }
+  }
+}
+
+paper_command(args, exporting) := {
+  spec := ""
+  tex := ""
+  md := ""
+  commit := ""
+  title := ""
+  no_pdf := false
+  n := vec_len(args)
+  i := if exporting then 3 else 4
+  if n ≥ i {
+    spec = vec_get(args, i − 1)
+    if ¬exporting { tex = vec_get(args, 2) }
+  }
+  while i < n {
+    arg := vec_get(args, i)
+    if ¬exporting ∧ arg == "--no-pdf" {
+      no_pdf = true
+      i = i + 1
+    } else if arg == "--commit" ∨ (exporting ∧ (arg == "-o" ∨ arg == "--md" ∨ arg == "--title")) {
+      if i + 1 ≥ n ∨ str_starts_with(vec_get(args, i + 1), "--") {
+        paper_fail("missing value for " + arg)
+      }
+      value := vec_get(args, i + 1)
+      if arg == "--commit" {
+        if ¬paper_sha(value) { paper_fail("--commit must be a 40-hex SHA: " + value) }
+        commit = value
+      } else if arg == "-o" {
+        tex = value
+      } else if arg == "--md" {
+        md = value
+      } else {
+        title = value
+      }
+      i = i + 2
+    } else {
+      paper_fail("unknown paper option " + arg)
+    }
+  }
+  if spec == "" ∨ tex == "" {
+    if exporting {
+      paper_fail("Usage: nc export-paper <spec.n> -o <out.tex> [--md <out.md>] [--commit <sha>] [--title <title>]")
+    } else {
+      paper_fail("Usage: nc verify-paper <paper.tex> <spec.n> [--commit <sha>] [--no-pdf]")
+    }
+  }
+  paper := if exporting then "" else read_file(tex)
+  if is_nil(paper) { paper_fail("cannot read " + tex) }
+  if ¬exporting { paper_link_audit(paper, tex, commit) }
+  kernel := paper_kernel(spec)
+  checked := vec_get(kernel, 2)
+  print("[KERNEL] " + int_to_str(vec_get(checked, 1)) + " proved, " + int_to_str(vec_get(checked, 2)) +
+    " probes verified, 0 unexpected failures, 0 COND-BLK, 0 unproved conjectures")
+  if exporting {
+    if tex == spec ∨ md == spec ∨ tex == md { paper_fail("source, TeX and Markdown paths must differ") }
+    source := read_file(spec)
+    if is_nil(source) { paper_fail("cannot read " + spec) }
+    url := paper_source_url(spec, commit)
+    lean := export_lean_module(spec, vec_get(kernel, 0), vec_get(kernel, 1), false)
+    if title == "" { title = paper_basename(spec) }
+    rendered := paper_render(source, title, url, checked, vec_get(lean, 0))
+    if ¬write_file(tex, vec_get(rendered, 0)) { paper_fail("cannot write " + tex) }
+    if md ≠ "" ∧ ¬write_file(md, vec_get(rendered, 1)) { paper_fail("cannot write " + md) }
+    print("[PAPER EXPORT] " + spec + " -> " + tex + (if md == "" then "" else " and " + md))
+  } else {
+    check_tex_citations_mode(paper, tex, spec, checked, true)
+    work := arm64_work_dir("/tmp/paper")
+    failure := paper_lean_audit(spec, kernel, work)
+    if failure == "" ∧ ¬no_pdf { failure = paper_pdf_audit(tex, work) }
+    rt_remove_dir(work)
+    if failure ≠ "" { paper_fail(failure) }
+    if no_pdf { print("[PDF AUDIT] Skipped by --no-pdf") }
+    print("[PAPER VERIFIED] " + tex)
   }
   nil
 }
@@ -1990,10 +2652,14 @@ main() := {
     print("  nc lean <spec.n> [-o <out.lean>] [--print-axioms]")
     print("  nc export-tex-table <spec.n> [-o <out.tex>]")
     print("  nc check-tex <paper.tex> <spec.n>")
+    print("  nc export-paper <spec.n> -o <out.tex> [--md <out.md>] [--commit <sha>] [--title <title>]")
+    print("  nc verify-paper <paper.tex> <spec.n> [--commit <sha>] [--no-pdf]")
     exit_code(1)
   }
   cmd := vec_get(args, 1)
-  if cmd == "emit-arm64" ∨ cmd == "compile-arm64" {
+  if cmd == "export-paper" ∨ cmd == "verify-paper" {
+    paper_command(args, cmd == "export-paper")
+  } else if cmd == "emit-arm64" ∨ cmd == "compile-arm64" {
     arm64_compile(args, cmd == "compile-arm64")
   } else if cmd == "bootstrap-arm64" {
     arm64_bootstrap(args)

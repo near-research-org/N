@@ -967,7 +967,7 @@ static inline NVal rt_chmod_executable(NVal path) {
 }
 
 /* argv[0] is an explicit executable path. Inherit the current environment. */
-static inline NVal rt_run_process(NVal args) {
+static inline NVal rt_run_process_impl(NVal args, const char *log) {
     extern char **environ;
     NVec *vec = (NVec *)args.u.p;
     size_t len = vec->len;
@@ -976,8 +976,14 @@ static inline NVal rt_run_process(NVal args) {
     for (size_t i = 0; i < len; i++) {
         argv[i] = ((NStr *)vec->items[i].u.p)->data;
     }
+    argv[len] = NULL;
     pid_t pid = fork();
     if (pid == 0) {
+        if (log) {
+            int fd = open(log, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+            if (fd < 0 || dup2(fd, STDOUT_FILENO) < 0 || dup2(fd, STDERR_FILENO) < 0) _exit(126);
+            if (fd > STDERR_FILENO) close(fd);
+        }
         execve(argv[0], argv, environ);
         _exit(127);
     }
@@ -989,6 +995,12 @@ static inline NVal rt_run_process(NVal args) {
     if (waited < 0) return n_int(-1);
     if (WIFEXITED(status)) return n_int(WEXITSTATUS(status));
     return n_int(128 + WTERMSIG(status));
+}
+
+static inline NVal rt_run_process(NVal args) { return rt_run_process_impl(args, NULL); }
+
+static inline NVal rt_run_process_logged(NVal args, NVal log) {
+    return rt_run_process_impl(args, ((NStr *)log.u.p)->data);
 }
 
 /* --- Native Universal IO Runtime (`[Ram, Disk, Sys, In, Out, Clock]`) --- */

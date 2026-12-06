@@ -69,6 +69,7 @@ BUILTINS = {
     "rt_rename": "rt_rename",
     "rt_chmod_executable": "rt_chmod_executable",
     "rt_run_process": "rt_run_process",
+    "rt_run_process_logged": "rt_run_process_logged",
     "u64_add": "u64_add",
     "u64_sub": "u64_sub",
     "u64_div": "u64_div",
@@ -142,7 +143,7 @@ PRIMITIVE_EFFECTS = {
     ).split(), 11),
     **dict.fromkeys((
         "bi_div bi_gcd bi_mod bi_to_str eprint fl_cos fl_sin float_to_str print "
-        "rt_persist rt_run_process str_to_float uio_load64 uio_load8 uio_store64 "
+        "rt_persist rt_run_process rt_run_process_logged str_to_float uio_load64 uio_load8 uio_store64 "
         "uio_store8 uio_sys_out uio_sys_out_str vec_get vec_set write_stdout_raw "
     ).split(), 19),
     **dict.fromkeys((

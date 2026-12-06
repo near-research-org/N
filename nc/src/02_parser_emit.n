@@ -538,6 +538,7 @@ primitive_effects() := {
   map_set(table, "rt_remove_dir", "Sys, Disk")
   map_set(table, "rt_rename", "Sys, Disk")
   map_set(table, "rt_run_process", "Ram, Sys, Out")
+  map_set(table, "rt_run_process_logged", "Ram, Sys, Disk, Out")
   map_set(table, "rt_unlink", "Sys, Disk")
   map_set(table, "str_byte_at", "Ram")
   map_set(table, "str_from_byte", "Ram, Sys")
@@ -2196,7 +2197,7 @@ builtin_c_name(name) @ U₀ := {
     name
   } else if name == "read_file" ∨ name == "write_file" ∨ name == "is_nil" ∨ name == "exit_code" ∨ name == "cli_args" {
     name
-  } else if name == "rt_is_darwin_arm64" ∨ name == "rt_run_process" ∨ name == "rt_process_id" {
+  } else if name == "rt_is_darwin_arm64" ∨ name == "rt_run_process" ∨ name == "rt_run_process_logged" ∨ name == "rt_process_id" {
     name
   } else if name == "rt_mkdir" ∨ name == "rt_remove_dir" ∨ name == "rt_unlink" ∨ name == "rt_rename" ∨ name == "rt_chmod_executable" {
     name
