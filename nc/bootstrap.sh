@@ -2,22 +2,38 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p nc/build nc/bin
+platform=$(uname -sm)
 if [[ ${1:-} == --arm64 ]]; then
   shift
-  [[ $(uname -sm) == 'Darwin arm64' ]] || { echo 'Native bootstrap requires Apple Silicon macOS' >&2; exit 2; }
+  [[ $platform == 'Darwin arm64' ]] || { echo 'Native bootstrap requires Apple Silicon macOS' >&2; exit 2; }
+fi
+if [[ $platform == 'Darwin arm64' ]]; then
+  if [[ ${1:-} == --c ]]; then
+    echo '--c is for non-Darwin cross-bootstrap' >&2
+    exit 2
+  fi
   if [[ $# -gt 0 && $1 != -o ]]; then
     seed=$1
     shift
   else
-    seed=nc/build/nc-arm64-seed
-    pending=$(mktemp nc/build/.nc-arm64-seed.XXXXXXXX)
-    trap 'rm -f "$pending"' EXIT
-    gzip -dc nc/seed/nc-arm64.gz > "$pending"
-    chmod 755 "$pending"
-    mv -f "$pending" "$seed"
-    trap - EXIT
+    seed=$(mktemp nc/build/.nc-arm64-seed.XXXXXXXX)
+    trap 'unlink "$seed"' EXIT
+    gzip -dc nc/seed/nc-arm64.gz > "$seed"
+    chmod 755 "$seed"
   fi
-  exec "$seed" bootstrap-arm64 "$@"
+  "$seed" bootstrap-arm64 "$@"
+  if [[ $# == 0 || ( ${1:-} == -o && ${2:-} == nc/bin/nc-arm64 ) ]]; then
+    ln -sfn nc-arm64 nc/bin/nc
+  fi
+  exit 0
+fi
+
+if [[ ${1:-} == --c && $platform != Darwin\ * ]]; then
+  shift
+fi
+if [[ $# != 0 ]]; then
+  echo 'Usage: bootstrap.sh [--arm64 [seed] [-o output] | --c (non-Darwin)]' >&2
+  exit 2
 fi
 RT_ABS="$(pwd -P)/nc/runtime/n_rt.h"
 

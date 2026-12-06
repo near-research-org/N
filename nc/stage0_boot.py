@@ -12,6 +12,7 @@ import sys
 import os
 
 BUILTINS = {
+    "__raw": "n_raw",
     "rt_begin_temp_allocations": "rt_begin_temp_allocations",
     "rt_end_temp_allocations": "rt_end_temp_allocations",
     "rt_persist": "rt_persist",

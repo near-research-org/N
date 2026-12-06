@@ -2186,7 +2186,9 @@ parse_mprimary(st) := {
 # ============================================================================
 
 builtin_c_name(name) @ U₀ := {
-  if name == "rt_begin_temp_allocations" ∨ name == "rt_end_temp_allocations" ∨ name == "rt_persist" {
+  if name == "__raw" {
+    "n_raw"
+  } else if name == "rt_begin_temp_allocations" ∨ name == "rt_end_temp_allocations" ∨ name == "rt_persist" {
     name
   } else if name == "print" {
     "n_print"

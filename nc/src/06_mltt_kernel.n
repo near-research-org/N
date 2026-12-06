@@ -39,165 +39,204 @@ mltt_fresh(cnt, base) := {
   base + "$" + int_to_str(id)
 }
 
-t_has_free(t, v) @ U₀ := match t {
+t_has_free(t, v) := t_has_free_walk(t, v, nil)
+
+t_has_free_walk(t, v, memo) :=
+  if is_nil(memo) then t_has_free_node(t, v, memo)
+  else t_has_free_known(t, v, memo, "f" + t_identity_key(t) + ":" + v)
+
+t_has_free_known(t, v, memo, key) := {
+  previous := map_get(memo, key)
+  if ¬is_nil(previous) then previous
+  else map_set(memo, key, t_has_free_node(t, v, memo))
+}
+
+t_has_free_node(t, v, memo) := match t {
   TVar(name) ↦ name == v
   TInst(_, _) ↦ false
   TUniv(_) ↦ false
-  TPi(x, dom, cod) ↦ if t_has_free(dom, v) then true else if x == v then false else t_has_free(cod, v)
-  TLam(x, dom, body) ↦ if t_has_free(dom, v) then true else if x == v then false else t_has_free(body, v)
-  TApp(f, a) ↦ t_has_free(f, v) ∨ t_has_free(a, v)
-  TSig(x, dom, cod) ↦ if t_has_free(dom, v) then true else if x == v then false else t_has_free(cod, v)
-  TDpair(a, b, s) ↦ t_has_free(a, v) ∨ t_has_free(b, v) ∨ t_has_free(s, v)
-  TFst(p) ↦ t_has_free(p, v)
-  TSnd(p) ↦ t_has_free(p, v)
-  TSum(a, b) ↦ t_has_free(a, v) ∨ t_has_free(b, v)
-  TInl(a, s) ↦ t_has_free(a, v) ∨ t_has_free(s, v)
-  TInr(b, s) ↦ t_has_free(b, v) ∨ t_has_free(s, v)
-  TSumInd(m, s, lf, rf) ↦ t_has_free(m, v) ∨ t_has_free(s, v) ∨ t_has_free(lf, v) ∨ t_has_free(rf, v)
-  TEq(ty, l, r) ↦ t_has_free(ty, v) ∨ t_has_free(l, v) ∨ t_has_free(r, v)
-  TRefl(ty, x) ↦ t_has_free(ty, v) ∨ t_has_free(x, v)
-  TEqInd(ty, x, m, b, y, pf) ↦ t_has_free(ty, v) ∨ t_has_free(x, v) ∨ t_has_free(m, v) ∨ t_has_free(b, v) ∨ t_has_free(y, v) ∨ t_has_free(pf, v)
+  TPi(x, dom, cod) ↦ if t_has_free_walk(dom, v, memo) then true else if x == v then false else t_has_free_walk(cod, v, memo)
+  TLam(x, dom, body) ↦ if t_has_free_walk(dom, v, memo) then true else if x == v then false else t_has_free_walk(body, v, memo)
+  TApp(f, a) ↦ t_has_free_walk(f, v, memo) ∨ t_has_free_walk(a, v, memo)
+  TSig(x, dom, cod) ↦ if t_has_free_walk(dom, v, memo) then true else if x == v then false else t_has_free_walk(cod, v, memo)
+  TDpair(a, b, s) ↦ t_has_free_walk(a, v, memo) ∨ t_has_free_walk(b, v, memo) ∨ t_has_free_walk(s, v, memo)
+  TFst(p) ↦ t_has_free_walk(p, v, memo)
+  TSnd(p) ↦ t_has_free_walk(p, v, memo)
+  TSum(a, b) ↦ t_has_free_walk(a, v, memo) ∨ t_has_free_walk(b, v, memo)
+  TInl(a, s) ↦ t_has_free_walk(a, v, memo) ∨ t_has_free_walk(s, v, memo)
+  TInr(b, s) ↦ t_has_free_walk(b, v, memo) ∨ t_has_free_walk(s, v, memo)
+  TSumInd(m, s, lf, rf) ↦ t_has_free_walk(m, v, memo) ∨ t_has_free_walk(s, v, memo) ∨ t_has_free_walk(lf, v, memo) ∨ t_has_free_walk(rf, v, memo)
+  TEq(ty, l, r) ↦ t_has_free_walk(ty, v, memo) ∨ t_has_free_walk(l, v, memo) ∨ t_has_free_walk(r, v, memo)
+  TRefl(ty, x) ↦ t_has_free_walk(ty, v, memo) ∨ t_has_free_walk(x, v, memo)
+  TEqInd(ty, x, m, b, y, pf) ↦ t_has_free_walk(ty, v, memo) ∨ t_has_free_walk(x, v, memo) ∨ t_has_free_walk(m, v, memo) ∨ t_has_free_walk(b, v, memo) ∨ t_has_free_walk(y, v, memo) ∨ t_has_free_walk(pf, v, memo)
   TEmpty ↦ false
-  TEmptyElim(ty, e) ↦ t_has_free(ty, v) ∨ t_has_free(e, v)
+  TEmptyElim(ty, e) ↦ t_has_free_walk(ty, v, memo) ∨ t_has_free_walk(e, v, memo)
   TUnit ↦ false
   TTt ↦ false
-  TUnitInd(m, s, bc) ↦ t_has_free(m, v) ∨ t_has_free(s, v) ∨ t_has_free(bc, v)
+  TUnitInd(m, s, bc) ↦ t_has_free_walk(m, v, memo) ∨ t_has_free_walk(s, v, memo) ∨ t_has_free_walk(bc, v, memo)
   TBool ↦ false
   TBTrue ↦ false
   TBFalse ↦ false
-  TBoolInd(m, s, tc, fc) ↦ t_has_free(m, v) ∨ t_has_free(s, v) ∨ t_has_free(tc, v) ∨ t_has_free(fc, v)
+  TBoolInd(m, s, tc, fc) ↦ t_has_free_walk(m, v, memo) ∨ t_has_free_walk(s, v, memo) ∨ t_has_free_walk(tc, v, memo) ∨ t_has_free_walk(fc, v, memo)
   TNat ↦ false
   TZero ↦ false
-  TSucc(n) ↦ t_has_free(n, v)
-  TNatInd(m, s, zc, sc) ↦ t_has_free(m, v) ∨ t_has_free(s, v) ∨ t_has_free(zc, v) ∨ t_has_free(sc, v)
+  TSucc(n) ↦ t_has_free_walk(n, v, memo)
+  TNatInd(m, s, zc, sc) ↦ t_has_free_walk(m, v, memo) ∨ t_has_free_walk(s, v, memo) ∨ t_has_free_walk(zc, v, memo) ∨ t_has_free_walk(sc, v, memo)
   TCadProp(_) ↦ false
   TCadWit(_) ↦ false
-  TLamC(x, body) ↦ if x == v then false else t_has_free(body, v)
-  TDpairC(a, b) ↦ t_has_free(a, v) ∨ t_has_free(b, v)
-  TInlC(a) ↦ t_has_free(a, v)
-  TInrC(b) ↦ t_has_free(b, v)
+  TLamC(x, body) ↦ if x == v then false else t_has_free_walk(body, v, memo)
+  TDpairC(a, b) ↦ t_has_free_walk(a, v, memo) ∨ t_has_free_walk(b, v, memo)
+  TInlC(a) ↦ t_has_free_walk(a, v, memo)
+  TInrC(b) ↦ t_has_free_walk(b, v, memo)
   TReflC ↦ false
-  TReflC1(x) ↦ t_has_free(x, v)
-  TEmptyElimC(e) ↦ t_has_free(e, v)
-  TLet(x, val_t, body) ↦ if t_has_free(val_t, v) then true else if x == v then false else t_has_free(body, v)
-  TLetAnn(x, ty_t, val_t, body) ↦ if t_has_free(ty_t, v) ∨ t_has_free(val_t, v) then true else if x == v then false else t_has_free(body, v)
+  TReflC1(x) ↦ t_has_free_walk(x, v, memo)
+  TEmptyElimC(e) ↦ t_has_free_walk(e, v, memo)
+  TLet(x, val_t, body) ↦ if t_has_free_walk(val_t, v, memo) then true else if x == v then false else t_has_free_walk(body, v, memo)
+  TLetAnn(x, ty_t, val_t, body) ↦ if t_has_free_walk(ty_t, v, memo) ∨ t_has_free_walk(val_t, v, memo) then true else if x == v then false else t_has_free_walk(body, v, memo)
   _ ↦ false
 }
 
-t_subst(t, v, val, cnt) := {
+t_subst(t, v, val, cnt) := t_subst_walk(t, v, val, cnt, nil)
+
+# A substitution visits each node of its input DAG once. Capture checks share
+# the same table, keyed separately by term and the name being tested.
+t_subst_shared(t, v, val, cnt) := t_subst_walk(t, v, val, cnt, map_new())
+
+t_subst_renaming_memo(memo) := if is_nil(memo) then nil else map_new()
+
+t_subst_walk(t, v, val, cnt, memo) :=
+  if is_nil(memo) then t_subst_node(t, v, val, cnt, memo)
+  else t_subst_known(t, v, val, cnt, memo, t_identity_key(t))
+
+t_subst_known(t, v, val, cnt, memo, key) := {
+  previous := map_get(memo, key)
+  if ¬is_nil(previous) then previous
+  else map_set(memo, key, t_subst_node(t, v, val, cnt, memo))
+}
+
+t_subst_node(t, v, val, cnt, memo) := {
   match t {
     TVar(name) ↦ if name == v then val else t
     TInst(_, _) ↦ t
     TUniv(_) ↦ t
     TPi(x, dom, cod) ↦ {
-      d2 := t_subst(dom, v, val, cnt)
+      d2 := t_subst_walk(dom, v, val, cnt, memo)
       if x == v {
         TPi(x, d2, cod)
-      } else if x ≠ "_" ∧ t_has_free(val, x) {
+      } else if x ≠ "_" ∧ t_has_free_walk(val, x, memo) {
         nx := mltt_fresh(cnt, x)
-        c_ren := t_subst(cod, x, TVar(nx), cnt)
-        TPi(nx, d2, t_subst(c_ren, v, val, cnt))
+        c_ren := t_subst_walk(cod, x, TVar(nx), cnt, t_subst_renaming_memo(memo))
+        TPi(nx, d2, t_subst_walk(c_ren, v, val, cnt, memo))
       } else {
-        TPi(x, d2, t_subst(cod, v, val, cnt))
+        TPi(x, d2, t_subst_walk(cod, v, val, cnt, memo))
       }
     }
     TLam(x, dom, body) ↦ {
-      d2 := t_subst(dom, v, val, cnt)
+      d2 := t_subst_walk(dom, v, val, cnt, memo)
       if x == v {
         TLam(x, d2, body)
-      } else if x ≠ "_" ∧ t_has_free(val, x) {
+      } else if x ≠ "_" ∧ t_has_free_walk(val, x, memo) {
         nx := mltt_fresh(cnt, x)
-        b_ren := t_subst(body, x, TVar(nx), cnt)
-        TLam(nx, d2, t_subst(b_ren, v, val, cnt))
+        b_ren := t_subst_walk(body, x, TVar(nx), cnt, t_subst_renaming_memo(memo))
+        TLam(nx, d2, t_subst_walk(b_ren, v, val, cnt, memo))
       } else {
-        TLam(x, d2, t_subst(body, v, val, cnt))
+        TLam(x, d2, t_subst_walk(body, v, val, cnt, memo))
       }
     }
-    TApp(f, a) ↦ TApp(t_subst(f, v, val, cnt), t_subst(a, v, val, cnt))
+    TApp(f, a) ↦ TApp(t_subst_walk(f, v, val, cnt, memo), t_subst_walk(a, v, val, cnt, memo))
     TSig(x, dom, cod) ↦ {
-      d2 := t_subst(dom, v, val, cnt)
+      d2 := t_subst_walk(dom, v, val, cnt, memo)
       if x == v {
         TSig(x, d2, cod)
-      } else if x ≠ "_" ∧ t_has_free(val, x) {
+      } else if x ≠ "_" ∧ t_has_free_walk(val, x, memo) {
         nx := mltt_fresh(cnt, x)
-        c_ren := t_subst(cod, x, TVar(nx), cnt)
-        TSig(nx, d2, t_subst(c_ren, v, val, cnt))
+        c_ren := t_subst_walk(cod, x, TVar(nx), cnt, t_subst_renaming_memo(memo))
+        TSig(nx, d2, t_subst_walk(c_ren, v, val, cnt, memo))
       } else {
-        TSig(x, d2, t_subst(cod, v, val, cnt))
+        TSig(x, d2, t_subst_walk(cod, v, val, cnt, memo))
       }
     }
-    TDpair(a, b, s) ↦ TDpair(t_subst(a, v, val, cnt), t_subst(b, v, val, cnt), t_subst(s, v, val, cnt))
-    TFst(p) ↦ TFst(t_subst(p, v, val, cnt))
-    TSnd(p) ↦ TSnd(t_subst(p, v, val, cnt))
-    TSum(a, b) ↦ TSum(t_subst(a, v, val, cnt), t_subst(b, v, val, cnt))
-    TInl(a, s) ↦ TInl(t_subst(a, v, val, cnt), t_subst(s, v, val, cnt))
-    TInr(b, s) ↦ TInr(t_subst(b, v, val, cnt), t_subst(s, v, val, cnt))
-    TSumInd(m, s, lf, rf) ↦ TSumInd(t_subst(m, v, val, cnt), t_subst(s, v, val, cnt), t_subst(lf, v, val, cnt), t_subst(rf, v, val, cnt))
-    TEq(ty, l, r) ↦ TEq(t_subst(ty, v, val, cnt), t_subst(l, v, val, cnt), t_subst(r, v, val, cnt))
-    TRefl(ty, x) ↦ TRefl(t_subst(ty, v, val, cnt), t_subst(x, v, val, cnt))
-    TEqInd(ty, x, m, b, y, pf) ↦ TEqInd(t_subst(ty, v, val, cnt), t_subst(x, v, val, cnt), t_subst(m, v, val, cnt), t_subst(b, v, val, cnt), t_subst(y, v, val, cnt), t_subst(pf, v, val, cnt))
+    TDpair(a, b, s) ↦ TDpair(t_subst_walk(a, v, val, cnt, memo), t_subst_walk(b, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo))
+    TFst(p) ↦ TFst(t_subst_walk(p, v, val, cnt, memo))
+    TSnd(p) ↦ TSnd(t_subst_walk(p, v, val, cnt, memo))
+    TSum(a, b) ↦ TSum(t_subst_walk(a, v, val, cnt, memo), t_subst_walk(b, v, val, cnt, memo))
+    TInl(a, s) ↦ TInl(t_subst_walk(a, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo))
+    TInr(b, s) ↦ TInr(t_subst_walk(b, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo))
+    TSumInd(m, s, lf, rf) ↦ TSumInd(t_subst_walk(m, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo), t_subst_walk(lf, v, val, cnt, memo), t_subst_walk(rf, v, val, cnt, memo))
+    TEq(ty, l, r) ↦ TEq(t_subst_walk(ty, v, val, cnt, memo), t_subst_walk(l, v, val, cnt, memo), t_subst_walk(r, v, val, cnt, memo))
+    TRefl(ty, x) ↦ TRefl(t_subst_walk(ty, v, val, cnt, memo), t_subst_walk(x, v, val, cnt, memo))
+    TEqInd(ty, x, m, b, y, pf) ↦ TEqInd(t_subst_walk(ty, v, val, cnt, memo), t_subst_walk(x, v, val, cnt, memo), t_subst_walk(m, v, val, cnt, memo), t_subst_walk(b, v, val, cnt, memo), t_subst_walk(y, v, val, cnt, memo), t_subst_walk(pf, v, val, cnt, memo))
     TEmpty ↦ t
-    TEmptyElim(ty, e) ↦ TEmptyElim(t_subst(ty, v, val, cnt), t_subst(e, v, val, cnt))
+    TEmptyElim(ty, e) ↦ TEmptyElim(t_subst_walk(ty, v, val, cnt, memo), t_subst_walk(e, v, val, cnt, memo))
     TUnit ↦ t
     TTt ↦ t
-    TUnitInd(m, s, bc) ↦ TUnitInd(t_subst(m, v, val, cnt), t_subst(s, v, val, cnt), t_subst(bc, v, val, cnt))
+    TUnitInd(m, s, bc) ↦ TUnitInd(t_subst_walk(m, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo), t_subst_walk(bc, v, val, cnt, memo))
     TBool ↦ t
     TBTrue ↦ t
     TBFalse ↦ t
-    TBoolInd(m, s, tc, fc) ↦ TBoolInd(t_subst(m, v, val, cnt), t_subst(s, v, val, cnt), t_subst(tc, v, val, cnt), t_subst(fc, v, val, cnt))
+    TBoolInd(m, s, tc, fc) ↦ TBoolInd(t_subst_walk(m, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo), t_subst_walk(tc, v, val, cnt, memo), t_subst_walk(fc, v, val, cnt, memo))
     TNat ↦ t
     TZero ↦ t
-    TSucc(n) ↦ TSucc(t_subst(n, v, val, cnt))
-    TNatInd(m, s, zc, sc) ↦ TNatInd(t_subst(m, v, val, cnt), t_subst(s, v, val, cnt), t_subst(zc, v, val, cnt), t_subst(sc, v, val, cnt))
+    TSucc(n) ↦ TSucc(t_subst_walk(n, v, val, cnt, memo))
+    TNatInd(m, s, zc, sc) ↦ TNatInd(t_subst_walk(m, v, val, cnt, memo), t_subst_walk(s, v, val, cnt, memo), t_subst_walk(zc, v, val, cnt, memo), t_subst_walk(sc, v, val, cnt, memo))
     TCadProp(_) ↦ t
     TCadWit(_) ↦ t
     TLamC(x, body) ↦ {
       if x == v {
         t
-      } else if x ≠ "_" ∧ t_has_free(val, x) {
+      } else if x ≠ "_" ∧ t_has_free_walk(val, x, memo) {
         nx := mltt_fresh(cnt, x)
-        b_ren := t_subst(body, x, TVar(nx), cnt)
-        TLamC(nx, t_subst(b_ren, v, val, cnt))
+        b_ren := t_subst_walk(body, x, TVar(nx), cnt, t_subst_renaming_memo(memo))
+        TLamC(nx, t_subst_walk(b_ren, v, val, cnt, memo))
       } else {
-        TLamC(x, t_subst(body, v, val, cnt))
+        TLamC(x, t_subst_walk(body, v, val, cnt, memo))
       }
     }
-    TDpairC(a, b) ↦ TDpairC(t_subst(a, v, val, cnt), t_subst(b, v, val, cnt))
-    TInlC(a) ↦ TInlC(t_subst(a, v, val, cnt))
-    TInrC(b) ↦ TInrC(t_subst(b, v, val, cnt))
+    TDpairC(a, b) ↦ TDpairC(t_subst_walk(a, v, val, cnt, memo), t_subst_walk(b, v, val, cnt, memo))
+    TInlC(a) ↦ TInlC(t_subst_walk(a, v, val, cnt, memo))
+    TInrC(b) ↦ TInrC(t_subst_walk(b, v, val, cnt, memo))
     TReflC ↦ t
-    TReflC1(x) ↦ TReflC1(t_subst(x, v, val, cnt))
-    TEmptyElimC(e) ↦ TEmptyElimC(t_subst(e, v, val, cnt))
+    TReflC1(x) ↦ TReflC1(t_subst_walk(x, v, val, cnt, memo))
+    TEmptyElimC(e) ↦ TEmptyElimC(t_subst_walk(e, v, val, cnt, memo))
     TLet(x, val_t, body) ↦ {
-      v2 := t_subst(val_t, v, val, cnt)
+      v2 := t_subst_walk(val_t, v, val, cnt, memo)
       if x == v {
         TLet(x, v2, body)
-      } else if x ≠ "_" ∧ t_has_free(val, x) {
+      } else if x ≠ "_" ∧ t_has_free_walk(val, x, memo) {
         nx := mltt_fresh(cnt, x)
-        b_ren := t_subst(body, x, TVar(nx), cnt)
-        TLet(nx, v2, t_subst(b_ren, v, val, cnt))
+        b_ren := t_subst_walk(body, x, TVar(nx), cnt, t_subst_renaming_memo(memo))
+        TLet(nx, v2, t_subst_walk(b_ren, v, val, cnt, memo))
       } else {
-        TLet(x, v2, t_subst(body, v, val, cnt))
+        TLet(x, v2, t_subst_walk(body, v, val, cnt, memo))
       }
     }
     TLetAnn(x, ty_t, val_t, body) ↦ {
-      ty2 := t_subst(ty_t, v, val, cnt)
-      v2 := t_subst(val_t, v, val, cnt)
+      ty2 := t_subst_walk(ty_t, v, val, cnt, memo)
+      v2 := t_subst_walk(val_t, v, val, cnt, memo)
       if x == v {
         TLetAnn(x, ty2, v2, body)
-      } else if x ≠ "_" ∧ t_has_free(val, x) {
+      } else if x ≠ "_" ∧ t_has_free_walk(val, x, memo) {
         nx := mltt_fresh(cnt, x)
-        b_ren := t_subst(body, x, TVar(nx), cnt)
-        TLetAnn(nx, ty2, v2, t_subst(b_ren, v, val, cnt))
+        b_ren := t_subst_walk(body, x, TVar(nx), cnt, t_subst_renaming_memo(memo))
+        TLetAnn(nx, ty2, v2, t_subst_walk(b_ren, v, val, cnt, memo))
       } else {
-        TLetAnn(x, ty2, v2, t_subst(body, v, val, cnt))
+        TLetAnn(x, ty2, v2, t_subst_walk(body, v, val, cnt, memo))
       }
     }
     _ ↦ t
   }
 }
 
-t_subst_ulvl(t, umap) := {
+t_subst_ulvl(t, umap) := t_subst_ulvl_cached(t, umap, map_new())
+
+t_subst_ulvl_cached(t, umap, memo) := {
+  key := t_identity_key(t)
+  previous := map_get(memo, key)
+  if ¬is_nil(previous) then previous
+  else map_set(memo, key, t_subst_ulvl_node(t, umap, memo))
+}
+
+t_subst_ulvl_node(t, umap, memo) := {
   match t {
     TVar(_) ↦ t
     TInst(name, uargs) ↦ {
@@ -210,44 +249,44 @@ t_subst_ulvl(t, umap) := {
       TInst(name, nargs)
     }
     TUniv(l) ↦ TUniv(ulvl_subst(l, umap))
-    TPi(x, d, c) ↦ TPi(x, t_subst_ulvl(d, umap), t_subst_ulvl(c, umap))
-    TLam(x, d, b) ↦ TLam(x, t_subst_ulvl(d, umap), t_subst_ulvl(b, umap))
-    TApp(f, a) ↦ TApp(t_subst_ulvl(f, umap), t_subst_ulvl(a, umap))
-    TSig(x, d, c) ↦ TSig(x, t_subst_ulvl(d, umap), t_subst_ulvl(c, umap))
-    TDpair(a, b, s) ↦ TDpair(t_subst_ulvl(a, umap), t_subst_ulvl(b, umap), t_subst_ulvl(s, umap))
-    TFst(p) ↦ TFst(t_subst_ulvl(p, umap))
-    TSnd(p) ↦ TSnd(t_subst_ulvl(p, umap))
-    TSum(a, b) ↦ TSum(t_subst_ulvl(a, umap), t_subst_ulvl(b, umap))
-    TInl(a, s) ↦ TInl(t_subst_ulvl(a, umap), t_subst_ulvl(s, umap))
-    TInr(b, s) ↦ TInr(t_subst_ulvl(b, umap), t_subst_ulvl(s, umap))
-    TSumInd(m, s, lf, rf) ↦ TSumInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(lf, umap), t_subst_ulvl(rf, umap))
-    TEq(ty, l, r) ↦ TEq(t_subst_ulvl(ty, umap), t_subst_ulvl(l, umap), t_subst_ulvl(r, umap))
-    TRefl(ty, x) ↦ TRefl(t_subst_ulvl(ty, umap), t_subst_ulvl(x, umap))
-    TEqInd(ty, x, m, b, y, pf) ↦ TEqInd(t_subst_ulvl(ty, umap), t_subst_ulvl(x, umap), t_subst_ulvl(m, umap), t_subst_ulvl(b, umap), t_subst_ulvl(y, umap), t_subst_ulvl(pf, umap))
+    TPi(x, d, c) ↦ TPi(x, t_subst_ulvl_cached(d, umap, memo), t_subst_ulvl_cached(c, umap, memo))
+    TLam(x, d, b) ↦ TLam(x, t_subst_ulvl_cached(d, umap, memo), t_subst_ulvl_cached(b, umap, memo))
+    TApp(f, a) ↦ TApp(t_subst_ulvl_cached(f, umap, memo), t_subst_ulvl_cached(a, umap, memo))
+    TSig(x, d, c) ↦ TSig(x, t_subst_ulvl_cached(d, umap, memo), t_subst_ulvl_cached(c, umap, memo))
+    TDpair(a, b, s) ↦ TDpair(t_subst_ulvl_cached(a, umap, memo), t_subst_ulvl_cached(b, umap, memo), t_subst_ulvl_cached(s, umap, memo))
+    TFst(p) ↦ TFst(t_subst_ulvl_cached(p, umap, memo))
+    TSnd(p) ↦ TSnd(t_subst_ulvl_cached(p, umap, memo))
+    TSum(a, b) ↦ TSum(t_subst_ulvl_cached(a, umap, memo), t_subst_ulvl_cached(b, umap, memo))
+    TInl(a, s) ↦ TInl(t_subst_ulvl_cached(a, umap, memo), t_subst_ulvl_cached(s, umap, memo))
+    TInr(b, s) ↦ TInr(t_subst_ulvl_cached(b, umap, memo), t_subst_ulvl_cached(s, umap, memo))
+    TSumInd(m, s, lf, rf) ↦ TSumInd(t_subst_ulvl_cached(m, umap, memo), t_subst_ulvl_cached(s, umap, memo), t_subst_ulvl_cached(lf, umap, memo), t_subst_ulvl_cached(rf, umap, memo))
+    TEq(ty, l, r) ↦ TEq(t_subst_ulvl_cached(ty, umap, memo), t_subst_ulvl_cached(l, umap, memo), t_subst_ulvl_cached(r, umap, memo))
+    TRefl(ty, x) ↦ TRefl(t_subst_ulvl_cached(ty, umap, memo), t_subst_ulvl_cached(x, umap, memo))
+    TEqInd(ty, x, m, b, y, pf) ↦ TEqInd(t_subst_ulvl_cached(ty, umap, memo), t_subst_ulvl_cached(x, umap, memo), t_subst_ulvl_cached(m, umap, memo), t_subst_ulvl_cached(b, umap, memo), t_subst_ulvl_cached(y, umap, memo), t_subst_ulvl_cached(pf, umap, memo))
     TEmpty ↦ t
-    TEmptyElim(ty, e) ↦ TEmptyElim(t_subst_ulvl(ty, umap), t_subst_ulvl(e, umap))
+    TEmptyElim(ty, e) ↦ TEmptyElim(t_subst_ulvl_cached(ty, umap, memo), t_subst_ulvl_cached(e, umap, memo))
     TUnit ↦ t
     TTt ↦ t
-    TUnitInd(m, s, bc) ↦ TUnitInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(bc, umap))
+    TUnitInd(m, s, bc) ↦ TUnitInd(t_subst_ulvl_cached(m, umap, memo), t_subst_ulvl_cached(s, umap, memo), t_subst_ulvl_cached(bc, umap, memo))
     TBool ↦ t
     TBTrue ↦ t
     TBFalse ↦ t
-    TBoolInd(m, s, tc, fc) ↦ TBoolInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(tc, umap), t_subst_ulvl(fc, umap))
+    TBoolInd(m, s, tc, fc) ↦ TBoolInd(t_subst_ulvl_cached(m, umap, memo), t_subst_ulvl_cached(s, umap, memo), t_subst_ulvl_cached(tc, umap, memo), t_subst_ulvl_cached(fc, umap, memo))
     TNat ↦ t
     TZero ↦ t
-    TSucc(n) ↦ TSucc(t_subst_ulvl(n, umap))
-    TNatInd(m, s, zc, sc) ↦ TNatInd(t_subst_ulvl(m, umap), t_subst_ulvl(s, umap), t_subst_ulvl(zc, umap), t_subst_ulvl(sc, umap))
+    TSucc(n) ↦ TSucc(t_subst_ulvl_cached(n, umap, memo))
+    TNatInd(m, s, zc, sc) ↦ TNatInd(t_subst_ulvl_cached(m, umap, memo), t_subst_ulvl_cached(s, umap, memo), t_subst_ulvl_cached(zc, umap, memo), t_subst_ulvl_cached(sc, umap, memo))
     TCadProp(_) ↦ t
     TCadWit(_) ↦ t
-    TLamC(x, b) ↦ TLamC(x, t_subst_ulvl(b, umap))
-    TDpairC(a, b) ↦ TDpairC(t_subst_ulvl(a, umap), t_subst_ulvl(b, umap))
-    TInlC(a) ↦ TInlC(t_subst_ulvl(a, umap))
-    TInrC(b) ↦ TInrC(t_subst_ulvl(b, umap))
+    TLamC(x, b) ↦ TLamC(x, t_subst_ulvl_cached(b, umap, memo))
+    TDpairC(a, b) ↦ TDpairC(t_subst_ulvl_cached(a, umap, memo), t_subst_ulvl_cached(b, umap, memo))
+    TInlC(a) ↦ TInlC(t_subst_ulvl_cached(a, umap, memo))
+    TInrC(b) ↦ TInrC(t_subst_ulvl_cached(b, umap, memo))
     TReflC ↦ t
-    TReflC1(x) ↦ TReflC1(t_subst_ulvl(x, umap))
-    TEmptyElimC(e) ↦ TEmptyElimC(t_subst_ulvl(e, umap))
-    TLet(x, v, b) ↦ TLet(x, t_subst_ulvl(v, umap), t_subst_ulvl(b, umap))
-    TLetAnn(x, ty, v, b) ↦ TLetAnn(x, t_subst_ulvl(ty, umap), t_subst_ulvl(v, umap), t_subst_ulvl(b, umap))
+    TReflC1(x) ↦ TReflC1(t_subst_ulvl_cached(x, umap, memo))
+    TEmptyElimC(e) ↦ TEmptyElimC(t_subst_ulvl_cached(e, umap, memo))
+    TLet(x, v, b) ↦ TLet(x, t_subst_ulvl_cached(v, umap, memo), t_subst_ulvl_cached(b, umap, memo))
+    TLetAnn(x, ty, v, b) ↦ TLetAnn(x, t_subst_ulvl_cached(ty, umap, memo), t_subst_ulvl_cached(v, umap, memo), t_subst_ulvl_cached(b, umap, memo))
     _ ↦ t
   }
 }
@@ -262,202 +301,245 @@ ulvl_build_map(uparams, uargs) := {
   umap
 }
 
-# --- Weak-Head Normal Form (`beta` + `iota` + lazy `delta` unfolding) ---
-t_whnf(t, defs, cnt) := {
-  cur := t
-  fuel := 0
-  t_whnf_scan(defs, cnt, cur, fuel)
+# --- Weak-Head Normal Form (beta, iota, zeta and delta) ---
+# Term nodes are immutable ADTs. Identity keys live only as long as their arena.
+t_identity_key(t) := __raw(t) ▷ int_to_str
+
+t_whnf(t, defs, cnt) := t_whnf_scan(t, defs, cnt, nil, 0)
+
+t_whnf_reducible(t) @ U₀ := match t {
+  TVar(_) ↦ true
+  TInst(_, _) ↦ true
+  TLet(_, _, _) ↦ true
+  TLetAnn(_, _, _, _) ↦ true
+  TApp(_, _) ↦ true
+  TFst(_) ↦ true
+  TSnd(_) ↦ true
+  TSumInd(_, _, _, _) ↦ true
+  TBoolInd(_, _, _, _) ↦ true
+  TUnitInd(_, _, _) ↦ true
+  TNatInd(_, _, _, _) ↦ true
+  TEqInd(_, _, _, _, _, _) ↦ true
+  _ ↦ false
 }
 
-t_whnf_scan(defs, cnt, cur, fuel) := {
-  if fuel < 50000 {
-    fuel = fuel + 1
-    match cur {
-      TVar(name) ↦ {
-        if map_has(defs, name) {
-          cur = map_get(defs, name)
-          t_whnf_scan(defs, cnt, cur, fuel)
-        } else {
-          cur
-        }
-      }
-      TInst(name, uargs) ↦ {
-        pkey := "$poly$" + name
-        if map_has(defs, pkey) {
-          ent := map_get(defs, pkey)
-          up := vec_get(ent, 0)
-          if vec_len(up) == vec_len(uargs) {
-            cur = t_subst_ulvl(vec_get(ent, 2), ulvl_build_map(up, uargs))
-            t_whnf_scan(defs, cnt, cur, fuel)
-          } else {
-            cur
-          }
-        } else {
-          cur
-        }
-      }
-      TLet(x, v, body) ↦ {
-        if x == "_" {
-          cur = body
-        } else {
-          cur = t_subst(body, x, v, cnt)
-        }
-        t_whnf_scan(defs, cnt, cur, fuel)
-      }
-      TLetAnn(x, _, v, body) ↦ {
-        if x == "_" {
-          cur = body
-        } else {
-          cur = t_subst(body, x, v, cnt)
-        }
-        t_whnf_scan(defs, cnt, cur, fuel)
-      }
-      TApp(f, a) ↦ {
-        fw := t_whnf(f, defs, cnt)
-        match fw {
-          TLam(x, _, body) ↦ {
-            if x == "_" {
-              cur = body
-            } else {
-              cur = t_subst(body, x, a, cnt)
-            }
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TLamC(x, body) ↦ {
-            if x == "_" {
-              cur = body
-            } else {
-              cur = t_subst(body, x, a, cnt)
-            }
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TApp(fw, a)
-        }
-      }
-      TFst(p) ↦ {
-        pw := t_whnf(p, defs, cnt)
-        match pw {
-          TDpair(a, _, _) ↦ {
-            cur = a
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TDpairC(a, _) ↦ {
-            cur = a
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TFst(pw)
-        }
-      }
-      TSnd(p) ↦ {
-        pw := t_whnf(p, defs, cnt)
-        match pw {
-          TDpair(_, b, _) ↦ {
-            cur = b
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TDpairC(_, b) ↦ {
-            cur = b
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TSnd(pw)
-        }
-      }
-      TSumInd(m, s, lf, rf) ↦ {
-        sw := t_whnf(s, defs, cnt)
-        match sw {
-          TInl(a, _) ↦ {
-            cur = TApp(lf, a)
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TInlC(a) ↦ {
-            cur = TApp(lf, a)
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TInr(b, _) ↦ {
-            cur = TApp(rf, b)
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TInrC(b) ↦ {
-            cur = TApp(rf, b)
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TSumInd(m, sw, lf, rf)
-        }
-      }
-      TBoolInd(m, s, tc, fc) ↦ {
-        sw := t_whnf(s, defs, cnt)
-        match sw {
-          TBTrue ↦ {
-            cur = tc
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TBFalse ↦ {
-            cur = fc
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TBoolInd(m, sw, tc, fc)
-        }
-      }
-      TUnitInd(m, s, bc) ↦ {
-        sw := t_whnf(s, defs, cnt)
-        match sw {
-          TTt ↦ {
-            cur = bc
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TUnitInd(m, sw, bc)
-        }
-      }
-      TNatInd(m, s, zc, sc) ↦ {
-        sw := t_whnf(s, defs, cnt)
-        match sw {
-          TZero ↦ {
-            cur = zc
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TSucc(k) ↦ {
-            cur = TApp(TApp(sc, k), TNatInd(m, k, zc, sc))
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TNatInd(m, sw, zc, sc)
-        }
-      }
-      TEqInd(ty, x, m, base_t, y, pf) ↦ {
-        pw := t_whnf(pf, defs, cnt)
-        match pw {
-          TRefl(_, _) ↦ {
-            cur = base_t
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TReflC ↦ {
-            cur = base_t
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          TReflC1(_) ↦ {
-            cur = base_t
-            t_whnf_scan(defs, cnt, cur, fuel)
-          }
-          _ ↦ TEqInd(ty, x, m, base_t, y, pw)
-        }
-      }
-      _ ↦ cur
+t_whnf_scan(t, defs, cnt, memo, fuel) :=
+  if fuel ≥ 50000 then t
+  else if is_nil(memo) then t_whnf_step(t, defs, cnt, memo, fuel + 1)
+  else if t_whnf_reducible(t) then
+    t_whnf_cached(t, defs, cnt, memo, fuel, t_identity_key(t) + ":" + int_to_str(fuel))
+  else t
+
+# Include the fuel so a result obtained with a different budget never changes
+# where the original head reduction would have stopped.
+t_whnf_cached(t, defs, cnt, memo, fuel, key) := {
+  head := map_get(memo, key)
+  if is_nil(head) then
+    map_set(memo, key, t_whnf_step(t, defs, cnt, memo, fuel + 1))
+  else head
+}
+
+t_whnf_open(body, x, arg, defs, cnt, memo, fuel) :=
+  t_whnf_scan(if x == "_" then body else t_subst_shared(body, x, arg, cnt), defs, cnt, memo, fuel)
+
+t_whnf_instance(t, name, args, defs, cnt, memo, fuel) := {
+  entry := map_get(defs, "$poly$" + name)
+  if is_nil(entry) then t
+  else if vec_len(vec_get(entry, 0)) ≠ vec_len(args) then t
+  else t_whnf_scan(t_instance_body(entry, args, memo), defs, cnt, memo, fuel)
+}
+
+t_instance_subst(entry, args) :=
+  t_subst_ulvl(vec_get(entry, 2), ulvl_build_map(vec_get(entry, 0), args))
+
+# Distinct references to the same instance share its substituted body.
+# Encode the full level, including the constant part of a symbolic maximum.
+t_instance_key(entry, args) := {
+  parts := ["i", t_identity_key(entry)]
+  i := 0
+  while i < vec_len(args) {
+    level := vec_get(args, i)
+    vars := vec_get(level, 1)
+    vec_push(parts, ulvl_const_part(level) ▷ int_to_str)
+    vec_push(parts, vec_len(vars) ▷ int_to_str)
+    j := 0
+    while j < vec_len(vars) {
+      var := vec_get(vars, j)
+      vec_push(parts, vec_get(var, 0))
+      vec_push(parts, vec_get(var, 1) ▷ int_to_str)
+      j = j + 1
     }
+    i = i + 1
+  }
+  join_lines(parts)
+}
+
+t_instance_body(entry, args, memo) := {
+  if is_nil(memo) {
+    t_instance_subst(entry, args)
   } else {
-    cur
+    key := t_instance_key(entry, args)
+    previous := map_get(memo, key)
+    if ¬is_nil(previous) then previous
+    else map_set(memo, key, t_instance_subst(entry, args))
+  }
+}
+
+
+t_whnf_step(t, defs, cnt, memo, fuel) := {
+  match t {
+    TVar(name) ↦ {
+      body := map_get(defs, name)
+      if is_nil(body) then t else t_whnf_scan(body, defs, cnt, memo, fuel)
+    }
+    TInst(name, args) ↦ t_whnf_instance(t, name, args, defs, cnt, memo, fuel)
+    TLet(x, value, body) ↦ t_whnf_open(body, x, value, defs, cnt, memo, fuel)
+    TLetAnn(x, _, value, body) ↦ t_whnf_open(body, x, value, defs, cnt, memo, fuel)
+    TApp(f, arg) ↦ {
+      fw := t_whnf_scan(f, defs, cnt, memo, 0)
+      match fw {
+        TLam(x, _, body) ↦ t_whnf_open(body, x, arg, defs, cnt, memo, fuel)
+        TLamC(x, body) ↦ t_whnf_open(body, x, arg, defs, cnt, memo, fuel)
+        _ ↦ if fw == f then t else TApp(fw, arg)
+      }
+    }
+    TFst(pair) ↦ {
+      pw := t_whnf_scan(pair, defs, cnt, memo, 0)
+      match pw {
+        TDpair(a, _, _) ↦ t_whnf_scan(a, defs, cnt, memo, fuel)
+        TDpairC(a, _) ↦ t_whnf_scan(a, defs, cnt, memo, fuel)
+        _ ↦ if pw == pair then t else TFst(pw)
+      }
+    }
+    TSnd(pair) ↦ {
+      pw := t_whnf_scan(pair, defs, cnt, memo, 0)
+      match pw {
+        TDpair(_, b, _) ↦ t_whnf_scan(b, defs, cnt, memo, fuel)
+        TDpairC(_, b) ↦ t_whnf_scan(b, defs, cnt, memo, fuel)
+        _ ↦ if pw == pair then t else TSnd(pw)
+      }
+    }
+    TSumInd(m, s, lf, rf) ↦ {
+      sw := t_whnf_scan(s, defs, cnt, memo, 0)
+      match sw {
+        TInl(a, _) ↦ t_whnf_scan(TApp(lf, a), defs, cnt, memo, fuel)
+        TInlC(a) ↦ t_whnf_scan(TApp(lf, a), defs, cnt, memo, fuel)
+        TInr(b, _) ↦ t_whnf_scan(TApp(rf, b), defs, cnt, memo, fuel)
+        TInrC(b) ↦ t_whnf_scan(TApp(rf, b), defs, cnt, memo, fuel)
+        _ ↦ if sw == s then t else TSumInd(m, sw, lf, rf)
+      }
+    }
+    TBoolInd(m, s, tc, fc) ↦ {
+      sw := t_whnf_scan(s, defs, cnt, memo, 0)
+      match sw {
+        TBTrue ↦ t_whnf_scan(tc, defs, cnt, memo, fuel)
+        TBFalse ↦ t_whnf_scan(fc, defs, cnt, memo, fuel)
+        _ ↦ if sw == s then t else TBoolInd(m, sw, tc, fc)
+      }
+    }
+    TUnitInd(m, s, bc) ↦ {
+      sw := t_whnf_scan(s, defs, cnt, memo, 0)
+      match sw {
+        TTt ↦ t_whnf_scan(bc, defs, cnt, memo, fuel)
+        _ ↦ if sw == s then t else TUnitInd(m, sw, bc)
+      }
+    }
+    TNatInd(m, s, zc, sc) ↦ {
+      sw := t_whnf_scan(s, defs, cnt, memo, 0)
+      match sw {
+        TZero ↦ t_whnf_scan(zc, defs, cnt, memo, fuel)
+        TSucc(k) ↦ t_whnf_scan(TApp(TApp(sc, k), TNatInd(m, k, zc, sc)), defs, cnt, memo, fuel)
+        _ ↦ if sw == s then t else TNatInd(m, sw, zc, sc)
+      }
+    }
+    TEqInd(ty, x, m, base, y, pf) ↦ {
+      pw := t_whnf_scan(pf, defs, cnt, memo, 0)
+      match pw {
+        TRefl(_, _) ↦ t_whnf_scan(base, defs, cnt, memo, fuel)
+        TReflC ↦ t_whnf_scan(base, defs, cnt, memo, fuel)
+        TReflC1(_) ↦ t_whnf_scan(base, defs, cnt, memo, fuel)
+        _ ↦ if pw == pf then t else TEqInd(ty, x, m, base, y, pw)
+      }
+    }
+    _ ↦ t
   }
 }
 
 # --- Alpha-Equivalence & Beta-Iota-Delta Definitional Conversion ---
-t_conv(a, b, defs, cnt) := {
+# Both caches are private to one comparison in a fixed definition environment.
+# Store results only after comparison, so a pending pair cannot prove equality.
+t_conv(a, b, defs, cnt) := t_compare(a, b, defs, cnt, false)
+
+t_same_term(a, b) @ U₀ := a == b ∧ ¬is_nil(a)
+
+t_compare(a, b, defs, cnt, cumulative) :=
+  t_same_term(a, b) ∨ t_compare_temp(a, b, defs, cnt, cumulative)
+
+t_compare_temp(a, b, defs, cnt, cumulative) := {
   rt_begin_temp_allocations()
-  equal := t_conv_scoped(a, b, defs, cnt)
+  equal := t_compare_cached(a, b, defs, cnt, map_new(), map_new(), cumulative)
   rt_end_temp_allocations()
   equal
 }
 
-t_conv_scoped(a, b, defs, cnt) := {
-  aw := t_whnf(a, defs, cnt)
-  bw := t_whnf(b, defs, cnt)
+t_conv_cached(a, b, defs, cnt, pairs, heads) :=
+  t_compare_cached(a, b, defs, cnt, pairs, heads, false)
+
+t_compare_cached(a, b, defs, cnt, pairs, heads, cumulative) :=
+  if t_same_term(a, b) then true
+  else t_compare_pair(a, b, defs, cnt, pairs, heads, cumulative,
+                      (if cumulative then "s" else "c") + t_identity_key(a) + ":" + t_identity_key(b))
+
+t_compare_pair(a, b, defs, cnt, pairs, heads, cumulative, key) := {
+  previous := map_get(pairs, key)
+  if ¬is_nil(previous) then previous
+  else map_set(pairs, key, t_compare_reduce(a, b, defs, cnt, pairs, heads, cumulative))
+}
+
+t_compare_reduce(a, b, defs, cnt, pairs, heads, cumulative) :=
+  if t_conv_same_head(a, b, defs, cnt, pairs, heads) then true
+  else t_compare_normal(t_whnf_scan(a, defs, cnt, heads, 0),
+                        t_whnf_scan(b, defs, cnt, heads, 0), defs, cnt, pairs, heads, cumulative)
+
+
+# A common reference or application spine is congruent before delta reduction.
+# If an argument differs, reduction may still succeed (for example a constant function).
+t_conv_same_head(a, b, defs, cnt, pairs, heads) := match a {
+  TVar(n1) ↦ match b {
+    TVar(n2) ↦ n1 == n2
+    _ ↦ false
+  }
+  TInst(n1, args1) ↦ match b {
+    TInst(n2, args2) ↦ n1 == n2 ∧ vec_len(args1) == vec_len(args2) ∧ t_conv_levels(args1, args2, 0)
+    _ ↦ false
+  }
+  TApp(f1, a1) ↦ match b {
+    TApp(f2, a2) ↦ (f1 == f2 ∨ t_conv_same_head(f1, f2, defs, cnt, pairs, heads)) ∧
+                   t_conv_cached(a1, a2, defs, cnt, pairs, heads)
+    _ ↦ false
+  }
+  _ ↦ false
+}
+
+t_conv_levels(a, b, i) :=
+  i == vec_len(a) ∨ (ulvl_eq(vec_get(a, i), vec_get(b, i)) ∧ t_conv_levels(a, b, i + 1))
+
+# Aliases can have different input identities but converge on the same heads.
+# Keep head comparison keys separate from comparisons with a fresh fuel budget.
+t_compare_normal(a, b, defs, cnt, pairs, heads, cumulative) :=
+  if t_same_term(a, b) then true
+  else t_compare_normal_cached(a, b, defs, cnt, pairs, heads, cumulative,
+                                (if cumulative then "sh" else "ch") + t_identity_key(a) + ":" + t_identity_key(b))
+
+t_compare_normal_cached(a, b, defs, cnt, pairs, heads, cumulative, key) := {
+  previous := map_get(pairs, key)
+  if ¬is_nil(previous) then previous
+  else if cumulative then map_set(pairs, key, t_subtype_head(a, b, defs, cnt, pairs, heads))
+  else map_set(pairs, key, t_conv_head(a, b, defs, cnt, pairs, heads))
+}
+
+
+t_conv_head(aw, bw, defs, cnt, pairs, heads) := {
   match aw {
     TVar(n1) ↦ {
       match bw {
@@ -474,19 +556,19 @@ t_conv_scoped(a, b, defs, cnt) := {
     TPi(x1, d1, c1) ↦ {
       match bw {
         TPi(x2, d2, c2) ↦ {
-          if ¬t_conv(d1, d2, defs, cnt) {
+          if ¬t_conv_cached(d1, d2, defs, cnt, pairs, heads) {
             false
           } else {
             fv := TVar(mltt_fresh(cnt, "$c"))
             c1s := c1
             if x1 ≠ "_" {
-              c1s = t_subst(c1, x1, fv, cnt)
+              c1s = t_subst_shared(c1, x1, fv, cnt)
             }
             c2s := c2
             if x2 ≠ "_" {
-              c2s = t_subst(c2, x2, fv, cnt)
+              c2s = t_subst_shared(c2, x2, fv, cnt)
             }
-            t_conv(c1s, c2s, defs, cnt)
+            t_conv_cached(c1s, c2s, defs, cnt, pairs, heads)
           }
         }
         _ ↦ false
@@ -495,32 +577,32 @@ t_conv_scoped(a, b, defs, cnt) := {
     TLam(x1, d1, b1) ↦ {
       match bw {
         TLam(x2, d2, b2) ↦ {
-          if ¬t_conv(d1, d2, defs, cnt) {
+          if ¬t_conv_cached(d1, d2, defs, cnt, pairs, heads) {
             false
           } else {
             fv := TVar(mltt_fresh(cnt, "$l"))
             b1s := b1
             if x1 ≠ "_" {
-              b1s = t_subst(b1, x1, fv, cnt)
+              b1s = t_subst_shared(b1, x1, fv, cnt)
             }
             b2s := b2
             if x2 ≠ "_" {
-              b2s = t_subst(b2, x2, fv, cnt)
+              b2s = t_subst_shared(b2, x2, fv, cnt)
             }
-            t_conv(b1s, b2s, defs, cnt)
+            t_conv_cached(b1s, b2s, defs, cnt, pairs, heads)
           }
         }
         TLamC(x2, b2) ↦ {
           fv := TVar(mltt_fresh(cnt, "$l"))
           b1s := b1
           if x1 ≠ "_" {
-            b1s = t_subst(b1, x1, fv, cnt)
+            b1s = t_subst_shared(b1, x1, fv, cnt)
           }
           b2s := b2
           if x2 ≠ "_" {
-            b2s = t_subst(b2, x2, fv, cnt)
+            b2s = t_subst_shared(b2, x2, fv, cnt)
           }
-          t_conv(b1s, b2s, defs, cnt)
+          t_conv_cached(b1s, b2s, defs, cnt, pairs, heads)
         }
         _ ↦ false
       }
@@ -531,51 +613,51 @@ t_conv_scoped(a, b, defs, cnt) := {
           fv := TVar(mltt_fresh(cnt, "$l"))
           b1s := b1
           if x1 ≠ "_" {
-            b1s = t_subst(b1, x1, fv, cnt)
+            b1s = t_subst_shared(b1, x1, fv, cnt)
           }
           b2s := b2
           if x2 ≠ "_" {
-            b2s = t_subst(b2, x2, fv, cnt)
+            b2s = t_subst_shared(b2, x2, fv, cnt)
           }
-          t_conv(b1s, b2s, defs, cnt)
+          t_conv_cached(b1s, b2s, defs, cnt, pairs, heads)
         }
         TLamC(x2, b2) ↦ {
           fv := TVar(mltt_fresh(cnt, "$l"))
           b1s := b1
           if x1 ≠ "_" {
-            b1s = t_subst(b1, x1, fv, cnt)
+            b1s = t_subst_shared(b1, x1, fv, cnt)
           }
           b2s := b2
           if x2 ≠ "_" {
-            b2s = t_subst(b2, x2, fv, cnt)
+            b2s = t_subst_shared(b2, x2, fv, cnt)
           }
-          t_conv(b1s, b2s, defs, cnt)
+          t_conv_cached(b1s, b2s, defs, cnt, pairs, heads)
         }
         _ ↦ false
       }
     }
     TApp(f1, a1) ↦ {
       match bw {
-        TApp(f2, a2) ↦ t_conv(f1, f2, defs, cnt) ∧ t_conv(a1, a2, defs, cnt)
+        TApp(f2, a2) ↦ t_conv_cached(f1, f2, defs, cnt, pairs, heads) ∧ t_conv_cached(a1, a2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TSig(x1, d1, c1) ↦ {
       match bw {
         TSig(x2, d2, c2) ↦ {
-          if ¬t_conv(d1, d2, defs, cnt) {
+          if ¬t_conv_cached(d1, d2, defs, cnt, pairs, heads) {
             false
           } else {
             fv := TVar(mltt_fresh(cnt, "$s"))
             c1s := c1
             if x1 ≠ "_" {
-              c1s = t_subst(c1, x1, fv, cnt)
+              c1s = t_subst_shared(c1, x1, fv, cnt)
             }
             c2s := c2
             if x2 ≠ "_" {
-              c2s = t_subst(c2, x2, fv, cnt)
+              c2s = t_subst_shared(c2, x2, fv, cnt)
             }
-            t_conv(c1s, c2s, defs, cnt)
+            t_conv_cached(c1s, c2s, defs, cnt, pairs, heads)
           }
         }
         _ ↦ false
@@ -583,81 +665,81 @@ t_conv_scoped(a, b, defs, cnt) := {
     }
     TDpair(a1, b1, _) ↦ {
       match bw {
-        TDpair(a2, b2, _) ↦ t_conv(a1, a2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt)
-        TDpairC(a2, b2) ↦ t_conv(a1, a2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt)
+        TDpair(a2, b2, _) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
+        TDpairC(a2, b2) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TDpairC(a1, b1) ↦ {
       match bw {
-        TDpair(a2, b2, _) ↦ t_conv(a1, a2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt)
-        TDpairC(a2, b2) ↦ t_conv(a1, a2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt)
+        TDpair(a2, b2, _) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
+        TDpairC(a2, b2) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TFst(p1) ↦ {
       match bw {
-        TFst(p2) ↦ t_conv(p1, p2, defs, cnt)
+        TFst(p2) ↦ t_conv_cached(p1, p2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TSnd(p1) ↦ {
       match bw {
-        TSnd(p2) ↦ t_conv(p1, p2, defs, cnt)
+        TSnd(p2) ↦ t_conv_cached(p1, p2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TSum(a1, b1) ↦ {
       match bw {
-        TSum(a2, b2) ↦ t_conv(a1, a2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt)
+        TSum(a2, b2) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TInl(a1, _) ↦ {
       match bw {
-        TInl(a2, _) ↦ t_conv(a1, a2, defs, cnt)
-        TInlC(a2) ↦ t_conv(a1, a2, defs, cnt)
+        TInl(a2, _) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads)
+        TInlC(a2) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TInlC(a1) ↦ {
       match bw {
-        TInl(a2, _) ↦ t_conv(a1, a2, defs, cnt)
-        TInlC(a2) ↦ t_conv(a1, a2, defs, cnt)
+        TInl(a2, _) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads)
+        TInlC(a2) ↦ t_conv_cached(a1, a2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TInr(b1, _) ↦ {
       match bw {
-        TInr(b2, _) ↦ t_conv(b1, b2, defs, cnt)
-        TInrC(b2) ↦ t_conv(b1, b2, defs, cnt)
+        TInr(b2, _) ↦ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
+        TInrC(b2) ↦ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TInrC(b1) ↦ {
       match bw {
-        TInr(b2, _) ↦ t_conv(b1, b2, defs, cnt)
-        TInrC(b2) ↦ t_conv(b1, b2, defs, cnt)
+        TInr(b2, _) ↦ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
+        TInrC(b2) ↦ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TSumInd(m1, s1, l1, r1) ↦ {
       match bw {
-        TSumInd(m2, s2, l2, r2) ↦ t_conv(m1, m2, defs, cnt) ∧ t_conv(s1, s2, defs, cnt) ∧ t_conv(l1, l2, defs, cnt) ∧ t_conv(r1, r2, defs, cnt)
+        TSumInd(m2, s2, l2, r2) ↦ t_conv_cached(m1, m2, defs, cnt, pairs, heads) ∧ t_conv_cached(s1, s2, defs, cnt, pairs, heads) ∧ t_conv_cached(l1, l2, defs, cnt, pairs, heads) ∧ t_conv_cached(r1, r2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TEq(ty1, l1, r1) ↦ {
       match bw {
-        TEq(ty2, l2, r2) ↦ t_conv(ty1, ty2, defs, cnt) ∧ t_conv(l1, l2, defs, cnt) ∧ t_conv(r1, r2, defs, cnt)
+        TEq(ty2, l2, r2) ↦ t_conv_cached(ty1, ty2, defs, cnt, pairs, heads) ∧ t_conv_cached(l1, l2, defs, cnt, pairs, heads) ∧ t_conv_cached(r1, r2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TRefl(ty1, x1) ↦ {
       match bw {
-        TRefl(ty2, x2) ↦ t_conv(ty1, ty2, defs, cnt) ∧ t_conv(x1, x2, defs, cnt)
+        TRefl(ty2, x2) ↦ t_conv_cached(ty1, ty2, defs, cnt, pairs, heads) ∧ t_conv_cached(x1, x2, defs, cnt, pairs, heads)
         TReflC ↦ true
-        TReflC1(x2) ↦ t_conv(x1, x2, defs, cnt)
+        TReflC1(x2) ↦ t_conv_cached(x1, x2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
@@ -671,15 +753,15 @@ t_conv_scoped(a, b, defs, cnt) := {
     }
     TReflC1(x1) ↦ {
       match bw {
-        TRefl(_, x2) ↦ t_conv(x1, x2, defs, cnt)
+        TRefl(_, x2) ↦ t_conv_cached(x1, x2, defs, cnt, pairs, heads)
         TReflC ↦ true
-        TReflC1(x2) ↦ t_conv(x1, x2, defs, cnt)
+        TReflC1(x2) ↦ t_conv_cached(x1, x2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TEqInd(ty1, x1, m1, b1, y1, p1) ↦ {
       match bw {
-        TEqInd(ty2, x2, m2, b2, y2, p2) ↦ t_conv(ty1, ty2, defs, cnt) ∧ t_conv(x1, x2, defs, cnt) ∧ t_conv(m1, m2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt) ∧ t_conv(y1, y2, defs, cnt) ∧ t_conv(p1, p2, defs, cnt)
+        TEqInd(ty2, x2, m2, b2, y2, p2) ↦ t_conv_cached(ty1, ty2, defs, cnt, pairs, heads) ∧ t_conv_cached(x1, x2, defs, cnt, pairs, heads) ∧ t_conv_cached(m1, m2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads) ∧ t_conv_cached(y1, y2, defs, cnt, pairs, heads) ∧ t_conv_cached(p1, p2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
@@ -691,15 +773,15 @@ t_conv_scoped(a, b, defs, cnt) := {
     }
     TEmptyElim(t1, e1) ↦ {
       match bw {
-        TEmptyElim(t2, e2) ↦ t_conv(t1, t2, defs, cnt) ∧ t_conv(e1, e2, defs, cnt)
-        TEmptyElimC(e2) ↦ t_conv(e1, e2, defs, cnt)
+        TEmptyElim(t2, e2) ↦ t_conv_cached(t1, t2, defs, cnt, pairs, heads) ∧ t_conv_cached(e1, e2, defs, cnt, pairs, heads)
+        TEmptyElimC(e2) ↦ t_conv_cached(e1, e2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TEmptyElimC(e1) ↦ {
       match bw {
-        TEmptyElim(_, e2) ↦ t_conv(e1, e2, defs, cnt)
-        TEmptyElimC(e2) ↦ t_conv(e1, e2, defs, cnt)
+        TEmptyElim(_, e2) ↦ t_conv_cached(e1, e2, defs, cnt, pairs, heads)
+        TEmptyElimC(e2) ↦ t_conv_cached(e1, e2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
@@ -717,7 +799,7 @@ t_conv_scoped(a, b, defs, cnt) := {
     }
     TUnitInd(m1, s1, b1) ↦ {
       match bw {
-        TUnitInd(m2, s2, b2) ↦ t_conv(m1, m2, defs, cnt) ∧ t_conv(s1, s2, defs, cnt) ∧ t_conv(b1, b2, defs, cnt)
+        TUnitInd(m2, s2, b2) ↦ t_conv_cached(m1, m2, defs, cnt, pairs, heads) ∧ t_conv_cached(s1, s2, defs, cnt, pairs, heads) ∧ t_conv_cached(b1, b2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
@@ -741,7 +823,7 @@ t_conv_scoped(a, b, defs, cnt) := {
     }
     TBoolInd(m1, s1, t1, f1) ↦ {
       match bw {
-        TBoolInd(m2, s2, t2, f2) ↦ t_conv(m1, m2, defs, cnt) ∧ t_conv(s1, s2, defs, cnt) ∧ t_conv(t1, t2, defs, cnt) ∧ t_conv(f1, f2, defs, cnt)
+        TBoolInd(m2, s2, t2, f2) ↦ t_conv_cached(m1, m2, defs, cnt, pairs, heads) ∧ t_conv_cached(s1, s2, defs, cnt, pairs, heads) ∧ t_conv_cached(t1, t2, defs, cnt, pairs, heads) ∧ t_conv_cached(f1, f2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
@@ -759,13 +841,13 @@ t_conv_scoped(a, b, defs, cnt) := {
     }
     TSucc(n1) ↦ {
       match bw {
-        TSucc(n2) ↦ t_conv(n1, n2, defs, cnt)
+        TSucc(n2) ↦ t_conv_cached(n1, n2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
     TNatInd(m1, s1, z1, sc1) ↦ {
       match bw {
-        TNatInd(m2, s2, z2, sc2) ↦ t_conv(m1, m2, defs, cnt) ∧ t_conv(s1, s2, defs, cnt) ∧ t_conv(z1, z2, defs, cnt) ∧ t_conv(sc1, sc2, defs, cnt)
+        TNatInd(m2, s2, z2, sc2) ↦ t_conv_cached(m1, m2, defs, cnt, pairs, heads) ∧ t_conv_cached(s1, s2, defs, cnt, pairs, heads) ∧ t_conv_cached(z1, z2, defs, cnt, pairs, heads) ∧ t_conv_cached(sc1, sc2, defs, cnt, pairs, heads)
         _ ↦ false
       }
     }
@@ -786,9 +868,9 @@ t_conv_scoped(a, b, defs, cnt) := {
 }
 
 # --- Cumulative Universe Subtyping (`U(k) <= U(m)` iff `k <= m`) ---
-t_subtype(a, b, defs, cnt) := {
-  aw := t_whnf(a, defs, cnt)
-  bw := t_whnf(b, defs, cnt)
+t_subtype(a, b, defs, cnt) := t_compare(a, b, defs, cnt, true)
+
+t_subtype_head(aw, bw, defs, cnt, pairs, heads) := {
   match aw {
     TUniv(k1) ↦ {
       match bw {
@@ -799,19 +881,19 @@ t_subtype(a, b, defs, cnt) := {
     TPi(x1, d1, c1) ↦ {
       match bw {
         TPi(x2, d2, c2) ↦ {
-          if ¬t_conv(d1, d2, defs, cnt) {
+          if ¬t_conv_cached(d1, d2, defs, cnt, pairs, heads) {
             false
           } else {
             fv := TVar(mltt_fresh(cnt, "$sub"))
             c1s := c1
             if x1 ≠ "_" {
-              c1s = t_subst(c1, x1, fv, cnt)
+              c1s = t_subst_shared(c1, x1, fv, cnt)
             }
             c2s := c2
             if x2 ≠ "_" {
-              c2s = t_subst(c2, x2, fv, cnt)
+              c2s = t_subst_shared(c2, x2, fv, cnt)
             }
-            t_subtype(c1s, c2s, defs, cnt)
+            t_compare_cached(c1s, c2s, defs, cnt, pairs, heads, true)
           }
         }
         _ ↦ false
@@ -820,25 +902,25 @@ t_subtype(a, b, defs, cnt) := {
     TSig(x1, d1, c1) ↦ {
       match bw {
         TSig(x2, d2, c2) ↦ {
-          if ¬t_subtype(d1, d2, defs, cnt) {
+          if ¬t_compare_cached(d1, d2, defs, cnt, pairs, heads, true) {
             false
           } else {
             fv := TVar(mltt_fresh(cnt, "$sub"))
             c1s := c1
             if x1 ≠ "_" {
-              c1s = t_subst(c1, x1, fv, cnt)
+              c1s = t_subst_shared(c1, x1, fv, cnt)
             }
             c2s := c2
             if x2 ≠ "_" {
-              c2s = t_subst(c2, x2, fv, cnt)
+              c2s = t_subst_shared(c2, x2, fv, cnt)
             }
-            t_subtype(c1s, c2s, defs, cnt)
+            t_compare_cached(c1s, c2s, defs, cnt, pairs, heads, true)
           }
         }
         _ ↦ false
       }
     }
-    _ ↦ t_conv(aw, bw, defs, cnt)
+    _ ↦ t_conv_cached(aw, bw, defs, cnt, pairs, heads)
   }
 }
 

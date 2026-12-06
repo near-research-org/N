@@ -179,6 +179,12 @@ static inline NVal n_bool(bool b) { NVal v = {NTAG_BOOL, 0, {.i = b ? 1 : 0}}; r
 static inline NVal n_int(int64_t x) { NVal v = {NTAG_INT, 0, {.i = x}}; return v; }
 static inline NVal n_float(double x) { NVal v = {NTAG_FLOAT, 0, {.f = x}}; return v; }
 
+static inline NVal n_raw(NVal v) {
+    int64_t bits;
+    memcpy(&bits, &v.u, sizeof(bits));
+    return n_int(bits);
+}
+
 static inline NStr *n_str_raw(const char *s, size_t len) {
     NStr *st = (NStr *)n_alloc(sizeof(NStr) + len + 1);
     st->len = len;

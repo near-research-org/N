@@ -37,14 +37,14 @@ Both compiler targets share the following frontend, kernel, exporters and driver
 Run these maintainer checks from the repository root on Apple Silicon macOS.
 
 ```sh
-nc/bootstrap.sh --arm64
+bash nc/bootstrap.sh
 nc/bin/nc-arm64 bootstrap-arm64
 nc/tests/verify-arm64.sh
 nc/bin/nc-arm64 compile-arm64 nc/tests/arm64_directory.n -o nc/build/list
 nc/build/list nc/tests arm64_directory.n
 ```
 
-`nc/bootstrap.sh --arm64` decompresses the checked-in seed and delegates to its `bootstrap-arm64` command. The running compiler emits stage 1, which compiles stage 2, which compiles stage 3. The driver compares the three signed files byte for byte, prints their SHA-256, and atomically installs stage 3. Use `bootstrap-arm64 -o <out>` to choose a destination. The seed is a binary trust input. To reproduce it independently on the same macOS toolchain, run the C bootstrap below, run `nc/bin/nc bootstrap-arm64`, and compare `nc/bin/nc-arm64` with the decompressed seed using the committed sources. Local source edits change that comparison.
+On Apple Silicon, `nc/bootstrap.sh` decompresses the checked-in seed and delegates to its `bootstrap-arm64` command. The running compiler emits stage 1, which compiles stage 2, which compiles stage 3. The driver compares the three signed files byte for byte, prints their SHA-256, and atomically installs stage 3 as `nc/bin/nc-arm64`. The script links `nc/bin/nc` to that executable. Use `bootstrap-arm64 -o <out>` to choose a different destination. With the committed sources, compare the decompressed seed with `nc/bin/nc-arm64` to check reproducibility on the same macOS toolchain.
 
 `emit-arm64` writes the unsigned Mach-O image. `compile-arm64` uses the same emitter, sets mode `0755`, launches `/usr/bin/codesign` directly to sign and verify the image, and publishes it by rename. Pass `--runtime <runtime.n>` to supply a runtime path when compiling from another directory. The native executable receives its arguments and environment from dyld, imports zero dylibs, and uses Darwin `svc #0x80` for process and file I/O. `dir_list(path)` returns a vector of immediate entry names in kernel order, excludes `.` and `..`, and returns `nil` on failure.
 
@@ -78,18 +78,22 @@ nc/bin/n1-graph-native status
 
 ### Remaining migration work
 
-- The Universal IO harness, the default CI bootstrap, and the non-Darwin build use the C target. The MCP bootstrap uses the native fixed point on Apple Silicon.
+- The Universal IO harness, Linux CI and the non-Apple-Silicon builds use the C target. The MCP bootstrap uses the native fixed point on Apple Silicon.
 - Native programs support the `fn` and `enum` programming AST. High-level chalkboard programs need frontend lowering and effect checks. The native runtime still needs the monotonic clock and disk staging, fsync, commit, power-loss injection and hostile read-chunk controls used by the harness. Unsupported calls are diagnosed by the emitter.
 - The raw guest path uses a separate typed frontend, fixed guest addresses and HVC calls. Move its remaining programs and VM modes to native entry points, or provide an N1 host implementing their block devices and crash semantics, before retiring `nc/vm/n_hv.c`. The raw Python emitter imports `n_lean.py` for its Lean mode.
 
 ## Bootstrap fixed point
 
-The C bootstrap and CI compile the shared compiler sources, including the Mach-O emitter, through C17 with `05_driver.n` linked last:
+Outside Apple Silicon, the C bootstrap (also selected by `bash nc/bootstrap.sh --c` on Linux) compiles the shared compiler sources, including the Mach-O emitter, through C17 with `05_driver.n` linked last:
 
 1. `stage0_boot.py` compiles `nc/src/*.n` to `stage1.c` and builds `nc_stage1`.
 2. `nc_stage1` compiles the same sources to `stage2.c` and builds the internal `nc_core` engine.
 3. `nc_core` recompiles itself to `stage3.c`.
 4. SHA-256 verification asserts `stage1.c == stage2.c == stage3.c` bit-for-bit.
+
+## Conversion regression
+
+Run `nc/tests/verify-poly-typecheck.sh` after the native bootstrap. Pass an older compiler as the first argument to measure a baseline. The test times conversion of independently defined shared type chains at depths 16, 32, 64, and 128. It also checks nested local bindings, cumulative subtyping, and polymorphic instances. `NC_POLY_TIMEOUT` sets the per-fixture timeout in seconds.
 
 ## Verifying FTN
 

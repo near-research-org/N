@@ -552,14 +552,19 @@
         fileset = ./nc;
       };
 
-      ncCompiler = pkgs: pkgs.stdenv.mkDerivation {
+      ncCompiler = pkgs: let
+        nativeArm64 = pkgs.stdenv.hostPlatform.system == "aarch64-darwin";
+        stdenv = if nativeArm64 then pkgs.stdenvNoCC else pkgs.stdenv;
+      in stdenv.mkDerivation {
         name = "nc";
         src = pkgs.lib.fileset.toSource {
           root = ./.;
-          fileset = pkgs.lib.fileset.unions [ ./nc/bootstrap.sh ./nc/stage0_boot.py ./nc/src ./nc/runtime ];
+          fileset = pkgs.lib.fileset.unions ([ ./nc/bootstrap.sh ./nc/src ]
+            ++ (if nativeArm64 then [ ./nc/seed/nc-arm64.gz ] else [ ./nc/stage0_boot.py ./nc/runtime ]));
         };
-        nativeBuildInputs = with pkgs; [ python3 coreutils diffutils ];
+        nativeBuildInputs = with pkgs; [ coreutils ] ++ (if nativeArm64 then [ gzip ] else [ python3 diffutils ]);
         dontConfigure = true;
+        dontStrip = nativeArm64;
         buildPhase = ''
           runHook preBuild
           bash ./nc/bootstrap.sh
@@ -584,7 +589,7 @@
       ncFtnCheck = pkgs: { name, spec, artifact, proved, probes }:
         pkgs.runCommand name {
           src = ncSrc pkgs;
-          nativeBuildInputs = with pkgs; [ (ncCompiler pkgs) coreutils diffutils gnugrep python3 ];
+          nativeBuildInputs = with pkgs; [ (ncCompiler pkgs) coreutils diffutils gnugrep gawk ];
         } ''
           cd "$src"
           nc check ${spec} > "$TMPDIR/nc-check.log"
@@ -602,16 +607,17 @@
           test "$(grep -c '^-- \[PROVED |' "$lean_out")" -eq ${toString proved}
           grep -qE '^(def|theorem) ftn_theorem[[:space:]]*:' "$lean_out"
           grep -qE '^(def|theorem) ftn_ceiling_theorem[[:space:]]*:' "$lean_out"
-          python3 - "$lean_out" <<'PY'
-          from pathlib import Path
-          import sys
-
-          lines = Path(sys.argv[1]).read_text(encoding="utf-8").splitlines()
-          width = max(map(len, lines))
-          if width > 160:
-              raise SystemExit(f"ERROR: Lean max line width {width} exceeds 160")
-          print(f"Lean max line width {width} <= 160")
-          PY
+          # Each UTF-8 code point contributes one byte after dropping continuation bytes.
+          LC_ALL=C awk '
+            { gsub(/[\200-\277]/, ""); if (length > width) width = length }
+            END {
+              if (width > 160) {
+                printf "ERROR: Lean max line width %d exceeds 160\n", width > "/dev/stderr"
+                exit 1
+              }
+              printf "Lean max line width %d <= 160\n", width
+            }
+          ' "$lean_out"
           touch "$out"
         '';
 
