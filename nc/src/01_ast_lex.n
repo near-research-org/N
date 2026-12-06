@@ -24,7 +24,7 @@ enum TopItem {
   TopData(name, val_expr, err_expr, prov, rep),
   TopBound(name, lim_expr, prov, rep),
   TopSpace(name, stage_num, items),
-  TopTheory(name, stage_num, items),
+  TopTheory(name, stage_num, items, source),
   TopDoc(key, body)
 }
 
@@ -82,7 +82,28 @@ enum TTerm {
 }
 
 # --- First-Class Universe Level Expressions (`ULvl = [const_int, [[var, off], ...]]`) ---
-ulvl_const(k) := [k, vec_new()]
+ulvl_in_range(k) @ U0 := k ≥ 0 ∧ k < 1000000
+
+ulvl_checked(k) := {
+  if ¬ulvl_in_range(k) {
+    "Universe level out of range (required 0 <= k < 1000000)" ▷ eprint
+    exit_code(1)
+  }
+  k
+}
+
+# Check each decimal prefix before multiplying again.
+ulvl_decimal(s) := {
+  k := 0
+  i := 0
+  while i < str_len(s) {
+    k = (10 · k + (str_byte_at(s, i) − 48)) ▷ ulvl_checked
+    i = i + 1
+  }
+  k
+}
+
+ulvl_const(k) := [ulvl_checked(k), vec_new()]
 
 ulvl_var(v) := {
   ps := vec_new()
@@ -93,13 +114,14 @@ ulvl_var(v) := {
 ulvl_const_part(l) := vec_get(l, 0)
 
 ulvl_add_const(l, k) := {
-  c := vec_get(l, 0) + k
+  c := (ulvl_checked(vec_get(l, 0)) + ulvl_checked(k)) ▷ ulvl_checked
   ps := vec_get(l, 1)
   nps := vec_new()
   i := 0
   while i < vec_len(ps) {
     p := vec_get(ps, i)
-    vec_push(nps, [vec_get(p, 0), vec_get(p, 1) + k])
+    off := (ulvl_checked(vec_get(p, 1)) + k) ▷ ulvl_checked
+    vec_push(nps, [vec_get(p, 0), off])
     i = i + 1
   }
   [c, nps]
@@ -127,9 +149,10 @@ ulvl_lookup_var_scan(ps, v, i) := {
 }
 
 ulvl_max(l1, l2) := {
-  c := vec_get(l1, 0)
-  if vec_get(l2, 0) > c {
-    c = vec_get(l2, 0)
+  c := vec_get(l1, 0) ▷ ulvl_checked
+  other := vec_get(l2, 0) ▷ ulvl_checked
+  if other > c {
+    c = other
   }
   ps1 := vec_get(l1, 1)
   ps2 := vec_get(l2, 1)
@@ -138,10 +161,10 @@ ulvl_max(l1, l2) := {
   while i < vec_len(ps1) {
     p := vec_get(ps1, i)
     vn := vec_get(p, 0)
-    off := vec_get(p, 1)
+    off := vec_get(p, 1) ▷ ulvl_checked
     off2 := ulvl_lookup_var(ps2, vn)
     if off2 > off {
-      off = off2
+      off = ulvl_checked(off2)
     }
     vec_push(nps, [vn, off])
     i = i + 1
@@ -151,7 +174,7 @@ ulvl_max(l1, l2) := {
     p := vec_get(ps2, i)
     vn := vec_get(p, 0)
     if ulvl_lookup_var(ps1, vn) < 0 {
-      vec_push(nps, [vn, vec_get(p, 1)])
+      vec_push(nps, [vn, ulvl_checked(vec_get(p, 1))])
     }
     i = i + 1
   }

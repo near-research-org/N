@@ -1745,7 +1745,7 @@ export_lean_module(spec_path, top_items, user_defs, print_axioms) := {
   hi_t := 0
   while hi_t < vec_len(top_items) {
     match vec_get(top_items, hi_t) {
-      TopTheory(_, _, _) ↦ {
+      TopTheory(_, _, _, _) ↦ {
         has_theory = true
       }
       _ ↦ {

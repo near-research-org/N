@@ -2215,7 +2215,7 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
           ii = ii + 1
         }
       }
-      TopTheory(th_name_r, _, th_items) ↦ {
+      TopTheory(th_name_r, _, th_items, _) ↦ {
         map_set(reserved_names, lt_lean_ident(th_name_r), true)
         ii := 0
         while ii < vec_len(th_items) {
@@ -2325,7 +2325,7 @@ export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, embedd
   ti = 0
   while ti < vec_len(out_spaces) {
     match vec_get(out_spaces, ti) {
-      TopTheory(th_name, stage_num, th_items) ↦ {
+      TopTheory(th_name, stage_num, th_items, _) ↦ {
         th_lid := lt_lean_ident(th_name)
         vec_push(output, "/-! ## Theory `" + th_name + "` (Stage " + int_to_str(stage_num) + ") -/")
         vec_push(output, "")

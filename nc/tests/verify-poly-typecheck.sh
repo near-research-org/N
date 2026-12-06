@@ -51,8 +51,14 @@ N
   def right0 : U(0) = Nat;
 N
     for ((i = 1; i <= depth; i++)); do
-      printf '  def left%d : U(0) = let a = left%d in %s(a, a);\n' "$i" "$((i - 1))" "$node"
-      printf '  def right%d : U(0) = let b = right%d in %s(b, b);\n' "$i" "$((i - 1))" "$node"
+      if [[ $shape == named ]]; then
+        for side in left right; do
+          printf '  def %s%d : U(0) = let a = %s%d in Pi(x : a) => a;\n' "$side" "$i" "$side" "$((i - 1))"
+        done
+      else
+        printf '  def left%d : U(0) = let a = left%d in %s(a, a);\n' "$i" "$((i - 1))" "$node"
+        printf '  def right%d : U(0) = let b = right%d in %s(b, b);\n' "$i" "$((i - 1))" "$node"
+      fi
     done
   fi
   if [[ $shape == subtype ]]; then
@@ -65,13 +71,14 @@ N
 }
 
 check_fixture() {
-  local depth=$1 shape=$2 status=0 elapsed
+  local depth=$1 shape=$2 status=0 elapsed rss
   fixture "$depth" "$shape" > "$work/shared.n"
   {
-    LC_ALL=C /usr/bin/time -p perl -e 'alarm shift; exec @ARGV or die "exec: $!"' \
+    LC_ALL=C /usr/bin/time "${time_args[@]}" perl -e 'alarm shift; exec @ARGV or die "exec: $!"' \
       "$limit" "$compiler" check "$work/shared.n" > "$work/log" || status=$?
   } 2> "$work/time"
   elapsed=$(awk '$1 == "real" { print $2 }' "$work/time")
+  rss=$(awk '/maximum resident set size/ { print int(($1 + 1023) / 1024) } $1 == "rss" { print $2 }' "$work/time")
   if [[ $status == 0 ]] && grep -Eq '\[PROVED +\| CertMLTT *\] shared :' "$work/log"; then
     if [[ $shape == nested ]]; then
       grep -Eq '\[PROVED +\| CertMLTT *\] delta_fallback :' "$work/log"
@@ -80,9 +87,10 @@ check_fixture() {
     elif [[ $shape == polymorphic ]]; then
       grep -Eq '\[PARADOX BLOCKED +\] distinct_universes :' "$work/log"
     fi
-    printf '%s\t%s\t%s\tproved\n' "$shape" "$depth" "$elapsed"
+    [[ -n $elapsed && $rss -gt 0 ]]
+    printf '%s\t%s\t%s\t%s\tproved\n' "$shape" "$depth" "$elapsed" "$rss"
   elif [[ $status == $((128 + $(kill -l ALRM))) ]]; then
-    printf '%s\t%s\t%s\ttimed out\n' "$shape" "$depth" "$elapsed"
+    printf '%s\t%s\t%s\t%s\ttimed out\n' "$shape" "$depth" "$elapsed" "$rss"
     failed=1
   else
     cat "$work/log" "$work/time" >&2
@@ -90,12 +98,13 @@ check_fixture() {
   fi
 }
 
-printf 'shape\tdepth\twall seconds\tresult\n'
+time_args=(-l -p)
+if [[ $(uname -s) != Darwin ]]; then time_args=(-f $'real %e\nrss %M'); fi
+printf 'shape\tdepth\twall seconds\tpeak RSS KiB\tresult\n'
 failed=0
 for depth in 16 32 64 128; do
-  check_fixture "$depth" definitions
+  for shape in definitions nested subtype polymorphic named; do
+    check_fixture "$depth" "$shape"
+  done
 done
-check_fixture 128 nested
-check_fixture 128 subtype
-check_fixture 128 polymorphic
 exit "$failed"

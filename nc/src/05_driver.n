@@ -370,6 +370,169 @@ tterm_uses_grounded_cad(t, ftn_grounded) := match t {
   _ ↦ false
 }
 
+ftn_core_theory(name, source) @ U0 :=
+  (name == "FTN_Synthesis" ∧ source == "nc/ftn/FTN.n") ∨
+  ((name == "FTN_NTheory_Ceiling" ∨ name == "FTN_Ceiling_Synthesis") ∧ source == "nc/ftn/04_n_theory_ceiling.n") ∨
+  (name == "𝒩_Theory_Foundation" ∧ source == "nc/nt/NTheory.n") ∨
+  ((name == "FTN_V2_NTheory_Core" ∨ name == "FTN_V2_Synthesis") ∧ source == "nc/nt/FTN_v2_Scaffold.n") ∨
+  (name == "FTN_V2_Four_Pillars" ∧ source == "nc/nt/FTN_v2_4Pillar.n")
+
+# Absolute paths and ./ spellings of a foundation file have the same content.
+ftn_source_path(path, src) := {
+  paths := ["nc/ftn/FTN.n", "nc/ftn/04_n_theory_ceiling.n", "nc/nt/NTheory.n", "nc/nt/FTN_v2_Scaffold.n", "nc/nt/FTN_v2_4Pillar.n"]
+  i := 0
+  while i < vec_len(paths) {
+    canonical := vec_get(paths, i)
+    if path ≠ canonical ∧ str_ends_with(path, "/" + canonical) ∧ src == read_file(canonical) { path = canonical }
+    i = i + 1
+  }
+  path
+}
+
+ftn_upper(b) @ U0 := b ≥ 65 ∧ b ≤ 90
+ftn_lower(b) @ U0 := b ≥ 97 ∧ b ≤ 122
+
+ftn_carrier_word(word) @ U0 :=
+  word == "complex" ∨ word == "real" ∨ word == "frac" ∨ word == "fraction" ∨ word == "rat" ∨
+  word == "rational" ∨ word == "cauchy" ∨ word == "slice" ∨ word == "slicename" ∨ word == "float" ∨ word == "dyadic" ∨
+  word == "float32" ∨ word == "float64" ∨ word == "int" ∨ word == "integer" ∨ word == "signedcount" ∨
+  word == "signednat" ∨ word == "intpair" ∨ word == "hassepartial" ∨ word == "exphorner" ∨ word == "atanhhorner" ∨
+  word == "complexpair" ∨ word == "realpair" ∨ word == "cauchyname" ∨ word == "cauchyseq" ∨ word == "zint"
+
+ftn_carrier_name(name) := {
+  word := ""
+  previous := ""
+  n := str_len(name)
+  i := 0
+  found := false
+  while i < n ∧ ¬found {
+    b := str_byte_at(name, i)
+    boundary := i > 0 ∧ ftn_upper(b) ∧
+      (ftn_lower(str_byte_at(name, i − 1)) ∨ (i + 1 < n ∧ ftn_lower(str_byte_at(name, i + 1))))
+    if b == 95 ∨ boundary {
+      found = ftn_carrier_word(word) ∨ ftn_carrier_word(previous + word)
+      if word ≠ "" { previous = word }
+      word = ""
+    }
+    if b ≠ 95 { word = word + str_from_byte(if ftn_upper(b) then b + 32 else b) }
+    i = i + 1
+  }
+  found ∨ ftn_carrier_word(word) ∨ ftn_carrier_word(previous + word)
+}
+
+ftn_field_pair(a, b) @ U0 :=
+  (a == "re" ∧ b == "im") ∨ (a == "real" ∧ b == "imag") ∨ (a == "num" ∧ b == "den") ∨
+  (a == "numer" ∧ b == "denom") ∨ (a == "pos" ∧ b == "neg") ∨ (a == "mant" ∧ b == "exp") ∨
+  (a == "lo" ∧ b == "hi")
+
+ftn_coordinate_field(a) @ U0 :=
+  a == "re" ∨ a == "real" ∨ a == "num" ∨ a == "numer" ∨ a == "pos" ∨ a == "mant" ∨ a == "lo"
+
+ftn_nat(t) @ U0 := match t { TNat ↦ true, _ ↦ false }
+
+ftn_numeric_component(t, defs, cnt) := match t_whnf(t, defs, cnt) {
+  TNat ↦ true
+  TBool ↦ true
+  TPi(_, a, b) ↦ ftn_nat(t_whnf(a, defs, cnt)) ∧ ftn_nat(t_whnf(b, defs, cnt))
+  _ ↦ false
+}
+
+ftn_numeric_pair(t, defs, cnt) := match t_whnf(t, defs, cnt) {
+  TSig(_, a, b) ↦ ftn_numeric_component(a, defs, cnt) ∧ ftn_numeric_component(b, defs, cnt)
+  _ ↦ false
+}
+
+ftn_sequence(t, defs, cnt) := match t_whnf(t, defs, cnt) {
+  TPi(_, a, cod) ↦ ftn_nat(t_whnf(a, defs, cnt)) ∧ ftn_numeric_pair(cod, defs, cnt)
+  _ ↦ false
+}
+
+ftn_var(t, name) @ U0 := match t { TVar(x) ↦ x == name, _ ↦ false }
+
+ftn_chu_pairing(t, p, n) @ U0 := match t {
+  TPi(x, a, cod) ↦ ftn_var(a, p) ∧ x ≠ n ∧ (match cod {
+    TPi(_, b, result) ↦ ftn_var(b, n) ∧ (match result { TEmpty ↦ true, _ ↦ false })
+    _ ↦ false
+  })
+  _ ↦ false
+}
+
+ftn_chu_carrier(t) := match t {
+  TSig(p, a, tail) ↦ match a {
+    TUniv(u) ↦ match tail {
+      TSig(n, b, pairing) ↦ match b {
+        TUniv(v) ↦ p ≠ n ∧ ulvl_eq(u, v) ∧ ftn_chu_pairing(pairing, p, n)
+        _ ↦ false
+      }
+      _ ↦ false
+    }
+    _ ↦ false
+  }
+  _ ↦ false
+}
+
+ftn_body(t) @ U0 := match t {
+  TLamC(_, b) ↦ ftn_body(b)
+  TLam(_, _, b) ↦ ftn_body(b)
+  _ ↦ t
+}
+
+ftn_type_family(t) @ U0 := match t {
+  TUniv(_) ↦ true
+  TPi(_, _, b) ↦ ftn_type_family(b)
+  _ ↦ false
+}
+
+ftn_numeric_fields(t, fields, defs, cnt) := {
+  names := vec_new()
+  cur := t
+  scanning := true
+  numeric := true
+  sequence := false
+  while scanning {
+    match cur {
+      TSig(x, a, b) ↦ {
+        vec_push(names, t_pretty_var(x))
+        numeric = numeric ∧ ftn_numeric_component(a, defs, cnt)
+        sequence = sequence ∨ ftn_sequence(a, defs, cnt)
+        cur = b
+      }
+      _ ↦ {
+        numeric = numeric ∧ ftn_numeric_component(cur, defs, cnt)
+        sequence = sequence ∨ ftn_sequence(cur, defs, cnt)
+        scanning = false
+      }
+    }
+  }
+  if ¬is_nil(fields) { names = fields }
+  i := 0
+  paired := numeric ∧ is_nil(fields) ∧ vec_len(names) == 1 ∧ ftn_coordinate_field(vec_get(names, 0))
+  while numeric ∧ i < vec_len(names) ∧ ¬paired {
+    j := 0
+    while j < vec_len(names) ∧ ¬paired {
+      paired = ftn_field_pair(vec_get(names, i), vec_get(names, j))
+      j = j + 1
+    }
+    i = i + 1
+  }
+  paired ∨ sequence
+}
+
+ftn_parallel_carrier(name, symbol, ty, val, defs, cnt) := {
+  body := ftn_body(val)
+  fields := map_get(defs, "$rec$" + symbol)
+  # Ordinary predicates and values may mention analytic terminology.
+  (¬is_nil(fields) ∨ ftn_type_family(ty)) ∧
+    ((ftn_carrier_name(name) ∧ (¬is_nil(fields) ∨ ¬ftn_predicate_body(t_whnf(body, defs, cnt)))) ∨
+     ftn_chu_carrier(body) ∨ ftn_numeric_fields(body, fields, defs, cnt))
+}
+
+ftn_predicate_body(t) @ U0 := match t {
+  TEq(_, _, _) ↦ true
+  TCadProp(_) ↦ true
+  _ ↦ false
+}
+
 ftn_guard_check_exprs(ftn_locked, label, e1, e2, user_defs, quiet) := {
   if ¬ftn_locked {
     true
@@ -445,7 +608,7 @@ load_spec_file(spec_path, base_dir, loaded_paths, out_spaces, user_defs, data_re
         TopData(dname, val_e, err_e, prov, rep) ↦ map_set(data_reg, dname, ["MEAS", val_e, err_e, prov, rep])
         TopBound(bname, lim_e, prov, rep) ↦ map_set(data_reg, bname, ["BOUND", lim_e, prov, rep])
         TopSpace(sp_name, stage_num, sp_items) ↦ vec_push(out_spaces, TopSpace(sp_name, stage_num, sp_items))
-        TopTheory(th_name, stage_num, th_items) ↦ vec_push(out_spaces, TopTheory(th_name, stage_num, th_items))
+        TopTheory(th_name, stage_num, th_items, _) ↦ vec_push(out_spaces, TopTheory(th_name, stage_num, th_items, ftn_source_path(resolved, src)))
         _ ↦ {
         }
       }
@@ -474,6 +637,29 @@ check_conjecture_type(ctx, defs, cad_reg, stage, ty, cnt) := {
   }
 }
 
+# Qualify collisions between different theory namespaces. The surface alias
+# is resolved before each item is checked and never occurs in older proofs.
+t_symbol(name, theory, defs) :=
+  if map_has(defs, name) ∨ map_has(defs, "$poly$" + name) then name + "$" + theory else name
+
+t_bind_symbol(aliases, name, symbol, mono, poly) := {
+  if name ≠ symbol {
+    if mono {
+      persist_map_set(aliases, name, symbol)
+      persist_map_set(aliases, "$explicit$" + name, "$explicit$" + symbol)
+    }
+    if poly { persist_map_set(aliases, "$poly$" + name, symbol) }
+    persist_map_set(aliases, "$mk$" + name, "$mk$" + symbol)
+  }
+}
+
+t_metadata_owner(name) := {
+  if str_starts_with(name, "$rec$") then str_slice(name, 5, str_len(name))
+  else if str_starts_with(name, "$impl$") then str_slice(name, 6, str_len(name))
+  else if str_starts_with(name, "$uncond$") then str_slice(name, 8, str_len(name))
+  else name
+}
+
 # mode: 0 = CLI check, 1 = cad-json, 2 = silent check, 3 = Lean export guard
 # Modes 2 and 3 return structured records.
 eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
@@ -482,6 +668,8 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
   # "Space.claim" or "Theory.thm" -> stage_int
   mltt_ctx := vec_new()
   published_defs := map_new()
+  declarations := map_new()
+  aliases := map_new()
   mltt_cnt := [0]
   space_jsons := vec_new()
   proved_records := vec_new()
@@ -1087,7 +1275,7 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
         persist_vec_push(space_jsons, "{\"space\":" + json_esc(sp_name) + ",\"stage\":" + int_to_str(stage_num) + ",\"coords\":" + json_str_vec(var_names) + ",\"vars\":" + vd_s + ",\"numEqs\":" + (vec_len(orig_eqs) ▷ int_to_str) + ",\"numGes\":" + (vec_len(raw_ges) ▷ int_to_str) + ",\"claims\":" + cj_s + ",\"sweeps\":" + sj_s + "}")
         rt_end_temp_allocations()
       }
-      TopTheory(th_name, stage_num, th_items) ↦ {
+      TopTheory(th_name, stage_num, th_items, source) ↦ {
         theory_count = theory_count + 1
         if stage_num > max_stage {
           max_stage = stage_num
@@ -1097,6 +1285,7 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
         th_reflected_ftn := false
         th_used_grounded := false
         th_guard_ok := true
+        guard_carriers := ftn_locked ∧ ¬ftn_core_theory(th_name, source)
         if ¬quiet {
           print("================================================================================")
           print("THEORY " + th_name + "  [Stage " + int_to_str(stage_num) + " | MLTT + U(0):U(1):...]")
@@ -1116,13 +1305,22 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
           mltt_defs := t_local_defs(published_defs)
           match vec_get(th_items, ii) {
             ThDef(dname, uparams, ty_t, val_t) ↦ {
-              if str_starts_with(dname, "$rec$") {
-                persist_map_set(published_defs, dname, t_decode_str_list(val_t))
+              owner := t_metadata_owner(dname)
+              full_name := th_name + "." + owner
+              symbol := t_symbol(owner, th_name, published_defs)
+              if map_has(declarations, full_name) {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet { print("  [FAIL   | MLTT-DEF] " + owner + " : duplicate declaration") }
+              } else if str_starts_with(dname, "$rec$") {
+                persist_map_set(published_defs, "$rec$" + symbol, t_decode_str_list(val_t))
               } else if str_starts_with(dname, "$impl$") {
-                persist_map_set(published_defs, dname, t_decode_nat_int(val_t))
+                persist_map_set(published_defs, "$impl$" + symbol, t_decode_nat_int(val_t))
               } else if str_starts_with(dname, "$uncond$") {
-                persist_map_set(published_defs, dname, true)
+                persist_map_set(published_defs, "$uncond$" + symbol, true)
               } else {
+                persist_map_set(declarations, full_name, true)
+                ty_t = t_resolve_globals(ty_t, aliases)
+                val_t = t_resolve_globals(val_t, aliases)
                 re_ty := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt)
                 if ¬vec_get(re_ty, 0) {
                   unexpected_fails = unexpected_fails + 1
@@ -1152,13 +1350,22 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
                         if ¬quiet {
                           print("  [FAIL   | MLTT-DEF] " + dname + " : " + vec_get(rv, 1))
                         }
-                      } else if vec_len(uparams) > 0 {
-                        persist_map_set(published_defs, "$poly$" + dname, [uparams, ty_e, val_e])
+                      } else if guard_carriers ∧ ftn_parallel_carrier(dname, symbol, ty_e, val_e, mltt_defs, mltt_cnt) {
+                        unexpected_fails = unexpected_fails + 1
+                        th_guard_ok = false
+                        if ¬quiet { print("  [FAIL   | FTN-GUARD] " + dname + " : use HQ via cad_prop, Four-Pillar Nat, or the polarized Chu carrier") }
                       } else {
-                        persist_vec_push(mltt_ctx, [dname, ty_e])
-                        persist_map_set(published_defs, dname, val_e)
-                        map_set(mltt_defs, dname, val_e)
-                        t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, dname, ty_e, val_e, mltt_cnt)
+                        mono := vec_len(uparams) == 0
+                        poly := ¬mono
+                        if mono {
+                          persist_vec_push(mltt_ctx, [symbol, ty_e])
+                          persist_map_set(published_defs, symbol, val_e)
+                          map_set(mltt_defs, symbol, val_e)
+                          poly = t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, symbol, ty_e, val_e, mltt_cnt)
+                        } else {
+                          persist_map_set(published_defs, "$poly$" + symbol, [uparams, ty_e, val_e])
+                        }
+                        t_bind_symbol(aliases, dname, symbol, mono, poly)
                       }
                     }
                   }
@@ -1166,6 +1373,7 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
               }
             }
             ThConjecture(cname, _, ty_t) ↦ {
+              ty_t = t_resolve_globals(ty_t, aliases)
               rt := check_conjecture_type(mltt_ctx, mltt_defs, proved_registry, stage_num, ty_t, mltt_cnt)
               unexpected_fails = unexpected_fails + 1
               if ¬quiet {
@@ -1181,8 +1389,17 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
               }
             }
             ThThm(tname, uparams, ty_t, pf_t) ↦ {
+              full_name := th_name + "." + tname
+              duplicate := map_has(declarations, full_name)
+              persist_map_set(declarations, full_name, true)
+              symbol := t_symbol(tname, th_name, published_defs)
+              ty_t = t_resolve_globals(ty_t, aliases)
+              pf_t = t_resolve_globals(pf_t, aliases)
               re_ty := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt)
-              if ¬vec_get(re_ty, 0) {
+              if duplicate {
+                unexpected_fails = unexpected_fails + 1
+                if ¬quiet { print("  [FAIL   | MLTT-THM] " + tname + " : duplicate declaration") }
+              } else if ¬vec_get(re_ty, 0) {
                 unexpected_fails = unexpected_fails + 1
                 if ¬quiet {
                   print("  [FAIL   | MLTT-TY ] " + tname + " : " + vec_get(re_ty, 1))
@@ -1215,7 +1432,7 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
                   } else {
                     cond_hyps := t_scan_conditional_hyps(ty_e, mltt_defs, mltt_cnt)
                     n_cond := vec_len(cond_hyps)
-                    req_uncond := map_has(mltt_defs, "$uncond$" + tname)
+                    req_uncond := map_has(mltt_defs, "$uncond$" + symbol)
                     if req_uncond ∧ n_cond > 0 {
                       unexpected_fails = unexpected_fails + 1
                       if ¬quiet {
@@ -1223,16 +1440,18 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
                       }
                     } else {
                       promoted := false
-                      if vec_len(uparams) > 0 {
-                        persist_map_set(published_defs, "$poly$" + tname, [uparams, ty_e, pf_actual])
+                      mono := vec_len(uparams) == 0
+                      if ¬mono {
+                        persist_map_set(published_defs, "$poly$" + symbol, [uparams, ty_e, pf_actual])
                       } else {
-                        persist_vec_push(mltt_ctx, [tname, ty_e])
-                        persist_map_set(published_defs, tname, pf_actual)
-                        persist_map_set(published_defs, "$theorem$" + tname, true)
-                        map_set(mltt_defs, tname, pf_actual)
-                        map_set(mltt_defs, "$theorem$" + tname, true)
-                        promoted = t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, tname, ty_e, pf_actual, mltt_cnt)
+                        persist_vec_push(mltt_ctx, [symbol, ty_e])
+                        persist_map_set(published_defs, symbol, pf_actual)
+                        persist_map_set(published_defs, "$theorem$" + symbol, true)
+                        map_set(mltt_defs, symbol, pf_actual)
+                        map_set(mltt_defs, "$theorem$" + symbol, true)
+                        promoted = t_try_autopoly(mltt_ctx, mltt_defs, published_defs, proved_registry, stage_num, symbol, ty_e, pf_actual, mltt_cnt)
                       }
+                      t_bind_symbol(aliases, tname, symbol, mono, ¬mono ∨ promoted)
                       full_key := th_name + "." + tname
                       cert_lbl := "CertMLTT (U" + ulvl_to_str(ulvl) + ")"
                       persist_map_set(proved_registry, full_key, stage_num)
@@ -1267,6 +1486,8 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) := {
               }
             }
             ThParadox(pname, uparams, ty_t, bad_t) ↦ {
+              ty_t = t_resolve_globals(ty_t, aliases)
+              bad_t = t_resolve_globals(bad_t, aliases)
               rejected := false
               why := ""
               re_ty := t_elab(mltt_ctx, vec_new(), mltt_defs, proved_registry, stage_num, ty_t, nil, mltt_cnt)

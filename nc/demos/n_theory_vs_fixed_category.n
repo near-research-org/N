@@ -99,7 +99,7 @@ theory NTheory_Mandatory_Boundary (stage 7) {
   let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
 
   # 1. `Chu.{u}` (all polarized conjectures at `u`) strictly lives in `U(u + 1)`:
-  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Chu.{u} : U(u + 1) = NAlg.{u};
 
   # 2. Arbitrary constructive predicates `A -> U(u)` (after peeling Lean's
   #    impredicative `Prop`!) strictly live in `U(u + 1)`, NOT `U(u)`:

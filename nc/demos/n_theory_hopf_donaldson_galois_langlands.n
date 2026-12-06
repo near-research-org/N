@@ -80,7 +80,7 @@ theory 𝒩_Langlands_Mirror_Algebra (stage 6) {
   reflect hq_2o    from 𝒩_Hopf_Donaldson_Galois_HQ.mckay_2o_rotates_j_to_k
 
   let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let 𝒩.{u}  : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let 𝒩.{u}  : U(u + 1) = NAlg.{u};
   let 𝒩⁺.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(X);
   let 𝒩⁻.{u} : 𝒩.{u} -> U(u) = lam(X) => fst(snd(X));
   let 𝒩⚡.{u} : Pi(X : 𝒩.{u}) => 𝒩⁺.{u}(X) -> 𝒩⁻.{u}(X) -> Empty = lam(X) => snd(snd(X));

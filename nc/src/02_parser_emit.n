@@ -1119,7 +1119,7 @@ parse_ulvl(st) := {
   v := tok_val(t)
   if k == "INT" {
     p_adv(st)
-    res = ulvl_const(str_to_int(v))
+    res = v ▷ ulvl_decimal ▷ ulvl_const
   } else if k == "OP" ∧ v == "(" {
     p_adv(st)
     res = parse_ulvl(st)
@@ -1140,7 +1140,7 @@ parse_ulvl(st) := {
     exit_code(1)
   }
   while p_match(st, "OP", "+") {
-    inc := str_to_int(tok_val(p_eat(st, "INT", "")))
+    inc := p_eat(st, "INT", "") ▷ tok_val ▷ ulvl_decimal
     res = ulvl_add_const(res, inc)
   }
   res
@@ -1488,7 +1488,7 @@ parse_theory_def(st) := {
   p_eat(st, "OP", "{")
   items := vec_new()
   parse_theory_items(st, name, items, vec_new(), vec_new())
-  TopTheory(name, stage_num, items)
+  TopTheory(name, stage_num, items, "")
 }
 
 parse_tlam_binders(st) := {

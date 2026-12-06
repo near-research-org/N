@@ -325,13 +325,10 @@ theory ERH_Dedekind (stage 10) {
 
   def OffLineZero_K (A : StripAlgebra,Z : NumberFieldData -> StripFunction(A),K : NumberFieldData) :
     U(0) = Sig(s : A.Point) => Pair(ZeroAt(A,Z(K),s),A.onLine(s) -> Empty);
-  record Chu.{u} : U(u+1) {
-    FitTwists_K : U(u), Obstruction : U(u), clash : FitTwists_K -> Obstruction -> Empty
-  }
   def Refutes.{u} (P : U(u)) : U(u) = P -> Empty;
-  thm erh_chu_peel.{u} (X : Chu.{u}) :
-    Refutes.{u}(Refutes.{u}(X.FitTwists_K)) -> Refutes.{u}(X.Obstruction) =
-    lam(nn,obstruction) => nn(lam(fit) => X.clash(fit,obstruction));
+  thm erh_chu_peel.{u} (X : Polar.{u}) :
+    Refutes.{u}(Refutes.{u}(fst(X))) -> Refutes.{u}(fst(snd(X))) =
+    lam(nn,obstruction) => nn(lam(fit) => snd(snd(X))(fit,obstruction));
 
   # Pull a genuine off-line strip zero back to a refutation of Fit in U(u).
   # The averaging step may supply only double negation of the fit witness.
@@ -340,7 +337,7 @@ theory ERH_Dedekind (stage 10) {
     scales : Fit -> DedekindScaleBundle(O,S,K),landau : LandauInput(A,Z,O,S,K),
     fe : FunctionalEquation(A,Z,O,S,K)) :
     Refutes.{u}(Refutes.{u}(Fit)) -> (OffLineZero_K(A,Z,K) -> Empty) =
-    let poles : Chu.{u} = dpair(Fit,dpair(Refutes.{u}(Fit),lam(fit,refute) => refute(fit))) in
+    let poles : Polar.{u} = dpair(Fit,dpair(Refutes.{u}(Fit),lam(fit,refute) => refute(fit))) in
     lam(nn,bad) => erh_chu_peel.{u}(poles,nn,lam(fit) =>
       snd(snd(bad))(erh_of_star_bound(A,Z,O,S,K,landau,fe,
         erh_star_from_abc(O,S,K,scales(fit)),fst(bad),fst(snd(bad)))));

@@ -61,7 +61,7 @@ theory CrossUniv_Stage6_AllUniverseChu (stage 6) {
 
   # 1. All-Universe Polarized Chu Conjecture primitives (`forall u`):
   let Not.{u} : U(u) -> U(u) = lam(P : U(u)) => P -> Empty;
-  let Chu.{u} : U(u + 1) = Sig(P : U(u)) => Sig(N : U(u)) => (P -> N -> Empty);
+  let Chu.{u} : U(u + 1) = NAlg.{u};
   let Pos.{u} : Chu.{u} -> U(u) = lam(X) => fst(X);
   let Neg.{u} : Chu.{u} -> U(u) = lam(X) => fst(snd(X));
   let Clash.{u} : Pi(X : Chu.{u}) => Pos.{u}(X) -> Neg.{u}(X) -> Empty = lam(X) => snd(snd(X));

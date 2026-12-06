@@ -8,9 +8,9 @@
 # route without Artin holomorphy. The counterexample violates that bound.
 # Reference: https://doi.org/10.1017/S0305004100001316
 #
-# Orders below are signed Laurent orders at a point of the open strip. A positive order means a zero, a
-# negative order a pole. The point type of the general transfer is arbitrary.
-use "nc/nt/FTN_v2_4Pillar.n"
+# A regular order counts zeros. A pole carries its multiplicity minus one.
+# The general transfer theorems quantify over arbitrary strip points.
+use "nc/nt/GRH_Native.n"
 
 space RH_Spectral_Geometry (stage 9) {
   reflect norm_law from FTN_RecursiveCompass_Chain.prime_norm_multiplicative
@@ -26,8 +26,15 @@ space RH_Spectral_Geometry (stage 9) {
   claim ramanujan_trace_margin : 4*norm_sq(a) - (2*re(a))^2 >= 0
   claim selberg_local_norm_positive_semidefinite : norm_sq(1-t*a) >= 0
   let center = quat(3/4,0,0,0)
+  let midpoint = quat(1/2,0,0,0)
   let shifted = center-center
   claim three_quarters_inside_strip : re(center)*(1-re(center)) == 3/16
+  claim center_abscissa : 4*re(center) == 3
+  claim midpoint_abscissa : 4*re(midpoint) == 2
+  # Clearing the norm denominator proves the reciprocal identity wherever
+  # q differs from center. At the center the denominator vanishes.
+  let delta = q-center
+  claim shifted_reciprocal_numerator : delta*conj(delta) == quat(norm_sq(delta),0,0,0)
   claim shifted_product_norm : norm_sq((q-center)*a) == norm_sq(q-center)*norm_sq(a)
   claim finite_product_at_center : norm_sq(1-shifted*a) == 1
   claim shifted_has_zero : norm_sq(shifted) == 0
@@ -36,7 +43,7 @@ space RH_Spectral_Geometry (stage 9) {
   probe_saddle finite_cofactor_cannot_cancel : -norm_sq(1-shifted*a) >= 0
 }
 
-theory RH_Divisors (stage 10) {
+theory RH_Divisors (stage 11) {
   reflect arithmetic from FTN_V2_Four_Pillars.finite_no_self_succ
   reflect geometry from RH_Spectral_Geometry.euler_norm_product
 
@@ -131,29 +138,25 @@ theory RH_Divisors (stage 10) {
       StripFactorization.{u}(S,F,G,lam(s) => finiteProductOrder(n,lam(i) => V(i)(s))) =
     lam(fac,r,s) => dpair(fac(s),regular_finite_product(n,lam(i) => V(i)(s),lam(i,h) => r(i,h,s)));
 
-  # For the explicit counterexample, use all rational points of the open
-  # strip: x = (a+1)/(a+b+2), y = (c-d)/(e+1). Every such point is in the
-  # strip. Cross-multiplication gives x=1/2 iff a=b and x=3/4 iff
-  # a+1=3(b+1); y=0 iff c=d. Duplicate presentations give the same tests.
-  let StripRational : U(0) = Pair(Nat,Pair(Nat,Pair(Nat,Pair(Nat,Nat))));
-  let rationalLine : StripRational -> U(0) = lam(p) => E(fst(p),fst(snd(p)));
-  let three_nat_rh : Nat = succ(two_nat);
-  let threeQuarters : StripRational = dpair(two_nat,dpair(zero,dpair(zero,dpair(zero,zero))));
-  let eqFlag : Nat -> Nat -> Bool = lam(a,b) =>
-    sum_ind(lam(_) => Bool,nat_dec(a,b),lam(_) => btrue,lam(_) => bfalse);
-  let atThreeQuarters : StripRational -> Bool = lam(p) =>
-    bool_ind(lam(_) => Bool,eqFlag(succ(fst(p)),mul(three_nat_rh,succ(fst(snd(p))))),
-      eqFlag(fst(snd(snd(p))),fst(snd(snd(snd(p))))),bfalse);
+  # Two sample points suffice for the counterexample. True selects 3/4,
+  # false selects 1/2. The HQ certificates give their abscissae scaled by 4.
+  let sampleAbscissa (center : Bool) : Nat =
+    bool_ind(lam(_) => Nat,center,succ(two_nat),two_nat);
+  let sampleLine (center : Bool) : U(0) = E(sampleAbscissa(center),two_nat);
+
+  # The negative pole of this Chu object exhibits a particular off-line zero.
+  let CriticalLineTest.{u} (S : U(u),Line : S -> U(u),F : Profile.{u}(S)) : Polar.{u} =
+    dpair(OnCriticalLineStrip.{u}(S,Line,F),
+      dpair(Sig(s : S) => Pair(IsZero(F(s)),Line(s) -> Empty),
+        lam(rh,bad) => snd(snd(bad))(rh(fst(bad),fst(snd(bad))))));
 
   # Monomials in t = s-3/4 with coefficient 1. Away from the center their
   # order is 0. At the center the profile returns the actual exponent.
   let shiftedMonomial : LocalOrder -> Bool -> LocalOrder = lam(v,center) =>
     bool_ind(lam(_) => LocalOrder,center,v,regularOrder(zero));
-  let ShiftedOffLineCountermodel : Profile.{0}(StripRational) =
-    lam(p) => shiftedMonomial(regularOrder(one_nat),atThreeQuarters(p));
-  let PoleAtThreeQuartersCofactor : Profile.{0}(StripRational) =
-    lam(p) => shiftedMonomial(poleOrder(zero),atThreeQuarters(p));
-  let ConstOneDivisor : Profile.{0}(StripRational) = lam(_) => regularOrder(zero);
+  let ShiftedOffLineCountermodel : Profile.{0}(Bool) = shiftedMonomial(regularOrder(one_nat));
+  let PoleAtThreeQuartersCofactor : Profile.{0}(Bool) = shiftedMonomial(poleOrder(zero));
+  let ConstOneDivisor : Profile.{0}(Bool) = lam(_) => regularOrder(zero);
 
   thm monomial_inverse_orders : Pi(center : Bool) =>
     Eq(LocalOrder,productOrder(shiftedMonomial(regularOrder(one_nat),center),
@@ -161,18 +164,36 @@ theory RH_Divisors (stage 10) {
     lam(center) => bool_ind(lam(b) => Eq(LocalOrder,
       productOrder(shiftedMonomial(regularOrder(one_nat),b),shiftedMonomial(poleOrder(zero),b)),
       regularOrder(zero)),center,refl,refl);
-  let PoleCancellationCountermodel : U(0) =
-    Pair(Pi(s : StripRational) => Eq(LocalOrder,
-         productOrder(ShiftedOffLineCountermodel(s),PoleAtThreeQuartersCofactor(s)),ConstOneDivisor(s)),
-    Pair(OnCriticalLineStrip.{0}(StripRational,rationalLine,ConstOneDivisor),
-    Pair(IsZero(ShiftedOffLineCountermodel(threeQuarters)),
-    Pair(IsPole(PoleAtThreeQuartersCofactor(threeQuarters)),
-         OnCriticalLineStrip.{0}(StripRational,rationalLine,ShiftedOffLineCountermodel) -> Empty))));
-  unconditional thm pole_cancellation_countermodel : PoleCancellationCountermodel =
-    dpair(lam(s) => monomial_inverse_orders(atThreeQuarters(s)),
-    dpair(lam(s,z) => empty_elim(z),
-    dpair(tt,dpair(tt,lam(rh) => zero_ne_succ(one_nat,
-      sym(two_nat,zero,rh(threeQuarters,tt)))))));
+  # On any strip with a center test, an off-line center supplies a refutation.
+  thm off_line_center.{u} (S : U(u),Line : S -> U(u),atCenter : S -> Bool,p : S) :
+    Eq(Bool,btrue,atCenter(p)) -> (Line(p) -> Empty) ->
+    fst(snd(CriticalLineTest.{u}(S,Line,lam(s) => ShiftedOffLineCountermodel(atCenter(s))))) =
+    lam(at,off) => dpair(p,dpair(eq_ind(Bool,btrue,
+      lam(b,_) => IsZero(ShiftedOffLineCountermodel(b)),tt,atCenter(p),at),off));
+
+  let shiftedLineTest : Polar.{0} = CriticalLineTest.{0}(Bool,sampleLine,ShiftedOffLineCountermodel);
+  thm shifted_off_line_zero : fst(snd(shiftedLineTest)) =
+    off_line_center.{0}(Bool,sampleLine,lam(s) => s,btrue,refl,finite_no_self_succ(two_nat));
+
+  record PoleCancellationCountermodel : U(0) {
+    centerInStrip : cad_prop("RH_Spectral_Geometry.three_quarters_inside_strip"),
+    centerAbscissa : cad_prop("RH_Spectral_Geometry.center_abscissa"),
+    midpointAbscissa : cad_prop("RH_Spectral_Geometry.midpoint_abscissa"),
+    productIsUnit : Pi(s : Bool) => Eq(LocalOrder,
+      productOrder(ShiftedOffLineCountermodel(s),PoleAtThreeQuartersCofactor(s)),ConstOneDivisor(s)),
+    unitOnLine : OnCriticalLineStrip.{0}(Bool,sampleLine,ConstOneDivisor),
+    cofactorPole : IsPole(PoleAtThreeQuartersCofactor(btrue)),
+    offLineZero : fst(snd(shiftedLineTest))
+  }
+  unconditional thm pole_cancellation_countermodel : PoleCancellationCountermodel = PoleCancellationCountermodel {
+    centerInStrip = cad_wit("RH_Spectral_Geometry.three_quarters_inside_strip"),
+    centerAbscissa = cad_wit("RH_Spectral_Geometry.center_abscissa"),
+    midpointAbscissa = cad_wit("RH_Spectral_Geometry.midpoint_abscissa"),
+    productIsUnit = monomial_inverse_orders,
+    unitOnLine = lam(_,z) => empty_elim(z),
+    cofactorPole = tt,
+    offLineZero = shifted_off_line_zero
+  };
 
   let FamilyRH.{u} (S : U(u),Line : S -> U(u),I : U(u),F : I -> Profile.{u}(S)) : U(u) =
     Pi(i : I) => OnCriticalLineStrip.{u}(S,Line,F(i));
@@ -310,7 +331,8 @@ theory RH_Divisors (stage 10) {
       table,id,lam(i,s) => tt);
   let DedekindArtinReduction.{u} : U(u + 1) =
     Pi(S : U(u),Line : S -> U(u),I : U(u),K : U(u),
-      Z : K -> Profile.{u}(S),Artin : I -> Profile.{u}(S),Outside : U(u),one : Outside,outsideArtin : I -> Profile.{u}(Outside),table : FactorTable.{u}(I,K)) =>
+      Z : K -> Profile.{u}(S),Artin : I -> Profile.{u}(S),Outside : U(u),one : Outside,
+      outsideArtin : I -> Profile.{u}(Outside),table : FactorTable.{u}(I,K)) =>
     FieldProductIdentity.{u}(S,I,K,Z,Artin,table) -> ArtinHolomorphyConjecture.{u}(S,Outside,one,I,Artin,outsideArtin) ->
       FamilyRH.{u}(S,Line,K,Z) -> FamilyRH.{u}(S,Line,I,Artin);
   thm dedekind_and_holomorphy_imply_artin.{u} : DedekindArtinReduction.{u} =
@@ -418,40 +440,14 @@ theory RH_Divisors (stage 10) {
   thm splitting_field_bound_transfers_erh.{u} : SplittingFieldBoundReduction.{u} =
     lam(S,Line,I,K,fieldOf,Z,A,bound,erh,i,s,z) => erh(fieldOf(i),s,order_bound_detects_zero(A(i,s),Z(fieldOf(i),s),bound(i,s),z));
   thm pole_example_violates_splitting_field_bound :
-    LE(absoluteOrder(ShiftedOffLineCountermodel(threeQuarters)),absoluteOrder(ConstOneDivisor(threeQuarters))) -> Empty =
-    lam(bound) => order_bound_detects_zero(ShiftedOffLineCountermodel(threeQuarters),zero,bound,tt);
+    LE(absoluteOrder(ShiftedOffLineCountermodel(btrue)),absoluteOrder(ConstOneDivisor(btrue))) -> Empty =
+    lam(bound) => order_bound_detects_zero(ShiftedOffLineCountermodel(btrue),zero,bound,tt);
 
-  # A meromorphic monomial is a fraction t^a/t^b with t=s-3/4, coefficient
-  # one. Fraction equality is cross-multiplication in the free monoid of
-  # powers of t. This checks the *function* identity t*(1/t)=1 in addition
-  # to the order identities, which alone would determine a divisor only.
-  let LaurentFraction : U(0) = Pair(Nat,Nat);
-  let timesLaurent (x : LaurentFraction,y : LaurentFraction) : LaurentFraction =
-    dpair(add(fst(x),fst(y)),add(snd(x),snd(y)));
-  let equalLaurent (x : LaurentFraction,y : LaurentFraction) : U(0) =
-    Eq(Nat,add(fst(x),snd(y)),add(fst(y),snd(x)));
-  let shiftedLaurent : LaurentFraction = dpair(one_nat,zero);
-  let inverseShiftedLaurent : LaurentFraction = dpair(zero,one_nat);
-  let unitLaurent : LaurentFraction = dpair(zero,zero);
-  let laurentAt (x : LaurentFraction,center : Bool) : LocalOrder =
-    shiftedMonomial(productOrder(regularOrder(fst(x)),iterateOrder(lowerOrder,snd(x),regularOrder(zero))),center);
-  unconditional thm shifted_times_reciprocal_is_one : equalLaurent(timesLaurent(shiftedLaurent,inverseShiftedLaurent),unitLaurent) = auto;
-  thm shifted_rational_function_orders : Pi(s : StripRational) =>
-    Pair(Eq(LocalOrder,laurentAt(shiftedLaurent,atThreeQuarters(s)),ShiftedOffLineCountermodel(s)),
-    Pair(Eq(LocalOrder,laurentAt(inverseShiftedLaurent,atThreeQuarters(s)),PoleAtThreeQuartersCofactor(s)),
-         Eq(LocalOrder,laurentAt(unitLaurent,atThreeQuarters(s)),ConstOneDivisor(s)))) =
-    lam(s) => dpair(refl,dpair(refl,bool_ind(lam(b) => Eq(LocalOrder,laurentAt(unitLaurent,b),regularOrder(zero)),
-      atThreeQuarters(s),refl,refl)));
-
-  # Clear a common positive denominator at each modulus/character/threshold
-  # and scale. Each signed numerator is represented by its positive and
-  # negative parts. m_rem <= threeL + err is then a single Nat inequality.
-  let SignedCount : U(0) = Pair(Nat,Nat);
-  let starInequality (m : SignedCount,threeL : SignedCount,err : SignedCount) : U(0) =
-    LE(add(fst(m),add(snd(threeL),snd(err))),add(snd(m),add(fst(threeL),fst(err))));
-  let StarBound.{u} (Twist : U(u),m : Twist -> Nat -> SignedCount,
-      threeL : Twist -> Nat -> SignedCount,err : Twist -> Nat -> SignedCount) : U(u) =
-    Pi(chi : Twist,k : Nat) => starInequality(m(chi,k),threeL(chi,k),err(chi,k));
+  # Use the ordered heights of the GRH reduction. At each twist and scale
+  # the required estimate compares the remainder with the loss plus error.
+  let LadderStarBound.{u} (O : HeightOrder,Twist : U(u),
+      m : Twist -> Nat -> O.scalar,threeL : Twist -> Nat -> O.scalar,err : Twist -> Nat -> O.scalar) : U(u) =
+    Pi(chi : Twist,k : Nat) => O.leH(m(chi,k),O.plusH(threeL(chi,k),err(chi,k)));
   let RightZeroFree.{u} (S : U(u),right : S -> U(u),I : U(u),L : I -> Profile.{u}(S)) : U(u) =
     Pi(i : I,s : S) => right(s) -> IsZero(L(i,s)) -> Empty;
   let ChiralWall.{u} (S : U(u),right : S -> U(u),NonCM : U(u),M : NonCM -> Profile.{u}(S),
@@ -461,13 +457,13 @@ theory RH_Divisors (stage 10) {
   # The chiral entry records the analytic zero-free target. No spectral
   # estimate or equivalence of the GL(2) and number-field targets is assumed.
   # The Selberg entry concerns a candidate family, not zeta's known membership.
-  record RHOpenFrontiers.{u} (S : U(u),Line : S -> U(u),right : S -> U(u),Twist : U(u),
-      m : Twist -> Nat -> SignedCount,threeL : Twist -> Nat -> SignedCount,err : Twist -> Nat -> SignedCount,
+  record RHOpenFrontiers.{u} (S : U(u),Line : S -> U(u),right : S -> U(u),O : HeightOrder,Twist : U(u),
+      m : Twist -> Nat -> O.scalar,threeL : Twist -> Nat -> O.scalar,err : Twist -> Nat -> O.scalar,
       NonCM : U(u),M : NonCM -> Profile.{u}(S),K : U(u),Z : K -> Profile.{u}(S),
       I : U(u),degreeM1 : I -> Nat,A : I -> Profile.{u}(S),Outside : U(u),one : Outside,outsideA : I -> Profile.{u}(Outside),Rep : Nat -> U(u),
       L : Pi(r : Nat) => Rep(r) -> Profile.{u}(S),Selberg : U(u),SL : Selberg -> Profile.{u}(S),
       Candidate : U(u),candidateL : Candidate -> Profile.{u}(S)) : U(u) {
-    globalStar : StarBound.{u}(Twist,m,threeL,err),
+    globalStar : LadderStarBound.{u}(O,Twist,m,threeL,err),
     nonCMAndDedekind : ChiralWall.{u}(S,right,NonCM,M,K,Z),
     artinHolomorphy : ArtinHolomorphyConjecture.{u}(S,Outside,one,I,A,outsideA),
     automorphy : LanglandsAutomorphy.{u}(S,Rep,L,I,degreeM1,A),
@@ -480,14 +476,14 @@ theory RH_Divisors (stage 10) {
   # arbitrary supplied profile cannot constrain an independently supplied
   # holomorphic profile. The missing identification is arithmetic data.
   thm independent_profiles_do_not_transfer :
-    (Pi(F : Profile.{0}(StripRational),G : Profile.{0}(StripRational)) =>
-      (Pi(s : StripRational) => IsRegular(G(s))) ->
-      OnCriticalLineStrip.{0}(StripRational,rationalLine,F) ->
-      OnCriticalLineStrip.{0}(StripRational,rationalLine,G)) -> Empty =
-    lam(transfer) => snd(snd(snd(snd(pole_cancellation_countermodel))))(
-      transfer(ConstOneDivisor,ShiftedOffLineCountermodel,
-        lam(s) => bool_ind(lam(b) => IsRegular(shiftedMonomial(regularOrder(one_nat),b)),
-          atThreeQuarters(s),tt,tt),fst(snd(pole_cancellation_countermodel))));
+    (Pi(F : Profile.{0}(Bool),G : Profile.{0}(Bool)) =>
+      (Pi(s : Bool) => IsRegular(G(s))) ->
+      OnCriticalLineStrip.{0}(Bool,sampleLine,F) -> OnCriticalLineStrip.{0}(Bool,sampleLine,G)) -> Empty =
+    lam(transfer) =>
+      let model = pole_cancellation_countermodel in
+      let regular = lam(s : Bool) => bool_ind(lam(b) => IsRegular(ShiftedOffLineCountermodel(b)),s,tt,tt) in
+      snd(snd(shiftedLineTest))(transfer(ConstOneDivisor,ShiftedOffLineCountermodel,regular,model.unitOnLine),
+        model.offLineZero);
 
   # A closed record of reduction functions and witnesses. Each projection
   # retains its input types, including the two independent field identities.
@@ -497,7 +493,7 @@ theory RH_Divisors (stage 10) {
     criticalMirror : cad_prop("RH_Spectral_Geometry.critical_mirror"),
     traceMargin : cad_prop("RH_Spectral_Geometry.ramanujan_trace_margin"),
     eulerPositivity : cad_prop("RH_Spectral_Geometry.selberg_local_norm_positive_semidefinite"),
-    laurentIdentity : equalLaurent(timesLaurent(shiftedLaurent,inverseShiftedLaurent),unitLaurent),
+    reciprocalNumerator : cad_prop("RH_Spectral_Geometry.shifted_reciprocal_numerator"),
     cancellation : PoleCancellationCountermodel,
     splittingFieldBound : SplittingFieldBoundReduction.{u},
     grandGL2 : GrandGL2Reduction.{u},
@@ -509,23 +505,24 @@ theory RH_Divisors (stage 10) {
     dirichletClassical : DirichletClassicalReduction.{u},
     selbergMember : SelbergMemberReduction.{u}
   }
-  unconditional thm rh_ladder_map_architecture.{u} : RHLadderArchitecture.{u} =
-    dpair(divisor_foundation,
-    dpair(cad_wit("RH_Spectral_Geometry.euler_norm_product"),
-    dpair(cad_wit("RH_Spectral_Geometry.critical_mirror"),
-    dpair(cad_wit("RH_Spectral_Geometry.ramanujan_trace_margin"),
-    dpair(cad_wit("RH_Spectral_Geometry.selberg_local_norm_positive_semidefinite"),
-    dpair(shifted_times_reciprocal_is_one,
-    dpair(pole_cancellation_countermodel,
-    dpair(splitting_field_bound_transfers_erh.{u},
-    dpair(grand_implies_modular_gl2.{u},
-    dpair(grand_and_langlands_imply_artin.{u},
-    dpair(artin_trivial_rep_implies_dedekind.{u},
-    dpair(dedekind_and_holomorphy_imply_artin.{u},
-    dpair(hecke_trivial_character_implies_dedekind.{u},
-    dpair(dedekind_implies_dirichlet_via_cyclotomic.{u},
-    dpair(dirichlet_mod_one_implies_classical.{u},
-    selberg_implies_rh_at_member.{u})))))))))))))));
+  unconditional thm rh_ladder_map_architecture.{u} : RHLadderArchitecture.{u} = RHLadderArchitecture {
+    arithmetic = divisor_foundation,
+    normProduct = cad_wit("RH_Spectral_Geometry.euler_norm_product"),
+    criticalMirror = cad_wit("RH_Spectral_Geometry.critical_mirror"),
+    traceMargin = cad_wit("RH_Spectral_Geometry.ramanujan_trace_margin"),
+    eulerPositivity = cad_wit("RH_Spectral_Geometry.selberg_local_norm_positive_semidefinite"),
+    reciprocalNumerator = cad_wit("RH_Spectral_Geometry.shifted_reciprocal_numerator"),
+    cancellation = pole_cancellation_countermodel,
+    splittingFieldBound = splitting_field_bound_transfers_erh.{u},
+    grandGL2 = grand_implies_modular_gl2.{u},
+    grandArtin = grand_and_langlands_imply_artin.{u},
+    artinDedekind = artin_trivial_rep_implies_dedekind.{u},
+    dedekindArtin = dedekind_and_holomorphy_imply_artin.{u},
+    heckeDedekind = hecke_trivial_character_implies_dedekind.{u},
+    dedekindDirichlet = dedekind_implies_dirichlet_via_cyclotomic.{u},
+    dirichletClassical = dirichlet_mod_one_implies_classical.{u},
+    selbergMember = selberg_implies_rh_at_member.{u}
+  };
 
   probe_paradox ladder_universe_guard.{u} : U(u) = U(u);
   probe_lob ladder_reflection_guard from RH_Divisors.rh_ladder_map_architecture;
