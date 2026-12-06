@@ -143,14 +143,22 @@ n1_parse_command(args) := {
     map_set(args, "query", payload)
     verb
   } else if verb == "obs" {
-    name := n1_command_token(payload, 0)
-    definition := trim(rest(payload, vec_get(name, 1)))
-    op := if starts(definition, "<=") || starts(definition, "≤") then "<=" else "="
-    width := if starts(definition, "≤") then 3 else str_len(op)
-    map_set(args, "name", vec_get(name, 0))
-    map_set(args, "op", op)
-    map_set(args, "spec", trim(rest(definition, width)))
-    "obs_add"
+    end := name_end(payload, 0)
+    definition := trim(rest(payload, end))
+    operator := if starts(definition, "<=") then "<="
+      else if starts(definition, "≤") then "≤"
+      else if starts(definition, "=") then "="
+      else ""
+    spec := trim(rest(definition, str_len(operator)))
+    if end > 0 && operator != "" && spec != "" {
+      map_set(args, "name", str_slice(payload, 0, end))
+      map_set(args, "op", if operator == "≤" then "<=" else operator)
+      map_set(args, "spec", spec)
+      "obs_add"
+    } else {
+      map_set(args, "source", text)
+      "board_add"
+    }
   } else if verb == "?" {
     map_set(args, "source", payload)
     "board_probe"

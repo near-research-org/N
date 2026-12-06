@@ -99,7 +99,8 @@ has '> go <name|file|sym|obs>'
 input 'go FTN'
 ok
 has '@FTN < '
-has '[U₄ · s4 theory · lean✓ 0ax]'
+has '[U₄ · s4 theory · nc/ftn/FTN.n]'
+if text | grep -Fq 'lean✓'; then fail 'graph navigation claimed Lean verification'; fi
 has 'scope:'
 has '> go <name|..|/>'
 input 'go 01_photon'
@@ -136,8 +137,22 @@ summary='KERNEL SUMMARY: 302 proved, 30 CAD tear/saddle/Lob probes verified, 0 u
 equal "$(data summary)" "$summary"
 call '{"action":"export_lean","path":"nc/ftn/FTN.n","format":"json"}'
 ok
+equal "$(data lean_verified)" null
 data lean_code > "$work/FTN.lean"
 cmp "$work/FTN.lean" nc/lean_out/FTN.lean || fail 'FTN.lean differs byte-for-byte'
+if command -v lean >/dev/null 2>&1; then
+  call '{"action":"export_lean","path":"nc/ftn/FTN.n","verify_lean":true,"print_axioms":true,"format":"json"}'
+  ok
+  equal "$(data lean_verified ok)" true
+  data lean_verified output > "$work/lean-axioms"
+  equal "$(grep -c "does not depend on any axioms$" "$work/lean-axioms")" 302
+  if grep -vE "^'[^']+' does not depend on any axioms$" "$work/lean-axioms"; then
+    fail 'unexpected Lean axiom audit output'
+  fi
+  printf '%s\n' 'Lean 4 verified FTN with 302 zero-axiom results'
+else
+  printf '%s\n' 'Lean 4 verification skipped (lean not on PATH)'
+fi
 
 input 'new HurwitzChalk space 5 FTN'
 ok
@@ -191,6 +206,20 @@ equal "$(data obs id)" MCP_LIMIT
 equal "$(data obs kind)" bound
 equal "$(data obs bound)" 12
 equal "$(data obs source)" session
+for observation in 'obs X=5' 'obs X =5' 'obs X= 5' 'obs X = 5'; do
+  call '{"input":'"$(quote "$observation")"',"format":"json"}'
+  ok
+  equal "$(data obs id)" X
+  equal "$(data obs kind)" data
+  equal "$(data obs value)" 5
+done
+for observation in 'obs Y<=5' 'obs Y <=5' 'obs Y<= 5' 'obs Y <= 5'; do
+  call '{"input":'"$(quote "$observation")"',"format":"json"}'
+  ok
+  equal "$(data obs id)" Y
+  equal "$(data obs kind)" bound
+  equal "$(data obs bound)" 5
+done
 input '!export'
 ok
 has 'category HurwitzChalk'
@@ -216,6 +245,10 @@ input 'go obs:MCP_LIMIT'
 ok
 has '@obs:MCP_LIMIT'
 has '≤ 12'
+input 'go obs:X'
+ok
+has '@obs:X'
+has '= 5 ± 0'
 
 printf '%s\n' 'Checking native execution of live board programs'
 input 'new BoardProgram io 5 FTN'
@@ -239,7 +272,7 @@ if [ "$(uname -sm)" = 'Darwin arm64' ]; then
   equal "$(data io_trace 1)" 'Out(17B)'
 fi
 input 'score() @ U0 := 9 * 9
-main() := {
+main () := {
   result := score() |> int_to_str
   output := "BOARD_SECOND:" + result
   output |> uio_sys_out_str
@@ -258,6 +291,13 @@ ok
 call '{"input":"!run shared","format":"json"}'
 ok
 equal "$(data stdout)" BOARD_COMPUTED:42
+input 'fn main() {
+  uio_sys_out_str("BOARD_LEGACY");
+}'
+ok
+call '{"input":"!run","format":"json"}'
+ok
+equal "$(data stdout)" BOARD_LEGACY
 
 for type in R R_nonneg C; do
   check_source "space BadScalarEscape (stage 5) {

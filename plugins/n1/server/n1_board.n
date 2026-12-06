@@ -497,6 +497,9 @@ n1_board_has_main(source) := {
   found := false
   while i < vec_len(lines) && !found {
     line := vec_get(lines, i) |> graph_trim
+    if starts(line, "fn") && whitespace(line, 2) > 0 {
+      line = rest(line, 2) |> graph_trim
+    }
     found = starts(line, "main") && starts(rest(line, 4) |> graph_trim, "(")
     i = i + 1
   }
@@ -583,8 +586,6 @@ n1_graph_frame(graph, target, args) := {
     vec_push(lines, "> go <name|file|sym|obs>")
   }
   if error == "" && target == "FTN" {
-    header := vec_get(lines, 0) |> replace("nc/ftn/FTN.n]", "lean✓ 0ax]")
-    vec_set(lines, 0, header)
     vec_push(lines, "scope: " + join_names(map_keys(map_get(map_get(map_get(graph, "nodes"), "FTN"), "symbols")), " ", 14))
     vec_push(lines, "> go <name|..|/>")
   }

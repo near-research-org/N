@@ -159,8 +159,14 @@ n1_verify_ftn(session, root, compiler, args, digest) := {
   }
 }
 
-n1_base64_digits() := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-n1_base64_digit(n) := str_slice(n1_base64_digits(), n, n + 1)
+# Convert between six-bit digits and ASCII bytes without allocating strings.
+n1_base64_digits() @ U0 := 64
+n1_base64_digit(n) @ U0 :=
+  if n < 26 then n + 65
+  else if n < 52 then n + 71
+  else if n < 62 then n - 4
+  else if n == 62 then 43
+  else 47
 
 n1_base64_encode(data) := {
   parts := vec_new()
@@ -169,27 +175,37 @@ n1_base64_encode(data) := {
     a := str_byte_at(data, i)
     b := str_byte_at(data, i + 1)
     c := str_byte_at(data, i + 2)
-    vec_push(parts, n1_base64_digit(a / 4))
-    vec_push(parts, n1_base64_digit((a % 4) * 16 + n1_max(b, 0) / 16))
-    vec_push(parts, if b < 0 then "=" else n1_base64_digit((b % 16) * 4 + n1_max(c, 0) / 64))
-    vec_push(parts, if c < 0 then "=" else n1_base64_digit(c % 64))
+    vec_push(parts, a / 4 |> n1_base64_digit |> str_from_byte)
+    vec_push(parts, (a % 4) * 16 + n1_max(b, 0) / 16 |> n1_base64_digit |> str_from_byte)
+    vec_push(parts, if b < 0 then "=" else
+      (b % 16) * 4 + n1_max(c, 0) / n1_base64_digits() |> n1_base64_digit |> str_from_byte)
+    vec_push(parts, if c < 0 then "=" else c % n1_base64_digits() |> n1_base64_digit |> str_from_byte)
     i = i + 3
   }
   json_join(parts, 0, vec_len(parts))
 }
 
-n1_base64_value(data, index) := locate(n1_base64_digits(), str_slice(data, index, index + 1), 0)
+n1_base64_value(byte) @ U0 :=
+  if byte >= 65 && byte <= 90 then byte - 65
+  else if byte >= 97 && byte <= 122 then byte - 71
+  else if byte >= 48 && byte <= 57 then byte + 4
+  else if byte == 43 then 62
+  else if byte == 47 then 63
+  else -1
+
 n1_base64_decode(data) := {
   parts := vec_new()
   good := str_len(data) % 4 == 0
   i := 0
   while i < str_len(data) && good {
-    a := n1_base64_value(data, i)
-    b := n1_base64_value(data, i + 1)
-    c := n1_base64_value(data, i + 2)
-    d := n1_base64_value(data, i + 3)
-    if a < 0 || b < 0 || (c < 0 && str_byte_at(data, i + 2) != 61) ||
-        (d < 0 && str_byte_at(data, i + 3) != 61) ||
+    a := str_byte_at(data, i) |> n1_base64_value
+    b := str_byte_at(data, i + 1) |> n1_base64_value
+    third := str_byte_at(data, i + 2)
+    fourth := str_byte_at(data, i + 3)
+    c := n1_base64_value(third)
+    d := n1_base64_value(fourth)
+    if a < 0 || b < 0 || (c < 0 && third != 61) ||
+        (d < 0 && fourth != 61) ||
         ((c < 0 || d < 0) && i + 4 != str_len(data)) || (c < 0 && d >= 0) {
       good = false
     } else {
