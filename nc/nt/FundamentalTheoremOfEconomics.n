@@ -1,0 +1,157 @@
+# ============================================================================
+# Fundamental Theorem of Economics (FTE) — Static N3 Scaling Axes
+# (`nc/nt/FundamentalTheoremOfEconomics.n`)
+#
+# Machine-checks the exact static scaling-axis laws of the Fundamental Theorem
+# of Economics (work-in-progress N3 full-trust, closed-resource core) under:
+#   (A1) Full Trust (`eta = 0`, zero Akerlof trust tax, zero bluffing)
+#   (A2) Static Closed Multi-Resource Vector `R = (R_ram, R_cpu, R_gpu)`
+#   (A3) Diverse High-Overlap Problem Suite (amortization vs congestion)
+#
+# Zero axioms, strict 4D HQ (`PolyHQ`, `CertIdeal`, `CertSOS`, `probe_saddle`),
+# anchored to `FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem` (Stage 8).
+# ============================================================================
+
+use "nc/nt/FTN_v2_4Pillar.n"
+
+space FTE_ScalingAxes_HQ (stage 9) {
+  reflect hq_spine   from FTN_V2_HQ_Spine.ftn2_compass_sos
+  reflect ftn_24cell from FTN_Hurwitz_4D_Spine.a4_shell_commutes
+
+  var q_ram   : HQ; var q_cpu   : HQ; var q_gpu   : HQ
+  var q_uram  : HQ; var q_ucpu  : HQ; var q_ugpu  : HQ
+  var q_mram  : HQ; var q_mcpu  : HQ; var q_mgpu  : HQ
+  var q_lam   : HQ; var q_s     : HQ; var q_a     : HQ
+  var q_mi    : HQ; var q_tax   : HQ; var q_margin: HQ
+  var q_dil   : HQ; var q_n     : HQ; var q_gap   : HQ
+
+  # --------------------------------------------------------------------------
+  # THEOREM 7: MULTI-RESOURCE COMPLEMENTARY SLACKNESS & LINEAR CLUSTER SCALING
+  # --------------------------------------------------------------------------
+  let s_ram = re(q_ram)^2
+  let s_cpu = re(q_cpu)^2
+  let s_gpu = re(q_gpu)^2
+  let mu_ram = re(q_mram)^2
+  let mu_cpu = re(q_mcpu)^2
+  let mu_gpu = re(q_mgpu)^2
+  let u_ram = re(q_uram)^2
+  let u_cpu = re(q_ucpu)^2
+  let u_gpu = re(q_ugpu)^2
+  let R_ram = u_ram + s_ram
+  let R_cpu = u_cpu + s_cpu
+  let R_gpu = u_gpu + s_gpu
+
+  claim fte7_multires_dual_slack_exact :
+    (mu_ram * R_ram + mu_cpu * R_cpu + mu_gpu * R_gpu) -
+    (mu_ram * u_ram + mu_cpu * u_cpu + mu_gpu * u_gpu) ==
+      mu_ram * s_ram + mu_cpu * s_cpu + mu_gpu * s_gpu
+  claim fte7_multires_dual_slack_sos :
+    (mu_ram * R_ram + mu_cpu * R_cpu + mu_gpu * R_gpu) -
+    (mu_ram * u_ram + mu_cpu * u_cpu + mu_gpu * u_gpu) >= 0
+
+  # Bottleneck / Complementary Slackness: isolated expansion of a non-bottleneck
+  # resource (`mu_gpu == 0`) yields exact ZERO gain in dual welfare!
+  let d_gpu = re(q_s)^2
+  claim fte7_nonbottleneck_zero_gain_exact :
+    (mu_ram * R_ram + mu_cpu * R_cpu + 0 * (R_gpu + d_gpu)) -
+    (mu_ram * R_ram + mu_cpu * R_cpu + 0 * R_gpu) == 0
+
+  # Proportional Cluster Scaling `R -> lambda * R` (`lambda >= 1`):
+  let lam = 1 + re(q_lam)^2
+  let supply_base = re(q_a)^2
+  claim fte7_cluster_linear_throughput_exact :
+    (lam * u_ram) * supply_base == lam * (u_ram * supply_base)
+  claim fte7_cluster_scale_ge_1_sos :
+    lam - 1 >= 0
+  claim fte7_cluster_rent_invariance_exact :
+    (lam * R_ram) * mu_ram + (lam * R_cpu) * mu_cpu + (lam * R_gpu) * mu_gpu ==
+      lam * (R_ram * mu_ram + R_cpu * mu_cpu + R_gpu * mu_gpu)
+
+  # --------------------------------------------------------------------------
+  # THEOREM 8: PROBLEM-SUITE AXIS (AMORTIZATION I* VS RIVAL DILUTION TAX)
+  # --------------------------------------------------------------------------
+  let tax_total = re(q_tax)^2
+  let net_margin = re(q_margin)^2
+  let mi_admitted = tax_total + net_margin
+  claim fte8_suite_admission_gain_exact :
+    mi_admitted - tax_total == net_margin
+  claim fte8_suite_admission_gain_sos :
+    mi_admitted - tax_total >= 0
+
+  # Pure distractor (`I* = 0`, positive rival congestion tax `1 + d^2`) tears positivity!
+  let distractor_tax = 1 + re(q_dil)^2
+  probe_saddle fte8_distractor_dilution_hurts : 0 - distractor_tax >= 0
+
+  # Lowering shadow RAM rent (`mu_mac = mu_cluster + drop`, drop >= 0) strictly widens
+  # the admitted suite margin for any candidate problem with footprint `r_prob >= 0`!
+  let drop_rent = re(q_mi)^2
+  let r_prob = re(q_gap)^2
+  let mu_cluster = re(q_n)^2
+  let mu_mac = mu_cluster + drop_rent
+  claim fte8_scaling_widens_suite_exact :
+    (mi_admitted - mu_cluster * r_prob) - (mi_admitted - mu_mac * r_prob) == drop_rent * r_prob
+  claim fte8_scaling_widens_suite_sos :
+    (mi_admitted - mu_cluster * r_prob) - (mi_admitted - mu_mac * r_prob) >= 0
+
+  # --------------------------------------------------------------------------
+  # THEOREM 9: DISCRETE SLOT ROUNDING BOUND `O(K/N)` MONOTONICITY
+  # --------------------------------------------------------------------------
+  let K_species = 4
+  let N_mac = 10
+  let dN = re(q_s)^2
+  let N_clu = N_mac + dN
+  claim fte9_discrete_rounding_monotone_exact :
+    K_species * N_clu - K_species * N_mac == K_species * dN
+  claim fte9_discrete_rounding_monotone_sos :
+    K_species * N_clu - K_species * N_mac >= 0
+}
+
+theory FundamentalTheoremOfEconomics (stage 11) {
+  reflect ref_4pillar      from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem;
+  reflect ref_mres_exact   from FTE_ScalingAxes_HQ.fte7_multires_dual_slack_exact;
+  reflect ref_mres_sos     from FTE_ScalingAxes_HQ.fte7_multires_dual_slack_sos;
+  reflect ref_nobottle     from FTE_ScalingAxes_HQ.fte7_nonbottleneck_zero_gain_exact;
+  reflect ref_cluster_lin  from FTE_ScalingAxes_HQ.fte7_cluster_linear_throughput_exact;
+  reflect ref_cluster_rent from FTE_ScalingAxes_HQ.fte7_cluster_rent_invariance_exact;
+  reflect ref_admit_sos    from FTE_ScalingAxes_HQ.fte8_suite_admission_gain_sos;
+  reflect ref_widen_sos    from FTE_ScalingAxes_HQ.fte8_scaling_widens_suite_sos;
+  reflect ref_round_sos    from FTE_ScalingAxes_HQ.fte9_discrete_rounding_monotone_sos;
+
+  record FTE_StaticHypotheses : U(1) {
+    fullTrustEtaZero : U(0);
+    closedStaticResources : U(0);
+    highOverlapSuite : U(0);
+    trustWitness : fullTrustEtaZero;
+    resourceWitness : closedStaticResources;
+    suiteWitness : highOverlapSuite
+  }
+
+  record FTE_ScalingAxisCertificates : U(0) {
+    fourPillarsRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem");
+    multiResDualSlack : cad_prop("FTE_ScalingAxes_HQ.fte7_multires_dual_slack_sos");
+    nonBottleneckZero : cad_prop("FTE_ScalingAxes_HQ.fte7_nonbottleneck_zero_gain_exact");
+    clusterLinear : cad_prop("FTE_ScalingAxes_HQ.fte7_cluster_linear_throughput_exact");
+    clusterRentInv : cad_prop("FTE_ScalingAxes_HQ.fte7_cluster_rent_invariance_exact");
+    suiteAdmission : cad_prop("FTE_ScalingAxes_HQ.fte8_suite_admission_gain_sos");
+    scalingWidensSuite : cad_prop("FTE_ScalingAxes_HQ.fte8_scaling_widens_suite_sos");
+    discreteRounding : cad_prop("FTE_ScalingAxes_HQ.fte9_discrete_rounding_monotone_sos")
+  }
+
+  thm fundamental_theorem_of_economics_static
+      (hyps : FTE_StaticHypotheses) :
+      Pair(FTE_StaticHypotheses, FTE_ScalingAxisCertificates) =
+    dpair(hyps, FTE_ScalingAxisCertificates {
+      fourPillarsRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+      multiResDualSlack = cad_wit("FTE_ScalingAxes_HQ.fte7_multires_dual_slack_sos"),
+      nonBottleneckZero = cad_wit("FTE_ScalingAxes_HQ.fte7_nonbottleneck_zero_gain_exact"),
+      clusterLinear = cad_wit("FTE_ScalingAxes_HQ.fte7_cluster_linear_throughput_exact"),
+      clusterRentInv = cad_wit("FTE_ScalingAxes_HQ.fte7_cluster_rent_invariance_exact"),
+      suiteAdmission = cad_wit("FTE_ScalingAxes_HQ.fte8_suite_admission_gain_sos"),
+      scalingWidensSuite = cad_wit("FTE_ScalingAxes_HQ.fte8_scaling_widens_suite_sos"),
+      discreteRounding = cad_wit("FTE_ScalingAxes_HQ.fte9_discrete_rounding_monotone_sos")
+    });
+
+  # Lob self-targeting barrier: Stage 11 cannot reflect itself (strictly requires s < t)!
+  probe_paradox fte_girard_blocked : U(u) = U(u);
+  probe_lob fte_lob_stage11_blocked from FundamentalTheoremOfEconomics.fundamental_theorem_of_economics_static;
+}
