@@ -2027,8 +2027,8 @@
   node n10 : 𝒩[P_TVar__a1MpMeButtCert] ( -> out0:+@0)
   node n11 : 𝒩[P_TVar__a2MpMeButtCert] ( -> out0:+@0)
   node n12 : 𝒩[P_TVar__sixPi5MissQcdCert] ( -> out0:+@0)
-  node n13 : 𝒩[P_TTt] ( -> out0:+@0)
-  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__ym_and_uv_discharge] ( -> out0:+@0)
+  node n14 : 𝒩[P_TTt] ( -> out0:+@0)
   node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
@@ -2038,32 +2038,36 @@
   node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n24 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  wire n12.out0 -> n14.a0
-  wire n13.out0 -> n14.a1
-  wire n11.out0 -> n15.a0
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n13.out0 -> n15.a0
   wire n14.out0 -> n15.a1
-  wire n10.out0 -> n16.a0
+  wire n12.out0 -> n16.a0
   wire n15.out0 -> n16.a1
-  wire n9.out0 -> n17.a0
+  wire n11.out0 -> n17.a0
   wire n16.out0 -> n17.a1
-  wire n8.out0 -> n18.a0
+  wire n10.out0 -> n18.a0
   wire n17.out0 -> n18.a1
-  wire n7.out0 -> n19.a0
+  wire n9.out0 -> n19.a0
   wire n18.out0 -> n19.a1
-  wire n6.out0 -> n20.a0
+  wire n8.out0 -> n20.a0
   wire n19.out0 -> n20.a1
-  wire n5.out0 -> n21.a0
+  wire n7.out0 -> n21.a0
   wire n20.out0 -> n21.a1
-  wire n4.out0 -> n22.a0
+  wire n6.out0 -> n22.a0
   wire n21.out0 -> n22.a1
-  wire n3.out0 -> n23.a0
+  wire n5.out0 -> n23.a0
   wire n22.out0 -> n23.a1
-  wire n0.out0 -> n24.a0
-  wire n1.out0 -> n24.a1
-  wire n2.out0 -> n24.a2
-  wire n23.out0 -> n24.a3
-  wire n24.out0 -> $out.out0
+  wire n4.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n3.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n0.out0 -> n26.a0
+  wire n1.out0 -> n26.a1
+  wire n2.out0 -> n26.a2
+  wire n25.out0 -> n26.a3
+  wire n26.out0 -> $out.out0
 } 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__30
 
 {
@@ -2072,7 +2076,7 @@
   out (out0:+@0)
   node n0 : 𝒩[P_Sym__Closed_ElectronProtonRatio_From_YM] ( -> out0:+@0)
   node n1 : 𝒩[P_Nil] ( -> out0:+@0)
-  node n2 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_2] ( -> out0:+@0)
   node n3 : 𝒩[P_Nil] ( -> out0:+@0)
   node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
   node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
@@ -2086,42 +2090,46 @@
   node n13 : 𝒩[P_TCadProp__YM_ElectronProton_UV_Closure_HQ_gDot_ep_a1_mpme_butt_lt0p08p] ( -> out0:+@0)
   node n14 : 𝒩[P_TCadProp__YM_ElectronProton_UV_Closure_HQ_gDot_ep_a2_mpme_butt_lt0p08p] ( -> out0:+@0)
   node n15 : 𝒩[P_TCadProp__YM_ElectronProton_UV_Closure_HQ_gDot_ep_6pi5_vs_mpqcd_gEsc_t1000ppm_pass] ( -> out0:+@0)
-  node n16 : 𝒩[P_TSig__a2MpMeButtCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n17 : 𝒩[P_TSig__a1MpMeButtCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n18 : 𝒩[P_TSig__a2SmdrSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n19 : 𝒩[P_TSig__a2ButtSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n20 : 𝒩[P_TSig__a1SmdrSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n21 : 𝒩[P_TSig__a1ButtSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n22 : 𝒩[P_TSig__quadYtauBlamCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n23 : 𝒩[P_TSig__uvTransitivityCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n24 : 𝒩[P_TSig__closureIdCert] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n25 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__OpenObligation_YM_And_UV_TauAlpha] ( -> out0:+@0)
+  node n17 : 𝒩[P_TSig__sixPi5MissQcdCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TSig__a2MpMeButtCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TSig__a1MpMeButtCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TSig__a2SmdrSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TSig__a2ButtSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TSig__a1SmdrSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TSig__a1ButtSub1sCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TSig__quadYtauBlamCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TSig__uvTransitivityCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TSig__closureIdCert] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
   wire n2.out0 -> n4.a0
   wire n3.out0 -> n4.a1
   wire n4.out0 -> n5.a0
-  wire n14.out0 -> n16.a0
-  wire n15.out0 -> n16.a1
-  wire n13.out0 -> n17.a0
+  wire n15.out0 -> n17.a0
   wire n16.out0 -> n17.a1
-  wire n12.out0 -> n18.a0
+  wire n14.out0 -> n18.a0
   wire n17.out0 -> n18.a1
-  wire n11.out0 -> n19.a0
+  wire n13.out0 -> n19.a0
   wire n18.out0 -> n19.a1
-  wire n10.out0 -> n20.a0
+  wire n12.out0 -> n20.a0
   wire n19.out0 -> n20.a1
-  wire n9.out0 -> n21.a0
+  wire n11.out0 -> n21.a0
   wire n20.out0 -> n21.a1
-  wire n8.out0 -> n22.a0
+  wire n10.out0 -> n22.a0
   wire n21.out0 -> n22.a1
-  wire n7.out0 -> n23.a0
+  wire n9.out0 -> n23.a0
   wire n22.out0 -> n23.a1
-  wire n6.out0 -> n24.a0
+  wire n8.out0 -> n24.a0
   wire n23.out0 -> n24.a1
-  wire n0.out0 -> n25.a0
-  wire n1.out0 -> n25.a1
-  wire n5.out0 -> n25.a2
-  wire n24.out0 -> n25.a3
-  wire n25.out0 -> $out.out0
+  wire n7.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n6.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n0.out0 -> n27.a0
+  wire n1.out0 -> n27.a1
+  wire n5.out0 -> n27.a2
+  wire n26.out0 -> n27.a3
+  wire n27.out0 -> $out.out0
 } 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__31
 
 {
@@ -2172,9 +2180,9 @@
   node n41 : 𝒩[P_TVar___gDol_fld_gDol_sixPi5MissQcdCert] ( -> out0:+@0)
   node n42 : 𝒩[P_TCadWit__YM_ElectronProton_UV_Closure_HQ_gDot_ep_6pi5_vs_mpqcd_gEsc_t1000ppm_pass] ( -> out0:+@0)
   node n43 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n44 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n44 : 𝒩[P_TVar___gDol_fld_gDol_ym_and_uv_discharge] ( -> out0:+@0)
   node n45 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n46 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TTt] ( -> out0:+@0)
   node n47 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n48 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n49 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
@@ -2184,9 +2192,12 @@
   node n53 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n54 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n55 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n56 : 𝒩[P_TLamC__h] (a0:+@0 -> out0:+@0)
-  node n57 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  node d_n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node n56 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n58 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n59 : 𝒩[P_TLamC__h] (a0:+@0 -> out0:+@0)
+  node n60 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n9 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
   node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
   wire n9.out0 -> d_n9.in0
   wire n16.out0 -> d_n16.in0
@@ -2222,34 +2233,38 @@
   wire n39.out0 -> n40.a1
   wire n41.out0 -> n43.a0
   wire n42.out0 -> n43.a1
-  wire n43.out0 -> n45.a0
-  wire n44.out0 -> n45.a1
-  wire n40.out0 -> n46.a0
-  wire n45.out0 -> n46.a1
-  wire n37.out0 -> n47.a0
+  wire n44.out0 -> n45.a0
+  wire d_n9.out2 -> n45.a1
+  wire n45.out0 -> n47.a0
   wire n46.out0 -> n47.a1
-  wire n34.out0 -> n48.a0
+  wire n43.out0 -> n48.a0
   wire n47.out0 -> n48.a1
-  wire n31.out0 -> n49.a0
+  wire n40.out0 -> n49.a0
   wire n48.out0 -> n49.a1
-  wire n28.out0 -> n50.a0
+  wire n37.out0 -> n50.a0
   wire n49.out0 -> n50.a1
-  wire n25.out0 -> n51.a0
+  wire n34.out0 -> n51.a0
   wire n50.out0 -> n51.a1
-  wire n22.out0 -> n52.a0
+  wire n31.out0 -> n52.a0
   wire n51.out0 -> n52.a1
-  wire n18.out0 -> n53.a0
+  wire n28.out0 -> n53.a0
   wire n52.out0 -> n53.a1
-  wire n12.out0 -> n54.a0
+  wire n25.out0 -> n54.a0
   wire n53.out0 -> n54.a1
-  wire n5.out0 -> n55.a0
+  wire n22.out0 -> n55.a0
   wire n54.out0 -> n55.a1
-  wire n55.out0 -> n56.a0
-  wire n0.out0 -> n57.a0
-  wire n1.out0 -> n57.a1
-  wire n4.out0 -> n57.a2
-  wire n56.out0 -> n57.a3
-  wire n57.out0 -> $out.out0
+  wire n18.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n12.out0 -> n57.a0
+  wire n56.out0 -> n57.a1
+  wire n5.out0 -> n58.a0
+  wire n57.out0 -> n58.a1
+  wire n58.out0 -> n59.a0
+  wire n0.out0 -> n60.a0
+  wire n1.out0 -> n60.a1
+  wire n4.out0 -> n60.a2
+  wire n59.out0 -> n60.a3
+  wire n60.out0 -> $out.out0
 } 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__32
 
 {
@@ -2525,6 +2540,48 @@
   stage 12
   in  ()
   out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_closed_ep_without_ym_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__Closed_ElectronProtonRatio_From_YM] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__36
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__anti_exfalso_ep_ym_not_empty_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OpenObligation_YM_And_UV_TauAlpha] ( -> out0:+@0)
+  node n3 : 𝒩[P_TEmpty] ( -> out0:+@0)
+  node n4 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n6 : 𝒩[P_TLamC__h] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n5.out0 -> n6.a0
+  wire n0.out0 -> n7.a0
+  wire n1.out0 -> n7.a1
+  wire n4.out0 -> n7.a2
+  wire n6.out0 -> n7.a3
+  wire n7.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__37
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
   node n0 : 𝒩[P_Sym__ym_ep_reduction_gEsc_irard_blocked] ( -> out0:+@0)
   node n1 : 𝒩[P_Nil] ( -> out0:+@0)
   node n2 : 𝒩[P_Sym__u] ( -> out0:+@0)
@@ -2567,7 +2624,7 @@
   wire n13.out0 -> n14.a3
   wire n14.out0 -> np.in0
   wire np.out0 -> $out.out0
-} 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__36
+} 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__38
 
 {
   stage 12
@@ -2583,4 +2640,4 @@
   wire n2.out0 -> n3.a2
   wire n3.out0 -> np.in0
   wire np.out0 -> $out.out0
-} 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__37
+} 𝒩 ProofItem__YM_ElectronProton_Reduction_From_FTN__39
