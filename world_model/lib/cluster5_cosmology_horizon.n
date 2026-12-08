@@ -1,0 +1,4944 @@
+# [BUCKET C — CLUSTER 5] Cosmology & Horizon Locks (`Lambda`, `Omega_DM/Omega_b=16/3`, `eta_B`, `A_s`, `n_s`)
+# (`Cluster5_Cosmology_Horizon_Proofs`) — Planck 2018, BK18, ACT DR6 & DESI DR2 Audit
+#
+# ============================================================================
+# SCIENTIFIC HONESTY NOTICE: PLANCK PASSES VS MODERN TENSIONS & RGE KILLS
+# ============================================================================
+# This module audits Bucket C Cluster 5 — all five cosmological / horizon locks
+# (`Lambda` via `12*sqrt(M_P*H_0) = m_nu3`, `Omega_DM/Omega_b = 16/3`, quantum
+# thermal leptogenesis `eta_B`, scalar primordial amplitude `A_s = (3/4)*alpha^4`,
+# and Bezrukov-Shaposhnikov / Starobinsky Higgs inflation `n_s`, `r`) — against
+# Planck 2018 (TT,TE,EE+lowE+lensing+BAO), BICEP/Keck BK18, SH0ES 2022, ACT DR6
+# (2025), and DESI DR2 (2025), using exact 2-loop SM RGE running for `alpha(mu_inf)`:
+#
+#   1. Lambda & Horizon Lock (12*sqrt(M_P*H_0) = m_nu3 <=> 6912*M_P^4*(Lam*l_P^2) = Om_L*m_nu3^4):
+#      - PASS vs Planck 2018 (H_0 = 67.36 +- 0.54, Om_L = 0.6847 +- 0.0073,
+#        Lambda*l_P^2 = (2.845 +- 0.055)e-122):
+#        * With NuFIT 6.0+SK m_3 = 50.130 +- 0.199 meV: H_0 = 67.01 +- 0.53 (-0.46s),
+#          Lambda*l_P^2 = 2.816e-122 (-0.54s).
+#        * With CSD(3)+m_e*alpha^3/4 m_3 = 50.386 meV: H_0 = 67.70 (+0.62s),
+#          Lambda*l_P^2 = 2.874e-122 (+0.52s).
+#      - HONEST TENSIONS (`probe_saddle` — ZERO HIDING!):
+#        * vs SH0ES H_0 = 73.04 +- 1.04: -5.16s / -5.14s (>5 sigma tension!).
+#        * vs DESI DR2+CMB (2025) w_0 w_a CDM dynamical dark energy preference
+#          (3.1s DESI+CMB, 2.8-4.2s with SNe favoring w_0 > -1, w_a < 0 over static Lambda).
+#   2. Omega_DM / Omega_b = 16/3 (baryon fraction f_b = 3/19, m_DM = (16/3)*m_p = 5.004 GeV):
+#      - PASS vs Planck 2018 (5.3643 +- 0.0646 -> -0.48s) and Planck+BAO
+#        (5.3225 +- 0.0525 -> +0.21s), and kinematically bans n -> DM + gamma (>5 m_n).
+#      - HONEST DESI DR2 SHIFT (`probe_saddle` at 2 sigma!): Planck+DESI DR2
+#        (Omega_m = 0.3027 -> Omega_c/Omega_b = 5.2245 +- 0.0501) pulls 16/3 to +2.17s!
+#   3. eta_B (Quantum Thermal Leptogenesis Audit consolidated from `8e16dc9`):
+#      - Exact 1-loop SM thermal masses M_H = 0.400 T, M_L = 0.187 T block
+#        N_1 <-> L H in 0.213 < z < 0.587 (width 0.374 = 2*M_L/T); Higgs-inflation
+#        reheating BR(H -> L N_1) = 2.1e-5 locks N_1(0) = 0, giving eta_B = 5.66e-10
+#        vs Planck 6.12 +- 0.04e-10 -> HONEST -7.52% (-11.50 sigma) DEFICIT
+#        (`probe_saddle` + MLTT `ChuFalsified`! Thermal N_1(0)=N_1^eq gives 6.60e-10, +12.0s).
+#   4. A_s = (3/4)*alpha^4 (Scalar Primordial Amplitude):
+#      - PASS at Thomson IR alpha(0) = 1/137.036: A_s = 2.1268e-9 (ln 10^10 A_s = 3.0572)
+#        vs Planck 2018 2.0989 +- 0.0294e-9 (ln = 3.044 +- 0.014) -> +0.95s (+0.94s in ln)!
+#      - BRUTALLY HONEST RUNNING-alpha KILL (`probe_saddle` + MLTT `ChuFalsified`):
+#        * At alpha(M_Z) = 1/127.951: A_s = 2.7983e-9 (+23.8 sigma KILL!).
+#        * At 2-loop SM running alpha(1e13 GeV) = 1/112.562: A_s = 4.6719e-9 (+87.6s KILL!).
+#        * At 2-loop SM running alpha(1e16 GeV) = 1/108.444: A_s = 5.4231e-9 (+113.1s KILL!).
+#   5. Higgs Inflation n_s = 1 - 2/N_*, r = 12/N_*^2 (N_* = 55..60):
+#      - PASS vs Planck 2018 (n_s = 0.9649 +- 0.0042) & BK18 (r < 0.036):
+#        N=55 (0.9636, -0.30s), N=59 (0.9661, +0.29s), N=60 (0.9667, +0.42s),
+#        r = 0.0033-0.0040 (> 9x below BK18!).
+#      - HONEST ACT DR6 TENSION (`probe_saddle`!): ACT DR6 + Planck + DESI BAO
+#        (n_s = 0.9743 +- 0.0034) pulls N=60 to -2.25s, N=59 to -2.41s, N=55 to -3.14s!
+#
+# Stage 10 (`Cluster5_Cosmology_Horizon_HQ`) proves all exact 4D HQ horizon-lock,
+# partition, thermal-window, slow-roll consistency, and Pass / `probe_saddle` bounds.
+# Stage 12 (`Cluster5_Cosmology_Horizon_Proofs`) reflects FTN & ToE.n Law 2/Law 5,
+# inhabits 3 new Law-5 `DerivedConstant`s, proves concrete MLTT `CertifiedPass` &
+# `ChuFalsified` verdicts, isolates the 4 minimal uninhabited UV dynamical obligations
+# (`Cluster5_Open_Obligations`), and enforces `probe_paradox` + Stage-12 Lob guards.
+
+{
+  stage 0
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__world_model_gSlash_ToE_gDot_n] ( -> out0:+@0)
+  node n1 : 𝒩[P_Use] (a0:+@0 -> out0:+@0)
+  wire n0.out0 -> n1.a0
+  wire n1.out0 -> $out.out0
+} 𝒩 ProofUse__0
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_SpaceHeader__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  wire n0.out0 -> $out.out0
+} 𝒩 ProofSpace__Cluster5_Cosmology_Horizon_HQ
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__hq_spine] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_HQ_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn2_compass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__0
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__hq_s4] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_HQ_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn2_s4_refolds] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__1
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__hq_24cell] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_Hurwitz_4D_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__a4_shell_commutes] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__2
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__toe_env] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ToE_ErrorEnvelope_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__envelope_nonneg_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__3
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_hl] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__4
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_dm] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__5
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_th] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__6
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_as] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__7
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_inf] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__8
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Mp_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_hl] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__9
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__H0_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_hl] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qx] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__10
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OmL_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_hl] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qy] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__11
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__m3_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_hl] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qz] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__12
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_horizon_144_sq_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__144] ( -> out0:+@0)
+  node n2 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n3 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__6912] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire d_n1.out0 -> n2.a0
+  wire d_n1.out1 -> n2.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n6.a0
+  wire n2.out0 -> n6.a1
+  wire n5.out0 -> n6.a2
+  wire n6.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__13
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_horizon_quartic_factor] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__6912] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n3 : 𝒩[P_MVar__OmL_v] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MVar__H0_v] ( -> out0:+@0)
+  node n6 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MVar__Mp_v] ( -> out0:+@0)
+  node n9 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_MVar__m3_v] ( -> out0:+@0)
+  node n13 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_MInt__144] ( -> out0:+@0)
+  node n17 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n18 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n19 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n3.out0 -> d_n3.in0
+  wire n5.out0 -> d_n5.in0
+  wire n8.out0 -> d_n8.in0
+  wire n12.out0 -> d_n12.in0
+  wire n18.out0 -> d_n18.in0
+  wire n19.out0 -> d_n19.in0
+  wire n2.out0 -> n4.a0
+  wire d_n3.out0 -> n4.a1
+  wire d_n5.out0 -> n6.a0
+  wire n4.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire d_n8.out0 -> n9.a0
+  wire n7.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n1.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n13.a0
+  wire d_n3.out1 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n11.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n16.out0 -> n17.a0
+  wire d_n8.out1 -> n17.a1
+  wire n17.out0 -> n18.a0
+  wire d_n5.out1 -> n18.a1
+  wire d_n12.out1 -> n19.a0
+  wire d_n18.out0 -> n20.a0
+  wire d_n19.out0 -> n20.a1
+  wire d_n3.out2 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire d_n18.out1 -> n22.a0
+  wire d_n19.out1 -> n22.a1
+  wire n21.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n0.out0 -> n24.a0
+  wire n15.out0 -> n24.a1
+  wire n23.out0 -> n24.a2
+  wire n24.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__14
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_h0_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__76] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__6736] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__6701] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__41] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__15
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_lam_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__55] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__2845] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__2816] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__26] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__16
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_h0_csd3_planck_pass_1s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__54] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__6770] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__6736] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__20] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__17
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_lam_csd3_planck_pass_1s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__55] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__2874] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__2845] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__26] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__18
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_h0_lock_shoes_gEsc_t5s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__7304] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__6701] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__117] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__18] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__19
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_horizon_lock_hits_shoes_5s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__6701] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__7304] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__117] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__20
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_desi_dr2_static_gEsc_t3s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__31] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__30] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__21
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_static_lambda_passes_desi_dr2_3s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__30] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__31] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__22
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Ob_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_dm] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n7 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n4.out0 -> n5.a0
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__23
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Odm_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__16] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n3 : 𝒩[P_MDiv] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MVar__Ob_v] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n6.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__24
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Otot] ( -> out0:+@0)
+  node n1 : 𝒩[P_MVar__Ob_v] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__Odm_v] ( -> out0:+@0)
+  node n3 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__25
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_16_3_sum_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__16] ( -> out0:+@0)
+  node n3 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__19] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__26
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_fb_3_19_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__19] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__Ob_v] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n5 : 𝒩[P_MVar__Otot] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n0.out0 -> n7.a0
+  wire n3.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__27
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_fdm_16_19_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__19] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__Odm_v] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__16] ( -> out0:+@0)
+  node n5 : 𝒩[P_MVar__Otot] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n0.out0 -> n7.a0
+  wire n3.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__28
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_ratio_cleared_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__Odm_v] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__16] ( -> out0:+@0)
+  node n5 : 𝒩[P_MVar__Ob_v] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n0.out0 -> n7.a0
+  wire n3.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__29
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_mdm_forbids_neutron_decay] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__5004] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__940] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__304] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__30
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_neutron_dark_decay_allowed_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__940] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__5004] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__31
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_planck_pass_1s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__646] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__53643] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__53333] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__336] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__32
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_planck_bao_pass_1s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__525] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__53333] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__53225] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__417] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__33
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_omega_desi_dr2_gEsc_t2s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__53333] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__52245] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__501] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__86] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__34
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_omega_dm_16_3_passes_desi_dr2_2s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__52245] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__501] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__53333] ( -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__35
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Mh_th] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_th] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__36
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Ml_th] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_th] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qx] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__37
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_thermal_window_width_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MVar__Mh_th] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__Ml_th] ( -> out0:+@0)
+  node n3 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n2 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire n2.out0 -> d_n2.in0
+  wire d_n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire d_n1.out1 -> n4.a0
+  wire d_n2.out1 -> n4.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n6.out0 -> n7.a0
+  wire d_n2.out2 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n5.out0 -> n8.a1
+  wire n7.out0 -> n8.a2
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__38
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_sm_thermal_z_lo_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__400] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__187] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__213] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__39
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_sm_thermal_z_hi_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__400] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__187] ( -> out0:+@0)
+  node n3 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__587] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__40
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_sm_thermal_width_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__587] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__213] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__374] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__41
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_etab_n1_zero_deficit_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__612] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__566] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__46] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__42
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_etab_n1_zero_gEsc_t11s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__46] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__11] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__43
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_etab_thermal_gEsc_t11s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__660] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__612] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__11] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n5.out0 -> d_n5.in0
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire d_n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire d_n5.out1 -> n8.a2
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__44
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_etab_straddles_within_8pct] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__8] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__612] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__100] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__48] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__96] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__45
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_etab_n1_zero_passes_planck_11s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__566] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__612] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__11] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__46
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_etab_thermal_passes_planck_11s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__612] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__11] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__660] ( -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__47
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__a0_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_as] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n7 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n4.out0 -> n5.a0
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__48
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__eps_a] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_as] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qx] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n7 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n4.out0 -> n5.a0
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__49
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__auv_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_MVar__a0_v] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__eps_a] ( -> out0:+@0)
+  node n3 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__50
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_running_boost_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n3 : 𝒩[P_MDiv] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MVar__auv_v] ( -> out0:+@0)
+  node n5 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MVar__a0_v] ( -> out0:+@0)
+  node n8 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MVar__eps_a] ( -> out0:+@0)
+  node n12 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n4 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n7 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  wire n3.out0 -> d_n3.in0
+  wire n4.out0 -> d_n4.in0
+  wire n7.out0 -> d_n7.in0
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire d_n4.out0 -> n5.a0
+  wire d_n3.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire d_n7.out0 -> n8.a0
+  wire d_n3.out1 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n6.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire d_n3.out2 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n4.out1 -> n13.a0
+  wire d_n7.out1 -> n13.a1
+  wire n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire d_n4.out2 -> n15.a0
+  wire d_n7.out2 -> n16.a0
+  wire n15.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n14.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n0.out0 -> n19.a0
+  wire n10.out0 -> n19.a1
+  wire n18.out0 -> n19.a2
+  wire n19.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__51
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_running_boost_pos_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n3 : 𝒩[P_MDiv] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MVar__auv_v] ( -> out0:+@0)
+  node n5 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MVar__a0_v] ( -> out0:+@0)
+  node n8 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MInt__45] ( -> out0:+@0)
+  node n12 : 𝒩[P_MDiv] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> d_n3.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire n4.out0 -> n5.a0
+  wire d_n3.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n8.a0
+  wire d_n3.out1 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n6.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n11.out0 -> n12.a0
+  wire d_n2.out1 -> n12.a1
+  wire n0.out0 -> n13.a0
+  wire n10.out0 -> n13.a1
+  wire n12.out0 -> n13.a2
+  wire n13.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__52
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_as_running_cannot_decrease] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n3 : 𝒩[P_MDiv] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MVar__a0_v] ( -> out0:+@0)
+  node n5 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MVar__auv_v] ( -> out0:+@0)
+  node n8 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n12 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> d_n3.in0
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n5.a0
+  wire d_n3.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n8.a0
+  wire d_n3.out1 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n6.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n0.out0 -> n12.a0
+  wire n10.out0 -> n12.a1
+  wire n11.out0 -> n12.a2
+  wire n12.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__53
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_alpha0_diff_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__21268] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__279] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__54
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_alpha0_pass_1s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__279] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__15] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__55
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_mz_gEsc_t23s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__27983] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__23] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__232] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__56
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_1e13_gEsc_t87s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__46719] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__87] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__152] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__57
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_1e16_gEsc_t113s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__54231] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__113] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__20] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__58
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_as_alpha_mz_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__23] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__27983] ( -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__59
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_as_alpha_1e13_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__87] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__46719] ( -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__60
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_as_alpha_1e16_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__20989] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__113] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__54231] ( -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__61
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Nu_i] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_inf] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__62
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__dns_i] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_inf] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qx] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__63
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__rten_i] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_inf] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qy] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__64
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__N50_i] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_inf] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qz] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__50] ( -> out0:+@0)
+  node n7 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n4.out0 -> n5.a0
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__65
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_higgs_inf_nfree_consistency] ( -> out0:+@0)
+  node n1 : 𝒩[P_MVar__Nu_i] ( -> out0:+@0)
+  node n2 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n3 : 𝒩[P_MVar__rten_i] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n5 : 𝒩[P_MVar__dns_i] ( -> out0:+@0)
+  node n6 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MInt__12] ( -> out0:+@0)
+  node n12 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n15 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n13 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n14 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> d_n3.in0
+  wire n4.out0 -> d_n4.in0
+  wire n5.out0 -> d_n5.in0
+  wire n13.out0 -> d_n13.in0
+  wire n14.out0 -> d_n14.in0
+  wire d_n1.out0 -> n2.a0
+  wire d_n5.out0 -> n6.a0
+  wire d_n4.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire d_n3.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire d_n2.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire d_n2.out1 -> n10.a0
+  wire d_n3.out1 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n1.out1 -> n13.a0
+  wire d_n5.out1 -> n13.a1
+  wire d_n13.out0 -> n15.a0
+  wire d_n14.out0 -> n15.a1
+  wire d_n4.out1 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire d_n13.out1 -> n17.a0
+  wire d_n14.out1 -> n17.a1
+  wire n16.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n12.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n0.out0 -> n20.a0
+  wire n9.out0 -> n20.a1
+  wire n19.out0 -> n20.a2
+  wire n20.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__66
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_higgs_inf_bk18_all_n50_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__36] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__N50_i] ( -> out0:+@0)
+  node n3 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MInt__12000] ( -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MInt__78000] ( -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n3.a0
+  wire n1.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n0.out0 -> n8.a0
+  wire n6.out0 -> n8.a1
+  wire n7.out0 -> n8.a2
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__67
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_higgs_inf_n50_violates_bk18] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__12000] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__36] ( -> out0:+@0)
+  node n3 : 𝒩[P_MVar__N50_i] ( -> out0:+@0)
+  node n4 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> n4.a0
+  wire n2.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n1.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n0.out0 -> n8.a0
+  wire n6.out0 -> n8.a1
+  wire n7.out0 -> n8.a2
+  wire n8.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__68
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_ns_n55_planck_pass_1s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__420] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__96490] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__96364] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__294] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__69
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_ns_n59_planck_pass_1s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__420] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__96610] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__96490] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__300] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__70
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_ns_n60_planck_pass_1s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__420] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__96667] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__96490] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__243] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__71
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_r_n55_9x_below_bk18_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3600] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__9] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__397] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__27] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__72
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_ns_n60_act_dr6_gEsc_t2s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__97430] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__96667] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__340] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__83] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__73
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_ns_n55_act_dr6_gEsc_t3s_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__97430] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__96364] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__340] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__46] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__74
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_higgs_inf_n60_passes_act_dr6_2s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__96667] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__97430] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__340] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__75
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__c5_higgs_inf_n55_passes_act_dr6_3s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__96364] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__97430] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__340] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_HQ__76
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_TheoryHeader__Cluster5_Cosmology_Horizon_Proofs] ( -> out0:+@0)
+  wire n0.out0 -> $out.out0
+} 𝒩 ProofTheory__Cluster5_Cosmology_Horizon_Proofs
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_hq_compass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_HQ_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn2_compass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__0
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_6prim_irred] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_NTheory_Core] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym___gNcal__gEsc_enerators_irreducible] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__1
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_4pillar] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_Four_Pillars] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__2
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_stage_irref] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_Four_Pillars] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__strict_stage_irreflexive] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__3
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_toe_contract] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Nears_Hypothesis_ToE] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__nears_hypothesis_contract_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__4
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_toe_free_param] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Nears_Hypothesis_ToE] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__free_parameter_smuggling_refuted] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__5
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_toe_obs_gEsc_uard] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Nears_Hypothesis_ToE] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__observation_band_not_derived_constant] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__6
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_hl_quartic] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_horizon_quartic_factor] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__7
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_h0_pl_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_h0_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__8
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_lam_pl_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_lam_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__9
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_h0_shoes_5s] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_h0_lock_shoes_gEsc_t5s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__10
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_desi_3s] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_desi_dr2_static_gEsc_t3s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__11
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_om_fb] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_omega_fb_3_19_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__12
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_om_pl_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_omega_planck_pass_1s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__13
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_om_bao_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_omega_planck_bao_pass_1s] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__14
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_om_desi_2s] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_omega_desi_dr2_gEsc_t2s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__15
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_th_width] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_thermal_window_width_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__16
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_etab_11s] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_etab_n1_zero_gEsc_t11s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__17
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_as_boost] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_as_running_boost_pos_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__18
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_as_a0_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_as_alpha0_pass_1s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__19
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_as_mz_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_as_mz_gEsc_t23s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__20
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_as_1e13_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_as_1e13_gEsc_t87s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__21
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_as_1e16_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_as_1e16_gEsc_t113s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__22
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_inf_nfree] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_higgs_inf_nfree_consistency] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__23
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_inf_bk18] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_higgs_inf_bk18_all_n50_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__24
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_ns_n59_pl] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_ns_n59_planck_pass_1s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__25
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_ns_n60_act] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__c5_ns_n60_act_dr6_gEsc_t2s_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__26
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n1] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__one_nat] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__27
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n2] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n1] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__28
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n3] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__29
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n4] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n3] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__30
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n5] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n4] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__31
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n6] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n5] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__32
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n7] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n6] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__33
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n8] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n7] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__34
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n9] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n8] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__35
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n10] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n9] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__36
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n11] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n10] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__37
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n12] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n11] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__38
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n16] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__c5_n4] ( -> out0:+@0)
+  node n5 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n4.out0 -> d_n4.in0
+  wire n3.out0 -> n5.a0
+  wire d_n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n4.out1 -> n6.a1
+  wire n0.out0 -> n7.a0
+  wire n1.out0 -> n7.a1
+  wire n2.out0 -> n7.a2
+  wire n6.out0 -> n7.a3
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__39
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n18] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__add] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__c5_n8] ( -> out0:+@0)
+  node n5 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TVar__c5_n10] ( -> out0:+@0)
+  node n7 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n1.out0 -> n8.a1
+  wire n2.out0 -> n8.a2
+  wire n7.out0 -> n8.a3
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__40
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n19] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n18] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__41
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n20] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n19] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__42
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n21] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n20] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__43
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n22] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n21] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__44
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n23] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n22] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__45
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n37] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__add] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__c5_n18] ( -> out0:+@0)
+  node n5 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TVar__c5_n19] ( -> out0:+@0)
+  node n7 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n1.out0 -> n8.a1
+  wire n2.out0 -> n8.a2
+  wire n7.out0 -> n8.a3
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__46
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n38] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__c5_n37] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__47
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_Cluster5_Certificates] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__hqCompass] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__sixPrimIrred] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__fourPillars] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__stageIrref] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__toeContract] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__toeFreeParam] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__toeObsGuard] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__horizonQuartic] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__h0PlanckPass] ( -> out0:+@0)
+  node n12 : 𝒩[P_TVar__lamPlanckPass] ( -> out0:+@0)
+  node n13 : 𝒩[P_TVar__h0ShoesKill5s] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__desiStatic3s] ( -> out0:+@0)
+  node n15 : 𝒩[P_TVar__omegaFb319] ( -> out0:+@0)
+  node n16 : 𝒩[P_TVar__omegaPlanckPass] ( -> out0:+@0)
+  node n17 : 𝒩[P_TVar__omegaBaoPass] ( -> out0:+@0)
+  node n18 : 𝒩[P_TVar__omegaDesiPull2s] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__thermalWidth] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__etaBDeficit11s] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__asRunningBoost] ( -> out0:+@0)
+  node n22 : 𝒩[P_TVar__asAlpha0Pass] ( -> out0:+@0)
+  node n23 : 𝒩[P_TVar__asMzKill] ( -> out0:+@0)
+  node n24 : 𝒩[P_TVar__as1e13Kill] ( -> out0:+@0)
+  node n25 : 𝒩[P_TVar__as1e16Kill] ( -> out0:+@0)
+  node n26 : 𝒩[P_TVar__infNfreeCons] ( -> out0:+@0)
+  node n27 : 𝒩[P_TVar__infBk18AllN50] ( -> out0:+@0)
+  node n28 : 𝒩[P_TVar__nsN59Planck] ( -> out0:+@0)
+  node n29 : 𝒩[P_TVar__nsN60ActPull2s] ( -> out0:+@0)
+  node n30 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n51 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n53 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n56 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n58 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n29.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n28.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n27.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n26.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n25.out0 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n24.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n23.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n22.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n21.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n20.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n19.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n18.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n17.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n16.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n15.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n14.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n13.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n12.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n11.out0 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n10.out0 -> n50.a0
+  wire n49.out0 -> n50.a1
+  wire n9.out0 -> n51.a0
+  wire n50.out0 -> n51.a1
+  wire n8.out0 -> n52.a0
+  wire n51.out0 -> n52.a1
+  wire n7.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n6.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n5.out0 -> n55.a0
+  wire n54.out0 -> n55.a1
+  wire n4.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n3.out0 -> n57.a0
+  wire n56.out0 -> n57.a1
+  wire n0.out0 -> n58.a0
+  wire n1.out0 -> n58.a1
+  wire n2.out0 -> n58.a2
+  wire n57.out0 -> n58.a3
+  wire n58.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__48
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Cluster5_Certificates] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TCadProp__FTN_V2_HQ_Spine_gDot_ftn2_compass_sos] ( -> out0:+@0)
+  node n7 : 𝒩[P_TCadProp__FTN_V2_NTheory_Core_gDot__gNcal__gEsc_enerators_irreducible] ( -> out0:+@0)
+  node n8 : 𝒩[P_TCadProp__FTN_V2_Four_Pillars_gDot_ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n9 : 𝒩[P_TCadProp__FTN_V2_Four_Pillars_gDot_strict_stage_irreflexive] ( -> out0:+@0)
+  node n10 : 𝒩[P_TCadProp__Nears_Hypothesis_ToE_gDot_nears_hypothesis_contract_theorem] ( -> out0:+@0)
+  node n11 : 𝒩[P_TCadProp__Nears_Hypothesis_ToE_gDot_free_parameter_smuggling_refuted] ( -> out0:+@0)
+  node n12 : 𝒩[P_TCadProp__Nears_Hypothesis_ToE_gDot_observation_band_not_derived_constant] ( -> out0:+@0)
+  node n13 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_horizon_quartic_factor] ( -> out0:+@0)
+  node n14 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_h0_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n15 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_lam_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n16 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_h0_lock_shoes_gEsc_t5s_sos] ( -> out0:+@0)
+  node n17 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_desi_dr2_static_gEsc_t3s_sos] ( -> out0:+@0)
+  node n18 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_fb_3_19_exact] ( -> out0:+@0)
+  node n19 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_planck_pass_1s_sos] ( -> out0:+@0)
+  node n20 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_planck_bao_pass_1s] ( -> out0:+@0)
+  node n21 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_desi_dr2_gEsc_t2s_sos] ( -> out0:+@0)
+  node n22 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_thermal_window_width_exact] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_etab_n1_zero_gEsc_t11s_sos] ( -> out0:+@0)
+  node n24 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_running_boost_pos_sos] ( -> out0:+@0)
+  node n25 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_alpha0_pass_1s_sos] ( -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_mz_gEsc_t23s_sos] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_1e13_gEsc_t87s_sos] ( -> out0:+@0)
+  node n28 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_1e16_gEsc_t113s_sos] ( -> out0:+@0)
+  node n29 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_higgs_inf_nfree_consistency] ( -> out0:+@0)
+  node n30 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_higgs_inf_bk18_all_n50_sos] ( -> out0:+@0)
+  node n31 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_ns_n59_planck_pass_1s_sos] ( -> out0:+@0)
+  node n32 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_ns_n60_act_dr6_gEsc_t2s_sos] ( -> out0:+@0)
+  node n33 : 𝒩[P_TSig__nsN59Planck] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TSig__infBk18AllN50] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TSig__infNfreeCons] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TSig__as1e16Kill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TSig__as1e13Kill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__asMzKill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__asAlpha0Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__asRunningBoost] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__etaBDeficit11s] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__thermalWidth] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__omegaDesiPull2s] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__omegaBaoPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__omegaPlanckPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TSig__omegaFb319] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TSig__desiStatic3s] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TSig__h0ShoesKill5s] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TSig__lamPlanckPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_TSig__h0PlanckPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n51 : 𝒩[P_TSig__horizonQuartic] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TSig__toeObsGuard] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n53 : 𝒩[P_TSig__toeFreeParam] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TSig__toeContract] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TSig__stageIrref] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n56 : 𝒩[P_TSig__fourPillars] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_TSig__sixPrimIrred] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n58 : 𝒩[P_TSig__hqCompass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n59 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n31.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n30.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n29.out0 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n28.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n27.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n26.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n25.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n24.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n23.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n22.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n21.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n20.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n19.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n18.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n17.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n16.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n15.out0 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n14.out0 -> n50.a0
+  wire n49.out0 -> n50.a1
+  wire n13.out0 -> n51.a0
+  wire n50.out0 -> n51.a1
+  wire n12.out0 -> n52.a0
+  wire n51.out0 -> n52.a1
+  wire n11.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n10.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n9.out0 -> n55.a0
+  wire n54.out0 -> n55.a1
+  wire n8.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n7.out0 -> n57.a0
+  wire n56.out0 -> n57.a1
+  wire n6.out0 -> n58.a0
+  wire n57.out0 -> n58.a1
+  wire n0.out0 -> n59.a0
+  wire n1.out0 -> n59.a1
+  wire n5.out0 -> n59.a2
+  wire n58.out0 -> n59.a3
+  wire n59.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__49
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__BaryonFracDen19Spec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__d] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__c5_n38] ( -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TLamC__d] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n2.out1 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> n15.a0
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n7.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__50
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_baryon_frac_den19_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__BaryonFracDen19Spec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__c5_n19] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul_cancel_l] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__c5_n1] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__x] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__c5_n37] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n7.out0 -> d_n7.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n13.out0 -> n14.a0
+  wire d_n7.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n17.a0
+  wire n17.out0 -> n18.a0
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n25.a0
+  wire n19.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n18.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n8.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n7.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n0.out0 -> n30.a0
+  wire n1.out0 -> n30.a1
+  wire n6.out0 -> n30.a2
+  wire n29.out0 -> n30.a3
+  wire n30.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__51
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__HorizonLock12Spec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__k] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__c5_n23] ( -> out0:+@0)
+  node n14 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TLamC__k] (a0:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n13.out0 -> n14.a0
+  wire d_n2.out1 -> n15.a0
+  wire n12.out0 -> n15.a1
+  wire n14.out0 -> n15.a2
+  wire n15.out0 -> n16.a0
+  wire n0.out0 -> n17.a0
+  wire n1.out0 -> n17.a1
+  wire n7.out0 -> n17.a2
+  wire n16.out0 -> n17.a3
+  wire n17.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__52
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_horizon_lock_12_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__HorizonLock12Spec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__c5_n12] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul_cancel_l] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__c5_n1] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__x] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__c5_n23] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n7.out0 -> d_n7.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n13.out0 -> n14.a0
+  wire d_n7.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n17.a0
+  wire n17.out0 -> n18.a0
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n25.a0
+  wire n19.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n18.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n8.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n7.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n0.out0 -> n30.a0
+  wire n1.out0 -> n30.a1
+  wire n6.out0 -> n30.a2
+  wire n29.out0 -> n30.a3
+  wire n30.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__53
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__AsPrefactorDen4Spec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__c5_n3] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__d] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__c5_n12] ( -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TLamC__d] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n2.out1 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> n15.a0
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n7.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__54
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_as_prefactor_den4_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__AsPrefactorDen4Spec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__c5_n4] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul_cancel_l] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__x] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__c5_n11] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n7.out0 -> d_n7.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n13.out0 -> n14.a0
+  wire d_n7.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n17.a0
+  wire n17.out0 -> n18.a0
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n25.a0
+  wire n19.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n18.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n8.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n7.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n0.out0 -> n30.a0
+  wire n1.out0 -> n30.a1
+  wire n6.out0 -> n30.a2
+  wire n29.out0 -> n30.a3
+  wire n30.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__55
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__EtaB_Planck_Band] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__c5_n4] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n6] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__c5_n10] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n15 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n16 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__c5_n9] ( -> out0:+@0)
+  node n20 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n15.out0 -> d_n15.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n14.out0 -> n16.a0
+  wire d_n15.out0 -> n16.a1
+  wire n13.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n19.out0 -> n20.a0
+  wire d_n15.out1 -> n20.a1
+  wire n18.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n21.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n17.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n12.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n9.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n6.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n3.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n2.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__56
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__As_Planck_Band] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__c5_n20] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n22] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__c5_n10] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n15 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n16 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__c5_n9] ( -> out0:+@0)
+  node n20 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n15.out0 -> d_n15.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n14.out0 -> n16.a0
+  wire d_n15.out0 -> n16.a1
+  wire n13.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n19.out0 -> n20.a0
+  wire d_n15.out1 -> n20.a1
+  wire n18.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n21.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n17.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n12.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n9.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n6.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n3.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n2.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__57
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__c5_n28] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__add] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__c5_n10] ( -> out0:+@0)
+  node n5 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TVar__c5_n18] ( -> out0:+@0)
+  node n7 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n1.out0 -> n8.a1
+  wire n2.out0 -> n8.a2
+  wire n7.out0 -> n8.a3
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__58
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OmegaRatio_Planck_Band] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__c5_n3] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n4] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__c5_n10] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__c5_n1] ( -> out0:+@0)
+  node n15 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n16 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__c5_n9] ( -> out0:+@0)
+  node n20 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n15.out0 -> d_n15.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n14.out0 -> n16.a0
+  wire d_n15.out0 -> n16.a1
+  wire n13.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n19.out0 -> n20.a0
+  wire d_n15.out1 -> n20.a1
+  wire n18.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n21.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n17.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n12.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n9.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n6.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n3.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n2.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__59
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_uncond_gDol_cluster5_audit_verdicts] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__60
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__cluster5_audit_verdicts] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__AuditVerdict] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__EtaB_Planck_Band] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__c5_n1] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__As_Planck_Band] ( -> out0:+@0)
+  node n8 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TVar__c5_n21] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__c5_n28] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__OmegaRatio_Planck_Band] ( -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__c5_n3] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n18 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n19 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n20 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n24 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n25 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TVar__InObsBand] ( -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TVar__c5_n2] ( -> out0:+@0)
+  node n35 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n36 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TInlC] (a0:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TInlC] (a0:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TVar__c5_n5] ( -> out0:+@0)
+  node n43 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n47 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TInlC] (a0:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_TVar__observation_band_not_derived_constant] ( -> out0:+@0)
+  node n51 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n53 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n56 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n7 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n35 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
+  node d_n39 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n5.out0 -> d_n5.in0
+  wire n7.out0 -> d_n7.in0
+  wire n8.out0 -> d_n8.in0
+  wire n35.out0 -> d_n35.in0
+  wire n39.out0 -> d_n39.in0
+  wire d_n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire d_n5.out0 -> n6.a1
+  wire d_n2.out1 -> n8.a0
+  wire d_n7.out0 -> n8.a1
+  wire d_n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire d_n8.out1 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n2.out2 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n18.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n17.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n21.out0 -> n22.a0
+  wire n23.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n26.out0 -> n27.a0
+  wire d_n7.out1 -> n27.a1
+  wire n25.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n22.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n16.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n12.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n10.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n6.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n34.out0 -> n36.a0
+  wire d_n35.out0 -> n36.a1
+  wire n36.out0 -> n37.a0
+  wire n37.out0 -> n38.a0
+  wire d_n5.out1 -> n39.a0
+  wire d_n35.out1 -> n39.a1
+  wire d_n39.out0 -> n40.a0
+  wire d_n39.out1 -> n40.a1
+  wire n40.out0 -> n41.a0
+  wire n42.out0 -> n43.a0
+  wire d_n35.out2 -> n43.a1
+  wire n43.out0 -> n44.a0
+  wire n44.out0 -> n45.a0
+  wire n46.out0 -> n47.a0
+  wire d_n35.out3 -> n47.a1
+  wire n47.out0 -> n48.a0
+  wire d_n39.out2 -> n48.a1
+  wire n48.out0 -> n49.a0
+  wire n50.out0 -> n51.a0
+  wire d_n7.out2 -> n51.a1
+  wire n51.out0 -> n52.a0
+  wire d_n39.out3 -> n52.a1
+  wire n49.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n45.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n41.out0 -> n55.a0
+  wire n54.out0 -> n55.a1
+  wire n38.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n0.out0 -> n57.a0
+  wire n1.out0 -> n57.a1
+  wire n33.out0 -> n57.a2
+  wire n56.out0 -> n57.a3
+  wire n57.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__61
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OPEN_C5_OmegaDM_16_3_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_toe] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__DmOriginCarrier] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__predicted_ratio] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__passes_planck] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__fb_3_19_anchor] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__planck_anchor] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__StrippedNoDm] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__falsify_no_dm] ( -> out0:+@0)
+  node n12 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n10.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n9.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n8.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n7.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n6.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n5.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n4.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n3.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n0.out0 -> n22.a0
+  wire n1.out0 -> n22.a1
+  wire n2.out0 -> n22.a2
+  wire n21.out0 -> n22.a3
+  wire n22.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__62
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OPEN_C5_OmegaDM_16_3_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n11] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__DmOriginCarrier] ( -> out0:+@0)
+  node n17 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar__CertifiedPass] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__OmegaRatio_Planck_Band] ( -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar__predicted_ratio] ( -> out0:+@0)
+  node n22 : 𝒩[P_TVar__d] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TPi__d] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_fb_3_19_exact] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_planck_pass_1s_sos] ( -> out0:+@0)
+  node n28 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n29 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n32 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n33 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TVar__StrippedNoDm] ( -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__StrippedNoDm] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__planck_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__fb_3_19_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__passes_planck] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__predicted_ratio] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__DmOriginCarrier] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__stage_after_toe] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n12.out0 -> d_n12.in0
+  wire n16.out0 -> d_n16.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n16.out0 -> n17.a0
+  wire d_n6.out0 -> n17.a1
+  wire n18.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n21.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n20.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire d_n16.out1 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire d_n12.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n29.out0 -> n30.a0
+  wire d_n12.out2 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n31.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n34.out0 -> n35.a0
+  wire n35.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n30.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n27.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n26.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n25.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n17.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n15.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n11.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire d_n6.out1 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n0.out0 -> n46.a0
+  wire n1.out0 -> n46.a1
+  wire n5.out0 -> n46.a2
+  wire n45.out0 -> n46.a3
+  wire n46.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__63
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OPEN_C5_As_Alpha0_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_toe] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__AsOriginCarrier] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__predicted_as] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__passes_planck_as] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__a0_pass_anchor] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__uv_kill_anchor] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__StrippedRunUv] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__falsify_run_uv] ( -> out0:+@0)
+  node n12 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n10.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n9.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n8.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n7.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n6.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n5.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n4.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n3.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n0.out0 -> n22.a0
+  wire n1.out0 -> n22.a1
+  wire n2.out0 -> n22.a2
+  wire n21.out0 -> n22.a3
+  wire n22.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__64
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OPEN_C5_As_Alpha0_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n11] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__AsOriginCarrier] ( -> out0:+@0)
+  node n17 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar__CertifiedPass] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__As_Planck_Band] ( -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar__predicted_as] ( -> out0:+@0)
+  node n22 : 𝒩[P_TVar__a] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TPi__a] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_alpha0_pass_1s_sos] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_1e13_gEsc_t87s_sos] ( -> out0:+@0)
+  node n28 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n29 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n32 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n33 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TVar__StrippedRunUv] ( -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__StrippedRunUv] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__uv_kill_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__a0_pass_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__passes_planck_as] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__predicted_as] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__AsOriginCarrier] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__stage_after_toe] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n12.out0 -> d_n12.in0
+  wire n16.out0 -> d_n16.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n16.out0 -> n17.a0
+  wire d_n6.out0 -> n17.a1
+  wire n18.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n21.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n20.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire d_n16.out1 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire d_n12.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n29.out0 -> n30.a0
+  wire d_n12.out2 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n31.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n34.out0 -> n35.a0
+  wire n35.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n30.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n27.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n26.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n25.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n17.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n15.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n11.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire d_n6.out1 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n0.out0 -> n46.a0
+  wire n1.out0 -> n46.a1
+  wire n5.out0 -> n46.a2
+  wire n45.out0 -> n46.a3
+  wire n46.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__65
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OPEN_C5_Lambda_HorizonLock_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_toe] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__LamCarrier] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__predicted_h0] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__h0_pos] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__quartic_anchor] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__planck_lam_anc] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__StrippedShoes] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__falsify_shoes] ( -> out0:+@0)
+  node n12 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n10.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n9.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n8.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n7.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n6.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n5.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n4.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n3.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n0.out0 -> n22.a0
+  wire n1.out0 -> n22.a1
+  wire n2.out0 -> n22.a2
+  wire n21.out0 -> n22.a3
+  wire n22.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__66
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OPEN_C5_Lambda_HorizonLock_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n11] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__LamCarrier] ( -> out0:+@0)
+  node n17 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TVar__predicted_h0] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__l] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TPi__l] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_horizon_quartic_factor] ( -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_lam_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n27 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n28 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n31 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n32 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TVar__StrippedShoes] ( -> out0:+@0)
+  node n36 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TSig__StrippedShoes] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__planck_lam_anc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__quartic_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__h0_pos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__predicted_h0] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__LamCarrier] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__stage_after_toe] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n7.out0 -> d_n7.in0
+  wire n12.out0 -> d_n12.in0
+  wire n16.out0 -> d_n16.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire d_n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n16.out0 -> n17.a0
+  wire d_n6.out0 -> n17.a1
+  wire d_n7.out1 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n19.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire d_n16.out1 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire d_n12.out1 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n28.out0 -> n29.a0
+  wire d_n12.out2 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n30.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n33.out0 -> n34.a0
+  wire n34.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n29.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n26.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n25.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n24.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n17.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n15.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n11.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire d_n6.out1 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n0.out0 -> n45.a0
+  wire n1.out0 -> n45.a1
+  wire n5.out0 -> n45.a2
+  wire n44.out0 -> n45.a3
+  wire n45.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__67
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OPEN_C5_EtaB_DeficitAndActNsResolution] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_toe] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__EtaBCarrier] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__predicted_etab] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__passes_planck_b] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__deficit_11s_anc] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__act_2s_anchor] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__StrippedDeficit] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__falsify_deficit] ( -> out0:+@0)
+  node n12 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n10.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n9.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n8.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n7.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n6.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n5.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n4.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n3.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n0.out0 -> n22.a0
+  wire n1.out0 -> n22.a1
+  wire n2.out0 -> n22.a2
+  wire n21.out0 -> n22.a3
+  wire n22.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__68
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OPEN_C5_EtaB_DeficitAndActNsResolution] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__c5_n11] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__EtaBCarrier] ( -> out0:+@0)
+  node n17 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar__CertifiedPass] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__EtaB_Planck_Band] ( -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar__predicted_etab] ( -> out0:+@0)
+  node n22 : 𝒩[P_TVar__e] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TPi__e] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_etab_n1_zero_gEsc_t11s_sos] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadProp__Cluster5_Cosmology_Horizon_HQ_gDot_c5_ns_n60_act_dr6_gEsc_t2s_sos] ( -> out0:+@0)
+  node n28 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n29 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n32 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n33 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TVar__StrippedDeficit] ( -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__StrippedDeficit] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__act_2s_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__deficit_11s_anc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__passes_planck_b] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__predicted_etab] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__EtaBCarrier] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__stage_after_toe] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n12.out0 -> d_n12.in0
+  wire n16.out0 -> d_n16.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n16.out0 -> n17.a0
+  wire d_n6.out0 -> n17.a1
+  wire n18.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n21.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n20.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire d_n16.out1 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire d_n12.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n29.out0 -> n30.a0
+  wire d_n12.out2 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n31.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n34.out0 -> n35.a0
+  wire n35.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n30.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n27.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n26.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n25.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n17.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n15.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n11.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire d_n6.out1 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n0.out0 -> n46.a0
+  wire n1.out0 -> n46.a1
+  wire n5.out0 -> n46.a2
+  wire n45.out0 -> n46.a3
+  wire n46.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__69
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_Cluster5_Open_Obligations] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__omega_dm_origin] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__as_alpha0_origin] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__lambda_lock_orig] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__etab_act_resolve] ( -> out0:+@0)
+  node n7 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n8 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n6.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n5.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n4.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n3.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n0.out0 -> n12.a0
+  wire n1.out0 -> n12.a1
+  wire n2.out0 -> n12.a2
+  wire n11.out0 -> n12.a3
+  wire n12.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__70
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Cluster5_Open_Obligations] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_2] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TVar__OPEN_C5_OmegaDM_16_3_Origin] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__OPEN_C5_As_Alpha0_Origin] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__OPEN_C5_Lambda_HorizonLock_Origin] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__OPEN_C5_EtaB_DeficitAndActNsResolution] ( -> out0:+@0)
+  node n10 : 𝒩[P_TSig__lambda_lock_orig] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TSig__as_alpha0_origin] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TSig__omega_dm_origin] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n7.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n6.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n0.out0 -> n13.a0
+  wire n1.out0 -> n13.a1
+  wire n5.out0 -> n13.a2
+  wire n12.out0 -> n13.a3
+  wire n13.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__71
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_uncond_gDol_cluster5_cosmology_horizon_master_theorem] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__72
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__cluster5_cosmology_horizon_master_theorem] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__Cluster5_Certificates] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n4 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n5 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TVar__BaryonFracDen19Spec] ( -> out0:+@0)
+  node n7 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__HorizonLock12Spec] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__AsPrefactorDen4Spec] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TVar__AuditVerdict] ( -> out0:+@0)
+  node n15 : 𝒩[P_TVar__EtaB_Planck_Band] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TVar__c5_n1] ( -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TVar__As_Planck_Band] ( -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar__c5_n21] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__OmegaRatio_Planck_Band] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TVar__c5_n3] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n30 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n31 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n32 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n36 : 𝒩[P_TVar__s] ( -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TPi__s] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TVar___gDol_mk_gDol_Cluster5_Certificates] ( -> out0:+@0)
+  node n45 : 𝒩[P_TVar___gDol_fld_gDol_hqCompass] ( -> out0:+@0)
+  node n46 : 𝒩[P_TCadWit__FTN_V2_HQ_Spine_gDot_ftn2_compass_sos] ( -> out0:+@0)
+  node n47 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TVar___gDol_fld_gDol_sixPrimIrred] ( -> out0:+@0)
+  node n49 : 𝒩[P_TCadWit__FTN_V2_NTheory_Core_gDot__gNcal__gEsc_enerators_irreducible] ( -> out0:+@0)
+  node n50 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n51 : 𝒩[P_TVar___gDol_fld_gDol_fourPillars] ( -> out0:+@0)
+  node n52 : 𝒩[P_TCadWit__FTN_V2_Four_Pillars_gDot_ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n53 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TVar___gDol_fld_gDol_stageIrref] ( -> out0:+@0)
+  node n55 : 𝒩[P_TCadWit__FTN_V2_Four_Pillars_gDot_strict_stage_irreflexive] ( -> out0:+@0)
+  node n56 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_TVar___gDol_fld_gDol_toeContract] ( -> out0:+@0)
+  node n58 : 𝒩[P_TCadWit__Nears_Hypothesis_ToE_gDot_nears_hypothesis_contract_theorem] ( -> out0:+@0)
+  node n59 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n60 : 𝒩[P_TVar___gDol_fld_gDol_toeFreeParam] ( -> out0:+@0)
+  node n61 : 𝒩[P_TCadWit__Nears_Hypothesis_ToE_gDot_free_parameter_smuggling_refuted] ( -> out0:+@0)
+  node n62 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n63 : 𝒩[P_TVar___gDol_fld_gDol_toeObsGuard] ( -> out0:+@0)
+  node n64 : 𝒩[P_TCadWit__Nears_Hypothesis_ToE_gDot_observation_band_not_derived_constant] ( -> out0:+@0)
+  node n65 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n66 : 𝒩[P_TVar___gDol_fld_gDol_horizonQuartic] ( -> out0:+@0)
+  node n67 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_horizon_quartic_factor] ( -> out0:+@0)
+  node n68 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n69 : 𝒩[P_TVar___gDol_fld_gDol_h0PlanckPass] ( -> out0:+@0)
+  node n70 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_h0_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n71 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n72 : 𝒩[P_TVar___gDol_fld_gDol_lamPlanckPass] ( -> out0:+@0)
+  node n73 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_lam_nufit6_planck_pass_1s] ( -> out0:+@0)
+  node n74 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n75 : 𝒩[P_TVar___gDol_fld_gDol_h0ShoesKill5s] ( -> out0:+@0)
+  node n76 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_h0_lock_shoes_gEsc_t5s_sos] ( -> out0:+@0)
+  node n77 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n78 : 𝒩[P_TVar___gDol_fld_gDol_desiStatic3s] ( -> out0:+@0)
+  node n79 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_desi_dr2_static_gEsc_t3s_sos] ( -> out0:+@0)
+  node n80 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n81 : 𝒩[P_TVar___gDol_fld_gDol_omegaFb319] ( -> out0:+@0)
+  node n82 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_fb_3_19_exact] ( -> out0:+@0)
+  node n83 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n84 : 𝒩[P_TVar___gDol_fld_gDol_omegaPlanckPass] ( -> out0:+@0)
+  node n85 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_planck_pass_1s_sos] ( -> out0:+@0)
+  node n86 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n87 : 𝒩[P_TVar___gDol_fld_gDol_omegaBaoPass] ( -> out0:+@0)
+  node n88 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_planck_bao_pass_1s] ( -> out0:+@0)
+  node n89 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n90 : 𝒩[P_TVar___gDol_fld_gDol_omegaDesiPull2s] ( -> out0:+@0)
+  node n91 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_omega_desi_dr2_gEsc_t2s_sos] ( -> out0:+@0)
+  node n92 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n93 : 𝒩[P_TVar___gDol_fld_gDol_thermalWidth] ( -> out0:+@0)
+  node n94 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_thermal_window_width_exact] ( -> out0:+@0)
+  node n95 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n96 : 𝒩[P_TVar___gDol_fld_gDol_etaBDeficit11s] ( -> out0:+@0)
+  node n97 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_etab_n1_zero_gEsc_t11s_sos] ( -> out0:+@0)
+  node n98 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n99 : 𝒩[P_TVar___gDol_fld_gDol_asRunningBoost] ( -> out0:+@0)
+  node n100 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_running_boost_pos_sos] ( -> out0:+@0)
+  node n101 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n102 : 𝒩[P_TVar___gDol_fld_gDol_asAlpha0Pass] ( -> out0:+@0)
+  node n103 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_alpha0_pass_1s_sos] ( -> out0:+@0)
+  node n104 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n105 : 𝒩[P_TVar___gDol_fld_gDol_asMzKill] ( -> out0:+@0)
+  node n106 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_mz_gEsc_t23s_sos] ( -> out0:+@0)
+  node n107 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n108 : 𝒩[P_TVar___gDol_fld_gDol_as1e13Kill] ( -> out0:+@0)
+  node n109 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_1e13_gEsc_t87s_sos] ( -> out0:+@0)
+  node n110 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n111 : 𝒩[P_TVar___gDol_fld_gDol_as1e16Kill] ( -> out0:+@0)
+  node n112 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_as_1e16_gEsc_t113s_sos] ( -> out0:+@0)
+  node n113 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n114 : 𝒩[P_TVar___gDol_fld_gDol_infNfreeCons] ( -> out0:+@0)
+  node n115 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_higgs_inf_nfree_consistency] ( -> out0:+@0)
+  node n116 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n117 : 𝒩[P_TVar___gDol_fld_gDol_infBk18AllN50] ( -> out0:+@0)
+  node n118 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_higgs_inf_bk18_all_n50_sos] ( -> out0:+@0)
+  node n119 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n120 : 𝒩[P_TVar___gDol_fld_gDol_nsN59Planck] ( -> out0:+@0)
+  node n121 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_ns_n59_planck_pass_1s_sos] ( -> out0:+@0)
+  node n122 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n123 : 𝒩[P_TVar___gDol_fld_gDol_nsN60ActPull2s] ( -> out0:+@0)
+  node n124 : 𝒩[P_TCadWit__Cluster5_Cosmology_Horizon_HQ_gDot_c5_ns_n60_act_dr6_gEsc_t2s_sos] ( -> out0:+@0)
+  node n125 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n126 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n127 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n128 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n129 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n130 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n131 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n132 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n133 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n134 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n135 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n136 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n137 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n138 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n139 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n140 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n141 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n142 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n143 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n144 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n145 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n146 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n147 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n148 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n149 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n150 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n151 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n152 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n153 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n154 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n155 : 𝒩[P_TVar__c5_baryon_frac_den19_derived] ( -> out0:+@0)
+  node n156 : 𝒩[P_TVar__c5_horizon_lock_12_derived] ( -> out0:+@0)
+  node n157 : 𝒩[P_TVar__c5_as_prefactor_den4_derived] ( -> out0:+@0)
+  node n158 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n159 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n160 : 𝒩[P_TVar__cluster5_audit_verdicts] ( -> out0:+@0)
+  node n161 : 𝒩[P_TFst] (a0:+@0 -> out0:+@0)
+  node n162 : 𝒩[P_TSnd] (a0:+@0 -> out0:+@0)
+  node n163 : 𝒩[P_TFst] (a0:+@0 -> out0:+@0)
+  node n164 : 𝒩[P_TSnd] (a0:+@0 -> out0:+@0)
+  node n165 : 𝒩[P_TSnd] (a0:+@0 -> out0:+@0)
+  node n166 : 𝒩[P_TFst] (a0:+@0 -> out0:+@0)
+  node n167 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n168 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n169 : 𝒩[P_TVar__strict_stage_irreflexive] ( -> out0:+@0)
+  node n170 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n171 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n172 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n173 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n5 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n14 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n36 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n160 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n162 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n4.out0 -> d_n4.in0
+  wire n5.out0 -> d_n5.in0
+  wire n14.out0 -> d_n14.in0
+  wire n36.out0 -> d_n36.in0
+  wire n160.out0 -> d_n160.in0
+  wire n162.out0 -> d_n162.in0
+  wire n3.out0 -> n5.a0
+  wire d_n4.out0 -> n5.a1
+  wire d_n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire d_n5.out1 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire d_n5.out2 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n9.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n7.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire d_n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire d_n14.out1 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire d_n14.out2 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n22.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n18.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n30.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n29.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n33.out0 -> n34.a0
+  wire n35.out0 -> n37.a0
+  wire d_n36.out0 -> n37.a1
+  wire n37.out0 -> n38.a0
+  wire d_n36.out1 -> n38.a1
+  wire n34.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire d_n4.out1 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n28.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n13.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n2.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n45.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n48.out0 -> n50.a0
+  wire n49.out0 -> n50.a1
+  wire n51.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n54.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n57.out0 -> n59.a0
+  wire n58.out0 -> n59.a1
+  wire n60.out0 -> n62.a0
+  wire n61.out0 -> n62.a1
+  wire n63.out0 -> n65.a0
+  wire n64.out0 -> n65.a1
+  wire n66.out0 -> n68.a0
+  wire n67.out0 -> n68.a1
+  wire n69.out0 -> n71.a0
+  wire n70.out0 -> n71.a1
+  wire n72.out0 -> n74.a0
+  wire n73.out0 -> n74.a1
+  wire n75.out0 -> n77.a0
+  wire n76.out0 -> n77.a1
+  wire n78.out0 -> n80.a0
+  wire n79.out0 -> n80.a1
+  wire n81.out0 -> n83.a0
+  wire n82.out0 -> n83.a1
+  wire n84.out0 -> n86.a0
+  wire n85.out0 -> n86.a1
+  wire n87.out0 -> n89.a0
+  wire n88.out0 -> n89.a1
+  wire n90.out0 -> n92.a0
+  wire n91.out0 -> n92.a1
+  wire n93.out0 -> n95.a0
+  wire n94.out0 -> n95.a1
+  wire n96.out0 -> n98.a0
+  wire n97.out0 -> n98.a1
+  wire n99.out0 -> n101.a0
+  wire n100.out0 -> n101.a1
+  wire n102.out0 -> n104.a0
+  wire n103.out0 -> n104.a1
+  wire n105.out0 -> n107.a0
+  wire n106.out0 -> n107.a1
+  wire n108.out0 -> n110.a0
+  wire n109.out0 -> n110.a1
+  wire n111.out0 -> n113.a0
+  wire n112.out0 -> n113.a1
+  wire n114.out0 -> n116.a0
+  wire n115.out0 -> n116.a1
+  wire n117.out0 -> n119.a0
+  wire n118.out0 -> n119.a1
+  wire n120.out0 -> n122.a0
+  wire n121.out0 -> n122.a1
+  wire n123.out0 -> n125.a0
+  wire n124.out0 -> n125.a1
+  wire n125.out0 -> n127.a0
+  wire n126.out0 -> n127.a1
+  wire n122.out0 -> n128.a0
+  wire n127.out0 -> n128.a1
+  wire n119.out0 -> n129.a0
+  wire n128.out0 -> n129.a1
+  wire n116.out0 -> n130.a0
+  wire n129.out0 -> n130.a1
+  wire n113.out0 -> n131.a0
+  wire n130.out0 -> n131.a1
+  wire n110.out0 -> n132.a0
+  wire n131.out0 -> n132.a1
+  wire n107.out0 -> n133.a0
+  wire n132.out0 -> n133.a1
+  wire n104.out0 -> n134.a0
+  wire n133.out0 -> n134.a1
+  wire n101.out0 -> n135.a0
+  wire n134.out0 -> n135.a1
+  wire n98.out0 -> n136.a0
+  wire n135.out0 -> n136.a1
+  wire n95.out0 -> n137.a0
+  wire n136.out0 -> n137.a1
+  wire n92.out0 -> n138.a0
+  wire n137.out0 -> n138.a1
+  wire n89.out0 -> n139.a0
+  wire n138.out0 -> n139.a1
+  wire n86.out0 -> n140.a0
+  wire n139.out0 -> n140.a1
+  wire n83.out0 -> n141.a0
+  wire n140.out0 -> n141.a1
+  wire n80.out0 -> n142.a0
+  wire n141.out0 -> n142.a1
+  wire n77.out0 -> n143.a0
+  wire n142.out0 -> n143.a1
+  wire n74.out0 -> n144.a0
+  wire n143.out0 -> n144.a1
+  wire n71.out0 -> n145.a0
+  wire n144.out0 -> n145.a1
+  wire n68.out0 -> n146.a0
+  wire n145.out0 -> n146.a1
+  wire n65.out0 -> n147.a0
+  wire n146.out0 -> n147.a1
+  wire n62.out0 -> n148.a0
+  wire n147.out0 -> n148.a1
+  wire n59.out0 -> n149.a0
+  wire n148.out0 -> n149.a1
+  wire n56.out0 -> n150.a0
+  wire n149.out0 -> n150.a1
+  wire n53.out0 -> n151.a0
+  wire n150.out0 -> n151.a1
+  wire n50.out0 -> n152.a0
+  wire n151.out0 -> n152.a1
+  wire n47.out0 -> n153.a0
+  wire n152.out0 -> n153.a1
+  wire n44.out0 -> n154.a0
+  wire n153.out0 -> n154.a1
+  wire n156.out0 -> n158.a0
+  wire n157.out0 -> n158.a1
+  wire n155.out0 -> n159.a0
+  wire n158.out0 -> n159.a1
+  wire d_n160.out0 -> n161.a0
+  wire d_n160.out1 -> n162.a0
+  wire d_n162.out0 -> n163.a0
+  wire d_n162.out1 -> n164.a0
+  wire n164.out0 -> n165.a0
+  wire n165.out0 -> n166.a0
+  wire n163.out0 -> n167.a0
+  wire n166.out0 -> n167.a1
+  wire n161.out0 -> n168.a0
+  wire n167.out0 -> n168.a1
+  wire n168.out0 -> n170.a0
+  wire n169.out0 -> n170.a1
+  wire n159.out0 -> n171.a0
+  wire n170.out0 -> n171.a1
+  wire n154.out0 -> n172.a0
+  wire n171.out0 -> n172.a1
+  wire n0.out0 -> n173.a0
+  wire n1.out0 -> n173.a1
+  wire n43.out0 -> n173.a2
+  wire n172.out0 -> n173.a3
+  wire n173.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__73
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_cluster5_open_obligations_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__Cluster5_Open_Obligations] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__74
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_cluster5_omega_dm_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OPEN_C5_OmegaDM_16_3_Origin] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__75
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_cluster5_as_alpha0_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OPEN_C5_As_Alpha0_Origin] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__76
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_cluster5_lambda_lock_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OPEN_C5_Lambda_HorizonLock_Origin] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__77
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_cluster5_etab_act_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OPEN_C5_EtaB_DeficitAndActNsResolution] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__78
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__cluster5_gEsc_irard_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__u] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n5 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n6 : 𝒩[P_Pair] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n11 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n4 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> d_n2.in0
+  wire n4.out0 -> d_n4.in0
+  wire n6.out0 -> d_n6.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire d_n2.out1 -> n6.a0
+  wire d_n4.out0 -> n6.a1
+  wire n5.out0 -> n7.a0
+  wire d_n6.out0 -> n7.a1
+  wire d_n4.out1 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> n9.a0
+  wire n10.out0 -> n11.a0
+  wire d_n6.out1 -> n11.a1
+  wire d_n4.out2 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n12.out0 -> n13.a0
+  wire n0.out0 -> n14.a0
+  wire n3.out0 -> n14.a1
+  wire n9.out0 -> n14.a2
+  wire n13.out0 -> n14.a3
+  wire n14.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__79
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__cluster5_lob_stage12_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Cluster5_Cosmology_Horizon_Proofs] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__cluster5_cosmology_horizon_master_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__Cluster5_Cosmology_Horizon_Proofs__80
