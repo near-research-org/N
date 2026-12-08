@@ -37,6 +37,19 @@
 #   - Does NOT claim the global 4D Yang-Mills multiscale crossover or the global Riemann
 #     Hypothesis / GRH Euler-product zero confinement are proved; both remain explicitly
 #     isolated inside uninhabited `Continuum_Bridge_Open_Millennium_Frontiers`.
+#
+# Pedro's Unproved Working Conjecture / Open Research Direction (Near's Hypothesis):
+#   - Status: EXPLICITLY UNPROVED personal research hypothesis (open to either rigorous
+#     proof or rigorous refutation; NOT a theorem or claimed equivalence).
+#   - Question to test: whether the shared obstruction across hard problem families
+#     (4D Yang-Mills mass gap, RH / GRH, and P vs NP / N4 continual learning) goes beyond
+#     shared local algebraic identities (e.g. quaternion factorization or local positivity
+#     checks, which can mislead if not bridged globally) to a genuine structural relation
+#     rooted in unbounded adversarial irreducibility ("prime across all scales" /
+#     `SharedUniformContraction` vs `FixedEnvelopeContraction`).
+#   - Concrete sub-question to probe or refute: whether an off-line zero / rogue Satake
+#     parameter corresponds to an actual global adversarial exploitability strategy, and
+#     whether any rigorous implication connects stronger RH families to 4D Yang-Mills.
 
 {
   stage 0
