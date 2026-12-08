@@ -1,0 +1,52 @@
+name: Verify FTN Lean 4.34.1 (Zero Axioms)
+
+on:
+  push:
+    paths:
+      - "verified_model/FTN.n"
+      - "verified_model/FTN.lean"
+      - ".github/workflows/verify-ftn-lean.yml"
+  pull_request:
+    paths:
+      - "verified_model/FTN.n"
+      - "verified_model/FTN.lean"
+      - ".github/workflows/verify-ftn-lean.yml"
+  workflow_dispatch:
+
+jobs:
+  verify-ftn-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Static zero-axiom & prelude hygiene check
+        run: |
+          set -euo pipefail
+          head -n 1 verified_model/FTN.lean | grep -qx 'prelude'
+          if grep -nE '\b(sorry|axiom|admit|unsafe|implemented_by)\b' verified_model/FTN.lean | grep -v '^--' | grep -v '#print axioms'; then
+            echo "ERROR: forbidden axiom/sorry/admit/unsafe token found in verified_model/FTN.lean"
+            exit 1
+          fi
+          grep -q '^#print axioms FTN_V2_Four_Pillars\.ftn_v2_4pillar_theorem$' verified_model/FTN.lean
+
+      - name: Install Lean 4.34.1 via elan
+        run: |
+          set -euo pipefail
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+            | sh -s -- -y --default-toolchain leanprover/lean4:v4.34.1
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Compile verified_model/FTN.lean and enforce zero axioms
+        run: |
+          set -euo pipefail
+          lean --version
+          lean verified_model/FTN.lean | tee /tmp/ftn_lean_out.txt
+          if grep -E 'depends on axioms:' /tmp/ftn_lean_out.txt; then
+            echo "ERROR: non-zero axiom dependency detected!"
+            exit 1
+          fi
+          grep -q "'FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem' does not depend on any axioms" /tmp/ftn_lean_out.txt
+          grep -q "'FTN_V2_NTheory_Core._u240_u157_u146_u169_generators_irreducible' does not depend on any axioms" /tmp/ftn_lean_out.txt
+          COUNT=$(grep -c 'does not depend on any axioms' /tmp/ftn_lean_out.txt)
+          echo "VERIFIED: $COUNT declarations proved with literally ZERO axioms in prelude Lean 4.34.1."

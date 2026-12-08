@@ -1,9 +1,0 @@
-theory StrictConjectureTypeErrors (stage 8) {
-  reflect foundation from FTN_Synthesis.ftn_theorem;
-  unconditional thm grounded : cad_prop("FTN_Synthesis.ftn_theorem") = cad_wit("FTN_Synthesis.ftn_theorem");
-  conjecture ill_typed : zero;
-  unconditional thm blocked (hyp : Empty) : Empty = hyp;
-  conjecture open_poly (A : U(u), a : A) : Eq(A, a, a);
-  # LEGACY(v2-compat): only the explicit instance names an unproved polymorphic conjecture.
-  probe_paradox use_open_poly : Eq(Nat, zero, zero) = open_poly.{0}(Nat, zero);
-}

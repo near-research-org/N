@@ -1,0 +1,155 @@
+{
+  stage 0
+  in  (in0:+@0)
+  out (out0:+@0)
+  node j0 : ∘ (in0:+@0 -> out0:+@0)
+  wire $in.in0 -> j0.in0
+  wire j0.out0 -> $out.out0
+} 𝒩 id₀
+
+{
+  stage 0
+  in  ()
+  out (out0:+@0)
+  node k0 : ⊤ ( -> out0:+@0)
+  wire k0.out0 -> $out.out0
+} 𝒩 ⊤₀
+
+{
+  stage 0
+  in  ()
+  out (out0:-@0)
+  node k0 : ⊤ ( -> out0:+@0)
+  node b0 : ⊥ (in0:+@0 -> out0:-@0)
+  wire k0.out0 -> b0.in0
+  wire b0.out0 -> $out.out0
+} 𝒩 ⊥₀
+
+{
+  stage 0
+  in  (a:+@0, b:+@0)
+  out (out0:+@0)
+  node t0 : ⊗ (in0:+@0, in1:+@0 -> out0:+@0)
+  wire $in.a -> t0.in0
+  wire $in.b -> t0.in1
+  wire t0.out0 -> $out.out0
+} 𝒩 Pair
+
+{
+  stage 0
+  in  (in0:+@0, in1:+@0, in2:+@0, in3:+@0)
+  out (out0:+@0)
+  node m0 : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
+  node m1 : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
+  node m2 : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
+  wire $in.in0 -> m0.a
+  wire $in.in1 -> m0.b
+  wire $in.in2 -> m1.a
+  wire $in.in3 -> m1.b
+  wire m0.out0 -> m2.a
+  wire m1.out0 -> m2.b
+  wire m2.out0 -> $out.out0
+} 𝒩 motif_0
+
+{
+  stage 0
+  in  (w:+@0, i:+@0, j:+@0, k:+@0)
+  out (q:+@0)
+  node mc_0_p_q : 𝒩[motif_0] (in0:+@0, in1:+@0, in2:+@0, in3:+@0 -> out0:+@0)
+  wire $in.w -> mc_0_p_q.in0
+  wire $in.i -> mc_0_p_q.in1
+  wire $in.j -> mc_0_p_q.in2
+  wire $in.k -> mc_0_p_q.in3
+  wire mc_0_p_q.out0 -> $out.q
+} 𝒩 HQ
+
+{
+  stage 0
+  in  (q:+@0)
+  out (q_conj:-@0)
+  node d0 : ⊥ (in0:+@0 -> out0:-@0)
+  wire $in.q -> d0.in0
+  wire d0.out0 -> $out.q_conj
+} 𝒩 HQ_Conj
+
+{
+  stage 0
+  in  (a:+@0, b:+@0)
+  out (prod:+@0)
+  node m0 : ⊗ (in0:+@0, in1:+@0 -> out0:+@0)
+  wire $in.a -> m0.in0
+  wire $in.b -> m0.in1
+  wire m0.out0 -> $out.prod
+} 𝒩 HQ_Mul
+
+{
+  stage 2
+  in  (c3:+@0, c2:+@0, c1:+@0, c0:+@0)
+  out (win:+@1)
+  node lift_w : ↑[1] (in0:+@0 -> out0:+@1)
+  node mc_0_pall : 𝒩[motif_0] (in0:+@0, in1:+@0, in2:+@0, in3:+@0 -> out0:+@0)
+  wire $in.c3 -> mc_0_pall.in0
+  wire $in.c2 -> mc_0_pall.in1
+  wire $in.c1 -> mc_0_pall.in2
+  wire $in.c0 -> mc_0_pall.in3
+  wire mc_0_pall.out0 -> lift_w.in0
+  wire lift_w.out0 -> $out.win
+} 𝒩 CausalChipShift4
+
+{
+  stage 2
+  in  (s_prev:+@0, k:+@0, erase_gate:-@0)
+  out (erased:-@1)
+  node vhat : 𝒩[HQ_Mul] (a:+@0, b:+@0 -> prod:+@0)
+  node neg_vhat : ⊥ (in0:+@0 -> out0:-@0)
+  node scale_e : ⊗ (in0:-@0, in1:-@0 -> out0:-@0)
+  node lift_e : ↑[1] (in0:-@0 -> out0:-@1)
+  wire $in.s_prev -> vhat.a
+  wire $in.k -> vhat.b
+  wire vhat.prod -> neg_vhat.in0
+  wire neg_vhat.out0 -> scale_e.in0
+  wire $in.erase_gate -> scale_e.in1
+  wire scale_e.out0 -> lift_e.in0
+  wire lift_e.out0 -> $out.erased
+} 𝒩 ChuErase
+
+{
+  stage 2
+  in  (s_prev:+@0, v:+@0, k:+@0, erased:-@1)
+  out (s_next:+@1)
+  node k_star : 𝒩[HQ_Conj] (q:+@0 -> q_conj:-@0)
+  node k_pos : ⊥ (in0:-@0 -> out0:+@0)
+  node vk : 𝒩[HQ_Mul] (a:+@0, b:+@0 -> prod:+@0)
+  node s_up : ↑[1] (in0:+@0 -> out0:+@1)
+  node vk_up : ↑[1] (in0:+@0 -> out0:+@1)
+  node e_pos : ⊥ (in0:-@1 -> out0:+@1)
+  node delta : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
+  node fuse : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
+  wire $in.k -> k_star.q
+  wire k_star.q_conj -> k_pos.in0
+  wire $in.v -> vk.a
+  wire k_pos.out0 -> vk.b
+  wire $in.s_prev -> s_up.in0
+  wire vk.prod -> vk_up.in0
+  wire $in.erased -> e_pos.in0
+  wire vk_up.out0 -> delta.in0
+  wire e_pos.out0 -> delta.in1
+  wire s_up.out0 -> fuse.in0
+  wire delta.out0 -> fuse.in1
+  wire fuse.out0 -> $out.s_next
+} 𝒩 ChuDeltaWrite
+
+{
+  stage 3
+  in  (s_next:+@1, q:+@1, engram_hit:+@1)
+  out (logits:+@2)
+  node readout : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
+  node hybrid : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
+  node lift_o : ↑[1] (in0:+@1 -> out0:+@2)
+  wire $in.s_next -> readout.in0
+  wire $in.q -> readout.in1
+  wire readout.out0 -> hybrid.in0
+  wire $in.engram_hit -> hybrid.in1
+  wire hybrid.out0 -> lift_o.in0
+  wire lift_o.out0 -> $out.logits
+} 𝒩 N4_ChuDelta_Step

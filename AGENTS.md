@@ -1,6 +1,8 @@
 # N architecture and working rules
 
-N is one mathematical language constructed recursively from the Fundamental Theorem of N (FTN).
+N is one mathematical language constructed recursively from the Fundamental Theorem of N (FTN),
+resolving Modified Hilbert's Second Problem by certifying every stage consistent and non-exploding
+at a strictly later stage with zero axioms.
 A program defines a map. A proof constructs a term. Both use the same types, composition and reflection rules.
 Build each new declaration from the FTN primitives and previously checked declarations.
 Do not add a C-like imperative language beside the prover, hardcode a standard library in the compiler,
@@ -33,15 +35,16 @@ The mathematical specification is [the Four-Pillar paper](PAPER_v2.md), especial
 
 An object $X$ has two carriers $X^+,X^-:U_u$ and a pairing
 $\langle\cdot,\cdot\rangle_X:X^+\to X^-\to\mathbf 0$. A witness and a counter-witness cannot coexist.
-The five irreducible generators are $\{\top_0,(\cdot)^\perp,\otimes,\circ,\uparrow\}$ (§6.2, Theorem 6.5).
+The six irreducible primitives are $\{\top_0,\perp,\otimes,\circ,\uparrow,\triangleright\}$ (`{⊤_0, ⊥, ⊗, ∘, ↑, ▸}`): four polarized Chu primitives ($\top_0, \perp, \otimes, \circ$) and two modal primitives ($\uparrow, \triangleright$) (§6.2, Theorem 6.5).
 
-| Generator | Construction |
+| Primitive | Construction |
 |---|---|
 | $\top_0$ | Truth has a unit witness and an empty counter-witness carrier. |
-| $(\cdot)^\perp$ | Swap the carriers and reverse the pairing arguments. Two swaps recover the carriers definitionally. |
+| $\perp$ ($(\cdot)^\perp$) | Swap the carriers and reverse the pairing arguments. Two swaps recover the carriers definitionally. |
 | $\otimes$ | Pair the two witnesses. A counter-witness identifies a failing factor by a sum injection. |
 | $\circ$ | Compose witness maps in traversal order and counter-witness maps in reverse order. |
-| $\uparrow$ | Tag each carrier with a type in $U_u$ to obtain an object of $\mathcal N_{u+1}$. |
+| $\uparrow$ | Lift across cumulative universes by tagging each carrier with a type in $U_u$ to obtain an object of $\mathcal N_{u+1}$, excluding self-typing ($U_k:U_k$). |
+| `▸` ($\triangleright$) | Advance strictly forward across stages ($s<t$), excluding circular self-reflection ($s<s$) and separating strict stage progression from same-stage collapse. |
 
 Derive $\bot:=\top^\perp$ and $X\oplus Y:=(X^\perp\otimes Y^\perp)^\perp$ definitionally.
 For $m=(f,b):X\to Y$, give $f:X^+\to Y^+$ and $b:Y^-\to X^-$ and establish
@@ -73,7 +76,7 @@ $\mathsf{Irr}\times\mathsf{Dec}_u\times\mathsf{Phase}\times\mathsf{Front}_u$ in 
 
 | Pillar | What its term supplies (§7.7) |
 |---|---|
-| Irreducibility | Stage-6 generator separation and, for each prime $p$, proofs of $p\ne0$ and $p\ne1$. |
+| Irreducibility | Stage-6 six-primitive separation (`{⊤_0, ⊥, ⊗, ∘, ↑, ▸}`), strict stage irreflexivity (`s < s -> Empty`), and, for each prime $p$, proofs of $p\ne0$ and $p\ne1$. |
 | Decomposition | Prime arithmetic, polynomial reflection, the stage-7 certificate, and Chu separation and closure at $u$. Bottom differs from top. There is a map $\bot_u\to\top_u$ and a refutation of every map $\top_u\to\bot_u$. |
 | Phase | No natural equals its successor, and addition cancels. The type $\mathbb N$ itself absorbs one new point via the hotel isomorphism. |
 | Vertical frontier | Lift both carriers, eliminate double negation for universal Boolean tests on naturals, descend refutations of the lifted negative carrier, escape pointwise enumeration by Cantor diagonalization, and exclude $s<s$. |
@@ -81,7 +84,7 @@ $\mathsf{Irr}\times\mathsf{Dec}_u\times\mathsf{Phase}\times\mathsf{Front}_u$ in 
 Stage 4 packages the pinch, double-negated excluded middle and the universe tower (§5.2).
 Stage 6 uses that term and the quaternion certificates of stage 5. Stage 7 certifies the synthesis.
 Stage 8 carries the pinch through the stage-7 certificate in decomposition (§§6.3, 7.1, 9).
-Use the stage-8 witness in [FTN_v2_4Pillar.n](nc/nt/FTN_v2_4Pillar.n) for Four-Pillar developments.
+Use the stage-8 witness in [FTN.n](verified_model/FTN.n) for Four-Pillar developments.
 
 ## Coding in N
 
@@ -135,16 +138,28 @@ Post-FTN `theory` must never introduce parallel `Complex`, `Real`, `Frac`, `Rat`
 `SliceName`, `SignedCount`, unary-`Nat` continuum emulators or duplicate Chu structures.
 Never port raw external Lean/Mathlib proof spines into N1. Export a proof after constructing its N term.
 
-## Native workflow and verification
+## Repository layout, native workflow and verification
 
-- On Apple Silicon the single self-hosted stack is `nc-arm64` (direct ARM64 Mach-O), `nc-hv`
-  (pure-N1 EL1 hypervisor) and `n1-mcp` (pure-N1 MCP server). The binaries link zero dylibs.
-  The native stack uses no C, Python or Node.js. Use the [plugin workflow](plugins/n1/rules/AGENTS.md) for all `.n` operations.
-- Keep `PAPER.*`, `PAPER_v2.*`, `nc/ftn/*`, `nc/lean_out/FTN.lean`, `nc/nt/FTN_v2_4Pillar.n`,
-  `nc/lean_out/FTN_v2_4Pillar.lean` and `kernel/` immutable.
-- On the Mac Mini, use fast native `nc-arm64` checking and export via `n1` to scratch files.
-  Run `cmp` on each fresh export and its matching locked `nc/lean_out/*.lean` baseline for byte parity.
-  Never run local `lean` compilation or `nix flake check` on the Mac Mini.
-- Run full Lean 4.34.1 `#print axioms` audits on AWS. Run `nix run .#lean-aws -- verify-all` for both.
-  For one baseline, run `nix run .#lean-aws -- sync`, then `nix run .#lean-aws -- verify-ftn`
-  or `nix run .#lean-aws -- verify-ftn-v2`.
+- Top-level repository structure consists of pure-`.n` domains (zero `.sh` scripts, zero `tests/`, zero `seed/`, zero committed binaries, zero non-`.n` files inside `language/`, `compiler/`, `runtime/`, or `world_model/`), with a uniform `lib/` + `src/` layout beneath each vertical's top-level proof, plus **one** explicitly permitted non-`.n` audit artifact (`verified_model/FTN.lean` + `.github/workflows/verify-ftn-lean.yml`):
+  - `verified_model/`:
+    - `verified_model/FTN.n`: self-contained canonical Stage 0–8 Four-Pillar Fundamental Theorem of N resolving Modified Hilbert's Second Problem over `{⊤_0, ⊥, ⊗, ∘, ↑, ▸}` and 4D HQ (zero `use` dependencies, zero axioms).
+    - `verified_model/FTN.lean`: sole permitted non-`.n` file inside the five verticals — standalone pure-`prelude` Lean 4.34.1 export of `verified_model/FTN.n` (zero `Init`, zero `Mathlib`, zero axioms, `#print axioms` verified in `.github/workflows/verify-ftn-lean.yml` on every change so the root verified model can always be audited manually for tautologies and re-proved independently in CI).
+  - `language/`:
+    - `language/AST.n`: canonical zero-axiom **Generalized Shannon Source Coding Theorem** (Stage 9 4D HQ `Shannon_Projection_HQ` + Stage 11 constructive MLTT `Generalized_Shannon_Source_Coding` proving all five laws: lossless polarized Chu isomorphism `parse(print(g)) = inl(g)`, `↑`-lifted DAG sharing separation `d < 2^d`, fan-out-1 inlining cutwidth reduction, contiguous non-shuffling locality `W_contig < W_contig + m * n`, and alphabet minimality over the six irreducible FTN primitives `{⊤_0, ⊥, ⊗, ∘, ↑, ▸}`, anchored to `verified_model/FTN.n`).
+    - `language/lib/`: reusable language projection library (`projection.n` implementing lossless 3D+time `.n` <-> readable 6-primitive AST `print`/`parse` with `↑` DAG sharing, fan-out-1 inlining, Law 5 alphabet-minimality self-check, and typed Chu `-` refutation).
+    - `language/src/`: runnable pure-N projection CLI (`project.n`).
+  - `compiler/`:
+    - `compiler/CAP.n`: canonical zero-axiom **Modified CAP Theorem** (Stage 11 constructive MLTT proving disjoint parallel confluence over `⊗`, irreversible causal staging over `▸`/`↑`, and linear polarized Chu duality & obligation conservation over `⊥`/`∘`, anchored to `verified_model/FTN.n` and `compiler/lib/UniversalIO.n`).
+    - `compiler/lib/`: reusable compiler libraries & IO contracts (`UniversalIO.n`, `GpuInetContract.n`, `TargetBackendContract.n`, `DistributedS3Store.n`, `N4_UniversalIO_Contract.n`, `core.n`, `apple_silicon.n`, `apple_hypervisor.n`, `x86_64.n`, `nitro_hypervisor.n`, `lean_export.n`, `lean_theory_export.n`).
+    - `compiler/src/`: compiler executables/entrypoints (`verifier.n`, `cli.n`, `n3_cli.n`).
+  - `runtime/`:
+    - `runtime/N4.n`: canonical zero-axiom Resource-Bounded Solomonoff Induction theorem (Stage 9 4D HQ Chu Delta working memory & general fixed-envelope civilization economics + Stage 11 constructive MLTT continual learning, zero forgetting across `▸`, cross-barrier recall, and self-compression strict descent, anchored to `verified_model/FTN.n`).
+    - `runtime/lib/`: reusable runtime specs & target modules (`n4_chu_delta_spec.n`, `n4_chu_delta_compressed.n`, `n_graph.n`, `inet_runtime.n`, `s3_store.n`, `arch_router.n`, `lean4_ingest.n`).
+    - `runtime/src/`: runnable N4 runtime executables (`n4_chu_delta_native.n`, `n4_chu_delta_io.n`).
+  - `world_model/`:
+    - `world_model/ToE.n`: canonical zero-axiom formal scaffold for **Near's Hypothesis: A Proposal for Hilbert's Sixth Problem** (Stage 9 4D HQ `ToE_ErrorEnvelope_HQ` certified error-envelope algebra, falsification margin, multiscale coarse-graining monotonicity, and unitary zero-decay boundary + Stage 11 constructive MLTT `Nears_Hypothesis_ToE` anti-hack physical contract, Chu `⊥` experimental falsification pullback, mandatory falsification guards, `▸`-staged sealing, and explicit open physics frontier obligations, anchored to `verified_model/FTN.n`).
+- On Apple Silicon the self-hosted zero-dylib ARM64 compiler binary lives outside the repository at `~/.local/bin/nc` (3-stage self-hosted fixed point built from `compiler/src/{verifier,cli}.n` and `compiler/lib/{lean_export,lean_theory_export,apple_silicon,x86_64,core}.n` via `~/.local/bin/nc bootstrap-arm64 -o ~/.local/bin/nc`). Production code is **100% pure N** with zero Python, C, or Linux userspace runtimes.
+- Every `.n` file across the repository (`verified_model/**`, `language/**`, `compiler/**`, `runtime/**`, and `world_model/**`) uses the unified 3D+time polarized port-graph `.n` syntax (`LEGACY_1D=0`).
+- External Lean 4 corpora (`lean4export` classic and NDJSON) are ingested one-way into N via `runtime/lib/lean4_ingest.n`. Except for the single root audit export `verified_model/FTN.lean` (verified by `.github/workflows/verify-ftn-lean.yml`), no generated `.lean` exports are committed anywhere in the repository.
+- On the Mac Mini, use fast native `~/.local/bin/nc check` directly. Never run local `lean` compilation or `nix flake check` on the Mac Mini.
+- Independent Lean 4.34.1 `#print axioms` verification of `verified_model/FTN.lean` runs in GitHub Actions (`.github/workflows/verify-ftn-lean.yml`) or ephemeral AWS CI.
