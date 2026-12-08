@@ -44,6 +44,25 @@
 #     `Classical.choice`, bundles the unconditional foundation theorem, keeps
 #     the multiscale crossover obligation explicitly uninhabited, and enforces
 #     paradox and Stage 12 Lob kernel guards.
+#
+# Roadmap Note ("Last Dance" — Where We Plan to Push the Mass Gap Proof):
+#   - Status: the continuum 4D Yang-Mills mass gap ratio (`m_p / Lambda_QCD`,
+#     `m_0++ / Lambda_QCD`) is intentionally held as the final "last dance"
+#     problem of Near's Hypothesis (the sole remaining zero-prediction item).
+#   - Pedro's Working Hypothesis (explicitly unproved conjecture, recorded so it
+#     is never lost): proving the 4D Yang-Mills mass gap inside Near's
+#     Hypothesis may be equivalent to (or deeply linked with) a stronger variant
+#     of the Riemann Hypothesis, such as the Grand Riemann Hypothesis (GRH) or
+#     the family of Riemann zeta / L-function hypotheses.
+#   - Concrete Spectral / Chromodynamics Bridges to Investigate at the End:
+#     1. Random Matrix Theory (Montgomery-Dyson GUE) linking zeta zero spacings
+#        to quantum energy-level repulsion.
+#     2. Chiral Random Matrix Theory (chRMT) directly inside QCD: the smallest
+#        eigenvalues of the QCD Dirac operator (Banks-Casher chiral symmetry
+#        breaking & quark condensate) follow chiral RMT statistics, and 2-loop
+#        / 3-loop QCD & QED Feynman integrals produce odd zeta values (`zeta(3)`,
+#        `zeta(5)`). This chromodynamics spectral channel is the primary bridge
+#        to probe when we return for the final mass-gap push.
 
 {
   stage 0

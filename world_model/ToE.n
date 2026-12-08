@@ -1,3 +1,28 @@
+# Near's Hypothesis: A Proposal for Hilbert's Sixth Problem (`world_model/ToE.n`)
+#
+# Roadmap Note ("Last Dance" — Open Continuum 4D Yang-Mills Mass Gap Frontier):
+#   - Every observable sector outside the continuum 4D Yang-Mills mass gap ratio
+#     (`m_p / Lambda_QCD`, `m_0++ / Lambda_QCD`) now makes a concrete falsifiable
+#     prediction; we are intentionally leaving the continuum 4D Yang-Mills mass
+#     gap proof for the "last dance" of Near's Hypothesis while first tightening
+#     perturbative precision misses (starting with 2-loop / 3-loop QED dressings
+#     of `m_p / m_e = 6*pi^5`).
+#   - Pedro's Working Hypothesis (unproved conjecture, recorded as a research
+#     pointer — NOT a claimed theorem): proving the 4D Yang-Mills mass gap from
+#     first principles inside Near's Hypothesis may turn out to be equivalent to
+#     (or tightly linked with) one of the stronger variants of the Riemann
+#     Hypothesis, such as the Grand Riemann Hypothesis (GRH) / the broader
+#     family of Riemann zeta and L-function hypotheses.
+#   - Spectral / Chromodynamics Research Hints to Push Through at the End:
+#     1. Montgomery-Dyson / Random Matrix Theory (GUE): spacing statistics of
+#        Riemann zeta zeros match quantum chaotic / heavy-nucleus spectra.
+#     2. Chiral Random Matrix Theory (chRMT) in QCD (even closer bridge inside
+#        chromodynamics): the smallest eigenvalues of the QCD Dirac operator
+#        (governing chiral symmetry breaking and the quark condensate via the
+#        Banks-Casher relation) obey chiral RMT statistics, while 2-loop and
+#        3-loop QCD/QED Feynman integrals naturally generate odd zeta values
+#        (`zeta(3)`, `zeta(5)`).
+
 {
   stage 0
   in  ()
