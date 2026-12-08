@@ -53546,7 +53546,7 @@
   in  (p_paths:+@0, p_strict:+@0, io:+@0)
   out (out0:+@0, io:+@0)
   node n0 : 𝒩[Str_] ( -> out0:+@0)
-  node n1 : 𝒩[load_mixed_program_items] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n1 : 𝒩[cap_load_mixed_c] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n2 : 𝒩[Drop] (in0:+@0 -> )
   wire $in.p_paths -> n1.a0
   wire $in.p_strict -> n2.in0
@@ -53561,7 +53561,7 @@
   in  (p_paths:+@0, p_strict:+@0, io:+@0)
   out (out0:+@0, io:+@0)
   node n0 : 𝒩[Str_] ( -> out0:+@0)
-  node n1 : 𝒩[strict_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n1 : 𝒩[cap_strict_program_items_c] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   wire $in.p_paths -> n1.a0
   wire $in.p_strict -> n1.a2
   wire n0.out0 -> n1.a1
@@ -54130,7 +54130,7 @@
   node n12 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n13 : 𝒩[preload_ftn_unit] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n14 : 𝒩[Int_0] ( -> out0:+@0)
-  node n15 : 𝒩[check_inputs] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n15 : 𝒩[cap_check_inputs] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n16 : 𝒩[Str_] ( -> out0:+@0)
   node n17 : 𝒩[Op_ne] (a:+@0, b:+@0 -> out0:+@0)
   node n18 : 𝒩[Bool_true] ( -> out0:+@0)
@@ -54237,11 +54237,14 @@
   stage 0
   in  (p_sources:+@0, p_runtime:+@0, p_target:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[load_mixed_program_items] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_load_mixed_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n1 : 𝒩[emit_arm64_target] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
   wire $in.p_sources -> n0.a0
   wire $in.p_runtime -> n0.a1
-  wire $in.p_target -> n1.a1
+  wire $in.p_target -> n2.in0
+  wire n2.out0 -> n0.a2
+  wire n2.out1 -> n1.a1
   wire n0.out0 -> n1.a0
   wire n1.out0 -> $out.out0
   wire $in.io -> n0.io
@@ -55172,7 +55175,7 @@
   node n12 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
   node n13 : 𝒩[List_1] (e0:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n14 : 𝒩[Str_2d2d6772616465642d696f] ( -> out0:+@0)
-  node n15 : 𝒩[strict_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n15 : 𝒩[cap_strict_program_items_hv] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n16 : 𝒩[Str_68762d686f7374] ( -> out0:+@0)
   node n17 : 𝒩[emit_arm64_target] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n18 : 𝒩[Int_3] ( -> out0:+@0)
@@ -55297,41 +55300,19 @@
   stage 0
   in  (p_output:+@0, p_image:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[write_file] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Op_not] (a:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_x86_64_write_elf__br_0__x86_64_write_elf__br_1] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[rt_chmod_executable] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Op_not] (a:+@0 -> out0:+@0)
-  node n5 : 𝒩[If_x86_64_write_elf__br_2__x86_64_write_elf__br_3] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[Nil] ( -> out0:+@0)
-  node n7 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_output -> n7.in0
-  wire n7.out0 -> n0.a0
-  wire n7.out1 -> n2.a0
-  wire n7.out2 -> n3.a0
-  wire n7.out3 -> n5.a0
+  node n0 : 𝒩[cap_write_elf_atomic] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
+  wire $in.p_output -> n0.a0
   wire $in.p_image -> n0.a1
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> n8.in0
-  wire n3.out0 -> n4.a
-  wire n4.out0 -> n5.cond
-  wire n5.out0 -> n9.in0
-  wire n6.out0 -> $out.out0
+  wire n0.out0 -> $out.out0
   wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n3.io
-  wire n3.io -> n5.io
-  wire n5.io -> $out.io
+  wire n0.io -> $out.io
 } 𝒩 x86_64_write_elf
 
 {
   stage 0
   in  (p_sources:+@0, p_runtime:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[load_mixed_program_items] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_load_mixed_x86] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n1 : 𝒩[emit_x86_64_elf] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
   wire $in.p_sources -> n0.a0
   wire $in.p_runtime -> n0.a1
@@ -55430,7 +55411,7 @@
   stage 0
   in  (p_paths:+@0, p_runtime:+@0, p_strict:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[strict_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_strict_program_items_x86] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n1 : 𝒩[emit_x86_64_elf] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
   wire $in.p_paths -> n0.a0
   wire $in.p_runtime -> n0.a1
@@ -55629,7 +55610,7 @@
   node n9 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
   node n10 : 𝒩[List_1] (e0:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n11 : 𝒩[Str_2d2d6772616465642d696f] ( -> out0:+@0)
-  node n12 : 𝒩[strict_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n12 : 𝒩[cap_strict_program_items_hv] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n13 : 𝒩[emit_x86_64_elf] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n14 : 𝒩[Int_3] ( -> out0:+@0)
   node n15 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
@@ -55791,7 +55772,7 @@
   stage 0
   in  (p_paths:+@0, p_runtime:+@0, p_mode:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[strict_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_strict_program_items_guest] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n1 : 𝒩[Str_6775657374] ( -> out0:+@0)
   node n2 : 𝒩[emit_arm64_target] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   wire $in.p_paths -> n0.a0
@@ -56041,7 +56022,7 @@
   stage 0
   in  (p_sources:+@0, p_runtime:+@0, p_strict:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[strict_program_items] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_strict_program_items_darwin] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n1 : 𝒩[Str_64617277696e] ( -> out0:+@0)
   node n2 : 𝒩[emit_arm64_target] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   wire $in.p_sources -> n0.a0
@@ -56863,32 +56844,15 @@
   stage 0
   in  (p_digest:+@0, p_stage3:+@0, p_stages:+@0, p_output:+@0, p_failure:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[sha256_hex] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Int_2] ( -> out0:+@0)
-  node n2 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[rt_rename] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Op_not] (a:+@0 -> out0:+@0)
-  node n5 : 𝒩[If_arm64_bootstrap__br_26__arm64_bootstrap__br_27] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[Drop] (in0:+@0 -> )
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_digest -> n6.in0
-  wire $in.p_stage3 -> n0.a0
-  wire $in.p_stages -> n2.a0
-  wire $in.p_output -> n7.in0
-  wire n7.out0 -> n3.a1
-  wire n7.out1 -> n5.a0
-  wire $in.p_failure -> n5.a2
-  wire n0.out0 -> n5.a1
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n3.a0
-  wire n3.out0 -> n4.a
-  wire n4.out0 -> n5.cond
-  wire n5.out0 -> $out.out0
+  node n0 : 𝒩[cap_bootstrap_publish_stage3] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, io:+@0 -> out0:+@0, io:+@0)
+  wire $in.p_digest -> n0.a0
+  wire $in.p_stage3 -> n0.a1
+  wire $in.p_stages -> n0.a2
+  wire $in.p_output -> n0.a3
+  wire $in.p_failure -> n0.a4
+  wire n0.out0 -> $out.out0
   wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n3.io
-  wire n3.io -> n5.io
-  wire n5.io -> $out.io
+  wire n0.io -> $out.io
 } 𝒩 arm64_bootstrap__br_25
 
 {
@@ -57033,13 +56997,7 @@
   node n7 : 𝒩[rt_is_darwin_arm64] (io:+@0 -> out0:+@0, io:+@0)
   node n8 : 𝒩[Op_not] (a:+@0 -> out0:+@0)
   node n9 : 𝒩[If_arm64_bootstrap__br_8__arm64_bootstrap__br_9] (cond:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n10 : 𝒩[Str_636f6d70696c65722f7372632f76657269666965722e6e] ( -> out0:+@0)
-  node n11 : 𝒩[Str_636f6d70696c65722f6c69622f6c65616e5f6578706f72742e6e] ( -> out0:+@0)
-  node n12 : 𝒩[Str_636f6d70696c65722f6c69622f6c65616e5f7468656f72795f6578706f72742e6e] ( -> out0:+@0)
-  node n13 : 𝒩[Str_636f6d70696c65722f6c69622f6170706c655f73696c69636f6e2e6e] ( -> out0:+@0)
-  node n14 : 𝒩[Str_636f6d70696c65722f6c69622f7838365f36342e6e] ( -> out0:+@0)
-  node n15 : 𝒩[Str_636f6d70696c65722f7372632f636c692e6e] ( -> out0:+@0)
-  node n21 : 𝒩[List_6] (e0:+@0, e1:+@0, e2:+@0, e3:+@0, e4:+@0, e5:+@0, io:+@0 -> out0:+@0, io:+@0)
+  node n21 : 𝒩[cap_bootstrap_sources] (io:+@0 -> out0:+@0, io:+@0)
   node n22 : 𝒩[arm64_default_runtime] ( -> out0:+@0)
   node n23 : 𝒩[arm64_image] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
   node n24 : 𝒩[dir_of_path] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
@@ -57122,12 +57080,6 @@
   wire n7.out0 -> n8.a
   wire n8.out0 -> n9.cond
   wire n9.out0 -> n69.in0
-  wire n10.out0 -> n21.e0
-  wire n11.out0 -> n21.e1
-  wire n12.out0 -> n21.e2
-  wire n13.out0 -> n21.e3
-  wire n14.out0 -> n21.e4
-  wire n15.out0 -> n21.e5
   wire n21.out0 -> n70.in0
   wire n70.out0 -> n23.a0
   wire n70.out1 -> n41.a4

@@ -284849,28 +284849,11 @@
   stage 0
   in  (p_chips:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[vec_len] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Int_0] ( -> out0:+@0)
-  node n2 : 𝒩[pg_proof_any_proof_chip] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Int_0] ( -> out0:+@0)
-  node n4 : 𝒩[pg_proof_has_opaque_hex_loop_ex] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
-  node n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_chips -> n5.in0
-  wire n5.out0 -> n0.a0
-  wire n5.out1 -> n2.a0
-  wire n5.out2 -> n4.a0
-  wire n0.out0 -> n6.in0
-  wire n6.out0 -> n2.a2
-  wire n6.out1 -> n4.a2
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n4.a3
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> $out.out0
+  node n0 : 𝒩[cap_proof_has_opaque_hex_chips] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
+  wire $in.p_chips -> n0.a0
+  wire n0.out0 -> $out.out0
   wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n4.io
-  wire n4.io -> $out.io
+  wire n0.io -> $out.io
 } 𝒩 pg_proof_has_opaque_hex_chips
 
 {
@@ -298464,19 +298447,12 @@
   stage 0
   in  (p_chips:+@0, p_topo_map:+@0, p_docs:+@0, p_chips_map:+@0, io:+@0)
   out (out0:+@0, io:+@0)
-  node n0 : 𝒩[pg_proof_has_opaque_hex_chips] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[If_pg_proof_dispatch_lower__br_0__pg_proof_dispatch_lower__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_chips -> n2.in0
-  wire n2.out0 -> n0.a0
-  wire n2.out1 -> n1.a0
-  wire $in.p_topo_map -> n1.a1
-  wire $in.p_docs -> n3.in0
-  wire $in.p_chips_map -> n1.a2
-  wire n0.out0 -> n1.cond
-  wire n1.out0 -> $out.out0
+  node n0 : 𝒩[cap_proof_dispatch_lower] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, io:+@0 -> out0:+@0, io:+@0)
+  wire $in.p_chips -> n0.a0
+  wire $in.p_topo_map -> n0.a1
+  wire $in.p_docs -> n0.a2
+  wire $in.p_chips_map -> n0.a3
+  wire n0.out0 -> $out.out0
   wire $in.io -> n0.io
-  wire n0.io -> n1.io
-  wire n1.io -> $out.io
+  wire n0.io -> $out.io
 } 𝒩 pg_proof_dispatch_lower
