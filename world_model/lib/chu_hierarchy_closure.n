@@ -8073,6 +8073,28 @@
   stage 10
   in  ()
   out (out0:+@0)
+  node n0 : 𝒩[P_Sym__koide_delta_442s_gEsc_ap_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__17515] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__442] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__39] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__277] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__31
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
   node n0 : 𝒩[P_Sym__koide_cf_241x_sharper_than_355_113_exact] ( -> out0:+@0)
   node n1 : 𝒩[P_MInt__70486] ( -> out0:+@0)
   node n2 : 𝒩[P_MInt__241] ( -> out0:+@0)
@@ -8089,7 +8111,7 @@
   wire n5.out0 -> n7.a1
   wire n6.out0 -> n7.a2
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__31
+} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__32
 
 {
   stage 10
@@ -8111,7 +8133,7 @@
   wire n5.out0 -> n7.a1
   wire n6.out0 -> n7.a2
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__32
+} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__33
 
 {
   stage 10
@@ -8129,7 +8151,27 @@
   wire n3.out0 -> n4.a2
   wire n4.out0 -> np.in0
   wire np.out0 -> $out.out0
-} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__33
+} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__34
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__koide_bare_2_9_exceeds_3s_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__12] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__1751] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__35
 
 {
   stage 10
@@ -8151,7 +8193,7 @@
   wire n5.out0 -> n7.a1
   wire n6.out0 -> n7.a2
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__34
+} 𝒩 ProofItem__ChuRoomDampingAndKoidePhase_HQ__36
 
 {
   stage 12
