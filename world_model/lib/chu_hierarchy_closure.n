@@ -1846,6 +1846,740 @@
 } 𝒩 ProofItem__ChuHierarchy_Closure_HQ__81
 
 {
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__pi_s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_MVar__qd] ( -> out0:+@0)
+  node n4 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MCall__qx] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n5.out0 -> n6.a0
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__82
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__vol_s3_s5_6pi5_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n3 : 𝒩[P_MVar__pi_s] ( -> out0:+@0)
+  node n4 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MPow_3] (a0:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MInt__6] ( -> out0:+@0)
+  node n10 : 𝒩[P_MPow_5] (a0:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  wire n3.out0 -> d_n3.in0
+  wire d_n3.out0 -> n4.a0
+  wire n2.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n1.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire d_n3.out1 -> n7.a0
+  wire n6.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire d_n3.out2 -> n10.a0
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n0.out0 -> n12.a0
+  wire n8.out0 -> n12.a1
+  wire n11.out0 -> n12.a2
+  wire n12.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__83
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__mp_me_6pi5_gEsc_ap_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__183615267] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__183611811] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__3456] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__84
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__mp_me_6pi5_sub20ppm_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__20] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__183611811] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__3456] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__1000000] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__216236220] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__85
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__mp_me_6pi5_sub20ppm_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__20] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__183611811] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__3456] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__1000000] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__216236220] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__86
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_me_a3_4_dm32_diff_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__49643] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__49530] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__113] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__87
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_me_a3_4_dm32_0p3pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__49530] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__113] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__35590] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__88
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_me_a3_4_dm31_diff_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__50110] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__49643] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__467] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__89
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_me_a3_4_dm31_1pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__50110] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__100] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__467] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__3410] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__90
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_12_mph0_dm31_diff_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__50261] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__50110] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__151] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__91
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_12_mph0_dm31_0p4pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__50110] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__151] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__49440] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__92
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_h0_match_97p5pct_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__49643] ( -> out0:+@0)
+  node n3 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MInt__975] ( -> out0:+@0)
+  node n6 : 𝒩[P_MInt__50261] ( -> out0:+@0)
+  node n7 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MInt__1413531025] ( -> out0:+@0)
+  node n11 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n3.a0
+  wire n1.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n6.out0 -> n7.a0
+  wire n5.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n4.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n0.out0 -> n11.a0
+  wire n9.out0 -> n11.a1
+  wire n10.out0 -> n11.a2
+  wire n11.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__93
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__nu_h0_match_97p5pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__49643] ( -> out0:+@0)
+  node n3 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MInt__975] ( -> out0:+@0)
+  node n6 : 𝒩[P_MInt__50261] ( -> out0:+@0)
+  node n7 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MInt__1413531025] ( -> out0:+@0)
+  node n11 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n3.a0
+  wire n1.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n6.out0 -> n7.a0
+  wire n5.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n4.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n0.out0 -> n11.a0
+  wire n9.out0 -> n11.a1
+  wire n10.out0 -> n11.a2
+  wire n11.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__94
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__uv_md_2me_1pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__100] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__99] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__95
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__uv_vus2_1_20_diff_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__50625] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__50000] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__625] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__96
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__uv_vus2_1_20_1p3pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__13] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__50625] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__625] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__33125] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__97
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__uv_mc_mtau8_diff_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__22525] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__22500] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__25] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__98
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__uv_mc_mtau8_0p2pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__22525] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__25] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__20050] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__99
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__gj_ms_mmu3_deficit_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__351] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__208] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__143] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__100
+
+{
+  stage 9
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__gj_ms_mmu_over_3_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__208] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__10] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__9] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__351] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__101
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__gj_md_3me_deficit_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__150] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__105] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__45] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__102
+
+{
+  stage 9
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__gj_md_3me_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__105] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__10] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__9] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__150] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__103
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__down_koide_excess_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__73129] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__100000] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__19387] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__104
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__down_koide_gEsc_t_9pct_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__100] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__19387] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__9] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__200000] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__138700] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__105
+
+{
+  stage 9
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__down_quark_koide_2_3_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__105] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__200000] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__100] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n6 : 𝒩[P_MInt__73129] ( -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n11 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n4.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n3.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n0.out0 -> n11.a0
+  wire n9.out0 -> n11.a1
+  wire n10.out0 -> n11.a2
+  wire n11.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__106
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__eps_c] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_MVar__qd] ( -> out0:+@0)
+  node n4 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MCall__qy] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n5.out0 -> n6.a0
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__107
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__jacobson_quarter_lock_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n3 : 𝒩[P_MVar__pi_s] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__8] ( -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n3.out0 -> d_n3.in0
+  wire n2.out0 -> n4.a0
+  wire d_n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n6.out0 -> n7.a0
+  wire d_n3.out1 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n5.out0 -> n8.a1
+  wire n7.out0 -> n8.a2
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__108
+
+{
+  stage 9
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__jacobson_coeff_deviation_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__pi_s] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n5 : 𝒩[P_MVar__eps_c] ( -> out0:+@0)
+  node n6 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__8] ( -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n14 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n4.out0 -> d_n4.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire d_n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n9.a0
+  wire d_n2.out1 -> n9.a1
+  wire n7.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n11.a0
+  wire n11.out0 -> n12.a0
+  wire d_n4.out1 -> n12.a1
+  wire n0.out0 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__109
+
+{
+  stage 9
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__jacobson_wrong_coeff_violates_clausius] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__pi_s] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n5 : 𝒩[P_MVar__eps_c] ( -> out0:+@0)
+  node n6 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__8] ( -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n14 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> d_n2.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n9.a0
+  wire d_n2.out1 -> n9.a1
+  wire n7.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n11.a0
+  wire n11.out0 -> n12.a0
+  wire n0.out0 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__ChuHierarchy_Closure_HQ__110
+
+{
   stage 12
   in  ()
   out (out0:+@0)
@@ -2403,6 +3137,202 @@
   stage 12
   in  ()
   out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_vol_6pi5] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__vol_s3_s5_6pi5_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__39
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_mpme_20ppm] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__mp_me_6pi5_sub20ppm_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__40
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_nu_dm32] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__nu_me_a3_4_dm32_0p3pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__41
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_nu_dm31] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__nu_me_a3_4_dm31_1pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__42
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_nu_12mph0] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__nu_12_mph0_dm31_0p4pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__43
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_nu_h0_975] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__nu_h0_match_97p5pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__44
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_uv_md2me] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__uv_md_2me_1pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__45
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_uv_vus2] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__uv_vus2_1_20_1p3pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__46
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_uv_mc8] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__uv_mc_mtau8_0p2pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__47
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_gEsc_j_ms_def] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__gj_ms_mmu3_deficit_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__48
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_gEsc_j_md_def] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__gj_md_3me_deficit_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__49
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_dkoide_9pct] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__down_koide_gEsc_t_9pct_pass] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__50
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_jac_qtr] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__jacobson_quarter_lock_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__51
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_jac_dev_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ChuHierarchy_Closure_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__jacobson_coeff_deviation_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__52
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
   node n0 : 𝒩[P_Sym___gDol_rec_gDol_ChuHierarchy_Stage9_Certificates] ( -> out0:+@0)
   node n1 : 𝒩[P_Nil] ( -> out0:+@0)
   node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
@@ -2445,21 +3375,21 @@
   node n39 : 𝒩[P_TVar__qedVp98Pass] ( -> out0:+@0)
   node n40 : 𝒩[P_TVar__ewSirlinPass] ( -> out0:+@0)
   node n41 : 𝒩[P_TVar__ewOppSignProd] ( -> out0:+@0)
-  node n42 : 𝒩[P_TTt] ( -> out0:+@0)
-  node n43 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n44 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n45 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n46 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n47 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n48 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n49 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n50 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n51 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n52 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n53 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n54 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n55 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n56 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TVar__volS3S56Pi5] ( -> out0:+@0)
+  node n43 : 𝒩[P_TVar__mpMeSub20Ppm] ( -> out0:+@0)
+  node n44 : 𝒩[P_TVar__nuDm32Pass] ( -> out0:+@0)
+  node n45 : 𝒩[P_TVar__nuDm31Pass] ( -> out0:+@0)
+  node n46 : 𝒩[P_TVar__nu12MpH0Pass] ( -> out0:+@0)
+  node n47 : 𝒩[P_TVar__nuH0975Pass] ( -> out0:+@0)
+  node n48 : 𝒩[P_TVar__uvMd2MePass] ( -> out0:+@0)
+  node n49 : 𝒩[P_TVar__uvVus2Pass] ( -> out0:+@0)
+  node n50 : 𝒩[P_TVar__uvMc8Pass] ( -> out0:+@0)
+  node n51 : 𝒩[P_TVar__gjMsDeficit] ( -> out0:+@0)
+  node n52 : 𝒩[P_TVar__gjMdDeficit] ( -> out0:+@0)
+  node n53 : 𝒩[P_TVar__downKoideGt9Pct] ( -> out0:+@0)
+  node n54 : 𝒩[P_TVar__jacobsonQtrLock] ( -> out0:+@0)
+  node n55 : 𝒩[P_TVar__jacobsonDevSos] ( -> out0:+@0)
+  node n56 : 𝒩[P_TTt] ( -> out0:+@0)
   node n57 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n58 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n59 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
@@ -2485,91 +3415,147 @@
   node n79 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n80 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n81 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n82 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  wire n41.out0 -> n43.a0
-  wire n42.out0 -> n43.a1
-  wire n40.out0 -> n44.a0
-  wire n43.out0 -> n44.a1
-  wire n39.out0 -> n45.a0
-  wire n44.out0 -> n45.a1
-  wire n38.out0 -> n46.a0
-  wire n45.out0 -> n46.a1
-  wire n37.out0 -> n47.a0
-  wire n46.out0 -> n47.a1
-  wire n36.out0 -> n48.a0
-  wire n47.out0 -> n48.a1
-  wire n35.out0 -> n49.a0
-  wire n48.out0 -> n49.a1
-  wire n34.out0 -> n50.a0
-  wire n49.out0 -> n50.a1
-  wire n33.out0 -> n51.a0
-  wire n50.out0 -> n51.a1
-  wire n32.out0 -> n52.a0
-  wire n51.out0 -> n52.a1
-  wire n31.out0 -> n53.a0
-  wire n52.out0 -> n53.a1
-  wire n30.out0 -> n54.a0
-  wire n53.out0 -> n54.a1
-  wire n29.out0 -> n55.a0
-  wire n54.out0 -> n55.a1
-  wire n28.out0 -> n56.a0
-  wire n55.out0 -> n56.a1
-  wire n27.out0 -> n57.a0
+  node n82 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n83 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n84 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n85 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n86 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n87 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n88 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n89 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n90 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n91 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n92 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n93 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n94 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n95 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n96 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n97 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n98 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n99 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n100 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n101 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n102 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n103 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n104 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n105 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n106 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n107 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n108 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n109 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n110 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n55.out0 -> n57.a0
   wire n56.out0 -> n57.a1
-  wire n26.out0 -> n58.a0
+  wire n54.out0 -> n58.a0
   wire n57.out0 -> n58.a1
-  wire n25.out0 -> n59.a0
+  wire n53.out0 -> n59.a0
   wire n58.out0 -> n59.a1
-  wire n24.out0 -> n60.a0
+  wire n52.out0 -> n60.a0
   wire n59.out0 -> n60.a1
-  wire n23.out0 -> n61.a0
+  wire n51.out0 -> n61.a0
   wire n60.out0 -> n61.a1
-  wire n22.out0 -> n62.a0
+  wire n50.out0 -> n62.a0
   wire n61.out0 -> n62.a1
-  wire n21.out0 -> n63.a0
+  wire n49.out0 -> n63.a0
   wire n62.out0 -> n63.a1
-  wire n20.out0 -> n64.a0
+  wire n48.out0 -> n64.a0
   wire n63.out0 -> n64.a1
-  wire n19.out0 -> n65.a0
+  wire n47.out0 -> n65.a0
   wire n64.out0 -> n65.a1
-  wire n18.out0 -> n66.a0
+  wire n46.out0 -> n66.a0
   wire n65.out0 -> n66.a1
-  wire n17.out0 -> n67.a0
+  wire n45.out0 -> n67.a0
   wire n66.out0 -> n67.a1
-  wire n16.out0 -> n68.a0
+  wire n44.out0 -> n68.a0
   wire n67.out0 -> n68.a1
-  wire n15.out0 -> n69.a0
+  wire n43.out0 -> n69.a0
   wire n68.out0 -> n69.a1
-  wire n14.out0 -> n70.a0
+  wire n42.out0 -> n70.a0
   wire n69.out0 -> n70.a1
-  wire n13.out0 -> n71.a0
+  wire n41.out0 -> n71.a0
   wire n70.out0 -> n71.a1
-  wire n12.out0 -> n72.a0
+  wire n40.out0 -> n72.a0
   wire n71.out0 -> n72.a1
-  wire n11.out0 -> n73.a0
+  wire n39.out0 -> n73.a0
   wire n72.out0 -> n73.a1
-  wire n10.out0 -> n74.a0
+  wire n38.out0 -> n74.a0
   wire n73.out0 -> n74.a1
-  wire n9.out0 -> n75.a0
+  wire n37.out0 -> n75.a0
   wire n74.out0 -> n75.a1
-  wire n8.out0 -> n76.a0
+  wire n36.out0 -> n76.a0
   wire n75.out0 -> n76.a1
-  wire n7.out0 -> n77.a0
+  wire n35.out0 -> n77.a0
   wire n76.out0 -> n77.a1
-  wire n6.out0 -> n78.a0
+  wire n34.out0 -> n78.a0
   wire n77.out0 -> n78.a1
-  wire n5.out0 -> n79.a0
+  wire n33.out0 -> n79.a0
   wire n78.out0 -> n79.a1
-  wire n4.out0 -> n80.a0
+  wire n32.out0 -> n80.a0
   wire n79.out0 -> n80.a1
-  wire n3.out0 -> n81.a0
+  wire n31.out0 -> n81.a0
   wire n80.out0 -> n81.a1
-  wire n0.out0 -> n82.a0
-  wire n1.out0 -> n82.a1
-  wire n2.out0 -> n82.a2
-  wire n81.out0 -> n82.a3
-  wire n82.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__39
+  wire n30.out0 -> n82.a0
+  wire n81.out0 -> n82.a1
+  wire n29.out0 -> n83.a0
+  wire n82.out0 -> n83.a1
+  wire n28.out0 -> n84.a0
+  wire n83.out0 -> n84.a1
+  wire n27.out0 -> n85.a0
+  wire n84.out0 -> n85.a1
+  wire n26.out0 -> n86.a0
+  wire n85.out0 -> n86.a1
+  wire n25.out0 -> n87.a0
+  wire n86.out0 -> n87.a1
+  wire n24.out0 -> n88.a0
+  wire n87.out0 -> n88.a1
+  wire n23.out0 -> n89.a0
+  wire n88.out0 -> n89.a1
+  wire n22.out0 -> n90.a0
+  wire n89.out0 -> n90.a1
+  wire n21.out0 -> n91.a0
+  wire n90.out0 -> n91.a1
+  wire n20.out0 -> n92.a0
+  wire n91.out0 -> n92.a1
+  wire n19.out0 -> n93.a0
+  wire n92.out0 -> n93.a1
+  wire n18.out0 -> n94.a0
+  wire n93.out0 -> n94.a1
+  wire n17.out0 -> n95.a0
+  wire n94.out0 -> n95.a1
+  wire n16.out0 -> n96.a0
+  wire n95.out0 -> n96.a1
+  wire n15.out0 -> n97.a0
+  wire n96.out0 -> n97.a1
+  wire n14.out0 -> n98.a0
+  wire n97.out0 -> n98.a1
+  wire n13.out0 -> n99.a0
+  wire n98.out0 -> n99.a1
+  wire n12.out0 -> n100.a0
+  wire n99.out0 -> n100.a1
+  wire n11.out0 -> n101.a0
+  wire n100.out0 -> n101.a1
+  wire n10.out0 -> n102.a0
+  wire n101.out0 -> n102.a1
+  wire n9.out0 -> n103.a0
+  wire n102.out0 -> n103.a1
+  wire n8.out0 -> n104.a0
+  wire n103.out0 -> n104.a1
+  wire n7.out0 -> n105.a0
+  wire n104.out0 -> n105.a1
+  wire n6.out0 -> n106.a0
+  wire n105.out0 -> n106.a1
+  wire n5.out0 -> n107.a0
+  wire n106.out0 -> n107.a1
+  wire n4.out0 -> n108.a0
+  wire n107.out0 -> n108.a1
+  wire n3.out0 -> n109.a0
+  wire n108.out0 -> n109.a1
+  wire n0.out0 -> n110.a0
+  wire n1.out0 -> n110.a1
+  wire n2.out0 -> n110.a2
+  wire n109.out0 -> n110.a3
+  wire n110.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__53
 
 {
   stage 12
@@ -2620,130 +3606,186 @@
   node n42 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_qed_vp_98pct_gEsc_ap_pass] ( -> out0:+@0)
   node n43 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_ew_sirlin_3p9x_cut_pass] ( -> out0:+@0)
   node n44 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_ew_opposite_sign_prod_exact] ( -> out0:+@0)
-  node n45 : 𝒩[P_TSig__ewSirlinPass] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n46 : 𝒩[P_TSig__qedVp98Pass] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n47 : 𝒩[P_TSig__qedCloudPass] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n48 : 𝒩[P_TSig__tau24BarutQtau] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n49 : 𝒩[P_TSig__tau24BarutQmu] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n50 : 𝒩[P_TSig__tau24BarutQ0] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n51 : 𝒩[P_TSig__tau24SchwHiPass] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n52 : 𝒩[P_TSig__tau24SchwLoPass] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n53 : 𝒩[P_TSig__tau24KoidePass] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n54 : 𝒩[P_TSig__diagLeptonOpp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n55 : 𝒩[P_TSig__diagProton20x] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n56 : 𝒩[P_TSig__diagVcb] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n57 : 𝒩[P_TSig__diagOmegaDm] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n58 : 𝒩[P_TSig__minimaxNonUnif] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n59 : 𝒩[P_TSig__minimaxN4Sos] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n60 : 𝒩[P_TSig__minimaxN4Eq] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n61 : 𝒩[P_TSig__minimaxN3Sos] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n62 : 𝒩[P_TSig__minimaxN3Eq] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n63 : 𝒩[P_TSig__pb4Class] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n64 : 𝒩[P_TSig__pb5275] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n65 : 𝒩[P_TSig__walsh127] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n66 : 𝒩[P_TSig__level4OverSos] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n67 : 𝒩[P_TSig__level4OverEq] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n68 : 𝒩[P_TSig__discSum137] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n69 : 𝒩[P_TSig__discN3] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n70 : 𝒩[P_TSig__discN2] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n71 : 𝒩[P_TSig__discN1] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n72 : 𝒩[P_TSig__roomD4] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n73 : 𝒩[P_TSig__roomD3] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n74 : 𝒩[P_TSig__roomD2] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n75 : 𝒩[P_TSig__roomD1] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n76 : 𝒩[P_TSig__roomD0] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n77 : 𝒩[P_TSig__toeUnitConst] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n78 : 𝒩[P_TSig__toeFreeParamRef] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n79 : 𝒩[P_TSig__toeContractRoot] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n80 : 𝒩[P_TSig__stageIrrefRoot] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n81 : 𝒩[P_TSig__fourPillarsRoot] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n82 : 𝒩[P_TSig__hqCompassRoot] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n83 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_vol_s3_s5_6pi5_exact] ( -> out0:+@0)
+  node n46 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_mp_me_6pi5_sub20ppm_pass] ( -> out0:+@0)
+  node n47 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_nu_me_a3_4_dm32_0p3pct_pass] ( -> out0:+@0)
+  node n48 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_nu_me_a3_4_dm31_1pct_pass] ( -> out0:+@0)
+  node n49 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_nu_12_mph0_dm31_0p4pct_pass] ( -> out0:+@0)
+  node n50 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_nu_h0_match_97p5pct_pass] ( -> out0:+@0)
+  node n51 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_uv_md_2me_1pct_pass] ( -> out0:+@0)
+  node n52 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_uv_vus2_1_20_1p3pct_pass] ( -> out0:+@0)
+  node n53 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_uv_mc_mtau8_0p2pct_pass] ( -> out0:+@0)
+  node n54 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_gj_ms_mmu3_deficit_exact] ( -> out0:+@0)
+  node n55 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_gj_md_3me_deficit_exact] ( -> out0:+@0)
+  node n56 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_down_koide_gEsc_t_9pct_pass] ( -> out0:+@0)
+  node n57 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_jacobson_quarter_lock_exact] ( -> out0:+@0)
+  node n58 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_jacobson_coeff_deviation_sos] ( -> out0:+@0)
+  node n59 : 𝒩[P_TSig__jacobsonQtrLock] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n60 : 𝒩[P_TSig__downKoideGt9Pct] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n61 : 𝒩[P_TSig__gjMdDeficit] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n62 : 𝒩[P_TSig__gjMsDeficit] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n63 : 𝒩[P_TSig__uvMc8Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n64 : 𝒩[P_TSig__uvVus2Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n65 : 𝒩[P_TSig__uvMd2MePass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n66 : 𝒩[P_TSig__nuH0975Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n67 : 𝒩[P_TSig__nu12MpH0Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n68 : 𝒩[P_TSig__nuDm31Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n69 : 𝒩[P_TSig__nuDm32Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n70 : 𝒩[P_TSig__mpMeSub20Ppm] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n71 : 𝒩[P_TSig__volS3S56Pi5] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n72 : 𝒩[P_TSig__ewOppSignProd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n73 : 𝒩[P_TSig__ewSirlinPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n74 : 𝒩[P_TSig__qedVp98Pass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n75 : 𝒩[P_TSig__qedCloudPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n76 : 𝒩[P_TSig__tau24BarutQtau] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n77 : 𝒩[P_TSig__tau24BarutQmu] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n78 : 𝒩[P_TSig__tau24BarutQ0] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n79 : 𝒩[P_TSig__tau24SchwHiPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n80 : 𝒩[P_TSig__tau24SchwLoPass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n81 : 𝒩[P_TSig__tau24KoidePass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n82 : 𝒩[P_TSig__diagLeptonOpp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n83 : 𝒩[P_TSig__diagProton20x] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n84 : 𝒩[P_TSig__diagVcb] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n85 : 𝒩[P_TSig__diagOmegaDm] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n86 : 𝒩[P_TSig__minimaxNonUnif] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n87 : 𝒩[P_TSig__minimaxN4Sos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n88 : 𝒩[P_TSig__minimaxN4Eq] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n89 : 𝒩[P_TSig__minimaxN3Sos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n90 : 𝒩[P_TSig__minimaxN3Eq] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n91 : 𝒩[P_TSig__pb4Class] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n92 : 𝒩[P_TSig__pb5275] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n93 : 𝒩[P_TSig__walsh127] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n94 : 𝒩[P_TSig__level4OverSos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n95 : 𝒩[P_TSig__level4OverEq] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n96 : 𝒩[P_TSig__discSum137] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n97 : 𝒩[P_TSig__discN3] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n98 : 𝒩[P_TSig__discN2] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n99 : 𝒩[P_TSig__discN1] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n100 : 𝒩[P_TSig__roomD4] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n101 : 𝒩[P_TSig__roomD3] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n102 : 𝒩[P_TSig__roomD2] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n103 : 𝒩[P_TSig__roomD1] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n104 : 𝒩[P_TSig__roomD0] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n105 : 𝒩[P_TSig__toeUnitConst] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n106 : 𝒩[P_TSig__toeFreeParamRef] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n107 : 𝒩[P_TSig__toeContractRoot] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n108 : 𝒩[P_TSig__stageIrrefRoot] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n109 : 𝒩[P_TSig__fourPillarsRoot] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n110 : 𝒩[P_TSig__hqCompassRoot] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n111 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
   wire n2.out0 -> n4.a0
   wire n3.out0 -> n4.a1
   wire n4.out0 -> n5.a0
-  wire n43.out0 -> n45.a0
-  wire n44.out0 -> n45.a1
-  wire n42.out0 -> n46.a0
-  wire n45.out0 -> n46.a1
-  wire n41.out0 -> n47.a0
-  wire n46.out0 -> n47.a1
-  wire n40.out0 -> n48.a0
-  wire n47.out0 -> n48.a1
-  wire n39.out0 -> n49.a0
-  wire n48.out0 -> n49.a1
-  wire n38.out0 -> n50.a0
-  wire n49.out0 -> n50.a1
-  wire n37.out0 -> n51.a0
-  wire n50.out0 -> n51.a1
-  wire n36.out0 -> n52.a0
-  wire n51.out0 -> n52.a1
-  wire n35.out0 -> n53.a0
-  wire n52.out0 -> n53.a1
-  wire n34.out0 -> n54.a0
-  wire n53.out0 -> n54.a1
-  wire n33.out0 -> n55.a0
-  wire n54.out0 -> n55.a1
-  wire n32.out0 -> n56.a0
-  wire n55.out0 -> n56.a1
-  wire n31.out0 -> n57.a0
-  wire n56.out0 -> n57.a1
-  wire n30.out0 -> n58.a0
-  wire n57.out0 -> n58.a1
-  wire n29.out0 -> n59.a0
+  wire n57.out0 -> n59.a0
   wire n58.out0 -> n59.a1
-  wire n28.out0 -> n60.a0
+  wire n56.out0 -> n60.a0
   wire n59.out0 -> n60.a1
-  wire n27.out0 -> n61.a0
+  wire n55.out0 -> n61.a0
   wire n60.out0 -> n61.a1
-  wire n26.out0 -> n62.a0
+  wire n54.out0 -> n62.a0
   wire n61.out0 -> n62.a1
-  wire n25.out0 -> n63.a0
+  wire n53.out0 -> n63.a0
   wire n62.out0 -> n63.a1
-  wire n24.out0 -> n64.a0
+  wire n52.out0 -> n64.a0
   wire n63.out0 -> n64.a1
-  wire n23.out0 -> n65.a0
+  wire n51.out0 -> n65.a0
   wire n64.out0 -> n65.a1
-  wire n22.out0 -> n66.a0
+  wire n50.out0 -> n66.a0
   wire n65.out0 -> n66.a1
-  wire n21.out0 -> n67.a0
+  wire n49.out0 -> n67.a0
   wire n66.out0 -> n67.a1
-  wire n20.out0 -> n68.a0
+  wire n48.out0 -> n68.a0
   wire n67.out0 -> n68.a1
-  wire n19.out0 -> n69.a0
+  wire n47.out0 -> n69.a0
   wire n68.out0 -> n69.a1
-  wire n18.out0 -> n70.a0
+  wire n46.out0 -> n70.a0
   wire n69.out0 -> n70.a1
-  wire n17.out0 -> n71.a0
+  wire n45.out0 -> n71.a0
   wire n70.out0 -> n71.a1
-  wire n16.out0 -> n72.a0
+  wire n44.out0 -> n72.a0
   wire n71.out0 -> n72.a1
-  wire n15.out0 -> n73.a0
+  wire n43.out0 -> n73.a0
   wire n72.out0 -> n73.a1
-  wire n14.out0 -> n74.a0
+  wire n42.out0 -> n74.a0
   wire n73.out0 -> n74.a1
-  wire n13.out0 -> n75.a0
+  wire n41.out0 -> n75.a0
   wire n74.out0 -> n75.a1
-  wire n12.out0 -> n76.a0
+  wire n40.out0 -> n76.a0
   wire n75.out0 -> n76.a1
-  wire n11.out0 -> n77.a0
+  wire n39.out0 -> n77.a0
   wire n76.out0 -> n77.a1
-  wire n10.out0 -> n78.a0
+  wire n38.out0 -> n78.a0
   wire n77.out0 -> n78.a1
-  wire n9.out0 -> n79.a0
+  wire n37.out0 -> n79.a0
   wire n78.out0 -> n79.a1
-  wire n8.out0 -> n80.a0
+  wire n36.out0 -> n80.a0
   wire n79.out0 -> n80.a1
-  wire n7.out0 -> n81.a0
+  wire n35.out0 -> n81.a0
   wire n80.out0 -> n81.a1
-  wire n6.out0 -> n82.a0
+  wire n34.out0 -> n82.a0
   wire n81.out0 -> n82.a1
-  wire n0.out0 -> n83.a0
-  wire n1.out0 -> n83.a1
-  wire n5.out0 -> n83.a2
-  wire n82.out0 -> n83.a3
-  wire n83.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__40
+  wire n33.out0 -> n83.a0
+  wire n82.out0 -> n83.a1
+  wire n32.out0 -> n84.a0
+  wire n83.out0 -> n84.a1
+  wire n31.out0 -> n85.a0
+  wire n84.out0 -> n85.a1
+  wire n30.out0 -> n86.a0
+  wire n85.out0 -> n86.a1
+  wire n29.out0 -> n87.a0
+  wire n86.out0 -> n87.a1
+  wire n28.out0 -> n88.a0
+  wire n87.out0 -> n88.a1
+  wire n27.out0 -> n89.a0
+  wire n88.out0 -> n89.a1
+  wire n26.out0 -> n90.a0
+  wire n89.out0 -> n90.a1
+  wire n25.out0 -> n91.a0
+  wire n90.out0 -> n91.a1
+  wire n24.out0 -> n92.a0
+  wire n91.out0 -> n92.a1
+  wire n23.out0 -> n93.a0
+  wire n92.out0 -> n93.a1
+  wire n22.out0 -> n94.a0
+  wire n93.out0 -> n94.a1
+  wire n21.out0 -> n95.a0
+  wire n94.out0 -> n95.a1
+  wire n20.out0 -> n96.a0
+  wire n95.out0 -> n96.a1
+  wire n19.out0 -> n97.a0
+  wire n96.out0 -> n97.a1
+  wire n18.out0 -> n98.a0
+  wire n97.out0 -> n98.a1
+  wire n17.out0 -> n99.a0
+  wire n98.out0 -> n99.a1
+  wire n16.out0 -> n100.a0
+  wire n99.out0 -> n100.a1
+  wire n15.out0 -> n101.a0
+  wire n100.out0 -> n101.a1
+  wire n14.out0 -> n102.a0
+  wire n101.out0 -> n102.a1
+  wire n13.out0 -> n103.a0
+  wire n102.out0 -> n103.a1
+  wire n12.out0 -> n104.a0
+  wire n103.out0 -> n104.a1
+  wire n11.out0 -> n105.a0
+  wire n104.out0 -> n105.a1
+  wire n10.out0 -> n106.a0
+  wire n105.out0 -> n106.a1
+  wire n9.out0 -> n107.a0
+  wire n106.out0 -> n107.a1
+  wire n8.out0 -> n108.a0
+  wire n107.out0 -> n108.a1
+  wire n7.out0 -> n109.a0
+  wire n108.out0 -> n109.a1
+  wire n6.out0 -> n110.a0
+  wire n109.out0 -> n110.a1
+  wire n0.out0 -> n111.a0
+  wire n1.out0 -> n111.a1
+  wire n5.out0 -> n111.a2
+  wire n110.out0 -> n111.a3
+  wire n111.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__54
 
 {
   stage 12
@@ -2761,7 +3803,7 @@
   wire n2.out0 -> n5.a2
   wire n4.out0 -> n5.a3
   wire n5.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__41
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__55
 
 {
   stage 12
@@ -2779,7 +3821,7 @@
   wire n2.out0 -> n5.a2
   wire n4.out0 -> n5.a3
   wire n5.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__42
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__56
 
 {
   stage 12
@@ -2804,7 +3846,7 @@
   wire n2.out0 -> n7.a2
   wire n6.out0 -> n7.a3
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__43
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__57
 
 {
   stage 12
@@ -2830,7 +3872,7 @@
   wire n2.out0 -> n9.a2
   wire n8.out0 -> n9.a3
   wire n9.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__44
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__58
 
 {
   stage 12
@@ -2848,7 +3890,7 @@
   wire n2.out0 -> n5.a2
   wire n4.out0 -> n5.a3
   wire n5.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__45
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__59
 
 {
   stage 12
@@ -2872,7 +3914,7 @@
   wire n2.out0 -> n8.a2
   wire n7.out0 -> n8.a3
   wire n8.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__46
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__60
 
 {
   stage 12
@@ -2896,7 +3938,7 @@
   wire n2.out0 -> n8.a2
   wire n7.out0 -> n8.a3
   wire n8.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__47
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__61
 
 {
   stage 12
@@ -2921,7 +3963,7 @@
   wire n2.out0 -> n7.a2
   wire n6.out0 -> n7.a3
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__48
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__62
 
 {
   stage 12
@@ -2939,7 +3981,7 @@
   wire n2.out0 -> n5.a2
   wire n4.out0 -> n5.a3
   wire n5.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__49
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__63
 
 {
   stage 12
@@ -2972,7 +4014,7 @@
   wire n2.out0 -> n11.a2
   wire n10.out0 -> n11.a3
   wire n11.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__50
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__64
 
 {
   stage 12
@@ -2996,7 +4038,7 @@
   wire n2.out0 -> n8.a2
   wire n7.out0 -> n8.a3
   wire n8.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__51
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__65
 
 {
   stage 12
@@ -3014,7 +4056,7 @@
   wire n2.out0 -> n5.a2
   wire n4.out0 -> n5.a3
   wire n5.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__52
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__66
 
 {
   stage 12
@@ -3039,7 +4081,7 @@
   wire n2.out0 -> n7.a2
   wire n6.out0 -> n7.a3
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__53
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__67
 
 {
   stage 12
@@ -3072,7 +4114,7 @@
   wire n2.out0 -> n11.a2
   wire n10.out0 -> n11.a3
   wire n11.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__54
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__68
 
 {
   stage 12
@@ -3105,7 +4147,7 @@
   wire n2.out0 -> n11.a2
   wire n10.out0 -> n11.a3
   wire n11.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__55
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__69
 
 {
   stage 12
@@ -3138,7 +4180,7 @@
   wire n2.out0 -> n11.a2
   wire n10.out0 -> n11.a3
   wire n11.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__56
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__70
 
 {
   stage 12
@@ -3163,7 +4205,7 @@
   wire n2.out0 -> n7.a2
   wire n6.out0 -> n7.a3
   wire n7.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__57
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__71
 
 {
   stage 12
@@ -3179,7 +4221,7 @@
   wire n2.out0 -> n4.a2
   wire n3.out0 -> n4.a3
   wire n4.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__58
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__72
 
 {
   stage 12
@@ -3357,7 +4399,7 @@
   wire n51.out0 -> n59.a2
   wire n58.out0 -> n59.a3
   wire n59.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__59
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__73
 
 {
   stage 12
@@ -3404,7 +4446,7 @@
   wire n3.out0 -> n16.a2
   wire n15.out0 -> n16.a3
   wire n16.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__60
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__74
 
 {
   stage 12
@@ -3504,7 +4546,7 @@
   wire n16.out0 -> n34.a2
   wire n33.out0 -> n34.a3
   wire n34.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__61
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__75
 
 {
   stage 12
@@ -3602,7 +4644,7 @@
   wire n10.out0 -> n34.a2
   wire n33.out0 -> n34.a3
   wire n34.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__62
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__76
 
 {
   stage 12
@@ -3792,7 +4834,7 @@
   wire n11.out0 -> n65.a2
   wire n64.out0 -> n65.a3
   wire n65.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__63
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__77
 
 {
   stage 12
@@ -3988,7 +5030,7 @@
   wire n15.out0 -> n67.a2
   wire n66.out0 -> n67.a3
   wire n67.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__64
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__78
 
 {
   stage 12
@@ -4021,7 +5063,7 @@
   wire n2.out0 -> n11.a2
   wire n10.out0 -> n11.a3
   wire n11.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__65
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__79
 
 {
   stage 12
@@ -4045,7 +5087,7 @@
   wire n2.out0 -> n8.a2
   wire n7.out0 -> n8.a3
   wire n8.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__66
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__80
 
 {
   stage 12
@@ -4089,7 +5131,7 @@
   wire n2.out0 -> n18.a2
   wire n17.out0 -> n18.a3
   wire n18.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__67
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__81
 
 {
   stage 12
@@ -4197,7 +5239,7 @@
   wire n5.out0 -> n36.a2
   wire n35.out0 -> n36.a3
   wire n36.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__68
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__82
 
 {
   stage 12
@@ -4324,7 +5366,7 @@
   wire n2.out0 -> n50.a2
   wire n49.out0 -> n50.a3
   wire n50.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__69
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__83
 
 {
   stage 12
@@ -4376,7 +5418,7 @@
   wire n2.out0 -> n22.a2
   wire n21.out0 -> n22.a3
   wire n22.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__70
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__84
 
 {
   stage 12
@@ -4483,7 +5525,7 @@
   wire n5.out0 -> n44.a2
   wire n43.out0 -> n44.a3
   wire n44.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__71
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__85
 
 {
   stage 12
@@ -4535,7 +5577,7 @@
   wire n2.out0 -> n22.a2
   wire n21.out0 -> n22.a3
   wire n22.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__72
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__86
 
 {
   stage 12
@@ -4646,7 +5688,7 @@
   wire n5.out0 -> n45.a2
   wire n44.out0 -> n45.a3
   wire n45.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__73
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__87
 
 {
   stage 12
@@ -4698,7 +5740,7 @@
   wire n2.out0 -> n22.a2
   wire n21.out0 -> n22.a3
   wire n22.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__74
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__88
 
 {
   stage 12
@@ -4810,7 +5852,7 @@
   wire n5.out0 -> n44.a2
   wire n43.out0 -> n44.a3
   wire n44.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__75
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__89
 
 {
   stage 12
@@ -4862,7 +5904,7 @@
   wire n2.out0 -> n22.a2
   wire n21.out0 -> n22.a3
   wire n22.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__76
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__90
 
 {
   stage 12
@@ -4973,7 +6015,351 @@
   wire n5.out0 -> n45.a2
   wire n44.out0 -> n45.a3
   wire n45.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__77
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__91
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OpenFrontier_Microscopic_Quarter_Without_Einstein] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_12] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__MicroHorizonCarrier] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__area_micro_bits] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__entropy_micro_bits] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__micro_quarter_lock] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__jacobson_anchor] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__StrippedCircularGR] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__falsify_circular_gEsc_r] ( -> out0:+@0)
+  node n12 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n10.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n9.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n8.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n7.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n6.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n5.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n4.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n3.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n0.out0 -> n22.a0
+  wire n1.out0 -> n22.a1
+  wire n2.out0 -> n22.a2
+  wire n21.out0 -> n22.a3
+  wire n22.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__92
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OpenFrontier_Microscopic_Quarter_Without_Einstein] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__ch_12] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__MicroHorizonCarrier] ( -> out0:+@0)
+  node n17 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__ch_4] ( -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar__entropy_micro_bits] ( -> out0:+@0)
+  node n22 : 𝒩[P_TVar__m] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TVar__area_micro_bits] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TPi__m] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_jacobson_quarter_lock_exact] ( -> out0:+@0)
+  node n30 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n31 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n34 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n35 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TVar__StrippedCircularGR] ( -> out0:+@0)
+  node n39 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__StrippedCircularGR] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__jacobson_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__micro_quarter_lock] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__entropy_micro_bits] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__area_micro_bits] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__MicroHorizonCarrier] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TSig__stage_after_12] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n17 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n22 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n12.out0 -> d_n12.in0
+  wire n16.out0 -> d_n16.in0
+  wire n17.out0 -> d_n17.in0
+  wire n22.out0 -> d_n22.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n16.out0 -> n17.a0
+  wire d_n6.out0 -> n17.a1
+  wire n18.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n21.out0 -> n23.a0
+  wire d_n22.out0 -> n23.a1
+  wire n20.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n25.out0 -> n26.a0
+  wire d_n22.out1 -> n26.a1
+  wire d_n6.out1 -> n27.a0
+  wire n24.out0 -> n27.a1
+  wire n26.out0 -> n27.a2
+  wire d_n16.out1 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n12.out1 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n31.out0 -> n32.a0
+  wire d_n12.out2 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n33.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n36.out0 -> n37.a0
+  wire n37.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n32.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n29.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n28.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire d_n17.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire d_n17.out1 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n15.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n11.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire d_n6.out2 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n0.out0 -> n48.a0
+  wire n1.out0 -> n48.a1
+  wire n5.out0 -> n48.a2
+  wire n47.out0 -> n48.a3
+  wire n48.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__93
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OpenFrontier_Geometry_Dynamical_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_12] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__DynGeomCarrier] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__derived_scale] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__derived_scale_pos] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__vol_6pi5_anchor] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__nu_a3_4_anchor] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__uv_quark_anchor] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__StrippedNumerology] ( -> out0:+@0)
+  node n12 : 𝒩[P_TVar__falsify_numerology] ( -> out0:+@0)
+  node n13 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n11.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n10.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n9.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n8.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n7.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n6.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n5.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n4.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n3.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n0.out0 -> n24.a0
+  wire n1.out0 -> n24.a1
+  wire n2.out0 -> n24.a2
+  wire n23.out0 -> n24.a3
+  wire n24.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__94
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OpenFrontier_Geometry_Dynamical_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__ch_12] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__DynGeomCarrier] ( -> out0:+@0)
+  node n17 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TVar__derived_scale] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__g] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TPi__g] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_vol_s3_s5_6pi5_exact] ( -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_nu_me_a3_4_dm32_0p3pct_pass] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadProp__ChuHierarchy_Closure_HQ_gDot_uv_vus2_1_20_1p3pct_pass] ( -> out0:+@0)
+  node n28 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n29 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n32 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n33 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TVar__StrippedNumerology] ( -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__StrippedNumerology] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__uv_quark_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__nu_a3_4_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__vol_6pi5_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__derived_scale_pos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__derived_scale] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__DynGeomCarrier] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__stage_after_12] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n16 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n7.out0 -> d_n7.in0
+  wire n12.out0 -> d_n12.in0
+  wire n16.out0 -> d_n16.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire d_n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n16.out0 -> n17.a0
+  wire d_n6.out0 -> n17.a1
+  wire d_n7.out1 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n19.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire d_n16.out1 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire d_n12.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n29.out0 -> n30.a0
+  wire d_n12.out2 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n31.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n34.out0 -> n35.a0
+  wire n35.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n30.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n27.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n26.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n25.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n24.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n17.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n15.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n11.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire d_n6.out1 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n0.out0 -> n47.a0
+  wire n1.out0 -> n47.a1
+  wire n5.out0 -> n47.a2
+  wire n46.out0 -> n47.a3
+  wire n47.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__95
 
 {
   stage 12
@@ -4986,26 +6372,34 @@
   node n4 : 𝒩[P_TVar__multiloop_radiative_dressing] ( -> out0:+@0)
   node n5 : 𝒩[P_TVar__proton_mass_strange_charm] ( -> out0:+@0)
   node n6 : 𝒩[P_TVar__bare137_cloud_radius_anchor] ( -> out0:+@0)
-  node n7 : 𝒩[P_TTt] ( -> out0:+@0)
-  node n8 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__microscopic_quarter_no_gEsc_r] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__geometry_dynamical_origin] ( -> out0:+@0)
+  node n9 : 𝒩[P_TTt] ( -> out0:+@0)
   node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
   node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n12 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  wire n6.out0 -> n8.a0
-  wire n7.out0 -> n8.a1
-  wire n5.out0 -> n9.a0
-  wire n8.out0 -> n9.a1
-  wire n4.out0 -> n10.a0
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n8.out0 -> n10.a0
   wire n9.out0 -> n10.a1
-  wire n3.out0 -> n11.a0
+  wire n7.out0 -> n11.a0
   wire n10.out0 -> n11.a1
-  wire n0.out0 -> n12.a0
-  wire n1.out0 -> n12.a1
-  wire n2.out0 -> n12.a2
-  wire n11.out0 -> n12.a3
-  wire n12.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__78
+  wire n6.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n5.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n4.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n3.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n2.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__96
 
 {
   stage 12
@@ -5021,25 +6415,33 @@
   node n7 : 𝒩[P_TVar__OpenFrontier_MultiLoop_Radiative_Dressing] ( -> out0:+@0)
   node n8 : 𝒩[P_TVar__OpenFrontier_ProtonMass_And_StrangeCharm_Links] ( -> out0:+@0)
   node n9 : 𝒩[P_TVar__OpenFrontier_Bare137_CloudRadius_Anchor] ( -> out0:+@0)
-  node n10 : 𝒩[P_TSig__proton_mass_strange_charm] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n11 : 𝒩[P_TSig__multiloop_radiative_dressing] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n12 : 𝒩[P_TSig__qft_alpha_inv137_path_integral] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n13 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__OpenFrontier_Microscopic_Quarter_Without_Einstein] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__OpenFrontier_Geometry_Dynamical_Origin] ( -> out0:+@0)
+  node n12 : 𝒩[P_TSig__microscopic_quarter_no_gEsc_r] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TSig__bare137_cloud_radius_anchor] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TSig__proton_mass_strange_charm] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TSig__multiloop_radiative_dressing] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TSig__qft_alpha_inv137_path_integral] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
   wire n2.out0 -> n4.a0
   wire n3.out0 -> n4.a1
   wire n4.out0 -> n5.a0
-  wire n8.out0 -> n10.a0
-  wire n9.out0 -> n10.a1
-  wire n7.out0 -> n11.a0
-  wire n10.out0 -> n11.a1
-  wire n6.out0 -> n12.a0
+  wire n10.out0 -> n12.a0
   wire n11.out0 -> n12.a1
-  wire n0.out0 -> n13.a0
-  wire n1.out0 -> n13.a1
-  wire n5.out0 -> n13.a2
-  wire n12.out0 -> n13.a3
-  wire n13.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__79
+  wire n9.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n8.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n7.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n6.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n0.out0 -> n17.a0
+  wire n1.out0 -> n17.a1
+  wire n5.out0 -> n17.a2
+  wire n16.out0 -> n17.a3
+  wire n17.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__97
 
 {
   stage 12
@@ -5055,7 +6457,7 @@
   wire n2.out0 -> n4.a2
   wire n3.out0 -> n4.a3
   wire n4.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__80
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__98
 
 {
   stage 12
@@ -5248,54 +6650,110 @@
   node n184 : 𝒩[P_TVar___gDol_fld_gDol_ewOppSignProd] ( -> out0:+@0)
   node n185 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_ew_opposite_sign_prod_exact] ( -> out0:+@0)
   node n186 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n187 : 𝒩[P_TTt] ( -> out0:+@0)
-  node n188 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n187 : 𝒩[P_TVar___gDol_fld_gDol_volS3S56Pi5] ( -> out0:+@0)
+  node n188 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_vol_s3_s5_6pi5_exact] ( -> out0:+@0)
   node n189 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n190 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n191 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n190 : 𝒩[P_TVar___gDol_fld_gDol_mpMeSub20Ppm] ( -> out0:+@0)
+  node n191 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_mp_me_6pi5_sub20ppm_pass] ( -> out0:+@0)
   node n192 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n193 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n194 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n193 : 𝒩[P_TVar___gDol_fld_gDol_nuDm32Pass] ( -> out0:+@0)
+  node n194 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_nu_me_a3_4_dm32_0p3pct_pass] ( -> out0:+@0)
   node n195 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n196 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n197 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n196 : 𝒩[P_TVar___gDol_fld_gDol_nuDm31Pass] ( -> out0:+@0)
+  node n197 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_nu_me_a3_4_dm31_1pct_pass] ( -> out0:+@0)
   node n198 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n199 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n200 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n199 : 𝒩[P_TVar___gDol_fld_gDol_nu12MpH0Pass] ( -> out0:+@0)
+  node n200 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_nu_12_mph0_dm31_0p4pct_pass] ( -> out0:+@0)
   node n201 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n202 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n203 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n202 : 𝒩[P_TVar___gDol_fld_gDol_nuH0975Pass] ( -> out0:+@0)
+  node n203 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_nu_h0_match_97p5pct_pass] ( -> out0:+@0)
   node n204 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n205 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n206 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n205 : 𝒩[P_TVar___gDol_fld_gDol_uvMd2MePass] ( -> out0:+@0)
+  node n206 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_uv_md_2me_1pct_pass] ( -> out0:+@0)
   node n207 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n208 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n209 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n208 : 𝒩[P_TVar___gDol_fld_gDol_uvVus2Pass] ( -> out0:+@0)
+  node n209 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_uv_vus2_1_20_1p3pct_pass] ( -> out0:+@0)
   node n210 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n211 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n212 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n211 : 𝒩[P_TVar___gDol_fld_gDol_uvMc8Pass] ( -> out0:+@0)
+  node n212 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_uv_mc_mtau8_0p2pct_pass] ( -> out0:+@0)
   node n213 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n214 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n215 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n214 : 𝒩[P_TVar___gDol_fld_gDol_gjMsDeficit] ( -> out0:+@0)
+  node n215 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_gj_ms_mmu3_deficit_exact] ( -> out0:+@0)
   node n216 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n217 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n218 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n217 : 𝒩[P_TVar___gDol_fld_gDol_gjMdDeficit] ( -> out0:+@0)
+  node n218 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_gj_md_3me_deficit_exact] ( -> out0:+@0)
   node n219 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n220 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n221 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n220 : 𝒩[P_TVar___gDol_fld_gDol_downKoideGt9Pct] ( -> out0:+@0)
+  node n221 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_down_koide_gEsc_t_9pct_pass] ( -> out0:+@0)
   node n222 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n223 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n224 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n223 : 𝒩[P_TVar___gDol_fld_gDol_jacobsonQtrLock] ( -> out0:+@0)
+  node n224 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_jacobson_quarter_lock_exact] ( -> out0:+@0)
   node n225 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n226 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n227 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n228 : 𝒩[P_TVar__chu_room_tower_and_137_nat] ( -> out0:+@0)
-  node n229 : 𝒩[P_TVar__level4_overflow_prime_birth_witness] ( -> out0:+@0)
-  node n230 : 𝒩[P_TVar__strict_stage_irreflexive] ( -> out0:+@0)
-  node n231 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n232 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n233 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n234 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node n226 : 𝒩[P_TVar___gDol_fld_gDol_jacobsonDevSos] ( -> out0:+@0)
+  node n227 : 𝒩[P_TCadWit__ChuHierarchy_Closure_HQ_gDot_jacobson_coeff_deviation_sos] ( -> out0:+@0)
+  node n228 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n229 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n230 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n231 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n232 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n233 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n234 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n235 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n236 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n237 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n238 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n239 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n240 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n241 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n242 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n243 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n244 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n245 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n246 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n247 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n248 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n249 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n250 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n251 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n252 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n253 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n254 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n255 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n256 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n257 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n258 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n259 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n260 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n261 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n262 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n263 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n264 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n265 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n266 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n267 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n268 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n269 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n270 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n271 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n272 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n273 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n274 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n275 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n276 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n277 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n278 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n279 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n280 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n281 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n282 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n283 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n284 : 𝒩[P_TVar__chu_room_tower_and_137_nat] ( -> out0:+@0)
+  node n285 : 𝒩[P_TVar__level4_overflow_prime_birth_witness] ( -> out0:+@0)
+  node n286 : 𝒩[P_TVar__strict_stage_irreflexive] ( -> out0:+@0)
+  node n287 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n288 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n289 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n290 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
   node d_n3 : 𝒩[Dup_8] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0, out4:+@0, out5:+@0, out6:+@0, out7:+@0)
   node d_n4 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
   node d_n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
@@ -5488,98 +6946,154 @@
   wire n182.out0 -> n183.a1
   wire n184.out0 -> n186.a0
   wire n185.out0 -> n186.a1
-  wire n186.out0 -> n188.a0
-  wire n187.out0 -> n188.a1
-  wire n183.out0 -> n189.a0
+  wire n187.out0 -> n189.a0
   wire n188.out0 -> n189.a1
-  wire n180.out0 -> n190.a0
-  wire n189.out0 -> n190.a1
-  wire n177.out0 -> n191.a0
-  wire n190.out0 -> n191.a1
-  wire n174.out0 -> n192.a0
+  wire n190.out0 -> n192.a0
   wire n191.out0 -> n192.a1
-  wire n171.out0 -> n193.a0
-  wire n192.out0 -> n193.a1
-  wire n168.out0 -> n194.a0
-  wire n193.out0 -> n194.a1
-  wire n165.out0 -> n195.a0
+  wire n193.out0 -> n195.a0
   wire n194.out0 -> n195.a1
-  wire n162.out0 -> n196.a0
-  wire n195.out0 -> n196.a1
-  wire n159.out0 -> n197.a0
-  wire n196.out0 -> n197.a1
-  wire n156.out0 -> n198.a0
+  wire n196.out0 -> n198.a0
   wire n197.out0 -> n198.a1
-  wire n153.out0 -> n199.a0
-  wire n198.out0 -> n199.a1
-  wire n150.out0 -> n200.a0
-  wire n199.out0 -> n200.a1
-  wire n147.out0 -> n201.a0
+  wire n199.out0 -> n201.a0
   wire n200.out0 -> n201.a1
-  wire n144.out0 -> n202.a0
-  wire n201.out0 -> n202.a1
-  wire n141.out0 -> n203.a0
-  wire n202.out0 -> n203.a1
-  wire n138.out0 -> n204.a0
+  wire n202.out0 -> n204.a0
   wire n203.out0 -> n204.a1
-  wire n135.out0 -> n205.a0
-  wire n204.out0 -> n205.a1
-  wire n132.out0 -> n206.a0
-  wire n205.out0 -> n206.a1
-  wire n129.out0 -> n207.a0
+  wire n205.out0 -> n207.a0
   wire n206.out0 -> n207.a1
-  wire n126.out0 -> n208.a0
-  wire n207.out0 -> n208.a1
-  wire n123.out0 -> n209.a0
-  wire n208.out0 -> n209.a1
-  wire n120.out0 -> n210.a0
+  wire n208.out0 -> n210.a0
   wire n209.out0 -> n210.a1
-  wire n117.out0 -> n211.a0
-  wire n210.out0 -> n211.a1
-  wire n114.out0 -> n212.a0
-  wire n211.out0 -> n212.a1
-  wire n111.out0 -> n213.a0
+  wire n211.out0 -> n213.a0
   wire n212.out0 -> n213.a1
-  wire n108.out0 -> n214.a0
-  wire n213.out0 -> n214.a1
-  wire n105.out0 -> n215.a0
-  wire n214.out0 -> n215.a1
-  wire n102.out0 -> n216.a0
+  wire n214.out0 -> n216.a0
   wire n215.out0 -> n216.a1
-  wire n99.out0 -> n217.a0
-  wire n216.out0 -> n217.a1
-  wire n96.out0 -> n218.a0
-  wire n217.out0 -> n218.a1
-  wire n93.out0 -> n219.a0
+  wire n217.out0 -> n219.a0
   wire n218.out0 -> n219.a1
-  wire n90.out0 -> n220.a0
-  wire n219.out0 -> n220.a1
-  wire n87.out0 -> n221.a0
-  wire n220.out0 -> n221.a1
-  wire n84.out0 -> n222.a0
+  wire n220.out0 -> n222.a0
   wire n221.out0 -> n222.a1
-  wire n81.out0 -> n223.a0
-  wire n222.out0 -> n223.a1
-  wire n78.out0 -> n224.a0
-  wire n223.out0 -> n224.a1
-  wire n75.out0 -> n225.a0
+  wire n223.out0 -> n225.a0
   wire n224.out0 -> n225.a1
-  wire n72.out0 -> n226.a0
-  wire n225.out0 -> n226.a1
-  wire n69.out0 -> n227.a0
-  wire n226.out0 -> n227.a1
-  wire n229.out0 -> n231.a0
+  wire n226.out0 -> n228.a0
+  wire n227.out0 -> n228.a1
+  wire n228.out0 -> n230.a0
+  wire n229.out0 -> n230.a1
+  wire n225.out0 -> n231.a0
   wire n230.out0 -> n231.a1
-  wire n228.out0 -> n232.a0
+  wire n222.out0 -> n232.a0
   wire n231.out0 -> n232.a1
-  wire n227.out0 -> n233.a0
+  wire n219.out0 -> n233.a0
   wire n232.out0 -> n233.a1
-  wire n0.out0 -> n234.a0
-  wire n1.out0 -> n234.a1
-  wire n68.out0 -> n234.a2
-  wire n233.out0 -> n234.a3
-  wire n234.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__81
+  wire n216.out0 -> n234.a0
+  wire n233.out0 -> n234.a1
+  wire n213.out0 -> n235.a0
+  wire n234.out0 -> n235.a1
+  wire n210.out0 -> n236.a0
+  wire n235.out0 -> n236.a1
+  wire n207.out0 -> n237.a0
+  wire n236.out0 -> n237.a1
+  wire n204.out0 -> n238.a0
+  wire n237.out0 -> n238.a1
+  wire n201.out0 -> n239.a0
+  wire n238.out0 -> n239.a1
+  wire n198.out0 -> n240.a0
+  wire n239.out0 -> n240.a1
+  wire n195.out0 -> n241.a0
+  wire n240.out0 -> n241.a1
+  wire n192.out0 -> n242.a0
+  wire n241.out0 -> n242.a1
+  wire n189.out0 -> n243.a0
+  wire n242.out0 -> n243.a1
+  wire n186.out0 -> n244.a0
+  wire n243.out0 -> n244.a1
+  wire n183.out0 -> n245.a0
+  wire n244.out0 -> n245.a1
+  wire n180.out0 -> n246.a0
+  wire n245.out0 -> n246.a1
+  wire n177.out0 -> n247.a0
+  wire n246.out0 -> n247.a1
+  wire n174.out0 -> n248.a0
+  wire n247.out0 -> n248.a1
+  wire n171.out0 -> n249.a0
+  wire n248.out0 -> n249.a1
+  wire n168.out0 -> n250.a0
+  wire n249.out0 -> n250.a1
+  wire n165.out0 -> n251.a0
+  wire n250.out0 -> n251.a1
+  wire n162.out0 -> n252.a0
+  wire n251.out0 -> n252.a1
+  wire n159.out0 -> n253.a0
+  wire n252.out0 -> n253.a1
+  wire n156.out0 -> n254.a0
+  wire n253.out0 -> n254.a1
+  wire n153.out0 -> n255.a0
+  wire n254.out0 -> n255.a1
+  wire n150.out0 -> n256.a0
+  wire n255.out0 -> n256.a1
+  wire n147.out0 -> n257.a0
+  wire n256.out0 -> n257.a1
+  wire n144.out0 -> n258.a0
+  wire n257.out0 -> n258.a1
+  wire n141.out0 -> n259.a0
+  wire n258.out0 -> n259.a1
+  wire n138.out0 -> n260.a0
+  wire n259.out0 -> n260.a1
+  wire n135.out0 -> n261.a0
+  wire n260.out0 -> n261.a1
+  wire n132.out0 -> n262.a0
+  wire n261.out0 -> n262.a1
+  wire n129.out0 -> n263.a0
+  wire n262.out0 -> n263.a1
+  wire n126.out0 -> n264.a0
+  wire n263.out0 -> n264.a1
+  wire n123.out0 -> n265.a0
+  wire n264.out0 -> n265.a1
+  wire n120.out0 -> n266.a0
+  wire n265.out0 -> n266.a1
+  wire n117.out0 -> n267.a0
+  wire n266.out0 -> n267.a1
+  wire n114.out0 -> n268.a0
+  wire n267.out0 -> n268.a1
+  wire n111.out0 -> n269.a0
+  wire n268.out0 -> n269.a1
+  wire n108.out0 -> n270.a0
+  wire n269.out0 -> n270.a1
+  wire n105.out0 -> n271.a0
+  wire n270.out0 -> n271.a1
+  wire n102.out0 -> n272.a0
+  wire n271.out0 -> n272.a1
+  wire n99.out0 -> n273.a0
+  wire n272.out0 -> n273.a1
+  wire n96.out0 -> n274.a0
+  wire n273.out0 -> n274.a1
+  wire n93.out0 -> n275.a0
+  wire n274.out0 -> n275.a1
+  wire n90.out0 -> n276.a0
+  wire n275.out0 -> n276.a1
+  wire n87.out0 -> n277.a0
+  wire n276.out0 -> n277.a1
+  wire n84.out0 -> n278.a0
+  wire n277.out0 -> n278.a1
+  wire n81.out0 -> n279.a0
+  wire n278.out0 -> n279.a1
+  wire n78.out0 -> n280.a0
+  wire n279.out0 -> n280.a1
+  wire n75.out0 -> n281.a0
+  wire n280.out0 -> n281.a1
+  wire n72.out0 -> n282.a0
+  wire n281.out0 -> n282.a1
+  wire n69.out0 -> n283.a0
+  wire n282.out0 -> n283.a1
+  wire n285.out0 -> n287.a0
+  wire n286.out0 -> n287.a1
+  wire n284.out0 -> n288.a0
+  wire n287.out0 -> n288.a1
+  wire n283.out0 -> n289.a0
+  wire n288.out0 -> n289.a1
+  wire n0.out0 -> n290.a0
+  wire n1.out0 -> n290.a1
+  wire n68.out0 -> n290.a2
+  wire n289.out0 -> n290.a3
+  wire n290.out0 -> $out.out0
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__99
 
 {
   stage 12
@@ -5597,7 +7111,7 @@
   wire n3.out0 -> n4.a3
   wire n4.out0 -> np.in0
   wire np.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__82
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__100
 
 {
   stage 12
@@ -5645,7 +7159,7 @@
   wire n13.out0 -> n14.a3
   wire n14.out0 -> np.in0
   wire np.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__83
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__101
 
 {
   stage 12
@@ -5661,4 +7175,4 @@
   wire n2.out0 -> n3.a2
   wire n3.out0 -> np.in0
   wire np.out0 -> $out.out0
-} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__84
+} 𝒩 ProofItem__Chu_Hierarchy_Closure_Theorem__102
