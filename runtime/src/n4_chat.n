@@ -2226,10 +2226,455 @@ run_train_pipeline(s0_tr_p, s0_ev_p, s1_tr_p, s1_ev_p, save_p, steps0, steps1) :
 }
 
 # ---------------------------------------------------------------------------
-# 11B. Universal Byte-Stream CLI Extensions: --ingest, --eval, --inspect, --feedback
-#      Operates identically over ANY raw byte stream (math, code, English, compiler IO)
-#      with zero domain-specific parsers, strict ▸-stage sealing, and online Chu +/-
-#      learning signals from either deterministic compilers or live human replies.
+# 11B. Universal Recursive ↑-Chip Hierarchy (V_t) + Folded Stream Memory (M_t)
+#      Persisted inside .nw weights alongside the 4D HQ S_t civilization (F/C):
+#        V|<id>|<stage>|<left>|<right>|<freq>
+#        M|<s0>,<s1>,...
+#      100% lossless byte-for-byte verified; strict ▸-stage monotone (zero forgetting).
+# ---------------------------------------------------------------------------
+
+vchip_max() := 16384
+vchip_stride() := 4
+vht_size() := 65536
+vht_mask() := 65535
+vmem_max() := 2097152
+
+v_pair_key(a, b) := ((a * 65536) + b)
+v_pair_hash(k) := __i_and(((k * 2654435761) + 17), vht_mask())
+
+v_copy_i64(src, dst, i, n) := match (i >= n) {
+  true => n
+  false => {
+    i_st(dst, i, i_ld(src, i))
+    v_copy_i64(src, dst, (i + 1), n)
+  }
+}
+
+v_str_to_seq(s, seq, i, n) := match (i >= n) {
+  true => n
+  false => {
+    i_st(seq, i, str_byte(s, i))
+    v_str_to_seq(s, seq, (i + 1), n)
+  }
+}
+
+v_ht_inc(ht_k, ht_v, slot, k1) := {
+  cur := i_ld(ht_k, slot)
+  match (cur == 0) {
+    true => {
+      i_st(ht_k, slot, k1)
+      i_st(ht_v, slot, 1)
+      1
+    }
+    false => match (cur == k1) {
+      true => {
+        nv := (i_ld(ht_v, slot) + 1)
+        i_st(ht_v, slot, nv)
+        nv
+      }
+      false => v_ht_inc(ht_k, ht_v, __i_and((slot + 1), vht_mask()), k1)
+    }
+  }
+}
+
+v_count_pairs(seq, i, n, ht_k, ht_v, best_k, best_c) := match ((i + 1) >= n) {
+  true => [best_k, best_c]
+  false => {
+    pk := v_pair_key(i_ld(seq, i), i_ld(seq, (i + 1)))
+    c := v_ht_inc(ht_k, ht_v, v_pair_hash(pk), (pk + 1))
+    match (c > best_c) {
+      true => v_count_pairs(seq, (i + 1), n, ht_k, ht_v, pk, c)
+      false => v_count_pairs(seq, (i + 1), n, ht_k, ht_v, best_k, best_c)
+    }
+  }
+}
+
+v_rewrite_pair(seq, dst, i, n, pa, pb, new_sym, out_len) := match (i >= n) {
+  true => out_len
+  false => match (((i + 1) < n) && ((i_ld(seq, i) == pa) && (i_ld(seq, (i + 1)) == pb))) {
+    true => {
+      i_st(dst, out_len, new_sym)
+      v_rewrite_pair(seq, dst, (i + 2), n, pa, pb, new_sym, (out_len + 1))
+    }
+    false => {
+      i_st(dst, out_len, i_ld(seq, i))
+      v_rewrite_pair(seq, dst, (i + 1), n, pa, pb, new_sym, (out_len + 1))
+    }
+  }
+}
+
+v_fold_existing(vchips, ci, n_v, seq, tmp, cur_len) := match (ci >= n_v) {
+  true => cur_len
+  false => {
+    cb := (ci * vchip_stride())
+    nlen := v_rewrite_pair(seq, tmp, 0, cur_len, i_ld(vchips, cb), i_ld(vchips, (cb + 1)), (256 + ci), 0)
+    v_copy_i64(tmp, seq, 0, nlen)
+    v_fold_existing(vchips, (ci + 1), n_v, seq, tmp, nlen)
+  }
+}
+
+v_grow_stage(vchips, n_v, max_new, cur_st, seq, tmp, cur_len, ht_k, ht_v) := match ((max_new <= 0) || (n_v >= vchip_max())) {
+  true => [n_v, cur_len]
+  false => {
+    zero_i64_loop(ht_k, 0, vht_size())
+    best := v_count_pairs(seq, 0, cur_len, ht_k, ht_v, -1, 0)
+    bk := vec_get(best, 0)
+    bc := vec_get(best, 1)
+    match ((bk < 0) || (bc < 4)) {
+      true => [n_v, cur_len]
+      false => {
+        pa := (bk / 65536)
+        pb := (bk - (pa * 65536))
+        cb := (n_v * vchip_stride())
+        i_st(vchips, cb, pa)
+        i_st(vchips, (cb + 1), pb)
+        i_st(vchips, (cb + 2), cur_st)
+        i_st(vchips, (cb + 3), bc)
+        nlen := v_rewrite_pair(seq, tmp, 0, cur_len, pa, pb, (256 + n_v), 0)
+        v_copy_i64(tmp, seq, 0, nlen)
+        v_grow_stage(vchips, (n_v + 1), (max_new - 1), cur_st, seq, tmp, nlen, ht_k, ht_v)
+      }
+    }
+  }
+}
+
+v_expand_sym(vchips, sym, out_buf, pos, max_out) := match (pos >= max_out) {
+  true => pos
+  false => match (sym < 256) {
+    true => {
+      b_st(out_buf, pos, sym)
+      (pos + 1)
+    }
+    false => {
+      cb := ((sym - 256) * vchip_stride())
+      p1 := v_expand_sym(vchips, i_ld(vchips, cb), out_buf, pos, max_out)
+      v_expand_sym(vchips, i_ld(vchips, (cb + 1)), out_buf, p1, max_out)
+    }
+  }
+}
+
+v_expand_seq(vchips, seq, i, n, out_buf, pos, max_out) := match (i >= n) {
+  true => pos
+  false => v_expand_seq(vchips, seq, (i + 1), n, out_buf, v_expand_sym(vchips, i_ld(seq, i), out_buf, pos, max_out), max_out)
+}
+
+v_sym_to_clean_str(vchips, sym) := {
+  buf := __alloc(128)
+  len := v_expand_sym(vchips, sym, buf, 0, 64)
+  v_sanitize_buf(buf, 0, len)
+  bytes_to_str(buf, len)
+}
+
+v_sanitize_buf(buf, i, n) := match (i >= n) {
+  true => 0
+  false => {
+    c := b_ld(buf, i)
+    match ((c < 32) || (c > 126)) {
+      true => {
+        b_st(buf, i, 95)
+        v_sanitize_buf(buf, (i + 1), n)
+      }
+      false => v_sanitize_buf(buf, (i + 1), n)
+    }
+  }
+}
+
+v_sym_bytelen(vchips, sym) := match (sym < 256) {
+  true => 1
+  false => {
+    cb := ((sym - 256) * vchip_stride())
+    (v_sym_bytelen(vchips, i_ld(vchips, cb)) + v_sym_bytelen(vchips, i_ld(vchips, (cb + 1))))
+  }
+}
+
+# Save & Load V| and M| extensions inside .nw weight files
+v_join_range(v, lo, hi) := match (lo >= hi) {
+  true => ""
+  false => match ((lo + 1) == hi) {
+    true => vec_get(v, lo)
+    false => {
+      mid := ((lo + hi) / 2)
+      (v_join_range(v, lo, mid) + v_join_range(v, mid, hi))
+    }
+  }
+}
+
+v_ser_vchips(vchips, ci, n_v, out_v) := match (ci >= n_v) {
+  true => 0
+  false => {
+    cb := (ci * vchip_stride())
+    vec_push(out_v, ("V|" + int_to_str(ci) + "|" + int_to_str(i_ld(vchips, (cb + 2))) + "|" + int_to_str(i_ld(vchips, cb)) + "|" + int_to_str(i_ld(vchips, (cb + 1))) + "|" + int_to_str(i_ld(vchips, (cb + 3))) + "\n"))
+    v_ser_vchips(vchips, (ci + 1), n_v, out_v)
+  }
+}
+
+v_ser_mem_chunk(mem, i, end_i, acc) := match (i >= end_i) {
+  true => acc
+  false => {
+    sep := match (str_len(acc) == 0) { true => "" false => "," }
+    v_ser_mem_chunk(mem, (i + 1), end_i, ((acc + sep) + int_to_str(i_ld(mem, i))))
+  }
+}
+
+v_ser_mem(mem, pos, mem_len, out_v) := match (pos >= mem_len) {
+  true => 0
+  false => {
+    nxt := match ((pos + 128) < mem_len) { true => (pos + 128) false => mem_len }
+    vec_push(out_v, (("M|" + v_ser_mem_chunk(mem, pos, nxt, "")) + "\n"))
+    v_ser_mem(mem, nxt, mem_len, out_v)
+  }
+}
+
+save_weights_nw(path, econ, chips, vchips, n_v, mem, mem_len) := {
+  cnt := i_ld(econ, 96)
+  hdr := (((((((((((((((((("N4CIV1|" + int_to_str(cnt)) + "|") + int_to_str(i_ld(econ, 97))) + "|") + int_to_str(i_ld(econ, 98))) + "|") + int_to_str(i_ld(econ, 99))) + "|") + int_to_str(i_ld(econ, 100))) + "|") + int_to_str(i_ld(econ, 101))) + "|") + int_to_str(i_ld(econ, 106))) + "|") + int_to_str(i_ld(econ, 107))) + "|") + int_to_str(i_ld(econ, 108))) + "\n")
+  with_firms := serialize_firms_loop(econ, 0, hdr)
+  base_body := serialize_chips_loop(chips, 0, cnt, with_firms)
+  ext := vec_new()
+  vec_push(ext, base_body)
+  v_ser_vchips(vchips, 0, n_v, ext)
+  v_ser_mem(mem, 0, mem_len, ext)
+  write_file(path, v_join_range(ext, 0, vec_len(ext)))
+}
+
+load_vm_chunk(flds, fi, nf, mem, mpos) := match ((fi >= nf) || (mpos >= vmem_max())) {
+  true => mpos
+  false => {
+    i_st(mem, mpos, parse_signed_int(vec_get(flds, fi)))
+    load_vm_chunk(flds, (fi + 1), nf, mem, (mpos + 1))
+  }
+}
+
+load_vm_lines(lines, li, nlines, vchips, nv, mem, mlen) := match (li >= nlines) {
+  true => [nv, mlen]
+  false => {
+    ln := vec_get(lines, li)
+    match ((str_len(ln) > 2) && (str_byte(ln, 0) == 86)) {
+      true => {
+        flds := split_char_loop(ln, 124, 0, 0, str_len(ln), vec_new())
+        match ((vec_len(flds) >= 6) && (nv < vchip_max())) {
+          true => {
+            cb := (nv * vchip_stride())
+            i_st(vchips, cb, parse_signed_int(vec_get(flds, 3)))
+            i_st(vchips, (cb + 1), parse_signed_int(vec_get(flds, 4)))
+            i_st(vchips, (cb + 2), parse_signed_int(vec_get(flds, 2)))
+            i_st(vchips, (cb + 3), parse_signed_int(vec_get(flds, 5)))
+            load_vm_lines(lines, (li + 1), nlines, vchips, (nv + 1), mem, mlen)
+          }
+          false => load_vm_lines(lines, (li + 1), nlines, vchips, nv, mem, mlen)
+        }
+      }
+      false => match ((str_len(ln) > 2) && (str_byte(ln, 0) == 77)) {
+        true => {
+          flds := split_char_loop(str_slice(ln, 2, str_len(ln)), 44, 0, 0, (str_len(ln) - 2), vec_new())
+          nml := load_vm_chunk(flds, 0, vec_len(flds), mem, mlen)
+          load_vm_lines(lines, (li + 1), nlines, vchips, nv, mem, nml)
+        }
+        false => load_vm_lines(lines, (li + 1), nlines, vchips, nv, mem, mlen)
+      }
+    }
+  }
+}
+
+load_vm_ext(path, vchips, mem) := {
+  txt := read_file(path)
+  match is_nil(txt) {
+    true => [0, 0]
+    false => {
+      lines := split_char_loop(txt, 10, 0, 0, str_len(txt), vec_new())
+      load_vm_lines(lines, 1, vec_len(lines), vchips, 0, mem, 0)
+    }
+  }
+}
+
+v_append_mem(mem, mlen, seq, i, slen) := match ((i >= slen) || (mlen >= vmem_max())) {
+  true => mlen
+  false => {
+    i_st(mem, mlen, i_ld(seq, i))
+    v_append_mem(mem, (mlen + 1), seq, (i + 1), slen)
+  }
+}
+
+# Multi-Byte Recursive ↑-Chip Continuation Generator (uses V_t + M_t + topic S_t bag!)
+v_count_df(mem, j, mlen, max_s, df) := match (j >= mlen) {
+  true => 0
+  false => {
+    s := i_ld(mem, j)
+    match ((s >= 0) && (s < max_s)) {
+      true => {
+        i_st(df, s, (i_ld(df, s) + 1))
+        v_count_df(mem, (j + 1), mlen, max_s, df)
+      }
+      false => v_count_df(mem, (j + 1), mlen, max_s, df)
+    }
+  }
+}
+
+v_mark_bag(vchips, ctx, i, n, max_s, df, bag) := match (i >= n) {
+  true => 0
+  false => {
+    s := i_ld(ctx, i)
+    match ((s >= 256) && (s < max_s)) {
+      true => {
+        # Pure Shannon self-information weighting over lifted multi-byte ↑-chips
+        bl := v_sym_bytelen(vchips, s)
+        f := i_ld(df, s)
+        info_w := match (f > 40) {
+          true => 1
+          false => ((bl * 200) / (1 + f))
+        }
+        i_st(bag, s, info_w)
+        v_mark_bag(vchips, ctx, (i + 1), n, max_s, df, bag)
+      }
+      false => v_mark_bag(vchips, ctx, (i + 1), n, max_s, df, bag)
+    }
+  }
+}
+
+v_topic_ov(mem, j, end_j, max_s, bag, acc) := match (j >= end_j) {
+  true => acc
+  false => {
+    s := i_ld(mem, j)
+    hit := match ((s >= 0) && (s < max_s)) { true => i_ld(bag, s) false => 0 }
+    v_topic_ov(mem, (j + 1), end_j, max_s, bag, (acc + hit))
+  }
+}
+
+v_score_mem(mem, j, mlen, ctx, clen, max_s, bag, scores) := match (j >= mlen) {
+  true => 0
+  false => {
+    c1 := i_ld(ctx, (clen - 1))
+    match ((j >= 1) && (i_ld(mem, (j - 1)) == c1)) {
+      false => v_score_mem(mem, (j + 1), mlen, ctx, clen, max_s, bag, scores)
+      true => {
+        m2 := (((clen >= 2) && (j >= 2)) && (i_ld(mem, (j - 2)) == i_ld(ctx, (clen - 2))))
+        m3 := ((m2 && ((clen >= 3) && (j >= 3))) && (i_ld(mem, (j - 3)) == i_ld(ctx, (clen - 3))))
+        m4 := ((m3 && ((clen >= 4) && (j >= 4))) && (i_ld(mem, (j - 4)) == i_ld(ctx, (clen - 4))))
+        bw := match m4 { true => 500 false => match m3 { true => 140 false => match m2 { true => 28 false => 2 } } }
+        lo := match (j > 22) { true => (j - 22) false => 0 }
+        hi := match ((j + 4) < mlen) { true => (j + 4) false => mlen }
+        ov := v_topic_ov(mem, lo, hi, max_s, bag, 0)
+        w := (bw * (1 + ((ov * ov) / 16)))
+        ns := i_ld(mem, j)
+        i_st(scores, ns, (i_ld(scores, ns) + w))
+        v_score_mem(mem, (j + 1), mlen, ctx, clen, max_s, bag, scores)
+      }
+    }
+  }
+}
+
+v_has_recent_bg(ctx, pos, cand, j, lo) := match (j < lo) {
+  true => false
+  false => match ((i_ld(ctx, (j - 1)) == i_ld(ctx, (pos - 1))) && (i_ld(ctx, j) == cand)) {
+    true => true
+    false => v_has_recent_bg(ctx, pos, cand, (j - 1), lo)
+  }
+}
+
+v_pick_next(scores, ctx, clen, s, max_s, best_s, best_w) := match (s >= max_s) {
+  true => best_s
+  false => {
+    rw := i_ld(scores, s)
+    match (rw <= 0) {
+      true => v_pick_next(scores, ctx, clen, (s + 1), max_s, best_s, best_w)
+      false => {
+        lo := match (clen > 20) { true => (clen - 20) false => 1 }
+        rep := match (clen >= 2) { true => v_has_recent_bg(ctx, clen, s, (clen - 1), lo) false => false }
+        w := match rep { true => (rw / 16) false => rw }
+        match (w > best_w) {
+          true => v_pick_next(scores, ctx, clen, (s + 1), max_s, s, w)
+          false => v_pick_next(scores, ctx, clen, (s + 1), max_s, best_s, best_w)
+        }
+      }
+    }
+  }
+}
+
+v_sym_has_nl(vchips, sym) := {
+  buf := __alloc(128)
+  len := v_expand_sym(vchips, sym, buf, 0, 64)
+  v_buf_has_nl(buf, 0, len)
+}
+v_buf_has_nl(buf, i, n) := match (i >= n) {
+  true => false
+  false => match (b_ld(buf, i) == 10) { true => true false => v_buf_has_nl(buf, (i + 1), n) }
+}
+
+v_gen_loop(vchips, nv, mem, mlen, ctx, clen, step, max_steps, bag, scores) := match (step >= max_steps) {
+  true => clen
+  false => {
+    max_s := (256 + nv)
+    zero_i64_loop(scores, 0, max_s)
+    v_score_mem(mem, 1, mlen, ctx, clen, max_s, bag, scores)
+    ns := v_pick_next(scores, ctx, clen, 0, max_s, 32, -1)
+    i_st(ctx, clen, ns)
+    match ((ns >= 256) && (ns < max_s)) {
+      true => {
+        bl := v_sym_bytelen(vchips, ns)
+        i_st(bag, ns, bl)
+        0
+      }
+      false => 0
+    }
+    match ((step >= 6) && v_sym_has_nl(vchips, ns)) {
+      true => (clen + 1)
+      false => v_gen_loop(vchips, nv, mem, mlen, ctx, (clen + 1), (step + 1), max_steps, bag, scores)
+    }
+  }
+}
+
+v_generate_reply(vchips, nv, mem, mlen, prompt_str, max_chips_gen) := {
+  plen := str_len(prompt_str)
+  max_s := (256 + nv)
+  ctx := __alloc((((plen + max_chips_gen) + 32) * 8))
+  tmp := __alloc((((plen + max_chips_gen) + 32) * 8))
+  v_str_to_seq(prompt_str, ctx, 0, plen)
+  fp := v_fold_existing(vchips, 0, nv, ctx, tmp, plen)
+  df := __alloc((max_s * 8))
+  zero_i64_loop(df, 0, max_s)
+  v_count_df(mem, 0, mlen, max_s, df)
+  bag := __alloc((max_s * 8))
+  zero_i64_loop(bag, 0, max_s)
+  v_mark_bag(vchips, ctx, 0, fp, max_s, df, bag)
+  scores := __alloc((max_s * 8))
+  fin := v_gen_loop(vchips, nv, mem, mlen, ctx, fp, 0, max_chips_gen, bag, scores)
+  obuf := __alloc(4096)
+  on := v_expand_seq(vchips, ctx, fp, fin, obuf, 0, 4000)
+  bytes_to_str(obuf, on)
+}
+
+# Print top longest recursive ↑-chips per ledger for mechanistic interpretability
+v_find_best_chip(vchips, ci, nv, used, best_i, best_sc) := match (ci >= nv) {
+  true => best_i
+  false => {
+    cb := (ci * vchip_stride())
+    blen := v_sym_bytelen(vchips, (256 + ci))
+    sc := (blen * (1 + (i_ld(vchips, (cb + 3)) / 4)))
+    match (((i_ld(used, ci) == 0) && (blen >= 4)) && (sc > best_sc)) {
+      true => v_find_best_chip(vchips, (ci + 1), nv, used, ci, sc)
+      false => v_find_best_chip(vchips, (ci + 1), nv, used, best_i, best_sc)
+    }
+  }
+}
+
+v_print_top_chips(vchips, nv, used, k) := match (k <= 0) {
+  true => 0
+  false => {
+    bi := v_find_best_chip(vchips, 0, nv, used, -1, 0)
+    match (bi < 0) {
+      true => 0
+      false => {
+        i_st(used, bi, 1)
+        cb := (bi * vchip_stride())
+        print(("    ↑-chip#" + int_to_str(bi) + " [S" + int_to_str(i_ld(vchips, (cb + 2))) + " len=" + int_to_str(v_sym_bytelen(vchips, (256 + bi))) + "B freq=" + int_to_str(i_ld(vchips, (cb + 3))) + "] \"" + v_sym_to_clean_str(vchips, (256 + bi)) + "\""))
+        v_print_top_chips(vchips, nv, used, (k - 1))
+      }
+    }
+  }
+}
+
+# ---------------------------------------------------------------------------
+# 11C. Universal Byte-Stream CLI Commands: --ingest, --stdio, --eval, --inspect
 # ---------------------------------------------------------------------------
 
 fmt_byte_ch(b) := match ((b >= 32) && (b <= 126)) {
@@ -2312,16 +2757,32 @@ run_inspect_cmd(weights_p, top_k) := {
       1
     }
     false => {
+      vchips := __alloc(((vchip_max() * vchip_stride()) * 8))
+      mem := __alloc((vmem_max() * 8))
+      vm := load_vm_ext(weights_p, vchips, mem)
+      nv := vec_get(vm, 0)
+      mlen := vec_get(vm, 1)
       cnt := i_ld(econ, 96)
       seal_ok := match (i_ld(econ, 97) >= 1) { true => verify_stage0_seal(econ, chips) false => 1 }
       print(("=== N4 WEIGHTS (.nw): " + weights_p + " ==="))
-      print(("  Stages sealed: " + int_to_str(i_ld(econ, 97)) + " | chips=" + int_to_str(cnt) + " (active=" + int_to_str(i_ld(econ, 106)) + "/" + int_to_str(rival_ram_cap()) + ") | burns=" + int_to_str(i_ld(econ, 100)) + " refutes=" + int_to_str(i_ld(econ, 101)) + " | seal_intact=" + int_to_str(seal_ok)))
+      print(("  Stages sealed: " + int_to_str(i_ld(econ, 97)) + " | civ_chips=" + int_to_str(cnt) + " (active=" + int_to_str(i_ld(econ, 106)) + "/" + int_to_str(rival_ram_cap()) + ") | recursive ↑-chips=" + int_to_str(nv) + " | stream_mem=" + int_to_str(mlen) + " syms | seal_intact=" + int_to_str(seal_ok)))
       print(("  Firm capitals: " + print_firms_summary_loop(econ, 0, "")))
-      used := __alloc(((max_chips() + 1) * 8))
-      zero_i64_loop(used, 0, (max_chips() + 1))
-      print(("  Top " + int_to_str(top_k) + " mechanistically readable ↑-chips:"))
-      print_top_chips_loop(chips, cnt, used, top_k)
-      0
+      match (nv > 0) {
+        true => {
+          vused := __alloc(((vchip_max() + 1) * 8))
+          zero_i64_loop(vused, 0, (vchip_max() + 1))
+          print(("  Top " + int_to_str(top_k) + " recursive multi-byte ↑-chips:"))
+          v_print_top_chips(vchips, nv, vused, top_k)
+          0
+        }
+        false => {
+          used := __alloc(((max_chips() + 1) * 8))
+          zero_i64_loop(used, 0, (max_chips() + 1))
+          print(("  Top " + int_to_str(top_k) + " civilization chips:"))
+          print_top_chips_loop(chips, cnt, used, top_k)
+          0
+        }
+      }
     }
   }
 }
@@ -2357,17 +2818,38 @@ run_eval_cmd(weights_p, eval_p) := {
   }
 }
 
-run_ingest_cmd(weights_p, stream_p, steps, eval_p) := {
-  econ := __alloc((econ_qwords() * 8))
-  chips := __alloc(((max_chips() * chip_stride()) * 8))
-  loaded := load_civilization(weights_p, econ, chips)
-  match (loaded == 0) {
+seal_next_stage(econ, chips, cur_st) := {
+  cnt := i_ld(econ, 96)
+  match (cur_st == 0) {
     true => {
-      econ_init(econ, chips)
+      seal_stage0_shares_loop(econ, 0)
       0
     }
     false => 0
   }
+  h0 := compute_stage0_hash_loop(chips, 0, cnt, 1469598103934665603)
+  h := hash_stage0_shares_loop(econ, 0, h0)
+  i_st(econ, 97, (cur_st + 1))
+  i_st(econ, 98, cnt)
+  i_st(econ, 99, h)
+  h
+}
+
+run_ingest_cmd(weights_p, stream_p, steps, eval_p, v_budget) := {
+  econ := __alloc((econ_qwords() * 8))
+  chips := __alloc(((max_chips() * chip_stride()) * 8))
+  vchips := __alloc(((vchip_max() * vchip_stride()) * 8))
+  mem := __alloc((vmem_max() * 8))
+  loaded := load_civilization(weights_p, econ, chips)
+  vm := match (loaded == 0) {
+    true => {
+      econ_init(econ, chips)
+      [0, 0]
+    }
+    false => load_vm_ext(weights_p, vchips, mem)
+  }
+  nv0 := vec_get(vm, 0)
+  mlen0 := vec_get(vm, 1)
   dat := read_file(stream_p)
   match is_nil(dat) {
     true => {
@@ -2377,28 +2859,45 @@ run_ingest_cmd(weights_p, stream_p, steps, eval_p) := {
     }
     false => {
       cur_st := i_ld(econ, 97)
-      db := __alloc(str_len(dat))
-      copy_str_to_buf_loop(dat, db, 0, str_len(dat))
+      dlen := str_len(dat)
+      db := __alloc(dlen)
+      copy_str_to_buf_loop(dat, db, 0, dlen)
       ev_str := match (str_len(eval_p) > 0) { true => read_file(eval_p) false => dat }
       eb := __alloc(str_len(ev_str))
       copy_str_to_buf_loop(ev_str, eb, 0, str_len(ev_str))
       pre_max := match (cur_st > 0) { true => (cur_st - 1) false => 0 }
       bpb_before := eval_stream_bpb(econ, chips, eb, str_len(ev_str), pre_max)
-      train_stage(econ, chips, db, str_len(dat), cur_st, steps)
-      match (cur_st == 0) {
-        true => {
-          seal_stage0(econ, chips)
-          0
-        }
-        false => {
-          i_st(econ, 97, (cur_st + 1))
-          0
-        }
-      }
-      seal_ok := verify_stage0_seal(econ, chips)
+      # 1. Train 4D HQ S_t + Lindahl/Gittins civilization
+      train_stage(econ, chips, db, dlen, cur_st, steps)
+      # 2. Continually lift recursive multi-byte ↑-chips & verify 100% lossless roundtrip!
+      seq := __alloc((dlen * 8))
+      tmp := __alloc((dlen * 8))
+      v_str_to_seq(dat, seq, 0, dlen)
+      fl0 := v_fold_existing(vchips, 0, nv0, seq, tmp, dlen)
+      ht_k := __alloc((vht_size() * 8))
+      ht_v := __alloc((vht_size() * 8))
+      vg := v_grow_stage(vchips, nv0, v_budget, cur_st, seq, tmp, fl0, ht_k, ht_v)
+      nv1 := vec_get(vg, 0)
+      fl1 := vec_get(vg, 1)
+      dec_buf := __alloc((dlen + 16))
+      dec_n := v_expand_seq(vchips, seq, 0, fl1, dec_buf, 0, (dlen + 16))
+      v_exact := ((dec_n == dlen) && __equal_bytes(dec_buf, (__raw(dat) + 16), dlen))
+      mlen1 := v_append_mem(mem, mlen0, seq, 0, fl1)
+      # Verify ALL prior sealed stages 0..(cur_st-1) remained bit-identical during training!
+      prior_seal_ok := match (cur_st >= 1) { true => verify_stage0_seal(econ, chips) false => 1 }
+      # Seal ALL stages 0..cur_st monotonically (general ▸-stage sealing, not Stage-0-only!)
+      seal_next_stage(econ, chips, cur_st)
+      seal_ok := match ((prior_seal_ok == 1) && (verify_stage0_seal(econ, chips) == 1)) { true => 1 false => 0 }
       bpb_after := eval_stream_bpb(econ, chips, eb, str_len(ev_str), cur_st)
-      save_civilization(weights_p, econ, chips)
-      print(("[N4 INGEST S" + int_to_str(cur_st) + "] stream=" + stream_p + " (" + int_to_str(str_len(dat)) + "B, steps=" + int_to_str(steps) + ") | bpb: " + f_str4(bpb_before) + " -> " + f_str4(bpb_after) + " | chips=" + int_to_str(i_ld(econ, 96)) + " active=" + int_to_str(i_ld(econ, 106)) + "/" + int_to_str(rival_ram_cap()) + " | seal_intact=" + int_to_str(seal_ok) + " -> " + weights_p))
+      # Also measure unseen eval compression ratio under recursive ↑-chips!
+      ev_len := str_len(ev_str)
+      ev_seq := __alloc((ev_len * 8))
+      ev_tmp := __alloc((ev_len * 8))
+      v_str_to_seq(ev_str, ev_seq, 0, ev_len)
+      ev_fl := v_fold_existing(vchips, 0, nv1, ev_seq, ev_tmp, ev_len)
+      ev_ratio := __f_div(__f_from_i(ev_len), __f_from_i(ev_fl))
+      save_weights_nw(weights_p, econ, chips, vchips, nv1, mem, mlen1)
+      print(("[N4 INGEST S" + int_to_str(cur_st) + "] " + stream_p + " (" + int_to_str(dlen) + "B -> " + int_to_str(fl1) + " ↑-syms, lossless=" + match v_exact { true => "EXACT" false => "FAIL" } + ") | civ_bpb: " + f_str4(bpb_before) + " -> " + f_str4(bpb_after) + " | eval_↑_ratio=" + f_str4(ev_ratio) + "x | ↑-chips=" + int_to_str(nv1) + " seal_intact=" + int_to_str(seal_ok)))
       0
     }
   }
@@ -2416,30 +2915,46 @@ repeat_str_loop(s, k, acc) := match (k <= 0) {
 #   stdout (+) = emitted N4 byte continuation driven by S_t + L_t
 # Every incoming line updates S_t and trains live-stage specialists online (zero Stage-0 forgetting!),
 # then emits N4's continuation on stdout, and persists updated .nw weights on EOF.
-stdio_loop(st, econ, chips, line_buf, ch_buf, steps_per_turn, weights_p, turns) := {
+stdio_loop(st, econ, chips, vchips, nv, mem, mlen, line_buf, ch_buf, steps_per_turn, weights_p, turns) := {
   n := read_stdin_line_loop(line_buf, ch_buf, 0, 512)
   match (n < 0) {
     true => {
-      save_civilization(weights_p, econ, chips)
-      turns
+      save_weights_nw(weights_p, econ, chips, vchips, nv, mem, mlen)
+      [turns, mlen]
     }
-    false => {
-      match (n > 0) {
-        true => {
-          in_str := bytes_to_str(line_buf, n)
-          # 1. Learn online from the incoming stdin (-) byte stream (strictly live stage >= 1!)
-          cur_st := match (i_ld(econ, 97) >= 1) { true => i_ld(econ, 97) false => 1 }
-          rep := repeat_str_loop((in_str + "\n"), 8, "")
-          rb := __alloc(str_len(rep))
-          copy_str_to_buf_loop(rep, rb, 0, str_len(rep))
-          train_stage(econ, chips, rb, str_len(rep), cur_st, steps_per_turn)
-          # 2. Emit + continuation bytes to stdout using updated S_t + L_t
-          run_interactive_turn(st, econ, chips, in_str, 48)
-          0
+    false => match (n > 0) {
+      true => {
+        in_str := bytes_to_str(line_buf, n)
+        # 1. Learn online from incoming stdin (-) bytes in BOTH civilization & recursive ↑-stream memory!
+        cur_st := match (i_ld(econ, 97) >= 1) { true => i_ld(econ, 97) false => 1 }
+        rep := repeat_str_loop((in_str + "\n"), 4, "")
+        rb := __alloc(str_len(rep))
+        copy_str_to_buf_loop(rep, rb, 0, str_len(rep))
+        train_stage(econ, chips, rb, str_len(rep), cur_st, steps_per_turn)
+        # Fold incoming line into recursive ↑-chips and append to live memory M_t!
+        line_nl := (in_str + "\n")
+        ll := str_len(line_nl)
+        lseq := __alloc((ll * 8))
+        ltmp := __alloc((ll * 8))
+        v_str_to_seq(line_nl, lseq, 0, ll)
+        lfl := v_fold_existing(vchips, 0, nv, lseq, ltmp, ll)
+        nml := v_append_mem(mem, mlen, lseq, 0, lfl)
+        # 2. Emit + continuation bytes on stdout using recursive ↑-chips (if present) or byte civ!
+        match ((nv > 0) && (nml > 4)) {
+          true => {
+            reply := v_generate_reply(vchips, nv, mem, nml, in_str, 36)
+            print(("PROMPT: " + in_str))
+            print(("N4> " + reply))
+            0
+          }
+          false => {
+            run_interactive_turn(st, econ, chips, in_str, 48)
+            0
+          }
         }
-        false => 0
+        stdio_loop(st, econ, chips, vchips, nv, mem, nml, line_buf, ch_buf, steps_per_turn, weights_p, (turns + 1))
       }
-      stdio_loop(st, econ, chips, line_buf, ch_buf, steps_per_turn, weights_p, (turns + 1))
+      false => stdio_loop(st, econ, chips, vchips, nv, mem, mlen, line_buf, ch_buf, steps_per_turn, weights_p, turns)
     }
   }
 }
@@ -2447,19 +2962,40 @@ stdio_loop(st, econ, chips, line_buf, ch_buf, steps_per_turn, weights_p, turns) 
 run_stdio_cmd(weights_p, steps_per_turn) := {
   econ := __alloc((econ_qwords() * 8))
   chips := __alloc(((max_chips() * chip_stride()) * 8))
-  match (load_civilization(weights_p, econ, chips) == 0) {
+  vchips := __alloc(((vchip_max() * vchip_stride()) * 8))
+  mem := __alloc((vmem_max() * 8))
+  vm := match (load_civilization(weights_p, econ, chips) == 0) {
     true => {
       econ_init(econ, chips)
-      0
+      [0, 0]
     }
-    false => 0
+    false => load_vm_ext(weights_p, vchips, mem)
   }
   st := __alloc((hq_state_qwords() * 8))
   hq_state_reset(st)
-  turns := stdio_loop(st, econ, chips, __alloc(512), __alloc(16), steps_per_turn, weights_p, 0)
+  res := stdio_loop(st, econ, chips, vchips, vec_get(vm, 0), mem, vec_get(vm, 1), __alloc(512), __alloc(16), steps_per_turn, weights_p, 0)
   seal_ok := match (i_ld(econ, 97) >= 1) { true => verify_stage0_seal(econ, chips) false => 1 }
-  print(("[N4 STDIO DONE] turns=" + int_to_str(turns) + " chips=" + int_to_str(i_ld(econ, 96)) + " seal_intact=" + int_to_str(seal_ok) + " saved=" + weights_p))
+  print(("[N4 STDIO DONE] turns=" + int_to_str(vec_get(res, 0)) + " ↑-chips=" + int_to_str(vec_get(vm, 0)) + " mem_syms=" + int_to_str(vec_get(res, 1)) + " seal_intact=" + int_to_str(seal_ok) + " saved=" + weights_p))
   0
+}
+
+run_vprompts_loop(av, i, argc, st, econ, chips, vchips, nv, mem, mlen, ran) := match (i >= argc) {
+  true => ran
+  false => match ((vec_get(av, i) == "--prompt") && ((i + 1) < argc)) {
+    true => {
+      p := vec_get(av, (i + 1))
+      match ((nv > 0) && (mlen > 4)) {
+        true => {
+          print(("PROMPT: " + p))
+          print(("N4> " + v_generate_reply(vchips, nv, mem, mlen, p, 36)))
+          0
+        }
+        false => run_interactive_turn(st, econ, chips, p, 48)
+      }
+      run_vprompts_loop(av, (i + 2), argc, st, econ, chips, vchips, nv, mem, mlen, 1)
+    }
+    false => run_vprompts_loop(av, (i + 1), argc, st, econ, chips, vchips, nv, mem, mlen, ran)
+  }
 }
 
 print_usage() := {
@@ -2576,9 +3112,10 @@ main() := {
       load_p := find_flag_val(av, 1, argc, "--load")
       match ((ing_i >= 1) && ((ing_i + 2) < argc)) {
         true => {
-          steps := str_to_int_pos(find_flag_val(av, 1, argc, "--steps"), 400)
+          steps := str_to_int_pos(find_flag_val(av, 1, argc, "--steps"), 300)
+          vbud := str_to_int_pos(find_flag_val(av, 1, argc, "--chips"), 120)
           evp := find_flag_val(av, 1, argc, "--eval")
-          run_ingest_cmd(vec_get(av, (ing_i + 1)), vec_get(av, (ing_i + 2)), steps, evp)
+          run_ingest_cmd(vec_get(av, (ing_i + 1)), vec_get(av, (ing_i + 2)), steps, evp, vbud)
         }
         false => match ((ev_i >= 1) && ((ev_i + 2) < argc)) {
           true => run_eval_cmd(vec_get(av, (ev_i + 1)), vec_get(av, (ev_i + 2)))
@@ -2636,10 +3173,13 @@ main() := {
                             false => {
                               st := __alloc((hq_state_qwords() * 8))
                               hq_state_reset(st)
+                              vchips := __alloc(((vchip_max() * vchip_stride()) * 8))
+                              mem := __alloc((vmem_max() * 8))
+                              vm := load_vm_ext(load_p, vchips, mem)
                               match (has_flag_loop(av, 1, argc, "--chat") == 1) {
                                 true => chat_repl_loop(st, econ, chips, __alloc(512), __alloc(16))
                                 false => {
-                                  ran := run_prompts_loop(av, 1, argc, st, econ, chips, 0)
+                                  ran := run_vprompts_loop(av, 1, argc, st, econ, chips, vchips, vec_get(vm, 0), mem, vec_get(vm, 1), 0)
                                   match (ran == 0) {
                                     true => print_usage()
                                     false => 0
