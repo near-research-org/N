@@ -1,395 +1,433 @@
-q_scale() := 65536
+use "runtime/N4.n"
 
-q_mul_fix(a, b) := ((a * b) / 65536)
+theory N4_ChuDelta_Native_Contract(stage 12) {
+  reflect ref_n4 from N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem
+  reflect ref_pinch from N4_ChuDelta_Coupled_HQ.quat_order_sensitivity
+  reflect ref_bind from N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall
+  reflect ref_bar from N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact
+  reflect ref_hh from N4_ChuDelta_Coupled_HQ.householder_contraction_sos
+  reflect ref_cap from N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos
 
-hq_mul_w(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul_fix(aw, bw) - q_mul_fix(ax, bx)) - q_mul_fix(ay, by)) - q_mul_fix(az, bz))
+  unconditional theorem n4_chu_delta_native_soundness :
+    Sig(_ : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact")) =>
+    Sig(_ : cad_prop("N4_ChuDelta_Coupled_HQ.householder_contraction_sos")) =>
+      cad_prop("N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos")
+  =
+    dpair(cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact"),
+    dpair(cad_wit("N4_ChuDelta_Coupled_HQ.householder_contraction_sos"),
+      cad_wit("N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos"))))))
 
-hq_mul_x(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul_fix(aw, bx) + q_mul_fix(ax, bw)) + q_mul_fix(ay, bz)) - q_mul_fix(az, by))
-
-hq_mul_y(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul_fix(aw, by) - q_mul_fix(ax, bz)) + q_mul_fix(ay, bw)) + q_mul_fix(az, bx))
-
-hq_mul_z(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul_fix(aw, bz) + q_mul_fix(ax, by)) - q_mul_fix(ay, bx)) + q_mul_fix(az, bw))
-
-hq_norm_sq(w, x, y, z) := (((q_mul_fix(w, w) + q_mul_fix(x, x)) + q_mul_fix(y, y)) + q_mul_fix(z, z))
-
-isqrt_loop(n, g) := {
-  _pg0 := ((g + (n / g)) / 2)
-  match (_pg0 >= g) {
-    true => g
-    false => isqrt_loop(n, _pg0)
-  }
+  probe_lob n4_native_lob_stage12_blocked from N4_ChuDelta_Native_Contract.n4_chu_delta_native_soundness
 }
 
-isqrt(n) := match (n <= 1) {
-  true => n
-  false => isqrt_loop(n, ((n / 2) + 1))
-}
+q_mul(a, b) := ((a * b) / 65536)
 
-key_w(id) := {
-  _pg1 := (id % 16)
-  match (_pg1 == 0) {
+hq_mul_w(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul(aw, bw) - q_mul(ax, bx)) - q_mul(ay, by)) - q_mul(az, bz))
+
+hq_mul_x(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul(aw, bx) + q_mul(ax, bw)) + q_mul(ay, bz)) - q_mul(az, by))
+
+hq_mul_y(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul(aw, by) - q_mul(ax, bz)) + q_mul(ay, bw)) + q_mul(az, bx))
+
+hq_mul_z(aw, ax, ay, az, bw, bx, by, bz) := (((q_mul(aw, bz) + q_mul(ax, by)) - q_mul(ay, bx)) + q_mul(az, bw))
+
+hq_norm_sq(w, x, y, z) := (((q_mul(w, w) + q_mul(x, x)) + q_mul(y, y)) + q_mul(z, z))
+
+unit_q_w(id) := {
+  k := (id % 16)
+  match (k == 0) {
     true => 65536
-    false => match (_pg1 == 1) {
+    false => match (k == 1) {
       true => -65536
-      false => match (_pg1 == 2) {
-        true => 0
-        false => match (_pg1 == 3) {
-          true => 0
-          false => match (_pg1 == 4) {
-            true => 0
-            false => match (_pg1 == 5) {
-              true => 0
-              false => match (_pg1 == 6) {
-                true => 0
-                false => match (_pg1 == 7) {
-                  true => 0
-                  false => match (_pg1 == 8) {
-                    true => 32768
-                    false => match (_pg1 == 9) {
-                      true => 32768
-                      false => match (_pg1 == 10) {
-                        true => 32768
-                        false => match (_pg1 == 11) {
-                          true => 32768
-                          false => match (_pg1 == 12) {
-                            true => -32768
-                            false => match (_pg1 == 13) {
-                              true => -32768
-                              false => match (_pg1 == 14) {
-                                true => -32768
-                                false => -32768
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-key_x(id) := {
-  _pg2 := (id % 16)
-  match (_pg2 == 2) {
-    true => 65536
-    false => match (_pg2 == 3) {
-      true => -65536
-      false => match (_pg2 == 8) {
+      false => match ((k >= 8) && (k <= 11)) {
         true => 32768
-        false => match (_pg2 == 9) {
-          true => 32768
-          false => match (_pg2 == 10) {
-            true => -32768
-            false => match (_pg2 == 11) {
-              true => -32768
-              false => match (_pg2 == 12) {
-                true => 32768
-                false => match (_pg2 == 13) {
-                  true => 32768
-                  false => match (_pg2 == 14) {
-                    true => -32768
-                    false => match (_pg2 == 15) {
-                      true => -32768
-                      false => 0
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}
-
-key_y(id) := {
-  _pg3 := (id % 16)
-  match (_pg3 == 4) {
-    true => 65536
-    false => match (_pg3 == 5) {
-      true => -65536
-      false => match (_pg3 == 8) {
-        true => 32768
-        false => match (_pg3 == 9) {
+        false => match (k >= 12) {
           true => -32768
-          false => match (_pg3 == 10) {
-            true => 32768
-            false => match (_pg3 == 11) {
-              true => -32768
-              false => match (_pg3 == 12) {
-                true => 32768
-                false => match (_pg3 == 13) {
-                  true => -32768
-                  false => match (_pg3 == 14) {
-                    true => 32768
-                    false => match (_pg3 == 15) {
-                      true => -32768
-                      false => 0
-                    }
-                  }
-                }
-              }
-            }
-          }
+          false => 0
         }
       }
     }
   }
 }
 
-key_z(id) := {
-  _pg4 := (id % 16)
-  match (_pg4 == 6) {
+unit_q_x(id) := {
+  k := (id % 16)
+  match (k == 2) {
     true => 65536
-    false => match (_pg4 == 7) {
+    false => match (k == 3) {
       true => -65536
-      false => match (_pg4 == 8) {
+      false => match ((((k == 8) || (k == 9)) || (k == 12)) || (k == 13)) {
         true => 32768
-        false => match (_pg4 == 9) {
+        false => match ((((k == 10) || (k == 11)) || (k == 14)) || (k == 15)) {
           true => -32768
-          false => match (_pg4 == 10) {
-            true => -32768
-            false => match (_pg4 == 11) {
-              true => 32768
-              false => match (_pg4 == 12) {
-                true => -32768
-                false => match (_pg4 == 13) {
-                  true => 32768
-                  false => match (_pg4 == 14) {
-                    true => 32768
-                    false => match (_pg4 == 15) {
-                      true => -32768
-                      false => 0
-                    }
-                  }
-                }
-              }
-            }
-          }
+          false => 0
         }
       }
     }
   }
 }
 
-val_w(id) := ((id + 1) * 4096)
+unit_q_y(id) := {
+  k := (id % 16)
+  match (k == 4) {
+    true => 65536
+    false => match (k == 5) {
+      true => -65536
+      false => match ((((k == 8) || (k == 10)) || (k == 12)) || (k == 14)) {
+        true => 32768
+        false => match ((((k == 9) || (k == 11)) || (k == 13)) || (k == 15)) {
+          true => -32768
+          false => 0
+        }
+      }
+    }
+  }
+}
 
-val_x(id) := (((((id * 5) + 3) % 16) - 8) * 4096)
+unit_q_z(id) := {
+  k := (id % 16)
+  match (k == 6) {
+    true => 65536
+    false => match (k == 7) {
+      true => -65536
+      false => match ((((k == 8) || (k == 11)) || (k == 13)) || (k == 14)) {
+        true => 32768
+        false => match ((((k == 9) || (k == 10)) || (k == 12)) || (k == 15)) {
+          true => -32768
+          false => 0
+        }
+      }
+    }
+  }
+}
 
-val_y(id) := (((((id * 7) + 1) % 16) - 8) * 4096)
+had_sign(b, c) := match (b == 0) {
+  true => 1
+  false => match (b == 1) {
+    true => match ((c == 0) || (c == 2)) {
+      true => 1
+      false => -1
+    }
+    false => match (b == 2) {
+      true => match ((c == 0) || (c == 1)) {
+        true => 1
+        false => -1
+      }
+      false => match ((c == 0) || (c == 3)) {
+        true => 1
+        false => -1
+      }
+    }
+  }
+}
 
-val_z(id) := (((((id * 11) + 2) % 16) - 8) * 4096)
+kvec_comp(b, uid, c, comp) := {
+  s := had_sign(b, c)
+  raw := match (comp == 0) {
+    true => unit_q_w(uid)
+    false => match (comp == 1) {
+      true => unit_q_x(uid)
+      false => match (comp == 2) {
+        true => unit_q_y(uid)
+        false => unit_q_z(uid)
+      }
+    }
+  }
+  ((s * raw) / 2)
+}
 
-state_off(r, c, p) := (((((r * 4) + c) * 4) + p) * 8)
+overflow_k_comp(uid, c, comp) := match (c != 0) {
+  true => 0
+  false => match (comp == 0) {
+    true => unit_q_w(uid)
+    false => match (comp == 1) {
+      true => unit_q_x(uid)
+      false => match (comp == 2) {
+        true => unit_q_y(uid)
+        false => unit_q_z(uid)
+      }
+    }
+  }
+}
 
-state_get(buf, r, c, p) := __ld64((buf + state_off(r, c, p)))
+st_off(r, c, comp) := (((((r * 4) + c) * 4) + comp) * 8)
 
-state_set(buf, r, c, p, v) := __st64((buf + state_off(r, c, p)), v)
+st_get(buf, r, c, comp) := __ld64((buf + st_off(r, c, comp)))
 
-zero_loop(buf, idx) := match (idx >= 64) {
+st_set(buf, r, c, comp, v) := __st64((buf + st_off(r, c, comp)), v)
+
+zero_state_loop(buf, idx) := match (idx >= 64) {
   true => 0
   false => {
     __st64((buf + (idx * 8)), 0)
-    zero_loop(buf, (idx + 1))
+    zero_state_loop(buf, (idx + 1))
   }
 }
 
-scale_other_slots(buf, skip_c, alpha, c) := match (c >= 4) {
-  true => 0
-  false => match (c == skip_c) {
-    true => scale_other_slots(buf, skip_c, alpha, (c + 1))
-    false => {
-      _pg5 := state_get(buf, 0, c, 0)
-      state_set(buf, 0, c, 0, q_mul_fix(alpha, _pg5))
-      _pg6 := state_get(buf, 0, c, 1)
-      state_set(buf, 0, c, 1, q_mul_fix(alpha, _pg6))
-      _pg7 := state_get(buf, 0, c, 2)
-      state_set(buf, 0, c, 2, q_mul_fix(alpha, _pg7))
-      _pg8 := state_get(buf, 0, c, 3)
-      state_set(buf, 0, c, 3, q_mul_fix(alpha, _pg8))
-      scale_other_slots(buf, skip_c, alpha, (c + 1))
+matvec_row_col(buf, r, c, kw, kx, ky, kz, comp) := {
+  sw := st_get(buf, r, c, 0)
+  sx := st_get(buf, r, c, 1)
+  sy := st_get(buf, r, c, 2)
+  sz := st_get(buf, r, c, 3)
+  match (comp == 0) {
+    true => hq_mul_w(sw, sx, sy, sz, kw, kx, ky, kz)
+    false => match (comp == 1) {
+      true => hq_mul_x(sw, sx, sy, sz, kw, kx, ky, kz)
+      false => match (comp == 2) {
+        true => hq_mul_y(sw, sx, sy, sz, kw, kx, ky, kz)
+        false => hq_mul_z(sw, sx, sy, sz, kw, kx, ky, kz)
+      }
     }
   }
 }
 
-chu_delta_write(buf, slot_c, kw, kx, ky, kz, vw, vx, vy, vz, alpha, beta, eta) := {
-  _pg9 := state_get(buf, 0, slot_c, 0)
-  _pg10 := state_get(buf, 0, slot_c, 1)
-  _pg11 := q_mul_fix(alpha, beta)
-  _pg12 := state_get(buf, 0, slot_c, 2)
-  _pg13 := state_get(buf, 0, slot_c, 3)
-  _pg14 := (q_mul_fix(eta, vw) - q_mul_fix(_pg11, hq_mul_w(_pg9, _pg10, _pg12, _pg13, kw, kx, ky, kz)))
-  _pg15 := (q_mul_fix(eta, vx) - q_mul_fix(_pg11, hq_mul_x(_pg9, _pg10, _pg12, _pg13, kw, kx, ky, kz)))
-  _pg16 := (q_mul_fix(eta, vy) - q_mul_fix(_pg11, hq_mul_y(_pg9, _pg10, _pg12, _pg13, kw, kx, ky, kz)))
-  _pg17 := (q_mul_fix(eta, vz) - q_mul_fix(_pg11, hq_mul_z(_pg9, _pg10, _pg12, _pg13, kw, kx, ky, kz)))
-  state_set(buf, 0, slot_c, 0, (q_mul_fix(alpha, _pg9) + hq_mul_w(_pg14, _pg15, _pg16, _pg17, kw, -kx, -ky, -kz)))
-  state_set(buf, 0, slot_c, 1, (q_mul_fix(alpha, _pg10) + hq_mul_x(_pg14, _pg15, _pg16, _pg17, kw, -kx, -ky, -kz)))
-  state_set(buf, 0, slot_c, 2, (q_mul_fix(alpha, _pg12) + hq_mul_y(_pg14, _pg15, _pg16, _pg17, kw, -kx, -ky, -kz)))
-  state_set(buf, 0, slot_c, 3, (q_mul_fix(alpha, _pg13) + hq_mul_z(_pg14, _pg15, _pg16, _pg17, kw, -kx, -ky, -kz)))
-  scale_other_slots(buf, slot_c, alpha, 0)
+matvec_row_had(buf, r, b, uid, comp) := {
+  t0 := matvec_row_col(buf, r, 0, kvec_comp(b, uid, 0, 0), kvec_comp(b, uid, 0, 1), kvec_comp(b, uid, 0, 2), kvec_comp(b, uid, 0, 3), comp)
+  t1 := matvec_row_col(buf, r, 1, kvec_comp(b, uid, 1, 0), kvec_comp(b, uid, 1, 1), kvec_comp(b, uid, 1, 2), kvec_comp(b, uid, 1, 3), comp)
+  t2 := matvec_row_col(buf, r, 2, kvec_comp(b, uid, 2, 0), kvec_comp(b, uid, 2, 1), kvec_comp(b, uid, 2, 2), kvec_comp(b, uid, 2, 3), comp)
+  t3 := matvec_row_col(buf, r, 3, kvec_comp(b, uid, 3, 0), kvec_comp(b, uid, 3, 1), kvec_comp(b, uid, 3, 2), kvec_comp(b, uid, 3, 3), comp)
+  (((t0 + t1) + t2) + t3)
 }
 
-run_barriers(buf, n, alpha_b, beta_b, eta_b) := match (n <= 0) {
+update_cell_had(buf, r, c, pred_w, pred_x, pred_y, pred_z, vw, vx, vy, vz, b, uid, alpha, beta, eta) := {
+  kw := kvec_comp(b, uid, c, 0)
+  kx := (0 - kvec_comp(b, uid, c, 1))
+  ky := (0 - kvec_comp(b, uid, c, 2))
+  kz := (0 - kvec_comp(b, uid, c, 3))
+  sw := st_get(buf, r, c, 0)
+  sx := st_get(buf, r, c, 1)
+  sy := st_get(buf, r, c, 2)
+  sz := st_get(buf, r, c, 3)
+  pw := hq_mul_w(pred_w, pred_x, pred_y, pred_z, kw, kx, ky, kz)
+  px := hq_mul_x(pred_w, pred_x, pred_y, pred_z, kw, kx, ky, kz)
+  py := hq_mul_y(pred_w, pred_x, pred_y, pred_z, kw, kx, ky, kz)
+  pz := hq_mul_z(pred_w, pred_x, pred_y, pred_z, kw, kx, ky, kz)
+  tw := hq_mul_w(vw, vx, vy, vz, kw, kx, ky, kz)
+  tx := hq_mul_x(vw, vx, vy, vz, kw, kx, ky, kz)
+  ty := hq_mul_y(vw, vx, vy, vz, kw, kx, ky, kz)
+  tz := hq_mul_z(vw, vx, vy, vz, kw, kx, ky, kz)
+  st_set(buf, r, c, 0, (q_mul(alpha, (sw - q_mul(beta, pw))) + q_mul(eta, tw)))
+  st_set(buf, r, c, 1, (q_mul(alpha, (sx - q_mul(beta, px))) + q_mul(eta, tx)))
+  st_set(buf, r, c, 2, (q_mul(alpha, (sy - q_mul(beta, py))) + q_mul(eta, ty)))
+  st_set(buf, r, c, 3, (q_mul(alpha, (sz - q_mul(beta, pz))) + q_mul(eta, tz)))
+  0
+}
+
+coupled_write_row(buf, r, b, uid, val_id, alpha, beta, eta) := {
+  pred_w := matvec_row_had(buf, r, b, uid, 0)
+  pred_x := matvec_row_had(buf, r, b, uid, 1)
+  pred_y := matvec_row_had(buf, r, b, uid, 2)
+  pred_z := matvec_row_had(buf, r, b, uid, 3)
+  vid := ((val_id + r) % 16)
+  vw := unit_q_w(vid)
+  vx := unit_q_x(vid)
+  vy := unit_q_y(vid)
+  vz := unit_q_z(vid)
+  update_cell_had(buf, r, 0, pred_w, pred_x, pred_y, pred_z, vw, vx, vy, vz, b, uid, alpha, beta, eta)
+  update_cell_had(buf, r, 1, pred_w, pred_x, pred_y, pred_z, vw, vx, vy, vz, b, uid, alpha, beta, eta)
+  update_cell_had(buf, r, 2, pred_w, pred_x, pred_y, pred_z, vw, vx, vy, vz, b, uid, alpha, beta, eta)
+  update_cell_had(buf, r, 3, pred_w, pred_x, pred_y, pred_z, vw, vx, vy, vz, b, uid, alpha, beta, eta)
+  0
+}
+
+coupled_write(buf, b, uid, val_id, alpha, beta, eta) := {
+  coupled_write_row(buf, 0, b, uid, val_id, alpha, beta, eta)
+  coupled_write_row(buf, 1, b, uid, val_id, alpha, beta, eta)
+  coupled_write_row(buf, 2, b, uid, val_id, alpha, beta, eta)
+  coupled_write_row(buf, 3, b, uid, val_id, alpha, beta, eta)
+  0
+}
+
+overflow_write_row0(buf, uid, val_id, alpha, beta, eta) := {
+  kw := overflow_k_comp(uid, 0, 0)
+  kx := overflow_k_comp(uid, 0, 1)
+  ky := overflow_k_comp(uid, 0, 2)
+  kz := overflow_k_comp(uid, 0, 3)
+  pred_w := matvec_row_col(buf, 0, 0, kw, kx, ky, kz, 0)
+  pred_x := matvec_row_col(buf, 0, 0, kw, kx, ky, kz, 1)
+  pred_y := matvec_row_col(buf, 0, 0, kw, kx, ky, kz, 2)
+  pred_z := matvec_row_col(buf, 0, 0, kw, kx, ky, kz, 3)
+  vw := unit_q_w(val_id)
+  vx := unit_q_x(val_id)
+  vy := unit_q_y(val_id)
+  vz := unit_q_z(val_id)
+  sw := st_get(buf, 0, 0, 0)
+  sx := st_get(buf, 0, 0, 1)
+  sy := st_get(buf, 0, 0, 2)
+  sz := st_get(buf, 0, 0, 3)
+  nkx := (0 - kx)
+  nky := (0 - ky)
+  nkz := (0 - kz)
+  pw := hq_mul_w(pred_w, pred_x, pred_y, pred_z, kw, nkx, nky, nkz)
+  px := hq_mul_x(pred_w, pred_x, pred_y, pred_z, kw, nkx, nky, nkz)
+  py := hq_mul_y(pred_w, pred_x, pred_y, pred_z, kw, nkx, nky, nkz)
+  pz := hq_mul_z(pred_w, pred_x, pred_y, pred_z, kw, nkx, nky, nkz)
+  tw := hq_mul_w(vw, vx, vy, vz, kw, nkx, nky, nkz)
+  tx := hq_mul_x(vw, vx, vy, vz, kw, nkx, nky, nkz)
+  ty := hq_mul_y(vw, vx, vy, vz, kw, nkx, nky, nkz)
+  tz := hq_mul_z(vw, vx, vy, vz, kw, nkx, nky, nkz)
+  st_set(buf, 0, 0, 0, (q_mul(alpha, (sw - q_mul(beta, pw))) + q_mul(eta, tw)))
+  st_set(buf, 0, 0, 1, (q_mul(alpha, (sx - q_mul(beta, px))) + q_mul(eta, tx)))
+  st_set(buf, 0, 0, 2, (q_mul(alpha, (sy - q_mul(beta, py))) + q_mul(eta, ty)))
+  st_set(buf, 0, 0, 3, (q_mul(alpha, (sz - q_mul(beta, pz))) + q_mul(eta, tz)))
+  0
+}
+
+run_barriers(buf, n_rem, step_idx, alpha_b, beta_b, eta_b) := match (n_rem <= 0) {
   true => 0
   false => {
-    chu_delta_write(buf, 0, 65536, 0, 0, 0, 4096, 4096, 4096, 4096, alpha_b, beta_b, eta_b)
-    run_barriers(buf, (n - 1), alpha_b, beta_b, eta_b)
+    coupled_write(buf, (step_idx % 4), (((step_idx * 5) + 3) % 16), (((step_idx * 7) + 1) % 16), alpha_b, beta_b, eta_b)
+    run_barriers(buf, (n_rem - 1), (step_idx + 1), alpha_b, beta_b, eta_b)
   }
 }
 
 abs_i(x) := match (x < 0) {
-  true => -x
+  true => (0 - x)
   false => x
 }
 
-decode_val_loop(rw, rx, ry, rz, cand, best_id, best_dist) := match (cand >= 16) {
+recall_row0_err(buf, b, uid, val_id) := {
+  rw := matvec_row_had(buf, 0, b, uid, 0)
+  rx := matvec_row_had(buf, 0, b, uid, 1)
+  ry := matvec_row_had(buf, 0, b, uid, 2)
+  rz := matvec_row_had(buf, 0, b, uid, 3)
+  dw := abs_i((rw - unit_q_w(val_id)))
+  dx := abs_i((rx - unit_q_x(val_id)))
+  dy := abs_i((ry - unit_q_y(val_id)))
+  dz := abs_i((rz - unit_q_z(val_id)))
+  (((dw + dx) + dy) + dz)
+}
+
+decode_loop(w, x, y, z, id, best_id, best_dot) := match (id >= 16) {
   true => best_id
   false => {
-    _pg18 := (((abs_i((rw - val_w(cand))) + abs_i((rx - val_x(cand)))) + abs_i((ry - val_y(cand)))) + abs_i((rz - val_z(cand))))
-    match (_pg18 < best_dist) {
-      true => decode_val_loop(rw, rx, ry, rz, (cand + 1), cand, _pg18)
-      false => decode_val_loop(rw, rx, ry, rz, (cand + 1), best_id, best_dist)
+    dot := (((q_mul(w, unit_q_w(id)) + q_mul(x, unit_q_x(id))) + q_mul(y, unit_q_y(id))) + q_mul(z, unit_q_z(id)))
+    match (dot > best_dot) {
+      true => decode_loop(w, x, y, z, (id + 1), id, dot)
+      false => decode_loop(w, x, y, z, (id + 1), best_id, best_dot)
     }
   }
 }
 
-decode_val(rw, rx, ry, rz) := decode_val_loop(rw, rx, ry, rz, 0, 0, 999999999)
+decode_val(w, x, y, z) := decode_loop(w, x, y, z, 0, 0, -2147483647)
 
 check_unit_keys(id, errs) := match (id >= 16) {
   true => errs
   false => {
-    _pg19 := match (hq_norm_sq(key_w(id), key_x(id), key_y(id), key_z(id)) == 65536) {
-      true => errs
-      false => (errs + 1)
+    n := hq_norm_sq(unit_q_w(id), unit_q_x(id), unit_q_y(id), unit_q_z(id))
+    match (n == 65536) {
+      true => check_unit_keys((id + 1), errs)
+      false => check_unit_keys((id + 1), (errs + 1))
     }
-    check_unit_keys((id + 1), _pg19)
+  }
+}
+
+state_frob_sq_loop(buf, idx, acc) := match (idx >= 64) {
+  true => acc
+  false => {
+    v := __ld64((buf + (idx * 8)))
+    state_frob_sq_loop(buf, (idx + 1), (acc + q_mul(v, v)))
+  }
+}
+
+check_hit_row0(buf, b, uid, expected_v) := {
+  got := decode_val(matvec_row_had(buf, 0, b, uid, 0), matvec_row_had(buf, 0, b, uid, 1), matvec_row_had(buf, 0, b, uid, 2), matvec_row_had(buf, 0, b, uid, 3))
+  match (got == expected_v) {
+    true => 1
+    false => 0
   }
 }
 
 run_episode(buf, ep, n_barrier, alpha_b, beta_b, eta_b) := {
-  zero_loop(buf, 0)
-  _pg20 := (((ep * 3) + 0) % 16)
-  _pg21 := (((ep * 3) + 5) % 16)
-  _pg22 := (((ep * 3) + 10) % 16)
-  _pg23 := (((ep * 3) + 13) % 16)
-  _pg24 := (((ep * 5) + 1) % 16)
-  _pg25 := (((ep * 5) + 4) % 16)
-  _pg26 := (((ep * 5) + 9) % 16)
-  _pg27 := (((ep * 5) + 14) % 16)
-  chu_delta_write(buf, 0, key_w(_pg20), key_x(_pg20), key_y(_pg20), key_z(_pg20), val_w(_pg24), val_x(_pg24), val_y(_pg24), val_z(_pg24), 65536, 65536, 65536)
-  chu_delta_write(buf, 1, key_w(_pg21), key_x(_pg21), key_y(_pg21), key_z(_pg21), val_w(_pg25), val_x(_pg25), val_y(_pg25), val_z(_pg25), 65536, 65536, 65536)
-  chu_delta_write(buf, 2, key_w(_pg22), key_x(_pg22), key_y(_pg22), key_z(_pg22), val_w(_pg26), val_x(_pg26), val_y(_pg26), val_z(_pg26), 65536, 65536, 65536)
-  chu_delta_write(buf, 3, key_w(_pg23), key_x(_pg23), key_y(_pg23), key_z(_pg23), val_w(_pg27), val_x(_pg27), val_y(_pg27), val_z(_pg27), 65536, 65536, 65536)
-  run_barriers(buf, n_barrier, alpha_b, beta_b, eta_b)
-  _pg28 := state_get(buf, 0, 0, 0)
-  _pg29 := state_get(buf, 0, 0, 1)
-  _pg30 := state_get(buf, 0, 0, 2)
-  _pg31 := state_get(buf, 0, 0, 3)
-  _pg32 := state_get(buf, 0, 0, 0)
-  _pg33 := state_get(buf, 0, 0, 1)
-  _pg34 := state_get(buf, 0, 0, 2)
-  _pg35 := state_get(buf, 0, 0, 3)
-  _pg36 := state_get(buf, 0, 0, 0)
-  _pg37 := state_get(buf, 0, 0, 1)
-  _pg38 := state_get(buf, 0, 0, 2)
-  _pg39 := state_get(buf, 0, 0, 3)
-  _pg40 := state_get(buf, 0, 0, 0)
-  _pg41 := state_get(buf, 0, 0, 1)
-  _pg42 := state_get(buf, 0, 0, 2)
-  _pg43 := state_get(buf, 0, 0, 3)
-  _pg44 := state_get(buf, 0, 1, 0)
-  _pg45 := state_get(buf, 0, 1, 1)
-  _pg46 := state_get(buf, 0, 1, 2)
-  _pg47 := match (decode_val(hq_mul_w(_pg28, _pg29, _pg30, _pg31, key_w(_pg20), key_x(_pg20), key_y(_pg20), key_z(_pg20)), hq_mul_x(_pg32, _pg33, _pg34, _pg35, key_w(_pg20), key_x(_pg20), key_y(_pg20), key_z(_pg20)), hq_mul_y(_pg36, _pg37, _pg38, _pg39, key_w(_pg20), key_x(_pg20), key_y(_pg20), key_z(_pg20)), hq_mul_z(_pg40, _pg41, _pg42, _pg43, key_w(_pg20), key_x(_pg20), key_y(_pg20), key_z(_pg20))) == _pg24) {
-    true => 1
-    false => 0
-  }
-  _pg48 := state_get(buf, 0, 1, 3)
-  _pg49 := state_get(buf, 0, 1, 0)
-  _pg50 := state_get(buf, 0, 1, 1)
-  _pg51 := state_get(buf, 0, 1, 2)
-  _pg52 := state_get(buf, 0, 1, 3)
-  _pg53 := state_get(buf, 0, 1, 0)
-  _pg54 := state_get(buf, 0, 1, 1)
-  _pg55 := state_get(buf, 0, 1, 2)
-  _pg56 := state_get(buf, 0, 1, 3)
-  _pg57 := state_get(buf, 0, 1, 0)
-  _pg58 := state_get(buf, 0, 1, 1)
-  _pg59 := state_get(buf, 0, 1, 2)
-  _pg60 := state_get(buf, 0, 1, 3)
-  _pg61 := state_get(buf, 0, 2, 0)
-  _pg62 := state_get(buf, 0, 2, 1)
-  _pg63 := state_get(buf, 0, 2, 2)
-  _pg64 := match (decode_val(hq_mul_w(_pg44, _pg45, _pg46, _pg48, key_w(_pg21), key_x(_pg21), key_y(_pg21), key_z(_pg21)), hq_mul_x(_pg49, _pg50, _pg51, _pg52, key_w(_pg21), key_x(_pg21), key_y(_pg21), key_z(_pg21)), hq_mul_y(_pg53, _pg54, _pg55, _pg56, key_w(_pg21), key_x(_pg21), key_y(_pg21), key_z(_pg21)), hq_mul_z(_pg57, _pg58, _pg59, _pg60, key_w(_pg21), key_x(_pg21), key_y(_pg21), key_z(_pg21))) == _pg25) {
-    true => 1
-    false => 0
-  }
-  _pg65 := state_get(buf, 0, 2, 3)
-  _pg66 := state_get(buf, 0, 2, 0)
-  _pg67 := state_get(buf, 0, 2, 1)
-  _pg68 := state_get(buf, 0, 2, 2)
-  _pg69 := state_get(buf, 0, 2, 3)
-  _pg70 := state_get(buf, 0, 2, 0)
-  _pg71 := state_get(buf, 0, 2, 1)
-  _pg72 := state_get(buf, 0, 2, 2)
-  _pg73 := state_get(buf, 0, 2, 3)
-  _pg74 := state_get(buf, 0, 2, 0)
-  _pg75 := state_get(buf, 0, 2, 1)
-  _pg76 := state_get(buf, 0, 2, 2)
-  _pg77 := state_get(buf, 0, 2, 3)
-  _pg78 := state_get(buf, 0, 3, 0)
-  _pg79 := state_get(buf, 0, 3, 1)
-  _pg80 := state_get(buf, 0, 3, 2)
-  _pg81 := match (decode_val(hq_mul_w(_pg61, _pg62, _pg63, _pg65, key_w(_pg22), key_x(_pg22), key_y(_pg22), key_z(_pg22)), hq_mul_x(_pg66, _pg67, _pg68, _pg69, key_w(_pg22), key_x(_pg22), key_y(_pg22), key_z(_pg22)), hq_mul_y(_pg70, _pg71, _pg72, _pg73, key_w(_pg22), key_x(_pg22), key_y(_pg22), key_z(_pg22)), hq_mul_z(_pg74, _pg75, _pg76, _pg77, key_w(_pg22), key_x(_pg22), key_y(_pg22), key_z(_pg22))) == _pg26) {
-    true => 1
-    false => 0
-  }
-  _pg82 := state_get(buf, 0, 3, 3)
-  _pg83 := state_get(buf, 0, 3, 0)
-  _pg84 := state_get(buf, 0, 3, 1)
-  _pg85 := state_get(buf, 0, 3, 2)
-  _pg86 := state_get(buf, 0, 3, 3)
-  _pg87 := state_get(buf, 0, 3, 0)
-  _pg88 := state_get(buf, 0, 3, 1)
-  _pg89 := state_get(buf, 0, 3, 2)
-  _pg90 := state_get(buf, 0, 3, 3)
-  _pg91 := state_get(buf, 0, 3, 0)
-  _pg92 := state_get(buf, 0, 3, 1)
-  _pg93 := state_get(buf, 0, 3, 2)
-  _pg94 := state_get(buf, 0, 3, 3)
-  _pg95 := match (decode_val(hq_mul_w(_pg78, _pg79, _pg80, _pg82, key_w(_pg23), key_x(_pg23), key_y(_pg23), key_z(_pg23)), hq_mul_x(_pg83, _pg84, _pg85, _pg86, key_w(_pg23), key_x(_pg23), key_y(_pg23), key_z(_pg23)), hq_mul_y(_pg87, _pg88, _pg89, _pg90, key_w(_pg23), key_x(_pg23), key_y(_pg23), key_z(_pg23)), hq_mul_z(_pg91, _pg92, _pg93, _pg94, key_w(_pg23), key_x(_pg23), key_y(_pg23), key_z(_pg23))) == _pg27) {
-    true => 1
-    false => 0
-  }
-  (((_pg47 + _pg64) + _pg81) + _pg95)
+  zero_state_loop(buf, 0)
+  u0 := ((ep * 3) % 16)
+  u1 := (((ep * 3) + 5) % 16)
+  u2 := (((ep * 3) + 10) % 16)
+  u3 := (((ep * 3) + 13) % 16)
+  v0 := (((ep * 5) + 1) % 16)
+  v1 := (((ep * 5) + 4) % 16)
+  v2 := (((ep * 5) + 9) % 16)
+  v3 := (((ep * 5) + 14) % 16)
+  coupled_write(buf, 0, u0, v0, 65536, 65536, 65536)
+  coupled_write(buf, 1, u1, v1, 65536, 65536, 65536)
+  coupled_write(buf, 2, u2, v2, 65536, 65536, 65536)
+  coupled_write(buf, 3, u3, v3, 65536, 65536, 65536)
+  run_barriers(buf, n_barrier, ep, alpha_b, beta_b, eta_b)
+  h0 := check_hit_row0(buf, 0, u0, v0)
+  h1 := check_hit_row0(buf, 1, u1, v1)
+  h2 := check_hit_row0(buf, 2, u2, v2)
+  h3 := check_hit_row0(buf, 3, u3, v3)
+  (((h0 + h1) + h2) + h3)
 }
 
 run_suite(buf, ep, total_eps, n_barrier, alpha_b, beta_b, eta_b, acc) := match (ep >= total_eps) {
   true => acc
   false => {
-    _pg96 := run_episode(buf, ep, n_barrier, alpha_b, beta_b, eta_b)
-    run_suite(buf, (ep + 1), total_eps, n_barrier, alpha_b, beta_b, eta_b, (acc + _pg96))
+    h := run_episode(buf, ep, n_barrier, alpha_b, beta_b, eta_b)
+    run_suite(buf, (ep + 1), total_eps, n_barrier, alpha_b, beta_b, eta_b, (acc + h))
   }
 }
 
 main() := {
-  _pg97 := __alloc(512)
-  _pg98 := run_suite(_pg97, 0, 64, 8, 32768, 32768, 32768, 0)
-  _pg99 := run_suite(_pg97, 0, 64, 8, 65536, 0, 0, 0)
-  _pg100 := run_suite(_pg97, 0, 64, 100, 65536, 0, 0, 0)
-  print("[N4 NATIVE ARM64 QUATERNION CHU DELTA VERIFIER — ZERO DYLIBS]")
-  print(("  quat_norm_errs        = " + int_to_str(check_unit_keys(0, 0))))
-  print((("  order_pinch (Q16.16)  = " + int_to_str((hq_mul_w(hq_mul_w(0, 65536, 0, 0, 0, 0, 65536, 0), hq_mul_x(0, 65536, 0, 0, 0, 0, 65536, 0), hq_mul_y(0, 65536, 0, 0, 0, 0, 65536, 0), hq_mul_z(0, 65536, 0, 0, 0, 0, 65536, 0), 0, 0, 0, 65536) - hq_mul_w(hq_mul_w(0, 0, 65536, 0, 0, 65536, 0, 0), hq_mul_x(0, 0, 65536, 0, 0, 65536, 0, 0), hq_mul_y(0, 0, 65536, 0, 0, 65536, 0, 0), hq_mul_z(0, 0, 65536, 0, 0, 65536, 0, 0), 0, 0, 0, 65536)))) + " (expected -131072 = -2.0)"))
-  print((("  leaky_barrier_8       = " + int_to_str(_pg98)) + "/256"))
-  print((("  proved_chu_barrier_8  = " + int_to_str(_pg99)) + "/256"))
-  print((("  proved_chu_barrier_100= " + int_to_str(_pg100)) + "/256"))
-  0
+  buf := __alloc(512)
+  norm_errs := check_unit_keys(0, 0)
+  ijw := hq_mul_w(0, 65536, 0, 0, 0, 0, 65536, 0)
+  ijx := hq_mul_x(0, 65536, 0, 0, 0, 0, 65536, 0)
+  ijy := hq_mul_y(0, 65536, 0, 0, 0, 0, 65536, 0)
+  ijz := hq_mul_z(0, 65536, 0, 0, 0, 0, 65536, 0)
+  jiw := hq_mul_w(0, 0, 65536, 0, 0, 65536, 0, 0)
+  jix := hq_mul_x(0, 0, 65536, 0, 0, 65536, 0, 0)
+  jiy := hq_mul_y(0, 0, 65536, 0, 0, 65536, 0, 0)
+  jiz := hq_mul_z(0, 0, 65536, 0, 0, 65536, 0, 0)
+  pinch := (hq_mul_w(ijw, ijx, ijy, ijz, 0, 0, 0, 65536) - hq_mul_w(jiw, jix, jiy, jiz, 0, 0, 0, 65536))
+  leaky_8 := run_suite(buf, 0, 64, 8, 32768, 32768, 32768, 0)
+  proved_8 := run_suite(buf, 0, 64, 8, 65536, 0, 0, 0)
+  proved_100 := run_suite(buf, 0, 64, 100, 65536, 0, 0, 0)
+  zero_state_loop(buf, 0)
+  coupled_write(buf, 0, 0, 1, 65536, 65536, 65536)
+  coupled_write(buf, 1, 2, 3, 65536, 65536, 65536)
+  norm_before := state_frob_sq_loop(buf, 0, 0)
+  coupled_write(buf, 0, 0, 1, 65536, 32768, 0)
+  norm_after := state_frob_sq_loop(buf, 0, 0)
+  hh_ok := match (norm_after < norm_before) {
+    true => 1
+    false => 0
+  }
+  zero_state_loop(buf, 0)
+  coupled_write(buf, 0, 0, 2, 65536, 65536, 65536)
+  coupled_write(buf, 1, 4, 6, 65536, 65536, 65536)
+  coupled_write(buf, 2, 8, 10, 65536, 65536, 65536)
+  coupled_write(buf, 3, 12, 14, 65536, 65536, 65536)
+  err_4keys := (((recall_row0_err(buf, 0, 0, 2) + recall_row0_err(buf, 1, 4, 6)) + recall_row0_err(buf, 2, 8, 10)) + recall_row0_err(buf, 3, 12, 14))
+  overflow_write_row0(buf, 1, 7, 65536, 65536, 65536)
+  err_5keys := (((recall_row0_err(buf, 0, 0, 2) + recall_row0_err(buf, 1, 4, 6)) + recall_row0_err(buf, 2, 8, 10)) + recall_row0_err(buf, 3, 12, 14))
+  cap_overflow_ok := match ((err_4keys == 0) && (err_5keys > 0)) {
+    true => 1
+    false => 0
+  }
+  print("[N4 NATIVE ARM64 COUPLED 4x4 QUATERNION CHU-DELTA VERIFIER — ZERO DYLIBS]")
+  print(("  quat_norm_errs        = " + int_to_str(norm_errs)))
+  print((("  order_pinch (Q16.16)  = " + int_to_str(pinch)) + " (expected -131072 = -2.0)"))
+  print((("  leaky_barrier_8       = " + int_to_str(leaky_8)) + "/256"))
+  print((("  proved_chu_barrier_8  = " + int_to_str(proved_8)) + "/256"))
+  print((("  proved_chu_barrier_100= " + int_to_str(proved_100)) + "/256"))
+  print((((((("  householder_contract  = " + int_to_str(hh_ok)) + " (") + int_to_str(norm_before)) + " -> ") + int_to_str(norm_after)) + ")"))
+  print((((((("  capacity_overflow_ok  = " + int_to_str(cap_overflow_ok)) + " (err_4keys=") + int_to_str(err_4keys)) + ", err_5keys=") + int_to_str(err_5keys)) + ")"))
+  all_ok := ((((((norm_errs == 0) && (pinch == -131072)) && (leaky_8 < 256)) && (proved_8 == 256)) && (proved_100 == 256)) && ((hh_ok == 1) && (cap_overflow_ok == 1)))
+  match all_ok {
+    true => {
+      print("  ALL_N4_COUPLED_CHU_DELTA_INVARIANTS=PASS")
+      0
+    }
+    false => {
+      print("  ALL_N4_COUPLED_CHU_DELTA_INVARIANTS=FAIL")
+      exit_code(1)
+      1
+    }
+  }
 }

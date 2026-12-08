@@ -113,7 +113,7 @@ n3_usage() := {
   print("Autonomous Execution & Verification:")
   print("  status                     Show live compiler & 5-vertical repository status")
   print("  check <file.n>             Verify a .n proof/program via self-hosted nc")
-  print("  verify                     Run full kernel check across FTN, AST, CAP, UniversalIO, N4")
+  print("  verify                     Run full kernel check across FTN, AST, CAP, N4, ToE")
   print("  bootstrap [-o <path>]      Verify 3-stage fixed point (default: /tmp/nc-arm64)")
   print("  build-hv [-o <path>]       Build Apple Silicon EL1 hypervisor (default: /tmp/n3-hv)")
   print("  build-hv-x86_64 [-o <p>]   Build x86_64 Nitro KVM hypervisor (default: /tmp/n3-hv-x86_64)")
@@ -138,8 +138,6 @@ n3_status() := {
   print((("  Projection : language/lib/projection.n [" + _pg18) + "]"))
   _pg19 := n3_presence("compiler/CAP.n")
   print((("  CAP        : compiler/CAP.n [" + _pg19) + "]"))
-  _pg20 := n3_presence("compiler/lib/UniversalIO.n")
-  print((("  UniversalIO: compiler/lib/UniversalIO.n [" + _pg20) + "]"))
   _pg21 := n3_presence("compiler/lib/apple_hypervisor.n")
   print((("  AppleHV    : compiler/lib/apple_hypervisor.n [" + _pg21) + "]"))
   _pg22 := n3_presence("compiler/lib/nitro_hypervisor.n")
@@ -202,28 +200,28 @@ n3_verify_all() := {
       _pg32 := n3_run_step("check language/AST.n", _pg31)
       match (_pg32 == 0) {
         true => {
-          _pg33 := n3_nc_argv2("check", "compiler/lib/UniversalIO.n")
-          _pg34 := n3_run_step("check compiler/lib/UniversalIO.n", _pg33)
-          match (_pg34 == 0) {
+          _pg35 := n3_nc_argv2("check", "compiler/CAP.n")
+          _pg36 := n3_run_step("check compiler/CAP.n", _pg35)
+          match (_pg36 == 0) {
             true => {
-              _pg35 := n3_nc_argv2("check", "compiler/CAP.n")
-              _pg36 := n3_run_step("check compiler/CAP.n", _pg35)
-              match (_pg36 == 0) {
+              _pg37 := n3_nc_argv2("check", "runtime/N4.n")
+              _pg38 := n3_run_step("check runtime/N4.n", _pg37)
+              match (_pg38 == 0) {
                 true => {
-                  _pg37 := n3_nc_argv2("check", "runtime/N4.n")
-                  _pg38 := n3_run_step("check runtime/N4.n", _pg37)
-                  match (_pg38 == 0) {
+                  _pg33 := n3_nc_argv2("check", "world_model/ToE.n")
+                  _pg34 := n3_run_step("check world_model/ToE.n", _pg33)
+                  match (_pg34 == 0) {
                     true => {
                       print("[n3] ALL AUTONOMOUS VERIFICATION CHECKS PASSED")
                       0
                     }
-                    false => _pg38
+                    false => _pg34
                   }
                 }
-                false => _pg36
+                false => _pg38
               }
             }
-            false => _pg34
+            false => _pg36
           }
         }
         false => _pg32

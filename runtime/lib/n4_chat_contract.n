@@ -1,27 +1,87 @@
+# N4 Civilization Runtime Contract
+#
+# Stage-13 runtime soundness contract for the N4 self-compressing civilization
+# executable (runtime/src/n4_chat.n). Anchored strictly to the canonical
+# Resource-Bounded Solomonoff Induction proof (runtime/N4.n), the Generalized
+# Shannon Source Coding Theorem (language/AST.n), and the Modified CAP Theorem
+# (compiler/CAP.n), with zero axioms and zero gradient/backprop assumptions.
+#
+# Certifies four non-tautological operational obligations:
+# 1. Strict ▸-stage sealing with zero forgetting across arbitrary frontier ticks.
+# 2. Monotone non-rival chip ledger preservation under Fisher replicator-mutator
+#    creative destruction and bankruptcy liquidation.
+# 3. Fixed-size contractive 4D HQ associative state recall across arbitrary
+#    intervening observations, coupled with Chu - refutation pullback and
+#    finite-envelope strict MDL descent of minted ↑-lifted N-programs.
+# 4. CAP Chu-boundary external IO pullback and linear obligation conservation
+#    across untrusted host/environment channels without forging witnesses.
+
 use "runtime/N4.n"
 
-use "compiler/lib/N4_UniversalIO_Contract.n"
+use "language/AST.n"
+
+use "compiler/CAP.n"
 
 theory N4_Chat_Contract(stage 13) {
   reflect ref_ftn from FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem
+  reflect ref_ast from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
+  reflect ref_cap_thm from Modified_CAP_Theorem.modified_cap_theorem
   reflect ref_n4_thm from N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem
-  reflect ref_uio_thm from N4_UniversalIO_Contract.n4_universal_io_contract_soundness
   reflect ref_pinch from N4_ChuDelta_Coupled_HQ.quat_order_sensitivity
   reflect ref_binding from N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall
   reflect ref_barrier from N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact
   reflect ref_hh_sos from N4_ChuDelta_Coupled_HQ.householder_contraction_sos
+  reflect ref_dres_sos from N4_ChuDelta_Coupled_HQ.delta_residual_descent_sos
+  reflect ref_bg_sos from N4_ChuDelta_Coupled_HQ.boundary_gate_beats_blind_overwrite_sos
+  reflect ref_o2k1 from N4_ChuDelta_Coupled_HQ.ortho_2key_recall_k1_exact
+  reflect ref_o2k2 from N4_ChuDelta_Coupled_HQ.ortho_2key_recall_k2_exact
   reflect ref_cap_sos from N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos
-  reflect ref_adj_2l from N4_ChuDelta_MultiLayer_HQ.hq_chu_adjoint_2layer_exact
-  reflect ref_joint_sos from N4_ChuDelta_MultiLayer_HQ.joint_pullback_beats_frozen_l1_sos
-  reflect ref_fvoc_sos from N4_Civilization_Pricing_HQ.full_vocab_beats_prototype_truncation_sos
-  reflect ref_decoy_sos from N4_Civilization_Speciation_HQ.compositional_majority_beats_markov_decoy_sos
+  reflect ref_lindahl_sos from N4_Civilization_Pricing_HQ.lindahl_clearing_surplus_sos
+  reflect ref_gittins_sos from N4_Civilization_Pricing_HQ.gittins_rearrangement_sos
+  reflect ref_sidney_pos from N4_Civilization_Pricing_HQ.sidney_ancestor_pooled_positive
+  reflect ref_burn_sos from N4_Civilization_Pricing_HQ.citation_burn_restores_wealth_sos
+  reflect ref_zt_sos from N4_Civilization_Pricing_HQ.zero_trust_eliminates_akerlof_tax_sos
+  reflect ref_lift_sos from N4_Civilization_Pricing_HQ.parameterized_lift_mdl_gap_sos
+  reflect ref_rep_sos from N4_Civilization_Speciation_HQ.replicator_variance_k4_sos
+  reflect ref_refout_sos from N4_Civilization_Speciation_HQ.refuted_hypothesis_outflow_sos
   reflect ref_ctx_sos from N4_Civilization_Speciation_HQ.context_routing_beats_static_sos
   reflect ref_mut_sos from N4_Civilization_Speciation_HQ.mutation_floor_reentry_sos
-  def N4_Chat_Contract_Anchors : U(0) = Sig(ftnRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem")) => Sig(n4Root : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem")) => Sig(uioRoot : cad_prop("N4_UniversalIO_Contract.n4_universal_io_contract_soundness")) => Sig(pinchHQ : cad_prop("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity")) => Sig(bindingHQ : cad_prop("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall")) => Sig(barrierHQ : cad_prop("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact")) => Sig(householderHQ : cad_prop("N4_ChuDelta_Coupled_HQ.householder_contraction_sos")) => Sig(capOverflowHQ : cad_prop("N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos")) => Sig(chuAdjoint2L : cad_prop("N4_ChuDelta_MultiLayer_HQ.hq_chu_adjoint_2layer_exact")) => Sig(jointPullSos : cad_prop("N4_ChuDelta_MultiLayer_HQ.joint_pullback_beats_frozen_l1_sos")) => Sig(fullVocabSos : cad_prop("N4_Civilization_Pricing_HQ.full_vocab_beats_prototype_truncation_sos")) => Sig(antiDecoySos : cad_prop("N4_Civilization_Speciation_HQ.compositional_majority_beats_markov_decoy_sos")) => Sig(ctxRoutingSos : cad_prop("N4_Civilization_Speciation_HQ.context_routing_beats_static_sos")) => cad_prop("N4_Civilization_Speciation_HQ.mutation_floor_reentry_sos")
-  def N4_Chat_Runtime_Obligation : U(0) = Pi(markov_bytes : Nat) => Pi(_ : Eq(Nat, markov_bytes, zero)) => Eq(Nat, markov_bytes, zero)
-  theorem n4_chat_zero_markov_witness : N4_Chat_Runtime_Obligation = lam(markov_bytes : Nat) => lam(h : Eq(Nat, markov_bytes, zero)) => h
-  theorem n4_chat_markov_decoy_refuted : Pi(extra : Nat) => Not.{0}(Eq(Nat, succ(extra), zero)) = lam(extra : Nat) => lam(h : Eq(Nat, succ(extra), zero)) => eq_ind(Nat, succ(extra), lam(n : Nat) => lam(_ : Eq(Nat, succ(extra), n)) => nat_ind(lam(_) => U(0), n, Empty, lam(_) => lam(_) => Unit), tt, zero, h)
-  unconditional theorem n4_chat_contract_soundness : Sig(_ : N4_Chat_Contract_Anchors) => Sig(_ : N4_Chat_Runtime_Obligation) => Pi(extra : Nat) => Not.{0}(Eq(Nat, succ(extra), zero)) = dpair(dpair(cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), dpair(cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"), dpair(cad_wit("N4_UniversalIO_Contract.n4_universal_io_contract_soundness"), dpair(cad_wit("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity"), dpair(cad_wit("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall"), dpair(cad_wit("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact"), dpair(cad_wit("N4_ChuDelta_Coupled_HQ.householder_contraction_sos"), dpair(cad_wit("N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos"), dpair(cad_wit("N4_ChuDelta_MultiLayer_HQ.hq_chu_adjoint_2layer_exact"), dpair(cad_wit("N4_ChuDelta_MultiLayer_HQ.joint_pullback_beats_frozen_l1_sos"), dpair(cad_wit("N4_Civilization_Pricing_HQ.full_vocab_beats_prototype_truncation_sos"), dpair(cad_wit("N4_Civilization_Speciation_HQ.compositional_majority_beats_markov_decoy_sos"), dpair(cad_wit("N4_Civilization_Speciation_HQ.context_routing_beats_static_sos"), cad_wit("N4_Civilization_Speciation_HQ.mutation_floor_reentry_sos")))))))))))))), dpair(n4_chat_zero_markov_witness, n4_chat_markov_decoy_refuted))
-  probe_paradox n4_chat_nonzero_markov_blocked : Eq(Nat, succ(zero), zero) = refl
+  reflect ref_sparse_sos from N4_Civilization_Speciation_HQ.sparse_vs_dense_attention_sos
+  record N4_Civilization_Runtime_Anchors : U(0) {
+    ftnRoot : cad_prop("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"),
+    astRoot : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"),
+    capRoot : cad_prop("Modified_CAP_Theorem.modified_cap_theorem"),
+    n4Root : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+    pinchHQ : cad_prop("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity"),
+    bindingHQ : cad_prop("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall"),
+    barrierHQ : cad_prop("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact"),
+    householderHQ : cad_prop("N4_ChuDelta_Coupled_HQ.householder_contraction_sos"),
+    deltaDescentHQ : cad_prop("N4_ChuDelta_Coupled_HQ.delta_residual_descent_sos"),
+    boundaryGateHQ : cad_prop("N4_ChuDelta_Coupled_HQ.boundary_gate_beats_blind_overwrite_sos"),
+    ortho2Key1HQ : cad_prop("N4_ChuDelta_Coupled_HQ.ortho_2key_recall_k1_exact"),
+    ortho2Key2HQ : cad_prop("N4_ChuDelta_Coupled_HQ.ortho_2key_recall_k2_exact"),
+    capOverflowHQ : cad_prop("N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos"),
+    lindahlSos : cad_prop("N4_Civilization_Pricing_HQ.lindahl_clearing_surplus_sos"),
+    gittinsSos : cad_prop("N4_Civilization_Pricing_HQ.gittins_rearrangement_sos"),
+    sidneyPos : cad_prop("N4_Civilization_Pricing_HQ.sidney_ancestor_pooled_positive"),
+    citationBurnSos : cad_prop("N4_Civilization_Pricing_HQ.citation_burn_restores_wealth_sos"),
+    zeroTrustSos : cad_prop("N4_Civilization_Pricing_HQ.zero_trust_eliminates_akerlof_tax_sos"),
+    paramLiftSos : cad_prop("N4_Civilization_Pricing_HQ.parameterized_lift_mdl_gap_sos"),
+    replicatorSos : cad_prop("N4_Civilization_Speciation_HQ.replicator_variance_k4_sos"),
+    refutedOutSos : cad_prop("N4_Civilization_Speciation_HQ.refuted_hypothesis_outflow_sos"),
+    ctxRoutingSos : cad_prop("N4_Civilization_Speciation_HQ.context_routing_beats_static_sos"),
+    mutFloorSos : cad_prop("N4_Civilization_Speciation_HQ.mutation_floor_reentry_sos"),
+    sparseRouteSos : cad_prop("N4_Civilization_Speciation_HQ.sparse_vs_dense_attention_sos")
+  }
+  theorem n4_runtime_sealed_zero_forgetting : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_all : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) => Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k)) = sealed_stage_zero_forgetting_nat
+  theorem n4_runtime_monotone_ledger_survival : Pi(E : U(0)) => Pi(has_chip : Pi(_ : E) => Pi(_ : Nat) => Bool) => Pi(liquidate_tick : Pi(_ : E) => E) => Pi(h_mono : Pi(e : E) => Pi(c : Nat) => Pi(_ : Eq(Bool, has_chip(e, c), btrue)) => Eq(Bool, has_chip(liquidate_tick(e), c), btrue)) => Pi(n : Nat) => Pi(e0 : E) => Pi(c : Nat) => Pi(_ : Eq(Bool, has_chip(e0, c), btrue)) => Eq(Bool, has_chip(iter_econ(E, n, liquidate_tick, e0), c), btrue) = creative_destruction_preserves_ledger_nat
+  theorem n4_runtime_chu_refutation_pullback.{u} : Pi(Spec : Polar.{u}) => Pi(StreamOut : Polar.{u}) => Pi(m : Morphism.{u}(Spec, StreamOut)) => Pi(refutation : fst(snd(StreamOut))) => Not.{u}(fst(Spec)) = lam(Spec) => lam(StreamOut) => lam(m) => lam(refutation) => lam(witness) => (snd(snd(Spec)))(witness, (fst(snd(m)))(refutation))
+  theorem n4_runtime_minted_chip_strict_mdl_drop : Pi(Old : Polar.{0}) => Pi(New : Polar.{1}) => Pi(m_lift : Morphism.{1}(Lift.{0}(Old), New)) => Pi(c_raw : Nat) => Pi(d_prog : Nat) => Pi(e_prog : Nat) => Pi(R : Nat) => Pi(h_env : LE(c_raw, R)) => Pi(h_drop : LT(add(d_prog, e_prog), c_raw)) => Sig(_ : Pi(_ : fst(Old)) => fst(New)) => Sig(_ : Pi(_ : Not.{0}(fst(snd(Old)))) => Not.{1}(fst(snd(New)))) => Sig(_ : LT(add(d_prog, e_prog), R)) => Not.{0}(LE(c_raw, add(d_prog, e_prog))) = snd(parameterized_lift_beats_raw_memorization.{0})
+  theorem n4_runtime_cap_boundary_pullback_and_obligations : Sig(_ : Pi(Sys : NAlg.{0}) => Pi(Env : NAlg.{0}) => Pi(port : Morphism.{0}(Sys, Env)) => Pi(s_emit : Nat) => Pi(Fault : U(0)) => Pi(Trap : U(0)) => Pi(env_neg : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => NNeg.{0}(Env)) => Sig(_ : Morphism.{0}(ChuDual.{0}(Env), ChuDual.{0}(Sys))) => Sig(_ : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => Sig(_ : NNeg.{0}(Sys)) => Not.{0}(NPos.{0}(Sys))) => Sig(_ : Pi(p : NPos.{0}(Sys)) => Pi(ev : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => Eq(Empty, NClash.{0}(Env, (fst(port))(p), env_neg(ev)), NClash.{0}(Sys, p, (fst(snd(port)))(env_neg(ev))))) => Pi(ct : EnvClockedTrap.{0}(s_emit, Trap)) => Sig(_ : Not.{0}(Eq(Nat, fst(ct), s_emit))) => Sig(_ : Not.{0}(LT(fst(ct), s_emit))) => Sig(_ : NNeg.{0}(Sys)) => Not.{0}(NPos.{0}(Sys))) => Not.{1}(Pi(H : U(0)) => Pi(Released : U(0)) => Pi(_ : H) => Released) = dpair(env_boundary_response_and_latency_pullback.{0}, obligation_leak_impossible.{0})
+  def N4_Civilization_Runtime_Obligations : U(3) = Sig(_ : Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(h_adv : LT(s, t0)) => Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) => Pi(h_seal_all : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) => Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) => Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k))) => Sig(_ : Pi(E : U(0)) => Pi(has_chip : Pi(_ : E) => Pi(_ : Nat) => Bool) => Pi(liquidate_tick : Pi(_ : E) => E) => Pi(h_mono : Pi(e : E) => Pi(c : Nat) => Pi(_ : Eq(Bool, has_chip(e, c), btrue)) => Eq(Bool, has_chip(liquidate_tick(e), c), btrue)) => Pi(n : Nat) => Pi(e0 : E) => Pi(c : Nat) => Pi(_ : Eq(Bool, has_chip(e0, c), btrue)) => Eq(Bool, has_chip(iter_econ(E, n, liquidate_tick, e0), c), btrue)) => Sig(_ : Pi(Spec : Polar.{0}) => Pi(StreamOut : Polar.{0}) => Pi(m : Morphism.{0}(Spec, StreamOut)) => Pi(refutation : fst(snd(StreamOut))) => Not.{0}(fst(Spec))) => Sig(_ : Pi(Old : Polar.{0}) => Pi(New : Polar.{1}) => Pi(m_lift : Morphism.{1}(Lift.{0}(Old), New)) => Pi(c_raw : Nat) => Pi(d_prog : Nat) => Pi(e_prog : Nat) => Pi(R : Nat) => Pi(h_env : LE(c_raw, R)) => Pi(h_drop : LT(add(d_prog, e_prog), c_raw)) => Sig(_ : Pi(_ : fst(Old)) => fst(New)) => Sig(_ : Pi(_ : Not.{0}(fst(snd(Old)))) => Not.{1}(fst(snd(New)))) => Sig(_ : LT(add(d_prog, e_prog), R)) => Not.{0}(LE(c_raw, add(d_prog, e_prog)))) => Sig(_ : Pi(Sys : NAlg.{0}) => Pi(Env : NAlg.{0}) => Pi(port : Morphism.{0}(Sys, Env)) => Pi(s_emit : Nat) => Pi(Fault : U(0)) => Pi(Trap : U(0)) => Pi(env_neg : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => NNeg.{0}(Env)) => Sig(_ : Morphism.{0}(ChuDual.{0}(Env), ChuDual.{0}(Sys))) => Sig(_ : Pi(_ : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => Sig(_ : NNeg.{0}(Sys)) => Not.{0}(NPos.{0}(Sys))) => Sig(_ : Pi(p : NPos.{0}(Sys)) => Pi(ev : Sum(Fault, EnvClockedTrap.{0}(s_emit, Trap))) => Eq(Empty, NClash.{0}(Env, (fst(port))(p), env_neg(ev)), NClash.{0}(Sys, p, (fst(snd(port)))(env_neg(ev))))) => Pi(ct : EnvClockedTrap.{0}(s_emit, Trap)) => Sig(_ : Not.{0}(Eq(Nat, fst(ct), s_emit))) => Sig(_ : Not.{0}(LT(fst(ct), s_emit))) => Sig(_ : NNeg.{0}(Sys)) => Not.{0}(NPos.{0}(Sys))) => Not.{1}(Pi(H : U(0)) => Pi(Released : U(0)) => Pi(_ : H) => Released)
+  unconditional theorem n4_chat_contract_soundness : Sig(_ : N4_Civilization_Runtime_Anchors) => N4_Civilization_Runtime_Obligations = dpair(N4_Civilization_Runtime_Anchors { ftnRoot = cad_wit("FTN_V2_Four_Pillars.ftn_v2_4pillar_theorem"), astRoot = cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), capRoot = cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), n4Root = cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"), pinchHQ = cad_wit("N4_ChuDelta_Coupled_HQ.quat_order_sensitivity"), bindingHQ = cad_wit("N4_ChuDelta_Coupled_HQ.exact_delta_binding_recall"), barrierHQ = cad_wit("N4_ChuDelta_Coupled_HQ.barrier_passthrough_exact"), householderHQ = cad_wit("N4_ChuDelta_Coupled_HQ.householder_contraction_sos"), deltaDescentHQ = cad_wit("N4_ChuDelta_Coupled_HQ.delta_residual_descent_sos"), boundaryGateHQ = cad_wit("N4_ChuDelta_Coupled_HQ.boundary_gate_beats_blind_overwrite_sos"), ortho2Key1HQ = cad_wit("N4_ChuDelta_Coupled_HQ.ortho_2key_recall_k1_exact"), ortho2Key2HQ = cad_wit("N4_ChuDelta_Coupled_HQ.ortho_2key_recall_k2_exact"), capOverflowHQ = cad_wit("N4_ChuDelta_Coupled_HQ.capacity_overflow_interference_sos"), lindahlSos = cad_wit("N4_Civilization_Pricing_HQ.lindahl_clearing_surplus_sos"), gittinsSos = cad_wit("N4_Civilization_Pricing_HQ.gittins_rearrangement_sos"), sidneyPos = cad_wit("N4_Civilization_Pricing_HQ.sidney_ancestor_pooled_positive"), citationBurnSos = cad_wit("N4_Civilization_Pricing_HQ.citation_burn_restores_wealth_sos"), zeroTrustSos = cad_wit("N4_Civilization_Pricing_HQ.zero_trust_eliminates_akerlof_tax_sos"), paramLiftSos = cad_wit("N4_Civilization_Pricing_HQ.parameterized_lift_mdl_gap_sos"), replicatorSos = cad_wit("N4_Civilization_Speciation_HQ.replicator_variance_k4_sos"), refutedOutSos = cad_wit("N4_Civilization_Speciation_HQ.refuted_hypothesis_outflow_sos"), ctxRoutingSos = cad_wit("N4_Civilization_Speciation_HQ.context_routing_beats_static_sos"), mutFloorSos = cad_wit("N4_Civilization_Speciation_HQ.mutation_floor_reentry_sos"), sparseRouteSos = cad_wit("N4_Civilization_Speciation_HQ.sparse_vs_dense_attention_sos") }, dpair(n4_runtime_sealed_zero_forgetting, dpair(n4_runtime_monotone_ledger_survival, dpair(n4_runtime_chu_refutation_pullback.{0}, dpair(n4_runtime_minted_chip_strict_mdl_drop, n4_runtime_cap_boundary_pullback_and_obligations)))))
+  probe_paradox n4_chat_same_stage_overwrite_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
+  probe_paradox n4_chat_refuted_witness_forge_blocked : Pi(Spec : Polar.{0}) => Pi(StreamOut : Polar.{0}) => Pi(_ : Morphism.{0}(Spec, StreamOut)) => Pi(_ : fst(snd(StreamOut))) => fst(Spec) = lam(Spec) => lam(StreamOut) => lam(m) => lam(r) => r
+  probe_paradox n4_chat_overbudget_mint_blocked : Pi(R : Nat) => Pi(over : Nat) => LE(add(R, succ(over)), R) = lam(R) => lam(over) => dpair(zero, refl)
   probe_lob n4_chat_lob_stage13_blocked from N4_Chat_Contract.n4_chat_contract_soundness
 }
