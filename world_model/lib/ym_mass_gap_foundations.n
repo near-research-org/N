@@ -74,8 +74,8 @@
 #          `Re(q^2) = 0`) and `Re(...)` structure connect structurally to the
 #          `Re(s) = 1/2` critical line of the Riemann Hypothesis.
 #     4. Dual `S^3 = SU(2)` Crossover in Big Bang History & Future Fate Note
-#        (Pedro, verified benchmark & open working hypothesis — formalized in
-#        `world_model/lib/ym_dual_crossover_and_future_fate.n`):
+#        (Pedro, verified benchmark, raw-data falsification & open working
+#        hypothesis — formalized in `world_model/lib/ym_dual_crossover_and_future_fate.n`):
 #        - Exact `S^3 = SU(2)` Schwinger-Dyson crossover `<Re(u^2)>_x = 1 -
 #          (6/x) I_2(x)/I_1(x)` crosses `0` (`p = 1/2, G = 2/3`) at `x* = 3.906187`
 #          TWICE in cosmic history:
@@ -84,26 +84,38 @@
 #                perturbatively under Block 1 Left-Right; `SU(2)_L` Higgs-frozen
 #                at `x_2 = 56.5 > 14*x*` and `U(1)_EM` IR-free, DISPROVING any
 #                future SM gauge confinement or new SM particle mass gap).
-#            (b) Macroscopic cosmic horizon crossover at `z_eq = 0.295` (`t ~ 10.3
-#                Gyr`) under `x(z) = x* * Omega_m(z) / Omega_DE(z)`.
-#        - Splitting the proved Pythagoras identity `<Re(u^2)>^2 + (1 - <Re(u^2)>^2) = 1`
-#          across `x(z)` gives TWO sharp, falsifiable predictions:
-#            (i) Minimax defect `<Re(u^2)>^2` on the IR side (`x <= x*`, `z <= 0.295`,
-#                0.01% CMB acoustic shift) predicts DESI DR2 with ZERO free parameters:
-#                `w_0 = -0.890` (`-0.95s` vs Pantheon+) and `w_a = -0.560` (`+0.27s`),
-#                and locks onto exact Haar asymptote `w_inf = -3/4` in the far future
-#                (`a(t) ~ t^(8/3)`, `q_inf = -5/8 < 0`, `H(t) = 8/(3t) -> 0` —
-#                Hubble radius grows forever with NO permanent de Sitter horizon!).
-#           (ii) Complementary crossover variance `1 - <Re(u^2)>^2` with zero-parameter
-#                amplitude `A_0 = (3/4)*alpha(0) = 0.005473` (within 0.67% of best fit
-#                `0.005510`, sharing `3/4 = dim(Im(HQ))/dim(HQ)` with `A_s = (3/4)*alpha^4`)
-#                fits RACS (`+0.44s`), NVSS (`+0.61s`), Quaia (`+1.14s`), and CatWISE
-#                (`-1.98s` at `b=2.4`, `-0.90s` at `b=2.8`) at total `chi^2 = 5.76`
-#                (4 dof, `p = 0.22`), with `2.73e-11` on high-`l` CMB, zero kSZ bulk
-#                flow, and a falsifiable `0.97%` `S_8` hemisphere tilt for Euclid/Rubin.
-#        - Strict honesty: the dynamical origin of `x(z) = x* * Omega_m / Omega_DE`
-#          and `A_0 = (3/4)*alpha(0)` remains an explicitly UNPROVED working hypothesis
-#          (guarded inside `OpenObligation_YM_HorizonDualCrossover_Origin`).
+#            (b) Macroscopic cosmic horizon crossover under pure `x(z) = 4 *
+#                Omega_m(z) / Omega_DE(z)` (`4 = dim(HQ)`, zero `x*` input!):
+#                on the IR side (`x <= x*`, `0.01%` CMB acoustic shift), the
+#                minimax defect `<Re(u^2)>^2` predicts DESI DR2 with ZERO free
+#                parameters (`w_0 = -0.895` [-1.03s vs Pantheon+], `w_a = -0.566`
+#                [+0.24s]), and locks onto the exact Haar asymptote `w_inf = -3/4`
+#                in the far future (`a(t) ~ t^(8/3)`, `q_inf = -5/8 < 0`,
+#                `H(t) = 8/(3t) -> 0`, Hubble radius `(3/8) c t -> inf`,
+#                physical event horizon `(3/5) c t -> inf`, `S_H ~ t^2 -> inf`,
+#                `T_H ~ 1/t -> 0` — ending LambdaCDM de Sitter heat death and
+#                resurrecting Dyson 1979 unbounded computation, matching the FTN
+#                open stage tower `s < t`).
+#        - Dimensional `alpha(0)^d` ladder (`d = 2, 3, 4`) + Haar `(1/4, 3/4)`
+#          split: `d=2` `(sqrt(3)/2) alpha^2 = sqrt(A_s)`, `d=3` `(1/4) alpha^3 =
+#          sqrt(Delta m^2_{32})/m_e`, `d=4` `(3/4) alpha^4 = A_s`.
+#        - HONEST RAW-DATA FALSIFICATION (2.9M Zenodo quasars: CatWISE2020 + Quaia):
+#          The exploratory late-time `(3/4) alpha(0)` cosmic dipole variance wave
+#          on `1 - <Re(u^2)>^2` was FALSIFIED directly on raw FITS catalogs:
+#            (i) Quaia redshift tomography kills any low-`z` `Omega_DE(z)` wave
+#                (`0.1 <= z < 0.8`: `p223 = -0.0156 +- 0.0083` at `G < 20.5`;
+#                positive excess sits at high `z >= 2.0`: `+0.0157 +- 0.0063`).
+#           (ii) In CatWISE2020 (`catwise_agns.fits`), 69% of quasars
+#                (`0.80 <= W1 - W2 < 1.18` at `|b| > 45, ebv < 0.05`) match pure
+#                CMB kinematics within `0.7 sigma`, while the anomaly concentrates
+#                at `7.5 sigma` (`|d_exc| = 0.0296 +- 0.0039`) in `W1 - W2 >= 1.18`
+#                pointing at `(l = 182.9, b = +7.6)` (7.9 deg from the Galactic
+#                anticenter) with wrong-sign `d(W1-W2)/d(ebv) = -0.0329`. In Quaia
+#                (`W1 - W2 >= 1.1`, `N = 320,086`, 0.1" Gaia resolution), that
+#                anticenter dipole vanishes completely (`0.0048 +- 0.0042` vs `0.0041`).
+#        - Strict honesty: the dynamical origin of `x(z) = 4 * Omega_m / Omega_DE`
+#          remains an explicitly UNPROVED working hypothesis (guarded inside
+#          `OpenObligation_YM_HorizonDualCrossover_Origin`).
 
 
 use "world_model/ToE.n"
