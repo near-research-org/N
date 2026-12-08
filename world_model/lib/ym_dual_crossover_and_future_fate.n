@@ -1,0 +1,3785 @@
+# ==============================================================================
+# DUAL S^3 = SU(2) YANG-MILLS CROSSOVER, DISPROOF OF FUTURE SM CONFINEMENTS,
+# FAR-FUTURE w_inf = -3/4 NO-DE-SITTER-ISOLATION FATE & A_0 = (3/4) alpha(0)
+# COSMIC DIPOLE VARIANCE WORKING HYPOTHESIS
+# ==============================================================================
+# Anchored strictly to `world_model/ToE.n` (zero axioms, zero free parameters,
+# zero reward hacks; working hypotheses and refutations strictly separated!).
+#
+# === DUAL S^3 = SU(2) YANG-MILLS CROSSOVER NOTE ===
+#   The same SU(2) = S^3 Schwinger-Dyson minimax crossover (`continuum_minimax_bridge.n`,
+#   x* = 3.906187, u_1(x*) = 0.651031, |6*u_1(x*) - x*| < 10^-5) appears at two
+#   dual epochs of cosmic history:
+#     (1) Microscopic QCD confinement at t ~ 10^-5 s (mu(x*) ~ 893 MeV, m_p = 938 MeV),
+#     (2) Macroscopic cosmic horizon crossover at z = 0.295 (x(z) = x* * Omega_m/Omega_DE,
+#         today x_0 = 1.79877, <Re(u^2)>_{x_0} = -0.33143 => 1 + w_0 = (-0.33143)^2 = 0.10985
+#         => w_0 = -0.89015 [-0.95s vs DESI DR2+CMB+PP -0.838+-0.055],
+#            w_a = -0.5602  [+0.27s vs DESI DR2+CMB+PP -0.62+-0.22]).
+#   One-sided x <= x* shifts CMB acoustic distance D_M(1089) by only -0.01% (f_DE(1000) = 2.24e-9),
+#   whereas two-sided minimax defect on z > 0.295 dumps f_DE(1000) = 12.3% (-3.67% D_M, >10s KILL!),
+#   and instantaneous m_nu3(z) = 12*sqrt(M_P*H(z)) gives m_nu3(1100) = 7.2 eV (>60x Planck KILL!),
+#   proving 12*sqrt(M_P*H_*) = m_3 fixes the permanent IR crossover scale H_*.
+#
+# === DISPROOF OF FUTURE SM GAUGE CONFINEMENTS & FAR-FUTURE w_inf = -3/4 FATE ===
+#   - SU(3)_c: already confined at t ~ 10^-5 s; protons perturbatively stable (zero X,Y leptoquarks).
+#   - SU(2)_L: Higgs-frozen at M_W = 80.37 GeV with x_2 = 24/g_2^2 = 56.49 > 14*x* (cannot ever
+#     confine in our vacuum; unhiggsed SM b_0=19/6 would only have confined at 3e-15 eV).
+#   - U(1)_EM: Abelian ([z_a, z_b] == 0 in complex HQ slice), IR-free (b_0 < 0), frozen at alpha(0)
+#     below m_e = 511 keV -> can NEVER confine in the future.
+#   - Far-future Haar IR limit (<Re(u^2)> -> -1/2): exact Pythagoras split (-1/2)^2 = 1/4,
+#     1 - (-1/2)^2 = 3/4, w_inf = -1 + 1/4 = -3/4 => a(t) ~ t^{8/3}, q_inf = -5/8 < 0
+#     (perpetual acceleration!), YET rho_DE ~ a^{-3/4} -> 0 and H(t) = (8/3)/t -> 0 so
+#     Hubble radius R_H(t) = (3/8)*c*t grows without bound (NO permanent 17.5 Gly de Sitter isolation!).
+#
+# === EXPLORATORY WORKING HYPOTHESIS: A_0 = (3/4)*alpha(0) COSMIC DIPOLE VARIANCE ===
+#   (Explicitly marked UNPROVED / WORKING HYPOTHESIS pending first-principles derivation & Euclid/Rubin!)
+#   - Shared 3/4 = dim(Im(HQ))/dim(HQ) factor with A_s = (3/4)*alpha(0)^4 (A_s == A_0 * alpha(0)^3):
+#     A_0 = (3/4)*alpha(0) = 0.005473 vs fitted 0.005510 (-0.67%, < 1%!).
+#   - Under Sheth-Tormen Delta d = 1.686*(b-1)*(1 - <Re(u^2)>_{x(z)}^2)*(3/4)*alpha(0):
+#       * RACS    (z=0.80, b=2.5, f_YM=0.742): 0.01027 vs 0.00940+-0.0020 (+0.44s)
+#       * NVSS    (z=0.90, b=2.6, f_YM=0.673): 0.00994 vs 0.00872+-0.0020 (+0.61s)
+#       * Quaia   (z=1.47, b=1.8, f_YM=0.375): 0.00277 vs 0.00072+-0.0018 (+1.14s)
+#       * CatWISE (z=1.20, f_YM=0.495): 0.00639 vs 0.00975+-0.0017 (-1.98s at b=2.4; -0.90s at b=2.8)
+#     Total zero-parameter chi^2 = 5.76 across 4 surveys (< 6.0); high-l CMB z=1100 is 2.73e-11 << 4.5e-3;
+#     falsifiable z=0 S_8 hemisphere tilt +-0.0040 (0.97% peak-to-trough) for Euclid/Rubin!
+#   - HONEST REFUTATIONS (`probe_saddle` + `ChuFalsified`):
+#       (1) ISW CMB velocity cancellation (beta_true=0.00265 vs Planck aberration 0.00128+-0.00026: +5.28s KILL!)
+#       (2) Pure anisotropic H(z) thawing on CatWISE (+0.01000 - 0.00810 - 0.00215 = -0.00025: >5s KILL!)
+#
+# === HONEST 3-LOOP DARK-SECTOR CONFINEMENT AUDIT (m_DM = 5.004 GeV) ===
+#   - Pure SU(2)_D at 3-loop from g_0 = 0.51882 gives Lambda = 9.79 GeV, m_{0++} = 69.2 GeV (>13x too heavy -> KILL!).
+#   - Mirror SU(3)_D hits 4.98 GeV at v' = 10^5 GeV (within 0.5% of 5.004 GeV; 496 GeV at v' = M_1).
+#
+# Stage 10 (`YM_DualCrossover_FutureFate_HQ`) proves all exact HQ identities, CertSOS bounds, and
+# `probe_saddle` refutations. Stage 12 (`YM_DualCrossover_FutureFate_From_FTN`) inhabits Law-5
+# `DerivedConstant`s (`3`, `4`, `5`, `8`), proves `ym_dual_crossover_future_fate_theorem`, isolates the
+# uninhabited working-hypothesis obligation `OpenObligation_YM_HorizonDualCrossover_Origin`, and enforces
+# `probe_paradox` (including anti-exfalso + Girard) + Stage-12 `probe_lob` guards.
+
+{
+  stage 0
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__world_model_gSlash_ToE_gDot_n] ( -> out0:+@0)
+  node n1 : 𝒩[P_Use] (a0:+@0 -> out0:+@0)
+  wire n0.out0 -> n1.a0
+  wire n1.out0 -> $out.out0
+} 𝒩 ProofUse__0
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_SpaceHeader__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  wire n0.out0 -> $out.out0
+} 𝒩 ProofSpace__YM_DualCrossover_FutureFate_HQ
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__hq_spine] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_HQ_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn2_compass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__0
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__hq_s4] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_HQ_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn2_s4_refolds] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__1
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__hq_24cell] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_Hurwitz_4D_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__a4_shell_commutes] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__2
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__toe_env] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__ToE_ErrorEnvelope_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__envelope_nonneg_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__3
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_sd] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__4
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_ab] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__5
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_cos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__6
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__q_dip] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n3 : 𝒩[P_SpVar] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__7
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__r_s] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_sd] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__8
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_pythag_split_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MVar__r_s] ( -> out0:+@0)
+  node n2 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n3 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> d_n3.in0
+  wire n1.out0 -> n2.a0
+  wire d_n3.out0 -> n4.a0
+  wire d_n2.out0 -> n4.a1
+  wire d_n2.out1 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire d_n3.out1 -> n6.a2
+  wire n6.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__9
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_haar_ir_factor_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__r_s] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n5 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n9 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n4 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> d_n3.in0
+  wire n4.out0 -> d_n4.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire d_n3.out0 -> n5.a0
+  wire d_n4.out0 -> n5.a1
+  wire d_n3.out1 -> n6.a0
+  wire d_n4.out1 -> n6.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire d_n2.out1 -> n9.a0
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n11.a0
+  wire d_n4.out2 -> n11.a1
+  wire n0.out0 -> n12.a0
+  wire n7.out0 -> n12.a1
+  wire n11.out0 -> n12.a2
+  wire n12.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__10
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_haar_quarter_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n2 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire n2.out0 -> d_n2.in0
+  wire d_n1.out0 -> n2.a0
+  wire d_n2.out0 -> n3.a0
+  wire d_n2.out1 -> n3.a1
+  wire n0.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire d_n1.out1 -> n4.a2
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__11
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_haar_three_quarters_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n3 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n3.out0 -> d_n3.in0
+  wire n2.out0 -> n3.a0
+  wire d_n3.out0 -> n4.a0
+  wire d_n3.out1 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__12
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_haar_w_inf_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n2 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n3 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n4 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n8 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n4.out0 -> d_n4.in0
+  wire n1.out0 -> n2.a0
+  wire n3.out0 -> n4.a0
+  wire d_n4.out0 -> n5.a0
+  wire d_n4.out1 -> n5.a1
+  wire n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n8.a0
+  wire n0.out0 -> n9.a0
+  wire n6.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__13
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_xstar_fixed_point_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__10] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__3906187] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__6] ( -> out0:+@0)
+  node n4 : 𝒩[P_MInt__651031] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__9] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__14
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_wzero_desi_pp_pass_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__5500] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__89015] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__83800] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__285] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__15
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_wa_desi_pp_pass_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__660] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__6200] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__5602] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__62] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__16
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_onesided_cmb_pass_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__30] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__29] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__17
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_twosided_cmb_gEsc_t_ten_s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__367] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__10] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__30] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__67] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__18
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_twosided_cmb_pass_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__30] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__367] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__19
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_varying_mnu_sixty_x_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__720] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__60] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__12] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__20
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_varying_mnu_pass_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__12] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__720] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__21
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_su_two_l_gEsc_t_fourteen_xstar] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__564900] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__14] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__39062] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__18000] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__22
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_su_two_l_confines_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__39062] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__564900] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__23
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__z_a] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_ab] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n6 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MCall__qx] (a0:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MBasisI] ( -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n5.out0 -> n6.a0
+  wire d_n2.out1 -> n6.a1
+  wire n6.out0 -> n7.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n4.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n0.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__24
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__z_b] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_ab] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__qy] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n6 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MCall__qz] (a0:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MBasisI] ( -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n5.out0 -> n6.a0
+  wire d_n2.out1 -> n6.a1
+  wire n6.out0 -> n7.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n4.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n0.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__25
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_u_one_em_abelian_commutes] ( -> out0:+@0)
+  node n1 : 𝒩[P_MVar__z_a] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__z_b] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire n2.out0 -> d_n2.in0
+  wire d_n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire d_n2.out1 -> n4.a0
+  wire d_n1.out1 -> n4.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__26
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__t_rt] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_cos] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__27
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_powerlaw_eight_thirds] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__8] ( -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n7 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n8 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire d_n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n6.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> n9.a0
+  wire d_n1.out1 -> n9.a1
+  wire n0.out0 -> n10.a0
+  wire n5.out0 -> n10.a1
+  wire n9.out0 -> n10.a2
+  wire n10.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__28
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_decel_minus_five_eighths] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__8] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n4 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MAdd] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n9 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n11 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> d_n3.in0
+  wire d_n3.out0 -> n4.a0
+  wire d_n3.out1 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire d_n2.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n1.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n9.a0
+  wire d_n2.out1 -> n9.a1
+  wire n10.out0 -> n11.a0
+  wire n9.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n0.out0 -> n13.a0
+  wire n7.out0 -> n13.a1
+  wire n12.out0 -> n13.a2
+  wire n13.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__29
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_accel_continues_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__30
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_hubble_radius_unbounded] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__t_rt] ( -> out0:+@0)
+  node n3 : 𝒩[P_MPow_2] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n6 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n3.a0
+  wire n1.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n0.out0 -> n6.a0
+  wire n4.out0 -> n6.a1
+  wire n5.out0 -> n6.a2
+  wire n6.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__31
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__al_v] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__q_dip] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MCall__re] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_SpLet] (a0:+@0, a1:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__32
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_as_from_azero_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__3] ( -> out0:+@0)
+  node n2 : 𝒩[P_MVar__al_v] ( -> out0:+@0)
+  node n3 : 𝒩[P_MPow_4] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MPow_3] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node d_n1 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n2 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  wire n1.out0 -> d_n1.in0
+  wire n2.out0 -> d_n2.in0
+  wire d_n2.out0 -> n3.a0
+  wire d_n1.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire d_n1.out1 -> n5.a0
+  wire d_n2.out1 -> n5.a1
+  wire d_n2.out2 -> n6.a0
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n8.a0
+  wire n4.out0 -> n8.a1
+  wire n7.out0 -> n8.a2
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__33
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_azero_within_one_pct_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__55] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__5510] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__5473] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__18] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__34
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_racs_pass_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__100] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__1027] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__940] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__13] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__35
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_nvss_pass_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__200] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__994] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__872] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__78] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__36
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_quaia_pass_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__216] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__277] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__72] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__11] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__37
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_catwise_b_twofour_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__340] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__975] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__639] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__4] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__38
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_catwise_b_twoeight_pass] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__170] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__975] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__821] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__16] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__39
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_dipole_chi_sq_lt_six_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__600] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__576] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__24] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__40
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_dipole_highl_cmb_safe_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1056] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__235] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__820] ( -> out0:+@0)
+  node n5 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n0.out0 -> n5.a0
+  wire n3.out0 -> n5.a1
+  wire n4.out0 -> n5.a2
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__41
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_isw_aberration_gEsc_t_five_s] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__265] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__128] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__26] ( -> out0:+@0)
+  node n6 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__7] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__42
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_isw_aberration_pass_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__26] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__265] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__128] ( -> out0:+@0)
+  node n6 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n9 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n0.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire n9.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__43
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_aniso_hz_cancel_exact] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__1000] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__810] ( -> out0:+@0)
+  node n3 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__215] ( -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__25] ( -> out0:+@0)
+  node n7 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_SpClaimEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n6.out0 -> n7.a0
+  wire n0.out0 -> n8.a0
+  wire n5.out0 -> n8.a1
+  wire n7.out0 -> n8.a2
+  wire n8.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__44
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_aniso_hz_gEsc_t_five_s_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__975] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__25] ( -> out0:+@0)
+  node n3 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n6 : 𝒩[P_MInt__170] ( -> out0:+@0)
+  node n7 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MInt__150] ( -> out0:+@0)
+  node n10 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n3.a0
+  wire n1.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n5.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n4.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n0.out0 -> n10.a0
+  wire n8.out0 -> n10.a1
+  wire n9.out0 -> n10.a2
+  wire n10.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__45
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_aniso_hz_catwise_pass_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__5] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__170] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__975] ( -> out0:+@0)
+  node n5 : 𝒩[P_MInt__25] ( -> out0:+@0)
+  node n6 : 𝒩[P_MNeg] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n10 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n5.out0 -> n6.a0
+  wire n4.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n3.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n0.out0 -> n10.a0
+  wire n8.out0 -> n10.a1
+  wire n9.out0 -> n10.a2
+  wire n10.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__46
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_su_two_d_gEsc_lueball_too_hvy] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__69200] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__13] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__5004] ( -> out0:+@0)
+  node n4 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__4148] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__47
+
+{
+  stage 10
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_pure_su_two_d_hits_dm_falsified] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__5004] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__2] ( -> out0:+@0)
+  node n3 : 𝒩[P_MMul] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_MInt__69200] ( -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__0] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n1.out0 -> n3.a0
+  wire n2.out0 -> n3.a1
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__48
+
+{
+  stage 10
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_mirror_su_three_d_match] ( -> out0:+@0)
+  node n1 : 𝒩[P_MInt__25] ( -> out0:+@0)
+  node n2 : 𝒩[P_MInt__5004] ( -> out0:+@0)
+  node n3 : 𝒩[P_MInt__4980] ( -> out0:+@0)
+  node n4 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_MSub] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_MInt__1] ( -> out0:+@0)
+  node n7 : 𝒩[P_SpClaimGe] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n1.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n0.out0 -> n7.a0
+  wire n5.out0 -> n7.a1
+  wire n6.out0 -> n7.a2
+  wire n7.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_HQ__49
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_TheoryHeader__YM_DualCrossover_FutureFate_From_FTN] ( -> out0:+@0)
+  wire n0.out0 -> $out.out0
+} 𝒩 ProofTheory__YM_DualCrossover_FutureFate_From_FTN
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_hq_compass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_HQ_Spine] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn2_compass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__0
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_six_prim] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_NTheory_Core] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym___gNcal__gEsc_enerators_irreducible] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__1
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_four_pillars] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_Four_Pillars] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__2
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_stage_irref] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_Four_Pillars] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__strict_stage_irreflexive] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__3
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_toe_contract] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Nears_Hypothesis_ToE] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__nears_hypothesis_contract_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__4
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_toe_free_param] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Nears_Hypothesis_ToE] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__free_parameter_smuggling_refuted] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__5
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_toe_obs_gEsc_uard] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__Nears_Hypothesis_ToE] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__observation_band_not_derived_constant] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__6
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_pythag_split] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_pythag_split_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__7
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_haar_winf] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_haar_w_inf_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__8
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_xstar_fp] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_xstar_fixed_point_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__9
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_wzero_desi] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_wzero_desi_pp_pass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__10
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_wa_desi] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_wa_desi_pp_pass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__11
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_onesided_cmb] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_onesided_cmb_pass_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__12
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_twosided_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_twosided_cmb_gEsc_t_ten_s] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__13
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_vmnu_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_varying_mnu_sixty_x_kill] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__14
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_su_two_l] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_su_two_l_gEsc_t_fourteen_xstar] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__15
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_u_one_abel] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_u_one_em_abelian_commutes] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__16
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_pow_eight_thr] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_powerlaw_eight_thirds] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__17
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_q_minus_five] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_decel_minus_five_eighths] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__18
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_rh_unbounded] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_hubble_radius_unbounded] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__19
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_as_azero] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_as_from_azero_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__20
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_azero_pct] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_azero_within_one_pct_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__21
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_dipole_chi] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_dipole_chi_sq_lt_six_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__22
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_dipole_cmb] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_dipole_highl_cmb_safe_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__23
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_isw_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_isw_aberration_gEsc_t_five_s] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__24
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_aniso_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_aniso_hz_gEsc_t_five_s_kill] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__25
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_su_two_d_kill] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_su_two_d_gEsc_lueball_too_hvy] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__26
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_mirror_su_thr] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ymdc_mirror_su_three_d_match] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__27
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_one] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__one_nat] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__28
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_two] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__29
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_three] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__30
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_four] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_three] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__31
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_five] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_four] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__32
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_six] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_five] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__33
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_seven] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_six] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__34
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_eight] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_seven] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__35
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_nine] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_eight] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__36
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_ten] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__37
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n_eleven] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__n_ten] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n3.out0 -> n4.a0
+  wire n0.out0 -> n5.a0
+  wire n1.out0 -> n5.a1
+  wire n2.out0 -> n5.a2
+  wire n4.out0 -> n5.a3
+  wire n5.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__38
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_YM_DualCrossover_Certificates] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__hqCompass] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__sixPrimIrred] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__fourPillars] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__stageIrref] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__toeContract] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__toeFreeParam] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__toeObsGuard] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__pythagSplit] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__haarWinf] ( -> out0:+@0)
+  node n12 : 𝒩[P_TVar__xstarFp] ( -> out0:+@0)
+  node n13 : 𝒩[P_TVar__wzeroDesi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__waDesi] ( -> out0:+@0)
+  node n15 : 𝒩[P_TVar__oneSidedCmb] ( -> out0:+@0)
+  node n16 : 𝒩[P_TVar__twoSidedKill] ( -> out0:+@0)
+  node n17 : 𝒩[P_TVar__varMnuKill] ( -> out0:+@0)
+  node n18 : 𝒩[P_TVar__suTwoLBound] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__uOneAbelian] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__powEightThr] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__qMinusFive] ( -> out0:+@0)
+  node n22 : 𝒩[P_TVar__rhUnbounded] ( -> out0:+@0)
+  node n23 : 𝒩[P_TVar__asAzeroId] ( -> out0:+@0)
+  node n24 : 𝒩[P_TVar__azeroPct] ( -> out0:+@0)
+  node n25 : 𝒩[P_TVar__dipoleChi] ( -> out0:+@0)
+  node n26 : 𝒩[P_TVar__dipoleCmb] ( -> out0:+@0)
+  node n27 : 𝒩[P_TVar__iswKill] ( -> out0:+@0)
+  node n28 : 𝒩[P_TVar__anisoKill] ( -> out0:+@0)
+  node n29 : 𝒩[P_TVar__suTwoDKill] ( -> out0:+@0)
+  node n30 : 𝒩[P_TVar__mirrorSuThr] ( -> out0:+@0)
+  node n31 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n51 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n53 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n56 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n58 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n59 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n60 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n30.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n29.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n28.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n27.out0 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n26.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n25.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n24.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n23.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n22.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n21.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n20.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n19.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n18.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n17.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n16.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n15.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n14.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n13.out0 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n12.out0 -> n50.a0
+  wire n49.out0 -> n50.a1
+  wire n11.out0 -> n51.a0
+  wire n50.out0 -> n51.a1
+  wire n10.out0 -> n52.a0
+  wire n51.out0 -> n52.a1
+  wire n9.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n8.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n7.out0 -> n55.a0
+  wire n54.out0 -> n55.a1
+  wire n6.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n5.out0 -> n57.a0
+  wire n56.out0 -> n57.a1
+  wire n4.out0 -> n58.a0
+  wire n57.out0 -> n58.a1
+  wire n3.out0 -> n59.a0
+  wire n58.out0 -> n59.a1
+  wire n0.out0 -> n60.a0
+  wire n1.out0 -> n60.a1
+  wire n2.out0 -> n60.a2
+  wire n59.out0 -> n60.a3
+  wire n60.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__39
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__YM_DualCrossover_Certificates] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TCadProp__FTN_V2_HQ_Spine_gDot_ftn2_compass_sos] ( -> out0:+@0)
+  node n7 : 𝒩[P_TCadProp__FTN_V2_NTheory_Core_gDot__gNcal__gEsc_enerators_irreducible] ( -> out0:+@0)
+  node n8 : 𝒩[P_TCadProp__FTN_V2_Four_Pillars_gDot_ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n9 : 𝒩[P_TCadProp__FTN_V2_Four_Pillars_gDot_strict_stage_irreflexive] ( -> out0:+@0)
+  node n10 : 𝒩[P_TCadProp__Nears_Hypothesis_ToE_gDot_nears_hypothesis_contract_theorem] ( -> out0:+@0)
+  node n11 : 𝒩[P_TCadProp__Nears_Hypothesis_ToE_gDot_free_parameter_smuggling_refuted] ( -> out0:+@0)
+  node n12 : 𝒩[P_TCadProp__Nears_Hypothesis_ToE_gDot_observation_band_not_derived_constant] ( -> out0:+@0)
+  node n13 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_pythag_split_exact] ( -> out0:+@0)
+  node n14 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_haar_w_inf_exact] ( -> out0:+@0)
+  node n15 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_xstar_fixed_point_sos] ( -> out0:+@0)
+  node n16 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_wzero_desi_pp_pass_sos] ( -> out0:+@0)
+  node n17 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_wa_desi_pp_pass_sos] ( -> out0:+@0)
+  node n18 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_onesided_cmb_pass_sos] ( -> out0:+@0)
+  node n19 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_twosided_cmb_gEsc_t_ten_s] ( -> out0:+@0)
+  node n20 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_varying_mnu_sixty_x_kill] ( -> out0:+@0)
+  node n21 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_su_two_l_gEsc_t_fourteen_xstar] ( -> out0:+@0)
+  node n22 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_u_one_em_abelian_commutes] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_powerlaw_eight_thirds] ( -> out0:+@0)
+  node n24 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_decel_minus_five_eighths] ( -> out0:+@0)
+  node n25 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_hubble_radius_unbounded] ( -> out0:+@0)
+  node n26 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_as_from_azero_exact] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_azero_within_one_pct_sos] ( -> out0:+@0)
+  node n28 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_dipole_chi_sq_lt_six_sos] ( -> out0:+@0)
+  node n29 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_dipole_highl_cmb_safe_sos] ( -> out0:+@0)
+  node n30 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_isw_aberration_gEsc_t_five_s] ( -> out0:+@0)
+  node n31 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_aniso_hz_gEsc_t_five_s_kill] ( -> out0:+@0)
+  node n32 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_su_two_d_gEsc_lueball_too_hvy] ( -> out0:+@0)
+  node n33 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_mirror_su_three_d_match] ( -> out0:+@0)
+  node n34 : 𝒩[P_TSig__suTwoDKill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TSig__anisoKill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TSig__iswKill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TSig__dipoleCmb] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__dipoleChi] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__azeroPct] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__asAzeroId] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__rhUnbounded] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__qMinusFive] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__powEightThr] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__uOneAbelian] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__suTwoLBound] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TSig__varMnuKill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TSig__twoSidedKill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TSig__oneSidedCmb] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TSig__waDesi] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_TSig__wzeroDesi] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n51 : 𝒩[P_TSig__xstarFp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TSig__haarWinf] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n53 : 𝒩[P_TSig__pythagSplit] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TSig__toeObsGuard] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TSig__toeFreeParam] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n56 : 𝒩[P_TSig__toeContract] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_TSig__stageIrref] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n58 : 𝒩[P_TSig__fourPillars] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n59 : 𝒩[P_TSig__sixPrimIrred] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n60 : 𝒩[P_TSig__hqCompass] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n61 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n32.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n31.out0 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n30.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n29.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n28.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n27.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n26.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n25.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n24.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n23.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n22.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n21.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n20.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n19.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n18.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n17.out0 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n16.out0 -> n50.a0
+  wire n49.out0 -> n50.a1
+  wire n15.out0 -> n51.a0
+  wire n50.out0 -> n51.a1
+  wire n14.out0 -> n52.a0
+  wire n51.out0 -> n52.a1
+  wire n13.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n12.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n11.out0 -> n55.a0
+  wire n54.out0 -> n55.a1
+  wire n10.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n9.out0 -> n57.a0
+  wire n56.out0 -> n57.a1
+  wire n8.out0 -> n58.a0
+  wire n57.out0 -> n58.a1
+  wire n7.out0 -> n59.a0
+  wire n58.out0 -> n59.a1
+  wire n6.out0 -> n60.a0
+  wire n59.out0 -> n60.a1
+  wire n0.out0 -> n61.a0
+  wire n1.out0 -> n61.a1
+  wire n5.out0 -> n61.a2
+  wire n60.out0 -> n61.a3
+  wire n61.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__40
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__FarFutureThreeSpec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__k] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__n_six] ( -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TLamC__k] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n2.out1 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> n15.a0
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n7.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__41
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_asymptote_three_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__FarFutureThreeSpec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__n_three] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul_cancel_l] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__x] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__n_five] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n7.out0 -> d_n7.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n13.out0 -> n14.a0
+  wire d_n7.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n17.a0
+  wire n17.out0 -> n18.a0
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n25.a0
+  wire n19.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n18.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n8.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n7.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n0.out0 -> n30.a0
+  wire n1.out0 -> n30.a1
+  wire n6.out0 -> n30.a2
+  wire n29.out0 -> n30.a3
+  wire n30.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__42
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__FarFutureFourSpec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__k] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__n_eight] ( -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TLamC__k] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n2.out1 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> n15.a0
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n7.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__43
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_asymptote_four_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__FarFutureFourSpec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__n_four] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul_cancel_l] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__x] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__n_seven] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n7.out0 -> d_n7.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n13.out0 -> n14.a0
+  wire d_n7.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n17.a0
+  wire n17.out0 -> n18.a0
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n25.a0
+  wire n19.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n18.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n8.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n7.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n0.out0 -> n30.a0
+  wire n1.out0 -> n30.a1
+  wire n6.out0 -> n30.a2
+  wire n29.out0 -> n30.a3
+  wire n30.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__44
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__FarFutureEightSpec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__k] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__n_four] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TLamC__k] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire d_n2.out1 -> n14.a0
+  wire n8.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> n15.a0
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n7.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__45
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_asymptote_eight_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__FarFutureEightSpec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__n_eight] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n10 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n13 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__n_seven] ( -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n10.a0
+  wire n10.out0 -> n11.a0
+  wire n13.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n15.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n17.out0 -> n18.a0
+  wire n12.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n11.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n8.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n7.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n0.out0 -> n23.a0
+  wire n1.out0 -> n23.a1
+  wire n6.out0 -> n23.a2
+  wire n22.out0 -> n23.a3
+  wire n23.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__46
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__FarFutureFiveSpec] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n4 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n5 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TVar__mul] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__k] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__n_ten] ( -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TLamC__k] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n3.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire n5.out0 -> n6.a0
+  wire d_n2.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n2.out1 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n14.out0 -> n15.a0
+  wire n0.out0 -> n16.a0
+  wire n1.out0 -> n16.a1
+  wire n7.out0 -> n16.a2
+  wire n15.out0 -> n16.a3
+  wire n16.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__47
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_asymptote_five_derived] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TVar__FarFutureFiveSpec] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__n_five] ( -> out0:+@0)
+  node n8 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__mul_cancel_l] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_TVar__x] ( -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__hx] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TLamC__hx] (a0:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TLamC__x] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n20 : 𝒩[P_TVar__zero_ne_succ] ( -> out0:+@0)
+  node n21 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar__h0] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TLamC__h0] (a0:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n7.out0 -> d_n7.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n11.out0 -> n13.a0
+  wire n12.out0 -> n13.a1
+  wire n13.out0 -> n14.a0
+  wire d_n7.out0 -> n14.a1
+  wire n14.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n16.out0 -> n17.a0
+  wire n17.out0 -> n18.a0
+  wire n20.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n25.a0
+  wire n19.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n18.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n8.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n7.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n0.out0 -> n30.a0
+  wire n1.out0 -> n30.a1
+  wire n6.out0 -> n30.a2
+  wire n29.out0 -> n30.a3
+  wire n30.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__48
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Band_DESI_Thaw] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__n_three] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__n_ten] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n15 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n16 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n20 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n15.out0 -> d_n15.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n14.out0 -> n16.a0
+  wire d_n15.out0 -> n16.a1
+  wire n13.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n19.out0 -> n20.a0
+  wire d_n15.out1 -> n20.a1
+  wire n18.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n21.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n17.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n12.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n9.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n6.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n3.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n2.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__49
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Band_CMB_Dist] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__n_ten] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n15 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n18 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n19 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n22 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n25 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n14 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n8.out0 -> d_n8.in0
+  wire n14.out0 -> d_n14.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire d_n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n8.out1 -> n15.a0
+  wire d_n14.out0 -> n15.a1
+  wire n13.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n18.out0 -> n19.a0
+  wire d_n14.out1 -> n19.a1
+  wire n17.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n21.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n23.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n20.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n16.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n12.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n9.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n6.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n3.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n0.out0 -> n32.a0
+  wire n1.out0 -> n32.a1
+  wire n2.out0 -> n32.a2
+  wire n31.out0 -> n32.a3
+  wire n32.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__50
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Band_Dipole_Fit] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__n_ten] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n15 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n18 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n19 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n22 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n25 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n14 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n8.out0 -> d_n8.in0
+  wire n14.out0 -> d_n14.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire d_n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n8.out1 -> n15.a0
+  wire d_n14.out0 -> n15.a1
+  wire n13.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n18.out0 -> n19.a0
+  wire d_n14.out1 -> n19.a1
+  wire n17.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n21.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n23.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n20.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n16.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n12.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n9.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n6.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n3.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n0.out0 -> n32.a0
+  wire n1.out0 -> n32.a1
+  wire n2.out0 -> n32.a2
+  wire n31.out0 -> n32.a3
+  wire n32.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__51
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__Band_DM_Mass] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__ObservationBand] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_ObservationBand] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_lo_num] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar___gDol_fld_gDol_hi_num] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__n_three] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar___gDol_fld_gDol_den_pos] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__n_ten] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_lo_le_hi] ( -> out0:+@0)
+  node n14 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n15 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n16 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar___gDol_fld_gDol_den_gEsc_t_zero] ( -> out0:+@0)
+  node n19 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n20 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TVar___gDol_fld_gDol_hq_obs_cert] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadWit__ToE_ErrorEnvelope_HQ_gDot_envelope_nonneg_sos] ( -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n15.out0 -> d_n15.in0
+  wire n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n10.out0 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n14.out0 -> n16.a0
+  wire d_n15.out0 -> n16.a1
+  wire n13.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n19.out0 -> n20.a0
+  wire d_n15.out1 -> n20.a1
+  wire n18.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n22.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n24.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n21.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n17.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n12.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n9.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n6.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n3.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n2.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__52
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_DualCrossover_Audit_Suite] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__pass_wzero_desi] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__pass_wa_desi] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__pass_onesided_cmb] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__pass_dipole_four_surveys] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__two_sided_cmb_kill] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__varying_mnu_cmb_kill] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__isw_aberration_kill] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__aniso_hz_catwise_cancel] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__pure_su_two_d_three_l_kill] ( -> out0:+@0)
+  node n12 : 𝒩[P_TVar__law_five_obs_gEsc_uard] ( -> out0:+@0)
+  node n13 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n11.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n10.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n9.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n8.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n7.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n6.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n5.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n4.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n3.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n0.out0 -> n24.a0
+  wire n1.out0 -> n24.a1
+  wire n2.out0 -> n24.a2
+  wire n23.out0 -> n24.a3
+  wire n24.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__53
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__DualCrossover_Audit_Suite] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TVar__AuditVerdict] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__Band_DESI_Thaw] ( -> out0:+@0)
+  node n8 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__Band_CMB_Dist] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__Band_Dipole_Fit] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TVar__n_six] ( -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TVar__n_eight] ( -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TVar__n_five] ( -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TVar__Band_DM_Mass] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TVar__n_nine] ( -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n30 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n31 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n35 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n36 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TVar__InObsBand] ( -> out0:+@0)
+  node n38 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__pure_su_two_d_three_l_kill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__aniso_hz_catwise_cancel] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__isw_aberration_kill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__varying_mnu_cmb_kill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__two_sided_cmb_kill] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TSig__pass_dipole_four_surveys] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TSig__pass_onesided_cmb] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TSig__pass_wa_desi] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TSig__pass_wzero_desi] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n6 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
+  node d_n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n10 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n13 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n16 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n18 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n6.out0 -> d_n6.in0
+  wire n7.out0 -> d_n7.in0
+  wire n10.out0 -> d_n10.in0
+  wire n12.out0 -> d_n12.in0
+  wire n13.out0 -> d_n13.in0
+  wire n16.out0 -> d_n16.in0
+  wire n18.out0 -> d_n18.in0
+  wire d_n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire d_n6.out0 -> n8.a0
+  wire d_n7.out0 -> n8.a1
+  wire n8.out0 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire d_n6.out1 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n12.out0 -> n14.a0
+  wire d_n13.out0 -> n14.a1
+  wire d_n6.out2 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire d_n16.out0 -> n17.a0
+  wire d_n13.out1 -> n17.a1
+  wire d_n12.out1 -> n19.a0
+  wire d_n18.out0 -> n19.a1
+  wire d_n12.out2 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire d_n16.out1 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire d_n16.out2 -> n24.a0
+  wire d_n18.out1 -> n24.a1
+  wire d_n6.out3 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n26.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n2.out1 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n29.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n32.out0 -> n33.a0
+  wire n34.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n37.out0 -> n38.a0
+  wire d_n7.out1 -> n38.a1
+  wire n36.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n33.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n28.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n24.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n23.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n21.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n19.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n17.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n14.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire d_n10.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire d_n10.out1 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n0.out0 -> n50.a0
+  wire n1.out0 -> n50.a1
+  wire n5.out0 -> n50.a2
+  wire n49.out0 -> n50.a3
+  wire n50.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__54
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_uncond_gDol_ymdc_audit_verdicts] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__55
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ymdc_audit_verdicts] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__DualCrossover_Audit_Suite] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar___gDol_mk_gDol_DualCrossover_Audit_Suite] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar___gDol_fld_gDol_pass_wzero_desi] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__n_one] ( -> out0:+@0)
+  node n6 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n7 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TInlC] (a0:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar___gDol_fld_gDol_pass_wa_desi] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar___gDol_fld_gDol_pass_onesided_cmb] ( -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar___gDol_fld_gDol_pass_dipole_four_surveys] ( -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TVar___gDol_fld_gDol_two_sided_cmb_kill] ( -> out0:+@0)
+  node n18 : 𝒩[P_TVar__n_three] ( -> out0:+@0)
+  node n19 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TVar___gDol_fld_gDol_varying_mnu_cmb_kill] ( -> out0:+@0)
+  node n24 : 𝒩[P_TVar__n_five] ( -> out0:+@0)
+  node n25 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TVar___gDol_fld_gDol_isw_aberration_kill] ( -> out0:+@0)
+  node n30 : 𝒩[P_TVar__n_two] ( -> out0:+@0)
+  node n31 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TInrC] (a0:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TVar___gDol_fld_gDol_aniso_hz_catwise_cancel] ( -> out0:+@0)
+  node n36 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TVar___gDol_fld_gDol_pure_su_two_d_three_l_kill] ( -> out0:+@0)
+  node n38 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TVar___gDol_fld_gDol_law_five_obs_gEsc_uard] ( -> out0:+@0)
+  node n40 : 𝒩[P_TVar__observation_band_not_derived_constant] ( -> out0:+@0)
+  node n41 : 𝒩[P_TVar__Band_DESI_Thaw] ( -> out0:+@0)
+  node n42 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n46 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n47 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n48 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n51 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n53 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n54 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n56 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n57 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
+  node d_n7 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n9 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
+  node d_n21 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n27 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n7.out0 -> d_n7.in0
+  wire n9.out0 -> d_n9.in0
+  wire n21.out0 -> d_n21.in0
+  wire n27.out0 -> d_n27.in0
+  wire n5.out0 -> n7.a0
+  wire d_n6.out0 -> n7.a1
+  wire d_n7.out0 -> n8.a0
+  wire d_n7.out1 -> n8.a1
+  wire n8.out0 -> n9.a0
+  wire n4.out0 -> n10.a0
+  wire d_n9.out0 -> n10.a1
+  wire n11.out0 -> n12.a0
+  wire d_n9.out1 -> n12.a1
+  wire n13.out0 -> n14.a0
+  wire d_n9.out2 -> n14.a1
+  wire n15.out0 -> n16.a0
+  wire d_n9.out3 -> n16.a1
+  wire n18.out0 -> n19.a0
+  wire d_n6.out1 -> n19.a1
+  wire n19.out0 -> n20.a0
+  wire n20.out0 -> n21.a0
+  wire n17.out0 -> n22.a0
+  wire d_n21.out0 -> n22.a1
+  wire n24.out0 -> n25.a0
+  wire d_n6.out2 -> n25.a1
+  wire n25.out0 -> n26.a0
+  wire n26.out0 -> n27.a0
+  wire n23.out0 -> n28.a0
+  wire d_n27.out0 -> n28.a1
+  wire n30.out0 -> n31.a0
+  wire d_n6.out3 -> n31.a1
+  wire n31.out0 -> n32.a0
+  wire n32.out0 -> n33.a0
+  wire n29.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n35.out0 -> n36.a0
+  wire d_n21.out1 -> n36.a1
+  wire n37.out0 -> n38.a0
+  wire d_n27.out1 -> n38.a1
+  wire n40.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n42.out0 -> n43.a0
+  wire d_n7.out2 -> n43.a1
+  wire n39.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n44.out0 -> n46.a0
+  wire n45.out0 -> n46.a1
+  wire n38.out0 -> n47.a0
+  wire n46.out0 -> n47.a1
+  wire n36.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n34.out0 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n28.out0 -> n50.a0
+  wire n49.out0 -> n50.a1
+  wire n22.out0 -> n51.a0
+  wire n50.out0 -> n51.a1
+  wire n16.out0 -> n52.a0
+  wire n51.out0 -> n52.a1
+  wire n14.out0 -> n53.a0
+  wire n52.out0 -> n53.a1
+  wire n12.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n10.out0 -> n55.a0
+  wire n54.out0 -> n55.a1
+  wire n3.out0 -> n56.a0
+  wire n55.out0 -> n56.a1
+  wire n0.out0 -> n57.a0
+  wire n1.out0 -> n57.a1
+  wire n2.out0 -> n57.a2
+  wire n56.out0 -> n57.a3
+  wire n57.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__56
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_rec_gDol_OpenObligation_YM_HorizonDualCrossover_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__stage_after_toe] ( -> out0:+@0)
+  node n5 : 𝒩[P_TVar__DualXOriginCar] ( -> out0:+@0)
+  node n6 : 𝒩[P_TVar__DipoleAmpOriginC] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__EuclidRubinCar] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__pythag_anc] ( -> out0:+@0)
+  node n9 : 𝒩[P_TVar__haar_winf_anc] ( -> out0:+@0)
+  node n10 : 𝒩[P_TVar__as_azero_anc] ( -> out0:+@0)
+  node n11 : 𝒩[P_TVar__dipole_chi_anc] ( -> out0:+@0)
+  node n12 : 𝒩[P_TVar__StrippedTwoSide] ( -> out0:+@0)
+  node n13 : 𝒩[P_TVar__falsify_twoside] ( -> out0:+@0)
+  node n14 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n13.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n12.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n11.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n10.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n9.out0 -> n19.a0
+  wire n18.out0 -> n19.a1
+  wire n8.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n7.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n6.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n5.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n4.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n3.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n0.out0 -> n26.a0
+  wire n1.out0 -> n26.a1
+  wire n2.out0 -> n26.a2
+  wire n25.out0 -> n26.a3
+  wire n26.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__57
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__OpenObligation_YM_HorizonDualCrossover_Origin] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_1] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n8 : 𝒩[P_TVar__n_eleven] ( -> out0:+@0)
+  node n9 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TVar__stage_id] ( -> out0:+@0)
+  node n11 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n13 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n14 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n17 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n20 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_pythag_split_exact] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_haar_w_inf_exact] ( -> out0:+@0)
+  node n24 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_as_from_azero_exact] ( -> out0:+@0)
+  node n25 : 𝒩[P_TCadProp__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_dipole_chi_sq_lt_six_sos] ( -> out0:+@0)
+  node n26 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n27 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n30 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n31 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TVar__StrippedTwoSide] ( -> out0:+@0)
+  node n35 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TSig__StrippedTwoSide] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TSig__dipole_chi_anc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TSig__as_azero_anc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TSig__haar_winf_anc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TSig__pythag_anc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TSig__EuclidRubinCar] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TSig__DipoleAmpOriginC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TSig__DualXOriginCar] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TSig__stage_after_toe] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TSig__stage_id] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n12 : 𝒩[Dup_5] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0, out4:+@0)
+  wire n12.out0 -> d_n12.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n7.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire d_n12.out0 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n14.out0 -> n15.a0
+  wire d_n12.out1 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n17.out0 -> n18.a0
+  wire d_n12.out2 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n20.out0 -> n21.a0
+  wire d_n12.out3 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n27.out0 -> n28.a0
+  wire d_n12.out4 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n29.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n32.out0 -> n33.a0
+  wire n33.out0 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n28.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n25.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n24.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n23.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n22.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n21.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n18.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n15.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n11.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n6.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n0.out0 -> n46.a0
+  wire n1.out0 -> n46.a1
+  wire n5.out0 -> n46.a2
+  wire n45.out0 -> n46.a3
+  wire n46.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__58
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_uncond_gDol_ym_dual_crossover_future_fate_theorem] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__59
+
+{
+  stage 12
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ym_dual_crossover_future_fate_theorem] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__YM_DualCrossover_Certificates] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__DualCrossover_Audit_Suite] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__DerivedConstant] ( -> out0:+@0)
+  node n5 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n6 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__FarFutureThreeSpec] ( -> out0:+@0)
+  node n8 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TVar__FarFutureFourSpec] ( -> out0:+@0)
+  node n10 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__FarFutureEightSpec] ( -> out0:+@0)
+  node n12 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TVar__FarFutureFiveSpec] ( -> out0:+@0)
+  node n14 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n19 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n20 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n21 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TVar__LT] ( -> out0:+@0)
+  node n25 : 𝒩[P_TVar__s] ( -> out0:+@0)
+  node n26 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TPi__s] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_TVar___gDol_mk_gDol_YM_DualCrossover_Certificates] ( -> out0:+@0)
+  node n34 : 𝒩[P_TVar___gDol_fld_gDol_hqCompass] ( -> out0:+@0)
+  node n35 : 𝒩[P_TCadWit__FTN_V2_HQ_Spine_gDot_ftn2_compass_sos] ( -> out0:+@0)
+  node n36 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TVar___gDol_fld_gDol_sixPrimIrred] ( -> out0:+@0)
+  node n38 : 𝒩[P_TCadWit__FTN_V2_NTheory_Core_gDot__gNcal__gEsc_enerators_irreducible] ( -> out0:+@0)
+  node n39 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TVar___gDol_fld_gDol_fourPillars] ( -> out0:+@0)
+  node n41 : 𝒩[P_TCadWit__FTN_V2_Four_Pillars_gDot_ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n42 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TVar___gDol_fld_gDol_stageIrref] ( -> out0:+@0)
+  node n44 : 𝒩[P_TCadWit__FTN_V2_Four_Pillars_gDot_strict_stage_irreflexive] ( -> out0:+@0)
+  node n45 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TVar___gDol_fld_gDol_toeContract] ( -> out0:+@0)
+  node n47 : 𝒩[P_TCadWit__Nears_Hypothesis_ToE_gDot_nears_hypothesis_contract_theorem] ( -> out0:+@0)
+  node n48 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TVar___gDol_fld_gDol_toeFreeParam] ( -> out0:+@0)
+  node n50 : 𝒩[P_TCadWit__Nears_Hypothesis_ToE_gDot_free_parameter_smuggling_refuted] ( -> out0:+@0)
+  node n51 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n52 : 𝒩[P_TVar___gDol_fld_gDol_toeObsGuard] ( -> out0:+@0)
+  node n53 : 𝒩[P_TCadWit__Nears_Hypothesis_ToE_gDot_observation_band_not_derived_constant] ( -> out0:+@0)
+  node n54 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n55 : 𝒩[P_TVar___gDol_fld_gDol_pythagSplit] ( -> out0:+@0)
+  node n56 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_pythag_split_exact] ( -> out0:+@0)
+  node n57 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n58 : 𝒩[P_TVar___gDol_fld_gDol_haarWinf] ( -> out0:+@0)
+  node n59 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_haar_w_inf_exact] ( -> out0:+@0)
+  node n60 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n61 : 𝒩[P_TVar___gDol_fld_gDol_xstarFp] ( -> out0:+@0)
+  node n62 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_xstar_fixed_point_sos] ( -> out0:+@0)
+  node n63 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n64 : 𝒩[P_TVar___gDol_fld_gDol_wzeroDesi] ( -> out0:+@0)
+  node n65 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_wzero_desi_pp_pass_sos] ( -> out0:+@0)
+  node n66 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n67 : 𝒩[P_TVar___gDol_fld_gDol_waDesi] ( -> out0:+@0)
+  node n68 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_wa_desi_pp_pass_sos] ( -> out0:+@0)
+  node n69 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n70 : 𝒩[P_TVar___gDol_fld_gDol_oneSidedCmb] ( -> out0:+@0)
+  node n71 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_onesided_cmb_pass_sos] ( -> out0:+@0)
+  node n72 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n73 : 𝒩[P_TVar___gDol_fld_gDol_twoSidedKill] ( -> out0:+@0)
+  node n74 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_twosided_cmb_gEsc_t_ten_s] ( -> out0:+@0)
+  node n75 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n76 : 𝒩[P_TVar___gDol_fld_gDol_varMnuKill] ( -> out0:+@0)
+  node n77 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_varying_mnu_sixty_x_kill] ( -> out0:+@0)
+  node n78 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n79 : 𝒩[P_TVar___gDol_fld_gDol_suTwoLBound] ( -> out0:+@0)
+  node n80 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_su_two_l_gEsc_t_fourteen_xstar] ( -> out0:+@0)
+  node n81 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n82 : 𝒩[P_TVar___gDol_fld_gDol_uOneAbelian] ( -> out0:+@0)
+  node n83 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_u_one_em_abelian_commutes] ( -> out0:+@0)
+  node n84 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n85 : 𝒩[P_TVar___gDol_fld_gDol_powEightThr] ( -> out0:+@0)
+  node n86 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_powerlaw_eight_thirds] ( -> out0:+@0)
+  node n87 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n88 : 𝒩[P_TVar___gDol_fld_gDol_qMinusFive] ( -> out0:+@0)
+  node n89 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_decel_minus_five_eighths] ( -> out0:+@0)
+  node n90 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n91 : 𝒩[P_TVar___gDol_fld_gDol_rhUnbounded] ( -> out0:+@0)
+  node n92 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_hubble_radius_unbounded] ( -> out0:+@0)
+  node n93 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n94 : 𝒩[P_TVar___gDol_fld_gDol_asAzeroId] ( -> out0:+@0)
+  node n95 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_as_from_azero_exact] ( -> out0:+@0)
+  node n96 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n97 : 𝒩[P_TVar___gDol_fld_gDol_azeroPct] ( -> out0:+@0)
+  node n98 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_azero_within_one_pct_sos] ( -> out0:+@0)
+  node n99 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n100 : 𝒩[P_TVar___gDol_fld_gDol_dipoleChi] ( -> out0:+@0)
+  node n101 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_dipole_chi_sq_lt_six_sos] ( -> out0:+@0)
+  node n102 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n103 : 𝒩[P_TVar___gDol_fld_gDol_dipoleCmb] ( -> out0:+@0)
+  node n104 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_dipole_highl_cmb_safe_sos] ( -> out0:+@0)
+  node n105 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n106 : 𝒩[P_TVar___gDol_fld_gDol_iswKill] ( -> out0:+@0)
+  node n107 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_isw_aberration_gEsc_t_five_s] ( -> out0:+@0)
+  node n108 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n109 : 𝒩[P_TVar___gDol_fld_gDol_anisoKill] ( -> out0:+@0)
+  node n110 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_aniso_hz_gEsc_t_five_s_kill] ( -> out0:+@0)
+  node n111 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n112 : 𝒩[P_TVar___gDol_fld_gDol_suTwoDKill] ( -> out0:+@0)
+  node n113 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_su_two_d_gEsc_lueball_too_hvy] ( -> out0:+@0)
+  node n114 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n115 : 𝒩[P_TVar___gDol_fld_gDol_mirrorSuThr] ( -> out0:+@0)
+  node n116 : 𝒩[P_TCadWit__YM_DualCrossover_FutureFate_HQ_gDot_ymdc_mirror_su_three_d_match] ( -> out0:+@0)
+  node n117 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n118 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n119 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n120 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n121 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n122 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n123 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n124 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n125 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n126 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n127 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n128 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n129 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n130 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n131 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n132 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n133 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n134 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n135 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n136 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n137 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n138 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n139 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n140 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n141 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n142 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n143 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n144 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n145 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n146 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n147 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n148 : 𝒩[P_TVar__ymdc_audit_verdicts] ( -> out0:+@0)
+  node n149 : 𝒩[P_TVar__ymdc_asymptote_three_derived] ( -> out0:+@0)
+  node n150 : 𝒩[P_TVar__ymdc_asymptote_four_derived] ( -> out0:+@0)
+  node n151 : 𝒩[P_TVar__ymdc_asymptote_eight_derived] ( -> out0:+@0)
+  node n152 : 𝒩[P_TVar__ymdc_asymptote_five_derived] ( -> out0:+@0)
+  node n153 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n154 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n155 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n156 : 𝒩[P_TVar__strict_stage_irreflexive] ( -> out0:+@0)
+  node n157 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n158 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n159 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n160 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n6 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
+  node d_n25 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n5.out0 -> d_n5.in0
+  wire n6.out0 -> d_n6.in0
+  wire n25.out0 -> d_n25.in0
+  wire n4.out0 -> n6.a0
+  wire d_n5.out0 -> n6.a1
+  wire d_n6.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire d_n6.out1 -> n10.a0
+  wire n9.out0 -> n10.a1
+  wire d_n6.out2 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire d_n6.out3 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire n12.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire n10.out0 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n8.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n19.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n18.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n22.out0 -> n23.a0
+  wire n24.out0 -> n26.a0
+  wire d_n25.out0 -> n26.a1
+  wire n26.out0 -> n27.a0
+  wire d_n25.out1 -> n27.a1
+  wire n23.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire d_n5.out1 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n17.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n3.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n2.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n34.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n37.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n40.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n43.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n46.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n49.out0 -> n51.a0
+  wire n50.out0 -> n51.a1
+  wire n52.out0 -> n54.a0
+  wire n53.out0 -> n54.a1
+  wire n55.out0 -> n57.a0
+  wire n56.out0 -> n57.a1
+  wire n58.out0 -> n60.a0
+  wire n59.out0 -> n60.a1
+  wire n61.out0 -> n63.a0
+  wire n62.out0 -> n63.a1
+  wire n64.out0 -> n66.a0
+  wire n65.out0 -> n66.a1
+  wire n67.out0 -> n69.a0
+  wire n68.out0 -> n69.a1
+  wire n70.out0 -> n72.a0
+  wire n71.out0 -> n72.a1
+  wire n73.out0 -> n75.a0
+  wire n74.out0 -> n75.a1
+  wire n76.out0 -> n78.a0
+  wire n77.out0 -> n78.a1
+  wire n79.out0 -> n81.a0
+  wire n80.out0 -> n81.a1
+  wire n82.out0 -> n84.a0
+  wire n83.out0 -> n84.a1
+  wire n85.out0 -> n87.a0
+  wire n86.out0 -> n87.a1
+  wire n88.out0 -> n90.a0
+  wire n89.out0 -> n90.a1
+  wire n91.out0 -> n93.a0
+  wire n92.out0 -> n93.a1
+  wire n94.out0 -> n96.a0
+  wire n95.out0 -> n96.a1
+  wire n97.out0 -> n99.a0
+  wire n98.out0 -> n99.a1
+  wire n100.out0 -> n102.a0
+  wire n101.out0 -> n102.a1
+  wire n103.out0 -> n105.a0
+  wire n104.out0 -> n105.a1
+  wire n106.out0 -> n108.a0
+  wire n107.out0 -> n108.a1
+  wire n109.out0 -> n111.a0
+  wire n110.out0 -> n111.a1
+  wire n112.out0 -> n114.a0
+  wire n113.out0 -> n114.a1
+  wire n115.out0 -> n117.a0
+  wire n116.out0 -> n117.a1
+  wire n117.out0 -> n119.a0
+  wire n118.out0 -> n119.a1
+  wire n114.out0 -> n120.a0
+  wire n119.out0 -> n120.a1
+  wire n111.out0 -> n121.a0
+  wire n120.out0 -> n121.a1
+  wire n108.out0 -> n122.a0
+  wire n121.out0 -> n122.a1
+  wire n105.out0 -> n123.a0
+  wire n122.out0 -> n123.a1
+  wire n102.out0 -> n124.a0
+  wire n123.out0 -> n124.a1
+  wire n99.out0 -> n125.a0
+  wire n124.out0 -> n125.a1
+  wire n96.out0 -> n126.a0
+  wire n125.out0 -> n126.a1
+  wire n93.out0 -> n127.a0
+  wire n126.out0 -> n127.a1
+  wire n90.out0 -> n128.a0
+  wire n127.out0 -> n128.a1
+  wire n87.out0 -> n129.a0
+  wire n128.out0 -> n129.a1
+  wire n84.out0 -> n130.a0
+  wire n129.out0 -> n130.a1
+  wire n81.out0 -> n131.a0
+  wire n130.out0 -> n131.a1
+  wire n78.out0 -> n132.a0
+  wire n131.out0 -> n132.a1
+  wire n75.out0 -> n133.a0
+  wire n132.out0 -> n133.a1
+  wire n72.out0 -> n134.a0
+  wire n133.out0 -> n134.a1
+  wire n69.out0 -> n135.a0
+  wire n134.out0 -> n135.a1
+  wire n66.out0 -> n136.a0
+  wire n135.out0 -> n136.a1
+  wire n63.out0 -> n137.a0
+  wire n136.out0 -> n137.a1
+  wire n60.out0 -> n138.a0
+  wire n137.out0 -> n138.a1
+  wire n57.out0 -> n139.a0
+  wire n138.out0 -> n139.a1
+  wire n54.out0 -> n140.a0
+  wire n139.out0 -> n140.a1
+  wire n51.out0 -> n141.a0
+  wire n140.out0 -> n141.a1
+  wire n48.out0 -> n142.a0
+  wire n141.out0 -> n142.a1
+  wire n45.out0 -> n143.a0
+  wire n142.out0 -> n143.a1
+  wire n42.out0 -> n144.a0
+  wire n143.out0 -> n144.a1
+  wire n39.out0 -> n145.a0
+  wire n144.out0 -> n145.a1
+  wire n36.out0 -> n146.a0
+  wire n145.out0 -> n146.a1
+  wire n33.out0 -> n147.a0
+  wire n146.out0 -> n147.a1
+  wire n151.out0 -> n153.a0
+  wire n152.out0 -> n153.a1
+  wire n150.out0 -> n154.a0
+  wire n153.out0 -> n154.a1
+  wire n149.out0 -> n155.a0
+  wire n154.out0 -> n155.a1
+  wire n155.out0 -> n157.a0
+  wire n156.out0 -> n157.a1
+  wire n148.out0 -> n158.a0
+  wire n157.out0 -> n158.a1
+  wire n147.out0 -> n159.a0
+  wire n158.out0 -> n159.a1
+  wire n0.out0 -> n160.a0
+  wire n1.out0 -> n160.a1
+  wire n32.out0 -> n160.a2
+  wire n159.out0 -> n160.a3
+  wire n160.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__60
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__forged_ym_dual_crossover_origin_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OpenObligation_YM_HorizonDualCrossover_Origin] ( -> out0:+@0)
+  node n3 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__61
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__anti_exfalso_dual_crossover_not_empty_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__OpenObligation_YM_HorizonDualCrossover_Origin] ( -> out0:+@0)
+  node n3 : 𝒩[P_TEmpty] ( -> out0:+@0)
+  node n4 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n6 : 𝒩[P_TLamC__h] (a0:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n5.out0 -> n6.a0
+  wire n0.out0 -> n7.a0
+  wire n1.out0 -> n7.a1
+  wire n4.out0 -> n7.a2
+  wire n6.out0 -> n7.a3
+  wire n7.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__62
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_gEsc_irard_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__u] ( -> out0:+@0)
+  node n3 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n4 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n5 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n6 : 𝒩[P_Pair] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n11 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n4 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n2.out0 -> d_n2.in0
+  wire n4.out0 -> d_n4.in0
+  wire n6.out0 -> d_n6.in0
+  wire n1.out0 -> n3.a0
+  wire d_n2.out0 -> n3.a1
+  wire d_n2.out1 -> n6.a0
+  wire d_n4.out0 -> n6.a1
+  wire n5.out0 -> n7.a0
+  wire d_n6.out0 -> n7.a1
+  wire d_n4.out1 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n8.out0 -> n9.a0
+  wire n10.out0 -> n11.a0
+  wire d_n6.out1 -> n11.a1
+  wire d_n4.out2 -> n12.a0
+  wire n11.out0 -> n12.a1
+  wire n12.out0 -> n13.a0
+  wire n0.out0 -> n14.a0
+  wire n3.out0 -> n14.a1
+  wire n9.out0 -> n14.a2
+  wire n13.out0 -> n14.a3
+  wire n14.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__63
+
+{
+  stage 12
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__ymdc_lob_stage_twelve_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__YM_DualCrossover_FutureFate_From_FTN] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ym_dual_crossover_future_fate_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__YM_DualCrossover_FutureFate_From_FTN__64

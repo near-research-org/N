@@ -73,6 +73,38 @@
 #          ubiquitous `1/2` weight / self-dual reflection axis (`p = 1/2`,
 #          `Re(q^2) = 0`) and `Re(...)` structure connect structurally to the
 #          `Re(s) = 1/2` critical line of the Riemann Hypothesis.
+#     4. Dual `S^3 = SU(2)` Crossover in Big Bang History & Future Fate Note
+#        (Pedro, verified benchmark & open working hypothesis — formalized in
+#        `world_model/lib/ym_dual_crossover_and_future_fate.n`):
+#        - Exact `S^3 = SU(2)` Schwinger-Dyson crossover `<Re(u^2)>_x = 1 -
+#          (6/x) I_2(x)/I_1(x)` crosses `0` (`p = 1/2, G = 2/3`) at `x* = 3.906187`
+#          TWICE in cosmic history:
+#            (a) Microscopic QCD confinement (`t ~ 10^-5 s`, `mu(x*) ~ 893 MeV`),
+#                creating the proton mass gap `m_p = 938 MeV` (protons stable
+#                perturbatively under Block 1 Left-Right; `SU(2)_L` Higgs-frozen
+#                at `x_2 = 56.5 > 14*x*` and `U(1)_EM` IR-free, DISPROVING any
+#                future SM gauge confinement or new SM particle mass gap).
+#            (b) Macroscopic cosmic horizon crossover at `z_eq = 0.295` (`t ~ 10.3
+#                Gyr`) under `x(z) = x* * Omega_m(z) / Omega_DE(z)`.
+#        - Splitting the proved Pythagoras identity `<Re(u^2)>^2 + (1 - <Re(u^2)>^2) = 1`
+#          across `x(z)` gives TWO sharp, falsifiable predictions:
+#            (i) Minimax defect `<Re(u^2)>^2` on the IR side (`x <= x*`, `z <= 0.295`,
+#                0.01% CMB acoustic shift) predicts DESI DR2 with ZERO free parameters:
+#                `w_0 = -0.890` (`-0.95s` vs Pantheon+) and `w_a = -0.560` (`+0.27s`),
+#                and locks onto exact Haar asymptote `w_inf = -3/4` in the far future
+#                (`a(t) ~ t^(8/3)`, `q_inf = -5/8 < 0`, `H(t) = 8/(3t) -> 0` —
+#                Hubble radius grows forever with NO permanent de Sitter horizon!).
+#           (ii) Complementary crossover variance `1 - <Re(u^2)>^2` with zero-parameter
+#                amplitude `A_0 = (3/4)*alpha(0) = 0.005473` (within 0.67% of best fit
+#                `0.005510`, sharing `3/4 = dim(Im(HQ))/dim(HQ)` with `A_s = (3/4)*alpha^4`)
+#                fits RACS (`+0.44s`), NVSS (`+0.61s`), Quaia (`+1.14s`), and CatWISE
+#                (`-1.98s` at `b=2.4`, `-0.90s` at `b=2.8`) at total `chi^2 = 5.76`
+#                (4 dof, `p = 0.22`), with `2.73e-11` on high-`l` CMB, zero kSZ bulk
+#                flow, and a falsifiable `0.97%` `S_8` hemisphere tilt for Euclid/Rubin.
+#        - Strict honesty: the dynamical origin of `x(z) = x* * Omega_m / Omega_DE`
+#          and `A_0 = (3/4)*alpha(0)` remains an explicitly UNPROVED working hypothesis
+#          (guarded inside `OpenObligation_YM_HorizonDualCrossover_Origin`).
+
 
 use "world_model/ToE.n"
 
