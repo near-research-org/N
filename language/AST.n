@@ -1,3 +1,38 @@
+# Generalized Shannon Source Coding Theorem
+#
+# Formal languages and syntax have historically been treated as ad-hoc grammar
+# engineering, split across ambiguous 1D text parsers on one side and unreadable
+# machine graph representations on the other. This split reflects a dimensional
+# mismatch: computation in the unique zero-axiom universe of Modified Hilbert's
+# Second Problem is a 3D+time shared DAG over the six primitives
+# (⊤_0, ⊥, ⊗, ∘, ↑, ▸), yet both humans and sequential learning systems read and
+# write through a 1D bounded-memory stream, where even a maximally compressed
+# 3D+time proof can be ruined by a bad projection. Resolving the Generalized
+# Shannon Source Coding Theorem extends lossless source coding from flat strings
+# to 3D+time graphs, characterizing a readable language as a lossless,
+# minimum-overhead Chu isomorphism between 1D streams and canonical 3D+time
+# intermediate representations built directly from the six primitive generators.
+#
+# Five proved laws govern this projection. First, parse and print form a lossless
+# polarized Chu isomorphism (parse(print(g)) = inl(g)): every valid 1D term
+# denotes a unique canonical 3D+time graph with zero lost polarity (+ / -), stage
+# (▸), or universe (↑) structure, while malformed input pulls back directly into a
+# typed - refutation. Second, ↑-lifted symbol minting provides both linear size
+# and open vocabulary: projecting a depth-d shared DAG without ↑ suffers
+# exponential 2^d blowup, whereas binding shared or derived motifs to prefix-free
+# symbols keeps the 1D projection strictly linear O(|G|) while keeping the six
+# primitive generators directly visible. Third, inlining single-use trees
+# (fan_out == 1) strictly reduces live wire cutwidth over flat node-wire lists
+# without changing graph semantics. Fourth, contiguous depth-first ordering
+# eliminates information shuffling: interleaving two independent blocks of sizes m
+# and n adds an exact wire-span penalty m * n > 0, proving contiguous local
+# projection minimizes working-memory bandwidth and yields single-pass O(|text|)
+# parsing. Fifth, alphabet minimality restricts the concrete operator alphabet
+# strictly to the six irreducible FTN primitives (⊤_0, ⊥, ⊗, ∘, ↑, ▸), forbidding
+# redundant operator or binder tokens (such as ->, :=, fn, let, ;): any k >= 1
+# extra operator symbols strictly inflate both the code space ((6 + k)^n > 6^n)
+# and emitted token count (L + k > L) with zero expressive gain.
+
 use "verified_model/FTN.n"
 
 space Shannon_Projection_HQ(stage 9) {

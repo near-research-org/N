@@ -1,3 +1,77 @@
+# Near's Hypothesis: A Proposal for Hilbert's Sixth Problem
+#
+# Hilbert's Sixth Problem asked for a rigorous mathematical foundation for
+# physics, connecting microscopic laws to macroscopic continuum theories such as
+# thermodynamics, chemistry, and fluid dynamics. Modern physics remains split
+# across effective theories carrying dozens of un-derived free parameters on one
+# side, and uncertified numerical simulators with unknown sim-to-real drift on
+# the other. Near's Hypothesis proposes resolving Hilbert's Sixth Problem inside
+# the zero-axiom universe of Modified Hilbert's Second Problem: physical dynamics
+# and dimensionless observables across scales are derived with zero physical
+# axioms and zero fitted constants from one shared causal evolution over the six
+# primitives (⊤_0, ⊥, ⊗, ∘, ↑, ▸) and four-dimensional Hamilton quaternions (HQ),
+# turning the world model into a formally certified simulator for physical
+# reality.
+#
+# Five laws govern this proposal and block reward hacking. First, single-source
+# emergence: every sector (particles and gauge fields, quantum chemistry and
+# molecular structure, continuum mechanics and aerodynamics, general relativity
+# and cosmology) must arise from one shared FTN dynamics and ▸-staged
+# coarse-graining, forbidding per-sector helper formulas and smuggled constants.
+# Second, certified error bounds and Chu - falsification: every physical claim
+# pairs a derived dimensionless invariant with a proved error envelope, so lab
+# measurements inside the band certify digital-to-physical transfer while
+# measurements outside pull back as a typed Chu - refutation pinpointing missing
+# dynamics. Third, mandatory falsification guards: every derived physical
+# property must carry a negative probe proving it breaks when the required FTN
+# structure is removed, ruling out vacuous identities and curve fits. Fourth,
+# ▸-staged sealing with explicit open frontiers: verified regimes seal immutably
+# across forward stages with explicit domains of validity for continual learners
+# and agents to simulate against, while unresolved frontiers (continuum
+# Yang-Mills mass gap, dimensionless couplings, fermion mass ratios, gravity,
+# and multiscale continuum bridges) remain explicitly open obligations until
+# derived or refuted by experiment. Fifth, zero-free-parameter constant
+# rigidity: a physical constant is derived only when it is a closed
+# zero-argument invariant pinned uniquely by its specification
+# (forall x, Spec(x) -> x = c) with a falsified counter-value
+# (exists x_bad, not Spec(x_bad)), mathematically refuting free-symbol
+# tautologies (v, lambda_H, pi_s, M_R, alpha^-1, S_max) and unproved
+# where-clause placeholders as typed Chu - contradictions.
+#
+# Three strictly separated kinds of pure-.n modules enforce this architecture:
+#   - Kind 1 (Unconditional Zero-Parameter Theory, world_model/lib/*.n):
+#     parameter-free structural derivations anchored strictly to FTN & ToE.
+#   - Kind 2 (External Observational Target Envelopes, world_model/lib/obs_*.n):
+#     read-only replicated lab/sky [lo, hi] bands grading predictions honestly
+#     into `CertifiedPass` vs Chu `-` `ChuFalsified`, and kernel-refuted from
+#     ever substituting for a Law-5 `DerivedConstant`.
+#   - Kind 3 (Neon-Marked Conditional Compressions,
+#     world_model/lib/nears_hypothesis_conditional.n): unproved dynamical
+#     compressions isolated inside uninhabited `Nears_Hypothesis_Conditional`.
+#
+# Roadmap Note ("Last Dance" — Open Continuum 4D Yang-Mills Mass Gap Frontier):
+#   - Every observable sector outside the continuum 4D Yang-Mills mass gap ratio
+#     (`m_p / Lambda_QCD`, `m_0++ / Lambda_QCD`) now makes a concrete falsifiable
+#     prediction; we are intentionally leaving the continuum 4D Yang-Mills mass
+#     gap proof for the "last dance" of Near's Hypothesis while first tightening
+#     perturbative precision misses (starting with 2-loop / 3-loop QED dressings
+#     of `m_p / m_e = 6*pi^5`).
+#   - Pedro's Working Hypothesis (unproved conjecture, recorded as a research
+#     pointer — NOT a claimed theorem): proving the 4D Yang-Mills mass gap from
+#     first principles inside Near's Hypothesis may turn out to be equivalent to
+#     (or tightly linked with) one of the stronger variants of the Riemann
+#     Hypothesis, such as the Grand Riemann Hypothesis (GRH) / the broader
+#     family of Riemann zeta and L-function hypotheses.
+#   - Spectral / Chromodynamics Research Hints to Push Through at the End:
+#     1. Montgomery-Dyson / Random Matrix Theory (GUE): spacing statistics of
+#        Riemann zeta zeros match quantum chaotic / heavy-nucleus spectra.
+#     2. Chiral Random Matrix Theory (chRMT) in QCD (even closer bridge inside
+#        chromodynamics): the smallest eigenvalues of the QCD Dirac operator
+#        (governing chiral symmetry breaking and the quark condensate via the
+#        Banks-Casher relation) obey chiral RMT statistics, while 2-loop and
+#        3-loop QCD/QED Feynman integrals naturally generate odd zeta values
+#        (`zeta(3)`, `zeta(5)`).
+
 use "verified_model/FTN.n"
 
 space ToE_ErrorEnvelope_HQ(stage 9) {

@@ -1,3 +1,51 @@
+# Discrete Quantum-Number Block: Algebraic Verification & Commutation Stress-Test
+#
+# Anchored strictly to verified_model/FTN.n (zero axioms, zero hardcoded SI
+# numbers), this module formally verifies and stress-tests the discrete
+# quantum-number structures arising from 4D Hamilton quaternions (HQ),
+# the 24-cell binary tetrahedral group (2T), polarized Chu duality (⊥),
+# and tensor separation (⊗).
+#
+# Stage 9 (DiscreteQuantumNumbers_HQ) proves and tests five blocks over strictly 4D HQ:
+#   Part A (24 Hurwitz Units 2T & 12 + 12 = 24 Split):
+#     For om = (-1 + i + j + k)/2, proves norm_sq(om) = 1, om^3 = 1, exact
+#     3-cycles om*(i,k,j)*conj(om) = (k,j,i) and conj(om)*(i,j,k)*om = (j,k,i),
+#     and the Burnside sum-of-squares split 1^2 + 1^2 + 1^2 + 3^2 = 12 (A_4
+#     bosonic) + 2^2 + 2^2 + 2^2 = 12 (three 2D fermionic spinor doublets) = 24.
+#   Part B (O(6) cap Sp(6, R) = U(3) = (U(1) x SU(3)) / Z_3 on Im(HQ) + Im(HQ)):
+#     On a pure-imaginary Chu pair (q^+, q^-), defines J(qp, qm) = (qm, -qp),
+#     proves J^2 = -I and preservation of both norm and symplectic 2-form;
+#     proves rational U(1) phase rotations, real SO(2) subset SU(3) rotations,
+#     and complex off-diagonal SU(3) \ SO(3) (lambda_1) rotations all commute
+#     with J and preserve both norm and symplectic 2-form; proves dim O(6) = 15
+#     and dim U(3) = 9 = 1 + 8.
+#   Part C (CRITICAL COMMUTATION TEST — Single Copy vs. Tensor Separation):
+#     Explicitly proves that on ONE un-tensored copy of Im(HQ), the 3-cycle
+#     omega and diagonal SU(3) generator T_3 = diag(1, -1, 0) DO NOT COMMUTE:
+#     ||[omega, T_3](x, y, z)||^2 = 4*x^2 + y^2 + z^2 (>= 4 on nonzero states),
+#     confirmed by negative CAD saddle probe single_copy_omega_t3_cannot_commute.
+#     Conversely, on a ⊗-separated 3x3 tensor product (T_3 x I vs I x omega),
+#     every entry commutes identically. Color (3) and generations (3) CANNOT
+#     inhabit the same un-tensored copy of Im(HQ); they require separate ⊗ factors.
+#   Part D (Chiral SU(2)_L, SU(2)_R Decoupling, P/C Violation & Tree CP):
+#     Left u_L transforms om -> u_L * om * conj(u_L) non-trivially (CAD SADDLE
+#     FOUND); right u_R decouples identically (om*q)*u_R = om*(q*u_R); antiparticle
+#     conjugation (⊥ / conj) flips left to right conj(om*q) = -(conj(q)*om) while
+#     combined CP restores the left-acting evolution.
+#   Part E (Q = n/3 Charge Quantization, Neutrality & 3 x 16 = 48 Weyl States):
+#     Proves proton-electron neutrality (2/3 + 2/3 - 1/3 - 1 = 0), neutron
+#     neutrality (2/3 - 1/3 - 1/3 = 0), 1 + 3 + 3 + 1 = 8, 8 + 8 = 16,
+#     3 * 16 = 48 chiral Weyl fermions, and 8 + 3 + 1 = 12 gauge bosons.
+#
+# Stage 11 (DiscreteQuantumNumbers_From_FTN) lifts all FTN & Stage-9 certificates
+# into zero-axiom constructive MLTT, proves tensor_factor_commutation_required
+# (on both product carriers and FTN polarized Chu NTensor.
+#
+# Bound to world_model/ToE.n (Stage 11 -> Stage 12): reflects
+# `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
+# `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
+# under Law 5 zero-free-parameter rigidity.
+
 use "world_model/ToE.n"
 
 space DiscreteQuantumNumbers_HQ(stage 9) {

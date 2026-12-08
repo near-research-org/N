@@ -1,3 +1,61 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] CMB, BBN & Big Bang Audits
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL SKY AUDIT BANDS)
+# ============================================================================
+# This module contains ONLY external replicated sky/cosmological `[lo, hi]`
+# target bands (COBE/FIRAS, Planck 2018, BICEP/Keck, BBN, DESI) used under
+# Law 2 of `world_model/ToE.n` to grade predictions honestly into:
+#   - `CertifiedPass` (exact cleared rational verification inside `[lo, hi]`)
+#   - Chu `-` `ChuFalsified` (`CAD SADDLE FOUND` proving outside `[lo, hi]`)
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsCmbBigBang_HQ) audits seven replicated cosmological datasets using
+# exact cleared integer/rational arithmetic (zero floating-point approximations):
+#   1. Planck 2018 spectral tilt n_s in [9607/10000, 9691/10000] (0.9649+-0.0042):
+#      - PASS: Higgs Inflation N = 57 (55/57) inside 1-sigma band.
+#      - FALSIFIED (CAD SADDLE): N = 10 (4/5) outside band.
+#   2. BICEP/Keck tensor-to-scalar ratio r < 36/1000:
+#      - PASS: Higgs Inflation N = 57 (12/3249) well below 0.036.
+#      - FALSIFIED (CAD SADDLE): quadratic chaotic inflation r = 8/57 > 0.036.
+#   3. Planck 2018 effective neutrino species N_eff in [282/100, 316/100]:
+#      - PASS: 2T 3-generation SM value 3044/1000 inside 1-sigma band.
+#      - FALSIFIED (CAD SADDLE): 4th active generation 4044/1000 outside band.
+#   4. Planck + BAO spatial flatness |Omega_k| < 4/1000:
+#      - FALSIFIED (CAD SADDLE): unstretched Planck S^3 (|Omega_k| = 1) fails
+#        flatness by 996/1000, proving S^3 curvature stretching is mandatory.
+#   5. DESI neutrino mass sum Sigma m_nu < 70 meV (700/10 meV):
+#      - PASS: rank-2 nuMSM m_nu1 = 0 normal-ordering sum 587/10 meV < 70 meV.
+#      - FALSIFIED (CAD SADDLE): degenerate 100 meV floor > 70 meV.
+#   6. BBN primordial Helium-4 Y_p (n/p = 1/7 => Y_p = 2/8 = 250/1000):
+#      - PASS (2-sigma): 250/1000 inside [239/1000, 251/1000].
+#      - FALSIFIED (1-sigma CAD SADDLE): 250/1000 sits +2/1000 above [242/1000,
+#        248/1000], honestly flagging the leading-order 1-sigma offset.
+#   7. Hubble Tension (r_s * H_0 = const) & Jensen Recombination Clumping:
+#      - DISJOINTNESS / CHU `-` CLASH: Planck 2018 H_0 in [669/10, 679/10] vs
+#        SH0ES + JWST H_0 in [720/10, 740/10] have exact gap 41/10 > 0 (CertSOS
+#        + CAD saddle + MLTT `hubble_tension_chu_disjoint` proving NO single H_0
+#        can satisfy both bands!).
+#      - SOUND-HORIZON SHRINKAGE LOCK: r_s = 1471/10 Mpc, H_0_P = 674/10 =>
+#        r_s_needed = 1471*674/7300 < 136 Mpc (~7.7% shrinkage forced), plus
+#        CAD saddle proving fixed r_s = 147.1 Mpc cannot reach H_0 >= 72.0!
+#      - JENSEN RECOMBINATION CLUMPING SPEEDUP: <n^2> - <n>^2 == (n1 - n2)^2/4
+#        >= 0 (strictly >= 1/4 for inhomogeneous patches + CAD saddle proving
+#        clumping cannot slow recombination).
+#
+# Stage 12 (ObsCmbBigBang_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`), packages exact `ObservationBand`
+# audit verdicts (`CertifiedPass` vs `ChuFalsified`), declares the 4 open
+# cosmological observation targets (`OpenObs_CMBAmplitude_As`,
+# `OpenObs_BaryonAsymmetry_EtaB`, `OpenObs_DarkBaryonRatio_536`,
+# `OpenObs_HubbleAndDESI`) as uninhabited obligations waiting for derivation,
+# and enforces paradox and Stage 12 Lob kernel guards.
+
 use "world_model/ToE.n"
 
 space ObsCmbBigBang_HQ(stage 10) {

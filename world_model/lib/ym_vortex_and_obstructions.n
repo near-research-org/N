@@ -1,3 +1,57 @@
+# 4D Yang-Mills Vortex Geometry & Honest Obstruction Atlas (18ac–18ak)
+#
+# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
+# continuous coordinates.
+#
+# Consolidates the verified vortex geometry and honest obstruction proofs from
+# archived rungs 18ac, 18ad, 18ae, 18af, 18ag, 18ah, 18aj, and 18ak:
+#
+# Positive Vortex, Voronoi & Compass Geometry (Stage 10):
+#   1. `YM_Vortex_Z2_Hurwitz_HQ` & `YM_Vortex_Hessian_Det_HQ` (18p, 18ae):
+#      - Z_2 center-vortex `2T / Z_2 = A_4` split, Hurwitz `omega^3 == -1`,
+#        global action floor `2*S_3 - 3 == ||P1 + conj(P2) - 1||^2 >= 0`,
+#        exact `S^2` Goldstone zero-mode valley (`probe_tear` nontrivial vs 0
+#        modes in `U(1)`), and `9/4` fluctuation determinant advantage over `U(1)`.
+#   2. `YM_Vortex_N4_Floor_HQ` & `YM_Vortex_N4_Hessian_Saturation_HQ` (18af):
+#      - `N = 4` two-square global floor, rational 4-square Cholesky Hessian,
+#        determinant drop `3/4 -> 2/3`, and general-`N` 2D Goldstone saturation
+#        `beta * G_N <= 4 * (beta * S_N)` (`probe_saddle` no unbounded runaway).
+#   3. `YM_Vortex_4D_Crossing_HQ` (18ah):
+#      - Orthogonal 4D vortex intersection Bianchi crossing commutator discount
+#        (`75%` at `N = 3`, `50%` at `N = 4`, zero equatorial crossing, and
+#        `probe_saddle` discount dropping below half for thicker `N >= 5`).
+#   4. `YM_Voronoi_24Cell_600Cell_HQ` (18aj):
+#      - 24-cell Voronoi core `re(d) >= 1/sqrt(2) > 2/3`, `2T` conjugation
+#        invariance, Zassenhaus `1/4` poke-out (`probe_saddle`), and 600-cell
+#        `2I` antipode avoidance (`re(q5^4) == -re(q5)`).
+#   5. `YM_Compass_Toron_Ramanujan_HQ` (18ak):
+#      - Exact `Z_2` center invariance of `compass`, destruction of the
+#        classical Abelian Toron flat valley, Hurwitz-prime `P3, P5, P7`
+#        Ramanujan-Petersson Hecke gaps, and honest large-`beta` Gibbs
+#        suppression (`probe_saddle` + Wilson action floors for `P3, P5`).
+#
+# Honest Certified Obstruction Atlas (Stage 10):
+#   6. `YM_Obstruction_Polchinski_HQ` (18ac):
+#      - 3x stronger `SU(2)` antipode initial healing vs `U(1)` PLUS cut-locus
+#        caustic `probe_saddle` obstructions past `beta > 1/2` (`U(1)`),
+#        `beta > 3/2` (`SU(2)` 1-plaq), `beta > 1/4` (4D star), `gamma > 1`.
+#   7. `YM_Obstruction_2Cube_Tear_HQ` (18ad):
+#      - Coupled 6-link staple identity, overlapping-stack polar alignment
+#        `probe_tear`, antipode seam dropping interior `m`, and exterior
+#        curvature wall `probe_tear`.
+#   8. `YM_Obstruction_O3_Worldsheet_HQ` (18ag):
+#      - Exact thick-vortex worldsheet reduction to the 2D `O(3)` nonlinear
+#        sigma model (continuous spin waves `probe_tear` vs discrete `U(1)`
+#        2D Ising), 2D `R x R` core action decay `beta/R^2` with `R`-invariant
+#        stiffness `J_ws == beta`, and single-site BE failure (`probe_saddle`).
+#
+# Stage 12 Synthesis (`YM_Vortex_And_Obstructions_From_FTN`):
+#   - Zero-axiom MLTT bundle anchored to `FTN.n` & `world_model/ToE.n` Law 5,
+#     explicitly uninhabited open obstruction frontier record, and negative
+#     paradox / Girard / Stage 12 Lob guards.
+
 use "world_model/ToE.n"
 
 space YM_Vortex_Z2_Hurwitz_HQ(stage 10) {

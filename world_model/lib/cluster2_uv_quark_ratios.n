@@ -1,3 +1,60 @@
+# [BUCKET C — CLUSTER 2] UV 2.55e17 GeV Equipartition & All 6 Quark Mass Ratios
+# (`Cluster2_UV_QuarkRatios_Proofs`) — 4-Loop QCD + 2-Loop SM RGE Audit & 4D HQ Algebra
+#
+# ============================================================================
+# SCIENTIFIC HONESTY NOTICE: EXACT PROOFS VS >5-SIGMA FALSIFICATIONS VS OPEN
+# ============================================================================
+# This module audits Bucket C Cluster 2 — UV 2.55e17 GeV equipartition and all
+# 6 quark mass relations (m_t, m_b, m_c, m_s, m_d at mu_UV = 2.55e17 GeV, plus
+# y_u = y_e at M_U = 2.04e16 GeV and mu_UV = 2.55e17 GeV) — using exact 4-loop
+# QCD + QED low-energy running (PDG 2024 / FLAG 2024 inputs, cross-checked to
+# 0.1%-0.5% against Huang & Zhou 2021 PRD 103 016010 `SMDR` Tables 2-6) coupled
+# to full 2-loop Standard Model RGEs (Buttazzo et al. 2013 Appendix A).
+#
+# Exact 2-loop SM RGE audit separates the 6 relations sharply into:
+#   (A) FOUR RELATIONS PASSING WITHIN < 1 SIGMA AT mu_UV = 2.55e17 GeV:
+#       1. 3*y_b^2 = y_tau^2       : sqrt(3)*y_b/y_tau = 1.00817 +- 0.00840 (+0.97 sigma;
+#                                    SMDR 1.00745, +0.89 sigma; crosses 5.61e17 GeV,
+#                                    log10 = 17.75 +- 0.36; SMDR 5.24e17 GeV).
+#       2. 3*y_t^2 = g_2^2 + g_Y^2 : sqrt(3)*y_t/g_Z   = 1.00748 +- 0.00779 (+0.96 sigma;
+#                                    SMDR 1.00212, +0.27 sigma; crosses 4.13e17 GeV,
+#                                    log10 = 17.62 +- 0.22; SMDR 2.92e17 GeV — meeting
+#                                    mu_btau within 0.61 sigma and Higgs mu_c=3.63e17!).
+#       3. y_s = 20*y_d            : y_s/(20*y_d)      = 0.99468 +- 0.01709 (-0.31 sigma;
+#                                    exact 1-loop & 2-loop SM RG invariant!).
+#       4. y_u = y_e               : ALREADY passes right at mu_UV = 2.55e17 GeV!
+#                                    y_u/y_e = 0.97926 +- 0.03422 (-0.61 sigma; SMDR
+#                                    0.98309, -0.49 sigma; at M_U = 2.04e16 GeV:
+#                                    1.00621 +- 0.03514, +0.18 sigma; crosses 3.56e16 GeV
+#                                    with log10 = 16.55 +- 1.38 -> NO separate scale needed!).
+#       + BONUS QCD-FREE DOUBLE RATIO:
+#         16*y_c*y_e = y_tau*y_d   : 0.99823 +- 0.02500 (-0.07 sigma at mu_UV = 2.55e17 GeV!
+#                                    Driven from 1.0356 at M_Z to 0.9982 by pure U(1)_Y
+#                                    hypercharge running gamma_u1 - gamma_d1 = -(3/5)*g_1^2!).
+#
+#   (B) THREE NAIVE LIGHT-QUARK-TO-LEPTON RATIOS FALSIFIED AT > 5 SIGMA (PLUS GJ KILLS!):
+#       5. 8*y_c = y_tau @ mu_UV   : 8*y_c/y_tau  = 1.10879 +- 0.02163 (+5.03 sigma; SMDR +5.22s!)
+#       6. y_d = 2*y_e   @ mu_UV   : y_d/(2*y_e)  = 1.11076 +- 0.02200 (+5.03 sigma; SMDR +5.23s!)
+#       7. y_s = 40*y_e  @ mu_UV   : y_s/(40*y_e) = 1.10485 +- 0.01725 (+6.08 sigma; SMDR +6.25s!)
+#       * Even at M_Pl_red = 2.435e18 GeV these three remain +3.90s, +4.08s, +4.86s high
+#         (trans-Planckian crossings 7.66e22 GeV and > 1e25 GeV!).
+#       * Exact algebraic root cause proved below: y_b carries -(3/2)*y_t^2 in its 1-loop
+#         SM beta function (top-Yukawa suppression factor 0.8876, inverse 1.1267 from M_t
+#         to 2.55e17 GeV), which y_c, y_d, y_s lack! Using a single b-like QCD factor for
+#         light quarks hides this +11% offset.
+#       * Classic Georgi-Jarlskog kills preserved: 3*y_s/y_mu = 0.6300 (-37.6 sigma) and
+#         y_d/(3*y_e) = 0.7405 (-17.7 sigma).
+#
+# Stage 10 (`Cluster2_UV_QuarkRatios_HQ`) proves all 4D HQ Pati-Salam 1+3=4
+# equipartition identities, exact 1-loop & 2-loop SM Yukawa RG-invariance and
+# differential-running theorems, and all quantitative Pass & CAD `probe_saddle`
+# falsification bounds.
+# Stage 13 (`Cluster2_UV_QuarkRatios_Proofs`) reflects FTN, ToE.n Law 2 & Law 5,
+# and Stage 12 `ConditionalSymmetryReductions_From_FTN`, inhabits Law 5
+# `DerivedConstant` witnesses, proves concrete MLTT `CertifiedPass` and
+# `ChuFalsified` verdicts, declares the 2 strictly minimal uninhabited UV
+# obligations (`Cluster2_OpenUVObligations`), and enforces paradox + Stage 13 Lob.
+
 use "world_model/lib/nears_hypothesis_conditional.n"
 
 space Cluster2_UV_QuarkRatios_HQ(stage 10) {

@@ -1,3 +1,50 @@
+# Adversarial Poker / Minimax Universal-Prime Theorem
+#
+# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
+# continuous coordinates.
+#
+# Part 1 — Stage 10 `space Adversarial_Minimax_HQ` & `space Adversarial_Gibbs_Spread_HQ`:
+#   1. Nash Zero-Exploitability vs Deterministic Exploit Penalty (2x2 Matching
+#      Pennies / Poker):
+#      - Mixed equilibrium `p = 1/2` gives `E == 0` identically for ALL `q`.
+#      - Quadratic exploitability penalty `(2*(1/2 + delta) - 1)^2 == 4*delta^2 >= 0`
+#        (`CertSOS`): any deterministic exploit deviation `delta` opens a
+#        proportional counter-exploit `2*|delta|`.
+#      - Pure strategy (`p = 1` vs `q = 0`) suffers `E_exploited == -1`
+#        (`probe_saddle pure_strategy_cannot_avoid_exploit`).
+#   2. Exact `M`-Prime vs `K`-Chip Civilization Minimax Price
+#      `V^*(M, K) = ((M - K)/M) * C_miss`:
+#      - Cleared-denominator positive minimax price `M_gap * C_miss >= 1` (`CertSOS`),
+#        vs pure-strategy "chess" `probe_saddle pure_chess_has_no_saddle_point`.
+#      - Composite / LEGO collapse when `M_eff = K - slack`: `(M_eff - K)*C_miss
+#        == -slack * C_miss <= 0` (`slack * C_miss >= 0` `CertSOS`).
+#      - Strict monotonicity under family growth `M -> M + dM`:
+#        cleared numerator `((M+dM-K)*M - (M-K)*(M+dM))*C_miss == K*dM*C_miss >= 0`
+#        (`CertSOS`), pushing `V^*` monotonically upward toward `C_miss`.
+#   3. Classical Flat `U = 1` vs Non-Abelian `S^3` Gibbs Mixing
+#      (`Adversarial_Gibbs_Spread_HQ`):
+#      - Classical flat point `u_flat = 1`: `1 - re(u_flat) == 0` and
+#        `1 - compass_eig(u_flat) == 0` (zero curvature defense).
+#      - Non-Abelian spread on `S^3`: `1 - compass_eig(u) == (4/3)*||Im(u)||^2 >= 0`
+#        (`CertSOS`).
+#
+# Part 2 — Stage 12 `theory Adversarial_Universal_Primes`:
+#   1. `no_single_static_universal_prime.{u}`: any static singleton `f : Target`
+#      is hit by the lifted chip `L_f := lam(g) => Eq(Target, g, f)` (`refl`).
+#   2. `every_static_finite_library_exploited`: every finite library `K : Nat`
+#      is strictly escaped by `succ(K)` (`LT(K, succ(K))` and `Not(LE(succ(K), K))`).
+#   3. `weak_minimax_duality_nat`: constructive `max min <= min max` in `Nat`.
+#   4. `universal_prime_family_beats_half_all_K`: for every finite civilization
+#      budget `K : Nat`, `M = 2K + 1` satisfies `M < 2*(M - K)` (minimax miss-rate
+#      strictly > 1/2 with zero `1/K` decay across all `K`).
+#   5. `chu_adversarial_game_reversal.{u}`: `NDual.{u}` (`⊥`) swaps players
+#      (`NPos <-> NNeg`) and strictly commutes with `NLift.{u}` (`↑`) across all `u`.
+#   6. Unconditional `adversarial_universal_primes_theorem` + neon-marked
+#      uninhabited `Adversarial_Minimax_Open_Frontiers` guarded by `probe_paradox`
+#      and Stage 12 `probe_lob`.
+
 use "world_model/ToE.n"
 
 space Adversarial_Minimax_HQ(stage 10) {

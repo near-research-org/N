@@ -1,3 +1,66 @@
+# 4D Yang-Mills <-> Universal / Automorphic RH Bridge & Proof Neighborhood
+#
+# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO numerology, and ZERO fake claims on the
+# two remaining open Millennium/Automorphic obligations.
+#
+# Part 1 — Stage 10 `space YM_RH_Algebraic_Bridge_HQ` (Exact Shared 4D HQ Dictionary):
+#   1. Master Bridge Identity: FTN Compass Gap = GL(2) Ramanujan Discriminant =
+#      Yang-Mills Commutator Curvature (`3*(p - compass_eig(q)) == 4*p - a_p^2
+#      == 4*norm_sq(im(q)) >= 0`; for pure generators u, w: `norm_sq([u, w]) ==
+#      4*(norm_sq(u)*norm_sq(w) - dot3(u, w)^2) == 3*(norm_sq(u*w) - compass_eig(u*w))`),
+#      evaluated on FTN Hurwitz primes P3, P5, P7 (8, 4, 12) plus universal
+#      Brandt-Hecke spectral-gap polynomial `(p + 1)^2 - 4*p == (p - 1)^2 >= 0`.
+#   2. Quaternionic Li Critical-Sphere Modes = Wilson Action + Compass Gap +
+#      Wilson-driven Chebyshev-Li recurrence (`n = 1..4` on `norm_sq(u) == 1`),
+#      plus off-line rogue Satake negative probes (`offline_satake_breaks_ramanujan`,
+#      `offline_zero_breaks_sym_li_mode1`).
+#
+# Part 2 — Stage 10 `space YM_RH_Neighborhood_Walls_HQ` (Exact Close Proof Neighbors):
+#   1. Exact `2T / {+-1} = A_4` 12-unit Multiplicative Compass Product Law for
+#      ALL `q1, q2 : HQ`: `sum_{g in A4} compass_eig(q1 * (g * q2 * conj(g))) ==
+#      12 * compass_eig(q1) * compass_eig(q2)`, contrasted against the Abelian
+#      U(1) slice (vanishing commutator & 3-step chiral ordering, plus exact
+#      upward-leakage defect `(8/9) * x1^2 * x2^2 >= 0`) and orthogonal S^3
+#      non-Abelian composition law.
+#   2. Hyperbolic Chu Split Family (`18am` neighbor): exact factorization of
+#      `(a*norm_sq(q))^2 - (d*compass_eig(q))^2` with SOS positivity of the
+#      second factor and BOTH hyperbolic saddle branches certified unreachable
+#      without a small-field/large-field split.
+#   3. Finite-Step / Finite-Mode Obstruction Neighbors (`probe_saddle`):
+#      single-step vanishing YM compass gap as `u -> 1` on `S^3`, and finite-mode
+#      `n = 1` Li trap failing to detect an off-line rogue Satake parameter
+#      `r = 101/100` at `re(u) = 0`.
+#
+# Part 3 — Stage 12 `theory YM_RH_Universal_Neighborhood` (Exact N^perp Chu
+# Duality & Universal / Cardinal Arithmetic Barriers):
+#   1. Universe-polymorphic `universal_rh_kill_bridge.{u}`,
+#      `ym_mass_gap_build_bridge.{u}`, and unified `SharedContractionBridge.{u}`
+#      strictly commuting with `NLift.{u}` and `NDual.{u}`.
+#   2. Constructive zero-axiom barriers: Finite-Rank/Finite-Scale Ceiling Escape,
+#      Vanishing-Margin No-Uniform-Gap Theorem (`1/(k+1)` admits no uniform
+#      positive rational floor), and Transfinite N-Cardinal Tower (`N_omega`,
+#      `N_c`, `N_U.{u}`) with Cantor escape & universe non-collapse guards.
+#   3. Neon-marked uninhabited open obligations `YM_RH_Open_Neighborhood_Obligations`
+#      isolating `ym_multiscale_crossover_contraction` and
+#      `rh_universal_nonabelian_prime_contraction`, guarded by `probe_paradox`
+#      and Stage 12 `probe_lob`.
+#   4. Shared Necessary Requirement & N4 Fixed-Envelope Quantifier Separation:
+#      formally separates `SharedUniformContraction` (`exists Delta forall k`)
+#      from `FixedEnvelopeContraction` (`forall B exists Delta_B forall k <= B`)
+#      on `VanishingScale(k) := d_num*(k+1) <= d_den`, proves both 4D YM Mass
+#      Gap and Universal RH strictly require `SharedUniformContraction` and are
+#      refuted on `VanishingScale`, and blocks any fixed-to-shared lift via
+#      `probe_paradox fixed_envelope_to_shared_lift_blocked`.
+#   5. Characteristics of Universal Proofs: proves harmonic `⊗`-tensor closure
+#      `universal_gap_tensor_closure` (`n_t = n1*n2`, `d_t = n1*d2 + n2*d1`),
+#      exact RG shift invariance `universal_gap_rg_shift_invariant`, RG dilation
+#      invariance `universal_gap_rg_dilation_invariant`, general pullback
+#      `universal_gap_composition_pullback`, and bundles them with
+#      `SharedContractionBridge` and `fixed_envelope_strictly_weaker_than_shared`
+#      into `universal_proof_characteristics_theorem`.
+
 use "world_model/ToE.n"
 
 space YM_RH_Algebraic_Bridge_HQ(stage 10) {

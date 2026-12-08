@@ -1,3 +1,44 @@
+# Fluid Trust, Coase Firms, Mitosis & Repeated Cooperation
+#
+# Anchored strictly to `world_model/lib/adversarial_universal_primes.n`
+# (and transitively `world_model/ToE.n` Law 5 + `verified_model/FTN.n`),
+# with ZERO axioms, ZERO free-parameter smuggling, ZERO numerology, and
+# strictly 4D `HQ` / `PureHQ` continuous coordinates.
+#
+# Part 1 — Stage 10 `space Fluid_Trust_Cooperation_HQ` & `space Fluid_Trust_Alignment_HQ`:
+#   1. Positive-Sum Cooperation vs One-Shot Exploitation vs Repeated `▸`-Staged
+#      Folk Equilibrium:
+#      - Positive-sum cooperative surplus `(R + R) - (P + P) == 2*g_coop >= 2`.
+#      - One-shot temptation beats cooperation (`T - R == g_tempt >= 1`;
+#        `probe_saddle one_shot_cooperation_exploited`).
+#      - Repeated `▸`-staged Folk equilibrium (`g_coop*R + w_num*R - (g_coop*T
+#        + w_num*P) == g_coop * margin >= 1`, `CertSOS`).
+#   2. Coase Firm Lock vs Mitosis / Fission Threshold (`vol^3` vs Interface Cut):
+#      - Exact cubic Coase split identity `(va+vb)^3 - (va^3 + vb^3 + beta_c*(va+vb)^2*cw)
+#        == (va+vb)*(3*va*vb - beta_c*(va+vb)*cw)`.
+#      - Locked Firm Regime (`(va+vb)*lock_m >= 2` `CertSOS`;
+#        `probe_saddle locked_firm_cannot_profit_from_mitosis`).
+#      - Mitosis / Fission Regime (`(va+vb)*split_m >= 2` `CertSOS`;
+#        `probe_saddle bloated_monolith_cannot_stay_unified`).
+#      - Positive-sum DAG pooling surplus (`K*d_sh - d_sh == (K-1)*d_sh >= 1`).
+#   3. 4D `HQ` Fluid-Trust Alignment & Asymmetric Slow-Build / Fast-Pullback Law:
+#      - Wilson trust alignment `1 - re(u*conj(v)) == (1/2)*||u - v||^2 >= 0`
+#        (`align(u, u) == 1` vs antipodal betrayal `align(u, -u) == -1`).
+#      - Slow `+` build (`(1/4)*tau_rem >= 0`) vs fast Chu `-` pullback
+#        (`(1/2)*tau >= 0`) and high-trust asymmetry `>= 1/8` (`CertSOS`).
+#
+# Part 2 — Stage 13 `theory Fluid_Trust_And_Firms`:
+#   - Reflects Stage 11 `ToE.n`, Stage 12 `Adversarial_Universal_Primes`, and
+#     all Stage 10 certificates (`10, 11, 12 < 13`).
+#   - Constructive `▸`-staged fluid-trust automaton on `TrustEvent = Sum(Unit, Unit)`:
+#     `coop_builds_trust_strictly`, `defect_triggers_instant_defense`,
+#     `repeated_coop_reaches_firm_lock`, `single_defect_after_k_coops_resets_to_zero`,
+#     and `fluid_trust_refutes_static_rule`.
+#   - Unconditional `fluid_trust_and_firms_master_theorem` uniting all three
+#     regimes (Cooperative Firm Lock + Mitosis Split + Zero-Trust Minimax Poker),
+#     plus honest neon-marked uninhabited `Fluid_Trust_Open_Frontiers`, guarded
+#     by `probe_paradox` and Stage 13 `probe_lob`.
+
 use "world_model/lib/adversarial_universal_primes.n"
 
 space Fluid_Trust_Cooperation_HQ(stage 10) {

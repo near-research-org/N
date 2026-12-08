@@ -1,3 +1,68 @@
+# Structural Derivation of Boltzmann's Constant (k_B = 1), Logarithmic
+# Thermodynamics, Jaynes-Boltzmann Optimality, Compass-of-Time Modular Clock
+# Log-Sobolev Dissipation, and the Well-Founded Stage-0 Past Hypothesis
+#
+# Inside the zero-axiom universe of the Fundamental Theorem of N (FTN),
+# thermodynamic entropy, logarithmic KL/Gibbs optimality, the Second Law,
+# modular-clock spin dissipation, and the Stage-0 Past Hypothesis are anchored
+# directly to 4D Hamilton quaternions (HQ), FTN Theorem 4.4 Lyapunov flow,
+# cumulative lifting (↑), tensor composition (⊗), and well-founded forward
+# staging (▸), with zero physical axioms and zero hardcoded SI numbers.
+#
+# Stage 9 (Boltzmann_Entropy_HQ) proves over strictly 4D HQ:
+#   1. Coarse-graining (↑) strictly increases entropy (Schur-convexity /
+#      collision-entropy purity drop):
+#      - Averaging p1, p2 to m = (p1 + p2)/2 drops purity by (1/2)*(p1 - p2)^2
+#        >= 0 (CertRefl + CertSOS), strictly >= 1/2 when p1 != p2.
+#      - General 2x2 doubly-stochastic mixing t = a^2/(a^2 + b^2) drops purity
+#        by exact cleared identity 2 * a^2 * b^2 * (p1 - p2)^2 >= 0 (CertSOS).
+#   2. Microscopic reversibility vs. Macroscopic Lyapunov arrow (Theorem 4.4):
+#      - Pure-imaginary om preserves HQ norm identically (lyapunov_dV == 0).
+#      - Positive dissipation gamma = re(q_g)^2 + 1 on nonzero state gives
+#        strict contraction -lyapunov_dV == 2 * gamma * norm_sq >= 2 (CertSOS).
+#   3. Quadratic Gibbs / Chi-squared divergence non-negativity (Landauer):
+#      (p - q_pos)^2 >= 0 and q_pos*(p - q_pos)^2 >= 0.
+#   4. Compass-of-Time Modular Clock & Spin Log-Sobolev HQ Witnesses:
+#      - Spin eigenvalues p_+- = (1 +- r)/2 obey p_+ + p_- == 1, p_+ - p_- == r,
+#        and exact determinant 4 * p_+ * p_- == 1 - r^2 (> 0 on interior states
+#        by CertSOS).
+#      - Exact algebraic entropy-work balance
+#        (p_+ * a + p_- * b) - (1/2)*(a + b) == r * ((1/2)*(a - b)) (CertRefl).
+#      - Compass-of-Time transverse spin clock speed
+#        norm_sq([omega * u_ax, B]) == 4 * omega^2 * norm_sq(B) (CertIdeal).
+#      - Log-Sobolev quadratic lower-bound margin (gamma/2) * r^2 >= 0 (CertSOS).
+#   5. Negative CAD saddle probes (CAD SADDLE FOUND):
+#      - unmixing_cannot_reduce_mixed_entropy (spontaneous un-mixing blocked).
+#      - dissipative_flow_cannot_increase_norm (norm growth under gamma > 0 blocked).
+#
+# Stage 11 (BoltzmannConstant_From_FTN) lifts all FTN & Stage-9 certificates
+# into zero-axiom constructive MLTT, proving:
+#   - Well-founded Stage-0 Past Hypothesis (pow_nat(A, 0) = 1 => Omega(0) = 1,
+#     S(0) = 0, and Not(Sig(s) => s < 0));
+#   - Tensor microstate additivity (A^s * A^t = A^(s + t), fixing k_B = 1);
+#   - Strict forward composite state-space growth across ▸ for A >= 2;
+#   - Strict thermodynamic arrow irreversibility (s < succ(s) and Not(s < s));
+#   - Prime-vs-composite strict product growth (for p >= 2, n >= 1: n < p*n);
+#   - Constructive LogSystem interface (ln(1)=0, ln(xy)=ln x + ln y,
+#     ln(1/x)=-ln x, Gibbs tangent ln(u) <= u - 1 with equality iff u = 1);
+#   - Gibbs / KL non-negativity, equality-by-entropy, exact erasure
+#     conservation (KL_fine = KL_coarse + Erased), DPI, and strict arrow
+#     no_undo_after_erasure;
+#   - Jaynes-Boltzmann free-energy identity, optimality (beta F >= -ln Z),
+#     and uniqueness at the Boltzmann distribution;
+#   - Compass-of-Time modular clock speed omega(r), exact entropy-work balance
+#     r*omega(r) = I(r) + (1/2) ln(1/(1 - r^2)), and exact Log-Sobolev
+#     dissipation -dI/dt = gamma*I(r) + (gamma/2) ln(1/(1-r^2)) >=
+#     gamma*I(r) + (gamma/2)*r^2;
+#   - Explicit, honest, unstubbed Boltzmann_Open_Frontiers;
+#   - Negative paradox and Lob kernel guards (including
+#     forged_undo_after_erasure_blocked).
+#
+# Bound to world_model/ToE.n (Stage 11 -> Stage 12): reflects
+# `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
+# `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
+# under Law 5 zero-free-parameter rigidity.
+
 use "world_model/ToE.n"
 
 space Boltzmann_Entropy_HQ(stage 9) {

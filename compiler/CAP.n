@@ -1,3 +1,36 @@
+# Modified CAP Theorem
+#
+# Classical CAP and FLP impossibility rest on an unnecessary assumption:
+# unpolarized mutable state confined to a single flat stage where conflicting
+# updates can collide silently under asynchronous separation. Accepting that
+# assumption has kept verified compilation, distributed execution, and external
+# IO split across an unverified gap, where formal proofs stop at an idealized
+# sequential machine while concurrency, storage durability, permissions, and
+# external channels rely on ad-hoc glue prone to split-brain corruption,
+# privilege escalation, deadlocks, and leaked obligations. Dropping flat-stage
+# mutable state inside the unique zero-axiom universe of Modified Hilbert's
+# Second Problem resolves the Modified CAP Theorem, unifying verified lowering,
+# distributed execution, and all external IO boundaries under one mathematical
+# law with zero separate IO primitive.
+#
+# Four proved theorems over the six primitives (⊤_0, ⊥, ⊗, ∘, ↑, ▸) govern every
+# execution and IO boundary. First, disjoint parallel tensor compositions (⊗)
+# satisfy Church-Rosser confluence, delivering lock-free availability and a
+# consistent unique normal form without consensus over shared mutable state.
+# Second, causal history advances strictly forward across stages (▸), separating
+# ephemeral unsealed execution (in-flight memory and live streams) from durable
+# sealed lower stages (s < t) that remain immutable across network partitions so
+# asynchronous branches can never overwrite committed history. Third,
+# permissions and deniability follow from universe stratification (↑) and Chu
+# duality (⊥): crossing any boundary requires an explicit ↑-stratified
+# capability witness (+) with zero ambient authority, while missing or denied
+# permission pulls back cleanly as a typed Chu - refutation without forging
+# access. Fourth, every byte or event channel between a system and its
+# environment is a linear polarized Chu morphism (⊥, ∘) obeying exact
+# contravariant pairing <f(p), r> = <p, b(r)> and linear conservation of
+# obligations, so environmental faults pull back to the source without forging a
+# witness and no acquired resource can escape undischarged.
+
 use "verified_model/FTN.n"
 
 use "compiler/lib/UniversalIO.n"

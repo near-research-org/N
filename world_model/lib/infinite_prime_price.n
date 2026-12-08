@@ -1,3 +1,36 @@
+# 4-Way Infinite Prime-Price Conjecture Workbench
+#
+# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
+# continuous coordinates.
+#
+# Part 1 — Stage 10 `space Infinite_Prime_Price_HQ` & `space Infinite_Prime_Price_Triad_HQ`:
+#   1. Additive Tensorization (`C*(B1+B2) - (A1+A2) == s1+s2 >= 0`, exact same
+#      constant `C`, zero `1/N` drift) vs uncompensated mutual information
+#      interaction `I_mut` breaking tensorization (`probe_saddle`).
+#   2. Dimension-independent cubic Coase-Laplacian rigidity (`(va+vb)^3 - va^3
+#      - vb^3 == 3*va*vb*(va+vb) >= 0`), exact complete-prime birth order
+#      `K_2 = 3/2 < K_3 = 2 < K_4 = 9/4 < 3`, and `K_3` cut Rayleigh ratio `3/2`.
+#   3. Quasi-Prime two-scale quotient renormalization law & strict scale
+#      separation (`twoK3Coupled` `5 < 15/2`, `towerGraph` `3/2 < 6 < 24 < 96`).
+#   4. Hurwitz prime-shell uncstability (`CheegerMitosis` `4/7 - 6/11 == 2/77 > 0`),
+#      discrete coprime condensation blindness (`2*a*b*(p*b - q*a)^2 >= 0`,
+#      `K_{2,3}` birth `35/12 < 3`).
+#   5. Hurwitz 3-unit triad `Q_3 = i + j + k` (`||Q_3||^2 == 3`), `Z_3` color
+#      singlet `omega = quat(-1/2, 1/2, 1/2, 1/2)` (`1 + omega + omega^2 == 0`),
+#      and `K_3` chiral ordering (`-2`) vs `K_2` opposite pair (`0`).
+#
+# Part 2 — Stage 12 `theory Infinite_Prime_Price_Workbench`:
+#   1. Constructive `nat_ind` Zero-Drift Additive Tensorization across ALL `N : Nat`
+#      (`additive_tensorization_all_N`).
+#   2. Constructive Geometric Reserve vs Harmonic Collapse across ALL `k : Nat`
+#      (`geometric_reserve_positive_all_k`: `0 < 2^k` and `1 + sum_pow2(k) == 2^k <= 2^{k+1}`).
+#   3. Honest universe-polymorphic `ForceChu.{u}` Baker-Gill-Solovay relativization
+#      split for `NP vs coNP` (`np_conp_relativization_crack.{u}`).
+#   4. Neon-marked uninhabited 4-way strongest conjecture frontier record
+#      (`Infinite_Prime_Price_Frontiers`), guarded by `probe_paradox` and Stage 12 `probe_lob`.
+
 use "world_model/ToE.n"
 
 space Infinite_Prime_Price_HQ(stage 10) {

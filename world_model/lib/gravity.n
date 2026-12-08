@@ -1,3 +1,47 @@
+# Structural Formalization of Gravity (G) and the S^3 Quaternion-Product Potential
+#
+# Inside the zero-axiom universe of the Fundamental Theorem of N (FTN), radial
+# gravitational scaling, the S^3 quaternion-product angle potential, and
+# traceless spin-2 transverse algebra are anchored directly to 4D Hamilton
+# quaternions (HQ), FTN Metric Rigidity (Theorem 4.3), and polarized Chu
+# duality (⊥), with zero physical axioms and zero hardcoded SI numbers.
+#
+# Stage 9 (Gravity_ChuS3_HQ) proves three results over strictly 4D HQ:
+#   Part A (Equivalence Principle & Schwarzschild Radial Chu Scaling):
+#     Local flatness follows FTN Theorem 4.3 (g_0 = (1, 1, 1, 1)). Contravariant
+#     Chu scaling on radial lapse f = (r - rs)/r conserves the determinant
+#     g_tt * |g_rr| = 1 and area element (f*dt^2)*(dr^2/f) = dt^2*dr^2. Outside
+#     the horizon (r = rs + d, d >= 1), lapse stays strictly positive and clocks
+#     slow (r^2 - (r - rs)^2 = rs*(2*r - rs) >= 0 by CertSOS). A negative CAD
+#     saddle probe proves r_in - rs >= 0 fails inside the horizon, forcing the
+#     radial (+ / -) polarities (dt and dr) to flip sign across r = rs.
+#   Part B (Quaternion-Product Angle Potential cot(theta) on S^3):
+#     For unit quaternions q1, q2 in S^3, q_rel = q1 * conj(q2) satisfies
+#     norm_sq(q_rel) = cos^2(theta) + sin^2(theta) = 1. Under exact rational
+#     stereographic projection S^3 -> R^3 (cos = (1 - r^2)/(1 + r^2),
+#     sin = 2*r/(1 + r^2)), the quaternion-product angle potential
+#     cot(theta) = (1 - r^2)/(2*r) splits identically into Newtonian 1/(2*r)
+#     minus the exact S^3 curvature shift r/2 (2*r*(1/(2*r) - cot(theta)) = r^2
+#     >= 0 by CertSOS) and obeys exact S^3 Gauss flux conservation
+#     sin^2(theta) * |d(cot theta)/dtheta| = 1. An honest negative CAD saddle
+#     probe proves cot(theta) cannot stay positive globally on compact S^3
+#     (past the equator r > 1, 1 - r^2 < 0), forcing an opposite-sign antipodal
+#     sink unless compensated by a global background / cosmological term Lambda.
+#   Part C (Spin-2 Traceless Transverse Algebra):
+#     A 2x2 transverse symmetric tensor with two polarizations (h_plus, h_cross)
+#     satisfies Tr = 0 and det = -(h_plus^2 + h_cross^2) <= 0 (CertSOS), with a
+#     negative CAD saddle probe certifying hyperbolic quadrupole signature.
+#
+# Stage 12 (Gravity_From_FTN) reflects world_model/ToE.n's Stage-11
+# zero-free-parameter anti-hack contract (`Nears_Hypothesis_ToE`), lifts all
+# FTN & Stage-9 certificates into zero-axiom constructive MLTT, formalizes
+# SchwarzschildChuBoundary via polarized Chu morphisms and NDual (⊥) horizon
+# polarity inversion, proves the unconditional gravity_chu_s3_theorem, declares
+# explicit unstubbed Gravity_Open_Frontiers (full nonlinear Einstein equations,
+# dynamical spin-2 graviton propagation at c, S^3 cosmological compensation
+# Lambda, and the Planck-to-proton hierarchy), and enforces paradox and Lob
+# kernel guards.
+
 use "world_model/ToE.n"
 
 space Gravity_ChuS3_HQ(stage 9) {

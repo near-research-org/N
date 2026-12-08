@@ -1,3 +1,42 @@
+# Chu-Quaternionic 4-Level Closure, Prime-Birth & Minimax 1/N Theorem
+#
+# Anchored strictly to `world_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
+# and `verified_model/FTN.n`, with ZERO axioms, ZERO free-parameter smuggling,
+# strictly 4D `HQ` / `PureHQ` coordinates, and honest separation between proved
+# discrete/algebraic structure, bare/1-loop diagnostic benchmarks, and open
+# dynamical QFT frontiers.
+#
+# Part 1 — Stage 9 `space ChuHierarchy_Closure_HQ`:
+#   1. Iterated Chu-Endomorphism Room Tower:
+#      d_0 = 2, d_1 = 4, d_2 = 16, d_3 = 256, d_4 = 65536.
+#   2. Exact Chu-Mod Discriminator Counts & Level-4 Overflow Closure:
+#      n_1 = 3 <= 4, n_2 = 7 <= 16, n_3 = 127 <= 256, cumulative 3 + 7 + 127 == 137;
+#      2^17 - 1 - 65536 == 65535 >= 1 (`CertSOS`), plus `probe_saddle` refuting
+#      Level-4 packing into d_4 = 65536.
+#   3. Exact 3-Bit Chu-Mod Prime-Birth Super-Structure (inside 127):
+#      3 < 7 < 127; Walsh/algebraic degree partition 7 + 56 + 64 == 127
+#      (56 = 7*8, 64 = 8^2); 1-wire prime-circuit birth partition
+#      52 + 75 == 127 (3 + 15 + 57 + 52 == 127).
+#   4. Minimax 1/N Channel-Splitting Rigidity (4D HQ SOS):
+#      N = 3 and N = 4 exact simplex SOS identities
+#      N * sum(p_i^2) - (sum p_i)^2 == sum_{i<j} (p_i - p_j)^2 >= 0,
+#      plus `probe_saddle` proving any non-uniform channel split opens strictly
+#      positive exploitability margin (> 0).
+#   5. Bare-Skeleton & 1-Loop Dressing Diagnostic Benchmarks (explicitly labeled
+#      as diagnostics, NOT unconditional derivations):
+#      - Omega_DM / Omega_b bare 16/3 vs Planck 5364 +- 66 / 1000 (< 0.5 sigma).
+#      - |V_cb| bare 1/24 vs PDG 4183 +- 79 / 100000 (< 0.25 sigma).
+#      - Proton m_p bare 935.99 + QED +(alpha/pi) -> 938.16 vs 938.27 MeV (> 20x notch cut).
+#      - Honest `probe_saddle` blocking naive uniform +a_e lepton dressing
+#        (muon +104/10^5 vs opposite-sign tau Barut -520/10^5).
+#
+# Part 2 — Stage 12 `theory Chu_Hierarchy_Closure_Theorem`:
+#   - Constructive `Nat` room tower, `3 + 7 + 127 = 137`, symbolic `pow2` strict
+#     monotonicity proving `Level4Overflow` (`2^16 < 2^17 < 2^127`), exact
+#     `PrimeBirthWindow` (Level 2 = 0, Level 3 = 52 > 0, Level 4 overflows),
+#     unconditional `chu_hierarchy_closure_theorem`, unstubbed uninhabited
+#     `ChuHierarchy_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
+
 use "world_model/ToE.n"
 
 space ChuHierarchy_Closure_HQ(stage 9) {

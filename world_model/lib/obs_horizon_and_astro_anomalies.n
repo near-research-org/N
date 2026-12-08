@@ -1,3 +1,68 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] Horizon & Astrophysics Anomalies
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL ASTRO/COSMO AUDIT BANDS)
+# ============================================================================
+# This module contains ONLY external replicated galaxy, cluster, cosmic-void,
+# quasar-dipole, and CMB-topology `[lo, hi]` audit bands (SPARC 153 galaxies,
+# Bullet Cluster lensing vs gas, Fermi-LAT + H.E.S.S. cosmic voids, SH0ES vs
+# PMF clumping, CatWISE quasar dipole, and Planck matched-circle topology)
+# used under Law 2 of `world_model/ToE.n` to grade predictions honestly into
+# `CertifiedPass` vs Chu `-` `ChuFalsified`.
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsHorizonAstro_HQ) audits seven replicated horizon & astrophysics
+# observations using exact cleared integer/rational arithmetic:
+#   1. SPARC 153-Galaxy Radial Acceleration Relation (a_0 in [1180/1000,
+#      1220/1000] x 10^-10 m/s^2, 3-sigma [1140/1000, 1260/1000]):
+#      - PASS (0.9-sigma): Verlinde c*H_0/6 at SH0ES H_0 = 73.0 (1182/1000).
+#      - FALSIFIED (1-sigma & 3-sigma CAD SADDLE): Verlinde c*H_0/6 at Planck
+#        H_0 = 67.4 (1091/1000).
+#      - FALSIFIED (CAD SADDLE): pure MOND/Verlinde without particle DM on the
+#        Bullet Cluster lensing-to-gas offset (gas 0 vs lensing peak >= 1),
+#        cleanly encoding the galaxy-vs-cluster clash.
+#   2. Empty Cosmic Void Magnetic Fields (B_void >= 1 x 10^-16 G, Fermi-LAT +
+#      H.E.S.S.):
+#      - FALSIFIED (CAD SADDLE): zero-primordial-B LCDM (B = 0).
+#      - PASS: primordial magnetic field B >= 1.
+#   3. Primordial Magnetic Clumping Partial Hubble Progress (70.5 vs LCDM 67.4
+#      against SH0ES [72.0, 74.0]):
+#      - PASS (deficit reduction): |730 - 705| = 25 < |730 - 674| = 56 (cuts
+#        tension more than in half, 5-sigma -> ~2-sigma).
+#      - FALSIFIED (CAD SADDLE): 705 < 720 honestly proves PMF alone still
+#        sits ~2-sigma short of SH0ES 1-sigma!
+#   4. CatWISE ~5-sigma Cosmic Quasar Dipole (d_obs/d_CMB in [195/100, 245/100]):
+#      - FALSIFIED (CAD SADDLE): isotropic LCDM (100/100, deficit 95/100).
+#   5. Planck Null Matched-Circle Topology Bound (R_topo >= R_LSS):
+#      - FALSIFIED (CAD SADDLE): sub-horizon compact domain (R_topo < R_LSS).
+#   6. Black-Hole Unitary Page Curve (CLOSED / PROVED in horizon_cut_unitarity.n):
+#      - PASS: Zero-parameter Min-Cut Page curve S_page(0) = S_page(T) = 0
+#        with unique turnover peak at T/2 (reflected directly from
+#        `Horizon_Cut_Unitarity.min_cut_page_curve_unitary`).
+#      - FALSIFIED (CAD SADDLE): Naive thermal Hawking evaporation post-Page.
+#      - OPEN (Law 5): Microscopic derivation of exact Planck-area coeff 1/4.
+#   7. DESI Dynamical Dark Energy Thawing Sign (SIGN CLOSED / PROVED in
+#      horizon_cut_unitarity.n):
+#      - PASS (sign): Endogenous expansion of horizon wire budget `N_H` across
+#        strict stage `▸` forces `Lambda(t_2) < Lambda(t_1)` (DESI `w_0 > -1`,
+#        `w_a < 0` thawing sign: DESI DR2 `w_0 = -0.75 +/- 0.07`, `w_a = -0.86`).
+#      - FALSIFIED (CAD SADDLE): Static `w = -1` (Lambda_next == Lambda_now)
+#        under expanding `N_H` and against DESI `w_0 > -1` band.
+#      - OPEN (Law 5): Exact quantitative `(w_0, w_a)` drift amplitude &
+#        present-epoch wire-budget clock `N_H(today) ~ 3e122`.
+#
+# Stage 13 (ObsHorizonAstro_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`) AND `world_model/lib/horizon_cut_unitarity.n`
+# (`Horizon_Cut_Unitarity.horizon_cut_unitarity_theorem`), packages exact MLTT
+# `CertifiedPass` & `ChuFalsified` verdicts, narrows `ObsHorizonAstro_OpenTargets`
+# honestly to the still-unclosed quantitative targets, and enforces paradox &
+# Stage 13 Lob guards.
+
 use "world_model/ToE.n"
 
 use "world_model/lib/horizon_cut_unitarity.n"

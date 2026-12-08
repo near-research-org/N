@@ -1,3 +1,40 @@
+# Unified Chu Boundary Law — Master Zero-Axiom Compression Spine
+#
+# Anchored strictly to `world_model/ToE.n` (Law 2 & Law 5, Stage 11 -> Stage 12)
+# and `verified_model/FTN.n`, lifted to native non-hex Law 6 3D+time proof AST,
+# with ZERO axioms, ZERO free-parameter smuggling, strictly 4D `HQ` / `PureHQ`
+# continuous coordinates, and honest separation between proved algebra,
+# Pass-2 empirical compression diagnostics, and uninhabited open frontiers.
+#
+# Part 1 — Stage 10 `space Unified_Chu_Boundary_HQ`:
+#   1. Reusable FTN + ToE Spine Anchor reflecting the 6 core root theorems
+#      (`ftn2_compass_sos`, `ftn2_s4_refolds`, `ftn2_lyap_sink_sos`,
+#      `ftn2_hopf_s1_fiber`, `a4_shell_commutes`, `envelope_nonneg_sos`) once.
+#   2. Single Master Hyperbolic Chu Law `X^+ * X^- = C` (contravariant scaling
+#      + boundary flip `⊥`) certifying all four physical instances directly:
+#      (i)   Relativity `(t+x)(t-x) == t^2 - x^2` + exact 50/50 clock-space
+#            equipartition (`2*w^2 == 1`, `Q = sqrt(2)*m_e`).
+#      (ii)  Gravity `(f*dt^2)*(finv*dr^2) == dt^2*dr^2` + Sakharov / `dim(H)=4`
+#            horizon projection (`4*(2*pi_s) == 8*pi_s`).
+#      (iii) Cosmology `Lambda * N_H == 3 * pi_s` + GSL thawing (`dN_H/dt >= 0`,
+#            static boundary `w = -1`).
+#      (iv)  Force couplings `alpha * N == 1`, minimax `1/N` at `N = 3+7+127 = 137`.
+#   3. Pass-2 Compression Diagnostics & Honest Kills (strictly labeled as
+#      diagnostics, NOT unconditional derivations):
+#      - 2-loop Kallen-Sabry QED VP at `Q = sqrt(2)*m_e` (`35368 + 288 = 35656`
+#        vs `35999/10^6`, > 99% of shift, < 2.6 ppm on 1/alpha) + honest
+#        `probe_saddle` noting residual `343/10^6 > 1/10^7` atomic-recoil precision.
+#      - CMB amplitude `A_s = (3/4)*alpha^4` (`2127/1000` vs Planck `2100 +- 30`, < 1 sigma).
+#      - Exact algebraic collapse `48^2 * 6 == 24^3 == 13824` + Route-2 `Lambda*l_P^2`
+#        (`271` vs `285`, < 5%) & Route-1 `2^128` ticks (`931` vs `953`, < 2.5%).
+#      - Honest `probe_saddle` refuting naive look-elsewhere `eta_B = A_s * 2/7`.
+#
+# Part 2 — Stage 12 `theory Unified_Chu_Boundary_Theorem`:
+#   - Constructive `Nat` proofs of `(2*x)^2 * 6 == x^2 * 24` (instantiated to
+#     `48^2 * 6 == 24^3`), `3 + 7 + 127 = 137`, and `4 * 2 = 8`.
+#   - Unconditional `unified_chu_boundary_theorem`, unstubbed uninhabited
+#     `Unified_Chu_Open_Frontiers`, and paradox / Girard / Stage-12 Lob guards.
+
 use "world_model/ToE.n"
 
 space Unified_Chu_Boundary_HQ(stage 10) {

@@ -1,3 +1,14 @@
+# Planck's Constant, the 24 Hurwitz Units, and Hilbert's Hotel Shift from FTN
+#
+# Formally tests the hypothesis linking Planck's constant `hbar` to the 24
+# Hurwitz units and FTN Pillar 3 (Hilbert's Hotel `1 + Nat ~= Nat` paired with
+# `▸` and Chu `⊥`) inside `verified_model/FTN.n` (
+#
+# Bound to world_model/ToE.n (Stage 11 -> Stage 12): reflects
+# `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
+# `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
+# under Law 5 zero-free-parameter rigidity.
+
 use "world_model/ToE.n"
 
 space Planck_Hurwitz_HQ(stage 9) {

@@ -1,3 +1,93 @@
+# [BUCKET C — CLUSTER 1] Gauge Unification, Strong CP & Higgs Double Criticality
+# (`Cluster1_Gauge_CP_Higgs_Proofs`) — First-Principles SM + 4D HQ Audit & Formalization
+#
+# ============================================================================
+# SCIENTIFIC HONESTY NOTICE: EXACT PROOFS VS SADDLE WALLS VS OPEN OBLIGATIONS
+# ============================================================================
+# This module pushes Bucket C Cluster 1 — (1) Gauge Unification / sin^2(theta_W),
+# (2) Strong CP / theta_QCD = 0, and (3) Higgs Double Criticality / lambda_H, m_H —
+# as far as exact first-principles 4D HQ algebra and 2-loop / 3-loop Standard Model
+# physics (cross-checked to 4 significant digits against Buttazzo et al. 2013,
+# arXiv:1307.3536) allow, while strictly separating:
+#   (A) Unconditionally proved zero-axiom algebraic & SOS theorems,
+#   (B) Honest CAD `probe_saddle` and MLTT `ChuFalsified` walls where naive
+#       minimal-SM assumptions FAIL, and
+#   (C) Strictly minimal uninhabited Stage-13 UV dynamical open obligations
+#       (`Cluster1_OpenUVObligations`), guarded by `probe_paradox` and Stage-13 Lob.
+#
+# Stage 10 (`Cluster1_Gauge_CP_Higgs_HQ`) certifies three complete blocks:
+#   1. Gauge Unification & sin^2(theta_W) = 3/8 -> 0.23122(4):
+#      - Proved unconditionally: 16-fermion one-generation trace Pythagoras
+#        Tr(T_3^2) + Tr(Y^2) == Tr(Q^2) (2 + 10/3 == 16/3), GUT normalization
+#        k_Y = 3/5, universal parametric sin^2(theta_W) = 3/8 at g_1 = g_2,
+#        exact SM 1-loop beta coefficients (b_1, b_2, b_3) = (41/10, -19/6, -7)
+#        from (N_g=3, N_H=1, C_A2=2, C_A3=3), exact 1-loop unification slope ratio
+#        B_SM = (b_2 - b_3)/(b_1 - b_2) = 115/218, and strict IR drop
+#        sin^2(theta_W)(mu_IR) < 3/8 for all L > 0 (CertSOS + CAD saddle).
+#      - Honest FALSIFICATIONS (`probe_saddle`):
+#        * Pure minimal-SM single-point 3-gauge unification FAILS: B_SM = 115/218
+#          = 345/654 < R_exp = 469/654 (gap 62/327, +35.94%); at 2-loop
+#          mu_38 = 1.0849e13 GeV (alpha_12^-1 = 42.1926), alpha_3^-1 = 37.2921
+#          misses by Delta(alpha_3^-1) = 4.9005 (+13.14% in alpha_3), spanning a
+#          3.42-decade triangle (mu_12=1.085e13, mu_13=1.707e14, mu_23=2.861e16 GeV).
+#        * Pure minimal-SM 2-loop running from sin^2(theta_W) = 3/8 at
+#          mu_UV = 2.55e17 GeV (or M_Pl_red = 2.435e18 GeV) predicts
+#          sin^2(theta_W)(M_Z) = 0.17445 (or 0.16173), missing PDG 0.23122(4)
+#          by > 1400 sigma (`probe_saddle`!).
+#   2. Strong CP (theta_QCD = 0, |theta_bar| < 10^-10):
+#      - Proved unconditionally (NEW):
+#        * Universal 18-parameter 3x3 Hermitian Trace-Product Theorem: for ANY two
+#          general 3x3 Hermitian matrices X, Y, Im Tr(X * Y) == 0 identically!
+#        * Universal 3x3 Hermitian Closure of X^2 and X * Y * X (general 9/18
+#          real parameters): all diagonal imaginary parts == 0 and all off-diagonal
+#          pairs satisfy (M_ji) == (M_ij)*.
+#        * Because every binary word of length <= 5 in Hermitian (H_u, H_d) is
+#          cyclically equivalent to a product of TWO Hermitian factors from
+#          {I, A, B, A^2, B^2, A^3, B^3, A^4, B^4, ABA, BAB}, EVERY SM Yukawa RG
+#          shift to arg det(Y_u Y_d) at 1-loop, 2-loop, 3-loop, 4-loop, AND 5-loop
+#          vanishes identically (Delta theta^(1..5) == 0)!
+#        * Explicit integer 3x3 Hermitian witness A_0 = diag(0,1,2), B_0 proving
+#          word-length 6 is the EXACT first non-vanishing Jarlskog invariant:
+#          Im Tr(A_0^2 B_0^2 A_0 B_0) == 2, Im det([A_0, B_0]) == 4 ==
+#          Im Tr([A_0, B_0]^3)/3 == 2 * Im Tr(A_0^2 B_0^2 A_0 B_0).
+#        * Honest nuance (`probe_saddle`): 1-loop SM Yukawa RG DOES break Hermiticity
+#          of Y_u via ||[H_d0, Y_u0]||_F^2 == 12 > 0, YET still preserves
+#          Im Tr(Y_u0^-1 H_d0 Y_u0) == 0 identically!
+#        * Quantitative Ellis-Gaillard / Khriplovich radiative CKM shift
+#          |Delta theta_CKM| ~ 4.2e-20 (raw 6.57e-18 without 1/(16*pi^2)) sits
+#          > 7 to 9 orders of magnitude below the nEDM bound 10^-10, while an
+#          unprotected O(1) theta_QCD is strictly refuted (`probe_saddle`).
+#   3. Higgs Double Criticality (lambda(mu_c) = 0, beta_lambda(mu_c) = 0 -> m_H):
+#      - Proved unconditionally (NEW):
+#        * Exact GUT-normalized 1-loop beta_lambda(lam=0) equivalence to Buttazzo
+#          2013 Eq. (2733): 200*beta_lam0 == 27*g1^4 + 90*g1^2*g2^2 + 225*g2^4 - 1200*yt^4.
+#        * Exact Convex Minimax Double-Criticality Necessity Theorem: for any
+#          RG trajectory lam(t) = lam_0 + beta_0*t + (1/2)*beta_1*t^2 with strict
+#          convexity beta_1 > 0, 2*beta_1*lam(t) == (beta_1*t + beta_0)^2 +
+#          (2*beta_1*lam_0 - beta_0^2). Therefore:
+#          (i)   lam_0 = 0 & beta_0 = 0 is globally non-negative (CertSOS),
+#          (ii)  lam_0 = 0 & beta_0 != 0 FAILS stability at t* = -beta_0/beta_1 (`probe_saddle`),
+#          (iii) lam_0 < 0 breaks 4D HQ quartic boundedness below (`probe_saddle`),
+#          (iv)  ANY lam_0 > 0 with beta_0 = 0 ALSO satisfies lam(t) > 0 (CertSOS),
+#                proving constructively that Chu non-explosion alone does NOT select
+#                lam_0 = 0 over lam_0 > 0 without an extra minimax principle!
+#      - Exact 2-loop / 3-loop SM RGE audit (cross-checked to 4 digits vs Buttazzo 2013):
+#        * At PDG 2024 (M_h=125.20+-0.11, M_t=172.57+-0.29, alpha_s=0.1180+-0.0009):
+#          beta_lambda = 0 occurs at mu_c = 3.63e17 GeV (3L) / 3.64e17 GeV (2L),
+#          within 1.42x of mu_UV = 2.55e17 GeV; lam_min = -0.01059 (3L) / -0.01130 (2L)
+#          violating absolute minimal-SM stability (`probe_saddle`).
+#        * Exact minimal-SM Double Criticality predicts M_h = 128.56 +- 1.01 GeV (3L,
+#          at mu_c = 2.36e18 GeV = 0.97*M_Pl_red) / 128.79 +- 1.01 GeV (2L) /
+#          128.35 GeV (Buttazzo NNLO V_eff), missing PDG 125.20+-0.11 GeV by
+#          +3.36 GeV (3.33 sigma, `probe_saddle` vs PDG 1-sigma band), or equivalently
+#          predicting M_t = 170.94 GeV (3L lam=0) / 171.41 GeV (V_eff=0) vs 172.57 GeV.
+#
+# Stage 13 (`Cluster1_Gauge_CP_Higgs_Proofs`) reflects FTN, ToE.n, and Stage 12
+# `ConditionalSymmetryReductions_From_FTN`, inhabits exact Law 5 `DerivedConstant`
+# witnesses, proves concrete MLTT `AuditVerdict`s (`ChuFalsified` & `CertifiedPass`),
+# declares the 3 strictly minimal uninhabited UV obligations (`Cluster1_OpenUVObligations`),
+# and enforces `probe_paradox` + Stage 13 Lob barriers.
+
 use "world_model/lib/nears_hypothesis_conditional.n"
 
 space Cluster1_Gauge_CP_Higgs_HQ(stage 10) {

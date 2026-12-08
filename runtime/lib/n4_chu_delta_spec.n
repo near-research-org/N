@@ -1,3 +1,19 @@
+# N4 Native Attention Operator: Hamilton Quaternion Chu Delta-Attention + Causal Chip Shift + Engram
+# Pure 3D+time polarized port-graph (.n) over the six irreducible FTN primitives {⊤_0, ⊥, ⊗, ∘, ↑, ▸}
+#
+# Algebra (FTN Theorem 4.2 + Polarized Chu Algebra N_u):
+#   - Non-commutative Hamilton Quaternions H: Re((ij)k) = -1, Re((ji)k) = +1
+#   - Causal 4-chip local shift register (q_t, k_t, v_t) in H^{H x d_q}, ||q|| = ||k|| = 1
+#   - Decoupled Chu '-' erase (Householder reflection beta in (0,2)) & Chu '+' write (eta):
+#       v_hat_t = S_{t-1} * k_t
+#       S_t     = alpha_t * S_{t-1} + outer(eta_t * v_t - alpha_t * beta_t * v_hat_t, conj(k_t))
+#       o_t     = S_t * q_t
+#   - Minted N-chip O(1) Engram residual skip fused with Chu Delta readout
+
+# ============================================================================
+# Stage 0: Bedrock Chu Algebra & Hamilton Quaternion H Carrier
+# ============================================================================
+
 ▸0 ↑ id₀((in0:+@0) ∘ (out0:+@0))
   ∘(in0)
 

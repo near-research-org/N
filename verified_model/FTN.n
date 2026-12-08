@@ -1,3 +1,29 @@
+# Modified Hilbert's Second Problem
+#
+# Since Gödel's Second Incompleteness Theorem ruled out static self-certification,
+# formal mathematics, continuous geometry, and real computation have remained split
+# across separate, unverified axiom bases where unproved boundaries allow paradoxes
+# and silent errors. Resolving Modified Hilbert's Second Problem closes that
+# century-old fracture: instead of demanding a static system prove its own
+# consistency at the same stage, every stage is certified consistent and
+# non-exploding at a strictly later stage with zero axioms. Doing so pins down a
+# unique constructive computational universe where proofs, programs, and continuous
+# geometry inhabit one self-certifying foundation without external trust assumptions.
+#
+# This universe is generated irreducibly by six primitives (⊤_0, ⊥, ⊗, ∘, ↑, ▸) over
+# four-dimensional Hamilton quaternions (HQ) with Hurwitz primes. Interaction,
+# composition, and duality reduce to the polarized Chu primitives (⊤_0, ⊥, ⊗, ∘),
+# where a forward witness (+) and a backward refutation (-) cannot coexist. Across
+# the Cayley-Dickson tower, 4D HQ is the sole algebra that simultaneously preserves
+# associativity, a positive-definite multiplicative norm, order-sensitive
+# non-commutativity, and contractive Lyapunov flow, with Hurwitz primes carrying
+# multiplicative factorization and separating finite non-absorption from infinite
+# Hilbert-Hotel absorption. The two modal primitives sustain open-ended
+# self-certification without collapse: ↑ lifts across cumulative universes to
+# exclude self-typing (U_k : U_k), while ▸ advances strictly forward across stages
+# to exclude circular self-reflection (s < s), collapsing verified Pi^0_1 checks
+# downward into truth as Cantor diagonalization keeps the frontier open.
+
 def cheb2(q) = ((2 * q^2) - 1)
 
 def cheb3(q) = ((4 * q^3) - (3 * q))

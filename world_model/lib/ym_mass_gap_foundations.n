@@ -1,3 +1,79 @@
+# 4D Yang-Mills Mass Gap Foundations (Consolidated Core Proofs: 18f–18ai)
+#
+# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO numerology, and strictly 4D `HQ` / `PureHQ`
+# continuous coordinates.
+#
+# Consolidates the verified zero-axiom core from archived rungs 18f, 18j, 18m,
+# 18n, 18p, 18q, 18r, 18s, 18t, 18u, 18v, 18x, 18y, 18z, 18ab, and 18ai:
+#
+# Part 1 — Stage 10 `space YM_SU2_vs_U1_Geometry_HQ`:
+#   - SU(2) = S^3 vs U(1) = S^1 Bakry-Emery separation: Ric(S^3) = 2 vs
+#     Ric(S^1) = 0, exact 2-link plaquette Hessian `-S_W`, exact 2-scale
+#     commutator lifting `+beta/m0^2` (vs `0` on U(1)) with global concave
+#     bound `-beta/(8*m0^2)` via `8*m0sq*(m0sq - u) + (m0sq + u)^2 == (u - 3*m0sq)^2`.
+#   - 4D Quaternionic Hodge Pythagoras `|E|^2 + |B|^2 == 2*|F_+|^2 + 2*|F_-|^2`,
+#     Bogomolny instanton floor `(|E|^2 + |B|^2) +- 2*E.B >= 0`, and
+#     `so(4) = su(2)_L + su(2)_R` associativity decoupling.
+#   - Microscopic quaternionic Wilson reflection positivity (`||f1*A1 + f2*A2||^2
+#     >= 0`), Osterwalder-Schrader correlator log-convexity (`c0*c2 - c1^2 ==
+#     w1*w2*(a - b)^2 >= 0`, bypassing Lu-Shao's coarse-RP obstruction), and
+#     SU(3) (`Ric = 3, b0 = 11`) dominance over SU(2) (`Ric = 2, b0 = 22/3`).
+#
+# Part 2 — Stage 10 `space YM_StrongCoupling_UVOverlap_HQ`:
+#   - Two-sided rational Bessel-Riccati barriers `1 - 3/(2x) < I_2/I_1 <
+#     2x/(2x+3)` (`ric_low == -3/4`, `ric_high == +15`) and exact spin-1
+#     `compass` Bessel gap identity `1 - t_1 == (4/beta)*t_{1/2}` (2x stronger
+#     than U(1)'s `2/beta`), plus Hurwitz 24-cell `2T` spherical 5-design Haar
+#     moments (`<Re^2> = 1/4`, `<Re^4> = 1/8`).
+#   - Universal degree-4 2-cube Bianchi commutator anti-screening
+#     `Re((m*w*conj(m))*w) - ||m||^2*Re(w^2) == (1/2)*||[m, w]||^2 >= 0`
+#     (`0` on U(1)), 4D staple-norm lift, and 3-cell rooted-tree Peierls bound
+#     `6*exp3(x) - 15*x == (x + 5)*(x - 1)^2 + 1 >= 1`.
+#   - Infinite-volume 4D Kotecky-Preiss vortex crush `4*24*(1/400) == 6/25 <= 1`
+#     leaving exact `+1/2` curvature reserve, small-field core absorption on
+#     `w0 >= 2/3`, and seamless UV/IR overlap at `beta* = 57/20 = 2.85`
+#     (`K_4D >= 61/800 > 0`, UV net drift `>= 9/100 > 0`, 2-loop `b_1 = 136/3 > 0`).
+#
+# Part 3 — Stage 12 `theory YM_MassGap_Foundations_From_FTN`:
+#   - Reflects `ToE.n` Law 5 (`nears_hypothesis_contract_theorem`,
+#     `free_parameter_smuggling_refuted`, `unit_scale_derived_constant`) and all
+#     Stage-10 certificates.
+#   - Proves constructive Mass Gap => infinite-volume Cauchy uniqueness without
+#     `Classical.choice`, bundles the unconditional foundation theorem, keeps
+#     the multiscale crossover obligation explicitly uninhabited, and enforces
+#     paradox and Stage 12 Lob kernel guards.
+#
+# Roadmap Note ("Last Dance" — Where We Plan to Push the Mass Gap Proof):
+#   - Status: the continuum 4D Yang-Mills mass gap ratio (`m_p / Lambda_QCD`,
+#     `m_0++ / Lambda_QCD`) is intentionally held as the final "last dance"
+#     problem of Near's Hypothesis (the sole remaining zero-prediction item).
+#   - Pedro's Working Hypothesis (explicitly unproved conjecture, recorded so it
+#     is never lost): proving the 4D Yang-Mills mass gap inside Near's
+#     Hypothesis may be equivalent to (or deeply linked with) a stronger variant
+#     of the Riemann Hypothesis, such as the Grand Riemann Hypothesis (GRH) or
+#     the family of Riemann zeta / L-function hypotheses.
+#   - Concrete Spectral / Chromodynamics Bridges to Investigate at the End:
+#     1. Random Matrix Theory (Montgomery-Dyson GUE) linking zeta zero spacings
+#        to quantum energy-level repulsion.
+#     2. Chiral Random Matrix Theory (chRMT) directly inside QCD: the smallest
+#        eigenvalues of the QCD Dirac operator (Banks-Casher chiral symmetry
+#        breaking & quark condensate) follow chiral RMT statistics, and 2-loop
+#        / 3-loop QCD & QED Feynman integrals produce odd zeta values (`zeta(3)`,
+#        `zeta(5)`). This chromodynamics spectral channel is the primary bridge
+#        to probe when we return for the final mass-gap push.
+#     3. Variational Lagrangians & Unproved RH `1/2` Working Note (Pedro, explicitly
+#        unproved working intuition — NOT a theorem):
+#        - Variational Lagrangians unifying adversarial minimax games in N4 /
+#          economics, Chu polarity asymmetry `(Re(q^2)/||q||^2)^2 == 2*(p^2 + (1-p)^2)
+#          - 1 == 4*(p - 1/2)^2`, and universal cross-universe minimization are
+#          likely central to the full continuum 4D Yang-Mills mass gap proof.
+#        - Unproved working intuition to test during the Last Dance: whether the
+#          ubiquitous `1/2` weight / self-dual reflection axis (`p = 1/2`,
+#          `Re(q^2) = 0`) and `Re(...)` structure connect structurally to the
+#          `Re(s) = 1/2` critical line of the Riemann Hypothesis.
+
 use "world_model/ToE.n"
 
 space YM_SU2_vs_U1_Geometry_HQ(stage 10) {

@@ -1,3 +1,42 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] QCD & Lattice Yang-Mills Audits
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL LAB/LATTICE BANDS)
+# ============================================================================
+# This module contains ONLY external replicated PDG 2024 & Lattice QCD/YM
+# `[lo, hi]` target bands (pure SU(3) 0++ glueball, SU(2) glueball-to-string-
+# tension ratio, proton & pion masses, and alpha_s asymptotic-freedom running)
+# used under Law 2 of `world_model/ToE.n` to grade predictions honestly into
+# `CertifiedPass` vs Chu `-` `ChuFalsified`.
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsQcdYm_HQ) audits four replicated QCD & Lattice YM benchmarks
+# using exact cleared integer/rational arithmetic:
+#   1. Pure SU(3) scalar glueball M(0++) in [1627/1000, 1679/1000] GeV
+#      (1.653 +- 0.026 GeV) & SU(2) dimensionless ratio M(0++)/sqrt(sigma)
+#      in [362/100, 386/100] (3.74 +- 0.12):
+#      - FALSIFIED (CAD SADDLE): massless U(1) (M = 0) lies strictly below both
+#        glueball bands (deficits 1627/1000 GeV and 362/100).
+#   2. Proton mass m_p = 938.272 MeV & pion mass m_pi = 139.570 MeV:
+#      - PASS (chiral hierarchy): m_p - 6*m_pi = 100.852 MeV > 0 (CertSOS),
+#        with CAD saddle falsifying massless proton (m_p = 0).
+#   3. Strong coupling alpha_s(M_Z) in [1171/10000, 1189/10000] (0.1180+-0.0009)
+#      & strict asymptotic-freedom separation alpha_s(M_tau) > alpha_s(M_Z) >
+#      alpha_s(1 TeV):
+#      - PASS: [3000, 3250]/10000 > [1171, 1189]/10000 > [870, 900]/10000
+#        with exact gaps 1811/10000 and 271/10000 (CertSOS).
+#      - FALSIFIED (CAD SADDLE): QED-like UV growth alpha_s(M_Z) >= alpha_s(M_tau).
+#
+# Stage 12 (ObsQcdYm_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`), proves concrete MLTT `ChuFalsified`
+# (massless U(1) vs 0++ glueball) & `CertifiedPass` verdicts, declares
+# uninhabited `ObsQcdYm_OpenTargets`, and enforces paradox & Stage 12 Lob guards.
+
 use "world_model/ToE.n"
 
 space ObsQcdYm_HQ(stage 10) {

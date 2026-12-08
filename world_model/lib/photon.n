@@ -1,3 +1,13 @@
+# Photon Kinematics and Single-Quantum Chu Linearity from FTN
+#
+# First zero-smuggling physical sector derivation anchored strictly to
+# `verified_model/FTN.n` (
+#
+# Bound to world_model/ToE.n (Stage 11 -> Stage 12): reflects
+# `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
+# `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
+# under Law 5 zero-free-parameter rigidity.
+
 use "world_model/ToE.n"
 
 space Photon_ChuHQ_Kinematics(stage 9) {

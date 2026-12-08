@@ -1,3 +1,43 @@
+# Black-Hole Min-Cut Page Curve Unitarity & Cosmic Horizon Wire Budget
+#
+# Anchored strictly to `world_model/ToE.n` (Law 5 Zero-Free-Parameter Constant
+# Rigidity, Stage 11 -> Stage 12) and `verified_model/FTN.n`, with ZERO axioms,
+# ZERO free-parameter smuggling, ZERO hardcoded SI floats, and strictly 4D
+# `HQ` / `PureHQ` continuous coordinates.
+#
+# Part 1 — Stage 10 `space Horizon_Cut_Unitarity_HQ` & `space Horizon_Rank3_Primality_HQ`:
+#   1. Wire Cut-Width Area Law & Min-Cut Page Curve (Zero Free Parameters):
+#      - Total horizon wire budget `T_evap = t + r` (`t = re(qt1)^2`, `r = re(qt2)^2`).
+#      - Exact Page-time turnover peak: `(t + r)^2 - 4*t*r == (t - r)^2 >= 0` (`CertSOS`),
+#        proving `t * r <= (T_evap / 2)^2` with unique maximum at `t == r == T_evap / 2`.
+#      - Post-Page branch (`t = r + d_post`, `d_post = 1 + re(qd)^2 >= 1`):
+#        Hawking thermal entropy `S_Hawking = t` exceeds remaining cut `S_BH = r`
+#        by `d_post >= 1` (`CertSOS`), and `probe_saddle hawking_thermal_violates_unitarity_post_page`
+#        refutes `r - t >= 0` (`CAD SADDLE FOUND`).
+#   2. Cosmic Horizon Wire Budget `Lambda * N_H = 3 * c_pi` & Thawing Dark Energy Sign:
+#      - Exact reciprocal scaling `N_H * Lam == 3 * c_pi` (`N_H = 1 + re(qn)^2`,
+#        `c_pi = 1 + re(qp)^2`, zero hardcoded floats!).
+#      - Endogenous expansion across `▸` (`N_H_next = N_H + dN`, `dN = 1 + re(qdn)^2 >= 1`):
+#        cleared-denominator strict decrease `3 * c_pi * (N_H_next - N_H) == 3 * c_pi * dN >= 3`
+#        (`CertSOS`), strictly forcing thawing dark energy `Lambda(t_2) < Lambda(t_1)`
+#        (matching DESI `w_0 > -1, w_a < 0` sign!).
+#      - `probe_saddle expanding_horizon_cannot_keep_static_lambda` (`CAD SADDLE FOUND`),
+#        proving static `w = -1` is incompatible with an expanding horizon wire budget.
+#   3. 3-Port Wire Cut-Rank Primality (`Horizon_Rank3_Primality_HQ`):
+#      - `s_3(i, j, k) == quat(-6, 0, 0, 0)` (pure real scalar singlet),
+#      - `re(i * j - j * i) == 0` (`n = 2` has zero scalar projection),
+#      - `s_4(a, b, c, d) == quat(0, 0, 0, 0)` (`n = 4` vanishes identically on 4D `HQ`).
+#
+# Part 2 — Stage 12 `theory Horizon_Cut_Unitarity`:
+#   - Constructive exact `Nat` Min-Cut Page curve `S_page(T, t) = nat_min(t, nat_sub(T, t))`:
+#     `page_starts_zero`, `page_ends_zero`, `page_half_life_peak`,
+#     `page_symmetric_in_t_and_rem`, and `hawking_fails_unitarity_at_end`
+#     (exact Chu `-` separation of thermal Hawking from unitary Min-Cut!).
+#   - Unconditional `horizon_cut_unitarity_theorem`, plus honest neon-marked
+#     uninhabited `Horizon_Cut_Open_Obligations` keeping the microscopic
+#     Planck-area coefficient `1/4` and present-epoch value `N_H(today)` open,
+#     guarded by `probe_paradox` and Stage 12 `probe_lob`.
+
 use "world_model/ToE.n"
 
 space Horizon_Cut_Unitarity_HQ(stage 10) {

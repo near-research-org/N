@@ -1,3 +1,27 @@
+# Structural Derivation of the Speed of Light c = 1 from FTN (4D HQ + Chu Duality)
+#
+# In the zero-axiom universe of the Fundamental Theorem of N (FTN), physical
+# kinematics emerges directly from two irreducible structures: the 4D Hamilton
+# quaternion unit-norm budget (w^2 + ||v||^2 = 1) and polarized Chu duality
+# (⊥), with zero physical axioms and zero hardcoded SI numbers.
+#
+# Stage 9 (SpeedOfLight_ChuHQ) proves three results over strictly 4D HQ:
+#   Part A (Clock-vs-Space Budget): On norm_sq(q) = 1, 1 - ||v||^2 = w^2 >= 0
+#     bounds spatial speed by c = 1; light (||v|| = 1) occurs if and only if
+#     the proper clock stops (w = 0); scaling by energy E yields the exact
+#     relativistic dispersion relation m^2 + ||p||^2 = E^2 with m = E*w.
+#   Part B (Critical Negative Probe): Naive Euclidean HQ multiplication
+#     q_light * q_obs mixes w and i via compact SO(4) rotation, giving
+#     Re(q_light * q_obs) = -2*t != 0 (CAD SADDLE FOUND) — proving naive HQ
+#     multiplication rotates light into a massive state and breaks c-invariance.
+#   Part C (Chu Contravariant Boost -> Lorentz Relativity): Contravariant Chu
+#     scaling (a^+, a^-) -> (lam * a^+, lam^
+#
+# Bound to world_model/ToE.n (Stage 11 -> Stage 12): reflects
+# `Nears_Hypothesis_ToE.nears_hypothesis_contract_theorem`,
+# `free_parameter_smuggling_refuted`, and `unit_scale_derived_constant`
+# under Law 5 zero-free-parameter rigidity.
+
 use "world_model/ToE.n"
 
 space SpeedOfLight_ChuHQ(stage 9) {

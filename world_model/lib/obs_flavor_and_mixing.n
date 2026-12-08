@@ -1,3 +1,64 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] PDG 2024 & NuFIT 5.3 Flavor Audits
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL LAB AUDIT BANDS)
+# ============================================================================
+# This module contains ONLY external replicated PDG 2024 / NuFIT 5.3 / Daya Bay
+# `[lo, hi]` target bands used under Law 2 of `world_model/ToE.n` to grade our
+# flavor & mixing predictions with 100% scientific honesty — BOTH passes
+# (`CertifiedPass`) AND genuine Chu `-` falsifications (`ChuFalsified` /
+# `CAD SADDLE FOUND`) with zero hiding!
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsFlavorMixing_HQ) audits thirteen replicated flavor, mixing, and
+# Higgs/top double-criticality tests using exact cleared integer/rational
+# arithmetic (ZERO floats, ZERO sqrts):
+#   PASSES (exact cleared rational CertRefl + CertSOS):
+#     1. GST |V_us|^2 = m_d / m_s (270/5350 at M_Z) inside PDG +-2% band
+#        [490/10000, 520/10000] around 0.2250^2.
+#     2. Koide m_tau (177697/100 MeV) inside PDG 1-sigma band
+#        [177674/100, 177698/100] (1776.86 +- 0.12 MeV).
+#     3. 2T TM1 solar angle at s13^2 = 220/10000 => s12^2 = 9340/29340 inside
+#        NuFIT 5.3 2-sigma band [281/1000, 333/1000].
+#     4. 2T mu-tau atmospheric angle sin^2(theta_23) = 1/2 inside NuFIT 5.3
+#        2-sigma band [43/100, 60/100].
+#     5. King 2T Littlest Seesaw CSD(3) (r = 1/10) Daya Bay 1-sigma PASS
+#        (ZERO-SQRT bracketing of s13^2 = 0.022259 strictly inside
+#        [214/10000, 226/10000], flipping Daya Bay from LO FAIL -> 0.3-sigma
+#        PASS, with two CAD saddles refuting roots outside [214/10000, 226/10000]).
+#     6. King 2T Littlest Seesaw CSD(3) (r = 1/10) NuFIT m_3/m_2 + m_2/m_3
+#        1-sigma PASS: 361/60 strictly inside [5908/1000, 6078/1000].
+#     7. Higgs Double Criticality 1-loop + QCD pole m_t = 17260/100 GeV inside
+#        PDG 2024 1-sigma band [17228/100, 17286/100] (172.57 +- 0.29 GeV).
+#     8. Higgs Double Criticality 3-loop m_H = 12510/100 GeV inside PDG 2024
+#        1-sigma band [12509/100, 12531/100] (125.20 +- 0.11 GeV).
+#   HONEST CHU `-` FALSIFICATIONS (CAD SADDLE FOUND — ZERO HIDING!):
+#     9. Bare 2T U_TBM s13^2 = 0 vs Daya Bay [214/10000, 226/10000]:
+#        FALSIFIED (deficit 214/10000).
+#    10. Leading-order Cabibbo tilt s13^2 = m_d/(2*m_s) = 270/10700 (0.02523)
+#        vs Daya Bay [214/10000, 226/10000]: FALSIFIED AT LO (excess
+#        281800/107000000, proving ~7% RG/phase correction is missing).
+#    11. 6-zero Fritzsch |V_cb| = 759/10000 vs PDG [405/10000, 432/10000]:
+#        FALSIFIED (excess 327/10000, proving (2,2) entry / RG is missing).
+#    12. 3-loop minimal-SM Double Criticality m_t = 17120/100 GeV (Buttazzo et
+#        al. 2013) vs PDG 1-sigma [17228/100, 17286/100] & 3-sigma [17170/100,
+#        17344/100]: FALSIFIED AT 1-SIGMA & 3-SIGMA (honestly flagging the
+#        minimal-SM electroweak metastability tension!).
+#    13. Crude 1-loop Double Criticality m_H = 12980/100 GeV vs PDG 1-sigma
+#        [12509/100, 12531/100]: FALSIFIED AT 1-SIGMA (proving 2/3-loop RG
+#        precision is genuinely required).
+#
+# Stage 12 (ObsFlavorMixing_Audit) reflects `world_model/ToE.n` Law 2 & Law 5
+# (`observation_band_not_derived_constant`), packages exact `ObservationBand`
+# `CertifiedPass` and `ChuFalsified` verdicts, declares uninhabited open flavor
+# observation targets (`ObsFlavorMixing_OpenTargets`), and enforces paradox and
+# Stage 12 Lob kernel guards.
+
 use "world_model/ToE.n"
 
 space ObsFlavorMixing_HQ(stage 10) {

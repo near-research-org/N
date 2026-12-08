@@ -1,3 +1,47 @@
+# [KIND 2 — EXTERNAL OBSERVATIONAL TARGET ENVELOPES] GR & SM Survival Constraints
+#
+# ============================================================================
+# KIND-2 STRICT SEPARATION NOTICE (READ-ONLY EXTERNAL LAB/ASTRO AUDIT BANDS)
+# ============================================================================
+# This module contains ONLY external replicated General Relativity and
+# Standard Model survival bounds (LIGO GW170817, MICROSCOPE Equivalence
+# Principle, Super-Kamiokande Proton Decay, LHC Multi-TeV Desert, and ACME /
+# PSI Electron & Neutron EDM bounds) used under Law 2 of `world_model/ToE.n`
+# to grade predictions honestly into `CertifiedPass` vs Chu `-` `ChuFalsified`.
+#
+# By `Nears_Hypothesis_ToE.observation_band_not_derived_constant` (Law 5),
+# every non-degenerate `[lo, hi]` measurement band inhabits `FreeParameterEscape`
+# and is KERNEL-REFUTED from ever substituting for a derived constant or being
+# used as a derivation input.
+# ============================================================================
+#
+# Stage 10 (ObsGrSmConstraints_HQ) audits four replicated GR/SM survival
+# pillars using exact cleared integer/rational arithmetic:
+#   1. LIGO GW170817 gravitational-wave speed |c_GW - c|/c < 10^-15 and
+#      2 tensor polarizations:
+#      - PASS: exact c = 1 (`speed_of_light.n`) gives |1 - 1| = 0 < 10^-15,
+#        with exact 2 TT polarizations (`gravity.n`).
+#      - FALSIFIED (CAD SADDLE): any massive/dispersive shift >= 10^-15 or
+#        extra scalar polarization (3 > 2).
+#   2. MICROSCOPE Equivalence Principle |eta_EP| < 10^-15:
+#      - PASS: universal local 4D HQ flatness gives eta_EP = 0 < 10^-15.
+#      - FALSIFIED (CAD SADDLE): any composition-dependent shift >= 10^-15.
+#   3. Super-Kamiokande Proton Decay tau_p > 2.4 x 10^34 yr (units of 10^30 yr:
+#      tau_p > 24000):
+#      - FALSIFIED (CAD SADDLE): minimal non-SUSY SU(5) (tau_p = 1).
+#      - PASS: high UV scale M_U >= 5 x 10^15 GeV (tau_p >= 25000 > 24000).
+#   4. LHC Multi-TeV Desert & EDM Bounds (|d_e| < 4.1 x 10^-30 e*cm,
+#      |d_n| < 1.8 x 10^-26 e*cm):
+#      - PASS: minimal 48-fermion desert + exact parity theta_QCD = 0 (d_n = 0).
+#      - FALSIFIED (CAD SADDLE): O(1) theta_QCD neutron EDM (~10^-16 e*cm,
+#        exceeding the PSI bound by ~10 orders of magnitude).
+#
+# Stage 12 (ObsGrSmConstraints_Audit) reflects `world_model/ToE.n` Law 2 &
+# Law 5 (`observation_band_not_derived_constant`), packages exact MLTT
+# `ObservationBand` verdicts (`CertifiedPass` & `ChuFalsified`), declares
+# next-generation open observation targets (`ObsGrSm_OpenTargets`), and
+# enforces paradox and Stage 12 Lob kernel guards.
+
 use "world_model/ToE.n"
 
 space ObsGrSmConstraints_HQ(stage 10) {

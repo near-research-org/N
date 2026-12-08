@@ -1,3 +1,112 @@
+# [NEON-MARKED CONDITIONAL SCAFFOLD] Near's Hypothesis Conditional Compressions
+# (`Nears_Hypothesis_Conditional`) — 27 -> 14 Symmetry Reductions (13 Eliminated)
+#
+# ============================================================================
+# SCIENTIFIC HONESTY NOTICE: STRICTLY CONDITIONAL SYMMETRY REDUCTIONS
+# ============================================================================
+# Near's Hypothesis is where all conditional/unproved compressions live cleanly,
+# strictly separated from the proved unconditional algebra.
+# Every exact algebraic, group-theoretic, and Law-5 `DerivedConstant` theorem
+# below is proved unconditionally with ZERO axioms and ZERO free constant
+# symbols. Every dynamical physics step connecting those bare symmetry
+# invariants to low-energy experimental numbers remains an EXPLICITLY OPEN
+# CONJECTURE parameterized inside the uninhabited bundle
+# `Nears_Hypothesis_Conditional` (13 open conjectures: 10 covering 13
+# conditionally eliminated SM constants leaving 14 remaining [2 CKM angles
+# |V_cb|, |V_ub| + 1 Higgs v/M_P + 8 remaining fermion masses + 3 endgame
+# alpha, alpha_s, Lambda], plus Section 10's Higgs Inflation plateau,
+# Section 13's S^3/2T horizon topology [subject to Planck R_topo >= R_LSS],
+# and Section 14's zero-new-particle PMF + Jensen clumping partial Hubble
+# resolution & void-B link). Note: Higgs Double Criticality compresses BOTH
+# lambda_H AND m_t with zero extra conjecture, and constant accounting stays
+# strictly at 13 + 14 = 27!
+# ============================================================================
+#
+# Bound to world_model/ToE.n (Law 5 Zero-Free-Parameter Constant Rigidity,
+# Stage 11 -> Stage 12) and world_model/lib/discrete_quantum_numbers.n
+# (Stage 9 24-unit Hurwitz 2T & 16-fermion one-generation charges).
+# ZERO made-up free constant symbols (no pi_s, v, M_R, S_max), ZERO `where`
+# constant tautologies, ZERO hardcoded SI decimals.
+#
+# Stage 9 (ConditionalSymmetry_HQ) proves fourteen zero-free-parameter algebraic
+# blocks over strictly 4D HQ plus thirteen negative CAD saddle probes:
+#   1. Exact Bare sin^2(theta_W)(UV) = 3/8 from 16-fermion one-generation
+#      charges: Tr(T_3^2) == 2, Tr(Q^2) == 16/3, Tr(Q^2)*(3/8) == Tr(T_3^2),
+#      16*(3/8) == 6, and bare cos^2(theta_W)(UV) == 5/8.
+#   2. Exact 2T (Z_3 vs Z_2) Tri-Bimaximal Mixing (U_TBM) bistochastic matrix,
+#      Trimaximal TM1 sum rule 3*(1-s12)*(1-s13) == 2 proving 0 < s13 < 1/3
+#      strictly forces s12 < 1/3 (CertSOS + CAD saddle), and 2T rank-1 1+2
+#      democratic Yukawa matrix M_dem (eigenvalues {3,0,0}, minors & det == 0).
+#   3. Exact 4D HQ Left-Right Parity & Strong CP: Chu parity flip
+#      (E, B) -> (-E, B) forces theta_bare = 0; any general 9-parameter 3x3
+#      Hermitian matrix H satisfies Im(det H) == 0 identically while preserving
+#      nonzero 3-gen rephasing-invariant CP phase (CertSOS + CAD saddle).
+#   4. Exact 4D HQ Quartic Stability Boundary (lambda_H >= 0): norm_sq(Phi)^2
+#      >= 0, strictly positive for lambda > 0 on nonzero displacement, with a
+#      CAD saddle proving any negative quartic breaks boundedness below.
+#   5. Gatto-Sartori-Tonin (GST) (1,1) Hermitian Texture Zero (folding
+#      theta_12^CKM / lambda into m_d/m_s): [[0, b], [b, m2-m1]] with b^2 =
+#      m1*m2 gives sin^2(theta)*(m1+m2) == m1, cos^2(theta)*(m1+m2) == m2,
+#      tan^2(theta)*m2 == m1, and a CAD saddle proving nonzero (1,1) entry
+#      a >= 1 breaks the GST b^2 == m1*m2 relation.
+#   6. Exact 90-degree CKM Right-Angle Unitarity Triangle (alpha_UT = 90 deg,
+#      eliminating delta_CKM): R_u^2 + R_t^2 == 1 <=> rho^2 + eta^2 == rho <=>
+#      (2*rho - 1)^2 + (2*eta)^2 == 1 with exact Thales circle parameterization
+#      and a CAD saddle proving any obtuse/acute shift breaks orthogonality.
+#   7. 2T mu-tau Reflection Symmetry (j <-> k + HQ conjugation CP, eliminating
+#      BOTH theta_23^PMNS and delta_PMNS): 2*|U_{mu,3}|^2 == 1 - |U_{e,3}|^2
+#      (sin^2(theta_23) = 1/2) and exact PDG |U_{mu,1}|^2 - |U_{tau,1}|^2 ==
+#      2*s12*c12*s13*cos(delta_PMNS) forcing cos(delta_PMNS) == 0, with a CAD
+#      saddle refuting non-maximal theta_23.
+#   8. Exact 2T Im(HQ) Equipartition (||v_par||^2 = ||v_perp||^2 <=> Koide
+#      Q = 2/3, eliminating m_tau from (m_e, m_mu)): cleared projection split,
+#      exact quadratic s3^2 - 4*(s1+s2)*s3 + (s1^2+s2^2-4*s1*s2) == 0, and a
+#      CAD saddle proving equal masses violate equipartition.
+#   9. 3 = 1 + 2 nuMSM Rank-2 nu_R Seesaw, Dark Matter & Leptogenesis CP
+#      (eliminating m_nu1 = 0 as Constant #11 of 27): exact 1 + 2 == 3 sterile
+#      partition, universal 3x3 rank-2 symmetric seesaw det3(M) == 0 for all
+#      u, w in Im(HQ) and k11, k12, k22, exact Im(HQ) cross-product null vector
+#      z = u x w satisfying M*z == 0 (m_nu1 = 0), CAD saddle proving a 3rd
+#      orthogonal active nu_R forces det >= 1, 1 heavy nu_R Im((|z|^2)^2) == 0
+#      + CAD saddle refuting 1-nu_R CP asymmetry, and 2 heavy nu_R exact
+#      Im((a + i*b)^2) == 2*a*b >= 2 (CertSOS).
+#  10. Higgs Inflation Plateau & S^3 Curvature Stretching: universal N-free
+#      polynomial consistency factorization N^2*(r - 3*d_ns^2) == (N^2*r - 12)
+#      - 3*(N*d_ns - 2)*(N*d_ns + 2) (eliminating e-folds N completely for
+#      r = 3*(1 - n_s)^2), plus N >= 50 BICEP/Keck bound 36*N^2 - 12000 >=
+#      78000 (CertSOS) and CAD saddle refuting r >= 0.036 for N >= 50.
+#  11. King 2T Littlest Seesaw CSD(3) (u=(0,1,1), w=(1,3,1), phase omega^2 =
+#      -1/2 - i*sqrt(3)/2, compressing m_nu2 into m_nu3 as Constant #12 of 27):
+#      exact inner products u.u=2, w.w=11, u.w=4, cross product u x w = (-2,1,-1)
+#      giving ||u x w||^2 = 6, automatic |U_{e1}|^2 = 4/6 = 2/3 (TM1) and
+#      M*(u x w) = 0 (m_nu1 = 0), universal Tr(H) = 4 - 16*r + 121*r^2, Gram
+#      det = 6 => m2^2*m3^2 = 36*r^2, H_11 = 11*r^2, exact zero-sqrt s13^2
+#      polynomial equation (1/6 - s13^2)^2*disc == (Tr(H)/6 - 11*r^2)^2, and
+#      exact r = 1/10 specialization (Tr(H)=361/100, m3/m2 + m2/m3 = 361/60,
+#      disc = 115921/10000, rhs = 3481/14400).
+#  12. Higgs Double Criticality -> Top Yukawa Lock (compressing m_t as
+#      Constant #13 of 27 with zero extra conjecture): exact 1-loop beta_lam_0
+#      factorization 8*beta_lam_0 == -3*(16*y_t^4 - (2*g2^4 + (g2^2+gp^2)^2)),
+#      exact ratio 6/(3/8) == 16, strict gauge positivity >= 6 (CertSOS), and
+#      CAD saddle `double_crit_blocks_massless_top` proving y_t = 0 violates
+#      beta_lam_0 == 0.
+#  13. Exact 2T Hurwitz 24-Cell Molien Multipole Cutoff on S^3/2T: exact
+#      character sums S_0=24, S_1=S_2=S_3=S_4=S_5=0 (zero dipole, quadrupole,
+#      octupole, l=4, l=5!), S_6=24 (first nonzero physical mode l=6), S_7=0,
+#      S_8=24, plus CAD saddle proving 2T kills the l=2 quadrupole.
+#  14. Primordial Magnetic Field (`photon.n`) + Jensen Clumping Partial Hubble
+#      Resolution & Void-B Link: exact clumping variance identity, strict r_s
+#      reduction ratio under r_s*H_0 = const, and CAD saddle proving clumping
+#      cannot decrease H_0.
+#
+# Stage 12 (ConditionalSymmetryReductions_From_FTN) reflects FTN,
+# DiscreteQuantumNumbers_HQ, and ToE.n Law 5, inhabits 17 unconditional Law 5
+# `DerivedConstant` witnesses, bundles all 13 uninhabited `CONJECTURE_*` records
+# inside `Nears_Hypothesis_Conditional`, proves strictly conditional
+# `conditional_27_to_14_reduction` (13 eliminated + 14 remaining = 27) and
+# unconditional `unconditional_symmetry_algebra_theorem`, and enforces
+# `forged_unconditional_symmetry_reduction_blocked` + Stage 12 Lob barrier.
+
 use "world_model/lib/discrete_quantum_numbers.n"
 
 space ConditionalSymmetry_HQ(stage 9) {
