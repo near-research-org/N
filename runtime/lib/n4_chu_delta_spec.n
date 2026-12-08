@@ -1,177 +1,33 @@
-# N4 Native Attention Operator: Hamilton Quaternion Chu Delta-Attention + Causal Chip Shift + Engram
-# Pure 3D+time polarized port-graph (.n) over the six irreducible FTN primitives {⊤_0, ⊥, ⊗, ∘, ↑, ▸}
-#
-# Algebra (FTN Theorem 4.2 + Polarized Chu Algebra N_u):
-#   - Non-commutative Hamilton Quaternions H: Re((ij)k) = -1, Re((ji)k) = +1
-#   - Causal 4-chip local shift register (q_t, k_t, v_t) in H^{H x d_q}, ||q|| = ||k|| = 1
-#   - Decoupled Chu '-' erase (Householder reflection beta in (0,2)) & Chu '+' write (eta):
-#       v_hat_t = S_{t-1} * k_t
-#       S_t     = alpha_t * S_{t-1} + outer(eta_t * v_t - alpha_t * beta_t * v_hat_t, conj(k_t))
-#       o_t     = S_t * q_t
-#   - Minted N-chip O(1) Engram residual skip fused with Chu Delta readout
+▸0 ↑ id₀((in0:+@0) ∘ (out0:+@0))
+  ∘(in0)
 
-# ============================================================================
-# Stage 0: Bedrock Chu Algebra & Hamilton Quaternion H Carrier
-# ============================================================================
+▸0 ↑ ⊤₀(() ∘ (out0:+@0))
+  ⊤_0
 
-{
-  stage 0
-  in  (in0:+@0)
-  out (out0:+@0)
-  node j0 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.in0 -> j0.in0
-  wire j0.out0 -> $out.out0
-} 𝒩 id₀
+▸0 ↑ ⊥₀(() ∘ (out0:-@0))
+  ⊥(⊤_0)
 
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node k0 : ⊤ ( -> out0:+@0)
-  wire k0.out0 -> $out.out0
-} 𝒩 ⊤₀
+▸0 ↑ Pair((a:+@0, b:+@0) ∘ (out0:+@0))
+  (a ⊗ b)
 
-{
-  stage 0
-  in  ()
-  out (out0:-@0)
-  node k0 : ⊤ ( -> out0:+@0)
-  node b0 : ⊥ (in0:+@0 -> out0:-@0)
-  wire k0.out0 -> b0.in0
-  wire b0.out0 -> $out.out0
-} 𝒩 ⊥₀
+▸0 ↑ HQ((w:+@0, i:+@0, j:+@0, k:+@0) ∘ (q:+@0))
+  Pair(Pair(w, i), Pair(j, k))
 
-{
-  stage 0
-  in  (a:+@0, b:+@0)
-  out (out0:+@0)
-  node t0 : ⊗ (in0:+@0, in1:+@0 -> out0:+@0)
-  wire $in.a -> t0.in0
-  wire $in.b -> t0.in1
-  wire t0.out0 -> $out.out0
-} 𝒩 Pair
+▸0 ↑ HQ_Conj((q:+@0) ∘ (q_conj:-@0))
+  ⊥(q)
 
-# Hamilton Quaternion H = (w ⊗ i) ⊗ (j ⊗ k), unit norm ||q|| = 1 (FTN Thm 4.2)
-{
-  stage 0
-  in  (w:+@0, i:+@0, j:+@0, k:+@0)
-  out (q:+@0)
-  node p_wi : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
-  node p_jk : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
-  node p_q  : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
-  wire $in.w -> p_wi.a
-  wire $in.i -> p_wi.b
-  wire $in.j -> p_jk.a
-  wire $in.k -> p_jk.b
-  wire p_wi.out0 -> p_q.a
-  wire p_jk.out0 -> p_q.b
-  wire p_q.out0 -> $out.q
-} 𝒩 HQ
+▸0 ↑ HQ_Mul((a:+@0, b:+@0) ∘ (prod:+@0))
+  (a ⊗ b)
 
-# Quaternion conjugate q* flips imaginary axes through Chu duality (-) -> (+)
-{
-  stage 0
-  in  (q:+@0)
-  out (q_conj:-@0)
-  node d0 : ⊥ (in0:+@0 -> out0:-@0)
-  wire $in.q -> d0.in0
-  wire d0.out0 -> $out.q_conj
-} 𝒩 HQ_Conj
+▸2 ↑ CausalChipShift4((c3:+@0, c2:+@0, c1:+@0, c0:+@0) ∘ (win:+@1))
+  ↑[1](Pair(Pair(c3, c2), Pair(c1, c0)))
 
-# Non-commutative Hamilton product (a * b)
-{
-  stage 0
-  in  (a:+@0, b:+@0)
-  out (prod:+@0)
-  node m0 : ⊗ (in0:+@0, in1:+@0 -> out0:+@0)
-  wire $in.a -> m0.in0
-  wire $in.b -> m0.in1
-  wire m0.out0 -> $out.prod
-} 𝒩 HQ_Mul
+▸2 ↑ ChuErase((s_prev:+@0, k:+@0, erase_gate:-@0) ∘ (erased:-@1))
+  ↑[1]((⊥(HQ_Mul(s_prev, k)) ⊗ erase_gate))
 
-# ============================================================================
-# Stage 1: Causal Local 4-Chip Shift Window & Chu Delta-State S_t
-# ============================================================================
+▸2 ↑ ChuDeltaWrite((s_prev:+@0, v:+@0, k:+@0, erased:-@1) ∘ (s_next:+@1))
+  (↑[1](s_prev) ⊗ (↑[1](HQ_Mul(v, ⊥(HQ_Conj(k)))) ⊗ ⊥(erased)))
 
-# Causal 4-chip local window [c_{t-3}, c_{t-2}, c_{t-1}, c_t] for (key, value) binding
-{
-  stage 2
-  in  (c3:+@0, c2:+@0, c1:+@0, c0:+@0)
-  out (win:+@1)
-  node p32 : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
-  node p10 : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
-  node pall : 𝒩[Pair] (a:+@0, b:+@0 -> out0:+@0)
-  node lift_w : ↑[1] (in0:+@0 -> out0:+@1)
-  wire $in.c3 -> p32.a
-  wire $in.c2 -> p32.b
-  wire $in.c1 -> p10.a
-  wire $in.c0 -> p10.b
-  wire p32.out0 -> pall.a
-  wire p10.out0 -> pall.b
-  wire pall.out0 -> lift_w.in0
-  wire lift_w.out0 -> $out.win
-} 𝒩 CausalChipShift4
+▸3 ↑ N4_ChuDelta_Step((s_next:+@1, q:+@1, engram_hit:+@1) ∘ (logits:+@2))
+  ↑[1](((s_next ⊗ q) ⊗ engram_hit))
 
-# Chu '-' Refutation / Erase Gate: delta_erase = -(alpha * beta) * (S_{t-1} * k_t)
-{
-  stage 2
-  in  (s_prev:+@0, k:+@0, erase_gate:-@0)
-  out (erased:-@1)
-  node vhat : 𝒩[HQ_Mul] (a:+@0, b:+@0 -> prod:+@0)
-  node neg_vhat : ⊥ (in0:+@0 -> out0:-@0)
-  node scale_e : ⊗ (in0:-@0, in1:-@0 -> out0:-@0)
-  node lift_e : ↑[1] (in0:-@0 -> out0:-@1)
-  wire $in.s_prev -> vhat.a
-  wire $in.k -> vhat.b
-  wire vhat.prod -> neg_vhat.in0
-  wire neg_vhat.out0 -> scale_e.in0
-  wire $in.erase_gate -> scale_e.in1
-  wire scale_e.out0 -> lift_e.in0
-  wire lift_e.out0 -> $out.erased
-} 𝒩 ChuErase
-
-# Chu '+' Associative Write Gate: S_t = alpha * S_{t-1} + outer(eta * v_t + erased, conj(k_t))
-{
-  stage 2
-  in  (s_prev:+@0, v:+@0, k:+@0, erased:-@1)
-  out (s_next:+@1)
-  node k_star : 𝒩[HQ_Conj] (q:+@0 -> q_conj:-@0)
-  node k_pos  : ⊥ (in0:-@0 -> out0:+@0)
-  node vk     : 𝒩[HQ_Mul] (a:+@0, b:+@0 -> prod:+@0)
-  node s_up   : ↑[1] (in0:+@0 -> out0:+@1)
-  node vk_up  : ↑[1] (in0:+@0 -> out0:+@1)
-  node e_pos  : ⊥ (in0:-@1 -> out0:+@1)
-  node delta  : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
-  node fuse   : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
-  wire $in.k -> k_star.q
-  wire k_star.q_conj -> k_pos.in0
-  wire $in.v -> vk.a
-  wire k_pos.out0 -> vk.b
-  wire $in.s_prev -> s_up.in0
-  wire vk.prod -> vk_up.in0
-  wire $in.erased -> e_pos.in0
-  wire vk_up.out0 -> delta.in0
-  wire e_pos.out0 -> delta.in1
-  wire s_up.out0 -> fuse.in0
-  wire delta.out0 -> fuse.in1
-  wire fuse.out0 -> $out.s_next
-} 𝒩 ChuDeltaWrite
-
-# ============================================================================
-# Stage 2: Full N4 Hybrid Readout (Quaternion Chu Delta-State + N-Chip Engram)
-# ============================================================================
-
-{
-  stage 3
-  in  (s_next:+@1, q:+@1, engram_hit:+@1)
-  out (logits:+@2)
-  node readout : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
-  node hybrid  : ⊗ (in0:+@1, in1:+@1 -> out0:+@1)
-  node lift_o  : ↑[1] (in0:+@1 -> out0:+@2)
-  wire $in.s_next -> readout.in0
-  wire $in.q -> readout.in1
-  wire readout.out0 -> hybrid.in0
-  wire $in.engram_hit -> hybrid.in1
-  wire hybrid.out0 -> lift_o.in0
-  wire lift_o.out0 -> $out.logits
-} 𝒩 N4_ChuDelta_Step

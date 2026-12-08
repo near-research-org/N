@@ -1,3203 +1,470 @@
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_2f746d702f6e332d6876] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_default_hv
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_2f746d702f6e332d68762d7838365f3634] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_default_hv_x86
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_2f746d702f6e632d61726d3634] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_default_nc_out
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_j:+@0, p_pat:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n1.in0
-  wire $in.p_i -> n2.in0
-  wire $in.p_j -> n3.in0
-  wire $in.p_pat -> n4.in0
-  wire $in.p_plen -> n5.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_at_from__br_0
-
-{
-  stage 0
-  in  (p_s:+@0, p_pat:+@0, p_i:+@0, p_j:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Rec_n3_at_from] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0 -> out0:+@0)
-  wire $in.p_s -> n2.a0
-  wire $in.p_pat -> n2.a1
-  wire $in.p_i -> n2.a2
-  wire $in.p_j -> n1.a
-  wire $in.p_plen -> n2.a4
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.a3
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_at_from__br_2
-
-{
-  stage 0
-  in  (p_s:+@0, p_pat:+@0, p_i:+@0, p_j:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_false] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n1.in0
-  wire $in.p_pat -> n2.in0
-  wire $in.p_i -> n3.in0
-  wire $in.p_j -> n4.in0
-  wire $in.p_plen -> n5.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_at_from__br_3
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_j:+@0, p_pat:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n1 : 𝒩[str_byte_at] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n2 : 𝒩[str_byte_at] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n3 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_at_from__br_2__n3_at_from__br_3] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0 -> out0:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n7 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n4.a0
-  wire $in.p_i -> n6.in0
-  wire n6.out0 -> n0.a
-  wire n6.out1 -> n4.a2
-  wire $in.p_j -> n7.in0
-  wire n7.out0 -> n0.b
-  wire n7.out1 -> n2.a1
-  wire n7.out2 -> n4.a3
-  wire $in.p_pat -> n8.in0
-  wire n8.out0 -> n2.a0
-  wire n8.out1 -> n4.a1
-  wire $in.p_plen -> n4.a4
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n3.a
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-} 𝒩 n3_at_from__br_1
-
-{
-  stage 0
-  in  (p_s:+@0, p_pat:+@0, p_i:+@0, p_j:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n1 : 𝒩[If_n3_at_from__br_0__n3_at_from__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0 -> out0:+@0)
-  node n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n1.a0
-  wire $in.p_pat -> n1.a3
-  wire $in.p_i -> n1.a1
-  wire $in.p_j -> n2.in0
-  wire n2.out0 -> n0.a
-  wire n2.out1 -> n1.a2
-  wire $in.p_plen -> n3.in0
-  wire n3.out0 -> n0.b
-  wire n3.out1 -> n1.a4
-  wire n0.out0 -> n1.cond
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_at_from
-
-{
-  stage 0
-  in  (p_s:+@0, p_pat:+@0, p_i:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_false] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n1.in0
-  wire $in.p_pat -> n2.in0
-  wire $in.p_i -> n3.in0
-  wire $in.p_plen -> n4.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_starts__br_0
-
-{
-  stage 0
-  in  (p_s:+@0, p_pat:+@0, p_i:+@0, p_plen:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_0] ( -> out0:+@0)
-  node n1 : 𝒩[n3_at_from] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0 -> out0:+@0)
-  wire $in.p_s -> n1.a0
-  wire $in.p_pat -> n1.a1
-  wire $in.p_i -> n1.a2
-  wire $in.p_plen -> n1.a4
-  wire n0.out0 -> n1.a3
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_starts__br_1
-
-{
-  stage 0
-  in  (p_s:+@0, p_pat:+@0, p_i:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n1 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n2 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n3 : 𝒩[Op_gt] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_starts__br_0__n3_starts__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n5.in0
-  wire n5.out0 -> n0.a0
-  wire n5.out1 -> n4.a0
-  wire $in.p_pat -> n6.in0
-  wire n6.out0 -> n1.a0
-  wire n6.out1 -> n4.a1
-  wire $in.p_i -> n7.in0
-  wire n7.out0 -> n2.a
-  wire n7.out1 -> n4.a2
-  wire n0.out0 -> n3.b
-  wire n1.out0 -> n8.in0
-  wire n8.out0 -> n2.b
-  wire n8.out1 -> n4.a3
-  wire n2.out0 -> n3.a
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-} 𝒩 n3_starts
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_target:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_neg_1] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n1.in0
-  wire $in.p_i -> n2.in0
-  wire $in.p_target -> n3.in0
-  wire $in.p_n -> n4.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_find_byte__br_0
-
-{
-  stage 0
-  in  (p_i:+@0, p_s:+@0, p_target:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_i -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.p_s -> n1.in0
-  wire $in.p_target -> n2.in0
-  wire $in.p_n -> n3.in0
-} 𝒩 n3_find_byte__br_2
-
-{
-  stage 0
-  in  (p_i:+@0, p_s:+@0, p_target:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Rec_n3_find_byte] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  wire $in.p_i -> n1.a
-  wire $in.p_s -> n2.a0
-  wire $in.p_target -> n2.a1
-  wire $in.p_n -> n2.a3
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_find_byte__br_3
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_target:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[str_byte_at] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_find_byte__br_2__n3_find_byte__br_3] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n3.in0
-  wire n3.out0 -> n0.a0
-  wire n3.out1 -> n2.a1
-  wire $in.p_i -> n4.in0
-  wire n4.out0 -> n0.a1
-  wire n4.out1 -> n2.a0
-  wire $in.p_target -> n5.in0
-  wire n5.out0 -> n1.b
-  wire n5.out1 -> n2.a2
-  wire $in.p_n -> n2.a3
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_find_byte__br_1
-
-{
-  stage 0
-  in  (p_s:+@0, p_target:+@0, p_i:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n1 : 𝒩[If_n3_find_byte__br_0__n3_find_byte__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  node n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n1.a0
-  wire $in.p_target -> n1.a2
-  wire $in.p_i -> n2.in0
-  wire n2.out0 -> n0.a
-  wire n2.out1 -> n1.a1
-  wire $in.p_n -> n3.in0
-  wire n3.out0 -> n0.b
-  wire n3.out1 -> n1.a3
-  wire n0.out0 -> n1.cond
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_find_byte
-
-{
-  stage 0
-  in  (p_i:+@0, p_s:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_i -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.p_s -> n1.in0
-  wire $in.p_n -> n2.in0
-} 𝒩 n3_trim_start__br_0
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_b -> n1.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_2
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_b -> n1.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_4
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_b -> n1.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_6
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_10] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  wire $in.p_b -> n1.a
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_7
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_13] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_trim_start__br_6__n3_trim_start__br_7] (cond:+@0, a0:+@0 -> out0:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_b -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_5
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_9] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_trim_start__br_4__n3_trim_start__br_5] (cond:+@0, a0:+@0 -> out0:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_b -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_3
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Rec_n3_trim_start] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  wire $in.p_s -> n2.a0
-  wire $in.p_i -> n1.a
-  wire $in.p_n -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_8
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Drop] (in0:+@0 -> )
-  node n1 : ∘ (in0:+@0 -> out0:+@0)
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n0.in0
-  wire $in.p_i -> n1.in0
-  wire n1.out0 -> $out.out0
-  wire $in.p_n -> n2.in0
-} 𝒩 n3_trim_start__br_9
-
-{
-  stage 0
-  in  (p_i:+@0, p_s:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[str_byte_at] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n1 : 𝒩[Int_32] ( -> out0:+@0)
-  node n2 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n3 : 𝒩[If_n3_trim_start__br_2__n3_trim_start__br_3] (cond:+@0, a0:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_trim_start__br_8__n3_trim_start__br_9] (cond:+@0, a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_i -> n5.in0
-  wire n5.out0 -> n0.a1
-  wire n5.out1 -> n4.a1
-  wire $in.p_s -> n6.in0
-  wire n6.out0 -> n0.a0
-  wire n6.out1 -> n4.a0
-  wire $in.p_n -> n4.a2
-  wire n0.out0 -> n7.in0
-  wire n7.out0 -> n2.a
-  wire n7.out1 -> n3.a0
-  wire n1.out0 -> n2.b
-  wire n2.out0 -> n3.cond
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-} 𝒩 n3_trim_start__br_1
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0, p_n:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n1 : 𝒩[If_n3_trim_start__br_0__n3_trim_start__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n1.a1
-  wire $in.p_i -> n2.in0
-  wire n2.out0 -> n0.a
-  wire n2.out1 -> n1.a0
-  wire $in.p_n -> n3.in0
-  wire n3.out0 -> n0.b
-  wire n3.out1 -> n1.a2
-  wire n0.out0 -> n1.cond
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_trim_start
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_0] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n1.in0
-  wire $in.p_i -> n2.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_0
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_b -> n1.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_2
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_b -> n1.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_4
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Bool_true] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_b -> n1.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_6
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_10] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  wire $in.p_b -> n1.a
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_7
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_13] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_trim_end__br_6__n3_trim_end__br_7] (cond:+@0, a0:+@0 -> out0:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_b -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_5
-
-{
-  stage 0
-  in  (p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_9] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_trim_end__br_4__n3_trim_end__br_5] (cond:+@0, a0:+@0 -> out0:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_b -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_3
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_sub] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Rec_n3_trim_end] (a0:+@0, a1:+@0 -> out0:+@0)
-  wire $in.p_s -> n2.a0
-  wire $in.p_i -> n1.a
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_8
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Drop] (in0:+@0 -> )
-  node n1 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_s -> n0.in0
-  wire $in.p_i -> n1.in0
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_9
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_sub] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[str_byte_at] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n3 : 𝒩[Int_32] ( -> out0:+@0)
-  node n4 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n5 : 𝒩[If_n3_trim_end__br_2__n3_trim_end__br_3] (cond:+@0, a0:+@0 -> out0:+@0)
-  node n6 : 𝒩[If_n3_trim_end__br_8__n3_trim_end__br_9] (cond:+@0, a0:+@0, a1:+@0 -> out0:+@0)
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n7.in0
-  wire n7.out0 -> n2.a0
-  wire n7.out1 -> n6.a0
-  wire $in.p_i -> n8.in0
-  wire n8.out0 -> n1.a
-  wire n8.out1 -> n6.a1
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n9.in0
-  wire n9.out0 -> n4.a
-  wire n9.out1 -> n5.a0
-  wire n3.out0 -> n4.b
-  wire n4.out0 -> n5.cond
-  wire n5.out0 -> n6.cond
-  wire n6.out0 -> $out.out0
-} 𝒩 n3_trim_end__br_1
-
-{
-  stage 0
-  in  (p_s:+@0, p_i:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_0] ( -> out0:+@0)
-  node n1 : 𝒩[Op_le] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_trim_end__br_0__n3_trim_end__br_1] (cond:+@0, a0:+@0, a1:+@0 -> out0:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n2.a0
-  wire $in.p_i -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a1
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-} 𝒩 n3_trim_end
-
-{
-  stage 0
-  in  (p_s:+@0, p_a:+@0, p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Str_] ( -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_s -> n1.in0
-  wire $in.p_a -> n2.in0
-  wire $in.p_b -> n3.in0
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim__br_0
-
-{
-  stage 0
-  in  (p_s:+@0, p_a:+@0, p_b:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[str_slice] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  wire $in.p_s -> n0.a0
-  wire $in.p_a -> n0.a1
-  wire $in.p_b -> n0.a2
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_trim__br_1
-
-{
-  stage 0
-  in  (p_s:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Int_0] ( -> out0:+@0)
-  node n2 : 𝒩[n3_trim_start] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[n3_trim_end] (a0:+@0, a1:+@0 -> out0:+@0)
-  node n4 : 𝒩[Op_le] (a:+@0, b:+@0 -> out0:+@0)
-  node n5 : 𝒩[If_n3_trim__br_0__n3_trim__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n6 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_s -> n6.in0
-  wire n6.out0 -> n0.a0
-  wire n6.out1 -> n2.a0
-  wire n6.out2 -> n3.a0
-  wire n6.out3 -> n5.a0
-  wire n0.out0 -> n7.in0
-  wire n7.out0 -> n2.a2
-  wire n7.out1 -> n3.a1
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n8.in0
-  wire n8.out0 -> n4.b
-  wire n8.out1 -> n5.a1
-  wire n3.out0 -> n9.in0
-  wire n9.out0 -> n4.a
-  wire n9.out1 -> n5.a2
-  wire n4.out0 -> n5.cond
-  wire n5.out0 -> $out.out0
-} 𝒩 n3_trim
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_4f4b] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_presence__br_0
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_4d495353494e47] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_presence__br_1
-
-{
-  stage 0
-  in  (p_path:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[file_exists] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[If_n3_presence__br_0__n3_presence__br_1] (cond:+@0 -> out0:+@0)
-  wire $in.p_path -> n0.a0
-  wire n0.out0 -> n1.cond
-  wire n1.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_presence
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_4f4b] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_nc_presence__br_0
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node n0 : 𝒩[Str_4d495353494e47] ( -> out0:+@0)
-  wire n0.out0 -> $out.out0
-} 𝒩 n3_nc_presence__br_1
-
-{
-  stage 0
-  in  (io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[vec_new] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Str_2f62696e2f7368] ( -> out0:+@0)
-  node n2 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_2d63] ( -> out0:+@0)
-  node n4 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Str_636f6d6d616e64202d76206e63203e2f6465762f6e756c6c20323e2631] ( -> out0:+@0)
-  node n6 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[rt_run_process] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Int_0] ( -> out0:+@0)
-  node n9 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n10 : 𝒩[If_n3_nc_presence__br_0__n3_nc_presence__br_1] (cond:+@0 -> out0:+@0)
-  node n11 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
-  node n12 : 𝒩[Drop] (in0:+@0 -> )
-  node n13 : 𝒩[Drop] (in0:+@0 -> )
-  node n14 : 𝒩[Drop] (in0:+@0 -> )
-  wire n0.out0 -> n11.in0
-  wire n11.out0 -> n2.a0
-  wire n11.out1 -> n4.a0
-  wire n11.out2 -> n6.a0
-  wire n11.out3 -> n7.a0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n12.in0
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n13.in0
-  wire n5.out0 -> n6.a1
-  wire n6.out0 -> n14.in0
-  wire n7.out0 -> n9.a
-  wire n8.out0 -> n9.b
-  wire n9.out0 -> n10.cond
-  wire n10.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n4.io
-  wire n4.io -> n6.io
-  wire n6.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_nc_presence
-
-{
-  stage 0
-  in  (io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_4e33204e6174697665204175746f6e6f6d6f757320434c492028302d64796c69622041524d3634204d6163682d4f2c2070757265204e29] ( -> out0:+@0)
-  node n1 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Str_55736167653a206e33203c636f6d6d616e643e205b617267732e2e2e5d] ( -> out0:+@0)
-  node n3 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Str_] ( -> out0:+@0)
-  node n5 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[Str_4175746f6e6f6d6f757320457865637574696f6e202620566572696669636174696f6e3a] ( -> out0:+@0)
-  node n7 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Str_202073746174757320202020202020202020202020202020202020202053686f77206c69766520636f6d70696c6572202620352d766572746963616c207265706f7369746f727920737461747573] ( -> out0:+@0)
-  node n9 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n10 : 𝒩[Str_2020636865636b203c66696c652e6e3e202020202020202020202020205665726966792061202e6e2070726f6f662f70726f6772616d207669612073656c662d686f73746564206e63] ( -> out0:+@0)
-  node n11 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n12 : 𝒩[Str_202076657269667920202020202020202020202020202020202020202052756e2066756c6c206b65726e656c20636865636b206163726f73732046544e2c204153542c204341502c20556e6976657273616c494f2c204e34] ( -> out0:+@0)
-  node n13 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n14 : 𝒩[Str_2020626f6f747374726170205b2d6f203c706174683e5d20202020202056657269667920332d737461676520666978656420706f696e74202864656661756c743a202f746d702f6e632d61726d363429] ( -> out0:+@0)
-  node n15 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n16 : 𝒩[Str_20206275696c642d6876205b2d6f203c706174683e5d202020202020204275696c64204170706c652053696c69636f6e20454c312068797065727669736f72202864656661756c743a202f746d702f6e332d687629] ( -> out0:+@0)
-  node n17 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n18 : 𝒩[Str_20206275696c642d68762d7838365f3634205b2d6f203c703e5d2020204275696c64207838365f3634204e6974726f204b564d2068797065727669736f72202864656661756c743a202f746d702f6e332d68762d7838365f363429] ( -> out0:+@0)
-  node n19 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n20 : 𝒩[Str_2020636f6d70696c652d6876203c7372632e6e3e202d6f203c673e2020436f6d70696c65206772616465642d494f204e20677565737420736f7572636520746f20626172652d6d6574616c20454c3120696d616765] ( -> out0:+@0)
-  node n21 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n22 : 𝒩[Str_] ( -> out0:+@0)
-  node n23 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n24 : 𝒩[Str_526561642d4f6e6c792048756d616e202f204167656e742050726f6a656374696f6e3a] ( -> out0:+@0)
-  node n25 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n26 : 𝒩[Str_202070726f6a656374206368697073203c66696c652e6e3e202020202050726f6a656374206d696e7465642063686970732c207374616765732c207369676e6174757265732026206e6f646520636f756e7473] ( -> out0:+@0)
-  node n27 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n28 : 𝒩[Str_202070726f6a65637420636164203c66696c652e6e3e20202020202020456d6974204a534f4e204341442f534f532f4d4c54542063657274696669636174652070726f6a656374696f6e] ( -> out0:+@0)
-  node n29 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n30 : 𝒩[Str_202070726f6a656374206c65616e203c66696c652e6e3e202020202020456d6974207a65726f2d6178696f6d204c65616e20342070726f6a656374696f6e] ( -> out0:+@0)
-  node n31 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n32 : 𝒩[Int_0] ( -> out0:+@0)
-  node n33 : 𝒩[Drop] (in0:+@0 -> )
-  node n34 : 𝒩[Drop] (in0:+@0 -> )
-  node n35 : 𝒩[Drop] (in0:+@0 -> )
-  node n36 : 𝒩[Drop] (in0:+@0 -> )
-  node n37 : 𝒩[Drop] (in0:+@0 -> )
-  node n38 : 𝒩[Drop] (in0:+@0 -> )
-  node n39 : 𝒩[Drop] (in0:+@0 -> )
-  node n40 : 𝒩[Drop] (in0:+@0 -> )
-  node n41 : 𝒩[Drop] (in0:+@0 -> )
-  node n42 : 𝒩[Drop] (in0:+@0 -> )
-  node n43 : 𝒩[Drop] (in0:+@0 -> )
-  node n44 : 𝒩[Drop] (in0:+@0 -> )
-  node n45 : 𝒩[Drop] (in0:+@0 -> )
-  node n46 : 𝒩[Drop] (in0:+@0 -> )
-  node n47 : 𝒩[Drop] (in0:+@0 -> )
-  node n48 : 𝒩[Drop] (in0:+@0 -> )
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n33.in0
-  wire n2.out0 -> n3.a0
-  wire n3.out0 -> n34.in0
-  wire n4.out0 -> n5.a0
-  wire n5.out0 -> n35.in0
-  wire n6.out0 -> n7.a0
-  wire n7.out0 -> n36.in0
-  wire n8.out0 -> n9.a0
-  wire n9.out0 -> n37.in0
-  wire n10.out0 -> n11.a0
-  wire n11.out0 -> n38.in0
-  wire n12.out0 -> n13.a0
-  wire n13.out0 -> n39.in0
-  wire n14.out0 -> n15.a0
-  wire n15.out0 -> n40.in0
-  wire n16.out0 -> n17.a0
-  wire n17.out0 -> n41.in0
-  wire n18.out0 -> n19.a0
-  wire n19.out0 -> n42.in0
-  wire n20.out0 -> n21.a0
-  wire n21.out0 -> n43.in0
-  wire n22.out0 -> n23.a0
-  wire n23.out0 -> n44.in0
-  wire n24.out0 -> n25.a0
-  wire n25.out0 -> n45.in0
-  wire n26.out0 -> n27.a0
-  wire n27.out0 -> n46.in0
-  wire n28.out0 -> n29.a0
-  wire n29.out0 -> n47.in0
-  wire n30.out0 -> n31.a0
-  wire n31.out0 -> n48.in0
-  wire n32.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n3.io
-  wire n3.io -> n5.io
-  wire n5.io -> n7.io
-  wire n7.io -> n9.io
-  wire n9.io -> n11.io
-  wire n11.io -> n13.io
-  wire n13.io -> n15.io
-  wire n15.io -> n17.io
-  wire n17.io -> n19.io
-  wire n19.io -> n21.io
-  wire n21.io -> n23.io
-  wire n23.io -> n25.io
-  wire n25.io -> n27.io
-  wire n27.io -> n29.io
-  wire n29.io -> n31.io
-  wire n31.io -> $out.io
-} 𝒩 n3_usage
-
-{
-  stage 0
-  in  (io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_4e33204175746f6e6f6d6f757320546f6f6c636861696e20537461747573] ( -> out0:+@0)
-  node n1 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Str_2020636f6d70696c65722020203a206e6320285041544829205b] ( -> out0:+@0)
-  node n3 : 𝒩[n3_nc_presence] (io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n5 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n6 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Str_202046544e20202020202020203a2076657269666965645f6d6f64656c2f46544e2e6e205b] ( -> out0:+@0)
-  node n9 : 𝒩[Str_76657269666965645f6d6f64656c2f46544e2e6e] ( -> out0:+@0)
-  node n10 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n11 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n12 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n13 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n14 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n15 : 𝒩[Str_202041535420202020202020203a206c616e67756167652f4153542e6e205b] ( -> out0:+@0)
-  node n16 : 𝒩[Str_6c616e67756167652f4153542e6e] ( -> out0:+@0)
-  node n17 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n18 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n19 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n20 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n21 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n22 : 𝒩[Str_202050726f6a656374696f6e203a206c616e67756167652f6c69622f70726f6a656374696f6e2e6e205b] ( -> out0:+@0)
-  node n23 : 𝒩[Str_6c616e67756167652f6c69622f70726f6a656374696f6e2e6e] ( -> out0:+@0)
-  node n24 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n25 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n26 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n27 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n28 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n29 : 𝒩[Str_202043415020202020202020203a20636f6d70696c65722f4341502e6e205b] ( -> out0:+@0)
-  node n30 : 𝒩[Str_636f6d70696c65722f4341502e6e] ( -> out0:+@0)
-  node n31 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n32 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n33 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n34 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n35 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n36 : 𝒩[Str_2020556e6976657273616c494f3a20636f6d70696c65722f6c69622f556e6976657273616c494f2e6e205b] ( -> out0:+@0)
-  node n37 : 𝒩[Str_636f6d70696c65722f6c69622f556e6976657273616c494f2e6e] ( -> out0:+@0)
-  node n38 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n39 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n40 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n41 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n42 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n43 : 𝒩[Str_20204170706c654856202020203a20636f6d70696c65722f6c69622f6170706c655f68797065727669736f722e6e205b] ( -> out0:+@0)
-  node n44 : 𝒩[Str_636f6d70696c65722f6c69622f6170706c655f68797065727669736f722e6e] ( -> out0:+@0)
-  node n45 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n46 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n47 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n48 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n49 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n50 : 𝒩[Str_20204e6974726f4856202020203a20636f6d70696c65722f6c69622f6e6974726f5f68797065727669736f722e6e205b] ( -> out0:+@0)
-  node n51 : 𝒩[Str_636f6d70696c65722f6c69622f6e6974726f5f68797065727669736f722e6e] ( -> out0:+@0)
-  node n52 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n53 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n54 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n55 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n56 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n57 : 𝒩[Str_20204e342020202020202020203a2072756e74696d652f4e342e6e205b] ( -> out0:+@0)
-  node n58 : 𝒩[Str_72756e74696d652f4e342e6e] ( -> out0:+@0)
-  node n59 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n60 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n61 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n62 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n63 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n64 : 𝒩[Str_2020546f4520202020202020203a20776f726c645f6d6f64656c2f546f452e6e205b] ( -> out0:+@0)
-  node n65 : 𝒩[Str_776f726c645f6d6f64656c2f546f452e6e] ( -> out0:+@0)
-  node n66 : 𝒩[n3_presence] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n67 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n68 : 𝒩[Str_5d] ( -> out0:+@0)
-  node n69 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n70 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n71 : 𝒩[Int_0] ( -> out0:+@0)
-  node n72 : 𝒩[Drop] (in0:+@0 -> )
-  node n73 : 𝒩[Drop] (in0:+@0 -> )
-  node n74 : 𝒩[Drop] (in0:+@0 -> )
-  node n75 : 𝒩[Drop] (in0:+@0 -> )
-  node n76 : 𝒩[Drop] (in0:+@0 -> )
-  node n77 : 𝒩[Drop] (in0:+@0 -> )
-  node n78 : 𝒩[Drop] (in0:+@0 -> )
-  node n79 : 𝒩[Drop] (in0:+@0 -> )
-  node n80 : 𝒩[Drop] (in0:+@0 -> )
-  node n81 : 𝒩[Drop] (in0:+@0 -> )
-  node n82 : 𝒩[Drop] (in0:+@0 -> )
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n72.in0
-  wire n2.out0 -> n4.a
-  wire n3.out0 -> n4.b
-  wire n4.out0 -> n6.a
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.a0
-  wire n7.out0 -> n73.in0
-  wire n8.out0 -> n11.a
-  wire n9.out0 -> n10.a0
-  wire n10.out0 -> n11.b
-  wire n11.out0 -> n13.a
-  wire n12.out0 -> n13.b
-  wire n13.out0 -> n14.a0
-  wire n14.out0 -> n74.in0
-  wire n15.out0 -> n18.a
-  wire n16.out0 -> n17.a0
-  wire n17.out0 -> n18.b
-  wire n18.out0 -> n20.a
-  wire n19.out0 -> n20.b
-  wire n20.out0 -> n21.a0
-  wire n21.out0 -> n75.in0
-  wire n22.out0 -> n25.a
-  wire n23.out0 -> n24.a0
-  wire n24.out0 -> n25.b
-  wire n25.out0 -> n27.a
-  wire n26.out0 -> n27.b
-  wire n27.out0 -> n28.a0
-  wire n28.out0 -> n76.in0
-  wire n29.out0 -> n32.a
-  wire n30.out0 -> n31.a0
-  wire n31.out0 -> n32.b
-  wire n32.out0 -> n34.a
-  wire n33.out0 -> n34.b
-  wire n34.out0 -> n35.a0
-  wire n35.out0 -> n77.in0
-  wire n36.out0 -> n39.a
-  wire n37.out0 -> n38.a0
-  wire n38.out0 -> n39.b
-  wire n39.out0 -> n41.a
-  wire n40.out0 -> n41.b
-  wire n41.out0 -> n42.a0
-  wire n42.out0 -> n78.in0
-  wire n43.out0 -> n46.a
-  wire n44.out0 -> n45.a0
-  wire n45.out0 -> n46.b
-  wire n46.out0 -> n48.a
-  wire n47.out0 -> n48.b
-  wire n48.out0 -> n49.a0
-  wire n49.out0 -> n79.in0
-  wire n50.out0 -> n53.a
-  wire n51.out0 -> n52.a0
-  wire n52.out0 -> n53.b
-  wire n53.out0 -> n55.a
-  wire n54.out0 -> n55.b
-  wire n55.out0 -> n56.a0
-  wire n56.out0 -> n80.in0
-  wire n57.out0 -> n60.a
-  wire n58.out0 -> n59.a0
-  wire n59.out0 -> n60.b
-  wire n60.out0 -> n62.a
-  wire n61.out0 -> n62.b
-  wire n62.out0 -> n63.a0
-  wire n63.out0 -> n81.in0
-  wire n64.out0 -> n67.a
-  wire n65.out0 -> n66.a0
-  wire n66.out0 -> n67.b
-  wire n67.out0 -> n69.a
-  wire n68.out0 -> n69.b
-  wire n69.out0 -> n70.a0
-  wire n70.out0 -> n82.in0
-  wire n71.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n3.io
-  wire n3.io -> n7.io
-  wire n7.io -> n10.io
-  wire n10.io -> n14.io
-  wire n14.io -> n17.io
-  wire n17.io -> n21.io
-  wire n21.io -> n24.io
-  wire n24.io -> n28.io
-  wire n28.io -> n31.io
-  wire n31.io -> n35.io
-  wire n35.io -> n38.io
-  wire n38.io -> n42.io
-  wire n42.io -> n45.io
-  wire n45.io -> n49.io
-  wire n49.io -> n52.io
-  wire n52.io -> n56.io
-  wire n56.io -> n59.io
-  wire n59.io -> n63.io
-  wire n63.io -> n66.io
-  wire n66.io -> n70.io
-  wire n70.io -> $out.io
-} 𝒩 n3_status
-
-{
-  stage 0
-  in  (p_a1:+@0, p_a2:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[vec_new] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Str_2f7573722f62696e2f656e76] ( -> out0:+@0)
-  node n2 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_6e63] ( -> out0:+@0)
-  node n4 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[Dup_5] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0, out4:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Drop] (in0:+@0 -> )
-  node n10 : 𝒩[Drop] (in0:+@0 -> )
-  node n11 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_a1 -> n5.a1
-  wire $in.p_a2 -> n6.a1
-  wire n0.out0 -> n7.in0
-  wire n7.out0 -> n2.a0
-  wire n7.out1 -> n4.a0
-  wire n7.out2 -> n5.a0
-  wire n7.out3 -> n6.a0
-  wire n7.out4 -> $out.out0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n8.in0
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n9.in0
-  wire n5.out0 -> n10.in0
-  wire n6.out0 -> n11.in0
-  wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n4.io
-  wire n4.io -> n5.io
-  wire n5.io -> n6.io
-  wire n6.io -> $out.io
-} 𝒩 n3_nc_argv2
-
-{
-  stage 0
-  in  (p_a1:+@0, p_a2:+@0, p_a3:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[vec_new] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Str_2f7573722f62696e2f656e76] ( -> out0:+@0)
-  node n2 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_6e63] ( -> out0:+@0)
-  node n4 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Dup_6] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0, out4:+@0, out5:+@0)
-  node n9 : 𝒩[Drop] (in0:+@0 -> )
-  node n10 : 𝒩[Drop] (in0:+@0 -> )
-  node n11 : 𝒩[Drop] (in0:+@0 -> )
-  node n12 : 𝒩[Drop] (in0:+@0 -> )
-  node n13 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_a1 -> n5.a1
-  wire $in.p_a2 -> n6.a1
-  wire $in.p_a3 -> n7.a1
-  wire n0.out0 -> n8.in0
-  wire n8.out0 -> n2.a0
-  wire n8.out1 -> n4.a0
-  wire n8.out2 -> n5.a0
-  wire n8.out3 -> n6.a0
-  wire n8.out4 -> n7.a0
-  wire n8.out5 -> $out.out0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n9.in0
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n10.in0
-  wire n5.out0 -> n11.in0
-  wire n6.out0 -> n12.in0
-  wire n7.out0 -> n13.in0
-  wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n4.io
-  wire n4.io -> n5.io
-  wire n5.io -> n6.io
-  wire n6.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_nc_argv3
-
-{
-  stage 0
-  in  (p_a1:+@0, p_a2:+@0, p_a3:+@0, p_a4:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[vec_new] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Str_2f7573722f62696e2f656e76] ( -> out0:+@0)
-  node n2 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_6e63] ( -> out0:+@0)
-  node n4 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[vec_push] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n9 : 𝒩[Dup_7] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0, out4:+@0, out5:+@0, out6:+@0)
-  node n10 : 𝒩[Drop] (in0:+@0 -> )
-  node n11 : 𝒩[Drop] (in0:+@0 -> )
-  node n12 : 𝒩[Drop] (in0:+@0 -> )
-  node n13 : 𝒩[Drop] (in0:+@0 -> )
-  node n14 : 𝒩[Drop] (in0:+@0 -> )
-  node n15 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_a1 -> n5.a1
-  wire $in.p_a2 -> n6.a1
-  wire $in.p_a3 -> n7.a1
-  wire $in.p_a4 -> n8.a1
-  wire n0.out0 -> n9.in0
-  wire n9.out0 -> n2.a0
-  wire n9.out1 -> n4.a0
-  wire n9.out2 -> n5.a0
-  wire n9.out3 -> n6.a0
-  wire n9.out4 -> n7.a0
-  wire n9.out5 -> n8.a0
-  wire n9.out6 -> $out.out0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n10.in0
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n11.in0
-  wire n5.out0 -> n12.in0
-  wire n6.out0 -> n13.in0
-  wire n7.out0 -> n14.in0
-  wire n8.out0 -> n15.in0
-  wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> n4.io
-  wire n4.io -> n5.io
-  wire n5.io -> n6.io
-  wire n6.io -> n7.io
-  wire n7.io -> n8.io
-  wire n8.io -> $out.io
-} 𝒩 n3_nc_argv4
-
-{
-  stage 0
-  in  (p_label:+@0, p_rc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_0] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_label -> n1.in0
-  wire $in.p_rc -> n2.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_run_step__br_0
-
-{
-  stage 0
-  in  (p_label:+@0, p_rc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_5b6e335d204641494c45442028] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Str_2920657869743d] ( -> out0:+@0)
-  node n3 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[int_to_str] (a0:+@0 -> out0:+@0)
-  node n5 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n6 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_label -> n1.b
-  wire $in.p_rc -> n7.in0
-  wire n7.out0 -> n4.a0
-  wire n7.out1 -> $out.out0
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n3.a
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n5.a
-  wire n4.out0 -> n5.b
-  wire n5.out0 -> n6.a0
-  wire n6.out0 -> n8.in0
-  wire $in.io -> n6.io
-  wire n6.io -> $out.io
-} 𝒩 n3_run_step__br_1
-
-{
-  stage 0
-  in  (p_label:+@0, p_argv:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_5b6e335d20] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[rt_run_process] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Int_0] ( -> out0:+@0)
-  node n5 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n6 : 𝒩[If_n3_run_step__br_0__n3_run_step__br_1] (cond:+@0, a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_label -> n7.in0
-  wire n7.out0 -> n1.b
-  wire n7.out1 -> n6.a0
-  wire $in.p_argv -> n3.a0
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> n8.in0
-  wire n3.out0 -> n9.in0
-  wire n9.out0 -> n5.a
-  wire n9.out1 -> n6.a1
-  wire n4.out0 -> n5.b
-  wire n5.out0 -> n6.cond
-  wire n6.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n3.io
-  wire n3.io -> n6.io
-  wire n6.io -> $out.io
-} 𝒩 n3_run_step
-
-{
-  stage 0
-  in  (p_r5:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_5b6e335d20414c4c204155544f4e4f4d4f555320564552494649434154494f4e20434845434b5320504153534544] ( -> out0:+@0)
-  node n1 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_0] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_r5 -> n3.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n4.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_verify_all__br_8
-
-{
-  stage 0
-  in  (p_r5:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_r5 -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_verify_all__br_9
-
-{
-  stage 0
-  in  (p_r4:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b2072756e74696d652f4e342e6e] ( -> out0:+@0)
-  node n1 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n2 : 𝒩[Str_72756e74696d652f4e342e6e] ( -> out0:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_n3_verify_all__br_8__n3_verify_all__br_9] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_r4 -> n8.in0
-  wire n0.out0 -> n4.a0
-  wire n1.out0 -> n3.a0
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n9.in0
-  wire n9.out0 -> n6.a
-  wire n9.out1 -> n7.a0
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_verify_all__br_6
-
-{
-  stage 0
-  in  (p_r4:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_r4 -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_verify_all__br_7
-
-{
-  stage 0
-  in  (p_r3:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b20636f6d70696c65722f4341502e6e] ( -> out0:+@0)
-  node n1 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n2 : 𝒩[Str_636f6d70696c65722f4341502e6e] ( -> out0:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_n3_verify_all__br_6__n3_verify_all__br_7] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_r3 -> n8.in0
-  wire n0.out0 -> n4.a0
-  wire n1.out0 -> n3.a0
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n9.in0
-  wire n9.out0 -> n6.a
-  wire n9.out1 -> n7.a0
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_verify_all__br_4
-
-{
-  stage 0
-  in  (p_r3:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_r3 -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_verify_all__br_5
-
-{
-  stage 0
-  in  (p_r2:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b20636f6d70696c65722f6c69622f556e6976657273616c494f2e6e] ( -> out0:+@0)
-  node n1 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n2 : 𝒩[Str_636f6d70696c65722f6c69622f556e6976657273616c494f2e6e] ( -> out0:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_n3_verify_all__br_4__n3_verify_all__br_5] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_r2 -> n8.in0
-  wire n0.out0 -> n4.a0
-  wire n1.out0 -> n3.a0
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n9.in0
-  wire n9.out0 -> n6.a
-  wire n9.out1 -> n7.a0
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_verify_all__br_2
-
-{
-  stage 0
-  in  (p_r2:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_r2 -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_verify_all__br_3
-
-{
-  stage 0
-  in  (p_r1:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b206c616e67756167652f4153542e6e] ( -> out0:+@0)
-  node n1 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n2 : 𝒩[Str_6c616e67756167652f4153542e6e] ( -> out0:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_n3_verify_all__br_2__n3_verify_all__br_3] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_r1 -> n8.in0
-  wire n0.out0 -> n4.a0
-  wire n1.out0 -> n3.a0
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n9.in0
-  wire n9.out0 -> n6.a
-  wire n9.out1 -> n7.a0
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_verify_all__br_0
-
-{
-  stage 0
-  in  (p_r1:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_r1 -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_verify_all__br_1
-
-{
-  stage 0
-  in  (io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b2076657269666965645f6d6f64656c2f46544e2e6e] ( -> out0:+@0)
-  node n1 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n2 : 𝒩[Str_76657269666965645f6d6f64656c2f46544e2e6e] ( -> out0:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_n3_verify_all__br_0__n3_verify_all__br_1] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire n0.out0 -> n4.a0
-  wire n1.out0 -> n3.a0
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a1
-  wire n4.out0 -> n8.in0
-  wire n8.out0 -> n6.a
-  wire n8.out1 -> n7.a0
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_verify_all
-
-{
-  stage 0
-  in  (p_count:+@0, p_src:+@0, p_pos:+@0, p_n:+@0, p_in_s:+@0, p_out_s:+@0, p_stage_s:+@0, p_nodes:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  node n6 : 𝒩[Drop] (in0:+@0 -> )
-  node n7 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_count -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.p_src -> n1.in0
-  wire $in.p_pos -> n2.in0
-  wire $in.p_n -> n3.in0
-  wire $in.p_in_s -> n4.in0
-  wire $in.p_out_s -> n5.in0
-  wire $in.p_stage_s -> n6.in0
-  wire $in.p_nodes -> n7.in0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_project_chips_scan__br_0
-
-{
-  stage 0
-  in  (p_n:+@0, p_nl:+@0)
-  out (out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_n -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.p_nl -> n1.in0
-} 𝒩 n3_project_chips_scan__br_2
-
-{
-  stage 0
-  in  (p_n:+@0, p_nl:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Drop] (in0:+@0 -> )
-  node n1 : ∘ (in0:+@0 -> out0:+@0)
-  wire $in.p_n -> n0.in0
-  wire $in.p_nl -> n1.in0
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_project_chips_scan__br_3
-
-{
-  stage 0
-  in  (p_n:+@0, p_nl:+@0)
-  out (out0:+@0)
-  node n0 : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_n -> n0.in0
-  wire n0.out0 -> $out.out0
-  wire $in.p_nl -> n1.in0
-} 𝒩 n3_project_chips_scan__br_4
-
-{
-  stage 0
-  in  (p_n:+@0, p_nl:+@0)
-  out (out0:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_n -> n2.in0
-  wire $in.p_nl -> n1.a
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> $out.out0
-} 𝒩 n3_project_chips_scan__br_5
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_line:+@0, p_in_s:+@0, p_out_s:+@0, p_count:+@0, p_stage_s:+@0, p_nodes:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_6] ( -> out0:+@0)
-  node n1 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n2 : 𝒩[str_slice] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[n3_trim] (a0:+@0 -> out0:+@0)
-  node n4 : 𝒩[Int_0] ( -> out0:+@0)
-  node n5 : 𝒩[Rec_n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n7 : 𝒩[Drop] (in0:+@0 -> )
-  node n8 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_src -> n5.a0
-  wire $in.p_next_pos -> n5.a1
-  wire $in.p_n -> n5.a2
-  wire $in.p_line -> n6.in0
-  wire n6.out0 -> n1.a0
-  wire n6.out1 -> n2.a0
-  wire $in.p_in_s -> n5.a4
-  wire $in.p_out_s -> n5.a5
-  wire $in.p_count -> n5.a7
-  wire $in.p_stage_s -> n7.in0
-  wire $in.p_nodes -> n8.in0
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.a0
-  wire n3.out0 -> n5.a3
-  wire n4.out0 -> n5.a6
-  wire n5.out0 -> $out.out0
-  wire $in.io -> n5.io
-  wire n5.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_6
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_stage_s:+@0, p_line:+@0, p_out_s:+@0, p_nodes:+@0, p_count:+@0, p_in_s:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_3] ( -> out0:+@0)
-  node n1 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n2 : 𝒩[str_slice] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[n3_trim] (a0:+@0 -> out0:+@0)
-  node n4 : 𝒩[Rec_n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n6 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_src -> n4.a0
-  wire $in.p_next_pos -> n4.a1
-  wire $in.p_n -> n4.a2
-  wire $in.p_stage_s -> n4.a3
-  wire $in.p_line -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n2.a0
-  wire $in.p_out_s -> n4.a5
-  wire $in.p_nodes -> n4.a6
-  wire $in.p_count -> n4.a7
-  wire $in.p_in_s -> n6.in0
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.a0
-  wire n3.out0 -> n4.a4
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_8
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_stage_s:+@0, p_in_s:+@0, p_line:+@0, p_nodes:+@0, p_count:+@0, p_out_s:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n2 : 𝒩[str_slice] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[n3_trim] (a0:+@0 -> out0:+@0)
-  node n4 : 𝒩[Rec_n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n6 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_src -> n4.a0
-  wire $in.p_next_pos -> n4.a1
-  wire $in.p_n -> n4.a2
-  wire $in.p_stage_s -> n4.a3
-  wire $in.p_in_s -> n4.a4
-  wire $in.p_line -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n2.a0
-  wire $in.p_nodes -> n4.a6
-  wire $in.p_count -> n4.a7
-  wire $in.p_out_s -> n6.in0
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.a0
-  wire n3.out0 -> n4.a5
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_10
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_stage_s:+@0, p_in_s:+@0, p_out_s:+@0, p_nodes:+@0, p_count:+@0, p_line:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[Rec_n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_src -> n2.a0
-  wire $in.p_next_pos -> n2.a1
-  wire $in.p_n -> n2.a2
-  wire $in.p_stage_s -> n2.a3
-  wire $in.p_in_s -> n2.a4
-  wire $in.p_out_s -> n2.a5
-  wire $in.p_nodes -> n1.a
-  wire $in.p_count -> n2.a7
-  wire $in.p_line -> n3.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.a6
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_12
-
-{
-  stage 0
-  in  (p_line:+@0, p_stage_s:+@0, p_in_s:+@0, p_out_s:+@0, p_nodes:+@0, p_src:+@0, p_next_pos:+@0, p_n:+@0, p_count:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_7d20f09d92a920] ( -> out0:+@0)
-  node n1 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n2 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n3 : 𝒩[str_slice] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n4 : 𝒩[n3_trim] (a0:+@0 -> out0:+@0)
-  node n5 : 𝒩[Str_20205b73] ( -> out0:+@0)
-  node n6 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[Str_5d20] ( -> out0:+@0)
-  node n8 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n9 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n10 : 𝒩[Str_20] ( -> out0:+@0)
-  node n11 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n12 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n13 : 𝒩[Str_202d3e20] ( -> out0:+@0)
-  node n14 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n15 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n16 : 𝒩[Str_2028] ( -> out0:+@0)
-  node n17 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n18 : 𝒩[int_to_str] (a0:+@0 -> out0:+@0)
-  node n19 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n20 : 𝒩[Str_206e6f64657329] ( -> out0:+@0)
-  node n21 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n22 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n23 : 𝒩[Str_3f] ( -> out0:+@0)
-  node n24 : 𝒩[Str_2829] ( -> out0:+@0)
-  node n25 : 𝒩[Str_2829] ( -> out0:+@0)
-  node n26 : 𝒩[Int_0] ( -> out0:+@0)
-  node n27 : 𝒩[Int_1] ( -> out0:+@0)
-  node n28 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n29 : 𝒩[Rec_n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n30 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n31 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_line -> n30.in0
-  wire n30.out0 -> n2.a0
-  wire n30.out1 -> n3.a0
-  wire $in.p_stage_s -> n6.b
-  wire $in.p_in_s -> n12.b
-  wire $in.p_out_s -> n15.b
-  wire $in.p_nodes -> n18.a0
-  wire $in.p_src -> n29.a0
-  wire $in.p_next_pos -> n29.a1
-  wire $in.p_n -> n29.a2
-  wire $in.p_count -> n28.a
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n3.a1
-  wire n2.out0 -> n3.a2
-  wire n3.out0 -> n4.a0
-  wire n4.out0 -> n9.b
-  wire n5.out0 -> n6.a
-  wire n6.out0 -> n8.a
-  wire n7.out0 -> n8.b
-  wire n8.out0 -> n9.a
-  wire n9.out0 -> n11.a
-  wire n10.out0 -> n11.b
-  wire n11.out0 -> n12.a
-  wire n12.out0 -> n14.a
-  wire n13.out0 -> n14.b
-  wire n14.out0 -> n15.a
-  wire n15.out0 -> n17.a
-  wire n16.out0 -> n17.b
-  wire n17.out0 -> n19.a
-  wire n18.out0 -> n19.b
-  wire n19.out0 -> n21.a
-  wire n20.out0 -> n21.b
-  wire n21.out0 -> n22.a0
-  wire n22.out0 -> n31.in0
-  wire n23.out0 -> n29.a3
-  wire n24.out0 -> n29.a4
-  wire n25.out0 -> n29.a5
-  wire n26.out0 -> n29.a6
-  wire n27.out0 -> n28.b
-  wire n28.out0 -> n29.a7
-  wire n29.out0 -> $out.out0
-  wire $in.io -> n22.io
-  wire n22.io -> n29.io
-  wire n29.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_14
-
-{
-  stage 0
-  in  (p_line:+@0, p_stage_s:+@0, p_in_s:+@0, p_out_s:+@0, p_nodes:+@0, p_src:+@0, p_next_pos:+@0, p_n:+@0, p_count:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Rec_n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_line -> n1.in0
-  wire $in.p_stage_s -> n0.a3
-  wire $in.p_in_s -> n0.a4
-  wire $in.p_out_s -> n0.a5
-  wire $in.p_nodes -> n0.a6
-  wire $in.p_src -> n0.a0
-  wire $in.p_next_pos -> n0.a1
-  wire $in.p_n -> n0.a2
-  wire $in.p_count -> n0.a7
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_15
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_stage_s:+@0, p_in_s:+@0, p_out_s:+@0, p_nodes:+@0, p_count:+@0, p_line:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_7d20f09d92a920] ( -> out0:+@0)
-  node n1 : 𝒩[Int_0] ( -> out0:+@0)
-  node n2 : 𝒩[n3_starts] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[If_n3_project_chips_scan__br_14__n3_project_chips_scan__br_15] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, a8:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_src -> n3.a5
-  wire $in.p_next_pos -> n3.a6
-  wire $in.p_n -> n3.a7
-  wire $in.p_stage_s -> n3.a1
-  wire $in.p_in_s -> n3.a2
-  wire $in.p_out_s -> n3.a3
-  wire $in.p_nodes -> n3.a4
-  wire $in.p_count -> n3.a8
-  wire $in.p_line -> n4.in0
-  wire n4.out0 -> n2.a0
-  wire n4.out1 -> n3.a0
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.cond
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_13
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_stage_s:+@0, p_in_s:+@0, p_line:+@0, p_nodes:+@0, p_count:+@0, p_out_s:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6e6f646520] ( -> out0:+@0)
-  node n1 : 𝒩[Int_0] ( -> out0:+@0)
-  node n2 : 𝒩[n3_starts] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[If_n3_project_chips_scan__br_12__n3_project_chips_scan__br_13] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, a8:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_src -> n3.a0
-  wire $in.p_next_pos -> n3.a1
-  wire $in.p_n -> n3.a2
-  wire $in.p_stage_s -> n3.a3
-  wire $in.p_in_s -> n3.a4
-  wire $in.p_line -> n4.in0
-  wire n4.out0 -> n2.a0
-  wire n4.out1 -> n3.a8
-  wire $in.p_nodes -> n3.a6
-  wire $in.p_count -> n3.a7
-  wire $in.p_out_s -> n3.a5
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.cond
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_11
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_stage_s:+@0, p_line:+@0, p_out_s:+@0, p_nodes:+@0, p_count:+@0, p_in_s:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6f757420] ( -> out0:+@0)
-  node n1 : 𝒩[Int_0] ( -> out0:+@0)
-  node n2 : 𝒩[n3_starts] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[If_n3_project_chips_scan__br_10__n3_project_chips_scan__br_11] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, a8:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_src -> n3.a0
-  wire $in.p_next_pos -> n3.a1
-  wire $in.p_n -> n3.a2
-  wire $in.p_stage_s -> n3.a3
-  wire $in.p_line -> n4.in0
-  wire n4.out0 -> n2.a0
-  wire n4.out1 -> n3.a5
-  wire $in.p_out_s -> n3.a8
-  wire $in.p_nodes -> n3.a6
-  wire $in.p_count -> n3.a7
-  wire $in.p_in_s -> n3.a4
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.cond
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_9
-
-{
-  stage 0
-  in  (p_src:+@0, p_next_pos:+@0, p_n:+@0, p_line:+@0, p_in_s:+@0, p_out_s:+@0, p_count:+@0, p_stage_s:+@0, p_nodes:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_696e20] ( -> out0:+@0)
-  node n1 : 𝒩[Int_0] ( -> out0:+@0)
-  node n2 : 𝒩[n3_starts] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n3 : 𝒩[If_n3_project_chips_scan__br_8__n3_project_chips_scan__br_9] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, a8:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_src -> n3.a0
-  wire $in.p_next_pos -> n3.a1
-  wire $in.p_n -> n3.a2
-  wire $in.p_line -> n4.in0
-  wire n4.out0 -> n2.a0
-  wire n4.out1 -> n3.a4
-  wire $in.p_in_s -> n3.a8
-  wire $in.p_out_s -> n3.a5
-  wire $in.p_count -> n3.a7
-  wire $in.p_stage_s -> n3.a3
-  wire $in.p_nodes -> n3.a6
-  wire n0.out0 -> n2.a1
-  wire n1.out0 -> n2.a2
-  wire n2.out0 -> n3.cond
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n3.io
-  wire n3.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_7
-
-{
-  stage 0
-  in  (p_count:+@0, p_src:+@0, p_pos:+@0, p_n:+@0, p_in_s:+@0, p_out_s:+@0, p_stage_s:+@0, p_nodes:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_10] ( -> out0:+@0)
-  node n1 : 𝒩[n3_find_byte] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
-  node n2 : 𝒩[Int_0] ( -> out0:+@0)
-  node n3 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_project_chips_scan__br_2__n3_project_chips_scan__br_3] (cond:+@0, a0:+@0, a1:+@0 -> out0:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_n3_project_chips_scan__br_4__n3_project_chips_scan__br_5] (cond:+@0, a0:+@0, a1:+@0 -> out0:+@0)
-  node n8 : 𝒩[str_slice] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n9 : 𝒩[n3_trim] (a0:+@0 -> out0:+@0)
-  node n10 : 𝒩[Str_737461676520] ( -> out0:+@0)
-  node n11 : 𝒩[Int_0] ( -> out0:+@0)
-  node n12 : 𝒩[n3_starts] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
-  node n13 : 𝒩[If_n3_project_chips_scan__br_6__n3_project_chips_scan__br_7] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, a8:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n14 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
-  node n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n16 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
-  node n17 : 𝒩[Dup_4] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0)
-  node n18 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_count -> n13.a6
-  wire $in.p_src -> n14.in0
-  wire n14.out0 -> n1.a0
-  wire n14.out1 -> n8.a0
-  wire n14.out2 -> n13.a0
-  wire $in.p_pos -> n15.in0
-  wire n15.out0 -> n1.a2
-  wire n15.out1 -> n8.a1
-  wire $in.p_n -> n16.in0
-  wire n16.out0 -> n1.a3
-  wire n16.out1 -> n4.a0
-  wire n16.out2 -> n7.a0
-  wire n16.out3 -> n13.a2
-  wire $in.p_in_s -> n13.a4
-  wire $in.p_out_s -> n13.a5
-  wire $in.p_stage_s -> n13.a7
-  wire $in.p_nodes -> n13.a8
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n17.in0
-  wire n17.out0 -> n3.a
-  wire n17.out1 -> n4.a1
-  wire n17.out2 -> n6.a
-  wire n17.out3 -> n7.a1
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> n8.a2
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> n13.a1
-  wire n8.out0 -> n9.a0
-  wire n9.out0 -> n18.in0
-  wire n18.out0 -> n12.a0
-  wire n18.out1 -> n13.a3
-  wire n10.out0 -> n12.a1
-  wire n11.out0 -> n12.a2
-  wire n12.out0 -> n13.cond
-  wire n13.out0 -> $out.out0
-  wire $in.io -> n13.io
-  wire n13.io -> $out.io
-} 𝒩 n3_project_chips_scan__br_1
-
-{
-  stage 0
-  in  (p_src:+@0, p_pos:+@0, p_n:+@0, p_stage_s:+@0, p_in_s:+@0, p_out_s:+@0, p_nodes:+@0, p_count:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n1 : 𝒩[If_n3_project_chips_scan__br_0__n3_project_chips_scan__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_src -> n1.a1
-  wire $in.p_pos -> n2.in0
-  wire n2.out0 -> n0.a
-  wire n2.out1 -> n1.a2
-  wire $in.p_n -> n3.in0
-  wire n3.out0 -> n0.b
-  wire n3.out1 -> n1.a3
-  wire $in.p_stage_s -> n1.a6
-  wire $in.p_in_s -> n1.a4
-  wire $in.p_out_s -> n1.a5
-  wire $in.p_nodes -> n1.a7
-  wire $in.p_count -> n1.a0
-  wire n0.out0 -> n1.cond
-  wire n1.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_project_chips_scan
-
-{
-  stage 0
-  in  (p_path:+@0, p_src:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6e333a2063616e6e6f74207265616420] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Int_1] ( -> out0:+@0)
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_path -> n1.b
-  wire $in.p_src -> n4.in0
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> n5.in0
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project_chips__br_0
-
-{
-  stage 0
-  in  (p_path:+@0, p_src:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_4e3320436869702050726f6a656374696f6e3a20] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Int_0] ( -> out0:+@0)
-  node n4 : 𝒩[str_len] (a0:+@0 -> out0:+@0)
-  node n5 : 𝒩[Str_3f] ( -> out0:+@0)
-  node n6 : 𝒩[Str_2829] ( -> out0:+@0)
-  node n7 : 𝒩[Str_2829] ( -> out0:+@0)
-  node n8 : 𝒩[Int_0] ( -> out0:+@0)
-  node n9 : 𝒩[Int_0] ( -> out0:+@0)
-  node n10 : 𝒩[n3_project_chips_scan] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0, a6:+@0, a7:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n11 : 𝒩[Str_546f74616c3a20] ( -> out0:+@0)
-  node n12 : 𝒩[int_to_str] (a0:+@0 -> out0:+@0)
-  node n13 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n14 : 𝒩[Str_206368697073] ( -> out0:+@0)
-  node n15 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n16 : 𝒩[print] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n17 : 𝒩[Int_0] ( -> out0:+@0)
-  node n18 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n19 : 𝒩[Drop] (in0:+@0 -> )
-  node n20 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_path -> n1.b
-  wire $in.p_src -> n18.in0
-  wire n18.out0 -> n4.a0
-  wire n18.out1 -> n10.a0
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> n19.in0
-  wire n3.out0 -> n10.a1
-  wire n4.out0 -> n10.a2
-  wire n5.out0 -> n10.a3
-  wire n6.out0 -> n10.a4
-  wire n7.out0 -> n10.a5
-  wire n8.out0 -> n10.a6
-  wire n9.out0 -> n10.a7
-  wire n10.out0 -> n12.a0
-  wire n11.out0 -> n13.a
-  wire n12.out0 -> n13.b
-  wire n13.out0 -> n15.a
-  wire n14.out0 -> n15.b
-  wire n15.out0 -> n16.a0
-  wire n16.out0 -> n20.in0
-  wire n17.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n10.io
-  wire n10.io -> n16.io
-  wire n16.io -> $out.io
-} 𝒩 n3_project_chips__br_1
-
-{
-  stage 0
-  in  (p_path:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[read_file] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[is_nil] (a0:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_project_chips__br_0__n3_project_chips__br_1] (cond:+@0, a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_path -> n3.in0
-  wire n3.out0 -> n0.a0
-  wire n3.out1 -> n2.a0
-  wire n0.out0 -> n4.in0
-  wire n4.out0 -> n1.a0
-  wire n4.out1 -> n2.a1
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project_chips
-
-{
-  stage 0
-  in  (p_args:+@0, p_argc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_75736167653a206e332070726f6a656374203c6368697073203c66696c652e6e3e207c20636164203c66696c652e6e3e207c206c65616e203c66696c652e6e3e3e] ( -> out0:+@0)
-  node n1 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_1] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n3.in0
-  wire $in.p_argc -> n4.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n5.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_project__br_0
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_75736167653a206e332070726f6a656374206368697073203c66696c652e6e3e] ( -> out0:+@0)
-  node n1 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_1] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n4.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_project__br_4
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_3] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[n3_project_chips] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n1.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_5
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_sub:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_project__br_4__n3_project__br_5] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_sub -> n3.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_2
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_75736167653a206e332070726f6a65637420636164203c66696c652e6e3e] ( -> out0:+@0)
-  node n1 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_1] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n4.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_project__br_8
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6361642d6a736f6e] ( -> out0:+@0)
-  node n1 : 𝒩[Int_3] ( -> out0:+@0)
-  node n2 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[rt_run_process] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n2.a0
-  wire n0.out0 -> n3.a0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a0
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_project__br_9
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_sub:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_project__br_8__n3_project__br_9] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_sub -> n3.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_6
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_75736167653a206e332070726f6a656374206c65616e203c66696c652e6e3e] ( -> out0:+@0)
-  node n1 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_1] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n4.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_project__br_12
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6578706f72742d6c65616e] ( -> out0:+@0)
-  node n1 : 𝒩[Int_3] ( -> out0:+@0)
-  node n2 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[rt_run_process] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n2.a0
-  wire n0.out0 -> n3.a0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a0
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_project__br_13
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_sub:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_project__br_12__n3_project__br_13] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_sub -> n3.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_10
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_sub:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6e333a20756e6b6e6f776e2070726f6a656374207461726765743a20] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Int_1] ( -> out0:+@0)
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  node n6 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_argc -> n4.in0
-  wire $in.p_args -> n5.in0
-  wire $in.p_sub -> n1.b
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> n6.in0
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_11
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_sub:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6c65616e] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_project__br_10__n3_project__br_11] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire $in.p_sub -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_7
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_sub:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636164] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_project__br_6__n3_project__br_7] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire $in.p_sub -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_project__br_3
-
-{
-  stage 0
-  in  (p_args:+@0, p_argc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_2] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Str_6368697073] ( -> out0:+@0)
-  node n3 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_project__br_2__n3_project__br_3] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n4.a1
-  wire $in.p_argc -> n4.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n6.in0
-  wire n6.out0 -> n3.a
-  wire n6.out1 -> n4.a2
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_project__br_1
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[vec_len] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Int_3] ( -> out0:+@0)
-  node n2 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n3 : 𝒩[If_n3_project__br_0__n3_project__br_1] (cond:+@0, a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n4.in0
-  wire n4.out0 -> n0.a0
-  wire n4.out1 -> n3.a0
-  wire n0.out0 -> n5.in0
-  wire n5.out0 -> n2.a
-  wire n5.out1 -> n3.a1
-  wire n1.out0 -> n2.b
-  wire n2.out0 -> n3.cond
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> n3.io
-  wire n3.io -> $out.io
-} 𝒩 n3_project
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_usage] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_cmd -> n1.in0
-  wire $in.p_argc -> n2.in0
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_0
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_usage] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_cmd -> n1.in0
-  wire $in.p_argc -> n2.in0
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_2
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_usage] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_cmd -> n1.in0
-  wire $in.p_argc -> n2.in0
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_4
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_status] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_cmd -> n1.in0
-  wire $in.p_argc -> n2.in0
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_6
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_verify_all] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_cmd -> n1.in0
-  wire $in.p_argc -> n2.in0
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_8
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_75736167653a206e3320636865636b203c66696c652e6e3e] ( -> out0:+@0)
-  node n1 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_1] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n4.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_12
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n1 : 𝒩[Int_2] ( -> out0:+@0)
-  node n2 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[n3_nc_argv2] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n4 : 𝒩[rt_run_process] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n2.a0
-  wire n0.out0 -> n3.a0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n3.a1
-  wire n3.out0 -> n4.a0
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n3.io
-  wire n3.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_13
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_3] ( -> out0:+@0)
-  node n1 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_12__n3_dispatch_cmd__br_13] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_cmd -> n3.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_10
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_3] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n1.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_18
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_default_nc_out] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_dispatch_cmd__br_19
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_2] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n3 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_dispatch_cmd__br_18__n3_dispatch_cmd__br_19] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n4.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n3.a
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_16
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_default_nc_out] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_dispatch_cmd__br_17
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_16__n3_dispatch_cmd__br_17] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_332d73746167652066697865642d706f696e7420626f6f747374726170202d3e20] ( -> out0:+@0)
-  node n4 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n5 : 𝒩[Str_626f6f7473747261702d61726d3634] ( -> out0:+@0)
-  node n6 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n7 : 𝒩[n3_nc_argv3] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n9 : 𝒩[Drop] (in0:+@0 -> )
-  node n10 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_cmd -> n9.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> n10.in0
-  wire n10.out0 -> n4.b
-  wire n10.out1 -> n7.a2
-  wire n3.out0 -> n4.a
-  wire n4.out0 -> n8.a0
-  wire n5.out0 -> n7.a0
-  wire n6.out0 -> n7.a1
-  wire n7.out0 -> n8.a1
-  wire n8.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n7.io
-  wire n7.io -> n8.io
-  wire n8.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_14
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_3] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n1.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_24
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_default_hv] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_dispatch_cmd__br_25
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_2] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n3 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_dispatch_cmd__br_24__n3_dispatch_cmd__br_25] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n4.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n3.a
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_22
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_default_hv] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_dispatch_cmd__br_23
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_22__n3_dispatch_cmd__br_23] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_6275696c64204170706c652053696c69636f6e20454c312068797065727669736f72202d3e20] ( -> out0:+@0)
-  node n4 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n5 : 𝒩[Str_6275696c642d6876] ( -> out0:+@0)
-  node n6 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n7 : 𝒩[n3_nc_argv3] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n9 : 𝒩[Drop] (in0:+@0 -> )
-  node n10 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_cmd -> n9.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> n10.in0
-  wire n10.out0 -> n4.b
-  wire n10.out1 -> n7.a2
-  wire n3.out0 -> n4.a
-  wire n4.out0 -> n8.a0
-  wire n5.out0 -> n7.a0
-  wire n6.out0 -> n7.a1
-  wire n7.out0 -> n8.a1
-  wire n8.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n7.io
-  wire n7.io -> n8.io
-  wire n8.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_20
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_3] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_args -> n1.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_30
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_default_hv_x86] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_dispatch_cmd__br_31
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_2] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n3 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_n3_dispatch_cmd__br_30__n3_dispatch_cmd__br_31] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n5.in0
-  wire n5.out0 -> n1.a0
-  wire n5.out1 -> n4.a0
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n3.a
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n4.io
-  wire n4.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_28
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_default_hv_x86] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 n3_dispatch_cmd__br_29
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_4] ( -> out0:+@0)
-  node n1 : 𝒩[Op_ge] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_28__n3_dispatch_cmd__br_29] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_6275696c64207838365f3634204e6974726f204b564d2068797065727669736f72202d3e20] ( -> out0:+@0)
-  node n4 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n5 : 𝒩[Str_6275696c642d68762d7838365f3634] ( -> out0:+@0)
-  node n6 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n7 : 𝒩[n3_nc_argv3] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[n3_run_step] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n9 : 𝒩[Drop] (in0:+@0 -> )
-  node n10 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_cmd -> n9.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> n10.in0
-  wire n10.out0 -> n4.b
-  wire n10.out1 -> n7.a2
-  wire n3.out0 -> n4.a
-  wire n4.out0 -> n8.a0
-  wire n5.out0 -> n7.a0
-  wire n6.out0 -> n7.a1
-  wire n7.out0 -> n8.a1
-  wire n8.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n7.io
-  wire n7.io -> n8.io
-  wire n8.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_26
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_75736167653a206e3320636f6d70696c652d6876203c7372632e6e3e202d6f203c67756573742e62696e3e] ( -> out0:+@0)
-  node n1 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_1] ( -> out0:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n3.in0
-  wire n0.out0 -> n1.a0
-  wire n1.out0 -> n4.in0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_34
-
-{
-  stage 0
-  in  (p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636f6d70696c652d6876] ( -> out0:+@0)
-  node n1 : 𝒩[Int_2] ( -> out0:+@0)
-  node n2 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Str_2d6f] ( -> out0:+@0)
-  node n4 : 𝒩[Int_4] ( -> out0:+@0)
-  node n5 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n6 : 𝒩[n3_nc_argv4] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n7 : 𝒩[rt_run_process] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n8.in0
-  wire n8.out0 -> n2.a0
-  wire n8.out1 -> n5.a0
-  wire n0.out0 -> n6.a0
-  wire n1.out0 -> n2.a1
-  wire n2.out0 -> n6.a1
-  wire n3.out0 -> n6.a2
-  wire n4.out0 -> n5.a1
-  wire n5.out0 -> n6.a3
-  wire n6.out0 -> n7.a0
-  wire n7.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> n5.io
-  wire n5.io -> n6.io
-  wire n6.io -> n7.io
-  wire n7.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_35
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_5] ( -> out0:+@0)
-  node n1 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_34__n3_dispatch_cmd__br_35] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_argc -> n1.a
-  wire $in.p_args -> n2.a0
-  wire $in.p_cmd -> n3.in0
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_32
-
-{
-  stage 0
-  in  (p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_project] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n0.a0
-  wire $in.p_cmd -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_36
-
-{
-  stage 0
-  in  (p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6e333a20756e6b6e6f776e20636f6d6d616e643a20] ( -> out0:+@0)
-  node n1 : 𝒩[Op_add] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[eprint] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Int_1] ( -> out0:+@0)
-  node n4 : 𝒩[Drop] (in0:+@0 -> )
-  node n5 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n4.in0
-  wire $in.p_cmd -> n1.b
-  wire n0.out0 -> n1.a
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> n5.in0
-  wire n3.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_37
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_70726f6a656374] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_36__n3_dispatch_cmd__br_37] (cond:+@0, a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Drop] (in0:+@0 -> )
-  node n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n3.in0
-  wire $in.p_args -> n2.a0
-  wire $in.p_cmd -> n4.in0
-  wire n4.out0 -> n1.a
-  wire n4.out1 -> n2.a1
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_33
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636f6d70696c652d6876] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_32__n3_dispatch_cmd__br_33] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_27
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6275696c642d68762d7838365f3634] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_26__n3_dispatch_cmd__br_27] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_21
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_6275696c642d6876] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_20__n3_dispatch_cmd__br_21] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_15
-
-{
-  stage 0
-  in  (p_argc:+@0, p_args:+@0, p_cmd:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_626f6f747374726170] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_14__n3_dispatch_cmd__br_15] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_11
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_636865636b] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_10__n3_dispatch_cmd__br_11] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a2
-  wire $in.p_argc -> n2.a0
-  wire $in.p_args -> n2.a1
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_9
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_766572696679] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_8__n3_dispatch_cmd__br_9] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire $in.p_argc -> n2.a1
-  wire $in.p_args -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_7
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_737461747573] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_6__n3_dispatch_cmd__br_7] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire $in.p_argc -> n2.a1
-  wire $in.p_args -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_5
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_2d2d68656c70] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_4__n3_dispatch_cmd__br_5] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire $in.p_argc -> n2.a1
-  wire $in.p_args -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_3
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_argc:+@0, p_args:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_2d68] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_2__n3_dispatch_cmd__br_3] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire $in.p_argc -> n2.a1
-  wire $in.p_args -> n2.a2
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd__br_1
-
-{
-  stage 0
-  in  (p_cmd:+@0, p_args:+@0, p_argc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Str_68656c70] ( -> out0:+@0)
-  node n1 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n2 : 𝒩[If_n3_dispatch_cmd__br_0__n3_dispatch_cmd__br_1] (cond:+@0, a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_cmd -> n3.in0
-  wire n3.out0 -> n1.a
-  wire n3.out1 -> n2.a0
-  wire $in.p_args -> n2.a2
-  wire $in.p_argc -> n2.a1
-  wire n0.out0 -> n1.b
-  wire n1.out0 -> n2.cond
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 n3_dispatch_cmd
-
-{
-  stage 0
-  in  (p_args:+@0, p_argc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[n3_usage] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  node n2 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_args -> n1.in0
-  wire $in.p_argc -> n2.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 main__br_0
-
-{
-  stage 0
-  in  (p_args:+@0, p_argc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_1] ( -> out0:+@0)
-  node n1 : 𝒩[vec_get] (a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[n3_dispatch_cmd] (a0:+@0, a1:+@0, a2:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire $in.p_args -> n3.in0
-  wire n3.out0 -> n1.a0
-  wire n3.out1 -> n2.a1
-  wire $in.p_argc -> n2.a2
-  wire n0.out0 -> n1.a1
-  wire n1.out0 -> n2.a0
-  wire n2.out0 -> $out.out0
-  wire $in.io -> n1.io
-  wire n1.io -> n2.io
-  wire n2.io -> $out.io
-} 𝒩 main__br_1
-
-{
-  stage 0
-  in  (p_rc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[Int_0] ( -> out0:+@0)
-  node jio : ∘ (in0:+@0 -> out0:+@0)
-  node n1 : 𝒩[Drop] (in0:+@0 -> )
-  wire $in.p_rc -> n1.in0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> jio.in0
-  wire jio.out0 -> $out.io
-} 𝒩 main__br_2
-
-{
-  stage 0
-  in  (p_rc:+@0, io:+@0)
-  out (out0:+@0, io:+@0)
-  node n0 : 𝒩[exit_code] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  wire $in.p_rc -> n0.a0
-  wire n0.out0 -> $out.out0
-  wire $in.io -> n0.io
-  wire n0.io -> $out.io
-} 𝒩 main__br_3
-
-{
-  stage 0
-  in  ()
-  out (out0:+@0)
-  node w0 : ⊤ ( -> out0:+@0)
-  node n0 : 𝒩[cli_args] (io:+@0 -> out0:+@0, io:+@0)
-  node n1 : 𝒩[vec_len] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n2 : 𝒩[Int_2] ( -> out0:+@0)
-  node n3 : 𝒩[Op_lt] (a:+@0, b:+@0 -> out0:+@0)
-  node n4 : 𝒩[If_main__br_0__main__br_1] (cond:+@0, a0:+@0, a1:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node n5 : 𝒩[Int_0] ( -> out0:+@0)
-  node n6 : 𝒩[Op_eq] (a:+@0, b:+@0 -> out0:+@0)
-  node n7 : 𝒩[If_main__br_2__main__br_3] (cond:+@0, a0:+@0, io:+@0 -> out0:+@0, io:+@0)
-  node w1 : 𝒩[Drop] (in0:+@0 -> )
-  node n8 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  node n10 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
-  wire n0.out0 -> n8.in0
-  wire n8.out0 -> n1.a0
-  wire n8.out1 -> n4.a0
-  wire n1.out0 -> n9.in0
-  wire n9.out0 -> n3.a
-  wire n9.out1 -> n4.a1
-  wire n2.out0 -> n3.b
-  wire n3.out0 -> n4.cond
-  wire n4.out0 -> n10.in0
-  wire n10.out0 -> n6.a
-  wire n10.out1 -> n7.a0
-  wire n5.out0 -> n6.b
-  wire n6.out0 -> n7.cond
-  wire n7.out0 -> $out.out0
-  wire w0.out0 -> n0.io
-  wire n0.io -> n1.io
-  wire n1.io -> n4.io
-  wire n4.io -> n7.io
-  wire n7.io -> w1.in0
-} 𝒩 main
+n3_default_hv() := "/tmp/n3-hv"
+
+n3_default_hv_x86() := "/tmp/n3-hv-x86_64"
+
+n3_default_nc_out() := "/tmp/nc-arm64"
+
+n3_at_from(s, pat, i, j, plen) := match (j >= plen) {
+  true => true
+  false => match (str_byte_at(s, (i + j)) == str_byte_at(pat, j)) {
+    true => n3_at_from(s, pat, i, (j + 1), plen)
+    false => false
+  }
+}
+
+n3_starts(s, pat, i) := {
+  _pg0 := str_len(pat)
+  match ((i + _pg0) > str_len(s)) {
+    true => false
+    false => n3_at_from(s, pat, i, 0, _pg0)
+  }
+}
+
+n3_find_byte(s, target, i, n) := match (i >= n) {
+  true => -1
+  false => match (str_byte_at(s, i) == target) {
+    true => i
+    false => n3_find_byte(s, target, (i + 1), n)
+  }
+}
+
+n3_trim_start(s, i, n) := match (i >= n) {
+  true => i
+  false => {
+    _pg1 := str_byte_at(s, i)
+    _pg4 := match (_pg1 == 32) {
+      true => true
+      false => {
+        _pg3 := match (_pg1 == 9) {
+          true => true
+          false => {
+            _pg2 := ((_pg1 == 13) || (_pg1 == 10))
+            _pg2
+          }
+        }
+        _pg3
+      }
+    }
+    match _pg4 {
+      true => n3_trim_start(s, (i + 1), n)
+      false => i
+    }
+  }
+}
+
+n3_trim_end(s, i) := match (i <= 0) {
+  true => 0
+  false => {
+    _pg5 := str_byte_at(s, (i - 1))
+    _pg8 := match (_pg5 == 32) {
+      true => true
+      false => {
+        _pg7 := match (_pg5 == 9) {
+          true => true
+          false => {
+            _pg6 := ((_pg5 == 13) || (_pg5 == 10))
+            _pg6
+          }
+        }
+        _pg7
+      }
+    }
+    match _pg8 {
+      true => n3_trim_end(s, (i - 1))
+      false => i
+    }
+  }
+}
+
+n3_trim(s) := {
+  _pg9 := str_len(s)
+  _pg10 := n3_trim_start(s, 0, _pg9)
+  _pg11 := n3_trim_end(s, _pg9)
+  match (_pg11 <= _pg10) {
+    true => ""
+    false => str_slice(s, _pg10, _pg11)
+  }
+}
+
+n3_presence(path) := {
+  _pg12 := file_exists(path)
+  match _pg12 {
+    true => "OK"
+    false => "MISSING"
+  }
+}
+
+n3_nc_presence() := {
+  _pg13 := vec_new()
+  vec_push(_pg13, "/bin/sh")
+  vec_push(_pg13, "-c")
+  vec_push(_pg13, "command -v nc >/dev/null 2>&1")
+  _pg14 := rt_run_process(_pg13)
+  match (_pg14 == 0) {
+    true => "OK"
+    false => "MISSING"
+  }
+}
+
+n3_usage() := {
+  print("N3 Native Autonomous CLI (0-dylib ARM64 Mach-O, pure N)")
+  print("Usage: n3 <command> [args...]")
+  print("")
+  print("Autonomous Execution & Verification:")
+  print("  status                     Show live compiler & 5-vertical repository status")
+  print("  check <file.n>             Verify a .n proof/program via self-hosted nc")
+  print("  verify                     Run full kernel check across FTN, AST, CAP, UniversalIO, N4")
+  print("  bootstrap [-o <path>]      Verify 3-stage fixed point (default: /tmp/nc-arm64)")
+  print("  build-hv [-o <path>]       Build Apple Silicon EL1 hypervisor (default: /tmp/n3-hv)")
+  print("  build-hv-x86_64 [-o <p>]   Build x86_64 Nitro KVM hypervisor (default: /tmp/n3-hv-x86_64)")
+  print("  compile-hv <src.n> -o <g>  Compile graded-IO N guest source to bare-metal EL1 image")
+  print("")
+  print("Read-Only Human / Agent Projection:")
+  print("  project chips <file.n>     Project minted chips, stages, signatures & node counts")
+  print("  project cad <file.n>       Emit JSON CAD/SOS/MLTT certificate projection")
+  print("  project lean <file.n>      Emit zero-axiom Lean 4 projection")
+  0
+}
+
+n3_status() := {
+  print("N3 Autonomous Toolchain Status")
+  _pg15 := n3_nc_presence()
+  print((("  compiler   : nc (PATH) [" + _pg15) + "]"))
+  _pg16 := n3_presence("verified_model/FTN.n")
+  print((("  FTN        : verified_model/FTN.n [" + _pg16) + "]"))
+  _pg17 := n3_presence("language/AST.n")
+  print((("  AST        : language/AST.n [" + _pg17) + "]"))
+  _pg18 := n3_presence("language/lib/projection.n")
+  print((("  Projection : language/lib/projection.n [" + _pg18) + "]"))
+  _pg19 := n3_presence("compiler/CAP.n")
+  print((("  CAP        : compiler/CAP.n [" + _pg19) + "]"))
+  _pg20 := n3_presence("compiler/lib/UniversalIO.n")
+  print((("  UniversalIO: compiler/lib/UniversalIO.n [" + _pg20) + "]"))
+  _pg21 := n3_presence("compiler/lib/apple_hypervisor.n")
+  print((("  AppleHV    : compiler/lib/apple_hypervisor.n [" + _pg21) + "]"))
+  _pg22 := n3_presence("compiler/lib/nitro_hypervisor.n")
+  print((("  NitroHV    : compiler/lib/nitro_hypervisor.n [" + _pg22) + "]"))
+  _pg23 := n3_presence("runtime/N4.n")
+  print((("  N4         : runtime/N4.n [" + _pg23) + "]"))
+  _pg24 := n3_presence("world_model/ToE.n")
+  print((("  ToE        : world_model/ToE.n [" + _pg24) + "]"))
+  0
+}
+
+n3_nc_argv2(a1, a2) := {
+  _pg25 := vec_new()
+  vec_push(_pg25, "/usr/bin/env")
+  vec_push(_pg25, "nc")
+  vec_push(_pg25, a1)
+  vec_push(_pg25, a2)
+  _pg25
+}
+
+n3_nc_argv3(a1, a2, a3) := {
+  _pg26 := vec_new()
+  vec_push(_pg26, "/usr/bin/env")
+  vec_push(_pg26, "nc")
+  vec_push(_pg26, a1)
+  vec_push(_pg26, a2)
+  vec_push(_pg26, a3)
+  _pg26
+}
+
+n3_nc_argv4(a1, a2, a3, a4) := {
+  _pg27 := vec_new()
+  vec_push(_pg27, "/usr/bin/env")
+  vec_push(_pg27, "nc")
+  vec_push(_pg27, a1)
+  vec_push(_pg27, a2)
+  vec_push(_pg27, a3)
+  vec_push(_pg27, a4)
+  _pg27
+}
+
+n3_run_step(label, argv) := {
+  print(("[n3] " + label))
+  _pg28 := rt_run_process(argv)
+  match (_pg28 == 0) {
+    true => 0
+    false => {
+      eprint(((("[n3] FAILED (" + label) + ") exit=") + int_to_str(_pg28)))
+      _pg28
+    }
+  }
+}
+
+n3_verify_all() := {
+  _pg29 := n3_nc_argv2("check", "verified_model/FTN.n")
+  _pg30 := n3_run_step("check verified_model/FTN.n", _pg29)
+  match (_pg30 == 0) {
+    true => {
+      _pg31 := n3_nc_argv2("check", "language/AST.n")
+      _pg32 := n3_run_step("check language/AST.n", _pg31)
+      match (_pg32 == 0) {
+        true => {
+          _pg33 := n3_nc_argv2("check", "compiler/lib/UniversalIO.n")
+          _pg34 := n3_run_step("check compiler/lib/UniversalIO.n", _pg33)
+          match (_pg34 == 0) {
+            true => {
+              _pg35 := n3_nc_argv2("check", "compiler/CAP.n")
+              _pg36 := n3_run_step("check compiler/CAP.n", _pg35)
+              match (_pg36 == 0) {
+                true => {
+                  _pg37 := n3_nc_argv2("check", "runtime/N4.n")
+                  _pg38 := n3_run_step("check runtime/N4.n", _pg37)
+                  match (_pg38 == 0) {
+                    true => {
+                      print("[n3] ALL AUTONOMOUS VERIFICATION CHECKS PASSED")
+                      0
+                    }
+                    false => _pg38
+                  }
+                }
+                false => _pg36
+              }
+            }
+            false => _pg34
+          }
+        }
+        false => _pg32
+      }
+    }
+    false => _pg30
+  }
+}
+
+n3_project_chips_scan(src, pos, n, stage_s, in_s, out_s, nodes, count) := match (pos >= n) {
+  true => count
+  false => {
+    _pg39 := n3_find_byte(src, 10, pos, n)
+    _pg40 := match (_pg39 < 0) {
+      true => n
+      false => _pg39
+    }
+    _pg41 := match (_pg39 < 0) {
+      true => n
+      false => (_pg39 + 1)
+    }
+    _pg42 := n3_trim(str_slice(src, pos, _pg40))
+    match n3_starts(_pg42, "stage ", 0) {
+      true => n3_project_chips_scan(src, _pg41, n, n3_trim(str_slice(_pg42, 6, str_len(_pg42))), in_s, out_s, 0, count)
+      false => match n3_starts(_pg42, "in ", 0) {
+        true => n3_project_chips_scan(src, _pg41, n, stage_s, n3_trim(str_slice(_pg42, 3, str_len(_pg42))), out_s, nodes, count)
+        false => match n3_starts(_pg42, "out ", 0) {
+          true => n3_project_chips_scan(src, _pg41, n, stage_s, in_s, n3_trim(str_slice(_pg42, 4, str_len(_pg42))), nodes, count)
+          false => match n3_starts(_pg42, "node ", 0) {
+            true => n3_project_chips_scan(src, _pg41, n, stage_s, in_s, out_s, (nodes + 1), count)
+            false => match n3_starts(_pg42, "} 𝒩 ", 0) {
+              true => {
+                print((((((((((("  [s" + stage_s) + "] ") + n3_trim(str_slice(_pg42, str_len("} 𝒩 "), str_len(_pg42)))) + " ") + in_s) + " -> ") + out_s) + " (") + int_to_str(nodes)) + " nodes)"))
+                n3_project_chips_scan(src, _pg41, n, "?", "()", "()", 0, (count + 1))
+              }
+              false => n3_project_chips_scan(src, _pg41, n, stage_s, in_s, out_s, nodes, count)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+n3_project_chips(path) := {
+  _pg43 := read_file(path)
+  match is_nil(_pg43) {
+    true => {
+      eprint(("n3: cannot read " + path))
+      1
+    }
+    false => {
+      print(("N3 Chip Projection: " + path))
+      _pg44 := n3_project_chips_scan(_pg43, 0, str_len(_pg43), "?", "()", "()", 0, 0)
+      print((("Total: " + int_to_str(_pg44)) + " chips"))
+      0
+    }
+  }
+}
+
+n3_project(args) := {
+  _pg45 := vec_len(args)
+  match (_pg45 < 3) {
+    true => {
+      eprint("usage: n3 project <chips <file.n> | cad <file.n> | lean <file.n>>")
+      1
+    }
+    false => {
+      _pg46 := vec_get(args, 2)
+      match (_pg46 == "chips") {
+        true => match (_pg45 < 4) {
+          true => {
+            eprint("usage: n3 project chips <file.n>")
+            1
+          }
+          false => {
+            _pg47 := vec_get(args, 3)
+            n3_project_chips(_pg47)
+          }
+        }
+        false => match (_pg46 == "cad") {
+          true => match (_pg45 < 4) {
+            true => {
+              eprint("usage: n3 project cad <file.n>")
+              1
+            }
+            false => {
+              _pg48 := vec_get(args, 3)
+              _pg49 := n3_nc_argv2("cad-json", _pg48)
+              rt_run_process(_pg49)
+            }
+          }
+          false => match (_pg46 == "lean") {
+            true => match (_pg45 < 4) {
+              true => {
+                eprint("usage: n3 project lean <file.n>")
+                1
+              }
+              false => {
+                _pg50 := vec_get(args, 3)
+                _pg51 := n3_nc_argv2("export-lean", _pg50)
+                rt_run_process(_pg51)
+              }
+            }
+            false => {
+              eprint(("n3: unknown project target: " + _pg46))
+              1
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+n3_dispatch_cmd(cmd, args, argc) := match (cmd == "help") {
+  true => n3_usage()
+  false => match (cmd == "-h") {
+    true => n3_usage()
+    false => match (cmd == "--help") {
+      true => n3_usage()
+      false => match (cmd == "status") {
+        true => n3_status()
+        false => match (cmd == "verify") {
+          true => n3_verify_all()
+          false => match (cmd == "check") {
+            true => match (argc < 3) {
+              true => {
+                eprint("usage: n3 check <file.n>")
+                1
+              }
+              false => {
+                _pg52 := vec_get(args, 2)
+                _pg53 := n3_nc_argv2("check", _pg52)
+                rt_run_process(_pg53)
+              }
+            }
+            false => match (cmd == "bootstrap") {
+              true => {
+                _pg57 := match (argc >= 4) {
+                  true => {
+                    _pg54 := vec_get(args, 2)
+                    _pg56 := match (_pg54 == "-o") {
+                      true => {
+                        _pg55 := vec_get(args, 3)
+                        _pg55
+                      }
+                      false => n3_default_nc_out()
+                    }
+                    _pg56
+                  }
+                  false => n3_default_nc_out()
+                }
+                _pg58 := n3_nc_argv3("bootstrap-arm64", "-o", _pg57)
+                n3_run_step(("3-stage fixed-point bootstrap -> " + _pg57), _pg58)
+              }
+              false => match (cmd == "build-hv") {
+                true => {
+                  _pg62 := match (argc >= 4) {
+                    true => {
+                      _pg59 := vec_get(args, 2)
+                      _pg61 := match (_pg59 == "-o") {
+                        true => {
+                          _pg60 := vec_get(args, 3)
+                          _pg60
+                        }
+                        false => n3_default_hv()
+                      }
+                      _pg61
+                    }
+                    false => n3_default_hv()
+                  }
+                  _pg63 := n3_nc_argv3("build-hv", "-o", _pg62)
+                  n3_run_step(("build Apple Silicon EL1 hypervisor -> " + _pg62), _pg63)
+                }
+                false => match (cmd == "build-hv-x86_64") {
+                  true => {
+                    _pg67 := match (argc >= 4) {
+                      true => {
+                        _pg64 := vec_get(args, 2)
+                        _pg66 := match (_pg64 == "-o") {
+                          true => {
+                            _pg65 := vec_get(args, 3)
+                            _pg65
+                          }
+                          false => n3_default_hv_x86()
+                        }
+                        _pg66
+                      }
+                      false => n3_default_hv_x86()
+                    }
+                    _pg68 := n3_nc_argv3("build-hv-x86_64", "-o", _pg67)
+                    n3_run_step(("build x86_64 Nitro KVM hypervisor -> " + _pg67), _pg68)
+                  }
+                  false => match (cmd == "compile-hv") {
+                    true => match (argc < 5) {
+                      true => {
+                        eprint("usage: n3 compile-hv <src.n> -o <guest.bin>")
+                        1
+                      }
+                      false => {
+                        _pg69 := vec_get(args, 2)
+                        _pg70 := vec_get(args, 4)
+                        _pg71 := n3_nc_argv4("compile-hv", _pg69, "-o", _pg70)
+                        rt_run_process(_pg71)
+                      }
+                    }
+                    false => match (cmd == "project") {
+                      true => n3_project(args)
+                      false => {
+                        eprint(("n3: unknown command: " + cmd))
+                        1
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+main() := {
+  _pg72 := cli_args()
+  _pg73 := vec_len(_pg72)
+  _pg77 := match (_pg73 < 2) {
+    true => {
+      _pg74 := n3_usage()
+      _pg74
+    }
+    false => {
+      _pg75 := vec_get(_pg72, 1)
+      _pg76 := n3_dispatch_cmd(_pg75, _pg72, _pg73)
+      _pg76
+    }
+  }
+  match (_pg77 == 0) {
+    true => 0
+    false => exit_code(_pg77)
+  }
+}
