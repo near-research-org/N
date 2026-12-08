@@ -530,9 +530,9 @@ hq_stream_step(st, ctx_hash, obs_byte, surprise_bits, scratch_k, scratch_v, scra
 #      [15] chip_second_hits (secondary hits)
 # ---------------------------------------------------------------------------
 
-max_chips() := 512
+max_chips() := 2048
 chip_stride() := 16
-rival_ram_cap() := 256
+rival_ram_cap() := 1024
 num_firms() := 6
 k_route_active() := 2
 
@@ -1637,10 +1637,18 @@ argmax_byte_loop(scores, b, best_b, best_w) := match (b >= 256) {
   }
 }
 
+active_max_stage(econ) := {
+  st := i_ld(econ, 97)
+  match (st > 0) {
+    true => st
+    false => 1
+  }
+}
+
 feed_prompt_loop(st, econ, chips, ctx_buf, pos, plen, scores, sk, sv, sp) := match (pos >= plen) {
   true => 0
   false => {
-    tot_w := predict_byte_dist(st, econ, chips, ctx_buf, pos, 1, scores)
+    tot_w := predict_byte_dist(st, econ, chips, ctx_buf, pos, active_max_stage(econ), scores)
     yb := b_ld(ctx_buf, pos)
     loss_bits := __f_neg(f_log2(__f_div(i_ld(scores, yb), f_max(tot_w, f_eps()))))
     ctx_h := match (pos >= 2) {
@@ -1692,7 +1700,7 @@ argmax_byte_norep_loop(scores, ctx_buf, pos, b, best_b, best_w) := match (b >= 2
 gen_bytes_loop(st, econ, chips, ctx_buf, pos, end_pos, out_buf, oi, scores, sk, sv, sp) := match (pos >= end_pos) {
   true => oi
   false => {
-    tot_w := predict_byte_dist(st, econ, chips, ctx_buf, pos, 1, scores)
+    tot_w := predict_byte_dist(st, econ, chips, ctx_buf, pos, active_max_stage(econ), scores)
     nb := argmax_byte_norep_loop(scores, ctx_buf, pos, 0, 32, __f_from_i(-1))
     b_st(ctx_buf, pos, nb)
     b_st(out_buf, oi, nb)
@@ -2217,14 +2225,254 @@ run_train_pipeline(s0_tr_p, s0_ev_p, s1_tr_p, s1_ev_p, save_p, steps0, steps1) :
   }
 }
 
+# ---------------------------------------------------------------------------
+# 11B. Universal Byte-Stream CLI Extensions: --ingest, --eval, --inspect, --feedback
+#      Operates identically over ANY raw byte stream (math, code, English, compiler IO)
+#      with zero domain-specific parsers, strict ▸-stage sealing, and online Chu +/-
+#      learning signals from either deterministic compilers or live human replies.
+# ---------------------------------------------------------------------------
+
+fmt_byte_ch(b) := match ((b >= 32) && (b <= 126)) {
+  true => {
+    buf := __alloc(4)
+    b_st(buf, 0, b)
+    bytes_to_str(buf, 1)
+  }
+  false => match (b == 10) {
+    true => "\\n"
+    false => match (b == 9) {
+      true => "\\t"
+      false => "."
+    }
+  }
+}
+
+unpack_pat_str(kind, plen, pat) := match (kind == 1) {
+  true => ((fmt_byte_ch((pat % 256)) + " * ") + fmt_byte_ch(((pat / 256) % 256)))
+  false => match (kind == 2) {
+    true => ((fmt_byte_ch((pat % 256)) + "|") + fmt_byte_ch(((pat / 256) % 256)))
+    false => unpack_exact_loop(pat, 0, plen, "")
+  }
+}
+
+unpack_exact_loop(pat, i, plen, acc) := match (i >= plen) {
+  true => acc
+  false => unpack_exact_loop((pat / 256), (i + 1), plen, (acc + fmt_byte_ch((pat % 256))))
+}
+
+find_top_chip_loop(chips, ci, cnt, used, best_i, best_sav) := match (ci >= cnt) {
+  true => best_i
+  false => {
+    cb := (ci * chip_stride())
+    alive := i_ld(chips, (cb + 12))
+    sav := i_ld(chips, (cb + 10))
+    match (((alive == 1) && (i_ld(used, ci) == 0)) && ((best_i < 0) || __f_lt(best_sav, sav))) {
+      true => find_top_chip_loop(chips, (ci + 1), cnt, used, ci, sav)
+      false => find_top_chip_loop(chips, (ci + 1), cnt, used, best_i, best_sav)
+    }
+  }
+}
+
+print_top_chips_loop(chips, cnt, used, k) := match (k <= 0) {
+  true => 0
+  false => {
+    bi := find_top_chip_loop(chips, 0, cnt, used, -1, __f_from_i(-1))
+    match (bi < 0) {
+      true => 0
+      false => {
+        i_st(used, bi, 1)
+        cb := (bi * chip_stride())
+        knd := i_ld(chips, (cb + 1))
+        klbl := match (knd == 0) { true => "exact" false => match (knd == 1) { true => "wild↑" false => "bound" } }
+        pstr := unpack_pat_str(knd, i_ld(chips, (cb + 4)), i_ld(chips, (cb + 5)))
+        pred := fmt_byte_ch(i_ld(chips, (cb + 6)))
+        print(("    chip#" + int_to_str(bi) + " [S" + int_to_str(i_ld(chips, cb)) + " " + klbl + " F" + int_to_str(i_ld(chips, (cb + 2))) + " " + int_to_str(i_ld(chips, (cb + 7))) + "/" + int_to_str(i_ld(chips, (cb + 8))) + " sav=" + f_str4(i_ld(chips, (cb + 10))) + "] \"" + pstr + "\" -> \"" + pred + "\""))
+        print_top_chips_loop(chips, cnt, used, (k - 1))
+      }
+    }
+  }
+}
+
+print_firms_summary_loop(econ, fi, acc) := match (fi >= num_firms()) {
+  true => acc
+  false => {
+    sh := f_str4(i_ld(econ, econ_firm_base(fi)))
+    sep := match (fi == 0) { true => "" false => " " }
+    print_firms_summary_loop(econ, (fi + 1), (((acc + sep) + "F" + int_to_str(fi) + "=") + sh))
+  }
+}
+
+run_inspect_cmd(weights_p, top_k) := {
+  econ := __alloc((econ_qwords() * 8))
+  chips := __alloc(((max_chips() * chip_stride()) * 8))
+  match (load_civilization(weights_p, econ, chips) == 0) {
+    true => {
+      eprint(("ERROR: failed to load .nw weights " + weights_p))
+      exit_code(1)
+      1
+    }
+    false => {
+      cnt := i_ld(econ, 96)
+      seal_ok := match (i_ld(econ, 97) >= 1) { true => verify_stage0_seal(econ, chips) false => 1 }
+      print(("=== N4 WEIGHTS (.nw): " + weights_p + " ==="))
+      print(("  Stages sealed: " + int_to_str(i_ld(econ, 97)) + " | chips=" + int_to_str(cnt) + " (active=" + int_to_str(i_ld(econ, 106)) + "/" + int_to_str(rival_ram_cap()) + ") | burns=" + int_to_str(i_ld(econ, 100)) + " refutes=" + int_to_str(i_ld(econ, 101)) + " | seal_intact=" + int_to_str(seal_ok)))
+      print(("  Firm capitals: " + print_firms_summary_loop(econ, 0, "")))
+      used := __alloc(((max_chips() + 1) * 8))
+      zero_i64_loop(used, 0, (max_chips() + 1))
+      print(("  Top " + int_to_str(top_k) + " mechanistically readable ↑-chips:"))
+      print_top_chips_loop(chips, cnt, used, top_k)
+      0
+    }
+  }
+}
+
+run_eval_cmd(weights_p, eval_p) := {
+  econ := __alloc((econ_qwords() * 8))
+  chips := __alloc(((max_chips() * chip_stride()) * 8))
+  match (load_civilization(weights_p, econ, chips) == 0) {
+    true => {
+      eprint(("ERROR: failed to load .nw weights " + weights_p))
+      exit_code(1)
+      1
+    }
+    false => {
+      ev := read_file(eval_p)
+      match is_nil(ev) {
+        true => {
+          eprint(("ERROR: failed to read eval file " + eval_p))
+          exit_code(1)
+          1
+        }
+        false => {
+          eb := __alloc(str_len(ev))
+          copy_str_to_buf_loop(ev, eb, 0, str_len(ev))
+          s0_bpb := eval_stream_bpb(econ, chips, eb, str_len(ev), 0)
+          uni_bpb := eval_stream_bpb(econ, chips, eb, str_len(ev), active_max_stage(econ))
+          seal_ok := match (i_ld(econ, 97) >= 1) { true => verify_stage0_seal(econ, chips) false => 1 }
+          print(("[N4 EVAL] file=" + eval_p + " (" + int_to_str(str_len(ev)) + "B) | stage0_bpb=" + f_str4(s0_bpb) + " unified_bpb=" + f_str4(uni_bpb) + " (stages=" + int_to_str(i_ld(econ, 97)) + ", seal_intact=" + int_to_str(seal_ok) + ")"))
+          0
+        }
+      }
+    }
+  }
+}
+
+run_ingest_cmd(weights_p, stream_p, steps, eval_p) := {
+  econ := __alloc((econ_qwords() * 8))
+  chips := __alloc(((max_chips() * chip_stride()) * 8))
+  loaded := load_civilization(weights_p, econ, chips)
+  match (loaded == 0) {
+    true => {
+      econ_init(econ, chips)
+      0
+    }
+    false => 0
+  }
+  dat := read_file(stream_p)
+  match is_nil(dat) {
+    true => {
+      eprint(("ERROR: failed to read stream file " + stream_p))
+      exit_code(1)
+      1
+    }
+    false => {
+      cur_st := i_ld(econ, 97)
+      db := __alloc(str_len(dat))
+      copy_str_to_buf_loop(dat, db, 0, str_len(dat))
+      ev_str := match (str_len(eval_p) > 0) { true => read_file(eval_p) false => dat }
+      eb := __alloc(str_len(ev_str))
+      copy_str_to_buf_loop(ev_str, eb, 0, str_len(ev_str))
+      pre_max := match (cur_st > 0) { true => (cur_st - 1) false => 0 }
+      bpb_before := eval_stream_bpb(econ, chips, eb, str_len(ev_str), pre_max)
+      train_stage(econ, chips, db, str_len(dat), cur_st, steps)
+      match (cur_st == 0) {
+        true => {
+          seal_stage0(econ, chips)
+          0
+        }
+        false => {
+          i_st(econ, 97, (cur_st + 1))
+          0
+        }
+      }
+      seal_ok := verify_stage0_seal(econ, chips)
+      bpb_after := eval_stream_bpb(econ, chips, eb, str_len(ev_str), cur_st)
+      save_civilization(weights_p, econ, chips)
+      print(("[N4 INGEST S" + int_to_str(cur_st) + "] stream=" + stream_p + " (" + int_to_str(str_len(dat)) + "B, steps=" + int_to_str(steps) + ") | bpb: " + f_str4(bpb_before) + " -> " + f_str4(bpb_after) + " | chips=" + int_to_str(i_ld(econ, 96)) + " active=" + int_to_str(i_ld(econ, 106)) + "/" + int_to_str(rival_ram_cap()) + " | seal_intact=" + int_to_str(seal_ok) + " -> " + weights_p))
+      0
+    }
+  }
+}
+
+# Repeat a short interactive byte exchange into a contiguous buffer for online continual learning
+repeat_str_loop(s, k, acc) := match (k <= 0) {
+  true => acc
+  false => repeat_str_loop(s, (k - 1), (acc + s))
+}
+
+# Pure Standard-IO Continual Learning Loop (`--stdio <weights.nw> [--steps N]`)
+# Zero RL reward flags, zero tool-call schemas, zero domain parsers:
+#   stdin  (-) = incoming environment bytes (human English, code, or compiler stdout/stderr)
+#   stdout (+) = emitted N4 byte continuation driven by S_t + L_t
+# Every incoming line updates S_t and trains live-stage specialists online (zero Stage-0 forgetting!),
+# then emits N4's continuation on stdout, and persists updated .nw weights on EOF.
+stdio_loop(st, econ, chips, line_buf, ch_buf, steps_per_turn, weights_p, turns) := {
+  n := read_stdin_line_loop(line_buf, ch_buf, 0, 512)
+  match (n < 0) {
+    true => {
+      save_civilization(weights_p, econ, chips)
+      turns
+    }
+    false => {
+      match (n > 0) {
+        true => {
+          in_str := bytes_to_str(line_buf, n)
+          # 1. Learn online from the incoming stdin (-) byte stream (strictly live stage >= 1!)
+          cur_st := match (i_ld(econ, 97) >= 1) { true => i_ld(econ, 97) false => 1 }
+          rep := repeat_str_loop((in_str + "\n"), 8, "")
+          rb := __alloc(str_len(rep))
+          copy_str_to_buf_loop(rep, rb, 0, str_len(rep))
+          train_stage(econ, chips, rb, str_len(rep), cur_st, steps_per_turn)
+          # 2. Emit + continuation bytes to stdout using updated S_t + L_t
+          run_interactive_turn(st, econ, chips, in_str, 48)
+          0
+        }
+        false => 0
+      }
+      stdio_loop(st, econ, chips, line_buf, ch_buf, steps_per_turn, weights_p, (turns + 1))
+    }
+  }
+}
+
+run_stdio_cmd(weights_p, steps_per_turn) := {
+  econ := __alloc((econ_qwords() * 8))
+  chips := __alloc(((max_chips() * chip_stride()) * 8))
+  match (load_civilization(weights_p, econ, chips) == 0) {
+    true => {
+      econ_init(econ, chips)
+      0
+    }
+    false => 0
+  }
+  st := __alloc((hq_state_qwords() * 8))
+  hq_state_reset(st)
+  turns := stdio_loop(st, econ, chips, __alloc(512), __alloc(16), steps_per_turn, weights_p, 0)
+  seal_ok := match (i_ld(econ, 97) >= 1) { true => verify_stage0_seal(econ, chips) false => 1 }
+  print(("[N4 STDIO DONE] turns=" + int_to_str(turns) + " chips=" + int_to_str(i_ld(econ, 96)) + " seal_intact=" + int_to_str(seal_ok) + " saved=" + weights_p))
+  0
+}
+
 print_usage() := {
   print("Usage:")
   print("  n4-chat --self-test")
+  print("  n4-chat --ingest <weights.nw> <any_byte_file> [--steps N] [--eval <eval_file>]")
+  print("  n4-chat --stdio <weights.nw> [--steps N]   (pure stdin/stdout continual learning)")
+  print("  n4-chat --eval <weights.nw> <eval_file>")
+  print("  n4-chat --inspect <weights.nw> [--top K]")
   print("  n4-chat --train <s0_tr> <s0_ev> <s1_tr> <s1_ev> [--save <ckpt>] [--steps0 N] [--steps1 N]")
-  print("  n4-chat --load <ckpt> --compile-metal <out.metallib>")
-  print("  n4-chat --load <ckpt> --emit-gpu <out_dir>")
-  print("  n4-chat --load <ckpt> --prompt \"<text>\" [--prompt \"<turn2>\" ...]")
-  print("  n4-chat --load <ckpt> --chat")
+  print("  n4-chat --load <weights.nw> --prompt \"<text>\" [--prompt \"<turn2>\" ...]")
+  print("  n4-chat --load <weights.nw> --chat")
+  print("  n4-chat --load <weights.nw> --compile-metal <out.metallib> | --emit-gpu <out_dir>")
   0
 }
 
@@ -2320,75 +2568,95 @@ main() := {
   match (has_flag_loop(av, 1, argc, "--self-test") == 1) {
     true => run_self_test()
     false => {
+      ing_i := find_flag_idx(av, 1, argc, "--ingest")
+      ev_i := find_flag_idx(av, 1, argc, "--eval")
+      ins_i := find_flag_idx(av, 1, argc, "--inspect")
+      io_i := find_flag_idx(av, 1, argc, "--stdio")
       t_idx := find_flag_idx(av, 1, argc, "--train")
       load_p := find_flag_val(av, 1, argc, "--load")
-      match ((t_idx >= 1) && ((t_idx + 4) < argc)) {
+      match ((ing_i >= 1) && ((ing_i + 2) < argc)) {
         true => {
-          save_p := find_flag_val(av, 1, argc, "--save")
-          steps0 := str_to_int_pos(find_flag_val(av, 1, argc, "--steps0"), 320)
-          steps1 := str_to_int_pos(find_flag_val(av, 1, argc, "--steps1"), 320)
-          run_train_pipeline(vec_get(av, (t_idx + 1)), vec_get(av, (t_idx + 2)), vec_get(av, (t_idx + 3)), vec_get(av, (t_idx + 4)), save_p, steps0, steps1)
+          steps := str_to_int_pos(find_flag_val(av, 1, argc, "--steps"), 400)
+          evp := find_flag_val(av, 1, argc, "--eval")
+          run_ingest_cmd(vec_get(av, (ing_i + 1)), vec_get(av, (ing_i + 2)), steps, evp)
         }
-        false => match (str_len(load_p) > 0) {
-          true => {
-            econ := __alloc((econ_qwords() * 8))
-            chips := __alloc(((max_chips() * chip_stride()) * 8))
-            match (load_civilization(load_p, econ, chips) == 0) {
-              true => {
-                eprint(("ERROR: failed to load civilization checkpoint " + load_p))
-                exit_code(1)
-                1
-              }
-              false => {
-                metal_out := find_flag_val(av, 1, argc, "--compile-metal")
-                gpu_dir := find_flag_val(av, 1, argc, "--emit-gpu")
-                match (str_len(metal_out) > 0) {
+        false => match ((ev_i >= 1) && ((ev_i + 2) < argc)) {
+          true => run_eval_cmd(vec_get(av, (ev_i + 1)), vec_get(av, (ev_i + 2)))
+          false => match ((ins_i >= 1) && ((ins_i + 1) < argc)) {
+            true => run_inspect_cmd(vec_get(av, (ins_i + 1)), str_to_int_pos(find_flag_val(av, 1, argc, "--top"), 12))
+            false => match ((io_i >= 1) && ((io_i + 1) < argc)) {
+              true => run_stdio_cmd(vec_get(av, (io_i + 1)), str_to_int_pos(find_flag_val(av, 1, argc, "--steps"), 60))
+              false => match ((t_idx >= 1) && ((t_idx + 4) < argc)) {
+                true => {
+                  save_p := find_flag_val(av, 1, argc, "--save")
+                  steps0 := str_to_int_pos(find_flag_val(av, 1, argc, "--steps0"), 320)
+                  steps1 := str_to_int_pos(find_flag_val(av, 1, argc, "--steps1"), 320)
+                  run_train_pipeline(vec_get(av, (t_idx + 1)), vec_get(av, (t_idx + 2)), vec_get(av, (t_idx + 3)), vec_get(av, (t_idx + 4)), save_p, steps0, steps1)
+                }
+                false => match (str_len(load_p) > 0) {
                   true => {
-                    rc := compile_civ_metal(econ, metal_out)
-                    match (rc == 0) {
-                      true => 0
-                      false => {
+                    econ := __alloc((econ_qwords() * 8))
+                    chips := __alloc(((max_chips() * chip_stride()) * 8))
+                    match (load_civilization(load_p, econ, chips) == 0) {
+                      true => {
+                        eprint(("ERROR: failed to load civilization checkpoint " + load_p))
                         exit_code(1)
                         1
                       }
-                    }
-                  }
-                  false => match (str_len(gpu_dir) > 0) {
-                    true => {
-                      wm := write_file((gpu_dir + "/n4_civilization.metal"), emit_n4_civ_metal(i_ld(econ, 96), i_ld(econ, 99)))
-                      wp := write_file((gpu_dir + "/n4_civilization.ptx"), emit_n4_civ_ptx(i_ld(econ, 96), i_ld(econ, 99)))
-                      match (wm && wp) {
-                        true => {
-                          print(("[N4 GPU] Emitted Metal 3.1 + PTX 8.0 kernels to " + gpu_dir))
-                          0
-                        }
-                        false => {
-                          eprint(("ERROR: failed to emit GPU kernels to " + gpu_dir))
-                          exit_code(1)
-                          1
-                        }
-                      }
-                    }
-                    false => {
-                      st := __alloc((hq_state_qwords() * 8))
-                      hq_state_reset(st)
-                      match (has_flag_loop(av, 1, argc, "--chat") == 1) {
-                        true => chat_repl_loop(st, econ, chips, __alloc(512), __alloc(16))
-                        false => {
-                          ran := run_prompts_loop(av, 1, argc, st, econ, chips, 0)
-                          match (ran == 0) {
-                            true => print_usage()
-                            false => 0
+                      false => {
+                        metal_out := find_flag_val(av, 1, argc, "--compile-metal")
+                        gpu_dir := find_flag_val(av, 1, argc, "--emit-gpu")
+                        match (str_len(metal_out) > 0) {
+                          true => {
+                            rc := compile_civ_metal(econ, metal_out)
+                            match (rc == 0) {
+                              true => 0
+                              false => {
+                                exit_code(1)
+                                1
+                              }
+                            }
+                          }
+                          false => match (str_len(gpu_dir) > 0) {
+                            true => {
+                              wm := write_file((gpu_dir + "/n4_civilization.metal"), emit_n4_civ_metal(i_ld(econ, 96), i_ld(econ, 99)))
+                              wp := write_file((gpu_dir + "/n4_civilization.ptx"), emit_n4_civ_ptx(i_ld(econ, 96), i_ld(econ, 99)))
+                              match (wm && wp) {
+                                true => {
+                                  print(("[N4 GPU] Emitted Metal 3.1 + PTX 8.0 kernels to " + gpu_dir))
+                                  0
+                                }
+                                false => {
+                                  eprint(("ERROR: failed to emit GPU kernels to " + gpu_dir))
+                                  exit_code(1)
+                                  1
+                                }
+                              }
+                            }
+                            false => {
+                              st := __alloc((hq_state_qwords() * 8))
+                              hq_state_reset(st)
+                              match (has_flag_loop(av, 1, argc, "--chat") == 1) {
+                                true => chat_repl_loop(st, econ, chips, __alloc(512), __alloc(16))
+                                false => {
+                                  ran := run_prompts_loop(av, 1, argc, st, econ, chips, 0)
+                                  match (ran == 0) {
+                                    true => print_usage()
+                                    false => 0
+                                  }
+                                }
+                              }
+                            }
                           }
                         }
                       }
                     }
                   }
+                  false => print_usage()
                 }
               }
             }
           }
-          false => print_usage()
         }
       }
     }
