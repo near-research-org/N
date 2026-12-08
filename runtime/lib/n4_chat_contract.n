@@ -1,0 +1,633 @@
+{
+  stage 0
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__runtime_gSlash_N4_gDot_n] ( -> out0:+@0)
+  node n1 : 𝒩[P_Use] (a0:+@0 -> out0:+@0)
+  wire n0.out0 -> n1.a0
+  wire n1.out0 -> $out.out0
+} 𝒩 ProofUse__0
+
+{
+  stage 0
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__compiler_gSlash_lib_gSlash_N4_UniversalIO_Contract_gDot_n] ( -> out0:+@0)
+  node n1 : 𝒩[P_Use] (a0:+@0 -> out0:+@0)
+  wire n0.out0 -> n1.a0
+  wire n1.out0 -> $out.out0
+} 𝒩 ProofUse__1
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_TheoryHeader__N4_Chat_Contract] ( -> out0:+@0)
+  wire n0.out0 -> $out.out0
+} 𝒩 ProofTheory__N4_Chat_Contract
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_ftn] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__FTN_V2_Four_Pillars] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__0
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_n4_thm] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ResourceBounded_Solomonoff] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__n4_resource_bounded_solomonoff_theorem] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__1
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_uio_thm] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_UniversalIO_Contract] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__n4_universal_io_contract_soundness] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__2
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_pinch] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_Coupled_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__quat_order_sensitivity] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__3
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_binding] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_Coupled_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__exact_delta_binding_recall] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__4
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_barrier] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_Coupled_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__barrier_passthrough_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__5
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_hh_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_Coupled_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__householder_contraction_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__6
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_cap_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_Coupled_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__capacity_overflow_interference_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__7
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_adj_2l] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_MultiLayer_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__hq_chu_adjoint_2layer_exact] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__8
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_joint_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_ChuDelta_MultiLayer_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__joint_pullback_beats_frozen_l1_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__9
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_fvoc_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_Civilization_Pricing_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__full_vocab_beats_prototype_truncation_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__10
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_decoy_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_Civilization_Speciation_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__compositional_majority_beats_markov_decoy_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__11
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_ctx_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_Civilization_Speciation_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__context_routing_beats_static_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__12
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__ref_mut_sos] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_Civilization_Speciation_HQ] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__mutation_floor_reentry_sos] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__13
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__N4_Chat_Contract_Anchors] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TCadProp__FTN_V2_Four_Pillars_gDot_ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n7 : 𝒩[P_TCadProp__N4_ResourceBounded_Solomonoff_gDot_n4_resource_bounded_solomonoff_theorem] ( -> out0:+@0)
+  node n8 : 𝒩[P_TCadProp__N4_UniversalIO_Contract_gDot_n4_universal_io_contract_soundness] ( -> out0:+@0)
+  node n9 : 𝒩[P_TCadProp__N4_ChuDelta_Coupled_HQ_gDot_quat_order_sensitivity] ( -> out0:+@0)
+  node n10 : 𝒩[P_TCadProp__N4_ChuDelta_Coupled_HQ_gDot_exact_delta_binding_recall] ( -> out0:+@0)
+  node n11 : 𝒩[P_TCadProp__N4_ChuDelta_Coupled_HQ_gDot_barrier_passthrough_exact] ( -> out0:+@0)
+  node n12 : 𝒩[P_TCadProp__N4_ChuDelta_Coupled_HQ_gDot_householder_contraction_sos] ( -> out0:+@0)
+  node n13 : 𝒩[P_TCadProp__N4_ChuDelta_Coupled_HQ_gDot_capacity_overflow_interference_sos] ( -> out0:+@0)
+  node n14 : 𝒩[P_TCadProp__N4_ChuDelta_MultiLayer_HQ_gDot_hq_chu_adjoint_2layer_exact] ( -> out0:+@0)
+  node n15 : 𝒩[P_TCadProp__N4_ChuDelta_MultiLayer_HQ_gDot_joint_pullback_beats_frozen_l1_sos] ( -> out0:+@0)
+  node n16 : 𝒩[P_TCadProp__N4_Civilization_Pricing_HQ_gDot_full_vocab_beats_prototype_truncation_sos] ( -> out0:+@0)
+  node n17 : 𝒩[P_TCadProp__N4_Civilization_Speciation_HQ_gDot_compositional_majority_beats_markov_decoy_sos] ( -> out0:+@0)
+  node n18 : 𝒩[P_TCadProp__N4_Civilization_Speciation_HQ_gDot_context_routing_beats_static_sos] ( -> out0:+@0)
+  node n19 : 𝒩[P_TCadProp__N4_Civilization_Speciation_HQ_gDot_mutation_floor_reentry_sos] ( -> out0:+@0)
+  node n20 : 𝒩[P_TSig__ctxRoutingSos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TSig__antiDecoySos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n22 : 𝒩[P_TSig__fullVocabSos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n23 : 𝒩[P_TSig__jointPullSos] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TSig__chuAdjoint2L] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TSig__capOverflowHQ] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TSig__householderHQ] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TSig__barrierHQ] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TSig__bindingHQ] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n29 : 𝒩[P_TSig__pinchHQ] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n30 : 𝒩[P_TSig__uioRoot] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TSig__n4Root] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TSig__ftnRoot] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire n18.out0 -> n20.a0
+  wire n19.out0 -> n20.a1
+  wire n17.out0 -> n21.a0
+  wire n20.out0 -> n21.a1
+  wire n16.out0 -> n22.a0
+  wire n21.out0 -> n22.a1
+  wire n15.out0 -> n23.a0
+  wire n22.out0 -> n23.a1
+  wire n14.out0 -> n24.a0
+  wire n23.out0 -> n24.a1
+  wire n13.out0 -> n25.a0
+  wire n24.out0 -> n25.a1
+  wire n12.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire n11.out0 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire n10.out0 -> n28.a0
+  wire n27.out0 -> n28.a1
+  wire n9.out0 -> n29.a0
+  wire n28.out0 -> n29.a1
+  wire n8.out0 -> n30.a0
+  wire n29.out0 -> n30.a1
+  wire n7.out0 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire n6.out0 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n5.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__14
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__N4_Chat_Runtime_Obligation] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n7 : 𝒩[P_TVar__markov_bytes] ( -> out0:+@0)
+  node n8 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n9 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TPi___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TPi__markov_bytes] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n12 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n6 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n9 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n6.out0 -> d_n6.in0
+  wire n9.out0 -> d_n9.in0
+  wire n2.out0 -> n4.a0
+  wire n3.out0 -> n4.a1
+  wire n4.out0 -> n5.a0
+  wire d_n6.out0 -> n9.a0
+  wire n7.out0 -> n9.a1
+  wire n8.out0 -> n9.a2
+  wire d_n9.out0 -> n10.a0
+  wire d_n9.out1 -> n10.a1
+  wire d_n6.out1 -> n11.a0
+  wire n10.out0 -> n11.a1
+  wire n0.out0 -> n12.a0
+  wire n1.out0 -> n12.a1
+  wire n5.out0 -> n12.a2
+  wire n11.out0 -> n12.a3
+  wire n12.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__15
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n4_chat_zero_markov_witness] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__N4_Chat_Runtime_Obligation] ( -> out0:+@0)
+  node n3 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n4 : 𝒩[P_TVar__markov_bytes] ( -> out0:+@0)
+  node n5 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n6 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_TVar__h] ( -> out0:+@0)
+  node n8 : 𝒩[P_TLam__h] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TLam__markov_bytes] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n3.out0 -> d_n3.in0
+  wire d_n3.out0 -> n6.a0
+  wire n4.out0 -> n6.a1
+  wire n5.out0 -> n6.a2
+  wire n6.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire d_n3.out1 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n0.out0 -> n10.a0
+  wire n1.out0 -> n10.a1
+  wire n2.out0 -> n10.a2
+  wire n9.out0 -> n10.a3
+  wire n10.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__16
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n4_chat_markov_decoy_refuted] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n4 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n5 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n6 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n7 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n8 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_TVar__extra] ( -> out0:+@0)
+  node n10 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n12 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n14 : 𝒩[P_TPi__extra] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TVar__n] ( -> out0:+@0)
+  node n16 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n18 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TUniv] (a0:+@0 -> out0:+@0)
+  node n20 : 𝒩[P_TLamC___] (a0:+@0 -> out0:+@0)
+  node n21 : 𝒩[P_TEmpty] ( -> out0:+@0)
+  node n22 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n23 : 𝒩[P_TLamC___] (a0:+@0 -> out0:+@0)
+  node n24 : 𝒩[P_TLamC___] (a0:+@0 -> out0:+@0)
+  node n25 : 𝒩[P_TNatInd] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node n26 : 𝒩[P_TLam___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n27 : 𝒩[P_TLam__n] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n28 : 𝒩[P_TTt] ( -> out0:+@0)
+  node n29 : 𝒩[P_TVar__h] ( -> out0:+@0)
+  node n30 : 𝒩[P_TEqInd] (a0:+@0, a1:+@0, a2:+@0, a3:+@0, a4:+@0, a5:+@0 -> out0:+@0)
+  node n31 : 𝒩[P_TLam__h] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n32 : 𝒩[P_TLam__extra] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n33 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n2 : 𝒩[Dup_6] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0, out3:+@0, out4:+@0, out5:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n10 : 𝒩[Dup_3] (in0:+@0 -> out0:+@0, out1:+@0, out2:+@0)
+  node d_n11 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n12 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node d_n15 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n2.out0 -> d_n2.in0
+  wire n4.out0 -> d_n4.in0
+  wire n10.out0 -> d_n10.in0
+  wire n11.out0 -> d_n11.in0
+  wire n12.out0 -> d_n12.in0
+  wire n15.out0 -> d_n15.in0
+  wire d_n4.out0 -> n6.a0
+  wire n5.out0 -> n6.a1
+  wire n3.out0 -> n7.a0
+  wire n6.out0 -> n7.a1
+  wire n7.out0 -> n8.a0
+  wire n9.out0 -> n10.a0
+  wire d_n2.out0 -> n12.a0
+  wire d_n10.out0 -> n12.a1
+  wire d_n11.out0 -> n12.a2
+  wire n8.out0 -> n13.a0
+  wire d_n12.out0 -> n13.a1
+  wire d_n2.out1 -> n14.a0
+  wire n13.out0 -> n14.a1
+  wire d_n2.out2 -> n16.a0
+  wire d_n10.out1 -> n16.a1
+  wire d_n15.out0 -> n16.a2
+  wire d_n4.out1 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n18.out0 -> n19.a0
+  wire n19.out0 -> n20.a0
+  wire n22.out0 -> n23.a0
+  wire n23.out0 -> n24.a0
+  wire n20.out0 -> n25.a0
+  wire d_n15.out1 -> n25.a1
+  wire n21.out0 -> n25.a2
+  wire n24.out0 -> n25.a3
+  wire n16.out0 -> n26.a0
+  wire n25.out0 -> n26.a1
+  wire d_n2.out3 -> n27.a0
+  wire n26.out0 -> n27.a1
+  wire d_n2.out4 -> n30.a0
+  wire d_n10.out2 -> n30.a1
+  wire n27.out0 -> n30.a2
+  wire n28.out0 -> n30.a3
+  wire d_n11.out1 -> n30.a4
+  wire n29.out0 -> n30.a5
+  wire d_n12.out1 -> n31.a0
+  wire n30.out0 -> n31.a1
+  wire d_n2.out5 -> n32.a0
+  wire n31.out0 -> n32.a1
+  wire n0.out0 -> n33.a0
+  wire n1.out0 -> n33.a1
+  wire n14.out0 -> n33.a2
+  wire n32.out0 -> n33.a3
+  wire n33.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__17
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym___gDol_uncond_gDol_n4_chat_contract_soundness] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TUnit] ( -> out0:+@0)
+  node n3 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n4 : 𝒩[P_ThDef] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  wire n0.out0 -> n4.a0
+  wire n1.out0 -> n4.a1
+  wire n2.out0 -> n4.a2
+  wire n3.out0 -> n4.a3
+  wire n4.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__18
+
+{
+  stage 13
+  in  ()
+  out (out0:+@0)
+  node n0 : 𝒩[P_Sym__n4_chat_contract_soundness] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TVar__N4_Chat_Contract_Anchors] ( -> out0:+@0)
+  node n3 : 𝒩[P_TVar__N4_Chat_Runtime_Obligation] ( -> out0:+@0)
+  node n4 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n5 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n6 : 𝒩[P_Int_0] ( -> out0:+@0)
+  node n7 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n8 : 𝒩[P_ULvl] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n9 : 𝒩[P_Snoc] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n10 : 𝒩[P_TInst__Not] (a0:+@0 -> out0:+@0)
+  node n11 : 𝒩[P_TVar__extra] ( -> out0:+@0)
+  node n12 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n13 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n14 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n15 : 𝒩[P_TApp] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n16 : 𝒩[P_TPi__extra] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n17 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n18 : 𝒩[P_TSig___] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n19 : 𝒩[P_TCadWit__FTN_V2_Four_Pillars_gDot_ftn_v2_4pillar_theorem] ( -> out0:+@0)
+  node n20 : 𝒩[P_TCadWit__N4_ResourceBounded_Solomonoff_gDot_n4_resource_bounded_solomonoff_theorem] ( -> out0:+@0)
+  node n21 : 𝒩[P_TCadWit__N4_UniversalIO_Contract_gDot_n4_universal_io_contract_soundness] ( -> out0:+@0)
+  node n22 : 𝒩[P_TCadWit__N4_ChuDelta_Coupled_HQ_gDot_quat_order_sensitivity] ( -> out0:+@0)
+  node n23 : 𝒩[P_TCadWit__N4_ChuDelta_Coupled_HQ_gDot_exact_delta_binding_recall] ( -> out0:+@0)
+  node n24 : 𝒩[P_TCadWit__N4_ChuDelta_Coupled_HQ_gDot_barrier_passthrough_exact] ( -> out0:+@0)
+  node n25 : 𝒩[P_TCadWit__N4_ChuDelta_Coupled_HQ_gDot_householder_contraction_sos] ( -> out0:+@0)
+  node n26 : 𝒩[P_TCadWit__N4_ChuDelta_Coupled_HQ_gDot_capacity_overflow_interference_sos] ( -> out0:+@0)
+  node n27 : 𝒩[P_TCadWit__N4_ChuDelta_MultiLayer_HQ_gDot_hq_chu_adjoint_2layer_exact] ( -> out0:+@0)
+  node n28 : 𝒩[P_TCadWit__N4_ChuDelta_MultiLayer_HQ_gDot_joint_pullback_beats_frozen_l1_sos] ( -> out0:+@0)
+  node n29 : 𝒩[P_TCadWit__N4_Civilization_Pricing_HQ_gDot_full_vocab_beats_prototype_truncation_sos] ( -> out0:+@0)
+  node n30 : 𝒩[P_TCadWit__N4_Civilization_Speciation_HQ_gDot_compositional_majority_beats_markov_decoy_sos] ( -> out0:+@0)
+  node n31 : 𝒩[P_TCadWit__N4_Civilization_Speciation_HQ_gDot_context_routing_beats_static_sos] ( -> out0:+@0)
+  node n32 : 𝒩[P_TCadWit__N4_Civilization_Speciation_HQ_gDot_mutation_floor_reentry_sos] ( -> out0:+@0)
+  node n33 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n34 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n35 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n36 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n37 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n38 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n39 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n40 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n41 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n42 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n43 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n44 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n45 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n46 : 𝒩[P_TVar__n4_chat_zero_markov_witness] ( -> out0:+@0)
+  node n47 : 𝒩[P_TVar__n4_chat_markov_decoy_refuted] ( -> out0:+@0)
+  node n48 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n49 : 𝒩[P_TDpairC] (a0:+@0, a1:+@0 -> out0:+@0)
+  node n50 : 𝒩[P_ThThm] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n4 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  wire n4.out0 -> d_n4.in0
+  wire n6.out0 -> n8.a0
+  wire n7.out0 -> n8.a1
+  wire n5.out0 -> n9.a0
+  wire n8.out0 -> n9.a1
+  wire n9.out0 -> n10.a0
+  wire n11.out0 -> n12.a0
+  wire d_n4.out0 -> n14.a0
+  wire n12.out0 -> n14.a1
+  wire n13.out0 -> n14.a2
+  wire n10.out0 -> n15.a0
+  wire n14.out0 -> n15.a1
+  wire d_n4.out1 -> n16.a0
+  wire n15.out0 -> n16.a1
+  wire n3.out0 -> n17.a0
+  wire n16.out0 -> n17.a1
+  wire n2.out0 -> n18.a0
+  wire n17.out0 -> n18.a1
+  wire n31.out0 -> n33.a0
+  wire n32.out0 -> n33.a1
+  wire n30.out0 -> n34.a0
+  wire n33.out0 -> n34.a1
+  wire n29.out0 -> n35.a0
+  wire n34.out0 -> n35.a1
+  wire n28.out0 -> n36.a0
+  wire n35.out0 -> n36.a1
+  wire n27.out0 -> n37.a0
+  wire n36.out0 -> n37.a1
+  wire n26.out0 -> n38.a0
+  wire n37.out0 -> n38.a1
+  wire n25.out0 -> n39.a0
+  wire n38.out0 -> n39.a1
+  wire n24.out0 -> n40.a0
+  wire n39.out0 -> n40.a1
+  wire n23.out0 -> n41.a0
+  wire n40.out0 -> n41.a1
+  wire n22.out0 -> n42.a0
+  wire n41.out0 -> n42.a1
+  wire n21.out0 -> n43.a0
+  wire n42.out0 -> n43.a1
+  wire n20.out0 -> n44.a0
+  wire n43.out0 -> n44.a1
+  wire n19.out0 -> n45.a0
+  wire n44.out0 -> n45.a1
+  wire n46.out0 -> n48.a0
+  wire n47.out0 -> n48.a1
+  wire n45.out0 -> n49.a0
+  wire n48.out0 -> n49.a1
+  wire n0.out0 -> n50.a0
+  wire n1.out0 -> n50.a1
+  wire n18.out0 -> n50.a2
+  wire n49.out0 -> n50.a3
+  wire n50.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__19
+
+{
+  stage 13
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__n4_chat_nonzero_markov_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Nil] ( -> out0:+@0)
+  node n2 : 𝒩[P_TNat] ( -> out0:+@0)
+  node n3 : 𝒩[P_TZero] ( -> out0:+@0)
+  node n4 : 𝒩[P_TSucc] (a0:+@0 -> out0:+@0)
+  node n5 : 𝒩[P_TEq] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node n6 : 𝒩[P_TReflC] ( -> out0:+@0)
+  node n7 : 𝒩[P_ThParadox] (a0:+@0, a1:+@0, a2:+@0, a3:+@0 -> out0:+@0)
+  node d_n3 : 𝒩[Dup_2] (in0:+@0 -> out0:+@0, out1:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n3.out0 -> d_n3.in0
+  wire d_n3.out0 -> n4.a0
+  wire n2.out0 -> n5.a0
+  wire n4.out0 -> n5.a1
+  wire d_n3.out1 -> n5.a2
+  wire n0.out0 -> n7.a0
+  wire n1.out0 -> n7.a1
+  wire n5.out0 -> n7.a2
+  wire n6.out0 -> n7.a3
+  wire n7.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__20
+
+{
+  stage 13
+  in  ()
+  out (out0:-@0)
+  node n0 : 𝒩[P_Sym__n4_chat_lob_stage13_blocked] ( -> out0:+@0)
+  node n1 : 𝒩[P_Sym__N4_Chat_Contract] ( -> out0:+@0)
+  node n2 : 𝒩[P_Sym__n4_chat_contract_soundness] ( -> out0:+@0)
+  node n3 : 𝒩[P_ThReflect] (a0:+@0, a1:+@0, a2:+@0 -> out0:+@0)
+  node np : ⊥ (in0:+@0 -> out0:-@0)
+  wire n0.out0 -> n3.a0
+  wire n1.out0 -> n3.a1
+  wire n2.out0 -> n3.a2
+  wire n3.out0 -> np.in0
+  wire np.out0 -> $out.out0
+} 𝒩 ProofItem__N4_Chat_Contract__21
