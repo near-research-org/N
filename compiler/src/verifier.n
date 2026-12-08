@@ -232435,7 +232435,7 @@
   wire n5.out0 -> $out.out0
   wire $in.io -> n5.io
   wire n5.io -> $out.io
-} 𝒩 pg_is_port_graph_source
+} 𝒩 pg_is_port_graph_source_raw
 
 
 {
@@ -238472,7 +238472,7 @@
   wire n4.io -> n6.io
   wire n6.io -> n7.io
   wire n7.io -> $out.io
-} 𝒩 pg_parse_module
+} 𝒩 pg_parse_module_raw
 
 
 {
@@ -298456,3 +298456,25 @@
   wire $in.io -> n0.io
   wire n0.io -> $out.io
 } 𝒩 pg_proof_dispatch_lower
+
+{
+  stage 0
+  in  (p_src:+@0, io:+@0)
+  out (out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_is_port_graph_or_ast_source] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
+  wire $in.p_src -> n0.a0
+  wire $in.io -> n0.io
+  wire n0.out0 -> $out.out0
+  wire n0.io -> $out.io
+} 𝒩 pg_is_port_graph_source
+
+{
+  stage 0
+  in  (p_src:+@0, io:+@0)
+  out (out0:+@0, io:+@0)
+  node n0 : 𝒩[cap_parse_module] (a0:+@0, io:+@0 -> out0:+@0, io:+@0)
+  wire $in.p_src -> n0.a0
+  wire $in.io -> n0.io
+  wire n0.out0 -> $out.out0
+  wire n0.io -> $out.io
+} 𝒩 pg_parse_module
