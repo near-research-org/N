@@ -63,6 +63,16 @@
 #        / 3-loop QCD & QED Feynman integrals produce odd zeta values (`zeta(3)`,
 #        `zeta(5)`). This chromodynamics spectral channel is the primary bridge
 #        to probe when we return for the final mass-gap push.
+#     3. Variational Lagrangians & Unproved RH `1/2` Working Note (Pedro, explicitly
+#        unproved working intuition — NOT a theorem):
+#        - Variational Lagrangians unifying adversarial minimax games in N4 /
+#          economics, Chu polarity asymmetry `(Re(q^2)/||q||^2)^2 == 2*(p^2 + (1-p)^2)
+#          - 1 == 4*(p - 1/2)^2`, and universal cross-universe minimization are
+#          likely central to the full continuum 4D Yang-Mills mass gap proof.
+#        - Unproved working intuition to test during the Last Dance: whether the
+#          ubiquitous `1/2` weight / self-dual reflection axis (`p = 1/2`,
+#          `Re(q^2) = 0`) and `Re(...)` structure connect structurally to the
+#          `Re(s) = 1/2` critical line of the Riemann Hypothesis.
 
 {
   stage 0
