@@ -1,6 +1,7 @@
 use "compiler/CAP.n"
 use "compiler/lib/TargetBackendContract.n"
 use "compiler/src/verifier.n"
+use "compiler/lib/apple_silicon.n"
 
 theory X86_64_Backend_Contract(stage 13) {
   reflect x86_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
@@ -22,12 +23,6 @@ theory X86_64_Backend_Contract(stage 13) {
 
 enum X86Image {
   X86Image(f0, f1, f2, f3, f4, f5, f6)
-}
-
-x86_error(msg) @ ↑(↑(U₀)) := {
-  eprint(("x86_64: " + msg))
-  exit_code(1)
-  __pack(0, 0)
 }
 
 x86_bytes(image) @ U₀ := match image {

@@ -1376,28 +1376,6 @@ cap_check_chip_laws(ch, is_user_source, target, chips_map, chip_stage, chip_io_i
   0
 }
 
-cap_verify_embedded_proofs(proof_paths) @ ↑(↑(U₀)) := {
-  _pg374 := map_new()
-  _pg375 := vec_new()
-  _pg376 := map_new()
-  _pg377 := map_new()
-  _pg378 := vec_get(proof_paths, 0)
-  preload_ftn_unit(_pg378, _pg374, _pg375, _pg376, _pg377, __pack(0, 0))
-  check_inputs(proof_paths, 0, _pg374, _pg375, _pg376, _pg377, __pack(0, 0))
-  _pg379 := eval_all_spaces_mode(_pg375, _pg376, _pg377, 2)
-  _pg380 := vec_get(_pg379, 0)
-  match (_pg380 > 0) {
-    true => {
-      eprint((("CAP Error: ERR_CAP_PROOF_GATE: " + int_to_str(_pg380)) + " embedded proof failure(s) — compilation aborted"))
-      eval_all_spaces_mode(_pg375, _pg376, _pg377, 0)
-      exit_code(1)
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  0
-}
-
 cap_parse_file_chips(path, src) @ ↑(↑(U₀)) := {
   _pg381 := pg_is_port_graph_source(src)
   match _pg381 {
@@ -1409,7 +1387,7 @@ cap_parse_file_chips(path, src) @ ↑(↑(U₀)) := {
       _pg383 := tokenize_n(src)
       _pg384 := p_new(_pg383)
       _pg385 := []
-      _pg386 := parse_program_unit(_pg384, __pack(0, 0), "", false, _pg385, false)
+      _pg386 := parse_program_unit(_pg384, __pack(0, 0), path, true, _pg385, true)
       _pg387 := pg_lift_program(_pg386)
       _pg388 := vec_get(_pg387, 0)
       _pg389 := pg_parse_module(_pg388)
@@ -1744,7 +1722,7 @@ cap_enforce_impl__loop_41(xi, xn, all_exec, target, chips_map, chip_stage, chip_
   false => xi
 }
 
-cap_enforce_impl(sources, runtime, target, run_proof_gate) @ ↑(↑(U₀)) := {
+cap_enforce_impl_with_extra(sources, runtime, target, extra_items) @ ↑(↑(U₀)) := {
   rt_begin_temp_allocations()
   _pg481 := vec_new()
   match (runtime != "") {
@@ -1764,25 +1742,21 @@ cap_enforce_impl(sources, runtime, target, run_proof_gate) @ ↑(↑(U₀)) := {
   _pg488 := vec_new()
   _pg489 := vec_len(_pg481)
   cap_enforce_impl__loop_38(0, _pg489, _pg481, _pg485, _pg484, _pg486, _pg487, _pg488)
-  _pg490 := vec_len(_pg487)
-  cap_enforce_impl__loop_41(0, _pg490, _pg487, target, _pg484, _pg485, _pg486)
-  _pg491 := rt_persist(_pg488)
-  rt_end_temp_allocations()
-  _pg493 := match run_proof_gate {
+  match (vec_len(extra_items) > 0) {
     true => {
-      _pg492 := vec_len(_pg491)
-      (_pg492 > 0)
-    }
-    false => false
-  }
-  match _pg493 {
-    true => {
-      cap_verify_embedded_proofs(_pg491)
+      _pg_ex_lifted := pg_lift_program(extra_items)
+      _pg_ex_mod := pg_parse_module(vec_get(_pg_ex_lifted, 0))
+      _pg_ex_chips := vec_get(_pg_ex_mod, 0)
+      cap_enforce_impl__loop_39(false, 0, vec_len(_pg_ex_chips), _pg_ex_chips, _pg485, _pg484, _pg486, _pg487, true)
       __pack(0, 0)
     }
     false => __pack(0, 0)
   }
-  0
+  _pg490 := vec_len(_pg487)
+  cap_enforce_impl__loop_41(0, _pg490, _pg487, target, _pg484, _pg485, _pg486)
+  _pg491 := rt_persist(_pg488)
+  rt_end_temp_allocations()
+  _pg491
 }
 
 cap_paths_include_core_loop(paths, i, n) @ ↑(↑(U₀)) := match (i < n) {
@@ -1807,9 +1781,11 @@ cap_default_runtime_for_paths(paths, runtime) @ ↑(↑(U₀)) := match (runtime
   }
 }
 
-cap_enforce_sources(sources, runtime, target) @ ↑(↑(U₀)) := cap_enforce_impl(sources, cap_default_runtime_for_paths(sources, runtime), target, true)
+cap_enforce_sources_with_extra(sources, runtime, target, extra_items) @ ↑(↑(U₀)) := cap_enforce_impl_with_extra(sources, cap_default_runtime_for_paths(sources, runtime), target, extra_items)
 
-cap_enforce_check_paths(paths) @ ↑(↑(U₀)) := cap_enforce_impl(paths, cap_default_runtime_for_paths(paths, ""), "check", false)
+cap_enforce_sources(sources, runtime, target) @ ↑(↑(U₀)) := cap_enforce_impl_with_extra(sources, cap_default_runtime_for_paths(sources, runtime), target, vec_new())
+
+cap_enforce_check_paths(paths) @ ↑(↑(U₀)) := cap_enforce_impl_with_extra(paths, cap_default_runtime_for_paths(paths, ""), "check", vec_new())
 
 cap_write_elf_atomic(output, image) @ ↑(↑(U₀)) := {
   _pg494 := rt_process_id()
@@ -1844,29 +1820,13 @@ cap_write_elf_atomic(output, image) @ ↑(↑(U₀)) := {
   __pack(0, 0)
 }
 
-cap_verify_bootstrap_cap(stage3_path) @ ↑(↑(U₀)) := {
-  _pg499 := [stage3_path, "check", "compiler/CAP.n"]
-  _pg500 := rt_run_process(_pg499)
-  match (_pg500 != 0) {
-    true => (("bootstrap CAP self-check failed (status " + int_to_str(_pg500)) + ")")
-    false => {
-      _pg501 := [stage3_path, "check", "language/AST.n"]
-      _pg502 := rt_run_process(_pg501)
-      match (_pg502 != 0) {
-        true => (("bootstrap AST self-check failed (status " + int_to_str(_pg502)) + ")")
-        false => ""
-      }
-    }
-  }
-}
-
 cap_bootstrap_sources() @ ↑(U₀) := {
   _pg503 := vec_new()
   vec_push(_pg503, "language/lib/projection.n")
   vec_push(_pg503, "compiler/src/verifier.n")
   vec_push(_pg503, "compiler/lib/cap_enforce.n")
-  vec_push(_pg503, "compiler/lib/lean_export.n")
   vec_push(_pg503, "compiler/lib/lean_theory_export.n")
+  vec_push(_pg503, "compiler/lib/lean_export.n")
   vec_push(_pg503, "compiler/lib/apple_silicon.n")
   vec_push(_pg503, "compiler/lib/x86_64.n")
   vec_push(_pg503, "host/lib/wasm_hyperplane_abi.n")
@@ -2319,7 +2279,7 @@ cap_src_to_port_graph_text(src) @ ↑(↑(U₀)) := {
         ast_part := str_slice(src, off, n)
         p_toks := tokenize_n(proof_part)
         p_st := p_new(p_toks)
-        p_items := parse_program_unit(p_st, __pack(0, 0), "", false, [], false)
+        p_items := parse_program_unit(p_st, __pack(0, 0), "<6prim-proof-prefix>", true, [], true)
         proof_pg := vec_get(pg_lift_program(p_items), 0)
         r_ast := parse_ast(ast_part)
         match !map_get(r_ast, "ok") {
@@ -2343,22 +2303,6 @@ cap_src_to_port_graph_text(src) @ ↑(↑(U₀)) := {
 cap_parse_module(src) @ ↑(↑(U₀)) := match cap_has_6prim_ast_section(src) {
   true => pg_parse_module_raw(cap_src_to_port_graph_text(src))
   false => pg_parse_module_raw(src)
-}
-
-cap_bootstrap_publish_stage3(old_digest, stage3_bytes, stages, output, failure) @ ↑(↑(U₀)) := {
-  _pg524 := sha256_hex(stage3_bytes)
-  _pg525 := vec_get(stages, 2)
-  _pg526 := cap_verify_bootstrap_cap(_pg525)
-  match (_pg526 != "") {
-    true => [_pg526, _pg524]
-    false => {
-      _pg527 := rt_rename(_pg525, output)
-      match !_pg527 {
-        true => [("cannot publish " + output), _pg524]
-        false => [failure, _pg524]
-      }
-    }
-  }
 }
 
 cap_filter_exec_items__loop_45(i, n, items, out) @ ↑(↑(U₀)) := match (i < n) {
@@ -2392,57 +2336,81 @@ cap_filter_exec_items(items) @ ↑(↑(U₀)) := {
   _pg530
 }
 
-cap_load_mixed_program_items(sources, runtime, target) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(sources, runtime, target)
-  _pg532 := load_mixed_program_items(sources, runtime)
-  cap_filter_exec_items(_pg532)
+pg_proof_has_opaque_hex_chips(chips) @ ↑(↑(U₀)) := cap_proof_has_opaque_hex_chips(chips)
+
+pg_proof_dispatch_lower(chips, topo_map, docs, chips_map) @ ↑(↑(U₀)) := cap_proof_dispatch_lower(chips, topo_map, docs, chips_map)
+
+pg_is_port_graph_source(src) @ ↑(↑(U₀)) := cap_is_port_graph_or_ast_source(src)
+
+pg_parse_module(src) @ ↑(↑(U₀)) := cap_parse_module(src)
+
+pg_parse_and_lower_doc(src, docs) @ ↑(↑(U₀)) := {
+  rt_begin_temp_allocations()
+  _pg11004 := pg_parse_module(src)
+  _pg11005 := vec_get(_pg11004, 0)
+  _pg11006 := map_new()
+  _pg11007 := map_new()
+  pg_parse_and_lower__loop_64(0, _pg11005, _pg11006, _pg11007)
+  _pg11008 := pg_proof_dispatch_lower(_pg11005, _pg11007, docs, _pg11006)
+  _pg11009 := rt_persist(_pg11008)
+  rt_end_temp_allocations()
+  _pg11009
 }
 
-cap_load_mixed_x86(sources, runtime) @ ↑(↑(U₀)) := cap_load_mixed_program_items(sources, runtime, "linux-x86_64")
+pg_parse_and_lower(src) @ ↑(↑(U₀)) := pg_parse_and_lower_doc(src, __pack(0, 0))
 
-cap_load_mixed_c(sources, runtime) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(sources, cap_default_runtime_for_paths(sources, runtime), "c")
-  _pg532_c := load_mixed_program_items(sources, "")
-  cap_filter_exec_items(_pg532_c)
-}
-
-cap_strict_program_items_darwin(paths, runtime, mode) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(paths, runtime, "darwin")
-  _pg533 := strict_program_items(paths, runtime, mode)
-  cap_filter_exec_items(_pg533)
-}
-
-cap_strict_program_items_guest(paths, runtime, mode) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(paths, runtime, "guest")
-  _pg534 := strict_program_items(paths, runtime, mode)
-  cap_filter_exec_items(_pg534)
-}
-
-cap_strict_program_items_hv(paths, runtime, mode) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(paths, runtime, "hv-host")
-  _pg535 := strict_program_items(paths, runtime, mode)
-  cap_filter_exec_items(_pg535)
-}
-
-cap_strict_program_items_x86(paths, runtime, mode) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(paths, runtime, "linux-x86_64")
-  _pg536 := strict_program_items(paths, runtime, mode)
-  cap_filter_exec_items(_pg536)
-}
-
-cap_strict_program_items_c(paths, runtime, mode) @ ↑(↑(U₀)) := {
-  cap_enforce_sources(paths, cap_default_runtime_for_paths(paths, runtime), "c")
-  _pg537 := strict_program_items(paths, "", mode)
-  cap_filter_exec_items(_pg537)
-}
-
-cap_check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) @ ↑(↑(U₀)) := {
-  match (i == 0) {
-    true => {
-      cap_enforce_check_paths(paths)
-      __pack(0, 0)
+pg_parse_spec_or_legacy(src, docs) @ ↑(↑(U₀)) := {
+  _pg11010 := pg_is_port_graph_source(src)
+  match _pg11010 {
+    true => pg_parse_and_lower_doc(src, docs)
+    false => {
+      _pg11011 := tokenize_n(src)
+      parse_program_documented(_pg11011, docs)
     }
-    false => __pack(0, 0)
   }
-  check_inputs(paths, i, loaded, spaces, defs, data_reg, shared)
+}
+
+pg_decompile_module(src) @ ↑(↑(U₀)) := {
+  items := pg_parse_and_lower(src)
+  dec_fmt_items_loop(items, 0, vec_new())
+}
+
+pg_project_ast_module(src) @ ↑(↑(U₀)) := {
+  pg_src := match cap_is_6prim_ast_source(src) {
+    true => src
+    false => match cap_has_6prim_ast_section(src) {
+      true => cap_src_to_port_graph_text(src)
+      false => match pg_is_port_graph_source_raw(src) {
+        true => src
+        false => {
+          toks := tokenize_n(src)
+          st := p_new(toks)
+          items := parse_program_unit(st, __pack(0, 0), "<project-ast>", true, [], true)
+          check_universe(st)
+          vec_get(pg_lift_program(items), 0)
+        }
+      }
+    }
+  }
+  res := match cap_is_6prim_ast_source(pg_src) {
+    true => parse_ast(pg_src)
+    false => parse_port_graph(pg_src)
+  }
+  match !map_get(res, "ok") {
+    true => {
+      pg_error(("[CHU - REFUTATION] " + map_get(res, "err")))
+      ""
+    }
+    false => {
+      ast_txt := print_ast(map_get(res, "val"))
+      aud := audit_alphabet_minimality(ast_txt)
+      match !map_get(aud, "ok") {
+        true => {
+          pg_error(("[CHU - REFUTATION] " + map_get(aud, "err")))
+          ""
+        }
+        false => ast_txt
+      }
+    }
+  }
 }

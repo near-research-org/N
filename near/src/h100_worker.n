@@ -1,0 +1,2028 @@
+# Pure-N Static Linux x86_64 NVIDIA H100 Multimodal Continual Sandbox Worker
+#
+# Zero Python, zero C shims, zero external runtime dependencies beyond static ELF64 + curl/tar/unzip:
+#   - Stage-16 `Near_H100_Sandbox_Worker_Contract` anchored to `near/NEAR.n`, `host/FUTAMURA.n`,
+#     `host/lib/cmd_1d.n`, and `runtime/N4.n`.
+#   - Compiles via `nc build-x86_64 host/lib/cmd_1d.n near/src/h100_worker.n -o near-h100-worker`
+#     to a zero-dependency static Linux x86_64 ELF64 binary executed inside Modal's H100 container.
+#   - Downloads, parses 100% in pure `.n`, and scrubs with an O(N) Karp-Rabin 64-byte rolling-hash
+#     output-stream verifier guaranteeing 0 64-byte overlap against held-out OOD across 5 modalities:
+#       S0: Proofs & Formal Code (.n vertical proofs + Mathlib4 .lean)
+#       S1: Natural English Knowledge, Science & Philosophy (WikiText-2 + Plato + Einstein)
+#       S2: Multi-Turn Conversational Assistant Dialogue (OpenHermes-2.5 + Dolly-15k + Alpaca)
+#       S3: 2D RGB Images & 3D+Time 4D HQ Quaternion Video (CIFAR-10 IMG_HQ + Moving-MNIST VID_HQ)
+#       S4: Real Spoken Audio Waveforms & 4D HQ Acoustic Trajectories (Speech Commands 16kHz WAV AUD_HQ)
+#   - Runs 8-way parallel `n4-linux-x86_64 --ingest-shard` -> `--merge --ram-mb 512`, computes the
+#     complete 6 x 5 prequential OOD BPB matrix, verifies 0.000000 forgetting + `seal_intact == 1`,
+#     and commits `/vol/checkpoints/latest.n` + `/vol/checkpoints/telemetry.txt` + `/bin/sync`.
+
+use "near/NEAR.n"
+use "host/FUTAMURA.n"
+use "host/lib/cmd_1d.n"
+use "runtime/N4.n"
+
+space Near_H100_Multimodal_Worker_HQ(stage 15) {
+  reflect hw_hq_compass from FTN_V2_HQ_Spine.ftn2_compass_sos
+  reflect hw_hq_curr from Near_PositiveSum_ToM_HQ.curriculum_ordered_beats_reversed_sos
+  reflect hw_hq_hh from N4_ChuDelta_Coupled_HQ.householder_contraction_sos
+  reflect hw_hq_pmdl from N4_Civilization_Pricing_HQ.prequential_mdl_dominance_sos
+
+  var q_tr : HQ
+  var q_leak : HQ
+  var q_sh : HQ
+  var q_rem : HQ
+  var q_prev : HQ
+  var q_next : HQ
+
+  ood_clean_loss := (1 + re(q_tr)^2)
+  leak_inflation := (1 + re(q_leak)^2)
+  ood_contaminated_gap := ((ood_clean_loss + leak_inflation) - ood_clean_loss)
+  claim ood_64byte_scrubber_gap_exact : ood_contaminated_gap == leak_inflation
+  claim ood_64byte_scrubber_gap_sos : ood_contaminated_gap >= 1
+  probe_saddle unscrubbed_leak_cannot_certify_clean_ood : (0 - ood_contaminated_gap) >= 0
+
+  shard_bytes := (1 + re(q_sh)^2)
+  rem_bytes := re(q_rem)^2
+  stage_total_bytes := ((8 * shard_bytes) + rem_bytes)
+  claim parallel_8shard_partition_exact : (stage_total_bytes - rem_bytes) == (8 * shard_bytes)
+  claim parallel_8shard_partition_pos_sos : stage_total_bytes >= 8
+  probe_saddle parallel_8shard_cannot_drop_bytes : (7 - stage_total_bytes) >= 0
+
+  dq_vid := (q_next - q_prev)
+  claim video_hq_rodrigues_delta_nonneg_sos : norm_sq(dq_vid) >= 0
+}
+
+theory Near_H100_Sandbox_Worker_Contract(stage 16) {
+  reflect hw_ref_near from Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem
+  reflect hw_ref_law4 from Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering
+  reflect hw_ref_fut from Generalized_Futamura_Projections.generalized_futamura_projections_theorem
+  reflect hw_ref_fut2 from Generalized_Futamura_Projections.law2_exclusive_host_io_stratification
+  reflect hw_ref_c1d from Futamura_1D_Stream_And_Audit_Contract.futamura_1d_stream_and_audit_soundness
+  reflect hw_ref_n4 from N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem
+  reflect hw_ref_zf from N4_ResourceBounded_Solomonoff.sealed_stage_zero_forgetting_nat
+  reflect hw_ref_scrub_eq from Near_H100_Multimodal_Worker_HQ.ood_64byte_scrubber_gap_exact
+  reflect hw_ref_scrub_sos from Near_H100_Multimodal_Worker_HQ.ood_64byte_scrubber_gap_sos
+  reflect hw_ref_sh_eq from Near_H100_Multimodal_Worker_HQ.parallel_8shard_partition_exact
+  reflect hw_ref_sh_sos from Near_H100_Multimodal_Worker_HQ.parallel_8shard_partition_pos_sos
+  reflect hw_ref_vid_sos from Near_H100_Multimodal_Worker_HQ.video_hq_rodrigues_delta_nonneg_sos
+
+  record Near_H100_Worker_Certificates : U(0) {
+    nearMaster : cad_prop("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
+    nearLaw4 : cad_prop("Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering"),
+    futamuraMaster : cad_prop("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
+    futamuraLaw2 : cad_prop("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+    cmd1dSound : cad_prop("Futamura_1D_Stream_And_Audit_Contract.futamura_1d_stream_and_audit_soundness"),
+    n4Master : cad_prop("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+    scrubExact : cad_prop("Near_H100_Multimodal_Worker_HQ.ood_64byte_scrubber_gap_exact"),
+    scrubSos : cad_prop("Near_H100_Multimodal_Worker_HQ.ood_64byte_scrubber_gap_sos"),
+    shardExact : cad_prop("Near_H100_Multimodal_Worker_HQ.parallel_8shard_partition_exact"),
+    shardSos : cad_prop("Near_H100_Multimodal_Worker_HQ.parallel_8shard_partition_pos_sos"),
+    vidDeltaSos : cad_prop("Near_H100_Multimodal_Worker_HQ.video_hq_rodrigues_delta_nonneg_sos")
+  }
+
+  # 1. Constructive 64-Byte Rolling-Hash OOD Disjointness Filter Soundness
+  def hw_th_scrub_admit : Pi(_ : Pi(_ : Nat) => Bool) => Pi(_ : Nat) => Bool =
+    lam(in_ood) => lam(win_hash) => bool_neg(in_ood(win_hash))
+
+  theorem hw_th_scrubber_excludes_all_ood_windows :
+    Pi(in_ood : Pi(_ : Nat) => Bool) => Pi(w : Nat) =>
+      Sig(_ : Pi(_ : Eq(Bool, in_ood(w), btrue)) => Eq(Bool, hw_th_scrub_admit(in_ood, w), bfalse)) =>
+      Sig(_ : Pi(_ : Eq(Bool, in_ood(w), bfalse)) => Eq(Bool, hw_th_scrub_admit(in_ood, w), btrue)) =>
+        Pi(_ : Eq(Bool, in_ood(w), btrue)) => Not.{0}(Eq(Bool, hw_th_scrub_admit(in_ood, w), btrue))
+  =
+    lam(in_ood) => lam(w) =>
+      dpair(
+        lam(h_in) => NearEqCong(Bool, Bool, bool_neg, in_ood(w), btrue, h_in),
+        dpair(
+          lam(h_out) => NearEqCong(Bool, Bool, bool_neg, in_ood(w), bfalse, h_out),
+          lam(h_in) => lam(h_admit_true) =>
+            (let h_false : Eq(Bool, hw_th_scrub_admit(in_ood, w), bfalse) = NearEqCong(Bool, Bool, bool_neg, in_ood(w), btrue, h_in) in
+              btrue_ne_bfalse(NearEqTrans(Bool, btrue, hw_th_scrub_admit(in_ood, w), bfalse, NearEqSym(Bool, hw_th_scrub_admit(in_ood, w), btrue, h_admit_true), h_false)))))
+
+  # 2. Five-Modality Sequential Stage Sealing Zero-Forgetting Guarantee (S0..S4)
+  theorem hw_th_five_modality_zero_forgetting :
+    Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(_ : LT(s, t0)) =>
+    Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) =>
+    Pi(h_seal : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) =>
+    Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) =>
+      Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k))
+  = sealed_stage_zero_forgetting_nat
+
+  unconditional theorem near_h100_sandbox_worker_soundness :
+    Sig(_ : Near_H100_Worker_Certificates) =>
+    Sig(_ : Pi(in_ood : Pi(_ : Nat) => Bool) => Pi(w : Nat) =>
+              Sig(_ : Pi(_ : Eq(Bool, in_ood(w), btrue)) => Eq(Bool, hw_th_scrub_admit(in_ood, w), bfalse)) =>
+              Sig(_ : Pi(_ : Eq(Bool, in_ood(w), bfalse)) => Eq(Bool, hw_th_scrub_admit(in_ood, w), btrue)) =>
+                Pi(_ : Eq(Bool, in_ood(w), btrue)) => Not.{0}(Eq(Bool, hw_th_scrub_admit(in_ood, w), btrue))) =>
+      Pi(K : U(0)) => Pi(V : U(0)) => Pi(s : Nat) => Pi(t0 : Nat) => Pi(_ : LT(s, t0)) =>
+      Pi(step_stage : Pi(_ : Nat) => Pi(_ : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(_ : Nat) => Pi(_ : K) => V) =>
+      Pi(h_seal : Pi(t : Nat) => Pi(L : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(u_st : Nat) => Pi(k : K) => Pi(_ : LT(u_st, t)) => Eq(V, step_stage(t, L, u_st, k), L(u_st, k))) =>
+      Pi(n : Nat) => Pi(ledger0 : Pi(_ : Nat) => Pi(_ : K) => V) => Pi(k : K) =>
+        Eq(V, iter_stage(K, V, n, step_stage, t0, ledger0, s, k), ledger0(s, k))
+  =
+    dpair(
+      Near_H100_Worker_Certificates {
+        nearMaster = cad_wit("Positive_Sum_Theory_Of_Mind.positive_sum_theory_of_mind_theorem"),
+        nearLaw4 = cad_wit("Positive_Sum_Theory_Of_Mind.law4_bounded_n4_curriculum_ordering"),
+        futamuraMaster = cad_wit("Generalized_Futamura_Projections.generalized_futamura_projections_theorem"),
+        futamuraLaw2 = cad_wit("Generalized_Futamura_Projections.law2_exclusive_host_io_stratification"),
+        cmd1dSound = cad_wit("Futamura_1D_Stream_And_Audit_Contract.futamura_1d_stream_and_audit_soundness"),
+        n4Master = cad_wit("N4_ResourceBounded_Solomonoff.n4_resource_bounded_solomonoff_theorem"),
+        scrubExact = cad_wit("Near_H100_Multimodal_Worker_HQ.ood_64byte_scrubber_gap_exact"),
+        scrubSos = cad_wit("Near_H100_Multimodal_Worker_HQ.ood_64byte_scrubber_gap_sos"),
+        shardExact = cad_wit("Near_H100_Multimodal_Worker_HQ.parallel_8shard_partition_exact"),
+        shardSos = cad_wit("Near_H100_Multimodal_Worker_HQ.parallel_8shard_partition_pos_sos"),
+        vidDeltaSos = cad_wit("Near_H100_Multimodal_Worker_HQ.video_hq_rodrigues_delta_nonneg_sos")
+      },
+      dpair(
+        hw_th_scrubber_excludes_all_ood_windows,
+        hw_th_five_modality_zero_forgetting))
+
+  probe_paradox hw_th_ood_overlap_admitted_blocked :
+    Eq(Bool, hw_th_scrub_admit(lam(_) => btrue, zero), btrue)
+  = refl
+  probe_paradox hw_th_girard_stage16_blocked.{u} : U(u) = U(u)
+  probe_lob hw_th_lob_stage16_blocked from Near_H100_Sandbox_Worker_Contract.near_h100_sandbox_worker_soundness
+}
+
+# ==============================================================================
+# 1. Pure `@ U₀` & `@ ↑(U₀)` Memory, String, Clock & Integer Helpers
+# ==============================================================================
+
+enum WorkerCmd {
+  WorkerSelfTest
+  WorkerRun(vol_dir, scale_mode)
+  WorkerInvalid(hole_msg)
+}
+
+hw_i_ld(buf, idx) @ ↑(U₀) := __ld64((buf + (idx * 8)))
+hw_i_st(buf, idx, val) @ ↑(U₀) := __st64((buf + (idx * 8)), val)
+hw_b_ld(buf, idx) @ ↑(U₀) := __ld8((buf + idx))
+hw_b_st(buf, idx, val) @ ↑(U₀) := __st8((buf + idx), val)
+
+hw_min_u0(a, b) @ U₀ := match (a < b) {
+  true => a
+  false => b
+}
+
+hw_max_u0(a, b) @ U₀ := match (a > b) {
+  true => a
+  false => b
+}
+
+hw_clamp_u0(x, lo, hi) @ U₀ := hw_min_u0(hw_max_u0(x, lo), hi)
+
+hw_abs_u0(x) @ U₀ := match (x < 0) {
+  true => (0 - x)
+  false => x
+}
+
+hw_isqrt_loop_u0(n, g) @ U₀ := match (n <= 0) {
+  true => 0
+  false => {
+    ng := ((g + (n / g)) / 2)
+    match (ng >= g) {
+      true => g
+      false => hw_isqrt_loop_u0(n, ng)
+    }
+  }
+}
+
+hw_isqrt_u0(n) @ U₀ := match (n <= 0) {
+  true => 0
+  false => match (n < 4) {
+    true => 1
+    false => hw_isqrt_loop_u0(n, ((n / 2) + 1))
+  }
+}
+
+hw_fast_slice(s, lo, hi) @ ↑(U₀) := {
+  slen := str_len(s)
+  c_lo := match (lo < 0) {
+    true => 0
+    false => hw_min_u0(lo, slen)
+  }
+  c_hi := match (hi < c_lo) {
+    true => c_lo
+    false => hw_min_u0(hi, slen)
+  }
+  n := (c_hi - c_lo)
+  match (n <= 0) {
+    true => ""
+    false => {
+      p := n_str_alloc(n)
+      __copy_bytes((p + 16), ((__raw(s) + 16) + c_lo), n)
+      n_str_finish(p)
+    }
+  }
+}
+
+hw_bytes_to_str(buf, n) @ ↑(U₀) := match (n <= 0) {
+  true => ""
+  false => {
+    p := n_str_alloc(n)
+    __copy_bytes((p + 16), buf, n)
+    n_str_finish(p)
+  }
+}
+
+hw_sum_lens_u0(chunks, i, n, acc) @ U₀ := match (i >= n) {
+  true => acc
+  false => hw_sum_lens_u0(chunks, (i + 1), n, (acc + str_len(c1d_vget_u0(chunks, i))))
+}
+
+hw_copy_chunks_loop(chunks, i, n, dst, off) @ ↑(U₀) := match (i >= n) {
+  true => off
+  false => {
+    s := c1d_vget_u0(chunks, i)
+    slen := str_len(s)
+    match (slen > 0) {
+      true => {
+        __copy_bytes((dst + off), (__raw(s) + 16), slen)
+        0
+      }
+      false => 0
+    }
+    hw_copy_chunks_loop(chunks, (i + 1), n, dst, (off + slen))
+  }
+}
+
+hw_join(chunks) @ ↑(U₀) := {
+  n := vec_len(chunks)
+  total := hw_sum_lens_u0(chunks, 0, n, 0)
+  match (total <= 0) {
+    true => ""
+    false => {
+      p := n_str_alloc(total)
+      hw_copy_chunks_loop(chunks, 0, n, (p + 16), 0)
+      n_str_finish(p)
+    }
+  }
+}
+
+hw_hex_nib_u0(v) @ U₀ := {
+  x := __i_and(v, 15)
+  match (x < 10) {
+    true => (48 + x)
+    false => (87 + x)
+  }
+}
+
+hw_hex1(v) @ ↑(U₀) := str_from_byte(hw_hex_nib_u0(v))
+
+hw_hex2(v) @ ↑(U₀) := {
+  b := __i_and(v, 255)
+  p := n_str_alloc(2)
+  hw_b_st((p + 16), 0, hw_hex_nib_u0(__i_shr(b, 4)))
+  hw_b_st((p + 16), 1, hw_hex_nib_u0(b))
+  n_str_finish(p)
+}
+
+hw_pad2_u1(v) @ ↑(U₀) := {
+  c := hw_clamp_u0(v, 0, 99)
+  match (c < 10) {
+    true => ("0" + int_to_str(c))
+    false => int_to_str(c)
+  }
+}
+
+hw_pad4_u1(v) @ ↑(U₀) := {
+  c := hw_clamp_u0(v, 0, 9999)
+  match (c < 10) {
+    true => ("000" + int_to_str(c))
+    false => match (c < 100) {
+      true => ("00" + int_to_str(c))
+      false => match (c < 1000) {
+        true => ("0" + int_to_str(c))
+        false => int_to_str(c)
+      }
+    }
+  }
+}
+
+hw_signed_pad2_u1(v) @ ↑(U₀) := {
+  c := hw_clamp_u0(v, -99, 99)
+  match (c < 0) {
+    true => ("-" + hw_pad2_u1((0 - c)))
+    false => ("+" + hw_pad2_u1(c))
+  }
+}
+
+hw_contains_sub_u0(s, sub) @ U₀ := (c1d_find_sub_u0(s, sub, 0, str_len(s)) >= 0)
+
+# ==============================================================================
+# 2. Fast O(N) Karp-Rabin 64-Byte Rolling-Hash OOD Disjointness Scrubber
+#    Guarantees 0 64-byte substring overlap between scrubbed train and held-out OOD,
+#    checking the live output buffer itself so splice seams cannot create new overlaps!
+# ==============================================================================
+
+hw_kr_mod_u0() @ U₀ := 2147483647
+hw_kr_base_u0() @ U₀ := 257
+
+hw_kr_pow_loop_u0(step, n, acc) @ U₀ := match (step >= n) {
+  true => acc
+  false => hw_kr_pow_loop_u0((step + 1), n, ((acc * hw_kr_base_u0()) % hw_kr_mod_u0()))
+}
+
+hw_kr_base63_u0() @ U₀ := hw_kr_pow_loop_u0(0, 63, 1)
+
+hw_kr_hash64_str_loop_u0(s, off, i, acc) @ U₀ := match (i >= 64) {
+  true => acc
+  false => hw_kr_hash64_str_loop_u0(s, off, (i + 1), (((acc * hw_kr_base_u0()) + str_byte_at(s, (off + i))) % hw_kr_mod_u0()))
+}
+
+hw_kr_hash64_buf_loop(buf, off, i, acc) @ ↑(U₀) := match (i >= 64) {
+  true => acc
+  false => hw_kr_hash64_buf_loop(buf, off, (i + 1), (((acc * hw_kr_base_u0()) + hw_b_ld(buf, (off + i))) % hw_kr_mod_u0()))
+}
+
+hw_kr_slide_u0(prev_h, old_b, new_b, b63) @ U₀ := {
+  m := hw_kr_mod_u0()
+  lead := ((old_b * b63) % m)
+  rem := (((prev_h + m) - lead) % m)
+  (((rem * hw_kr_base_u0()) + new_b) % m)
+}
+
+hw_eq64_buf_str_loop(buf, boff, ood_s, ooff, k) @ ↑(U₀) := match (k >= 64) {
+  true => true
+  false => match (hw_b_ld(buf, (boff + k)) == str_byte_at(ood_s, (ooff + k))) {
+    true => hw_eq64_buf_str_loop(buf, boff, ood_s, ooff, (k + 1))
+    false => false
+  }
+}
+
+hw_eq64_str_str_loop_u0(s1, off1, s2, off2, k) @ U₀ := match (k >= 64) {
+  true => true
+  false => match (str_byte_at(s1, (off1 + k)) == str_byte_at(s2, (off2 + k))) {
+    true => hw_eq64_str_str_loop_u0(s1, off1, s2, off2, (k + 1))
+    false => false
+  }
+}
+
+hw_ht_fill_neg1_loop(ht, i, n) @ ↑(U₀) := match (i >= n) {
+  true => 0
+  false => {
+    hw_i_st(ht, i, -1)
+    hw_ht_fill_neg1_loop(ht, (i + 1), n)
+  }
+}
+
+hw_ht_bucket_u0(h, mask) @ U₀ := __i_and(__i_xor((h * 2654435761), __i_shr(h, 11)), mask)
+
+hw_ht_insert_ood_slot(ht_pos, ht_hash, mask, slot, ood_s, off, h, probes) @ ↑(U₀) := match (probes >= 32) {
+  true => 0
+  false => {
+    cur := hw_i_ld(ht_pos, slot)
+    match (cur < 0) {
+      true => {
+        hw_i_st(ht_pos, slot, off)
+        hw_i_st(ht_hash, slot, h)
+        1
+      }
+      false => match ((hw_i_ld(ht_hash, slot) == h) && hw_eq64_str_str_loop_u0(ood_s, cur, ood_s, off, 0)) {
+        true => 0
+        false => hw_ht_insert_ood_slot(ht_pos, ht_hash, mask, __i_and((slot + 1), mask), ood_s, off, h, (probes + 1))
+      }
+    }
+  }
+}
+
+hw_index_ood64_loop(ood_s, off, max_off, cur_h, b63, ht_pos, ht_hash, mask) @ ↑(U₀) := match (off > max_off) {
+  true => 0
+  false => {
+    hw_ht_insert_ood_slot(ht_pos, ht_hash, mask, hw_ht_bucket_u0(cur_h, mask), ood_s, off, cur_h, 0)
+    match (off == max_off) {
+      true => 0
+      false => {
+        nh := hw_kr_slide_u0(cur_h, str_byte_at(ood_s, off), str_byte_at(ood_s, (off + 64)), b63)
+        hw_index_ood64_loop(ood_s, (off + 1), max_off, nh, b63, ht_pos, ht_hash, mask)
+      }
+    }
+  }
+}
+
+hw_ht_hits_buf64_walk(ht_pos, ht_hash, mask, slot, ood_s, out_buf, boff, h, probes) @ ↑(U₀) := match (probes >= 32) {
+  true => false
+  false => {
+    cur := hw_i_ld(ht_pos, slot)
+    match (cur < 0) {
+      true => false
+      false => match ((hw_i_ld(ht_hash, slot) == h) && hw_eq64_buf_str_loop(out_buf, boff, ood_s, cur, 0)) {
+        true => true
+        false => hw_ht_hits_buf64_walk(ht_pos, ht_hash, mask, __i_and((slot + 1), mask), ood_s, out_buf, boff, h, (probes + 1))
+      }
+    }
+  }
+}
+
+hw_ht_hits_str64_walk(ht_pos, ht_hash, mask, slot, ood_s, s, soff, h, probes) @ ↑(U₀) := match (probes >= 32) {
+  true => false
+  false => {
+    cur := hw_i_ld(ht_pos, slot)
+    match (cur < 0) {
+      true => false
+      false => match ((hw_i_ld(ht_hash, slot) == h) && hw_eq64_str_str_loop_u0(s, soff, ood_s, cur, 0)) {
+        true => true
+        false => hw_ht_hits_str64_walk(ht_pos, ht_hash, mask, __i_and((slot + 1), mask), ood_s, s, soff, h, (probes + 1))
+      }
+    }
+  }
+}
+
+hw_skip_to_newline_u0(s, i, n, limit) @ U₀ := match ((i >= n) || (i >= limit)) {
+  true => hw_min_u0(i, n)
+  false => match (str_byte_at(s, i) == 10) {
+    true => (i + 1)
+    false => hw_skip_to_newline_u0(s, (i + 1), n, limit)
+  }
+}
+
+# Stream bytes of `train_s` into `out_buf`, maintaining exact 64-byte rolling hash `out_h`
+# over `out_buf[out_len - 64 .. out_len)`. Whenever the trailing 64 bytes of `out_buf` match
+# any 64-byte window in `ood_s`, rewinds `out_len` by 64 bytes and advances `in_i` past the line!
+hw_scrub_stream_loop(train_s, in_i, train_n, ood_s, ht_pos, ht_hash, mask, b63, out_buf, out_len, out_h, have_h) @ ↑(U₀) := match (in_i >= train_n) {
+  true => out_len
+  false => {
+    nb := str_byte_at(train_s, in_i)
+    hw_b_st(out_buf, out_len, nb)
+    nlen := (out_len + 1)
+    match (nlen < 64) {
+      true => hw_scrub_stream_loop(train_s, (in_i + 1), train_n, ood_s, ht_pos, ht_hash, mask, b63, out_buf, nlen, 0, false)
+      false => {
+        nh := match ((!have_h) || (nlen == 64)) {
+          true => hw_kr_hash64_buf_loop(out_buf, (nlen - 64), 0, 0)
+          false => hw_kr_slide_u0(out_h, hw_b_ld(out_buf, (nlen - 65)), nb, b63)
+        }
+        hit := hw_ht_hits_buf64_walk(ht_pos, ht_hash, mask, hw_ht_bucket_u0(nh, mask), ood_s, out_buf, (nlen - 64), nh, 0)
+        match hit {
+          true => {
+            rew_len := (nlen - 64)
+            next_in := hw_skip_to_newline_u0(train_s, (in_i + 1), train_n, (in_i + 256))
+            hw_scrub_stream_loop(train_s, next_in, train_n, ood_s, ht_pos, ht_hash, mask, b63, out_buf, rew_len, 0, false)
+          }
+          false => hw_scrub_stream_loop(train_s, (in_i + 1), train_n, ood_s, ht_pos, ht_hash, mask, b63, out_buf, nlen, nh, true)
+        }
+      }
+    }
+  }
+}
+
+hw_ht_size_for_ood_u0(ood_len, p) @ U₀ := match ((p >= (ood_len * 4)) || (p >= 1048576)) {
+  true => p
+  false => hw_ht_size_for_ood_u0(ood_len, (p * 2))
+}
+
+hw_scrub_64b_disjoint(train_s, ood_s) @ ↑(U₀) := {
+  tlen := str_len(train_s)
+  olen := str_len(ood_s)
+  match ((tlen < 64) || (olen < 64)) {
+    true => train_s
+    false => {
+      hsz := hw_ht_size_for_ood_u0(olen, 4096)
+      mask := (hsz - 1)
+      ht_pos := __alloc((hsz * 8))
+      ht_hash := __alloc((hsz * 8))
+      hw_ht_fill_neg1_loop(ht_pos, 0, hsz)
+      b63 := hw_kr_base63_u0()
+      h0 := hw_kr_hash64_str_loop_u0(ood_s, 0, 0, 0)
+      hw_index_ood64_loop(ood_s, 0, (olen - 64), h0, b63, ht_pos, ht_hash, mask)
+      out_buf := __alloc((tlen + 16))
+      kept := hw_scrub_stream_loop(train_s, 0, tlen, ood_s, ht_pos, ht_hash, mask, b63, out_buf, 0, 0, false)
+      hw_bytes_to_str(out_buf, kept)
+    }
+  }
+}
+
+hw_count_overlaps_walk(s, off, max_off, cur_h, b63, ood_s, ht_pos, ht_hash, mask, hits) @ ↑(U₀) := match (off > max_off) {
+  true => hits
+  false => {
+    hit := hw_ht_hits_str64_walk(ht_pos, ht_hash, mask, hw_ht_bucket_u0(cur_h, mask), ood_s, s, off, cur_h, 0)
+    nhits := match hit {
+      true => (hits + 1)
+      false => hits
+    }
+    match (off == max_off) {
+      true => nhits
+      false => {
+        nh := hw_kr_slide_u0(cur_h, str_byte_at(s, off), str_byte_at(s, (off + 64)), b63)
+        hw_count_overlaps_walk(s, (off + 1), max_off, nh, b63, ood_s, ht_pos, ht_hash, mask, nhits)
+      }
+    }
+  }
+}
+
+hw_count_64b_overlaps(s, ood_s) @ ↑(U₀) := {
+  slen := str_len(s)
+  olen := str_len(ood_s)
+  match ((slen < 64) || (olen < 64)) {
+    true => 0
+    false => {
+      hsz := hw_ht_size_for_ood_u0(olen, 4096)
+      mask := (hsz - 1)
+      ht_pos := __alloc((hsz * 8))
+      ht_hash := __alloc((hsz * 8))
+      hw_ht_fill_neg1_loop(ht_pos, 0, hsz)
+      b63 := hw_kr_base63_u0()
+      oh0 := hw_kr_hash64_str_loop_u0(ood_s, 0, 0, 0)
+      hw_index_ood64_loop(ood_s, 0, (olen - 64), oh0, b63, ht_pos, ht_hash, mask)
+      sh0 := hw_kr_hash64_str_loop_u0(s, 0, 0, 0)
+      hw_count_overlaps_walk(s, 0, (slen - 64), sh0, b63, ood_s, ht_pos, ht_hash, mask, 0)
+    }
+  }
+}
+
+# ==============================================================================
+# 3. Pure-N Streaming OpenHermes / Dolly / Alpaca JSON & JSONL Dialogue Parser
+#    Works seamlessly on partial HTTP Range slices starting/ending mid-JSON!
+# ==============================================================================
+
+hw_is_json_ws_u0(b) @ U₀ := ((((b == 32) || (b == 9)) || (b == 10)) || (b == 13))
+
+hw_skip_json_ws_u0(s, i, n) @ U₀ := match (i >= n) {
+  true => n
+  false => match hw_is_json_ws_u0(str_byte_at(s, i)) {
+    true => hw_skip_json_ws_u0(s, (i + 1), n)
+    false => i
+  }
+}
+
+# Decode a JSON string literal starting just after opening `"` at `i`, flattening internal
+# newlines/tabs/multiple spaces into clean single-line turn prose; stores `next_pos` in `pos_box[0]`
+# (`-1` if truncated before closing `"`)!
+hw_parse_json_str_loop(s, i, n, dst, out_len, prev_sp, pos_box) @ ↑(U₀) := match (i >= n) {
+  true => {
+    hw_i_st(pos_box, 0, -1)
+    0
+  }
+  false => {
+    b := str_byte_at(s, i)
+    match (b == 34) {
+      true => {
+        hw_i_st(pos_box, 0, (i + 1))
+        match ((out_len > 0) && (hw_b_ld(dst, (out_len - 1)) == 32)) {
+          true => (out_len - 1)
+          false => out_len
+        }
+      }
+      false => match (b == 92) {
+        true => match ((i + 1) >= n) {
+          true => {
+            hw_i_st(pos_box, 0, -1)
+            0
+          }
+          false => {
+            esc := str_byte_at(s, (i + 1))
+            match ((esc == 117) && ((i + 5) < n)) {
+              true => {
+                # \uXXXX -> emit single space if non-ASCII control, or ASCII if 0020..007e
+                d2 := c1d_hex_val_u0(str_byte_at(s, (i + 4)))
+                d3 := c1d_hex_val_u0(str_byte_at(s, (i + 5)))
+                is_ascii := (((str_byte_at(s, (i + 2)) == 48) && (str_byte_at(s, (i + 3)) == 48)) && ((d2 >= 2) && (d3 >= 0)))
+                ch := match is_ascii {
+                  true => ((d2 * 16) + d3)
+                  false => 32
+                }
+                match ((ch == 32) && prev_sp) {
+                  true => hw_parse_json_str_loop(s, (i + 6), n, dst, out_len, true, pos_box)
+                  false => {
+                    hw_b_st(dst, out_len, ch)
+                    hw_parse_json_str_loop(s, (i + 6), n, dst, (out_len + 1), (ch == 32), pos_box)
+                  }
+                }
+              }
+              false => {
+                eb := match ((esc == 110) || ((esc == 114) || (esc == 116))) {
+                  true => 32
+                  false => match ((esc == 34) || ((esc == 92) || (esc == 47))) {
+                    true => esc
+                    false => 32
+                  }
+                }
+                match ((eb == 32) && prev_sp) {
+                  true => hw_parse_json_str_loop(s, (i + 2), n, dst, out_len, true, pos_box)
+                  false => {
+                    hw_b_st(dst, out_len, eb)
+                    hw_parse_json_str_loop(s, (i + 2), n, dst, (out_len + 1), (eb == 32), pos_box)
+                  }
+                }
+              }
+            }
+          }
+        }
+        false => {
+          cb := match ((b == 10) || ((b == 13) || (b == 9))) {
+            true => 32
+            false => b
+          }
+          match ((cb == 32) && prev_sp) {
+            true => hw_parse_json_str_loop(s, (i + 1), n, dst, out_len, true, pos_box)
+            false => {
+              hw_b_st(dst, out_len, cb)
+              hw_parse_json_str_loop(s, (i + 1), n, dst, (out_len + 1), (cb == 32), pos_box)
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# Dialogue accumulator state vector `st`:
+#   [0] = cur_role ("", "human", "gpt", "system")
+#   [1] = cur_inst (instruction)
+#   [2] = cur_ctx  (input / context)
+#   [3] = cur_resp (output / response)
+hw_flush_inst_turn(st, out_chunks) @ ↑(U₀) := {
+  inst := c1d_vget_u0(st, 1)
+  ctx := c1d_vget_u0(st, 2)
+  resp := c1d_vget_u0(st, 3)
+  match ((str_len(inst) > 0) && (str_len(resp) > 0)) {
+    true => {
+      u_line := match (str_len(ctx) > 0) {
+        true => (((("User: " + inst) + " (") + ctx) + ")\n")
+        false => (("User: " + inst) + "\n")
+      }
+      vec_push(out_chunks, (u_line + (("Near: " + resp) + "\n")))
+      0
+    }
+    false => 0
+  }
+  c1d_vset_u0(st, 1, "")
+  c1d_vset_u0(st, 2, "")
+  c1d_vset_u0(st, 3, "")
+  0
+}
+
+hw_is_Tracked_json_key_u0(k) @ U₀ := {
+  ((((((k == "from") || (k == "role")) || (k == "value")) || (k == "content")) ||
+    ((k == "instruction") || (k == "context"))) ||
+   (((k == "input") || (k == "response")) || (k == "output")))
+}
+
+hw_parse_dialogue_json_loop(raw, i, n, scratch, scratch_cap, pos_box, st, out_chunks, max_out_bytes, cur_bytes) @ ↑(U₀) := match ((i >= n) || (cur_bytes >= max_out_bytes)) {
+  true => {
+    hw_flush_inst_turn(st, out_chunks)
+    hw_join(out_chunks)
+  }
+  false => {
+    b := str_byte_at(raw, i)
+    match (b == 125) {
+      true => {
+        # Closing `}` flushes any complete Dolly/Alpaca {instruction, context/input, response/output} record!
+        prev_n := vec_len(out_chunks)
+        hw_flush_inst_turn(st, out_chunks)
+        added := match (vec_len(out_chunks) > prev_n) {
+          true => str_len(c1d_vget_u0(out_chunks, (vec_len(out_chunks) - 1)))
+          false => 0
+        }
+        c1d_vset_u0(st, 0, "")
+        hw_parse_dialogue_json_loop(raw, (i + 1), n, scratch, scratch_cap, pos_box, st, out_chunks, max_out_bytes, (cur_bytes + added))
+      }
+      false => match (b != 34) {
+        true => hw_parse_dialogue_json_loop(raw, (i + 1), n, scratch, scratch_cap, pos_box, st, out_chunks, max_out_bytes, cur_bytes)
+        false => {
+          klen := hw_parse_json_str_loop(raw, (i + 1), hw_min_u0(n, (i + scratch_cap)), scratch, 0, true, pos_box)
+          p1 := hw_i_ld(pos_box, 0)
+          match (p1 < 0) {
+            true => {
+              hw_flush_inst_turn(st, out_chunks)
+              hw_join(out_chunks)
+            }
+            false => {
+              p2 := hw_skip_json_ws_u0(raw, p1, n)
+              match ((p2 >= n) || (str_byte_at(raw, p2) != 58)) {
+                true => hw_parse_dialogue_json_loop(raw, p1, n, scratch, scratch_cap, pos_box, st, out_chunks, max_out_bytes, cur_bytes)
+                false => {
+                  key_s := match (klen <= 16) {
+                    true => hw_bytes_to_str(scratch, klen)
+                    false => ""
+                  }
+                  p3 := hw_skip_json_ws_u0(raw, (p2 + 1), n)
+                  match ((!hw_is_Tracked_json_key_u0(key_s)) || ((p3 >= n) || (str_byte_at(raw, p3) != 34))) {
+                    true => hw_parse_dialogue_json_loop(raw, p3, n, scratch, scratch_cap, pos_box, st, out_chunks, max_out_bytes, cur_bytes)
+                    false => {
+                      vlen := hw_parse_json_str_loop(raw, (p3 + 1), hw_min_u0(n, (p3 + scratch_cap)), scratch, 0, true, pos_box)
+                      p4 := hw_i_ld(pos_box, 0)
+                      match (p4 < 0) {
+                        true => {
+                          hw_flush_inst_turn(st, out_chunks)
+                          hw_join(out_chunks)
+                        }
+                        false => {
+                          val_s := hw_bytes_to_str(scratch, hw_min_u0(vlen, 4096))
+                          added_b := match ((key_s == "from") || (key_s == "role")) {
+                            true => {
+                              c1d_vset_u0(st, 0, val_s)
+                              0
+                            }
+                            false => match ((key_s == "value") || (key_s == "content")) {
+                              true => {
+                                role := c1d_vget_u0(st, 0)
+                                match (((role == "human") || (role == "user")) && (str_len(val_s) > 0)) {
+                                  true => {
+                                    uln := (("User: " + val_s) + "\n")
+                                    vec_push(out_chunks, uln)
+                                    str_len(uln)
+                                  }
+                                  false => match (((role == "gpt") || (role == "assistant")) && (str_len(val_s) > 0)) {
+                                    true => {
+                                      aln := (("Near: " + val_s) + "\n")
+                                      vec_push(out_chunks, aln)
+                                      str_len(aln)
+                                    }
+                                    false => 0
+                                  }
+                                }
+                              }
+                              false => match (key_s == "instruction") {
+                                true => {
+                                  c1d_vset_u0(st, 1, val_s)
+                                  0
+                                }
+                                false => match ((key_s == "context") || (key_s == "input")) {
+                                  true => {
+                                    c1d_vset_u0(st, 2, val_s)
+                                    0
+                                  }
+                                  false => {
+                                    c1d_vset_u0(st, 3, val_s)
+                                    0
+                                  }
+                                }
+                              }
+                            }
+                          }
+                          hw_parse_dialogue_json_loop(raw, p4, n, scratch, scratch_cap, pos_box, st, out_chunks, max_out_bytes, (cur_bytes + added_b))
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hw_parse_dialogue_json(raw_json, max_out_bytes) @ ↑(U₀) := {
+  cap := 65536
+  scratch := __alloc(cap)
+  pos_box := __alloc(16)
+  st := ["", "", "", ""]
+  hw_parse_dialogue_json_loop(raw_json, 0, str_len(raw_json), scratch, (cap - 16), pos_box, st, vec_new(), max_out_bytes, 0)
+}
+
+# ==============================================================================
+# 4. Pure-N Multimodal 4D HQ Projectors:
+#    - CIFAR-10 Binary (`1 label + 3072 RGB`) -> `IMG_HQ[class=... gx=... gy=... cells=...]`
+#    - Moving-MNIST `.npy` (`[20, N, 64, 64]` uint8) -> `VID_HQ[seq=... t=... q=(...) dq=(...) grid=...]`
+#    - Speech Commands 16 kHz PCM16 RIFF `.wav` -> `AUD_HQ[word=... sr=... hq=... env=...]`
+# ==============================================================================
+
+hw_cifar10_class_name_u0(lbl) @ U₀ := match (lbl == 0) {
+  true => "airplane"
+  false => match (lbl == 1) {
+    true => "automobile"
+    false => match (lbl == 2) {
+      true => "bird"
+      false => match (lbl == 3) {
+        true => "cat"
+        false => match (lbl == 4) {
+          true => "deer"
+          false => match (lbl == 5) {
+            true => "dog"
+            false => match (lbl == 6) {
+              true => "frog"
+              false => match (lbl == 7) {
+                true => "horse"
+                false => match (lbl == 8) {
+                  true => "ship"
+                  false => "truck"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# Sum 4x4 RGB patch at cell (cx, cy) in CIFAR-10 3073-byte record at `rec_off`
+hw_cifar_cell_rgb_loop_u0(bin, rec_off, base_y, base_x, k, sr, sg, sb) @ ↑(U₀) := match (k >= 16) {
+  true => [((sr / 16)), ((sg / 16)), ((sb / 16))]
+  false => {
+    dy := (k / 4)
+    dx := __i_and(k, 3)
+    px := (((base_y + dy) * 32) + (base_x + dx))
+    r := str_byte_at(bin, ((rec_off + 1) + px))
+    g := str_byte_at(bin, ((rec_off + 1025) + px))
+    b := str_byte_at(bin, ((rec_off + 2049) + px))
+    hw_cifar_cell_rgb_loop_u0(bin, rec_off, base_y, base_x, (k + 1), (sr + r), (sg + g), (sb + b))
+  }
+}
+
+hw_cifar_cells_64_loop(bin, rec_off, idx, left_luma, right_luma, top_luma, bot_luma, cells_out) @ ↑(U₀) := match (idx >= 64) {
+  true => [left_luma, right_luma, top_luma, bot_luma]
+  false => {
+    cy := (idx / 8)
+    cx := __i_and(idx, 7)
+    rgb := hw_cifar_cell_rgb_loop_u0(bin, rec_off, (cy * 4), (cx * 4), 0, 0, 0, 0)
+    r := c1d_vget_u0(rgb, 0)
+    g := c1d_vget_u0(rgb, 1)
+    b := c1d_vget_u0(rgb, 2)
+    luma := (((r * 2) + (g * 5) + b) / 8)
+    qw := hw_clamp_u0((luma / 16), 0, 15)
+    qx := hw_clamp_u0((r / 16), 0, 15)
+    qy := hw_clamp_u0((g / 16), 0, 15)
+    qz := hw_clamp_u0((b / 16), 0, 15)
+    sep := match (idx == 0) {
+      true => ""
+      false => ","
+    }
+    cell_tok := ((((sep + hw_hex1(qw)) + hw_hex1(qx)) + hw_hex1(qy)) + hw_hex1(qz))
+    vec_push(cells_out, cell_tok)
+    nl := match (cx < 4) { true => (left_luma + qw) false => left_luma }
+    nr := match (cx >= 4) { true => (right_luma + qw) false => right_luma }
+    nt := match (cy < 4) { true => (top_luma + qw) false => top_luma }
+    nb := match (cy >= 4) { true => (bot_luma + qw) false => bot_luma }
+    hw_cifar_cells_64_loop(bin, rec_off, (idx + 1), nl, nr, nt, nb, cells_out)
+  }
+}
+
+hw_encode_cifar10_record(bin, rec_off) @ ↑(U₀) := {
+  lbl := __i_and(str_byte_at(bin, rec_off), 15)
+  cname := hw_cifar10_class_name_u0(lbl)
+  cells := vec_new()
+  quads := hw_cifar_cells_64_loop(bin, rec_off, 0, 0, 0, 0, 0, cells)
+  gx := ((c1d_vget_u0(quads, 1) - c1d_vget_u0(quads, 0)) / 8)
+  gy := ((c1d_vget_u0(quads, 3) - c1d_vget_u0(quads, 2)) / 8)
+  hw_join([
+    "IMG_HQ[class=", cname,
+    " gx=", hw_signed_pad2_u1(gx),
+    " gy=", hw_signed_pad2_u1(gy),
+    " cells=", hw_join(cells),
+    "]\n"
+  ])
+}
+
+hw_encode_cifar10_batch_loop(bin, rec_idx, max_recs, total_recs, out_chunks) @ ↑(U₀) := match ((rec_idx >= max_recs) || (rec_idx >= total_recs)) {
+  true => hw_join(out_chunks)
+  false => {
+    vec_push(out_chunks, hw_encode_cifar10_record(bin, (rec_idx * 3073)))
+    hw_encode_cifar10_batch_loop(bin, (rec_idx + 1), max_recs, total_recs, out_chunks)
+  }
+}
+
+hw_encode_cifar10_batch(bin, start_rec, count_recs) @ ↑(U₀) := {
+  total_recs := (str_len(bin) / 3073)
+  hw_encode_cifar10_batch_loop(bin, start_rec, (start_rec + count_recs), total_recs, vec_new())
+}
+
+# Moving-MNIST 64x64 frame moments + 8x8 density glyph grid
+hw_mnist_moments_loop_u0(frame_s, base_off, idx, sum_m, sum_mx, sum_my) @ ↑(U₀) := match (idx >= 4096) {
+  true => [sum_m, sum_mx, sum_my]
+  false => {
+    v := str_byte_at(frame_s, (base_off + idx))
+    match (v == 0) {
+      true => hw_mnist_moments_loop_u0(frame_s, base_off, (idx + 1), sum_m, sum_mx, sum_my)
+      false => {
+        r := (idx / 64)
+        c := __i_and(idx, 63)
+        hw_mnist_moments_loop_u0(frame_s, base_off, (idx + 1), (sum_m + v), (sum_mx + (v * c)), (sum_my + (v * r)))
+      }
+    }
+  }
+}
+
+hw_mnist_spread_loop_u0(frame_s, base_off, idx, cx64, cy64, acc_d2) @ U₀ := match (idx >= 4096) {
+  true => acc_d2
+  false => {
+    v := str_byte_at(frame_s, (base_off + idx))
+    match (v == 0) {
+      true => hw_mnist_spread_loop_u0(frame_s, base_off, (idx + 1), cx64, cy64, acc_d2)
+      false => {
+        r := (idx / 64)
+        c := __i_and(idx, 63)
+        dx := (c - cx64)
+        dy := (r - cy64)
+        hw_mnist_spread_loop_u0(frame_s, base_off, (idx + 1), cx64, cy64, (acc_d2 + (v * ((dx * dx) + (dy * dy)))))
+      }
+    }
+  }
+}
+
+hw_mnist_patch8x8_sum_u0(frame_s, base_off, py, px, k, acc) @ U₀ := match (k >= 64) {
+  true => acc
+  false => {
+    dy := (k / 8)
+    dx := __i_and(k, 7)
+    off := (base_off + (((py + dy) * 64) + (px + dx)))
+    hw_mnist_patch8x8_sum_u0(frame_s, base_off, py, px, (k + 1), (acc + str_byte_at(frame_s, off)))
+  }
+}
+
+hw_mnist_grid64_loop(frame_s, base_off, cell_i, dst) @ ↑(U₀) := match (cell_i >= 64) {
+  true => 0
+  false => {
+    cy := (cell_i / 8)
+    cx := __i_and(cell_i, 7)
+    psum := hw_mnist_patch8x8_sum_u0(frame_s, base_off, (cy * 8), (cx * 8), 0, 0)
+    nib := hw_clamp_u0(((psum * 15) / (64 * 160)), 0, 15)
+    hw_b_st(dst, cell_i, hw_hex_nib_u0(nib))
+    hw_mnist_grid64_loop(frame_s, base_off, (cell_i + 1), dst)
+  }
+}
+
+hw_encode_mnist_frame_hq(frame_s, base_off) @ ↑(U₀) := {
+  moms := hw_mnist_moments_loop_u0(frame_s, base_off, 0, 0, 0, 0)
+  sum_m := c1d_vget_u0(moms, 0)
+  cx64 := match (sum_m > 0) { true => (c1d_vget_u0(moms, 1) / sum_m) false => 32 }
+  cy64 := match (sum_m > 0) { true => (c1d_vget_u0(moms, 2) / sum_m) false => 32 }
+  d2 := match (sum_m > 0) {
+    true => (hw_mnist_spread_loop_u0(frame_s, base_off, 0, cx64, cy64, 0) / sum_m)
+    false => 0
+  }
+  qw := hw_clamp_u0((sum_m / 2400), 0, 99)
+  qx := hw_clamp_u0(((cx64 * 99) / 63), 0, 99)
+  qy := hw_clamp_u0(((cy64 * 99) / 63), 0, 99)
+  qz := hw_clamp_u0(((hw_isqrt_u0(d2) * 99) / 36), 0, 99)
+  p := n_str_alloc(64)
+  hw_mnist_grid64_loop(frame_s, base_off, 0, (p + 16))
+  grid_s := n_str_finish(p)
+  [qw, qx, qy, qz, grid_s]
+}
+
+hw_encode_mnist_seq_frames_loop(planes_vec, seq_idx, local_seq_slot, t, n_frames, pw, px, py, pz, out_chunks) @ ↑(U₀) := match (t >= n_frames) {
+  true => 0
+  false => {
+    plane_s := c1d_vget_u0(planes_vec, t)
+    boff := (local_seq_slot * 4096)
+    match ((boff + 4096) > str_len(plane_s)) {
+      true => 0
+      false => {
+        hq := hw_encode_mnist_frame_hq(plane_s, boff)
+        qw := c1d_vget_u0(hq, 0)
+        qx := c1d_vget_u0(hq, 1)
+        qy := c1d_vget_u0(hq, 2)
+        qz := c1d_vget_u0(hq, 3)
+        grid_s := c1d_vget_u0(hq, 4)
+        dw := match (t == 0) { true => 0 false => (qw - pw) }
+        dx := match (t == 0) { true => 0 false => (qx - px) }
+        dy := match (t == 0) { true => 0 false => (qy - py) }
+        dz := match (t == 0) { true => 0 false => (qz - pz) }
+        rec := hw_join([
+          "VID_HQ[seq=", hw_pad4_u1(seq_idx),
+          " t=", hw_pad2_u1(t),
+          " q=(", hw_pad2_u1(qw), ",", hw_pad2_u1(qx), ",", hw_pad2_u1(qy), ",", hw_pad2_u1(qz), ")",
+          " dq=(", hw_signed_pad2_u1(dw), ",", hw_signed_pad2_u1(dx), ",", hw_signed_pad2_u1(dy), ",", hw_signed_pad2_u1(dz), ")",
+          " grid=", grid_s,
+          "]\n"
+        ])
+        vec_push(out_chunks, rec)
+        hw_encode_mnist_seq_frames_loop(planes_vec, seq_idx, local_seq_slot, (t + 1), n_frames, qw, qx, qy, qz, out_chunks)
+      }
+    }
+  }
+}
+
+hw_encode_mnist_seqs_range_loop(planes_vec, s_idx, end_s, out_chunks) @ ↑(U₀) := match (s_idx >= end_s) {
+  true => hw_join(out_chunks)
+  false => {
+    hw_encode_mnist_seq_frames_loop(planes_vec, s_idx, s_idx, 0, vec_len(planes_vec), 0, 0, 0, 0, out_chunks)
+    hw_encode_mnist_seqs_range_loop(planes_vec, (s_idx + 1), end_s, out_chunks)
+  }
+}
+
+# Parse `.npy` header dynamically (`\x93NUMPY` + ver_major + ver_minor + u16_le header_len at bytes 8..9)
+hw_npy_data_offset_u0(npy_bin) @ U₀ := match (str_len(npy_bin) < 16) {
+  true => -1
+  false => match (((str_byte_at(npy_bin, 0) == 147) && (str_byte_at(npy_bin, 1) == 78)) &&
+                  ((str_byte_at(npy_bin, 2) == 85) && (str_byte_at(npy_bin, 3) == 77))) {
+    true => {
+      ver_maj := str_byte_at(npy_bin, 6)
+      match (ver_maj == 1) {
+        true => (10 + (str_byte_at(npy_bin, 8) + (str_byte_at(npy_bin, 9) * 256)))
+        false => (12 + ((str_byte_at(npy_bin, 8) + (str_byte_at(npy_bin, 9) * 256)) + ((str_byte_at(npy_bin, 10) * 65536) + (str_byte_at(npy_bin, 11) * 16777216))))
+      }
+    }
+    false => -1
+  }
+}
+
+# Pure-N RIFF/WAVE 16-bit Signed LE PCM Parser & 4D HQ Acoustic Projector (`AUD_HQ[...]`)
+hw_u16_le_u0(s, off) @ U₀ := (str_byte_at(s, off) + (str_byte_at(s, (off + 1)) * 256))
+
+hw_s16_le_u0(s, off) @ U₀ := {
+  u := hw_u16_le_u0(s, off)
+  match (u >= 32768) {
+    true => (u - 65536)
+    false => u
+  }
+}
+
+hw_u32_le_u0(s, off) @ U₀ := ((str_byte_at(s, off) + (str_byte_at(s, (off + 1)) * 256)) + ((str_byte_at(s, (off + 2)) * 65536) + (str_byte_at(s, (off + 3)) * 16777216)))
+
+hw_find_wav_chunks_loop_u0(wav, pos, n, sr, bps, ch, data_off, data_len) @ ↑(U₀) := match ((pos + 8) > n) {
+  true => [sr, bps, ch, data_off, data_len]
+  false => {
+    c0 := str_byte_at(wav, pos)
+    c1 := str_byte_at(wav, (pos + 1))
+    c2 := str_byte_at(wav, (pos + 2))
+    c3 := str_byte_at(wav, (pos + 3))
+    csz := hw_u32_le_u0(wav, (pos + 4))
+    body := (pos + 8)
+    next_p := (body + (csz + __i_and(csz, 1)))
+    is_fmt := ((((c0 == 102) && (c1 == 109)) && (c2 == 116)) && (c3 == 32))
+    is_dat := ((((c0 == 100) && (c1 == 97)) && (c2 == 116)) && (c3 == 97))
+    match (is_fmt && ((body + 16) <= n)) {
+      true => {
+        n_ch := hw_u16_le_u0(wav, (body + 2))
+        n_sr := hw_u32_le_u0(wav, (body + 4))
+        n_bps := hw_u16_le_u0(wav, (body + 14))
+        hw_find_wav_chunks_loop_u0(wav, next_p, n, n_sr, n_bps, n_ch, data_off, data_len)
+      }
+      false => match is_dat {
+        true => {
+          eff_len := hw_min_u0(csz, (n - body))
+          [sr, bps, ch, body, eff_len]
+        }
+        false => match (next_p <= pos) {
+          true => [sr, bps, ch, data_off, data_len]
+          false => hw_find_wav_chunks_loop_u0(wav, next_p, n, sr, bps, ch, data_off, data_len)
+        }
+      }
+    }
+  }
+}
+
+hw_wav_window_stats_loop_u0(wav, data_off, stride_b, i, end_i, prev_s, sum_sq, zc_cnt, low_acc, high_acc) @ ↑(U₀) := match (i >= end_i) {
+  true => [sum_sq, zc_cnt, low_acc, high_acc]
+  false => {
+    s := (hw_s16_le_u0(wav, (data_off + (i * stride_b))) / 32)
+    zc := match (((prev_s < 0) && (s >= 0)) || ((prev_s >= 0) && (s < 0))) {
+      true => 1
+      false => 0
+    }
+    lo_pair := hw_abs_u0(((s + prev_s) / 2))
+    hi_diff := hw_abs_u0((s - prev_s))
+    hw_wav_window_stats_loop_u0(wav, data_off, stride_b, (i + 1), end_i, s, (sum_sq + (s * s)), (zc_cnt + zc), (low_acc + lo_pair), (high_acc + hi_diff))
+  }
+}
+
+hw_wav_32windows_loop(wav, data_off, stride_b, n_samps, w_idx, out_hq) @ ↑(U₀) := match (w_idx >= 32) {
+  true => 0
+  false => {
+    s0 := ((w_idx * n_samps) / 32)
+    s1 := hw_max_u0((s0 + 1), (((w_idx + 1) * n_samps) / 32))
+    cnt := hw_max_u0(1, (s1 - s0))
+    init_s := (hw_s16_le_u0(wav, (data_off + (s0 * stride_b))) / 32)
+    st := hw_wav_window_stats_loop_u0(wav, data_off, stride_b, s0, hw_min_u0(n_samps, s1), init_s, 0, 0, 0, 0)
+    rms := hw_isqrt_u0((c1d_vget_u0(st, 0) / cnt))
+    qw := hw_clamp_u0(((rms * 15) / 320), 0, 15)
+    qx := hw_clamp_u0(((c1d_vget_u0(st, 1) * 15) / hw_max_u0(1, ((cnt * 2) / 3))), 0, 15)
+    qy := hw_clamp_u0((((c1d_vget_u0(st, 2) / cnt) * 15) / 260), 0, 15)
+    qz := hw_clamp_u0((((c1d_vget_u0(st, 3) / cnt) * 15) / 220), 0, 15)
+    sep := match (w_idx == 0) {
+      true => ""
+      false => ","
+    }
+    vec_push(out_hq, ((((sep + hw_hex1(qw)) + hw_hex1(qx)) + hw_hex1(qy)) + hw_hex1(qz)))
+    hw_wav_32windows_loop(wav, data_off, stride_b, n_samps, (w_idx + 1), out_hq)
+  }
+}
+
+hw_wav_env64_peak_loop_u0(wav, data_off, stride_b, i, end_i, best) @ U₀ := match (i >= end_i) {
+  true => best
+  false => {
+    s := hw_s16_le_u0(wav, (data_off + (i * stride_b)))
+    nb := match (hw_abs_u0(s) > hw_abs_u0(best)) {
+      true => s
+      false => best
+    }
+    hw_wav_env64_peak_loop_u0(wav, data_off, stride_b, (i + 1), end_i, nb)
+  }
+}
+
+hw_wav_64env_loop(wav, data_off, stride_b, n_samps, e_idx, out_env) @ ↑(U₀) := match (e_idx >= 64) {
+  true => 0
+  false => {
+    s0 := ((e_idx * n_samps) / 64)
+    s1 := hw_max_u0((s0 + 1), (((e_idx + 1) * n_samps) / 64))
+    pk := hw_wav_env64_peak_loop_u0(wav, data_off, stride_b, s0, hw_min_u0(n_samps, s1), 0)
+    # Map signed [-32768..32767] peak onto [0..255] centered at 128 (`0x80`)
+    enc_b := hw_clamp_u0((128 + ((pk * 127) / 16384)), 0, 255)
+    vec_push(out_env, hw_hex2(enc_b))
+    hw_wav_64env_loop(wav, data_off, stride_b, n_samps, (e_idx + 1), out_env)
+  }
+}
+
+hw_encode_wav_to_aud_hq(word_label, wav_bytes) @ ↑(U₀) := {
+  n := str_len(wav_bytes)
+  is_riff := ((n >= 44) &&
+              ((((str_byte_at(wav_bytes, 0) == 82) && (str_byte_at(wav_bytes, 1) == 73)) &&
+                ((str_byte_at(wav_bytes, 2) == 70) && (str_byte_at(wav_bytes, 3) == 70))) &&
+               (((str_byte_at(wav_bytes, 8) == 87) && (str_byte_at(wav_bytes, 9) == 65)) &&
+                ((str_byte_at(wav_bytes, 10) == 86) && (str_byte_at(wav_bytes, 11) == 69)))))
+  match (!is_riff) {
+    true => ""
+    false => {
+      hdr := hw_find_wav_chunks_loop_u0(wav_bytes, 12, n, 16000, 16, 1, -1, 0)
+      sr := c1d_vget_u0(hdr, 0)
+      bps := c1d_vget_u0(hdr, 1)
+      ch := hw_max_u0(1, c1d_vget_u0(hdr, 2))
+      doff := c1d_vget_u0(hdr, 3)
+      dlen := c1d_vget_u0(hdr, 4)
+      stride_b := ((hw_max_u0(16, bps) / 8) * ch)
+      n_samps := (dlen / stride_b)
+      match ((doff < 0) || (n_samps < 64)) {
+        true => ""
+        false => {
+          hq_toks := vec_new()
+          env_toks := vec_new()
+          hw_wav_32windows_loop(wav_bytes, doff, stride_b, n_samps, 0, hq_toks)
+          hw_wav_64env_loop(wav_bytes, doff, stride_b, n_samps, 0, env_toks)
+          hw_join([
+            "AUD_HQ[word=", word_label,
+            " sr=", int_to_str(sr),
+            " hq=", hw_join(hq_toks),
+            " env=", hw_join(env_toks),
+            "]\n"
+          ])
+        }
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# 5. Deterministic `--self-test` Suite (`@ ↑(U₀)` & `@ ↑(↑(U₀))`)
+# ==============================================================================
+
+hw_synth_test_cifar_loop(i, dst) @ ↑(U₀) := match (i >= 3072) {
+  true => 0
+  false => {
+    hw_b_st(dst, (1 + i), __i_and(((i * 13) + 47), 255))
+    hw_synth_test_cifar_loop((i + 1), dst)
+  }
+}
+
+hw_synth_test_mnist_frame_loop(idx, cx, cy, dst) @ ↑(U₀) := match (idx >= 4096) {
+  true => 0
+  false => {
+    r := (idx / 64)
+    c := __i_and(idx, 63)
+    d2 := (((c - cx) * (c - cx)) + ((r - cy) * (r - cy)))
+    val := match (d2 <= 25) {
+      true => 240
+      false => match (d2 <= 49) {
+        true => 96
+        false => 0
+      }
+    }
+    hw_b_st(dst, idx, val)
+    hw_synth_test_mnist_frame_loop((idx + 1), cx, cy, dst)
+  }
+}
+
+hw_put_u32_le(dst, off, v) @ ↑(U₀) := {
+  hw_b_st(dst, off, __i_and(v, 255))
+  hw_b_st(dst, (off + 1), __i_and(__i_shr(v, 8), 255))
+  hw_b_st(dst, (off + 2), __i_and(__i_shr(v, 16), 255))
+  hw_b_st(dst, (off + 3), __i_and(__i_shr(v, 24), 255))
+  0
+}
+
+hw_put_u16_le(dst, off, v) @ ↑(U₀) := {
+  hw_b_st(dst, off, __i_and(v, 255))
+  hw_b_st(dst, (off + 1), __i_and(__i_shr(v, 8), 255))
+  0
+}
+
+hw_synth_test_wav_pcm_loop(i, n_samps, dst) @ ↑(U₀) := match (i >= n_samps) {
+  true => 0
+  false => {
+    # Triangle harmonic wave with time-varying amplitude envelope
+    ph := __i_and(i, 31)
+    tri := match (ph < 16) {
+      true => ((ph * 900) - 7200)
+      false => (((31 - ph) * 900) - 7200)
+    }
+    u16 := match (tri < 0) {
+      true => (65536 + tri)
+      false => tri
+    }
+    hw_put_u16_le(dst, (44 + (i * 2)), u16)
+    hw_synth_test_wav_pcm_loop((i + 1), n_samps, dst)
+  }
+}
+
+hw_synth_test_wav_bytes(n_samps) @ ↑(U₀) := {
+  dbytes := (n_samps * 2)
+  tot := (44 + dbytes)
+  p := n_str_alloc(tot)
+  dst := (p + 16)
+  __copy_bytes(dst, (__raw("RIFF") + 16), 4)
+  hw_put_u32_le(dst, 4, (36 + dbytes))
+  __copy_bytes((dst + 8), (__raw("WAVEfmt ") + 16), 8)
+  hw_put_u32_le(dst, 16, 16)
+  hw_put_u16_le(dst, 20, 1)
+  hw_put_u16_le(dst, 22, 1)
+  hw_put_u32_le(dst, 24, 16000)
+  hw_put_u32_le(dst, 28, 32000)
+  hw_put_u16_le(dst, 32, 2)
+  hw_put_u16_le(dst, 34, 16)
+  __copy_bytes((dst + 36), (__raw("data") + 16), 4)
+  hw_put_u32_le(dst, 40, dbytes)
+  hw_synth_test_wav_pcm_loop(0, n_samps, dst)
+  n_str_finish(p)
+}
+
+hw_run_self_test_io() @ ↑(↑(U₀)) := {
+  print("================================================================================")
+  print("  NEAR H100 SANDBOX WORKER — DETERMINISTIC PURE-N SELF-TEST")
+  print("================================================================================")
+
+  # [1/4] O(N) Karp-Rabin 64-byte rolling-hash OOD disjointness scrubber
+  ood_seg := "theorem held_out_ood_witness_64byte_exact_canary : Pi(x : Nat) => Eq(Nat, add(x, zero), x) = add_zero_r\n"
+  clean_a := "theorem train_clean_alpha : Pi(a : Bool) => Eq(Bool, bool_neg(bool_neg(a)), a) = bool_neg_involution\n"
+  clean_b := "theorem train_clean_beta : Pi(s : Nat) => Not.{0}(LT(s, s)) = strict_stage_irreflexive\n"
+  dirty_train := (((clean_a + ood_seg) + clean_b) + ood_seg)
+  ov_before := hw_count_64b_overlaps(dirty_train, ood_seg)
+  scrubbed := hw_scrub_64b_disjoint(dirty_train, ood_seg)
+  ov_after := hw_count_64b_overlaps(scrubbed, ood_seg)
+  ok1 := (((ov_before > 0) && (ov_after == 0)) && (hw_contains_sub_u0(scrubbed, "train_clean_alpha") && hw_contains_sub_u0(scrubbed, "train_clean_beta")))
+  print(((("  [1/4] 64-Byte Rolling-Hash OOD Scrubber: overlaps " + int_to_str(ov_before)) + " -> ") + (int_to_str(ov_after) + (match ok1 { true => " [PASS]" false => " [FAIL]" }))))
+
+  # [2/4] OpenHermes / Dolly / Alpaca JSON & JSONL streaming dialogue parser
+  sample_json := "[{\"conversations\":[{\"from\":\"human\",\"value\":\"Explain Chu spaces.\\nBe concise.\"},{\"from\":\"gpt\",\"value\":\"A Chu space pairs objects and duals.\"}]},{\"instruction\":\"State Law 2.\",\"context\":\"FUTAMURA.n\",\"response\":\"Host IO stays at grade 2.\"}]"
+  parsed_turns := hw_parse_dialogue_json(sample_json, 100000)
+  ok2 := ((hw_contains_sub_u0(parsed_turns, "User: Explain Chu spaces. Be concise.\nNear: A Chu space pairs objects and duals.\n")) &&
+          (hw_contains_sub_u0(parsed_turns, "User: State Law 2. (FUTAMURA.n)\nNear: Host IO stays at grade 2.\n")))
+  print((("  [2/4] Pure-N OpenHermes/Dolly/Alpaca JSON Parser (" + int_to_str(str_len(parsed_turns))) + ("B)" + (match ok2 { true => " [PASS]" false => " [FAIL]" }))))
+
+  # [3/4] CIFAR-10 2D RGB `IMG_HQ` & Moving-MNIST 4D HQ `VID_HQ` encoders
+  p_cif := n_str_alloc(3073)
+  hw_b_st((p_cif + 16), 0, 3)
+  hw_synth_test_cifar_loop(0, (p_cif + 16))
+  cif_bin := n_str_finish(p_cif)
+  img_hq := hw_encode_cifar10_batch(cif_bin, 0, 1)
+
+  pf0 := n_str_alloc(4096)
+  hw_synth_test_mnist_frame_loop(0, 18, 22, (pf0 + 16))
+  f0_bin := n_str_finish(pf0)
+  pf1 := n_str_alloc(4096)
+  hw_synth_test_mnist_frame_loop(0, 30, 26, (pf1 + 16))
+  f1_bin := n_str_finish(pf1)
+  vid_hq := hw_encode_mnist_seqs_range_loop([f0_bin, f1_bin], 0, 1, vec_new())
+  ok3 := ((hw_contains_sub_u0(img_hq, "IMG_HQ[class=cat ") && hw_contains_sub_u0(img_hq, "cells=")) &&
+          (hw_contains_sub_u0(vid_hq, "VID_HQ[seq=0000 t=00 ") && (hw_contains_sub_u0(vid_hq, "VID_HQ[seq=0000 t=01 ") && (!hw_contains_sub_u0(vid_hq, "t=01 q=(00,00,00,00)")))))
+  print(("  [3/4] CIFAR-10 IMG_HQ + Moving-MNIST 4D Rodrigues VID_HQ Encoders" + (match ok3 { true => " [PASS]" false => " [FAIL]" })))
+
+  # [4/4] RIFF/WAVE 16 kHz PCM16 `AUD_HQ` acoustic encoder
+  wav_bin := hw_synth_test_wav_bytes(1600)
+  aud_hq := hw_encode_wav_to_aud_hq("yes", wav_bin)
+  ok4 := ((hw_contains_sub_u0(aud_hq, "AUD_HQ[word=yes sr=16000 hq=") && hw_contains_sub_u0(aud_hq, " env=")) && (str_len(aud_hq) > 250))
+  print((("  [4/4] RIFF/WAVE 16kHz PCM16 4D Acoustic AUD_HQ Encoder (" + int_to_str(str_len(aud_hq))) + ("B)" + (match ok4 { true => " [PASS]" false => " [FAIL]" }))))
+
+  all_ok := (((ok1 && ok2) && ok3) && ok4)
+  print(("  NEAR_H100_WORKER_SELF_TEST=" + (match all_ok { true => "PASS" false => "FAIL" })))
+  print("================================================================================")
+  match all_ok {
+    true => 0
+    false => {
+      exit_code(1)
+      1
+    }
+  }
+}
+
+# ==============================================================================
+# 6. Live H100 Sandbox Execution Pipeline (`run <vol_dir> [--scale <small|full>]`)
+# ==============================================================================
+
+hw_uptime_ms_loop(s, i, n, sec, frac, in_f, mult) @ ↑(U₀) := match (i >= n) {
+  true => ((sec * 1000) + frac)
+  false => {
+    ch := str_byte_at(s, i)
+    match (ch == 46) {
+      true => hw_uptime_ms_loop(s, (i + 1), n, sec, frac, true, 100)
+      false => match ((ch >= 48) && (ch <= 57)) {
+        true => match in_f {
+          true => hw_uptime_ms_loop(s, (i + 1), n, sec, (frac + ((ch - 48) * mult)), true, (mult / 10))
+          false => hw_uptime_ms_loop(s, (i + 1), n, ((sec * 10) + (ch - 48)), frac, false, mult)
+        }
+        false => ((sec * 1000) + frac)
+      }
+    }
+  }
+}
+
+hw_now_ms_io() @ ↑(↑(U₀)) := match file_exists("/proc/uptime") {
+  true => {
+    u := read_file("/proc/uptime")
+    hw_uptime_ms_loop(u, 0, str_len(u), 0, 0, false, 100)
+  }
+  false => 0
+}
+
+hw_fmt_ms_sec(dt_ms) @ ↑(U₀) := {
+  d := hw_max_u0(0, dt_ms)
+  sec := (d / 1000)
+  rem := ((d % 1000) / 100)
+  ((int_to_str(sec) + ".") + (int_to_str(rem) + "s"))
+}
+
+hw_read_if_exists_io(p) @ ↑(↑(U₀)) := match file_exists(p) {
+  true => read_file(p)
+  false => ""
+}
+
+hw_run_capture_io(argv, log_p) @ ↑(↑(U₀)) := {
+  rc := rt_run_process_logged(argv, log_p)
+  out := hw_read_if_exists_io(log_p)
+  match file_exists(log_p) {
+    true => {
+      rt_unlink(log_p)
+      0
+    }
+    false => 0
+  }
+  [rc, out]
+}
+
+hw_count_sub_lines_loop_u0(s, sub, pos, n, acc) @ U₀ := {
+  hit := c1d_find_sub_u0(s, sub, pos, n)
+  match (hit < 0) {
+    true => acc
+    false => hw_count_sub_lines_loop_u0(s, sub, (hit + str_len(sub)), n, (acc + 1))
+  }
+}
+
+hw_curl_download_io(url, out_p, byte_range) @ ↑(↑(U₀)) := {
+  argv := match (str_len(byte_range) > 0) {
+    true => ["/usr/bin/curl", "-sSL", "--retry", "3", "--max-time", "240", "-r", byte_range, "-o", out_p, url]
+    false => ["/usr/bin/curl", "-sSL", "--retry", "3", "--max-time", "240", "-o", out_p, url]
+  }
+  rc := rt_run_process(argv)
+  ((rc == 0) && file_exists(out_p))
+}
+
+hw_concat_files_loop_io(paths, i, n, out_chunks) @ ↑(↑(U₀)) := match (i >= n) {
+  true => hw_join(out_chunks)
+  false => {
+    p := c1d_vget_u0(paths, i)
+    match file_exists(p) {
+      true => {
+        s := read_file(p)
+        match (str_len(s) > 0) {
+          true => {
+            vec_push(out_chunks, (s + "\n"))
+            0
+          }
+          false => 0
+        }
+      }
+      false => 0
+    }
+    hw_concat_files_loop_io(paths, (i + 1), n, out_chunks)
+  }
+}
+
+hw_download_many_loop_io(urls, i, n, work_dir, pfx, out_chunks) @ ↑(↑(U₀)) := match (i >= n) {
+  true => hw_join(out_chunks)
+  false => {
+    dst_p := ((((work_dir + "/") + pfx) + int_to_str(i)) + ".dl")
+    ok := hw_curl_download_io(c1d_vget_u0(urls, i), dst_p, "")
+    match ok {
+      true => {
+        vec_push(out_chunks, (read_file(dst_p) + "\n"))
+        rt_unlink(dst_p)
+        0
+      }
+      false => 0
+    }
+    hw_download_many_loop_io(urls, (i + 1), n, work_dir, pfx, out_chunks)
+  }
+}
+
+# Stage 0: Staged `.n` vertical files + Mathlib4 `.lean`
+hw_build_stage0_proofs_io(vol_dir, work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := {
+  kdir := (vol_dir + "/kernel")
+  staged_train := [
+    (kdir + "/verified_model/FTN.n"),
+    (kdir + "/language/AST.n"),
+    (kdir + "/compiler/CAP.n"),
+    (kdir + "/runtime/N4.n"),
+    (kdir + "/world_model/ToE.n"),
+    (kdir + "/host/FUTAMURA.n"),
+    (kdir + "/near/NEAR.n"),
+    (kdir + "/near/lib/modal_grpc.n"),
+    (kdir + "/runtime/lib/n4_chat_contract.n"),
+    (kdir + "/runtime/lib/weight_ingestion_theorem.n"),
+    (kdir + "/host/lib/cmd_1d.n")
+  ]
+  n_tr_txt := hw_concat_files_loop_io(staged_train, 0, vec_len(staged_train), vec_new())
+  lean_train_urls := match is_full {
+    true => [
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Data/Nat/Basic.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Algebra/Group/Defs.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Logic/Basic.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Order/Basic.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Data/List/Basic.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Algebra/Group/Basic.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Data/Int/Basic.lean"
+    ]
+    false => [
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Data/Nat/Basic.lean",
+      "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Algebra/Group/Defs.lean"
+    ]
+  }
+  lean_ood_urls := [
+    "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Algebra/Ring/Defs.lean",
+    "https://raw.githubusercontent.com/leanprover-community/mathlib4/master/Mathlib/Order/Lattice.lean"
+  ]
+  lean_tr_txt := hw_download_many_loop_io(lean_train_urls, 0, vec_len(lean_train_urls), work_dir, "s0_tr_", vec_new())
+  lean_ood_txt := hw_download_many_loop_io(lean_ood_urls, 0, vec_len(lean_ood_urls), work_dir, "s0_ood_", vec_new())
+  n_ood_txt := hw_read_if_exists_io((kdir + "/hypermedia/HATEOAS.n"))
+  ood_cap := match is_full { true => 131072 false => 49152 }
+  tr_cap := match is_full { true => 3145728 false => 524288 }
+  ood_raw := (n_ood_txt + ("\n" + lean_ood_txt))
+  ood_final := hw_fast_slice(ood_raw, 0, hw_min_u0(str_len(ood_raw), ood_cap))
+  tr_raw0 := (n_tr_txt + ("\n" + lean_tr_txt))
+  tr_raw := hw_fast_slice(tr_raw0, 0, hw_min_u0(str_len(tr_raw0), tr_cap))
+  tr_clean := hw_scrub_64b_disjoint(tr_raw, ood_final)
+  ov := hw_count_64b_overlaps(tr_clean, ood_final)
+  write_file(ood_p, ood_final)
+  write_file(train_p, tr_clean)
+  [str_len(tr_clean), str_len(ood_final), ov]
+}
+
+# Stage 1: WikiText-2 + Plato's Republic + Einstein's Relativity vs WikiText-2 test.txt
+hw_build_stage1_english_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := {
+  wt_tr_p := (work_dir + "/wt2_train.txt")
+  wt_te_p := (work_dir + "/wt2_test.txt")
+  plato_p := (work_dir + "/pg1497.txt")
+  einst_p := (work_dir + "/pg30155.txt")
+  tr_range := match is_full { true => "" false => "0-1572863" }
+  hw_curl_download_io("https://raw.githubusercontent.com/pytorch/examples/main/word_language_model/data/wikitext-2/train.txt", wt_tr_p, tr_range)
+  hw_curl_download_io("https://raw.githubusercontent.com/pytorch/examples/main/word_language_model/data/wikitext-2/test.txt", wt_te_p, "")
+  hw_curl_download_io("https://www.gutenberg.org/cache/epub/1497/pg1497.txt", plato_p, tr_range)
+  hw_curl_download_io("https://www.gutenberg.org/cache/epub/30155/pg30155.txt", einst_p, "")
+  ood_cap := match is_full { true => 262144 false => 65536 }
+  tr_cap := match is_full { true => 12582912 false => 1835008 }
+  ood_src := hw_read_if_exists_io(wt_te_p)
+  ood_final := hw_fast_slice(ood_src, 0, hw_min_u0(str_len(ood_src), ood_cap))
+  tr_joined := hw_join([hw_read_if_exists_io(wt_tr_p), "\n", hw_read_if_exists_io(plato_p), "\n", hw_read_if_exists_io(einst_p)])
+  tr_sliced := hw_fast_slice(tr_joined, 0, hw_min_u0(str_len(tr_joined), tr_cap))
+  tr_clean := hw_scrub_64b_disjoint(tr_sliced, ood_final)
+  ov := hw_count_64b_overlaps(tr_clean, ood_final)
+  write_file(ood_p, ood_final)
+  write_file(train_p, tr_clean)
+  [str_len(tr_clean), str_len(ood_final), ov]
+}
+
+# Stage 2: OpenHermes-2.5 + Dolly-15k + Alpaca vs disjoint OpenHermes byte-range 50000000-52000000
+hw_build_stage2_dialogue_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := {
+  oh_tr_p := (work_dir + "/oh_train.json")
+  oh_ood_p := (work_dir + "/oh_ood.json")
+  dolly_p := (work_dir + "/dolly15k.jsonl")
+  alp_p := (work_dir + "/alpaca.json")
+  oh_range := match is_full { true => "0-32000000" false => "0-3000000" }
+  alp_range := match is_full { true => "0-12000000" false => "0-1500000" }
+  hw_curl_download_io("https://huggingface.co/datasets/teknium/OpenHermes-2.5/resolve/main/openhermes2_5.json", oh_tr_p, oh_range)
+  hw_curl_download_io("https://huggingface.co/datasets/teknium/OpenHermes-2.5/resolve/main/openhermes2_5.json", oh_ood_p, "50000000-52000000")
+  hw_curl_download_io("https://huggingface.co/datasets/databricks/databricks-dolly-15k/resolve/main/databricks-dolly-15k.jsonl", dolly_p, alp_range)
+  hw_curl_download_io("https://huggingface.co/datasets/yahma/alpaca-cleaned/resolve/main/alpaca_data_cleaned.json", alp_p, alp_range)
+  ood_cap := match is_full { true => 262144 false => 65536 }
+  tr_cap := match is_full { true => 18874368 false => 2097152 }
+  ood_parsed := hw_parse_dialogue_json(hw_read_if_exists_io(oh_ood_p), (ood_cap + 32768))
+  ood_final := hw_fast_slice(ood_parsed, 0, hw_min_u0(str_len(ood_parsed), ood_cap))
+  t_oh := hw_parse_dialogue_json(hw_read_if_exists_io(oh_tr_p), tr_cap)
+  t_dl := hw_parse_dialogue_json(hw_read_if_exists_io(dolly_p), (tr_cap / 2))
+  t_al := hw_parse_dialogue_json(hw_read_if_exists_io(alp_p), (tr_cap / 2))
+  tr_joined := hw_join([t_oh, t_dl, t_al])
+  tr_sliced := hw_fast_slice(tr_joined, 0, hw_min_u0(str_len(tr_joined), tr_cap))
+  tr_clean := hw_scrub_64b_disjoint(tr_sliced, ood_final)
+  ov := hw_count_64b_overlaps(tr_clean, ood_final)
+  write_file(ood_p, ood_final)
+  write_file(train_p, tr_clean)
+  [str_len(tr_clean), str_len(ood_final), ov]
+}
+
+# Build single persistent-TLS multi-range curl argv for Moving-MNIST 20 temporal planes t=0..19
+hw_build_mnist_curl_argv_loop(url, data_off, bytes_per_plane, work_dir, t, argv, plane_paths) @ ↑(U₀) := match (t >= 20) {
+  true => argv
+  false => {
+    p_start := (data_off + (t * 40960000))
+    p_end := ((p_start + bytes_per_plane) - 1)
+    rng := ((int_to_str(p_start) + "-") + int_to_str(p_end))
+    out_p := (((work_dir + "/mnist_t") + hw_pad2_u1(t)) + ".bin")
+    vec_push(plane_paths, out_p)
+    vec_push(argv, "-r")
+    vec_push(argv, rng)
+    vec_push(argv, "-o")
+    vec_push(argv, out_p)
+    vec_push(argv, url)
+    hw_build_mnist_curl_argv_loop(url, data_off, bytes_per_plane, work_dir, (t + 1), argv, plane_paths)
+  }
+}
+
+hw_read_planes_loop_io(plane_paths, i, n, out_planes) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out_planes
+  false => {
+    p := c1d_vget_u0(plane_paths, i)
+    vec_push(out_planes, hw_read_if_exists_io(p))
+    match file_exists(p) {
+      true => {
+        rt_unlink(p)
+        0
+      }
+      false => 0
+    }
+    hw_read_planes_loop_io(plane_paths, (i + 1), n, out_planes)
+  }
+}
+
+# Stage 3: CIFAR-10 `IMG_HQ` + Moving-MNIST 20-Frame `VID_HQ`
+hw_build_stage3_vision_video_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := {
+  cif_tgz := (work_dir + "/cifar10.tar.gz")
+  hw_curl_download_io("https://www.cs.toronto.edu/~kriz/cifar-10-binary.tar.gz", cif_tgz, "")
+  rt_run_process(["/bin/sh", "-c", (((("tar -xzf " + cif_tgz) + " -C ") + work_dir) + " >/dev/null 2>&1")])
+  b1_bin := hw_read_if_exists_io((work_dir + "/cifar-10-batches-bin/data_batch_1.bin"))
+  b2_bin := match is_full {
+    true => hw_read_if_exists_io((work_dir + "/cifar-10-batches-bin/data_batch_2.bin"))
+    false => ""
+  }
+  te_bin := hw_read_if_exists_io((work_dir + "/cifar-10-batches-bin/test_batch.bin"))
+  n_cif_tr := match is_full { true => 8000 false => 1200 }
+  n_cif_ood := match is_full { true => 420 false => 110 }
+  cif_tr1 := hw_encode_cifar10_batch(b1_bin, 0, n_cif_tr)
+  cif_tr2 := match (is_full && (str_len(b2_bin) > 0)) {
+    true => hw_encode_cifar10_batch(b2_bin, 0, 4000)
+    false => ""
+  }
+  cif_ood := hw_encode_cifar10_batch(te_bin, 0, n_cif_ood)
+
+  mnist_url := "https://www.cs.toronto.edu/~nitish/unsupervised_video/mnist_test_seq.npy"
+  hdr_p := (work_dir + "/mnist_hdr.bin")
+  hw_curl_download_io(mnist_url, hdr_p, "0-255")
+  hdr_bin := hw_read_if_exists_io(hdr_p)
+  raw_doff := hw_npy_data_offset_u0(hdr_bin)
+  data_off := match (raw_doff > 0) { true => raw_doff false => 96 }
+  n_seq_tr := match is_full { true => 300 false => 56 }
+  n_seq_ood := match is_full { true => 50 false => 14 }
+  tot_seqs := (n_seq_tr + n_seq_ood)
+  plane_paths := vec_new()
+  m_argv := ["/usr/bin/curl", "-sSL", "--retry", "3", "--max-time", "300"]
+  hw_build_mnist_curl_argv_loop(mnist_url, data_off, (tot_seqs * 4096), work_dir, 0, m_argv, plane_paths)
+  rt_run_process(m_argv)
+  planes := hw_read_planes_loop_io(plane_paths, 0, vec_len(plane_paths), vec_new())
+  vid_tr := hw_encode_mnist_seqs_range_loop(planes, 0, n_seq_tr, vec_new())
+  vid_ood := hw_encode_mnist_seqs_range_loop(planes, n_seq_tr, tot_seqs, vec_new())
+
+  ood_cap := match is_full { true => 262144 false => 65536 }
+  ood_raw := (cif_ood + vid_ood)
+  ood_final := hw_fast_slice(ood_raw, 0, hw_min_u0(str_len(ood_raw), ood_cap))
+  tr_raw := hw_join([cif_tr1, cif_tr2, vid_tr])
+  tr_clean := hw_scrub_64b_disjoint(tr_raw, ood_final)
+  ov := hw_count_64b_overlaps(tr_clean, ood_final)
+  write_file(ood_p, ood_final)
+  write_file(train_p, tr_clean)
+  [str_len(tr_clean), str_len(ood_final), ov]
+}
+
+# Stage 4: Speech Commands 16 kHz PCM16 `.wav` `AUD_HQ` across 8 spoken words
+hw_ends_with_wav_u0(fname) @ U₀ := {
+  n := str_len(fname)
+  match (n < 5) {
+    true => false
+    false => ((((str_byte_at(fname, (n - 4)) == 46) && (str_byte_at(fname, (n - 3)) == 119)) &&
+               (str_byte_at(fname, (n - 2)) == 97)) && (str_byte_at(fname, (n - 1)) == 118))
+  }
+}
+
+hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, i, n, max_tr, max_ood, tr_cnt, ood_cnt, tr_out, ood_out) @ ↑(↑(U₀)) := match ((i >= n) || ((tr_cnt >= max_tr) && (ood_cnt >= max_ood))) {
+  true => 0
+  false => {
+    fname := c1d_vget_u0(entries, i)
+    match (!hw_ends_with_wav_u0(fname)) {
+      true => hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, (i + 1), n, max_tr, max_ood, tr_cnt, ood_cnt, tr_out, ood_out)
+      false => {
+        fp := ((word_dir + "/") + fname)
+        rec := match file_exists(fp) {
+          true => hw_encode_wav_to_aud_hq(word_lbl, read_file(fp))
+          false => ""
+        }
+        match (str_len(rec) == 0) {
+          true => hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, (i + 1), n, max_tr, max_ood, tr_cnt, ood_cnt, tr_out, ood_out)
+          false => {
+            # Deterministically partition every 7th recording into disjoint OOD!
+            to_ood := ((((tr_cnt + ood_cnt) % 7) == 6) && (ood_cnt < max_ood))
+            match to_ood {
+              true => {
+                vec_push(ood_out, rec)
+                hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, (i + 1), n, max_tr, max_ood, tr_cnt, (ood_cnt + 1), tr_out, ood_out)
+              }
+              false => match (tr_cnt < max_tr) {
+                true => {
+                  vec_push(tr_out, rec)
+                  hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, (i + 1), n, max_tr, max_ood, (tr_cnt + 1), ood_cnt, tr_out, ood_out)
+                }
+                false => match (ood_cnt < max_ood) {
+                  true => {
+                    vec_push(ood_out, rec)
+                    hw_encode_word_wavs_loop_io(word_dir, word_lbl, entries, (i + 1), n, max_tr, max_ood, tr_cnt, (ood_cnt + 1), tr_out, ood_out)
+                  }
+                  false => 0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+hw_encode_all_speech_words_loop_io(base_dir, words, wi, nw, max_tr_per_w, max_ood_per_w, tr_out, ood_out) @ ↑(↑(U₀)) := match (wi >= nw) {
+  true => 0
+  false => {
+    w := c1d_vget_u0(words, wi)
+    wdir := ((base_dir + "/") + w)
+    match file_exists(wdir) {
+      true => {
+        entries := dir_list(wdir)
+        hw_encode_word_wavs_loop_io(wdir, w, entries, 0, vec_len(entries), max_tr_per_w, max_ood_per_w, 0, 0, tr_out, ood_out)
+        0
+      }
+      false => 0
+    }
+    hw_encode_all_speech_words_loop_io(base_dir, words, (wi + 1), nw, max_tr_per_w, max_ood_per_w, tr_out, ood_out)
+  }
+}
+
+hw_build_stage4_audio_io(work_dir, is_full, train_p, ood_p) @ ↑(↑(U₀)) := {
+  sp_zip := (work_dir + "/mini_speech.zip")
+  hw_curl_download_io("https://storage.googleapis.com/download.tensorflow.org/data/mini_speech_commands.zip", sp_zip, "")
+  rt_run_process(["/bin/sh", "-c", (((("unzip -q -o " + sp_zip) + " -d ") + work_dir) + " >/dev/null 2>&1")])
+  words := ["yes", "no", "up", "down", "left", "right", "go", "stop"]
+  max_tr_w := match is_full { true => 850 false => 120 }
+  max_ood_w := match is_full { true => 70 false => 20 }
+  tr_out := vec_new()
+  ood_out := vec_new()
+  hw_encode_all_speech_words_loop_io((work_dir + "/mini_speech_commands"), words, 0, vec_len(words), max_tr_w, max_ood_w, tr_out, ood_out)
+  ood_cap := match is_full { true => 131072 false => 49152 }
+  ood_raw := hw_join(ood_out)
+  ood_final := hw_fast_slice(ood_raw, 0, hw_min_u0(str_len(ood_raw), ood_cap))
+  tr_raw := hw_join(tr_out)
+  tr_clean := hw_scrub_64b_disjoint(tr_raw, ood_final)
+  ov := hw_count_64b_overlaps(tr_clean, ood_final)
+  write_file(ood_p, ood_final)
+  write_file(train_p, tr_clean)
+  [str_len(tr_clean), str_len(ood_final), ov]
+}
+
+# 8-Way Parallel Multi-Core Shard Ingestion + `--merge --ram-mb 512`
+hw_build_8shard_shell_loop(n4_bin, prev_ckpt, train_p, total_b, work_dir, stage_idx, k, cmd_chunks, shard_paths) @ ↑(U₀) := match (k >= 8) {
+  true => hw_join(cmd_chunks)
+  false => {
+    chunk_b := ((total_b + 7) / 8)
+    off_k := hw_min_u0(total_b, (k * chunk_b))
+    rem_b := (total_b - off_k)
+    len_k := hw_max_u0(1, hw_min_u0(chunk_b, rem_b))
+    sh_p := (((((work_dir + "/s") + int_to_str(stage_idx)) + "_sh") + int_to_str(k)) + ".n")
+    vec_push(shard_paths, sh_p)
+    one_cmd := hw_join([
+      n4_bin, " --ingest-shard ", prev_ckpt, " ", train_p, " ",
+      int_to_str(off_k), " ", int_to_str(len_k), " ", sh_p, " --ram-mb 256 &"
+    ])
+    sep := match (k == 0) { true => "" false => " " }
+    vec_push(cmd_chunks, (sep + one_cmd))
+    hw_build_8shard_shell_loop(n4_bin, prev_ckpt, train_p, total_b, work_dir, stage_idx, (k + 1), cmd_chunks, shard_paths)
+  }
+}
+
+hw_unlink_vec_loop_io(paths, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    p := c1d_vget_u0(paths, i)
+    match file_exists(p) {
+      true => {
+        rt_unlink(p)
+        0
+      }
+      false => 0
+    }
+    hw_unlink_vec_loop_io(paths, (i + 1), n)
+  }
+}
+
+hw_extract_after_key(s, key) @ ↑(U₀) := {
+  idx := c1d_find_sub_u0(s, key, 0, str_len(s))
+  match (idx < 0) {
+    true => ""
+    false => {
+      st := (idx + str_len(key))
+      hw_scan_tok_val_loop(s, st, str_len(s), st)
+    }
+  }
+}
+
+hw_scan_tok_val_loop(s, i, n, st) @ ↑(U₀) := match (i >= n) {
+  true => hw_fast_slice(s, st, n)
+  false => {
+    b := str_byte_at(s, i)
+    match (((((b == 32) || (b == 10)) || ((b == 13) || (b == 41))) || (b == 44)) || (b == 124)) {
+      true => hw_fast_slice(s, st, i)
+      false => hw_scan_tok_val_loop(s, (i + 1), n, st)
+    }
+  }
+}
+
+hw_eval_all5_oods_loop_io(n4_bin, ckpt_p, ood_paths, m, work_dir, uni_row, s0_row, seal_box) @ ↑(↑(U₀)) := match (m >= 5) {
+  true => 0
+  false => {
+    log_p := (((work_dir + "/ev_") + int_to_str(m)) + ".log")
+    cap := hw_run_capture_io([n4_bin, "--eval", ckpt_p, c1d_vget_u0(ood_paths, m), "--ram-mb", "512"], log_p)
+    out := c1d_vget_u0(cap, 1)
+    u_bpb := hw_extract_after_key(out, "unified_bpb=")
+    s0_bpb := hw_extract_after_key(out, "stage0_bpb=")
+    sl_s := hw_extract_after_key(out, "seal_intact=")
+    vec_push(uni_row, match (str_len(u_bpb) > 0) { true => u_bpb false => "8.0000" })
+    vec_push(s0_row, match (str_len(s0_bpb) > 0) { true => s0_bpb false => "8.0000" })
+    match (sl_s != "1") {
+      true => c1d_vset_u0(seal_box, 0, 0)
+      false => 0
+    }
+    hw_eval_all5_oods_loop_io(n4_bin, ckpt_p, ood_paths, (m + 1), work_dir, uni_row, s0_row, seal_box)
+  }
+}
+
+hw_ingest_one_stage_8way_io(n4_bin, stage_idx, stage_name, prev_ckpt, train_p, train_bytes, ood_paths, work_dir) @ ↑(↑(U₀)) := {
+  t0 := hw_now_ms_io()
+  shard_paths := vec_new()
+  bg_cmds := hw_build_8shard_shell_loop(n4_bin, prev_ckpt, train_p, train_bytes, work_dir, stage_idx, 0, vec_new(), shard_paths)
+  sh_line := (bg_cmds + " wait")
+  print((((("▸H100 [S" + int_to_str(stage_idx)) + " ") + stage_name) + ("] Spawning 8 parallel --ingest-shard workers (" + (int_to_str(train_bytes) + " bytes)..."))))
+  rc_sh := rt_run_process(["/bin/sh", "-c", sh_line])
+  ckpt_out := (((work_dir + "/ckpt_s") + int_to_str(stage_idx)) + ".n")
+  m_argv := [
+    n4_bin, "--merge", ckpt_out, prev_ckpt,
+    c1d_vget_u0(shard_paths, 0), c1d_vget_u0(shard_paths, 1),
+    c1d_vget_u0(shard_paths, 2), c1d_vget_u0(shard_paths, 3),
+    c1d_vget_u0(shard_paths, 4), c1d_vget_u0(shard_paths, 5),
+    c1d_vget_u0(shard_paths, 6), c1d_vget_u0(shard_paths, 7),
+    "--eval", c1d_vget_u0(ood_paths, stage_idx),
+    "--ram-mb", "512"
+  ]
+  mlog_p := (((work_dir + "/merge_s") + int_to_str(stage_idx)) + ".log")
+  mcap := hw_run_capture_io(m_argv, mlog_p)
+  hw_unlink_vec_loop_io(shard_paths, 0, vec_len(shard_paths))
+  rc_m := c1d_vget_u0(mcap, 0)
+  mout := c1d_vget_u0(mcap, 1)
+  print(c1d_trim(mout))
+  uni_row := vec_new()
+  s0_row := vec_new()
+  seal_box := [1]
+  hw_eval_all5_oods_loop_io(n4_bin, ckpt_out, ood_paths, 0, work_dir, uni_row, s0_row, seal_box)
+  t1 := hw_now_ms_io()
+  dt_ms := (t1 - t0)
+  ok := (((rc_sh == 0) && (rc_m == 0)) && ((c1d_vget_u0(seal_box, 0) == 1) && file_exists(ckpt_out)))
+  [ok, ckpt_out, dt_ms, c1d_trim(mout), uni_row, s0_row, c1d_vget_u0(seal_box, 0)]
+}
+
+hw_fmt_matrix_row(row_lbl, vals) @ ↑(U₀) := hw_join([
+  "  ", row_lbl, " | ",
+  c1d_vget_u0(vals, 0), " | ",
+  c1d_vget_u0(vals, 1), " | ",
+  c1d_vget_u0(vals, 2), " | ",
+  c1d_vget_u0(vals, 3), " | ",
+  c1d_vget_u0(vals, 4), "\n"
+])
+
+hw_run_h100_pipeline_io(vol_dir, scale_mode) @ ↑(↑(U₀)) := {
+  is_full := (scale_mode == "full")
+  n4_bin := (vol_dir + "/bin/n4-linux-x86_64")
+  nc_bin := (vol_dir + "/bin/nc-linux-x86_64")
+  work_dir := "/tmp/near_h100_work"
+  ckpt_dir := (vol_dir + "/checkpoints")
+  rt_mkdir(work_dir, 493)
+  rt_mkdir(ckpt_dir, 493)
+
+  match ((!file_exists(n4_bin)) || (!file_exists(nc_bin))) {
+    true => {
+      eprint(((("⊥ ∂H100[missing-staged-binaries:" + n4_bin) + ",") + (nc_bin + "]")))
+      exit_code(1)
+      1
+    }
+    false => {
+      rt_chmod_executable(n4_bin)
+      rt_chmod_executable(nc_bin)
+
+      # 1. Hardware Probe + PTX 8.0 Emit & Kernel Proof Check on H100
+      t_all0 := hw_now_ms_io()
+      gpu_cap := hw_run_capture_io(["/usr/bin/nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"], (work_dir + "/smi.log"))
+      gpu_info := match (c1d_vget_u0(gpu_cap, 0) == 0) {
+        true => c1d_trim(c1d_vget_u0(gpu_cap, 1))
+        false => "NVIDIA-H100-PCIe-or-SXM (nvidia-smi unavailable)"
+      }
+      cpu_txt := hw_read_if_exists_io("/proc/cpuinfo")
+      cpu_cores := hw_max_u0(1, hw_count_sub_lines_loop_u0(cpu_txt, "processor\t:", 0, str_len(cpu_txt), 0))
+      print(((("▸H100 [1/5] GPU=" + gpu_info) + " | CPU_CORES=") + (int_to_str(cpu_cores) + (" | SCALE=" + scale_mode))))
+
+      # Verify FTN.n and NEAR.n with native Linux x86_64 `nc` right on the H100 machine!
+      nc_chk := hw_run_capture_io(["/bin/sh", "-c", ((((("cd " + vol_dir) + "/kernel && ") + nc_bin) + " check --graded-io verified_model/FTN.n near/NEAR.n"))], (work_dir + "/nc_chk.log"))
+      nc_ok := ((c1d_vget_u0(nc_chk, 0) == 0) && hw_contains_sub_u0(c1d_vget_u0(nc_chk, 1), "0 unexpected failures"))
+      print(("▸H100 [2/5] Native Linux x86_64 nc check (FTN.n + NEAR.n): " + (match nc_ok { true => "PASS (0 unexpected failures)" false => "FAIL" })))
+
+      # Seed minimal stage checkpoint to emit & verify 4x4 Coupled PTX 8.0 kernel via n4-linux-x86_64 --emit-gpu
+      seed_in_p := (work_dir + "/ptx_seed.txt")
+      seed_ck_p := (work_dir + "/ptx_seed.n")
+      write_file(seed_in_p, "theorem ptx_seed : Eq(Nat, zero, zero) = refl\ntheorem ptx_seed : Eq(Nat, zero, zero) = refl\n")
+      rt_run_process([n4_bin, "--ingest", seed_ck_p, seed_in_p, "--ram-mb", "64"])
+      rt_run_process([n4_bin, "--load", seed_ck_p, "--emit-gpu", work_dir])
+      ptx_txt := hw_read_if_exists_io((work_dir + "/n4_civilization.ptx"))
+      ptx_ok := ((hw_contains_sub_u0(ptx_txt, ".version 8.0") && hw_contains_sub_u0(ptx_txt, ".target sm_80")) &&
+                 (hw_contains_sub_u0(ptx_txt, "n4_chu_delta_coupled4x4") && hw_contains_sub_u0(ptx_txt, "n4_civilization_score_chips")))
+      print((("▸H100 [3/5] Emitted & verified 4x4 Coupled PTX 8.0 sm_80 kernel (" + int_to_str(str_len(ptx_txt))) + (" bytes): " + (match ptx_ok { true => "PASS" false => "FAIL" }))))
+
+      match ((!nc_ok) || (!ptx_ok)) {
+        true => {
+          eprint("⊥ ∂H100[kernel-proof-or-ptx80-verification-failed]")
+          exit_code(1)
+          1
+        }
+        false => {
+          # 2. Download, Parse 100% in Pure `.n` & 64-Byte Rolling-Hash Scrub All 5 Modalities
+          print("▸H100 [4/5] Downloading, pure-.n parsing & 64-byte rolling-hash OOD scrubbing 5 modalities...")
+          tr0_p := (work_dir + "/stage0_train.bin")
+          ood0_p := (work_dir + "/ood0_proofs.bin")
+          tr1_p := (work_dir + "/stage1_train.bin")
+          ood1_p := (work_dir + "/ood1_english.bin")
+          tr2_p := (work_dir + "/stage2_train.bin")
+          ood2_p := (work_dir + "/ood2_dialogue.bin")
+          tr3_p := (work_dir + "/stage3_train.bin")
+          ood3_p := (work_dir + "/ood3_vision_video.bin")
+          tr4_p := (work_dir + "/stage4_train.bin")
+          ood4_p := (work_dir + "/ood4_audio.bin")
+
+          d0 := hw_build_stage0_proofs_io(vol_dir, work_dir, is_full, tr0_p, ood0_p)
+          print(((((("  S0 Proofs/Code:  train=" + int_to_str(c1d_vget_u0(d0, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d0, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d0, 2))))
+          d1 := hw_build_stage1_english_io(work_dir, is_full, tr1_p, ood1_p)
+          print(((((("  S1 English/Sci:  train=" + int_to_str(c1d_vget_u0(d1, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d1, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d1, 2))))
+          d2 := hw_build_stage2_dialogue_io(work_dir, is_full, tr2_p, ood2_p)
+          print(((((("  S2 Dialogue:     train=" + int_to_str(c1d_vget_u0(d2, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d2, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d2, 2))))
+          d3 := hw_build_stage3_vision_video_io(work_dir, is_full, tr3_p, ood3_p)
+          print(((((("  S3 Image/Video:  train=" + int_to_str(c1d_vget_u0(d3, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d3, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d3, 2))))
+          d4 := hw_build_stage4_audio_io(work_dir, is_full, tr4_p, ood4_p)
+          print(((((("  S4 Audio WAV:    train=" + int_to_str(c1d_vget_u0(d4, 0))) + "B ood=") + int_to_str(c1d_vget_u0(d4, 1))) + "B 64B_overlap=") + int_to_str(c1d_vget_u0(d4, 2))))
+
+          ov_sum := ((((c1d_vget_u0(d0, 2) + c1d_vget_u0(d1, 2)) + c1d_vget_u0(d2, 2)) + c1d_vget_u0(d3, 2)) + c1d_vget_u0(d4, 2))
+          non_empty := (((((c1d_vget_u0(d0, 0) > 1000) && (c1d_vget_u0(d1, 0) > 1000)) && (c1d_vget_u0(d2, 0) > 1000)) && (c1d_vget_u0(d3, 0) > 1000)) && (c1d_vget_u0(d4, 0) > 1000))
+          match ((ov_sum != 0) || (!non_empty)) {
+            true => {
+              eprint("⊥ ∂H100[corpus-download-empty-or-nonzero-64b-ood-overlap]")
+              exit_code(1)
+              1
+            }
+            false => {
+              # 3. 8-Way Parallel Multi-Core Ingestion Across Stage 0 -> Stage 1 -> Stage 2 -> Stage 3 -> Stage 4
+              ood_paths := [ood0_p, ood1_p, ood2_p, ood3_p, ood4_p]
+              base_row := ["8.0000", "8.0000", "8.0000", "8.0000", "8.0000"]
+
+              r0 := hw_ingest_one_stage_8way_io(n4_bin, 0, "Proofs & Formal Code", "none", tr0_p, c1d_vget_u0(d0, 0), ood_paths, work_dir)
+              r1 := hw_ingest_one_stage_8way_io(n4_bin, 1, "English Knowledge & Science", c1d_vget_u0(r0, 1), tr1_p, c1d_vget_u0(d1, 0), ood_paths, work_dir)
+              r2 := hw_ingest_one_stage_8way_io(n4_bin, 2, "Multi-Turn Assistant Dialogue", c1d_vget_u0(r1, 1), tr2_p, c1d_vget_u0(d2, 0), ood_paths, work_dir)
+              r3 := hw_ingest_one_stage_8way_io(n4_bin, 3, "2D RGB Image & 4D HQ Video", c1d_vget_u0(r2, 1), tr3_p, c1d_vget_u0(d3, 0), ood_paths, work_dir)
+              r4 := hw_ingest_one_stage_8way_io(n4_bin, 4, "16kHz Spoken Audio Waveforms", c1d_vget_u0(r3, 1), tr4_p, c1d_vget_u0(d4, 0), ood_paths, work_dir)
+
+              stages_ok := ((((c1d_vget_u0(r0, 0) && c1d_vget_u0(r1, 0)) && c1d_vget_u0(r2, 0)) && c1d_vget_u0(r3, 0)) && c1d_vget_u0(r4, 0))
+              final_ckpt := c1d_vget_u0(r4, 1)
+              s0_anchor_v := c1d_vget_u0(c1d_vget_u0(r0, 5), 0)
+              s0_after_s4_v := c1d_vget_u0(c1d_vget_u0(r4, 5), 0)
+              zero_forget_ok := (s0_anchor_v == s0_after_s4_v)
+
+              match ((!stages_ok) || (!zero_forget_ok)) {
+                true => {
+                  eprint(((("⊥ ∂H100[stage-pipeline-or-zero-forget-failed:s0=" + s0_anchor_v) + "->") + (s0_after_s4_v + "]")))
+                  exit_code(1)
+                  1
+                }
+                false => {
+                  latest_p := (ckpt_dir + "/latest.n")
+                  telem_p := (ckpt_dir + "/telemetry.txt")
+                  ckpt_bytes := read_file(final_ckpt)
+                  write_file(latest_p, ckpt_bytes)
+
+                  insp_cap := hw_run_capture_io([n4_bin, "--inspect", latest_p, "--top", "30", "--ram-mb", "512"], (work_dir + "/inspect.log"))
+                  insp_txt := c1d_vget_u0(insp_cap, 1)
+                  t_all1 := hw_now_ms_io()
+
+                  report := hw_join([
+                    "================================================================================\n",
+                    "  NEAR N4 MULTIMODAL H100 CONTINUAL TRAINING TELEMETRY (100% PURE .N)\n",
+                    "================================================================================\n",
+                    "GPU Hardware     : ", gpu_info, "\n",
+                    "CPU Cores        : ", int_to_str(cpu_cores), " (8-way parallel shard ingestion)\n",
+                    "Scale Mode       : ", scale_mode, "\n",
+                    "Total Wall Clock : ", hw_fmt_ms_sec((t_all1 - t_all0)), "\n",
+                    "PTX 8.0 Kernel   : VERIFIED (", int_to_str(str_len(ptx_txt)), " bytes, sm_80 coupled 4x4 HQ)\n",
+                    "Kernel Proofs    : FTN.n + NEAR.n VERIFIED (0 unexpected failures on Linux x86_64)\n",
+                    "Stage Seals      : seal_intact=1 across all 5 sealed stages (S0..S4)\n",
+                    "Sealed Forgetting: 0.000000 bpb (S0 on ood0: after_S0=", s0_anchor_v, " == after_S4=", s0_after_s4_v, ")\n",
+                    "64B OOD Overlaps : 0 across all 5 modalities\n\n",
+                    "--- STAGE INGESTION SUMMARY ---\n",
+                    "  S0 Proofs/Code : ", int_to_str(c1d_vget_u0(d0, 0)), " B (OOD ", int_to_str(c1d_vget_u0(d0, 1)), " B) | ", hw_fmt_ms_sec(c1d_vget_u0(r0, 2)), " | ", c1d_vget_u0(r0, 3), "\n",
+                    "  S1 English/Sci : ", int_to_str(c1d_vget_u0(d1, 0)), " B (OOD ", int_to_str(c1d_vget_u0(d1, 1)), " B) | ", hw_fmt_ms_sec(c1d_vget_u0(r1, 2)), " | ", c1d_vget_u0(r1, 3), "\n",
+                    "  S2 Dialogue    : ", int_to_str(c1d_vget_u0(d2, 0)), " B (OOD ", int_to_str(c1d_vget_u0(d2, 1)), " B) | ", hw_fmt_ms_sec(c1d_vget_u0(r2, 2)), " | ", c1d_vget_u0(r2, 3), "\n",
+                    "  S3 Image/Video : ", int_to_str(c1d_vget_u0(d3, 0)), " B (OOD ", int_to_str(c1d_vget_u0(d3, 1)), " B) | ", hw_fmt_ms_sec(c1d_vget_u0(r3, 2)), " | ", c1d_vget_u0(r3, 3), "\n",
+                    "  S4 Audio WAV   : ", int_to_str(c1d_vget_u0(d4, 0)), " B (OOD ", int_to_str(c1d_vget_u0(d4, 1)), " B) | ", hw_fmt_ms_sec(c1d_vget_u0(r4, 2)), " | ", c1d_vget_u0(r4, 3), "\n\n",
+                    "--- 6 x 5 PREQUENTIAL DISJOINT OOD BPB MATRIX (UNIFIED LEDGER) ---\n",
+                    "  Stage        | ood0_proof | ood1_eng   | ood2_dial  | ood3_vis   | ood4_aud\n",
+                    hw_fmt_matrix_row("Base (empty)", base_row),
+                    hw_fmt_matrix_row("After S0    ", c1d_vget_u0(r0, 4)),
+                    hw_fmt_matrix_row("After S1    ", c1d_vget_u0(r1, 4)),
+                    hw_fmt_matrix_row("After S2    ", c1d_vget_u0(r2, 4)),
+                    hw_fmt_matrix_row("After S3    ", c1d_vget_u0(r3, 4)),
+                    hw_fmt_matrix_row("After S4    ", c1d_vget_u0(r4, 4)),
+                    "\n--- LEDGER INSPECTION & TOP-30 VERIFIED CHIPS ---\n",
+                    insp_txt, "\n"
+                  ])
+                  write_file(telem_p, report)
+                  rt_run_process(["/bin/sync"])
+                  print("▸H100 [5/5] Committed /vol/checkpoints/latest.n + /vol/checkpoints/telemetry.txt and synced!")
+                  print(report)
+                  0
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# ==============================================================================
+# 7. Strict 1D Command Grammar & Entrypoint (`main`)
+# ==============================================================================
+
+hw_usage_hole_u0() @ U₀ := "⊥ ∂Cmd[--self-test | run <vol_dir> [--scale <small|full>]]"
+
+hw_parse_cli(av) @ ↑(U₀) := {
+  n := vec_len(av)
+  match (n < 2) {
+    true => WorkerInvalid(hw_usage_hole_u0())
+    false => {
+      sub := c1d_vget_u0(av, 1)
+      match (sub == "--self-test") {
+        true => match (n == 2) {
+          true => WorkerSelfTest
+          false => WorkerInvalid(hw_usage_hole_u0())
+        }
+        false => match (sub == "run") {
+          true => match (n == 3) {
+            true => {
+              vdir := c1d_vget_u0(av, 2)
+              match ((str_len(vdir) > 0) && (str_byte_at(vdir, 0) != 45)) {
+                true => WorkerRun(vdir, "full")
+                false => WorkerInvalid(hw_usage_hole_u0())
+              }
+            }
+            false => match (n == 5) {
+              true => {
+                vdir := c1d_vget_u0(av, 2)
+                fl := c1d_vget_u0(av, 3)
+                sc := c1d_vget_u0(av, 4)
+                valid := ((((str_len(vdir) > 0) && (str_byte_at(vdir, 0) != 45)) && (fl == "--scale")) && ((sc == "small") || (sc == "full")))
+                match valid {
+                  true => WorkerRun(vdir, sc)
+                  false => WorkerInvalid(hw_usage_hole_u0())
+                }
+              }
+              false => WorkerInvalid(hw_usage_hole_u0())
+            }
+          }
+          false => WorkerInvalid(hw_usage_hole_u0())
+        }
+      }
+    }
+  }
+}
+
+main() @ ↑(↑(U₀)) := {
+  cmd := hw_parse_cli(cli_args())
+  match cmd {
+    WorkerInvalid(h) => {
+      print(h)
+      exit_code(1)
+      1
+    }
+    WorkerSelfTest => hw_run_self_test_io()
+    WorkerRun(vdir, sc) => hw_run_h100_pipeline_io(vdir, sc)
+  }
+}

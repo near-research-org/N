@@ -2324,7 +2324,7 @@ w32_try_emit_builtin_linear_mem(cg, callee, args, rt_base, out) @ ↑(U₀) := {
                 }
                 true
               }
-              false => match (callee == "vec_get") {
+              false => match ((callee == "vec_get") || (callee == "rt_vec_get_u0")) {
                 true => {
                   match w32_check_arity(cg, callee, args, 2) {
                     true => {
@@ -3034,12 +3034,64 @@ w32_bind_params_loop(params, i, n, scope_map, err_box) @ ↑(U₀) := match ((i 
   }
 }
 
+w32_pop_params_rev_loop(idx, out) @ ↑(U₀) := match (idx < 0) {
+  true => 0
+  false => {
+    vec_push(out, w32_op_local_set(idx))
+    w32_pop_params_rev_loop((idx - 1), out)
+  }
+}
+
+w32_try_emit_self_tco_loop(cg, fn_name, ar, body, out) @ ↑(U₀) := match body {
+  WExMatch(cond, arms) => match (vec_len(arms) == 2) {
+    true => {
+      a0 := w32_vget_u0(arms, 0)
+      a1 := w32_vget_u0(arms, 1)
+      match a0 {
+        WArm(p0, b0) => match p0 {
+          WPatBool(bv0) => match bv0 {
+            true => match a1 {
+              WArm(p1, b1) => match p1 {
+                WPatBool(bv1) => match !bv1 {
+                  true => match b0 {
+                    WExCall(callee, rec_args) => match ((callee == fn_name) && (vec_len(rec_args) == ar)) {
+                      true => {
+                        vec_push(out, w32_b2(3, 126))
+                        w32_emit_expr(cg, cond, out)
+                        vec_push(out, ((w32_op_i64_const(0) + w32_b1(82)) + w32_b2(4, 126)))
+                        w32_emit_args_i64_loop(cg, rec_args, 0, ar, out)
+                        w32_pop_params_rev_loop((ar - 1), out)
+                        vec_push(out, (w32_b2(12, 1) + w32_b1(5)))
+                        w32_emit_expr(cg, b1, out)
+                        vec_push(out, w32_b2(11, 11))
+                        true
+                      }
+                      false => false
+                    }
+                    _ => false
+                  }
+                  false => false
+                }
+                _ => false
+              }
+            }
+            false => false
+          }
+          _ => false
+        }
+      }
+    }
+    false => false
+  }
+  _ => false
+}
+
 w32_compile_user_fns_loop(fns, i, n, cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, code_entries, err_box) @ ↑(U₀) := match ((i >= n) || (w32_vget_u0(err_box, 0) != 0)) {
   true => 0
   false => {
     fd := w32_vget_u0(fns, i)
     match fd {
-      WFnDecl(_, params, body) => {
+      WFnDecl(fn_name, params, body) => {
         ar := vec_len(params)
         param_scope := map_new()
         w32_bind_params_loop(params, 0, ar, param_scope, err_box)
@@ -3050,7 +3102,10 @@ w32_compile_user_fns_loop(fns, i, n, cmap, fn_idx_map, fn_arity_map, imp_idx_map
             next_local_box := [ar, ar]
             cg := [cmap, fn_idx_map, fn_arity_map, imp_idx_map, rt_base, str_map, scopes, next_local_box, err_box, map_new()]
             ops_chunks := vec_new()
-            w32_emit_expr(cg, body, ops_chunks)
+            match w32_try_emit_self_tco_loop(cg, fn_name, ar, body, ops_chunks) {
+              true => 0
+              false => w32_emit_expr(cg, body, ops_chunks)
+            }
             match (w32_vget_u0(err_box, 0) != 0) {
               true => 0
               false => {

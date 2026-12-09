@@ -579,10 +579,10 @@ n3_parse_only_out_u1(args, i, n, out_p, hole) @ ↑(U₀) := match (i >= n) {
     false => [true, "", out_p]
   }
   false => {
-    cur := vec_get(args, i)
+    cur := rt_vec_get_u0(args, i)
     match ((cur == "-o") && (((i + 1) < n) && (out_p == ""))) {
       true => {
-        nxt := vec_get(args, (i + 1))
+        nxt := rt_vec_get_u0(args, (i + 1))
         match ((nxt == "") || n3_is_flag_str_u0(nxt)) {
           true => [false, hole, ""]
           false => n3_parse_only_out_u1(args, (i + 2), n, nxt, hole)
@@ -599,12 +599,12 @@ n3_parse_bootstrap_args_u1(args, i, n, out_p, graded) @ ↑(U₀) := match (i >=
     false => [true, "", out_p, graded]
   }
   false => {
-    cur := vec_get(args, i)
+    cur := rt_vec_get_u0(args, i)
     match ((cur == "--graded-io") && (!graded)) {
       true => n3_parse_bootstrap_args_u1(args, (i + 1), n, out_p, true)
       false => match ((cur == "-o") && (((i + 1) < n) && (out_p == ""))) {
         true => {
-          nxt := vec_get(args, (i + 1))
+          nxt := rt_vec_get_u0(args, (i + 1))
           match ((nxt == "") || n3_is_flag_str_u0(nxt)) {
             true => [false, "⊥ ∂Cmd[[--graded-io] -o <nc-out>]", "", false]
             false => n3_parse_bootstrap_args_u1(args, (i + 2), n, nxt, graded)
@@ -624,7 +624,7 @@ n3_parse_check_args_u1(args, i, n, strict_f, file_p) @ ↑(U₀) := match (i >= 
     false => [true, "", strict_f, file_p]
   }
   false => {
-    cur := vec_get(args, i)
+    cur := rt_vec_get_u0(args, i)
     match (n3_is_strict_flag_u0(cur) && (strict_f == "")) {
       true => n3_parse_check_args_u1(args, (i + 1), n, cur, file_p)
       false => match (((!n3_is_flag_str_u0(cur)) && (cur != "")) && (file_p == "")) {
@@ -641,12 +641,12 @@ n3_parse_compile_hv_args_u1(args, i, n, strict_f, src_p, out_p) @ ↑(U₀) := m
     false => [true, "", strict_f, src_p, out_p]
   }
   false => {
-    cur := vec_get(args, i)
+    cur := rt_vec_get_u0(args, i)
     match (((cur == "--graded-io") || (cur == "--no-if")) && (strict_f == "")) {
       true => n3_parse_compile_hv_args_u1(args, (i + 1), n, cur, src_p, out_p)
       false => match ((cur == "-o") && (((i + 1) < n) && (out_p == ""))) {
         true => {
-          nxt := vec_get(args, (i + 1))
+          nxt := rt_vec_get_u0(args, (i + 1))
           match ((nxt == "") || n3_is_flag_str_u0(nxt)) {
             true => [false, "⊥ ∂Cmd[[--graded-io | --no-if] <src.n> -o <guest.bin>]", "", "", ""]
             false => n3_parse_compile_hv_args_u1(args, (i + 2), n, strict_f, src_p, nxt)

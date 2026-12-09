@@ -1,5 +1,6 @@
 use "compiler/CAP.n"
 use "language/AST.n"
+use "language/lib/projection.n"
 
 theory Verifier_Kernel_Contract(stage 12) {
   reflect ver_ref_cap from Modified_CAP_Theorem.modified_cap_theorem
@@ -8,11 +9,21 @@ theory Verifier_Kernel_Contract(stage 12) {
   reflect ver_ref_shannon from Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem
   reflect ver_ref_codec_iso from Generalized_Shannon_Source_Coding.parse_print_iso
   reflect ver_ref_codec_refute from Generalized_Shannon_Source_Coding.malformed_input_chu_refutation
+  reflect ver_ref_no_smuggle from Generalized_Shannon_Source_Coding.opaque_sublanguage_smuggling_refuted
+  def verifier_pred_nat : Pi(_ : Nat) => Nat = lam(n) => nat_ind(lam(_) => Nat, n, zero, lam(k) => lam(_) => k)
+  def verifier_monus_nat : Pi(_ : Nat) => Pi(_ : Nat) => Nat = lam(a) => lam(b) => nat_ind(lam(_) => Nat, b, a, lam(_) => lam(acc) => verifier_pred_nat(acc))
+  def verifier_is_zero_nat : Pi(_ : Nat) => Bool = lam(n) => nat_ind(lam(_) => Bool, n, btrue, lam(_) => lam(_) => bfalse)
+  def verifier_arity_eq_bool : Pi(_ : Nat) => Pi(_ : Nat) => Bool = lam(expected) => lam(got) => bool_ind(lam(_) => Bool, verifier_is_zero_nat(verifier_monus_nat(expected, got)), verifier_is_zero_nat(verifier_monus_nat(got, expected)), bfalse)
+  def verifier_single_world_check_gate : Pi(_ : Nat) => Pi(_ : Nat) => Pi(_ : Bool) => Pi(_ : Nat) => Sum(Nat, Nat) = lam(expected_arity) => lam(got_arity) => lam(match_exhaustive) => lam(opaque_script_bytes) => bool_ind(lam(_) => Sum(Nat, Nat), verifier_arity_eq_bool(expected_arity, got_arity), bool_ind(lam(_) => Sum(Nat, Nat), match_exhaustive, bool_ind(lam(_) => Sum(Nat, Nat), verifier_is_zero_nat(opaque_script_bytes), inl(got_arity), inr(succ(succ(succ(zero))))), inr(succ(succ(zero)))), inr(succ(zero)))
   theorem verifier_kernel_chu_universe_transitivity : Pi(u1 : Nat) => Pi(u2 : Nat) => Pi(u3 : Nat) => Pi(_ : LE(u1, u2)) => Pi(_ : LE(u2, u3)) => LE(u1, u3) = lam(u1) => lam(u2) => lam(u3) => lam(h12) => lam(h23) => (let k1 = fst(h12) in (let e1 = snd(h12) in (let k2 = fst(h23) in (let e2 = snd(h23) in (let p1 = add_assoc(k2, k1, u1) in (let p2 = CapEqCong(Nat, Nat, lam(t) => add(k2, t), add(k1, u1), u2, e1) in dpair(add(k2, k1), CapEqTrans(Nat, add(add(k2, k1), u1), add(k2, u2), u3, CapEqTrans(Nat, add(add(k2, k1), u1), add(k2, add(k1, u1)), add(k2, u2), p1, p2), e2))))))))
   theorem verifier_kernel_chu_no_privilege_escalation : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapObj))) => Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj))) = fst(snd(no_cross_universe_privilege_escalation.{0}))
   theorem verifier_kernel_lob_strict_causal_asymmetry : Pi(s : Nat) => Pi(t : Nat) => Pi(h_lt : LT(s, t)) => Sig(_ : Not.{0}(Eq(Nat, s, t))) => Not.{0}(LT(t, s)) = lam(s) => lam(t) => lam(h_lt) => dpair(lam(h_eq) => strict_stage_irreflexive(t, eq_ind(Nat, s, lam(w) => lam(_) => LT(w, t), h_lt, t, h_eq)), lam(h_rev) => strict_stage_irreflexive(s, cap_lt_trans(s, t, s, h_lt, h_rev)))
   theorem verifier_kernel_port_graph_codec_sound : Pi(C : PolarizedCodec) => Sig(_ : Pi(g : C.IR) => Eq(Sum(C.IR, C.Err), C.parse_fn(C.print_fn(g)), inl(g))) => Morphism.{0}(dpair(C.IR, dpair(Not.{0}(C.IR), lam(g) => lam(r) => r(g))), dpair(C.Stream, dpair(Not.{0}(C.Stream), lam(s) => lam(r) => r(s)))) = parse_print_iso
+  theorem verifier_single_world_thdef_topfn_bisimulation : Pi(ThTerm : U(0)) => Pi(ExecFn : U(0)) => Pi(Val : U(0)) => Pi(lower_th : Pi(_ : ThTerm) => ExecFn) => Pi(lift_fn : Pi(_ : ExecFn) => ThTerm) => Pi(sem_th : Pi(_ : ThTerm) => Val) => Pi(sem_exec : Pi(_ : ExecFn) => Val) => Pi(h_lower : Pi(d : ThTerm) => Eq(Val, sem_exec(lower_th(d)), sem_th(d))) => Pi(h_lift : Pi(f : ExecFn) => Eq(Val, sem_th(lift_fn(f)), sem_exec(f))) => Pi(d : ThTerm) => Pi(f : ExecFn) => Sig(_ : Eq(Val, sem_exec(lower_th(d)), sem_th(d))) => Sig(_ : Eq(Val, sem_th(lift_fn(f)), sem_exec(f))) => Eq(Val, sem_th(lift_fn(lower_th(d))), sem_th(d)) = lam(ThTerm) => lam(ExecFn) => lam(Val) => lam(lower_th) => lam(lift_fn) => lam(sem_th) => lam(sem_exec) => lam(h_lower) => lam(h_lift) => lam(d) => lam(f) => dpair(h_lower(d), dpair(h_lift(f), CapEqTrans(Val, sem_th(lift_fn(lower_th(d))), sem_exec(lower_th(d)), sem_th(d), h_lift(lower_th(d)), h_lower(d))))
+  theorem verifier_arity_exhaustiveness_refutation_pullback : Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(succ(zero)), btrue, zero), inl(succ(succ(zero))))) => Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(zero), btrue, zero), inr(succ(zero)))) => Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(succ(zero)), bfalse, zero), inr(succ(succ(zero))))) => Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(succ(zero)), btrue, succ(zero)), inr(succ(succ(succ(zero)))))) => Pi(Prog : NAlg.{0}) => Pi(StaticGate : NAlg.{0}) => Pi(m_gate : Morphism.{0}(Prog, StaticGate)) => Pi(r_static : NNeg.{0}(StaticGate)) => Sig(_ : NNeg.{0}(Prog)) => Not.{0}(NPos.{0}(Prog)) = dpair(refl, dpair(refl, dpair(refl, dpair(refl, lam(Prog) => lam(StaticGate) => lam(m_gate) => lam(r_static) => dpair((fst(snd(m_gate)))(r_static), (snd(snd(boundary_contravariant_pullback.{0}(Prog, StaticGate, m_gate))))(r_static))))))
+  theorem verifier_law6_zero_opaque_script_invariant : Pi(T : TransparentCodec) => Not.{0}(Sig(s : T.Sym) => LT(zero, T.sym_opaque_bytes(s))) = fst(opaque_sublanguage_smuggling_refuted)
   unconditional theorem verifier_kernel_contract_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.no_cross_universe_privilege_escalation")) => Sig(_ : cad_prop("Modified_CAP_Theorem.boundary_contravariant_pullback")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.parse_print_iso")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.malformed_input_chu_refutation")) => Sig(_ : Pi(u1 : Nat) => Pi(u2 : Nat) => Pi(u3 : Nat) => Pi(_ : LE(u1, u2)) => Pi(_ : LE(u2, u3)) => LE(u1, u3)) => Sig(_ : Pi(CapObj : NAlg.{0}) => Pi(_ : Not.{0}(Morphism.{0}(CapPure.{0}, CapObj))) => Not.{1}(Morphism.{1}(CapPure.{1}, StratifiedCapability.{0}(CapObj)))) => Sig(_ : Pi(s : Nat) => Pi(t : Nat) => Pi(h_lt : LT(s, t)) => Sig(_ : Not.{0}(Eq(Nat, s, t))) => Not.{0}(LT(t, s))) => Pi(C : PolarizedCodec) => Sig(_ : Pi(g : C.IR) => Eq(Sum(C.IR, C.Err), C.parse_fn(C.print_fn(g)), inl(g))) => Morphism.{0}(dpair(C.IR, dpair(Not.{0}(C.IR), lam(g) => lam(r) => r(g))), dpair(C.Stream, dpair(Not.{0}(C.Stream), lam(s) => lam(r) => r(s)))) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.no_cross_universe_privilege_escalation"), dpair(cad_wit("Modified_CAP_Theorem.boundary_contravariant_pullback"), dpair(cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), dpair(cad_wit("Generalized_Shannon_Source_Coding.parse_print_iso"), dpair(cad_wit("Generalized_Shannon_Source_Coding.malformed_input_chu_refutation"), dpair(verifier_kernel_chu_universe_transitivity, dpair(verifier_kernel_chu_no_privilege_escalation, dpair(verifier_kernel_lob_strict_causal_asymmetry, verifier_kernel_port_graph_codec_sound)))))))))
+  unconditional theorem verifier_single_world_unification_soundness : Sig(_ : cad_prop("Modified_CAP_Theorem.modified_cap_theorem")) => Sig(_ : cad_prop("Modified_CAP_Theorem.boundary_contravariant_pullback")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem")) => Sig(_ : cad_prop("Generalized_Shannon_Source_Coding.opaque_sublanguage_smuggling_refuted")) => Sig(_ : Pi(ThTerm : U(0)) => Pi(ExecFn : U(0)) => Pi(Val : U(0)) => Pi(lower_th : Pi(_ : ThTerm) => ExecFn) => Pi(lift_fn : Pi(_ : ExecFn) => ThTerm) => Pi(sem_th : Pi(_ : ThTerm) => Val) => Pi(sem_exec : Pi(_ : ExecFn) => Val) => Pi(h_lower : Pi(d : ThTerm) => Eq(Val, sem_exec(lower_th(d)), sem_th(d))) => Pi(h_lift : Pi(f : ExecFn) => Eq(Val, sem_th(lift_fn(f)), sem_exec(f))) => Pi(d : ThTerm) => Pi(f : ExecFn) => Sig(_ : Eq(Val, sem_exec(lower_th(d)), sem_th(d))) => Sig(_ : Eq(Val, sem_th(lift_fn(f)), sem_exec(f))) => Eq(Val, sem_th(lift_fn(lower_th(d))), sem_th(d))) => Sig(_ : Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(succ(zero)), btrue, zero), inl(succ(succ(zero))))) => Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(zero), btrue, zero), inr(succ(zero)))) => Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(succ(zero)), bfalse, zero), inr(succ(succ(zero))))) => Sig(_ : Eq(Sum(Nat, Nat), verifier_single_world_check_gate(succ(succ(zero)), succ(succ(zero)), btrue, succ(zero)), inr(succ(succ(succ(zero)))))) => Pi(Prog : NAlg.{0}) => Pi(StaticGate : NAlg.{0}) => Pi(m_gate : Morphism.{0}(Prog, StaticGate)) => Pi(r_static : NNeg.{0}(StaticGate)) => Sig(_ : NNeg.{0}(Prog)) => Not.{0}(NPos.{0}(Prog))) => Pi(T : TransparentCodec) => Not.{0}(Sig(s : T.Sym) => LT(zero, T.sym_opaque_bytes(s))) = dpair(cad_wit("Modified_CAP_Theorem.modified_cap_theorem"), dpair(cad_wit("Modified_CAP_Theorem.boundary_contravariant_pullback"), dpair(cad_wit("Generalized_Shannon_Source_Coding.generalized_shannon_source_coding_theorem"), dpair(cad_wit("Generalized_Shannon_Source_Coding.opaque_sublanguage_smuggling_refuted"), dpair(verifier_single_world_thdef_topfn_bisimulation, dpair(verifier_arity_exhaustiveness_refutation_pullback, verifier_law6_zero_opaque_script_invariant))))))
   probe_paradox verifier_kernel_chu_downgrade_blocked : LE(succ(zero), zero) = dpair(zero, refl)
   probe_paradox verifier_kernel_lob_same_stage_blocked : Pi(s : Nat) => LT(s, s) = lam(s) => dpair(zero, refl)
   probe_paradox verifier_kernel_girard_blocked.{u} : U(u) = U(u)
@@ -2086,14 +2097,18 @@ parse_program_unit__loop_4(st, items) @ ↑(↑(U₀)) := {
 
 parse_program_unit(st, docs, strict_path, no_if, pending_matches, graded) @ ↑(↑(U₀)) := {
   _pg560 := vec_new()
+  _pg560_path := match (strict_path == "") {
+    true => "<source>"
+    false => strict_path
+  }
   vec_push(st, docs)
   vec_push(st, _pg560)
-  vec_push(st, strict_path)
-  vec_push(st, no_if)
+  vec_push(st, _pg560_path)
+  vec_push(st, true)
   vec_push(st, pending_matches)
   _pg561 := []
   vec_push(st, _pg561)
-  vec_push(st, graded)
+  vec_push(st, true)
   vec_push(st, 0)
   vec_push(st, __pack(0, 0))
   vec_push(st, mode_expr())
@@ -2456,14 +2471,9 @@ parse_fn_def(st) @ ↑(↑(U₀)) := {
       rt_persist(_pg673)
     }
     false => {
-      _pg675 := vec_get(st, 14)
-      match _pg675 {
-        true => {
-          _pg678 := ["CHU_UNIV", 0, "U(0)"]
-          rt_persist(_pg678)
-        }
-        false => __pack(0, 0)
-      }
+      eprint((("[FAIL | CHU-UNIVERSE] missing explicit @ Chu universe grade on '" + _pg662) + "'"))
+      exit_code(1)
+      __pack(0, 0)
     }
   }
   _pg681 := p_match(st, "OP", "->")
@@ -4090,6 +4100,11 @@ parse_arm_pattern(st) @ ↑(↑(U₀)) := {
   }
 }
 
+unified_match_failure(path, line, form) @ ↑(↑(U₀)) := {
+  eprint(((((("[FAIL | UNIFIED-MATCH] " + path) + ":") + int_to_str(line)) + ": ") + form))
+  exit_code(1)
+}
+
 record_pattern(st, line, patterns, pat, arity) @ ↑(↑(U₀)) := {
   _pg972 := map_has(patterns, pat)
   _pg974 := (_pg972 && {
@@ -4099,7 +4114,7 @@ record_pattern(st, line, patterns, pat, arity) @ ↑(↑(U₀)) := {
   match _pg974 {
     true => {
       _pg975 := vec_get(st, 10)
-      pure_morphism_failure(_pg975, line, ("inconsistent binder count for " + pat))
+      unified_match_failure(_pg975, line, ("inconsistent binder count for " + pat))
     }
     false => map_set(patterns, pat, arity)
   }
@@ -4200,7 +4215,7 @@ record_match(st, line, arms, patterns, expression, scrut) @ ↑(↑(U₀)) := {
 missing_pattern(site, name) @ ↑(↑(U₀)) := {
   _pg1008 := vec_get(site, 0)
   _pg1009 := vec_get(site, 1)
-  pure_morphism_failure(_pg1008, _pg1009, (("non-exhaustive match (missing " + name) + ")"))
+  unified_match_failure(_pg1008, _pg1009, (("non-exhaustive match (missing " + name) + ")"))
 }
 
 require_pattern(site, name) @ ↑(↑(U₀)) := {
@@ -4290,7 +4305,7 @@ pattern_domain(ctors, site, pat) @ ↑(↑(U₀)) := {
         true => {
           _pg1028 := vec_get(site, 0)
           _pg1029 := vec_get(site, 1)
-          pure_morphism_failure(_pg1028, _pg1029, ("unknown match constructor " + pat))
+          unified_match_failure(_pg1028, _pg1029, ("unknown match constructor " + pat))
         }
         false => {
           _pg1030 := vec_get(_pg1027, 1)
@@ -4301,7 +4316,7 @@ pattern_domain(ctors, site, pat) @ ↑(↑(U₀)) := {
             false => {
               _pg1033 := vec_get(site, 0)
               _pg1034 := vec_get(site, 1)
-              pure_morphism_failure(_pg1033, _pg1034, ("wrong binder count for " + pat))
+              unified_match_failure(_pg1033, _pg1034, ("wrong binder count for " + pat))
             }
           }
         }
@@ -4326,7 +4341,7 @@ check_pattern_names(ctors, site, names, i, domain) @ ↑(↑(U₀)) := {
             false => {
               _pg1039 := vec_get(site, 0)
               _pg1040 := vec_get(site, 1)
-              pure_morphism_failure(_pg1039, _pg1040, ("mixed match domains at " + _pg1036))
+              unified_match_failure(_pg1039, _pg1040, ("mixed match domains at " + _pg1036))
             }
           }
         }
@@ -4360,7 +4375,7 @@ check_match_domains(ctors, pending, i) @ ↑(↑(U₀)) := {
         true => {
           _pg1051 := vec_get(_pg1042, 0)
           _pg1052 := vec_get(_pg1042, 1)
-          pure_morphism_failure(_pg1051, _pg1052, "match domain contradicts scrutinee")
+          unified_match_failure(_pg1051, _pg1052, "match domain contradicts scrutinee")
           __pack(0, 0)
         }
         false => {
@@ -32055,32 +32070,6 @@ pg_lower_exec_chips(chips, chips_map, topo_map) @ ↑(↑(U₀)) := {
   _pg11002
 }
 
-pg_parse_and_lower_doc(src, docs) @ ↑(↑(U₀)) := {
-  rt_begin_temp_allocations()
-  _pg11004 := pg_parse_module(src)
-  _pg11005 := vec_get(_pg11004, 0)
-  _pg11006 := map_new()
-  _pg11007 := map_new()
-  pg_parse_and_lower__loop_64(0, _pg11005, _pg11006, _pg11007)
-  _pg11008 := pg_proof_dispatch_lower(_pg11005, _pg11007, docs, _pg11006)
-  _pg11009 := rt_persist(_pg11008)
-  rt_end_temp_allocations()
-  _pg11009
-}
-
-pg_parse_and_lower(src) @ ↑(↑(U₀)) := pg_parse_and_lower_doc(src, __pack(0, 0))
-
-pg_parse_spec_or_legacy(src, docs) @ ↑(↑(U₀)) := {
-  _pg11010 := pg_is_port_graph_source(src)
-  match _pg11010 {
-    true => pg_parse_and_lower_doc(src, docs)
-    false => {
-      _pg11011 := tokenize_n(src)
-      parse_program_documented(_pg11011, docs)
-    }
-  }
-}
-
 pg_is_pure_builtin(name) @ U₀ := {
   _pg11012 := ((name == "int_to_str") || (name == "str_to_int"))
   _pg11013 := (_pg11012 || (name == "str_len"))
@@ -35249,83 +35238,6 @@ pg_refute_cmd_hole(hole) @ ↑(↑(U₀)) := {
   __pack(0, 0)
 }
 
-pg_lift_command(args) @ ↑(↑(U₀)) := {
-  _pg12080 := vec_len(args)
-  _pg12082 := ((_pg12080 != 5) || {
-    _pg12081 := vec_get(args, 3)
-    (_pg12081 != "-o")
-  })
-  match _pg12082 {
-    true => {
-      pg_refute_cmd_hole("⊥ ∂Cmd[<in.n> -o <out.nc>]")
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  _pg12083 := vec_get(args, 2)
-  _pg12084 := vec_get(args, 4)
-  _pg12085 := read_file(_pg12083)
-  match is_nil(_pg12085) {
-    true => {
-      pg_error(("cannot read " + _pg12083))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  cap_enforce_check_paths([_pg12083])
-  _pg12093 := match cap_has_6prim_ast_section(_pg12085) {
-    true => {
-      _pg12085_pg := cap_src_to_port_graph_text(_pg12085)
-      _pg12085_mod := pg_parse_module_raw(_pg12085_pg)
-      [_pg12085_pg, vec_len(vec_get(_pg12085_mod, 0))]
-    }
-    false => {
-      _pg12086 := pg_is_port_graph_source(_pg12085)
-      _pg12092 := match _pg12086 {
-        true => {
-          _pg12087 := pg_parse_and_lower(_pg12085)
-          _pg12087
-        }
-        false => {
-          _pg12088 := tokenize_n(_pg12085)
-          _pg12089 := p_new(_pg12088)
-          _pg12090 := []
-          _pg12091 := parse_program_unit(_pg12089, __pack(0, 0), "", false, _pg12090, false)
-          check_universe(_pg12089)
-          _pg12091
-        }
-      }
-      _pg12093_inner := pg_lift_program(_pg12092)
-      pg_parse_and_lower(vec_get(_pg12093_inner, 0))
-      _pg12093_inner
-    }
-  }
-  _pg12094 := vec_get(_pg12093, 0)
-  _pg12095 := vec_get(_pg12093, 1)
-  _pg12096_tmp := ((_pg12084 + ".tmp.") + int_to_str(rt_process_id()))
-  _pg12096_ok := write_file(_pg12096_tmp, _pg12094)
-  match !_pg12096_ok {
-    true => {
-      rt_unlink(_pg12096_tmp)
-      pg_error(("cannot write " + _pg12084))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  _pg12096_rn := rt_rename(_pg12096_tmp, _pg12084)
-  match !_pg12096_rn {
-    true => {
-      rt_unlink(_pg12096_tmp)
-      pg_error(("cannot publish " + _pg12084))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  _pg12097 := pg_count_lines(_pg12094)
-  print((((((((("[COMPILE-NC] " + _pg12083) + " -> ") + _pg12084) + " (") + int_to_str(_pg12095)) + " chips, ") + int_to_str(_pg12097)) + " lines, CAP+Law6 verified)"))
-  0
-}
-
 pg_pr_starts_at(s, pos, pat) @ ↑(U₀) := {
   _pg12098 := str_len(pat)
   match ((pos + _pg12098) > str_len(s)) {
@@ -36099,8 +36011,6 @@ pg_proof_has_opaque_hex_loop_ex(chips, i, n, file_is_proof) @ ↑(↑(U₀)) := 
     }
   }
 }
-
-pg_proof_has_opaque_hex_chips(chips) @ ↑(↑(U₀)) := cap_proof_has_opaque_hex_chips(chips)
 
 pg_proof_is_chip_name(nm) @ ↑(U₀) := (pg_pr_starts(nm, "ProofUse__") || (pg_pr_starts(nm, "ProofDef__") || (pg_pr_starts(nm, "ProofData__") || (pg_pr_starts(nm, "ProofBound__") || (pg_pr_starts(nm, "ProofSpace__") || (pg_pr_starts(nm, "ProofTheory__") || pg_pr_starts(nm, "ProofItem__")))))))
 
@@ -37808,12 +37718,6 @@ pg_proof_lower_chips(chips, topo_map) @ ↑(↑(U₀)) := {
   pg_pr_lower_loop(chips, 0, _pg12901, topo_map, _pg12899, _pg12900)
 }
 
-pg_proof_dispatch_lower(chips, topo_map, docs, chips_map) @ ↑(↑(U₀)) := cap_proof_dispatch_lower(chips, topo_map, docs, chips_map)
-
-pg_is_port_graph_source(src) @ ↑(↑(U₀)) := cap_is_port_graph_or_ast_source(src)
-
-pg_parse_module(src) @ ↑(↑(U₀)) := cap_parse_module(src)
-
 # --- Pure-N .nc -> .n Decompiler (compiled 3D+time port-graph / 6-primitive AST -> readable pure equational .n) ---
 
 dec_vec_join_range(xs, lo, hi, sep) @ ↑(↑(U₀)) := match (lo >= hi) {
@@ -38309,7 +38213,7 @@ dec_fmt_variants_loop(vs, i, lines) @ ↑(↑(U₀)) := match (i >= vec_len(vs))
   }
 }
 
-dec_fmt_fn(name, params, stmts) @ ↑(↑(U₀)) := {
+dec_fmt_fn_graded(name, params, stmts, grade_txt) @ ↑(↑(U₀)) := {
   used := map_new()
   dec_collect_strs_map(params, 0, used)
   dec_collect_stmts_binders(stmts, 0, used)
@@ -38317,8 +38221,10 @@ dec_fmt_fn(name, params, stmts) @ ↑(↑(U₀)) := {
   clean := vec_new()
   dec_build_param_renames_loop(params, 0, used, ren, clean)
   body := dec_fmt_arm_body(stmts, 0, ren)
-  name + "(" + dec_vec_join(clean, ", ") + ") := " + body
+  ((((((name + "(") + dec_vec_join(clean, ", ")) + ") @ ") + grade_txt) + " := ") + body)
 }
+
+dec_fmt_fn(name, params, stmts) @ ↑(↑(U₀)) := dec_fmt_fn_graded(name, params, stmts, "↑(↑(U₀))")
 
 dec_fmt_mexpr_list_loop(xs, i, parts) @ ↑(↑(U₀)) := match (i >= vec_len(xs)) {
   true => dec_vec_join(parts, ", ")
@@ -38710,135 +38616,2834 @@ dec_fmt_items_loop(items, i, parts) @ ↑(↑(U₀)) := match (i >= vec_len(item
   }
 }
 
-pg_decompile_module(src) @ ↑(↑(U₀)) := {
-  items := pg_parse_and_lower(src)
-  dec_fmt_items_loop(items, 0, vec_new())
+# ==============================================================================
+# Shared Stratified Compiler Foundations & Single-World Unification Engine
+# ==============================================================================
+
+arm_error(msg) @ ↑(↑(U₀)) := {
+  eprint(("arm64: " + msg))
+  exit_code(1)
+  __pack(0, 0)
 }
 
-pg_project_ast_module(src) @ ↑(↑(U₀)) := {
-  pg_src := match cap_is_6prim_ast_source(src) {
-    true => src
-    false => match cap_has_6prim_ast_section(src) {
-      true => cap_src_to_port_graph_text(src)
-      false => match pg_is_port_graph_source_raw(src) {
-        true => src
-        false => {
-          toks := tokenize_n(src)
-          st := p_new(toks)
-          items := parse_program_unit(st, __pack(0, 0), "", false, [], false)
-          check_universe(st)
-          vec_get(pg_lift_program(items), 0)
+x86_error(msg) @ ↑(↑(U₀)) := {
+  eprint(("x86_64: " + msg))
+  exit_code(1)
+  __pack(0, 0)
+}
+
+str_ends_with(s, suf) @ ↑(U₀) := {
+  _sw_n := str_len(s)
+  _sw_m := str_len(suf)
+  match (_sw_m > _sw_n) {
+    true => false
+    false => (str_slice(s, (_sw_n - _sw_m), _sw_n) == suf)
+  }
+}
+
+t_decl_floors(uparams, ty, val) @ ↑(↑(U₀)) := {
+  _sw_u0 := vec_clone(uparams)
+  _sw_u1 := tterm_ulvl_vars(ty, _sw_u0)
+  tterm_ulvl_vars(val, _sw_u1)
+}
+
+eval_mexpr_const_rat(e, user_defs) @ ↑(↑(U₀)) := {
+  _pg0 := map_new()
+  _pg1 := eval_mexpr(e, _pg0, user_defs)
+  _pg2 := hq_w(_pg1)
+  _pg3 := poly_const_rat_or_nil(_pg2)
+  match is_nil(_pg3) {
+    true => {
+      eprint("Expected constant rational in sweep range")
+      exit_code(1)
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  _pg3
+}
+
+eval_mexpr__loop_1(i, args, ev, env, user_defs) @ ↑(↑(U₀)) := {
+  _pg27 := vec_len(args)
+  match (i < _pg27) {
+    true => {
+      _pg28 := vec_get(args, i)
+      _pg29 := eval_mexpr(_pg28, env, user_defs)
+      vec_push(ev, _pg29)
+      eval_mexpr__loop_1((i + 1), args, ev, env, user_defs)
+    }
+    false => i
+  }
+}
+
+eval_mexpr__loop_2(pi, dparams, sub_env, ev) @ ↑(↑(U₀)) := {
+  _pg30 := vec_len(dparams)
+  match (pi < _pg30) {
+    true => {
+      _pg31 := vec_get(dparams, pi)
+      _pg32 := vec_get(ev, pi)
+      map_set(sub_env, _pg31, _pg32)
+      eval_mexpr__loop_2((pi + 1), dparams, sub_env, ev)
+    }
+    false => pi
+  }
+}
+
+eval_mexpr(e, env, user_defs) @ ↑(↑(U₀)) := match e {
+  MInt(_pg33) => {
+    _pg34 := rat_from_int_str(_pg33)
+    _pg35 := poly_const(_pg34)
+    hq_scalar(_pg35)
+  }
+  MBasisI => hq_i()
+  MBasisJ => hq_j()
+  MBasisK => hq_k()
+  MVar(_pg36) => {
+    _pg37 := map_has(env, _pg36)
+    match _pg37 {
+      true => map_get(env, _pg36)
+      false => {
+        _pg38 := map_has(user_defs, _pg36)
+        match _pg38 {
+          true => {
+            _pg39 := map_get(user_defs, _pg36)
+            _pg40 := vec_get(_pg39, 0)
+            _pg41 := vec_get(_pg39, 1)
+            _pg42 := vec_len(_pg40)
+            match (_pg42 == 0) {
+              true => {
+                _pg43 := map_new()
+                eval_mexpr(_pg41, _pg43, user_defs)
+              }
+              false => eval_mexpr_finish(_pg36)
+            }
+          }
+          false => eval_mexpr_finish(_pg36)
         }
       }
     }
   }
-  res := match cap_is_6prim_ast_source(pg_src) {
-    true => parse_ast(pg_src)
-    false => parse_port_graph(pg_src)
+  MUn(_pg44, _pg45) => {
+    _pg46 := eval_mexpr(_pg45, env, user_defs)
+    match (_pg44 == "-") {
+      true => hq_neg(_pg46)
+      false => _pg46
+    }
   }
-  match !map_get(res, "ok") {
+  MPow(_pg47, _pg48) => {
+    _pg49 := eval_mexpr(_pg47, env, user_defs)
+    hq_pow(_pg49, _pg48)
+  }
+  MBin(_pg50, _pg51, _pg52) => {
+    _pg53 := eval_mexpr(_pg51, env, user_defs)
+    _pg54 := eval_mexpr(_pg52, env, user_defs)
+    match (_pg50 == "+") {
+      true => hq_add(_pg53, _pg54)
+      false => match (_pg50 == "-") {
+        true => hq_sub(_pg53, _pg54)
+        false => match (_pg50 == "*") {
+          true => hq_mul(_pg53, _pg54)
+          false => match (_pg50 == "/") {
+            true => {
+              _pg55 := hq_is_scalar(_pg54)
+              match !_pg55 {
+                true => {
+                  eprint("Division by non-scalar quaternion in polynomial expression")
+                  exit_code(1)
+                  __pack(0, 0)
+                }
+                false => __pack(0, 0)
+              }
+              _pg56 := hq_w(_pg54)
+              _pg57 := poly_const_rat_or_nil(_pg56)
+              _pg59 := (is_nil(_pg57) || {
+                _pg58 := rat_is_zero(_pg57)
+                _pg58
+              })
+              match _pg59 {
+                true => {
+                  eprint("Division requires non-zero constant scalar denominator in polynomial ring")
+                  exit_code(1)
+                  __pack(0, 0)
+                }
+                false => __pack(0, 0)
+              }
+              _pg60 := rat_one()
+              _pg61 := rat_div(_pg60, _pg57)
+              hq_scale_rat(_pg61, _pg53)
+            }
+            false => _pg53
+          }
+        }
+      }
+    }
+  }
+  MCall(_pg62, _pg63) => {
+    _pg64 := vec_new()
+    eval_mexpr__loop_1(0, _pg63, _pg64, env, user_defs)
+    _pg65 := map_has(user_defs, _pg62)
+    match _pg65 {
+      true => {
+        _pg66 := map_get(user_defs, _pg62)
+        _pg67 := vec_get(_pg66, 0)
+        _pg68 := vec_get(_pg66, 1)
+        _pg69 := vec_len(_pg67)
+        _pg70 := vec_len(_pg64)
+        match (_pg69 != _pg70) {
+          true => {
+            eprint((("Arity mismatch in call to user def '" + _pg62) + "'"))
+            exit_code(1)
+            __pack(0, 0)
+          }
+          false => __pack(0, 0)
+        }
+        _pg71 := map_new()
+        eval_mexpr__loop_2(0, _pg67, _pg71, _pg64)
+        eval_mexpr(_pg68, _pg71, user_defs)
+      }
+      false => match (_pg62 == "conj") {
+        true => hq_conj(vec_get(_pg64, 0))
+        false => match (_pg62 == "re") {
+          true => hq_re(vec_get(_pg64, 0))
+          false => match (_pg62 == "im") {
+            true => hq_im(vec_get(_pg64, 0))
+            false => match (_pg62 == "qx") {
+              true => hq_scalar(hq_x(vec_get(_pg64, 0)))
+              false => match (_pg62 == "qy") {
+                true => hq_scalar(hq_y(vec_get(_pg64, 0)))
+                false => match (_pg62 == "qz") {
+                  true => hq_scalar(hq_z(vec_get(_pg64, 0)))
+                  false => match (_pg62 == "norm_sq") {
+                    true => hq_norm_sq(vec_get(_pg64, 0))
+                    false => match (_pg62 == "dot") {
+                      true => hq_dot(vec_get(_pg64, 0), vec_get(_pg64, 1))
+                      false => match (_pg62 == "cross") {
+                        true => hq_cross(vec_get(_pg64, 0), vec_get(_pg64, 1))
+                        false => match (_pg62 == "comm") {
+                          true => hq_comm(vec_get(_pg64, 0), vec_get(_pg64, 1))
+                          false => match (_pg62 == "plaquette") {
+                            true => hq_plaquette(vec_get(_pg64, 0), vec_get(_pg64, 1))
+                            false => match (_pg62 == "compass") {
+                              true => hq_compass(vec_get(_pg64, 0), vec_get(_pg64, 1))
+                              false => match (_pg62 == "compass_eig") {
+                                true => hq_compass_eig(vec_get(_pg64, 0))
+                                false => match (_pg62 == "quat") {
+                                  true => hq_make(hq_w(vec_get(_pg64, 0)), hq_w(vec_get(_pg64, 1)), hq_w(vec_get(_pg64, 2)), hq_w(vec_get(_pg64, 3)))
+                                  false => {
+                                    eprint((("Unknown math operator '" + _pg62) + "'"))
+                                    exit_code(1)
+                                    hq_zero()
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  _ => hq_zero()
+}
+
+eval_mexpr_finish(name) @ ↑(↑(U₀)) := {
+  eprint((("Unknown variable or let-binding '" + name) + "' in space"))
+  exit_code(1)
+  hq_zero()
+}
+
+# ------------------------------------------------------------------------------
+# 1. Deliverable 1: Constructive `theory` `ThDef` -> Executable `TopFn` Lowering
+# ------------------------------------------------------------------------------
+
+sw_sanitize_ident_loop(s, i, n, acc) @ ↑(U₀) := match (i >= n) {
+  true => acc
+  false => {
+    b := str_byte_at(s, i)
+    ok_ch := (((b >= 48) && (b <= 57)) || (((b >= 65) && (b <= 90)) || (((b >= 97) && (b <= 122)) || (b == 95))))
+    ch := match ok_ch {
+      true => str_from_byte(b)
+      false => "_x_"
+    }
+    sw_sanitize_ident_loop(s, (i + 1), n, (acc + ch))
+  }
+}
+
+sw_sanitize_ident(s) @ ↑(U₀) := sw_sanitize_ident_loop(s, 0, str_len(s), "")
+
+sw_vec_has_str_loop(v, i, n, target) @ ↑(↑(U₀)) := match (i >= n) {
+  true => false
+  false => match (vec_get(v, i) == target) {
+    true => true
+    false => sw_vec_has_str_loop(v, (i + 1), n, target)
+  }
+}
+
+sw_vec_has_str(v, target) @ ↑(↑(U₀)) := sw_vec_has_str_loop(v, 0, vec_len(v), target)
+
+sw_next_tmp(box) @ ↑(↑(U₀)) := {
+  k := vec_get(box, 0)
+  vec_set(box, 0, (k + 1))
+  k
+}
+
+sw_count_true_loop(mask, i, n, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => {
+    nxt := match vec_get(mask, i) {
+      true => (acc + 1)
+      false => acc
+    }
+    sw_count_true_loop(mask, (i + 1), n, nxt)
+  }
+}
+
+sw_is_comp_carrier(ty, erased_vars, defs, cnt) @ ↑(↑(U₀)) := {
+  direct_erased := match ty {
+    TVar(vn) => sw_vec_has_str(erased_vars, vn)
+    _ => false
+  }
+  match direct_erased {
+    true => true
+    false => {
+      tw := t_whnf(ty, defs, cnt)
+      match tw {
+        TNat => true
+        TBool => true
+        TUnit => true
+        TVar(vn2) => sw_vec_has_str(erased_vars, vn2)
+        TSum(a, b) => (sw_is_comp_carrier(a, erased_vars, defs, cnt) && sw_is_comp_carrier(b, erased_vars, defs, cnt))
+        TSig(_, a, b) => (sw_is_comp_carrier(a, erased_vars, defs, cnt) && sw_is_comp_carrier(b, erased_vars, defs, cnt))
+        _ => false
+      }
+    }
+  }
+}
+
+sw_carrier_ret_sort(ty, defs, cnt) @ ↑(↑(U₀)) := {
+  tw := t_whnf(ty, defs, cnt)
+  match tw {
+    TNat => 1
+    TBool => 3
+    TUnit => 1
+    TSum(_, _) => 5
+    TSig(_, _, _) => 5
+    _ => 0
+  }
+}
+
+sw_peel_signature_loop(cur_ty, cur_body, idx, erased_vars, param_mask, runtime_params, defs, cnt) @ ↑(↑(U₀)) := {
+  tw := t_whnf(cur_ty, defs, cnt)
+  match tw {
+    TPi(pname, dom, cod) => {
+      dw := t_whnf(dom, defs, cnt)
+      is_univ_dom := match dw {
+        TUniv(_) => true
+        _ => false
+      }
+      match is_univ_dom {
+        true => {
+          ev2 := vec_clone(erased_vars)
+          step_pair := match cur_body {
+            TLam(bx, _, bbody) => {
+              match (bx != "_") {
+                true => {
+                  vec_push(ev2, bx)
+                  0
+                }
+                false => 0
+              }
+              match ((pname != "_") && (pname != bx)) {
+                true => {
+                  vec_push(ev2, pname)
+                  0
+                }
+                false => 0
+              }
+              cod2 := match (((pname != "_") && (bx != "_")) && (pname != bx)) {
+                true => t_subst_shared(cod, pname, TVar(bx), cnt)
+                false => cod
+              }
+              [cod2, bbody]
+            }
+            TLamC(bx, bbody) => {
+              match (bx != "_") {
+                true => {
+                  vec_push(ev2, bx)
+                  0
+                }
+                false => 0
+              }
+              match ((pname != "_") && (pname != bx)) {
+                true => {
+                  vec_push(ev2, pname)
+                  0
+                }
+                false => 0
+              }
+              cod2 := match (((pname != "_") && (bx != "_")) && (pname != bx)) {
+                true => t_subst_shared(cod, pname, TVar(bx), cnt)
+                false => cod
+              }
+              [cod2, bbody]
+            }
+            _ => {
+              match (pname != "_") {
+                true => {
+                  vec_push(ev2, pname)
+                  0
+                }
+                false => 0
+              }
+              [cod, TApp(cur_body, TUnit)]
+            }
+          }
+          pm2 := vec_clone(param_mask)
+          vec_push(pm2, false)
+          sw_peel_signature_loop(vec_get(step_pair, 0), vec_get(step_pair, 1), (idx + 1), ev2, pm2, runtime_params, defs, cnt)
+        }
+        false => match sw_is_comp_carrier(dom, erased_vars, defs, cnt) {
+          false => [false, vec_new(), vec_new(), TUnit, 0]
+          true => {
+            rp := ("_thp_" + int_to_str(idx))
+            cod2 := match (pname != "_") {
+              true => t_subst_shared(cod, pname, TVar(rp), cnt)
+              false => cod
+            }
+            b2 := match cur_body {
+              TLam(bx, _, bbody) => match (bx == "_") {
+                true => bbody
+                false => t_subst_shared(bbody, bx, TVar(rp), cnt)
+              }
+              TLamC(bx, bbody) => match (bx == "_") {
+                true => bbody
+                false => t_subst_shared(bbody, bx, TVar(rp), cnt)
+              }
+              _ => TApp(cur_body, TVar(rp))
+            }
+            pm2 := vec_clone(param_mask)
+            vec_push(pm2, true)
+            rp2 := vec_clone(runtime_params)
+            vec_push(rp2, rp)
+            sw_peel_signature_loop(cod2, b2, (idx + 1), erased_vars, pm2, rp2, defs, cnt)
+          }
+        }
+      }
+    }
+    _ => match sw_is_comp_carrier(tw, erased_vars, defs, cnt) {
+      false => [false, vec_new(), vec_new(), TUnit, 0]
+      true => match ((vec_len(runtime_params) == 0) && (vec_len(erased_vars) > 0)) {
+        true => [false, vec_new(), vec_new(), TUnit, 0]
+        false => [true, param_mask, runtime_params, cur_body, sw_carrier_ret_sort(tw, defs, cnt)]
+      }
+    }
+  }
+}
+
+sw_peel_signature(ty, body, defs, cnt) @ ↑(↑(U₀)) := sw_peel_signature_loop(ty, body, 0, vec_new(), vec_new(), vec_new(), defs, cnt)
+
+sw_try_nat_const_loop(tm, acc) @ ↑(U₀) := match (acc > 1000000) {
+  true => [false, 0]
+  false => match tm {
+    TZero => [true, acc]
+    TSucc(sub) => sw_try_nat_const_loop(sub, (acc + 1))
+    _ => [false, 0]
+  }
+}
+
+sw_apply_1(fn_tm, arg_tm, cnt) @ ↑(↑(U₀)) := match fn_tm {
+  TLam(x, _, body) => match (x == "_") {
+    true => body
+    false => t_subst_shared(body, x, arg_tm, cnt)
+  }
+  TLamC(x, body) => match (x == "_") {
+    true => body
+    false => t_subst_shared(body, x, arg_tm, cnt)
+  }
+  _ => TApp(fn_tm, arg_tm)
+}
+
+sw_apply_2(fn_tm, a1, a2, cnt) @ ↑(↑(U₀)) := sw_apply_1(sw_apply_1(fn_tm, a1, cnt), a2, cnt)
+
+sw_tterm_mentions_var(tm, vname) @ ↑(↑(U₀)) := match tm {
+  TVar(nm) => (nm == vname)
+  TSucc(a) => sw_tterm_mentions_var(a, vname)
+  TApp(a, b) => (sw_tterm_mentions_var(a, vname) || sw_tterm_mentions_var(b, vname))
+  TLam(x, ty, b) => (sw_tterm_mentions_var(ty, vname) || ((x != vname) && sw_tterm_mentions_var(b, vname)))
+  TLamC(x, b) => ((x != vname) && sw_tterm_mentions_var(b, vname))
+  TPi(x, dom, cod) => (sw_tterm_mentions_var(dom, vname) || ((x != vname) && sw_tterm_mentions_var(cod, vname)))
+  TSig(x, dom, cod) => (sw_tterm_mentions_var(dom, vname) || ((x != vname) && sw_tterm_mentions_var(cod, vname)))
+  TSum(a, b) => (sw_tterm_mentions_var(a, vname) || sw_tterm_mentions_var(b, vname))
+  TDpair(a, b, ty) => ((sw_tterm_mentions_var(a, vname) || sw_tterm_mentions_var(b, vname)) || sw_tterm_mentions_var(ty, vname))
+  TDpairC(a, b) => (sw_tterm_mentions_var(a, vname) || sw_tterm_mentions_var(b, vname))
+  TFst(a) => sw_tterm_mentions_var(a, vname)
+  TSnd(a) => sw_tterm_mentions_var(a, vname)
+  TInl(a, ty) => (sw_tterm_mentions_var(a, vname) || sw_tterm_mentions_var(ty, vname))
+  TInlC(a) => sw_tterm_mentions_var(a, vname)
+  TInr(b, ty) => (sw_tterm_mentions_var(b, vname) || sw_tterm_mentions_var(ty, vname))
+  TInrC(b) => sw_tterm_mentions_var(b, vname)
+  TSumInd(m, s, fl, fr) => (((sw_tterm_mentions_var(m, vname) || sw_tterm_mentions_var(s, vname)) || sw_tterm_mentions_var(fl, vname)) || sw_tterm_mentions_var(fr, vname))
+  TBoolInd(m, b, t, f) => (((sw_tterm_mentions_var(m, vname) || sw_tterm_mentions_var(b, vname)) || sw_tterm_mentions_var(t, vname)) || sw_tterm_mentions_var(f, vname))
+  TUnitInd(m, u, b) => ((sw_tterm_mentions_var(m, vname) || sw_tterm_mentions_var(u, vname)) || sw_tterm_mentions_var(b, vname))
+  TNatInd(m, n, z, s) => (((sw_tterm_mentions_var(m, vname) || sw_tterm_mentions_var(n, vname)) || sw_tterm_mentions_var(z, vname)) || sw_tterm_mentions_var(s, vname))
+  TLet(x, val, b) => (sw_tterm_mentions_var(val, vname) || ((x != vname) && sw_tterm_mentions_var(b, vname)))
+  TLetAnn(x, ty, val, b) => ((sw_tterm_mentions_var(ty, vname) || sw_tterm_mentions_var(val, vname)) || ((x != vname) && sw_tterm_mentions_var(b, vname)))
+  _ => false
+}
+
+sw_collect_used_locals_loop(locals, i, n, tm, out) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out
+  false => {
+    v := vec_get(locals, i)
+    match (!sw_vec_has_str(out, v) && sw_tterm_mentions_var(tm, v)) {
+      true => {
+        vec_push(out, v)
+        0
+      }
+      false => 0
+    }
+    sw_collect_used_locals_loop(locals, (i + 1), n, tm, out)
+  }
+}
+
+sw_append_var_exprs_loop(vars, i, n, dst) @ ↑(↑(U₀)) := match (i >= n) {
+  true => dst
+  false => {
+    vec_push(dst, ExVar(vec_get(vars, i)))
+    sw_append_var_exprs_loop(vars, (i + 1), n, dst)
+  }
+}
+
+sw_rev_vec_loop(src, idx, dst) @ ↑(↑(U₀)) := match (idx < 0) {
+  true => dst
+  false => {
+    vec_push(dst, vec_get(src, idx))
+    sw_rev_vec_loop(src, (idx - 1), dst)
+  }
+}
+
+sw_unwind_tapp_loop(tm, rev_args) @ ↑(↑(U₀)) := match tm {
+  TApp(f, a) => {
+    vec_push(rev_args, a)
+    sw_unwind_tapp_loop(f, rev_args)
+  }
+  _ => [tm, sw_rev_vec_loop(rev_args, (vec_len(rev_args) - 1), vec_new())]
+}
+
+sw_rewrap_tapp_loop(head, args, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => head
+  false => sw_rewrap_tapp_loop(TApp(head, vec_get(args, i)), args, (i + 1), n)
+}
+
+sw_lower_kept_args_loop(raw_args, pmask, i, n, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget, out_exprs) @ ↑(↑(U₀)) := match (i >= n) {
+  true => [true, out_exprs]
+  false => match vec_get(pmask, i) {
+    false => sw_lower_kept_args_loop(raw_args, pmask, (i + 1), n, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget, out_exprs)
     true => {
-      pg_error(("[CHU - REFUTATION] " + map_get(res, "err")))
-      ""
+      ar := sw_lower_tterm(vec_get(raw_args, i), local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+      match !vec_get(ar, 0) {
+        true => [false, out_exprs]
+        false => {
+          vec_push(out_exprs, vec_get(ar, 1))
+          sw_lower_kept_args_loop(raw_args, pmask, (i + 1), n, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget, out_exprs)
+        }
+      }
+    }
+  }
+}
+
+sw_comp_th_has(comp_th_map, nm) @ ↑(↑(U₀)) := (map_has(comp_th_map, nm) && (!is_nil(map_get(comp_th_map, nm))))
+
+sw_lower_tterm(tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget) @ ↑(↑(U₀)) := {
+  nc := sw_try_nat_const_loop(tm, 0)
+  match vec_get(nc, 0) {
+    true => [true, ExInt(int_to_str(vec_get(nc, 1)))]
+    false => match tm {
+      TZero => [true, ExInt("0")]
+      TSucc(sub) => {
+        sr := sw_lower_tterm(sub, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(sr, 0) {
+          true => sr
+          false => [true, ExBin("+", vec_get(sr, 1), ExInt("1"))]
+        }
+      }
+      TBTrue => [true, ExBool(true)]
+      TBFalse => [true, ExBool(false)]
+      TTt => [true, ExInt("0")]
+      TVar(nm) => match sw_vec_has_str(local_vars, nm) {
+        true => [true, ExVar(nm)]
+        false => match sw_comp_th_has(comp_th_map, nm) {
+          true => {
+            ent := map_get(comp_th_map, nm)
+            pm := vec_get(ent, 1)
+            match (sw_count_true_loop(pm, 0, vec_len(pm), 0) == 0) {
+              true => [true, ExCall(vec_get(ent, 0), vec_new())]
+              false => [false, ExInt("0")]
+            }
+          }
+          false => match ((whnf_budget > 0) && map_has(local_defs, nm)) {
+            true => {
+              wt := t_whnf(tm, local_defs, mltt_cnt)
+              match (wt == tm) {
+                true => [false, ExInt("0")]
+                false => sw_lower_tterm(wt, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, (whnf_budget - 1))
+              }
+            }
+            false => [false, ExInt("0")]
+          }
+        }
+      }
+      TInst(nm, _) => match sw_comp_th_has(comp_th_map, nm) {
+        true => {
+          ent := map_get(comp_th_map, nm)
+          pm := vec_get(ent, 1)
+          match (sw_count_true_loop(pm, 0, vec_len(pm), 0) == 0) {
+            true => [true, ExCall(vec_get(ent, 0), vec_new())]
+            false => [false, ExInt("0")]
+          }
+        }
+        false => match (whnf_budget > 0) {
+          true => {
+            wt := t_whnf(tm, local_defs, mltt_cnt)
+            match (wt == tm) {
+              true => [false, ExInt("0")]
+              false => sw_lower_tterm(wt, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, (whnf_budget - 1))
+            }
+          }
+          false => [false, ExInt("0")]
+        }
+      }
+      TBoolInd(_, b_tm, t_tm, f_tm) => {
+        br := sw_lower_tterm(b_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(br, 0) {
+          true => br
+          false => {
+            tr := sw_lower_tterm(t_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(tr, 0) {
+              true => tr
+              false => {
+                fr := sw_lower_tterm(f_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+                match !vec_get(fr, 0) {
+                  true => fr
+                  false => [true, ExSelect(vec_get(br, 1), vec_get(tr, 1), vec_get(fr, 1))]
+                }
+              }
+            }
+          }
+        }
+      }
+      TUnitInd(_, u_tm, body_tm) => {
+        ur := sw_lower_tterm(u_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(ur, 0) {
+          true => ur
+          false => {
+            br := sw_lower_tterm(body_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(br, 0) {
+              true => br
+              false => {
+                uv := ("_thu_" + int_to_str(sw_next_tmp(tmp_box)))
+                [true, ExBind(uv, vec_get(ur, 1), vec_get(br, 1))]
+              }
+            }
+          }
+        }
+      }
+      TDpair(a_tm, b_tm, _) => {
+        ar := sw_lower_tterm(a_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(ar, 0) {
+          true => ar
+          false => {
+            br := sw_lower_tterm(b_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(br, 0) {
+              true => br
+              false => [true, ExArr([vec_get(ar, 1), vec_get(br, 1)])]
+            }
+          }
+        }
+      }
+      TDpairC(a_tm, b_tm) => {
+        ar := sw_lower_tterm(a_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(ar, 0) {
+          true => ar
+          false => {
+            br := sw_lower_tterm(b_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(br, 0) {
+              true => br
+              false => [true, ExArr([vec_get(ar, 1), vec_get(br, 1)])]
+            }
+          }
+        }
+      }
+      TFst(p_tm) => {
+        pr := sw_lower_tterm(p_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(pr, 0) {
+          true => pr
+          false => [true, ExCall("rt_vec_get_u0", [vec_get(pr, 1), ExInt("0")])]
+        }
+      }
+      TSnd(p_tm) => {
+        pr := sw_lower_tterm(p_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(pr, 0) {
+          true => pr
+          false => [true, ExCall("rt_vec_get_u0", [vec_get(pr, 1), ExInt("1")])]
+        }
+      }
+      TInl(a_tm, _) => {
+        ar := sw_lower_tterm(a_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(ar, 0) {
+          true => ar
+          false => [true, ExArr([ExInt("0"), vec_get(ar, 1)])]
+        }
+      }
+      TInlC(a_tm) => {
+        ar := sw_lower_tterm(a_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(ar, 0) {
+          true => ar
+          false => [true, ExArr([ExInt("0"), vec_get(ar, 1)])]
+        }
+      }
+      TInr(b_tm, _) => {
+        br := sw_lower_tterm(b_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(br, 0) {
+          true => br
+          false => [true, ExArr([ExInt("1"), vec_get(br, 1)])]
+        }
+      }
+      TInrC(b_tm) => {
+        br := sw_lower_tterm(b_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(br, 0) {
+          true => br
+          false => [true, ExArr([ExInt("1"), vec_get(br, 1)])]
+        }
+      }
+      TSumInd(_, s_tm, fn_l, fn_r) => {
+        sr := sw_lower_tterm(s_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(sr, 0) {
+          true => sr
+          false => {
+            id_k := sw_next_tmp(tmp_box)
+            sv := ("_ths_" + int_to_str(id_k))
+            lv := ("_thl_" + int_to_str(id_k))
+            rv := ("_thr_" + int_to_str(id_k))
+            l_tm := sw_apply_1(fn_l, TVar(lv), mltt_cnt)
+            r_tm := sw_apply_1(fn_r, TVar(rv), mltt_cnt)
+            l_locs := vec_clone(local_vars)
+            vec_push(l_locs, lv)
+            r_locs := vec_clone(local_vars)
+            vec_push(r_locs, rv)
+            lr := sw_lower_tterm(l_tm, l_locs, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(lr, 0) {
+              true => lr
+              false => {
+                rr := sw_lower_tterm(r_tm, r_locs, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+                match !vec_get(rr, 0) {
+                  true => rr
+                  false => {
+                    cond_e := ExBin("==", ExCall("rt_vec_get_u0", [ExVar(sv), ExInt("0")]), ExInt("0"))
+                    pay_e := ExCall("rt_vec_get_u0", [ExVar(sv), ExInt("1")])
+                    [true, ExBind(sv, vec_get(sr, 1), ExSelect(cond_e, ExBind(lv, pay_e, vec_get(lr, 1)), ExBind(rv, pay_e, vec_get(rr, 1))))]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      TNatInd(_, n_tm, base_tm, step_fn) => {
+        nr := sw_lower_tterm(n_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(nr, 0) {
+          true => nr
+          false => {
+            br := sw_lower_tterm(base_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(br, 0) {
+              true => br
+              false => {
+                id_k := sw_next_tmp(tmp_box)
+                iv := ("_thi_" + int_to_str(id_k))
+                limv := ("_thn_" + int_to_str(id_k))
+                accv := ("_tha_" + int_to_str(id_k))
+                step_tm := sw_apply_2(step_fn, TVar(iv), TVar(accv), mltt_cnt)
+                free_locs := sw_collect_used_locals_loop(local_vars, 0, vec_len(local_vars), step_tm, vec_new())
+                hparams := concat_vecs([iv, limv, accv], free_locs)
+                st_r := sw_lower_tterm(step_tm, hparams, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+                match !vec_get(st_r, 0) {
+                  true => st_r
+                  false => {
+                    hname := ((("__th_nat_ind_" + fn_prefix) + "_") + int_to_str(id_k))
+                    rec_args := sw_append_var_exprs_loop(free_locs, 0, vec_len(free_locs), [ExBin("+", ExVar(iv), ExInt("1")), ExVar(limv), vec_get(st_r, 1)])
+                    hbody := ExSelect(ExBin("<", ExVar(iv), ExVar(limv)), ExCall(hname, rec_args), ExVar(accv))
+                    vec_push(helper_fns, TopFn(hname, hparams, [StRet(hbody)]))
+                    init_args := sw_append_var_exprs_loop(free_locs, 0, vec_len(free_locs), [ExInt("0"), vec_get(nr, 1), vec_get(br, 1)])
+                    [true, ExCall(hname, init_args)]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      TLet(x, val_tm, body_tm) => {
+        vr := sw_lower_tterm(val_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(vr, 0) {
+          true => vr
+          false => {
+            bv := ("_thv_" + int_to_str(sw_next_tmp(tmp_box)))
+            b_sub := match (x == "_") {
+              true => body_tm
+              false => t_subst_shared(body_tm, x, TVar(bv), mltt_cnt)
+            }
+            locs2 := vec_clone(local_vars)
+            vec_push(locs2, bv)
+            br := sw_lower_tterm(b_sub, locs2, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(br, 0) {
+              true => br
+              false => [true, ExBind(bv, vec_get(vr, 1), vec_get(br, 1))]
+            }
+          }
+        }
+      }
+      TLetAnn(x, _, val_tm, body_tm) => {
+        vr := sw_lower_tterm(val_tm, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+        match !vec_get(vr, 0) {
+          true => vr
+          false => {
+            bv := ("_thv_" + int_to_str(sw_next_tmp(tmp_box)))
+            b_sub := match (x == "_") {
+              true => body_tm
+              false => t_subst_shared(body_tm, x, TVar(bv), mltt_cnt)
+            }
+            locs2 := vec_clone(local_vars)
+            vec_push(locs2, bv)
+            br := sw_lower_tterm(b_sub, locs2, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+            match !vec_get(br, 0) {
+              true => br
+              false => [true, ExBind(bv, vec_get(vr, 1), vec_get(br, 1))]
+            }
+          }
+        }
+      }
+      TApp(_, _) => {
+        unw := sw_unwind_tapp_loop(tm, vec_new())
+        head := vec_get(unw, 0)
+        raw_args := vec_get(unw, 1)
+        nargs := vec_len(raw_args)
+        is_beta := match head {
+          TLam(_, _, _) => true
+          TLamC(_, _) => true
+          _ => false
+        }
+        match is_beta {
+          true => {
+            red0 := sw_apply_1(head, vec_get(raw_args, 0), mltt_cnt)
+            red := sw_rewrap_tapp_loop(red0, raw_args, 1, nargs)
+            sw_lower_tterm(red, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+          }
+          false => {
+            fn_sym := match head {
+              TVar(nm) => nm
+              TInst(nm, _) => nm
+              _ => ""
+            }
+            is_global_sym := ((fn_sym != "") && !sw_vec_has_str(local_vars, fn_sym))
+            is_add := ((is_global_sym && (nargs == 2)) && ((fn_sym == "add") || str_starts_with(fn_sym, "add$")))
+            is_mul := ((is_global_sym && (nargs == 2)) && ((fn_sym == "mul") || str_starts_with(fn_sym, "mul$")))
+            match (is_add || is_mul) {
+              true => {
+                r0 := sw_lower_tterm(vec_get(raw_args, 0), local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+                match !vec_get(r0, 0) {
+                  true => r0
+                  false => {
+                    r1 := sw_lower_tterm(vec_get(raw_args, 1), local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget)
+                    match !vec_get(r1, 0) {
+                      true => r1
+                      false => {
+                        bop := match is_add {
+                          true => "+"
+                          false => "*"
+                        }
+                        [true, ExBin(bop, vec_get(r0, 1), vec_get(r1, 1))]
+                      }
+                    }
+                  }
+                }
+              }
+              false => match (is_global_sym && sw_comp_th_has(comp_th_map, fn_sym)) {
+                true => {
+                  ent := map_get(comp_th_map, fn_sym)
+                  exec_nm := vec_get(ent, 0)
+                  pmask := vec_get(ent, 1)
+                  match (nargs != vec_len(pmask)) {
+                    true => [false, ExInt("0")]
+                    false => {
+                      kr := sw_lower_kept_args_loop(raw_args, pmask, 0, nargs, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, whnf_budget, vec_new())
+                      match !vec_get(kr, 0) {
+                        true => [false, ExInt("0")]
+                        false => [true, ExCall(exec_nm, vec_get(kr, 1))]
+                      }
+                    }
+                  }
+                }
+                false => match (whnf_budget > 0) {
+                  true => {
+                    wt := t_whnf(tm, local_defs, mltt_cnt)
+                    match (wt == tm) {
+                      true => [false, ExInt("0")]
+                      false => sw_lower_tterm(wt, local_vars, comp_th_map, local_defs, mltt_cnt, fn_prefix, tmp_box, helper_fns, (whnf_budget - 1))
+                    }
+                  }
+                  false => [false, ExInt("0")]
+                }
+              }
+            }
+          }
+        }
+      }
+      _ => [false, ExInt("0")]
+    }
+  }
+}
+
+sw_record_params_loop(i, k, out) @ ↑(↑(U₀)) := match (i >= k) {
+  true => out
+  false => {
+    vec_push(out, ("_thrf_" + int_to_str(i)))
+    sw_record_params_loop((i + 1), k, out)
+  }
+}
+
+sw_record_nested_pair_expr(params, i, k) @ ↑(↑(U₀)) := match (k == 0) {
+  true => ExInt("0")
+  false => match ((i + 1) >= k) {
+    true => ExVar(vec_get(params, i))
+    false => ExArr([ExVar(vec_get(params, i)), sw_record_nested_pair_expr(params, (i + 1), k)])
+  }
+}
+
+sw_synth_record_ctor_fn(fn_name, k) @ ↑(↑(U₀)) := {
+  ps := sw_record_params_loop(0, k, vec_new())
+  TopFn(fn_name, ps, [StRet(sw_record_nested_pair_expr(ps, 0, k))])
+}
+
+sw_expr_direct_chu_u(e, callees_out) @ ↑(↑(U₀)) := match e {
+  ExArr(es) => {
+    u_sub := sw_exprs_direct_chu_u_loop(es, 0, vec_len(es), callees_out, 1)
+    u_sub
+  }
+  ExUn(_, a) => sw_expr_direct_chu_u(a, callees_out)
+  ExBin(_, a, b) => {
+    ua := sw_expr_direct_chu_u(a, callees_out)
+    ub := sw_expr_direct_chu_u(b, callees_out)
+    match (ua > ub) {
+      true => ua
+      false => ub
+    }
+  }
+  ExCall(nm, args) => {
+    ua := sw_exprs_direct_chu_u_loop(args, 0, vec_len(args), callees_out, 0)
+    match (nm != "rt_vec_get_u0") {
+      true => {
+        map_set(callees_out, nm, true)
+        0
+      }
+      false => 0
+    }
+    ua
+  }
+  ExSelect(c, t, f) => {
+    uc := sw_expr_direct_chu_u(c, callees_out)
+    ut := sw_expr_direct_chu_u(t, callees_out)
+    uf := sw_expr_direct_chu_u(f, callees_out)
+    m1 := match (uc > ut) {
+      true => uc
+      false => ut
+    }
+    match (m1 > uf) {
+      true => m1
+      false => uf
+    }
+  }
+  ExBind(_, rhs, body) => {
+    ur := sw_expr_direct_chu_u(rhs, callees_out)
+    ub := sw_expr_direct_chu_u(body, callees_out)
+    match (ur > ub) {
+      true => ur
+      false => ub
+    }
+  }
+  _ => 0
+}
+
+sw_exprs_direct_chu_u_loop(es, i, n, callees_out, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => {
+    u := sw_expr_direct_chu_u(vec_get(es, i), callees_out)
+    nxt := match (u > acc) {
+      true => u
+      false => acc
+    }
+    sw_exprs_direct_chu_u_loop(es, (i + 1), n, callees_out, nxt)
+  }
+}
+
+sw_stmts_direct_chu_u_loop(stmts, i, n, callees_out, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => {
+    st := vec_get(stmts, i)
+    u := match st {
+      StLet(_, e) => sw_expr_direct_chu_u(e, callees_out)
+      StRet(e) => sw_expr_direct_chu_u(e, callees_out)
+      StTail(e) => sw_expr_direct_chu_u(e, callees_out)
+      StExpr(e) => sw_expr_direct_chu_u(e, callees_out)
+      _ => 0
+    }
+    nxt := match (u > acc) {
+      true => u
+      false => acc
+    }
+    sw_stmts_direct_chu_u_loop(stmts, (i + 1), n, callees_out, nxt)
+  }
+}
+
+sw_chu_ann_from_level(u) @ ↑(U₀) := match (u <= 0) {
+  true => ["CHU_UNIV", 0, "U(0)"]
+  false => match (u == 1) {
+    true => ["CHU_UNIV", 1, "U(1)"]
+    false => ["CHU_UNIV", 2, "U(2)"]
+  }
+}
+
+sw_chu_txt_from_level(u) @ U₀ := match (u <= 0) {
+  true => "U₀"
+  false => match (u == 1) {
+    true => "↑(U₀)"
+    false => "↑(↑(U₀))"
+  }
+}
+
+sw_init_lowered_chu_loop(recs, i, n, u_map, edges_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    rec := vec_get(recs, i)
+    tfn := vec_get(rec, 0)
+    match tfn {
+      TopFn(fnm, _, stmts) => {
+        callees := map_new()
+        u0 := sw_stmts_direct_chu_u_loop(stmts, 0, vec_len(stmts), callees, 0)
+        map_set(u_map, fnm, u0)
+        map_set(edges_map, fnm, callees)
+        0
+      }
+      _ => 0
+    }
+    sw_init_lowered_chu_loop(recs, (i + 1), n, u_map, edges_map)
+  }
+}
+
+sw_max_callee_u_loop(keys, j, m, u_map, cur) @ ↑(↑(U₀)) := match (j >= m) {
+  true => cur
+  false => {
+    ck := vec_get(keys, j)
+    cu := match map_has(u_map, ck) {
+      true => map_get(u_map, ck)
+      false => 0
+    }
+    nxt := match (cu > cur) {
+      true => cu
+      false => cur
+    }
+    sw_max_callee_u_loop(keys, (j + 1), m, u_map, nxt)
+  }
+}
+
+sw_relax_lowered_chu_once(names, i, n, u_map, edges_map, changed) @ ↑(↑(U₀)) := match (i >= n) {
+  true => changed
+  false => {
+    nm := vec_get(names, i)
+    cur := map_get(u_map, nm)
+    cks := map_keys(map_get(edges_map, nm))
+    mx := sw_max_callee_u_loop(cks, 0, vec_len(cks), u_map, cur)
+    ch2 := match (mx > cur) {
+      true => {
+        map_set(u_map, nm, mx)
+        true
+      }
+      false => changed
+    }
+    sw_relax_lowered_chu_once(names, (i + 1), n, u_map, edges_map, ch2)
+  }
+}
+
+sw_relax_lowered_chu_fix(names, u_map, edges_map) @ ↑(↑(U₀)) := {
+  ch := sw_relax_lowered_chu_once(names, 0, vec_len(names), u_map, edges_map, false)
+  match ch {
+    true => sw_relax_lowered_chu_fix(names, u_map, edges_map)
+    false => 0
+  }
+}
+
+sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_by_file) @ ↑(↑(U₀)) := {
+  fmap := map_get(explicit_fns_by_file, src_path)
+  conflict := ((!is_nil(fmap)) && map_has(fmap, raw_name))
+  match conflict {
+    true => {
+      eprint((((("[FAIL | UNIFIED-SHADOW] file '" + src_path) + "' declares both computational theory def '") + raw_name) + "' and an unlinked executable TopFn of the same name"))
+      exit_code(1)
+      0
+    }
+    false => 0
+  }
+}
+
+sw_classify_records_loop(elab_records, i, n, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, comp_th_map, lowered_recs, latest_unqual) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    rec := vec_get(elab_records, i)
+    raw_name := vec_get(rec, 0)
+    sym := vec_get(rec, 1)
+    th_name := vec_get(rec, 2)
+    src_path := vec_get(rec, 3)
+    fnames := vec_get(rec, 4)
+    body_e := vec_get(rec, 6)
+    match sw_is_comp_carrier(body_e, vec_new(), local_defs, mltt_cnt) {
+      false => 0
+      true => {
+        sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_by_file)
+        k := vec_len(fnames)
+        int_nm := ((("__threc__" + sw_sanitize_ident(th_name)) + "__") + sw_sanitize_ident(raw_name))
+        tfn := sw_synth_record_ctor_fn(int_nm, k)
+        rsort := match (k >= 2) {
+          true => 5
+          false => 0
+        }
+        vec_push(lowered_recs, [tfn, src_path, rsort])
+        match !map_has(explicit_fns_global, raw_name) {
+          true => {
+            ps := sw_record_params_loop(0, k, vec_new())
+            map_set(latest_unqual, raw_name, [int_nm, ps, src_path, rsort])
+            0
+          }
+          false => 0
+        }
+      }
+    }
+    sw_classify_records_loop(elab_records, (i + 1), n, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, comp_th_map, lowered_recs, latest_unqual)
+  }
+}
+
+sw_classify_thdefs_loop(elab_thdefs, i, n, local_defs, mltt_cnt, comp_th_map, candidates) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    td := vec_get(elab_thdefs, i)
+    raw_name := vec_get(td, 0)
+    sym := vec_get(td, 1)
+    th_name := vec_get(td, 2)
+    src_path := vec_get(td, 3)
+    ty_e := vec_get(td, 5)
+    body_e := vec_get(td, 6)
+    peel := sw_peel_signature(ty_e, body_e, local_defs, mltt_cnt)
+    match vec_get(peel, 0) {
+      false => 0
+      true => {
+        pmask := vec_get(peel, 1)
+        rparams := vec_get(peel, 2)
+        pbody := vec_get(peel, 3)
+        rsort := vec_get(peel, 4)
+        int_nm := ((("__thdef__" + sw_sanitize_ident(th_name)) + "__") + sw_sanitize_ident(raw_name))
+        map_set(comp_th_map, sym, [int_nm, pmask, rsort])
+        vec_push(candidates, [raw_name, sym, th_name, src_path, rparams, pbody, int_nm, rsort])
+        0
+      }
+    }
+    sw_classify_thdefs_loop(elab_thdefs, (i + 1), n, local_defs, mltt_cnt, comp_th_map, candidates)
+  }
+}
+
+sw_prune_thdefs_once_loop(cands, i, n, comp_th_map, local_defs, mltt_cnt, removed) @ ↑(↑(U₀)) := match (i >= n) {
+  true => removed
+  false => {
+    c := vec_get(cands, i)
+    sym := vec_get(c, 1)
+    match !sw_comp_th_has(comp_th_map, sym) {
+      true => sw_prune_thdefs_once_loop(cands, (i + 1), n, comp_th_map, local_defs, mltt_cnt, removed)
+      false => {
+        rparams := vec_get(c, 4)
+        pbody := vec_get(c, 5)
+        int_nm := vec_get(c, 6)
+        lr := sw_lower_tterm(pbody, rparams, comp_th_map, local_defs, mltt_cnt, int_nm, [0], vec_new(), 8)
+        rem2 := match !vec_get(lr, 0) {
+          true => {
+            # Rebuild map without sym handled by marking entry nil
+            map_set(comp_th_map, sym, __pack(0, 0))
+            true
+          }
+          false => removed
+        }
+        sw_prune_thdefs_once_loop(cands, (i + 1), n, comp_th_map, local_defs, mltt_cnt, rem2)
+      }
+    }
+  }
+}
+
+sw_clean_nil_map_loop(keys, i, n, src_map, dst_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => dst_map
+  false => {
+    k := vec_get(keys, i)
+    v := map_get(src_map, k)
+    match !is_nil(v) {
+      true => {
+        map_set(dst_map, k, v)
+        0
+      }
+      false => 0
+    }
+    sw_clean_nil_map_loop(keys, (i + 1), n, src_map, dst_map)
+  }
+}
+
+sw_prune_thdefs_fix(cands, comp_th_map, local_defs, mltt_cnt) @ ↑(↑(U₀)) := {
+  rem := sw_prune_thdefs_once_loop(cands, 0, vec_len(cands), comp_th_map, local_defs, mltt_cnt, false)
+  ks := map_keys(comp_th_map)
+  clean := sw_clean_nil_map_loop(ks, 0, vec_len(ks), comp_th_map, map_new())
+  match rem {
+    true => sw_prune_thdefs_fix(cands, clean, local_defs, mltt_cnt)
+    false => clean
+  }
+}
+
+sw_push_helpers_loop(helpers, j, m, src_path, lowered_recs) @ ↑(↑(U₀)) := match (j >= m) {
+  true => 0
+  false => {
+    vec_push(lowered_recs, [vec_get(helpers, j), src_path, 0])
+    sw_push_helpers_loop(helpers, (j + 1), m, src_path, lowered_recs)
+  }
+}
+
+sw_emit_thdefs_loop(cands, i, n, comp_th_map, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, lowered_recs, latest_unqual) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    c := vec_get(cands, i)
+    raw_name := vec_get(c, 0)
+    sym := vec_get(c, 1)
+    src_path := vec_get(c, 3)
+    rparams := vec_get(c, 4)
+    pbody := vec_get(c, 5)
+    int_nm := vec_get(c, 6)
+    rsort := vec_get(c, 7)
+    match sw_comp_th_has(comp_th_map, sym) {
+      false => 0
+      true => {
+        sw_check_shadow_or_fail(src_path, raw_name, explicit_fns_by_file)
+        helpers := vec_new()
+        lr := sw_lower_tterm(pbody, rparams, comp_th_map, local_defs, mltt_cnt, int_nm, [0], helpers, 8)
+        match vec_get(lr, 0) {
+          false => 0
+          true => {
+            sw_push_helpers_loop(helpers, 0, vec_len(helpers), src_path, lowered_recs)
+            vec_push(lowered_recs, [TopFn(int_nm, rparams, [StRet(vec_get(lr, 1))]), src_path, rsort])
+            match !map_has(explicit_fns_global, raw_name) {
+              true => {
+                map_set(latest_unqual, raw_name, [int_nm, rparams, src_path, rsort])
+                0
+              }
+              false => 0
+            }
+          }
+        }
+      }
+    }
+    sw_emit_thdefs_loop(cands, (i + 1), n, comp_th_map, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, lowered_recs, latest_unqual)
+  }
+}
+
+sw_emit_unqual_wrappers_loop(keys, i, n, latest_unqual, lowered_recs) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    raw_nm := vec_get(keys, i)
+    info := map_get(latest_unqual, raw_nm)
+    int_nm := vec_get(info, 0)
+    rparams := vec_get(info, 1)
+    src_path := vec_get(info, 2)
+    rsort := vec_get(info, 3)
+    call_args := sw_append_var_exprs_loop(rparams, 0, vec_len(rparams), vec_new())
+    vec_push(lowered_recs, [TopFn(raw_nm, rparams, [StRet(ExCall(int_nm, call_args))]), src_path, rsort])
+    sw_emit_unqual_wrappers_loop(keys, (i + 1), n, latest_unqual, lowered_recs)
+  }
+}
+
+# Returns [lowered_recs, u_map, edges_map] where each lowered_rec = [TopFn, src_path, ret_sort]
+sw_lower_all_thdefs(elab_thdefs, elab_records, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global) @ ↑(↑(U₀)) := {
+  raw_map := map_new()
+  cands := vec_new()
+  lowered_recs := vec_new()
+  latest_unqual := map_new()
+  sw_classify_records_loop(elab_records, 0, vec_len(elab_records), local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, raw_map, lowered_recs, latest_unqual)
+  sw_classify_thdefs_loop(elab_thdefs, 0, vec_len(elab_thdefs), local_defs, mltt_cnt, raw_map, cands)
+  clean_map := sw_prune_thdefs_fix(cands, raw_map, local_defs, mltt_cnt)
+  sw_emit_thdefs_loop(cands, 0, vec_len(cands), clean_map, local_defs, mltt_cnt, explicit_fns_by_file, explicit_fns_global, lowered_recs, latest_unqual)
+  ukeys := map_keys(latest_unqual)
+  sw_emit_unqual_wrappers_loop(ukeys, 0, vec_len(ukeys), latest_unqual, lowered_recs)
+  u_map := map_new()
+  edges_map := map_new()
+  sw_init_lowered_chu_loop(lowered_recs, 0, vec_len(lowered_recs), u_map, edges_map)
+  sw_relax_lowered_chu_fix(map_keys(u_map), u_map, edges_map)
+  [lowered_recs, u_map, edges_map]
+}
+
+sw_register_lowered_in_shared_loop(lowered_recs, i, n, u_map, edges_map, shared, fn_arities, fn_ret_sorts) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    rec := vec_get(lowered_recs, i)
+    tfn := vec_get(rec, 0)
+    rsort := vec_get(rec, 2)
+    match tfn {
+      TopFn(fnm, params, _) => {
+        map_set(fn_arities, fnm, vec_len(params))
+        match (rsort > 0) {
+          true => {
+            map_set(fn_ret_sorts, fnm, rsort)
+            0
+          }
+          false => 0
+        }
+        match !is_nil(shared) {
+          true => {
+            graph := vec_get(shared, 3)
+            fn_univs := vec_get(shared, 4)
+            ctors := vec_get(shared, 5)
+            fns_tbl := map_get(ctors, "#fns")
+            match !map_has(graph, fnm) {
+              true => {
+                map_set(graph, fnm, map_get(edges_map, fnm))
+                map_set(fn_univs, fnm, sw_chu_ann_from_level(map_get(u_map, fnm)))
+                match !is_nil(fns_tbl) {
+                  true => {
+                    map_set(fns_tbl, fnm, tfn)
+                    0
+                  }
+                  false => 0
+                }
+              }
+              false => 0
+            }
+          }
+          false => 0
+        }
+      }
+      _ => 0
+    }
+    sw_register_lowered_in_shared_loop(lowered_recs, (i + 1), n, u_map, edges_map, shared, fn_arities, fn_ret_sorts)
+  }
+}
+
+sw_collect_calls_in_expr(e, out_set) @ ↑(↑(U₀)) := match e {
+  ExArr(es) => sw_collect_calls_in_exprs_loop(es, 0, vec_len(es), out_set)
+  ExUn(_, a) => sw_collect_calls_in_expr(a, out_set)
+  ExBin(_, a, b) => {
+    sw_collect_calls_in_expr(a, out_set)
+    sw_collect_calls_in_expr(b, out_set)
+  }
+  ExCall(nm, args) => {
+    map_set(out_set, nm, true)
+    sw_collect_calls_in_exprs_loop(args, 0, vec_len(args), out_set)
+  }
+  ExSelect(c, t, f) => {
+    sw_collect_calls_in_expr(c, out_set)
+    sw_collect_calls_in_expr(t, out_set)
+    sw_collect_calls_in_expr(f, out_set)
+  }
+  ExBind(_, rhs, body) => {
+    sw_collect_calls_in_expr(rhs, out_set)
+    sw_collect_calls_in_expr(body, out_set)
+  }
+  ExCases(s, arms) => {
+    sw_collect_calls_in_expr(s, out_set)
+    sw_collect_calls_in_arms_loop(arms, 0, vec_len(arms), out_set)
+  }
+  _ => 0
+}
+
+sw_collect_calls_in_exprs_loop(es, i, n, out_set) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    sw_collect_calls_in_expr(vec_get(es, i), out_set)
+    sw_collect_calls_in_exprs_loop(es, (i + 1), n, out_set)
+  }
+}
+
+sw_collect_calls_in_arms_loop(arms, i, n, out_set) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    arm := vec_get(arms, i)
+    match arm {
+      MatchArm(_, _, body) => sw_collect_calls_in_stmts_loop(body, 0, vec_len(body), out_set)
+      _ => 0
+    }
+    sw_collect_calls_in_arms_loop(arms, (i + 1), n, out_set)
+  }
+}
+
+sw_collect_calls_in_stmts_loop(stmts, i, n, out_set) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    st := vec_get(stmts, i)
+    match st {
+      StLet(_, e) => sw_collect_calls_in_expr(e, out_set)
+      StAssign(_, e) => sw_collect_calls_in_expr(e, out_set)
+      StRet(e) => sw_collect_calls_in_expr(e, out_set)
+      StTail(e) => sw_collect_calls_in_expr(e, out_set)
+      StExpr(e) => sw_collect_calls_in_expr(e, out_set)
+      StMatch(s, arms) => {
+        sw_collect_calls_in_expr(s, out_set)
+        sw_collect_calls_in_arms_loop(arms, 0, vec_len(arms), out_set)
+      }
+      _ => 0
+    }
+    sw_collect_calls_in_stmts_loop(stmts, (i + 1), n, out_set)
+  }
+}
+
+sw_collect_calls_in_items_loop(items, i, n, out_set) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    it := vec_get(items, i)
+    match it {
+      TopFn(_, _, stmts) => sw_collect_calls_in_stmts_loop(stmts, 0, vec_len(stmts), out_set)
+      _ => 0
+    }
+    sw_collect_calls_in_items_loop(items, (i + 1), n, out_set)
+  }
+}
+
+sw_index_lowered_by_name_loop(lowered_recs, i, n, by_name, source_paths_map, include_local_defs, worklist, kept_set) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    rec := vec_get(lowered_recs, i)
+    tfn := vec_get(rec, 0)
+    sp := vec_get(rec, 1)
+    match tfn {
+      TopFn(fnm, _, _) => {
+        map_set(by_name, fnm, tfn)
+        match (include_local_defs && map_has(source_paths_map, sp)) {
+          true => {
+            map_set(kept_set, fnm, true)
+            vec_push(worklist, fnm)
+            0
+          }
+          false => 0
+        }
+      }
+      _ => 0
+    }
+    sw_index_lowered_by_name_loop(lowered_recs, (i + 1), n, by_name, source_paths_map, include_local_defs, worklist, kept_set)
+  }
+}
+
+sw_seed_worklist_from_calls_loop(call_keys, i, n, by_name, kept_set, worklist) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    ck := vec_get(call_keys, i)
+    match (map_has(by_name, ck) && !map_has(kept_set, ck)) {
+      true => {
+        map_set(kept_set, ck, true)
+        vec_push(worklist, ck)
+        0
+      }
+      false => 0
+    }
+    sw_seed_worklist_from_calls_loop(call_keys, (i + 1), n, by_name, kept_set, worklist)
+  }
+}
+
+sw_expand_lowered_worklist_loop(worklist, wi, by_name, edges_map, kept_set) @ ↑(↑(U₀)) := match (wi >= vec_len(worklist)) {
+  true => 0
+  false => {
+    cur := vec_get(worklist, wi)
+    match map_has(edges_map, cur) {
+      true => {
+        cks := map_keys(map_get(edges_map, cur))
+        sw_seed_worklist_from_calls_loop(cks, 0, vec_len(cks), by_name, kept_set, worklist)
+        0
+      }
+      false => 0
+    }
+    sw_expand_lowered_worklist_loop(worklist, (wi + 1), by_name, edges_map, kept_set)
+  }
+}
+
+sw_filter_kept_lowered_loop(lowered_recs, i, n, kept_set, out_fns) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out_fns
+  false => {
+    rec := vec_get(lowered_recs, i)
+    tfn := vec_get(rec, 0)
+    match tfn {
+      TopFn(fnm, _, _) => match map_has(kept_set, fnm) {
+        true => {
+          vec_push(out_fns, tfn)
+          0
+        }
+        false => 0
+      }
+      _ => 0
+    }
+    sw_filter_kept_lowered_loop(lowered_recs, (i + 1), n, kept_set, out_fns)
+  }
+}
+
+sw_select_reachable_lowered_fns(seed_items, source_paths_map, include_local_defs, lowered_recs, edges_map) @ ↑(↑(U₀)) := {
+  by_name := map_new()
+  worklist := vec_new()
+  kept_set := map_new()
+  sw_index_lowered_by_name_loop(lowered_recs, 0, vec_len(lowered_recs), by_name, source_paths_map, include_local_defs, worklist, kept_set)
+  seed_calls := map_new()
+  sw_collect_calls_in_items_loop(seed_items, 0, vec_len(seed_items), seed_calls)
+  ckeys := map_keys(seed_calls)
+  sw_seed_worklist_from_calls_loop(ckeys, 0, vec_len(ckeys), by_name, kept_set, worklist)
+  sw_expand_lowered_worklist_loop(worklist, 0, by_name, edges_map, kept_set)
+  sw_filter_kept_lowered_loop(lowered_recs, 0, vec_len(lowered_recs), kept_set, vec_new())
+}
+
+sw_fmt_lowered_fns_for_wasm_loop(fns, i, n, u_map, parts) @ ↑(↑(U₀)) := match (i >= n) {
+  true => dec_vec_join(parts, "\n\n")
+  false => {
+    tfn := vec_get(fns, i)
+    match tfn {
+      TopFn(fnm, params, stmts) => {
+        ulvl := match map_has(u_map, fnm) {
+          true => map_get(u_map, fnm)
+          false => 1
+        }
+        vec_push(parts, dec_fmt_fn_graded(fnm, params, stmts, sw_chu_txt_from_level(ulvl)))
+        0
+      }
+      _ => 0
+    }
+    sw_fmt_lowered_fns_for_wasm_loop(fns, (i + 1), n, u_map, parts)
+  }
+}
+
+# ------------------------------------------------------------------------------
+# 2. Deliverable 2: Pure `@ U₀` `TopFn` -> Zero-Axiom MLTT `theory` Lifting
+# ------------------------------------------------------------------------------
+
+sw_is_all_digits_loop(s, i, n) @ U₀ := match (i >= n) {
+  true => (n > 0)
+  false => {
+    b := str_byte_at(s, i)
+    match ((b >= 48) && (b <= 57)) {
+      true => sw_is_all_digits_loop(s, (i + 1), n)
+      false => false
+    }
+  }
+}
+
+sw_stmts_to_pure_expr_rev(stmts, idx, tail_expr) @ ↑(↑(U₀)) := match (idx < 0) {
+  true => [true, tail_expr]
+  false => {
+    st := vec_get(stmts, idx)
+    match st {
+      StLet(v, rhs) => sw_stmts_to_pure_expr_rev(stmts, (idx - 1), ExBind(v, rhs, tail_expr))
+      _ => [false, ExInt("0")]
+    }
+  }
+}
+
+sw_stmts_to_pure_expr(stmts) @ ↑(↑(U₀)) := {
+  m := vec_len(stmts)
+  match (m <= 0) {
+    true => [false, ExInt("0")]
+    false => {
+      last := vec_get(stmts, (m - 1))
+      last_pair := match last {
+        StRet(e) => [true, e]
+        StTail(e) => [true, e]
+        StExpr(e) => [true, e]
+        StMatch(s, arms) => [true, ExCases(s, arms)]
+        _ => [false, ExInt("0")]
+      }
+      match !vec_get(last_pair, 0) {
+        true => last_pair
+        false => sw_stmts_to_pure_expr_rev(stmts, (m - 2), vec_get(last_pair, 1))
+      }
+    }
+  }
+}
+
+sw_extract_arm_single_expr(stmts) @ ↑(↑(U₀)) := sw_stmts_to_pure_expr(stmts)
+
+sw_extract_bool_cases_loop(arms, i, n, has_t, t_e, has_f, f_e, has_w, w_e) @ ↑(↑(U₀)) := match (i >= n) {
+  true => match (has_t && has_f) {
+    true => [true, t_e, f_e]
+    false => match (has_t && has_w) {
+      true => [true, t_e, w_e]
+      false => match (has_f && has_w) {
+        true => [true, w_e, f_e]
+        false => [false, ExInt("0"), ExInt("0")]
+      }
+    }
+  }
+  false => {
+    arm := vec_get(arms, i)
+    match arm {
+      MatchArm(pat, binders, body) => match (vec_len(binders) != 0) {
+        true => [false, ExInt("0"), ExInt("0")]
+        false => {
+           is_trap := ((pat == "_") && (vec_len(body) == 1))
+          skip_trap := match is_trap {
+            true => match vec_get(body, 0) {
+              StExpr(ce) => match ce {
+                ExCall(cn, _) => (cn == "exit_code")
+                _ => false
+              }
+              StTail(ce) => match ce {
+                ExCall(cn, _) => (cn == "exit_code")
+                _ => false
+              }
+              StRet(ce) => match ce {
+                ExCall(cn, _) => (cn == "exit_code")
+                _ => false
+              }
+              _ => false
+            }
+            false => false
+          }
+          match skip_trap {
+            true => sw_extract_bool_cases_loop(arms, (i + 1), n, has_t, t_e, has_f, f_e, has_w, w_e)
+            false => {
+              er := sw_extract_arm_single_expr(body)
+              match !vec_get(er, 0) {
+                true => [false, ExInt("0"), ExInt("0")]
+                false => {
+                  ae := vec_get(er, 1)
+                  match (pat == "true") {
+                    true => sw_extract_bool_cases_loop(arms, (i + 1), n, true, ae, has_f, f_e, has_w, w_e)
+                    false => match (pat == "false") {
+                      true => sw_extract_bool_cases_loop(arms, (i + 1), n, has_t, t_e, true, ae, has_w, w_e)
+                      false => match (pat == "_") {
+                        true => sw_extract_bool_cases_loop(arms, (i + 1), n, has_t, t_e, has_f, f_e, true, ae)
+                        false => [false, ExInt("0"), ExInt("0")]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      _ => [false, ExInt("0"), ExInt("0")]
+    }
+  }
+}
+
+sw_constrain_param_sort(param_sorts, vname, want_code) @ ↑(↑(U₀)) := match !map_has(param_sorts, vname) {
+  true => true
+  false => {
+    cur := map_get(param_sorts, vname)
+    match (cur == 0) {
+      true => {
+        map_set(param_sorts, vname, want_code)
+        true
+      }
+      false => (cur == want_code)
+    }
+  }
+}
+
+sw_constrain_expr_var(e, param_sorts, shadowed, want_code) @ ↑(↑(U₀)) := match e {
+  ExVar(v) => match map_has(shadowed, v) {
+    true => true
+    false => sw_constrain_param_sort(param_sorts, v, want_code)
+  }
+  _ => true
+}
+
+sw_mltt_ctx_lookup_loop(mltt_ctx, idx, sym) @ ↑(↑(U₀)) := match (idx < 0) {
+  true => __pack(0, 0)
+  false => {
+    pair := vec_get(mltt_ctx, idx)
+    match (vec_get(pair, 0) == sym) {
+      true => vec_get(pair, 1)
+      false => sw_mltt_ctx_lookup_loop(mltt_ctx, (idx - 1), sym)
+    }
+  }
+}
+
+sw_resolve_mltt_sym(name, aliases) @ ↑(↑(U₀)) := match map_has(aliases, name) {
+  true => map_get(aliases, name)
+  false => name
+}
+
+sw_tterm_sort_code(ty, local_defs, mltt_cnt) @ ↑(↑(U₀)) := {
+  tw := t_whnf(ty, local_defs, mltt_cnt)
+  match tw {
+    TNat => 1
+    TBool => 2
+    _ => 0
+  }
+}
+
+sw_constrain_call_args_loop(cur_ty, args, i, n, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt) @ ↑(↑(U₀)) := match (i >= n) {
+  true => true
+  false => {
+    tw := t_whnf(cur_ty, local_defs, mltt_cnt)
+    match tw {
+      TPi(_, dom, cod) => {
+        ai := vec_get(args, i)
+        sc := sw_tterm_sort_code(dom, local_defs, mltt_cnt)
+        ok1 := match (sc > 0) {
+          true => sw_constrain_expr_var(ai, param_sorts, shadowed, sc)
+          false => true
+        }
+        ok2 := sw_infer_lift_sorts_expr(ai, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)
+        match (ok1 && ok2) {
+          true => sw_constrain_call_args_loop(cod, args, (i + 1), n, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)
+          false => false
+        }
+      }
+      _ => false
+    }
+  }
+}
+
+sw_infer_lift_sorts_expr(e, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt) @ ↑(↑(U₀)) := match e {
+  ExInt(s) => (sw_is_all_digits_loop(s, 0, str_len(s)) && (str_to_int(s) <= 2048))
+  ExBool(_) => true
+  ExVar(_) => true
+  ExUn(op, a) => match (op == "!") {
+    true => (sw_constrain_expr_var(a, param_sorts, shadowed, 2) && sw_infer_lift_sorts_expr(a, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt))
+    false => false
+  }
+  ExBin(op, a, b) => match ((op == "+") || (op == "*")) {
+    true => (((sw_constrain_expr_var(a, param_sorts, shadowed, 1) && sw_constrain_expr_var(b, param_sorts, shadowed, 1)) && sw_infer_lift_sorts_expr(a, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)) && sw_infer_lift_sorts_expr(b, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt))
+    false => match ((op == "&&") || (op == "||")) {
+      true => (((sw_constrain_expr_var(a, param_sorts, shadowed, 2) && sw_constrain_expr_var(b, param_sorts, shadowed, 2)) && sw_infer_lift_sorts_expr(a, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)) && sw_infer_lift_sorts_expr(b, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt))
+      false => false
+    }
+  }
+  ExSelect(c, t, f) => (((sw_constrain_expr_var(c, param_sorts, shadowed, 2) && sw_infer_lift_sorts_expr(c, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)) && sw_infer_lift_sorts_expr(t, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)) && sw_infer_lift_sorts_expr(f, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt))
+  ExCases(c, arms) => {
+    bc := sw_extract_bool_cases_loop(arms, 0, vec_len(arms), false, ExInt("0"), false, ExInt("0"), false, ExInt("0"))
+    match !vec_get(bc, 0) {
+      true => false
+      false => (((sw_constrain_expr_var(c, param_sorts, shadowed, 2) && sw_infer_lift_sorts_expr(c, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)) && sw_infer_lift_sorts_expr(vec_get(bc, 1), param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)) && sw_infer_lift_sorts_expr(vec_get(bc, 2), param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt))
+    }
+  }
+  ExArr(es) => match (vec_len(es) == 2) {
+    true => (sw_infer_lift_sorts_expr(vec_get(es, 0), param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt) && sw_infer_lift_sorts_expr(vec_get(es, 1), param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt))
+    false => false
+  }
+  ExBind(v, rhs, body) => {
+    ok_r := sw_infer_lift_sorts_expr(rhs, param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)
+    match !ok_r {
+      true => false
+      false => {
+        sh2 := map_new()
+        sh_keys := map_keys(shadowed)
+        sw_copy_bool_map_loop(sh_keys, 0, vec_len(sh_keys), shadowed, sh2)
+        map_set(sh2, v, true)
+        sw_infer_lift_sorts_expr(body, param_sorts, sh2, mltt_ctx, local_defs, aliases, mltt_cnt)
+      }
+    }
+  }
+  ExCall(callee, args) => match (((callee == "rt_vec_get_u0") || (callee == "vec_get")) && (vec_len(args) == 2)) {
+    true => sw_infer_lift_sorts_expr(vec_get(args, 0), param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)
+    false => {
+      sym := sw_resolve_mltt_sym(callee, aliases)
+      cty := sw_mltt_ctx_lookup_loop(mltt_ctx, (vec_len(mltt_ctx) - 1), sym)
+      match is_nil(cty) {
+        true => false
+        false => sw_constrain_call_args_loop(cty, args, 0, vec_len(args), param_sorts, shadowed, mltt_ctx, local_defs, aliases, mltt_cnt)
+      }
+    }
+  }
+  _ => false
+}
+
+sw_copy_bool_map_loop(keys, i, n, src, dst) @ ↑(↑(U₀)) := match (i >= n) {
+  true => dst
+  false => {
+    k := vec_get(keys, i)
+    map_set(dst, k, map_get(src, k))
+    sw_copy_bool_map_loop(keys, (i + 1), n, src, dst)
+  }
+}
+
+sw_copy_tterm_map(src) @ ↑(↑(U₀)) := {
+  ks := map_keys(src)
+  sw_copy_bool_map_loop(ks, 0, vec_len(ks), src, map_new())
+}
+
+sw_lift_call_args_loop(cur_ty, cur_app, args, i, n, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt) @ ↑(↑(U₀)) := match (i >= n) {
+  true => {
+    tw := t_whnf(cur_ty, local_defs, mltt_cnt)
+    match tw {
+      TPi(_, _, _) => [false, TZero, TUnit]
+      _ => [true, cur_app, cur_ty]
+    }
+  }
+  false => {
+    tw := t_whnf(cur_ty, local_defs, mltt_cnt)
+    match tw {
+      TPi(pname, dom, cod) => {
+        ar := sw_lift_expr_to_tterm(vec_get(args, i), var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+        match !vec_get(ar, 0) {
+          true => ar
+          false => {
+            atm := vec_get(ar, 1)
+            aty := vec_get(ar, 2)
+            match !t_conv(aty, dom, local_defs, mltt_cnt) {
+              true => [false, TZero, TUnit]
+              false => {
+                cod2 := match (pname == "_") {
+                  true => cod
+                  false => t_subst_shared(cod, pname, atm, mltt_cnt)
+                }
+                sw_lift_call_args_loop(cod2, TApp(cur_app, atm), args, (i + 1), n, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+              }
+            }
+          }
+        }
+      }
+      _ => [false, TZero, TUnit]
+    }
+  }
+}
+
+sw_lift_expr_to_tterm(e, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt) @ ↑(↑(U₀)) := match e {
+  ExInt(s) => match (sw_is_all_digits_loop(s, 0, str_len(s)) && (str_to_int(s) <= 2048)) {
+    true => [true, build_nat_lit(str_to_int(s)), TNat]
+    false => [false, TZero, TUnit]
+  }
+  ExBool(b) => match b {
+    true => [true, TBTrue, TBool]
+    false => [true, TBFalse, TBool]
+  }
+  ExVar(v) => match map_has(var_tys, v) {
+    true => [true, TVar(v), map_get(var_tys, v)]
+    false => [false, TZero, TUnit]
+  }
+  ExUn(op, a) => match (op == "!") {
+    false => [false, TZero, TUnit]
+    true => {
+      ar := sw_lift_expr_to_tterm(a, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+      match (!vec_get(ar, 0) || !t_conv(vec_get(ar, 2), TBool, local_defs, mltt_cnt)) {
+        true => [false, TZero, TUnit]
+        false => [true, TBoolInd(TLamC("_", TBool), vec_get(ar, 1), TBFalse, TBTrue), TBool]
+      }
+    }
+  }
+  ExBin(op, a, b) => match ((op == "+") || (op == "*")) {
+    true => {
+      ar := sw_lift_expr_to_tterm(a, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+      match (!vec_get(ar, 0) || !t_conv(vec_get(ar, 2), TNat, local_defs, mltt_cnt)) {
+        true => [false, TZero, TUnit]
+        false => {
+          br := sw_lift_expr_to_tterm(b, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+          match (!vec_get(br, 0) || !t_conv(vec_get(br, 2), TNat, local_defs, mltt_cnt)) {
+            true => [false, TZero, TUnit]
+            false => {
+              hd_nm := match (op == "+") {
+                true => "add"
+                false => "mul"
+              }
+              hd := t_resolve_globals(TVar(hd_nm), aliases)
+              [true, TApp(TApp(hd, vec_get(ar, 1)), vec_get(br, 1)), TNat]
+            }
+          }
+        }
+      }
+    }
+    false => match ((op == "&&") || (op == "||")) {
+      false => [false, TZero, TUnit]
+      true => {
+        ar := sw_lift_expr_to_tterm(a, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+        match (!vec_get(ar, 0) || !t_conv(vec_get(ar, 2), TBool, local_defs, mltt_cnt)) {
+          true => [false, TZero, TUnit]
+          false => {
+            br := sw_lift_expr_to_tterm(b, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+            match (!vec_get(br, 0) || !t_conv(vec_get(br, 2), TBool, local_defs, mltt_cnt)) {
+              true => [false, TZero, TUnit]
+              false => match (op == "&&") {
+                true => [true, TBoolInd(TLamC("_", TBool), vec_get(ar, 1), vec_get(br, 1), TBFalse), TBool]
+                false => [true, TBoolInd(TLamC("_", TBool), vec_get(ar, 1), TBTrue, vec_get(br, 1)), TBool]
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  ExSelect(c, t, f) => {
+    cr := sw_lift_expr_to_tterm(c, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+    match (!vec_get(cr, 0) || !t_conv(vec_get(cr, 2), TBool, local_defs, mltt_cnt)) {
+      true => [false, TZero, TUnit]
+      false => {
+        tr := sw_lift_expr_to_tterm(t, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+        match !vec_get(tr, 0) {
+          true => [false, TZero, TUnit]
+          false => {
+            fr := sw_lift_expr_to_tterm(f, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+            match (!vec_get(fr, 0) || !t_conv(vec_get(tr, 2), vec_get(fr, 2), local_defs, mltt_cnt)) {
+              true => [false, TZero, TUnit]
+              false => [true, TBoolInd(TLamC("_", vec_get(tr, 2)), vec_get(cr, 1), vec_get(tr, 1), vec_get(fr, 1)), vec_get(tr, 2)]
+            }
+          }
+        }
+      }
+    }
+  }
+  ExCases(c, arms) => {
+    bc := sw_extract_bool_cases_loop(arms, 0, vec_len(arms), false, ExInt("0"), false, ExInt("0"), false, ExInt("0"))
+    match !vec_get(bc, 0) {
+      true => [false, TZero, TUnit]
+      false => sw_lift_expr_to_tterm(ExSelect(c, vec_get(bc, 1), vec_get(bc, 2)), var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+    }
+  }
+  ExArr(es) => match (vec_len(es) == 2) {
+    false => [false, TZero, TUnit]
+    true => {
+      r0 := sw_lift_expr_to_tterm(vec_get(es, 0), var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+      match !vec_get(r0, 0) {
+        true => [false, TZero, TUnit]
+        false => {
+          r1 := sw_lift_expr_to_tterm(vec_get(es, 1), var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+          match !vec_get(r1, 0) {
+            true => [false, TZero, TUnit]
+            false => {
+              ty_pair := TSig("_", vec_get(r0, 2), vec_get(r1, 2))
+              [true, TDpair(vec_get(r0, 1), vec_get(r1, 1), ty_pair), ty_pair]
+            }
+          }
+        }
+      }
+    }
+  }
+  ExBind(v, rhs, body) => {
+    rr := sw_lift_expr_to_tterm(rhs, var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+    match !vec_get(rr, 0) {
+      true => [false, TZero, TUnit]
+      false => {
+        vt2 := sw_copy_tterm_map(var_tys)
+        map_set(vt2, v, vec_get(rr, 2))
+        br := sw_lift_expr_to_tterm(body, vt2, mltt_ctx, local_defs, aliases, mltt_cnt)
+        match !vec_get(br, 0) {
+          true => [false, TZero, TUnit]
+          false => [true, TLetAnn(v, vec_get(rr, 2), vec_get(rr, 1), vec_get(br, 1)), vec_get(br, 2)]
+        }
+      }
+    }
+  }
+  ExCall(callee, args) => match (((callee == "rt_vec_get_u0") || (callee == "vec_get")) && (vec_len(args) == 2)) {
+    true => {
+      pr := sw_lift_expr_to_tterm(vec_get(args, 0), var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+      match !vec_get(pr, 0) {
+        true => [false, TZero, TUnit]
+        false => {
+          ptw := t_whnf(vec_get(pr, 2), local_defs, mltt_cnt)
+          match ptw {
+            TSig(_, ty_a, ty_b) => match vec_get(args, 1) {
+              ExInt(idx_s) => match (idx_s == "0") {
+                true => [true, TFst(vec_get(pr, 1)), ty_a]
+                false => match (idx_s == "1") {
+                  true => [true, TSnd(vec_get(pr, 1)), ty_b]
+                  false => [false, TZero, TUnit]
+                }
+              }
+              _ => [false, TZero, TUnit]
+            }
+            _ => [false, TZero, TUnit]
+          }
+        }
+      }
     }
     false => {
-      ast_txt := print_ast(map_get(res, "val"))
-      aud := audit_alphabet_minimality(ast_txt)
-      match !map_get(aud, "ok") {
-        true => {
-          pg_error(("[CHU - REFUTATION] " + map_get(aud, "err")))
-          ""
+      sym := sw_resolve_mltt_sym(callee, aliases)
+      cty := sw_mltt_ctx_lookup_loop(mltt_ctx, (vec_len(mltt_ctx) - 1), sym)
+      match is_nil(cty) {
+        true => [false, TZero, TUnit]
+        false => sw_lift_call_args_loop(cty, TVar(sym), args, 0, vec_len(args), var_tys, mltt_ctx, local_defs, aliases, mltt_cnt)
+      }
+    }
+  }
+  _ => [false, TZero, TUnit]
+}
+
+sw_init_param_sorts_loop(params, i, n, param_sorts) @ ↑(↑(U₀)) := match (i >= n) {
+  true => param_sorts
+  false => {
+    map_set(param_sorts, vec_get(params, i), 0)
+    sw_init_param_sorts_loop(params, (i + 1), n, param_sorts)
+  }
+}
+
+sw_build_param_var_tys_loop(params, i, n, param_sorts, var_tys) @ ↑(↑(U₀)) := match (i >= n) {
+  true => var_tys
+  false => {
+    p := vec_get(params, i)
+    sc := map_get(param_sorts, p)
+    pty := match (sc == 2) {
+      true => TBool
+      false => TNat
+    }
+    map_set(var_tys, p, pty)
+    sw_build_param_var_tys_loop(params, (i + 1), n, param_sorts, var_tys)
+  }
+}
+
+sw_wrap_lifted_pi_lam_rev(params, idx, var_tys, cur_ty, cur_tm) @ ↑(↑(U₀)) := match (idx < 0) {
+  true => [cur_ty, cur_tm]
+  false => {
+    p := vec_get(params, idx)
+    pty := map_get(var_tys, p)
+    sw_wrap_lifted_pi_lam_rev(params, (idx - 1), var_tys, TPi(p, pty, cur_ty), TLam(p, pty, cur_tm))
+  }
+}
+
+sw_try_lift_topfn_to_mltt(fname, params, stmts, u_level, mltt_ctx, local_defs, aliases, proved_registry, stage_num, mltt_cnt) @ ↑(↑(U₀)) := match (u_level > 1) {
+  true => [false, TUnit, TZero]
+  false => {
+    calls_set := map_new()
+    sw_collect_calls_in_stmts_loop(stmts, 0, vec_len(stmts), calls_set)
+    match map_has(calls_set, fname) {
+      true => [false, TUnit, TZero]
+      false => {
+        pe := sw_stmts_to_pure_expr(stmts)
+        match !vec_get(pe, 0) {
+          true => [false, TUnit, TZero]
+          false => {
+            body_expr := vec_get(pe, 1)
+            psorts := sw_init_param_sorts_loop(params, 0, vec_len(params), map_new())
+            ok_s := sw_infer_lift_sorts_expr(body_expr, psorts, map_new(), mltt_ctx, local_defs, aliases, mltt_cnt)
+            match !ok_s {
+              true => [false, TUnit, TZero]
+              false => {
+                vtys := sw_build_param_var_tys_loop(params, 0, vec_len(params), psorts, map_new())
+                lr := sw_lift_expr_to_tterm(body_expr, vtys, mltt_ctx, local_defs, aliases, mltt_cnt)
+                match !vec_get(lr, 0) {
+                  true => [false, TUnit, TZero]
+                  false => {
+                    wrapped := sw_wrap_lifted_pi_lam_rev(params, (vec_len(params) - 1), vtys, vec_get(lr, 2), vec_get(lr, 1))
+                    raw_ty := vec_get(wrapped, 0)
+                    raw_tm := vec_get(wrapped, 1)
+                    ty_el := t_elab(mltt_ctx, vec_new(), local_defs, proved_registry, stage_num, raw_ty, __pack(0, 0), mltt_cnt)
+                    match !vec_get(ty_el, 0) {
+                      true => [false, TUnit, TZero]
+                      false => {
+                        ty_e := vec_get(ty_el, 1)
+                        uv_r := t_infer_univ(mltt_ctx, local_defs, proved_registry, stage_num, ty_e, mltt_cnt)
+                        match !vec_get(uv_r, 0) {
+                          true => [false, TUnit, TZero]
+                          false => {
+                            tm_el := t_elab(mltt_ctx, vec_new(), local_defs, proved_registry, stage_num, raw_tm, ty_e, mltt_cnt)
+                            match !vec_get(tm_el, 0) {
+                              true => [false, TUnit, TZero]
+                              false => {
+                                tm_e := vec_get(tm_el, 1)
+                                chk := t_check(mltt_ctx, local_defs, proved_registry, stage_num, tm_e, ty_e, mltt_cnt)
+                                match !vec_get(chk, 0) {
+                                  true => [false, TUnit, TZero]
+                                  false => [true, ty_e, tm_e]
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
         }
-        false => ast_txt
       }
     }
   }
 }
 
-pg_project_ast_command(args) @ ↑(↑(U₀)) := {
-  nargs := vec_len(args)
-  bad := ((nargs != 5) || (vec_get(args, 3) != "-o"))
-  match bad {
-    true => {
-      pg_refute_cmd_hole("⊥ ∂Cmd[<in.n|in.nc> -o <out.n>]")
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
+# ------------------------------------------------------------------------------
+# 3. Deliverables 3 & 4: Unified Static `TopFn` Checker + Law 6 Anti-Script Gate
+#    Sorts: 0=Any, 1=Int, 2=Float, 3=Bool, 4=Str, 5=Vec, 6=Map, 7=Adt
+# ------------------------------------------------------------------------------
+
+sw_str_contains_at(hay, pos, needle, nlen) @ ↑(U₀) := (str_slice(hay, pos, (pos + nlen)) == needle)
+
+sw_str_contains_loop(hay, pos, limit, needle, nlen) @ ↑(U₀) := match (pos > limit) {
+  true => false
+  false => match sw_str_contains_at(hay, pos, needle, nlen) {
+    true => true
+    false => sw_str_contains_loop(hay, (pos + 1), limit, needle, nlen)
   }
-  in_p := vec_get(args, 2)
-  out_p := vec_get(args, 4)
-  src := read_file(in_p)
-  match is_nil(src) {
-    true => {
-      pg_error(("cannot read " + in_p))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
+}
+
+sw_str_contains(hay, needle) @ ↑(U₀) := {
+  hlen := str_len(hay)
+  nlen := str_len(needle)
+  match ((nlen == 0) || (nlen > hlen)) {
+    true => false
+    false => sw_str_contains_loop(hay, 0, (hlen - nlen), needle, nlen)
   }
-  out_txt := pg_project_ast_module(src)
-  ok := write_file(out_p, out_txt)
-  match !ok {
-    true => {
-      pg_error(("cannot write " + out_p))
-      __pack(0, 0)
+}
+
+sw_law6_foreign_script_needles() @ ↑(U₀) := {
+  n1 := ("import " + "modal")
+  n2 := ("from " + "modal_proto")
+  n3 := ("uvx " + "modal")
+  n4 := ("/bin/" + "uvx")
+  n5 := ("modal.Image." + "debian_slim")
+  n6 := (("#!/usr/bin/" + "env ") + "python")
+  n7 := (("#!/usr/" + "bin/") + "python")
+  n8 := ("import " + "subprocess")
+  n9 := ("import " + "torch")
+  n10 := (("#include " + "<") + "stdio.h>")
+  n11 := (("#include " + "<") + "stdlib.h>")
+  n12 := (("#include " + "<") + "unistd.h>")
+  [n1, n2, n3, n4, n5, n6, n7, n8, n9, n10, n11, n12]
+}
+
+sw_law6_find_needle_loop(s, needles, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => ""
+  false => {
+    nd := vec_get(needles, i)
+    match sw_str_contains(s, nd) {
+      true => nd
+      false => sw_law6_find_needle_loop(s, needles, (i + 1), n)
     }
-    false => __pack(0, 0)
   }
-  nlines := pg_count_lines(out_txt)
-  print((((("[PROJECT-AST] " + in_p) + " -> ") + out_p) + " (") + int_to_str(nlines) + " lines)")
+}
+
+sw_check_law6_str(fn_name, s, needles) @ ↑(↑(U₀)) := {
+  hit := sw_law6_find_needle_loop(s, needles, 0, vec_len(needles))
+  match (hit != "") {
+    true => {
+      eprint((((("[FAIL | LAW6-FOREIGN-SCRIPT-SMUGGLING] in '" + fn_name) + "': opaque foreign Python/C script literal ('") + hit) + "') violates Shannon Law 6 transparent compilation"))
+      exit_code(1)
+      0
+    }
+    false => 0
+  }
+}
+
+sw_intrinsic_arity(nm) @ U₀ := match (nm == "__globals") {
+  true => 0
+  false => match ((nm == "__fork") || ((nm == "__guest_current_el") || (nm == "__hv_vm_destroy"))) {
+    true => 0
+    false => match ((((((nm == "wasm_heap_ptr") || (nm == "wasm_surface_base")) || (nm == "wasm_input_base")) || (nm == "wasm_audio_base")) || (nm == "wasm_camera_base")) || (nm == "wasm_socket_base")) {
+      true => 0
+      false => match ((((((((((((nm == "__tag") || (nm == "__raw")) || (nm == "__alloc")) || (nm == "__ld64")) || (nm == "__ld8")) || (nm == "__ld_val")) || (nm == "__f_from_i")) || (nm == "__f_to_i")) || (nm == "__f_neg")) || (nm == "__f_abs")) || (nm == "__f_sqrt")) || (nm == "__dlclose")) {
+        true => 1
+        false => match ((((((((nm == "__clock_gettime_nsec_np") || (nm == "__hv_vm_create")) || (nm == "__hv_vcpu_run")) || (nm == "__hv_vcpu_destroy")) || (nm == "__call_c0")) || (nm == "wasm_rt_alloc")) || (nm == "str_data_ptr")) || (((((nm == "wasm_mem_ld_u8") || (nm == "wasm_mem_ld_i32")) || (nm == "wasm_mem_ld_i64")) || (nm == "wasm_mem_ld_f32")) || (nm == "wasm_mem_ld_f64"))) {
+          true => 1
+          false => match (((((((((((((nm == "__pack") || (nm == "__st64")) || (nm == "__st8")) || (nm == "__st_val")) || (nm == "__i_add")) || (nm == "__i_sub")) || (nm == "__i_mul")) || (nm == "__i_div")) || (nm == "__i_udiv")) || (nm == "__i_mod")) || (nm == "__i_umod")) || (nm == "__i_and")) || (nm == "__i_or")) {
+            true => 2
+            false => match (((((((((((((nm == "__i_xor") || (nm == "__i_shl")) || (nm == "__i_shr")) || (nm == "__i_ushr")) || (nm == "__i_eq")) || (nm == "__i_lt")) || (nm == "__i_le")) || (nm == "__i_ult")) || (nm == "__i_ule")) || (nm == "__f_add")) || (nm == "__f_sub")) || (nm == "__f_mul")) || (nm == "__f_div")) {
+              true => 2
+              false => match (((((((((((nm == "__f_eq") || (nm == "__f_lt")) || (nm == "__f_le")) || (nm == "__f_gt")) || (nm == "__f_ge")) || (nm == "__hash_bytes")) || (nm == "__zero16")) || (nm == "__dlopen")) || (nm == "__dlsym")) || (nm == "__call_c1")) || (((((((nm == "hm_input_poll") || (nm == "str_concat")) || (nm == "n_str_concat")) || (nm == "wasm_mem_st_u8")) || (nm == "wasm_mem_st_i32")) || (nm == "wasm_mem_st_i64")) || ((nm == "wasm_mem_st_f32") || (nm == "wasm_mem_st_f64")))) {
+                true => 2
+                false => match ((((((((nm == "__copy_bytes") || (nm == "__equal_bytes")) || (nm == "__hv_vcpu_create")) || (nm == "__hv_vcpu_set_reg")) || (nm == "__hv_vcpu_get_reg")) || (nm == "__hv_vcpu_set_sys_reg")) || (nm == "__call_c2")) || (nm == "hm_camera_pull")) {
+                  true => 3
+                  false => match ((((nm == "__hv_vm_map") || (nm == "__call_c3")) || (nm == "hm_audio_io")) || (nm == "hm_socket_io")) {
+                    true => 4
+                    false => match ((nm == "__call_c4") || (nm == "hm_surface_present")) {
+                      true => 5
+                      false => match (nm == "__call_c5") {
+                        true => 6
+                        false => match ((nm == "__svc") || (nm == "__linux_syscall")) {
+                          true => 7
+                          false => -1
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+sw_prim_ret_sort(nm) @ U₀ := match (((((nm == "int_to_str") || (nm == "float_to_str")) || (nm == "str_slice")) || (nm == "str_from_byte")) || ((nm == "str_concat") || (nm == "n_str_concat"))) {
+  true => 4
+  false => match ((((((((nm == "str_len") || (nm == "str_byte_at")) || (nm == "str_to_int")) || (nm == "u64_from_str")) || (nm == "float_to_int")) || (nm == "vec_len")) || (nm == "__f_to_i")) || ((((nm == "__tag") || (nm == "__raw")) || (nm == "__globals")) || (((nm == "__alloc") || (nm == "__ld64")) || ((nm == "__ld8") || (nm == "__hash_bytes"))))) {
+    true => 1
+    false => match ((((((((((nm == "__i_add") || (nm == "__i_sub")) || (nm == "__i_mul")) || (nm == "__i_div")) || (nm == "__i_udiv")) || (nm == "__i_mod")) || (nm == "__i_umod")) || (nm == "__i_and")) || (nm == "__i_or")) || (((nm == "__i_xor") || (nm == "__i_shl")) || ((nm == "__i_shr") || (nm == "__i_ushr")))) {
+      true => 1
+      false => match (((((((((nm == "str_to_float") || (nm == "int_to_float")) || (nm == "__f_from_i")) || (nm == "__f_add")) || (nm == "__f_sub")) || (nm == "__f_mul")) || (nm == "__f_div")) || (nm == "__f_neg")) || ((nm == "__f_abs") || (nm == "__f_sqrt"))) {
+        true => 2
+        false => match ((((((((((nm == "str_starts_with") || (nm == "str_ends_with")) || (nm == "is_nil")) || (nm == "file_exists")) || (nm == "map_has")) || (nm == "__equal_bytes")) || (nm == "__i_eq")) || (nm == "__i_lt")) || (nm == "__i_le")) || (((((nm == "__i_ult") || (nm == "__i_ule")) || (nm == "__f_eq")) || (nm == "__f_lt")) || (((nm == "__f_le") || (nm == "__f_gt")) || (nm == "__f_ge")))) {
+          true => 3
+          false => match ((((nm == "vec_new") || (nm == "vec_clone")) || (nm == "map_keys")) || (nm == "cli_args")) {
+            true => 5
+            false => match (nm == "map_new") {
+              true => 6
+              false => 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+sw_sort_name(s) @ U₀ := match (s == 1) {
+  true => "Int"
+  false => match (s == 2) {
+    true => "Float"
+    false => match (s == 3) {
+      true => "Bool"
+      false => match (s == 4) {
+        true => "Str"
+        false => match (s == 5) {
+          true => "Vec"
+          false => match (s == 6) {
+            true => "Map"
+            false => match (s == 7) {
+              true => "Enum/Record"
+              false => "Any"
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+sw_sort_fail(fn_name, detail) @ ↑(↑(U₀)) := {
+  eprint(((("[FAIL | UNIFIED-SORT] in '" + fn_name) + "': ") + detail))
+  exit_code(1)
   0
 }
 
-pg_decompile_command(args) @ ↑(↑(U₀)) := {
-  nargs := vec_len(args)
-  is_6prim_pre := ((((nargs == 6) && (vec_get(args, 2) == "--6prim")) && (vec_get(args, 4) == "-o")))
-  is_6prim_post := ((((nargs == 6) && (vec_get(args, 3) == "-o")) && (vec_get(args, 5) == "--6prim")))
-  is_plain := ((nargs == 5) && (vec_get(args, 3) == "-o"))
-  bad := ((!is_plain && !is_6prim_pre) && !is_6prim_post)
-  match bad {
-    true => {
-      pg_refute_cmd_hole("⊥ ∂Cmd[[--6prim] <in.nc> -o <out.n>]")
-      __pack(0, 0)
+sw_is_non_numeric_sort(s) @ U₀ := ((s == 3) || ((s == 4) || ((s == 5) || ((s == 6) || (s == 7)))))
+
+sw_check_f_intrinsic_args_loop(fn_name, callee, arg_sorts, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    asrt := vec_get(arg_sorts, i)
+    match sw_is_non_numeric_sort(asrt) {
+      true => sw_sort_fail(fn_name, (((("float intrinsic '" + callee) + "' incompatible with ") + sw_sort_name(asrt)) + " argument"))
+      false => 0
     }
+    sw_check_f_intrinsic_args_loop(fn_name, callee, arg_sorts, (i + 1), n)
+  }
+}
+
+sw_verify_call_and_sort(fn_name, callee, arg_sorts, fn_arities, fn_ret_sorts, ctors_map) @ ↑(↑(U₀)) := {
+  got := vec_len(arg_sorts)
+  exp := match map_has(fn_arities, callee) {
+    true => map_get(fn_arities, callee)
+    false => match (map_has(ctors_map, callee) && !str_starts_with(callee, "#")) {
+      true => vec_get(map_get(ctors_map, callee), 1)
+      false => sw_intrinsic_arity(callee)
+    }
+  }
+  match (exp < 0) {
+    true => {
+      eprint((((("[FAIL | UNIFIED-ARITY] in '" + fn_name) + "': undefined function or constructor '") + callee) + "'"))
+      exit_code(1)
+      0
+    }
+    false => match (got != exp) {
+      true => {
+        eprint(((((((("[FAIL | UNIFIED-ARITY] in '" + fn_name) + "': callee '") + callee) + "' expects ") + int_to_str(exp)) + " argument(s), got ") + int_to_str(got)))
+        exit_code(1)
+        0
+      }
+      false => 0
+    }
+  }
+  match (((callee == "str_len") || (callee == "str_byte_at")) || (callee == "str_slice")) {
+    true => match (got > 0) {
+      true => {
+        s0 := vec_get(arg_sorts, 0)
+        match ((s0 != 0) && (s0 != 4)) {
+          true => sw_sort_fail(fn_name, (((("string builtin '" + callee) + "' applied to ") + sw_sort_name(s0)) + " value"))
+          false => 0
+        }
+      }
+      false => 0
+    }
+    false => match ((((callee == "vec_len") || (callee == "vec_get")) || (callee == "rt_vec_get_u0")) || ((callee == "vec_push") || (callee == "vec_set"))) {
+      true => match (got > 0) {
+        true => {
+          s0 := vec_get(arg_sorts, 0)
+          match ((s0 != 0) && (s0 != 5)) {
+            true => sw_sort_fail(fn_name, (((("vector builtin '" + callee) + "' applied to ") + sw_sort_name(s0)) + " value"))
+            false => 0
+          }
+        }
+        false => 0
+      }
+      false => match ((((callee == "map_get") || (callee == "map_set")) || (callee == "map_has")) || (callee == "map_keys")) {
+        true => match (got > 0) {
+          true => {
+            s0 := vec_get(arg_sorts, 0)
+            match ((s0 != 0) && (s0 != 6)) {
+              true => sw_sort_fail(fn_name, (((("map builtin '" + callee) + "' applied to ") + sw_sort_name(s0)) + " value"))
+              false => 0
+            }
+          }
+          false => 0
+        }
+        false => match str_starts_with(callee, "__f_") {
+          true => sw_check_f_intrinsic_args_loop(fn_name, callee, arg_sorts, 0, got)
+          false => 0
+        }
+      }
+    }
+  }
+  match (map_has(ctors_map, callee) && !str_starts_with(callee, "#")) {
+    true => 7
+    false => {
+      ps := sw_prim_ret_sort(callee)
+      match (ps > 0) {
+        true => ps
+        false => match map_has(fn_ret_sorts, callee) {
+          true => map_get(fn_ret_sorts, callee)
+          false => 0
+        }
+      }
+    }
+  }
+}
+
+sw_arms_is_bool_match_loop(arms, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => false
+  false => match vec_get(arms, i) {
+    MatchArm(pat, _, _) => match ((pat == "true") || (pat == "false")) {
+      true => true
+      false => sw_arms_is_bool_match_loop(arms, (i + 1), n)
+    }
+    _ => false
+  }
+}
+
+sw_check_ast_match_pats_loop(fn_name, pats, pi, pn, binder_ar, ctors_map, seen_pats, dom_box) @ ↑(↑(U₀)) := match (pi >= pn) {
+  true => 0
+  false => {
+    pat := vec_get(pats, pi)
+    map_set(seen_pats, pat, true)
+    match (pat == "_") {
+      true => 0
+      false => {
+        pdom := match scalar_pattern(pat) {
+          true => match int_pattern(pat) {
+            true => "#Int"
+            false => "#Bool"
+          }
+          false => {
+            cinfo := map_get(ctors_map, pat)
+            match is_nil(cinfo) {
+              true => {
+                eprint((((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': unknown match constructor '") + pat) + "'"))
+                exit_code(1)
+                ""
+              }
+              false => {
+                exp_ar := vec_get(cinfo, 1)
+                match (exp_ar != binder_ar) {
+                  true => {
+                    eprint(((((((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': wrong binder count for '") + pat) + "' (expected ") + int_to_str(exp_ar)) + ", got ") + int_to_str(binder_ar)) + ")")
+                    exit_code(1)
+                    ""
+                  }
+                  false => enum_domain(cinfo)
+                }
+              }
+            }
+          }
+        }
+        prev_dom := vec_get(dom_box, 0)
+        match ((prev_dom != "") && ((pdom != "") && (prev_dom != pdom))) {
+          true => {
+            eprint((((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': mixed match domains at '") + pat) + "'"))
+            exit_code(1)
+            0
+          }
+          false => match (pdom != "") {
+            true => {
+              vec_set(dom_box, 0, pdom)
+              0
+            }
+            false => 0
+          }
+        }
+      }
+    }
+    sw_check_ast_match_pats_loop(fn_name, pats, (pi + 1), pn, binder_ar, ctors_map, seen_pats, dom_box)
+  }
+}
+
+sw_split_bar_pats_loop(s, start, i, n, out) @ ↑(↑(U₀)) := match (i >= n) {
+  true => {
+    seg := str_slice(s, start, n)
+    match (seg != "") {
+      true => {
+        vec_push(out, seg)
+        0
+      }
+      false => 0
+    }
+    out
+  }
+  false => match (str_byte_at(s, i) == 124) {
+    true => {
+      seg := str_slice(s, start, i)
+      match (seg != "") {
+        true => {
+          vec_push(out, seg)
+          0
+        }
+        false => 0
+      }
+      sw_split_bar_pats_loop(s, (i + 1), (i + 1), n, out)
+    }
+    false => sw_split_bar_pats_loop(s, start, (i + 1), n, out)
+  }
+}
+
+sw_require_ast_variants_loop(fn_name, variants, i, n, seen_pats) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(variants, i) {
+      VariantDef(vnm, _) => match !map_has(seen_pats, vnm) {
+        true => {
+          eprint((((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': non-exhaustive match (missing ") + vnm) + ")"))
+          exit_code(1)
+          0
+        }
+        false => 0
+      }
+      _ => 0
+    }
+    sw_require_ast_variants_loop(fn_name, variants, (i + 1), n, seen_pats)
+  }
+}
+
+sw_check_ast_match_arms_loop(fn_name, arms, i, n, ctors_map, seen_pats, dom_box) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(arms, i) {
+      MatchArm(pat_code, binders, _) => {
+        pats := match ((str_len(pat_code) > 0) && (str_byte_at(pat_code, 0) == 124)) {
+          true => sw_split_bar_pats_loop(pat_code, 1, 1, str_len(pat_code), vec_new())
+          false => [pat_code]
+        }
+        sw_check_ast_match_pats_loop(fn_name, pats, 0, vec_len(pats), vec_len(binders), ctors_map, seen_pats, dom_box)
+        0
+      }
+      _ => 0
+    }
+    sw_check_ast_match_arms_loop(fn_name, arms, (i + 1), n, ctors_map, seen_pats, dom_box)
+  }
+}
+
+sw_check_ast_match_exhaustiveness(fn_name, arms, ctors_map) @ ↑(↑(U₀)) := {
+  seen_pats := map_new()
+  dom_box := [""]
+  sw_check_ast_match_arms_loop(fn_name, arms, 0, vec_len(arms), ctors_map, seen_pats, dom_box)
+  match (vec_len(arms) == 0) {
+    true => {
+      eprint((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': empty match expression"))
+      exit_code(1)
+      0
+    }
+    false => match map_has(seen_pats, "_") {
+      true => 0
+      false => {
+        dom := vec_get(dom_box, 0)
+        match (dom == "#Int") {
+          true => {
+            eprint((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': non-exhaustive integer match (missing _)"))
+            exit_code(1)
+            0
+          }
+          false => match (dom == "#Bool") {
+            true => {
+              match !map_has(seen_pats, "true") {
+                true => {
+                  eprint((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': non-exhaustive Bool match (missing true)"))
+                  exit_code(1)
+                  0
+                }
+                false => 0
+              }
+              match !map_has(seen_pats, "false") {
+                true => {
+                  eprint((("[FAIL | UNIFIED-MATCH] in '" + fn_name) + "': non-exhaustive Bool match (missing false)"))
+                  exit_code(1)
+                  0
+                }
+                false => 0
+              }
+            }
+            false => match (dom != "") {
+              true => {
+                cinfo := map_get(ctors_map, dom)
+                sw_require_ast_variants_loop(fn_name, vec_get(cinfo, 0), 0, vec_len(vec_get(cinfo, 0)), seen_pats)
+              }
+              false => 0
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+sw_bind_arm_vars_loop(binders, i, n, env) @ ↑(↑(U₀)) := match (i >= n) {
+  true => env
+  false => {
+    b := vec_get(binders, i)
+    match (b != "_") {
+      true => {
+        map_set(env, b, 0)
+        0
+      }
+      false => 0
+    }
+    sw_bind_arm_vars_loop(binders, (i + 1), n, env)
+  }
+}
+
+sw_verify_arms_loop(fn_name, arms, i, n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, merged_sort) @ ↑(↑(U₀)) := match (i >= n) {
+  true => match (merged_sort < 0) {
+    true => 0
+    false => merged_sort
+  }
+  false => {
+    nxt_sort := match vec_get(arms, i) {
+      MatchArm(pat, binders, body) => {
+        is_synth_trap := ((pat == "_") && (vec_len(body) == 1))
+        skip_sort := match is_synth_trap {
+          true => match vec_get(body, 0) {
+            StExpr(ce) => match ce {
+              ExCall(cn, _) => (cn == "exit_code")
+              _ => false
+            }
+            StTail(ce) => match ce {
+              ExCall(cn, _) => (cn == "exit_code")
+              _ => false
+            }
+            StRet(ce) => match ce {
+              ExCall(cn, _) => (cn == "exit_code")
+              _ => false
+            }
+            _ => false
+          }
+          false => false
+        }
+        aenv := sw_bind_arm_vars_loop(binders, 0, vec_len(binders), sw_copy_tterm_map(env))
+        asrt := sw_verify_stmts_loop(fn_name, body, 0, vec_len(body), aenv, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        match skip_sort {
+          true => merged_sort
+          false => match (merged_sort == -1) {
+            true => asrt
+            false => match (merged_sort == asrt) {
+              true => merged_sort
+              false => 0
+            }
+          }
+        }
+      }
+      _ => 0
+    }
+    sw_verify_arms_loop(fn_name, arms, (i + 1), n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, nxt_sort)
+  }
+}
+
+sw_verify_exprs_sorts_loop(fn_name, es, i, n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, out_sorts) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out_sorts
+  false => {
+    s := sw_verify_expr(fn_name, vec_get(es, i), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    vec_push(out_sorts, s)
+    sw_verify_exprs_sorts_loop(fn_name, es, (i + 1), n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, out_sorts)
+  }
+}
+
+sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles) @ ↑(↑(U₀)) := match e {
+  ExInt(_) => 1
+  ExFloat(_) => 2
+  ExBool(_) => 3
+  ExStr(s) => {
+    match !is_nil(needles) {
+      true => sw_check_law6_str(fn_name, s, needles)
+      false => 0
+    }
+    4
+  }
+  ExNil => 0
+  ExVar(v) => match (map_has(ctors_map, v) && !str_starts_with(v, "#")) {
+    true => 7
+    false => match map_has(env, v) {
+      true => map_get(env, v)
+      false => 0
+    }
+  }
+  ExArr(es) => {
+    sw_verify_exprs_sorts_loop(fn_name, es, 0, vec_len(es), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, vec_new())
+    5
+  }
+  ExUn(op, sub) => {
+    ss := sw_verify_expr(fn_name, sub, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    match (op == "!") {
+      true => {
+        match ((ss != 0) && (ss != 3)) {
+          true => sw_sort_fail(fn_name, (("boolean '!' applied to " + sw_sort_name(ss)) + " value"))
+          false => 0
+        }
+        3
+      }
+      false => match (op == "-") {
+        true => {
+          match sw_is_non_numeric_sort(ss) {
+            true => sw_sort_fail(fn_name, (("unary '-' applied to " + sw_sort_name(ss)) + " value"))
+            false => 0
+          }
+          match (ss == 2) {
+            true => 2
+            false => 1
+          }
+        }
+        false => 0
+      }
+    }
+  }
+  ExBin(op, lhs, rhs) => {
+    ls := sw_verify_expr(fn_name, lhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    match ((op == "&&") || (op == "||")) {
+      true => {
+        match (((ls != 0) && (ls != 3)) || ((rs != 0) && (rs != 3))) {
+          true => sw_sort_fail(fn_name, (((((("boolean '" + op) + "' applied to (") + sw_sort_name(ls)) + ", ") + sw_sort_name(rs)) + ")"))
+          false => 0
+        }
+        3
+      }
+      false => match ((op == "==") || (op == "!=")) {
+        true => 3
+        false => match ((((op == "<") || (op == "<=")) || (op == ">")) || (op == ">=")) {
+          true => {
+            match (sw_is_non_numeric_sort(ls) || sw_is_non_numeric_sort(rs)) {
+              true => sw_sort_fail(fn_name, (((((("ordered comparison '" + op) + "' applied to (") + sw_sort_name(ls)) + ", ") + sw_sort_name(rs)) + ")"))
+              false => 0
+            }
+            3
+          }
+          false => match ((((op == "-") || (op == "*")) || (op == "/")) || (op == "%")) {
+            true => {
+              match (sw_is_non_numeric_sort(ls) || sw_is_non_numeric_sort(rs)) {
+                true => sw_sort_fail(fn_name, (((((("arithmetic '" + op) + "' applied to (") + sw_sort_name(ls)) + ", ") + sw_sort_name(rs)) + ")"))
+                false => 0
+              }
+              match ((ls == 2) || (rs == 2)) {
+                true => 2
+                false => 1
+              }
+            }
+            false => match (op == "+") {
+              true => {
+                bad_non_add := ((((ls == 3) || (ls == 5)) || ((ls == 6) || (ls == 7))) || (((rs == 3) || (rs == 5)) || ((rs == 6) || (rs == 7))))
+                bad_str_num := (((ls == 4) && ((rs == 1) || (rs == 2))) || ((rs == 4) && ((ls == 1) || (ls == 2))))
+                match (bad_non_add || bad_str_num) {
+                  true => sw_sort_fail(fn_name, (((("incompatible '+' operands (" + sw_sort_name(ls)) + ", ") + sw_sort_name(rs)) + ")"))
+                  false => 0
+                }
+                match ((ls == 4) || (rs == 4)) {
+                  true => 4
+                  false => match ((ls == 2) || (rs == 2)) {
+                    true => 2
+                    false => match ((ls == 1) && (rs == 1)) {
+                      true => 1
+                      false => 0
+                    }
+                  }
+                }
+              }
+              false => 0
+            }
+          }
+        }
+      }
+    }
+  }
+  ExSelect(c, t, f) => {
+    cs := sw_verify_expr(fn_name, c, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    match ((cs != 0) && (cs != 3)) {
+      true => sw_sort_fail(fn_name, (("boolean match condition has sort " + sw_sort_name(cs)) + " (expected Bool)"))
+      false => 0
+    }
+    ts := sw_verify_expr(fn_name, t, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    fs := sw_verify_expr(fn_name, f, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    match (ts == fs) {
+      true => ts
+      false => 0
+    }
+  }
+  ExBind(v, rhs, body) => {
+    rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    env2 := sw_copy_tterm_map(env)
+    match (v != "_") {
+      true => {
+        map_set(env2, v, rs)
+        0
+      }
+      false => 0
+    }
+    sw_verify_expr(fn_name, body, env2, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+  }
+  ExCases(scrut, arms) => {
+    ss := sw_verify_expr(fn_name, scrut, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+    match check_ast_matches {
+      true => sw_check_ast_match_exhaustiveness(fn_name, arms, ctors_map)
+      false => 0
+    }
+    match (sw_arms_is_bool_match_loop(arms, 0, vec_len(arms)) && ((ss != 0) && (ss != 3))) {
+      true => sw_sort_fail(fn_name, (("boolean match scrutinee has sort " + sw_sort_name(ss)) + " (expected Bool)"))
+      false => 0
+    }
+    sw_verify_arms_loop(fn_name, arms, 0, vec_len(arms), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, -1)
+  }
+  ExCall(callee, args) => {
+    asorts := sw_verify_exprs_sorts_loop(fn_name, args, 0, vec_len(args), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, vec_new())
+    sw_verify_call_and_sort(fn_name, callee, asorts, fn_arities, fn_ret_sorts, ctors_map)
+  }
+}
+
+sw_verify_stmts_loop(fn_name, stmts, i, n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, last_sort) @ ↑(↑(U₀)) := match (i >= n) {
+  true => last_sort
+  false => {
+    st := vec_get(stmts, i)
+    s_here := match st {
+      StLet(v, rhs) => {
+        rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        match (v != "_") {
+          true => {
+            map_set(env, v, rs)
+            0
+          }
+          false => 0
+        }
+        0
+      }
+      StAssign(v, rhs) => {
+        rs := sw_verify_expr(fn_name, rhs, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        map_set(env, v, rs)
+        0
+      }
+      StRet(e) => sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+      StTail(e) => sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+      StExpr(e) => sw_verify_expr(fn_name, e, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+      StMatch(scrut, arms) => {
+        ss := sw_verify_expr(fn_name, scrut, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        match check_ast_matches {
+          true => sw_check_ast_match_exhaustiveness(fn_name, arms, ctors_map)
+          false => 0
+        }
+        match (sw_arms_is_bool_match_loop(arms, 0, vec_len(arms)) && ((ss != 0) && (ss != 3))) {
+          true => sw_sort_fail(fn_name, (("boolean match scrutinee has sort " + sw_sort_name(ss)) + " (expected Bool)"))
+          false => 0
+        }
+        sw_verify_arms_loop(fn_name, arms, 0, vec_len(arms), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, -1)
+      }
+      StIf(c, tb, eb) => {
+        cs := sw_verify_expr(fn_name, c, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        match ((cs != 0) && (cs != 3)) {
+          true => sw_sort_fail(fn_name, (("condition has sort " + sw_sort_name(cs)) + " (expected Bool)"))
+          false => 0
+        }
+        sw_verify_stmts_loop(fn_name, tb, 0, vec_len(tb), sw_copy_tterm_map(env), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        match !is_nil(eb) {
+          true => sw_verify_stmts_loop(fn_name, eb, 0, vec_len(eb), sw_copy_tterm_map(env), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+          false => 0
+        }
+        0
+      }
+      StWhile(c, wb) => {
+        cs := sw_verify_expr(fn_name, c, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+        match ((cs != 0) && (cs != 3)) {
+          true => sw_sort_fail(fn_name, (("while condition has sort " + sw_sort_name(cs)) + " (expected Bool)"))
+          false => 0
+        }
+        sw_verify_stmts_loop(fn_name, wb, 0, vec_len(wb), sw_copy_tterm_map(env), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        0
+      }
+      _ => 0
+    }
+    sw_verify_stmts_loop(fn_name, stmts, (i + 1), n, env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, s_here)
+  }
+}
+
+sw_init_fn_env_loop(params, i, n, env) @ ↑(↑(U₀)) := match (i >= n) {
+  true => env
+  false => {
+    map_set(env, vec_get(params, i), 0)
+    sw_init_fn_env_loop(params, (i + 1), n, env)
+  }
+}
+
+sw_collect_items_arities_loop(items, i, n, fn_arities, ctors_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(items, i) {
+      TopFn(fnm, params, _) => {
+        map_set(fn_arities, fnm, vec_len(params))
+        0
+      }
+      TopEnum(_, variants) => {
+        sw_register_variants_in_ctors_loop(variants, 0, vec_len(variants), variants, ctors_map)
+        0
+      }
+      _ => 0
+    }
+    sw_collect_items_arities_loop(items, (i + 1), n, fn_arities, ctors_map)
+  }
+}
+
+sw_register_variants_in_ctors_loop(variants, i, n, all_v, ctors_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(variants, i) {
+      VariantDef(vnm, varity) => {
+        map_set(ctors_map, vnm, [all_v, varity])
+        0
+      }
+      _ => 0
+    }
+    sw_register_variants_in_ctors_loop(variants, (i + 1), n, all_v, ctors_map)
+  }
+}
+
+sw_verify_top_items_loop(items, i, n, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    match vec_get(items, i) {
+      TopFn(fnm, params, stmts) => {
+        env := sw_init_fn_env_loop(params, 0, vec_len(params), map_new())
+        sw_verify_stmts_loop(fnm, stmts, 0, vec_len(stmts), env, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles, 0)
+        0
+      }
+      _ => 0
+    }
+    sw_verify_top_items_loop(items, (i + 1), n, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
+  }
+}
+
+sw_verify_top_items(items, fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, check_law6) @ ↑(↑(U₀)) := {
+  sw_collect_items_arities_loop(items, 0, vec_len(items), fn_arities, ctors_map)
+  needles := match check_law6 {
+    true => sw_law6_foreign_script_needles()
     false => __pack(0, 0)
   }
-  in_p := match is_6prim_pre {
-    true => vec_get(args, 3)
-    false => vec_get(args, 2)
-  }
-  out_p := match is_6prim_pre {
-    true => vec_get(args, 5)
-    false => vec_get(args, 4)
-  }
-  src := read_file(in_p)
-  match is_nil(src) {
-    true => {
-      pg_error(("cannot read " + in_p))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  use_6prim := (is_6prim_pre || is_6prim_post)
-  match (!use_6prim && !pg_is_port_graph_source(src)) {
-    true => {
-      pg_error(("expected compiled .nc port-graph or 6-primitive AST in " + in_p))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  out_txt := match use_6prim {
-    true => pg_project_ast_module(src)
-    false => pg_decompile_module(src)
-  }
-  ok := write_file(out_p, out_txt)
-  match !ok {
-    true => {
-      pg_error(("cannot write " + out_p))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  nlines := pg_count_lines(out_txt)
-  print((((("[DECOMPILE] " + in_p) + " -> ") + out_p) + " (") + int_to_str(nlines) + " lines)")
-  0
+  sw_verify_top_items_loop(items, 0, vec_len(items), fn_arities, fn_ret_sorts, ctors_map, check_ast_matches, needles)
 }

@@ -24,12 +24,6 @@ enum ArmImage {
   ArmImage(f0, f1, f2, f3, f4, f5, f6, f7)
 }
 
-arm_error(msg) @ ↑(↑(U₀)) := {
-  eprint(("arm64: " + msg))
-  exit_code(1)
-  __pack(0, 0)
-}
-
 arm_words(image) @ U₀ := match image {
   ArmImage(_pg0, _, _, _, _, _, _, _) => _pg0
   _ => __pack(0, 0)

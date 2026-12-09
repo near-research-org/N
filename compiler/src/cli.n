@@ -3,6 +3,11 @@ use "language/AST.n"
 use "compiler/lib/TargetBackendContract.n"
 use "host/FUTAMURA.n"
 use "compiler/src/verifier.n"
+use "compiler/lib/cap_enforce.n"
+use "compiler/lib/lean_theory_export.n"
+use "compiler/lib/lean_export.n"
+use "compiler/lib/apple_silicon.n"
+use "compiler/lib/x86_64.n"
 use "compiler/lib/wasm32.n"
 
 theory Cli_Bootstrap_Contract(stage 16) {
@@ -30,22 +35,6 @@ enum UnitProgress {
 
 enum CompileArgs {
   Inputs(f0, f1, f2, f3)
-}
-
-eval_mexpr_const_rat(e, user_defs) @ ↑(↑(U₀)) := {
-  _pg0 := map_new()
-  _pg1 := eval_mexpr(e, _pg0, user_defs)
-  _pg2 := hq_w(_pg1)
-  _pg3 := poly_const_rat_or_nil(_pg2)
-  match is_nil(_pg3) {
-    true => {
-      eprint("Expected constant rational in sweep range")
-      exit_code(1)
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  _pg3
 }
 
 bind_free_hq_vars__loop_0(i, args, env, user_defs, var_names, var_decls_json) @ ↑(↑(U₀)) := {
@@ -129,259 +118,6 @@ bind_free_hq_vars(e, env, user_defs, var_names, var_decls_json) @ ↑(↑(U₀))
     }
   }
   __pack(0, 0)
-}
-
-eval_mexpr__loop_1(i, args, ev, env, user_defs) @ ↑(↑(U₀)) := {
-  _pg27 := vec_len(args)
-  match (i < _pg27) {
-    true => {
-      _pg28 := vec_get(args, i)
-      _pg29 := eval_mexpr(_pg28, env, user_defs)
-      vec_push(ev, _pg29)
-      eval_mexpr__loop_1((i + 1), args, ev, env, user_defs)
-    }
-    false => i
-  }
-}
-
-eval_mexpr__loop_2(pi, dparams, sub_env, ev) @ ↑(↑(U₀)) := {
-  _pg30 := vec_len(dparams)
-  match (pi < _pg30) {
-    true => {
-      _pg31 := vec_get(dparams, pi)
-      _pg32 := vec_get(ev, pi)
-      map_set(sub_env, _pg31, _pg32)
-      eval_mexpr__loop_2((pi + 1), dparams, sub_env, ev)
-    }
-    false => pi
-  }
-}
-
-eval_mexpr(e, env, user_defs) @ ↑(↑(U₀)) := match e {
-  MInt(_pg33) => {
-    _pg34 := rat_from_int_str(_pg33)
-    _pg35 := poly_const(_pg34)
-    hq_scalar(_pg35)
-  }
-  MBasisI => hq_i()
-  MBasisJ => hq_j()
-  MBasisK => hq_k()
-  MVar(_pg36) => {
-    _pg37 := map_has(env, _pg36)
-    match _pg37 {
-      true => map_get(env, _pg36)
-      false => {
-        _pg38 := map_has(user_defs, _pg36)
-        match _pg38 {
-          true => {
-            _pg39 := map_get(user_defs, _pg36)
-            _pg40 := vec_get(_pg39, 0)
-            _pg41 := vec_get(_pg39, 1)
-            _pg42 := vec_len(_pg40)
-            match (_pg42 == 0) {
-              true => {
-                _pg43 := map_new()
-                eval_mexpr(_pg41, _pg43, user_defs)
-              }
-              false => eval_mexpr_finish(_pg36)
-            }
-          }
-          false => eval_mexpr_finish(_pg36)
-        }
-      }
-    }
-  }
-  MUn(_pg44, _pg45) => {
-    _pg46 := eval_mexpr(_pg45, env, user_defs)
-    match (_pg44 == "-") {
-      true => hq_neg(_pg46)
-      false => _pg46
-    }
-  }
-  MPow(_pg47, _pg48) => {
-    _pg49 := eval_mexpr(_pg47, env, user_defs)
-    hq_pow(_pg49, _pg48)
-  }
-  MBin(_pg50, _pg51, _pg52) => {
-    _pg53 := eval_mexpr(_pg51, env, user_defs)
-    _pg54 := eval_mexpr(_pg52, env, user_defs)
-    match (_pg50 == "+") {
-      true => hq_add(_pg53, _pg54)
-      false => match (_pg50 == "-") {
-        true => hq_sub(_pg53, _pg54)
-        false => match (_pg50 == "*") {
-          true => hq_mul(_pg53, _pg54)
-          false => match (_pg50 == "/") {
-            true => {
-              _pg55 := hq_is_scalar(_pg54)
-              match !_pg55 {
-                true => {
-                  eprint("Division by non-scalar quaternion in polynomial expression")
-                  exit_code(1)
-                  __pack(0, 0)
-                }
-                false => __pack(0, 0)
-              }
-              _pg56 := hq_w(_pg54)
-              _pg57 := poly_const_rat_or_nil(_pg56)
-              _pg59 := (is_nil(_pg57) || {
-                _pg58 := rat_is_zero(_pg57)
-                _pg58
-              })
-              match _pg59 {
-                true => {
-                  eprint("Division requires non-zero constant scalar denominator in polynomial ring")
-                  exit_code(1)
-                  __pack(0, 0)
-                }
-                false => __pack(0, 0)
-              }
-              _pg60 := rat_one()
-              _pg61 := rat_div(_pg60, _pg57)
-              hq_scale_rat(_pg61, _pg53)
-            }
-            false => _pg53
-          }
-        }
-      }
-    }
-  }
-  MCall(_pg62, _pg63) => {
-    _pg64 := vec_new()
-    eval_mexpr__loop_1(0, _pg63, _pg64, env, user_defs)
-    _pg65 := map_has(user_defs, _pg62)
-    match _pg65 {
-      true => {
-        _pg66 := map_get(user_defs, _pg62)
-        _pg67 := vec_get(_pg66, 0)
-        _pg68 := vec_get(_pg66, 1)
-        _pg69 := vec_len(_pg67)
-        _pg70 := vec_len(_pg64)
-        match (_pg69 != _pg70) {
-          true => {
-            eprint((("Arity mismatch in call to user def '" + _pg62) + "'"))
-            exit_code(1)
-            __pack(0, 0)
-          }
-          false => __pack(0, 0)
-        }
-        _pg71 := map_new()
-        eval_mexpr__loop_2(0, _pg67, _pg71, _pg64)
-        eval_mexpr(_pg68, _pg71, user_defs)
-      }
-      false => match (_pg62 == "conj") {
-        true => {
-          _pg72 := vec_get(_pg64, 0)
-          hq_conj(_pg72)
-        }
-        false => match (_pg62 == "re") {
-          true => {
-            _pg73 := vec_get(_pg64, 0)
-            hq_re(_pg73)
-          }
-          false => match (_pg62 == "im") {
-            true => {
-              _pg74 := vec_get(_pg64, 0)
-              hq_im(_pg74)
-            }
-            false => match (_pg62 == "qx") {
-              true => {
-                _pg75 := vec_get(_pg64, 0)
-                _pg76 := hq_x(_pg75)
-                hq_scalar(_pg76)
-              }
-              false => match (_pg62 == "qy") {
-                true => {
-                  _pg77 := vec_get(_pg64, 0)
-                  _pg78 := hq_y(_pg77)
-                  hq_scalar(_pg78)
-                }
-                false => match (_pg62 == "qz") {
-                  true => {
-                    _pg79 := vec_get(_pg64, 0)
-                    _pg80 := hq_z(_pg79)
-                    hq_scalar(_pg80)
-                  }
-                  false => match (_pg62 == "norm_sq") {
-                    true => {
-                      _pg81 := vec_get(_pg64, 0)
-                      hq_norm_sq(_pg81)
-                    }
-                    false => match (_pg62 == "dot") {
-                      true => {
-                        _pg82 := vec_get(_pg64, 0)
-                        _pg83 := vec_get(_pg64, 1)
-                        hq_dot(_pg82, _pg83)
-                      }
-                      false => match (_pg62 == "cross") {
-                        true => {
-                          _pg84 := vec_get(_pg64, 0)
-                          _pg85 := vec_get(_pg64, 1)
-                          hq_cross(_pg84, _pg85)
-                        }
-                        false => match (_pg62 == "comm") {
-                          true => {
-                            _pg86 := vec_get(_pg64, 0)
-                            _pg87 := vec_get(_pg64, 1)
-                            hq_comm(_pg86, _pg87)
-                          }
-                          false => match (_pg62 == "plaquette") {
-                            true => {
-                              _pg88 := vec_get(_pg64, 0)
-                              _pg89 := vec_get(_pg64, 1)
-                              hq_plaquette(_pg88, _pg89)
-                            }
-                            false => match (_pg62 == "compass") {
-                              true => {
-                                _pg90 := vec_get(_pg64, 0)
-                                _pg91 := vec_get(_pg64, 1)
-                                hq_compass(_pg90, _pg91)
-                              }
-                              false => match (_pg62 == "compass_eig") {
-                                true => {
-                                  _pg92 := vec_get(_pg64, 0)
-                                  hq_compass_eig(_pg92)
-                                }
-                                false => match (_pg62 == "quat") {
-                                  true => {
-                                    _pg93 := vec_get(_pg64, 0)
-                                    _pg94 := hq_w(_pg93)
-                                    _pg95 := vec_get(_pg64, 1)
-                                    _pg96 := hq_w(_pg95)
-                                    _pg97 := vec_get(_pg64, 2)
-                                    _pg98 := hq_w(_pg97)
-                                    _pg99 := vec_get(_pg64, 3)
-                                    _pg100 := hq_w(_pg99)
-                                    hq_make(_pg94, _pg96, _pg98, _pg100)
-                                  }
-                                  false => {
-                                    eprint((("Unknown math operator '" + _pg62) + "'"))
-                                    exit_code(1)
-                                    hq_zero()
-                                  }
-                                }
-                              }
-                            }
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-  _ => hq_zero()
-}
-
-eval_mexpr_finish(name) @ ↑(↑(U₀)) := {
-  eprint((("Unknown variable or let-binding '" + name) + "' in space"))
-  exit_code(1)
-  hq_zero()
 }
 
 json_esc__loop_3(out, i, n, s) @ ↑(U₀) := match (i < n) {
@@ -511,15 +247,6 @@ dir_of_path(p) @ ↑(↑(U₀)) := {
   match (_pg124 < 0) {
     true => ""
     false => str_slice(p, 0, (_pg124 + 1))
-  }
-}
-
-str_ends_with(s, suf) @ ↑(U₀) := {
-  _pg125 := str_len(s)
-  _pg126 := str_len(suf)
-  match (_pg126 > _pg125) {
-    true => false
-    false => (str_slice(s, (_pg125 - _pg126), _pg125) == suf)
   }
 }
 
@@ -1472,6 +1199,13 @@ load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs
                         _ => {
                           _pg519 := match _pg489 {
                             TopSpace(_pg509, _pg510, _pg511) => {
+                              match map_has(user_defs, "$sw_mod_src") {
+                                true => {
+                                  map_set(map_get(user_defs, "$sw_mod_src"), ("space:" + _pg509), resolved)
+                                  0
+                                }
+                                false => 0
+                              }
                               _pg512 := TopSpace(_pg509, _pg510, _pg511)
                               vec_push(out_spaces, _pg512)
                               __pack(0, 0)
@@ -1480,8 +1214,81 @@ load_spec_unit__loop_35(idx, items, out_spaces, cur_dir, loaded_paths, user_defs
                               _pg518 := match _pg489 {
                                 TopTheory(_pg513, _pg514, _pg515, _) => {
                                   _pg516 := ftn_source_path(resolved, src)
+                                  match map_has(user_defs, "$sw_mod_src") {
+                                    true => {
+                                      map_set(map_get(user_defs, "$sw_mod_src"), ("theory:" + _pg513), resolved)
+                                      0
+                                    }
+                                    false => 0
+                                  }
                                   _pg517 := TopTheory(_pg513, _pg514, _pg515, _pg516)
                                   vec_push(out_spaces, _pg517)
+                                  __pack(0, 0)
+                                }
+                                TopEnum(_pg_enm, _pg_evars) => {
+                                  _pg_et := TopEnum(_pg_enm, _pg_evars)
+                                  vec_push(out_spaces, _pg_et)
+                                  match map_has(user_defs, "$sw_all_items") {
+                                    true => {
+                                      vec_push(map_get(user_defs, "$sw_all_items"), _pg_et)
+                                      0
+                                    }
+                                    false => 0
+                                  }
+                                  __pack(0, 0)
+                                }
+                                TopFn(_pg_fnm, _pg_fps, _pg_fsts) => {
+                                  _pg_ft := TopFn(_pg_fnm, _pg_fps, _pg_fsts)
+                                  vec_push(out_spaces, _pg_ft)
+                                  match map_has(user_defs, "$sw_all_items") {
+                                    true => {
+                                      vec_push(map_get(user_defs, "$sw_all_items"), _pg_ft)
+                                      0
+                                    }
+                                    false => 0
+                                  }
+                                  match map_has(user_defs, "$sw_exp_fns_global") {
+                                    true => {
+                                      map_set(map_get(user_defs, "$sw_exp_fns_global"), _pg_fnm, true)
+                                      0
+                                    }
+                                    false => 0
+                                  }
+                                  match map_has(user_defs, "$sw_exp_fns_by_file") {
+                                    true => {
+                                      _by_f := map_get(user_defs, "$sw_exp_fns_by_file")
+                                      _fm := match map_has(_by_f, resolved) {
+                                        true => map_get(_by_f, resolved)
+                                        false => {
+                                          _nf := map_new()
+                                          map_set(_by_f, resolved, _nf)
+                                          _nf
+                                        }
+                                      }
+                                      map_set(_fm, _pg_fnm, true)
+                                      0
+                                    }
+                                    false => 0
+                                  }
+                                  match (map_has(user_defs, "$sw_user_fn_recs") && !(map_has(user_defs, "$sw_loading_core") && map_get(user_defs, "$sw_loading_core"))) {
+                                    true => {
+                                      vec_push(map_get(user_defs, "$sw_user_fn_recs"), [_pg_ft, resolved])
+                                      0
+                                    }
+                                    false => 0
+                                  }
+                                  match (map_has(user_defs, "$sw_fn_u_levels") && !is_nil(shared)) {
+                                    true => {
+                                      _fuv := vec_get(shared, 4)
+                                      _ulv := match map_has(_fuv, _pg_fnm) {
+                                        true => vec_get(map_get(_fuv, _pg_fnm), 1)
+                                        false => 2
+                                      }
+                                      map_set(map_get(user_defs, "$sw_fn_u_levels"), _pg_fnm, _ulv)
+                                      0
+                                    }
+                                    false => 0
+                                  }
                                   __pack(0, 0)
                                 }
                                 _ => __pack(0, 0)
@@ -1653,12 +1460,6 @@ t_bind_symbol(aliases, name, symbol, mono, poly) @ ↑(U₀) := match (name != s
       false => __pack(0, 0)
     }
   }
-}
-
-t_decl_floors(uparams, ty, val) @ ↑(↑(U₀)) := {
-  _pg557 := vec_clone(uparams)
-  _pg558 := tterm_ulvl_vars(ty, _pg557)
-  tterm_ulvl_vars(val, _pg558)
 }
 
 t_metadata_owner(name) @ ↑(U₀) := match str_starts_with(name, "$rec$") {
@@ -2988,6 +2789,13 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                 true => {
                   _pg1109 := t_decode_str_list(_pg1100)
                   persist_map_set(published_defs, ("$rec$" + _pg1102), _pg1109)
+                  match map_has(published_defs, "$sw$rec_fnames") {
+                    true => {
+                      persist_map_set(map_get(published_defs, "$sw$rec_fnames"), _pg1102, rt_persist(_pg1109))
+                      0
+                    }
+                    false => 0
+                  }
                   _pg1110 := [unexpected_fails, th_guard_ok, total_proved, mod_proved, th_used_grounded, total_probes, mod_probes, th_reflected_ftn]
                   _pg1110
                 }
@@ -3143,6 +2951,26 @@ eval_all_spaces_mode__loop_77(unexpected_fails, th_guard_ok, total_proved, mod_p
                                                     }
                                                   }
                                                   t_bind_symbol(aliases, _pg1097, _pg1102, _pg1158, _pg1163)
+                                                  match map_has(published_defs, "$sw$thdefs") {
+                                                    true => {
+                                                      _sw_csrc := map_get(published_defs, "$sw$cur_src")
+                                                      _sw_pty := rt_persist(_pg1126)
+                                                      _sw_pbod := rt_persist(_pg1142)
+                                                      _sw_pfl := rt_persist(_pg1156)
+                                                      _sw_rfm := map_get(published_defs, "$sw$rec_fnames")
+                                                      match map_has(_sw_rfm, _pg1102) {
+                                                        true => {
+                                                          persist_vec_push(map_get(published_defs, "$sw$records"), [_pg1097, _pg1102, th_name, _sw_csrc, map_get(_sw_rfm, _pg1102), _sw_pty, _sw_pbod])
+                                                          0
+                                                        }
+                                                        false => {
+                                                          persist_vec_push(map_get(published_defs, "$sw$thdefs"), [_pg1097, _pg1102, th_name, _sw_csrc, _sw_pfl, _sw_pty, _sw_pbod])
+                                                          0
+                                                        }
+                                                      }
+                                                    }
+                                                    false => 0
+                                                  }
                                                   _pg1164 := [unexpected_fails, th_guard_ok, total_proved, mod_proved, th_used_grounded, total_probes, mod_probes, th_reflected_ftn]
                                                   _pg1164
                                                 }
@@ -3865,6 +3693,13 @@ eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_pr
         _ => {
           _pg1508 := match _pg1393 {
             TopTheory(_pg1450, _pg1451, _pg1452, _pg1453) => {
+              match map_has(published_defs, "$sw$thdefs") {
+                true => {
+                  persist_map_set(published_defs, "$sw$cur_src", _pg1453)
+                  0
+                }
+                false => 0
+              }
               _pg1454 := (ftn_locked && !ftn_core_theory(_pg1450, _pg1453))
               _pg1455 := (ftn_locked && (_pg1451 <= ftn_root_stage))
               _pg1456 := match (_pg1451 > max_stage) {
@@ -4007,6 +3842,41 @@ eval_all_spaces_mode__loop_38(space_count, max_stage, unexpected_fails, total_pr
               _pg1506 := [space_count, _pg1456, _pg1500, _pg1469, _pg1472, (theory_count + 1), _pg1501]
               _pg1506
             }
+            TopFn(_sw_fnm, _sw_fps, _sw_fsts) => {
+              _sw_ulvl := match map_has(user_defs, "$sw_fn_u_levels") {
+                true => {
+                  _sw_um := map_get(user_defs, "$sw_fn_u_levels")
+                  match map_has(_sw_um, _sw_fnm) {
+                    true => map_get(_sw_um, _sw_fnm)
+                    false => 0
+                  }
+                }
+                false => 0
+              }
+              match ((_sw_ulvl <= 1) && !str_starts_with(_sw_fnm, "__")) {
+                true => {
+                  rt_begin_temp_allocations()
+                  _sw_ld := t_local_defs(published_defs)
+                  _sw_lr := sw_try_lift_topfn_to_mltt(_sw_fnm, _sw_fps, _sw_fsts, _sw_ulvl, mltt_ctx, _sw_ld, aliases, proved_registry, max_stage, mltt_cnt)
+                  match vec_get(_sw_lr, 0) {
+                    true => {
+                      _sw_lty := rt_persist(vec_get(_sw_lr, 1))
+                      _sw_ltm := rt_persist(vec_get(_sw_lr, 2))
+                      _sw_lsym := t_symbol(_sw_fnm, "$TopFn", published_defs)
+                      persist_vec_push(mltt_ctx, [_sw_lsym, _sw_lty])
+                      persist_map_set(published_defs, _sw_lsym, _sw_ltm)
+                      t_bind_symbol(aliases, _sw_fnm, _sw_lsym, true, false)
+                      0
+                    }
+                    false => 0
+                  }
+                  rt_end_temp_allocations()
+                  0
+                }
+                false => 0
+              }
+              [space_count, max_stage, unexpected_fails, total_proved, total_probes, theory_count, ftn_locked]
+            }
             _ => {
               _pg1507 := [space_count, max_stage, unexpected_fails, total_proved, total_probes, theory_count, ftn_locked]
               _pg1507
@@ -4047,6 +3917,16 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) @ ↑(↑(U₀)) := {
   _pg1520 := map_new()
   _pg1521 := vec_new()
   _pg1522 := map_new()
+  match map_has(user_defs, "$sw_collect_thdefs") {
+    true => {
+      map_set(_pg1522, "$sw$thdefs", vec_new())
+      map_set(_pg1522, "$sw$records", vec_new())
+      map_set(_pg1522, "$sw$rec_fnames", map_new())
+      map_set(_pg1522, "$sw$cur_src", "")
+      0
+    }
+    false => 0
+  }
   _pg1523 := (mode != 0)
   _pg1524 := map_new()
   _pg1525 := map_new()
@@ -4079,6 +3959,18 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) @ ↑(↑(U₀)) := {
     }
     false => _pg1535
   }
+  match map_has(user_defs, "$sw_collect_thdefs") {
+    true => {
+      map_set(user_defs, "$sw_elab_thdefs", map_get(_pg1522, "$sw$thdefs"))
+      map_set(user_defs, "$sw_elab_records", map_get(_pg1522, "$sw$records"))
+      map_set(user_defs, "$sw_local_defs", t_local_defs(_pg1522))
+      map_set(user_defs, "$sw_mltt_cnt", _pg1526)
+      map_set(user_defs, "$sw_mod_summaries", _pg1530)
+      map_set(user_defs, "$sw_eval_fails", _pg1542)
+      0
+    }
+    false => 0
+  }
   match (mode >= 2) {
     true => [_pg1542, _pg1536, _pg1537, _pg1533, _pg1538, _pg1534, _pg1528, _pg1529, _pg1530]
     false => {
@@ -4088,7 +3980,17 @@ eval_all_spaces_mode(top_items, user_defs, data_reg, mode) @ ↑(↑(U₀)) := {
           _pg1544 := eval_all_spaces_mode__loop_90("[", 0, _pg1527)
           _pg1545 := vec_get(_pg1544, 0)
           vec_get(_pg1544, 1)
-          print((((((((((("{\"ok\":" + if_str((_pg1542 == 0), "true", "false")) + ",\"proved\":") + int_to_str(_pg1536)) + ",\"cadProbes\":") + int_to_str(_pg1537)) + ",\"unexpectedFails\":") + int_to_str(_pg1542)) + ",\"spaces\":") + (_pg1545 + "]")) + "}"))
+          _sw_jline := (((((((((("{\"ok\":" + if_str((_pg1542 == 0), "true", "false")) + ",\"proved\":") + int_to_str(_pg1536)) + ",\"cadProbes\":") + int_to_str(_pg1537)) + ",\"unexpectedFails\":") + int_to_str(_pg1542)) + ",\"spaces\":") + (_pg1545 + "]")) + "}")
+          match map_has(user_defs, "$sw_collect_thdefs") {
+            true => {
+              map_set(user_defs, "$sw_cad_json", _sw_jline)
+              0
+            }
+            false => {
+              print(_sw_jline)
+              0
+            }
+          }
           __pack(0, 0)
         }
         false => {
@@ -6635,7 +6537,7 @@ check_syntax_unit(shared) @ ↑(↑(U₀)) := {
   check_universe(shared)
 }
 
-parse_source_unit__loop_198(i, items, graph) @ ↑(↑(U₀)) := {
+parse_source_unit__loop_198(i, items, graph, ctors_map) @ ↑(↑(U₀)) := {
   _pg2281 := vec_len(items)
   match (i < _pg2281) {
     true => {
@@ -6644,11 +6546,23 @@ parse_source_unit__loop_198(i, items, graph) @ ↑(↑(U₀)) := {
         TopFn(_pg2283, _, _) => {
           _pg2284 := map_new()
           map_set(graph, _pg2283, _pg2284)
+          _fns_tbl := map_get(ctors_map, "#fns")
+          match !is_nil(_fns_tbl) {
+            true => {
+              map_set(_fns_tbl, _pg2283, _pg2282)
+              0
+            }
+            false => 0
+          }
+          __pack(0, 0)
+        }
+        TopEnum(_, _evars) => {
+          sw_register_variants_in_ctors_loop(_evars, 0, vec_len(_evars), _evars, ctors_map)
           __pack(0, 0)
         }
         _ => __pack(0, 0)
       }
-      parse_source_unit__loop_198((i + 1), items, graph)
+      parse_source_unit__loop_198((i + 1), items, graph, ctors_map)
     }
     false => i
   }
@@ -6660,7 +6574,8 @@ parse_source_unit(src, strict_path, shared, docs) @ ↑(↑(U₀)) := {
     true => {
       _pg2286 := pg_parse_and_lower(src)
       _pg2287 := vec_get(shared, 3)
-      parse_source_unit__loop_198(0, _pg2286, _pg2287)
+      _pg2287_ct := vec_get(shared, 5)
+      parse_source_unit__loop_198(0, _pg2286, _pg2287, _pg2287_ct)
       _pg2286
     }
     false => {
@@ -6978,10 +6893,7 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) @ ↑(↑
         }
         false => 0
       }
-      _pg2376 := match _pg2373 {
-        true => _pg2359
-        false => strict
-      }
+      _pg2376 := "--graded-io"
       match _pg2375 {
         true => {
           _pg2377 := vec_push(paths, _pg2359)
@@ -7010,9 +6922,9 @@ compile_options(args, i, paths, output, runtime, strict, runtime_flag) @ ↑(↑
 }
 
 wasm32_build(args) @ ↑(↑(U₀)) := {
-  w_opts := compile_options(args, 2, vec_new(), "", "", "", "")
+  w_opts := compile_options(args, 2, vec_new(), "", "", "--graded-io", "")
   match w_opts {
-    Inputs(w_paths, w_output, _, w_strict) => {
+    Inputs(w_paths, w_output, _, _) => {
       match ((w_output == "") || (vec_len(w_paths) == 0)) {
         true => {
           nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if] <in.n> [in2.n ...] -o <out.wasm>]")
@@ -7029,14 +6941,15 @@ wasm32_build(args) @ ↑(↑(U₀)) := {
         false => __pack(0, 0)
       }
       w_ordered := w32_vget_u0(w_cl, 2)
-      match (w_strict != "") {
-        true => {
-          strict_program_items(w_ordered, "", w_strict)
-          __pack(0, 0)
-        }
-        false => __pack(0, 0)
+      sw_w := unified_verify_and_lower(w_ordered, "", "wasm32", 2, false)
+      w_low_fns := vec_get(sw_w, 0)
+      w_u_map := vec_get(sw_w, 1)
+      w_base_src := w32_vget_u0(w_cl, 3)
+      w_full_src := match (vec_len(w_low_fns) > 0) {
+        true => ((w_base_src + "\n\n") + sw_fmt_lowered_fns_for_wasm_loop(w_low_fns, 0, vec_len(w_low_fns), w_u_map, vec_new()))
+        false => w_base_src
       }
-      w_res := compile_n_to_wasm32(w32_vget_u0(w_cl, 3))
+      w_res := compile_n_to_wasm32(w_full_src)
       match w_res {
         WasmCompileRefuted(w_err) => {
           arm_error(w_err)
@@ -7103,9 +7016,466 @@ check_inputs(paths, i, loaded, spaces, defs, data_reg, shared) @ ↑(↑(U₀)) 
   }
 }
 
+sw_is_ftn_canon_path(cp) @ ↑(U₀) := ((cp == "verified_model/FTN.n") || ((cp == "FTN.n") || str_ends_with(cp, "/FTN.n")))
+
+sw_is_core_canon_path(cp) @ ↑(U₀) := ((cp == "compiler/lib/core.n") || str_ends_with(cp, "/compiler/lib/core.n"))
+
+sw_paths_match_pred_loop(paths, i, n, which_pred) @ ↑(↑(U₀)) := match (i >= n) {
+  true => false
+  false => {
+    cp := canonicalize_spec_path(vec_get(paths, i))
+    hit := match (which_pred == 1) {
+      true => sw_is_ftn_canon_path(cp)
+      false => sw_is_core_canon_path(cp)
+    }
+    match hit {
+      true => true
+      false => sw_paths_match_pred_loop(paths, (i + 1), n, which_pred)
+    }
+  }
+}
+
+sw_all_paths_pure_6prim_loop(paths, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => (n > 0)
+  false => {
+    p := vec_get(paths, i)
+    src := read_file(p)
+    match is_nil(src) {
+      true => {
+        eprint(("Cannot read spec/library file: " + p))
+        exit_code(1)
+        false
+      }
+      false => match cap_is_6prim_ast_source(src) {
+        true => sw_all_paths_pure_6prim_loop(paths, (i + 1), n)
+        false => false
+      }
+    }
+  }
+}
+
+sw_validate_pure_6prim_loop(paths, i, n) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    src := read_file(vec_get(paths, i))
+    r := parse_ast(src)
+    match !map_get(r, "ok") {
+      true => {
+        pg_error(("[CHU - REFUTATION] " + map_get(r, "err")))
+        0
+      }
+      false => {
+        ast_txt := print_ast(map_get(r, "val"))
+        aud := audit_alphabet_minimality(ast_txt)
+        match !map_get(aud, "ok") {
+          true => {
+            pg_error(("[CHU - REFUTATION] " + map_get(aud, "err")))
+            0
+          }
+          false => 0
+        }
+      }
+    }
+    sw_validate_pure_6prim_loop(paths, (i + 1), n)
+  }
+}
+
+sw_count_user_proved_loop(summaries, i, n, mod_src_map, target_is_ftn, target_is_core, acc) @ ↑(↑(U₀)) := match (i >= n) {
+  true => acc
+  false => {
+    entry := vec_get(summaries, i)
+    mod_nm := vec_get(entry, 0)
+    kind := vec_get(entry, 1)
+    mproved := vec_get(entry, 3)
+    kkey := ((kind + ":") + mod_nm)
+    msrc := match map_has(mod_src_map, kkey) {
+      true => canonicalize_spec_path(map_get(mod_src_map, kkey))
+      false => ""
+    }
+    skip_ftn := ((!target_is_ftn) && sw_is_ftn_canon_path(msrc))
+    skip_core := ((!target_is_core) && sw_is_core_canon_path(msrc))
+    nxt := match (skip_ftn || skip_core) {
+      true => acc
+      false => (acc + mproved)
+    }
+    sw_count_user_proved_loop(summaries, (i + 1), n, mod_src_map, target_is_ftn, target_is_core, nxt)
+  }
+}
+
+sw_build_canon_paths_map_loop(paths, i, n, out_map) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out_map
+  false => {
+    map_set(out_map, canonicalize_spec_path(vec_get(paths, i)), true)
+    sw_build_canon_paths_map_loop(paths, (i + 1), n, out_map)
+  }
+}
+
+sw_extract_user_fns_loop(recs, i, n, out_fns) @ ↑(↑(U₀)) := match (i >= n) {
+  true => out_fns
+  false => {
+    vec_push(out_fns, vec_get(vec_get(recs, i), 0))
+    sw_extract_user_fns_loop(recs, (i + 1), n, out_fns)
+  }
+}
+
+sw_register_core_exec_items_loop(items, i, n, all_items, exp_global) @ ↑(↑(U₀)) := match (i >= n) {
+  true => 0
+  false => {
+    it := vec_get(items, i)
+    match it {
+      TopEnum(_, _) => {
+        vec_push(all_items, it)
+        0
+      }
+      TopFn(fnm, _, _) => {
+        vec_push(all_items, it)
+        map_set(exp_global, fnm, true)
+        0
+      }
+      _ => 0
+    }
+    sw_register_core_exec_items_loop(items, (i + 1), n, all_items, exp_global)
+  }
+}
+
+sw_load_core_symbols_only(core_path, shared, defs) @ ↑(↑(U₀)) := {
+  csrc := read_file(core_path)
+  match is_nil(csrc) {
+    true => 0
+    false => {
+      citems := parse_source_unit(csrc, core_path, shared, __pack(0, 0))
+      sw_register_core_exec_items_loop(citems, 0, vec_len(citems), map_get(defs, "$sw_all_items"), map_get(defs, "$sw_exp_fns_global"))
+      0
+    }
+  }
+}
+
+unified_verify_and_lower(user_paths, runtime_path, target, eval_mode, include_local_thdefs) @ ↑(↑(U₀)) := match sw_all_paths_pure_6prim_loop(user_paths, 0, vec_len(user_paths)) {
+  true => {
+    sw_validate_pure_6prim_loop(user_paths, 0, vec_len(user_paths))
+    cap_enforce_sources_with_extra(user_paths, runtime_path, target, vec_new())
+    match (eval_mode == 0) {
+      true => {
+        print("  [PROVED | 6PrimAST ] Pure 6-primitive AST data checkpoint verified (CAP Laws 1-6 + alphabet minimality)")
+        0
+      }
+      false => match (eval_mode == 1) {
+        true => {
+          print("{\"ok\":true,\"proved\":0,\"cadProbes\":0,\"unexpectedFails\":0,\"spaces\":[]}")
+          0
+        }
+        false => 0
+      }
+    }
+    [vec_new(), map_new()]
+  }
+  false => {
+    loaded := map_new()
+    spaces := vec_new()
+    defs := map_new()
+    data_reg := map_new()
+    shared := syntax_unit("--graded-io")
+    map_set(defs, "$sw_collect_thdefs", true)
+    map_set(defs, "$sw_exp_fns_by_file", map_new())
+    map_set(defs, "$sw_exp_fns_global", map_new())
+    map_set(defs, "$sw_fn_u_levels", map_new())
+    map_set(defs, "$sw_user_fn_recs", vec_new())
+    map_set(defs, "$sw_all_items", vec_new())
+    map_set(defs, "$sw_mod_src", map_new())
+    p0 := vec_get(user_paths, 0)
+    preload_ftn_unit(p0, loaded, spaces, defs, data_reg, shared)
+    eff_rt := cap_default_runtime_for_paths(user_paths, runtime_path)
+    match (eff_rt != "") {
+      true => {
+        sw_load_core_symbols_only(eff_rt, shared, defs)
+        0
+      }
+      false => 0
+    }
+    check_inputs(user_paths, 0, loaded, spaces, defs, data_reg, shared)
+    eval_all_spaces_mode(spaces, defs, data_reg, eval_mode)
+    eval_fails := map_get(defs, "$sw_eval_fails")
+    match (eval_fails > 0) {
+      true => {
+        match (eval_mode >= 2) {
+          true => {
+            eprint((("[FAIL | UNIFIED-PROOF-GATE] " + int_to_str(eval_fails)) + " embedded/imported space or theory proof failure(s) — compilation aborted"))
+            eval_all_spaces_mode(spaces, defs, data_reg, 0)
+            0
+          }
+          false => 0
+        }
+        exit_code(1)
+        0
+      }
+      false => 0
+    }
+    target_is_ftn := sw_paths_match_pred_loop(user_paths, 0, vec_len(user_paths), 1)
+    target_is_core := sw_paths_match_pred_loop(user_paths, 0, vec_len(user_paths), 2)
+    mod_summaries := map_get(defs, "$sw_mod_summaries")
+    mod_src_map := map_get(defs, "$sw_mod_src")
+    user_proved := sw_count_user_proved_loop(mod_summaries, 0, vec_len(mod_summaries), mod_src_map, target_is_ftn, target_is_core, 0)
+    match (user_proved <= 0) {
+      true => {
+        eprint("[FAIL | UNIFIED-PROOF-GATE] compilation unit defines zero verified space/theory obligations anchored to FTN_Synthesis.ftn_theorem")
+        exit_code(1)
+        0
+      }
+      false => 0
+    }
+    low_res := sw_lower_all_thdefs(map_get(defs, "$sw_elab_thdefs"), map_get(defs, "$sw_elab_records"), map_get(defs, "$sw_local_defs"), map_get(defs, "$sw_mltt_cnt"), map_get(defs, "$sw_exp_fns_by_file"), map_get(defs, "$sw_exp_fns_global"))
+    lowered_recs := vec_get(low_res, 0)
+    u_map := vec_get(low_res, 1)
+    edges_map := vec_get(low_res, 2)
+    fn_arities := map_new()
+    fn_ret_sorts := map_new()
+    sw_register_lowered_in_shared_loop(lowered_recs, 0, vec_len(lowered_recs), u_map, edges_map, shared, fn_arities, fn_ret_sorts)
+    chu_cnt := check_syntax_unit(shared)
+    ctors_map := vec_get(shared, 5)
+    all_items := map_get(defs, "$sw_all_items")
+    sw_collect_items_arities_loop(all_items, 0, vec_len(all_items), fn_arities, ctors_map)
+    src_paths_map := sw_build_canon_paths_map_loop(user_paths, 0, vec_len(user_paths), map_new())
+    user_fn_recs := map_get(defs, "$sw_user_fn_recs")
+    user_fns := sw_extract_user_fns_loop(user_fn_recs, 0, vec_len(user_fn_recs), vec_new())
+    reachable_lowered := sw_select_reachable_lowered_fns(user_fns, src_paths_map, include_local_thdefs, lowered_recs, edges_map)
+    check_batch := vec_clone(user_fns)
+    append_items(check_batch, reachable_lowered, 0)
+    sw_verify_top_items(check_batch, fn_arities, fn_ret_sorts, ctors_map, true, true)
+    cap_enforce_sources_with_extra(user_paths, runtime_path, target, reachable_lowered)
+    match ((eval_mode == 0) && (chu_cnt > 0)) {
+      true => {
+        print((("  [PROVED | ChuUniv  ] " + int_to_str(chu_cnt)) + " annotated := maps verified against FTN/CAP Chu universe cumulativity (↑-escalation impossible)"))
+        0
+      }
+      false => 0
+    }
+    match ((eval_mode == 1) && map_has(defs, "$sw_cad_json")) {
+      true => {
+        print(map_get(defs, "$sw_cad_json"))
+        0
+      }
+      false => 0
+    }
+    [reachable_lowered, u_map]
+  }
+}
+
+cap_strict_program_items_target(paths, runtime, target) @ ↑(↑(U₀)) := {
+  sw_r := unified_verify_and_lower(paths, runtime, target, 2, false)
+  extra_fns := vec_get(sw_r, 0)
+  raw_items := strict_program_items(paths, runtime, "--graded-io")
+  exec_items := cap_filter_exec_items(raw_items)
+  append_items(exec_items, extra_fns, 0)
+  exec_items
+}
+
+cap_load_mixed_program_items(sources, runtime, target) @ ↑(↑(U₀)) := cap_strict_program_items_target(sources, runtime, target)
+
+cap_load_mixed_x86(sources, runtime) @ ↑(↑(U₀)) := cap_strict_program_items_target(sources, runtime, "linux-x86_64")
+
+cap_strict_program_items_darwin(paths, runtime, mode) @ ↑(↑(U₀)) := cap_strict_program_items_target(paths, runtime, "darwin")
+
+cap_strict_program_items_guest(paths, runtime, mode) @ ↑(↑(U₀)) := cap_strict_program_items_target(paths, runtime, "guest")
+
+cap_strict_program_items_hv(paths, runtime, mode) @ ↑(↑(U₀)) := cap_strict_program_items_target(paths, runtime, "hv-host")
+
+cap_strict_program_items_x86(paths, runtime, mode) @ ↑(↑(U₀)) := cap_strict_program_items_target(paths, runtime, "linux-x86_64")
+
+cap_verify_bootstrap_cap(stage3_path) @ ↑(↑(U₀)) := {
+  _pg499 := [stage3_path, "check", "compiler/CAP.n"]
+  _pg500 := rt_run_process(_pg499)
+  match (_pg500 != 0) {
+    true => (("bootstrap CAP self-check failed (status " + int_to_str(_pg500)) + ")")
+    false => {
+      _pg501 := [stage3_path, "check", "language/AST.n"]
+      _pg502 := rt_run_process(_pg501)
+      match (_pg502 != 0) {
+        true => (("bootstrap AST self-check failed (status " + int_to_str(_pg502)) + ")")
+        false => ""
+      }
+    }
+  }
+}
+
+cap_bootstrap_publish_stage3(old_digest, stage3_bytes, stages, output, failure) @ ↑(↑(U₀)) := {
+  _pg524 := sha256_hex(stage3_bytes)
+  _pg525 := vec_get(stages, 2)
+  _pg526 := cap_verify_bootstrap_cap(_pg525)
+  match (_pg526 != "") {
+    true => [_pg526, _pg524]
+    false => {
+      _pg527 := rt_rename(_pg525, output)
+      match !_pg527 {
+        true => [("cannot publish " + output), _pg524]
+        false => [failure, _pg524]
+      }
+    }
+  }
+}
+
+pg_lift_command(args) @ ↑(↑(U₀)) := {
+  _pg12080 := vec_len(args)
+  _pg12082 := ((_pg12080 != 5) || {
+    _pg12081 := vec_get(args, 3)
+    (_pg12081 != "-o")
+  })
+  match _pg12082 {
+    true => {
+      pg_refute_cmd_hole("⊥ ∂Cmd[<in.n> -o <out.nc>]")
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  _pg12083 := vec_get(args, 2)
+  _pg12084 := vec_get(args, 4)
+  _pg12085 := read_file(_pg12083)
+  match is_nil(_pg12085) {
+    true => {
+      pg_error(("cannot read " + _pg12083))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  unified_verify_and_lower([_pg12083], "", "check", 2, true)
+  _pg12093 := match cap_has_6prim_ast_section(_pg12085) {
+    true => {
+      _pg12085_pg := cap_src_to_port_graph_text(_pg12085)
+      _pg12085_mod := pg_parse_module_raw(_pg12085_pg)
+      [_pg12085_pg, vec_len(vec_get(_pg12085_mod, 0))]
+    }
+    false => {
+      _pg12086 := pg_is_port_graph_source(_pg12085)
+      _pg12092 := match _pg12086 {
+        true => pg_parse_and_lower(_pg12085)
+        false => {
+          _pg12088 := tokenize_n(_pg12085)
+          _pg12089 := p_new(_pg12088)
+          _pg12090 := []
+          _pg12091 := parse_program_unit(_pg12089, __pack(0, 0), _pg12083, true, _pg12090, true)
+          _pg12091
+        }
+      }
+      _pg12093_inner := pg_lift_program(_pg12092)
+      pg_parse_and_lower(vec_get(_pg12093_inner, 0))
+      _pg12093_inner
+    }
+  }
+  _pg12094 := vec_get(_pg12093, 0)
+  _pg12095 := vec_get(_pg12093, 1)
+  _pg12096_tmp := ((_pg12084 + ".tmp.") + int_to_str(rt_process_id()))
+  _pg12096_ok := write_file(_pg12096_tmp, _pg12094)
+  match !_pg12096_ok {
+    true => {
+      rt_unlink(_pg12096_tmp)
+      pg_error(("cannot write " + _pg12084))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  _pg12096_rn := rt_rename(_pg12096_tmp, _pg12084)
+  match !_pg12096_rn {
+    true => {
+      rt_unlink(_pg12096_tmp)
+      pg_error(("cannot publish " + _pg12084))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  _pg12097 := pg_count_lines(_pg12094)
+  print((((((((("[COMPILE-NC] " + _pg12083) + " -> ") + _pg12084) + " (") + int_to_str(_pg12095)) + " chips, ") + int_to_str(_pg12097)) + " lines, CAP+Law6 verified)"))
+  0
+}
+
+pg_project_ast_command(args) @ ↑(↑(U₀)) := {
+  nargs := vec_len(args)
+  bad := ((nargs != 5) || (vec_get(args, 3) != "-o"))
+  match bad {
+    true => {
+      pg_refute_cmd_hole("⊥ ∂Cmd[<in.n|in.nc> -o <out.n>]")
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  in_p := vec_get(args, 2)
+  out_p := vec_get(args, 4)
+  src := read_file(in_p)
+  match is_nil(src) {
+    true => {
+      pg_error(("cannot read " + in_p))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  out_txt := pg_project_ast_module(src)
+  ok := write_file(out_p, out_txt)
+  match !ok {
+    true => {
+      pg_error(("cannot write " + out_p))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  nlines := pg_count_lines(out_txt)
+  print((((((("[PROJECT-AST] " + in_p) + " -> ") + out_p) + " (") + int_to_str(nlines)) + " lines)"))
+  0
+}
+
+pg_decompile_command(args) @ ↑(↑(U₀)) := {
+  nargs := vec_len(args)
+  is_6prim_pre := ((((nargs == 6) && (vec_get(args, 2) == "--6prim")) && (vec_get(args, 4) == "-o")))
+  is_6prim_post := ((((nargs == 6) && (vec_get(args, 3) == "-o")) && (vec_get(args, 5) == "--6prim")))
+  is_plain := ((nargs == 5) && (vec_get(args, 3) == "-o"))
+  bad := ((!is_plain && !is_6prim_pre) && !is_6prim_post)
+  match bad {
+    true => {
+      pg_refute_cmd_hole("⊥ ∂Cmd[[--6prim] <in.nc> -o <out.n>]")
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  in_p := match is_6prim_pre {
+    true => vec_get(args, 3)
+    false => vec_get(args, 2)
+  }
+  out_p := match is_6prim_pre {
+    true => vec_get(args, 5)
+    false => vec_get(args, 4)
+  }
+  src := read_file(in_p)
+  match is_nil(src) {
+    true => {
+      pg_error(("cannot read " + in_p))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  use_6prim := (is_6prim_pre || is_6prim_post)
+  match (!use_6prim && !pg_is_port_graph_source(src)) {
+    true => {
+      pg_error(("expected compiled .nc port-graph or 6-primitive AST in " + in_p))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  out_txt := match use_6prim {
+    true => pg_project_ast_module(src)
+    false => pg_decompile_module(src)
+  }
+  ok := write_file(out_p, out_txt)
+  match !ok {
+    true => {
+      pg_error(("cannot write " + out_p))
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  nlines := pg_count_lines(out_txt)
+  print((((((("[DECOMPILE] " + in_p) + " -> ") + out_p) + " (") + int_to_str(nlines)) + " lines)"))
+  0
+}
+
 check_command(paths, strict, cad) @ ↑(↑(U₀)) := {
   _pg2399 := vec_len(paths)
-  _pg2400 := (strict != "")
   match (_pg2399 == 0) {
     true => {
       _pg2401 := nc_refute_cmd_hole("⊥ ∂Cmd[[--graded-io | --no-if | --pure-morphisms] <in.n> [in2.n ...]]")
@@ -7113,26 +7483,12 @@ check_command(paths, strict, cad) @ ↑(↑(U₀)) := {
     }
     false => 0
   }
-  _pg2402 := map_new()
-  _pg2403 := vec_new()
-  _pg2404 := map_new()
-  _pg2405 := map_new()
-  _pg2407 := syntax_unit(strict)
-  _pg2408 := vec_get(paths, 0)
-  preload_ftn_unit(_pg2408, _pg2402, _pg2403, _pg2404, _pg2405, _pg2407)
-  cap_check_inputs(paths, 0, _pg2402, _pg2403, _pg2404, _pg2405, _pg2407)
-  _pg2409_chu := match (_pg2400 == true) {
-    true => check_syntax_unit(_pg2407)
-    false => check_universe(_pg2407)
+  _em := match cad {
+    true => 1
+    false => 0
   }
-  match ((!cad) && (_pg2409_chu > 0)) {
-    true => {
-      print((("  [PROVED | ChuUniv  ] " + int_to_str(_pg2409_chu)) + " annotated := maps verified against FTN/CAP Chu universe cumulativity (↑-escalation impossible)"))
-      __pack(0, 0)
-    }
-    false => __pack(0, 0)
-  }
-  eval_all_spaces(_pg2403, _pg2404, _pg2405, cad)
+  unified_verify_and_lower(paths, "", "check", _em, true)
+  0
 }
 
 arm64_default_runtime() @ U₀ := "compiler/lib/core.n"
@@ -7306,7 +7662,7 @@ x86_64_source_image(sources, runtime) @ ↑(↑(U₀)) := {
 
 x86_64_build(args) @ ↑(↑(U₀)) := {
   _pg2447 := vec_new()
-  _pg2448 := compile_options(args, 2, _pg2447, "", "", "", "--runtime")
+  _pg2448 := compile_options(args, 2, _pg2447, "", "", "--graded-io", "--runtime")
   match _pg2448 {
     Inputs(_pg2449, _pg2450, _pg2451, _pg2452) => {
       _pg2454 := ((_pg2450 == "") || {
@@ -7369,7 +7725,7 @@ x86_64_build_hv(args) @ ↑(↑(U₀)) := {
 
 arm64_compile_guest(args) @ ↑(↑(U₀)) := {
   _pg2473 := vec_new()
-  _pg2474 := compile_options(args, 2, _pg2473, "", "", "", "")
+  _pg2474 := compile_options(args, 2, _pg2473, "", "", "--graded-io", "")
   match _pg2474 {
     Inputs(_pg2475, _pg2476, _, _pg2477) => arm64_guest_inputs(_pg2475, _pg2476, _pg2477)
     _ => __pack(0, 0)
@@ -7403,7 +7759,7 @@ arm64_guest_inputs(paths, output, mode) @ ↑(↑(U₀)) := {
 
 arm64_compile(args, signed) @ ↑(↑(U₀)) := {
   _pg2486 := vec_new()
-  _pg2487 := compile_options(args, 2, _pg2486, "", "", "", "--runtime")
+  _pg2487 := compile_options(args, 2, _pg2486, "", "", "--graded-io", "--runtime")
   match _pg2487 {
     Inputs(_pg2488, _pg2489, _pg2490, _pg2491) => arm64_compile_inputs(_pg2488, _pg2489, _pg2490, _pg2491, signed)
     _ => __pack(0, 0)
@@ -7541,7 +7897,7 @@ arm64_bootstrap_parse_args(args, i, n, out_path, graded) @ ↑(↑(U₀)) := mat
 arm64_bootstrap(args) @ ↑(↑(U₀)) := {
   _pg2514 := arm64_default_runtime()
   _pg2515 := vec_len(args)
-  _pg2523_pair := arm64_bootstrap_parse_args(args, 2, _pg2515, "/tmp/nc-arm64", false)
+  _pg2523_pair := arm64_bootstrap_parse_args(args, 2, _pg2515, "/tmp/nc-arm64", true)
   _pg2523 := vec_get(_pg2523_pair, 0)
   _pg2523_graded := vec_get(_pg2523_pair, 1)
   _pg2524 := rt_is_darwin_arm64()
@@ -7795,7 +8151,7 @@ main() @ ↑(↑(U₀)) := {
                                   _pg2625 := match _pg2577 {
                                     true => {
                                       _pg2578 := vec_new()
-                                      _pg2579 := compile_options(_pg2558, 2, _pg2578, "", "", "", "")
+                                      _pg2579 := compile_options(_pg2558, 2, _pg2578, "", "", "--graded-io", "")
                                       _pg2582 := match _pg2579 {
                                         Inputs(_pg2580, _, _, _pg2581) => {
                                           check_command(_pg2580, _pg2581, (_pg2563 == "cad-json"))

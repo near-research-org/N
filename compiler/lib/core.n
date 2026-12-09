@@ -3053,7 +3053,7 @@ print(s) @ ↑(↑(U₀)) := {
   _pg1201 := match _pg1189 {
     true => {
       _pg1190 := __raw(s)
-      _pg1191 := match _pg1190 {
+      _pg1191 := match !__i_eq(_pg1190, 0) {
         true => "true"
         false => "false"
       }
@@ -3569,7 +3569,7 @@ __alloc(bytes) @ ↑(U₀) := {
     false => {
       _pg1397 := __i_add(_pg1393, 40)
       _pg1398 := __ld64(_pg1397)
-      !(!_pg1398)
+      !__i_eq(_pg1398, 0)
     }
   }
   _pg1400 := match _pg1399 {

@@ -4055,3 +4055,214 @@ export_lean_theories_with_hooks(spec_path, out_spaces, print_axioms, cad_hooks) 
 export_lean_theories_embedded(spec_path, out_spaces, print_axioms, cad_hooks) @ ↑(↑(U₀)) := export_lean_theories_core(spec_path, out_spaces, print_axioms, cad_hooks, true)
 
 export_lean_theories(spec_path, out_spaces, print_axioms) @ ↑(↑(U₀)) := export_lean_theories_core(spec_path, out_spaces, print_axioms, __pack(0, 0), false)
+
+lean_docs__loop_43(i, items, docs) @ ↑(↑(U₀)) := {
+  _pg507 := vec_len(items)
+  match (i < _pg507) {
+    true => {
+      _pg508 := vec_get(items, i)
+      match _pg508 {
+        TopDoc(_pg509, _pg510) => {
+          map_set(docs, _pg509, _pg510)
+          __pack(0, 0)
+        }
+        _ => __pack(0, 0)
+      }
+      lean_docs__loop_43((i + 1), items, docs)
+    }
+    false => i
+  }
+}
+
+lean_docs(items) @ ↑(↑(U₀)) := {
+  _pg511 := map_new()
+  lean_docs__loop_43(0, items, _pg511)
+  _pg511
+}
+
+lean_add_doc(lines, docs, key) @ ↑(U₀) := {
+  _pg512 := map_get(docs, key)
+  match !is_nil(_pg512) {
+    true => {
+      vec_push(lines, _pg512)
+      __pack(0, 0)
+    }
+    false => __pack(0, 0)
+  }
+  __pack(0, 0)
+}
+
+lean_layout_line__loop_45(base, size, line) @ U₀ := {
+  _pg513 := ((base < size) && (str_byte_at(line, base) == 32))
+  match _pg513 {
+    true => lean_layout_line__loop_45((base + 1), size, line)
+    false => base
+  }
+}
+
+lean_layout_line__loop_47(level, best, best_level, best_rank, i, size, indent, start, line) @ ↑(↑(U₀)) := {
+  _pg515 := match (i < size) {
+    true => {
+      _pg514 := ((((indent + i) - start) < 112) || (best < 0))
+      _pg514
+    }
+    false => false
+  }
+  match _pg515 {
+    true => {
+      _pg516 := str_byte_at(line, i)
+      _pg531 := match (_pg516 == 40) {
+        true => {
+          _pg517 := [(level + 1), best, best_level, best_rank]
+          _pg517
+        }
+        false => {
+          _pg530 := match (_pg516 == 41) {
+            true => {
+              _pg518 := [(level - 1), best, best_level, best_rank]
+              _pg518
+            }
+            false => {
+              _pg519 := ((_pg516 == 32) && (i > start))
+              _pg529 := match _pg519 {
+                true => {
+                  _pg520 := ((best < 0) || (level < best_level))
+                  _pg521 := (((i + 1) < size) && (str_byte_at(line, (i + 1)) == 40))
+                  _pg522 := match _pg521 {
+                    true => 0
+                    false => 1
+                  }
+                  _pg524 := match _pg520 {
+                    true => true
+                    false => {
+                      _pg523 := ((level == best_level) && (_pg522 <= best_rank))
+                      _pg523
+                    }
+                  }
+                  _pg527 := match _pg524 {
+                    true => {
+                      _pg525 := [level, i, level, _pg522]
+                      _pg525
+                    }
+                    false => {
+                      _pg526 := [level, best, best_level, best_rank]
+                      _pg526
+                    }
+                  }
+                  _pg527
+                }
+                false => {
+                  _pg528 := [level, best, best_level, best_rank]
+                  _pg528
+                }
+              }
+              _pg529
+            }
+          }
+          _pg530
+        }
+      }
+      _pg532 := vec_get(_pg531, 0)
+      _pg533 := vec_get(_pg531, 1)
+      _pg534 := vec_get(_pg531, 2)
+      _pg535 := vec_get(_pg531, 3)
+      lean_layout_line__loop_47(_pg532, _pg533, _pg534, _pg535, (i + 1), size, indent, start, line)
+    }
+    false => [level, best, best_level, best_rank, i]
+  }
+}
+
+lean_layout_line__loop_46(start, depth, indent, size, line, lines, base) @ ↑(↑(U₀)) := match (((indent + size) - start) > 112) {
+  true => {
+    _pg536 := lean_layout_line__loop_47(depth, -1, 0, 0, start, size, indent, start, line)
+    vec_get(_pg536, 0)
+    _pg537 := vec_get(_pg536, 1)
+    _pg538 := vec_get(_pg536, 2)
+    vec_get(_pg536, 3)
+    vec_get(_pg536, 4)
+    match (_pg537 < 0) {
+      true => [start, depth, indent]
+      false => {
+        _pg539 := lt_spaces(indent)
+        _pg540 := match (_pg538 < 0) {
+          true => 0
+          false => _pg538
+        }
+        vec_push(lines, (_pg539 + str_slice(line, start, _pg537)))
+        _pg541 := match (_pg540 > 12) {
+          true => 12
+          false => _pg540
+        }
+        lean_layout_line__loop_46((_pg537 + 1), _pg538, ((base + 4) + (2 * _pg541)), size, line, lines, base)
+      }
+    }
+  }
+  false => [start, depth, indent]
+}
+
+lean_layout_line(lines, line) @ ↑(↑(U₀)) := {
+  _pg542 := str_len(line)
+  _pg543 := ((_pg542 <= 112) || str_starts_with(line, "--"))
+  _pg544 := (_pg543 || str_starts_with(line, "/-"))
+  _pg545 := lean_layout_line__loop_45(0, _pg542, line)
+  match _pg544 {
+    true => {
+      vec_push(lines, line)
+      __pack(0, 0)
+    }
+    false => {
+      _pg546 := lean_layout_line__loop_46(_pg545, 0, _pg545, _pg542, line, lines, _pg545)
+      _pg547 := vec_get(_pg546, 0)
+      vec_get(_pg546, 1)
+      _pg548 := vec_get(_pg546, 2)
+      _pg549 := lt_spaces(_pg548)
+      vec_push(lines, (_pg549 + str_slice(line, _pg547, _pg542)))
+      __pack(0, 0)
+    }
+  }
+  __pack(0, 0)
+}
+
+lean_layout__loop_52(stop, size, fragment) @ U₀ := {
+  _pg550 := ((stop < size) && (str_byte_at(fragment, stop) != 10))
+  match _pg550 {
+    true => lean_layout__loop_52((stop + 1), size, fragment)
+    false => stop
+  }
+}
+
+lean_layout__loop_51(start, size, fragment, lines) @ ↑(↑(U₀)) := match (start <= size) {
+  true => {
+    _pg551 := lean_layout__loop_52(start, size, fragment)
+    lean_layout_line(lines, str_slice(fragment, start, _pg551))
+    lean_layout__loop_51((_pg551 + 1), size, fragment, lines)
+  }
+  false => start
+}
+
+lean_layout(fragment) @ ↑(↑(U₀)) := match (str_len(fragment) <= 112) {
+  true => fragment
+  false => {
+    _pg552 := vec_new()
+    lean_layout__loop_51(0, str_len(fragment), fragment, _pg552)
+    lt_join_lines(_pg552)
+  }
+}
+
+lean_publish_lines__loop_53(i, lines, output) @ ↑(↑(U₀)) := {
+  _pg553 := vec_len(lines)
+  match (i < _pg553) {
+    true => {
+      _pg554 := vec_get(lines, i)
+      _pg555 := lean_layout(_pg554)
+      persist_vec_push(output, _pg555)
+      lean_publish_lines__loop_53((i + 1), lines, output)
+    }
+    false => i
+  }
+}
+
+lean_publish_lines(output, lines) @ ↑(↑(U₀)) := {
+  lean_publish_lines__loop_53(0, lines, output)
+  __pack(0, 0)
+}

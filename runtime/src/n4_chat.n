@@ -282,14 +282,20 @@ popcount6_loop(mask, fi, acc) @ U₀ := match (fi >= 6) {
 
 popcount6(mask) @ U₀ := popcount6_loop(mask, 0, 0)
 
-# Sidney DAG topological tier (0 = foundation <=2, 1 = 3..5, 2 = 6..12, 3 = 16..32)
-sidney_tier_of(plen) @ U₀ := match (plen <= 2) {
-  true => 0
-  _ => match (plen <= 5) {
-    true => 1
-    _ => match (plen <= 12) {
-      true => 2
-      _ => 3
+# Sidney DAG topological tier (0..8 = exact/frame horizons 0..8, 9 = 12, 10 = 16, 11 = 24, 12 = 32)
+sidney_tier_of(plen) @ U₀ := match (plen <= 8) {
+  true => match (plen < 0) {
+    true => 0
+    false => plen
+  }
+  false => match (plen <= 12) {
+    true => 9
+    false => match (plen <= 16) {
+      true => 10
+      false => match (plen <= 24) {
+        true => 11
+        false => 12
+      }
     }
   }
 }
@@ -955,9 +961,10 @@ hq_stream_step(st, ctx_hash, obs_byte, surprise_bits, scratch_k, scratch_v, scra
 #      [21] chip_dag_depth        (compositional depth in Sidney ↑-DAG)
 #      [22] chip_pooled_royalties (float: descendant surplus pooled to this ancestor)
 #      [23] chip_post_weight      (float: Solomonoff posterior evidence factor)
+#      [24] chip_anc_pat          (Sidney DAG ancestor packed pattern for shard->merge preservation)
 # ---------------------------------------------------------------------------
 
-chip_stride() @ U₀ := 24
+chip_stride() @ U₀ := 25
 num_firms() @ U₀ := 6
 max_sealed_stages() @ U₀ := 64
 firm_stride() @ U₀ := 16
@@ -1235,6 +1242,7 @@ expand_stage_envelope(econ, added_slots) @ ↑(U₀) := match (added_slots <= 0)
 }
 
 f_min_i(a, b) @ U₀ := match (a < b) { true => a _ => b }
+f_max_i(a, b) @ U₀ := match (a > b) { true => a false => b }
 
 # 6-Primitive {⊤_0, ⊥, ⊗, ∘, ↑, ▸} Pattern Encoders
 pack_exact_pat_loop(buf, start, i, plen, mult, acc) @ ↑(U₀) := match (i >= plen) {
@@ -1739,8 +1747,19 @@ verify_and_mint_chip_idx(econ, chips, lidx, lnext, bheap, cur_stage, firm_id, fi
                   i_st(chips, (cb + 19), s3)
                   i_st(chips, (cb + 20), eff_mask)
                   i_st(chips, (cb + 21), dag_depth)
+                  eff_anc := match (kind == 0) {
+                    true => match (plen >= 2) {
+                      true => (pat_pack / 256)
+                      false => match (plen == 1) {
+                        true => 0
+                        false => -1
+                      }
+                    }
+                    false => anc_pat
+                  }
                   i_st(chips, (cb + 22), f_zero())
                   i_st(chips, (cb + 23), post_w)
+                  i_st(chips, (cb + 24), eff_anc)
                   i_st(econ, 96, (cnt + 1))
                   i_st(econ, 106, (i_ld(econ, 106) + 1))
                   i_st(econ, 104, __f_add(i_ld(econ, 104), mint_bits))
@@ -2423,12 +2442,15 @@ obs_flush_tier_loop(obs, osz, tier, econ, chips, lidx, lnext, bheap, cur_stage, 
   }
 }
 
-obs_flush_topological(obs, osz, econ, chips, lidx, lnext, bheap, cur_stage) @ ↑(U₀) := {
-  c0 := obs_flush_tier_loop(obs, osz, 0, econ, chips, lidx, lnext, bheap, cur_stage, 0, 0)
-  c1 := obs_flush_tier_loop(obs, osz, 1, econ, chips, lidx, lnext, bheap, cur_stage, 0, c0)
-  c2 := obs_flush_tier_loop(obs, osz, 2, econ, chips, lidx, lnext, bheap, cur_stage, 0, c1)
-  obs_flush_tier_loop(obs, osz, 3, econ, chips, lidx, lnext, bheap, cur_stage, 0, c2)
+obs_flush_all_tiers_loop(obs, osz, tier, max_tier, econ, chips, lidx, lnext, bheap, cur_stage, cleared) @ ↑(U₀) := match (tier > max_tier) {
+  true => cleared
+  false => {
+    nc := obs_flush_tier_loop(obs, osz, tier, econ, chips, lidx, lnext, bheap, cur_stage, 0, cleared)
+    obs_flush_all_tiers_loop(obs, osz, (tier + 1), max_tier, econ, chips, lidx, lnext, bheap, cur_stage, nc)
+  }
 }
+
+obs_flush_topological(obs, osz, econ, chips, lidx, lnext, bheap, cur_stage) @ ↑(U₀) := obs_flush_all_tiers_loop(obs, osz, 0, 12, econ, chips, lidx, lnext, bheap, cur_stage, 0)
 
 # ---------------------------------------------------------------------------
 # 6. True Sparse Context-Routed Prediction under Exact Normalized Solomonoff
@@ -2930,13 +2952,23 @@ online_stream_loop(st, econ, chips, lidx, lnext, data, pos, n, cur_stage, obs, o
   }
 }
 
-train_stage_obs_size(n) @ U₀ := match (n <= 256) {
+train_stage_obs_size(econ, n) @ ↑(U₀) := match (n <= 256) {
   true => 2048
-  _ => match (n <= 4096) {
+  false => match (n <= 4096) {
     true => 16384
-    _ => match (n <= 65536) {
+    false => match (n <= 65536) {
       true => 65536
-      _ => obs_size()
+      false => {
+        rcap := econ_rival_cap(econ)
+        match (rcap > 65536) {
+          true => {
+            n_target := f_min_i(2097152, f_max_i(obs_size(), (n * 2)))
+            r_target := f_min_i(2097152, f_max_i(obs_size(), (rcap * 2)))
+            f_min_i(2097152, next_pow2_loop(f_min_i(n_target, r_target), obs_size()))
+          }
+          false => obs_size()
+        }
+      }
     }
   }
 }
@@ -2953,7 +2985,7 @@ train_stage(econ, chips, data, n, cur_stage, _max_ticks) @ ↑(↑(U₀)) := mat
     lnext := __alloc((econ_max_chips(econ) * 8))
     zero_i64_loop(lidx, 0, lsz)
     lidx_build_loop(econ, lidx, lnext, chips, 0, i_ld(econ, 96))
-    osz := train_stage_obs_size(n)
+    osz := train_stage_obs_size(econ, n)
     omsk := (osz - 1)
     obs := __alloc(((osz * obs_stride()) * 8))
     zero_i64_loop(obs, 0, (osz * obs_stride()))
@@ -3061,6 +3093,209 @@ select_solomonoff_byte(st, scores) @ ↑(U₀) := {
   phase := i_ld(st, (hq_meta_base() + 4))
   target := __f_mul(phase, f_max(cmass, f_eps()))
   qmc_pick_credible_loop(scores, 0, cutoff, target, f_zero(), 32)
+}
+
+# Dialogue-mode horizon-specificity chip scorer: weights verified longer-horizon compositional guards
+# by MDL specificity (1.0 + plen^2 / 8.0) so 16..32B question contexts outrank generic 1..4B prefixes!
+score_one_chip_dialogue(st, econ, chips, ci, data, pos, scores, max_stage) @ ↑(U₀) := {
+  cb := (ci * chip_stride())
+  cs := i_ld(chips, cb)
+  kind := i_ld(chips, (cb + 1))
+  fi := i_ld(chips, (cb + 2))
+  plen := i_ld(chips, (cb + 4))
+  sh := chip_eff_firm_share(econ, cs, fi, max_stage)
+  align := hq_firm_alignment(st, econ, fi)
+  post_w := i_ld(chips, (cb + 23))
+  spec_gain := __f_add(f_one(), __f_div(__f_from_i((plen * plen)), __f_from_i(8)))
+  w_c := __f_mul(__f_mul(__f_mul(__f_add(__f_div(f_one(), __f_from_i(16)), sh), align), post_w), spec_gain)
+  match (kind == 4) {
+    true => match (pos >= plen) {
+      true => {
+        proj_b := b_ld(data, (pos - plen))
+        i_st(scores, proj_b, __f_add(i_ld(scores, proj_b), w_c))
+        0
+      }
+      false => 0
+    }
+    false => {
+      b0 := i_ld(chips, (cb + 6))
+      h0 := i_ld(chips, (cb + 7))
+      b1 := i_ld(chips, (cb + 14))
+      h1 := match (b1 >= 0) { true => i_ld(chips, (cb + 15)) false => 0 }
+      b2 := i_ld(chips, (cb + 16))
+      h2 := match (b2 >= 0) { true => i_ld(chips, (cb + 17)) false => 0 }
+      b3 := i_ld(chips, (cb + 18))
+      h3 := match (b3 >= 0) { true => i_ld(chips, (cb + 19)) false => 0 }
+      h_sum := (((h0 + h1) + h2) + h3)
+      match (h_sum > 0) {
+        true => {
+          inv_hs := __f_div(w_c, __f_from_i(h_sum))
+          i_st(scores, b0, __f_add(i_ld(scores, b0), __f_mul(__f_from_i(h0), inv_hs)))
+          match (h1 > 0) { true => i_st(scores, b1, __f_add(i_ld(scores, b1), __f_mul(__f_from_i(h1), inv_hs))) false => 0 }
+          match (h2 > 0) { true => i_st(scores, b2, __f_add(i_ld(scores, b2), __f_mul(__f_from_i(h2), inv_hs))) false => 0 }
+          match (h3 > 0) { true => i_st(scores, b3, __f_add(i_ld(scores, b3), __f_mul(__f_from_i(h3), inv_hs))) false => 0 }
+          0
+        }
+        false => 0
+      }
+    }
+  }
+}
+
+lidx_score_walk_dialogue(st, econ, chips, lnext, ci, kh, kind, plen, pat, data, pos, scores, max_stage) @ ↑(U₀) := match (ci < 0) {
+  true => 0
+  false => {
+    cb := (ci * chip_stride())
+    match (((((i_ld(chips, (cb + 12)) == 1) && (i_ld(chips, cb) <= max_stage)) && (i_ld(chips, (cb + 13)) == kh)) && ((i_ld(chips, (cb + 1)) == kind) && (i_ld(chips, (cb + 4)) == plen))) && (i_ld(chips, (cb + 5)) == pat)) {
+      true => {
+        score_one_chip_dialogue(st, econ, chips, ci, data, pos, scores, max_stage)
+        lidx_score_walk_dialogue(st, econ, chips, lnext, i_ld(lnext, ci), kh, kind, plen, pat, data, pos, scores, max_stage)
+      }
+      false => lidx_score_walk_dialogue(st, econ, chips, lnext, i_ld(lnext, ci), kh, kind, plen, pat, data, pos, scores, max_stage)
+    }
+  }
+}
+
+lidx_score_key_dialogue(st, econ, chips, lidx, lnext, kind, plen, pat, data, pos, scores, max_stage) @ ↑(U₀) := {
+  kh := chip_key_hash(kind, plen, pat)
+  lidx_score_walk_dialogue(st, econ, chips, lnext, (i_ld(lidx, lidx_bucket(kh, econ_lidx_mask(econ))) - 1), kh, kind, plen, pat, data, pos, scores, max_stage)
+}
+
+# Dialogue-mode prediction: preserves Solomonoff mixture while ensuring long-horizon F3/F5 (bits 8|32 = 40)
+# 6..32-byte exact↑ & deep↑ compositional guards are always consulted during multi-turn generation!
+predict_byte_dist_dialogue_idx(st, econ, chips, lidx, lnext, data, pos, max_stage, scores, sk, sp) @ ↑(U₀) := {
+  w_root := f_quarter()
+  base_each := __f_div(w_root, __f_from_i(256))
+  init_uniform_scores(scores, 0, base_each)
+  routed := __i_or(select_sparse_routed_firms(st, econ, max_stage), 40)
+  match (__i_and(routed, 1) != 0) {
+    true => {
+      lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 0, 0, data, pos, scores, max_stage)
+      match (pos >= 1) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 1, pack_exact_pat(data, pos, 1), data, pos, scores, max_stage) false => 0 }
+    }
+    false => 0
+  }
+  match ((__i_and(routed, 3) != 0) && (pos >= 2)) {
+    true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 2, pack_exact_pat(data, pos, 2), data, pos, scores, max_stage)
+    false => 0
+  }
+  match (__i_and(routed, 2) != 0) {
+    true => {
+      match (pos >= 3) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 3, pack_exact_pat(data, pos, 3), data, pos, scores, max_stage) false => 0 }
+      match (pos >= 4) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 4, pack_exact_pat(data, pos, 4), data, pos, scores, max_stage) false => 0 }
+    }
+    false => 0
+  }
+  match ((__i_and(routed, 10) != 0) && (pos >= 5)) {
+    true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 5, pack_exact_pat(data, pos, 5), data, pos, scores, max_stage)
+    false => 0
+  }
+  match (__i_and(routed, 4) != 0) {
+    true => match (pos >= 3) {
+      true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 1, 3, pack_open_mid_pat(data, pos), data, pos, scores, max_stage)
+      false => 0
+    }
+    false => 0
+  }
+  match (__i_and(routed, 16) != 0) {
+    true => {
+      match (pos >= 3) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 3, 3, pack_open_tail_pat(data, pos), data, pos, scores, max_stage) false => 0 }
+      match (pos >= 4) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 3, 4, pack_skip2_pat(data, pos), data, pos, scores, max_stage) false => 0 }
+    }
+    false => 0
+  }
+  match (__i_and(routed, 20) != 0) {
+    true => score_proj_offsets_loop(st, econ, chips, lidx, lnext, data, pos, 2, 6, scores, max_stage)
+    false => 0
+  }
+  match (__i_and(routed, 8) != 0) {
+    true => {
+      match (pos >= 6) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 6, pack_exact_pat(data, pos, 6), data, pos, scores, max_stage) false => 0 }
+      match (pos >= 7) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 0, 7, pack_exact_pat(data, pos, 7), data, pos, scores, max_stage) false => 0 }
+      match (pos >= 8) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 2, 8, pack_deep_pat(data, pos, 8), data, pos, scores, max_stage) false => 0 }
+    }
+    false => 0
+  }
+  match ((__i_and(routed, 40) != 0) && (pos >= 12)) {
+    true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 2, 12, pack_deep_pat(data, pos, 12), data, pos, scores, max_stage)
+    false => 0
+  }
+  match (__i_and(routed, 32) != 0) {
+    true => {
+      match (pos >= 16) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 2, 16, pack_deep_pat(data, pos, 16), data, pos, scores, max_stage) false => 0 }
+      match (pos >= 24) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 2, 24, pack_deep_pat(data, pos, 24), data, pos, scores, max_stage) false => 0 }
+      match (pos >= 32) { true => lidx_score_key_dialogue(st, econ, chips, lidx, lnext, 2, 32, pack_deep_pat(data, pos, 32), data, pos, scores, max_stage) false => 0 }
+    }
+    false => 0
+  }
+  match (pos >= 2) {
+    true => {
+      ctx_h := ctx_hash_at(data, pos)
+      recalled := hq_recall_coupled(st, ctx_h, sk, sp)
+      match ((recalled >= 0) && (recalled < 256)) {
+        true => {
+          coh := i_ld(sp, 0)
+          sh3 := stage_firm_share(econ, 3, max_stage)
+          align3 := hq_firm_alignment(st, econ, 3)
+          rw := __f_mul(__f_mul(f_two(), coh), __f_mul(__f_add(f_quarter(), sh3), align3))
+          i_st(scores, recalled, __f_add(i_ld(scores, recalled), rw))
+          0
+        }
+        false => 0
+      }
+    }
+    false => 0
+  }
+  tot_w := sum_scores_loop(scores, 0, f_zero())
+  norm_scores_loop(scores, 0, __f_div(f_one(), f_max(tot_w, f_eps())))
+}
+
+# Low-noise dialogue Solomonoff decoder (`0.55 * p_max` credible support)
+select_solomonoff_byte_dialogue(st, scores) @ ↑(U₀) := {
+  p_max := max_prob_loop(scores, 0, f_zero())
+  cutoff := __f_mul(p_max, __f_div(__f_from_i(55), __f_from_i(100)))
+  cmass := credible_mass_loop(scores, 0, cutoff, f_zero())
+  phase := i_ld(st, (hq_meta_base() + 4))
+  target := __f_mul(phase, f_max(cmass, f_eps()))
+  qmc_pick_credible_loop(scores, 0, cutoff, target, f_zero(), 32)
+}
+
+gen_bytes_loop_dialogue(st, econ, chips, lidx, lnext, ctx_buf, pos, end_pos, out_buf, oi, saw_non_ws, scores, sk, sv, sp) @ ↑(U₀) := match (pos >= end_pos) {
+  true => oi
+  false => {
+    predict_byte_dist_dialogue_idx(st, econ, chips, lidx, lnext, ctx_buf, pos, active_max_stage(econ), scores, sk, sp)
+    match (!saw_non_ws) {
+      true => {
+        i_st(scores, 10, f_zero())
+        i_st(scores, 13, f_zero())
+        0
+      }
+      false => 0
+    }
+    nb := select_solomonoff_byte_dialogue(st, scores)
+    is_nl := ((nb == 10) || (nb == 13))
+    match (is_nl && saw_non_ws) {
+      true => {
+        p_nl := f_max(i_ld(scores, nb), f_eps())
+        hq_stream_step(st, ctx_hash_at(ctx_buf, pos), 10, __f_neg(f_log2(p_nl)), sk, sv, sp)
+        oi
+      }
+      false => {
+        eb := match is_nl {
+          true => 32
+          false => nb
+        }
+        next_non_ws := (saw_non_ws || ((eb != 32) && (eb != 9)))
+        p_nb := f_max(i_ld(scores, eb), f_eps())
+        b_st(ctx_buf, pos, eb)
+        b_st(out_buf, oi, eb)
+        loss_bits := __f_neg(f_log2(p_nb))
+        ctx_h := ctx_hash_at(ctx_buf, pos)
+        hq_stream_step(st, ctx_h, eb, loss_bits, sk, sv, sp)
+        gen_bytes_loop_dialogue(st, econ, chips, lidx, lnext, ctx_buf, (pos + 1), end_pos, out_buf, (oi + 1), next_non_ws, scores, sk, sv, sp)
+      }
+    }
+  }
 }
 
 gen_bytes_loop(st, econ, chips, lidx, lnext, ctx_buf, pos, end_pos, out_buf, oi, scores, sk, sv, sp) @ ↑(U₀) := match (pos >= end_pos) {
@@ -3233,8 +3468,9 @@ serialize_chips_vec(chips, ci, cnt, tmp, out_v) @ ↑(↑(U₀)) := match (ci >=
     i_st(tmp, 4, w4)
     i_st(tmp, 5, w5)
     i_st(tmp, 6, w6)
+    i_st(tmp, 7, i_ld(chips, (cb + 24)))
     cname := (((("N4Chip_g" + int_to_str((ci / 10000))) + "_i") + int_to_str((ci % 10000))))
-    vec_push(out_v, ast_emit_record_chip(cs, cname, tmp, 7))
+    vec_push(out_v, ast_emit_record_chip(cs, cname, tmp, 8))
     serialize_chips_vec(chips, (ci + 1), cnt, tmp, out_v)
   }
 }
@@ -3515,8 +3751,22 @@ load_ast_chips_loop(s, p, n, econ, chips, flds, out_pos, meta_buf, ci) @ ↑(U�
                                   i_st(chips, (cb + 19), c_h3)
                                   i_st(chips, (cb + 20), c_mask)
                                   i_st(chips, (cb + 21), c_depth)
+                                  c_anc := match (nf >= 8) {
+                                    true => i_ld(flds, 7)
+                                    false => match (c_kind == 0) {
+                                      true => match (c_plen >= 2) {
+                                        true => (c_pat / 256)
+                                        false => match (c_plen == 1) {
+                                          true => 0
+                                          false => -1
+                                        }
+                                      }
+                                      false => -1
+                                    }
+                                  }
                                   i_st(chips, (cb + 22), roy_f)
                                   i_st(chips, (cb + 23), post_w)
+                                  i_st(chips, (cb + 24), c_anc)
                                   load_ast_chips_loop(s, next_p, n, econ, chips, flds, out_pos, meta_buf, (ci + 1))
                                 }
                                 _ => -1
@@ -4371,11 +4621,21 @@ run_eval_cmd(weights_p, eval_p, ram_mb) @ ↑(↑(U₀)) := {
   }
 }
 
-obs_merge_chip(obs, omsk, slot, kh1, kind, plen, pat, firm, fmask, b0, c0, b1, c1, b2, c2, b3, c3, tot, probes) @ ↑(U₀) := match (probes >= 16) {
+obs_merge_chip(obs, omsk, slot, kh1, kind, plen, pat, anc_pat, firm, fmask, b0, c0, b1, c1, b2, c2, b3, c3, tot, probes) @ ↑(U₀) := match (probes >= 16) {
   true => 0
   _ => {
     ob := (slot * obs_stride())
     cur := i_ld(obs, ob)
+    eff_anc := match (kind == 0) {
+      true => match (plen >= 2) {
+        true => (pat / 256)
+        false => match (plen == 1) {
+          true => 0
+          false => -1
+        }
+      }
+      false => anc_pat
+    }
     match (cur == 0) {
       true => {
         i_st(obs, ob, kh1)
@@ -4393,20 +4653,27 @@ obs_merge_chip(obs, omsk, slot, kh1, kind, plen, pat, firm, fmask, b0, c0, b1, c
         i_st(obs, (ob + 12), b3)
         i_st(obs, (ob + 13), c3)
         i_st(obs, (ob + 14), fmask)
-        i_st(obs, (ob + 15), -1)
+        i_st(obs, (ob + 15), eff_anc)
         1
       }
       _ => match ((((cur == kh1) && (i_ld(obs, (ob + 1)) == kind)) && (i_ld(obs, (ob + 2)) == plen)) && (i_ld(obs, (ob + 3)) == pat)) {
         true => {
           i_st(obs, (ob + 9), (i_ld(obs, (ob + 9)) + tot))
           i_st(obs, (ob + 14), __i_or(i_ld(obs, (ob + 14)), fmask))
+          match ((i_ld(obs, (ob + 15)) < 0) && (eff_anc >= 0)) {
+            true => {
+              i_st(obs, (ob + 15), eff_anc)
+              0
+            }
+            false => 0
+          }
           obs_add_sym_count(obs, ob, b0, c0)
           obs_add_sym_count(obs, ob, b1, c1)
           obs_add_sym_count(obs, ob, b2, c2)
           obs_add_sym_count(obs, ob, b3, c3)
           1
         }
-        _ => obs_merge_chip(obs, omsk, __i_and((slot + 1), omsk), kh1, kind, plen, pat, firm, fmask, b0, c0, b1, c1, b2, c2, b3, c3, tot, (probes + 1))
+        _ => obs_merge_chip(obs, omsk, __i_and((slot + 1), omsk), kh1, kind, plen, pat, eff_anc, firm, fmask, b0, c0, b1, c1, b2, c2, b3, c3, tot, (probes + 1))
       }
     }
   }
@@ -4420,6 +4687,7 @@ merge_shard_chips_loop(obs, omsk, s_chips, ci, s_cnt, cur_st, added) @ ↑(U₀)
       true => {
         kind := i_ld(s_chips, (cb + 1))
         firm := i_ld(s_chips, (cb + 2))
+        c_par := i_ld(s_chips, (cb + 3))
         plen := i_ld(s_chips, (cb + 4))
         pat := i_ld(s_chips, (cb + 5))
         b0 := i_ld(s_chips, (cb + 6))
@@ -4434,7 +4702,15 @@ merge_shard_chips_loop(obs, omsk, s_chips, ci, s_cnt, cur_st, added) @ ↑(U₀)
         b3 := i_ld(s_chips, (cb + 18))
         c3 := i_ld(s_chips, (cb + 19))
         fmask := i_ld(s_chips, (cb + 20))
-        m := obs_merge_chip(obs, omsk, __i_and(kh1, omsk), kh1, kind, plen, pat, firm, fmask, b0, c0, b1, c1, b2, c2, b3, c3, tot, 0)
+        stored_anc := i_ld(s_chips, (cb + 24))
+        anc_pat := match (stored_anc >= 0) {
+          true => stored_anc
+          false => match ((c_par >= 0) && (c_par < s_cnt)) {
+            true => i_ld(s_chips, ((c_par * chip_stride()) + 5))
+            false => -1
+          }
+        }
+        m := obs_merge_chip(obs, omsk, __i_and(kh1, omsk), kh1, kind, plen, pat, anc_pat, firm, fmask, b0, c0, b1, c1, b2, c2, b3, c3, tot, 0)
         merge_shard_chips_loop(obs, omsk, s_chips, (ci + 1), s_cnt, cur_st, (added + m))
       }
       _ => merge_shard_chips_loop(obs, omsk, s_chips, (ci + 1), s_cnt, cur_st, added)
@@ -4550,8 +4826,11 @@ run_merge_cmd(out_p, base_p, av, start_i, argc, eval_p, ram_mb) @ ↑(↑(U₀))
   lnext := __alloc((econ_max_chips(econ) * 8))
   zero_i64_loop(lidx, 0, lsz)
   lidx_build_loop(econ, lidx, lnext, chips, 0, i_ld(econ, 96))
-  mosz := 1048576
-  momsk := 1048575
+  mosz := match ((ram_mb >= 256) || (econ_rival_cap(econ) >= 524288)) {
+    true => 2097152
+    false => 1048576
+  }
+  momsk := (mosz - 1)
   obs := __alloc(((mosz * obs_stride()) * 8))
   zero_i64_loop(obs, 0, (mosz * obs_stride()))
   s_econ := __alloc((econ_qwords() * 8))
@@ -4754,8 +5033,230 @@ read_stdin_line_loop(line_buf, ch_buf, pos, max_len) @ ↑(↑(U₀)) := match (
   }
 }
 
-stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, ctx_buf, out_buf, scores, acc, sk, sv, sp, line_buf, ch_buf, steps_per_turn, max_out, weights_p, turns, emit_eot, seal_every) @ ↑(↑(U₀)) := {
-  n := read_stdin_line_loop(line_buf, ch_buf, 0, 512)
+hist_cap_u0() @ U₀ := 16384
+
+hist_slide_copy_loop(buf, src_off, i, n) @ ↑(U₀) := match (i >= n) {
+  true => 0
+  false => {
+    b_st(buf, i, b_ld(buf, (src_off + i)))
+    hist_slide_copy_loop(buf, src_off, (i + 1), n)
+  }
+}
+
+hist_append_str(hist_buf, hist_state, s) @ ↑(U₀) := {
+  slen := str_len(s)
+  cap := hist_cap_u0()
+  match (slen <= 0) {
+    true => i_ld(hist_state, 0)
+    false => match (slen >= cap) {
+      true => {
+        copy_str_slice_to_buf_loop(s, hist_buf, (slen - cap), 0, cap)
+        i_st(hist_state, 0, cap)
+        cap
+      }
+      false => {
+        cur0 := i_ld(hist_state, 0)
+        cur := match ((cur0 + slen) > cap) {
+          true => {
+            drop := f_max_i((cap / 2), ((cur0 + slen) - cap))
+            rem := match (cur0 > drop) {
+              true => (cur0 - drop)
+              false => 0
+            }
+            hist_slide_copy_loop(hist_buf, drop, 0, rem)
+            rem
+          }
+          false => cur0
+        }
+        copy_str_to_buf_loop(s, (hist_buf + cur), 0, slen)
+        nlen := (cur + slen)
+        i_st(hist_state, 0, nlen)
+        nlen
+      }
+    }
+  }
+}
+
+strip_trailing_cr(s) @ ↑(U₀) := {
+  n := str_len(s)
+  match ((n > 0) && (str_byte(s, (n - 1)) == 13)) {
+    true => str_slice_copy(s, 0, (n - 1))
+    false => s
+  }
+}
+
+str_ends_with_u1(s, sfx) @ ↑(U₀) := {
+  n := str_len(s)
+  m := str_len(sfx)
+  match (n < m) {
+    true => false
+    false => ast_starts_at(s, (n - m), n, sfx)
+  }
+}
+
+should_keep_raw_dialogue_prompt(in_str) @ ↑(U₀) := {
+  (((str_ends_with_u1(in_str, "Near: ") || ptx_has_sub(in_str, "IMG_HQ[")) || ptx_has_sub(in_str, "VID_HQ[")) || ptx_has_sub(in_str, "AUD_HQ["))
+}
+
+find_sub_idx_loop(s, p, n, lit, ln) @ ↑(U₀) := match ((p + ln) > n) {
+  true => -1
+  false => match ast_starts_at(s, p, n, lit) {
+    true => p
+    false => find_sub_idx_loop(s, (p + 1), n, lit, ln)
+  }
+}
+
+format_teach_lesson_corpus(lesson_raw) @ ↑(U₀) := {
+  lesson := strip_trailing_cr(lesson_raw)
+  llen := str_len(lesson)
+  match (llen <= 0) {
+    true => "\n"
+    false => {
+      near_i := find_sub_idx_loop(lesson, 0, llen, " Near: ", 7)
+      match (near_i > 0) {
+        true => {
+          lhs := str_slice_copy(lesson, 0, near_i)
+          rhs := str_slice_copy(lesson, (near_i + 7), llen)
+          ((((lhs + "\nNear: ") + rhs) + "\n") + (lesson + "\n"))
+        }
+        false => match ptx_has_sub(lesson, "Near: ") {
+          true => (lesson + "\n")
+          false => {
+            base_blk := (((lesson + "\nNear: ") + lesson) + "\n")
+            is_i := find_sub_idx_loop(lesson, 0, llen, " is ", 4)
+            match (is_i > 0) {
+              true => {
+                subj := str_slice_copy(lesson, 0, is_i)
+                qa1 := (((("User: What is " + subj) + "?\nNear: ") + lesson) + "\n")
+                has_the := ((str_len(subj) > 4) && ast_starts_at(subj, 0, str_len(subj), "The "))
+                qa2 := match has_the {
+                  true => {
+                    lsubj := ("the " + str_slice_copy(subj, 4, str_len(subj)))
+                    (((("User: What is " + lsubj) + "?\nNear: ") + lesson) + "\n")
+                  }
+                  false => ""
+                }
+                ((base_blk + qa1) + qa2)
+              }
+              false => base_blk
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# Full-suite online observation pass for explicit `Teach: ` continual learning lessons,
+# ensuring all 6 specialist firms F0..F5 observe exact↑, wild↑, skip2↑, copy↑, and deep↑ horizons!
+online_teach_all_firms_loop(st, econ, chips, lidx, lnext, data, pos, n, cur_stage, obs, omsk, acc, sk, sv, sp) @ ↑(U₀) := match (pos >= n) {
+  true => 0
+  false => {
+    yb := b_ld(data, pos)
+    p_y := predict_byte_prob_idx(st, econ, chips, lidx, lnext, data, pos, yb, cur_stage, cur_stage, acc, sk, sp)
+    loss_bits := __f_neg(f_log2(p_y))
+    ctx_h := ctx_hash_at(data, pos)
+    hq_stream_step(st, ctx_h, yb, loss_bits, sk, sv, sp)
+    firm_observe_online(obs, omsk, econ, data, pos, 0)
+    firm_observe_online(obs, omsk, econ, data, pos, 1)
+    firm_observe_online(obs, omsk, econ, data, pos, 2)
+    firm_observe_online(obs, omsk, econ, data, pos, 3)
+    firm_observe_online(obs, omsk, econ, data, pos, 4)
+    firm_observe_online(obs, omsk, econ, data, pos, 5)
+    online_teach_all_firms_loop(st, econ, chips, lidx, lnext, data, (pos + 1), n, cur_stage, obs, omsk, acc, sk, sv, sp)
+  }
+}
+
+online_teach_passes_loop(passes_left, st, econ, chips, lidx, lnext, data, n, cur_stage, obs, omsk, acc, sk, sv, sp) @ ↑(U₀) := match (passes_left <= 0) {
+  true => 0
+  false => {
+    online_teach_all_firms_loop(st, econ, chips, lidx, lnext, data, 0, n, cur_stage, obs, omsk, acc, sk, sv, sp)
+    online_teach_passes_loop((passes_left - 1), st, econ, chips, lidx, lnext, data, n, cur_stage, obs, omsk, acc, sk, sv, sp)
+  }
+}
+
+train_teach_warm_batch(eff_reps, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, data, n, cur_stage) @ ↑(↑(U₀)) := match (n <= 4) {
+  true => 0
+  false => {
+    passes := f_max_i(12, (eff_reps * 2))
+    t0 := now_ns()
+    snap := __alloc((num_firms() * 8))
+    snapshot_disp_counts(econ, snap, 0)
+    i_st(econ, 121, (i_ld(econ, 121) + (n * passes)))
+    zero_i64_loop(obs, 0, (osz * obs_stride()))
+    online_teach_passes_loop(passes, st, econ, chips, lidx, lnext, data, n, cur_stage, obs, omsk, acc, sk, sv, sp)
+    obs_flush_topological(obs, osz, econ, chips, lidx, lnext, bheap, cur_stage)
+    t1 := now_ns()
+    dt := match (t1 > t0) { true => (t1 - t0) false => 1 }
+    attribute_wall_ns_fairly(econ, snap, dt)
+    fisher_replicator_mutator_step(econ)
+    0
+  }
+}
+
+train_turn_warm_reps_loop(reps_left, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, rb, rlen, cur_st) @ ↑(↑(U₀)) := match (reps_left <= 0) {
+  true => 0
+  false => {
+    train_turn_warm(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, rb, rlen, cur_st)
+    train_turn_warm_reps_loop((reps_left - 1), st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, rb, rlen, cur_st)
+  }
+}
+
+run_dialogue_turn_io(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, raw_in, max_out, teach_reps, user_reps) @ ↑(↑(U₀)) := {
+  in_str := strip_trailing_cr(raw_in)
+  ilen := str_len(in_str)
+  match (ilen <= 0) {
+    true => 0
+    false => {
+      cur_st := i_ld(econ, 97)
+      is_teach := ((ilen > 7) && ast_starts_at(in_str, 0, ilen, "Teach: "))
+      match is_teach {
+        true => {
+          lesson := strip_trailing_cr(str_slice_copy(in_str, 7, ilen))
+          tblk := format_teach_lesson_corpus(lesson)
+          tlen := str_len(tblk)
+          tb := __alloc(f_max_i(1, tlen))
+          copy_str_to_buf_loop(tblk, tb, 0, tlen)
+          eff_reps := match (teach_reps > 0) {
+            true => teach_reps
+            false => 6
+          }
+          train_teach_warm_batch(eff_reps, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, tb, tlen, cur_st)
+          hist_append_str(hist_buf, hist_state, (lesson + "\n"))
+          print(((("Near> [learned | chips=" + int_to_str(i_ld(econ, 96))) + " active=") + (int_to_str(i_ld(econ, 106)) + "]")))
+          0
+        }
+        false => {
+          raw_line := (in_str + "\n")
+          rlen := str_len(raw_line)
+          rb := __alloc(rlen)
+          copy_str_to_buf_loop(raw_line, rb, 0, rlen)
+          u_reps := match (user_reps > 1) {
+            true => user_reps
+            false => 1
+          }
+          train_turn_warm_reps_loop(u_reps, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, rb, rlen, cur_st)
+          framed := match should_keep_raw_dialogue_prompt(in_str) {
+            true => in_str
+            false => (("User: " + in_str) + "\nNear: ")
+          }
+          hlen := hist_append_str(hist_buf, hist_state, framed)
+          __copy_bytes(gen_ctx_buf, hist_buf, hlen)
+          hq_state_reset(st)
+          feed_prompt_loop(st, econ, chips, lidx, lnext, gen_ctx_buf, 0, hlen, acc, sk, sv, sp)
+          gen_len := gen_bytes_loop_dialogue(st, econ, chips, lidx, lnext, gen_ctx_buf, hlen, (hlen + max_out), out_buf, 0, false, scores, sk, sv, sp)
+          reply := bytes_to_str(out_buf, gen_len)
+          hist_append_str(hist_buf, hist_state, (reply + "\n"))
+          print(("Near> " + reply))
+          0
+        }
+      }
+    }
+  }
+}
+
+stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, ctx_buf, out_buf, scores, acc, sk, sv, sp, line_buf, ch_buf, steps_per_turn, max_out, weights_p, turns, emit_eot, seal_every, dialogue_mode, teach_reps, user_reps) @ ↑(↑(U₀)) := {
+  n := read_stdin_line_loop(line_buf, ch_buf, 0, 4096)
   match (n < 0) {
     true => {
       # On EOF, seal any pending unsealed frontier drafts if --seal-every N > 0 was requested
@@ -4775,12 +5276,18 @@ stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, ctx_buf, out_buf, scores, a
         cur_st := i_ld(econ, 97)
         prev_cnt := i_ld(econ, 96)
         prev_burns := i_ld(econ, 100)
-        raw_line := (in_str + "\n")
-        rlen := str_len(raw_line)
-        rb := __alloc(rlen)
-        copy_str_to_buf_loop(raw_line, rb, 0, rlen)
-        train_turn_warm(st, econ, chips, lidx, lnext, bheap, obs, 2048, 2047, acc, sk, sv, sp, rb, rlen, cur_st)
-        run_interactive_turn_idx(st, econ, chips, lidx, lnext, ctx_buf, out_buf, scores, acc, sk, sv, sp, in_str, max_out)
+        match (dialogue_mode == 1) {
+          true => run_dialogue_turn_io(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, ctx_buf, out_buf, scores, acc, sk, sv, sp, in_str, max_out, teach_reps, user_reps)
+          false => {
+            raw_line := (in_str + "\n")
+            rlen := str_len(raw_line)
+            rb := __alloc(rlen)
+            copy_str_to_buf_loop(raw_line, rb, 0, rlen)
+            train_turn_warm(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, acc, sk, sv, sp, rb, rlen, cur_st)
+            run_interactive_turn_idx(st, econ, chips, lidx, lnext, ctx_buf, out_buf, scores, acc, sk, sv, sp, in_str, max_out)
+            0
+          }
+        }
         next_turns := (turns + 1)
         did_seal := match ((seal_every > 0) && (((next_turns % seal_every) == 0) && (i_ld(econ, 96) > i_ld(econ, 98)))) {
           true => {
@@ -4808,14 +5315,14 @@ stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, ctx_buf, out_buf, scores, a
           }
           _ => 0
         }
-        stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, ctx_buf, out_buf, scores, acc, sk, sv, sp, line_buf, ch_buf, steps_per_turn, max_out, weights_p, next_turns, emit_eot, seal_every)
+        stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, ctx_buf, out_buf, scores, acc, sk, sv, sp, line_buf, ch_buf, steps_per_turn, max_out, weights_p, next_turns, emit_eot, seal_every, dialogue_mode, teach_reps, user_reps)
       }
-      _ => stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, ctx_buf, out_buf, scores, acc, sk, sv, sp, line_buf, ch_buf, steps_per_turn, max_out, weights_p, turns, emit_eot, seal_every)
+      _ => stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, ctx_buf, out_buf, scores, acc, sk, sv, sp, line_buf, ch_buf, steps_per_turn, max_out, weights_p, turns, emit_eot, seal_every, dialogue_mode, teach_reps, user_reps)
     }
   }
 }
 
-run_stdio_cmd(weights_p, steps_per_turn, max_out, ram_mb, emit_eot, seal_every) @ ↑(↑(U₀)) := {
+run_stdio_cmd(weights_p, steps_per_turn, max_out, ram_mb, emit_eot, seal_every, dialogue_mode, teach_reps, user_reps) @ ↑(↑(U₀)) := {
   econ := __alloc((econ_qwords() * 8))
   econ_configure_ram(econ, ram_mb)
   chips := alloc_chips_buf(econ)
@@ -4832,9 +5339,18 @@ run_stdio_cmd(weights_p, steps_per_turn, max_out, ram_mb, emit_eot, seal_every) 
   zero_i64_loop(lidx, 0, lsz)
   lidx_build_loop(econ, lidx, lnext, chips, 0, i_ld(econ, 96))
   bheap := bheap_init(econ, chips, i_ld(econ, 96), i_ld(econ, 97))
-  obs := __alloc(((2048 * obs_stride()) * 8))
-  ctx_buf := __alloc(2048)
-  out_buf := __alloc(1024)
+  osz := match (dialogue_mode == 1) {
+    true => 16384
+    false => 2048
+  }
+  omsk := (osz - 1)
+  obs := __alloc(((osz * obs_stride()) * 8))
+  hist_buf := __alloc((hist_cap_u0() + 64))
+  hist_state := __alloc(16)
+  i_st(hist_state, 0, 0)
+  ctx_cap := f_max_i(2048, ((hist_cap_u0() + max_out) + 64))
+  ctx_buf := __alloc(ctx_cap)
+  out_buf := __alloc(f_max_i(1024, (max_out + 64)))
   scores := __alloc((256 * 8))
   acc := __alloc(32)
   sk := __alloc(128)
@@ -4842,7 +5358,7 @@ run_stdio_cmd(weights_p, steps_per_turn, max_out, ram_mb, emit_eot, seal_every) 
   sp := __alloc(128)
   st := __alloc((hq_state_qwords() * 8))
   hq_state_reset(st)
-  turns := stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, ctx_buf, out_buf, scores, acc, sk, sv, sp, __alloc(512), __alloc(16), steps_per_turn, max_out, weights_p, 0, emit_eot, seal_every)
+  turns := stdio_loop(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, ctx_buf, out_buf, scores, acc, sk, sv, sp, __alloc(4096), __alloc(16), steps_per_turn, max_out, weights_p, 0, emit_eot, seal_every, dialogue_mode, teach_reps, user_reps)
   seal_ok := verify_all_stage_seals(econ, chips)
   print(("[N4 STDIO DONE] turns=" + int_to_str(turns) + " stages_sealed=" + int_to_str(i_ld(econ, 97)) + " chips=" + int_to_str(i_ld(econ, 96)) + " seal_intact=" + int_to_str(seal_ok) + " saved=" + weights_p))
   0
@@ -4860,7 +5376,8 @@ is_known_n4_flag_u0(tk) @ U₀ := {
   g3 := (((((tk == "--price-ports") || (tk == "--max-out")) || (tk == "--ram-mb")) || (tk == "--seal-every")) || (tk == "--eot"))
   g4 := (((((tk == "--max-rounds") || (tk == "--steps")) || (tk == "--steps0")) || (tk == "--steps1")) || (tk == "--top"))
   g5 := (((((tk == "--save") || (tk == "--compile-metal")) || (tk == "--emit-gpu")) || (tk == "--prompt")) || (tk == "--chat"))
-  ((((g1 || g2) || g3) || g4) || g5)
+  g6 := ((tk == "--dialogue") || (tk == "--teach-reps"))
+  (((((g1 || g2) || g3) || g4) || g5) || g6)
 }
 
 has_unknown_n4_flag(av, i, argc) @ ↑(↑(U₀)) := match (i >= argc) {
@@ -4924,8 +5441,36 @@ run_prompts_loop(av, i, argc, st, econ, chips, max_out, ran) @ ↑(↑(U₀)) :=
   }
 }
 
+run_prompts_dialogue_loop(av, i, argc, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, max_out, teach_reps, user_reps, ran) @ ↑(↑(U₀)) := match (i >= argc) {
+  true => ran
+  false => match ((vec_get(av, i) == "--prompt") && ((i + 1) < argc)) {
+    true => {
+      run_dialogue_turn_io(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, vec_get(av, (i + 1)), max_out, teach_reps, user_reps)
+      run_prompts_dialogue_loop(av, (i + 2), argc, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, max_out, teach_reps, user_reps, 1)
+    }
+    false => run_prompts_dialogue_loop(av, (i + 1), argc, st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, max_out, teach_reps, user_reps, ran)
+  }
+}
+
+chat_repl_dialogue_loop(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, max_out, teach_reps, user_reps, line_buf, ch_buf) @ ↑(↑(U₀)) := {
+  n := read_stdin_line_loop(line_buf, ch_buf, 0, 4096)
+  match (n < 0) {
+    true => 0
+    false => {
+      match (n > 0) {
+        true => {
+          run_dialogue_turn_io(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, bytes_to_str(line_buf, n), max_out, teach_reps, user_reps)
+          0
+        }
+        false => 0
+      }
+      chat_repl_dialogue_loop(st, econ, chips, lidx, lnext, bheap, obs, osz, omsk, hist_buf, hist_state, gen_ctx_buf, out_buf, scores, acc, sk, sv, sp, max_out, teach_reps, user_reps, line_buf, ch_buf)
+    }
+  }
+}
+
 chat_repl_loop(st, econ, chips, max_out, line_buf, ch_buf) @ ↑(↑(U₀)) := {
-  n := read_stdin_line_loop(line_buf, ch_buf, 0, 512)
+  n := read_stdin_line_loop(line_buf, ch_buf, 0, 4096)
   match (n < 0) {
     true => 0
     _ => {
@@ -4962,7 +5507,18 @@ main() @ ↑(↑(U₀)) := {
       pp_i := find_flag_idx(av, 1, argc, "--price-ports")
       t_idx := find_flag_idx(av, 1, argc, "--train")
       load_p := find_flag_val(av, 1, argc, "--load")
-      max_out := str_to_int_pos(find_flag_val(av, 1, argc, "--max-out"), 96)
+      dialogue_mode := has_flag_loop(av, 1, argc, "--dialogue")
+      teach_reps_str := find_flag_val(av, 1, argc, "--teach-reps")
+      teach_reps := str_to_int_pos(teach_reps_str, 6)
+      user_reps := match (str_len(teach_reps_str) > 0) {
+        true => str_to_int_pos(teach_reps_str, 1)
+        false => 1
+      }
+      def_max_out := match (dialogue_mode == 1) {
+        true => 220
+        false => 96
+      }
+      max_out := str_to_int_pos(find_flag_val(av, 1, argc, "--max-out"), def_max_out)
       ram_mb := str_to_int_pos(find_flag_val(av, 1, argc, "--ram-mb"), 0)
       seal_ev := str_to_int_pos(find_flag_val(av, 1, argc, "--seal-every"), 0)
       emit_eot := has_flag_loop(av, 1, argc, "--eot")
@@ -4999,7 +5555,7 @@ main() @ ↑(↑(U₀)) := {
                   _ => match ((ins_i >= 1) && ((ins_i + 1) < argc)) {
                     true => run_inspect_cmd(vec_get(av, (ins_i + 1)), str_to_int_pos(find_flag_val(av, 1, argc, "--top"), 12), ram_mb)
                     _ => match ((io_i >= 1) && ((io_i + 1) < argc)) {
-                      true => run_stdio_cmd(vec_get(av, (io_i + 1)), str_to_int_pos(find_flag_val(av, 1, argc, "--steps"), 40), max_out, ram_mb, emit_eot, seal_ev)
+                      true => run_stdio_cmd(vec_get(av, (io_i + 1)), str_to_int_pos(find_flag_val(av, 1, argc, "--steps"), 40), max_out, ram_mb, emit_eot, seal_ev, dialogue_mode, teach_reps, user_reps)
                       _ => match ((t_idx >= 1) && ((t_idx + 4) < argc)) {
                         true => {
                           save_p := find_flag_val(av, 1, argc, "--save")
@@ -5051,13 +5607,55 @@ main() @ ↑(↑(U₀)) := {
                                     _ => {
                                       st := __alloc((hq_state_qwords() * 8))
                                       hq_state_reset(st)
-                                      match (has_flag_loop(av, 1, argc, "--chat") == 1) {
-                                        true => chat_repl_loop(st, econ, chips, max_out, __alloc(512), __alloc(16))
-                                        _ => {
-                                          ran := run_prompts_loop(av, 1, argc, st, econ, chips, max_out, 0)
-                                          match (ran == 0) {
-                                            true => print_usage()
-                                            _ => 0
+                                      match (dialogue_mode == 1) {
+                                        true => {
+                                          lsz_d := econ_lidx_size(econ)
+                                          lidx_d := __alloc((lsz_d * 8))
+                                          lnext_d := __alloc((econ_max_chips(econ) * 8))
+                                          zero_i64_loop(lidx_d, 0, lsz_d)
+                                          lidx_build_loop(econ, lidx_d, lnext_d, chips, 0, i_ld(econ, 96))
+                                          bheap_d := bheap_init(econ, chips, i_ld(econ, 96), i_ld(econ, 97))
+                                          osz_d := 16384
+                                          omsk_d := 16383
+                                          obs_d := __alloc(((osz_d * obs_stride()) * 8))
+                                          hist_buf_d := __alloc((hist_cap_u0() + 64))
+                                          hist_st_d := __alloc(16)
+                                          i_st(hist_st_d, 0, 0)
+                                          gen_ctx_d := __alloc(((hist_cap_u0() + max_out) + 64))
+                                          out_d := __alloc(f_max_i(1024, (max_out + 64)))
+                                          scores_d := __alloc((256 * 8))
+                                          acc_d := __alloc(32)
+                                          sk_d := __alloc(128)
+                                          sv_d := __alloc(128)
+                                          sp_d := __alloc(128)
+                                          save_after_p := find_flag_val(av, 1, argc, "--save")
+                                          rc_d := match (has_flag_loop(av, 1, argc, "--chat") == 1) {
+                                            true => chat_repl_dialogue_loop(st, econ, chips, lidx_d, lnext_d, bheap_d, obs_d, osz_d, omsk_d, hist_buf_d, hist_st_d, gen_ctx_d, out_d, scores_d, acc_d, sk_d, sv_d, sp_d, max_out, teach_reps, user_reps, __alloc(4096), __alloc(16))
+                                            false => {
+                                              ran_d := run_prompts_dialogue_loop(av, 1, argc, st, econ, chips, lidx_d, lnext_d, bheap_d, obs_d, osz_d, omsk_d, hist_buf_d, hist_st_d, gen_ctx_d, out_d, scores_d, acc_d, sk_d, sv_d, sp_d, max_out, teach_reps, user_reps, 0)
+                                              match (ran_d == 0) {
+                                                true => print_usage()
+                                                false => 0
+                                              }
+                                            }
+                                          }
+                                          match (str_len(save_after_p) > 0) {
+                                            true => {
+                                              save_civilization(save_after_p, econ, chips)
+                                              0
+                                            }
+                                            false => 0
+                                          }
+                                          rc_d
+                                        }
+                                        false => match (has_flag_loop(av, 1, argc, "--chat") == 1) {
+                                          true => chat_repl_loop(st, econ, chips, max_out, __alloc(4096), __alloc(16))
+                                          _ => {
+                                            ran := run_prompts_loop(av, 1, argc, st, econ, chips, max_out, 0)
+                                            match (ran == 0) {
+                                              true => print_usage()
+                                              _ => 0
+                                            }
                                           }
                                         }
                                       }
